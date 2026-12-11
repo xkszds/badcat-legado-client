@@ -16,6 +16,7 @@ object CssRuleEvaluator {
     fun evaluate(
         document: SourceDocument,
         expression: String,
+        resolveUrls: Boolean = true,
     ): EngineResult<List<String>> {
         val rawRule = expression.trim()
         val explicitCss = rawRule.startsWith("@CSS:", ignoreCase = true)
@@ -31,7 +32,7 @@ object CssRuleEvaluator {
             val outerSplit = RuleExpressionTokenizer.splitByFirstTopLevelOperator(rule)
             var firstFailure: EngineResult.Failure? = null
             val combined = RuleCombinationEvaluator.evaluateNested(rule) { part ->
-                when (val result = evaluateSingle(document, part, allowChainedSelectors = !explicitCss)) {
+                when (val result = evaluateSingle(document, part, allowChainedSelectors = !explicitCss, resolveUrls = resolveUrls)) {
                     is EngineResult.Success -> result.value
                     is EngineResult.Failure -> {
                         if (firstFailure == null) firstFailure = result
@@ -154,10 +155,11 @@ object CssRuleEvaluator {
         document: SourceDocument,
         expression: String,
         allowChainedSelectors: Boolean,
+        resolveUrls: Boolean,
     ): EngineResult<List<String>> {
         val chain = splitRuleChain(expression)
         if (allowChainedSelectors && chain.size >= 2 && chain.first().isNotBlank()) {
-            return evaluateChained(document, chain, expression)
+            return evaluateChained(document, chain, expression, resolveUrls)
         }
 
         val parsed = parseExpression(expression)
@@ -195,7 +197,7 @@ object CssRuleEvaluator {
                 ValueMode.ATTRIBUTE -> elements.map { it.attr(parsed.attribute.orEmpty()) }
                     .filter(String::isNotBlank)
                     .distinct()
-                else -> elements.map { extract(it, parsed.valueMode, parsed.attribute) }
+                else -> elements.map { extract(it, parsed.valueMode, parsed.attribute, resolveUrls) }
                     .filter(String::isNotEmpty)
             }
             EngineResult.Success(values)
@@ -218,6 +220,7 @@ object CssRuleEvaluator {
         document: SourceDocument,
         parts: List<String>,
         original: String,
+        resolveUrls: Boolean,
     ): EngineResult<List<String>> = runCatching {
         val root = Jsoup.parse(document.body, document.url)
         var elements: List<Element> = listOf(root)
@@ -244,7 +247,7 @@ object CssRuleEvaluator {
             }
             ValueMode.ALL -> listOf(elements.joinToString(separator = "") { it.outerHtml() })
                 .filter(String::isNotEmpty)
-            else -> elements.map { extract(it, mode, attribute) }.filter(String::isNotEmpty)
+            else -> elements.map { extract(it, mode, attribute, resolveUrls) }.filter(String::isNotEmpty)
         }
         EngineResult.Success(values)
     }.getOrElse {
@@ -451,14 +454,15 @@ object CssRuleEvaluator {
         element: Element,
         mode: ValueMode,
         attribute: String?,
+        resolveUrls: Boolean,
     ): String = when (mode) {
         ValueMode.TEXT -> element.text()
         ValueMode.TEXT_NODES -> element.textNodes().map { it.text().trim() }.filter(String::isNotEmpty).joinToString("\n")
         ValueMode.OWN_TEXT -> element.ownText()
         ValueMode.HTML -> element.html()
         ValueMode.ALL -> element.outerHtml()
-        ValueMode.HREF -> element.absUrl("href").ifEmpty { element.attr("href") }
-        ValueMode.SRC -> element.absUrl("src").ifEmpty { element.attr("src") }
+        ValueMode.HREF -> if (resolveUrls) element.absUrl("href").ifEmpty { element.attr("href") } else element.attr("href")
+        ValueMode.SRC -> if (resolveUrls) element.absUrl("src").ifEmpty { element.attr("src") } else element.attr("src")
         ValueMode.TAG -> element.tagName()
         ValueMode.ATTRIBUTE -> element.attr(attribute.orEmpty())
     }
