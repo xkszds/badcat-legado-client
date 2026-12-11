@@ -2020,7 +2020,7 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 
 ## 2026-12-11 第二阶段 SourceRule 动态预处理与混合规则边界（0857–0858）
 
-- **0857（SourceRule 动态预处理）：** 新增 `LegadoSourceRulePreparer` 与回调接口，按 pinned upstream 顺序执行 `@put` 值规则求值/变量写入、`@get` 读取、捕获组引用、`{{ }}` 内嵌 JS 或规则引用；动态展开完成后才解析 `##` 替换后缀。新增 4 项 preparer 测试源码。另新增 `replaceSourceRule` 以匹配上游 `###` 首次替换语义（仅返回首个匹配片段、无匹配返回空；普通替换保留整串）。
-- **0858（混合规则与 SourceRule 边界）：** 对照固定上游 `RuleAnalyzer.splitRule`，补充首个顶层分隔符驱动的混合 `&&`/`||`/`%%` 递归顺序夹具；修正 `$0` 必须保留字面量、`$1–$99` 才是捕获引用，并对齐捕获列表缺项/非列表回退；修正 `###` 首次替换无匹配返回空、无效正则返回 replacement。新增组合规则 2 项、parser 1 项、preparer 2 项测试源码。
+- **0857（SourceRule 动态预处理）：** 新增 `LegadoSourceRulePreparer` 与回调接口，按 pinned upstream 顺序执行 `@put` 值规则求值/变量写入、`@get` 读取、捕获组引用、`{{ }}` 内嵌 JS 或规则引用；动态展开完成后才解析 `##` 替换后缀。新增 5 项 preparer 测试源码。另新增 `replaceSourceRule` 以匹配上游 `###` 首次替换语义（仅返回首个匹配片段、无匹配返回空；普通替换保留整串）。
+- **0858（混合规则与 SourceRule 边界）：** 对照固定上游 `RuleAnalyzer.splitRule`，补充首个顶层分隔符驱动的混合 `&&`/`||`/`%%` 递归顺序夹具；修正 `$0` 必须保留字面量、`$1–$99` 才是捕获引用，并对齐捕获列表缺项/非列表回退；修正 `###` 首次替换无匹配返回空、无效正则返回 replacement。新增组合规则 2 项、parser 1 项、preparer 3 项测试源码。
 - **边界与验证：** preparer 仍是回调驱动的独立准备层，尚未接入生产 selector 链，JS/变量宿主由后续运行时提供；没有声称完整 AnalyzeRule 已完成。未运行 Gradle、单元测试或 CI；未启动 workflow、未构建 APK、未使用服务器，原版 APK/数据仍只读。
 - **下一步：** 将 preparer 接入受控 SourceRule 执行链，再对照 pinned upstream 补齐 CSS/XPath/JSONPath scalar/collection 转换、去重/顺序和错误传播；之后继续 AnalyzeUrl。
