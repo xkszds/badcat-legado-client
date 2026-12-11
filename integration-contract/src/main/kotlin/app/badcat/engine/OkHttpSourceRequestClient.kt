@@ -12,7 +12,6 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.Response
-import okhttp3.Interceptor
 import okhttp3.Credentials
 import java.net.InetSocketAddress
 import java.net.Proxy
@@ -154,9 +153,8 @@ class OkHttpSourceRequestClient(
                 // Bound the complete request, including DNS, redirects and body consumption.
                 .callTimeout(60, TimeUnit.SECONDS)
                 .followRedirects(true)
-                // Never downgrade an HTTPS source request to cleartext HTTP.
-                .followSslRedirects(false)
-                .addNetworkInterceptor(SafeRedirectInterceptor)
+                // Pinned Legado upstream enables SSL redirects independently of followRedirects.
+                .followSslRedirects(true)
             configureProxy(builder, request.proxy)
             builder.build()
         }
@@ -182,8 +180,6 @@ class OkHttpSourceRequestClient(
             }
             request.followRedirects?.let {
                 followRedirects(it)
-                // The source option controls redirects, but not HTTPS downgrade safety.
-                followSslRedirects(false)
             }
         }.build()
     }
@@ -362,35 +358,3 @@ private object NoSourceCookies : CookieJar {
 }
 
 
-/**
- * Validates each redirect before OkHttp follows it. Source URLs may legitimately
- * redirect across hosts, but redirects must remain credential-free HTTP(S), and
- * HTTPS requests must never be downgraded to cleartext HTTP.
- */
-internal object SafeRedirectInterceptor : Interceptor {
-    override fun intercept(chain: Interceptor.Chain): Response {
-        val response = chain.proceed(chain.request())
-        if (response.code !in REDIRECT_CODES) return response
-        val location = response.header("Location") ?: return response
-        if (!isSafeRedirectTarget(response.request.url, location)) {
-            response.close()
-            throw IOException("Blocked unsafe or HTTPS-downgrade redirect")
-        }
-        return response
-    }
-
-    private val REDIRECT_CODES = setOf(300, 301, 302, 303, 307, 308)
-}
-
-internal fun isSafeRedirectTarget(from: HttpUrl, location: String): Boolean {
-    val trimmedLocation = location.trim()
-    val explicitScheme = Regex("^([A-Za-z][A-Za-z0-9+.-]*):").find(trimmedLocation)?.groupValues?.get(1)
-    if (explicitScheme != null && !explicitScheme.equals("http", true) &&
-        !explicitScheme.equals("https", true)
-    ) return false
-    val target = from.resolve(trimmedLocation) ?: return false
-    if (target.scheme != "http" && target.scheme != "https") return false
-    if (target.username.isNotEmpty() || target.password.isNotEmpty()) return false
-    if (from.scheme == "https" && target.scheme != "https") return false
-    return true
-}
