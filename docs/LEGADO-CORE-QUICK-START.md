@@ -17,7 +17,7 @@
 - 唯一开发分支：`main`。
 - main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取；不在长期清单里硬编码 SHA，避免清单提交后立刻过期。
 - 固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。不得静默升级。
-- 第三类最新登记：0880；登记范围 0601–0880，共 280 条，剩余 0 条。
+- 第三类最新登记：0881；登记范围 0601–0881，共 281 条，剩余 0 条。
 - 第一阶段——官方上游模型与无损序列化：已完成正式验收。Run #32（ID `48662230003`，attempt 2，SHA `20d20e29`）完整成功；集成契约 524/524、Room JVM 15/15、Android Room Instrumentation 65/65，均 0 failures/errors/skipped；Rhino 固定依赖/扩展源码校验、KSP/schema export、Instrumentation 编译成功，artifact 中存在 `LegadoCoreDatabase/1.json`。这次运行覆盖 `20d20e2` 的嵌套 ReadConfig typed/raw 同步修复。当前进入第 2 阶段：完整 AnalyzeRule / AnalyzeUrl；0857 已新增 callback-driven SourceRule preparer 与首次替换适配，0858 补齐混合运算符顺序和捕获组边界，0859 已接入受控 scalar/collection dispatcher；JS/WebJS 仍依赖宿主回调，collection Regex 捕获行已由独立二维结果 API 补齐；CSS direct-mode/raw href/src 与 JSONPath 内嵌规则已补齐；0867 修复 CSS collection 组合分支错误传播；0868 对齐 JSONPath collection 列表/null 语义；0869 对齐 XPath XML/HTML 解析上下文与表格片段包装；0870 新增保留 JsoupXpath 原始 JXNode 的 collection API 与 XPath-only SourceRule 分派入口，避免 Element/String/Number/Boolean/Date 值类型在集合边界被提前字符串化。0871 新增 AnalyzeRule scalar URL 结果适配器，复现 JSoup getString0 首项/空串行为及 isUrl 空值回退 baseUrl、非空值按 redirectUrl 绝对化；HTTP(S)/base64 data URL 保留，javascript 前缀在 redirectUrl 存在时丢弃。新增 6 项 URL 适配测试源码，未执行；适配器尚未接入生产 AnalyzeRule dispatcher/gateway。0872 静态审查发现 SourceRequestFactory 已以 named arguments 传入 origin/serverId，但私有 createRequest 签名与 SourceHttpRequest 构造未接收这两个字段，导致当前源码存在编译阻塞；现已补齐参数与字段透传。既有 factory 测试已覆盖 origin/serverId 断言，但未执行。0873 对齐 AnalyzeUrl 可选网络 options：timeout 整数/整数字符串解析和非法值忽略、followRedirects nullable boolean、webView 上游 truthiness、dnsIp/resolveIp/type/webJs 空值边界，以及 charset/origin/js/bodyJs 空白归一化。新增 5 项 resolver 测试源码，LegadoUrlResolverTest 累计 28 项，均未执行。0874 对齐 AnalyzeUrl.init 对 source baseUrl 的首个逗号+对象 options 后缀剥离；baseUrl options 不会误当成当前请求 options。新增 2 项 resolver 测试源码，LegadoUrlResolverTest 累计 31 项，未执行；0875 对齐 URL option headers 对 null/字符串/数字/布尔标量值的字符串化，复杂对象值仍明确拒绝。0876 对齐 AnalyzeUrl URL option js/bodyJs 的 null 返回语义：URL js 为 null 时保留原解析 URL，bodyJs 为 null 时按上游 Any?.toString() 结果写为字符串 null。新增 2 项 SourceHttpGateway 测试源码，累计 14 项，未执行。0877 修正 URL option js 的观察时序：script 收到原始 query，request transport URL 仍保留安全编码形式；js 非空结果在 SourceRequestFactory 阶段再按 charset 编码。新增 1 项 resolver 和 1 项 gateway 测试源码，均未执行。仍未接生产宿主、未接生产 Rhino。
 - 迁移边界：当前实际执行的旧数据迁移仅覆盖 `legado-book-sources.json`（AtomicFile）；Badcat 收藏/文件夹/阅读进度/书签/阅读历史仍未迁移。原版应用的 `/data/data/com.hhm.verticalsearch/` 与 `hhmss.db` 不属于本项目迁移输入，继续只读保护，不直接访问或改写。
 
@@ -34,6 +34,7 @@
 
 ## 当前实施状态
 
+- **0881（第二阶段 AnalyzeRule scalar URL 结果接入）：** 新增 evaluateSourceRuleUrl 静态 SourceRule URL-mode 入口：复用现有 selector dispatcher 取得结果，再调用 LegadoAnalyzeRuleUrl 处理首项、baseUrl 空结果回退和 redirectUrl 绝对化；空规则仍返回空字符串，动态/脚本/替换规则继续 fail-closed。新增 3 项 dispatcher 测试源码，LegadoRuleExpressionDispatcherTest 累计 44 项，未执行。
 - **0880（第二阶段 AnalyzeUrl 脚本错误/取消传播）：** 新增 4 项 SourceHttpGateway 测试源码，覆盖 URL option js 失败阻止请求、bodyJs 失败按阶段返回、URL js/bodyJs 的 CancellationException 原样传播；SourceHttpGatewayTest 累计 18 项，未执行。
 - **0879（第二阶段 AnalyzeUrl GET/HEAD/POST 编码语义）：** GET/HEAD 共用 query 编码；POST 严格按精确键名 Content-Type 判断是否表单编码；null body 转为空 form body，显式 Content-Type 下空白 body 归空，XML/JSON body 不误作表单；未配置 Content-Type 时 XML 与 JSON 都使用上游 postJson 默认媒体类型。新增 4 项 encoder、2 项 factory 测试源码，LegadoUrlParameterEncoderTest 13 项、SourceRequestFactoryTest 21 项，未执行。
 - **0878（第二阶段 AnalyzeUrl header 大小写与追加语义）：** 对齐上游 LinkedHashMap：书源 header 与 URL options header 仅完全相同的键名覆盖；大小写不同的键保留为独立项；transport 使用 addHeader 追加，不合并为单值。Content-Type 分支判断改为精确键名。新增 1 项 transport 测试源码并调整/新增 3 项 factory 断言，OkHttpSourceRequestClientTest 15 项、SourceRequestFactoryTest 20 项，未执行。
@@ -51,4 +52,4 @@
 
 继续第 2 阶段，不进入 Rhino/BaseSource。0870 已新增原始 JXNode typed collection API 与 XPath-only SourceRule 分派入口，但尚未接生产 AnalyzeRule.getElements。0871 对齐 scalar URL 结果首项/空值回退/redirectUrl 绝对化；0872 修复 origin/serverId 请求透传签名；0873 对齐 timeout/followRedirects/webView 与可选字段空值；0874 对齐 baseUrl options 后缀剥离；0875 对齐 URL option headers 标量/null 字符串化；0876 对齐 URL js/bodyJs 的 null 返回；0877 对齐 URL option js 先于 query 编码执行，保留 raw query 给脚本，transport 在脚本结果后按 charset 编码。
 
-第二阶段测试源码仍未执行；JS/WebJS 尚未接生产 Rhino/WebView，多段 collection 与 collection makeUp token/替换后缀仍 fail-closed。下一步把 0871 的 AnalyzeRule scalar URL 结果适配器接入生产 SourceRule dispatcher/gateway，并用固定上游行为测试覆盖 baseUrl/redirectUrl 与 URL 结果回退；不得启动 CI、构建 APK 或使用服务器；原版 APK 和数据保持只读。
+第二阶段测试源码仍未执行；JS/WebJS 尚未接生产 Rhino/WebView，多段 collection 与 collection makeUp token/替换后缀仍 fail-closed。下一步补齐 AnalyzeRule getStringList(isUrl=true) 的 URL 列表绝对化、空项过滤和去重语义，并与 scalar URL mode 保持独立；不得启动 CI、构建 APK 或使用服务器；原版 APK 和数据保持只读。
