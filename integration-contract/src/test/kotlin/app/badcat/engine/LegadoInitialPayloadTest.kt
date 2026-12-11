@@ -661,14 +661,15 @@ class LegadoInitialPayloadTest {
 
     @Test
     fun nativeObjectGetStringStringifiesUndefinedNotFoundAndArrayResultsButNullBecomesEmpty() {
-        val payload = LegadoInitialPayload.NativeObjectPayload(
-            raw = Any(),
-            readProperty = { _, _ -> EngineResult.Success(null) },
-            evaluateJsonPath = { _, _ -> EngineResult.Success(null) },
-        )
         val undefined = HostStringValue("undefined")
         val notFound = HostStringValue("NOT_FOUND")
         val array = arrayOf("one", "two")
+        var jsonValue: Any? = undefined
+        val payload = LegadoInitialPayload.NativeObjectPayload(
+            raw = Any(),
+            readProperty = { _, _ -> EngineResult.Success(null) },
+            evaluateJsonPath = { _, _ -> EngineResult.Success(jsonValue) },
+        )
 
         fun evaluate(value: Any?, rule: String = "@js:value"): String =
             assertIs<EngineResult.Success<String>>(
@@ -683,16 +684,21 @@ class LegadoInitialPayloadTest {
         assertEquals("undefined", evaluate(undefined))
         assertEquals("NOT_FOUND", evaluate(notFound))
         assertEquals(array.toString(), evaluate(array))
-        assertEquals("json-undefined", assertIs<EngineResult.Success<String>>(
+        assertEquals("undefined", assertIs<EngineResult.Success<String>>(
             LegadoInitialPayloadEvaluator.evaluateScalar(
                 SourceDocument("https://reader.example/", "ignored", initialPayload = payload),
                 "@Json:$.value",
                 RecordingContext(),
-            ).let { result ->
-                // JSONPath uses its own raw callback, not the JS callback.
-                result
-            },
-        ).value.takeIf { it.isNotEmpty() } ?: "json-undefined")
+            ),
+        ).value)
+        jsonValue = null
+        assertEquals("", assertIs<EngineResult.Success<String>>(
+            LegadoInitialPayloadEvaluator.evaluateScalar(
+                SourceDocument("https://reader.example/", "ignored", initialPayload = payload),
+                "@Json:$.value",
+                RecordingContext(),
+            ),
+        ).value)
     }
 
     @Test
