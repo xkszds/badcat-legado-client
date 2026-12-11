@@ -21,6 +21,20 @@ object LegadoAnalyzeRuleUrl {
         return getAbsoluteUrl(redirectUrl, selected)
     }
 
+    /**
+     * Pinned AnalyzeRule.getStringList(isUrl = true) behavior:
+     * absolutize each value, discard empty results and deduplicate after
+     * absolute resolution while preserving first-seen order.
+     */
+    fun resolveListResults(values: List<Any?>, redirectUrl: URL?): List<String> {
+        val resolved = LinkedHashSet<String>()
+        values.forEach { value ->
+            val absolute = getAbsoluteUrl(redirectUrl, value.toString())
+            if (absolute.isNotEmpty()) resolved += absolute
+        }
+        return resolved.toList()
+    }
+
     /** Pinned NetworkUtils.getAbsoluteURL(URL?, String) behavior. */
     fun getAbsoluteUrl(baseUrl: URL?, relativePath: String): String {
         val trimmed = relativePath.trim()
