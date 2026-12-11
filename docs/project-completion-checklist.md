@@ -2043,6 +2043,6 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 ## 2026-12-11 第二阶段 selector 与 JSONPath 语义补齐（0861–0862）
 
 - **0861（第二阶段 CSS selector 上游模式与属性值）：** 在解析结果中保留 `@CSS:` direct-CSS 标记，避免被误当成默认模式的 `@` 链式 selector；SourceRule scalar 提取 `href/src` 返回原始属性值，URL 绝对化留给 `AnalyzeRule.getString(isUrl)` / AnalyzeUrl；`href/src` 与普通属性一样过滤空值并去重。通用 CSS evaluator 保留默认 URL 归一化行为以兼容既有调用。新增 CSS 1 项、dispatcher 3 项测试源码；未执行测试。
-- **0862（第二阶段 JSONPath 内嵌规则与空项保序）：** 对照固定上游 `AnalyzeByJSonPath.innerRule("{$.")`，补齐平衡 `{...}` 内嵌 JSONPath 求值、多 token 顺序替换、组合分支内插值和无成功替换时回退原 JSONPath；scalar JSONPath 列表保留空字符串项与原顺序，不再提前过滤。新增 JSONPath 5 项、dispatcher 2 项测试源码；未执行测试。
+- **0862（第二阶段 JSONPath 内嵌规则与空项保序）：** 对照固定上游 `AnalyzeByJSonPath.innerRule("{$.")`，补齐平衡 `{...}` 内嵌 JSONPath 求值、多 token 顺序替换、组合分支内插值和无成功替换时回退原 JSONPath；scalar JSONPath 列表保留空字符串项与原顺序，不再提前过滤；tokenizer 结构错误转换为受控 Failure，空 SourceRule scalar/collection 入口返回空结果。新增 JSONPath 5 项、dispatcher 2 项测试源码；未执行测试。
 - **验证与边界：** 相关测试源码计数：parser 13、dispatcher 40、preparer 8、Regex evaluator 24、CSS evaluator 23、XPath evaluator 4、JSONPath evaluator 12、组合 evaluator 11；全部未运行 Gradle/单元测试/CI。SourceRule URL 绝对化仍待 AnalyzeUrl；JS/WebJS 宿主、多段 collection 对象流水线仍未完成。原版 APK/数据只读，未启动 workflow、未构建 APK、未使用服务器。
 - **下一步：** 继续核验 CSS/XPath/JSONPath 集合对象形状、重复值/顺序和错误传播，之后补 AnalyzeUrl。
