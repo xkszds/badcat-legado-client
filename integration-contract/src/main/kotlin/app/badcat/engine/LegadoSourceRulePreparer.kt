@@ -27,6 +27,18 @@ interface LegadoSourceRuleContext {
     fun evaluateJavaScript(script: String, content: Any?): EngineResult<String>
 
     /**
+     * Scalar SourceRule JS mode returns the host's original JavaScript value.
+     * A null result remains null between SourceRule segments; non-null objects
+     * remain available to a following JS stage without premature stringification.
+     * The compatibility default adapts existing String-only hosts.
+     */
+    fun evaluateJavaScriptResult(script: String, content: Any?): EngineResult<Any?> =
+        when (val result = evaluateJavaScript(script, content)) {
+            is EngineResult.Failure -> result
+            is EngineResult.Success -> EngineResult.Success(result.value)
+        }
+
+    /**
      * Scalar makeUpRule interpolation needs the raw JS result: upstream omits null,
      * formats integral Double values without a decimal suffix, and stringifies
      * other values. The compatibility default preserves existing String hosts.
