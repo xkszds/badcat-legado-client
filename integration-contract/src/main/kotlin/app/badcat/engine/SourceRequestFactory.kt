@@ -42,6 +42,7 @@ object SourceRequestFactory {
         origin = resolved.origin,
         serverId = resolved.serverId,
         type = resolved.type,
+        dnsIp = resolved.dnsIp,
     )
 
     private fun createRequest(
