@@ -81,6 +81,17 @@ object LegadoRuleExpressionDispatcher {
         contentIsJson: Boolean = false,
     ): EngineResult<String> {
         if (sourceRule.isEmpty()) return EngineResult.Success("")
+        if (document.initialPayload != null) {
+            return LegadoInitialPayloadEvaluator.evaluateScalar(
+                document = document,
+                sourceRule = sourceRule,
+                context = LegadoNoopSourceRuleContext,
+                contentIsJson = contentIsJson,
+                isUrl = true,
+                baseUrl = baseUrl,
+                redirectUrl = redirectUrl,
+            )
+        }
         val values = when (val evaluated = evaluateSourceRule(
             document = document,
             sourceRule = sourceRule,
@@ -105,6 +116,19 @@ object LegadoRuleExpressionDispatcher {
         contentIsJson: Boolean = false,
     ): EngineResult<List<String>> {
         if (sourceRule.isEmpty()) return EngineResult.Success(emptyList())
+        if (document.initialPayload != null) {
+            return when (val values = LegadoInitialPayloadEvaluator.evaluateList(
+                document = document,
+                sourceRule = sourceRule,
+                context = LegadoNoopSourceRuleContext,
+                contentIsJson = contentIsJson,
+                isUrl = true,
+                redirectUrl = redirectUrl,
+            )) {
+                is EngineResult.Failure -> values
+                is EngineResult.Success -> EngineResult.Success(values.value.map { it.toString() })
+            }
+        }
         val values = when (val evaluated = evaluateSourceRule(
             document = document,
             sourceRule = sourceRule,
@@ -132,6 +156,14 @@ object LegadoRuleExpressionDispatcher {
         context: LegadoSourceRuleContext,
         contentIsJson: Boolean = false,
     ): EngineResult<String> {
+        if (document.initialPayload != null) {
+            return LegadoInitialPayloadEvaluator.evaluateScalar(
+                document = document,
+                sourceRule = sourceRule,
+                context = context,
+                contentIsJson = contentIsJson,
+            )
+        }
         val segments = LegadoSourceRuleParser.splitSourceRule(
             sourceRule,
             contentIsJson = contentIsJson,
