@@ -257,7 +257,8 @@ object LegadoRuleExpressionDispatcher {
     fun evaluateSourceRuleElement(document: SourceDocument, sourceRule: String, context: LegadoSourceRuleContext, contentIsJson: Boolean = false): EngineResult<Any?> {
         val segments = LegadoSourceRuleParser.splitSourceRule(sourceRule, allInOne = true, contentIsJson = contentIsJson)
         if (segments.isEmpty()) return EngineResult.Success(null)
-        var current: Any? = document.body
+        val originalContent: Any? = document.initialPayload?.raw ?: document.body
+        var current: Any? = originalContent
         for (segment in segments) {
             val prepared = when (val result = LegadoSourceRulePreparer.prepare(parsed = segment, content = current, context = context, putContent = originalContent)) {
                 is EngineResult.Failure -> return result
