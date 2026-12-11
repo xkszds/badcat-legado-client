@@ -142,4 +142,13 @@ class LegadoSourceRuleParserTest {
         )
     }
 
+
+    @Test
+    fun recordsAnExplicitButEmptyReplacementSuffixForFailClosedCollectionDispatch() {
+        val parsed = LegadoSourceRuleParser.parseSingle("@CSS: li##")
+        assertEquals(true, parsed.hasReplacementSuffix)
+        assertEquals("", parsed.replaceRegex)
+        assertEquals("", parsed.replacement)
+    }
+
 }
