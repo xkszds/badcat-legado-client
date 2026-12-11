@@ -80,7 +80,7 @@
 - 0877 对齐 URL option js/query 编码时序，新增 raw-query script URL 通道，脚本结果返回后再按 charset 编码；新增 1 项 resolver + 1 项 gateway 测试源码，未执行。
 - 0883 固定上游审计：AnalyzeRule.getElements 对每段只执行 putRule，再按 Regex/WebJS/JS/JSON/XPath/Default 生成 Any typed 结果；不调用 makeUpRule，不执行 replacement suffix。最终解包 List/Array/NativeArray 并过滤 null/Scriptable.NOT_FOUND。当前本地 collection API 仍限单段且部分过早字符串化；未改代码，未运行测试。
 - 0884 新增 LegadoCollectionStageValue 和单段 evaluateSourceRuleCollectionStage；CSS 原生 Jsoup Elements、XPath JXNode、JSONPath Any? values、Regex 二维捕获行均保持类型；JS/WebJS 因宿主仅返回 String 暂时 fail-closed。新增 12 项测试源码，未执行。
-- CSS/XPath/JSONPath/Regex typed payload consumers 已接入多段 collection pipeline；0893 已核对 SourceRule 多段切分与 @put 原始 content 作用域/时序，新增 2 项测试源码未执行。0900 已审计 @get/put 变量优先级和 replacement 时序；0901 已补 scalar JS raw Any?/null 通道。下一步为 SourceDocument 设计 NativeObject/LinkedTreeMap 初始 payload typed contract。
+- CSS/XPath/JSONPath/Regex typed payload consumers 已接入多段 collection pipeline；0893 已核对 SourceRule 多段切分与 @put 原始 content 作用域/时序，新增 2 项测试源码未执行。0900 已审计 @get/put 变量优先级和 replacement 时序；0901 已补 scalar JS raw Any?/null 通道。0902 已完成 SourceDocument 初始 payload typed contract、NativeObject/LinkedTreeMap scalar 与 list 快捷分支及 dispatcher 路由，新增 8 项测试源码但未执行。下一步 0903 审计 NativeObject makeUpRule 参数计数、属性/JSONPath/JS callbacks 与异常传播；不接生产 Rhino host。
 - 不启动/取消 CI、不修改 workflow、不构建 APK、不使用服务器；不进入第二层八大类验收。原版 APK 和原版数据保持只读。
 
 - **0860（第二阶段 Regex collection 捕获行）：** 新增保留 group 0 与所有 capture group 的二维结果 API，按上游中间阶段拼接完整匹配；SourceRule 专用入口按上游字面 `&&` 拆段，通用 Regex 保留平衡字符类拆分；加入 deadline/捕获组/数量/输出限制。仅支持 all-in-one 冒号 Regex 单段 SourceRule，并执行 @put；未运行测试/Gradle/CI。
