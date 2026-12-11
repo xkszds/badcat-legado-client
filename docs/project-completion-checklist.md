@@ -28,7 +28,7 @@
 ## 2026-12-12 第二阶段 Rhino typed result adapter 与 getStringList 类型契约（0906）
 
 - **0906：** 对照固定上游 `AnalyzeRule.getStringList` 确认最终返回不是通用 List 转换：null 保持 null，String 先按换行拆分，URL 模式只对 List 逐项转绝对 URL（非 List 返回空列表），非 URL 模式执行 JVM 擦除后的 `result as? List<String>`，不把 List 元素逐个 stringify；因此 JS/JSONPath 返回 Rhino NativeArray、Array、Scriptable.NOT_FOUND 或其他非 List 对象时，getStringList 非 URL 返回 null，URL 返回空列表。修正 initial payload evaluator 的 nullable `List<String>?` API 与 URL dispatcher，保留 List 原对象和元素类型。
-- 新增显式 Rhino collection host adapter：只按固定上游 NativeArray 精确类名识别，host 提供 `Scriptable.NOT_FOUND` 单例及 NativeArray 元素读取 callback；中间阶段继续传递原始 NativeArray identity，最终解包才过滤 null/NOT_FOUND。普通 List/Array 不复制，NOT_FOUND 按对象 identity 过滤；callback 异常转 typed Failure，CancellationException 原样传播。collection pipeline 接受该显式 wrapper，不二次包装。
+- 新增显式 Rhino collection host adapter：只按固定上游 NativeArray 精确类名识别，host 提供 `Scriptable.NOT_FOUND` 单例及 NativeArray 元素读取 callback；中间阶段继续传递原始 NativeArray identity，元素读取 callback 延迟到最终解包才调用，以观察后续 JS 阶段的数组修改；最终过滤 null/NOT_FOUND。普通 List/Array 不复制，NOT_FOUND 按对象 identity 过滤；callback 异常转 typed Failure，CancellationException 原样传播。collection pipeline 接受该显式 wrapper，不二次包装。
 - 新增 3 项 initial payload 测试、4 项 collection stage adapter 测试、2 项 collection pipeline 集成测试；源码计数分别为 29、11、20。另加 test-only NativeArray class-name fixture。未运行 Gradle、单元测试或 CI；生产 Rhino/WebView host 尚未接线，不得记为通过。
 
 ## 2026-12-12 第二阶段 scalar JS 原始结果保真（0901）
