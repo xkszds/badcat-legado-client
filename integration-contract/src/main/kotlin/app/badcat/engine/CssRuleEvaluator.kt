@@ -194,9 +194,10 @@ object CssRuleEvaluator {
                     listOf(elements.joinToString(separator = "") { it.outerHtml() })
                         .filter(String::isNotEmpty)
                 }
-                ValueMode.ATTRIBUTE -> elements.map { it.attr(parsed.attribute.orEmpty()) }
-                    .filter(String::isNotBlank)
-                    .distinct()
+                ValueMode.ATTRIBUTE, ValueMode.HREF, ValueMode.SRC ->
+                    elements.map { extract(it, parsed.valueMode, parsed.attribute, resolveUrls) }
+                        .filter(String::isNotBlank)
+                        .distinct()
                 else -> elements.map { extract(it, parsed.valueMode, parsed.attribute, resolveUrls) }
                     .filter(String::isNotEmpty)
             }
@@ -237,9 +238,10 @@ object CssRuleEvaluator {
         val (mode, attribute) = parseValueMode(parts.last())
             ?: throw IllegalArgumentException("Unsupported CSS value suffix: ${parts.last()}")
         val values = when (mode) {
-            ValueMode.ATTRIBUTE -> elements.map { it.attr(attribute.orEmpty()) }
-                .filter(String::isNotBlank)
-                .distinct()
+            ValueMode.ATTRIBUTE, ValueMode.HREF, ValueMode.SRC ->
+                elements.map { extract(it, mode, attribute, resolveUrls) }
+                    .filter(String::isNotBlank)
+                    .distinct()
             ValueMode.HTML -> {
                 elements.forEach { it.select("script, style").remove() }
                 listOf(elements.joinToString(separator = "") { it.outerHtml() })
