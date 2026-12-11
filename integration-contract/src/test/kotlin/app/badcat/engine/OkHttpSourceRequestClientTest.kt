@@ -1098,4 +1098,58 @@ class OkHttpSourceRequestClientTest {
         }
     }
 
+
+    @Test
+    fun sourceProxyClientReusesKeepAliveConnectionForSameSourceAndProxy() = runBlocking {
+        val proxyServer = ServerSocket(0)
+        val requests = java.util.Collections.synchronizedList(mutableListOf<String>())
+        val acceptedConnections = AtomicInteger(0)
+        val serverThread = thread(isDaemon = true) {
+            proxyServer.accept().use { socket ->
+                acceptedConnections.incrementAndGet()
+                val reader = socket.getInputStream().bufferedReader(StandardCharsets.US_ASCII)
+                repeat(2) {
+                    val requestLine = reader.readLine()
+                    requests += requestLine.orEmpty()
+                    while (reader.readLine()?.isNotEmpty() == true) Unit
+                    socket.getOutputStream().write(
+                        "HTTP/1.1 200 OK\\r\\nContent-Length: 2\\r\\nConnection: keep-alive\\r\\n\\r\\nok"
+                            .toByteArray(StandardCharsets.US_ASCII),
+                    )
+                    socket.getOutputStream().flush()
+                }
+            }
+        }
+        try {
+            val transport = OkHttpSourceRequestClient(connectTimeoutSeconds = 2, readTimeoutSeconds = 2)
+            val proxy = LegadoProxyConfig(LegadoProxyProtocol.HTTP, "127.0.0.1", proxyServer.localPort)
+            val first = transport.execute(
+                SourceHttpRequest(
+                    sourceId = "proxy-connection-reuse",
+                    url = "http://reader.example/first",
+                    proxy = proxy,
+                    useCookieJar = false,
+                ),
+            )
+            val second = transport.execute(
+                SourceHttpRequest(
+                    sourceId = "proxy-connection-reuse",
+                    url = "http://reader.example/second",
+                    proxy = proxy,
+                    useCookieJar = false,
+                ),
+            )
+            assertEquals("ok", assertIs<EngineResult.Success<SourceHttpResponse>>(first).value.body)
+            assertEquals("ok", assertIs<EngineResult.Success<SourceHttpResponse>>(second).value.body)
+            serverThread.join(2_000)
+            assertEquals(1, acceptedConnections.get())
+            assertEquals(2, requests.size)
+            assertTrue(requests[0].startsWith("GET http://reader.example/first "))
+            assertTrue(requests[1].startsWith("GET http://reader.example/second "))
+        } finally {
+            proxyServer.close()
+            serverThread.join(2_000)
+        }
+    }
+
 }
