@@ -101,7 +101,7 @@ class SourceHttpGateway(
             is EngineResult.Failure -> return result
             is EngineResult.Success -> result.value
         }
-        resolved.bodyJs?.let { script ->
+        if (resolved.type == null) resolved.bodyJs?.let { script ->
             val scriptEvaluator = evaluator ?: return EngineResult.Failure(
                 EngineErrorCode.UNSUPPORTED_RULE,
                 "URL option bodyJs requires a bounded source script evaluator",
