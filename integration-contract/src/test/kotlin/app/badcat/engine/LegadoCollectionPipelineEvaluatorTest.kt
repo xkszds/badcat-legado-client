@@ -12,7 +12,6 @@ class LegadoCollectionPipelineEvaluatorTest {
         val nestedRuleInputs = mutableListOf<Any?>()
         val hostNativeArray = Any()
         val notFound = Any()
-        var expectedInitialPayload: Any? = null
 
         override fun getVariable(name: String): String = variables[name].orEmpty()
 
@@ -29,13 +28,6 @@ class LegadoCollectionPipelineEvaluatorTest {
             EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "JavaScript is not enabled in this fixture")
 
         override fun evaluateJavaScriptValue(script: String, content: Any?): EngineResult<Any?> {
-            if (script == "assertInitialPayload") {
-                return if (content === expectedInitialPayload) {
-                    EngineResult.Success(listOf("initial-payload-preserved"))
-                } else {
-                    EngineResult.Failure(EngineErrorCode.PARSE, "Initial payload identity was not preserved")
-                }
-            }
             if (script == "adaptedList") {
                 return EngineResult.Success(
                     LegadoCollectionStageValue.JavaScriptValue(listOf("visible", notFound), notFound),
@@ -495,20 +487,19 @@ class LegadoCollectionPipelineEvaluatorTest {
             contentType = "application/json",
             initialPayload = initial,
         )
-        val context = TestContext().apply { expectedInitialPayload = raw }
+        val context = TestContext()
 
         val result = LegadoCollectionPipelineEvaluator.evaluate(
             document,
-            """@put:{"initial":"captureInitial"}<js>assertInitialPayload</js>""",
+            """@put:{"initial":"captureInitial"}$.books""",
             context,
+            contentIsJson = true,
         )
+        val values = assertIs<EngineResult.Success<List<Any>>>(result).value
 
-        assertEquals(
-            listOf("initial-payload-preserved"),
-            assertIs<EngineResult.Success<List<Any>>>(result).value,
-        )
+        assertEquals(1, values.size)
+        assertEquals("Initial book", (assertIs<Map<*, *>>(values.single()))["title"])
         assertEquals(1, context.nestedRuleInputs.size)
         kotlin.test.assertSame(raw, context.nestedRuleInputs.single())
     }
-
 }
