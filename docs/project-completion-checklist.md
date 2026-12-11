@@ -6,8 +6,8 @@
 
 - **第一阶段（官方上游模型与无损序列化）：已正式验收通过。** Run #32 attempt 2（Actions ID `48662230003`，SHA `20d20e29afc6af4f02b56c44b626ce83705cb668`）完整成功；artifact XML 核验集成契约 524/524、Room JVM 15/15、Android Room Instrumentation 65/65，均 0 failures/errors/skipped；固定 Rhino artifact/扩展源码校验、KSP/schema export、Instrumentation 编译成功，生成 `LegadoCoreDatabase/1.json`。Run #31 也在前一修复 SHA `8b4d32b` 通过；Run #32 证明后续嵌套 ReadConfig typed/raw 同步修复也通过。
 
-- 当前主线：补齐 Legado 核心，严格按六阶段顺序推进；当前为第 2 阶段 AnalyzeRule / AnalyzeUrl。第三类登记至 0921（0601–0921 共 321 条）。0921 补齐普通 scalar/string 链末尾 HTML4 unescape 与 scalar URL 在 URL 解析前的单次 unescape，initial payload URL 路径避免重复解码；新增 3 项回归测试源码，未执行。第二阶段所有测试源码仍未执行，不能视为通过；生产 Rhino/WebView/BaseSource 仍按阶段门禁延后。
-- main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取。第三类登记范围 0601–0921，共 321 条；第一阶段已通过 Run #32 attempt 2 正式验收，第二阶段 SourceRule parser、静态 selector dispatcher、collection-root、组合分支、动态预处理及受控执行链已登记，详见最新日期记录。
+- 当前主线：补齐 Legado 核心，严格按六阶段顺序推进；当前为第 2 阶段 AnalyzeRule / AnalyzeUrl。第三类登记至 0922（0601–0922 共 322 条）。0921 补齐 scalar HTML entity unescape；0922 补齐 AnalyzeUrl type 二进制响应、原始 response bytes 保留与 base64 data URI 内联解码；新增 7 项回归测试源码，未执行。第二阶段所有测试源码仍未执行，不能视为通过；生产 Rhino/WebView/BaseSource 仍按阶段门禁延后。
+- main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取。第三类登记范围 0601–0922，共 322 条；第一阶段已通过 Run #32 attempt 2 正式验收，第二阶段 SourceRule parser、静态 selector dispatcher、collection-root、组合分支、动态预处理及受控执行链已登记，详见最新日期记录。
 - 0704 nested AJAX child bindings 已实现：source-specific jsLib/crypto shared scope、每阶段独立 child ScriptBindings、source shared-global handle、调用者 lexical/rule-scope 隔离、jsLib hash 失效处理及 timeout-bound initialization。仍未 Gradle 编译/执行。
 - Run #5362（ID `48439854707`）失败于 app:compileDebugKotlin，实际 bounded Rhino host tests 未执行；已修复 EngineResult import 和 resolved.js smart cast，但修复后尚未重新验证。APK/live probes skipped。
 - Run #85（Actions ID `48827754610`，SHA `6660efb2`）最新 Stage 1 运行失败于 `integration-contract:compileKotlin`；两个错误为 dispatcher 空规则分支泛型不匹配及 XPathRuleEvaluator 缺少 Jsoup `Tag` 导入。当前 main 已修复这两处，但未重新编译/验证；集成测试及后续 Rhino/KSP/Room/Instrumentation 步骤均未执行。
@@ -16,6 +16,8 @@
 - 已有专用 Layer-1-only test workflow；Run #32 attempt 2 已实际运行并逐项核验报告。第一阶段已验收；下一步进入六阶段第 2 阶段 AnalyzeRule / AnalyzeUrl。不得触发 APK 构建 workflow、构建/交付 APK、取消其他运行或进入第二层八大类验收。
 - 用户已明确规定大规模补齐顺序：①官方模型与无损序列化；②完整 AnalyzeRule/AnalyzeUrl；③Rhino 扩展 API、BaseSource 与 JS 生命周期；④统一搜索/详情/目录/正文链；⑤批量正文、缓存令牌与持久化；⑥最后才做坏坏猫 UI 集成与完整验收。此顺序覆盖旧建议中的 UI 优先方案。
 - 原版 APK/数据只读；固定书源 JSON 不变；优先 GitHub；不擅自启动/取消 CI。
+
+- **0922（AnalyzeUrl type 二进制响应与 base64 data URI）：** 对照固定上游 `getStrResponseAwait/getByteArrayAwait`：非空 type 走原始字节路径并输出小写 hex，绕过 WebView/webJs/bodyJs，但保留 URL-option js 在取字节前执行；空白 type 归一为 null。`SourceHttpResponse` 新增可选 `bodyBytes`，普通文本响应仍按 charset 解码并同时保留原始 bytes；type HTTP 响应不做文本解码。base64 `data:` URI 在 transport 内联解码，不创建 HTTP 请求，并受 `maxResponseBytes`（默认 8 MiB）限制。data URI 工厂分支提前返回，跳过 headers/cookies/HTTP 参数构造；HTTP type 分支仍按 charset 编码 query/form，但不使用 charset 解码响应。新增 resolver 3 项、gateway 1 项、OkHttp transport 3 项测试源码；分别累计 36/19/19，均未执行 Gradle/单测/CI。
 
 - **0921（AnalyzeRule scalar HTML4 unescape 时序）：** 普通 scalar/string 链在最终字符串化后执行 HTML4 unescape；scalar URL 在 baseUrl/redirectUrl 处理前解码一次。initial payload URL 路径统一传原始值，避免双重解码；getStringList URL 列表不受 scalar 解码影响。新增 3 项回归测试源码，未执行 Gradle/单测/CI。
 
@@ -29,6 +31,13 @@
 - **0903（第二阶段 NativeObject 参数数量与 host callback 边界）：** 对照固定上游 `330e606c` 的 `SourceRule.getParamSize() == ruleParam.size`、`makeUpRule` 逆序展开和 `getString/getStringList` 分支，确认 NativeObject 先 put→makeUpRule，再按 JS→JSON→paramCount>1→属性读取分派；新增参数数量矩阵测试，验证多参数规则返回展开文本而不触发属性读取。为 NativeObject 的 makeUpRule、JS、JSONPath、property host callbacks 增加异常转 typed Failure 的保护，并保持 CancellationException 原样传播；新增 6 项测试源码，initial payload adapter 测试累计 16 项。未运行 Gradle/单元测试/CI，生产 Rhino host 仍未接线。
 
 - **0902（第二阶段 NativeObject / LinkedTreeMap 初始 payload 快捷分支）：** 为 `SourceDocument` 增加可选、显式分类的 `LegadoInitialPayload`。Gson `LinkedTreeMap` 只按第一条 SourceRule key 直接取值，严格跳过 @put、makeUpRule、selector 和 replacement；固定 Rhino `NativeObject` 通过明确的 property / JSONPath host callbacks 保留 raw object identity，并按上游顺序执行 @put、makeUpRule、JS/JSON/直接属性分支及 replacement。scalar getString 与 list getStringList 均实现；scalar URL 保留 baseUrl/redirectUrl 空值回退与绝对化，URL list 保留逐项绝对化和去重。dispatcher 已接 scalar string、scalar URL、URL-list 入口；无显式 payload 时 fail-closed，普通 Map 不自动分类。新增 10 项测试源码，覆盖类型识别、LinkedTreeMap 快捷分支、NativeObject 原始对象传递、list/URL 语义及 fail-closed。仅静态检查，未运行 Gradle、单元测试或 CI；生产 Rhino host 尚未接线。
+
+## 2026-12-12 第二阶段 AnalyzeUrl type 二进制响应与 base64 data URI（0922）
+
+- 固定上游 `AnalyzeUrl.getStrResponseAwait` 在 `type != null` 时绕过普通字符串响应/WebView/bodyJs 分支，调用 `getByteArrayAwait` 后输出小写 hex；URL-option js 仍在取字节前执行。空白 type 不启用该分支。type 路径忽略 WebView、webJs、bodyJs 和响应 charset 解码。
+- `SourceHttpResponse` 追加可选 `bodyBytes`，保持原有构造参数位置；OkHttp 普通文本路径保持 charset 解码，同时保留原始 bytes；type HTTP 路径直接输出 hex 并保留 bytes，不尝试解码文本。`SourceRequestFactory` 将 type 透传；type HTTP 请求仍保留 query/form charset 编码，但 responseCharset 置空。`SourceHttpGateway` 对 type 响应跳过 bodyJs。
+- base64 `data:` URL 在 `OkHttpSourceRequestClient` 内联解码，绕过 Request.Builder/HTTP transport，并使用与 HTTP 响应相同的 `maxResponseBytes` 上限（默认 8 MiB）。工厂对 data URI 提前返回，跳过 headers/cookies/HTTP 参数和 query/form 编码；仅允许非空 type + base64 data URI。
+- 新增 resolver 3 项、gateway 1 项、OkHttp transport 3 项测试源码，当前计数分别为 36/19/19。仅静态检查，未运行 Gradle/单元测试/CI；不构成验证通过证据。未启动/取消 CI，未构建 APK，未使用服务器。
 
 ## 2026-12-12 第二阶段 AnalyzeRule scalar HTML4 unescape 时序修复（0921）
 
