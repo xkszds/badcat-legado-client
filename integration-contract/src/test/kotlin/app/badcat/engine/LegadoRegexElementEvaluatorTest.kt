@@ -279,7 +279,7 @@ class LegadoRegexElementEvaluatorTest {
     fun collectionRegexPreservesEveryCaptureGroupAsAnIndependentRow() {
         val result = LegadoRegexElementEvaluator.evaluateRows(
             "Book 12; Book 34",
-            """(Book) (\\d+)""",
+            """(Book) (\d+)""",
         )
         assertEquals(
             listOf(
@@ -294,7 +294,7 @@ class LegadoRegexElementEvaluatorTest {
     fun collectionRegexRowsApplyIntermediateStagesBeforeCapturingFinalRows() {
         val result = LegadoRegexElementEvaluator.evaluateRows(
             "Book 12; Novel 34",
-            """(?:Book|Novel) (\\d+) && (\\d+)""",
+            """(?:Book|Novel) (\d+) && (\d+)""",
         )
         assertEquals(
             listOf(listOf("12", "12"), listOf("34", "34")),
@@ -307,7 +307,7 @@ class LegadoRegexElementEvaluatorTest {
         assertEquals(
             emptyList(),
             assertIs<EngineResult.Success<List<List<String>>>>(
-                LegadoRegexElementEvaluator.evaluateRows("nothing", """Book (\\d+)"""),
+                LegadoRegexElementEvaluator.evaluateRows("nothing", """Book (\d+)"""),
             ).value,
         )
         assertEquals(
