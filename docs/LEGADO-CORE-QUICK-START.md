@@ -17,7 +17,7 @@
 - 唯一开发分支：`main`。
 - main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取；不在长期清单里硬编码 SHA，避免清单提交后立刻过期。
 - 固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。不得静默升级。
-- 第三类最新登记：0851；登记范围 0601–0851，共 251 条，剩余 0 条。
+- 第三类最新登记：0852；登记范围 0601–0852，共 252 条，剩余 0 条。
 - 第一阶段——官方上游模型与无损序列化：已完成正式验收。Run #32（ID `48662230003`，attempt 2，SHA `20d20e29`）完整成功；集成契约 524/524、Room JVM 15/15、Android Room Instrumentation 65/65，均 0 failures/errors/skipped；Rhino 固定依赖/扩展源码校验、KSP/schema export、Instrumentation 编译成功，artifact 中存在 `LegadoCoreDatabase/1.json`。这次运行覆盖 `20d20e2` 的嵌套 ReadConfig typed/raw 同步修复。当前进入第 2 阶段：完整 AnalyzeRule / AnalyzeUrl。
 - 迁移边界：当前实际执行的旧数据迁移仅覆盖 `legado-book-sources.json`（AtomicFile）；Badcat 收藏/文件夹/阅读进度/书签/阅读历史仍未迁移。原版应用的 `/data/data/com.hhm.verticalsearch/` 与 `hhmss.db` 不属于本项目迁移输入，继续只读保护，不直接访问或改写。
 
@@ -34,6 +34,7 @@
 
 ## 当前实施状态
 
+- **0852（第二阶段静态规则接入）：** 将 SourceRule parser 的单段静态 selector 子集接入 dispatcher；只允许 CSS/XPath/JSON 静态表达式，动态变量、JS/WebJS、Regex、替换后缀和多段规则 fail-closed。补齐 JSON 内容上下文跨 JS/WebJS 分段传递，新增 1 项 parser 边界测试和 3 项 dispatcher 测试。parser fixture 共 11 项；均未运行 Gradle/测试/CI。
 - **0851（第二阶段 SourceRule 边界夹具）：** 在 0850 的 syntax-only parser 上新增 4 项固定上游边界测试源码，覆盖 malformed @put 的移除行为、多段 @put 后值覆盖、捕获组与替换后缀隔离、额外 ## 分隔符保留；parser fixture 共 10 项。未运行 Gradle/测试/CI，未接 dispatcher。
 - **0850（第二阶段规则解析基础）：** 新增固定上游 AnalyzeRule.SourceRule 语法解析器骨架，覆盖 Mode 分类、splitSourceRule 的 <js>/@js:/@webjs: 分段、@put 字符串变量、@get:{}、{{ }}、$1–$99 捕获组引用和 ## 替换后缀；只解析不执行 JS/变量。新增 6 项 parser fixture 源码；未运行 Gradle/测试/CI，尚未接入 selector dispatcher 或生产链。
 
