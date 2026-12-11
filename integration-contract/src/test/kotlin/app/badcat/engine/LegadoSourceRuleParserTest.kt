@@ -88,11 +88,11 @@ class LegadoSourceRuleParserTest {
     @Test
     fun separatesCaptureReferencesFromReplacementSuffix() {
         val parsed = LegadoSourceRuleParser.parseSingle(
-            """@XPath: //a-$1##(chapter)-(\\d+)##$2"""
+            """@XPath: //a-$1##(chapter)-(\d+)##$2"""
         )
         assertEquals(LegadoRuleMode.REGEX, parsed.mode)
         assertEquals("//a-$1", parsed.rule)
-        assertEquals("(chapter)-(\\d+)", parsed.replaceRegex)
+        assertEquals("(chapter)-(\d+)", parsed.replaceRegex)
         assertEquals("$2", parsed.replacement)
         assertTrue(parsed.parts.any {
             it.kind == LegadoRulePartKind.CAPTURE_GROUP && it.value == "1"
