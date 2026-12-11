@@ -44,7 +44,7 @@ private fun parseIpLiteral(value: String): InetAddress? {
         value.startsWith('[') || value.endsWith(']') -> return null
         else -> value
     }
-    if (literal.isBlank() || literal.any(Char::isWhitespace) || '%' in literal) return null
+    if (literal.isBlank() || literal.any { it.isWhitespace() } || '%' in literal) return null
     if (':' in literal) {
         // A colon forces the numeric IPv6 parser; hostnames are never resolved here.
         return runCatching { InetAddress.getByName(literal) }
