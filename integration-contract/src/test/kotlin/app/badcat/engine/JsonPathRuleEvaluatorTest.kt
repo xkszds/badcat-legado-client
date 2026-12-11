@@ -130,15 +130,40 @@ class JsonPathRuleEvaluatorTest {
         assertEquals(
             emptyList(),
             assertIs<EngineResult.Success<List<Any?>>>(
+                JsonPathRuleEvaluator.evaluateValuesFromPayload(
+                    mapOf("array" to arrayOf("A", "B")),
+                    "$.array",
+                ),
+            ).value,
+        )
+        assertEquals(
+            emptyList(),
+            assertIs<EngineResult.Success<List<Any?>>>(
+                JsonPathRuleEvaluator.evaluateValuesFromPayload(
+                    mapOf("count" to 2),
+                    "$.count",
+                ),
+            ).value,
+        )
+        assertEquals(
+            emptyList(),
+            assertIs<EngineResult.Success<List<Any?>>>(
                 JsonPathRuleEvaluator.evaluateValuesFromPayload(payload, "$[*].missing"),
             ).value,
         )
     }
 
     @Test
-    fun reportsMalformedJsonPath() {
-        val result = JsonPathRuleEvaluator.evaluate(document, "$.books[")
-        assertIs<EngineResult.Failure>(result)
+    fun getListCompatibilityTreatsPathReadErrorsAsEmptyAndPayloadParseErrorsAsFailures() {
+        assertEquals(
+            emptyList(),
+            assertIs<EngineResult.Success<List<Any?>>>(
+                JsonPathRuleEvaluator.evaluateValues(document, "$.books["),
+            ).value,
+        )
+        assertIs<EngineResult.Failure>(
+            JsonPathRuleEvaluator.evaluateValuesFromPayload("{", "$.items"),
+        )
     }
 
     @Test
