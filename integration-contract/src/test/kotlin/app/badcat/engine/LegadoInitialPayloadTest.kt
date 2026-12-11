@@ -104,6 +104,68 @@ class LegadoInitialPayloadTest {
     }
 
     @Test
+    fun linkedTreeMapListShortcutPreservesListAndUrlNormalization() {
+        val raw = LinkedTreeMap<String, Any?>().apply {
+            put("items", listOf("A", "B", "A"))
+            put("urls", listOf("/one", "/two", "/one"))
+        }
+        val payload = assertIs<EngineResult.Success<LegadoInitialPayload.LinkedTreeMapPayload>>(
+            LegadoInitialPayload.linkedTreeMap(raw),
+        ).value
+        val document = SourceDocument(
+            url = "https://reader.example/search",
+            body = "{}",
+            contentType = "application/json",
+            initialPayload = payload,
+        )
+
+        val items = LegadoInitialPayloadEvaluator.evaluateList(
+            document, "items", RecordingContext(),
+        )
+        val urls = LegadoInitialPayloadEvaluator.evaluateList(
+            document = document,
+            sourceRule = "urls",
+            context = RecordingContext(),
+            isUrl = true,
+            redirectUrl = java.net.URL("https://reader.example/search"),
+        )
+
+        assertEquals(listOf("A", "B", "A"), assertIs<EngineResult.Success<List<Any?>>>(items).value)
+        assertEquals(
+            listOf("https://reader.example/one", "https://reader.example/two"),
+            assertIs<EngineResult.Success<List<Any?>>>(urls).value,
+        )
+    }
+
+    @Test
+    fun nativeObjectListShortcutRetainsRawPayloadForPropertyReader() {
+        val raw = Any()
+        val payload = LegadoInitialPayload.NativeObjectPayload(
+            raw = raw,
+            readProperty = { actual, key ->
+                assertSame(raw, actual)
+                assertEquals("items", key)
+                EngineResult.Success(listOf("one", "two"))
+            },
+            evaluateJsonPath = { _, _ -> EngineResult.Success(emptyList<String>()) },
+        )
+        val document = SourceDocument(
+            url = "https://reader.example/book",
+            body = "not the native object",
+            initialPayload = payload,
+        )
+
+        val result = LegadoInitialPayloadEvaluator.evaluateList(
+            document, "items", RecordingContext(),
+        )
+
+        assertEquals(
+            listOf("one", "two"),
+            assertIs<EngineResult.Success<List<Any?>>>(result).value,
+        )
+    }
+
+    @Test
     fun missingExplicitInitialPayloadFailsClosedInsteadOfGuessingFromBody() {
         val result = LegadoInitialPayloadEvaluator.evaluateScalar(
             document = SourceDocument("https://reader.example/", "plain body"),
