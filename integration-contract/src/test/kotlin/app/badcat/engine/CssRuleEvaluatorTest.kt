@@ -475,4 +475,50 @@ class CssRuleEvaluatorTest {
             assertIs<EngineResult.Success<List<String>>>(fallback).value.size,
         )
     }
+
+
+    @Test
+    fun typedPayloadReusesNativeElementAndPreservesSelectedNodeIdentity() {
+        val root = org.jsoup.Jsoup.parse(
+            """<section><div class="book">One</div><div class="book">Two</div></section>""",
+        ).selectFirst("section")!!
+        val expected = root.selectFirst("div.book")!!
+
+        val result = CssRuleEvaluator.evaluateElementNodesFromPayload(root, "div.book")
+        val nodes = assertIs<EngineResult.Success<List<org.jsoup.nodes.Element>>>(result).value
+
+        assertEquals(2, nodes.size)
+        kotlin.test.assertSame(expected, nodes.first())
+    }
+
+    @Test
+    fun typedPayloadReusesElementBackedXPathNode() {
+        val source = org.jsoup.Jsoup.parse(
+            """<section><div class="book">Native</div></section>""",
+        )
+        val xpathNode = org.seimicrawler.xpath.JXDocument.create(source)
+            .selN("//section")
+            .single()
+        val expected = xpathNode.asElement().selectFirst("div.book")!!
+
+        val result = CssRuleEvaluator.evaluateElementNodesFromPayload(xpathNode, "div.book")
+        val nodes = assertIs<EngineResult.Success<List<org.jsoup.nodes.Element>>>(result).value
+
+        assertEquals(1, nodes.size)
+        kotlin.test.assertSame(expected, nodes.single())
+    }
+
+    @Test
+    fun typedPayloadParsesOtherObjectsFromTheirStringRepresentation() {
+        val payload = object {
+            override fun toString(): String =
+                """<section><div class="book">Serialized</div></section>"""
+        }
+
+        val result = CssRuleEvaluator.evaluateElementNodesFromPayload(payload, "div.book")
+        val nodes = assertIs<EngineResult.Success<List<org.jsoup.nodes.Element>>>(result).value
+
+        assertEquals(1, nodes.size)
+        assertEquals("Serialized", nodes.single().text())
+    }
 }
