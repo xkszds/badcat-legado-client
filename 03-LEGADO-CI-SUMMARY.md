@@ -14,6 +14,7 @@
 
 ## 重要验证证据
 
+- 0882 新增 3 项 LegadoAnalyzeRuleUrl + 2 项 LegadoRuleExpressionDispatcher 测试源码，覆盖 getStringList(isUrl=true) 逐项绝对化、空结果过滤和绝对化后去重；adapter 9 项、dispatcher 46 项，未执行。
 - 0881 新增 3 项 LegadoRuleExpressionDispatcher 测试源码，覆盖 scalar URL 首项选择、baseUrl 空结果回退、空规则和动态脚本 fail-closed；dispatcher 测试源码累计 44 项，未执行。
 - 0880 新增 4 项 SourceHttpGateway 测试源码，覆盖 URL option js/bodyJs Failure 与 CancellationException 传播；gateway 测试 18 项，未执行。
 - 0879 新增 4 项 URL encoder + 2 项 request factory 测试源码，覆盖 GET/HEAD query、POST form/body、精确 Content-Type、null/空白 body 与 XML/JSON 媒体类型；encoder 13 项、factory 21 项，未执行。
@@ -37,7 +38,7 @@
 ## 当前状态（0881）
 
 - 唯一开发分支 `main`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
-- 第三类登记范围 0001–0881；最新登记 0881。
+- 第三类登记范围 0001–0882；最新登记 0882。
 - 最新源码登记 0870：XPath collection 新增原始 `List<JXNode>` API，保留 Element/String/Number/Boolean/Date 等值类型；旧 List<String> API 保留为兼容层，并新增 XPath-only SourceRule 分派入口。生产 `AnalyzeRule.getElements` 全链路尚未连接；新增 4 项测试源码，未执行。0869 XPath XML/HTML 解析上下文与表格片段包装；0868 JSONPath collection 列表/null 语义已对齐；0867 CSS collection 错误传播修复；0866 AnalyzeUrl origin/serverID 元数据贯通。
 - 当前为六阶段第 2 阶段：完整 AnalyzeRule / AnalyzeUrl。已登记 SourceRule parser、静态 selector/组合执行、callback-driven preparer，以及受控 scalar/string 与 collection-root dispatcher 接入。
 - 测试源码计数：parser 13、dispatcher 41、preparer 9、Regex evaluator 24、CSS evaluator 24、XPath evaluator 11、JSONPath evaluator 15、组合 evaluator 11；均未执行 Gradle/单元测试/CI。不得把源码数量称为通过数量。
