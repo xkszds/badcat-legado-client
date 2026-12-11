@@ -34,8 +34,8 @@
 
 ## 当前实施状态
 
-- **0858（第二阶段混合规则与 SourceRule 边界）：** 对照固定上游 `RuleAnalyzer.splitRule`，补充首个顶层分隔符驱动的混合 `&&`/`||`/`%%` 递归顺序夹具；修正 `$0` 必须保留字面量、`$1–$99` 才是捕获引用，并对齐捕获列表缺项/非列表回退；修正 `###` 首次替换无匹配返回空、无效正则返回 replacement。新增组合规则 2 项、parser 1 项、preparer 2 项测试源码；未运行 Gradle/测试/CI。
-- **0857（第二阶段 SourceRule 动态预处理）：** 新增回调驱动的 SourceRule preparer，按上游顺序执行 @put 值求值/写入、@get 变量读取、$1–$99 捕获引用、{{ }} 内嵌 JS/规则引用，并在动态展开后拆分 ## 替换后缀；新增首次替换语义适配（### 只返回首个匹配片段、无匹配为空）。新增 4 项 preparer 测试源码；未运行 Gradle/测试/CI，尚未接入生产规则链。
+- **0858（第二阶段混合规则与 SourceRule 边界）：** 对照固定上游 `RuleAnalyzer.splitRule`，补充首个顶层分隔符驱动的混合 `&&`/`||`/`%%` 递归顺序夹具；修正 `$0` 必须保留字面量、`$1–$99` 才是捕获引用，并对齐捕获列表缺项/非列表回退；修正 `###` 首次替换无匹配返回空、无效正则返回 replacement。新增组合规则 2 项、parser 1 项、preparer 3 项测试源码；未运行 Gradle/测试/CI。
+- **0857（第二阶段 SourceRule 动态预处理）：** 新增回调驱动的 SourceRule preparer，按上游顺序执行 @put 值求值/写入、@get 变量读取、$1–$99 捕获引用、{{ }} 内嵌 JS/规则引用，并在动态展开后拆分 ## 替换后缀；新增首次替换语义适配（### 只返回首个匹配片段、无匹配为空）。新增 5 项 preparer 测试源码；未运行 Gradle/测试/CI，尚未接入生产规则链。
 - **0856（第二阶段组合结果行数对齐）：** 复核固定上游三个 selector evaluator，确认 `%%` 的交错行数严格取首个非空分支的 `indices`，而不是所有分支的最大长度；修正通用 `RuleCombinationEvaluator` 的递归、结果感知和普通三条执行路径，新增空首分支回归测试，并同步修正 SourceRule 组合预期。未运行 Gradle/测试/CI。
 - **0855（第二阶段组合 SourceRule 执行）：** 将固定上游 `RuleAnalyzer` 的组合分支语义接入静态 SourceRule：`||` 首个非空分支、`&&` 结果顺序拼接、`%%` 按索引交错，行数以第一个非空分支为上限（后续分支更长的尾部不追加）；每个分支独立继承/识别 CSS、XPath、JSONPath 模式。补齐 scalar/collection、XPath→CSS 回退、JSON 模式继承和选择器引号/括号内运算符边界测试。parser 12 项，dispatcher 本阶段 6 项新增测试源码；未运行 Gradle/测试/CI。
 - **0854（第二阶段组合规则边界）：** 静态 SourceRule 适配器现在检测顶层组合运算符；组合规则尚未接入上游分支语义时明确 fail-closed，新增 1 项 dispatcher 回归测试。parser fixture 11 项、dispatcher 新增测试 5 项；未运行 Gradle/测试/CI。
