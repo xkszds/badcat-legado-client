@@ -12,6 +12,17 @@ interface LegadoSourceRuleContext {
     fun evaluateJavaScript(script: String, content: Any?): EngineResult<String>
 
     /**
+     * Scalar makeUpRule interpolation needs the raw JS result: upstream omits null,
+     * formats integral Double values without a decimal suffix, and stringifies
+     * other values. The compatibility default preserves existing String hosts.
+     */
+    fun evaluateJavaScriptInterpolation(script: String, content: Any?): EngineResult<Any?> =
+        when (val result = evaluateJavaScript(script, content)) {
+            is EngineResult.Failure -> result
+            is EngineResult.Success -> EngineResult.Success(result.value)
+        }
+
+    /**
      * Raw collection-stage JS result. The legacy String callback cannot stand in
      * for this contract because AnalyzeRule.getElements passes the original JS
      * object to the next mode-specific consumer.
@@ -141,13 +152,22 @@ object LegadoSourceRulePreparer {
                     if (isRuleReference(part.value)) {
                         context.evaluateNestedRule(part.value, content)
                     } else {
-                        context.evaluateJavaScript(part.value, content)
+                        context.evaluateJavaScriptInterpolation(part.value, content)
                     }
                 }
             }
             when (value) {
                 is EngineResult.Failure -> return value
-                is EngineResult.Success -> expandedParts.add(value.value)
+                is EngineResult.Success -> {
+                    val expandedValue = if (part.kind == LegadoRulePartKind.JAVASCRIPT &&
+                        !isRuleReference(part.value)
+                    ) {
+                        formatInterpolationValue(value.value)
+                    } else {
+                        value.value
+                    }
+                    expandedParts.add(expandedValue)
+                }
             }
         }
 
@@ -164,6 +184,13 @@ object LegadoSourceRulePreparer {
                 replacement = replacement,
             ),
         )
+    }
+
+    private fun formatInterpolationValue(value: Any?): String = when (value) {
+        null -> ""
+        is String -> value
+        is Double if value % 1.0 == 0.0 -> String.format(java.util.Locale.ROOT, "%.0f", value)
+        else -> value.toString()
     }
 
     private fun isRuleReference(value: String): Boolean =
