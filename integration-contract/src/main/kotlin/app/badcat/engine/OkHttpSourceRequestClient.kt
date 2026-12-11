@@ -29,8 +29,9 @@ import kotlin.coroutines.resumeWithException
  * Concrete asynchronous HTTP transport for imported book sources.
  *
  * Redirects are followed by OkHttp. Cookies are isolated by source ID and can
- * be disabled per request. This implements static headers, HTTP and bounded base64 data-URI reads; it
- * does not evaluate JavaScript URL expressions or implement WebView/DNS overrides.
+ * be disabled per request. It supports source-scoped HTTP/SOCKS proxy clients, host-scoped
+ * DNS overrides, static headers and bounded base64 data-URI reads. JavaScript URL expressions
+ * and WebView execution remain outside this transport.
  */
 class OkHttpSourceRequestClient(
     private val connectTimeoutSeconds: Long = 15,
