@@ -6,8 +6,8 @@
 
 - **第一阶段（官方上游模型与无损序列化）：已正式验收通过。** Run #32 attempt 2（Actions ID `48662230003`，SHA `20d20e29afc6af4f02b56c44b626ce83705cb668`）完整成功；artifact XML 核验集成契约 524/524、Room JVM 15/15、Android Room Instrumentation 65/65，均 0 failures/errors/skipped；固定 Rhino artifact/扩展源码校验、KSP/schema export、Instrumentation 编译成功，生成 `LegadoCoreDatabase/1.json`。Run #31 也在前一修复 SHA `8b4d32b` 通过；Run #32 证明后续嵌套 ReadConfig typed/raw 同步修复也通过。
 
-- 当前主线：补齐 Legado 核心，严格按第一层契约与测试门槛推进；PoC-3 尚未批准。**当前为第 2 阶段 AnalyzeRule / AnalyzeUrl**：第三类登记至 0877，已补 SourceRule parser、组合语义、动态 preparer、scalar/string 与受限 collection dispatcher、Regex 二维捕获行、CSS direct/raw href/src 语义、JSONPath 内嵌规则插值、AnalyzeUrl origin/serverID 元数据贯通，CSS collection 组合分支错误传播修复，以及 JSONPath collection 列表/null 语义对齐、XPath XML/HTML 解析上下文和表格片段包装、typed JXNode collection API 与 XPath-only SourceRule 分派；0871 对齐 AnalyzeRule scalar URL 结果首项选择、空值回退 baseUrl、redirectUrl 绝对化和 javascript/data URL 边界；0872 修复 SourceRequestFactory 对 origin/serverId 的 named-argument 传递与 SourceHttpRequest 字段落地，既有 factory 测试已有对应断言；0873 对齐 timeout/followRedirects/webView/dnsIp/resolveIp/type/webJs 及空白可选字段语义，LegadoUrlResolverTest 31 项；0874 对齐 source baseUrl 的 options 后缀剥离，0875 对齐 URL option headers 的 null/字符串/数字/布尔标量字符串化。0876 对齐 URL option js/bodyJs 的 null 结果；0877 对齐 URL option js 在 query 编码前执行，新增 raw-query script URL 通道。第二阶段测试源码计数：parser 13、dispatcher 41、preparer 9、Regex evaluator 24、CSS evaluator 24、XPath evaluator 11、JSONPath evaluator 15、组合 evaluator 11、AnalyzeRule URL adapter 6、LegadoUrlResolver 32、SourceHttpGateway 14；均未执行 Gradle/单元测试/CI。
-- main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取。第三类登记范围 0601–0877，共 277 条；第一阶段已通过 Run #32 attempt 2 正式验收，第二阶段 SourceRule parser、静态 selector dispatcher、collection-root、组合分支、动态预处理及受控执行链已登记，详见最新日期记录。
+- 当前主线：补齐 Legado 核心，严格按第一层契约与测试门槛推进；PoC-3 尚未批准。**当前为第 2 阶段 AnalyzeRule / AnalyzeUrl**：第三类登记至 0880，已补 SourceRule parser、组合语义、动态 preparer、scalar/string 与受限 collection dispatcher、Regex 二维捕获行、CSS direct/raw href/src 语义、JSONPath 内嵌规则插值、AnalyzeUrl origin/serverID 元数据贯通，CSS collection 组合分支错误传播修复，以及 JSONPath collection 列表/null 语义对齐、XPath XML/HTML 解析上下文和表格片段包装、typed JXNode collection API 与 XPath-only SourceRule 分派；0871 对齐 AnalyzeRule scalar URL 结果首项选择、空值回退 baseUrl、redirectUrl 绝对化和 javascript/data URL 边界；0872 修复 SourceRequestFactory 对 origin/serverId 的 named-argument 传递与 SourceHttpRequest 字段落地，既有 factory 测试已有对应断言；0873 对齐 timeout/followRedirects/webView/dnsIp/resolveIp/type/webJs 及空白可选字段语义，LegadoUrlResolverTest 31 项；0874 对齐 source baseUrl 的 options 后缀剥离，0875 对齐 URL option headers 的 null/字符串/数字/布尔标量字符串化。0876 对齐 URL option js/bodyJs 的 null 结果；0877 对齐 URL option js 在 query 编码前执行，新增 raw-query script URL 通道；0878 对齐 header 大小写敏感覆盖与 OkHttp addHeader 追加；0879 对齐 GET/HEAD query、POST form/body、精确 Content-Type 与空 body；0880 补齐 URL js/bodyJs 失败和取消传播边界。第二阶段测试源码计数：parser 13、dispatcher 41、preparer 9、Regex evaluator 24、CSS evaluator 24、XPath evaluator 11、JSONPath evaluator 15、组合 evaluator 11、AnalyzeRule URL adapter 6、LegadoUrlResolver 32、SourceHttpGateway 18、SourceRequestFactory 21、LegadoUrlParameterEncoder 12、OkHttpSourceRequestClient 15；均未执行 Gradle/单元测试/CI。
+- main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取。第三类登记范围 0601–0880，共 280 条；第一阶段已通过 Run #32 attempt 2 正式验收，第二阶段 SourceRule parser、静态 selector dispatcher、collection-root、组合分支、动态预处理及受控执行链已登记，详见最新日期记录。
 - 0704 nested AJAX child bindings 已实现：source-specific jsLib/crypto shared scope、每阶段独立 child ScriptBindings、source shared-global handle、调用者 lexical/rule-scope 隔离、jsLib hash 失效处理及 timeout-bound initialization。仍未 Gradle 编译/执行。
 - Run #5362（ID `48439854707`）失败于 app:compileDebugKotlin，实际 bounded Rhino host tests 未执行；已修复 EngineResult import 和 resolved.js smart cast，但修复后尚未重新验证。APK/live probes skipped。
 - Gate #1/#2 有应用层集成测试源码，Gate #3 typed error/cancellation 测试源码本轮补齐 parent-cancel-active-transport 组合路径，Gate #5 ABI manifest/reflection 测试源码已存在，Gate #6 cancellation precedence 测试源码已存在；Gate #4 两个 Android composition roots 的真实 request-policy parity 仍未充分覆盖。全部尚未执行，不能标记通过。
@@ -2167,3 +2167,23 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 - 新增 1 项 LegadoUrlResolverTest，验证 GBK transport URL 与原始脚本 URL 并存；新增 1 项 SourceHttpGatewayTest，验证 URL js 看到 raw Unicode/space query，脚本返回后请求按 GBK 编码。LegadoUrlResolverTest 累计 32 项、SourceHttpGatewayTest 累计 14 项；未运行 Gradle/单元测试/CI。
 - 原版 APK/数据只读；未启动/取消 CI、未构建 APK、未使用服务器。
 - 下一步：核对 header 覆盖/大小写语义、GET/HEAD query 与 POST form/body 实际编码路径，并继续审查 URL js/bodyJs 的错误和取消传播。
+
+
+### 2026-12-11 第三类 0878 AnalyzeUrl header 大小写与追加语义（未验证）
+
+- 对照固定上游 AnalyzeUrl：headerMap 是区分大小写的 LinkedHashMap；source header 与 URL option header 通过 putAll/按原键赋值，只有完全相同的键名覆盖，大小写不同的键并存。上游 Request.Builder.addHeaders 使用 addHeader，保留重复/不同大小写 header 行。
+- 本地 SourceRequestFactory 改为精确键名覆盖，保留不同大小写的 header；OkHttpSourceRequestClient 改用 addHeader；POST 表单分支对 Content-Type 的判断改为精确的 Content-Type 键。
+- 新增 1 项真实本地 HTTP transport 测试源码，验证 X-Token 与 x-token 两行均发送；调整并新增 factory 测试断言。SourceRequestFactoryTest 20 项、OkHttpSourceRequestClientTest 15 项，未运行 Gradle/单元测试/CI。
+
+### 2026-12-11 第三类 0879 AnalyzeUrl GET/HEAD/POST 编码语义（未验证）
+
+- 对照固定上游 AnalyzeUrl.initUrl/encodeParams/getResponseAwait：GET 与 HEAD 均对 query 编码；POST 在精确 Content-Type 缺失且 body 非 JSON/XML 时表单编码；JSON/XML 走 postJson 默认媒体类型；POST null body 仍发送空表单 body；存在精确 Content-Type 时空白 body 走空 postForm。
+- 本地 encoder 对齐精确 Content-Type 查找、POST null body -> 空 body、显式 Content-Type 下空白 body归空；transport 的 XML/JSON 默认媒体类型均对齐 postJson。
+- 新增 3 项 encoder、2 项 SourceRequestFactory 测试源码，覆盖精确键名、null/空白 body、XML 与 HEAD query；LegadoUrlParameterEncoderTest 12 项、SourceRequestFactoryTest 21 项。未运行 Gradle/单元测试/CI。
+
+### 2026-12-11 第三类 0880 AnalyzeUrl 脚本失败与取消传播（未验证）
+
+- 新增 4 项 SourceHttpGateway 测试源码：URL option js 返回 Failure 时请求不发送；bodyJs 返回 Failure 时保留已发生的 HTTP 阶段并返回脚本错误；URL js 和 bodyJs 抛出 CancellationException 时均原样向上传播，不转换成普通 EngineResult.Failure。
+- SourceHttpGatewayTest 累计 18 项。未运行 Gradle/单元测试/CI。
+- 原版 APK/数据只读；未启动/取消 CI、未构建 APK、未使用服务器。
+- 下一步：将 0871 AnalyzeRule scalar URL 结果适配器接入生产 SourceRule dispatcher/gateway，并补固定上游 baseUrl/redirectUrl 结果回退测试。
