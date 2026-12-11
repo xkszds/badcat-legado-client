@@ -1,5 +1,6 @@
 package app.badcat.engine
 
+import java.net.URL
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -329,6 +330,73 @@ class LegadoRuleExpressionDispatcherTest {
         assertEquals(
             listOf("Static title"),
             assertIs<EngineResult.Success<List<String>>>(values).value,
+        )
+    }
+
+    @Test
+    fun evaluatesSourceRuleUrlUsingFirstRawHrefAndRedirectUrl() {
+        val document = SourceDocument(
+            url = "https://reader.example/search",
+            body = """
+                <a href="/book/first">First</a>
+                <a href="/book/second">Second</a>
+            """.trimIndent(),
+        )
+        val result = LegadoRuleExpressionDispatcher.evaluateSourceRuleUrl(
+            document = document,
+            sourceRule = "@CSS: a@href",
+            baseUrl = "https://reader.example/base/",
+            redirectUrl = URL("https://reader.example/search/page"),
+        )
+        assertEquals(
+            "https://reader.example/book/first",
+            assertIs<EngineResult.Success<String>>(result).value,
+        )
+    }
+
+    @Test
+    fun emptySourceRuleUrlResultFallsBackToBaseUrlAndEmptyRuleStaysEmpty() {
+        val document = SourceDocument(
+            url = "https://reader.example/search",
+            body = "<a href='/book/1'>One</a>",
+        )
+        val noMatch = LegadoRuleExpressionDispatcher.evaluateSourceRuleUrl(
+            document = document,
+            sourceRule = "@CSS: .missing@href",
+            baseUrl = "https://reader.example/base/",
+            redirectUrl = URL("https://reader.example/search/page"),
+        )
+        assertEquals(
+            "https://reader.example/base/",
+            assertIs<EngineResult.Success<String>>(noMatch).value,
+        )
+        assertEquals(
+            "",
+            assertIs<EngineResult.Success<String>>(
+                LegadoRuleExpressionDispatcher.evaluateSourceRuleUrl(
+                    document = document,
+                    sourceRule = "",
+                    baseUrl = "https://reader.example/base/",
+                    redirectUrl = null,
+                ),
+            ).value,
+        )
+    }
+
+    @Test
+    fun dynamicUrlSourceRuleRemainsFailClosedUntilFullAnalyzeRuleRuntime() {
+        val result = LegadoRuleExpressionDispatcher.evaluateSourceRuleUrl(
+            document = SourceDocument(
+                url = "https://reader.example/search",
+                body = "<a href='/book/1'>One</a>",
+            ),
+            sourceRule = "@js:result",
+            baseUrl = "https://reader.example/base/",
+            redirectUrl = URL("https://reader.example/search"),
+        )
+        assertEquals(
+            EngineErrorCode.UNSUPPORTED_RULE,
+            assertIs<EngineResult.Failure>(result).code,
         )
     }
 
