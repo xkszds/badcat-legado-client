@@ -33,7 +33,7 @@
 - replacement 时序核对：上游对整个 mode 结果调用一次 `result.toString()` 后执行 replacement；本地多段 element pipeline 同样在单段结果边界统一字符串化，不应按 CSS/XPath 子元素逐项替换。
 - 发现 0917 所述 initial payload 修复没有完整落到 `evaluateSourceRuleElement`：该方法仍以 `document.body` 初始化 current，且 @put 参数引用未定义的 `originalContent`。已修正为 `val originalContent = document.initialPayload?.raw ?: document.body`，current 与每段 @put 均使用该原始对象。
 - 变更提交：`64809a91`（文档）与前序代码修复提交 `40b87978`。本轮未运行 Gradle、单元测试或 CI；dispatcher 测试源码计数仍为 55，不能记为通过。生产 Rhino/WebView/BaseSource 接线仍按阶段顺序延后。
-- 下一步 0919：继续盘点第二阶段不依赖生产宿主的 AnalyzeRule/AnalyzeUrl 上游语义缺口；不启动/取消 CI、不构建 APK、不进入第三阶段。
+- 下一步 0920：继续盘点第二阶段不依赖生产宿主的 AnalyzeRule/AnalyzeUrl 上游语义缺口；不启动/取消 CI、不构建 APK、不进入第三阶段。
 
 ## 2026-12-12 第二阶段 AnalyzeRule.getElement 初始 Any payload 与 Regex 首匹配边界（0917）
 
