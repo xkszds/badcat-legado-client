@@ -116,7 +116,7 @@ class LegadoCollectionPipelineEvaluatorTest {
     }
 
     @Test
-    fun keepsJavascriptStagesFailClosedUntilRawHostValuesAreAvailable() {
+    fun propagatesUnsupportedRawJavascriptHostResult() {
         val document = SourceDocument(
             url = "https://example.test/books",
             body = "<div>Book</div>",
