@@ -990,4 +990,57 @@ class OkHttpSourceRequestClientTest {
         }
     }
 
+
+    @Test
+    fun authenticatedHttpProxyStopsAfterTheSecond407Challenge() = runBlocking {
+        val proxyServer = ServerSocket(0)
+        val requests = java.util.Collections.synchronizedList(mutableListOf<List<String>>())
+        val serverThread = thread(isDaemon = true) {
+            repeat(2) {
+                proxyServer.accept().use { socket ->
+                    val reader = socket.getInputStream().bufferedReader(StandardCharsets.US_ASCII)
+                    val lines = mutableListOf<String>()
+                    while (true) {
+                        val line = reader.readLine() ?: break
+                        if (line.isEmpty()) break
+                        lines += line
+                    }
+                    requests += lines
+                    val response =
+                        "HTTP/1.1 407 Proxy Authentication Required\\r\\n" +
+                            "Proxy-Authenticate: Basic realm=\"fixture\"\\r\\n" +
+                            "Content-Length: 0\\r\\nConnection: close\\r\\n\\r\\n"
+                    socket.getOutputStream().write(response.toByteArray(StandardCharsets.US_ASCII))
+                    socket.getOutputStream().flush()
+                }
+            }
+        }
+        try {
+            val result = OkHttpSourceRequestClient().execute(
+                SourceHttpRequest(
+                    sourceId = "repeated-http-proxy-challenge",
+                    url = "http://reader.example/search",
+                    proxy = LegadoProxyConfig(
+                        LegadoProxyProtocol.HTTP,
+                        "127.0.0.1",
+                        proxyServer.localPort,
+                        LegadoProxyCredentials("user", "wrong"),
+                    ),
+                    useCookieJar = false,
+                ),
+            )
+            assertEquals(
+                407,
+                assertIs<EngineResult.Success<SourceHttpResponse>>(result).value.statusCode,
+            )
+            serverThread.join(2_000)
+            assertEquals(2, requests.size)
+            assertTrue(requests[0].none { it.startsWith("Proxy-Authorization:", ignoreCase = true) })
+            assertTrue(requests[1].any { it == "Proxy-Authorization: Basic dXNlcjp3cm9uZw==" })
+        } finally {
+            proxyServer.close()
+            serverThread.join(2_000)
+        }
+    }
+
 }
