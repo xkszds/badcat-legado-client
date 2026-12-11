@@ -116,8 +116,11 @@ object LegadoSourceRulePreparer {
             is EngineResult.Success -> Unit
         }
 
-        val expanded = StringBuilder()
-        for (part in parsed.parts) {
+        // Pinned AnalyzeRule.SourceRule.makeUpRule walks ruleParam in reverse,
+        // evaluating embedded JS/nested rules in reverse side-effect order while
+        // inserting each result at the front to preserve the final text order.
+        val expandedParts = ArrayList<String>(parsed.parts.size)
+        for (part in parsed.parts.asReversed()) {
             val value = when (part.kind) {
                 LegadoRulePartKind.LITERAL -> EngineResult.Success(part.value)
                 LegadoRulePartKind.CAPTURE_GROUP -> {
@@ -144,11 +147,15 @@ object LegadoSourceRulePreparer {
             }
             when (value) {
                 is EngineResult.Failure -> return value
-                is EngineResult.Success -> expanded.append(value.value)
+                is EngineResult.Success -> expandedParts.add(value.value)
             }
         }
 
-        val expandedRule = if (parsed.parts.isEmpty()) parsed.rule else expanded.toString()
+        val expandedRule = if (parsed.parts.isEmpty()) {
+            parsed.rule
+        } else {
+            expandedParts.asReversed().joinToString("")
+        }
         val replacement = LegadoRuleReplacement.parse(expandedRule)
         return EngineResult.Success(
             PreparedLegadoSourceRule(
@@ -161,5 +168,5 @@ object LegadoSourceRulePreparer {
 
     private fun isRuleReference(value: String): Boolean =
         value.startsWith("@") || value.startsWith("$.") ||
-            value.startsWith("$[") || value.startsWith("/")
+            value.startsWith("$[") || value.startsWith("//")
 }
