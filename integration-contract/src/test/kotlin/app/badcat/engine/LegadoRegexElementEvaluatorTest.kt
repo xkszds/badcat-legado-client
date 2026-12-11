@@ -331,7 +331,6 @@ class LegadoRegexElementEvaluatorTest {
 
     @Test
     fun collectionRegexRowsRejectExcessiveCaptureGroupCounts() {
-        val pattern = "(" + "a".repeat(0) + ")".repeat(0) // keep the fixture builder explicit below
         val excessive = buildString {
             repeat(LegadoRegexElementEvaluator.MAX_CAPTURE_GROUPS + 1) {
                 append("(a)")
@@ -342,7 +341,6 @@ class LegadoRegexElementEvaluatorTest {
             excessive,
         )
         assertEquals(EngineErrorCode.UNSUPPORTED_RULE, assertIs<EngineResult.Failure>(result).code)
-        assertTrue(pattern.isEmpty())
     }
 
 }
