@@ -150,7 +150,7 @@ object LegadoRuleExpressionDispatcher {
                 is EngineResult.Success -> result.value
             }
             val evaluated = when (prepared.mode) {
-                LegadoRuleMode.JS -> context.evaluateJavaScript(prepared.expression, current)
+                LegadoRuleMode.JS -> context.evaluateJavaScriptResult(prepared.expression, current)
                 LegadoRuleMode.WEB_JS -> context.evaluateWebJavaScript(prepared.expression, current)
                 // AnalyzeRule.getString treats Regex mode as a literal rule value;
                 // regex extraction belongs to getElements/getElement APIs.
@@ -189,9 +189,18 @@ object LegadoRuleExpressionDispatcher {
                 is EngineResult.Failure -> return evaluated
                 is EngineResult.Success -> evaluated.value
             }
-            current = when (val replaced = prepared.applyReplacement(listOf(value))) {
-                is EngineResult.Failure -> return replaced
-                is EngineResult.Success -> replaced.value.singleOrNull().orEmpty()
+            // AnalyzeRule retains a null JS result as null between segments and
+            // skips replacement for it. For non-null objects, replacement consumes
+            // toString(), while the unreplaced value remains native for next JS.
+            current = if (value == null) {
+                null
+            } else if (prepared.replacement.replaceRegex?.isNotEmpty() == true) {
+                when (val replaced = prepared.applyReplacement(listOf(value.toString()))) {
+                    is EngineResult.Failure -> return replaced
+                    is EngineResult.Success -> replaced.value.singleOrNull().orEmpty()
+                }
+            } else {
+                value
             }
         }
         return EngineResult.Success(current?.toString().orEmpty())
