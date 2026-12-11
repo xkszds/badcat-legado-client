@@ -134,6 +134,18 @@ class XPathRuleEvaluatorTest {
     }
 
     @Test
+    fun sourceRuleXPathCollectionEntryPointRetainsNativeNodeTypes() {
+        val result = LegadoRuleExpressionDispatcher.evaluateSourceRuleXPathNodes(
+            document,
+            "@xpath:count(//p[@class='name']) && @xpath:boolean(//p[@class='name'])",
+        )
+        val nodes = assertIs<EngineResult.Success<List<org.seimicrawler.xpath.JXNode>>>(result).value
+        assertEquals(2, nodes.size)
+        assertEquals(true, nodes[0].isNumber())
+        assertEquals(true, nodes[1].isBoolean())
+    }
+
+    @Test
     fun stringCollectionAdapterRetainsLegacyElementAndScalarConversion() {
         val result = XPathRuleEvaluator.evaluateElements(
             document,
