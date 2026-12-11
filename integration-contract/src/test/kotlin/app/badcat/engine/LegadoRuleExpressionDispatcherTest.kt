@@ -920,4 +920,20 @@ class LegadoRuleExpressionDispatcherTest {
         assertEquals(true, resolved.directCss)
     }
 
+
+    @Test
+    fun scalarSourceRuleRunsUpstreamEmbeddedJsonPathInterpolation() {
+        val result = LegadoRuleExpressionDispatcher.evaluateSourceRuleString(
+            SourceDocument(
+                "https://reader.example/book.json",
+                """{"book":{"title":"Alpha","author":"Writer"}}""",
+                contentType = "application/json",
+            ),
+            "Book: {\$.book.title} by {\$.book.author}",
+            SourceRuleContext(),
+            contentIsJson = true,
+        )
+        assertEquals("Book: Alpha by Writer", assertIs<EngineResult.Success<String>>(result).value)
+    }
+
 }
