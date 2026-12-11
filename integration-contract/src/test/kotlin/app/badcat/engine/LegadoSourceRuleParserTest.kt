@@ -113,4 +113,19 @@ class LegadoSourceRuleParserTest {
         assertTrue(parsed.replaceFirst)
     }
 
+    @Test
+    fun preservesJsonContentModeAcrossJavaScriptSegmentBoundaries() {
+        val beforeWebJs = LegadoSourceRuleParser.splitSourceRule(
+            "items@webjs:window.document.title",
+            contentIsJson = true,
+        )
+        assertEquals(LegadoRuleMode.JSON, beforeWebJs.first().mode)
+
+        val afterJs = LegadoSourceRuleParser.splitSourceRule(
+            "<js>result</js>items",
+            contentIsJson = true,
+        )
+        assertEquals(LegadoRuleMode.JSON, afterJs.last().mode)
+    }
+
 }
