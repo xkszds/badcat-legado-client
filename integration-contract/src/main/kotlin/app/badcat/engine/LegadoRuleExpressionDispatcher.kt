@@ -219,8 +219,9 @@ object LegadoRuleExpressionDispatcher {
         if (branches.isEmpty()) return EngineResult.Success(emptyList())
         val combined = if (split.operator == "%%") {
             buildList {
-                val rows = branches.maxOfOrNull { it.size } ?: 0
-                for (index in 0 until rows) {
+                // Pinned upstream iterates the first result's indices only;
+                // later branches do not extend the interleave row count.
+                for (index in branches.first().indices) {
                     branches.forEach { it.getOrNull(index)?.let(::add) }
                 }
             }
@@ -302,8 +303,9 @@ object LegadoRuleExpressionDispatcher {
         if (branches.isEmpty()) return EngineResult.Success(emptyList())
         val combined = if (split.operator == "%%") {
             buildList {
-                val rows = branches.maxOfOrNull { it.size } ?: 0
-                for (index in 0 until rows) {
+                // Pinned upstream iterates the first result's indices only;
+                // later branches do not extend the interleave row count.
+                for (index in branches.first().indices) {
                     branches.forEach { it.getOrNull(index)?.let(::add) }
                 }
             }
