@@ -14,6 +14,8 @@
 
 ## 重要验证证据
 
+- **0885（第二阶段 collection typed consumer audit）：** 对照固定上游 `AnalyzeByJSoup`、`AnalyzeByXPath`、`AnalyzeByJSonPath`、`AnalyzeByRegex` 构造器确认跨阶段输入不能统一转字符串：CSS 对 `Element` 直接复用节点，对 `JXNode` 仅在其为 Element 时复用、否则解析其文本；其他对象（包括 `Elements`）经 `toString()` 后按 HTML 解析。XPath 对 `JXNode` 保留节点（非 Element 节点改解析其文本），对 `Document/Element/Elements` 原生建树，其他对象按字符串解析。JSONPath 对 `ReadContext` 复用，对 String 解析文本，对其他对象直接 `JsonPath.parse(Any)`。Regex 的输入是上游 `res.toString()`。这确定了后续按 Mode 建立 typed consumer adapter 的准确边界；本次仅静态审计，未改源码、未运行测试。
+
 - 0882 新增 3 项 LegadoAnalyzeRuleUrl + 2 项 LegadoRuleExpressionDispatcher 测试源码，覆盖 getStringList(isUrl=true) 逐项绝对化、空结果过滤和绝对化后去重；adapter 9 项、dispatcher 46 项，未执行。
 - 0881 新增 3 项 LegadoRuleExpressionDispatcher 测试源码，覆盖 scalar URL 首项选择、baseUrl 空结果回退、空规则和动态脚本 fail-closed；dispatcher 测试源码累计 44 项，未执行。
 - 0880 新增 4 项 SourceHttpGateway 测试源码，覆盖 URL option js/bodyJs Failure 与 CancellationException 传播；gateway 测试 18 项，未执行。
@@ -37,10 +39,10 @@
 - **第一阶段正式验收通过：** 专用 Stage 1 Run #32 attempt 2（Actions ID `48662230003`，SHA `20d20e29afc6af4f02b56c44b626ce83705cb668`）完整成功。artifact XML 已核验：集成契约 524/524、Room JVM 15/15、Android Room Instrumentation 65/65，均 0 failures/errors/skipped；Rhino 固定依赖/扩展源码校验、KSP/schema export、Instrumentation 编译成功，生成 `LegadoCoreDatabase/1.json`。
 - 第一阶段之后没有新的已授权 CI 验证。本阶段新增源码不能沿用 Run #32 作为通过证据。
 
-## 当前状态（0884）
+## 当前状态（0885）
 
 - 唯一开发分支 `main`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
-- 第三类登记范围 0001–0884；最新登记 0884。
+- 第三类登记范围 0001–0884；最新登记 0885。
 - 最近代码能力登记 0884：新增 typed collection stage contract、原生 CSS Elements / JSONPath Any? 结果适配与单段 typed dispatcher；0870 的 JXNode typed API 继续作为 XPath 节点保真基础。生产多段 `AnalyzeRule.getElements` 全链路尚未连接；新增 12 项测试源码，未执行。0883 为固定上游 collection-root 多段语义审计记录。0869 XPath XML/HTML 解析上下文与表格片段包装；0868 JSONPath collection 列表/null 语义已对齐；0867 CSS collection 错误传播修复；0866 AnalyzeUrl origin/serverID 元数据贯通。
 - 当前为六阶段第 2 阶段：完整 AnalyzeRule / AnalyzeUrl。已登记 SourceRule parser、静态 selector/组合执行、callback-driven preparer，以及受控 scalar/string 与 collection-root dispatcher 接入。
 - 测试源码计数：parser 13、dispatcher 46、preparer 9、Regex evaluator 24、CSS evaluator 24、XPath evaluator 11、JSONPath evaluator 15、组合 evaluator 11；均未执行 Gradle/单元测试/CI。不得把源码数量称为通过数量。
@@ -55,7 +57,7 @@
 - 0877 对齐 URL option js/query 编码时序，新增 raw-query script URL 通道，脚本结果返回后再按 charset 编码；新增 1 项 resolver + 1 项 gateway 测试源码，未执行。
 - 0883 固定上游审计：AnalyzeRule.getElements 对每段只执行 putRule，再按 Regex/WebJS/JS/JSON/XPath/Default 生成 Any typed 结果；不调用 makeUpRule，不执行 replacement suffix。最终解包 List/Array/NativeArray 并过滤 null/Scriptable.NOT_FOUND。当前本地 collection API 仍限单段且部分过早字符串化；未改代码，未运行测试。
 - 0884 新增 LegadoCollectionStageValue 和单段 evaluateSourceRuleCollectionStage；CSS 原生 Jsoup Elements、XPath JXNode、JSONPath Any? values、Regex 二维捕获行均保持类型；JS/WebJS 因宿主仅返回 String 暂时 fail-closed。新增 12 项测试源码，未执行。
-- 下一步：实现多段 collection dispatcher，逐段原样传递 typed payload，并补齐跨阶段消费者和最终 List/Array/NativeArray 解包。
+- 下一步：先实现 mode-specific typed consumer adapters 和输入矩阵测试，再接多段 collection dispatcher；保持 typed payload 不被提前字符串化。
 - 不启动/取消 CI、不修改 workflow、不构建 APK、不使用服务器；不进入第二层八大类验收。原版 APK 和原版数据保持只读。
 
 - **0860（第二阶段 Regex collection 捕获行）：** 新增保留 group 0 与所有 capture group 的二维结果 API，按上游中间阶段拼接完整匹配；SourceRule 专用入口按上游字面 `&&` 拆段，通用 Regex 保留平衡字符类拆分；加入 deadline/捕获组/数量/输出限制。仅支持 all-in-one 冒号 Regex 单段 SourceRule，并执行 @put；未运行测试/Gradle/CI。
