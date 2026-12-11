@@ -95,7 +95,7 @@
 - 第三类登记范围 0001–0921；最新登记 0921。
 - 最近代码能力登记 0921：普通 scalar/string 链末尾执行 HTML4 unescape，scalar URL 在 URL 解析前解码一次；initial payload URL 路径避免双重解码。新增 3 项回归测试源码，未执行。0920 对 AnalyzeUrl retry 执行边界作静态复核：只重试非 2xx/非 3xx 已完成响应，不重试 IOException；未改代码、未运行测试/CI。JS raw Any?/WebJS object-list callbacks 默认 fail-closed，生产 Rhino/WebView host 尚未实现；NativeArray/NOT_FOUND 真实宿主接线仍延后至第三阶段。
 - 当前为六阶段第 2 阶段：完整 AnalyzeRule / AnalyzeUrl。已登记 SourceRule parser、静态 selector/组合执行、callback-driven preparer，以及受控 scalar/string 与 collection-root dispatcher 接入。
-- 测试源码计数：parser 13、dispatcher 55、preparer 15、Regex evaluator 25、CSS evaluator 27、XPath evaluator 14、JSONPath evaluator 20、JSONPath result adapter 7、JSONPath scalar/list rule adapter 6、组合 evaluator 11、collection pipeline 21、stage value 11、initial payload adapter 32；均未执行 Gradle/单元测试/CI。不得把源码数量称为通过数量。
+- 测试源码计数：parser 13、dispatcher 56、preparer 15、Regex evaluator 25、CSS evaluator 27、XPath evaluator 14、JSONPath evaluator 20、JSONPath result adapter 7、JSONPath scalar/list rule adapter 6、组合 evaluator 11、collection pipeline 21、stage value 11、initial payload adapter 33；均未执行 Gradle/单元测试/CI。不得把源码数量称为通过数量。
 - scalar/string 执行支持分段串联、@put/@get、capture/JS 回调、CSS/XPath/JSONPath 和替换后处理；0897–0899 对齐 makeUpRule 动态片段逆序执行、嵌套规则前缀和 raw JS 插值值格式化。collection pipeline 逐段执行 @put 并保留 mode-specific typed payload，不调用 makeUpRule/替换。JS raw Any?/WebJS object-list callbacks 默认 fail-closed，生产 host 尚未接入。
 - 明确 fail-closed：collection 的 @get/{{ }} 与 replacement suffix 不执行；JS raw Any? / WebJS object-list callback 默认 fail-closed，尚无生产 Rhino/WebView host 实现；NativeArray 仍需宿主明确识别并包装；完整 AnalyzeRule 未完成。
 - 0871 新增 AnalyzeRule scalar URL 结果适配器，复现 getString0 首项/空串、isUrl 空值回退 baseUrl、非空值按 redirectUrl 绝对化及 HTTP(S)/data/javascript 边界；新增 6 项测试源码未执行，尚未接生产 dispatcher/gateway。
