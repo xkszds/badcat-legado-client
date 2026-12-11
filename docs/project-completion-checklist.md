@@ -2205,3 +2205,14 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 - 新增 3 项 URL adapter + 2 项 dispatcher 测试源码，覆盖相对 URL、绝对化后重复项、javascript/data URL、空值及空列表。LegadoAnalyzeRuleUrlTest 累计 9 项、LegadoRuleExpressionDispatcherTest 累计 46 项；未运行 Gradle/单元测试/CI。
 - 原版 APK/数据只读；未启动/取消 CI、未构建 APK、未使用服务器。
 - 下一步：补齐 AnalyzeRule collection-root 多段流水线与 typed node 消费，按上游阶段执行 @get/模板展开、makeUpRule 和 replacement suffix，避免不同结果类型提前字符串化。
+
+
+## 2026-12-11 第二阶段 AnalyzeRule collection-root 多段语义审计（0883）
+
+- **固定上游：** 对照 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9` 的 `AnalyzeRule.getElements(ruleStr)` 与 `AnalyzeRule.getElementsRaw(ruleStr)`。
+- **确认的执行顺序：** 按 `splitSourceRule(ruleStr, true)` 产生的每个 SourceRule 依次执行 `putRule(sourceRule.putMap)`；若当前 result 非 null，再按 Mode 分派：Regex 使用 `AnalyzeByRegex.getElements(result.toString(), ...)`，WebJS 结果解析为 `List<Map<String, Any?>>`，JS 直接返回 `evalJS` 对象，JSON 调用 `getList`，XPath 调用 `getElements` 返回 JXNode 列表，Default 调用 JSoup `getElements` 返回 Elements。各阶段的原始 Any 结果直接交给下一阶段，不应在 dispatcher 边界提前统一字符串化。
+- **关键纠偏：** collection-root 的 `getElements` 路径不调用 `SourceRule.makeUpRule(result)`，也不执行 `replaceRegex`。因此不得把 scalar 的 `@get`、`{{...}}`、capture expansion 或 replacement suffix 流程移植到 collection-root；它们属于其他上游路径。collection-root 的 `@put` 仍会逐段执行。
+- **结果解包：** 最终仅对 List、Array、Rhino NativeArray 解包，并过滤 null 与 `Scriptable.NOT_FOUND`；其他单值结果返回空集合。
+- **本地差距：** 当前 collection dispatcher 仍限单段；CSS/XPath/JSONPath API 多数返回字符串列表，XPath 另有单段 JXNode API；JS/WebJS 受限宿主接口只返回 String/JSON array，不能代表完整 Any/Rhino 对象管线。现阶段继续 fail-closed，不把字符串化结果冒充上游 typed compatibility。
+- **验证状态：** 仅固定上游源码与本地实现静态对照；未修改运行时代码，未执行 Gradle、单元测试或 CI。
+- **下一步：** 建立 Mode-specific typed intermediate value contract，明确 Elements、JXNode、JSON ReadContext/object、Regex capture rows、JS/WebJS raw values 的生产与消费边界，再实现多段 collection dispatcher 和针对性 fixtures。
