@@ -684,21 +684,20 @@ class LegadoInitialPayloadTest {
         assertEquals("undefined", evaluate(undefined))
         assertEquals("NOT_FOUND", evaluate(notFound))
         assertEquals(array.toString(), evaluate(array))
-        assertEquals("undefined", assertIs<EngineResult.Success<String>>(
-            LegadoInitialPayloadEvaluator.evaluateScalar(
+        for ((value, expected) in listOf(
+            undefined to "undefined",
+            notFound to "NOT_FOUND",
+            array to array.toString(),
+            null to "",
+        )) {
+            jsonValue = value
+            val jsonScalar = LegadoInitialPayloadEvaluator.evaluateScalar(
                 SourceDocument("https://reader.example/", "ignored", initialPayload = payload),
                 "@Json:$.value",
                 RecordingContext(),
-            ),
-        ).value)
-        jsonValue = null
-        assertEquals("", assertIs<EngineResult.Success<String>>(
-            LegadoInitialPayloadEvaluator.evaluateScalar(
-                SourceDocument("https://reader.example/", "ignored", initialPayload = payload),
-                "@Json:$.value",
-                RecordingContext(),
-            ),
-        ).value)
+            )
+            assertEquals(expected, assertIs<EngineResult.Success<String>>(jsonScalar).value)
+        }
     }
 
     @Test
