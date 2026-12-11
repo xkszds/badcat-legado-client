@@ -121,7 +121,7 @@ object LegadoInitialPayloadEvaluator {
         contentIsJson: Boolean = false,
         isUrl: Boolean = false,
         redirectUrl: URL? = null,
-    ): EngineResult<List<Any?>?> {
+    ): EngineResult<List<String>?> {
         val initial = document.initialPayload ?: return unsupported(
             "SourceDocument has no explicitly classified initial payload",
         )
@@ -201,7 +201,10 @@ object LegadoInitialPayloadEvaluator {
         return if (isUrl) {
             EngineResult.Success(LegadoAnalyzeRuleUrl.resolveListResults(values, redirectUrl))
         } else {
-            EngineResult.Success(values)
+            // Match pinned upstream's unchecked result as? List<String>:
+            // only the List runtime type is checked; elements are not coerced.
+            @Suppress("UNCHECKED_CAST")
+            EngineResult.Success(values as? List<String>)
         }
     }
 
