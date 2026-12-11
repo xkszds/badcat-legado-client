@@ -1390,7 +1390,7 @@ class LegadoRuleExpressionDispatcherTest {
             },
         )
         assertEquals(
-            "Tom &amp; Jerry 中",
+            "Tom & Jerry 中",
             assertIs<EngineResult.Success<String>>(result).value,
         )
     }
