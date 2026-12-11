@@ -172,4 +172,33 @@ class JsonPathRuleEvaluatorTest {
         )
     }
 
+
+    @Test
+    fun jsonPathCollectionKeepsPrimitiveValuesUnquotedAndCompoundValuesAsJsonFragments() {
+        assertEquals(
+            listOf("Alpha", "Beta"),
+            assertIs<EngineResult.Success<List<String>>>(
+                JsonPathRuleEvaluator.evaluateElements(document, "$.books[*].name"),
+            ).value,
+        )
+        assertEquals(
+            listOf(
+                """{"name":"Alpha","author":"A"}""",
+                """{"name":"Beta","author":"B"}""",
+            ),
+            assertIs<EngineResult.Success<List<String>>>(
+                JsonPathRuleEvaluator.evaluateElements(document, "$.books[*]"),
+            ).value,
+        )
+        assertEquals(
+            listOf("2", "true"),
+            assertIs<EngineResult.Success<List<String>>>(
+                JsonPathRuleEvaluator.evaluateElements(
+                    SourceDocument("https://example.test/flags.json", """{"flags":[2,true]}"""),
+                    "$.flags[*]",
+                ),
+            ).value,
+        )
+    }
+
 }
