@@ -21,7 +21,7 @@ object JsonPathRuleEvaluator {
             return evaluateCollectionPath(document, directRule)
         }
         return try {
-            RuleCombinationEvaluator.evaluateNestedResult(raw) { branch ->
+            RuleCombinationEvaluator.evaluateNestedResult<Any?>(raw) { branch ->
                 val rule = branch.trim().let {
                     when {
                         it.startsWith("@jsonpath:", true) -> it.substringAfter(':').trim()
@@ -35,14 +35,12 @@ object JsonPathRuleEvaluator {
                     try {
                         val selected = JsonPath.parse(document.body).read<Any?>(rule)
                         val values = when (selected) {
-                            null -> emptyList()
-                            is Iterable<*> -> selected.mapNotNull { value ->
-                                value?.let { collectionValueToString(it) }
-                            }
-                            is Array<*> -> selected.mapNotNull { value ->
-                                value?.let { collectionValueToString(it) }
-                            }
-                            else -> listOf(collectionValueToString(selected))
+                            is Iterable<*> -> selected.toList()
+                            is Array<*> -> selected.toList()
+                            else -> return@evaluateNestedResult EngineResult.Failure(
+                                EngineErrorCode.UNSUPPORTED_RULE,
+                                "JSONPath collection rule must select a list: $rule",
+                            )
                         }
                         EngineResult.Success(values)
                     } catch (_: com.jayway.jsonpath.PathNotFoundException) {
@@ -72,12 +70,14 @@ object JsonPathRuleEvaluator {
         return try {
         val selected = JsonPath.parse(document.body).read<Any?>(path)
         val values = when (selected) {
-            null -> emptyList()
-            is Iterable<*> -> selected.mapNotNull { it?.let { value -> collectionValueToString(value) } }
-            is Array<*> -> selected.mapNotNull { it?.let { value -> collectionValueToString(value) } }
-            else -> listOf(collectionValueToString(selected))
+            is Iterable<*> -> selected.toList()
+            is Array<*> -> selected.toList()
+            else -> return EngineResult.Failure(
+                EngineErrorCode.UNSUPPORTED_RULE,
+                "JSONPath collection rule must select a list: $path",
+            )
         }
-        EngineResult.Success(values)
+        EngineResult.Success(values.map(::collectionValueToString))
     } catch (_: com.jayway.jsonpath.PathNotFoundException) {
         EngineResult.Success(emptyList())
     } catch (error: Exception) {
