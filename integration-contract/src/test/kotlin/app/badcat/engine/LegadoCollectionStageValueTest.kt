@@ -73,6 +73,6 @@ class LegadoCollectionStageValueTest {
 
         val scalarStage = LegadoCollectionStageValue.JavaScriptValue(123)
         assertEquals(emptyList(), scalarStage.unwrapFinalValues())
-        assertEquals(LegadoNullCollectionValue, LegadoCollectionStageValue.JavaScriptValue(null).valueForNextStage())
+        assertEquals(null, LegadoCollectionStageValue.JavaScriptValue(null).valueForNextStage())
     }
 }
