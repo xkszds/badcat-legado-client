@@ -213,6 +213,47 @@ class OkHttpSourceRequestClientTest {
     }
 
     @Test
+    fun transportAppendsDifferentlyCasedHeaderNamesInsteadOfReplacingThem() = runBlocking {
+        val server = ServerSocket(0)
+        val captured = AtomicReference<List<String>>(emptyList())
+        val serverThread = thread(isDaemon = true) {
+            server.accept().use { socket ->
+                val reader = socket.getInputStream().bufferedReader(StandardCharsets.US_ASCII)
+                val lines = mutableListOf<String>()
+                while (true) {
+                    val line = reader.readLine() ?: break
+                    if (line.isEmpty()) break
+                    lines += line
+                }
+                captured.set(lines)
+                val output = socket.getOutputStream()
+                output.write(
+                    "HTTP/1.1 200 OK\\r\\nContent-Length: 2\\r\\nConnection: close\\r\\n\\r\\nok"
+                        .toByteArray(StandardCharsets.US_ASCII),
+                )
+                output.flush()
+            }
+        }
+        try {
+            val result = OkHttpSourceRequestClient().execute(
+                SourceHttpRequest(
+                    sourceId = "header-case-fixture",
+                    url = "http://127.0.0.1:${server.localPort}/headers",
+                    headers = linkedMapOf("X-Token" to "upper", "x-token" to "lower"),
+                    useCookieJar = false,
+                ),
+            )
+            assertIs<EngineResult.Success<SourceHttpResponse>>(result)
+            val headers = captured.get()
+            assertTrue(headers.any { it == "X-Token: upper" }, headers.toString())
+            assertTrue(headers.any { it == "x-token: lower" }, headers.toString())
+        } finally {
+            server.close()
+            serverThread.join(2_000)
+        }
+    }
+
+    @Test
     fun redirectValidatorAllowsSafeRelativeAndCrossHostHttpsRedirects() {
         val from = "https://reader.example/book/1".toHttpUrl()
         assertTrue(isSafeRedirectTarget(from, "../login"))
