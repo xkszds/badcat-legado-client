@@ -117,6 +117,18 @@ object LegadoRegexElementEvaluator {
         return evaluateRowsWithStages(input, stages, timeoutMilliseconds)
     }
 
+    /**
+     * AnalyzeRule passes Regex collection input through res.toString(), even when
+     * the previous stage returned a non-String object. Keep that conversion at
+     * this mode-specific boundary rather than in a generic stage normalizer.
+     */
+    fun evaluateSourceRuleRowsFromPayload(
+        payload: Any?,
+        expression: String,
+        timeoutMilliseconds: Long = DEFAULT_TIMEOUT_MILLISECONDS,
+    ): EngineResult<List<List<String>>> =
+        evaluateSourceRuleRows(payload.toString(), expression, timeoutMilliseconds)
+
     private fun evaluateRowsWithStages(
         input: String,
         stages: List<String>,
