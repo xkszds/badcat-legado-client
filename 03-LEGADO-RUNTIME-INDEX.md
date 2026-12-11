@@ -29,7 +29,7 @@
 - 固定 Legado 上游：`330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 - 最新第三类登记：0859（0601–0859 共 259 条）。
 - **第 1 阶段已正式验收通过：** Run #32 attempt 2（Actions ID `48662230003`，SHA `20d20e29`）完整成功；集成契约 524/524、Room JVM 15/15、Android Room Instrumentation 65/65，全部 0 failures/errors/skipped；Rhino 固定依赖/扩展源码校验、KSP/schema export、Instrumentation 编译成功，artifact 含真实生成的 `LegadoCoreDatabase/1.json`。
-- **当前开发阶段：六阶段第 2 阶段——完整 AnalyzeRule / AnalyzeUrl。** 0850–0851 新增 syntax-only parser 与边界 fixtures；0852 接入静态 selector 子集。parser 共 12 项、dispatcher 6 项、preparer 8 项、组合 evaluator 11 项测试源码；均未执行。当前 selector-only bounded adapter 仍不是完整上游实现；0857 已新增 callback-driven SourceRule preparer，0858 补齐混合运算符/捕获组边界，0859 已接入受控 scalar/string 与 collection-root dispatcher；JS/WebJS 仍需宿主回调，collection Regex 二维捕获行、多段 collection、makeUp token 和替换后缀 fail-closed，尚未接生产 Rhino。需继续补齐结果形状、selector 行为与 AnalyzeUrl。
+- **当前开发阶段：六阶段第 2 阶段——完整 AnalyzeRule / AnalyzeUrl。** 0850–0851 新增 syntax-only parser 与边界 fixtures；0852 接入静态 selector 子集。parser 13 项、dispatcher 32 项、preparer 8 项、组合 evaluator 11 项测试源码；均未执行。当前 selector-only bounded adapter 仍不是完整上游实现；0857 已新增 callback-driven SourceRule preparer，0858 补齐混合运算符/捕获组边界，0859 已接入受控 scalar/string 与 collection-root dispatcher；JS/WebJS 仍需宿主回调，collection Regex 二维捕获行、多段 collection、makeUp token 和替换后缀 fail-closed，尚未接生产 Rhino。需继续补齐结果形状、selector 行为与 AnalyzeUrl。
 - Book/BookChapter/SearchBook DAO 尚未接入 search/detail/TOC 生产读写路径，归属第 4 阶段统一执行链。
 - Rhino 扩展 API、BaseSource 与 JS lifecycle 属第 3 阶段；PoC-3 仍 NOT APPROVED，生产 nested `java.ajax` 保持 fail-closed。
 - 不进入第二层八大类完整验收；仍受单独授权约束。
