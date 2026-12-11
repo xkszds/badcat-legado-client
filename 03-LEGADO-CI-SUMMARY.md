@@ -34,7 +34,7 @@
 ## 当前最新任务（简记）
 - **0843（验证证据）：** 专用 Stage 1 Run #24：539 项集成/JVM 测试全部通过，KSP/schema export 和 Android Instrumentation Kotlin 编译成功；Instrumentation 安装测试 APK 时发生完整性验证超时，实际 0 项运行。仅测试 workflow 已在临时模拟器关闭包验证，Run #25 进行中；Stage 1 仍未完成。
 - **0844（验证与修复）：** 专用 Stage 1 Run #25：539 项集成/JVM 测试通过，KSP/schema export 与 Instrumentation 编译通过；Android Instrumentation 64 项实际运行，35 通过、29 失败。已修复动态默认值误判和测试夹具问题。
-- **当前状态（0855）：** 第一阶段已由 Run #32 attempt 2 正式验收。第二阶段 parser 有 11 项测试源码；静态 SourceRule dispatcher 新增 6 项测试源码，已区分 scalar/collection-root，并实现静态 CSS/XPath/JSONPath 组合分支语义（|| fallback、&& 拼接、%% 交错）。动态/脚本/正则/替换/多段规则仍 fail-closed。所有新增测试均未执行 Gradle/测试/CI，完整 AnalyzeRule 未完成。
+- **当前状态（0855）：** 第一阶段已由 Run #32 attempt 2 正式验收。第二阶段 parser 有 11 项测试源码；静态 SourceRule dispatcher 新增 6 项测试源码，已区分 scalar/collection-root，并实现静态 CSS/XPath/JSONPath 组合分支语义（|| fallback、&& 拼接、%% 按首个非空分支行数交错）。动态/脚本/正则/替换/多段规则仍 fail-closed。所有新增测试均未执行 Gradle/测试/CI，完整 AnalyzeRule 未完成。
 
 - **0828（源码登记，不是 CI 运行）：** 补齐固定上游 BookChapter/SearchBook 身份相等的反向边界断言；模型契约测试源码仍为 59 项，未执行，无 CI 通过证据。
 - **0829（源码登记，不是 CI 运行）：** 新增 Book 完整集合读取 API，读取前校验全量 typed/raw 身份及字段投影，测试覆盖排序、future 字段与 raw 缺失拒绝；Android Instrumentation 测试源码 56 项，未执行，无 CI 通过证据。
