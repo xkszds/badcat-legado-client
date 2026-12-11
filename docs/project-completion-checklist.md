@@ -6,8 +6,8 @@
 
 - **第一阶段（官方上游模型与无损序列化）：已正式验收通过。** Run #32 attempt 2（Actions ID `48662230003`，SHA `20d20e29afc6af4f02b56c44b626ce83705cb668`）完整成功；artifact XML 核验集成契约 524/524、Room JVM 15/15、Android Room Instrumentation 65/65，均 0 failures/errors/skipped；固定 Rhino artifact/扩展源码校验、KSP/schema export、Instrumentation 编译成功，生成 `LegadoCoreDatabase/1.json`。Run #31 也在前一修复 SHA `8b4d32b` 通过；Run #32 证明后续嵌套 ReadConfig typed/raw 同步修复也通过。
 
-- 当前主线：补齐 Legado 核心，严格按第一层契约与测试门槛推进；PoC-3 尚未批准。**当前为第 2 阶段 AnalyzeRule / AnalyzeUrl**：第三类登记至 0875，已补 SourceRule parser、组合语义、动态 preparer、scalar/string 与受限 collection dispatcher、Regex 二维捕获行、CSS direct/raw href/src 语义、JSONPath 内嵌规则插值、AnalyzeUrl origin/serverID 元数据贯通，CSS collection 组合分支错误传播修复，以及 JSONPath collection 列表/null 语义对齐、XPath XML/HTML 解析上下文和表格片段包装、typed JXNode collection API 与 XPath-only SourceRule 分派；0871 对齐 AnalyzeRule scalar URL 结果首项选择、空值回退 baseUrl、redirectUrl 绝对化和 javascript/data URL 边界；0872 修复 SourceRequestFactory 对 origin/serverId 的 named-argument 传递与 SourceHttpRequest 字段落地，既有 factory 测试已有对应断言；0873 对齐 timeout/followRedirects/webView/dnsIp/resolveIp/type/webJs 及空白可选字段语义，LegadoUrlResolverTest 31 项；0874 对齐 source baseUrl 的 options 后缀剥离，0875 对齐 URL option headers 的 null/字符串/数字/布尔标量字符串化。第二阶段相关测试源码计数：parser 13、dispatcher 41、preparer 9、Regex evaluator 24、CSS evaluator 24、XPath evaluator 11、JSONPath evaluator 15、组合 evaluator 11、AnalyzeRule URL adapter 6；均未执行 Gradle/单元测试/CI。
-- main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取。第三类登记范围 0601–0875，共 275 条；第一阶段已通过 Run #32 attempt 2 正式验收，第二阶段 SourceRule parser、静态 selector dispatcher、collection-root、组合分支、动态预处理及受控执行链已登记，详见最新日期记录。
+- 当前主线：补齐 Legado 核心，严格按第一层契约与测试门槛推进；PoC-3 尚未批准。**当前为第 2 阶段 AnalyzeRule / AnalyzeUrl**：第三类登记至 0876，已补 SourceRule parser、组合语义、动态 preparer、scalar/string 与受限 collection dispatcher、Regex 二维捕获行、CSS direct/raw href/src 语义、JSONPath 内嵌规则插值、AnalyzeUrl origin/serverID 元数据贯通，CSS collection 组合分支错误传播修复，以及 JSONPath collection 列表/null 语义对齐、XPath XML/HTML 解析上下文和表格片段包装、typed JXNode collection API 与 XPath-only SourceRule 分派；0871 对齐 AnalyzeRule scalar URL 结果首项选择、空值回退 baseUrl、redirectUrl 绝对化和 javascript/data URL 边界；0872 修复 SourceRequestFactory 对 origin/serverId 的 named-argument 传递与 SourceHttpRequest 字段落地，既有 factory 测试已有对应断言；0873 对齐 timeout/followRedirects/webView/dnsIp/resolveIp/type/webJs 及空白可选字段语义，LegadoUrlResolverTest 31 项；0874 对齐 source baseUrl 的 options 后缀剥离，0875 对齐 URL option headers 的 null/字符串/数字/布尔标量字符串化。第二阶段相关测试源码计数：parser 13、dispatcher 41、preparer 9、Regex evaluator 24、CSS evaluator 24、XPath evaluator 11、JSONPath evaluator 15、组合 evaluator 11、AnalyzeRule URL adapter 6；均未执行 Gradle/单元测试/CI。
+- main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取。第三类登记范围 0601–0876，共 276 条；第一阶段已通过 Run #32 attempt 2 正式验收，第二阶段 SourceRule parser、静态 selector dispatcher、collection-root、组合分支、动态预处理及受控执行链已登记，详见最新日期记录。
 - 0704 nested AJAX child bindings 已实现：source-specific jsLib/crypto shared scope、每阶段独立 child ScriptBindings、source shared-global handle、调用者 lexical/rule-scope 隔离、jsLib hash 失效处理及 timeout-bound initialization。仍未 Gradle 编译/执行。
 - Run #5362（ID `48439854707`）失败于 app:compileDebugKotlin，实际 bounded Rhino host tests 未执行；已修复 EngineResult import 和 resolved.js smart cast，但修复后尚未重新验证。APK/live probes skipped。
 - Gate #1/#2 有应用层集成测试源码，Gate #3 typed error/cancellation 测试源码本轮补齐 parent-cancel-active-transport 组合路径，Gate #5 ABI manifest/reflection 测试源码已存在，Gate #6 cancellation precedence 测试源码已存在；Gate #4 两个 Android composition roots 的真实 request-policy parity 仍未充分覆盖。全部尚未执行，不能标记通过。
@@ -2149,3 +2149,12 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 - 新增 1 项 resolver 回归测试，覆盖 string/number/boolean/null。LegadoUrlResolverTest 累计 31 项；未运行 Gradle/单元测试/CI。
 - 原版 APK/数据只读；未启动/取消 CI、未构建 APK、未使用服务器。
 - 下一步：核对 AnalyzeUrl 与 SourceRequestFactory 的 header 覆盖/大小写语义和请求编码先后顺序，再核对 URL js、bodyJs 的精确执行阶段及失败传播。
+
+
+### 2026-12-11 第三类 0876 AnalyzeUrl URL js/bodyJs null 结果语义（未验证）
+
+- 对照固定上游 AnalyzeUrl.analyzeUrl：URL option js 的 evalJS 结果只有非 null 时才覆盖当前 URL；null 结果保留先前已解析 URL。本地 SourceHttpGateway 现按此行为处理，非 null 空白字符串仍 fail-closed，不发送空 URL。
+- 对照固定上游 executeStrRequest：bodyJs 结果通过 Any?.toString() 写回响应 body，因此 null 的结果为字符串 null，而不是空字符串。本地 gateway 已对齐。
+- 新增 2 项 SourceHttpGateway 回归测试源码，覆盖 URL js null 保留原 URL、bodyJs null 转为字符串 null；SourceHttpGatewayTest 累计 13 项。未运行 Gradle/单元测试/CI。
+- 原版 APK/数据只读；未启动/取消 CI、未构建 APK、未使用服务器。
+- 下一步：核对 AnalyzeUrl 与 SourceRequestFactory 的 header 覆盖/大小写语义和请求编码先后顺序，并审查 URL js/bodyJs 的错误、取消和空结果传播边界。
