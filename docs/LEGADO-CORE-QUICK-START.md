@@ -38,6 +38,8 @@
 
 - **0902（第二阶段初始 payload 快捷分支）：** 为 `SourceDocument` 增加可选、显式分类的 `LegadoInitialPayload`，只允许精确识别的 Gson `LinkedTreeMap` 与固定 Rhino `NativeObject` 适配器进入特殊首段分支；普通 Map/对象不做猜测。实现 NativeObject / LinkedTreeMap 的 scalar `getString` 与 list `getStringList` 首段语义，NativeObject 的属性读取、JSONPath 与 JS 由明确 host callbacks 提供；LinkedTreeMap 只按首段 rule 直接取键，跳过 @put/makeUpRule/selector/replacement。URL scalar 保留 baseUrl/redirectUrl，URL list 保留逐项绝对化与去重。dispatcher 已接 scalar string、scalar URL 与 URL-list 入口。新增 10 项测试源码，覆盖精确类型识别、快捷分支跳过行为、原始对象身份、list/URL 输出和无 payload fail-closed；未运行 Gradle/单元测试/CI，生产 Rhino host 尚未接线。
 
+- **最新 CI 状态：** Run #85（ID `48827754610`）失败于 `integration-contract:compileKotlin`；dispatcher 空规则分支泛型错误与 XPathRuleEvaluator 缺少 Jsoup `Tag` 导入已在当前 main 修复，但尚未重新编译验证。不得将该 Run 记为通过；未启动新 CI。
+
 - **0901（第二阶段 scalar JS 原始结果保真）：** 新增 `evaluateJavaScriptResult` 原始 `Any?` 回调；scalar JS mode 现在保留 null 与对象值，null 不执行 replacement，非 null 对象只在 replacement 需要字符串时才转成字符串，未替换对象可原样交给下一 JS segment。新增 2 项 dispatcher 测试源码：null + 后续 @put 行为、Map 对象跨 JS segment 的身份保持；dispatcher 测试源码累计 49 项，未执行。
 
 - **0900（第二阶段 @get 变量作用域与初始 payload 分支审计）：** 对照固定上游 `AnalyzeRule.get/put` 确认变量读取优先级为 localBindings（显式空值也直接返回）→ bookName/title 特殊值 → chapter/book/ruleData/source 的首个非空值；写入优先级为 chapter→book→ruleData→source。`LegadoSourceRuleContext` 仅提供 get/put callback，没有生产 owner，因此已明确记录宿主必须实现的契约，不虚构存储对象；新增 1 项 preparer 测试源码验证 @get 委托和显式空值保留。上游初始 `NativeObject` 与 `LinkedTreeMap` 是 `getString/getStringList` 的独立首段快捷分支，当前 `SourceDocument.body` 仅为 String，无法保真承载；scalar JS callback 也只能返回 String，无法表达 JS null/原始对象。替换顺序已核对为 put→makeUpRule→selector（空规则且有 suffix 时跳过 selector）→suffix；LinkedTreeMap 快捷分支例外，直接首键取值并跳过其余阶段。未运行 Gradle/测试/CI。
