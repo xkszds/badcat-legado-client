@@ -22,6 +22,10 @@ class LegadoCollectionPipelineEvaluatorTest {
             EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "JavaScript is not enabled in this fixture")
 
         override fun evaluateJavaScriptValue(script: String, content: Any?): EngineResult<Any?> {
+            if (script == "null") return EngineResult.Success(null)
+            if (script == "nativeArray") {
+                return EngineResult.Success(LegadoCollectionStageValue.NativeArrayValues(listOf("A", 2)))
+            }
             if (script != "toHtml" || content !is org.jsoup.select.Elements) {
                 return EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "Unexpected typed JS fixture input")
             }
@@ -166,4 +170,37 @@ class LegadoCollectionPipelineEvaluatorTest {
         assertEquals(listOf(mapOf("title" to "Web mapped", "rank" to 1.0)), values)
     }
 
+
+
+    @Test
+    fun nullIntermediateSkipsLaterCollectionStageAfterPut() {
+        val document = SourceDocument(
+            url = "https://example.test/books",
+            body = "<div>Original</div>",
+        )
+
+        val result = LegadoCollectionPipelineEvaluator.evaluate(
+            document,
+            "<js>null</js>:null",
+            TestContext(),
+        )
+
+        assertEquals(emptyList(), assertIs<EngineResult.Success<List<Any>>>(result).value)
+    }
+
+    @Test
+    fun hostRecognizedNativeArrayUsesExplicitFinalUnwrapAdapter() {
+        val document = SourceDocument(
+            url = "https://example.test/books",
+            body = "<div>Original</div>",
+        )
+
+        val result = LegadoCollectionPipelineEvaluator.evaluate(
+            document,
+            "<js>nativeArray</js>",
+            TestContext(),
+        )
+
+        assertEquals(listOf("A", 2), assertIs<EngineResult.Success<List<Any>>>(result).value)
+    }
 }
