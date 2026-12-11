@@ -64,6 +64,78 @@ object LegadoRuleExpressionDispatcher {
         }
     }
 
+    /**
+     * Execute the scalar/string SourceRule chain with the syntax preparer and
+     * caller-supplied variable/JS host. Each segment consumes the prior segment's
+     * string result, matching AnalyzeRule.getString's sequential pipeline.
+     *
+     * Collection-root getElements semantics remain a separate API: upstream does
+     * not call makeUpRule or apply replacement suffixes in that path.
+     */
+    fun evaluateSourceRuleString(
+        document: SourceDocument,
+        sourceRule: String,
+        context: LegadoSourceRuleContext,
+        contentIsJson: Boolean = false,
+    ): EngineResult<String> {
+        val segments = LegadoSourceRuleParser.splitSourceRule(
+            sourceRule,
+            contentIsJson = contentIsJson,
+        )
+        if (segments.isEmpty()) return EngineResult.Success("")
+
+        var current: Any? = document.body
+        for (segment in segments) {
+            val prepared = when (val result = LegadoSourceRulePreparer.prepare(segment, current, context)) {
+                is EngineResult.Failure -> return result
+                is EngineResult.Success -> result.value
+            }
+            val evaluated = when (prepared.mode) {
+                LegadoRuleMode.JS -> context.evaluateJavaScript(prepared.expression, current)
+                LegadoRuleMode.WEB_JS -> context.evaluateWebJavaScript(prepared.expression, current)
+                // AnalyzeRule.getString treats Regex mode as a literal rule value;
+                // regex extraction belongs to getElements/getElement APIs.
+                LegadoRuleMode.REGEX -> EngineResult.Success(prepared.expression)
+                LegadoRuleMode.DEFAULT, LegadoRuleMode.XPATH, LegadoRuleMode.JSON -> {
+                    if (prepared.expression.isBlank()) {
+                        EngineResult.Success("")
+                    } else {
+                        val stageDocument = document.copy(body = current?.toString().orEmpty())
+                        when (val selected = evaluateCombined(
+                            prepared.expression,
+                            allowLeadingColonRegex = false,
+                        ) { branch ->
+                            when (val resolved = resolveStaticSourceRuleLeaf(
+                                branch,
+                                prepared.mode,
+                                contentIsJson,
+                            )) {
+                                is EngineResult.Failure -> resolved
+                                is EngineResult.Success -> SelectorRuleEvaluator.evaluate(
+                                    stageDocument,
+                                    resolved.value.type,
+                                    resolved.value.expression,
+                                )
+                            }
+                        }) {
+                            is EngineResult.Failure -> selected
+                            is EngineResult.Success -> EngineResult.Success(selected.value.joinToString("\\n"))
+                        }
+                    }
+                }
+            }
+            val value = when (evaluated) {
+                is EngineResult.Failure -> return evaluated
+                is EngineResult.Success -> evaluated.value
+            }
+            current = when (val replaced = prepared.applyReplacement(listOf(value))) {
+                is EngineResult.Failure -> return replaced
+                is EngineResult.Success -> replaced.value.singleOrNull().orEmpty()
+            }
+        }
+        return EngineResult.Success(current?.toString().orEmpty())
+    }
+
     /** Evaluate collection-root SourceRule semantics branch-by-branch. */
     fun evaluateSourceRuleElements(
         document: SourceDocument,
