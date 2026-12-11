@@ -823,4 +823,39 @@ class LegadoRuleExpressionDispatcherTest {
         )
     }
 
+
+    @Test
+    fun SourceRuleCssHrefExtractionReturnsRawAttributeAndLeavesUrlResolutionToAnalyzeUrl() {
+        val document = SourceDocument(
+            url = "https://reader.example/catalog",
+            body = """<a class="book" href="/book/1">One</a><a class="book" href="/book/2">Two</a>""",
+        )
+        val values = LegadoRuleExpressionDispatcher.evaluateSourceRule(
+            document,
+            "@CSS: a.book@href",
+        )
+        assertEquals(
+            listOf("/book/1", "/book/2"),
+            assertIs<EngineResult.Success<List<String>>>(values).value,
+        )
+
+        val scalar = LegadoRuleExpressionDispatcher.evaluateSourceRuleString(
+            document,
+            "@CSS: a.book@href",
+            SourceRuleContext(),
+        )
+        assertEquals(
+            "/book/1\\n/book/2",
+            assertIs<EngineResult.Success<String>>(scalar).value,
+        )
+
+        // The older generic CSS adapter keeps its optional URL-normalizing mode.
+        assertEquals(
+            listOf("https://reader.example/book/1", "https://reader.example/book/2"),
+            assertIs<EngineResult.Success<List<String>>>(
+                CssRuleEvaluator.evaluate(document, "a.book@href"),
+            ).value,
+        )
+    }
+
 }
