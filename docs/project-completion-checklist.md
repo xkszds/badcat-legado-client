@@ -1964,7 +1964,7 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 
 - **固定上游：** LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9，依据 AnalyzeRule.splitSourceRule、SourceRule 构造/拆分逻辑及 AppPattern.JS_PATTERN / WebJS_PATTERN。
 - **新增实现：** LegadoSourceRuleParser 作为独立语法层，识别 XPath/JSON/Default/JS/Regex/WebJS 模式；按上游形式拆分 <js>...</js>、@js:、@webjs:；提取 @put:{...} 字符串变量、@get:{...}、{{...}}、$1–$99 与 ##regex##replacement### 后缀。
-- **新增测试源码：** 5 项 parser fixtures，覆盖模式推断、变量/内嵌表达式语法、替换后缀、JS/WebJS 分段与 allInOne 前导冒号正则。
+- **新增测试源码：** 6 项 parser fixtures，覆盖模式推断、变量/内嵌表达式语法、替换后缀、JS/WebJS 分段与 allInOne 前导冒号正则。
 - **边界：** 当前只完成 syntax-only parser foundation，不执行 JavaScript、不解析/运行变量求值、不接入 selector dispatcher/生产 search/detail/TOC/content 链；不代表 AnalyzeRule 已完成。
 - **验证状态：** 本轮未运行 Gradle、单元测试或 CI；源码与测试已提交，需在获准的验证路径中实际编译执行后才能报告通过。
 - **下一步：** 对照 pinned upstream 补齐边界 fixtures，审查 parser 输出与上游 SourceRule 的行为差异，再接入 dispatcher；之后依次实现完整选择器分派/集合标量、变量与脚本、AnalyzeUrl URL/options。
