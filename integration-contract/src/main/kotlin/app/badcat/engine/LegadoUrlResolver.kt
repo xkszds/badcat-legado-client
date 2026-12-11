@@ -148,11 +148,11 @@ object LegadoUrlResolver {
                     followRedirects = redirects,
                     retryCount = retry,
                     charset = charset,
-                    type = type,
                     js = js,
                     bodyJs = bodyJs,
                     origin = origin,
                     serverId = serverId,
+                    type = type,
                 ),
             )
         }.getOrElse { error ->
@@ -383,8 +383,6 @@ data class LegadoResolvedUrl(
     val followRedirects: Boolean? = null,
     val retryCount: Int = 0,
     val charset: String? = null,
-    /** Nonblank AnalyzeUrl type selects raw-byte lowercase-hex string responses. */
-    val type: String? = null,
     val js: String? = null,
     val bodyJs: String? = null,
     /** AnalyzeUrl origin metadata; deliberately not sent as an HTTP request field. */
@@ -393,4 +391,6 @@ data class LegadoResolvedUrl(
     val serverId: Long? = null,
     /** Absolute URL with the original, unencoded query for AnalyzeUrl's pre-encoding js stage. */
     val urlForScript: String? = null,
+    /** Nonblank AnalyzeUrl type selects raw-byte lowercase-hex string responses. */
+    val type: String? = null,
 )
