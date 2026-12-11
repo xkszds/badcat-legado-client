@@ -131,8 +131,11 @@ object LegadoJsonPathRuleAdapter {
                 output.append(nested)
                 startX = close + 1
                 found = true
+                cursor = close + 1
+            } else {
+                // RuleAnalyzer advances past the marker after an unresolved balanced token.
+                cursor = close + 1 + marker.length
             }
-            cursor = close + 1
         }
         return if (found) {
             output.append(expression.substring(startX))
@@ -143,27 +146,32 @@ object LegadoJsonPathRuleAdapter {
     }
 
     private fun balancedBraceEnd(expression: String, open: Int): Int? {
-        var depth = 0
-        var quote: Char? = null
-        var escaped = false
-        for (index in open until expression.length) {
+        var braceDepth = 0
+        var bracketDepth = 0
+        var singleQuoted = false
+        var doubleQuoted = false
+        var index = open
+        while (index < expression.length) {
             val char = expression[index]
-            if (quote != null) {
-                when {
-                    escaped -> escaped = false
-                    char == '\\' -> escaped = true
-                    char == quote -> quote = null
+            if (char != '\\') {
+                if (char == '\'' && !doubleQuoted) singleQuoted = !singleQuoted
+                else if (char == '"' && !singleQuoted) doubleQuoted = !doubleQuoted
+
+                if (!singleQuoted && !doubleQuoted) {
+                    when {
+                        char == '[' -> bracketDepth++
+                        char == ']' -> bracketDepth--
+                        bracketDepth == 0 && char == '{' -> braceDepth++
+                        bracketDepth == 0 && char == '}' -> {
+                            braceDepth--
+                            if (braceDepth == 0) return index
+                        }
+                    }
                 }
-                continue
+            } else {
+                index++
             }
-            when (char) {
-                '\'', '"' -> quote = char
-                '{' -> depth++
-                '}' -> {
-                    depth--
-                    if (depth == 0) return index
-                }
-            }
+            index++
         }
         return null
     }
