@@ -6,7 +6,7 @@
 
 - **第一阶段（官方上游模型与无损序列化）：已正式验收通过。** Run #32 attempt 2（Actions ID `48662230003`，SHA `20d20e29afc6af4f02b56c44b626ce83705cb668`）完整成功；artifact XML 核验集成契约 524/524、Room JVM 15/15、Android Room Instrumentation 65/65，均 0 failures/errors/skipped；固定 Rhino artifact/扩展源码校验、KSP/schema export、Instrumentation 编译成功，生成 `LegadoCoreDatabase/1.json`。Run #31 也在前一修复 SHA `8b4d32b` 通过；Run #32 证明后续嵌套 ReadConfig typed/raw 同步修复也通过。
 
-- 当前主线：补齐 Legado 核心，严格按第一层契约与测试门槛推进；PoC-3 尚未批准。**当前为第 2 阶段 AnalyzeRule / AnalyzeUrl**：第三类登记至 0862，已补 SourceRule parser、组合语义、动态 preparer、scalar/string 与受限 collection dispatcher、Regex 二维捕获行、CSS direct/raw href/src 语义及 JSONPath 内嵌规则插值。第二阶段相关测试源码计数：parser 13、dispatcher 41、preparer 9、Regex evaluator 24、CSS evaluator 23、XPath evaluator 4、JSONPath evaluator 13、组合 evaluator 11；均未执行 Gradle/单元测试/CI。
+- 当前主线：补齐 Legado 核心，严格按第一层契约与测试门槛推进；PoC-3 尚未批准。**当前为第 2 阶段 AnalyzeRule / AnalyzeUrl**：第三类登记至 0864，已补 SourceRule parser、组合语义、动态 preparer、scalar/string 与受限 collection dispatcher、Regex 二维捕获行、CSS direct/raw href/src 语义及 JSONPath 内嵌规则插值。第二阶段相关测试源码计数：parser 13、dispatcher 41、preparer 9、Regex evaluator 24、CSS evaluator 23、XPath evaluator 4、JSONPath evaluator 13、组合 evaluator 11；均未执行 Gradle/单元测试/CI。
 - main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取。第三类登记范围 0601–0864，共 264 条；第一阶段已通过 Run #32 attempt 2 正式验收，第二阶段 SourceRule parser、静态 selector dispatcher、collection-root、组合分支、动态预处理及受控执行链已登记，详见最新日期记录。
 - 0704 nested AJAX child bindings 已实现：source-specific jsLib/crypto shared scope、每阶段独立 child ScriptBindings、source shared-global handle、调用者 lexical/rule-scope 隔离、jsLib hash 失效处理及 timeout-bound initialization。仍未 Gradle 编译/执行。
 - Run #5362（ID `48439854707`）失败于 app:compileDebugKotlin，实际 bounded Rhino host tests 未执行；已修复 EngineResult import 和 resolved.js smart cast，但修复后尚未重新验证。APK/live probes skipped。
@@ -506,7 +506,7 @@
 
 ### 2026-12-09 完整验证 #5349 失败复核与根属性分派修正（待验证）
 
-- run #5349（head `d58ee8e103f74ee7eec9c14108633810af0c4a33`）已结束，结果为 failure。Kotlin 主代码与测试代码编译通过；447 项契约测试中 1 项失败：`CssTocParserTest.parsesLegadoTocMetadataAndVolumeFallback`，失败断言为章节卷标识。
+
 - 进一步沿 TOC 同步解析链路追踪后，确认上一轮根因分析仍不完整：`CssTocParser.parse()` 对每条记录调用 `LegadoRuleExpressionDispatcher.evaluate()`；其 `resolve()` 会先把所有单个前导 `@` 当作旧式 CSS 根标记去掉，再交给 `CssRuleEvaluator`。因此 `@data-volume` 在到达 CSS evaluator 前已变成 `data-volume`，此前只修改 `CssRuleEvaluator.normalizeLegacyRootMarker()` 无法修复真实调用链。直接调用 CSS evaluator 的回归测试通过不了解这个分派缺口。
 - 本次修正 `LegadoRuleExpressionDispatcher.resolve()`：在剥离旧式根标记之前，先识别仅由裸属性名组成的 `@data-volume` 或显式 `@attr(data-update)`，将原始表达式保留为 CSS 规则交给根元素属性提取路径；原有 `@.w_txt...` 旧式 CSS 规则仍继续剥离标记。
 - 新增 dispatcher 端到端回归测试，直接通过 `LegadoRuleExpressionDispatcher.evaluate()` 验证 `@data-volume` 和 `@attr(data-update)` 从当前记录根元素取值；不再只测试绕过 dispatcher 的底层 evaluator。
