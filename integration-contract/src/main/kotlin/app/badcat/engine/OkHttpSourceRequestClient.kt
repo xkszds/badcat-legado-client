@@ -10,6 +10,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.HttpUrl
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.Response
 import okhttp3.Interceptor
 import java.io.ByteArrayOutputStream
@@ -145,8 +146,18 @@ class OkHttpSourceRequestClient(
                 .addNetworkInterceptor(SafeRedirectInterceptor)
                 .build()
         }
-        if (request.timeoutMillis == null && request.followRedirects == null) return baseClient
+        val dnsAddresses = request.dnsIp?.let(::parseLegadoDnsIpAddresses)
+        val targetHost = dnsAddresses?.let {
+            request.url.toHttpUrlOrNull()?.host
+                ?: throw IllegalArgumentException("dnsIp requires a valid HTTP URL")
+        }
+        if (request.timeoutMillis == null && request.followRedirects == null && dnsAddresses == null) {
+            return baseClient
+        }
         return baseClient.newBuilder().apply {
+            dnsAddresses?.let {
+                dns(buildLegadoScopedDns(requireNotNull(targetHost), it, baseClient.dns))
+            }
             request.timeoutMillis?.let { timeout ->
                 // AnalyzeUrl's timeout is a read timeout. The complete call gets
                 // at least 60s or twice the read timeout, capped to OkHttp's max.
