@@ -264,6 +264,74 @@ object LegadoRegexElementEvaluator {
         }
     }
 
+    /**
+     * Exact SourceRule suffix behavior from the pinned AnalyzeRule.replaceRegex:
+     * normal mode replaces across the input; the ### mode returns only the first
+     * matched substring after replacement, and returns an empty string on no match.
+     */
+    fun replaceSourceRule(
+        input: String,
+        expression: String,
+        replacement: String,
+    ): EngineResult<String> = replaceSourceRule(input, expression, replacement, false)
+
+    fun replaceSourceRule(
+        input: String,
+        expression: String,
+        replacement: String,
+        replaceFirst: Boolean,
+    ): EngineResult<String> {
+        if (!replaceFirst) return replace(
+            input = input,
+            expression = expression,
+            replacement = replacement,
+            replaceFirst = false,
+        )
+        if (input.length > MAX_INPUT_CHARACTERS || expression.length > MAX_PATTERN_CHARACTERS) {
+            return EngineResult.Failure(
+                EngineErrorCode.UNSUPPORTED_RULE,
+                "SourceRule first-replacement input or pattern exceeds the configured limit",
+            )
+        }
+        if (expression.isEmpty()) return EngineResult.Success(input)
+        val pattern = try {
+            Pattern.compile(expression)
+        } catch (_: Exception) {
+            return EngineResult.Success(replacement)
+        }
+        val started = System.nanoTime()
+        return try {
+            val matcher = pattern.matcher(DeadlineCharSequence(
+                input,
+                started,
+                DEFAULT_TIMEOUT_MILLISECONDS * 1_000_000L,
+            ))
+            if (!matcher.find()) {
+                EngineResult.Success("")
+            } else {
+                val matchedText = matcher.group()
+                replace(
+                    input = matchedText,
+                    expression = expression,
+                    replacement = replacement,
+                    replaceFirst = true,
+                )
+            }
+        } catch (timeout: RegexDeadlineExceeded) {
+            EngineResult.Failure(
+                EngineErrorCode.RULE_TIMEOUT,
+                "Legado SourceRule first replacement exceeded its time budget",
+                timeout,
+            )
+        } catch (error: Exception) {
+            EngineResult.Failure(
+                EngineErrorCode.PARSE,
+                "Legado SourceRule first replacement could not be evaluated",
+                error,
+            )
+        }
+    }
+
     /** Split Legado regex stages without treating quote characters as tokenizer strings. */
     private fun splitRegexStages(expression: String): List<String> {
         val stages = ArrayList<String>()
