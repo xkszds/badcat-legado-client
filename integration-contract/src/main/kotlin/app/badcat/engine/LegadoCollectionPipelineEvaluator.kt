@@ -101,7 +101,7 @@ object LegadoCollectionPipelineEvaluator {
                 is EngineResult.Failure -> return evaluated
                 is EngineResult.Success -> {
                     current = evaluated.value
-                    payload = current.valueForNextStage()
+                    payload = evaluated.value.valueForNextStage()
                 }
             }
         }
