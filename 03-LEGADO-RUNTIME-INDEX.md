@@ -18,13 +18,14 @@
 
 ## 历史记录
 
-- 第三类登记范围：0001–0931。
+- 第三类登记范围：0001–0932。
 - 历史记录混合包含 Actions 运行、代码提交、测试和审计任务；纳入序号不是 Actions 次数，也不是通过数量。已取消的 Actions 运行不列入必读摘要。
 - 原四册逐条历史文件已删除，当前只保留简表；Git 历史仍保留删除前版本。
 - 历史结论不能替代当前代码和当前验证结果。需要追查某次具体运行时，直接查 GitHub Actions 原始记录或仓库提交历史。
 
 ## 当前总状态
 
+- **0932（AnalyzeUrl 代理/DNS/timeout/redirect/Cookie 组合审计）：** 固定上游静态对照确认 proxy+dnsIp 互斥、dnsIp 仅覆盖原始 host、redirect 其他 host 回退基础 DNS、proxy 路由跨 redirect 保持、timeout 派生一致，CONNECT/SOCKS5 取消与超时分别已有 0931/0927 测试源码。记录两项有意兼容差异：本地禁止 HTTPS→HTTP 降级；本地 CookieJar 按 sourceId 隔离而上游 CookieStore 按域共享。未改源码、未新增测试、未执行 Gradle/单测/CI。
 - **0931（HTTP CONNECT 握手取消与超时）：** 新增 2 项 transport 测试源码，覆盖取消挂起 CONNECT 后关闭 proxy socket，以及 CONNECT 响应等待受 read timeout 限制；`OkHttpSourceRequestClientTest` 36 项。静态审查，未执行 Gradle/单测/CI。
 - **0930（HTTP proxy HTTPS CONNECT 与连接复用）：** 对照 OkHttp proxyAuthenticator/ConnectionPool 语义，新增 HTTPS CONNECT 407→Basic 认证与同一 source/proxy keep-alive 复用测试源码；`OkHttpSourceRequestClientTest` 34 项。静态审查，未执行 Gradle/单测/CI。
 - **0929（HTTP proxy 认证与跨 host 请求头）：** 对照固定上游 CookieManager 与 OkHttp redirect/authenticator 行为，跨 host redirect 移除 Authorization、保留显式 Cookie；HTTP proxy 首个 407 后发送 Basic，第二次 407 停止重试。新增 2 项 transport 测试源码，`OkHttpSourceRequestClientTest` 32 项。静态审查，未执行 Gradle/单测/CI。
