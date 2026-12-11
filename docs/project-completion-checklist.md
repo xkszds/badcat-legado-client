@@ -35,7 +35,7 @@
 - **0909：** 对照固定上游 `AnalyzeByJSonPath.getString/getStringList` 与 `RuleAnalyzer.splitRule/innerRule`。确认 splitRule 先选最早出现的顶层运算符，再按该运算符切分并递归；scalar `getString` 只识别 `&&/||`，`%%` 不作为 scalar 组合符；`getStringList` 识别 `&&/||/%%`。scalar `&&` 按分支顺序拼接非空结果并以换行连接，`||` 在首个非空分支短路；list `&&` 顺序拼接，`||` 首个非空分支短路，`%%` 按位置交错且行数由首个非空结果限制。
 - `innerRule("{$.")` 使用平衡花括号；只有 nested getString 返回非空文本才替换 token，未解析 token 按上游 innerRule 游标推进规则保留；若没有任何 token 成功替换，则回退读取完整原始规则。scalar 单路径 List 以换行拼接，scalar/null 调用 `toString()`；list 单路径 List 逐项 `toString()`，scalar/null 包成单项列表。路径读取异常按上游分别回退空字符串/空列表。
 - 新增隔离 `LegadoJsonPathRuleAdapter`，只提供 scalar `getString` 与 list `getStringList` 契约，不接生产 Rhino host、不改 collection-root pipeline；新增 6 项测试源码覆盖 nested token、未解析 token、null、List、&&/||/%% 和读取异常默认值。未运行 Gradle、单元测试或 CI；不构成通过证据。
-- **下一步 0910：** 继续固定上游审计 `AnalyzeByJSonPath.getObject/getList` 与当前 collection JSONPath adapter 的 API 边界、异常/空结果差异，核对多段 SourceRule collection 是否调用同一入口；仍不接生产 Rhino host。
+- **下一步 0911：** 审计 collection-root 最终解包与固定上游 `AnalyzeRule.getElements` 的 List/Array/NativeArray/null/`Scriptable.NOT_FOUND` 过滤时序及跨阶段对象身份；仍不接生产 Rhino host。
 
 ## 2026-12-12 第二阶段 AnalyzeByJSonPath raw result 与 scalar/list 解包契约（0908）
 
