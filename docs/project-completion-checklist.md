@@ -10,6 +10,7 @@
 - main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取。第三类登记范围 0601–0902，共 302 条；第一阶段已通过 Run #32 attempt 2 正式验收，第二阶段 SourceRule parser、静态 selector dispatcher、collection-root、组合分支、动态预处理及受控执行链已登记，详见最新日期记录。
 - 0704 nested AJAX child bindings 已实现：source-specific jsLib/crypto shared scope、每阶段独立 child ScriptBindings、source shared-global handle、调用者 lexical/rule-scope 隔离、jsLib hash 失效处理及 timeout-bound initialization。仍未 Gradle 编译/执行。
 - Run #5362（ID `48439854707`）失败于 app:compileDebugKotlin，实际 bounded Rhino host tests 未执行；已修复 EngineResult import 和 resolved.js smart cast，但修复后尚未重新验证。APK/live probes skipped。
+- Run #85（Actions ID `48827754610`，SHA `6660efb2`）最新 Stage 1 运行失败于 `integration-contract:compileKotlin`；两个错误为 dispatcher 空规则分支泛型不匹配及 XPathRuleEvaluator 缺少 Jsoup `Tag` 导入。当前 main 已修复这两处，但未重新编译/验证；集成测试及后续 Rhino/KSP/Room/Instrumentation 步骤均未执行。
 - Gate #1/#2 有应用层集成测试源码，Gate #3 typed error/cancellation 测试源码本轮补齐 parent-cancel-active-transport 组合路径，Gate #5 ABI manifest/reflection 测试源码已存在，Gate #6 cancellation precedence 测试源码已存在；Gate #4 两个 Android composition roots 的真实 request-policy parity 仍未充分覆盖。全部尚未执行，不能标记通过。
 - production composition roots 未接 nested evaluator；nested java.ajax 继续 fail-closed。PoC-3 NOT APPROVED。
 - 已有专用 Layer-1-only test workflow；Run #32 attempt 2 已实际运行并逐项核验报告。第一阶段已验收；下一步进入六阶段第 2 阶段 AnalyzeRule / AnalyzeUrl。不得触发 APK 构建 workflow、构建/交付 APK、取消其他运行或进入第二层八大类验收。
