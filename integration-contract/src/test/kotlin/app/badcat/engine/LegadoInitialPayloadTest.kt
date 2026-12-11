@@ -142,7 +142,7 @@ class LegadoInitialPayloadTest {
         assertEquals(listOf("A", "B", "A"), assertIs<EngineResult.Success<List<Any?>?>>(items).value)
         assertEquals(
             listOf("https://reader.example/one", "https://reader.example/two"),
-            assertIs<EngineResult.Success<List<Any?>>>(urls).value,
+            assertIs<EngineResult.Success<List<String>?>>(urls).value,
         )
     }
 
@@ -170,7 +170,7 @@ class LegadoInitialPayloadTest {
 
         assertEquals(
             listOf("one", "two"),
-            assertIs<EngineResult.Success<List<Any?>>>(result).value,
+            assertIs<EngineResult.Success<List<Any?>?>>(result).value,
         )
     }
 
