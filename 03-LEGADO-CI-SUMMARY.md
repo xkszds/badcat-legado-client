@@ -19,6 +19,8 @@
 - **Run #85（Actions ID `48827754610`，SHA `6660efb2`）：** Stage 1 专用 workflow 在 `integration-contract:compileKotlin` 失败；集成契约测试未执行，后续 Rhino/KSP/Room/Instrumentation 步骤全部跳过。日志定位两个源码编译错误：`LegadoRuleExpressionDispatcher.kt:30` 空规则分支返回错误泛型；`XPathRuleEvaluator.kt:37` 缺少 Jsoup `Tag` 导入。当前 main 已修复这两处，但修复后尚未重新编译/验证；不得将 Run #85 记为通过。
 
 
+- **0918（AnalyzeRule.getElement 初始 payload 与 CSS/XPath 组合结果）：** CSS/XPath 组合结果保留各自原生 Elements/JXNode 形状，replacement 按整个 stage result 的 toString() 执行；修复 getElement adapter 的 initialPayload.raw 初始化及 @put 原始对象作用域。仅静态审计和源码修复，未运行 Gradle/单测/CI，无新增验证证据。
+
 - **0917（AnalyzeRule.getElement 初始 Any payload 与 Regex 首匹配）：** 起始值使用显式 initialPayload.raw，@put 使用原始对象；新增 Regex first-match 专用 API，no match→null、null capture→typed PARSE failure；新增两项测试源码，未执行 Gradle/单测/CI。
 - **0916（AnalyzeRule.getElement 多段原生对象链）：** 将单段原生结果入口扩展为多段 SourceRule pipeline，按上游执行 @put/makeUpRule/null-check/mode/replacement；跨段保留 CSS Elements、XPath JXNode list、JSON raw object、Regex capture row 与 JS raw Any?，WebJS object/null；新增两项测试源码，未执行 Gradle/单测/CI。
 - **0914（AnalyzeUrl retry）：** 固定上游 `UrlOption.retry` 默认 0、负数 clamp 为 0、无 0–5 上限；本地 resolver/factory/transport 已移除人为限制，新增回归测试源码，未执行 Gradle/单测/CI。
