@@ -35,8 +35,15 @@ sealed interface LegadoCollectionStageValue {
      */
     data class JavaScriptValue(val value: Any?) : LegadoCollectionStageValue
 
-    /** Explicit bridge for a Rhino NativeArray after host-side type recognition. */
-    data class NativeArrayValues(val value: List<Any?>) : LegadoCollectionStageValue
+    /**
+     * Explicit bridge for a Rhino NativeArray after host-side type recognition.
+     * Keep the original host object for the next stage; use the extracted values
+     * only for the final List/Array/NativeArray unwrap.
+     */
+    data class NativeArrayValues(
+        val value: List<Any?>,
+        val nativeArray: Any? = null,
+    ) : LegadoCollectionStageValue
 
     /**
      * Return the exact typed payload that the next AnalyzeRule stage must consume.
@@ -49,7 +56,7 @@ sealed interface LegadoCollectionStageValue {
         is RegexCaptureRows -> value
         is WebJavaScriptObjects -> value
         is JavaScriptValue -> value
-        is NativeArrayValues -> value
+        is NativeArrayValues -> nativeArray ?: value
     }
 
     /**
