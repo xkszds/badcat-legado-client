@@ -16,7 +16,26 @@ data class PreparedLegadoSourceRule(
     val mode: LegadoRuleMode,
     val expression: String,
     val replacement: ParsedLegadoRule,
-)
+) {
+    /** Apply the SourceRule suffix after selector/regex extraction has produced its values. */
+    fun applyReplacement(values: List<String>): EngineResult<List<String>> {
+        val regex = replacement.replaceRegex?.takeIf(String::isNotEmpty)
+            ?: return EngineResult.Success(values)
+        val output = ArrayList<String>(values.size)
+        for (value in values) {
+            when (val replaced = LegadoRegexElementEvaluator.replaceSourceRule(
+                input = value,
+                expression = regex,
+                replacement = replacement.replacement,
+                replaceFirst = replacement.replaceFirst,
+            )) {
+                is EngineResult.Failure -> return replaced
+                is EngineResult.Success -> output += replaced.value
+            }
+        }
+        return EngineResult.Success(output)
+    }
+}
 
 /**
  * Executes SourceRule's non-selector preparation steps in pinned upstream order:
