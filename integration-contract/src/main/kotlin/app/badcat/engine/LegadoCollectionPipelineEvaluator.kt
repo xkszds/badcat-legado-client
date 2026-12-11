@@ -104,6 +104,9 @@ object LegadoCollectionPipelineEvaluator {
                             // The host may wrap a value only after it has positively
                             // identified Rhino NativeArray; never guess from an Array-like object.
                             is LegadoCollectionStageValue.NativeArrayValues -> raw
+                            // A host may return the explicit adapter result so the
+                            // exact Scriptable.NOT_FOUND sentinel survives final unwrap.
+                            is LegadoCollectionStageValue.JavaScriptValue -> raw
                             else -> LegadoCollectionStageValue.JavaScriptValue(raw)
                         },
                     )
