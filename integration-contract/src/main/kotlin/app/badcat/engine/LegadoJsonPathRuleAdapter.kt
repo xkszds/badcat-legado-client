@@ -11,10 +11,10 @@ import com.jayway.jsonpath.ReadContext
 object LegadoJsonPathRuleAdapter {
 
     fun getString(payload: Any, rule: String): EngineResult<String?> =
-        withContext(payload) { context -> getString(context, rule, 0) }
+        withContext(payload) { context -> getString(context, rule) }
 
     fun getStringList(payload: Any, rule: String): EngineResult<List<String>> =
-        withContext(payload) { context -> getStringList(context, rule, 0) }
+        withContext(payload) { context -> getStringList(context, rule) }
 
     private fun <T> withContext(
         payload: Any,
@@ -29,16 +29,13 @@ object LegadoJsonPathRuleAdapter {
         )
     }
 
-    private fun getString(context: ReadContext, rule: String, depth: Int): EngineResult<String?> {
+    private fun getString(context: ReadContext, rule: String): EngineResult<String?> {
         if (rule.isEmpty()) return EngineResult.Success(null)
-        if (depth > MAX_NESTED_DEPTH) {
-            return EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "JSONPath nested rule depth exceeded")
-        }
         val split = split(rule, listOf("&&", "||"))
         if (split.operator != null) {
             val values = ArrayList<String>()
             for (part in split.rules) {
-                val value = when (val result = getString(context, part, depth + 1)) {
+                val value = when (val result = getString(context, part)) {
                     is EngineResult.Failure -> return result
                     is EngineResult.Success -> result.value
                 }
@@ -50,10 +47,11 @@ object LegadoJsonPathRuleAdapter {
             return EngineResult.Success(values.joinToString("\n"))
         }
 
-        val interpolated = interpolate(context, rule, depth)
-        if (interpolated != null && interpolated.isNotEmpty()) {
-            return EngineResult.Success(interpolated)
+        val interpolated = when (val result = interpolate(context, rule)) {
+            is EngineResult.Failure -> return result
+            is EngineResult.Success -> result.value
         }
+        if (!interpolated.isNullOrEmpty()) return EngineResult.Success(interpolated)
         return when (val raw = LegadoJsonPathResultAdapter.readRaw(context, rule)) {
             is EngineResult.Failure -> EngineResult.Success("")
             is EngineResult.Success -> EngineResult.Success(
@@ -62,17 +60,18 @@ object LegadoJsonPathRuleAdapter {
         }
     }
 
-    private fun getStringList(context: ReadContext, rule: String, depth: Int): EngineResult<List<String>> {
+    private fun getStringList(context: ReadContext, rule: String): EngineResult<List<String>> {
         if (rule.isEmpty()) return EngineResult.Success(emptyList())
         if (depth > MAX_NESTED_DEPTH) {
             return EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "JSONPath nested rule depth exceeded")
         }
         val split = split(rule, listOf("&&", "||", "%%"))
         if (split.operator == null) {
-            val interpolated = interpolate(context, rule, depth)
-            if (interpolated != null && interpolated.isNotEmpty()) {
-                return EngineResult.Success(listOf(interpolated))
+            val interpolated = when (val result = interpolate(context, rule)) {
+                is EngineResult.Failure -> return result
+                is EngineResult.Success -> result.value
             }
+            if (!interpolated.isNullOrEmpty()) return EngineResult.Success(listOf(interpolated))
             return when (val raw = LegadoJsonPathResultAdapter.readRaw(context, rule)) {
                 is EngineResult.Failure -> EngineResult.Success(emptyList())
                 is EngineResult.Success -> EngineResult.Success(
@@ -84,7 +83,7 @@ object LegadoJsonPathRuleAdapter {
 
         val results = ArrayList<List<String>>()
         for (part in split.rules) {
-            val values = when (val result = getStringList(context, part, depth + 1)) {
+            val values = when (val result = getStringList(context, part)) {
                 is EngineResult.Failure -> return result
                 is EngineResult.Success -> result.value
             }
@@ -111,7 +110,7 @@ object LegadoJsonPathRuleAdapter {
      * result replaces a balanced token. Unresolved tokens remain in the text;
      * if no token resolves, the caller falls back to reading the original rule.
      */
-    private fun interpolate(context: ReadContext, expression: String, depth: Int): String? {
+    private fun interpolate(context: ReadContext, expression: String): EngineResult<String?> {
         val marker = "{" + '$' + "."
         var cursor = 0
         var startX = 0
@@ -126,8 +125,8 @@ object LegadoJsonPathRuleAdapter {
                 continue
             }
             val nestedRule = expression.substring(open + 1, close)
-            val nested = when (val result = getString(context, nestedRule, depth + 1)) {
-                is EngineResult.Failure -> ""
+            val nested = when (val result = getString(context, nestedRule)) {
+                is EngineResult.Failure -> return result
                 is EngineResult.Success -> result.value.orEmpty()
             }
             if (nested.isNotEmpty()) {
@@ -140,9 +139,9 @@ object LegadoJsonPathRuleAdapter {
         }
         return if (found) {
             output.append(expression.substring(startX))
-            output.toString()
+            EngineResult.Success(output.toString())
         } else {
-            null
+            EngineResult.Success(null)
         }
     }
 
@@ -182,6 +181,4 @@ object LegadoJsonPathRuleAdapter {
             ?: return RuleExpressionParts(null, listOf(expression.trim()))
         return RuleExpressionParts(first.second, first.third)
     }
-
-    private const val MAX_NESTED_DEPTH = 64
 }
