@@ -621,4 +621,86 @@ class LegadoRuleExpressionDispatcherTest {
         assertEquals(EngineErrorCode.UNSUPPORTED_RULE, assertIs<EngineResult.Failure>(script).code)
     }
 
+
+    @Test
+    fun collectionRootAppliesPutValuesButDoesNotExpandScalarMakeUpTokens() {
+        val document = SourceDocument(
+            url = "https://reader.example/catalog",
+            body = "<ul><li>One</li><li>Two</li></ul>",
+        )
+        val context = SourceRuleContext()
+        val result = LegadoRuleExpressionDispatcher.evaluateSourceRuleElements(
+            document,
+            """@put:{"page":"page-rule"}@CSS: ul > li""",
+            context,
+        )
+        assertEquals(
+            listOf("<li>One</li>", "<li>Two</li>"),
+            assertIs<EngineResult.Success<List<String>>>(result).value,
+        )
+        assertEquals("chapter-2", context.variables["page"])
+    }
+
+    @Test
+    fun collectionRootUsesOnlyJsonArrayScriptResultsAndPreservesWebJsGate() {
+        val document = SourceDocument("https://reader.example/", "<ul><li>A</li></ul>")
+        val context = object : SourceRuleContext() {
+            override fun evaluateJavaScript(script: String, content: Any?): EngineResult<String> =
+                EngineResult.Success("""["A","B"]""")
+            override fun evaluateWebJavaScript(script: String, content: Any?): EngineResult<String> =
+                EngineResult.Success("""[{"title":"A"},{"title":"B"}]""")
+        }
+        val js = LegadoRuleExpressionDispatcher.evaluateSourceRuleElements(
+            document,
+            "@js:return ['A', 'B']",
+            context,
+        )
+        assertEquals(
+            listOf("A", "B"),
+            assertIs<EngineResult.Success<List<String>>>(js).value,
+        )
+        val webJs = LegadoRuleExpressionDispatcher.evaluateSourceRuleElements(
+            document,
+            "@webjs:document.querySelectorAll('li')",
+            context,
+        )
+        assertEquals(
+            listOf("""{"title":"A"}""", """{"title":"B"}"""),
+            assertIs<EngineResult.Success<List<String>>>(webJs).value,
+        )
+    }
+
+    @Test
+    fun collectionRootFailsClosedForMakeUpTokensAndReplacementSuffixes() {
+        val document = SourceDocument("https://reader.example/", "<ul><li>A</li></ul>")
+        val context = SourceRuleContext()
+        listOf(
+            "@get:{token}",
+            "{{page + 1}}",
+            "@CSS: li##old##new",
+            "@CSS: li##",
+        ).forEach { rule ->
+            val result = LegadoRuleExpressionDispatcher.evaluateSourceRuleElements(
+                document,
+                rule,
+                context,
+            )
+            assertEquals(EngineErrorCode.UNSUPPORTED_RULE, assertIs<EngineResult.Failure>(result).code, rule)
+        }
+    }
+
+    @Test
+    fun collectionRootRejectsNonArrayScriptResultsInsteadOfTreatingThemAsElements() {
+        val context = object : SourceRuleContext() {
+            override fun evaluateJavaScript(script: String, content: Any?): EngineResult<String> =
+                EngineResult.Success("single-value")
+        }
+        val result = LegadoRuleExpressionDispatcher.evaluateSourceRuleElements(
+            SourceDocument("https://reader.example/", "<main/>"),
+            "@js:return 'single-value'",
+            context,
+        )
+        assertEquals(EngineErrorCode.UNSUPPORTED_RULE, assertIs<EngineResult.Failure>(result).code)
+    }
+
 }
