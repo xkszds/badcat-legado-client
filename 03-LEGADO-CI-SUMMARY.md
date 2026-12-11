@@ -14,21 +14,23 @@
 
 ## 重要验证证据
 
+- 0868 新增 2 项 JSONPath collection 列表/null 语义回归测试源码；未运行 Gradle/单元测试/CI，不构成验证通过证据。
+
 - 0867 新增 CSS collection 组合错误传播回归测试源码；未运行 Gradle/单元测试/CI，不构成验证通过证据。
 
 - **第一阶段正式验收通过：** 专用 Stage 1 Run #32 attempt 2（Actions ID `48662230003`，SHA `20d20e29afc6af4f02b56c44b626ce83705cb668`）完整成功。artifact XML 已核验：集成契约 524/524、Room JVM 15/15、Android Room Instrumentation 65/65，均 0 failures/errors/skipped；Rhino 固定依赖/扩展源码校验、KSP/schema export、Instrumentation 编译成功，生成 `LegadoCoreDatabase/1.json`。
 - 第一阶段之后没有新的已授权 CI 验证。本阶段新增源码不能沿用 Run #32 作为通过证据。
 
-## 当前状态（0867）
+## 当前状态（0868）
 
 - 唯一开发分支 `main`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
-- 第三类登记范围 0001–0867；最新登记 0867。
-- 最新源码登记 0867：CSS collection 组合分支错误传播已修复；新增 1 项 CSS evaluator 测试源码，未执行。AnalyzeUrl origin/serverID 元数据贯通仍保留在 0866。
+- 第三类登记范围 0001–0868；最新登记 0868。
+- 最新源码登记 0868：JSONPath collection 列表/null 语义已对齐固定上游；新增 2 项 JSONPath evaluator 测试源码，未执行。CSS collection 错误传播修复保留在 0867；AnalyzeUrl origin/serverID 元数据贯通保留在 0866。
 - 当前为六阶段第 2 阶段：完整 AnalyzeRule / AnalyzeUrl。已登记 SourceRule parser、静态 selector/组合执行、callback-driven preparer，以及受控 scalar/string 与 collection-root dispatcher 接入。
-- 测试源码计数：parser 13、dispatcher 41、preparer 9、Regex evaluator 24、CSS evaluator 24、XPath evaluator 4、JSONPath evaluator 13、组合 evaluator 11；均未执行 Gradle/单元测试/CI。不得把源码数量称为通过数量。
+- 测试源码计数：parser 13、dispatcher 41、preparer 9、Regex evaluator 24、CSS evaluator 24、XPath evaluator 4、JSONPath evaluator 15、组合 evaluator 11；均未执行 Gradle/单元测试/CI。不得把源码数量称为通过数量。
 - scalar/string 执行支持分段串联、@put/@get、capture/JS 回调、CSS/XPath/JSONPath 和替换后处理；collection-root 仅按上游执行 @put，不调用 makeUpRule/替换，脚本结果限定 JSON array 字符串。
 - 明确 fail-closed：多段 collection、collection 的 @get/{{ }} 与替换后缀；Regex collection 二维捕获行现由独立 all-in-one API 提供，尚未接入多段通用对象流水线；WebJS 默认无宿主时失败。JS/WebJS 仅注入回调，尚未连接生产 Rhino/WebView；完整 AnalyzeRule 未完成。
-- 下一步：CSS collection 组合错误传播已修复；继续核对 XPath/JSONPath collection 空值、对象形状、顺序/去重和错误传播，再继续 AnalyzeUrl。
+- 下一步：JSONPath collection 列表/null 语义已对齐；继续核对 XPath collection 节点类型、XML/HTML 上下文与错误传播，再继续 AnalyzeUrl。
 - 不启动/取消 CI、不修改 workflow、不构建 APK、不使用服务器；不进入第二层八大类验收。原版 APK 和原版数据保持只读。
 
 - **0860（第二阶段 Regex collection 捕获行）：** 新增保留 group 0 与所有 capture group 的二维结果 API，按上游中间阶段拼接完整匹配；SourceRule 专用入口按上游字面 `&&` 拆段，通用 Regex 保留平衡字符类拆分；加入 deadline/捕获组/数量/输出限制。仅支持 all-in-one 冒号 Regex 单段 SourceRule，并执行 @put；未运行测试/Gradle/CI。
