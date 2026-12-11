@@ -25,13 +25,13 @@ data class SourceHttpRequest(
     val timeoutMillis: Long? = null,
     val followRedirects: Boolean? = null,
     val retryCount: Int = 0,
-    /** Nonblank AnalyzeUrl type selects the upstream raw-byte lowercase-hex response path. */
-    val type: String? = null,
     val responseCharset: String? = null,
     /** AnalyzeUrl origin metadata for higher-level source/WebDAV resolution. */
     val origin: String? = null,
     /** AnalyzeUrl serverID metadata for higher-level source/WebDAV resolution. */
     val serverId: Long? = null,
+    /** Nonblank AnalyzeUrl type selects the upstream raw-byte lowercase-hex response path. */
+    val type: String? = null,
 )
 
 data class SourceHttpResponse(
@@ -39,11 +39,11 @@ data class SourceHttpResponse(
     val finalUrl: String,
     val headers: Map<String, List<String>> = emptyMap(),
     val body: String,
-    /** Original response bytes, retained even when [body] is charset-decoded text or lowercase hex. */
-    val bodyBytes: ByteArray? = null,
     val contentType: String? = null,
     /** Actual HTTP reason phrase returned by the server (never synthesized). */
     val statusMessage: String = "",
+    /** Original response bytes, retained even when [body] is charset-decoded text or lowercase hex. */
+    val bodyBytes: ByteArray? = null,
 )
 
 /**
