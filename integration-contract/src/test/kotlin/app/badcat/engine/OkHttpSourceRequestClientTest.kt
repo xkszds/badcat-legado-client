@@ -7,6 +7,7 @@ import okhttp3.HttpUrl.Companion.toHttpUrl
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertContentEquals
+import kotlin.test.assertIs
 import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.Dispatchers
@@ -174,7 +175,7 @@ class OkHttpSourceRequestClientTest {
                 requestCount.incrementAndGet()
                 val output = socket.getOutputStream()
                 output.write(
-                    "HTTP/1.1 200 OK\\r\\nContent-Length: 2\\r\\nConnection: close\\r\\n\\r\\nok"
+                    "HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\nok"
                         .toByteArray(StandardCharsets.US_ASCII),
                 )
                 output.flush()
@@ -397,7 +398,7 @@ class OkHttpSourceRequestClientTest {
                 while (reader.readLine()?.isNotEmpty() == true) Unit
                 val output = socket.getOutputStream()
                 output.write(
-                    "HTTP/1.1 200 OK\\r\\nContent-Type: application/octet-stream\\r\\nContent-Length: ${payload.size}\\r\\nConnection: close\\r\\n\\r\\n"
+                    "HTTP/1.1 200 OK\r\nContent-Type: application/octet-stream\r\nContent-Length: ${payload.size}\r\nConnection: close\r\n\r\n"
                         .toByteArray(StandardCharsets.US_ASCII),
                 )
                 output.write(payload)
@@ -434,7 +435,7 @@ class OkHttpSourceRequestClientTest {
                 while (reader.readLine()?.isNotEmpty() == true) Unit
                 val output = socket.getOutputStream()
                 output.write(
-                    "HTTP/1.1 200 OK\\r\\nContent-Type: text/plain; charset=utf-8\\r\\nContent-Length: ${payload.size}\\r\\nConnection: close\\r\\n\\r\\n"
+                    "HTTP/1.1 200 OK\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Length: ${payload.size}\r\nConnection: close\r\n\r\n"
                         .toByteArray(StandardCharsets.US_ASCII),
                 )
                 output.write(payload)
