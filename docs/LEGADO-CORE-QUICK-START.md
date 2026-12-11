@@ -156,8 +156,6 @@
 
 ## 唯一下一步
 
-第一阶段已正式验收通过。Run #32 attempt 2（Actions ID 48662230003，SHA 20d20e29afc6af4f02b56c44b626ce83705cb668）完整成功；artifact 已逐项核验：集成契约 524/524、Room JVM 15/15、Android Room Instrumentation 65/65，均无失败/错误/跳过；固定 Rhino artifact/扩展源码校验、KSP/schema export、Android Instrumentation 编译均成功，且真实生成 `app/schemas/app.badcat.client.storage.LegadoCoreDatabase/1.json`。关键回归 `nestedTransientRawJsonDoesNotBreakRoomValidationAndParentSnapshotsStayLossless` 与 typed ReadConfig 编辑路径通过。
+继续第 2 阶段，不进入 Rhino/BaseSource。0857 已建立回调驱动的 SourceRule preparer：按上游顺序处理 @put、@get、捕获组、{{ }} 内嵌 JS/规则引用，并在动态展开后拆分替换后缀；0858 补齐混合运算符递归顺序、$0 字面量与捕获组缺项语义，以及 ### 首次替换边界。当前 preparer 尚未接入生产 selector 链，回调宿主尚未提供；所有新增测试源码均未执行。
 
-现在按既定顺序进入第 2 阶段：完整实现固定上游 AnalyzeRule / AnalyzeUrl 语义。已建立 LegadoSourceRuleParser 语法层基础（0850，尚未执行测试/接入生产 dispatcher）；下一步先核对 parser 与 pinned upstream 的完整边界矩阵，补充 malformed @put、多段 JS/WebJS、Regex/allInOne、capture-group 与 replacement 分离 fixtures，再将解析结果接入统一 dispatcher；随后补齐 CSS、XPath、JSONPath、集合/标量、变量求值、URL/options、脚本执行和替换语义。不得把当前 selector-only bounded adapter 描述为完整兼容；每批都需测试覆盖。第一阶段不回退；第 3 阶段 Rhino 扩展 API、BaseSource/JS 生命周期仍排在 AnalyzeRule 之后。
-
-Book/BookChapter/SearchBook 的 Room API 尚未接入统一 search/detail/TOC 生产读写链，这是第 4 阶段整合任务，不是第一阶段模型/无损序列化验收阻塞。Badcat 收藏/文件夹/进度/书签/历史等仍不迁移；原版 APK、`/data/data/com.hhm.verticalsearch/` 与 `hhmss.db` 继续只读保护。
+下一批先把 preparer 与静态 selector dispatcher 接起来，补齐 SourceRule 替换后处理及失败路径；再按固定上游逐项核对 CSS/XPath/JSONPath 的 scalar/collection 转换、结果顺序/去重和错误传播。随后推进 AnalyzeUrl 的 URL/options/headers 构造。不得启动 CI、构建 APK 或使用服务器；原版 APK 和数据保持只读。
