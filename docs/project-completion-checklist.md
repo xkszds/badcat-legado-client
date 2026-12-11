@@ -6,8 +6,8 @@
 
 - **第一阶段（官方上游模型与无损序列化）：已正式验收通过。** Run #32 attempt 2（Actions ID `48662230003`，SHA `20d20e29afc6af4f02b56c44b626ce83705cb668`）完整成功；artifact XML 核验集成契约 524/524、Room JVM 15/15、Android Room Instrumentation 65/65，均 0 failures/errors/skipped；固定 Rhino artifact/扩展源码校验、KSP/schema export、Instrumentation 编译成功，生成 `LegadoCoreDatabase/1.json`。Run #31 也在前一修复 SHA `8b4d32b` 通过；Run #32 证明后续嵌套 ReadConfig typed/raw 同步修复也通过。
 
-- 当前主线：补齐 Legado 核心，严格按第一层契约与测试门槛推进；PoC-3 尚未批准。**当前为第 2 阶段 AnalyzeRule / AnalyzeUrl**：第三类登记至 0871，已补 SourceRule parser、组合语义、动态 preparer、scalar/string 与受限 collection dispatcher、Regex 二维捕获行、CSS direct/raw href/src 语义、JSONPath 内嵌规则插值、AnalyzeUrl origin/serverID 元数据贯通，CSS collection 组合分支错误传播修复，以及 JSONPath collection 列表/null 语义对齐、XPath XML/HTML 解析上下文和表格片段包装、typed JXNode collection API 与 XPath-only SourceRule 分派；0871 对齐 AnalyzeRule scalar URL 结果首项选择、空值回退 baseUrl、redirectUrl 绝对化和 javascript/data URL 边界。第二阶段相关测试源码计数：parser 13、dispatcher 41、preparer 9、Regex evaluator 24、CSS evaluator 24、XPath evaluator 11、JSONPath evaluator 15、组合 evaluator 11、AnalyzeRule URL adapter 6；均未执行 Gradle/单元测试/CI。
-- main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取。第三类登记范围 0601–0871，共 271 条；第一阶段已通过 Run #32 attempt 2 正式验收，第二阶段 SourceRule parser、静态 selector dispatcher、collection-root、组合分支、动态预处理及受控执行链已登记，详见最新日期记录。
+- 当前主线：补齐 Legado 核心，严格按第一层契约与测试门槛推进；PoC-3 尚未批准。**当前为第 2 阶段 AnalyzeRule / AnalyzeUrl**：第三类登记至 0872，已补 SourceRule parser、组合语义、动态 preparer、scalar/string 与受限 collection dispatcher、Regex 二维捕获行、CSS direct/raw href/src 语义、JSONPath 内嵌规则插值、AnalyzeUrl origin/serverID 元数据贯通，CSS collection 组合分支错误传播修复，以及 JSONPath collection 列表/null 语义对齐、XPath XML/HTML 解析上下文和表格片段包装、typed JXNode collection API 与 XPath-only SourceRule 分派；0871 对齐 AnalyzeRule scalar URL 结果首项选择、空值回退 baseUrl、redirectUrl 绝对化和 javascript/data URL 边界；0872 修复 SourceRequestFactory 对 origin/serverId 的 named-argument 传递与 SourceHttpRequest 字段落地，既有 factory 测试已有对应断言。第二阶段相关测试源码计数：parser 13、dispatcher 41、preparer 9、Regex evaluator 24、CSS evaluator 24、XPath evaluator 11、JSONPath evaluator 15、组合 evaluator 11、AnalyzeRule URL adapter 6；均未执行 Gradle/单元测试/CI。
+- main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取。第三类登记范围 0601–0872，共 272 条；第一阶段已通过 Run #32 attempt 2 正式验收，第二阶段 SourceRule parser、静态 selector dispatcher、collection-root、组合分支、动态预处理及受控执行链已登记，详见最新日期记录。
 - 0704 nested AJAX child bindings 已实现：source-specific jsLib/crypto shared scope、每阶段独立 child ScriptBindings、source shared-global handle、调用者 lexical/rule-scope 隔离、jsLib hash 失效处理及 timeout-bound initialization。仍未 Gradle 编译/执行。
 - Run #5362（ID `48439854707`）失败于 app:compileDebugKotlin，实际 bounded Rhino host tests 未执行；已修复 EngineResult import 和 resolved.js smart cast，但修复后尚未重新验证。APK/live probes skipped。
 - Gate #1/#2 有应用层集成测试源码，Gate #3 typed error/cancellation 测试源码本轮补齐 parent-cancel-active-transport 组合路径，Gate #5 ABI manifest/reflection 测试源码已存在，Gate #6 cancellation precedence 测试源码已存在；Gate #4 两个 Android composition roots 的真实 request-policy parity 仍未充分覆盖。全部尚未执行，不能标记通过。
@@ -2111,3 +2111,12 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 - 新增 6 项测试源码，覆盖首项、空值回退、redirect URL 相对解析、HTTP(S)/data URL、javascript 分支及无 redirectUrl 行为。未运行 Gradle/测试/CI；该适配器目前是独立语义层，尚未接入生产 AnalyzeRule dispatcher/gateway。
 - 验证与边界：仅完成固定上游源码对照和仓库文件审阅；没有执行测试、构建、CI 或 APK。原版 APK/数据只读，未使用服务器。
 - 下一步：继续核对固定上游 AnalyzeUrl 的 URL 解析、header 合并优先级、options 字段默认值与请求编码时序，再补齐当前 LegadoUrlResolver 中可独立表达的静态子集；JS 仍保持 fail-closed。
+
+
+### 2026-12-11 第三类 0872 AnalyzeUrl 元数据请求透传修复（未验证）
+
+- 静态审查发现 SourceRequestFactory.create(source, resolved) 已传入 origin/serverId named arguments，但私有 createRequest 签名未声明这两个参数，且 SourceHttpRequest 构造未设置对应字段；这与 0866 已登记的元数据贯通意图不一致，并会造成 Kotlin 编译失败。
+- 修复 createRequest 参数签名，接收 origin/serverId，并将其传递到 SourceHttpRequest.origin/serverId。没有更改 URL headers/body，也没有把元数据伪装成 HTTP 请求头。
+- 既有 SourceRequestFactoryTest 的 resolvedUrlOptionsArePassedIntoTransportRequest 已包含 origin/serverId 断言（当前 factory 测试源码 18 项）；未新增重复测试。未运行 Gradle/单元测试/CI，因此只确认静态调用签名与构造字段已对齐，不宣称编译通过。
+- 原版 APK/数据只读；未启动/取消 CI、未构建 APK、未使用服务器。
+- 下一步：继续逐项核对 AnalyzeUrl URL 解析、header 合并优先级、options 字段默认值与请求编码时序，重点检查 timeout、followRedirects、webView、dnsIp/resolveIp 和 type 的兼容边界。
