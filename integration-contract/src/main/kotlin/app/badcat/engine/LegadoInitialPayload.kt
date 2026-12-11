@@ -22,10 +22,9 @@ sealed interface LegadoInitialPayload {
 
     /** Gson LinkedTreeMap fast path: direct first-rule key lookup only. */
     data class LinkedTreeMapPayload internal constructor(
-        override val raw: Map<*, *>,
+        val value: Map<*, *>,
     ) : LegadoInitialPayload {
-        override val raw: Any get() = rawMap
-        private val rawMap: Map<*, *> get() = raw
+        override val raw: Any get() = value
     }
 
     companion object {
