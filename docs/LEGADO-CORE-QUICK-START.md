@@ -51,6 +51,6 @@
 
 ## 唯一下一步
 
-继续第 2 阶段，不进入 Rhino/BaseSource。0870 已新增原始 JXNode typed collection API 与 XPath-only SourceRule 分派入口，但尚未接生产 AnalyzeRule.getElements。0871 对齐 scalar URL 结果首项/空值回退/redirectUrl 绝对化；0872 修复 origin/serverId 请求透传签名；0873 对齐 timeout/followRedirects/webView 与可选字段空值；0874 对齐 baseUrl options 后缀剥离；0875 对齐 URL option headers 标量/null 字符串化；0876 对齐 URL js/bodyJs 的 null 返回；0877 对齐 URL option js 先于 query 编码执行，保留 raw query 给脚本，transport 在脚本结果后按 charset 编码。
+继续第 2 阶段，不进入 Rhino/BaseSource。0883 固定上游审计确认：AnalyzeRule.getElements 对每个 SourceRule 只执行 putRule，再按 Regex/WebJS/JS/JSON/XPath/Default 分派；此路径不调用 makeUpRule，因此不展开 @get/{{ }}/capture token，也不执行 replacement suffix。多段规则必须逐段保留 Any 中间值，不能先统一字符串化；最终再按上游过滤 null/Scriptable.NOT_FOUND 并解包 List/Array/NativeArray。现有本地入口仍限单段，CSS/JSON/JS/WebJS 及跨段 typed 结果尚未形成完整 Any 管线。下一步先建立上游模式到 typed result 的明确映射和消费适配，再逐步开放可验证的多段路径。
 
 第二阶段测试源码仍未执行；JS/WebJS 尚未接生产 Rhino/WebView，多段 collection 与 collection makeUp token/替换后缀仍 fail-closed。下一步继续补齐 AnalyzeRule collection-root 的多段流水线与 typed node 消费，保持 @get/模板展开、makeUpRule、replacement suffix 在上游对应阶段执行，不把不同结果类型提前字符串化；不得启动 CI、构建 APK 或使用服务器；原版 APK 和数据保持只读。
