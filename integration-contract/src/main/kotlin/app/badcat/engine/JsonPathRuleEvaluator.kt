@@ -201,8 +201,8 @@ object JsonPathRuleEvaluator {
             val result = JsonPath.compile(path).read<Any?>(document.body)
             val values = when (result) {
                 null -> emptyList()
-                is Iterable<*> -> result.map { it?.toString().orEmpty() }.filter(String::isNotEmpty)
-                is Array<*> -> result.map { it?.toString().orEmpty() }.filter(String::isNotEmpty)
+                is Iterable<*> -> result.map { it.toString() }
+                is Array<*> -> result.map { it.toString() }
                 else -> listOf(result.toString())
             }
             EngineResult.Success(values)
