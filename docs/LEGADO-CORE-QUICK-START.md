@@ -34,7 +34,7 @@
 
 ## 当前实施状态
 
-- **0853（第二阶段集合根适配）：** 为静态 SourceRule 增加独立 collection-root 执行入口，按 CSS/XPath/JSONPath 类型调用对应集合 evaluator；保留 scalar 与 collection 两种调用语义，新增 1 项 dispatcher 回归测试。parser fixture 11 项、dispatcher 新增测试 5 项；未运行 Gradle/测试/CI。
+- **0853（第二阶段集合根适配）：** 为静态 SourceRule 增加独立 collection-root 执行入口，按 CSS/XPath/JSONPath 类型调用对应集合 evaluator；保留 scalar 与 collection 两种调用语义，新增 1 项 dispatcher 回归测试。parser fixture 11 项、dispatcher 新增测试 4 项；未运行 Gradle/测试/CI。
 - **0852（第二阶段静态规则接入）：** 将 SourceRule parser 的单段静态 selector 子集接入 dispatcher；只允许 CSS/XPath/JSON 静态表达式，动态变量、JS/WebJS、Regex、替换后缀和多段规则 fail-closed。补齐 JSON 内容上下文跨 JS/WebJS 分段传递，新增 1 项 parser 边界测试和 3 项 dispatcher 测试。parser fixture 共 11 项；均未运行 Gradle/测试/CI。
 - **0851（第二阶段 SourceRule 边界夹具）：** 在 0850 的 syntax-only parser 上新增 4 项固定上游边界测试源码，覆盖 malformed @put 的移除行为、多段 @put 后值覆盖、捕获组与替换后缀隔离、额外 ## 分隔符保留；parser fixture 共 10 项。未运行 Gradle/测试/CI，未接 dispatcher。
 - **0850（第二阶段规则解析基础）：** 新增固定上游 AnalyzeRule.SourceRule 语法解析器骨架，覆盖 Mode 分类、splitSourceRule 的 <js>/@js:/@webjs: 分段、@put 字符串变量、@get:{}、{{ }}、$1–$99 捕获组引用和 ## 替换后缀；只解析不执行 JS/变量。新增 6 项 parser fixture 源码；未运行 Gradle/测试/CI，尚未接入 selector dispatcher 或生产链。
