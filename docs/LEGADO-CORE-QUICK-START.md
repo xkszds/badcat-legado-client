@@ -17,8 +17,8 @@
 - 唯一开发分支：`main`。
 - main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取；不在长期清单里硬编码 SHA，避免清单提交后立刻过期。
 - 固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。不得静默升级。
-- 第三类最新登记：0870；登记范围 0601–0870，共 270 条，剩余 0 条。
-- 第一阶段——官方上游模型与无损序列化：已完成正式验收。Run #32（ID `48662230003`，attempt 2，SHA `20d20e29`）完整成功；集成契约 524/524、Room JVM 15/15、Android Room Instrumentation 65/65，均 0 failures/errors/skipped；Rhino 固定依赖/扩展源码校验、KSP/schema export、Instrumentation 编译成功，artifact 中存在 `LegadoCoreDatabase/1.json`。这次运行覆盖 `20d20e2` 的嵌套 ReadConfig typed/raw 同步修复。当前进入第 2 阶段：完整 AnalyzeRule / AnalyzeUrl；0857 已新增 callback-driven SourceRule preparer 与首次替换适配，0858 补齐混合运算符顺序和捕获组边界，0859 已接入受控 scalar/collection dispatcher；JS/WebJS 仍依赖宿主回调，collection Regex 捕获行已由独立二维结果 API 补齐；CSS direct-mode/raw href/src 与 JSONPath 内嵌规则已补齐；0867 修复 CSS collection 组合分支错误传播；0868 对齐 JSONPath collection 列表/null 语义；0869 对齐 XPath XML/HTML 解析上下文与表格片段包装；0870 新增保留 JsoupXpath 原始 JXNode 的 collection API 与 XPath-only SourceRule 分派入口，避免 Element/String/Number/Boolean/Date 值类型在集合边界被提前字符串化。仍未接生产宿主、未接生产 Rhino。
+- 第三类最新登记：0871；登记范围 0601–0871，共 271 条，剩余 0 条。
+- 第一阶段——官方上游模型与无损序列化：已完成正式验收。Run #32（ID `48662230003`，attempt 2，SHA `20d20e29`）完整成功；集成契约 524/524、Room JVM 15/15、Android Room Instrumentation 65/65，均 0 failures/errors/skipped；Rhino 固定依赖/扩展源码校验、KSP/schema export、Instrumentation 编译成功，artifact 中存在 `LegadoCoreDatabase/1.json`。这次运行覆盖 `20d20e2` 的嵌套 ReadConfig typed/raw 同步修复。当前进入第 2 阶段：完整 AnalyzeRule / AnalyzeUrl；0857 已新增 callback-driven SourceRule preparer 与首次替换适配，0858 补齐混合运算符顺序和捕获组边界，0859 已接入受控 scalar/collection dispatcher；JS/WebJS 仍依赖宿主回调，collection Regex 捕获行已由独立二维结果 API 补齐；CSS direct-mode/raw href/src 与 JSONPath 内嵌规则已补齐；0867 修复 CSS collection 组合分支错误传播；0868 对齐 JSONPath collection 列表/null 语义；0869 对齐 XPath XML/HTML 解析上下文与表格片段包装；0870 新增保留 JsoupXpath 原始 JXNode 的 collection API 与 XPath-only SourceRule 分派入口，避免 Element/String/Number/Boolean/Date 值类型在集合边界被提前字符串化。0871 新增 AnalyzeRule scalar URL 结果适配器，复现 JSoup getString0 首项/空串行为及 isUrl 空值回退 baseUrl、非空值按 redirectUrl 绝对化；HTTP(S)/base64 data URL 保留，javascript 前缀在 redirectUrl 存在时丢弃。新增 6 项 URL 适配测试源码，未执行；适配器尚未接入生产 AnalyzeRule dispatcher/gateway。仍未接生产宿主、未接生产 Rhino。
 - 迁移边界：当前实际执行的旧数据迁移仅覆盖 `legado-book-sources.json`（AtomicFile）；Badcat 收藏/文件夹/阅读进度/书签/阅读历史仍未迁移。原版应用的 `/data/data/com.hhm.verticalsearch/` 与 `hhmss.db` 不属于本项目迁移输入，继续只读保护，不直接访问或改写。
 
 ## 六阶段开发顺序（不可跳序）
@@ -34,6 +34,7 @@
 
 ## 当前实施状态
 
+- **0871（第二阶段 AnalyzeRule scalar URL 结果语义）：** 对照固定上游 AnalyzeByJSoup.getString0、AnalyzeRule.getString(isUrl=true) 与 NetworkUtils.getAbsoluteURL(URL?, String)，新增独立标量 URL 结果适配器：只取首项；无结果/空白结果回退 baseUrl；非空结果相对 redirectUrl 解析；保留 HTTP(S) 与 base64 data URL；有 redirectUrl 时丢弃 javascript 前缀；无 redirectUrl 时仅 trim。新增 6 项测试源码，未执行；尚未接入生产 dispatcher/gateway。
 - **0870（第二阶段 XPath typed collection 保真）：** 新增 `XPathRuleEvaluator.evaluateNodes(): EngineResult<List<JXNode>>`，组合分支直接传递原始 JXNode；原 `evaluateElements(): List<String>` 改为兼容转换层。新增 `evaluateSourceRuleXPathNodes`，仅接受静态 XPath SourceRule 分支，混合 CSS/JSON/Regex 明确拒绝。新增 4 项 XPath 测试源码，覆盖 Number/Boolean/String 类型、组合节点保真、SourceRule 分派与旧字符串适配；XPath evaluator 测试源码累计 11 项。未执行测试；尚未接入生产 `AnalyzeRule.getElements` 完整链。
 - **0869（第二阶段 XPath 解析上下文与 collection 回归）：** 对照固定上游 `AnalyzeByXPath.strToJXDocument`，补齐 XML 声明触发 XML parser、HTML 使用 Legado `SourceHtmlParser` TagSet、`</td>`/`</tr>`/`</tbody>` 片段补齐 table/tr 外壳；新增 XML 大小写敏感、td 片段和 collection 顺序/重复/错误传播 3 项 XPath 测试源码。collection adapter 仍将 JXNode 转为字符串，尚未复现上游 `getElements()` 原始节点对象返回；未执行测试。
 - **0868（第二阶段 JSONPath collection 列表语义）：** 对齐固定上游 `AnalyzeByJSonPath.getList()`：collection 只接受列表结果，不把单对象/标量包装成单元素列表；保留列表中的 null 槽位与重复项，输出边界将 null 表示为 `null`，`%%` 交错仍按上游跳过 null。新增 2 项 JSONPath evaluator 回归测试源码，未执行。
