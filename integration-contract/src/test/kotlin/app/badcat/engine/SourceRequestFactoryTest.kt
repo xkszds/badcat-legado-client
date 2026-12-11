@@ -256,6 +256,8 @@ class SourceRequestFactoryTest {
             followRedirects = false,
             retryCount = 2,
             charset = "UTF-8",
+            origin = "https://origin.example/book/7",
+            serverId = 42L,
         )
 
         val result = SourceRequestFactory.create(source(), resolved)
@@ -269,6 +271,8 @@ class SourceRequestFactoryTest {
         assertEquals(false, request.followRedirects)
         assertEquals(2, request.retryCount)
         assertEquals("UTF-8", request.responseCharset)
+        assertEquals("https://origin.example/book/7", request.origin)
+        assertEquals(42L, request.serverId)
     }
     @Test
     fun rejectsHeaderInjectionInsideImportedSourceHeaderJson() {
