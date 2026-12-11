@@ -284,4 +284,138 @@ class LegadoUrlResolverTest {
         ).value
         assertEquals(0, disabled.retryCount)
     }
+    @Test
+    fun webViewUsesPinnedUpstreamTruthinessAndStillFailsClosedWhenEnabled() {
+        val disabled = listOf(
+            """{"webView":null}""",
+            """{"webView":false}""",
+            """{"webView":""}""",
+            """{"webView":"false"}""",
+        )
+        disabled.forEach { options ->
+            assertIs<EngineResult.Success<LegadoResolvedUrl>>(
+                LegadoUrlResolver.resolve("https://example.com/", "/search, $options"),
+            )
+        }
+
+        val enabled = listOf(
+            """{"webView":true}""",
+            """{"webView":0}""",
+            """{"webView":"0"}""",
+            """{"webView":"False"}""",
+            """{"webView":"no"}""",
+        )
+        enabled.forEach { options ->
+            val failure = assertIs<EngineResult.Failure>(
+                LegadoUrlResolver.resolve("https://example.com/", "/search, $options"),
+            )
+            assertEquals(EngineErrorCode.UNSUPPORTED_RULE, failure.code)
+        }
+    }
+
+    @Test
+    fun blankOrNullUnsupportedOptionsAreTreatedAsAbsentButConfiguredValuesFailClosed() {
+        val absent = listOf(
+            """{"dnsIp":null}""",
+            """{"dnsIp":""}""",
+            """{"resolveIp":null}""",
+            """{"resolveIp":" "}""",
+            """{"type":null}""",
+            """{"type":""}""",
+            """{"webJs":null}""",
+            """{"webJs":" "}""",
+        )
+        absent.forEach { options ->
+            assertIs<EngineResult.Success<LegadoResolvedUrl>>(
+                LegadoUrlResolver.resolve("https://example.com/", "/search, $options"),
+            )
+        }
+
+        val configured = listOf(
+            """{"dnsIp":"127.0.0.1"}""",
+            """{"resolveIp":"127.0.0.1"}""",
+            """{"type":"image"}""",
+            """{"webJs":"return result"}""",
+        )
+        configured.forEach { options ->
+            val failure = assertIs<EngineResult.Failure>(
+                LegadoUrlResolver.resolve("https://example.com/", "/search, $options"),
+            )
+            assertEquals(EngineErrorCode.UNSUPPORTED_RULE, failure.code)
+        }
+    }
+
+    @Test
+    fun timeoutMatchesPinnedUpstreamNumericAndStringParsing() {
+        val accepted = listOf(
+            """{"timeout":5000}""" to 5000L,
+            """{"timeout":5000.0}""" to 5000L,
+            """{"timeout":" 5000 "}""" to 5000L,
+        )
+        accepted.forEach { (options, expected) ->
+            val resolved = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
+                LegadoUrlResolver.resolve("https://example.com/", "/search, $options"),
+            ).value
+            assertEquals(expected, resolved.timeoutMillis)
+        }
+
+        val ignored = listOf(
+            """{"timeout":0}""",
+            """{"timeout":-1}""",
+            """{"timeout":1.5}""",
+            """{"timeout":"invalid"}""",
+            """{"timeout":2147483648}""",
+            """{"timeout":null}""",
+        )
+        ignored.forEach { options ->
+            val resolved = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
+                LegadoUrlResolver.resolve("https://example.com/", "/search, $options"),
+            ).value
+            assertEquals(null, resolved.timeoutMillis, options)
+        }
+    }
+
+    @Test
+    fun followRedirectsUsesPinnedNullableBooleanParsing() {
+        val cases = listOf(
+            """{"followRedirects":true}""" to true,
+            """{"followRedirects":1}""" to true,
+            """{"followRedirects":"1"}""" to true,
+            """{"followRedirects":false}""" to false,
+            """{"followRedirects":0}""" to false,
+            """{"followRedirects":"false"}""" to false,
+        )
+        cases.forEach { (options, expected) ->
+            val resolved = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
+                LegadoUrlResolver.resolve("https://example.com/", "/search, $options"),
+            ).value
+            assertEquals(expected, resolved.followRedirects)
+        }
+
+        listOf(
+            """{"followRedirects":null}""",
+            """{"followRedirects":2}""",
+            """{"followRedirects":"yes"}""",
+        ).forEach { options ->
+            val resolved = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
+                LegadoUrlResolver.resolve("https://example.com/", "/search, $options"),
+            ).value
+            assertEquals(null, resolved.followRedirects, options)
+        }
+    }
+
+    @Test
+    fun blankOptionalStringOptionsNormalizeToAbsent() {
+        val resolved = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
+            LegadoUrlResolver.resolve(
+                "https://example.com/",
+                """/search, {"charset":"","origin":" ","js":"","bodyJs":""}""",
+            ),
+        ).value
+        assertEquals(null, resolved.charset)
+        assertEquals(null, resolved.origin)
+        assertEquals(null, resolved.js)
+        assertEquals(null, resolved.bodyJs)
+    }
+
 }
