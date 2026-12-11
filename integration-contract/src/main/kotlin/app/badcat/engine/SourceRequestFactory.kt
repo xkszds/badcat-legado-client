@@ -114,11 +114,27 @@ object SourceRequestFactory {
             )
         }
 
-        val sourceHeaders = parseHeaders(source.header)
+        val parsedSourceHeaders = parseHeaders(source.header)
             ?: return EngineResult.Failure(
                 EngineErrorCode.INVALID_SOURCE,
                 "Source header must be a JSON object with string values",
             )
+        val sourceHeaders = LinkedHashMap(parsedSourceHeaders)
+        // AnalyzeUrl consumes the exact lowercase "proxy" source-header key as
+        // client configuration; it is never sent as an HTTP request header.
+        val sourceProxy = sourceHeaders.remove("proxy")
+        if (!sourceProxy.isNullOrBlank()) {
+            if (!dnsIp.isNullOrBlank()) {
+                return EngineResult.Failure(
+                    EngineErrorCode.INVALID_SOURCE,
+                    "dnsIp cannot be used together with a proxy",
+                )
+            }
+            return EngineResult.Failure(
+                EngineErrorCode.UNSUPPORTED_RULE,
+                "Book source proxy requires a proxy-aware HTTP transport",
+            )
+        }
 
         // AnalyzeUrl uses a case-sensitive LinkedHashMap: URL-option headers
         // replace source headers only when the key spelling is exactly equal.
