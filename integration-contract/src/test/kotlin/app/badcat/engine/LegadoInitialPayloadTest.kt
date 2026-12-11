@@ -140,7 +140,7 @@ class LegadoInitialPayloadTest {
             redirectUrl = java.net.URL("https://reader.example/search"),
         )
 
-        assertEquals(listOf("A", "B", "A"), assertIs<EngineResult.Success<List<Any?>?>>(items).value)
+        assertEquals(listOf("A", "B", "A"), assertIs<EngineResult.Success<List<String>?>>(items).value)
         assertEquals(
             listOf("https://reader.example/one", "https://reader.example/two"),
             assertIs<EngineResult.Success<List<String>?>>(urls).value,
@@ -171,7 +171,7 @@ class LegadoInitialPayloadTest {
 
         assertEquals(
             listOf("one", "two"),
-            assertIs<EngineResult.Success<List<Any?>?>>(result).value,
+            assertIs<EngineResult.Success<List<String>?>>(result).value,
         )
     }
 
@@ -400,7 +400,7 @@ class LegadoInitialPayloadTest {
             RecordingContext(),
         )
 
-        assertEquals(null, assertIs<EngineResult.Success<List<Any?>?>>(result).value)
+        assertEquals(null, assertIs<EngineResult.Success<List<String>?>>(result).value)
     }
 
     @Test
@@ -422,8 +422,8 @@ class LegadoInitialPayloadTest {
             redirectUrl = java.net.URL("https://reader.example/"),
         )
 
-        assertEquals(null, assertIs<EngineResult.Success<List<Any?>?>>(plain).value)
-        assertEquals(emptyList(), assertIs<EngineResult.Success<List<Any?>?>>(urls).value)
+        assertEquals(null, assertIs<EngineResult.Success<List<String>?>>(plain).value)
+        assertEquals(emptyList(), assertIs<EngineResult.Success<List<String>?>>(urls).value)
     }
 
     @Test
@@ -440,7 +440,7 @@ class LegadoInitialPayloadTest {
 
         assertEquals(
             listOf("first", "second"),
-            assertIs<EngineResult.Success<List<Any?>?>>(result).value,
+            assertIs<EngineResult.Success<List<String>?>>(result).value,
         )
     }
 
@@ -511,7 +511,7 @@ class LegadoInitialPayloadTest {
             RecordingContext(jsValue = values),
         )
 
-        assertEquals(values, assertIs<EngineResult.Success<List<Any?>?>>(result).value)
+        assertEquals(values, assertIs<EngineResult.Success<List<String>?>>(result).value)
     }
 
     @Test
@@ -530,7 +530,7 @@ class LegadoInitialPayloadTest {
             RecordingContext(),
         )
 
-        assertEquals(values, assertIs<EngineResult.Success<List<Any?>?>>(result).value)
+        assertEquals(values, assertIs<EngineResult.Success<List<String>?>>(result).value)
     }
 
     @Test
@@ -549,7 +549,7 @@ class LegadoInitialPayloadTest {
 
         assertEquals(
             listOf("new one", "new two"),
-            assertIs<EngineResult.Success<List<Any?>?>>(result).value,
+            assertIs<EngineResult.Success<List<String>?>>(result).value,
         )
     }
 
@@ -571,8 +571,77 @@ class LegadoInitialPayloadTest {
 
         assertEquals(
             listOf("https://reader.example/one", "https://reader.example/two"),
-            assertIs<EngineResult.Success<List<Any?>?>>(result).value,
+            assertIs<EngineResult.Success<List<String>?>>(result).value,
         )
+    }
+
+    @Test
+    fun nativeObjectGetStringListReturnsNullForRhinoNativeArrayAndOtherNonListValues() {
+        val nativeArray = org.htmlunit.corejs.javascript.NativeArray()
+        val payload = LegadoInitialPayload.NativeObjectPayload(
+            raw = Any(),
+            readProperty = { _, _ -> EngineResult.Success(null) },
+            evaluateJsonPath = { _, _ -> EngineResult.Success(null) },
+        )
+
+        val nativeArrayResult = LegadoInitialPayloadEvaluator.evaluateList(
+            SourceDocument("https://reader.example/", "ignored", initialPayload = payload),
+            "@js:result",
+            RecordingContext(jsValue = nativeArray),
+        )
+        val arrayResult = LegadoInitialPayloadEvaluator.evaluateList(
+            SourceDocument("https://reader.example/", "ignored", initialPayload = payload),
+            "@js:result",
+            RecordingContext(jsValue = arrayOf("one", "two")),
+        )
+        val missingResult = LegadoInitialPayloadEvaluator.evaluateList(
+            SourceDocument("https://reader.example/", "ignored", initialPayload = payload),
+            "@js:result",
+            RecordingContext(jsValue = MissingScriptValue),
+        )
+
+        assertEquals(null, assertIs<EngineResult.Success<List<String>?>>(nativeArrayResult).value)
+        assertEquals(null, assertIs<EngineResult.Success<List<String>?>>(arrayResult).value)
+        assertEquals(null, assertIs<EngineResult.Success<List<String>?>>(missingResult).value)
+    }
+
+    @Test
+    fun nativeObjectGetStringListUsesUncheckedListCastWithoutStringifyingItems() {
+        val values = arrayListOf<Any?>("first", 42, null)
+        val payload = LegadoInitialPayload.NativeObjectPayload(
+            raw = Any(),
+            readProperty = { _, _ -> EngineResult.Success(null) },
+            evaluateJsonPath = { _, _ -> EngineResult.Success(null) },
+        )
+
+        val result = LegadoInitialPayloadEvaluator.evaluateList(
+            SourceDocument("https://reader.example/", "ignored", initialPayload = payload),
+            "@js:result",
+            RecordingContext(jsValue = values),
+        )
+
+        val returned = assertIs<EngineResult.Success<List<String>?>>(result).value
+        assertSame(values, returned)
+        assertEquals(42, (returned as List<*>)[1])
+        assertEquals(null, (returned as List<*>)[2])
+    }
+
+    @Test
+    fun nativeObjectGetStringListNonListUrlResultReturnsEmptyList() {
+        val payload = LegadoInitialPayload.NativeObjectPayload(
+            raw = Any(),
+            readProperty = { _, _ -> EngineResult.Success(null) },
+            evaluateJsonPath = { _, _ -> EngineResult.Success(null) },
+        )
+        val result = LegadoInitialPayloadEvaluator.evaluateList(
+            document = SourceDocument("https://reader.example/", "ignored", initialPayload = payload),
+            sourceRule = "@js:result",
+            context = RecordingContext(jsValue = org.htmlunit.corejs.javascript.NativeArray()),
+            isUrl = true,
+            redirectUrl = java.net.URL("https://reader.example/"),
+        )
+
+        assertEquals(emptyList(), assertIs<EngineResult.Success<List<String>?>>(result).value)
     }
 
     @Test
