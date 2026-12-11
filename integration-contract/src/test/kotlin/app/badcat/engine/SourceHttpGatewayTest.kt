@@ -295,4 +295,33 @@ class SourceHttpGatewayTest {
         )
     }
 
+    @Test
+    fun urlOptionJsSeesRawQueryBeforeConfiguredCharsetEncoding() = kotlinx.coroutines.runBlocking {
+        val client = RecordingClient()
+        val evaluator = object : LegadoEmbeddedScriptEvaluator {
+            override suspend fun evaluate(script: String, key: String, page: Int): EngineResult<Any?> =
+                EngineResult.Success("unused")
+
+            override suspend fun evaluateWithResult(
+                script: String,
+                key: String,
+                page: Int,
+                result: String,
+            ): EngineResult<Any?> {
+                assertEquals("url", script)
+                assertEquals("https://reader.example/search?q=中文 x", result)
+                return EngineResult.Success(result)
+            }
+        }
+        val response = SourceHttpGateway(client, evaluator).execute(
+            source(),
+            """/search?q=中文 x, {"charset":"GBK","js":"url"}""",
+        )
+        assertIs<EngineResult.Success<SourceHttpResponse>>(response)
+        assertEquals(
+            "https://reader.example/search?q=%D6%D0%CE%C4%20x",
+            requireNotNull(client.captured).url,
+        )
+    }
+
 }
