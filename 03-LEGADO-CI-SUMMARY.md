@@ -22,7 +22,7 @@
 - 唯一开发分支 `main`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 - 第三类登记范围 0001–0862；最新登记 0862。
 - 当前为六阶段第 2 阶段：完整 AnalyzeRule / AnalyzeUrl。已登记 SourceRule parser、静态 selector/组合执行、callback-driven preparer，以及受控 scalar/string 与 collection-root dispatcher 接入。
-- 测试源码计数：parser 13、dispatcher 38、preparer 8、Regex evaluator 24、CSS evaluator 23、XPath evaluator 4、JSONPath evaluator 12、组合 evaluator 11；均未执行 Gradle/单元测试/CI。不得把源码数量称为通过数量。
+- 测试源码计数：parser 13、dispatcher 39、preparer 8、Regex evaluator 24、CSS evaluator 23、XPath evaluator 4、JSONPath evaluator 12、组合 evaluator 11；均未执行 Gradle/单元测试/CI。不得把源码数量称为通过数量。
 - scalar/string 执行支持分段串联、@put/@get、capture/JS 回调、CSS/XPath/JSONPath 和替换后处理；collection-root 仅按上游执行 @put，不调用 makeUpRule/替换，脚本结果限定 JSON array 字符串。
 - 明确 fail-closed：多段 collection、collection 的 @get/{{ }} 与替换后缀；Regex collection 二维捕获行现由独立 all-in-one API 提供，尚未接入多段通用对象流水线；WebJS 默认无宿主时失败。JS/WebJS 仅注入回调，尚未连接生产 Rhino/WebView；完整 AnalyzeRule 未完成。
 - 下一步：继续核对 CSS/XPath/JSONPath collection 对象形状、结果顺序/去重和错误传播，再继续 AnalyzeUrl。
