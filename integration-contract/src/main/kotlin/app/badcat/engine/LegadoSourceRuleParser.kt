@@ -87,7 +87,7 @@ object LegadoSourceRuleParser {
         }
         if (rule.length > start) {
             rule.substring(start).trim().takeIf(String::isNotEmpty)?.let {
-                output += parseSingle(it, mode, contentIsJson = false)
+                output += parseSingle(it, mode, contentIsJson)
             }
         }
         return output
