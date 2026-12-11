@@ -17,8 +17,8 @@
 - 唯一开发分支：`main`。
 - main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取；不在长期清单里硬编码 SHA，避免清单提交后立刻过期。
 - 固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。不得静默升级。
-- 第三类最新登记：0866；登记范围 0601–0866，共 266 条，剩余 0 条。
-- 第一阶段——官方上游模型与无损序列化：已完成正式验收。Run #32（ID `48662230003`，attempt 2，SHA `20d20e29`）完整成功；集成契约 524/524、Room JVM 15/15、Android Room Instrumentation 65/65，均 0 failures/errors/skipped；Rhino 固定依赖/扩展源码校验、KSP/schema export、Instrumentation 编译成功，artifact 中存在 `LegadoCoreDatabase/1.json`。这次运行覆盖 `20d20e2` 的嵌套 ReadConfig typed/raw 同步修复。当前进入第 2 阶段：完整 AnalyzeRule / AnalyzeUrl；0857 已新增 callback-driven SourceRule preparer 与首次替换适配，0858 补齐混合运算符顺序和捕获组边界，0859 已接入受控 scalar/collection dispatcher；JS/WebJS 仍依赖宿主回调，collection Regex 捕获行已由独立二维结果 API 补齐；CSS direct-mode/raw href/src 与 JSONPath 内嵌规则也已补齐，未接生产宿主，未接生产 Rhino。
+- 第三类最新登记：0867；登记范围 0601–0867，共 267 条，剩余 0 条。
+- 第一阶段——官方上游模型与无损序列化：已完成正式验收。Run #32（ID `48662230003`，attempt 2，SHA `20d20e29`）完整成功；集成契约 524/524、Room JVM 15/15、Android Room Instrumentation 65/65，均 0 failures/errors/skipped；Rhino 固定依赖/扩展源码校验、KSP/schema export、Instrumentation 编译成功，artifact 中存在 `LegadoCoreDatabase/1.json`。这次运行覆盖 `20d20e2` 的嵌套 ReadConfig typed/raw 同步修复。当前进入第 2 阶段：完整 AnalyzeRule / AnalyzeUrl；0857 已新增 callback-driven SourceRule preparer 与首次替换适配，0858 补齐混合运算符顺序和捕获组边界，0859 已接入受控 scalar/collection dispatcher；JS/WebJS 仍依赖宿主回调，collection Regex 捕获行已由独立二维结果 API 补齐；CSS direct-mode/raw href/src 与 JSONPath 内嵌规则已补齐；0867 修复 CSS collection 组合分支错误传播，仍未接生产宿主、未接生产 Rhino。
 - 迁移边界：当前实际执行的旧数据迁移仅覆盖 `legado-book-sources.json`（AtomicFile）；Badcat 收藏/文件夹/阅读进度/书签/阅读历史仍未迁移。原版应用的 `/data/data/com.hhm.verticalsearch/` 与 `hhmss.db` 不属于本项目迁移输入，继续只读保护，不直接访问或改写。
 
 ## 六阶段开发顺序（不可跳序）
@@ -34,6 +34,7 @@
 
 ## 当前实施状态
 
+- **0867（第二阶段 CSS collection 错误传播）：** 集合选择器改用结果感知组合执行；`&&`/`%%` 任一分支解析失败会向上传递 Failure，`||` 仍允许后续有效分支 fallback。新增 CSS evaluator 1 项回归测试，覆盖拼接/交错失败传播及 fallback；未执行测试。
 - **0866（第二阶段 AnalyzeUrl 元数据贯通）：** 将 origin/serverID 从 LegadoResolvedUrl 继续传递至 SourceHttpRequest，供上层来源/WebDAV 解析使用，不映射为 HTTP header/body。新增 factory 传播测试源码；未执行测试。
 - **0865（第二阶段 AnalyzeUrl 元数据保真）：** 对照固定上游 AnalyzeUrl.UrlOption，origin 与 serverID 不再在 URI 解析时静默丢弃；作为独立元数据保存在 LegadoResolvedUrl，不错误映射为 HTTP header/body。新增 2 项测试源码（正常元数据保留、非整数 serverID 拒绝）；未执行测试。
 - **0864（第二阶段 CSS SourceRule 值后缀边界）：** 对齐上游 `AnalyzeByJSoup.getResultLast`：scalar SourceRule 的默认 CSS 规则若无最终 `@value` 后缀返回空结果，不再擅自把裸 selector 当作 text；显式 `@CSS:` direct selector 必须带最终 value suffix，否则 fail-closed。通用 `CssRuleEvaluator` 继续保留旧版 bare-selector-to-text 便捷行为，避免破坏既有非 SourceRule 调用。新增 dispatcher 1 项测试源码；未执行测试。
