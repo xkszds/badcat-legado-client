@@ -9,11 +9,14 @@ import kotlin.test.assertEquals
 import kotlin.test.assertContentEquals
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
+import kotlin.test.assertNotSame
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
 import java.net.ServerSocket
+import java.net.Proxy
+import java.net.InetSocketAddress
 import java.net.InetAddress
 import java.io.IOException
 import java.util.concurrent.CountDownLatch
@@ -499,6 +502,97 @@ class OkHttpSourceRequestClientTest {
             ),
             client.dns.lookup("reader.example"),
         )
+    }
+
+
+    @Test
+    fun httpProxyIsAppliedToThePerSourceClient() {
+        val config = LegadoProxyConfig(LegadoProxyProtocol.HTTP, "127.0.0.1", 8080)
+        val client = OkHttpSourceRequestClient().clientFor(
+            SourceHttpRequest(
+                sourceId = "http-proxy-fixture",
+                url = "https://reader.example/",
+                proxy = config,
+            ),
+        )
+        assertEquals(
+            Proxy(Proxy.Type.HTTP, InetSocketAddress("127.0.0.1", 8080)),
+            client.proxy,
+        )
+    }
+
+    @Test
+    fun unauthenticatedSocksProxyUsesTheConfiguredProxyRoute() {
+        val config = LegadoProxyConfig(LegadoProxyProtocol.SOCKS5, "127.0.0.1", 1080)
+        val client = OkHttpSourceRequestClient().clientFor(
+            SourceHttpRequest(
+                sourceId = "socks-proxy-fixture",
+                url = "https://reader.example/",
+                proxy = config,
+            ),
+        )
+        assertEquals(
+            Proxy(Proxy.Type.SOCKS, InetSocketAddress("127.0.0.1", 1080)),
+            client.proxy,
+        )
+    }
+
+    @Test
+    fun authenticatedSocks5UsesRemoteDnsAndDedicatedSocketFactory() {
+        val config = LegadoProxyConfig(
+            LegadoProxyProtocol.SOCKS5,
+            "127.0.0.1",
+            1080,
+            LegadoProxyCredentials("user", "secret"),
+        )
+        val client = OkHttpSourceRequestClient().clientFor(
+            SourceHttpRequest(
+                sourceId = "authenticated-socks-proxy-fixture",
+                url = "https://book.example/",
+                proxy = config,
+            ),
+        )
+        assertEquals(Proxy.NO_PROXY, client.proxy)
+        assertTrue(client.socketFactory is LegadoSocks5SocketFactory)
+        assertEquals("book.example", client.dns.lookup("book.example").single().hostName)
+    }
+
+    @Test
+    fun proxyClientsAreIsolatedBySourceAndProxyConfiguration() {
+        val transport = OkHttpSourceRequestClient()
+        val firstProxy = LegadoProxyConfig(LegadoProxyProtocol.HTTP, "127.0.0.1", 8080)
+        val secondProxy = LegadoProxyConfig(LegadoProxyProtocol.HTTP, "127.0.0.1", 8081)
+        val first = transport.clientFor(
+            SourceHttpRequest("source-one", "https://reader.example/", proxy = firstProxy),
+        )
+        val firstAgain = transport.clientFor(
+            SourceHttpRequest("source-one", "https://reader.example/", proxy = firstProxy),
+        )
+        val otherSource = transport.clientFor(
+            SourceHttpRequest("source-two", "https://reader.example/", proxy = firstProxy),
+        )
+        val otherProxy = transport.clientFor(
+            SourceHttpRequest("source-one", "https://reader.example/", proxy = secondProxy),
+        )
+        assertEquals(true, first === firstAgain)
+        assertNotSame(first, otherSource)
+        assertNotSame(first, otherProxy)
+    }
+
+    @Test
+    fun transportRejectsProxyAndDnsOverrideTogetherEvenForDirectRequests() {
+        val proxy = LegadoProxyConfig(LegadoProxyProtocol.HTTP, "127.0.0.1", 8080)
+        val error = kotlin.test.assertFailsWith<IllegalArgumentException> {
+            OkHttpSourceRequestClient().clientFor(
+                SourceHttpRequest(
+                    sourceId = "proxy-dns-conflict",
+                    url = "https://reader.example/",
+                    dnsIp = "1.1.1.1",
+                    proxy = proxy,
+                ),
+            )
+        }
+        assertEquals("dnsIp cannot be used together with a proxy", error.message)
     }
 
 }
