@@ -50,7 +50,7 @@ class LegadoInitialPayloadTest {
             initialPayload = payload,
         )
 
-        val result = LegadoInitialPayloadEvaluator.evaluateScalar(
+        val result = LegadoRuleExpressionDispatcher.evaluateSourceRuleString(
             document = document,
             sourceRule = """@put:{"stored":"should-not-run"}title##Map##Changed""",
             context = context,
@@ -76,21 +76,23 @@ class LegadoInitialPayloadTest {
             initialPayload = payload,
         )
 
-        val relative = LegadoInitialPayloadEvaluator.evaluateScalar(
+        val relative = LegadoRuleExpressionDispatcher.evaluateSourceRuleUrl(
             document = document,
             sourceRule = "bookUrl",
             context = RecordingContext(),
             isUrl = true,
             baseUrl = "https://reader.example/",
             redirectUrl = java.net.URL("https://reader.example/search"),
+            context = RecordingContext(),
         )
-        val empty = LegadoInitialPayloadEvaluator.evaluateScalar(
+        val empty = LegadoRuleExpressionDispatcher.evaluateSourceRuleUrl(
             document = document,
             sourceRule = "emptyUrl",
             context = RecordingContext(),
             isUrl = true,
             baseUrl = "https://reader.example/base/",
             redirectUrl = java.net.URL("https://reader.example/search"),
+            context = RecordingContext(),
         )
 
         assertEquals(
@@ -122,7 +124,7 @@ class LegadoInitialPayloadTest {
         val items = LegadoInitialPayloadEvaluator.evaluateList(
             document, "items", RecordingContext(),
         )
-        val urls = LegadoInitialPayloadEvaluator.evaluateList(
+        val urls = LegadoRuleExpressionDispatcher.evaluateSourceRuleUrls(
             document = document,
             sourceRule = "urls",
             context = RecordingContext(),
