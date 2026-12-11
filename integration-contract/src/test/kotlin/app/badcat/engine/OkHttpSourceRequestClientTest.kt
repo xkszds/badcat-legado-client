@@ -574,9 +574,18 @@ class OkHttpSourceRequestClientTest {
         val otherProxy = transport.clientFor(
             SourceHttpRequest("source-one", "https://reader.example/", proxy = secondProxy),
         )
+        val noCookieClient = transport.clientFor(
+            SourceHttpRequest(
+                "source-one",
+                "https://reader.example/",
+                useCookieJar = false,
+                proxy = firstProxy,
+            ),
+        )
         assertEquals(true, first === firstAgain)
         assertNotSame(first, otherSource)
         assertNotSame(first, otherProxy)
+        assertNotSame(first, noCookieClient)
     }
 
     @Test
