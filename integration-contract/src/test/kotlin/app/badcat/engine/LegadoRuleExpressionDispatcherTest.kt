@@ -215,7 +215,7 @@ class LegadoRuleExpressionDispatcherTest {
         assertEquals(
             EngineErrorCode.UNSUPPORTED_RULE,
             assertIs<EngineResult.Failure>(
-                LegadoRuleExpressionDispatcher.resolve("@regex:(\\\d+)"),
+                LegadoRuleExpressionDispatcher.resolve("@regex:(\\d+)"),
             ).code,
         )
     }
@@ -804,7 +804,7 @@ class LegadoRuleExpressionDispatcherTest {
         )
         val chained = LegadoRuleExpressionDispatcher.evaluateSourceRuleRegexRows(
             document,
-            """:Book (\\d+) && (\\d+)""",
+            """:Book (\d+) && (\d+)""",
             SourceRuleContext(),
         )
         assertEquals(
