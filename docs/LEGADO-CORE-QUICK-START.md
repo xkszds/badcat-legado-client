@@ -36,7 +36,7 @@
 
 ## 当前实施状态
 
-- **0892（第二阶段 typed collection pipeline）：** 新增 `LegadoCollectionPipelineEvaluator` 与 `LegadoRuleExpressionDispatcher.evaluateSourceRuleCollectionPipeline`，按 SourceRule 段逐段执行 `@put`，根据 DEFAULT/XPATH/JSON/REGEX/JS/WEB_JS 分派，并把前一阶段原生值交给下一阶段；collection-root 不执行 makeUpRule 或 replacement suffix。扩展 `LegadoSourceRuleContext` 的 raw JS `Any?` 回调和 WebJS 对象列表解码回调，默认实现仍 fail-closed，尚未连接生产 Rhino/WebView。JSONPath typed payload 已补 `&&`/`||`/ `%%` 组合读取。新增 pipeline 7 项、JSONPath 2 项测试源码，未执行。
+- **0892（第二阶段 typed collection pipeline）：** 新增 `LegadoCollectionPipelineEvaluator` 与 `LegadoRuleExpressionDispatcher.evaluateSourceRuleCollectionPipeline`，按 SourceRule 段逐段执行 `@put`，根据 DEFAULT/XPATH/JSON/REGEX/JS/WEB_JS 分派，并把前一阶段原生值交给下一阶段；collection-root 不执行 makeUpRule 或 replacement suffix。扩展 `LegadoSourceRuleContext` 的 raw JS `Any?` 回调和 WebJS 对象列表解码回调，默认实现仍 fail-closed，尚未连接生产 Rhino/WebView。JSONPath typed payload 已补 `&&`/`||`/ `%%` 组合读取。新增 pipeline 9 项、JSONPath 2 项测试源码，未执行；额外覆盖 JS null 中间结果按上游跳过后续阶段，以及宿主确认 NativeArray 后保留原生对象身份、仅在最终解包时读取元素。
 
 - **0891（第二阶段 typed payload consumer 矩阵审查）：** 确认 CSS `evaluateElementNodesFromPayload`、XPath `evaluateNodesFromPayload`、JSONPath `evaluateValuesFromPayload`、Regex `evaluateSourceRuleRowsFromPayload` 分别消费各自原生类型；不存在通用 `evaluateCollectionPayloadStage` 方法，统一入口现由 0892 collection pipeline 提供。未运行测试/CI。
 
