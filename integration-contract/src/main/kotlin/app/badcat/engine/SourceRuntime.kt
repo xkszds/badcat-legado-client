@@ -71,6 +71,13 @@ data class SourceDocument(
     val key: String = "",
     /** Current pagination page, one-based. */
     val page: Int = 1,
+    /**
+     * Optional host-classified original payload for AnalyzeRule's initial-content
+     * fast paths. The ordinary HTTP/document path continues to use [body].
+     * This is deliberately tagged: arbitrary Maps or Rhino objects must not be
+     * guessed to be one of the two upstream special initial payload types.
+     */
+    val initialPayload: LegadoInitialPayload? = null,
 )
 
 /** JavaScript execution is separate from document selectors and HTTP transport. */
