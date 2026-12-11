@@ -82,4 +82,4 @@
 
 继续第 2 阶段，不进入 Rhino/BaseSource。Collection 多段 typed pipeline 的模式组合、跨模式 payload 与 NativeArray 身份边界已有代码和测试源码。0897–0898 已修正标量 makeUpRule 的动态片段逆序求值、嵌套规则前缀判定及原始 JS 标量结果格式化；0899 已将标量 @put 原始 content 与动态表达式的当前阶段 content 分离。下一步为 scalar dispatcher 增加可保留 `Any?`/null 的脚本结果与初始 payload 入口设计，同时保持 URL/baseUrl 上下文；先为 NativeObject/LinkedTreeMap 首段分支建立独立 typed contract，再补固定上游矩阵测试。不要把该工作扩展到 Rhino/BaseSource（第 3 阶段），也不要把 scalar makeUpRule/replacement 混入 collection-root。生产 Rhino/WebView callbacks 仍保持 fail-closed；不得将 scalar makeUpRule/replacement 混入 collection-root。
 
-第二阶段测试源码均未执行；当前计数：parser 13、dispatcher 47、preparer 11、Regex 25、CSS 27、XPath 14、JSONPath 20、组合 evaluator 11、collection pipeline 18、stage value 7。源码数量不代表测试通过。不得启动 CI、构建 APK 或使用服务器；原版 APK 和数据保持只读。
+第二阶段测试源码均未执行；当前计数：parser 13、dispatcher 47、preparer 12、Regex 25、CSS 27、XPath 14、JSONPath 20、组合 evaluator 11、collection pipeline 18、stage value 7。源码数量不代表测试通过。不得启动 CI、构建 APK 或使用服务器；原版 APK 和数据保持只读。
