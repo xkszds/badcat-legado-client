@@ -18,7 +18,7 @@
 
 ## 历史记录
 
-- 第三类登记范围：0001–0855。
+- 第三类登记范围：0001–0856。
 - 历史记录混合包含 Actions 运行、代码提交、测试和审计任务；纳入序号不是 Actions 次数，也不是通过数量。已取消的 Actions 运行不列入必读摘要。
 - 原四册逐条历史文件已删除，当前只保留简表；Git 历史仍保留删除前版本。
 - 历史结论不能替代当前代码和当前验证结果。需要追查某次具体运行时，直接查 GitHub Actions 原始记录或仓库提交历史。
@@ -27,7 +27,7 @@
 
 - 唯一开发分支：`main`；exact HEAD 每次开始任务时从 GitHub 实时读取。
 - 固定 Legado 上游：`330e606c4d57e08adc056ff8ab7a4132c784da9a`。
-- 最新第三类登记：0855（0601–0855 共 255 条）。
+- 最新第三类登记：0856（0601–0856 共 256 条）。
 - **第 1 阶段已正式验收通过：** Run #32 attempt 2（Actions ID `48662230003`，SHA `20d20e29`）完整成功；集成契约 524/524、Room JVM 15/15、Android Room Instrumentation 65/65，全部 0 failures/errors/skipped；Rhino 固定依赖/扩展源码校验、KSP/schema export、Instrumentation 编译成功，artifact 含真实生成的 `LegadoCoreDatabase/1.json`。
 - **当前开发阶段：六阶段第 2 阶段——完整 AnalyzeRule / AnalyzeUrl。** 0850–0851 新增 syntax-only parser 与边界 fixtures；0852 接入静态 selector 子集。parser 共 11 项测试源码，dispatcher 新增 5 项测试源码；均未执行。当前 selector-only bounded adapter 仍不是完整上游实现；需继续补齐边界语义、执行层与 AnalyzeUrl。
 - Book/BookChapter/SearchBook DAO 尚未接入 search/detail/TOC 生产读写路径，归属第 4 阶段统一执行链。
@@ -36,6 +36,7 @@
 
 ## 最新任务简记
 
+- **0856（第二阶段组合行数对齐登记，未验证）：** 对照固定上游修正 `RuleCombinationEvaluator` 三条 `%%` 路径，统一以首个非空分支长度限定交错行数；新增空首分支结果感知回归测试，修正 SourceRule 组合预期。未运行 Gradle/测试/CI。
 - **0855（第二阶段组合 SourceRule 执行登记，未验证）：** 静态 SourceRule scalar/collection-root 入口逐分支执行 `||` fallback、`&&` 拼接、`%%` 交错（行数受首个非空分支限制），并支持分支模式继承/覆盖；补充 CSS、XPath、JSON 组合测试。dispatcher 第二阶段新增测试源码累计 6 项，parser 11 项；未运行 Gradle/测试/CI。动态/脚本/正则/替换仍 fail-closed。
 - **0854（第二阶段组合规则边界登记，未验证）：** 静态 SourceRule 适配器检测顶层组合运算符，未接上游分支语义前拒绝误入单 selector evaluator；新增 1 项拒绝边界测试，dispatcher 测试源码累计 5 项。未运行 Gradle/测试/CI。
 - **0853（第二阶段集合根适配登记，未验证）：** 新增 evaluateSourceRuleElements，将静态 SourceRule 的 collection-root 结果分别交给 CSS/XPath/JSONPath 集合 evaluator；与 scalar 入口分离。新增 1 项集合根测试，dispatcher 测试源码累计 4 项；未运行 Gradle/测试/CI。
