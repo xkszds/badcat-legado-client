@@ -695,6 +695,89 @@ class LegadoRuleExpressionDispatcherTest {
         assertEquals(EngineErrorCode.PARSE, assertIs<EngineResult.Failure>(unmatchedCapture).code)
     }
 
+    @Test
+    fun getElementCombinesCssAndXPathBranchesWithUpstreamOrdering() {
+        val document = SourceDocument(
+            "https://reader.example/",
+            """<main><div class="alpha">A1</div><div class="alpha">A2</div><div class="beta">B1</div></main>""",
+        )
+        val context = SourceRuleContext()
+
+        val cssFallback = assertIs<EngineResult.Success<Any?>>(
+            LegadoRuleExpressionDispatcher.evaluateSourceRuleElement(
+                document,
+                "@CSS: div.missing || div.alpha",
+                context,
+            ),
+        ).value
+        assertIs<org.jsoup.select.Elements>(cssFallback)
+        assertEquals(listOf("A1", "A2"), (cssFallback as org.jsoup.select.Elements).map { it.text() })
+
+        val cssInterleave = assertIs<EngineResult.Success<Any?>>(
+            LegadoRuleExpressionDispatcher.evaluateSourceRuleElement(
+                document,
+                "@CSS: div.alpha %% div.beta",
+                context,
+            ),
+        ).value
+        assertIs<org.jsoup.select.Elements>(cssInterleave)
+        assertEquals(listOf("A1", "B1", "A2"), (cssInterleave as org.jsoup.select.Elements).map { it.text() })
+
+        val xpathFallback = assertIs<EngineResult.Success<Any?>>(
+            LegadoRuleExpressionDispatcher.evaluateSourceRuleElement(
+                document,
+                "@XPath: //div[@class='missing'] || //div[@class='beta']",
+                context,
+            ),
+        ).value
+        assertIs<List<org.seimicrawler.xpath.JXNode>>(xpathFallback)
+        assertEquals(listOf("B1"), (xpathFallback as List<org.seimicrawler.xpath.JXNode>).map { it.asElement().text() })
+
+        val xpathInterleave = assertIs<EngineResult.Success<Any?>>(
+            LegadoRuleExpressionDispatcher.evaluateSourceRuleElement(
+                document,
+                "@XPath: //div[@class='alpha'] %% //div[@class='beta']",
+                context,
+            ),
+        ).value
+        assertIs<List<org.seimicrawler.xpath.JXNode>>(xpathInterleave)
+        assertEquals(
+            listOf("A1", "B1", "A2"),
+            (xpathInterleave as List<org.seimicrawler.xpath.JXNode>).map { it.asElement().text() },
+        )
+    }
+
+    @Test
+    fun getElementReplacementConvertsNativeSelectorResultsToString() {
+        val document = SourceDocument(
+            "https://reader.example/",
+            """<main><div class="alpha">Alpha title</div></main>""",
+        )
+        val context = SourceRuleContext()
+
+        val css = assertIs<String>(
+            assertIs<EngineResult.Success<Any?>>(
+                LegadoRuleExpressionDispatcher.evaluateSourceRuleElement(
+                    document,
+                    "@CSS: div.alpha##Alpha##Novel",
+                    context,
+                ),
+            ).value,
+        )
+        assertEquals(true, css.contains("Novel"))
+        assertEquals(false, css.contains("Alpha"))
+
+        val xpath = assertIs<String>(
+            assertIs<EngineResult.Success<Any?>>(
+                LegadoRuleExpressionDispatcher.evaluateSourceRuleElement(
+                    document,
+                    "@XPath: //div[@class='alpha']##Alpha##Novel",
+                    context,
+                ),
+            ).value,
+        )
+    }
+
     private open class SourceRuleContext : LegadoSourceRuleContext {
         val variables = linkedMapOf<String, String>()
         val javascriptCalls = mutableListOf<Pair<String, String>>()
