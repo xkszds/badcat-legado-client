@@ -19,6 +19,7 @@
 - **Run #85（Actions ID `48827754610`，SHA `6660efb2`）：** Stage 1 专用 workflow 在 `integration-contract:compileKotlin` 失败；集成契约测试未执行，后续 Rhino/KSP/Room/Instrumentation 步骤全部跳过。日志定位两个源码编译错误：`LegadoRuleExpressionDispatcher.kt:30` 空规则分支返回错误泛型；`XPathRuleEvaluator.kt:37` 缺少 Jsoup `Tag` 导入。当前 main 已修复这两处，但修复后尚未重新编译/验证；不得将 Run #85 记为通过。
 
 
+- **0914（AnalyzeUrl retry）：** 固定上游 `UrlOption.retry` 默认 0、负数 clamp 为 0、无 0–5 上限；本地 resolver/factory/transport 已移除人为限制，新增回归测试源码，未执行 Gradle/单测/CI。
 - **0913（AnalyzeUrl 空白 body/headers 归一化）：** 固定上游 `UrlOption.setBody/setHeaders` 将空白 body 归一为 null、空白 headers 归一为 null；本地 resolver 已对齐并新增 1 项回归测试源码，未执行 Gradle/单测/CI。
 - **0911（AnalyzeRule collection-root 最终解包审计）：** 固定上游只将 List、Java Array、Rhino NativeArray 解包为列表；普通标量/对象返回空列表，null 与 `Scriptable.NOT_FOUND` 被过滤。NativeArray 必须保留原对象给后续阶段，并延迟到最终解包按 length 逐项读取。本地 typed stage 已提供显式 wrapper 与延迟 reader，但 `RhinoSourceScriptRuntime` 尚未调用 `fromRhinoResult`，未注入真实 NOT_FOUND 单例和 NativeArray reader；真实 Rhino NativeArray 尚不能算兼容。静态审计，未运行 Gradle/单测/CI。下一步 0914 继续核对第二阶段静态 AnalyzeRule/AnalyzeUrl 缺口；生产 Rhino host adapter 延后至第三阶段。
 - **0910（AnalyzeByJSonPath getObject/getList / collection）：** 固定上游 getObject 原样返回 ctx.read(rule)；getList 严格按 List<Any> 读取并复制 ArrayList，非 List/数组/标量/null/读取异常均回退空列表。组合 &&/||/%% 跳过空分支、|| 首个非空短路、%% 以首个非空列表定行并跳过 null。AnalyzeRule.getElement 的 JSON mode 调 getObject，getElementsRaw/getElements 调 getList。当前 collection pipeline 的首段与后续 JSON stage 已统一调用 result adapter 的 parse/getList，ReadContext 复用，String/其他对象按固定上游解析；不再把 Java Array 接受为 collection。原始 getObject 保留 typed Failure；getList 读失败按上游返回空列表。测试仅扩展既有测试方法，未增加 @Test 数量；未运行 Gradle/单测/CI，无新增通过证据。
@@ -84,7 +85,7 @@
 ## 当前状态（0911）
 
 - 唯一开发分支 `main`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
-- 第三类登记范围 0001–0913；最新登记 0913。
+- 第三类登记范围 0001–0914；最新登记 0914。
 - 最近代码能力登记 0896：多段 collection pipeline 已覆盖 CSS→JS→XPath、JSON→JS→CSS typed 跨模式链路、CSS/XPath/JSONPath `||`/`%%` 组合、Regex `&&` 子阶段语义，以及 host-confirmed NativeArray 原始对象跨 JS stage 身份传递。@put 原始 content 作用域/时序已核对。JS raw Any? 与 WebJS object-list callbacks 默认 fail-closed，生产 Rhino/WebView host 尚未实现。新增 pipeline 20 项、stage value 11 项测试源码，未执行。0869 XPath XML/HTML 解析上下文与表格片段包装；0868 JSONPath collection 列表/null 语义已对齐；0867 CSS collection 错误传播修复；0866 AnalyzeUrl origin/serverID 元数据贯通。
 - 当前为六阶段第 2 阶段：完整 AnalyzeRule / AnalyzeUrl。已登记 SourceRule parser、静态 selector/组合执行、callback-driven preparer，以及受控 scalar/string 与 collection-root dispatcher 接入。
 - 测试源码计数：parser 13、dispatcher 49、preparer 15、Regex evaluator 25、CSS evaluator 27、XPath evaluator 14、JSONPath evaluator 20、JSONPath result adapter 7、JSONPath scalar/list rule adapter 6、组合 evaluator 11、collection pipeline 20、stage value 11、initial payload adapter 32；均未执行 Gradle/单元测试/CI。不得把源码数量称为通过数量。
