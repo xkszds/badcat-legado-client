@@ -395,6 +395,15 @@ class LegadoRuleExpressionDispatcherTest {
             assertIs<EngineResult.Success<List<String>>>(fallback).value,
         )
 
+        val mixedModeFallback = LegadoRuleExpressionDispatcher.evaluateSourceRule(
+            document,
+            "@XPath: //missing || @CSS: ul > li",
+        )
+        assertEquals(
+            listOf("A1", "A2", "A3"),
+            assertIs<EngineResult.Success<List<String>>>(mixedModeFallback).value,
+        )
+
         val concatenated = LegadoRuleExpressionDispatcher.evaluateSourceRule(
             document,
             "@CSS: .primary > span && @CSS: ul > li",
