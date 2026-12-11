@@ -45,9 +45,12 @@ object LegadoUrlResolver {
             }
 
             val options = if (optionJson == null) null else parseOptions(optionJson)
+            // AnalyzeUrl strips the first options suffix from the source base URL before
+            // resolving a rule URL; the base-URL options are not request options here.
+            val normalizedBaseUrl = stripBaseUrlOptions(baseUrl)
             // URI rejects raw Unicode and spaces in query values; Legado encodes them later.
             expanded = encodeQueryForUri(expanded, options?.string("charset"))
-            val base = URI(baseUrl)
+            val base = URI(normalizedBaseUrl)
             require(
                 base.scheme.equals("http", true) &&
                     !base.host.isNullOrBlank() ||
@@ -57,7 +60,7 @@ object LegadoUrlResolver {
 
             // Apply the shared fragment sanitizer as well as URI resolution. Source URLs
             // frequently contain raw Unicode or a second '#' inside a hash-router fragment.
-            val resolvedUri = URI(WebUrlResolver.resolve(baseUrl, expanded))
+            val resolvedUri = URI(WebUrlResolver.resolve(normalizedBaseUrl, expanded))
             require(
                 (resolvedUri.scheme.equals("http", true) ||
                     resolvedUri.scheme.equals("https", true)) &&
@@ -210,6 +213,12 @@ object LegadoUrlResolver {
         return rule.substring(0, queryAt) +
             if (encoded.isEmpty()) rule.substring(fragmentAt) else "?$encoded" + rule.substring(fragmentAt)
     }
+    /** Mirrors AnalyzeUrl.init's removal of the first comma-plus-object suffix on baseUrl. */
+    private fun stripBaseUrlOptions(value: String): String {
+        val optionStart = OPTION_SEPARATOR.find(value) ?: return value
+        return value.substring(0, optionStart.range.first)
+    }
+
     private fun replacePageTokens(rule: String, page: Int?): String {
         if (page == null) return rule
         return PAGE_TOKEN.replace(rule) { match ->
