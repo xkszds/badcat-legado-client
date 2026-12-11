@@ -795,4 +795,32 @@ class LegadoRuleExpressionDispatcherTest {
         }
     }
 
+
+    @Test
+    fun sourceRuleRegexRowsUsePinnedLiteralAndAndStageSplitting() {
+        val document = SourceDocument(
+            "https://reader.example/search",
+            "Book 12; Book 34",
+        )
+        val chained = LegadoRuleExpressionDispatcher.evaluateSourceRuleRegexRows(
+            document,
+            """:Book (\\d+) && (\\d+)""",
+            SourceRuleContext(),
+        )
+        assertEquals(
+            listOf(listOf("12", "12"), listOf("34", "34")),
+            assertIs<EngineResult.Success<List<List<String>>>>(chained).value,
+        )
+
+        val characterClassIntersection = LegadoRuleExpressionDispatcher.evaluateSourceRuleRegexRows(
+            SourceDocument("https://reader.example/", "abcxyz"),
+            """:[a-z&&[^m-p]]+""",
+            SourceRuleContext(),
+        )
+        assertEquals(
+            EngineErrorCode.PARSE,
+            assertIs<EngineResult.Failure>(characterClassIntersection).code,
+        )
+    }
+
 }
