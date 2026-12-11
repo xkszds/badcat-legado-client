@@ -205,10 +205,14 @@ object LegadoSourceRuleParser {
         val matcher = capturePattern.matcher(suffix)
         var start = 0
         while (matcher.find()) {
+            val captureIndex = matcher.group().substring(1).toIntOrNull()
+            // Upstream uses group index > 0 as the capture-reference sentinel;
+            // $0 remains an ordinary literal token.
+            if (captureIndex == null || captureIndex <= 0) continue
             if (matcher.start() > start) {
                 output += LegadoRulePart(LegadoRulePartKind.LITERAL, text.substring(start, matcher.start()))
             }
-            output += LegadoRulePart(LegadoRulePartKind.CAPTURE_GROUP, matcher.group().substring(1))
+            output += LegadoRulePart(LegadoRulePartKind.CAPTURE_GROUP, captureIndex.toString())
             start = matcher.end()
         }
         if (text.length > start) {
