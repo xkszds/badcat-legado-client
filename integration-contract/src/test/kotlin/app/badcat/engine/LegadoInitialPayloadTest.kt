@@ -8,8 +8,11 @@ import kotlin.test.assertSame
 
 class LegadoInitialPayloadTest {
 
-    private class RecordingContext : LegadoSourceRuleContext {
+    private class RecordingContext(
+        private val jsValue: Any? = "script",
+    ) : LegadoSourceRuleContext {
         val puts = mutableListOf<Pair<String, String>>()
+        var jsContent: Any? = null
         override fun getVariable(name: String): String = ""
         override fun putVariable(name: String, value: String) {
             puts += name to value
@@ -18,6 +21,10 @@ class LegadoInitialPayloadTest {
             EngineResult.Success("nested")
         override fun evaluateJavaScript(script: String, content: Any?): EngineResult<String> =
             EngineResult.Success("script")
+        override fun evaluateJavaScriptResult(script: String, content: Any?): EngineResult<Any?> {
+            jsContent = content
+            return EngineResult.Success(jsValue)
+        }
     }
 
     @Test
@@ -201,6 +208,60 @@ class LegadoInitialPayloadTest {
         )
 
         assertEquals("Native title", assertIs<EngineResult.Success<String>>(result).value)
+    }
+
+    @Test
+    fun nativeObjectJavaScriptShortcutPassesTheOriginalPayloadAndKeepsRawResult() {
+        val raw = Any()
+        val jsValue = linkedMapOf("value" to 7)
+        val payload = LegadoInitialPayload.NativeObjectPayload(
+            raw = raw,
+            readProperty = { _, _ -> EngineResult.Success(null) },
+            evaluateJsonPath = { _, _ -> EngineResult.Success(null) },
+        )
+        val context = RecordingContext(jsValue)
+        val document = SourceDocument(
+            url = "https://reader.example/book",
+            body = "not the native object",
+            initialPayload = payload,
+        )
+
+        val result = LegadoRuleExpressionDispatcher.evaluateSourceRuleString(
+            document = document,
+            sourceRule = "@js:result",
+            context = context,
+        )
+
+        assertSame(raw, context.jsContent)
+        assertEquals(jsValue.toString(), assertIs<EngineResult.Success<String>>(result).value)
+    }
+
+    @Test
+    fun nativeObjectJsonShortcutDelegatesWithOriginalPayloadIdentity() {
+        val raw = Any()
+        val payload = LegadoInitialPayload.NativeObjectPayload(
+            raw = raw,
+            readProperty = { _, _ -> EngineResult.Success(null) },
+            evaluateJsonPath = { actual, expression ->
+                assertSame(raw, actual)
+                assertEquals("$.title", expression)
+                EngineResult.Success("JSON title")
+            },
+        )
+        val document = SourceDocument(
+            url = "https://reader.example/book",
+            body = "not the native object",
+            contentType = "application/json",
+            initialPayload = payload,
+        )
+
+        val result = LegadoRuleExpressionDispatcher.evaluateSourceRuleString(
+            document = document,
+            sourceRule = "@Json: $.title",
+            context = RecordingContext(),
+        )
+
+        assertEquals("JSON title", assertIs<EngineResult.Success<String>>(result).value)
     }
 
     @Test
