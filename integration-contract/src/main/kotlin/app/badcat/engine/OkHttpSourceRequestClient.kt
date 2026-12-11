@@ -13,6 +13,9 @@ import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.Response
 import okhttp3.Interceptor
+import okhttp3.Credentials
+import java.net.InetSocketAddress
+import java.net.Proxy
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.nio.charset.Charset
@@ -43,7 +46,13 @@ class OkHttpSourceRequestClient(
     internal var eventListenerFactory: EventListener.Factory = EventListener.Factory { EventListener.NONE }
 
     private val cookieJars = ConcurrentHashMap<String, MemorySourceCookieJar>()
-    private val clients = ConcurrentHashMap<String, OkHttpClient>()
+    private data class ClientCacheKey(
+        val sourceId: String,
+        val useCookieJar: Boolean,
+        val proxy: LegadoProxyConfig?,
+    )
+
+    private val clients = ConcurrentHashMap<ClientCacheKey, OkHttpClient>()
 
     override suspend fun execute(request: SourceHttpRequest): EngineResult<SourceHttpResponse> {
         if (request.sourceId.isBlank() || request.url.isBlank() ||
@@ -124,7 +133,10 @@ class OkHttpSourceRequestClient(
     }
 
     internal fun clientFor(request: SourceHttpRequest): OkHttpClient {
-        val key = request.sourceId + if (request.useCookieJar) "|cookies" else "|no-cookies"
+        require(request.proxy == null || request.dnsIp.isNullOrBlank()) {
+            "dnsIp cannot be used together with a proxy"
+        }
+        val key = ClientCacheKey(request.sourceId, request.useCookieJar, request.proxy)
         val baseClient = clients.computeIfAbsent(key) {
             val jar = if (request.useCookieJar) {
                 cookieJarProvider?.invoke(request.sourceId)
@@ -132,7 +144,7 @@ class OkHttpSourceRequestClient(
             } else {
                 NoSourceCookies
             }
-            OkHttpClient.Builder()
+            val builder = OkHttpClient.Builder()
                 .eventListenerFactory(eventListenerFactory)
                 .cookieJar(jar)
                 .connectTimeout(connectTimeoutSeconds, TimeUnit.SECONDS)
@@ -144,7 +156,8 @@ class OkHttpSourceRequestClient(
                 // Never downgrade an HTTPS source request to cleartext HTTP.
                 .followSslRedirects(false)
                 .addNetworkInterceptor(SafeRedirectInterceptor)
-                .build()
+            configureProxy(builder, request.proxy)
+            builder.build()
         }
         val dnsAddresses = request.dnsIp?.let(::parseLegadoDnsIpAddresses)
         val targetHost = dnsAddresses?.let {
@@ -172,6 +185,37 @@ class OkHttpSourceRequestClient(
                 followSslRedirects(false)
             }
         }.build()
+    }
+
+    private fun configureProxy(builder: OkHttpClient.Builder, proxy: LegadoProxyConfig?) {
+        if (proxy == null) return
+        if (proxy.protocol == LegadoProxyProtocol.SOCKS5 && proxy.credentials != null) {
+            // OkHttp's built-in SOCKS proxy path cannot perform RFC 1929 auth.
+            // Keep the destination hostname unresolved until the SOCKS5 tunnel.
+            builder
+                .proxy(Proxy.NO_PROXY)
+                .dns(legadoSocks5ProxyDns)
+                .socketFactory(LegadoSocks5SocketFactory(proxy.host, proxy.port, proxy.credentials))
+            return
+        }
+        builder.proxy(
+            Proxy(proxy.protocol.proxyType, InetSocketAddress(proxy.host, proxy.port)),
+        )
+        proxy.credentials?.takeIf { proxy.protocol == LegadoProxyProtocol.HTTP }?.let { credentials ->
+            builder.proxyAuthenticator { _, response ->
+                val challengeCount = response.consecutiveProxyChallengeCount()
+                val hasAuthorization = response.request.header("Proxy-Authorization") != null
+                if (!shouldRetryLegadoProxyAuthentication(response.code, hasAuthorization, challengeCount)) {
+                    return@proxyAuthenticator null
+                }
+                response.request.newBuilder()
+                    .header(
+                        "Proxy-Authorization",
+                        Credentials.basic(credentials.username, credentials.password),
+                    )
+                    .build()
+            }
+        }
     }
 
     /**
@@ -259,6 +303,16 @@ class OkHttpSourceRequestClient(
         private val BODY_REQUIRED_METHODS = setOf("POST", "PUT", "PATCH", "PROPPATCH", "REPORT")
         private val BODY_FORBIDDEN_METHODS = setOf("GET", "HEAD")
     }
+}
+
+private fun Response.consecutiveProxyChallengeCount(): Int {
+    var count = 0
+    var current: Response? = this
+    while (current?.code == 407) {
+        count++
+        current = current.priorResponse
+    }
+    return count
 }
 
 /** Legado newCallResponse retries completed failures, but never successful or redirect responses. */
