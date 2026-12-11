@@ -57,7 +57,8 @@ object LegadoUrlParameterEncoder {
                 body = body,
             )
         }
-        val contentType = headers.entries.firstOrNull { it.key.equals("Content-Type", true) }?.value
+        // AnalyzeUrl checks headerMap["Content-Type"] with exact key casing.
+        val contentType = headers["Content-Type"]
         val payload = body ?: return PreparedRequest(url, null)
         if (!contentType.isNullOrBlank() || isJson(payload) || payload.trimStart().startsWith("<")) {
             return PreparedRequest(url, payload)
