@@ -74,7 +74,7 @@ class SourceHttpGateway(
                 script = script,
                 key = key,
                 page = page ?: 1,
-                result = resolved.url,
+                result = resolved.urlForScript ?: resolved.url,
             )) {
                 is EngineResult.Failure -> return evaluated
                 is EngineResult.Success -> {
@@ -88,7 +88,7 @@ class SourceHttpGateway(
                             EngineErrorCode.INVALID_SOURCE,
                             "URL option js returned a blank URL",
                         )
-                        resolved.copy(url = url)
+                        resolved.copy(url = url, urlForScript = null)
                     }
                 }
             }
