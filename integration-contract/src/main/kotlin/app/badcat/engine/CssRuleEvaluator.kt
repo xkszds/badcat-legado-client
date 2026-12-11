@@ -17,6 +17,7 @@ object CssRuleEvaluator {
         document: SourceDocument,
         expression: String,
         resolveUrls: Boolean = true,
+        sourceRuleSemantics: Boolean = false,
     ): EngineResult<List<String>> {
         val rawRule = expression.trim()
         val explicitCss = rawRule.startsWith("@CSS:", ignoreCase = true)
@@ -32,7 +33,14 @@ object CssRuleEvaluator {
             val outerSplit = RuleExpressionTokenizer.splitByFirstTopLevelOperator(rule)
             var firstFailure: EngineResult.Failure? = null
             val combined = RuleCombinationEvaluator.evaluateNested(rule) { part ->
-                when (val result = evaluateSingle(document, part, allowChainedSelectors = !explicitCss, resolveUrls = resolveUrls)) {
+                when (val result = evaluateSingle(
+                    document,
+                    part,
+                    allowChainedSelectors = !explicitCss,
+                    resolveUrls = resolveUrls,
+                    sourceRuleSemantics = sourceRuleSemantics,
+                    explicitCss = explicitCss,
+                )) {
                     is EngineResult.Success -> result.value
                     is EngineResult.Failure -> {
                         if (firstFailure == null) firstFailure = result
@@ -156,6 +164,8 @@ object CssRuleEvaluator {
         expression: String,
         allowChainedSelectors: Boolean,
         resolveUrls: Boolean,
+        sourceRuleSemantics: Boolean,
+        explicitCss: Boolean,
     ): EngineResult<List<String>> {
         val chain = splitRuleChain(expression)
         if (allowChainedSelectors && chain.size >= 2 && chain.first().isNotBlank()) {
@@ -167,6 +177,16 @@ object CssRuleEvaluator {
                 EngineErrorCode.UNSUPPORTED_RULE,
                 "Unsupported CSS rule expression: $expression",
             )
+        if (sourceRuleSemantics && findSuffixMarker(expression) < 0) {
+            return if (explicitCss) {
+                EngineResult.Failure(
+                    EngineErrorCode.UNSUPPORTED_RULE,
+                    "Explicit @CSS SourceRule requires a final value suffix",
+                )
+            } else {
+                EngineResult.Success(emptyList())
+            }
+        }
 
         return runCatching {
             val doc = Jsoup.parse(document.body, document.url)
