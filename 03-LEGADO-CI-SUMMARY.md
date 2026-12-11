@@ -19,6 +19,7 @@
 - **Run #85（Actions ID `48827754610`，SHA `6660efb2`）：** Stage 1 专用 workflow 在 `integration-contract:compileKotlin` 失败；集成契约测试未执行，后续 Rhino/KSP/Room/Instrumentation 步骤全部跳过。日志定位两个源码编译错误：`LegadoRuleExpressionDispatcher.kt:30` 空规则分支返回错误泛型；`XPathRuleEvaluator.kt:37` 缺少 Jsoup `Tag` 导入。当前 main 已修复这两处，但修复后尚未重新编译/验证；不得将 Run #85 记为通过。
 
 
+- **0919（AnalyzeRule.getElements 初始 payload 保真）：** collection-root pipeline 首段与每段 @put 改用显式 `initialPayload.raw`（无 payload 时回退 body）；CSS/XPath/JSONPath 首段统一使用 typed payload consumer。新增 1 项 LinkedTreeMap JSONPath/原始对象 identity 测试源码，collection pipeline 测试源码累计 21 项。仅静态检查，未运行 Gradle/单测/CI，无新增验证证据。
 - **0918（AnalyzeRule.getElement 初始 payload 与 CSS/XPath 组合结果）：** CSS/XPath 组合结果保留各自原生 Elements/JXNode 形状，replacement 按整个 stage result 的 toString() 执行；修复 getElement adapter 的 initialPayload.raw 初始化及 @put 原始对象作用域。仅静态审计和源码修复，未运行 Gradle/单测/CI，无新增验证证据。
 
 - **0917（AnalyzeRule.getElement 初始 Any payload 与 Regex 首匹配）：** 起始值使用显式 initialPayload.raw，@put 使用原始对象；新增 Regex first-match 专用 API，no match→null、null capture→typed PARSE failure；新增两项测试源码，未执行 Gradle/单测/CI。
