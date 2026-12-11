@@ -9,6 +9,7 @@ class LegadoCollectionPipelineEvaluatorTest {
     private class TestContext : LegadoSourceRuleContext {
         val variables = linkedMapOf<String, String>()
         val nestedRuleInputs = mutableListOf<Any?>()
+        val hostNativeArray = Any()
 
         override fun getVariable(name: String): String = variables[name].orEmpty()
 
@@ -28,6 +29,18 @@ class LegadoCollectionPipelineEvaluatorTest {
             if (script == "null") return EngineResult.Success(null)
             if (script == "nativeArray") {
                 return EngineResult.Success(LegadoCollectionStageValue.NativeArrayValues(listOf("A", 2)))
+            }
+            if (script == "nativeArrayObject") {
+                return EngineResult.Success(
+                    LegadoCollectionStageValue.NativeArrayValues(listOf("intermediate"), hostNativeArray),
+                )
+            }
+            if (script == "assertNativeArray") {
+                return if (content === hostNativeArray) {
+                    EngineResult.Success(listOf("native-array-identity-preserved"))
+                } else {
+                    EngineResult.Failure(EngineErrorCode.PARSE, "NativeArray host identity was not preserved")
+                }
             }
             if (script == "identity" && content is org.jsoup.select.Elements) {
                 return EngineResult.Success(content)
@@ -390,6 +403,26 @@ class LegadoCollectionPipelineEvaluatorTest {
         )
         assertEquals(
             listOf(listOf("12"), listOf("34")),
+            assertIs<EngineResult.Success<List<Any>>>(result).value,
+        )
+    }
+
+
+    @Test
+    fun passesHostRecognizedNativeArrayObjectUnchangedToFollowingJsStage() {
+        val document = SourceDocument(
+            url = "https://example.test/books",
+            body = "<div>Original</div>",
+        )
+
+        val result = LegadoCollectionPipelineEvaluator.evaluate(
+            document,
+            "<js>nativeArrayObject</js><js>assertNativeArray</js>",
+            TestContext(),
+        )
+
+        assertEquals(
+            listOf("native-array-identity-preserved"),
             assertIs<EngineResult.Success<List<Any>>>(result).value,
         )
     }
