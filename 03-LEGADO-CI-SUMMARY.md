@@ -17,12 +17,12 @@
 - **第一阶段正式验收通过：** 专用 Stage 1 Run #32 attempt 2（Actions ID `48662230003`，SHA `20d20e29afc6af4f02b56c44b626ce83705cb668`）完整成功。artifact XML 已核验：集成契约 524/524、Room JVM 15/15、Android Room Instrumentation 65/65，均 0 failures/errors/skipped；Rhino 固定依赖/扩展源码校验、KSP/schema export、Instrumentation 编译成功，生成 `LegadoCoreDatabase/1.json`。
 - 第一阶段之后没有新的已授权 CI 验证。本阶段新增源码不能沿用 Run #32 作为通过证据。
 
-## 当前状态（0862）
+## 当前状态（0863）
 
 - 唯一开发分支 `main`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
-- 第三类登记范围 0001–0862；最新登记 0862。
+- 第三类登记范围 0001–0863；最新登记 0863。
 - 当前为六阶段第 2 阶段：完整 AnalyzeRule / AnalyzeUrl。已登记 SourceRule parser、静态 selector/组合执行、callback-driven preparer，以及受控 scalar/string 与 collection-root dispatcher 接入。
-- 测试源码计数：parser 13、dispatcher 40、preparer 8、Regex evaluator 24、CSS evaluator 23、XPath evaluator 4、JSONPath evaluator 12、组合 evaluator 11；均未执行 Gradle/单元测试/CI。不得把源码数量称为通过数量。
+- 测试源码计数：parser 13、dispatcher 40、preparer 8、Regex evaluator 24、CSS evaluator 23、XPath evaluator 4、JSONPath evaluator 13、组合 evaluator 11；均未执行 Gradle/单元测试/CI。不得把源码数量称为通过数量。
 - scalar/string 执行支持分段串联、@put/@get、capture/JS 回调、CSS/XPath/JSONPath 和替换后处理；collection-root 仅按上游执行 @put，不调用 makeUpRule/替换，脚本结果限定 JSON array 字符串。
 - 明确 fail-closed：多段 collection、collection 的 @get/{{ }} 与替换后缀；Regex collection 二维捕获行现由独立 all-in-one API 提供，尚未接入多段通用对象流水线；WebJS 默认无宿主时失败。JS/WebJS 仅注入回调，尚未连接生产 Rhino/WebView；完整 AnalyzeRule 未完成。
 - 下一步：继续核对 CSS/XPath/JSONPath collection 对象形状、结果顺序/去重和错误传播，再继续 AnalyzeUrl。
@@ -32,6 +32,8 @@
 
 - **0862（第二阶段 JSONPath 内嵌规则与空项保序）：** 对照固定上游 `AnalyzeByJSonPath.innerRule("{$.")`，补齐平衡 `{...}` 内嵌 JSONPath 求值、多 token 顺序替换、组合分支内插值和无成功替换时回退原 JSONPath；scalar JSONPath 列表保留空字符串项与原顺序，不再提前过滤；tokenizer 结构错误转换为受控 Failure，空 SourceRule scalar/collection 入口返回空结果。新增 JSONPath 5 项、dispatcher 2 项测试源码；未执行测试。
 - **0861（第二阶段 CSS selector 上游模式与属性值）：** 在解析结果中保留 `@CSS:` direct-CSS 标记，避免被误当成默认模式的 `@` 链式 selector；SourceRule scalar 提取 `href/src` 返回原始属性值，URL 绝对化留给 `AnalyzeRule.getString(isUrl)` / AnalyzeUrl；`href/src` 与普通属性一样过滤空值并去重。通用 CSS evaluator 保留默认 URL 归一化行为以兼容既有调用。新增 CSS 1 项、dispatcher 3 项测试源码；未执行测试。
+- **0863（第二阶段 JSONPath collection 值类型）：** 对照上游 `AnalyzeByJSonPath.getList` 的对象返回语义，collection adapter 对 String/Number/Boolean primitive 输出不再添加 JSON 引号，Map/List/Array 等复合值仍序列化为独立 JSON fragment，保持原始顺序和重复项；避免把字符串章节/书名误传成带引号的 JSON 文本。新增 JSONPath evaluator 1 项测试源码；未执行测试。
+
 ## 记录规则
 
 - 只记录影响当前决策的重要成功/失败验证证据；已取消的 Actions 不保留在必读简表。
