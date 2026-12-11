@@ -39,8 +39,8 @@ object RuleCombinationEvaluator {
         if (branches.isEmpty()) return emptyList()
         return when (split.operator) {
             "%%" -> buildList {
-                val rows = branches.maxOfOrNull { it.size } ?: 0
-                for (index in 0 until rows) branches.forEach { it.getOrNull(index)?.let(::add) }
+                // Upstream iterates results[0].indices; later branches cannot extend the row count.
+                for (index in branches.first().indices) branches.forEach { it.getOrNull(index)?.let(::add) }
             }
             else -> branches.flatten()
         }
@@ -79,8 +79,8 @@ object RuleCombinationEvaluator {
         if (branches.isEmpty()) return EngineResult.Success(emptyList())
         val combined = if (split.operator == "%%") {
             buildList {
-                val rows = branches.maxOfOrNull { it.size } ?: 0
-                for (index in 0 until rows) {
+                // Upstream iterates results[0].indices; later branches cannot extend the row count.
+                for (index in branches.first().indices) {
                     branches.forEach { it.getOrNull(index)?.let(::add) }
                 }
             }
@@ -110,8 +110,8 @@ object RuleCombinationEvaluator {
 
         return if (split.operator == "%%") {
             buildList {
-                val maxRows = results.maxOfOrNull { it.size } ?: 0
-                for (index in 0 until maxRows) {
+                // Upstream interleave is bounded by the first non-empty result.
+                for (index in results.first().indices) {
                     for (result in results) {
                         result.getOrNull(index)?.let(::add)
                     }
