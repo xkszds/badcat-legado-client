@@ -241,6 +241,20 @@ class SourceRequestFactoryTest {
     }
 
     @Test
+    fun postNullBodyIsPreparedAsAnEmptyFormBody() {
+        val result = SourceRequestFactory.create(
+            source(),
+            LegadoResolvedUrl(
+                url = "https://reader.example/search",
+                method = "POST",
+                body = null,
+            ),
+        )
+        val request = assertIs<EngineResult.Success<SourceHttpRequest>>(result).value
+        assertEquals("", request.body)
+    }
+
+    @Test
     fun postTextBodyUsesLegadoFormEncodingWhenContentTypeIsAbsent() {
         val result = SourceRequestFactory.create(
             source(),
