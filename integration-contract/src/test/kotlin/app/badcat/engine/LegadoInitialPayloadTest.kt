@@ -461,6 +461,79 @@ class LegadoInitialPayloadTest {
     }
 
     @Test
+    fun linkedTreeMapScalarUnescapesHtmlEntitiesAfterStringification() {
+        val raw = LinkedTreeMap<String, Any?>().apply {
+            put("title", "Tom &amp; Jerry &#x4E2D;")
+        }
+        val payload = assertIs<EngineResult.Success<LegadoInitialPayload.LinkedTreeMapPayload>>(
+            LegadoInitialPayload.linkedTreeMap(raw),
+        ).value
+
+        val result = LegadoInitialPayloadEvaluator.evaluateScalar(
+            SourceDocument("https://reader.example/", "{}", initialPayload = payload),
+            "title",
+            RecordingContext(),
+        )
+
+        assertEquals("Tom & Jerry 中", assertIs<EngineResult.Success<String>>(result).value)
+    }
+
+    @Test
+    fun nativeObjectScalarUnescapesHtmlEntitiesAfterReplacement() {
+        val payload = LegadoInitialPayload.NativeObjectPayload(
+            raw = Any(),
+            readProperty = { _, _ -> EngineResult.Success("Tom &amp; Jerry") },
+            evaluateJsonPath = { _, _ -> EngineResult.Success(null) },
+        )
+
+        val result = LegadoInitialPayloadEvaluator.evaluateScalar(
+            SourceDocument("https://reader.example/", "ignored", initialPayload = payload),
+            "title##Jerry##Mouse",
+            RecordingContext(),
+        )
+
+        assertEquals("Tom & Mouse", assertIs<EngineResult.Success<String>>(result).value)
+    }
+
+    @Test
+    fun nativeObjectJavaScriptListResultRemainsAListForGetStringList() {
+        val raw = Any()
+        val values = listOf("one", "two")
+        val payload = LegadoInitialPayload.NativeObjectPayload(
+            raw = raw,
+            readProperty = { _, _ -> EngineResult.Success(null) },
+            evaluateJsonPath = { _, _ -> EngineResult.Success(null) },
+        )
+
+        val result = LegadoInitialPayloadEvaluator.evaluateList(
+            SourceDocument("https://reader.example/", "ignored", initialPayload = payload),
+            "@js:result",
+            RecordingContext(jsValue = values),
+        )
+
+        assertEquals(values, assertIs<EngineResult.Success<List<Any?>?>>(result).value)
+    }
+
+    @Test
+    fun nativeObjectJsonPathListResultPreservesNullItemsAndOrderWithoutReplacement() {
+        val raw = Any()
+        val values = listOf("first", null, "third")
+        val payload = LegadoInitialPayload.NativeObjectPayload(
+            raw = raw,
+            readProperty = { _, _ -> EngineResult.Success(null) },
+            evaluateJsonPath = { _, _ -> EngineResult.Success(values) },
+        )
+
+        val result = LegadoInitialPayloadEvaluator.evaluateList(
+            SourceDocument("https://reader.example/", "ignored", initialPayload = payload),
+            "@Json:$.items",
+            RecordingContext(),
+        )
+
+        assertEquals(values, assertIs<EngineResult.Success<List<Any?>?>>(result).value)
+    }
+
+    @Test
     fun nativeObjectFactoryRejectsUnrecognizedHostObjects() {
         val result = LegadoInitialPayload.nativeObject(
             value = Any(),
