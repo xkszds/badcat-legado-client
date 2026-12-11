@@ -410,17 +410,14 @@ class SourceRequestFactoryTest {
     }
 
     @Test
-    fun rejectsConfiguredSourceProxyUntilProxyAwareTransportExists() {
+    fun parsesConfiguredSourceProxyAndDoesNotSendItAsARequestHeader() {
         val result = SourceRequestFactory.create(
-            source(header = """{"proxy":"http://127.0.0.1:8080"}"""),
+            source(header = """{"proxy":"http://127.0.0.1:8080","X-Test":"value"}"""),
             "https://reader.example/search",
         )
-        val failure = assertIs<EngineResult.Failure>(result)
-        assertEquals(EngineErrorCode.UNSUPPORTED_RULE, failure.code)
-        assertEquals(
-            "Book source proxy requires a proxy-aware HTTP transport",
-            failure.message,
-        )
+        val request = assertIs<EngineResult.Success<SourceHttpRequest>>(result).value
+        assertEquals(LegadoProxyConfig(LegadoProxyProtocol.HTTP, "127.0.0.1", 8080), request.proxy)
+        assertEquals(mapOf("X-Test" to "value"), request.headers)
     }
 
     @Test
@@ -446,6 +443,34 @@ class SourceRequestFactoryTest {
         )
         val request = assertIs<EngineResult.Success<SourceHttpRequest>>(result).value
         assertEquals(mapOf("Proxy" to "proxy.example"), request.headers)
+        assertEquals(null, request.proxy)
+    }
+
+    @Test
+    fun rejectsMalformedSourceProxyWithoutLeakingCredentials() {
+        val result = SourceRequestFactory.create(
+            source(header = """{"proxy":"http://user:secret@proxy.example:70000"}"""),
+            "https://reader.example/search",
+        )
+        val failure = assertIs<EngineResult.Failure>(result)
+        assertEquals(EngineErrorCode.INVALID_SOURCE, failure.code)
+        assertTrue(!failure.message.contains("secret"))
+    }
+
+    @Test
+    fun sourceProxySupportsAuthenticatedSocks5AndRejectsSocks4Credentials() {
+        val socks5 = SourceRequestFactory.create(
+            source(header = """{"proxy":"socks5://user:p%40ss@proxy.example:1080"}"""),
+            "https://reader.example/search",
+        )
+        val socks4 = SourceRequestFactory.create(
+            source(header = """{"proxy":"socks4://user:pass@proxy.example:1080"}"""),
+            "https://reader.example/search",
+        )
+        val parsed = assertIs<EngineResult.Success<SourceHttpRequest>>(socks5).value.proxy
+        assertEquals(LegadoProxyProtocol.SOCKS5, parsed?.protocol)
+        assertEquals(LegadoProxyCredentials("user", "p@ss"), parsed?.credentials)
+        assertEquals(EngineErrorCode.INVALID_SOURCE, assertIs<EngineResult.Failure>(socks4).code)
     }
 
 }
