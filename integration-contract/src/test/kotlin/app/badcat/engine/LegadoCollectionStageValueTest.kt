@@ -77,4 +77,15 @@ class LegadoCollectionStageValueTest {
     }
 
 
+
+    @Test
+    fun nativeArrayBridgePassesTheOriginalHostObjectToTheNextStage() {
+        val hostNativeArray = Any()
+        val values = listOf<Any?>("A", 2, null, MissingScriptValue)
+        val stage = LegadoCollectionStageValue.NativeArrayValues(values, hostNativeArray)
+
+        assertSame(hostNativeArray, stage.valueForNextStage())
+        assertEquals(listOf("A", 2), stage.unwrapFinalValues())
+    }
+
 }
