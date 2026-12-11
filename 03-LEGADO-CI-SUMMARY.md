@@ -19,7 +19,7 @@
 
 - **0906（Rhino typed result adapter / getStringList cast）：** 对齐固定上游 nullable `List<String>?` 最终 cast；不对 List 元素逐项 stringify，NativeArray/Array/NOT_FOUND 等非 List 值在非 URL 模式返回 null、URL 模式返回空列表。增加精确 NativeArray/NOT_FOUND host adapter，保留中间对象 identity 并在最终 collection unwrap 过滤 null/NOT_FOUND；pipeline 接入显式 wrapper。新增测试源码：initial payload 29、collection stage 11、pipeline 20；未执行 Gradle/单测/CI，无新增通过证据；生产 Rhino host 未接线。
 
-- **0905（初始 payload scalar/list 结果矩阵）：** scalar NativeObject/LinkedTreeMap 补 HTML entity unescape；NativeObject JS/JSONPath List 保真、逐项 replacement、URL list 绝对化/去重测试已新增。initial payload adapter 测试源码累计 29 项；未执行 Gradle/单元测试/CI，无新增通过证据。
+- **0905（初始 payload scalar/list 结果矩阵）：** scalar NativeObject/LinkedTreeMap 补 HTML entity unescape；NativeObject JS/JSONPath List 保真、逐项 replacement、URL list 绝对化/去重测试已新增。initial payload adapter 测试源码累计 26 项；未执行 Gradle/单元测试/CI，无新增通过证据。
 
 - **0904（getStringList 与 LinkedTreeMap 快捷键语义）：** 修正 nullable result contract，区分 null、String 换行拆分、非 URL 非 List→null、URL 非 List→空列表；新增 pre-makeUpRule `rawRule` 并用于 LinkedTreeMap scalar/list 直接 key lookup，保留 suffix/dynamic token 原样。新增 4 项测试源码，initial payload adapter 测试累计 20 项；未执行 Gradle/单元测试/CI。
 
