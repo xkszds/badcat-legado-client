@@ -100,7 +100,15 @@ object LegadoRuleExpressionDispatcher {
                 LegadoRuleMode.REGEX -> EngineResult.Success(prepared.expression)
                 LegadoRuleMode.DEFAULT, LegadoRuleMode.XPATH, LegadoRuleMode.JSON -> {
                     if (prepared.expression.isBlank()) {
-                        EngineResult.Success("")
+                        // A suffix-only segment mutates the previous pipeline value;
+                        // upstream skips selector execution when replacement is present.
+                        EngineResult.Success(
+                            if (prepared.replacement.replaceRegex?.isNotEmpty() == true) {
+                                current?.toString().orEmpty()
+                            } else {
+                                ""
+                            },
+                        )
                     } else {
                         val stageDocument = document.copy(body = current?.toString().orEmpty())
                         when (val selected = evaluateCombined(
