@@ -306,19 +306,36 @@ class LegadoSourceRulePreparerTest {
 
     @Test
     fun preparerPreservesCancellationFromEveryHostCallbackBoundary() {
-        val cancelled = object : Context() {
+        val jsCancelled = object : Context() {
             override fun evaluateJavaScriptInterpolation(
                 script: String,
                 content: Any?,
             ): EngineResult<Any?> = throw java.util.concurrent.CancellationException("cancelled")
         }
+        val nestedCancelled = object : Context() {
+            override fun evaluateNestedRule(rule: String, content: Any?): EngineResult<String> =
+                throw java.util.concurrent.CancellationException("cancelled")
+        }
+        val getCancelled = object : Context() {
+            override fun getVariable(name: String): String =
+                throw java.util.concurrent.CancellationException("cancelled")
+        }
+        val putCancelled = object : Context() {
+            override fun putVariable(name: String, value: String) {
+                throw java.util.concurrent.CancellationException("cancelled")
+            }
+        }
 
-        assertFailsWith<java.util.concurrent.CancellationException> {
-            LegadoSourceRulePreparer.prepare(
-                LegadoSourceRuleParser.parseSingle("{{value}}"),
-                "<html/>",
-                cancelled,
-            )
+        val cases = listOf(
+            LegadoSourceRuleParser.parseSingle("{{value}}") to jsCancelled,
+            LegadoSourceRuleParser.parseSingle("{{@XPath://a}}") to nestedCancelled,
+            LegadoSourceRuleParser.parseSingle("@get:{token}") to getCancelled,
+            LegadoSourceRuleParser.parseSingle("""@put:{"token":"value"}title""") to putCancelled,
+        )
+        for ((parsed, context) in cases) {
+            assertFailsWith<java.util.concurrent.CancellationException> {
+                LegadoSourceRulePreparer.prepare(parsed, "<html/>", context)
+            }
         }
     }
 
