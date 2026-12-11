@@ -6,8 +6,8 @@
 
 - **第一阶段（官方上游模型与无损序列化）：已正式验收通过。** Run #32 attempt 2（Actions ID `48662230003`，SHA `20d20e29afc6af4f02b56c44b626ce83705cb668`）完整成功；artifact XML 核验集成契约 524/524、Room JVM 15/15、Android Room Instrumentation 65/65，均 0 failures/errors/skipped；固定 Rhino artifact/扩展源码校验、KSP/schema export、Instrumentation 编译成功，生成 `LegadoCoreDatabase/1.json`。Run #31 也在前一修复 SHA `8b4d32b` 通过；Run #32 证明后续嵌套 ReadConfig typed/raw 同步修复也通过。
 
-- 当前主线：补齐 Legado 核心，严格按第一层契约与测试门槛推进；PoC-3 尚未批准。**当前为第 2 阶段 AnalyzeRule / AnalyzeUrl**：第三类登记至 0873，已补 SourceRule parser、组合语义、动态 preparer、scalar/string 与受限 collection dispatcher、Regex 二维捕获行、CSS direct/raw href/src 语义、JSONPath 内嵌规则插值、AnalyzeUrl origin/serverID 元数据贯通，CSS collection 组合分支错误传播修复，以及 JSONPath collection 列表/null 语义对齐、XPath XML/HTML 解析上下文和表格片段包装、typed JXNode collection API 与 XPath-only SourceRule 分派；0871 对齐 AnalyzeRule scalar URL 结果首项选择、空值回退 baseUrl、redirectUrl 绝对化和 javascript/data URL 边界；0872 修复 SourceRequestFactory 对 origin/serverId 的 named-argument 传递与 SourceHttpRequest 字段落地，既有 factory 测试已有对应断言；0873 对齐 timeout/followRedirects/webView/dnsIp/resolveIp/type/webJs 及空白可选字段语义，LegadoUrlResolverTest 28 项。第二阶段相关测试源码计数：parser 13、dispatcher 41、preparer 9、Regex evaluator 24、CSS evaluator 24、XPath evaluator 11、JSONPath evaluator 15、组合 evaluator 11、AnalyzeRule URL adapter 6；均未执行 Gradle/单元测试/CI。
-- main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取。第三类登记范围 0601–0873，共 273 条；第一阶段已通过 Run #32 attempt 2 正式验收，第二阶段 SourceRule parser、静态 selector dispatcher、collection-root、组合分支、动态预处理及受控执行链已登记，详见最新日期记录。
+- 当前主线：补齐 Legado 核心，严格按第一层契约与测试门槛推进；PoC-3 尚未批准。**当前为第 2 阶段 AnalyzeRule / AnalyzeUrl**：第三类登记至 0874，已补 SourceRule parser、组合语义、动态 preparer、scalar/string 与受限 collection dispatcher、Regex 二维捕获行、CSS direct/raw href/src 语义、JSONPath 内嵌规则插值、AnalyzeUrl origin/serverID 元数据贯通，CSS collection 组合分支错误传播修复，以及 JSONPath collection 列表/null 语义对齐、XPath XML/HTML 解析上下文和表格片段包装、typed JXNode collection API 与 XPath-only SourceRule 分派；0871 对齐 AnalyzeRule scalar URL 结果首项选择、空值回退 baseUrl、redirectUrl 绝对化和 javascript/data URL 边界；0872 修复 SourceRequestFactory 对 origin/serverId 的 named-argument 传递与 SourceHttpRequest 字段落地，既有 factory 测试已有对应断言；0873 对齐 timeout/followRedirects/webView/dnsIp/resolveIp/type/webJs 及空白可选字段语义，LegadoUrlResolverTest 30 项；0874 对齐 source baseUrl 的 options 后缀剥离。第二阶段相关测试源码计数：parser 13、dispatcher 41、preparer 9、Regex evaluator 24、CSS evaluator 24、XPath evaluator 11、JSONPath evaluator 15、组合 evaluator 11、AnalyzeRule URL adapter 6；均未执行 Gradle/单元测试/CI。
+- main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取。第三类登记范围 0601–0874，共 274 条；第一阶段已通过 Run #32 attempt 2 正式验收，第二阶段 SourceRule parser、静态 selector dispatcher、collection-root、组合分支、动态预处理及受控执行链已登记，详见最新日期记录。
 - 0704 nested AJAX child bindings 已实现：source-specific jsLib/crypto shared scope、每阶段独立 child ScriptBindings、source shared-global handle、调用者 lexical/rule-scope 隔离、jsLib hash 失效处理及 timeout-bound initialization。仍未 Gradle 编译/执行。
 - Run #5362（ID `48439854707`）失败于 app:compileDebugKotlin，实际 bounded Rhino host tests 未执行；已修复 EngineResult import 和 resolved.js smart cast，但修复后尚未重新验证。APK/live probes skipped。
 - Gate #1/#2 有应用层集成测试源码，Gate #3 typed error/cancellation 测试源码本轮补齐 parent-cancel-active-transport 组合路径，Gate #5 ABI manifest/reflection 测试源码已存在，Gate #6 cancellation precedence 测试源码已存在；Gate #4 两个 Android composition roots 的真实 request-policy parity 仍未充分覆盖。全部尚未执行，不能标记通过。
@@ -2131,3 +2131,12 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 - 新增 5 项 resolver 回归测试源码，LegadoUrlResolverTest 累计 28 项。未运行 Gradle/单元测试/CI；仅完成固定上游源码对照和仓库静态审阅，不宣称测试通过。
 - 原版 APK/数据只读；未启动/取消 CI、未构建 APK、未使用服务器。
 - 下一步：核对 AnalyzeUrl baseUrl options 剥离、URL option headers 合并时序和值类型转换，再核对 query/form 编码与 js/bodyJs 阶段边界。
+
+
+### 2026-12-11 第三类 0874 AnalyzeUrl baseUrl options 边界（未验证）
+
+- 对照固定上游 AnalyzeUrl.init：构造时使用 paramPattern 在 source baseUrl 中查找首个逗号+JSON 对象 options 分隔符，并在后续 URL 解析前截去该后缀。
+- 本地 LegadoUrlResolver 现先剥离 source baseUrl 的同类后缀，再用清理后的 baseUrl 验证和解析相对 ruleUrl；baseUrl 后缀不被误当成当前请求的 method/headers/body options。
+- 新增 2 项 resolver 回归测试，覆盖 baseUrl 带 method/header 对象后缀（这些值不应用于当前请求）及首个匹配分隔符。LegadoUrlResolverTest 累计 30 项；未运行 Gradle/单元测试/CI。
+- 原版 APK/数据只读；未启动/取消 CI、未构建 APK、未使用服务器。
+- 下一步：核对 URL option headers 的值类型转换与 source/header override 合并，再核对 query/form 编码、URL js 和 bodyJs 的精确阶段边界。
