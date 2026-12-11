@@ -53,6 +53,7 @@ object LegadoSourceRuleParser {
         rule: String?,
         allInOne: Boolean = false,
         isRegex: Boolean = false,
+        contentIsJson: Boolean = false,
     ): List<ParsedLegadoSourceRule> {
         if (rule.isNullOrEmpty()) return emptyList()
         val output = ArrayList<ParsedLegadoSourceRule>()
@@ -67,10 +68,10 @@ object LegadoSourceRuleParser {
         while (js.find()) {
             if (js.start() > start) {
                 rule.substring(start, js.start()).trim().takeIf(String::isNotEmpty)?.let {
-                    output += parseSingle(it, mode, contentIsJson = false)
+                    output += parseSingle(it, mode, contentIsJson)
                 }
             }
-            output += parseSingle(js.group(2) ?: js.group(1), LegadoRuleMode.JS, false)
+            output += parseSingle(js.group(2) ?: js.group(1), LegadoRuleMode.JS, contentIsJson)
             start = js.end()
         }
 
@@ -81,7 +82,7 @@ object LegadoSourceRuleParser {
                     output += parseSingle(it, mode, contentIsJson = false)
                 }
             }
-            output += parseSingle(webJs.group(1) ?: "", LegadoRuleMode.WEB_JS, false)
+            output += parseSingle(webJs.group(1) ?: "", LegadoRuleMode.WEB_JS, contentIsJson)
             start = webJs.end()
         }
         if (rule.length > start) {
