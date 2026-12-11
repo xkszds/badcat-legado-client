@@ -398,4 +398,54 @@ class SourceRequestFactoryTest {
         )
     }
 
+
+    @Test
+    fun consumesBlankSourceProxyHeaderWithoutSendingItToTheServer() {
+        val result = SourceRequestFactory.create(
+            source(header = """{"proxy":"  "}"""),
+            "https://reader.example/search",
+        )
+        val request = assertIs<EngineResult.Success<SourceHttpRequest>>(result).value
+        assertEquals(emptyMap(), request.headers)
+    }
+
+    @Test
+    fun rejectsConfiguredSourceProxyUntilProxyAwareTransportExists() {
+        val result = SourceRequestFactory.create(
+            source(header = """{"proxy":"http://127.0.0.1:8080"}"""),
+            "https://reader.example/search",
+        )
+        val failure = assertIs<EngineResult.Failure>(result)
+        assertEquals(EngineErrorCode.UNSUPPORTED_RULE, failure.code)
+        assertEquals(
+            "Book source proxy requires a proxy-aware HTTP transport",
+            failure.message,
+        )
+    }
+
+    @Test
+    fun rejectsDnsIpCombinedWithConfiguredSourceProxy() {
+        val resolved = LegadoResolvedUrl(
+            url = "https://reader.example/search",
+            dnsIp = "1.1.1.1",
+        )
+        val result = SourceRequestFactory.create(
+            source(header = """{"proxy":"http://127.0.0.1:8080"}"""),
+            resolved,
+        )
+        val failure = assertIs<EngineResult.Failure>(result)
+        assertEquals(EngineErrorCode.INVALID_SOURCE, failure.code)
+        assertEquals("dnsIp cannot be used together with a proxy", failure.message)
+    }
+
+    @Test
+    fun proxyHeaderMatchingRemainsCaseSensitiveLikeAnalyzeUrl() {
+        val result = SourceRequestFactory.create(
+            source(header = """{"Proxy":"proxy.example","proxy":""}"""),
+            "https://reader.example/search",
+        )
+        val request = assertIs<EngineResult.Success<SourceHttpRequest>>(result).value
+        assertEquals(mapOf("Proxy" to "proxy.example"), request.headers)
+    }
+
 }
