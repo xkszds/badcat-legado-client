@@ -1371,4 +1371,28 @@ class LegadoRuleExpressionDispatcherTest {
         assertEquals("chapter-2", context.variables["page"])
     }
 
+    @Test
+    fun scalarStringDispatcherUnescapesHtml4EntitiesAfterTheFullRuleChain() {
+        val document = SourceDocument(
+            url = "https://reader.example/detail",
+            body = "<h1>Tom &amp;amp; Jerry &#x4E2D;</h1>",
+        )
+        val result = LegadoRuleExpressionDispatcher.evaluateSourceRuleString(
+            document = document,
+            sourceRule = "@CSS: h1@text",
+            context = object : LegadoSourceRuleContext {
+                override fun getVariable(name: String) = ""
+                override fun putVariable(name: String, value: String) = Unit
+                override fun evaluateNestedRule(rule: String, content: Any?) =
+                    EngineResult.Success("")
+                override fun evaluateJavaScript(script: String, content: Any?) =
+                    EngineResult.Success("")
+            },
+        )
+        assertEquals(
+            "Tom &amp; Jerry 中",
+            assertIs<EngineResult.Success<String>>(result).value,
+        )
+    }
+
 }
