@@ -174,7 +174,7 @@ object LegadoSourceRuleParser {
             appendLiteralAndGroups(rule, mode, parts)
         }
 
-        val suffixParts = rule.split("##")
+        val suffixParts = rule.split("##", limit = 4)
         val regexStage = suffixParts.firstOrNull().orEmpty()
         if (mode != LegadoRuleMode.JS && mode != LegadoRuleMode.REGEX &&
             capturePattern.matcher(regexStage).find()
