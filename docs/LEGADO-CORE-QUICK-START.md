@@ -35,7 +35,7 @@
 ## 当前实施状态
 
 - **0880（第二阶段 AnalyzeUrl 脚本错误/取消传播）：** 新增 4 项 SourceHttpGateway 测试源码，覆盖 URL option js 失败阻止请求、bodyJs 失败按阶段返回、URL js/bodyJs 的 CancellationException 原样传播；SourceHttpGatewayTest 累计 18 项，未执行。
-- **0879（第二阶段 AnalyzeUrl GET/HEAD/POST 编码语义）：** GET/HEAD 共用 query 编码；POST 严格按精确键名 Content-Type 判断是否表单编码；null body 转为空 form body，显式 Content-Type 下空白 body 归空，XML/JSON body 不误作表单；未配置 Content-Type 时 XML 与 JSON 都使用上游 postJson 默认媒体类型。新增 3 项 encoder、2 项 factory 测试源码，LegadoUrlParameterEncoderTest 12 项、SourceRequestFactoryTest 21 项，未执行。
+- **0879（第二阶段 AnalyzeUrl GET/HEAD/POST 编码语义）：** GET/HEAD 共用 query 编码；POST 严格按精确键名 Content-Type 判断是否表单编码；null body 转为空 form body，显式 Content-Type 下空白 body 归空，XML/JSON body 不误作表单；未配置 Content-Type 时 XML 与 JSON 都使用上游 postJson 默认媒体类型。新增 4 项 encoder、2 项 factory 测试源码，LegadoUrlParameterEncoderTest 13 项、SourceRequestFactoryTest 21 项，未执行。
 - **0878（第二阶段 AnalyzeUrl header 大小写与追加语义）：** 对齐上游 LinkedHashMap：书源 header 与 URL options header 仅完全相同的键名覆盖；大小写不同的键保留为独立项；transport 使用 addHeader 追加，不合并为单值。Content-Type 分支判断改为精确键名。新增 1 项 transport 测试源码并调整/新增 3 项 factory 断言，OkHttpSourceRequestClientTest 15 项、SourceRequestFactoryTest 20 项，未执行。
 - **0877（第二阶段 AnalyzeUrl URL js/query 编码时序）：** 对齐上游 URL option js 在 query/form 编码前执行；LegadoResolvedUrl 新增 urlForScript 保留原始 query，SourceHttpGateway 将其传给 js evaluator，js 非空结果后由 SourceRequestFactory 按 charset 编码。安全 transport url 仍在 resolver 中预编码供无脚本路径使用。新增 1 项 resolver + 1 项 gateway 测试源码，SourceHttpGatewayTest 累计 14 项，未执行。
 ## 不可越过的边界
