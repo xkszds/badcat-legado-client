@@ -14,6 +14,9 @@
 
 ## 重要验证证据
 
+- **Run #85（Actions ID `48827754610`，SHA `6660efb2`）：** Stage 1 专用 workflow 在 `integration-contract:compileKotlin` 失败；集成契约测试未执行，后续 Rhino/KSP/Room/Instrumentation 步骤全部跳过。日志定位两个源码编译错误：`LegadoRuleExpressionDispatcher.kt:30` 空规则分支返回错误泛型；`XPathRuleEvaluator.kt:37` 缺少 Jsoup `Tag` 导入。当前 main 已修复这两处，但修复后尚未重新编译/验证；不得将 Run #85 记为通过。
+
+
 - **0902（初始 payload 快捷分支）：** 新增显式 NativeObject / LinkedTreeMap typed adapter、scalar/list 首段快捷分支和 dispatcher 路由；新增 10 项测试源码。未执行 Gradle/单元测试/CI，因此没有新增通过或失败证据；生产 Rhino host 仍未接线。
 
 
