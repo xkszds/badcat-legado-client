@@ -11,12 +11,53 @@ interface LegadoSourceRuleContext {
     fun evaluateNestedRule(rule: String, content: Any?): EngineResult<String>
     fun evaluateJavaScript(script: String, content: Any?): EngineResult<String>
 
+    /**
+     * Raw collection-stage JS result. The legacy String callback cannot stand in
+     * for this contract because AnalyzeRule.getElements passes the original JS
+     * object to the next mode-specific consumer.
+     */
+    fun evaluateJavaScriptValue(script: String, content: Any?): EngineResult<Any?> =
+        EngineResult.Failure(
+            EngineErrorCode.UNSUPPORTED_RULE,
+            "Typed collection JS requires a host callback that returns the raw JavaScript value",
+        )
+
     /** WebView-backed @webjs remains unavailable unless the host explicitly supplies it. */
     fun evaluateWebJavaScript(script: String, content: Any?): EngineResult<String> =
         EngineResult.Failure(
             EngineErrorCode.UNSUPPORTED_RULE,
             "Legado @webjs requires an explicitly configured WebView script host",
         )
+
+    /** Decode the upstream WebJS JSON array into native object maps for the next stage. */
+    fun evaluateWebJavaScriptObjects(
+        script: String,
+        content: Any?,
+    ): EngineResult<List<Map<String, Any?>>> =
+        when (val result = evaluateWebJavaScript(script, content)) {
+            is EngineResult.Failure -> result
+            is EngineResult.Success -> runCatching {
+                val array = com.google.gson.JsonParser.parseString(result.value).takeIf { it.isJsonArray }
+                    ?: throw IllegalArgumentException("WebJS collection result must be a JSON array")
+                array.asJsonArray.map { element ->
+                    if (!element.isJsonObject) {
+                        throw IllegalArgumentException("WebJS collection entries must be JSON objects")
+                    }
+                    @Suppress("UNCHECKED_CAST")
+                    (com.google.gson.Gson().fromJson<Any>(element, Any::class.java) as? Map<String, Any?>)
+                        ?: throw IllegalArgumentException("WebJS collection entry is not an object")
+                }
+            }.fold(
+                onSuccess = { EngineResult.Success(it) },
+                onFailure = {
+                    EngineResult.Failure(
+                        EngineErrorCode.PARSE,
+                        "Legado WebJS collection result could not be decoded: ${it.message ?: it::class.java.simpleName}",
+                        it,
+                    )
+                },
+            )
+        }
 }
 
 data class PreparedLegadoSourceRule(
