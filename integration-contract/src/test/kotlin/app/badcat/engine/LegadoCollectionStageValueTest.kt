@@ -79,6 +79,96 @@ class LegadoCollectionStageValueTest {
 
 
     @Test
+    fun pinnedRhinoNativeArrayAdapterPreservesIdentityAndFiltersFinalValues() {
+        val nativeArray = org.htmlunit.corejs.javascript.NativeArray()
+        val notFound = Any()
+        val rawValues = listOf<Any?>("first", null, notFound, "last")
+        var reads = 0
+
+        val result = LegadoCollectionStageValue.fromRhinoResult(
+            value = nativeArray,
+            scriptableNotFound = notFound,
+            readNativeArray = { actual ->
+                reads++
+                assertSame(nativeArray, actual)
+                rawValues
+            },
+        )
+
+        val stage = assertIs<EngineResult.Success<LegadoCollectionStageValue>>(result).value
+        assertEquals(1, reads)
+        assertSame(nativeArray, stage.valueForNextStage())
+        assertEquals(listOf("first", "last"), stage.unwrapFinalValues())
+    }
+
+    @Test
+    fun scriptableNotFoundIsComparedByIdentityWithoutStringification() {
+        val notFound = Any()
+        val rawList = arrayListOf<Any?>("kept", notFound)
+        val adapted = LegadoCollectionStageValue.fromRhinoResult(
+            value = rawList,
+            scriptableNotFound = notFound,
+            readNativeArray = { error("ordinary List must not be read as NativeArray") },
+        )
+        val stage = assertIs<EngineResult.Success<LegadoCollectionStageValue>>(adapted).value
+
+        assertSame(rawList, stage.valueForNextStage())
+        assertEquals(listOf("kept"), stage.unwrapFinalValues())
+
+        val missing = LegadoCollectionStageValue.fromRhinoResult(
+            value = notFound,
+            scriptableNotFound = notFound,
+            readNativeArray = { error("NOT_FOUND is not a NativeArray") },
+        )
+        assertEquals(
+            emptyList(),
+            assertIs<EngineResult.Success<LegadoCollectionStageValue>>(missing).value.unwrapFinalValues(),
+        )
+    }
+
+    @Test
+    fun nativeArrayLookalikeIsNotAcceptedAsPinnedRhinoType() {
+        val lookalike = FakeNativeArray()
+        var reads = 0
+        val result = LegadoCollectionStageValue.fromRhinoResult(
+            value = lookalike,
+            scriptableNotFound = Any(),
+            readNativeArray = {
+                reads++
+                emptyList()
+            },
+        )
+
+        val stage = assertIs<EngineResult.Success<LegadoCollectionStageValue>>(result).value
+        assertEquals(0, reads)
+        assertSame(lookalike, stage.valueForNextStage())
+        assertEquals(emptyList(), stage.unwrapFinalValues())
+    }
+
+    @Test
+    fun nativeArrayReaderFailureBecomesTypedFailureAndCancellationPropagates() {
+        val nativeArray = org.htmlunit.corejs.javascript.NativeArray()
+        val failure = LegadoCollectionStageValue.fromRhinoResult(
+            value = nativeArray,
+            scriptableNotFound = Any(),
+            readNativeArray = { throw IllegalStateException("array read failed") },
+        )
+        val typed = assertIs<EngineResult.Failure>(failure)
+        assertEquals(EngineErrorCode.UNKNOWN, typed.code)
+        assertEquals("array read failed", typed.cause?.message)
+
+        kotlin.test.assertFailsWith<java.util.concurrent.CancellationException> {
+            LegadoCollectionStageValue.fromRhinoResult(
+                value = nativeArray,
+                scriptableNotFound = Any(),
+                readNativeArray = { throw java.util.concurrent.CancellationException("cancelled") },
+            )
+        }
+    }
+
+    private class FakeNativeArray
+
+    @Test
     fun nativeArrayBridgePassesTheOriginalHostObjectToTheNextStage() {
         val hostNativeArray = Any()
         val values = listOf<Any?>("A", 2, null, MissingScriptValue)
