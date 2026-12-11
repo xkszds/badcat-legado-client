@@ -293,4 +293,61 @@ class LegadoRuleExpressionDispatcherTest {
         )
     }
 
+    @Test
+    fun adaptsStaticUpstreamSourceRulesIntoTheExistingSelectorDispatcher() {
+        val xpath = assertIs<EngineResult.Success<ResolvedLegadoRuleExpression>>(
+            LegadoRuleExpressionDispatcher.resolveSourceRule("@XPath: //h1"),
+        ).value
+        assertEquals(SelectorRuleType.XPATH, xpath.type)
+        assertEquals("//h1", xpath.expression)
+
+        val json = assertIs<EngineResult.Success<ResolvedLegadoRuleExpression>>(
+            LegadoRuleExpressionDispatcher.resolveSourceRule("$.items[*].name", contentIsJson = true),
+        ).value
+        assertEquals(SelectorRuleType.JSON_PATH, json.type)
+
+        val document = SourceDocument(
+            url = "https://reader.example/detail",
+            body = "<main><h1>Static title</h1></main>",
+        )
+        val values = LegadoRuleExpressionDispatcher.evaluateSourceRule(document, "@CSS: main > h1")
+        assertEquals(
+            listOf("Static title"),
+            assertIs<EngineResult.Success<List<String>>>(values).value,
+        )
+    }
+
+    @Test
+    fun refusesDynamicAndExecutionModesInsteadOfMisroutingThemAsSelectors() {
+        val unsupportedRules = listOf(
+            """@put:{"page":"2"}div.book""",
+            "@get:{token}",
+            "{{page + 1}}",
+            "@js:result",
+            "<js>result</js>",
+            "@webjs:window.document.title",
+            """@XPath: //a##old##new""",
+        )
+        unsupportedRules.forEach { rule ->
+            assertEquals(
+                EngineErrorCode.UNSUPPORTED_RULE,
+                assertIs<EngineResult.Failure>(
+                    LegadoRuleExpressionDispatcher.resolveSourceRule(rule),
+                ).code,
+                rule,
+            )
+        }
+    }
+
+    @Test
+    fun refusesMultipleSourceRuleSegmentsUntilTheFullRuleChainExists() {
+        val result = LegadoRuleExpressionDispatcher.resolveSourceRule(
+            """@XPath: //a<js>result</js>"""
+        )
+        assertEquals(
+            EngineErrorCode.UNSUPPORTED_RULE,
+            assertIs<EngineResult.Failure>(result).code,
+        )
+    }
+
 }
