@@ -45,10 +45,14 @@ object LegadoUrlResolver {
             }
 
             val options = if (optionJson == null) null else parseOptions(optionJson)
+            // Preserve the pre-encoding reference for AnalyzeUrl's URL-option js stage.
+            val referenceForScript = expanded
             // AnalyzeUrl strips the first options suffix from the source base URL before
             // resolving a rule URL; the base-URL options are not request options here.
             val normalizedBaseUrl = stripBaseUrlOptions(baseUrl)
-            // URI rejects raw Unicode and spaces in query values; Legado encodes them later.
+            // URI rejects raw Unicode and spaces in query values. Build a safe URI now,
+            // but retain the raw query separately because upstream URL-option js runs
+            // before AnalyzeUrl encodes query/form parameters.
             expanded = encodeQueryForUri(expanded, options?.string("charset"))
             val base = URI(normalizedBaseUrl)
             require(
@@ -60,7 +64,9 @@ object LegadoUrlResolver {
 
             // Apply the shared fragment sanitizer as well as URI resolution. Source URLs
             // frequently contain raw Unicode or a second '#' inside a hash-router fragment.
-            val resolvedUri = URI(WebUrlResolver.resolve(normalizedBaseUrl, expanded))
+            val resolvedText = WebUrlResolver.resolve(normalizedBaseUrl, expanded)
+            val resolvedUri = URI(resolvedText)
+            val urlForScript = restoreRawQueryForScript(resolvedText, referenceForScript)
             require(
                 (resolvedUri.scheme.equals("http", true) ||
                     resolvedUri.scheme.equals("https", true)) &&
@@ -116,6 +122,7 @@ object LegadoUrlResolver {
             EngineResult.Success(
                 LegadoResolvedUrl(
                     url = absolute,
+                    urlForScript = urlForScript,
                     method = method,
                     headers = headers,
                     body = body,
@@ -213,6 +220,24 @@ object LegadoUrlResolver {
         return rule.substring(0, queryAt) +
             if (encoded.isEmpty()) rule.substring(fragmentAt) else "?$encoded" + rule.substring(fragmentAt)
     }
+    /**
+     * Restores the original query only for AnalyzeUrl's URL-option js input.
+     * The transport URL remains URI-safe and is encoded after the script stage.
+     */
+    private fun restoreRawQueryForScript(resolvedUrl: String, originalReference: String): String {
+        val fragmentAt = originalReference.indexOf('#').let { if (it < 0) originalReference.length else it }
+        val queryAt = originalReference.indexOf('?')
+        if (queryAt < 0 || queryAt >= fragmentAt) return resolvedUrl
+        val rawQuery = originalReference.substring(queryAt + 1, fragmentAt)
+
+        val resolvedFragmentAt = resolvedUrl.indexOf('#').let { if (it < 0) resolvedUrl.length else it }
+        val resolvedWithoutFragment = resolvedUrl.substring(0, resolvedFragmentAt)
+        val resolvedQueryAt = resolvedWithoutFragment.indexOf('?')
+        if (resolvedQueryAt < 0) return resolvedUrl
+        return resolvedWithoutFragment.substring(0, resolvedQueryAt + 1) +
+            rawQuery + resolvedUrl.substring(resolvedFragmentAt)
+    }
+
     /** Mirrors AnalyzeUrl.init's removal of the first comma-plus-object suffix on baseUrl. */
     private fun stripBaseUrlOptions(value: String): String {
         val optionStart = OPTION_SEPARATOR.find(value) ?: return value
@@ -330,6 +355,8 @@ object LegadoUrlResolver {
 
 data class LegadoResolvedUrl(
     val url: String,
+    /** Absolute URL with the original, unencoded query for AnalyzeUrl's pre-encoding js stage. */
+    val urlForScript: String? = null,
     val method: String = "GET",
     val headers: Map<String, String> = emptyMap(),
     val body: String? = null,
