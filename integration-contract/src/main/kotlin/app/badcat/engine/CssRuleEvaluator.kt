@@ -73,6 +73,45 @@ object CssRuleEvaluator {
     internal fun evaluateElementNodes(
         document: SourceDocument,
         expression: String,
+    ): EngineResult<List<Element>> =
+        evaluateElementNodesFromRoot(Jsoup.parse(document.body, document.url), expression)
+
+    /**
+     * Consume a preceding AnalyzeRule stage's native payload. Element and
+     * Element-backed JXNode inputs retain their node identity; other payloads
+     * follow the pinned AnalyzeByJSoup toString()-then-parse behavior.
+     */
+    fun evaluateElementNodesFromPayload(
+        payload: Any?,
+        expression: String,
+    ): EngineResult<List<Element>> {
+        val root = try {
+            when (payload) {
+                is Element -> payload
+                is org.seimicrawler.xpath.JXNode ->
+                    if (payload.isElement) payload.asElement() else parsePayloadRoot(payload.toString())
+                else -> parsePayloadRoot(payload.toString())
+            }
+        } catch (error: Exception) {
+            return EngineResult.Failure(
+                EngineErrorCode.PARSE,
+                "CSS typed payload could not be parsed: ${error.message ?: error::class.java.simpleName}",
+                error,
+            )
+        }
+        return evaluateElementNodesFromRoot(root, expression)
+    }
+
+    private fun parsePayloadRoot(source: String): Element =
+        if (source.startsWith("<?xml", ignoreCase = true)) {
+            Jsoup.parse(source, org.jsoup.parser.Parser.xmlParser())
+        } else {
+            Jsoup.parse(source)
+        }
+
+    private fun evaluateElementNodesFromRoot(
+        root: Element,
+        expression: String,
     ): EngineResult<List<Element>> {
         val rawRule = expression.trim()
         val explicitCss = rawRule.startsWith("@CSS:", ignoreCase = true)
@@ -86,7 +125,6 @@ object CssRuleEvaluator {
         return try {
             RuleCombinationEvaluator.evaluateNestedResult(rule) { part ->
                 try {
-                    val root = Jsoup.parse(document.body, document.url)
                     val selected: List<Element> = if (explicitCss) {
                         val parsed = parseExpression(part) ?: return@evaluateNestedResult EngineResult.Failure(
                             EngineErrorCode.UNSUPPORTED_RULE,
