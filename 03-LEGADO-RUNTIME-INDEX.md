@@ -18,13 +18,14 @@
 
 ## 历史记录
 
-- 第三类登记范围：0001–0919。
+- 第三类登记范围：0001–0920。
 - 历史记录混合包含 Actions 运行、代码提交、测试和审计任务；纳入序号不是 Actions 次数，也不是通过数量。已取消的 Actions 运行不列入必读摘要。
 - 原四册逐条历史文件已删除，当前只保留简表；Git 历史仍保留删除前版本。
 - 历史结论不能替代当前代码和当前验证结果。需要追查某次具体运行时，直接查 GitHub Actions 原始记录或仓库提交历史。
 
 ## 当前总状态
 
+- **0920（AnalyzeUrl 重试执行边界审计）：** resolver 默认 retry=0、负数归零且无 0–5 上限；transport 仅对非 2xx/非 3xx 的已完成 HTTP 响应重试，不在 wrapper 层重试 IOException；每次重试前响应已被消费并关闭。与固定上游 retry 合同一致。静态审计，未改代码、未运行测试/CI。
 - **0919（AnalyzeRule.getElements 初始 payload 保真）：** collection-root pipeline 原先以 `document.body` 初始化并将 body 字符串传给每段 @put；现以显式 `initialPayload.raw` 作为初始 Any?，并统一传入 CSS/XPath/JSONPath typed payload consumers 与 @put。新增 1 项 LinkedTreeMap JSONPath/原始对象 identity 回归测试源码；未运行 Gradle/单测/CI。
 - **0918（AnalyzeRule.getElement 初始 payload 与 CSS/XPath 组合结果审计）：** CSS typed combination 保留原生 Jsoup Elements，XPath typed combination 保留 JXNode 列表；replacement 对整个 stage result 的 toString() 统一执行。发现并修复 getElement adapter 未使用 initialPayload.raw 且 @put 引用未定义 originalContent 的缺口；current 与每段 @put 现共用显式原始 payload。仅静态审计/修复，未运行 Gradle、单测或 CI；不代表验证通过。
 - **0917（AnalyzeRule.getElement 初始 Any payload 与 Regex 首匹配）：** 起始 current 使用显式 initialPayload.raw；@put 使用原始对象；新增 Regex first-match API，未匹配返回 null、null capture 转 typed PARSE failure；新增两项回归测试源码，未执行。
@@ -42,9 +43,9 @@
 - Book/BookChapter/SearchBook DAO 尚未接入 search/detail/TOC 生产读写路径，归属第 4 阶段统一执行链。
 - Rhino 扩展 API、BaseSource 与 JS lifecycle 属第 3 阶段；PoC-3 仍 NOT APPROVED，生产 nested `java.ajax` 保持 fail-closed。
 - 不进入第二层八大类完整验收；仍受单独授权约束。
-- **最新审计 0919：** 对照固定上游 AnalyzeRule.getElements 的原始 Any 输入链，修复 collection-root 首段和逐段 @put 使用 `document.body` 而丢失 `initialPayload.raw` 的问题；CSS/XPath/JSONPath 首段统一改用 typed payload consumer。新增 1 项 LinkedTreeMap JSONPath 与 @put 原始对象 identity 测试源码；未运行 Gradle/单测/CI，生产 Rhino/WebView host 仍未接入。
+- **最新审计 0920：** 对照固定上游 AnalyzeRule.getElements 的原始 Any 输入链，修复 collection-root 首段和逐段 @put 使用 `document.body` 而丢失 `initialPayload.raw` 的问题；CSS/XPath/JSONPath 首段统一改用 typed payload consumer。新增 1 项 LinkedTreeMap JSONPath 与 @put 原始对象 identity 测试源码；未运行 Gradle/单测/CI，生产 Rhino/WebView host 仍未接入。
 
-- **唯一下一步 0920：** 继续盘点第二阶段静态 AnalyzeRule/AnalyzeUrl 尚未覆盖的上游语义，按固定版本源码核对并只实现不依赖生产 Rhino/WebView/BaseSource 的缺口；生产 Rhino NativeArray/NOT_FOUND adapter 延后至第三阶段。不启动/取消 CI、不构建 APK。
+- **唯一下一步 0921：** 继续盘点第二阶段静态 AnalyzeRule/AnalyzeUrl 尚未覆盖的上游语义，按固定版本源码核对并只实现不依赖生产 Rhino/WebView/BaseSource 的缺口；生产 Rhino NativeArray/NOT_FOUND adapter 延后至第三阶段。不启动/取消 CI、不构建 APK。
 
 ## 最新任务简记
 
