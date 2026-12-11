@@ -40,7 +40,7 @@ object JsonPathRuleEvaluator {
                                 value?.let { collectionValueToString(it) }
                             }
                             is Array<*> -> selected.mapNotNull { value ->
-                                value?.let { Gson().toJson(normalizeJsonValue(it)) }
+                                value?.let { collectionValueToString(it) }
                             }
                             else -> listOf(collectionValueToString(selected))
                         }
@@ -74,8 +74,8 @@ object JsonPathRuleEvaluator {
         val values = when (selected) {
             null -> emptyList()
             is Iterable<*> -> selected.mapNotNull { it?.let { value -> collectionValueToString(value) } }
-            is Array<*> -> selected.mapNotNull { it?.let { value -> Gson().toJson(normalizeJsonValue(value)) } }
-            else -> listOf(Gson().toJson(normalizeJsonValue(selected)))
+            is Array<*> -> selected.mapNotNull { it?.let { value -> collectionValueToString(value) } }
+            else -> listOf(collectionValueToString(selected))
         }
         EngineResult.Success(values)
     } catch (_: com.jayway.jsonpath.PathNotFoundException) {
