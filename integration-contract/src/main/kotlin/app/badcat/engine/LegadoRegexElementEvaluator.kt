@@ -293,7 +293,7 @@ object LegadoRegexElementEvaluator {
         ) {
             return EngineResult.Failure(
                 EngineErrorCode.UNSUPPORTED_RULE,
-                "SourceRule first-replacement input or pattern exceeds the configured limit",
+                "SourceRule first-replacement input, pattern or replacement exceeds the configured limit",
             )
         }
         if (expression.isEmpty()) return EngineResult.Success(input)
