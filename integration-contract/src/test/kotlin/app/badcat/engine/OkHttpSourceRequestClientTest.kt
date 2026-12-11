@@ -535,6 +535,17 @@ class OkHttpSourceRequestClientTest {
             Proxy(Proxy.Type.SOCKS, InetSocketAddress("127.0.0.1", 1080)),
             client.proxy,
         )
+        val socks4Client = OkHttpSourceRequestClient().clientFor(
+            SourceHttpRequest(
+                sourceId = "socks4-proxy-fixture",
+                url = "https://reader.example/",
+                proxy = LegadoProxyConfig(LegadoProxyProtocol.SOCKS4, "127.0.0.1", 1080),
+            ),
+        )
+        assertEquals(
+            Proxy(Proxy.Type.SOCKS, InetSocketAddress("127.0.0.1", 1080)),
+            socks4Client.proxy,
+        )
     }
 
     @Test
