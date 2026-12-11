@@ -11,6 +11,7 @@ class LegadoInitialPayloadTest {
 
     private class RecordingContext(
         private val jsValue: Any? = "script",
+        private val jsFailure: Exception? = null,
     ) : LegadoSourceRuleContext {
         val puts = mutableListOf<Pair<String, String>>()
         var jsContent: Any? = null
@@ -20,9 +21,12 @@ class LegadoInitialPayloadTest {
         }
         override fun evaluateNestedRule(rule: String, content: Any?): EngineResult<String> =
             EngineResult.Success("nested")
-        override fun evaluateJavaScript(script: String, content: Any?): EngineResult<String> =
-            EngineResult.Success("script")
+        override fun evaluateJavaScript(script: String, content: Any?): EngineResult<String> {
+            jsFailure?.let { throw it }
+            return EngineResult.Success("script")
+        }
         override fun evaluateJavaScriptResult(script: String, content: Any?): EngineResult<Any?> {
+            jsFailure?.let { throw it }
             jsContent = content
             return EngineResult.Success(jsValue)
         }
@@ -326,6 +330,44 @@ class LegadoInitialPayloadTest {
         val failure = assertIs<EngineResult.Failure>(result)
         assertEquals(EngineErrorCode.UNKNOWN, failure.code)
         assertEquals("json path failed", failure.cause?.message)
+    }
+
+    @Test
+    fun nativeObjectJavaScriptCallbackExceptionBecomesTypedFailure() {
+        val payload = LegadoInitialPayload.NativeObjectPayload(
+            raw = Any(),
+            readProperty = { _, _ -> EngineResult.Success(null) },
+            evaluateJsonPath = { _, _ -> EngineResult.Success(null) },
+        )
+
+        val result = LegadoInitialPayloadEvaluator.evaluateScalar(
+            SourceDocument("https://reader.example/", "ignored", initialPayload = payload),
+            "@js:result",
+            RecordingContext(jsFailure = IllegalStateException("javascript failed")),
+        )
+
+        val failure = assertIs<EngineResult.Failure>(result)
+        assertEquals(EngineErrorCode.UNKNOWN, failure.code)
+        assertEquals("javascript failed", failure.cause?.message)
+    }
+
+    @Test
+    fun nativeObjectMakeUpRuleCallbackExceptionBecomesTypedFailure() {
+        val payload = LegadoInitialPayload.NativeObjectPayload(
+            raw = Any(),
+            readProperty = { _, _ -> EngineResult.Success(null) },
+            evaluateJsonPath = { _, _ -> EngineResult.Success(null) },
+        )
+
+        val result = LegadoInitialPayloadEvaluator.evaluateScalar(
+            SourceDocument("https://reader.example/", "ignored", initialPayload = payload),
+            "prefix{{value}}suffix",
+            RecordingContext(jsFailure = IllegalStateException("makeUpRule failed")),
+        )
+
+        val failure = assertIs<EngineResult.Failure>(result)
+        assertEquals(EngineErrorCode.UNKNOWN, failure.code)
+        assertEquals("makeUpRule failed", failure.cause?.message)
     }
 
     @Test
