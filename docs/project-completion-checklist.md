@@ -1962,9 +1962,9 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 
 ## 2026-12-11 第二阶段组合 SourceRule 静态执行（0855）
 
-- **上游依据：** 固定版 `RuleAnalyzer.splitRule("&&", "||", "%%")` 与 `AnalyzeByJSoup`、`AnalyzeByXPath`、`AnalyzeByJSonPath` 的组合处理：`||` 在首个非空结果处停止；`&&` 合并各分支结果；`%%` 按索引交错各分支结果。组合分支逐支进入 selector evaluator，而不是将整个组合表达式交给单一 selector。
+- **上游依据：** 固定版 `RuleAnalyzer.splitRule("&&", "||", "%%")` 与 `AnalyzeByJSoup`、`AnalyzeByXPath`、`AnalyzeByJSonPath` 的组合处理：`||` 在首个非空结果处停止；`&&` 合并各分支结果；`%%` 按索引交错各分支结果，且只迭代第一个非空分支的索引范围（后续分支超出的尾部不追加）。组合分支逐支进入 selector evaluator，而不是将整个组合表达式交给单一 selector。
 - **实现：** SourceRule scalar 与 collection-root 两个入口均改为逐分支解析；分支继承外层 CSS/XPath/JSON 模式，但显式分支前缀可覆盖模式。`contentIsJson` 继承到 JSON 分支；SourceRule 路径关闭 `:regex` allInOne 推断，避免把合法 CSS 伪类误判为正则。
-- **测试源码：** 将原组合规则拒绝夹具改为执行语义测试，覆盖 CSS fallback/concat/interleave、scalar 与 collection-root 结果、XPath→CSS 混合模式回退、JSON 模式继承，以及属性引号内 `&&`/`||` 不被误切分；新增 JSON SourceRule 组合测试。dispatcher 第二阶段新增测试源码累计 6 项，parser 仍 11 项。
+- **测试源码：** 将原组合规则拒绝夹具改为执行语义测试，覆盖 CSS fallback/concat/interleave（断言第一个分支限定交错行数）、scalar 与 collection-root 结果、XPath→CSS 混合模式回退、JSON 模式继承，以及属性引号内 `&&`/`||` 不被误切分；新增 JSON SourceRule 组合测试。dispatcher 第二阶段新增测试源码累计 6 项，parser 仍 11 项。
 - **边界：** 仅实现静态 CSS/XPath/JSONPath 组合；变量写入、@get、内嵌 JS、JS/WebJS、Regex 和替换后缀仍 fail-closed。未声称所有上游错误/去重/排序及标量细节已完全一致。
 - **验证状态：** 未运行 Gradle、单元测试或 CI；未启动 workflow。
 - **下一步：** 逐项对照 RuleAnalyzer 与三种 evaluator，核验多层组合切分优先顺序、结果去重/排序、标量拼接及错误分支行为。
