@@ -104,13 +104,13 @@ class RuleCombinationEvaluatorTest {
     @Test
     fun mixedOperatorsFollowTheFirstTopLevelSeparatorFromPinnedRuleAnalyzer() {
         assertEquals(
-            listOf("A", "B", "C", "D", "E"),
+            listOf("A", "B", "C", "D", "E", "F"),
             RuleCombinationEvaluator.evaluateNested("primary && empty || secondary && third") {
                 fixture[it].orEmpty()
             },
         )
         assertEquals(
-            listOf("C", "D", "E"),
+            listOf("C", "D", "E", "F"),
             RuleCombinationEvaluator.evaluateNested("empty || secondary && third") {
                 fixture[it].orEmpty()
             },
@@ -130,7 +130,7 @@ class RuleCombinationEvaluatorTest {
             visited += it
             EngineResult.Success(fixture[it].orEmpty())
         }
-        assertEquals(listOf("C", "D", "E"), assertIs<EngineResult.Success<List<String>>>(result).value)
+        assertEquals(listOf("C", "D", "E", "F"), assertIs<EngineResult.Success<List<String>>>(result).value)
         assertEquals(listOf("empty", "secondary", "third"), visited)
     }
 
