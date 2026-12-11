@@ -756,4 +756,26 @@ class LegadoInitialPayloadTest {
         )
         assertIs<EngineResult.Failure>(result)
     }
+    @Test
+    fun linkedTreeMapUrlScalarUnescapesHtml4ExactlyOnceBeforeResolution() {
+        val raw = LinkedTreeMap<String, Any?>().apply {
+            put("url", "/book?a=1&amp;amp;b=2")
+        }
+        val payload = assertIs<EngineResult.Success<LegadoInitialPayload.LinkedTreeMapPayload>>(
+            LegadoInitialPayload.linkedTreeMap(raw),
+        ).value
+        val result = LegadoInitialPayloadEvaluator.evaluateScalar(
+            document = SourceDocument("https://reader.example/", "{}", initialPayload = payload),
+            sourceRule = "url",
+            context = RecordingContext(),
+            isUrl = true,
+            baseUrl = "https://reader.example/base/",
+            redirectUrl = java.net.URL("https://reader.example/search/page"),
+        )
+        assertEquals(
+            "https://reader.example/book?a=1&amp;b=2",
+            assertIs<EngineResult.Success<String>>(result).value,
+        )
+    }
+
 }
