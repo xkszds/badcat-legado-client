@@ -1152,4 +1152,92 @@ class OkHttpSourceRequestClientTest {
         }
     }
 
+
+    @Test
+    fun cancellationClosesHttpConnectHandshakeSocket() = runBlocking {
+        val proxyServer = ServerSocket(0)
+        val connectRequestReceived = CountDownLatch(1)
+        val proxyDisconnected = CountDownLatch(1)
+        val serverThread = thread(isDaemon = true) {
+            try {
+                proxyServer.accept().use { socket ->
+                    val input = socket.getInputStream().bufferedReader(StandardCharsets.US_ASCII)
+                    while (input.readLine()?.isNotEmpty() == true) Unit
+                    connectRequestReceived.countDown()
+                    if (input.read() == -1) proxyDisconnected.countDown()
+                }
+            } catch (_: IOException) {
+                proxyDisconnected.countDown()
+            }
+        }
+        try {
+            val transport = OkHttpSourceRequestClient(connectTimeoutSeconds = 10)
+            val pending = async(Dispatchers.IO) {
+                transport.execute(
+                    SourceHttpRequest(
+                        sourceId = "http-connect-cancel",
+                        url = "https://reader.example/blocked",
+                        proxy = LegadoProxyConfig(
+                            LegadoProxyProtocol.HTTP,
+                            "127.0.0.1",
+                            proxyServer.localPort,
+                        ),
+                        useCookieJar = false,
+                    ),
+                )
+            }
+            assertTrue(connectRequestReceived.await(2, TimeUnit.SECONDS))
+            pending.cancelAndJoin()
+            assertTrue(
+                proxyDisconnected.await(2, TimeUnit.SECONDS),
+                "Cancelling HTTPS CONNECT should close the pending proxy socket",
+            )
+        } finally {
+            proxyServer.close()
+            serverThread.join(2_000)
+        }
+    }
+
+    @Test
+    fun httpConnectHandshakeIsBoundedByReadTimeout() = runBlocking {
+        val proxyServer = ServerSocket(0)
+        val connectRequestReceived = CountDownLatch(1)
+        val proxyDisconnected = CountDownLatch(1)
+        val serverThread = thread(isDaemon = true) {
+            try {
+                proxyServer.accept().use { socket ->
+                    val input = socket.getInputStream().bufferedReader(StandardCharsets.US_ASCII)
+                    while (input.readLine()?.isNotEmpty() == true) Unit
+                    connectRequestReceived.countDown()
+                    if (input.read() == -1) proxyDisconnected.countDown()
+                }
+            } catch (_: IOException) {
+                proxyDisconnected.countDown()
+            }
+        }
+        try {
+            val result = OkHttpSourceRequestClient(
+                connectTimeoutSeconds = 2,
+                readTimeoutSeconds = 1,
+            ).execute(
+                SourceHttpRequest(
+                    sourceId = "http-connect-timeout",
+                    url = "https://reader.example/timeout",
+                    proxy = LegadoProxyConfig(
+                        LegadoProxyProtocol.HTTP,
+                        "127.0.0.1",
+                        proxyServer.localPort,
+                    ),
+                    useCookieJar = false,
+                ),
+            )
+            assertEquals(EngineErrorCode.NETWORK, assertIs<EngineResult.Failure>(result).code)
+            assertTrue(connectRequestReceived.await(1, TimeUnit.SECONDS))
+            assertTrue(proxyDisconnected.await(2, TimeUnit.SECONDS))
+        } finally {
+            proxyServer.close()
+            serverThread.join(2_000)
+        }
+    }
+
 }
