@@ -18,18 +18,18 @@
 
 ## 2026-12-12 第二阶段 typed collection pipeline（0888–0892）
 
-- **0892：** 新增 `LegadoCollectionPipelineEvaluator` 与 `LegadoRuleExpressionDispatcher.evaluateSourceRuleCollectionPipeline`，按 SourceRule 段逐段执行 `@put`，按 DEFAULT/XPATH/JSON/REGEX/JS/WEB_JS 分派，并将前一阶段的原生 typed payload 交给下一阶段；collection-root 不执行 makeUpRule 或 replacement suffix。新增 raw JS `Any?` callback 与 WebJS 对象列表解码 callback contract，默认实现 fail-closed，尚未连接生产 Rhino/WebView。补齐 JSONPath typed payload 的 `&&`/`||`/`%%` 组合读取和类型保真。新增 pipeline 7 项、JSONPath 2 项测试源码，未执行。
+- **0892：** 新增 `LegadoCollectionPipelineEvaluator` 与 `LegadoRuleExpressionDispatcher.evaluateSourceRuleCollectionPipeline`，按 SourceRule 段逐段执行 `@put`，按 DEFAULT/XPATH/JSON/REGEX/JS/WEB_JS 分派，并将前一阶段的原生 typed payload 交给下一阶段；collection-root 不执行 makeUpRule 或 replacement suffix。新增 raw JS `Any?` callback 与 WebJS 对象列表解码 callback contract，默认实现 fail-closed，尚未连接生产 Rhino/WebView。补齐 JSONPath typed payload 的 `&&`/`||`/`%%` 组合读取和类型保真。新增 pipeline 9 项、JSONPath 2 项测试源码，未执行；补齐 JS null 中间值跳过后续阶段和 host-confirmed NativeArray 原生对象身份保留/最终解包测试。
 - **0891：** 复核并登记 CSS/XPath/JSONPath/Regex 四种 mode-specific typed payload consumers；它们分别使用 `evaluateElementNodesFromPayload`、`evaluateNodesFromPayload`、`evaluateValuesFromPayload`、`evaluateSourceRuleRowsFromPayload`。不存在通用 `evaluateCollectionPayloadStage` 方法；统一 SourceRule 多段执行入口由 0892 提供。
 - **0890：** 新增 Regex `evaluateSourceRuleRowsFromPayload`，按固定上游 `res.toString()` 消费任意前序对象，最终仍保留 group 0 与所有捕获组的二维行；新增 1 项测试源码。
 - **0889：** 新增 XPath `evaluateNodesFromPayload`，对 JXNode、Document、Element、Elements 使用上游对应原生上下文；JXNode Element 保持节点上下文，其他对象走 `toString()` + SourceHtmlParser 语义；新增 3 项输入矩阵测试源码。
 - **0888：** 新增 CSS `evaluateElementNodesFromPayload`，Element 与 Element-backed JXNode 原样复用，其余对象按上游 `toString()` 后解析；新增 3 项输入矩阵测试源码。
-- 0887 JSONPath typed consumer 后续在 0892 补齐组合运算。当前源码计数：CSS evaluator 27、XPath evaluator 14、Regex evaluator 25、JSONPath evaluator 20、collection pipeline 7；均未执行 Gradle/单元测试/CI。
+- 0887 JSONPath typed consumer 后续在 0892 补齐组合运算。当前源码计数：CSS evaluator 27、XPath evaluator 14、Regex evaluator 25、JSONPath evaluator 20、collection pipeline 9；均未执行 Gradle/单元测试/CI。
 
 ## 2026-12-12 第二阶段 JSONPath typed payload consumer（0887）
 
 - **0887（第二阶段 JSONPath typed payload consumer）：** 新增 `JsonPathRuleEvaluator.evaluateValuesFromPayload(payload, expression)`，直接消费前一阶段的原生 `ReadContext`、JSON 字符串、Map/List 等 Any 对象；字符串按 JSON 文本解析，非字符串对象直接交给 `JsonPath.parse(Any)`，返回原生 List 值，不经 `SourceDocument.body` 中转。新增 3 项测试源码，覆盖 Map、原生 List、JSON String、数字/布尔/字符串类型保真和缺失路径空列表。仅新增源码与静态检查，未运行 Gradle/测试/CI；CSS、XPath、Regex typed consumers 和多段 dispatcher 仍未完成。
 - 新增测试源码 3 项；JSONPath evaluator 测试源码累计 18 项，未执行。
-- 当前仍未实现 CSS/XPath/Regex 的 typed payload consumer；未开放多段 collection dispatcher。
+- CSS/XPath/JSONPath/Regex typed payload consumers 已接入多段 collection pipeline；默认 JS/WebJS host callbacks fail-closed，生产 Rhino/WebView 尚未接线。
 
 ## 2026-12-12 第二阶段 collection typed consumer 实施门槛纠偏（0886）
 
