@@ -34,7 +34,7 @@
 
 ## 当前实施状态
 
-- **0850（第二阶段规则解析基础）：** 新增固定上游 AnalyzeRule.SourceRule 语法解析器骨架，覆盖 Mode 分类、splitSourceRule 的 <js>/@js:/@webjs: 分段、@put 字符串变量、@get:{}、{{ }}、$1–$99 捕获组引用和 ## 替换后缀；只解析不执行 JS/变量。新增 5 项 parser fixture 源码；未运行 Gradle/测试/CI，尚未接入 selector dispatcher 或生产链。
+- **0850（第二阶段规则解析基础）：** 新增固定上游 AnalyzeRule.SourceRule 语法解析器骨架，覆盖 Mode 分类、splitSourceRule 的 <js>/@js:/@webjs: 分段、@put 字符串变量、@get:{}、{{ }}、$1–$99 捕获组引用和 ## 替换后缀；只解析不执行 JS/变量。新增 6 项 parser fixture 源码；未运行 Gradle/测试/CI，尚未接入 selector dispatcher 或生产链。
 
 - 0726：六类 BookSource Room rule converter typed round-trip、legacy JSON-string 和跨列类型拒绝测试源码已补齐；未执行。
 - 0727：六类 BookSource 规则编辑后无损导出矩阵已补齐；未执行。
