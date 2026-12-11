@@ -356,4 +356,29 @@ class LegadoRegexElementEvaluatorTest {
         )
     }
 
+
+
+    @Test
+    fun sourceRuleRegexPayloadUsesUpstreamToStringConversion() {
+        val numberResult = LegadoRegexElementEvaluator.evaluateSourceRuleRowsFromPayload(
+            1234,
+            """(\d+)""",
+        )
+        assertEquals(
+            listOf(listOf("1234", "1234")),
+            assertIs<EngineResult.Success<List<List<String>>>>(numberResult).value,
+        )
+
+        val payload = object {
+            override fun toString(): String = "Book: Native payload"
+        }
+        val objectResult = LegadoRegexElementEvaluator.evaluateSourceRuleRowsFromPayload(
+            payload,
+            """Book: (.+)""",
+        )
+        assertEquals(
+            listOf(listOf("Book: Native payload", "Native payload")),
+            assertIs<EngineResult.Success<List<List<String>>>>(objectResult).value,
+        )
+    }
 }
