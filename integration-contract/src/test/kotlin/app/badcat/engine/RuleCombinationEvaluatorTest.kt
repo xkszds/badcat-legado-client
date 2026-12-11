@@ -2,6 +2,7 @@ package app.badcat.engine
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 
 class RuleCombinationEvaluatorTest {
 
