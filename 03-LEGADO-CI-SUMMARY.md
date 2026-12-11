@@ -14,6 +14,8 @@
 
 ## 重要验证证据
 
+- **0901（第二阶段 scalar JS 原始结果保真）：** 新增 `evaluateJavaScriptResult` 原始 `Any?` 回调并接入 scalar JS mode；null 保留并跳过 replacement，Map 等对象可保持身份传给下一 JS segment。新增 2 项 dispatcher 测试源码，累计 49 项，未执行 Gradle/测试/CI。
+
 - **0900（第二阶段 @get 变量作用域与初始 payload 分支审计）：** 固定上游 @get localBindings/特殊 bookName-title/owner 非空回退优先级与 @put owner 写入顺序；新增 context callback 契约说明及 1 项 preparer 测试源码，未执行。确认 NativeObject/LinkedTreeMap 初始内容快捷分支尚不能由 String-only SourceDocument 表达；scalar JS String callback 不能保留 null/原始对象。replacement 时序完成静态核对，未运行 Gradle/测试/CI。
 
 - **0899（第二阶段标量 @put 原始内容作用域）：** 将 preparer 的 putContent 与当前阶段动态 content 分离；scalar dispatcher 每段 @put 使用 document.body。新增 1 项 dispatcher 测试源码，dispatcher 测试源码累计 47 项，未执行。
@@ -57,13 +59,13 @@
 - **第一阶段正式验收通过：** 专用 Stage 1 Run #32 attempt 2（Actions ID `48662230003`，SHA `20d20e29afc6af4f02b56c44b626ce83705cb668`）完整成功。artifact XML 已核验：集成契约 524/524、Room JVM 15/15、Android Room Instrumentation 65/65，均 0 failures/errors/skipped；Rhino 固定依赖/扩展源码校验、KSP/schema export、Instrumentation 编译成功，生成 `LegadoCoreDatabase/1.json`。
 - 第一阶段之后没有新的已授权 CI 验证。本阶段新增源码不能沿用 Run #32 作为通过证据。
 
-## 当前状态（0900）
+## 当前状态（0901）
 
 - 唯一开发分支 `main`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
-- 第三类登记范围 0001–0900；最新登记 0900。
+- 第三类登记范围 0001–0901；最新登记 0901。
 - 最近代码能力登记 0896：多段 collection pipeline 已覆盖 CSS→JS→XPath、JSON→JS→CSS typed 跨模式链路、CSS/XPath/JSONPath `||`/`%%` 组合、Regex `&&` 子阶段语义，以及 host-confirmed NativeArray 原始对象跨 JS stage 身份传递。@put 原始 content 作用域/时序已核对。JS raw Any? 与 WebJS object-list callbacks 默认 fail-closed，生产 Rhino/WebView host 尚未实现。新增 pipeline 18 项、stage value 7 项测试源码，未执行。0869 XPath XML/HTML 解析上下文与表格片段包装；0868 JSONPath collection 列表/null 语义已对齐；0867 CSS collection 错误传播修复；0866 AnalyzeUrl origin/serverID 元数据贯通。
 - 当前为六阶段第 2 阶段：完整 AnalyzeRule / AnalyzeUrl。已登记 SourceRule parser、静态 selector/组合执行、callback-driven preparer，以及受控 scalar/string 与 collection-root dispatcher 接入。
-- 测试源码计数：parser 13、dispatcher 47、preparer 12、Regex evaluator 25、CSS evaluator 27、XPath evaluator 14、JSONPath evaluator 20、组合 evaluator 11、collection pipeline 18、stage value 7；均未执行 Gradle/单元测试/CI。不得把源码数量称为通过数量。
+- 测试源码计数：parser 13、dispatcher 49、preparer 12、Regex evaluator 25、CSS evaluator 27、XPath evaluator 14、JSONPath evaluator 20、组合 evaluator 11、collection pipeline 18、stage value 7；均未执行 Gradle/单元测试/CI。不得把源码数量称为通过数量。
 - scalar/string 执行支持分段串联、@put/@get、capture/JS 回调、CSS/XPath/JSONPath 和替换后处理；0897–0899 对齐 makeUpRule 动态片段逆序执行、嵌套规则前缀和 raw JS 插值值格式化。collection pipeline 逐段执行 @put 并保留 mode-specific typed payload，不调用 makeUpRule/替换。JS raw Any?/WebJS object-list callbacks 默认 fail-closed，生产 host 尚未接入。
 - 明确 fail-closed：collection 的 @get/{{ }} 与 replacement suffix 不执行；JS raw Any? / WebJS object-list callback 默认 fail-closed，尚无生产 Rhino/WebView host 实现；NativeArray 仍需宿主明确识别并包装；完整 AnalyzeRule 未完成。
 - 0871 新增 AnalyzeRule scalar URL 结果适配器，复现 getString0 首项/空串、isUrl 空值回退 baseUrl、非空值按 redirectUrl 绝对化及 HTTP(S)/data/javascript 边界；新增 6 项测试源码未执行，尚未接生产 dispatcher/gateway。
@@ -75,7 +77,7 @@
 - 0877 对齐 URL option js/query 编码时序，新增 raw-query script URL 通道，脚本结果返回后再按 charset 编码；新增 1 项 resolver + 1 项 gateway 测试源码，未执行。
 - 0883 固定上游审计：AnalyzeRule.getElements 对每段只执行 putRule，再按 Regex/WebJS/JS/JSON/XPath/Default 生成 Any typed 结果；不调用 makeUpRule，不执行 replacement suffix。最终解包 List/Array/NativeArray 并过滤 null/Scriptable.NOT_FOUND。当前本地 collection API 仍限单段且部分过早字符串化；未改代码，未运行测试。
 - 0884 新增 LegadoCollectionStageValue 和单段 evaluateSourceRuleCollectionStage；CSS 原生 Jsoup Elements、XPath JXNode、JSONPath Any? values、Regex 二维捕获行均保持类型；JS/WebJS 因宿主仅返回 String 暂时 fail-closed。新增 12 项测试源码，未执行。
-- CSS/XPath/JSONPath/Regex typed payload consumers 已接入多段 collection pipeline；0893 已核对 SourceRule 多段切分与 @put 原始 content 作用域/时序，新增 2 项测试源码未执行。0900 已审计 @get/put 变量优先级和 replacement 时序；下一步为 scalar dispatcher 设计可保留 Any?/null 的脚本结果与 NativeObject/LinkedTreeMap 初始 payload typed contract。
+- CSS/XPath/JSONPath/Regex typed payload consumers 已接入多段 collection pipeline；0893 已核对 SourceRule 多段切分与 @put 原始 content 作用域/时序，新增 2 项测试源码未执行。0900 已审计 @get/put 变量优先级和 replacement 时序；0901 已补 scalar JS raw Any?/null 通道。下一步为 SourceDocument 设计 NativeObject/LinkedTreeMap 初始 payload typed contract。
 - 不启动/取消 CI、不修改 workflow、不构建 APK、不使用服务器；不进入第二层八大类验收。原版 APK 和原版数据保持只读。
 
 - **0860（第二阶段 Regex collection 捕获行）：** 新增保留 group 0 与所有 capture group 的二维结果 API，按上游中间阶段拼接完整匹配；SourceRule 专用入口按上游字面 `&&` 拆段，通用 Regex 保留平衡字符类拆分；加入 deadline/捕获组/数量/输出限制。仅支持 all-in-one 冒号 Regex 单段 SourceRule，并执行 @put；未运行测试/Gradle/CI。
