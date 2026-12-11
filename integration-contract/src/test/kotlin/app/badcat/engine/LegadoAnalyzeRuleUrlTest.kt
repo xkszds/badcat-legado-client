@@ -33,6 +33,18 @@ class LegadoAnalyzeRuleUrlTest {
     }
 
     @Test
+    fun scalarUrlUnescapesHtml4EntitiesExactlyOnceBeforeResolution() {
+        assertEquals(
+            "https://example.com/books/page?a=1&amp;b=2",
+            LegadoAnalyzeRuleUrl.resolveStringResult(
+                listOf("/books/page?a=1&amp;amp;b=2"),
+                null,
+                redirect,
+            ),
+        )
+    }
+
+    @Test
     fun resolvesRelativeScalarAgainstFinalRedirectUrl() {
         assertEquals(
             "https://example.com/books/chapter/1",
