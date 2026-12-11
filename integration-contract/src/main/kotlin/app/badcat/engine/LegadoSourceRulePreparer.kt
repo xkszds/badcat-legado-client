@@ -43,8 +43,15 @@ object LegadoSourceRulePreparer {
                 LegadoRulePartKind.LITERAL -> EngineResult.Success(part.value)
                 LegadoRulePartKind.CAPTURE_GROUP -> {
                     val index = part.value.toIntOrNull()
-                    val capture = (content as? List<*>)?.getOrNull(index ?: -1)?.toString()
-                    EngineResult.Success(capture ?: "$" + part.value)
+                    val values = content as? List<*>
+                    val capture = if (values == null) {
+                        "$" + part.value
+                    } else if (index != null && values.size > index) {
+                        values[index]?.toString().orEmpty()
+                    } else {
+                        ""
+                    }
+                    EngineResult.Success(capture)
                 }
                 LegadoRulePartKind.GET_VARIABLE ->
                     EngineResult.Success(context.getVariable(part.value))
