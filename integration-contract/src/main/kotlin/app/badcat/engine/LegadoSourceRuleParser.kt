@@ -158,7 +158,7 @@ object LegadoSourceRuleParser {
             var start = 0
             do {
                 if (eval.start() > start) {
-                    appendLiteralAndGroups(rule.substring(start, eval.start()), mode, parts)
+                    appendLiteralAndGroups(rule.substring(start, eval.start()), parts)
                 }
                 val token = eval.group()
                 when {
@@ -166,13 +166,13 @@ object LegadoSourceRuleParser {
                         parts += LegadoRulePart(LegadoRulePartKind.GET_VARIABLE, token.substring(6, token.lastIndex))
                     token.startsWith("{{") ->
                         parts += LegadoRulePart(LegadoRulePartKind.JAVASCRIPT, token.substring(2, token.length - 2))
-                    else -> appendLiteralAndGroups(token, mode, parts)
+                    else -> appendLiteralAndGroups(token, parts)
                 }
                 start = eval.end()
             } while (eval.find())
-            if (rule.length > start) appendLiteralAndGroups(rule.substring(start), mode, parts)
+            if (rule.length > start) appendLiteralAndGroups(rule.substring(start), parts)
         } else {
-            appendLiteralAndGroups(rule, mode, parts)
+            appendLiteralAndGroups(rule, parts)
         }
 
         val suffixParts = rule.split("##", limit = 4)
@@ -196,7 +196,6 @@ object LegadoSourceRuleParser {
 
     private fun appendLiteralAndGroups(
         text: String,
-        mode: LegadoRuleMode,
         output: MutableList<LegadoRulePart>,
     ) {
         if (text.isEmpty()) return
