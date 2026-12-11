@@ -895,12 +895,12 @@ class OkHttpSourceRequestClientTest {
                     }
                     requests += lines
                     val response = if (attempt == 0) {
-                        "HTTP/1.1 302 Found\\r\\n" +
-                            "Location: http://cdn.example/final\\r\\n" +
-                            "Set-Cookie: sid=reader-only; Domain=reader.example; Path=/\\r\\n" +
-                            "Content-Length: 0\\r\\nConnection: close\\r\\n\\r\\n"
+                        "HTTP/1.1 302 Found\r\n" +
+                            "Location: http://cdn.example/final\r\n" +
+                            "Set-Cookie: sid=reader-only; Domain=reader.example; Path=/\r\n" +
+                            "Content-Length: 0\r\nConnection: close\r\n\r\n"
                     } else {
-                        "HTTP/1.1 200 OK\\r\\nContent-Length: 2\\r\\nConnection: close\\r\\n\\r\\nok"
+                        "HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\nok"
                     }
                     socket.getOutputStream().write(response.toByteArray(StandardCharsets.US_ASCII))
                     socket.getOutputStream().flush()
