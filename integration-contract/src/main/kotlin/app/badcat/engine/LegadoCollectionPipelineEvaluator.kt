@@ -32,7 +32,7 @@ object LegadoCollectionPipelineEvaluator {
         var payload: Any? = originalContent
         var current: LegadoCollectionStageValue? = null
 
-        for ((index, stage) in stages.withIndex()) {
+        for (stage in stages) {
             if (stage.parts.any { it.kind != LegadoRulePartKind.LITERAL }) {
                 return unsupported("Collection-root does not expand @get, {{ }}, or capture-group tokens")
             }
