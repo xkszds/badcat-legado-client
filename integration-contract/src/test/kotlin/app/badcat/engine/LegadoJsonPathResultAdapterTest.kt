@@ -106,7 +106,7 @@ class LegadoJsonPathResultAdapterTest {
         val payload = mapOf("map" to map, "list" to list, "scalar" to 9, "nil" to null)
 
         val rawMap = assertIs<EngineResult.Success<Any?>>(
-            LegadoJsonPathResultAdapter.readRaw(payload, "$.map"),
+            LegadoJsonPathResultAdapter.getObject(payload, "$.map"),
         ).value
         val rawList = assertIs<EngineResult.Success<Any?>>(
             LegadoJsonPathResultAdapter.readRaw(payload, "$.list"),
@@ -152,10 +152,16 @@ class LegadoJsonPathResultAdapterTest {
 
     @Test
     fun invalidPathIsReportedAsTypedParseFailure() {
-        val result = LegadoJsonPathResultAdapter.readRaw(
+        val result = LegadoJsonPathResultAdapter.getObject(
             """{"items":[1]}""",
             "$.missing.value",
         )
         assertEquals(EngineErrorCode.PARSE, assertIs<EngineResult.Failure>(result).code)
+        assertEquals(
+            emptyList(),
+            assertIs<EngineResult.Success<List<Any?>>>(
+                LegadoJsonPathResultAdapter.getList("""{"items":[1]}""", "$.missing.value"),
+            ).value,
+        )
     }
 }
