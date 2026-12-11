@@ -228,7 +228,7 @@ class OkHttpSourceRequestClientTest {
                 captured.set(lines)
                 val output = socket.getOutputStream()
                 output.write(
-                    "HTTP/1.1 200 OK\\r\\nContent-Length: 2\\r\\nConnection: close\\r\\n\\r\\nok"
+                    "HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\nok"
                         .toByteArray(StandardCharsets.US_ASCII),
                 )
                 output.flush()
@@ -243,7 +243,7 @@ class OkHttpSourceRequestClientTest {
                     useCookieJar = false,
                 ),
             )
-            assertIs<EngineResult.Success<SourceHttpResponse>>(result)
+            assertTrue(result is EngineResult.Success<SourceHttpResponse>, result.toString())
             val headers = captured.get()
             assertTrue(headers.any { it == "X-Token: upper" }, headers.toString())
             assertTrue(headers.any { it == "x-token: lower" }, headers.toString())
