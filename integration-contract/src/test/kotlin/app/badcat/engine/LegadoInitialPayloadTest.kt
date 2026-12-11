@@ -139,7 +139,7 @@ class LegadoInitialPayloadTest {
             redirectUrl = java.net.URL("https://reader.example/search"),
         )
 
-        assertEquals(listOf("A", "B", "A"), assertIs<EngineResult.Success<List<Any?>>>(items).value)
+        assertEquals(listOf("A", "B", "A"), assertIs<EngineResult.Success<List<Any?>?>>(items).value)
         assertEquals(
             listOf("https://reader.example/one", "https://reader.example/two"),
             assertIs<EngineResult.Success<List<Any?>>>(urls).value,
@@ -385,6 +385,78 @@ class LegadoInitialPayloadTest {
                 RecordingContext(),
             )
         }
+    }
+
+    @Test
+    fun linkedTreeMapMissingListKeyPreservesNullInsteadOfEmptyList() {
+        val raw = LinkedTreeMap<String, Any?>()
+        val payload = assertIs<EngineResult.Success<LegadoInitialPayload.LinkedTreeMapPayload>>(
+            LegadoInitialPayload.linkedTreeMap(raw),
+        ).value
+        val result = LegadoInitialPayloadEvaluator.evaluateList(
+            SourceDocument("https://reader.example/", "{}", initialPayload = payload),
+            "missing",
+            RecordingContext(),
+        )
+
+        assertEquals(null, assertIs<EngineResult.Success<List<Any?>?>>(result).value)
+    }
+
+    @Test
+    fun linkedTreeMapScalarListResultPreservesUpstreamNullVersusUrlEmptyList() {
+        val raw = LinkedTreeMap<String, Any?>().apply { put("count", 7) }
+        val payload = assertIs<EngineResult.Success<LegadoInitialPayload.LinkedTreeMapPayload>>(
+            LegadoInitialPayload.linkedTreeMap(raw),
+        ).value
+        val document = SourceDocument("https://reader.example/", "{}", initialPayload = payload)
+
+        val plain = LegadoInitialPayloadEvaluator.evaluateList(
+            document, "count", RecordingContext(),
+        )
+        val urls = LegadoInitialPayloadEvaluator.evaluateList(
+            document = document,
+            sourceRule = "count",
+            context = RecordingContext(),
+            isUrl = true,
+            redirectUrl = java.net.URL("https://reader.example/"),
+        )
+
+        assertEquals(null, assertIs<EngineResult.Success<List<Any?>?>>(plain).value)
+        assertEquals(emptyList(), assertIs<EngineResult.Success<List<Any?>?>>(urls).value)
+    }
+
+    @Test
+    fun linkedTreeMapStringListResultSplitsLinesBeforeReturning() {
+        val raw = LinkedTreeMap<String, Any?>().apply { put("items", "first\nsecond") }
+        val payload = assertIs<EngineResult.Success<LegadoInitialPayload.LinkedTreeMapPayload>>(
+            LegadoInitialPayload.linkedTreeMap(raw),
+        ).value
+        val result = LegadoInitialPayloadEvaluator.evaluateList(
+            SourceDocument("https://reader.example/", "{}", initialPayload = payload),
+            "items",
+            RecordingContext(),
+        )
+
+        assertEquals(
+            listOf("first", "second"),
+            assertIs<EngineResult.Success<List<Any?>?>>(result).value,
+        )
+    }
+
+    @Test
+    fun urlListDispatcherPreservesNullForMissingInitialPayloadKey() {
+        val raw = LinkedTreeMap<String, Any?>()
+        val payload = assertIs<EngineResult.Success<LegadoInitialPayload.LinkedTreeMapPayload>>(
+            LegadoInitialPayload.linkedTreeMap(raw),
+        ).value
+        val result = LegadoRuleExpressionDispatcher.evaluateSourceRuleUrls(
+            document = SourceDocument("https://reader.example/", "{}", initialPayload = payload),
+            sourceRule = "missing",
+            redirectUrl = java.net.URL("https://reader.example/"),
+            context = RecordingContext(),
+        )
+
+        assertEquals(null, assertIs<EngineResult.Success<List<String>?>>(result).value)
     }
 
     @Test
