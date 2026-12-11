@@ -101,7 +101,15 @@ class LegadoProxyConfigTest {
     @Test
     fun credentialsAreNeverIncludedInTheirStringRepresentation() {
         val credentials = LegadoProxyCredentials("user", "secret")
+        val proxy = parseLegadoProxyConfig("http://user:secret@proxy.example:8080")
+        val request = SourceHttpRequest(
+            sourceId = "redacted-proxy-fixture",
+            url = "https://reader.example/",
+            proxy = proxy,
+        )
         assertFalse(credentials.toString().contains("secret"))
+        assertFalse(proxy.toString().contains("secret"))
+        assertFalse(request.toString().contains("secret"))
         assertNull(parseLegadoProxyConfig("http://proxy.example:8080").credentials)
     }
 
