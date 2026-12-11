@@ -1113,7 +1113,7 @@ class OkHttpSourceRequestClientTest {
                     requests += requestLine.orEmpty()
                     while (reader.readLine()?.isNotEmpty() == true) Unit
                     socket.getOutputStream().write(
-                        "HTTP/1.1 200 OK\\r\\nContent-Length: 2\\r\\nConnection: keep-alive\\r\\n\\r\\nok"
+                        "HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: keep-alive\r\n\r\nok"
                             .toByteArray(StandardCharsets.US_ASCII),
                     )
                     socket.getOutputStream().flush()
