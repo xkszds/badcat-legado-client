@@ -59,6 +59,54 @@ class LegadoAnalyzeRuleUrlTest {
     }
 
     @Test
+    fun resolvesUrlListsThenDeduplicatesInFirstSeenOrder() {
+        assertEquals(
+            listOf(
+                "https://example.com/books/one",
+                "https://example.com/books/two",
+            ),
+            LegadoAnalyzeRuleUrl.resolveListResults(
+                listOf(
+                    "/books/one",
+                    "https://example.com/books/one",
+                    "../books/two",
+                    "/books/two",
+                ),
+                URL("https://example.com/search/page"),
+            ),
+        )
+    }
+
+    @Test
+    fun urlListDropsEmptyResolvedValuesAndDropsJavascriptOnlyWithRedirectBase() {
+        assertEquals(
+            listOf("https://example.com/search/page"),
+            LegadoAnalyzeRuleUrl.resolveListResults(
+                listOf("", "javascript:alert(1)"),
+                URL("https://example.com/search/page"),
+            ),
+        )
+        assertEquals(
+            listOf("javascript:alert(1)"),
+            LegadoAnalyzeRuleUrl.resolveListResults(
+                listOf("", "javascript:alert(1)"),
+                null,
+            ),
+        )
+    }
+
+    @Test
+    fun urlListPreservesBase64DataUrls() {
+        assertEquals(
+            listOf("data:image/png;base64,AAAA"),
+            LegadoAnalyzeRuleUrl.resolveListResults(
+                listOf("data:image/png;base64,AAAA"),
+                URL("https://example.com/search/page"),
+            ),
+        )
+    }
+
+    @Test
     fun trimsWithoutRedirectBaseAndPreservesHttpPrefixedValuesLikeUpstream() {
         assertEquals("chapter/1", LegadoAnalyzeRuleUrl.getAbsoluteUrl(null, "  chapter/1  "))
         assertEquals(
