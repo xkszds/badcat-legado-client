@@ -6,7 +6,7 @@
 
 - **第一阶段（官方上游模型与无损序列化）：已正式验收通过。** Run #32 attempt 2（Actions ID `48662230003`，SHA `20d20e29afc6af4f02b56c44b626ce83705cb668`）完整成功；artifact XML 核验集成契约 524/524、Room JVM 15/15、Android Room Instrumentation 65/65，均 0 failures/errors/skipped；固定 Rhino artifact/扩展源码校验、KSP/schema export、Instrumentation 编译成功，生成 `LegadoCoreDatabase/1.json`。Run #31 也在前一修复 SHA `8b4d32b` 通过；Run #32 证明后续嵌套 ReadConfig typed/raw 同步修复也通过。
 
-- 当前主线：补齐 Legado 核心，严格按第一层契约与测试门槛推进；PoC-3 尚未批准。**当前为第 2 阶段 AnalyzeRule / AnalyzeUrl**：第三类登记至 0862，已补 SourceRule parser、组合语义、动态 preparer、scalar/string 与受限 collection dispatcher、Regex 二维捕获行、CSS direct/raw href/src 语义及 JSONPath 内嵌规则插值。第二阶段相关测试源码计数：parser 13、dispatcher 40、preparer 8、Regex evaluator 24、CSS evaluator 23、XPath evaluator 4、JSONPath evaluator 13、组合 evaluator 11；均未执行 Gradle/单元测试/CI。
+- 当前主线：补齐 Legado 核心，严格按第一层契约与测试门槛推进；PoC-3 尚未批准。**当前为第 2 阶段 AnalyzeRule / AnalyzeUrl**：第三类登记至 0862，已补 SourceRule parser、组合语义、动态 preparer、scalar/string 与受限 collection dispatcher、Regex 二维捕获行、CSS direct/raw href/src 语义及 JSONPath 内嵌规则插值。第二阶段相关测试源码计数：parser 13、dispatcher 40、preparer 9、Regex evaluator 24、CSS evaluator 23、XPath evaluator 4、JSONPath evaluator 13、组合 evaluator 11；均未执行 Gradle/单元测试/CI。
 - main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取。第三类登记范围 0601–0863，共 263 条；第一阶段已通过 Run #32 attempt 2 正式验收，第二阶段 SourceRule parser、静态 selector dispatcher、collection-root、组合分支、动态预处理及受控执行链已登记，详见最新日期记录。
 - 0704 nested AJAX child bindings 已实现：source-specific jsLib/crypto shared scope、每阶段独立 child ScriptBindings、source shared-global handle、调用者 lexical/rule-scope 隔离、jsLib hash 失效处理及 timeout-bound initialization。仍未 Gradle 编译/执行。
 - Run #5362（ID `48439854707`）失败于 app:compileDebugKotlin，实际 bounded Rhino host tests 未执行；已修复 EngineResult import 和 resolved.js smart cast，但修复后尚未重新验证。APK/live probes skipped。
@@ -2029,7 +2029,7 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 ## 2026-12-11 第二阶段 SourceRule 执行链接入（0859）
 
 - **0859（第二阶段 SourceRule 执行链接入，源码登记非验证）：** 将 preparer 接入 scalar/string dispatcher，按 segment 顺序执行 @put、@get、{{ }}、捕获组、JS/WebJS 回调、CSS/XPath/JSONPath 选择及替换后缀；补齐仅替换后缀 segment 继续使用前段结果的行为。新增 collection-root context overload：按上游 getElements 仅执行 @put，不执行 makeUpRule 或替换；支持静态 CSS/XPath/JSONPath 和 JSON 数组形式的 JS/WebJS 返回，显式拒绝无法保真表达的 Regex 捕获行、动态 makeUp token、替换后缀和多段 collection。新增空替换后缀识别，避免 `##` 被误判为静态规则。新增 dispatcher 11 项、parser 1 项测试源码；未运行 Gradle/测试/CI，JS/WebJS 仍需宿主回调，未接生产 Rhino。
-- **验证与边界：** dispatcher 现有测试源码 32 项、parser 13 项、preparer 8 项、组合 evaluator 11 项；这些均为源码计数，不是测试通过数。未运行 Gradle、单元测试或 CI。scalar JS/WebJS 仅通过注入回调执行，未连接生产 Rhino/WebView；collection 脚本仅接受 JSON array 字符串，Regex 二维捕获行、多段 collection、动态 makeUp token 与替换后缀继续 fail-closed。未启动 workflow、未构建 APK、未使用服务器，原版 APK/数据仍只读。
+- **验证与边界：** dispatcher 现有测试源码 32 项、parser 13 项、preparer 9 项、组合 evaluator 11 项；这些均为源码计数，不是测试通过数。未运行 Gradle、单元测试或 CI。scalar JS/WebJS 仅通过注入回调执行，未连接生产 Rhino/WebView；collection 脚本仅接受 JSON array 字符串，Regex 二维捕获行、多段 collection、动态 makeUp token 与替换后缀继续 fail-closed。未启动 workflow、未构建 APK、未使用服务器，原版 APK/数据仍只读。
 - **下一步：** 实现 Regex collection 的二维捕获组结果模型，再核对 CSS/XPath/JSONPath 标量/集合转换与错误传播，之后继续 AnalyzeUrl。
 
 
