@@ -181,7 +181,7 @@ object LegadoInitialPayloadEvaluator {
 
         if (result == null) return EngineResult.Success(emptyList())
         val values: List<Any?> = when (result) {
-            is String -> result.split("\\n")
+            is String -> result.split("\n")
             is List<*> -> result
             else -> emptyList()
         }
