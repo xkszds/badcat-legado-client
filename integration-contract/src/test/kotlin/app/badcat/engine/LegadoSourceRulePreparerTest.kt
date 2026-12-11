@@ -188,4 +188,34 @@ class LegadoSourceRulePreparerTest {
         )
     }
 
+
+    @Test
+    fun formatsRawScalarJavaScriptInterpolationValuesLikePinnedUpstream() {
+        val context = object : Context() {
+            override fun evaluateJavaScriptInterpolation(
+                script: String,
+                content: Any?,
+            ): EngineResult<Any?> = EngineResult.Success(
+                when (script) {
+                    "integer" -> 12.0
+                    "fraction" -> 12.5
+                    "null" -> null
+                    "text" -> "chapter"
+                    else -> linkedMapOf("key" to "value")
+                },
+            )
+        }
+        val prepared = LegadoSourceRulePreparer.prepare(
+            LegadoSourceRuleParser.parseSingle(
+                "{{integer}}/{{fraction}}/{{null}}/{{text}}/{{object}}",
+            ),
+            "<main/>",
+            context,
+        )
+        assertEquals(
+            "12/12.5//chapter/{key=value}",
+            assertIs<EngineResult.Success<PreparedLegadoSourceRule>>(prepared).value.expression,
+        )
+    }
+
 }
