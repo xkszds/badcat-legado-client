@@ -2,6 +2,7 @@ package app.badcat.engine
 
 import org.jsoup.Jsoup
 import org.jsoup.parser.Parser
+import org.jsoup.parser.Tag
 import org.jsoup.parser.TagSet
 import org.seimicrawler.xpath.JXDocument
 import org.seimicrawler.xpath.JXNode
