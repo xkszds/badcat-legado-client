@@ -46,10 +46,12 @@ sealed interface LegadoCollectionStageValue {
      * only for the final List/Array/NativeArray unwrap.
      */
     data class NativeArrayValues internal constructor(
-        val value: List<Any?>,
+        val value: List<Any?> = emptyList(),
         val nativeArray: Any? = null,
         /** Exact host Scriptable.NOT_FOUND singleton; compared by identity at final unwrap. */
         val scriptableNotFound: Any? = null,
+        /** Read lazily after all SourceRule stages so later JS mutations remain visible. */
+        internal val readValues: ((Any) -> List<Any?>)? = null,
     ) : LegadoCollectionStageValue
 
     companion object {
@@ -68,18 +70,15 @@ sealed interface LegadoCollectionStageValue {
             readNativeArray: (Any) -> List<Any?>,
         ): EngineResult<LegadoCollectionStageValue> {
             if (value != null && value.javaClass.name == PINNED_NATIVE_ARRAY_CLASS) {
-                val values = try {
-                    readNativeArray(value)
-                } catch (cancelled: CancellationException) {
-                    throw cancelled
-                } catch (error: Exception) {
-                    return EngineResult.Failure(
-                        EngineErrorCode.UNKNOWN,
-                        "Rhino NativeArray adapter failed: " + (error.message ?: error.javaClass.simpleName),
-                        error,
-                    )
-                }
-                return EngineResult.Success(NativeArrayValues(values, value, scriptableNotFound))
+                // Defer reading until final unwrap: subsequent JS stages may mutate
+                // the original NativeArray, and upstream reads its final contents.
+                return EngineResult.Success(
+                    NativeArrayValues(
+                        nativeArray = value,
+                        scriptableNotFound = scriptableNotFound,
+                        readValues = readNativeArray,
+                    ),
+                )
             }
             return EngineResult.Success(JavaScriptValue(value, scriptableNotFound))
         }
@@ -107,28 +106,44 @@ sealed interface LegadoCollectionStageValue {
      * scalar/object values become empty. Null and Scriptable.NOT_FOUND (represented by
      * [MissingScriptValue] at the Rhino boundary) are removed without stringification.
      */
-    fun unwrapFinalValues(): List<Any> {
-        val values: List<*> = when (val stage = this) {
-            is CssElements -> stage.value.toList()
-            is XPathNodes -> stage.value
-            is JsonValues -> stage.value
-            is RegexCaptureRows -> stage.value
-            is WebJavaScriptObjects -> stage.value
-            is JavaScriptValue -> when (val raw = stage.value) {
-                is List<*> -> raw
-                is Array<*> -> raw.toList()
-                else -> emptyList<Any?>()
+    fun unwrapFinalValues(): EngineResult<List<Any>> {
+        val values: List<*> = try {
+            when (val stage = this) {
+                is CssElements -> stage.value.toList()
+                is XPathNodes -> stage.value
+                is JsonValues -> stage.value
+                is RegexCaptureRows -> stage.value
+                is WebJavaScriptObjects -> stage.value
+                is JavaScriptValue -> when (val raw = stage.value) {
+                    is List<*> -> raw
+                    is Array<*> -> raw.toList()
+                    else -> emptyList<Any?>()
+                }
+                is NativeArrayValues -> {
+                    val raw = stage.nativeArray
+                    val reader = stage.readValues
+                    if (raw != null && reader != null) reader(raw) else stage.value
+                }
             }
-            is NativeArrayValues -> stage.value
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            return EngineResult.Failure(
+                EngineErrorCode.UNKNOWN,
+                "Legado collection final unwrap failed: " + (error.message ?: error.javaClass.simpleName),
+                error,
+            )
         }
         val notFound = when (this) {
             is JavaScriptValue -> scriptableNotFound
             is NativeArrayValues -> scriptableNotFound
             else -> null
         }
-        return values.filterNotNull()
-            .filterNot { it === MissingScriptValue || (notFound != null && it === notFound) }
-            .map { it }
+        return EngineResult.Success(
+            values.filterNotNull()
+                .filterNot { it === MissingScriptValue || (notFound != null && it === notFound) }
+                .map { it },
+        )
     }
 }
 
