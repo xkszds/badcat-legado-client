@@ -7,7 +7,7 @@
 - **第一阶段（官方上游模型与无损序列化）：已正式验收通过。** Run #32 attempt 2（Actions ID `48662230003`，SHA `20d20e29afc6af4f02b56c44b626ce83705cb668`）完整成功；artifact XML 核验集成契约 524/524、Room JVM 15/15、Android Room Instrumentation 65/65，均 0 failures/errors/skipped；固定 Rhino artifact/扩展源码校验、KSP/schema export、Instrumentation 编译成功，生成 `LegadoCoreDatabase/1.json`。Run #31 也在前一修复 SHA `8b4d32b` 通过；Run #32 证明后续嵌套 ReadConfig typed/raw 同步修复也通过。
 
 - 当前主线：补齐 Legado 核心，严格按第一层契约与测试门槛推进；PoC-3 尚未批准。
-- main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取。第三类登记范围 0601–0852，共 252 条；第一阶段已通过 Run #32 attempt 2 正式验收，第二阶段 SourceRule parser 与静态 selector dispatcher 适配已登记，详见最新日期记录。
+- main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取。第三类登记范围 0601–0853，共 253 条；第一阶段已通过 Run #32 attempt 2 正式验收，第二阶段 SourceRule parser、静态 selector dispatcher 及 collection-root 适配已登记，详见最新日期记录。
 - 0704 nested AJAX child bindings 已实现：source-specific jsLib/crypto shared scope、每阶段独立 child ScriptBindings、source shared-global handle、调用者 lexical/rule-scope 隔离、jsLib hash 失效处理及 timeout-bound initialization。仍未 Gradle 编译/执行。
 - Run #5362（ID `48439854707`）失败于 app:compileDebugKotlin，实际 bounded Rhino host tests 未执行；已修复 EngineResult import 和 resolved.js smart cast，但修复后尚未重新验证。APK/live probes skipped。
 - Gate #1/#2 有应用层集成测试源码，Gate #3 typed error/cancellation 测试源码本轮补齐 parent-cancel-active-transport 组合路径，Gate #5 ABI manifest/reflection 测试源码已存在，Gate #6 cancellation precedence 测试源码已存在；Gate #4 两个 Android composition roots 的真实 request-policy parity 仍未充分覆盖。全部尚未执行，不能标记通过。
@@ -1959,6 +1959,14 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 - **阶段结论：** 第一阶段“官方上游模型与无损序列化”正式验收通过，按 AGENTS 顺序进入第二阶段“完整 AnalyzeRule / AnalyzeUrl”。Book/Chapter/SearchBook Room API 尚未接入统一 search/detail/TOC 生产链，归属后续第 4 阶段，不与第一阶段验收混淆。
 - **边界：** 未触发 APK build workflow、未构建/交付 APK、未使用服务器、未访问或修改原版 APK/数据；第二层八大类验收仍未授权。
 
+
+## 2026-12-11 第二阶段静态 SourceRule 集合根适配（0853）
+
+- **实现：** 新增 evaluateSourceRuleElements，与 evaluateSourceRule 的 scalar 入口分离；依据解析出的 CSS/XPath/JSONPath 类型分别调用既有 collection evaluator，避免把 collection-root 规则错误送入 scalar 路径。
+- **测试源码：** 新增 1 项 collection-root 回归测试，验证静态 CSS SourceRule 可提取多个元素；dispatcher 本阶段新增测试源码累计 4 项（0852 的 3 项 + 本项）。
+- **边界：** 仍只支持单段静态 selector；变量、JS/WebJS、Regex、替换后缀和多段 SourceRule 继续 fail-closed。未声称完整 collection/scalar 上游等价。
+- **验证状态：** 未运行 Gradle、单元测试或 CI；未启动 workflow。
+- **下一步：** 对照固定上游 AnalyzeRule 继续核对组合 selector、XPath/JSONPath collection、空值与多值返回语义，再进入变量/脚本执行和 AnalyzeUrl。
 
 ## 2026-12-11 第二阶段静态 SourceRule dispatcher 适配（0852）
 
