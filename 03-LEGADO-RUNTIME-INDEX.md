@@ -18,7 +18,7 @@
 
 ## 历史记录
 
-- 第三类登记范围：0001–0872。
+- 第三类登记范围：0001–0873。
 - 历史记录混合包含 Actions 运行、代码提交、测试和审计任务；纳入序号不是 Actions 次数，也不是通过数量。已取消的 Actions 运行不列入必读摘要。
 - 原四册逐条历史文件已删除，当前只保留简表；Git 历史仍保留删除前版本。
 - 历史结论不能替代当前代码和当前验证结果。需要追查某次具体运行时，直接查 GitHub Actions 原始记录或仓库提交历史。
@@ -27,15 +27,16 @@
 
 - 唯一开发分支：`main`；exact HEAD 每次开始任务时从 GitHub 实时读取。
 - 固定 Legado 上游：`330e606c4d57e08adc056ff8ab7a4132c784da9a`。
-- 最新第三类登记：0872（0601–0872 共 272 条）。
+- 最新第三类登记：0873（0601–0873 共 273 条）。
 - **第 1 阶段已正式验收通过：** Run #32 attempt 2（Actions ID `48662230003`，SHA `20d20e29`）完整成功；集成契约 524/524、Room JVM 15/15、Android Room Instrumentation 65/65，全部 0 failures/errors/skipped；Rhino 固定依赖/扩展源码校验、KSP/schema export、Instrumentation 编译成功，artifact 含真实生成的 `LegadoCoreDatabase/1.json`。
-- **当前开发阶段：六阶段第 2 阶段——完整 AnalyzeRule / AnalyzeUrl。** 0850–0851 新增 syntax-only parser 与边界 fixtures；0852 接入静态 selector 子集。parser 13 项、dispatcher 41 项、preparer 9 项、Regex evaluator 24 项、CSS evaluator 24 项、XPath evaluator 11 项、JSONPath evaluator 15 项、组合 evaluator 11 项测试源码；均未执行。当前 selector-only bounded adapter 仍不是完整上游实现；0857 已新增 callback-driven SourceRule preparer，0858 补齐混合运算符/捕获组边界，0859 已接入受控 scalar/string 与 collection-root dispatcher；0860 新增独立 Regex collection 二维捕获行 API。0861 修正 @CSS direct mode 与 SourceRule href/src raw/dedup；0862 补 JSONPath innerRule 插值与空字符串保序；0867 修复 CSS collection `&&`/`%%` 分支失败传播并保留 `||` fallback；0868 对齐 JSONPath collection 列表/null 语义；0869 对齐 XPath XML/HTML 解析上下文与表格片段包装；0870 新增原始 JXNode typed collection API 和 XPath-only SourceRule 分派入口。JS/WebJS 仍需宿主回调，多段 collection、collection makeUp token 和替换后缀仍 fail-closed，尚未接生产 Rhino。XPath evaluator 已新增返回 List<JXNode> 的 typed collection API，保留 Element/String/Number/Boolean/Date 等节点值类型；旧 List<String> API 作为兼容层保留。XPath-only SourceRule 分派入口已新增，但尚未接入生产 AnalyzeRule.getElements 全链路。0871 已对齐 AnalyzeRule scalar URL 结果首项选择、空值回退 baseUrl、redirectUrl 绝对化和 javascript/data URL 边界；新增 6 项测试源码未执行，尚未接入生产 dispatcher/gateway。0872 修复 SourceRequestFactory 对 origin/serverId 的 named-argument 签名不匹配，并将元数据写入 SourceHttpRequest；既有测试包含对应断言但未执行。下一步核对 AnalyzeUrl URL 解析、header 合并优先级、options 默认值与请求编码时序，重点检查 timeout/followRedirects/webView/dnsIp/resolveIp/type。
+- **当前开发阶段：六阶段第 2 阶段——完整 AnalyzeRule / AnalyzeUrl。** 0850–0851 新增 syntax-only parser 与边界 fixtures；0852 接入静态 selector 子集。parser 13 项、dispatcher 41 项、preparer 9 项、Regex evaluator 24 项、CSS evaluator 24 项、XPath evaluator 11 项、JSONPath evaluator 15 项、组合 evaluator 11 项测试源码；均未执行。当前 selector-only bounded adapter 仍不是完整上游实现；0857 已新增 callback-driven SourceRule preparer，0858 补齐混合运算符/捕获组边界，0859 已接入受控 scalar/string 与 collection-root dispatcher；0860 新增独立 Regex collection 二维捕获行 API。0861 修正 @CSS direct mode 与 SourceRule href/src raw/dedup；0862 补 JSONPath innerRule 插值与空字符串保序；0867 修复 CSS collection `&&`/`%%` 分支失败传播并保留 `||` fallback；0868 对齐 JSONPath collection 列表/null 语义；0869 对齐 XPath XML/HTML 解析上下文与表格片段包装；0870 新增原始 JXNode typed collection API 和 XPath-only SourceRule 分派入口。JS/WebJS 仍需宿主回调，多段 collection、collection makeUp token 和替换后缀仍 fail-closed，尚未接生产 Rhino。XPath evaluator 已新增返回 List<JXNode> 的 typed collection API，保留 Element/String/Number/Boolean/Date 等节点值类型；旧 List<String> API 作为兼容层保留。XPath-only SourceRule 分派入口已新增，但尚未接入生产 AnalyzeRule.getElements 全链路。0871 已对齐 AnalyzeRule scalar URL 结果首项选择、空值回退 baseUrl、redirectUrl 绝对化和 javascript/data URL 边界；新增 6 项测试源码未执行，尚未接入生产 dispatcher/gateway。0872 修复 SourceRequestFactory 对 origin/serverId 的 named-argument 签名不匹配，并将元数据写入 SourceHttpRequest；既有测试包含对应断言但未执行。下一步核对 AnalyzeUrl URL 解析、header 合并优先级、options 默认值与请求编码时序，0873 对齐 AnalyzeUrl 可选网络 options 的 timeout/followRedirects/webView truthiness、dnsIp/resolveIp/type/webJs 空值边界及 charset/origin/js/bodyJs 空白归一化；新增 5 项 resolver 测试源码，LegadoUrlResolverTest 累计 28 项，未执行。下一步核对 baseUrl options 剥离、URL option headers 合并时序和值类型转换，以及 query/form 编码与 js/bodyJs 阶段边界。
 - Book/BookChapter/SearchBook DAO 尚未接入 search/detail/TOC 生产读写路径，归属第 4 阶段统一执行链。
 - Rhino 扩展 API、BaseSource 与 JS lifecycle 属第 3 阶段；PoC-3 仍 NOT APPROVED，生产 nested `java.ajax` 保持 fail-closed。
 - 不进入第二层八大类完整验收；仍受单独授权约束。
 
 ## 最新任务简记
 
+- **0873（第二阶段 AnalyzeUrl 可选网络 options 语义）：** 对齐 timeout/followRedirects/webView 与可选 dnsIp/resolveIp/type/webJs、charset/origin/js/bodyJs 的空值边界；新增 5 项 resolver 测试源码，LegadoUrlResolverTest 共 28 项，未执行。
 - **0872（第二阶段 AnalyzeUrl 元数据请求透传修复）：** 修复 SourceRequestFactory 私有 createRequest 缺少 origin/serverId 参数及 SourceHttpRequest 构造漏传的问题；既有 factory 测试包含对应断言，未执行。
 - **0871（第二阶段 AnalyzeRule scalar URL 结果语义）：** 新增独立 URL 结果适配器，复现 JSoup getString0 首项/空串与 AnalyzeRule isUrl 空值回退 baseUrl、非空值按 redirectUrl 绝对化；HTTP(S)/base64 data URL 保留，redirectUrl 存在时 javascript 前缀返回空串；新增 6 项测试源码，未执行，尚未接生产 dispatcher/gateway。
 - **0870（第二阶段 XPath typed collection 节点保真）：** 新增 evaluateNodes 原始 JXNode 列表 API、旧字符串兼容层与 XPath-only SourceRule 分派；新增 4 项测试源码，XPath evaluator 共 11 项，均未执行；生产 AnalyzeRule.getElements 链尚未连接。
