@@ -372,4 +372,15 @@ class LegadoRuleExpressionDispatcherTest {
         )
     }
 
+    @Test
+    fun refusesCombinedSourceRuleExpressionsUntilUpstreamBranchSemanticsAreConnected() {
+        val result = LegadoRuleExpressionDispatcher.resolveSourceRule(
+            "@CSS: .primary || @CSS: .fallback",
+        )
+        assertEquals(
+            EngineErrorCode.UNSUPPORTED_RULE,
+            assertIs<EngineResult.Failure>(result).code,
+        )
+    }
+
 }
