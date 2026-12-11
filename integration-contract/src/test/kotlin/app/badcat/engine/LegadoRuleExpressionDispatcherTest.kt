@@ -577,18 +577,21 @@ class LegadoRuleExpressionDispatcherTest {
         val variables = linkedMapOf<String, String>()
         val javascriptCalls = mutableListOf<Pair<String, String>>()
         val webJavaScriptCalls = mutableListOf<Pair<String, String>>()
+        val nestedRuleInputs = mutableListOf<Pair<String, Any?>>()
 
         override fun getVariable(name: String): String = variables[name].orEmpty()
         override fun putVariable(name: String, value: String) {
             variables[name] = value
         }
 
-        override fun evaluateNestedRule(rule: String, content: Any?): EngineResult<String> =
-            when (rule) {
+        override fun evaluateNestedRule(rule: String, content: Any?): EngineResult<String> {
+            nestedRuleInputs += rule to content
+            return when (rule) {
                 "page-rule" -> EngineResult.Success("chapter-2")
                 "@XPath: //a" -> EngineResult.Success("nested-rule-result")
                 else -> EngineResult.Success("nested:$rule")
             }
+        }
 
         override fun evaluateJavaScript(script: String, content: Any?): EngineResult<String> {
             javascriptCalls += script to content.toString()
@@ -1092,6 +1095,27 @@ class LegadoRuleExpressionDispatcherTest {
                 CssRuleEvaluator.evaluate(document, "div.book"),
             ).value,
         )
+    }
+
+
+    @Test
+    fun scalarPutRulesUseOriginalDocumentWhileLaterStagesUseCurrentContent() {
+        val original = "<main><h1>Book title</h1></main>"
+        val document = SourceDocument(
+            url = "https://reader.example/",
+            body = original,
+        )
+        val context = SourceRuleContext()
+
+        val result = LegadoRuleExpressionDispatcher.evaluateSourceRuleString(
+            document,
+            """@CSS: main > h1@text<js>append</js>@put:{"page":"page-rule"}@CSS: body@text""",
+            context,
+        )
+
+        assertEquals("js:append", assertIs<EngineResult.Success<String>>(result).value)
+        assertEquals(original, context.nestedRuleInputs.single().second)
+        assertEquals("chapter-2", context.variables["page"])
     }
 
 }
