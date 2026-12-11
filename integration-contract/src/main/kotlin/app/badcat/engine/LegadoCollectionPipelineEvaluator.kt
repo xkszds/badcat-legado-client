@@ -131,7 +131,11 @@ object LegadoCollectionPipelineEvaluator {
             }
         }
 
-        return EngineResult.Success(current?.unwrapFinalValues().orEmpty())
+        if (current == null) return EngineResult.Success(emptyList())
+        return when (val values = current.unwrapFinalValues()) {
+            is EngineResult.Failure -> values
+            is EngineResult.Success -> EngineResult.Success(values.value)
+        }
     }
 
     private fun unsupported(message: String): EngineResult.Failure =
