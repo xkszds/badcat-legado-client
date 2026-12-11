@@ -140,4 +140,14 @@ class LegadoSourceRulePreparerTest {
         )
     }
 
+
+    @Test
+    fun recognizesSingleSlashXPathAsAnEmbeddedRuleReference() {
+        val parsed = LegadoSourceRuleParser.parseSingle("{{/html/body/h1/text()}}")
+        val prepared = assertIs<EngineResult.Success<PreparedLegadoSourceRule>>(
+            LegadoSourceRulePreparer.prepare(parsed, "<h1>Title</h1>", Context()),
+        ).value
+        assertEquals("nested:/html/body/h1/text()", prepared.expression)
+    }
+
 }
