@@ -33,6 +33,8 @@ data class SourceHttpRequest(
     val serverId: Long? = null,
     /** Nonblank AnalyzeUrl type selects the upstream raw-byte lowercase-hex response path. */
     val type: String? = null,
+    /** AnalyzeUrl dnsIp/resolveIp override, scoped to the request URL host. */
+    val dnsIp: String? = null,
 )
 
 data class SourceHttpResponse(
