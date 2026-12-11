@@ -36,7 +36,7 @@
 
 ## 最新任务简记
 
-- **0887（第二阶段 JSONPath typed payload consumer）：** 新增 Any 原生 payload 输入入口，ReadContext 复用、String 解析、其他对象直接 JsonPath.parse(Any)，新增 3 项测试源码未执行；CSS/XPath/Regex consumers 待补。
+- **0887（第二阶段 JSONPath typed payload consumer）：** 新增 Any 原生 payload 输入入口，ReadContext 复用、String 解析、其他对象直接 JsonPath.parse(Any)，新增 3 项测试源码未执行；CSS/XPath/Regex 的后续 typed consumer 已分别登记于 0888–0890。
 - **0886（第二阶段 collection typed consumer 实施门槛）：** 统一 Quick Start/CI Summary 的顺序，先实现 typed consumer adapters 与输入矩阵测试，后实现多段 dispatcher；禁止把 typed payload 通用字符串化。仅文档纠偏与源码边界复核，无代码/测试执行。
 - **0885（第二阶段 collection typed consumer audit）：** 对照固定上游确认 CSS、XPath、JSONPath、Regex 消费前一阶段 Any typed payload 的构造器行为；本地仍需 mode-specific adapters，未改代码/未运行测试。
 - **0884（第二阶段 AnalyzeRule typed collection stage）：** 新增类型化中间值 contract，保留 Jsoup Elements、JXNode、JSON Any?、Regex capture rows、WebJS object list、JS raw value/NativeArray adapter；CSS 增加原生 Elements API，JSONPath 增加 raw values API，dispatcher 新增单段 typed stage 入口。支持静态 CSS/XPath/JSONPath 与 Regex，逐段 @put；不执行 makeUpRule/replacement。JS/WebJS 和 mixed-type combination fail-closed。新增 12 项测试源码，未执行。
