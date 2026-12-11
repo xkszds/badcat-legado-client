@@ -52,11 +52,11 @@ class LegadoJsonPathRuleAdapterTest {
             ).value,
         )
         assertEquals(
-            "x{$.missing}yAlpha",
+            "x{$.missing}---yAlpha",
             assertIs<EngineResult.Success<String?>>(
                 LegadoJsonPathRuleAdapter.getString(
                     json,
-                    "x{$.missing}y{$.title}",
+                    "x{$.missing}---y{$.title}",
                 ),
             ).value,
         )
