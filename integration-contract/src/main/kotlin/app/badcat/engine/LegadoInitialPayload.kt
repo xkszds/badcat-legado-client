@@ -1,6 +1,7 @@
 package app.badcat.engine
 
 import java.net.URL
+import java.util.concurrent.CancellationException
 
 /**
  * Explicit adapters for the two special initial-content types in the pinned
@@ -132,24 +133,30 @@ object LegadoInitialPayloadEvaluator {
             is LegadoInitialPayload.NativeObjectPayload -> {
                 val hostContext = context
                     ?: return unsupported("NativeObject initial payload requires a source-rule host context")
-                val prepared = when (val value = LegadoSourceRulePreparer.prepare(
-                    parsed = first,
-                    content = initial.raw,
-                    context = hostContext,
-                    putContent = initial.raw,
-                )) {
+                val prepared = when (val value = hostCallback("NativeObject makeUpRule") {
+                    LegadoSourceRulePreparer.prepare(
+                        parsed = first,
+                        content = initial.raw,
+                        context = hostContext,
+                        putContent = initial.raw,
+                    )
+                }) {
                     is EngineResult.Failure -> return value
                     is EngineResult.Success -> value.value
                 }
                 val selected: Any? = when (prepared.mode) {
                     LegadoRuleMode.JS -> when (
-                        val value = hostContext.evaluateJavaScriptResult(prepared.expression, initial.raw)
+                        val value = hostCallback("NativeObject JavaScript") {
+                            hostContext.evaluateJavaScriptResult(prepared.expression, initial.raw)
+                        }
                     ) {
                         is EngineResult.Failure -> return value
                         is EngineResult.Success -> value.value
                     }
                     LegadoRuleMode.JSON -> when (
-                        val value = initial.evaluateJsonPath(initial.raw, prepared.expression)
+                        val value = hostCallback("NativeObject JSONPath") {
+                            initial.evaluateJsonPath(initial.raw, prepared.expression)
+                        }
                     ) {
                         is EngineResult.Failure -> return value
                         is EngineResult.Success -> value.value
@@ -157,7 +164,9 @@ object LegadoInitialPayloadEvaluator {
                     else -> if (first.parts.size > 1) {
                         prepared.expression
                     } else {
-                        when (val value = initial.readProperty(initial.raw, prepared.expression)) {
+                        when (val value = hostCallback("NativeObject property lookup") {
+                            initial.readProperty(initial.raw, prepared.expression)
+                        }) {
                             is EngineResult.Failure -> return value
                             is EngineResult.Success -> value.value
                         }
@@ -202,26 +211,32 @@ object LegadoInitialPayloadEvaluator {
         baseUrl: String?,
         redirectUrl: URL?,
     ): EngineResult<String> {
-        val prepared = when (val result = LegadoSourceRulePreparer.prepare(
-            parsed = parsed,
-            content = initial.raw,
-            context = context,
-            putContent = initial.raw,
-        )) {
+        val prepared = when (val result = hostCallback("NativeObject makeUpRule") {
+            LegadoSourceRulePreparer.prepare(
+                parsed = parsed,
+                content = initial.raw,
+                context = context,
+                putContent = initial.raw,
+            )
+        }) {
             is EngineResult.Failure -> return result
             is EngineResult.Success -> result.value
         }
 
         val rawResult: Any? = when (prepared.mode) {
             LegadoRuleMode.JS -> when (
-                val result = context.evaluateJavaScriptResult(prepared.expression, initial.raw)
+                val result = hostCallback("NativeObject JavaScript") {
+                    context.evaluateJavaScriptResult(prepared.expression, initial.raw)
+                }
             ) {
                 is EngineResult.Failure -> return result
                 is EngineResult.Success -> result.value
             }
 
             LegadoRuleMode.JSON -> when (
-                val result = initial.evaluateJsonPath(initial.raw, prepared.expression)
+                val result = hostCallback("NativeObject JSONPath") {
+                    initial.evaluateJsonPath(initial.raw, prepared.expression)
+                }
             ) {
                 is EngineResult.Failure -> return result
                 is EngineResult.Success -> result.value
@@ -233,7 +248,9 @@ object LegadoInitialPayloadEvaluator {
                 if (parsed.parts.size > 1) {
                     prepared.expression
                 } else {
-                    when (val property = initial.readProperty(initial.raw, prepared.expression)) {
+                    when (val property = hostCallback("NativeObject property lookup") {
+                        initial.readProperty(initial.raw, prepared.expression)
+                    }) {
                         is EngineResult.Failure -> return property
                         is EngineResult.Success -> property.value
                     }
@@ -252,6 +269,21 @@ object LegadoInitialPayloadEvaluator {
         return EngineResult.Success(
             if (isUrl) LegadoAnalyzeRuleUrl.resolveStringResult(listOf(text), baseUrl, redirectUrl)
             else text,
+        )
+    }
+
+    private inline fun <T> hostCallback(
+        label: String,
+        operation: () -> EngineResult<T>,
+    ): EngineResult<T> = try {
+        operation()
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (error: Exception) {
+        EngineResult.Failure(
+            EngineErrorCode.UNKNOWN,
+            "$label callback failed: ${error.message ?: error::class.java.simpleName}",
+            error,
         )
     }
 
