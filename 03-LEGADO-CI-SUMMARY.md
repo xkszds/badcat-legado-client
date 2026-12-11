@@ -14,6 +14,7 @@
 
 ## 重要验证证据
 
+- **0893（第二阶段 SourceRule collection 多段切分与 @put 时序核对）：** 固定上游 `splitSourceRule` 的 JS_PATTERN/WebJS_PATTERN 扫描顺序；确认 collection 每段先执行 putRule，再判断 result null；putRule 通过 `getString(valueRule)` 使用 AnalyzeRule 原始 content。当前 pipeline 已按原始 `document.body` 在 null-check 前执行 @put。新增 2 项 pipeline 测试源码，累计 11 项，未执行。
 - **0892（第二阶段 typed collection pipeline）：** 新增多段 SourceRule collection pipeline 与 dispatcher 入口，逐段执行 `@put`，按 DEFAULT/XPATH/JSON/REGEX/JS/WEB_JS 分派并原样传递 typed payload；不执行 makeUpRule/replacement suffix。增加 raw JS Any? 与 WebJS object-list callback contract，默认 fail-closed，生产 Rhino/WebView host 尚未接入。JSONPath typed payload 增加组合运算支持。新增 pipeline 9 项、stage value 7 项、JSONPath 2 项测试源码，未执行；覆盖 CSS→JS→CSS、WebJS object maps、null 中间值跳过、host-confirmed NativeArray 解包。
 - **0891（第二阶段 typed payload consumer 矩阵审查）：** 核对 CSS/XPath/JSONPath/Regex 各自原生 payload consumer；不存在通用 `evaluateCollectionPayloadStage` 方法，统一执行入口由 0892 pipeline 提供。
 - **0890（第二阶段 Regex typed payload consumer）：** Regex 输入严格按上游 `res.toString()`，新增 raw payload 入口与 1 项测试源码，未执行。
@@ -48,10 +49,10 @@
 - **第一阶段正式验收通过：** 专用 Stage 1 Run #32 attempt 2（Actions ID `48662230003`，SHA `20d20e29afc6af4f02b56c44b626ce83705cb668`）完整成功。artifact XML 已核验：集成契约 524/524、Room JVM 15/15、Android Room Instrumentation 65/65，均 0 failures/errors/skipped；Rhino 固定依赖/扩展源码校验、KSP/schema export、Instrumentation 编译成功，生成 `LegadoCoreDatabase/1.json`。
 - 第一阶段之后没有新的已授权 CI 验证。本阶段新增源码不能沿用 Run #32 作为通过证据。
 
-## 当前状态（0892）
+## 当前状态（0893）
 
 - 唯一开发分支 `main`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
-- 第三类登记范围 0001–0892；最新登记 0892。
+- 第三类登记范围 0001–0893；最新登记 0893。
 - 最近代码能力登记 0892：四种 selector 模式 typed consumers 已接入多段 collection pipeline；JS raw Any? 与 WebJS object-list callbacks 已定义，但默认 fail-closed，生产 Rhino/WebView host 尚未实现。JSONPath typed payload 支持组合分支。新增 pipeline 9 项、stage value 7 项、JSONPath 2 项测试源码，未执行。0869 XPath XML/HTML 解析上下文与表格片段包装；0868 JSONPath collection 列表/null 语义已对齐；0867 CSS collection 错误传播修复；0866 AnalyzeUrl origin/serverID 元数据贯通。
 - 当前为六阶段第 2 阶段：完整 AnalyzeRule / AnalyzeUrl。已登记 SourceRule parser、静态 selector/组合执行、callback-driven preparer，以及受控 scalar/string 与 collection-root dispatcher 接入。
 - 测试源码计数：parser 13、dispatcher 46、preparer 9、Regex evaluator 25、CSS evaluator 27、XPath evaluator 14、JSONPath evaluator 20、组合 evaluator 11、collection pipeline 9、stage value 7；均未执行 Gradle/单元测试/CI。不得把源码数量称为通过数量。
