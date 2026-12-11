@@ -46,7 +46,7 @@ object LegadoJsonPathResultAdapter {
      */
     fun getString(payload: Any, expression: String): EngineResult<String> =
         when (val raw = readRaw(payload, expression)) {
-            is EngineResult.Failure -> raw
+            is EngineResult.Failure -> EngineResult.Success("")
             is EngineResult.Success -> EngineResult.Success(
                 if (raw.value is List<*>) {
                     raw.value.joinToString("\n") { it.toString() }
@@ -59,11 +59,11 @@ object LegadoJsonPathResultAdapter {
     /**
      * Mirrors AnalyzeByJSonPath.getStringList's single-path conversion:
      * List items are individually stringified; a scalar (including null) becomes
-     * one string item. This is intentionally different from getList().
+     * one string item. This is intentionally different from getList(). Read errors\n     * return an empty list, matching the upstream catch-and-default behavior.
      */
     fun getStringList(payload: Any, expression: String): EngineResult<List<String>> =
         when (val raw = readRaw(payload, expression)) {
-            is EngineResult.Failure -> raw
+            is EngineResult.Failure -> EngineResult.Success(emptyList())
             is EngineResult.Success -> EngineResult.Success(
                 if (raw.value is List<*>) {
                     raw.value.map { it.toString() }
@@ -80,7 +80,7 @@ object LegadoJsonPathResultAdapter {
      */
     fun getList(payload: Any, expression: String): EngineResult<List<Any?>> =
         when (val raw = readRaw(payload, expression)) {
-            is EngineResult.Failure -> raw
+            is EngineResult.Failure -> EngineResult.Success(emptyList())
             is EngineResult.Success -> EngineResult.Success(
                 (raw.value as? List<*>)?.toList().orEmpty(),
             )
