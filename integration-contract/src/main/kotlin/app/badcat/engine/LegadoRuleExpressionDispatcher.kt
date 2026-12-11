@@ -1,5 +1,7 @@
 package app.badcat.engine
 
+import com.google.gson.JsonParser
+
 /**
  * Resolves explicit parser prefixes and unambiguous path syntax used by imported
  * Legado rule fields. Unprefixed selectors default to CSS, matching the common
@@ -165,11 +167,90 @@ object LegadoRuleExpressionDispatcher {
         }
     }
 
+    /**
+     * Collection-root SourceRule execution follows upstream getElements:
+     * @put is applied, but makeUpRule (@get/{{ }}, capture expansion) and
+     * replacement suffixes are intentionally not applied in this API.
+     */
+    fun evaluateSourceRuleElements(
+        document: SourceDocument,
+        sourceRule: String,
+        context: LegadoSourceRuleContext,
+        contentIsJson: Boolean = false,
+    ): EngineResult<List<String>> {
+        val segments = LegadoSourceRuleParser.splitSourceRule(
+            sourceRule,
+            allInOne = true,
+            contentIsJson = contentIsJson,
+        )
+        if (segments.isEmpty()) return EngineResult.Success(emptyList())
+        if (segments.size != 1) {
+            return unsupportedSourceRule("Multi-segment collection SourceRule requires the full AnalyzeRule object pipeline")
+        }
+        val root = segments.single()
+        if (root.parts.any { it.kind != LegadoRulePartKind.LITERAL } || root.hasReplacementSuffix) {
+            return unsupportedSourceRule("Collection-root SourceRule does not expand @get/{{ }} or replacement suffixes")
+        }
+        when (val put = LegadoSourceRulePreparer.applyPutValues(root, document.body, context)) {
+            is EngineResult.Failure -> return put
+            is EngineResult.Success -> Unit
+        }
+        return when (root.mode) {
+            LegadoRuleMode.JS -> when (val result = context.evaluateJavaScript(root.rule, document.body)) {
+                is EngineResult.Failure -> result
+                is EngineResult.Success -> decodeScriptCollection(result.value, "JavaScript")
+            }
+            LegadoRuleMode.WEB_JS -> when (val result = context.evaluateWebJavaScript(root.rule, document.body)) {
+                is EngineResult.Failure -> result
+                is EngineResult.Success -> decodeScriptCollection(result.value, "WebJavaScript")
+            }
+            LegadoRuleMode.REGEX -> unsupportedSourceRule(
+                "Regex getElements returns capture-group rows; the string collection adapter cannot flatten that shape",
+            )
+            LegadoRuleMode.DEFAULT, LegadoRuleMode.XPATH, LegadoRuleMode.JSON ->
+                evaluateCombined(root.rule, allowLeadingColonRegex = false) { branch ->
+                    when (val resolved = resolveStaticSourceRuleLeaf(branch, root.mode, contentIsJson)) {
+                        is EngineResult.Failure -> resolved
+                        is EngineResult.Success -> when (resolved.value.type) {
+                            SelectorRuleType.CSS -> CssRuleEvaluator.evaluateElements(document, resolved.value.expression)
+                            SelectorRuleType.XPATH -> XPathRuleEvaluator.evaluateElements(document, resolved.value.expression)
+                            SelectorRuleType.JSON_PATH -> JsonPathRuleEvaluator.evaluateElements(document, resolved.value.expression)
+                        }
+                    }
+                }
+        }
+    }
+
+    private fun decodeScriptCollection(value: String, runtimeName: String): EngineResult<List<String>> {
+        val array = try {
+            JsonParser.parseString(value).takeIf { it.isJsonArray }?.asJsonArray
+        } catch (error: Exception) {
+            return EngineResult.Failure(
+                EngineErrorCode.PARSE,
+                "$runtimeName collection result is not valid JSON",
+                error,
+            )
+        } ?: return EngineResult.Failure(
+            EngineErrorCode.UNSUPPORTED_RULE,
+            "$runtimeName collection result must be a JSON array in the bounded string adapter",
+        )
+        return EngineResult.Success(
+            array.mapNotNull { item ->
+                when {
+                    item.isJsonNull -> null
+                    item.isJsonPrimitive -> item.asString
+                    else -> item.toString()
+                }
+            },
+        )
+    }
+
     private fun isStaticSourceRule(rule: ParsedLegadoSourceRule): Boolean =
         rule.putValues.isEmpty() &&
             rule.parts.all { it.kind == LegadoRulePartKind.LITERAL } &&
             rule.replaceRegex.isEmpty() &&
             rule.replacement.isEmpty() &&
+            !rule.hasReplacementSuffix &&
             rule.replacementTail.isEmpty() &&
             !rule.replaceFirst &&
             rule.mode !in setOf(LegadoRuleMode.JS, LegadoRuleMode.REGEX, LegadoRuleMode.WEB_JS)
