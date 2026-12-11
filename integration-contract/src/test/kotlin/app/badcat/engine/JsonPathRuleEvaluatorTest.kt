@@ -98,4 +98,60 @@ class JsonPathRuleEvaluatorTest {
         val result = JsonPathRuleEvaluator.evaluate(document, "$.books[")
         assertIs<EngineResult.Failure>(result)
     }
+
+    @Test
+    fun interpolatesBalancedEmbeddedJsonPathValuesInsideScalarTextRules() {
+        val source = SourceDocument(
+            "https://example.test/book.json",
+            """{"book":{"title":"Alpha","author":"Writer"}}""",
+            contentType = "application/json",
+        )
+        val result = JsonPathRuleEvaluator.evaluate(
+            source,
+            "Book: {$.book.title} by {$.book.author}",
+        )
+        assertEquals(
+            listOf("Book: Alpha by Writer"),
+            assertIs<EngineResult.Success<List<String>>>(result).value,
+        )
+    }
+
+    @Test
+    fun embeddedJsonPathInterpolationSupportsNestedJsonPathFilters() {
+        val source = SourceDocument(
+            "https://example.test/books.json",
+            """{"books":[{"name":"Alpha"},{"name":"Beta"}]}""",
+            contentType = "application/json",
+        )
+        val result = JsonPathRuleEvaluator.evaluate(
+            source,
+            "Selected: {$.books[?(@.name == 'Beta')].name}",
+        )
+        assertEquals(
+            listOf("Selected: Beta"),
+            assertIs<EngineResult.Success<List<String>>>(result).value,
+        )
+    }
+
+    @Test
+    fun unresolvedEmbeddedJsonPathDoesNotSilentlyInventAValue() {
+        val result = JsonPathRuleEvaluator.evaluate(
+            document,
+            "Missing: {$.books[99].name}",
+        )
+        assertIs<EngineResult.Failure>(result)
+    }
+
+    @Test
+    fun embeddedJsonPathInterpolationWorksInsideCombinedSelectorBranches() {
+        val result = JsonPathRuleEvaluator.evaluate(
+            document,
+            "{\$.books[0].name} && {\$.books[1].name}",
+        )
+        assertEquals(
+            listOf("Alpha", "Beta"),
+            assertIs<EngineResult.Success<List<String>>>(result).value,
+        )
+    }
+
 }
