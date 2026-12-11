@@ -82,7 +82,7 @@ object LegadoJsonPathResultAdapter {
         when (val raw = readRaw(payload, expression)) {
             is EngineResult.Failure -> EngineResult.Success(emptyList())
             is EngineResult.Success -> EngineResult.Success(
-                (raw.value as? List<*>)?.toList().orEmpty(),
+                if (raw.value is List<*>) ArrayList<Any?>(raw.value) else emptyList(),
             )
         }
 }
