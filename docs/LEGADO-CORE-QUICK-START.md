@@ -17,8 +17,8 @@
 - 唯一开发分支：`main`。
 - main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取；不在长期清单里硬编码 SHA，避免清单提交后立刻过期。
 - 固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。不得静默升级。
-- 第三类最新登记：0868；登记范围 0601–0868，共 268 条，剩余 0 条。
-- 第一阶段——官方上游模型与无损序列化：已完成正式验收。Run #32（ID `48662230003`，attempt 2，SHA `20d20e29`）完整成功；集成契约 524/524、Room JVM 15/15、Android Room Instrumentation 65/65，均 0 failures/errors/skipped；Rhino 固定依赖/扩展源码校验、KSP/schema export、Instrumentation 编译成功，artifact 中存在 `LegadoCoreDatabase/1.json`。这次运行覆盖 `20d20e2` 的嵌套 ReadConfig typed/raw 同步修复。当前进入第 2 阶段：完整 AnalyzeRule / AnalyzeUrl；0857 已新增 callback-driven SourceRule preparer 与首次替换适配，0858 补齐混合运算符顺序和捕获组边界，0859 已接入受控 scalar/collection dispatcher；JS/WebJS 仍依赖宿主回调，collection Regex 捕获行已由独立二维结果 API 补齐；CSS direct-mode/raw href/src 与 JSONPath 内嵌规则已补齐；0867 修复 CSS collection 组合分支错误传播；0868 对齐 JSONPath collection 列表/null 语义，仍未接生产宿主、未接生产 Rhino。
+- 第三类最新登记：0869；登记范围 0601–0869，共 269 条，剩余 0 条。
+- 第一阶段——官方上游模型与无损序列化：已完成正式验收。Run #32（ID `48662230003`，attempt 2，SHA `20d20e29`）完整成功；集成契约 524/524、Room JVM 15/15、Android Room Instrumentation 65/65，均 0 failures/errors/skipped；Rhino 固定依赖/扩展源码校验、KSP/schema export、Instrumentation 编译成功，artifact 中存在 `LegadoCoreDatabase/1.json`。这次运行覆盖 `20d20e2` 的嵌套 ReadConfig typed/raw 同步修复。当前进入第 2 阶段：完整 AnalyzeRule / AnalyzeUrl；0857 已新增 callback-driven SourceRule preparer 与首次替换适配，0858 补齐混合运算符顺序和捕获组边界，0859 已接入受控 scalar/collection dispatcher；JS/WebJS 仍依赖宿主回调，collection Regex 捕获行已由独立二维结果 API 补齐；CSS direct-mode/raw href/src 与 JSONPath 内嵌规则已补齐；0867 修复 CSS collection 组合分支错误传播；0868 对齐 JSONPath collection 列表/null 语义；0869 对齐 XPath XML/HTML 解析上下文与表格片段包装。仍未接生产宿主、未接生产 Rhino。
 - 迁移边界：当前实际执行的旧数据迁移仅覆盖 `legado-book-sources.json`（AtomicFile）；Badcat 收藏/文件夹/阅读进度/书签/阅读历史仍未迁移。原版应用的 `/data/data/com.hhm.verticalsearch/` 与 `hhmss.db` 不属于本项目迁移输入，继续只读保护，不直接访问或改写。
 
 ## 六阶段开发顺序（不可跳序）
@@ -34,6 +34,7 @@
 
 ## 当前实施状态
 
+- **0869（第二阶段 XPath 解析上下文与 collection 回归）：** 对照固定上游 `AnalyzeByXPath.strToJXDocument`，补齐 XML 声明触发 XML parser、HTML 使用 Legado `SourceHtmlParser` TagSet、`</td>`/`</tr>`/`</tbody>` 片段补齐 table/tr 外壳；新增 XML 大小写敏感、td 片段和 collection 顺序/重复/错误传播 3 项 XPath 测试源码。collection adapter 仍将 JXNode 转为字符串，尚未复现上游 `getElements()` 原始节点对象返回；未执行测试。
 - **0868（第二阶段 JSONPath collection 列表语义）：** 对齐固定上游 `AnalyzeByJSonPath.getList()`：collection 只接受列表结果，不把单对象/标量包装成单元素列表；保留列表中的 null 槽位与重复项，输出边界将 null 表示为 `null`，`%%` 交错仍按上游跳过 null。新增 2 项 JSONPath evaluator 回归测试源码，未执行。
 - **0867（第二阶段 CSS collection 错误传播）：** 集合选择器改用结果感知组合执行；`&&`/`%%` 任一分支解析失败会向上传递 Failure，`||` 仍允许后续有效分支 fallback。新增 CSS evaluator 1 项回归测试，覆盖拼接/交错失败传播及 fallback；未执行测试。
 - **0866（第二阶段 AnalyzeUrl 元数据贯通）：** 将 origin/serverID 从 LegadoResolvedUrl 继续传递至 SourceHttpRequest，供上层来源/WebDAV 解析使用，不映射为 HTTP header/body。新增 factory 传播测试源码；未执行测试。
@@ -168,4 +169,4 @@
 
 继续第 2 阶段，不进入 Rhino/BaseSource。0861 已修正 @CSS direct selector 模式与 SourceRule href/src 原始属性值/去重边界；0862 已补 JSONPath 内嵌规则插值、组合分支和空字符串保序；0863 对齐 JSONPath collection primitive 与复合对象输出；0864 对齐 CSS SourceRule 的 value suffix 必需边界。现有 scalar/string 与 collection-root dispatcher 仍是受控适配层；JS/WebJS 尚未连接生产 Rhino/WebView，多段 collection、collection makeUp token/替换后缀仍 fail-closed。所有新增测试源码未执行。
 
-0868 已对齐 JSONPath collection 列表/null 语义。下一批核对 XPath collection 节点类型、XML/HTML 解析上下文、顺序/去重与错误传播，再继续 AnalyzeUrl 的 isUrl 绝对化、URL/options/headers 构造。不得启动 CI、构建 APK 或使用服务器；原版 APK 和数据保持只读。
+0869 已对齐 XPath 字符串输入的 XML/HTML 解析上下文和表格片段包装；collection 的 JXNode 原始对象/字符串转换边界仍需核对。下一批先确认上游 JXNode collection 节点类型与消费者转换，再继续 AnalyzeUrl 的 isUrl 绝对化、URL/options/headers 构造。不得启动 CI、构建 APK 或使用服务器；原版 APK 和数据保持只读。
