@@ -6,7 +6,7 @@
 
 - **第一阶段（官方上游模型与无损序列化）：已正式验收通过。** Run #32 attempt 2（Actions ID `48662230003`，SHA `20d20e29afc6af4f02b56c44b626ce83705cb668`）完整成功；artifact XML 核验集成契约 524/524、Room JVM 15/15、Android Room Instrumentation 65/65，均 0 failures/errors/skipped；固定 Rhino artifact/扩展源码校验、KSP/schema export、Instrumentation 编译成功，生成 `LegadoCoreDatabase/1.json`。Run #31 也在前一修复 SHA `8b4d32b` 通过；Run #32 证明后续嵌套 ReadConfig typed/raw 同步修复也通过。
 
-- 当前主线：补齐 Legado 核心，严格按六阶段顺序推进；当前为第 2 阶段 AnalyzeRule / AnalyzeUrl。第三类登记至 0922（0601–0922 共 322 条）。0921 补齐 scalar HTML entity unescape；0922 补齐 AnalyzeUrl type 二进制响应、原始 response bytes 保留与 base64 data URI 内联解码；新增 7 项回归测试源码，未执行。第二阶段所有测试源码仍未执行，不能视为通过；生产 Rhino/WebView/BaseSource 仍按阶段门禁延后。
+- 当前主线：补齐 Legado 核心，严格按六阶段顺序推进；当前为第 2 阶段 AnalyzeRule / AnalyzeUrl。第三类登记至 0923（0601–0923 共 323 条）。0921 补齐 scalar HTML entity unescape；0922 补齐 AnalyzeUrl type 二进制响应、原始 response bytes 保留与 base64 data URI 内联解码；0923 修正 type+HEAD 请求方法与固定上游一致，新增 1 项 factory 测试源码；第二阶段测试源码均未执行。第二阶段所有测试源码仍未执行，不能视为通过；生产 Rhino/WebView/BaseSource 仍按阶段门禁延后。
 - main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取。第三类登记范围 0601–0922，共 322 条；第一阶段已通过 Run #32 attempt 2 正式验收，第二阶段 SourceRule parser、静态 selector dispatcher、collection-root、组合分支、动态预处理及受控执行链已登记，详见最新日期记录。
 - 0704 nested AJAX child bindings 已实现：source-specific jsLib/crypto shared scope、每阶段独立 child ScriptBindings、source shared-global handle、调用者 lexical/rule-scope 隔离、jsLib hash 失效处理及 timeout-bound initialization。仍未 Gradle 编译/执行。
 - Run #5362（ID `48439854707`）失败于 app:compileDebugKotlin，实际 bounded Rhino host tests 未执行；已修复 EngineResult import 和 resolved.js smart cast，但修复后尚未重新验证。APK/live probes skipped。
@@ -31,6 +31,12 @@
 - **0903（第二阶段 NativeObject 参数数量与 host callback 边界）：** 对照固定上游 `330e606c` 的 `SourceRule.getParamSize() == ruleParam.size`、`makeUpRule` 逆序展开和 `getString/getStringList` 分支，确认 NativeObject 先 put→makeUpRule，再按 JS→JSON→paramCount>1→属性读取分派；新增参数数量矩阵测试，验证多参数规则返回展开文本而不触发属性读取。为 NativeObject 的 makeUpRule、JS、JSONPath、property host callbacks 增加异常转 typed Failure 的保护，并保持 CancellationException 原样传播；新增 6 项测试源码，initial payload adapter 测试累计 16 项。未运行 Gradle/单元测试/CI，生产 Rhino host 仍未接线。
 
 - **0902（第二阶段 NativeObject / LinkedTreeMap 初始 payload 快捷分支）：** 为 `SourceDocument` 增加可选、显式分类的 `LegadoInitialPayload`。Gson `LinkedTreeMap` 只按第一条 SourceRule key 直接取值，严格跳过 @put、makeUpRule、selector 和 replacement；固定 Rhino `NativeObject` 通过明确的 property / JSONPath host callbacks 保留 raw object identity，并按上游顺序执行 @put、makeUpRule、JS/JSON/直接属性分支及 replacement。scalar getString 与 list getStringList 均实现；scalar URL 保留 baseUrl/redirectUrl 空值回退与绝对化，URL list 保留逐项绝对化和去重。dispatcher 已接 scalar string、scalar URL、URL-list 入口；无显式 payload 时 fail-closed，普通 Map 不自动分类。新增 10 项测试源码，覆盖类型识别、LinkedTreeMap 快捷分支、NativeObject 原始对象传递、list/URL 语义及 fail-closed。仅静态检查，未运行 Gradle、单元测试或 CI；生产 Rhino host 尚未接线。
+
+## 2026-12-12 第二阶段 AnalyzeUrl type 请求方法语义（0923）
+
+- 对照固定上游 `AnalyzeUrl.getStrResponseAwait(type != null)`：type 分支直接调用 `getByteArrayAwait()`，其 HTTP 路径调用 `getResponseAwait()`；该方法只对 `RequestMethod.POST` 发 POST，其余方法（包含 HEAD）都走 GET。此前本地 `SourceRequestFactory` 对 type+HEAD 沿用普通文本 HEAD，产生方法不一致。
+- 修正为仅当 `type != null` 且请求方法为 HEAD 时映射 GET；普通文本 HEAD 保持 HEAD。新增 1 项 factory 回归测试，验证 binary HEAD→GET、ordinary HEAD→HEAD；`SourceRequestFactoryTest` 当前 22 项。
+- 仅静态上游对照与源码检查；未运行 Gradle/单元测试/CI，不能记为验证通过。未启动/取消 CI、未构建 APK、未使用服务器，原版 APK/数据保持只读。
 
 ## 2026-12-12 第二阶段 AnalyzeUrl type 二进制响应与 base64 data URI（0922）
 
