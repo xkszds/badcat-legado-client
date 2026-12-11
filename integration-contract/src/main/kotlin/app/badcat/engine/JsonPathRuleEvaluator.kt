@@ -21,7 +21,7 @@ object JsonPathRuleEvaluator {
             return evaluateCollectionPath(document, directRule)
         }
         return try {
-            RuleCombinationEvaluator.evaluateNestedResult<Any?>(raw) { branch ->
+            when (val combined = RuleCombinationEvaluator.evaluateNestedResult<Any?>(raw) { branch ->
                 val rule = branch.trim().let {
                     when {
                         it.startsWith("@jsonpath:", true) -> it.substringAfter(':').trim()
@@ -53,6 +53,11 @@ object JsonPathRuleEvaluator {
                         )
                     }
                 }
+            }) {
+                is EngineResult.Failure -> combined
+                is EngineResult.Success -> EngineResult.Success(
+                    combined.value.map(::collectionValueToString),
+                )
             }
         } catch (error: Exception) {
             EngineResult.Failure(
@@ -95,7 +100,7 @@ object JsonPathRuleEvaluator {
      * independent JSON fragments for the next per-item rule stage.
      */
     private fun collectionValueToString(value: Any?): String = when (value) {
-        null -> ""
+        null -> "null"
         is String, is Number, is Boolean -> value.toString()
         else -> Gson().toJson(normalizeJsonValue(value))
     }
