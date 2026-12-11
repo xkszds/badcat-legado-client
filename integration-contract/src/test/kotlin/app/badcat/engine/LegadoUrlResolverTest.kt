@@ -456,4 +456,16 @@ class LegadoUrlResolverTest {
         assertEquals("null", resolved.headers["X-Null"])
     }
 
+    @Test
+    fun retainsRawQueryForUrlOptionJsWhileKeepingTransportUrlEncoded() {
+        val resolved = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
+            LegadoUrlResolver.resolve(
+                "https://example.com/",
+                """/search?q=中文 x, {"charset":"GBK","js":"url"}""",
+            ),
+        ).value
+        assertEquals("https://example.com/search?q=%D6%D0%CE%C4%20x", resolved.url)
+        assertEquals("https://example.com/search?q=中文 x", resolved.urlForScript)
+    }
+
 }
