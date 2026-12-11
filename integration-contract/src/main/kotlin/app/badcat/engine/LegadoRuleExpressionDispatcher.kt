@@ -139,6 +139,42 @@ object LegadoRuleExpressionDispatcher {
         return EngineResult.Success(current?.toString().orEmpty())
     }
 
+    /**
+     * Type-preserving XPath collection entry point for consumers that need
+     * the original JsoupXpath node values (Element/String/Number/Boolean/Date).
+     * This intentionally rejects mixed CSS/JSON/Regex branches instead of
+     * coercing unlike selector result types into strings.
+     */
+    fun evaluateSourceRuleXPathNodes(
+        document: SourceDocument,
+        sourceRule: String,
+        contentIsJson: Boolean = false,
+    ): EngineResult<List<org.seimicrawler.xpath.JXNode>> {
+        val segments = LegadoSourceRuleParser.splitSourceRule(
+            sourceRule,
+            allInOne = true,
+            contentIsJson = contentIsJson,
+        )
+        if (segments.isEmpty()) return EngineResult.Success(emptyList())
+        if (segments.size != 1) {
+            return unsupportedSourceRule("Multi-segment XPath collection requires the full AnalyzeRule object pipeline")
+        }
+        val root = segments.single()
+        if (!isStaticSourceRule(root)) {
+            return unsupportedSourceRule("Dynamic XPath collection requires the full AnalyzeRule object pipeline")
+        }
+        return RuleCombinationEvaluator.evaluateNestedResult(root.rule) { branch ->
+            when (val resolved = resolveStaticSourceRuleLeaf(branch, root.mode, contentIsJson)) {
+                is EngineResult.Failure -> resolved
+                is EngineResult.Success -> if (resolved.value.type == SelectorRuleType.XPATH) {
+                    XPathRuleEvaluator.evaluateNodes(document, resolved.value.expression)
+                } else {
+                    unsupportedSourceRule("Type-preserving collection API accepts XPath branches only")
+                }
+            }
+        }
+    }
+
     /** Evaluate collection-root SourceRule semantics branch-by-branch. */
     fun evaluateSourceRuleElements(
         document: SourceDocument,
