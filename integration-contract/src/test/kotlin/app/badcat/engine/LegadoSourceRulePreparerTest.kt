@@ -8,12 +8,17 @@ class LegadoSourceRulePreparerTest {
 
     private open class Context : LegadoSourceRuleContext {
         val variables = linkedMapOf<String, String>()
+        val evaluationOrder = mutableListOf<String>()
         override fun getVariable(name: String): String = variables[name].orEmpty()
         override fun putVariable(name: String, value: String) { variables[name] = value }
-        override fun evaluateNestedRule(rule: String, content: Any?): EngineResult<String> =
-            EngineResult.Success(if (rule == "nextPage") "3" else "nested:$rule")
-        override fun evaluateJavaScript(script: String, content: Any?): EngineResult<String> =
-            EngineResult.Success("js:$script")
+        override fun evaluateNestedRule(rule: String, content: Any?): EngineResult<String> {
+            evaluationOrder += "rule:$rule"
+            return EngineResult.Success(if (rule == "nextPage") "3" else "nested:$rule")
+        }
+        override fun evaluateJavaScript(script: String, content: Any?): EngineResult<String> {
+            evaluationOrder += "js:$script"
+            return EngineResult.Success("js:$script")
+        }
     }
 
     @Test
@@ -142,12 +147,45 @@ class LegadoSourceRulePreparerTest {
 
 
     @Test
-    fun recognizesSingleSlashXPathAsAnEmbeddedRuleReference() {
-        val parsed = LegadoSourceRuleParser.parseSingle("{{/html/body/h1/text()}}")
-        val prepared = assertIs<EngineResult.Success<PreparedLegadoSourceRule>>(
-            LegadoSourceRulePreparer.prepare(parsed, "<h1>Title</h1>", Context()),
-        ).value
-        assertEquals("nested:/html/body/h1/text()", prepared.expression)
+    fun onlyPinnedRulePrefixesDispatchEmbeddedExpressionsAsNestedRules() {
+        val context = Context()
+        val singleSlash = LegadoSourceRulePreparer.prepare(
+            LegadoSourceRuleParser.parseSingle("{{/html/body/h1/text()}}"),
+            "<h1>Title</h1>",
+            context,
+        )
+        assertEquals(
+            "js:/html/body/h1/text()",
+            assertIs<EngineResult.Success<PreparedLegadoSourceRule>>(singleSlash).value.expression,
+        )
+
+        val doubleSlash = LegadoSourceRulePreparer.prepare(
+            LegadoSourceRuleParser.parseSingle("{{//html/body/h1/text()}}"),
+            "<h1>Title</h1>",
+            context,
+        )
+        assertEquals(
+            "nested://html/body/h1/text()",
+            assertIs<EngineResult.Success<PreparedLegadoSourceRule>>(doubleSlash).value.expression,
+        )
+    }
+
+    @Test
+    fun evaluatesDynamicPartsInReverseSideEffectOrderButPreservesTheirTextOrder() {
+        val context = Context()
+        val prepared = LegadoSourceRulePreparer.prepare(
+            LegadoSourceRuleParser.parseSingle("{{first}}-{{second}}-@get:{saved}"),
+            "<h1>Title</h1>",
+            context.apply { variables["saved"] = "value" },
+        )
+        assertEquals(
+            "js:first-js:second-value",
+            assertIs<EngineResult.Success<PreparedLegadoSourceRule>>(prepared).value.expression,
+        )
+        assertEquals(
+            listOf("js:second", "js:first"),
+            context.evaluationOrder,
+        )
     }
 
 }
