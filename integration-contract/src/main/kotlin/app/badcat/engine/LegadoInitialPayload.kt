@@ -119,14 +119,14 @@ object LegadoInitialPayloadEvaluator {
         contentIsJson: Boolean = false,
         isUrl: Boolean = false,
         redirectUrl: URL? = null,
-    ): EngineResult<List<Any?>> {
+    ): EngineResult<List<Any?>?> {
         val initial = document.initialPayload ?: return unsupported(
             "SourceDocument has no explicitly classified initial payload",
         )
         val first = LegadoSourceRuleParser.splitSourceRule(
             sourceRule,
             contentIsJson = contentIsJson,
-        ).firstOrNull() ?: return EngineResult.Success(emptyList())
+        ).firstOrNull() ?: return EngineResult.Success(null)
 
         val result: Any? = when (initial) {
             is LegadoInitialPayload.LinkedTreeMapPayload -> initial.value[first.rule]
@@ -190,11 +190,11 @@ object LegadoInitialPayloadEvaluator {
             }
         }
 
-        if (result == null) return EngineResult.Success(emptyList())
+        if (result == null) return EngineResult.Success(null)
         val values: List<Any?> = when (result) {
             is String -> result.split("\n")
             is List<*> -> result
-            else -> emptyList()
+            else -> if (isUrl) emptyList() else return EngineResult.Success(null)
         }
         return if (isUrl) {
             EngineResult.Success(LegadoAnalyzeRuleUrl.resolveListResults(values, redirectUrl))
