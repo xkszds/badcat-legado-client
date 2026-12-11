@@ -27,7 +27,7 @@ class LegadoJsonPathResultAdapterTest {
         val payload = """{"items":[1,true,null,{"name":"A"}],"count":7,"empty":null}"""
 
         assertEquals(
-            "1\ntrue\nnull\n{name=A}",
+            "1\ntrue\nnull\n{\"name\":\"A\"}",
             assertIs<EngineResult.Success<String>>(
                 LegadoJsonPathResultAdapter.getString(payload, "$.items"),
             ).value,
