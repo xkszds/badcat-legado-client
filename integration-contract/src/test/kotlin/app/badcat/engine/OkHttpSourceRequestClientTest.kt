@@ -815,4 +815,67 @@ class OkHttpSourceRequestClientTest {
         }
     }
 
+
+    @Test
+    fun authenticatedSocks5HandshakeIsBoundedByConnectTimeout() = runBlocking {
+        val proxyServer = ServerSocket(0)
+        val connectRequestReceived = CountDownLatch(1)
+        val proxyDisconnected = CountDownLatch(1)
+        val serverThread = thread(isDaemon = true) {
+            try {
+                proxyServer.accept().use { socket ->
+                    val input = DataInputStream(socket.getInputStream())
+                    val output = socket.getOutputStream()
+                    val greeting = ByteArray(3)
+                    input.readFully(greeting)
+                    output.write(byteArrayOf(0x05, 0x02))
+                    output.flush()
+                    val authHeader = ByteArray(2)
+                    input.readFully(authHeader)
+                    val username = ByteArray(authHeader[1].toInt() and 0xff)
+                    input.readFully(username)
+                    val password = ByteArray(input.readUnsignedByte())
+                    input.readFully(password)
+                    output.write(byteArrayOf(0x01, 0x00))
+                    output.flush()
+                    val connectHeader = ByteArray(4)
+                    input.readFully(connectHeader)
+                    val addressLength = when (connectHeader[3].toInt() and 0xff) {
+                        0x01 -> 4
+                        0x03 -> input.readUnsignedByte()
+                        0x04 -> 16
+                        else -> error("Unexpected SOCKS5 address type")
+                    }
+                    input.readFully(ByteArray(addressLength))
+                    input.readUnsignedShort()
+                    connectRequestReceived.countDown()
+                    if (input.read() == -1) proxyDisconnected.countDown()
+                }
+            } catch (_: IOException) {
+                proxyDisconnected.countDown()
+            }
+        }
+        try {
+            val result = OkHttpSourceRequestClient(connectTimeoutSeconds = 1).execute(
+                SourceHttpRequest(
+                    sourceId = "socks5-timeout-fixture",
+                    url = "http://reader.example/timeout",
+                    proxy = LegadoProxyConfig(
+                        LegadoProxyProtocol.SOCKS5,
+                        "127.0.0.1",
+                        proxyServer.localPort,
+                        LegadoProxyCredentials("user", "pass"),
+                    ),
+                    useCookieJar = false,
+                ),
+            )
+            assertEquals(EngineErrorCode.NETWORK, assertIs<EngineResult.Failure>(result).code)
+            assertTrue(connectRequestReceived.await(1, TimeUnit.SECONDS))
+            assertTrue(proxyDisconnected.await(2, TimeUnit.SECONDS))
+        } finally {
+            proxyServer.close()
+            serverThread.join(2_000)
+        }
+    }
+
 }
