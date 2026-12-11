@@ -310,12 +310,12 @@ object LegadoRegexElementEvaluator {
                 EngineResult.Success("")
             } else {
                 val matchedText = matcher.group()
-                replace(
-                    input = matchedText,
-                    expression = expression,
-                    replacement = replacement,
-                    replaceFirst = true,
-                )
+                val replaced = try {
+                    pattern.matcher(matchedText).replaceFirst(replacement)
+                } catch (_: Exception) {
+                    replacement
+                }
+                EngineResult.Success(replaced)
             }
         } catch (timeout: RegexDeadlineExceeded) {
             EngineResult.Failure(
