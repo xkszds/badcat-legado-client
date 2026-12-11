@@ -6,6 +6,7 @@ import okhttp3.EventListener
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertContentEquals
 import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.Dispatchers
@@ -384,6 +385,99 @@ class OkHttpSourceRequestClientTest {
             server.close()
             serverThread.join(2_000)
         }
+    }
+
+    @Test
+    fun typeResponseReturnsLowercaseHexAndRetainsOriginalHttpBytes() = runBlocking {
+        val payload = byteArrayOf(0x00, 0x0f, 0x7f, 0x80.toByte(), 0xff.toByte())
+        val server = ServerSocket(0)
+        val serverThread = thread(isDaemon = true) {
+            server.accept().use { socket ->
+                val reader = socket.getInputStream().bufferedReader(StandardCharsets.US_ASCII)
+                while (reader.readLine()?.isNotEmpty() == true) Unit
+                val output = socket.getOutputStream()
+                output.write(
+                    "HTTP/1.1 200 OK\\r\\nContent-Type: application/octet-stream\\r\\nContent-Length: ${payload.size}\\r\\nConnection: close\\r\\n\\r\\n"
+                        .toByteArray(StandardCharsets.US_ASCII),
+                )
+                output.write(payload)
+                output.flush()
+            }
+        }
+        try {
+            val result = OkHttpSourceRequestClient().execute(
+                SourceHttpRequest(
+                    sourceId = "type-byte-fixture",
+                    url = "http://127.0.0.1:${server.localPort}/binary",
+                    type = "image",
+                    useCookieJar = false,
+                ),
+            )
+            val response = assertIs<EngineResult.Success<SourceHttpResponse>>(result).value
+            assertEquals("000f7f80ff", response.body)
+            assertContentEquals(payload, response.bodyBytes)
+            assertEquals("application/octet-stream", response.contentType)
+            serverThread.join(2_000)
+        } finally {
+            server.close()
+            serverThread.join(2_000)
+        }
+    }
+
+    @Test
+    fun ordinaryTextResponseKeepsDecodedTextAndOriginalBytes() = runBlocking {
+        val payload = "猫".toByteArray(StandardCharsets.UTF_8)
+        val server = ServerSocket(0)
+        val serverThread = thread(isDaemon = true) {
+            server.accept().use { socket ->
+                val reader = socket.getInputStream().bufferedReader(StandardCharsets.US_ASCII)
+                while (reader.readLine()?.isNotEmpty() == true) Unit
+                val output = socket.getOutputStream()
+                output.write(
+                    "HTTP/1.1 200 OK\\r\\nContent-Type: text/plain; charset=utf-8\\r\\nContent-Length: ${payload.size}\\r\\nConnection: close\\r\\n\\r\\n"
+                        .toByteArray(StandardCharsets.US_ASCII),
+                )
+                output.write(payload)
+                output.flush()
+            }
+        }
+        try {
+            val response = assertIs<EngineResult.Success<SourceHttpResponse>>(
+                OkHttpSourceRequestClient().execute(
+                    SourceHttpRequest(
+                        sourceId = "text-byte-fixture",
+                        url = "http://127.0.0.1:${server.localPort}/text",
+                        useCookieJar = false,
+                    ),
+                ),
+            ).value
+            assertEquals("猫", response.body)
+            assertContentEquals(payload, response.bodyBytes)
+            serverThread.join(2_000)
+        } finally {
+            server.close()
+            serverThread.join(2_000)
+        }
+    }
+
+    @Test
+    fun base64DataUriDecodesInlineAndEnforcesResponseSizeLimit() = runBlocking {
+        val request = SourceHttpRequest(
+            sourceId = "data-uri-fixture",
+            url = "data:application/octet-stream;base64,AAEC/w==",
+            type = "image",
+            useCookieJar = false,
+        )
+        val response = assertIs<EngineResult.Success<SourceHttpResponse>>(
+            OkHttpSourceRequestClient().execute(request),
+        ).value
+        val expected = byteArrayOf(0x00, 0x01, 0x02, 0xff.toByte())
+        assertEquals("000102ff", response.body)
+        assertContentEquals(expected, response.bodyBytes)
+        assertEquals("application/octet-stream", response.contentType)
+
+        val tooLarge = OkHttpSourceRequestClient(maxResponseBytes = 3).execute(request)
+        assertIs<EngineResult.Failure>(tooLarge)
     }
 
 }
