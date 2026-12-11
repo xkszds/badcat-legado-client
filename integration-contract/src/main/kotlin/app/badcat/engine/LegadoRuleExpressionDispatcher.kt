@@ -26,6 +26,7 @@ object LegadoRuleExpressionDispatcher {
         contentIsJson: Boolean = false,
     ): EngineResult<ResolvedLegadoRuleExpression> {
         val segments = LegadoSourceRuleParser.splitSourceRule(sourceRule, contentIsJson = contentIsJson)
+        if (segments.isEmpty()) return EngineResult.Success(emptyList())
         if (segments.size != 1) {
             return unsupportedSourceRule("Multi-segment SourceRule requires the complete AnalyzeRule runtime")
         }
@@ -144,7 +145,12 @@ object LegadoRuleExpressionDispatcher {
         sourceRule: String,
         contentIsJson: Boolean = false,
     ): EngineResult<List<String>> {
-        val segments = LegadoSourceRuleParser.splitSourceRule(sourceRule, contentIsJson = contentIsJson)
+        val segments = LegadoSourceRuleParser.splitSourceRule(
+            sourceRule,
+            allInOne = true,
+            contentIsJson = contentIsJson,
+        )
+        if (segments.isEmpty()) return EngineResult.Success(emptyList())
         if (segments.size != 1) {
             return unsupportedSourceRule("Multi-segment SourceRule requires the complete AnalyzeRule runtime")
         }
