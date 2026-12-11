@@ -39,6 +39,8 @@ object SourceRequestFactory {
         followRedirects = resolved.followRedirects,
         retryCount = resolved.retryCount,
         responseCharset = resolved.charset,
+        origin = resolved.origin,
+        serverId = resolved.serverId,
     )
 
     private fun createRequest(
