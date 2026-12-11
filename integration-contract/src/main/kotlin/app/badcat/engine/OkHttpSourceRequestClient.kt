@@ -57,7 +57,7 @@ class OkHttpSourceRequestClient(
         return try {
             val client = clientFor(request)
             val builder = Request.Builder().url(request.url)
-            request.headers.forEach { (name, value) -> builder.header(name, value) }
+            request.headers.forEach { (name, value) -> builder.addHeader(name, value) }
 
             val method = request.method.uppercase()
             val requestBody = request.body?.let { body ->
