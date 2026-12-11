@@ -6,7 +6,22 @@ package app.badcat.engine
  * outside the syntax/parser layer.
  */
 interface LegadoSourceRuleContext {
+    /**
+     * Resolve @get using the pinned AnalyzeRule.get precedence:
+     * local binding (an explicitly present empty value wins), then bookName/title
+     * special values when their owner exists, then the first non-empty value from
+     * chapter, book, ruleData, and source; otherwise return an empty string.
+     *
+     * This is a host-owned contract. The preparer must not invent book/chapter/
+     * source owners or reinterpret an empty result as a missing binding.
+     */
     fun getVariable(name: String): String
+
+    /**
+     * Store @put using the pinned AnalyzeRule.put owner precedence:
+     * first available chapter, then book, ruleData, and source. The runtime host
+     * owns those objects and must implement the first-available-owner behavior.
+     */
     fun putVariable(name: String, value: String)
     fun evaluateNestedRule(rule: String, content: Any?): EngineResult<String>
     fun evaluateJavaScript(script: String, content: Any?): EngineResult<String>
