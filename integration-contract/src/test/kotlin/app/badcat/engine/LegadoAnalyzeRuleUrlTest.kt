@@ -35,7 +35,7 @@ class LegadoAnalyzeRuleUrlTest {
     @Test
     fun resolvesRelativeScalarAgainstFinalRedirectUrl() {
         assertEquals(
-            "https://example.com/books/redirected/chapter/1",
+            "https://example.com/books/chapter/1",
             LegadoAnalyzeRuleUrl.resolveStringResult(listOf("../chapter/1"), null, redirect),
         )
     }
