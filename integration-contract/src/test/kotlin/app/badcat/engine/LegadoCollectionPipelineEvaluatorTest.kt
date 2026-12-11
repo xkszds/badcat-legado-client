@@ -300,4 +300,98 @@ class LegadoCollectionPipelineEvaluatorTest {
         assertEquals("From JSON", (values.single() as org.jsoup.nodes.Element).text())
     }
 
+
+    @Test
+    fun appliesCssFallbackAndInterleaveInsideCollectionMode() {
+        val document = SourceDocument(
+            url = "https://example.test/books",
+            body = """<div class="a">A1</div><div class="a">A2</div><div class="b">B1</div>""",
+        )
+
+        val fallback = LegadoCollectionPipelineEvaluator.evaluate(
+            document,
+            "@CSS: div.missing || div.a",
+            TestContext(),
+        )
+        val fallbackValues = assertIs<EngineResult.Success<List<Any>>>(fallback).value
+        assertEquals(listOf("A1", "A2"), fallbackValues.map { (it as org.jsoup.nodes.Element).text() })
+
+        val interleaved = LegadoCollectionPipelineEvaluator.evaluate(
+            document,
+            "@CSS: div.a %% div.b",
+            TestContext(),
+        )
+        val interleavedValues = assertIs<EngineResult.Success<List<Any>>>(interleaved).value
+        assertEquals(listOf("A1", "B1", "A2"), interleavedValues.map { (it as org.jsoup.nodes.Element).text() })
+    }
+
+    @Test
+    fun appliesXPathFallbackAndInterleaveInsideCollectionMode() {
+        val document = SourceDocument(
+            url = "https://example.test/books",
+            body = """<div class="a">A1</div><div class="a">A2</div><div class="b">B1</div>""",
+        )
+
+        val fallback = LegadoCollectionPipelineEvaluator.evaluate(
+            document,
+            "@XPath: //div[@class='missing'] || //div[@class='a']",
+            TestContext(),
+        )
+        val fallbackValues = assertIs<EngineResult.Success<List<Any>>>(fallback).value
+        assertEquals(listOf("A1", "A2"), fallbackValues.map { (it as org.seimicrawler.xpath.JXNode).asElement().text() })
+
+        val interleaved = LegadoCollectionPipelineEvaluator.evaluate(
+            document,
+            "@XPath: //div[@class='a'] %% //div[@class='b']",
+            TestContext(),
+        )
+        val interleavedValues = assertIs<EngineResult.Success<List<Any>>>(interleaved).value
+        assertEquals(listOf("A1", "B1", "A2"), interleavedValues.map {
+            (it as org.seimicrawler.xpath.JXNode).asElement().text()
+        })
+    }
+
+    @Test
+    fun appliesJsonPathFallbackAndInterleaveInsideCollectionMode() {
+        val document = SourceDocument(
+            url = "https://example.test/books",
+            body = """{"a":[1,2],"b":[3]}""",
+            contentType = "application/json",
+        )
+
+        val fallback = LegadoCollectionPipelineEvaluator.evaluate(
+            document,
+            "$.missing || $.a",
+            TestContext(),
+            contentIsJson = true,
+        )
+        assertEquals(listOf(1, 2), assertIs<EngineResult.Success<List<Any>>>(fallback).value)
+
+        val interleaved = LegadoCollectionPipelineEvaluator.evaluate(
+            document,
+            "$.a %% $.b",
+            TestContext(),
+            contentIsJson = true,
+        )
+        assertEquals(listOf(1, 3, 2), assertIs<EngineResult.Success<List<Any>>>(interleaved).value)
+    }
+
+    @Test
+    fun appliesRegexCollectionAndChainedExtractionStagesWithoutTreatingThemAsListOperators() {
+        val document = SourceDocument(
+            url = "https://example.test/books",
+            body = "Book 12; Book 34",
+        )
+
+        val result = LegadoCollectionPipelineEvaluator.evaluate(
+            document,
+            """:Book (\\d+)&&\\d+""",
+            TestContext(),
+        )
+        assertEquals(
+            listOf(listOf("12"), listOf("34")),
+            assertIs<EngineResult.Success<List<Any>>>(result).value,
+        )
+    }
+
 }
