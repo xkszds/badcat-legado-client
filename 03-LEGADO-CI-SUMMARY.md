@@ -16,8 +16,8 @@
 
 ## 历史登记范围
 
-- 第三类登记序号：0001–0848。
-- 原记录分册范围：0001–0200、0201–0400、0401–0600、0601–0813（旧分册已移除）；当前登记至 0848。
+- 第三类登记序号：0001–0849。
+- 原记录分册范围：0001–0200、0201–0400、0401–0600、0601–0813（旧分册已移除）；当前登记至 0849。
 - 登记序号包含历史 Actions 运行、代码提交、测试/审计任务等不同类型，**不等于登记序号数量次 CI，也不等于已通过验证的项目数**。
 - 历史验证结果不能合并成“第三类已通过”；已取消的 Actions 运行不纳入必读记录，只保留对当前判断有用的成功/失败结果与未解决问题。
 - 旧分册已从当前工作树删除；Git 历史仍保留删除前的版本，需要追溯时可从仓库提交历史查找，不在日常任务中重新加载。
@@ -34,7 +34,7 @@
 ## 当前最新任务（简记）
 - **0843（验证证据）：** 专用 Stage 1 Run #24：539 项集成/JVM 测试全部通过，KSP/schema export 和 Android Instrumentation Kotlin 编译成功；Instrumentation 安装测试 APK 时发生完整性验证超时，实际 0 项运行。仅测试 workflow 已在临时模拟器关闭包验证，Run #25 进行中；Stage 1 仍未完成。
 - **0844（验证与修复）：** 专用 Stage 1 Run #25：539 项集成/JVM 测试通过，KSP/schema export 与 Instrumentation 编译通过；Android Instrumentation 64 项实际运行，35 通过、29 失败。已修复动态默认值误判和测试夹具问题。
-- **当前状态（0848）：** Run #31（SHA `8b4d32b`）完整通过：集成契约 524 项、Room JVM 15 项、Android Room Instrumentation 65 项全部通过；KSP/schema export 和 Android 测试编译成功。该结果不覆盖后续 `20d20e2`。Run #32（SHA `20d20e2`）attempt 2 正在执行，第一阶段仍未完成。
+- **当前状态（0849）：** Run #32 attempt 2（SHA `20d20e29`）完整通过：集成契约 524/524、Room JVM 15/15、Android Room Instrumentation 65/65，0 failures/errors/skipped；Rhino 固定依赖校验、KSP/schema export、Instrumentation 编译成功，schema artifact 已检查。第一阶段正式验收通过，当前进入第二阶段 AnalyzeRule / AnalyzeUrl。
 
 - **0828（源码登记，不是 CI 运行）：** 补齐固定上游 BookChapter/SearchBook 身份相等的反向边界断言；模型契约测试源码仍为 59 项，未执行，无 CI 通过证据。
 - **0829（源码登记，不是 CI 运行）：** 新增 Book 完整集合读取 API，读取前校验全量 typed/raw 身份及字段投影，测试覆盖排序、future 字段与 raw 缺失拒绝；Android Instrumentation 测试源码 56 项，未执行，无 CI 通过证据。
@@ -184,3 +184,6 @@
 
 
 - **0846（Run #30 验证与修复）：** 专用 Stage 1 Run #30 的 Android Room Instrumentation 实际运行 65 项，64 通过、1 失败、0 跳过。唯一失败 nestedTransientRawJsonDoesNotBreakRoomValidationAndParentSnapshotsStayLossless，位于 LegadoCoreRoomPersistenceTest.kt:2068；根因为 incomingWire 缺失时无条件保留 Room 旧 ReadConfig，导致类型化编辑丢失。提交 8b4d32b 修正：无 wire 快照时仅当 input.readConfig 为 null 才保留本地值。Run #30 的集成/JVM、Rhino artifact/extension 校验、KSP/schema export、Instrumentation 编译成功；修复后的专用 CI #31（ID 48661744450）已启动；前置集成/JVM、Rhino、KSP/schema export、Room JVM 已成功，Android Instrumentation Kotlin 编译正在执行。Stage 1 未完成。
+
+
+- **0849（第一阶段正式验收）：** 专用 Stage 1 Run #32 attempt 2（Actions ID `48662230003`，SHA `20d20e29`）成功。已检查 artifact XML：集成契约 524/524、Room JVM 15/15、Android Room Instrumentation 65/65，均无失败/错误/跳过；固定 Rhino artifact/扩展源码校验、KSP/schema export 和 Android Instrumentation 编译成功，schema 文件存在。该运行覆盖嵌套 ReadConfig typed/raw 同步修复。第一阶段关闭，进入 AnalyzeRule / AnalyzeUrl；无 APK 构建/分发。
