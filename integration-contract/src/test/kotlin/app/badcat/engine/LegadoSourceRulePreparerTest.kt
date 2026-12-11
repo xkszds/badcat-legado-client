@@ -57,7 +57,7 @@ class LegadoSourceRulePreparerTest {
     }
 
     @Test
-    fun propagatesNestedRuleFailuresWithoutPartiallyPreparingTheSelector() {
+    fun propagatesNestedRuleFailuresWithoutReturningAPreparedSelector() {
         val context = object : Context() {
             override fun evaluateNestedRule(rule: String, content: Any?): EngineResult<String> =
                 EngineResult.Failure(EngineErrorCode.PARSE, "nested failed")
