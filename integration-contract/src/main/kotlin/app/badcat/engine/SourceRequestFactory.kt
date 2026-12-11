@@ -95,17 +95,13 @@ object SourceRequestFactory {
                 "Source header must be a JSON object with string values",
             )
 
-        // HTTP field names are case-insensitive. Normalize collisions from the
-        // imported source JSON as well as per-request overrides so OkHttp never
-        // receives two differently-cased values for the same logical header.
+        // AnalyzeUrl uses a case-sensitive LinkedHashMap: URL-option headers
+        // replace source headers only when the key spelling is exactly equal.
+        // Preserve differently-cased keys as distinct entries, then let the
+        // transport append them in insertion order like Request.Builder.addHeader.
         val merged = LinkedHashMap<String, String>()
-        fun putHeader(name: String, value: String) {
-            val existing = merged.keys.firstOrNull { it.equals(name, ignoreCase = true) }
-            if (existing != null) merged.remove(existing)
-            merged[name] = value
-        }
-        sourceHeaders.forEach { (name, value) -> putHeader(name, value) }
-        headers.forEach { (name, value) -> putHeader(name, value) }
+        merged.putAll(sourceHeaders)
+        headers.forEach { (name, value) -> merged[name] = value }
         if (merged.any { (name, value) -> !isValidHeader(name, value) }) {
             return EngineResult.Failure(
                 EngineErrorCode.INVALID_SOURCE,
