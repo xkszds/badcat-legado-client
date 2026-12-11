@@ -34,7 +34,7 @@
 
 ## 当前实施状态
 
-- **0862（第二阶段 JSONPath 内嵌规则与空项保序）：** 对照固定上游 `AnalyzeByJSonPath.innerRule("{$.")`，补齐平衡 `{...}` 内嵌 JSONPath 求值、多 token 顺序替换、组合分支内插值和无成功替换时回退原 JSONPath；scalar JSONPath 列表保留空字符串项与原顺序，不再提前过滤。新增 JSONPath 5 项、dispatcher 2 项测试源码；未执行测试。
+- **0862（第二阶段 JSONPath 内嵌规则与空项保序）：** 对照固定上游 `AnalyzeByJSonPath.innerRule("{$.")`，补齐平衡 `{...}` 内嵌 JSONPath 求值、多 token 顺序替换、组合分支内插值和无成功替换时回退原 JSONPath；scalar JSONPath 列表保留空字符串项与原顺序，不再提前过滤；tokenizer 结构错误转换为受控 Failure，空 SourceRule scalar/collection 入口返回空结果。新增 JSONPath 5 项、dispatcher 2 项测试源码；未执行测试。
 - **0861（第二阶段 CSS selector 上游模式与属性值）：** 在解析结果中保留 `@CSS:` direct-CSS 标记，避免被误当成默认模式的 `@` 链式 selector；SourceRule scalar 提取 `href/src` 返回原始属性值，URL 绝对化留给 `AnalyzeRule.getString(isUrl)` / AnalyzeUrl；`href/src` 与普通属性一样过滤空值并去重。通用 CSS evaluator 保留默认 URL 归一化行为以兼容既有调用。新增 CSS 1 项、dispatcher 3 项测试源码；未执行测试。
 - **0860（第二阶段 Regex collection 捕获行）：** 对照固定上游 `AnalyzeByRegex.getElements`，新增 `evaluateRows`，保留每次匹配的二维结构（group 0 + 所有捕获组），并按 `&&` 中间阶段先拼接完整匹配、最后阶段逐条输出捕获行；通用 Regex 保留平衡字符类分段，而 SourceRule 专用入口按上游字面 `&&` 拆段；加入匹配数、捕获组数、输出量、阶段数与共享 deadline 限制。新增 `evaluateSourceRuleRegexRows`，仅接受 all-in-one 前置冒号 Regex 单段规则，执行 `@put` 后返回二维捕获行；无法保真表达的动态 makeUp token、替换后缀和非 Regex 模式明确拒绝。新增 Regex evaluator 5 项、dispatcher 3 项测试源码；未运行 Gradle/测试/CI。
 - **0859（第二阶段 SourceRule 执行链接入，源码登记非验证）：** 将 preparer 接入 scalar/string dispatcher，按 segment 顺序执行 @put、@get、{{ }}、捕获组、JS/WebJS 回调、CSS/XPath/JSONPath 选择及替换后缀；补齐仅替换后缀 segment 继续使用前段结果的行为。新增 collection-root context overload：按上游 getElements 仅执行 @put，不执行 makeUpRule 或替换；支持静态 CSS/XPath/JSONPath 和 JSON 数组形式的 JS/WebJS 返回，显式拒绝无法保真表达的 Regex 捕获行（由 0860 独立二维 API 处理）、动态 makeUp token、替换后缀和多段 collection。新增空替换后缀识别，避免 `##` 被误判为静态规则。新增 dispatcher 11 项、parser 1 项测试源码；未运行 Gradle/测试/CI，JS/WebJS 仍需宿主回调，未接生产 Rhino。
