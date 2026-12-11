@@ -62,9 +62,6 @@ object LegadoJsonPathRuleAdapter {
 
     private fun getStringList(context: ReadContext, rule: String): EngineResult<List<String>> {
         if (rule.isEmpty()) return EngineResult.Success(emptyList())
-        if (depth > MAX_NESTED_DEPTH) {
-            return EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "JSONPath nested rule depth exceeded")
-        }
         val split = split(rule, listOf("&&", "||", "%%"))
         if (split.operator == null) {
             val interpolated = when (val result = interpolate(context, rule)) {
