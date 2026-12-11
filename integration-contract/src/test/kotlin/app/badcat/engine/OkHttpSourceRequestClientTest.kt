@@ -595,4 +595,57 @@ class OkHttpSourceRequestClientTest {
         assertEquals("dnsIp cannot be used together with a proxy", error.message)
     }
 
+
+    @Test
+    fun authenticatedHttpProxyRetriesOnlyOnceWithProxyAuthorization() = runBlocking {
+        val server = ServerSocket(0)
+        val captured = java.util.Collections.synchronizedList(mutableListOf<List<String>>())
+        val serverThread = thread(isDaemon = true) {
+            repeat(2) { attempt ->
+                server.accept().use { socket ->
+                    val reader = socket.getInputStream().bufferedReader(StandardCharsets.US_ASCII)
+                    val lines = mutableListOf<String>()
+                    while (true) {
+                        val line = reader.readLine() ?: break
+                        if (line.isEmpty()) break
+                        lines += line
+                    }
+                    captured += lines
+                    val response = if (attempt == 0) {
+                        "HTTP/1.1 407 Proxy Authentication Required\\r\\n" +
+                            "Proxy-Authenticate: Basic realm=\"fixture\"\\r\\n" +
+                            "Content-Length: 0\\r\\nConnection: close\\r\\n\\r\\n"
+                    } else {
+                        "HTTP/1.1 200 OK\\r\\nContent-Length: 2\\r\\nConnection: close\\r\\n\\r\\nok"
+                    }
+                    socket.getOutputStream().write(response.toByteArray(StandardCharsets.US_ASCII))
+                    socket.getOutputStream().flush()
+                }
+            }
+        }
+        try {
+            val result = OkHttpSourceRequestClient().execute(
+                SourceHttpRequest(
+                    sourceId = "authenticated-http-proxy",
+                    url = "http://reader.example/search",
+                    proxy = LegadoProxyConfig(
+                        LegadoProxyProtocol.HTTP,
+                        "127.0.0.1",
+                        server.localPort,
+                        LegadoProxyCredentials("user", "pass"),
+                    ),
+                    useCookieJar = false,
+                ),
+            )
+            assertEquals("ok", assertIs<EngineResult.Success<SourceHttpResponse>>(result).value.body)
+            serverThread.join(2_000)
+            assertEquals(2, captured.size)
+            assertTrue(captured[0].none { it.startsWith("Proxy-Authorization:", ignoreCase = true) })
+            assertTrue(captured[1].any { it == "Proxy-Authorization: Basic dXNlcjpwYXNz" })
+        } finally {
+            server.close()
+            serverThread.join(2_000)
+        }
+    }
+
 }
