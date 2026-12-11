@@ -149,6 +149,11 @@ object LegadoRuleExpressionDispatcher {
                 is EngineResult.Failure -> return result
                 is EngineResult.Success -> result.value
             }
+            // Upstream still prepares the next segment (including @put and
+            // makeUpRule) before checking a null intermediate result, but it skips
+            // that segment's selector/script execution and replacement.
+            if (current == null) continue
+
             val evaluated = when (prepared.mode) {
                 LegadoRuleMode.JS -> context.evaluateJavaScriptResult(prepared.expression, current)
                 LegadoRuleMode.WEB_JS -> context.evaluateWebJavaScript(prepared.expression, current)
