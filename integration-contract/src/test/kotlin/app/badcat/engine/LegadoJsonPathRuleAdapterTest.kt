@@ -96,6 +96,15 @@ class LegadoJsonPathRuleAdapterTest {
             ).value,
         )
         assertEquals(
+            listOf("L1", "L2", "R1"),
+            assertIs<EngineResult.Success<List<String>>>(
+                LegadoJsonPathRuleAdapter.getStringList(
+                    json,
+                    "$.left && $.right",
+                ),
+            ).value,
+        )
+        assertEquals(
             listOf("A", "B"),
             assertIs<EngineResult.Success<List<String>>>(
                 LegadoJsonPathRuleAdapter.getStringList(
