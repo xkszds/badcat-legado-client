@@ -268,3 +268,12 @@
 
 
 - **0846（Run #30 失败分析与修复）：** 专用 Stage 1 Run #30 实际运行 Android Room Instrumentation 65 项，64 通过、1 失败、0 跳过；失败测试 nestedTransientRawJsonDoesNotBreakRoomValidationAndParentSnapshotsStayLossless，断言位于 LegadoCoreRoomPersistenceTest.kt:2068。根因是 incomingWire 缺失时无条件保留 Room 旧 ReadConfig，覆盖了非 null 的类型化编辑。提交 8b4d32b 修正：无 wire 快照时仅当输入 ReadConfig 为 null 才保留旧值；有 wire 快照时仍对缺省/null 字段保留本地状态。集成/JVM、Rhino 校验、KSP/schema export、Instrumentation 编译均成功；修复后的专用验证待检查。第一阶段仍 PARTIAL / NOT VERIFIED。
+
+
+## 0922 — AnalyzeUrl type byte-response and base64 data URI (registered)
+
+- Starting main HEAD: `1e3c6610b7a92b742fb4f9df3b4db36c37279e3d`; pinned upstream: `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`.
+- Scope: implement the bounded `AnalyzeUrl` `type != null` string-response path. Pinned upstream `getStrResponseAwait` bypasses the normal string/WebView/bodyJs path, obtains raw bytes through `getByteArrayAwait`, then returns lowercase hex; base64 `data:` URLs are decoded inline before any HTTP request. Preserve raw HTTP response bytes alongside the existing decoded text and expose the hex body only for the type path.
+- Allowed source paths: `integration-contract/src/main/kotlin/app/badcat/engine/LegadoUrlResolver.kt`, `SourceRuntime.kt`, `SourceRequestFactory.kt`, `SourceHttpGateway.kt`, and `OkHttpSourceRequestClient.kt`. Allowed tests: `LegadoUrlResolverTest.kt`, `SourceHttpGatewayTest.kt`, and `OkHttpSourceRequestClientTest.kt`. Documentation: this index, `docs/LEGADO-CORE-QUICK-START.md`, `03-LEGADO-CI-SUMMARY.md`, and `docs/project-completion-checklist.md`.
+- Compatibility boundaries: blank `type` is null; any nonblank value selects byte-to-hex behavior. The type path ignores `bodyJs`, WebView and `webJs` as the upstream branch does, while URL-option `js` still runs before byte retrieval. Binary transport must retain original bytes without changing the existing charset-decoded body path. Base64 data URI handling is bounded to the transport's 8 MiB response cap and must not invoke HTTP transport.
+- Explicit exclusions: DNS overrides (`dnsIp`/`resolveIp`), raw OkHttp `Response`/InputStream public APIs, multipart `upload`, production Rhino/WebView/BaseSource integration, workflow edits, CI start/re-run/cancel, APK builds, server builds, and original APK/data access. Tests remain source-only unless separately authorized and actually run.
