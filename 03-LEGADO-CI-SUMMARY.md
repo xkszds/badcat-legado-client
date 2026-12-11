@@ -87,10 +87,10 @@
 - **第一阶段正式验收通过：** 专用 Stage 1 Run #32 attempt 2（Actions ID `48662230003`，SHA `20d20e29afc6af4f02b56c44b626ce83705cb668`）完整成功。artifact XML 已核验：集成契约 524/524、Room JVM 15/15、Android Room Instrumentation 65/65，均 0 failures/errors/skipped；Rhino 固定依赖/扩展源码校验、KSP/schema export、Instrumentation 编译成功，生成 `LegadoCoreDatabase/1.json`。
 - 第一阶段之后没有新的已授权 CI 验证。本阶段新增源码不能沿用 Run #32 作为通过证据。
 
-## 当前状态（0911）
+## 当前状态（0919）
 
 - 唯一开发分支 `main`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
-- 第三类登记范围 0001–0917；最新登记 0917。
+- 第三类登记范围 0001–0919；最新登记 0919。
 - 最近代码能力登记 0896：多段 collection pipeline 已覆盖 CSS→JS→XPath、JSON→JS→CSS typed 跨模式链路、CSS/XPath/JSONPath `||`/`%%` 组合、Regex `&&` 子阶段语义，以及 host-confirmed NativeArray 原始对象跨 JS stage 身份传递。@put 原始 content 作用域/时序已核对。JS raw Any? 与 WebJS object-list callbacks 默认 fail-closed，生产 Rhino/WebView host 尚未实现。新增 pipeline 20 项、stage value 11 项测试源码，未执行。0869 XPath XML/HTML 解析上下文与表格片段包装；0868 JSONPath collection 列表/null 语义已对齐；0867 CSS collection 错误传播修复；0866 AnalyzeUrl origin/serverID 元数据贯通。
 - 当前为六阶段第 2 阶段：完整 AnalyzeRule / AnalyzeUrl。已登记 SourceRule parser、静态 selector/组合执行、callback-driven preparer，以及受控 scalar/string 与 collection-root dispatcher 接入。
 - 测试源码计数：parser 13、dispatcher 49、preparer 15、Regex evaluator 25、CSS evaluator 27、XPath evaluator 14、JSONPath evaluator 20、JSONPath result adapter 7、JSONPath scalar/list rule adapter 6、组合 evaluator 11、collection pipeline 20、stage value 11、initial payload adapter 32；均未执行 Gradle/单元测试/CI。不得把源码数量称为通过数量。
