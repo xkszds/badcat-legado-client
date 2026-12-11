@@ -28,7 +28,6 @@
 ## 2026-12-12 第二阶段 AnalyzeByJSonPath getObject/getList 与 collection 入口（0910）
 
 - **0910：** 对照固定上游 `AnalyzeByJSonPath.getObject/getList` 和 `AnalyzeRule.getElement/getElementsRaw/getElements`。`getObject` 直接返回 `ctx.read(rule)` 原始对象，不做集合转换；`getList` 单路径严格按 `List<Any>` 读取并复制为 `ArrayList`，不接受 Java Array、标量或 null；空规则、路径读取异常及非 List 均回退空列表。组合规则按 `&&/||/%%` 递归分支，空列表跳过，`||` 首个非空短路，`%%` 按首个非空列表长度交错且跳过 null 项。`getElement` 的 JSON mode 使用 getObject；`getElementsRaw/getElements` 的 JSON mode 使用 getList。当前本地 collection pipeline 每个 JSON stage 已统一经 `LegadoJsonPathResultAdapter.parse/getList`，ReadContext 复用、String/其他对象按上游方式解析；不再将 Java Array 当作 List。原始 `getObject` 入口与 collection getList 分别保留 typed Failure/上游空列表回退。测试源码在现有 JSONPath evaluator/result-adapter 测试中扩展类型、异常与parse边界；测试总数未增加。未运行 Gradle、单元测试或 CI；生产 Rhino host 未接线。
-- **唯一下一步 0911：** 审计 collection-root 最终解包与上游 `AnalyzeRule.getElements` 的 List/Array/NativeArray/null/`Scriptable.NOT_FOUND` 过滤时序及跨阶段对象身份；仍不接生产 Rhino host。
 
 ## 2026-12-12 第二阶段 AnalyzeByJSonPath innerRule 与 scalar/list 组合语义（0909）
 
