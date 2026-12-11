@@ -18,7 +18,7 @@ class SourceRequestFactoryTest {
     )
 
     @Test
-    fun parsesSourceHeadersAndAppliesPerRequestOverrideCaseInsensitively() {
+    fun differentlyCasedRequestHeaderDoesNotReplaceSourceHeader() {
         val result = SourceRequestFactory.create(
             source = source("""{"User-Agent":"LegadoFixture","Accept":"text/html"}"""),
             url = "https://reader.example/search",
@@ -26,14 +26,15 @@ class SourceRequestFactoryTest {
         )
 
         val request = assertIs<EngineResult.Success<SourceHttpRequest>>(result).value
+        assertEquals("LegadoFixture", request.headers["User-Agent"])
         assertEquals("RequestOverride", request.headers["user-agent"])
         assertEquals("text/html", request.headers["Accept"])
-        assertEquals(2, request.headers.size)
+        assertEquals(3, request.headers.size)
         assertEquals(true, request.useCookieJar)
     }
 
     @Test
-    fun sourceHeaderNamesAreMergedCaseInsensitivelyBeforeRequestOverrides() {
+    fun differentlyCasedSourceHeadersAndRequestOverrideRemainDistinct() {
         val result = SourceRequestFactory.create(
             source(header = """{"Accept":"text/html","accept":"application/json","User-Agent":"Source"}"""),
             "https://reader.example/search",
@@ -41,9 +42,24 @@ class SourceRequestFactoryTest {
         )
 
         val request = assertIs<EngineResult.Success<SourceHttpRequest>>(result).value
-        assertEquals(2, request.headers.size)
+        assertEquals(4, request.headers.size)
+        assertEquals("text/html", request.headers["Accept"])
         assertEquals("application/json", request.headers["accept"])
+        assertEquals("Source", request.headers["User-Agent"])
         assertEquals("Request", request.headers["USER-AGENT"])
+    }
+
+    @Test
+    fun requestHeaderOverridesOnlyAnExactlyMatchingSourceKey() {
+        val result = SourceRequestFactory.create(
+            source(header = """{"Accept":"text/html","accept":"application/json"}"""),
+            "https://reader.example/search",
+            headers = mapOf("Accept" to "application/xml"),
+        )
+        val request = assertIs<EngineResult.Success<SourceHttpRequest>>(result).value
+        assertEquals(2, request.headers.size)
+        assertEquals("application/xml", request.headers["Accept"])
+        assertEquals("application/json", request.headers["accept"])
     }
 
     @Test
