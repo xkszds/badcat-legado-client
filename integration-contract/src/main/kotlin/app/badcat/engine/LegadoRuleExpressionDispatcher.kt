@@ -116,8 +116,8 @@ object LegadoRuleExpressionDispatcher {
         redirectUrl: URL?,
         contentIsJson: Boolean = false,
         context: LegadoSourceRuleContext? = null,
-    ): EngineResult<List<String>> {
-        if (sourceRule.isEmpty()) return EngineResult.Success(emptyList())
+    ): EngineResult<List<String>?> {
+        if (sourceRule.isEmpty()) return EngineResult.Success(null)
         if (document.initialPayload != null) {
             return when (val values = LegadoInitialPayloadEvaluator.evaluateList(
                 document = document,
@@ -128,7 +128,7 @@ object LegadoRuleExpressionDispatcher {
                 redirectUrl = redirectUrl,
             )) {
                 is EngineResult.Failure -> values
-                is EngineResult.Success -> EngineResult.Success(values.value.map { it.toString() })
+                is EngineResult.Success -> EngineResult.Success(values.value?.map { it.toString() })
             }
         }
         val values = when (val evaluated = evaluateSourceRule(
