@@ -36,6 +36,8 @@
 
 ## 当前实施状态
 
+- **0900（第二阶段 @get 变量作用域与初始 payload 分支审计）：** 对照固定上游 `AnalyzeRule.get/put` 确认变量读取优先级为 localBindings（显式空值也直接返回）→ bookName/title 特殊值 → chapter/book/ruleData/source 的首个非空值；写入优先级为 chapter→book→ruleData→source。`LegadoSourceRuleContext` 仅提供 get/put callback，没有生产 owner，因此已明确记录宿主必须实现的契约，不虚构存储对象；新增 1 项 preparer 测试源码验证 @get 委托和显式空值保留。上游初始 `NativeObject` 与 `LinkedTreeMap` 是 `getString/getStringList` 的独立首段快捷分支，当前 `SourceDocument.body` 仅为 String，无法保真承载；scalar JS callback 也只能返回 String，无法表达 JS null/原始对象。替换顺序已核对为 put→makeUpRule→selector（空规则且有 suffix 时跳过 selector）→suffix；LinkedTreeMap 快捷分支例外，直接首键取值并跳过其余阶段。未运行 Gradle/测试/CI。
+
 - **0899（第二阶段标量 @put 原始内容作用域）：** 对照上游 putRule 调用 getString(valueRule) 时不传 mContent，确认标量每段 @put 都使用 AnalyzeRule 原始 content；makeUpRule 的 @get/捕获/JS 插值仍使用当前阶段结果。为 preparer 分离 putContent 与动态 content，并在 scalar dispatcher 固定传入 document.body。新增 1 项 dispatcher 测试源码，累计 47 项，未执行。
 - **0898（第二阶段标量 JS 插值原始值语义）：** 新增 evaluateJavaScriptInterpolation 原始标量回调契约；对齐上游 makeUpRule 的 null 省略、String 原样、整数 Double 去小数、其他对象 toString()。默认通过既有字符串回调兼容，宿主可覆盖提供原始值。新增 1 项 preparer 测试源码，preparer 测试源码累计 11 项，未执行。
 - **0897（第二阶段标量 makeUpRule 动态片段顺序与规则引用判定）：** 对齐上游逆序执行动态片段、按原始文本顺序拼接；嵌套规则仅识别 @、$.、$[、// 前缀，单斜杠路径走 JS。新增 2 项 preparer 测试源码，未执行。
@@ -78,6 +80,6 @@
 
 ## 唯一下一步
 
-继续第 2 阶段，不进入 Rhino/BaseSource。Collection 多段 typed pipeline 的模式组合、跨模式 payload 与 NativeArray 身份边界已有代码和测试源码。0897–0898 已修正标量 makeUpRule 的动态片段逆序求值、嵌套规则前缀判定及原始 JS 标量结果格式化；0899 已将标量 @put 原始 content 与动态表达式的当前阶段 content 分离。下一步审计 @get 变量作用域、NativeObject/Map 特殊分支及替换后缀与 selector 执行的完整时序，并补齐固定上游夹具。生产 Rhino/WebView callbacks 仍保持 fail-closed；不得将 scalar makeUpRule/replacement 混入 collection-root。
+继续第 2 阶段，不进入 Rhino/BaseSource。Collection 多段 typed pipeline 的模式组合、跨模式 payload 与 NativeArray 身份边界已有代码和测试源码。0897–0898 已修正标量 makeUpRule 的动态片段逆序求值、嵌套规则前缀判定及原始 JS 标量结果格式化；0899 已将标量 @put 原始 content 与动态表达式的当前阶段 content 分离。下一步为 scalar dispatcher 增加可保留 `Any?`/null 的脚本结果与初始 payload 入口设计，同时保持 URL/baseUrl 上下文；先为 NativeObject/LinkedTreeMap 首段分支建立独立 typed contract，再补固定上游矩阵测试。不要把该工作扩展到 Rhino/BaseSource（第 3 阶段），也不要把 scalar makeUpRule/replacement 混入 collection-root。生产 Rhino/WebView callbacks 仍保持 fail-closed；不得将 scalar makeUpRule/replacement 混入 collection-root。
 
 第二阶段测试源码均未执行；当前计数：parser 13、dispatcher 47、preparer 11、Regex 25、CSS 27、XPath 14、JSONPath 20、组合 evaluator 11、collection pipeline 18、stage value 7。源码数量不代表测试通过。不得启动 CI、构建 APK 或使用服务器；原版 APK 和数据保持只读。
