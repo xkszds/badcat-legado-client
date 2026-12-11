@@ -4,6 +4,7 @@ import org.jsoup.Jsoup
 import org.jsoup.parser.Parser
 import org.jsoup.parser.TagSet
 import org.seimicrawler.xpath.JXDocument
+import org.seimicrawler.xpath.JXNode
 
 /**
  * XPath extraction through the JsoupXpath version pinned by Legado.
@@ -35,8 +36,15 @@ object XPathRuleEvaluator {
         return JXDocument.create(Jsoup.parse(source, Parser.htmlParser().tagSet(tags)))
     }
 
-    /** Select independent XPath nodes for bookList/chapterList collection rules. */
-    fun evaluateElements(document: SourceDocument, expression: String): EngineResult<List<String>> {
+    /**
+     * Return the original JsoupXpath nodes for collection consumers.
+     *
+     * JXNode deliberately remains intact: its value may be an Element,
+     * String, Number, Boolean, or Date. Consumers that need display text
+     * should call asString(); consumers that need the original typed value
+     * should use value()/the corresponding typed accessors.
+     */
+    fun evaluateNodes(document: SourceDocument, expression: String): EngineResult<List<JXNode>> {
         val raw = expression.trim()
         if (raw.isEmpty()) {
             return EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "XPath collection rule is blank")
@@ -51,10 +59,7 @@ object XPathRuleEvaluator {
                     EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "XPath collection rule is blank")
                 } else {
                     try {
-                        val nodes = context.selN(rule).orEmpty()
-                        EngineResult.Success(nodes.map { node ->
-                            if (node.isElement) node.asElement().outerHtml() else node.asString()
-                        })
+                        EngineResult.Success(context.selN(rule).orEmpty())
                     } catch (error: Exception) {
                         EngineResult.Failure(
                             EngineErrorCode.PARSE,
@@ -72,6 +77,19 @@ object XPathRuleEvaluator {
             )
         }
     }
+
+    /**
+     * Compatibility adapter for existing string-only callers. It preserves
+     * the historical Element outer-HTML and scalar asString() output while
+     * exposing evaluateNodes() for type-preserving collection consumers.
+     */
+    fun evaluateElements(document: SourceDocument, expression: String): EngineResult<List<String>> =
+        when (val nodes = evaluateNodes(document, expression)) {
+            is EngineResult.Failure -> nodes
+            is EngineResult.Success -> EngineResult.Success(nodes.value.map { node ->
+                if (node.isElement) node.asElement().outerHtml() else node.asString()
+            })
+        }
 
     fun evaluate(document: SourceDocument, expression: String): EngineResult<List<String>> {
         val rule = expression.trim()
