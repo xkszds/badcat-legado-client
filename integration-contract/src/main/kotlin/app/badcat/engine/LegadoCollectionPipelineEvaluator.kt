@@ -6,8 +6,9 @@ package app.badcat.engine
  *
  * This is deliberately separate from scalar getString/makeUpRule: collection
  * stages apply @put, but do not expand @get/{{ }}/capture tokens or run the
- * replacement suffix. JS/WebJS remain fail-closed until their hosts expose raw
- * values rather than encoded strings.
+ * replacement suffix. JS consumes evaluateJavaScriptValue's raw result; WebJS
+ * decodes its JSON object-array result. Default host callbacks remain fail-closed
+ * until the production Rhino/WebView adapters explicitly provide those contracts.
  */
 object LegadoCollectionPipelineEvaluator {
 
