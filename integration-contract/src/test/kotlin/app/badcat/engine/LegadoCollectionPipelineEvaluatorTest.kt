@@ -29,6 +29,12 @@ class LegadoCollectionPipelineEvaluatorTest {
             if (script == "nativeArray") {
                 return EngineResult.Success(LegadoCollectionStageValue.NativeArrayValues(listOf("A", 2)))
             }
+            if (script == "identity" && content is org.jsoup.select.Elements) {
+                return EngineResult.Success(content)
+            }
+            if (script == "jsonToHtml" && content is List<*>) {
+                return EngineResult.Success("""<div class="title">From JSON</div>""")
+            }
             if (script != "toHtml" || content !is org.jsoup.select.Elements) {
                 return EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "Unexpected typed JS fixture input")
             }
@@ -249,6 +255,49 @@ class LegadoCollectionPipelineEvaluatorTest {
         assertEquals(emptyList(), assertIs<EngineResult.Success<List<Any>>>(result).value)
         assertEquals("nested:afterNullRule", context.variables["afterNull"])
         assertEquals(listOf(document.body), context.nestedRuleInputs)
+    }
+
+
+    @Test
+    fun carriesNativeCssElementsThroughJsIntoXPathConsumer() {
+        val document = SourceDocument(
+            url = "https://example.test/books",
+            body = """<div class="book">One</div><div class="book">Two</div>""",
+        )
+
+        val result = LegadoCollectionPipelineEvaluator.evaluate(
+            document,
+            """@CSS: div.book<js>identity</js>@XPath: //div[@class='book']""",
+            TestContext(),
+        )
+        val values = assertIs<EngineResult.Success<List<Any>>>(result).value
+
+        assertEquals(2, values.size)
+        assertIs<org.seimicrawler.xpath.JXNode>(values.first())
+        assertEquals(listOf("One", "Two"), values.map {
+            (it as org.seimicrawler.xpath.JXNode).asElement().text()
+        })
+    }
+
+    @Test
+    fun carriesJsonObjectListThroughJsIntoCssConsumer() {
+        val document = SourceDocument(
+            url = "https://example.test/books",
+            body = """{"books":[{"title":"One"},{"title":"Two"}]}""",
+            contentType = "application/json",
+        )
+
+        val result = LegadoCollectionPipelineEvaluator.evaluate(
+            document,
+            """$.books<js>jsonToHtml</js>@CSS: div.title""",
+            TestContext(),
+            contentIsJson = true,
+        )
+        val values = assertIs<EngineResult.Success<List<Any>>>(result).value
+
+        assertEquals(1, values.size)
+        assertIs<org.jsoup.nodes.Element>(values.single())
+        assertEquals("From JSON", (values.single() as org.jsoup.nodes.Element).text())
     }
 
 }
