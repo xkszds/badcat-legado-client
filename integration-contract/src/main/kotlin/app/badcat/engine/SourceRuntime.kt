@@ -8,7 +8,7 @@ import java.util.Base64
  * Transport boundary for the Legado-compatible source runtime.
  *
  * Implementations apply source headers, cookie-jar policy, redirects and response
- * decoding. [OkHttpSourceRequestClient] is the current concrete transport; the
+ * decoding while retaining the original response bytes. [OkHttpSourceRequestClient] is the current concrete transport; the
  * interface remains injectable for deterministic tests and future host adapters.
  */
 interface SourceRequestClient {
