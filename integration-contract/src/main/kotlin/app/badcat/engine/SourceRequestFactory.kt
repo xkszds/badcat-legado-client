@@ -53,6 +53,8 @@ object SourceRequestFactory {
         followRedirects: Boolean? = null,
         retryCount: Int = 0,
         responseCharset: String? = null,
+        origin: String? = null,
+        serverId: Long? = null,
     ): EngineResult<SourceHttpRequest> {
         if (source.id.isBlank() || url.isBlank()) {
             return EngineResult.Failure(
@@ -145,6 +147,8 @@ object SourceRequestFactory {
                 followRedirects = followRedirects,
                 retryCount = retryCount,
                 responseCharset = responseCharset,
+                origin = origin,
+                serverId = serverId,
             ),
         )
     }
