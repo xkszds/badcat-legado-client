@@ -356,4 +356,20 @@ class LegadoRuleExpressionDispatcherTest {
         )
     }
 
+    @Test
+    fun evaluatesStaticSourceRuleInBothScalarAndCollectionRootContexts() {
+        val document = SourceDocument(
+            url = "https://reader.example/catalog",
+            body = "<ul><li>One</li><li>Two</li></ul>",
+        )
+        val collection = LegadoRuleExpressionDispatcher.evaluateSourceRuleElements(
+            document,
+            "@CSS: ul > li",
+        )
+        assertEquals(
+            listOf("<li>One</li>", "<li>Two</li>"),
+            assertIs<EngineResult.Success<List<String>>>(collection).value,
+        )
+    }
+
 }
