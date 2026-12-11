@@ -82,7 +82,7 @@ object LegadoInitialPayloadEvaluator {
             is LegadoInitialPayload.LinkedTreeMapPayload -> {
                 // Pinned AnalyzeRule: LinkedTreeMap reads the first SourceRule key
                 // directly and skips @put, makeUpRule, selectors and replacement.
-                EngineResult.Success(initial.raw[first.rule]?.toString().orEmpty())
+                EngineResult.Success(initial.value[first.rule]?.toString().orEmpty())
             }
 
             is LegadoInitialPayload.NativeObjectPayload -> evaluateNativeObject(
