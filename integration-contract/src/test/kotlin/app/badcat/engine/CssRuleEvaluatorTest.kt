@@ -421,4 +421,34 @@ class CssRuleEvaluatorTest {
         kotlin.test.assertTrue(fragments.single().contains("Multi-class Novel"))
     }
 
+
+    @Test
+    fun deduplicatesRepeatedHrefAndSrcAttributesLikeUpstream() {
+        val source = SourceDocument(
+            url = "https://reader.example/catalog",
+            body = """
+                <a href="/same">First</a><a href="/same">Second</a>
+                <img src="/cover.jpg"><img src="/cover.jpg">
+            """.trimIndent(),
+        )
+        assertEquals(
+            listOf("https://reader.example/same"),
+            assertIs<EngineResult.Success<List<String>>>(
+                CssRuleEvaluator.evaluate(source, "a@href"),
+            ).value,
+        )
+        assertEquals(
+            listOf("https://reader.example/cover.jpg"),
+            assertIs<EngineResult.Success<List<String>>>(
+                CssRuleEvaluator.evaluate(source, "img@src"),
+            ).value,
+        )
+        assertEquals(
+            listOf("/same"),
+            assertIs<EngineResult.Success<List<String>>>(
+                CssRuleEvaluator.evaluate(source, "a@href", resolveUrls = false),
+            ).value,
+        )
+    }
+
 }
