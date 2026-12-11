@@ -343,4 +343,17 @@ class LegadoRegexElementEvaluatorTest {
         assertEquals(EngineErrorCode.UNSUPPORTED_RULE, assertIs<EngineResult.Failure>(result).code)
     }
 
+
+    @Test
+    fun genericRegexRowsRetainBalancedCharacterClassIntersectionSupport() {
+        val result = LegadoRegexElementEvaluator.evaluateRows(
+            "abcxyz",
+            """[a-z&&[^m-p]]+""",
+        )
+        assertEquals(
+            listOf(listOf("abcxyz")),
+            assertIs<EngineResult.Success<List<List<String>>>>(result).value,
+        )
+    }
+
 }
