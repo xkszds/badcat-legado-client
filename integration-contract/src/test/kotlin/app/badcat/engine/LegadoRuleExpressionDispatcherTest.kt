@@ -845,7 +845,7 @@ class LegadoRuleExpressionDispatcherTest {
             SourceRuleContext(),
         )
         assertEquals(
-            "/book/1\\n/book/2",
+            "/book/1\n/book/2",
             assertIs<EngineResult.Success<String>>(scalar).value,
         )
 
