@@ -85,7 +85,7 @@ object LegadoRuleExpressionDispatcher {
             return LegadoInitialPayloadEvaluator.evaluateScalar(
                 document = document,
                 sourceRule = sourceRule,
-                context = LegadoNoopSourceRuleContext,
+                context = null,
                 contentIsJson = contentIsJson,
                 isUrl = true,
                 baseUrl = baseUrl,
