@@ -14,6 +14,7 @@
 
 ## 重要验证证据
 
+- 0876 新增 2 项 SourceHttpGateway 测试源码，覆盖 URL option js null 保留原 URL与 bodyJs null 字符串化为 null；SourceHttpGatewayTest 累计 13 项，未运行 Gradle/单元测试/CI。
 - 0875 新增 1 项 AnalyzeUrl URL option headers 标量值转换测试源码，覆盖字符串/数字/布尔/null；LegadoUrlResolverTest 累计 31 项，未运行 Gradle/单元测试/CI。
 - 0874 新增 2 项 AnalyzeUrl baseUrl options 后缀剥离回归测试源码；LegadoUrlResolverTest 累计 30 项，未运行 Gradle/单元测试/CI。
 - 0873 新增 5 项 AnalyzeUrl optional network options 回归测试源码，覆盖 timeout、followRedirects、webView truthiness 和 null/blank unsupported options；LegadoUrlResolverTest 共 28 项，未运行 Gradle/单元测试/CI。
@@ -28,10 +29,10 @@
 - **第一阶段正式验收通过：** 专用 Stage 1 Run #32 attempt 2（Actions ID `48662230003`，SHA `20d20e29afc6af4f02b56c44b626ce83705cb668`）完整成功。artifact XML 已核验：集成契约 524/524、Room JVM 15/15、Android Room Instrumentation 65/65，均 0 failures/errors/skipped；Rhino 固定依赖/扩展源码校验、KSP/schema export、Instrumentation 编译成功，生成 `LegadoCoreDatabase/1.json`。
 - 第一阶段之后没有新的已授权 CI 验证。本阶段新增源码不能沿用 Run #32 作为通过证据。
 
-## 当前状态（0875）
+## 当前状态（0876）
 
 - 唯一开发分支 `main`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
-- 第三类登记范围 0001–0875；最新登记 0875。
+- 第三类登记范围 0001–0876；最新登记 0876。
 - 最新源码登记 0870：XPath collection 新增原始 `List<JXNode>` API，保留 Element/String/Number/Boolean/Date 等值类型；旧 List<String> API 保留为兼容层，并新增 XPath-only SourceRule 分派入口。生产 `AnalyzeRule.getElements` 全链路尚未连接；新增 4 项测试源码，未执行。0869 XPath XML/HTML 解析上下文与表格片段包装；0868 JSONPath collection 列表/null 语义已对齐；0867 CSS collection 错误传播修复；0866 AnalyzeUrl origin/serverID 元数据贯通。
 - 当前为六阶段第 2 阶段：完整 AnalyzeRule / AnalyzeUrl。已登记 SourceRule parser、静态 selector/组合执行、callback-driven preparer，以及受控 scalar/string 与 collection-root dispatcher 接入。
 - 测试源码计数：parser 13、dispatcher 41、preparer 9、Regex evaluator 24、CSS evaluator 24、XPath evaluator 11、JSONPath evaluator 15、组合 evaluator 11；均未执行 Gradle/单元测试/CI。不得把源码数量称为通过数量。
@@ -42,7 +43,8 @@
 - 0873 对齐 AnalyzeUrl optional network options 的 timeout/followRedirects/webView truthiness、dnsIp/resolveIp/type/webJs 空值边界和可选字符串空白归一化；新增 5 项 resolver 测试源码，未执行。
 - 0874 对齐 AnalyzeUrl.init 的 source baseUrl options 后缀剥离；新增 2 项测试源码，resolver 测试累计 30 项，未执行。
 - 0875 对齐 URL option headers 的 null/字符串/数字/布尔标量字符串化；新增 1 项测试源码，未执行，复杂对象/数组仍 fail-closed。
-- 下一步：核对 header 覆盖/大小写语义、请求编码时序及 URL js/bodyJs 执行阶段。
+- 0876 对齐 URL js/bodyJs 的 null 结果语义；新增 2 项 SourceHttpGateway 测试源码，累计 13 项，未执行。
+- 下一步：核对 header 覆盖/大小写语义、请求编码时序及 URL js/bodyJs 错误/取消传播。
 - 不启动/取消 CI、不修改 workflow、不构建 APK、不使用服务器；不进入第二层八大类验收。原版 APK 和原版数据保持只读。
 
 - **0860（第二阶段 Regex collection 捕获行）：** 新增保留 group 0 与所有 capture group 的二维结果 API，按上游中间阶段拼接完整匹配；SourceRule 专用入口按上游字面 `&&` 拆段，通用 Regex 保留平衡字符类拆分；加入 deadline/捕获组/数量/输出限制。仅支持 all-in-one 冒号 Regex 单段 SourceRule，并执行 @put；未运行测试/Gradle/CI。
