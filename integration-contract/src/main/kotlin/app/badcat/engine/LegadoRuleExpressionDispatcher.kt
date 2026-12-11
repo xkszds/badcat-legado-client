@@ -351,6 +351,7 @@ object LegadoRuleExpressionDispatcher {
                     document,
                     if (resolved.value.directCss) "@CSS: ${resolved.value.expression}" else resolved.value.expression,
                     resolveUrls = false,
+                    sourceRuleSemantics = true,
                 )
                 SelectorRuleType.XPATH, SelectorRuleType.JSON_PATH ->
                     SelectorRuleEvaluator.evaluate(document, resolved.value.type, resolved.value.expression)
