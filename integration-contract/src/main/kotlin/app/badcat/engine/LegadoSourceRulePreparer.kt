@@ -51,16 +51,28 @@ data class PreparedLegadoSourceRule(
  */
 object LegadoSourceRulePreparer {
 
-    fun prepare(
+    fun applyPutValues(
         parsed: ParsedLegadoSourceRule,
         content: Any?,
         context: LegadoSourceRuleContext,
-    ): EngineResult<PreparedLegadoSourceRule> {
+    ): EngineResult<Unit> {
         for ((key, valueRule) in parsed.putValues) {
             when (val value = context.evaluateNestedRule(valueRule, content)) {
                 is EngineResult.Failure -> return value
                 is EngineResult.Success -> context.putVariable(key, value.value)
             }
+        }
+        return EngineResult.Success(Unit)
+    }
+
+    fun prepare(
+        parsed: ParsedLegadoSourceRule,
+        content: Any?,
+        context: LegadoSourceRuleContext,
+    ): EngineResult<PreparedLegadoSourceRule> {
+        when (val putResult = applyPutValues(parsed, content, context)) {
+            is EngineResult.Failure -> return putResult
+            is EngineResult.Success -> Unit
         }
 
         val expanded = StringBuilder()
