@@ -66,6 +66,29 @@ class LegadoUrlParameterEncoderTest {
     }
 
     @Test
+    fun postNullBodyBecomesAnEmptyFormPayloadLikeAnalyzeUrl() {
+        val prepared = LegadoUrlParameterEncoder.prepareRequest(
+            url = "https://reader.example/search",
+            method = "POST",
+            body = null,
+            headers = emptyMap(),
+        )
+        assertEquals("", prepared.body)
+    }
+
+    @Test
+    fun postXmlBodyWithoutExactContentTypeRemainsUnencoded() {
+        val xml = "<?xml version=\"1.0\"?><query>中文</query>"
+        val prepared = LegadoUrlParameterEncoder.prepareRequest(
+            url = "https://reader.example/search",
+            method = "POST",
+            body = xml,
+            headers = emptyMap(),
+        )
+        assertEquals(xml, prepared.body)
+    }
+
+    @Test
     fun invalidCharsetIsRejected() {
         assertFails { LegadoUrlParameterEncoder.encodeForm("q=value", "not-a-real-charset") }
     }
