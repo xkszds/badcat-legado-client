@@ -418,4 +418,28 @@ class LegadoUrlResolverTest {
         assertEquals(null, resolved.bodyJs)
     }
 
+    @Test
+    fun stripsBaseUrlOptionsBeforeResolvingRuleUrlWithoutApplyingThemAsRequestOptions() {
+        val resolved = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
+            LegadoUrlResolver.resolve(
+                "https://example.com/catalog/, {\"method\":\"POST\",\"headers\":{\"X-Base\":\"ignored\"}}",
+                "search",
+            ),
+        ).value
+        assertEquals("https://example.com/catalog/search", resolved.url)
+        assertEquals("GET", resolved.method)
+        assertEquals(emptyMap(), resolved.headers)
+    }
+
+    @Test
+    fun stripsBaseUrlOptionsAtTheFirstCommaFollowedByAnObject() {
+        val resolved = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
+            LegadoUrlResolver.resolve(
+                "https://example.com/catalog/   , {\"ignored\":true},tail",
+                "search",
+            ),
+        ).value
+        assertEquals("https://example.com/catalog/search", resolved.url)
+    }
+
 }
