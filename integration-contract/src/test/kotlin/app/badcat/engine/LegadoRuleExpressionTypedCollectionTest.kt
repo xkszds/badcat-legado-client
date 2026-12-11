@@ -31,7 +31,7 @@ class LegadoRuleExpressionTypedCollectionTest {
             assertIs<EngineResult.Success<LegadoCollectionStageValue>>(result).value,
         )
         assertEquals(listOf("A", "B"), stage.value.map(Element::text))
-        assertEquals(2, stage.unwrapFinalValues().size)
+        assertEquals(2, assertIs<EngineResult.Success<List<Any>>>(stage.unwrapFinalValues()).value.size)
     }
 
     @Test
