@@ -25,13 +25,18 @@
 
 - **0902（第二阶段 NativeObject / LinkedTreeMap 初始 payload 快捷分支）：** 为 `SourceDocument` 增加可选、显式分类的 `LegadoInitialPayload`。Gson `LinkedTreeMap` 只按第一条 SourceRule key 直接取值，严格跳过 @put、makeUpRule、selector 和 replacement；固定 Rhino `NativeObject` 通过明确的 property / JSONPath host callbacks 保留 raw object identity，并按上游顺序执行 @put、makeUpRule、JS/JSON/直接属性分支及 replacement。scalar getString 与 list getStringList 均实现；scalar URL 保留 baseUrl/redirectUrl 空值回退与绝对化，URL list 保留逐项绝对化和去重。dispatcher 已接 scalar string、scalar URL、URL-list 入口；无显式 payload 时 fail-closed，普通 Map 不自动分类。新增 10 项测试源码，覆盖类型识别、LinkedTreeMap 快捷分支、NativeObject 原始对象传递、list/URL 语义及 fail-closed。仅静态检查，未运行 Gradle、单元测试或 CI；生产 Rhino host 尚未接线。
 
+## 2026-12-12 必读清单门禁与阶段顺序纠正（0912）
+
+- 重新核对 `AGENTS.md`、Quick Start、总清单、第三类 Runtime 索引与 CI 摘要，发现 0911 后“立即接入生产 Rhino NativeArray/NOT_FOUND adapter”的下一步指令越过六阶段顺序；该生产宿主接线属于第三阶段，与当前第二阶段门禁冲突。已统一修正导航：0912 先盘点并补齐不依赖生产 Rhino/WebView/BaseSource 的 AnalyzeRule/AnalyzeUrl 上游语义缺口，生产 host adapter 延后至第三阶段。
+- Run #5795（Actions ID `48879557006`）由前次文档 push 自动触发，现已结束且 `failure`。它是 Android debug build，不是 Legado Stage 1 或兼容性验证；本轮未启动/取消 CI，未运行 Gradle/单元测试，也未改运行时代码。
+
 ## 2026-12-12 第二阶段 AnalyzeRule collection-root 最终解包审计（0911）
 
 - **0911：** 对照固定上游 `330e606c4d57e08adc056ff8ab7a4132c784da9a` 的 `AnalyzeRule.getElements` 最终分支及本地 `LegadoCollectionStageValue` / `LegadoCollectionPipelineEvaluator`。确认上游只将 List、Java Array、Rhino NativeArray 解包为结果列表；普通标量/对象返回空列表。List/Array/NativeArray 中的 null 与 `Scriptable.NOT_FOUND` 均按身份/空值过滤；NativeArray 按 length 逐索引读取。中间阶段必须将原始值原样交给下一 SourceRule，不能提前复制、字符串化或解包。
 - 本地 typed stage 对应关系：JavaScriptValue 保留 List/Array 原对象用于下一阶段；Array 仅在最终 unwrap 转为 List；NativeArrayValues 保留原始宿主对象 identity，并延迟到最终 unwrap 调用 host reader，以捕获后续 JS 阶段对数组的修改；最终过滤 null、`MissingScriptValue` 和 host 注入的精确 NOT_FOUND 单例。reader 普通异常转 typed Failure，CancellationException 原样传播。现有 stage-value 与 pipeline 测试源码已覆盖这些契约。
 - **发现的生产接线缺口：** `RhinoSourceScriptRuntime` 当前执行脚本后只返回普通 Rhino 结果，生产路径未调用 `LegadoCollectionStageValue.fromRhinoResult`，也未注入真实 `Scriptable.NOT_FOUND` 与 NativeArray reader。因而真实 Rhino NativeArray 若未经显式适配，会被包装成普通 JavaScriptValue，最终解包时被当作标量而丢弃。隔离 adapter 测试不能证明生产书源链已兼容。
 - 本轮为固定上游与本地代码静态审计；未改运行时代码、未运行 Gradle/单元测试/CI，也未启动 APK 构建。Run #85 与 Run #5362 的失败/未验证状态保持不变。
-- **下一步 0912：** 在不扩大权限边界的前提下，为生产 Rhino collection 执行链接入显式 NativeArray/NOT_FOUND adapter，并新增真实 Rhino 宿主回归测试；完成后再修复并重新验证 Stage 1 编译门禁。仍不接 WebView、不开 PoC-3、不构建 APK。
+- **下一步 0912：** 留在第二阶段，盘点 AnalyzeRule/AnalyzeUrl 剩余上游语义缺口，只推进不依赖生产 Rhino/WebView/BaseSource 的契约和实现。生产 Rhino NativeArray/NOT_FOUND adapter 延后至第三阶段；不启动/取消 CI、不构建 APK。
 
 ## 2026-12-12 第二阶段 AnalyzeByJSonPath getObject/getList 与 collection 入口（0910）
 
