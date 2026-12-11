@@ -91,10 +91,23 @@ object LegadoCollectionPipelineEvaluator {
                     )
                 }
 
-                LegadoRuleMode.JS, LegadoRuleMode.WEB_JS ->
-                    return unsupported(
-                        "Typed JS/WebJS collection requires a host callback that returns raw values",
+                LegadoRuleMode.JS -> when (
+                    val value = context.evaluateJavaScriptValue(stage.rule, payload)
+                ) {
+                    is EngineResult.Failure -> value
+                    is EngineResult.Success -> EngineResult.Success(
+                        LegadoCollectionStageValue.JavaScriptValue(value.value),
                     )
+                }
+
+                LegadoRuleMode.WEB_JS -> when (
+                    val values = context.evaluateWebJavaScriptObjects(stage.rule, payload)
+                ) {
+                    is EngineResult.Failure -> values
+                    is EngineResult.Success -> EngineResult.Success(
+                        LegadoCollectionStageValue.WebJavaScriptObjects(values.value),
+                    )
+                }
             }
 
             when (evaluated) {
