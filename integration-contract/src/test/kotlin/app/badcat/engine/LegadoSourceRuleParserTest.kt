@@ -129,4 +129,17 @@ class LegadoSourceRuleParserTest {
         assertEquals(LegadoRuleMode.JSON, afterJs.last().mode)
     }
 
+
+    @Test
+    fun treatsZeroCaptureIndexAsLiteralLikeUpstream() {
+        val parsed = LegadoSourceRuleParser.parseSingle("item-\$0-\$1")
+        assertEquals(
+            listOf(
+                LegadoRulePart(LegadoRulePartKind.LITERAL, "item-\$0-"),
+                LegadoRulePart(LegadoRulePartKind.CAPTURE_GROUP, "1"),
+            ),
+            parsed.parts,
+        )
+    }
+
 }
