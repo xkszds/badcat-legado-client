@@ -266,13 +266,3 @@
 
 
 - **0846（Run #30 失败分析与修复）：** 专用 Stage 1 Run #30 实际运行 Android Room Instrumentation 65 项，64 通过、1 失败、0 跳过；失败测试 nestedTransientRawJsonDoesNotBreakRoomValidationAndParentSnapshotsStayLossless，断言位于 LegadoCoreRoomPersistenceTest.kt:2068。根因是 incomingWire 缺失时无条件保留 Room 旧 ReadConfig，覆盖了非 null 的类型化编辑。提交 8b4d32b 修正：无 wire 快照时仅当输入 ReadConfig 为 null 才保留旧值；有 wire 快照时仍对缺省/null 字段保留本地状态。集成/JVM、Rhino 校验、KSP/schema export、Instrumentation 编译均成功；修复后的专用验证待检查。第一阶段仍 PARTIAL / NOT VERIFIED。
-
-
-## 0918 — AnalyzeRule.getElement CSS/XPath combination and replacement boundary (registered)
-
-- Starting main HEAD: `55705991f82442c9ac507b49f5af0b0273da37aa`; pinned upstream: `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`.
-- Scope: continue the second-stage `AnalyzeRule.getElement` contract only. Reconcile the initial payload and original `@put` content wiring; preserve native CSS `Elements` and XPath `List<JXNode>` results across `&&`, `||`, and `%%`; verify empty-result/fallback/interleave shapes; apply `##` replacement only after selector evaluation, using the native result's upstream `toString()` boundary and returning String only when replacement exists.
-- Static source review found the 0917 edit changed `evaluateSourceRuleString` to declare `originalContent`, but `evaluateSourceRuleElement` references that name without declaring it and still initializes `current` from `document.body`. The existing 0917 initial-payload regression therefore does not match the implementation and the unresolved reference is a compile blocker. This task will correct the element path itself.
-- Allowed source/test paths: `integration-contract/src/main/kotlin/app/badcat/engine/LegadoRuleExpressionDispatcher.kt` and `integration-contract/src/test/kotlin/app/badcat/engine/LegadoRuleExpressionDispatcherTest.kt`. Allowed documentation paths: this index, `docs/LEGADO-CORE-QUICK-START.md`, `03-LEGADO-CI-SUMMARY.md`, and `docs/project-completion-checklist.md`.
-- Explicit exclusions: no production Rhino/WebView/BaseSource wiring (stage 3), no collection-root semantics change, no unrelated AnalyzeUrl work, no workflow edits, no CI start/re-run/cancel, no APK build/distribution, no server build, and no original APK/data access.
-- Acceptance evidence: regression source for CSS/XPath native combination results and replacement type/shape; original initial payload identity is used both as the first current value and as `@put` content; source-level comparison remains pinned to the upstream commit. Tests/build/CI are not claimed unless actually executed under separate authorization.
