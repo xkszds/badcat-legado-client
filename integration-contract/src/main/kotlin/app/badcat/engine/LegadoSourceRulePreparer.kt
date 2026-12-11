@@ -189,7 +189,11 @@ object LegadoSourceRulePreparer {
     private fun formatInterpolationValue(value: Any?): String = when (value) {
         null -> ""
         is String -> value
-        is Double if value % 1.0 == 0.0 -> String.format(java.util.Locale.ROOT, "%.0f", value)
+        is Double -> if (value % 1.0 == 0.0) {
+            String.format(java.util.Locale.ROOT, "%.0f", value)
+        } else {
+            value.toString()
+        }
         else -> value.toString()
     }
 
