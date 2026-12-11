@@ -242,8 +242,12 @@ object LegadoUrlResolver {
         }
         return buildMap {
             objectValue.entrySet().forEach { (name, headerValue) ->
-                require(headerValue.isJsonPrimitive) { "Header values must be scalar" }
-                put(name, headerValue.asString)
+                // Upstream UrlOption.getHeaderMap() stringifies each Map value,
+                // including null, before inserting it into AnalyzeUrl.headerMap.
+                require(headerValue.isJsonPrimitive || headerValue.isJsonNull) {
+                    "Header values must be scalar"
+                }
+                put(name, if (headerValue.isJsonNull) "null" else headerValue.asString)
             }
         }
     }
