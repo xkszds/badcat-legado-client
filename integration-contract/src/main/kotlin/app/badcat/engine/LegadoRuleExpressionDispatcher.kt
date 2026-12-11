@@ -140,7 +140,12 @@ object LegadoRuleExpressionDispatcher {
 
         var current: Any? = document.body
         for (segment in segments) {
-            val prepared = when (val result = LegadoSourceRulePreparer.prepare(segment, current, context)) {
+            val prepared = when (val result = LegadoSourceRulePreparer.prepare(
+                parsed = segment,
+                content = current,
+                context = context,
+                putContent = document.body,
+            )) {
                 is EngineResult.Failure -> return result
                 is EngineResult.Success -> result.value
             }
