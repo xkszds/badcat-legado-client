@@ -90,7 +90,7 @@ object LegadoInitialPayloadEvaluator {
             is LegadoInitialPayload.LinkedTreeMapPayload -> {
                 // Pinned AnalyzeRule: LinkedTreeMap reads the first SourceRule key
                 // directly and skips @put, makeUpRule, selectors and replacement.
-                val value = initial.value[first.rule]?.toString().orEmpty()
+                val value = initial.value[first.rawRule]?.toString().orEmpty()
                 EngineResult.Success(
                     if (isUrl) LegadoAnalyzeRuleUrl.resolveStringResult(listOf(value), baseUrl, redirectUrl)
                     else value,
@@ -129,7 +129,7 @@ object LegadoInitialPayloadEvaluator {
         ).firstOrNull() ?: return EngineResult.Success(null)
 
         val result: Any? = when (initial) {
-            is LegadoInitialPayload.LinkedTreeMapPayload -> initial.value[first.rule]
+            is LegadoInitialPayload.LinkedTreeMapPayload -> initial.value[first.rawRule]
             is LegadoInitialPayload.NativeObjectPayload -> {
                 val hostContext = context
                     ?: return unsupported("NativeObject initial payload requires a source-rule host context")
