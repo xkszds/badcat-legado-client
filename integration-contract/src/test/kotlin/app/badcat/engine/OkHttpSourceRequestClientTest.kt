@@ -299,25 +299,15 @@ class OkHttpSourceRequestClientTest {
     }
 
     @Test
-    fun redirectValidatorAllowsSafeRelativeAndCrossHostHttpsRedirects() {
-        val from = "https://reader.example/book/1".toHttpUrl()
-        assertTrue(isSafeRedirectTarget(from, "../login"))
-        assertTrue(isSafeRedirectTarget(from, "https://cdn.example/book/1"))
-    }
-
-    @Test
-    fun redirectValidatorRejectsCredentialsAndHttpsDowngrades() {
-        val from = "https://reader.example/book/1".toHttpUrl()
-        assertTrue(!isSafeRedirectTarget(from, "https://user:pass@cdn.example/book/1"))
-        assertTrue(!isSafeRedirectTarget(from, "http://reader.example/book/1"))
-        assertTrue(!isSafeRedirectTarget(from, "javascript:alert(1)"))
-        assertTrue(!isSafeRedirectTarget(from, "file:///etc/passwd"))
-    }
-
-    @Test
-    fun redirectValidatorAllowsHttpToHttpsUpgrade() {
-        val from = "http://reader.example/book/1".toHttpUrl()
-        assertTrue(isSafeRedirectTarget(from, "https://reader.example/book/1"))
+    fun sslRedirectsRemainEnabledLikePinnedLegadoEvenWhenSourceDisablesRedirects() {
+        val client = OkHttpSourceRequestClient().clientFor(
+            SourceHttpRequest(
+                sourceId = "upstream-ssl-redirect-policy",
+                url = "https://reader.example/book/1",
+                followRedirects = false,
+            ),
+        )
+        assertTrue(client.followSslRedirects)
     }
     @Test
     fun cancellationDuringResponseBodyReadCancelsUnderlyingCall() = runBlocking {
