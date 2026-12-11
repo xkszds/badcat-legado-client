@@ -14,9 +14,12 @@
 
 ## 重要验证证据
 
+- **当前自动触发运行：** Run #5795（Actions ID `48879557006`，Android debug build）由文档提交 push 自动触发，当前状态待核实；它不是 Legado Stage 1 兼容性验证证据。不得把它当作本轮授权的引擎验证。
+
 - **Run #85（Actions ID `48827754610`，SHA `6660efb2`）：** Stage 1 专用 workflow 在 `integration-contract:compileKotlin` 失败；集成契约测试未执行，后续 Rhino/KSP/Room/Instrumentation 步骤全部跳过。日志定位两个源码编译错误：`LegadoRuleExpressionDispatcher.kt:30` 空规则分支返回错误泛型；`XPathRuleEvaluator.kt:37` 缺少 Jsoup `Tag` 导入。当前 main 已修复这两处，但修复后尚未重新编译/验证；不得将 Run #85 记为通过。
 
 
+- **0911（AnalyzeRule collection-root 最终解包审计）：** 固定上游只将 List、Java Array、Rhino NativeArray 解包为列表；普通标量/对象返回空列表，null 与 `Scriptable.NOT_FOUND` 被过滤。NativeArray 必须保留原对象给后续阶段，并延迟到最终解包按 length 逐项读取。本地 typed stage 已提供显式 wrapper 与延迟 reader，但 `RhinoSourceScriptRuntime` 尚未调用 `fromRhinoResult`，未注入真实 NOT_FOUND 单例和 NativeArray reader；真实 Rhino NativeArray 尚不能算兼容。静态审计，未运行 Gradle/单测/CI。下一步 0912 接入生产宿主 adapter。
 - **0910（AnalyzeByJSonPath getObject/getList / collection）：** 固定上游 getObject 原样返回 ctx.read(rule)；getList 严格按 List<Any> 读取并复制 ArrayList，非 List/数组/标量/null/读取异常均回退空列表。组合 &&/||/%% 跳过空分支、|| 首个非空短路、%% 以首个非空列表定行并跳过 null。AnalyzeRule.getElement 的 JSON mode 调 getObject，getElementsRaw/getElements 调 getList。当前 collection pipeline 的首段与后续 JSON stage 已统一调用 result adapter 的 parse/getList，ReadContext 复用，String/其他对象按固定上游解析；不再把 Java Array 接受为 collection。原始 getObject 保留 typed Failure；getList 读失败按上游返回空列表。测试仅扩展既有测试方法，未增加 @Test 数量；未运行 Gradle/单测/CI，无新增通过证据。
 - **0909（AnalyzeByJSonPath innerRule / scalar-list 组合）：** splitRule 选最早顶层运算符并按同一运算符递归；scalar getString 只拆 &&/||，list getStringList 拆 &&/||/%%。scalar && 换行拼接、|| 首个非空短路；list && 拼接、|| 短路、%% 交错且以首个非空结果定行数。innerRule 只替换非空 nested 结果，未解析 token 按上游 innerRule 游标推进规则保留；没有成功替换则回退完整规则。路径异常分别回退空字符串/空列表。新增独立 adapter 和 6 项测试源码，未执行 Gradle/单测/CI；生产 Rhino host 未接线。
 - **0908（AnalyzeByJSonPath raw result / scalar-list unwrap）：** ReadContext 复用、String/对象 parse、raw Any? 保真；getString List 换行拼接和 scalar/null toString；getStringList List 逐项字符串化、scalar/null 单项包装；getList 只接受 List 并复制 ArrayList，非 List 回空列表。raw read 保留 typed Failure；转换 API 的读取错误按上游默认值返回。确认 NOT_FOUND 过滤不属于 JSONPath analyzer。新增 7 项测试源码，未执行 Gradle/单测/CI；生产 Rhino host 未接线。
