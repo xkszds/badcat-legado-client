@@ -306,6 +306,12 @@ class LegadoRuleExpressionDispatcherTest {
         ).value
         assertEquals(SelectorRuleType.JSON_PATH, json.type)
 
+        val jsonByContext = assertIs<EngineResult.Success<ResolvedLegadoRuleExpression>>(
+            LegadoRuleExpressionDispatcher.resolveSourceRule("items", contentIsJson = true),
+        ).value
+        assertEquals(SelectorRuleType.JSON_PATH, jsonByContext.type)
+        assertEquals("items", jsonByContext.expression)
+
         val document = SourceDocument(
             url = "https://reader.example/detail",
             body = "<main><h1>Static title</h1></main>",
