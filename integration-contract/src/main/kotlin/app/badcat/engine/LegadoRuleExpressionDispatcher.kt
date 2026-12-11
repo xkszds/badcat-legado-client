@@ -229,6 +229,46 @@ object LegadoRuleExpressionDispatcher {
         }
     }
 
+    /**
+     * Preserve AnalyzeByRegex.getElements' nested capture-row shape instead of
+     * flattening group 0 and capture groups into a misleading string list.
+     */
+    fun evaluateSourceRuleRegexRows(
+        document: SourceDocument,
+        sourceRule: String,
+        context: LegadoSourceRuleContext,
+    ): EngineResult<List<List<String>>> {
+        val segments = LegadoSourceRuleParser.splitSourceRule(
+            sourceRule,
+            allInOne = true,
+        )
+        if (segments.isEmpty()) return EngineResult.Success(emptyList())
+        if (segments.size != 1) {
+            return EngineResult.Failure(
+                EngineErrorCode.UNSUPPORTED_RULE,
+                "Regex collection SourceRule must be a single all-in-one segment",
+            )
+        }
+        val root = segments.single()
+        if (root.mode != LegadoRuleMode.REGEX) {
+            return EngineResult.Failure(
+                EngineErrorCode.UNSUPPORTED_RULE,
+                "Regex capture rows require an all-in-one leading-colon SourceRule",
+            )
+        }
+        if (root.parts.any { it.kind != LegadoRulePartKind.LITERAL } || root.hasReplacementSuffix) {
+            return EngineResult.Failure(
+                EngineErrorCode.UNSUPPORTED_RULE,
+                "Regex collection capture rows do not expand makeUp tokens or replacement suffixes",
+            )
+        }
+        when (val put = LegadoSourceRulePreparer.applyPutValues(root, document.body, context)) {
+            is EngineResult.Failure -> return put
+            is EngineResult.Success -> Unit
+        }
+        return LegadoRegexElementEvaluator.evaluateRows(document.body, root.rule)
+    }
+
     private fun decodeScriptCollection(value: String, runtimeName: String): EngineResult<List<String>> {
         val array = try {
             JsonParser.parseString(value).takeIf { it.isJsonArray }?.asJsonArray
