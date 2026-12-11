@@ -20,6 +20,8 @@ data class LegadoRulePart(
 )
 
 data class ParsedLegadoSourceRule(
+    /** SourceRule.rule immediately after constructor mode-prefix/@put handling, before makeUpRule. */
+    val rawRule: String,
     val rule: String,
     val mode: LegadoRuleMode,
     val putValues: Map<String, String>,
@@ -147,6 +149,7 @@ object LegadoSourceRuleParser {
         }
         putMatcher.appendTail(withoutPut)
         rule = withoutPut.toString()
+        val rawRule = rule
 
         val parts = ArrayList<LegadoRulePart>()
         val eval = evalPattern.matcher(rule)
@@ -186,6 +189,7 @@ object LegadoSourceRuleParser {
         }
         val expression = suffixParts.firstOrNull().orEmpty().trim()
         return ParsedLegadoSourceRule(
+            rawRule = rawRule,
             rule = expression,
             mode = mode,
             putValues = putValues,
