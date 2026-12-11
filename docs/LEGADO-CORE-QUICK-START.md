@@ -168,4 +168,4 @@
 
 继续第 2 阶段，不进入 Rhino/BaseSource。0861 已修正 @CSS direct selector 模式与 SourceRule href/src 原始属性值/去重边界；0862 已补 JSONPath 内嵌规则插值、组合分支和空字符串保序；0863 对齐 JSONPath collection primitive 与复合对象输出；0864 对齐 CSS SourceRule 的 value suffix 必需边界。现有 scalar/string 与 collection-root dispatcher 仍是受控适配层；JS/WebJS 尚未连接生产 Rhino/WebView，多段 collection、collection makeUp token/替换后缀仍 fail-closed。所有新增测试源码未执行。
 
-下一批继续对照上游核验 XPath collection 节点形状、XML/HTML 解析上下文与错误传播；继续核对 AnalyzeUrl；然后补齐 AnalyzeUrl 的 isUrl 绝对化、URL/options/headers 构造。不得启动 CI、构建 APK 或使用服务器；原版 APK 和数据保持只读。
+0868 已对齐 JSONPath collection 列表/null 语义。下一批核对 XPath collection 节点类型、XML/HTML 解析上下文、顺序/去重与错误传播，再继续 AnalyzeUrl 的 isUrl 绝对化、URL/options/headers 构造。不得启动 CI、构建 APK 或使用服务器；原版 APK 和数据保持只读。
