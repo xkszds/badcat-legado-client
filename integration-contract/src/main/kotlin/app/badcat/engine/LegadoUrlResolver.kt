@@ -21,8 +21,8 @@ object LegadoUrlResolver {
         ruleUrl: String,
         page: Int? = null,
     ): EngineResult<LegadoResolvedUrl> {
-        if (baseUrl.isBlank() || ruleUrl.isBlank()) {
-            return failure("Base URL and rule URL must not be blank")
+        if (ruleUrl.isBlank()) {
+            return failure("Rule URL must not be blank")
         }
         if (page != null && page < 1) {
             return failure("Page number must be 1 or greater")
@@ -45,35 +45,55 @@ object LegadoUrlResolver {
             }
 
             val options = if (optionJson == null) null else parseOptions(optionJson)
+            val type = options?.string("type")?.takeIf { it.isNotBlank() }
+            val isDataUri = expanded.startsWith("data:")
+            if (isDataUri) {
+                require(type != null) { "Base64 data URI requires a nonblank URL option type" }
+                require(LegadoBase64DataUri.isBase64(expanded)) {
+                    "Only base64 data URIs are supported by the AnalyzeUrl type path"
+                }
+            } else {
+                require(baseUrl.isNotBlank()) { "Base URL must not be blank" }
+            }
             // Preserve the pre-encoding reference for AnalyzeUrl's URL-option js stage.
             val referenceForScript = expanded
             // AnalyzeUrl strips the first options suffix from the source base URL before
             // resolving a rule URL; the base-URL options are not request options here.
             val normalizedBaseUrl = stripBaseUrlOptions(baseUrl)
-            // URI rejects raw Unicode and spaces in query values. Build a safe URI now,
-            // but retain the raw query separately because upstream URL-option js runs
-            // before AnalyzeUrl encodes query/form parameters.
-            expanded = encodeQueryForUri(expanded, options?.string("charset"))
-            val base = URI(normalizedBaseUrl)
-            require(
-                base.scheme.equals("http", true) &&
-                    !base.host.isNullOrBlank() ||
-                    base.scheme.equals("https", true) && !base.host.isNullOrBlank(),
-            ) { "Base URL must be an absolute HTTP(S) URL" }
-            require(base.rawUserInfo == null) { "Base URL must not contain embedded credentials" }
+            val resolvedText: String
+            val urlForScript: String
+            val absolute: String
+            if (isDataUri) {
+                // getByteArrayIfDataUri runs before getResponseAwait and must not pass
+                // the data URI through URI query encoding or the HTTP URL resolver.
+                resolvedText = expanded
+                urlForScript = expanded
+                absolute = expanded
+            } else {
+                // URI rejects raw Unicode and spaces in query values. Build a safe URI now,
+                // but retain the raw query separately because upstream URL-option js runs
+                // before AnalyzeUrl encodes query/form parameters.
+                expanded = encodeQueryForUri(expanded, options?.string("charset"))
+                val base = URI(normalizedBaseUrl)
+                require(
+                    base.scheme.equals("http", true) &&
+                        !base.host.isNullOrBlank() ||
+                        base.scheme.equals("https", true) && !base.host.isNullOrBlank(),
+                ) { "Base URL must be an absolute HTTP(S) URL" }
+                require(base.rawUserInfo == null) { "Base URL must not contain embedded credentials" }
 
-            // Apply the shared fragment sanitizer as well as URI resolution. Source URLs
-            // frequently contain raw Unicode or a second '#' inside a hash-router fragment.
-            val resolvedText = WebUrlResolver.resolve(normalizedBaseUrl, expanded)
-            val resolvedUri = URI(resolvedText)
-            val urlForScript = restoreRawQueryForScript(resolvedText, referenceForScript)
-            require(
-                (resolvedUri.scheme.equals("http", true) ||
-                    resolvedUri.scheme.equals("https", true)) &&
-                    !resolvedUri.host.isNullOrBlank() &&
-                    resolvedUri.rawUserInfo == null,
-            ) { "Resolved URL must be an absolute HTTP(S) URL without embedded credentials" }
-            val absolute = resolvedUri.toString()
+                // Apply the shared fragment sanitizer as well as URI resolution.
+                resolvedText = WebUrlResolver.resolve(normalizedBaseUrl, expanded)
+                val resolvedUri = URI(resolvedText)
+                urlForScript = restoreRawQueryForScript(resolvedText, referenceForScript)
+                require(
+                    (resolvedUri.scheme.equals("http", true) ||
+                        resolvedUri.scheme.equals("https", true)) &&
+                        !resolvedUri.host.isNullOrBlank() &&
+                        resolvedUri.rawUserInfo == null,
+                ) { "Resolved URL must be an absolute HTTP(S) URL without embedded credentials" }
+                absolute = resolvedUri.toString()
+            }
 
             val headers = parseHeaders(options?.get("headers"))
             // Match pinned Legado AnalyzeUrl: POST and HEAD are special cases;
@@ -94,22 +114,21 @@ object LegadoUrlResolver {
             val origin = options?.string("origin")?.takeIf { it.isNotBlank() }
             val serverId = options?.get("serverID")?.takeUnless { it.isJsonNull }?.let(::longValue)
             if (options?.string("dnsIp")?.isNotBlank() == true ||
-                options?.string("resolveIp")?.isNotBlank() == true ||
-                options?.string("type")?.isNotBlank() == true
+                options?.string("resolveIp")?.isNotBlank() == true
             ) {
                 throw UnsupportedOperationException(
-                    "URL options dnsIp, resolveIp and type are not implemented by the current HTTP transport",
+                    "URL options dnsIp and resolveIp are not implemented by the current HTTP transport",
                 )
             }
             val webView = isWebViewEnabled(options?.get("webView"))
             val js = options?.string("js")?.takeIf { it.isNotBlank() }
             val bodyJs = options?.string("bodyJs")?.takeIf { it.isNotBlank() }
-            if (options?.string("webJs")?.isNotBlank() == true || webView) {
+            if (type == null && (options?.string("webJs")?.isNotBlank() == true || webView)) {
                 throw UnsupportedOperationException(
                     "URL options webJs and webView require the Legado WebView runtime",
                 )
             }
-            if (charset != null) {
+            if (type == null && charset != null) {
                 if (charset.equals("escape", true)) {
                     throw UnsupportedOperationException(
                         "Legado escape response decoding is not implemented by the current transport",
@@ -129,6 +148,7 @@ object LegadoUrlResolver {
                     followRedirects = redirects,
                     retryCount = retry,
                     charset = charset,
+                    type = type,
                     js = js,
                     bodyJs = bodyJs,
                     origin = origin,
@@ -363,6 +383,8 @@ data class LegadoResolvedUrl(
     val followRedirects: Boolean? = null,
     val retryCount: Int = 0,
     val charset: String? = null,
+    /** Nonblank AnalyzeUrl type selects raw-byte lowercase-hex string responses. */
+    val type: String? = null,
     val js: String? = null,
     val bodyJs: String? = null,
     /** AnalyzeUrl origin metadata; deliberately not sent as an HTTP request field. */
