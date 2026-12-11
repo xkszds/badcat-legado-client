@@ -171,4 +171,4 @@
 
 继续第 2 阶段，不进入 Rhino/BaseSource。0861 已修正 @CSS direct selector 模式与 SourceRule href/src 原始属性值/去重边界；0862 已补 JSONPath 内嵌规则插值、组合分支和空字符串保序；0863 对齐 JSONPath collection primitive 与复合对象输出；0864 对齐 CSS SourceRule 的 value suffix 必需边界。现有 scalar/string 与 collection-root dispatcher 仍是受控适配层；JS/WebJS 尚未连接生产 Rhino/WebView，多段 collection、collection makeUp token/替换后缀仍 fail-closed。所有新增测试源码未执行。
 
-0870 已新增原始 JXNode typed collection API 与 XPath-only SourceRule 分派入口；旧 List<String> adapter 仍供兼容调用，生产 AnalyzeRule.getElements 消费链尚未连接。下一批核对 AnalyzeRule isUrl 最终绝对化与 AnalyzeByJSoup.getString0 行为，再继续 AnalyzeUrl 的 URL/options/headers 构造。不得启动 CI、构建 APK 或使用服务器；原版 APK 和数据保持只读。
+0871 已对齐 AnalyzeByJSoup.getString0 首项/空串与 AnalyzeRule.getString(isUrl=true) 的空值回退 baseUrl、非空值按 redirectUrl 绝对化语义；新增 6 项 URL 适配测试源码未执行，独立适配器尚未接生产 dispatcher/gateway。0870 原始 JXNode typed collection API 仍未接入生产 AnalyzeRule.getElements。下一步核对 AnalyzeUrl URL 解析、header 合并优先级、options 默认值与请求编码时序。不得启动 CI、构建 APK 或使用服务器；原版 APK 和数据保持只读。
