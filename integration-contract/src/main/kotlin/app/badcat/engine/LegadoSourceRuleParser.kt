@@ -194,7 +194,7 @@ object LegadoSourceRuleParser {
             replacement = suffixParts.getOrNull(2).orEmpty(),
             replacementTail = suffixParts.getOrNull(3).orEmpty(),
             replaceFirst = suffixParts.size > 3,
-            hasReplacementSuffix = suffixParts.size > 1,
+            hasReplacementSuffix = rule.contains("##"),
         )
     }
 
