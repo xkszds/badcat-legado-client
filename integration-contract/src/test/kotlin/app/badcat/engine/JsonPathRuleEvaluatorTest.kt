@@ -94,6 +94,48 @@ class JsonPathRuleEvaluatorTest {
     }
 
     @Test
+    fun typedPayloadConsumerReadsNativeMapWithoutStringifyingIt() {
+        val payload = mapOf(
+            "books" to listOf(
+                mapOf("title" to "Alpha", "rank" to 1),
+                mapOf("title" to "Beta", "rank" to 2),
+            ),
+        )
+        val values = assertIs<EngineResult.Success<List<Any?>>>(
+            JsonPathRuleEvaluator.evaluateValuesFromPayload(payload, "$.books[*].title"),
+        ).value
+        assertEquals(listOf("Alpha", "Beta"), values)
+    }
+
+    @Test
+    fun typedPayloadConsumerParsesStringAndPreservesPrimitiveTypes() {
+        val values = assertIs<EngineResult.Success<List<Any?>>>(
+            JsonPathRuleEvaluator.evaluateValuesFromPayload(
+                """{"items":[2,true,"x"]}""",
+                "$.items[*]",
+            ),
+        ).value
+        assertEquals(2, values[0])
+        assertEquals(true, values[1])
+        assertEquals("x", values[2])
+    }
+
+    @Test
+    fun typedPayloadConsumerAcceptsNativeListAndMissingPathIsEmpty() {
+        val payload = listOf(mapOf("name" to "Alpha"), mapOf("name" to "Beta"))
+        val values = assertIs<EngineResult.Success<List<Any?>>>(
+            JsonPathRuleEvaluator.evaluateValuesFromPayload(payload, "$[*].name"),
+        ).value
+        assertEquals(listOf("Alpha", "Beta"), values)
+        assertEquals(
+            emptyList(),
+            assertIs<EngineResult.Success<List<Any?>>>(
+                JsonPathRuleEvaluator.evaluateValuesFromPayload(payload, "$[*].missing"),
+            ).value,
+        )
+    }
+
+    @Test
     fun reportsMalformedJsonPath() {
         val result = JsonPathRuleEvaluator.evaluate(document, "$.books[")
         assertIs<EngineResult.Failure>(result)
