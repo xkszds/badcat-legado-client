@@ -18,7 +18,7 @@
 
 ## 历史记录
 
-- 第三类登记范围：0001–0848。
+- 第三类登记范围：0001–0849。
 - 历史记录混合包含 Actions 运行、代码提交、测试和审计任务；纳入序号不是 Actions 次数，也不是通过数量。已取消的 Actions 运行不列入必读摘要。
 - 原四册逐条历史文件已删除，当前只保留简表；Git 历史仍保留删除前版本。
 - 历史结论不能替代当前代码和当前验证结果。需要追查某次具体运行时，直接查 GitHub Actions 原始记录或仓库提交历史。
@@ -27,12 +27,12 @@
 
 - 唯一开发分支：`main`；exact HEAD 每次开始任务时从 GitHub 实时读取。
 - 固定 Legado 上游：`330e606c4d57e08adc056ff8ab7a4132c784da9a`。
-- 最新第三类登记：0848（0601–0848 共 248 条）。
-- 当前开发阶段：六阶段中的第 1 阶段——官方模型与无损序列化。
-- 0729 Room 持久化为 PARTIAL IMPLEMENTATION / NOT VERIFIED；Run #31（ID `48661744450`，SHA `8b4d32b`）完整通过：集成契约 524 项、Room JVM 15 项、Android Room Instrumentation 65 项全部通过，KSP/schema export 与 Android 测试编译成功。该运行不包含 `20d20e2`。Run #32（ID `48662230003`，SHA `20d20e2`）attempt 2 正在执行，等待 Android Instrumentation 与最终报告。第一阶段未完成。
-- Book/BookChapter/SearchBook DAO 尚未接入 search/detail/TOC 生产读写路径。
-- 第一阶段未完成；不得提前进入第二阶段或第二层八大类验收。
-- **0848（验证更新）：** Run #31 的 524 项集成契约、15 项 Room JVM 和 65 项 Android Instrumentation 全部通过（0 failures）；KSP/schema export 与 Android 测试编译成功。验证 SHA 为 `8b4d32b`。针对 `20d20e2` 的 Run #32 attempt 2 正在执行，尚无该 SHA 的 Instrumentation 通过证据。
+- 最新第三类登记：0849（0601–0849 共 249 条）。
+- **第 1 阶段已正式验收通过：** Run #32 attempt 2（Actions ID `48662230003`，SHA `20d20e29`）完整成功；集成契约 524/524、Room JVM 15/15、Android Room Instrumentation 65/65，全部 0 failures/errors/skipped；Rhino 固定依赖/扩展源码校验、KSP/schema export、Instrumentation 编译成功，artifact 含真实生成的 `LegadoCoreDatabase/1.json`。
+- **当前开发阶段：六阶段第 2 阶段——完整 AnalyzeRule / AnalyzeUrl。** 当前 selector-only bounded adapter 不是完整上游实现；需按固定上游入口、规则分派和语义矩阵逐批补齐。
+- Book/BookChapter/SearchBook DAO 尚未接入 search/detail/TOC 生产读写路径，归属第 4 阶段统一执行链。
+- Rhino 扩展 API、BaseSource 与 JS lifecycle 属第 3 阶段；PoC-3 仍 NOT APPROVED，生产 nested `java.ajax` 保持 fail-closed。
+- 不进入第二层八大类完整验收；仍受单独授权约束。
 
 ## 最新任务简记
 
