@@ -6,7 +6,7 @@ import kotlin.test.assertIs
 
 class LegadoSourceRulePreparerTest {
 
-    private class Context : LegadoSourceRuleContext {
+    private open class Context : LegadoSourceRuleContext {
         val variables = linkedMapOf<String, String>()
         override fun getVariable(name: String): String = variables[name].orEmpty()
         override fun putVariable(name: String, value: String) { variables[name] = value }
@@ -65,5 +65,26 @@ class LegadoSourceRulePreparerTest {
         val parsed = LegadoSourceRuleParser.parseSingle("@get:{missing}")
         val result = LegadoSourceRulePreparer.prepare(parsed, null, context)
         assertEquals(EngineErrorCode.PARSE, assertIs<EngineResult.Failure>(result).code)
+    }
+    @Test
+    fun appliesUpstreamSourceRuleFirstReplacementSemantics() {
+        assertEquals(
+            "chapter-12",
+            assertIs<EngineResult.Success<String>>(
+                LegadoRegexElementEvaluator.replaceSourceRule("chapter-12-tail", "(\\\\d+)", "chapter-$1", true),
+            ).value,
+        )
+        assertEquals(
+            "",
+            assertIs<EngineResult.Success<String>>(
+                LegadoRegexElementEvaluator.replaceSourceRule("no match", "(\\\\d+)", "x", true),
+            ).value,
+        )
+        assertEquals(
+            "x x",
+            assertIs<EngineResult.Success<String>>(
+                LegadoRegexElementEvaluator.replaceSourceRule("1 2", "\\\\d+", "x", false),
+            ).value,
+        )
     }
 }
