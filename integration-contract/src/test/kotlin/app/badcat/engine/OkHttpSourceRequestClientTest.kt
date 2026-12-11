@@ -878,4 +878,58 @@ class OkHttpSourceRequestClientTest {
         }
     }
 
+
+    @Test
+    fun proxyRemainsConfiguredAcrossCrossHostRedirectAndCookiesStayDomainScoped() = runBlocking {
+        val proxyServer = ServerSocket(0)
+        val requests = java.util.Collections.synchronizedList(mutableListOf<List<String>>())
+        val serverThread = thread(isDaemon = true) {
+            repeat(2) { attempt ->
+                proxyServer.accept().use { socket ->
+                    val reader = socket.getInputStream().bufferedReader(StandardCharsets.US_ASCII)
+                    val lines = mutableListOf<String>()
+                    while (true) {
+                        val line = reader.readLine() ?: break
+                        if (line.isEmpty()) break
+                        lines += line
+                    }
+                    requests += lines
+                    val response = if (attempt == 0) {
+                        "HTTP/1.1 302 Found\\r\\n" +
+                            "Location: http://cdn.example/final\\r\\n" +
+                            "Set-Cookie: sid=reader-only; Domain=reader.example; Path=/\\r\\n" +
+                            "Content-Length: 0\\r\\nConnection: close\\r\\n\\r\\n"
+                    } else {
+                        "HTTP/1.1 200 OK\\r\\nContent-Length: 2\\r\\nConnection: close\\r\\n\\r\\nok"
+                    }
+                    socket.getOutputStream().write(response.toByteArray(StandardCharsets.US_ASCII))
+                    socket.getOutputStream().flush()
+                }
+            }
+        }
+        try {
+            val result = OkHttpSourceRequestClient().execute(
+                SourceHttpRequest(
+                    sourceId = "proxy-redirect-cookie-fixture",
+                    url = "http://reader.example/start",
+                    proxy = LegadoProxyConfig(
+                        LegadoProxyProtocol.HTTP,
+                        "127.0.0.1",
+                        proxyServer.localPort,
+                    ),
+                    useCookieJar = true,
+                ),
+            )
+            assertEquals("ok", assertIs<EngineResult.Success<SourceHttpResponse>>(result).value.body)
+            serverThread.join(2_000)
+            assertEquals(2, requests.size)
+            assertTrue(requests[0].first().startsWith("GET http://reader.example/start "))
+            assertTrue(requests[1].first().startsWith("GET http://cdn.example/final "))
+            assertTrue(requests[1].none { it.startsWith("Cookie:", ignoreCase = true) })
+        } finally {
+            proxyServer.close()
+            serverThread.join(2_000)
+        }
+    }
+
 }
