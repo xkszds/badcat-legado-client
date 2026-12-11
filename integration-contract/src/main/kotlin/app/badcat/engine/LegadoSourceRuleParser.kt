@@ -1,0 +1,210 @@
+package app.badcat.engine
+
+import com.google.gson.JsonParser
+import java.util.regex.Pattern
+
+/**
+ * Syntax-only counterpart of the pinned upstream AnalyzeRule.SourceRule parser.
+ *
+ * It deliberately does not execute JavaScript or resolve variables. Keeping parsing
+ * separate from evaluation lets the runtime add those capabilities without guessing
+ * at the upstream wire grammar or accidentally executing imported source code.
+ */
+enum class LegadoRuleMode { XPATH, JSON, DEFAULT, JS, REGEX, WEB_JS }
+
+enum class LegadoRulePartKind { LITERAL, CAPTURE_GROUP, GET_VARIABLE, JAVASCRIPT }
+
+data class LegadoRulePart(
+    val kind: LegadoRulePartKind,
+    val value: String,
+)
+
+data class ParsedLegadoSourceRule(
+    val rule: String,
+    val mode: LegadoRuleMode,
+    val putValues: Map<String, String>,
+    val parts: List<LegadoRulePart>,
+    val replaceRegex: String,
+    val replacement: String,
+    val replaceFirst: Boolean,
+)
+
+object LegadoSourceRuleParser {
+    private val jsPattern = Pattern.compile(
+        "<js>([\\\\w\\\\W]*?)</js>|@js:([\\\\w\\\\W]*)",
+        Pattern.CASE_INSENSITIVE,
+    )
+    private val webJsPattern = Pattern.compile(
+        "@webjs:([\\\\w\\\\W]{5,})",
+        Pattern.CASE_INSENSITIVE,
+    )
+    private val putPattern = Pattern.compile("@put:(\\\\{[^}]+?\\\\})", Pattern.CASE_INSENSITIVE)
+    private val evalPattern = Pattern.compile(
+        "@get:\\\\{[^}]+?\\\\}|\\\\{\\\\{[\\\\w\\\\W]*?\\\\}\\\\}",
+        Pattern.CASE_INSENSITIVE,
+    )
+    private val capturePattern = Pattern.compile("\\\\$\\\\d{1,2}")
+
+    /**
+     * Mirrors AnalyzeRule.splitSourceRule, including allInOne's leading-colon
+     * regex mode and the distinct <js>/@js: and @webjs: rule segments.
+     */
+    fun splitSourceRule(
+        rule: String?,
+        allInOne: Boolean = false,
+        isRegex: Boolean = false,
+    ): List<ParsedLegadoSourceRule> {
+        if (rule.isNullOrEmpty()) return emptyList()
+        val output = ArrayList<ParsedLegadoSourceRule>()
+        var mode = when {
+            allInOne && rule.startsWith(":") -> LegadoRuleMode.REGEX
+            isRegex -> LegadoRuleMode.REGEX
+            else -> LegadoRuleMode.DEFAULT
+        }
+        var start = if (allInOne && rule.startsWith(":")) 1 else 0
+
+        val js = jsPattern.matcher(rule)
+        while (js.find()) {
+            if (js.start() > start) {
+                rule.substring(start, js.start()).trim().takeIf(String::isNotEmpty)?.let {
+                    output += parseSingle(it, mode, contentIsJson = false)
+                }
+            }
+            output += parseSingle(js.group(2) ?: js.group(1), LegadoRuleMode.JS, false)
+            start = js.end()
+        }
+
+        val webJs = webJsPattern.matcher(rule)
+        while (webJs.find()) {
+            if (webJs.start() > start) {
+                rule.substring(start, webJs.start()).trim().takeIf(String::isNotEmpty)?.let {
+                    output += parseSingle(it, mode, contentIsJson = false)
+                }
+            }
+            output += parseSingle(webJs.group(1) ?: "", LegadoRuleMode.WEB_JS, false)
+            start = webJs.end()
+        }
+        if (rule.length > start) {
+            rule.substring(start).trim().takeIf(String::isNotEmpty)?.let {
+                output += parseSingle(it, mode, contentIsJson = false)
+            }
+        }
+        return output
+    }
+
+    /** Parse one upstream SourceRule, without executing embedded expressions. */
+    fun parseSingle(
+        source: String,
+        initialMode: LegadoRuleMode = LegadoRuleMode.DEFAULT,
+        contentIsJson: Boolean = false,
+    ): ParsedLegadoSourceRule {
+        var mode = initialMode
+        var rule = when {
+            mode == LegadoRuleMode.JS || mode == LegadoRuleMode.REGEX -> source
+            source.startsWith("@CSS:", ignoreCase = true) -> {
+                mode = LegadoRuleMode.DEFAULT
+                source
+            }
+            source.startsWith("@@") -> {
+                mode = LegadoRuleMode.DEFAULT
+                source.substring(2)
+            }
+            source.startsWith("@XPath:", ignoreCase = true) -> {
+                mode = LegadoRuleMode.XPATH
+                source.substring(7)
+            }
+            source.startsWith("@Json:", ignoreCase = true) -> {
+                mode = LegadoRuleMode.JSON
+                source.substring(6)
+            }
+            contentIsJson || source.startsWith("$.") || source.startsWith("$[") -> {
+                mode = LegadoRuleMode.JSON
+                source
+            }
+            source.startsWith("/") -> {
+                mode = LegadoRuleMode.XPATH
+                source
+            }
+            else -> source
+        }
+
+        val putValues = LinkedHashMap<String, String>()
+        val putMatcher = putPattern.matcher(rule)
+        val withoutPut = StringBuffer()
+        while (putMatcher.find()) {
+            runCatching {
+                val json = JsonParser.parseString(putMatcher.group(1)).asJsonObject
+                json.entrySet().forEach { (key, value) ->
+                    if (value.isJsonPrimitive && value.asJsonPrimitive.isString) {
+                        putValues[key] = value.asString
+                    }
+                }
+            }
+            putMatcher.appendReplacement(withoutPut, "")
+        }
+        putMatcher.appendTail(withoutPut)
+        rule = withoutPut.toString()
+
+        val parts = ArrayList<LegadoRulePart>()
+        val eval = evalPattern.matcher(rule)
+        if (eval.find()) {
+            val prefix = rule.substring(0, eval.start())
+            if (mode != LegadoRuleMode.JS && mode != LegadoRuleMode.REGEX &&
+                (eval.start() == 0 || !prefix.contains("##"))
+            ) {
+                mode = LegadoRuleMode.REGEX
+            }
+            var start = 0
+            do {
+                if (eval.start() > start) {
+                    appendLiteralAndGroups(rule.substring(start, eval.start()), mode, parts)
+                }
+                val token = eval.group()
+                when {
+                    token.startsWith("@get:", ignoreCase = true) ->
+                        parts += LegadoRulePart(LegadoRulePartKind.GET_VARIABLE, token.substring(6, token.lastIndex))
+                    token.startsWith("{{") ->
+                        parts += LegadoRulePart(LegadoRulePartKind.JAVASCRIPT, token.substring(2, token.length - 2))
+                    else -> appendLiteralAndGroups(token, mode, parts)
+                }
+                start = eval.end()
+            } while (eval.find())
+            if (rule.length > start) appendLiteralAndGroups(rule.substring(start), mode, parts)
+        } else {
+            appendLiteralAndGroups(rule, mode, parts)
+        }
+
+        val suffixParts = rule.split("##")
+        val expression = suffixParts.firstOrNull().orEmpty().trim()
+        return ParsedLegadoSourceRule(
+            rule = expression,
+            mode = mode,
+            putValues = putValues,
+            parts = parts,
+            replaceRegex = suffixParts.getOrNull(1).orEmpty(),
+            replacement = suffixParts.getOrNull(2).orEmpty(),
+            replaceFirst = suffixParts.size > 3,
+        )
+    }
+
+    private fun appendLiteralAndGroups(
+        text: String,
+        mode: LegadoRuleMode,
+        output: MutableList<LegadoRulePart>,
+    ) {
+        if (text.isEmpty()) return
+        val suffix = text.split("##", limit = 2).first()
+        val matcher = capturePattern.matcher(suffix)
+        var start = 0
+        while (matcher.find()) {
+            if (matcher.start() > start) {
+                output += LegadoRulePart(LegadoRulePartKind.LITERAL, text.substring(start, matcher.start()))
+            }
+            output += LegadoRulePart(LegadoRulePartKind.CAPTURE_GROUP, matcher.group().substring(1))
+            start = matcher.end()
+        }
+        if (text.length > start) {
+            output += LegadoRulePart(LegadoRulePartKind.LITERAL, text.substring(start))
+        }
+    }
+}
