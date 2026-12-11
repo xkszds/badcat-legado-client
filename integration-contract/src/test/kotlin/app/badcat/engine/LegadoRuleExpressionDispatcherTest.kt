@@ -858,4 +858,39 @@ class LegadoRuleExpressionDispatcherTest {
         )
     }
 
+
+    @Test
+    fun scalarSourceRuleJoinsCssXPathAndJsonPathListsWithUpstreamNewlines() {
+        val context = SourceRuleContext()
+        val html = SourceDocument(
+            "https://reader.example/",
+            "<main><h1>A</h1><h1>B</h1><p>A</p><p>B</p></main>",
+        )
+        val css = LegadoRuleExpressionDispatcher.evaluateSourceRuleString(
+            html,
+            "@CSS: h1@text",
+            context,
+        )
+        assertEquals("A\nB", assertIs<EngineResult.Success<String>>(css).value)
+
+        val xpath = LegadoRuleExpressionDispatcher.evaluateSourceRuleString(
+            html,
+            "@XPath: //p/text()",
+            context,
+        )
+        assertEquals("A\nB", assertIs<EngineResult.Success<String>>(xpath).value)
+
+        val json = LegadoRuleExpressionDispatcher.evaluateSourceRuleString(
+            SourceDocument(
+                "https://reader.example/list.json",
+                """{"items":[{"name":"A"},{"name":"B"}]}""",
+                contentType = "application/json",
+            ),
+            "$.items[*].name",
+            context,
+            contentIsJson = true,
+        )
+        assertEquals("A\nB", assertIs<EngineResult.Success<String>>(json).value)
+    }
+
 }
