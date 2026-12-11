@@ -22,7 +22,7 @@ object LegadoRuleExpressionDispatcher {
         sourceRule: String,
         contentIsJson: Boolean = false,
     ): EngineResult<ResolvedLegadoRuleExpression> {
-        val segments = LegadoSourceRuleParser.splitSourceRule(sourceRule)
+        val segments = LegadoSourceRuleParser.splitSourceRule(sourceRule, contentIsJson = contentIsJson)
         if (segments.size != 1) {
             return EngineResult.Failure(
                 EngineErrorCode.UNSUPPORTED_RULE,
