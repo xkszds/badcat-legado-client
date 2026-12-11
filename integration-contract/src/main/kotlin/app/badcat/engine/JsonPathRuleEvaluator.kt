@@ -14,108 +14,41 @@ object JsonPathRuleEvaluator {
      * Return native JSONPath values for the typed AnalyzeRule collection pipeline.
      * Primitive values stay numeric/boolean/string and compound values stay Maps/Lists.
      */
-    fun evaluateValues(document: SourceDocument, expression: String): EngineResult<List<Any?>> {
-        val raw = expression.trim()
-        if (raw.isEmpty()) {
-            return EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "JSONPath collection rule is blank")
-        }
-        return try {
-            RuleCombinationEvaluator.evaluateNestedResult<Any?>(raw) { branch ->
-                val path = branch.trim()
-                    .removePrefixIgnoreCase("@jsonpath:")
-                    .removePrefixIgnoreCase("@json:")
-                    .trim()
-                if (path.isEmpty()) {
-                    EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "JSONPath collection rule is blank")
-                } else {
-                    try {
-                        val selected = JsonPath.parse(document.body).read<Any?>(path)
-                        val values = when (selected) {
-                            is Iterable<*> -> selected.toList()
-                            is Array<*> -> selected.toList()
-                            else -> return@evaluateNestedResult EngineResult.Failure(
-                                EngineErrorCode.UNSUPPORTED_RULE,
-                                "JSONPath collection rule must select a list: $path",
-                            )
-                        }
-                        EngineResult.Success(values)
-                    } catch (_: com.jayway.jsonpath.PathNotFoundException) {
-                        EngineResult.Success(emptyList())
-                    } catch (error: Exception) {
-                        EngineResult.Failure(
-                            EngineErrorCode.PARSE,
-                            "JSONPath collection evaluation failed: ${error.message ?: error::class.java.simpleName}",
-                            error,
-                        )
-                    }
-                }
-            }
-        } catch (error: Exception) {
-            EngineResult.Failure(
-                EngineErrorCode.PARSE,
-                "JSONPath collection rule expression could not be split: ${error.message ?: error::class.java.simpleName}",
-                error,
-            )
-        }
-    }
+    fun evaluateValues(document: SourceDocument, expression: String): EngineResult<List<Any?>> =
+        evaluateValuesFromPayload(document.body, expression)
 
     /**
-     * Consume a previous AnalyzeRule stage's native JSON payload without first
-     * converting it to SourceDocument.body. This mirrors AnalyzeByJSonPath:
-     * ReadContext is reused, String is parsed as JSON text, and every other
-     * object is passed directly to JsonPath.parse(Any).
-     *
-     * This adapter intentionally handles one collection path only; SourceRule
-     * combination and stage sequencing remain the dispatcher's responsibility.
+     * Mirror AnalyzeByJSonPath.getList for each SourceRule stage:
+     * reuse ReadContext, parse String, pass other objects directly to JsonPath.parse;
+     * each path must return a List (arrays and scalars are not coerced), and read
+     * exceptions produce an empty branch before &&/||/%% combination.
      */
     fun evaluateValuesFromPayload(
         payload: Any?,
         expression: String,
     ): EngineResult<List<Any?>> {
         val raw = expression.trim()
-        if (raw.isEmpty()) {
-            return EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "JSONPath collection rule is blank")
+        if (raw.isEmpty()) return EngineResult.Success(emptyList())
+        if (payload == null) {
+            return EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "JSONPath collection payload is null")
         }
         return try {
-            val context = when (payload) {
-                is com.jayway.jsonpath.ReadContext -> payload
-                is String -> JsonPath.parse(payload)
-                else -> JsonPath.parse(payload)
-            }
+            val context = LegadoJsonPathResultAdapter.parse(payload)
             RuleCombinationEvaluator.evaluateNestedResult<Any?>(raw) { branch ->
                 val path = branch.trim()
                     .removePrefixIgnoreCase("@jsonpath:")
                     .removePrefixIgnoreCase("@json:")
                     .trim()
                 if (path.isEmpty()) {
-                    EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "JSONPath collection rule is blank")
+                    EngineResult.Success(emptyList())
                 } else {
-                    try {
-                        val selected = context.read<Any?>(path)
-                        val values = when (selected) {
-                            is Iterable<*> -> selected.toList()
-                            is Array<*> -> selected.toList()
-                            else -> return@evaluateNestedResult EngineResult.Failure(
-                                EngineErrorCode.UNSUPPORTED_RULE,
-                                "JSONPath collection rule must select a list: $path",
-                            )
-                        }
-                        EngineResult.Success(values)
-                    } catch (_: com.jayway.jsonpath.PathNotFoundException) {
-                        EngineResult.Success(emptyList())
-                    } catch (error: Exception) {
-                        EngineResult.Failure(
-                            EngineErrorCode.PARSE,
-                            "JSONPath typed payload evaluation failed: ${error.message ?: error::class.java.simpleName}",
-                            error,
-                        )
-                    }
+                    LegadoJsonPathResultAdapter.getList(context, path)
                 }
             }
         } catch (error: Exception) {
             EngineResult.Failure(
                 EngineErrorCode.PARSE,
-                "JSONPath typed payload rule could not be evaluated: ${error.message ?: error::class.java.simpleName}",
+                "JSONPath typed payload could not be parsed or split: " + (error.message ?: error::class.java.simpleName),
                 error,
             )
         }
