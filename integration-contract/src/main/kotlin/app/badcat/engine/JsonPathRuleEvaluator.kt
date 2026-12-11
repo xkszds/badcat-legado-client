@@ -59,6 +59,53 @@ object JsonPathRuleEvaluator {
         }
     }
 
+    /**
+     * Consume a previous AnalyzeRule stage's native JSON payload without first
+     * converting it to SourceDocument.body. This mirrors AnalyzeByJSonPath:
+     * ReadContext is reused, String is parsed as JSON text, and every other
+     * object is passed directly to JsonPath.parse(Any).
+     *
+     * This adapter intentionally handles one collection path only; SourceRule
+     * combination and stage sequencing remain the dispatcher's responsibility.
+     */
+    fun evaluateValuesFromPayload(
+        payload: Any?,
+        expression: String,
+    ): EngineResult<List<Any?>> {
+        val path = expression.trim()
+            .removePrefixIgnoreCase("@jsonpath:")
+            .removePrefixIgnoreCase("@json:")
+            .trim()
+        if (path.isEmpty()) {
+            return EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "JSONPath collection rule is blank")
+        }
+        return try {
+            val context = when (payload) {
+                is com.jayway.jsonpath.ReadContext -> payload
+                is String -> JsonPath.parse(payload)
+                else -> JsonPath.parse(payload)
+            }
+            val selected = context.read<Any?>(path)
+            val values = when (selected) {
+                is Iterable<*> -> selected.toList()
+                is Array<*> -> selected.toList()
+                else -> return EngineResult.Failure(
+                    EngineErrorCode.UNSUPPORTED_RULE,
+                    "JSONPath collection rule must select a list: $path",
+                )
+            }
+            EngineResult.Success(values)
+        } catch (_: com.jayway.jsonpath.PathNotFoundException) {
+            EngineResult.Success(emptyList())
+        } catch (error: Exception) {
+            EngineResult.Failure(
+                EngineErrorCode.PARSE,
+                "JSONPath typed payload evaluation failed: ${error.message ?: error::class.java.simpleName}",
+                error,
+            )
+        }
+    }
+
     /** Select JSON values as independent JSON fragments for bookList/chapterList stages. */
     fun evaluateElements(document: SourceDocument, expression: String): EngineResult<List<String>> {
         val raw = expression.trim()
