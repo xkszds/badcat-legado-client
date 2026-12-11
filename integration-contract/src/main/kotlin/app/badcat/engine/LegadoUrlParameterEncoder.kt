@@ -62,6 +62,9 @@ object LegadoUrlParameterEncoder {
         // AnalyzeUrl's POST branch calls postForm("") when body is null/blank.
         // A null body therefore still becomes an empty form body at transport time.
         val payload = body ?: return PreparedRequest(url, "")
+        if (!contentType.isNullOrBlank() && payload.isBlank()) {
+            return PreparedRequest(url, "")
+        }
         if (!contentType.isNullOrBlank() || isJson(payload) || payload.trimStart().startsWith("<")) {
             return PreparedRequest(url, payload)
         }
