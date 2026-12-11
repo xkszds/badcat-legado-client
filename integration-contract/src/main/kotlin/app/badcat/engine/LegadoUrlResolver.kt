@@ -75,27 +75,28 @@ object LegadoUrlResolver {
                 else -> "GET"
             }
             val body = options?.get("body")?.let(::bodyValue)
-            val timeout = options?.get("timeout")?.let(::positiveLong)
-            val redirects = options?.get("followRedirects")?.let(::booleanValue)
+            val timeout = options?.get("timeout")?.let(::requestTimeoutMillis)
+            val redirects = options?.get("followRedirects")?.let(::booleanOption)
             // Legado UrlOption.retry defaults to zero; sources must explicitly opt in to retries.
             val retry = options?.get("retry")?.let(::nonNegativeInt) ?: 0
             require(retry <= 5) { "URL option retry must be between 0 and 5" }
-            val charset = options?.string("charset")
+            val charset = options?.string("charset")?.takeIf { it.isNotBlank() }
             // origin/serverID are AnalyzeUrl metadata consumed by higher-level
             // source/WebDAV flows; retain them without turning them into HTTP headers.
-            val origin = options?.string("origin")
+            val origin = options?.string("origin")?.takeIf { it.isNotBlank() }
             val serverId = options?.get("serverID")?.takeUnless { it.isJsonNull }?.let(::longValue)
-            if (options?.has("dnsIp") == true || options?.has("resolveIp") == true ||
-                options?.has("type") == true
+            if (options?.string("dnsIp")?.isNotBlank() == true ||
+                options?.string("resolveIp")?.isNotBlank() == true ||
+                options?.string("type")?.isNotBlank() == true
             ) {
                 throw UnsupportedOperationException(
                     "URL options dnsIp, resolveIp and type are not implemented by the current HTTP transport",
                 )
             }
-            val webView = options?.get("webView")?.let(::booleanValue) ?: false
-            val js = options?.string("js")
-            val bodyJs = options?.string("bodyJs")
-            if (options?.has("webJs") == true || webView) {
+            val webView = isWebViewEnabled(options?.get("webView"))
+            val js = options?.string("js")?.takeIf { it.isNotBlank() }
+            val bodyJs = options?.string("bodyJs")?.takeIf { it.isNotBlank() }
+            if (options?.string("webJs")?.isNotBlank() == true || webView) {
                 throw UnsupportedOperationException(
                     "URL options webJs and webView require the Legado WebView runtime",
                 )
@@ -247,11 +248,49 @@ object LegadoUrlResolver {
     private fun longValue(value: JsonElement): Long = scalarString(value).toLongOrNull()
         ?: throw IllegalArgumentException("URL option serverID must be an integer")
 
-    private fun positiveLong(value: JsonElement): Long {
-        val number = scalarString(value).toLongOrNull()
-            ?: throw IllegalArgumentException("URL option timeout must be an integer in milliseconds")
-        require(number > 0) { "URL option timeout must be positive" }
-        return number
+    /** Mirrors the pinned AnalyzeUrlNetworkOptions timeout parser. */
+    private fun requestTimeoutMillis(value: JsonElement): Long? {
+        val timeout = when {
+            value.isJsonPrimitive && value.asJsonPrimitive.isNumber -> {
+                val number = value.asString.toDoubleOrNull() ?: return null
+                if (!number.isFinite() || number % 1.0 != 0.0 ||
+                    number > Int.MAX_VALUE.toDouble()
+                ) return null
+                number.toLong()
+            }
+            value.isJsonPrimitive && value.asJsonPrimitive.isString ->
+                value.asString.trim().toLongOrNull()
+            else -> null
+        }
+        return timeout?.takeIf { it in 1..Int.MAX_VALUE.toLong() }
+    }
+
+    /** Mirrors the pinned AnalyzeUrlNetworkOptions nullable boolean parser. */
+    private fun booleanOption(value: JsonElement): Boolean? = when {
+        value.isJsonNull -> null
+        value.isJsonPrimitive && value.asJsonPrimitive.isBoolean -> value.asBoolean
+        value.isJsonPrimitive && value.asJsonPrimitive.isNumber ->
+            when (value.asString.toDoubleOrNull()) {
+                0.0 -> false
+                1.0 -> true
+                else -> null
+            }
+        value.isJsonPrimitive && value.asJsonPrimitive.isString ->
+            when (value.asString.trim().lowercase()) {
+                "true", "1" -> true
+                "false", "0" -> false
+                else -> null
+            }
+        else -> null
+    }
+
+    /** Upstream UrlOption.useWebView treats only null, empty, false and "false" as disabled. */
+    private fun isWebViewEnabled(value: JsonElement?): Boolean = when {
+        value == null || value.isJsonNull -> false
+        value.isJsonPrimitive && value.asJsonPrimitive.isBoolean -> value.asBoolean
+        value.isJsonPrimitive && value.asJsonPrimitive.isString ->
+            value.asString != "" && value.asString != "false"
+        else -> true
     }
 
     private fun nonNegativeInt(value: JsonElement): Int {
@@ -259,22 +298,6 @@ object LegadoUrlResolver {
             ?: throw IllegalArgumentException("URL option retry must be an integer")
         require(number >= 0) { "URL option retry must not be negative" }
         return number
-    }
-
-    private fun booleanValue(value: JsonElement): Boolean = when {
-        value.isJsonNull -> false
-        value.isJsonPrimitive && value.asJsonPrimitive.isBoolean -> value.asBoolean
-        value.isJsonPrimitive && value.asJsonPrimitive.isNumber -> when (value.asInt) {
-            0 -> false
-            1 -> true
-            else -> throw IllegalArgumentException("Boolean URL option must be 0 or 1")
-        }
-        value.isJsonPrimitive && value.asJsonPrimitive.isString -> when (value.asString.trim().lowercase()) {
-            "true", "1" -> true
-            "false", "0", "" -> false
-            else -> throw IllegalArgumentException("Invalid boolean URL option")
-        }
-        else -> throw IllegalArgumentException("Invalid boolean URL option")
     }
 
     private fun scalarString(value: JsonElement): String {
