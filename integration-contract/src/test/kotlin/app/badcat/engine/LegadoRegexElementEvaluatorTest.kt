@@ -274,4 +274,58 @@ class LegadoRegexElementEvaluatorTest {
     }
 
 
+
+    @Test
+    fun collectionRegexPreservesEveryCaptureGroupAsAnIndependentRow() {
+        val result = LegadoRegexElementEvaluator.evaluateRows(
+            "Book 12; Book 34",
+            """(Book) (\\d+)""",
+        )
+        assertEquals(
+            listOf(
+                listOf("Book 12", "Book", "12"),
+                listOf("Book 34", "Book", "34"),
+            ),
+            assertIs<EngineResult.Success<List<List<String>>>>(result).value,
+        )
+    }
+
+    @Test
+    fun collectionRegexRowsApplyIntermediateStagesBeforeCapturingFinalRows() {
+        val result = LegadoRegexElementEvaluator.evaluateRows(
+            "Book 12; Novel 34",
+            """(?:Book|Novel) (\\d+) && (\\d+)""",
+        )
+        assertEquals(
+            listOf(listOf("12", "12"), listOf("34", "34")),
+            assertIs<EngineResult.Success<List<List<String>>>>(result).value,
+        )
+    }
+
+    @Test
+    fun collectionRegexRowsReturnEmptyForNoMatchAndRejectMalformedPatterns() {
+        assertEquals(
+            emptyList(),
+            assertIs<EngineResult.Success<List<List<String>>>>(
+                LegadoRegexElementEvaluator.evaluateRows("nothing", """Book (\\d+)"""),
+            ).value,
+        )
+        assertEquals(
+            EngineErrorCode.PARSE,
+            assertIs<EngineResult.Failure>(
+                LegadoRegexElementEvaluator.evaluateRows("body", "["),
+            ).code,
+        )
+    }
+
+    @Test
+    fun collectionRegexRowsEnforceTheSharedExecutionDeadline() {
+        val result = LegadoRegexElementEvaluator.evaluateRows(
+            "a".repeat(100_000) + "!",
+            "^(a+)+$",
+            timeoutMilliseconds = 10,
+        )
+        assertEquals(EngineErrorCode.RULE_TIMEOUT, assertIs<EngineResult.Failure>(result).code)
+    }
+
 }
