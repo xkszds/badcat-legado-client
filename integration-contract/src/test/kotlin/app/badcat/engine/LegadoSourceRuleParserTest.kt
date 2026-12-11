@@ -43,6 +43,13 @@ class LegadoSourceRuleParserTest {
     }
 
     @Test
+    fun infersRegexModeWhenTheExpressionReferencesCaptureGroups() {
+        val parsed = LegadoSourceRuleParser.parseSingle("@XPath: //a[$1]")
+        assertEquals(LegadoRuleMode.REGEX, parsed.mode)
+        assertTrue(parsed.parts.any { it.kind == LegadoRulePartKind.CAPTURE_GROUP && it.value == "1" })
+    }
+
+    @Test
     fun splitsInlineJavaScriptAndWebJavaScriptSegments() {
         val parsed = LegadoSourceRuleParser.splitSourceRule(
             """@XPath: //a<js>result + 1</js>@webjs:window.document.title"""
