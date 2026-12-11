@@ -1,5 +1,6 @@
 package app.badcat.engine
 
+import java.util.concurrent.CancellationException
 import org.jsoup.select.Elements
 import org.seimicrawler.xpath.JXNode
 
@@ -33,17 +34,59 @@ sealed interface LegadoCollectionStageValue {
      * A Rhino adapter should preserve the original object and map NativeArray to
      * [NativeArrayValues] only when the runtime confirms that exact Rhino type.
      */
-    data class JavaScriptValue(val value: Any?) : LegadoCollectionStageValue
+    data class JavaScriptValue(
+        val value: Any?,
+        /** Exact host Scriptable.NOT_FOUND singleton; compared by identity at final unwrap. */
+        val scriptableNotFound: Any? = null,
+    ) : LegadoCollectionStageValue
 
     /**
      * Explicit bridge for a Rhino NativeArray after host-side type recognition.
      * Keep the original host object for the next stage; use the extracted values
      * only for the final List/Array/NativeArray unwrap.
      */
-    data class NativeArrayValues(
+    data class NativeArrayValues internal constructor(
         val value: List<Any?>,
         val nativeArray: Any? = null,
+        /** Exact host Scriptable.NOT_FOUND singleton; compared by identity at final unwrap. */
+        val scriptableNotFound: Any? = null,
     ) : LegadoCollectionStageValue
+
+    companion object {
+        /**
+         * Convert a raw Rhino result for getElements without linking this JVM
+         * contract module to the Android Rhino artifact. The host supplies the
+         * exact Scriptable.NOT_FOUND singleton and a NativeArray reader.
+         *
+         * NativeArray is recognized only by the pinned runtime's exact class name.
+         * Its raw identity is retained for the next stage; values are read only for
+         * final collection unwrapping. Ordinary Lists/Arrays remain unchanged.
+         */
+        fun fromRhinoResult(
+            value: Any?,
+            scriptableNotFound: Any,
+            readNativeArray: (Any) -> List<Any?>,
+        ): EngineResult<LegadoCollectionStageValue> {
+            if (value != null && value.javaClass.name == PINNED_NATIVE_ARRAY_CLASS) {
+                val values = try {
+                    readNativeArray(value)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (error: Exception) {
+                    return EngineResult.Failure(
+                        EngineErrorCode.UNKNOWN,
+                        "Rhino NativeArray adapter failed: " + (error.message ?: error.javaClass.simpleName),
+                        error,
+                    )
+                }
+                return EngineResult.Success(NativeArrayValues(values, value, scriptableNotFound))
+            }
+            return EngineResult.Success(JavaScriptValue(value, scriptableNotFound))
+        }
+
+        private const val PINNED_NATIVE_ARRAY_CLASS =
+            "org.htmlunit.corejs.javascript.NativeArray"
+    }
 
     /**
      * Return the exact typed payload that the next AnalyzeRule stage must consume.
@@ -78,8 +121,13 @@ sealed interface LegadoCollectionStageValue {
             }
             is NativeArrayValues -> stage.value
         }
+        val notFound = when (this) {
+            is JavaScriptValue -> scriptableNotFound
+            is NativeArrayValues -> scriptableNotFound
+            else -> null
+        }
         return values.filterNotNull()
-            .filterNot { it === MissingScriptValue }
+            .filterNot { it === MissingScriptValue || (notFound != null && it === notFound) }
             .map { it }
     }
 }
