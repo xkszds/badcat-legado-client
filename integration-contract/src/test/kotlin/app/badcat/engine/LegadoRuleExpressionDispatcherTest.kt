@@ -373,13 +373,47 @@ class LegadoRuleExpressionDispatcherTest {
     }
 
     @Test
-    fun refusesCombinedSourceRuleExpressionsUntilUpstreamBranchSemanticsAreConnected() {
-        val result = LegadoRuleExpressionDispatcher.resolveSourceRule(
-            "@CSS: .primary || @CSS: .fallback",
+    fun evaluatesCombinedSourceRuleBranchesWithFallbackConcatenationAndInterleave() {
+        val document = SourceDocument(
+            url = "https://reader.example/catalog",
+            body = """<div class="primary"><span>P1</span><span>P2</span></div>
+                <ul><li>A1</li><li>A2</li><li>A3</li></ul>""",
+        )
+
+        val fallback = LegadoRuleExpressionDispatcher.evaluateSourceRule(
+            document,
+            "@CSS: .missing || @CSS: ul > li",
         )
         assertEquals(
-            EngineErrorCode.UNSUPPORTED_RULE,
-            assertIs<EngineResult.Failure>(result).code,
+            listOf("A1", "A2", "A3"),
+            assertIs<EngineResult.Success<List<String>>>(fallback).value,
+        )
+
+        val concatenated = LegadoRuleExpressionDispatcher.evaluateSourceRule(
+            document,
+            "@CSS: .primary > span && @CSS: ul > li",
+        )
+        assertEquals(
+            listOf("P1", "P2", "A1", "A2", "A3"),
+            assertIs<EngineResult.Success<List<String>>>(concatenated).value,
+        )
+
+        val interleaved = LegadoRuleExpressionDispatcher.evaluateSourceRule(
+            document,
+            "@CSS: .primary > span %% @CSS: ul > li",
+        )
+        assertEquals(
+            listOf("P1", "A1", "P2", "A2", "A3"),
+            assertIs<EngineResult.Success<List<String>>>(interleaved).value,
+        )
+
+        val collection = LegadoRuleExpressionDispatcher.evaluateSourceRuleElements(
+            document,
+            "@CSS: .primary > span %% @CSS: ul > li",
+        )
+        assertEquals(
+            listOf("<span>P1</span>", "<li>A1</li>", "<span>P2</span>", "<li>A2</li>", "<li>A3</li>"),
+            assertIs<EngineResult.Success<List<String>>>(collection).value,
         )
     }
 
