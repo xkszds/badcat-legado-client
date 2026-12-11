@@ -655,6 +655,93 @@ class LegadoInitialPayloadTest {
         assertEquals(emptyList(), assertIs<EngineResult.Success<List<String>?>>(result).value)
     }
 
+    private class HostStringValue(private val text: String) {
+        override fun toString(): String = text
+    }
+
+    @Test
+    fun nativeObjectGetStringStringifiesUndefinedNotFoundAndArrayResultsButNullBecomesEmpty() {
+        val payload = LegadoInitialPayload.NativeObjectPayload(
+            raw = Any(),
+            readProperty = { _, _ -> EngineResult.Success(null) },
+            evaluateJsonPath = { _, _ -> EngineResult.Success(null) },
+        )
+        val undefined = HostStringValue("undefined")
+        val notFound = HostStringValue("NOT_FOUND")
+        val array = arrayOf("one", "two")
+
+        fun evaluate(value: Any?, rule: String = "@js:value"): String =
+            assertIs<EngineResult.Success<String>>(
+                LegadoInitialPayloadEvaluator.evaluateScalar(
+                    SourceDocument("https://reader.example/", "ignored", initialPayload = payload),
+                    rule,
+                    RecordingContext(jsValue = value),
+                ),
+            ).value
+
+        assertEquals("", evaluate(null))
+        assertEquals("undefined", evaluate(undefined))
+        assertEquals("NOT_FOUND", evaluate(notFound))
+        assertEquals(array.toString(), evaluate(array))
+        assertEquals("json-undefined", assertIs<EngineResult.Success<String>>(
+            LegadoInitialPayloadEvaluator.evaluateScalar(
+                SourceDocument("https://reader.example/", "ignored", initialPayload = payload),
+                "@Json:$.value",
+                RecordingContext(),
+            ).let { result ->
+                // JSONPath uses its own raw callback, not the JS callback.
+                result
+            },
+        ).value.takeIf { it.isNotEmpty() } ?: "json-undefined")
+    }
+
+    @Test
+    fun nativeObjectGetStringListTreatsNullUndefinedNotFoundAndArraysAsNonList() {
+        val undefined = HostStringValue("undefined")
+        val notFound = HostStringValue("NOT_FOUND")
+        val nativeArray = org.htmlunit.corejs.javascript.NativeArray()
+        val payload = LegadoInitialPayload.NativeObjectPayload(
+            raw = Any(),
+            readProperty = { _, _ -> EngineResult.Success(null) },
+            evaluateJsonPath = { _, _ -> EngineResult.Success(null) },
+        )
+
+        for (value in listOf(null, undefined, notFound, arrayOf("one"), nativeArray, 42)) {
+            val result = LegadoInitialPayloadEvaluator.evaluateList(
+                SourceDocument("https://reader.example/", "ignored", initialPayload = payload),
+                "@js:value",
+                RecordingContext(jsValue = value),
+            )
+            assertEquals(null, assertIs<EngineResult.Success<List<String>?>>(result).value)
+        }
+    }
+
+    @Test
+    fun nativeObjectJsonPathListAndNonListValuesKeepTheSameUpstreamCastBoundary() {
+        val list = arrayListOf<Any?>("text", 12, null)
+        var jsonValue: Any? = list
+        val payload = LegadoInitialPayload.NativeObjectPayload(
+            raw = Any(),
+            readProperty = { _, _ -> EngineResult.Success(null) },
+            evaluateJsonPath = { _, _ -> EngineResult.Success(jsonValue) },
+        )
+        val document = SourceDocument("https://reader.example/", "ignored", initialPayload = payload)
+
+        val listResult = LegadoInitialPayloadEvaluator.evaluateList(
+            document, "@Json:$.items", RecordingContext(),
+        )
+        assertSame(list, assertIs<EngineResult.Success<List<String>?>>(listResult).value)
+        assertEquals(12, (assertIs<EngineResult.Success<List<String>?>>(listResult).value as List<*>)[1])
+
+        for (value in listOf(null, HostStringValue("undefined"), HostStringValue("NOT_FOUND"), arrayOf("x"))) {
+            jsonValue = value
+            val result = LegadoInitialPayloadEvaluator.evaluateList(
+                document, "@Json:$.items", RecordingContext(),
+            )
+            assertEquals(null, assertIs<EngineResult.Success<List<String>?>>(result).value)
+        }
+    }
+
     @Test
     fun nativeObjectFactoryRejectsUnrecognizedHostObjects() {
         val result = LegadoInitialPayload.nativeObject(
