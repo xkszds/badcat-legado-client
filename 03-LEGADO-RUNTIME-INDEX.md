@@ -18,7 +18,7 @@
 
 ## 历史记录
 
-- 第三类登记范围：0001–0859。
+- 第三类登记范围：0001–0860。
 - 历史记录混合包含 Actions 运行、代码提交、测试和审计任务；纳入序号不是 Actions 次数，也不是通过数量。已取消的 Actions 运行不列入必读摘要。
 - 原四册逐条历史文件已删除，当前只保留简表；Git 历史仍保留删除前版本。
 - 历史结论不能替代当前代码和当前验证结果。需要追查某次具体运行时，直接查 GitHub Actions 原始记录或仓库提交历史。
@@ -27,15 +27,16 @@
 
 - 唯一开发分支：`main`；exact HEAD 每次开始任务时从 GitHub 实时读取。
 - 固定 Legado 上游：`330e606c4d57e08adc056ff8ab7a4132c784da9a`。
-- 最新第三类登记：0859（0601–0859 共 259 条）。
+- 最新第三类登记：0860（0601–0860 共 260 条）。
 - **第 1 阶段已正式验收通过：** Run #32 attempt 2（Actions ID `48662230003`，SHA `20d20e29`）完整成功；集成契约 524/524、Room JVM 15/15、Android Room Instrumentation 65/65，全部 0 failures/errors/skipped；Rhino 固定依赖/扩展源码校验、KSP/schema export、Instrumentation 编译成功，artifact 含真实生成的 `LegadoCoreDatabase/1.json`。
-- **当前开发阶段：六阶段第 2 阶段——完整 AnalyzeRule / AnalyzeUrl。** 0850–0851 新增 syntax-only parser 与边界 fixtures；0852 接入静态 selector 子集。parser 13 项、dispatcher 32 项、preparer 8 项、组合 evaluator 11 项测试源码；均未执行。当前 selector-only bounded adapter 仍不是完整上游实现；0857 已新增 callback-driven SourceRule preparer，0858 补齐混合运算符/捕获组边界，0859 已接入受控 scalar/string 与 collection-root dispatcher；JS/WebJS 仍需宿主回调，collection Regex 二维捕获行、多段 collection、makeUp token 和替换后缀 fail-closed，尚未接生产 Rhino。需继续补齐结果形状、selector 行为与 AnalyzeUrl。
+- **当前开发阶段：六阶段第 2 阶段——完整 AnalyzeRule / AnalyzeUrl。** 0850–0851 新增 syntax-only parser 与边界 fixtures；0852 接入静态 selector 子集。parser 13 项、dispatcher 34 项、preparer 8 项、Regex evaluator 22 项、组合 evaluator 11 项测试源码；均未执行。当前 selector-only bounded adapter 仍不是完整上游实现；0857 已新增 callback-driven SourceRule preparer，0858 补齐混合运算符/捕获组边界，0859 已接入受控 scalar/string 与 collection-root dispatcher；0860 新增独立 Regex collection 二维捕获行 API。JS/WebJS 仍需宿主回调，多段 collection、collection makeUp token 和替换后缀仍 fail-closed，尚未接生产 Rhino。需继续核对 selector 值转换/顺序/错误传播与 AnalyzeUrl。
 - Book/BookChapter/SearchBook DAO 尚未接入 search/detail/TOC 生产读写路径，归属第 4 阶段统一执行链。
 - Rhino 扩展 API、BaseSource 与 JS lifecycle 属第 3 阶段；PoC-3 仍 NOT APPROVED，生产 nested `java.ajax` 保持 fail-closed。
 - 不进入第二层八大类完整验收；仍受单独授权约束。
 
 ## 最新任务简记
 
+- **0860（第二阶段 Regex collection 捕获行）：** 对照固定上游 `AnalyzeByRegex.getElements`，新增二维捕获组行 API（group 0 + 全部捕获组），中间 `&&` 阶段拼接 full matches；加入 deadline/数量/输出上限。SourceRule 入口仅接受 all-in-one 冒号 Regex 单段规则并先执行 @put；动态 makeUp token/替换后缀/非 Regex 模式 fail-closed。Regex evaluator 新增 4 项、dispatcher 新增 2 项测试源码；未运行 Gradle/测试/CI。
 - **0858（第二阶段混合规则与 SourceRule 边界）：** 对照固定上游 `RuleAnalyzer.splitRule`，补充首个顶层分隔符驱动的混合 `&&`/`||`/`%%` 递归顺序夹具；修正 `$0` 必须保留字面量、`$1–$99` 才是捕获引用，并对齐捕获列表缺项/非列表回退；修正 `###` 首次替换无匹配返回空、无效正则返回 replacement。新增组合规则 2 项、parser 1 项、preparer 3 项测试源码；未运行 Gradle/测试/CI。
 - **0857（第二阶段 SourceRule 动态预处理登记，未验证）：** 新增回调驱动的 SourceRule preparer，按上游顺序执行 @put、@get、捕获组、{{ }} JS/规则引用，并在展开后解析替换后缀；新增 5 项测试源码。新增 ### 首次替换语义适配。未运行 Gradle/测试/CI，未接生产链。
 - **0856（第二阶段组合行数对齐登记，未验证）：** 对照固定上游修正 `RuleCombinationEvaluator` 三条 `%%` 路径，统一以首个非空分支长度限定交错行数；新增空首分支结果感知回归测试，修正 SourceRule 组合预期。未运行 Gradle/测试/CI。
