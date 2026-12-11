@@ -17,7 +17,7 @@
 - **Run #85（Actions ID `48827754610`，SHA `6660efb2`）：** Stage 1 专用 workflow 在 `integration-contract:compileKotlin` 失败；集成契约测试未执行，后续 Rhino/KSP/Room/Instrumentation 步骤全部跳过。日志定位两个源码编译错误：`LegadoRuleExpressionDispatcher.kt:30` 空规则分支返回错误泛型；`XPathRuleEvaluator.kt:37` 缺少 Jsoup `Tag` 导入。当前 main 已修复这两处，但修复后尚未重新编译/验证；不得将 Run #85 记为通过。
 
 
-- **0906（Rhino typed result adapter / getStringList cast）：** 对齐固定上游 nullable `List<String>?` 最终 cast；不对 List 元素逐项 stringify，NativeArray/Array/NOT_FOUND 等非 List 值在非 URL 模式返回 null、URL 模式返回空列表。增加精确 NativeArray/NOT_FOUND host adapter，保留中间对象 identity 并在最终 collection unwrap 过滤 null/NOT_FOUND；pipeline 接入显式 wrapper。新增测试源码：initial payload 29、collection stage 11、pipeline 20；未执行 Gradle/单测/CI，无新增通过证据；生产 Rhino host 未接线。
+- **0906（Rhino typed result adapter / getStringList cast）：** 对齐固定上游 nullable `List<String>?` 最终 cast；不对 List 元素逐项 stringify，NativeArray/Array/NOT_FOUND 等非 List 值在非 URL 模式返回 null、URL 模式返回空列表。增加精确 NativeArray/NOT_FOUND host adapter，保留中间对象 identity，NativeArray 元素读取延迟到最终 collection unwrap 以观察后续 JS 修改，再过滤 null/NOT_FOUND；pipeline 接入显式 wrapper。新增测试源码：initial payload 29、collection stage 11、pipeline 20；未执行 Gradle/单测/CI，无新增通过证据；生产 Rhino host 未接线。
 
 - **0905（初始 payload scalar/list 结果矩阵）：** scalar NativeObject/LinkedTreeMap 补 HTML entity unescape；NativeObject JS/JSONPath List 保真、逐项 replacement、URL list 绝对化/去重测试已新增。initial payload adapter 测试源码累计 26 项；未执行 Gradle/单元测试/CI，无新增通过证据。
 
