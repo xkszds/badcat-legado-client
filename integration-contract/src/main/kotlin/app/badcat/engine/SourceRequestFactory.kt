@@ -41,6 +41,7 @@ object SourceRequestFactory {
         responseCharset = resolved.charset,
         origin = resolved.origin,
         serverId = resolved.serverId,
+        type = resolved.type,
     )
 
     private fun createRequest(
@@ -55,6 +56,7 @@ object SourceRequestFactory {
         responseCharset: String? = null,
         origin: String? = null,
         serverId: Long? = null,
+        type: String? = null,
     ): EngineResult<SourceHttpRequest> {
         if (source.id.isBlank() || url.isBlank()) {
             return EngineResult.Failure(
@@ -107,22 +109,40 @@ object SourceRequestFactory {
             )
         }
 
-        val prepared = LegadoUrlParameterEncoder.prepareRequest(
-            url = url,
-            method = normalizedMethod,
-            body = body,
-            headers = merged,
-            charsetName = responseCharset,
-        )
+        val isDataUri = url.startsWith("data:")
+        if (isDataUri && (type.isNullOrBlank() || !LegadoBase64DataUri.isBase64(url))) {
+            return EngineResult.Failure(
+                EngineErrorCode.INVALID_SOURCE,
+                "Only a valid base64 data URI with a nonblank AnalyzeUrl type is supported",
+            )
+        }
+        val preparedUrl: String
+        val preparedBody: String?
+        if (isDataUri) {
+            // AnalyzeUrl's data-URI byte path bypasses HTTP request construction and
+            // query/form encoding entirely.
+            preparedUrl = url
+            preparedBody = body
+        } else {
+            val prepared = LegadoUrlParameterEncoder.prepareRequest(
+                url = url,
+                method = normalizedMethod,
+                body = body,
+                headers = merged,
+                charsetName = responseCharset,
+            )
+            preparedUrl = prepared.url
+            preparedBody = prepared.body
+        }
 
-        val preparedUri = runCatching { URI(prepared.url) }.getOrNull()
-        if (preparedUri == null ||
-            preparedUri.scheme?.lowercase() !in setOf("http", "https") ||
-            preparedUri.host.isNullOrBlank() ||
-            preparedUri.rawUserInfo != null ||
-            preparedUri.port == 0 ||
-            preparedUri.port > 65_535
-        ) {
+        val preparedUri = if (isDataUri) null else runCatching { URI(preparedUrl) }.getOrNull()
+        val validHttpUrl = preparedUri != null &&
+            preparedUri.scheme?.lowercase() in setOf("http", "https") &&
+            !preparedUri.host.isNullOrBlank() &&
+            preparedUri.rawUserInfo == null &&
+            preparedUri.port != 0 &&
+            preparedUri.port <= 65_535
+        if (!validHttpUrl && !isDataUri) {
             return EngineResult.Failure(
                 EngineErrorCode.INVALID_SOURCE,
                 "Prepared request URL must remain an absolute HTTP(S) URL without embedded credentials",
@@ -132,15 +152,16 @@ object SourceRequestFactory {
         return EngineResult.Success(
             SourceHttpRequest(
                 sourceId = source.id,
-                url = prepared.url,
+                url = preparedUrl,
                 method = normalizedMethod,
                 headers = merged,
-                body = prepared.body,
+                body = preparedBody,
                 useCookieJar = source.enabledCookieJar != false,
                 timeoutMillis = timeoutMillis,
                 followRedirects = followRedirects,
                 retryCount = retryCount,
-                responseCharset = responseCharset,
+                type = type,
+                responseCharset = if (type == null) responseCharset else null,
                 origin = origin,
                 serverId = serverId,
             ),
