@@ -936,4 +936,29 @@ class LegadoRuleExpressionDispatcherTest {
         assertEquals("Book: Alpha by Writer", assertIs<EngineResult.Success<String>>(result).value)
     }
 
+
+    @Test
+    fun blankSourceRuleScalarAndCollectionEntrypointsReturnEmptyResults() {
+        val document = SourceDocument("https://reader.example/", "<main/>")
+        val context = SourceRuleContext()
+        assertEquals(
+            emptyList(),
+            assertIs<EngineResult.Success<List<String>>>(
+                LegadoRuleExpressionDispatcher.evaluateSourceRule(document, ""),
+            ).value,
+        )
+        assertEquals(
+            "",
+            assertIs<EngineResult.Success<String>>(
+                LegadoRuleExpressionDispatcher.evaluateSourceRuleString(document, "", context),
+            ).value,
+        )
+        assertEquals(
+            emptyList(),
+            assertIs<EngineResult.Success<List<String>>>(
+                LegadoRuleExpressionDispatcher.evaluateSourceRuleElements(document, ""),
+            ).value,
+        )
+    }
+
 }
