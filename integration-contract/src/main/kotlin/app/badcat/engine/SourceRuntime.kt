@@ -35,6 +35,8 @@ data class SourceHttpRequest(
     val type: String? = null,
     /** AnalyzeUrl dnsIp/resolveIp override, scoped to the request URL host. */
     val dnsIp: String? = null,
+    /** Parsed source-level proxy configuration; credentials are redacted from toString(). */
+    val proxy: LegadoProxyConfig? = null,
 )
 
 data class SourceHttpResponse(
