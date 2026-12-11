@@ -72,11 +72,8 @@ object JsonPathRuleEvaluator {
         payload: Any?,
         expression: String,
     ): EngineResult<List<Any?>> {
-        val path = expression.trim()
-            .removePrefixIgnoreCase("@jsonpath:")
-            .removePrefixIgnoreCase("@json:")
-            .trim()
-        if (path.isEmpty()) {
+        val raw = expression.trim()
+        if (raw.isEmpty()) {
             return EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "JSONPath collection rule is blank")
         }
         return try {
@@ -85,22 +82,40 @@ object JsonPathRuleEvaluator {
                 is String -> JsonPath.parse(payload)
                 else -> JsonPath.parse(payload)
             }
-            val selected = context.read<Any?>(path)
-            val values = when (selected) {
-                is Iterable<*> -> selected.toList()
-                is Array<*> -> selected.toList()
-                else -> return EngineResult.Failure(
-                    EngineErrorCode.UNSUPPORTED_RULE,
-                    "JSONPath collection rule must select a list: $path",
-                )
+            RuleCombinationEvaluator.evaluateNestedResult<Any?>(raw) { branch ->
+                val path = branch.trim()
+                    .removePrefixIgnoreCase("@jsonpath:")
+                    .removePrefixIgnoreCase("@json:")
+                    .trim()
+                if (path.isEmpty()) {
+                    EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "JSONPath collection rule is blank")
+                } else {
+                    try {
+                        val selected = context.read<Any?>(path)
+                        val values = when (selected) {
+                            is Iterable<*> -> selected.toList()
+                            is Array<*> -> selected.toList()
+                            else -> return@evaluateNestedResult EngineResult.Failure(
+                                EngineErrorCode.UNSUPPORTED_RULE,
+                                "JSONPath collection rule must select a list: $path",
+                            )
+                        }
+                        EngineResult.Success(values)
+                    } catch (_: com.jayway.jsonpath.PathNotFoundException) {
+                        EngineResult.Success(emptyList())
+                    } catch (error: Exception) {
+                        EngineResult.Failure(
+                            EngineErrorCode.PARSE,
+                            "JSONPath typed payload evaluation failed: ${error.message ?: error::class.java.simpleName}",
+                            error,
+                        )
+                    }
+                }
             }
-            EngineResult.Success(values)
-        } catch (_: com.jayway.jsonpath.PathNotFoundException) {
-            EngineResult.Success(emptyList())
         } catch (error: Exception) {
             EngineResult.Failure(
                 EngineErrorCode.PARSE,
-                "JSONPath typed payload evaluation failed: ${error.message ?: error::class.java.simpleName}",
+                "JSONPath typed payload rule could not be evaluated: ${error.message ?: error::class.java.simpleName}",
                 error,
             )
         }
