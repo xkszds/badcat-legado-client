@@ -311,7 +311,7 @@ object LegadoRegexElementEvaluator {
             } else {
                 val matchedText = matcher.group()
                 val replaced = try {
-                    pattern.matcher(matchedText).replaceFirst(replacement)
+                    pattern.matcher(DeadlineCharSequence(\n                    matchedText,\n                    started,\n                    DEFAULT_TIMEOUT_MILLISECONDS * 1_000_000L,\n                )).replaceFirst(replacement)
                 } catch (_: Exception) {
                     replacement
                 }
