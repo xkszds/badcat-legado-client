@@ -38,7 +38,7 @@
 
 ## 最新任务简记
 
-- **0906（第二阶段 Rhino typed result adapter 与 getStringList 类型契约）：** 固定上游 `getStringList` 最终分支：null→null；String→按换行拆分；URL 模式只对 List 逐项绝对化、非 List→空列表；非 URL 模式为擦除后的 `as? List<String>`，不 stringify 列表项。NativeArray/Array/Scriptable.NOT_FOUND 等非 List 值不会被当作 Java List。initial payload evaluator/URL dispatcher 已对齐 nullable List<String> 返回。新增显式 Rhino collection adapter：固定 NativeArray 精确类名、host 注入 NOT_FOUND identity 与元素读取 callback；原生 NativeArray 保持跨段 identity，最终解包过滤 null/NOT_FOUND；异常 typed Failure、取消原样传播。pipeline 支持 adapter wrapper。新增测试源码：initial payload 29、collection stage 11、pipeline 20；未执行 Gradle/测试/CI。
+- **0906（第二阶段 Rhino typed result adapter 与 getStringList 类型契约）：** 固定上游 `getStringList` 最终分支：null→null；String→按换行拆分；URL 模式只对 List 逐项绝对化、非 List→空列表；非 URL 模式为擦除后的 `as? List<String>`，不 stringify 列表项。NativeArray/Array/Scriptable.NOT_FOUND 等非 List 值不会被当作 Java List。initial payload evaluator/URL dispatcher 已对齐 nullable List<String> 返回。新增显式 Rhino collection adapter：固定 NativeArray 精确类名、host 注入 NOT_FOUND identity 与元素读取 callback；原生 NativeArray 保持跨段 identity，元素读取 callback 延迟到最终解包以观察后续 JS 修改，再过滤 null/NOT_FOUND；异常 typed Failure、取消原样传播。pipeline 支持 adapter wrapper。新增测试源码：initial payload 29、collection stage 11、pipeline 20；未执行 Gradle/测试/CI。
 
 - **0905（第二阶段初始 payload 标量解包与列表结果矩阵）：** 对照固定上游 `AnalyzeRule.getString/getStringList`，补齐 NativeObject/LinkedTreeMap scalar stringification 后 HTML entity unescape；固定 jsoup Parser entity decoder，覆盖 named/numeric entities。补齐 NativeObject JS/JSONPath List 原样保留、list replacement per-item、URL list absolute/dedup tests。测试源码累计 29 项；未运行 Gradle/测试/CI。
 
