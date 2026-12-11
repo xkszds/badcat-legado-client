@@ -74,6 +74,34 @@ class LegadoInitialPayloadTest {
     }
 
     @Test
+    fun nativeObjectDirectKeyLookupKeepsOriginalObjectIdentity() {
+        val raw = Any()
+        val payload = LegadoInitialPayload.NativeObjectPayload(
+            raw = raw,
+            readProperty = { actual, key ->
+                assertSame(raw, actual)
+                assertEquals("title", key)
+                EngineResult.Success("Native title")
+            },
+            evaluateJsonPath = { _, _ -> EngineResult.Success("unused") },
+        )
+        val document = SourceDocument(
+            url = "https://reader.example/book",
+            body = "body is not the object payload",
+            contentType = "application/json",
+            initialPayload = payload,
+        )
+
+        val result = LegadoInitialPayloadEvaluator.evaluateScalar(
+            document = document,
+            sourceRule = "title",
+            context = RecordingContext(),
+        )
+
+        assertEquals("Native title", assertIs<EngineResult.Success<String>>(result).value)
+    }
+
+    @Test
     fun nativeObjectFactoryRejectsUnrecognizedHostObjects() {
         val result = LegadoInitialPayload.nativeObject(
             value = Any(),
