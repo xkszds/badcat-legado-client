@@ -20,6 +20,16 @@ class LegadoCollectionPipelineEvaluatorTest {
 
         override fun evaluateJavaScript(script: String, content: Any?): EngineResult<String> =
             EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "JavaScript is not enabled in this fixture")
+
+        override fun evaluateJavaScriptValue(script: String, content: Any?): EngineResult<Any?> {
+            if (script != "toHtml" || content !is org.jsoup.select.Elements) {
+                return EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "Unexpected typed JS fixture input")
+            }
+            return EngineResult.Success("""<div class="title">Mapped</div>""")
+        }
+
+        override fun evaluateWebJavaScript(script: String, content: Any?): EngineResult<String> =
+            EngineResult.Success("""[{"title":"Web mapped","rank":1}]""")
     }
 
     @Test
@@ -119,4 +129,41 @@ class LegadoCollectionPipelineEvaluatorTest {
             assertIs<EngineResult.Failure>(result).code,
         )
     }
+
+    @Test
+    fun passesRawJsResultIntoTheNextTypedCollectionStage() {
+        val document = SourceDocument(
+            url = "https://example.test/books",
+            body = """<div class="book">Original</div>""",
+        )
+
+        val result = LegadoCollectionPipelineEvaluator.evaluate(
+            document,
+            """div.book<js>toHtml</js>div.title""",
+            TestContext(),
+        )
+        val values = assertIs<EngineResult.Success<List<Any>>>(result).value
+
+        assertEquals(1, values.size)
+        assertIs<org.jsoup.nodes.Element>(values.single())
+        assertEquals("Mapped", (values.single() as org.jsoup.nodes.Element).text())
+    }
+
+    @Test
+    fun decodesWebJsCollectionIntoNativeObjectMaps() {
+        val document = SourceDocument(
+            url = "https://example.test/books",
+            body = "<div>Original</div>",
+        )
+
+        val result = LegadoCollectionPipelineEvaluator.evaluate(
+            document,
+            "@webjs:fetchBooks",
+            TestContext(),
+        )
+        val values = assertIs<EngineResult.Success<List<Any>>>(result).value
+
+        assertEquals(listOf(mapOf("title" to "Web mapped", "rank" to 1.0)), values)
+    }
+
 }
