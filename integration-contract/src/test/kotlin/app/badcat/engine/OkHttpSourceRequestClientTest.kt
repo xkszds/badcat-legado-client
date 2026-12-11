@@ -19,6 +19,7 @@ import java.net.Proxy
 import java.net.InetSocketAddress
 import java.net.InetAddress
 import java.io.IOException
+import java.io.DataInputStream
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.nio.charset.StandardCharsets
@@ -664,6 +665,150 @@ class OkHttpSourceRequestClientTest {
             assertTrue(captured[1].any { it == "Proxy-Authorization: Basic dXNlcjpwYXNz" })
         } finally {
             server.close()
+            serverThread.join(2_000)
+        }
+    }
+
+
+    @Test
+    fun authenticatedSocks5TunnelUsesRemoteHostnameAndCompletesHttpRequest() = runBlocking {
+        val proxyServer = ServerSocket(0)
+        val observedHost = AtomicReference<String>()
+        val observedCredentials = AtomicReference<String>()
+        val observedRequestLine = AtomicReference<String>()
+        val serverThread = thread(isDaemon = true) {
+            proxyServer.accept().use { socket ->
+                val input = DataInputStream(socket.getInputStream())
+                val output = socket.getOutputStream()
+                val greeting = ByteArray(3)
+                input.readFully(greeting)
+                output.write(byteArrayOf(0x05, 0x02))
+                output.flush()
+
+                val authHeader = ByteArray(2)
+                input.readFully(authHeader)
+                val username = ByteArray(authHeader[1].toInt() and 0xff)
+                input.readFully(username)
+                val passwordLength = input.readUnsignedByte()
+                val password = ByteArray(passwordLength)
+                input.readFully(password)
+                observedCredentials.set(
+                    String(username, StandardCharsets.UTF_8) + ":" +
+                        String(password, StandardCharsets.UTF_8),
+                )
+                output.write(byteArrayOf(0x01, 0x00))
+                output.flush()
+
+                val connectHeader = ByteArray(4)
+                input.readFully(connectHeader)
+                val host = when (connectHeader[3].toInt() and 0xff) {
+                    0x01 -> InetAddress.getByAddress(ByteArray(4).also(input::readFully)).hostAddress
+                    0x03 -> String(ByteArray(input.readUnsignedByte()).also(input::readFully), StandardCharsets.US_ASCII)
+                    0x04 -> InetAddress.getByAddress(ByteArray(16).also(input::readFully)).hostAddress
+                    else -> error("Unexpected SOCKS5 address type")
+                }
+                observedHost.set(host)
+                input.readUnsignedShort()
+                output.write(byteArrayOf(0x05, 0x00, 0x00, 0x01, 127, 0, 0, 1, 0, 80))
+                output.flush()
+
+                val reader = input.bufferedReader(StandardCharsets.US_ASCII)
+                observedRequestLine.set(reader.readLine())
+                while (reader.readLine()?.isNotEmpty() == true) Unit
+                output.write(
+                    "HTTP/1.1 200 OK\\r\\nContent-Length: 2\\r\\nConnection: close\\r\\n\\r\\nok"
+                        .toByteArray(StandardCharsets.US_ASCII),
+                )
+                output.flush()
+            }
+        }
+        try {
+            val result = OkHttpSourceRequestClient().execute(
+                SourceHttpRequest(
+                    sourceId = "socks5-tunnel-fixture",
+                    url = "http://reader.example/through-proxy",
+                    proxy = LegadoProxyConfig(
+                        LegadoProxyProtocol.SOCKS5,
+                        "127.0.0.1",
+                        proxyServer.localPort,
+                        LegadoProxyCredentials("user", "pass"),
+                    ),
+                    useCookieJar = false,
+                ),
+            )
+            assertEquals("ok", assertIs<EngineResult.Success<SourceHttpResponse>>(result).value.body)
+            serverThread.join(2_000)
+            assertEquals("reader.example", observedHost.get())
+            assertEquals("user:pass", observedCredentials.get())
+            assertTrue(observedRequestLine.get().startsWith("GET /through-proxy "))
+        } finally {
+            proxyServer.close()
+            serverThread.join(2_000)
+        }
+    }
+
+    @Test
+    fun cancellationClosesAnAuthenticatedSocks5HandshakeSocket() = runBlocking {
+        val proxyServer = ServerSocket(0)
+        val connectRequestReceived = CountDownLatch(1)
+        val clientDisconnected = CountDownLatch(1)
+        val serverThread = thread(isDaemon = true) {
+            try {
+                proxyServer.accept().use { socket ->
+                    val input = DataInputStream(socket.getInputStream())
+                    val output = socket.getOutputStream()
+                    val greeting = ByteArray(3)
+                    input.readFully(greeting)
+                    output.write(byteArrayOf(0x05, 0x02))
+                    output.flush()
+                    val authHeader = ByteArray(2)
+                    input.readFully(authHeader)
+                    val username = ByteArray(authHeader[1].toInt() and 0xff)
+                    input.readFully(username)
+                    val password = ByteArray(input.readUnsignedByte())
+                    input.readFully(password)
+                    output.write(byteArrayOf(0x01, 0x00))
+                    output.flush()
+                    val connectHeader = ByteArray(4)
+                    input.readFully(connectHeader)
+                    when (connectHeader[3].toInt() and 0xff) {
+                        0x01 -> input.skipBytes(4)
+                        0x03 -> input.skipBytes(input.readUnsignedByte())
+                        0x04 -> input.skipBytes(16)
+                    }
+                    input.readUnsignedShort()
+                    connectRequestReceived.countDown()
+                    if (input.read() == -1) clientDisconnected.countDown()
+                }
+            } catch (_: IOException) {
+                clientDisconnected.countDown()
+            }
+        }
+        try {
+            val transport = OkHttpSourceRequestClient(connectTimeoutSeconds = 10)
+            val pending = async(Dispatchers.IO) {
+                transport.execute(
+                    SourceHttpRequest(
+                        sourceId = "socks5-cancel-fixture",
+                        url = "http://reader.example/blocked",
+                        proxy = LegadoProxyConfig(
+                            LegadoProxyProtocol.SOCKS5,
+                            "127.0.0.1",
+                            proxyServer.localPort,
+                            LegadoProxyCredentials("user", "pass"),
+                        ),
+                        useCookieJar = false,
+                    ),
+                )
+            }
+            assertTrue(connectRequestReceived.await(2, TimeUnit.SECONDS))
+            pending.cancelAndJoin()
+            assertTrue(
+                clientDisconnected.await(2, TimeUnit.SECONDS),
+                "Cancelling the call should close the SOCKS5 tunnel socket during handshake",
+            )
+        } finally {
+            proxyServer.close()
             serverThread.join(2_000)
         }
     }
