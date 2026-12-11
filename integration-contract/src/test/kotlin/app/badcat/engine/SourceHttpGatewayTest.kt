@@ -246,4 +246,53 @@ class SourceHttpGatewayTest {
         assertEquals("response", response.body)
     }
 
+    @Test
+    fun nullUrlOptionJsResultKeepsThePreviouslyResolvedUrl() = kotlinx.coroutines.runBlocking {
+        val client = RecordingClient()
+        val evaluator = object : LegadoEmbeddedScriptEvaluator {
+            override suspend fun evaluate(script: String, key: String, page: Int): EngineResult<Any?> =
+                EngineResult.Success(null)
+
+            override suspend fun evaluateWithResult(
+                script: String,
+                key: String,
+                page: Int,
+                result: String,
+            ): EngineResult<Any?> = EngineResult.Success(null)
+        }
+        val response = SourceHttpGateway(client, evaluator).execute(
+            source(),
+            """/search, {"js":"url"}""",
+        )
+        assertIs<EngineResult.Success<SourceHttpResponse>>(response)
+        assertEquals("https://reader.example/search", requireNotNull(client.captured).url)
+    }
+
+    @Test
+    fun nullBodyJsResultUsesTheUpstreamNullStringRepresentation() = kotlinx.coroutines.runBlocking {
+        val client = object : SourceRequestClient {
+            override suspend fun execute(request: SourceHttpRequest): EngineResult<SourceHttpResponse> =
+                EngineResult.Success(SourceHttpResponse(200, request.url, body = "body"))
+        }
+        val evaluator = object : LegadoEmbeddedScriptEvaluator {
+            override suspend fun evaluate(script: String, key: String, page: Int): EngineResult<Any?> =
+                EngineResult.Success(null)
+
+            override suspend fun evaluateWithResult(
+                script: String,
+                key: String,
+                page: Int,
+                result: String,
+            ): EngineResult<Any?> = EngineResult.Success(null)
+        }
+        val response = SourceHttpGateway(client, evaluator).execute(
+            source(),
+            """/search, {"bodyJs":"body"}""",
+        )
+        assertEquals(
+            "null",
+            assertIs<EngineResult.Success<SourceHttpResponse>>(response).value.body,
+        )
+    }
+
 }
