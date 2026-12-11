@@ -19,8 +19,11 @@ object XPathRuleEvaluator {
      * SourceHtmlParser tag set; table fragments receive their missing
      * table/tr wrappers before parsing.
      */
-    private fun parseSourceDocument(document: SourceDocument): JXDocument {
-        var source = document.body
+    private fun parseSourceDocument(document: SourceDocument): JXDocument =
+        parseSourceHtml(document.body)
+
+    private fun parseSourceHtml(sourceText: String): JXDocument {
+        var source = sourceText
         if (source.endsWith("</td>")) {
             source = "<tr>$source</tr>"
         }
@@ -36,6 +39,21 @@ object XPathRuleEvaluator {
         return JXDocument.create(Jsoup.parse(source, Parser.htmlParser().tagSet(tags)))
     }
 
+    /** Build the same native context shapes accepted by pinned AnalyzeByXPath. */
+    private fun parsePayloadContext(payload: Any): Any = when (payload) {
+        is JXNode -> if (payload.isElement) payload else parseSourceHtml(payload.toString())
+        is org.jsoup.nodes.Document -> JXDocument.create(payload)
+        is org.jsoup.nodes.Element -> JXDocument.create(org.jsoup.select.Elements(payload))
+        is org.jsoup.select.Elements -> JXDocument.create(payload)
+        else -> parseSourceHtml(payload.toString())
+    }
+
+    private fun selectNodes(context: Any, expression: String): List<JXNode> = when (context) {
+        is JXNode -> context.sel(expression).orEmpty()
+        is JXDocument -> context.selN(expression).orEmpty()
+        else -> emptyList()
+    }
+
     /**
      * Return the original JsoupXpath nodes for collection consumers.
      *
@@ -44,13 +62,21 @@ object XPathRuleEvaluator {
      * should call asString(); consumers that need the original typed value
      * should use value()/the corresponding typed accessors.
      */
-    fun evaluateNodes(document: SourceDocument, expression: String): EngineResult<List<JXNode>> {
+    fun evaluateNodes(document: SourceDocument, expression: String): EngineResult<List<JXNode>> =
+        evaluateNodesFromPayload(parseSourceDocument(document), expression)
+
+    /**
+     * Consume the previous stage's native value using AnalyzeByXPath's input
+     * matrix: JXNode (Element nodes remain native), Document, Element, Elements,
+     * or toString()-parsed fallback for every other object.
+     */
+    fun evaluateNodesFromPayload(payload: Any?, expression: String): EngineResult<List<JXNode>> {
         val raw = expression.trim()
         if (raw.isEmpty()) {
             return EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "XPath collection rule is blank")
         }
         return try {
-            val context = parseSourceDocument(document)
+            val context = parsePayloadContext(payload ?: "null")
             RuleCombinationEvaluator.evaluateNestedResult(raw) { branch ->
                 val rule = branch.trim().let {
                     if (it.startsWith("@xpath:", ignoreCase = true)) it.substringAfter(':').trim() else it
@@ -59,7 +85,7 @@ object XPathRuleEvaluator {
                     EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "XPath collection rule is blank")
                 } else {
                     try {
-                        EngineResult.Success(context.selN(rule).orEmpty())
+                        EngineResult.Success(selectNodes(context, rule))
                     } catch (error: Exception) {
                         EngineResult.Failure(
                             EngineErrorCode.PARSE,
