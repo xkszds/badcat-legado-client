@@ -25,6 +25,8 @@
 
 ## 当前总状态
 
+- **最新 Stage 1 CI：** Run #85（Actions ID `48827754610`）失败于 `integration-contract:compileKotlin`；dispatcher 空规则分支结果类型与 XPathRuleEvaluator 的 Jsoup `Tag` 导入错误已在当前 main 修复，修复后未重新编译/验证。测试步骤和后续 Rhino/KSP/Room/Instrumentation 步骤均未执行。
+
 - 唯一开发分支：`main`；exact HEAD 每次开始任务时从 GitHub 实时读取。
 - 固定 Legado 上游：`330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 - 最新第三类登记：0902（0601–0902 共 302 条）。
