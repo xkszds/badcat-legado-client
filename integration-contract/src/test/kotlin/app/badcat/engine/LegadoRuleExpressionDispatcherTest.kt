@@ -893,4 +893,31 @@ class LegadoRuleExpressionDispatcherTest {
         assertEquals("A\nB", assertIs<EngineResult.Success<String>>(json).value)
     }
 
+
+    @Test
+    fun preservesExplicitCssModeInsteadOfTreatingItAsDefaultChainedGrammar() {
+        val document = SourceDocument(
+            "https://reader.example/book",
+            """<div class="book"><a class="title">Book title</a></div>""",
+        )
+        val defaultMode = LegadoRuleExpressionDispatcher.evaluateSourceRuleString(
+            document,
+            "div.book@a.title@text",
+            SourceRuleContext(),
+        )
+        assertEquals("Book title", assertIs<EngineResult.Success<String>>(defaultMode).value)
+
+        val explicitCss = LegadoRuleExpressionDispatcher.evaluateSourceRuleString(
+            document,
+            "@CSS: div.book@a.title@text",
+            SourceRuleContext(),
+        )
+        assertIs<EngineResult.Failure>(explicitCss)
+
+        val resolved = assertIs<EngineResult.Success<ResolvedLegadoRuleExpression>>(
+            LegadoRuleExpressionDispatcher.resolveSourceRule("@CSS: div.book"),
+        ).value
+        assertEquals(true, resolved.directCss)
+    }
+
 }
