@@ -59,7 +59,7 @@ class LegadoAnalyzeRuleUrlTest {
     }
 
     @Test
-    fun trimsWhenNoRedirectBaseExistsAndKeepsMalformedRelativeValueOnResolutionFailure() {
+    fun trimsWithoutRedirectBaseAndPreservesHttpPrefixedValuesLikeUpstream() {
         assertEquals("chapter/1", LegadoAnalyzeRuleUrl.getAbsoluteUrl(null, "  chapter/1  "))
         assertEquals(
             "http://[invalid",
