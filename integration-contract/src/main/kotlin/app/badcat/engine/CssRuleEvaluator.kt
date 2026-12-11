@@ -69,10 +69,11 @@ object CssRuleEvaluator {
      * Unlike scalar @html/@all extraction, collection parsing must retain one
      * HTML fragment per matched node so callers can evaluate each item in isolation.
      */
-    internal fun evaluateElements(
+    /** Select native Jsoup Element nodes for the typed AnalyzeRule collection pipeline. */
+    internal fun evaluateElementNodes(
         document: SourceDocument,
         expression: String,
-    ): EngineResult<List<String>> {
+    ): EngineResult<List<Element>> {
         val rawRule = expression.trim()
         val explicitCss = rawRule.startsWith("@CSS:", ignoreCase = true)
         val forcedDefaultCss = rawRule.startsWith("@@")
@@ -86,19 +87,13 @@ object CssRuleEvaluator {
             RuleCombinationEvaluator.evaluateNestedResult(rule) { part ->
                 try {
                     val root = Jsoup.parse(document.body, document.url)
-                    val values = if (explicitCss) {
+                    val selected: List<Element> = if (explicitCss) {
                         val parsed = parseExpression(part) ?: return@evaluateNestedResult EngineResult.Failure(
                             EngineErrorCode.UNSUPPORTED_RULE,
                             "Unsupported explicit CSS collection rule: $part",
                         )
-                        root.select(parsed.selector).map { it.outerHtml() }
+                        root.select(parsed.selector).toList()
                     } else {
-                        // Default Legado mode is a sequence of selector steps:
-                        // class.list@tag.ul@tag.li. The old implementation sent the
-                        // entire chain to one JSoup select(), so common community
-                        // sources (笔仙阁 / 爱下书 / 玄幻阁) could never build a list.
-                        // A final @text/@href suffix is extraction metadata; collection
-                        // parsing retains the selected element HTML for per-item rules.
                         val chain = splitRuleChain(part)
                         val selectorSteps = if (chain.lastOrNull()?.let(::isCollectionValueSuffix) == true) {
                             chain.dropLast(1)
@@ -109,22 +104,22 @@ object CssRuleEvaluator {
                             EngineErrorCode.UNSUPPORTED_RULE,
                             "Unsupported CSS collection rule: $part",
                         )
-                        var selected: List<Element> = listOf(root)
+                        var current: List<Element> = listOf(root)
                         for (step in selectorSteps) {
                             val indexedRule = LegadoElementIndex.parse(step)
                             val selector = indexedRule?.selector ?: step
                             if (selector.isBlank()) {
-                                selected = emptyList()
+                                current = emptyList()
                                 break
                             }
-                            val matched = selected.flatMap { parent -> selectLegadoStep(parent, selector) }
-                            selected = if (indexedRule == null) matched
+                            val matched = current.flatMap { parent -> selectLegadoStep(parent, selector) }
+                            current = if (indexedRule == null) matched
                                 else LegadoElementIndex.apply(matched, indexedRule)
-                            if (selected.isEmpty()) break
+                            if (current.isEmpty()) break
                         }
-                        selected.map { it.outerHtml() }
+                        current
                     }
-                    EngineResult.Success(values)
+                    EngineResult.Success(selected)
                 } catch (error: Exception) {
                     EngineResult.Failure(
                         EngineErrorCode.PARSE,
@@ -141,6 +136,16 @@ object CssRuleEvaluator {
             )
         }
     }
+
+    /** Compatibility adapter for existing callers that require serialized HTML fragments. */
+    internal fun evaluateElements(
+        document: SourceDocument,
+        expression: String,
+    ): EngineResult<List<String>> =
+        when (val nodes = evaluateElementNodes(document, expression)) {
+            is EngineResult.Failure -> nodes
+            is EngineResult.Success -> EngineResult.Success(nodes.value.map { it.outerHtml() })
+        }
 
     /**
      * Legado's default JSoup selector grammar permits a leading '@' before
