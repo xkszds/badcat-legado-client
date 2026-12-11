@@ -120,5 +120,5 @@ object LegadoSourceRulePreparer {
 
     private fun isRuleReference(value: String): Boolean =
         value.startsWith("@") || value.startsWith("$.") ||
-            value.startsWith("$[") || value.startsWith("//")
+            value.startsWith("$[") || value.startsWith("/")
 }
