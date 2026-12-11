@@ -12,6 +12,68 @@ data class ResolvedLegadoRuleExpression(
 )
 
 object LegadoRuleExpressionDispatcher {
+
+    /**
+     * Adapts only a single, static upstream SourceRule to the existing selector
+     * dispatcher. Dynamic segments, variable writes, regex replacement and
+     * execution modes remain fail-closed until their runtime semantics exist.
+     */
+    fun resolveSourceRule(
+        sourceRule: String,
+        contentIsJson: Boolean = false,
+    ): EngineResult<ResolvedLegadoRuleExpression> {
+        val segments = LegadoSourceRuleParser.splitSourceRule(sourceRule)
+        if (segments.size != 1) {
+            return EngineResult.Failure(
+                EngineErrorCode.UNSUPPORTED_RULE,
+                "Multi-segment Legado SourceRule requires the complete AnalyzeRule runtime",
+            )
+        }
+        val parsed = segments.single()
+        if (parsed.putValues.isNotEmpty() ||
+            parsed.parts.any { it.kind != LegadoRulePartKind.LITERAL } ||
+            parsed.replaceRegex.isNotEmpty() ||
+            parsed.replacement.isNotEmpty() ||
+            parsed.replaceFirst
+        ) {
+            return EngineResult.Failure(
+                EngineErrorCode.UNSUPPORTED_RULE,
+                "Dynamic variables, expressions and replacement suffixes require the complete AnalyzeRule runtime",
+            )
+        }
+        val expression = parsed.rule.trim()
+        if (expression.isEmpty()) {
+            return EngineResult.Failure(
+                EngineErrorCode.UNSUPPORTED_RULE,
+                "Legado SourceRule selector is blank",
+            )
+        }
+        return when (parsed.mode) {
+            LegadoRuleMode.XPATH ->
+                EngineResult.Success(ResolvedLegadoRuleExpression(SelectorRuleType.XPATH, expression))
+            LegadoRuleMode.JSON ->
+                EngineResult.Success(ResolvedLegadoRuleExpression(SelectorRuleType.JSON_PATH, expression))
+            LegadoRuleMode.DEFAULT -> resolve(expression)
+            LegadoRuleMode.JS, LegadoRuleMode.REGEX, LegadoRuleMode.WEB_JS ->
+                EngineResult.Failure(
+                    EngineErrorCode.UNSUPPORTED_RULE,
+                    "Legado ${parsed.mode.name} SourceRule requires its dedicated runtime",
+                )
+        }
+    }
+
+    /** Evaluate the safe static subset of one upstream SourceRule. */
+    fun evaluateSourceRule(
+        document: SourceDocument,
+        sourceRule: String,
+        contentIsJson: Boolean = false,
+    ): EngineResult<List<String>> =
+        when (val resolved = resolveSourceRule(sourceRule, contentIsJson)) {
+            is EngineResult.Failure -> resolved
+            is EngineResult.Success ->
+                SelectorRuleEvaluator.evaluate(document, resolved.value.type, resolved.value.expression)
+        }
+
     /** Collection-root rules support CSS/XPath/JSONPath and bounded regex branches. */
     fun evaluateElements(document: SourceDocument, expression: String): EngineResult<List<String>> {
         val parsed = LegadoRuleReplacement.parse(expression)
