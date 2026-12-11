@@ -1,6 +1,7 @@
 package app.badcat.engine
 
 import com.google.gson.JsonParser
+import java.net.URL
 
 /**
  * Resolves explicit parser prefixes and unambiguous path syntax used by imported
@@ -63,6 +64,34 @@ object LegadoRuleExpressionDispatcher {
         return evaluateCombined(root.rule, allowLeadingColonRegex = false) { branch ->
             evaluateSourceRuleScalarBranch(document, branch, root.mode, contentIsJson)
         }
+    }
+
+    /**
+     * Evaluate a static scalar SourceRule in URL mode, then apply the pinned
+     * AnalyzeRule.getString(isUrl = true) baseUrl/redirectUrl conversion.
+     *
+     * Dynamic scripts, variables and replacement suffixes remain fail-closed
+     * until the complete AnalyzeRule runtime is connected.
+     */
+    fun evaluateSourceRuleUrl(
+        document: SourceDocument,
+        sourceRule: String,
+        baseUrl: String?,
+        redirectUrl: URL?,
+        contentIsJson: Boolean = false,
+    ): EngineResult<String> {
+        if (sourceRule.isEmpty()) return EngineResult.Success("")
+        val values = when (val evaluated = evaluateSourceRule(
+            document = document,
+            sourceRule = sourceRule,
+            contentIsJson = contentIsJson,
+        )) {
+            is EngineResult.Failure -> return evaluated
+            is EngineResult.Success -> evaluated.value
+        }
+        return EngineResult.Success(
+            LegadoAnalyzeRuleUrl.resolveStringResult(values, baseUrl, redirectUrl),
+        )
     }
 
     /**
