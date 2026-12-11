@@ -36,7 +36,7 @@
 
 ## 当前实施状态
 
-- **0902（第二阶段初始 payload 快捷分支）：** 为 `SourceDocument` 增加可选、显式分类的 `LegadoInitialPayload`，只允许精确识别的 Gson `LinkedTreeMap` 与固定 Rhino `NativeObject` 适配器进入特殊首段分支；普通 Map/对象不做猜测。实现 NativeObject / LinkedTreeMap 的 scalar `getString` 与 list `getStringList` 首段语义，NativeObject 的属性读取、JSONPath 与 JS 由明确 host callbacks 提供；LinkedTreeMap 只按首段 rule 直接取键，跳过 @put/makeUpRule/selector/replacement。URL scalar 保留 baseUrl/redirectUrl，URL list 保留逐项绝对化与去重。dispatcher 已接 scalar string、scalar URL 与 URL-list 入口。新增 8 项测试源码，覆盖精确类型识别、快捷分支跳过行为、原始对象身份、list/URL 输出和无 payload fail-closed；未运行 Gradle/单元测试/CI，生产 Rhino host 尚未接线。
+- **0902（第二阶段初始 payload 快捷分支）：** 为 `SourceDocument` 增加可选、显式分类的 `LegadoInitialPayload`，只允许精确识别的 Gson `LinkedTreeMap` 与固定 Rhino `NativeObject` 适配器进入特殊首段分支；普通 Map/对象不做猜测。实现 NativeObject / LinkedTreeMap 的 scalar `getString` 与 list `getStringList` 首段语义，NativeObject 的属性读取、JSONPath 与 JS 由明确 host callbacks 提供；LinkedTreeMap 只按首段 rule 直接取键，跳过 @put/makeUpRule/selector/replacement。URL scalar 保留 baseUrl/redirectUrl，URL list 保留逐项绝对化与去重。dispatcher 已接 scalar string、scalar URL 与 URL-list 入口。新增 10 项测试源码，覆盖精确类型识别、快捷分支跳过行为、原始对象身份、list/URL 输出和无 payload fail-closed；未运行 Gradle/单元测试/CI，生产 Rhino host 尚未接线。
 
 - **0901（第二阶段 scalar JS 原始结果保真）：** 新增 `evaluateJavaScriptResult` 原始 `Any?` 回调；scalar JS mode 现在保留 null 与对象值，null 不执行 replacement，非 null 对象只在 replacement 需要字符串时才转成字符串，未替换对象可原样交给下一 JS segment。新增 2 项 dispatcher 测试源码：null + 后续 @put 行为、Map 对象跨 JS segment 的身份保持；dispatcher 测试源码累计 49 项，未执行。
 
@@ -86,4 +86,4 @@
 
 继续第 2 阶段，不进入 Rhino/BaseSource。Collection 多段 typed pipeline 的模式组合、跨模式 payload 与 NativeArray 身份边界已有代码和测试源码。0897–0898 已修正标量 makeUpRule 的动态片段逆序求值、嵌套规则前缀判定及原始 JS 标量结果格式化；0899 已将标量 @put 原始 content 与动态表达式的当前阶段 content 分离。0901 已补 scalar JS 原始结果通道；0902 已建立初始 payload typed contract，并完成 NativeObject/LinkedTreeMap 的 scalar 与 list 首段快捷分支及 dispatcher 路由。下一步为 0903：逐项审计 NativeObject 的 makeUpRule 参数计数、属性/JSONPath/JS host callback 边界与异常传播，补齐对应矩阵测试；仍不连接生产 Rhino host（第 3 阶段）。不要把该工作扩展到 Rhino/BaseSource（第 3 阶段），也不要把 scalar makeUpRule/replacement 混入 collection-root。生产 Rhino/WebView callbacks 仍保持 fail-closed；不得将 scalar makeUpRule/replacement 混入 collection-root。
 
-第二阶段测试源码均未执行；当前计数：parser 13、dispatcher 49、preparer 12、Regex 25、CSS 27、XPath 14、JSONPath 20、组合 evaluator 11、collection pipeline 18、stage value 7、initial payload adapter 8（未执行）。源码数量不代表测试通过。不得启动 CI、构建 APK 或使用服务器；原版 APK 和数据保持只读。
+第二阶段测试源码均未执行；当前计数：parser 13、dispatcher 49、preparer 12、Regex 25、CSS 27、XPath 14、JSONPath 20、组合 evaluator 11、collection pipeline 18、stage value 7、initial payload adapter 10（未执行）。源码数量不代表测试通过。不得启动 CI、构建 APK 或使用服务器；原版 APK 和数据保持只读。
