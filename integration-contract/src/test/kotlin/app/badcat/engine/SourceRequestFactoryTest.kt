@@ -224,6 +224,23 @@ class SourceRequestFactoryTest {
     }
 
     @Test
+    fun headRequestEncodesQueryWithSameAnalyzeUrlRulesAsGet() {
+        val result = SourceRequestFactory.create(
+            source(),
+            LegadoResolvedUrl(
+                url = "https://reader.example/search?q=中文 x&tag=a+b",
+                method = "HEAD",
+            ),
+        )
+        val request = assertIs<EngineResult.Success<SourceHttpRequest>>(result).value
+        assertEquals("HEAD", request.method)
+        assertEquals(
+            "https://reader.example/search?q=%E4%B8%AD%E6%96%87%20x&tag=a+b",
+            request.url,
+        )
+    }
+
+    @Test
     fun postTextBodyUsesLegadoFormEncodingWhenContentTypeIsAbsent() {
         val result = SourceRequestFactory.create(
             source(),
