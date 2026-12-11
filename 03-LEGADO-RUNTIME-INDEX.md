@@ -18,7 +18,7 @@
 
 ## 历史记录
 
-- 第三类登记范围：0001–0868。
+- 第三类登记范围：0001–0869。
 - 历史记录混合包含 Actions 运行、代码提交、测试和审计任务；纳入序号不是 Actions 次数，也不是通过数量。已取消的 Actions 运行不列入必读摘要。
 - 原四册逐条历史文件已删除，当前只保留简表；Git 历史仍保留删除前版本。
 - 历史结论不能替代当前代码和当前验证结果。需要追查某次具体运行时，直接查 GitHub Actions 原始记录或仓库提交历史。
@@ -27,14 +27,16 @@
 
 - 唯一开发分支：`main`；exact HEAD 每次开始任务时从 GitHub 实时读取。
 - 固定 Legado 上游：`330e606c4d57e08adc056ff8ab7a4132c784da9a`。
-- 最新第三类登记：0868（0601–0868 共 268 条）。
+- 最新第三类登记：0869（0601–0869 共 269 条）。
 - **第 1 阶段已正式验收通过：** Run #32 attempt 2（Actions ID `48662230003`，SHA `20d20e29`）完整成功；集成契约 524/524、Room JVM 15/15、Android Room Instrumentation 65/65，全部 0 failures/errors/skipped；Rhino 固定依赖/扩展源码校验、KSP/schema export、Instrumentation 编译成功，artifact 含真实生成的 `LegadoCoreDatabase/1.json`。
-- **当前开发阶段：六阶段第 2 阶段——完整 AnalyzeRule / AnalyzeUrl。** 0850–0851 新增 syntax-only parser 与边界 fixtures；0852 接入静态 selector 子集。parser 13 项、dispatcher 41 项、preparer 9 项、Regex evaluator 24 项、CSS evaluator 24 项、XPath evaluator 4 项、JSONPath evaluator 15 项、组合 evaluator 11 项测试源码；均未执行。当前 selector-only bounded adapter 仍不是完整上游实现；0857 已新增 callback-driven SourceRule preparer，0858 补齐混合运算符/捕获组边界，0859 已接入受控 scalar/string 与 collection-root dispatcher；0860 新增独立 Regex collection 二维捕获行 API。0861 修正 @CSS direct mode 与 SourceRule href/src raw/dedup；0862 补 JSONPath innerRule 插值与空字符串保序；0867 修复 CSS collection `&&`/`%%` 分支失败传播并保留 `||` fallback；0868 对齐 JSONPath collection 列表/null 语义。JS/WebJS 仍需宿主回调，多段 collection、collection makeUp token 和替换后缀仍 fail-closed，尚未接生产 Rhino。需继续核对 selector 集合值形状/顺序/错误传播与 AnalyzeUrl。
+- **当前开发阶段：六阶段第 2 阶段——完整 AnalyzeRule / AnalyzeUrl。** 0850–0851 新增 syntax-only parser 与边界 fixtures；0852 接入静态 selector 子集。parser 13 项、dispatcher 41 项、preparer 9 项、Regex evaluator 24 项、CSS evaluator 24 项、XPath evaluator 7 项、JSONPath evaluator 15 项、组合 evaluator 11 项测试源码；均未执行。当前 selector-only bounded adapter 仍不是完整上游实现；0857 已新增 callback-driven SourceRule preparer，0858 补齐混合运算符/捕获组边界，0859 已接入受控 scalar/string 与 collection-root dispatcher；0860 新增独立 Regex collection 二维捕获行 API。0861 修正 @CSS direct mode 与 SourceRule href/src raw/dedup；0862 补 JSONPath innerRule 插值与空字符串保序；0867 修复 CSS collection `&&`/`%%` 分支失败传播并保留 `||` fallback；0868 对齐 JSONPath collection 列表/null 语义；0869 对齐 XPath XML/HTML 解析上下文与表格片段包装。JS/WebJS 仍需宿主回调，多段 collection、collection makeUp token 和替换后缀仍 fail-closed，尚未接生产 Rhino。XPath collection adapter 仍将 JXNode 转成字符串，原始节点对象/下游消费者边界待核对；随后继续 AnalyzeUrl。
 - Book/BookChapter/SearchBook DAO 尚未接入 search/detail/TOC 生产读写路径，归属第 4 阶段统一执行链。
 - Rhino 扩展 API、BaseSource 与 JS lifecycle 属第 3 阶段；PoC-3 仍 NOT APPROVED，生产 nested `java.ajax` 保持 fail-closed。
 - 不进入第二层八大类完整验收；仍受单独授权约束。
 
 ## 最新任务简记
+
+- **0869（第二阶段 XPath 解析上下文与 collection 回归）：** 对照固定上游 `AnalyzeByXPath.strToJXDocument` 与 `SourceHtmlParser`，XML 声明使用 XML parser，HTML 使用 Legado TagSet，补齐 `</td>`/`</tr>`/`</tbody>` 表格片段外壳；新增 3 项 XPath 测试源码，XPath evaluator 测试源码累计 7 项。JXNode collection 仍字符串化，未实现上游原始节点列表语义；未执行测试。
 
 - **0868（第二阶段 JSONPath collection 列表语义）：** 按固定上游 `getList()` 只接受列表/数组结果，拒绝将标量/对象包装为单元素列表；保留 null 槽位和重复项，`%%` 合并时跳过 null。新增 2 项 JSONPath evaluator 测试源码，未执行。
 
