@@ -63,12 +63,10 @@ object SourceRequestFactory {
             )
         }
 
-        if (retryCount !in 0..5 ||
-            timeoutMillis?.let { it <= 0 || it > Int.MAX_VALUE } == true
-        ) {
+        if (timeoutMillis?.let { it <= 0 || it > Int.MAX_VALUE } == true) {
             return EngineResult.Failure(
                 EngineErrorCode.INVALID_SOURCE,
-                "Retry count must be 0..5 and timeout must be within the supported millisecond range",
+                "Timeout must be within the supported millisecond range",
             )
         }
         if (responseCharset != null) {

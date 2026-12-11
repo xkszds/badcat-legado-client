@@ -46,7 +46,6 @@ class OkHttpSourceRequestClient(
 
     override suspend fun execute(request: SourceHttpRequest): EngineResult<SourceHttpResponse> {
         if (request.sourceId.isBlank() || request.url.isBlank() ||
-            request.retryCount !in 0..5 ||
             request.timeoutMillis?.let { it <= 0 || it > Int.MAX_VALUE } == true
         ) {
             return EngineResult.Failure(

@@ -87,8 +87,7 @@ object LegadoUrlResolver {
             val timeout = options?.get("timeout")?.let(::requestTimeoutMillis)
             val redirects = options?.get("followRedirects")?.let(::booleanOption)
             // Legado UrlOption.retry defaults to zero; sources must explicitly opt in to retries.
-            val retry = options?.get("retry")?.let(::nonNegativeInt) ?: 0
-            require(retry <= 5) { "URL option retry must be between 0 and 5" }
+            val retry = options?.get("retry")?.takeUnless { it.isJsonNull }?.let(::retryCount) ?: 0
             val charset = options?.string("charset")?.takeIf { it.isNotBlank() }
             // origin/serverID are AnalyzeUrl metadata consumed by higher-level
             // source/WebDAV flows; retain them without turning them into HTTP headers.
@@ -334,11 +333,10 @@ object LegadoUrlResolver {
         else -> true
     }
 
-    private fun nonNegativeInt(value: JsonElement): Int {
-        val number = scalarString(value).toIntOrNull()
-            ?: throw IllegalArgumentException("URL option retry must be an integer")
-        require(number >= 0) { "URL option retry must not be negative" }
-        return number
+    /** Mirrors Gson UrlOption Int? parsing; the transport clamps negative retries to zero. */
+    private fun retryCount(value: JsonElement): Int {
+        require(value.isJsonPrimitive) { "URL option retry must be an integer" }
+        return value.asInt
     }
 
     private fun scalarString(value: JsonElement): String {

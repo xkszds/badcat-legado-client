@@ -159,6 +159,44 @@ class OkHttpSourceRequestClientTest {
         assertEquals(180_000, client.callTimeoutMillis)
     }
 
+
+    @Test
+    fun negativeRetryCountIsAcceptedAndClampedToNoRetries() = runBlocking {
+        val server = ServerSocket(0)
+        val requestCount = AtomicInteger(0)
+        val serverThread = thread(isDaemon = true) {
+            server.accept().use { socket ->
+                val reader = socket.getInputStream().bufferedReader(StandardCharsets.US_ASCII)
+                while (reader.readLine()?.isNotEmpty() == true) {
+                    // Consume request headers before replying.
+                }
+                requestCount.incrementAndGet()
+                val output = socket.getOutputStream()
+                output.write(
+                    "HTTP/1.1 200 OK\\r\\nContent-Length: 2\\r\\nConnection: close\\r\\n\\r\\nok"
+                        .toByteArray(StandardCharsets.US_ASCII),
+                )
+                output.flush()
+            }
+        }
+        try {
+            val result = OkHttpSourceRequestClient().execute(
+                SourceHttpRequest(
+                    sourceId = "negative-retry-fixture",
+                    url = "http://127.0.0.1:${server.localPort}/search",
+                    useCookieJar = false,
+                    retryCount = -2,
+                ),
+            )
+            assertTrue(result is EngineResult.Success<*>)
+            serverThread.join(2_000)
+            assertEquals(1, requestCount.get())
+        } finally {
+            server.close()
+            serverThread.join(2_000)
+        }
+    }
+
     @Test
     fun retriesEveryNonSuccessNonRedirectResponseRegardlessOfMethod() {
         listOf(400, 401, 403, 404, 408, 425, 429, 500, 501, 502, 503, 504).forEach { status ->

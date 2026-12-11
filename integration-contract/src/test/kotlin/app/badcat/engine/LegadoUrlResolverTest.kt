@@ -150,14 +150,18 @@ class LegadoUrlResolverTest {
     }
 
     @Test
-    fun rejectsRetryCountAboveTransportLimitAtResolutionTime() {
-        val failure = assertIs<EngineResult.Failure>(
-            LegadoUrlResolver.resolve(
-                "https://example.com/",
-                """search, {"retry":6}""",
-            ),
+    fun retryCountMatchesPinnedUpstreamIntegerAndTransportClampSemantics() {
+        val cases = listOf(
+            """{"retry":6}""" to 6,
+            """{"retry":-2}""" to -2,
+            """{"retry":null}""" to 0,
         )
-        assertEquals(EngineErrorCode.INVALID_SOURCE, failure.code)
+        cases.forEach { (options, expected) ->
+            val resolved = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
+                LegadoUrlResolver.resolve("https://example.com/", "/search, $options"),
+            ).value
+            assertEquals(expected, resolved.retryCount, options)
+        }
     }
 
     @Test

@@ -127,14 +127,22 @@ class SourceRequestFactoryTest {
     }
 
     @Test
-    fun rejectsOutOfRangeRetryAndTimeoutOptions() {
-        val excessiveRetry = SourceRequestFactory.create(
-            source(),
-            LegadoResolvedUrl(
-                url = "https://reader.example/",
-                retryCount = 6,
+    fun preservesUpstreamRetryCountsAndStillRejectsOutOfRangeTimeoutOptions() {
+        val highRetry = assertIs<EngineResult.Success<SourceHttpRequest>>(
+            SourceRequestFactory.create(
+                source(),
+                LegadoResolvedUrl(url = "https://reader.example/", retryCount = 6),
             ),
-        )
+        ).value
+        val negativeRetry = assertIs<EngineResult.Success<SourceHttpRequest>>(
+            SourceRequestFactory.create(
+                source(),
+                LegadoResolvedUrl(url = "https://reader.example/", retryCount = -2),
+            ),
+        ).value
+        assertEquals(6, highRetry.retryCount)
+        assertEquals(-2, negativeRetry.retryCount)
+
         val excessiveTimeout = SourceRequestFactory.create(
             source(),
             LegadoResolvedUrl(
@@ -149,8 +157,7 @@ class SourceRequestFactoryTest {
                 timeoutMillis = 0,
             ),
         )
-
-        listOf(excessiveRetry, excessiveTimeout, zeroTimeout).forEach { result ->
+        listOf(excessiveTimeout, zeroTimeout).forEach { result ->
             assertEquals(
                 EngineErrorCode.INVALID_SOURCE,
                 assertIs<EngineResult.Failure>(result).code,
