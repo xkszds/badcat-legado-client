@@ -211,7 +211,7 @@ class XPathRuleEvaluatorTest {
     fun typedPayloadUsesStringRepresentationForOtherObjects() {
         val payload = object {
             override fun toString(): String =
-                """<Catalog><Book><Title>Serialized XML</Title></Book></Catalog>"""
+                """<?xml version="1.0"?><Catalog><Book><Title>Serialized XML</Title></Book></Catalog>"""
         }
 
         val result = XPathRuleEvaluator.evaluateNodesFromPayload(
