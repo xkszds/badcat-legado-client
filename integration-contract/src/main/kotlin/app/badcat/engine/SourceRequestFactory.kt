@@ -38,7 +38,7 @@ object SourceRequestFactory {
         timeoutMillis = resolved.timeoutMillis,
         followRedirects = resolved.followRedirects,
         retryCount = resolved.retryCount,
-        responseCharset = if (resolved.type == null) resolved.charset else null,
+        responseCharset = resolved.charset,
         origin = resolved.origin,
         serverId = resolved.serverId,
         type = resolved.type,
@@ -90,7 +90,7 @@ object SourceRequestFactory {
                 "Timeout must be within the supported millisecond range",
             )
         }
-        if (responseCharset != null) {
+        if (type == null && responseCharset != null) {
             val validCharset = runCatching { java.nio.charset.Charset.forName(responseCharset) }.isSuccess
             if (!validCharset) {
                 return EngineResult.Failure(
@@ -164,6 +164,8 @@ object SourceRequestFactory {
                 followRedirects = followRedirects,
                 retryCount = retryCount,
                 type = type,
+                // Charset still participates in URL query/form encoding above, but
+                // the byte-response path must not decode the response body as text.
                 responseCharset = if (type == null) responseCharset else null,
                 origin = origin,
                 serverId = serverId,
