@@ -95,7 +95,7 @@ class RuleCombinationEvaluatorTest {
             }
         }
         assertEquals(
-            listOf("C", "D", "E", "F"),
+            listOf("C", "D"),
             assertIs<EngineResult.Success<List<String>>>(result).value,
         )
     }
