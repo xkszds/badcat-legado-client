@@ -18,7 +18,7 @@
 
 ## 历史记录
 
-- 第三类登记范围：0001–0886。
+- 第三类登记范围：0001–0887。
 - 历史记录混合包含 Actions 运行、代码提交、测试和审计任务；纳入序号不是 Actions 次数，也不是通过数量。已取消的 Actions 运行不列入必读摘要。
 - 原四册逐条历史文件已删除，当前只保留简表；Git 历史仍保留删除前版本。
 - 历史结论不能替代当前代码和当前验证结果。需要追查某次具体运行时，直接查 GitHub Actions 原始记录或仓库提交历史。
@@ -27,7 +27,7 @@
 
 - 唯一开发分支：`main`；exact HEAD 每次开始任务时从 GitHub 实时读取。
 - 固定 Legado 上游：`330e606c4d57e08adc056ff8ab7a4132c784da9a`。
-- 最新第三类登记：0886（0601–0886 共 286 条）。
+- 最新第三类登记：0887（0601–0887 共 287 条）。
 - **第 1 阶段已正式验收通过：** Run #32 attempt 2（Actions ID `48662230003`，SHA `20d20e29`）完整成功；集成契约 524/524、Room JVM 15/15、Android Room Instrumentation 65/65，全部 0 failures/errors/skipped；Rhino 固定依赖/扩展源码校验、KSP/schema export、Instrumentation 编译成功，artifact 含真实生成的 `LegadoCoreDatabase/1.json`。
 - **当前开发阶段：六阶段第 2 阶段——完整 AnalyzeRule / AnalyzeUrl。** 0850–0851 新增 syntax-only parser 与边界 fixtures；0852 接入静态 selector 子集。parser 13 项、dispatcher 46 项、preparer 9 项、Regex evaluator 24 项、CSS evaluator 24 项、XPath evaluator 11 项、JSONPath evaluator 15 项、组合 evaluator 11 项测试源码；AnalyzeRule URL adapter 9 项、LegadoUrlResolver 32 项、SourceHttpGateway 18 项、SourceRequestFactory 21 项、LegadoUrlParameterEncoder 13 项、OkHttpSourceRequestClient 15 项；均未执行。当前 selector-only bounded adapter 仍不是完整上游实现；0857 已新增 callback-driven SourceRule preparer，0858 补齐混合运算符/捕获组边界，0859 已接入受控 scalar/string 与 collection-root dispatcher；0860 新增独立 Regex collection 二维捕获行 API。0861 修正 @CSS direct mode 与 SourceRule href/src raw/dedup；0862 补 JSONPath innerRule 插值与空字符串保序；0867 修复 CSS collection `&&`/`%%` 分支失败传播并保留 `||` fallback；0868 对齐 JSONPath collection 列表/null 语义；0869 对齐 XPath XML/HTML 解析上下文与表格片段包装；0870 新增原始 JXNode typed collection API 和 XPath-only SourceRule 分派入口。JS/WebJS 仍需宿主回调，多段 collection、collection makeUp token 和替换后缀仍 fail-closed，尚未接生产 Rhino。XPath evaluator 已新增返回 List<JXNode> 的 typed collection API，保留 Element/String/Number/Boolean/Date 等节点值类型；旧 List<String> API 作为兼容层保留。XPath-only SourceRule 分派入口已新增，但尚未接入生产 AnalyzeRule.getElements 全链路。0871 已对齐 AnalyzeRule scalar URL 结果首项选择、空值回退 baseUrl、redirectUrl 绝对化和 javascript/data URL 边界；新增 6 项测试源码未执行，尚未接入生产 dispatcher/gateway。0872 修复 SourceRequestFactory 对 origin/serverId 的 named-argument 签名不匹配，并将元数据写入 SourceHttpRequest；既有测试包含对应断言但未执行。0873 对齐 AnalyzeUrl 可选网络 options 的 timeout/followRedirects/webView truthiness、dnsIp/resolveIp/type/webJs 空值边界及 charset/origin/js/bodyJs 空白归一化；新增 5 项 resolver 测试源码，LegadoUrlResolverTest 累计 28 项，未执行。0874 对齐 AnalyzeUrl.init 对 source baseUrl 的首个逗号+对象 options 后缀剥离；新增 2 项 resolver 测试源码，LegadoUrlResolverTest 累计 30 项，未执行。0875 对齐 URL option headers 的 null/字符串/数字/布尔标量字符串化；新增 1 项测试源码，LegadoUrlResolverTest 累计 31 项，未执行，复杂对象/数组仍 fail-closed。0876 对齐 URL option js null 时保留已解析 URL、bodyJs null 时转换为字符串 null；新增 2 项 SourceHttpGateway 测试源码，累计 13 项，未执行。0877 对齐 URL option js/query 编码时序；0878 对齐 header 大小写敏感覆盖与 addHeader 追加；0879 对齐 GET/HEAD query、POST form/body、Content-Type 和空 body；0880 补齐 URL js/bodyJs Failure 与 CancellationException 传播。新增测试源码分别为：SourceRequestFactory 21 项、encoder 13 项、OkHttp transport 15 项、gateway 18 项；均未执行。0881 新增 evaluateSourceRuleUrl 静态 SourceRule URL-mode 入口，将 selector dispatcher 输出接入 scalar URL 首项/baseUrl/redirectUrl 适配；新增 3 项 dispatcher 测试源码，累计 44 项，未执行。0882 新增 resolveListResults/evaluateSourceRuleUrls，对齐 getStringList(isUrl=true) 的逐项绝对化、空绝对结果过滤与绝对化后去重；空列表不回退 baseUrl。新增 3 项 URL adapter + 2 项 dispatcher 测试源码，adapter 9 项、dispatcher 46 项，未执行。0883 固定上游审计确认 collection-root 只执行逐段 @put，不调用 makeUpRule 或 replacement suffix。0884 新增 LegadoCollectionStageValue、原生 CSS Elements/JSON Any? 结果适配和单段 typed dispatcher；新增 12 项测试源码未执行。JS/WebJS raw host values 与组合 typed branches fail-closed。0885 固定上游消费者审计确认 CSS/XPath/JSON/Regex 的 typed 输入规则；0886 纠正清单中“先做多段 dispatcher”的旧指令。当前先补 mode-specific typed consumer adapters 和输入矩阵测试，再实现多段 collection dispatcher。
 - Book/BookChapter/SearchBook DAO 尚未接入 search/detail/TOC 生产读写路径，归属第 4 阶段统一执行链。
@@ -36,6 +36,7 @@
 
 ## 最新任务简记
 
+- **0887（第二阶段 JSONPath typed payload consumer）：** 新增 Any 原生 payload 输入入口，ReadContext 复用、String 解析、其他对象直接 JsonPath.parse(Any)，新增 3 项测试源码未执行；CSS/XPath/Regex consumers 待补。
 - **0886（第二阶段 collection typed consumer 实施门槛）：** 统一 Quick Start/CI Summary 的顺序，先实现 typed consumer adapters 与输入矩阵测试，后实现多段 dispatcher；禁止把 typed payload 通用字符串化。仅文档纠偏与源码边界复核，无代码/测试执行。
 - **0885（第二阶段 collection typed consumer audit）：** 对照固定上游确认 CSS、XPath、JSONPath、Regex 消费前一阶段 Any typed payload 的构造器行为；本地仍需 mode-specific adapters，未改代码/未运行测试。
 - **0884（第二阶段 AnalyzeRule typed collection stage）：** 新增类型化中间值 contract，保留 Jsoup Elements、JXNode、JSON Any?、Regex capture rows、WebJS object list、JS raw value/NativeArray adapter；CSS 增加原生 Elements API，JSONPath 增加 raw values API，dispatcher 新增单段 typed stage 入口。支持静态 CSS/XPath/JSONPath 与 Regex，逐段 @put；不执行 makeUpRule/replacement。JS/WebJS 和 mixed-type combination fail-closed。新增 12 项测试源码，未执行。
