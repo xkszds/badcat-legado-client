@@ -107,6 +107,91 @@ object LegadoInitialPayloadEvaluator {
         }
     }
 
+    /**
+     * Pinned getStringList initial-content shortcuts. NativeObject performs its
+     * first SourceRule preparation; LinkedTreeMap performs only direct key lookup.
+     */
+    fun evaluateList(
+        document: SourceDocument,
+        sourceRule: String,
+        context: LegadoSourceRuleContext,
+        contentIsJson: Boolean = false,
+        isUrl: Boolean = false,
+        redirectUrl: URL? = null,
+    ): EngineResult<List<Any?>> {
+        val initial = document.initialPayload ?: return unsupported(
+            "SourceDocument has no explicitly classified initial payload",
+        )
+        val first = LegadoSourceRuleParser.splitSourceRule(
+            sourceRule,
+            contentIsJson = contentIsJson,
+        ).firstOrNull() ?: return EngineResult.Success(emptyList())
+
+        val result: Any? = when (initial) {
+            is LegadoInitialPayload.LinkedTreeMapPayload -> initial.value[first.rule]
+            is LegadoInitialPayload.NativeObjectPayload -> {
+                val prepared = when (val value = LegadoSourceRulePreparer.prepare(
+                    parsed = first,
+                    content = initial.raw,
+                    context = context,
+                    putContent = initial.raw,
+                )) {
+                    is EngineResult.Failure -> return value
+                    is EngineResult.Success -> value.value
+                }
+                val selected: Any? = when (prepared.mode) {
+                    LegadoRuleMode.JS -> when (
+                        val value = context.evaluateJavaScriptResult(prepared.expression, initial.raw)
+                    ) {
+                        is EngineResult.Failure -> return value
+                        is EngineResult.Success -> value.value
+                    }
+                    LegadoRuleMode.JSON -> when (
+                        val value = initial.evaluateJsonPath(initial.raw, prepared.expression)
+                    ) {
+                        is EngineResult.Failure -> return value
+                        is EngineResult.Success -> value.value
+                    }
+                    else -> if (first.parts.size > 1) {
+                        prepared.expression
+                    } else {
+                        when (val value = initial.readProperty(initial.raw, prepared.expression)) {
+                            is EngineResult.Failure -> return value
+                            is EngineResult.Success -> value.value
+                        }
+                    }
+                }
+                if (selected == null || prepared.replacement.replaceRegex.isEmpty()) {
+                    selected
+                } else if (selected is List<*>) {
+                    selected.map { item ->
+                        when (val replaced = prepared.applyReplacement(listOf(item.toString()))) {
+                            is EngineResult.Failure -> return replaced
+                            is EngineResult.Success -> replaced.value.singleOrNull().orEmpty()
+                        }
+                    }
+                } else {
+                    when (val replaced = prepared.applyReplacement(listOf(selected.toString()))) {
+                        is EngineResult.Failure -> return replaced
+                        is EngineResult.Success -> replaced.value.singleOrNull().orEmpty()
+                    }
+                }
+            }
+        }
+
+        if (result == null) return EngineResult.Success(emptyList())
+        val values: List<Any?> = when (result) {
+            is String -> result.split("\\n")
+            is List<*> -> result
+            else -> emptyList()
+        }
+        return if (isUrl) {
+            EngineResult.Success(LegadoAnalyzeRuleUrl.resolveListResults(values, redirectUrl))
+        } else {
+            EngineResult.Success(values)
+        }
+    }
+
     private fun evaluateNativeObject(
         initial: LegadoInitialPayload.NativeObjectPayload,
         parsed: ParsedLegadoSourceRule,
