@@ -14,6 +14,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
 import java.net.ServerSocket
+import java.net.InetAddress
 import java.io.IOException
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -479,6 +480,25 @@ class OkHttpSourceRequestClientTest {
 
         val tooLarge = OkHttpSourceRequestClient(maxResponseBytes = 3).execute(request)
         assertIs<EngineResult.Failure>(tooLarge)
+    }
+
+
+    @Test
+    fun requestClientInstallsDnsOverrideForOnlyTheRequestHost() {
+        val client = OkHttpSourceRequestClient().clientFor(
+            SourceHttpRequest(
+                sourceId = "dns-override-fixture",
+                url = "https://reader.example/search",
+                dnsIp = "1.1.1.1,8.8.8.8",
+            ),
+        )
+        assertEquals(
+            listOf(
+                InetAddress.getByAddress(byteArrayOf(1, 1, 1, 1)),
+                InetAddress.getByAddress(byteArrayOf(8, 8, 8, 8)),
+            ),
+            client.dns.lookup("reader.example"),
+        )
     }
 
 }
