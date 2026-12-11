@@ -10,6 +10,7 @@ class LegadoCollectionPipelineEvaluatorTest {
         val variables = linkedMapOf<String, String>()
         val nestedRuleInputs = mutableListOf<Any?>()
         val hostNativeArray = Any()
+        val notFound = Any()
 
         override fun getVariable(name: String): String = variables[name].orEmpty()
 
@@ -26,6 +27,20 @@ class LegadoCollectionPipelineEvaluatorTest {
             EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "JavaScript is not enabled in this fixture")
 
         override fun evaluateJavaScriptValue(script: String, content: Any?): EngineResult<Any?> {
+            if (script == "adaptedList") {
+                return EngineResult.Success(
+                    LegadoCollectionStageValue.JavaScriptValue(listOf("visible", notFound), notFound),
+                )
+            }
+            if (script == "adaptedNativeArray") {
+                return when (val adapted = LegadoCollectionStageValue.fromRhinoResult(
+                    org.htmlunit.corejs.javascript.NativeArray(),
+                    notFound,
+                ) { listOf("native-visible", notFound) }) {
+                    is EngineResult.Failure -> adapted
+                    is EngineResult.Success -> EngineResult.Success(adapted.value)
+                }
+            }
             if (script == "null") return EngineResult.Success(null)
             if (script == "nativeArray") {
                 return EngineResult.Success(LegadoCollectionStageValue.NativeArrayValues(listOf("A", 2)))
@@ -227,6 +242,34 @@ class LegadoCollectionPipelineEvaluatorTest {
         )
 
         assertEquals(listOf("A", 2), assertIs<EngineResult.Success<List<Any>>>(result).value)
+    }
+
+    @Test
+    fun pipelineAcceptsExplicitScriptableNotFoundAdapterWithoutDoubleWrapping() {
+        val result = LegadoCollectionPipelineEvaluator.evaluate(
+            SourceDocument("https://example.test/books", "<div>ignored</div>"),
+            "<js>adaptedList</js>",
+            TestContext(),
+        )
+
+        assertEquals(
+            listOf("visible"),
+            assertIs<EngineResult.Success<List<Any>>>(result).value,
+        )
+    }
+
+    @Test
+    fun pipelineAcceptsExplicitNativeArrayAdapterAndUnwrapsOnlyAtTheEnd() {
+        val result = LegadoCollectionPipelineEvaluator.evaluate(
+            SourceDocument("https://example.test/books", "<div>ignored</div>"),
+            "<js>adaptedNativeArray</js>",
+            TestContext(),
+        )
+
+        assertEquals(
+            listOf("native-visible"),
+            assertIs<EngineResult.Success<List<Any>>>(result).value,
+        )
     }
 
     @Test
