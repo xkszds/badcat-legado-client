@@ -79,13 +79,14 @@ object LegadoRuleExpressionDispatcher {
         baseUrl: String?,
         redirectUrl: URL?,
         contentIsJson: Boolean = false,
+        context: LegadoSourceRuleContext? = null,
     ): EngineResult<String> {
         if (sourceRule.isEmpty()) return EngineResult.Success("")
         if (document.initialPayload != null) {
             return LegadoInitialPayloadEvaluator.evaluateScalar(
                 document = document,
                 sourceRule = sourceRule,
-                context = null,
+                context = context,
                 contentIsJson = contentIsJson,
                 isUrl = true,
                 baseUrl = baseUrl,
@@ -114,13 +115,14 @@ object LegadoRuleExpressionDispatcher {
         sourceRule: String,
         redirectUrl: URL?,
         contentIsJson: Boolean = false,
+        context: LegadoSourceRuleContext? = null,
     ): EngineResult<List<String>> {
         if (sourceRule.isEmpty()) return EngineResult.Success(emptyList())
         if (document.initialPayload != null) {
             return when (val values = LegadoInitialPayloadEvaluator.evaluateList(
                 document = document,
                 sourceRule = sourceRule,
-                context = LegadoNoopSourceRuleContext,
+                context = context,
                 contentIsJson = contentIsJson,
                 isUrl = true,
                 redirectUrl = redirectUrl,
