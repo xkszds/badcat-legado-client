@@ -599,14 +599,16 @@ class LegadoInitialPayloadTest {
             "@js:result",
             RecordingContext(jsValue = MissingScriptValue),
         )
+        val jsonPayload = LegadoInitialPayload.NativeObjectPayload(
+            raw = Any(),
+            readProperty = { _, _ -> EngineResult.Success(null) },
+            evaluateJsonPath = { _, _ -> EngineResult.Success(nativeArray) },
+        )
         val jsonPathObjectResult = LegadoInitialPayloadEvaluator.evaluateList(
-            SourceDocument("https://reader.example/", "ignored", initialPayload = payload),
+            SourceDocument("https://reader.example/", "ignored", initialPayload = jsonPayload),
             "@Json:$.items",
             RecordingContext(),
-        ).let { result ->
-            // JSONPath callback is separately supplied by the payload adapter.
-            result
-        }
+        )
 
         assertEquals(null, assertIs<EngineResult.Success<List<String>?>>(nativeArrayResult).value)
         assertEquals(null, assertIs<EngineResult.Success<List<String>?>>(arrayResult).value)
