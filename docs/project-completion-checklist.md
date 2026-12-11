@@ -6,7 +6,7 @@
 
 - **第一阶段（官方上游模型与无损序列化）：已正式验收通过。** Run #32 attempt 2（Actions ID `48662230003`，SHA `20d20e29afc6af4f02b56c44b626ce83705cb668`）完整成功；artifact XML 核验集成契约 524/524、Room JVM 15/15、Android Room Instrumentation 65/65，均 0 failures/errors/skipped；固定 Rhino artifact/扩展源码校验、KSP/schema export、Instrumentation 编译成功，生成 `LegadoCoreDatabase/1.json`。Run #31 也在前一修复 SHA `8b4d32b` 通过；Run #32 证明后续嵌套 ReadConfig typed/raw 同步修复也通过。
 
-- 当前主线：补齐 Legado 核心，严格按六阶段顺序推进；当前为第 2 阶段 AnalyzeRule / AnalyzeUrl。第三类登记至 0919（0601–0919 共 319 条）。0919 修复 collection-root 首段与 @put 对显式 `initialPayload.raw` 的丢失，CSS/XPath/JSONPath 首段统一走 typed payload consumer；新增 1 项 collection pipeline 测试源码，累计 21 项。第二阶段所有测试源码仍未执行，不能视为通过；生产 Rhino/WebView/BaseSource 仍按阶段门禁延后。
+- 当前主线：补齐 Legado 核心，严格按六阶段顺序推进；当前为第 2 阶段 AnalyzeRule / AnalyzeUrl。第三类登记至 0920（0601–0920 共 320 条）。0919 修复 collection-root 首段与 @put 对显式 `initialPayload.raw` 的丢失，CSS/XPath/JSONPath 首段统一走 typed payload consumer；新增 1 项 collection pipeline 测试源码，累计 21 项。第二阶段所有测试源码仍未执行，不能视为通过；生产 Rhino/WebView/BaseSource 仍按阶段门禁延后。
 - main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取。第三类登记范围 0601–0919，共 319 条；第一阶段已通过 Run #32 attempt 2 正式验收，第二阶段 SourceRule parser、静态 selector dispatcher、collection-root、组合分支、动态预处理及受控执行链已登记，详见最新日期记录。
 - 0704 nested AJAX child bindings 已实现：source-specific jsLib/crypto shared scope、每阶段独立 child ScriptBindings、source shared-global handle、调用者 lexical/rule-scope 隔离、jsLib hash 失效处理及 timeout-bound initialization。仍未 Gradle 编译/执行。
 - Run #5362（ID `48439854707`）失败于 app:compileDebugKotlin，实际 bounded Rhino host tests 未执行；已修复 EngineResult import 和 resolved.js smart cast，但修复后尚未重新验证。APK/live probes skipped。
@@ -17,6 +17,7 @@
 - 用户已明确规定大规模补齐顺序：①官方模型与无损序列化；②完整 AnalyzeRule/AnalyzeUrl；③Rhino 扩展 API、BaseSource 与 JS 生命周期；④统一搜索/详情/目录/正文链；⑤批量正文、缓存令牌与持久化；⑥最后才做坏坏猫 UI 集成与完整验收。此顺序覆盖旧建议中的 UI 优先方案。
 - 原版 APK/数据只读；固定书源 JSON 不变；优先 GitHub；不擅自启动/取消 CI。
 
+- **0920（AnalyzeUrl 重试执行边界审计）：** 静态复核 resolver→factory→OkHttp transport：retry 默认 0、负数归零且无 0–5 人为上限；只对非 2xx/非 3xx 已完成响应重试，不对 IOException 做 wrapper 层重试；重试前响应体在 awaitResponse 中消费并关闭。与固定上游 retry 合同登记一致。未改代码，未运行 Gradle/单测/CI。
 - **0919（AnalyzeRule.getElements 初始 payload 保真）：** collection-root pipeline 原先以 `document.body` 初始化并将 body 字符串传给每段 @put；现以显式 `initialPayload.raw` 作为初始 Any?，并统一传入 CSS/XPath/JSONPath typed payload consumers 与 @put。新增 1 项 LinkedTreeMap JSONPath/原始对象 identity 回归测试源码；未运行 Gradle/单测/CI。
 
 - **0905（第二阶段初始 payload 标量解包与列表结果矩阵）：** 继续对照固定上游 `AnalyzeRule.getString/getStringList`。补齐 NativeObject 与 LinkedTreeMap 标量结果在字符串化后执行 HTML entity unescape 的行为；当前使用固定 jsoup Parser 的实体解码 API，覆盖 named/numeric entity。补齐 NativeObject JS/JSONPath list 原始 List 保真、列表 replacement 按项执行、URL list 绝对化/去重测试。initial payload adapter 测试源码累计 26 项；未运行 Gradle/单元测试/CI，不能记为通过。生产 Rhino host 仍未接线。
@@ -33,7 +34,7 @@
 - replacement 时序核对：上游对整个 mode 结果调用一次 `result.toString()` 后执行 replacement；本地多段 element pipeline 同样在单段结果边界统一字符串化，不应按 CSS/XPath 子元素逐项替换。
 - 发现 0917 所述 initial payload 修复没有完整落到 `evaluateSourceRuleElement`：该方法仍以 `document.body` 初始化 current，且 @put 参数引用未定义的 `originalContent`。已修正为 `val originalContent = document.initialPayload?.raw ?: document.body`，current 与每段 @put 均使用该原始对象。
 - 变更提交：`64809a91`（文档）与前序代码修复提交 `40b87978`。本轮未运行 Gradle、单元测试或 CI；dispatcher 测试源码计数仍为 55，不能记为通过。生产 Rhino/WebView/BaseSource 接线仍按阶段顺序延后。
-- 下一步 0920：继续盘点第二阶段不依赖生产宿主的 AnalyzeRule/AnalyzeUrl 上游语义缺口；不启动/取消 CI、不构建 APK、不进入第三阶段。
+- 下一步 0921：继续盘点第二阶段不依赖生产宿主的 AnalyzeRule/AnalyzeUrl 上游语义缺口；不启动/取消 CI、不构建 APK、不进入第三阶段。
 
 ## 2026-12-12 第二阶段 AnalyzeRule.getElement 初始 Any payload 与 Regex 首匹配边界（0917）
 
