@@ -203,12 +203,14 @@ object LegadoSourceRulePreparer {
             when (value) {
                 is EngineResult.Failure -> return value
                 is EngineResult.Success -> {
-                    val expandedValue = if (part.kind == LegadoRulePartKind.JAVASCRIPT &&
+                    val expandedValue: String = if (part.kind == LegadoRulePartKind.JAVASCRIPT &&
                         !isRuleReference(part.value)
                     ) {
                         formatInterpolationValue(value.value)
                     } else {
-                        value.value
+                        // Nested-rule, @get, capture and literal branches are textual
+                        // in upstream makeUpRule; keep their null-safe String boundary.
+                        value.value?.toString().orEmpty()
                     }
                     expandedParts.add(expandedValue)
                 }
