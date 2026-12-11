@@ -38,7 +38,7 @@ object SourceRequestFactory {
         timeoutMillis = resolved.timeoutMillis,
         followRedirects = resolved.followRedirects,
         retryCount = resolved.retryCount,
-        responseCharset = resolved.charset,
+        responseCharset = if (resolved.type == null) resolved.charset else null,
         origin = resolved.origin,
         serverId = resolved.serverId,
         type = resolved.type,
