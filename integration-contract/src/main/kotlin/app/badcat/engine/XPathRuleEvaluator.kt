@@ -63,7 +63,7 @@ object XPathRuleEvaluator {
      * should use value()/the corresponding typed accessors.
      */
     fun evaluateNodes(document: SourceDocument, expression: String): EngineResult<List<JXNode>> =
-        evaluateNodesFromPayload(parseSourceDocument(document), expression)
+        evaluateNodesFromPayload(document.body, expression)
 
     /**
      * Consume the previous stage's native value using AnalyzeByXPath's input
