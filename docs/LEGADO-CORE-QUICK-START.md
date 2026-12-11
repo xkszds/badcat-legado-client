@@ -36,7 +36,7 @@
 
 ## 当前实施状态
 
-- **0926（AnalyzeUrl HTTP/SOCKS 代理客户端）：** 对照固定上游 `HttpProxyConfig.kt`、`HttpHelper.getProxyClient/parseProxyConfig`、`Socks5Proxy.kt`，新增 HTTP/SOCKS4/SOCKS5 配置解析、标准/旧式认证格式、HTTP 407 首次 Basic 挑战、SOCKS5 RFC 1929 认证与远端 DNS。SourceHttpRequest 携带 proxy 配置；factory 消费精确小写 source-header `proxy` 并拒绝与 dnsIp 并用；OkHttp 客户端按 sourceId/cookie policy/proxy config 隔离。新增 parser 8 项、SOCKS5 protocol 3 项测试源码；SourceRequestFactoryTest 28 项、OkHttpSourceRequestClientTest 26 项，均未执行 Gradle/单测/CI。
+- **0926（AnalyzeUrl HTTP/SOCKS 代理客户端）：** 对照固定上游 `HttpProxyConfig.kt`、`HttpHelper.getProxyClient/parseProxyConfig`、`Socks5Proxy.kt`，新增 HTTP/SOCKS4/SOCKS5 配置解析、标准/旧式认证格式、HTTP 407 首次 Basic 挑战、SOCKS5 RFC 1929 认证与远端 DNS。SourceHttpRequest 携带 proxy 配置；factory 消费精确小写 source-header `proxy` 并拒绝与 dnsIp 并用；OkHttp 客户端按 sourceId/cookie policy/proxy config 隔离。新增 parser 8 项、SOCKS5 protocol 3 项测试源码；SourceRequestFactoryTest 29 项、OkHttpSourceRequestClientTest 26 项，均未执行 Gradle/单测/CI。
 
 - **0925（AnalyzeUrl source proxy header 边界）：** 对照固定上游 `AnalyzeUrl.init()` 与 `getClient()`，确认精确小写 `proxy` 是书源客户端配置，不是普通 HTTP 请求头；上游同时禁止 proxy 与 dnsIp 并用。本地尚无 proxy-aware transport，现已从 source header 消费该字段：空白值移除不发送，非空值明确返回 UNSUPPORTED_RULE；与 dnsIp 同时出现返回 INVALID_SOURCE。新增 4 项 factory 测试源码，SourceRequestFactoryTest 累计 26 项。未运行 Gradle/单测/CI；HTTP/SOCKS5 代理客户端仍未实现。
 
