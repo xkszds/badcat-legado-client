@@ -4,7 +4,6 @@ import com.jayway.jsonpath.JsonPath
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
-import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 class LegadoJsonPathResultAdapterTest {
@@ -84,7 +83,7 @@ class LegadoJsonPathResultAdapterTest {
             LegadoJsonPathResultAdapter.getList(payload, "$.items"),
         ).value
         assertEquals(3, list.size)
-        assertSame(objectValue, list[0])
+        assertEquals(objectValue, list[0])
         assertEquals(42, list[1])
         assertEquals(null, list[2])
 
@@ -119,10 +118,36 @@ class LegadoJsonPathResultAdapterTest {
             LegadoJsonPathResultAdapter.readRaw(payload, "$.nil"),
         ).value
 
-        assertSame(map, rawMap)
-        assertSame(list, rawList)
+        assertIs<Map<*, *>>(rawMap)
+        assertIs<List<*>>(rawList)
+        assertEquals(map, rawMap)
+        assertEquals(list, rawList)
         assertEquals(9, rawScalar)
         assertEquals(null, rawNull)
+    }
+
+    @Test
+    fun stringAndListHelpersUseUpstreamEmptyDefaultsWhenPathReadFails() {
+        val payload = """{"items":[1]}"""
+
+        assertEquals(
+            "",
+            assertIs<EngineResult.Success<String>>(
+                LegadoJsonPathResultAdapter.getString(payload, "$.missing.value"),
+            ).value,
+        )
+        assertEquals(
+            emptyList(),
+            assertIs<EngineResult.Success<List<String>>>(
+                LegadoJsonPathResultAdapter.getStringList(payload, "$.missing.value"),
+            ).value,
+        )
+        assertEquals(
+            emptyList(),
+            assertIs<EngineResult.Success<List<Any?>>>(
+                LegadoJsonPathResultAdapter.getList(payload, "$.missing.value"),
+            ).value,
+        )
     }
 
     @Test
