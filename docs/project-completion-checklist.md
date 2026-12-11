@@ -7,7 +7,7 @@
 - **第一阶段（官方上游模型与无损序列化）：已正式验收通过。** Run #32 attempt 2（Actions ID `48662230003`，SHA `20d20e29afc6af4f02b56c44b626ce83705cb668`）完整成功；artifact XML 核验集成契约 524/524、Room JVM 15/15、Android Room Instrumentation 65/65，均 0 failures/errors/skipped；固定 Rhino artifact/扩展源码校验、KSP/schema export、Instrumentation 编译成功，生成 `LegadoCoreDatabase/1.json`。Run #31 也在前一修复 SHA `8b4d32b` 通过；Run #32 证明后续嵌套 ReadConfig typed/raw 同步修复也通过。
 
 - 当前主线：补齐 Legado 核心，严格按第一层契约与测试门槛推进；PoC-3 尚未批准。
-- main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取。第三类登记范围 0601–0855，共 255 条；第一阶段已通过 Run #32 attempt 2 正式验收，第二阶段 SourceRule parser、静态 selector dispatcher、collection-root 与组合分支适配已登记，详见最新日期记录。
+- main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取。第三类登记范围 0601–0856，共 256 条；第一阶段已通过 Run #32 attempt 2 正式验收，第二阶段 SourceRule parser、静态 selector dispatcher、collection-root 与组合分支适配已登记，详见最新日期记录。
 - 0704 nested AJAX child bindings 已实现：source-specific jsLib/crypto shared scope、每阶段独立 child ScriptBindings、source shared-global handle、调用者 lexical/rule-scope 隔离、jsLib hash 失效处理及 timeout-bound initialization。仍未 Gradle 编译/执行。
 - Run #5362（ID `48439854707`）失败于 app:compileDebugKotlin，实际 bounded Rhino host tests 未执行；已修复 EngineResult import 和 resolved.js smart cast，但修复后尚未重新验证。APK/live probes skipped。
 - Gate #1/#2 有应用层集成测试源码，Gate #3 typed error/cancellation 测试源码本轮补齐 parent-cancel-active-transport 组合路径，Gate #5 ABI manifest/reflection 测试源码已存在，Gate #6 cancellation precedence 测试源码已存在；Gate #4 两个 Android composition roots 的真实 request-policy parity 仍未充分覆盖。全部尚未执行，不能标记通过。
@@ -1959,6 +1959,14 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 - **阶段结论：** 第一阶段“官方上游模型与无损序列化”正式验收通过，按 AGENTS 顺序进入第二阶段“完整 AnalyzeRule / AnalyzeUrl”。Book/Chapter/SearchBook Room API 尚未接入统一 search/detail/TOC 生产链，归属后续第 4 阶段，不与第一阶段验收混淆。
 - **边界：** 未触发 APK build workflow、未构建/交付 APK、未使用服务器、未访问或修改原版 APK/数据；第二层八大类验收仍未授权。
 
+
+## 2026-12-11 第二阶段组合结果交错行数对齐（0856）
+
+- **上游核对：** 固定版 `AnalyzeByJSoup`、`AnalyzeByXPath`、`AnalyzeByJSonPath` 的 `%%` 均遍历 `results[0].indices`；`results` 已过滤空分支。因此交错行数由第一个非空分支限定，后续更长分支的额外尾项不会追加。
+- **实现：** 修正 `RuleCombinationEvaluator.evaluateNested`、`evaluateNestedResult` 与普通 `evaluate` 三条路径；此前按所有分支最大长度交错会多返回上游不返回的尾项。0855 的 SourceRule scalar/collection 组合入口也同步遵循该边界。
+- **测试源码：** 更新普通/递归 `%%` 预期，新增结果感知路径中首个空分支后以第一个非空分支限定行数的回归测试；SourceRule CSS scalar/collection 组合夹具同步断言不追加后续尾项。
+- **验证状态：** 未运行 Gradle、单元测试或 CI；未启动 workflow。
+- **下一步：** 继续对照 RuleAnalyzer 的混合运算符优先切分、XPath/JSONPath/CSS 的递归组合、去重与结果类型转换，尤其核对上游 evaluator 的错误吞吐差异。
 
 ## 2026-12-11 第二阶段组合 SourceRule 静态执行（0855）
 
