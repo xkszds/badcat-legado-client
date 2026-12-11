@@ -119,7 +119,7 @@ object LegadoRuleExpressionDispatcher {
                             }
                         }) {
                             is EngineResult.Failure -> selected
-                            is EngineResult.Success -> EngineResult.Success(selected.value.joinToString("\\n"))
+                            is EngineResult.Success -> EngineResult.Success(selected.value.joinToString("\n"))
                         }
                     }
                 }
