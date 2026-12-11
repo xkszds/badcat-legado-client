@@ -65,6 +65,25 @@ object SourceRequestFactory {
             )
         }
 
+        if (url.startsWith("data:")) {
+            if (type.isNullOrBlank() || !LegadoBase64DataUri.isBase64(url)) {
+                return EngineResult.Failure(
+                    EngineErrorCode.INVALID_SOURCE,
+                    "Only a valid base64 data URI with a nonblank AnalyzeUrl type is supported",
+                )
+            }
+            // AnalyzeUrl.getByteArrayIfDataUri returns before cookies, headers,
+            // request options, query/form encoding or HTTP transport are used.
+            return EngineResult.Success(
+                SourceHttpRequest(
+                    sourceId = source.id,
+                    url = url,
+                    type = type,
+                    useCookieJar = false,
+                ),
+            )
+        }
+
         if (timeoutMillis?.let { it <= 0 || it > Int.MAX_VALUE } == true) {
             return EngineResult.Failure(
                 EngineErrorCode.INVALID_SOURCE,
@@ -109,40 +128,24 @@ object SourceRequestFactory {
             )
         }
 
-        val isDataUri = url.startsWith("data:")
-        if (isDataUri && (type.isNullOrBlank() || !LegadoBase64DataUri.isBase64(url))) {
-            return EngineResult.Failure(
-                EngineErrorCode.INVALID_SOURCE,
-                "Only a valid base64 data URI with a nonblank AnalyzeUrl type is supported",
-            )
-        }
-        val preparedUrl: String
-        val preparedBody: String?
-        if (isDataUri) {
-            // AnalyzeUrl's data-URI byte path bypasses HTTP request construction and
-            // query/form encoding entirely.
-            preparedUrl = url
-            preparedBody = body
-        } else {
-            val prepared = LegadoUrlParameterEncoder.prepareRequest(
-                url = url,
-                method = normalizedMethod,
-                body = body,
-                headers = merged,
-                charsetName = responseCharset,
-            )
-            preparedUrl = prepared.url
-            preparedBody = prepared.body
-        }
+        val prepared = LegadoUrlParameterEncoder.prepareRequest(
+            url = url,
+            method = normalizedMethod,
+            body = body,
+            headers = merged,
+            charsetName = responseCharset,
+        )
+        val preparedUrl = prepared.url
+        val preparedBody = prepared.body
 
-        val preparedUri = if (isDataUri) null else runCatching { URI(preparedUrl) }.getOrNull()
+        val preparedUri = runCatching { URI(preparedUrl) }.getOrNull()
         val validHttpUrl = preparedUri != null &&
             preparedUri.scheme?.lowercase() in setOf("http", "https") &&
             !preparedUri.host.isNullOrBlank() &&
             preparedUri.rawUserInfo == null &&
             preparedUri.port != 0 &&
             preparedUri.port <= 65_535
-        if (!validHttpUrl && !isDataUri) {
+        if (!validHttpUrl) {
             return EngineResult.Failure(
                 EngineErrorCode.INVALID_SOURCE,
                 "Prepared request URL must remain an absolute HTTP(S) URL without embedded credentials",
