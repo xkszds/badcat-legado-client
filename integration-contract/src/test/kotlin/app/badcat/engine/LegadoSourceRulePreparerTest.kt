@@ -2,6 +2,7 @@ package app.badcat.engine
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
 
 class LegadoSourceRulePreparerTest {
@@ -213,6 +214,113 @@ class LegadoSourceRulePreparerTest {
         )
     }
 
+
+    private class HostValue(private val text: String) {
+        override fun toString(): String = text
+    }
+
+    @Test
+    fun interpolationPreservesUpstreamNullUndefinedNotFoundAndArrayStringificationTiming() {
+        val array = arrayOf("one", "two")
+        val context = object : Context() {
+            override fun evaluateJavaScriptInterpolation(
+                script: String,
+                content: Any?,
+            ): EngineResult<Any?> = EngineResult.Success(
+                when (script) {
+                    "nullValue" -> null
+                    "undefinedValue" -> HostValue("undefined")
+                    "notFoundValue" -> HostValue("NOT_FOUND")
+                    "arrayValue" -> array
+                    else -> "value"
+                },
+            )
+        }
+
+        val result = LegadoSourceRulePreparer.prepare(
+            LegadoSourceRuleParser.parseSingle(
+                "{{nullValue}}|{{undefinedValue}}|{{notFoundValue}}|{{arrayValue}}",
+            ),
+            "<html/>",
+            context,
+        )
+
+        assertEquals(
+            " |undefined|NOT_FOUND|${array.toString()}",
+            assertIs<EngineResult.Success<PreparedLegadoSourceRule>>(result).value.expression,
+        )
+        assertEquals(
+            listOf("js:arrayValue", "js:notFoundValue", "js:undefinedValue", "js:nullValue"),
+            context.evaluationOrder,
+        )
+    }
+
+    @Test
+    fun preparerConvertsThrownNestedJsGetAndPutCallbacksToTypedFailures() {
+        val jsFailure = object : Context() {
+            override fun evaluateJavaScriptInterpolation(
+                script: String,
+                content: Any?,
+            ): EngineResult<Any?> = throw IllegalStateException("interpolation exploded")
+        }
+        val jsResult = LegadoSourceRulePreparer.prepare(
+            LegadoSourceRuleParser.parseSingle("{{value}}"),
+            "<html/>",
+            jsFailure,
+        )
+        assertEquals("interpolation exploded", assertIs<EngineResult.Failure>(jsResult).cause?.message)
+
+        val nestedFailure = object : Context() {
+            override fun evaluateNestedRule(rule: String, content: Any?): EngineResult<String> =
+                throw IllegalArgumentException("nested exploded")
+        }
+        val nestedResult = LegadoSourceRulePreparer.prepare(
+            LegadoSourceRuleParser.parseSingle("{{@XPath://a}}"),
+            "<html/>",
+            nestedFailure,
+        )
+        assertEquals("nested exploded", assertIs<EngineResult.Failure>(nestedResult).cause?.message)
+
+        val getFailure = object : Context() {
+            override fun getVariable(name: String): String = throw IllegalStateException("get exploded")
+        }
+        val getResult = LegadoSourceRulePreparer.prepare(
+            LegadoSourceRuleParser.parseSingle("@get:{token}"),
+            "<html/>",
+            getFailure,
+        )
+        assertEquals("get exploded", assertIs<EngineResult.Failure>(getResult).cause?.message)
+
+        val putFailure = object : Context() {
+            override fun putVariable(name: String, value: String) {
+                throw IllegalStateException("put exploded")
+            }
+        }
+        val putResult = LegadoSourceRulePreparer.prepare(
+            LegadoSourceRuleParser.parseSingle("""@put:{"token":"value"}title"""),
+            "<html/>",
+            putFailure,
+        )
+        assertEquals("put exploded", assertIs<EngineResult.Failure>(putResult).cause?.message)
+    }
+
+    @Test
+    fun preparerPreservesCancellationFromEveryHostCallbackBoundary() {
+        val cancelled = object : Context() {
+            override fun evaluateJavaScriptInterpolation(
+                script: String,
+                content: Any?,
+            ): EngineResult<Any?> = throw java.util.concurrent.CancellationException("cancelled")
+        }
+
+        assertFailsWith<java.util.concurrent.CancellationException> {
+            LegadoSourceRulePreparer.prepare(
+                LegadoSourceRuleParser.parseSingle("{{value}}"),
+                "<html/>",
+                cancelled,
+            )
+        }
+    }
 
     @Test
     fun formatsRawScalarJavaScriptInterpolationValuesLikePinnedUpstream() {
