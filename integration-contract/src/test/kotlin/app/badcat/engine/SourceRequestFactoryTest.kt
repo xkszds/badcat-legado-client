@@ -248,6 +248,33 @@ class SourceRequestFactoryTest {
     }
 
     @Test
+    fun typeBinaryHeadRequestUsesGetLikeAnalyzeUrlGetResponseAwait() {
+        val binary = SourceRequestFactory.create(
+            source(),
+            LegadoResolvedUrl(
+                url = "https://reader.example/image",
+                method = "HEAD",
+                type = "image",
+            ),
+        )
+        val ordinary = SourceRequestFactory.create(
+            source(),
+            LegadoResolvedUrl(
+                url = "https://reader.example/search",
+                method = "HEAD",
+            ),
+        )
+        assertEquals(
+            "GET",
+            assertIs<EngineResult.Success<SourceHttpRequest>>(binary).value.method,
+        )
+        assertEquals(
+            "HEAD",
+            assertIs<EngineResult.Success<SourceHttpRequest>>(ordinary).value.method,
+        )
+    }
+
+    @Test
     fun postNullBodyIsPreparedAsAnEmptyFormBody() {
         val result = SourceRequestFactory.create(
             source(),
