@@ -14,7 +14,7 @@
 
 ## 重要验证证据
 
-- **当前自动触发运行：** Run #5795（Actions ID `48879557006`，Android debug build）由文档提交 push 自动触发，最终状态 failure；它不是 Legado Stage 1 兼容性验证证据。不得把它当作本轮授权的引擎验证。
+- **历史非兼容性运行：** Run #5795（Actions ID `48879557006`，Android debug build）由文档提交 push 自动触发，最终状态 failure；它不是 Legado Stage 1 兼容性验证证据。不得把它当作本轮授权的引擎验证。
 
 - **Run #85（Actions ID `48827754610`，SHA `6660efb2`）：** Stage 1 专用 workflow 在 `integration-contract:compileKotlin` 失败；集成契约测试未执行，后续 Rhino/KSP/Room/Instrumentation 步骤全部跳过。日志定位两个源码编译错误：`LegadoRuleExpressionDispatcher.kt:30` 空规则分支返回错误泛型；`XPathRuleEvaluator.kt:37` 缺少 Jsoup `Tag` 导入。当前 main 已修复这两处，但修复后尚未重新编译/验证；不得将 Run #85 记为通过。
 
@@ -93,7 +93,7 @@
 - 第三类登记范围 0001–0919；最新登记 0919。
 - 最近代码能力登记 0919：collection-root 首段与逐段 @put 已使用显式 `initialPayload.raw`；CSS/XPath/JSONPath 首段统一走 typed payload consumer。collection pipeline 测试源码 21 项，未执行。JS raw Any?/WebJS object-list callbacks 默认 fail-closed，生产 Rhino/WebView host 尚未实现；NativeArray/NOT_FOUND 真实宿主接线仍延后至第三阶段。
 - 当前为六阶段第 2 阶段：完整 AnalyzeRule / AnalyzeUrl。已登记 SourceRule parser、静态 selector/组合执行、callback-driven preparer，以及受控 scalar/string 与 collection-root dispatcher 接入。
-- 测试源码计数：parser 13、dispatcher 49、preparer 15、Regex evaluator 25、CSS evaluator 27、XPath evaluator 14、JSONPath evaluator 20、JSONPath result adapter 7、JSONPath scalar/list rule adapter 6、组合 evaluator 11、collection pipeline 21、stage value 11、initial payload adapter 32；均未执行 Gradle/单元测试/CI。不得把源码数量称为通过数量。
+- 测试源码计数：parser 13、dispatcher 55、preparer 15、Regex evaluator 25、CSS evaluator 27、XPath evaluator 14、JSONPath evaluator 20、JSONPath result adapter 7、JSONPath scalar/list rule adapter 6、组合 evaluator 11、collection pipeline 21、stage value 11、initial payload adapter 32；均未执行 Gradle/单元测试/CI。不得把源码数量称为通过数量。
 - scalar/string 执行支持分段串联、@put/@get、capture/JS 回调、CSS/XPath/JSONPath 和替换后处理；0897–0899 对齐 makeUpRule 动态片段逆序执行、嵌套规则前缀和 raw JS 插值值格式化。collection pipeline 逐段执行 @put 并保留 mode-specific typed payload，不调用 makeUpRule/替换。JS raw Any?/WebJS object-list callbacks 默认 fail-closed，生产 host 尚未接入。
 - 明确 fail-closed：collection 的 @get/{{ }} 与 replacement suffix 不执行；JS raw Any? / WebJS object-list callback 默认 fail-closed，尚无生产 Rhino/WebView host 实现；NativeArray 仍需宿主明确识别并包装；完整 AnalyzeRule 未完成。
 - 0871 新增 AnalyzeRule scalar URL 结果适配器，复现 getString0 首项/空串、isUrl 空值回退 baseUrl、非空值按 redirectUrl 绝对化及 HTTP(S)/data/javascript 边界；新增 6 项测试源码未执行，尚未接生产 dispatcher/gateway。
