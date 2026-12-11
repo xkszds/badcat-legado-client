@@ -101,26 +101,113 @@ object JsonPathRuleEvaluator {
         if (rule.isEmpty()) {
             return EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "JSONPath rule is blank")
         }
-
-        val directRule = rule.removePrefixIgnoreCase("@jsonpath:").removePrefixIgnoreCase("@json:").trim()
-        if (directRule.startsWith("$") && isSingleJsonPath(directRule)) {
-            return evaluateScalarPath(document, directRule)
+        return RuleCombinationEvaluator.evaluateNestedResult(rule) { branch ->
+            evaluateScalarPath(document, branch)
         }
-        return try {
-            val values = RuleCombinationEvaluator.evaluateNested(rule) { part ->
-                val result = try {
-                    JsonPath.parse(document.body).read<Any?>(part)
-                } catch (_: com.jayway.jsonpath.PathNotFoundException) {
-                    null
+    }
+
+    private fun evaluateScalarPath(document: SourceDocument, rawPath: String): EngineResult<List<String>> {
+        val path = rawPath.trim()
+            .removePrefixIgnoreCase("@jsonpath:")
+            .removePrefixIgnoreCase("@json:")
+            .trim()
+        if (path.isEmpty()) {
+            return EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "JSONPath rule is blank")
+        }
+        return when (val embedded = interpolateEmbeddedRules(document, path)) {
+            is EngineResult.Failure -> embedded
+            is EngineResult.Success -> if (embedded.value != null) {
+                EngineResult.Success(listOf(embedded.value))
+            } else {
+                readScalarJsonPath(document, path)
+            }
+        }
+    }
+
+    /**
+     * Port of AnalyzeByJSonPath's innerRule("{$.") interpolation. A successful
+     * nested value replaces the complete balanced token; unresolved tokens remain
+     * untouched, and when none resolve the original expression is read as JSONPath.
+     */
+    private fun interpolateEmbeddedRules(
+        document: SourceDocument,
+        expression: String,
+    ): EngineResult<String?> {
+        val marker = "{" + '$' + "."
+        var cursor = 0
+        var startX = 0
+        var found = false
+        val output = StringBuilder()
+        while (true) {
+            val open = expression.indexOf(marker, cursor)
+            if (open < 0) break
+            val close = findBalancedBraceEnd(expression, open)
+            if (close < 0) break
+            val nestedRule = expression.substring(open + 1, close)
+            val nested = when (val result = evaluateScalarPath(document, nestedRule)) {
+                is EngineResult.Failure -> return result
+                is EngineResult.Success -> result.value.joinToString("\n")
+            }
+            if (nested.isNotEmpty()) {
+                output.append(expression.substring(startX, open))
+                output.append(nested)
+                startX = close + 1
+                found = true
+            }
+            cursor = close + 1
+        }
+        return if (found) {
+            output.append(expression.substring(startX))
+            EngineResult.Success(output.toString())
+        } else {
+            EngineResult.Success(null)
+        }
+    }
+
+    private fun findBalancedBraceEnd(expression: String, openIndex: Int): Int {
+        var depth = 0
+        var quote: Char? = null
+        var escaped = false
+        for (index in openIndex until expression.length) {
+            val char = expression[index]
+            if (quote != null) {
+                when {
+                    escaped -> escaped = false
+                    char == '\\' -> escaped = true
+                    char == quote -> quote = null
                 }
-                when (result) {
-                    null -> emptyList()
-                    is Iterable<*> -> result.map { it?.toString().orEmpty() }.filter(String::isNotEmpty)
-                    is Array<*> -> result.map { it?.toString().orEmpty() }.filter(String::isNotEmpty)
-                    else -> listOf(result.toString())
+                continue
+            }
+            when (char) {
+                '\'', '"' -> quote = char
+                '{' -> depth++
+                '}' -> {
+                    depth--
+                    if (depth == 0) return index
                 }
             }
+        }
+        return -1
+    }
+
+    private fun readScalarJsonPath(
+        document: SourceDocument,
+        path: String,
+    ): EngineResult<List<String>> {
+        if (!hasBalancedJsonPathDelimiters(path)) {
+            return EngineResult.Failure(EngineErrorCode.PARSE, "Malformed JSONPath expression")
+        }
+        return try {
+            val result = JsonPath.compile(path).read<Any?>(document.body)
+            val values = when (result) {
+                null -> emptyList()
+                is Iterable<*> -> result.map { it?.toString().orEmpty() }.filter(String::isNotEmpty)
+                is Array<*> -> result.map { it?.toString().orEmpty() }.filter(String::isNotEmpty)
+                else -> listOf(result.toString())
+            }
             EngineResult.Success(values)
+        } catch (_: com.jayway.jsonpath.PathNotFoundException) {
+            EngineResult.Success(emptyList())
         } catch (error: Exception) {
             EngineResult.Failure(
                 EngineErrorCode.PARSE,
@@ -128,25 +215,6 @@ object JsonPathRuleEvaluator {
                 error,
             )
         }
-    }
-    private fun evaluateScalarPath(document: SourceDocument, path: String): EngineResult<List<String>> {
-        if (!hasBalancedJsonPathDelimiters(path)) {
-            return EngineResult.Failure(EngineErrorCode.PARSE, "Malformed JSONPath expression")
-        }
-        return try {
-        val result = JsonPath.compile(path).read<Any?>(document.body)
-        val values = when (result) {
-            null -> emptyList()
-            is Iterable<*> -> result.map { it?.toString().orEmpty() }.filter(String::isNotEmpty)
-            is Array<*> -> result.map { it?.toString().orEmpty() }.filter(String::isNotEmpty)
-            else -> listOf(result.toString())
-        }
-        EngineResult.Success(values)
-    } catch (_: com.jayway.jsonpath.PathNotFoundException) {
-        EngineResult.Success(emptyList())
-    } catch (error: Exception) {
-        EngineResult.Failure(EngineErrorCode.PARSE, "JSONPath evaluation failed: " + (error.message ?: error::class.java.simpleName), error)
-    }
     }
 
     private fun hasBalancedJsonPathDelimiters(path: String): Boolean {
