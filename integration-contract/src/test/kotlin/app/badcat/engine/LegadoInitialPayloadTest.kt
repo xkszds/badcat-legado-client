@@ -534,6 +534,48 @@ class LegadoInitialPayloadTest {
     }
 
     @Test
+    fun nativeObjectListReplacementRunsPerItemAndPreservesOrder() {
+        val payload = LegadoInitialPayload.NativeObjectPayload(
+            raw = Any(),
+            readProperty = { _, _ -> EngineResult.Success(listOf("old one", "old two")) },
+            evaluateJsonPath = { _, _ -> EngineResult.Success(null) },
+        )
+
+        val result = LegadoInitialPayloadEvaluator.evaluateList(
+            SourceDocument("https://reader.example/", "ignored", initialPayload = payload),
+            "items##old##new",
+            RecordingContext(),
+        )
+
+        assertEquals(
+            listOf("new one", "new two"),
+            assertIs<EngineResult.Success<List<Any?>?>>(result).value,
+        )
+    }
+
+    @Test
+    fun nativeObjectUrlListNormalizesAndDeduplicatesAfterReplacement() {
+        val payload = LegadoInitialPayload.NativeObjectPayload(
+            raw = Any(),
+            readProperty = { _, _ -> EngineResult.Success(listOf("../one", "/two", "../one")) },
+            evaluateJsonPath = { _, _ -> EngineResult.Success(null) },
+        )
+
+        val result = LegadoInitialPayloadEvaluator.evaluateList(
+            document = SourceDocument("https://reader.example/catalog/", "ignored", initialPayload = payload),
+            sourceRule = "urls",
+            context = RecordingContext(),
+            isUrl = true,
+            redirectUrl = java.net.URL("https://reader.example/catalog/list"),
+        )
+
+        assertEquals(
+            listOf("https://reader.example/one", "https://reader.example/two"),
+            assertIs<EngineResult.Success<List<Any?>?>>(result).value,
+        )
+    }
+
+    @Test
     fun nativeObjectFactoryRejectsUnrecognizedHostObjects() {
         val result = LegadoInitialPayload.nativeObject(
             value = Any(),
