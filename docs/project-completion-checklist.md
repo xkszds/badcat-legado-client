@@ -36,7 +36,7 @@
 
 - **固定上游：** 对照 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a` 的 `HttpProxyConfig.kt`、`HttpHelper.getProxyClient/parseProxyConfig`、`Socks5Proxy.kt` 与 `ProxyConfigTest.kt`。支持 HTTP、SOCKS4、SOCKS5；标准 URI 用户信息与旧式 `scheme://host:port@user@password` 格式；IDN/IPv6 host、1–65535 端口；HTTP 407 首次挑战 Basic 认证；SOCKS5 RFC 1929 用户名/密码认证与远端域名解析。SOCKS4 不支持认证；凭据字符串化必须脱敏。
 - **实现：** 新增 `LegadoProxyConfig` 解析/校验合同与 SOCKS5 认证 SocketFactory/握手协议。SourceHttpRequest 携带已解析 proxy 配置；SourceRequestFactory 消费精确小写 source-header `proxy`、验证格式并拒绝与 `dnsIp` 并用；OkHttp transport 按 sourceId、cookie policy、proxy config 隔离客户端，配置 HTTP/SOCKS4/SOCKS5 路由、HTTP 407 Basic 认证及 SOCKS5 认证/远端 DNS。URL-option headers 不会被误判为 source proxy。
-- **回归测试源码：** 新增 proxy parser 8 项、SOCKS5 protocol 3 项；`SourceRequestFactoryTest` 累计 28 项，`OkHttpSourceRequestClientTest` 累计 26 项。覆盖协议解析、认证编码/兼容旧格式、IPv6/IDN、端口边界、错误脱敏、SOCKS5 握手、HTTP 407 一次性认证、client 隔离及 proxy+dnsIp 互斥。
+- **回归测试源码：** 新增 proxy parser 8 项、SOCKS5 protocol 3 项；`SourceRequestFactoryTest` 累计 29 项，`OkHttpSourceRequestClientTest` 累计 26 项。覆盖协议解析、认证编码/兼容旧格式、IPv6/IDN、端口边界、错误脱敏、SOCKS5 握手、HTTP 407 一次性认证、client 隔离及 proxy+dnsIp 互斥。
 - **验证状态：** 仅静态源码审查；未运行 Gradle、单元测试、CI 或 APK 构建，因此这些测试源码不代表通过。未修改 workflow、未启动/取消 CI、未使用服务器；未接生产 Rhino/WebView/BaseSource；原版 APK/数据保持只读。
 - **下一步：** 0927 审计已实现 HTTP proxy 与 DNS、SOCKS5 socket lifecycle/timeout/cancellation 边界，再选下一个第二阶段 AnalyzeRule/AnalyzeUrl 缺口；不越级接生产 Rhino/WebView/BaseSource。
 
