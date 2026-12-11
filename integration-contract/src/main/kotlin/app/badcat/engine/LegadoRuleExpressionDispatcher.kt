@@ -244,7 +244,7 @@ object LegadoRuleExpressionDispatcher {
                 value
             }
         }
-        return EngineResult.Success(current?.toString().orEmpty())
+        return EngineResult.Success(LegadoAnalyzeRuleUrl.unescapeHtml4(current?.toString().orEmpty()))
     }
 
 
