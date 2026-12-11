@@ -49,7 +49,8 @@ class LegadoInitialPayloadTest {
     @Test
     fun linkedTreeMapInitialContentUsesOnlyTheFirstRuleKey() {
         val raw = LinkedTreeMap<String, Any?>().apply {
-            put("title", "Map title")
+            put("title", "wrong stripped-key value")
+            put("title##Map##Changed", "Map title")
             put("other", "ignored")
         }
         val payload = assertIs<EngineResult.Success<LegadoInitialPayload.LinkedTreeMapPayload>>(
