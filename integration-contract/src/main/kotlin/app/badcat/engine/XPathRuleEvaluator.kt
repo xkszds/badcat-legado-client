@@ -1,6 +1,8 @@
 package app.badcat.engine
 
 import org.jsoup.Jsoup
+import org.jsoup.parser.Parser
+import org.jsoup.parser.TagSet
 import org.seimicrawler.xpath.JXDocument
 
 /**
@@ -10,6 +12,29 @@ import org.seimicrawler.xpath.JXDocument
  */
 object XPathRuleEvaluator {
 
+    /**
+     * Match the pinned AnalyzeByXPath string-input parser:
+     * XML declarations select Jsoup's XML parser; HTML uses Legado's
+     * SourceHtmlParser tag set; table fragments receive their missing
+     * table/tr wrappers before parsing.
+     */
+    private fun parseSourceDocument(document: SourceDocument): JXDocument {
+        var source = document.body
+        if (source.endsWith("</td>")) {
+            source = "<tr>$source</tr>"
+        }
+        if (source.endsWith("</tr>") || source.endsWith("</tbody>")) {
+            source = "<table>$source</table>"
+        }
+        if (source.trimStart().startsWith("<?xml", ignoreCase = true)) {
+            return JXDocument.create(Jsoup.parse(source, Parser.xmlParser()))
+        }
+        val tags = TagSet.Html().onNewTag { tag ->
+            if (tag.namespace() == Parser.NamespaceHtml) tag.set(Tag.SelfClose)
+        }
+        return JXDocument.create(Jsoup.parse(source, Parser.htmlParser().tagSet(tags)))
+    }
+
     /** Select independent XPath nodes for bookList/chapterList collection rules. */
     fun evaluateElements(document: SourceDocument, expression: String): EngineResult<List<String>> {
         val raw = expression.trim()
@@ -17,7 +42,7 @@ object XPathRuleEvaluator {
             return EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "XPath collection rule is blank")
         }
         return try {
-            val context = JXDocument.create(Jsoup.parse(document.body, document.url))
+            val context = parseSourceDocument(document)
             RuleCombinationEvaluator.evaluateNestedResult(raw) { branch ->
                 val rule = branch.trim().let {
                     if (it.startsWith("@xpath:", ignoreCase = true)) it.substringAfter(':').trim() else it
@@ -55,8 +80,7 @@ object XPathRuleEvaluator {
         }
 
         return try {
-            val parsed = Jsoup.parse(document.body, document.url)
-            val context = JXDocument.create(parsed)
+            val context = parseSourceDocument(document)
             val values = RuleCombinationEvaluator.evaluateNested(rule) { part ->
                 context.selN(part).orEmpty().map { it.asString() }
             }
