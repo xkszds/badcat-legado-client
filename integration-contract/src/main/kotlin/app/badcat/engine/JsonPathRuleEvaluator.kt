@@ -101,8 +101,16 @@ object JsonPathRuleEvaluator {
         if (rule.isEmpty()) {
             return EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "JSONPath rule is blank")
         }
-        return RuleCombinationEvaluator.evaluateNestedResult(rule) { branch ->
-            evaluateScalarPath(document, branch)
+        return try {
+            RuleCombinationEvaluator.evaluateNestedResult(rule) { branch ->
+                evaluateScalarPath(document, branch)
+            }
+        } catch (error: Exception) {
+            EngineResult.Failure(
+                EngineErrorCode.PARSE,
+                "JSONPath rule expression could not be split: ${error.message ?: error::class.java.simpleName}",
+                error,
+            )
         }
     }
 
