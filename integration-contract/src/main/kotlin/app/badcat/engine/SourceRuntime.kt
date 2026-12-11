@@ -22,6 +22,10 @@ data class SourceHttpRequest(
     val followRedirects: Boolean? = null,
     val retryCount: Int = 0,
     val responseCharset: String? = null,
+    /** AnalyzeUrl origin metadata for higher-level source/WebDAV resolution. */
+    val origin: String? = null,
+    /** AnalyzeUrl serverID metadata for higher-level source/WebDAV resolution. */
+    val serverId: Long? = null,
 )
 
 data class SourceHttpResponse(
