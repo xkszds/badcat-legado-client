@@ -2,7 +2,6 @@ package app.badcat.engine
 
 import java.net.URL
 import java.util.concurrent.CancellationException
-import org.jsoup.parser.Parser
 
 /**
  * Explicit adapters for the two special initial-content types in the pinned
@@ -92,10 +91,9 @@ object LegadoInitialPayloadEvaluator {
                 // Pinned AnalyzeRule: LinkedTreeMap reads the first SourceRule key
                 // directly and skips @put, makeUpRule, selectors and replacement.
                 val value = initial.value[first.rawRule]?.toString().orEmpty()
-                val unescaped = unescapeHtml4(value)
                 EngineResult.Success(
-                    if (isUrl) LegadoAnalyzeRuleUrl.resolveStringResult(listOf(unescaped), baseUrl, redirectUrl)
-                    else unescaped,
+                    if (isUrl) LegadoAnalyzeRuleUrl.resolveStringResult(listOf(value), baseUrl, redirectUrl)
+                    else LegadoAnalyzeRuleUrl.unescapeHtml4(value),
                 )
             }
 
@@ -271,16 +269,11 @@ object LegadoInitialPayloadEvaluator {
                 is EngineResult.Success -> replaced.value.singleOrNull().orEmpty()
             }
         }
-        val unescaped = unescapeHtml4(text)
         return EngineResult.Success(
-            if (isUrl) LegadoAnalyzeRuleUrl.resolveStringResult(listOf(unescaped), baseUrl, redirectUrl)
-            else unescaped,
+            if (isUrl) LegadoAnalyzeRuleUrl.resolveStringResult(listOf(text), baseUrl, redirectUrl)
+            else LegadoAnalyzeRuleUrl.unescapeHtml4(text),
         )
     }
-
-    /** Pinned AnalyzeRule.getString unescapes HTML4 entities after scalar stringification. */
-    private fun unescapeHtml4(value: String): String =
-        if ('&' in value) Parser.unescapeEntities(value, false) else value
 
     private inline fun <T> hostCallback(
         label: String,
