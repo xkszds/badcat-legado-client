@@ -114,7 +114,7 @@ object LegadoInitialPayloadEvaluator {
     fun evaluateList(
         document: SourceDocument,
         sourceRule: String,
-        context: LegadoSourceRuleContext,
+        context: LegadoSourceRuleContext?,
         contentIsJson: Boolean = false,
         isUrl: Boolean = false,
         redirectUrl: URL? = null,
