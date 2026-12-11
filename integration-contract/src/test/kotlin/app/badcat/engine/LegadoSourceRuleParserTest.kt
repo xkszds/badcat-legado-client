@@ -19,7 +19,7 @@ class LegadoSourceRuleParserTest {
     @Test
     fun parsesPutVariablesAndEmbeddedGetAndJsWithoutExecutingThem() {
         val parsed = LegadoSourceRuleParser.parseSingle(
-            """@put:{"page":"2","token":"abc"}@get:{token}{{page + 1}}"""
+            """@put:{"page":2,"token":"abc"}@get:{token}{{page + 1}}"""
         )
         assertEquals(mapOf("page" to "2", "token" to "abc"), parsed.putValues)
         assertEquals(
