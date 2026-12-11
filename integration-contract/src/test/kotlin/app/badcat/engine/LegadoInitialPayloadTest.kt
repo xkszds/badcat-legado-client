@@ -61,6 +61,49 @@ class LegadoInitialPayloadTest {
     }
 
     @Test
+    fun linkedTreeMapUrlModeRetainsBaseAndRedirectResolutionContext() {
+        val raw = LinkedTreeMap<String, Any?>().apply {
+            put("bookUrl", "/book/42")
+            put("emptyUrl", "")
+        }
+        val payload = assertIs<EngineResult.Success<LegadoInitialPayload.LinkedTreeMapPayload>>(
+            LegadoInitialPayload.linkedTreeMap(raw),
+        ).value
+        val document = SourceDocument(
+            url = "https://reader.example/search",
+            body = "{}",
+            contentType = "application/json",
+            initialPayload = payload,
+        )
+
+        val relative = LegadoInitialPayloadEvaluator.evaluateScalar(
+            document = document,
+            sourceRule = "bookUrl",
+            context = RecordingContext(),
+            isUrl = true,
+            baseUrl = "https://reader.example/",
+            redirectUrl = java.net.URL("https://reader.example/search"),
+        )
+        val empty = LegadoInitialPayloadEvaluator.evaluateScalar(
+            document = document,
+            sourceRule = "emptyUrl",
+            context = RecordingContext(),
+            isUrl = true,
+            baseUrl = "https://reader.example/base/",
+            redirectUrl = java.net.URL("https://reader.example/search"),
+        )
+
+        assertEquals(
+            "https://reader.example/book/42",
+            assertIs<EngineResult.Success<String>>(relative).value,
+        )
+        assertEquals(
+            "https://reader.example/base/",
+            assertIs<EngineResult.Success<String>>(empty).value,
+        )
+    }
+
+    @Test
     fun missingExplicitInitialPayloadFailsClosedInsteadOfGuessingFromBody() {
         val result = LegadoInitialPayloadEvaluator.evaluateScalar(
             document = SourceDocument("https://reader.example/", "plain body"),
