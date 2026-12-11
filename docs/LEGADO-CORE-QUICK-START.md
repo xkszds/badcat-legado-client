@@ -53,4 +53,4 @@
 
 继续第 2 阶段，不进入 Rhino/BaseSource。0883 固定上游审计确认：AnalyzeRule.getElements 对每个 SourceRule 只执行 putRule，再按 Regex/WebJS/JS/JSON/XPath/Default 分派；此路径不调用 makeUpRule，因此不展开 @get/{{ }}/capture token，也不执行 replacement suffix。多段规则必须逐段保留 Any 中间值，不能先统一字符串化；最终再按上游过滤 null/Scriptable.NOT_FOUND 并解包 List/Array/NativeArray。现有本地入口仍限单段，CSS/JSON/JS/WebJS 及跨段 typed 结果尚未形成完整 Any 管线。下一步先建立上游模式到 typed result 的明确映射和消费适配，再逐步开放可验证的多段路径。
 
-第二阶段测试源码仍未执行；JS/WebJS 尚未接生产 Rhino/WebView，多段 collection 与 collection makeUp token/替换后缀仍 fail-closed。下一步继续补齐 AnalyzeRule collection-root 的多段流水线与 typed node 消费，保持 @get/模板展开、makeUpRule、replacement suffix 在上游对应阶段执行，不把不同结果类型提前字符串化；不得启动 CI、构建 APK 或使用服务器；原版 APK 和数据保持只读。
+第二阶段测试源码仍未执行；JS/WebJS 尚未接生产 Rhino/WebView，多段 collection 仍 fail-closed。注意：collection-root 上游本身不执行 makeUpRule 或 replacement suffix；不得把 scalar 的 @get/{{ }}/capture/replacement 流程套入该路径。不得启动 CI、构建 APK 或使用服务器；原版 APK 和数据保持只读。
