@@ -16,8 +16,8 @@
 
 ## 历史登记范围
 
-- 第三类登记序号：0001–0849。
-- 原记录分册范围：0001–0200、0201–0400、0401–0600、0601–0813（旧分册已移除）；当前登记至 0849。
+- 第三类登记序号：0001–0850。
+- 原记录分册范围：0001–0200、0201–0400、0401–0600、0601–0813（旧分册已移除）；当前登记至 0850。
 - 登记序号包含历史 Actions 运行、代码提交、测试/审计任务等不同类型，**不等于登记序号数量次 CI，也不等于已通过验证的项目数**。
 - 历史验证结果不能合并成“第三类已通过”；已取消的 Actions 运行不纳入必读记录，只保留对当前判断有用的成功/失败结果与未解决问题。
 - 旧分册已从当前工作树删除；Git 历史仍保留删除前的版本，需要追溯时可从仓库提交历史查找，不在日常任务中重新加载。
@@ -34,7 +34,7 @@
 ## 当前最新任务（简记）
 - **0843（验证证据）：** 专用 Stage 1 Run #24：539 项集成/JVM 测试全部通过，KSP/schema export 和 Android Instrumentation Kotlin 编译成功；Instrumentation 安装测试 APK 时发生完整性验证超时，实际 0 项运行。仅测试 workflow 已在临时模拟器关闭包验证，Run #25 进行中；Stage 1 仍未完成。
 - **0844（验证与修复）：** 专用 Stage 1 Run #25：539 项集成/JVM 测试通过，KSP/schema export 与 Instrumentation 编译通过；Android Instrumentation 64 项实际运行，35 通过、29 失败。已修复动态默认值误判和测试夹具问题。
-- **当前状态（0849）：** Run #32 attempt 2（SHA `20d20e29`）完整通过：集成契约 524/524、Room JVM 15/15、Android Room Instrumentation 65/65，0 failures/errors/skipped；Rhino 固定依赖校验、KSP/schema export、Instrumentation 编译成功，schema artifact 已检查。第一阶段正式验收通过，当前进入第二阶段 AnalyzeRule / AnalyzeUrl。
+- **当前状态（0850）：** 第一阶段已由 Run #32 attempt 2 正式验收。第二阶段已新增 syntax-only LegadoSourceRuleParser 与 5 项测试源码，未执行 Gradle/测试/CI、未接生产 dispatcher；不代表 AnalyzeRule 已完成。
 
 - **0828（源码登记，不是 CI 运行）：** 补齐固定上游 BookChapter/SearchBook 身份相等的反向边界断言；模型契约测试源码仍为 59 项，未执行，无 CI 通过证据。
 - **0829（源码登记，不是 CI 运行）：** 新增 Book 完整集合读取 API，读取前校验全量 typed/raw 身份及字段投影，测试覆盖排序、future 字段与 raw 缺失拒绝；Android Instrumentation 测试源码 56 项，未执行，无 CI 通过证据。
@@ -187,3 +187,6 @@
 
 
 - **0849（第一阶段正式验收）：** 专用 Stage 1 Run #32 attempt 2（Actions ID `48662230003`，SHA `20d20e29`）成功。已检查 artifact XML：集成契约 524/524、Room JVM 15/15、Android Room Instrumentation 65/65，均无失败/错误/跳过；固定 Rhino artifact/扩展源码校验、KSP/schema export 和 Android Instrumentation 编译成功，schema 文件存在。该运行覆盖嵌套 ReadConfig typed/raw 同步修复。第一阶段关闭，进入 AnalyzeRule / AnalyzeUrl；无 APK 构建/分发。
+
+
+- **0850（第二阶段源码登记，非 CI）：** 新增固定上游 SourceRule syntax parser 与 5 项回归 fixture 源码，覆盖 mode、JS/WebJS 分段、put/get/内嵌 JS、capture refs 和 replacement suffix。未运行测试/Gradle/CI，未触发 workflow；第一阶段既有验收证据不变。
