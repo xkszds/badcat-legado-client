@@ -82,58 +82,63 @@ object CssRuleEvaluator {
             else -> normalizeLegacyRootMarker(rawRule)
         }
         if (rule.isEmpty()) return EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "CSS rule is blank")
-        return runCatching {
-            var firstFailure: EngineResult.Failure? = null
-            val values = RuleCombinationEvaluator.evaluateNested(rule) { part ->
-                val root = Jsoup.parse(document.body, document.url)
-                if (explicitCss) {
-                    val parsed = parseExpression(part) ?: run {
-                        if (firstFailure == null) firstFailure = EngineResult.Failure(
+        return try {
+            RuleCombinationEvaluator.evaluateNestedResult(rule) { part ->
+                try {
+                    val root = Jsoup.parse(document.body, document.url)
+                    val values = if (explicitCss) {
+                        val parsed = parseExpression(part) ?: return@evaluateNestedResult EngineResult.Failure(
                             EngineErrorCode.UNSUPPORTED_RULE,
                             "Unsupported explicit CSS collection rule: $part",
                         )
-                        return@evaluateNested emptyList()
-                    }
-                    root.select(parsed.selector).map { it.outerHtml() }
-                } else {
-                    // Default Legado mode is a sequence of selector steps:
-                    // class.list@tag.ul@tag.li. The old implementation sent the
-                    // entire chain to one JSoup select(), so common community
-                    // sources (笔仙阁 / 爱下书 / 玄幻阁) could never build a list.
-                    // A final @text/@href suffix is extraction metadata; collection
-                    // parsing retains the selected element HTML for per-item rules.
-                    val chain = splitRuleChain(part)
-                    val selectorSteps = if (chain.lastOrNull()?.let(::isCollectionValueSuffix) == true) {
-                        chain.dropLast(1)
+                        root.select(parsed.selector).map { it.outerHtml() }
                     } else {
-                        chain
-                    }
-                    if (selectorSteps.isEmpty()) {
-                        if (firstFailure == null) firstFailure = EngineResult.Failure(
+                        // Default Legado mode is a sequence of selector steps:
+                        // class.list@tag.ul@tag.li. The old implementation sent the
+                        // entire chain to one JSoup select(), so common community
+                        // sources (笔仙阁 / 爱下书 / 玄幻阁) could never build a list.
+                        // A final @text/@href suffix is extraction metadata; collection
+                        // parsing retains the selected element HTML for per-item rules.
+                        val chain = splitRuleChain(part)
+                        val selectorSteps = if (chain.lastOrNull()?.let(::isCollectionValueSuffix) == true) {
+                            chain.dropLast(1)
+                        } else {
+                            chain
+                        }
+                        if (selectorSteps.isEmpty()) return@evaluateNestedResult EngineResult.Failure(
                             EngineErrorCode.UNSUPPORTED_RULE,
                             "Unsupported CSS collection rule: $part",
                         )
-                        return@evaluateNested emptyList()
-                    }
-                    var selected: List<Element> = listOf(root)
-                    for (step in selectorSteps) {
-                        val indexedRule = LegadoElementIndex.parse(step)
-                        val selector = indexedRule?.selector ?: step
-                        if (selector.isBlank()) {
-                            selected = emptyList()
-                            break
+                        var selected: List<Element> = listOf(root)
+                        for (step in selectorSteps) {
+                            val indexedRule = LegadoElementIndex.parse(step)
+                            val selector = indexedRule?.selector ?: step
+                            if (selector.isBlank()) {
+                                selected = emptyList()
+                                break
+                            }
+                            val matched = selected.flatMap { parent -> selectLegadoStep(parent, selector) }
+                            selected = if (indexedRule == null) matched
+                                else LegadoElementIndex.apply(matched, indexedRule)
+                            if (selected.isEmpty()) break
                         }
-                        val matched = selected.flatMap { parent -> selectLegadoStep(parent, selector) }
-                        selected = if (indexedRule == null) matched
-                            else LegadoElementIndex.apply(matched, indexedRule)
-                        if (selected.isEmpty()) break
+                        selected.map { it.outerHtml() }
                     }
-                    selected.map { it.outerHtml() }
+                    EngineResult.Success(values)
+                } catch (error: Exception) {
+                    EngineResult.Failure(
+                        EngineErrorCode.PARSE,
+                        "CSS collection selection failed: ${error.message ?: error::class.java.simpleName}",
+                        error,
+                    )
                 }
             }
-            if (firstFailure != null && values.isEmpty()) firstFailure!! else EngineResult.Success(values)
-        }.getOrElse {
-            EngineResult.Failure(EngineErrorCode.PARSE, "CSS collection selection failed: ${it.message}", it)
+        } catch (error: Exception) {
+            EngineResult.Failure(
+                EngineErrorCode.PARSE,
+                "CSS collection rule evaluation failed: ${error.message ?: error::class.java.simpleName}",
+                error,
+            )
         }
     }
 
