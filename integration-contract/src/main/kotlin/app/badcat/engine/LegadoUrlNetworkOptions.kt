@@ -7,7 +7,7 @@ import java.net.InetAddress
  * Bounded subset of the pinned Legado AnalyzeUrl dnsIp/resolveIp contract.
  *
  * IP literals are parsed without DNS lookups. The override is applied only to
- * the URL's original host; redirects and unrelated hosts use the base resolver.
+ * the request URL host; redirects to unrelated hosts use the base resolver.
  */
 internal fun parseLegadoDnsIpAddresses(value: String): List<InetAddress> {
     val entries = value.split(',')
