@@ -274,15 +274,63 @@ object LegadoRuleExpressionDispatcher {
                         is EngineResult.Success -> decodeWebJsElementResult(result.value)
                     }
                     LegadoRuleMode.REGEX -> LegadoRegexElementEvaluator.evaluateSourceRuleElementRow(current, prepared.expression)
-                    LegadoRuleMode.DEFAULT, LegadoRuleMode.XPATH, LegadoRuleMode.JSON -> when (val resolved = resolveStaticSourceRuleLeaf(prepared.expression, prepared.mode, contentIsJson)) {
-                        is EngineResult.Failure -> resolved
-                        is EngineResult.Success -> when (resolved.value.type) {
-                            SelectorRuleType.CSS -> when (val nodes = CssRuleEvaluator.evaluateElementNodesFromPayload(current, if (resolved.value.directCss) "@CSS: ${resolved.value.expression}" else resolved.value.expression)) {
-                                is EngineResult.Failure -> nodes
-                                is EngineResult.Success -> EngineResult.Success(org.jsoup.select.Elements(nodes.value))
+                    LegadoRuleMode.DEFAULT, LegadoRuleMode.XPATH -> {
+                        val directCss = prepared.expression.trim().startsWith("@CSS:", ignoreCase = true)
+                        val expression = if (directCss) prepared.expression.trim().substringAfter(':').trim() else prepared.expression
+                        var branchType: SelectorRuleType? = null
+                        val combined = RuleCombinationEvaluator.evaluateNestedResult(expression) { branch ->
+                            when (val resolved = resolveStaticSourceRuleLeaf(branch, prepared.mode, contentIsJson)) {
+                                is EngineResult.Failure -> resolved
+                                is EngineResult.Success -> {
+                                    val type = resolved.value.type
+                                    if (branchType != null && branchType != type) {
+                                        EngineResult.Failure(
+                                            EngineErrorCode.UNSUPPORTED_RULE,
+                                            "AnalyzeRule getElement cannot combine different selector result types",
+                                        )
+                                    } else {
+                                        branchType = type
+                                        when (type) {
+                                            SelectorRuleType.CSS -> when (val nodes = CssRuleEvaluator.evaluateElementNodesFromPayload(
+                                                current,
+                                                if (directCss || resolved.value.directCss) "@CSS: ${resolved.value.expression}" else resolved.value.expression,
+                                            )) {
+                                                is EngineResult.Failure -> nodes
+                                                is EngineResult.Success -> EngineResult.Success(nodes.value.map { it as Any })
+                                            }
+                                            SelectorRuleType.XPATH -> when (val nodes = XPathRuleEvaluator.evaluateNodesFromPayload(current, resolved.value.expression)) {
+                                                is EngineResult.Failure -> nodes
+                                                is EngineResult.Success -> EngineResult.Success(nodes.value.map { it as Any })
+                                            }
+                                            SelectorRuleType.JSON_PATH -> EngineResult.Failure(
+                                                EngineErrorCode.UNSUPPORTED_RULE,
+                                                "JSONPath getElement uses getObject and cannot be combined as selector nodes",
+                                            )
+                                        }
+                                    }
+                                }
                             }
-                            SelectorRuleType.XPATH -> XPathRuleEvaluator.evaluateNodesFromPayload(current, resolved.value.expression).mapElementResult()
-                            SelectorRuleType.JSON_PATH -> LegadoJsonPathResultAdapter.getObject(current, resolved.value.expression)
+                        }
+                        when (combined) {
+                            is EngineResult.Failure -> combined
+                            is EngineResult.Success -> when (branchType) {
+                                SelectorRuleType.CSS -> EngineResult.Success(
+                                    org.jsoup.select.Elements(combined.value.map { it as org.jsoup.nodes.Element }),
+                                )
+                                SelectorRuleType.XPATH -> EngineResult.Success(combined.value)
+                                else -> EngineResult.Failure(
+                                    EngineErrorCode.UNSUPPORTED_RULE,
+                                    "Unsupported AnalyzeRule getElement selector result type",
+                                )
+                            }
+                        }
+                    }
+                    LegadoRuleMode.JSON -> when (val resolved = resolveStaticSourceRuleLeaf(prepared.expression, prepared.mode, contentIsJson)) {
+                        is EngineResult.Failure -> resolved
+                        is EngineResult.Success -> if (resolved.value.type == SelectorRuleType.JSON_PATH) {
+                            LegadoJsonPathResultAdapter.getObject(current, resolved.value.expression)
+                        } else {
+                            unsupportedSourceRule("JSON getElement requires a JSONPath rule")
                         }
                     }
                 }
