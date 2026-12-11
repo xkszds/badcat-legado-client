@@ -14,7 +14,8 @@
 
 ## 重要验证证据
 
-- **0891（第二阶段 mode-specific typed collection payload consumers）：** 新增 `evaluateCollectionPayloadStage(payload, mode, expression)`，单段分派 DEFAULT/CSS、XPATH、JSON、REGEX 至各自原生 payload consumer，保留 Elements/JXNode/Any?/二维捕获行；JS/WebJS fail-closed。新增 1 项跨模式测试源码，未执行。
+- **0892（第二阶段 typed collection pipeline）：** 新增多段 SourceRule collection pipeline 与 dispatcher 入口，逐段执行 `@put`，按 DEFAULT/XPATH/JSON/REGEX/JS/WEB_JS 分派并原样传递 typed payload；不执行 makeUpRule/replacement suffix。增加 raw JS Any? 与 WebJS object-list callback contract，默认 fail-closed，生产 Rhino/WebView host 尚未接入。JSONPath typed payload 增加组合运算支持。新增 pipeline 7 项、JSONPath 2 项测试源码，未执行。
+- **0891（第二阶段 typed payload consumer 矩阵审查）：** 核对 CSS/XPath/JSONPath/Regex 各自原生 payload consumer；不存在通用 `evaluateCollectionPayloadStage` 方法，统一执行入口由 0892 pipeline 提供。
 - **0890（第二阶段 Regex typed payload consumer）：** Regex 输入严格按上游 `res.toString()`，新增 raw payload 入口与 1 项测试源码，未执行。
 - **0889（第二阶段 XPath typed payload consumer）：** 原生消费 JXNode、Document、Element、Elements；新增 3 项测试源码，未执行。
 - **0888（第二阶段 CSS typed payload consumer）：** 原生复用 Element / Element-backed JXNode，其他对象按 `toString()` 解析；新增 3 项测试源码，未执行。
@@ -47,15 +48,15 @@
 - **第一阶段正式验收通过：** 专用 Stage 1 Run #32 attempt 2（Actions ID `48662230003`，SHA `20d20e29afc6af4f02b56c44b626ce83705cb668`）完整成功。artifact XML 已核验：集成契约 524/524、Room JVM 15/15、Android Room Instrumentation 65/65，均 0 failures/errors/skipped；Rhino 固定依赖/扩展源码校验、KSP/schema export、Instrumentation 编译成功，生成 `LegadoCoreDatabase/1.json`。
 - 第一阶段之后没有新的已授权 CI 验证。本阶段新增源码不能沿用 Run #32 作为通过证据。
 
-## 当前状态（0891）
+## 当前状态（0892）
 
 - 唯一开发分支 `main`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
-- 第三类登记范围 0001–0891；最新登记 0891。
-- 最近代码能力登记 0891：四种 selector 模式的 typed payload consumer 已具备单段入口，并由 `evaluateCollectionPayloadStage` 统一分派；生产多段 `AnalyzeRule.getElements` 全链路尚未连接。0888–0891 新增 8 项测试源码，未执行。0869 XPath XML/HTML 解析上下文与表格片段包装；0868 JSONPath collection 列表/null 语义已对齐；0867 CSS collection 错误传播修复；0866 AnalyzeUrl origin/serverID 元数据贯通。
+- 第三类登记范围 0001–0892；最新登记 0892。
+- 最近代码能力登记 0892：四种 selector 模式 typed consumers 已接入多段 collection pipeline；JS raw Any? 与 WebJS object-list callbacks 已定义，但默认 fail-closed，生产 Rhino/WebView host 尚未实现。JSONPath typed payload 支持组合分支。新增 pipeline 7 项、JSONPath 2 项测试源码，未执行。0869 XPath XML/HTML 解析上下文与表格片段包装；0868 JSONPath collection 列表/null 语义已对齐；0867 CSS collection 错误传播修复；0866 AnalyzeUrl origin/serverID 元数据贯通。
 - 当前为六阶段第 2 阶段：完整 AnalyzeRule / AnalyzeUrl。已登记 SourceRule parser、静态 selector/组合执行、callback-driven preparer，以及受控 scalar/string 与 collection-root dispatcher 接入。
-- 测试源码计数：parser 13、dispatcher 46、preparer 9、Regex evaluator 24、CSS evaluator 24、XPath evaluator 11、JSONPath evaluator 18、组合 evaluator 11；均未执行 Gradle/单元测试/CI。不得把源码数量称为通过数量。
+- 测试源码计数：parser 13、dispatcher 46、preparer 9、Regex evaluator 25、CSS evaluator 27、XPath evaluator 14、JSONPath evaluator 20、组合 evaluator 11、collection pipeline 7；均未执行 Gradle/单元测试/CI。不得把源码数量称为通过数量。
 - scalar/string 执行支持分段串联、@put/@get、capture/JS 回调、CSS/XPath/JSONPath 和替换后处理；collection-root 仅按上游执行 @put，不调用 makeUpRule/替换，脚本结果限定 JSON array 字符串。
-- 明确 fail-closed：多段 collection、collection 的 @get/{{ }} 与替换后缀；typed stage 入口的 JS/WebJS raw values 尚未接通（现有 string-only callback 不能冒充上游 Any）；mixed-type combination 暂未开放。Regex collection 二维捕获行已接入单段 typed stage，但尚未接入多段通用对象流水线。JS/WebJS 尚未连接生产 Rhino/WebView；完整 AnalyzeRule 未完成。
+- 明确 fail-closed：collection 的 @get/{{ }} 与 replacement suffix 不执行；JS raw Any? / WebJS object-list callback 默认 fail-closed，尚无生产 Rhino/WebView host 实现；NativeArray 仍需宿主明确识别并包装；完整 AnalyzeRule 未完成。
 - 0871 新增 AnalyzeRule scalar URL 结果适配器，复现 getString0 首项/空串、isUrl 空值回退 baseUrl、非空值按 redirectUrl 绝对化及 HTTP(S)/data/javascript 边界；新增 6 项测试源码未执行，尚未接生产 dispatcher/gateway。
 - 0872 修复 SourceRequestFactory 的 origin/serverId named-argument 参数缺失与 SourceHttpRequest 字段漏传；既有 factory 测试包含断言，未执行。
 - 0873 对齐 AnalyzeUrl optional network options 的 timeout/followRedirects/webView truthiness、dnsIp/resolveIp/type/webJs 空值边界和可选字符串空白归一化；新增 5 项 resolver 测试源码，未执行。
@@ -65,7 +66,7 @@
 - 0877 对齐 URL option js/query 编码时序，新增 raw-query script URL 通道，脚本结果返回后再按 charset 编码；新增 1 项 resolver + 1 项 gateway 测试源码，未执行。
 - 0883 固定上游审计：AnalyzeRule.getElements 对每段只执行 putRule，再按 Regex/WebJS/JS/JSON/XPath/Default 生成 Any typed 结果；不调用 makeUpRule，不执行 replacement suffix。最终解包 List/Array/NativeArray 并过滤 null/Scriptable.NOT_FOUND。当前本地 collection API 仍限单段且部分过早字符串化；未改代码，未运行测试。
 - 0884 新增 LegadoCollectionStageValue 和单段 evaluateSourceRuleCollectionStage；CSS 原生 Jsoup Elements、XPath JXNode、JSONPath Any? values、Regex 二维捕获行均保持类型；JS/WebJS 因宿主仅返回 String 暂时 fail-closed。新增 12 项测试源码，未执行。
-- CSS/XPath/JSONPath/Regex typed payload consumers 与统一单段模式分派已具备，新增 8 项测试源码未执行；下一步接多段 collection dispatcher。
+- CSS/XPath/JSONPath/Regex typed payload consumers 已接入多段 collection pipeline；新增 pipeline 与 JSONPath 组合测试源码未执行。下一步核对 SourceRule 多段切分、@put 作用域/时序和最终 List/Array/NativeArray/null/NOT_FOUND 解包。
 - 不启动/取消 CI、不修改 workflow、不构建 APK、不使用服务器；不进入第二层八大类验收。原版 APK 和原版数据保持只读。
 
 - **0860（第二阶段 Regex collection 捕获行）：** 新增保留 group 0 与所有 capture group 的二维结果 API，按上游中间阶段拼接完整匹配；SourceRule 专用入口按上游字面 `&&` 拆段，通用 Regex 保留平衡字符类拆分；加入 deadline/捕获组/数量/输出限制。仅支持 all-in-one 冒号 Regex 单段 SourceRule，并执行 @put；未运行测试/Gradle/CI。
