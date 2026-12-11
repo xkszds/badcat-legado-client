@@ -524,4 +524,31 @@ class LegadoUrlResolverTest {
         assertIs<EngineResult.Failure>(LegadoUrlResolver.resolve("https://example.com/", dataUri))
     }
 
+
+    @Test
+    fun resolvesDnsIpAndLegacyResolveIpAliasAsTrimmedRequestOptions() {
+        val dnsIp = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
+            LegadoUrlResolver.resolve(
+                "https://example.com/",
+                """/search, {"dnsIp":" 1.1.1.1, [2001:db8::1] "}""",
+            ),
+        ).value
+        val alias = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
+            LegadoUrlResolver.resolve(
+                "https://example.com/",
+                """/search, {"resolveIp":"8.8.8.8"}""",
+            ),
+        ).value
+        val blank = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
+            LegadoUrlResolver.resolve(
+                "https://example.com/",
+                """/search, {"dnsIp":"  "}""",
+            ),
+        ).value
+
+        assertEquals("1.1.1.1, [2001:db8::1]", dnsIp.dnsIp)
+        assertEquals("8.8.8.8", alias.dnsIp)
+        assertEquals(null, blank.dnsIp)
+    }
+
 }
