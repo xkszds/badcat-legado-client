@@ -327,6 +327,54 @@ object LegadoRuleExpressionDispatcher {
         }
     }
 
+    /**
+     * Consume a previous collection stage's native payload with the exact
+     * mode-specific input adapter used by the pinned AnalyzeRule engines.
+     * This method performs one selector stage only; sequencing and @put remain
+     * the responsibility of the outer collection dispatcher.
+     */
+    fun evaluateCollectionPayloadStage(
+        payload: Any?,
+        mode: LegadoRuleMode,
+        expression: String,
+    ): EngineResult<LegadoCollectionStageValue> = when (mode) {
+        LegadoRuleMode.DEFAULT -> when (val nodes =
+            CssRuleEvaluator.evaluateElementNodesFromPayload(payload, expression)
+        ) {
+            is EngineResult.Failure -> nodes
+            is EngineResult.Success -> EngineResult.Success(
+                LegadoCollectionStageValue.CssElements(org.jsoup.select.Elements(nodes.value)),
+            )
+        }
+        LegadoRuleMode.XPATH -> when (val nodes =
+            XPathRuleEvaluator.evaluateNodesFromPayload(payload, expression)
+        ) {
+            is EngineResult.Failure -> nodes
+            is EngineResult.Success -> EngineResult.Success(
+                LegadoCollectionStageValue.XPathNodes(nodes.value),
+            )
+        }
+        LegadoRuleMode.JSON -> when (val values =
+            JsonPathRuleEvaluator.evaluateValuesFromPayload(payload, expression)
+        ) {
+            is EngineResult.Failure -> values
+            is EngineResult.Success -> EngineResult.Success(
+                LegadoCollectionStageValue.JsonValues(values.value),
+            )
+        }
+        LegadoRuleMode.REGEX -> when (val rows =
+            LegadoRegexElementEvaluator.evaluateSourceRuleRowsFromPayload(payload, expression)
+        ) {
+            is EngineResult.Failure -> rows
+            is EngineResult.Success -> EngineResult.Success(
+                LegadoCollectionStageValue.RegexCaptureRows(rows.value),
+            )
+        }
+        LegadoRuleMode.JS, LegadoRuleMode.WEB_JS -> unsupportedSourceRule(
+            "Typed JS/WebJS collection requires a host callback that returns raw values",
+        )
+    }
+
     /** Evaluate collection-root SourceRule semantics branch-by-branch. */
     fun evaluateSourceRuleElements(
         document: SourceDocument,
