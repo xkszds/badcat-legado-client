@@ -135,7 +135,7 @@ object LegadoSourceRuleParser {
             runCatching {
                 val json = JsonParser.parseString(putMatcher.group(1)).asJsonObject
                 json.entrySet().forEach { (key, value) ->
-                    if (value.isJsonPrimitive && value.asJsonPrimitive.isString) {
+                    if (value.isJsonPrimitive) {
                         putValues[key] = value.asString
                     }
                 }
