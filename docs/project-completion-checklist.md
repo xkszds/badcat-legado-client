@@ -7,7 +7,7 @@
 - **第一阶段（官方上游模型与无损序列化）：已正式验收通过。** Run #32 attempt 2（Actions ID `48662230003`，SHA `20d20e29afc6af4f02b56c44b626ce83705cb668`）完整成功；artifact XML 核验集成契约 524/524、Room JVM 15/15、Android Room Instrumentation 65/65，均 0 failures/errors/skipped；固定 Rhino artifact/扩展源码校验、KSP/schema export、Instrumentation 编译成功，生成 `LegadoCoreDatabase/1.json`。Run #31 也在前一修复 SHA `8b4d32b` 通过；Run #32 证明后续嵌套 ReadConfig typed/raw 同步修复也通过。
 
 - 当前主线：补齐 Legado 核心，严格按第一层契约与测试门槛推进；PoC-3 尚未批准。
-- main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取。第三类登记范围 0601–0853，共 253 条；第一阶段已通过 Run #32 attempt 2 正式验收，第二阶段 SourceRule parser、静态 selector dispatcher 及 collection-root 适配已登记，详见最新日期记录。
+- main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取。第三类登记范围 0601–0854，共 254 条；第一阶段已通过 Run #32 attempt 2 正式验收，第二阶段 SourceRule parser、静态 selector dispatcher 及 collection-root 适配已登记，详见最新日期记录。
 - 0704 nested AJAX child bindings 已实现：source-specific jsLib/crypto shared scope、每阶段独立 child ScriptBindings、source shared-global handle、调用者 lexical/rule-scope 隔离、jsLib hash 失效处理及 timeout-bound initialization。仍未 Gradle 编译/执行。
 - Run #5362（ID `48439854707`）失败于 app:compileDebugKotlin，实际 bounded Rhino host tests 未执行；已修复 EngineResult import 和 resolved.js smart cast，但修复后尚未重新验证。APK/live probes skipped。
 - Gate #1/#2 有应用层集成测试源码，Gate #3 typed error/cancellation 测试源码本轮补齐 parent-cancel-active-transport 组合路径，Gate #5 ABI manifest/reflection 测试源码已存在，Gate #6 cancellation precedence 测试源码已存在；Gate #4 两个 Android composition roots 的真实 request-policy parity 仍未充分覆盖。全部尚未执行，不能标记通过。
@@ -1959,6 +1959,14 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 - **阶段结论：** 第一阶段“官方上游模型与无损序列化”正式验收通过，按 AGENTS 顺序进入第二阶段“完整 AnalyzeRule / AnalyzeUrl”。Book/Chapter/SearchBook Room API 尚未接入统一 search/detail/TOC 生产链，归属后续第 4 阶段，不与第一阶段验收混淆。
 - **边界：** 未触发 APK build workflow、未构建/交付 APK、未使用服务器、未访问或修改原版 APK/数据；第二层八大类验收仍未授权。
 
+
+## 2026-12-11 第二阶段组合 SourceRule fail-closed 边界（0854）
+
+- **实现：** 静态 SourceRule 适配器在分派前调用组合表达式 tokenizer；顶层存在 ||、&&、%% 等组合运算符时拒绝进入单一 selector evaluator，避免把组合规则误当成一个 CSS/XPath/JSONPath 表达式。
+- **测试源码：** 新增 1 项组合规则拒绝测试；dispatcher 本阶段新增测试源码累计 5 项。
+- **边界：** 组合分支仍未按上游 AnalyzeRule 语义执行；本次只建立安全拒绝门槛，不代表组合规则兼容完成。
+- **验证状态：** 未运行 Gradle、单元测试或 CI；未启动 workflow。
+- **下一步：** 对照 pinned upstream 实现组合 selector 的 || 首个非空分支、&& 结果拼接、%% 交错合并，并覆盖嵌套/引号/括号边界。
 
 ## 2026-12-11 第二阶段静态 SourceRule 集合根适配（0853）
 
