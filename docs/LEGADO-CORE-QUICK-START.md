@@ -17,8 +17,8 @@
 - 唯一开发分支：`main`。
 - main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取；不在长期清单里硬编码 SHA，避免清单提交后立刻过期。
 - 固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。不得静默升级。
-- 第三类最新登记：0859；登记范围 0601–0859，共 259 条，剩余 0 条。
-- 第一阶段——官方上游模型与无损序列化：已完成正式验收。Run #32（ID `48662230003`，attempt 2，SHA `20d20e29`）完整成功；集成契约 524/524、Room JVM 15/15、Android Room Instrumentation 65/65，均 0 failures/errors/skipped；Rhino 固定依赖/扩展源码校验、KSP/schema export、Instrumentation 编译成功，artifact 中存在 `LegadoCoreDatabase/1.json`。这次运行覆盖 `20d20e2` 的嵌套 ReadConfig typed/raw 同步修复。当前进入第 2 阶段：完整 AnalyzeRule / AnalyzeUrl；0857 已新增 callback-driven SourceRule preparer 与首次替换适配，0858 补齐混合运算符顺序和捕获组边界，0859 已接入受控 scalar/collection dispatcher；JS/WebJS 仍依赖宿主回调，collection Regex 捕获行和多段 collection 明确 fail-closed，未接生产 Rhino。
+- 第三类最新登记：0860；登记范围 0601–0860，共 260 条，剩余 0 条。
+- 第一阶段——官方上游模型与无损序列化：已完成正式验收。Run #32（ID `48662230003`，attempt 2，SHA `20d20e29`）完整成功；集成契约 524/524、Room JVM 15/15、Android Room Instrumentation 65/65，均 0 failures/errors/skipped；Rhino 固定依赖/扩展源码校验、KSP/schema export、Instrumentation 编译成功，artifact 中存在 `LegadoCoreDatabase/1.json`。这次运行覆盖 `20d20e2` 的嵌套 ReadConfig typed/raw 同步修复。当前进入第 2 阶段：完整 AnalyzeRule / AnalyzeUrl；0857 已新增 callback-driven SourceRule preparer 与首次替换适配，0858 补齐混合运算符顺序和捕获组边界，0859 已接入受控 scalar/collection dispatcher；JS/WebJS 仍依赖宿主回调，collection Regex 捕获行已由独立二维结果 API 补齐；多段 collection 仍 fail-closed，未接生产 Rhino。
 - 迁移边界：当前实际执行的旧数据迁移仅覆盖 `legado-book-sources.json`（AtomicFile）；Badcat 收藏/文件夹/阅读进度/书签/阅读历史仍未迁移。原版应用的 `/data/data/com.hhm.verticalsearch/` 与 `hhmss.db` 不属于本项目迁移输入，继续只读保护，不直接访问或改写。
 
 ## 六阶段开发顺序（不可跳序）
@@ -34,6 +34,7 @@
 
 ## 当前实施状态
 
+- **0860（第二阶段 Regex collection 捕获行）：** 对照固定上游 `AnalyzeByRegex.getElements`，新增 `evaluateRows`，保留每次匹配的二维结构（group 0 + 所有捕获组），并按 `&&` 中间阶段先拼接完整匹配、最后阶段逐条输出捕获行；加入匹配数、输出量、阶段数与共享 deadline 限制。新增 `evaluateSourceRuleRegexRows`，仅接受 all-in-one 前置冒号 Regex 单段规则，执行 `@put` 后返回二维捕获行；无法保真表达的动态 makeUp token、替换后缀和非 Regex 模式明确拒绝。新增 Regex evaluator 4 项、dispatcher 2 项测试源码；未运行 Gradle/测试/CI。
 - **0859（第二阶段 SourceRule 执行链接入，源码登记非验证）：** 将 preparer 接入 scalar/string dispatcher，按 segment 顺序执行 @put、@get、{{ }}、捕获组、JS/WebJS 回调、CSS/XPath/JSONPath 选择及替换后缀；补齐仅替换后缀 segment 继续使用前段结果的行为。新增 collection-root context overload：按上游 getElements 仅执行 @put，不执行 makeUpRule 或替换；支持静态 CSS/XPath/JSONPath 和 JSON 数组形式的 JS/WebJS 返回，显式拒绝无法保真表达的 Regex 捕获行、动态 makeUp token、替换后缀和多段 collection。新增空替换后缀识别，避免 `##` 被误判为静态规则。新增 dispatcher 11 项、parser 1 项测试源码；未运行 Gradle/测试/CI，JS/WebJS 仍需宿主回调，未接生产 Rhino。
 - **0858（第二阶段混合规则与 SourceRule 边界）：** 对照固定上游 `RuleAnalyzer.splitRule`，补充首个顶层分隔符驱动的混合 `&&`/`||`/`%%` 递归顺序夹具；修正 `$0` 必须保留字面量、`$1–$99` 才是捕获引用，并对齐捕获列表缺项/非列表回退；修正 `###` 首次替换无匹配返回空、无效正则返回 replacement。新增组合规则 2 项、parser 1 项、preparer 3 项测试源码；未运行 Gradle/测试/CI。
 - **0857（第二阶段 SourceRule 动态预处理）：** 新增回调驱动的 SourceRule preparer，按上游顺序执行 @put 值求值/写入、@get 变量读取、$1–$99 捕获引用、{{ }} 内嵌 JS/规则引用，并在动态展开后拆分 ## 替换后缀；新增首次替换语义适配（### 只返回首个匹配片段、无匹配为空）。新增 5 项 preparer 测试源码；未运行 Gradle/测试/CI，尚未接入生产规则链。
@@ -159,4 +160,4 @@
 
 继续第 2 阶段，不进入 Rhino/BaseSource。0859 已把 preparer 接入受控 scalar/string 与 collection-root dispatcher：scalar 支持分段顺序、@put/@get、capture、JS/WebJS 回调、CSS/XPath/JSONPath 选择和替换后处理；collection 遵循上游 getElements 不调用 makeUpRule/替换的边界，仅支持 @put、静态 selector 和 JSON 数组形式脚本结果。Regex 捕获行、多段 collection、collection 的 @get/{{ }} 与替换后缀继续 fail-closed；JS/WebJS 回调尚无生产 Rhino/WebView 宿主。测试源码未执行。
 
-下一批先补 AnalyzeByRegex.getElements 的二维捕获组结果契约，再核对 CSS/XPath/JSONPath scalar/collection 转换、结果顺序/去重和错误传播；随后推进 AnalyzeUrl 的 URL/options/headers。不得启动 CI、构建 APK 或使用服务器；原版 APK 和数据保持只读。
+下一批核对 CSS/XPath/JSONPath scalar/collection 的值类型、去重/顺序和错误传播，检查多段 collection 的可表达数据模型；随后推进 AnalyzeUrl 的 URL/options/headers。不得启动 CI、构建 APK 或使用服务器；原版 APK 和数据保持只读。
