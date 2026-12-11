@@ -36,6 +36,7 @@
 
 ## 最新任务简记
 
+- **0885（第二阶段 collection typed consumer audit）：** 对照固定上游确认 CSS、XPath、JSONPath、Regex 消费前一阶段 Any typed payload 的构造器行为；本地仍需 mode-specific adapters，未改代码/未运行测试。
 - **0884（第二阶段 AnalyzeRule typed collection stage）：** 新增类型化中间值 contract，保留 Jsoup Elements、JXNode、JSON Any?、Regex capture rows、WebJS object list、JS raw value/NativeArray adapter；CSS 增加原生 Elements API，JSONPath 增加 raw values API，dispatcher 新增单段 typed stage 入口。支持静态 CSS/XPath/JSONPath 与 Regex，逐段 @put；不执行 makeUpRule/replacement。JS/WebJS 和 mixed-type combination fail-closed。新增 12 项测试源码，未执行。
 - **0883（第二阶段 AnalyzeRule collection-root 上游语义审计）：** 固定上游 getElements 逐段 putRule 后按 Mode 生成 Any typed 中间结果；不调用 makeUpRule、不执行 replacement suffix；最终解包 List/Array/NativeArray 并过滤 null/NOT_FOUND。仅静态对照，未改代码/未运行测试。
 - **0882（第二阶段 AnalyzeRule URL 列表结果）：** 新增 URL 列表适配与 SourceRule dispatcher 入口，对齐逐项绝对化、空结果过滤、绝对化后去重；新增 3 项 adapter + 2 项 dispatcher 测试源码，未执行。
