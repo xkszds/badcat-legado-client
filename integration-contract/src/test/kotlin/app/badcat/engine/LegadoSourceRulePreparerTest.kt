@@ -87,4 +87,30 @@ class LegadoSourceRulePreparerTest {
             ).value,
         )
     }
+
+    @Test
+    fun captureReferencesFollowUpstreamListAndNonListFallbackRules() {
+        val context = Context()
+        val parsed = LegadoSourceRuleParser.parseSingle("item-\$0-\$1")
+        val listResult = assertIs<EngineResult.Success<PreparedLegadoSourceRule>>(
+            LegadoSourceRulePreparer.prepare(parsed, listOf("whole"), context),
+        ).value
+        assertEquals("item-\$0-", listResult.expression)
+
+        val scalarResult = assertIs<EngineResult.Success<PreparedLegadoSourceRule>>(
+            LegadoSourceRulePreparer.prepare(parsed, "scalar", context),
+        ).value
+        assertEquals("item-\$0-\$1", scalarResult.expression)
+    }
+
+    @Test
+    fun fallsBackToLiteralReplacementWhenFirstReplacementPatternIsInvalid() {
+        assertEquals(
+            "replacement",
+            assertIs<EngineResult.Success<String>>(
+                LegadoRegexElementEvaluator.replaceSourceRule("source", "[", "replacement", true),
+            ).value,
+        )
+    }
+
 }
