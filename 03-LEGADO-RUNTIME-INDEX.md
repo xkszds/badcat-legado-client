@@ -36,7 +36,7 @@
 
 ## 最新任务简记
 
-- **0855（第二阶段组合 SourceRule 执行登记，未验证）：** 静态 SourceRule scalar/collection-root 入口逐分支执行 `||` fallback、`&&` 拼接、`%%` 交错，并支持分支模式继承/覆盖；补充 CSS、XPath、JSON 组合测试。dispatcher 第二阶段新增测试源码累计 6 项，parser 11 项；未运行 Gradle/测试/CI。动态/脚本/正则/替换仍 fail-closed。
+- **0855（第二阶段组合 SourceRule 执行登记，未验证）：** 静态 SourceRule scalar/collection-root 入口逐分支执行 `||` fallback、`&&` 拼接、`%%` 交错（行数受首个非空分支限制），并支持分支模式继承/覆盖；补充 CSS、XPath、JSON 组合测试。dispatcher 第二阶段新增测试源码累计 6 项，parser 11 项；未运行 Gradle/测试/CI。动态/脚本/正则/替换仍 fail-closed。
 - **0854（第二阶段组合规则边界登记，未验证）：** 静态 SourceRule 适配器检测顶层组合运算符，未接上游分支语义前拒绝误入单 selector evaluator；新增 1 项拒绝边界测试，dispatcher 测试源码累计 5 项。未运行 Gradle/测试/CI。
 - **0853（第二阶段集合根适配登记，未验证）：** 新增 evaluateSourceRuleElements，将静态 SourceRule 的 collection-root 结果分别交给 CSS/XPath/JSONPath 集合 evaluator；与 scalar 入口分离。新增 1 项集合根测试，dispatcher 测试源码累计 4 项；未运行 Gradle/测试/CI。
 - **0852（第二阶段静态适配登记，未验证）：** 将单段静态 SourceRule 映射到 CSS/XPath/JSONPath selector evaluator；动态变量、JS/WebJS、Regex、替换后缀和多段规则 fail-closed。补充 JSON 上下文跨片段传递、1 项 parser 和 3 项 dispatcher 测试源码。未运行 Gradle/测试/CI；完整 AnalyzeRule 仍未完成。
