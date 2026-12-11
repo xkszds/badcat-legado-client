@@ -287,7 +287,10 @@ object LegadoRegexElementEvaluator {
             replacement = replacement,
             replaceFirst = false,
         )
-        if (input.length > MAX_INPUT_CHARACTERS || expression.length > MAX_PATTERN_CHARACTERS) {
+        if (input.length > MAX_INPUT_CHARACTERS ||
+            expression.length > MAX_PATTERN_CHARACTERS ||
+            replacement.length > MAX_OUTPUT_CHARACTERS
+        ) {
             return EngineResult.Failure(
                 EngineErrorCode.UNSUPPORTED_RULE,
                 "SourceRule first-replacement input or pattern exceeds the configured limit",
@@ -319,7 +322,14 @@ object LegadoRegexElementEvaluator {
                 } catch (_: Exception) {
                     replacement
                 }
-                EngineResult.Success(replaced)
+                if (replaced.length > MAX_OUTPUT_CHARACTERS) {
+                    EngineResult.Failure(
+                        EngineErrorCode.UNSUPPORTED_RULE,
+                        "SourceRule first-replacement output exceeds the configured limit",
+                    )
+                } else {
+                    EngineResult.Success(replaced)
+                }
             }
         } catch (timeout: RegexDeadlineExceeded) {
             EngineResult.Failure(
