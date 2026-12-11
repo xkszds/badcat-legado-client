@@ -113,7 +113,7 @@ object LegadoRegexElementEvaluator {
         if (rule.isEmpty()) {
             return EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "Legado regex collection rule is blank")
         }
-        val stages = rule.split("&&").map(String::trim).filter(String::isNotEmpty)
+        val stages = rule.split("&&").map { it.trim() }.filter { it.isNotEmpty() }
         return evaluateRowsWithStages(input, stages, timeoutMilliseconds)
     }
 
