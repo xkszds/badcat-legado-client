@@ -42,7 +42,7 @@
 ## 当前状态（0885）
 
 - 唯一开发分支 `main`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
-- 第三类登记范围 0001–0884；最新登记 0885。
+- 第三类登记范围 0001–0885；最新登记 0885。
 - 最近代码能力登记 0884：新增 typed collection stage contract、原生 CSS Elements / JSONPath Any? 结果适配与单段 typed dispatcher；0870 的 JXNode typed API 继续作为 XPath 节点保真基础。生产多段 `AnalyzeRule.getElements` 全链路尚未连接；新增 12 项测试源码，未执行。0883 为固定上游 collection-root 多段语义审计记录。0869 XPath XML/HTML 解析上下文与表格片段包装；0868 JSONPath collection 列表/null 语义已对齐；0867 CSS collection 错误传播修复；0866 AnalyzeUrl origin/serverID 元数据贯通。
 - 当前为六阶段第 2 阶段：完整 AnalyzeRule / AnalyzeUrl。已登记 SourceRule parser、静态 selector/组合执行、callback-driven preparer，以及受控 scalar/string 与 collection-root dispatcher 接入。
 - 测试源码计数：parser 13、dispatcher 46、preparer 9、Regex evaluator 24、CSS evaluator 24、XPath evaluator 11、JSONPath evaluator 15、组合 evaluator 11；均未执行 Gradle/单元测试/CI。不得把源码数量称为通过数量。
