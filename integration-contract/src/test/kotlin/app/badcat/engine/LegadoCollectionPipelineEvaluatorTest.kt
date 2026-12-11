@@ -1,5 +1,6 @@
 package app.badcat.engine
 
+import com.google.gson.Gson
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -11,6 +12,7 @@ class LegadoCollectionPipelineEvaluatorTest {
         val nestedRuleInputs = mutableListOf<Any?>()
         val hostNativeArray = Any()
         val notFound = Any()
+        var expectedInitialPayload: Any? = null
 
         override fun getVariable(name: String): String = variables[name].orEmpty()
 
@@ -27,6 +29,13 @@ class LegadoCollectionPipelineEvaluatorTest {
             EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "JavaScript is not enabled in this fixture")
 
         override fun evaluateJavaScriptValue(script: String, content: Any?): EngineResult<Any?> {
+            if (script == "assertInitialPayload") {
+                return if (content === expectedInitialPayload) {
+                    EngineResult.Success(listOf("initial-payload-preserved"))
+                } else {
+                    EngineResult.Failure(EngineErrorCode.PARSE, "Initial payload identity was not preserved")
+                }
+            }
             if (script == "adaptedList") {
                 return EngineResult.Success(
                     LegadoCollectionStageValue.JavaScriptValue(listOf("visible", notFound), notFound),
@@ -468,6 +477,38 @@ class LegadoCollectionPipelineEvaluatorTest {
             listOf("native-array-identity-preserved"),
             assertIs<EngineResult.Success<List<Any>>>(result).value,
         )
+    }
+
+
+    @Test
+    fun startsCollectionPipelineAndPutFromExplicitInitialPayload() {
+        val raw = Gson().fromJson<Any>(
+            """{"books":[{"title":"Initial book"}]}""",
+            Any::class.java,
+        )
+        val initial = assertIs<EngineResult.Success<LegadoInitialPayload.LinkedTreeMapPayload>>(
+            LegadoInitialPayload.linkedTreeMap(raw),
+        ).value
+        val document = SourceDocument(
+            url = "https://example.test/books",
+            body = """{"books":[{"title":"Decoy body"}]}""",
+            contentType = "application/json",
+            initialPayload = initial,
+        )
+        val context = TestContext().apply { expectedInitialPayload = raw }
+
+        val result = LegadoCollectionPipelineEvaluator.evaluate(
+            document,
+            """@put:{"initial":"captureInitial"}<js>assertInitialPayload</js>""",
+            context,
+        )
+
+        assertEquals(
+            listOf("initial-payload-preserved"),
+            assertIs<EngineResult.Success<List<Any>>>(result).value,
+        )
+        assertEquals(1, context.nestedRuleInputs.size)
+        kotlin.test.assertSame(raw, context.nestedRuleInputs.single())
     }
 
 }
