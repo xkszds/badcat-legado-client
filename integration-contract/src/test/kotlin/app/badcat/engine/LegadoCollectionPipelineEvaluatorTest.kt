@@ -385,7 +385,7 @@ class LegadoCollectionPipelineEvaluatorTest {
 
         val result = LegadoCollectionPipelineEvaluator.evaluate(
             document,
-            """:Book (\\d+)&&\\d+""",
+            """:Book (\d+)&&\d+""",
             TestContext(),
         )
         assertEquals(
