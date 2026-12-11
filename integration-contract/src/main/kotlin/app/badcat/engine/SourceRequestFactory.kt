@@ -100,7 +100,11 @@ object SourceRequestFactory {
             }
         }
 
-        val normalizedMethod = method.uppercase()
+        val requestedMethod = method.uppercase()
+        // AnalyzeUrl type responses use getByteArrayAwait() -> getResponseAwait();
+        // that upstream method sends POST only for POST and GET for every other
+        // RequestMethod, including HEAD. Ordinary string requests retain HEAD.
+        val normalizedMethod = if (type != null && requestedMethod == "HEAD") "GET" else requestedMethod
         if (normalizedMethod !in SUPPORTED_METHODS) {
             return EngineResult.Failure(
                 EngineErrorCode.UNSUPPORTED_RULE,
