@@ -201,4 +201,35 @@ class JsonPathRuleEvaluatorTest {
         )
     }
 
+
+    @Test
+    fun jsonPathCollectionPreservesNullSlotsAndDuplicatesButInterleaveSkipsNull() {
+        val source = SourceDocument(
+            "https://example.test/nullable.json",
+            """{"items":["A",null,"A","B"],"left":[1,null,3],"right":["x","y","z"]}""",
+            contentType = "application/json",
+        )
+        assertEquals(
+            listOf("A", "null", "A", "B"),
+            assertIs<EngineResult.Success<List<String>>>(
+                JsonPathRuleEvaluator.evaluateElements(source, "$.items[*]"),
+            ).value,
+        )
+        assertEquals(
+            listOf("1", "x", "y", "3", "z"),
+            assertIs<EngineResult.Success<List<String>>>(
+                JsonPathRuleEvaluator.evaluateElements(source, "$.left[*] %% $.right[*]"),
+            ).value,
+        )
+    }
+
+    @Test
+    fun jsonPathCollectionRejectsScalarAndObjectResultsInsteadOfWrappingThem() {
+        assertIs<EngineResult.Failure>(
+            JsonPathRuleEvaluator.evaluateElements(document, "$.meta.count"),
+        )
+        assertIs<EngineResult.Failure>(
+            JsonPathRuleEvaluator.evaluateElements(document, "$.books[0]"),
+        )
+    }
 }
