@@ -58,6 +58,7 @@ object SourceRequestFactory {
         origin: String? = null,
         serverId: Long? = null,
         type: String? = null,
+        dnsIp: String? = null,
     ): EngineResult<SourceHttpRequest> {
         if (source.id.isBlank() || url.isBlank()) {
             return EngineResult.Failure(
@@ -174,6 +175,7 @@ object SourceRequestFactory {
                 responseCharset = if (type == null) responseCharset else null,
                 origin = origin,
                 serverId = serverId,
+                dnsIp = dnsIp,
             ),
         )
     }
