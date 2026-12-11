@@ -1060,11 +1060,11 @@ class OkHttpSourceRequestClientTest {
                     }
                     requests += lines
                     val response = if (attempt == 0) {
-                        "HTTP/1.1 407 Proxy Authentication Required\\r\\n" +
-                            "Proxy-Authenticate: Basic realm=\"connect-fixture\"\\r\\n" +
-                            "Content-Length: 0\\r\\nConnection: close\\r\\n\\r\\n"
+                        "HTTP/1.1 407 Proxy Authentication Required\r\n" +
+                            "Proxy-Authenticate: Basic realm=\"connect-fixture\"\r\n" +
+                            "Content-Length: 0\r\nConnection: close\r\n\r\n"
                     } else {
-                        "HTTP/1.1 200 Connection Established\\r\\n\\r\\n"
+                        "HTTP/1.1 200 Connection Established\r\n\r\n"
                     }
                     socket.getOutputStream().write(response.toByteArray(StandardCharsets.US_ASCII))
                     socket.getOutputStream().flush()
