@@ -14,6 +14,9 @@
 
 ## 重要验证证据
 
+- 0880 新增 4 项 SourceHttpGateway 测试源码，覆盖 URL option js/bodyJs Failure 与 CancellationException 传播；gateway 测试 18 项，未执行。
+- 0879 新增 4 项 URL encoder + 2 项 request factory 测试源码，覆盖 GET/HEAD query、POST form/body、精确 Content-Type、null/空白 body 与 XML/JSON 媒体类型；encoder 13 项、factory 21 项，未执行。
+- 0878 对齐 AnalyzeUrl header 大小写敏感覆盖与 OkHttp addHeader 追加语义；新增 transport 测试并更新 factory 断言，transport 15 项、factory 20 项，未执行。
 - 0877 新增 1 项 resolver 与 1 项 SourceHttpGateway 测试源码，验证 URL option js 先观察 raw query、脚本结果再按 charset 编码；resolver 测试 32 项、gateway 测试 14 项，未运行 Gradle/单元测试/CI。
 - 0876 新增 2 项 SourceHttpGateway 测试源码，覆盖 URL option js null 保留原 URL与 bodyJs null 字符串化为 null；SourceHttpGatewayTest 累计 13 项，未运行 Gradle/单元测试/CI。
 - 0875 新增 1 项 AnalyzeUrl URL option headers 标量值转换测试源码，覆盖字符串/数字/布尔/null；LegadoUrlResolverTest 累计 31 项，未运行 Gradle/单元测试/CI。
@@ -46,7 +49,7 @@
 - 0875 对齐 URL option headers 的 null/字符串/数字/布尔标量字符串化；新增 1 项测试源码，未执行，复杂对象/数组仍 fail-closed。
 - 0876 对齐 URL js/bodyJs 的 null 结果语义；新增 2 项 SourceHttpGateway 测试源码，累计 13 项，未执行。
 - 0877 对齐 URL option js/query 编码时序，新增 raw-query script URL 通道，脚本结果返回后再按 charset 编码；新增 1 项 resolver + 1 项 gateway 测试源码，未执行。
-- 下一步：核对 header 覆盖/大小写语义、GET/HEAD query 与 POST form/body 编码路径及 URL js/bodyJs 错误/取消传播。
+- 下一步：将 AnalyzeRule scalar URL 结果适配器接入生产 SourceRule dispatcher/gateway，并验证 baseUrl/redirectUrl 回退语义。
 - 不启动/取消 CI、不修改 workflow、不构建 APK、不使用服务器；不进入第二层八大类验收。原版 APK 和原版数据保持只读。
 
 - **0860（第二阶段 Regex collection 捕获行）：** 新增保留 group 0 与所有 capture group 的二维结果 API，按上游中间阶段拼接完整匹配；SourceRule 专用入口按上游字面 `&&` 拆段，通用 Regex 保留平衡字符类拆分；加入 deadline/捕获组/数量/输出限制。仅支持 all-in-one 冒号 Regex 单段 SourceRule，并执行 @put；未运行测试/Gradle/CI。
