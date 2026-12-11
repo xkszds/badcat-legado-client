@@ -51,7 +51,7 @@
 - **最新实现 0922：** type 非空时执行 raw-byte lowercase-hex 响应，忽略 WebView/webJs/bodyJs 和响应 charset 解码，但保留 URL-option js；普通文本响应保持解码并额外保留原始 bytes。base64 data URI 在 transport 内联解码，受 8 MiB 默认响应上限约束，不发起 HTTP 请求。新增 resolver/gateway/OkHttp 测试源码 3/1/3 项，累计 36/19/19，未执行 Gradle/单测/CI。
 - **最新审计 0921：** 对照固定上游 AnalyzeRule.getString 的最终返回路径，补齐普通 scalar 链末尾 HTML4 unescape 与 scalar URL 在 URL 解析前单次 unescape；initial payload URL 分支避免重复解码。新增 3 项回归测试源码，未执行 Gradle/单测/CI。
 
-- **唯一下一步 0926：** 继续盘点第二阶段静态 AnalyzeRule/AnalyzeUrl 尚未覆盖的上游语义，只实现不依赖生产 Rhino/WebView/BaseSource 的缺口；生产 Rhino NativeArray/NOT_FOUND adapter 延后至第三阶段。不启动/取消 CI、不构建 APK。
+- **唯一下一步 0926：** 对照固定上游 `HttpHelper.getProxyClient/parseProxyConfig`，实现可注入的 HTTP/SOCKS5 proxy contract、认证、client 隔离与 DNS 互斥；不接生产 Rhino/WebView/BaseSource，不启动/取消 CI、不构建 APK。
 
 ## 最新任务简记
 
