@@ -424,4 +424,44 @@ class SourceHttpGatewayTest {
         )
     }
 
+    @Test
+    fun typeResponseRunsUrlJsButSkipsBodyJsAndWebViewStages() = kotlinx.coroutines.runBlocking {
+        var captured: SourceHttpRequest? = null
+        val client = object : SourceRequestClient {
+            override suspend fun execute(request: SourceHttpRequest): EngineResult<SourceHttpResponse> {
+                captured = request
+                return EngineResult.Success(
+                    SourceHttpResponse(200, request.url, body = "00ff"),
+                )
+            }
+        }
+        val scripts = mutableListOf<String>()
+        val evaluator = object : LegadoEmbeddedScriptEvaluator {
+            override suspend fun evaluate(script: String, key: String, page: Int): EngineResult<Any?> {
+                scripts += script
+                return EngineResult.Success("unused")
+            }
+
+            override suspend fun evaluateWithResult(
+                script: String,
+                key: String,
+                page: Int,
+                result: String,
+            ): EngineResult<Any?> {
+                scripts += script
+                return EngineResult.Success(result)
+            }
+        }
+        val response = assertIs<EngineResult.Success<SourceHttpResponse>>(
+            SourceHttpGateway(client, evaluator).execute(
+                source(),
+                """/binary, {"type":"image","js":"url","bodyJs":"body","webView":true,"webJs":"web"}""",
+            ),
+        ).value
+        assertEquals("image", requireNotNull(captured).type)
+        assertEquals("https://reader.example/binary", captured?.url)
+        assertEquals(listOf("url"), scripts)
+        assertEquals("00ff", response.body)
+    }
+
 }
