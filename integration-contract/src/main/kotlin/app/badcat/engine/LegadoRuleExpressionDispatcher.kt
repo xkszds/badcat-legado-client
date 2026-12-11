@@ -58,11 +58,7 @@ object LegadoRuleExpressionDispatcher {
             return unsupportedSourceRule("Dynamic variables, scripts and replacement suffixes require the full AnalyzeRule runtime")
         }
         return evaluateCombined(root.rule, allowLeadingColonRegex = false) { branch ->
-            when (val resolved = resolveStaticSourceRuleLeaf(branch, root.mode, contentIsJson)) {
-                is EngineResult.Failure -> resolved
-                is EngineResult.Success ->
-                    SelectorRuleEvaluator.evaluate(document, resolved.value.type, resolved.value.expression)
-            }
+            evaluateSourceRuleScalarBranch(document, branch, root.mode, contentIsJson)
         }
     }
 
@@ -115,18 +111,12 @@ object LegadoRuleExpressionDispatcher {
                             prepared.expression,
                             allowLeadingColonRegex = false,
                         ) { branch ->
-                            when (val resolved = resolveStaticSourceRuleLeaf(
+                            evaluateSourceRuleScalarBranch(
+                                stageDocument,
                                 branch,
                                 prepared.mode,
                                 contentIsJson,
-                            )) {
-                                is EngineResult.Failure -> resolved
-                                is EngineResult.Success -> SelectorRuleEvaluator.evaluate(
-                                    stageDocument,
-                                    resolved.value.type,
-                                    resolved.value.expression,
-                                )
-                            }
+                            )
                         }) {
                             is EngineResult.Failure -> selected
                             is EngineResult.Success -> EngineResult.Success(selected.value.joinToString("\n"))
@@ -328,6 +318,30 @@ object LegadoRuleExpressionDispatcher {
                 unsupportedSourceRule("Legado ${parsed.mode.name} SourceRule requires its dedicated runtime")
         }
     }
+
+    /**
+     * SourceRule extraction returns raw href/src attributes. Absolute URL
+     * resolution belongs to AnalyzeRule.getString(isUrl = true)/AnalyzeUrl,
+     * not the JSoup selector itself.
+     */
+    private fun evaluateSourceRuleScalarBranch(
+        document: SourceDocument,
+        branch: String,
+        inheritedMode: LegadoRuleMode,
+        contentIsJson: Boolean,
+    ): EngineResult<List<String>> =
+        when (val resolved = resolveStaticSourceRuleLeaf(branch, inheritedMode, contentIsJson)) {
+            is EngineResult.Failure -> resolved
+            is EngineResult.Success -> when (resolved.value.type) {
+                SelectorRuleType.CSS -> CssRuleEvaluator.evaluate(
+                    document,
+                    resolved.value.expression,
+                    resolveUrls = false,
+                )
+                SelectorRuleType.XPATH, SelectorRuleType.JSON_PATH ->
+                    SelectorRuleEvaluator.evaluate(document, resolved.value.type, resolved.value.expression)
+            }
+        }
 
     private fun unsupportedSourceRule(message: String): EngineResult.Failure =
         EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, message)
