@@ -474,4 +474,22 @@ class SourceRequestFactoryTest {
         assertEquals(EngineErrorCode.INVALID_SOURCE, assertIs<EngineResult.Failure>(socks4).code)
     }
 
+
+    @Test
+    fun urlOptionProxyHeaderRemainsAnOrdinaryRequestHeader() {
+        val result = SourceRequestFactory.create(
+            source(header = """{"proxy":"http://127.0.0.1:8080"}"""),
+            LegadoResolvedUrl(
+                url = "https://reader.example/search",
+                headers = mapOf("proxy" to "request-header-value"),
+            ),
+        )
+        val request = assertIs<EngineResult.Success<SourceHttpRequest>>(result).value
+        assertEquals(
+            LegadoProxyConfig(LegadoProxyProtocol.HTTP, "127.0.0.1", 8080),
+            request.proxy,
+        )
+        assertEquals("request-header-value", request.headers["proxy"])
+    }
+
 }
