@@ -17,19 +17,21 @@
 - **第一阶段正式验收通过：** 专用 Stage 1 Run #32 attempt 2（Actions ID `48662230003`，SHA `20d20e29afc6af4f02b56c44b626ce83705cb668`）完整成功。artifact XML 已核验：集成契约 524/524、Room JVM 15/15、Android Room Instrumentation 65/65，均 0 failures/errors/skipped；Rhino 固定依赖/扩展源码校验、KSP/schema export、Instrumentation 编译成功，生成 `LegadoCoreDatabase/1.json`。
 - 第一阶段之后没有新的已授权 CI 验证。本阶段新增源码不能沿用 Run #32 作为通过证据。
 
-## 当前状态（0860）
+## 当前状态（0862）
 
 - 唯一开发分支 `main`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
-- 第三类登记范围 0001–0860；最新登记 0860。
+- 第三类登记范围 0001–0862；最新登记 0862。
 - 当前为六阶段第 2 阶段：完整 AnalyzeRule / AnalyzeUrl。已登记 SourceRule parser、静态 selector/组合执行、callback-driven preparer，以及受控 scalar/string 与 collection-root dispatcher 接入。
-- 测试源码计数：parser 13、dispatcher 35、preparer 8、Regex evaluator 24、组合 evaluator 11；均未执行 Gradle/单元测试/CI。不得把源码数量称为通过数量。
+- 测试源码计数：parser 13、dispatcher 38、preparer 8、Regex evaluator 24、CSS evaluator 23、XPath evaluator 4、JSONPath evaluator 12、组合 evaluator 11；均未执行 Gradle/单元测试/CI。不得把源码数量称为通过数量。
 - scalar/string 执行支持分段串联、@put/@get、capture/JS 回调、CSS/XPath/JSONPath 和替换后处理；collection-root 仅按上游执行 @put，不调用 makeUpRule/替换，脚本结果限定 JSON array 字符串。
 - 明确 fail-closed：多段 collection、collection 的 @get/{{ }} 与替换后缀；Regex collection 二维捕获行现由独立 all-in-one API 提供，尚未接入多段通用对象流水线；WebJS 默认无宿主时失败。JS/WebJS 仅注入回调，尚未连接生产 Rhino/WebView；完整 AnalyzeRule 未完成。
-- 下一步：核对 CSS/XPath/JSONPath scalar/collection 转换、结果顺序/去重和错误传播，再继续 AnalyzeUrl。
+- 下一步：继续核对 CSS/XPath/JSONPath collection 对象形状、结果顺序/去重和错误传播，再继续 AnalyzeUrl。
 - 不启动/取消 CI、不修改 workflow、不构建 APK、不使用服务器；不进入第二层八大类验收。原版 APK 和原版数据保持只读。
 
 - **0860（第二阶段 Regex collection 捕获行）：** 新增保留 group 0 与所有 capture group 的二维结果 API，按上游中间阶段拼接完整匹配；SourceRule 专用入口按上游字面 `&&` 拆段，通用 Regex 保留平衡字符类拆分；加入 deadline/捕获组/数量/输出限制。仅支持 all-in-one 冒号 Regex 单段 SourceRule，并执行 @put；未运行测试/Gradle/CI。
 
+- **0862（第二阶段 JSONPath 内嵌规则与空项保序）：** 对照固定上游 `AnalyzeByJSonPath.innerRule("{$.")`，补齐平衡 `{...}` 内嵌 JSONPath 求值、多 token 顺序替换、组合分支内插值和无成功替换时回退原 JSONPath；scalar JSONPath 列表保留空字符串项与原顺序，不再提前过滤。新增 JSONPath 5 项、dispatcher 1 项测试源码；未执行测试。
+- **0861（第二阶段 CSS selector 上游模式与属性值）：** 在解析结果中保留 `@CSS:` direct-CSS 标记，避免被误当成默认模式的 `@` 链式 selector；SourceRule scalar 提取 `href/src` 返回原始属性值，URL 绝对化留给 `AnalyzeRule.getString(isUrl)` / AnalyzeUrl；`href/src` 与普通属性一样过滤空值并去重。通用 CSS evaluator 保留默认 URL 归一化行为以兼容既有调用。新增 CSS 1 项、dispatcher 3 项测试源码；未执行测试。
 ## 记录规则
 
 - 只记录影响当前决策的重要成功/失败验证证据；已取消的 Actions 不保留在必读简表。
