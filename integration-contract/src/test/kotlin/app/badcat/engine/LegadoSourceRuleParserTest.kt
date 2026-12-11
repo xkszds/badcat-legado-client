@@ -110,6 +110,7 @@ class LegadoSourceRuleParserTest {
         assertEquals("div.title", parsed.rule)
         assertEquals("old", parsed.replaceRegex)
         assertEquals("new", parsed.replacement)
+        assertEquals("tail##more", parsed.replacementTail)
         assertTrue(parsed.replaceFirst)
     }
 
