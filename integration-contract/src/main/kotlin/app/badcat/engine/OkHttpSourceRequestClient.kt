@@ -65,10 +65,12 @@ class OkHttpSourceRequestClient(
                     .firstOrNull { it.key.equals("Content-Type", ignoreCase = true) }
                     ?.value
                 val inferredContentType = when {
-                    body.trimStart().startsWith("{") || body.trimStart().startsWith("[") ->
+                    body.trimStart().startsWith("{") ||
+                        body.trimStart().startsWith("[") ||
+                        body.trimStart().startsWith("<?xml", ignoreCase = true) ->
+                        // AnalyzeUrl sends both JSON and XML payloads through postJson()
+                        // when no exact "Content-Type" key is configured.
                         "application/json; charset=utf-8"
-                    // AnalyzeUrl sends both JSON and XML payloads through postJson()
-                    // when no exact "Content-Type" key is configured.
                     else -> "application/x-www-form-urlencoded; charset=utf-8"
                 }
                 val contentType = (explicitContentType ?: inferredContentType).toMediaTypeOrNull()
