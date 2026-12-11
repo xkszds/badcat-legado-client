@@ -74,6 +74,13 @@ object LegadoJsonPathResultAdapter {
         }
 
     /**
+     * Mirrors AnalyzeByJSonPath.getObject: return the raw selected object without coercion.
+     * Unlike getList, this API does not convert read failures into an empty collection.
+     */
+    fun getObject(payload: Any, expression: String): EngineResult<Any?> =
+        readRaw(payload, expression)
+
+    /**
      * Mirrors AnalyzeByJSonPath.getList's collection boundary:
      * only a List is copied into an ArrayList; scalar, array, or other values
      * do not get coerced into a collection.
