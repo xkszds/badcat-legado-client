@@ -10,6 +10,13 @@ interface LegadoSourceRuleContext {
     fun putVariable(name: String, value: String)
     fun evaluateNestedRule(rule: String, content: Any?): EngineResult<String>
     fun evaluateJavaScript(script: String, content: Any?): EngineResult<String>
+
+    /** WebView-backed @webjs remains unavailable unless the host explicitly supplies it. */
+    fun evaluateWebJavaScript(script: String, content: Any?): EngineResult<String> =
+        EngineResult.Failure(
+            EngineErrorCode.UNSUPPORTED_RULE,
+            "Legado @webjs requires an explicitly configured WebView script host",
+        )
 }
 
 data class PreparedLegadoSourceRule(
