@@ -154,11 +154,16 @@ object SourceRequestFactory {
         val merged = LinkedHashMap<String, String>()
         merged.putAll(sourceHeaders)
         headers.forEach { (name, value) -> merged[name] = value }
-        if (merged.any { (name, value) -> !isValidHeader(name, value) }) {
+        val invalidHeader = merged.entries.firstOrNull { (name, value) -> !isValidHeader(name, value) }
+        if (invalidHeader != null) {
+            val message = "Request headers contain an invalid name or control character"
+            val requestBuilderFailure = runCatching {
+                okhttp3.Request.Builder().addHeader(invalidHeader.key, invalidHeader.value)
+            }.exceptionOrNull()
             return EngineResult.Failure(
                 EngineErrorCode.INVALID_SOURCE,
-                "Request headers contain an invalid name or control character",
-                IllegalArgumentException("Request headers contain an invalid name or control character"),
+                message,
+                requestBuilderFailure ?: IllegalArgumentException(message),
             )
         }
 
@@ -182,10 +187,14 @@ object SourceRequestFactory {
         val validationUrl = preparedUrl.replace("%u", "%25u", ignoreCase = true)
         val parsedHttpUrl = validationUrl.toHttpUrlOrNull()
         if (parsedHttpUrl == null || parsedHttpUrl.scheme !in setOf("http", "https")) {
+            val message = "Prepared request URL must be an absolute HTTP(S) URL"
+            val requestUrlFailure = runCatching {
+                okhttp3.Request.Builder().url(validationUrl).build()
+            }.exceptionOrNull()
             return EngineResult.Failure(
                 EngineErrorCode.INVALID_SOURCE,
-                "Prepared request URL must be an absolute HTTP(S) URL",
-                IllegalArgumentException("Prepared request URL must be an absolute HTTP(S) URL"),
+                message,
+                requestUrlFailure ?: IllegalArgumentException(message),
             )
         }
 
