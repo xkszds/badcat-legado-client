@@ -226,8 +226,10 @@ object SourceRequestFactory {
             require(root.isJsonObject)
             buildMap {
                 root.asJsonObject.entrySet().forEach { (name, value) ->
-                    require(value.isJsonPrimitive && value.asJsonPrimitive.isString)
-                    put(name, value.asString)
+                    // BaseSource.getHeaderMap() uses StringJsonDeserializer:
+                    // scalar primitives use asString; objects/arrays use compact JSON.
+                    require(!value.isJsonNull) { "Source header values must not be null" }
+                    put(name, if (value.isJsonPrimitive) value.asString else value.toString())
                 }
             }
         }.getOrNull()
