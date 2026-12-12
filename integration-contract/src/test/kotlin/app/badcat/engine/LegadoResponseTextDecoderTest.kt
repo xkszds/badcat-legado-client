@@ -83,4 +83,37 @@ class LegadoResponseTextDecoderTest {
         }
     }
 
+
+    @Test
+    fun htmlMetaCharsetPrecedesIcuDetector() {
+        val text = """<html><head><meta charset="windows-1252"></head><body>café</body></html>"""
+        val bytes = text.toByteArray(Charset.forName("windows-1252"))
+        assertEquals(
+            text,
+            LegadoResponseTextDecoder.decode(
+                bytes,
+                charsetDetector = { error("ICU detector must not run when HTML meta exists") },
+            ),
+        )
+    }
+
+    @Test
+    fun caseInsensitiveHeadFallbackStillFindsMetaCharset() {
+        val text = """<HTML><HEAD><meta charset="windows-1252"></HEAD><body>café</body></HTML>"""
+        val bytes = text.toByteArray(Charset.forName("windows-1252"))
+        assertEquals(text, LegadoResponseTextDecoder.decode(bytes))
+    }
+
+    @Test
+    fun blankIcuResultFallsBackToUtf8() {
+        val text = "猫"
+        assertEquals(
+            text,
+            LegadoResponseTextDecoder.decode(
+                text.toByteArray(StandardCharsets.UTF_8),
+                charsetDetector = { " " },
+            ),
+        )
+    }
+
 }
