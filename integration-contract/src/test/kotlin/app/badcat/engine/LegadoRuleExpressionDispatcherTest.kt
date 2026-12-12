@@ -3404,4 +3404,93 @@ class LegadoRuleExpressionDispatcherTest {
         )
     }
 
+    @Test
+    fun jsStringListPipelinePreservesNativeIdentityAndDefersStringSplittingUntilFinalization() {
+        val document = SourceDocument("https://reader.example/search", "<main/>")
+        val redirect = URL("https://reader.example/search/page")
+        val nativeList = mutableListOf<Any?>("a", null, 2)
+
+        var identityContent: Any? = null
+        val identityContext = object : SourceRuleContext() {
+            override fun evaluateJavaScriptResult(
+                script: String,
+                content: Any?,
+            ): EngineResult<Any?> = when (script) {
+                "first" -> EngineResult.Success(nativeList)
+                "second" -> {
+                    identityContent = content
+                    EngineResult.Success("done")
+                }
+                else -> EngineResult.Success(null)
+            }
+        }
+        val identityResult = LegadoRuleExpressionDispatcher.evaluateSourceRuleUrls(
+            document = document,
+            sourceRule = "<js>first</js><js>second</js>",
+            redirectUrl = redirect,
+            context = identityContext,
+        )
+        assertSame(nativeList, identityContent)
+        assertEquals(
+            listOf("https://reader.example/search/done"),
+            assertIs<EngineResult.Success<List<String>>>(identityResult).value,
+        )
+
+        var replacedContent: Any? = null
+        val replacementContext = object : SourceRuleContext() {
+            override fun evaluateJavaScriptResult(
+                script: String,
+                content: Any?,
+            ): EngineResult<Any?> = when (script) {
+                "first" -> EngineResult.Success(nativeList)
+                "second" -> {
+                    replacedContent = content
+                    EngineResult.Success("done")
+                }
+                else -> EngineResult.Success(null)
+            }
+        }
+        val replacementResult = LegadoRuleExpressionDispatcher.evaluateSourceRuleUrls(
+            document = document,
+            sourceRule = "<js>first</js>##a##x<js>second</js>",
+            redirectUrl = redirect,
+            context = replacementContext,
+        )
+        assertTrue(replacedContent !== nativeList)
+        assertEquals(listOf("x", "null", "2"), replacedContent)
+        assertEquals(
+            listOf("https://reader.example/search/done"),
+            assertIs<EngineResult.Success<List<String>>>(replacementResult).value,
+        )
+
+        var newlineContent: Any? = null
+        val newlineContext = object : SourceRuleContext() {
+            override fun evaluateJavaScriptResult(
+                script: String,
+                content: Any?,
+            ): EngineResult<Any?> = when (script) {
+                "first" -> EngineResult.Success("one\ntwo")
+                "second" -> {
+                    newlineContent = content
+                    EngineResult.Success("done\nlast")
+                }
+                else -> EngineResult.Success(null)
+            }
+        }
+        val newlineResult = LegadoRuleExpressionDispatcher.evaluateSourceRuleUrls(
+            document = document,
+            sourceRule = "<js>first</js><js>second</js>",
+            redirectUrl = redirect,
+            context = newlineContext,
+        )
+        assertEquals("one\ntwo", newlineContent)
+        assertEquals(
+            listOf(
+                "https://reader.example/search/done",
+                "https://reader.example/search/last",
+            ),
+            assertIs<EngineResult.Success<List<String>>>(newlineResult).value,
+        )
+    }
+
 }
