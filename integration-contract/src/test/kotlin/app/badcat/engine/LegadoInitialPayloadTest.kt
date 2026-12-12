@@ -637,7 +637,7 @@ class LegadoInitialPayloadTest {
             RecordingContext(jsValue = values),
         )
 
-        assertEquals(values, assertIs<EngineResult.Success<List<String>?>>(result).value)
+        assertEquals<List<String?>?>(values, assertIs<EngineResult.Success<List<String>?>>(result).value)
     }
 
     @Test
@@ -758,7 +758,7 @@ class LegadoInitialPayloadTest {
         )
 
         val returned = assertIs<EngineResult.Success<List<String>?>>(result).value
-        assertSame(values, returned)
+        assertSame(values as Any, returned as Any)
         assertEquals(42, (returned as List<*>)[1])
         assertEquals(null, (returned as List<*>)[2])
     }
@@ -861,7 +861,7 @@ class LegadoInitialPayloadTest {
         val listResult = LegadoInitialPayloadEvaluator.evaluateList(
             document, "@Json:$.items", RecordingContext(),
         )
-        assertSame(list, assertIs<EngineResult.Success<List<String>?>>(listResult).value)
+        assertSame(list as Any, assertIs<EngineResult.Success<List<String>?>>(listResult).value as Any)
         assertEquals(12, (assertIs<EngineResult.Success<List<String>?>>(listResult).value as List<*>)[1])
 
         for (value in listOf(null, HostStringValue("undefined"), HostStringValue("NOT_FOUND"), arrayOf("x"))) {
