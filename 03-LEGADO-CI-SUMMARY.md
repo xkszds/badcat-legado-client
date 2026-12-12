@@ -14,6 +14,9 @@
 
 ## 重要验证证据
 
+- **0960（AnalyzeRule collection-root raw SourceRule semantics correction）：** 对照固定上游 `AnalyzeRule.getElement/getElements` 与 `SourceRule` 构造器，collection-root 只执行 `putRule`，不调用 `makeUpRule`；`@get`、`{{ }}`、`$n`、`##replacement` 保留在构造后的 `SourceRule.rule` 中并原样交给对应 mode。修正本地 `LegadoCollectionPipelineEvaluator`：移除错误的 parts/suffix fail-closed 门禁，各 mode 统一消费 `stage.rawRule`；`@put` 仍在 null 检查前执行。新增两项 Regex 回归测试覆盖 `$1` 字面保留和 `##...` 后缀保留。未运行 Gradle/单测/CI，不能视为通过。
+
+
 - **历史非兼容性运行：** Run #5795（Actions ID `48879557006`，Android debug build）由文档提交 push 自动触发，最终状态 failure；它不是 Legado Stage 1 兼容性验证证据。不得把它当作本轮授权的引擎验证。
 
 - **Run #85（Actions ID `48827754610`，SHA `6660efb2`）：** Stage 1 专用 workflow 在 `integration-contract:compileKotlin` 失败；集成契约测试未执行，后续 Rhino/KSP/Room/Instrumentation 步骤全部跳过。日志定位两个源码编译错误：`LegadoRuleExpressionDispatcher.kt:30` 空规则分支返回错误泛型；`XPathRuleEvaluator.kt:37` 缺少 Jsoup `Tag` 导入。当前 main 已修复这两处，但修复后尚未重新编译/验证；不得将 Run #85 记为通过。
