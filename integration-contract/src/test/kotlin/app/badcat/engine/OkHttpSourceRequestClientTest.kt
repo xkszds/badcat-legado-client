@@ -1378,4 +1378,61 @@ class OkHttpSourceRequestClientTest {
         }
     }
 
+
+    @Test
+    fun syntheticSourceCookieNamespaceMergesBeforeTheRequestUrlDomainStore() = runBlocking {
+        MemoryLegadoCookieStoreJar.clearForTests()
+        val jar = MemoryLegadoCookieStoreJar()
+        jar.setCookieHeaderForKey("tts:voice-1", "sid=synthetic; fromSource=1")
+        val url = "http://127.0.0.1/".toHttpUrl()
+        jar.saveLegadoResponse(
+            url,
+            listOf(
+                Cookie.Builder().name("sid").value("domain").hostOnlyDomain("127.0.0.1").build(),
+                Cookie.Builder().name("fromDomain").value("1").hostOnlyDomain("127.0.0.1").build(),
+            ),
+        )
+
+        val server = ServerSocket(0)
+        server.soTimeout = 5_000
+        val receivedCookie = AtomicReference<String?>()
+        val serverThread = thread(isDaemon = true) {
+            server.accept().use { socket ->
+                val reader = socket.getInputStream().bufferedReader(StandardCharsets.ISO_8859_1)
+                while (true) {
+                    val line = reader.readLine() ?: break
+                    if (line.isEmpty()) break
+                    if (line.startsWith("Cookie:", ignoreCase = true)) {
+                        receivedCookie.set(line.substringAfter(':').trim())
+                    }
+                }
+                socket.getOutputStream().write(
+                    "HTTP/1.1 200 OK\\r\\nContent-Length: 2\\r\\nConnection: close\\r\\n\\r\\nok"
+                        .toByteArray(StandardCharsets.ISO_8859_1),
+                )
+            }
+        }
+
+        try {
+            val result = OkHttpSourceRequestClient(cookieJarProvider = { jar }).execute(
+                SourceHttpRequest(
+                    sourceId = "tts:voice-1",
+                    url = "http://127.0.0.1:${server.localPort}/",
+                    headers = mapOf("Cookie" to "sid=explicit; fromRequest=1"),
+                    useCookieJar = false,
+                    cookieStoreKey = "tts:voice-1",
+                ),
+            )
+            assertIs<EngineResult.Success<SourceHttpResponse>>(result)
+            serverThread.join(5_000)
+            assertEquals(
+                "sid=domain; fromRequest=1; fromSource=1; fromDomain=1",
+                receivedCookie.get(),
+            )
+        } finally {
+            server.close()
+            serverThread.join(1_000)
+        }
+    }
+
 }
