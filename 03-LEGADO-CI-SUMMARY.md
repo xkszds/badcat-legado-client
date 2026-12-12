@@ -51,4 +51,4 @@
 
 ## 下一步
 
-继续第二阶段固定上游 AnalyzeRule / AnalyzeUrl 差异审计，优先核对 SourceRule 参数计数及 NativeObject 边界。1044、1043 的回归测试源码均未执行；3fd67f2 dispatcher 修复仍未编译验证。后续文档写入使用 [skip ci]，不得擅自 dispatch/cancel CI。
+继续第二阶段固定上游 AnalyzeRule / AnalyzeUrl 尚未覆盖的执行边界审计。1044–1046 的回归测试源码均未执行；3fd67f2 dispatcher 修复仍未编译验证。已静态核对 UrlOption 字段映射，webViewDelayTime 的实际执行属于第三阶段 WebView 宿主能力，不重复登记。后续文档写入使用 [skip ci]，不得擅自 dispatch/cancel CI。
