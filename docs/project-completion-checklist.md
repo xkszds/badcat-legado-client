@@ -4,6 +4,8 @@
 
 ## 快速状态摘要（每次先读本节；历史记录按需打开）
 
+- 当前主线：第二阶段 AnalyzeRule / AnalyzeUrl；第三类登记至 0967（0601–0967 共367条）。第一阶段正式验收通过；第二阶段新增源码/测试尚未运行，不能视为通过。
+
 - 当前主线：第 2 阶段 AnalyzeRule / AnalyzeUrl；第三类登记至 0968（0601–0968 共 368 条）。0963 对齐 JS/WebJS 双阶段扫描；0964 对齐 stringRuleCache；0965 对齐 nested SourceRule 缓存共用；0966 补齐缓存 SourceRule replacement 字段跨调用持久化；0967 核实 nested cache 同 key 对象身份与16项门槛；0968 补 nested callback 对缓存 SourceRule 对象/多段列表、makeUpRule/putRule 预填缓存的测试。第一阶段正式验收已通过；第二阶段测试源码尚未执行，不能视为通过；生产 Rhino/WebView/BaseSource 仍延后至第三阶段。
 
 ## 2026-12-12 第二阶段 nested rule callback cache reuse（0968）
@@ -13,27 +15,33 @@
 
 ## 2026-12-12 第二阶段 nested SourceRule cache identity boundary（0967）
 
-- **0967（nested SourceRule cache 的重复调用对象身份与 16 项插入门槛）：** 对照固定上游 `getOrCreateSingleSourceRule` 与共享 `stringRuleCache`：当 map size<16 时，新 nested key 会插入单段 SourceRule，后续同 key 调用返回同一对象，因而共享 `executionState`；map 达到 16 项后，新 key 不插入，重复调用返回不同 SourceRule 实例，mutable replacement state 不跨调用保留。若 `splitSourceRuleCacheString` 先占用同 key，nested helper 必须复用既有完整多段列表，不能假设 `.single()`；nested callback 重复调用也必须返回同一列表/parsed 对象。本地 `Session.getOrCreateSingleSourceRule` 已复现该边界；新增 parser identity/16-entry 测试，以及 preparer nested callback 单段与多段 cache-value 重用测试，并补充 context contract 注释。`LegadoSourceRuleParserTest` 24 项、`LegadoSourceRulePreparerTest` 21 项。未运行 Gradle/单测/CI。
 - **验证边界：** 已补 nested cache identity 回归测试源码；未运行 Gradle/单测/CI/APK。未启动/取消 CI，未修改 workflow，未使用服务器；原版 APK/数据只读。
 
+## 2026-12-12 第二阶段 nested @get/@put SourceRule cache wiring（0967）
+
+- **0967（nested @get/@put 回调与共享 SourceRule cache 接线）：** 在 `LegadoSourceRulePreparer.prepare` 中，遇到 nested rule reference 时先调用 `Session.getOrCreateSingleSourceRule(rule, contentIsJson)` 再进入 host callback；`applyPutValues` 则先调用 `splitSourceRuleCacheString(valueRule, contentIsJson)`，对应上游 `putRule -> getString`，不能误用 nested single-rule cache。`contentIsJson` 已从 scalar/element/collection/initial-payload 调用链传递到 prepare/applyPutValues，确保首次 cache miss 按当前 JSON mode 解析，后续 cache hit 仍遵循 raw-rule key。更新 `LegadoSourceRuleContext` 契约，要求 host 从同一 session 读取预热后的缓存项。新增2项 preparer 测试：nested helper 只缓存单个 JSON SourceRule；@put 普通 getString 缓存保留 JSON+JS 两段。`LegadoSourceRulePreparerTest` 21 项；未运行 Gradle/单测/CI，不能视为通过。
 ## 2026-12-12 第二阶段 cached SourceRule mutable replacement state（0966）
 
-- **0966（缓存 SourceRule 的 makeUpRule replacement 字段持久化）：** 为 `ParsedLegadoSourceRule` 增加 per-instance `LegadoSourceRuleExecutionState`，仅当同一缓存 parsed rule 被重复 prepare 时共享；`LegadoSourceRulePreparer` 按上游 `makeUpRule` 规则更新 `replaceRegex`/`replacement`，仅当新展开结果含相应 `##` 字段时赋值，不因后续缺少 suffix 而清空，`replaceFirst` 只会置 true、不自动复位。直接 `splitSourceRule` 生成的新对象仍拥有独立状态，因此不把 getString/getStringList 缓存副作用泄漏到 getElement/getElements/collection-root。新增 2 项 preparer 回归测试，覆盖动态结果先有后无 suffix 的 sticky 保留，以及先无后有 suffix 的字段更新。测试源码计数：parser 24、dispatcher 63、preparer 19、collection pipeline 24。未运行 Gradle/单测/CI，不能视为通过。
+- **0966（缓存 SourceRule 的 mutable replacement execution state）：** 为每个 `ParsedLegadoSourceRule` 增加独立 `LegadoSourceRuleExecutionState`，由缓存中的 parsed 对象持有；`LegadoSourceRulePreparer.prepare` 每次重新展开动态片段，但仅在本次展开结果包含相应 `##` 段时更新 `replaceRegex`、`replacement`、`replaceFirst`，缺失段沿用此前值，匹配上游 `SourceRule.makeUpRule` 的 sticky 字段赋值。缓存 scalar/string-list 同一 parsed 对象跨调用保留状态；allInOne getElement/getElements 每次重新 parse，获得新状态，不会串到其他规则。新增2项 preparer 测试覆盖首次带 suffix 后续不带、首次无 suffix 后续再带。`LegadoSourceRulePreparerTest` 17 项；未运行 Gradle/单测/CI，不能视为通过。
+
 - **验证边界：** 已修改 parser/preparer 实现与 2 项测试源码；未运行 Gradle/单测/CI/APK。未启动/取消 CI，未修改 workflow，未使用服务器；原版 APK/数据只读。
 
 ## 2026-12-12 第二阶段 cached SourceRule mutable replacement state audit（0965）
 
 - **0965（AnalyzeRule nested SourceRule cache sharing 与 replacement state gap audit）：** 对照固定上游 `getOrCreateSingleSourceRule`：它与 `splitSourceRuleCacheString` 共用同一个 `stringRuleCache` 和原始规则文本 key，但缓存值不同——普通 getString 解析可产生多段 SourceRule，nested helper 只构造一个 SourceRule。先后调用顺序会影响同 key 返回单段还是多段；`getOrPutLimit(key,16)` 只在 map 当前 size<16 时插入，不淘汰、不限制普通 `getOrPut` 增长。新增 `Session.getOrCreateSingleSourceRule` 复现共享 key/值与16项插入门槛，并在 `LegadoSourceRuleContext` 约定 nested host callback 通过该 API 取缓存；新增2项 parser 测试。另审计发现缓存 `SourceRule.makeUpRule` 的 `replaceRegex/replacement/replaceFirst` 在后续 expanded rule 缺少对应 `##` 段时不会清空，旧 replacement 会跨调用保留；该差异在0966实现。
+
 - **验证边界：** 固定上游与本地静态对照；未改代码/测试，未运行 Gradle/单测/CI/APK。未启动/取消 CI，未修改 workflow，未使用服务器；原版 APK/数据只读。
 
 ## 2026-12-12 第二阶段 AnalyzeRule stringRuleCache semantics（0964）
 
 - **0964（AnalyzeRule `stringRuleCache` 缓存键、生命周期与 sticky Regex 交互）：** 固定上游 `stringRuleCache` 是 `AnalyzeRule` 实例级 `HashMap<String, List<SourceRule>>`，键仅为原始规则文本；`getString/getStringList` 走 `splitSourceRuleCacheString`，`getElement/getElements/getElementsRaw` 走不缓存的 `splitSourceRule(allInOne=true)`。缓存 miss 使用当时的 `isRegex/isJSON` 状态解析；cache hit 直接复用首次解析结果，不会因后续 `isRegex` sticky 变更或 content JSON 标志变化而重解析。`setContent` 会更新 `isJSON` 但不清空该缓存。当前本地 `Session` 采用相同 raw-text-only key；scalar/string-list/URL/initial-payload 入口走缓存，allInOne element/collection 入口绕过缓存。新增 parser 2 项、dispatcher 1 项测试，覆盖精确键、content flag 不入键、sticky mode hit/miss 与 getElement uncached 分派。测试源码计数：parser 21、dispatcher 63、collection pipeline 24。未运行 Gradle/单测/CI。
+
 - **验证边界：** 已对照固定上游缓存实现，确认 parser/session 与 dispatcher/initial-payload 缓存入口及回归测试源码；未运行 Gradle/单测/CI/APK。未启动/取消 CI，未修改 workflow，未使用服务器；原版 APK/数据只读。
 
 ## 2026-12-12 第二阶段 AnalyzeRule JS/WebJS dual matcher semantics（0963）
 
 - **0963（AnalyzeRule JS/WebJS 双阶段扫描、重叠与空脚本边界）：** 对照固定上游 `AppPattern.JS_PATTERN` / `WebJS_PATTERN` 与 `AnalyzeRule.splitSourceRule`：先完整扫描 JS pattern，再独立扫描 WebJS pattern；不是按字符位置统一排序。`@js:` 分支贪婪捕获至规则末尾，因此第二轮 WebJS 仍可能从已被 JS 捕获的文本中再次命中，产生重叠/非时间顺序的段；WebJS 至少需要 5 个字符；空 `<js></js>` 和尾部 `@js:` 都会产生空 JS 段。当前 parser 已保留上游双 matcher 顺序和正则，未改生产解析代码；新增 3 项 parser 测试覆盖 greedy overlap、WebJS 第二轮晚于后续 JS 的顺序、空脚本与 4/5 字符门槛；新增 scalar dispatcher 与 collection pipeline 各 1 项集成测试，确认重叠分段的回调顺序及输入传递。测试源码计数：parser 19、dispatcher 62、collection pipeline 24。未运行 Gradle/单测/CI，不能视为通过。
+
 - **验证边界：** 已核对固定上游 pattern 与 parser 实现，并新增 parser/scalar/collection 测试源码；未运行 Gradle/单测/CI/APK。未启动/取消 CI，未修改 workflow，未使用服务器；原版 APK/数据只读。
 
 ## 2026-12-12 第二阶段 AnalyzeRule `isRegex` 跨 dispatcher 调用状态回归（0962）
@@ -60,8 +68,8 @@
 
 - **第一阶段（官方上游模型与无损序列化）：已正式验收通过。** Run #32 attempt 2（Actions ID `48662230003`，SHA `20d20e29afc6af4f02b56c44b626ce83705cb668`）完整成功；artifact XML 核验集成契约 524/524、Room JVM 15/15、Android Room Instrumentation 65/65，均 0 failures/errors/skipped；固定 Rhino artifact/扩展源码校验、KSP/schema export、Instrumentation 编译成功，生成 `LegadoCoreDatabase/1.json`。Run #31 也在前一修复 SHA `8b4d32b` 通过；Run #32 证明后续嵌套 ReadConfig typed/raw 同步修复也通过。
 
-- 当前主线：补齐 Legado 核心，严格按六阶段顺序推进；当前为第 2 阶段 AnalyzeRule / AnalyzeUrl。第三类登记至 0966（0601–0966 共 366 条）。0963 对齐 JS/WebJS 双阶段扫描与重叠命中；0964 对齐 AnalyzeRule stringRuleCache 精确键和 sticky 状态缓存；0965 发现缓存 SourceRule 重复 makeUpRule 时 replacement 字段残留差异；0966 已补 per-SourceRule sticky replacement state。0921 补齐 scalar HTML entity unescape；0922 补齐 AnalyzeUrl type 二进制响应、原始 response bytes 保留与 base64 data URI 内联解码；0923 修正 type+HEAD 请求方法；0924 补齐 dnsIp/resolveIp 的 IPv4/IPv6 literal 列表与主机限定 DNS；0925 消费书源专用 proxy header；0926 实现 HTTP/SOCKS4/SOCKS5 proxy config、HTTP 407 Basic 与 SOCKS5 RFC1929 认证、proxy+dnsIp 互斥；0933 对齐上游 SSL downgrade/trust-all TLS、Cookie domain-global/session/persistent/explicit-header merge、CookieJar marker、redirect response cookie capture、4096 字符裁剪、CookieStore set/replace/remove 语义和 proxy client 跨 source 缓存，并迁移旧 source-scoped cookie 偏好；0934 修正 redirect 两开关耦合、proxy cache key 与 CookieJar 读取/保存门禁残留；0935 补齐非 URL source-key CookieStore namespace；0936 对齐 XML response prolog/bodyJs 分支；0937 对齐默认 HTTP headers 与 User-Agent null sentinel；0938 接入 AppConfig.userAgent 持久化和上游默认值；0940 对齐响应 BOM/HTTP charset/HTML meta/ICU 检测顺序；0941 修正 `escape` 与空 charset 的 factory 校验；0942 以固定上游 ICU detector 替换 Android ICU 近似实现，并确认 encodedQuery/encodedForm safe set 一致。新增 Cookie/TLS/transport/app 回归测试源码；第二阶段测试源码均未执行。第二阶段所有测试源码仍未执行，不能视为通过；生产 Rhino/WebView/BaseSource 仍按阶段门禁延后。
-- main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取。第三类登记范围 0601–0966，共 366 条；第一阶段已通过 Run #32 attempt 2 正式验收，第二阶段 SourceRule parser、静态 selector dispatcher、collection-root、组合分支、动态预处理及受控执行链已登记，详见最新日期记录。
+- 当前主线：补齐 Legado 核心，严格按六阶段顺序推进；当前为第 2 阶段 AnalyzeRule / AnalyzeUrl。第三类登记至 0967（0601–0967 共 367 条）。0963 对齐 JS/WebJS 双阶段扫描与重叠命中；0964 对齐 AnalyzeRule stringRuleCache 精确键和 sticky 状态缓存；0965 发现缓存 SourceRule 重复 makeUpRule 时 replacement 字段残留差异；0966 已补 per-SourceRule sticky replacement state。0921 补齐 scalar HTML entity unescape；0922 补齐 AnalyzeUrl type 二进制响应、原始 response bytes 保留与 base64 data URI 内联解码；0923 修正 type+HEAD 请求方法；0924 补齐 dnsIp/resolveIp 的 IPv4/IPv6 literal 列表与主机限定 DNS；0925 消费书源专用 proxy header；0926 实现 HTTP/SOCKS4/SOCKS5 proxy config、HTTP 407 Basic 与 SOCKS5 RFC1929 认证、proxy+dnsIp 互斥；0933 对齐上游 SSL downgrade/trust-all TLS、Cookie domain-global/session/persistent/explicit-header merge、CookieJar marker、redirect response cookie capture、4096 字符裁剪、CookieStore set/replace/remove 语义和 proxy client 跨 source 缓存，并迁移旧 source-scoped cookie 偏好；0934 修正 redirect 两开关耦合、proxy cache key 与 CookieJar 读取/保存门禁残留；0935 补齐非 URL source-key CookieStore namespace；0936 对齐 XML response prolog/bodyJs 分支；0937 对齐默认 HTTP headers 与 User-Agent null sentinel；0938 接入 AppConfig.userAgent 持久化和上游默认值；0940 对齐响应 BOM/HTTP charset/HTML meta/ICU 检测顺序；0941 修正 `escape` 与空 charset 的 factory 校验；0942 以固定上游 ICU detector 替换 Android ICU 近似实现，并确认 encodedQuery/encodedForm safe set 一致。新增 Cookie/TLS/transport/app 回归测试源码；第二阶段测试源码均未执行。第二阶段所有测试源码仍未执行，不能视为通过；生产 Rhino/WebView/BaseSource 仍按阶段门禁延后。
+- main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取。第三类登记范围 0601–0967，共 367 条；第一阶段已通过 Run #32 attempt 2 正式验收，第二阶段 SourceRule parser、静态 selector dispatcher、collection-root、组合分支、动态预处理及受控执行链已登记，详见最新日期记录。
 - 0704 nested AJAX child bindings 已实现：source-specific jsLib/crypto shared scope、每阶段独立 child ScriptBindings、source shared-global handle、调用者 lexical/rule-scope 隔离、jsLib hash 失效处理及 timeout-bound initialization。仍未 Gradle 编译/执行。
 - Run #5362（ID `48439854707`）失败于 app:compileDebugKotlin，实际 bounded Rhino host tests 未执行；已修复 EngineResult import 和 resolved.js smart cast，但修复后尚未重新验证。APK/live probes skipped。
 - Run #85（Actions ID `48827754610`，SHA `6660efb2`）最新 Stage 1 运行失败于 `integration-contract:compileKotlin`；两个错误为 dispatcher 空规则分支泛型不匹配及 XPathRuleEvaluator 缺少 Jsoup `Tag` 导入。当前 main 已修复这两处，但未重新编译/验证；集成测试及后续 Rhino/KSP/Room/Instrumentation 步骤均未执行。
