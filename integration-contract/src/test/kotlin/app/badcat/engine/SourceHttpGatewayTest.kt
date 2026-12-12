@@ -555,6 +555,7 @@ class SourceHttpGatewayTest {
                 EngineResult.Success(original)
         }
         var bodyJsCalls = 0
+        var bodyJsInput: String? = null
         val evaluator = object : LegadoEmbeddedScriptEvaluator {
             override suspend fun evaluate(script: String, key: String, page: Int): EngineResult<Any?> =
                 EngineResult.Success(null)
@@ -566,7 +567,7 @@ class SourceHttpGatewayTest {
                 result: String,
             ): EngineResult<Any?> {
                 bodyJsCalls += 1
-                assertEquals("<?xml version=\\"1.0\\"?>  <feed/>", result)
+                bodyJsInput = result
                 return EngineResult.Success(null)
             }
         }
@@ -598,6 +599,7 @@ class SourceHttpGatewayTest {
             ),
         ).value
         assertEquals(1, bodyJsCalls)
+        assertEquals("<?xml version=\\"1.0\\"?><feed/>", bodyJsInput)
         assertEquals("null", transformed.body)
         assertEquals(206, transformed.statusCode)
         assertEquals("https://cdn.example/final-feed", transformed.finalUrl)
