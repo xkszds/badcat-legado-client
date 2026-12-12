@@ -51,6 +51,12 @@ data class SourceHttpRequest(
     val injectDefaultUserAgentBeforeHeaders: Boolean? = null,
     /** Explicit AnalyzeUrl headerMapF replaces BaseSource headers and suppresses saved login headers. */
     val bypassLoginHeaders: Boolean = false,
+    /** Null preserves legacy behavior for direct transport callers; factory requests carry the upstream same-site decision. */
+    val loginHeaderEligible: Boolean? = null,
+    /** BaseSource headers before saved login headers and URL-option headers are applied. */
+    val baseHeaders: Map<String, String>? = null,
+    /** URL-option headers, retained separately so they override login headers by exact key. */
+    val urlOptionHeaders: Map<String, String> = emptyMap(),
 )
 
 data class SourceHttpResponse(
