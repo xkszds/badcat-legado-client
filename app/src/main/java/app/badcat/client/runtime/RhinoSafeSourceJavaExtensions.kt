@@ -43,8 +43,8 @@ class RhinoSafeSourceJavaExtensions(
         if (method.equals("GET", true) && body == null) httpGet(url, headers)
         else throw UnsupportedOperationException("java.$method HTTP transport is unavailable")
     },
-    private val httpRequestWithHeaderOverride: (String, Map<String, String>) -> SourceHttpResponse = { url, headers ->
-        httpRequest("GET", url, null, headers)
+    private val httpRequestWithHeaderOverride: (String, Map<String, String>) -> SourceHttpResponse = { _, _ ->
+        throw UnsupportedOperationException("java.connect headerMapF override is not connected to the source HTTP transport")
     },
     private val ruleStringReader: (String) -> String = { "" },
     private val ruleStringReaderWithContent: (String, String) -> String = { rule, _ -> ruleStringReader(rule) },
