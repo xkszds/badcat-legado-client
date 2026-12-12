@@ -560,4 +560,21 @@ class CssRuleEvaluatorTest {
         )
     }
 
+
+    @Test
+    fun legacyRootMarkerTrimsRepeatedAtAndAsciiWhitespace() {
+        val expected = CssRuleEvaluator.evaluate(document, "div.book@text")
+        val repeated = CssRuleEvaluator.evaluate(document, "@@@ div.book@text")
+        val spaced = CssRuleEvaluator.evaluate(document, "@ \\t div.book@text")
+
+        assertEquals(
+            assertIs<EngineResult.Success<List<String>>>(expected).value,
+            assertIs<EngineResult.Success<List<String>>>(repeated).value,
+        )
+        assertEquals(
+            assertIs<EngineResult.Success<List<String>>>(expected).value,
+            assertIs<EngineResult.Success<List<String>>>(spaced).value,
+        )
+    }
+
 }
