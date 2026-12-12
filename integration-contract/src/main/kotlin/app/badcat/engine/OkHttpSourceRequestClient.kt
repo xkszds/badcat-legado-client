@@ -17,7 +17,6 @@ import java.net.InetSocketAddress
 import java.net.Proxy
 import java.io.ByteArrayOutputStream
 import java.io.IOException
-import java.nio.charset.Charset
 import java.nio.charset.StandardCharsets
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
@@ -42,6 +41,8 @@ class OkHttpSourceRequestClient(
     private val cookieJarProvider: (() -> LegadoCookieStoreJar)? = null,
     /** Optional live AppConfig.userAgent provider; null leaves OkHttp's own fallback in place. */
     private val defaultUserAgentProvider: (() -> String?)? = null,
+    /** Android host supplies ICU-compatible fallback charset detection. */
+    private val responseCharsetDetector: ((ByteArray) -> String?)? = null,
 ) : SourceRequestClient {
 
     /** Internal observation hook for deterministic transport lifecycle tests. */
@@ -116,7 +117,7 @@ class OkHttpSourceRequestClient(
             builder.method(method, bodyForMethod)
 
             var attempt = 0
-            var parsed = awaitResponse(client.newCall(builder.build()), request.responseCharset, request.type != null)
+            var parsed = awaitResponse(client.newCall(builder.build()), request.type != null)
             while (attempt < request.retryCount && shouldRetryHttpResponse(parsed.statusCode)) {
                 // Legado retries completed non-success, non-redirect responses only.
                 // awaitResponse consumes and closes each response before this loop retries.
@@ -296,7 +297,6 @@ class OkHttpSourceRequestClient(
      */
     private suspend fun awaitResponse(
         call: okhttp3.Call,
-        responseCharset: String?,
         encodeBodyAsHex: Boolean,
     ): SourceHttpResponse = suspendCancellableCoroutine { continuation ->
         continuation.invokeOnCancellation { call.cancel() }
@@ -311,7 +311,7 @@ class OkHttpSourceRequestClient(
                     return
                 }
                 try {
-                    val parsed = response.use { readResponse(it, responseCharset, encodeBodyAsHex) }
+                    val parsed = response.use { readResponse(it, encodeBodyAsHex) }
                     if (continuation.isActive) continuation.resume(parsed)
                 } catch (failure: Exception) {
                     if (continuation.isActive) continuation.resumeWithException(failure)
@@ -320,7 +320,7 @@ class OkHttpSourceRequestClient(
         })
     }
 
-    private fun readResponse(response: Response, responseCharset: String?, encodeBodyAsHex: Boolean): SourceHttpResponse {
+    private fun readResponse(response: Response, encodeBodyAsHex: Boolean): SourceHttpResponse {
         val responseBody = response.body
         val bytes = responseBody?.byteStream()?.use { input ->
             val output = ByteArrayOutputStream()
@@ -340,12 +340,11 @@ class OkHttpSourceRequestClient(
         val bodyText = if (encodeBodyAsHex) {
             bytes.toLowerHex()
         } else {
-            val charset: Charset = responseCharset
-                ?.takeUnless { it.equals("escape", ignoreCase = true) }
-                ?.let { Charset.forName(it) }
-                ?: responseBody?.contentType()?.charset(StandardCharsets.UTF_8)
-                ?: StandardCharsets.UTF_8
-            String(bytes, charset)
+            LegadoResponseTextDecoder.decode(
+                bytes = bytes,
+                contentTypeCharset = responseBody?.contentType()?.charset()?.name(),
+                charsetDetector = responseCharsetDetector,
+            )
         }
         val headerMap = response.headers.names().associateWith { name ->
             response.headers.values(name)
