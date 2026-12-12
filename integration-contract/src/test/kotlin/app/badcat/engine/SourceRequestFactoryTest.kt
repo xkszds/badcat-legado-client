@@ -87,6 +87,62 @@ class SourceRequestFactoryTest {
     }
 
     @Test
+    fun explicitHeaderMapOverrideReplacesSourceHeadersAndSuppressesDefaultUserAgent() {
+        val request = assertIs<EngineResult.Success<SourceHttpRequest>>(
+            SourceRequestFactory.create(
+                source(header = """{"Authorization":"source","X-Source":"keep-out"}"""),
+                "https://reader.example/search",
+                headers = mapOf("X-Explicit" to "only"),
+                headerMapOverride = true,
+            ),
+        ).value
+
+        assertEquals(mapOf("X-Explicit" to "only"), request.headers)
+        assertEquals(false, request.injectDefaultUserAgentBeforeHeaders)
+        assertEquals(true, request.bypassLoginHeaders)
+    }
+
+    @Test
+    fun emptyExplicitHeaderMapClearsSourceHeadersAndProxy() {
+        val request = assertIs<EngineResult.Success<SourceHttpRequest>>(
+            SourceRequestFactory.create(
+                source(header = """{"Authorization":"source","proxy":"http://proxy.example:8080"}"""),
+                "https://reader.example/search",
+                headers = emptyMap(),
+                headerMapOverride = true,
+            ),
+        ).value
+
+        assertTrue(request.headers.isEmpty())
+        assertEquals(null, request.proxy)
+        assertEquals(true, request.bypassLoginHeaders)
+    }
+
+    @Test
+    fun explicitHeaderMapProxyIsExtractedButUrlOptionProxyRemainsAnHttpHeader() {
+        val override = assertIs<EngineResult.Success<SourceHttpRequest>>(
+            SourceRequestFactory.create(
+                source(header = """{"proxy":"http://source-proxy.example:8080"}"""),
+                "https://reader.example/search",
+                headers = mapOf("proxy" to "http://explicit-proxy.example:8081"),
+                headerMapOverride = true,
+            ),
+        ).value
+        assertEquals("http://explicit-proxy.example:8081", override.proxy?.endpoint)
+        assertEquals(false, override.headers.containsKey("proxy"))
+
+        val urlOption = assertIs<EngineResult.Success<SourceHttpRequest>>(
+            SourceRequestFactory.create(
+                source(header = """{"proxy":"http://source-proxy.example:8080"}"""),
+                "https://reader.example/search",
+                headers = mapOf("proxy" to "ordinary-header"),
+            ),
+        ).value
+        assertEquals("http://source-proxy.example:8080", urlOption.proxy?.endpoint)
+        assertEquals("ordinary-header", urlOption.headers["proxy"])
+    }
+
+    @Test
     fun cookieJarCanBeDisabledAndMethodIsNormalized() {
         val result = SourceRequestFactory.create(
             source = source(cookieJar = false),
