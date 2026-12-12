@@ -182,7 +182,7 @@ class LegadoInitialPayloadTest {
                 assertSame(raw, actual)
                 propertyLookups++
                 assertEquals("items", key)
-                EngineResult.Success(listOf("first"))
+                EngineResult.Success(listOf("/first", "/second", "/first"))
             },
             evaluateJsonPath = { _, _ -> EngineResult.Success(null) },
         )
@@ -200,7 +200,7 @@ class LegadoInitialPayloadTest {
         )
 
         assertEquals(
-            listOf("https://reader.example/first"),
+            listOf("https://reader.example/first", "https://reader.example/second"),
             assertIs<EngineResult.Success<List<String>?>>(result).value,
         )
         assertEquals(1, propertyLookups)
