@@ -35,6 +35,14 @@
 - **验证边界：** GitHub 源码审查、固定上游对照、修改及回读；未运行 Gradle/单测/CI/APK，未启动/取消 CI，未修改 workflow，未使用服务器；原版 APK/数据只读。
 - **下一步：** 0981 继续对齐 AnalyzeUrl `@js`、内嵌 `{{...}}`、URL-option `js` 的执行顺序、result/baseUrl 绑定与 page token 时序。
 
+## 2026-12-12 第二阶段 AnalyzeUrl URL-template entry semantics（0980）
+
+- **0980（AnalyzeUrl 与 AnalyzeRule 模板边界）：** 固定上游 AnalyzeUrl.replaceKeyPageJs 在所有 AnalyzeUrl URL 请求上把 {{...}} 作为 JavaScript 执行；JSONPath 模板展开属于上游 AnalyzeRule/parser 阶段，不应在 gateway 将 URL 字符串作为 JSON 文档再次解析。
+- **实现：** SourceHttpGateway 与 LegadoEmbeddedRuleTemplate 的 evaluator overload 默认关闭 resolveJsonPathUrlTemplates；SourceSearchService/SourceExploreService 原本已关闭，SourceBookDetailService、SourceTocService、SourceChapterContentService 现在也显式关闭。Parser 使用的 source+runtime overload 仍保留 JSONPath 扩展，以便在拿到上游 result body 时先处理 bookList/bookInfo/TOC/content 字段。
+- **回归源码：** 新增 SourceHttpGatewayTest.defaultAnalyzeUrlDoubleBraceExpressionsUseJavaScriptNotJsonPath，SourceHttpGatewayTest 当前24项，未执行。
+- **验证边界：** 固定上游源码对照、GitHub 修改与回读；未运行 Gradle/单测/CI/APK，未启动/取消 CI，未修改 workflow，未使用服务器；原版 APK/数据只读。测试源码不等于通过。
+- **下一步：** 0981 核对 collection-root getElements 多段 SourceRule 的 @put/makeUpRule token、replacement suffix、raw payload、typed selector 输出与错误/取消顺序，按固定上游补齐真实缺口。
+
 ## 2026-12-12 第二阶段 AnalyzeUrl URL reference resolution parity（0979）
 
 - **0979（固定上游 URL 解析语义）：** 对照 pinned NetworkUtils.getAbsoluteURL/getBaseUrl，新建 LegadoAnalyzeUrlAddressResolver，按 java.net.URL 的 reference resolution 实现 absolute HTTP(S)、base64 data URL、javascript 特殊返回、relative path、query-only、fragment-only、invalid base fallback 及 base origin 提取。LegadoUrlResolver 不再将 URL parsing 与 HTTP transport policy 混为一体；data URL 即使缺 type 也先保留解析结果，type/base64 约束由 request factory 执行。
@@ -57,7 +65,7 @@
 - **URL 编码时序：** resolver 保留 URI-safe `url` 与绝对化后 raw-query `urlForScript`；request factory 现在优先消费 raw-query URL，使 URL-option JS 后的 query/form 只经过一次 charset 编码。JS 返回非 null 时 gateway 清空旧 raw-query 输入并使用脚本返回 URL，仍由 factory 编码一次。此举避免 `escape` 的 `%uXXXX` 再次被百分号转义，同时维持普通 charset 的 already-encoded 语义。
 - **过时测试修正：** 删除“DNS/resolveIp/type 尚不支持”的错误断言；这些选项已在当前 main 分别由 0922/0924 实现。保留既有 DNS alias 矩阵，新增 binary type 解析断言；新增 resolver→factory `escape` 单次编码测试。测试源码计数：`LegadoUrlResolverTest` 37 项、`SourceRequestFactoryTest` 31 项。
 - **验证边界：** 仅固定上游源码对照、GitHub 源码修改与回读；未运行 Gradle/单测/CI/APK，未启动/取消 CI，未修改 workflow，未使用服务器；原版 APK/数据只读。测试源码不等于通过。
-- **下一步：** 0980 审计所有 SourceHttpGateway 调用方的 URL 预处理模式，确认 AnalyzeUrl 的 {{...}} JavaScript 语义与非搜索字段 JSONPath/SourceRule 扩展只在正确入口启用。
+- **下一步：** 0981 核对 collection-root getElements 多段 SourceRule 的 @put/makeUpRule token、replacement suffix、raw payload、typed selector 输出与错误/取消顺序。
 
 ## 2026-12-12 第二阶段书源规则字段投影去重（0976）
 
@@ -65,7 +73,7 @@
 - **回归源码：** 新增 `SourceRuleResolverTest.projectsOnlyStringValuedFieldsFromImportedRuleJson`，覆盖 string、number、boolean、nested object、null 混合字段。该测试文件当前 7 项，未执行。
 - **URL 差异审计：** `LegadoAnalyzeRuleUrl.getAbsoluteUrl` 对齐 pinned upstream `NetworkUtils.getAbsoluteURL`，保留相对路径、data/javascript 和解析失败的宽松返回；`WebUrlResolver` 用于不可信链接的请求目的地校验，限制为无凭据 HTTP(S)。两者目的与接受范围不同，明确保留，不机械合并。SelectorRuleEvaluator 的 type switch 也继续作为基础 selector facade，不替代 SourceRule mode-specific dispatcher。
 - **验证边界：** 仅源码审查、修改与 GitHub 回读；未运行 Gradle/单测/CI/APK，未启动/取消 CI，未修改 workflow，未使用服务器；原版 APK/数据只读。全仓库重复逻辑审查仍未完成。
-- **当前优先级：** 用户已明确停止重复代码审查/去重，继续完成第二阶段 AnalyzeRule/AnalyzeUrl。0977 修正 escape charset 与 query 单次编码；0978 补齐 URL-option js/bodyJs 的 resolved baseUrl 生命周期；0979 对齐固定上游 URL reference resolution 并分离 transport gate；下一步 0980 审计各 gateway 调用方 URL 模式。
+- **当前优先级：** 用户已明确停止重复代码审查/去重，继续完成第二阶段 AnalyzeRule/AnalyzeUrl。0977 修正 escape charset；0978 补齐 resolved baseUrl 脚本上下文；0979 对齐 URL reference resolution；0980 校准所有 gateway URL-template 入口；下一步 0981 审计 collection-root getElements 多段执行语义。
 
 ## 2026-12-12 第二阶段组合表达式 reducer 去重（0975）
 
