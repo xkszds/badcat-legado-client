@@ -41,8 +41,13 @@ interface LegadoSourceRuleContext {
      * contentIsJson) before an @put callback. The host must retrieve/execute the
      * parsed value from this same session, preserving the shared cache key space.
      *
-     * @put receives the original document content; nested {{rule}} receives the
-     * current stage content. Cancellation must propagate unchanged.
+     * Both @put and nested {{rule}} use the original AnalyzeRule content:
+     * upstream makeUpRule calls getString(ruleList) without mContent. That nested
+     * getString uses its defaults isUrl=false and unescape=true, so the callback
+     * must return the nested string after its own HTML4 unescape and must not
+     * absolutize it as a URL. The outer getString then performs its own final
+     * unescape (and, only for an outer URL call, URL resolution). Cancellation
+     * must propagate unchanged.
      */
     fun evaluateNestedRule(rule: String, content: Any?): EngineResult<String>
     fun evaluateJavaScript(script: String, content: Any?): EngineResult<String>
