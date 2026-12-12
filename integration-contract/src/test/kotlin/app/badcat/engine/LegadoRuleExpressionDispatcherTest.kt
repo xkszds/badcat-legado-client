@@ -1628,4 +1628,31 @@ class LegadoRuleExpressionDispatcherTest {
         assertEquals("put-value", context.variables["saved"])
     }
 
+    @Test
+    fun nestedGetStringUnescapesBeforeOuterScalarStringUnescape() {
+        val observed = mutableListOf<Pair<String, Any?>>()
+        val context = object : SourceRuleContext() {
+            override fun evaluateNestedRule(rule: String, content: Any?): EngineResult<String> {
+                observed += rule to content
+                // Nested getString(ruleList) defaults to isUrl=false, unescape=true.
+                return EngineResult.Success(LegadoAnalyzeRuleUrl.unescapeHtml4("&amp;lt;"))
+            }
+        }
+        val document = SourceDocument(
+            url = "https://reader.example/",
+            body = "<main><span>value</span></main>",
+        )
+
+        val result = LegadoRuleExpressionDispatcher.evaluateSourceRuleString(
+            document,
+            "{{@XPath: //span}}",
+            context,
+        )
+
+        // The nested getString returns &lt; after its own unescape; outer getString
+        // performs its separate final unescape and therefore returns <.
+        assertEquals("<", assertIs<EngineResult.Success<String>>(result).value)
+        assertEquals(listOf("@XPath: //span" to document.body), observed)
+    }
+
 }
