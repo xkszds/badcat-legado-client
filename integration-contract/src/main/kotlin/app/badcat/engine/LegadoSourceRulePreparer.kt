@@ -32,15 +32,17 @@ interface LegadoSourceRuleContext {
      */
     fun putVariable(name: String, value: String)
     /**
-     * The host's nested-rule implementation should obtain its parsed SourceRule list
-     * through sourceRuleParserSession.getOrCreateSingleSourceRule(rule, contentIsJson)
-     * so it shares the pinned stringRuleCache key space and 16-entry insertion rule.
-     * Do not assume the returned list has one item: if splitSourceRuleCacheString
-     * populated the same key first, upstream getString(ruleList) reuses that full
-     * multi-stage list and evaluates every stage in order.
-     * The content argument is the AnalyzeRule's original content (the default
-     * getString(ruleList) scope), not the current intermediate stage result. The
-     * callback must return the nested getString result after its own replacement.
+     * Evaluate a nested SourceRule as upstream getString(rule, content): recursively
+     * apply its own @put/makeUpRule/replacement and return the final nested string
+     * before the outer SourceRule applies its replacement suffix.
+     *
+     * The preparer primes getOrCreateSingleSourceRule(rule, contentIsJson) before a
+     * nested {{rule}} callback, and primes splitSourceRuleCacheString(valueRule,
+     * contentIsJson) before an @put callback. The host must retrieve/execute the
+     * parsed value from this same session, preserving the shared cache key space.
+     *
+     * @put receives the original document content; nested {{rule}} receives the
+     * current stage content. Cancellation must propagate unchanged.
      */
     fun evaluateNestedRule(rule: String, content: Any?): EngineResult<String>
     fun evaluateJavaScript(script: String, content: Any?): EngineResult<String>
