@@ -523,7 +523,7 @@ class LegadoUrlResolverTest {
     }
 
     @Test
-    fun base64DataUriRequiresTypeAndCanResolveWithoutHttpBaseUrl() {
+    fun preservesBase64DataUriAndDefersTypeGateToTransport() {
         val dataUri = "data:image/png;base64,AAECAw=="
         val resolved = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
             LegadoUrlResolver.resolve(
