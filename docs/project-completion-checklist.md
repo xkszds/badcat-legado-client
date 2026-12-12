@@ -4,13 +4,21 @@
 
 ## 快速状态摘要（每次先读本节；历史记录按需打开）
 
-- 当前主线：第 2 阶段 AnalyzeRule / AnalyzeUrl；第三类登记至 0974（0601–0974 共 374 条）。第一阶段正式验收通过；第二阶段新增源码/测试尚未执行，不能视为通过。0963–0973 的 SourceRule parser/session、nested cache/replacement、scalar/URL-list 完整链仍以当前 main 为准；0974 已核对并统一 initial-payload NativeObject/LinkedTreeMap 快捷路径中的重复首规则解析与 NativeObject prepare/dispatch，并新增4项回归测试源码。生产 Rhino/WebView/BaseSource 仍延后至第三阶段。
+- 当前主线：第 2 阶段 AnalyzeRule / AnalyzeUrl；第三类登记至 0975（0601–0975 共 375 条）。第一阶段正式验收通过；第二阶段新增源码/测试尚未执行，不能视为通过。0963–0973 的 SourceRule parser/session、nested cache/replacement、scalar/URL-list 完整链仍以当前 main 为准；0974 已核对并统一 initial-payload NativeObject/LinkedTreeMap 快捷路径中的重复首规则解析与 NativeObject prepare/dispatch，并新增4项回归测试源码；0975 已将 dispatcher 内重复的递归组合/错误传播 reducer 收敛到 RuleCombinationEvaluator，保留 leaf-level regex fallback 和 leading-colon 模式。新增2项回归测试源码。生产 Rhino/WebView/BaseSource 仍延后至第三阶段。
 
 - 当前主线补充：0971 已核对 nested getString(ruleList) 默认 isUrl=false/unescape=true；nested 结果先自身 HTML4 unescape、保持相对 URL；outer string/URL 再各自完成最终 unescape，outer URL 最后才做 baseUrl/redirectUrl 处理。已修正 KDoc 并新增2项测试源码；未运行 Gradle/单测/CI。
 
 - 当前主线补充：0972 已将 context-enabled outer scalar URL 接入完整 SourceRule 链；Default URL selector 使用 getString0 首项语义，XPath/JSON 保持 getString 合并语义；无 context 的 static URL 路径也按 SourceRule mode 区分首项与合并；nested 仍使用默认非 URL/unescape 行为，outer 最后解码和 URL 归一化。新增4项 dispatcher 测试源码（累计70项），未运行 Gradle/单测/CI。
 
 - 当前主线补充：0973 已将 context-enabled getStringList(isUrl=true) 接入完整多段 SourceRule pipeline，按上游顺序执行 @put、makeUpRule（@get/nested/JS 插值）、selector/JS/WebJS；每段后对 List 每项或标量 String 应用 replacement。最终 String 按换行拆分，最后才按 redirectUrl 绝对化、过滤空结果并按首次出现顺序去重；不做 HTML4 unescape、不回退 baseUrl。无 context static path 和 initial-payload 快捷分支保持独立，collection-root getElements 不调用 makeUpRule/replacement。新增5项 dispatcher 测试源码（累计75项），未运行 Gradle/单测/CI。
+
+## 2026-12-12 第二阶段组合表达式 reducer 去重（0975）
+
+- **0975（dispatcher 组合表达式递归 reducer 去重）：** 对照当前 main 的 `RuleCombinationEvaluator.evaluateNestedResult` 与 `LegadoRuleExpressionDispatcher`，确认 `evaluateCombined` 和 `evaluateCollectionBranches` 各自重复实现了 top-level operator 递归、`||` fallback、`&&` flatten、`%%` interleave 以及 Failure 传播。现将两条 dispatcher 路径统一委托共享 result-aware reducer，并为其增加 `allowLeadingColonRegex` 参数，递归时持续透传给 tokenizer；集合路径仍在 leaf callback 保留 selector-first、失败后再尝试 unprefixed regex 的既有策略。此收敛也修正空组合分支：按 RuleAnalyzer 已确认语义作为空结果跳过，不再把空 selector 送入 evaluator。没有合并 `evaluateNested`（List-only、无 Failure contract）与 `evaluateNestedResult`，两者职责不同。
+- **回归源码：** 新增 `RuleCombinationEvaluatorTest.resultAwareEvaluatorPropagatesLeadingColonRegexModeAcrossNestedBranches` 与 `LegadoRuleExpressionDispatcherTest.collectionCombinationSkipsEmptyBranchesThroughSharedResultReducer`。仅源码静态检查和 GitHub 回读；未运行 Gradle、单元测试、CI 或 APK，不构成通过证据。
+- **保留差异：** collection regex fallback 属于 leaf dispatch，不移入通用组合 reducer；List-only reducer 与 result-aware reducer 的错误传播语义不同，暂不合并。全仓库重复逻辑审查仍未完成。
+- **验证边界：** 未启动/取消 CI，未修改 workflow，未构建 APK，未使用服务器；原版 APK/数据只读。
+- **下一步：** 0976 审查 AnalyzeUrl URL 归一化与 selector adapter 的跨模块重复候选；区分 pinned upstream 的宽松 URL 解析与请求目的地安全校验，不因代码相似而错误合并。
 
 ## 2026-12-12 第二阶段 getStringList URL full SourceRule chain parity（0973）
 
