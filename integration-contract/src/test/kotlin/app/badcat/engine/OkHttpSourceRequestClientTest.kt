@@ -1435,4 +1435,104 @@ class OkHttpSourceRequestClientTest {
         }
     }
 
+
+    @Test
+    fun upstreamDefaultHeadersAreAppendedAndNullUserAgentSentinelIsRemoved() = runBlocking {
+        val server = ServerSocket(0)
+        server.soTimeout = 5_000
+        val captured = AtomicReference<Map<String, List<String>>>(emptyMap())
+        val serverThread = thread(isDaemon = true) {
+            server.accept().use { socket ->
+                val reader = socket.getInputStream().bufferedReader(StandardCharsets.ISO_8859_1)
+                val headers = linkedMapOf<String, MutableList<String>>()
+                while (true) {
+                    val line = reader.readLine() ?: break
+                    if (line.isEmpty()) break
+                    val separator = line.indexOf(':')
+                    if (separator > 0) {
+                        headers.getOrPut(line.substring(0, separator).lowercase()) { mutableListOf() }
+                            .add(line.substring(separator + 1).trim())
+                    }
+                }
+                captured.set(headers)
+                socket.getOutputStream().write(
+                    "HTTP/1.1 200 OK\\r\\nContent-Length: 2\\r\\nConnection: close\\r\\n\\r\\nok"
+                        .toByteArray(StandardCharsets.ISO_8859_1),
+                )
+            }
+        }
+        try {
+            val result = OkHttpSourceRequestClient().execute(
+                SourceHttpRequest(
+                    sourceId = "default-header-fixture",
+                    url = "http://127.0.0.1:${server.localPort}/",
+                    headers = mapOf("User-Agent" to "null"),
+                    useCookieJar = false,
+                ),
+            )
+            assertIs<EngineResult.Success<SourceHttpResponse>>(result)
+            serverThread.join(5_000)
+            val headers = captured.get()
+            assertTrue(headers["keep-alive"].orEmpty().contains("300"))
+            assertTrue(headers["connection"].orEmpty().any { it.equals("Keep-Alive", true) })
+            assertTrue(headers["cache-control"].orEmpty().any { it.equals("no-cache", true) })
+            assertTrue(headers["user-agent"].orEmpty().none { it == "null" })
+        } finally {
+            server.close()
+            serverThread.join(1_000)
+        }
+    }
+
+    @Test
+    fun injectedDefaultUserAgentIsUsedOnlyWhenSourceRequestHasNoUserAgent() = runBlocking {
+        val server = ServerSocket(0)
+        server.soTimeout = 5_000
+        val received = AtomicReference<String?>()
+        val serverThread = thread(isDaemon = true) {
+            repeat(2) { index ->
+                server.accept().use { socket ->
+                    val reader = socket.getInputStream().bufferedReader(StandardCharsets.ISO_8859_1)
+                    while (true) {
+                        val line = reader.readLine() ?: break
+                        if (line.isEmpty()) break
+                        if (line.startsWith("User-Agent:", true)) {
+                            received.set(line.substringAfter(':').trim())
+                        }
+                    }
+                    socket.getOutputStream().write(
+                        "HTTP/1.1 200 OK\\r\\nContent-Length: 2\\r\\nConnection: close\\r\\n\\r\\nok"
+                            .toByteArray(StandardCharsets.ISO_8859_1),
+                    )
+                }
+            }
+        }
+        try {
+            val client = OkHttpSourceRequestClient(defaultUserAgentProvider = { "Legado-Default-UA" })
+            val first = client.execute(
+                SourceHttpRequest(
+                    sourceId = "default-user-agent",
+                    url = "http://127.0.0.1:${server.localPort}/first",
+                    useCookieJar = false,
+                ),
+            )
+            assertIs<EngineResult.Success<SourceHttpResponse>>(first)
+            assertEquals("Legado-Default-UA", received.get())
+
+            val second = client.execute(
+                SourceHttpRequest(
+                    sourceId = "explicit-user-agent",
+                    url = "http://127.0.0.1:${server.localPort}/second",
+                    headers = mapOf("User-Agent" to "Source-UA"),
+                    useCookieJar = false,
+                ),
+            )
+            assertIs<EngineResult.Success<SourceHttpResponse>>(second)
+            assertEquals("Source-UA", received.get())
+            serverThread.join(5_000)
+        } finally {
+            server.close()
+            serverThread.join(1_000)
+        }
+    }
+
 }
