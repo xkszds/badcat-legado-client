@@ -6,7 +6,12 @@
 
 - 当前主线：第二阶段 AnalyzeRule / AnalyzeUrl；第三类登记至 0967（0601–0967 共367条）。第一阶段正式验收通过；第二阶段新增源码/测试尚未运行，不能视为通过。
 
-- 当前主线：第 2 阶段 AnalyzeRule / AnalyzeUrl；第三类登记至 0968（0601–0968 共 368 条）。0963 对齐 JS/WebJS 双阶段扫描；0964 对齐 stringRuleCache；0965 对齐 nested SourceRule 缓存共用；0966 补齐缓存 SourceRule replacement 字段跨调用持久化；0967 核实 nested cache 同 key 对象身份与16项门槛；0968 补 nested callback 对缓存 SourceRule 对象/多段列表、makeUpRule/putRule 预填缓存的测试。第一阶段正式验收已通过；第二阶段测试源码尚未执行，不能视为通过；生产 Rhino/WebView/BaseSource 仍延后至第三阶段。
+- 当前主线：第 2 阶段 AnalyzeRule / AnalyzeUrl；第三类登记至 0969（0601–0969 共 369 条）。0963 对齐 JS/WebJS 双阶段扫描；0964 对齐 stringRuleCache；0965 对齐 nested SourceRule 缓存共用；0966 补齐缓存 SourceRule replacement 字段跨调用持久化；0967 核实 nested cache 同 key 对象身份与16项门槛；0968 补 nested callback 对缓存 SourceRule 对象/多段列表、makeUpRule/putRule 预填缓存的测试；0969 修正 scalar prepare 的 contentIsJson 传递。第一阶段正式验收已通过；第二阶段测试源码尚未执行，不能视为通过；生产 Rhino/WebView/BaseSource 仍延后至第三阶段。
+
+## 2026-12-12 第二阶段 scalar contentIsJson propagation to SourceRule prepare（0969）
+
+- **0969（scalar getString 传递 contentIsJson 到 makeUpRule/@put nested cache）：** 修正 `evaluateSourceRuleString` 调用 `LegadoSourceRulePreparer.prepare` 时遗漏 `contentIsJson` 的差异；此前 outer SourceRule 在 JSON 内容下执行 `@put` 时，valueRule 的 `splitSourceRuleCacheString` 可能按 DEFAULT 而非 JSON mode 缓存，导致 nested host callback 看到错误模式。现将同一 JSON 标志传入 prepare，使 `@put` ordinary string cache 与 `{{rule}}` single-rule cache 都继承上游 `AnalyzeRule.isJSON`。新增 dispatcher 回归测试：JSON 文档中的 `@put` valueRule `items` 在 host callback 读取缓存时必须为 JSON mode，并确认变量写入与后续 scalar 结果。测试源码计数：parser 24、dispatcher 64、preparer 21、collection pipeline 24。未运行 Gradle/单测/CI。
+- **验证边界：** 已修改 scalar dispatcher 实现并新增1项回归测试源码；未运行 Gradle/单测/CI/APK。未启动/取消 CI，未修改 workflow，未使用服务器；原版 APK/数据只读。
 
 ## 2026-12-12 第二阶段 nested rule callback cache reuse（0968）
 
