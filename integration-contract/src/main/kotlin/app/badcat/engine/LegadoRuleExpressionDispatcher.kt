@@ -72,7 +72,7 @@ object LegadoRuleExpressionDispatcher {
             allowLeadingColonRegex = false,
             codeMode = root.mode == LegadoRuleMode.JSON,
         ) { branch ->
-            evaluateSourceRuleScalarBranch(
+            evaluateStaticSourceRuleScalarBranch(
                 document, branch, root.mode, contentIsJson,
                 allowInnerCssPrefix = false, forceCss = outerCss,
             )
@@ -270,7 +270,7 @@ object LegadoRuleExpressionDispatcher {
                             allowLeadingColonRegex = false,
                             codeMode = prepared.mode == LegadoRuleMode.JSON,
                         ) { branch ->
-                            evaluateSourceRuleScalarBranch(
+                            evaluateStaticSourceRuleScalarBranch(
                                 document.copy(body = current?.toString().orEmpty()),
                                 branch,
                                 prepared.mode,
@@ -1018,13 +1018,14 @@ object LegadoRuleExpressionDispatcher {
      * resolution belongs to AnalyzeRule.getString(isUrl = true)/AnalyzeUrl,
      * not the JSoup selector itself.
      */
-    private fun evaluateSourceRuleScalarBranch(
+    private fun evaluateStaticSourceRuleScalarBranch(
         document: SourceDocument,
         branch: String,
         inheritedMode: LegadoRuleMode,
         contentIsJson: Boolean,
         allowInnerCssPrefix: Boolean = false,
         forceCss: Boolean = false,
+        payload: Any? = document.body,
     ): EngineResult<List<String>> =
         when (val resolved = resolveStaticSourceRuleLeaf(
             branch, inheritedMode, contentIsJson,
@@ -1041,7 +1042,7 @@ object LegadoRuleExpressionDispatcher {
                 SelectorRuleType.XPATH ->
                     SelectorRuleEvaluator.evaluate(document, resolved.value.type, resolved.value.expression)
                 SelectorRuleType.JSON_PATH ->
-                    JsonPathRuleEvaluator.evaluateSourceRule(document, resolved.value.expression)
+                    JsonPathRuleEvaluator.evaluateSourceRuleFromPayload(payload ?: document.body, resolved.value.expression)
             }
         }
 
