@@ -77,7 +77,7 @@ class SourceHttpGatewayTest {
     }
 
     @Test
-    fun searchUrlDollarTemplateIsEvaluatedAsJavaScriptNotJsonPath() {
+    fun analyzeUrlDollarTemplateIsEvaluatedAsJavaScriptNotJsonPathByDefault() {
         val client = RecordingClient()
         val seenScripts = mutableListOf<String>()
         val evaluator = object : LegadoEmbeddedScriptEvaluator {
@@ -90,7 +90,6 @@ class SourceHttpGatewayTest {
             SourceHttpGateway(client, evaluator).execute(
                 source(),
                 "/search?filter={{$.filter}}",
-                resolveJsonPathUrlTemplates = false,
             )
         }
 
