@@ -224,7 +224,10 @@ class OkHttpSourceRequestClient(
                 callTimeout(derivedCallTimeout, TimeUnit.MILLISECONDS)
             }
             request.followRedirects?.let {
+                // Pinned AnalyzeUrlNetworkOptions.buildRequestClient toggles
+                // ordinary and HTTPS redirects together.
                 followRedirects(it)
+                followSslRedirects(it)
             }
         }.build()
     }
