@@ -19,6 +19,8 @@
 - **Run #85（Actions ID `48827754610`，SHA `6660efb2`）：** Stage 1 专用 workflow 在 `integration-contract:compileKotlin` 失败；集成契约测试未执行，后续 Rhino/KSP/Room/Instrumentation 步骤全部跳过。日志定位两个源码编译错误：`LegadoRuleExpressionDispatcher.kt:30` 空规则分支返回错误泛型；`XPathRuleEvaluator.kt:37` 缺少 Jsoup `Tag` 导入。当前 main 已修复这两处，但修复后尚未重新编译/验证；不得将 Run #85 记为通过。
 
 
+- **0957（AnalyzeRule replacement suffix 在 scalar/getElement/collection-root 的时机审计）：** 固定上游 `getString/getStringList` 在每个 SourceRule stage 后对 scalar 字符串或 list item 应用 replacement；`getElement` 对单个原生结果 `toString()` 后整体替换；`getElements/getElementsRaw` 不调用 `makeUpRule`，也不应用 replacement。当前 `evaluateSourceRuleString`、`evaluateSourceRuleElement` 分别按前两种语义执行；`LegadoCollectionPipelineEvaluator` 对 collection-root replacement suffix 明确 fail-closed，不将其错误套用到每个元素（与上游“未执行”保持边界，但错误表现更明确）。0956 已修正 `###` first-match 返回仅匹配子串的语义。静态审计，无代码修改、未执行测试。
+
 - **0956（AnalyzeRule `##` / `###` SourceRule replacement 输出语义）：** 固定上游 `AnalyzeRule.replaceRegex`：普通 `##regex##replacement` 全局替换；第三个 `##` 使 `replaceFirst=true`，只对第一条匹配子串执行替换并返回该子串（不保留原输入前后缀）；无匹配返回空串；正则编译失败时 first 模式返回 replacement，普通模式退回 literal replace。本地 `ParsedLegadoRule.apply` 此前调用通用 `replace(replaceFirst=true)`，会保留未匹配前后缀；现改为调用专用 `replaceSourceRule`，并新增首匹配子串/无匹配两项测试。`LegadoRuleReplacementTest` 增至 5 项；未执行 Gradle/单测/CI。
 
 - **0955（AnalyzeByRegex scalar/collection capture group 差异审计）：** 固定上游 `getElement` 只取 final stage 第一条 match，输出 group 0 与所有 capture；可选 group 未参与匹配时通过 `!!` 抛异常。`getElements` 则输出所有 match rows，未匹配的可选 group 转为空串。当前本地 `evaluateSourceRuleElementRow` 取首行、对 null capture 返回 typed `PARSE` failure（不复现上游 NPE crash）；`evaluateSourceRuleRows` 输出所有 rows 并用 `orEmpty()`，两条分支未混用。此处只保留更可诊断的 typed error，不改变成功结果语义。静态审计，无代码修改、未执行测试。
