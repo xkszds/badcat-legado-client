@@ -18,13 +18,13 @@
 
 ## 历史记录
 
-- 第三类登记范围：0001–1025。
+- 第三类登记范围：0001–1026。
 - 历史记录混合包含 Actions 运行、代码提交、测试和审计任务；纳入序号不是 Actions 次数，也不是通过数量。已取消的 Actions 运行不列入必读摘要。
 - 原四册逐条历史文件已删除，当前只保留简表；Git 历史仍保留删除前版本。
 
-## 当前最新登记：1025
+## 当前最新登记：1026
 
-- **1025（AnalyzeRule getElements/getElementsRaw initial payload 与 typed collection stage）：** 固定上游 getElement/getElements/getElementsRaw 不使用 getStringList 的 NativeObject/LinkedTreeMap shortcut；collection-root 每段执行 @put，保留原始 content，按 mode 分派 typed payload，不调用 makeUpRule、不执行 replacement。getElementsRaw 保留最终 mode raw value；getElements 再按 List/Array/NativeArray 规则过滤 null/NOT_FOUND，非集合对象返回空集合。本地 LegadoCollectionPipelineEvaluator 已保留 initialPayload.raw；发现单段 evaluateSourceRuleCollectionStage 仍取 document.body，已修正为 initialPayload.raw，并改用 CSS/XPath/JSON/Regex payload-native evaluator；Regex capture-row 入口也改为消费原始 payload。新增2项 pipeline、1项 typed-stage 与1项 Regex-row 回归源码；pipeline 37项、typed collection 9项，均未执行。无生产 Rhino/WebView ABI 接线。
+- **1026（AnalyzeRule getElement/getElementsRaw/getElements mode result shape 与 raw/final unwrap 分界）：固定上游矩阵：getElement 的 CSS→Jsoup Elements、XPath→List<JXNode>、JSON→getObject 原始值、JS→原始 Any、WebJS→Map/null、Regex→首个 capture row；getElementsRaw 的 CSS→Elements、XPath→JXNode 列表、JSON→getList 列表（非 List/读取失败为空）、JS→原始 Any、WebJS→Map 数组/null、Regex→capture rows。getElements 仅在最终阶段展开 List/Array/NativeArray，过滤 null 与 Scriptable.NOT_FOUND；标量/普通对象/null 返回空列表。当前 getElement typed dispatcher 已保留上述各模式原生形状；新增 LegadoCollectionPipelineEvaluator.evaluateRaw 作为多段 getElementsRaw 对应入口，返回最终 mode-native stage envelope，evaluate 统一调用 unwrapFinalValues 对应 getElements。发现旧 evaluateSourceRuleElements(context) 是有损 List<String> 投影而非 getElements 等价入口，且无法表达 initialPayload；现对 typed initialPayload fail-closed，要求使用 typed collection pipeline。新增3项 pipeline raw/final 边界测试、1项 getElement 六模式结果形状测试、1项 legacy projection 门禁测试；LegadoCollectionPipelineEvaluatorTest 40项、LegadoRuleExpressionTypedCollectionTest 11项，均未执行。未接第三阶段宿主 ABI。**
 - **1024（AnalyzeByRegex SourceRule scalar/collection parity）：** 固定上游 getElement/getElements 对 && 使用 splitNotBlank，逐段将前一阶段 full match 无分隔拼接后再匹配；scalar 最终阶段只取首个 match 并返回 group0+captures（null optional capture 触发 NPE），collection 返回全部 rows 且 null capture 转空字符串；空白 stage 丢弃。当前 evaluateSourceRuleElementRow/evaluateSourceRuleRows 与固定上游一致，已有27项 regex 测试覆盖，无生产代码缺口。timeout、输入/模式/输出上限属于本地执行资源保护，明确保留为宿主安全边界，不宣称为上游行为。
 - **1023（initial-payload getStringList result shape / URL finalization）：** 固定上游先保留 null 为 null；String 在最终阶段按换行拆分；非 List 非 String 在普通模式返回 null、URL 模式返回 emptyList；URL List 对每项 toString()、按 redirectUrl 绝对化、过滤空 URL 并按首次出现顺序去重。NativeObject 与 LinkedTreeMap shortcut 的当前 adapter 均一致，无生产代码缺口。新增1项 initial-payload 回归，覆盖两种 payload 的 String newline、List null item→字面 null URL、relative URL 与 dedup。LegadoInitialPayloadTest 42项，未执行。
 - **1022（initial-payload getStringList blank rule / replacement / first-rule-only）：** 固定上游 NativeObject shortcut 只处理首个 SourceRule，先 put/makeUp，再按 JS/JSON/多参数/属性访问分派，非 null 结果仍应用 replacement；其中空 JS/JSON 仍进入对应 callback，Default/XPath/Regex/WebJS 等走 property lookup。LinkedTreeMap shortcut 只用首个 SourceRule 构造后的 rule 直接取 key，不执行 put/makeUp、mode dispatch 或 replacement，后续规则忽略。当前 LegadoInitialPayloadEvaluator 与固定上游一致，无生产代码缺口。新增2项 initial-payload 回归，覆盖六类空规则路径、replacement 开/关、NativeObject 空 key replacement、LinkedTreeMap empty/suffix key 与 first-rule-only。LegadoInitialPayloadTest 41项，未执行。
@@ -34,7 +34,7 @@
 - **1018（WebJS getStringList Gson decode）：** `GSON.fromJsonArray<String>` coerces number/boolean primitives, rejects null items and complex items; non-array/malformed/decode failure falls back to raw string. Local null item now triggers raw fallback instead of emitting a `"null"` URL. Final URL list keeps toString→redirect-relative absolute→empty filter→first-seen dedup. Added1 dispatcher test; 96项，未执行。
 - **1017（scalar URL replacement/unescape order）：** Nested `getString` defaults `isUrl=false, unescape=true`; outer SourceRule replacement runs after mode evaluation, then outer final HTML4 unescape, then blank→baseUrl fallback or redirect-relative URL resolution. Current preparer/dispatcher/URL adapter match; added1 ordering regression; dispatcher95 tests,未执行。
 
-## 下一步（1026）
+## 下一步（1027）
 
 1026：对照固定上游 AnalyzeRule.getElement/getElements 在 CSS、XPath、JSONPath、JS、WebJS、Regex 各模式下的单元素/集合返回形状差异，核对 getElementsRaw 与 getElements 最终 unwrap 的分界；不重复 1024 已覆盖的 Regex match/capture 规则。 当前第三阶段宿主 ABI 不提前接入。
 
