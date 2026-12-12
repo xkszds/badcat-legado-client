@@ -532,6 +532,48 @@ class OkHttpSourceRequestClientTest {
     }
 
     @Test
+    fun retriesRetryableStatusBeforeConsumingTruncatedErrorBody() = runBlocking {
+        val server = ServerSocket(0)
+        val requestCount = AtomicInteger(0)
+        val serverThread = thread(isDaemon = true) {
+            repeat(2) {
+                server.accept().use { socket ->
+                    val reader = socket.getInputStream().bufferedReader(StandardCharsets.US_ASCII)
+                    while (reader.readLine()?.isNotEmpty() == true) Unit
+                    val attempt = requestCount.incrementAndGet()
+                    val response = if (attempt == 1) {
+                        // Upstream retries on status before attempting to consume this
+                        // deliberately truncated 503 response body.
+                        "HTTP/1.1 503 Service Unavailable\\r\\nContent-Length: 100\\r\\nConnection: close\\r\\n\\r\\nx"
+                    } else {
+                        "HTTP/1.1 200 OK\\r\\nContent-Length: 2\\r\\nConnection: close\\r\\n\\r\\nok"
+                    }
+                    socket.getOutputStream().write(response.toByteArray(StandardCharsets.US_ASCII))
+                    socket.getOutputStream().flush()
+                }
+            }
+        }
+        try {
+            val result = OkHttpSourceRequestClient().execute(
+                SourceHttpRequest(
+                    sourceId = "retry-truncated-error-body-fixture",
+                    url = "http://127.0.0.1:${server.localPort}/search",
+                    useCookieJar = false,
+                    retryCount = 1,
+                ),
+            )
+            val response = assertIs<EngineResult.Success<SourceHttpResponse>>(result).value
+            assertEquals(200, response.statusCode)
+            assertEquals("ok", response.body)
+            serverThread.join(2_000)
+            assertEquals(2, requestCount.get())
+        } finally {
+            server.close()
+            serverThread.join(2_000)
+        }
+    }
+
+    @Test
     fun typeResponseReturnsLowercaseHexAndRetainsOriginalHttpBytes() = runBlocking {
         val payload = byteArrayOf(0x00, 0x0f, 0x7f, 0x80.toByte(), 0xff.toByte())
         val server = ServerSocket(0)
