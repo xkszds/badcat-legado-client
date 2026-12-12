@@ -1236,11 +1236,9 @@ object LegadoRuleExpressionDispatcher {
                 "Regex and JavaScript rule expressions require their dedicated Legado runtime",
             )
         }
-        // A leading @ followed only by an attribute suffix addresses the
-        // current record element itself (for example @data-volume or
-        // @attr(data-update)). Preserve it for CssRuleEvaluator's root-element
-        // extraction path; treating it as the legacy selector marker would
-        // turn the attribute name into a descendant CSS selector.
+        // A leading @ followed by a literal attribute name addresses the
+        // current record element itself. Preserve it for CssRuleEvaluator's
+        // root-element extraction path rather than treating it as a selector marker.
         val rootAttributeSuffix = raw.removePrefix("@").let { suffix ->
             suffix.matches(Regex("[A-Za-z_:][A-Za-z0-9_.:-]*")) ||
                 (suffix.startsWith("attr(", ignoreCase = true) && suffix.endsWith(")"))
