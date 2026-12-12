@@ -2427,4 +2427,91 @@ class LegadoRuleExpressionDispatcherTest {
         }
     }
 
+
+    @Test
+    fun sourceRuleNestedJsonGetStringSupportsAndOrAndUpstreamFallback() {
+        val document = SourceDocument(
+            url = "https://reader.example/nested.json",
+            body = """{"book":{"title":"Alpha","author":"Writer","subtitle":null},"books":[{"name":"A"},{"name":"B"}]}""",
+            contentType = "application/json",
+        )
+        val context = SourceRuleContext()
+
+        val nestedOr = "Book: {$.missing.title || $.book.title}"
+        assertEquals(
+            listOf("Book: Alpha"),
+            assertIs<EngineResult.Success<List<String>>>(
+                LegadoRuleExpressionDispatcher.evaluateSourceRule(
+                    document,
+                    nestedOr,
+                    contentIsJson = true,
+                ),
+            ).value,
+        )
+        assertEquals(
+            listOf("Book: Alpha"),
+            assertIs<EngineResult.Success<List<String>?>>(
+                LegadoRuleExpressionDispatcher.evaluateSourceRuleStringList(
+                    document,
+                    nestedOr,
+                    context,
+                    contentIsJson = true,
+                ),
+            ).value,
+        )
+
+        val nestedAnd = LegadoRuleExpressionDispatcher.evaluateSourceRuleString(
+            document,
+            "Book: {$.book.title && $.book.author}",
+            context,
+            contentIsJson = true,
+        )
+        assertEquals("Book: Alpha\nWriter", assertIs<EngineResult.Success<String>>(nestedAnd).value)
+
+        val nestedList = LegadoRuleExpressionDispatcher.evaluateSourceRuleString(
+            document,
+            "Books: {$.books[*].name}",
+            context,
+            contentIsJson = true,
+        )
+        assertEquals("Books: A\nB", assertIs<EngineResult.Success<String>>(nestedList).value)
+
+        val nestedNull = LegadoRuleExpressionDispatcher.evaluateSourceRuleString(
+            document,
+            "Null: {$.book.subtitle}",
+            context,
+            contentIsJson = true,
+        )
+        assertEquals("Null: null", assertIs<EngineResult.Success<String>>(nestedNull).value)
+
+        val missingAndResolved = LegadoRuleExpressionDispatcher.evaluateSourceRuleString(
+            document,
+            "Book: {$.missing.title} / {$.book.title}",
+            context,
+            contentIsJson = true,
+        )
+        assertEquals(
+            "Book: {$.missing.title} / Alpha",
+            assertIs<EngineResult.Success<String>>(missingAndResolved).value,
+        )
+
+        val missingOnly = LegadoRuleExpressionDispatcher.evaluateSourceRuleString(
+            document,
+            "Book: {$.missing.title}",
+            context,
+            contentIsJson = true,
+        )
+        assertEquals("", assertIs<EngineResult.Success<String>>(missingOnly).value)
+
+        // Upstream nested getString splits only && and ||; %% remains part of
+        // the nested JSONPath text and therefore does not produce a value.
+        val nestedPercent = LegadoRuleExpressionDispatcher.evaluateSourceRuleString(
+            document,
+            "Book: {$.missing.title %% $.book.title}",
+            context,
+            contentIsJson = true,
+        )
+        assertEquals("", assertIs<EngineResult.Success<String>>(nestedPercent).value)
+    }
+
 }
