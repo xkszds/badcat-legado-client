@@ -28,6 +28,14 @@ class RhinoEmbeddedUrlScriptEvaluator(
         key: String,
         page: Int,
         result: String,
+    ): EngineResult<Any?> = evaluateWithContext(script, key, page, result, source.baseUrl)
+
+    override suspend fun evaluateWithContext(
+        script: String,
+        key: String,
+        page: Int,
+        result: String,
+        baseUrl: String,
     ): EngineResult<Any?> = when (val evaluated = runtime.evaluate(
         source,
         script,
@@ -35,10 +43,9 @@ class RhinoEmbeddedUrlScriptEvaluator(
             "key" to key,
             "page" to page.toString(),
             "result" to result,
-            // Legado URL scripts commonly resolve relative URLs and branch by source metadata.
-            // Keep these as primitive values: never expose Android Context, Java reflection,
-            // HTTP clients, cookie stores, or filesystem objects to untrusted source scripts.
-            "baseUrl" to source.baseUrl,
+            // AnalyzeUrl updates baseUrl to the resolved request origin before
+            // URL-option js/bodyJs. Keep all exposed values primitive and bounded.
+            "baseUrl" to baseUrl,
             "sourceUrl" to source.id,
             "sourceId" to source.id,
             "sourceName" to source.name,
