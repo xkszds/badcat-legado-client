@@ -18,6 +18,8 @@
 
 ## 历史记录
 
+- **1050（AnalyzeRule 默认 CSS HTML 解析器上游语义）：** 固定上游 `AnalyzeByJSoup.parse(doc: Any)` 对非 Element/JXNode 的文本输入使用共享 `parseSourceHtml()`；该解析器将 HTML namespace 的标签设为 self-closing，尤其让书源常见的 `<a/>` 立即闭合。本地 CSS payload parser 此前使用默认 Jsoup HTML parser，会忽略非 void 标签的 self-closing 标记，导致 `<a/>tail<a>two</a>` 等旧书源 HTML 的 DOM 结构与上游不同。现 CSS HTML 文本解析改为 pinned `TagSet.Html + Parser.htmlParser().tagSet(tags)`，XML 仍走 XML parser，并保留本地 baseUri；新增 JS 返回 HTML 字符串后进入 CSS scalar/list SourceRule 的回归源码。生产提交 `5e56ccd6eadb0afaa7d9890d8a2f205f9e472f10`；测试提交 `ca0522b7f4168bfe471fe45ff6be419c40980a0e`。固定上游源码对照与 GitHub 回读完成；未运行 Gradle/测试/CI，不能视为验证通过。
+
 - **1049（AnalyzeRule 默认 CSS 原生 DOM payload 传递）：** 固定上游 `AnalyzeByJSoup.parse(doc: Any)` 对 `Element` 直接复用、对元素型 `JXNode` 使用其 `asElement()`，其他类型才按 `toString()` 解析。本地 context-enabled scalar/list SourceRule 默认 CSS 分支此前统一从 `SourceDocument.body` 重建 DOM，JS 返回的 Element/JXNode 会丢失原节点上下文。现将 `CssRuleEvaluator` 的 scalar 选择路径重构为基于既有 root Element 执行，并新增 `evaluateFromPayload()`；dispatcher scalar/list 两条默认 CSS 分支均直接传递原生 payload，普通文本输入仍保留原 URL baseUri。新增 JS→JXNode→CSS scalar/list 回归源码。生产提交 `4ab737882f39747388b5507eef203f3009effc1a`、`551eaad8a2eb5115cf25cbe4206a731223e174c3`；测试提交 `d80f753cedd36e3f005aaa4cfd264c80dfd9fe4f`。固定上游源码对照与 GitHub 回读完成；未运行 Gradle/测试/CI，不能视为验证通过。
 
 - **1048（AnalyzeRule JS→XPath 原生 payload 传递）：** 固定上游 `AnalyzeByXPath.parse(doc: Any)` 对 `JXNode`（元素节点保持原节点）、Jsoup `Document`、`Element`、`Elements` 有专门分派，其他类型才按 `toString()` 解析。本地完整 scalar/list SourceRule dispatcher 此前将中间值写入 `SourceDocument.body` 后调用仅接受文本的 XPath 入口，导致 JS 返回的原生 `JXNode` 丢失节点上下文。现新增 payload-aware XPath scalar/list 入口：scalar 复用 `AnalyzeByXPath.getString` 的 `&&/||` 语义，list 复用原生节点选择并映射 `asString()`；两条完整 SourceRule 链均直接传递当前 payload。新增 JS→JXNode→XPath scalar/list 回归源码。生产提交 `6631e36ab37f6021e92f55fa16ad79f798ea6e14`、`3a76d2da772670b75f65ed840d0ddb8c7bb49b37`；测试提交 `d6dc628ece6f85264b5ebc7cd79aa1ed38c6f7cf`、`ecefb5a3687b169e763c039966062867c52e3ef8`。固定上游源码对照与 GitHub 回读完成；未运行 Gradle/测试/CI，不能视为验证通过。
@@ -28,7 +30,7 @@
 
 - **1042（BaseSource 登录头同站门禁与 URL-option 覆盖顺序）：** 已实现原始 mUrl 同站判断、relative/baseUrl fallback、registrable-domain fail-open、source/default → login → URL-option 精确键名合并；跨站不自动带 saved login headers，显式 URL-option headers 保留；保留 1041 headerMapF bypass。新增模型/解析器/factory/session 桥接与回归源码。GitHub 回读完成，未运行测试；push 自动触发 Actions 的失败/取消/运行状态见 03-LEGADO-CI-SUMMARY.md。未验收。
 
-- 第三类登记范围：0001–1049。
+- 第三类登记范围：0001–1050。
 - 历史记录混合包含 Actions 运行、代码提交、测试和审计任务；纳入序号不是 Actions 次数，也不是通过数量。已取消的 Actions 运行不列入必读摘要。
 - 原四册逐条历史文件已删除，当前只保留简表；Git 历史仍保留删除前版本。
 
