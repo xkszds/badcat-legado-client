@@ -2701,10 +2701,19 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 
 - **合并状态校正：** 单主线/单执行入口/单生命周期协调器的决策已写入规则文档，但这只是计划统一，不是代码合并。main 当前已具备 0973 的 context-enabled URL-list SourceRule pipeline；其新增测试源码未执行。Task 4.27.484 的完整实现仍未进入 main。
 - **当前 main 逐项核对：** `ChapterContentCache.kt` 只有简单 `get(sourceId, bookUrl, chapterUrl)` / `put(...)`；没有 `ChapterContentSaveToken`、`beginSave`、`isCurrent`、章节/书籍/来源失效接口。当前 `SourceChapterContentService.load` 在缓存读取前、网络请求/解析后和写缓存前没有 descriptor revision/currentness 检查；缓存写入直接 put，无 token fencing。当前 `FileChapterContentCache` 只用 sourceId+bookUrl+chapterUrl 的 SHA-256 作为文件键，存储 title/text/nextPageUrl/previousChapterUrl/savedAt；没有 ownerVersion/ownerSourceId/ownerRevision/ownerBookUrl/ownerChapterIndex/ownerChapterUrl，也没有 source/book owner purge。main 未发现 `ChapterContentSaveFence`、`SourceRevisionRegistry`、`HostSourceLifecycleCoordinator`。
-- **4.27.484 必须移植的有效能力：** (1) 完整书源 descriptor revision 快照和稳定摘要；(2) 请求开始时捕获 descriptor revision、chapter generation、source epoch、book epoch；(3) cache hit 必须匹配完整 owner identity；(4) 在途请求在 descriptor 被替换/删除或 source/book/chapter 被失效后，不得返回旧内容或提交旧缓存；(5) cache publication 与 fence 检查原子化；(6) owner metadata 持久化和精确 owner cleanup；(7) 一个 coordinator 对所有缓存与脚本运行时进行失效扇出；(8) descriptor 已提交但清理失败时返回可诊断失败，并允许后续操作重试清理。
+- **4.27.484 历史候选能力（逐项核实后决定是否保留）：** (1) 完整书源 descriptor revision 快照和稳定摘要；(2) 请求开始时捕获 descriptor revision、chapter generation、source epoch、book epoch；(3) cache hit 必须匹配完整 owner identity；(4) 在途请求在 descriptor 被替换/删除或 source/book/chapter 被失效后，不得返回旧内容或提交旧缓存；(5) cache publication 与 fence 检查原子化；(6) owner metadata 持久化和精确 owner cleanup；(7) 一个 coordinator 对所有缓存与脚本运行时进行失效扇出；(8) descriptor 已提交但清理失败时返回可诊断失败，并允许后续操作重试清理。
 - **当前架构差异：** 历史提交 `e66a5414be44ba2020421e438d55af721caee651` 的 catalog wiring 面向旧 AtomicFile catalog；main 当前 `FileBookSourceCatalog` 是兼容 facade，Room `LegadoRoomBookSourceCatalog` 是唯一实时书源写入者。必须把 revision snapshot publication、descriptor变更通知和 cleanup retry 放在 Room 的真实提交边界；不得把旧 catalog 当成当前写入源。
 - **历史实现不能照抄的缺口：** 历史 `HostSourceLifecycleCoordinator` 只清理第一个 Rhino runtime（`firstOrNull()`），多实例会漏清；应逐一清理全部存活实例并聚合错误/正确传播 cancellation。历史 `SourceRevisionRegistry` 对 rawJson 缺失的手工 source 直接判为 current，实质是未跟踪；新实现必须区分 verified / untracked / stale，不能把 untracked 当作已验证。清理失败重试需覆盖导入替换、启用状态变化、删除等所有 descriptor mutation。
 - **缓存兼容性遗漏：** 历史 owner 采用 sourceId+revision+bookUrl+chapterIndex+chapterUrl，而现有 main 文件键按 chapterUrl。实施前需明确 cache key canonical identity、TOC 重排/章节 URL 改变的处理、旧无 owner metadata 缓存的兼容策略、AtomicFile .bak 恢复与清理、损坏/超限条目处理，以及 cache TTL/offline fallback 在 source revision 变化时必须失效的规则。不可只加 owner 字段而忽略旧条目。
-- **验证遗漏：** 必须补齐 descriptor import/replace/enable/disable/remove 的快照更新；网络前旧 descriptor 拒绝；请求中途替换/删除；章节/书籍/来源 epoch fence；同一章节不同 descriptor revision 不串写；缓存命中 owner 精确匹配；cache write 与 invalidate 竞争；多个 runtime/cache 实例 fan-out；清理失败后重试；legacy cache 无 owner 字段；Room 提交成功但清理失败的恢复路径。历史 Android debug CI 曾在 app unit-suite 失败，且后续 focused validation / exact-HEAD 成功证据不足，不能当通过。
+- **候选回归范围（仅针对经核实确实缺失的能力）：** descriptor import/replace/enable/disable/remove 的快照更新；网络前旧 descriptor 拒绝；请求中途替换/删除；章节/书籍/来源 epoch fence；同一章节不同 descriptor revision 不串写；缓存命中 owner 精确匹配；cache write 与 invalidate 竞争；多个 runtime/cache 实例 fan-out；清理失败后重试；legacy cache 无 owner 字段；Room 提交成功但清理失败的恢复路径。当前 main 已覆盖的场景沿用现有实现和测试，不再另建一套。历史 Android debug CI 曾在 app unit-suite 失败，且后续 focused validation / exact-HEAD 成功证据不足，不能当通过。
 - **分支比较快照：** 2026-12-12 本次 GitHub compare：`integration/legado-upstream-runtime` 相对 `main` ahead 3621 / behind 2540。该值只代表本次快照；继续禁止整分支合并，仅逐项移植。
 - **本次审计边界：** 只读取 main 当前文档/接口/实现和历史提交 diff；仅更新本清单与 quick-start 审计说明；未改产品代码，未运行 Gradle/单测/CI，未构建 APK，未使用服务器，未启动或取消 CI。下一步仍是 0974，完成第 2 阶段后依序进入第 3、4 阶段，再于第 5 阶段实现上述生命周期/缓存能力。
+
+
+## 2026-12-12 用户澄清：历史 Task 只保留增量价值，当前 main 优先
+
+- 用户明确说明：历史 Task 中有帮助的信息可以记录；如果当前 main 已覆盖旧 Task 的要求，则以当前 main 为准，不需要保留旧实现或再次补做。
+- 因此，Task 4.27.484、0973 及其他历史 Task 都按增量差异处理，而非整项任务搬运。分类规则：**已覆盖/被当前实现取代**（记录覆盖，不重复开发）；**部分覆盖**（只记录精确缺口）；**当前确实缺失且仍有价值**（保留候选）；**过时/冲突/重复/不再需要**（舍弃，不进入当前待办）。
+- 当前 main、当前测试和固定上游契约优先于旧 Task 文档、旧分支和历史提交；不得为了匹配旧 Task 而降级 main、恢复旧路径、引入重复实现，历史实现细节也不自动等于产品需求。
+- 本次差异审计中列出的 4.27.484 缓存/生命周期项目统一视为“待逐项核实的候选能力”，不能一概标成必须移植。实施前需再核对 main 的所有相关模块、接口与测试；如果已有其他模块覆盖，应归为已覆盖并删除重复待办。
+- 后续汇报仅列：当前已覆盖、部分覆盖、真正缺失、明确舍弃。不得把旧任务的历史失败或未完成状态直接套到当前 main 已有实现上；也不得把历史测试失败当作当前实现失败的证据。
