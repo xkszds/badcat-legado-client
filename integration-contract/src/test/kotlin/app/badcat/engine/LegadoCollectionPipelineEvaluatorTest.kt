@@ -635,7 +635,7 @@ class LegadoCollectionPipelineEvaluatorTest {
             context,
         )
 
-        assertEquals(EngineResult.Success(emptyList()), result)
+        assertEquals(emptyList(), assertIs<EngineResult.Success<List<Any>>>(result).value)
         // Upstream SourceRule.putMap is a java.util.HashMap, not insertion-ordered.
         // "a" is visited before "z" for this two-key fixture, so z sees the value.
         assertEquals("seed", context.variables["a"])
