@@ -38,6 +38,9 @@ interface LegadoSourceRuleContext {
      * Do not assume the returned list has one item: if splitSourceRuleCacheString
      * populated the same key first, upstream getString(ruleList) reuses that full
      * multi-stage list and evaluates every stage in order.
+     * The content argument is the AnalyzeRule's original content (the default
+     * getString(ruleList) scope), not the current intermediate stage result. The
+     * callback must return the nested getString result after its own replacement.
      */
     fun evaluateNestedRule(rule: String, content: Any?): EngineResult<String>
     fun evaluateJavaScript(script: String, content: Any?): EngineResult<String>
@@ -215,7 +218,9 @@ object LegadoSourceRulePreparer {
                             // makeUpRule uses getOrCreateSingleSourceRule for nested
                             // @get references; this shares the same raw-text cache.
                             context.sourceRuleParserSession.getOrCreateSingleSourceRule(part.value, contentIsJson)
-                            context.evaluateNestedRule(part.value, content)
+                            // SourceRule.makeUpRule calls getString(ruleList) without mContent;
+                            // nested evaluation therefore uses the AnalyzeRule's original content.
+                            context.evaluateNestedRule(part.value, putContent)
                         }
                     } else {
                         safeCallback("SourceRule JavaScript interpolation callback") {
