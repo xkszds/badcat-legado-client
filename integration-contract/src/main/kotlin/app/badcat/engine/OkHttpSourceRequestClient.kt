@@ -83,6 +83,10 @@ class OkHttpSourceRequestClient(
             } else {
                 builder.removeHeader(COOKIE_JAR_HEADER)
             }
+            builder.tag(
+                LegadoCookieStoreKeyTag::class.java,
+                request.cookieStoreKey?.let(::LegadoCookieStoreKeyTag),
+            )
 
             val method = request.method.uppercase()
             val requestBody = request.body?.let { body ->
@@ -151,9 +155,21 @@ class OkHttpSourceRequestClient(
                     val saveCookies = original.header(COOKIE_JAR_HEADER) != null
                     // AnalyzeUrl always loads the persistent/session CookieStore,
                     // even when this source has disabled saving new CookieJar values.
-                    val requestBuilder = original.newBuilder().removeHeader(COOKIE_JAR_HEADER)
-                    val mergedCookie = mergeLegadoCookieHeaders(
+                    val syntheticSourceCookie = original.tag(LegadoCookieStoreKeyTag::class.java)
+                        ?.key
+                        ?.let(jar::loadCookieHeaderForKey)
+                    // The synthetic source namespace is injected once, just as AnalyzeUrl.setCookie()
+                    // does before OkHttp starts. Clearing the tag prevents re-injection after redirects;
+                    // URL-domain CookieStore values are still loaded on every network exchange.
+                    val requestBuilder = original.newBuilder()
+                        .removeHeader(COOKIE_JAR_HEADER)
+                        .tag(LegadoCookieStoreKeyTag::class.java, null)
+                    val explicitAndSource = mergeLegadoCookieHeaders(
                         original.header("Cookie"),
+                        syntheticSourceCookie,
+                    )
+                    val mergedCookie = mergeLegadoCookieHeaders(
+                        explicitAndSource,
                         jar.loadCookieHeader(original.url),
                     )
                     if (mergedCookie != null) {
@@ -352,6 +368,9 @@ private fun Response.consecutiveProxyChallengeCount(): Int {
     return count
 }
 
+/** Internal request tag carrying AnalyzeUrl's non-URL source CookieStore namespace. */
+internal data class LegadoCookieStoreKeyTag(val key: String)
+
 /** Legado newCallResponse retries completed failures, but never successful or redirect responses. */
 internal fun shouldRetryHttpResponse(statusCode: Int): Boolean =
     statusCode !in 200..299 && statusCode !in 300..399
@@ -371,8 +390,11 @@ internal class MemoryLegadoCookieStoreJar : LegadoCookieStoreJar {
         }
     }
 
-    override fun loadCookieHeader(url: HttpUrl): String {
-        val domain = cookieDomainKey(url)
+    override fun loadCookieHeader(url: HttpUrl): String = loadCookieHeaderForKey(cookieDomainKey(url))
+
+    override fun loadCookieHeaderForKey(key: String): String {
+        if (key.isBlank()) return ""
+        val domain = key
         return synchronized(lockFor(domain)) {
             val values = cookieBuckets.getOrPut(domain) { linkedMapOf() }
             var header = values.entries.joinToString("; ") { (name, value) -> "$name=$value" }
@@ -381,6 +403,14 @@ internal class MemoryLegadoCookieStoreJar : LegadoCookieStoreJar {
                 header = values.entries.joinToString("; ") { (name, value) -> "$name=$value" }
             }
             header
+        }
+    }
+
+    internal fun setCookieHeaderForKey(key: String, cookieHeader: String) {
+        if (key.isBlank()) return
+        val parsed = parseLegadoCookieHeader(cookieHeader)
+        synchronized(lockFor(key)) {
+            cookieBuckets[key] = parsed
         }
     }
 
