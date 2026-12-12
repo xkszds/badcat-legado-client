@@ -6,7 +6,7 @@
 
 - 当前主线：第二阶段 AnalyzeRule / AnalyzeUrl；第三类登记至 0971（0601–0971 共371条）。第一阶段正式验收通过；第二阶段新增源码/测试尚未运行，不能视为通过。
 
-- 当前主线：第 2 阶段 AnalyzeRule / AnalyzeUrl；第三类登记至 0971（0601–0971 共 371 条）。0963 对齐 JS/WebJS 双阶段扫描；0964 对齐 stringRuleCache；0965 对齐 nested SourceRule 缓存共用；0966 补齐缓存 SourceRule replacement 字段跨调用持久化；0967 核实 nested cache 同 key 对象身份与16项门槛；0968 补 nested callback 对缓存 SourceRule 对象/多段列表、makeUpRule/putRule 预填缓存的测试；0969 修正 scalar prepare 的 contentIsJson 传递。第一阶段正式验收已通过；第二阶段测试源码尚未执行，不能视为通过；生产 Rhino/WebView/BaseSource 仍延后至第三阶段。
+- 当前主线：第 2 阶段 AnalyzeRule / AnalyzeUrl；第三类登记至 0971（0601–0971 共 371 条）。0963 对齐 JS/WebJS 双阶段扫描；0964 对齐 stringRuleCache；0965 对齐 nested SourceRule 缓存共用；0966 补齐缓存 SourceRule replacement 字段跨调用持久化；0967 核实 nested cache 同 key 对象身份与16项门槛；0968 补 nested callback 对缓存 SourceRule 对象/多段列表、makeUpRule/putRule 预填缓存的测试；0969 修正 scalar prepare 的 contentIsJson 传递；0970 对齐 nested 原始内容与 replacement 时机；0971 对齐 nested 默认非 URL/HTML4 unescape 与 outer URL/string 解码顺序。第一阶段正式验收已通过；第二阶段测试源码尚未执行，不能视为通过；生产 Rhino/WebView/BaseSource 仍延后至第三阶段。
 
 - 当前主线补充：0971 已核对 nested getString(ruleList) 默认 isUrl=false/unescape=true；nested 结果先自身 HTML4 unescape、保持相对 URL；outer string/URL 再各自完成最终 unescape，outer URL 最后才做 baseUrl/redirectUrl 处理。已修正 KDoc 并新增2项测试源码；未运行 Gradle/单测/CI。
 
