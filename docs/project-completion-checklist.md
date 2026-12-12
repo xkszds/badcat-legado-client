@@ -1,8 +1,10 @@
 # 项目完成情况与剩余工作清单
 
-更新时间：2026-12-12（UTC+8）
+更新时间：2026-12-13（UTC+8）
 
 ## 快速状态摘要（每次先读本节；历史记录按需打开）
+
+- **1032（AnalyzeUrl URL-option 嵌套 header Map 顺序）：** 固定上游 `GSON` 的 `MapDeserializerDoubleAsIntFix` 使用 `LinkedTreeMap`，其遍历顺序保留 JSON 属性插入顺序；本地 `LegadoUrlResolver` 此前用 `TreeMap` 对嵌套 header 对象按键名排序，改变 `AnalyzeUrl.init()` 最终写入 header 的字符串值。现改为 `LinkedHashMap`，并将回归期望从排序结果 `{enabled=true, token=abc}` 修正为上游插入顺序 `{token=abc, enabled=true}`。生产提交 `3df3b057a405bba2d17a95612c5a77527202d81b`；测试提交 `d928bc544940ba8c737866cf9d8f3b2598c7e1ea`。静态对照并回读已完成；未运行 Gradle/测试/CI，不视为验证通过。
 
 - **1031（AnalyzeByJSoup scalar 后缀按字面属性名提取）：** 固定上游 `AnalyzeByJSoup.getResultLast` 仅对 `text`、`textNodes`、`ownText`、`html`、`all` 使用专门分支；其余所有后缀均直接调用 `element.attr(lastRule)`。本地此前把 `@tag` 当标签名提取、把 `@attr(name)` 解包成属性名，均偏离上游。现统一为未知后缀按完整字面属性名读取；`@href/@src` 在 AnalyzeRule 路径保持原始属性值（`resolveUrls=false`），集合选择器链中的 `tag.name` 语法不变。同步移除 TOC/书籍详情/搜索/正文适配器对 `@href/@src` 的 `@attr(...)` 重写，并将默认属性后缀改为 `@name`。回归覆盖 `@tag`、`@attr(data-id)`、根元素属性、搜索字段与 TOC URL。生产提交 `2c74ac6`、`8eb1808`、`f296d48`、`b9d5714`、`fc0604d`、`b72e709`、`43d5f5a`、`417baef`、`2a576df`、`05882e0`、`38a780f`、`5a79816`；测试提交 `a81d789`、`ff50a87`、`48f9749`、`998fca7`、`4bf2d88`、`8c8ecd5`。未执行 Gradle/测试/CI；本条纠正并取代旧记录中将 `@tag`/`@attr(...)` 视作特殊标量提取器的本地扩展说明。
 
@@ -3269,3 +3271,11 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 
 - **验证边界：** 固定上游 AnalyzeRule/AnalyzeByJSoup/AnalyzeByXPath/AnalyzeByJSonPath/AnalyzeByRegex 静态对照；GitHub 源码与测试回读。未运行 Gradle/单测/CI，未构建 APK，未启动/取消 CI，未修改 workflow，未使用服务器；原版 APK/数据只读。此前 Run #345 编译失败仍未有后续验证证据。
 - **下一步：** 1027，继续第二阶段 AnalyzeRule/AnalyzeUrl，按当前 main 与固定上游核对下一项实际差异；不进入第三阶段宿主 ABI，不重复已覆盖的返回形状/最终解包合同。
+
+
+## 2026-12-13 第二阶段 AnalyzeUrl URL-option 嵌套 header Map 顺序（1032）
+
+- **固定上游合同：** `GSON` 的 `MapDeserializerDoubleAsIntFix` 将 JSON object 读入 `LinkedTreeMap`，其 entry iteration 保留输入插入顺序；`AnalyzeUrl.init()` 对每个 header value 调用 `toString()`，因此嵌套对象的键顺序会影响最终 header 文本。
+- **差异与修正：** 本地 `LegadoUrlResolver.legadoUrlOptionValue` 曾用 `TreeMap` 排序嵌套对象键，偏离固定上游。现改用 `LinkedHashMap` 保留 JSON 输入顺序；同步修正已有测试对 `{token=abc, enabled=true}` 的期望。
+- **提交：** 生产 `3df3b057a405bba2d17a95612c5a77527202d81b`；测试 `d928bc544940ba8c737866cf9d8f3b2598c7e1ea`。
+- **验证边界：** 已对照固定上游 `GsonExtensions.MapDeserializerDoubleAsIntFix` 与 `AnalyzeUrl.UrlOption.getHeaderMap/init` 并回读 main；未运行 Gradle/测试/CI/APK，未启动/取消 CI，未修改 workflow，未使用服务器；原版 APK/数据只读。
