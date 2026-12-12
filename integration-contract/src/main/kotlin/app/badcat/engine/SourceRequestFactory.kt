@@ -109,16 +109,6 @@ object SourceRequestFactory {
                 "Timeout must be within the supported millisecond range",
             )
         }
-        if (!requestCharset.isNullOrEmpty() && requestCharset != "escape") {
-            val validCharset = runCatching { java.nio.charset.Charset.forName(requestCharset) }.isSuccess
-            if (!validCharset) {
-                return EngineResult.Failure(
-                    EngineErrorCode.INVALID_SOURCE,
-                    "Unsupported request charset '$requestCharset'",
-                )
-            }
-        }
-
         val parsedSourceHeaders = parseHeaders(source.header)
             ?: return EngineResult.Failure(
                 EngineErrorCode.INVALID_SOURCE,
@@ -167,13 +157,21 @@ object SourceRequestFactory {
             )
         }
 
-        val prepared = LegadoUrlParameterEncoder.prepareRequest(
-            url = url,
-            method = normalizedMethod,
-            body = body,
-            headers = merged,
-            charsetName = requestCharset,
-        )
+        val prepared = try {
+            LegadoUrlParameterEncoder.prepareRequest(
+                url = url,
+                method = normalizedMethod,
+                body = body,
+                headers = merged,
+                charsetName = requestCharset,
+            )
+        } catch (error: Exception) {
+            return EngineResult.Failure(
+                EngineErrorCode.INVALID_SOURCE,
+                error.message ?: "Unable to encode AnalyzeUrl request parameters",
+                error,
+            )
+        }
         val preparedUrl = prepared.url
         val preparedBody = prepared.body
 
