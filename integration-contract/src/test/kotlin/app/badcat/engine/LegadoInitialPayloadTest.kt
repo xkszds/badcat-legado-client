@@ -12,6 +12,7 @@ class LegadoInitialPayloadTest {
     private class RecordingContext(
         private val jsValue: Any? = "script",
         private val jsFailure: Exception? = null,
+        private val nestedValue: String = "nested",
     ) : LegadoSourceRuleContext {
         override val sourceRuleParserSession = LegadoSourceRuleParser.Session()
         val puts = mutableListOf<Pair<String, String>>()
@@ -22,7 +23,7 @@ class LegadoInitialPayloadTest {
             puts += name to value
         }
         override fun evaluateNestedRule(rule: String, content: Any?): EngineResult<String> =
-            EngineResult.Success("nested")
+            EngineResult.Success(nestedValue)
         override fun evaluateJavaScript(script: String, content: Any?): EngineResult<String> {
             jsFailure?.let { throw it }
             return EngineResult.Success("script")
@@ -984,6 +985,128 @@ class LegadoInitialPayloadTest {
         assertEquals(listOf("A", "B"), assertIs<EngineResult.Success<List<String>?>>(list).value)
         assertEquals(listOf("title", "titles"), lookups)
         assertEquals(emptyList(), context.puts)
+    }
+
+
+    @Test
+    fun nativeObjectGetStringListBlankRulesKeepShortcutDispatchAndApplyReplacement() {
+        val rules = listOf(
+            "@@",
+            "@XPath:",
+            "@Json:",
+            "@js:",
+            "@webjs:     ",
+            "{{empty-rule}}",
+        )
+        val original = listOf("old one", "old two")
+        val replaced = listOf("new one", "new two")
+
+        for (rule in rules) {
+            for (withReplacement in listOf(false, true)) {
+                val sourceRule = if (withReplacement) "$rule##old##new" else rule
+                val raw = Any()
+                var propertyKey: String? = null
+                var jsonExpression: String? = null
+                val payload = LegadoInitialPayload.NativeObjectPayload(
+                    raw = raw,
+                    readProperty = { actual, key ->
+                        assertSame(raw, actual)
+                        propertyKey = key
+                        EngineResult.Success(original)
+                    },
+                    evaluateJsonPath = { actual, expression ->
+                        assertSame(raw, actual)
+                        jsonExpression = expression
+                        EngineResult.Success(original)
+                    },
+                )
+                val context = RecordingContext(jsValue = original, nestedValue = "")
+                val result = LegadoInitialPayloadEvaluator.evaluateList(
+                    SourceDocument("https://reader.example/", "ignored", initialPayload = payload),
+                    sourceRule,
+                    context,
+                )
+
+                assertEquals(
+                    if (withReplacement) replaced else original,
+                    assertIs<EngineResult.Success<List<String>?>>(result).value,
+                    "NativeObject rule='$rule', replacement=$withReplacement",
+                )
+                when (rule) {
+                    "@Json:" -> {
+                        assertEquals("", jsonExpression)
+                        assertEquals(null, propertyKey)
+                    }
+                    "@js:" -> {
+                        assertEquals(listOf(""), context.jsScripts)
+                        assertEquals(null, propertyKey)
+                        assertEquals(null, jsonExpression)
+                    }
+                    else -> {
+                        assertEquals("", propertyKey)
+                        assertEquals(null, jsonExpression)
+                        assertEquals(emptyList(), context.jsScripts)
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    fun initialPayloadEmptyFirstRuleUsesOnlyItsShortcutAndKeepsReplacementBoundary() {
+        val linkedRaw = LinkedTreeMap<String, Any?>().apply {
+            put("", listOf("empty-key value"))
+            put("##old##new", listOf("old linked value"))
+        }
+        val linkedPayload = assertIs<EngineResult.Success<LegadoInitialPayload.LinkedTreeMapPayload>>(
+            LegadoInitialPayload.linkedTreeMap(linkedRaw),
+        ).value
+        val linkedContext = RecordingContext()
+        val linkedEmpty = LegadoInitialPayloadEvaluator.evaluateList(
+            SourceDocument("https://reader.example/", "ignored", initialPayload = linkedPayload),
+            "@@<js>later()</js>",
+            linkedContext,
+        )
+        val linkedSuffix = LegadoInitialPayloadEvaluator.evaluateList(
+            SourceDocument("https://reader.example/", "ignored", initialPayload = linkedPayload),
+            "@@##old##new<js>later()</js>",
+            linkedContext,
+        )
+        assertEquals(
+            listOf("empty-key value"),
+            assertIs<EngineResult.Success<List<String>?>>(linkedEmpty).value,
+        )
+        assertEquals(
+            listOf("old linked value"),
+            assertIs<EngineResult.Success<List<String>?>>(linkedSuffix).value,
+            "LinkedTreeMap reads the first SourceRule key directly and does not apply replacement",
+        )
+        assertEquals(emptyList(), linkedContext.jsScripts)
+
+        val nativeRaw = Any()
+        val propertyKeys = mutableListOf<String>()
+        val nativePayload = LegadoInitialPayload.NativeObjectPayload(
+            raw = nativeRaw,
+            readProperty = { actual, key ->
+                assertSame(nativeRaw, actual)
+                propertyKeys += key
+                EngineResult.Success(listOf("old native value"))
+            },
+            evaluateJsonPath = { _, _ -> EngineResult.Success(null) },
+        )
+        val nativeContext = RecordingContext()
+        val nativeResult = LegadoInitialPayloadEvaluator.evaluateList(
+            SourceDocument("https://reader.example/", "ignored", initialPayload = nativePayload),
+            "@@##old##new<js>later()</js>",
+            nativeContext,
+        )
+        assertEquals(
+            listOf("new native value"),
+            assertIs<EngineResult.Success<List<String>?>>(nativeResult).value,
+            "NativeObject prepares the first rule, applies its replacement, and ignores later rules",
+        )
+        assertEquals(listOf(""), propertyKeys)
+        assertEquals(emptyList(), nativeContext.jsScripts)
     }
 
 }
