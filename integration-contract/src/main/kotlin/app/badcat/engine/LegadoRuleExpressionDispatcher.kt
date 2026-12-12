@@ -436,16 +436,14 @@ object LegadoRuleExpressionDispatcher {
             return unsupportedSourceRule("Typed collection stage currently accepts one SourceRule segment")
         }
         val root = segments.single()
-        if (root.parts.any { it.kind != LegadoRulePartKind.LITERAL } || root.hasReplacementSuffix) {
-            return unsupportedSourceRule("Collection-root does not expand makeUpRule tokens or replacement suffixes")
-        }
+        // getElements does not call makeUpRule; retain raw SourceRule.rule for the mode.
         when (val put = LegadoSourceRulePreparer.applyPutValues(root, document.body, context)) {
             is EngineResult.Failure -> return put
             is EngineResult.Success -> Unit
         }
 
         if (root.mode == LegadoRuleMode.REGEX) {
-            return when (val rows = LegadoRegexElementEvaluator.evaluateSourceRuleRows(document.body, root.rule)) {
+            return when (val rows = LegadoRegexElementEvaluator.evaluateSourceRuleRows(document.body, root.rawRule)) {
                 is EngineResult.Failure -> rows
                 is EngineResult.Success -> EngineResult.Success(
                     LegadoCollectionStageValue.RegexCaptureRows(rows.value),
@@ -459,7 +457,7 @@ object LegadoRuleExpressionDispatcher {
         }
 
         val split = try {
-            RuleExpressionTokenizer.splitByFirstTopLevelOperator(root.rule)
+            RuleExpressionTokenizer.splitByFirstTopLevelOperator(root.rawRule)
         } catch (error: Exception) {
             return EngineResult.Failure(
                 EngineErrorCode.UNSUPPORTED_RULE,
@@ -472,7 +470,7 @@ object LegadoRuleExpressionDispatcher {
                 "Typed collection combination requires compatible native stage values across branches",
             )
         }
-        return when (val resolved = resolveStaticSourceRuleLeaf(root.rule, root.mode, contentIsJson)) {
+        return when (val resolved = resolveStaticSourceRuleLeaf(root.rawRule, root.mode, contentIsJson)) {
             is EngineResult.Failure -> resolved
             is EngineResult.Success -> when (resolved.value.type) {
                 SelectorRuleType.CSS -> when (val nodes = CssRuleEvaluator.evaluateElementNodes(
@@ -564,19 +562,17 @@ object LegadoRuleExpressionDispatcher {
             return unsupportedSourceRule("Multi-segment collection SourceRule requires the full AnalyzeRule object pipeline")
         }
         val root = segments.single()
-        if (root.parts.any { it.kind != LegadoRulePartKind.LITERAL } || root.hasReplacementSuffix) {
-            return unsupportedSourceRule("Collection-root SourceRule does not expand @get/{{ }} or replacement suffixes")
-        }
+        // getElements does not call makeUpRule; retain raw SourceRule.rule for the mode.
         when (val put = LegadoSourceRulePreparer.applyPutValues(root, document.body, context)) {
             is EngineResult.Failure -> return put
             is EngineResult.Success -> Unit
         }
         return when (root.mode) {
-            LegadoRuleMode.JS -> when (val result = context.evaluateJavaScript(root.rule, document.body)) {
+            LegadoRuleMode.JS -> when (val result = context.evaluateJavaScript(root.rawRule, document.body)) {
                 is EngineResult.Failure -> result
                 is EngineResult.Success -> decodeScriptCollection(result.value, "JavaScript")
             }
-            LegadoRuleMode.WEB_JS -> when (val result = context.evaluateWebJavaScript(root.rule, document.body)) {
+            LegadoRuleMode.WEB_JS -> when (val result = context.evaluateWebJavaScript(root.rawRule, document.body)) {
                 is EngineResult.Failure -> result
                 is EngineResult.Success -> decodeScriptCollection(result.value, "WebJavaScript")
             }
@@ -584,7 +580,7 @@ object LegadoRuleExpressionDispatcher {
                 "Regex getElements returns capture-group rows; the string collection adapter cannot flatten that shape",
             )
             LegadoRuleMode.DEFAULT, LegadoRuleMode.XPATH, LegadoRuleMode.JSON ->
-                evaluateCombined(root.rule, allowLeadingColonRegex = false) { branch ->
+                evaluateCombined(root.rawRule, allowLeadingColonRegex = false) { branch ->
                     when (val resolved = resolveStaticSourceRuleLeaf(branch, root.mode, contentIsJson)) {
                         is EngineResult.Failure -> resolved
                         is EngineResult.Success -> when (resolved.value.type) {
@@ -627,17 +623,11 @@ object LegadoRuleExpressionDispatcher {
                 "Regex capture rows require an all-in-one leading-colon SourceRule",
             )
         }
-        if (root.parts.any { it.kind != LegadoRulePartKind.LITERAL } || root.hasReplacementSuffix) {
-            return EngineResult.Failure(
-                EngineErrorCode.UNSUPPORTED_RULE,
-                "Regex collection capture rows do not expand makeUp tokens or replacement suffixes",
-            )
-        }
         when (val put = LegadoSourceRulePreparer.applyPutValues(root, document.body, context)) {
             is EngineResult.Failure -> return put
             is EngineResult.Success -> Unit
         }
-        return LegadoRegexElementEvaluator.evaluateSourceRuleRows(document.body, root.rule)
+        return LegadoRegexElementEvaluator.evaluateSourceRuleRows(document.body, root.rawRule)
     }
 
     private fun decodeScriptCollection(value: String, runtimeName: String): EngineResult<List<String>> {
