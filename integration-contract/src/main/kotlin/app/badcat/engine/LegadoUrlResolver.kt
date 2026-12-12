@@ -1,5 +1,6 @@
 package app.badcat.engine
 
+import com.google.gson.GsonBuilder
 import com.google.gson.JsonElement
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
@@ -320,9 +321,32 @@ object LegadoUrlResolver {
 
     private fun bodyValue(value: JsonElement): String? = when {
         value.isJsonNull -> null
-        value.isJsonPrimitive && value.asJsonPrimitive.isString ->
-            value.asString
-        else -> value.toString()
+        value.isJsonPrimitive && value.asJsonPrimitive.isString -> value.asString
+        else -> BODY_GSON.toJson(gsonAnyValue(value))
+    }
+
+    /**
+     * URL-option body is deserialized as Gson Any? upstream, then serialized again by
+     * UrlOption.getBody(). Match LONG_OR_DOUBLE numbers, insertion-ordered maps,
+     * pretty printing and disabled HTML escaping from the pinned GSON instance.
+     */
+    private fun gsonAnyValue(value: JsonElement): Any? = when {
+        value.isJsonNull -> null
+        value.isJsonPrimitive -> {
+            val primitive = value.asJsonPrimitive
+            when {
+                primitive.isBoolean -> primitive.asBoolean
+                primitive.isNumber -> primitive.asString.toLongOrNull() ?: primitive.asString.toDouble()
+                else -> primitive.asString
+            }
+        }
+        value.isJsonArray -> value.asJsonArray.map(::gsonAnyValue)
+        value.isJsonObject -> LinkedHashMap<String, Any?>().apply {
+            value.asJsonObject.entrySet().forEach { (key, nested) ->
+                put(key, gsonAnyValue(nested))
+            }
+        }
+        else -> null
     }
 
     private fun longValue(value: JsonElement): Long {
@@ -397,6 +421,11 @@ object LegadoUrlResolver {
 
     private fun failure(message: String) =
         EngineResult.Failure(EngineErrorCode.INVALID_SOURCE, message)
+
+    private val BODY_GSON = GsonBuilder()
+        .setPrettyPrinting()
+        .disableHtmlEscaping()
+        .create()
 
     private val PAGE_TOKEN = Regex("<([^<>]*)>")
     private val OPTION_SEPARATOR = Regex("\\s*,\\s*(?=\\{)")
