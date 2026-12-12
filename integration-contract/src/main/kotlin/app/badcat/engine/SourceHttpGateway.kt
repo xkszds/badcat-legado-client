@@ -10,6 +10,7 @@ class SourceHttpGateway(
     private val client: SourceRequestClient,
     private val embeddedScriptEvaluator: LegadoEmbeddedScriptEvaluator? = null,
     private val embeddedScriptEvaluatorProvider: ((BookSource) -> LegadoEmbeddedScriptEvaluator?)? = null,
+    private val requestRateLimiter: SourceRequestRateLimiter = LegadoConcurrentRateLimiter(),
 ) {
     suspend fun execute(
         source: BookSource,
@@ -17,6 +18,7 @@ class SourceHttpGateway(
         page: Int? = null,
         key: String = "",
         resolveJsonPathUrlTemplates: Boolean = true,
+        skipRateLimit: Boolean = false,
     ): EngineResult<SourceHttpResponse> {
         if (!source.enabled) {
             return EngineResult.Failure(
@@ -97,6 +99,14 @@ class SourceHttpGateway(
         val request = when (val result = SourceRequestFactory.create(source, resolved)) {
             is EngineResult.Success -> result.value
             is EngineResult.Failure -> return result
+        }
+        // AnalyzeUrl data: URIs return before getResponseAwait and never reserve a
+        // source slot. Binary HTTP responses still use getResponseAwait even when
+        // skipRateLimit was requested; the bypass applies only to normal text calls.
+        if (!request.url.startsWith("data:", ignoreCase = true) &&
+            (resolved.type != null || !skipRateLimit)
+        ) {
+            requestRateLimiter.acquire(source.id, source.concurrentRate)
         }
         val response = when (val result = client.execute(request)) {
             is EngineResult.Failure -> return result
