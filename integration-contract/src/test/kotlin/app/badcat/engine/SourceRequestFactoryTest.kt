@@ -132,6 +132,20 @@ class SourceRequestFactoryTest {
     }
 
     @Test
+    fun dataUriFastPathAcceptsWhitespaceTypeBecauseOnlyNullDisablesTypeMode() {
+        val request = assertIs<EngineResult.Success<SourceHttpRequest>>(
+            SourceRequestFactory.create(
+                source(),
+                "data:application/octet-stream;base64,YQ==",
+                method = "HEAD",
+                type = "   ",
+            ),
+        ).value
+        assertEquals("GET", request.method)
+        assertEquals("   ", request.type)
+    }
+
+    @Test
     fun dataUriFastPathPreservesAnalyzeUrlNormalizedMethod() {
         val value = "data:application/octet-stream;base64,YQ?Yg=="
         val get = assertIs<EngineResult.Success<SourceHttpRequest>>(
