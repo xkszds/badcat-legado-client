@@ -1255,8 +1255,17 @@ object LegadoRuleExpressionDispatcher {
         }
         return EngineResult.Success(ResolvedLegadoRuleExpression(inferred, normalized))
     }
-}
- into XPath/JSONPath (and can mix node types).
+
+    /**
+     * Resolve a static SourceRule branch using the mode inherited from its
+     * outer SourceRule. Default mode remains CSS even when a branch resembles
+     * an XPath or JSONPath expression; explicit XPath/JSON modes are retained.
+     */
+    private fun resolveStaticSourceRuleLeaf(
+        expression: String,
+        inheritedMode: LegadoRuleMode,
+        contentIsJson: Boolean,
+    ): EngineResult<ResolvedLegadoRuleExpression> {
         val rule = expression.trim()
         if (rule.isEmpty()) return unsupportedSourceRule("Legado SourceRule selector is blank")
         return when (inheritedMode) {
