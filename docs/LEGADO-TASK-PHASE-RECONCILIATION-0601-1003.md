@@ -32,7 +32,7 @@
 
 | 历史范围 | 主体内容 | 阶段归属 |
 |---|---|---|
-| 0601–0800 | 上游模型、字段默认值、未知字段/raw JSON 无损保留、Room mapper/DAO、事务、导入导出和迁移 | 第一阶段 |
+| 0601–0800（剔除 0801–0802） | 上游模型、字段默认值、未知字段/raw JSON 无损保留、Room mapper/DAO、事务、导入导出和迁移 | 第一阶段 |
 | 0801–0802 | HTTP 重试 transport | 第二阶段（提前插入第一阶段编号区间） |
 | 0805–0842 | 模型投影、Room 持久化/完整性、导入导出、迁移及 ReplaceRule codec | 第一阶段 |
 | 0850–0945 | SourceRule parser/dispatcher、CSS/XPath/JSONPath/Regex、collection/scalar、AnalyzeUrl URL/HTTP/headers/cookies/proxy/TLS/charset 等 | 第二阶段 |
