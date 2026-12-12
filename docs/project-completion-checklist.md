@@ -18,7 +18,7 @@
 - **当前实现核对：** `firstSourceRule` 通过固定 parser 解析 `@@`；NativeObject `evaluateNativeObjectValue` 在 Default mode 走 `readProperty`，LinkedTreeMap scalar/list 分别使用 `first.rawRule` 直接读取。与 pinned shortcut 一致，无生产代码缺口。
 - **回归源码：** 新增 `linkedTreeMapForcedDefaultMarkerUsesStrippedFirstRuleKey` 与 `nativeObjectForcedDefaultMarkerUsesPropertyLookupNotJsonPath`，覆盖 `contentIsJson=true`、scalar/list、原始对象 identity、NativeObject 不调用 JSONPath。`LegadoInitialPayloadTest` 当前39项，未执行。
 - **验证边界：** 固定上游 `AnalyzeRule.getString/getStringList/SourceRule` 对照与 GitHub 回读；未运行 Gradle/单测/CI/APK，未启动/取消 CI，未修改 workflow，未使用服务器；原版 APK/数据只读。
-- **下一步：** 1009 审计 initial-payload NativeObject 与 LinkedTreeMap 对 `@Json:`、`@XPath:`、`contentIsJson` 的 mode-specific shortcut 差异；只补 pinned upstream 可证实的输入/输出边界。
+- **下一步：** 1009 核对显式 `@Json:` 与 `contentIsJson` 在 scalar、collection 和组合分支中的优先级；以 pinned upstream 为准，覆盖 NativeObject/LinkedTreeMap shortcut 与普通 payload 的差异。
 
 ## 2026-12-12 第二阶段 AnalyzeRule `@@` 强制默认 CSS 模式（1007）
 
