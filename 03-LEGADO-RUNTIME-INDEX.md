@@ -18,13 +18,14 @@
 
 ## 历史记录
 
-- 第三类登记范围：0001–0977。
+- 第三类登记范围：0001–0978。
 - 历史记录混合包含 Actions 运行、代码提交、测试和审计任务；纳入序号不是 Actions 次数，也不是通过数量。已取消的 Actions 运行不列入必读摘要。
 - 原四册逐条历史文件已删除，当前只保留简表；Git 历史仍保留删除前版本。
 
-## 当前最新登记：0977
+## 当前最新登记：0978
 
 - **0974（initial-payload URL-list shortcut 边界与重复执行路径收敛）：** 对照固定上游 `AnalyzeRule.getStringList` / `SourceRule`，确认 NativeObject 与 LinkedTreeMap 仅消费首个 SourceRule；NativeObject 按 put→makeUpRule→JS/JSON/多参数/属性顺序分派，LinkedTreeMap 只按首规则构造后 key 直接取值。当前 main 已具备各分支语义，本轮只消除 scalar/list 两处重复的首规则 cache 读取与 NativeObject prepare/dispatch 代码，抽取共享 helper。新增4项测试源码覆盖 first-rule-only、contentIsJson/session cache 和多参数展开；`LegadoInitialPayloadTest` 37项，未执行 Gradle/单测/CI。collection-root getElements 仍不调用 makeUpRule/replacement；未进入 Rhino/BaseSource。
+- **0978（AnalyzeUrl resolved baseUrl script lifecycle）：** resolver 记录 URL 解析后的 origin baseUrl；新增 evaluateWithContext，URL-option js/bodyJs 及 Android bounded Rhino adapter 使用该更新值，前置 @js/嵌入模板继续使用 source baseUrl；URL-option js 返回值不再 trim。新增2项回归测试源码，未执行。
 - **0977（AnalyzeUrl escape charset 与 query 单次编码）：** `charset=escape` 是请求 query/form 编码模式，不覆盖响应解码；resolver 允许该精确 sentinel，request factory 使用 raw-query absolute URL 并在脚本执行后只编码一次。修正过时的 DNS/type unsupported 测试；新增 resolver 与 factory 回归源码，均未执行。
 - **0976（SourceRule JSON 字段投影去重）：** 将 `SourceRuleResolver` 与 `SelectorLegadoRuleRuntime` 重复的 JSON string-field 筛选抽取到 `SourceRuleObject.parseStringFields`；调用方保留各自错误上下文。URL 审计确认 `LegadoAnalyzeRuleUrl` 的上游宽松解析与 `WebUrlResolver` 的安全目的地校验不同，保留分离。新增1项测试源码，未执行 Gradle/单测/CI。
 - **0975（dispatcher 组合表达式递归 reducer 去重）：** 将 dispatcher 内 `evaluateCombined` 与 `evaluateCollectionBranches` 的重复 operator 递归、fallback、flatten/interleave 和 Failure 传播委托给 `RuleCombinationEvaluator.evaluateNestedResult`；新增并递归透传 `allowLeadingColonRegex`。集合 leaf 的 selector-first regex fallback 保留在调用方。新增2项测试源码（dispatcher ${dispatcherCount} 项、组合 reducer ${comboCount} 项）；未运行 Gradle/单测/CI。全仓库重复逻辑审查仍在继续。
@@ -140,7 +141,7 @@
 - **最新实现 0922：** type 非空时执行 raw-byte lowercase-hex 响应，忽略 WebView/webJs/bodyJs 和响应 charset 解码，但保留 URL-option js；普通文本响应保持解码并额外保留原始 bytes。base64 data URI 在 transport 内联解码，受 8 MiB 默认响应上限约束，不发起 HTTP 请求。新增 resolver/gateway/OkHttp 测试源码 3/1/3 项，累计 36/19/19，未执行 Gradle/单测/CI。
 - **最新审计 0921：** 对照固定上游 AnalyzeRule.getString 的最终返回路径，补齐普通 scalar 链末尾 HTML4 unescape 与 scalar URL 在 URL 解析前单次 unescape；initial payload URL 分支避免重复解码。新增 3 项回归测试源码，未执行 Gradle/单测/CI。
 
-- **当前唯一下一步 0978：** 完成第二阶段 AnalyzeUrl 脚本执行链剩余纯语义：URL-option js、@js/嵌入式模板、bodyJs 的绑定值、null/非字符串返回、执行顺序、编码时序、失败/取消传播。生产 Rhino 完整 bindings/WebView host 留在第三阶段。
+- **当前唯一下一步 0979：** 核对 AnalyzeUrl URL 解析与固定上游 NetworkUtils.getAbsoluteURL 的相对/查询/fragment/scheme/userinfo 边界，区分 URL 解析合同与网络层 HTTP(S) transport gate。
 
 ## 最新任务简记
 
