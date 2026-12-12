@@ -3,8 +3,9 @@ package app.badcat.engine
 /**
  * Executes bounded AnalyzeUrl script stages around the shared HTTP transport.
  * URL option js transforms the resolved URL before dispatch; bodyJs transforms
- * normal text responses after dispatch. AnalyzeUrl type responses bypass bodyJs and
- * WebView-only stages; those options remain fail-closed on the normal text path.
+ * normal text responses after dispatch. AnalyzeUrl {{...}} expressions are JavaScript;
+ * JSONPath templates are expanded earlier by the owning AnalyzeRule parser, not here.
+ * AnalyzeUrl type responses bypass bodyJs and WebView-only stages.
  */
 class SourceHttpGateway(
     private val client: SourceRequestClient,
