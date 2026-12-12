@@ -3009,3 +3009,13 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 - **新增4项回归源码：** LinkedTreeMap first-SourceRule-only；NativeObject first-SourceRule-only；`contentIsJson=true` 首次解析后，同一 Session 的 scalar/list 复用缓存 mode；NativeObject list 多参数 makeUpRule 返回展开表达式，不误做 property lookup。`LegadoInitialPayloadTest` 当前37个 `@Test`，未执行。
 - **未发现需改变的上游边界：** collection-root `getElements` 仍独立，不调用 `makeUpRule`/replacement；普通 Map 不升级为 LinkedTreeMap shortcut；NativeArray/NOT_FOUND 的宿主识别门禁不在本阶段擅自放宽。
 - **验证边界：** 仅固定上游静态对照、源码修改与 GitHub 回读；未运行 Gradle/单测/CI/APK，未启动/取消 CI，未修改 workflow，未使用服务器；原版 APK/数据只读。下一步0975继续第2阶段重复逻辑审查。
+
+
+## 2026-12-12 历史 Task 0601–1003 阶段归属核查
+
+- 新增 `docs/LEGADO-TASK-PHASE-RECONCILIATION-0601-1003.md`，记录六阶段归属与错位项。
+- 发现明确跨阶段/提前项：0801–0802 是第二阶段 AnalyzeUrl/HTTP 重试，虽插在第一阶段模型任务编号区间；Task 4.27.484 是第五阶段章节缓存令牌/持久化，不能插队实施；0946–0947 中 BaseSource 的 `java.putConcurrent`、batch/blocking/`java.ajaxAll` host ABI 留第三阶段；1000–1001 的 InputStream/image host 真实接线留第三阶段，当前只做了第二阶段边界审计。
+- 0832–0846 的静态审计、计数、CI 运行与失败分析属于阶段辅助验证，不是独立开发阶段；0846 的代码修复仍属第一阶段。
+- 其余主体：0601–0800、0805–0842 属第一阶段；0850–0999、1002–1003 属第二阶段。1000–1001 的审计归第二阶段，宿主实现归第三阶段。
+- 继续按 AGENTS.md 六阶段顺序推进第二阶段；历史 Task 只作为候选需求，逐项对照当前 main，已覆盖不重做、部分覆盖只补精确缺口、过时冲突项丢弃。测试源码/静态审计不等于测试通过。
+- 本次只做归属审计与文档更新，未启动/取消 CI、未运行 Gradle/测试、未构建 APK、未使用服务器，原版 APK 与原始数据保持只读。
