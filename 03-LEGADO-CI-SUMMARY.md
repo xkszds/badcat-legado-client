@@ -4,7 +4,7 @@
 
 ## 当前状态
 
-- 第三类登记至1013；当前开发仍处六阶段第2阶段 AnalyzeRule / AnalyzeUrl。1001 已确认 HTTP response body 读取期间具备取消和关闭路径；1002 已核对 XML prolog/bodyJs 分支及 metadata/bodyBytes 保留；1003 补齐普通文本 StrResponse.callTime；1004 补齐 isTest 普通文本异常响应与负 callTime 映射；1005 修正 AnalyzeRule 组合 branch 重新推断 selector mode 的上游差异；1006 对齐外层 `@CSS:` 前缀在 scalar/collection/typed object getElements 的行为；1007 核对 `@@` 强制默认 CSS 模式与组合分支行为，新增 dispatcher 测试源码，82项，未执行；1008 核对 initial-payload `@@` 在 NativeObject/LinkedTreeMap shortcut 中的属性键语义，新增 initial payload 测试源码39项，未执行；1009 修正 JSONPath inner `@Json:` branch 被重复剥前缀，新增 dispatcher 回归，83项，未执行；1010 核对 JSONPath getStringList/getList/getObject 的 null/scalar/List/object 结果形状，新增 adapter 测试8项、dispatcher84项，均未执行；1011 对齐 innerRule 嵌套 getString 的 &&/||、newline、null/missing fallback 与 %% 非运算符，新增 dispatcher 测试85项；1012 核对 JSON scalar getString 仅支持 &&/||、getStringList 额外支持 %% 交错，dispatcher87项；1013 对齐 XPath scalar getString 仅支持 &&/||、list getStringList/getElements 额外支持 %% 交错，接入 context/static scalar URL，dispatcher88项，均未执行。第二阶段新增测试源码尚未执行，不视为通过。
+- 第三类登记至1014；当前开发仍处六阶段第2阶段 AnalyzeRule / AnalyzeUrl。1001 已确认 HTTP response body 读取期间具备取消和关闭路径；1002 已核对 XML prolog/bodyJs 分支及 metadata/bodyBytes 保留；1003 补齐普通文本 StrResponse.callTime；1004 补齐 isTest 普通文本异常响应与负 callTime 映射；1005 修正 AnalyzeRule 组合 branch 重新推断 selector mode 的上游差异；1006 对齐外层 `@CSS:` 前缀在 scalar/collection/typed object getElements 的行为；1007 核对 `@@` 强制默认 CSS 模式与组合分支行为，新增 dispatcher 测试源码，82项，未执行；1008 核对 initial-payload `@@` 在 NativeObject/LinkedTreeMap shortcut 中的属性键语义，新增 initial payload 测试源码39项，未执行；1009 修正 JSONPath inner `@Json:` branch 被重复剥前缀，新增 dispatcher 回归，83项，未执行；1010 核对 JSONPath getStringList/getList/getObject 的 null/scalar/List/object 结果形状，新增 adapter 测试8项、dispatcher84项，均未执行；1011 对齐 innerRule 嵌套 getString 的 &&/||、newline、null/missing fallback 与 %% 非运算符，新增 dispatcher 测试85项；1012 核对 JSON scalar getString 仅支持 &&/||、getStringList 额外支持 %% 交错，dispatcher87项；1013 对齐 XPath scalar getString 仅支持 &&/||、list getStringList/getElements 额外支持 %% 交错，接入 context/static scalar URL，dispatcher88项；1014 修正 Default/CSS 非 URL scalar 空列表应返回 null 并跳过后续段，URL getString0 仍回退 baseUrl，dispatcher89项，均未执行。第二阶段新增测试源码尚未执行，不视为通过。
 
 ## 覆盖范围
 
@@ -18,6 +18,7 @@
 
 ## 重要验证证据
 
+- **1014（Default/CSS scalar null result）：** `AnalyzeByJSoup.getString` 空列表返回 null；`getString0` 空列表返回 `""`。本地非 URL Default/CSS scalar 已恢复 null intermediate 和后续段跳过，URL path 保留 getString0/baseUrl fallback。dispatcher89项测试源码，未执行；无新增 Actions 验证。
 - **1013（XPath scalar/list operators）：** scalar `getString` 仅分割 `&&/||`；`getStringList/getElements` 额外支持 `%%` 交错。新增 scalar XPath helper，接入 context/static scalar URL；列表路径不变。dispatcher88项测试源码，未执行；无新增 Actions 验证。
 - **1013（XPath scalar getString operators）：** `getString` only splits `&&/||`; `%%` remains a single XPath expression; `getStringList/getElements` keep `%%` interleave. Context/static URL scalar routes use the dedicated helper; URL scalar joins all nodes. Dispatcher88 test sources,未执行；无新增 Actions 验证。
 - **1012（JSON scalar getString operators）：** scalar `getString` only splits `&&/||`; `%%` stays in the JSONPath expression, while `getStringList` keeps interleave. Added scalar helper and routed context/static URL scalar JSON paths; dispatcher87 test sources,未执行；无新增 Actions 验证。
