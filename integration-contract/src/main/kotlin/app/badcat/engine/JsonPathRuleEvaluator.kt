@@ -26,6 +26,22 @@ object JsonPathRuleEvaluator {
     fun evaluateValuesFromPayload(
         payload: Any?,
         expression: String,
+    ): EngineResult<List<Any?>> =
+        evaluateValuesFromPayloadInternal(payload, expression, allowRulePrefix = true)
+
+    /** AnalyzeRule has already consumed the outer @Json: mode prefix. Inner branches
+     * are raw JSONPath expressions and must not be reparsed as new SourceRules.
+     */
+    fun evaluateSourceRuleValuesFromPayload(
+        payload: Any?,
+        expression: String,
+    ): EngineResult<List<Any?>> =
+        evaluateValuesFromPayloadInternal(payload, expression, allowRulePrefix = false)
+
+    private fun evaluateValuesFromPayloadInternal(
+        payload: Any?,
+        expression: String,
+        allowRulePrefix: Boolean,
     ): EngineResult<List<Any?>> {
         val raw = expression.trim()
         if (raw.isEmpty()) return EngineResult.Success(emptyList())
@@ -35,10 +51,12 @@ object JsonPathRuleEvaluator {
         return try {
             val context = LegadoJsonPathResultAdapter.parse(payload)
             RuleCombinationEvaluator.evaluateNestedResult<Any?>(raw, codeMode = true) { branch ->
-                val path = branch.trim()
-                    .removePrefixIgnoreCase("@jsonpath:")
-                    .removePrefixIgnoreCase("@json:")
-                    .trim()
+                val rawPath = branch.trim()
+                val path = if (allowRulePrefix) {
+                    rawPath.removePrefixIgnoreCase("@jsonpath:").removePrefixIgnoreCase("@json:").trim()
+                } else {
+                    rawPath
+                }
                 if (path.isEmpty()) {
                     EngineResult.Success(emptyList())
                 } else {
@@ -53,6 +71,13 @@ object JsonPathRuleEvaluator {
             )
         }
     }
+
+    /** SourceRule getElements: outer mode prefix was already consumed by AnalyzeRule. */
+    fun evaluateSourceRuleElements(document: SourceDocument, expression: String): EngineResult<List<String>> =
+        when (val values = evaluateSourceRuleValuesFromPayload(document.body, expression)) {
+            is EngineResult.Failure -> values
+            is EngineResult.Success -> EngineResult.Success(values.value.map(::collectionValueToString))
+        }
 
     /** Select JSON values as independent JSON fragments for bookList/chapterList stages. */
     fun evaluateElements(document: SourceDocument, expression: String): EngineResult<List<String>> {
@@ -156,14 +181,27 @@ object JsonPathRuleEvaluator {
         else -> value
     }
 
-    fun evaluate(document: SourceDocument, expression: String): EngineResult<List<String>> {
+    fun evaluate(document: SourceDocument, expression: String): EngineResult<List<String>> =
+        evaluateInternal(document, expression, allowRulePrefix = true)
+
+    /** SourceRule mode dispatch has already consumed outer @Json:, so inner
+     * combination branches must be passed to JsonPath without another prefix parse.
+     */
+    fun evaluateSourceRule(document: SourceDocument, expression: String): EngineResult<List<String>> =
+        evaluateInternal(document, expression, allowRulePrefix = false)
+
+    private fun evaluateInternal(
+        document: SourceDocument,
+        expression: String,
+        allowRulePrefix: Boolean,
+    ): EngineResult<List<String>> {
         val rule = expression.trim()
         if (rule.isEmpty()) {
             return EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "JSONPath rule is blank")
         }
         return try {
             RuleCombinationEvaluator.evaluateNestedResult(rule, codeMode = true) { branch ->
-                evaluateScalarPath(document, branch)
+                evaluateScalarPath(document, branch, allowRulePrefix)
             }
         } catch (error: Exception) {
             EngineResult.Failure(
@@ -174,20 +212,28 @@ object JsonPathRuleEvaluator {
         }
     }
 
-    private fun evaluateScalarPath(document: SourceDocument, rawPath: String): EngineResult<List<String>> {
-        val path = rawPath.trim()
-            .removePrefixIgnoreCase("@jsonpath:")
-            .removePrefixIgnoreCase("@json:")
-            .trim()
+    private fun evaluateScalarPath(
+        document: SourceDocument,
+        rawPath: String,
+        allowRulePrefix: Boolean = true,
+    ): EngineResult<List<String>> {
+        val raw = rawPath.trim()
+        val path = if (allowRulePrefix) {
+            raw.removePrefixIgnoreCase("@jsonpath:").removePrefixIgnoreCase("@json:").trim()
+        } else {
+            raw
+        }
         if (path.isEmpty()) {
             return EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "JSONPath rule is blank")
         }
-        return when (val embedded = interpolateEmbeddedRules(document, path)) {
+        return when (val embedded = interpolateEmbeddedRules(document, path, allowRulePrefix)) {
             is EngineResult.Failure -> embedded
             is EngineResult.Success -> if (embedded.value != null) {
                 EngineResult.Success(listOf(embedded.value))
-            } else {
+            } else if (allowRulePrefix) {
                 readScalarJsonPath(document, path)
+            } else {
+                LegadoJsonPathResultAdapter.getStringList(document.body, path)
             }
         }
     }
@@ -200,6 +246,7 @@ object JsonPathRuleEvaluator {
     private fun interpolateEmbeddedRules(
         document: SourceDocument,
         expression: String,
+        allowRulePrefix: Boolean = true,
     ): EngineResult<String?> {
         val marker = "{" + '$' + "."
         var cursor = 0
@@ -212,7 +259,7 @@ object JsonPathRuleEvaluator {
             val close = findBalancedBraceEnd(expression, open)
             if (close < 0) break
             val nestedRule = expression.substring(open + 1, close)
-            val nested = when (val result = evaluateScalarPath(document, nestedRule)) {
+            val nested = when (val result = evaluateScalarPath(document, nestedRule, allowRulePrefix)) {
                 is EngineResult.Failure -> return result
                 is EngineResult.Success -> result.value.joinToString("\n")
             }
