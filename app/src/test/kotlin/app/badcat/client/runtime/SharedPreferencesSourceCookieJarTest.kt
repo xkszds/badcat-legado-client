@@ -76,4 +76,14 @@ class SharedPreferencesSourceCookieJarTest {
             cookies.toLegadoCookieMap(),
         )
     }
+
+    @Test
+    fun nonUrlCookieStoreKeysRemainUnmodifiedWhileHttpUrlsUseRegistrableDomains() {
+        assertEquals("tts:voice-1", cookieStoreKeyForUrl("tts:voice-1"))
+        assertEquals(
+            "example.co.uk",
+            cookieStoreKeyForUrl("https://www.example.co.uk/chapter"),
+        )
+    }
+
 }
