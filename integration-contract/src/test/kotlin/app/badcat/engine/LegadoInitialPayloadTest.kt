@@ -13,7 +13,9 @@ class LegadoInitialPayloadTest {
         private val jsValue: Any? = "script",
         private val jsFailure: Exception? = null,
     ) : LegadoSourceRuleContext {
+        override val sourceRuleParserSession = LegadoSourceRuleParser.Session()
         val puts = mutableListOf<Pair<String, String>>()
+        val jsScripts = mutableListOf<String>()
         var jsContent: Any? = null
         override fun getVariable(name: String): String = ""
         override fun putVariable(name: String, value: String) {
@@ -27,6 +29,7 @@ class LegadoInitialPayloadTest {
         }
         override fun evaluateJavaScriptResult(script: String, content: Any?): EngineResult<Any?> {
             jsFailure?.let { throw it }
+            jsScripts += script
             jsContent = content
             return EngineResult.Success(jsValue)
         }
@@ -145,6 +148,121 @@ class LegadoInitialPayloadTest {
             listOf("https://reader.example/one", "https://reader.example/two"),
             assertIs<EngineResult.Success<List<String>?>>(urls).value,
         )
+    }
+
+    @Test
+    fun linkedTreeMapListShortcutExecutesOnlyTheFirstSourceRuleSegment() {
+        val raw = LinkedTreeMap<String, Any?>().apply {
+            put("items", listOf("first"))
+            put("second", listOf("must-not-run"))
+        }
+        val payload = assertIs<EngineResult.Success<LegadoInitialPayload.LinkedTreeMapPayload>>(
+            LegadoInitialPayload.linkedTreeMap(raw),
+        ).value
+        val context = RecordingContext()
+
+        val result = LegadoInitialPayloadEvaluator.evaluateList(
+            SourceDocument("https://reader.example/", "ignored", initialPayload = payload),
+            "items<js>second()</js>",
+            context,
+        )
+
+        assertEquals(listOf("first"), assertIs<EngineResult.Success<List<String>?>>(result).value)
+        assertEquals(emptyList(), context.puts)
+        assertEquals(emptyList(), context.jsScripts)
+    }
+
+    @Test
+    fun nativeObjectListShortcutExecutesOnlyTheFirstSourceRuleSegment() {
+        val raw = Any()
+        var propertyLookups = 0
+        val payload = LegadoInitialPayload.NativeObjectPayload(
+            raw = raw,
+            readProperty = { actual, key ->
+                assertSame(raw, actual)
+                propertyLookups++
+                assertEquals("items", key)
+                EngineResult.Success(listOf("first"))
+            },
+            evaluateJsonPath = { _, _ -> EngineResult.Success(null) },
+        )
+        val context = RecordingContext()
+
+        val result = LegadoInitialPayloadEvaluator.evaluateList(
+            SourceDocument("https://reader.example/", "ignored", initialPayload = payload),
+            "items<js>second()</js>",
+            context,
+        )
+
+        assertEquals(listOf("first"), assertIs<EngineResult.Success<List<String>?>>(result).value)
+        assertEquals(1, propertyLookups)
+        assertEquals(emptyList(), context.jsScripts)
+    }
+
+    @Test
+    fun nativeObjectListAndScalarShareSessionCacheAcrossContentJsonModes() {
+        val raw = Any()
+        var jsonCalls = 0
+        var propertyCalls = 0
+        val payload = LegadoInitialPayload.NativeObjectPayload(
+            raw = raw,
+            readProperty = { _, _ ->
+                propertyCalls++
+                EngineResult.Success("property")
+            },
+            evaluateJsonPath = { actual, expression ->
+                assertSame(raw, actual)
+                assertEquals("items", expression)
+                jsonCalls++
+                EngineResult.Success(if (jsonCalls == 1) listOf("one", "two") else "scalar")
+            },
+        )
+        val context = RecordingContext()
+        val document = SourceDocument("https://reader.example/", "ignored", initialPayload = payload)
+
+        val listResult = LegadoInitialPayloadEvaluator.evaluateList(
+            document = document,
+            sourceRule = "items",
+            context = context,
+            contentIsJson = true,
+        )
+        val scalarResult = LegadoInitialPayloadEvaluator.evaluateScalar(
+            document = document,
+            sourceRule = "items",
+            context = context,
+            contentIsJson = false,
+        )
+
+        assertEquals(listOf("one", "two"), assertIs<EngineResult.Success<List<String>?>>(listResult).value)
+        assertEquals("scalar", assertIs<EngineResult.Success<String>>(scalarResult).value)
+        assertEquals(2, jsonCalls)
+        assertEquals(0, propertyCalls)
+    }
+
+    @Test
+    fun nativeObjectListShortcutUsesExpandedMultiParameterRuleInsteadOfPropertyLookup() {
+        val raw = Any()
+        var propertyLookups = 0
+        val payload = LegadoInitialPayload.NativeObjectPayload(
+            raw = raw,
+            readProperty = { _, _ ->
+                propertyLookups++
+                EngineResult.Success("unexpected property")
+            },
+            evaluateJsonPath = { _, _ -> EngineResult.Success(null) },
+        )
+
+        val result = LegadoInitialPayloadEvaluator.evaluateList(
+            SourceDocument("https://reader.example/", "ignored", initialPayload = payload),
+            "prefix{{value}}suffix<js>later()</js>",
+            RecordingContext(),
+        )
+
+        assertEquals(
+            listOf("prefixscriptsuffix"),
+            assertIs<EngineResult.Success<List<String>?>>(result).value,
+        )
+        assertEquals(0, propertyLookups)
     }
 
     @Test
