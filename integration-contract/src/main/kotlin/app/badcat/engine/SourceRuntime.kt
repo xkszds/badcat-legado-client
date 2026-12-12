@@ -56,6 +56,8 @@ data class SourceHttpResponse(
     val statusMessage: String = "",
     /** Original response bytes, retained even when [body] is charset-decoded text or lowercase hex. */
     val bodyBytes: ByteArray? = null,
+    /** Elapsed AnalyzeUrl string-response time in milliseconds; binary type responses keep upstream default 0. */
+    val callTime: Int = 0,
 )
 
 /**
