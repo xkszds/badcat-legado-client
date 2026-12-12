@@ -18,7 +18,7 @@ object LegadoCollectionPipelineEvaluator {
         context: LegadoSourceRuleContext,
         contentIsJson: Boolean = false,
     ): EngineResult<List<Any>> {
-        val stages = LegadoSourceRuleParser.splitSourceRule(
+        val stages = context.sourceRuleParserSession.splitSourceRule(
             sourceRule,
             allInOne = true,
             contentIsJson = contentIsJson,
