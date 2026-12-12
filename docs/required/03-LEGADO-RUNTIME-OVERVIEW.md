@@ -2922,3 +2922,14 @@ Final source/test snapshot: exact-source `dbxsn.com` regression was added in com
 - 已登记的已知差异包括 RhinoSourceFileHandle 对 java.io.File 的 ABI 收窄、文件根/临时目录所有权、压缩包限制与分派、RAR/7z 文件名字符集、HTTP/AnalyzeUrl 调用链及 host DTO/receiver 类型差异；清单尚不完整，须继续全量盘点。
 - 本项为 Task 026 下的文档/静态审计子任务；未修改生产/测试代码，未执行测试、Layer-1 CI、Layer-2、构建、APK、设备或真实书源验证。Stage-0 NOT ACCEPTED；Stage-1 NO-GO；Task 027 BLOCKED；完整上游兼容尚未成立。
 - 下一步仍是完成 resolved AAR/JAR/native/resource/license closure、typed file/archive Host Port 与 single-owner/transaction matrix，再作 Stage-0 GO/NO-GO；不得提前进行 Stage-1 实现。
+
+
+### 2026-12-12 — Stage-0 文件/压缩包/HTTP 上游差异证据（§24.443）
+
+- 已直接对照固定上游 JsExtensions、ArchiveUtils、LibArchiveUtils 与当前 Badcat RhinoSafeSourceJavaExtensions、RhinoSourceFileHandle、SourceLibArchiveReader、RhinoSourceScriptRuntime 和 HTTP gateway。
+- 确认差异：上游 getFile 返回 java.io.File，Badcat 返回有限方法集的 RhinoSourceFileHandle；上游共享 externalCache/ArchiveTemp，Badcat 使用 sourceId 私有目录和虚拟文件存储；上游按后缀验证并通过 ArchiveUtils 解压，Badcat ZIP 优先再回退 libarchive，且增加压缩/解压大小、条目数、路径长度限制；RAR/7z 文件名回退字符集上游使用 ICU CharsetDetector，Badcat 使用 UTF-8；压缩包读取请求上游使用 AnalyzeUrl，Badcat 走本地 HTTP gateway。
+- 已区分一个容易误判的点：Badcat 普通文件内容的 detectTextCharset 已调用上游 CharsetDetector；当前已证实的字符集差异仅为 RAR/7z archive entry pathname fallback。
+- 上述均按新要求登记为待消除的源可观察差异或未证明等价的阻断项，不再作为可接受的 intentional compatibility delta。另有 Commons Text 依赖缺口及实际 AAR/JAR/native/license/R8 包装闭环未动态核验。
+- 仅静态源码/调用/Gradle 声明审查；没有生产或测试代码修改，没有 Gradle 依赖解析、测试、CI、构建、APK、设备或真实书源运行。
+- 下一步：补齐全部文件/压缩包 API overload 和调用方矩阵、精查上游路径/后缀/覆盖/清理语义，并把 AnalyzeUrl 请求参数和 HTTP gateway 逐项映射；依赖/native/license 动态闭环须另行登记授权。
+- Task 026 IN PROGRESS；Stage-0 NOT ACCEPTED；Stage-1 NO-GO；Task 027 BLOCKED；完整上游兼容未成立。
