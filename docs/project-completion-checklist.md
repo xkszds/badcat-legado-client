@@ -19,8 +19,9 @@
 - **回归源码：** 新增显式 `Accept-Encoding` 不解压、Brotli 静态 fixture 解压、解压后 response-size cap 三项测试；既有 gzip 协商/解压/Content-Type/bytes/header、raw-deflate、Range 不协商不解压测试覆盖其余分支。`OkHttpSourceRequestClientTest` 当前54项，未执行。
 - **边界：** 8 MiB `maxResponseBytes` 在解压后 body stream 上限流，仍是项目独立 bounded-memory 防护；透明解压后 `bodyBytes` 保存 entity bytes，Content-Type 保留，Content-Encoding/Length 在解压分支移除。
 - **历史结论 supersede：** 旧 0944 曾记载 pinned upstream 不做自定义 deflate 解压；此说法与固定 SHA 的 `DecompressInterceptor.kt` 不符，已由 0995/0996 更正。0944 的 8 MiB 安全上限结论仍有效，只有 deflate 行为结论被 supersede。
-- **验证边界：** 固定上游源码、OkHttp 5.4.0 与 Brotli 0.1.2 依赖对照，GitHub 修改/回读；未运行 Gradle/单测/CI/APK，未启动/取消 CI，未修改 workflow，未使用服务器；原版 APK/数据只读。
-- **下一步：** 0997 审计解压流异常、charset 解码异常的错误阶段映射，以及取消时 decompressor/response body 的资源关闭边界。
+- **GitHub 验证证据：** 自动 Actions Run #207（head `11b67a6`）的 `:integration-contract:compileKotlin` 成功，但 `compileTestKotlin` 失败，因此未执行测试。失败集中在现有测试源码：AnalyzeUrlAddressResolverTest 重载歧义、多个 SourceRule/InitialPayload/Collection 测试泛型推断失败、JsonPathResultAdapterTest 缺少 `assertSame`、SourceRuleParserTest 非法转义；未报告 `OkHttpSourceRequestClientTest` 的编译错误。Run #204/#205 更早在生产 Kotlin 编译阶段失败；对应 nullable replacement、XPath session context、Cookie parser 模块边界及 public proxy API 问题已在后续 main 修正，但未由 Run #207 单独验证。以上 Actions 均为 push 自动触发，未手动重跑或取消。
+- **验证边界：** 固定上游源码、OkHttp 5.4.0 与 Brotli 0.1.2 依赖对照，GitHub 修改/回读；未手动运行 Gradle/单测/CI/APK，未启动/取消 CI，未修改 workflow，未使用服务器；原版 APK/数据只读。
+- **下一步：** 0997 先修复 integration-contract 测试源码编译阻塞，再审计解压流/charset 解码异常的错误阶段映射及取消时 response body 资源关闭。
 
 ## 2026-12-12 第二阶段 AnalyzeUrl transparent decompression（0995）
 
