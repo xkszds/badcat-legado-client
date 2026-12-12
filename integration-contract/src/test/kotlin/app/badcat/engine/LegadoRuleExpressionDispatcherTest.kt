@@ -835,7 +835,7 @@ class LegadoRuleExpressionDispatcherTest {
         val original = "<main><h1>Alpha</h1></main>"
         val result = LegadoRuleExpressionDispatcher.evaluateSourceRuleElement(SourceDocument("https://reader.example/", original), """<js>return null</js>@put:{"page":"page-rule"}@XPath: //h1""", context)
         assertEquals(null, assertIs<EngineResult.Success<Any?>>(result).value)
-        assertEquals(listOf("return null" to original), calls)
+        assertEquals<List<Pair<String, Any?>>>(listOf("return null" to original), calls)
         assertEquals("chapter-2", context.variables["page"])
     }
     @Test
@@ -1063,7 +1063,7 @@ class LegadoRuleExpressionDispatcherTest {
             context,
         )
         assertEquals("", assertIs<EngineResult.Success<String>>(result).value)
-        assertEquals(listOf("return null" to "<main/>"), calls)
+        assertEquals<List<Pair<String, Any?>>>(listOf("return null" to "<main/>"), calls)
         assertEquals("chapter-2", context.variables["page"])
     }
 
@@ -1699,8 +1699,8 @@ class LegadoRuleExpressionDispatcherTest {
             context,
         )
         assertEquals("from-web:bravo", assertIs<EngineResult.Success<String>>(result).value)
-        assertEquals(listOf("alpha@webjs:bravo" to "<main/>"), jsCalls)
-        assertEquals(listOf("bravo" to "from-js"), webCalls)
+        assertEquals<List<Pair<String, Any?>>>(listOf("alpha@webjs:bravo" to "<main/>"), jsCalls)
+        assertEquals<List<Pair<String, Any?>>>(listOf("bravo" to "from-js"), webCalls)
     }
 
 
@@ -1828,7 +1828,7 @@ class LegadoRuleExpressionDispatcherTest {
         // The nested getString returns &lt; after its own unescape; outer getString
         // performs its separate final unescape and therefore returns <.
         assertEquals("<", assertIs<EngineResult.Success<String>>(result).value)
-        assertEquals(listOf("@XPath: //span" to document.body), observed)
+        assertEquals<List<Pair<String, Any?>>>(listOf("@XPath: //span" to document.body), observed)
     }
 
     @Test
@@ -1863,7 +1863,7 @@ class LegadoRuleExpressionDispatcherTest {
             "https://reader.example/book/first?a=1&b=2",
             assertIs<EngineResult.Success<String>>(result).value,
         )
-        assertEquals(listOf(document.body), observedContent)
+        assertEquals<List<Any?>>(listOf(document.body), observedContent)
     }
 
     @Test
