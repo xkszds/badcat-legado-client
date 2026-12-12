@@ -315,9 +315,9 @@
 - **验证边界：** 本次只读 main、历史提交 diff 与当前接口/实现；没有改产品代码、运行 Gradle/测试/CI、构建 APK 或使用服务器。0973 与 4.27.484 的相关新增测试目前都不能据此认定通过。
 
 ## 唯一下一步
-继续第 2 阶段，不进入 Rhino/BaseSource。1015–1017 已补 scalar mode null/empty、URL gate、nested unescape/replacement 顺序；`LegadoRuleExpressionDispatcherTest` 当前97项源码未执行。下一步 1020：核对 JS native List 在 replacement suffix 前后的类型转换/引用保留，以及 raw String newline splitting 是否严格发生在所有 SourceRule 段完成之后。
+继续第 2 阶段，不进入 Rhino/BaseSource。1015–1019 已补 scalar mode null/empty、URL gate、nested unescape/replacement 顺序，以及 JS native List 与 WebJS Gson JSON-array 的差异；`LegadoRuleExpressionDispatcherTest` 当前97项源码未执行。下一步 1020：核对 JS native List 在 replacement suffix 前后的类型转换/引用保留，以及 raw String newline splitting 是否严格发生在所有 SourceRule 段完成之后。
 
-第二阶段测试源码均未执行；当前计数：parser 24、dispatcher 95、preparer 25、Regex 26、CSS 33、XPath 14、JSONPath 20、JSONPath result adapter 7、JSONPath scalar/list rule adapter 6、组合 evaluator 14、collection pipeline 24、stage value 11、initial payload adapter 39、SourceRuleResolver 7、AnalyzeRule URL adapter 11、AnalyzeUrl resolver 41、SourceHttpGateway 26、concurrent rate limiter 5、BookSource codec 22、ElementIndex 10、CssRuleEvaluator 33、SourceRequestFactory 34、LegadoUrlParameterEncoder 13、OkHttp transport 61、proxy parser 8、SOCKS5 protocol 3、LegadoUrlNetworkOptions 4、CookieStore adapter 5、unsafe TLS 2、app CookieStore 7、app HTTP settings Instrumentation 1、pinned ICU detector Instrumentation 1、response text decoder 11、LegadoAnalyzeUrlAddressResolver 5、RhinoEmbeddedUrlScriptEvaluator 2（均未执行）。源码数量不代表测试通过。不得启动 CI、构建 APK 或使用服务器；原版 APK 和数据保持只读。
+第二阶段测试源码均未执行；当前计数：parser 24、dispatcher 97、preparer 25、Regex 26、CSS 33、XPath 14、JSONPath 20、JSONPath result adapter 7、JSONPath scalar/list rule adapter 6、组合 evaluator 14、collection pipeline 24、stage value 11、initial payload adapter 39、SourceRuleResolver 7、AnalyzeRule URL adapter 11、AnalyzeUrl resolver 41、SourceHttpGateway 26、concurrent rate limiter 5、BookSource codec 22、ElementIndex 10、CssRuleEvaluator 33、SourceRequestFactory 34、LegadoUrlParameterEncoder 13、OkHttp transport 61、proxy parser 8、SOCKS5 protocol 3、LegadoUrlNetworkOptions 4、CookieStore adapter 5、unsafe TLS 2、app CookieStore 7、app HTTP settings Instrumentation 1、pinned ICU detector Instrumentation 1、response text decoder 11、LegadoAnalyzeUrlAddressResolver 5、RhinoEmbeddedUrlScriptEvaluator 2（均未执行）。源码数量不代表测试通过。不得启动 CI、构建 APK 或使用服务器；原版 APK 和数据保持只读。
 
 
 
