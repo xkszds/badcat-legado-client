@@ -172,6 +172,9 @@ object SourceRequestFactory {
         // with legacy %uXXXX escapes masked as literal percent text: AnalyzeUrl's
         // EncoderUtils.escape emits that non-RFC form and the actual request URL
         // must remain unchanged until OkHttp canonicalizes it.
+        // Do not reject URL userinfo here: pinned AnalyzeUrl/OkHttp accepts it
+        // and may send those credentials to the selected host. This compatibility
+        // behavior is intentionally distinct from WebUrlResolver's untrusted-link gate.
         val validationUrl = preparedUrl.replace("%u", "%25u", ignoreCase = true)
         val parsedHttpUrl = validationUrl.toHttpUrlOrNull()
         if (parsedHttpUrl == null || parsedHttpUrl.scheme !in setOf("http", "https")) {
