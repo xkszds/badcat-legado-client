@@ -124,29 +124,36 @@ class LegadoUrlResolverTest {
     }
 
     @Test
-    fun rejectsTransportOptionsThatAreParsedButNotImplemented() {
-        val unsupportedOptions = listOf(
-            """search, {"dnsIp":"127.0.0.1"}""",
-            """search, {"resolveIp":"127.0.0.1"}""",
-            """search, {"type":"image"}""",
-        )
-        unsupportedOptions.forEach { rule ->
-            val failure = assertIs<EngineResult.Failure>(
-                LegadoUrlResolver.resolve("https://example.com/", rule),
-            )
-            assertEquals(EngineErrorCode.UNSUPPORTED_RULE, failure.code)
-        }
+    fun parsesImplementedDnsAliasesAndBinaryTypeOption() {
+        val dns = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
+            LegadoUrlResolver.resolve(
+                "https://example.com/",
+                """search, {"dnsIp":"127.0.0.1","type":"image"}""",
+            ),
+        ).value
+        assertEquals("127.0.0.1", dns.dnsIp)
+        assertEquals("image", dns.type)
+
+        val legacyAlias = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
+            LegadoUrlResolver.resolve(
+                "https://example.com/",
+                """search, {"resolveIp":"2001:db8::1"}""",
+            ),
+        ).value
+        assertEquals("2001:db8::1", legacyAlias.dnsIp)
     }
 
     @Test
-    fun rejectsLegadoEscapeCharsetUntilItsDecoderExists() {
-        val failure = assertIs<EngineResult.Failure>(
+    fun acceptsEscapeCharsetAsRequestParameterEncodingMode() {
+        val resolved = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
             LegadoUrlResolver.resolve(
                 "https://example.com/",
-                """search, {"charset":"escape"}""",
+                """search?q=中, {"charset":"escape"}""",
             ),
-        )
-        assertEquals(EngineErrorCode.UNSUPPORTED_RULE, failure.code)
+        ).value
+        assertEquals("escape", resolved.charset)
+        assertEquals("https://example.com/search?q=%u4e2d", resolved.url)
+        assertEquals("https://example.com/search?q=中", resolved.urlForScript)
     }
 
     @Test
