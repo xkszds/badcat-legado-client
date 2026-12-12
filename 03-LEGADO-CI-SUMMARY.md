@@ -14,6 +14,7 @@
 
 ## 重要验证证据
 
+- **0994（AnalyzeUrl text response charset fallback）：** 默认 Android Gateway 注入固定上游 ICU4J detector；响应解码顺序保持 UTF-8 BOM→HTTP charset→HTML meta→ICU→UTF-8。增加3项 decoder 测试源码，未执行；bodyBytes 独立保留解压后原始 bytes。gzip/deflate/Brotli transport parity 待审计。
 - **0993（final HTTP response status/metadata）：** HTTP 4xx/5xx 在 retry 额度耗尽后仍返回 Response data，不转换为 transport failure；保留最终 status/message/URL、重复 headers、body 与 bytes。新增404回归测试，transport 47项，未执行；无生产差异。
 - **0992（redirect response metadata / multi Set-Cookie）：** 每个带 marker 的 exchange 保存全部 `Cookie.parseAll` 结果；两个 Set-Cookie 字段在同域 redirect follow-up 均被携带。最终响应保留 status/final URL/repeated headers/body bytes。新增测试扩展，transport 46项，未执行；无生产差异。上游 registrable-domain name/value CookieStore 会忽略 path/Secure 隔离。
 - **0991（redirect follow-up）：** OkHttp 5.4.0 与固定上游一致；POST 301/302/303→GET/drop body，307/308 保留 method/body，跨 host Authorization 剥离、显式 Cookie 继续合并，HTTPS→HTTP 允许。新增302/307 回归测试，transport 46项，未执行；无生产差异。
