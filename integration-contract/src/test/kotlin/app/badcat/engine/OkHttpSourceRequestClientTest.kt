@@ -191,6 +191,70 @@ class OkHttpSourceRequestClientTest {
     }
 
     @Test
+    fun redirectFollowUpMatchesPinnedOkHttpPostMethodAndBodyRules() = runBlocking {
+        listOf(
+            302 to ("GET" to ""),
+            307 to ("POST" to "q=cat"),
+        ).forEach { (status, expectedFollowUp) ->
+            val server = ServerSocket(0)
+            server.soTimeout = 5_000
+            val requests = java.util.Collections.synchronizedList(mutableListOf<Pair<String, String>>())
+            val serverThread = thread(isDaemon = true) {
+                repeat(2) { attempt ->
+                    server.accept().use { socket ->
+                        val reader = socket.getInputStream().bufferedReader(StandardCharsets.ISO_8859_1)
+                        val requestLine = reader.readLine().orEmpty()
+                        var contentLength = 0
+                        while (true) {
+                            val line = reader.readLine() ?: break
+                            if (line.isEmpty()) break
+                            if (line.startsWith("Content-Length:", ignoreCase = true)) {
+                                contentLength = line.substringAfter(':').trim().toIntOrNull() ?: 0
+                            }
+                        }
+                        val bodyChars = CharArray(contentLength)
+                        var read = 0
+                        while (read < contentLength) {
+                            val count = reader.read(bodyChars, read, contentLength - read)
+                            if (count < 0) break
+                            read += count
+                        }
+                        requests += requestLine to String(bodyChars, 0, read)
+                        val response = if (attempt == 0) {
+                            "HTTP/1.1 $status Redirect\\r\\nLocation: /final\\r\\nContent-Length: 0\\r\\nConnection: close\\r\\n\\r\\n"
+                        } else {
+                            "HTTP/1.1 200 OK\\r\\nContent-Length: 2\\r\\nConnection: close\\r\\n\\r\\nok"
+                        }
+                        socket.getOutputStream().write(response.toByteArray(StandardCharsets.ISO_8859_1))
+                        socket.getOutputStream().flush()
+                    }
+                }
+            }
+            try {
+                val result = OkHttpSourceRequestClient().execute(
+                    SourceHttpRequest(
+                        sourceId = "redirect-method-fixture-$status",
+                        url = "http://127.0.0.1:${server.localPort}/start",
+                        method = "POST",
+                        body = "q=cat",
+                        useCookieJar = false,
+                    ),
+                )
+                assertEquals("ok", assertIs<EngineResult.Success<SourceHttpResponse>>(result).value.body)
+                serverThread.join(5_000)
+                assertEquals(2, requests.size)
+                assertTrue(requests[0].first.startsWith("POST /start "))
+                assertEquals("q=cat", requests[0].second)
+                assertTrue(requests[1].first.startsWith("${expectedFollowUp.first} /final "))
+                assertEquals(expectedFollowUp.second, requests[1].second)
+            } finally {
+                server.close()
+                serverThread.join(1_000)
+            }
+        }
+    }
+
+    @Test
     fun redirectResponseCookieIsSavedBeforeFollowingSameDomainRedirect() = runBlocking {
         MemoryLegadoCookieStoreJar.clearForTests()
         val jar = MemoryLegadoCookieStoreJar()
