@@ -198,7 +198,7 @@ object JsonPathRuleEvaluator {
      * whose top-level operators are only && and || (unlike getStringList's %%).
      */
     fun evaluateSourceRuleString(document: SourceDocument, expression: String): EngineResult<String?> =
-        if (expression.isEmpty()) {
+        if (expression.isBlank()) {
             // Pinned AnalyzeByJsonPath.getString returns null before constructing RuleAnalyzer.
             EngineResult.Success(null)
         } else {
