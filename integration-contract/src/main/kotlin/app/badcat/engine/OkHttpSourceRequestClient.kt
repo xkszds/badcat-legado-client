@@ -5,7 +5,7 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import okhttp3.Cookie
 import okhttp3.ConnectionSpec
 import okhttp3.EventListener
-import okhttp3.MediaType.Companion.toMediaTypeOrNull
+import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
@@ -102,19 +102,21 @@ class OkHttpSourceRequestClient(
 
             val method = request.method.uppercase()
             val requestBody = request.body?.let { body ->
-                val explicitContentType = request.headers.entries
-                    .firstOrNull { it.key.equals("Content-Type", ignoreCase = true) }
-                    ?.value
-                val inferredContentType = when {
+                // AnalyzeUrl looks up headerMap["Content-Type"] with exact key casing.
+                // It also routes every blank body through postForm, even when an
+                // explicit Content-Type was supplied.
+                val exactContentType = request.headers["Content-Type"]
+                val contentType = when {
+                    body.isBlank() -> "application/x-www-form-urlencoded".toMediaType()
+                    !exactContentType.isNullOrBlank() -> exactContentType.toMediaType()
+                    exactContentType != null && exactContentType.isNotEmpty() ->
+                        "application/json; charset=UTF-8".toMediaType()
                     body.trimStart().startsWith("{") ||
                         body.trimStart().startsWith("[") ||
                         body.trim().let { it.startsWith("<") && it.endsWith(">") } ->
-                        // AnalyzeUrl sends both JSON and XML payloads through postJson()
-                        // when no exact "Content-Type" key is configured.
-                        "application/json; charset=utf-8"
-                    else -> "application/x-www-form-urlencoded; charset=utf-8"
+                        "application/json; charset=UTF-8".toMediaType()
+                    else -> "application/x-www-form-urlencoded".toMediaType()
                 }
-                val contentType = (explicitContentType ?: inferredContentType).toMediaTypeOrNull()
                 body.toRequestBody(contentType)
             }
             val bodyForMethod = when {
