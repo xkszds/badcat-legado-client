@@ -46,11 +46,11 @@
 
 ## 历史记录
 
-- 第三类登记范围：0001–1006。
+- 第三类登记范围：0001–1007。
 - 历史记录混合包含 Actions 运行、代码提交、测试和审计任务；纳入序号不是 Actions 次数，也不是通过数量。已取消的 Actions 运行不列入必读摘要。
 - 原四册逐条历史文件已删除，当前只保留简表；Git 历史仍保留删除前版本。
 
-## 当前最新登记：1006
+## 当前最新登记：1007
 
  branch 误切 XPath/JSONPath，以及 XPath inner `@XPath:` 被剥前缀；新增 scalar/collection/getElement 回归源码，dispatcher 测试80项，未执行。0987 fail-closed 复核：输入/配置校验、便捷 API 限制、第三阶段 JS/WebJS/mainJs/变量 host、后续 service 边界仍分类有效；本次确认一个真实第二阶段 branch-mode gap 并修正。下一步核对 `@CSS:` 显式前缀在 scalar 与 object/collection 路径的语义差异。
 - **1004（AnalyzeUrl isTest 异常与负 callTime）：** 对照 pinned AnalyzeUrl.executeStrRequest / StrResponse，普通文本请求与 bodyJs 异常在 isTest=true 时转为合成 HTTP 200/OK StrResponse，callTime 按 SocketTimeout -2、UnknownHost -3、Connect -4、Socket -5、SSL -6、InterruptedIOException timeout -1/其他 -7 映射；type/hex 与 URL 初始化/URL js 阶段不在 catch 内；OkHttp URL/header/proxy 请求构造位于 try 内。当前 gateway 新增默认关闭的 isTest 适配，普通文本请求构造/transport/bodyJs 异常生成 SourceHttpResponse 错误投影；默认模式仍保留 EngineResult.Failure，type 路径不转换；SourceRequestFactory 为 in-try request setup failure 保留 cause 供 test-mode 映射；type-null data URI 仍按普通文本请求限流后映射 -7；错误响应以 AnalyzeUrl.url 原始值构造，url 由 OkHttp Request.Builder canonicalize，不取编码后的 request URL/redirect final URL。新增3项 gateway 测试源码，29项总数，未执行。
