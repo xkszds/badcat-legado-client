@@ -18,12 +18,13 @@
 
 ## 历史记录
 
-- 第三类登记范围：0001–1022。
+- 第三类登记范围：0001–1023。
 - 历史记录混合包含 Actions 运行、代码提交、测试和审计任务；纳入序号不是 Actions 次数，也不是通过数量。已取消的 Actions 运行不列入必读摘要。
 - 原四册逐条历史文件已删除，当前只保留简表；Git 历史仍保留删除前版本。
 
-## 当前最新登记：1022
+## 当前最新登记：1023
 
+- **1023（initial-payload getStringList result shape / URL finalization）：** 固定上游先保留 null 为 null；String 在最终阶段按换行拆分；非 List 非 String 在普通模式返回 null、URL 模式返回 emptyList；URL List 对每项 toString()、按 redirectUrl 绝对化、过滤空 URL 并按首次出现顺序去重。NativeObject 与 LinkedTreeMap shortcut 的当前 adapter 均一致，无生产代码缺口。新增1项 initial-payload 回归，覆盖两种 payload 的 String newline、List null item→字面 null URL、relative URL 与 dedup。LegadoInitialPayloadTest 42项，未执行。
 - **1022（initial-payload getStringList blank rule / replacement / first-rule-only）：** 固定上游 NativeObject shortcut 只处理首个 SourceRule，先 put/makeUp，再按 JS/JSON/多参数/属性访问分派，非 null 结果仍应用 replacement；其中空 JS/JSON 仍进入对应 callback，Default/XPath/Regex/WebJS 等走 property lookup。LinkedTreeMap shortcut 只用首个 SourceRule 构造后的 rule 直接取 key，不执行 put/makeUp、mode dispatch 或 replacement，后续规则忽略。当前 LegadoInitialPayloadEvaluator 与固定上游一致，无生产代码缺口。新增2项 initial-payload 回归，覆盖六类空规则路径、replacement 开/关、NativeObject 空 key replacement、LinkedTreeMap empty/suffix key 与 first-rule-only。LegadoInitialPayloadTest 41项，未执行。
 - **1021（getStringList blank SourceRule mode dispatch 与 replacement）：** 固定上游 AnalyzeRule.getStringList 对普通 content 逐段先 putRule/makeUpRule，result ?: continue 后，仅在 rule.isNotEmpty() 时执行 mode dispatch；空规则不执行 CSS/XPath/JSON/JS/WebJS/Regex evaluator，原值保持不变，但 suffix replacement 仍在该段应用。无 replacement 则原值直接进入后续段；replacement 则先按上游字符串化/逐项替换，再进入后续段。当前 evaluateSourceRuleStringList 已符合，无生产代码缺口。新增1项 dispatcher 回归 getStringListBlankSourceRuleSkipsEveryModeButStillAppliesReplacement，覆盖 @@ Default/CSS、XPath、JSON、JS、Regex 的 pipeline 无 suffix/有 suffix及后续 JS 输入；WebJS 空表达式及 suffix 开/关另覆盖 preparer 边界。LegadoRuleExpressionDispatcherTest 99项，未执行。
 - **1020（getStringList JS native List pipeline）：** no suffix preserves native List identity across SourceRule segments; suffix stringifies/replaces each item into a new String List; String newline split occurs only after the full chain. Added1 dispatcher test; 98项，未执行。
@@ -31,9 +32,9 @@
 - **1018（WebJS getStringList Gson decode）：** `GSON.fromJsonArray<String>` coerces number/boolean primitives, rejects null items and complex items; non-array/malformed/decode failure falls back to raw string. Local null item now triggers raw fallback instead of emitting a `"null"` URL. Final URL list keeps toString→redirect-relative absolute→empty filter→first-seen dedup. Added1 dispatcher test; 96项，未执行。
 - **1017（scalar URL replacement/unescape order）：** Nested `getString` defaults `isUrl=false, unescape=true`; outer SourceRule replacement runs after mode evaluation, then outer final HTML4 unescape, then blank→baseUrl fallback or redirect-relative URL resolution. Current preparer/dispatcher/URL adapter match; added1 ordering regression; dispatcher95 tests,未执行。
 
-## 下一步（1023）
+## 下一步（1024）
 
-继续核对 AnalyzeRule getStringList 初始 payload 的 null/非 List/字符串换行与 isUrl finalization 结果形状，逐项确认 NativeObject 与 LinkedTreeMap 的返回边界。当前 LegadoInitialPayloadTest 41项、LegadoRuleExpressionDispatcherTest 99项测试源码均未执行；不将源码计数视为通过。
+继续第二阶段 AnalyzeRule/AnalyzeUrl 的剩余语义差异审计，优先核对普通 SourceRule URL-list 最终化与 initial-payload shortcut 的一致性。当前 LegadoInitialPayloadTest 42项、LegadoRuleExpressionDispatcherTest 99项测试源码均未执行；不将源码计数视为通过。
 
 - **1016（scalar URL mode null/empty）：** isUrl=true uses getString0 only for Default/CSS; XPath blank→empty at 1015 (fixed to null in 1016); XPath no-match→empty; JSON blank→null, missing→empty. JS null stops; JS/WebJS empty and Regex literal continue. Final HTML4 unescape precedes blank→baseUrl fallback or redirect-relative resolution. Fixed Default/CSS blank URL→empty, XPath blank→null and whitespace-only JSON→null; added2 dispatcher URL-mode tests, 94项，未执行。
 - **1015（scalar mode null/empty matrix）：** CSS no-match→null（URL getString0→empty string）；XPath no-node/JSON missing→empty string；XPath blank→empty at 1015 (fixed to null in 1016)/JSON blank rule→null、JSON null value→`"null"`；JS null stops later execution, empty string continues；WebJS empty string continues；Regex scalar is literal. Null still allows later @put/makeUpRule preparation but skips mode execution. Fixed blank JS/WebJS/Regex suffix dispatch and JSON empty-rule null. Added2 dispatcher tests, 92项，未执行。
