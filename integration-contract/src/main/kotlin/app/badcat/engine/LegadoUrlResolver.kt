@@ -326,8 +326,11 @@ object LegadoUrlResolver {
     }
 
     private fun longValue(value: JsonElement): Long {
-        require(value.isJsonPrimitive) { "URL option long fields must be numeric or numeric strings" }
-        return value.asLong
+        require(
+            value.isJsonPrimitive &&
+                (value.asJsonPrimitive.isNumber || value.asJsonPrimitive.isString),
+        ) { "URL option long fields must be numeric or numeric strings" }
+        return value.asString.toBigDecimal().longValueExact()
     }
 
     /** Mirrors the pinned AnalyzeUrlNetworkOptions timeout parser. */
