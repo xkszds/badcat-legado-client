@@ -157,9 +157,7 @@ class OkHttpSourceRequestClient(
                             original.header("Cookie"),
                             jar.loadCookieHeader(original.url),
                         )
-                        if (mergedCookie.isNullOrEmpty()) {
-                            requestBuilder.removeHeader("Cookie")
-                        } else {
+                        if (mergedCookie != null) {
                             requestBuilder.header("Cookie", mergedCookie)
                         }
                     }
