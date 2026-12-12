@@ -261,13 +261,13 @@ class LegadoUrlResolverTest {
     }
 
     @Test
-    fun encodesUnicodeAndRepeatedHashCharactersInsideSourceUrlFragments() {
+    fun preservesUnicodeAndRepeatedHashCharactersInsideSourceUrlFragmentsLikeUpstream() {
         val result = LegadoUrlResolver.resolve(
             "https://example.com/",
             "/search#♤#Qyc",
         )
         val value = assertIs<EngineResult.Success<LegadoResolvedUrl>>(result).value
-        assertEquals("https://example.com/search#%E2%99%A4%23Qyc", value.url)
+        assertEquals("https://example.com/search#♤#Qyc", value.url)
     }
     @Test
     fun preservesOriginAndServerIdAsMetadataWithoutTurningThemIntoRequestHeaders() {
