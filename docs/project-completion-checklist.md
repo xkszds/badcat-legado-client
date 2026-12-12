@@ -3476,7 +3476,7 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 - **回归源码：** 新增 JS→JXNode→默认 CSS scalar 与 list 两条完整 SourceRule 链测试。
 - **提交：** 生产 `4ab737882f39747388b5507eef203f3009effc1a`、`551eaad8a2eb5115cf25cbe4206a731223e174c3`；测试 `d80f753cedd36e3f005aaa4cfd264c80dfd9fe4f`。
 - **验证边界：** 固定上游源码对照与 GitHub main 回读完成；未运行 Gradle/测试/CI、未构建 APK、未使用服务器、未手动 dispatch/cancel CI；原版 APK/数据继续只读。
-- **下一步：** 继续审计 AnalyzeRule 原生值跨模式边界与 AnalyzeUrl 尚未覆盖的执行行为；不重复 1047–1049。
+- **下一步：** 继续审计 AnalyzeRule 原生值跨模式边界与 AnalyzeUrl 尚未覆盖的执行行为；不重复 1047–1050。
 
 ## 2026-12-13 — Task 1050：AnalyzeRule 默认 CSS HTML 解析器上游语义
 
