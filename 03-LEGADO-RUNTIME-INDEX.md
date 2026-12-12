@@ -18,13 +18,14 @@
 
 ## 历史记录
 
-- 第三类登记范围：0001–0980。
+- 第三类登记范围：0001–0981。
 - 历史记录混合包含 Actions 运行、代码提交、测试和审计任务；纳入序号不是 Actions 次数，也不是通过数量。已取消的 Actions 运行不列入必读摘要。
 - 原四册逐条历史文件已删除，当前只保留简表；Git 历史仍保留删除前版本。
 
-## 当前最新登记：0980
+## 当前最新登记：0981
 
 - **0974（initial-payload URL-list shortcut 边界与重复执行路径收敛）：** 对照固定上游 `AnalyzeRule.getStringList` / `SourceRule`，确认 NativeObject 与 LinkedTreeMap 仅消费首个 SourceRule；NativeObject 按 put→makeUpRule→JS/JSON/多参数/属性顺序分派，LinkedTreeMap 只按首规则构造后 key 直接取值。当前 main 已具备各分支语义，本轮只消除 scalar/list 两处重复的首规则 cache 读取与 NativeObject prepare/dispatch 代码，抽取共享 helper。新增4项测试源码覆盖 first-rule-only、contentIsJson/session cache 和多参数展开；`LegadoInitialPayloadTest` 37项，未执行 Gradle/单测/CI。collection-root getElements 仍不调用 makeUpRule/replacement；未进入 Rhino/BaseSource。
+- **0981（AnalyzeRule collection-root `@put`）：** 对齐固定上游 `SourceRule.putMap` 的 HashMap iteration；JSON null/空白 valueRule 经 `getString` 得到空字符串，空白规则不调用 nested evaluator。collection-root 每段先 @put 再 null-check；不调用 makeUpRule，不展开 `@get`/`{{...}}`/capture，不执行 replacement，继续保留 raw mode input 与 typed stage payload。新增2项 pipeline 测试源码，当前29项，未执行。
 - **0980（AnalyzeUrl URL `{{...}}` JavaScript dispatch）：** 对照固定上游 `AnalyzeUrl.replaceKeyPageJs()`，确认 URL 内所有双花括号表达式均进入 JS evaluator。Gateway 移除可误配的 JSONPath 开关并固定关闭 URL 级 JSONPath 扩展；JSONPath/SourceRule 模板仍在非 URL 字段解析阶段执行。Search/Explore/Detail/TOC/ChapterContent URL 请求统一。Gateway 回归测试改为默认调用，未执行。
 - **0980（AnalyzeUrl URL-template entry semantics）：** gateway 入口默认将 {{...}} 按 AnalyzeUrl JavaScript 处理，不在 URL 字符串上做 JSONPath expansion；search/explore/detail/TOC/content 全部显式关闭 gateway JSONPath；parser source+runtime overload 继续负责 AnalyzeRule 字段的 JSONPath 模板。新增1项 gateway 回归测试源码，未执行。
 - **0979（AnalyzeUrl URL reference resolution parity）：** 新增 LegadoAnalyzeUrlAddressResolver，按固定上游 NetworkUtils.getAbsoluteURL/getBaseUrl 的 java.net.URL 语义解析 URL reference；LegadoUrlResolver 将解析与 HTTP(S) transport gate 分离；SourceRequestFactory 在脚本/编码后才限制 HTTP(S)，并按上游允许 userinfo。明确记录 URL userinfo 凭据发送风险，WebUrlResolver 外部链接 gate 保持严格。新增 address resolver 5 项测试，resolver/factory 分别 38/33 项测试源码，未执行。
