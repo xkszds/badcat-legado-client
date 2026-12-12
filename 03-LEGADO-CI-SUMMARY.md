@@ -14,7 +14,7 @@
 
 ## 重要验证证据
 
-- **0996（decompression integration audit）：** 对齐 `promisesBody()`/`ResponseBody.EMPTY`、gzip/raw-deflate/Brotli、Content-Type 保留、解压后 Content-Encoding/Length 移除、显式 Accept-Encoding/Range 不接管、8 MiB 解压后上限；新增3项测试，transport54项，未执行。0944 deflate 旧结论已由0995/0996 supersede。
+- **0996（decompression integration audit）：** 对齐 `promisesBody()`/`ResponseBody.EMPTY`、gzip/raw-deflate/Brotli、Content-Type 保留、解压后 Content-Encoding/Length 移除、显式 Accept-Encoding/Range 不接管、8 MiB 解压后上限；新增3项测试，transport54项，未执行。0944 deflate 旧结论已由0995/0996 supersede。 Actions Run #207（head `11b67a6`）`compileKotlin` 成功、`compileTestKotlin` 失败，未运行测试；错误集中在多处既有 test source 的重载/泛型推断、缺少 `assertSame` import 与非法转义。未报告 `OkHttpSourceRequestClientTest` 编译错误。Run #204/#205 的生产编译错误已在后续 main 修正，仍待新验证。
 - **0995（AnalyzeUrl transparent decompression）：** 对齐 pinned DecompressInterceptor：仅无显式 Accept-Encoding 且无 Range 时协商 gzip/deflate/br；解压后移除 Content-Encoding/Length。接入 gzip/raw-deflate/Brotli 0.1.2，保留解压后 8 MiB 上限；新增 gzip、deflate、Range 测试源码未执行，Brotli 现已有静态压缩 fixture。纠正历史 0944 结论。
 - **0994（AnalyzeUrl text response charset fallback）：** 默认 Android Gateway 注入固定上游 ICU4J detector；响应解码顺序为 UTF-8 BOM→HTTP charset→精确小写 head byte pair→大小写不敏感 regex→ICU→UTF-8；meta charset 原样交给 Charset.forName。`LegadoResponseTextDecoderTest` 11项，未执行；bodyBytes 保留解压后的 entity bytes，gzip/deflate/Brotli 由0995/0996单独覆盖。
 - **0993（final HTTP response status/metadata）：** HTTP 4xx/5xx 在 retry 额度耗尽后仍返回 Response data，不转换为 transport failure；保留最终 status/message/URL、重复 headers、body 与 bytes。新增404回归测试，transport 47项，未执行；无生产差异。
@@ -201,7 +201,7 @@
 - 0973 已接入 context-enabled `getStringList(isUrl=true)` 完整多段 SourceRule 链；0974 收敛 initial-payload 快捷路径重复解析/分派；0975 将 dispatcher 内重复的组合递归与 Failure 传播统一委托给 `RuleCombinationEvaluator.evaluateNestedResult`，保留 leading-colon regex 与 collection leaf fallback。新增2项测试源码（dispatcher 76 项、组合 reducer 14 项），均未执行。
 - 当前边界：NativeObject/LinkedTreeMap 仅在显式类型识别后使用上游快捷语义；普通 Map 不猜测。NativeArray/NOT_FOUND 的生产宿主识别、Rhino/WebView/BaseSource callbacks 仍留待第3阶段。collection-root `getElements` 不调用 `makeUpRule` 或 replacement。
 - 验证边界：本轮仅静态审查、源码修改与 GitHub 回读；未运行 Gradle/单测/CI/APK，未启动或取消 CI，未修改 workflow，未使用服务器；原版 APK/数据只读。不得将测试源码计数视为通过数量。
-- 下一步：0997 审计解压流异常、charset 解码异常的错误阶段映射，以及取消时 decompressor/response body 的资源关闭边界。
+- 下一步：0997 先修复 integration-contract 测试源码编译阻塞，再审计解压流/charset 解码异常的错误阶段映射及取消时 response body 资源关闭。
  
 ## 记录规则
 
