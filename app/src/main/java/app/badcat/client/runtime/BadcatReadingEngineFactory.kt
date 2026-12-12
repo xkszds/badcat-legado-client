@@ -45,8 +45,8 @@ class BadcatReadingEngineFactory(
 
     fun create(): ReadingEngine {
         val transport = requestClient ?: OkHttpSourceRequestClient(
-            cookieJarProvider = { sourceId ->
-                SharedPreferencesSourceCookieJar(context.applicationContext, sourceId)
+            cookieJarProvider = {
+                SharedPreferencesSourceCookieJar(context.applicationContext, "")
             },
         )
         val durableRequestClient = SourceLoginSessionRequestClient(transport, loginSessionStore)
