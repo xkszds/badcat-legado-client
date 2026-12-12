@@ -890,6 +890,43 @@ class OkHttpSourceRequestClientTest {
     }
 
     @Test
+    fun dataUriTypeResponseMatchesUpstreamQueryAndSyntheticResponseMetadata() = runBlocking {
+        val value = "data:application/octet-stream;base64,YQ?Yg=="
+        val get = assertIs<EngineResult.Success<SourceHttpResponse>>(
+            OkHttpSourceRequestClient().execute(
+                SourceHttpRequest(
+                    sourceId = "data-uri-get-query",
+                    url = value,
+                    method = "GET",
+                    type = "hex",
+                    useCookieJar = false,
+                ),
+            ),
+        ).value
+        val post = assertIs<EngineResult.Success<SourceHttpResponse>>(
+            OkHttpSourceRequestClient().execute(
+                SourceHttpRequest(
+                    sourceId = "data-uri-post-query",
+                    url = value,
+                    method = "POST",
+                    type = "hex",
+                    useCookieJar = false,
+                ),
+            ),
+        ).value
+
+        assertEquals("61", get.body)
+        assertContentEquals(byteArrayOf('a'.code.toByte()), get.bodyBytes)
+        assertEquals("610620", post.body)
+        assertContentEquals(byteArrayOf(0x61, 0x06, 0x20), post.bodyBytes)
+        assertEquals(200, get.statusCode)
+        assertEquals("OK", get.statusMessage)
+        assertEquals("http://localhost/", get.finalUrl)
+        assertEquals(null, get.contentType)
+        assertEquals(emptyMap(), get.headers)
+    }
+
+    @Test
     fun base64DataUriDecodesInlineWithoutTheFormerEightMiBLimit() = runBlocking {
         val request = SourceHttpRequest(
             sourceId = "data-uri-fixture",
