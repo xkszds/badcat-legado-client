@@ -70,8 +70,16 @@ object SourceRequestFactory {
             )
         }
 
+        // AnalyzeUrl normalizes the method before deriving urlNoQuery.
+        val requestedMethod = method.uppercase()
+        val normalizedMethod = when (requestedMethod) {
+            "POST" -> "POST"
+            "HEAD" -> if (type != null) "GET" else "HEAD"
+            else -> "GET"
+        }
+
         if (url.startsWith("data:")) {
-            if (type.isNullOrBlank() || !LegadoBase64DataUri.isBase64(url)) {
+            if (type.isNullOrBlank() || !LegadoBase64DataUri.isBase64(url, normalizedMethod)) {
                 return EngineResult.Failure(
                     EngineErrorCode.INVALID_SOURCE,
                     "Only a valid base64 data URI with a nonblank AnalyzeUrl type is supported",
@@ -83,6 +91,7 @@ object SourceRequestFactory {
                 SourceHttpRequest(
                     sourceId = source.id,
                     url = url,
+                    method = normalizedMethod,
                     type = type,
                     useCookieJar = false,
                 ),
@@ -103,17 +112,6 @@ object SourceRequestFactory {
                     "Unsupported request charset '$requestCharset'",
                 )
             }
-        }
-
-        val requestedMethod = method.uppercase()
-        // AnalyzeUrl maps only POST and HEAD explicitly; every other option value
-        // (including unknown verbs) falls back to RequestMethod.GET.
-        // Binary/type responses use getResponseAwait(): only POST stays POST,
-        // while HEAD and all other values become GET.
-        val normalizedMethod = when (requestedMethod) {
-            "POST" -> "POST"
-            "HEAD" -> if (type != null) "GET" else "HEAD"
-            else -> "GET"
         }
 
         val parsedSourceHeaders = parseHeaders(source.header)
