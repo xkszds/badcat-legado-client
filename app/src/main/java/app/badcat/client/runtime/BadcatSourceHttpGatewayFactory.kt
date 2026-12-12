@@ -5,6 +5,7 @@ import app.badcat.engine.OkHttpSourceRequestClient
 import app.badcat.engine.SourceHttpGateway
 import app.badcat.engine.SourceRequestClient
 import app.badcat.engine.SourceScriptRuntime
+import io.legado.app.lib.icu4j.CharsetDetector
 
 /**
  * Creates gateways whose bounded URL-template evaluator is selected per request.
@@ -15,7 +16,9 @@ import app.badcat.engine.SourceScriptRuntime
  * Full bodyJs, WebView and upstream Java host APIs remain unsupported.
  */
 class BadcatSourceHttpGatewayFactory(
-    private val client: SourceRequestClient = OkHttpSourceRequestClient(),
+    private val client: SourceRequestClient = OkHttpSourceRequestClient(
+        responseCharsetDetector = ::detectPinnedLegadoCharset,
+    ),
     scriptRuntime: SourceScriptRuntime? = null,
 ) {
     private val javaAjaxAdapter = LegadoJavaAjaxRequestAdapter(client)
@@ -42,3 +45,8 @@ class BadcatSourceHttpGatewayFactory(
             ),
         )
 }
+
+
+/** Uses the exact ICU4J detector bundled from the pinned Legado upstream. */
+private fun detectPinnedLegadoCharset(bytes: ByteArray): String? =
+    CharsetDetector().setText(bytes).detect()?.name
