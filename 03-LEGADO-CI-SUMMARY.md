@@ -4,12 +4,16 @@
 
 ## 当前状态
 
-- 第三类登记至 **1045**；当前处于六阶段第 2 阶段 AnalyzeRule / AnalyzeUrl，固定上游为 LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
+- 第三类登记至 **1046**；当前处于六阶段第 2 阶段 AnalyzeRule / AnalyzeUrl，固定上游为 LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
 - 第一阶段已由专用 Stage 1 Run #32 attempt 2 正式验收；第二阶段新增测试源码尚未执行，不得视为通过。
 - **Run #345（Actions ID 48975885014）于 2026-12-12 失败：** integration-contract compileKotlin 报 LegadoRuleExpressionDispatcher.kt 中 unsupportedSourceRule(String) 重复声明。提交 7aa3201 后 GitHub 回读确认重复声明已清理，但未重跑 CI，修复仍未验证。
 - 本轮未手动运行 Gradle/单元测试、未手动 dispatch/cancel CI、未构建 APK；但此前逐文件提交到 main 自动触发 push Actions。四个运行 49003853731、49003872739、49004167502、49004171919 均在 LegadoRuleExpressionDispatcher.kt:825–858 编译失败，四个中间运行 49003857815、49003860828、49003865024、49003868603 被后续 push 自动取消。已在 3fd67f2 对 dispatcher 缺失的 when 分支代码块边界作 source-only 修复，未重新验证。未修改 workflow、未使用服务器；原版 APK 和原版数据继续只读。
 
-## 最新登记（1045）
+## 最新登记（1046）
+
+- **1046（AnalyzeRule 捕获组非字符串 List 元素类型语义）：** 固定上游 SourceRule.makeUpRule() 将结果按 List<String?> 读取捕获组；List 元素按 String 类型访问，null 不插入文本，非字符串元素不会被主动 toString() 转换；非 List 输入仍回退原始 $n token。本地此前使用 List<*> 并调用 toString()，额外接受并字符串化任意对象。现改为 List<String?> typed access；新增 null 捕获与非字符串元素类型转换失败的回归源码。生产提交 167045d796dd4f56c61b7662f808b7de112f834e；测试提交 8f6bd0a79a3d8de799c061c251a66887e9dd3785。固定上游静态对照与 GitHub 回读完成；未运行测试/Gradle/CI。
+
+## 上一项登记（1045）
 
 - **1045（AnalyzeRule `$01` 前导零捕获编号回退）：** 固定上游 `splitRegex()` 将 `$01` 的数字部分解析为索引 1，但仍把原始 token `$01` 存入 `ruleParam`；`makeUpRule()` 在输入不是 List 时回退插入原 token，因此结果保留 `$01`。本地 parser 此前只保存规范化索引 `1`，preparer 回退时会错误输出 `$1`。现改为保留原始捕获 token，执行列表捕获时再解析索引；新增 parser/preparer 回归覆盖 `$01` 对 List 与 scalar 的不同结果。仅固定上游静态对照与 GitHub 回读；测试未执行。
 
