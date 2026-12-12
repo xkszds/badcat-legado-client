@@ -31,6 +31,11 @@ interface LegadoSourceRuleContext {
      * owns those objects and must implement the first-available-owner behavior.
      */
     fun putVariable(name: String, value: String)
+    /**
+     * The host's nested-rule implementation should obtain its parsed SourceRule
+     * through sourceRuleParserSession.getOrCreateSingleSourceRule(rule, contentIsJson)
+     * so it shares the pinned stringRuleCache key space and 16-entry insertion rule.
+     */
     fun evaluateNestedRule(rule: String, content: Any?): EngineResult<String>
     fun evaluateJavaScript(script: String, content: Any?): EngineResult<String>
 
