@@ -81,6 +81,11 @@ class OkHttpSourceRequestClient(
             val client = clientFor(request)
             val builder = Request.Builder().url(request.url)
             request.headers.forEach { (name, value) -> builder.addHeader(name, value) }
+            if (request.useCookieJar) {
+                builder.header(COOKIE_JAR_HEADER, "1")
+            } else {
+                builder.removeHeader(COOKIE_JAR_HEADER)
+            }
 
             val method = request.method.uppercase()
             val requestBody = request.body?.let { body ->
@@ -148,6 +153,26 @@ class OkHttpSourceRequestClient(
             val builder = OkHttpClient.Builder()
                 .eventListenerFactory(eventListenerFactory)
                 .cookieJar(jar)
+                .addNetworkInterceptor { chain ->
+                    val original = chain.request()
+                    if (original.header(COOKIE_JAR_HEADER) == null) {
+                        chain.proceed(original)
+                    } else {
+                        val requestBuilder = original.newBuilder().removeHeader(COOKIE_JAR_HEADER)
+                        if (jar is LegadoCookieStoreJar) {
+                            val mergedCookie = mergeLegadoCookieHeaders(
+                                original.header("Cookie"),
+                                jar.loadCookieHeader(original.url),
+                            )
+                            if (mergedCookie.isNullOrEmpty()) {
+                                requestBuilder.removeHeader("Cookie")
+                            } else {
+                                requestBuilder.header("Cookie", mergedCookie)
+                            }
+                        }
+                        chain.proceed(requestBuilder.build())
+                    }
+                }
                 .connectTimeout(connectTimeoutSeconds, TimeUnit.SECONDS)
                 .readTimeout(readTimeoutSeconds, TimeUnit.SECONDS)
                 .writeTimeout(writeTimeoutSeconds, TimeUnit.SECONDS)
@@ -307,6 +332,7 @@ class OkHttpSourceRequestClient(
     }
 
     companion object {
+        private const val COOKIE_JAR_HEADER = "CookieJar"
         private val BODY_REQUIRED_METHODS = setOf("POST", "PUT", "PATCH", "PROPPATCH", "REPORT")
         private val BODY_FORBIDDEN_METHODS = setOf("GET", "HEAD")
     }
