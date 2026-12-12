@@ -64,6 +64,29 @@ class SourceRequestFactoryTest {
     }
 
     @Test
+    fun defaultUserAgentIsInsertedBeforeUrlOptionHeadersWithUpstreamExactKeyOverride() {
+        val differentlyCased = assertIs<EngineResult.Success<SourceHttpRequest>>(
+            SourceRequestFactory.create(
+                source(),
+                "https://reader.example/search",
+                headers = mapOf("user-agent" to "Option-UA"),
+            ),
+        ).value
+        assertEquals(true, differentlyCased.injectDefaultUserAgentBeforeHeaders)
+        assertEquals(mapOf("user-agent" to "Option-UA"), differentlyCased.headers)
+
+        val exact = assertIs<EngineResult.Success<SourceHttpRequest>>(
+            SourceRequestFactory.create(
+                source(),
+                "https://reader.example/search",
+                headers = mapOf("User-Agent" to "Option-UA"),
+            ),
+        ).value
+        assertEquals(false, exact.injectDefaultUserAgentBeforeHeaders)
+        assertEquals(mapOf("User-Agent" to "Option-UA"), exact.headers)
+    }
+
+    @Test
     fun cookieJarCanBeDisabledAndMethodIsNormalized() {
         val result = SourceRequestFactory.create(
             source = source(cookieJar = false),
