@@ -644,7 +644,12 @@ class LegadoCollectionPipelineEvaluatorTest {
 
     @Test
     fun collectionPutNullValueWritesEmptyStringLikeUpstreamGetString() {
-        val context = TestContext()
+        val context = object : TestContext() {
+            override fun evaluateNestedRule(rule: String, content: Any?): EngineResult<String> {
+                if (rule.isBlank()) error("empty getString rules must not invoke the nested evaluator")
+                return super.evaluateNestedRule(rule, content)
+            }
+        }
         context.variables["empty"] = "previous"
 
         val result = LegadoCollectionPipelineEvaluator.evaluate(
@@ -655,6 +660,7 @@ class LegadoCollectionPipelineEvaluatorTest {
 
         assertEquals(emptyList(), assertIs<EngineResult.Success<List<Any>>>(result).value)
         assertEquals("", context.variables["empty"])
+        assertEquals(emptyList(), context.nestedRuleInputs)
     }
 
 }
