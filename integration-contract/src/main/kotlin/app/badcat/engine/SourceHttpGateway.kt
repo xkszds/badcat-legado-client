@@ -1,5 +1,13 @@
 package app.badcat.engine
 
+import java.io.InterruptedIOException
+import java.net.ConnectException
+import java.net.SocketException
+import java.net.SocketTimeoutException
+import java.net.UnknownHostException
+import javax.net.ssl.SSLException
+import kotlinx.coroutines.CancellationException
+
 /**
  * Executes bounded AnalyzeUrl script stages around the shared HTTP transport.
  * URL option js transforms the resolved URL before dispatch; bodyJs transforms
@@ -20,6 +28,7 @@ class SourceHttpGateway(
         page: Int? = null,
         key: String = "",
         skipRateLimit: Boolean = false,
+        isTest: Boolean = false,
     ): EngineResult<SourceHttpResponse> {
         if (!source.enabled) {
             return EngineResult.Failure(
@@ -114,9 +123,25 @@ class SourceHttpGateway(
         // Pinned StrResponse.callTime measures the complete normal text request, including bodyJs,
         // but excludes the per-source rate-limit wait. Binary type responses keep callTime = 0.
         val responseStartedAt = if (resolved.type == null) currentTimeMillis() else null
-        val response = when (val result = client.execute(request)) {
-            is EngineResult.Failure -> return result
-            is EngineResult.Success -> result.value
+        val transportResult = try {
+            client.execute(request)
+        } catch (error: Exception) {
+            if (resolved.type == null && isTest && error !is CancellationException) {
+                return EngineResult.Success(testErrorResponse(request.url, error))
+            }
+            throw error
+        }
+        val response = when (transportResult) {
+            is EngineResult.Failure -> {
+                if (resolved.type == null && isTest &&
+                    transportResult.code != EngineErrorCode.CANCELLED &&
+                    transportResult.cause !is CancellationException
+                ) {
+                    return EngineResult.Success(testErrorResponse(request.url, transportResult))
+                }
+                return transportResult
+            }
+            is EngineResult.Success -> transportResult.value
         }
         if (resolved.type != null) {
             return EngineResult.Success(response.copy(callTime = 0))
@@ -137,20 +162,70 @@ class SourceHttpGateway(
                     EngineErrorCode.UNSUPPORTED_RULE,
                     "URL option bodyJs requires a bounded source script evaluator",
                 )
-                val transformed = when (val evaluated = scriptEvaluator.evaluateWithContext(
-                    script = script,
-                    key = key,
-                    page = page ?: 1,
-                    result = response.body,
-                    baseUrl = resolved.baseUrl ?: source.baseUrl,
-                )) {
-                    is EngineResult.Failure -> return evaluated
+                val evaluated = try {
+                    scriptEvaluator.evaluateWithContext(
+                        script = script,
+                        key = key,
+                        page = page ?: 1,
+                        result = response.body,
+                        baseUrl = resolved.baseUrl ?: source.baseUrl,
+                    )
+                } catch (error: Exception) {
+                    if (isTest && error !is CancellationException) {
+                        return EngineResult.Success(testErrorResponse(request.url, error))
+                    }
+                    throw error
+                }
+                val transformed = when (evaluated) {
+                    is EngineResult.Failure -> {
+                        if (isTest && evaluated.code != EngineErrorCode.CANCELLED &&
+                            evaluated.cause !is CancellationException
+                        ) {
+                            return EngineResult.Success(testErrorResponse(request.url, evaluated))
+                        }
+                        return evaluated
+                    }
                     is EngineResult.Success -> evaluated.value.toString()
                 }
                 return EngineResult.Success(response.copy(body = transformed, callTime = callTime))
             }
         }
         return EngineResult.Success(response.copy(callTime = callTime))
+    }
+
+    /**
+     * Pinned AnalyzeUrl.getStrResponseAwait(isTest=true) converts exceptions thrown
+     * during the normal text request/bodyJs stage into a synthetic StrResponse:
+     * HTTP 200/OK, the exception message as body, and a negative callTime code.
+     * URL parsing/URL-js failures occur before executeStrRequest and are not mapped.
+     */
+    private fun testErrorResponse(url: String, error: Throwable): SourceHttpResponse {
+        val errorCode = when (error) {
+            is SocketTimeoutException -> -2
+            is UnknownHostException -> -3
+            is ConnectException -> -4
+            is SocketException -> -5
+            is SSLException -> -6
+            is InterruptedIOException -> if (error.message?.contains("timeout") == true) -1 else -7
+            else -> -7
+        }
+        val responseUrl = runCatching {
+            okhttp3.Request.Builder().url(url).build().url.toString()
+        }.getOrDefault("http://localhost/")
+        return SourceHttpResponse(
+            statusCode = 200,
+            finalUrl = responseUrl,
+            body = error.message.orEmpty(),
+            statusMessage = "OK",
+            callTime = errorCode,
+        )
+    }
+
+    private fun testErrorResponse(url: String, failure: EngineResult.Failure): SourceHttpResponse {
+        val error = failure.cause ?: IllegalStateException(failure.message)
+        return testErrorResponse(url, error).copy(
+            body = failure.cause?.message ?: failure.message,
+        )
     }
 
     private companion object {
