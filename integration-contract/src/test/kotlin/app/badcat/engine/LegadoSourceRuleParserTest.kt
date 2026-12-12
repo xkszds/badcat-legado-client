@@ -153,6 +153,34 @@ class LegadoSourceRuleParserTest {
 
 
     @Test
+    fun nestedSingleSourceRuleSharesTheScalarStringCacheKeyAndValue() {
+        val rule = """@XPath: //a<js>run()</js>"""
+
+        val splitFirst = LegadoSourceRuleParser.Session()
+        assertEquals(2, splitFirst.splitSourceRuleCacheString(rule).size)
+        assertEquals(2, splitFirst.getOrCreateSingleSourceRule(rule).size)
+
+        val nestedFirst = LegadoSourceRuleParser.Session()
+        assertEquals(1, nestedFirst.getOrCreateSingleSourceRule(rule).size)
+        assertEquals(1, nestedFirst.splitSourceRuleCacheString(rule).size)
+    }
+
+    @Test
+    fun nestedSingleSourceRuleStopsInsertingWhenSharedCacheHasSixteenEntries() {
+        val session = LegadoSourceRuleParser.Session()
+        repeat(16) { index ->
+            session.splitSourceRuleCacheString("ordinary-rule-$index")
+        }
+
+        val nestedRule = """@XPath: //a<js>run()</js>"""
+        assertEquals(1, session.getOrCreateSingleSourceRule(nestedRule).size)
+
+        // The limited nested insert did not occupy the key; ordinary string
+        // parsing still performs its unbounded getOrPut and splits JS segments.
+        assertEquals(2, session.splitSourceRuleCacheString(nestedRule).size)
+    }
+
+    @Test
     fun allInOneRegexModeIsInheritedAcrossScriptSegments() {
         val parsed = LegadoSourceRuleParser.Session().splitSourceRule(
             """:before<js>run()</js>middle@webjs:window.title""",
