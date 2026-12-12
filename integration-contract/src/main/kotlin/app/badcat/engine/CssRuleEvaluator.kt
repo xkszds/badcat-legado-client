@@ -25,7 +25,7 @@ object CssRuleEvaluator {
         val explicitCss = rawRule.startsWith("@CSS:", ignoreCase = true)
         val rule = when {
             explicitCss -> rawRule.substring(5).trim()
-            rawRule.startsWith("@@") -> rawRule.substring(2).trim()
+            rawRule.startsWith("@@") -> rawRule.dropWhile { it == '@' || it < '!' }
             else -> normalizeLegacyRootMarker(rawRule)
         }
         if (rule.isEmpty()) {
@@ -120,7 +120,7 @@ object CssRuleEvaluator {
         val forcedDefaultCss = rawRule.startsWith("@@")
         val rule = when {
             explicitCss -> rawRule.substring(5).trim()
-            forcedDefaultCss -> rawRule.substring(2).trim()
+            forcedDefaultCss -> rawRule.dropWhile { it == '@' || it < '!' }
             else -> normalizeLegacyRootMarker(rawRule)
         }
         if (rule.isEmpty()) return EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "CSS rule is blank")
@@ -199,7 +199,9 @@ object CssRuleEvaluator {
             reserved.none { rule.startsWith(it, ignoreCase = true) } &&
             !rootAttributeSuffix
         ) {
-            rule.substring(1).trim()
+            // Match RuleAnalyzer.trim(): consume every leading @ and ASCII
+            // control/space character, not only one marker.
+            rule.dropWhile { it == '@' || it < '!' }
         } else {
             rule
         }
