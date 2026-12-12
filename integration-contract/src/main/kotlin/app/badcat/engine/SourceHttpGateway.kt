@@ -54,6 +54,7 @@ class SourceHttpGateway(
                 page = page ?: 1,
                 result = expandedRuleUrl,
                 evaluator = templateEvaluator,
+                baseUrl = source.baseUrl,
                 resolveJsonPathUrlTemplates = resolveJsonPathUrlTemplates,
             )) {
                 is EngineResult.Success -> result.value
@@ -73,11 +74,12 @@ class SourceHttpGateway(
                 EngineErrorCode.UNSUPPORTED_RULE,
                 "URL option js requires a bounded source script evaluator",
             )
-            resolved = when (val evaluated = scriptEvaluator.evaluateWithResult(
+            resolved = when (val evaluated = scriptEvaluator.evaluateWithContext(
                 script = script,
                 key = key,
                 page = page ?: 1,
                 result = resolved.urlForScript ?: resolved.url,
+                baseUrl = resolved.baseUrl ?: source.baseUrl,
             )) {
                 is EngineResult.Failure -> return evaluated
                 is EngineResult.Success -> {
@@ -86,11 +88,9 @@ class SourceHttpGateway(
                     if (value == null) {
                         resolved
                     } else {
-                        val url = value.toString().trim()
-                        if (url.isBlank()) return EngineResult.Failure(
-                            EngineErrorCode.INVALID_SOURCE,
-                            "URL option js returned a blank URL",
-                        )
+                        // Upstream assigns evalJS(...).toString() verbatim; do not trim
+                        // or silently rewrite the script's returned URL.
+                        val url = value.toString()
                         resolved.copy(url = url, urlForScript = null)
                     }
                 }
