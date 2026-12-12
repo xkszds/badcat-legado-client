@@ -50,10 +50,10 @@ class SharedPreferencesSourceCookieJarTest {
         val url = "https://reader.example/path".toHttpUrl()
         val cookies = okhttp3.Cookie.parseAll(
             url,
-            okhttp3.Headers.headersOf(
-                "Set-Cookie", "sid=abc; Path=/; Secure",
-                "Set-Cookie", "theme=dark; Max-Age=3600",
-            ),
+            okhttp3.Headers.Builder()
+                .add("Set-Cookie", "sid=abc; Path=/; Secure")
+                .add("Set-Cookie", "theme=dark; Max-Age=3600")
+                .build(),
         )
         assertEquals(
             linkedMapOf("sid" to "abc", "theme" to "dark"),
