@@ -37,7 +37,7 @@
 
 ## 当前实施状态
 
-- **1030（AnalyzeByJSoup ElementsSingle 多段 legacy 索引后缀）：** 固定上游 `ElementsSingle.findIndexSet` 从规则尾部逆向扫描，允许同一选择器头带多个点号索引（如 `tag.div.1.0`），再按原始书写顺序应用索引；本地 `LegadoElementIndex.parse` 先前只解析最后一个 `.`/`!` 后的数字，导致前面的数字残留在 selector 中，普通 CSS 或 special head 都可能选错节点。现将连续尾部数字段整体解析为索引列表，并保留 `:` legacy list、`!` 排除和 bracket range 路径。新增索引单测 `li.item.1.0` → `[b,a]`，以及 collection 集成测试 `tag.div.1.0@a.title` 验证索引顺序后再进入下一 `@` 阶段。生产提交 7ae780a、6408efa、34b3bcd；单测提交 7637dbf；CSS 集成测试提交 263e406。未执行 Gradle/测试/CI。
+- **1030（AnalyzeByJSoup ElementsSingle 多点号索引语义复核）：** 对照固定上游 `ElementsSingle.findIndexSet` 逐行确认：扫描从规则尾部开始，遇到第一个 `.`/`!` 分隔符即设置 `beforeRule` 并返回；因此 `tag.div.1.0` 只把末尾 `.0` 作为索引，`tag.div.1` 保留给 special-head 解析（`rules[0]`/`rules[1]`），并不会把 `.1.0` 合并为多个索引。本地 `LegadoElementIndex.parse` 的最后分隔符解析与该行为一致，**没有兼容缺口**。本轮曾尝试的多点号索引扩展及两项回归测试已撤回，净变更为零；撤回提交：生产 `5696490`、索引测试 `a4d244b`、CSS 测试 `8b15a32`。未执行 Gradle/测试/CI。
 - **1029（AnalyzeByJSoup collection `@` 链与 ElementsSingle 特殊头交互）：** 对照固定上游 `AnalyzeByJSoup.getElements` 的递归 `@` 链和 `ElementsSingle.getElementsSingle/findIndexSet`，发现本地 `selectLegadoStep` 对裸 `text`/`class`/`tag`/`id` 特殊头使用 `getOrNull(1).orEmpty()`，将上游直接访问缺失 `rules[1]` 的失败行为静默改成空集合。现改为按上游直接访问第二段参数；`div.book@text` 返回 typed Failure，`a.title@href` 仍是合法标签选择且结果为空。另新增 `div.book.9@a.title || div.book.1@a.title` 回归，覆盖组合分支内索引先于下一 `@` 选择阶段执行。生产提交 d3c2128，测试提交 e9ffa54；未执行 Gradle/测试/CI。
 - **1028（AnalyzeByJSoup.getElements `||` selector failure 边界）：** 固定上游 CSS collection `getElements` 对 `||` 仅在前一分支成功但结果为空时继续 fallback；`temp.select`/ElementsSingle 抛出的 selector 解析错误会直接中止，不会被后续分支吞掉。发现共享 RuleCombinationEvaluator 的 result-aware `||` 默认把 Failure 当作可 fallback 分支，导致 CSS collection 错误地允许 malformed/unsupported selector 后继续。现新增 `failOnOrBranchError` 策略参数，CSS typed collection 路径启用 fail-fast；空结果分支仍允许 fallback，其他调用默认行为不变。回归测试覆盖 `div:unsupported-pseudo || div.book` 失败，以及 `div.missing || div.book` 成功 fallback。源码提交 b47eea5、724fb0c，测试提交 8be60a5；未执行 Gradle/测试/CI。
 - **1027（AnalyzeByJSoup.getElements @ 链与标量提取后缀边界）：** 固定上游 AnalyzeByJSoup.getElements 对非显式 @CSS: 规则按 @ 拆分，并对每一段递归执行元素选择；@text、@textNodes、@ownText、@html、@all、@href、@src、@tag、@attr(...) 是 scalar getStringList 的结果提取后缀，不会在 collection-root getElements 中被剥除。发现本地 CssRuleEvaluator.evaluateElementNodesFromRoot 错误把这些终段当成标量后缀并删除，导致集合结果错误保留父节点。已移除 isCollectionValueSuffix 特判，所有 @ 段均进入 collection selector chain；新增回归 collectionRootsTreatScalarExtractionSuffixesAsFurtherElementStages，覆盖 div.book@text 与 a.title@href 的上游空集合行为。scalar getStringList 提取行为不变。源码提交 1c9eaea，测试提交 813be76；未执行 Gradle/测试/CI。
@@ -323,6 +323,6 @@
 - **验证边界：** 本次只读 main、历史提交 diff 与当前接口/实现；没有改产品代码、运行 Gradle/测试/CI、构建 APK 或使用服务器。0973 与 4.27.484 的相关新增测试目前都不能据此认定通过。
 
 ## 唯一下一步
-继续第 2 阶段，不进入 Rhino/BaseSource。1030 已修正 `ElementsSingle.findIndexSet` 多段 legacy 索引后缀解析，补充 `li.item.1.0` 和 `tag.div.1.0@a.title` 回归源码。生产提交 7ae780a、6408efa、34b3bcd；测试提交 7637dbf、263e406。下一步1031：继续对照固定上游 AnalyzeRule / AnalyzeUrl，先从当前 main 和已有测试确认具体缺口，排除 0948–0950、1027–1030 已覆盖项。
+继续第 2 阶段，不进入 Rhino/BaseSource。1030 已复核 `ElementsSingle.findIndexSet` 多点号索引语义，确认当前实现已符合固定上游；试验性代码与测试已撤回，净变更为零。撤回提交 5696490、a4d244b、8b15a32。下一步1031：继续对照固定上游 AnalyzeRule / AnalyzeUrl，先从当前 main 和已有测试确认具体缺口，排除 0948–0950、1027–1030 已覆盖项。
 
 第二阶段测试源码均未执行；源码数量不代表测试通过。不得启动 CI、构建 APK 或使用服务器；原版 APK 和数据保持只读。
