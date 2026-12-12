@@ -11,6 +11,12 @@ import okhttp3.HttpUrl
 interface LegadoCookieStoreJar : CookieJar {
     fun loadCookieHeader(url: HttpUrl): String
 
+    /** Called only when the Legado CookieJar request marker is present. */
+    fun saveLegadoResponse(url: HttpUrl, cookies: List<okhttp3.Cookie>)
+
+    // OkHttp invokes CookieJar callbacks independently of Legado's per-request
+    // CookieJar marker. Persistence is therefore driven only by the network interceptor.
+    override fun saveFromResponse(url: HttpUrl, cookies: List<okhttp3.Cookie>) = Unit
     override fun loadForRequest(url: HttpUrl): List<okhttp3.Cookie> = emptyList()
 }
 
