@@ -73,7 +73,7 @@ class CssChapterContentParser {
                 }
             }
             val normalized = when (key) {
-                "nextContentUrl" -> normalizeLinkExpression(trimmed)
+                "nextContentUrl" -> normalizeLegadoLinkExpression(trimmed)
                 else -> trimmed
             }
             return when (val result = LegadoRuleExpressionDispatcher.evaluate(document, normalized)) {
@@ -259,7 +259,7 @@ class CssChapterContentParser {
         val nextUrl = if (nextRule.isEmpty()) null else {
             val rawLink = when (val result = LegadoRuleExpressionDispatcher.evaluate(
                 document,
-                normalizeLinkExpression(nextRule),
+                normalizeLegadoLinkExpression(nextRule),
             )) {
                 is EngineResult.Failure -> {
                     if (result.code == EngineErrorCode.PARSE) {
@@ -268,7 +268,7 @@ class CssChapterContentParser {
                     return result
                 }
                 is EngineResult.Success -> LegadoRuleExpressionDispatcher.firstScalarValue(
-                    normalizeLinkExpression(nextRule), result.value,
+                    normalizeLegadoLinkExpression(nextRule), result.value,
                 )?.trim()?.takeIf(String::isNotEmpty)
             }
             if (rawLink.isNullOrBlank()) null else {
@@ -289,9 +289,6 @@ class CssChapterContentParser {
         }
         return EngineResult.Success(ChapterContent(title, text, nextUrl))
     }
-
-    private fun normalizeLinkExpression(expression: String): String =
-        normalizeLegadoLinkExpression(expression)
 
     private fun evaluateOptional(
         document: SourceDocument,
