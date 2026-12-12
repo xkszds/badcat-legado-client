@@ -840,7 +840,7 @@ class SourceHttpGatewayTest {
         val bodyFailure = assertIs<EngineResult.Success<SourceHttpResponse>>(
             SourceHttpGateway(client, evaluator).execute(
                 source(),
-                """/search, {"bodyJs":"body"}""",
+                """/search?q=中文 x, {"bodyJs":"body"}""",
                 isTest = true,
             ),
         ).value
