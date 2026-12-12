@@ -497,6 +497,33 @@ class LegadoRuleExpressionDispatcherTest {
     }
 
     @Test
+    fun contextUrlListReplacesScalarStringBeforeSplittingAndDoesNotHtmlUnescape() {
+        val context = object : SourceRuleContext() {
+            override fun evaluateJavaScriptResult(
+                script: String,
+                content: Any?,
+            ): EngineResult<Any?> = EngineResult.Success(
+                "/book/one?a=1&amp;b=2\\n/book/two",
+            )
+        }
+
+        val result = LegadoRuleExpressionDispatcher.evaluateSourceRuleUrls(
+            document = SourceDocument("https://reader.example/search", "<main/>"),
+            sourceRule = "@js:fetchBooks##/book/##/novel/",
+            redirectUrl = URL("https://reader.example/search"),
+            context = context,
+        )
+
+        assertEquals(
+            listOf(
+                "https://reader.example/novel/one?a=1&amp;b=2",
+                "https://reader.example/novel/two",
+            ),
+            assertIs<EngineResult.Success<List<String>>>(result).value,
+        )
+    }
+
+    @Test
     fun contextWebJsUrlListDecodesStringArraysAndKeepsUpstreamRawStringFallback() {
         val document = SourceDocument("https://reader.example/search", "<main/>")
         val context = object : SourceRuleContext() {
