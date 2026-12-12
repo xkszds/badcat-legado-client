@@ -86,7 +86,9 @@ object LegadoCollectionPipelineEvaluator {
                 }
 
                 LegadoRuleMode.JS -> when (
-                    val value = context.evaluateJavaScriptValue(stage.rawRule, payload)
+                    val value = safeStageCallback("Collection JavaScript callback") {
+                        context.evaluateJavaScriptValue(stage.rawRule, payload)
+                    }
                 ) {
                     is EngineResult.Failure -> value
                     is EngineResult.Success -> EngineResult.Success(
@@ -103,7 +105,9 @@ object LegadoCollectionPipelineEvaluator {
                 }
 
                 LegadoRuleMode.WEB_JS -> when (
-                    val values = context.evaluateWebJavaScriptObjects(stage.rawRule, payload)
+                    val values = safeStageCallback("Collection WebJS callback") {
+                        context.evaluateWebJavaScriptObjects(stage.rawRule, payload)
+                    }
                 ) {
                     is EngineResult.Failure -> values
                     is EngineResult.Success -> EngineResult.Success(
@@ -126,6 +130,21 @@ object LegadoCollectionPipelineEvaluator {
             is EngineResult.Failure -> values
             is EngineResult.Success -> EngineResult.Success(values.value)
         }
+    }
+
+    private inline fun <T> safeStageCallback(
+        label: String,
+        operation: () -> EngineResult<T>,
+    ): EngineResult<T> = try {
+        operation()
+    } catch (cancelled: java.util.concurrent.CancellationException) {
+        throw cancelled
+    } catch (error: Exception) {
+        EngineResult.Failure(
+            EngineErrorCode.UNKNOWN,
+            "$label failed: ${error.message ?: error::class.java.simpleName}",
+            error,
+        )
     }
 
     private fun unsupported(message: String): EngineResult.Failure =
