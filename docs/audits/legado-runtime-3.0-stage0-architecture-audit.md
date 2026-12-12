@@ -11362,3 +11362,19 @@ The architecture does have a Badcat shelf/progress/bookmark/history persistence 
 - No Stage-1 implementation begins until the Stage-0 dependency/resource/native/license closure, reflection/R8 closure, typed Host Port map and single-owner/transaction matrix support a documented GO decision.
 - No compatibility difference may be closed by documentation alone. Implementation and exact-head differential tests are required later under a separately registered Stage-1 task.
 - Current disposition: REGISTERED / IN PROGRESS. Stage-0 NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; complete pinned Legado compatibility NOT ESTABLISHED.
+
+
+## 24.442 — Stage-0 source-visible divergence and dependency closure continuation (2026-12-12)
+
+### Registration
+
+- Subtask: R3-S0-UPSTREAM-DIVERGENCE-AND-CLOSURE-INVENTORY-20261212, nested under R3-RUNTIME3-STAGE0-CORE-CLOSURE-20261208-026 and the no-local-delta mandate in §24.441.
+- Branch / exact starting HEAD: integration/legado-upstream-runtime / 64eec372e5a76da517f6204ea3ea0a4a80052a75.
+- Pinned source: LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a.
+- Goal: continue static, caller-qualified comparison of the exact upstream source-facing runtime contract against every current Badcat production adapter/projection; enumerate observable deltas and the exact transitive Gradle/resource/native/license/R8 owners still missing from evidence.
+- Allowed writes: docs/audits/legado-runtime-3.0-stage0-architecture-audit.md and docs/required/03-LEGADO-RUNTIME-OVERVIEW.md only. Source, test, Gradle, dependency, manifest, resource, workflow, schema, database, UI and data files remain read-only.
+- Explicitly excluded: Gradle dependency resolution, test execution, Layer-1 CI, Layer-2 validation, build, APK, emulator/device, live-source and server operations. These require separate authorization/registration; do not infer permission from this read-only audit.
+- Method: inspect exact pinned upstream declarations/callers and current branch production source/callers; classify every finding as confirmed source fact, static inference or dynamic-unverified. Do not call a local behavior equivalent without a differential contract test.
+- Risks: source-visible Java ABI/return types, hidden fallback behavior, request/TLS/Cookie semantics, file access, archive path/charset/resource handling, persistence ownership, reflection/shrinker, Android API-level boundary and incomplete dependency artifacts.
+- Exit criteria: caller-qualified delta matrix; exact upstream and host blob identities; known and unknown API coverage; dependency/resource/native/license/R8 closure inventory; single-owner/transaction implications; no unsupported parity claims; a GO/NO-GO recommendation for Stage-0 only.
+- Status: REGISTERED / IN PROGRESS. Stage-0 NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED.
