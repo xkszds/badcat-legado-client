@@ -1395,4 +1395,41 @@ class LegadoRuleExpressionDispatcherTest {
         )
     }
 
+
+    @Test
+    fun allInOneRegexModeIsUsedByGetElementAndCollectionButNotGetString() {
+        val document = SourceDocument(
+            url = "https://reader.example/",
+            body = "chapter 123",
+        )
+        val context = SourceRuleContext()
+
+        val scalarString = LegadoRuleExpressionDispatcher.evaluateSourceRuleString(
+            document,
+            ":(\\d+)",
+            context,
+        )
+        assertIs<EngineResult.Failure>(scalarString)
+
+        val scalarElement = LegadoRuleExpressionDispatcher.evaluateSourceRuleElement(
+            document,
+            ":(\\d+)",
+            context,
+        )
+        assertEquals(
+            listOf("123", "123"),
+            assertIs<EngineResult.Success<Any?>>(scalarElement).value,
+        )
+
+        val collection = LegadoCollectionPipelineEvaluator.evaluate(
+            document,
+            ":(\\d+)",
+            context,
+        )
+        assertEquals(
+            listOf(listOf("123", "123")),
+            assertIs<EngineResult.Success<List<Any>>>(collection).value,
+        )
+    }
+
 }
