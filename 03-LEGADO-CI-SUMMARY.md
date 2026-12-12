@@ -26,7 +26,7 @@
 
 ## 当前状态
 
-- 第三类登记至1005；当前开发仍处六阶段第2阶段 AnalyzeRule / AnalyzeUrl。1001 已确认 HTTP response body 读取期间具备取消和关闭路径；1002 已核对 XML prolog/bodyJs 分支及 metadata/bodyBytes 保留；1003 补齐普通文本 StrResponse.callTime；1004 补齐 isTest 普通文本异常响应与负 callTime 映射；1005 修正 AnalyzeRule 组合 branch 重新推断 selector mode 的上游差异。第二阶段新增测试源码尚未执行，不视为通过。
+- 第三类登记至1007；当前开发仍处六阶段第2阶段 AnalyzeRule / AnalyzeUrl。1001 已确认 HTTP response body 读取期间具备取消和关闭路径；1002 已核对 XML prolog/bodyJs 分支及 metadata/bodyBytes 保留；1003 补齐普通文本 StrResponse.callTime；1004 补齐 isTest 普通文本异常响应与负 callTime 映射；1005 修正 AnalyzeRule 组合 branch 重新推断 selector mode 的上游差异；1006 对齐外层 `@CSS:` 前缀；1007 核对 `@@` 强制 DEFAULT/CSS 模式继承。第二阶段新增测试源码尚未执行，不视为通过。
 
 ## 覆盖范围
 
