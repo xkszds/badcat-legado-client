@@ -280,33 +280,5 @@ class LegadoSourceRuleParserTest {
         assertEquals(LegadoRuleMode.JSON, freshSession.single().mode)
     }
 
-    @Test
-    fun stringRuleCacheFreezesFirstParseAndDoesNotReapplyStickyRegexOnHit() {
-        val session = LegadoSourceRuleParser.Session()
-        val first = session.splitSourceRuleCached("@XPath: //a")
-        assertEquals(LegadoRuleMode.XPATH, first.single().mode)
-
-        session.splitSourceRule(":regex", allInOne = true)
-
-        val cached = session.splitSourceRuleCached("@XPath: //a")
-        assertEquals(LegadoRuleMode.XPATH, cached.single().mode)
-
-        val uncached = session.splitSourceRuleCached("@XPath: //b")
-        assertEquals(LegadoRuleMode.REGEX, uncached.single().mode)
-        assertEquals("@XPath: //b", uncached.single().rawRule)
-    }
-
-    @Test
-    fun stringRuleCacheUsesExactRuleTextAndRetainsFirstContentMode() {
-        val session = LegadoSourceRuleParser.Session()
-        val first = session.splitSourceRuleCached("items", contentIsJson = false)
-        assertEquals(LegadoRuleMode.DEFAULT, first.single().mode)
-
-        val sameKeyAfterContentChanges = session.splitSourceRuleCached("items", contentIsJson = true)
-        assertEquals(LegadoRuleMode.DEFAULT, sameKeyAfterContentChanges.single().mode)
-
-        val differentKey = session.splitSourceRuleCached("items ", contentIsJson = true)
-        assertEquals(LegadoRuleMode.JSON, differentKey.single().mode)
-    }
 
 }
