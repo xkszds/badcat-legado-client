@@ -221,13 +221,16 @@ object SourceRequestFactory {
 
     private fun parseHeaders(raw: String?): Map<String, String>? {
         if (raw.isNullOrBlank()) return emptyMap()
+        // BaseSource.getHeaderMap() catches malformed JSON and continues with
+        // its default headers; only a parsed null value remains a request error.
+        val root = runCatching { JsonParser.parseString(raw) }.getOrNull()
+            ?.takeIf { it.isJsonObject }
+            ?: return emptyMap()
         return runCatching {
-            val root = JsonParser.parseString(raw)
-            require(root.isJsonObject)
             buildMap {
                 root.asJsonObject.entrySet().forEach { (name, value) ->
-                    // BaseSource.getHeaderMap() uses StringJsonDeserializer:
-                    // scalar primitives use asString; objects/arrays use compact JSON.
+                    // BaseSource StringJsonDeserializer: scalar primitives use
+                    // asString; objects/arrays are retained as compact JSON.
                     require(!value.isJsonNull) { "Source header values must not be null" }
                     put(name, if (value.isJsonPrimitive) value.asString else value.toString())
                 }
