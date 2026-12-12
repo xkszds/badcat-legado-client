@@ -18,12 +18,13 @@
 
 ## 历史记录
 
-- 第三类登记范围：0001–1003。
+- 第三类登记范围：0001–1004。
 - 历史记录混合包含 Actions 运行、代码提交、测试和审计任务；纳入序号不是 Actions 次数，也不是通过数量。已取消的 Actions 运行不列入必读摘要。
 - 原四册逐条历史文件已删除，当前只保留简表；Git 历史仍保留删除前版本。
 
-## 当前最新登记：1003
+## 当前最新登记：1004
 
+- **1004（AnalyzeUrl isTest 异常与负 callTime）：** 对照 pinned AnalyzeUrl.executeStrRequest / StrResponse，普通文本请求与 bodyJs 异常在 isTest=true 时转为合成 HTTP 200/OK StrResponse，callTime 按 SocketTimeout -2、UnknownHost -3、Connect -4、Socket -5、SSL -6、InterruptedIOException timeout -1/其他 -7 映射；type/hex 与 URL 初始化/URL js 阶段不在 catch 内。当前 gateway 新增默认关闭的 isTest 适配，普通文本 transport/bodyJs 异常生成 SourceHttpResponse 错误投影；默认模式仍保留 EngineResult.Failure，type 路径不转换。新增3项 gateway 测试源码，29项总数，未执行。
 - **1003（AnalyzeUrl StrResponse.callTime）：** SourceHttpResponse 新增 callTime；普通文本在限流后开始计时，覆盖 transport/body 消费和 bodyJs，type/hex response 固定0。确定性测试验证7ms transport+13ms bodyJs=20ms及type 99→0；SourceHttpGatewayTest 26项，未执行。raw OkHttp Response 完整对象仍留后续宿主 ABI 接线，不暴露已关闭 body。
 - **1002（AnalyzeUrl XML prolog / bodyJs / StrResponse metadata）：** 固定上游 XML prolog 缺失时前置 declaration 并跳过 bodyJs；已有 declaration/非 XML 才执行 bodyJs，null 按 toString() 变为字符串 null；type response 提前返回。当前 gateway 分支顺序一致，response.copy 仅替换 body 并保留 HTTP metadata/bodyBytes。新增 gateway 回归源码，SourceHttpGatewayTest 25项，未执行；无生产差异。
 - **1001（AnalyzeUrl response body lifecycle / streaming boundary）：** 对照固定上游 `AnalyzeUrl.getInputStreamAwait()` 与全部调用点：data URI 返回 `ByteArrayInputStream`，HTTP 返回 `getResponseAwait().body.byteStream()`；当前上游唯一调用点 `LocalBook.saveBookFile` 通过 `inputStream.use` 在复制完成/异常时关闭流。当前 main 的 `SourceHttpGateway` 只返回完整物化的 `SourceHttpResponse`；OkHttp transport 在读取期间保持 cancellable continuation，取消时调用 active `Call.cancel()`，`response.use` 与 stream `use` 负责关闭，解压失败也关闭原 body。现有测试源码覆盖普通响应体读取取消、gzip 解压读取取消/资源关闭；transport 测试源码61项，均未执行。此能力不要求第二阶段新增伪 streaming API；真实 InputStream/image host 接线留第三阶段。
@@ -169,7 +170,7 @@
 - **最新实现 0922：** type 非空时执行 raw-byte lowercase-hex 响应，忽略 WebView/webJs/bodyJs 和响应 charset 解码，但保留 URL-option js；普通文本响应保持解码并额外保留原始 bytes。base64 data URI 在 transport 内联解码，按固定上游完整解码，不设本地 8 MiB 限制，不发起 HTTP 请求。新增 resolver/gateway/OkHttp 测试源码 3/1/3 项，累计 36/19/19，未执行 Gradle/单测/CI。
 - **最新审计 0921：** 对照固定上游 AnalyzeRule.getString 的最终返回路径，补齐普通 scalar 链末尾 HTML4 unescape 与 scalar URL 在 URL 解析前单次 unescape；initial payload URL 分支避免重复解码。新增 3 项回归测试源码，未执行 Gradle/单测/CI。
 
-- **当前唯一下一步 1004：** 审计 pinned AnalyzeUrl isTest 异常处理与错误 StrResponse 的负 callTime 编码，确认当前 EngineResult.Failure 与上游 test-mode 返回对象之间的兼容边界。
+- **1004 已完成静态上游对照、适配与回归源码登记。** 当前测试源码尚未运行；下一项需重新核对第二阶段剩余 AnalyzeUrl 缺口后再确定，不预设编号或旧 Task 实现细节。
 
 ## 最新任务简记
 
