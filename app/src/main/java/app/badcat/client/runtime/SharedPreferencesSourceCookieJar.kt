@@ -60,11 +60,17 @@ class SharedPreferencesSourceCookieJar @Suppress("UNUSED_PARAMETER") constructor
             while (header.length > MAX_COOKIE_HEADER_CHARS && values.isNotEmpty()) {
                 val removedKey = values.keys.random()
                 values.remove(removedKey)
-                val persistent = readPersistent(domain).apply { remove(removedKey) }
-                writePersistent(domain, persistent)
-                sessionCookies[domain]?.let { session ->
+                // Upstream CookieManager.removeCookie only writes each backing
+                // store when that store still has at least one entry after removal.
+                val persistent = readPersistent(domain)
+                if (persistent.isNotEmpty()) {
+                    persistent.remove(removedKey)
+                    if (persistent.isNotEmpty()) writePersistent(domain, persistent)
+                }
+                sessionCookies[domain]?.let { storedSession ->
+                    val session = LinkedHashMap(storedSession)
                     session.remove(removedKey)
-                    if (session.isEmpty()) sessionCookies.remove(domain, session)
+                    if (session.isNotEmpty()) sessionCookies[domain] = session
                 }
                 header = legadoCookieMapToHeader(values)
             }
