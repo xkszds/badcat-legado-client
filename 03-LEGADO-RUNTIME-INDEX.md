@@ -18,12 +18,13 @@
 
 ## 历史记录
 
-- 第三类登记范围：0001–1005。
+- 第三类登记范围：0001–1006。
 - 历史记录混合包含 Actions 运行、代码提交、测试和审计任务；纳入序号不是 Actions 次数，也不是通过数量。已取消的 Actions 运行不列入必读摘要。
 - 原四册逐条历史文件已删除，当前只保留简表；Git 历史仍保留删除前版本。
 
-## 当前最新登记：1005
+## 当前最新登记：1006
 
+- **1006（AnalyzeByJSoup outer @CSS prefix semantics）：** `@CSS:` 只由外层 SourceRule 构造识别；scalar 与 collection/object `getElements` 的 inner branch 不把裸 `@CSS:` 重新当作模式声明。外层前缀剥离一次并作用于全部组合分支；修正 static/context scalar、collection 与 getElement 路径，新增 typed object getElements 覆盖。dispatcher 测试源码81项，未执行。此前 collection 会识别 inner `@CSS:` 的假设经 pinned `AnalyzeByJSoup.kt` 复核后撤销。
 - **1005（AnalyzeRule combined branch mode inheritance）：** pinned AnalyzeRule 在外层 SourceRule 决定 mode，inner `&&/||/%%` branch 由同一引擎解释。修正静态 dispatcher 对 branch 再调用 `parseSingle()` 导致 CSS `/`、`# 第三类 Legado Runtime 总索引
 
 > 本文件只负责第三类范围、当前状态和任务入口。历史 CI 的用途与简要范围见 [03-LEGADO-CI-SUMMARY.md](03-LEGADO-CI-SUMMARY.md)；不再维护逐条 CI 历史分册。
