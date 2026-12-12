@@ -799,7 +799,7 @@ class LegadoRuleExpressionDispatcherTest {
             listOf("A1", "A2"),
             assertIs<EngineResult.Success<List<String>?>>(
                 LegadoRuleExpressionDispatcher.evaluateSourceRuleStringList(
-                    document, "@CSS: div.missing || ul > li", context,
+                    document, "@CSS: div.missing@text || ul > li@text", context,
                 ),
             ).value,
         )
