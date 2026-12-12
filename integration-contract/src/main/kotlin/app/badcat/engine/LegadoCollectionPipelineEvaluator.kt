@@ -37,7 +37,7 @@ object LegadoCollectionPipelineEvaluator {
             // Therefore @get, {{ }}, $n and ##suffix remain in SourceRule.rule
             // and are passed literally to the selected mode; only @put is split
             // and executed by the collection path.
-            when (val put = LegadoSourceRulePreparer.applyPutValues(stage, originalContent, context)) {
+            when (val put = LegadoSourceRulePreparer.applyPutValues(stage, originalContent, context, contentIsJson)) {
                 is EngineResult.Failure -> return put
                 is EngineResult.Success -> Unit
             }
