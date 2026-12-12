@@ -204,7 +204,8 @@ class SourceCatalogActivity : Activity() {
                                             is app.badcat.engine.EngineResult.Success -> {
                                                 if (removed.value) {
                                                     SharedPreferencesSourceLoginSessionStore(applicationContext).clearSource(source.id)
-                                                    SharedPreferencesSourceCookieJar(applicationContext, source.id).clear()
+                                                    // Upstream CookieStore is domain-global; deleting a source
+                                                    // does not own or clear the shared domain cookie bucket.
                                                     message.text = "已删除书源：${source.name}"
                                                 } else {
                                                     message.text = "书源已不存在：${source.name}"
