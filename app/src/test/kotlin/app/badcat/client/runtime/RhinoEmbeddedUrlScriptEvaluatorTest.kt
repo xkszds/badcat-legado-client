@@ -60,4 +60,28 @@ class RhinoEmbeddedUrlScriptEvaluatorTest {
         )
         assertTrue(runtime.capturedBindings.values.none { it.contains("android.content.Context") })
     }
+    @Test
+    fun usesAnalyzeUrlResolvedOriginForOptionScripts() = runBlocking {
+        val source = BookSource(
+            id = "https://reader.example/source.json",
+            name = "Fixture source",
+            baseUrl = "https://reader.example/",
+        )
+        val runtime = CapturingRuntime()
+        val evaluator = RhinoEmbeddedUrlScriptEvaluator(source, runtime)
+
+        evaluator.evaluateWithContext(
+            script = "baseUrl + result",
+            key = "cat",
+            page = 2,
+            result = "https://cdn.example/book",
+            baseUrl = "https://cdn.example:8443",
+        )
+
+        assertEquals("https://cdn.example:8443", runtime.capturedBindings["baseUrl"])
+        assertEquals("https://cdn.example/book", runtime.capturedBindings["result"])
+        assertEquals("cat", runtime.capturedBindings["key"])
+        assertEquals("2", runtime.capturedBindings["page"])
+    }
+
 }
