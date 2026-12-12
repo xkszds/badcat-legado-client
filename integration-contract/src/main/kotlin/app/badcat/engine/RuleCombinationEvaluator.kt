@@ -23,7 +23,10 @@ object RuleCombinationEvaluator {
         evaluateRule: (String) -> List<T>,
     ): List<T> {
         val split = RuleExpressionTokenizer.splitByFirstTopLevelOperator(expression)
-        if (split.operator == null) return evaluateRule(split.rules.single())
+        if (split.operator == null) {
+            val only = split.rules.single()
+            return if (only.isEmpty()) emptyList() else evaluateRule(only)
+        }
         if (split.operator == "||") {
             // Fallback is intentionally lazy: once a branch produces values,
             // later branches must not run or turn a valid result into a failure.
@@ -56,7 +59,10 @@ object RuleCombinationEvaluator {
         evaluateRule: (String) -> EngineResult<List<T>>,
     ): EngineResult<List<T>> {
         val split = RuleExpressionTokenizer.splitByFirstTopLevelOperator(expression)
-        if (split.operator == null) return evaluateRule(split.rules.single())
+        if (split.operator == null) {
+            val only = split.rules.single()
+            return if (only.isEmpty()) EngineResult.Success(emptyList()) else evaluateRule(only)
+        }
 
         if (split.operator == "||") {
             var firstFailure: EngineResult.Failure? = null
@@ -99,7 +105,7 @@ object RuleCombinationEvaluator {
 
         val results = mutableListOf<List<T>>()
         for (rule in split.rules) {
-            val values = evaluateRule(rule)
+            val values = if (rule.isEmpty()) emptyList() else evaluateRule(rule)
             if (values.isNotEmpty()) {
                 results += values
                 if (split.operator == "||") break
