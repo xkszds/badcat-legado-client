@@ -51,7 +51,6 @@ class SharedPreferencesSourceCookieJarTest {
             linkedMapOf("" to "value", "literal" to "null"),
             parseLegadoCookieHeader("=value; empty= ; literal=null"),
         )
-        val url = "https://reader.example/".toHttpUrl()
         val cookies = listOf(
             okhttp3.Cookie.Builder().name("empty").value("").hostOnlyDomain("reader.example").build(),
             okhttp3.Cookie.Builder().name("literal").value("null").hostOnlyDomain("reader.example").build(),
