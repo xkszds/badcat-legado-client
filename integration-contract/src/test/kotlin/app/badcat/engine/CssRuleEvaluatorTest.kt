@@ -630,4 +630,30 @@ class CssRuleEvaluatorTest {
         )
     }
 
+
+    @Test
+    fun trimsRuleAnalyzerPrefixInsideNestedCombinationBranches() {
+        val result = CssRuleEvaluator.evaluate(
+            document,
+            "missing.book@text || @@@ \\t div.book@text",
+        )
+        assertEquals(
+            listOf("Alpha Novel", "Beta Novel"),
+            assertIs<EngineResult.Success<List<String>>>(result).value,
+        )
+    }
+
+    @Test
+    fun consecutiveOrTrailingAtProducesAnEmptySelectorStageLikeUpstream() {
+        val consecutiveScalar = CssRuleEvaluator.evaluate(document, "div.book@@text")
+        val trailingScalar = CssRuleEvaluator.evaluate(document, "div.book@")
+        val consecutiveCollection = CssRuleEvaluator.evaluateElementNodes(document, "div.book@@text")
+        val trailingCollection = CssRuleEvaluator.evaluateElementNodes(document, "div.book@")
+
+        assertEquals(emptyList(), assertIs<EngineResult.Success<List<String>>>(consecutiveScalar).value)
+        assertEquals(emptyList(), assertIs<EngineResult.Success<List<String>>>(trailingScalar).value)
+        assertEquals(emptyList(), assertIs<EngineResult.Success<List<org.jsoup.nodes.Element>>>(consecutiveCollection).value)
+        assertEquals(emptyList(), assertIs<EngineResult.Success<List<org.jsoup.nodes.Element>>>(trailingCollection).value)
+    }
+
 }
