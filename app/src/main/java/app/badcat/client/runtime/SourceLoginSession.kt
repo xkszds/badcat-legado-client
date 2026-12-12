@@ -144,6 +144,7 @@ class SourceLoginSessionRequestClient(
     private val sessions: SourceLoginSessionStore,
 ) : SourceRequestClient {
     override suspend fun execute(request: SourceHttpRequest): EngineResult<SourceHttpResponse> {
+        if (request.bypassLoginHeaders) return delegate.execute(request)
         val raw = sessions.getLoginHeader(request.sourceId)
         if (raw.isNullOrBlank()) return delegate.execute(request)
         val loginHeaders = runCatching {
