@@ -610,6 +610,33 @@ class LegadoUrlResolverTest {
     }
 
     @Test
+    fun jsonObjectBodyMatchesPinnedGsonAnyDeserializationAndSerialization() {
+        val resolved = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
+            LegadoUrlResolver.resolve(
+                "https://example.com/",
+                """search, {"method":"POST","body":{"amount":1.00,"large":1e3,"markup":"<tag>","omitted":null}}""",
+            ),
+        ).value
+        assertEquals(
+            "{\n  \"amount\": 1.0,\n  \"large\": 1000.0,\n  \"markup\": \"<tag>\"\n}",
+            resolved.body,
+        )
+    }
+
+    @Test
+    fun bodyStringIsPreservedWithoutParsingAsJson() {
+        val resolved = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
+            LegadoUrlResolver.resolve(
+                "https://example.com/",
+                """search, {"method":"POST","body":"{\"amount\":1.00}"}""",
+            ),
+        ).value
+        assertEquals("""{"amount":1.00}""", resolved.body)
+    }
+
+    @Test
+    fun jsonObjectBodyMatchesPinnedGsonAnyDeserializationAndSerialization() {
+    @Test
     fun stringFieldsUseGsonStringDeserializerForObjectAndArrayValues() {
         val resolved = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
             LegadoUrlResolver.resolve(
