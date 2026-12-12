@@ -398,6 +398,27 @@ class LegadoRuleExpressionDispatcherTest {
                 ),
             ).value,
         )
+
+        // contentIsJson selects JSON mode at the outer SourceRule boundary too;
+        // a later @Json token remains part of the raw branch, not a new mode.
+        val contentJsonInner = "$.missing[*].name || @Json: $.books[*].name"
+        assertEquals(
+            emptyList(),
+            assertIs<EngineResult.Success<List<String>>>(
+                LegadoRuleExpressionDispatcher.evaluateSourceRule(
+                    document, contentJsonInner, contentIsJson = true,
+                ),
+            ).value,
+        )
+        val contentJsonOuter = "$.missing[*].name || $.books[*].name"
+        assertEquals(
+            listOf("Alpha", "Beta"),
+            assertIs<EngineResult.Success<List<String>>>(
+                LegadoRuleExpressionDispatcher.evaluateSourceRule(
+                    document, contentJsonOuter, contentIsJson = true,
+                ),
+            ).value,
+        )
     }
 
     @Test
