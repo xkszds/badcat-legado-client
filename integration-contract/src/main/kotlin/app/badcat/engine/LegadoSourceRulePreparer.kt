@@ -235,11 +235,31 @@ object LegadoSourceRulePreparer {
         } else {
             expandedParts.asReversed().joinToString("")
         }
-        val replacement = LegadoRuleReplacement.parse(expandedRule)
+        val currentReplacement = LegadoRuleReplacement.parse(expandedRule)
+        val replacementFields = expandedRule.split("##", limit = 4)
+        val executionState = parsed.executionState
+        // Upstream SourceRule.makeUpRule only assigns these mutable fields when
+        // the newly expanded rule contains the corresponding suffix segment.
+        // It does not clear values left by a previous call on the cached SourceRule.
+        if (replacementFields.size > 1) {
+            executionState.replaceRegex = currentReplacement.replaceRegex.orEmpty()
+        }
+        if (replacementFields.size > 2) {
+            executionState.replacement = currentReplacement.replacement
+        }
+        if (replacementFields.size > 3) {
+            executionState.replaceFirst = true
+        }
+        val replacement = ParsedLegadoRule(
+            expression = currentReplacement.expression.trim(),
+            replaceRegex = executionState.replaceRegex,
+            replacement = executionState.replacement,
+            replaceFirst = executionState.replaceFirst,
+        )
         return EngineResult.Success(
             PreparedLegadoSourceRule(
                 mode = parsed.mode,
-                expression = replacement.expression.trim(),
+                expression = replacement.expression,
                 replacement = replacement,
             ),
         )
