@@ -587,7 +587,7 @@ class LegadoSourceRulePreparerTest {
             putContent = originalContent,
         )
         assertIs<EngineResult.Success<PreparedLegadoSourceRule>>(prepared)
-        assertEquals(listOf(originalContent, currentContent), seen)
+        assertEquals<List<Any?>>(listOf(originalContent, currentContent), seen)
     }
 
     @Test
@@ -648,9 +648,9 @@ class LegadoSourceRulePreparerTest {
 
         assertEquals(
             listOf("original-AnalyzeRule-content", "original-AnalyzeRule-content"),
-            nestedContents,
+            nestedContents as List<Any?>,
         )
-        assertEquals(listOf("current-stage-result"), inlineContents)
+        assertEquals<List<Any?>>(listOf("current-stage-result"), inlineContents)
         assertEquals("put-value", context.variables["stored"])
         assertEquals("nested-value-js:title", prepared.expression)
     }
