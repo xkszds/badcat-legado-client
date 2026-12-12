@@ -12,6 +12,7 @@ class SourceHttpGateway(
     private val embeddedScriptEvaluator: LegadoEmbeddedScriptEvaluator? = null,
     private val embeddedScriptEvaluatorProvider: ((BookSource) -> LegadoEmbeddedScriptEvaluator?)? = null,
     private val requestRateLimiter: SourceRequestRateLimiter = LegadoConcurrentRateLimiter(),
+    private val currentTimeMillis: () -> Long = System::currentTimeMillis,
 ) {
     suspend fun execute(
         source: BookSource,
@@ -110,10 +111,17 @@ class SourceHttpGateway(
         ) {
             requestRateLimiter.acquire(source.id, source.concurrentRate)
         }
+        // Pinned StrResponse.callTime measures the complete normal text request, including bodyJs,
+        // but excludes the per-source rate-limit wait. Binary type responses keep callTime = 0.
+        val responseStartedAt = if (resolved.type == null) currentTimeMillis() else null
         val response = when (val result = client.execute(request)) {
             is EngineResult.Failure -> return result
             is EngineResult.Success -> result.value
         }
+        if (resolved.type != null) {
+            return EngineResult.Success(response.copy(callTime = 0))
+        }
+        val callTime = (currentTimeMillis() - requireNotNull(responseStartedAt)).toInt()
         if (resolved.type == null) {
             // Pinned AnalyzeUrl prepends an XML declaration before bodyJs when the
             // response media type is XML and the body does not already declare XML.
@@ -121,7 +129,7 @@ class SourceHttpGateway(
             val isXml = response.contentType?.matches(XML_CONTENT_TYPE_REGEX) == true
             if (isXml && !response.body.trim().startsWith("<?xml", ignoreCase = true)) {
                 return EngineResult.Success(
-                    response.copy(body = "<?xml version=\"1.0\"?>" + response.body),
+                    response.copy(body = "<?xml version=\"1.0\"?>" + response.body, callTime = callTime),
                 )
             }
             resolved.bodyJs?.let { script ->
@@ -139,10 +147,10 @@ class SourceHttpGateway(
                     is EngineResult.Failure -> return evaluated
                     is EngineResult.Success -> evaluated.value.toString()
                 }
-                return EngineResult.Success(response.copy(body = transformed))
+                return EngineResult.Success(response.copy(body = transformed, callTime = callTime))
             }
         }
-        return EngineResult.Success(response)
+        return EngineResult.Success(response.copy(callTime = callTime))
     }
 
     private companion object {
