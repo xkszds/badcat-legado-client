@@ -155,4 +155,21 @@ class RuleCombinationEvaluatorTest {
         )
     }
 
+
+    @Test
+    fun codeModeIsPreservedThroughNestedCombinationBranches() {
+        val visited = mutableListOf<String>()
+        val filter = """$.items[?(@.name == 'a\\' && b')]"""
+        val result = RuleCombinationEvaluator.evaluateNested(
+            "missing || $filter && tail",
+            codeMode = true,
+        ) { branch ->
+            visited += branch
+            if (branch == "missing") emptyList() else listOf(branch)
+        }
+
+        assertEquals(listOf(filter, "tail"), result)
+        assertEquals(listOf("missing", filter, "tail"), visited)
+    }
+
 }
