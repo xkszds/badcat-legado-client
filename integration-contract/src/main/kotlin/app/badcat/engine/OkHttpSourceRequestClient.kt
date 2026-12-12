@@ -547,3 +547,16 @@ private object LegadoDecompressInterceptor : Interceptor {
             .build()
     }
 }
+
+
+/** Shared CookieStore.cookieToMap parser used by the core transport and Android persistence adapter. */
+fun parseLegadoCookieHeader(cookieHeader: String): LinkedHashMap<String, String> =
+    LinkedHashMap<String, String>().apply {
+        cookieHeader.split(';').forEach { pair ->
+            val separator = pair.indexOf('=')
+            if (separator < 0) return@forEach
+            val name = pair.substring(0, separator).trim()
+            val value = pair.substring(separator + 1).trim()
+            if (value.isNotBlank() || value == "null") put(name, value)
+        }
+    }
