@@ -71,8 +71,10 @@ object LegadoRegexElementEvaluator {
                     }
                     if (stageIndex == stages.lastIndex) matches += match else nextInput.append(match)
                 }
-                if (stageIndex != stages.lastIndex) current = nextInput.toString()
-                else return EngineResult.Success(matches)
+                if (stageIndex != stages.lastIndex) {
+                    if (count == 0) return EngineResult.Success(emptyList())
+                    current = nextInput.toString()
+                } else return EngineResult.Success(matches)
             }
             EngineResult.Success(emptyList())
         } catch (timeout: RegexDeadlineExceeded) {
@@ -180,6 +182,7 @@ object LegadoRegexElementEvaluator {
                     if (nextInput.length.toLong() + value.length > MAX_OUTPUT_CHARACTERS) return EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "Regex element intermediate output exceeds the configured limit")
                     nextInput.append(value)
                 }
+                if (matches == 0) return EngineResult.Success(null)
                 current = nextInput.toString()
             }
             EngineResult.Success(null)
@@ -261,6 +264,7 @@ object LegadoRegexElementEvaluator {
                     }
                     nextInput.append(match)
                 }
+                if (count == 0) return EngineResult.Success(emptyList())
                 current = nextInput.toString()
             }
             EngineResult.Success(emptyList())
@@ -327,6 +331,7 @@ object LegadoRegexElementEvaluator {
                     }
                     nextInput.append(match)
                 }
+                if (count == 0) return EngineResult.Success(emptyList())
                 current = nextInput.toString()
             }
             EngineResult.Success(emptyList())
