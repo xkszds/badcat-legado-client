@@ -42,7 +42,7 @@ class OkHttpSourceRequestClientTest {
             .secure()
             .build()
 
-        jar.saveFromResponse(url, listOf(cookie))
+        jar.saveLegadoResponse(url, listOf(cookie))
 
         assertEquals(
             "sid=abc123",
@@ -63,7 +63,7 @@ class OkHttpSourceRequestClientTest {
             .domain("reader.example")
             .build()
 
-        firstSourceJar.saveFromResponse(url, listOf(cookie))
+        firstSourceJar.saveLegadoResponse(url, listOf(cookie))
 
         assertEquals("sid=source-one", secondSourceJar.loadCookieHeader(url))
     }
@@ -81,7 +81,7 @@ class OkHttpSourceRequestClientTest {
                 .build()
         }
 
-        jar.saveFromResponse(url, cookies)
+        jar.saveLegadoResponse(url, cookies)
 
         assertTrue(jar.loadCookieHeader(url).length <= 4_096)
     }
@@ -100,7 +100,7 @@ class OkHttpSourceRequestClientTest {
                         .domain("reader.example")
                         .build()
                 }
-                jar.saveFromResponse(url, cookies)
+                jar.saveLegadoResponse(url, cookies)
             }.apply { start() }
         }
 
@@ -110,11 +110,29 @@ class OkHttpSourceRequestClientTest {
     }
 
     @Test
+    fun automaticOkHttpCookieJarCallbackDoesNotPersistWithoutLegadoMarker() {
+        MemoryLegadoCookieStoreJar.clearForTests()
+        val jar = MemoryLegadoCookieStoreJar()
+        val url = "https://reader.example/".toHttpUrl()
+        val cookie = Cookie.Builder()
+            .name("sid")
+            .value("disabled")
+            .domain("reader.example")
+            .build()
+
+        jar.saveFromResponse(url, listOf(cookie))
+
+        assertEquals("", jar.loadCookieHeader(url))
+        jar.saveLegadoResponse(url, listOf(cookie))
+        assertEquals("sid=disabled", jar.loadCookieHeader(url))
+    }
+
+    @Test
     fun requestMergesExplicitCookieWithDomainStoreAndRemovesInternalMarker() = runBlocking {
         MemoryLegadoCookieStoreJar.clearForTests()
         val jar = MemoryLegadoCookieStoreJar()
         val url = "http://127.0.0.1/".toHttpUrl()
-        jar.saveFromResponse(
+        jar.saveLegadoResponse(
             url,
             listOf(
                 Cookie.Builder()
@@ -188,6 +206,7 @@ class OkHttpSourceRequestClientTest {
                 sourceId = "source-b",
                 url = "http://reader.example/",
                 proxy = proxy,
+                useCookieJar = false,
             ),
         )
         val otherProxy = transport.clientFor(
