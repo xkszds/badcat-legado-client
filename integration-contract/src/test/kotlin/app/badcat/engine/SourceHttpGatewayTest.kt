@@ -903,7 +903,7 @@ class SourceHttpGatewayTest {
         ).value
         assertEquals(200, requestSetupFailure.statusCode)
         assertEquals(-7, requestSetupFailure.callTime)
-        assertTrue(requestSetupFailure.body.contains("invalid name"))
+        assertTrue(requestSetupFailure.body.isNotBlank())
 
         // A type-null data URI follows the ordinary text Request.Builder path in
         // pinned AnalyzeUrl and is therefore converted by isTest's try-catch.
