@@ -40,6 +40,8 @@ class OkHttpSourceRequestClient(
     private val maxResponseBytes: Long = 8L * 1024 * 1024,
     /** Optional application-wide CookieStore; source identity is not part of upstream cookie scope. */
     private val cookieJarProvider: (() -> LegadoCookieStoreJar)? = null,
+    /** Optional live AppConfig.userAgent provider; null leaves OkHttp's own fallback in place. */
+    private val defaultUserAgentProvider: (() -> String?)? = null,
 ) : SourceRequestClient {
 
     /** Internal observation hook for deterministic transport lifecycle tests. */
@@ -150,6 +152,22 @@ class OkHttpSourceRequestClient(
             val builder = OkHttpClient.Builder()
                 .eventListenerFactory(eventListenerFactory)
                 .cookieJar(jar)
+                .addInterceptor { chain ->
+                    val original = chain.request()
+                    val requestBuilder = original.newBuilder()
+                    when (original.header("User-Agent")) {
+                        null -> defaultUserAgentProvider?.invoke()?.takeIf { it.isNotBlank() }?.let {
+                            requestBuilder.addHeader("User-Agent", it)
+                        }
+                        "null" -> requestBuilder.removeHeader("User-Agent")
+                    }
+                    // Match HttpHelper's application-level defaults. addHeader is
+                    // intentional: upstream appends these even when a source supplied them.
+                    requestBuilder.addHeader("Keep-Alive", "300")
+                    requestBuilder.addHeader("Connection", "Keep-Alive")
+                    requestBuilder.addHeader("Cache-Control", "no-cache")
+                    chain.proceed(requestBuilder.build())
+                }
                 .addNetworkInterceptor { chain ->
                     val original = chain.request()
                     val saveCookies = original.header(COOKIE_JAR_HEADER) != null
