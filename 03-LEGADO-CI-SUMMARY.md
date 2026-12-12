@@ -1,6 +1,3 @@
-- **0962（AnalyzeRule `isRegex` 跨 dispatcher 调用状态回归）：** 在 0960 的 `Session` 基础上，确认 `LegadoRuleExpressionDispatcher` 与 `LegadoCollectionPipelineEvaluator` 通过同一 `LegadoSourceRuleContext.sourceRuleParserSession` 读取状态。新增跨入口测试：同一 context 先执行 allInOne `:Book` 后，后续 `@XPath:` 按上游 sticky Regex mode 作为字面规则；新 context 则正常识别 XPath。该行为要求宿主 override `sourceRuleParserSession` 并返回稳定实例；默认 getter 每次新建 Session，不会自动跨调用持久化。`LegadoRuleExpressionDispatcherTest` 增至 61 项。未运行 Gradle/单测/CI。
-- **0961（AnalyzeRule collection-root raw SourceRule semantics correction）：** 对照固定上游 `AnalyzeRule.getElement/getElements` 与 `SourceRule` 构造器，collection-root 只执行 `putRule`，不调用 `makeUpRule`；`@get`、`{{ }}`、`$n`、`##replacement` 保留在构造后的 `SourceRule.rule` 中并原样交给对应 mode。修正 `LegadoCollectionPipelineEvaluator`、`evaluateSourceRuleCollectionStage`、带 context 的 `evaluateSourceRuleElements` 和 `evaluateSourceRuleRegexRows`：移除错误的 parts/suffix fail-closed 门禁，各 mode 改用 `rawRule`；`@put` 仍在 null 检查前执行。新增4项回归测试覆盖 Regex `$1` 字面保留、`##...` 后缀保留及 pipeline/typed-stage/dispatcher 三个入口。测试源码计数：collection pipeline 23、typed collection 7、dispatcher 61；均未运行 Gradle/单测/CI，不能视为通过。
-- **0960（AnalyzeRule `isRegex` parser session）：** 对照固定上游确认 `isRegex` 是 `AnalyzeRule` 实例字段：allInOne 规则以 `:` 开头时置 true，后续同实例解析继续继承，新实例重置。新增 `LegadoSourceRuleParser.Session` 保存该状态；`LegadoSourceRuleContext.sourceRuleParserSession` 为宿主提供 session，dispatcher、initial-payload 和 collection pipeline 从 context 取用。默认 getter 每次返回新 Session；复用同一 AnalyzeRule 生命周期的宿主必须 override 为稳定实例。新增 parser session/脚本分段测试；`LegadoSourceRuleParserTest` 16 项。未运行 Gradle/单测/CI。
 # 第三类 Legado Runtime 验证简表
 
 > 只保留第三类覆盖范围、重要验证证据和当前状态；不维护逐 CI 流水账。登记序号不等于 Actions 次数或通过数量。
@@ -16,6 +13,13 @@
 7. 契约/单元/集成/Instrumentation、固定上游对照和分阶段真实书源验证。
 
 ## 重要验证证据
+
+- **0963（AnalyzeRule JS/WebJS 双阶段扫描、重叠与空脚本边界）：** 对照固定上游 `AppPattern.JS_PATTERN` / `WebJS_PATTERN` 与 `AnalyzeRule.splitSourceRule`：先完整扫描 JS pattern，再独立扫描 WebJS pattern；不是按字符位置统一排序。`@js:` 分支贪婪捕获至规则末尾，因此第二轮 WebJS 仍可能从已被 JS 捕获的文本中再次命中，产生重叠/非时间顺序的段；WebJS 至少需要 5 个字符；空 `<js></js>` 和尾部 `@js:` 都会产生空 JS 段。当前 parser 已保留上游双 matcher 顺序和正则，未改生产解析代码；新增 3 项 parser 测试覆盖 greedy overlap、WebJS 第二轮晚于后续 JS 的顺序、空脚本与 4/5 字符门槛；新增 scalar dispatcher 与 collection pipeline 各 1 项集成测试，确认重叠分段的回调顺序及输入传递。测试源码计数：parser 19、dispatcher 62、collection pipeline 24。未运行 Gradle/单测/CI，不能视为通过。
+
+- **0962（AnalyzeRule `isRegex` 跨 dispatcher 调用状态回归）：** 在 0960 的 `Session` 基础上，确认 `LegadoRuleExpressionDispatcher` 与 `LegadoCollectionPipelineEvaluator` 通过同一 `LegadoSourceRuleContext.sourceRuleParserSession` 读取状态。新增跨入口测试：同一 context 先执行 allInOne `:Book` 后，后续 `@XPath:` 按上游 sticky Regex mode 作为字面规则；新 context 则正常识别 XPath。该行为要求宿主 override `sourceRuleParserSession` 并返回稳定实例；默认 getter 每次新建 Session，不会自动跨调用持久化。`LegadoRuleExpressionDispatcherTest` 增至 61 项。未运行 Gradle/单测/CI。
+- **0961（AnalyzeRule collection-root raw SourceRule semantics correction）：** 对照固定上游 `AnalyzeRule.getElement/getElements` 与 `SourceRule` 构造器，collection-root 只执行 `putRule`，不调用 `makeUpRule`；`@get`、`{{ }}`、`$n`、`##replacement` 保留在构造后的 `SourceRule.rule` 中并原样交给对应 mode。修正 `LegadoCollectionPipelineEvaluator`、`evaluateSourceRuleCollectionStage`、带 context 的 `evaluateSourceRuleElements` 和 `evaluateSourceRuleRegexRows`：移除错误的 parts/suffix fail-closed 门禁，各 mode 改用 `rawRule`；`@put` 仍在 null 检查前执行。新增4项回归测试覆盖 Regex `$1` 字面保留、`##...` 后缀保留及 pipeline/typed-stage/dispatcher 三个入口。测试源码计数：collection pipeline 23、typed collection 7、dispatcher 61；均未运行 Gradle/单测/CI，不能视为通过。
+- **0960（AnalyzeRule `isRegex` parser session）：** 对照固定上游确认 `isRegex` 是 `AnalyzeRule` 实例字段：allInOne 规则以 `:` 开头时置 true，后续同实例解析继续继承，新实例重置。新增 `LegadoSourceRuleParser.Session` 保存该状态；`LegadoSourceRuleContext.sourceRuleParserSession` 为宿主提供 session，dispatcher、initial-payload 和 collection pipeline 从 context 取用。默认 getter 每次返回新 Session；复用同一 AnalyzeRule 生命周期的宿主必须 override 为稳定实例。新增 parser session/脚本分段测试；`LegadoSourceRuleParserTest` 16 项。未运行 Gradle/单测/CI。
+
 
 
 
@@ -151,10 +155,10 @@
 - **第一阶段正式验收通过：** 专用 Stage 1 Run #32 attempt 2（Actions ID `48662230003`，SHA `20d20e29afc6af4f02b56c44b626ce83705cb668`）完整成功。artifact XML 已核验：集成契约 524/524、Room JVM 15/15、Android Room Instrumentation 65/65，均 0 failures/errors/skipped；Rhino 固定依赖/扩展源码校验、KSP/schema export、Instrumentation 编译成功，生成 `LegadoCoreDatabase/1.json`。
 - 第一阶段之后没有新的已授权 CI 验证。本阶段新增源码不能沿用 Run #32 作为通过证据。
 
-## 当前状态（0962）
+## 当前状态（0963）
 
 - 唯一开发分支 `main`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
-- 第三类登记范围 0001–0962；最新登记 0962。
+- 第三类登记范围 0001–0963；最新登记 0963。
 - 最近代码能力登记 0925：精确小写 source-header `proxy` 按上游作为客户端配置消费，不再作为 HTTP header 发送；代理 transport 未实现时非空值 fail-closed，与 dnsIp 并用返回 INVALID_SOURCE；新增 4 项 factory 测试源码，SourceRequestFactoryTest 26 项，未执行。0924：AnalyzeUrl `dnsIp`/`resolveIp` 支持 IPv4/IPv6 literal 列表，仅覆盖最终请求 URL host，其他 host 回退基础 DNS；新增 DNS helper 4 项、resolver 1 项、factory 透传断言与 OkHttp client 集成测试源码，resolver/factory/transport 37/22/20 项，均未执行。0923：type+HEAD 映射 GET、普通文本 HEAD 保持 HEAD；SourceRequestFactoryTest 当时 22 项，未执行。0922：AnalyzeUrl 非空 type 走原始字节小写 hex 响应；普通文本响应保留原有 charset 解码并额外保存原始 bytes；base64 data URI 内联解码且受 8 MiB 默认上限约束。新增 resolver/gateway/OkHttp 测试源码 3/1/3 项，累计 36/19/19，未执行。0921 已补 scalar HTML entity unescape，未执行。0920 对 AnalyzeUrl retry 执行边界作静态复核：只重试非 2xx/非 3xx 已完成响应，不重试 IOException；未改代码、未运行测试/CI。JS raw Any?/WebJS object-list callbacks 默认 fail-closed，生产 Rhino/WebView host 尚未实现；NativeArray/NOT_FOUND 真实宿主接线仍延后至第三阶段。
 - 当前为六阶段第 2 阶段：完整 AnalyzeRule / AnalyzeUrl。已登记 SourceRule parser、静态 selector/组合执行、callback-driven preparer，以及受控 scalar/string 与 collection-root dispatcher 接入。
 - 测试源码计数：parser 13、dispatcher 58、preparer 15、Regex evaluator 25、CSS evaluator 27、XPath evaluator 14、JSONPath evaluator 20、JSONPath result adapter 7、JSONPath scalar/list rule adapter 6、组合 evaluator 11、collection pipeline 21、stage value 11、initial payload adapter 33；均未执行 Gradle/单元测试/CI。 AnalyzeRule URL adapter 10、LegadoUrlResolver 37、SourceHttpGateway 19、SourceRequestFactory 29、LegadoUrlParameterEncoder 13、OkHttpSourceRequestClient 38、LegadoProxyConfig 8、LegadoSocks5Protocol 3、LegadoUrlNetworkOptions 4；CookieStore adapter 5、unsafe TLS 2、Android CookieStore 6；均未执行。不得把源码数量称为通过数量。
