@@ -378,14 +378,40 @@ class OkHttpSourceRequestClientTest {
     }
 
     @Test
-    fun sslRedirectsRemainEnabledLikePinnedLegadoEvenWhenSourceDisablesRedirects() {
+    fun disablingRedirectsAlsoDisablesSslRedirectsLikePinnedLegado() {
         val client = OkHttpSourceRequestClient().clientFor(
             SourceHttpRequest(
-                sourceId = "upstream-ssl-redirect-policy",
+                sourceId = "upstream-ssl-redirect-policy-off",
                 url = "https://reader.example/book/1",
                 followRedirects = false,
             ),
         )
+        assertTrue(!client.followRedirects)
+        assertTrue(!client.followSslRedirects)
+    }
+
+    @Test
+    fun enablingRedirectsEnablesSslRedirectsLikePinnedLegado() {
+        val client = OkHttpSourceRequestClient().clientFor(
+            SourceHttpRequest(
+                sourceId = "upstream-ssl-redirect-policy-on",
+                url = "https://reader.example/book/1",
+                followRedirects = true,
+            ),
+        )
+        assertTrue(client.followRedirects)
+        assertTrue(client.followSslRedirects)
+    }
+
+    @Test
+    fun defaultRedirectPolicyKeepsBothRedirectModesEnabled() {
+        val client = OkHttpSourceRequestClient().clientFor(
+            SourceHttpRequest(
+                sourceId = "upstream-ssl-redirect-policy-default",
+                url = "https://reader.example/book/1",
+            ),
+        )
+        assertTrue(client.followRedirects)
         assertTrue(client.followSslRedirects)
     }
     @Test
