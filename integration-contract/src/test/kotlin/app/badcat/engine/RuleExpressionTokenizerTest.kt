@@ -92,11 +92,27 @@ class RuleExpressionTokenizerTest {
     }
 
     @Test
-    fun escapedQuotesDoNotExposeCombinationOperators() {
+    fun ruleModeMatchesUpstreamWhereEscapesInsideQuotesDoNotEscapeQuotes() {
         val expression = """a[data-value="one\\\"&&two"]&&b"""
+        assertFailsWith<IllegalArgumentException> {
+            RuleExpressionTokenizer.splitTopLevel(expression, "&&")
+        }
+    }
+
+    @Test
+    fun codeModeHonorsEscapedQuotesInsideJsonPathFilters() {
+        val expression = """$.items[?(@.name == 'a\\' && b')] && $.other"""
         assertEquals(
-            listOf("""a[data-value="one\\\"&&two"]""", "b"),
-            RuleExpressionTokenizer.splitTopLevel(expression, "&&"),
+            listOf("""$.items[?(@.name == 'a\\' && b')]""", "$.other"),
+            RuleExpressionTokenizer.splitTopLevel(expression, "&&", codeMode = true),
+        )
+    }
+
+    @Test
+    fun strayClosingDelimitersRemainLiteralLikeUpstream() {
+        assertEquals(
+            listOf("a]", "b)"),
+            RuleExpressionTokenizer.splitTopLevel("a] && b)", "&&"),
         )
     }
 
