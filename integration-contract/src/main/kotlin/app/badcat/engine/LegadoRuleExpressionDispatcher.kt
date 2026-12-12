@@ -129,6 +129,14 @@ object LegadoRuleExpressionDispatcher {
                 )
             }
         }
+        if (parsedRoot?.mode == LegadoRuleMode.XPATH && isStaticSourceRule(parsedRoot)) {
+            return when (val scalar = XPathRuleEvaluator.evaluateSourceRuleString(document, parsedRoot.rule)) {
+                is EngineResult.Failure -> scalar
+                is EngineResult.Success -> EngineResult.Success(
+                    LegadoAnalyzeRuleUrl.resolveStringResult(listOf(scalar.value.orEmpty()), baseUrl, redirectUrl),
+                )
+            }
+        }
         val values = when (val evaluated = evaluateSourceRule(
             document = document,
             sourceRule = sourceRule,
@@ -397,6 +405,15 @@ object LegadoRuleExpressionDispatcher {
                         when (prepared.mode) {
                             LegadoRuleMode.JSON -> when (
                                 val selected = JsonPathRuleEvaluator.evaluateSourceRuleString(
+                                    stageDocument,
+                                    prepared.expression,
+                                )
+                            ) {
+                                is EngineResult.Failure -> selected
+                                is EngineResult.Success -> EngineResult.Success(selected.value as Any?)
+                            }
+                            LegadoRuleMode.XPATH -> when (
+                                val selected = XPathRuleEvaluator.evaluateSourceRuleString(
                                     stageDocument,
                                     prepared.expression,
                                 )
