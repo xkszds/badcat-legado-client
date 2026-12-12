@@ -1513,6 +1513,46 @@ text + re.test('aa}}')"""
         runtime.clearSourceState(source.id)
     }
     @Test
+    fun connectDistinguishesNullHeaderMapFromEmptyAndNonEmptyOverrides() = runBlocking {
+        val calls = mutableListOf<String>()
+        val runtime = RhinoSourceScriptRuntime(
+            sourceHttpRequest = { _, _, method, url, _, headers ->
+                calls += "source|$method|$url|$headers"
+                app.badcat.engine.SourceHttpResponse(200, url, body = "source")
+            },
+            sourceHttpRequestWithHeaderOverride = { _, _, url, headers ->
+                calls += "override|GET|$url|$headers"
+                app.badcat.engine.SourceHttpResponse(200, url, body = "override")
+            },
+        )
+        val source = BookSource(
+            id = "https://connect-header-map.example/",
+            name = "Connect header map",
+            baseUrl = "https://connect-header-map.example/",
+            header = """{"Authorization":"source"}""",
+        )
+        val result = runtime.evaluate(
+            source,
+            "java.connect('/default').body() + '|' + java.connect('/null', null).body() + '|' + " +
+                "java.connect('/empty', '{}').body() + '|' + java.connect('/explicit', '{\"X-Token\":\"only\"}').body()",
+            mapOf("baseUrl" to source.baseUrl),
+        )
+
+        assertTrue("connect headerMapF behavior failed: $result", result is EngineResult.Success)
+        assertEquals("source|source|override|override", (result as EngineResult.Success).value)
+        assertEquals(
+            listOf(
+                "source|GET|/default|{}",
+                "source|GET|/null|{}",
+                "override|GET|/empty|{}",
+                "override|GET|/explicit|{X-Token=only}",
+            ),
+            calls,
+        )
+        runtime.clearSourceState(source.id)
+    }
+
+    @Test
     fun supportsCommonJsoupElementNavigationAndAttributes() = runBlocking {
         val runtime = RhinoSourceScriptRuntime()
         val source = BookSource(
