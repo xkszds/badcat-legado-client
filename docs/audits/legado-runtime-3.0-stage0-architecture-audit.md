@@ -11324,3 +11324,41 @@ The architecture does have a Badcat shelf/progress/bookmark/history persistence 
 - **Execution record:** static GitHub source/tree/Gradle/annotation/caller inspection only. No production/test/Gradle/consumer-rule/manifest/resource/workflow/dependency/schema/UI changes; no tests, dependency resolution, Layer-1 or Layer-2 CI, build, APK, live-source, emulator or device execution.
 - **Gate:** parent Task 026 remains IN PROGRESS; Stage-0 NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED.
 - **Next:** continue the remaining Task 026 dependency/resource/typed Host Port and single-owner closure; retain minified R8 and dynamic-provider verification as explicit unverified exit evidence. No Stage-1 patch is authorized by this checkpoint.
+
+
+## 24.441 — User mandate: eliminate locally retained Legado runtime semantic differences (2026-12-12)
+
+### Registration and baseline
+
+- Task: R3-S0-UPSTREAM-SEMANTIC-PARITY-NO-LOCAL-DELTAS-20261212, nested under read-only Stage-0 parent R3-RUNTIME3-STAGE0-CORE-CLOSURE-20261208-026.
+- Branch / exact starting HEAD: integration/legado-upstream-runtime / 494e182dae8c1977e548b503d49bb9e0dc8e0091.
+- Fixed behavior source: LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a.
+- User's new durable direction: all Legado source-runtime behavior must follow the pinned upstream; do not retain locally invented, simplified, narrowed, stricter, or otherwise divergent semantics as an intentional compatibility choice.
+- This registration is a documentation/governance update and static audit continuation only. It does not authorize production implementation, dependency resolution, test execution, Layer-1 CI, Layer-2 validation, build, APK, device, live-source or server work.
+- Allowed writes for this sub-scope: AGENTS.md, docs/required/00-MASTER-WORKFLOW.md, docs/required/03-LEGADO-RUNTIME-OVERVIEW.md, and this architecture audit. No source/test/Gradle/manifest/resource/workflow/dependency/schema/database/UI/data files.
+
+### Normative compatibility rule
+
+1. The pinned upstream source is the sole behavioral authority for every source-visible Legado API and lifecycle: exact signatures/overloads, Java-visible types, return objects, defaults/nullability, ordering, state mutation, error/exception behavior, request/redirect/TLS/Cookie semantics, file/archive behavior, charset handling, cache/variable persistence, callbacks, coroutine/thread context, cancellation and cleanup.
+2. Do not preserve a Badcat-only behavior difference merely because it is stricter, simpler, safer-looking, easier to compile, or already covered by local tests. Replace it with the pinned upstream behavior after the full caller/dependency/security review and add differential tests.
+3. Host integration may translate Android/platform ownership only behind a typed Host Port. That boundary must be invisible to source scripts and preserve the upstream observable contract. It must not substitute a different JS-visible type, truncate/limit values, reorder callbacks, change defaults, suppress errors, change URL/network behavior or change persistence/lifecycle semantics.
+4. If a platform or security constraint genuinely prevents exact behavior, do not silently ship a different behavior and call it compatible. Record the exact upstream contract, the incompatible platform constraint and the affected APIs as a hard blocker; ask for an explicit product/security decision before choosing a deviation.
+5. Product-level requirements remain distinct from runtime semantics: preserve Badcat UI/Reader and its minimum Android API requirement. These do not authorize changes to Legado source-visible runtime behavior.
+6. Audit and remove obsolete local shims/fallbacks only after tracing every production caller and proving the replacement preserves all affected upstream contracts. Never remove a real host boundary that is required to connect Android services; replace its semantics, not the platform port itself.
+
+### Initial known divergence register (not yet fixed or accepted)
+
+- RhinoSourceFileHandle narrows upstream getFile(path): java.io.File to a bounded JS-visible wrapper; per-source file roots differ from upstream appCtx.externalCache ownership.
+- File/archive extraction imposes local byte/count/path limits and different temporary ownership/dispatch; upstream ZIP/RAR/7z, path, return, charset and cleanup semantics require exact per-call differential mapping.
+- RAR/7z fallback filename decoding uses UTF-8 where upstream uses ICU charset detection.
+- Host request helpers route through local gateway behavior rather than all pinned AnalyzeUrl overloads and request state.
+- Existing host DTOs/projections and Rhino receiver objects may differ from upstream models, interface inheritance, returned Java objects and overload resolution.
+- Other intentional or accidental deltas remain unknown until the full symbol/caller/behavior inventory is reconciled. No claim is made that this list is exhaustive.
+
+### Acceptance and exit criteria
+
+- Produce a caller-qualified upstream-vs-host matrix covering every source-facing symbol, overload, model/serialization field, host bridge, lifecycle and transitive dependency; each row must be exact-upstream, proven equivalent adapter, missing/blocking, or dynamically unverified.
+- For every known difference, identify the exact pinned source declaration/caller, Badcat production caller, observable effect, data/security impact, replacement plan and differential test.
+- No Stage-1 implementation begins until the Stage-0 dependency/resource/native/license closure, reflection/R8 closure, typed Host Port map and single-owner/transaction matrix support a documented GO decision.
+- No compatibility difference may be closed by documentation alone. Implementation and exact-head differential tests are required later under a separately registered Stage-1 task.
+- Current disposition: REGISTERED / IN PROGRESS. Stage-0 NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; complete pinned Legado compatibility NOT ESTABLISHED.
