@@ -1963,4 +1963,49 @@ class OkHttpSourceRequestClientTest {
         }
     }
 
+
+    @Test
+    fun transparentDeflateUsesRawInflaterAndReturnsDecompressedBodyBytes() = runBlocking {
+        val payload = "deflate response".toByteArray(StandardCharsets.UTF_8)
+        val compressed = ByteArrayOutputStream().also { output ->
+            DeflaterOutputStream(output, Deflater(Deflater.DEFAULT_COMPRESSION, true)).use {
+                it.write(payload)
+            }
+        }.toByteArray()
+        val server = ServerSocket(0)
+        server.soTimeout = 5_000
+        val serverThread = thread(isDaemon = true) {
+            server.accept().use { socket ->
+                val reader = socket.getInputStream().bufferedReader(StandardCharsets.ISO_8859_1)
+                while (reader.readLine()?.isNotEmpty() == true) Unit
+                socket.getOutputStream().write(
+                    ("HTTP/1.1 200 OK\\r\\nContent-Encoding: deflate\\r\\n" +
+                        "Content-Type: text/plain; charset=utf-8\\r\\n" +
+                        "Content-Length: ${compressed.size}\\r\\nConnection: close\\r\\n\\r\\n")
+                        .toByteArray(StandardCharsets.ISO_8859_1),
+                )
+                socket.getOutputStream().write(compressed)
+                socket.getOutputStream().flush()
+            }
+        }
+        try {
+            val response = assertIs<EngineResult.Success<SourceHttpResponse>>(
+                OkHttpSourceRequestClient().execute(
+                    SourceHttpRequest(
+                        sourceId = "transparent-deflate-fixture",
+                        url = "http://127.0.0.1:${server.localPort}/",
+                        useCookieJar = false,
+                    ),
+                ),
+            ).value
+            serverThread.join(5_000)
+            assertEquals("deflate response", response.body)
+            assertContentEquals(payload, response.bodyBytes)
+            assertTrue(response.headers.keys.none { it.equals("Content-Encoding", true) })
+        } finally {
+            server.close()
+            serverThread.join(1_000)
+        }
+    }
+
 }
