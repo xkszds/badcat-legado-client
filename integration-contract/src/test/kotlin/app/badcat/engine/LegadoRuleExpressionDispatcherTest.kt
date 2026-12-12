@@ -1569,4 +1569,33 @@ class LegadoRuleExpressionDispatcherTest {
     }
 
 
+    @Test
+    fun scalarStringPassesContentJsonModeIntoPutRuleNestedStringCache() {
+        val document = SourceDocument(
+            "https://reader.example/",
+            """{"items":"json-value"}""",
+        )
+        val nestedModes = mutableListOf<LegadoRuleMode>()
+        val context = object : SourceRuleContext() {
+            override fun evaluateNestedRule(rule: String, content: Any?): EngineResult<String> {
+                nestedModes += sourceRuleParserSession
+                    .splitSourceRuleCacheString(rule)
+                    .single()
+                    .mode
+                return EngineResult.Success("put-value")
+            }
+        }
+
+        val result = LegadoRuleExpressionDispatcher.evaluateSourceRuleString(
+            document,
+            """@put:{"token":"items"}{{dynamic}}""",
+            context,
+            contentIsJson = true,
+        )
+
+        assertEquals(listOf(LegadoRuleMode.JSON), nestedModes)
+        assertEquals("put-value", context.variables["token"])
+        assertEquals("js:dynamic", assertIs<EngineResult.Success<String>>(result).value)
+    }
+
 }
