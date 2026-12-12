@@ -7,6 +7,12 @@ import java.nio.charset.Charset
  * Isolated port of Legado AnalyzeUrl.encodeParams and NetworkUtils encoded checks.
  * Upstream: LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9.
  */
+internal class AnalyzeUrlParameterEncodingException(cause: Throwable) :
+    IllegalArgumentException(
+        cause.message ?: "Unable to encode AnalyzeUrl request parameters",
+        cause,
+    )
+
 object LegadoUrlParameterEncoder {
     private val querySafe = buildSet<Char> {
         "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~".forEach(::add)
