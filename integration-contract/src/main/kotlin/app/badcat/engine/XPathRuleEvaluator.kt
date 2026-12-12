@@ -114,10 +114,16 @@ object XPathRuleEvaluator {
     fun evaluateSourceRuleString(
         document: SourceDocument,
         expression: String,
+    ): EngineResult<String?> = evaluateSourceRuleStringFromPayload(document.body, expression)
+
+    /** Preserve AnalyzeByXPath.parse(Any) input dispatch across scalar SourceRule stages. */
+    fun evaluateSourceRuleStringFromPayload(
+        payload: Any?,
+        expression: String,
     ): EngineResult<String?> = if (expression.isBlank()) {
         EngineResult.Success(null)
     } else try {
-        val context = parseSourceDocument(document)
+        val context = parsePayloadContext(payload ?: "null")
         EngineResult.Success(evaluateScalarGetString(context, expression))
     } catch (error: Exception) {
         EngineResult.Failure(
@@ -126,6 +132,16 @@ object XPathRuleEvaluator {
             error,
         )
     }
+
+    /** AnalyzeByXPath.getStringList returns each selected node's asString() value. */
+    fun evaluateSourceRuleListFromPayload(
+        payload: Any?,
+        expression: String,
+    ): EngineResult<List<String>> =
+        when (val nodes = evaluateNodesFromPayload(payload, expression)) {
+            is EngineResult.Failure -> nodes
+            is EngineResult.Success -> EngineResult.Success(nodes.value.map { it.asString() })
+        }
 
     private fun evaluateScalarGetString(context: Any, expression: String): String {
         val split = splitScalarGetStringExpression(expression)
