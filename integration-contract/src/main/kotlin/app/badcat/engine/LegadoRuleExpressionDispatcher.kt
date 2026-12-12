@@ -514,6 +514,8 @@ object LegadoRuleExpressionDispatcher {
                 }
             } catch (cancelled: java.util.concurrent.CancellationException) {
                 throw cancelled
+            } catch (error: LegadoUpstreamNullCaptureException) {
+                throw error
             } catch (error: Exception) {
                 EngineResult.Failure(EngineErrorCode.UNKNOWN, "AnalyzeRule getElement stage failed: ${error.message ?: error::class.java.simpleName}", error)
             }
