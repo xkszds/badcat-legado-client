@@ -16,8 +16,9 @@
 
 - **上游合同：** `DecompressInterceptor` 仅在无显式 `Accept-Encoding` 且无 `Range` 时协商 `gzip, deflate, br`；`decompressResponse` 使用 `response.promisesBody()` 与 `ResponseBody.EMPTY` 门禁；gzip/raw-deflate/Brotli 解压后移除 `Content-Encoding`/`Content-Length`，保留 `Content-Type`。显式 `Accept-Encoding` 或 Range 不接管解压，原压缩 bytes 与 headers 保留。
 - **生产复核/修正：** 当前 `LegadoDecompressInterceptor` 与上游顺序一致；将手写 HEAD/1xx/204/304 条件替换为同一 OkHttp 5.4.0 `response.promisesBody()`，并增加 `ResponseBody.EMPTY` 检查，覆盖上游 no-body 语义。Brotli decoder 依赖为 pinned `org.brotli:dec:0.1.2`。
-- **回归源码：** 新增显式 `Accept-Encoding` 不解压、Brotli 静态 fixture 解压、解压后 response-size cap 三项测试；既有 gzip 协商/解压/Content-Type/bytes/header、raw-deflate、Range 不协商不解压测试覆盖其余分支。`OkHttpSourceRequestClientTest` 当前54项，未执行。
-- **边界：** 8 MiB `maxResponseBytes` 在解压后 body stream 上限流，仍是项目独立 bounded-memory 防护；透明解压后 `bodyBytes` 保存 entity bytes，Content-Type 保留，Content-Encoding/Length 在解压分支移除。
+- **回归源码：** 新增显式 `Accept-Encoding` 不解压、Brotli 静态 fixture 解压、解压后 response-size cap 三项测试；既有 gzip 协商/解压/Content-Type/bytes/header、raw-deflate、Range 不协商不解压测试覆盖其余分支。`OkHttpSourceRequestClientTest` 当前58项，未执行。
+- **边界：** 8 MiB `maxResponseBytes` 同时约束解压后的 HTTP body 与 base64 data URI 解码，仍是项目独立 bounded-memory 防护；透明解压后 `bodyBytes` 保存 entity bytes，Content-Type 保留，Content-Encoding/Length 在解压分支移除。
+- **安全控制恢复：** 后续临时提交曾移除 HTTP 与 data URI 大小上限；该改动与 `AGENTS.md` 的独立资源安全控制边界冲突，现已恢复 8 MiB 限制。上游无此限制不构成删除本地防护的授权。
 - **历史结论 supersede：** 旧 0944 曾记载 pinned upstream 不做自定义 deflate 解压；此说法与固定 SHA 的 `DecompressInterceptor.kt` 不符，已由 0995/0996 更正。0944 的 8 MiB 安全上限结论仍有效，只有 deflate 行为结论被 supersede。
 - **GitHub 验证证据：** 自动 Actions Run #207（head `11b67a6`）的 `:integration-contract:compileKotlin` 成功，但 `compileTestKotlin` 失败，因此未执行测试。失败集中在现有测试源码：AnalyzeUrlAddressResolverTest 重载歧义、多个 SourceRule/InitialPayload/Collection 测试泛型推断失败、JsonPathResultAdapterTest 缺少 `assertSame`、SourceRuleParserTest 非法转义；未报告 `OkHttpSourceRequestClientTest` 的编译错误。Run #204/#205 更早在生产 Kotlin 编译阶段失败；对应 nullable replacement、XPath session context、Cookie parser 模块边界及 public proxy API 问题已在后续 main 修正，但未由 Run #207 单独验证。以上 Actions 均为 push 自动触发，未手动重跑或取消。
 - **验证边界：** 固定上游源码、OkHttp 5.4.0 与 Brotli 0.1.2 依赖对照，GitHub 修改/回读；未手动运行 Gradle/单测/CI/APK，未启动/取消 CI，未修改 workflow，未使用服务器；原版 APK/数据只读。
@@ -36,7 +37,7 @@
 - **上游合同：** 固定上游 `ResponseBody.text()` 顺序为 UTF-8 BOM 清理、HTTP Content-Type charset、`EncodingDetect.getHtmlEncode`、`Charset.forName`；`getHtmlEncode` 先查精确小写 `<head>`/`</head>` bytes，未找到完整 pair 才回退大小写不敏感 head regex；`http-equiv` charset 原样返回，不 trim/截断；meta parse 异常或无声明时回退 ICU，ICU 空结果回退 UTF-8。
 - **生产修正：** `LegadoResponseTextDecoder` 恢复 pinned byte-pair-first / regex-fallback 与 raw charset declaration；Android 默认 Gateway 注入固定版本 ICU4J `CharsetDetector`，确保无 header/meta 时执行真实 ICU fallback。`UrlOption.charset` 只用于请求参数编码，不覆盖响应解码。
 - **回归源码：** `LegadoResponseTextDecoderTest` 当前11项，覆盖 HTTP/meta/ICU 优先级、大小写 head fallback、空 ICU fallback、精确小写 head byte 优先与非法 raw charset；未执行。
-- **边界：** `bodyBytes` 保留 OkHttp 解压后的 entity bytes，不被文本解码重写；透明压缩行为由 0995/0996 单独审计。8 MiB response cap 是项目额外资源保护。
+- **边界：** `bodyBytes` 保留 OkHttp 解压后的 entity bytes，不被文本解码重写；透明压缩行为由 0995/0996 单独审计。8 MiB response cap 同时约束解压后的 HTTP body 与 base64 data URI 解码，是项目额外资源保护。
 - **验证边界：** 固定上游源码与 ICU 依赖对照、GitHub 回读；未运行 Gradle/单测/CI/APK。
 
 
