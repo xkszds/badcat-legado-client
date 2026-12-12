@@ -11378,3 +11378,42 @@ The architecture does have a Badcat shelf/progress/bookmark/history persistence 
 - Risks: source-visible Java ABI/return types, hidden fallback behavior, request/TLS/Cookie semantics, file access, archive path/charset/resource handling, persistence ownership, reflection/shrinker, Android API-level boundary and incomplete dependency artifacts.
 - Exit criteria: caller-qualified delta matrix; exact upstream and host blob identities; known and unknown API coverage; dependency/resource/native/license/R8 closure inventory; single-owner/transaction implications; no unsupported parity claims; a GO/NO-GO recommendation for Stage-0 only.
 - Status: REGISTERED / IN PROGRESS. Stage-0 NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED.
+
+
+## 24.443 — Source-visible file/archive and transport delta evidence (2026-12-12)
+
+### Exact source identities
+
+Pinned upstream at 330e606c4d57e08adc056ff8ab7a4132c784da9a:
+- JsExtensions.kt: f6808edd2a0d312e8bd13649935dea444cb82581.
+- ArchiveUtils.kt: 51672517425ae5606ec84b739aee7e2847553290.
+- LibArchiveUtils.kt: 03c38c3e3886ed2be6bcde90c2221f86c10f4c40.
+
+Current integration branch:
+- RhinoSafeSourceJavaExtensions.kt: 09e23b5ac3a7d4504886a0eef023970d669a322d.
+- RhinoSourceFileHandle.kt: de9b29c1170eda6453ee6527d68f166f91f1015d.
+- SourceLibArchiveReader.kt: 5fd007b2c1d9a353839dedda864f3671b6c0aaf1.
+- RhinoSourceScriptRuntime.kt: bee968edaf6cb2659f405103da0a16d70a82941e.
+- BadcatSourceHttpGatewayFactory.kt: 82dfc5fb781b6f4ebb3d7a43222ecec705004e04.
+- app/build.gradle.kts: current branch blob recorded by GitHub at audit time; source line ranges 130–190 contain the declared runtime dependency families.
+
+### Confirmed source-visible deltas
+
+1. **getFile Java ABI:** upstream JsExtensions.getFile(path) returns java.io.File. It constructs the path beneath appCtx.externalCache and rejects a resolved File that is not same-or-descendant of appCtx.externalCache.parentFile. Badcat returns RhinoSourceFileHandle, not java.io.File; the wrapper exposes a selected method subset and blocks the full File API. This is a confirmed JS-visible return-type/API difference, not a proven equivalent adapter.
+2. **File ownership and path root:** upstream file helpers share appCtx.externalCache and its parent-boundary check. Badcat injects a per-source physical cache directory derived from sourceId and keeps a virtual file-store mirror. The isolation, ownership, deletion and cache resurrection semantics differ from upstream.
+3. **File operations and method surface:** upstream getFile returns a real File supporting the Java/Kotlin File surface; upstream readFile returns nullable bytes, readTxtFile uses EncodingDetect or the explicit charset, and deleteFile delegates recursive FileUtils deletion. Badcat's bounded handle and token/virtual-file rules do not expose or prove every upstream File method and state transition. getTxtInFolder has separate physical/virtual paths and cleanup behavior that also needs differential coverage.
+4. **Archive dispatch and output:** upstream unzipFile/unrarFile/un7zFile all call unArchiveFile; that resolves getFile(path), validates the pinned archive suffix set (7z/RAR/ZIP), delegates to ArchiveUtils.deCompress and writes extracted files under shared externalCache/ArchiveTemp/<md5-16 archive name>. Badcat tries ZIP first and falls back to libarchive, materializes entries in memory, writes both virtual-store and source-private physical copies, and returns the same broad relative folder shape. Dispatch, accepted inputs, error behavior, storage owner and cleanup are not equivalent.
+5. **Archive limits and entries:** Badcat enforces an 8 MiB compressed input cap, 16 MiB per-entry cap, 64 MiB total expanded cap, 1,000 file cap, header/path-length caps, regular-file-only extraction and path normalization/rejection. These limits and filtering change source-visible success/failure behavior relative to the pinned implementation. Do not retain them as accepted parity deltas; map each upstream behavior and required host boundary, then implement exact behavior or record a hard blocker for an explicit decision.
+6. **RAR/7z filename decoding:** pinned LibArchiveUtils uses CharsetDetector on pathname bytes when pathnameUtf8 is null. Badcat SourceLibArchiveReader decodes the fallback pathname bytes as UTF-8. This is a confirmed behavior difference. Note: the host's content-text detectTextCharset does call the upstream CharsetDetector; the confirmed delta is archive-entry pathname fallback, not all text decoding.
+7. **Archive read APIs:** pinned getZipByteArrayContent uses ZipInputStream and getRarByteArrayContent/get7zByteArrayContent use LibArchiveUtils.getByteArrayContent; the network path constructs pinned AnalyzeUrl(url, source=getSource(), coroutineContext=context). Badcat equivalents route through httpGetWithResolvedHeaders and local byte/entry limits. The request, error, response-body and cancellation semantics are not yet proven equivalent.
+8. **HTTP/AnalyzeUrl bridge:** BadcatSourceHttpGatewayFactory maps multiple JS request callbacks into SourceRequestFactory/SourceRequestClient with locally selected timeout, redirect and retry values. The upstream AnalyzeUrl constructor carries substantially more state (request method/body, charset, proxy, read/call timeout, redirects, retry, WebView/WebJS/bodyJS, DNS, Cookie jar, domain, rate limiter, source and coroutine context). The current audit has not proved complete caller/state parity; classify as unresolved, not equivalent.
+9. **Dependency closure:** pinned upstream version catalog includes Commons Text 1.13.1 and the upstream AnalyzeRule HTML4-unescape path uses it. Badcat's inspected app dependencies include libarchive 1.1.6, but no corresponding Commons Text declaration was found in the inspected app dependency block. Badcat's selected model/runtime slice is not the full upstream dependency closure. The actual resolved AAR/JAR graph, native ABI contents, licenses/notices and packaging remain dynamically unverified because no dependency resolution/build was authorized or run.
+
+### Required next work and disposition
+
+- Expand the API inventory to all JsExtensions file/archive overloads, including getTxtInFolder, getZip/Rar/7z byte/string methods, cacheFile/importScript/downloadFile, return types, annotations and all production callers.
+- Compare pinned ArchiveUtils path validation, suffix matching, temp-folder creation, overwrite behavior, filtering, native entry streaming and cleanup with every Badcat path; inspect exact source helper implementations before classifying any traversal/symlink behavior.
+- Map upstream AnalyzeUrl construction and all source HTTP caller options to the host request bridge, including response status/body, redirects, TLS, cookies, timeout, cancellation and rate-limit state.
+- Resolve dependencies/native/license/manifest/R8 closure only under a separately registered and authorized validation scope. Current static declarations do not prove packaged runtime contents.
+- No production or test source changed. No tests, Gradle resolution, CI, build, APK, emulator/device or live-source execution occurred.
+- Task 026 remains IN PROGRESS; Stage-0 NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED.
