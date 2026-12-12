@@ -1527,4 +1527,45 @@ class LegadoRuleExpressionDispatcherTest {
         assertEquals(listOf("bravo" to "from-js"), webCalls)
     }
 
+
+    @Test
+    fun getStringCacheHitKeepsOriginalModeAfterGetElementSetsStickyRegex() {
+        val document = SourceDocument(
+            url = "https://reader.example/",
+            body = "<span>cached</span><p>fresh</p>cache",
+        )
+        val context = SourceRuleContext()
+
+        val first = LegadoRuleExpressionDispatcher.evaluateSourceRuleString(
+            document,
+            "@XPath: //span",
+            context,
+        )
+        assertEquals("cached", assertIs<EngineResult.Success<String>>(first).value)
+
+        assertIs<EngineResult.Success<Any?>>(
+            LegadoRuleExpressionDispatcher.evaluateSourceRuleElement(
+                document,
+                ":cache",
+                context,
+            ),
+        )
+
+        // Same stringRuleCache key: the first XPath parse remains cached.
+        val cachedHit = LegadoRuleExpressionDispatcher.evaluateSourceRuleString(
+            document,
+            "@XPath: //span",
+            context,
+        )
+        assertEquals("cached", assertIs<EngineResult.Success<String>>(cachedHit).value)
+
+        // New key: sticky isRegex now wins over the @XPath prefix.
+        val cacheMiss = LegadoRuleExpressionDispatcher.evaluateSourceRuleString(
+            document,
+            "@XPath: //p",
+            context,
+        )
+        assertEquals("@XPath: //p", assertIs<EngineResult.Success<String>>(cacheMiss).value)
+    }
+
 }
