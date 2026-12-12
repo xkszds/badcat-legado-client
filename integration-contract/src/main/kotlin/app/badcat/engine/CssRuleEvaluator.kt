@@ -146,7 +146,7 @@ object CssRuleEvaluator {
     }
 
     private fun parsePayloadRoot(source: String, baseUri: String? = null): Element {
-        if (source.trimStart().startsWith("<?xml", ignoreCase = true)) {
+        if (source.startsWith("<?xml", ignoreCase = true)) {
             return Jsoup.parse(source, baseUri.orEmpty(), Parser.xmlParser())
         }
         // Match pinned SourceHtmlParser: legacy book sources rely on HTML
