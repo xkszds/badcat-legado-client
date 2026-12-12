@@ -32,7 +32,10 @@ object SourceRequestFactory {
         resolved: LegadoResolvedUrl,
     ): EngineResult<SourceHttpRequest> = createRequest(
         source = source,
-        url = resolved.url,
+        // The resolver keeps a URI-safe encoded URL plus the same absolute URL
+        // with its raw query. Always hand the raw query to the factory so AnalyzeUrl
+        // applies charset/escape encoding exactly once, after URL-option JS has run.
+        url = resolved.urlForScript ?: resolved.url,
         method = resolved.method,
         headers = resolved.headers,
         body = resolved.body,
