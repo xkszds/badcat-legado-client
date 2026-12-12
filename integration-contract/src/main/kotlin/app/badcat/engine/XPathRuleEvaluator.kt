@@ -169,6 +169,62 @@ object XPathRuleEvaluator {
         }
 
 
+
+    /**
+     * AnalyzeByXPath.getString splits only && and ||; %% is reserved for
+     * getStringList/getElements. A single no-result XPath remains null, while a
+     * combined expression with no non-empty branch returns an empty string.
+     */
+    fun evaluateSourceRuleString(document: SourceDocument, expression: String): EngineResult<String?> {
+        val rule = expression.trim()
+        if (rule.isEmpty()) return EngineResult.Success(null)
+        val split = splitSourceRuleGetString(rule)
+        if (split.operator == null) {
+            return try {
+                val selected = parseSourceDocument(document).selN(rule)
+                if (selected == null) {
+                    EngineResult.Success(null)
+                } else {
+                    EngineResult.Success(selected.joinToString("\n") { it.asString() })
+                }
+            } catch (error: Exception) {
+                EngineResult.Failure(
+                    EngineErrorCode.PARSE,
+                    "XPath scalar evaluation failed: ${error.message ?: error::class.java.simpleName}",
+                    error,
+                )
+            }
+        }
+        val values = ArrayList<String>()
+        for (branch in split.rules) {
+            when (val result = evaluateSourceRuleString(document, branch)) {
+                is EngineResult.Failure -> return result
+                is EngineResult.Success -> if (!result.value.isNullOrEmpty()) {
+                    values += result.value
+                    if (split.operator == "||") break
+                }
+            }
+        }
+        return EngineResult.Success(values.joinToString("\n"))
+    }
+
+    private fun splitSourceRuleGetString(expression: String): RuleExpressionParts {
+        val andParts = runCatching {
+            RuleExpressionTokenizer.splitTopLevel(expression, "&&")
+        }.getOrNull()
+        val orParts = runCatching {
+            RuleExpressionTokenizer.splitTopLevel(expression, "||")
+        }.getOrNull()
+        val andIndex = andParts?.takeIf { it.size > 1 }?.first()?.length ?: Int.MAX_VALUE
+        val orIndex = orParts?.takeIf { it.size > 1 }?.first()?.length ?: Int.MAX_VALUE
+        return when {
+            andIndex == Int.MAX_VALUE && orIndex == Int.MAX_VALUE ->
+                RuleExpressionParts(null, listOf(expression.trim()))
+            andIndex <= orIndex -> RuleExpressionParts("&&", requireNotNull(andParts))
+            else -> RuleExpressionParts("||", requireNotNull(orParts))
+        }
+    }
+
     fun evaluate(document: SourceDocument, expression: String): EngineResult<List<String>> {
         val rule = expression.trim()
         if (rule.isEmpty()) {
