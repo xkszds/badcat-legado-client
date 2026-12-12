@@ -19,7 +19,7 @@
 - 唯一开发分支：`main`。
 - main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取；不在长期清单里硬编码 SHA，避免清单提交后立刻过期。
 - 固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。不得静默升级。
-- 第三类最新登记：0943；登记范围 0601–0943，共 343 条，剩余 0 条。
+- 第三类最新登记：0944；登记范围 0601–0944，共 344 条，剩余 0 条。
 - 第一阶段——官方上游模型与无损序列化：已完成正式验收。Run #32 attempt 2（Actions ID `48662230003`）完整成功；集成契约 524/524、Room JVM 15/15、Android Room Instrumentation 65/65 均为 0 failures/errors/skipped。当前进入第 2 阶段 AnalyzeRule / AnalyzeUrl。0921–0924 已补齐 scalar HTML entity、type 二进制响应/data URI、type+HEAD 方法语义及主机限定 DNS；0925–0931 已完成 source proxy 配置、HTTP/SOCKS4/SOCKS5 transport、认证、redirect、连接复用及 CONNECT/SOCKS5 生命周期边界。0932 完成组合静态审计；0933 补齐上游 trust-all TLS 与 domain-global CookieStore；0934 又修正 HTTPS redirect 开关耦合、proxy client cache key、CookieJar marker 的保存门禁，并确保即使书源关闭 CookieJar 保存也仍读取既有 CookieStore；0935 补齐非 URL source-key CookieStore namespace；0936 对齐 XML response prolog/bodyJs 分支；0937 对齐默认 HTTP headers 与 User-Agent null sentinel；0938 接入 AppConfig.userAgent 持久化和上游默认值；0940 对齐响应 BOM/HTTP charset/HTML meta/ICU 检测顺序；0941 修正 `escape` 与空 charset 的 factory 校验；0942 以固定上游 ICU detector 替换 Android ICU 近似实现，并确认 encodedQuery/encodedForm safe set 一致。TLS 不验证证书链/主机名、HTTPS 可降级到 HTTP、同一 registrable domain 的 Cookie 会跨书源共享，均为上游原样行为且存在明确安全/隐私风险。第二阶段测试源码尚未执行，不得视为通过；生产 Rhino/WebView/BaseSource 仍延后至第三阶段。
 - 迁移边界：当前实际执行的旧数据迁移仅覆盖 `legado-book-sources.json`（AtomicFile）；Badcat 收藏/文件夹/阅读进度/书签/阅读历史仍未迁移。原版应用的 `/data/data/com.hhm.verticalsearch/` 与 `hhmss.db` 不属于本项目迁移输入，继续只读保护，不直接访问或改写。
 
@@ -35,6 +35,8 @@
 这六个是**开发阶段**，不是测试的“两层”。测试第一层包含自写功能/契约测试、固定版本 Rhino 依赖校验、受限 Rhino 宿主测试和第三类单元测试；第一层整体完成后，才进入第二层八大类完整验收。第二层仍受单独授权约束。
 
 ## 当前实施状态
+
+- **0944（OkHttp 自动解压与 bounded response 上限审计）：** 固定上游与本地均使用 OkHttp 5.4.0；未显式设置 `Accept-Encoding` 时由 BridgeInterceptor 自动 gzip，并在上层读取 body 前解压、移除 `Content-Encoding/Content-Length`；显式 source `Accept-Encoding` 时沿用 OkHttp 原生透明解压门禁；deflate 不做额外自定义解压。当前本地 `maxResponseBytes=8 MiB` 在解压后的 HTTP body 读取阶段生效，data URI 也有解码上限；固定上游 `ResponseBody.bytes()` 没有此上限。这是项目既有 bounded-transport 内存安全控制，不属于可随上游兼容自动删除的 TLS/代理/Cookie 行为；按 AGENTS 的独立安全控制边界保留并明确记录差异。未改源码、未运行测试/CI。
 
 - **0943（AnalyzeUrl HTTP status/retry/redirect response 元数据审计）：** 固定上游 `OkHttpUtils.newCallResponse` 与 `StrResponse` 对照本地 transport：2xx 直接返回；300–399 作为 redirect 结果不重试；其他已完成 HTTP status 在 retry 额度内重试；中间响应体消费并关闭后再重试；IOException 不由该 wrapper 重试。最终 `SourceHttpResponse` 保留 status code/message、最终 request URL、全部 response header values（含重复字段/Location）、解码 body 与原始 bytes；0939 已新增最终 redirect URL、Location 和重复 header 值回归测试。当前 `shouldRetryHttpResponse` 条件与上游一致，未发现需修改的代码差异。静态审计；未执行 Gradle/单测/CI。
 
@@ -147,6 +149,6 @@
 
 ## 唯一下一步
 
-继续第 2 阶段，不进入 Rhino/BaseSource。Collection 多段 typed pipeline 的模式组合、跨模式 payload 与 NativeArray 身份边界已有代码和测试源码。0897–0898 已修正标量 makeUpRule 的动态片段逆序求值、嵌套规则前缀判定及原始 JS 标量结果格式化；0899 已将标量 @put 原始 content 与动态表达式的当前阶段 content 分离。0901 已补 scalar JS 原始结果通道；0902 已建立初始 payload typed contract 和 NativeObject/LinkedTreeMap scalar/list 快捷分支；0903 已核对固定上游 makeUpRule 参数数量与分派顺序，并补齐 host callback 异常/取消边界；0904 修正 nullable list 和 LinkedTreeMap 原始键；0905 补 scalar HTML entity unescape、JS/JSONPath list 保真、列表 replacement 与 URL list 测试；0921 已补普通 scalar/string 链末尾 unescape、scalar URL 单次 unescape，并修正 initial payload URL 双重解码；0922 已补 type 二进制响应与 base64 data URI 内联解码。唯一下一步 0944：继续第二阶段 AnalyzeUrl 固定上游差异盘点；审计 OkHttp 自动 gzip/deflate 解压与本地响应字节上限的边界，区分上游网络语义和项目明确的 bounded-transport 控制，不擅自放宽安全边界。不要把该工作扩展到 Rhino/BaseSource（第 3 阶段），也不要把 scalar makeUpRule/replacement 混入 collection-root。生产 Rhino/WebView callbacks 仍保持 fail-closed；不得将 scalar makeUpRule/replacement 混入 collection-root。
+继续第 2 阶段，不进入 Rhino/BaseSource。Collection 多段 typed pipeline 的模式组合、跨模式 payload 与 NativeArray 身份边界已有代码和测试源码。0897–0898 已修正标量 makeUpRule 的动态片段逆序求值、嵌套规则前缀判定及原始 JS 标量结果格式化；0899 已将标量 @put 原始 content 与动态表达式的当前阶段 content 分离。0901 已补 scalar JS 原始结果通道；0902 已建立初始 payload typed contract 和 NativeObject/LinkedTreeMap scalar/list 快捷分支；0903 已核对固定上游 makeUpRule 参数数量与分派顺序，并补齐 host callback 异常/取消边界；0904 修正 nullable list 和 LinkedTreeMap 原始键；0905 补 scalar HTML entity unescape、JS/JSONPath list 保真、列表 replacement 与 URL list 测试；0921 已补普通 scalar/string 链末尾 unescape、scalar URL 单次 unescape，并修正 initial payload URL 双重解码；0922 已补 type 二进制响应与 base64 data URI 内联解码。唯一下一步 0945：继续第二阶段 AnalyzeUrl 固定上游差异盘点；审计剩余 `AnalyzeUrl` URL-option 分支（webView/webJs/bodyJs 与 type/data URI 的先后门禁），只补不需要生产 WebView/Rhino 接线的纯契约差异。不要把该工作扩展到 Rhino/BaseSource（第 3 阶段），也不要把 scalar makeUpRule/replacement 混入 collection-root。生产 Rhino/WebView callbacks 仍保持 fail-closed；不得将 scalar makeUpRule/replacement 混入 collection-root。
 
 第二阶段测试源码均未执行；当前计数：parser 13、dispatcher 58、preparer 15、Regex 25、CSS 27、XPath 14、JSONPath 20、JSONPath result adapter 7、JSONPath scalar/list rule adapter 6、组合 evaluator 11、collection pipeline 21、stage value 11、initial payload adapter 33、AnalyzeUrl resolver 37、SourceHttpGateway 21、SourceRequestFactory 30、LegadoUrlParameterEncoder 13、OkHttp transport 43、proxy parser 8、SOCKS5 protocol 3、LegadoUrlNetworkOptions 4、CookieStore adapter 5、unsafe TLS 2、app CookieStore 7、app HTTP settings Instrumentation 1、pinned ICU detector Instrumentation 1、response text decoder 6（均未执行）。源码数量不代表测试通过。不得启动 CI、构建 APK 或使用服务器；原版 APK 和数据保持只读。
