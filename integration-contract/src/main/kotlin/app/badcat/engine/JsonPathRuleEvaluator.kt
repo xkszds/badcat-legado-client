@@ -180,8 +180,12 @@ object JsonPathRuleEvaluator {
         else -> value
     }
 
-    fun evaluate(document: SourceDocument, expression: String): EngineResult<List<String>> =
-        evaluateInternal(document, expression, allowRulePrefix = true)
+    fun evaluate(
+        document: SourceDocument,
+        expression: String,
+        consumeOuterModePrefix: Boolean = true,
+    ): EngineResult<List<String>> =
+        evaluateInternal(document, expression, allowRulePrefix = consumeOuterModePrefix)
 
     /** SourceRule mode dispatch has already consumed outer @Json:, so inner
      * combination branches must be passed to JsonPath without another prefix parse.
