@@ -1535,4 +1535,53 @@ class OkHttpSourceRequestClientTest {
         }
     }
 
+
+    @Test
+    fun finalRedirectResponsePreservesFinalUrlLocationAndRepeatedHeaders() = runBlocking {
+        val server = ServerSocket(0)
+        server.soTimeout = 5_000
+        val serverThread = thread(isDaemon = true) {
+            repeat(2) { attempt ->
+                server.accept().use { socket ->
+                    val reader = socket.getInputStream().bufferedReader(StandardCharsets.ISO_8859_1)
+                    while (reader.readLine()?.isNotEmpty() == true) Unit
+                    val response = if (attempt == 0) {
+                        "HTTP/1.1 302 Found\\r\\nLocation: /final\\r\\nContent-Length: 0\\r\\nConnection: close\\r\\n\\r\\n"
+                    } else {
+                        "HTTP/1.1 200 OK\\r\\n" +
+                            "Location: /next\\r\\n" +
+                            "X-Multi: one\\r\\n" +
+                            "X-Multi: two\\r\\n" +
+                            "Content-Type: text/plain; charset=utf-8\\r\\n" +
+                            "Content-Length: 5\\r\\nConnection: close\\r\\n\\r\\nfinal"
+                    }
+                    socket.getOutputStream().write(response.toByteArray(StandardCharsets.ISO_8859_1))
+                    socket.getOutputStream().flush()
+                }
+            }
+        }
+        try {
+            val response = assertIs<EngineResult.Success<SourceHttpResponse>>(
+                OkHttpSourceRequestClient().execute(
+                    SourceHttpRequest(
+                        sourceId = "response-metadata-fixture",
+                        url = "http://127.0.0.1:${server.localPort}/start",
+                        useCookieJar = false,
+                    ),
+                ),
+            ).value
+            serverThread.join(5_000)
+            assertEquals(200, response.statusCode)
+            assertEquals("http://127.0.0.1:${server.localPort}/final", response.finalUrl)
+            assertEquals("final", response.body)
+            assertEquals("/next", response.headers.entries
+                .first { it.key.equals("Location", ignoreCase = true) }.value.single())
+            assertEquals(listOf("one", "two"), response.headers.entries
+                .first { it.key.equals("X-Multi", ignoreCase = true) }.value)
+        } finally {
+            server.close()
+            serverThread.join(1_000)
+        }
+    }
+
 }
