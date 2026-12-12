@@ -3434,3 +3434,9 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 - 对照固定上游 `AnalyzeRule.SourceRule.makeUpRule()` 与 `isRule()`，核查 `@get`、`{{...}}`、capture group、内嵌 JS 的逆序执行/正序拼接；JS null、Double 整数格式化与其他对象字符串化；nested rule 前缀分类；nested rule 与 `@put` 使用原始 AnalyzeRule content；replacement 在动态展开后执行及 cached SourceRule replacement sticky state。
 - 当前 `LegadoSourceRulePreparer` / parser session 已实现对应行为，现有回归源码覆盖逆序副作用、nested rule 与 inline JS 的分流、原始 content 传递、replacement 时序、null/数组/对象转换、缓存复用和 sticky state。与固定上游对照未发现新的第二阶段差异，不新增重复 Task。
 - 仅固定上游静态对照和 GitHub 源码/测试回读；未运行 Gradle、测试、CI 或 APK 构建；未使用服务器、未手动 dispatch/cancel CI。原版 APK 与数据继续只读。
+
+## 2026-12-13 — NativeObject 参数计数与 AnalyzeUrl type 请求路径审计（不新增 Task）
+
+- 对照固定上游 `SourceRule.splitRegex()/getParamSize()` 和 NativeObject `getString/getStringList`，核对 literal/capture/`$0`/`$01`/`$1–$99`/`@get`/`{{...}}` 的参数个数、makeUp 展开和 property lookup 分界。本地 parser 的 `parts.size` 与上游 `ruleParam.size` 一一对应；scalar/list 共享 `evaluateNativeObjectValue` 分派，已有测试覆盖 `$0` 与多参数展开；未发现新的计数或分派差异。
+- 对照固定上游 `AnalyzeUrl.getStrResponseAwait()/getByteArrayAwait()/getResponseAwait()`：HTTP `type` 二进制响应经 `getResponseAwait` 仍进入 per-source concurrent limiter，且不受普通文本 `skipRateLimit` 绕过；Base64 data URI 在 HTTP/限流前直接返回；type 响应跳过 bodyJs/WebView/webJs 并保持 callTime=0。当前 `SourceHttpGateway`、`SourceRequestFactory` 与 `OkHttpSourceRequestClient` 的分支顺序一致，已有 gateway/transport 回归源码覆盖这些路径。
+- 未发现确定性第二阶段差异，不新增重复 Task。仅固定上游静态对照与 GitHub 源码/测试回读；未运行 Gradle、测试、CI 或 APK 构建；未修改 workflow、未使用服务器、未手动 dispatch/cancel CI；原版 APK/数据继续只读。
