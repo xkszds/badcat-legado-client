@@ -79,9 +79,12 @@ class CssRuleEvaluatorTest {
             body = """<li data-volume="1" data-update="卷一"><a>卷一</a></li>""",
         )
         val direct = CssRuleEvaluator.evaluate(record, "@data-volume")
-        val explicit = CssRuleEvaluator.evaluate(record, "@attr(data-update)")
+        val literalWrapperName = CssRuleEvaluator.evaluate(record, "@attr(data-update)")
         assertEquals(listOf("1"), assertIs<EngineResult.Success<List<String>>>(direct).value)
-        assertEquals(listOf("卷一"), assertIs<EngineResult.Success<List<String>>>(explicit).value)
+        assertEquals(
+            emptyList(),
+            assertIs<EngineResult.Success<List<String>>>(literalWrapperName).value,
+        )
     }
 
     @Test
@@ -101,7 +104,7 @@ class CssRuleEvaluatorTest {
     @Test
     fun extractsHtmlAndNamedAttribute() {
         val html = CssRuleEvaluator.evaluate(document, "a.title@html")
-        val ids = CssRuleEvaluator.evaluate(document, "img@attr(data-id)")
+        val literalWrapperName = CssRuleEvaluator.evaluate(document, "img@attr(data-id)")
         val directIds = CssRuleEvaluator.evaluate(document, "img@data-id")
         val htmlValues = assertIs<EngineResult.Success<List<String>>>(html).value
         assertEquals(1, htmlValues.size)
@@ -109,8 +112,8 @@ class CssRuleEvaluatorTest {
         kotlin.test.assertTrue(htmlValues.single().contains("<b>Novel</b>"))
         kotlin.test.assertTrue(htmlValues.single().contains("Beta Novel"))
         assertEquals(
-            listOf("one", "two"),
-            assertIs<EngineResult.Success<List<String>>>(ids).value,
+            emptyList(),
+            assertIs<EngineResult.Success<List<String>>>(literalWrapperName).value,
         )
         assertEquals(
             listOf("one", "two"),
@@ -185,7 +188,30 @@ class CssRuleEvaluatorTest {
     }
 
     @Test
-    fun extractsOwnTextAndTagName() {
+    fun treatsTagAndAttrParenthesesAsLiteralAttributeNames() {
+        val source = SourceDocument(
+            url = "https://reader.example/book/1",
+            body = """<a tag="custom-tag" attr(data-id)="literal-wrapper-name" data-id="actual-id">Alpha</a>""",
+        )
+        val tag = CssRuleEvaluator.evaluate(source, "a@tag", resolveUrls = false)
+        val wrapped = CssRuleEvaluator.evaluate(source, "a@attr(data-id)", resolveUrls = false)
+        val direct = CssRuleEvaluator.evaluate(source, "a@data-id", resolveUrls = false)
+        assertEquals(
+            listOf("custom-tag"),
+            assertIs<EngineResult.Success<List<String>>>(tag).value,
+        )
+        assertEquals(
+            listOf("literal-wrapper-name"),
+            assertIs<EngineResult.Success<List<String>>>(wrapped).value,
+        )
+        assertEquals(
+            listOf("actual-id"),
+            assertIs<EngineResult.Success<List<String>>>(direct).value,
+        )
+    }
+
+    @Test
+    fun extractsOwnTextAndUsesLiteralTagAttributeSuffix() {
         val ownText = CssRuleEvaluator.evaluate(document, "a.title@ownText")
         val tag = CssRuleEvaluator.evaluate(document, "a.title@tag")
         assertEquals(
@@ -193,7 +219,7 @@ class CssRuleEvaluatorTest {
             assertIs<EngineResult.Success<List<String>>>(ownText).value,
         )
         assertEquals(
-            listOf("a", "a"),
+            emptyList(),
             assertIs<EngineResult.Success<List<String>>>(tag).value,
         )
     }
