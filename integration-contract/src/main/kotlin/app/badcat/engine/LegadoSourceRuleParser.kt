@@ -212,7 +212,7 @@ object LegadoSourceRuleParser {
             else -> source
         }
 
-        val putValues = LinkedHashMap<String, String>()
+        val putValues = HashMap<String, String>()
         val putMatcher = putPattern.matcher(rule)
         val withoutPut = StringBuffer()
         while (putMatcher.find()) {
