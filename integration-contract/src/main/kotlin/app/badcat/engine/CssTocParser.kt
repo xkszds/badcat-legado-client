@@ -151,10 +151,7 @@ class CssTocParser {
                     is EngineResult.Success -> EngineResult.Success(result.value.trim().takeIf(String::isNotEmpty))
                 }
             }
-            val normalized = if (key == "chapterUrl") LegadoRuleReplacement.transformExpression(trimmed) {
-                it.replace(Regex("@href$", RegexOption.IGNORE_CASE), "@attr(href)")
-                    .replace(Regex("@src$", RegexOption.IGNORE_CASE), "@attr(src)")
-            } else trimmed
+            val normalized = trimmed
             if (legacyRegexMode) {
                 val parsed = LegadoRuleReplacement.parse(normalized)
                 val raw = when (val result = LegadoRegexElementEvaluator.evaluateScalar(itemHtml, parsed.expression)) {
@@ -389,12 +386,7 @@ class CssTocParser {
                 is EngineResult.Failure -> return result
                 is EngineResult.Success -> result.value
             } ?: continue
-            val rawUrl = when (val result = extract(item, rules["chapterUrl"]?.let {
-                LegadoRuleReplacement.transformExpression(it) { expression ->
-                    expression.replace(Regex("@href$", RegexOption.IGNORE_CASE), "@attr(href)")
-                        .replace(Regex("@src$", RegexOption.IGNORE_CASE), "@attr(src)")
-                }
-            })) {
+            val rawUrl = when (val result = extract(item, rules["chapterUrl"])) {
                 is EngineResult.Failure -> return result
                 is EngineResult.Success -> result.value
             }
