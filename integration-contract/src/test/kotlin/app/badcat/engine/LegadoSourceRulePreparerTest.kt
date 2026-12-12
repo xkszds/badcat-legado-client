@@ -368,4 +368,75 @@ class LegadoSourceRulePreparerTest {
         )
     }
 
+    @Test
+    fun cachedSourceRuleRetainsReplacementFieldsWhenDynamicResultDropsSuffix() {
+        var call = 0
+        val context = object : Context() {
+            override fun evaluateJavaScriptInterpolation(
+                script: String,
+                content: Any?,
+            ): EngineResult<Any?> {
+                call += 1
+                return EngineResult.Success(
+                    if (call == 1) "value##old##new###" else "value",
+                )
+            }
+        }
+        val parsed = LegadoSourceRuleParser.Session()
+            .splitSourceRuleCacheString("{{dynamic}}")
+            .single()
+
+        val first = assertIs<EngineResult.Success<PreparedLegadoSourceRule>>(
+            LegadoSourceRulePreparer.prepare(parsed, "<main/>", context),
+        ).value
+        assertEquals("old", first.replacement.replaceRegex)
+        assertEquals("new", first.replacement.replacement)
+        assertEquals(true, first.replacement.replaceFirst)
+
+        val second = assertIs<EngineResult.Success<PreparedLegadoSourceRule>>(
+            LegadoSourceRulePreparer.prepare(parsed, "<main/>", context),
+        ).value
+        assertEquals("value", second.expression)
+        assertEquals("old", second.replacement.replaceRegex)
+        assertEquals("new", second.replacement.replacement)
+        assertEquals(true, second.replacement.replaceFirst)
+        assertEquals(
+            listOf("new"),
+            assertIs<EngineResult.Success<List<String>>>(
+                second.applyReplacement(listOf("prefix old suffix")),
+            ).value,
+        )
+    }
+
+    @Test
+    fun cachedSourceRuleCanAcquireReplacementFieldsOnLaterMakeUpRuleCall() {
+        var call = 0
+        val context = object : Context() {
+            override fun evaluateJavaScriptInterpolation(
+                script: String,
+                content: Any?,
+            ): EngineResult<Any?> {
+                call += 1
+                return EngineResult.Success(
+                    if (call == 1) "value" else "value##fresh##next",
+                )
+            }
+        }
+        val parsed = LegadoSourceRuleParser.Session()
+            .splitSourceRuleCacheString("{{dynamic}}")
+            .single()
+
+        val first = assertIs<EngineResult.Success<PreparedLegadoSourceRule>>(
+            LegadoSourceRulePreparer.prepare(parsed, "<main/>", context),
+        ).value
+        assertEquals(null, first.replacement.replaceRegex)
+
+        val second = assertIs<EngineResult.Success<PreparedLegadoSourceRule>>(
+            LegadoSourceRulePreparer.prepare(parsed, "<main/>", context),
+        ).value
+        assertEquals("fresh", second.replacement.replaceRegex)
+        assertEquals("next", second.replacement.replacement)
+        assertEquals(false, second.replacement.replaceFirst)
+    }
+
 }
