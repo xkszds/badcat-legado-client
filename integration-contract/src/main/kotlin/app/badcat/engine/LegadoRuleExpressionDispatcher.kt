@@ -897,7 +897,7 @@ object LegadoRuleExpressionDispatcher {
         return try {
             array.map { item ->
                 when {
-                    item.isJsonNull -> null
+                    item.isJsonNull -> throw IllegalArgumentException("Gson fromJsonArray<String> rejects null list elements")
                     item.isJsonPrimitive -> item.asString
                     else -> throw IllegalArgumentException("WebJS list item is not a string primitive")
                 }
