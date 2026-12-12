@@ -133,11 +133,10 @@ object CssRuleEvaluator {
                 if (part.isEmpty()) return@evaluateNestedResult EngineResult.Success(emptyList())
                 try {
                     val selected: List<Element> = if (explicitCss) {
-                        val parsed = parseExpression(part) ?: return@evaluateNestedResult EngineResult.Failure(
-                            EngineErrorCode.UNSUPPORTED_RULE,
-                            "Unsupported explicit CSS collection rule: $part",
-                        )
-                        root.select(parsed.selector).toList()
+                        // Upstream AnalyzeByJSoup.getElements() sends the entire
+                        // explicit-CSS rule directly to Jsoup. Scalar extraction
+                        // suffix parsing belongs only to getStringList().
+                        root.select(part).toList()
                     } else {
                         val chain = splitRuleChain(part)
                         val selectorSteps = if (chain.lastOrNull()?.let(::isCollectionValueSuffix) == true) {
