@@ -183,7 +183,7 @@ class SourceRequestFactoryTest {
     }
 
     @Test
-    fun rejectsUnsupportedResponseCharsetBeforeTransport() {
+    fun rejectsUnsupportedRequestCharsetBeforeTransport() {
         val result = SourceRequestFactory.create(
             source(),
             LegadoResolvedUrl(
@@ -353,7 +353,7 @@ class SourceRequestFactoryTest {
         assertEquals(8_000L, request.timeoutMillis)
         assertEquals(false, request.followRedirects)
         assertEquals(2, request.retryCount)
-        assertEquals("UTF-8", request.responseCharset)
+        assertEquals("UTF-8", request.requestCharset)
         assertEquals("https://origin.example/book/7", request.origin)
         assertEquals(42L, request.serverId)
         assertEquals("1.1.1.1,8.8.8.8", request.dnsIp)
