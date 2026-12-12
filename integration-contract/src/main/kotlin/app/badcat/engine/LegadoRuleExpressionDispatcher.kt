@@ -67,7 +67,11 @@ object LegadoRuleExpressionDispatcher {
             return unsupportedSourceRule("Dynamic variables, scripts and replacement suffixes require the full AnalyzeRule runtime")
         }
         val (outerCss, selectorRule) = splitOuterExplicitCss(root.rule)
-        return evaluateCombined(selectorRule, allowLeadingColonRegex = false) { branch ->
+        return evaluateCombined(
+            selectorRule,
+            allowLeadingColonRegex = false,
+            codeMode = root.mode == LegadoRuleMode.JSON,
+        ) { branch ->
             evaluateSourceRuleScalarBranch(
                 document, branch, root.mode, contentIsJson,
                 allowInnerCssPrefix = false, forceCss = outerCss,
@@ -244,6 +248,7 @@ object LegadoRuleExpressionDispatcher {
                         when (val selected = evaluateCombined(
                             selectorRule,
                             allowLeadingColonRegex = false,
+                            codeMode = prepared.mode == LegadoRuleMode.JSON,
                         ) { branch ->
                             evaluateSourceRuleScalarBranch(
                                 document.copy(body = current?.toString().orEmpty()),
@@ -380,6 +385,7 @@ object LegadoRuleExpressionDispatcher {
                         when (val selected = evaluateCombined(
                             prepared.expression,
                             allowLeadingColonRegex = false,
+                            codeMode = prepared.mode == LegadoRuleMode.JSON,
                         ) { branch ->
                             evaluateSourceRuleScalarBranch(
                                 stageDocument,
@@ -722,7 +728,11 @@ object LegadoRuleExpressionDispatcher {
             return unsupportedSourceRule("Dynamic variables, scripts and replacement suffixes require the full AnalyzeRule runtime")
         }
         val (outerCss, selectorRule) = splitOuterExplicitCss(root.rawRule)
-        return evaluateCombined(selectorRule, allowLeadingColonRegex = false) { branch ->
+        return evaluateCombined(
+            selectorRule,
+            allowLeadingColonRegex = false,
+            codeMode = root.mode == LegadoRuleMode.JSON,
+        ) { branch ->
             when (val resolved = resolveStaticSourceRuleLeaf(
                 branch, root.mode, contentIsJson,
                 allowInnerCssPrefix = false, forceCss = outerCss,
@@ -783,7 +793,11 @@ object LegadoRuleExpressionDispatcher {
             )
             LegadoRuleMode.DEFAULT, LegadoRuleMode.XPATH, LegadoRuleMode.JSON ->
                 val (outerCss, selectorRule) = splitOuterExplicitCss(root.rawRule)
-                evaluateCombined(selectorRule, allowLeadingColonRegex = false) { branch ->
+                evaluateCombined(
+                    selectorRule,
+                    allowLeadingColonRegex = false,
+                    codeMode = root.mode == LegadoRuleMode.JSON,
+                ) { branch ->
                     when (val resolved = resolveStaticSourceRuleLeaf(
                         branch, root.mode, contentIsJson,
                         allowInnerCssPrefix = false, forceCss = outerCss,
@@ -1105,11 +1119,13 @@ object LegadoRuleExpressionDispatcher {
     private fun evaluateCombined(
         expression: String,
         allowLeadingColonRegex: Boolean = true,
+        codeMode: Boolean = false,
         evaluateBranch: (String) -> EngineResult<List<String>>,
     ): EngineResult<List<String>> = try {
         RuleCombinationEvaluator.evaluateNestedResult(
             expression = expression,
             allowLeadingColonRegex = allowLeadingColonRegex,
+            codeMode = codeMode,
             evaluateRule = evaluateBranch,
         )
     } catch (error: Exception) {
