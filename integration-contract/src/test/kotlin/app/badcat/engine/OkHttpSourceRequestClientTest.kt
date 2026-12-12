@@ -214,9 +214,9 @@ class OkHttpSourceRequestClientTest {
                     }
                     requestHeaders += headers
                     val response = if (attempt == 0) {
-                        "HTTP/1.1 302 Found\\r\\nLocation: /final\\r\\nSet-Cookie: sid=from-redirect; Path=/\\r\\nContent-Length: 0\\r\\nConnection: close\\r\\n\\r\\n"
+                        "HTTP/1.1 302 Found\r\nLocation: /final\r\nSet-Cookie: sid=from-redirect; Path=/\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
                     } else {
-                        "HTTP/1.1 200 OK\\r\\nContent-Length: 2\\r\\nConnection: close\\r\\n\\r\\nok"
+                        "HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\nok"
                     }
                     socket.getOutputStream().write(response.toByteArray(StandardCharsets.ISO_8859_1))
                     socket.getOutputStream().flush()
