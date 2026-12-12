@@ -11417,3 +11417,43 @@ Current integration branch:
 - Resolve dependencies/native/license/manifest/R8 closure only under a separately registered and authorized validation scope. Current static declarations do not prove packaged runtime contents.
 - No production or test source changed. No tests, Gradle resolution, CI, build, APK, emulator/device or live-source execution occurred.
 - Task 026 remains IN PROGRESS; Stage-0 NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED.
+
+
+## 24.444 — AnalyzeUrl proxy / rate-limit / cookie / login-header caller closure (2026-12-12)
+
+### Exact source identities
+
+Pinned upstream `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`:
+- `AnalyzeUrl.kt`: `d898c88dfd844d73f06d9396d0b46f39939f7e6c`.
+- `HttpHelper.kt`: `2b69aae0123972a5b62e89e6d0b5ea99313d67b4`.
+- `CookieStore.kt`: `09720d79f7009db052c080b54fc5fa2805257b64`.
+- `ConcurrentRateLimiter.kt`: `312ab0c8e0952a40d4f6997e898efe4e57f85d17`.
+- `CookieManager.kt`: pinned source was fetched and inspected; it stores persistent cookies through CookieStore/Room and session cookies in CacheManager memory.
+
+Current Badcat integration branch:
+- `ReadingEngine.kt`: `6aff1aa23573bc9e1c9fb4379c1a0f86777f05b8`.
+- `SourceRequestFactory.kt`: `9e49630b7a008a749f0336eee8bcc9d7c904e7b7`.
+- `SourceRuntime.kt`: `49aa8ef230c44796466243877a8b0c5d74a4a847`.
+- `SourceHttpGateway.kt`: `688658236969810861f09ffdb67159d5fd61b66f`.
+- `OkHttpSourceRequestClient.kt`: `ef61720315f15e1a18ecca9eb4d1c81349f73f97`.
+- `BadcatReadingEngineFactory.kt`: `95111a13b6126af0cc19a78c1b5b04cfbc494e17`.
+- `SourceLoginSession.kt`: `cdc909fb145c0081381176b43163ac69469e5cfe`.
+- `SharedPreferencesSourceCookieJar.kt`: `2f389d365128529813020b2bd81e242298c298a5`.
+
+### Confirmed caller-qualified deltas
+
+1. **Source proxy option is not transported as a proxy.** Pinned AnalyzeUrl obtains `source.getHeaderMap(...)`, extracts the `proxy` entry into its own `proxy` field and removes it from HTTP headers; `getClient()` validates proxy/DNS compatibility and obtains `getProxyClient(proxy)`. Badcat `SourceRequestFactory.resolveSourceHeaders` returns the parsed header map; `createRequest` merges every entry into `SourceHttpRequest.headers`; that request type has no proxy field; `OkHttpSourceRequestClient.clientFor` has no proxy selection. Thus a source `proxy` setting is not shown to configure an actual proxy in the current runtime and may instead be sent as an ordinary request header. Confirmed by static source path; no network execution.
+2. **Per-source concurrentRate is present in the host projection but not connected to requests.** Host `BookSource.concurrentRate` is declared in `ReadingEngine.kt`; however `SourceRequestFactory`, `SourceHttpRequest`, `SourceHttpGateway.execute`, the concrete OkHttp client and `BadcatReadingEngineFactory` contain no rate-limiter state/dispatch. Pinned AnalyzeUrl constructs `ConcurrentRateLimiter(source)`; `getResponseAwait()` always wraps the request in `withLimit`, and `getStrResponseAwait()` does so unless `skipRateLimit` is true. Normal gateway and Java.ajax callback paths dispatch directly through the client. This is a reachable missing source-runtime behavior, not merely a missing model field.
+3. **Login-header URL decision is made at a different lifecycle point.** Pinned AnalyzeUrl calls `source.getHeaderMap(hasLoginHeader && isLoginHeaderSite(mUrl))` in its constructor, before `initUrl()` applies URL-option `js` rewriting. Host `SourceLoginSessionRequestClient.execute()` decides whether to attach saved login headers using the already-resolved `request.url`. A URL rewritten across domains can therefore receive a different login-header decision than upstream.
+4. **Login-header precedence differs from URL-option headers.** Upstream starts with the source header map (which may contain login headers), then applies URL-option headers by assigning into `headerMap`; an explicit URL-option header of the same exact key therefore replaces the source/login value. Host first merges source and URL-option headers in `SourceRequestFactory`, then `SourceLoginSessionRequestClient` merges saved login headers after request creation and replaces same-name headers case-insensitively. Login headers can therefore override an explicit URL-option header in Badcat where upstream option headers take precedence. This is source-visible request behavior.
+5. **Cookie bucket and request matching are not fully equivalent.** Upstream `AnalyzeUrl.setCookie()` merges `CookieStore.getCookie(domain)` (persistent plus session values at the effective subdomain) with the explicit URL-option Cookie header, then enables CookieManager's request/response bridge when `enabledCookieJar` is true. Upstream `CookieManager.loadRequest()` adds the domain-bucket cookie map to requests for that domain. Host `SharedPreferencesSourceCookieJar` stores values under the effective domain bucket, but `loadForRequest()` reconstructs each cookie with `hostOnlyDomain(url.host)` and path `/`; OkHttp matching is then host-specific, so a cookie stored from one subdomain is not necessarily sent to a sibling subdomain even though both share the same host storage bucket. Host additionally imposes count/value/storage caps and invalid-cookie filtering. Exact persistence/expiry/clear semantics require further differential mapping; no claim of cookie parity is made.
+6. **DNS is partially represented; proxy/DNS interaction is not closed.** Host passes `dnsIp` into `SourceHttpRequest` and applies a target-host-scoped DNS override in `clientFor`. Pinned AnalyzeUrl also validates the proxy/DNS combination and conditionally composes its Cronet/network client path. Since host proxy is not carried, the combined proxy/DNS contract is not equivalent or proven.
+7. **Response object and request state remain partial.** `SourceHttpRequest` carries sourceId, URL, method, one body string, headers, cookie-jar flag, timeout, redirects, retry, responseCharset and dnsIp; it does not carry the pinned AnalyzeUrl source/ruleData/chapter/infoMap/extraParams/coroutine context, proxy, type, serverID or complete WebView/request state. Some fields are consumed only by the separate typed WebView path. This is a static API/state-surface comparison; individual caller reachability still needs full symbol closure.
+
+### Disposition and next work
+
+- These findings add to, and do not replace, the HTTP deltas in §24.443 (timeouts, TLS/redirect policy, retry, header append/replace, charset, type/serverID and cancellation).
+- Do not weaken certificate validation, redirect downgrade protection, source sandboxing or other security controls as an ad-hoc compatibility fix. Under §24.441, any conflict between exact upstream behavior and a required security/product boundary remains a hard blocker for an explicit decision.
+- Evidence is static GitHub source/caller inspection only. No production/test/Gradle/workflow/dependency/resource/schema/UI changes; no dependency resolution, tests, Layer-1 CI, Layer-2 validation, build, APK, emulator/device, live-source or server execution.
+- Task 026 remains IN PROGRESS; Stage-0 NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; complete pinned Legado compatibility NOT ESTABLISHED.
+- Next: close the source request state matrix including `origin`, `type`, `serverID`, WebView/bodyJs, per-request proxy and DNS, cookie/login header ordering, and rate-limit ownership. Then reconcile typed Host Ports and the single-owner/transaction map. Dependency/native/license/R8 dynamic closure remains separately gated.
