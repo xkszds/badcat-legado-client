@@ -3442,3 +3442,13 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 - 对照固定上游 `SourceRule.splitRegex()/getParamSize()` 和 NativeObject `getString/getStringList`，核对 literal/capture/`$0`/`$01`/`$1–$99`/`@get`/`{{...}}` 的参数个数、makeUp 展开和 property lookup 分界。本地 parser 的 `parts.size` 与上游 `ruleParam.size` 一一对应；scalar/list 共享 `evaluateNativeObjectValue` 分派，已有测试覆盖 `$0` 与多参数展开；未发现新的计数或分派差异。
 - 对照固定上游 `AnalyzeUrl.getStrResponseAwait()/getByteArrayAwait()/getResponseAwait()`：HTTP `type` 二进制响应经 `getResponseAwait` 仍进入 per-source concurrent limiter，且不受普通文本 `skipRateLimit` 绕过；Base64 data URI 在 HTTP/限流前直接返回；type 响应跳过 bodyJs/WebView/webJs 并保持 callTime=0。当前 `SourceHttpGateway`、`SourceRequestFactory` 与 `OkHttpSourceRequestClient` 的分支顺序一致，已有 gateway/transport 回归源码覆盖这些路径。
 - 未发现确定性第二阶段差异，不新增重复 Task。仅固定上游静态对照与 GitHub 源码/测试回读；未运行 Gradle、测试、CI 或 APK 构建；未修改 workflow、未使用服务器、未手动 dispatch/cancel CI；原版 APK/数据继续只读。
+
+
+## 2026-12-13 — Task 1047：AnalyzeRule JS→JSONPath 原生 payload 传递
+
+- **固定上游合同：** `AnalyzeByJSonPath.parse(json: Any)` 对 `ReadContext` 原样复用、String 才按 JSON 文本解析、其他对象直接交给 `JsonPath.parse(json)`。因此 JS SourceRule 产出的 Map/List 必须以原生对象进入下一 JSON SourceRule，不能先转换为 Kotlin `toString()` 文本。
+- **差异与修复：** 本地 scalar/list SourceRule 链此前将中间 `Any` 转成 `current.toString()` 并写入 `SourceDocument.body`，Map/List 会成为 `{title=Alpha}` / `[{title=Alpha}]` 这类非 JSON 文本。现为 `JsonPathRuleEvaluator` 增加 payload-aware scalar/list 入口；dispatcher 的 context-enabled scalar/list 链将当前原生 payload 直接传给 JSONPath。原始字符串响应路径保持不变。
+- **回归源码：** 新增 JS→Map→JSON scalar 与 JS→List<Map>→JSON list 两条完整 SourceRule 链测试。
+- **提交：** 生产 `2ce9210a026bc8b9162f2200456e53126e9c617d`、`b1c71e3454e88d3835be8b5e55583371c88d72bd`、`f13d9e1681a3111e91139dbba21ba77ba93e45ff`；测试 `ba0e608c04411df190504f3a62f93269c21285e9`。
+- **验证边界：** 固定上游源码对照与 GitHub main 回读完成；未运行 Gradle/测试/CI、未构建 APK、未使用服务器、未手动 dispatch/cancel CI；原版 APK 与数据继续只读。dispatcher 历史编译修复仍未验证。
+- **下一步：** 继续第二阶段 AnalyzeRule / AnalyzeUrl 剩余原生值跨 selector 边界及请求执行语义审计；不重复已覆盖的 1047。
