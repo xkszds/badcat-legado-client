@@ -191,6 +191,58 @@ class OkHttpSourceRequestClientTest {
     }
 
     @Test
+    fun redirectResponseCookieIsSavedBeforeFollowingSameDomainRedirect() = runBlocking {
+        MemoryLegadoCookieStoreJar.clearForTests()
+        val jar = MemoryLegadoCookieStoreJar()
+        val server = ServerSocket(0)
+        server.soTimeout = 5_000
+        val requestHeaders = java.util.Collections.synchronizedList(mutableListOf<Map<String, String>>())
+        val serverThread = thread(isDaemon = true) {
+            repeat(2) { attempt ->
+                server.accept().use { socket ->
+                    val reader = socket.getInputStream().bufferedReader(StandardCharsets.ISO_8859_1)
+                    reader.readLine()
+                    val headers = linkedMapOf<String, String>()
+                    while (true) {
+                        val line = reader.readLine() ?: break
+                        if (line.isEmpty()) break
+                        val separator = line.indexOf(':')
+                        if (separator > 0) {
+                            headers[line.substring(0, separator).lowercase()] =
+                                line.substring(separator + 1).trim()
+                        }
+                    }
+                    requestHeaders += headers
+                    val response = if (attempt == 0) {
+                        "HTTP/1.1 302 Found\\r\\nLocation: /final\\r\\nSet-Cookie: sid=from-redirect; Path=/\\r\\nContent-Length: 0\\r\\nConnection: close\\r\\n\\r\\n"
+                    } else {
+                        "HTTP/1.1 200 OK\\r\\nContent-Length: 2\\r\\nConnection: close\\r\\n\\r\\nok"
+                    }
+                    socket.getOutputStream().write(response.toByteArray(StandardCharsets.ISO_8859_1))
+                    socket.getOutputStream().flush()
+                }
+            }
+        }
+        try {
+            val result = OkHttpSourceRequestClient(cookieJarProvider = { jar }).execute(
+                SourceHttpRequest(
+                    sourceId = "redirect-cookie-save-fixture",
+                    url = "http://127.0.0.1:${server.localPort}/start",
+                    useCookieJar = true,
+                ),
+            )
+            assertEquals("ok", assertIs<EngineResult.Success<SourceHttpResponse>>(result).value.body)
+            serverThread.join(5_000)
+            assertEquals(2, requestHeaders.size)
+            assertEquals(null, requestHeaders[0]["cookie"])
+            assertEquals("sid=from-redirect", requestHeaders[1]["cookie"])
+        } finally {
+            server.close()
+            serverThread.join(1_000)
+        }
+    }
+
+    @Test
     fun storedCookiesAreSentWhenCookieJarSavingIsDisabled() = runBlocking {
         MemoryLegadoCookieStoreJar.clearForTests()
         val jar = MemoryLegadoCookieStoreJar()
