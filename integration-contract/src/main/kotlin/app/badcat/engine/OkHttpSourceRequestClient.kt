@@ -179,6 +179,7 @@ class OkHttpSourceRequestClient(
                 .writeTimeout(writeTimeoutSeconds, TimeUnit.SECONDS)
                 // Bound the complete request, including DNS, redirects and body consumption.
                 .callTimeout(60, TimeUnit.SECONDS)
+                .retryOnConnectionFailure(true)
                 .sslSocketFactory(LegadoUnsafeTls.socketFactory, LegadoUnsafeTls.trustManager)
                 .hostnameVerifier(LegadoUnsafeTls.hostnameVerifier)
                 .connectionSpecs(
