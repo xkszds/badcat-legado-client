@@ -18,13 +18,14 @@
 
 ## 历史记录
 
-- 第三类登记范围：0001–0981。
+- 第三类登记范围：0001–0982。
 - 历史记录混合包含 Actions 运行、代码提交、测试和审计任务；纳入序号不是 Actions 次数，也不是通过数量。已取消的 Actions 运行不列入必读摘要。
 - 原四册逐条历史文件已删除，当前只保留简表；Git 历史仍保留删除前版本。
 
-## 当前最新登记：0981
+## 当前最新登记：0982
 
 - **0974（initial-payload URL-list shortcut 边界与重复执行路径收敛）：** 对照固定上游 `AnalyzeRule.getStringList` / `SourceRule`，确认 NativeObject 与 LinkedTreeMap 仅消费首个 SourceRule；NativeObject 按 put→makeUpRule→JS/JSON/多参数/属性顺序分派，LinkedTreeMap 只按首规则构造后 key 直接取值。当前 main 已具备各分支语义，本轮只消除 scalar/list 两处重复的首规则 cache 读取与 NativeObject prepare/dispatch 代码，抽取共享 helper。新增4项测试源码覆盖 first-rule-only、contentIsJson/session cache 和多参数展开；`LegadoInitialPayloadTest` 37项，未执行 Gradle/单测/CI。collection-root getElements 仍不调用 makeUpRule/replacement；未进入 Rhino/BaseSource。
+- **0982（collection-root WebJS JSON）：** 对齐上游 `fromJsonArray<Map>(...).getOrNull()`：无效 JSON/非数组/不兼容项为 null stage，null array item 延至最终 unwrap 过滤。typed payload 改为 nullable list；host Failure 传播、CancellationException 原样传播。新增3项测试源码，pipeline test 32项，未执行。
 - **0981（AnalyzeRule collection-root `@put`）：** 对齐固定上游 `SourceRule.putMap` 的 HashMap iteration；JSON null/空白 valueRule 经 `getString` 得到空字符串，空白规则不调用 nested evaluator。collection-root 每段先 @put 再 null-check；不调用 makeUpRule，不展开 `@get`/`{{...}}`/capture，不执行 replacement，继续保留 raw mode input 与 typed stage payload。另修复 raw JS/WebJS host callback 普通异常逃逸为 UNKNOWN Failure，CancellationException 原样传播。新增 HashMap/null-put 与 callback exception/cancellation 测试源码，pipeline 当前29项，未执行。
 - **0980（AnalyzeUrl URL `{{...}}` JavaScript dispatch）：** 对照固定上游 `AnalyzeUrl.replaceKeyPageJs()`，确认 URL 内所有双花括号表达式均进入 JS evaluator。Gateway 移除可误配的 JSONPath 开关并固定关闭 URL 级 JSONPath 扩展；JSONPath/SourceRule 模板仍在非 URL 字段解析阶段执行。Search/Explore/Detail/TOC/ChapterContent URL 请求统一。Gateway 回归测试改为默认调用，未执行。
 - **0980（AnalyzeUrl URL-template entry semantics）：** gateway 入口默认将 {{...}} 按 AnalyzeUrl JavaScript 处理，不在 URL 字符串上做 JSONPath expansion；search/explore/detail/TOC/content 全部显式关闭 gateway JSONPath；parser source+runtime overload 继续负责 AnalyzeRule 字段的 JSONPath 模板。新增1项 gateway 回归测试源码，未执行。
