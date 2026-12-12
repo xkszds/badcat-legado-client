@@ -811,6 +811,39 @@ class LegadoRuleExpressionDispatcherTest {
     }
 
     @Test
+    fun stickyRegexModeSurvivesDispatcherCallsWithinOneAnalyzeRuleContext() {
+        val document = SourceDocument(
+            url = "https://reader.example/",
+            body = "<main><h1>Title</h1></main>",
+        )
+        val sameContext = SourceRuleContext()
+        val collection = LegadoCollectionPipelineEvaluator.evaluate(
+            document,
+            ":Book",
+            sameContext,
+        )
+        assertEquals(emptyList(), assertIs<EngineResult.Success<List<Any>>>(collection).value)
+
+        val inherited = LegadoRuleExpressionDispatcher.evaluateSourceRuleString(
+            document,
+            "@XPath: //h1/text()",
+            sameContext,
+        )
+        assertEquals(
+            "@XPath: //h1/text()",
+            assertIs<EngineResult.Success<String>>(inherited).value,
+        )
+
+        val freshContext = SourceRuleContext()
+        val fresh = LegadoRuleExpressionDispatcher.evaluateSourceRuleString(
+            document,
+            "@XPath: //h1/text()",
+            freshContext,
+        )
+        assertEquals("Title", assertIs<EngineResult.Success<String>>(fresh).value)
+    }
+
+    @Test
     fun executesPutGetAndNestedRuleReferencesThroughTheIntegratedScalarDispatcher() {
         val document = SourceDocument(
             url = "https://reader.example/",
