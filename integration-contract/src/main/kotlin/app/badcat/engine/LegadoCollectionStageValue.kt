@@ -141,8 +141,8 @@ sealed interface LegadoCollectionStageValue {
         }
         val alreadyListResult = when (this) {
             is CssElements, is XPathNodes, is JsonValues, is RegexCaptureRows -> true
-            is WebJavaScriptObjects -> value != null
-            is JavaScriptValue -> value is List<*>
+            is WebJavaScriptObjects -> this.value != null
+            is JavaScriptValue -> this.value is List<*>
             // Upstream Array and NativeArray branches always allocate a new ArrayList.
             is NativeArrayValues -> false
         }
