@@ -383,7 +383,16 @@ object LegadoRuleExpressionDispatcher {
             // that segment's selector/script execution and replacement.
             if (current == null) continue
 
-            val evaluated = when (prepared.mode) {
+            // Pinned AnalyzeRule.getString skips mode dispatch for an empty
+            // expanded rule when a replacement suffix is present, then applies
+            // that suffix to the previous stage value. This applies to JS/WebJS
+            // and Regex too, not only selector modes.
+            val evaluated = if (
+                prepared.expression.isBlank() &&
+                prepared.replacement.replaceRegex?.isNotEmpty() == true
+            ) {
+                EngineResult.Success(current)
+            } else when (prepared.mode) {
                 LegadoRuleMode.JS -> context.evaluateJavaScriptResult(prepared.expression, current)
                 LegadoRuleMode.WEB_JS -> context.evaluateWebJavaScript(prepared.expression, current)
                 // AnalyzeRule.getString treats Regex mode as a literal rule value;
