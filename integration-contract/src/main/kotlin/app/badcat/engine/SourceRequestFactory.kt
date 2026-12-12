@@ -26,6 +26,7 @@ object SourceRequestFactory {
         headers = headers,
         body = body,
         headerMapOverride = headerMapOverride,
+        loginHeaderCheckUrl = url,
     )
 
     fun create(
@@ -48,6 +49,7 @@ object SourceRequestFactory {
         serverId = resolved.serverId,
         type = resolved.type,
         dnsIp = resolved.dnsIp,
+        loginHeaderCheckUrl = resolved.loginHeaderCheckUrl ?: resolved.url,
     )
 
     private fun createRequest(
@@ -65,6 +67,7 @@ object SourceRequestFactory {
         type: String? = null,
         dnsIp: String? = null,
         headerMapOverride: Boolean = false,
+        loginHeaderCheckUrl: String? = null,
     ): EngineResult<SourceHttpRequest> {
         if (source.id.isBlank() || url.isBlank()) {
             return EngineResult.Failure(
@@ -155,6 +158,8 @@ object SourceRequestFactory {
         // BaseSource adds the default User-Agent after source headers but before
         // AnalyzeUrl applies URL-option headers. An exact "User-Agent" option key
         // therefore replaces the default, while a differently-cased key coexists.
+        val baseHeaders = LinkedHashMap(selectedHeaders)
+        val urlOptionHeaders = if (headerMapOverride) emptyMap() else LinkedHashMap(headers)
         val injectDefaultUserAgentBeforeHeaders =
             !headerMapOverride &&
                 selectedHeaders.keys.none { it.equals("User-Agent", ignoreCase = true) } &&
@@ -239,10 +244,37 @@ object SourceRequestFactory {
                 // Preserve BaseSource default-UA insertion before URL-option headers.
                 injectDefaultUserAgentBeforeHeaders = injectDefaultUserAgentBeforeHeaders,
                 bypassLoginHeaders = headerMapOverride,
+                loginHeaderEligible = if (headerMapOverride) false else isLoginHeaderSite(
+                    sourceKey = source.id,
+                    requestUrl = loginHeaderCheckUrl ?: url,
+                    baseUrl = source.baseUrl,
+                ),
+                baseHeaders = baseHeaders,
+                urlOptionHeaders = urlOptionHeaders,
                 // AnalyzeUrl uses source.getKey() as CookieStore namespace when it is not a URL.
                 cookieStoreKey = source.id.takeIf { it.toHttpUrlOrNull() == null },
             ),
         )
+    }
+
+    /** Mirrors AnalyzeUrl.isLoginHeaderSite(mUrl): unknown domains fail open, valid domains compare registrable domains. */
+    private fun isLoginHeaderSite(sourceKey: String, requestUrl: String, baseUrl: String): Boolean {
+        val sourceDomain = registrableDomain(sourceKey) ?: return true
+        val target = requestUrl.takeIf { it.startsWith("http", ignoreCase = true) }
+            ?: baseUrl.takeIf { it.isNotBlank() }
+            ?: return true
+        val targetDomain = registrableDomain(target) ?: return true
+        return targetDomain.equals(sourceDomain, ignoreCase = true)
+    }
+
+    private fun registrableDomain(value: String): String? {
+        val url = value.toHttpUrlOrNull() ?: return null
+        val host = url.host
+        val isIpv4 = host.matches(Regex("^(?:[0-9]{1,3}\\.){3}[0-9]{1,3}$"))
+        if (':' in host || isIpv4) return host
+        return runCatching {
+            okhttp3.internal.publicsuffix.PublicSuffixDatabase.get().getEffectiveTldPlusOne(host) ?: host
+        }.getOrNull()
     }
 
     private fun isValidHeader(name: String, value: String): Boolean {
