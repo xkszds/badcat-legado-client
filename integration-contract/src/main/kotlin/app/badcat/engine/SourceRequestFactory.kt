@@ -138,6 +138,7 @@ object SourceRequestFactory {
             return EngineResult.Failure(
                 EngineErrorCode.INVALID_SOURCE,
                 "dnsIp cannot be used together with a proxy",
+                IllegalArgumentException("dnsIp cannot be used together with a proxy"),
             )
         }
 
@@ -152,6 +153,7 @@ object SourceRequestFactory {
             return EngineResult.Failure(
                 EngineErrorCode.INVALID_SOURCE,
                 "Request headers contain an invalid name or control character",
+                IllegalArgumentException("Request headers contain an invalid name or control character"),
             )
         }
 
@@ -178,6 +180,7 @@ object SourceRequestFactory {
             return EngineResult.Failure(
                 EngineErrorCode.INVALID_SOURCE,
                 "Prepared request URL must be an absolute HTTP(S) URL",
+                IllegalArgumentException("Prepared request URL must be an absolute HTTP(S) URL"),
             )
         }
 
