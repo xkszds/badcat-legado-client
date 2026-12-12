@@ -42,12 +42,14 @@ class BadcatReadingEngineFactory(
     private val replaceRuleCatalog = FileReplaceRuleCatalog(context.applicationContext)
     private val badcatPurificationSettings = BadcatPurificationSettingsStore(context.applicationContext)
     private val badcatAdMarkCatalog = BadcatAdMarkCatalog(context.applicationContext)
+    private val sourceHttpSettings = SharedPreferencesSourceHttpSettings(context.applicationContext)
 
     fun create(): ReadingEngine {
         val transport = requestClient ?: OkHttpSourceRequestClient(
             cookieJarProvider = {
                 SharedPreferencesSourceCookieJar(context.applicationContext)
             },
+            defaultUserAgentProvider = sourceHttpSettings::userAgent,
         )
         val durableRequestClient = SourceLoginSessionRequestClient(transport, loginSessionStore)
         val javaAjaxAdapter = LegadoJavaAjaxRequestAdapter(durableRequestClient)
@@ -131,6 +133,9 @@ class BadcatReadingEngineFactory(
 
     /** Exposes durable Legado replacement-rule import/export storage. */
     fun replaceRuleCatalog(): FileReplaceRuleCatalog = replaceRuleCatalog
+
+    /** Exposes the upstream-compatible global HTTP user-agent setting. */
+    fun sourceHttpSettings(): SharedPreferencesSourceHttpSettings = sourceHttpSettings
 
     /** Shared Badcat WebView purification side; its rule storage stays separate from Legado. */
     fun purificationCoordinator(): BadcatPurificationCoordinator =
