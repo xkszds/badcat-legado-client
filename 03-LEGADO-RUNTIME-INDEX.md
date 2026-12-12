@@ -25,7 +25,7 @@
 ## 当前最新登记：0988
 
 - **0974（initial-payload URL-list shortcut 边界与重复执行路径收敛）：** 对照固定上游 `AnalyzeRule.getStringList` / `SourceRule`，确认 NativeObject 与 LinkedTreeMap 仅消费首个 SourceRule；NativeObject 按 put→makeUpRule→JS/JSON/多参数/属性顺序分派，LinkedTreeMap 只按首规则构造后 key 直接取值。当前 main 已具备各分支语义，本轮只消除 scalar/list 两处重复的首规则 cache 读取与 NativeObject prepare/dispatch 代码，抽取共享 helper。新增4项测试源码覆盖 first-rule-only、contentIsJson/session cache 和多参数展开；`LegadoInitialPayloadTest` 37项，未执行 Gradle/单测/CI。collection-root getElements 仍不调用 makeUpRule/replacement；未进入 Rhino/BaseSource。
-- **0988（AnalyzeUrl option header coercion）：** URL-option header values 对齐上游 `toString()`，支持嵌套 object/array compact JSON、null 字符串化；新增1项 resolver test，当前39项，未执行。其余静态 option 字段与 request build 时序完成核对，WebView/WebJS 延后第三阶段。
+- **0988（AnalyzeUrl option header coercion）：** URL-option header values 对齐上游 `toString()`，支持嵌套 object/array 按上游 Gson Map/List `toString()` 字符串化、null 字符串化；新增1项 resolver test，当前39项，未执行。其余静态 option 字段与 request build 时序完成核对，WebView/WebJS 延后第三阶段。
 - **0987（method fallback / regex null capture）：** AnalyzeUrl 未知 method 统一回退 GET；AnalyzeByRegex scalar null optional capture 按上游 NPE 传播，collection 仍为空字符串。Fail-closed 按输入校验、便捷适配器、第三阶段 host、后续 service 分层。测试源码计数：request factory 33、regex 27、dispatcher 79；未执行。
 - **0986（getElement replacement）：** 对齐 mode dispatch 后 `result.toString()` replacement；null→`"null"` 也参与 replacement；第三个 `##` first-match 只返回被替换的首个匹配子串。实现顺序已覆盖，无生产改动；新增1项 dispatcher test，78项，未执行。
 - **0985（getElement WebJS）：** 对齐上游 `fromJsonObject<Map>(...).getOrNull()`：malformed JSON、非 object root、JSON null 均为 null 中间值，不再返回 PARSE/UNSUPPORTED。Host callback Failure/Cancellation 边界保留。新增1项测试源码，dispatcher test 78项，未执行。
