@@ -96,7 +96,7 @@ class SharedPreferencesSourceCookieJar @Suppress("UNUSED_PARAMETER") constructor
         }
     }
 
-    /** Mirrors CookieStore.clear(): clear all persistent and in-memory cookie state. */
+    /** Mirrors CookieStore.clear(): clear persistent cookies while retaining session cookies. */
     fun clear() {
         synchronized(globalLock) {
             // Upstream CookieStore.clear() deletes persistent database rows only;
