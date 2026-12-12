@@ -340,6 +340,59 @@ class CssRuleEvaluatorTest {
 
 
     @Test
+    fun explicitCssAndForcedDefaultModesKeepDifferentSelectorAndSuffixContracts() {
+        val explicitScalar = CssRuleEvaluator.evaluate(
+            document,
+            "@CSS: a.title@text",
+            sourceRuleSemantics = true,
+        )
+        val forcedDefaultScalar = CssRuleEvaluator.evaluate(
+            document,
+            "@@div.book@a.title@text",
+            sourceRuleSemantics = true,
+        )
+        val explicitCssChain = CssRuleEvaluator.evaluate(
+            document,
+            "@CSS: div.book@a.title@text",
+            sourceRuleSemantics = true,
+        )
+        val explicitCssWithoutScalarSuffix = CssRuleEvaluator.evaluate(
+            document,
+            "@CSS: div.book",
+            sourceRuleSemantics = true,
+        )
+
+        assertEquals(
+            listOf("Alpha Novel", "Beta Novel"),
+            assertIs<EngineResult.Success<List<String>>>(explicitScalar).value,
+        )
+        assertEquals(
+            listOf("Alpha Novel", "Beta Novel"),
+            assertIs<EngineResult.Success<List<String>>>(forcedDefaultScalar).value,
+        )
+        assertIs<EngineResult.Failure>(explicitCssChain)
+        assertIs<EngineResult.Failure>(explicitCssWithoutScalarSuffix)
+
+        val explicitCollection = CssRuleEvaluator.evaluateElementNodes(
+            document,
+            "@CSS: div.book",
+        )
+        assertEquals(
+            2,
+            assertIs<EngineResult.Success<List<org.jsoup.nodes.Element>>>(explicitCollection).value.size,
+        )
+
+        val collectionWithScalarSuffix = CssRuleEvaluator.evaluateElementNodes(
+            document,
+            "@CSS: div.book@text",
+        )
+        when (collectionWithScalarSuffix) {
+            is EngineResult.Failure -> Unit
+            is EngineResult.Success -> kotlin.test.assertTrue(collectionWithScalarSuffix.value.isEmpty())
+        }
+    }
+
+    @Test
     fun appliesLegadoIndexSuffixesOnlyToCollectionExtraction() {
         val last = CssRuleEvaluator.evaluateElements(document, "div.book.-1")
         val selected = assertIs<EngineResult.Success<List<String>>>(last).value
