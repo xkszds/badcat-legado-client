@@ -52,8 +52,11 @@ class SharedPreferencesSourceCookieJar @Suppress("UNUSED_PARAMETER") constructor
     }
 
     /** Returns the merged persistent + session cookie header for a URL/domain. */
-    override fun loadCookieHeader(url: HttpUrl): String {
-        val domain = legadoCookieDomainKey(url)
+    override fun loadCookieHeader(url: HttpUrl): String = loadCookieHeaderForKey(legadoCookieDomainKey(url))
+
+    override fun loadCookieHeaderForKey(key: String): String {
+        if (key.isBlank()) return ""
+        val domain = key
         return synchronized(lockFor(domain)) {
             val values = mergedCookieMap(domain)
             var header = legadoCookieMapToHeader(values)
@@ -79,7 +82,7 @@ class SharedPreferencesSourceCookieJar @Suppress("UNUSED_PARAMETER") constructor
     }
 
     fun getCookie(url: String): String =
-        url.toHttpUrlOrNull()?.let(::loadCookieHeader).orEmpty()
+        url.takeIf { it.isNotBlank() }?.let(::cookieStoreKeyForUrl)?.let(::loadCookieHeaderForKey).orEmpty()
 
     /** Upstream CookieStore.setCookie replaces the persistent domain cookie string. */
     fun setCookie(url: String, cookieHeader: String) {
@@ -94,8 +97,8 @@ class SharedPreferencesSourceCookieJar @Suppress("UNUSED_PARAMETER") constructor
 
     /** Upstream removeCookie(url) removes the complete registrable-domain cookie bucket. */
     fun removeForUrl(url: String) {
-        val httpUrl = url.toHttpUrlOrNull() ?: return
-        val domain = legadoCookieDomainKey(httpUrl)
+        if (url.isBlank()) return
+        val domain = cookieStoreKeyForUrl(url)
         synchronized(lockFor(domain)) {
             preferences.edit().remove(storageKey(domain)).apply()
             sessionCookies.remove(domain)
@@ -112,10 +115,10 @@ class SharedPreferencesSourceCookieJar @Suppress("UNUSED_PARAMETER") constructor
     }
 
     private fun savePersistentCookieHeader(url: String, cookieHeader: String, merge: Boolean) {
-        val httpUrl = url.toHttpUrlOrNull()
-            ?: throw IllegalArgumentException("Cookie URL must be a valid HTTP(S) URL")
+        require(url.isNotBlank()) { "CookieStore key must not be blank" }
         val incoming = parseLegadoCookieHeader(cookieHeader)
-        val domain = legadoCookieDomainKey(httpUrl)
+        // NetworkUtils.getSubDomain() returns the original key when it is not a URL.
+        val domain = cookieStoreKeyForUrl(url)
         synchronized(lockFor(domain)) {
             val values = if (merge) readPersistent(domain) else linkedMapOf()
             values.putAll(incoming)
@@ -224,6 +227,9 @@ class SharedPreferencesSourceCookieJar @Suppress("UNUSED_PARAMETER") constructor
 }
 
 /** Matches NetworkUtils.getSubDomain(): registrable domain, or the IP/host itself. */
+internal fun cookieStoreKeyForUrl(value: String): String =
+    value.toHttpUrlOrNull()?.let(::legadoCookieDomainKey) ?: value
+
 internal fun legadoCookieDomainKey(url: HttpUrl): String {
     val host = url.host
     val isIpv4 = host.matches(Regex("^(?:[0-9]{1,3}\\.){3}[0-9]{1,3}$"))
