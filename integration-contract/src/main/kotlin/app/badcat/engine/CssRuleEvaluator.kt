@@ -2,6 +2,9 @@ package app.badcat.engine
 
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Element
+import org.jsoup.parser.Parser
+import org.jsoup.parser.Tag
+import org.jsoup.parser.TagSet
 import org.jsoup.select.Collector
 import org.jsoup.select.Evaluator
 
@@ -142,12 +145,18 @@ object CssRuleEvaluator {
         return evaluateElementNodesFromRoot(root, expression)
     }
 
-    private fun parsePayloadRoot(source: String, baseUri: String? = null): Element =
-        if (source.startsWith("<?xml", ignoreCase = true)) {
-            Jsoup.parse(source, baseUri.orEmpty(), org.jsoup.parser.Parser.xmlParser())
-        } else {
-            Jsoup.parse(source, baseUri.orEmpty())
+    private fun parsePayloadRoot(source: String, baseUri: String? = null): Element {
+        if (source.trimStart().startsWith("<?xml", ignoreCase = true)) {
+            return Jsoup.parse(source, baseUri.orEmpty(), Parser.xmlParser())
         }
+        // Match pinned SourceHtmlParser: legacy book sources rely on HTML
+        // non-void tags such as <a/> closing immediately rather than nesting
+        // following text/anchors inside the previous element.
+        val tags = TagSet.Html().onNewTag { tag ->
+            if (tag.namespace() == Parser.NamespaceHtml) tag.set(Tag.SelfClose)
+        }
+        return Jsoup.parse(source, baseUri.orEmpty(), Parser.htmlParser().tagSet(tags))
+    }
 
     private fun evaluateElementNodesFromRoot(
         root: Element,
