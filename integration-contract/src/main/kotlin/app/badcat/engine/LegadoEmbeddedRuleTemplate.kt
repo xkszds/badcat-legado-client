@@ -177,10 +177,10 @@ object LegadoEmbeddedRuleTemplate {
     }
 
     /**
-     * Non-search AnalyzeRule URL fields may use {{$.field}} and {$.field}
-     * JSONPath references. Search and explore URLs follow AnalyzeUrl semantics
-     * instead: their double-brace expressions are JavaScript only, so callers
-     * disable this expansion for those two URL contexts.
+     * Parser-owned AnalyzeRule fields may use {{$.field}} and {$.field} JSONPath
+     * references and expand them through the source+runtime overload above.
+     * Once a URL reaches SourceHttpGateway, it is an AnalyzeUrl request: every
+     * {{...}} expression is JavaScript, regardless of search/detail/TOC/content stage.
      */
     private fun resolveJsonPathPlaceholders(
         template: String,
