@@ -74,7 +74,9 @@ object LegadoEmbeddedRuleTemplate {
         result: String,
         evaluator: LegadoEmbeddedScriptEvaluator,
         baseUrl: String = "",
-        resolveJsonPathUrlTemplates: Boolean = true,
+        // This evaluator overload is used at the AnalyzeUrl gateway boundary.
+        // Parser-owned JSONPath templates are expanded by the source+runtime overload.
+        resolveJsonPathUrlTemplates: Boolean = false,
     ): EngineResult<String> {
         if (template.length > MAX_TEMPLATE_CHARS) {
             return EngineResult.Failure(
