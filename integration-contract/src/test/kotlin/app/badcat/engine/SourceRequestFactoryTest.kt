@@ -265,28 +265,55 @@ class SourceRequestFactoryTest {
     }
 
     @Test
-    fun rejectsUnsupportedRequestCharsetBeforeTransportForTextAndTypePaths() {
-        val textResult = SourceRequestFactory.create(
+    fun unsupportedCharsetFailsOnlyWhenAnalyzeUrlActuallyEncodesParameters() {
+        val unusedText = SourceRequestFactory.create(
+            source(),
+            LegadoResolvedUrl(url = "https://reader.example/", charset = "not-a-real-charset"),
+        )
+        val unusedType = SourceRequestFactory.create(
+            source(),
+            LegadoResolvedUrl(url = "https://reader.example/image", charset = "not-a-real-charset", type = "image"),
+        )
+        val unusedJsonBody = SourceRequestFactory.create(
             source(),
             LegadoResolvedUrl(
-                url = "https://reader.example/",
+                url = "https://reader.example/search",
+                method = "POST",
+                body = """{"q":"value"}""",
                 charset = "not-a-real-charset",
             ),
         )
-        val typeResult = SourceRequestFactory.create(
-            source(),
+        val unusedExplicitContentType = SourceRequestFactory.create(
+            source(header = """{"Content-Type":"application/json"}"""),
             LegadoResolvedUrl(
-                url = "https://reader.example/image",
+                url = "https://reader.example/search",
+                method = "POST",
+                body = "q=value",
                 charset = "not-a-real-charset",
-                type = "image",
             ),
         )
+        listOf(unusedText, unusedType, unusedJsonBody, unusedExplicitContentType).forEach {
+            assertIs<EngineResult.Success<SourceHttpRequest>>(it)
+        }
 
-        listOf(textResult, typeResult).forEach { result ->
-            assertEquals(
-                EngineErrorCode.INVALID_SOURCE,
-                assertIs<EngineResult.Failure>(result).code,
-            )
+        val encodedQuery = SourceRequestFactory.create(
+            source(),
+            LegadoResolvedUrl(
+                url = "https://reader.example/search?q=value",
+                charset = "not-a-real-charset",
+            ),
+        )
+        val encodedForm = SourceRequestFactory.create(
+            source(),
+            LegadoResolvedUrl(
+                url = "https://reader.example/search",
+                method = "POST",
+                body = "q=value",
+                charset = "not-a-real-charset",
+            ),
+        )
+        listOf(encodedQuery, encodedForm).forEach {
+            assertEquals(EngineErrorCode.INVALID_SOURCE, assertIs<EngineResult.Failure>(it).code)
         }
     }
 
