@@ -51,6 +51,21 @@ class LegadoSourceRulePreparerTest {
     }
 
     @Test
+    fun captureGroupListElementsFollowUpstreamStringElementContract() {
+        val context = Context()
+        val parsed = LegadoSourceRuleParser.parseSingle("item-\\$1")
+
+        val nullCapture = assertIs<EngineResult.Success<PreparedLegadoSourceRule>>(
+            LegadoSourceRulePreparer.prepare(parsed, listOf("whole", null), context),
+        ).value
+        assertEquals("item-", nullCapture.expression)
+
+        assertFailsWith<ClassCastException> {
+            LegadoSourceRulePreparer.prepare(parsed, listOf("whole", 7), context)
+        }
+    }
+
+    @Test
     fun separatesReplacementSuffixOnlyAfterDynamicPartsAreExpanded() {
         val context = Context()
         val parsed = LegadoSourceRuleParser.parseSingle("""title-{{suffix}}##old##new###""")
