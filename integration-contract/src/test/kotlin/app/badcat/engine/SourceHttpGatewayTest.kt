@@ -889,6 +889,19 @@ class SourceHttpGatewayTest {
             isTest = true,
         )
         assertIs<EngineResult.Failure>(preflight)
+
+        // Invalid HTTP headers are rejected by the local request builder, but
+        // pinned AnalyzeUrl adds them inside executeStrRequest's test-mode try.
+        val requestSetupFailure = assertIs<EngineResult.Success<SourceHttpResponse>>(
+            SourceHttpGateway(RecordingClient()).execute(
+                source().copy(header = """{"Bad Header":"value"}"""),
+                "/search",
+                isTest = true,
+            ),
+        ).value
+        assertEquals(200, requestSetupFailure.statusCode)
+        assertEquals(-7, requestSetupFailure.callTime)
+        assertTrue(requestSetupFailure.body.contains("invalid name"))
     }
 
     @Test
