@@ -22,7 +22,6 @@ import okio.source
 import org.brotli.dec.BrotliInputStream
 import java.net.InetSocketAddress
 import java.net.Proxy
-import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.nio.charset.StandardCharsets
 import java.util.zip.GZIPInputStream
@@ -46,7 +45,6 @@ class OkHttpSourceRequestClient(
     private val connectTimeoutSeconds: Long = 15,
     private val readTimeoutSeconds: Long = 60,
     private val writeTimeoutSeconds: Long = 15,
-    private val maxResponseBytes: Long = 8L * 1024 * 1024,
     /** Optional application-wide CookieStore; source identity is not part of upstream cookie scope. */
     private val cookieJarProvider: (() -> LegadoCookieStoreJar)? = null,
     /** Optional live AppConfig.userAgent provider; null leaves OkHttp's own fallback in place. */
@@ -76,7 +74,7 @@ class OkHttpSourceRequestClient(
         }
         return try {
             if (request.type != null && request.url.startsWith("data:")) {
-                val bytes = LegadoBase64DataUri.decode(request.url, maxResponseBytes)
+                val bytes = LegadoBase64DataUri.decode(request.url)
                 return EngineResult.Success(
                     SourceHttpResponse(
                         statusCode = 200,
@@ -364,29 +362,25 @@ class OkHttpSourceRequestClient(
 
     private fun readResponse(response: Response, encodeBodyAsHex: Boolean): SourceHttpResponse {
         val responseBody = response.body
-        val bytes = responseBody?.byteStream()?.use { input ->
-            val output = ByteArrayOutputStream()
-            val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
-            var total = 0L
-            while (true) {
-                val count = input.read(buffer)
-                if (count < 0) break
-                total += count
-                if (total > maxResponseBytes) {
-                    throw IOException("Response exceeds configured ${maxResponseBytes}-byte limit")
-                }
-                output.write(buffer, 0, count)
-            }
-            output.toByteArray()
-        } ?: ByteArray(0)
+        // Upstream ResponseBody.bytes() consumes the complete entity; do not
+        // impose a smaller local cap that changes valid source responses.
+        val bytes = responseBody?.byteStream()?.use { it.readBytes() } ?: ByteArray(0)
         val bodyText = if (encodeBodyAsHex) {
             bytes.toLowerHex()
         } else {
-            LegadoResponseTextDecoder.decode(
-                bytes = bytes,
-                contentTypeCharset = responseBody?.contentType()?.charset()?.name(),
-                charsetDetector = responseCharsetDetector,
-            )
+            try {
+                LegadoResponseTextDecoder.decode(
+                    bytes = bytes,
+                    contentTypeCharset = responseBody?.contentType()?.charset()?.name(),
+                    charsetDetector = responseCharsetDetector,
+                )
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                // Charset/ICU failures occur while decoding a received response,
+                // not while validating the source request.
+                throw IOException("Failed to decode AnalyzeUrl response text", failure)
+            }
         }
         val headerMap = response.headers.names().associateWith { name ->
             response.headers.values(name)
