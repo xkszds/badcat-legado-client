@@ -420,6 +420,139 @@ class LegadoRuleExpressionDispatcherTest {
     }
 
     @Test
+    fun contextUrlListRunsPutSelectorReplacementAndFollowingJavaScriptBeforeResolving() {
+        val document = SourceDocument(
+            url = "https://reader.example/search",
+            body = """
+                <a href="/book/one">One</a>
+                <a href="https://reader.example/book/one">Duplicate</a>
+                <a href="../book/two">Two</a>
+            """.trimIndent(),
+        )
+        val scriptInputs = mutableListOf<Pair<String, Any?>>()
+        val context = object : SourceRuleContext() {
+            override fun evaluateJavaScriptResult(
+                script: String,
+                content: Any?,
+            ): EngineResult<Any?> {
+                scriptInputs += script to content
+                return EngineResult.Success(content)
+            }
+        }
+
+        val result = LegadoRuleExpressionDispatcher.evaluateSourceRuleUrls(
+            document = document,
+            sourceRule = """@put:{"page":"page-rule"}@CSS: a@href##/book/##/novel/<js>identity</js>""",
+            redirectUrl = URL("https://reader.example/search/page"),
+            context = context,
+        )
+
+        assertEquals(
+            listOf(
+                "https://reader.example/novel/one",
+                "https://reader.example/novel/two",
+            ),
+            assertIs<EngineResult.Success<List<String>>>(result).value,
+        )
+        assertEquals("chapter-2", context.variables["page"])
+        assertEquals(document.body, context.nestedRuleInputs.single().second)
+        assertEquals(1, scriptInputs.size)
+        assertEquals(
+            listOf("/novel/one", "https://reader.example/novel/one", "../novel/two"),
+            scriptInputs.single().second,
+        )
+    }
+
+    @Test
+    fun contextUrlListExpandsGetVariableInsideJavaScriptAndSplitsStringResults() {
+        val document = SourceDocument("https://reader.example/search", "<main/>")
+        val scripts = mutableListOf<String>()
+        val context = object : SourceRuleContext() {
+            override fun evaluateJavaScriptResult(
+                script: String,
+                content: Any?,
+            ): EngineResult<Any?> {
+                scripts += script
+                return EngineResult.Success("/book/one\n/book/two")
+            }
+        }
+
+        val result = LegadoRuleExpressionDispatcher.evaluateSourceRuleUrls(
+            document = document,
+            sourceRule = """@put:{"path":"page-rule"}<js>return @get:{path}</js>""",
+            redirectUrl = URL("https://reader.example/search/page"),
+            context = context,
+        )
+
+        assertEquals(
+            listOf(
+                "https://reader.example/book/one",
+                "https://reader.example/book/two",
+            ),
+            assertIs<EngineResult.Success<List<String>>>(result).value,
+        )
+        assertEquals("chapter-2", context.variables["path"])
+        assertEquals(1, scripts.size)
+        assertEquals(true, scripts.single().contains("chapter-2"))
+    }
+
+    @Test
+    fun contextWebJsUrlListDecodesStringArraysAndKeepsUpstreamRawStringFallback() {
+        val document = SourceDocument("https://reader.example/search", "<main/>")
+        val context = object : SourceRuleContext() {
+            var response = """["/book/one","/book/two"]"""
+            override fun evaluateWebJavaScript(
+                script: String,
+                content: Any?,
+            ): EngineResult<String> = EngineResult.Success(response)
+        }
+
+        val arrayResult = LegadoRuleExpressionDispatcher.evaluateSourceRuleUrls(
+            document = document,
+            sourceRule = "@webjs:fetchBooks",
+            redirectUrl = URL("https://reader.example/search"),
+            context = context,
+        )
+        assertEquals(
+            listOf(
+                "https://reader.example/book/one",
+                "https://reader.example/book/two",
+            ),
+            assertIs<EngineResult.Success<List<String>>>(arrayResult).value,
+        )
+
+        context.response = "/book/three\n/book/four"
+        val stringResult = LegadoRuleExpressionDispatcher.evaluateSourceRuleUrls(
+            document = document,
+            sourceRule = "@webjs:fetchBooks",
+            redirectUrl = URL("https://reader.example/search"),
+            context = context,
+        )
+        assertEquals(
+            listOf(
+                "https://reader.example/book/three",
+                "https://reader.example/book/four",
+            ),
+            assertIs<EngineResult.Success<List<String>>>(stringResult).value,
+        )
+    }
+
+    @Test
+    fun contextUrlListKeepsEmptySelectorResultEmptyWithoutScalarFallback() {
+        val document = SourceDocument(
+            url = "https://reader.example/search",
+            body = "<a href='/book/one'>One</a>",
+        )
+        val result = LegadoRuleExpressionDispatcher.evaluateSourceRuleUrls(
+            document = document,
+            sourceRule = "@CSS: .missing@href",
+            redirectUrl = URL("https://reader.example/search/page"),
+            context = SourceRuleContext(),
+        )
+        assertEquals(emptyList(), assertIs<EngineResult.Success<List<String>>>(result).value)
+    }
+
+    @Test
     fun dynamicUrlSourceRuleRemainsFailClosedUntilFullAnalyzeRuleRuntime() {
         val result = LegadoRuleExpressionDispatcher.evaluateSourceRuleUrl(
             document = SourceDocument(
