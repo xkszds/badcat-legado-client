@@ -523,7 +523,7 @@ object LegadoRuleExpressionDispatcher {
                 is EngineResult.Failure -> return evaluated
                 is EngineResult.Success -> evaluated.value
             }
-            current = if (prepared.replacement.replaceRegex.isNotEmpty()) {
+            current = if (!prepared.replacement.replaceRegex.isNullOrEmpty()) {
                 when (val replaced = prepared.applyReplacement(listOf(value.toString()))) {
                     is EngineResult.Failure -> return replaced
                     is EngineResult.Success -> replaced.value.singleOrNull().orEmpty()
@@ -561,8 +561,13 @@ object LegadoRuleExpressionDispatcher {
         document: SourceDocument,
         sourceRule: String,
         contentIsJson: Boolean = false,
+        context: LegadoSourceRuleContext? = null,
     ): EngineResult<List<org.seimicrawler.xpath.JXNode>> {
-        val segments = context.sourceRuleParserSession.splitSourceRule(
+        val segments = context?.sourceRuleParserSession?.splitSourceRule(
+            sourceRule,
+            allInOne = true,
+            contentIsJson = contentIsJson,
+        ) ?: LegadoSourceRuleParser.splitSourceRule(
             sourceRule,
             allInOne = true,
             contentIsJson = contentIsJson,
