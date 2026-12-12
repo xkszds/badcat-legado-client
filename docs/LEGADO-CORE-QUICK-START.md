@@ -38,6 +38,7 @@
 ## 当前实施状态
 
 - **1046（AnalyzeRule 捕获组非字符串 List 元素类型语义）：** 固定上游 SourceRule.makeUpRule() 将结果按 List<String?> 读取捕获组；List 元素按 String 类型访问，null 不插入文本，非字符串元素不会被主动 toString() 转换；非 List 输入仍回退原始 $n token。本地此前使用 List<*> 并调用 toString()，额外接受并字符串化任意对象。现改为 List<String?> typed access；新增 null 捕获与非字符串元素类型转换失败的回归源码。生产提交 167045d796dd4f56c61b7662f808b7de112f834e；测试提交 8f6bd0a79a3d8de799c061c251a66887e9dd3785。固定上游静态对照与 GitHub 回读完成；未运行测试/Gradle/CI。
+- **本轮 AnalyzeUrl UrlOption 字段审计（2026-12-13）：** 对照固定上游 `AnalyzeUrl.UrlOption` 全部字段；`followRedirects`、method/charset/headers/body/origin/retry/type/webView/webJs/timeout/dnsIp/js/bodyJs/serverID 均有本地解析或对应传递；`webViewDelayTime` 参与 Gson Long 字段类型校验，但未接入 WebView 执行，属于第三阶段 WebView 宿主能力，不冒充第二阶段已支持。未发现新的第二阶段缺口；不新增登记。
 
 - **1045（AnalyzeRule `$01` 前导零捕获编号回退）：** 固定上游 `splitRegex()` 将 `$01` 的数字部分解析为索引 1，但仍把原始 token `$01` 存入 `ruleParam`；`makeUpRule()` 在输入不是 List 时回退插入原 token，因此结果保留 `$01`。本地 parser 此前只保存规范化索引 `1`，preparer 回退时会错误输出 `$1`。现改为保留原始捕获 token，执行列表捕获时再解析索引；新增 parser/preparer 回归覆盖 `$01` 对 List 与 scalar 的不同结果。仅固定上游静态对照与 GitHub 回读；测试未执行。
 
@@ -118,6 +119,6 @@
 - **验证边界：** 本次只读 main、历史提交 diff 与当前接口/实现；没有改产品代码、运行 Gradle/测试/CI、构建 APK 或使用服务器。0973 与 4.27.484 的相关新增测试目前都不能据此认定通过。
 
 ## 唯一下一步
-**继续第二阶段剩余 AnalyzeRule/AnalyzeUrl 上游差异审计。** 1046 已修正捕获组对非字符串 List 元素的额外字符串化；1045 保留 `$01` 前导零 token 的 scalar 回退；1044 修正 `$0` 参数计数与 NativeObject 快捷分支；1043 补齐可达的 `@put` 数组值投影。上述新增测试源码均未执行，3fd67f2 dispatcher 分支修复仍无编译验证。下一步继续核对固定上游 SourceRule/AnalyzeUrl 尚未覆盖的执行边界，不重复实现已覆盖项。未经授权不手动 dispatch/cancel CI；后续文档提交使用 [skip ci]。
+**继续第二阶段剩余 AnalyzeRule/AnalyzeUrl 上游差异审计。** 本轮已核对固定上游 `UrlOption` 字段映射：`followRedirects` 等请求选项已接入，`webViewDelayTime` 的实际执行随第三阶段 WebView 宿主能力处理；不新增重复登记。1046 已修正捕获组对非字符串 List 元素的额外字符串化；1045 保留 `$01` 前导零 token 的 scalar 回退；1044 修正 `$0` 参数计数与 NativeObject 快捷分支；1043 补齐可达的 `@put` 数组值投影。上述新增测试源码均未执行，3fd67f2 dispatcher 分支修复仍无编译验证。下一步继续核对固定上游 SourceRule/AnalyzeUrl 尚未覆盖的执行边界，不重复实现已覆盖项。未经授权不手动 dispatch/cancel CI；后续文档提交使用 [skip ci]。
 
 第二阶段回归测试源码尚未执行；不得将源码存在或 GitHub 回读称为测试通过。CI/workflow/APK 授权边界不变；原版 APK 与数据只读。
