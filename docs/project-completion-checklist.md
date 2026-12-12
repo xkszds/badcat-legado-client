@@ -24,7 +24,7 @@
 
 - **固定上游合同：** `AnalyzeRule.SourceRule` 只在外层识别 `@Json:` 并进入 JSON mode；`AnalyzeByJsonPath.getStringList/getList` 对组合规则拆分后递归调用自身的 JSON 读取逻辑，inner branch 原样传给 `ctx.read`，不再构造 SourceRule，也不剥除 inner `@Json:`。
 - **缺口与修正：** 本地 `JsonPathRuleEvaluator` 原先在 scalar/collection 每个 branch 上剥除 `@json:`/`@jsonpath:`，会把 inner prefix 错误当成第二个模式声明。新增 SourceRule 专用 raw-branch scalar、collection-string 与 typed-payload 入口，通用 JSONPath API 保留原显式前缀行为；接入 static/context scalar、static/context collection 与 typed collection pipeline。
-- **回归源码：** `jsonModePrefixIsConsumedOnlyByTheOuterSourceRule` 覆盖 inner prefix 分支读取失败后空结果，以及 outer-only prefix 的 scalar、collection、typed pipeline 正常结果。`LegadoRuleExpressionDispatcherTest` 83 项，未执行。
+- **回归源码：** `jsonModePrefixIsConsumedOnlyByTheOuterSourceRule` 覆盖 inner prefix 分支读取失败后空结果，以及 outer-only prefix 的 scalar、collection、typed pipeline 正常结果，并覆盖 `contentIsJson=true` 继承 JSON mode 的同一边界。`LegadoRuleExpressionDispatcherTest` 83 项，未执行。
 - **验证边界：** 对照 pinned `AnalyzeRule.SourceRule`、`AnalyzeByJsonPath.getStringList/getList` 并回读 GitHub main；未运行 Gradle/单测/CI/APK，未启动/取消 CI，未修改 workflow，未使用服务器；原版 APK/数据只读。
 
 ## 2026-12-12 第二阶段 AnalyzeRule `@@` 强制默认 CSS 模式（1007）
