@@ -69,4 +69,19 @@ class LegadoElementIndexTest {
         assertEquals(listOf("a", "e"), LegadoElementIndex.apply(items, parsed))
     }
 
+
+    @Test
+    fun supportsIndexOnlySelectorsAgainstRootChildren() {
+        val dot = LegadoElementIndex.parse(".0")!!
+        val bracket = LegadoElementIndex.parse("[0]")!!
+        val bang = LegadoElementIndex.parse("!0")!!
+
+        assertEquals("", dot.selector)
+        assertEquals("", bracket.selector)
+        assertEquals("", bang.selector)
+        assertEquals(listOf("a"), LegadoElementIndex.apply(items, dot))
+        assertEquals(listOf("a"), LegadoElementIndex.apply(items, bracket))
+        assertEquals(listOf("b", "c", "d", "e"), LegadoElementIndex.apply(items, bang))
+    }
+
 }
