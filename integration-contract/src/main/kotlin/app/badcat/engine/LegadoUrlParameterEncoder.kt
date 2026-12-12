@@ -65,13 +65,15 @@ object LegadoUrlParameterEncoder {
         }
         // AnalyzeUrl checks headerMap["Content-Type"] with exact key casing.
         val contentType = headers["Content-Type"]
-        // AnalyzeUrl's POST branch calls postForm("") when body is null/blank.
-        // A null body therefore still becomes an empty form body at transport time.
+        // AnalyzeUrl uses isNullOrEmpty() while deciding whether to pre-encode
+        // fields, but later uses isNullOrBlank() when choosing postForm/postJson.
+        // A whitespace-only exact Content-Type therefore skips form encoding yet
+        // still selects postJson at transport time.
         val payload = body ?: return PreparedRequest(url, "")
-        if (!contentType.isNullOrBlank() && payload.isBlank()) {
+        if (!contentType.isNullOrEmpty() && payload.isBlank()) {
             return PreparedRequest(url, "")
         }
-        if (!contentType.isNullOrBlank() || isJson(payload) || payload.trimStart().startsWith("<")) {
+        if (!contentType.isNullOrEmpty() || isJson(payload) || payload.trimStart().startsWith("<")) {
             return PreparedRequest(url, payload)
         }
         return PreparedRequest(url, encodeForm(payload, charsetName))
