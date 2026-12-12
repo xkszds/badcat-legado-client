@@ -100,9 +100,13 @@ object LegadoUrlResolver {
             // source/WebDAV flows; retain them without turning them into HTTP headers.
             val origin = options?.string("origin")
             val serverId = options?.get("serverID")?.takeUnless { it.isJsonNull }?.let(::longValue)
-            // UrlOption declares dnsIp with resolveIp as its legacy JSON alias.
-            // Preserve the trimmed literal list until the request host is known.
-            val dnsIp = options?.string("dnsIp") ?: options?.string("resolveIp")
+            // Gson applies @SerializedName(alternate = ["resolveIp"]) while
+            // streaming fields, so when both aliases occur the last JSON entry wins.
+            val dnsIp = options?.entrySet()
+                ?.lastOrNull { it.key == "dnsIp" || it.key == "resolveIp" }
+                ?.value
+                ?.takeUnless { it.isJsonNull }
+                ?.let(::scalarString)
             val webView = isWebViewEnabled(options?.get("webView"))
             val js = options?.string("js")
             val bodyJs = options?.string("bodyJs")
@@ -225,12 +229,14 @@ object LegadoUrlResolver {
         val queryAt = rule.indexOf('?')
         if (queryAt < 0 || queryAt >= fragmentAt) return rule
         val query = rule.substring(queryAt + 1, fragmentAt)
-        val encoded = runCatching {
+        val encoded = try {
             LegadoUrlParameterEncoder.encodeQuery(query, charsetName)
-        }.getOrElse {
+        } catch (_: java.nio.charset.IllegalCharsetNameException) {
             // Keep URL resolution available to URL-option js. The request factory
             // applies the configured charset after js and reports errors only if
             // the resulting request still needs parameter encoding.
+            LegadoUrlParameterEncoder.encodeQuery(query, null)
+        } catch (_: java.nio.charset.UnsupportedCharsetException) {
             LegadoUrlParameterEncoder.encodeQuery(query, null)
         }
         return rule.substring(0, queryAt) +
