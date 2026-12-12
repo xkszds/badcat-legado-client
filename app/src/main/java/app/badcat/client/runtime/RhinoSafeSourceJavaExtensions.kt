@@ -43,6 +43,9 @@ class RhinoSafeSourceJavaExtensions(
         if (method.equals("GET", true) && body == null) httpGet(url, headers)
         else throw UnsupportedOperationException("java.$method HTTP transport is unavailable")
     },
+    private val httpRequestWithHeaderOverride: (String, Map<String, String>) -> SourceHttpResponse = { url, headers ->
+        httpRequest("GET", url, null, headers)
+    },
     private val ruleStringReader: (String) -> String = { "" },
     private val ruleStringReaderWithContent: (String, String) -> String = { rule, _ -> ruleStringReader(rule) },
     private val ruleStringListReader: (String) -> List<String> = { emptyList() },
@@ -210,7 +213,13 @@ class RhinoSafeSourceJavaExtensions(
     fun connect(url: String): RhinoSourceHttpResponse =
         RhinoSourceHttpResponse(httpRequest("GET", url, null, emptyMap()))
 
-    fun connect(url: String, headers: Any?): RhinoSourceHttpResponse = get(url, headers)
+    fun connect(url: String, headers: Any?): RhinoSourceHttpResponse {
+        val override = headers?.let { runCatching { parseRequestHeaders(it) }.getOrNull() }
+        return RhinoSourceHttpResponse(
+            if (override == null) httpRequest("GET", url, null, emptyMap())
+            else httpRequestWithHeaderOverride(url, override),
+        )
+    }
 
     /** Bounded Legado batch GET helper with capped parallelism and input-order results. */
     fun ajaxAll(urls: Any?): Array<RhinoSourceHttpResponse> {
