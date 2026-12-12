@@ -4,13 +4,21 @@
 
 ## 快速状态摘要（每次先读本节；历史记录按需打开）
 
-- 当前主线：第 2 阶段 AnalyzeRule / AnalyzeUrl；第三类登记至 0990（0601–0990 共 390 条）。第一阶段正式验收通过；第二阶段新增源码/测试尚未执行，不能视为通过。0963–0973 的 SourceRule parser/session、nested cache/replacement、scalar/URL-list 完整链仍以当前 main 为准；0974 已核对并统一 initial-payload NativeObject/LinkedTreeMap 快捷路径中的重复首规则解析与 NativeObject prepare/dispatch，并新增4项回归测试源码；0975 已将 dispatcher 内重复的递归组合/错误传播 reducer 收敛到 RuleCombinationEvaluator，保留 leaf-level regex fallback 和 leading-colon 模式；0976 将 SourceRuleResolver 与 SelectorLegadoRuleRuntime 重复的 JSON string-field 投影收敛到 SourceRuleObject.parseStringFields，并确认两种 URL resolver 语义不同而保留分离。新增1项回归测试源码。生产 Rhino/WebView/BaseSource 仍延后至第三阶段。用户已明确停止重复代码审查/去重，当前只推进第二阶段闭环。0980 已固定 AnalyzeUrl URL 中 `{{...}}` 一律按 JavaScript 求值；JSONPath/SourceRule 模板扩展保留在非 URL 规则字段解析阶段。0981 已对齐 collection-root HashMap/@put null/空白语义，并补齐 JS/WebJS callback 异常转 Failure 与取消传播；0982 对齐 WebJS nullable JSON array；0983 修复干净 List identity；0984 核验 Array/NativeArray/NOT_FOUND final unwrap 与上游一致；0985 修正 scalar getElement WebJS malformed/non-object/JSON-null 响应应变为 null 中间值。
+- 当前主线：第 2 阶段 AnalyzeRule / AnalyzeUrl；第三类登记至 0991（0601–0991 共 391 条）。第一阶段正式验收通过；第二阶段新增源码/测试尚未执行，不能视为通过。0963–0973 的 SourceRule parser/session、nested cache/replacement、scalar/URL-list 完整链仍以当前 main 为准；0974 已核对并统一 initial-payload NativeObject/LinkedTreeMap 快捷路径中的重复首规则解析与 NativeObject prepare/dispatch，并新增4项回归测试源码；0975 已将 dispatcher 内重复的递归组合/错误传播 reducer 收敛到 RuleCombinationEvaluator，保留 leaf-level regex fallback 和 leading-colon 模式；0976 将 SourceRuleResolver 与 SelectorLegadoRuleRuntime 重复的 JSON string-field 投影收敛到 SourceRuleObject.parseStringFields，并确认两种 URL resolver 语义不同而保留分离。新增1项回归测试源码。生产 Rhino/WebView/BaseSource 仍延后至第三阶段。用户已明确停止重复代码审查/去重，当前只推进第二阶段闭环。0980 已固定 AnalyzeUrl URL 中 `{{...}}` 一律按 JavaScript 求值；JSONPath/SourceRule 模板扩展保留在非 URL 规则字段解析阶段。0981 已对齐 collection-root HashMap/@put null/空白语义，并补齐 JS/WebJS callback 异常转 Failure 与取消传播；0982 对齐 WebJS nullable JSON array；0983 修复干净 List identity；0984 核验 Array/NativeArray/NOT_FOUND final unwrap 与上游一致；0985 修正 scalar getElement WebJS malformed/non-object/JSON-null 响应应变为 null 中间值。
 
 - 当前主线补充：0971 已核对 nested getString(ruleList) 默认 isUrl=false/unescape=true；nested 结果先自身 HTML4 unescape、保持相对 URL；outer string/URL 再各自完成最终 unescape，outer URL 最后才做 baseUrl/redirectUrl 处理。已修正 KDoc 并新增2项测试源码；未运行 Gradle/单测/CI。
 
 - 当前主线补充：0972 已将 context-enabled outer scalar URL 接入完整 SourceRule 链；Default URL selector 使用 getString0 首项语义，XPath/JSON 保持 getString 合并语义；无 context 的 static URL 路径也按 SourceRule mode 区分首项与合并；nested 仍使用默认非 URL/unescape 行为，outer 最后解码和 URL 归一化。新增4项 dispatcher 测试源码（累计70项），未运行 Gradle/单测/CI。
 
 - 当前主线补充：0973 已将 context-enabled getStringList(isUrl=true) 接入完整多段 SourceRule pipeline，按上游顺序执行 @put、makeUpRule（@get/nested/JS 插值）、selector/JS/WebJS；每段后对 List 每项或标量 String 应用 replacement。最终 String 按换行拆分，最后才按 redirectUrl 绝对化、过滤空结果并按首次出现顺序去重；不做 HTML4 unescape、不回退 baseUrl。无 context static path 和 initial-payload 快捷分支保持独立，collection-root getElements 不调用 makeUpRule/replacement。新增5项 dispatcher 测试源码（累计75项），未运行 Gradle/单测/CI。
+
+## 2026-12-12 第二阶段 AnalyzeUrl redirect follow-up method/body/header（0991）
+
+- **上游合同：** 固定上游与本地均锁定 OkHttp 5.4.0。默认 `followRedirects` 与 `followSslRedirects` 均开启；URL option false 同时关闭。OkHttp follow-up 对 POST 的 301/302/303 改为 GET 并移除 body；307/308 保留 method/body。跨 host 时 OkHttp 剥离 Authorization 等敏感头；显式 Cookie header 与 CookieStore network interceptor 合并逻辑继续生效，目标 URL-domain Cookie 在 follow-up exchange 重新加载。Pinned `followSslRedirects=true` 允许 HTTPS→HTTP downgrade。
+- **实现审计：** 当前 `OkHttpSourceRequestClient` 与上游 OkHttp 版本一致，默认与 per-request redirect builder 配置一致；不自行重写 follow-up method/header 逻辑，交由相同 OkHttp 版本处理。既有测试覆盖跨 host Authorization 移除、显式 Cookie 保留、proxy 路由跨 redirect 与 URL-domain Cookie 不泄漏。
+- **回归源码：** 新增 `redirectFollowUpMatchesPinnedOkHttpPostMethodAndBodyRules`，本地 loopback fixture 覆盖 302 POST→GET/body drop 与 307 POST/body preserve。`OkHttpSourceRequestClientTest` 当前46项，未执行；本轮无生产代码修改。
+- **验证边界：** 固定上游版本/源码对照、GitHub 回读；未运行 Gradle/单测/CI/APK，未启动/取消 CI，未修改 workflow，未使用服务器；原版 APK/数据只读。
+- **下一步：** 0992 核对 redirect chain 的响应元数据/Set-Cookie 多值解析与跨协议跳转后的 Cookie 域作用域。
 
 ## 2026-12-12 第二阶段 AnalyzeUrl CookieStore redirect 生命周期（0990）
 
