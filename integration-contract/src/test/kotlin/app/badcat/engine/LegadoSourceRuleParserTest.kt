@@ -200,4 +200,49 @@ class LegadoSourceRuleParserTest {
         assertEquals(" ", nonBreakingSpace.rawRule)
     }
 
+    @Test
+    fun jsPatternGreedyTailAndWebJsSecondPassPreserveUpstreamOverlap() {
+        val parsed = LegadoSourceRuleParser.splitSourceRule(
+            "@js:alpha@webjs:bravo",
+        )
+        assertEquals(
+            listOf(LegadoRuleMode.JS, LegadoRuleMode.WEB_JS),
+            parsed.map { it.mode },
+        )
+        assertEquals("alpha@webjs:bravo", parsed[0].rawRule)
+        assertEquals("bravo", parsed[1].rawRule)
+    }
+
+    @Test
+    fun webJsSecondPassCanEmitAfterLaterJsMatchLikeUpstream() {
+        val parsed = LegadoSourceRuleParser.splitSourceRule(
+            "@webjs:bravo<js>alpha</js>",
+        )
+        assertEquals(
+            listOf(LegadoRuleMode.DEFAULT, LegadoRuleMode.JS, LegadoRuleMode.WEB_JS),
+            parsed.map { it.mode },
+        )
+        assertEquals("@webjs:bravo", parsed[0].rawRule)
+        assertEquals("alpha", parsed[1].rawRule)
+        assertEquals("bravo<js>alpha</js>", parsed[2].rawRule)
+    }
+
+    @Test
+    fun emptyJsSegmentsAreRetainedAndWebJsRequiresFiveCharacters() {
+        val emptyScripts = LegadoSourceRuleParser.splitSourceRule("<js></js>@js:")
+        assertEquals(
+            listOf(LegadoRuleMode.JS, LegadoRuleMode.JS),
+            emptyScripts.map { it.mode },
+        )
+        assertEquals(listOf("", ""), emptyScripts.map { it.rawRule })
+
+        val belowThreshold = LegadoSourceRuleParser.splitSourceRule("@webjs:1234")
+        assertEquals(listOf(LegadoRuleMode.DEFAULT), belowThreshold.map { it.mode })
+        assertEquals("@webjs:1234", belowThreshold.single().rawRule)
+
+        val atThreshold = LegadoSourceRuleParser.splitSourceRule("@webjs:12345")
+        assertEquals(listOf(LegadoRuleMode.WEB_JS), atThreshold.map { it.mode })
+        assertEquals("12345", atThreshold.single().rawRule)
+    }
+
 }
