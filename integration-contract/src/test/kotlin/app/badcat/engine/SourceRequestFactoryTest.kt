@@ -492,4 +492,21 @@ class SourceRequestFactoryTest {
         assertEquals("request-header-value", request.headers["proxy"])
     }
 
+
+    @Test
+    fun nonUrlSourceKeyIsPreservedAsTheUpstreamCookieStoreNamespace() {
+        val synthetic = assertIs<EngineResult.Success<SourceHttpRequest>>(
+            SourceRequestFactory.create(
+                source().copy(id = "tts:voice-1"),
+                "https://reader.example/search",
+            ),
+        ).value
+        val ordinary = assertIs<EngineResult.Success<SourceHttpRequest>>(
+            SourceRequestFactory.create(source(), "https://reader.example/search"),
+        ).value
+
+        assertEquals("tts:voice-1", synthetic.cookieStoreKey)
+        assertEquals(null, ordinary.cookieStoreKey)
+    }
+
 }
