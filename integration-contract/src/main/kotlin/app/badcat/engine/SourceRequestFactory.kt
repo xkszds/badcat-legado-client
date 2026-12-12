@@ -1,7 +1,6 @@
 package app.badcat.engine
 
 import com.google.gson.JsonParser
-import java.net.URI
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
 /**
@@ -169,17 +168,16 @@ object SourceRequestFactory {
         val preparedUrl = prepared.url
         val preparedBody = prepared.body
 
-        val preparedUri = runCatching { URI(preparedUrl) }.getOrNull()
-        val validHttpUrl = preparedUri != null &&
-            preparedUri.scheme?.lowercase() in setOf("http", "https") &&
-            !preparedUri.host.isNullOrBlank() &&
-            preparedUri.rawUserInfo == null &&
-            preparedUri.port != 0 &&
-            preparedUri.port <= 65_535
-        if (!validHttpUrl) {
+        // OkHttp's URL parser is the transport capability gate. Validate a copy
+        // with legacy %uXXXX escapes masked as literal percent text: AnalyzeUrl's
+        // EncoderUtils.escape emits that non-RFC form and the actual request URL
+        // must remain unchanged until OkHttp canonicalizes it.
+        val validationUrl = preparedUrl.replace("%u", "%25u", ignoreCase = true)
+        val parsedHttpUrl = validationUrl.toHttpUrlOrNull()
+        if (parsedHttpUrl == null || parsedHttpUrl.scheme !in setOf("http", "https")) {
             return EngineResult.Failure(
                 EngineErrorCode.INVALID_SOURCE,
-                "Prepared request URL must remain an absolute HTTP(S) URL without embedded credentials",
+                "Prepared request URL must be an absolute HTTP(S) URL",
             )
         }
 
