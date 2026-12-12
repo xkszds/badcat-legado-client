@@ -101,9 +101,9 @@ class RuleExpressionTokenizerTest {
 
     @Test
     fun codeModeHonorsEscapedQuotesInsideJsonPathFilters() {
-        val expression = """$.items[?(@.name == 'a\\' && b')] && $.other"""
+        val expression = """$.items[?(@.name == 'a\' && b')] && $.other"""
         assertEquals(
-            listOf("""$.items[?(@.name == 'a\\' && b')]""", "$.other"),
+            listOf("""$.items[?(@.name == 'a\' && b')]""", "$.other"),
             RuleExpressionTokenizer.splitTopLevel(expression, "&&", codeMode = true),
         )
     }
