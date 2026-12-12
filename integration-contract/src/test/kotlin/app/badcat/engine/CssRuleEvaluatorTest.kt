@@ -311,9 +311,12 @@ class CssRuleEvaluatorTest {
     }
 
     @Test
-    fun rejectsUnsupportedSuffixAndMalformedSelector() {
-        val unsupported = CssRuleEvaluator.evaluate(document, "a.title@attr()")
-        assertIs<EngineResult.Failure>(unsupported)
+    fun treatsUnknownSuffixesAsLiteralAttributeNamesAndStillRejectsMalformedSelectors() {
+        val literalAttribute = CssRuleEvaluator.evaluate(document, "a.title@attr()")
+        assertEquals(
+            emptyList(),
+            assertIs<EngineResult.Success<List<String>>>(literalAttribute).value,
+        )
 
         val malformed = CssRuleEvaluator.evaluate(document, "a[")
         assertIs<EngineResult.Failure>(malformed)
