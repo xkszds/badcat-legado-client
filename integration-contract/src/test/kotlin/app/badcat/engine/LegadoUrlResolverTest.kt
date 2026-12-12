@@ -104,23 +104,39 @@ class LegadoUrlResolverTest {
     }
 
     @Test
-    fun rejectsBaseAndResolvedUrlsWithUnsafeSchemesOrCredentials() {
-        val invalidBases = listOf(
-            "file:///tmp/",
-            "https://user:password@example.com/",
-            "/relative/base/",
-        )
-        invalidBases.forEach { base ->
-            assertIs<EngineResult.Failure>(
-                LegadoUrlResolver.resolve(base, "search"),
-            )
-        }
+    fun resolvesUrlReferencesBeforeApplyingTheHttpTransportGate() {
+        val credentialed = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
+            LegadoUrlResolver.resolve(
+                "https://user:password@example.com/base/",
+                "../search",
+            ),
+        ).value
+        assertEquals("https://user:password@example.com/search", credentialed.url)
+        assertEquals("https://user:password@example.com", credentialed.baseUrl)
 
-        val credentialRedirect = LegadoUrlResolver.resolve(
-            "https://example.com/",
-            "https://user:password@other.example/search",
-        )
-        assertIs<EngineResult.Failure>(credentialRedirect)
+        val invalidBaseFallback = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
+            LegadoUrlResolver.resolve("/relative/base/", "search"),
+        ).value
+        assertEquals("search", invalidBaseFallback.url)
+
+        val javascript = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
+            LegadoUrlResolver.resolve("https://example.com/", "javascript:alert(1)"),
+        ).value
+        assertEquals("", javascript.url)
+    }
+
+    @Test
+    fun resolvesQueryOnlyAndFragmentOnlyReferencesLikeJavaUrl() {
+        val base = "https://example.com/books/page.html?old=1"
+        val query = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
+            LegadoUrlResolver.resolve(base, "?page=2"),
+        ).value
+        val fragment = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
+            LegadoUrlResolver.resolve(base, "#chapter-2"),
+        ).value
+
+        assertEquals("https://example.com/books/page.html?page=2", query.url)
+        assertEquals("https://example.com/books/page.html?old=1#chapter-2", fragment.url)
     }
 
     @Test
@@ -519,7 +535,11 @@ class LegadoUrlResolverTest {
         assertEquals(dataUri, resolved.urlForScript)
         assertEquals("image", resolved.type)
 
-        assertIs<EngineResult.Failure>(LegadoUrlResolver.resolve("https://example.com/", dataUri))
+        val withoutType = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
+            LegadoUrlResolver.resolve("https://example.com/", dataUri),
+        ).value
+        assertEquals(dataUri, withoutType.url)
+        assertEquals(null, withoutType.type)
     }
 
 
