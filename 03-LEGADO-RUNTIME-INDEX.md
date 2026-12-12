@@ -18,12 +18,13 @@
 
 ## 历史记录
 
-- 第三类登记范围：0001–1012。
+- 第三类登记范围：0001–1013。
 - 历史记录混合包含 Actions 运行、代码提交、测试和审计任务；纳入序号不是 Actions 次数，也不是通过数量。已取消的 Actions 运行不列入必读摘要。
 - 原四册逐条历史文件已删除，当前只保留简表；Git 历史仍保留删除前版本。
 
-## 当前最新登记：1012
+## 当前最新登记：1013
 
+- **1013（XPath scalar/list operators）：** scalar `getString` splits only `&&/||`; list `getStringList/getElements` additionally support `%%` interleave. Added scalar XPath helper and routed context/static URL scalar paths through it; list paths unchanged. Dispatcher88 tests,未执行。
 - **1012（JSON scalar getString operators）：** `getString` only splits `&&/||`; `%%` belongs to `getStringList/getList`. Added dedicated scalar JSON helper and routed context/static URL scalar paths through it; list path keeps interleave. Dispatcher87 tests,未执行。
 - **1011（AnalyzeByJsonPath innerRule getString）：** nested getString only splits `&&/||`, joins non-empty strings with newline, ignores `%%`; null→`"null"`, missing/empty leaves token unresolved and outer getStringList falls back to original rule. Added helper + codeMode brace protection; dispatcher85 tests,未执行。
 - **1010（AnalyzeByJsonPath result shapes）：** getStringList stringifies List items or wraps scalar/null/object; getList accepts only List and preserves null until final unwrap; getObject returns raw null/scalar/object. Adapter and SourceRule dispatcher match pinned upstream; added 2 tests, adapter8/dispatcher84，未执行。
