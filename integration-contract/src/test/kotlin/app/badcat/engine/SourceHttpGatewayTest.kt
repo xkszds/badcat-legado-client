@@ -538,4 +538,41 @@ class SourceHttpGatewayTest {
         assertEquals("transformed:<?xml version=\"1.0\"?><feed/>", response.body)
     }
 
+
+    @Test
+    fun gatewayAppliesSourceRateLimitAndMatchesTypeDataUriSkipRules() = kotlinx.coroutines.runBlocking {
+        val client = RecordingClient()
+        val calls = mutableListOf<String>()
+        val limiter = SourceRequestRateLimiter { sourceKey, rate ->
+            calls += "$sourceKey:$rate"
+        }
+        val gateway = SourceHttpGateway(client, requestRateLimiter = limiter)
+        val limitedSource = source().copy(concurrentRate = "2/100")
+
+        assertIs<EngineResult.Success<SourceHttpResponse>>(
+            gateway.execute(limitedSource, "/text"),
+        )
+        assertIs<EngineResult.Success<SourceHttpResponse>>(
+            gateway.execute(limitedSource, "/text-skip", skipRateLimit = true),
+        )
+        assertIs<EngineResult.Success<SourceHttpResponse>>(
+            gateway.execute(
+                limitedSource,
+                """/binary, {"type":"image"}""",
+                skipRateLimit = true,
+            ),
+        )
+        assertIs<EngineResult.Success<SourceHttpResponse>>(
+            gateway.execute(
+                limitedSource,
+                """data:image/png;base64,AAECAw==, {"type":"image"}""",
+            ),
+        )
+
+        assertEquals(
+            listOf("fixture-source:2/100", "fixture-source:2/100"),
+            calls,
+        )
+    }
+
 }
