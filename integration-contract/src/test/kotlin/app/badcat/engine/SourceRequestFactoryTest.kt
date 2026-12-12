@@ -260,7 +260,7 @@ class SourceRequestFactoryTest {
     }
 
     @Test
-    fun rejectsMalformedOrNullSourceHeaderValues() {
+    fun ignoresMalformedButRejectsNullSourceHeaderValues() {
         val malformed = SourceRequestFactory.create(
             source = source("not-json"),
             url = "https://reader.example/",
@@ -270,7 +270,7 @@ class SourceRequestFactoryTest {
             url = "https://reader.example/",
         )
 
-        assertIs<EngineResult.Failure>(malformed)
+        assertIs<EngineResult.Success<SourceHttpRequest>>(malformed)
         assertIs<EngineResult.Failure>(nullValue)
     }
 
@@ -589,6 +589,24 @@ class SourceRequestFactoryTest {
 
         assertEquals("https://reader.example/search?q=%u4e2d", request.url)
         assertEquals("escape", request.requestCharset)
+    }
+
+
+    @Test
+    fun sourceHeaderValuesUseBaseSourceStringDeserializerSemantics() {
+        val request = assertIs<EngineResult.Success<SourceHttpRequest>>(
+            SourceRequestFactory.create(
+                source(
+                    """{"X-Number":42,"X-Flag":true,"X-Object":{"nested":"value"},"X-Array":["one","two"]}""",
+                ),
+                "https://reader.example/search",
+            ),
+        ).value
+
+        assertEquals("42", request.headers["X-Number"])
+        assertEquals("true", request.headers["X-Flag"])
+        assertEquals("""{"nested":"value"}""", request.headers["X-Object"])
+        assertEquals("""["one","two"]""", request.headers["X-Array"])
     }
 
 
