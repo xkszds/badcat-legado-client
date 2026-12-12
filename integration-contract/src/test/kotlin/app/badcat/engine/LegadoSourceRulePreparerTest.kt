@@ -612,4 +612,70 @@ class LegadoSourceRulePreparerTest {
         )
     }
 
+
+    @Test
+    fun nestedAndPutRulesUseOriginalContentWhileInlineJsUsesCurrentStageContent() {
+        val nestedContents = mutableListOf<Any?>()
+        val inlineContents = mutableListOf<Any?>()
+        val context = object : Context() {
+            override fun evaluateNestedRule(rule: String, content: Any?): EngineResult<String> {
+                nestedContents += content
+                return EngineResult.Success(
+                    if (rule == "@XPath: //put") "put-value" else "nested-value",
+                )
+            }
+
+            override fun evaluateJavaScriptInterpolation(
+                script: String,
+                content: Any?,
+            ): EngineResult<Any?> {
+                inlineContents += content
+                return EngineResult.Success("js:$script")
+            }
+        }
+        val parsed = LegadoSourceRuleParser.parseSingle(
+            """@put:{"stored":"@XPath: //put"}{{@XPath: //nested}}-{{title}}""",
+        )
+
+        val prepared = assertIs<EngineResult.Success<PreparedLegadoSourceRule>>(
+            LegadoSourceRulePreparer.prepare(
+                parsed = parsed,
+                content = "current-stage-result",
+                context = context,
+                putContent = "original-AnalyzeRule-content",
+            ),
+        ).value
+
+        assertEquals(
+            listOf("original-AnalyzeRule-content", "original-AnalyzeRule-content"),
+            nestedContents,
+        )
+        assertEquals(listOf("current-stage-result"), inlineContents)
+        assertEquals("put-value", context.variables["stored"])
+        assertEquals("nested-value-js:title", prepared.expression)
+    }
+
+    @Test
+    fun nestedResultIsInsertedBeforeTheOuterReplacementRuns() {
+        val context = object : Context() {
+            override fun evaluateNestedRule(rule: String, content: Any?): EngineResult<String> =
+                EngineResult.Success("nested-final-after-its-own-replacement")
+        }
+        val parsed = LegadoSourceRuleParser.parseSingle(
+            """{{@XPath: //nested}}##nested-final-after-its-own-replacement##outer-final""",
+        )
+
+        val prepared = assertIs<EngineResult.Success<PreparedLegadoSourceRule>>(
+            LegadoSourceRulePreparer.prepare(parsed, "<root/>", context),
+        ).value
+
+        assertEquals("nested-final-after-its-own-replacement", prepared.expression)
+        assertEquals(
+            listOf("outer-final"),
+            assertIs<EngineResult.Success<List<String>>>(
+                prepared.applyReplacement(listOf("nested-final-after-its-own-replacement")),
+            ).value,
+        )
+    }
+
 }
