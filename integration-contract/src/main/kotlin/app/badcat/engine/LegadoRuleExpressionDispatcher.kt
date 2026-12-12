@@ -673,14 +673,17 @@ object LegadoRuleExpressionDispatcher {
             return unsupportedSourceRule("Typed collection stage currently accepts one SourceRule segment")
         }
         val root = segments.single()
-        // getElements does not call makeUpRule; retain raw SourceRule.rule for the mode.
-        when (val put = LegadoSourceRulePreparer.applyPutValues(root, document.body, context, contentIsJson)) {
+        // getElements starts from AnalyzeRule.content, which may be an explicitly
+        // classified Rhino NativeObject or Gson LinkedTreeMap rather than body text.
+        // It applies @put to that original payload but never calls makeUpRule.
+        val originalContent: Any? = document.initialPayload?.raw ?: document.body
+        when (val put = LegadoSourceRulePreparer.applyPutValues(root, originalContent, context, contentIsJson)) {
             is EngineResult.Failure -> return put
             is EngineResult.Success -> Unit
         }
 
         if (root.mode == LegadoRuleMode.REGEX) {
-            return when (val rows = LegadoRegexElementEvaluator.evaluateSourceRuleRows(document.body, root.rawRule)) {
+            return when (val rows = LegadoRegexElementEvaluator.evaluateSourceRuleRowsFromPayload(originalContent, root.rawRule)) {
                 is EngineResult.Failure -> rows
                 is EngineResult.Success -> EngineResult.Success(
                     LegadoCollectionStageValue.RegexCaptureRows(rows.value),
@@ -710,8 +713,8 @@ object LegadoRuleExpressionDispatcher {
         return when (val resolved = resolveStaticSourceRuleLeaf(root.rawRule, root.mode, contentIsJson)) {
             is EngineResult.Failure -> resolved
             is EngineResult.Success -> when (resolved.value.type) {
-                SelectorRuleType.CSS -> when (val nodes = CssRuleEvaluator.evaluateElementNodes(
-                    document,
+                SelectorRuleType.CSS -> when (val nodes = CssRuleEvaluator.evaluateElementNodesFromPayload(
+                    originalContent,
                     if (resolved.value.directCss) "@CSS: ${resolved.value.expression}" else resolved.value.expression,
                 )) {
                     is EngineResult.Failure -> nodes
@@ -719,8 +722,8 @@ object LegadoRuleExpressionDispatcher {
                         LegadoCollectionStageValue.CssElements(org.jsoup.select.Elements(nodes.value)),
                     )
                 }
-                SelectorRuleType.XPATH -> when (val nodes = XPathRuleEvaluator.evaluateNodes(
-                    document,
+                SelectorRuleType.XPATH -> when (val nodes = XPathRuleEvaluator.evaluateNodesFromPayload(
+                    originalContent,
                     resolved.value.expression,
                 )) {
                     is EngineResult.Failure -> nodes
@@ -728,8 +731,8 @@ object LegadoRuleExpressionDispatcher {
                         LegadoCollectionStageValue.XPathNodes(nodes.value),
                     )
                 }
-                SelectorRuleType.JSON_PATH -> when (val values = JsonPathRuleEvaluator.evaluateValues(
-                    document,
+                SelectorRuleType.JSON_PATH -> when (val values = JsonPathRuleEvaluator.evaluateSourceRuleValuesFromPayload(
+                    originalContent,
                     resolved.value.expression,
                 )) {
                     is EngineResult.Failure -> values
