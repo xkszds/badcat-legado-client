@@ -762,6 +762,44 @@ class OkHttpSourceRequestClientTest {
     }
 
     @Test
+    fun transparentGzipDecodingRetainsTheDecompressedResponseBytes() = runBlocking {
+        val payload = "猫".toByteArray(StandardCharsets.UTF_8)
+        val compressed = java.io.ByteArrayOutputStream().use { output ->
+            java.util.zip.GZIPOutputStream(output).use { gzip -> gzip.write(payload) }
+            output.toByteArray()
+        }
+        val server = ServerSocket(0)
+        val serverThread = thread(isDaemon = true) {
+            server.accept().use { socket ->
+                val reader = socket.getInputStream().bufferedReader(StandardCharsets.US_ASCII)
+                while (reader.readLine()?.isNotEmpty() == true) Unit
+                val headers = "HTTP/1.1 200 OK\\r\\nContent-Type: text/plain; charset=utf-8\\r\\nContent-Encoding: gzip\\r\\nContent-Length: ${compressed.size}\\r\\nConnection: close\\r\\n\\r\\n"
+                socket.getOutputStream().write(headers.toByteArray(StandardCharsets.US_ASCII))
+                socket.getOutputStream().write(compressed)
+                socket.getOutputStream().flush()
+            }
+        }
+        try {
+            val response = assertIs<EngineResult.Success<SourceHttpResponse>>(
+                OkHttpSourceRequestClient().execute(
+                    SourceHttpRequest(
+                        sourceId = "gzip-response-fixture",
+                        url = "http://127.0.0.1:${server.localPort}/gzip",
+                        useCookieJar = false,
+                    ),
+                ),
+            ).value
+            assertEquals("猫", response.body)
+            assertContentEquals(payload, response.bodyBytes)
+            assertEquals(null, response.headers["Content-Encoding"])
+            serverThread.join(2_000)
+        } finally {
+            server.close()
+            serverThread.join(1_000)
+        }
+    }
+
+    @Test
     fun ordinaryTextResponseKeepsDecodedTextAndOriginalBytes() = runBlocking {
         val payload = "猫".toByteArray(StandardCharsets.UTF_8)
         val server = ServerSocket(0)
