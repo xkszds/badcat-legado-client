@@ -59,10 +59,10 @@ data class SourceHttpResponse(
 )
 
 /**
- * Bounded subset of the pinned AnalyzeUrl data-URI fast path.
+ * Supported subset of the pinned AnalyzeUrl data-URI fast path.
  *
  * Upstream matches ^data:.*?;base64,(.*), then Android Base64.DEFAULT decodes
- * the captured payload without creating an HTTP request.
+ * the complete captured payload without creating an HTTP request or local size cap.
  */
 internal object LegadoBase64DataUri {
     private val pattern = Regex("^data:.*?;base64,(.*)")
