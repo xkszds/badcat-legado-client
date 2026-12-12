@@ -779,6 +779,7 @@ class LegadoRuleExpressionDispatcherTest {
     }
 
     private open class SourceRuleContext : LegadoSourceRuleContext {
+        override val sourceRuleParserSession = LegadoSourceRuleParser.Session()
         val variables = linkedMapOf<String, String>()
         val javascriptCalls = mutableListOf<Pair<String, String>>()
         val webJavaScriptCalls = mutableListOf<Pair<String, String>>()
@@ -1448,6 +1449,17 @@ class LegadoRuleExpressionDispatcherTest {
         assertEquals(
             listOf(listOf("123", "123")),
             assertIs<EngineResult.Success<List<Any>>>(collection).value,
+        )
+
+        // The same AnalyzeRule context keeps isRegex=true for later getString calls.
+        val inheritedString = LegadoRuleExpressionDispatcher.evaluateSourceRuleString(
+            document,
+            "@XPath: //div",
+            context,
+        )
+        assertEquals(
+            "@XPath: //div",
+            assertIs<EngineResult.Success<String>>(inheritedString).value,
         )
     }
 
