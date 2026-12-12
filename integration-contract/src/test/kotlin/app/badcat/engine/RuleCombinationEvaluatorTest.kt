@@ -134,4 +134,25 @@ class RuleCombinationEvaluatorTest {
         assertEquals(listOf("empty", "secondary", "third"), visited)
     }
 
+
+    @Test
+    fun emptyNestedBranchesMatchRuleAnalyzerEmptyResults() {
+        val visited = mutableListOf<String>()
+        val result = RuleCombinationEvaluator.evaluateNested("primary &&  || secondary") {
+            visited += it
+            fixture[it].orEmpty()
+        }
+        assertEquals(listOf("A", "B", "C"), result)
+        assertEquals(listOf("primary", "secondary"), visited)
+
+        val resultAware = RuleCombinationEvaluator.evaluateNestedResult("primary &&  || secondary") {
+            visited += it
+            EngineResult.Success(fixture[it].orEmpty())
+        }
+        assertEquals(
+            listOf("A", "B", "C"),
+            assertIs<EngineResult.Success<List<String>>>(resultAware).value,
+        )
+    }
+
 }
