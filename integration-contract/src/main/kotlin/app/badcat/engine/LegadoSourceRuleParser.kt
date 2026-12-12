@@ -65,6 +65,24 @@ object LegadoSourceRuleParser {
          */
         private val stringRuleCache = HashMap<String, List<ParsedLegadoSourceRule>>()
 
+        /**
+         * Mirrors AnalyzeRule.getOrCreateSingleSourceRule: this shares the exact
+         * same raw-text cache as getString/getStringList, but stores one SourceRule
+         * and only inserts while the shared map has fewer than 16 entries.
+         * Existing entries always win, even when they were split into many stages.
+         */
+        fun getOrCreateSingleSourceRule(
+            rule: String,
+            contentIsJson: Boolean = false,
+        ): List<ParsedLegadoSourceRule> {
+            stringRuleCache[rule]?.let { return it }
+            val parsed = listOf(LegadoSourceRuleParser.parseSingle(rule, contentIsJson))
+            if (stringRuleCache.size < 16) {
+                stringRuleCache[rule] = parsed
+            }
+            return parsed
+        }
+
         fun splitSourceRuleCacheString(
             rule: String?,
             contentIsJson: Boolean = false,
