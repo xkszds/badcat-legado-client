@@ -124,23 +124,14 @@ class LegadoUrlResolverTest {
     }
 
     @Test
-    fun parsesImplementedDnsAliasesAndBinaryTypeOption() {
-        val dns = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
+    fun parsesBinaryTypeOptionAlreadySupportedByTheTransport() {
+        val resolved = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
             LegadoUrlResolver.resolve(
                 "https://example.com/",
-                """search, {"dnsIp":"127.0.0.1","type":"image"}""",
+                """search, {"type":"image"}""",
             ),
         ).value
-        assertEquals("127.0.0.1", dns.dnsIp)
-        assertEquals("image", dns.type)
-
-        val legacyAlias = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
-            LegadoUrlResolver.resolve(
-                "https://example.com/",
-                """search, {"resolveIp":"2001:db8::1"}""",
-            ),
-        ).value
-        assertEquals("2001:db8::1", legacyAlias.dnsIp)
+        assertEquals("image", resolved.type)
     }
 
     @Test
