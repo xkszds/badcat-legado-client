@@ -4,6 +4,7 @@ import com.jayway.jsonpath.JsonPath
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 class LegadoJsonPathResultAdapterTest {
