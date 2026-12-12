@@ -4,7 +4,12 @@
 
 ## 快速状态摘要（每次先读本节；历史记录按需打开）
 
-- 当前主线：第 2 阶段 AnalyzeRule / AnalyzeUrl；第三类登记至 0967（0601–0967 共 367 条）。0963 对齐 JS/WebJS 双阶段扫描；0964 对齐 stringRuleCache；0965 对齐 nested SourceRule 缓存共用；0966 补齐缓存 SourceRule replacement 字段跨调用持久化；0967 核实 nested cache 同 key 对象身份与16项门槛。第一阶段正式验收已通过；第二阶段测试源码尚未执行，不能视为通过；生产 Rhino/WebView/BaseSource 仍延后至第三阶段。
+- 当前主线：第 2 阶段 AnalyzeRule / AnalyzeUrl；第三类登记至 0968（0601–0968 共 368 条）。0963 对齐 JS/WebJS 双阶段扫描；0964 对齐 stringRuleCache；0965 对齐 nested SourceRule 缓存共用；0966 补齐缓存 SourceRule replacement 字段跨调用持久化；0967 核实 nested cache 同 key 对象身份与16项门槛；0968 补 nested callback 对缓存 SourceRule 对象/多段列表的复用测试。第一阶段正式验收已通过；第二阶段测试源码尚未执行，不能视为通过；生产 Rhino/WebView/BaseSource 仍延后至第三阶段。
+
+## 2026-12-12 第二阶段 nested rule callback cache reuse（0968）
+
+- **0968（nested `{{rule}}` callback 与 cached SourceRule 对象复用）：** 新增两项 `LegadoSourceRulePreparerTest`：同一 Session 中重复执行嵌套 XPath rule 时，host callback 通过 `getOrCreateSingleSourceRule` 两次取得同一个 ParsedSourceRule 及同一 `executionState`；当原始规则已由 `splitSourceRuleCacheString` 缓存为多段时，nested callback 也返回并复用该既有多段列表，而不会改成单段。测试验证嵌套 callback 对缓存对象身份与模式序列的消费方式。`LegadoSourceRulePreparerTest` 19 项；未运行 Gradle/单测/CI。
+- **验证边界：** 已补 nested callback cache identity/multi-stage reuse 测试源码；未运行 Gradle/单测/CI/APK。未启动/取消 CI，未修改 workflow，未使用服务器；原版 APK/数据只读。
 
 ## 2026-12-12 第二阶段 nested SourceRule cache identity boundary（0967）
 
@@ -13,7 +18,7 @@
 
 ## 2026-12-12 第二阶段 cached SourceRule mutable replacement state（0966）
 
-- **0966（缓存 SourceRule 的 makeUpRule replacement 字段持久化）：** 为 `ParsedLegadoSourceRule` 增加 per-instance `LegadoSourceRuleExecutionState`，仅当同一缓存 parsed rule 被重复 prepare 时共享；`LegadoSourceRulePreparer` 按上游 `makeUpRule` 规则更新 `replaceRegex`/`replacement`，仅当新展开结果含相应 `##` 字段时赋值，不因后续缺少 suffix 而清空，`replaceFirst` 只会置 true、不自动复位。直接 `splitSourceRule` 生成的新对象仍拥有独立状态，因此不把 getString/getStringList 缓存副作用泄漏到 getElement/getElements/collection-root。新增 2 项 preparer 回归测试，覆盖动态结果先有后无 suffix 的 sticky 保留，以及先无后有 suffix 的字段更新。测试源码计数：parser 24、dispatcher 63、preparer 17、collection pipeline 24。未运行 Gradle/单测/CI，不能视为通过。
+- **0966（缓存 SourceRule 的 makeUpRule replacement 字段持久化）：** 为 `ParsedLegadoSourceRule` 增加 per-instance `LegadoSourceRuleExecutionState`，仅当同一缓存 parsed rule 被重复 prepare 时共享；`LegadoSourceRulePreparer` 按上游 `makeUpRule` 规则更新 `replaceRegex`/`replacement`，仅当新展开结果含相应 `##` 字段时赋值，不因后续缺少 suffix 而清空，`replaceFirst` 只会置 true、不自动复位。直接 `splitSourceRule` 生成的新对象仍拥有独立状态，因此不把 getString/getStringList 缓存副作用泄漏到 getElement/getElements/collection-root。新增 2 项 preparer 回归测试，覆盖动态结果先有后无 suffix 的 sticky 保留，以及先无后有 suffix 的字段更新。测试源码计数：parser 24、dispatcher 63、preparer 19、collection pipeline 24。未运行 Gradle/单测/CI，不能视为通过。
 - **验证边界：** 已修改 parser/preparer 实现与 2 项测试源码；未运行 Gradle/单测/CI/APK。未启动/取消 CI，未修改 workflow，未使用服务器；原版 APK/数据只读。
 
 ## 2026-12-12 第二阶段 cached SourceRule mutable replacement state audit（0965）
