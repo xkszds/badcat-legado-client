@@ -6,6 +6,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
+import org.jsoup.Jsoup
+import org.seimicrawler.xpath.JXDocument
 
 class LegadoRuleExpressionDispatcherTest {
 
@@ -3437,6 +3439,39 @@ class LegadoRuleExpressionDispatcherTest {
         )
         assertEquals(
             listOf("Alpha", "Beta"),
+            assertIs<EngineResult.Success<List<String>?>>(list).value,
+        )
+    }
+
+    @Test
+    fun xpathSourceRuleStagesPreserveNativeJxNodePayloadsFromJavaScript() {
+        val document = SourceDocument("https://reader.example/search", "<main/>")
+        val nativeNode = JXDocument.create(
+            Jsoup.parse("<main><article><h2>Native title</h2><a href='/chapter'>Read</a></article></main>"),
+        ).selN("//article")!!.single()
+        val context = object : SourceRuleContext() {
+            override fun evaluateJavaScriptResult(
+                script: String,
+                content: Any?,
+            ): EngineResult<Any?> =
+                if (script == "produceNode") EngineResult.Success(nativeNode)
+                else EngineResult.Success(null)
+        }
+
+        val scalar = LegadoRuleExpressionDispatcher.evaluateSourceRuleString(
+            document = document,
+            sourceRule = "<js>produceNode</js>@XPath: ./h2/text()",
+            context = context,
+        )
+        assertEquals("Native title", assertIs<EngineResult.Success<String>>(scalar).value)
+
+        val list = LegadoRuleExpressionDispatcher.evaluateSourceRuleStringList(
+            document = document,
+            sourceRule = "<js>produceNode</js>@XPath: ./a/@href",
+            context = context,
+        )
+        assertEquals(
+            listOf("/chapter"),
             assertIs<EngineResult.Success<List<String>?>>(list).value,
         )
     }
