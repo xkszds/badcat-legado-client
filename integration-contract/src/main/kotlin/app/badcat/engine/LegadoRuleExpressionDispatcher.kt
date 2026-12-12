@@ -270,7 +270,7 @@ object LegadoRuleExpressionDispatcher {
         val originalContent: Any? = document.initialPayload?.raw ?: document.body
         var current: Any? = originalContent
         for (segment in segments) {
-            val prepared = when (val result = LegadoSourceRulePreparer.prepare(parsed = segment, content = current, context = context, putContent = originalContent)) {
+            val prepared = when (val result = LegadoSourceRulePreparer.prepare(parsed = segment, content = current, context = context, putContent = originalContent, contentIsJson = contentIsJson)) {
                 is EngineResult.Failure -> return result
                 is EngineResult.Success -> result.value
             }
@@ -447,7 +447,7 @@ object LegadoRuleExpressionDispatcher {
         }
         val root = segments.single()
         // getElements does not call makeUpRule; retain raw SourceRule.rule for the mode.
-        when (val put = LegadoSourceRulePreparer.applyPutValues(root, document.body, context)) {
+        when (val put = LegadoSourceRulePreparer.applyPutValues(root, document.body, context, contentIsJson)) {
             is EngineResult.Failure -> return put
             is EngineResult.Success -> Unit
         }
@@ -573,7 +573,7 @@ object LegadoRuleExpressionDispatcher {
         }
         val root = segments.single()
         // getElements does not call makeUpRule; retain raw SourceRule.rule for the mode.
-        when (val put = LegadoSourceRulePreparer.applyPutValues(root, document.body, context)) {
+        when (val put = LegadoSourceRulePreparer.applyPutValues(root, document.body, context, contentIsJson)) {
             is EngineResult.Failure -> return put
             is EngineResult.Success -> Unit
         }
@@ -614,6 +614,7 @@ object LegadoRuleExpressionDispatcher {
         document: SourceDocument,
         sourceRule: String,
         context: LegadoSourceRuleContext,
+        contentIsJson: Boolean = false,
     ): EngineResult<List<List<String>>> {
         val segments = context.sourceRuleParserSession.splitSourceRule(
             sourceRule,
@@ -633,7 +634,7 @@ object LegadoRuleExpressionDispatcher {
                 "Regex capture rows require an all-in-one leading-colon SourceRule",
             )
         }
-        when (val put = LegadoSourceRulePreparer.applyPutValues(root, document.body, context)) {
+        when (val put = LegadoSourceRulePreparer.applyPutValues(root, document.body, context, contentIsJson)) {
             is EngineResult.Failure -> return put
             is EngineResult.Success -> Unit
         }
