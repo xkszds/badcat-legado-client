@@ -782,6 +782,9 @@ class LegadoRuleExpressionDispatcherTest {
         assertIs<EngineResult.Failure>(
             LegadoRuleExpressionDispatcher.evaluateSourceRuleElements(document, combined, context),
         )
+        assertIs<EngineResult.Failure>(
+            LegadoRuleExpressionDispatcher.evaluateSourceRuleElement(document, combined, context),
+        )
 
         // An outer @CSS declaration is consumed once and applies to every branch.
         val outerCss = LegadoRuleExpressionDispatcher.evaluateSourceRule(
