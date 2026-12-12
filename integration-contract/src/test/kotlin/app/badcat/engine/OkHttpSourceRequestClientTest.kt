@@ -739,7 +739,7 @@ class OkHttpSourceRequestClientTest {
     }
 
     @Test
-    fun proxyClientsAreIsolatedBySourceAndProxyConfiguration() {
+    fun proxyClientsAreSharedAcrossSourcesAndCookiePolicyLikeUpstream() {
         val transport = OkHttpSourceRequestClient()
         val firstProxy = LegadoProxyConfig(LegadoProxyProtocol.HTTP, "127.0.0.1", 8080)
         val secondProxy = LegadoProxyConfig(LegadoProxyProtocol.HTTP, "127.0.0.1", 8081)
@@ -763,10 +763,10 @@ class OkHttpSourceRequestClientTest {
                 proxy = firstProxy,
             ),
         )
-        assertEquals(true, first === firstAgain)
-        assertNotSame(first, otherSource)
+        assertTrue(first === firstAgain)
+        assertTrue(first === otherSource)
         assertNotSame(first, otherProxy)
-        assertNotSame(first, noCookieClient)
+        assertTrue(first === noCookieClient)
     }
 
     @Test
