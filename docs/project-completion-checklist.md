@@ -36,15 +36,6 @@
 - **验证边界：** 固定上游 `AnalyzeByXPath`、`AnalyzeRule.getString` 对照，GitHub 修改与回读；未运行 Gradle/单测/CI/APK，未启动/取消 CI，未修改 workflow，未使用服务器；原版 APK/数据只读。
 - **下一步：** 1014 核对 Default/CSS scalar `getString` 在无匹配时的 null/empty 中间值语义，以及后续 SourceRule 段是否应跳过；区分 URL `getString0` 的空字符串回退。
 
-## 2026-12-12 第二阶段 XPath mode getString/getStringList 运算符差异（1013）
-
-- **固定上游合同：** `AnalyzeByXPath.getString` 仅 `splitRule("&&", "||")`；`%%` 留在单条 XPath 表达式中。`getStringList/getElements` 才识别 `&&/||/%%`，其中 `%%` 按首个非空分支的结果行数交错；单个空选集返回空字符串，XPath 解析错误向上抛出。
-- **差异与修正：** 本地 scalar XPath 原先通过通用 `evaluateCombined` 支持 `%%`，与上游 getString 不同。现 `XPathRuleEvaluator.evaluateSourceRuleString` 使用专用 scalar helper，只分割 `&&/||`；context scalar 与 no-context static URL scalar XPath 入口均改用该 helper。`evaluateSourceRuleStringList` 仍保留 `%%`。URL scalar XPath 继续合并所有节点文本，不走 Default mode 的 getString0 首项逻辑。
-- **重叠修改收敛：** 同一任务的并行修改曾在 `XPathRuleEvaluator` 中产生两份同签名 scalar helper；已移除重复声明，保留当前主线中一份共享 context、递归 split 的实现，避免编译冲突。
-- **回归源码：** `xpathScalarGetStringExcludesPercentPercentButStringListInterleavesIt` 覆盖 scalar/list `%%`、scalar `&&/||` 与 context/static URL；`scalarUrlModeKeepsXPathGetStringJoiningInsteadOfDefaultGetString0` 与 `staticXPathUrlModeKeepsGetStringJoiningWithoutHostContext` 覆盖 URL scalar 多节点换行合并。`LegadoRuleExpressionDispatcherTest` 当前88项，未执行。
-- **验证边界：** 固定上游 `AnalyzeByXPath.getString/getStringList/getElements`、`RuleAnalyzer.splitRule` 与 JsoupXpath `JXDocument/JXNode` 返回合同对照；GitHub 回读；未运行 Gradle/单测/CI/APK，未启动/取消 CI，未修改 workflow，未使用服务器；原版 APK/数据只读。
-- **下一步：** 1014 核对 JSONPath `getStringList/getList` 组合分支的空值过滤、`||` 短路与 `%%` 交错基准行数，覆盖空 List、null 项、空分支和不同长度分支。
-
 ## 2026-12-12 第二阶段 JSON mode getString/getStringList 运算符差异（1012）
 
 - **固定上游合同：** `AnalyzeByJsonPath.getString` 只 `splitRule("&&", "||")`，`%%` 留在单条 JSONPath 文本中；`getStringList/getList` 才识别 `&&/||/%%`，其中 `%%` 交错结果。标量 `getString` 的单条 List 结果仍以换行合并；`||` 取首个非空字符串，`&&` 合并非空字符串。
