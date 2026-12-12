@@ -15,6 +15,7 @@
 ## 重要验证证据
 
 - **0980（AnalyzeUrl URL template dispatch）：** 固定上游 `AnalyzeUrl.replaceKeyPageJs()` 将所有 `{{...}}` 作为 JavaScript；`SourceHttpGateway` 已移除 JSONPath URL 开关，统一交由 JS evaluator。JSONPath/SourceRule 模板继续只用于非 URL 规则字段。Gateway 测试源码改为默认路径覆盖，未运行 Gradle/单测/CI。
+- **0980（AnalyzeUrl URL-template entry semantics）：** AnalyzeUrl gateway 的 {{...}} 默认按 JavaScript 处理，不再把 URL 字符串交给 JSONPath parser；search/explore/detail/TOC/content 均关闭 gateway JSONPath，AnalyzeRule parser source+runtime overload 保留 JSONPath 字段展开。新增1项 SourceHttpGatewayTest，当前24项，未执行。
 - **0979（AnalyzeUrl URL reference resolution parity）：** 按 pinned NetworkUtils.getAbsoluteURL/getBaseUrl 新增 java.net.URL reference resolver；source URL parsing 与 HTTP(S) transport gate 分离，transport gate 在脚本/编码后执行；按用户要求允许来源 URL userinfo，并记录凭据发送风险；外部不可信链接仍使用严格 WebUrlResolver。新增 address resolver 5 项、LegadoUrlResolver 38 项、SourceRequestFactory 33 项测试源码，均未执行。
 - **0978（AnalyzeUrl resolved baseUrl script lifecycle）：** AnalyzeUrl.analyzeUrl 更新 baseUrl 后执行 URL-option js；bodyJs 继续使用该 baseUrl。LegadoResolvedUrl 保留 resolved origin，gateway/Rhino bounded evaluator 新增 context-aware 调用；前置 @js/嵌入模板保留 source baseUrl。URL-option js 返回值不再 trim。新增2项回归测试源码，未执行。
 - **0977（AnalyzeUrl escape charset 与 query 单次编码）：** 固定上游确认 charset 只用于 query/form 编码；响应正文不使用 UrlOption.charset。允许精确小写 `escape`；resolver→factory 保留 raw-query absolute URL，并在 URL-option JS 后只编码一次。修正 DNS/type 已支持却仍断言 unsupported 的过时测试。Resolver 37 项、Factory 31 项测试源码，未执行。
