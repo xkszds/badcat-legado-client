@@ -2912,3 +2912,13 @@ Final source/test snapshot: exact-source `dbxsn.com` regression was added in com
 - Pinned entity/Gson sources are compiled through `:legado-runtime`, whose consumer rules are empty; the current app has no tracked app-level ProGuard file and does not enable minification. These are prospective Release/R8 risks, not proven current Debug failures.
 - Static source/tree/Gradle inspection only. No source/test/Gradle/consumer-rule/workflow/dependency/schema/UI changes, tests, dependency resolution, CI, build, APK, live-source or device execution.
 - Gate unchanged: Task 026 IN PROGRESS; Stage-0 NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED. See architecture audit §24.440 for exact blobs, callers, line ranges and limits.
+
+
+### 2026-12-12 — 用户明确要求：Legado 运行时不保留本地语义差异（§24.441）
+
+- 固定上游 SHA 330e606c4d57e08adc056ff8ab7a4132c784da9a 是所有书源运行行为的唯一标准；不再把本地更严格、更简单、更窄或更易编译的实现当作可接受的 intentional compatibility delta。
+- 逐项对齐上游 API/overload、Java 可见类型、返回对象、默认值/null、顺序/状态/异常、HTTP/redirect/TLS/Cookie、文件/压缩/字符集、缓存/变量、回调、协程/线程、取消和资源释放。
+- Android 平台适配只能放在 typed Host Port 后面，且对书源脚本可观察行为必须与上游等价。确实受平台/安全约束不能等价时，必须列为硬阻断并取得明确决策，不得静默替换后宣称兼容。
+- 已登记的已知差异包括 RhinoSourceFileHandle 对 java.io.File 的 ABI 收窄、文件根/临时目录所有权、压缩包限制与分派、RAR/7z 文件名字符集、HTTP/AnalyzeUrl 调用链及 host DTO/receiver 类型差异；清单尚不完整，须继续全量盘点。
+- 本项为 Task 026 下的文档/静态审计子任务；未修改生产/测试代码，未执行测试、Layer-1 CI、Layer-2、构建、APK、设备或真实书源验证。Stage-0 NOT ACCEPTED；Stage-1 NO-GO；Task 027 BLOCKED；完整上游兼容尚未成立。
+- 下一步仍是完成 resolved AAR/JAR/native/resource/license closure、typed file/archive Host Port 与 single-owner/transaction matrix，再作 Stage-0 GO/NO-GO；不得提前进行 Stage-1 实现。
