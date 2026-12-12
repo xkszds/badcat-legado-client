@@ -603,4 +603,32 @@ class LegadoUrlResolverTest {
         assertEquals("false", resolved.headers["X-Boolean"])
     }
 
+    @Test
+    fun stringFieldsUseGsonStringDeserializerForObjectAndArrayValues() {
+        val resolved = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
+            LegadoUrlResolver.resolve(
+                "https://example.com/",
+                """search, {"origin":{"region":"us"},"js":["return","url"]}""",
+            ),
+        ).value
+
+        assertEquals("""{"region":"us"}""", resolved.origin)
+        assertEquals("""["return","url"]""", resolved.js)
+    }
+
+    @Test
+    fun invalidLongTypedOptionIgnoresTheWholeUrlOptionObjectLikeGson() {
+        listOf(
+            """{"method":"POST","serverID":"not-a-number"}""",
+            """{"method":"POST","webViewDelayTime":{}}""",
+        ).forEach { options ->
+            val resolved = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
+                LegadoUrlResolver.resolve("https://example.com/", "/search, $options"),
+            ).value
+            assertEquals("GET", resolved.method, options)
+            assertEquals(null, resolved.serverId, options)
+        }
+    }
+
+
 }
