@@ -191,22 +191,42 @@ object JsonPathRuleEvaluator {
      * combination branches must be passed to JsonPath without another prefix parse.
      */
     fun evaluateSourceRule(document: SourceDocument, expression: String): EngineResult<List<String>> =
-        evaluateInternal(document, expression, allowRulePrefix = false)
+        evaluateSourceRuleFromPayload(document.body, expression)
+
+    /** Preserve the native object/list passed between AnalyzeRule SourceRule stages. */
+    fun evaluateSourceRuleFromPayload(payload: Any?, expression: String): EngineResult<List<String>> {
+        if (payload == null) {
+            return EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "JSONPath payload is null")
+        }
+        return evaluateInternal(payload, expression, allowRulePrefix = false)
+    }
 
     /**
      * AnalyzeRule.getString delegates JSON mode to AnalyzeByJsonPath.getString,
      * whose top-level operators are only && and || (unlike getStringList's %%).
      */
     fun evaluateSourceRuleString(document: SourceDocument, expression: String): EngineResult<String?> =
+        evaluateSourceRuleStringFromPayload(document.body, expression)
+
+    /** AnalyzeByJsonPath accepts native objects and lists, not only serialized JSON text. */
+    fun evaluateSourceRuleStringFromPayload(payload: Any?, expression: String): EngineResult<String?> =
         if (expression.isBlank()) {
             // Pinned AnalyzeByJsonPath.getString returns null before constructing RuleAnalyzer.
             EngineResult.Success(null)
+        } else if (payload == null) {
+            EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "JSONPath payload is null")
         } else {
-            EngineResult.Success(evaluateNestedGetString(document, expression))
+            EngineResult.Success(evaluateNestedGetString(payload, expression))
         }
 
     private fun evaluateInternal(
         document: SourceDocument,
+        expression: String,
+        allowRulePrefix: Boolean,
+    ): EngineResult<List<String>> = evaluateInternal(document.body, expression, allowRulePrefix)
+
+    private fun evaluateInternal(
+        payload: Any,
         expression: String,
         allowRulePrefix: Boolean,
     ): EngineResult<List<String>> {
@@ -216,7 +236,7 @@ object JsonPathRuleEvaluator {
         }
         return try {
             RuleCombinationEvaluator.evaluateNestedResult(rule, codeMode = true) { branch ->
-                evaluateScalarPath(document, branch, allowRulePrefix)
+                evaluateScalarPath(payload, branch, allowRulePrefix)
             }
         } catch (error: Exception) {
             EngineResult.Failure(
@@ -228,7 +248,7 @@ object JsonPathRuleEvaluator {
     }
 
     private fun evaluateScalarPath(
-        document: SourceDocument,
+        payload: Any,
         rawPath: String,
         allowRulePrefix: Boolean = true,
     ): EngineResult<List<String>> {
@@ -241,14 +261,14 @@ object JsonPathRuleEvaluator {
         if (path.isEmpty()) {
             return EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "JSONPath rule is blank")
         }
-        return when (val embedded = interpolateEmbeddedRules(document, path)) {
+        return when (val embedded = interpolateEmbeddedRules(payload, path)) {
             is EngineResult.Failure -> embedded
             is EngineResult.Success -> if (embedded.value != null) {
                 EngineResult.Success(listOf(embedded.value))
             } else if (allowRulePrefix) {
-                readScalarJsonPath(document, path)
+                readScalarJsonPath(payload, path)
             } else {
-                LegadoJsonPathResultAdapter.getStringList(document.body, path)
+                LegadoJsonPathResultAdapter.getStringList(payload, path)
             }
         }
     }
@@ -263,14 +283,14 @@ object JsonPathRuleEvaluator {
      * it supports only && and ||, joins non-empty branch strings with newlines,
      * and does not treat %% or an inner @Json: token as another SourceRule.
      */
-    private fun evaluateNestedGetString(document: SourceDocument, expression: String): String {
+    private fun evaluateNestedGetString(payload: Any, expression: String): String {
         val rule = expression.trim()
         if (rule.isEmpty()) return ""
         val split = splitNestedGetStringRule(rule)
         if (split.operator != null) {
             val values = ArrayList<String>()
             for (branch in split.rules) {
-                val value = evaluateNestedGetString(document, branch)
+                val value = evaluateNestedGetString(payload, branch)
                 if (value.isNotEmpty()) {
                     values += value
                     if (split.operator == "||") break
@@ -278,12 +298,12 @@ object JsonPathRuleEvaluator {
             }
             return values.joinToString("\n")
         }
-        val embedded = when (val result = interpolateEmbeddedRules(document, rule)) {
+        val embedded = when (val result = interpolateEmbeddedRules(payload, rule)) {
             is EngineResult.Failure -> null
             is EngineResult.Success -> result.value
         }
         if (embedded != null) return embedded
-        return when (val value = LegadoJsonPathResultAdapter.getString(document.body, rule)) {
+        return when (val value = LegadoJsonPathResultAdapter.getString(payload, rule)) {
             is EngineResult.Failure -> ""
             is EngineResult.Success -> value.value
         }
@@ -307,7 +327,7 @@ object JsonPathRuleEvaluator {
     }
 
     private fun interpolateEmbeddedRules(
-        document: SourceDocument,
+        payload: Any,
         expression: String,
     ): EngineResult<String?> {
         val marker = "{" + '$' + "."
@@ -321,7 +341,7 @@ object JsonPathRuleEvaluator {
             val close = findBalancedBraceEnd(expression, open)
             if (close < 0) break
             val nestedRule = expression.substring(open + 1, close)
-            val nested = evaluateNestedGetString(document, nestedRule)
+            val nested = evaluateNestedGetString(payload, nestedRule)
             if (nested.isNotEmpty()) {
                 output.append(expression.substring(startX, open))
                 output.append(nested)
@@ -365,14 +385,14 @@ object JsonPathRuleEvaluator {
     }
 
     private fun readScalarJsonPath(
-        document: SourceDocument,
+        payload: Any,
         path: String,
     ): EngineResult<List<String>> {
         if (!hasBalancedJsonPathDelimiters(path)) {
             return EngineResult.Failure(EngineErrorCode.PARSE, "Malformed JSONPath expression")
         }
         return try {
-            val result = JsonPath.compile(path).read<Any?>(document.body)
+            val result = JsonPath.compile(path).read<Any?>(payload)
             val values = when (result) {
                 null -> emptyList()
                 is Iterable<*> -> result.map { it.toString() }
