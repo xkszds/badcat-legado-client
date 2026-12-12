@@ -37,6 +37,7 @@
 
 ## 当前实施状态
 
+- **1028（AnalyzeByJSoup.getElements `||` selector failure 边界）：** 固定上游 CSS collection `getElements` 对 `||` 仅在前一分支成功但结果为空时继续 fallback；`temp.select`/ElementsSingle 抛出的 selector 解析错误会直接中止，不会被后续分支吞掉。发现共享 RuleCombinationEvaluator 的 result-aware `||` 默认把 Failure 当作可 fallback 分支，导致 CSS collection 错误地允许 malformed/unsupported selector 后继续。现新增 `failOnOrBranchError` 策略参数，CSS typed collection 路径启用 fail-fast；空结果分支仍允许 fallback，其他调用默认行为不变。回归测试覆盖 `div:unsupported-pseudo || div.book` 失败，以及 `div.missing || div.book` 成功 fallback。源码提交 b47eea5、724fb0c，测试提交 8be60a5；未执行 Gradle/测试/CI。
 - **1027（AnalyzeByJSoup.getElements @ 链与标量提取后缀边界）：** 固定上游 AnalyzeByJSoup.getElements 对非显式 @CSS: 规则按 @ 拆分，并对每一段递归执行元素选择；@text、@textNodes、@ownText、@html、@all、@href、@src、@tag、@attr(...) 是 scalar getStringList 的结果提取后缀，不会在 collection-root getElements 中被剥除。发现本地 CssRuleEvaluator.evaluateElementNodesFromRoot 错误把这些终段当成标量后缀并删除，导致集合结果错误保留父节点。已移除 isCollectionValueSuffix 特判，所有 @ 段均进入 collection selector chain；新增回归 collectionRootsTreatScalarExtractionSuffixesAsFurtherElementStages，覆盖 div.book@text 与 a.title@href 的上游空集合行为。scalar getStringList 提取行为不变。源码提交 1c9eaea，测试提交 813be76；未执行 Gradle/测试/CI。
 - **1026（AnalyzeRule getElement/getElementsRaw/getElements mode result shape 与 raw/final unwrap 分界）：固定上游矩阵：getElement 的 CSS→Jsoup Elements、XPath→List<JXNode>、JSON→getObject 原始值、JS→原始 Any、WebJS→Map/null、Regex→首个 capture row；getElementsRaw 的 CSS→Elements、XPath→JXNode 列表、JSON→getList 列表（非 List/读取失败为空）、JS→原始 Any、WebJS→Map 数组/null、Regex→capture rows。getElements 仅在最终阶段展开 List/Array/NativeArray，过滤 null 与 Scriptable.NOT_FOUND；标量/普通对象/null 返回空列表。当前 getElement typed dispatcher 已保留上述各模式原生形状；新增 LegadoCollectionPipelineEvaluator.evaluateRaw 作为多段 getElementsRaw 对应入口，返回最终 mode-native stage envelope，evaluate 统一调用 unwrapFinalValues 对应 getElements。发现旧 evaluateSourceRuleElements(context) 是有损 List<String> 投影而非 getElements 等价入口，且无法表达 initialPayload；现对 typed initialPayload fail-closed，要求使用 typed collection pipeline。新增3项 pipeline raw/final 边界测试、1项 getElement 六模式结果形状测试、1项 legacy projection 门禁测试；LegadoCollectionPipelineEvaluatorTest 40项、LegadoRuleExpressionTypedCollectionTest 11项，均未执行。未接第三阶段宿主 ABI。**
 
@@ -320,6 +321,6 @@
 - **验证边界：** 本次只读 main、历史提交 diff 与当前接口/实现；没有改产品代码、运行 Gradle/测试/CI、构建 APK 或使用服务器。0973 与 4.27.484 的相关新增测试目前都不能据此认定通过。
 
 ## 唯一下一步
-继续第 2 阶段，不进入 Rhino/BaseSource。1026 已核对固定上游六种模式的 getElement/getElementsRaw 返回形状与 getElements 最终 unwrap；新增 evaluateRaw typed envelope 对应 raw collection result，evaluate 负责最终 unwrap。旧 List<String> collection adapter 明确为有损兼容投影，遇到 typed initialPayload 直接 fail-closed。pipeline 测试源码40项、typed collection 测试源码11项，均未执行。下一步1028：核对 AnalyzeByJSoup getElements 中 @ 链与 &&/||/%% 组合、索引交互的剩余边界；只保留与固定上游对照后确认的缺口。
+继续第 2 阶段，不进入 Rhino/BaseSource。1026 已核对固定上游六种模式的 getElement/getElementsRaw 返回形状与 getElements 最终 unwrap；新增 evaluateRaw typed envelope 对应 raw collection result，evaluate 负责最终 unwrap。旧 List<String> collection adapter 明确为有损兼容投影，遇到 typed initialPayload 直接 fail-closed。pipeline 测试源码40项、typed collection 测试源码11项，均未执行。下一步1029：核对 AnalyzeByJSoup collection @ 链、组合运算与 ElementsSingle 索引的交互边界，排除 0948–0950、1027–1028 已覆盖项。
 
 第二阶段测试源码均未执行；源码数量不代表测试通过。不得启动 CI、构建 APK 或使用服务器；原版 APK 和数据保持只读。
