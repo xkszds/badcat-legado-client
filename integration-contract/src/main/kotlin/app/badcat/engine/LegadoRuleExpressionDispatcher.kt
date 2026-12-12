@@ -399,8 +399,8 @@ object LegadoRuleExpressionDispatcher {
                 // regex extraction belongs to getElements/getElement APIs.
                 LegadoRuleMode.REGEX -> EngineResult.Success(prepared.expression)
                 LegadoRuleMode.DEFAULT -> if (prepared.expression.isBlank()) {
-                    // AnalyzeByJSoup.getString delegates to getStringList and returns null for an empty list.
-                    EngineResult.Success(null)
+                    // getString() returns null for an empty list; URL getString0() returns "".
+                    EngineResult.Success(if (isUrl) "" else null)
                 } else {
                     val stageDocument = document.copy(body = current?.toString().orEmpty())
                     when (val selected = evaluateCombined(
