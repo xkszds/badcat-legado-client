@@ -25,6 +25,10 @@
 ## 当前最新登记：1017
 
 - **1017（scalar URL replacement/unescape order）：** Nested `getString` defaults `isUrl=false, unescape=true`; outer SourceRule replacement runs after mode evaluation, then outer final HTML4 unescape, then blank→baseUrl fallback or redirect-relative URL resolution. Current preparer/dispatcher/URL adapter match; added1 ordering regression; dispatcher95 tests,未执行。
+
+## 下一步（1018）
+
+继续第 2 阶段，核对 WebJS `getStringList` 的 Gson `List<String>` 解码、primitive/null 元素、非数组/解析失败时的 raw-string fallback，并确认最终 URL 列表字符串化与去重边界。当前 dispatcher 95 项测试源码均未执行；不将源码计数视为通过。
 - **1016（scalar URL mode null/empty）：** isUrl=true uses getString0 only for Default/CSS; XPath blank→empty at 1015 (fixed to null in 1016); XPath no-match→empty; JSON blank→null, missing→empty. JS null stops; JS/WebJS empty and Regex literal continue. Final HTML4 unescape precedes blank→baseUrl fallback or redirect-relative resolution. Fixed Default/CSS blank URL→empty, XPath blank→null and whitespace-only JSON→null; added2 dispatcher URL-mode tests, 94项，未执行。
 - **1015（scalar mode null/empty matrix）：** CSS no-match→null（URL getString0→empty string）；XPath no-node/JSON missing→empty string；XPath blank→empty at 1015 (fixed to null in 1016)/JSON blank rule→null、JSON null value→`"null"`；JS null stops later execution, empty string continues；WebJS empty string continues；Regex scalar is literal. Null still allows later @put/makeUpRule preparation but skips mode execution. Fixed blank JS/WebJS/Regex suffix dispatch and JSON empty-rule null. Added2 dispatcher tests, 92项，未执行。
 - **1014（Default/CSS scalar null result）：** Non-URL scalar `getString` now returns null for an empty CSS result list, so later selectors/scripts are skipped after the segment's prepare step; URL `getString0` still returns empty string and retains baseUrl fallback. Added1 dispatcher regression; 90项，未执行。
