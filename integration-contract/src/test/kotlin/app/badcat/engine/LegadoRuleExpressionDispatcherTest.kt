@@ -3166,4 +3166,50 @@ class LegadoRuleExpressionDispatcherTest {
         assertEquals(listOf("after-regex-url" to "literal-regex"), regexCalls)
     }
 
+    @Test
+    fun nestedGetStringUnescapesBeforeOuterReplacementAndFinalUrlResolution() {
+        val document = SourceDocument(
+            url = "https://reader.example/search/page",
+            body = "<main><span>nested rule</span></main>",
+        )
+        val nestedCalls = mutableListOf<Pair<String, Any?>>()
+        val scriptCalls = mutableListOf<Pair<String, Any?>>()
+        val context = object : SourceRuleContext() {
+            override fun evaluateNestedRule(rule: String, content: Any?): EngineResult<String> {
+                nestedCalls += rule to content
+                // Nested AnalyzeRule.getString defaults to unescape=true and isUrl=false.
+                return EngineResult.Success(
+                    LegadoAnalyzeRuleUrl.unescapeHtml4("\"../book?x=1&amp;lt;\""),
+                )
+            }
+
+            override fun evaluateJavaScriptResult(
+                script: String,
+                content: Any?,
+            ): EngineResult<Any?> {
+                scriptCalls += script to content
+                return EngineResult.Success(script.removeSurrounding("\""))
+            }
+        }
+
+        val result = LegadoRuleExpressionDispatcher.evaluateSourceRuleString(
+            document = document,
+            sourceRule = "<js>{{@XPath: //span}}</js>##&lt;##X",
+            context = context,
+            isUrl = true,
+            baseUrl = "https://reader.example/source/base",
+            redirectUrl = URL("https://reader.example/search/page"),
+        )
+
+        // Nested getString first turns &amp;lt; into &lt;. The outer replacement
+        // then matches &lt; before the final outer HTML4 unescape. Only after that
+        // final unescape is the remaining relative URL resolved against redirectUrl.
+        assertEquals(
+            "https://reader.example/book?x=1X",
+            assertIs<EngineResult.Success<String>>(result).value,
+        )
+        assertEquals(listOf("@XPath: //span" to document.body), nestedCalls)
+        assertEquals(listOf("\"../book?x=1&lt;\"" to document.body), scriptCalls)
+    }
+
 }
