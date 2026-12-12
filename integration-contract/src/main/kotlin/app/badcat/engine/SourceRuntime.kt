@@ -81,8 +81,9 @@ internal object LegadoBase64DataUri {
         require(value.startsWith("data:")) { "Expected a data URI" }
         val encoded = pattern.find(value)?.groupValues?.getOrNull(1)
             ?: throw IllegalArgumentException("Only base64 data URIs are supported")
-        // Upstream Base64.DEFAULT decodes the complete payload; MIME decoding
-        // accepts its line-wrapped whitespace without a local size cap.
+        // Android Base64.DEFAULT skips non-alphabet bytes and permits omitted
+        // padding; Java's MIME decoder matches those alphabet/padding rules.
+        // Keep the pinned dataUriRegex capture boundary (it is not DOT_MATCHES_ALL).
         val input = Base64.getMimeDecoder().wrap(encoded.byteInputStream(StandardCharsets.US_ASCII))
         return try {
             input.use { it.readBytes() }
