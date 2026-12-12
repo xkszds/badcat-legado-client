@@ -37,7 +37,7 @@ object LegadoRegexElementEvaluator {
         } catch (error: Exception) {
             return EngineResult.Failure(EngineErrorCode.PARSE, "Malformed regex collection rule", error)
         }
-        if (stages.size > MAX_STAGES || stages.any { it.isBlank() || it.length > MAX_PATTERN_CHARACTERS }) {
+        if (stages.size > MAX_STAGES || stages.any { (it.isBlank() && !allowEmptyPatterns) || it.length > MAX_PATTERN_CHARACTERS }) {
             return EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "Regex rule exceeds stage or pattern limits")
         }
 
@@ -113,8 +113,8 @@ object LegadoRegexElementEvaluator {
         if (rule.isEmpty()) {
             return EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "Legado regex collection rule is blank")
         }
-        val stages = rule.split("&&").map { it.trim() }.filter { it.isNotEmpty() }
-        return evaluateRowsWithStages(input, stages, timeoutMilliseconds)
+        val stages = rule.split("&&").map { it.trim() }
+        return evaluateRowsWithStages(input, stages, timeoutMilliseconds, allowEmptyPatterns = true)
     }
 
     /**
@@ -137,7 +137,7 @@ object LegadoRegexElementEvaluator {
     fun evaluateSourceRuleElementRow(payload: Any?, expression: String, timeoutMilliseconds: Long = DEFAULT_TIMEOUT_MILLISECONDS): EngineResult<List<String>?> {
         val rule = expression.trim()
         if (rule.isEmpty()) return EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "Legado regex element rule is blank")
-        val stages = rule.split("&&").map { it.trim() }.filter { it.isNotEmpty() }
+        val stages = rule.split("&&").map { it.trim() }
         if (stages.isEmpty() || stages.size > MAX_STAGES || stages.any { it.length > MAX_PATTERN_CHARACTERS }) {
             return EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "Regex element rule exceeds the configured stage or pattern limit")
         }
@@ -182,6 +182,7 @@ object LegadoRegexElementEvaluator {
         input: String,
         stages: List<String>,
         timeoutMilliseconds: Long,
+        allowEmptyPatterns: Boolean = false,
     ): EngineResult<List<List<String>>> {
         if (input.length > MAX_INPUT_CHARACTERS) {
             return EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "Regex input exceeds the configured limit")
