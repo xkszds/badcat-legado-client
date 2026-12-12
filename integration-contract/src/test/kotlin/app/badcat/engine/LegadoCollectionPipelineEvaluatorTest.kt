@@ -642,4 +642,19 @@ class LegadoCollectionPipelineEvaluatorTest {
         assertEquals("seed", context.variables["z"])
     }
 
+    @Test
+    fun collectionPutNullValueWritesEmptyStringLikeUpstreamGetString() {
+        val context = TestContext()
+        context.variables["empty"] = "previous"
+
+        val result = LegadoCollectionPipelineEvaluator.evaluate(
+            SourceDocument("https://example.test/books", "<main/>"),
+            """@put:{"empty":null}<js>null</js>""",
+            context,
+        )
+
+        assertEquals(emptyList(), assertIs<EngineResult.Success<List<Any>>>(result).value)
+        assertEquals("", context.variables["empty"])
+    }
+
 }
