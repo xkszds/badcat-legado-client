@@ -2795,4 +2795,188 @@ class LegadoRuleExpressionDispatcherTest {
         assertEquals(listOf("afterWebJs"), webContext.javascriptCalls.map { it.first })
     }
 
+    @Test
+    fun scalarModeNullAndEmptyResultsKeepTheirOwnNextStageSemantics() {
+        val document = SourceDocument(
+            "https://reader.example/",
+            """{"book":{"name":"Book"}}<main><p>Present</p></main>""",
+        )
+        val jsCalls = mutableListOf<Pair<String, Any?>>()
+        val webCalls = mutableListOf<Pair<String, Any?>>()
+        val nestedCalls = mutableListOf<Pair<String, Any?>>()
+        val puts = linkedMapOf<String, String>()
+        val context = object : SourceRuleContext() {
+            override fun getVariable(name: String) = puts[name].orEmpty()
+            override fun putVariable(name: String, value: String) {
+                puts[name] = value
+            }
+            override fun evaluateNestedRule(rule: String, content: Any?): EngineResult<String> {
+                nestedCalls += rule to content
+                return EngineResult.Success("stored")
+            }
+            override fun evaluateJavaScript(script: String, content: Any?): EngineResult<String> =
+                EngineResult.Success("legacy:$script")
+            override fun evaluateJavaScriptResult(script: String, content: Any?): EngineResult<Any?> {
+                jsCalls += script to content
+                return when (script) {
+                    "null-result" -> EngineResult.Success<Any?>(null)
+                    "empty-result" -> EngineResult.Success<Any?>("")
+                    else -> EngineResult.Success<Any?>("js:$script")
+                }
+            }
+            override fun evaluateWebJavaScript(script: String, content: Any?): EngineResult<String> {
+                webCalls += script to content
+                return EngineResult.Success("")
+            }
+        }
+
+        val css = LegadoRuleExpressionDispatcher.evaluateSourceRuleString(
+            document,
+            "@CSS: .missing@text<js>after-css</js>",
+            context,
+        )
+        assertEquals("", assertIs<EngineResult.Success<String>>(css).value)
+        assertEquals(emptyList(), jsCalls, "CSS getString with no matches produces a null intermediate")
+
+        val xpath = LegadoRuleExpressionDispatcher.evaluateSourceRuleString(
+            document,
+            "@XPath: //missing/text()<js>after-xpath</js>",
+            context,
+        )
+        assertEquals("js:after-xpath", assertIs<EngineResult.Success<String>>(xpath).value)
+        assertEquals("after-xpath", jsCalls.last().first, "XPath empty selection is an empty string, not null")
+
+        val json = LegadoRuleExpressionDispatcher.evaluateSourceRuleString(
+            SourceDocument("https://reader.example/data.json", """{"book":{"name":"Book"}}"""),
+            "@Json: $.missing<js>after-json</js>",
+            context,
+        )
+        assertEquals("js:after-json", assertIs<EngineResult.Success<String>>(json).value)
+        assertEquals("after-json", jsCalls.last().first, "JSONPath read failure becomes an empty string")
+
+        val jsNull = LegadoRuleExpressionDispatcher.evaluateSourceRuleString(
+            document,
+            "<js>null-result</js><js>after-js-null</js>",
+            context,
+        )
+        assertEquals("", assertIs<EngineResult.Success<String>>(jsNull).value)
+        assertEquals("null-result", jsCalls.last().first)
+        assertTrue(jsCalls.none { it.first == "after-js-null" }, "a raw JS null stops later mode execution")
+
+        val jsEmpty = LegadoRuleExpressionDispatcher.evaluateSourceRuleString(
+            document,
+            "<js>empty-result</js><js>after-js-empty</js>",
+            context,
+        )
+        assertEquals("js:after-js-empty", assertIs<EngineResult.Success<String>>(jsEmpty).value)
+        assertEquals("after-js-empty", jsCalls.last().first, "an empty JS string is not a null intermediate")
+
+        val webEmpty = LegadoRuleExpressionDispatcher.evaluateSourceRuleString(
+            document,
+            "@webjs:empty-result<js>after-web-empty</js>",
+            context,
+        )
+        assertEquals("js:after-web-empty", assertIs<EngineResult.Success<String>>(webEmpty).value)
+        assertEquals("empty-result", webCalls.last().first)
+        assertEquals("after-web-empty", jsCalls.last().first, "WebJS scalar output remains a string")
+
+        val regexContext = object : SourceRuleContext() {
+            override val sourceRuleParserSession = LegadoSourceRuleParser.Session(initialIsRegex = true)
+            override fun getVariable(name: String) = ""
+            override fun putVariable(name: String, value: String) = Unit
+            override fun evaluateNestedRule(rule: String, content: Any?) = EngineResult.Success(rule)
+            override fun evaluateJavaScript(script: String, content: Any?) = EngineResult.Success("regex-next:$content")
+        }
+        val regex = LegadoRuleExpressionDispatcher.evaluateSourceRuleString(
+            document,
+            "literal-regex<js>after-regex</js>",
+            regexContext,
+        )
+        assertEquals("regex-next:literal-regex", assertIs<EngineResult.Success<String>>(regex).value)
+
+        val nullPutCalls = mutableListOf<String>()
+        val nullPutContext = object : SourceRuleContext() {
+            override fun evaluateJavaScriptResult(script: String, content: Any?): EngineResult<Any?> {
+                nullPutCalls += script
+                return if (script == "null-result") EngineResult.Success<Any?>(null)
+                else EngineResult.Success<Any?>("unexpected")
+            }
+            override fun evaluateNestedRule(rule: String, content: Any?): EngineResult<String> {
+                nestedCalls += rule to content
+                return EngineResult.Success("put-value")
+            }
+        }
+        val nullWithPut = LegadoRuleExpressionDispatcher.evaluateSourceRuleString(
+            document,
+            """<js>null-result</js>@put:{"after":"page-rule"}<js>must-not-run</js>""",
+            nullPutContext,
+        )
+        assertEquals("", assertIs<EngineResult.Success<String>>(nullWithPut).value)
+        assertEquals(listOf("null-result"), nullPutCalls)
+        assertEquals("put-value", nullPutContext.getVariable("after"))
+        assertTrue(nestedCalls.any { it.first == "page-rule" }, "later @put still prepares after a null stage")
+    }
+
+    @Test
+    fun blankJsWebJsAndRegexRulesWithReplacementSkipModeExecution() {
+        val document = SourceDocument("https://reader.example/", "old")
+        val jsCalls = mutableListOf<String>()
+        val webCalls = mutableListOf<String>()
+        val jsContext = object : SourceRuleContext() {
+            override fun getVariable(name: String) = ""
+            override fun putVariable(name: String, value: String) = Unit
+            override fun evaluateNestedRule(rule: String, content: Any?) = EngineResult.Success(rule)
+            override fun evaluateJavaScript(script: String, content: Any?): EngineResult<String> {
+                jsCalls += script
+                return EngineResult.Success("script-ran")
+            }
+        }
+        val js = LegadoRuleExpressionDispatcher.evaluateSourceRuleString(
+            document,
+            "@js:##old##new",
+            jsContext,
+        )
+        assertEquals("new", assertIs<EngineResult.Success<String>>(js).value)
+        assertEquals(emptyList(), jsCalls)
+
+        val webContext = object : SourceRuleContext() {
+            override fun getVariable(name: String) = ""
+            override fun putVariable(name: String, value: String) = Unit
+            override fun evaluateNestedRule(rule: String, content: Any?) = EngineResult.Success(rule)
+            override fun evaluateJavaScript(script: String, content: Any?): EngineResult<String> {
+                jsCalls += script
+                return EngineResult.Success("script-ran")
+            }
+            override fun evaluateWebJavaScript(script: String, content: Any?): EngineResult<String> {
+                webCalls += script
+                return EngineResult.Success("web-ran")
+            }
+        }
+        val web = LegadoRuleExpressionDispatcher.evaluateSourceRuleString(
+            document,
+            "@webjs:##old##new",
+            webContext,
+        )
+        assertEquals("new", assertIs<EngineResult.Success<String>>(web).value)
+        assertEquals(emptyList(), webCalls)
+
+        val regexContext = object : SourceRuleContext() {
+            override val sourceRuleParserSession = LegadoSourceRuleParser.Session(initialIsRegex = true)
+            override fun getVariable(name: String) = ""
+            override fun putVariable(name: String, value: String) = Unit
+            override fun evaluateNestedRule(rule: String, content: Any?) = EngineResult.Success(rule)
+            override fun evaluateJavaScript(script: String, content: Any?): EngineResult<String> {
+                jsCalls += script
+                return EngineResult.Success("script-ran")
+            }
+        }
+        val regex = LegadoRuleExpressionDispatcher.evaluateSourceRuleString(
+            document,
+            "##old##new",
+            regexContext,
+        )
+        assertEquals("new", assertIs<EngineResult.Success<String>>(regex).value)
+        assertEquals(emptyList(), jsCalls)
+    }
+
 }
