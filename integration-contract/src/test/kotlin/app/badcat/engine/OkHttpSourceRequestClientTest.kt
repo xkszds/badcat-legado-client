@@ -110,6 +110,69 @@ class OkHttpSourceRequestClientTest {
     }
 
     @Test
+    fun requestMergesExplicitCookieWithDomainStoreAndRemovesInternalMarker() = runBlocking {
+        MemoryLegadoCookieStoreJar.clearForTests()
+        val jar = MemoryLegadoCookieStoreJar()
+        val url = "http://127.0.0.1/".toHttpUrl()
+        jar.saveFromResponse(
+            url,
+            listOf(
+                Cookie.Builder()
+                    .name("sid")
+                    .value("stored")
+                    .hostOnlyDomain("127.0.0.1")
+                    .build(),
+            ),
+        )
+
+        val server = ServerSocket(0)
+        server.soTimeout = 5_000
+        val receivedHeaders = AtomicReference<Map<String, String>>(emptyMap())
+        val serverThread = thread {
+            server.accept().use { socket ->
+                socket.soTimeout = 5_000
+                val reader = socket.getInputStream().bufferedReader(StandardCharsets.ISO_8859_1)
+                reader.readLine()
+                val headers = linkedMapOf<String, String>()
+                while (true) {
+                    val line = reader.readLine() ?: break
+                    if (line.isEmpty()) break
+                    val separator = line.indexOf(':')
+                    if (separator > 0) {
+                        headers[line.substring(0, separator).lowercase()] =
+                            line.substring(separator + 1).trim()
+                    }
+                }
+                receivedHeaders.set(headers)
+                socket.getOutputStream().write(
+                    "HTTP/1.1 200 OK\\r\\nContent-Length: 2\\r\\nConnection: close\\r\\n\\r\\nok"
+                        .toByteArray(StandardCharsets.ISO_8859_1),
+                )
+            }
+        }
+
+        try {
+            val result = OkHttpSourceRequestClient(
+                cookieJarProvider = { jar },
+            ).execute(
+                SourceHttpRequest(
+                    sourceId = "cookie-merge-fixture",
+                    url = "http://127.0.0.1:${server.localPort}/",
+                    headers = mapOf("Cookie" to "sid=explicit; keep=yes"),
+                    useCookieJar = true,
+                ),
+            )
+            assertIs<EngineResult.Success<SourceHttpResponse>>(result)
+            serverThread.join(5_000)
+            assertEquals("sid=stored; keep=yes", receivedHeaders.get()["cookie"])
+            assertTrue(!receivedHeaders.get().containsKey("cookiejar"))
+        } finally {
+            server.close()
+            serverThread.join(1_000)
+        }
+    }
+
+    @Test
     fun defaultTimeoutsBoundConnectReadAndWholeCall() {
         val client = OkHttpSourceRequestClient().clientFor(
             SourceHttpRequest(sourceId = "default-timeout-fixture", url = "https://reader.example/"),
