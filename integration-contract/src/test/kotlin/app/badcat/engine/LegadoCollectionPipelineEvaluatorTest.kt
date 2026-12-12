@@ -785,7 +785,7 @@ class LegadoCollectionPipelineEvaluatorTest {
             ): EngineResult<Any?> {
                 assertEquals("assertInitialPayload", script)
                 callbackContent = content
-                assertEquals("ready", variables["seen"])
+                assertEquals("nested:ready", variables["seen"])
                 return EngineResult.Success(
                     LegadoCollectionStageValue.JavaScriptValue(
                         listOf("kept", null, notFound),
