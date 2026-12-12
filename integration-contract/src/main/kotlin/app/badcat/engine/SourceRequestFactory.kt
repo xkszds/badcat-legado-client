@@ -93,7 +93,7 @@ object SourceRequestFactory {
                 "Timeout must be within the supported millisecond range",
             )
         }
-        if (requestCharset != null) {
+        if (!requestCharset.isNullOrEmpty() && requestCharset != "escape") {
             val validCharset = runCatching { java.nio.charset.Charset.forName(requestCharset) }.isSuccess
             if (!validCharset) {
                 return EngineResult.Failure(
