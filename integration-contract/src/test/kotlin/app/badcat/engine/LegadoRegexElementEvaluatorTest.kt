@@ -181,6 +181,11 @@ class LegadoRegexElementEvaluatorTest {
             LegadoRegexElementEvaluator.replaceSourceRule("x", "x", largeOutput),
         ).value
         assertEquals(largeOutput.length, replacedLargeOutput.length)
+
+        val replacedFirstLargeOutput = assertIs<EngineResult.Success<String>>(
+            LegadoRegexElementEvaluator.replaceSourceRule("x", "x", largeOutput, replaceFirst = true),
+        ).value
+        assertEquals(largeOutput.length, replacedFirstLargeOutput.length)
     }
 
     @Test
