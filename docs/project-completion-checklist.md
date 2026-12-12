@@ -20,6 +20,14 @@
 - **验证边界：** 固定上游 `AnalyzeRule.getString/getStringList/SourceRule` 对照与 GitHub 回读；未运行 Gradle/单测/CI/APK，未启动/取消 CI，未修改 workflow，未使用服务器；原版 APK/数据只读。
 - **下一步：** 1009 核对显式 `@Json:` 与 `contentIsJson` 在 scalar、collection 和组合分支中的优先级；以 pinned upstream 为准，覆盖 NativeObject/LinkedTreeMap shortcut 与普通 payload 的差异。
 
+## 2026-12-12 第二阶段 scalar SourceRule 各 mode null/empty 中间值矩阵（1015）
+
+- **固定上游合同：** `AnalyzeRule.getString` 在每段先执行 `putRule/makeUpRule`，再对当前 null 进行 gate；null 时跳过该段 mode dispatch 和 replacement，但后续段仍会 prepare。CSS `getString` 无匹配返回 null，URL `getString0` 无匹配返回空字符串；XPath 无节点返回空字符串；JSONPath missing path 返回空字符串、空规则返回 null、JSON null 值经 `toString()` 成为 `"null"`；JS 原生 null 保持 null，空字符串保持非 null；WebJS scalar 返回字符串，空字符串保持非 null；Regex scalar `getString` 返回规则字面值。
+- **发现与修正：** 当前 dispatcher 对空表达式且有 replacement suffix 的 JS/WebJS/Regex 仍调用 mode evaluator；固定上游在 `rule.isNotBlank() || replaceRegex.isEmpty()` 判断中会跳过 mode 执行，直接对上一阶段值应用 replacement。现将该 gate 提到 mode dispatch 之前，保留当前 native value，之后沿用统一 replacement。另修正 JSON mode 空表达式应返回 null，而非空字符串；XPath 空表达式保留空字符串路径。
+- **回归源码：** 新增 `scalarModeNullAndEmptyResultsKeepTheirOwnNextStageSemantics`，覆盖 CSS no-match、XPath no-node、JSON missing/null/empty-rule、JS null/empty、WebJS empty string、Regex literal mode，以及 null 后续段仍执行 `@put` 但不执行 JS；新增 `blankJsWebJsAndRegexRulesWithReplacementSkipModeExecution`，覆盖三种 mode 的空规则 suffix。`LegadoRuleExpressionDispatcherTest` 当前92项，未执行。
+- **验证边界：** 固定上游 `AnalyzeRule.getString`、`AnalyzeByJSoup`、`AnalyzeByXPath`、`AnalyzeByJSonPath`、`AnalyzeByRegex` 对照；GitHub 修改与回读。未运行 Gradle/单测/CI/APK，未启动/取消 CI，未修改 workflow，未使用服务器；原版 APK/数据只读。
+- **下一步：** 1016 对照 pinned AnalyzeRule，核对 `isUrl=true` 时各 mode 的 null/empty 中间值、后续段门禁与 baseUrl fallback/URL 绝对化顺序。
+
 ## 2026-12-12 第二阶段 Default/CSS scalar 空结果与后续 SourceRule 段门禁（1014）
 
 - **固定上游合同：** `AnalyzeByJSoup.getString` 调用 `getStringList`；列表为空时返回 null，列表非空时单项原样返回、多项以换行合并。`getString0` 则在列表为空时返回 `""`，否则取首项。AnalyzeRule 每段先执行 `makeUpRule`（含 @put/nested 插值），再检查当前 result 是否为 null；null 时跳过该段 selector/script/replacement，但后续段的 prepare 仍会发生。
