@@ -2732,4 +2732,67 @@ class LegadoRuleExpressionDispatcherTest {
         assertEquals(baseUrl, assertIs<EngineResult.Success<String>>(url).value)
     }
 
+    @Test
+    fun scalarModeEmptyAndNullResultsKeepModeSpecificNextStageGates() {
+        val html = SourceDocument(
+            url = "https://reader.example/modes",
+            body = "<main><p class='present'>Present</p></main>",
+        )
+
+        val xpathContext = SourceRuleContext()
+        val xpath = LegadoRuleExpressionDispatcher.evaluateSourceRuleString(
+            html,
+            "@XPath: //p[@class='missing']/text()<js>afterXPath</js>",
+            xpathContext,
+        )
+        assertEquals("js:afterXPath", assertIs<EngineResult.Success<String>>(xpath).value)
+        assertEquals(listOf("afterXPath"), xpathContext.javascriptCalls.map { it.first })
+
+        val jsonContext = SourceRuleContext()
+        val json = LegadoRuleExpressionDispatcher.evaluateSourceRuleString(
+            SourceDocument(
+                "https://reader.example/modes.json",
+                """{"present":"value"}""",
+                contentType = "application/json",
+            ),
+            "$.missing<js>afterJson</js>",
+            jsonContext,
+            contentIsJson = true,
+        )
+        assertEquals("js:afterJson", assertIs<EngineResult.Success<String>>(json).value)
+        assertEquals(listOf("afterJson"), jsonContext.javascriptCalls.map { it.first })
+
+        val jsCalls = mutableListOf<String>()
+        val nullJsContext = object : SourceRuleContext() {
+            override fun evaluateJavaScriptResult(
+                script: String,
+                content: Any?,
+            ): EngineResult<Any?> {
+                jsCalls += script
+                return EngineResult.Success(if (script == "returnNull") null else "unexpected")
+            }
+        }
+        val nullJs = LegadoRuleExpressionDispatcher.evaluateSourceRuleString(
+            html,
+            "<js>returnNull</js><js>mustNotRun</js>",
+            nullJsContext,
+        )
+        assertEquals("", assertIs<EngineResult.Success<String>>(nullJs).value)
+        assertEquals(listOf("returnNull"), jsCalls)
+
+        val webContext = object : SourceRuleContext() {
+            override fun evaluateWebJavaScript(
+                script: String,
+                content: Any?,
+            ): EngineResult<String> = EngineResult.Success("")
+        }
+        val web = LegadoRuleExpressionDispatcher.evaluateSourceRuleString(
+            html,
+            "@webjs:empty<js>afterWebJs</js>",
+            webContext,
+        )
+        assertEquals("js:afterWebJs", assertIs<EngineResult.Success<String>>(web).value)
+        assertEquals(listOf("afterWebJs"), webContext.javascriptCalls.map { it.first })
+    }
+
 }
