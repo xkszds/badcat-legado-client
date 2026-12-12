@@ -7,7 +7,7 @@ import kotlin.test.assertIs
 
 class LegadoCollectionPipelineEvaluatorTest {
 
-    private class TestContext : LegadoSourceRuleContext {
+    private open class TestContext : LegadoSourceRuleContext {
         val variables = linkedMapOf<String, String>()
         val nestedRuleInputs = mutableListOf<Any?>()
         val hostNativeArray = Any()
