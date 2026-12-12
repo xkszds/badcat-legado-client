@@ -420,7 +420,7 @@ class LegadoRuleExpressionDispatcherTest {
     }
 
     @Test
-    fun contextUrlListRunsPutSelectorReplacementAndFollowingJavaScriptBeforeResolving() {
+    fun contextUrlListRunsPutNestedRuleReplacementAndFollowingJavaScriptBeforeResolving() {
         val document = SourceDocument(
             url = "https://reader.example/search",
             body = """
