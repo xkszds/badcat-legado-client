@@ -880,11 +880,12 @@ object LegadoRuleExpressionDispatcher {
                 "Regex capture rows require an all-in-one leading-colon SourceRule",
             )
         }
-        when (val put = LegadoSourceRulePreparer.applyPutValues(root, document.body, context, contentIsJson)) {
+        val originalContent: Any? = document.initialPayload?.raw ?: document.body
+        when (val put = LegadoSourceRulePreparer.applyPutValues(root, originalContent, context, contentIsJson)) {
             is EngineResult.Failure -> return put
             is EngineResult.Success -> Unit
         }
-        return LegadoRegexElementEvaluator.evaluateSourceRuleRows(document.body, root.rawRule)
+        return LegadoRegexElementEvaluator.evaluateSourceRuleRowsFromPayload(originalContent, root.rawRule)
     }
 
     /**
