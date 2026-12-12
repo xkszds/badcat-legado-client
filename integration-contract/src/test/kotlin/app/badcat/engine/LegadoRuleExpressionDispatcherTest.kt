@@ -2708,6 +2708,20 @@ class LegadoRuleExpressionDispatcherTest {
         )
 
         val baseUrl = "https://reader.example/base/"
+        val urlModeContext = SourceRuleContext()
+        LegadoRuleExpressionDispatcher.evaluateSourceRuleString(
+            document,
+            "@CSS: .missing@text<js>shouldRun</js>",
+            urlModeContext,
+            isUrl = true,
+            baseUrl = baseUrl,
+        )
+        assertEquals(
+            listOf("shouldRun"),
+            urlModeContext.javascriptCalls.map { it.first },
+            "getString0 returns an empty string, not null, so URL-mode stages continue",
+        )
+
         val url = LegadoRuleExpressionDispatcher.evaluateSourceRuleUrl(
             document = document,
             sourceRule = "@CSS: .missing@text",
