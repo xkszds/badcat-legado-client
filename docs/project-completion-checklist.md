@@ -5,7 +5,7 @@
 ## 快速状态摘要（每次先读本节；历史记录按需打开）
 
 
-- **1050（AnalyzeRule 默认 CSS HTML 解析器上游语义）：** 固定上游 `AnalyzeByJSoup.parse(doc: Any)` 对普通 HTML 文本使用共享 `parseSourceHtml()`，将 HTML namespace 标签设为 self-closing；本地默认 Jsoup parser 此前忽略 `<a/>`，会改变 DOM 层级。现 CSS HTML 文本解析采用固定上游 `TagSet.Html + Parser.htmlParser().tagSet(tags)`，XML 仍走 XML parser，保留 baseUri。新增 JS→HTML string→CSS scalar/list 回归源码。生产 `5e56ccd6eadb0afaa7d9890d8a2f205f9e472f10`；测试 `ca0522b7f4168bfe471fe45ff6be419c40980a0e`。未运行测试/CI。
+- **1050（AnalyzeRule 默认 CSS HTML 解析器上游语义）：** 固定上游 `AnalyzeByJSoup.parse(doc: Any)` 对普通 HTML 文本使用共享 `parseSourceHtml()`，将 HTML namespace 标签设为 self-closing；本地默认 Jsoup parser 此前忽略 `<a/>`，会改变 DOM 层级。现 CSS HTML 文本解析采用固定上游 `TagSet.Html + Parser.htmlParser().tagSet(tags)`，XML 仍走 XML parser，保留 baseUri。新增 JS→HTML string→CSS scalar/list 回归源码。生产 `5e56ccd6eadb0afaa7d9890d8a2f205f9e472f10`、`48b941f8ea10ec543da75fb57f07b7756c25bf60`；测试 `ca0522b7f4168bfe471fe45ff6be419c40980a0e`。未运行测试/CI。
 
 - **1049（AnalyzeRule 默认 CSS 原生 DOM payload 传递）：** 固定上游对 Element 直接复用，对元素型 JXNode 使用 `asElement()`；本地 scalar/list 曾重建 DOM。现 CSS payload-aware 入口和 dispatcher 保留原生 Element/JXNode；新增 JS→JXNode→CSS 回归源码。生产 `4ab737882f39747388b5507eef203f3009effc1a`、`551eaad8a2eb5115cf25cbe4206a731223e174c3`；测试 `d80f753cedd36e3f005aaa4cfd264c80dfd9fe4f`。未运行测试/CI。
 
@@ -3483,6 +3483,6 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 - **固定上游合同：** `AnalyzeByJSoup.parse(doc: Any)` 对普通 HTML 文本调用共享 `parseSourceHtml()`；该 helper 将 HTML namespace 的标签设为 self-closing，以兼容书源中的 `<a/>` 等旧写法。XML 声明仍使用 XML parser；原生 Element/JXNode 继续直接复用。
 - **差异与修复：** 本地 CSS payload parser 此前对普通 HTML 使用默认 Jsoup HTML parser，忽略非 void 标签的 self-closing 标记，可能改变后续 CSS selector 的节点层级和文本归属。现 `CssRuleEvaluator.parsePayloadRoot()` 对 XML 保持 XML parser，对 HTML 使用与固定上游一致的 `TagSet.Html + Parser.htmlParser().tagSet(tags)`；保留本地 baseUri 行为。原生 Element/JXNode 路径不重建 DOM。
 - **回归源码：** 新增 JS 返回 `<a/>` HTML 字符串后进入默认 CSS scalar/list SourceRule 的测试，覆盖上游 self-closing 行为。
-- **提交：** 生产 `5e56ccd6eadb0afaa7d9890d8a2f205f9e472f10`；测试 `ca0522b7f4168bfe471fe45ff6be419c40980a0e`。
+- **提交：** 生产 `5e56ccd6eadb0afaa7d9890d8a2f205f9e472f10`、`48b941f8ea10ec543da75fb57f07b7756c25bf60`；测试 `ca0522b7f4168bfe471fe45ff6be419c40980a0e`。
 - **验证边界：** 固定上游源码对照与 GitHub main 回读完成；未运行 Gradle/测试/CI、未构建 APK、未使用服务器、未手动 dispatch/cancel CI；原版 APK/数据继续只读。此前 dispatcher 编译修复仍未验证。
 - **下一步：** 继续第二阶段 AnalyzeRule/AnalyzeUrl 其余确定性差异审计；不重复 1047–1050。
