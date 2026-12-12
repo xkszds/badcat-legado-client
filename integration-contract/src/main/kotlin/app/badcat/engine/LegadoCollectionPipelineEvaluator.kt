@@ -33,12 +33,10 @@ object LegadoCollectionPipelineEvaluator {
         var current: LegadoCollectionStageValue? = null
 
         for (stage in stages) {
-            if (stage.parts.any { it.kind != LegadoRulePartKind.LITERAL }) {
-                return unsupported("Collection-root does not expand @get, {{ }}, or capture-group tokens")
-            }
-            if (stage.hasReplacementSuffix) {
-                return unsupported("Collection-root does not execute replacement suffixes")
-            }
+            // getElements/getElement do not call SourceRule.makeUpRule().
+            // Therefore @get, {{ }}, $n and ##suffix remain in SourceRule.rule
+            // and are passed literally to the selected mode; only @put is split
+            // and executed by the collection path.
             when (val put = LegadoSourceRulePreparer.applyPutValues(stage, originalContent, context)) {
                 is EngineResult.Failure -> return put
                 is EngineResult.Success -> Unit
@@ -51,7 +49,7 @@ object LegadoCollectionPipelineEvaluator {
                 LegadoRuleMode.REGEX -> when (
                     val rows = LegadoRegexElementEvaluator.evaluateSourceRuleRowsFromPayload(
                         payload,
-                        stage.rule,
+                        stage.rawRule,
                     )
                 ) {
                     is EngineResult.Failure -> rows
@@ -61,7 +59,7 @@ object LegadoCollectionPipelineEvaluator {
                 }
 
                 LegadoRuleMode.JSON -> when (
-                    val values = JsonPathRuleEvaluator.evaluateValuesFromPayload(payload, stage.rule)
+                    val values = JsonPathRuleEvaluator.evaluateValuesFromPayload(payload, stage.rawRule)
                 ) {
                     is EngineResult.Failure -> values
                     is EngineResult.Success -> EngineResult.Success(
@@ -70,7 +68,7 @@ object LegadoCollectionPipelineEvaluator {
                 }
 
                 LegadoRuleMode.XPATH -> when (
-                    val nodes = XPathRuleEvaluator.evaluateNodesFromPayload(payload, stage.rule)
+                    val nodes = XPathRuleEvaluator.evaluateNodesFromPayload(payload, stage.rawRule)
                 ) {
                     is EngineResult.Failure -> nodes
                     is EngineResult.Success -> EngineResult.Success(
@@ -79,7 +77,7 @@ object LegadoCollectionPipelineEvaluator {
                 }
 
                 LegadoRuleMode.DEFAULT -> when (
-                    val nodes = CssRuleEvaluator.evaluateElementNodesFromPayload(payload, stage.rule)
+                    val nodes = CssRuleEvaluator.evaluateElementNodesFromPayload(payload, stage.rawRule)
                 ) {
                     is EngineResult.Failure -> nodes
                     is EngineResult.Success -> EngineResult.Success(
@@ -88,7 +86,7 @@ object LegadoCollectionPipelineEvaluator {
                 }
 
                 LegadoRuleMode.JS -> when (
-                    val value = context.evaluateJavaScriptValue(stage.rule, payload)
+                    val value = context.evaluateJavaScriptValue(stage.rawRule, payload)
                 ) {
                     is EngineResult.Failure -> value
                     is EngineResult.Success -> EngineResult.Success(
@@ -105,7 +103,7 @@ object LegadoCollectionPipelineEvaluator {
                 }
 
                 LegadoRuleMode.WEB_JS -> when (
-                    val values = context.evaluateWebJavaScriptObjects(stage.rule, payload)
+                    val values = context.evaluateWebJavaScriptObjects(stage.rawRule, payload)
                 ) {
                     is EngineResult.Failure -> values
                     is EngineResult.Success -> EngineResult.Success(
