@@ -844,4 +844,123 @@ class LegadoCollectionPipelineEvaluatorTest {
         )
     }
 
+
+    @Test
+    fun rawPipelineExposesModeNativeResultsBeforeGetElementsFinalUnwrap() {
+        val context = TestContext()
+
+        val css = assertIs<LegadoCollectionStageValue.CssElements>(
+            assertIs<EngineResult.Success<LegadoCollectionStageValue?>>(
+                LegadoCollectionPipelineEvaluator.evaluateRaw(
+                    SourceDocument("https://example.test/books", """<div class="book">One</div>"""),
+                    "@CSS: div.book",
+                    context,
+                ),
+            ).value,
+        )
+        assertIs<org.jsoup.select.Elements>(css.value)
+        assertEquals(listOf("One"), assertIs<EngineResult.Success<List<Any>>>(css.unwrapFinalValues()).value.map {
+            (it as org.jsoup.nodes.Element).text()
+        })
+
+        val xpath = assertIs<LegadoCollectionStageValue.XPathNodes>(
+            assertIs<EngineResult.Success<LegadoCollectionStageValue?>>(
+                LegadoCollectionPipelineEvaluator.evaluateRaw(
+                    SourceDocument("https://example.test/books", "<p>XPath</p>"),
+                    "@XPath: //p/text()",
+                    context,
+                ),
+            ).value,
+        )
+        assertEquals(listOf("XPath"), xpath.value.map { it.asString() })
+
+        val json = assertIs<LegadoCollectionStageValue.JsonValues>(
+            assertIs<EngineResult.Success<LegadoCollectionStageValue?>>(
+                LegadoCollectionPipelineEvaluator.evaluateRaw(
+                    SourceDocument("https://example.test/books", """{"items":[1,2]}"""),
+                    "$.items",
+                    context,
+                    contentIsJson = true,
+                ),
+            ).value,
+        )
+        assertEquals(listOf(1, 2), json.value)
+        assertEquals(listOf(1, 2), assertIs<EngineResult.Success<List<Any>>>(json.unwrapFinalValues()).value)
+
+        val regex = assertIs<LegadoCollectionStageValue.RegexCaptureRows>(
+            assertIs<EngineResult.Success<LegadoCollectionStageValue?>>(
+                LegadoCollectionPipelineEvaluator.evaluateRaw(
+                    SourceDocument("https://example.test/books", "Book 12"),
+                    """:Book (\\d+)""",
+                    context,
+                ),
+            ).value,
+        )
+        assertEquals(listOf(listOf("Book 12", "12")), regex.value)
+        assertEquals(listOf(listOf("Book 12", "12")), assertIs<EngineResult.Success<List<Any>>>(regex.unwrapFinalValues()).value)
+
+        val js = assertIs<LegadoCollectionStageValue.JavaScriptValue>(
+            assertIs<EngineResult.Success<LegadoCollectionStageValue?>>(
+                LegadoCollectionPipelineEvaluator.evaluateRaw(
+                    SourceDocument("https://example.test/books", "<main/>"),
+                    "<js>sharedList</js>",
+                    context,
+                ),
+            ).value,
+        )
+        assertSame(context.sharedJsCollection, js.value)
+        assertSame(context.sharedJsCollection, assertIs<EngineResult.Success<List<Any>>>(js.unwrapFinalValues()).value)
+
+        val webJs = assertIs<LegadoCollectionStageValue.WebJavaScriptObjects>(
+            assertIs<EngineResult.Success<LegadoCollectionStageValue?>>(
+                LegadoCollectionPipelineEvaluator.evaluateRaw(
+                    SourceDocument("https://example.test/books", "<main/>"),
+                    "@webjs:fetchBooks",
+                    context,
+                ),
+            ).value,
+        )
+        assertEquals("Web mapped", webJs.value?.single()?.get("title"))
+    }
+
+    @Test
+    fun rawPipelineKeepsScalarJavascriptRawWhileGetElementsUnwrapsItToEmpty() {
+        val context = object : TestContext() {
+            override fun evaluateJavaScriptValue(script: String, content: Any?): EngineResult<Any?> =
+                EngineResult.Success("scalar-result")
+        }
+        val document = SourceDocument("https://example.test/books", "<main/>")
+
+        val raw = assertIs<LegadoCollectionStageValue.JavaScriptValue>(
+            assertIs<EngineResult.Success<LegadoCollectionStageValue?>>(
+                LegadoCollectionPipelineEvaluator.evaluateRaw(document, "<js>scalar</js>", context),
+            ).value,
+        )
+        assertEquals("scalar-result", raw.value)
+        assertEquals(emptyList(), assertIs<EngineResult.Success<List<Any>>>(raw.unwrapFinalValues()).value)
+        assertEquals(
+            emptyList(),
+            assertIs<EngineResult.Success<List<Any>>>(
+                LegadoCollectionPipelineEvaluator.evaluate(document, "<js>scalar</js>", context),
+            ).value,
+        )
+    }
+
+    @Test
+    fun rawPipelineReturnsNullForNoStagesWhileGetElementsReturnsEmptyList() {
+        val document = SourceDocument("https://example.test/books", "<main/>")
+        assertEquals(
+            null,
+            assertIs<EngineResult.Success<LegadoCollectionStageValue?>>(
+                LegadoCollectionPipelineEvaluator.evaluateRaw(document, "", TestContext()),
+            ).value,
+        )
+        assertEquals(
+            emptyList(),
+            assertIs<EngineResult.Success<List<Any>>>(
+                LegadoCollectionPipelineEvaluator.evaluate(document, "", TestContext()),
+            ).value,
+        )
+    }
+
 }
