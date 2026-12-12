@@ -8,20 +8,20 @@ import java.net.URISyntaxException
 import java.net.URLDecoder
 import java.nio.charset.StandardCharsets
 
-internal enum class LegadoProxyProtocol(val proxyType: Proxy.Type) {
+enum class LegadoProxyProtocol(val proxyType: Proxy.Type) {
     HTTP(Proxy.Type.HTTP),
     SOCKS4(Proxy.Type.SOCKS),
     SOCKS5(Proxy.Type.SOCKS),
 }
 
-internal data class LegadoProxyCredentials(
+data class LegadoProxyCredentials(
     val username: String,
     val password: String,
 ) {
     override fun toString(): String = "LegadoProxyCredentials(***)"
 }
 
-internal data class LegadoProxyConfig(
+data class LegadoProxyConfig(
     val protocol: LegadoProxyProtocol,
     val host: String,
     val port: Int,
