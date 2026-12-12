@@ -193,6 +193,13 @@ object JsonPathRuleEvaluator {
     fun evaluateSourceRule(document: SourceDocument, expression: String): EngineResult<List<String>> =
         evaluateInternal(document, expression, allowRulePrefix = false)
 
+    /**
+     * AnalyzeRule.getString delegates JSON mode to AnalyzeByJsonPath.getString,
+     * whose top-level operators are only && and || (unlike getStringList's %%).
+     */
+    fun evaluateSourceRuleString(document: SourceDocument, expression: String): EngineResult<String> =
+        EngineResult.Success(evaluateNestedGetString(document, expression))
+
     private fun evaluateInternal(
         document: SourceDocument,
         expression: String,
