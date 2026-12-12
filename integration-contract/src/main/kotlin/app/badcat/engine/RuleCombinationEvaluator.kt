@@ -20,9 +20,10 @@ object RuleCombinationEvaluator {
      */
     fun <T> evaluateNested(
         expression: String,
+        codeMode: Boolean = false,
         evaluateRule: (String) -> List<T>,
     ): List<T> {
-        val split = RuleExpressionTokenizer.splitByFirstTopLevelOperator(expression)
+        val split = RuleExpressionTokenizer.splitByFirstTopLevelOperator(expression, codeMode = codeMode)
         if (split.operator == null) {
             val only = split.rules.single()
             return if (only.isEmpty()) emptyList() else evaluateRule(only)
@@ -31,7 +32,7 @@ object RuleCombinationEvaluator {
             // Fallback is intentionally lazy: once a branch produces values,
             // later branches must not run or turn a valid result into a failure.
             for (part in split.rules) {
-                val values = evaluateNested(part, evaluateRule)
+                val values = evaluateNested(part, codeMode, evaluateRule)
                 if (values.isNotEmpty()) return values
             }
             return emptyList()
@@ -56,9 +57,10 @@ object RuleCombinationEvaluator {
      */
     fun <T> evaluateNestedResult(
         expression: String,
+        codeMode: Boolean = false,
         evaluateRule: (String) -> EngineResult<List<T>>,
     ): EngineResult<List<T>> {
-        val split = RuleExpressionTokenizer.splitByFirstTopLevelOperator(expression)
+        val split = RuleExpressionTokenizer.splitByFirstTopLevelOperator(expression, codeMode = codeMode)
         if (split.operator == null) {
             val only = split.rules.single()
             return if (only.isEmpty()) EngineResult.Success(emptyList()) else evaluateRule(only)
@@ -67,7 +69,7 @@ object RuleCombinationEvaluator {
         if (split.operator == "||") {
             var firstFailure: EngineResult.Failure? = null
             for (part in split.rules) {
-                when (val result = evaluateNestedResult(part, evaluateRule)) {
+                when (val result = evaluateNestedResult(part, codeMode, evaluateRule)) {
                     is EngineResult.Failure -> if (firstFailure == null) firstFailure = result
                     is EngineResult.Success -> if (result.value.isNotEmpty()) return result
                 }
@@ -98,9 +100,10 @@ object RuleCombinationEvaluator {
 
     fun <T> evaluate(
         expression: String,
+        codeMode: Boolean = false,
         evaluateRule: (String) -> List<T>,
     ): List<T> {
-        val split = RuleExpressionTokenizer.splitByFirstTopLevelOperator(expression)
+        val split = RuleExpressionTokenizer.splitByFirstTopLevelOperator(expression, codeMode = codeMode)
         if (split.operator == null) {
             val only = split.rules.single()
             return if (only.isEmpty()) emptyList() else evaluateRule(only)
