@@ -30,7 +30,6 @@ internal object LegadoElementIndex {
             val body = if (exclude) raw.drop(1).trim() else raw
             val terms = parseTerms(body) ?: return null
             return ParsedRule(rule.substring(0, open).trim(), exclude, terms)
-                .takeIf { it.selector.isNotEmpty() }
         }
 
         // Legacy suffixes: selector.0, selector.-1, selector.1:4:2,
@@ -52,7 +51,7 @@ internal object LegadoElementIndex {
             selector = rule.substring(0, delimiter).trim(),
             exclude = exclude,
             terms = terms,
-        ).takeIf { it.selector.isNotEmpty() }
+        )
     }
 
     private fun parseTerms(value: String): List<IndexTerm>? {
