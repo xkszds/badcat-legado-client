@@ -21,6 +21,7 @@ import app.badcat.engine.SourceRequestClient
 import app.badcat.engine.SourceScriptRuntime
 import app.badcat.engine.SourceRequestFactory
 import app.badcat.engine.WebUrlResolver
+import io.legado.app.lib.icu4j.CharsetDetector
 
 /**
  * Builds the Android host's shared, multi-source reading-engine graph.
@@ -51,7 +52,7 @@ class BadcatReadingEngineFactory(
             },
             defaultUserAgentProvider = sourceHttpSettings::userAgent,
             responseCharsetDetector = { bytes ->
-                android.icu.text.CharsetDetector().setText(bytes).detect()?.name
+                CharsetDetector().setText(bytes).detect()?.name
             },
         )
         val durableRequestClient = SourceLoginSessionRequestClient(transport, loginSessionStore)
