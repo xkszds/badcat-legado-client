@@ -4,7 +4,7 @@
 
 ## 当前状态
 
-- 第三类登记至1005；当前开发仍处六阶段第2阶段 AnalyzeRule / AnalyzeUrl。1001 已确认 HTTP response body 读取期间具备取消和关闭路径；1002 已核对 XML prolog/bodyJs 分支及 metadata/bodyBytes 保留；1003 补齐普通文本 StrResponse.callTime；1004 补齐 isTest 普通文本异常响应与负 callTime 映射；1005 修正 AnalyzeRule 组合 branch 重新推断 selector mode 的上游差异。第二阶段新增测试源码尚未执行，不视为通过。
+- 第三类登记至1006；当前开发仍处六阶段第2阶段 AnalyzeRule / AnalyzeUrl。1001 已确认 HTTP response body 读取期间具备取消和关闭路径；1002 已核对 XML prolog/bodyJs 分支及 metadata/bodyBytes 保留；1003 补齐普通文本 StrResponse.callTime；1004 补齐 isTest 普通文本异常响应与负 callTime 映射；1005 修正 AnalyzeRule 组合 branch 重新推断 selector mode 的上游差异；1006 对齐外层 `@CSS:` 前缀在 scalar/collection/typed object getElements 的行为。第二阶段新增测试源码尚未执行，不视为通过。
 
 ## 覆盖范围
 
@@ -18,6 +18,7 @@
 
 ## 重要验证证据
 
+- **1006（AnalyzeByJSoup outer @CSS prefix）：** 固定上游只在外层 SourceRule 构造时识别 `@CSS:`；内层裸 `@CSS:` 不会重新声明模式。更新 scalar、collection、typed object getElements 与 getElement 分支；dispatcher 测试源码81项，未执行；无新增 Actions 验证。
 - **1005（AnalyzeRule combined branch mode）：** 外层 SourceRule 决定 selector mode，inner combination branch 由同一 mode engine 解释。修正 branch 重新 `parseSingle()` 导致 CSS `/`/`# 第三类 Legado Runtime 验证简表
 
 > 只保留第三类覆盖范围、重要验证证据和当前状态；不维护逐 CI 流水账。登记序号不等于 Actions 次数或通过数量。
