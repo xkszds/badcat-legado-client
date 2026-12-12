@@ -382,26 +382,45 @@ object LegadoRuleExpressionDispatcher {
                         )
                     } else {
                         val stageDocument = document.copy(body = current?.toString().orEmpty())
-                        when (val selected = evaluateCombined(
-                            prepared.expression,
-                            allowLeadingColonRegex = false,
-                            codeMode = prepared.mode == LegadoRuleMode.JSON,
-                        ) { branch ->
-                            evaluateSourceRuleScalarBranch(
-                                stageDocument,
-                                branch,
-                                prepared.mode,
-                                contentIsJson,
-                            )
-                        }) {
-                            is EngineResult.Failure -> selected
-                            is EngineResult.Success -> EngineResult.Success(
-                                if (isUrl && prepared.mode == LegadoRuleMode.DEFAULT) {
-                                    selected.value.firstOrNull().orEmpty()
-                                } else {
-                                    selected.value.joinToString("\n")
-                                },
-                            )
+                        when (prepared.mode) {
+                            LegadoRuleMode.JSON -> when (
+                                val selected = JsonPathRuleEvaluator.evaluateSourceRuleString(
+                                    stageDocument,
+                                    prepared.expression,
+                                )
+                            ) {
+                                is EngineResult.Failure -> selected
+                                is EngineResult.Success -> EngineResult.Success(selected.value as Any?)
+                            }
+                            LegadoRuleMode.XPATH -> when (
+                                val selected = XPathRuleEvaluator.evaluateSourceRuleString(
+                                    stageDocument,
+                                    prepared.expression,
+                                )
+                            ) {
+                                is EngineResult.Failure -> selected
+                                is EngineResult.Success -> EngineResult.Success(selected.value as Any?)
+                            }
+                            else -> when (val selected = evaluateCombined(
+                                prepared.expression,
+                                allowLeadingColonRegex = false,
+                            ) { branch ->
+                                evaluateSourceRuleScalarBranch(
+                                    stageDocument,
+                                    branch,
+                                    prepared.mode,
+                                    contentIsJson,
+                                )
+                            }) {
+                                is EngineResult.Failure -> selected
+                                is EngineResult.Success -> EngineResult.Success(
+                                    if (isUrl && prepared.mode == LegadoRuleMode.DEFAULT) {
+                                        selected.value.firstOrNull().orEmpty()
+                                    } else {
+                                        selected.value.joinToString("\n")
+                                    },
+                                )
+                            }
                         }
                     }
                 }
