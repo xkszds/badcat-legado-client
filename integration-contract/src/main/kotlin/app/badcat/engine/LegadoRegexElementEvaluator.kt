@@ -2,6 +2,9 @@ package app.badcat.engine
 
 import java.util.regex.Pattern
 
+/** Pinned AnalyzeByRegex.getElement uses !! for an unmatched optional capture. */
+internal class LegadoUpstreamNullCaptureException(message: String) : NullPointerException(message)
+
 /**
  * Bounded port of Legado AnalyzeByRegex.getElements for all-in-one collection
  * rules. Regex is available only for element collections, not guessed for scalar
@@ -163,7 +166,7 @@ object LegadoRegexElementEvaluator {
                     if (!matcher.find()) return EngineResult.Success(null)
                     val row = ArrayList<String>(matcher.groupCount() + 1)
                     for (groupIndex in 0..matcher.groupCount()) {
-                        val value = matcher.group(groupIndex) ?: return EngineResult.Failure(EngineErrorCode.PARSE, "AnalyzeByRegex.getElement capture group $groupIndex was null")
+                        val value = matcher.group(groupIndex) ?: throw LegadoUpstreamNullCaptureException("AnalyzeByRegex.getElement capture group $groupIndex was null")
                         row += value
                     }
                     if (row.sumOf { it.length.toLong() } > MAX_OUTPUT_CHARACTERS) return EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "Regex element capture output exceeds the configured limit")
@@ -182,6 +185,8 @@ object LegadoRegexElementEvaluator {
             EngineResult.Success(null)
         } catch (timeout: RegexDeadlineExceeded) {
             EngineResult.Failure(EngineErrorCode.RULE_TIMEOUT, "Legado regex element rule exceeded its time budget", timeout)
+        } catch (error: LegadoUpstreamNullCaptureException) {
+            throw error
         } catch (error: Exception) {
             EngineResult.Failure(EngineErrorCode.PARSE, "Legado regex element rule could not be evaluated", error)
         }
