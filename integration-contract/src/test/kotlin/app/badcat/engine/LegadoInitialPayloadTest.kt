@@ -188,13 +188,21 @@ class LegadoInitialPayloadTest {
         )
         val context = RecordingContext()
 
-        val result = LegadoInitialPayloadEvaluator.evaluateList(
-            SourceDocument("https://reader.example/", "ignored", initialPayload = payload),
-            "items<js>second()</js>",
-            context,
+        val result = LegadoRuleExpressionDispatcher.evaluateSourceRuleUrls(
+            document = SourceDocument(
+                "https://reader.example/catalog/",
+                "ignored",
+                initialPayload = payload,
+            ),
+            sourceRule = "items<js>second()</js>",
+            context = context,
+            redirectUrl = java.net.URL("https://reader.example/catalog/list"),
         )
 
-        assertEquals(listOf("first"), assertIs<EngineResult.Success<List<String>?>>(result).value)
+        assertEquals(
+            listOf("https://reader.example/first"),
+            assertIs<EngineResult.Success<List<String>?>>(result).value,
+        )
         assertEquals(1, propertyLookups)
         assertEquals(emptyList(), context.jsScripts)
     }
