@@ -2156,4 +2156,99 @@ class LegadoRuleExpressionDispatcherTest {
     }
 
 
+
+    @Test
+    fun forcedDefaultCssModeSurvivesOuterAndInnerCombinedBranches() {
+        val document = SourceDocument(
+            url = "https://reader.example/catalog",
+            body = """
+                <main>
+                  <div class="book">Alpha</div>
+                  <div class="book">Beta</div>
+                </main>
+            """.trimIndent(),
+        )
+
+        // The outer @@ declaration must override JSON content mode and remain
+        // the single mode decision for every scalar combination branch.
+        val outerScalar = LegadoRuleExpressionDispatcher.evaluateSourceRule(
+            document,
+            "@@div.missing@text || div.book@text",
+            contentIsJson = true,
+        )
+        assertEquals(
+            listOf("Alpha", "Beta"),
+            assertIs<EngineResult.Success<List<String>>>(outerScalar).value,
+        )
+
+        val outerContextScalar = LegadoRuleExpressionDispatcher.evaluateSourceRuleStringList(
+            document,
+            "@@div.missing@text || div.book@text",
+            SourceRuleContext(),
+            contentIsJson = true,
+        )
+        assertEquals(
+            listOf("Alpha", "Beta"),
+            assertIs<EngineResult.Success<List<String>?>>(outerContextScalar).value,
+        )
+
+        val outerCollection = LegadoRuleExpressionDispatcher.evaluateSourceRuleElements(
+            document,
+            "@@div.missing || div.book",
+            contentIsJson = true,
+        )
+        assertEquals(
+            listOf("<div class=\"book\">Alpha</div>", "<div class=\"book\">Beta</div>"),
+            assertIs<EngineResult.Success<List<String>>>(outerCollection).value,
+        )
+
+        val outerPipeline = LegadoRuleExpressionDispatcher.evaluateSourceRuleCollectionPipeline(
+            document,
+            "@@div.missing || div.book",
+            SourceRuleContext(),
+            contentIsJson = true,
+        )
+        assertEquals(
+            listOf("Alpha", "Beta"),
+            assertIs<EngineResult.Success<List<Any>>>(outerPipeline).value.map {
+                (it as org.jsoup.nodes.Element).text()
+            },
+        )
+
+        // A branch-local @@ is only a RuleAnalyzer root marker; it does not
+        // create a second mode declaration, and is trimmed before CSS dispatch.
+        val innerScalar = LegadoRuleExpressionDispatcher.evaluateSourceRule(
+            document,
+            "div.missing@text || @@div.book@text",
+        )
+        assertEquals(
+            listOf("Alpha", "Beta"),
+            assertIs<EngineResult.Success<List<String>>>(innerScalar).value,
+        )
+
+        val innerCollection = LegadoRuleExpressionDispatcher.evaluateSourceRuleCollectionPipeline(
+            document,
+            "div.missing || @@div.book",
+            SourceRuleContext(),
+        )
+        assertEquals(
+            listOf("Alpha", "Beta"),
+            assertIs<EngineResult.Success<List<Any>>>(innerCollection).value.map {
+                (it as org.jsoup.nodes.Element).text()
+            },
+        )
+
+        val innerElement = LegadoRuleExpressionDispatcher.evaluateSourceRuleElement(
+            document,
+            "div.missing || @@div.book",
+            SourceRuleContext(),
+        )
+        assertEquals(
+            listOf("Alpha", "Beta"),
+            assertIs<org.jsoup.select.Elements>(
+                assertIs<EngineResult.Success<Any?>>(innerElement).value,
+            ).map { it.text() },
+        )
+    }
+
 }
