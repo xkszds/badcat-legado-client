@@ -961,80 +961,45 @@ object LegadoRuleExpressionDispatcher {
                 "Legado collection rule is blank",
             )
         }
-        val split = try {
-            RuleExpressionTokenizer.splitByFirstTopLevelOperator(
-                normalized,
+        return try {
+            RuleCombinationEvaluator.evaluateNestedResult(
+                expression = normalized,
                 allowLeadingColonRegex = true,
-            )
+            ) { rawLeaf ->
+                val leaf = rawLeaf.trim()
+                when {
+                    leaf.startsWith("@regex:", ignoreCase = true) ->
+                        LegadoRegexElementEvaluator.evaluate(document.body, leaf.substringAfter(':'))
+                    leaf.startsWith(":") ->
+                        LegadoRegexElementEvaluator.evaluate(document.body, leaf.substring(1))
+                    else -> {
+                        val selectorResult = when (val resolved = resolve(leaf)) {
+                            is EngineResult.Failure -> resolved
+                            is EngineResult.Success -> when (resolved.value.type) {
+                                SelectorRuleType.CSS -> CssRuleEvaluator.evaluateElements(document, resolved.value.expression)
+                                SelectorRuleType.XPATH -> XPathRuleEvaluator.evaluateElements(document, resolved.value.expression)
+                                SelectorRuleType.JSON_PATH -> JsonPathRuleEvaluator.evaluateElements(document, resolved.value.expression)
+                            }
+                        }
+                        // In a mixed rule whose root explicitly opts into regex,
+                        // later unprefixed branches may be legacy regex fragments.
+                        // Preserve the selector-first fallback at the leaf boundary.
+                        if (allowUnprefixedRegexFallback && selectorResult is EngineResult.Failure) {
+                            val regexResult = LegadoRegexElementEvaluator.evaluate(document.body, leaf)
+                            if (regexResult is EngineResult.Success) regexResult else selectorResult
+                        } else {
+                            selectorResult
+                        }
+                    }
+                }
+            }
         } catch (error: Exception) {
-            return EngineResult.Failure(
+            EngineResult.Failure(
                 EngineErrorCode.UNSUPPORTED_RULE,
                 "Invalid combined Legado collection rule",
                 error,
             )
         }
-
-        if (split.operator == null) {
-            val leaf = normalized.trim()
-            if (leaf.startsWith("@regex:", ignoreCase = true)) {
-                return LegadoRegexElementEvaluator.evaluate(document.body, leaf.substringAfter(':'))
-            }
-            if (leaf.startsWith(":")) {
-                return LegadoRegexElementEvaluator.evaluate(document.body, leaf.substring(1))
-            }
-            val selectorResult = when (val resolved = resolve(leaf)) {
-                is EngineResult.Failure -> resolved
-                is EngineResult.Success -> when (resolved.value.type) {
-                    // Always pass the normalized expression. In particular, a
-                    // single leading '@' is Legado's CSS mode marker, not part
-                    // of the selector text.
-                    SelectorRuleType.CSS -> CssRuleEvaluator.evaluateElements(document, resolved.value.expression)
-                    SelectorRuleType.XPATH -> XPathRuleEvaluator.evaluateElements(document, resolved.value.expression)
-                    SelectorRuleType.JSON_PATH -> JsonPathRuleEvaluator.evaluateElements(document, resolved.value.expression)
-                }
-            }
-            // In a mixed rule whose root explicitly opts into regex, later branches
-            // may be legacy unprefixed regex fragments. Prefer a valid selector;
-            // only retry as regex when selector parsing itself fails.
-            return if (allowUnprefixedRegexFallback && selectorResult is EngineResult.Failure) {
-                val regexResult = LegadoRegexElementEvaluator.evaluate(document.body, leaf)
-                if (regexResult is EngineResult.Success) regexResult else selectorResult
-            } else {
-                selectorResult
-            }
-        }
-
-        if (split.operator == "||") {
-            var firstFailure: EngineResult.Failure? = null
-            for (branch in split.rules) {
-                when (val result = evaluateCollectionBranches(document, branch, allowUnprefixedRegexFallback)) {
-                    is EngineResult.Failure -> if (firstFailure == null) firstFailure = result
-                    is EngineResult.Success -> if (result.value.isNotEmpty()) return result
-                }
-            }
-            return firstFailure ?: EngineResult.Success(emptyList())
-        }
-
-        val branches = ArrayList<List<String>>()
-        for (branch in split.rules) {
-            when (val result = evaluateCollectionBranches(document, branch, allowUnprefixedRegexFallback)) {
-                is EngineResult.Failure -> return result
-                is EngineResult.Success -> if (result.value.isNotEmpty()) branches += result.value
-            }
-        }
-        if (branches.isEmpty()) return EngineResult.Success(emptyList())
-        val combined = if (split.operator == "%%") {
-            buildList {
-                // Pinned upstream iterates the first result's indices only;
-                // later branches do not extend the interleave row count.
-                for (index in branches.first().indices) {
-                    branches.forEach { it.getOrNull(index)?.let(::add) }
-                }
-            }
-        } else {
-            branches.flatten()
-        }
-        return EngineResult.Success(combined)
     }
 
     fun evaluate(document: SourceDocument, expression: String): EngineResult<List<String>> {
@@ -1073,52 +1038,18 @@ object LegadoRuleExpressionDispatcher {
         expression: String,
         allowLeadingColonRegex: Boolean = true,
         evaluateBranch: (String) -> EngineResult<List<String>>,
-    ): EngineResult<List<String>> {
-        val split = try {
-            RuleExpressionTokenizer.splitByFirstTopLevelOperator(
-                expression,
-                allowLeadingColonRegex = allowLeadingColonRegex,
-            )
-        } catch (error: Exception) {
-            return EngineResult.Failure(
-                EngineErrorCode.UNSUPPORTED_RULE,
-                "Invalid combined Legado rule expression",
-                error,
-            )
-        }
-        if (split.operator == null) return evaluateBranch(split.rules.single())
-
-        if (split.operator == "||") {
-            var firstFailure: EngineResult.Failure? = null
-            for (part in split.rules) {
-                when (val result = evaluateCombined(part, allowLeadingColonRegex, evaluateBranch)) {
-                    is EngineResult.Failure -> if (firstFailure == null) firstFailure = result
-                    is EngineResult.Success -> if (result.value.isNotEmpty()) return result
-                }
-            }
-            return firstFailure ?: EngineResult.Success(emptyList())
-        }
-
-        val branches = ArrayList<List<String>>()
-        for (part in split.rules) {
-            when (val result = evaluateCombined(part, allowLeadingColonRegex, evaluateBranch)) {
-                is EngineResult.Failure -> return result
-                is EngineResult.Success -> if (result.value.isNotEmpty()) branches += result.value
-            }
-        }
-        if (branches.isEmpty()) return EngineResult.Success(emptyList())
-        val combined = if (split.operator == "%%") {
-            buildList {
-                // Pinned upstream iterates the first result's indices only;
-                // later branches do not extend the interleave row count.
-                for (index in branches.first().indices) {
-                    branches.forEach { it.getOrNull(index)?.let(::add) }
-                }
-            }
-        } else {
-            branches.flatten()
-        }
-        return EngineResult.Success(combined)
+    ): EngineResult<List<String>> = try {
+        RuleCombinationEvaluator.evaluateNestedResult(
+            expression = expression,
+            allowLeadingColonRegex = allowLeadingColonRegex,
+            evaluateRule = evaluateBranch,
+        )
+    } catch (error: Exception) {
+        EngineResult.Failure(
+            EngineErrorCode.UNSUPPORTED_RULE,
+            "Invalid combined Legado rule expression",
+            error,
+        )
     }
 
     fun firstScalarValue(expression: String, values: List<String>): String? {
