@@ -4,7 +4,7 @@
 
 ## 当前状态
 
-- 第三类登记至1004；当前开发仍处六阶段第2阶段 AnalyzeRule / AnalyzeUrl。1001 已确认 HTTP response body 读取期间具备取消和关闭路径；1002 已核对 XML prolog/bodyJs 分支及 metadata/bodyBytes 保留；1003 补齐普通文本 StrResponse.callTime；1004 补齐 isTest 普通文本异常响应与负 callTime 映射。第二阶段新增测试源码尚未执行，不视为通过。
+- 第三类登记至1005；当前开发仍处六阶段第2阶段 AnalyzeRule / AnalyzeUrl。1001 已确认 HTTP response body 读取期间具备取消和关闭路径；1002 已核对 XML prolog/bodyJs 分支及 metadata/bodyBytes 保留；1003 补齐普通文本 StrResponse.callTime；1004 补齐 isTest 普通文本异常响应与负 callTime 映射；1005 修正 AnalyzeRule 组合 branch 重新推断 selector mode 的上游差异。第二阶段新增测试源码尚未执行，不视为通过。
 
 ## 覆盖范围
 
@@ -18,6 +18,27 @@
 
 ## 重要验证证据
 
+- **1005（AnalyzeRule combined branch mode）：** 外层 SourceRule 决定 selector mode，inner combination branch 由同一 mode engine 解释。修正 branch 重新 `parseSingle()` 导致 CSS `/`/`# 第三类 Legado Runtime 验证简表
+
+> 只保留第三类覆盖范围、重要验证证据和当前状态；不维护逐 CI 流水账。登记序号不等于 Actions 次数或通过数量。
+
+## 当前状态
+
+- 第三类登记至1005；当前开发仍处六阶段第2阶段 AnalyzeRule / AnalyzeUrl。1001 已确认 HTTP response body 读取期间具备取消和关闭路径；1002 已核对 XML prolog/bodyJs 分支及 metadata/bodyBytes 保留；1003 补齐普通文本 StrResponse.callTime；1004 补齐 isTest 普通文本异常响应与负 callTime 映射；1005 修正 AnalyzeRule 组合 branch 重新推断 selector mode 的上游差异。第二阶段新增测试源码尚未执行，不视为通过。
+
+## 覆盖范围
+
+1. 官方模型与无损序列化：BookSource、Book、BookChapter、ReadConfig、未知字段和导入导出。
+2. AnalyzeRule / AnalyzeUrl：CSS、XPath、JSONPath、Regex、变量、替换、scalar/collection 规则。
+3. Rhino、java.*、BaseSource、jsLib/mainJs、JS bridge、作用域隔离、取消和执行限制。
+4. HTTP/URL、headers、Cookie、登录态、TLS、重试和超时。
+5. 搜索、分页、详情、目录、章节 URL、正文、换源与上下章。
+6. Android 宿主、WebView、持久化、缓存和 Badcat 集成。
+7. 契约/单元/集成/Instrumentation、固定上游对照和分阶段真实书源验证。
+
+## 重要验证证据
+
+ 误切 XPath/JSONPath、XPath inner `@XPath:` 被剥前缀；新增 scalar/collection/getElement 测试源码，dispatcher 当前80项，未执行。未启动 Actions。
 - **1004（AnalyzeUrl isTest / negative callTime）：** 固定上游仅在普通文本 executeStrRequest try-catch 内转换异常；type/hex 与 URL 初始化/URL js 预处理不转换；OkHttp URL/header/proxy 请求构造属于 try 内错误。新增默认关闭的 gateway isTest 映射，覆盖 SocketTimeout -2、UnknownHost -3、Connect -4、Socket -5、SSL -6、InterruptedIOException timeout -1、其他 -7；生成 HTTP 200/OK 合成错误响应；SourceRequestFactory 保留请求构造异常 cause；type-null data URI 作为普通文本请求先限流再映射 -7；合成错误响应以 AnalyzeUrl.url 原始值构造，url 由 OkHttp Request.Builder canonicalize。新增3项 SourceHttpGatewayTest 测试源码（当前 29 项），未执行；无新增 Actions 验证。
 - **1003（StrResponse.callTime）：** 普通文本 callTime 在 per-source 限流后开始，覆盖 transport/body consumption 与 bodyJs；type/hex response 固定0。新增确定性时钟测试验证20ms累计与type归零；SourceHttpGatewayTest 26项，未执行。无新增 Actions 验证；raw Response full object 仍为后续宿主 ABI 边界。
 - **1002（XML prolog / bodyJs / response metadata）：** XML declaration 缺失时按上游前置并跳过 bodyJs；已有 declaration/非 XML 才执行 bodyJs；type 仍提前返回。新增测试验证 null→字符串 null、HTTP metadata 与原始 bytes 保留；SourceHttpGatewayTest 25项，未执行。无新增 Actions 验证。
@@ -212,7 +233,7 @@
 - 0973 已接入 context-enabled `getStringList(isUrl=true)` 完整多段 SourceRule 链；0974 收敛 initial-payload 快捷路径重复解析/分派；0975 将 dispatcher 内重复的组合递归与 Failure 传播统一委托给 `RuleCombinationEvaluator.evaluateNestedResult`，保留 leading-colon regex 与 collection leaf fallback。新增2项测试源码（dispatcher 76 项、组合 reducer 14 项），均未执行。
 - 当前边界：NativeObject/LinkedTreeMap 仅在显式类型识别后使用上游快捷语义；普通 Map 不猜测。NativeArray/NOT_FOUND 的生产宿主识别、Rhino/WebView/BaseSource callbacks 仍留待第3阶段。collection-root `getElements` 不调用 `makeUpRule` 或 replacement。
 - 验证边界：本轮仅静态审查、源码修改与 GitHub 回读；未运行 Gradle/单测/CI/APK，未启动或取消 CI，未修改 workflow，未使用服务器；原版 APK/数据只读。不得将测试源码计数视为通过数量。
-- 下一步：复核 0987 fail-closed inventory 与当前 main，筛出不依赖第三阶段宿主的 AnalyzeRule 纯引擎缺口。
+- 下一步：核对 `@CSS:` 显式前缀在 scalar getStringList 与 object/collection getElements 的分支语义。
  
 ## 记录规则
 
