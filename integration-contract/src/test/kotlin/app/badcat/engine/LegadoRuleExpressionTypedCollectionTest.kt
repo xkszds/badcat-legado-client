@@ -250,4 +250,27 @@ class LegadoRuleExpressionTypedCollectionTest {
         assertEquals(listOf("Book 12", "12"), regex)
     }
 
+
+    @Test
+    fun legacyStringCollectionProjectionRejectsTypedInitialPayload() {
+        val raw = com.google.gson.internal.LinkedTreeMap<String, Any?>().apply {
+            put("items", listOf("from-initial-payload"))
+        }
+        val document = SourceDocument(
+            "https://reader.example/list",
+            """{"items":["decoy-body"]}""",
+            "application/json",
+            initialPayload = assertIs<EngineResult.Success<LegadoInitialPayload.LinkedTreeMapPayload>>(
+                LegadoInitialPayload.linkedTreeMap(raw),
+            ).value,
+        )
+        val result = LegadoRuleExpressionDispatcher.evaluateSourceRuleElements(
+            document,
+            "$.items",
+            Context(),
+            contentIsJson = true,
+        )
+        assertEquals(EngineErrorCode.UNSUPPORTED_RULE, assertIs<EngineResult.Failure>(result).code)
+    }
+
 }
