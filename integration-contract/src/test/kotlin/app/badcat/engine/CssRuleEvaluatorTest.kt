@@ -546,4 +546,18 @@ class CssRuleEvaluatorTest {
         assertEquals("html", rootIndex.single().tagName())
     }
 
+
+    @Test
+    fun textNodesTrimsOnlyAsciiControlAndSpaceCharactersLikeUpstream() {
+        val document = SourceDocument(
+            url = "https://reader.example/",
+            body = "<div>&nbsp;alpha&nbsp;</div>",
+        )
+        val result = CssRuleEvaluator.evaluate(document, "div@textNodes")
+        assertEquals(
+            listOf("\u00A0alpha\u00A0"),
+            assertIs<EngineResult.Success<List<String>>>(result).value,
+        )
+    }
+
 }
