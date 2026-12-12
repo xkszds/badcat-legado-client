@@ -6,9 +6,9 @@
 
 - 第三类登记至1019；当前开发仍处六阶段第2阶段 AnalyzeRule / AnalyzeUrl。1001 已确认 HTTP response body 读取期间具备取消和关闭路径；1002 已核对 XML prolog/bodyJs 分支及 metadata/bodyBytes 保留；1003 补齐普通文本 StrResponse.callTime；1004 补齐 isTest 普通文本异常响应与负 callTime 映射；1005 修正 AnalyzeRule 组合 branch 重新推断 selector mode 的上游差异；1006 对齐外层 `@CSS:` 前缀在 scalar/collection/typed object getElements 的行为；1007 核对 `@@` 强制默认 CSS 模式与组合分支行为，新增 dispatcher 测试源码，82项，未执行；1008 核对 initial-payload `@@` 在 NativeObject/LinkedTreeMap shortcut 中的属性键语义，新增 initial payload 测试源码39项，未执行；1009 修正 JSONPath inner `@Json:` branch 被重复剥前缀，新增 dispatcher 回归，83项，未执行；1010 核对 JSONPath getStringList/getList/getObject 的 null/scalar/List/object 结果形状，新增 adapter 测试8项、dispatcher84项，均未执行；1011 对齐 innerRule 嵌套 getString 的 &&/||、newline、null/missing fallback 与 %% 非运算符，新增 dispatcher 测试85项；1012 核对 JSON scalar getString 仅支持 &&/||、getStringList 额外支持 %% 交错，dispatcher87项；1013 对齐 XPath scalar getString 仅支持 &&/||、list getStringList/getElements 额外支持 %% 交错，接入 context/static scalar URL，dispatcher88项；1014 修正 Default/CSS 非 URL scalar 空列表应返回 null 并跳过后续段，URL getString0 仍回退 baseUrl，dispatcher90项，均未执行。1015 对照 CSS/XPath/JSON/JS/WebJS/Regex scalar null/empty 中间值，修正空 JSON rule 与空 JS/WebJS/Regex replacement suffix dispatch；新增2项 dispatcher 测试源码，92项，未执行。1016 修正 Default/CSS blank URL→empty continuation、XPath blank→null、whitespace-only JSON→null，并核对 getString0/getString 差异、JS null gate、WebJS empty continuation、baseUrl fallback 与 redirect-relative URL 解析；新增2项 dispatcher 测试源码，94项，未执行。1017 核对 nested getString 自身 unescape、outer replacement、outer final unescape 与 redirect-relative resolution 顺序；新增1项 dispatcher 测试源码，95项，未执行。1018 对齐 WebJS getStringList Gson `List<String>` coercion 与 fallback：number/boolean→String，null/object/array item、non-array root、malformed JSON 整体回退 raw string；最终 URL list stringify/absolute/dedup 保持上游。新增1项 dispatcher 测试源码，96项，未执行。1019 验证 JS native List null/primitive item 逐项字符串化，而 WebJS JSON array null item 整体 raw fallback；新增1项 dispatcher 测试源码，97项，未执行。第二阶段新增测试源码尚未执行，不视为通过。
 
-## 下一步（1018）
+## 下一步（1020）
 
-继续第 2 阶段，核对 WebJS `getStringList` 的 Gson `List<String>` 解码、primitive/null 元素、非数组/解析失败时的 raw-string fallback，并确认最终 URL 列表字符串化与去重边界。当前 `LegadoRuleExpressionDispatcherTest` 95 项测试源码未执行；无新增 Actions 验证。
+继续第 2 阶段，核对 JS native List 在 replacement suffix 前后的类型转换/引用保留，以及 raw String newline splitting 是否严格发生在所有 SourceRule 段完成之后。当前 `LegadoRuleExpressionDispatcherTest` 97 项测试源码未执行；无新增 Actions 验证。
 
 ## 覆盖范围
 
@@ -42,7 +42,7 @@
 
 ## 当前状态
 
-- 第三类登记至1007；当前开发仍处六阶段第2阶段 AnalyzeRule / AnalyzeUrl。1001 已确认 HTTP response body 读取期间具备取消和关闭路径；1002 已核对 XML prolog/bodyJs 分支及 metadata/bodyBytes 保留；1003 补齐普通文本 StrResponse.callTime；1004 补齐 isTest 普通文本异常响应与负 callTime 映射；1005 修正 AnalyzeRule 组合 branch 重新推断 selector mode 的上游差异；1006 对齐外层 `@CSS:` 前缀；1007 核对 `@@` 强制 DEFAULT/CSS 模式继承。第二阶段新增测试源码尚未执行，不视为通过。
+- 历史状态快照（截至1007）；当前开发仍处六阶段第2阶段 AnalyzeRule / AnalyzeUrl。1001 已确认 HTTP response body 读取期间具备取消和关闭路径；1002 已核对 XML prolog/bodyJs 分支及 metadata/bodyBytes 保留；1003 补齐普通文本 StrResponse.callTime；1004 补齐 isTest 普通文本异常响应与负 callTime 映射；1005 修正 AnalyzeRule 组合 branch 重新推断 selector mode 的上游差异；1006 对齐外层 `@CSS:` 前缀；1007 核对 `@@` 强制 DEFAULT/CSS 模式继承。第二阶段新增测试源码尚未执行，不视为通过。
 
 ## 覆盖范围
 
