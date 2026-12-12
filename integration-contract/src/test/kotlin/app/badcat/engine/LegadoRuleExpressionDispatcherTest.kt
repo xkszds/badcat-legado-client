@@ -1964,4 +1964,29 @@ class LegadoRuleExpressionDispatcherTest {
     }
 
 
+    @Test
+    fun webJsGetElementMalformedOrNonObjectJsonMatchesUpstreamNullResult() {
+        val context = object : SourceRuleContext() {
+            var response = "not-json"
+            override fun evaluateWebJavaScript(script: String, content: Any?): EngineResult<String> =
+                EngineResult.Success(response)
+        }
+        val document = SourceDocument("https://reader.example/", "<main/>")
+
+        val malformed = LegadoRuleExpressionDispatcher.evaluateSourceRuleElement(
+            document,
+            "@webjs:fetchBook",
+            context,
+        )
+        assertEquals(null, assertIs<EngineResult.Success<Any?>>(malformed).value)
+
+        context.response = "[]"
+        val nonObject = LegadoRuleExpressionDispatcher.evaluateSourceRuleElement(
+            document,
+            "@webjs:fetchBook",
+            context,
+        )
+        assertEquals(null, assertIs<EngineResult.Success<Any?>>(nonObject).value)
+    }
+
 }
