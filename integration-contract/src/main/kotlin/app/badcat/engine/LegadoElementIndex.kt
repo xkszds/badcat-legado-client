@@ -36,7 +36,7 @@ internal object LegadoElementIndex {
         // selector.1:4:2 and selector!0:3. ElementsSingle scans the entire
         // trailing numeric run from right to left, so multiple dot-separated
         // indexes belong to one index expression (in source order).
-        val match = Regex("""^(.*)([.!])(-?\\d+(?:[.:]-?\\d+)*)$""").matchEntire(rule)
+        val match = Regex("""^(.*)([.!])(-?\d+(?:[.:]-?\d+)*)$""").matchEntire(rule)
             ?: return null
         val delimiter = match.groupValues[2]
         val suffix = match.groupValues[3]
