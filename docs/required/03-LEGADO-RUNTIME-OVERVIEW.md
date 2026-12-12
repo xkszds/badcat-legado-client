@@ -2974,3 +2974,14 @@ Final source/test snapshot: exact-source `dbxsn.com` regression was added in com
 - Documentation-only Stage-0 continuation. No production/test/Gradle/workflow/dependency/resource/schema/UI changes; no tests, dependency resolution, Layer-1 CI, Layer-2, build, APK, emulator/device, live-source or server execution.
 - Task 026 IN PROGRESS; Stage-0 NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; full pinned Legado compatibility NOT ESTABLISHED.
 - Next: finish URL-option/request state and returned-object mapping (`origin`, `type`, `serverID`, WebView/bodyJs, proxy/DNS), then reconcile the typed Host Port and single-owner/transaction matrix. Native/resource/license/R8 dynamic closure remains separately gated.
+
+
+
+### 2026-12-12 — Task 026 checkpoint: AnalyzeUrl URL-option metadata and nested Ajax dispatch (§24.445)
+
+- Starting branch HEAD: integration/legado-upstream-runtime / 1bb9decb88fe6861d3e11072ac83beb4433c3ef2; fixed Legado SHA unchanged.
+- Pinned UrlOption.origin is consumed by AddToBookshelfDialog and BookshelfViewModel to select a BookSource for a book URL; host parses but drops it before the request/selection boundary. Pinned type selects byte retrieval and lowercase-hex string output; host explicitly rejects it. Pinned serverID is consumed by WebDav.fromPath to obtain WebDAV authorization; host explicitly rejects it. These are distinct metadata/response contracts, not HTTP headers.
+- Ordinary SourceHttpGateway carries webView/webJs through a typed host executor and applies bodyJs after non-WebView HTTP, broadly matching the pinned execution branch. Nested java.ajax callbacks in BadcatSourceHttpGatewayFactory and BadcatReadingEngineFactory bypass that gateway and call resolver → request factory → transport directly; js/bodyJs can therefore be silently skipped. See audit §24.445 for exact pinned and host blob identities/callers.
+- Documentation-only static audit. No production/test/Gradle/workflow/dependency/resource/schema/database/UI/data changes; no tests, dependency resolution, Layer-1 CI, Layer-2, build, APK, emulator/device, live-source or server execution.
+- Task 026 IN PROGRESS; Stage-0 NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; complete pinned Legado compatibility NOT ESTABLISHED.
+- Next: finish the AnalyzeUrl caller/returned-object and raw response/byte/InputStream/upload ownership graph, then reconcile typed Host Ports, single-owner/transaction, and dependency/native/resource/license/reflection/R8 closure before Stage-0 GO/NO-GO.
