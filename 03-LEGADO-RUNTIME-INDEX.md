@@ -162,7 +162,7 @@
 - **最新实现 0922：** type 非空时执行 raw-byte lowercase-hex 响应，忽略 WebView/webJs/bodyJs 和响应 charset 解码，但保留 URL-option js；普通文本响应保持解码并额外保留原始 bytes。base64 data URI 在 transport 内联解码，受 8 MiB 默认响应上限约束，不发起 HTTP 请求。新增 resolver/gateway/OkHttp 测试源码 3/1/3 项，累计 36/19/19，未执行 Gradle/单测/CI。
 - **最新审计 0921：** 对照固定上游 AnalyzeRule.getString 的最终返回路径，补齐普通 scalar 链末尾 HTML4 unescape 与 scalar URL 在 URL 解析前单次 unescape；initial payload URL 分支避免重复解码。新增 3 项回归测试源码，未执行 Gradle/单测/CI。
 
-- **当前唯一下一步 0992：** 核对 redirect chain 的响应元数据与 Set-Cookie 多值解析，以及跨协议跳转后的 Cookie 域作用域。
+- **当前唯一下一步 0996：** 复核 charset 与 decompression 集成后的响应大小上限、Content-Type/headers 保留、显式 Accept-Encoding 与 Range 的端到端交互，并标记 0944 被新上游审计 supersede。
 
 ## 最新任务简记
 
