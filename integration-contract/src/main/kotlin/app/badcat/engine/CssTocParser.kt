@@ -300,7 +300,7 @@ class CssTocParser {
                     is EngineResult.Success -> replaced.value.firstOrNull().orEmpty()
                 }
             } else {
-                val normalized = normalizeLinkExpression(nextRule)
+                val normalized = normalizeLegadoLinkExpression(nextRule)
                 when (val result = LegadoRuleExpressionDispatcher.evaluate(root, normalized)) {
                     is EngineResult.Failure -> return result
                     is EngineResult.Success -> LegadoRuleExpressionDispatcher.firstScalarValue(normalized, result.value).orEmpty()
@@ -453,7 +453,7 @@ class CssTocParser {
             } else {
                 when (val result = LegadoRuleExpressionDispatcher.evaluate(
                     root,
-                    normalizeLinkExpression(normalizeJsonRule(response.body, nextRule)),
+                    normalizeLegadoLinkExpression(normalizeJsonRule(response.body, nextRule)),
                 )) {
                     is EngineResult.Failure -> {
                         if (result.code == EngineErrorCode.PARSE) {
@@ -462,7 +462,7 @@ class CssTocParser {
                         return result
                     }
                     is EngineResult.Success -> listOfNotNull(
-                        LegadoRuleExpressionDispatcher.firstScalarValue(normalizeLinkExpression(nextRule), result.value),
+                        LegadoRuleExpressionDispatcher.firstScalarValue(normalizeLegadoLinkExpression(nextRule), result.value),
                     )
                 }
             }
@@ -514,9 +514,6 @@ class CssTocParser {
         val barePath = trimmed.matches(Regex("[A-Za-z_$][A-Za-z0-9_$]*(\\.[A-Za-z_$][A-Za-z0-9_$]*)*"))
         return if (jsonBody && barePath) "$.$trimmed" else trimmed
     }
-
-    private fun normalizeLinkExpression(expression: String): String =
-        normalizeLegadoLinkExpression(expression)
 
     private fun unsupported(source: BookSource, reason: String) =
         EngineResult.Failure(
