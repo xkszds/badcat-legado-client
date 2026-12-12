@@ -37,9 +37,9 @@
 - **1018（WebJS getStringList Gson decode）：** `GSON.fromJsonArray<String>` coerces number/boolean primitives, rejects null items and complex items; non-array/malformed/decode failure falls back to raw string. Local null item now triggers raw fallback instead of emitting a `"null"` URL. Final URL list keeps toString→redirect-relative absolute→empty filter→first-seen dedup. Added1 dispatcher test; 96项，未执行。
 - **1017（scalar URL replacement/unescape order）：** Nested `getString` defaults `isUrl=false, unescape=true`; outer SourceRule replacement runs after mode evaluation, then outer final HTML4 unescape, then blank→baseUrl fallback or redirect-relative URL resolution. Current preparer/dispatcher/URL adapter match; added1 ordering regression; dispatcher95 tests,未执行。
 
-## 下一步（1029）
+## 下一步（1030）
 
-核对固定上游 AnalyzeByJSoup collection `@` 链、组合运算与 ElementsSingle 索引的交互边界；先排除 0948–0950、1027–1028 已覆盖项，只补确实缺失的兼容行为。不提前接入第三阶段宿主 ABI。
+继续第二阶段 AnalyzeRule / AnalyzeUrl 固定上游差异审计；先从当前 main 与现有测试确认具体缺口，排除 0948–0950、1027–1029 已覆盖项，不提前接入第三阶段宿主 ABI。
 
 - **1016（scalar URL mode null/empty）：** isUrl=true uses getString0 only for Default/CSS; XPath blank→empty at 1015 (fixed to null in 1016); XPath no-match→empty; JSON blank→null, missing→empty. JS null stops; JS/WebJS empty and Regex literal continue. Final HTML4 unescape precedes blank→baseUrl fallback or redirect-relative resolution. Fixed Default/CSS blank URL→empty, XPath blank→null and whitespace-only JSON→null; added2 dispatcher URL-mode tests, 94项，未执行。
 - **1015（scalar mode null/empty matrix）：** CSS no-match→null（URL getString0→empty string）；XPath no-node/JSON missing→empty string；XPath blank→empty at 1015 (fixed to null in 1016)/JSON blank rule→null、JSON null value→`"null"`；JS null stops later execution, empty string continues；WebJS empty string continues；Regex scalar is literal. Null still allows later @put/makeUpRule preparation but skips mode execution. Fixed blank JS/WebJS/Regex suffix dispatch and JSON empty-rule null. Added2 dispatcher tests, 92项，未执行。
