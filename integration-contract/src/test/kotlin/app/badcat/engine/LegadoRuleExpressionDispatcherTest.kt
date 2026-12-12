@@ -2350,4 +2350,81 @@ class LegadoRuleExpressionDispatcherTest {
         )
     }
 
+
+    @Test
+    fun jsonSourceRulePreservesStringListListAndObjectResultShapes() {
+        val document = SourceDocument(
+            url = "https://reader.example/results.json",
+            body = """{"nil":null,"count":7,"object":{"name":"A"},"items":[{"name":"B"},null,2]}""",
+            contentType = "application/json",
+        )
+        val context = SourceRuleContext()
+
+        assertEquals(
+            listOf("null"),
+            assertIs<EngineResult.Success<List<String>>>(
+                LegadoRuleExpressionDispatcher.evaluateSourceRule(document, "@Json: $.nil"),
+            ).value,
+        )
+        assertEquals(
+            listOf("7"),
+            assertIs<EngineResult.Success<List<String>>>(
+                LegadoRuleExpressionDispatcher.evaluateSourceRule(document, "@Json: $.count"),
+            ).value,
+        )
+        assertEquals(
+            listOf("{name=A}"),
+            assertIs<EngineResult.Success<List<String>>>(
+                LegadoRuleExpressionDispatcher.evaluateSourceRule(document, "@Json: $.object"),
+            ).value,
+        )
+        assertEquals(
+            listOf("{name=B}", "null", "2"),
+            assertIs<EngineResult.Success<List<String>>>(
+                LegadoRuleExpressionDispatcher.evaluateSourceRule(document, "@Json: $.items"),
+            ).value,
+        )
+
+        assertEquals(
+            null,
+            assertIs<EngineResult.Success<Any?>>(
+                LegadoRuleExpressionDispatcher.evaluateSourceRuleElement(document, "@Json: $.nil", context),
+            ).value,
+        )
+        assertEquals(
+            7,
+            assertIs<EngineResult.Success<Any?>>(
+                LegadoRuleExpressionDispatcher.evaluateSourceRuleElement(document, "@Json: $.count", context),
+            ).value,
+        )
+        assertEquals(
+            "A",
+            assertIs<Map<*, *>>(
+                assertIs<EngineResult.Success<Any?>>(
+                    LegadoRuleExpressionDispatcher.evaluateSourceRuleElement(document, "@Json: $.object", context),
+                ).value,
+            )["name"],
+        )
+
+        val list = assertIs<EngineResult.Success<List<Any>>>(
+            LegadoRuleExpressionDispatcher.evaluateSourceRuleCollectionPipeline(document, "@Json: $.items", context),
+        ).value
+        assertEquals(2, list.size)
+        assertEquals("B", assertIs<Map<*, *>>(list[0])["name"])
+        assertEquals(2, list[1])
+        for (path in listOf("$.nil", "$.count", "$.object")) {
+            assertEquals(
+                emptyList(),
+                assertIs<EngineResult.Success<List<Any>>>(
+                    LegadoRuleExpressionDispatcher.evaluateSourceRuleCollectionPipeline(
+                        document,
+                        "@Json: $path",
+                        context,
+                    ),
+                ).value,
+                path,
+            )
+        }
+    }
+
 }
