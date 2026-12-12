@@ -2214,6 +2214,18 @@ class LegadoRuleExpressionDispatcherTest {
                 (it as org.jsoup.nodes.Element).text()
             },
         )
+        val outerElement = LegadoRuleExpressionDispatcher.evaluateSourceRuleElement(
+            document,
+            "@@div.missing || div.book",
+            SourceRuleContext(),
+            contentIsJson = true,
+        )
+        assertEquals(
+            listOf("Alpha", "Beta"),
+            assertIs<org.jsoup.select.Elements>(
+                assertIs<EngineResult.Success<Any?>>(outerElement).value,
+            ).map { it.text() },
+        )
 
         // A branch-local @@ is only a RuleAnalyzer root marker; it does not
         // create a second mode declaration, and is trimmed before CSS dispatch.
