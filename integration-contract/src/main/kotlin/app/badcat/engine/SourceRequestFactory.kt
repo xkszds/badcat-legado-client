@@ -106,15 +106,14 @@ object SourceRequestFactory {
         }
 
         val requestedMethod = method.uppercase()
-        // AnalyzeUrl type responses use getByteArrayAwait() -> getResponseAwait();
-        // that upstream method sends POST only for POST and GET for every other
-        // RequestMethod, including HEAD. Ordinary string requests retain HEAD.
-        val normalizedMethod = if (type != null && requestedMethod == "HEAD") "GET" else requestedMethod
-        if (normalizedMethod !in SUPPORTED_METHODS) {
-            return EngineResult.Failure(
-                EngineErrorCode.UNSUPPORTED_RULE,
-                "HTTP method '$normalizedMethod' is not supported by the source transport",
-            )
+        // AnalyzeUrl maps only POST and HEAD explicitly; every other option value
+        // (including unknown verbs) falls back to RequestMethod.GET.
+        // Binary/type responses use getResponseAwait(): only POST stays POST,
+        // while HEAD and all other values become GET.
+        val normalizedMethod = when (requestedMethod) {
+            "POST" -> "POST"
+            "HEAD" -> if (type != null) "GET" else "HEAD"
+            else -> "GET"
         }
 
         val parsedSourceHeaders = parseHeaders(source.header)
@@ -208,10 +207,6 @@ object SourceRequestFactory {
             ),
         )
     }
-
-    private val SUPPORTED_METHODS = setOf(
-        "GET", "HEAD", "POST", "PUT", "PATCH", "PROPPATCH", "REPORT",
-    )
 
     private fun isValidHeader(name: String, value: String): Boolean {
         if (name.isEmpty() || name.any { it !in HEADER_NAME_CHARS }) return false
