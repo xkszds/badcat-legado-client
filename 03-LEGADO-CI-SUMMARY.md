@@ -51,4 +51,4 @@
 
 ## 下一步
 
-继续第二阶段固定上游 AnalyzeRule / AnalyzeUrl 尚未覆盖的执行边界审计。已核对 SourceRule 动态展开顺序、nested rule 分类、原始 content、JS 插值与 replacement 时序，未发现新差异，不新增 Task。1044–1046 的回归测试源码均未执行；3fd67f2 dispatcher 修复仍未编译验证。UrlOption 字段映射审计已记录，webViewDelayTime 实际执行属第三阶段 WebView 宿主能力。后续文档提交使用 [skip ci]，不得擅自 dispatch/cancel CI。
+继续第二阶段固定上游 AnalyzeRule / AnalyzeUrl 尚未覆盖的执行边界审计。除 SourceRule 动态展开外，本轮复核 NativeObject scalar/list 参数计数与 property lookup 分界，以及 AnalyzeUrl type HTTP 限流、data URI 快速路径、bodyJs/WebView 跳过和 callTime；未发现新差异，不新增 Task。1044–1046 回归测试源码均未执行；3fd67f2 dispatcher 修复仍未编译验证。UrlOption 字段映射已审计，webViewDelayTime 实际执行属第三阶段 WebView 宿主能力。后续文档提交使用 [skip ci]，不得擅自 dispatch/cancel CI。
