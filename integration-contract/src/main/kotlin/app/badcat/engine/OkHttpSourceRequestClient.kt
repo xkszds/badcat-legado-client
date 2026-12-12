@@ -3,6 +3,7 @@ package app.badcat.engine
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.suspendCancellableCoroutine
 import okhttp3.Cookie
+import okhttp3.ConnectionSpec
 import okhttp3.CookieJar
 import okhttp3.EventListener
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
@@ -152,6 +153,15 @@ class OkHttpSourceRequestClient(
                 .writeTimeout(writeTimeoutSeconds, TimeUnit.SECONDS)
                 // Bound the complete request, including DNS, redirects and body consumption.
                 .callTimeout(60, TimeUnit.SECONDS)
+                .sslSocketFactory(LegadoUnsafeTls.socketFactory, LegadoUnsafeTls.trustManager)
+                .hostnameVerifier(LegadoUnsafeTls.hostnameVerifier)
+                .connectionSpecs(
+                    listOf(
+                        ConnectionSpec.MODERN_TLS,
+                        ConnectionSpec.COMPATIBLE_TLS,
+                        ConnectionSpec.CLEARTEXT,
+                    ),
+                )
                 .followRedirects(true)
                 // Pinned Legado upstream enables SSL redirects independently of followRedirects.
                 .followSslRedirects(true)
