@@ -3,6 +3,8 @@ package app.badcat.engine
 import com.google.gson.JsonElement
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
+import java.util.TreeMap
+import kotlin.math.ceil
 
 /**
  * Resolves the deterministic, non-script subset of Legado AnalyzeUrl syntax.
@@ -265,21 +267,39 @@ object LegadoUrlResolver {
         }
         return buildMap {
             objectValue.entrySet().forEach { (name, headerValue) ->
-                // Upstream UrlOption.getHeaderMap() stringifies each Map value,
-                // including null, before inserting it into AnalyzeUrl.headerMap.
-                // Upstream UrlOption.getHeaderMap() keeps arbitrary Map values;
-                // AnalyzeUrl.init() converts every value with toString(). Preserve
-                // that contract for nested JSON objects/arrays as compact JSON text.
-                put(
-                    name,
-                    when {
-                        headerValue.isJsonNull -> "null"
-                        headerValue.isJsonPrimitive -> headerValue.asString
-                        else -> headerValue.toString()
-                    },
-                )
+                // Upstream UrlOption.getHeaderMap() deserializes Map<String, Any>
+                // and AnalyzeUrl.init() inserts value.toString(). Preserve Gson's
+                // nested LinkedTreeMap/List representation and numeric coercion.
+                put(name, legadoUrlOptionValue(headerValue).toString())
             }
         }
+    }
+
+    private fun legadoUrlOptionValue(value: JsonElement): Any? = when {
+        value.isJsonNull -> null
+        value.isJsonPrimitive -> {
+            val primitive = value.asJsonPrimitive
+            when {
+                primitive.isBoolean -> primitive.asBoolean
+                primitive.isString -> primitive.asString
+                primitive.isNumber -> {
+                    val number = primitive.asNumber
+                    if (ceil(number.toDouble()) == number.toLong().toDouble()) {
+                        number.toLong()
+                    } else {
+                        number.toDouble()
+                    }
+                }
+                else -> null
+            }
+        }
+        value.isJsonArray -> value.asJsonArray.map(::legadoUrlOptionValue)
+        value.isJsonObject -> TreeMap<String, Any?>().apply {
+            value.asJsonObject.entrySet().forEach { (key, nested) ->
+                put(key, legadoUrlOptionValue(nested))
+            }
+        }
+        else -> null
     }
 
     private fun bodyValue(value: JsonElement): String? = when {
