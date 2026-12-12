@@ -4,6 +4,8 @@
 
 ## 快速状态摘要（每次先读本节；历史记录按需打开）
 
+- **1044（AnalyzeRule `$0` 参数计数与 NativeObject 快捷分支）：** 固定上游 `SourceRule.splitRegex()` 会把每个 `$n`（包括 `$0`）记录为独立 ruleParam；仅索引大于 0 的项作为 capture 引用替换，`$0` 仍按普通字面文本保留，但计入 `getParamSize()`。本地 parser 此前将 `$0` 与相邻字面量合并，导致 `NativeObject` 的 `getString/getStringList` 可能误走 property lookup，而非在参数数大于 1 时返回展开规则。现保留独立 literal part，新增 parser 与 NativeObject list 回归源码。仅固定上游静态对照和 GitHub 回读；未运行 Gradle/测试/CI。
+
 - **1043（AnalyzeRule `@put` 非 primitive JSON 值投影）：** 固定上游 `StringJsonDeserializer` 对 JSON primitive 使用 `asString`、null 映射为空值（随后 `getString(null)` 写入空字符串）、对象/数组映射为紧凑 JSON 文本。本地 `LegadoSourceRuleParser` 此前忽略数组值，导致 `@put:{"items":[1,"two",null]}` 丢失变量；现按上游投影保留 object/array JSON 文本（当前 `@put` 正则语法可直接覆盖数组；嵌套对象值仍受上游相同捕获语法限制）。新增 parser 回归覆盖数组、primitive、null。仅源码静态对照与 GitHub 回读；未运行 Gradle/测试/CI。
 
 - **1042（BaseSource 登录头同站门禁与 URL-option 覆盖顺序，跨阶段桥接）：** 已追加请求分层 header 元数据与初始 URL 门禁结果；按固定上游 registrable domain 判断同站、相对 URL 回退 baseUrl、不可解析/public suffix fail-open；login session 按 source/default → login → URL-option 顺序以精确键名合并，URL-option 同名值优先，跨站不注入 saved login headers。保留 1041 headerMapF bypass 和默认 UA 时序；补充 public-suffix 边界修正及 factory/login-session 回归源码。提交：19e635e、5011a51、1b155bc、54fe19b、a25b51f、357e527、c552d22、b560658。未手动运行测试。Push 自动触发 Actions：49003853731、49003872739 编译失败于既有 LegadoRuleExpressionDispatcher.kt 错误；49003857815/60828/65024/68603 被后续 push 自动取消；49004167502、49004171919 均已失败，错误仍指向 dispatcher 该分支。未手动 dispatch/cancel，不能视为通过。
@@ -3392,4 +3394,12 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 - 对照固定上游 `AnalyzeRule.SourceRule.splitPutRule()` 与 `StringJsonDeserializer`：primitive 转为 `asString`，JSON null 由后续 `getString(null)` 写入空字符串，数组/对象转为紧凑 JSON 文本。
 - 本地解析器原先只保留 primitive/null，忽略非 primitive JSON 值；修复为保留 object/array 的紧凑 JSON 文本。由于固定上游与本地 `putPattern` 都使用不跨越 `}` 的捕获语法，当前可直接覆盖的回归边界是数组值；嵌套对象值不扩大语法范围。
 - 新增 parser 回归：数组值紧凑序列化、primitive 与 null 语义。dispatcher 的 `3fd67f2` 修复本轮已静态复核，仍未编译验证。
+- 仅 GitHub 源码回读；未运行 Gradle/测试/CI，未构建 APK，未使用服务器；未手动 dispatch/cancel CI。文档提交使用 `[skip ci]`。
+
+
+## 2026-12-13 Task 1044（source-only）
+
+- 对照固定上游 `AnalyzeRule.SourceRule.splitRegex()`：`regexPattern` 匹配的每个 `$n` 都加入 `ruleParam/ruleType`；`$0` 的 type 为 default，因此不做 capture substitution，但仍计入 `getParamSize()`。
+- 本地 parser 原先跳过 `$0` token，导致其与相邻文字合并成单个 part。NativeObject 快捷分支按 `parts.size > 1` 对应上游 `getParamSize() > 1`，因此会在例如 `prefix$0suffix` 上误做 property lookup。
+- 现将 `$0` 保留为独立 literal part，最终展开文本不变；新增 parser parts 结构测试与 NativeObject list 快捷分支回归。
 - 仅 GitHub 源码回读；未运行 Gradle/测试/CI，未构建 APK，未使用服务器；未手动 dispatch/cancel CI。文档提交使用 `[skip ci]`。

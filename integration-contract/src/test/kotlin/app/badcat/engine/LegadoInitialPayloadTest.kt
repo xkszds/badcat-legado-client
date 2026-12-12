@@ -275,6 +275,32 @@ class LegadoInitialPayloadTest {
     }
 
     @Test
+    fun nativeObjectListShortcutCountsZeroCaptureAsASeparateParameter() {
+        val raw = Any()
+        var propertyLookups = 0
+        val payload = LegadoInitialPayload.NativeObjectPayload(
+            raw = raw,
+            readProperty = { _, _ ->
+                propertyLookups++
+                EngineResult.Success("unexpected property")
+            },
+            evaluateJsonPath = { _, _ -> EngineResult.Success(null) },
+        )
+
+        val result = LegadoInitialPayloadEvaluator.evaluateList(
+            SourceDocument("https://reader.example/", "ignored", initialPayload = payload),
+            "prefix$0suffix",
+            RecordingContext(),
+        )
+
+        assertEquals(
+            listOf("prefix$0suffix"),
+            assertIs<EngineResult.Success<List<String>?>>(result).value,
+        )
+        assertEquals(0, propertyLookups)
+    }
+
+    @Test
     fun nativeObjectListShortcutRetainsRawPayloadForPropertyReader() {
         val raw = Any()
         val payload = LegadoInitialPayload.NativeObjectPayload(

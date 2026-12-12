@@ -22,11 +22,15 @@
 
 - **1042（BaseSource 登录头同站门禁与 URL-option 覆盖顺序）：** 已实现原始 mUrl 同站判断、relative/baseUrl fallback、registrable-domain fail-open、source/default → login → URL-option 精确键名合并；跨站不自动带 saved login headers，显式 URL-option headers 保留；保留 1041 headerMapF bypass。新增模型/解析器/factory/session 桥接与回归源码。GitHub 回读完成，未运行测试；push 自动触发 Actions 的失败/取消/运行状态见 03-LEGADO-CI-SUMMARY.md。未验收。
 
-- 第三类登记范围：0001–1043。
+- 第三类登记范围：0001–1044。
 - 历史记录混合包含 Actions 运行、代码提交、测试和审计任务；纳入序号不是 Actions 次数，也不是通过数量。已取消的 Actions 运行不列入必读摘要。
 - 原四册逐条历史文件已删除，当前只保留简表；Git 历史仍保留删除前版本。
 
-## 当前最新登记：1043
+## 当前最新登记：1044
+
+- **1044（AnalyzeRule `$0` 参数计数与 NativeObject 快捷分支）：** 固定上游 `SourceRule.splitRegex()` 会把每个 `$n`（包括 `$0`）记录为独立 ruleParam；仅索引大于 0 的项作为 capture 引用替换，`$0` 仍按普通字面文本保留，但计入 `getParamSize()`。本地 parser 此前将 `$0` 与相邻字面量合并，导致 `NativeObject` 的 `getString/getStringList` 可能误走 property lookup，而非在参数数大于 1 时返回展开规则。现保留独立 literal part，新增 parser 与 NativeObject list 回归源码。仅固定上游静态对照和 GitHub 回读；未运行 Gradle/测试/CI。
+
+## 上一项登记：1043
 
 - **1043（AnalyzeRule `@put` 非 primitive JSON 值投影）：** 固定上游 `StringJsonDeserializer` 对 JSON primitive 使用 `asString`、null 映射为空值（随后 `getString(null)` 写入空字符串）、对象/数组映射为紧凑 JSON 文本。本地 `LegadoSourceRuleParser` 此前忽略数组值，导致 `@put:{"items":[1,"two",null]}` 丢失变量；现按上游投影保留 object/array JSON 文本（当前 `@put` 正则语法可直接覆盖数组；嵌套对象值仍受上游相同捕获语法限制）。新增 parser 回归覆盖数组、primitive、null。仅源码静态对照与 GitHub 回读；未运行 Gradle/测试/CI。
 
@@ -58,7 +62,7 @@
 - **1017（scalar URL replacement/unescape order）：** Nested `getString` defaults `isUrl=false, unescape=true`; outer SourceRule replacement runs after mode evaluation, then outer final HTML4 unescape, then blank→baseUrl fallback or redirect-relative URL resolution. Current preparer/dispatcher/URL adapter match; added1 ordering regression; dispatcher95 tests,未执行。
 
 ## 下一步（第二阶段 AnalyzeRule / AnalyzeUrl）
-提交 3fd67f2 的 dispatcher 分支修复已完成静态结构/返回类型复核，但尚无编译验证。1043 已修复可达的 `@put` 数组值投影；继续按固定上游审计第二阶段剩余差异，不重复实现已覆盖项。不得手动 dispatch/cancel CI。
+1044 已修正 `$0` 独立参数计数，避免 NativeObject 快捷分支误走 property lookup；1043 已修复可达的 `@put` 数组值投影。3fd67f2 dispatcher 分支修复已静态复核但尚无编译验证。继续按固定上游审计剩余 SourceRule 参数与 AnalyzeUrl 差异，不重复实现已覆盖项。不得手动 dispatch/cancel CI。
 
 ## 第三类范围与作用
 

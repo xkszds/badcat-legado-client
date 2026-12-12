@@ -44,6 +44,21 @@ class LegadoSourceRuleParserTest {
     }
 
     @Test
+    fun keepsZeroCaptureAsSeparateLiteralParameterForUpstreamParamCount() {
+        val parsed = LegadoSourceRuleParser.parseSingle("prefix$0suffix")
+
+        assertEquals(LegadoRuleMode.REGEX, parsed.mode)
+        assertEquals(
+            listOf(
+                LegadoRulePart(LegadoRulePartKind.LITERAL, "prefix"),
+                LegadoRulePart(LegadoRulePartKind.LITERAL, "$0"),
+                LegadoRulePart(LegadoRulePartKind.LITERAL, "suffix"),
+            ),
+            parsed.parts,
+        )
+    }
+
+    @Test
     fun extractsRegexCaptureReferencesAndReplacementSuffix() {
         val parsed = LegadoSourceRuleParser.parseSingle(
             """@XPath: //a##(\d+)##chapter-$1###"""
