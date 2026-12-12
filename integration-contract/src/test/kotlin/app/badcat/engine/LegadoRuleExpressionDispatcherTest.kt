@@ -792,6 +792,26 @@ class LegadoRuleExpressionDispatcherTest {
             listOf("<li>A1</li>", "<li>A2</li>"),
             assertIs<EngineResult.Success<List<String>>>(outerCssCollection).value,
         )
+
+        // The object-preserving getElements pipeline follows the same outer
+        // SourceRule boundary while retaining Jsoup Element instances.
+        val objectInnerPrefix = LegadoRuleExpressionDispatcher.evaluateSourceRuleCollectionPipeline(
+            document,
+            combined,
+            SourceRuleContext(),
+        )
+        assertIs<EngineResult.Failure>(objectInnerPrefix)
+
+        val objectOuterCss = LegadoRuleExpressionDispatcher.evaluateSourceRuleCollectionPipeline(
+            document,
+            "@CSS: div.missing || ul > li",
+            SourceRuleContext(),
+        )
+        val objectElements = assertIs<EngineResult.Success<List<Any>>>(objectOuterCss).value
+        assertEquals(
+            listOf("<li>A1</li>", "<li>A2</li>"),
+            objectElements.map(Any::toString),
+        )
     }
 
     @Test
