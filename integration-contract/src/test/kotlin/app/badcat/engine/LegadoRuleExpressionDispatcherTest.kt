@@ -1946,4 +1946,22 @@ class LegadoRuleExpressionDispatcherTest {
         )
     }
 
+    @Test
+    fun collectionCombinationSkipsEmptyBranchesThroughSharedResultReducer() {
+        val document = SourceDocument(
+            url = "https://reader.example/",
+            body = "<ul><li>A</li></ul><ol><li>B</li></ol>",
+        )
+        val result = LegadoRuleExpressionDispatcher.evaluateElements(
+            document,
+            "@CSS: ul > li &&  || @CSS: ol > li",
+        )
+
+        assertEquals(
+            listOf("<li>A</li>", "<li>B</li>"),
+            assertIs<EngineResult.Success<List<String>>>(result).value,
+        )
+    }
+
+
 }
