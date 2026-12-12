@@ -1928,6 +1928,65 @@ class OkHttpSourceRequestClientTest {
 
 
     @Test
+    fun defaultUserAgentPrecedesDifferentlyCasedUrlOptionHeaderButExactOptionReplacesIt() = runBlocking {
+        val server = ServerSocket(0)
+        server.soTimeout = 5_000
+        val received = AtomicReference<List<String>>(emptyList())
+        val serverThread = thread(isDaemon = true) {
+            repeat(2) { index ->
+                server.accept().use { socket ->
+                    val reader = socket.getInputStream().bufferedReader(StandardCharsets.ISO_8859_1)
+                    val values = mutableListOf<String>()
+                    while (true) {
+                        val line = reader.readLine() ?: break
+                        if (line.isEmpty()) break
+                        if (line.startsWith("User-Agent:", true)) {
+                            values += line.substringAfter(':').trim()
+                        }
+                    }
+                    received.set(values)
+                    socket.getOutputStream().write(
+                        "HTTP/1.1 200 OK\\r\\nContent-Length: 2\\r\\nConnection: close\\r\\n\\r\\nok"
+                            .toByteArray(StandardCharsets.ISO_8859_1),
+                    )
+                }
+            }
+        }
+        try {
+            val client = OkHttpSourceRequestClient(defaultUserAgentProvider = { "Legado-Default-UA" })
+            val lowerCaseOption = SourceRequestFactory.create(
+                BookSource(
+                    id = "https://reader.example/",
+                    name = "Fixture",
+                    baseUrl = "https://reader.example/",
+                ),
+                "http://127.0.0.1:${server.localPort}/lower",
+                headers = mapOf("user-agent" to "Option-UA"),
+            )
+            val lowerRequest = assertIs<EngineResult.Success<SourceHttpRequest>>(lowerCaseOption).value
+            assertIs<EngineResult.Success<SourceHttpResponse>>(client.execute(lowerRequest))
+            assertEquals(listOf("Legado-Default-UA", "Option-UA"), received.get())
+
+            val exactOption = SourceRequestFactory.create(
+                BookSource(
+                    id = "https://reader.example/",
+                    name = "Fixture",
+                    baseUrl = "https://reader.example/",
+                ),
+                "http://127.0.0.1:${server.localPort}/exact",
+                headers = mapOf("User-Agent" to "Option-UA"),
+            )
+            val exactRequest = assertIs<EngineResult.Success<SourceHttpRequest>>(exactOption).value
+            assertIs<EngineResult.Success<SourceHttpResponse>>(client.execute(exactRequest))
+            assertEquals(listOf("Option-UA"), received.get())
+            serverThread.join(5_000)
+        } finally {
+            server.close()
+            serverThread.join(1_000)
+        }
+    }
+
+    @Test
     fun finalRedirectResponsePreservesFinalUrlLocationAndRepeatedHeaders() = runBlocking {
         val server = ServerSocket(0)
         server.soTimeout = 5_000
