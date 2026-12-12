@@ -122,6 +122,16 @@ class SourceRequestFactoryTest {
         assertEquals(false, crossSite.loginHeaderEligible)
         assertEquals(true, relative.loginHeaderEligible)
         assertEquals(true, unknownSourceKey.loginHeaderEligible)
+
+        // NetworkUtils.getSubDomainOrNull() returns null for a bare public suffix;
+        // upstream consequently keeps its fail-open behavior for this malformed key.
+        val publicSuffixSource = assertIs<EngineResult.Success<SourceHttpRequest>>(
+            SourceRequestFactory.create(
+                source(id = "https://co.uk/", baseUrl = "https://co.uk/"),
+                "https://img.example.co.uk/cover.jpg",
+            ),
+        ).value
+        assertEquals(true, publicSuffixSource.loginHeaderEligible)
     }
 
     @Test
