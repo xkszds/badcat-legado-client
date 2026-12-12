@@ -532,7 +532,12 @@ private object LegadoDecompressInterceptor : Interceptor {
             } catch (closeFailure: Throwable) {
                 failure.addSuppressed(closeFailure)
             }
-            throw failure
+            when (failure) {
+                is IOException -> throw failure
+                is CancellationException -> throw failure
+                is Error -> throw failure
+                else -> throw IOException("Failed to decompress AnalyzeUrl response body", failure)
+            }
         }
         return response.newBuilder()
             .removeHeader("Content-Encoding")
