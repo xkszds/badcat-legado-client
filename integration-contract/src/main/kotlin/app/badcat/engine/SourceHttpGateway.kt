@@ -12,7 +12,7 @@ class SourceHttpGateway(
     private val embeddedScriptEvaluator: LegadoEmbeddedScriptEvaluator? = null,
     private val embeddedScriptEvaluatorProvider: ((BookSource) -> LegadoEmbeddedScriptEvaluator?)? = null,
     private val requestRateLimiter: SourceRequestRateLimiter = LegadoConcurrentRateLimiter(),
-    private val currentTimeMillis: () -> Long = System::currentTimeMillis,
+    private val currentTimeMillis: () -> Long = { System.currentTimeMillis() },
 ) {
     suspend fun execute(
         source: BookSource,
