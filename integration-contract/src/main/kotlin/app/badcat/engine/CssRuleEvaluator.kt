@@ -125,7 +125,10 @@ object CssRuleEvaluator {
         }
         if (rule.isEmpty()) return EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "CSS rule is blank")
         return try {
-            RuleCombinationEvaluator.evaluateNestedResult(rule) { rawPart ->
+            RuleCombinationEvaluator.evaluateNestedResult(
+                expression = rule,
+                failOnOrBranchError = true,
+            ) { rawPart ->
                 val part = if (explicitCss) rawPart else normalizeLegacyRootMarker(
                     rawPart,
                     preserveForcedCssMarker = false,
