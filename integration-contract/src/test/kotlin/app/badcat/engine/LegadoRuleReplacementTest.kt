@@ -45,4 +45,27 @@ class LegadoRuleReplacementTest {
 
         assertEquals("axbx", assertIs<EngineResult.Success<String>>(result).value)
     }
+
+    @Test
+    fun sourceRuleThirdSeparatorReturnsOnlyFirstMatchedSubstring() {
+        val parsed = LegadoRuleReplacement.parse("h1@text##a##o###")
+        val result = parsed.apply(listOf("prefix banana suffix"))
+
+        assertEquals(
+            listOf("o"),
+            assertIs<EngineResult.Success<List<String>>>(result).value,
+        )
+    }
+
+    @Test
+    fun sourceRuleThirdSeparatorReturnsEmptyWhenNoMatchExists() {
+        val parsed = LegadoRuleReplacement.parse("h1@text##z##x###")
+        val result = parsed.apply(listOf("banana"))
+
+        assertEquals(
+            listOf(""),
+            assertIs<EngineResult.Success<List<String>>>(result).value,
+        )
+    }
+
 }
