@@ -78,35 +78,18 @@ internal object LegadoBase64DataUri {
             .takeIf { '/' in it }
     }
 
-    fun decode(value: String, maxBytes: Long): ByteArray {
+    fun decode(value: String): ByteArray {
         require(value.startsWith("data:")) { "Expected a data URI" }
-        require(maxBytes >= 0) { "Data URI byte limit must not be negative" }
         val encoded = pattern.find(value)?.groupValues?.getOrNull(1)
             ?: throw IllegalArgumentException("Only base64 data URIs are supported")
-        // Bound the encoded copy as well as decoded output; allow generous whitespace
-        // for the DEFAULT/MIME base64 line-wrapping accepted by upstream.
-        val maxEncodedChars = maxBytes.coerceAtMost(Int.MAX_VALUE.toLong()) * 2L + 16_384L
-        require(encoded.length.toLong() <= maxEncodedChars) {
-            "Data URI exceeds configured encoded-size limit"
-        }
+        // Upstream Base64.DEFAULT decodes the complete payload without a local
+        // response-size cap; MIME decoding accepts its line-wrapped whitespace.
         val input = Base64.getMimeDecoder().wrap(encoded.byteInputStream(StandardCharsets.US_ASCII))
-        val output = ByteArrayOutputStream()
-        val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
-        try {
-            input.use {
-                while (true) {
-                    val count = it.read(buffer)
-                    if (count < 0) break
-                    require(output.size().toLong() + count <= maxBytes) {
-                        "Data URI exceeds configured $maxBytes-byte limit"
-                    }
-                    output.write(buffer, 0, count)
-                }
-            }
+        return try {
+            input.use { it.readBytes() }
         } catch (invalid: IOException) {
             throw IllegalArgumentException("Invalid base64 data URI", invalid)
         }
-        return output.toByteArray()
     }
 }
 
