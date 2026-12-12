@@ -364,7 +364,13 @@ class OkHttpSourceRequestClient(
         val responseBody = response.body
         // Match upstream ResponseBody.bytes(): consume the complete response entity.
         // The decompression interceptor runs first, so these are expanded entity bytes.
-        val bytes = responseBody?.byteStream()?.use { it.readBytes() } ?: ByteArray(0)
+        val bytes = try {
+            responseBody?.byteStream()?.use { it.readBytes() } ?: ByteArray(0)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: Exception) {
+            throw IOException("Failed to read AnalyzeUrl response body", failure)
+        }
         val bodyText = if (encodeBodyAsHex) {
             bytes.toLowerHex()
         } else {
