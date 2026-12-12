@@ -84,7 +84,7 @@ class SharedPreferencesSourceCookieJar @Suppress("UNUSED_PARAMETER") constructor
     fun getCookie(url: String): String =
         url.takeIf { it.isNotBlank() }?.let(::cookieStoreKeyForUrl)?.let(::loadCookieHeaderForKey).orEmpty()
 
-    /** Upstream CookieStore.setCookie replaces the persistent domain cookie string. */
+    /** Upstream CookieStore.setCookie replaces the persistent URL-domain or synthetic-key cookie string. */
     fun setCookie(url: String, cookieHeader: String) {
         savePersistentCookieHeader(url, cookieHeader, merge = false)
     }
