@@ -7,6 +7,14 @@ package app.badcat.engine
  */
 interface LegadoSourceRuleContext {
     /**
+     * One AnalyzeRule instance owns one parser session. Hosts that reuse this
+     * context across rule fields should override the default with a shared Session;
+     * a new Session mirrors constructing a new upstream AnalyzeRule.
+     */
+    val sourceRuleParserSession: LegadoSourceRuleParser.Session
+        get() = LegadoSourceRuleParser.Session()
+
+    /**
      * Resolve @get using the pinned AnalyzeRule.get precedence:
      * local binding (an explicitly present empty value wins), then bookName/title
      * special values when their owner exists, then the first non-empty value from
