@@ -846,6 +846,28 @@ class SourceHttpGatewayTest {
         assertEquals(-3, bodyFailure.callTime)
         assertEquals("body script host missing", bodyFailure.body)
 
+        val cancellingEvaluator = object : LegadoEmbeddedScriptEvaluator {
+            override suspend fun evaluate(script: String, key: String, page: Int): EngineResult<Any?> =
+                EngineResult.Success(null)
+
+            override suspend fun evaluateWithResult(
+                script: String,
+                key: String,
+                page: Int,
+                result: String,
+            ): EngineResult<Any?> = throw CancellationException("body script cancelled")
+        }
+        val cancelledInTestMode = assertIs<EngineResult.Success<SourceHttpResponse>>(
+            SourceHttpGateway(client, cancellingEvaluator).execute(
+                source(),
+                """/search, {"bodyJs":"body"}""",
+                isTest = true,
+            ),
+        ).value
+        // Pinned executeStrRequest catches Exception in test mode, including cancellation.
+        assertEquals(-7, cancelledInTestMode.callTime)
+        assertEquals("body script cancelled", cancelledInTestMode.body)
+
         val typeClient = object : SourceRequestClient {
             override suspend fun execute(request: SourceHttpRequest): EngineResult<SourceHttpResponse> =
                 EngineResult.Failure(
