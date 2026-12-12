@@ -42,7 +42,7 @@
 - **差异与修正：** 本地 `evaluateSourceRuleString` JSON mode 原先复用支持 `%%` 的 `evaluateCombined`，误将 scalar getString 当作 getStringList。新增 `JsonPathRuleEvaluator.evaluateSourceRuleString`，直接使用 nested getString helper；context scalar JSON mode 与 no-context static URL scalar JSON mode 改走该入口。`evaluateSourceRuleStringList` 继续使用 getStringList 运算符集合，保留 `%%` interleave。XPath mode 暂未在本项改动，登记到1013继续核对。
 - **回归源码：** 新增 `jsonGetStringAndGetStringListUseDifferentTopLevelOperators`，覆盖 scalar `%%` 不拆、list `%%` interleave、scalar `&&/||`、空 List fallback 与 static URL baseUrl fallback；另新增 `jsonPathGetStringIgnoresPercentPercentWhileGetStringListInterleavesIt`，以两组双行结果验证 scalar `%%` 作为单条 JSONPath 失败后回退空字符串，list 则交错输出 L1/R1/L2/R2。`LegadoRuleExpressionDispatcherTest` 当前87项，未执行。
 - **验证边界：** 固定上游 `AnalyzeByJSonPath.getString/getStringList`、`AnalyzeRule.getString` 对照与 GitHub 回读；未运行 Gradle/单测/CI/APK，未启动/取消 CI，未修改 workflow，未使用服务器；原版 APK/数据只读。
-- **下一步：** 1013 核对 XPath mode `getString` 与 `getStringList` 的顶层组合运算符和空结果/异常语义，重点审查 `%%` 是否只属于 getStringList，及 static/context scalar URL 路径。
+- **后续完成（1013）：** XPath scalar `getString` 已对齐仅支持 `&&/||`，`getStringList/getElements` 保留 `%%`；context/static scalar URL 路径均已接入专用 helper。
 
 ## 2026-12-12 第二阶段 AnalyzeByJsonPath innerRule 嵌套 getString（1011）
 
