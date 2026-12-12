@@ -1997,4 +1997,39 @@ class LegadoRuleExpressionDispatcherTest {
         assertEquals(null, assertIs<EngineResult.Success<Any?>>(jsonNull).value)
     }
 
+    @Test
+    fun getElementAppliesReplacementToStringifiedNativeAndNullResults() {
+        val document = SourceDocument(
+            "https://reader.example/book.json",
+            """{"book":{"title":"Alpha Alpha"}}""",
+            contentType = "application/json",
+        )
+        val context = SourceRuleContext()
+
+        val global = LegadoRuleExpressionDispatcher.evaluateSourceRuleElement(
+            document,
+            "@Json: $.book.title##Alpha##Beta",
+            context,
+            contentIsJson = true,
+        )
+        assertEquals("Beta Beta", assertIs<EngineResult.Success<Any?>>(global).value)
+
+        val first = LegadoRuleExpressionDispatcher.evaluateSourceRuleElement(
+            document,
+            "@Json: $.book.title##Alpha##Beta###",
+            context,
+            contentIsJson = true,
+        )
+        // Upstream first-match replacement returns only the replaced match, not the suffix.
+        assertEquals("Beta", assertIs<EngineResult.Success<Any?>>(first).value)
+
+        val missing = LegadoRuleExpressionDispatcher.evaluateSourceRuleElement(
+            document,
+            "@Json: $.missing##null##was-null",
+            context,
+            contentIsJson = true,
+        )
+        assertEquals("was-null", assertIs<EngineResult.Success<Any?>>(missing).value)
+    }
+
 }
