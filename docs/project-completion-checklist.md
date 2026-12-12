@@ -4,6 +4,8 @@
 
 ## 快速状态摘要（每次先读本节；历史记录按需打开）
 
+- **1035（AnalyzeUrl JSON body Gson Any 往返序列化）：** 固定上游 `UrlOption.body` 在 JSON object/array 输入时由 Gson `Object` adapter 读成 `LinkedTreeMap/List` 与 `LONG_OR_DOUBLE` 数值，再由 `getBody()` 通过项目 `GSON.toJson()` 重新序列化（pretty printing、禁用 HTML escaping、保留插入顺序、默认省略对象 null 字段）。本地此前直接返回 `JsonElement.toString()`，会保留 `1.00`/`1e3` 原始数字字面量并输出紧凑 JSON，和上游请求体不同。现按 `LONG_OR_DOUBLE` 转换为 Long/Double、使用插入顺序 Map，并按上游 GSON 配置重新序列化；普通 String body 仍原样保留。新增 JSON object body 与 String body 回归源码。生产提交 `4565f341ead189538dcad487fc7c3e57f9295cd3`；测试提交 `19b5d7ec8b31154284322975d8ca2c560bc87e06`、`781e074190cf4b411f331d2af59c6eb1efd7c3f6`。静态对照与源码回读已完成；未运行 Gradle/测试/CI，不视为验证通过。
+
 - **1034（AnalyzeUrl UrlOption Long 字段精确整数转换）：** 固定上游 `UrlOption.serverID/webViewDelayTime` 为 `Long?`，由 Gson 的 Long adapter 解析；本地此前使用 `JsonPrimitive.asLong`，对 `42.5` 等数值可能截断为 `42`，未能按上游拒绝整个 URL-option 对象。现改为 `toBigDecimal().longValueExact()`，只接受范围内精确整数，保留 `42.0 → 42L`，拒绝小数与 Long 溢出；增加 serverID/webViewDelayTime 的回归源码。生产提交 `6b928230c7a10cce5f9f23ce16e6995e6b75ec13`；测试提交 `59dd4541ef874a564d9bb3609afba3cef8810032`。静态对照与源码回读已完成；未运行 Gradle/测试/CI，不视为验证通过。
 
 - **1033（AnalyzeUrl UrlOption Gson 字段直读与空白值）：** 固定上游先用 `GSONStrict/GSON` 反射反序列化 `UrlOption`，JSON 字段不会调用类中的 setter；`StringJsonDeserializer` 保留空字符串和空白字符串。此前本地解析器用 `isNotBlank` 把 `type/charset/origin/js/bodyJs` 等值清空、trim `dnsIp/resolveIp`，并把空白 body 转成 null；请求工厂还用 `type.isNullOrBlank()` 拒绝空白 `type` 的 data URI。现按上游保留 Gson 直读值，只有 `type == null` 才关闭 type 模式，data URI 同样只检查 null；新增/修正 resolver 与 factory 回归，覆盖空白 type、data URI、charset、origin、JS、bodyJs、dnsIp 与 body。生产提交 `2b70703b7564e9521b124488bba42c479fcfc55e`、`a9de0db35a7578460488dfc2569f4816a11e2cf6`；测试提交 `db0476c54e1cb48599dfab331b9342da0d980d15`、`20f6b085cd0c37f14461a50bc7132f698825abef`、`f23494a39f558087663baee9223f488f07206c9b`。静态对照与源码回读已完成；未运行 Gradle/测试/CI，不视为验证通过。
@@ -3301,3 +3303,12 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 - **回归源码：** 新增 `longTypedOptionsRequireAnExactInRangeIntegerLikeGson`，覆盖整数小数表示、fractional number/string、Long overflow 与 `webViewDelayTime` 类型错误。
 - **提交：** 生产 `6b928230c7a10cce5f9f23ce16e6995e6b75ec13`；测试 `59dd4541ef874a564d9bb3609afba3cef8810032`。
 - **验证边界：** 固定上游字段类型与 Gson 转换合同对照并回读 main；未运行 Gradle/测试/CI/APK，未启动/取消 CI，未修改 workflow，未使用服务器；原版 APK/数据只读。
+
+
+## 2026-12-13 第二阶段 AnalyzeUrl JSON body Gson Any 往返序列化（1035）
+
+- **固定上游合同：** `UrlOption.body` 是 `Any?`；JSON object/array 经 Gson Object adapter 读取为 insertion-ordered map/list，数值使用 `LONG_OR_DOUBLE`，`getBody()` 再调用项目 `GSON.toJson(it)`。该 GSON 配置启用 pretty printing、禁用 HTML escaping，默认不序列化对象 null 字段。JSON 字符串 body 则直接原样返回，不再二次解析。
+- **差异与修正：** 本地此前对 object/array 直接 `JsonElement.toString()`，保留原始数值词法形式并输出紧凑 JSON。现先按 Long-or-Double 语义转换为 Kotlin 值，再用 pretty/disableHtmlEscaping Gson 序列化；Map 使用 LinkedHashMap 保留属性插入顺序，普通 String body 不变。
+- **回归源码：** 新增 `jsonObjectBodyMatchesPinnedGsonAnyDeserializationAndSerialization`，覆盖 `1.00`→`1.0`、`1e3`→`1000.0`、HTML 字符不转义及 null 对象字段省略；新增 `bodyStringIsPreservedWithoutParsingAsJson`。
+- **提交：** 生产 `4565f341ead189538dcad487fc7c3e57f9295cd3`；测试 `19b5d7ec8b31154284322975d8ca2c560bc87e06`、`781e074190cf4b411f331d2af59c6eb1efd7c3f6`。
+- **验证边界：** 固定上游 `GsonExtensions` 与 `AnalyzeUrl.UrlOption.getBody()` 对照并回读 main；未运行 Gradle/测试/CI/APK，未启动/取消 CI，未修改 workflow，未使用服务器；原版 APK/数据只读。
