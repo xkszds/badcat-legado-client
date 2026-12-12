@@ -323,6 +323,6 @@
 - **验证边界：** 本次只读 main、历史提交 diff 与当前接口/实现；没有改产品代码、运行 Gradle/测试/CI、构建 APK 或使用服务器。0973 与 4.27.484 的相关新增测试目前都不能据此认定通过。
 
 ## 唯一下一步
-继续第 2 阶段，不进入 Rhino/BaseSource。1029 已修正 CSS collection `@` 链中裸 `text/class/tag/id` 特殊头缺少参数时的错误吞并，并补充索引+组合分支+后续 `@` 选择的回归源码。生产提交 d3c2128，测试提交 e9ffa54。下一步1030：继续对照固定上游 AnalyzeRule / AnalyzeUrl，先从当前 main 和已有测试确认具体缺口，排除 0948–0950、1027–1029 已覆盖项。
+继续第 2 阶段，不进入 Rhino/BaseSource。1030 已修正 `ElementsSingle.findIndexSet` 多段 legacy 索引后缀解析，补充 `li.item.1.0` 和 `tag.div.1.0@a.title` 回归源码。生产提交 7ae780a、6408efa；测试提交 7637dbf、263e406。下一步1031：继续对照固定上游 AnalyzeRule / AnalyzeUrl，先从当前 main 和已有测试确认具体缺口，排除 0948–0950、1027–1030 已覆盖项。
 
 第二阶段测试源码均未执行；源码数量不代表测试通过。不得启动 CI、构建 APK 或使用服务器；原版 APK 和数据保持只读。
