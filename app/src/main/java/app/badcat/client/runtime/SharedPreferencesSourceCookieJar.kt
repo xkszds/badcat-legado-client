@@ -2,7 +2,7 @@ package app.badcat.client.runtime
 
 import android.content.Context
 import okhttp3.Cookie
-import okhttp3.CookieJar
+import app.badcat.engine.LegadoCookieStoreJar
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.internal.publicsuffix.PublicSuffixDatabase
@@ -20,7 +20,7 @@ import java.util.concurrent.ConcurrentHashMap
 class SharedPreferencesSourceCookieJar @Suppress("UNUSED_PARAMETER") constructor(
     context: Context,
     sourceId: String,
-) : CookieJar {
+) : LegadoCookieStoreJar {
     private val preferences = context.applicationContext.getSharedPreferences(
         PREFERENCES_NAME,
         Context.MODE_PRIVATE,
@@ -46,27 +46,9 @@ class SharedPreferencesSourceCookieJar @Suppress("UNUSED_PARAMETER") constructor
         }
     }
 
-    override fun loadForRequest(url: HttpUrl): List<Cookie> {
-        val domain = legadoCookieDomainKey(url)
-        val values = synchronized(lockFor(domain)) { mergedCookieMap(domain) }
-        return values.mapNotNull { (name, value) ->
-            runCatching {
-                Cookie.Builder()
-                    .name(name)
-                    .value(value)
-                    // Upstream CookieStore injects the same domain cookie header
-                    // for every path and subdomain under this registrable domain.
-                    .hostOnlyDomain(url.host)
-                    .path("/")
-                    .build()
-            }.getOrNull()
-        }
-    }
-
     /** Returns the merged persistent + session cookie header for a URL/domain. */
-    fun getCookie(url: String): String {
-        val httpUrl = url.toHttpUrlOrNull() ?: return ""
-        val domain = legadoCookieDomainKey(httpUrl)
+    override fun loadCookieHeader(url: HttpUrl): String {
+        val domain = legadoCookieDomainKey(url)
         return synchronized(lockFor(domain)) {
             val values = mergedCookieMap(domain)
             var header = legadoCookieMapToHeader(values)
@@ -84,6 +66,9 @@ class SharedPreferencesSourceCookieJar @Suppress("UNUSED_PARAMETER") constructor
             header
         }
     }
+
+    fun getCookie(url: String): String =
+        url.toHttpUrlOrNull()?.let(::loadCookieHeader).orEmpty()
 
     /** Upstream CookieStore.setCookie stores and merges a plain name=value header. */
     fun setCookie(url: String, cookieHeader: String) {
