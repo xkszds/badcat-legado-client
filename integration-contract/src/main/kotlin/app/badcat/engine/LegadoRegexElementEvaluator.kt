@@ -112,7 +112,6 @@ object LegadoRegexElementEvaluator {
     fun evaluateSourceRuleRows(
         input: String,
         expression: String,
-        timeoutMilliseconds: Long = DEFAULT_TIMEOUT_MILLISECONDS,
     ): EngineResult<List<List<String>>> {
         val rule = expression.trim()
         if (rule.isEmpty()) {
@@ -127,7 +126,7 @@ object LegadoRegexElementEvaluator {
                 "Legado regex collection rule contains no non-blank stages",
             )
         }
-        return evaluateRowsWithStages(input, stages, timeoutMilliseconds)
+        return evaluateSourceRuleRowsWithStages(input, stages)
     }
 
     /**
@@ -138,60 +137,88 @@ object LegadoRegexElementEvaluator {
     fun evaluateSourceRuleRowsFromPayload(
         payload: Any?,
         expression: String,
-        timeoutMilliseconds: Long = DEFAULT_TIMEOUT_MILLISECONDS,
     ): EngineResult<List<List<String>>> =
-        evaluateSourceRuleRows(payload.toString(), expression, timeoutMilliseconds)
+        evaluateSourceRuleRows(payload.toString(), expression)
 
     /**
      * Pinned AnalyzeByRegex.getElement: intermediate && stages concatenate full
      * matches; the final stage returns only its first match and all capture groups.
      * Null optional captures become a typed failure rather than an uncaught NPE.
      */
-    fun evaluateSourceRuleElementRow(payload: Any?, expression: String, timeoutMilliseconds: Long = DEFAULT_TIMEOUT_MILLISECONDS): EngineResult<List<String>?> {
+    fun evaluateSourceRuleElementRow(payload: Any?, expression: String): EngineResult<List<String>?> {
         val rule = expression.trim()
         if (rule.isEmpty()) return EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "Legado regex element rule is blank")
         // Match AnalyzeRule.getElement's splitNotBlank("&&") stage list.
         val stages = rule.split("&&").map { it.trim() }.filterNot { it.isBlank() }
-        if (stages.isEmpty() || stages.size > MAX_STAGES || stages.any { it.length > MAX_PATTERN_CHARACTERS }) {
-            return EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "Regex element rule exceeds the configured stage or pattern limit")
+        if (stages.isEmpty()) {
+            return EngineResult.Failure(
+                EngineErrorCode.UNSUPPORTED_RULE,
+                "Legado Regex element rule contains no non-blank stages",
+            )
         }
-        if (timeoutMilliseconds !in 1..5_000) return EngineResult.Failure(EngineErrorCode.INVALID_SOURCE, "Regex timeout must be between 1 and 5000ms")
         var current = payload.toString()
-        if (current.length > MAX_INPUT_CHARACTERS) return EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "Regex input exceeds the configured limit")
-        val started = System.nanoTime()
-        val deadline = timeoutMilliseconds * 1_000_000L
         return try {
             for ((stageIndex, sourcePattern) in stages.withIndex()) {
-                val matcher = Pattern.compile(sourcePattern).matcher(DeadlineCharSequence(current, started, deadline))
+                val matcher = Pattern.compile(sourcePattern).matcher(current)
                 if (stageIndex == stages.lastIndex) {
-                    if (matcher.groupCount() > MAX_CAPTURE_GROUPS) return EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "Regex element rule exceeds the configured capture-group limit")
                     if (!matcher.find()) return EngineResult.Success(null)
                     val row = ArrayList<String>(matcher.groupCount() + 1)
                     for (groupIndex in 0..matcher.groupCount()) {
                         val value = matcher.group(groupIndex) ?: throw LegadoUpstreamNullCaptureException("AnalyzeByRegex.getElement capture group $groupIndex was null")
                         row += value
                     }
-                    if (row.sumOf { it.length.toLong() } > MAX_OUTPUT_CHARACTERS) return EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "Regex element capture output exceeds the configured limit")
                     return EngineResult.Success(row)
                 }
                 val nextInput = StringBuilder()
                 var matches = 0
-                while (matcher.find()) {
-                    if (++matches > MAX_MATCHES) return EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "Regex element intermediate stage produced too many matches")
-                    val value = matcher.group()
-                    if (nextInput.length.toLong() + value.length > MAX_OUTPUT_CHARACTERS) return EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "Regex element intermediate output exceeds the configured limit")
-                    nextInput.append(value)
-                }
-                if (matches == 0) return EngineResult.Success(null)
+                if (!matcher.find()) return EngineResult.Success(null)
+                do {
+                    nextInput.append(matcher.group())
+                } while (matcher.find())
                 current = nextInput.toString()
             }
             EngineResult.Success(null)
-        } catch (timeout: RegexDeadlineExceeded) {
-            EngineResult.Failure(EngineErrorCode.RULE_TIMEOUT, "Legado regex element rule exceeded its time budget", timeout)
         } catch (error: LegadoUpstreamNullCaptureException) {
             throw error
         } catch (error: Exception) {
             EngineResult.Failure(EngineErrorCode.PARSE, "Legado regex element rule could not be evaluated", error)
+        }
+    }
+
+    /**
+     * Unbounded port of pinned AnalyzeByRegex.getElements for SourceRule mode.
+     * Upstream applies no input/pattern/stage/match/capture/output/time limits;
+     * retaining such local limits changes which imported book sources work.
+     */
+    private fun evaluateSourceRuleRowsWithStages(
+        input: String,
+        stages: List<String>,
+    ): EngineResult<List<List<String>>> {
+        var current = input
+        return try {
+            for ((stageIndex, sourcePattern) in stages.withIndex()) {
+                val matcher = Pattern.compile(sourcePattern).matcher(current)
+                if (!matcher.find()) return EngineResult.Success(emptyList())
+                if (stageIndex == stages.lastIndex) {
+                    val rows = ArrayList<List<String>>()
+                    do {
+                        rows += (0..matcher.groupCount()).map { matcher.group(it).orEmpty() }
+                    } while (matcher.find())
+                    return EngineResult.Success(rows)
+                }
+                val nextInput = StringBuilder()
+                do {
+                    nextInput.append(matcher.group())
+                } while (matcher.find())
+                current = nextInput.toString()
+            }
+            EngineResult.Success(emptyList())
+        } catch (error: Exception) {
+            EngineResult.Failure(
+                EngineErrorCode.PARSE,
+                "Legado AnalyzeByRegex.getElements could not be evaluated",
+                error,
+            )
         }
     }
 
@@ -461,6 +488,10 @@ object LegadoRegexElementEvaluator {
      * normal mode replaces across the input; the ### mode returns only the first
      * matched substring after replacement, and returns an empty string on no match.
      */
+    /**
+     * Exact, unbounded SourceRule replacement behavior from pinned AnalyzeRule.replaceRegex.
+     * Upstream uses Kotlin Regex directly and has no input, pattern, output or time budget.
+     */
     fun replaceSourceRule(
         input: String,
         expression: String,
@@ -473,71 +504,31 @@ object LegadoRegexElementEvaluator {
         replacement: String,
         replaceFirst: Boolean,
     ): EngineResult<String> {
-        if (!replaceFirst) return replace(
-            input = input,
-            expression = expression,
-            replacement = replacement,
-            replaceFirst = false,
-        )
-        if (input.length > MAX_INPUT_CHARACTERS || expression.length > MAX_PATTERN_CHARACTERS) {
-            return EngineResult.Failure(
-                EngineErrorCode.UNSUPPORTED_RULE,
-                "SourceRule first-replacement input or pattern exceeds the configured limit",
-            )
-        }
         if (expression.isEmpty()) return EngineResult.Success(input)
-        if (replacement.length > MAX_OUTPUT_CHARACTERS) {
-            return EngineResult.Failure(
-                EngineErrorCode.UNSUPPORTED_RULE,
-                "SourceRule first-replacement output exceeds the configured limit",
-            )
-        }
-        val pattern = try {
-            Pattern.compile(expression)
-        } catch (_: Exception) {
-            return EngineResult.Success(replacement)
-        }
-        val started = System.nanoTime()
-        return try {
-            val matcher = pattern.matcher(DeadlineCharSequence(
-                input,
-                started,
-                DEFAULT_TIMEOUT_MILLISECONDS * 1_000_000L,
-            ))
-            if (!matcher.find()) {
-                EngineResult.Success("")
+        val regex = runCatching { expression.toRegex() }.getOrNull()
+        return if (replaceFirst) {
+            if (regex != null) {
+                runCatching {
+                    val matcher = regex.toPattern().matcher(input)
+                    if (matcher.find()) {
+                        matcher.group(0)!!.replaceFirst(regex, replacement)
+                    } else {
+                        ""
+                    }
+                }.fold(
+                    onSuccess = { EngineResult.Success(it) },
+                    onFailure = { EngineResult.Success(replacement) },
+                )
             } else {
-                val matchedText = matcher.group()
-                val replaced = try {
-                    pattern.matcher(DeadlineCharSequence(
-                    matchedText,
-                    started,
-                    DEFAULT_TIMEOUT_MILLISECONDS * 1_000_000L,
-                )).replaceFirst(replacement)
-                } catch (_: Exception) {
-                    replacement
-                }
-                if (replaced.length > MAX_OUTPUT_CHARACTERS) {
-                    EngineResult.Failure(
-                        EngineErrorCode.UNSUPPORTED_RULE,
-                        "SourceRule first-replacement output exceeds the configured limit",
-                    )
-                } else {
-                    EngineResult.Success(replaced)
-                }
+                EngineResult.Success(replacement)
             }
-        } catch (timeout: RegexDeadlineExceeded) {
-            EngineResult.Failure(
-                EngineErrorCode.RULE_TIMEOUT,
-                "Legado SourceRule first replacement exceeded its time budget",
-                timeout,
+        } else if (regex != null) {
+            runCatching { input.replace(regex, replacement) }.fold(
+                onSuccess = { EngineResult.Success(it) },
+                onFailure = { EngineResult.Success(input.replace(expression, replacement)) },
             )
-        } catch (error: Exception) {
-            EngineResult.Failure(
-                EngineErrorCode.PARSE,
-                "Legado SourceRule first replacement could not be evaluated",
-                error,
-            )
+        } else {
+            EngineResult.Success(input.replace(expression, replacement))
         }
     }
 
