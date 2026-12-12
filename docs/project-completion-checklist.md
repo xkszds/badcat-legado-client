@@ -4,13 +4,21 @@
 
 ## 快速状态摘要（每次先读本节；历史记录按需打开）
 
-- 当前主线：第 2 阶段 AnalyzeRule / AnalyzeUrl；第三类登记至 0975（0601–0975 共 375 条）。第一阶段正式验收通过；第二阶段新增源码/测试尚未执行，不能视为通过。0963–0973 的 SourceRule parser/session、nested cache/replacement、scalar/URL-list 完整链仍以当前 main 为准；0974 已核对并统一 initial-payload NativeObject/LinkedTreeMap 快捷路径中的重复首规则解析与 NativeObject prepare/dispatch，并新增4项回归测试源码；0975 已将 dispatcher 内重复的递归组合/错误传播 reducer 收敛到 RuleCombinationEvaluator，保留 leaf-level regex fallback 和 leading-colon 模式。新增2项回归测试源码。生产 Rhino/WebView/BaseSource 仍延后至第三阶段。
+- 当前主线：第 2 阶段 AnalyzeRule / AnalyzeUrl；第三类登记至 0976（0601–0976 共 376 条）。第一阶段正式验收通过；第二阶段新增源码/测试尚未执行，不能视为通过。0963–0973 的 SourceRule parser/session、nested cache/replacement、scalar/URL-list 完整链仍以当前 main 为准；0974 已核对并统一 initial-payload NativeObject/LinkedTreeMap 快捷路径中的重复首规则解析与 NativeObject prepare/dispatch，并新增4项回归测试源码；0975 已将 dispatcher 内重复的递归组合/错误传播 reducer 收敛到 RuleCombinationEvaluator，保留 leaf-level regex fallback 和 leading-colon 模式；0976 将 SourceRuleResolver 与 SelectorLegadoRuleRuntime 重复的 JSON string-field 投影收敛到 SourceRuleObject.parseStringFields，并确认两种 URL resolver 语义不同而保留分离。新增1项回归测试源码。生产 Rhino/WebView/BaseSource 仍延后至第三阶段。
 
 - 当前主线补充：0971 已核对 nested getString(ruleList) 默认 isUrl=false/unescape=true；nested 结果先自身 HTML4 unescape、保持相对 URL；outer string/URL 再各自完成最终 unescape，outer URL 最后才做 baseUrl/redirectUrl 处理。已修正 KDoc 并新增2项测试源码；未运行 Gradle/单测/CI。
 
 - 当前主线补充：0972 已将 context-enabled outer scalar URL 接入完整 SourceRule 链；Default URL selector 使用 getString0 首项语义，XPath/JSON 保持 getString 合并语义；无 context 的 static URL 路径也按 SourceRule mode 区分首项与合并；nested 仍使用默认非 URL/unescape 行为，outer 最后解码和 URL 归一化。新增4项 dispatcher 测试源码（累计70项），未运行 Gradle/单测/CI。
 
 - 当前主线补充：0973 已将 context-enabled getStringList(isUrl=true) 接入完整多段 SourceRule pipeline，按上游顺序执行 @put、makeUpRule（@get/nested/JS 插值）、selector/JS/WebJS；每段后对 List 每项或标量 String 应用 replacement。最终 String 按换行拆分，最后才按 redirectUrl 绝对化、过滤空结果并按首次出现顺序去重；不做 HTML4 unescape、不回退 baseUrl。无 context static path 和 initial-payload 快捷分支保持独立，collection-root getElements 不调用 makeUpRule/replacement。新增5项 dispatcher 测试源码（累计75项），未运行 Gradle/单测/CI。
+
+## 2026-12-12 第二阶段书源规则字段投影去重（0976）
+
+- **0976（SourceRule JSON string-field projection 去重）：** 对照 `SourceRuleResolver.resolveObject` 与 `SelectorLegadoRuleRuntime.evaluate`，确认两处重复解析 JSON object 并将 string primitive 字段映射为规则名/表达式；number、boolean、null、nested object 均不作为执行规则。抽取 `SourceRuleObject.parseStringFields(rawJson)`，供规则对象解析、对象有效性检查和 selector runtime 共用；两处调用方继续保留各自的 stage/source 错误上下文。
+- **回归源码：** 新增 `SourceRuleResolverTest.projectsOnlyStringValuedFieldsFromImportedRuleJson`，覆盖 string、number、boolean、nested object、null 混合字段。该测试文件当前 7 项，未执行。
+- **URL 差异审计：** `LegadoAnalyzeRuleUrl.getAbsoluteUrl` 对齐 pinned upstream `NetworkUtils.getAbsoluteURL`，保留相对路径、data/javascript 和解析失败的宽松返回；`WebUrlResolver` 用于不可信链接的请求目的地校验，限制为无凭据 HTTP(S)。两者目的与接受范围不同，明确保留，不机械合并。SelectorRuleEvaluator 的 type switch 也继续作为基础 selector facade，不替代 SourceRule mode-specific dispatcher。
+- **验证边界：** 仅源码审查、修改与 GitHub 回读；未运行 Gradle/单测/CI/APK，未启动/取消 CI，未修改 workflow，未使用服务器；原版 APK/数据只读。全仓库重复逻辑审查仍未完成。
+- **下一步：** 0977 继续审查 AnalyzeUrl 请求/响应适配中的重复实现，核对输入输出、错误传播、缓存/生命周期与固定上游执行顺序后再决定是否收敛。
 
 ## 2026-12-12 第二阶段组合表达式 reducer 去重（0975）
 
