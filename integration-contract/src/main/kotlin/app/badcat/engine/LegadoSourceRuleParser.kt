@@ -34,6 +34,34 @@ data class ParsedLegadoSourceRule(
 )
 
 object LegadoSourceRuleParser {
+    /**
+     * Stateful counterpart to one upstream AnalyzeRule instance. The pinned
+     * implementation sets isRegex=true after an allInOne leading-colon rule
+     * and never clears it; a new AnalyzeRule instance is the reset boundary.
+     */
+    class Session(initialIsRegex: Boolean = false) {
+        var isRegex: Boolean = initialIsRegex
+            private set
+
+        fun splitSourceRule(
+            rule: String?,
+            allInOne: Boolean = false,
+            contentIsJson: Boolean = false,
+        ): List<ParsedLegadoSourceRule> {
+            if (rule.isNullOrEmpty()) return emptyList()
+            if (allInOne && rule.startsWith(":")) isRegex = true
+            return LegadoSourceRuleParser.splitSourceRule(
+                rule = rule,
+                allInOne = allInOne,
+                isRegex = isRegex,
+                contentIsJson = contentIsJson,
+            )
+        }
+    }
+
+    private fun String.trimUpstreamRuleSegment(): String =
+        trim { it <= ' ' }
+
     private val jsPattern = Pattern.compile(
         "<js>([\\w\\W]*?)</js>|@js:([\\w\\W]*)",
         Pattern.CASE_INSENSITIVE,
@@ -71,7 +99,7 @@ object LegadoSourceRuleParser {
         val js = jsPattern.matcher(rule)
         while (js.find()) {
             if (js.start() > start) {
-                rule.substring(start, js.start()).trim().takeIf(String::isNotEmpty)?.let {
+                rule.substring(start, js.start()).trimUpstreamRuleSegment().takeIf(String::isNotEmpty)?.let {
                     output += parseSingle(it, mode, contentIsJson)
                 }
             }
@@ -82,7 +110,7 @@ object LegadoSourceRuleParser {
         val webJs = webJsPattern.matcher(rule)
         while (webJs.find()) {
             if (webJs.start() > start) {
-                rule.substring(start, webJs.start()).trim().takeIf(String::isNotEmpty)?.let {
+                rule.substring(start, webJs.start()).trimUpstreamRuleSegment().takeIf(String::isNotEmpty)?.let {
                     output += parseSingle(it, mode, contentIsJson)
                 }
             }
@@ -90,7 +118,7 @@ object LegadoSourceRuleParser {
             start = webJs.end()
         }
         if (rule.length > start) {
-            rule.substring(start).trim().takeIf(String::isNotEmpty)?.let {
+            rule.substring(start).trimUpstreamRuleSegment().takeIf(String::isNotEmpty)?.let {
                 output += parseSingle(it, mode, contentIsJson)
             }
         }
