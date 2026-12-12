@@ -173,6 +173,36 @@ class OkHttpSourceRequestClientTest {
     }
 
     @Test
+    fun proxyClientCacheIsSharedAcrossSourceIdsLikeUpstream() {
+        val transport = OkHttpSourceRequestClient()
+        val proxy = LegadoProxyConfig(LegadoProxyProtocol.HTTP, "127.0.0.1", 8080)
+        val first = transport.clientFor(
+            SourceHttpRequest(
+                sourceId = "source-a",
+                url = "http://reader.example/",
+                proxy = proxy,
+            ),
+        )
+        val second = transport.clientFor(
+            SourceHttpRequest(
+                sourceId = "source-b",
+                url = "http://reader.example/",
+                proxy = proxy,
+            ),
+        )
+        val otherProxy = transport.clientFor(
+            SourceHttpRequest(
+                sourceId = "source-c",
+                url = "http://reader.example/",
+                proxy = proxy.copy(port = 8081),
+            ),
+        )
+
+        assertTrue(first === second)
+        assertNotSame(first, otherProxy)
+    }
+
+    @Test
     fun defaultTimeoutsBoundConnectReadAndWholeCall() {
         val client = OkHttpSourceRequestClient().clientFor(
             SourceHttpRequest(sourceId = "default-timeout-fixture", url = "https://reader.example/"),
