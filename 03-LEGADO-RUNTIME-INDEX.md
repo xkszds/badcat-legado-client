@@ -35,7 +35,7 @@
 
 - **0955（AnalyzeByRegex scalar/collection capture group 差异审计）：** 固定上游 `getElement` 只取 final stage 第一条 match，输出 group 0 与所有 capture；可选 group 未参与匹配时通过 `!!` 抛异常。`getElements` 则输出所有 match rows，未匹配的可选 group 转为空串。当前本地 `evaluateSourceRuleElementRow` 取首行、对 null capture 返回 typed `PARSE` failure（不复现上游 NPE crash）；`evaluateSourceRuleRows` 输出所有 rows 并用 `orEmpty()`，两条分支未混用。此处只保留更可诊断的 typed error，不改变成功结果语义。静态审计，无代码修改、未执行测试。
 
-- **0954（AnalyzeByRegex SourceRule literal `&&` 空阶段语义）：** 固定上游 `AnalyzeByRegex.getElements/getElement` 使用字面 `ruleStr.split("&&")`，不把空阶段过滤掉；空 regex pattern 本身合法，并会产生零宽匹配。此前本地 SourceRule rows/element 路径对 literal split 结果执行 `filter { it.isNotEmpty() }`，改变了前导/尾随 `&&` 的行为。现移除过滤，并仅在 SourceRule rows 路径允许空 pattern（generic convenience parser 仍保留自身验证）；新增尾随空阶段与前导空阶段回归测试。`LegadoRegexElementEvaluatorTest` 增至 26 项。保留本地 regex 时间/输入/输出上限和 typed failure；未执行 Gradle/单测/CI。
+- **0954（AnalyzeByRegex SourceRule `&&` stage split 初次审计；结论已由 0959 更正）：** 初次误将上游视为字面 `split("&&")` 并保留空 pattern。0959 重新核对 `AnalyzeRule.getElement/getElementsRaw/getElements` 调用点后确认，实际上游传入 `rule.splitNotBlank("&&")`；空白 stage 会被过滤。请以 0959 为准，不再沿用本条原结论。
 
 - **0953（@CSS: 显式 CSS 与 @@ default-mode parser 分派）：** 对照固定上游 `AnalyzeByJSoup.SourceRule/getStringList/getElements`：`@CSS:` 进入直接 Jsoup selector 路径，collection 直接 `Element.select`；scalar 仅把最后一个 `@suffix` 当 extraction，不应用 ElementsSingle index/chained selector。普通/default 模式经 `RuleAnalyzer.trim` 后走 ElementsSingle 与 `@` 链；`@@` 作为多余根标记清理后仍走 default mode。当前 `CssRuleEvaluator` 的 `explicitCss` 禁用 chained/index parser，保留末尾 extraction；`@@` 进入 default chain；既有回归测试覆盖两种路径。静态审计，无代码修改、未执行测试。
 
