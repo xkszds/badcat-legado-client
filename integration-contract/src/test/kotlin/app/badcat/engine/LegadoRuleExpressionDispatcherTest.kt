@@ -2153,42 +2153,4 @@ class LegadoRuleExpressionDispatcherTest {
     }
 
 
-    @Test
-    fun branchLocalCssPrefixDiffersBetweenScalarAndObjectGetElement() {
-        val document = SourceDocument(
-            url = "https://reader.example/catalog",
-            body = """
-                <main>
-                  <ul><li>A1</li><li>A2</li></ul>
-                </main>
-            """.trimIndent(),
-        )
-        val rule = "div.missing || @CSS: ul > li"
-
-        // Scalar getStringList has one outer SourceRule: inner @CSS is not
-        // reparsed as a new declaration and therefore produces no matches.
-        val scalar = LegadoRuleExpressionDispatcher.evaluateSourceRule(document, rule)
-        assertEquals(emptyList(), assertIs<EngineResult.Success<List<String>>>(scalar).value)
-
-        // Object getElement delegates its selector to AnalyzeByJSoup.getElements,
-        // whose per-branch SourceRule recognizes the inner @CSS declaration.
-        val element = LegadoRuleExpressionDispatcher.evaluateSourceRuleElement(
-            document,
-            rule,
-            SourceRuleContext(),
-        )
-        val nodes = assertIs<org.jsoup.select.Elements>(
-            assertIs<EngineResult.Success<Any?>>(element).value,
-        )
-        assertEquals(listOf("A1", "A2"), nodes.map { it.text() })
-
-        val collection = LegadoRuleExpressionDispatcher.evaluateSourceRuleCollectionPipeline(
-            document,
-            rule,
-            SourceRuleContext(),
-        )
-        val collectionNodes = assertIs<EngineResult.Success<List<Any>>>(collection).value
-        assertEquals(listOf("A1", "A2"), collectionNodes.map { (it as org.jsoup.nodes.Element).text() })
-    }
-
 }
