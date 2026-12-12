@@ -758,4 +758,89 @@ class LegadoCollectionPipelineEvaluatorTest {
     }
 
 
+
+    @Test
+    fun nativeObjectInitialPayloadUsesCollectionDispatchAndFinalUnwrapNotStringListShortcut() {
+        val raw = org.htmlunit.corejs.javascript.NativeObject()
+        var propertyLookups = 0
+        val payload = LegadoInitialPayload.NativeObjectPayload(
+            raw = raw,
+            readProperty = { _, _ ->
+                propertyLookups++
+                EngineResult.Success(listOf("wrong-shortcut"))
+            },
+            evaluateJsonPath = { _, _ -> EngineResult.Success(listOf("wrong-json-shortcut")) },
+        )
+        val document = SourceDocument(
+            url = "https://example.test/native-object",
+            body = "body-is-not-the-native-object",
+            initialPayload = payload,
+        )
+        var callbackContent: Any? = null
+        val context = object : TestContext() {
+            override fun evaluateJavaScriptValue(
+                script: String,
+                content: Any?,
+            ): EngineResult<Any?> {
+                assertEquals("assertInitialPayload", script)
+                callbackContent = content
+                assertEquals("ready", variables["seen"])
+                return EngineResult.Success(
+                    LegadoCollectionStageValue.JavaScriptValue(
+                        listOf("kept", null, notFound),
+                        notFound,
+                    ),
+                )
+            }
+        }
+
+        val result = LegadoCollectionPipelineEvaluator.evaluate(
+            document,
+            """@put:{"seen":"ready"}<js>assertInitialPayload</js>""",
+            context,
+        )
+
+        assertSame(raw, callbackContent)
+        assertEquals(0, propertyLookups)
+        assertEquals(listOf("kept"), assertIs<EngineResult.Success<List<Any>>>(result).value)
+    }
+
+    @Test
+    fun linkedTreeMapInitialPayloadUsesCollectionModeDispatchInsteadOfFirstKeyShortcut() {
+        val raw = com.google.gson.internal.LinkedTreeMap<String, Any?>().apply {
+            put("items", listOf("must-not-use-getStringList-shortcut"))
+        }
+        val payload = assertIs<EngineResult.Success<LegadoInitialPayload.LinkedTreeMapPayload>>(
+            LegadoInitialPayload.linkedTreeMap(raw),
+        ).value
+        val document = SourceDocument(
+            url = "https://example.test/linked-tree-map",
+            body = "body-is-not-the-map",
+            initialPayload = payload,
+        )
+        var callbackContent: Any? = null
+        val context = object : TestContext() {
+            override fun evaluateJavaScriptValue(
+                script: String,
+                content: Any?,
+            ): EngineResult<Any?> {
+                assertEquals("assertLinkedTreeMap", script)
+                callbackContent = content
+                return EngineResult.Success(listOf("collection-dispatch"))
+            }
+        }
+
+        val result = LegadoCollectionPipelineEvaluator.evaluate(
+            document,
+            "<js>assertLinkedTreeMap</js>",
+            context,
+        )
+
+        assertSame(raw, callbackContent)
+        assertEquals(
+            listOf("collection-dispatch"),
+            assertIs<EngineResult.Success<List<Any>>>(result).value,
+        )
+    }
+
 }
