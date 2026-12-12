@@ -1139,21 +1139,40 @@ class LegadoRuleExpressionDispatcherTest {
         )
         assertEquals("chapter-2", context.variables["page"])
 
-        listOf(
+        val wrongMode = LegadoRuleExpressionDispatcher.evaluateSourceRuleRegexRows(
+            document,
             "@CSS: book",
-            """:Book (\d+)##old##new""",
-            ":Book \$1",
-            """:{{page}}""",
-        ).forEach { rule ->
-            val result = LegadoRuleExpressionDispatcher.evaluateSourceRuleRegexRows(
-                document,
-                rule,
-                SourceRuleContext(),
-            )
-            assertEquals(EngineErrorCode.UNSUPPORTED_RULE, assertIs<EngineResult.Failure>(result).code, rule)
-        }
+            SourceRuleContext(),
+        )
+        assertEquals(
+            EngineErrorCode.UNSUPPORTED_RULE,
+            assertIs<EngineResult.Failure>(wrongMode).code,
+        )
     }
 
+
+    @Test
+    fun regexCollectionRowsKeepMakeUpTokensAndReplacementSuffixLiteral() {
+        val literal = LegadoRuleExpressionDispatcher.evaluateSourceRuleRegexRows(
+            SourceDocument("https://reader.example/search", """Book$1"""),
+            """:Book\$1""",
+            SourceRuleContext(),
+        )
+        assertEquals(
+            listOf(listOf("Book$1")),
+            assertIs<EngineResult.Success<List<List<String>>>>(literal).value,
+        )
+
+        val suffix = LegadoRuleExpressionDispatcher.evaluateSourceRuleRegexRows(
+            SourceDocument("https://reader.example/search", "Book 12##foo##bar"),
+            """:Book (\d+)##foo##bar""",
+            SourceRuleContext(),
+        )
+        assertEquals(
+            listOf(listOf("Book 12##foo##bar", "12")),
+            assertIs<EngineResult.Success<List<List<String>>>>(suffix).value,
+        )
+    }
 
     @Test
     fun sourceRuleRegexRowsUsePinnedLiteralAndAndStageSplitting() {
