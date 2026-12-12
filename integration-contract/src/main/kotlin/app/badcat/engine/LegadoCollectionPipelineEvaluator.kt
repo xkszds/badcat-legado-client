@@ -12,18 +12,23 @@ package app.badcat.engine
  */
 object LegadoCollectionPipelineEvaluator {
 
-    fun evaluate(
+    /**
+     * getElementsRaw counterpart: execute the full collection chain and retain
+     * the final mode-native result envelope without applying getElements' final
+     * List/Array/NativeArray unwrap. A null result means no stage produced a value.
+     */
+    fun evaluateRaw(
         document: SourceDocument,
         sourceRule: String,
         context: LegadoSourceRuleContext,
         contentIsJson: Boolean = false,
-    ): EngineResult<List<Any>> {
+    ): EngineResult<LegadoCollectionStageValue?> {
         val stages = context.sourceRuleParserSession.splitSourceRule(
             sourceRule,
             allInOne = true,
             contentIsJson = contentIsJson,
         )
-        if (stages.isEmpty()) return EngineResult.Success(emptyList())
+        if (stages.isEmpty()) return EngineResult.Success(null)
 
         // AnalyzeRule.getElements starts from its original Any content, not a
         // stringified SourceDocument body. Keep explicitly classified payloads
@@ -125,11 +130,24 @@ object LegadoCollectionPipelineEvaluator {
             }
         }
 
-        if (current == null) return EngineResult.Success(emptyList())
-        return when (val values = current.unwrapFinalValues()) {
-            is EngineResult.Failure -> values
-            is EngineResult.Success -> EngineResult.Success(values.value)
-        }
+        return EngineResult.Success(current)
+    }
+
+    /**
+     * getElements counterpart: only this wrapper applies the final collection
+     * unwrap, filtering null/NOT_FOUND and rejecting scalar/object roots.
+     */
+    fun evaluate(
+        document: SourceDocument,
+        sourceRule: String,
+        context: LegadoSourceRuleContext,
+        contentIsJson: Boolean = false,
+    ): EngineResult<List<Any>> = when (
+        val raw = evaluateRaw(document, sourceRule, context, contentIsJson)
+    ) {
+        is EngineResult.Failure -> raw
+        is EngineResult.Success -> raw.value?.unwrapFinalValues()
+            ?: EngineResult.Success(emptyList())
     }
 
     private inline fun <T> safeStageCallback(
