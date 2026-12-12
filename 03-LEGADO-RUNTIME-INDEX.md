@@ -26,6 +26,7 @@
 
 - **0974（initial-payload URL-list shortcut 边界与重复执行路径收敛）：** 对照固定上游 `AnalyzeRule.getStringList` / `SourceRule`，确认 NativeObject 与 LinkedTreeMap 仅消费首个 SourceRule；NativeObject 按 put→makeUpRule→JS/JSON/多参数/属性顺序分派，LinkedTreeMap 只按首规则构造后 key 直接取值。当前 main 已具备各分支语义，本轮只消除 scalar/list 两处重复的首规则 cache 读取与 NativeObject prepare/dispatch 代码，抽取共享 helper。新增4项测试源码覆盖 first-rule-only、contentIsJson/session cache 和多参数展开；`LegadoInitialPayloadTest` 37项，未执行 Gradle/单测/CI。collection-root getElements 仍不调用 makeUpRule/replacement；未进入 Rhino/BaseSource。
 - **0985（getElement WebJS）：** 对齐上游 `fromJsonObject<Map>(...).getOrNull()`：malformed JSON、非 object root、JSON null 均为 null 中间值，不再返回 PARSE/UNSUPPORTED。Host callback Failure/Cancellation 边界保留。新增1项测试源码，dispatcher test 77项，未执行。
+- **0985（scalar getElement WebJS decode）：** 对齐固定上游 GSON.fromJsonObject(...).getOrNull()；malformed JSON、array/scalar root、JSON null 返回 null 中间值，后续段仍执行 @put 后跳过 selector。WebJS host callback Failure/cancellation 不变。新增1项 dispatcher 测试覆盖 malformed/array/null，77项测试源码，未执行。
 - **0984（collection-root Array/NOT_FOUND）：** 对齐 Java Array copy/filter 与顶层 Scriptable.NOT_FOUND→empty collection；NativeArray 精确类型 wrapper/延迟最终读取已覆盖。新增2项测试源码，pipeline test 35项，未执行；本轮无生产代码改动。
 - **0984（collection-root Array/NativeArray/NOT_FOUND final unwrap）：** 对照固定上游 getElements 最终分支，当前 main 已覆盖 clean List identity、List null/NOT_FOUND 过滤、Array copy、精确 Rhino NativeArray adapter 与延迟读取、scalar/object empty result，以及 CSS/XPath/JSON/Regex/WebJS typed outputs。StageValue 11 项、pipeline 35 项测试源码覆盖；无新增代码，未执行。
 - **0983（collection-root List identity）：** 对齐上游 `getElements`：干净 List 原样返回；含 null/NOT_FOUND 才过滤复制；Java Array/NativeArray 始终新建列表。CSS Elements 与 JS List 保留原对象 identity；NativeArray 仍延迟最终读取。新增1项 identity 测试，pipeline test 33项，未执行。
@@ -150,7 +151,7 @@
 - **最新实现 0922：** type 非空时执行 raw-byte lowercase-hex 响应，忽略 WebView/webJs/bodyJs 和响应 charset 解码，但保留 URL-option js；普通文本响应保持解码并额外保留原始 bytes。base64 data URI 在 transport 内联解码，受 8 MiB 默认响应上限约束，不发起 HTTP 请求。新增 resolver/gateway/OkHttp 测试源码 3/1/3 项，累计 36/19/19，未执行 Gradle/单测/CI。
 - **最新审计 0921：** 对照固定上游 AnalyzeRule.getString 的最终返回路径，补齐普通 scalar 链末尾 HTML4 unescape 与 scalar URL 在 URL 解析前单次 unescape；initial payload URL 分支避免重复解码。新增 3 项回归测试源码，未执行 Gradle/单测/CI。
 
-- **当前唯一下一步 0985：** 审计 AnalyzeRule.getElement 标量路径与 getElements collection 路径的 mode-specific 返回类型和 WebJS 解码差异，对照固定上游补齐仍属第二阶段的纯引擎缺口。
+- **当前唯一下一步 0986：** 审计 AnalyzeRule.getElement 与 getElements 的 CSS/XPath/JSON/Regex/JS/WebJS mode-specific 返回类型、replacement 后类型和中间值语义。
 
 ## 最新任务简记
 
