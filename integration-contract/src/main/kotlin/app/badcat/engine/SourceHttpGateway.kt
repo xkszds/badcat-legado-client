@@ -17,7 +17,6 @@ class SourceHttpGateway(
         ruleUrl: String,
         page: Int? = null,
         key: String = "",
-        resolveJsonPathUrlTemplates: Boolean = true,
         skipRateLimit: Boolean = false,
     ): EngineResult<SourceHttpResponse> {
         if (!source.enabled) {
@@ -55,7 +54,9 @@ class SourceHttpGateway(
                 result = expandedRuleUrl,
                 evaluator = templateEvaluator,
                 baseUrl = source.baseUrl,
-                resolveJsonPathUrlTemplates = resolveJsonPathUrlTemplates,
+                // AnalyzeUrl.init().replaceKeyPageJs() treats every {{...}} as JS.
+                // JSONPath expansion belongs to non-URL SourceRule field parsing.
+                resolveJsonPathUrlTemplates = false,
             )) {
                 is EngineResult.Success -> result.value
                 is EngineResult.Failure -> return result
