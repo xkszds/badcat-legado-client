@@ -39,7 +39,7 @@ object SourceRequestFactory {
         timeoutMillis = resolved.timeoutMillis,
         followRedirects = resolved.followRedirects,
         retryCount = resolved.retryCount,
-        responseCharset = resolved.charset,
+        requestCharset = resolved.charset,
         origin = resolved.origin,
         serverId = resolved.serverId,
         type = resolved.type,
@@ -55,7 +55,7 @@ object SourceRequestFactory {
         timeoutMillis: Long? = null,
         followRedirects: Boolean? = null,
         retryCount: Int = 0,
-        responseCharset: String? = null,
+        requestCharset: String? = null,
         origin: String? = null,
         serverId: Long? = null,
         type: String? = null,
@@ -93,12 +93,12 @@ object SourceRequestFactory {
                 "Timeout must be within the supported millisecond range",
             )
         }
-        if (type == null && responseCharset != null) {
-            val validCharset = runCatching { java.nio.charset.Charset.forName(responseCharset) }.isSuccess
+        if (requestCharset != null) {
+            val validCharset = runCatching { java.nio.charset.Charset.forName(requestCharset) }.isSuccess
             if (!validCharset) {
                 return EngineResult.Failure(
                     EngineErrorCode.INVALID_SOURCE,
-                    "Unsupported response charset '$responseCharset'",
+                    "Unsupported request charset '$requestCharset'",
                 )
             }
         }
@@ -161,7 +161,7 @@ object SourceRequestFactory {
             method = normalizedMethod,
             body = body,
             headers = merged,
-            charsetName = responseCharset,
+            charsetName = requestCharset,
         )
         val preparedUrl = prepared.url
         val preparedBody = prepared.body
@@ -192,9 +192,9 @@ object SourceRequestFactory {
                 followRedirects = followRedirects,
                 retryCount = retryCount,
                 type = type,
-                // Charset still participates in URL query/form encoding above, but
-                // the byte-response path must not decode the response body as text.
-                responseCharset = if (type == null) responseCharset else null,
+                // AnalyzeUrl charset is only for query/form encoding; response decoding
+                // follows ResponseBody.text(): HTTP charset, HTML meta, then detection.
+                requestCharset = requestCharset,
                 origin = origin,
                 serverId = serverId,
                 dnsIp = dnsIp,
