@@ -904,4 +904,86 @@ class LegadoInitialPayloadTest {
         )
     }
 
+
+    @Test
+    fun linkedTreeMapForcedDefaultMarkerUsesStrippedFirstRuleKey() {
+        val raw = LinkedTreeMap<String, Any?>().apply {
+            put("@@title", "wrong unstripped key")
+            put("title", "Map title")
+            put("@@titles", listOf("wrong"))
+            put("titles", listOf("A", "B"))
+        }
+        val payload = assertIs<EngineResult.Success<LegadoInitialPayload.LinkedTreeMapPayload>>(
+            LegadoInitialPayload.linkedTreeMap(raw),
+        ).value
+        val document = SourceDocument(
+            url = "https://reader.example/book",
+            body = "{}",
+            contentType = "application/json",
+            initialPayload = payload,
+        )
+
+        val scalar = LegadoInitialPayloadEvaluator.evaluateScalar(
+            document,
+            "@@title",
+            context = null,
+            contentIsJson = true,
+        )
+        val list = LegadoInitialPayloadEvaluator.evaluateList(
+            document,
+            "@@titles",
+            context = null,
+            contentIsJson = true,
+        )
+
+        assertEquals("Map title", assertIs<EngineResult.Success<String>>(scalar).value)
+        assertEquals(listOf("A", "B"), assertIs<EngineResult.Success<List<String>?>>(list).value)
+    }
+
+    @Test
+    fun nativeObjectForcedDefaultMarkerUsesPropertyLookupNotJsonPath() {
+        val raw = Any()
+        val lookups = mutableListOf<String>()
+        val payload = LegadoInitialPayload.NativeObjectPayload(
+            raw = raw,
+            readProperty = { actual, key ->
+                assertSame(raw, actual)
+                lookups += key
+                when (key) {
+                    "title" -> EngineResult.Success("Native title")
+                    "titles" -> EngineResult.Success(listOf("A", "B"))
+                    else -> EngineResult.Success(null)
+                }
+            },
+            evaluateJsonPath = { _, expression ->
+                throw AssertionError("forced default CSS mode must not use JSONPath: $expression")
+            },
+        )
+        val document = SourceDocument(
+            url = "https://reader.example/book",
+            body = "not the native object",
+            contentType = "application/json",
+            initialPayload = payload,
+        )
+        val context = RecordingContext()
+
+        val scalar = LegadoInitialPayloadEvaluator.evaluateScalar(
+            document,
+            "@@title",
+            context,
+            contentIsJson = true,
+        )
+        val list = LegadoInitialPayloadEvaluator.evaluateList(
+            document,
+            "@@titles",
+            context,
+            contentIsJson = true,
+        )
+
+        assertEquals("Native title", assertIs<EngineResult.Success<String>>(scalar).value)
+        assertEquals(listOf("A", "B"), assertIs<EngineResult.Success<List<String>?>>(list).value)
+        assertEquals(listOf("title", "titles"), lookups)
+        assertEquals(emptyList(), context.puts)
+    }
+
 }
