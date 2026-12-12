@@ -5,6 +5,8 @@
 ## 快速状态摘要（每次先读本节；历史记录按需打开）
 
 
+- **1051（AnalyzeUrl `enabledCookieJar` nullable 语义）：** 固定上游 `AnalyzeUrl` 初始化 `enabledCookieJar = source?.enabledCookieJar == true`；只有严格为 `true` 才启用 CookieStore，`false`、显式 `null` 或无 source 都禁用。本地 `SourceRequestFactory` 原先使用 `source.enabledCookieJar != false`，会把显式 `null` 错误当作启用。现改为 `== true`，新增 `null` 回归测试；已有 `true` 默认和 `false` 测试共同覆盖三态。生产提交 `51f8847d5f1a4871a61aebee511dba2c1b7279ca`；测试提交 `5a09c34c0fc3e438515f9990f28a136029cac8dd`。固定上游源码对照与 GitHub 回读完成；未运行 Gradle/测试/CI，不能视为验证通过。
+
 - **1050（AnalyzeRule 默认 CSS HTML 解析器上游语义）：** 固定上游 `AnalyzeByJSoup.parse(doc: Any)` 对普通 HTML 文本使用共享 `parseSourceHtml()`，将 HTML namespace 标签设为 self-closing；本地默认 Jsoup parser 此前忽略 `<a/>`，会改变 DOM 层级。现 CSS HTML 文本解析采用固定上游 `TagSet.Html + Parser.htmlParser().tagSet(tags)`，XML 仍走 XML parser，保留 baseUri。新增 JS→HTML string→CSS scalar/list 回归源码。生产 `5e56ccd6eadb0afaa7d9890d8a2f205f9e472f10`、`48b941f8ea10ec543da75fb57f07b7756c25bf60`；测试 `ca0522b7f4168bfe471fe45ff6be419c40980a0e`。未运行测试/CI。
 
 - **1049（AnalyzeRule 默认 CSS 原生 DOM payload 传递）：** 固定上游对 Element 直接复用，对元素型 JXNode 使用 `asElement()`；本地 scalar/list 曾重建 DOM。现 CSS payload-aware 入口和 dispatcher 保留原生 Element/JXNode；新增 JS→JXNode→CSS 回归源码。生产 `4ab737882f39747388b5507eef203f3009effc1a`、`551eaad8a2eb5115cf25cbe4206a731223e174c3`；测试 `d80f753cedd36e3f005aaa4cfd264c80dfd9fe4f`。未运行测试/CI。
@@ -3486,3 +3488,12 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 - **提交：** 生产 `5e56ccd6eadb0afaa7d9890d8a2f205f9e472f10`、`48b941f8ea10ec543da75fb57f07b7756c25bf60`；测试 `ca0522b7f4168bfe471fe45ff6be419c40980a0e`。
 - **验证边界：** 固定上游源码对照与 GitHub main 回读完成；未运行 Gradle/测试/CI、未构建 APK、未使用服务器、未手动 dispatch/cancel CI；原版 APK/数据继续只读。此前 dispatcher 编译修复仍未验证。
 - **下一步：** 继续第二阶段 AnalyzeRule/AnalyzeUrl 其余确定性差异审计；不重复 1047–1050。
+
+## 2026-12-13 — Task 1051：AnalyzeUrl enabledCookieJar nullable 语义
+
+- **固定上游合同：** `AnalyzeUrl` 将 `enabledCookieJar` 初始化为 `source?.enabledCookieJar == true`；CookieStore 仅在严格为 `true` 时启用，false/null/无 source 均禁用。
+- **差异与修复：** 本地 `SourceRequestFactory` 原先采用 `source.enabledCookieJar != false`，导致显式 null 仍启用 CookieStore。现改为 `source.enabledCookieJar == true`，保持上游三态行为。
+- **回归源码：** 新增 `nullCookieJarFlagMatchesPinnedAnalyzeUrlAndDisablesCookieJar`；现有 true 默认和 false 测试共同覆盖 true/false/null。
+- **提交：** 生产 `51f8847d5f1a4871a61aebee511dba2c1b7279ca`；测试 `5a09c34c0fc3e438515f9990f28a136029cac8dd`。
+- **验证边界：** 固定上游源码对照与 GitHub main 回读完成；未运行 Gradle/测试/CI、未构建 APK、未使用服务器、未手动 dispatch/cancel CI；原版 APK/数据继续只读。
+- **下一步：** 继续第二阶段 AnalyzeRule/AnalyzeUrl 尚未覆盖的确定性差异审计，不重复 1047–1051；保留 dispatcher 编译修复未验证状态。
