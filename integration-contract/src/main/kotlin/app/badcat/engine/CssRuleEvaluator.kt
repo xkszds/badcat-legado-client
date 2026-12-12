@@ -138,12 +138,10 @@ object CssRuleEvaluator {
                         // branches do not create another SourceRule declaration.
                         root.select(part).toList()
                     } else {
-                        val chain = splitRuleChain(part)
-                        val selectorSteps = if (chain.lastOrNull()?.let(::isCollectionValueSuffix) == true) {
-                            chain.dropLast(1)
-                        } else {
-                            chain
-                        }
+                        // getElements does not use getResultLast's scalar @suffix
+                        // extraction. Every @-separated part remains an element-selection
+                        // stage, including names such as text, href and attr(data-id).
+                        val selectorSteps = splitRuleChain(part)
                         if (selectorSteps.isEmpty()) return@evaluateNestedResult EngineResult.Failure(
                             EngineErrorCode.UNSUPPORTED_RULE,
                             "Unsupported CSS collection rule: $part",
@@ -408,25 +406,6 @@ object CssRuleEvaluator {
         }
         if (start > 0) parts += expression.substring(start).trim()
         return if (parts.isEmpty()) listOf(expression.trim()) else parts
-    }
-
-    /**
-     * A collection selector step such as "tag.li" or "div.book" must not be
-     * mistaken for an attribute extraction suffix. Attribute names in Legado's
-     * final @suffix form do not contain selector separators.
-     */
-    private fun isCollectionValueSuffix(value: String): Boolean {
-        val suffix = value.trim()
-        if (suffix.equals("text", true) || suffix.equals("textNodes", true) ||
-            suffix.equals("ownText", true) || suffix.equals("html", true) ||
-            suffix.equals("all", true) || suffix.equals("href", true) ||
-            suffix.equals("src", true) || suffix.equals("tag", true)
-        ) return true
-        if (suffix.startsWith("attr(", true) && suffix.endsWith(")")) return true
-        // Do not classify bare selector steps like "a", "li" or "title" as
-        // arbitrary attributes here. Collection roots are element selectors;
-        // only explicit extraction modes are stripped at this boundary.
-        return false
     }
 
     private fun parseValueMode(suffix: String): Pair<ValueMode, String?>? {
