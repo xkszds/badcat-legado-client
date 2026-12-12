@@ -3428,3 +3428,9 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 - `webViewDelayTime` 已参与 Gson Long 字段类型校验，但未传入 WebView 执行器；其实际等待行为属于第三阶段 WebView 宿主能力，不能记为第二阶段已完成。未发现新的第二阶段缺口，不新增重复 Task。
 - 仅固定上游静态对照与 GitHub 源码回读；未运行 Gradle/测试/CI，未构建 APK，未使用服务器；未手动 dispatch/cancel CI。原版 APK 与数据继续只读。
 - 下一步：继续第二阶段尚未覆盖的 AnalyzeRule / AnalyzeUrl 执行边界审计；保留 Run #345 / dispatcher 编译修复未验证状态。
+
+## 2026-12-13 — SourceRule 动态展开执行边界审计（不新增 Task）
+
+- 对照固定上游 `AnalyzeRule.SourceRule.makeUpRule()` 与 `isRule()`，核查 `@get`、`{{...}}`、capture group、内嵌 JS 的逆序执行/正序拼接；JS null、Double 整数格式化与其他对象字符串化；nested rule 前缀分类；nested rule 与 `@put` 使用原始 AnalyzeRule content；replacement 在动态展开后执行及 cached SourceRule replacement sticky state。
+- 当前 `LegadoSourceRulePreparer` / parser session 已实现对应行为，现有回归源码覆盖逆序副作用、nested rule 与 inline JS 的分流、原始 content 传递、replacement 时序、null/数组/对象转换、缓存复用和 sticky state。与固定上游对照未发现新的第二阶段差异，不新增重复 Task。
+- 仅固定上游静态对照和 GitHub 源码/测试回读；未运行 Gradle、测试、CI 或 APK 构建；未使用服务器、未手动 dispatch/cancel CI。原版 APK 与数据继续只读。
