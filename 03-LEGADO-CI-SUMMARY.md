@@ -4,12 +4,16 @@
 
 ## 当前状态
 
-- 第三类登记至 **1042**；当前处于六阶段第 2 阶段 AnalyzeRule / AnalyzeUrl，固定上游为 LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
+- 第三类登记至 **1043**；当前处于六阶段第 2 阶段 AnalyzeRule / AnalyzeUrl，固定上游为 LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
 - 第一阶段已由专用 Stage 1 Run #32 attempt 2 正式验收；第二阶段新增测试源码尚未执行，不得视为通过。
 - **Run #345（Actions ID 48975885014）于 2026-12-12 失败：** integration-contract compileKotlin 报 LegadoRuleExpressionDispatcher.kt 中 unsupportedSourceRule(String) 重复声明。提交 7aa3201 后 GitHub 回读确认重复声明已清理，但未重跑 CI，修复仍未验证。
 - 本轮未手动运行 Gradle/单元测试、未手动 dispatch/cancel CI、未构建 APK；但此前逐文件提交到 main 自动触发 push Actions。四个运行 49003853731、49003872739、49004167502、49004171919 均在 LegadoRuleExpressionDispatcher.kt:825–858 编译失败，四个中间运行 49003857815、49003860828、49003865024、49003868603 被后续 push 自动取消。已在 3fd67f2 对 dispatcher 缺失的 when 分支代码块边界作 source-only 修复，未重新验证。未修改 workflow、未使用服务器；原版 APK 和原版数据继续只读。
 
-## 最新登记（1042）
+## 最新登记（1043）
+
+- **1043（AnalyzeRule `@put` 非 primitive JSON 值投影）：** 固定上游 `StringJsonDeserializer` 对 JSON primitive 使用 `asString`、null 映射为空值（随后 `getString(null)` 写入空字符串）、对象/数组映射为紧凑 JSON 文本。本地 `LegadoSourceRuleParser` 此前忽略数组值，导致 `@put:{"items":[1,"two",null]}` 丢失变量；现按上游投影保留 object/array JSON 文本（当前 `@put` 正则语法可直接覆盖数组；嵌套对象值仍受上游相同捕获语法限制）。新增 parser 回归覆盖数组、primitive、null。仅源码静态对照与 GitHub 回读；未运行 Gradle/测试/CI。
+
+## 上一项登记（1042）
 
 **1042（BaseSource 登录头同站门禁与 URL-option 覆盖顺序，跨阶段最小桥接）：**
 - 固定上游：原始 mUrl 在 URL-option js 前做同站判断；source/default headers 后加 login headers，URL-option 最后按精确键名覆盖。
@@ -35,4 +39,4 @@
 
 ## 下一步
 
-静态复核提交 3fd67f2 的 dispatcher 分支修复与相邻函数，再继续第二阶段剩余 AnalyzeRule/AnalyzeUrl 闭环。该修复尚未验证；不得将源码回读称为编译/测试通过。后续写入使用 [skip ci]，不得擅自 dispatch/cancel CI。
+继续第二阶段剩余 AnalyzeRule/AnalyzeUrl 上游差异审计。3fd67f2 dispatcher 修复已静态复核但未编译；1043 parser 修复与新增测试源码均未执行。后续文档写入使用 [skip ci]，不得擅自 dispatch/cancel CI。

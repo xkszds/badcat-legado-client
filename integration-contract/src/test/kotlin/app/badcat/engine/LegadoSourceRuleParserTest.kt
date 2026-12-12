@@ -33,6 +33,17 @@ class LegadoSourceRuleParserTest {
     }
 
     @Test
+    fun parsesPutArrayValuesAsCompactJsonStringsLikeUpstream() {
+        val parsed = LegadoSourceRuleParser.parseSingle(
+            """@put:{"items":[1,"two",null],"enabled":true,"empty":null}div.book"""
+        )
+
+        assertEquals("[1,\"two\",null]", parsed.putValues["items"])
+        assertEquals("true", parsed.putValues["enabled"])
+        assertEquals("", parsed.putValues["empty"])
+    }
+
+    @Test
     fun extractsRegexCaptureReferencesAndReplacementSuffix() {
         val parsed = LegadoSourceRuleParser.parseSingle(
             """@XPath: //a##(\d+)##chapter-$1###"""

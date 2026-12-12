@@ -19,7 +19,7 @@
 - 唯一开发分支：`main`。
 - main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取；不在长期清单里硬编码 SHA，避免清单提交后立刻过期。
 - 固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。不得静默升级。
-- 第三类最新登记：1042；登记范围 0601–1042，共 442 条，剩余 0 条。
+- 第三类最新登记：1043；登记范围 0601–1043，共 443 条，剩余 0 条。
 - 当前源码恢复状态（2026-12-13）：88a5e56 / Run #344 与 1081d96 / Run #345 暴露 dispatcher 重复声明；7aa3201 清理尾部重复 helper 后，后续逐文件 push 又自动触发四个失败运行（49003853731、49003872739、49004167502、49004171919），均在 LegadoRuleExpressionDispatcher.kt 约 825–858 行报 when 分支语法/返回类型错误；四个中间运行（49003857815、49003860828、49003865024、49003868603）被后续 push 自动取消。已在提交 3fd67f2 为 DEFAULT/XPATH/JSON 分支补上缺失代码块边界；该修复为 source-only，未重跑验证，不能称编译通过。
 - 第一阶段——官方上游模型与无损序列化：已完成正式验收。Run #32 attempt 2（Actions ID `48662230003`）完整成功；集成契约 524/524、Room JVM 15/15、Android Room Instrumentation 65/65 均为 0 failures/errors/skipped。当前进入第 2 阶段 AnalyzeRule / AnalyzeUrl。0921–0924 已补齐 scalar HTML entity、type 二进制响应/data URI、type+HEAD 方法语义及主机限定 DNS；0925–0931 已完成 source proxy 配置、HTTP/SOCKS4/SOCKS5 transport、认证、redirect、连接复用及 CONNECT/SOCKS5 生命周期边界。0932 完成组合静态审计；0933–0935 对齐上游 TLS/redirect/proxy/CookieStore；0936–0938 对齐 XML response、默认 headers 与 AppConfig User-Agent；0940–0942 对齐响应 charset/固定上游 ICU 与请求编码；0943–0945 审计 status/retry、自动解压、安全上限与 URL-option 门禁；0946 接入 per-source concurrentRate；0947 审计 BaseSource.putConcurrent/source key；0948–0950 补齐 CSS ElementsSingle 索引、textNodes trim 与 scalar 输出；0951 对齐 RuleAnalyzer 前缀清理；0958 补齐 splitRule 空阶段、嵌套组合与 JSONPath codeMode；0959 更正 Regex SourceRule 的 splitNotBlank 空阶段；0960 建立 AnalyzeRule parser Session 与 sticky Regex 状态；0961 修正 collection-root raw SourceRule；0962 增加跨 dispatcher session 状态回归；0963 对齐 JS/WebJS 双 matcher 重叠扫描和空脚本边界；0964 对齐 stringRuleCache 精确键、cache hit 与 sticky parser 状态；0965 对齐 nested SourceRule 共享缓存并发现 replacement sticky 状态差异；0966 已补 per-SourceRule sticky replacement state；0967 核实 nested cache 对象身份在 16 项容量边界内外的差异；0968 补充 nested callback 复用缓存 SourceRule 的集成回归；0969 修正 scalar prepare 遗漏传递 contentIsJson；0970 对齐 nested rule 原始 content、@put 顺序和 replacement 时机；0971 对齐 nested getString 默认非 URL/HTML4 unescape 与 outer scalar URL/string 的解码顺序；0972 补齐 context-enabled outer scalar URL 完整链与 mode-specific getString0；0973 补齐 context-enabled getStringList(isUrl=true) 多段链、逐段 replacement、JS/WebJS 值传递和最终 URL 去重。TLS 不验证证书链/主机名、HTTPS 可降级到 HTTP、同一 registrable domain 的 Cookie 会跨书源共享，均为上游原样行为且存在明确安全/隐私风险。第二阶段测试源码尚未执行，不得视为通过；生产 Rhino/WebView/BaseSource 仍延后至第三阶段。
 - 迁移边界：当前实际执行的旧数据迁移仅覆盖 `legado-book-sources.json`（AtomicFile）；Badcat 收藏/文件夹/阅读进度/书签/阅读历史仍未迁移。原版应用的 `/data/data/com.hhm.verticalsearch/` 与 `hhmss.db` 不属于本项目迁移输入，继续只读保护，不直接访问或改写。
@@ -36,6 +36,8 @@
 这六个是**开发阶段**，不是测试的“两层”。测试第一层包含自写功能/契约测试、固定版本 Rhino 依赖校验、受限 Rhino 宿主测试和第三类单元测试；第一层整体完成后，才进入第二层八大类完整验收。第二层仍受单独授权约束。
 
 ## 当前实施状态
+
+- **1043（AnalyzeRule `@put` 非 primitive JSON 值投影）：** 固定上游 `StringJsonDeserializer` 对 JSON primitive 使用 `asString`、null 映射为空值（随后 `getString(null)` 写入空字符串）、对象/数组映射为紧凑 JSON 文本。本地 `LegadoSourceRuleParser` 此前忽略数组值，导致 `@put:{"items":[1,"two",null]}` 丢失变量；现按上游投影保留 object/array JSON 文本（当前 `@put` 正则语法可直接覆盖数组；嵌套对象值仍受上游相同捕获语法限制）。新增 parser 回归覆盖数组、primitive、null。仅源码静态对照与 GitHub 回读；未运行 Gradle/测试/CI。
 
 - **1042（BaseSource 登录头同站门禁与 URL-option 覆盖顺序，获准跨阶段最小桥接）：** SourceHttpRequest 保留 source/login/URL-option header 层；LegadoUrlResolver 保存初始 mUrl；factory 按固定上游 registrable domain 规则判断同站、relative URL 回退 baseUrl、不可解析/public suffix fail-open；login session 按 source/default → login → URL-option 顺序以精确键名合并，URL-option 同名最终优先，跨站仅抑制自动 saved login headers。保留 1041 headerMapF bypass 与默认 UA 时序；新增 factory/session 回归源码，补齐 @js: host 与 public-suffix 边界。提交 19e635e/5011a51/1b155bc/54fe19b/a25b51f/357e527/c552d22/b560658。GitHub 回读完成；测试未执行。
 - **1041（AnalyzeUrl 显式 `headerMapF` / `proxy` 兼容修复，含获准跨阶段桥接）：** 已将非 null override（含空 map）与 null/解析失败区分；override 整体替代 source headers、默认 UA 和 saved login headers。精确小写 `proxy` 只从选中的 headerMapF/source map 提取，URL-option `proxy` 保留普通 header。新增 factory、login-session、Rhino connect 回归源码并接入生产桥接；GitHub 回读完成，未运行测试/CI，不能报通过。
@@ -110,6 +112,6 @@
 - **验证边界：** 本次只读 main、历史提交 diff 与当前接口/实现；没有改产品代码、运行 Gradle/测试/CI、构建 APK 或使用服务器。0973 与 4.27.484 的相关新增测试目前都不能据此认定通过。
 
 ## 唯一下一步
-**先静态复核 dispatcher 编译修复，再继续第二阶段剩余 AnalyzeRule/AnalyzeUrl 差异。** 提交 3fd67f2 已给 evaluateSourceRuleElements 的 DEFAULT/XPATH/JSON when 分支补上代码块边界；必须复核分支返回类型、相邻花括号和现有组合规则测试，不能把 source patch 当作编译通过。之后从当前 main 与固定上游对照找真实缺口，不重复实现已覆盖项。未经授权不手动 dispatch/cancel CI；后续文档提交使用 [skip ci]。
+**继续第二阶段剩余 AnalyzeRule/AnalyzeUrl 上游差异审计。** 1043 已补齐可达的 `@put` 数组值投影；3fd67f2 dispatcher 分支修复已完成静态结构/返回类型复核，但仍无编译验证。后续只按固定上游确认真实缺口，保留当前 main 已覆盖行为，不重复实现。未经授权不手动 dispatch/cancel CI；后续文档提交使用 [skip ci]。
 
 第二阶段回归测试源码尚未执行；不得将源码存在或 GitHub 回读称为测试通过。CI/workflow/APK 授权边界不变；原版 APK 与数据只读。

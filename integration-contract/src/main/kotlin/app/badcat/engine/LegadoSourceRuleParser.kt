@@ -224,6 +224,10 @@ object LegadoSourceRuleParser {
                         // reaches getString(null), which writes an empty string.
                         value.isJsonNull -> putValues[key] = ""
                         value.isJsonPrimitive -> putValues[key] = value.asString
+                        // Pinned StringJsonDeserializer serializes non-primitive JSON values
+                        // as compact JSON text. @put currently captures arrays but not nested
+                        // object values because its upstream regex stops at the first closing brace.
+                        value.isJsonObject || value.isJsonArray -> putValues[key] = value.toString()
                     }
                 }
             }
