@@ -22,6 +22,7 @@ import okio.source
 import org.brotli.dec.BrotliInputStream
 import java.net.InetSocketAddress
 import java.net.Proxy
+import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.nio.charset.StandardCharsets
 import java.util.zip.GZIPInputStream
@@ -46,6 +47,7 @@ class OkHttpSourceRequestClient(
     private val readTimeoutSeconds: Long = 60,
     private val writeTimeoutSeconds: Long = 15,
     /** Local bounded-memory safety limit, applied after transparent decompression. */
+    private val maxResponseBytes: Long = 8L * 1024 * 1024,
     /** Optional application-wide CookieStore; source identity is not part of upstream cookie scope. */
     private val cookieJarProvider: (() -> LegadoCookieStoreJar)? = null,
     /** Optional live AppConfig.userAgent provider; null leaves OkHttp's own fallback in place. */
@@ -75,7 +77,7 @@ class OkHttpSourceRequestClient(
         }
         return try {
             if (request.type != null && request.url.startsWith("data:")) {
-                val bytes = LegadoBase64DataUri.decode(request.url)
+                val bytes = LegadoBase64DataUri.decode(request.url, maxResponseBytes)
                 return EngineResult.Success(
                     SourceHttpResponse(
                         statusCode = 200,
@@ -363,8 +365,24 @@ class OkHttpSourceRequestClient(
 
     private fun readResponse(response: Response, encodeBodyAsHex: Boolean): SourceHttpResponse {
         val responseBody = response.body
-        // Match upstream ResponseBody.bytes(): consume the complete response entity.
-        val bytes = responseBody?.byteStream()?.use { it.readBytes() } ?: ByteArray(0)
+        // Preserve the project's independent bounded-memory protection.
+        // The decompression interceptor runs before this reader, so the limit
+        // applies to expanded entity bytes rather than compressed wire bytes.
+        val bytes = responseBody?.byteStream()?.use { input ->
+            val output = ByteArrayOutputStream()
+            val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+            var total = 0L
+            while (true) {
+                val count = input.read(buffer)
+                if (count < 0) break
+                total += count
+                if (total > maxResponseBytes) {
+                    throw IOException("Response exceeds configured ${maxResponseBytes}-byte limit")
+                }
+                output.write(buffer, 0, count)
+            }
+            output.toByteArray()
+        } ?: ByteArray(0)
         val bodyText = if (encodeBodyAsHex) {
             bytes.toLowerHex()
         } else {
