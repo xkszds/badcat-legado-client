@@ -3,7 +3,6 @@ package app.badcat.engine
 import com.google.gson.JsonElement
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
-import java.net.URI
 
 /**
  * Resolves the deterministic, non-script subset of Legado AnalyzeUrl syntax.
@@ -47,14 +46,6 @@ object LegadoUrlResolver {
             val options = if (optionJson == null) null else parseOptions(optionJson)
             val type = options?.string("type")?.takeIf { it.isNotBlank() }
             val isDataUri = expanded.startsWith("data:")
-            if (isDataUri) {
-                require(type != null) { "Base64 data URI requires a nonblank URL option type" }
-                require(LegadoBase64DataUri.isBase64(expanded)) {
-                    "Only base64 data URIs are supported by the AnalyzeUrl type path"
-                }
-            } else {
-                require(baseUrl.isNotBlank()) { "Base URL must not be blank" }
-            }
             // Preserve the pre-encoding reference for AnalyzeUrl's URL-option js stage.
             val referenceForScript = expanded
             // AnalyzeUrl strips the first options suffix from the source base URL before
@@ -65,39 +56,22 @@ object LegadoUrlResolver {
             val absolute: String
             val resolvedBaseUrl: String?
             if (isDataUri) {
-                // getByteArrayIfDataUri runs before getResponseAwait and must not pass
-                // the data URI through URI query encoding or the HTTP URL resolver.
-                resolvedText = expanded
-                urlForScript = expanded
-                absolute = expanded
-                resolvedBaseUrl = null
+                // NetworkUtils.getAbsoluteURL preserves valid data URLs. The request
+                // factory separately enforces the supported base64+type transport path.
+                resolvedText = expanded.trim()
+                urlForScript = resolvedText
+                absolute = resolvedText
+                resolvedBaseUrl = LegadoAnalyzeUrlAddressResolver.getBaseUrl(resolvedText)
             } else {
-                // URI rejects raw Unicode and spaces in query values. Build a safe URI now,
-                // but retain the raw query separately because upstream URL-option js runs
-                // before AnalyzeUrl encodes query/form parameters.
+                // Build a URI-safe query for the reference resolver, but retain the raw
+                // query for AnalyzeUrl's URL-option js stage and the later request encoder.
                 expanded = encodeQueryForUri(expanded, options?.string("charset"))
-                val base = URI(normalizedBaseUrl)
-                require(
-                    base.scheme.equals("http", true) &&
-                        !base.host.isNullOrBlank() ||
-                        base.scheme.equals("https", true) && !base.host.isNullOrBlank(),
-                ) { "Base URL must be an absolute HTTP(S) URL" }
-                require(base.rawUserInfo == null) { "Base URL must not contain embedded credentials" }
-
-                // Apply the shared fragment sanitizer as well as URI resolution.
-                resolvedText = WebUrlResolver.resolve(normalizedBaseUrl, expanded)
-                val resolvedUri = URI(resolvedText)
+                resolvedText = LegadoAnalyzeUrlAddressResolver.getAbsoluteUrl(normalizedBaseUrl, expanded)
                 urlForScript = restoreRawQueryForScript(resolvedText, referenceForScript)
-                require(
-                    (resolvedUri.scheme.equals("http", true) ||
-                        resolvedUri.scheme.equals("https", true)) &&
-                        !resolvedUri.host.isNullOrBlank() &&
-                        resolvedUri.rawUserInfo == null,
-                ) { "Resolved URL must be an absolute HTTP(S) URL without embedded credentials" }
-                absolute = resolvedUri.toString()
-                // AnalyzeUrl updates its baseUrl to the resolved URL's origin before
-                // evaluating URL-option js and later bodyJs.
-                resolvedBaseUrl = "${resolvedUri.scheme}://${resolvedUri.rawAuthority}"
+                absolute = resolvedText
+                // NetworkUtils.getBaseUrl updates baseUrl only for HTTP(S) destinations;
+                // non-web/invalid references remain for the transport gate to reject.
+                resolvedBaseUrl = LegadoAnalyzeUrlAddressResolver.getBaseUrl(resolvedText)
             }
 
             val headers = parseHeaders(options?.get("headers"))
