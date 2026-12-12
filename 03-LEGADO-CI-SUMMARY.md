@@ -14,7 +14,7 @@
 
 ## 重要验证证据
 
-- **0981（AnalyzeRule collection-root `@put`）：** 对齐上游 `SourceRule.putMap` 的 HashMap iteration；JSON null/空白 valueRule 经 `getString` 写为空字符串，空白规则跳过 nested evaluator。保留每段 @put 先于 null-check、原始 typed payload、collection 不执行 makeUpRule/replacement 和 mode-native stage values。新增2项 pipeline 测试源码，`LegadoCollectionPipelineEvaluatorTest` 29项，未执行。
+- **0981（AnalyzeRule collection-root `@put` 与 callback 异常边界）：** 对齐上游 `SourceRule.putMap` 的 HashMap iteration；JSON null/空白 valueRule 经 `getString` 写为空字符串，空白规则跳过 nested evaluator。保留每段 @put 先于 null-check、原始 typed payload、collection 不执行 makeUpRule/replacement 和 mode-native stage values。另将 raw JS/WebJS host callback 普通异常转换为 UNKNOWN Failure，CancellationException 原样传播。新增 HashMap/null-put 与 callback exception/cancellation 测试源码，`LegadoCollectionPipelineEvaluatorTest` 29项，未执行。
 - **0980（AnalyzeUrl URL template dispatch）：** 固定上游 `AnalyzeUrl.replaceKeyPageJs()` 将所有 `{{...}}` 作为 JavaScript；`SourceHttpGateway` 已移除 JSONPath URL 开关，统一交由 JS evaluator。JSONPath/SourceRule 模板继续只用于非 URL 规则字段。Gateway 测试源码改为默认路径覆盖，未运行 Gradle/单测/CI。
 - **0980（AnalyzeUrl URL-template entry semantics）：** AnalyzeUrl gateway 的 {{...}} 默认按 JavaScript 处理，不再把 URL 字符串交给 JSONPath parser；search/explore/detail/TOC/content 均关闭 gateway JSONPath，AnalyzeRule parser source+runtime overload 保留 JSONPath 字段展开。新增1项 SourceHttpGatewayTest，当前24项，未执行。
 - **0979（AnalyzeUrl URL reference resolution parity）：** 按 pinned NetworkUtils.getAbsoluteURL/getBaseUrl 新增 java.net.URL reference resolver；source URL parsing 与 HTTP(S) transport gate 分离，transport gate 在脚本/编码后执行；按用户要求允许来源 URL userinfo，并记录凭据发送风险；外部不可信链接仍使用严格 WebUrlResolver。新增 address resolver 5 项、LegadoUrlResolver 38 项、SourceRequestFactory 33 项测试源码，均未执行。
