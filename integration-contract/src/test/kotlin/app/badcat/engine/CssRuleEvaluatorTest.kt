@@ -635,7 +635,7 @@ class CssRuleEvaluatorTest {
     fun trimsRuleAnalyzerPrefixInsideNestedCombinationBranches() {
         val result = CssRuleEvaluator.evaluate(
             document,
-            "missing.book@text || @@@ \\t div.book@text",
+            "missing.book@text || @@@ \t div.book@text",
         )
         assertEquals(
             listOf("Alpha Novel", "Beta Novel"),
