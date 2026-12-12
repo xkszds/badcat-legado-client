@@ -1,5 +1,7 @@
 package app.badcat.client.runtime
 
+import app.badcat.engine.parseLegadoCookieHeader
+
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import org.junit.Assert.assertEquals
 import org.junit.Test
