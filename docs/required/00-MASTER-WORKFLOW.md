@@ -509,3 +509,12 @@ WebView 核心未完成期间，唯一允许执行的验证仅有以下三项：
 - 撤销错误登记不等于删除真实存在的历史书源导入缺口；该导入工作流仍作为独立历史事项保留，但不得插入当前 80 源验证主线。
 - 当前主线恢复为原有 80 源真实兼容验证顺序；10 源诊断只属于原 80 源语料中的一个限定 cohort。必须以原任务登记、实际成功 CI 的 exact SHA、逐源报告和原有顺序字段确定下一项，不得新造任务 ID 或凭推测宣布下一批。
 - 后续任何纠错先撤销错误登记并恢复原序，再继续既有任务；不得通过再创建一个“补救任务”造成第二次插队。文档纠错提交不得触发代码 CI，不得改动 workflow 或取消任何现有 run。
+
+
+## 2026-12-12 — Exact upstream Legado semantics; no intentional local runtime differences
+
+The pinned Legado revision 330e606c4d57e08adc056ff8ab7a4132c784da9a is the sole source-runtime behavior authority. Do not retain locally invented, simplified, narrowed, stricter or otherwise divergent source-visible semantics as an intentional compatibility choice. Match upstream signatures/overloads, Java-visible types, return objects, defaults/nullability, ordering, state changes, errors, HTTP/redirect/TLS/Cookie behavior, file/archive and charset behavior, cache/variable persistence, callbacks, coroutine/thread context, cancellation and cleanup.
+
+Host/platform adaptation is allowed only behind typed Host Ports and only when invisible to source scripts and observably equivalent to upstream. If an OS/security/product constraint prevents exact parity, record it as a hard blocker and request an explicit decision; never silently ship a different behavior and label it compatible. Badcat UI/Reader preservation and product-level Android API floor remain host-product requirements, not permission to alter Legado runtime behavior.
+
+For each delta, register the pinned declaration/callers, Badcat callers, observable effect, security/data impact, replacement and differential test. Remove legacy shims only after full caller review. Stage-0 must close dependency/resource/native/license, reflection/R8, typed Host Port and single-owner/transaction maps before Stage-1 implementation. See the Stage-0 audit §24.441.
