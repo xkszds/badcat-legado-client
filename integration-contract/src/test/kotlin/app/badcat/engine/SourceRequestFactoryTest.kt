@@ -91,17 +91,40 @@ class SourceRequestFactoryTest {
     }
 
     @Test
-    fun rejectsNonHttpAndCredentialBearingUrls() {
+    fun rejectsNonHttpAndRelativeUrlsAtTheTransportBoundary() {
         listOf(
             "javascript:alert(1)",
             "file:///etc/passwd",
-            "https://user:password@reader.example/search",
+            "ftp://reader.example/file",
             "/relative/search",
         ).forEach { url ->
             val result = SourceRequestFactory.create(source(), url)
             val failure = assertIs<EngineResult.Failure>(result)
             assertEquals(EngineErrorCode.INVALID_SOURCE, failure.code)
         }
+    }
+
+    @Test
+    fun preservesEmbeddedUrlCredentialsForPinnedAnalyzeUrlCompatibility() {
+        val request = assertIs<EngineResult.Success<SourceHttpRequest>>(
+            SourceRequestFactory.create(
+                source(),
+                "https://user:password@reader.example/search",
+            ),
+        ).value
+        assertEquals("https://user:password@reader.example/search", request.url)
+    }
+
+    @Test
+    fun rejectsDataUriAtTransportWhenTypeIsMissing() {
+        val result = SourceRequestFactory.create(
+            source(),
+            "data:image/png;base64,AAECAw==",
+        )
+        assertEquals(
+            EngineErrorCode.INVALID_SOURCE,
+            assertIs<EngineResult.Failure>(result).code,
+        )
     }
 
     @Test
