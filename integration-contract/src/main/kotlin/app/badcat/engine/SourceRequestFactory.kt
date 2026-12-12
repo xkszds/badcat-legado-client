@@ -18,12 +18,14 @@ object SourceRequestFactory {
         method: String = "GET",
         headers: Map<String, String> = emptyMap(),
         body: String? = null,
+        headerMapOverride: Boolean = false,
     ): EngineResult<SourceHttpRequest> = createRequest(
         source = source,
         url = url,
         method = method,
         headers = headers,
         body = body,
+        headerMapOverride = headerMapOverride,
     )
 
     fun create(
@@ -62,6 +64,7 @@ object SourceRequestFactory {
         serverId: Long? = null,
         type: String? = null,
         dnsIp: String? = null,
+        headerMapOverride: Boolean = false,
     ): EngineResult<SourceHttpRequest> {
         if (source.id.isBlank() || url.isBlank()) {
             return EngineResult.Failure(
@@ -109,15 +112,23 @@ object SourceRequestFactory {
                 "Timeout must be within the supported millisecond range",
             )
         }
-        val parsedSourceHeaders = parseHeaders(source.header)
-            ?: return EngineResult.Failure(
-                EngineErrorCode.INVALID_SOURCE,
-                "Source header must be a JSON object with string values",
-            )
-        val sourceHeaders = LinkedHashMap(parsedSourceHeaders)
-        // AnalyzeUrl consumes the exact lowercase "proxy" source-header key as
-        // client configuration; it is never sent as an HTTP request header.
-        val sourceProxy = sourceHeaders.remove("proxy")
+        // A non-null AnalyzeUrl headerMapF (including an empty map) replaces
+        // BaseSource.getHeaderMap() entirely. In that branch, only the supplied
+        // map is eligible for the exact lowercase "proxy" extraction.
+        val selectedHeaders = if (headerMapOverride) {
+            LinkedHashMap(headers)
+        } else {
+            val parsedSourceHeaders = parseHeaders(source.header)
+                ?: return EngineResult.Failure(
+                    EngineErrorCode.INVALID_SOURCE,
+                    "Source header must be a JSON object with string values",
+                )
+            LinkedHashMap(parsedSourceHeaders)
+        }
+        // AnalyzeUrl extracts exact lowercase "proxy" from the selected header map
+        // before URL-option headers are applied. URL-option "proxy" therefore stays
+        // an ordinary HTTP header in the non-override branch.
+        val sourceProxy = selectedHeaders.remove("proxy")
         val proxyConfig = sourceProxy?.takeIf { it.isNotBlank() }?.let { rawProxy ->
             try {
                 parseLegadoProxyConfig(rawProxy)
@@ -145,11 +156,14 @@ object SourceRequestFactory {
         // AnalyzeUrl applies URL-option headers. An exact "User-Agent" option key
         // therefore replaces the default, while a differently-cased key coexists.
         val injectDefaultUserAgentBeforeHeaders =
-            sourceHeaders.keys.none { it.equals("User-Agent", ignoreCase = true) } &&
+            !headerMapOverride &&
+                selectedHeaders.keys.none { it.equals("User-Agent", ignoreCase = true) } &&
                 "User-Agent" !in headers
         val merged = LinkedHashMap<String, String>()
-        merged.putAll(sourceHeaders)
-        headers.forEach { (name, value) -> merged[name] = value }
+        merged.putAll(selectedHeaders)
+        if (!headerMapOverride) {
+            headers.forEach { (name, value) -> merged[name] = value }
+        }
         val invalidHeader = merged.entries.firstOrNull { (name, value) -> !isValidHeader(name, value) }
         if (invalidHeader != null) {
             val message = "Request headers contain an invalid name or control character"
@@ -224,6 +238,7 @@ object SourceRequestFactory {
                 proxy = proxyConfig,
                 // Preserve BaseSource default-UA insertion before URL-option headers.
                 injectDefaultUserAgentBeforeHeaders = injectDefaultUserAgentBeforeHeaders,
+                bypassLoginHeaders = headerMapOverride,
                 // AnalyzeUrl uses source.getKey() as CookieStore namespace when it is not a URL.
                 cookieStoreKey = source.id.takeIf { it.toHttpUrlOrNull() == null },
             ),
