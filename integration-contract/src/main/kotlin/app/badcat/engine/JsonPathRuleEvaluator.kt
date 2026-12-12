@@ -34,7 +34,7 @@ object JsonPathRuleEvaluator {
         }
         return try {
             val context = LegadoJsonPathResultAdapter.parse(payload)
-            RuleCombinationEvaluator.evaluateNestedResult<Any?>(raw) { branch ->
+            RuleCombinationEvaluator.evaluateNestedResult<Any?>(raw, codeMode = true) { branch ->
                 val path = branch.trim()
                     .removePrefixIgnoreCase("@jsonpath:")
                     .removePrefixIgnoreCase("@json:")
@@ -65,7 +65,7 @@ object JsonPathRuleEvaluator {
             return evaluateCollectionPath(document, directRule)
         }
         return try {
-            when (val combined = RuleCombinationEvaluator.evaluateNestedResult<Any?>(raw) { branch ->
+            when (val combined = RuleCombinationEvaluator.evaluateNestedResult<Any?>(raw, codeMode = true) { branch ->
                 val rule = branch.trim().let {
                     when {
                         it.startsWith("@jsonpath:", true) -> it.substringAfter(':').trim()
@@ -135,7 +135,7 @@ object JsonPathRuleEvaluator {
     }
 
     private fun isSingleJsonPath(path: String): Boolean = runCatching {
-        RuleExpressionTokenizer.splitByFirstTopLevelOperator(path).operator == null
+        RuleExpressionTokenizer.splitByFirstTopLevelOperator(path, codeMode = true).operator == null
     }.getOrDefault(true)
 
     /**
@@ -162,7 +162,7 @@ object JsonPathRuleEvaluator {
             return EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "JSONPath rule is blank")
         }
         return try {
-            RuleCombinationEvaluator.evaluateNestedResult(rule) { branch ->
+            RuleCombinationEvaluator.evaluateNestedResult(rule, codeMode = true) { branch ->
                 evaluateScalarPath(document, branch)
             }
         } catch (error: Exception) {
