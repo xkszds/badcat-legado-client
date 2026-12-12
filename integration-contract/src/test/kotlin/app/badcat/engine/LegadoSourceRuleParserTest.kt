@@ -190,7 +190,7 @@ class LegadoSourceRuleParserTest {
     @Test
     fun splitSourceRuleTrimsOnlyAsciiWhitespaceAndDropsEmptyStages() {
         assertTrue(
-            LegadoSourceRuleParser.splitSourceRule(": \\t", allInOne = true).isEmpty(),
+            LegadoSourceRuleParser.splitSourceRule(": \t", allInOne = true).isEmpty(),
         )
         val nonBreakingSpace = LegadoSourceRuleParser.splitSourceRule(
             ": ",
