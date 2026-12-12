@@ -3188,7 +3188,7 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 ## 2026-12-12 第二阶段 getStringList 空 SourceRule mode dispatch 与 replacement（1021）
 
 - **固定上游合同：** pinned AnalyzeRule.getStringList(ruleList) 对普通 content 逐段执行 putRule、makeUpRule，随后 result ?: continue；只有 rule.isNotEmpty() 才进入 WebJS/JS/JSON/XPath/Default mode dispatch。空/blank rule 不执行 mode evaluator，保留前一阶段 result；该段若有 replaceRegex，仍对保留值执行 replacement（List 逐项 toString() 后替换，非 List 对整体 toString() 替换），再进入下一段。无 replacement 时原值直接进入下一段。
-- **模式核对：** CSS、XPath、JSON、JS、WebJS 的空表达式均跳过 mode callback；Regex 空表达式由 {{empty-rule}} nested expansion 形成，同样跳过 Regex 字面分派。空 WebJS 不调用 WebView callback。后续 JS segment 收到原值或 replacement 后的新值。
+- **模式核对：** Default/CSS（@@ 强制空 selector）、XPath、JSON、JS 的空表达式及 Regex 空 nested {{empty-rule}} 均在 pipeline 中跳过 mode dispatch；后续 JS segment 收到原值或 replacement 后的新值。WebJS 的空表达式与 suffix 开/关在 WEB_JS preparer 边界单独验证；未将 WebJS callback 行为误写成已端到端执行测试，且保留固定上游 JS/WebJS 双扫描顺序。
 - **当前实现：** evaluateSourceRuleStringList 已在 prepare/null gate 后以空表达式保留 current，随后统一执行 replacement；与固定上游一致，未发现生产代码缺口，不新增第二条执行路径。
 - **回归源码：** 新增 getStringListBlankSourceRuleSkipsEveryModeButStillAppliesReplacement，覆盖六种模式、replacement 开/关及后续 JS 输入；LegadoRuleExpressionDispatcherTest 由98项增至99项。
 - **验证边界：** 固定上游静态对照与 GitHub 源码回读；未运行 Gradle/单测/CI，未启动/取消 CI，未构建 APK，未修改 workflow，未使用服务器；原版 APK/数据只读。下一步1022核对 NativeObject/LinkedTreeMap shortcut 的空规则与 replacement 边界。
