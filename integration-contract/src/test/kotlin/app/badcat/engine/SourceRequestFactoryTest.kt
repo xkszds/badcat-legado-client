@@ -79,15 +79,19 @@ class SourceRequestFactoryTest {
     }
 
     @Test
-    fun rejectsMethodsNotSupportedByTheTransportBeforeCreatingRequest() {
-        val result = SourceRequestFactory.create(
-            source = source(),
-            url = "https://reader.example/search",
-            method = "DELETE",
-        )
-
-        val failure = assertIs<EngineResult.Failure>(result)
-        assertEquals(EngineErrorCode.UNSUPPORTED_RULE, failure.code)
+    fun unknownMethodNamesFallBackToGetLikeAnalyzeUrl() {
+        for (method in listOf("DELETE", "OPTIONS", "PUT", "PATCH", "PROPPATCH", "REPORT", "CUSTOM")) {
+            val result = SourceRequestFactory.create(
+                source = source(),
+                url = "https://reader.example/search",
+                method = method,
+            )
+            assertEquals(
+                "GET",
+                assertIs<EngineResult.Success<SourceHttpRequest>>(result).value.method,
+                method,
+            )
+        }
     }
 
     @Test
