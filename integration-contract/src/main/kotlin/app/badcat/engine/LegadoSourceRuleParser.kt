@@ -219,8 +219,11 @@ object LegadoSourceRuleParser {
             runCatching {
                 val json = JsonParser.parseString(putMatcher.group(1)).asJsonObject
                 json.entrySet().forEach { (key, value) ->
-                    if (value.isJsonPrimitive) {
-                        putValues[key] = value.asString
+                    when {
+                        // Upstream deserializes @put as Map<String, String>; a JSON null
+                        // reaches getString(null), which writes an empty string.
+                        value.isJsonNull -> putValues[key] = ""
+                        value.isJsonPrimitive -> putValues[key] = value.asString
                     }
                 }
             }
