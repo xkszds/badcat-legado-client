@@ -125,7 +125,7 @@ object LegadoRuleExpressionDispatcher {
             return when (val scalar = JsonPathRuleEvaluator.evaluateSourceRuleString(document, parsedRoot.rule)) {
                 is EngineResult.Failure -> scalar
                 is EngineResult.Success -> EngineResult.Success(
-                    LegadoAnalyzeRuleUrl.resolveStringResult(listOf(scalar.value), baseUrl, redirectUrl),
+                    LegadoAnalyzeRuleUrl.resolveStringResult(listOf(scalar.value.orEmpty()), baseUrl, redirectUrl),
                 )
             }
         }
@@ -387,10 +387,10 @@ object LegadoRuleExpressionDispatcher {
             // expanded rule when a replacement suffix is present, then applies
             // that suffix to the previous stage value. This applies to JS/WebJS
             // and Regex too, not only selector modes.
-            val evaluated = if (
-                prepared.expression.isBlank() &&
-                prepared.replacement.replaceRegex?.isNotEmpty() == true
-            ) {
+            val hasReplacement = prepared.replacement.replaceRegex?.isNotEmpty() == true
+            val evaluated = if (prepared.expression.isBlank() && hasReplacement) {
+                // AnalyzeRule skips mode dispatch for a blank expanded rule when
+                // a replacement suffix exists, then applies that suffix to current.
                 EngineResult.Success(current)
             } else when (prepared.mode) {
                 LegadoRuleMode.JS -> context.evaluateJavaScriptResult(prepared.expression, current)
@@ -398,62 +398,44 @@ object LegadoRuleExpressionDispatcher {
                 // AnalyzeRule.getString treats Regex mode as a literal rule value;
                 // regex extraction belongs to getElements/getElement APIs.
                 LegadoRuleMode.REGEX -> EngineResult.Success(prepared.expression)
-                LegadoRuleMode.DEFAULT, LegadoRuleMode.XPATH, LegadoRuleMode.JSON -> {
-                    if (prepared.expression.isBlank()) {
-                        // A suffix-only segment mutates the previous pipeline value;
-                        // upstream skips selector execution when replacement is present.
-                        EngineResult.Success(
+                LegadoRuleMode.DEFAULT -> if (prepared.expression.isBlank()) {
+                    // AnalyzeByJSoup.getString delegates to getStringList and returns null for an empty list.
+                    EngineResult.Success(null)
+                } else {
+                    val stageDocument = document.copy(body = current?.toString().orEmpty())
+                    when (val selected = evaluateCombined(
+                        prepared.expression,
+                        allowLeadingColonRegex = false,
+                    ) { branch ->
+                        evaluateSourceRuleScalarBranch(
+                            stageDocument,
+                            branch,
+                            prepared.mode,
+                            contentIsJson,
+                        )
+                    }) {
+                        is EngineResult.Failure -> selected
+                        is EngineResult.Success -> EngineResult.Success(
                             when {
-                                prepared.replacement.replaceRegex?.isNotEmpty() == true ->
-                                    current?.toString().orEmpty()
-                                prepared.mode == LegadoRuleMode.JSON -> null
-                                else -> ""
+                                isUrl -> selected.value.firstOrNull().orEmpty()
+                                selected.value.isEmpty() -> null
+                                else -> selected.value.joinToString("\n")
                             },
                         )
-                    } else {
-                        val stageDocument = document.copy(body = current?.toString().orEmpty())
-                        when (prepared.mode) {
-                            LegadoRuleMode.JSON -> when (
-                                val selected = JsonPathRuleEvaluator.evaluateSourceRuleString(
-                                    stageDocument,
-                                    prepared.expression,
-                                )
-                            ) {
-                                is EngineResult.Failure -> selected
-                                is EngineResult.Success -> EngineResult.Success(selected.value as Any?)
-                            }
-                            LegadoRuleMode.XPATH -> when (
-                                val selected = XPathRuleEvaluator.evaluateSourceRuleString(
-                                    stageDocument,
-                                    prepared.expression,
-                                )
-                            ) {
-                                is EngineResult.Failure -> selected
-                                is EngineResult.Success -> EngineResult.Success(selected.value as Any?)
-                            }
-                            else -> when (val selected = evaluateCombined(
-                                prepared.expression,
-                                allowLeadingColonRegex = false,
-                            ) { branch ->
-                                evaluateSourceRuleScalarBranch(
-                                    stageDocument,
-                                    branch,
-                                    prepared.mode,
-                                    contentIsJson,
-                                )
-                            }) {
-                                is EngineResult.Failure -> selected
-                                is EngineResult.Success -> EngineResult.Success(
-                                    when {
-                                        isUrl && prepared.mode == LegadoRuleMode.DEFAULT ->
-                                            selected.value.firstOrNull().orEmpty()
-                                        prepared.mode == LegadoRuleMode.DEFAULT && selected.value.isEmpty() ->
-                                            null
-                                        else -> selected.value.joinToString("\n")
-                                    },
-                                )
-                            }
-                        }
+                    }
+                }
+                LegadoRuleMode.XPATH -> {
+                    val stageDocument = document.copy(body = current?.toString().orEmpty())
+                    when (val selected = XPathRuleEvaluator.evaluateSourceRuleString(stageDocument, prepared.expression)) {
+                        is EngineResult.Failure -> selected
+                        is EngineResult.Success -> EngineResult.Success(selected.value as Any?)
+                    }
+                }
+                LegadoRuleMode.JSON -> {
+                    val stageDocument = document.copy(body = current?.toString().orEmpty())
+                    when (val selected = JsonPathRuleEvaluator.evaluateSourceRuleString(stageDocument, prepared.expression)) {
+                        is EngineResult.Failure -> selected
+                        is EngineResult.Success -> EngineResult.Success(selected.value as Any?)
                     }
                 }
             }
