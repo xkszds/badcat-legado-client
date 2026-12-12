@@ -795,7 +795,7 @@ object LegadoRuleExpressionDispatcher {
                                 if (resolved.value.directCss) "@CSS: ${resolved.value.expression}" else resolved.value.expression,
                             )
                             SelectorRuleType.XPATH -> XPathRuleEvaluator.evaluateElements(document, resolved.value.expression)
-                            SelectorRuleType.JSON_PATH -> JsonPathRuleEvaluator.evaluateElements(document, resolved.value.expression)
+                            SelectorRuleType.JSON_PATH -> JsonPathRuleEvaluator.evaluateSourceRuleElements(document, resolved.value.expression)
                         }
                     }
                 }
@@ -1046,7 +1046,7 @@ object LegadoRuleExpressionDispatcher {
                             is EngineResult.Success -> when (resolved.value.type) {
                                 SelectorRuleType.CSS -> CssRuleEvaluator.evaluateElements(document, resolved.value.expression)
                                 SelectorRuleType.XPATH -> XPathRuleEvaluator.evaluateElements(document, resolved.value.expression)
-                                SelectorRuleType.JSON_PATH -> JsonPathRuleEvaluator.evaluateElements(document, resolved.value.expression)
+                                SelectorRuleType.JSON_PATH -> JsonPathRuleEvaluator.evaluateSourceRuleElements(document, resolved.value.expression)
                             }
                         }
                         // In a mixed rule whose root explicitly opts into regex,
@@ -1318,7 +1318,7 @@ object LegadoRuleExpressionDispatcher {
                             is EngineResult.Success -> when (resolved.value.type) {
                                 SelectorRuleType.CSS -> CssRuleEvaluator.evaluateElements(document, resolved.value.expression)
                                 SelectorRuleType.XPATH -> XPathRuleEvaluator.evaluateElements(document, resolved.value.expression)
-                                SelectorRuleType.JSON_PATH -> JsonPathRuleEvaluator.evaluateElements(document, resolved.value.expression)
+                                SelectorRuleType.JSON_PATH -> JsonPathRuleEvaluator.evaluateSourceRuleElements(document, resolved.value.expression)
                             }
                         }
                         // In a mixed rule whose root explicitly opts into regex,
