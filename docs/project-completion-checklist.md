@@ -5,11 +5,7 @@
 ## 快速状态摘要（每次先读本节；历史记录按需打开）
 
 
-- **1052（AnalyzeRule Regex 多段无匹配短路）：** 固定上游 `AnalyzeByRegex.getElement/getElements` 在每一段 `&&` 执行前先检查 `matcher.find()`；中间阶段没有匹配时立即返回 null/空集合，不会把空字符串传给下一段继续匹配。本地 `evaluate`、`evaluateScalar`、`evaluateRowsWithStages` 和 `evaluateSourceRuleElementRow` 此前在中间阶段无匹配时仍继续下一段，诸如 `missing&&^# 项目完成情况与剩余工作清单
-
-更新时间：2026-12-13（UTC+8）
-
- 会在空字符串上匹配成功，凭空生成结果。现四条执行路径均在中间阶段匹配数为 0 时按各自上游结果形状短路；新增回归源码覆盖普通 collection、scalar、capture rows、SourceRule rows 和 SourceRule element row。生产提交 `1f0e6a30bca2087786a812a0a22134582da96f31`；测试提交 `360455a4b6363699f259d1809f3e77b39fb08c75`。固定上游源码对照与 GitHub diff 回读完成；未运行 Gradle/测试/CI，不能视为验证通过。
+- **1052（AnalyzeRule Regex 多段无匹配短路）：** 固定上游 `AnalyzeByRegex.getElement/getElements` 在每一段 `&&` 执行前先检查 `matcher.find()`；中间阶段没有匹配时立即返回 null/空集合，不会把空字符串传给下一段继续匹配。本地 `evaluate`、`evaluateScalar`、`evaluateRowsWithStages` 和 `evaluateSourceRuleElementRow` 此前在中间阶段无匹配时仍继续下一段；当第一段无匹配而下一段能匹配空输入时，会凭空生成结果。现四条执行路径均在中间阶段匹配数为 0 时按各自上游结果形状短路；新增回归源码覆盖普通 collection、scalar、capture rows、SourceRule rows 和 SourceRule element row。生产提交 `1f0e6a30bca2087786a812a0a22134582da96f31`；测试提交 `360455a4b6363699f259d1809f3e77b39fb08c75`。固定上游源码对照与 GitHub diff 回读完成；未运行 Gradle/测试/CI，不能视为验证通过。
 
 - **1051（AnalyzeUrl `enabledCookieJar` nullable 语义）：** 固定上游 `AnalyzeUrl` 初始化 `enabledCookieJar = source?.enabledCookieJar == true`；只有严格为 `true` 才启用 CookieStore，`false`、显式 `null` 或无 source 都禁用。本地 `SourceRequestFactory` 原先使用 `source.enabledCookieJar != false`，会把显式 `null` 错误当作启用。现改为 `== true`，新增 `null` 回归测试；已有 `true` 默认和 `false` 测试共同覆盖三态。生产提交 `51f8847d5f1a4871a61aebee511dba2c1b7279ca`；测试提交 `5a09c34c0fc3e438515f9990f28a136029cac8dd`。固定上游源码对照与 GitHub 回读完成；未运行 Gradle/测试/CI，不能视为验证通过。
 
