@@ -335,6 +335,72 @@ class LegadoRuleExpressionDispatcherTest {
     }
 
     @Test
+    fun jsonModePrefixIsConsumedOnlyByTheOuterSourceRule() {
+        val document = SourceDocument(
+            url = "https://reader.example/books.json",
+            body = """{"books":[{"name":"Alpha"},{"name":"Beta"}],"backup":[{"name":"Fallback"}]}""",
+            contentType = "application/json",
+        )
+        val context = SourceRuleContext()
+        val innerPrefix = "@Json: $.missing[*].name || @Json: $.books[*].name"
+
+        // AnalyzeRule consumes only the first outer @Json declaration. The
+        // inner branch is passed unchanged to AnalyzeByJSonPath, whose ctx.read
+        // does not parse a second SourceRule prefix; read failures yield empty.
+        val scalar = LegadoRuleExpressionDispatcher.evaluateSourceRule(document, innerPrefix)
+        assertEquals(emptyList(), assertIs<EngineResult.Success<List<String>>>(scalar).value)
+
+        val contextScalar = LegadoRuleExpressionDispatcher.evaluateSourceRuleStringList(
+            document,
+            innerPrefix,
+            context,
+        )
+        assertEquals(
+            emptyList(),
+            assertIs<EngineResult.Success<List<String>?>>(contextScalar).value,
+        )
+
+        val collection = LegadoRuleExpressionDispatcher.evaluateSourceRuleElements(document, innerPrefix)
+        assertEquals(emptyList(), assertIs<EngineResult.Success<List<String>>>(collection).value)
+
+        val contextCollection = LegadoRuleExpressionDispatcher.evaluateSourceRuleElements(
+            document,
+            innerPrefix,
+            context,
+        )
+        assertEquals(emptyList(), assertIs<EngineResult.Success<List<String>>>(contextCollection).value)
+
+        val typedCollection = LegadoRuleExpressionDispatcher.evaluateSourceRuleCollectionPipeline(
+            document,
+            innerPrefix,
+            context,
+        )
+        assertEquals(emptyList(), assertIs<EngineResult.Success<List<Any>>>(typedCollection).value)
+
+        val outerOnly = "@Json: $.missing[*].name || $.books[*].name"
+        assertEquals(
+            listOf("Alpha", "Beta"),
+            assertIs<EngineResult.Success<List<String>>>(
+                LegadoRuleExpressionDispatcher.evaluateSourceRule(document, outerOnly),
+            ).value,
+        )
+        assertEquals(
+            listOf("Alpha", "Beta"),
+            assertIs<EngineResult.Success<List<String>>>(
+                LegadoRuleExpressionDispatcher.evaluateSourceRuleElements(document, outerOnly),
+            ).value,
+        )
+        assertEquals(
+            listOf("Alpha", "Beta"),
+            assertIs<EngineResult.Success<List<Any>>>(
+                LegadoRuleExpressionDispatcher.evaluateSourceRuleCollectionPipeline(
+                    document, outerOnly, context,
+                ),
+            ).value,
+        )
+    }
+
+    @Test
     fun evaluatesSourceRuleUrlUsingFirstRawHrefAndRedirectUrl() {
         val document = SourceDocument(
             url = "https://reader.example/search",
