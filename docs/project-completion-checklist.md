@@ -12,6 +12,15 @@
 
 - 当前主线补充：0973 已将 context-enabled getStringList(isUrl=true) 接入完整多段 SourceRule pipeline，按上游顺序执行 @put、makeUpRule（@get/nested/JS 插值）、selector/JS/WebJS；每段后对 List 每项或标量 String 应用 replacement。最终 String 按换行拆分，最后才按 redirectUrl 绝对化、过滤空结果并按首次出现顺序去重；不做 HTML4 unescape、不回退 baseUrl。无 context static path 和 initial-payload 快捷分支保持独立，collection-root getElements 不调用 makeUpRule/replacement。新增5项 dispatcher 测试源码（累计75项），未运行 Gradle/单测/CI。
 
+## 2026-12-12 第二阶段 AnalyzeUrl text response charset fallback（0994）
+
+- **固定上游合同：** `OkHttpUtils.ResponseBody.text()` 先移除 UTF-8 BOM；若显式 `encode` 才直接按该编码解码（AnalyzeUrl 不传该参数）；其次使用 HTTP `Content-Type` charset；没有 HTTP charset 时调用 `EncodingDetect.getHtmlEncode()`，该方法先识别 HTML head/meta charset，再使用固定上游 ICU4J `CharsetDetector`，检测失败回退 UTF-8。`UrlOption.charset` 只用于 query/form 参数编码，不是响应文本解码覆盖项。
+- **生产修正：** `BadcatSourceHttpGatewayFactory` 默认构造 `OkHttpSourceRequestClient` 时注入仓库内固定上游版本的 ICU4J `CharsetDetector`，补齐无 HTTP charset 且无 HTML meta charset 时的真实 Android 默认路径。此前 decoder 虽有 detector 注入点，但默认 Gateway 未提供 detector，导致该场景退化 UTF-8。
+- **回归源码：** `LegadoResponseTextDecoderTest` 增加 meta 优先于 ICU、大小写 head fallback、ICU 空结果回退 UTF-8 3 项测试源码。未执行 Gradle/单测/CI。
+- **字节边界：** `OkHttpSourceRequestClient.readResponse` 仍单独保存读取到的 `bytes` 为 `SourceHttpResponse.bodyBytes`；文本解码只生成 `body` 字符串，不覆盖该字段。这里的 bytes 与上游 `ResponseBody.bytes()` 一样，处于 HTTP 解压层之后，并非压缩 wire bytes。
+- **待审计：** pinned upstream `DecompressInterceptor` 显式协商 gzip/deflate/br 并解压；当前本地 transport 是否完整覆盖 Brotli/显式 Accept-Encoding 等分支仍需后续单独核对，不在本登记中宣称完成。
+- **验证边界：** 固定上游 `OkHttpUtils.kt`、`EncodingDetect.kt` 对照；GitHub 提交及回读；未运行 Gradle/单测/CI/APK，未启动/取消 CI，未修改 workflow，未使用服务器；原版 APK/数据只读。
+
 ## 2026-12-12 第二阶段 AnalyzeUrl final HTTP response status/metadata（0993）
 
 - **上游合同：** 固定上游 `newCallResponse(retry)` 在重试额度耗尽后仍返回最终 HTTP `Response`，不会因为 4xx/5xx status 自身抛错；调用方可继续读取 body、headers 与 status。300..399 也不重试，但若 followRedirects 关闭则作为最终 Response 返回。
@@ -142,7 +151,7 @@
 
 ## 快速状态摘要（每次先读本节；历史记录按需打开）
 
-- 当前主线：第 2 阶段 AnalyzeRule / AnalyzeUrl；第三类登记至 0980（0601–0980 共 380 条）。第一阶段正式验收通过；第二阶段新增源码/测试尚未执行，不能视为通过。0963–0973 的 SourceRule parser/session、nested cache/replacement、scalar/URL-list 完整链仍以当前 main 为准；0974 已核对并统一 initial-payload NativeObject/LinkedTreeMap 快捷路径中的重复首规则解析与 NativeObject prepare/dispatch，并新增4项回归测试源码；0975 已将 dispatcher 内重复的递归组合/错误传播 reducer 收敛到 RuleCombinationEvaluator，保留 leaf-level regex fallback 和 leading-colon 模式；0976 将 SourceRuleResolver 与 SelectorLegadoRuleRuntime 重复的 JSON string-field 投影收敛到 SourceRuleObject.parseStringFields，并确认两种 URL resolver 语义不同而保留分离。新增1项回归测试源码。生产 Rhino/WebView/BaseSource 仍延后至第三阶段。用户已明确停止重复代码审查/去重，当前只推进第二阶段闭环。0980 已固定 AnalyzeUrl URL 中 `{{...}}` 一律按 JavaScript 求值；JSONPath/SourceRule 模板扩展保留在非 URL 规则字段解析阶段。
+- 当前主线：第 2 阶段 AnalyzeRule / AnalyzeUrl；第三类登记至 0994（0601–0994 共 394 条）。第一阶段正式验收通过；第二阶段新增源码/测试尚未执行，不能视为通过。0963–0973 的 SourceRule parser/session、nested cache/replacement、scalar/URL-list 完整链仍以当前 main 为准；0974 已核对并统一 initial-payload NativeObject/LinkedTreeMap 快捷路径中的重复首规则解析与 NativeObject prepare/dispatch，并新增4项回归测试源码；0975 已将 dispatcher 内重复的递归组合/错误传播 reducer 收敛到 RuleCombinationEvaluator，保留 leaf-level regex fallback 和 leading-colon 模式；0976 将 SourceRuleResolver 与 SelectorLegadoRuleRuntime 重复的 JSON string-field 投影收敛到 SourceRuleObject.parseStringFields，并确认两种 URL resolver 语义不同而保留分离。新增1项回归测试源码。生产 Rhino/WebView/BaseSource 仍延后至第三阶段。用户已明确停止重复代码审查/去重，当前只推进第二阶段闭环。0980 已固定 AnalyzeUrl URL 中 `{{...}}` 一律按 JavaScript 求值；JSONPath/SourceRule 模板扩展保留在非 URL 规则字段解析阶段。
 
 - 当前主线补充：0971 已核对 nested getString(ruleList) 默认 isUrl=false/unescape=true；nested 结果先自身 HTML4 unescape、保持相对 URL；outer string/URL 再各自完成最终 unescape，outer URL 最后才做 baseUrl/redirectUrl 处理。已修正 KDoc 并新增2项测试源码；未运行 Gradle/单测/CI。
 
