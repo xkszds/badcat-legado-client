@@ -52,7 +52,12 @@ class LegadoElementIndexTest {
     fun rejectsMalformedIndexSuffixes() {
         assertNull(LegadoElementIndex.parse("li.item[]"))
         assertNull(LegadoElementIndex.parse("li.item[1:2:3:4]"))
-        assertNull(LegadoElementIndex.parse("li.item[1:2:0]"))
+    }
+
+    @Test
+    fun zeroStepMatchesUpstreamSingleStartIndexBehavior() {
+        val parsed = LegadoElementIndex.parse("li.item[1:2:0]")!!
+        assertEquals(listOf("b"), LegadoElementIndex.apply(items, parsed))
     }
 
     @Test
