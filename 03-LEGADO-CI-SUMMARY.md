@@ -14,7 +14,8 @@
 
 ## 重要验证证据
 
-- **0995（AnalyzeUrl transparent decompression）：** 对齐 pinned DecompressInterceptor：仅无显式 Accept-Encoding 且无 Range 时协商 gzip/deflate/br；解压后移除 Content-Encoding/Length。接入 gzip/raw-deflate/Brotli 0.1.2，保留解压后 8 MiB 上限；新增 gzip、deflate、Range 测试源码未执行，Brotli 暂无编码 fixture。纠正历史 0944 结论。
+- **0996（decompression integration audit）：** 对齐 `promisesBody()`/`ResponseBody.EMPTY`、gzip/raw-deflate/Brotli、Content-Type 保留、解压后 Content-Encoding/Length 移除、显式 Accept-Encoding/Range 不接管、8 MiB 解压后上限；新增3项测试，transport54项，未执行。0944 deflate 旧结论已由0995/0996 supersede。
+- **0995（AnalyzeUrl transparent decompression）：** 对齐 pinned DecompressInterceptor：仅无显式 Accept-Encoding 且无 Range 时协商 gzip/deflate/br；解压后移除 Content-Encoding/Length。接入 gzip/raw-deflate/Brotli 0.1.2，保留解压后 8 MiB 上限；新增 gzip、deflate、Range 测试源码未执行，Brotli 现已有静态压缩 fixture。纠正历史 0944 结论。
 - **0994（AnalyzeUrl text response charset fallback）：** 默认 Android Gateway 注入固定上游 ICU4J detector；响应解码顺序保持 UTF-8 BOM→HTTP charset→HTML meta→ICU→UTF-8。增加3项 decoder 测试源码，未执行；bodyBytes 独立保留解压后原始 bytes。gzip/deflate/Brotli transport parity 待审计。
 - **0994（text response charset / gzip）：** 对齐 BOM→HTTP charset→exact lowercase head bytes→case-insensitive regex→ICU→UTF-8；meta charset 不清理，非法名交给 Charset.forName。OkHttp 5.4.0 gzip 自动解压后保留 decompressed body bytes；新增2项 decoder + 1项 transport 测试，decoder 11项/transport48项，均未执行。8 MiB 上限作为项目额外内存安全控制保留。
 - **0993（final HTTP response status/metadata）：** HTTP 4xx/5xx 在 retry 额度耗尽后仍返回 Response data，不转换为 transport failure；保留最终 status/message/URL、重复 headers、body 与 bytes。新增404回归测试，transport 47项，未执行；无生产差异。
@@ -197,11 +198,11 @@
 ## 当前状态（0994）
 
 - 唯一开发分支：`main`；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
-- 第三类登记范围：0001–0995；最新登记0995。当前仍处六阶段第2阶段 AnalyzeRule / AnalyzeUrl；第一阶段正式验收通过，第二阶段测试源码尚未执行，不能视为通过。
+- 第三类登记范围：0001–0996；最新登记0996。当前仍处六阶段第2阶段 AnalyzeRule / AnalyzeUrl；第一阶段正式验收通过，第二阶段测试源码尚未执行，不能视为通过。
 - 0973 已接入 context-enabled `getStringList(isUrl=true)` 完整多段 SourceRule 链；0974 收敛 initial-payload 快捷路径重复解析/分派；0975 将 dispatcher 内重复的组合递归与 Failure 传播统一委托给 `RuleCombinationEvaluator.evaluateNestedResult`，保留 leading-colon regex 与 collection leaf fallback。新增2项测试源码（dispatcher 76 项、组合 reducer 14 项），均未执行。
 - 当前边界：NativeObject/LinkedTreeMap 仅在显式类型识别后使用上游快捷语义；普通 Map 不猜测。NativeArray/NOT_FOUND 的生产宿主识别、Rhino/WebView/BaseSource callbacks 仍留待第3阶段。collection-root `getElements` 不调用 `makeUpRule` 或 replacement。
 - 验证边界：本轮仅静态审查、源码修改与 GitHub 回读；未运行 Gradle/单测/CI/APK，未启动或取消 CI，未修改 workflow，未使用服务器；原版 APK/数据只读。不得将测试源码计数视为通过数量。
-- 下一步：0996 复核 charset/decompression 集成后的响应大小上限、Content-Type/headers 保留、显式 Accept-Encoding 与 Range 交互；确认 0944 旧解压结论已由 0995 supersede。
+- 下一步：0997 审计解压流异常、charset 解码异常的错误阶段映射，以及取消时 decompressor/response body 的资源关闭边界。
  
 ## 记录规则
 
