@@ -24,7 +24,7 @@
 
 ## 当前最新登记：1012
 
-- **1012（JSON scalar getString operators）：** `getString` only splits `&&/||`; `%%` belongs to `getStringList/getList`. Added dedicated scalar JSON helper and routed context/static URL scalar paths through it; list path keeps interleave. Dispatcher86 tests,未执行。
+- **1012（JSON scalar getString operators）：** `getString` only splits `&&/||`; `%%` belongs to `getStringList/getList`. Added dedicated scalar JSON helper and routed context/static URL scalar paths through it; list path keeps interleave. Dispatcher87 tests,未执行。
 - **1012（JSONPath scalar/list operators）：** scalar `getString` splits only `&&/||`; `%%` remains a single JSONPath expression and read failure defaults to empty string. `getStringList` additionally splits `%%` and interleaves by first non-empty branch row count. Current scalar/list paths match; no production change. Added1 dispatcher test; 86项，未执行。
 - **1011（AnalyzeByJsonPath innerRule getString）：** nested getString only splits `&&/||`, joins non-empty strings with newline, ignores `%%`; null→`"null"`, missing/empty leaves token unresolved and outer getStringList falls back to original rule. Added helper + codeMode brace protection; dispatcher85 tests,未执行。
 - **1010（AnalyzeByJsonPath result shapes）：** getStringList stringifies List items or wraps scalar/null/object; getList accepts only List and preserves null until final unwrap; getObject returns raw null/scalar/object. Adapter and SourceRule dispatcher match pinned upstream; added 2 tests, adapter8/dispatcher84，未执行。
