@@ -3108,7 +3108,7 @@ class LegadoRuleExpressionDispatcherTest {
         assertEquals(listOf("empty-url-result" to html.body, "after-empty-url" to ""), emptyJsCalls)
 
         val webCalls = mutableListOf<Pair<String, Any?>>()
-        val (webContext, webJsCalls) = scriptContext { "/book/web-empty" }
+        val webJsCalls = mutableListOf<Pair<String, Any?>>()
         val webWithEmpty = object : SourceRuleContext() {
             override fun evaluateWebJavaScript(script: String, content: Any?): EngineResult<String> {
                 webCalls += script to content
@@ -3130,11 +3130,6 @@ class LegadoRuleExpressionDispatcherTest {
         assertEquals("https://reader.example/book/web-empty", assertIs<EngineResult.Success<String>>(web).value)
         assertEquals(listOf("empty" to html.body), webCalls)
         assertEquals(listOf("after-web-url" to ""), webJsCalls)
-        // Keep the helper-created pair exercised as a compile-time check for the
-        // same String-only host adapter used by ordinary URL script stages.
-        assertTrue(webContext is SourceRuleContext)
-        assertTrue(webJsCalls.isNotEmpty())
-
         val regexCalls = mutableListOf<Pair<String, Any?>>()
         val regexContext = object : SourceRuleContext() {
             override val sourceRuleParserSession = LegadoSourceRuleParser.Session(initialIsRegex = true)
