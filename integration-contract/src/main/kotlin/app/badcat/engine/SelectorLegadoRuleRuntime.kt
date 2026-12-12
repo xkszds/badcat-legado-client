@@ -20,13 +20,7 @@ class SelectorLegadoRuleRuntime(
         document: SourceDocument,
     ): EngineResult<List<Map<String, String>>> {
         val fields = runCatching {
-            val json = com.google.gson.JsonParser.parseString(ruleJson)
-            require(json.isJsonObject)
-            json.asJsonObject.entrySet().mapNotNull { (key, value) ->
-                if (value.isJsonPrimitive && value.asJsonPrimitive.isString) {
-                    key to value.asString
-                } else null
-            }.toMap()
+            SourceRuleObject.parseStringFields(ruleJson)
         }.getOrElse {
             return EngineResult.Failure(
                 EngineErrorCode.INVALID_SOURCE,
