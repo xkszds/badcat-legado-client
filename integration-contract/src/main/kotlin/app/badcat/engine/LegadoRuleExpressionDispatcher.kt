@@ -719,7 +719,7 @@ object LegadoRuleExpressionDispatcher {
         return evaluateCombined(selectorRule, allowLeadingColonRegex = false) { branch ->
             when (val resolved = resolveStaticSourceRuleLeaf(
                 branch, root.mode, contentIsJson,
-                allowInnerCssPrefix = !outerCss, forceCss = outerCss,
+                allowInnerCssPrefix = false, forceCss = outerCss,
             )) {
                 is EngineResult.Failure -> resolved
                 is EngineResult.Success -> when (resolved.value.type) {
@@ -780,7 +780,7 @@ object LegadoRuleExpressionDispatcher {
                 evaluateCombined(selectorRule, allowLeadingColonRegex = false) { branch ->
                     when (val resolved = resolveStaticSourceRuleLeaf(
                         branch, root.mode, contentIsJson,
-                        allowInnerCssPrefix = !outerCss, forceCss = outerCss,
+                        allowInnerCssPrefix = false, forceCss = outerCss,
                     )) {
                         is EngineResult.Failure -> resolved
                         is EngineResult.Success -> when (resolved.value.type) {
