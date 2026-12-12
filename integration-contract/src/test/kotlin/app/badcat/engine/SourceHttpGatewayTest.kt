@@ -578,7 +578,7 @@ class SourceHttpGatewayTest {
                 """/feed, {"bodyJs":"body"}""",
             ),
         ).value
-        assertEquals("<?xml version=\\"1.0\\"?>  <feed/>", xmlResult.body)
+        assertEquals("<?xml version=\"1.0\"?>  <feed/>", xmlResult.body)
         assertEquals(0, bodyJsCalls)
         assertEquals(206, xmlResult.statusCode)
         assertEquals("https://cdn.example/final-feed", xmlResult.finalUrl)
@@ -587,7 +587,7 @@ class SourceHttpGatewayTest {
         assertEquals("Partial Content", xmlResult.statusMessage)
         assertTrue(xmlResult.bodyBytes === rawBytes)
 
-        val declaredXml = original.copy(body = "<?xml version=\\"1.0\\"?><feed/>", contentType = "text/xml")
+        val declaredXml = original.copy(body = "<?xml version=\"1.0\"?><feed/>", contentType = "text/xml")
         val declaredXmlClient = object : SourceRequestClient {
             override suspend fun execute(request: SourceHttpRequest): EngineResult<SourceHttpResponse> =
                 EngineResult.Success(declaredXml)
@@ -599,7 +599,7 @@ class SourceHttpGatewayTest {
             ),
         ).value
         assertEquals(1, bodyJsCalls)
-        assertEquals("<?xml version=\\"1.0\\"?><feed/>", bodyJsInput)
+        assertEquals("<?xml version=\"1.0\"?><feed/>", bodyJsInput)
         assertEquals("null", transformed.body)
         assertEquals(206, transformed.statusCode)
         assertEquals("https://cdn.example/final-feed", transformed.finalUrl)
