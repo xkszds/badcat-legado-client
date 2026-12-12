@@ -846,6 +846,7 @@ class SourceHttpGatewayTest {
         ).value
         assertEquals(-3, bodyFailure.callTime)
         assertEquals("body script host missing", bodyFailure.body)
+        assertEquals("https://reader.example/search?q=中文 x", bodyFailure.finalUrl)
 
         val cancellingEvaluator = object : LegadoEmbeddedScriptEvaluator {
             override suspend fun evaluate(script: String, key: String, page: Int): EngineResult<Any?> =
