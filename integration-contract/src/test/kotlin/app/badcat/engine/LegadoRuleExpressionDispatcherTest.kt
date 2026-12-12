@@ -503,7 +503,7 @@ class LegadoRuleExpressionDispatcherTest {
                 script: String,
                 content: Any?,
             ): EngineResult<Any?> = EngineResult.Success(
-                "/book/one?a=1&amp;b=2\\n/book/two",
+                "/book/one?a=1&amp;b=2\n/book/two",
             )
         }
 
