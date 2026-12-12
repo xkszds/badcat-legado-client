@@ -121,6 +121,8 @@ data class BookSource(
     val ruleContentJson: String? = null,
     /** Full upstream JSON, including rule fields not yet mapped by the host. */
     val rawJson: String? = null,
+    /** Upstream per-source request frequency policy, e.g. 2/1000. */
+    val concurrentRate: String? = null,
 )
 
 data class BookCandidate(
