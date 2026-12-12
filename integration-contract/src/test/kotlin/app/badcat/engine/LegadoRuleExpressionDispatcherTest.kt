@@ -3292,4 +3292,60 @@ class LegadoRuleExpressionDispatcherTest {
         assertEquals(emptyList(), xpathUrlCalls)
     }
 
+    @Test
+    fun webJsStringListMatchesGsonStringAdapterAndRawFallbackForNullOrComplexItems() {
+        val document = SourceDocument("https://reader.example/search", "<main/>")
+        val redirect = URL("https://reader.example/search/page")
+        val context = object : SourceRuleContext() {
+            var response = "[]"
+            override fun evaluateWebJavaScript(
+                script: String,
+                content: Any?,
+            ): EngineResult<String> = EngineResult.Success(response)
+        }
+
+        fun evaluate(response: String): List<String> {
+            context.response = response
+            return assertIs<EngineResult.Success<List<String>>>(
+                LegadoRuleExpressionDispatcher.evaluateSourceRuleUrls(
+                    document = document,
+                    sourceRule = "@webjs:fetchBooks",
+                    redirectUrl = redirect,
+                    context = context,
+                ),
+            ).value
+        }
+
+        assertEquals(
+            listOf(
+                "https://reader.example/book/one",
+                "https://reader.example/search/123",
+                "https://reader.example/search/true",
+            ),
+            evaluate("""["/book/one",123,true]"""),
+        )
+        assertEquals(
+            listOf("https://reader.example/book/one"),
+            evaluate("""["/book/one","/book/one"]"""),
+            "URL-list resolution keeps first occurrence and removes duplicates",
+        )
+
+        val nullElementFallback = evaluate("""["/book/one",null,"/book/two"]""")
+        assertEquals(1, nullElementFallback.size)
+        assertTrue(
+            nullElementFallback.single().contains("/book/one") &&
+                nullElementFallback.single().contains("null") &&
+                nullElementFallback.single().contains("/book/two"),
+            "Gson fromJsonArray<String> rejects null items and falls back to the raw JSON string",
+        )
+
+        val complexElementFallback = evaluate("""["/book/one",{"href":"/book/two"}]""")
+        assertEquals(1, complexElementFallback.size)
+        assertTrue(complexElementFallback.single().contains("{\"href\":"))
+        
+        val malformedFallback = evaluate("""["/book/one",""")
+        assertEquals(1, malformedFallback.size)
+        assertTrue(malformedFallback.single().contains("/book/one"))
+    }
+
 }
