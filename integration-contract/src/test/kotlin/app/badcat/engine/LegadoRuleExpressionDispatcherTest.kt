@@ -180,7 +180,7 @@ class LegadoRuleExpressionDispatcherTest {
             body = """<li data-volume="1" data-update="卷一"><a>卷一</a></li>""",
         )
         val direct = LegadoRuleExpressionDispatcher.evaluate(record, "@data-volume")
-        val explicit = LegadoRuleExpressionDispatcher.evaluate(record, "@attr(data-update)")
+        val explicit = LegadoRuleExpressionDispatcher.evaluate(record, "@data-update")
         assertEquals(
             listOf("1"),
             assertIs<EngineResult.Success<List<String>>>(direct).value,
