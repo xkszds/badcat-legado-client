@@ -21,10 +21,15 @@ class SharedPreferencesSourceCookieJar @Suppress("UNUSED_PARAMETER") constructor
     context: Context,
     sourceId: String,
 ) : LegadoCookieStoreJar {
-    private val preferences = context.applicationContext.getSharedPreferences(
+    private val appContext = context.applicationContext
+    private val preferences = appContext.getSharedPreferences(
         PREFERENCES_NAME,
         Context.MODE_PRIVATE,
     )
+
+    init {
+        migrateLegacySourceCookiesOnce()
+    }
 
     override fun saveFromResponse(url: HttpUrl, cookies: List<Cookie>) {
         if (cookies.isEmpty()) return
@@ -93,7 +98,7 @@ class SharedPreferencesSourceCookieJar @Suppress("UNUSED_PARAMETER") constructor
     /** Mirrors CookieStore.clear(): clear all persistent and in-memory cookie state. */
     fun clear() {
         synchronized(globalLock) {
-            preferences.edit().clear().apply()
+            preferences.edit().clear().putBoolean(MIGRATION_KEY, true).apply()
             sessionCookies.clear()
         }
     }
@@ -144,8 +149,61 @@ class SharedPreferencesSourceCookieJar @Suppress("UNUSED_PARAMETER") constructor
 
     private fun lockFor(domain: String): Any = locks.computeIfAbsent(domain) { Any() }
 
+    /**
+     * Preserve cookies written by the previous source-isolated jar while moving
+     * them into the pinned upstream's registrable-domain namespace. The old
+     * preferences are deliberately retained as a recovery copy.
+     */
+    private fun migrateLegacySourceCookiesOnce() = synchronized(globalLock) {
+        if (preferences.getBoolean(MIGRATION_KEY, false)) return@synchronized
+        val legacy = appContext.getSharedPreferences(LEGACY_PREFERENCES_NAME, Context.MODE_PRIVATE)
+        val persistentByDomain = linkedMapOf<String, LinkedHashMap<String, String>>()
+        val sessionByDomain = linkedMapOf<String, LinkedHashMap<String, String>>()
+        val now = System.currentTimeMillis()
+
+        legacy.all.values.filterIsInstance<String>().forEach { raw ->
+            runCatching {
+                val array = org.json.JSONArray(raw)
+                for (index in 0 until array.length()) {
+                    val item = array.optJSONObject(index) ?: continue
+                    val name = item.optString("name")
+                    val value = item.optString("value")
+                    val cookieDomain = item.optString("domain").trimStart('.')
+                    val expiresAt = item.optLong("expiresAt", 0L)
+                    if (name.isBlank() || cookieDomain.isBlank() || expiresAt <= now) continue
+                    val domainUrl = "https://$cookieDomain/".toHttpUrlOrNull() ?: continue
+                    val domain = legadoCookieDomainKey(domainUrl)
+                    val destination = if (expiresAt == Long.MAX_VALUE) {
+                        sessionByDomain
+                    } else {
+                        persistentByDomain
+                    }
+                    destination.getOrPut(domain) { linkedMapOf() }[name] = value
+                }
+            }
+        }
+
+        persistentByDomain.forEach { (domain, migrated) ->
+            synchronized(lockFor(domain)) {
+                val merged = readPersistent(domain)
+                merged.putAll(migrated)
+                writePersistent(domain, merged)
+            }
+        }
+        sessionByDomain.forEach { (domain, migrated) ->
+            synchronized(lockFor(domain)) {
+                val merged = sessionCookies[domain] ?: linkedMapOf()
+                merged.putAll(migrated)
+                sessionCookies[domain] = merged
+            }
+        }
+        preferences.edit().putBoolean(MIGRATION_KEY, true).apply()
+    }
+
     companion object {
         private const val PREFERENCES_NAME = "legado_cookie_store"
+        private const val LEGACY_PREFERENCES_NAME = "badcat_legado_source_cookies"
+        private const val MIGRATION_KEY = "__legacy_source_cookie_migration_v1"
         private const val MAX_COOKIE_HEADER_CHARS = 4_096
         private val globalLock = Any()
         private val locks = ConcurrentHashMap<String, Any>()
