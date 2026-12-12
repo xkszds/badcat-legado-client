@@ -427,8 +427,7 @@ object LegadoRuleExpressionDispatcher {
                     }
                 }
                 LegadoRuleMode.XPATH -> {
-                    val stageDocument = document.copy(body = current?.toString().orEmpty())
-                    when (val selected = XPathRuleEvaluator.evaluateSourceRuleString(stageDocument, prepared.expression)) {
+                    when (val selected = XPathRuleEvaluator.evaluateSourceRuleStringFromPayload(current, prepared.expression)) {
                         is EngineResult.Failure -> selected
                         is EngineResult.Success -> EngineResult.Success(selected.value as Any?)
                     }
@@ -1040,7 +1039,7 @@ object LegadoRuleExpressionDispatcher {
                     sourceRuleSemantics = true,
                 )
                 SelectorRuleType.XPATH ->
-                    SelectorRuleEvaluator.evaluate(document, resolved.value.type, resolved.value.expression)
+                    XPathRuleEvaluator.evaluateSourceRuleListFromPayload(payload ?: document.body, resolved.value.expression)
                 SelectorRuleType.JSON_PATH ->
                     JsonPathRuleEvaluator.evaluateSourceRuleFromPayload(payload ?: document.body, resolved.value.expression)
             }
@@ -1324,7 +1323,7 @@ object LegadoRuleExpressionDispatcher {
                     sourceRuleSemantics = true,
                 )
                 SelectorRuleType.XPATH ->
-                    SelectorRuleEvaluator.evaluate(document, resolved.value.type, resolved.value.expression)
+                    XPathRuleEvaluator.evaluateSourceRuleListFromPayload(payload ?: document.body, resolved.value.expression)
                 SelectorRuleType.JSON_PATH ->
                     JsonPathRuleEvaluator.evaluateSourceRuleFromPayload(payload ?: document.body, resolved.value.expression)
             }
