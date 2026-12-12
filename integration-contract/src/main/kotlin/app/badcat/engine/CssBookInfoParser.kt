@@ -120,12 +120,7 @@ class CssBookInfoParser {
             }
             trimmed = normalizeJsonRuleForDocument(document, trimmed)
             val normalized = when (name) {
-                "coverUrl" -> LegadoRuleReplacement.transformExpression(trimmed) {
-                    it.replace(Regex("@src$", RegexOption.IGNORE_CASE), "@attr(src)")
-                }
-                "tocUrl" -> LegadoRuleReplacement.transformExpression(trimmed) {
-                    it.replace(Regex("@href$", RegexOption.IGNORE_CASE), "@attr(href)")
-                }
+                "coverUrl", "tocUrl" -> trimmed
                 else -> trimmed
             }
             return when (val result = LegadoRuleExpressionDispatcher.evaluate(document, normalized)) {
@@ -239,12 +234,7 @@ class CssBookInfoParser {
                 )
             }
             val extractionRule = when (name) {
-                "coverUrl" -> LegadoRuleReplacement.transformExpression(expression) {
-                    it.replace(Regex("@src$", RegexOption.IGNORE_CASE), "@attr(src)")
-                }
-                "tocUrl" -> LegadoRuleReplacement.transformExpression(expression) {
-                    it.replace(Regex("@href$", RegexOption.IGNORE_CASE), "@attr(href)")
-                }
+                "coverUrl", "tocUrl" -> expression
                 else -> expression
             }
             return when (val result = LegadoRuleExpressionDispatcher.evaluate(document, extractionRule)) {
