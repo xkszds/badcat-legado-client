@@ -105,7 +105,7 @@ class RhinoSourceLoginExtensions(
         require(element.isJsonObject) { "$label must be a JSON object" }
         val json = element.asJsonObject
         require(json.size() <= MAX_ENTRIES) { "$label contains too many entries" }
-        val result = hashMapOf<String, String>()
+        val result = linkedMapOf<String, String>()
         var totalChars = 0
         json.entrySet().forEach { (key, value) ->
             require(value.isJsonPrimitive && value.asJsonPrimitive.isString) {
@@ -138,26 +138,38 @@ class RhinoSourceLoginExtensions(
     }
 }
 
-/** Adds the source's saved login header to every subsequent request for that source. */
+/** Applies saved login headers only when the initial AnalyzeUrl URL is same-site. */
 class SourceLoginSessionRequestClient(
     private val delegate: SourceRequestClient,
     private val sessions: SourceLoginSessionStore,
 ) : SourceRequestClient {
     override suspend fun execute(request: SourceHttpRequest): EngineResult<SourceHttpResponse> {
-        if (request.bypassLoginHeaders) return delegate.execute(request)
+        if (request.bypassLoginHeaders || request.loginHeaderEligible == false) {
+            return delegate.execute(request)
+        }
         val raw = sessions.getLoginHeader(request.sourceId)
         if (raw.isNullOrBlank()) return delegate.execute(request)
         val loginHeaders = runCatching {
             RhinoSourceLoginExtensions(request.sourceId, sessions).getLoginHeaderMap()
         }.getOrDefault(hashMapOf())
         if (loginHeaders.isEmpty()) return delegate.execute(request)
-        val merged = LinkedHashMap<String, String>()
-        request.headers.forEach { (name, value) -> merged[name] = value }
-        loginHeaders.forEach { (name, value) ->
-            val existing = merged.keys.firstOrNull { it.equals(name, ignoreCase = true) }
-            if (existing != null) merged.remove(existing)
-            merged[name] = value
-        }
-        return delegate.execute(request.copy(headers = merged))
+
+        // BaseSource.getHeaderMap() applies login headers after source/default headers.
+        // AnalyzeUrl then applies URL-option headers last, using exact Map keys.
+        val merged = LinkedHashMap(request.baseHeaders ?: request.headers)
+        loginHeaders.forEach { (name, value) -> merged[name] = value }
+        request.urlOptionHeaders.forEach { (name, value) -> merged[name] = value }
+
+        // An exact login User-Agent replaces the default inserted by BaseSource;
+        // differently-cased login keys coexist with that default as upstream does.
+        val injectDefaultUserAgent = if (
+            request.injectDefaultUserAgentBeforeHeaders == true && "User-Agent" in loginHeaders
+        ) false else request.injectDefaultUserAgentBeforeHeaders
+        return delegate.execute(
+            request.copy(
+                headers = merged,
+                injectDefaultUserAgentBeforeHeaders = injectDefaultUserAgent,
+            ),
+        )
     }
 }
