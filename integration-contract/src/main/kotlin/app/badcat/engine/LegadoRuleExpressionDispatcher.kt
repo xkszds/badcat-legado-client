@@ -979,12 +979,7 @@ object LegadoRuleExpressionDispatcher {
                     sourceRuleSemantics = true,
                 )
                 SelectorRuleType.XPATH ->
-                    SelectorRuleEvaluator.evaluate(
-                        document,
-                        resolved.value.type,
-                        resolved.value.expression,
-                        consumeOuterModePrefix = false,
-                    )
+                    SelectorRuleEvaluator.evaluate(document, resolved.value.type, resolved.value.expression)
                 SelectorRuleType.JSON_PATH ->
                     JsonPathRuleEvaluator.evaluateSourceRule(document, resolved.value.expression)
             }
