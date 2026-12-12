@@ -2646,7 +2646,7 @@ class LegadoRuleExpressionDispatcherTest {
         )
         assertTrue(
             scalarPercent is EngineResult.Failure ||
-                (scalarPercent as EngineResult.Success<String>).value.isEmpty(),
+                (scalarPercent as EngineResult.Success<String?>).value.isNullOrEmpty(),
             "XPath scalar getString must not split %% into list branches",
         )
 
