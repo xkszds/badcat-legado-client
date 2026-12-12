@@ -521,4 +521,29 @@ class CssRuleEvaluatorTest {
         assertEquals(1, nodes.size)
         assertEquals("Serialized", nodes.single().text())
     }
+
+    @Test
+    fun legacySpecialSelectorHeadsUseOnlyTheFirstArgumentAndAllowRootIndexes() {
+        val document = SourceDocument(
+            """<div class="card featured"><span id="inside">first</span></div><div class="card">second</div>""",
+            "https://reader.example/",
+        )
+        val tag = assertIs<EngineResult.Success<List<org.jsoup.nodes.Element>>>(
+            CssRuleEvaluator.evaluateElementNodes(document, "tag.div.ignored"),
+        ).value
+        val expectedClass = org.jsoup.Jsoup.parse(document.body, document.url)
+            .getElementsByClass("card featured").toList()
+        val actualClass = assertIs<EngineResult.Success<List<org.jsoup.nodes.Element>>>(
+            CssRuleEvaluator.evaluateElementNodes(document, "class.card featured"),
+        ).value
+        val rootIndex = assertIs<EngineResult.Success<List<org.jsoup.nodes.Element>>>(
+            CssRuleEvaluator.evaluateElementNodes(document, ".0"),
+        ).value
+
+        assertEquals(2, tag.size)
+        assertEquals(expectedClass.map { it.outerHtml() }, actualClass.map { it.outerHtml() })
+        assertEquals(1, rootIndex.size)
+        assertEquals("html", rootIndex.single().tagName())
+    }
+
 }
