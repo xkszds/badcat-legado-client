@@ -169,6 +169,7 @@ class LegadoUrlResolverTest {
             """{"retry":6}""" to 6,
             """{"retry":-2}""" to -2,
             """{"retry":null}""" to 0,
+            """{"retry":"3"}""" to 0,
         )
         cases.forEach { (options, expected) ->
             val resolved = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
@@ -179,9 +180,28 @@ class LegadoUrlResolverTest {
     }
 
     @Test
-    fun rejectsMalformedOptions() {
-        val result = LegadoUrlResolver.resolve("https://example.com/", "search, {bad}")
-        assertIs<EngineResult.Failure>(result)
+    fun ignoresMalformedOptionsAndMalformedHeaderOptionsLikeUpstream() {
+        val malformedOptions = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
+            LegadoUrlResolver.resolve("https://example.com/", "search, {bad}"),
+        ).value
+        val malformedHeaders = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
+            LegadoUrlResolver.resolve(
+                "https://example.com/",
+                """search, {"headers":"not-json"}""",
+            ),
+        ).value
+        val unsupportedHeaderRoot = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
+            LegadoUrlResolver.resolve(
+                "https://example.com/",
+                """search, {"headers":[]}""",
+            ),
+        ).value
+
+        assertEquals("https://example.com/search", malformedOptions.url)
+        assertEquals("GET", malformedOptions.method)
+        assertEquals(emptyMap(), malformedOptions.headers)
+        assertEquals(emptyMap(), malformedHeaders.headers)
+        assertEquals(emptyMap(), unsupportedHeaderRoot.headers)
     }
 
     @Test
