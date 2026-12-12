@@ -198,6 +198,15 @@
 - 先规划再成组修改；每次 update_file 前刷新目标 SHA；普通文档提交使用 [skip ci]。源码/测试存在不等于验证通过。
 - 每次任务结束记录修改、实际验证证据、CI 状态、未解决问题和唯一下一步。
 
+## Task 4.27.484 + 0973+ 单主线整合规则
+
+- 两项工作合并为同一个 Legado 核心完成工作流，唯一开发主线为 `main`；不在两种方案、两条分支或两套执行入口之间来回切换。
+- 0973+ 属于第 2 阶段 AnalyzeRule/AnalyzeUrl；Task 4.27.484 属于第 5 阶段批量正文、缓存令牌与持久化。它们共享同一套来源/书籍/章节身份、执行上下文和最终验收链，但按权威六阶段顺序推进，不提前跳阶段。
+- Task 4.27.484 的历史实现参考提交为 `e66a5414be44ba2020421e438d55af721caee651`，涉及 descriptor revision、source/book epochs、cache owner metadata、精确 owner invalidation、跨 cache/runtime 清理 fan-out 与清理重试。历史 Android debug CI 在 app unit-suite 步骤失败，后续专项验证未证明通过，因此该任务仍未验收。
+- 历史分支 `integration/legado-upstream-runtime` 与当前 main 严重分叉（比较结果：该分支相对 main ahead 2087、behind 2537）；禁止整分支合并或切回作为开发基线。仅审查并移植仍需要的独立改动，按当前 main 代码结构重整。
+- 统一架构目标：一个公开 SourceRule 执行入口、一个生命周期失效协调器。NativeObject/LinkedTreeMap 仅保留忠实上游快捷语义所需的最小类型适配，不形成第二套规则解析/缓存/错误处理流程。
+- 在第 2 阶段完成 0974 及后续 AnalyzeRule/AnalyzeUrl 后，按阶段顺序完成第 3、4 阶段，再在第 5 阶段把 Task 4.27.484 的缓存所有权与生命周期保护完整落到当前 main；最后对同一搜索→详情→目录→正文链做组合验证。未完成当前 main 移植和授权验证前，不得声称两任务已合并验收。
+
 ## 唯一下一步
 
 继续第 2 阶段，不进入 Rhino/BaseSource。Collection 多段 typed pipeline 的模式组合、跨模式 payload 与 NativeArray 身份边界已有代码和测试源码。0897–0898 已修正标量 makeUpRule 的动态片段逆序求值、嵌套规则前缀判定及原始 JS 标量结果格式化；0899 已将标量 @put 原始 content 与动态表达式的当前阶段 content 分离。0901 已补 scalar JS 原始结果通道；0902 已建立初始 payload typed contract 和 NativeObject/LinkedTreeMap scalar/list 快捷分支；0903 已核对固定上游 makeUpRule 参数数量与分派顺序，并补齐 host callback 异常/取消边界；0904 修正 nullable list 和 LinkedTreeMap 原始键；0905 补 scalar HTML entity unescape、JS/JSONPath list 保真、列表 replacement 与 URL list 测试；0921 已补普通 scalar/string 链末尾 unescape、scalar URL 单次 unescape，并修正 initial payload URL 双重解码；0922 已补 type 二进制响应与 base64 data URI 内联解码。唯一下一步 0974：审计固定上游 AnalyzeRule.getStringList 的 NativeObject/LinkedTreeMap initial-payload 快捷分支与 context-enabled URL-list dispatcher 边界，包括 first-SourceRule-only、属性/JSON/JS 分派、空值/标量/List 转换、contentIsJson 与 session cache；补充针对性回归测试。继续保持 collection-root getElements 不调用 makeUpRule/replacement，不进入 Rhino/BaseSource（第 3 阶段）。生产 Rhino/WebView callbacks 仍按既定门禁 fail-closed。
