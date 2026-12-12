@@ -663,4 +663,54 @@ class LegadoCollectionPipelineEvaluatorTest {
         assertEquals(emptyList(), context.nestedRuleInputs)
     }
 
+    @Test
+    fun malformedWebJsCollectionJsonMatchesUpstreamNullResult() {
+        val context = object : TestContext() {
+            override fun evaluateWebJavaScript(script: String, content: Any?): EngineResult<String> =
+                EngineResult.Success("not-json")
+        }
+
+        val result = LegadoCollectionPipelineEvaluator.evaluate(
+            SourceDocument("https://example.test/books", "<main/>"),
+            "@webjs:fetchBooks",
+            context,
+        )
+
+        assertEquals(emptyList(), assertIs<EngineResult.Success<List<Any>>>(result).value)
+    }
+
+    @Test
+    fun webJsCollectionNullEntriesAreFilteredAtFinalUnwrap() {
+        val context = object : TestContext() {
+            override fun evaluateWebJavaScript(script: String, content: Any?): EngineResult<String> =
+                EngineResult.Success("""[{"title":"Visible"},null]""")
+        }
+
+        val result = LegadoCollectionPipelineEvaluator.evaluate(
+            SourceDocument("https://example.test/books", "<main/>"),
+            "@webjs:fetchBooks",
+            context,
+        )
+
+        val values = assertIs<EngineResult.Success<List<Any>>>(result).value
+        assertEquals(listOf("Visible"), values.map { (it as Map<*, *>)["title"] })
+    }
+
+    @Test
+    fun collectionWebJsCancellationPropagatesUnchanged() {
+        val context = object : TestContext() {
+            override fun evaluateWebJavaScript(script: String, content: Any?): EngineResult<String> {
+                throw java.util.concurrent.CancellationException("cancel collection WebJS")
+            }
+        }
+        val error = assertFailsWith<java.util.concurrent.CancellationException> {
+            LegadoCollectionPipelineEvaluator.evaluate(
+                SourceDocument("https://example.test/books", "<main/>"),
+                "@webjs:cancelNow",
+                context,
+            )
+        }
+        assertEquals("cancel collection WebJS", error.message)
+    }
+
 }
