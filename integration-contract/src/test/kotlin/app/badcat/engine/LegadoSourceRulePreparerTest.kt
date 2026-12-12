@@ -53,7 +53,7 @@ class LegadoSourceRulePreparerTest {
     @Test
     fun captureGroupListElementsFollowUpstreamStringElementContract() {
         val context = Context()
-        val parsed = LegadoSourceRuleParser.parseSingle("item-\\$1")
+        val parsed = LegadoSourceRuleParser.parseSingle("item-\$1")
 
         val nullCapture = assertIs<EngineResult.Success<PreparedLegadoSourceRule>>(
             LegadoSourceRulePreparer.prepare(parsed, listOf("whole", null), context),
