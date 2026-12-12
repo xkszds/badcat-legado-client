@@ -23,6 +23,15 @@ fun interface LegadoEmbeddedScriptEvaluator {
         result: String,
     ): EngineResult<Any?> = evaluate(script, key, page)
 
+    /** Evaluate an AnalyzeUrl script after URL resolution has updated its baseUrl binding. */
+    suspend fun evaluateWithContext(
+        script: String,
+        key: String,
+        page: Int,
+        result: String,
+        baseUrl: String,
+    ): EngineResult<Any?> = evaluateWithResult(script, key, page, result)
+
     /** Optional persistent source variables used by AnalyzeRule @get:{key}. */
     suspend fun getString(key: String): EngineResult<String?> =
         EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "Persistent source variables are unavailable")
