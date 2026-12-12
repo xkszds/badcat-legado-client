@@ -201,20 +201,6 @@ class CssBookInfoParser {
         return if (isJson && isBarePath) "$.$trimmed" else trimmed
     }
 
-    private fun splitPutAssignments(expression: String): Pair<String, List<Pair<String, String>>> {
-        val match = Regex("@put\\s*:\\s*\\{([^}]*)\\}", RegexOption.IGNORE_CASE).find(expression)
-            ?: return expression to emptyList()
-        val assignments = match.groupValues[1].split(',').mapNotNull { entry ->
-            val separator = entry.indexOf(':')
-            if (separator <= 0) null else {
-                val key = entry.substring(0, separator).trim()
-                val value = entry.substring(separator + 1).trim()
-                if (key.isBlank() || value.isBlank()) null else key to value
-            }
-        }
-        return expression.removeRange(match.range).trim() to assignments
-    }
-
     fun parse(
         source: BookSource,
         response: SourceHttpResponse,
