@@ -9,7 +9,7 @@ class LegadoAnalyzeUrlAddressResolverTest {
     fun trimsRelativeReferencesWhenBaseUrlIsMissingOrInvalid() {
         assertEquals(
             "chapter/1",
-            LegadoAnalyzeUrlAddressResolver.getAbsoluteUrl(null, "  chapter/1  "),
+            LegadoAnalyzeUrlAddressResolver.getAbsoluteUrl(null as String?, "  chapter/1  "),
         )
         assertEquals(
             "chapter/1",
@@ -59,7 +59,7 @@ class LegadoAnalyzeUrlAddressResolverTest {
         )
         assertEquals(
             "javascript:alert(1)",
-            LegadoAnalyzeUrlAddressResolver.getAbsoluteUrl(null, "javascript:alert(1)"),
+            LegadoAnalyzeUrlAddressResolver.getAbsoluteUrl(null as String?, "javascript:alert(1)"),
         )
     }
 
