@@ -48,7 +48,6 @@ class OkHttpSourceRequestClient(
     internal var eventListenerFactory: EventListener.Factory = EventListener.Factory { EventListener.NONE }
 
     private data class ClientCacheKey(
-        val sourceId: String,
         val useCookieJar: Boolean,
         val proxy: LegadoProxyConfig?,
     )
@@ -142,7 +141,8 @@ class OkHttpSourceRequestClient(
         require(request.proxy == null || request.dnsIp.isNullOrBlank()) {
             "dnsIp cannot be used together with a proxy"
         }
-        val key = ClientCacheKey(request.sourceId, request.useCookieJar, request.proxy)
+        // Pinned upstream caches proxy clients by ProxyConfig, not by source ID.
+        val key = ClientCacheKey(request.useCookieJar, request.proxy)
         val baseClient = clients.computeIfAbsent(key) {
             val jar = if (request.useCookieJar) {
                 cookieJarProvider?.invoke(request.sourceId)
