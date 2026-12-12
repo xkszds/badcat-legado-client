@@ -19,31 +19,109 @@ class SourceLoginSessionTest {
     }
 
     @Test
-    fun savedLoginHeadersAreMergedCaseInsensitivelyForOnlyTheirSource() = runBlocking {
+    fun savedLoginHeadersUseExactKeysBeforeUrlOptionHeaders() = runBlocking {
         val store = InMemorySourceLoginSessionStore
         val sourceA = "header-merge-source-A"
-        val sourceB = "header-merge-source-B"
         store.clearSource(sourceA)
-        store.clearSource(sourceB)
-        val bridge = RhinoSourceLoginExtensions(sourceA, store)
-        bridge.putLoginHeader("""{"Authorization":"Bearer token-A","X-Session":"session-A"}""")
+        RhinoSourceLoginExtensions(sourceA, store).putLoginHeader(
+            """{"Authorization":"Bearer token-A","X-Session":"session-A"}""",
+        )
         val delegate = RecordingClient()
         val client = SourceLoginSessionRequestClient(delegate, store)
 
-        client.execute(SourceHttpRequest(
-            sourceId = sourceA,
-            url = "https://example.test/book",
-            headers = mapOf("authorization" to "Bearer stale", "Accept" to "application/json"),
-        ))
+        client.execute(
+            SourceHttpRequest(
+                sourceId = sourceA,
+                url = "https://example.test/book",
+                headers = mapOf(
+                    "Authorization" to "Bearer option",
+                    "authorization" to "Bearer lowercase",
+                    "Accept" to "application/json",
+                ),
+                baseHeaders = mapOf(
+                    "Authorization" to "Bearer stale",
+                    "authorization" to "Bearer lowercase",
+                    "Accept" to "application/json",
+                ),
+                urlOptionHeaders = mapOf("Authorization" to "Bearer option"),
+                loginHeaderEligible = true,
+            ),
+        )
         val request = requireNotNull(delegate.lastRequest)
-        assertEquals("Bearer token-A", request.headers["Authorization"])
+        assertEquals("Bearer option", request.headers["Authorization"])
+        assertEquals("Bearer lowercase", request.headers["authorization"])
         assertEquals("session-A", request.headers["X-Session"])
         assertEquals("application/json", request.headers["Accept"])
-
-        client.execute(SourceHttpRequest(sourceId = sourceB, url = "https://example.test/book"))
-        assertTrue(requireNotNull(delegate.lastRequest).headers.isEmpty())
         store.clearSource(sourceA)
-        store.clearSource(sourceB)
+    }
+
+    @Test
+    fun savedLoginHeadersOverrideExactSourceKeysButDoNotCrossCase() = runBlocking {
+        val store = InMemorySourceLoginSessionStore
+        val source = "header-exact-key-source"
+        store.clearSource(source)
+        RhinoSourceLoginExtensions(source, store).putLoginHeader(
+            """{"Authorization":"Bearer login"}""",
+        )
+        val delegate = RecordingClient()
+        SourceLoginSessionRequestClient(delegate, store).execute(
+            SourceHttpRequest(
+                sourceId = source,
+                url = "https://example.test/book",
+                headers = mapOf("Authorization" to "Bearer source", "authorization" to "lowercase"),
+                baseHeaders = mapOf("Authorization" to "Bearer source", "authorization" to "lowercase"),
+                loginHeaderEligible = true,
+            ),
+        )
+        assertEquals("Bearer login", requireNotNull(delegate.lastRequest).headers["Authorization"])
+        assertEquals("lowercase", requireNotNull(delegate.lastRequest).headers["authorization"])
+        store.clearSource(source)
+    }
+
+    @Test
+    fun crossSiteRequestDoesNotReceiveSavedLoginHeaders() = runBlocking {
+        val store = InMemorySourceLoginSessionStore
+        val source = "header-cross-site-source"
+        store.clearSource(source)
+        RhinoSourceLoginExtensions(source, store).putLoginHeader(
+            """{"Authorization":"Bearer private"}""",
+        )
+        val delegate = RecordingClient()
+        SourceLoginSessionRequestClient(delegate, store).execute(
+            SourceHttpRequest(
+                sourceId = source,
+                url = "https://cdn.example.net/cover.jpg",
+                headers = mapOf("Accept" to "image/*"),
+                baseHeaders = mapOf("Accept" to "image/*"),
+                loginHeaderEligible = false,
+            ),
+        )
+        assertEquals(mapOf("Accept" to "image/*"), requireNotNull(delegate.lastRequest).headers)
+        store.clearSource(source)
+    }
+
+    @Test
+    fun exactLoginUserAgentReplacesDefaultUserAgentInjection() = runBlocking {
+        val store = InMemorySourceLoginSessionStore
+        val source = "header-login-ua-source"
+        store.clearSource(source)
+        RhinoSourceLoginExtensions(source, store).putLoginHeader(
+            """{"User-Agent":"Login-Agent"}""",
+        )
+        val delegate = RecordingClient()
+        SourceLoginSessionRequestClient(delegate, store).execute(
+            SourceHttpRequest(
+                sourceId = source,
+                url = "https://example.test/book",
+                injectDefaultUserAgentBeforeHeaders = true,
+                baseHeaders = emptyMap(),
+                loginHeaderEligible = true,
+            ),
+        )
+        val request = requireNotNull(delegate.lastRequest)
+        assertEquals("Login-Agent", request.headers["User-Agent"])
+        assertEquals(false, request.injectDefaultUserAgentBeforeHeaders)
+        store.clearSource(source)
     }
 
     @Test
