@@ -173,35 +173,15 @@
 - **第一阶段正式验收通过：** 专用 Stage 1 Run #32 attempt 2（Actions ID `48662230003`，SHA `20d20e29afc6af4f02b56c44b626ce83705cb668`）完整成功。artifact XML 已核验：集成契约 524/524、Room JVM 15/15、Android Room Instrumentation 65/65，均 0 failures/errors/skipped；Rhino 固定依赖/扩展源码校验、KSP/schema export、Instrumentation 编译成功，生成 `LegadoCoreDatabase/1.json`。
 - 第一阶段之后没有新的已授权 CI 验证。本阶段新增源码不能沿用 Run #32 作为通过证据。
 
-## 当前状态（0970）
+## 当前状态（0974）
 
-- 唯一开发分支 `main`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
-- 第三类登记范围 0001–0970；最新登记 0970。
-- 最近代码能力登记 0925：精确小写 source-header `proxy` 按上游作为客户端配置消费，不再作为 HTTP header 发送；代理 transport 未实现时非空值 fail-closed，与 dnsIp 并用返回 INVALID_SOURCE；新增 4 项 factory 测试源码，SourceRequestFactoryTest 26 项，未执行。0924：AnalyzeUrl `dnsIp`/`resolveIp` 支持 IPv4/IPv6 literal 列表，仅覆盖最终请求 URL host，其他 host 回退基础 DNS；新增 DNS helper 4 项、resolver 1 项、factory 透传断言与 OkHttp client 集成测试源码，resolver/factory/transport 37/22/20 项，均未执行。0923：type+HEAD 映射 GET、普通文本 HEAD 保持 HEAD；SourceRequestFactoryTest 当时 22 项，未执行。0922：AnalyzeUrl 非空 type 走原始字节小写 hex 响应；普通文本响应保留原有 charset 解码并额外保存原始 bytes；base64 data URI 内联解码且受 8 MiB 默认上限约束。新增 resolver/gateway/OkHttp 测试源码 3/1/3 项，累计 36/19/19，未执行。0921 已补 scalar HTML entity unescape，未执行。0920 对 AnalyzeUrl retry 执行边界作静态复核：只重试非 2xx/非 3xx 已完成响应，不重试 IOException；未改代码、未运行测试/CI。JS raw Any?/WebJS object-list callbacks 默认 fail-closed，生产 Rhino/WebView host 尚未实现；NativeArray/NOT_FOUND 真实宿主接线仍延后至第三阶段。
-- 当前为六阶段第 2 阶段：完整 AnalyzeRule / AnalyzeUrl。已登记 SourceRule parser、静态 selector/组合执行、callback-driven preparer，以及受控 scalar/string 与 collection-root dispatcher 接入。
-- 测试源码计数：parser 13、dispatcher 58、preparer 15、Regex evaluator 25、CSS evaluator 27、XPath evaluator 14、JSONPath evaluator 20、JSONPath result adapter 7、JSONPath scalar/list rule adapter 6、组合 evaluator 11、collection pipeline 21、stage value 11、initial payload adapter 33；均未执行 Gradle/单元测试/CI。 AnalyzeRule URL adapter 10、LegadoUrlResolver 37、SourceHttpGateway 19、SourceRequestFactory 29、LegadoUrlParameterEncoder 13、OkHttpSourceRequestClient 38、LegadoProxyConfig 8、LegadoSocks5Protocol 3、LegadoUrlNetworkOptions 4；CookieStore adapter 5、unsafe TLS 2、Android CookieStore 6；均未执行。不得把源码数量称为通过数量。
-- scalar/string 执行支持分段串联、@put/@get、capture/JS 回调、CSS/XPath/JSONPath 和替换后处理；0897–0899 对齐 makeUpRule 动态片段逆序执行、嵌套规则前缀和 raw JS 插值值格式化。collection pipeline 逐段执行 @put 并保留 mode-specific typed payload，不调用 makeUpRule/替换。JS raw Any?/WebJS object-list callbacks 默认 fail-closed，生产 host 尚未接入。
-- 明确 fail-closed：collection 的 @get/{{ }} 与 replacement suffix 不执行；JS raw Any? / WebJS object-list callback 默认 fail-closed，尚无生产 Rhino/WebView host 实现；NativeArray 仍需宿主明确识别并包装；完整 AnalyzeRule 未完成。
-- 0871 新增 AnalyzeRule scalar URL 结果适配器，复现 getString0 首项/空串、isUrl 空值回退 baseUrl、非空值按 redirectUrl 绝对化及 HTTP(S)/data/javascript 边界；新增 6 项测试源码未执行，尚未接生产 dispatcher/gateway。
-- 0872 修复 SourceRequestFactory 的 origin/serverId named-argument 参数缺失与 SourceHttpRequest 字段漏传；既有 factory 测试包含断言，未执行。
-- 0873 对齐 AnalyzeUrl optional network options 的 timeout/followRedirects/webView truthiness、dnsIp/resolveIp/type/webJs 空值边界和可选字符串空白归一化；新增 5 项 resolver 测试源码，未执行。
-- 0874 对齐 AnalyzeUrl.init 的 source baseUrl options 后缀剥离；新增 2 项测试源码，resolver 测试累计 30 项，未执行。
-- 0875 对齐 URL option headers 的 null/字符串/数字/布尔标量字符串化；新增 1 项测试源码，未执行，复杂对象/数组仍 fail-closed。
-- 0876 对齐 URL js/bodyJs 的 null 结果语义；新增 2 项 SourceHttpGateway 测试源码，累计 13 项，未执行。
-- 0877 对齐 URL option js/query 编码时序，新增 raw-query script URL 通道，脚本结果返回后再按 charset 编码；新增 1 项 resolver + 1 项 gateway 测试源码，未执行。
-- 0883 固定上游审计：AnalyzeRule.getElements 对每段只执行 putRule，再按 Regex/WebJS/JS/JSON/XPath/Default 生成 Any typed 结果；不调用 makeUpRule，不执行 replacement suffix。最终解包 List/Array/NativeArray 并过滤 null/Scriptable.NOT_FOUND。当前本地 collection API 仍限单段且部分过早字符串化；未改代码，未运行测试。
-- 0884 新增 LegadoCollectionStageValue 和单段 evaluateSourceRuleCollectionStage；CSS 原生 Jsoup Elements、XPath JXNode、JSONPath Any? values、Regex 二维捕获行均保持类型；JS/WebJS 因宿主仅返回 String 暂时 fail-closed。新增 12 项测试源码，未执行。
-- CSS/XPath/JSONPath/Regex typed payload consumers 已接入多段 collection pipeline；0893 已核对 SourceRule 多段切分与 @put 原始 content 作用域/时序，新增 2 项测试源码未执行。0900 已审计 @get/put 变量优先级和 replacement 时序；0901 已补 scalar JS raw Any?/null 通道。0902 已完成初始 payload typed contract 与 scalar/list 快捷分支；0903 已核对 makeUpRule 参数数量及 callback 异常/取消边界；0904 已修正 nullable list 与 LinkedTreeMap 原始键；0905 已补 scalar HTML entity unescape、JS/JSONPath List 保真、逐项 replacement 和 URL list 测试，adapter 测试源码累计 26 项但未执行。0934 已修正 `followRedirects`/`followSslRedirects` 耦合、proxy cache key（仅 ProxyConfig）、CookieStore always-load/marker-only-save 和 OkHttp 自动 CookieJar callback 门禁；新增 redirect/Cookie 回归测试源码，未执行。下一步 0935 继续第二阶段 AnalyzeUrl/AnalyzeRule 其余上游差异；WebView Cookie 同步与 login-header side effects 留待对应宿主阶段；不接生产 Rhino/WebView/BaseSource。
-- 不启动/取消 CI、不修改 workflow、不构建 APK、不使用服务器；不进入第二层八大类验收。原版 APK 和原版数据保持只读。
-
-- **0860（第二阶段 Regex collection 捕获行）：** 新增保留 group 0 与所有 capture group 的二维结果 API，按上游中间阶段拼接完整匹配；SourceRule 专用入口按上游字面 `&&` 拆段，通用 Regex 保留平衡字符类拆分；加入 deadline/捕获组/数量/输出限制。仅支持 all-in-one 冒号 Regex 单段 SourceRule，并执行 @put；未运行测试/Gradle/CI。
-
-- **0862（第二阶段 JSONPath 内嵌规则与空项保序）：** 对照固定上游 `AnalyzeByJSonPath.innerRule("{$.")`，补齐平衡 `{...}` 内嵌 JSONPath 求值、多 token 顺序替换、组合分支内插值和无成功替换时回退原 JSONPath；scalar JSONPath 列表保留空字符串项与原顺序，不再提前过滤；tokenizer 结构错误转换为受控 Failure，空 SourceRule scalar/collection 入口返回空结果。新增 JSONPath 5 项、dispatcher 2 项测试源码；未执行测试。
-- **0861（第二阶段 CSS selector 上游模式与属性值）：** 在解析结果中保留 `@CSS:` direct-CSS 标记，避免被误当成默认模式的 `@` 链式 selector；SourceRule scalar 提取 `href/src` 返回原始属性值，URL 绝对化留给 `AnalyzeRule.getString(isUrl)` / AnalyzeUrl；`href/src` 与普通属性一样过滤空值并去重。通用 CSS evaluator 保留默认 URL 归一化行为以兼容既有调用。新增 CSS 1 项、dispatcher 3 项测试源码；未执行测试。
-- **0863（第二阶段 JSONPath collection 值类型）：** 对照上游 `AnalyzeByJSonPath.getList` 的对象返回语义，collection adapter 对 String/Number/Boolean primitive 输出不再添加 JSON 引号，Map/List/Array 等复合值仍序列化为独立 JSON fragment，保持原始顺序和重复项；避免把字符串章节/书名误传成带引号的 JSON 文本。新增 JSONPath evaluator 1 项测试源码；未执行测试。
-
-- **0864（第二阶段 CSS SourceRule 值后缀边界）：** 对齐上游 `AnalyzeByJSoup.getResultLast`：scalar SourceRule 的默认 CSS 规则若无最终 `@value` 后缀返回空结果，不再擅自把裸 selector 当作 text；显式 `@CSS:` direct selector 必须带最终 value suffix，否则 fail-closed。通用 `CssRuleEvaluator` 继续保留旧版 bare-selector-to-text 便捷行为，避免破坏既有非 SourceRule 调用。新增 dispatcher 1 项测试源码；未执行测试。
-
+- 唯一开发分支：`main`；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
+- 第三类登记范围：0001–0974；最新登记0974。当前仍处六阶段第2阶段 AnalyzeRule / AnalyzeUrl；第一阶段正式验收通过，第二阶段测试源码尚未执行，不能视为通过。
+- 0973 已接入 context-enabled `getStringList(isUrl=true)` 完整多段 SourceRule 链；initial-payload NativeObject/LinkedTreeMap 快捷分支仍与普通 dispatcher 分离。0974 对照固定上游确认两种快捷分支只消费首个 SourceRule，并收敛 scalar/list 重复的首规则解析与 NativeObject prepare/dispatch；新增4项 `LegadoInitialPayloadTest` 回归源码，该文件当前37项，未执行。
+- 当前边界：NativeObject/LinkedTreeMap 仅在显式类型识别后使用上游快捷语义；普通 Map 不猜测。NativeArray/NOT_FOUND 的生产宿主识别、Rhino/WebView/BaseSource callbacks 仍留待第3阶段。collection-root `getElements` 不调用 `makeUpRule` 或 replacement。
+- 验证边界：本轮仅固定上游静态对照和源码回读；未运行 Gradle/单测/CI/APK，未启动或取消 CI，未修改 workflow，未使用服务器；原版 APK/数据只读。不得将测试源码计数视为通过数量。
+- 下一步：0975 继续第2阶段 AnalyzeRule/AnalyzeUrl 跨模块重复逻辑审查；当前 main 已覆盖的逻辑不重复实现。
+ 
 ## 记录规则
 
 - 只记录影响当前决策的重要成功/失败验证证据；已取消的 Actions 不保留在必读简表。
