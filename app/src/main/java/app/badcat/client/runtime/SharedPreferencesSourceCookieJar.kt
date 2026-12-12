@@ -95,7 +95,7 @@ class SharedPreferencesSourceCookieJar @Suppress("UNUSED_PARAMETER") constructor
         savePersistentCookieHeader(url, cookieHeader, merge = true)
     }
 
-    /** Upstream removeCookie(url) removes the complete registrable-domain cookie bucket. */
+    /** Upstream removeCookie(url) removes the complete URL-domain or synthetic-key cookie bucket. */
     fun removeForUrl(url: String) {
         if (url.isBlank()) return
         val domain = cookieStoreKeyForUrl(url)
