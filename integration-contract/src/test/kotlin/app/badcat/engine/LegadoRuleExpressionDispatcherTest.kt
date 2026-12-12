@@ -684,14 +684,13 @@ class LegadoRuleExpressionDispatcherTest {
             assertIs<EngineResult.Success<List<String>>>(fallback).value,
         )
 
+        // SourceRule chooses XPath once; inner || branches are still XPath.
+        // An @CSS prefix inside the branch cannot switch the active selector engine.
         val mixedModeFallback = LegadoRuleExpressionDispatcher.evaluateSourceRule(
             document,
             "@XPath: //missing || @CSS: ul > li",
         )
-        assertEquals(
-            listOf("A1", "A2", "A3"),
-            assertIs<EngineResult.Success<List<String>>>(mixedModeFallback).value,
-        )
+        assertIs<EngineResult.Failure>(mixedModeFallback)
 
         val concatenated = LegadoRuleExpressionDispatcher.evaluateSourceRule(
             document,
@@ -719,6 +718,28 @@ class LegadoRuleExpressionDispatcherTest {
             listOf("<span>P1</span>", "<li>A1</li>", "<span>P2</span>", "<li>A2</li>"),
             assertIs<EngineResult.Success<List<String>>>(collection).value,
         )
+    }
+
+    @Test
+    fun combinedDefaultSourceRuleBranchesKeepTheOuterCssMode() {
+        val document = SourceDocument(
+            url = "https://reader.example/catalog",
+            body = """<main><a href="/book/1">Book One</a></main>""",
+        )
+        val rule = "div.missing || //a"
+
+        val scalar = LegadoRuleExpressionDispatcher.evaluateSourceRule(document, rule)
+        assertIs<EngineResult.Failure>(scalar)
+
+        val collection = LegadoRuleExpressionDispatcher.evaluateSourceRuleElements(document, rule)
+        assertIs<EngineResult.Failure>(collection)
+
+        val element = LegadoRuleExpressionDispatcher.evaluateSourceRuleElement(
+            document,
+            rule,
+            SourceRuleContext(),
+        )
+        assertIs<EngineResult.Failure>(element)
     }
 
     @Test
