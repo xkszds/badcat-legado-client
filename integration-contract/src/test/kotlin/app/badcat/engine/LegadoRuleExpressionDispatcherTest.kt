@@ -2522,4 +2522,62 @@ class LegadoRuleExpressionDispatcherTest {
         assertEquals("", assertIs<EngineResult.Success<String>>(malformedEmbedded).value)
     }
 
+
+    @Test
+    fun jsonGetStringAndGetStringListUseDifferentTopLevelOperators() {
+        val document = SourceDocument(
+            url = "https://reader.example/operators.json",
+            body = """{"first":["A","B"],"second":["C","D"],"empty":[]}""",
+            contentType = "application/json",
+        )
+        val context = SourceRuleContext()
+        val rule = "@Json: $.first %% $.second"
+
+        val scalarPercent = LegadoRuleExpressionDispatcher.evaluateSourceRuleString(
+            document,
+            rule,
+            context,
+            contentIsJson = false,
+        )
+        assertEquals("", assertIs<EngineResult.Success<String>>(scalarPercent).value)
+
+        val listPercent = LegadoRuleExpressionDispatcher.evaluateSourceRuleStringList(
+            document,
+            rule,
+            context,
+            contentIsJson = false,
+        )
+        assertEquals(
+            listOf("A", "C", "B", "D"),
+            assertIs<EngineResult.Success<List<String>?>>(listPercent).value,
+        )
+
+        val scalarOr = LegadoRuleExpressionDispatcher.evaluateSourceRuleString(
+            document,
+            "@Json: $.empty || $.second",
+            context,
+            contentIsJson = false,
+        )
+        assertEquals("C\nD", assertIs<EngineResult.Success<String>>(scalarOr).value)
+
+        val scalarAnd = LegadoRuleExpressionDispatcher.evaluateSourceRuleString(
+            document,
+            "@Json: $.first && $.second",
+            context,
+            contentIsJson = false,
+        )
+        assertEquals("A\nB\nC\nD", assertIs<EngineResult.Success<String>>(scalarAnd).value)
+
+        val baseUrl = "https://reader.example/search"
+        val staticUrl = LegadoRuleExpressionDispatcher.evaluateSourceRuleUrl(
+            document,
+            "@Json: $.missing %% $.first",
+            baseUrl = baseUrl,
+            redirectUrl = null,
+            contentIsJson = false,
+            context = null,
+        )
+        assertEquals(baseUrl, assertIs<EngineResult.Success<String>>(staticUrl).value)
+    }
+
 }
