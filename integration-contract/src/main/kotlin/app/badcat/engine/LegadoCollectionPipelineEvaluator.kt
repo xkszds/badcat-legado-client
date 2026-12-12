@@ -59,7 +59,7 @@ object LegadoCollectionPipelineEvaluator {
                 }
 
                 LegadoRuleMode.JSON -> when (
-                    val values = JsonPathRuleEvaluator.evaluateValuesFromPayload(payload, stage.rawRule)
+                    val values = JsonPathRuleEvaluator.evaluateSourceRuleValuesFromPayload(payload, stage.rawRule)
                 ) {
                     is EngineResult.Failure -> values
                     is EngineResult.Success -> EngineResult.Success(
