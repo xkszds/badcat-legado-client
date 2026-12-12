@@ -80,24 +80,23 @@ object JsonPathRuleEvaluator {
         }
 
     /** Select JSON values as independent JSON fragments for bookList/chapterList stages. */
-    fun evaluateElements(document: SourceDocument, expression: String): EngineResult<List<String>> {
+    fun evaluateElements(
+        document: SourceDocument,
+        expression: String,
+        consumeOuterModePrefix: Boolean = true,
+    ): EngineResult<List<String>> {
         val raw = expression.trim()
-        if (raw.isEmpty()) {
+        val directRule = if (consumeOuterModePrefix) stripOuterJsonModePrefix(raw) else raw
+        if (directRule.isEmpty()) {
             return EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "JSONPath collection rule is blank")
         }
-        val directRule = raw.removePrefixIgnoreCase("@jsonpath:").removePrefixIgnoreCase("@json:").trim()
         if (directRule.startsWith("$") && isSingleJsonPath(directRule)) {
             return evaluateCollectionPath(document, directRule)
         }
         return try {
-            when (val combined = RuleCombinationEvaluator.evaluateNestedResult<Any?>(raw, codeMode = true) { branch ->
-                val rule = branch.trim().let {
-                    when {
-                        it.startsWith("@jsonpath:", true) -> it.substringAfter(':').trim()
-                        it.startsWith("@json:", true) -> it.substringAfter(':').trim()
-                        else -> it
-                    }
-                }
+            when (val combined = RuleCombinationEvaluator.evaluateNestedResult<Any?>(directRule, codeMode = true) { branch ->
+                // Do not consume @Json: again inside a combination branch.
+                val rule = branch.trim()
                 if (rule.isEmpty()) {
                     EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "JSONPath collection rule is blank")
                 } else {
@@ -361,3 +360,7 @@ object JsonPathRuleEvaluator {
 
 private fun String.removePrefixIgnoreCase(prefix: String): String =
     if (startsWith(prefix, ignoreCase = true)) substring(prefix.length) else this
+
+
+private fun stripOuterJsonModePrefix(rule: String): String =
+    rule.removePrefixIgnoreCase("@jsonpath:").removePrefixIgnoreCase("@json:").trim()
