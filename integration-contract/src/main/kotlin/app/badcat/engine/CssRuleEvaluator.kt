@@ -9,7 +9,7 @@ import org.jsoup.select.Evaluator
  * A bounded Legado CSS selector evaluator.
  *
  * Supports @CSS: rules and CSS selectors followed by @text, @textNodes, @ownText, @html, @all,
- * direct attribute suffixes, @href, @src, @tag or @attr(name), default-mode chained selector steps,
+ * literal attribute suffixes (including href/src), default-mode chained selector steps,
  * and top-level &&, || and %% operators. It does not implement the full RuleAnalyzer grammar,
  * all ElementsSingle filters, XPath, JSONPath, regex suffixes or JavaScript.
  */
@@ -423,13 +423,7 @@ object CssRuleEvaluator {
             value.equals("all", ignoreCase = true) -> ValueMode.ALL to null
             value.equals("href", ignoreCase = true) -> ValueMode.HREF to null
             value.equals("src", ignoreCase = true) -> ValueMode.SRC to null
-            value.equals("tag", ignoreCase = true) -> ValueMode.TAG to null
-            value.startsWith("attr(", ignoreCase = true) && value.endsWith(")") -> {
-                val attribute = value.substringAfter('(').dropLast(1).trim()
-                    .takeIf(String::isNotEmpty) ?: return null
-                ValueMode.ATTRIBUTE to attribute
-            }
-            value.matches(Regex("[A-Za-z_:][A-Za-z0-9_.:-]*")) -> ValueMode.ATTRIBUTE to value
+            value.isNotEmpty() -> ValueMode.ATTRIBUTE to value
             else -> null
         }
     }
@@ -483,12 +477,7 @@ object CssRuleEvaluator {
         val selector = expression.substring(0, marker).trim()
         val suffix = expression.substring(marker + 1).trim()
         if (selector.isEmpty()) {
-            val rootAttribute = when {
-                suffix.startsWith("attr(", ignoreCase = true) && suffix.endsWith(")") ->
-                    suffix.substringAfter('(').dropLast(1).trim().takeIf(String::isNotEmpty)
-                suffix.matches(Regex("[A-Za-z_:][A-Za-z0-9_.:-]*")) -> suffix
-                else -> null
-            } ?: return null
+            val rootAttribute = suffix.takeIf(String::isNotEmpty) ?: return null
             return ParsedExpression("", ValueMode.ATTRIBUTE, rootAttribute)
         }
 
@@ -507,14 +496,7 @@ object CssRuleEvaluator {
                 ParsedExpression(selector, ValueMode.HREF)
             suffix.equals("src", ignoreCase = true) ->
                 ParsedExpression(selector, ValueMode.SRC)
-            suffix.equals("tag", ignoreCase = true) ->
-                ParsedExpression(selector, ValueMode.TAG)
-            suffix.startsWith("attr(", ignoreCase = true) && suffix.endsWith(")") -> {
-                val attribute = suffix.substringAfter('(').dropLast(1).trim()
-                    .takeIf(String::isNotEmpty) ?: return null
-                ParsedExpression(selector, ValueMode.ATTRIBUTE, attribute)
-            }
-            suffix.matches(Regex("[A-Za-z_:][A-Za-z0-9_.:-]*")) ->
+            suffix.isNotEmpty() ->
                 ParsedExpression(selector, ValueMode.ATTRIBUTE, suffix)
             else -> null
         }
@@ -533,7 +515,6 @@ object CssRuleEvaluator {
         ValueMode.ALL -> element.outerHtml()
         ValueMode.HREF -> if (resolveUrls) element.absUrl("href").ifEmpty { element.attr("href") } else element.attr("href")
         ValueMode.SRC -> if (resolveUrls) element.absUrl("src").ifEmpty { element.attr("src") } else element.attr("src")
-        ValueMode.TAG -> element.tagName()
         ValueMode.ATTRIBUTE -> element.attr(attribute.orEmpty())
     }
 }
