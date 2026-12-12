@@ -219,9 +219,7 @@ class OkHttpSourceRequestClientTest {
                     }
                 }
                 socket.getOutputStream().write(
-                    "HTTP/1.1 200 OK\\r\\nSet-Cookie: fresh=new; Path=/\\r\\nContent-Length: 2\\r\\nConnection: close\\r\\n\\r\\nok"
-                        .replace("\\\\r", "\\r")
-                        .replace("\\\\n", "\\n")
+                    "HTTP/1.1 200 OK\r\nSet-Cookie: fresh=new; Path=/\r\nContent-Length: 2\r\nConnection: close\r\n\r\nok"
                         .toByteArray(StandardCharsets.ISO_8859_1),
                 )
             }
