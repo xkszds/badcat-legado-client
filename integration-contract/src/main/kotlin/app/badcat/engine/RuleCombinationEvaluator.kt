@@ -61,9 +61,14 @@ object RuleCombinationEvaluator {
     fun <T> evaluateNestedResult(
         expression: String,
         codeMode: Boolean = false,
+        allowLeadingColonRegex: Boolean = false,
         evaluateRule: (String) -> EngineResult<List<T>>,
     ): EngineResult<List<T>> {
-        val split = RuleExpressionTokenizer.splitByFirstTopLevelOperator(expression, codeMode = codeMode)
+        val split = RuleExpressionTokenizer.splitByFirstTopLevelOperator(
+            expression,
+            allowLeadingColonRegex = allowLeadingColonRegex,
+            codeMode = codeMode,
+        )
         if (split.operator == null) {
             val only = split.rules.single()
             return if (only.isEmpty()) EngineResult.Success(emptyList()) else evaluateRule(only)
@@ -72,7 +77,7 @@ object RuleCombinationEvaluator {
         if (split.operator == "||") {
             var firstFailure: EngineResult.Failure? = null
             for (part in split.rules) {
-                when (val result = evaluateNestedResult(part, codeMode, evaluateRule)) {
+                when (val result = evaluateNestedResult(part, codeMode, allowLeadingColonRegex, evaluateRule)) {
                     is EngineResult.Failure -> if (firstFailure == null) firstFailure = result
                     is EngineResult.Success -> if (result.value.isNotEmpty()) return result
                 }
@@ -82,7 +87,7 @@ object RuleCombinationEvaluator {
 
         val branches = ArrayList<List<T>>()
         for (part in split.rules) {
-            when (val result = evaluateNestedResult(part, codeMode, evaluateRule)) {
+            when (val result = evaluateNestedResult(part, codeMode, allowLeadingColonRegex, evaluateRule)) {
                 is EngineResult.Failure -> return result
                 is EngineResult.Success -> if (result.value.isNotEmpty()) branches += result.value
             }
