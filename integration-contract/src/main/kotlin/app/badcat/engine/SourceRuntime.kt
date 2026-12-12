@@ -1,6 +1,5 @@
 package app.badcat.engine
 
-import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.nio.charset.StandardCharsets
 import java.util.Base64
@@ -78,32 +77,15 @@ internal object LegadoBase64DataUri {
             .takeIf { '/' in it }
     }
 
-    fun decode(
-        value: String,
-        maxBytes: Long = 8L * 1024 * 1024,
-    ): ByteArray {
+    fun decode(value: String): ByteArray {
         require(value.startsWith("data:")) { "Expected a data URI" }
         val encoded = pattern.find(value)?.groupValues?.getOrNull(1)
             ?: throw IllegalArgumentException("Only base64 data URIs are supported")
-        // MIME decoding accepts upstream Base64.DEFAULT line-wrapped whitespace.
-        // Keep the project's independent bounded-memory guard while decoding.
+        // Upstream Base64.DEFAULT decodes the complete payload; MIME decoding
+        // accepts its line-wrapped whitespace without a local size cap.
         val input = Base64.getMimeDecoder().wrap(encoded.byteInputStream(StandardCharsets.US_ASCII))
         return try {
-            input.use { stream ->
-                val output = ByteArrayOutputStream()
-                val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
-                var total = 0L
-                while (true) {
-                    val count = stream.read(buffer)
-                    if (count < 0) break
-                    total += count
-                    require(total <= maxBytes) {
-                        "Data URI exceeds configured ${maxBytes}-byte limit"
-                    }
-                    output.write(buffer, 0, count)
-                }
-                output.toByteArray()
-            }
+            input.use { it.readBytes() }
         } catch (invalid: IOException) {
             throw IllegalArgumentException("Invalid base64 data URI", invalid)
         }
