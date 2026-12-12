@@ -102,22 +102,37 @@ class SourceHttpGateway(
             is EngineResult.Failure -> return result
             is EngineResult.Success -> result.value
         }
-        if (resolved.type == null) resolved.bodyJs?.let { script ->
-            val scriptEvaluator = evaluator ?: return EngineResult.Failure(
-                EngineErrorCode.UNSUPPORTED_RULE,
-                "URL option bodyJs requires a bounded source script evaluator",
-            )
-            val transformed = when (val evaluated = scriptEvaluator.evaluateWithResult(
-                script = script,
-                key = key,
-                page = page ?: 1,
-                result = response.body,
-            )) {
-                is EngineResult.Failure -> return evaluated
-                is EngineResult.Success -> evaluated.value.toString()
+        if (resolved.type == null) {
+            // Pinned AnalyzeUrl prepends an XML declaration before bodyJs when the
+            // response media type is XML and the body does not already declare XML.
+            // This is an if/else-if branch: bodyJs is intentionally skipped in that case.
+            val isXml = response.contentType?.matches(XML_CONTENT_TYPE_REGEX) == true
+            if (isXml && !response.body.trim().startsWith("<?xml", ignoreCase = true)) {
+                return EngineResult.Success(
+                    response.copy(body = "<?xml version=\"1.0\"?>" + response.body),
+                )
             }
-            return EngineResult.Success(response.copy(body = transformed))
+            resolved.bodyJs?.let { script ->
+                val scriptEvaluator = evaluator ?: return EngineResult.Failure(
+                    EngineErrorCode.UNSUPPORTED_RULE,
+                    "URL option bodyJs requires a bounded source script evaluator",
+                )
+                val transformed = when (val evaluated = scriptEvaluator.evaluateWithResult(
+                    script = script,
+                    key = key,
+                    page = page ?: 1,
+                    result = response.body,
+                )) {
+                    is EngineResult.Failure -> return evaluated
+                    is EngineResult.Success -> evaluated.value.toString()
+                }
+                return EngineResult.Success(response.copy(body = transformed))
+            }
         }
         return EngineResult.Success(response)
+    }
+
+    private companion object {
+        val XML_CONTENT_TYPE_REGEX = Regex("(application|text)/\\w*\\+?xml.*")
     }
 }
