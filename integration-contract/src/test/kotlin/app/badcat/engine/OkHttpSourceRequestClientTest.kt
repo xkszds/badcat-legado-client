@@ -616,6 +616,7 @@ class OkHttpSourceRequestClientTest {
     fun cancellationDuringTransparentGzipReadClosesDecompressorAndResponseBody() = runBlocking {
         val server = ServerSocket(0)
         val requestReceived = CountDownLatch(1)
+        val responseHeadersSent = CountDownLatch(1)
         val clientDisconnected = CountDownLatch(1)
         val serverThread = thread(isDaemon = true) {
             server.accept().use { socket ->
@@ -631,6 +632,7 @@ class OkHttpSourceRequestClientTest {
                 // blocked on the response stream until the call is cancelled.
                 socket.getOutputStream().write(byteArrayOf(0x1f, 0x8b.toByte(), 0x08, 0, 0, 0, 0, 0, 0, 0x03))
                 socket.getOutputStream().flush()
+                responseHeadersSent.countDown()
                 try {
                     if (socket.getInputStream().read() < 0) clientDisconnected.countDown()
                 } catch (_: IOException) {
@@ -649,6 +651,8 @@ class OkHttpSourceRequestClientTest {
                 )
             }
             assertTrue(requestReceived.await(5, TimeUnit.SECONDS))
+            assertTrue(responseHeadersSent.await(5, TimeUnit.SECONDS))
+            Thread.sleep(100)
             pending.cancelAndJoin()
             assertTrue(clientDisconnected.await(5, TimeUnit.SECONDS))
             serverThread.join(1_000)
