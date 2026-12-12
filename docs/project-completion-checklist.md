@@ -3218,4 +3218,4 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 - **固定上游合同：** AnalyzeRule getElement/getElements 对 Regex mode 使用 splitNotBlank("&&")；中间 stage 对每个 match 的 group0 无分隔拼接后传给下一 stage。最终 scalar getElement 只取第一个 match 并返回 group0 与所有 capture；optional null capture 通过 !! 触发 NPE。最终 collection getElements 遍历所有 match，每行保留 group0 与 captures，null capture 转为空字符串。空白 stage 在 splitNotBlank 时丢弃。
 - **当前实现：** evaluateSourceRuleElementRow 与 evaluateSourceRuleRows 的 stage 分割、拼接、first/all match、capture null 差异与固定上游一致；现有 LegadoRegexElementEvaluatorTest 27项源码覆盖相关边界，无生产代码缺口。
 - **安全边界：** 本地 Regex timeout、输入/模式/输出/捕获上限作为执行资源保护保留；它们不是固定上游语义，不将其描述为上游兼容行为，也不在本任务擅自移除。
-- **验证边界：** 固定上游静态对照与 GitHub 源码/测试回读；未运行 Gradle/单测/CI，未启动/取消 CI，未构建 APK，未修改 workflow，未使用服务器；原版 APK/数据只读。下一步1025核对 getElements/getElementsRaw 的 initial-payload 与 typed collection 入口边界。
+- **验证边界：** 固定上游静态对照与 GitHub 源码/测试回读；未运行 Gradle/单测/CI，未启动/取消 CI，未构建 APK，未修改 workflow，未使用服务器；原版 APK/数据只读。下一步1026核对 getElement/getElements 在各 mode 下的单元素/集合结果形状与最终 unwrap 分界。
