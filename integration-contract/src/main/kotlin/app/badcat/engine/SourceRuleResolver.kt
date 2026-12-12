@@ -1,6 +1,5 @@
 package app.badcat.engine
 
-import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 
 /**
@@ -14,6 +13,19 @@ data class SourceRuleObject(
     val fields: Map<String, String>,
 ) {
     fun rule(name: String): String? = fields[name]?.takeIf(String::isNotBlank)
+
+    companion object {
+        /** Shared projection for imported rule objects: only JSON string fields are executable rules. */
+        internal fun parseStringFields(rawJson: String): Map<String, String> {
+            val json = JsonParser.parseString(rawJson)
+            require(json.isJsonObject) { "Source rule JSON must be an object" }
+            return json.asJsonObject.entrySet().mapNotNull { (key, value) ->
+                if (value.isJsonPrimitive && value.asJsonPrimitive.isString) {
+                    key to value.asString
+                } else null
+            }.toMap()
+        }
+    }
 }
 
 object SourceRuleResolver {
@@ -24,7 +36,7 @@ object SourceRuleResolver {
     ): EngineResult<String> {
         val raw = stageJson(source, stage)
             ?: return missing(source, stage)
-        val isObject = runCatching { JsonParser.parseString(raw).isJsonObject }.getOrDefault(false)
+        val isObject = runCatching { SourceRuleObject.parseStringFields(raw); true }.getOrDefault(false)
         if (!isObject) {
             return EngineResult.Failure(
                 EngineErrorCode.INVALID_SOURCE,
@@ -41,12 +53,7 @@ object SourceRuleResolver {
         return when (val raw = resolve(source, stage)) {
             is EngineResult.Failure -> raw
             is EngineResult.Success -> {
-                val json = JsonParser.parseString(raw.value).asJsonObject
-                val fields = json.entrySet().mapNotNull { (key, value) ->
-                    if (value.isJsonPrimitive && value.asJsonPrimitive.isString) {
-                        key to value.asString
-                    } else null
-                }.toMap()
+                val fields = SourceRuleObject.parseStringFields(raw.value)
                 EngineResult.Success(SourceRuleObject(source.id, stage, fields))
             }
         }
