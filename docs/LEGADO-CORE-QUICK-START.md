@@ -250,7 +250,7 @@
 - 确认 `CssChapterContentParser` 与 `CssTocParser` 各自维护了完全相同的 `normalizeLinkExpression` 实现。已抽取为 `normalizeLegadoLinkExpression` 单一实现，两个调用方直接复用，删除两个重复包装函数。
 - 删除 `CssBookInfoParser.splitPutAssignments`：仅有私有定义、仓库内无调用，是遗留死代码。
 - 保留 `parse` 与 `parseWithScripts` 两条入口：分别服务无脚本兼容调用和具备脚本运行时的生产调用，不能仅因流程相似就删除。`normalizeJsonRule` 等同名函数语义依赖不同阶段/输入类型，未贸然合并。
-- 本轮为静态审查和源代码整理；未运行 Gradle/单测/CI，不能据此声称编译或行为验证通过。0974 后续已由 0975 完成组合 reducer 去重；用户已明确停止重复代码审查/去重；当前唯一下一步为 0985，盘点第二阶段所有 fail-closed 分支并区分纯引擎缺口与第三阶段宿主能力；用户已明确停止重复代码审查/去重。
+- 本轮为静态审查和源代码整理；未运行 Gradle/单测/CI，不能据此声称编译或行为验证通过。0974 后续已由 0975 完成组合 reducer 去重；用户已明确停止重复代码审查/去重；当前唯一下一步为 0985，审计 AnalyzeRule.getElement 与 getElements 的 mode-specific 返回类型/WebJS 解码差异；用户已明确停止重复代码审查/去重。
 
 
 ## 2026-12-12 0974 initial-payload shortcut reconciliation
