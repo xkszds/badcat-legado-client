@@ -749,7 +749,7 @@ class LegadoRuleExpressionDispatcherTest {
     }
 
     @Test
-    fun cssPrefixIsOuterOnlyForScalarButBranchLocalForCollectionGetElements() {
+    fun cssPrefixIsConsumedOnlyAtTheOuterSourceRuleBoundary() {
         val document = SourceDocument(
             url = "https://reader.example/catalog",
             body = """
@@ -770,13 +770,10 @@ class LegadoRuleExpressionDispatcherTest {
             assertIs<EngineResult.Success<List<String>>>(scalar).value,
         )
 
-        // getElements recursively constructs a SourceRule for each branch, so
-        // the inner @CSS is a valid branch-local declaration in default mode.
+        // getElements trims the leading '@' before its selector path; it does
+        // not create a new SourceRule for an inner @CSS branch either.
         val collection = LegadoRuleExpressionDispatcher.evaluateSourceRuleElements(document, combined)
-        assertEquals(
-            listOf("<li>A1</li>", "<li>A2</li>"),
-            assertIs<EngineResult.Success<List<String>>>(collection).value,
-        )
+        assertIs<EngineResult.Failure>(collection)
 
         // An outer @CSS declaration is consumed once and applies to every branch.
         val outerCss = LegadoRuleExpressionDispatcher.evaluateSourceRule(
