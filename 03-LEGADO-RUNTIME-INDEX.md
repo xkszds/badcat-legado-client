@@ -26,6 +26,7 @@
 
 - **0974（initial-payload URL-list shortcut 边界与重复执行路径收敛）：** 对照固定上游 `AnalyzeRule.getStringList` / `SourceRule`，确认 NativeObject 与 LinkedTreeMap 仅消费首个 SourceRule；NativeObject 按 put→makeUpRule→JS/JSON/多参数/属性顺序分派，LinkedTreeMap 只按首规则构造后 key 直接取值。当前 main 已具备各分支语义，本轮只消除 scalar/list 两处重复的首规则 cache 读取与 NativeObject prepare/dispatch 代码，抽取共享 helper。新增4项测试源码覆盖 first-rule-only、contentIsJson/session cache 和多参数展开；`LegadoInitialPayloadTest` 37项，未执行 Gradle/单测/CI。collection-root getElements 仍不调用 makeUpRule/replacement；未进入 Rhino/BaseSource。
 - **0984（collection-root Array/NOT_FOUND）：** 对齐 Java Array copy/filter 与顶层 Scriptable.NOT_FOUND→empty collection；NativeArray 精确类型 wrapper/延迟最终读取已覆盖。新增2项测试源码，pipeline test 35项，未执行；本轮无生产代码改动。
+- **0984（collection-root Array/NativeArray/NOT_FOUND final unwrap）：** 对照固定上游 getElements 最终分支，当前 main 已覆盖 clean List identity、List null/NOT_FOUND 过滤、Array copy、精确 Rhino NativeArray adapter 与延迟读取、scalar/object empty result，以及 CSS/XPath/JSON/Regex/WebJS typed outputs。StageValue 11 项、pipeline 35 项测试源码覆盖；无新增代码，未执行。
 - **0983（collection-root List identity）：** 对齐上游 `getElements`：干净 List 原样返回；含 null/NOT_FOUND 才过滤复制；Java Array/NativeArray 始终新建列表。CSS Elements 与 JS List 保留原对象 identity；NativeArray 仍延迟最终读取。新增1项 identity 测试，pipeline test 33项，未执行。
 - **0982（collection-root WebJS JSON）：** 对齐上游 `fromJsonArray<Map>(...).getOrNull()`：无效 JSON/非数组/不兼容项为 null stage，null array item 延至最终 unwrap 过滤。typed payload 改为 nullable list；host Failure 传播、CancellationException 原样传播。新增3项测试源码，pipeline test 32项，未执行。
 - **0981（AnalyzeRule collection-root `@put`）：** 对齐固定上游 `SourceRule.putMap` 的 HashMap iteration；JSON null/空白 valueRule 经 `getString` 得到空字符串，空白规则不调用 nested evaluator。collection-root 每段先 @put 再 null-check；不调用 makeUpRule，不展开 `@get`/`{{...}}`/capture，不执行 replacement，继续保留 raw mode input 与 typed stage payload。另修复 raw JS/WebJS host callback 普通异常逃逸为 UNKNOWN Failure，CancellationException 原样传播。新增 HashMap/null-put 与 callback exception/cancellation 测试源码，pipeline 当前29项，未执行。
@@ -148,7 +149,7 @@
 - **最新实现 0922：** type 非空时执行 raw-byte lowercase-hex 响应，忽略 WebView/webJs/bodyJs 和响应 charset 解码，但保留 URL-option js；普通文本响应保持解码并额外保留原始 bytes。base64 data URI 在 transport 内联解码，受 8 MiB 默认响应上限约束，不发起 HTTP 请求。新增 resolver/gateway/OkHttp 测试源码 3/1/3 项，累计 36/19/19，未执行 Gradle/单测/CI。
 - **最新审计 0921：** 对照固定上游 AnalyzeRule.getString 的最终返回路径，补齐普通 scalar 链末尾 HTML4 unescape 与 scalar URL 在 URL 解析前单次 unescape；initial payload URL 分支避免重复解码。新增 3 项回归测试源码，未执行 Gradle/单测/CI。
 
-- **当前唯一下一步 0980：** 审计所有 SourceHttpGateway 调用方的 URL 预处理模式，区分 AnalyzeUrl {{...}} JavaScript 与非搜索字段 JSONPath/SourceRule 模板扩展，并按固定上游调用点校准。
+- **当前唯一下一步 0985：** 盘点第二阶段 AnalyzeRule/AnalyzeUrl 所有 fail-closed/UNSUPPORTED_RULE 分支，区分纯引擎缺口与第三阶段 Rhino/WebView/BaseSource 宿主能力。
 
 ## 最新任务简记
 
