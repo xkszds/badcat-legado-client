@@ -24,7 +24,7 @@
 
 - **固定上游合同：** `SourceRule.makeUpRule` 对 `{{rule}}` 调用 `getString(ruleList)`，默认 `isUrl=false, unescape=true`；嵌套结果先独立 HTML4 unescape，不按 URL 处理。外层 SourceRule 完成 mode dispatch 后先应用自身 replacement suffix；整条 scalar 链完成后再执行 outer HTML4 unescape。outer URL 只有在 unescape 后仍 blank 才回退 `baseUrl`；非空值按 `redirectUrl` 执行 `NetworkUtils.getAbsoluteURL`。
 - **当前实现核对：** `LegadoSourceRuleContext.evaluateNestedRule` KDoc 明确 nested callback 必须返回已 unescape 的 nested getString 结果且不得 absolutize；`LegadoSourceRulePreparer` 不重复 unescape nested 值；`evaluateSourceRuleString` 在每段 selector/script 之后应用 replacement，最后才调用 `LegadoAnalyzeRuleUrl.resolveStringResult`；`resolveStringResult` 先 unescape，再 blank→baseUrl fallback 或 redirect-relative resolution。`getAbsoluteUrl` 与固定上游 `NetworkUtils.getAbsoluteURL(URL?, String)` 的 http/https、data URI、javascript empty、`URL(base, relative)` 及 parse-failure fallback 一致，无生产代码修改。
-- **回归源码：** 新增 `nestedGetStringUnescapesBeforeOuterReplacementAndFinalUrlResolution`：nested callback 模拟 nested `getString` 先把 `&amp;lt;` 解为 `&lt;`，外层 JS 结果先由 `##&lt;##X` 替换，再执行最终 unescape，最后将 `../book?x=1X` 按 redirectUrl 解析为绝对 URL。`LegadoRuleExpressionDispatcherTest` 当前94项，未执行。
+- **回归源码：** 新增 `nestedGetStringUnescapesBeforeOuterReplacementAndFinalUrlResolution`：nested callback 模拟 nested `getString` 先把 `&amp;lt;` 解为 `&lt;`，外层 JS 结果先由 `##&lt;##X` 替换，再执行最终 unescape，最后将 `../book?x=1X` 按 redirectUrl 解析为绝对 URL。`LegadoRuleExpressionDispatcherTest` 当前95项，未执行。
 - **验证边界：** 固定上游 `AnalyzeRule.SourceRule.makeUpRule/getString`、`NetworkUtils.getAbsoluteURL` 源码对照及 GitHub 回读；未运行 Gradle/单测/CI/APK，未启动/取消 CI，未修改 workflow，未使用服务器；原版 APK/数据只读。
 - **下一步：** 1018 核对 WebJS `getStringList` 的 Gson `List<String>` 解码、primitive/null 元素与非数组/解析失败 raw-string fallback，并确认最终 URL 列表字符串化及去重边界。
 
@@ -32,7 +32,7 @@
 
 - **固定上游合同：** `AnalyzeRule.getString(isUrl=true)` 只在 Default/CSS mode 使用 `getString0`（首项或空字符串）；XPath/JSON 仍调用 `getString`，其 null/empty 语义不被 URL mode 覆盖。JS 原生 null 仍停止后续段，JS 空字符串、WebJS 空字符串和 Regex 字面值继续；JSON 空规则仍为 null。所有 SourceRule 段完成后才做 HTML4 unescape；空结果回退 `baseUrl`，非空结果使用 `redirectUrl` 进行绝对化。
 - **当前实现核对：** context scalar URL dispatcher 仅对 `LegadoRuleMode.DEFAULT` 取 `firstOrNull().orEmpty()`；XPath/JSON 保留其 scalar helper 返回值；JS/WebJS/Regex 沿用统一 null gate。最终 `LegadoAnalyzeRuleUrl.resolveStringResult` 先 HTML4 unescape，再 blank/baseUrl 判断，最后调用宽松上游 `getAbsoluteUrl(redirectUrl, value)`。本轮未发现生产代码差异。
-- **回归源码：** 新增 `scalarUrlModePreservesModeSpecificNullEmptyGatesAndResolvesOnlyFinalValue`，覆盖 CSS no-match→JS、XPath no-node→JS、JSON missing→JS、JSON empty rule→null/baseUrl fallback、JS null→skip、JS empty→continue、WebJS empty→continue、Regex literal→JS，以及 redirect-relative URL 解析。`LegadoRuleExpressionDispatcherTest` 当前93项，未执行。
+- **回归源码：** 新增 `scalarUrlModePreservesModeSpecificNullEmptyGatesAndResolvesOnlyFinalValue`，覆盖 CSS no-match→JS、XPath no-node→JS、JSON missing→JS、JSON empty rule→null/baseUrl fallback、JS null→skip、JS empty→continue、WebJS empty→continue、Regex literal→JS，以及 redirect-relative URL 解析。`LegadoRuleExpressionDispatcherTest` 当前94项，未执行。
 - **验证边界：** 固定上游 `AnalyzeRule.getString` 与本地 URL adapter/dispatcher 静态对照、GitHub 修改与回读；未运行 Gradle/单测/CI/APK，未启动/取消 CI，未修改 workflow，未使用服务器；原版 APK/数据只读。
 - **下一步：** 1017 核对 scalar URL replacement、nested getString HTML4 unescape 与最终 URL 绝对化的严格时序，补齐实体字符和相对 URL 回归。
 
