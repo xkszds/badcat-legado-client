@@ -626,4 +626,32 @@ class SourceHttpGatewayTest {
     }
 
 
+    @Test
+    fun defaultAnalyzeUrlDoubleBraceExpressionsUseJavaScriptNotJsonPath() = kotlinx.coroutines.runBlocking {
+        val scripts = mutableListOf<String>()
+        val client = RecordingClient()
+        val evaluator = object : LegadoEmbeddedScriptEvaluator {
+            override suspend fun evaluate(script: String, key: String, page: Int): EngineResult<Any?> {
+                scripts += script
+                return EngineResult.Success("script-result")
+            }
+
+            override suspend fun evaluateRule(rule: String, key: String, page: Int): EngineResult<Any?> =
+                error("AnalyzeUrl {{...}} must not be routed to the AnalyzeRule selector evaluator: $rule")
+        }
+
+        val result = SourceHttpGateway(client, evaluator).execute(
+            source(),
+            "/search?filter={{$.filter}}",
+        )
+
+        assertIs<EngineResult.Success<SourceHttpResponse>>(result)
+        assertEquals(listOf("$.filter"), scripts)
+        assertEquals(
+            "https://reader.example/search?filter=script-result",
+            requireNotNull(client.captured).url,
+        )
+    }
+
+
 }
