@@ -10,7 +10,7 @@ import com.google.gson.JsonParser
  * Upstream reference: LegadoTeam/legado AnalyzeUrl.kt at
  * 330e606c4d57e08adc056ff8ab7a4132c784da9.
  *
- * The HTTP gateway evaluates URL JavaScript before calling this URI-only resolver.
+ * The HTTP gateway evaluates URL JavaScript before calling this AnalyzeUrl reference resolver; HTTP(S) transport validation happens later in SourceRequestFactory.
  * Any script/template marker that reaches this layer is rejected rather than sent literally.
  */
 object LegadoUrlResolver {
