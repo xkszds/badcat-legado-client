@@ -36,6 +36,14 @@
 - **验证边界：** 固定上游 `AnalyzeRule.getString`、`AnalyzeByJSoup`、`AnalyzeByXPath`、`AnalyzeByJSonPath`、`AnalyzeByRegex` 对照；GitHub 修改与回读。未运行 Gradle/单测/CI/APK，未启动/取消 CI，未修改 workflow，未使用服务器；原版 APK/数据只读。
 - **下一步：** 1016 对照 pinned AnalyzeRule，核对 `isUrl=true` 时各 mode 的 null/empty 中间值、后续段门禁与 baseUrl fallback/URL 绝对化顺序。
 
+## 2026-12-12 第二阶段 scalar SourceRule mode null/empty 结果矩阵（1015）
+
+- **固定上游合同：** AnalyzeRule 每段先执行 `putRule` 和 `SourceRule.makeUpRule`，再检查 `result ?: continue`；null 跳过当前 selector/script/replacement，但后续段的 @put/makeUpRule 仍先运行。空字符串不是 null，后续段继续。`AnalyzeByJSoup.getString` 空列表/空规则返回 null；URL `getString0` 空列表返回 `""`。XPath `getString` 空选集经 `selN` 空列表 join 成 `""`，空 XPath 仍执行 parser；JSON `getString` missing path 返回 `""`、JSON null `toString()` 为 `"null"`、空规则在 `rule.isEmpty()` 门禁返回 null。JS raw null 与空字符串分别走 null/continue；WebJS scalar 是字符串，空字符串仍继续；Regex scalar 保留 literal rule。
+- **差异与修正：** 统一 scalar dispatcher 对空 expanded rule + replacement suffix 的处理：当表达式 blank 且 suffix 非空时，对前一阶段结果跳过 mode dispatch 并直接应用 replacement（JS/WebJS/Regex 与 selector mode 一致）。无 suffix 时恢复 mode-specific dispatch：Default/CSS blank→null，XPath blank 交由 XPath evaluator（语法错误映射 PARSE），JSON empty→null；JSONPath helper 返回 nullable result，static URL JSON 将 null 映射到 getString 最终空字符串/baseUrl fallback。URL Default `getString0` 仍返回空字符串而非 null。
+- **回归源码：** 新增/补齐 `scalarModeNullAndEmptyResultsKeepTheirOwnNextStageSemantics`、`blankJsWebJsAndRegexRulesWithReplacementSkipModeExecution` 与 `scalarModeEmptyAndNullResultsKeepModeSpecificNextStageGates`，覆盖 CSS/XPath/JSON/JS/WebJS/Regex、JSON null、@put after null、empty vs null 后续段及 blank suffix replacement。`LegadoRuleExpressionDispatcherTest` 当前92项，未执行。
+- **验证边界：** 固定上游 `AnalyzeRule.getString`、`AnalyzeByJSoup.getString/getString0`、`AnalyzeByXPath.getString`、`AnalyzeByJsonPath.getString` 对照；GitHub 修改与回读；未运行 Gradle/单测/CI/APK，未启动/取消 CI，未修改 workflow，未使用服务器；原版 APK/数据只读。
+- **下一步：** 1016 核对 WebJS `getStringList` 的 Gson `List<String>` 解码、primitive/null 元素与非数组/解析失败 raw-string fallback，并确认最终 URL 列表字符串化及去重边界。
+
 ## 2026-12-12 第二阶段 Default/CSS scalar 空结果与后续 SourceRule 段门禁（1014）
 
 - **固定上游合同：** `AnalyzeByJSoup.getString` 调用 `getStringList`；列表为空时返回 null，列表非空时单项原样返回、多项以换行合并。`getString0` 则在列表为空时返回 `""`，否则取首项。AnalyzeRule 每段先执行 `makeUpRule`（含 @put/nested 插值），再检查当前 result 是否为 null；null 时跳过该段 selector/script/replacement，但后续段的 prepare 仍会发生。
