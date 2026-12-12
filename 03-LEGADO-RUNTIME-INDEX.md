@@ -25,7 +25,7 @@
 ## 当前最新登记：0975
 
 - **0974（initial-payload URL-list shortcut 边界与重复执行路径收敛）：** 对照固定上游 `AnalyzeRule.getStringList` / `SourceRule`，确认 NativeObject 与 LinkedTreeMap 仅消费首个 SourceRule；NativeObject 按 put→makeUpRule→JS/JSON/多参数/属性顺序分派，LinkedTreeMap 只按首规则构造后 key 直接取值。当前 main 已具备各分支语义，本轮只消除 scalar/list 两处重复的首规则 cache 读取与 NativeObject prepare/dispatch 代码，抽取共享 helper。新增4项测试源码覆盖 first-rule-only、contentIsJson/session cache 和多参数展开；`LegadoInitialPayloadTest` 37项，未执行 Gradle/单测/CI。collection-root getElements 仍不调用 makeUpRule/replacement；未进入 Rhino/BaseSource。
-- **0975（dispatcher 组合表达式递归 reducer 去重）：** 将 dispatcher 内 `evaluateCombined` 与 `evaluateCollectionBranches` 的重复 operator 递归、fallback、flatten/interleave 和 Failure 传播委托给 `RuleCombinationEvaluator.evaluateNestedResult`；新增并递归透传 `allowLeadingColonRegex`。集合 leaf 的 selector-first regex fallback 保留在调用方。新增2项测试源码；未运行 Gradle/单测/CI。全仓库重复逻辑审查仍在继续。
+- **0975（dispatcher 组合表达式递归 reducer 去重）：** 将 dispatcher 内 `evaluateCombined` 与 `evaluateCollectionBranches` 的重复 operator 递归、fallback、flatten/interleave 和 Failure 传播委托给 `RuleCombinationEvaluator.evaluateNestedResult`；新增并递归透传 `allowLeadingColonRegex`。集合 leaf 的 selector-first regex fallback 保留在调用方。新增2项测试源码（dispatcher ${dispatcherCount} 项、组合 reducer ${comboCount} 项）；未运行 Gradle/单测/CI。全仓库重复逻辑审查仍在继续。
 - 历史结论不能替代当前代码和当前验证结果。需要追查某次具体运行时，直接查 GitHub Actions 原始记录或仓库提交历史。
 
 ## 当前总状态
