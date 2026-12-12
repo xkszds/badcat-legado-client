@@ -24,7 +24,7 @@
 
 - **上游合同：** 固定上游 `AnalyzeRule.getElement` 的 `Mode.WebJs` 分支调用 `GSON.fromJsonObject<Map<String, Any?>>(getWebJsResult(...)).getOrNull()`。Malformed JSON、非 object 根节点及 JSON null 均得到 null 中间值；后续 SourceRule 段仍先执行 `putRule`，再因 result null 跳过 selector；最终返回 null。
 - **实现：** `decodeWebJsElementResult` 对 JSON object 解码为 Map，其余所有 parse/root shape 结果映射为 `EngineResult.Success(null)`，不再将上游 getOrNull 语义升级为 PARSE/UNSUPPORTED_RULE。WebJS host callback 自身返回 Failure 仍传播；抛出 CancellationException 仍原样传播。
-- **回归源码：** 新增 `webJsGetElementMalformedOrNonObjectJsonMatchesUpstreamNullResult`，覆盖 malformed JSON 与 array root；`LegadoRuleExpressionDispatcherTest` 当前77项，未执行。
+- **回归源码：** 新增 `webJsGetElementMalformedOrNonObjectJsonMatchesUpstreamNullResult`，覆盖 malformed JSON 与 array root；`LegadoRuleExpressionDispatcherTest` 当前78项，未执行。
 - **验证边界：** 固定上游源码对照、GitHub 修改与回读；未运行 Gradle/单测/CI/APK，未启动/取消 CI，未修改 workflow，未使用服务器；原版 APK/数据只读。
 - **下一步：** 0986 继续核对 getElement 标量路径中 replacement suffix、null 中间值和 mode-specific 原生结果的处理时序。
 
