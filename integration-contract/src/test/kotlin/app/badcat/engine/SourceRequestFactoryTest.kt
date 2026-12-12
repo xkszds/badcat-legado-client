@@ -269,6 +269,19 @@ class SourceRequestFactoryTest {
     }
 
     @Test
+    fun nullCookieJarFlagMatchesPinnedAnalyzeUrlAndDisablesCookieJar() {
+        val request = assertIs<EngineResult.Success<SourceHttpRequest>>(
+            SourceRequestFactory.create(
+                source = source(cookieJar = null),
+                url = "https://reader.example/search",
+            ),
+        ).value
+
+        // Pinned AnalyzeUrl sets enabledCookieJar = source?.enabledCookieJar == true.
+        assertEquals(false, request.useCookieJar)
+    }
+
+    @Test
     fun unknownMethodNamesFallBackToGetLikeAnalyzeUrl() {
         for (method in listOf("DELETE", "OPTIONS", "PUT", "PATCH", "PROPPATCH", "REPORT", "CUSTOM")) {
             val result = SourceRequestFactory.create(
