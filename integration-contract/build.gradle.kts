@@ -13,7 +13,6 @@ dependencies {
     implementation("com.squareup.okhttp3:okhttp:5.4.0")
     // Match the pinned Legado DecompressInterceptor Brotli decoder.
     implementation("org.brotli:dec:0.1.2")
-    testImplementation("org.brotli:enc:0.1.2")
     // Match the pinned Legado baseline; do not upgrade independently.
     implementation("org.jsoup:jsoup:1.23.2")
     // Match the pinned Legado parser dependency baseline.
