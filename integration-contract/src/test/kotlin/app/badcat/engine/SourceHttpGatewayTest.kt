@@ -903,6 +903,19 @@ class SourceHttpGatewayTest {
         assertEquals(200, requestSetupFailure.statusCode)
         assertEquals(-7, requestSetupFailure.callTime)
         assertTrue(requestSetupFailure.body.contains("invalid name"))
+
+        // A type-null data URI follows the ordinary text Request.Builder path in
+        // pinned AnalyzeUrl and is therefore converted by isTest's try-catch.
+        val dataUriRequestFailure = assertIs<EngineResult.Success<SourceHttpResponse>>(
+            SourceHttpGateway(RecordingClient()).execute(
+                source(),
+                "data:image/png;base64,AAECAw==",
+                isTest = true,
+            ),
+        ).value
+        assertEquals(200, dataUriRequestFailure.statusCode)
+        assertEquals("http://localhost/", dataUriRequestFailure.finalUrl)
+        assertEquals(-7, dataUriRequestFailure.callTime)
     }
 
     @Test
