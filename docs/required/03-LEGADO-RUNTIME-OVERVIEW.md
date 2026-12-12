@@ -2985,3 +2985,16 @@ Final source/test snapshot: exact-source `dbxsn.com` regression was added in com
 - Documentation-only static audit. No production/test/Gradle/workflow/dependency/resource/schema/database/UI/data changes; no tests, dependency resolution, Layer-1 CI, Layer-2, build, APK, emulator/device, live-source or server execution.
 - Task 026 IN PROGRESS; Stage-0 NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; complete pinned Legado compatibility NOT ESTABLISHED.
 - Next: finish the AnalyzeUrl caller/returned-object and raw response/byte/InputStream/upload ownership graph, then reconcile typed Host Ports, single-owner/transaction, and dependency/native/resource/license/reflection/R8 closure before Stage-0 GO/NO-GO.
+
+
+
+### 2026-12-12 — Task 026 checkpoint: AnalyzeUrl raw Response / byte / stream / multipart ownership (§24.446)
+
+- Revalidated the returned-object and resource lifecycle against the current host source blobs and pinned upstream callers. Upstream reachable families include StrResponse/raw OkHttp Response, ByteArray, live InputStream, multipart upload returning StrResponse, and GlideUrl request metadata.
+- Caller paths confirmed: HttpReadAloudService evaluates login-check JS against the real OkHttp Response and returns its live audio stream; AudioCacheManager owns/closes a raw Response while copying its body stream; BookHelp fetches image bytes; LocalBook remote import and JsExtensions.downloadFile consume InputStream under use/close; DirectLinkUpload uses multipart file parts and parses StrResponse; OkHttpStreamFetcher consumes GlideUrl headers.
+- Current host transport buffers the entire response into SourceHttpResponse (String plus optional bytes), closes the live OkHttp Response before returning, and defaults to an 8 MiB response cap. RhinoSourceHttpResponse exposes metadata/string and a metadata-only raw wrapper; the bridge has no matching getResponse/getByteArray/getInputStream/upload/getGlideUrl contract. Request bodies are String-only, not multipart file parts. Buffered downloadFile/archive helpers do not prove live stream or raw Response parity.
+- Current test-source inventory includes buffered HTTP/body-presence, Java response-facade and downloadFile byte-preservation cases, but no raw OkHttp Response, live InputStream lifecycle, multipart upload or GlideUrl differential test. Tests were not executed.
+- Exact current and pinned blob identities, source line behavior and ownership implications are recorded in architecture audit §24.446. This is a current-HEAD static revalidation of the older Task 010 graph, not a claim that the earlier audit or any runtime gap has been fixed.
+- Documentation-only Stage-0 continuation. No production/test/fixture/Gradle/dependency/workflow/manifest/resource/schema/database/UI/data changes; no tests, dependency resolution, Layer-1 CI, Layer-2, build, APK, emulator/device, network/live-source or server execution.
+- Task 026 IN PROGRESS; Stage-0 NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; complete pinned Legado compatibility NOT ESTABLISHED.
+- Next: close the remaining caller/return-object edges and reconcile all AnalyzeUrl response, byte, stream, upload and image paths into the typed Host Port and single-owner/transaction matrices; then finish dependency/native/resource/license/reflection/R8 closure before Stage-0 GO/NO-GO.
