@@ -249,18 +249,18 @@ class LegadoSourceRuleParserTest {
     @Test
     fun stringRuleCacheFreezesTheFirstRegexModeAndUsesOnlyRuleTextAsKey() {
         val session = LegadoSourceRuleParser.Session()
-        val cachedBeforeRegex = session.splitSourceRuleCacheString("@XPath: //span")
+        val cachedBeforeRegex = session.splitSourceRuleCached("@XPath: //span")
         assertEquals(LegadoRuleMode.XPATH, cachedBeforeRegex.single().mode)
 
         session.splitSourceRule(":cache", allInOne = true)
 
         // Cache hit bypasses splitSourceRule, so the previously parsed XPath stays XPath.
-        val cachedHit = session.splitSourceRuleCacheString("@XPath: //span")
+        val cachedHit = session.splitSourceRuleCached("@XPath: //span")
         assertEquals(LegadoRuleMode.XPATH, cachedHit.single().mode)
         assertEquals("//span", cachedHit.single().rule)
 
         // A new key is parsed using the current sticky isRegex state.
-        val cacheMiss = session.splitSourceRuleCacheString("@XPath: //p")
+        val cacheMiss = session.splitSourceRuleCached("@XPath: //p")
         assertEquals(LegadoRuleMode.REGEX, cacheMiss.single().mode)
         assertEquals("@XPath: //p", cacheMiss.single().rule)
     }
@@ -268,11 +268,11 @@ class LegadoSourceRuleParserTest {
     @Test
     fun stringRuleCacheDoesNotIncludeContentJsonFlagAndNewSessionResetsCache() {
         val session = LegadoSourceRuleParser.Session()
-        val first = session.splitSourceRuleCacheString("items", contentIsJson = false)
-        val sameKeyAfterJsonContent = session.splitSourceRuleCacheString("items", contentIsJson = true)
-        val newKeyAfterJsonContent = session.splitSourceRuleCacheString("books", contentIsJson = true)
+        val first = session.splitSourceRuleCached("items", contentIsJson = false)
+        val sameKeyAfterJsonContent = session.splitSourceRuleCached("items", contentIsJson = true)
+        val newKeyAfterJsonContent = session.splitSourceRuleCached("books", contentIsJson = true)
         val freshSession = LegadoSourceRuleParser.Session()
-            .splitSourceRuleCacheString("items", contentIsJson = true)
+            .splitSourceRuleCached("items", contentIsJson = true)
 
         assertEquals(LegadoRuleMode.DEFAULT, first.single().mode)
         assertEquals(LegadoRuleMode.DEFAULT, sameKeyAfterJsonContent.single().mode)
