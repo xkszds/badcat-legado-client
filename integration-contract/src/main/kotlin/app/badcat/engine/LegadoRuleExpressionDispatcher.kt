@@ -133,8 +133,9 @@ object LegadoRuleExpressionDispatcher {
     }
 
     /**
-     * Evaluate a static SourceRule in getStringList(isUrl = true) mode.
-     * Unlike scalar URL mode, an empty result stays empty (no baseUrl fallback).
+     * Evaluate SourceRule in getStringList(isUrl = true) mode.
+     * With a host context, execute the complete multi-segment chain; without one,
+     * retain the static selector path. Empty results stay empty (no baseUrl fallback).
      */
     fun evaluateSourceRuleUrls(
         document: SourceDocument,
