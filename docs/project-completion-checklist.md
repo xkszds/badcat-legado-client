@@ -27,7 +27,7 @@
 - **回归源码：** 新增 textResponseCallTimeIncludesTransportAndBodyJsWhileTypeResponseKeepsZero：fake transport 推进时钟7ms、bodyJs推进13ms，断言 callTime=20；另让 type transport 返回 callTime=99，断言 gateway 按上游归零。SourceHttpGatewayTest 当前26项。
 - **raw Response 边界：** SourceHttpResponse 仍是已消费响应的 metadata/body/bytes 投影，不暴露 OkHttp Response 或其关闭后的 body。StrResponse.raw()/raw()、协议、缓存响应、priorResponse、握手等完整对象语义属于后续真实宿主对象桥接；本项不新增伪 raw Response API。可投影字段 code/message/headers/url 已由现有字段表达，isSuccessful 可由 statusCode 派生，但是否需要对脚本暴露须在 host ABI 阶段按固定上游核对。
 - **验证边界：** 对照 pinned StrResponse.kt、AnalyzeUrl.kt 与当前 main 源码；GitHub 回读确认新增字段、计时路径和确定性测试。未运行 Gradle/单测/CI/APK，未启动/取消 CI，未修改 workflow，未使用服务器；新增测试源码不等于通过。
-- **下一步：** 1004 审计 pinned AnalyzeUrl isTest 异常处理与错误 StrResponse 的负 callTime 编码，确认当前 EngineResult.Failure 的分阶段错误信息与上游 test-mode 返回对象之间的兼容边界。
+- **下一步：** 基于当前 main 与固定上游重新核对第二阶段剩余 AnalyzeUrl 缺口，再登记唯一下一项；不预设旧 Task 的实现细节。
 ## 2026-12-12 第二阶段 AnalyzeUrl XML prolog / bodyJs / StrResponse metadata（1002）
 
 - **固定上游合同：** pinned AnalyzeUrl.executeStrRequest 的普通 HTTP 文本分支先检查 Content-Type 是否匹配 AppPattern.xmlContentTypeRegex。若是 XML 且 body.trim() 不以 <?xml（忽略大小写）开头，则返回 StrResponse(raw, XML prolog + body)，此分支跳过 bodyJs；否则若配置了 bodyJs，执行 evalJS(bodyJs, body).toString() 并以新 body 包装同一个 raw Response。type != null 在 getStrResponseAwait 顶部提前返回 hex StrResponse，不进入普通文本、XML 或 bodyJs 分支。
