@@ -299,8 +299,8 @@ class CssChapterContentParser {
         if (expression.isNullOrBlank()) return EngineResult.Success(null)
         val normalized = if (defaultAttribute != null &&
             expression.substringAfterLast("@", "").let { it !in setOf("href", "src", "text", "html") }
-        ) "$expression@attr($defaultAttribute)" else expression
-        return when (val result = LegadoRuleExpressionDispatcher.evaluate(document, normalized.replace(Regex("@href$", RegexOption.IGNORE_CASE), "@attr(href)").replace(Regex("@src$", RegexOption.IGNORE_CASE), "@attr(src)"))) {
+        ) "$expression@$defaultAttribute" else expression
+        return when (val result = LegadoRuleExpressionDispatcher.evaluate(document, normalized)) {
             is EngineResult.Failure -> result
             is EngineResult.Success -> EngineResult.Success(
                 LegadoRuleExpressionDispatcher.firstScalarValue(normalized, result.value)
