@@ -20,7 +20,7 @@
 
 
 - **0958（RuleAnalyzer trim/splitRule 空阶段与 codeMode 语义补齐）：** 对照固定上游 `RuleAnalyzer.trim()/splitRule()`，补齐组合 branch 的重复前置 `@`/ASCII 控制空白清理；连续或尾随 `@` 的空 selector stage 与空 final suffix 返回空结果，不再错误映射为 `children()`；空组合 branch 不执行 selector callback。`RuleExpressionTokenizer` 增加 `codeMode`，普通规则模式遵循上游引号内反斜杠不转义引号，JSONPath code mode 遵循反斜杠转义；codeMode 由 `RuleCombinationEvaluator` 递归保留并接入 JSONPath scalar/list/collection；不匹配 closing delimiter 按上游保留为字面字符。新增 CSS 2 项、tokenizer 2 项、组合 evaluator 2 项测试源码；当前 `CssRuleEvaluatorTest` 33 项、`RuleExpressionTokenizerTest` 11 项、`RuleCombinationEvaluatorTest` 13 项。未运行 Gradle/单测/CI。
-- **0957（AnalyzeRule replacement suffix 在 scalar/getElement/collection-root 的时机审计）：** 固定上游 `getString/getStringList` 在每个 SourceRule stage 后对 scalar 字符串或 list item 应用 replacement；`getElement` 对单个原生结果 `toString()` 后整体替换；`getElements/getElementsRaw` 不调用 `makeUpRule`，也不应用 replacement。当前 `evaluateSourceRuleString`、`evaluateSourceRuleElement` 分别按前两种语义执行；`LegadoCollectionPipelineEvaluator` 对 collection-root replacement suffix 明确 fail-closed，不将其错误套用到每个元素（与上游“未执行”保持边界，但错误表现更明确）。0956 已修正 `###` first-match 返回仅匹配子串的语义。静态审计，无代码修改、未执行测试。
+- **0957（AnalyzeRule replacement suffix 在 scalar/getElement/collection-root 的时机审计；collection-root 细节已由 0960 更正）：** 固定上游 `getString/getStringList` 在每个 SourceRule stage 后对 scalar 字符串或 list item 应用 replacement；`getElement` 对单个原生结果 `toString()` 后整体替换。`getElements/getElementsRaw` 不调用 `makeUpRule`，所以不执行 replacement 处理，但 `##...` 后缀不会被剥离，而是仍留在原始 `SourceRule.rule` 并作为 mode 输入。0960 已修正本地 collection pipeline：传递 `rawRule`，不把 suffix 或动态 token 误判为需执行的 makeUpRule 阶段。0956 已修正 `###` first-match 返回仅匹配子串的语义。静态审计与后续源码修正，未执行测试。
 
 - **0956（AnalyzeRule `##` / `###` SourceRule replacement 输出语义）：** 固定上游 `AnalyzeRule.replaceRegex`：普通 `##regex##replacement` 全局替换；第三个 `##` 使 `replaceFirst=true`，只对第一条匹配子串执行替换并返回该子串（不保留原输入前后缀）；无匹配返回空串；正则编译失败时 first 模式返回 replacement，普通模式退回 literal replace。本地 `ParsedLegadoRule.apply` 此前调用通用 `replace(replaceFirst=true)`，会保留未匹配前后缀；现改为调用专用 `replaceSourceRule`，并新增首匹配子串/无匹配两项测试。`LegadoRuleReplacementTest` 增至 5 项；未执行 Gradle/单测/CI。
 
@@ -146,10 +146,10 @@
 - **第一阶段正式验收通过：** 专用 Stage 1 Run #32 attempt 2（Actions ID `48662230003`，SHA `20d20e29afc6af4f02b56c44b626ce83705cb668`）完整成功。artifact XML 已核验：集成契约 524/524、Room JVM 15/15、Android Room Instrumentation 65/65，均 0 failures/errors/skipped；Rhino 固定依赖/扩展源码校验、KSP/schema export、Instrumentation 编译成功，生成 `LegadoCoreDatabase/1.json`。
 - 第一阶段之后没有新的已授权 CI 验证。本阶段新增源码不能沿用 Run #32 作为通过证据。
 
-## 当前状态（0959）
+## 当前状态（0960）
 
 - 唯一开发分支 `main`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
-- 第三类登记范围 0001–0959；最新登记 0959。
+- 第三类登记范围 0001–0960；最新登记 0960。
 - 最近代码能力登记 0925：精确小写 source-header `proxy` 按上游作为客户端配置消费，不再作为 HTTP header 发送；代理 transport 未实现时非空值 fail-closed，与 dnsIp 并用返回 INVALID_SOURCE；新增 4 项 factory 测试源码，SourceRequestFactoryTest 26 项，未执行。0924：AnalyzeUrl `dnsIp`/`resolveIp` 支持 IPv4/IPv6 literal 列表，仅覆盖最终请求 URL host，其他 host 回退基础 DNS；新增 DNS helper 4 项、resolver 1 项、factory 透传断言与 OkHttp client 集成测试源码，resolver/factory/transport 37/22/20 项，均未执行。0923：type+HEAD 映射 GET、普通文本 HEAD 保持 HEAD；SourceRequestFactoryTest 当时 22 项，未执行。0922：AnalyzeUrl 非空 type 走原始字节小写 hex 响应；普通文本响应保留原有 charset 解码并额外保存原始 bytes；base64 data URI 内联解码且受 8 MiB 默认上限约束。新增 resolver/gateway/OkHttp 测试源码 3/1/3 项，累计 36/19/19，未执行。0921 已补 scalar HTML entity unescape，未执行。0920 对 AnalyzeUrl retry 执行边界作静态复核：只重试非 2xx/非 3xx 已完成响应，不重试 IOException；未改代码、未运行测试/CI。JS raw Any?/WebJS object-list callbacks 默认 fail-closed，生产 Rhino/WebView host 尚未实现；NativeArray/NOT_FOUND 真实宿主接线仍延后至第三阶段。
 - 当前为六阶段第 2 阶段：完整 AnalyzeRule / AnalyzeUrl。已登记 SourceRule parser、静态 selector/组合执行、callback-driven preparer，以及受控 scalar/string 与 collection-root dispatcher 接入。
 - 测试源码计数：parser 13、dispatcher 58、preparer 15、Regex evaluator 25、CSS evaluator 27、XPath evaluator 14、JSONPath evaluator 20、JSONPath result adapter 7、JSONPath scalar/list rule adapter 6、组合 evaluator 11、collection pipeline 21、stage value 11、initial payload adapter 33；均未执行 Gradle/单元测试/CI。 AnalyzeRule URL adapter 10、LegadoUrlResolver 37、SourceHttpGateway 19、SourceRequestFactory 29、LegadoUrlParameterEncoder 13、OkHttpSourceRequestClient 38、LegadoProxyConfig 8、LegadoSocks5Protocol 3、LegadoUrlNetworkOptions 4；CookieStore adapter 5、unsafe TLS 2、Android CookieStore 6；均未执行。不得把源码数量称为通过数量。
