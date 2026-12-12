@@ -59,6 +59,10 @@ object RuleExpressionTokenizer {
         var regexBranch = isRegexBranch(expression)
         var regexParentheses = 0
         var regexBrackets = 0
+        // Code-mode {$...} interpolation blocks protect separators, but an
+        // unmatched brace remains part of the raw rule (upstream chompCodeBalanced
+        // declines the group rather than throwing a tokenizer error).
+        var codeBraceDepth = 0
 
         while (index < expression.length) {
             val char = expression[index]
@@ -119,23 +123,27 @@ object RuleExpressionTokenizer {
                     // as escaping the following character.
                     index = (index + 2).coerceAtMost(expression.length)
                 }
-                char == '(' || char == '[' || (codeMode && char == '{') -> {
+                codeMode && char == '{' && '[' !in stack -> {
+                    codeBraceDepth++
+                    index++
+                }
+                codeMode && char == '}' && codeBraceDepth > 0 && '[' !in stack -> {
+                    codeBraceDepth--
+                    index++
+                }
+                char == '(' || char == '[' -> {
                     stack.addLast(char)
                     index++
                 }
-                char == ')' || char == ']' || (codeMode && char == '}') -> {
-                    val expected = when (char) {
-                        ')' -> '('
-                        ']' -> '['
-                        else -> '{'
-                    }
+                char == ')' || char == ']' -> {
+                    val expected = if (char == ')') '(' else '['
                     // Pinned RuleAnalyzer only consumes a closing delimiter when
                     // it matches the currently active balanced group; stray or
                     // cross-kind closers remain literal rule characters.
                     if (stack.lastOrNull() == expected) stack.removeLast()
                     index++
                 }
-                stack.isEmpty() && expression.startsWith(delimiter, index) -> {
+                stack.isEmpty() && codeBraceDepth == 0 && expression.startsWith(delimiter, index) -> {
                     parts += expression.substring(start, index).trim()
                     index += delimiter.length
                     start = index
