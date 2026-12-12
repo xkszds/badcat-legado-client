@@ -2,6 +2,7 @@ package app.badcat.engine
 
 import com.google.gson.JsonParser
 import java.net.URI
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
 /**
  * Converts source-level request settings into the transport contract.
@@ -198,6 +199,8 @@ object SourceRequestFactory {
                 serverId = serverId,
                 dnsIp = dnsIp,
                 proxy = proxyConfig,
+                // AnalyzeUrl uses source.getKey() as CookieStore namespace when it is not a URL.
+                cookieStoreKey = source.id.takeIf { it.toHttpUrlOrNull() == null },
             ),
         )
     }
