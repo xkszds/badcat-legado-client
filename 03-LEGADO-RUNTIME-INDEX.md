@@ -18,12 +18,13 @@
 
 ## 历史记录
 
-- 第三类登记范围：0001–1001。
+- 第三类登记范围：0001–1002。
 - 历史记录混合包含 Actions 运行、代码提交、测试和审计任务；纳入序号不是 Actions 次数，也不是通过数量。已取消的 Actions 运行不列入必读摘要。
 - 原四册逐条历史文件已删除，当前只保留简表；Git 历史仍保留删除前版本。
 
-## 当前最新登记：1001
+## 当前最新登记：1002
 
+- **1002（AnalyzeUrl XML prolog / bodyJs / StrResponse metadata）：** 固定上游 XML prolog 缺失时前置 declaration 并跳过 bodyJs；已有 declaration/非 XML 才执行 bodyJs，null 按 toString() 变为字符串 null；type response 提前返回。当前 gateway 分支顺序一致，response.copy 仅替换 body 并保留 HTTP metadata/bodyBytes。新增 gateway 回归源码，SourceHttpGatewayTest 25项，未执行；无生产差异。
 - **1001（AnalyzeUrl response body lifecycle / streaming boundary）：** 对照固定上游 `AnalyzeUrl.getInputStreamAwait()` 与全部调用点：data URI 返回 `ByteArrayInputStream`，HTTP 返回 `getResponseAwait().body.byteStream()`；当前上游唯一调用点 `LocalBook.saveBookFile` 通过 `inputStream.use` 在复制完成/异常时关闭流。当前 main 的 `SourceHttpGateway` 只返回完整物化的 `SourceHttpResponse`；OkHttp transport 在读取期间保持 cancellable continuation，取消时调用 active `Call.cancel()`，`response.use` 与 stream `use` 负责关闭，解压失败也关闭原 body。现有测试源码覆盖普通响应体读取取消、gzip 解压读取取消/资源关闭；transport 测试源码61项，均未执行。此能力不要求第二阶段新增伪 streaming API；真实 InputStream/image host 接线留第三阶段。
 - **0974（initial-payload URL-list shortcut 边界与重复执行路径收敛）：** 对照固定上游 `AnalyzeRule.getStringList` / `SourceRule`，确认 NativeObject 与 LinkedTreeMap 仅消费首个 SourceRule；NativeObject 按 put→makeUpRule→JS/JSON/多参数/属性顺序分派，LinkedTreeMap 只按首规则构造后 key 直接取值。当前 main 已具备各分支语义，本轮只消除 scalar/list 两处重复的首规则 cache 读取与 NativeObject prepare/dispatch 代码，抽取共享 helper。新增4项测试源码覆盖 first-rule-only、contentIsJson/session cache 和多参数展开；`LegadoInitialPayloadTest` 37项，未执行 Gradle/单测/CI。collection-root getElements 仍不调用 makeUpRule/replacement；未进入 Rhino/BaseSource。
 - **1000（getInputStreamAwait boundary）：** 上游输入流路径为 data URI→ByteArrayInputStream，否则 HTTP response.body.byteStream；与 type/hex StrResponse 分开。本地 SourceHttpGateway 无 InputStream API，bodyBytes 完整物化；type-null string request 仍不放宽 data URI gate。InputStream/image host contract 属 Phase 3 BaseSource 接线，无生产改动。
