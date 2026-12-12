@@ -36,7 +36,8 @@ internal object LegadoResponseTextDecoder {
         return if (hasBom) bytes.copyOfRange(3, bytes.size) else bytes
     }
 
-    private fun detectHtmlMetaCharset(bytes: ByteArray): String? = try {
+    private fun detectHtmlMetaCharset(bytes: ByteArray): String? {
+        return try {
         // Pinned EncodingDetect first searches exact lowercase byte tags. Only if
         // that pair is absent does it use the case-insensitive String regex.
         val start = indexOfBytes(bytes, headOpenBytes)
@@ -75,9 +76,10 @@ internal object LegadoResponseTextDecoder {
             }
         }
         null
-    } catch (_: Exception) {
-        // EncodingDetect catches parser/byte-scan errors and falls back to ICU.
-        null
+        } catch (_: Exception) {
+            // EncodingDetect catches parser/byte-scan errors and falls back to ICU.
+            null
+        }
     }
 
     private fun indexOfBytes(bytes: ByteArray, pattern: ByteArray, fromIndex: Int = 0): Int {
