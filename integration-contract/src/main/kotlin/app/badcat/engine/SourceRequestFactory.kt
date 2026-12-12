@@ -166,10 +166,11 @@ object SourceRequestFactory {
                 charsetName = requestCharset,
             )
         } catch (error: Exception) {
+            val failure = AnalyzeUrlParameterEncodingException(error)
             return EngineResult.Failure(
                 EngineErrorCode.INVALID_SOURCE,
-                error.message ?: "Unable to encode AnalyzeUrl request parameters",
-                error,
+                failure.message ?: "Unable to encode AnalyzeUrl request parameters",
+                failure,
             )
         }
         val preparedUrl = prepared.url
