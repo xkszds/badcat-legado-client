@@ -543,4 +543,21 @@ class SourceRequestFactoryTest {
         assertEquals(null, ordinary.cookieStoreKey)
     }
 
+    @Test
+    fun resolvedEscapeCharsetQueryIsEncodedExactlyOnceByRequestFactory() {
+        val resolved = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
+            LegadoUrlResolver.resolve(
+                "https://reader.example/",
+                """search?q=中, {"charset":"escape"}""",
+            ),
+        ).value
+        val request = assertIs<EngineResult.Success<SourceHttpRequest>>(
+            SourceRequestFactory.create(source(), resolved),
+        ).value
+
+        assertEquals("https://reader.example/search?q=%u4e2d", request.url)
+        assertEquals("escape", request.requestCharset)
+    }
+
+
 }
