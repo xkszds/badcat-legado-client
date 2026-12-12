@@ -14,6 +14,7 @@ class LegadoCollectionPipelineEvaluatorTest {
         val hostNativeArray = Any()
         val sharedJsCollection = listOf<Any>("shared-one", "shared-two")
         val notFound = Any()
+        val sharedJavaArray: Array<Any?> = arrayOf("array-one", null, notFound, "array-two")
 
         override fun getVariable(name: String): String = variables[name].orEmpty()
 
@@ -31,6 +32,8 @@ class LegadoCollectionPipelineEvaluatorTest {
 
         override fun evaluateJavaScriptValue(script: String, content: Any?): EngineResult<Any?> {
             if (script == "sharedList") return EngineResult.Success(sharedJsCollection)
+            if (script == "javaArray") return EngineResult.Success(sharedJavaArray)
+            if (script == "notFound") return EngineResult.Success(LegadoCollectionStageValue.JavaScriptValue(notFound, notFound))
             if (script == "adaptedList") {
                 return EngineResult.Success(
                     LegadoCollectionStageValue.JavaScriptValue(listOf("visible", notFound), notFound),
@@ -727,6 +730,31 @@ class LegadoCollectionPipelineEvaluatorTest {
 
         val values = assertIs<EngineResult.Success<List<Any>>>(result).value
         kotlin.test.assertSame(context.sharedJsCollection, values)
+    }
+
+    @Test
+    fun javaArrayFinalUnwrapCopiesAndFiltersNullAndNotFound() {
+        val context = TestContext()
+        val result = LegadoCollectionPipelineEvaluator.evaluate(
+            SourceDocument("https://example.test/books", "<main/>"),
+            "@js:javaArray",
+            context,
+        )
+
+        val values = assertIs<EngineResult.Success<List<Any>>>(result).value
+        assertEquals(listOf("array-one", "array-two"), values)
+        kotlin.test.assertNotSame(context.sharedJavaArray, values)
+    }
+
+    @Test
+    fun topLevelScriptableNotFoundUnwrapsToEmptyCollection() {
+        val result = LegadoCollectionPipelineEvaluator.evaluate(
+            SourceDocument("https://example.test/books", "<main/>"),
+            "@js:notFound",
+            TestContext(),
+        )
+
+        assertEquals(emptyList(), assertIs<EngineResult.Success<List<Any>>>(result).value)
     }
 
 }
