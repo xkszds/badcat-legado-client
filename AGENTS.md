@@ -12,6 +12,7 @@ These instructions are persistent requirements for all future work on this repos
 ## User requirements
 - Work directly from the repository and source URLs the user provides. Inspect source data and code yourself; do not ask the user to download or upload files that can be fetched from the supplied URL.
 - Prioritize fixing reported defects with code changes and regression tests. Do not stop at explanations or merely list likely causes.
+- The six-phase order remains the default development sequence, but when the user explicitly authorizes cross-stage repair, do not defer a confirmed compatibility defect solely because its implementation belongs to a later phase. Fix the smallest complete cross-stage dependency using the pinned upstream contract and regression tests; document the phase boundary crossed and keep phase-completion claims separate. Existing CI/workflow/APK authorization limits remain unchanged.
 - Preserve the existing app UI and visual design unless the user explicitly requests UI changes.
 - Do not repeatedly ask for project background or information already present in issues, commits, chats, or repository files.
 - Be concise and action-oriented in user updates.
