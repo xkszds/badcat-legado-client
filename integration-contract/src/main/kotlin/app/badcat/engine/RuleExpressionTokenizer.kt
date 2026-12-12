@@ -119,12 +119,16 @@ object RuleExpressionTokenizer {
                     // as escaping the following character.
                     index = (index + 2).coerceAtMost(expression.length)
                 }
-                char == '(' || char == '[' -> {
+                char == '(' || char == '[' || (codeMode && char == '{') -> {
                     stack.addLast(char)
                     index++
                 }
-                char == ')' || char == ']' -> {
-                    val expected = if (char == ')') '(' else '['
+                char == ')' || char == ']' || (codeMode && char == '}') -> {
+                    val expected = when (char) {
+                        ')' -> '('
+                        ']' -> '['
+                        else -> '{'
+                    }
                     // Pinned RuleAnalyzer only consumes a closing delimiter when
                     // it matches the currently active balanced group; stray or
                     // cross-kind closers remain literal rule characters.
