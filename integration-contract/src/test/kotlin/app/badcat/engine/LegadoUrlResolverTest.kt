@@ -623,6 +623,30 @@ class LegadoUrlResolverTest {
     }
 
     @Test
+    fun longTypedOptionsRequireAnExactInRangeIntegerLikeGson() {
+        val accepted = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
+            LegadoUrlResolver.resolve(
+                "https://example.com/",
+                """/search, {"serverID":42.0}""",
+            ),
+        ).value
+        assertEquals(42L, accepted.serverId)
+
+        listOf(
+            """{"method":"POST","serverID":42.5}""",
+            """{"method":"POST","serverID":"42.5"}""",
+            """{"method":"POST","serverID":9223372036854775808}""",
+            """{"method":"POST","webViewDelayTime":1.5}""",
+        ).forEach { options ->
+            val resolved = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
+                LegadoUrlResolver.resolve("https://example.com/", "/search, $options"),
+            ).value
+            assertEquals("GET", resolved.method, options)
+            assertEquals(null, resolved.serverId, options)
+        }
+    }
+
+    @Test
     fun invalidLongTypedOptionIgnoresTheWholeUrlOptionObjectLikeGson() {
         listOf(
             """{"method":"POST","serverID":"not-a-number"}""",
