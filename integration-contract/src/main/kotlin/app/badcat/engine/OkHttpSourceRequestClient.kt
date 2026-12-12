@@ -89,6 +89,13 @@ class OkHttpSourceRequestClient(
             }
             val client = clientFor(request)
             val builder = Request.Builder().url(request.url)
+            val injectDefaultUserAgent = request.injectDefaultUserAgentBeforeHeaders
+                ?: request.headers.keys.none { it.equals("User-Agent", ignoreCase = true) }
+            if (injectDefaultUserAgent) {
+                defaultUserAgentProvider?.invoke()?.takeIf { it.isNotBlank() }?.let {
+                    builder.addHeader("User-Agent", it)
+                }
+            }
             request.headers.forEach { (name, value) -> builder.addHeader(name, value) }
             if (request.useCookieJar) {
                 builder.header(COOKIE_JAR_HEADER, "1")
@@ -165,11 +172,8 @@ class OkHttpSourceRequestClient(
                 .addInterceptor { chain ->
                     val original = chain.request()
                     val requestBuilder = original.newBuilder()
-                    when (original.header("User-Agent")) {
-                        null -> defaultUserAgentProvider?.invoke()?.takeIf { it.isNotBlank() }?.let {
-                            requestBuilder.addHeader("User-Agent", it)
-                        }
-                        "null" -> requestBuilder.removeHeader("User-Agent")
+                    if (original.header("User-Agent") == "null") {
+                        requestBuilder.removeHeader("User-Agent")
                     }
                     // Match HttpHelper's application-level defaults. addHeader is
                     // intentional: upstream appends these even when a source supplied them.
