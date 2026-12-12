@@ -18,13 +18,14 @@
 
 ## 历史记录
 
-- 第三类登记范围：0001–0994。
+- 第三类登记范围：0001–0995。
 - 历史记录混合包含 Actions 运行、代码提交、测试和审计任务；纳入序号不是 Actions 次数，也不是通过数量。已取消的 Actions 运行不列入必读摘要。
 - 原四册逐条历史文件已删除，当前只保留简表；Git 历史仍保留删除前版本。
 
-## 当前最新登记：0994
+## 当前最新登记：0995
 
 - **0974（initial-payload URL-list shortcut 边界与重复执行路径收敛）：** 对照固定上游 `AnalyzeRule.getStringList` / `SourceRule`，确认 NativeObject 与 LinkedTreeMap 仅消费首个 SourceRule；NativeObject 按 put→makeUpRule→JS/JSON/多参数/属性顺序分派，LinkedTreeMap 只按首规则构造后 key 直接取值。当前 main 已具备各分支语义，本轮只消除 scalar/list 两处重复的首规则 cache 读取与 NativeObject prepare/dispatch 代码，抽取共享 helper。新增4项测试源码覆盖 first-rule-only、contentIsJson/session cache 和多参数展开；`LegadoInitialPayloadTest` 37项，未执行 Gradle/单测/CI。collection-root getElements 仍不调用 makeUpRule/replacement；未进入 Rhino/BaseSource。
+- **0995（AnalyzeUrl transparent decompression）：** 固定上游在无显式 Accept-Encoding 且无 Range 时协商 gzip/deflate/br；解压后移除 Content-Encoding/Length。当前 main 已接入 GZIP、raw Deflate、Brotli 0.1.2，并保留解压后 8 MiB 上限。新增 gzip、deflate、Range 测试源码，未执行；Brotli 暂无本地 encoder fixture。纠正旧 0944 对 pinned upstream 不做 deflate 解压的错误结论。
 - **0994（AnalyzeUrl text response charset fallback）：** 固定上游 `ResponseBody.text()` 顺序为 UTF-8 BOM 清理→HTTP Content-Type charset→HTML meta→ICU4J→UTF-8；默认 Android Gateway 现注入仓库内固定版本 ICU4J `CharsetDetector`，补齐无 header/meta 时的真实 fallback。增加3项 decoder 测试源码，未执行。`bodyBytes` 仍保存解码前的解压后 bytes；gzip/deflate/Brotli transport parity 仍待审计。
 - **0994（text response charset / gzip）：** 对齐 BOM→HTTP charset→exact lowercase head bytes→case-insensitive regex→ICU→UTF-8；meta charset 不清理，非法名交给 Charset.forName。OkHttp 5.4.0 gzip 自动解压后保留 decompressed body bytes；新增2项 decoder + 1项 transport 测试，decoder 11项/transport48项，均未执行。8 MiB 上限作为项目额外内存安全控制保留。
 - **0993（final HTTP response status/metadata）：** HTTP 4xx/5xx 在 retry 额度耗尽后仍返回 Response data，不转换为 transport failure；保留最终 status/message/URL、重复 headers、body 与 bytes。新增404回归测试，transport 47项，未执行；无生产差异。
