@@ -101,7 +101,10 @@ object RuleCombinationEvaluator {
         evaluateRule: (String) -> List<T>,
     ): List<T> {
         val split = RuleExpressionTokenizer.splitByFirstTopLevelOperator(expression)
-        if (split.operator == null) return evaluateRule(split.rules.single())
+        if (split.operator == null) {
+            val only = split.rules.single()
+            return if (only.isEmpty()) emptyList() else evaluateRule(only)
+        }
 
         val results = mutableListOf<List<T>>()
         for (rule in split.rules) {
