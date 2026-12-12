@@ -48,4 +48,33 @@ class LegadoBase64DataUriTest {
             LegadoBase64DataUri.isBase64("data:application/octet-stream;base64,not!valid"),
         )
     }
+    @Test
+    fun querySuffixIsDroppedForGetButRetainedForPost() {
+        val value = "data:application/octet-stream;base64,YQ?Yg=="
+        assertContentEquals(
+            byteArrayOf('a'.code.toByte()),
+            LegadoBase64DataUri.decode(value, "GET"),
+        )
+        assertContentEquals(
+            byteArrayOf(0x61, 0x06, 0x20),
+            LegadoBase64DataUri.decode(value, "POST"),
+        )
+    }
+
+    @Test
+    fun queryBeforeBase64MarkerIsRemovedForGetButRetainedForPost() {
+        val value = "data:application/octet-stream?query=1;base64,YQ=="
+        assertEquals(false, LegadoBase64DataUri.isBase64(value, "GET"))
+        assertEquals(true, LegadoBase64DataUri.isBase64(value, "POST"))
+    }
+
+    @Test
+    fun fragmentIsNotRemovedByAnalyzeUrlUrlNoQuery() {
+        val value = "data:application/octet-stream;base64,YQ#Yg=="
+        assertContentEquals(
+            byteArrayOf(0x61, 0x06, 0x20),
+            LegadoBase64DataUri.decode(value, "GET"),
+        )
+    }
+
 }
