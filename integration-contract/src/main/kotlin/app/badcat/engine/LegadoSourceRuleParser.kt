@@ -76,7 +76,7 @@ object LegadoSourceRuleParser {
             contentIsJson: Boolean = false,
         ): List<ParsedLegadoSourceRule> {
             stringRuleCache[rule]?.let { return it }
-            val parsed = listOf(LegadoSourceRuleParser.parseSingle(rule, contentIsJson))
+            val parsed = listOf(LegadoSourceRuleParser.parseSingle(rule, contentIsJson = contentIsJson))
             if (stringRuleCache.size < 16) {
                 stringRuleCache[rule] = parsed
             }
