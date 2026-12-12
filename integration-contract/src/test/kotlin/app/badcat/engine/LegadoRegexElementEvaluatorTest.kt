@@ -112,6 +112,43 @@ class LegadoRegexElementEvaluatorTest {
     }
 
     @Test
+    fun chainedRegexStopsWhenAnIntermediateStageHasNoMatches() {
+        val input = "ordinary text"
+        val rule = "missing&&^$"
+
+        assertEquals(
+            emptyList(),
+            assertIs<EngineResult.Success<List<String>>>(
+                LegadoRegexElementEvaluator.evaluate(input, rule),
+            ).value,
+        )
+        assertEquals(
+            emptyList(),
+            assertIs<EngineResult.Success<List<String>>>(
+                LegadoRegexElementEvaluator.evaluateScalar(input, rule),
+            ).value,
+        )
+        assertEquals(
+            emptyList(),
+            assertIs<EngineResult.Success<List<List<String>>>>(
+                LegadoRegexElementEvaluator.evaluateRows(input, rule),
+            ).value,
+        )
+        assertEquals(
+            emptyList(),
+            assertIs<EngineResult.Success<List<List<String>>>>(
+                LegadoRegexElementEvaluator.evaluateSourceRuleRowsFromPayload(input, rule),
+            ).value,
+        )
+        assertEquals(
+            null,
+            assertIs<EngineResult.Success<List<String>?>>(
+                LegadoRegexElementEvaluator.evaluateSourceRuleElementRow(input, rule),
+            ).value,
+        )
+    }
+
+    @Test
     fun rejectsOutOfRangeBudgets() {
         assertEquals(
             EngineErrorCode.INVALID_SOURCE,
