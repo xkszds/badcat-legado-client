@@ -3421,3 +3421,10 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 - 提交：生产 167045d796dd4f56c61b7662f808b7de112f834e；测试 8f6bd0a79a3d8de799c061c251a66887e9dd3785。
 - 验证边界：仅固定上游静态对照与 GitHub 回读；未运行 Gradle/测试/CI。未手动启动/取消 CI、未构建 APK、未使用服务器；原版 APK 与数据继续只读。
 - 下一步：继续第二阶段固定上游 AnalyzeRule / AnalyzeUrl 差异审计，优先检查尚未覆盖的 SourceRule 执行边界；不得把源码测试存在当作验证通过。
+
+## 2026-12-13 — AnalyzeUrl UrlOption 字段覆盖审计（不新增 Task）
+
+- 对照固定上游 `AnalyzeUrl.UrlOption` 完整字段列表核查本地 `LegadoUrlResolver` 与 `SourceRequestFactory`：method、charset、headers、body、origin、retry、type、webView/webJs、timeout、followRedirects、dnsIp/resolveIp、js、bodyJs、serverID 均有解析或对应传递；其中 WebView 相关字段仅在第二阶段边界内做类型/门禁处理。
+- `webViewDelayTime` 已参与 Gson Long 字段类型校验，但未传入 WebView 执行器；其实际等待行为属于第三阶段 WebView 宿主能力，不能记为第二阶段已完成。未发现新的第二阶段缺口，不新增重复 Task。
+- 仅固定上游静态对照与 GitHub 源码回读；未运行 Gradle/测试/CI，未构建 APK，未使用服务器；未手动 dispatch/cancel CI。原版 APK 与数据继续只读。
+- 下一步：继续第二阶段尚未覆盖的 AnalyzeRule / AnalyzeUrl 执行边界审计；保留 Run #345 / dispatcher 编译修复未验证状态。
