@@ -308,21 +308,30 @@ class CssRuleEvaluatorTest {
     }
 
     @Test
-    fun collectionRootsTreatScalarExtractionSuffixesAsFurtherElementStages() {
-        // Pinned AnalyzeByJSoup.getElements splits the @ chain and recursively
-        // selects each stage. Scalar value extraction belongs to getStringList;
-        // "text"/"href" are not removed from a collection-root rule.
+    fun collectionAtChainPreservesElementsSingleMissingArgumentFailure() {
+        // getElements recursively calls ElementsSingle for each @ stage.
+        // A bare "text" legacy head reaches rules[1] in the pinned upstream
+        // and fails; it is not a successful empty collection.
         val textSuffix = CssRuleEvaluator.evaluateElementNodes(document, "div.book@text")
-        val hrefSuffix = CssRuleEvaluator.evaluateElementNodes(document, "a.title@href")
+        assertIs<EngineResult.Failure>(textSuffix)
 
-        assertEquals(
-            emptyList(),
-            assertIs<EngineResult.Success<List<org.jsoup.nodes.Element>>>(textSuffix).value,
-        )
+        // "href" is not a special ElementsSingle head; it is a tag selector.
+        val hrefSuffix = CssRuleEvaluator.evaluateElementNodes(document, "a.title@href")
         assertEquals(
             emptyList(),
             assertIs<EngineResult.Success<List<org.jsoup.nodes.Element>>>(hrefSuffix).value,
         )
+    }
+
+    @Test
+    fun collectionAtChainAppliesElementsSingleIndexBeforeNestedSelectorAndOrFallback() {
+        val result = CssRuleEvaluator.evaluateElementNodes(
+            document,
+            "div.book.0@a.title || div.book.1@a.title",
+        )
+        val selected = assertIs<EngineResult.Success<List<org.jsoup.nodes.Element>>>(result).value
+        assertEquals(1, selected.size)
+        assertEquals("Alpha Novel", selected.single().text())
     }
 
     @Test
