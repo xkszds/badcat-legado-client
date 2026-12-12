@@ -127,11 +127,12 @@ class SourceHttpGateway(
                     EngineErrorCode.UNSUPPORTED_RULE,
                     "URL option bodyJs requires a bounded source script evaluator",
                 )
-                val transformed = when (val evaluated = scriptEvaluator.evaluateWithResult(
+                val transformed = when (val evaluated = scriptEvaluator.evaluateWithContext(
                     script = script,
                     key = key,
                     page = page ?: 1,
                     result = response.body,
+                    baseUrl = resolved.baseUrl ?: source.baseUrl,
                 )) {
                     is EngineResult.Failure -> return evaluated
                     is EngineResult.Success -> evaluated.value.toString()
