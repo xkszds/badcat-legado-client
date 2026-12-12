@@ -23,6 +23,7 @@ object LegadoUrlResolver {
         ruleUrl: String,
         page: Int? = null,
     ): EngineResult<LegadoResolvedUrl> {
+        val loginHeaderCheckUrl = ruleUrl
         if (ruleUrl.isBlank()) {
             return failure("Rule URL must not be blank")
         }
@@ -134,6 +135,7 @@ object LegadoUrlResolver {
                     type = type,
                     dnsIp = dnsIp,
                     baseUrl = resolvedBaseUrl,
+                    loginHeaderCheckUrl = loginHeaderCheckUrl,
                 ),
             )
         }.getOrElse { error ->
@@ -464,4 +466,6 @@ data class LegadoResolvedUrl(
     val dnsIp: String? = null,
     /** AnalyzeUrl's current baseUrl after resolving the initial URL, before option js runs. */
     val baseUrl: String? = null,
+    /** Original mUrl used by BaseSource.isLoginHeaderSite before URL-option js rewrites it. */
+    val loginHeaderCheckUrl: String? = null,
 )
