@@ -262,3 +262,11 @@
 
 第二阶段测试源码均未执行；当前计数：parser 24、dispatcher 76、preparer 25、Regex 26、CSS 33、XPath 14、JSONPath 20、JSONPath result adapter 7、JSONPath scalar/list rule adapter 6、组合 evaluator 14、collection pipeline 24、stage value 11、initial payload adapter 37、SourceRuleResolver 7、AnalyzeRule URL adapter 11、AnalyzeUrl resolver 41、SourceHttpGateway 26、concurrent rate limiter 5、BookSource codec 22、ElementIndex 10、CssRuleEvaluator 33、SourceRequestFactory 34、LegadoUrlParameterEncoder 13、OkHttp transport 61、proxy parser 8、SOCKS5 protocol 3、LegadoUrlNetworkOptions 4、CookieStore adapter 5、unsafe TLS 2、app CookieStore 7、app HTTP settings Instrumentation 1、pinned ICU detector Instrumentation 1、response text decoder 11、LegadoAnalyzeUrlAddressResolver 5、RhinoEmbeddedUrlScriptEvaluator 2（均未执行）。源码数量不代表测试通过。不得启动 CI、构建 APK 或使用服务器；原版 APK 和数据保持只读。
 
+
+
+## 历史 Task 阶段归属核查（2026-12-12）
+
+- 已新增 `docs/LEGADO-TASK-PHASE-RECONCILIATION-0601-1003.md`，归类 0601–1003 的阶段错位、跨阶段边界和辅助记录。
+- 关键错位：0801–0802 是提前插入第一阶段编号区间的第二阶段 HTTP 重试；Task 4.27.484 的缓存令牌/持久化留第五阶段；0946–0947 的 BaseSource/Java ABI 部分及 1000–1001 的真实 InputStream/image host 接线留第三阶段。
+- 0832–0846 中的静态审计、计数、CI 运行/失败分析属于阶段辅助验证，不另立开发阶段。其余主体按第一阶段（0601–0800、0805–0842）和第二阶段（0850–0999、1002–1003）归类；1000–1001 仅边界审计在第二阶段完成。
+- 继续第二阶段，不因历史编号或 Task 4.27.484 改变六阶段顺序。以当前 main 为准，不重复实现已覆盖行为。
