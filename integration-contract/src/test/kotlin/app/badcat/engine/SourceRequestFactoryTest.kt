@@ -400,6 +400,35 @@ class SourceRequestFactoryTest {
     }
 
     @Test
+    fun postContentTypeLookupMatchesAnalyzeUrlExactKeyAndBlankSemantics() {
+        val lowercaseHeader = SourceRequestFactory.create(
+            source(header = """{"content-type":"text/plain"}"""),
+            LegadoResolvedUrl(
+                url = "https://reader.example/search",
+                method = "POST",
+                body = "q=猫",
+            ),
+        )
+        val whitespaceHeader = SourceRequestFactory.create(
+            source(header = """{"Content-Type":" "}"""),
+            LegadoResolvedUrl(
+                url = "https://reader.example/search",
+                method = "POST",
+                body = "q=猫",
+            ),
+        )
+
+        assertEquals(
+            "q=%E7%8C%AB",
+            assertIs<EngineResult.Success<SourceHttpRequest>>(lowercaseHeader).value.body,
+        )
+        assertEquals(
+            "q=猫",
+            assertIs<EngineResult.Success<SourceHttpRequest>>(whitespaceHeader).value.body,
+        )
+    }
+
+    @Test
     fun postNullBodyIsPreparedAsAnEmptyFormBody() {
         val result = SourceRequestFactory.create(
             source(),
