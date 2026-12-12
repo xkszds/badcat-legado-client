@@ -3212,4 +3212,84 @@ class LegadoRuleExpressionDispatcherTest {
         assertEquals(listOf("\"../book?x=1&lt;\"" to document.body), scriptCalls)
     }
 
+
+    @Test
+    fun blankCssAndXPathScalarRulesKeepUrlModeSpecificNullGates() {
+        val document = SourceDocument(
+            "https://reader.example/search",
+            "<main><p>Book</p></main>",
+        )
+        val baseUrl = "https://reader.example/source/base"
+        val redirect = URL("https://reader.example/search/page")
+
+        val cssNonUrlCalls = mutableListOf<String>()
+        val cssNonUrlContext = object : SourceRuleContext() {
+            override fun evaluateJavaScript(script: String, content: Any?): EngineResult<String> {
+                cssNonUrlCalls += script
+                return EngineResult.Success("../book/should-not-run")
+            }
+        }
+        val cssNonUrl = LegadoRuleExpressionDispatcher.evaluateSourceRuleString(
+            document,
+            "@CSS:<js>after-blank-css</js>",
+            cssNonUrlContext,
+        )
+        assertEquals("", assertIs<EngineResult.Success<String>>(cssNonUrl).value)
+        assertEquals(emptyList(), cssNonUrlCalls)
+
+        val cssUrlCalls = mutableListOf<String>()
+        val cssUrlContext = object : SourceRuleContext() {
+            override fun evaluateJavaScript(script: String, content: Any?): EngineResult<String> {
+                cssUrlCalls += script
+                return EngineResult.Success("../book/blank-css")
+            }
+        }
+        val cssUrl = LegadoRuleExpressionDispatcher.evaluateSourceRuleString(
+            document,
+            "@CSS:<js>after-blank-css</js>",
+            cssUrlContext,
+            isUrl = true,
+            baseUrl = baseUrl,
+            redirectUrl = redirect,
+        )
+        assertEquals(
+            "https://reader.example/book/blank-css",
+            assertIs<EngineResult.Success<String>>(cssUrl).value,
+        )
+        assertEquals(listOf("after-blank-css"), cssUrlCalls)
+
+        val xpathNonUrlCalls = mutableListOf<String>()
+        val xpathNonUrlContext = object : SourceRuleContext() {
+            override fun evaluateJavaScript(script: String, content: Any?): EngineResult<String> {
+                xpathNonUrlCalls += script
+                return EngineResult.Success("../book/should-not-run")
+            }
+        }
+        val xpathNonUrl = LegadoRuleExpressionDispatcher.evaluateSourceRuleString(
+            document,
+            "@XPath:<js>after-blank-xpath</js>",
+            xpathNonUrlContext,
+        )
+        assertEquals("", assertIs<EngineResult.Success<String>>(xpathNonUrl).value)
+        assertEquals(emptyList(), xpathNonUrlCalls)
+
+        val xpathUrlCalls = mutableListOf<String>()
+        val xpathUrlContext = object : SourceRuleContext() {
+            override fun evaluateJavaScript(script: String, content: Any?): EngineResult<String> {
+                xpathUrlCalls += script
+                return EngineResult.Success("../book/should-not-run")
+            }
+        }
+        val xpathUrl = LegadoRuleExpressionDispatcher.evaluateSourceRuleString(
+            document,
+            "@XPath:<js>after-blank-xpath</js>",
+            xpathUrlContext,
+            isUrl = true,
+            baseUrl = baseUrl,
+            redirectUrl = redirect,
+        )
+        assertEquals(baseUrl, assertIs<EngineResult.Success<String>>(xpathUrl).value)
+        assertEquals(emptyList(), xpathUrlCalls)
+    }
+
 }
