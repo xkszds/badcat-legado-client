@@ -563,4 +563,53 @@ class LegadoSourceRulePreparerTest {
         )
     }
 
+    @Test
+    fun putUsesOriginalContentWhileNestedMakeUpRuleUsesCurrentStageContent() {
+        val originalContent = "original document body"
+        val currentContent = "current stage result"
+        val seen = mutableListOf<Any?>()
+        val context = object : Context() {
+            override val sourceRuleParserSession = LegadoSourceRuleParser.Session()
+
+            override fun evaluateNestedRule(rule: String, content: Any?): EngineResult<String> {
+                seen += content
+                return EngineResult.Success("resolved:$rule")
+            }
+        }
+        val parsed = LegadoSourceRuleParser.parseSingle(
+            """@put:{"saved":"@XPath: //title"}{{@XPath: //chapter}}""",
+        )
+
+        val prepared = LegadoSourceRulePreparer.prepare(
+            parsed = parsed,
+            content = currentContent,
+            context = context,
+            putContent = originalContent,
+        )
+        assertIs<EngineResult.Success<PreparedLegadoSourceRule>>(prepared)
+        assertEquals(listOf(originalContent, currentContent), seen)
+    }
+
+    @Test
+    fun nestedRuleReturnsItsFinalValueBeforeOuterReplacementIsApplied() {
+        val context = object : Context() {
+            override fun evaluateNestedRule(rule: String, content: Any?): EngineResult<String> =
+                EngineResult.Success("inner new")
+        }
+        val parsed = LegadoSourceRuleParser.parseSingle(
+            "{{@XPath: //inner}}##new##outer",
+        )
+
+        val prepared = assertIs<EngineResult.Success<PreparedLegadoSourceRule>>(
+            LegadoSourceRulePreparer.prepare(parsed, "document", context),
+        ).value
+        assertEquals("inner new", prepared.expression)
+        assertEquals(
+            listOf("inner outer"),
+            assertIs<EngineResult.Success<List<String>>>(
+                prepared.applyReplacement(listOf(prepared.expression)),
+            ).value,
+        )
+    }
+
 }
