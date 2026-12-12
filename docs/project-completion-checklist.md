@@ -2707,7 +2707,7 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 - **缓存兼容性遗漏：** 历史 owner 采用 sourceId+revision+bookUrl+chapterIndex+chapterUrl，而现有 main 文件键按 chapterUrl。实施前需明确 cache key canonical identity、TOC 重排/章节 URL 改变的处理、旧无 owner metadata 缓存的兼容策略、AtomicFile .bak 恢复与清理、损坏/超限条目处理，以及 cache TTL/offline fallback 在 source revision 变化时必须失效的规则。不可只加 owner 字段而忽略旧条目。
 - **候选回归范围（仅针对经核实确实缺失的能力）：** descriptor import/replace/enable/disable/remove 的快照更新；网络前旧 descriptor 拒绝；请求中途替换/删除；章节/书籍/来源 epoch fence；同一章节不同 descriptor revision 不串写；缓存命中 owner 精确匹配；cache write 与 invalidate 竞争；多个 runtime/cache 实例 fan-out；清理失败后重试；legacy cache 无 owner 字段；Room 提交成功但清理失败的恢复路径。当前 main 已覆盖的场景沿用现有实现和测试，不再另建一套。历史 Android debug CI 曾在 app unit-suite 失败，且后续 focused validation / exact-HEAD 成功证据不足，不能当通过。
 - **分支比较快照：** 2026-12-12 本次 GitHub compare：`integration/legado-upstream-runtime` 相对 `main` ahead 3621 / behind 2540。该值只代表本次快照；继续禁止整分支合并，仅逐项移植。
-- **本次审计边界：** 只读取 main 当前文档/接口/实现和历史提交 diff；仅更新本清单与 quick-start 审计说明；未改产品代码，未运行 Gradle/单测/CI，未构建 APK，未使用服务器，未启动或取消 CI。下一步仍是 0974，完成第 2 阶段后依序进入第 3、4 阶段，再于第 5 阶段实现上述生命周期/缓存能力。
+- **本次审计边界：** 只读取 main 当前文档/接口/实现和历史提交 diff；仅更新本清单与 quick-start 审计说明；未改产品代码，未运行 Gradle/单测/CI，未构建 APK，未使用服务器，未启动或取消 CI。下一步仍是 0974，完成第 2 阶段后依序进入第 3、4 阶段；第 5 阶段仅实施经当前 main 全面核查后确认确实缺失且仍有价值的生命周期/缓存能力，已覆盖部分不重复实现。
 
 
 ## 2026-12-12 用户澄清：历史 Task 只保留增量价值，当前 main 优先
@@ -2717,3 +2717,13 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 - 当前 main、当前测试和固定上游契约优先于旧 Task 文档、旧分支和历史提交；不得为了匹配旧 Task 而降级 main、恢复旧路径、引入重复实现，历史实现细节也不自动等于产品需求。
 - 本次差异审计中列出的 4.27.484 缓存/生命周期项目统一视为“待逐项核实的候选能力”，不能一概标成必须移植。实施前需再核对 main 的所有相关模块、接口与测试；如果已有其他模块覆盖，应归为已覆盖并删除重复待办。
 - 后续汇报仅列：当前已覆盖、部分覆盖、真正缺失、明确舍弃。不得把旧任务的历史失败或未完成状态直接套到当前 main 已有实现上；也不得把历史测试失败当作当前实现失败的证据。
+
+
+## 2026-12-12 当前 main 重复代码清理
+
+- 审查基准：本次任务开始时实时读取的 `main` HEAD `f6402cfb7406a829b2196eba24063af61435d5dc`；修改均直接提交到唯一 `main`。
+- 完全重复文件扫描未发现项目代码文件的相同内容副本。`third_party/legado-rhino/LICENSE` 与 `third_party/legado/LICENSE` 是完全相同的第三方许可文本，保留两份以维持各 vendored 目录的许可声明。
+- 已消除 `CssChapterContentParser` / `CssTocParser` 重复的 link selector normalizer：提取到 `LegadoLinkRuleNormalizer.kt`，两个调用方直接使用共享函数，避免以后两处语义漂移。
+- 已删除 `CssBookInfoParser.splitPutAssignments` 未使用私有函数；没有删除仍承担兼容职责的 `parse`/`parseWithScripts` 两种入口。
+- `normalizeJsonRule` 等同名函数暂不合并：当前各处对 JSON body 检测、裸路径规范化和上游阶段的约束不同，机械合并可能改变语义。
+- 验证边界：静态源码审查；未运行 Gradle、单元测试、CI 或 APK 构建。后续仍按 0974 继续，不启动/取消 CI。
