@@ -170,7 +170,17 @@ class OkHttpSourceRequestClient(
                                 requestBuilder.header("Cookie", mergedCookie)
                             }
                         }
-                        chain.proceed(requestBuilder.build())
+                        val outgoing = requestBuilder.build()
+                        val response = chain.proceed(outgoing)
+                        if (jar is LegadoCookieStoreJar) {
+                            // The pinned upstream network interceptor saves every
+                            // network response, including intermediate redirects.
+                            jar.saveFromResponse(
+                                outgoing.url,
+                                Cookie.parseAll(outgoing.url, response.headers),
+                            )
+                        }
+                        response
                     }
                 }
                 .connectTimeout(connectTimeoutSeconds, TimeUnit.SECONDS)
