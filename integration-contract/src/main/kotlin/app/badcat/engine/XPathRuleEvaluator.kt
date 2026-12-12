@@ -107,6 +107,55 @@ object XPathRuleEvaluator {
     }
 
     /**
+     * Mirror pinned AnalyzeByXPath.getString: scalar XPath splits only && and ||.
+     * %% remains part of the single XPath expression; it is reserved for
+     * getStringList/getElements. Empty selections become an empty string.
+     */
+    fun evaluateSourceRuleString(
+        document: SourceDocument,
+        expression: String,
+    ): EngineResult<String?> = try {
+        val context = parseSourceDocument(document)
+        EngineResult.Success(evaluateScalarGetString(context, expression))
+    } catch (error: Exception) {
+        EngineResult.Failure(
+            EngineErrorCode.PARSE,
+            "XPath scalar string evaluation failed: ${error.message ?: error::class.java.simpleName}",
+            error,
+        )
+    }
+
+    private fun evaluateScalarGetString(context: Any, expression: String): String {
+        val split = splitScalarGetStringExpression(expression)
+        if (split.operator == null) {
+            return selectNodes(context, expression).joinToString("\n") { it.asString() }
+        }
+        val values = ArrayList<String>()
+        for (branch in split.rules) {
+            val value = evaluateScalarGetString(context, branch)
+            if (value.isNotEmpty()) {
+                values += value
+                if (split.operator == "||") break
+            }
+        }
+        return values.joinToString("\n")
+    }
+
+    /** AnalyzeByXPath.getString intentionally excludes the getStringList %% operator. */
+    private fun splitScalarGetStringExpression(expression: String): RuleExpressionParts {
+        val andParts = RuleExpressionTokenizer.splitTopLevel(expression, "&&")
+        val orParts = RuleExpressionTokenizer.splitTopLevel(expression, "||")
+        val andIndex = andParts.takeIf { it.size > 1 }?.first()?.length ?: Int.MAX_VALUE
+        val orIndex = orParts.takeIf { it.size > 1 }?.first()?.length ?: Int.MAX_VALUE
+        return when {
+            andIndex == Int.MAX_VALUE && orIndex == Int.MAX_VALUE ->
+                RuleExpressionParts(null, listOf(expression.trim()))
+            andIndex <= orIndex -> RuleExpressionParts("&&", andParts)
+            else -> RuleExpressionParts("||", orParts)
+        }
+    }
+
+    /**
      * Compatibility adapter for existing string-only callers. It preserves
      * the historical Element outer-HTML and scalar asString() output while
      * exposing evaluateNodes() for type-preserving collection consumers.
