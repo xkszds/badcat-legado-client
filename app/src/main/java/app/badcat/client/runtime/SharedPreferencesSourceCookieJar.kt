@@ -31,7 +31,7 @@ class SharedPreferencesSourceCookieJar @Suppress("UNUSED_PARAMETER") constructor
         migrateLegacySourceCookiesOnce()
     }
 
-    override fun saveFromResponse(url: HttpUrl, cookies: List<Cookie>) {
+    override fun saveLegadoResponse(url: HttpUrl, cookies: List<Cookie>) {
         if (cookies.isEmpty()) return
         val domain = legadoCookieDomainKey(url)
         synchronized(lockFor(domain)) {
