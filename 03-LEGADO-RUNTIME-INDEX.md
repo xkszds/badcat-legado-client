@@ -18,12 +18,39 @@
 
 ## 历史记录
 
-- 第三类登记范围：0001–1004。
+- 第三类登记范围：0001–1005。
 - 历史记录混合包含 Actions 运行、代码提交、测试和审计任务；纳入序号不是 Actions 次数，也不是通过数量。已取消的 Actions 运行不列入必读摘要。
 - 原四册逐条历史文件已删除，当前只保留简表；Git 历史仍保留删除前版本。
 
-## 当前最新登记：1004
+## 当前最新登记：1005
 
+- **1005（AnalyzeRule combined branch mode inheritance）：** pinned AnalyzeRule 在外层 SourceRule 决定 mode，inner `&&/||/%%` branch 由同一引擎解释。修正静态 dispatcher 对 branch 再调用 `parseSingle()` 导致 CSS `/`、`# 第三类 Legado Runtime 总索引
+
+> 本文件只负责第三类范围、当前状态和任务入口。历史 CI 的用途与简要范围见 [03-LEGADO-CI-SUMMARY.md](03-LEGADO-CI-SUMMARY.md)；不再维护逐条 CI 历史分册。
+
+## 第三类范围与作用
+
+第三类用于补齐 Legado 核心运行时，并确保坏坏猫接入时不丢失上游行为。范围包括：
+
+1. 官方模型、BookSource/Book/BookChapter/ReadConfig 与无损导入导出。
+2. AnalyzeRule / AnalyzeUrl、CSS、XPath、JSONPath、正则、变量、替换和集合/标量规则。
+3. Rhino、java.*、BaseSource、jsLib/mainJs、JS bridge、隔离、取消和执行限制。
+4. HTTP/URL、headers、Cookie、登录会话、TLS、重试和超时。
+5. 搜索、分页、详情、目录、章节 URL、正文、换源和上下章。
+6. WebView/Android 宿主、API 兼容、缓存、持久化和 Badcat 集成。
+7. 契约/单元/集成/Instrumentation 测试、固定上游校验和真实书源分阶段验证。
+
+**作用：** 以固定 Legado 上游为基准，识别缺失语义、建立可复现测试、区分应用缺陷与站点/网络故障，并避免重复实现或误报通过。
+
+## 历史记录
+
+- 第三类登记范围：0001–1005。
+- 历史记录混合包含 Actions 运行、代码提交、测试和审计任务；纳入序号不是 Actions 次数，也不是通过数量。已取消的 Actions 运行不列入必读摘要。
+- 原四册逐条历史文件已删除，当前只保留简表；Git 历史仍保留删除前版本。
+
+## 当前最新登记：1005
+
+ branch 误切 XPath/JSONPath，以及 XPath inner `@XPath:` 被剥前缀；新增 scalar/collection/getElement 回归源码，dispatcher 测试80项，未执行。0987 fail-closed 复核：输入/配置校验、便捷 API 限制、第三阶段 JS/WebJS/mainJs/变量 host、后续 service 边界仍分类有效；本次确认一个真实第二阶段 branch-mode gap 并修正。下一步核对 `@CSS:` 显式前缀在 scalar 与 object/collection 路径的语义差异。
 - **1004（AnalyzeUrl isTest 异常与负 callTime）：** 对照 pinned AnalyzeUrl.executeStrRequest / StrResponse，普通文本请求与 bodyJs 异常在 isTest=true 时转为合成 HTTP 200/OK StrResponse，callTime 按 SocketTimeout -2、UnknownHost -3、Connect -4、Socket -5、SSL -6、InterruptedIOException timeout -1/其他 -7 映射；type/hex 与 URL 初始化/URL js 阶段不在 catch 内；OkHttp URL/header/proxy 请求构造位于 try 内。当前 gateway 新增默认关闭的 isTest 适配，普通文本请求构造/transport/bodyJs 异常生成 SourceHttpResponse 错误投影；默认模式仍保留 EngineResult.Failure，type 路径不转换；SourceRequestFactory 为 in-try request setup failure 保留 cause 供 test-mode 映射；type-null data URI 仍按普通文本请求限流后映射 -7；错误响应以 AnalyzeUrl.url 原始值构造，url 由 OkHttp Request.Builder canonicalize，不取编码后的 request URL/redirect final URL。新增3项 gateway 测试源码，29项总数，未执行。
 - **1003（AnalyzeUrl StrResponse.callTime）：** SourceHttpResponse 新增 callTime；普通文本在限流后开始计时，覆盖 transport/body 消费和 bodyJs，type/hex response 固定0。确定性测试验证7ms transport+13ms bodyJs=20ms及type 99→0；SourceHttpGatewayTest 26项，未执行。raw OkHttp Response 完整对象仍留后续宿主 ABI 接线，不暴露已关闭 body。
 - **1002（AnalyzeUrl XML prolog / bodyJs / StrResponse metadata）：** 固定上游 XML prolog 缺失时前置 declaration 并跳过 bodyJs；已有 declaration/非 XML 才执行 bodyJs，null 按 toString() 变为字符串 null；type response 提前返回。当前 gateway 分支顺序一致，response.copy 仅替换 body 并保留 HTTP metadata/bodyBytes。新增 gateway 回归源码，SourceHttpGatewayTest 25项，未执行；无生产差异。
@@ -170,7 +197,7 @@
 - **最新实现 0922：** type 非空时执行 raw-byte lowercase-hex 响应，忽略 WebView/webJs/bodyJs 和响应 charset 解码，但保留 URL-option js；普通文本响应保持解码并额外保留原始 bytes。base64 data URI 在 transport 内联解码，按固定上游完整解码，不设本地 8 MiB 限制，不发起 HTTP 请求。新增 resolver/gateway/OkHttp 测试源码 3/1/3 项，累计 36/19/19，未执行 Gradle/单测/CI。
 - **最新审计 0921：** 对照固定上游 AnalyzeRule.getString 的最终返回路径，补齐普通 scalar 链末尾 HTML4 unescape 与 scalar URL 在 URL 解析前单次 unescape；initial payload URL 分支避免重复解码。新增 3 项回归测试源码，未执行 Gradle/单测/CI。
 
-- **1004 已完成静态上游对照、适配与回归源码登记。** 当前测试源码尚未运行。补充复核确认 getInputStreamAwait、getErrResponse/getErrStrResponse、upload、Glide/Media 与 getSource/getTag/put/get/isPost 等未接 API 依赖 BaseSource/Rhino/Android host ABI，留第三阶段；第二阶段下一步转为复核 0987 fail-closed inventory，筛选纯 AnalyzeRule 引擎缺口。
+- **1005 已完成静态上游对照、mode 继承修正与回归源码登记；测试尚未运行。** 1004 已完成静态上游对照、适配与回归源码登记。 当前测试源码尚未运行。补充复核确认 getInputStreamAwait、getErrResponse/getErrStrResponse、upload、Glide/Media 与 getSource/getTag/put/get/isPost 等未接 API 依赖 BaseSource/Rhino/Android host ABI，留第三阶段；第二阶段下一步转为复核 0987 fail-closed inventory，筛选纯 AnalyzeRule 引擎缺口。
 
 ## 最新任务简记
 
