@@ -18,6 +18,8 @@
 
 ## 历史记录
 
+- **1053（AnalyzeRule Regex 资源限制上游一致性）：** 固定上游 `AnalyzeByRegex.getElement/getElements` 与 `AnalyzeRule.replaceRegex` 不限制输入长度、正则长度、`&&` 阶段数、匹配数、捕获组数、替换输出长度或执行时间。本地 SourceRule 专用入口此前套用 8 MiB、2,000 字符、8 阶段、10,000 匹配、64 捕获组和 250 ms 上限，会拒绝上游可执行的书源。现 `evaluateSourceRuleRows`、`evaluateSourceRuleElementRow` 与 `replaceSourceRule` 按上游直接执行；通用非 SourceRule helper 与净化 URL matcher 仍保留独立限制。新增超限输入/表达式/阶段/匹配/捕获组/替换输出回归源码。**风险：** 恢复上游行为会重新暴露灾难性回溯、长时间占用 CPU 与大结果集内存耗尽风险；这是明确的兼容性取舍。生产提交 `142a56093883f8fae8d771e9417f595dea5f1534`、`17b8301c32ec2bc1748ec86f78b952c13e2fee0a`；测试提交 `20e9aae3b46f3cd038fdd427fccf7d3ac7908705`、`323b7daecac487d425de989cb40e4b18220d51d1`。固定上游源码与 GitHub diff 回读完成；未运行 Gradle/测试/CI，不能视为验证通过。
+
 - **1052（AnalyzeRule Regex 多段无匹配短路）：** 固定上游 `AnalyzeByRegex.getElement/getElements` 在每一段 `&&` 执行前先检查 `matcher.find()`；中间阶段没有匹配时立即返回 null/空集合，不会把空字符串传给下一段继续匹配。本地 `evaluate`、`evaluateScalar`、`evaluateRowsWithStages` 和 `evaluateSourceRuleElementRow` 此前在中间阶段无匹配时仍继续下一段；当第一段无匹配而下一段能匹配空输入时，会凭空生成结果。现四条执行路径均在中间阶段匹配数为 0 时按各自上游结果形状短路；新增回归源码覆盖普通 collection、scalar、capture rows、SourceRule rows 和 SourceRule element row。生产提交 `1f0e6a30bca2087786a812a0a22134582da96f31`；测试提交 `360455a4b6363699f259d1809f3e77b39fb08c75`。固定上游源码对照与 GitHub diff 回读完成；未运行 Gradle/测试/CI，不能视为验证通过。
 
 - **1051（AnalyzeUrl enabledCookieJar nullable 语义）：** 固定上游 `AnalyzeUrl` 初始化 `enabledCookieJar = source?.enabledCookieJar == true`；只有严格为 `true` 才启用 CookieStore，`false`、显式 `null` 或无 source 都禁用。本地 `SourceRequestFactory` 原先使用 `source.enabledCookieJar != false`，会把显式 `null` 错误当作启用。现改为 `== true`，新增 `null` 回归测试；已有 true 默认和 false 测试共同覆盖三态。生产提交 `51f8847d5f1a4871a61aebee511dba2c1b7279ca`；测试提交 `5a09c34c0fc3e438515f9990f28a136029cac8dd`。固定上游源码对照和 GitHub 回读完成；未运行 Gradle/测试/CI，不能视为验证通过。
@@ -32,15 +34,15 @@
 
 - **1043（AnalyzeRule `@put` 非 primitive JSON 值投影）：** 对齐固定上游 `StringJsonDeserializer`；本地 parser 现保留数组/对象的紧凑 JSON 文本，新增数组、primitive、null 回归源码。仅源码回读，未运行测试/CI。
 
-- **1042（BaseSource 登录头同站门禁与 URL-option 覆盖顺序）：** 已实现原始 mUrl 同站判断、relative/baseUrl fallback、registrable-domain fail-open、source/default → login → URL-option 精确键名合并；跨站不自动带 saved login headers，显式 URL-option headers 保留；保留 1041 headerMapF bypass。新增模型/解析器/factory/session 桥接与回归源码。GitHub 回读完成，未运行测试；push 自动触发 Actions 的失败/取消/运行状态见 03-LEGADO-CI-SUMMARY.md。未验收。
+- **1042（BaseSource 登录头同站门禁与 URL-option 覆盖顺序）：** 已实现原始 mUrl 同站判断、relative/baseUrl fallback、registrable-domain fail-open、source/default → login → URL-option 精确键名合并；跨站不自动带 saved login headers，显式 URL-option headers 保留；保留 1041 headerMapF bypass。新增模型/解析器/factory/session 桥接与回归源码；未运行测试，未验收。
 
-- 第三类登记范围：0001–1052。
+- 第三类登记范围：0001–1053。
 - 历史记录混合包含 Actions 运行、代码提交、测试和审计任务；纳入序号不是 Actions 次数，也不是通过数量。已取消的 Actions 运行不列入必读摘要。
 - 原四册逐条历史文件已删除，当前只保留简表；Git 历史仍保留删除前版本。
 
-## 当前最新登记：1050
+## 当前最新登记：1053
 
-- **1050（AnalyzeRule 默认 CSS HTML 解析器上游语义）：** 固定上游 `AnalyzeByJSoup.parse(doc: Any)` 对非 Element/JXNode 的文本输入使用共享 `parseSourceHtml()`；该解析器将 HTML namespace 的标签设为 self-closing，尤其让书源常见的 `<a/>` 立即闭合。本地 CSS payload parser 此前使用默认 Jsoup HTML parser，会忽略非 void 标签的 self-closing 标记，导致 `<a/>tail<a>two</a>` 等旧书源 HTML 的 DOM 结构与上游不同。现 CSS HTML 文本解析改为 pinned `TagSet.Html + Parser.htmlParser().tagSet(tags)`，XML 仍走 XML parser，并保留本地 baseUri；新增 JS 返回 HTML 字符串后进入 CSS scalar/list SourceRule 的回归源码。生产提交 `5e56ccd6eadb0afaa7d9890d8a2f205f9e472f10`、`48b941f8ea10ec543da75fb57f07b7756c25bf60`；测试提交 `ca0522b7f4168bfe471fe45ff6be419c40980a0e`。固定上游源码对照与 GitHub 回读完成；未运行 Gradle/测试/CI，不能视为验证通过。
+- **1053（AnalyzeRule Regex 资源限制上游一致性）：** 固定上游 `AnalyzeByRegex.getElement/getElements` 与 `AnalyzeRule.replaceRegex` 不限制输入长度、正则长度、`&&` 阶段数、匹配数、捕获组数、替换输出长度或执行时间。本地 SourceRule 专用入口此前套用 8 MiB、2,000 字符、8 阶段、10,000 匹配、64 捕获组和 250 ms 上限，会拒绝上游可执行的书源。现 `evaluateSourceRuleRows`、`evaluateSourceRuleElementRow` 与 `replaceSourceRule` 按上游直接执行；通用非 SourceRule helper 与净化 URL matcher 仍保留独立限制。新增超限输入/表达式/阶段/匹配/捕获组/替换输出回归源码。**风险：** 恢复上游行为会重新暴露灾难性回溯、长时间占用 CPU 与大结果集内存耗尽风险；这是明确的兼容性取舍。生产提交 `142a56093883f8fae8d771e9417f595dea5f1534`、`17b8301c32ec2bc1748ec86f78b952c13e2fee0a`；测试提交 `20e9aae3b46f3cd038fdd427fccf7d3ac7908705`、`323b7daecac487d425de989cb40e4b18220d51d1`。固定上游源码与 GitHub diff 回读完成；未运行 Gradle/测试/CI，不能视为验证通过。
 
 ## 上一项登记：1049
 
@@ -98,7 +100,7 @@
 - **1017（scalar URL replacement/unescape order）：** Nested `getString` defaults `isUrl=false, unescape=true`; outer SourceRule replacement runs after mode evaluation, then outer final HTML4 unescape, then blank→baseUrl fallback or redirect-relative URL resolution. Current preparer/dispatcher/URL adapter match; added1 ordering regression; dispatcher95 tests,未执行。
 
 ## 下一步（第二阶段 AnalyzeRule / AnalyzeUrl）
-1044 已修正 `$0` 独立参数计数，避免 NativeObject 快捷分支误走 property lookup；1043 已修复可达的 `@put` 数组值投影。3fd67f2 dispatcher 分支修复已静态复核但尚无编译验证。继续按固定上游审计剩余 SourceRule 参数与 AnalyzeUrl 差异，不重复实现已覆盖项。不得手动 dispatch/cancel CI。
+1053 已修正 SourceRule Regex 的本地资源上限；1052 修复多段无匹配短路；1051 修正 CookieJar nullable 语义；1050 对齐 CSS HTML parser。3fd67f2 dispatcher 分支修复仍无编译验证。继续审计第二阶段剩余 SourceRule/AnalyzeUrl 差异，不重复 1047–1053；不得手动 dispatch/cancel CI。
 
 ## 第三类范围与作用
 
