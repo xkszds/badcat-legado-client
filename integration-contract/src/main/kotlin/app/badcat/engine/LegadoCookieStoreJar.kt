@@ -29,7 +29,7 @@ internal fun mergeLegadoCookieHeaders(
     listOfNotNull(requestCookie, storedCookie).forEach { header ->
         header.split(';').forEach pairLoop@{ pair ->
             val separator = pair.indexOf('=')
-            if (separator <= 0) return@pairLoop
+            if (separator < 0) return@pairLoop
             val name = pair.substring(0, separator).trim()
             val value = pair.substring(separator + 1).trim()
             if (value.isNotBlank() || value == "null") {
