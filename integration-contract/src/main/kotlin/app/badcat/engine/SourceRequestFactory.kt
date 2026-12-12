@@ -229,7 +229,7 @@ object SourceRequestFactory {
                 method = normalizedMethod,
                 headers = merged,
                 body = preparedBody,
-                useCookieJar = source.enabledCookieJar != false,
+                useCookieJar = source.enabledCookieJar == true,
                 timeoutMillis = timeoutMillis,
                 followRedirects = followRedirects,
                 retryCount = retryCount,
