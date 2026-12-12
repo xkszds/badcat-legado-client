@@ -81,10 +81,13 @@ object LegadoInitialPayloadEvaluator {
         val initial = document.initialPayload ?: return unsupported(
             "SourceDocument has no explicitly classified initial payload",
         )
-        val first = context.sourceRuleParserSession.splitSourceRule(
+        val first = (context?.sourceRuleParserSession?.splitSourceRule(
             sourceRule,
             contentIsJson = contentIsJson,
-        ).firstOrNull() ?: return EngineResult.Success("")
+        ) ?: LegadoSourceRuleParser.splitSourceRule(
+            sourceRule,
+            contentIsJson = contentIsJson,
+        )).firstOrNull() ?: return EngineResult.Success("")
 
         return when (initial) {
             is LegadoInitialPayload.LinkedTreeMapPayload -> {
@@ -123,10 +126,13 @@ object LegadoInitialPayloadEvaluator {
         val initial = document.initialPayload ?: return unsupported(
             "SourceDocument has no explicitly classified initial payload",
         )
-        val first = context.sourceRuleParserSession.splitSourceRule(
+        val first = (context?.sourceRuleParserSession?.splitSourceRule(
             sourceRule,
             contentIsJson = contentIsJson,
-        ).firstOrNull() ?: return EngineResult.Success(null)
+        ) ?: LegadoSourceRuleParser.splitSourceRule(
+            sourceRule,
+            contentIsJson = contentIsJson,
+        )).firstOrNull() ?: return EngineResult.Success(null)
 
         val result: Any? = when (initial) {
             is LegadoInitialPayload.LinkedTreeMapPayload -> initial.value[first.rawRule]
