@@ -68,6 +68,9 @@ object LegadoUrlResolver {
             } else {
                 // Build a URI-safe query for the reference resolver, but retain the raw
                 // query for AnalyzeUrl's URL-option js stage and the later request encoder.
+                // This first pass only makes the intermediate URL URI-safe. AnalyzeUrl
+                // runs URL-option js before its real query/form encoding, so an
+                // unsupported charset must not fail until the post-script encoder runs.
                 expanded = encodeQueryForUri(expanded, options?.string("charset"))
                 resolvedText = LegadoAnalyzeUrlAddressResolver.getAbsoluteUrl(normalizedBaseUrl, expanded)
                 urlForScript = restoreRawQueryForScript(resolvedText, referenceForScript)
@@ -107,12 +110,6 @@ object LegadoUrlResolver {
                 throw UnsupportedOperationException(
                     "URL options webJs and webView require the Legado WebView runtime",
                 )
-            }
-            if (type == null && !charset.isNullOrEmpty() && charset != "escape") {
-                // AnalyzeUrl charset configures query/form parameter encoding only.
-                // ResponseBody.text() still uses HTTP/meta/EncodingDetect fallback;
-                // the exact lowercase "escape" sentinel is valid for request encoding.
-                java.nio.charset.Charset.forName(charset)
             }
 
             EngineResult.Success(
@@ -228,7 +225,14 @@ object LegadoUrlResolver {
         val queryAt = rule.indexOf('?')
         if (queryAt < 0 || queryAt >= fragmentAt) return rule
         val query = rule.substring(queryAt + 1, fragmentAt)
-        val encoded = LegadoUrlParameterEncoder.encodeQuery(query, charsetName)
+        val encoded = runCatching {
+            LegadoUrlParameterEncoder.encodeQuery(query, charsetName)
+        }.getOrElse {
+            // Keep URL resolution available to URL-option js. The request factory
+            // applies the configured charset after js and reports errors only if
+            // the resulting request still needs parameter encoding.
+            LegadoUrlParameterEncoder.encodeQuery(query, null)
+        }
         return rule.substring(0, queryAt) +
             if (encoded.isEmpty()) rule.substring(fragmentAt) else "?$encoded" + rule.substring(fragmentAt)
     }
