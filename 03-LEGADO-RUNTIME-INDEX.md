@@ -24,7 +24,7 @@
 
 ## 当前最新登记：1009
 
-- **1009（AnalyzeByJsonPath outer-only `@Json:` mode）：** 外层 SourceRule 消费 `@Json:`；inner JSONPath combination branch 原样传给 `ctx.read`，不重新剥前缀。新增 SourceRule 专用 raw-branch scalar/collection/typed pipeline API，通用 JSONPath API 保持独立；dispatcher 测试源码83项，未执行。
+- **1009（AnalyzeByJsonPath outer-only `@Json:` mode）：** 外层 SourceRule 消费 `@Json:`；inner JSONPath combination branch 原样传给 `ctx.read`，不重新剥前缀。新增 SourceRule 专用 raw-branch scalar/collection/typed pipeline API，通用 JSONPath API 保持独立；覆盖 explicit `@Json:` 与 `contentIsJson=true` 外层 JSON mode；dispatcher 测试源码83项，未执行。
 - **1008（initial-payload `@@` shortcut）：** NativeObject outer `@@` forces Default before JSON inference, then property lookup; LinkedTreeMap uses the stripped first-rule key directly and bypasses selector dispatch. Current implementation matches pinned upstream; add 2 regression tests, `LegadoInitialPayloadTest` 39项，未执行。
 - **1007（AnalyzeRule `@@` forced default CSS）：** pinned SourceRule 仅外层识别 `@@` 并锁定 Default mode；inner `@@` 是 RuleAnalyzer 根标记清理，不重新建 SourceRule。现有 parser/dispatcher/CSS/typed pipeline 均覆盖，无生产改动；新增1项组合入口回归，dispatcher test 82项，未执行。
 - **1006（AnalyzeByJSoup outer @CSS prefix semantics）：** `@CSS:` 只由外层 SourceRule 构造识别；scalar 与 collection/object `getElements` 的 inner branch 不把裸 `@CSS:` 重新当作模式声明。外层前缀剥离一次并作用于全部组合分支；修正 static/context scalar、collection 与 getElement 路径，新增 typed object getElements 覆盖。dispatcher 测试源码81项，未执行。此前 collection 会识别 inner `@CSS:` 的假设经 pinned `AnalyzeByJSoup.kt` 复核后撤销。
