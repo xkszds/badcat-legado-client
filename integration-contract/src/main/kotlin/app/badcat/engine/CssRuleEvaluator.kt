@@ -363,13 +363,15 @@ object CssRuleEvaluator {
         // dispatches only rules[0]/rules[1] for these special selector types.
         val rules = value.split(".")
         val type = rules[0]
-        val argument = rules.getOrNull(1).orEmpty()
         return when (type) {
             "children" -> parent.children().toList()
-            "class" -> if (argument.isNotBlank()) parent.getElementsByClass(argument).toList() else emptyList()
-            "tag" -> if (argument.isNotBlank()) parent.getElementsByTag(argument).toList() else emptyList()
-            "id" -> if (argument.isNotBlank()) Collector.collect(Evaluator.Id(argument), parent).toList() else emptyList()
-            "text" -> if (argument.isNotBlank()) parent.getElementsContainingOwnText(argument).toList() else emptyList()
+            // Pinned ElementsSingle directly indexes rules[1] for these legacy
+            // heads. A bare "text"/"class"/"tag"/"id" therefore fails instead
+            // of silently becoming an empty result.
+            "class" -> parent.getElementsByClass(rules[1]).toList()
+            "tag" -> parent.getElementsByTag(rules[1]).toList()
+            "id" -> Collector.collect(Evaluator.Id(rules[1]), parent).toList()
+            "text" -> parent.getElementsContainingOwnText(rules[1]).toList()
             else -> parent.select(value).toList()
         }
     }
