@@ -114,7 +114,9 @@ class SourceHttpGateway(
                 // Some request-construction failures occur inside the pinned
                 // executeStrRequest try block (OkHttp URL/header/proxy setup), while
                 // AnalyzeUrl parsing and URL-option js failures happen before it.
-                if (resolved.type == null && isTest && result.cause != null) {
+                if (resolved.type == null && isTest && result.cause != null &&
+                    result.cause !is AnalyzeUrlParameterEncodingException
+                ) {
                     // Normal text AnalyzeUrl calls enter the per-source limiter before
                     // executeStrRequest's try block, even when Request.Builder later fails.
                     if (!skipRateLimit) {
