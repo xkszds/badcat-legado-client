@@ -2373,13 +2373,13 @@ class LegadoRuleExpressionDispatcherTest {
             ).value,
         )
         assertEquals(
-            listOf("{name=A}"),
+            listOf("""{"name":"A"}"""),
             assertIs<EngineResult.Success<List<String>>>(
                 LegadoRuleExpressionDispatcher.evaluateSourceRule(document, "@Json: $.object"),
             ).value,
         )
         assertEquals(
-            listOf("{name=B}", "null", "2"),
+            listOf("""{"name":"B"}""", "null", "2"),
             assertIs<EngineResult.Success<List<String>>>(
                 LegadoRuleExpressionDispatcher.evaluateSourceRule(document, "@Json: $.items"),
             ).value,
