@@ -93,7 +93,7 @@ interface LegadoSourceRuleContext {
             "Legado @webjs requires an explicitly configured WebView script host",
         )
 
-    /** Decode the upstream WebJS JSON array into native object maps for the next stage. */
+    /** Decode the upstream WebJS JSON array; invalid/non-array JSON yields a null stage result, null entries are retained. */
     fun evaluateWebJavaScriptObjects(
         script: String,
         content: Any?,
