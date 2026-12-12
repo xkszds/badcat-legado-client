@@ -544,9 +544,9 @@ class OkHttpSourceRequestClientTest {
                     val response = if (attempt == 1) {
                         // Upstream retries on status before attempting to consume this
                         // deliberately truncated 503 response body.
-                        "HTTP/1.1 503 Service Unavailable\\r\\nContent-Length: 100\\r\\nConnection: close\\r\\n\\r\\nx"
+                        "HTTP/1.1 503 Service Unavailable\r\nContent-Length: 100\r\nConnection: close\r\n\r\nx"
                     } else {
-                        "HTTP/1.1 200 OK\\r\\nContent-Length: 2\\r\\nConnection: close\\r\\n\\r\\nok"
+                        "HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\nok"
                     }
                     socket.getOutputStream().write(response.toByteArray(StandardCharsets.US_ASCII))
                     socket.getOutputStream().flush()
