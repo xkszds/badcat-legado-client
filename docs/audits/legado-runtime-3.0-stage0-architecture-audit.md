@@ -11457,3 +11457,50 @@ Current Badcat integration branch:
 - Evidence is static GitHub source/caller inspection only. No production/test/Gradle/workflow/dependency/resource/schema/UI changes; no dependency resolution, tests, Layer-1 CI, Layer-2 validation, build, APK, emulator/device, live-source or server execution.
 - Task 026 remains IN PROGRESS; Stage-0 NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; complete pinned Legado compatibility NOT ESTABLISHED.
 - Next: close the source request state matrix including `origin`, `type`, `serverID`, WebView/bodyJs, per-request proxy and DNS, cookie/login header ordering, and rate-limit ownership. Then reconcile typed Host Ports and the single-owner/transaction map. Dependency/native/license/R8 dynamic closure remains separately gated.
+
+
+
+## 24.445 — AnalyzeUrl URL-option metadata, binary type, WebView/bodyJs and nested Ajax dispatch closure (2026-12-12)
+
+### Registration and scope
+
+- Sub-scope: R3-S0-ANALYZEURL-URL-OPTION-METADATA-CLOSURE-20261212, nested under R3-RUNTIME3-STAGE0-CORE-CLOSURE-20261208-026 and the read-only Stage-0 continuation in §24.442–§24.444.
+- Starting branch / HEAD: integration/legado-upstream-runtime / 1bb9decb88fe6861d3e11072ac83beb4433c3ef2.
+- Pinned source: LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a.
+- Allowed writes remain only this audit and docs/required/03-LEGADO-RUNTIME-OVERVIEW.md. Production/test source, Gradle, dependencies, manifest, resources, workflows, schema/database, UI and user data remain read-only.
+- Explicitly excluded: tests, dependency resolution, Layer-1 CI, Layer-2 validation, builds, APK, emulator/device, live-source and server execution. This is a static source/caller audit only.
+
+### Exact source identities
+
+Pinned upstream:
+- AnalyzeUrl.kt: d898c88dfd844d73f06d9396d0b46f39939f7e6c.
+- AnalyzeUrlNetworkOptions.kt: 00011436d0494b5ad1ca51d2835f2553b897e3e2.
+- AddToBookshelfDialog.kt: 65bc221b8eebc6958a01bd11bc1422b9c726f3c4.
+- BookshelfViewModel.kt: 8816dbccd69dd2a78e149f9384935c7ea968ac0c.
+- WebDav.kt: bc416fd5a20dece339a474939ddedee527fa54b6.
+- WebJsExtensions.kt: dd6532396b8f02e37376885aa2c6c1e430af1ad9.
+
+Current integration branch:
+- LegadoUrlResolver.kt: a2106c2647bf92f0cb80f37acf1ed958f77c34e9.
+- SourceRuntime.kt: 49aa8ef230c44796466243877a8b0c5d74a4a847.
+- SourceHttpGateway.kt: 688658236969810861f09ffdb67159d5fd61b66f.
+- SourceRequestFactory.kt: 9e49630b7a008a749f0336eee8bcc9d7c904e7b7.
+- BadcatSourceHttpGatewayFactory.kt: 82dfc5fb781b6f4ebb3d7a43222ecec705004e04.
+- BadcatReadingEngineFactory.kt: 95111a13b6126af0cc19a78c1b5b04cfbc494e17.
+
+### Caller-qualified findings
+
+1. **origin is upstream source-selection metadata, not an HTTP header.** Pinned AnalyzeUrl.UrlOption stores origin and exposes getOrigin(). The pinned AddToBookshelfDialog and BookshelfViewModel parse this option from a book URL and use the value to look up the BookSource before calling WebBook.getBookInfoAwait. In the host resolver, PinnedUrlOption parses origin, but LegadoResolvedUrl does not carry it and SourceHttpRequest has no corresponding field; no equivalent source-selection handoff appears in the inspected Badcat path. Do not map it to a request header. This is a confirmed upstream caller plus a static host integration gap; other callers remain to be inventoried.
+2. **type selects a byte/hex response path.** Pinned AnalyzeUrl.getStrResponseAwait() checks type != null and returns the lowercase hex encoding of getByteArrayAwait() rather than the normal decoded text response. The current host resolver explicitly rejects a nonblank type with UNSUPPORTED_RULE; SourceHttpRequest and SourceHttpResponse have no equivalent type mode. This is an explicit unsupported contract, not a fallback or parity implementation.
+3. **serverID participates in WebDAV authorization lookup.** Pinned AnalyzeUrl parses URL-option serverID into its public serverID property. Pinned WebDav.fromPath(path) calls AnalyzeUrl(path).serverID and uses that ID to construct the WebDAV Authorization. The current host resolver explicitly rejects non-null serverID, and the inspected host request/response contract does not carry it. This is a WebDAV/remote-book caller path, distinct from ordinary HTTP transport; its inclusion in the product/runtime boundary must be tracked explicitly rather than silently treated as a normal request header.
+4. **webView / webJs have a typed host handoff on the ordinary gateway path.** Pinned AnalyzeUrl uses BackstageWebView for GET-like WebView requests and for POST first obtains an HTTP response, then supplies its final URL and HTML to BackstageWebView; webJs, sourceRegex, headers and delay are passed to that host service. Badcat LegadoUrlResolver retains webView, webJs and delay; SourceHttpGateway delegates to a typed LegadoWebViewRequest executor, skips ordinary HTTP for GET-like WebView, and for POST first fetches the HTTP response and passes its final URL/body. This is a static shape match only: it does not prove complete BackstageWebView callback, cookie, resource-capture, navigation, returned-object or lifecycle parity. Existing WebView-specific gaps remain independently tracked in §24.425–§24.440.
+5. **bodyJs is supported by the ordinary gateway but bypassed by nested java.ajax callbacks.** Pinned AnalyzeUrl applies bodyJs after the normal non-WebView string response; it does not apply this branch when using the WebView path. Badcat SourceHttpGateway.execute() follows that same broad non-WebView boundary and transforms the response body after transport. However, both inspected nested java.ajax composition paths (BadcatSourceHttpGatewayFactory and BadcatReadingEngineFactory) call LegadoUrlResolver.resolve → SourceRequestFactory.create → SourceRequestClient.execute directly. LegadoResolvedUrl contains js/bodyJs, but SourceRequestFactory does not execute or reject them and SourceHttpRequest does not carry them. Thus nested java.ajax(urlAndOptions) can silently skip URL js and response bodyJs, even though the ordinary source-rule gateway handles those stages. This extends the caller-specific finding already noted in the prior service-contract audit; it is not a new claim that the ordinary gateway lacks bodyJs.
+6. **request/response object parity remains incomplete.** The host transport exposes a typed SourceHttpRequest/SourceHttpResponse DTO, not the full pinned AnalyzeUrl object and its distinct StrResponse, raw OkHttp Response, byte-array, InputStream and upload paths. The detailed overload/ownership inventory is already recorded in §24.429–§24.430; this checkpoint does not duplicate or close it.
+
+### Disposition and next work
+
+- origin, type and serverID are three different contracts: source selection for adding a book, binary response mode, and WebDAV authorization metadata. They must not be collapsed into one generic HTTP field. Confirmed upstream callers for origin and serverID show these are reachable product workflows, while type changes the AnalyzeUrl response contract.
+- The ordinary WebView/bodyJs gateway has selected source-level parity, but nested Java Ajax bypasses the URL/body script stages. Future implementation must route through a shared non-recursive option-stage executor or fail closed before transport; it must not silently discard these options. This is a Stage-1 design implication only, not authorization to implement it now.
+- No production/test/Gradle/workflow/dependency/resource/schema/database/UI/data files changed. No tests, dependency resolution, Layer-1 CI, Layer-2, build, APK, emulator/device, live-source or server execution occurred.
+- Task 026 remains IN PROGRESS; Stage-0 NOT ACCEPTED; Stage-1 NO-GO; Task 027 BLOCKED; complete pinned Legado compatibility NOT ESTABLISHED.
+- Next: reconcile the complete AnalyzeUrl caller and returned-object graph, including origin source selection, type byte/hex, serverID WebDAV, raw response/byte/input-stream/upload ownership, and nested Ajax script dispatch. Then complete the typed Host Port and single-owner/transaction matrices and the remaining dependency/native/resource/license/reflection/R8 closure before a Stage-0 GO/NO-GO decision.
