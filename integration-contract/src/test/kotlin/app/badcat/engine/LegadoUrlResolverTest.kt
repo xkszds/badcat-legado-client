@@ -443,17 +443,17 @@ class LegadoUrlResolverTest {
     }
 
     @Test
-    fun blankOptionalStringOptionsNormalizeToAbsent() {
+    fun gsonDeserializedStringFieldsPreserveEmptyAndWhitespaceValues() {
         val resolved = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
             LegadoUrlResolver.resolve(
                 "https://example.com/",
                 """/search, {"charset":"","origin":" ","js":"","bodyJs":""}""",
             ),
         ).value
-        assertEquals(null, resolved.charset)
-        assertEquals(null, resolved.origin)
-        assertEquals(null, resolved.js)
-        assertEquals(null, resolved.bodyJs)
+        assertEquals("", resolved.charset)
+        assertEquals(" ", resolved.origin)
+        assertEquals("", resolved.js)
+        assertEquals("", resolved.bodyJs)
     }
 
     @Test
@@ -514,7 +514,7 @@ class LegadoUrlResolverTest {
                 """/search, {"method":"POST","body":"   ","headers":" "}""",
             ),
         ).value
-        assertEquals(null, resolved.body)
+        assertEquals("   ", resolved.body)
         assertEquals(emptyMap(), resolved.headers)
     }
 
@@ -532,14 +532,14 @@ class LegadoUrlResolverTest {
     }
 
     @Test
-    fun blankTypeDoesNotSelectTheRawBytePath() {
+    fun whitespaceTypeStillSelectsTheRawBytePathLikeGsonFieldDeserialization() {
         val resolved = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
             LegadoUrlResolver.resolve(
                 "https://example.com/",
                 """/binary, {"type":"   "}""",
             ),
         ).value
-        assertEquals(null, resolved.type)
+        assertEquals("   ", resolved.type)
     }
 
     @Test
@@ -586,7 +586,7 @@ class LegadoUrlResolverTest {
 
         assertEquals("1.1.1.1, [2001:db8::1]", dnsIp.dnsIp)
         assertEquals("8.8.8.8", alias.dnsIp)
-        assertEquals(null, blank.dnsIp)
+        assertEquals("  ", blank.dnsIp)
     }
 
     @Test
