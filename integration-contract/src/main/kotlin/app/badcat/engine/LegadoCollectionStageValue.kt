@@ -26,7 +26,7 @@ sealed interface LegadoCollectionStageValue {
 
     /** AnalyzeRule.getWebJsResult parses the WebView result as List<Map<String, Any?>>. */
     data class WebJavaScriptObjects(
-        val value: List<Map<String, Any?>>,
+        val value: List<Map<String, Any?>?>?,
     ) : LegadoCollectionStageValue
 
     /**
@@ -113,7 +113,7 @@ sealed interface LegadoCollectionStageValue {
                 is XPathNodes -> stage.value
                 is JsonValues -> stage.value
                 is RegexCaptureRows -> stage.value
-                is WebJavaScriptObjects -> stage.value
+                is WebJavaScriptObjects -> stage.value ?: emptyList<Any?>()
                 is JavaScriptValue -> when (val raw = stage.value) {
                     is List<*> -> raw
                     is Array<*> -> raw.toList()
