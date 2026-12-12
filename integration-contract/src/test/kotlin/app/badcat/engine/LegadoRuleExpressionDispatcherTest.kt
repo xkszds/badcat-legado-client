@@ -3352,4 +3352,56 @@ class LegadoRuleExpressionDispatcherTest {
         assertTrue(malformedFallback.single().contains("/book/one"))
     }
 
+    @Test
+    fun jsNativeListKeepsNullItemsWhileWebJsJsonArrayFallsBackAsRawString() {
+        val document = SourceDocument("https://reader.example/search", "<main/>")
+        val redirect = URL("https://reader.example/search/page")
+        val context = object : SourceRuleContext() {
+            override fun evaluateJavaScriptResult(
+                script: String,
+                content: Any?,
+            ): EngineResult<Any?> = EngineResult.Success(listOf("/book/one", null, 123, true))
+
+            override fun evaluateWebJavaScript(
+                script: String,
+                content: Any?,
+            ): EngineResult<String> = EngineResult.Success("""["/book/one",null,123,true]""")
+        }
+
+        val jsList = assertIs<EngineResult.Success<List<String>>>(
+            LegadoRuleExpressionDispatcher.evaluateSourceRuleUrls(
+                document = document,
+                sourceRule = "@js:fetchBooks",
+                redirectUrl = redirect,
+                context = context,
+            ),
+        ).value
+        assertEquals(
+            listOf(
+                "https://reader.example/book/one",
+                "https://reader.example/search/null",
+                "https://reader.example/search/123",
+                "https://reader.example/search/true",
+            ),
+            jsList,
+        )
+
+        val webJsRawFallback = assertIs<EngineResult.Success<List<String>>>(
+            LegadoRuleExpressionDispatcher.evaluateSourceRuleUrls(
+                document = document,
+                sourceRule = "@webjs:fetchBooks",
+                redirectUrl = redirect,
+                context = context,
+            ),
+        ).value
+        assertEquals(1, webJsRawFallback.size)
+        assertTrue(
+            webJsRawFallback.single().contains("/book/one") &&
+                webJsRawFallback.single().contains("null") &&
+                webJsRawFallback.single().contains("123") &&
+                webJsRawFallback.single().contains("true"),
+            "JS native List preserves null items; WebJS Gson string-array decoding rejects null and falls back to raw JSON",
+        )
+    }
+
 }
