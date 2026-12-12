@@ -318,18 +318,20 @@ class SourceRequestFactoryTest {
     }
 
     @Test
-    fun ignoresMalformedButRejectsNullSourceHeaderValues() {
+    fun ignoresMalformedSourceHeadersAndStringifiesNullValuesLikeAnalyzeUrl() {
         val malformed = SourceRequestFactory.create(
             source = source("not-json"),
             url = "https://reader.example/",
         )
         val nullValue = SourceRequestFactory.create(
-            source = source("""{"User-Agent":null}"""),
+            source = source("""{"User-Agent":null,"X-Null":null}"""),
             url = "https://reader.example/",
         )
 
         assertIs<EngineResult.Success<SourceHttpRequest>>(malformed)
-        assertIs<EngineResult.Failure>(nullValue)
+        val request = assertIs<EngineResult.Success<SourceHttpRequest>>(nullValue).value
+        assertEquals("null", request.headers["User-Agent"])
+        assertEquals("null", request.headers["X-Null"])
     }
 
     @Test
