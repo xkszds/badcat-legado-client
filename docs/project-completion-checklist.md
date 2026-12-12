@@ -4,6 +4,12 @@
 
 ## 快速状态摘要（每次先读本节；历史记录按需打开）
 
+## 2026-12-12 第二阶段 AnalyzeByRegex SourceRule `&&` stage split semantics correction（0959）
+
+- **0959（AnalyzeByRegex SourceRule `&&` stage split semantics correction）：** 重新逐行核对固定上游 `AnalyzeRule.getElement/getElementsRaw/getElements`：Regex 分支明确调用 `rule.splitNotBlank("&&")`，再将 stages 交给 `AnalyzeByRegex.getElement/getElements`；因此前导、尾随和纯空白 stage 均会被丢弃，全部为空时本地返回 typed `UNSUPPORTED_RULE`，避免上游空数组索引异常。此前 0954 将其误记为字面 `split("&&")` 且保留空 pattern，结论错误；本次以 0959 更正并覆盖旧结论。本地 `evaluateSourceRuleRows` 与 `evaluateSourceRuleElementRow` 已按 trim + filter-not-blank 对齐，generic convenience API 保持独立限制；新增前导/尾随/重复空 stage、scalar 和全空规则回归测试源码。未运行 Gradle/单测/CI，不能视为通过。
+- **验证边界：** 已核对固定上游源码并修改实现/测试源码；未运行 Gradle/单测/CI/APK。未启动/取消 CI，未修改 workflow，未使用服务器；原版 APK/数据只读。
+
+
 - **第一阶段（官方上游模型与无损序列化）：已正式验收通过。** Run #32 attempt 2（Actions ID `48662230003`，SHA `20d20e29afc6af4f02b56c44b626ce83705cb668`）完整成功；artifact XML 核验集成契约 524/524、Room JVM 15/15、Android Room Instrumentation 65/65，均 0 failures/errors/skipped；固定 Rhino artifact/扩展源码校验、KSP/schema export、Instrumentation 编译成功，生成 `LegadoCoreDatabase/1.json`。Run #31 也在前一修复 SHA `8b4d32b` 通过；Run #32 证明后续嵌套 ReadConfig typed/raw 同步修复也通过。
 
 - 当前主线：补齐 Legado 核心，严格按六阶段顺序推进；当前为第 2 阶段 AnalyzeRule / AnalyzeUrl。第三类登记至 0958（0601–0958 共 358 条）。0921 补齐 scalar HTML entity unescape；0922 补齐 AnalyzeUrl type 二进制响应、原始 response bytes 保留与 base64 data URI 内联解码；0923 修正 type+HEAD 请求方法；0924 补齐 dnsIp/resolveIp 的 IPv4/IPv6 literal 列表与主机限定 DNS；0925 消费书源专用 proxy header；0926 实现 HTTP/SOCKS4/SOCKS5 proxy config、HTTP 407 Basic 与 SOCKS5 RFC1929 认证、proxy+dnsIp 互斥；0933 对齐上游 SSL downgrade/trust-all TLS、Cookie domain-global/session/persistent/explicit-header merge、CookieJar marker、redirect response cookie capture、4096 字符裁剪、CookieStore set/replace/remove 语义和 proxy client 跨 source 缓存，并迁移旧 source-scoped cookie 偏好；0934 修正 redirect 两开关耦合、proxy cache key 与 CookieJar 读取/保存门禁残留；0935 补齐非 URL source-key CookieStore namespace；0936 对齐 XML response prolog/bodyJs 分支；0937 对齐默认 HTTP headers 与 User-Agent null sentinel；0938 接入 AppConfig.userAgent 持久化和上游默认值；0940 对齐响应 BOM/HTTP charset/HTML meta/ICU 检测顺序；0941 修正 `escape` 与空 charset 的 factory 校验；0942 以固定上游 ICU detector 替换 Android ICU 近似实现，并确认 encodedQuery/encodedForm safe set 一致。新增 Cookie/TLS/transport/app 回归测试源码；第二阶段测试源码均未执行。第二阶段所有测试源码仍未执行，不能视为通过；生产 Rhino/WebView/BaseSource 仍按阶段门禁延后。
