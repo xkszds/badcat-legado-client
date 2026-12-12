@@ -20,19 +20,11 @@
 - **回归源码：** 新增 gzip 协商/解压/bytes/header、raw-deflate 解压，以及 Range 请求不协商/不解压 3 项 transport 测试。Brotli 分支实现已接入但尚无本地 encoder fixture；全部测试未执行。
 - **验证边界：** 固定上游 `DecompressInterceptor.kt` 与 `gradle/libs.versions.toml` 对照；GitHub 提交及回读；未运行 Gradle/单测/CI/APK，未手动启动或取消 CI，未修改 workflow，未使用服务器；原版 APK/数据只读。
 
-## 2026-12-12 第二阶段 AnalyzeUrl text response charset fallback（0994）
-
-- **固定上游合同：** `OkHttpUtils.ResponseBody.text()` 先移除 UTF-8 BOM；若显式 `encode` 才直接按该编码解码（AnalyzeUrl 不传该参数）；其次使用 HTTP `Content-Type` charset；没有 HTTP charset 时调用 `EncodingDetect.getHtmlEncode()`，该方法先识别 HTML head/meta charset，再使用固定上游 ICU4J `CharsetDetector`，检测失败回退 UTF-8。`UrlOption.charset` 只用于 query/form 参数编码，不是响应文本解码覆盖项。
-- **生产修正：** `BadcatSourceHttpGatewayFactory` 默认构造 `OkHttpSourceRequestClient` 时注入仓库内固定上游版本的 ICU4J `CharsetDetector`，补齐无 HTTP charset 且无 HTML meta charset 时的真实 Android 默认路径。此前 decoder 虽有 detector 注入点，但默认 Gateway 未提供 detector，导致该场景退化 UTF-8。
-- **回归源码：** `LegadoResponseTextDecoderTest` 增加 meta 优先于 ICU、大小写 head fallback、ICU 空结果回退 UTF-8 3 项测试源码。未执行 Gradle/单测/CI。
-- **字节边界：** `OkHttpSourceRequestClient.readResponse` 仍单独保存读取到的 `bytes` 为 `SourceHttpResponse.bodyBytes`；文本解码只生成 `body` 字符串，不覆盖该字段。这里的 bytes 与上游 `ResponseBody.bytes()` 一样，处于 HTTP 解压层之后，并非压缩 wire bytes。
-- **待审计：** pinned upstream `DecompressInterceptor` 显式协商 gzip/deflate/br 并解压；当前本地 transport 是否完整覆盖 Brotli/显式 Accept-Encoding 等分支仍需后续单独核对，不在本登记中宣称完成。
-- **验证边界：** 固定上游 `OkHttpUtils.kt`、`EncodingDetect.kt` 对照；GitHub 提交及回读；未运行 Gradle/单测/CI/APK，未启动/取消 CI，未修改 workflow，未使用服务器；原版 APK/数据只读。
-
 ## 2026-12-12 第二阶段 AnalyzeUrl text response charset / transparent gzip（0994）
 
 - **上游合同：** 固定上游 `ResponseBody.text()` 顺序为 remove UTF-8 BOM（`bytes.size > 3`）、HTTP Content-Type charset、`EncodingDetect.getHtmlEncode`、最后 `Charset.forName`；`getHtmlEncode` 先查精确小写 `<head>` 与 `</head>` bytes，未找到完整 pair 才回退大小写不敏感 head regex；`http-equiv` charset substring 原样返回，不 trim、不截断分号后缀；meta parse 异常/无声明时回退 ICU，ICU 空结果再回退 UTF-8。
 - **生产修正：** `LegadoResponseTextDecoder.detectHtmlMetaCharset` 原先直接使用大小写不敏感 regex，且会 trim/strip meta charset suffix；现按 pinned byte-pair-first / regex-fallback 顺序，并保留 raw charset declaration，让下游 `Charset.forName` 按上游处理非法名称。HTTP header charset 仍优先，UrlOption.charset 不参与响应解码。
+- **Android 默认接线：** `BadcatSourceHttpGatewayFactory` 默认创建 `OkHttpSourceRequestClient` 时注入仓库内固定上游 ICU4J `CharsetDetector`，确保无 HTTP charset、无 HTML meta 时真正执行 ICU fallback；此前仅存在可注入参数但默认 Gateway 未传 detector。
 - **回归源码：** 新增 `exactLowercaseHeadBytePairTakesPrecedenceOverEarlierMixedCaseHead` 与 `httpEquivMetaCharsetDeclarationIsPassedToCharsetForNameWithoutSanitizing`；当前 `LegadoResponseTextDecoderTest` 11项（另有主线已有 meta/ICU/case-insensitive/blank-detector 测试），未执行。
 - **透明解压：** 固定上游与本地均使用 OkHttp 5.4.0；BridgeInterceptor 在 body 读取前处理 gzip，`readResponse.bodyBytes` 因而保存解压后的 response-body bytes，而非压缩 wire bytes。新增 `transparentGzipDecodingRetainsTheDecompressedResponseBytes`，当前 `OkHttpSourceRequestClientTest` 48项，验证正文、bytes 与 Content-Encoding 移除，未执行。
 - **安全边界：** 项目既有 8 MiB `maxResponseBytes` 限制作用于 OkHttp 解压后的 body 读取阶段，属于额外 bounded-memory 防护；固定上游 `ResponseBody.bytes()` 无此限制，按 AGENTS 作为独立安全控制保留，不声称与上游完全相同。
