@@ -98,6 +98,17 @@ object LegadoRuleExpressionDispatcher {
                 redirectUrl = redirectUrl,
             )
         }
+        if (context != null) {
+            return evaluateSourceRuleString(
+                document = document,
+                sourceRule = sourceRule,
+                context = context,
+                contentIsJson = contentIsJson,
+                isUrl = true,
+                baseUrl = baseUrl,
+                redirectUrl = redirectUrl,
+            )
+        }
         val values = when (val evaluated = evaluateSourceRule(
             document = document,
             sourceRule = sourceRule,
@@ -164,6 +175,9 @@ object LegadoRuleExpressionDispatcher {
         sourceRule: String,
         context: LegadoSourceRuleContext,
         contentIsJson: Boolean = false,
+        isUrl: Boolean = false,
+        baseUrl: String? = null,
+        redirectUrl: URL? = null,
     ): EngineResult<String> {
         if (document.initialPayload != null) {
             return LegadoInitialPayloadEvaluator.evaluateScalar(
@@ -171,6 +185,9 @@ object LegadoRuleExpressionDispatcher {
                 sourceRule = sourceRule,
                 context = context,
                 contentIsJson = contentIsJson,
+                isUrl = isUrl,
+                baseUrl = baseUrl,
+                redirectUrl = redirectUrl,
             )
         }
         val segments = context.sourceRuleParserSession.splitSourceRuleCacheString(
@@ -228,7 +245,10 @@ object LegadoRuleExpressionDispatcher {
                             )
                         }) {
                             is EngineResult.Failure -> selected
-                            is EngineResult.Success -> EngineResult.Success(selected.value.joinToString("\n"))
+                            is EngineResult.Success -> EngineResult.Success(
+                                if (isUrl) selected.value.firstOrNull().orEmpty()
+                                else selected.value.joinToString("\n"),
+                            )
                         }
                     }
                 }
@@ -251,7 +271,14 @@ object LegadoRuleExpressionDispatcher {
                 value
             }
         }
-        return EngineResult.Success(LegadoAnalyzeRuleUrl.unescapeHtml4(current?.toString().orEmpty()))
+        val finalText = current?.toString().orEmpty()
+        return EngineResult.Success(
+            if (isUrl) {
+                LegadoAnalyzeRuleUrl.resolveStringResult(listOf(finalText), baseUrl, redirectUrl)
+            } else {
+                LegadoAnalyzeRuleUrl.unescapeHtml4(finalText)
+            },
+        )
     }
 
 
