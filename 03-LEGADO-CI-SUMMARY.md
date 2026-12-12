@@ -4,7 +4,7 @@
 
 ## 当前状态
 
-- 第三类登记至1003；当前开发仍处六阶段第2阶段 AnalyzeRule / AnalyzeUrl。1001 已确认 HTTP response body 读取期间具备取消和关闭路径；1002 已核对 XML prolog/bodyJs 分支及 metadata/bodyBytes 保留；1003 补齐普通文本 StrResponse.callTime，第二阶段新增测试源码尚未执行，不视为通过。
+- 第三类登记至1004；当前开发仍处六阶段第2阶段 AnalyzeRule / AnalyzeUrl。1001 已确认 HTTP response body 读取期间具备取消和关闭路径；1002 已核对 XML prolog/bodyJs 分支及 metadata/bodyBytes 保留；1003 补齐普通文本 StrResponse.callTime；1004 补齐 isTest 普通文本异常响应与负 callTime 映射。第二阶段新增测试源码尚未执行，不视为通过。
 
 ## 覆盖范围
 
@@ -18,6 +18,7 @@
 
 ## 重要验证证据
 
+- **1004（AnalyzeUrl isTest / negative callTime）：** 固定上游仅在普通文本 executeStrRequest try-catch 内转换异常；type/hex 与 URL 初始化/URL js 预处理不转换。新增默认关闭的 gateway isTest 映射，覆盖 SocketTimeout -2、UnknownHost -3、Connect -4、Socket -5、SSL -6、InterruptedIOException timeout -1、其他 -7；生成 HTTP 200/OK 合成错误响应。新增3项 SourceHttpGatewayTest 测试源码（当前 29 项），未执行；无新增 Actions 验证。
 - **1003（StrResponse.callTime）：** 普通文本 callTime 在 per-source 限流后开始，覆盖 transport/body consumption 与 bodyJs；type/hex response 固定0。新增确定性时钟测试验证20ms累计与type归零；SourceHttpGatewayTest 26项，未执行。无新增 Actions 验证；raw Response full object 仍为后续宿主 ABI 边界。
 - **1002（XML prolog / bodyJs / response metadata）：** XML declaration 缺失时按上游前置并跳过 bodyJs；已有 declaration/非 XML 才执行 bodyJs；type 仍提前返回。新增测试验证 null→字符串 null、HTTP metadata 与原始 bytes 保留；SourceHttpGatewayTest 25项，未执行。无新增 Actions 验证。
 - **1000（getInputStreamAwait boundary）：** 上游输入流路径为 data URI→ByteArrayInputStream，否则 HTTP response.body.byteStream；与 type/hex StrResponse 分开。本地 SourceHttpGateway 无 InputStream API，bodyBytes 完整物化；type-null string request 仍不放宽 data URI gate。InputStream/image host contract 属 Phase 3 BaseSource 接线，无生产改动。
