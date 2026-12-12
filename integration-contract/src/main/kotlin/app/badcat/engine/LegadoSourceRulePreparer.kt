@@ -97,30 +97,34 @@ interface LegadoSourceRuleContext {
     fun evaluateWebJavaScriptObjects(
         script: String,
         content: Any?,
-    ): EngineResult<List<Map<String, Any?>>> =
+    ): EngineResult<List<Map<String, Any?>?>?> =
         when (val result = evaluateWebJavaScript(script, content)) {
             is EngineResult.Failure -> result
-            is EngineResult.Success -> runCatching {
-                val array = com.google.gson.JsonParser.parseString(result.value).takeIf { it.isJsonArray }
-                    ?: throw IllegalArgumentException("WebJS collection result must be a JSON array")
-                array.asJsonArray.map { element ->
-                    if (!element.isJsonObject) {
-                        throw IllegalArgumentException("WebJS collection entries must be JSON objects")
+            is EngineResult.Success -> {
+                // Upstream getElements uses GSON.fromJsonArray<Map<String, Any?>>(..).getOrNull().
+                // Malformed/non-array results become a null intermediate (and therefore an
+                // empty final collection); null array entries survive until final unwrapping.
+                val decoded = runCatching {
+                    val json = com.google.gson.JsonParser.parseString(result.value)
+                    if (!json.isJsonArray) {
+                        null
+                    } else {
+                        json.asJsonArray.map { element ->
+                            if (element.isJsonNull) {
+                                null
+                            } else {
+                                if (!element.isJsonObject) {
+                                    throw IllegalArgumentException("WebJS collection entry is not an object")
+                                }
+                                @Suppress("UNCHECKED_CAST")
+                                (com.google.gson.Gson().fromJson<Any>(element, Any::class.java) as? Map<String, Any?>)
+                                    ?: throw IllegalArgumentException("WebJS collection entry is not an object")
+                            }
+                        }
                     }
-                    @Suppress("UNCHECKED_CAST")
-                    (com.google.gson.Gson().fromJson<Any>(element, Any::class.java) as? Map<String, Any?>)
-                        ?: throw IllegalArgumentException("WebJS collection entry is not an object")
-                }
-            }.fold(
-                onSuccess = { EngineResult.Success(it) },
-                onFailure = {
-                    EngineResult.Failure(
-                        EngineErrorCode.PARSE,
-                        "Legado WebJS collection result could not be decoded: ${it.message ?: it::class.java.simpleName}",
-                        it,
-                    )
-                },
-            )
+                }.getOrNull()
+                EngineResult.Success(decoded)
+            }
         }
 }
 
