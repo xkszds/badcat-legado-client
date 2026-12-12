@@ -141,6 +141,7 @@ object LegadoRuleExpressionDispatcher {
             document = document,
             sourceRule = sourceRule,
             contentIsJson = contentIsJson,
+            context = context,
         )) {
             is EngineResult.Failure -> return evaluated
             is EngineResult.Success -> evaluated.value
@@ -561,7 +562,7 @@ object LegadoRuleExpressionDispatcher {
         context: LegadoSourceRuleContext,
         contentIsJson: Boolean = false,
     ): EngineResult<List<String>> {
-        val segments = LegadoSourceRuleParser.splitSourceRule(
+        val segments = context.sourceRuleParserSession.splitSourceRule(
             sourceRule,
             allInOne = true,
             contentIsJson = contentIsJson,
