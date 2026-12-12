@@ -775,6 +775,14 @@ class LegadoRuleExpressionDispatcherTest {
         val collection = LegadoRuleExpressionDispatcher.evaluateSourceRuleElements(document, combined)
         assertIs<EngineResult.Failure>(collection)
 
+        val context = SourceRuleContext()
+        assertIs<EngineResult.Failure>(
+            LegadoRuleExpressionDispatcher.evaluateSourceRuleStringList(document, combined, context),
+        )
+        assertIs<EngineResult.Failure>(
+            LegadoRuleExpressionDispatcher.evaluateSourceRuleElements(document, combined, context),
+        )
+
         // An outer @CSS declaration is consumed once and applies to every branch.
         val outerCss = LegadoRuleExpressionDispatcher.evaluateSourceRule(
             document,
@@ -783,6 +791,14 @@ class LegadoRuleExpressionDispatcherTest {
         assertEquals(
             listOf("A1", "A2"),
             assertIs<EngineResult.Success<List<String>>>(outerCss).value,
+        )
+        assertEquals(
+            listOf("A1", "A2"),
+            assertIs<EngineResult.Success<List<String>?>>(
+                LegadoRuleExpressionDispatcher.evaluateSourceRuleStringList(
+                    document, "@CSS: div.missing || ul > li", context,
+                ),
+            ).value,
         )
         val outerCssCollection = LegadoRuleExpressionDispatcher.evaluateSourceRuleElements(
             document,
