@@ -4,13 +4,21 @@
 
 ## 快速状态摘要（每次先读本节；历史记录按需打开）
 
-- 当前主线：第 2 阶段 AnalyzeRule / AnalyzeUrl；第三类登记至 0989（0601–0989 共 389 条）。第一阶段正式验收通过；第二阶段新增源码/测试尚未执行，不能视为通过。0963–0973 的 SourceRule parser/session、nested cache/replacement、scalar/URL-list 完整链仍以当前 main 为准；0974 已核对并统一 initial-payload NativeObject/LinkedTreeMap 快捷路径中的重复首规则解析与 NativeObject prepare/dispatch，并新增4项回归测试源码；0975 已将 dispatcher 内重复的递归组合/错误传播 reducer 收敛到 RuleCombinationEvaluator，保留 leaf-level regex fallback 和 leading-colon 模式；0976 将 SourceRuleResolver 与 SelectorLegadoRuleRuntime 重复的 JSON string-field 投影收敛到 SourceRuleObject.parseStringFields，并确认两种 URL resolver 语义不同而保留分离。新增1项回归测试源码。生产 Rhino/WebView/BaseSource 仍延后至第三阶段。用户已明确停止重复代码审查/去重，当前只推进第二阶段闭环。0980 已固定 AnalyzeUrl URL 中 `{{...}}` 一律按 JavaScript 求值；JSONPath/SourceRule 模板扩展保留在非 URL 规则字段解析阶段。0981 已对齐 collection-root HashMap/@put null/空白语义，并补齐 JS/WebJS callback 异常转 Failure 与取消传播；0982 对齐 WebJS nullable JSON array；0983 修复干净 List identity；0984 核验 Array/NativeArray/NOT_FOUND final unwrap 与上游一致；0985 修正 scalar getElement WebJS malformed/non-object/JSON-null 响应应变为 null 中间值。
+- 当前主线：第 2 阶段 AnalyzeRule / AnalyzeUrl；第三类登记至 0990（0601–0990 共 390 条）。第一阶段正式验收通过；第二阶段新增源码/测试尚未执行，不能视为通过。0963–0973 的 SourceRule parser/session、nested cache/replacement、scalar/URL-list 完整链仍以当前 main 为准；0974 已核对并统一 initial-payload NativeObject/LinkedTreeMap 快捷路径中的重复首规则解析与 NativeObject prepare/dispatch，并新增4项回归测试源码；0975 已将 dispatcher 内重复的递归组合/错误传播 reducer 收敛到 RuleCombinationEvaluator，保留 leaf-level regex fallback 和 leading-colon 模式；0976 将 SourceRuleResolver 与 SelectorLegadoRuleRuntime 重复的 JSON string-field 投影收敛到 SourceRuleObject.parseStringFields，并确认两种 URL resolver 语义不同而保留分离。新增1项回归测试源码。生产 Rhino/WebView/BaseSource 仍延后至第三阶段。用户已明确停止重复代码审查/去重，当前只推进第二阶段闭环。0980 已固定 AnalyzeUrl URL 中 `{{...}}` 一律按 JavaScript 求值；JSONPath/SourceRule 模板扩展保留在非 URL 规则字段解析阶段。0981 已对齐 collection-root HashMap/@put null/空白语义，并补齐 JS/WebJS callback 异常转 Failure 与取消传播；0982 对齐 WebJS nullable JSON array；0983 修复干净 List identity；0984 核验 Array/NativeArray/NOT_FOUND final unwrap 与上游一致；0985 修正 scalar getElement WebJS malformed/non-object/JSON-null 响应应变为 null 中间值。
 
 - 当前主线补充：0971 已核对 nested getString(ruleList) 默认 isUrl=false/unescape=true；nested 结果先自身 HTML4 unescape、保持相对 URL；outer string/URL 再各自完成最终 unescape，outer URL 最后才做 baseUrl/redirectUrl 处理。已修正 KDoc 并新增2项测试源码；未运行 Gradle/单测/CI。
 
 - 当前主线补充：0972 已将 context-enabled outer scalar URL 接入完整 SourceRule 链；Default URL selector 使用 getString0 首项语义，XPath/JSON 保持 getString 合并语义；无 context 的 static URL 路径也按 SourceRule mode 区分首项与合并；nested 仍使用默认非 URL/unescape 行为，outer 最后解码和 URL 归一化。新增4项 dispatcher 测试源码（累计70项），未运行 Gradle/单测/CI。
 
 - 当前主线补充：0973 已将 context-enabled getStringList(isUrl=true) 接入完整多段 SourceRule pipeline，按上游顺序执行 @put、makeUpRule（@get/nested/JS 插值）、selector/JS/WebJS；每段后对 List 每项或标量 String 应用 replacement。最终 String 按换行拆分，最后才按 redirectUrl 绝对化、过滤空结果并按首次出现顺序去重；不做 HTML4 unescape、不回退 baseUrl。无 context static path 和 initial-payload 快捷分支保持独立，collection-root getElements 不调用 makeUpRule/replacement。新增5项 dispatcher 测试源码（累计75项），未运行 Gradle/单测/CI。
+
+## 2026-12-12 第二阶段 AnalyzeUrl CookieStore redirect 生命周期（0990）
+
+- **上游合同：** 固定上游 `AnalyzeUrl.setCookie` 先按 `source.getKey()`/初始最终 URL 域读取 CookieStore，再合并显式 Cookie；`HttpHelper` network interceptor 对每个 exchange 按当前请求 URL 域再次加载 Cookie，存储 Cookie 覆盖请求 header 同名项；只有 CookieJar marker 存在时才保存当前 exchange 的 response cookies。`CookieManager.saveResponse` 在每个 redirect exchange 结束后执行，因此 302 的 Set-Cookie 可供 follow-up exchange 使用。
+- **实现审计：** 当前 main 的 `SourceRequestFactory.cookieStoreKey` 对非 URL source key 透传；transport network interceptor 先 merge synthetic source cookie + explicit header，再 merge 当前 URL-domain cookie，清除内部 tag 防止 source-key cookie 被重复注入；每个 redirect exchange 重新 load URL-domain cookie；marker 仅控制 save，关闭保存时仍加载已有 CookieStore；每个带 marker 的 exchange 保存 Cookie.parseAll 结果。SharedPreferences jar 保留 persistent/session 分层、session 覆盖 persistent、4096 字符裁剪、上游空值/null/key merge/remove 语义。未发现生产代码差异。
+- **回归源码：** 新增 `redirectResponseCookieIsSavedBeforeFollowingSameDomainRedirect`，用同域 302 设置 `sid=from-redirect`，验证第二次请求带上该 Cookie。`OkHttpSourceRequestClientTest` 当前45项，未执行。既有测试覆盖跨域 URL-domain Cookie 不泄漏、显式 source Cookie 保留、synthetic source namespace 与请求域 Cookie 合并、CookieJar marker 行为。
+- **边界：** WebView Android CookieManager 同步/回写属于第三阶段 WebView host；本轮不改原版 APK/data，不运行 Gradle/单测/CI/APK，不启动/取消 CI，不修改 workflow，不使用服务器。
+- **下一步：** 0991 核对 redirect follow-up 的请求头保留/剥离、POST method/body 转换与 HTTPS→HTTP 行为。
 
 ## 2026-12-12 第二阶段 AnalyzeUrl status retry 与 response body 时序（0989）
 
