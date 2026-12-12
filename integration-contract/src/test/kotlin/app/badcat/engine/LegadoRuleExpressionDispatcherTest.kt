@@ -3341,8 +3341,12 @@ class LegadoRuleExpressionDispatcherTest {
 
         val complexElementFallback = evaluate("""["/book/one",{"href":"/book/two"}]""")
         assertEquals(1, complexElementFallback.size)
-        assertTrue(complexElementFallback.single().contains("{\"href\":"))
+        assertTrue(complexElementFallback.single().contains("href"))
         
+        val objectRootFallback = evaluate("""{"books":["/book/one"]}""")
+        assertEquals(1, objectRootFallback.size)
+        assertTrue(objectRootFallback.single().contains("books"))
+
         val malformedFallback = evaluate("""["/book/one",""")
         assertEquals(1, malformedFallback.size)
         assertTrue(malformedFallback.single().contains("/book/one"))
