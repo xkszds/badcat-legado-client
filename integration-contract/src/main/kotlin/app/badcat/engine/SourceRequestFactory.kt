@@ -268,12 +268,20 @@ object SourceRequestFactory {
     }
 
     private fun registrableDomain(value: String): String? {
-        val url = value.toHttpUrlOrNull() ?: return null
-        val host = url.host
+        // Match NetworkUtils.getBaseUrl(): source URLs may append an @js: payload
+        // after the transport host, which must not participate in domain parsing.
+        val jsIndex = value.indexOf("@js:", ignoreCase = true)
+        val urlValue = if (jsIndex >= 0) value.substring(0, jsIndex) else value
+        if (!urlValue.startsWith("http://", ignoreCase = true) &&
+            !urlValue.startsWith("https://", ignoreCase = true)
+        ) return null
+        val host = urlValue.toHttpUrlOrNull()?.host ?: return null
         val isIpv4 = host.matches(Regex("^(?:[0-9]{1,3}\\.){3}[0-9]{1,3}$"))
         if (':' in host || isIpv4) return host
+        // Upstream returns null when the input is itself a public suffix or
+        // cannot be reduced to a registrable domain; the caller then fails open.
         return runCatching {
-            okhttp3.internal.publicsuffix.PublicSuffixDatabase.get().getEffectiveTldPlusOne(host) ?: host
+            okhttp3.internal.publicsuffix.PublicSuffixDatabase.get().getEffectiveTldPlusOne(host)
         }.getOrNull()
     }
 
