@@ -168,7 +168,7 @@
 - **最新实现 0922：** type 非空时执行 raw-byte lowercase-hex 响应，忽略 WebView/webJs/bodyJs 和响应 charset 解码，但保留 URL-option js；普通文本响应保持解码并额外保留原始 bytes。base64 data URI 在 transport 内联解码，按固定上游完整解码，不设本地 8 MiB 限制，不发起 HTTP 请求。新增 resolver/gateway/OkHttp 测试源码 3/1/3 项，累计 36/19/19，未执行 Gradle/单测/CI。
 - **最新审计 0921：** 对照固定上游 AnalyzeRule.getString 的最终返回路径，补齐普通 scalar 链末尾 HTML4 unescape 与 scalar URL 在 URL 解析前单次 unescape；initial payload URL 分支避免重复解码。新增 3 项回归测试源码，未执行 Gradle/单测/CI。
 
-- **当前唯一下一步 1001：** 审计 SourceHttpGateway 与后续 BaseSource/image host 对 HTTP response body 的取消、关闭与流式消费契约，明确 Phase 3 接线所需的最小接口。
+- **当前唯一下一步 1003：** 审计 pinned StrResponse 的 callTime、raw Response 派生 URL/协议/缓存/redirect 元数据与当前 SourceHttpResponse 投影的差异；只补真实缺口，不新增伪 raw Response API。
 
 ## 最新任务简记
 
