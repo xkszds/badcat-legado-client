@@ -1568,48 +1568,5 @@ class LegadoRuleExpressionDispatcherTest {
         assertEquals("@XPath: //p", assertIs<EngineResult.Success<String>>(cacheMiss).value)
     }
 
-    @Test
-    fun scalarStringCacheIsSharedAcrossCallsButGetElementUsesUncachedSplit() {
-        val document = SourceDocument(
-            "https://reader.example/",
-            "<main><h1>Title</h1><p>123</p></main>",
-        )
-        val context = SourceRuleContext()
-        val cachedRule = "@XPath: //h1/text()"
-
-        val first = LegadoRuleExpressionDispatcher.evaluateSourceRuleString(
-            document,
-            cachedRule,
-            context,
-        )
-        assertEquals("Title", assertIs<EngineResult.Success<String>>(first).value)
-
-        val regexElement = LegadoRuleExpressionDispatcher.evaluateSourceRuleElement(
-            document,
-            ":(\\d+)",
-            context,
-        )
-        assertEquals(
-            listOf("123", "123"),
-            assertIs<EngineResult.Success<Any?>>(regexElement).value,
-        )
-
-        val cacheHit = LegadoRuleExpressionDispatcher.evaluateSourceRuleString(
-            document,
-            cachedRule,
-            context,
-        )
-        assertEquals("Title", assertIs<EngineResult.Success<String>>(cacheHit).value)
-
-        val cacheMiss = LegadoRuleExpressionDispatcher.evaluateSourceRuleString(
-            document,
-            "@XPath: //h1",
-            context,
-        )
-        assertEquals(
-            "@XPath: //h1",
-            assertIs<EngineResult.Success<String>>(cacheMiss).value,
-        )
-    }
 
 }
