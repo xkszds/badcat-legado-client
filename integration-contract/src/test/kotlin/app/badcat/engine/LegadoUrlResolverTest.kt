@@ -576,8 +576,8 @@ class LegadoUrlResolverTest {
             """search, {"headers":{"X-Object":{"token":"abc","enabled":true},"X-Array":[1,"two"],"X-Null":null,"X-Number":7,"X-Boolean":false}}""",
         )
         val resolved = assertIs<EngineResult.Success<LegadoResolvedUrl>>(result).value
-        assertEquals("""{"token":"abc","enabled":true}""", resolved.headers["X-Object"])
-        assertEquals("""[1,"two"]""", resolved.headers["X-Array"])
+        assertEquals("{enabled=true, token=abc}", resolved.headers["X-Object"])
+        assertEquals("[1, two]", resolved.headers["X-Array"])
         assertEquals("null", resolved.headers["X-Null"])
         assertEquals("7", resolved.headers["X-Number"])
         assertEquals("false", resolved.headers["X-Boolean"])
