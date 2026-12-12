@@ -164,9 +164,10 @@ class OkHttpSourceRequestClient(
                     val requestBuilder = original.newBuilder()
                         .removeHeader(COOKIE_JAR_HEADER)
                         .tag(LegadoCookieStoreKeyTag::class.java, null)
+                    // AnalyzeUrl.setCookie merges source-key cookies first and explicit headers second.
                     val explicitAndSource = mergeLegadoCookieHeaders(
-                        original.header("Cookie"),
                         syntheticSourceCookie,
+                        original.header("Cookie"),
                     )
                     val mergedCookie = mergeLegadoCookieHeaders(
                         explicitAndSource,
