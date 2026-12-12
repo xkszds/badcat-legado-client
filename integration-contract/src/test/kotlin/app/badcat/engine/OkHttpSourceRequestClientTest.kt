@@ -30,45 +30,32 @@ import kotlin.concurrent.thread
 class OkHttpSourceRequestClientTest {
 
     @Test
-    fun cookieJarStoresAndReturnsMatchingCookies() {
-        val jar = MemorySourceCookieJar()
-        val url = "https://reader.example/path/page".toHttpUrl()
+    fun cookieJarSharesRegistrableDomainAcrossSubdomainsAndPaths() {
+        MemoryLegadoCookieStoreJar.clearForTests()
+        val jar = MemoryLegadoCookieStoreJar()
+        val url = "https://reader.example/private/page".toHttpUrl()
         val cookie = Cookie.Builder()
             .name("sid")
             .value("abc123")
-            .domain("reader.example")
-            .path("/")
-            .build()
-
-        jar.saveFromResponse(url, listOf(cookie))
-
-        assertEquals(listOf(cookie), jar.loadForRequest(url))
-        assertTrue(jar.loadForRequest("https://other.example/".toHttpUrl()).isEmpty())
-    }
-
-    @Test
-    fun cookieJarKeepsPathAndSecureScope() {
-        val jar = MemorySourceCookieJar()
-        val secureUrl = "https://reader.example/private/login".toHttpUrl()
-        val cookie = Cookie.Builder()
-            .name("token")
-            .value("secret")
             .domain("reader.example")
             .path("/private")
             .secure()
             .build()
 
-        jar.saveFromResponse(secureUrl, listOf(cookie))
+        jar.saveFromResponse(url, listOf(cookie))
 
-        assertEquals(listOf(cookie), jar.loadForRequest(secureUrl))
-        assertTrue(jar.loadForRequest("https://reader.example/public".toHttpUrl()).isEmpty())
-        assertTrue(jar.loadForRequest("http://reader.example/private".toHttpUrl()).isEmpty())
+        assertEquals(
+            "sid=abc123",
+            jar.loadCookieHeader("http://cdn.reader.example/public".toHttpUrl()),
+        )
+        assertTrue(jar.loadForRequest(url).isEmpty())
     }
 
     @Test
-    fun separateSourceJarsDoNotShareCookies() {
-        val firstSourceJar = MemorySourceCookieJar()
-        val secondSourceJar = MemorySourceCookieJar()
+    fun separateSourceJarInstancesShareTheSameRegistrableDomainBucket() {
+        MemoryLegadoCookieStoreJar.clearForTests()
+        val firstSourceJar = MemoryLegadoCookieStoreJar()
+        val secondSourceJar = MemoryLegadoCookieStoreJar()
         val url = "https://reader.example/".toHttpUrl()
         val cookie = Cookie.Builder()
             .name("sid")
@@ -78,35 +65,35 @@ class OkHttpSourceRequestClientTest {
 
         firstSourceJar.saveFromResponse(url, listOf(cookie))
 
-        assertEquals(listOf(cookie), firstSourceJar.loadForRequest(url))
-        assertTrue(secondSourceJar.loadForRequest(url).isEmpty())
+        assertEquals("sid=source-one", secondSourceJar.loadCookieHeader(url))
     }
 
     @Test
-    fun cookieJarBoundsStorageWhenSourceEmitsManyDistinctCookies() {
-        val jar = MemorySourceCookieJar()
+    fun cookieJarTrimsStoredHeaderToUpstream4096CharacterLimit() {
+        MemoryLegadoCookieStoreJar.clearForTests()
+        val jar = MemoryLegadoCookieStoreJar()
         val url = "https://reader.example/".toHttpUrl()
-        val cookies = (0..3_100).map { index ->
+        val cookies = (0..80).map { index ->
             Cookie.Builder()
                 .name("cookie_$index")
-                .value("value")
+                .value("v".repeat(100))
                 .domain("reader.example")
                 .build()
         }
 
         jar.saveFromResponse(url, cookies)
 
-        assertTrue(jar.size <= 3_000)
-        assertTrue(jar.loadForRequest(url).size <= 3_000)
+        assertTrue(jar.loadCookieHeader(url).length <= 4_096)
     }
 
     @Test
-    fun cookieJarLimitRemainsEnforcedAcrossConcurrentResponses() {
-        val jar = MemorySourceCookieJar()
+    fun concurrentCookieResponsesRemainReadableAndWithinUpstreamHeaderLimit() {
+        MemoryLegadoCookieStoreJar.clearForTests()
+        val jar = MemoryLegadoCookieStoreJar()
         val url = "https://reader.example/".toHttpUrl()
         val workers = (0 until 8).map { worker ->
             Thread {
-                val cookies = (0 until 500).map { index ->
+                val cookies = (0 until 20).map { index ->
                     Cookie.Builder()
                         .name("cookie_${worker}_$index")
                         .value("value")
@@ -119,8 +106,7 @@ class OkHttpSourceRequestClientTest {
 
         workers.forEach { it.join() }
 
-        assertTrue(jar.size <= 3_000)
-        assertTrue(jar.loadForRequest(url).size <= 3_000)
+        assertTrue(jar.loadCookieHeader(url).length <= 4_096)
     }
 
     @Test
