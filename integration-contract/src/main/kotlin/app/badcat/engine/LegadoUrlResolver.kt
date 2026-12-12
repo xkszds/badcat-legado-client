@@ -88,7 +88,9 @@ object LegadoUrlResolver {
             val timeout = options?.get("timeout")?.let(::requestTimeoutMillis)
             val redirects = options?.get("followRedirects")?.let(::booleanOption)
             // Legado UrlOption.retry defaults to zero; sources must explicitly opt in to retries.
-            val retry = options?.get("retry")?.takeUnless { it.isJsonNull }?.let(::retryCount) ?: 0
+            val retry = options?.get("retry")
+                ?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isNumber }
+                ?.let(::retryCount) ?: 0
             val charset = options?.string("charset")?.takeIf { it.isNotBlank() }
             // origin/serverID are AnalyzeUrl metadata consumed by higher-level
             // source/WebDAV flows; retain them without turning them into HTTP headers.
@@ -143,7 +145,7 @@ object LegadoUrlResolver {
         }
     }
 
-    private fun parseOptions(raw: String): JsonObject {
+    private fun parseOptions(raw: String): JsonObject? {
         val parsed = runCatching { JsonParser.parseString(raw) }.getOrNull()
         if (parsed != null && parsed.isJsonObject) return parsed.asJsonObject
 
@@ -151,9 +153,12 @@ object LegadoUrlResolver {
         // single-quoted option dictionary: {'method':'POST','body':'q={{key}}'}.
         // Convert only quoted-string delimiters, preserving escaped content,
         // then let Gson validate the resulting JSON structure and value types.
-        val normalized = normalizeSingleQuotedObject(raw)
-        return JsonParser.parseString(normalized).takeIf { it.isJsonObject }?.asJsonObject
-            ?: throw IllegalArgumentException("URL options must be an object")
+        // AnalyzeUrl tries strict Gson, then lenient Gson, and ignores the
+        // options object if both parses fail. Keep the already-separated base URL.
+        val normalized = runCatching { normalizeSingleQuotedObject(raw) }.getOrNull() ?: return null
+        return runCatching {
+            JsonParser.parseString(normalized).takeIf { it.isJsonObject }?.asJsonObject
+        }.getOrNull()
     }
 
     private fun normalizeSingleQuotedObject(raw: String): String {
@@ -260,10 +265,13 @@ object LegadoUrlResolver {
             value.isJsonObject -> value.asJsonObject
             value.isJsonPrimitive && value.asJsonPrimitive.isString -> {
                 if (value.asString.isBlank()) return emptyMap()
-                JsonParser.parseString(value.asString).takeIf { it.isJsonObject }?.asJsonObject
-                    ?: throw IllegalArgumentException("URL option headers string must contain a JSON object")
+                runCatching { JsonParser.parseString(value.asString) }
+                    .getOrNull()
+                    ?.takeIf { it.isJsonObject }
+                    ?.asJsonObject
+                    ?: return emptyMap()
             }
-            else -> throw IllegalArgumentException("URL option headers must be an object or JSON object string")
+            else -> return emptyMap()
         }
         return buildMap {
             objectValue.entrySet().forEach { (name, headerValue) ->
@@ -359,7 +367,9 @@ object LegadoUrlResolver {
 
     /** Mirrors Gson UrlOption Int? parsing; the transport clamps negative retries to zero. */
     private fun retryCount(value: JsonElement): Int {
-        require(value.isJsonPrimitive) { "URL option retry must be an integer" }
+        require(value.isJsonPrimitive && value.asJsonPrimitive.isNumber) {
+            "URL option retry must be numeric"
+        }
         return value.asInt
     }
 
