@@ -46,6 +46,23 @@ class SharedPreferencesSourceCookieJarTest {
     }
 
     @Test
+    fun cookieMapMatchesUpstreamEmptyNameAndEmptyValueHandling() {
+        assertEquals(
+            linkedMapOf("" to "value", "literal" to "null"),
+            parseLegadoCookieHeader("=value; empty= ; literal=null"),
+        )
+        val url = "https://reader.example/".toHttpUrl()
+        val cookies = listOf(
+            okhttp3.Cookie.Builder().name("empty").value("").hostOnlyDomain("reader.example").build(),
+            okhttp3.Cookie.Builder().name("literal").value("null").hostOnlyDomain("reader.example").build(),
+        )
+        assertEquals(
+            linkedMapOf("literal" to "null"),
+            cookies.toLegadoCookieMap(),
+        )
+    }
+
+    @Test
     fun cookieResponseMapFlattensAttributesToNameValuePairs() {
         val url = "https://reader.example/path".toHttpUrl()
         val cookies = okhttp3.Cookie.parseAll(
