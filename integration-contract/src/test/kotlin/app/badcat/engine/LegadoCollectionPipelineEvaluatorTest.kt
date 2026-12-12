@@ -456,7 +456,7 @@ class LegadoCollectionPipelineEvaluatorTest {
     fun collectionRootKeepsMakeUpRuleTokensLiteralForRegexMode() {
         val document = SourceDocument(
             url = "https://example.test/books",
-            body = "Book$1 Book$1",
+            body = """Book$1 Book$1""",
         )
 
         val result = LegadoCollectionPipelineEvaluator.evaluate(
@@ -466,7 +466,7 @@ class LegadoCollectionPipelineEvaluatorTest {
         )
 
         assertEquals(
-            listOf(listOf("Book$1"), listOf("Book$1")),
+            listOf(listOf("""Book$1"""), listOf("""Book$1""")),
             assertIs<EngineResult.Success<List<Any>>>(result).value,
         )
     }
