@@ -14,6 +14,8 @@
 
 ## 重要验证证据
 
+- **0968（nested `{{rule}}` callback 与 cached SourceRule 对象复用）：** 新增两项 `LegadoSourceRulePreparerTest`：同一 Session 中重复执行嵌套 XPath rule 时，host callback 通过 `getOrCreateSingleSourceRule` 两次取得同一个 ParsedSourceRule 及同一 `executionState`；当原始规则已由 `splitSourceRuleCacheString` 缓存为多段时，nested callback 也返回并复用该既有多段列表，而不会改成单段。测试验证嵌套 callback 对缓存对象身份与模式序列的消费方式。`LegadoSourceRulePreparerTest` 19 项；未运行 Gradle/单测/CI。
+
 - **0967（nested SourceRule cache 的重复调用对象身份与 16 项插入门槛）：** 对照固定上游 `getOrCreateSingleSourceRule` 与共享 `stringRuleCache`：当 map size<16 时，新 nested key 会插入单段 SourceRule，后续同 key 调用返回同一对象，因而共享 `executionState`；map 达到 16 项后，新 key 不插入，重复调用返回不同 SourceRule 实例，mutable replacement state 不跨调用保留。本地 `Session.getOrCreateSingleSourceRule` 已复现该边界；新增 `repeatedNestedSingleSourceRuleCallsReuseTheSameCachedInstanceOnlyBelowLimit`，通过 `assertSame/assertNotSame` 同时验证对象与 executionState identity。`LegadoSourceRuleParserTest` 24 项。未运行 Gradle/单测/CI。
 
 - **0966（缓存 SourceRule 的 mutable replacement execution state）：** 为每个 `ParsedLegadoSourceRule` 增加独立 `LegadoSourceRuleExecutionState`，由缓存中的 parsed 对象持有；`LegadoSourceRulePreparer.prepare` 每次重新展开动态片段，但仅在本次展开结果包含相应 `##` 段时更新 `replaceRegex`、`replacement`、`replaceFirst`，缺失段沿用此前值，匹配上游 `SourceRule.makeUpRule` 的 sticky 字段赋值。缓存 scalar/string-list 同一 parsed 对象跨调用保留状态；allInOne getElement/getElements 每次重新 parse，获得新状态，不会串到其他规则。新增2项 preparer 测试覆盖首次带 suffix 后续不带、首次无 suffix 后续再带。`LegadoSourceRulePreparerTest` 17 项；未运行 Gradle/单测/CI，不能视为通过。
@@ -164,10 +166,10 @@
 - **第一阶段正式验收通过：** 专用 Stage 1 Run #32 attempt 2（Actions ID `48662230003`，SHA `20d20e29afc6af4f02b56c44b626ce83705cb668`）完整成功。artifact XML 已核验：集成契约 524/524、Room JVM 15/15、Android Room Instrumentation 65/65，均 0 failures/errors/skipped；Rhino 固定依赖/扩展源码校验、KSP/schema export、Instrumentation 编译成功，生成 `LegadoCoreDatabase/1.json`。
 - 第一阶段之后没有新的已授权 CI 验证。本阶段新增源码不能沿用 Run #32 作为通过证据。
 
-## 当前状态（0967）
+## 当前状态（0968）
 
 - 唯一开发分支 `main`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
-- 第三类登记范围 0001–0967；最新登记 0967。
+- 第三类登记范围 0001–0968；最新登记 0968。
 - 最近代码能力登记 0925：精确小写 source-header `proxy` 按上游作为客户端配置消费，不再作为 HTTP header 发送；代理 transport 未实现时非空值 fail-closed，与 dnsIp 并用返回 INVALID_SOURCE；新增 4 项 factory 测试源码，SourceRequestFactoryTest 26 项，未执行。0924：AnalyzeUrl `dnsIp`/`resolveIp` 支持 IPv4/IPv6 literal 列表，仅覆盖最终请求 URL host，其他 host 回退基础 DNS；新增 DNS helper 4 项、resolver 1 项、factory 透传断言与 OkHttp client 集成测试源码，resolver/factory/transport 37/22/20 项，均未执行。0923：type+HEAD 映射 GET、普通文本 HEAD 保持 HEAD；SourceRequestFactoryTest 当时 22 项，未执行。0922：AnalyzeUrl 非空 type 走原始字节小写 hex 响应；普通文本响应保留原有 charset 解码并额外保存原始 bytes；base64 data URI 内联解码且受 8 MiB 默认上限约束。新增 resolver/gateway/OkHttp 测试源码 3/1/3 项，累计 36/19/19，未执行。0921 已补 scalar HTML entity unescape，未执行。0920 对 AnalyzeUrl retry 执行边界作静态复核：只重试非 2xx/非 3xx 已完成响应，不重试 IOException；未改代码、未运行测试/CI。JS raw Any?/WebJS object-list callbacks 默认 fail-closed，生产 Rhino/WebView host 尚未实现；NativeArray/NOT_FOUND 真实宿主接线仍延后至第三阶段。
 - 当前为六阶段第 2 阶段：完整 AnalyzeRule / AnalyzeUrl。已登记 SourceRule parser、静态 selector/组合执行、callback-driven preparer，以及受控 scalar/string 与 collection-root dispatcher 接入。
 - 测试源码计数：parser 13、dispatcher 58、preparer 15、Regex evaluator 25、CSS evaluator 27、XPath evaluator 14、JSONPath evaluator 20、JSONPath result adapter 7、JSONPath scalar/list rule adapter 6、组合 evaluator 11、collection pipeline 21、stage value 11、initial payload adapter 33；均未执行 Gradle/单元测试/CI。 AnalyzeRule URL adapter 10、LegadoUrlResolver 37、SourceHttpGateway 19、SourceRequestFactory 29、LegadoUrlParameterEncoder 13、OkHttpSourceRequestClient 38、LegadoProxyConfig 8、LegadoSocks5Protocol 3、LegadoUrlNetworkOptions 4；CookieStore adapter 5、unsafe TLS 2、Android CookieStore 6；均未执行。不得把源码数量称为通过数量。
