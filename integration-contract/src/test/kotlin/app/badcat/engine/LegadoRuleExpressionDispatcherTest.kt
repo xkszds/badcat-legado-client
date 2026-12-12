@@ -1598,4 +1598,34 @@ class LegadoRuleExpressionDispatcherTest {
         assertEquals("js:dynamic", assertIs<EngineResult.Success<String>>(result).value)
     }
 
+
+    @Test
+    fun scalarStringPassesTypedOriginalInitialPayloadToPutRuleCallback() {
+        val original = com.google.gson.internal.LinkedTreeMap<String, Any?>().apply {
+            put("source", "original")
+        }
+        val observedContent = mutableListOf<Any?>()
+        val context = object : SourceRuleContext() {
+            override fun evaluateNestedRule(rule: String, content: Any?): EngineResult<String> {
+                observedContent += content
+                return EngineResult.Success("put-value")
+            }
+        }
+        val document = SourceDocument(
+            url = "https://reader.example/",
+            body = "<body>display body</body>",
+            initialPayload = LegadoInitialPayload.LinkedTreeMapPayload(original),
+        )
+
+        LegadoRuleExpressionDispatcher.evaluateSourceRuleString(
+            document,
+            """@put:{"saved":"@XPath: //a"}@XPath: //a""",
+            context,
+        )
+
+        assertEquals(1, observedContent.size)
+        assertSame(original, observedContent.single())
+        assertEquals("put-value", context.variables["saved"])
+    }
+
 }
