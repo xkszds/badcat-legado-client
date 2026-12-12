@@ -6,7 +6,7 @@
 
 ## 2026-12-12 第二阶段 AnalyzeRule collection-root raw SourceRule semantics correction（0960）
 
-- **0960（AnalyzeRule collection-root raw SourceRule semantics correction）：** 重新对照固定上游 `AnalyzeRule.getElement/getElements` 与 `SourceRule` 构造器：collection-root 只执行 `putRule`，不调用 `makeUpRule`；因此 `@get`、`{{ }}`、`$n` 和 `##replacement` 不会被展开/剥离，而是保留在构造后的 `SourceRule.rule` 中，原样交给对应 mode。此前本地 `LegadoCollectionPipelineEvaluator` 因 `parts`/`hasReplacementSuffix` 元数据直接 fail-closed，且把 `stage.rule`（makeUpRule 后的解析表达式）传给各 evaluator，语义不符。现移除错误拒绝并统一改用 `stage.rawRule`；`@put` 仍按上游在 null 检查前执行。新增两项回归测试：Regex 中 `$1` 保持字面字符、`##...` 后缀保留为 Regex 输入。未运行 Gradle/单测/CI；源码和测试已提交，不代表验证通过。
+- **0960（AnalyzeRule collection-root raw SourceRule semantics correction）：** 对照固定上游 `AnalyzeRule.getElement/getElements` 与 `SourceRule` 构造器，collection-root 只执行 `putRule`，不调用 `makeUpRule`；`@get`、`{{ }}`、`$n`、`##replacement` 保留在构造后的 `SourceRule.rule` 中并原样交给对应 mode。修正 `LegadoCollectionPipelineEvaluator`、`evaluateSourceRuleCollectionStage`、带 context 的 `evaluateSourceRuleElements` 和 `evaluateSourceRuleRegexRows`：移除错误的 parts/suffix fail-closed 门禁，各 mode 改用 `rawRule`；`@put` 仍在 null 检查前执行。新增4项回归测试覆盖 Regex `$1` 字面保留、`##...` 后缀保留及 pipeline/typed-stage/dispatcher 三个入口。测试源码计数：collection pipeline 23、typed collection 7、dispatcher 60；均未运行 Gradle/单测/CI，不能视为通过。
 - **验证边界：** 已核对固定上游源码并修改实现/测试源码；未运行 Gradle/单测/CI/APK。未启动/取消 CI，未修改 workflow，未使用服务器；原版 APK/数据只读。
 
 ## 2026-12-12 第二阶段 AnalyzeByRegex SourceRule `&&` stage split semantics correction（0959）
