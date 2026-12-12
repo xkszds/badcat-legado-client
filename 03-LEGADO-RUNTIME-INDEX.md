@@ -18,19 +18,20 @@
 
 ## 历史记录
 
-- 第三类登记范围：0001–1021。
+- 第三类登记范围：0001–1022。
 - 历史记录混合包含 Actions 运行、代码提交、测试和审计任务；纳入序号不是 Actions 次数，也不是通过数量。已取消的 Actions 运行不列入必读摘要。
 - 原四册逐条历史文件已删除，当前只保留简表；Git 历史仍保留删除前版本。
 
-## 当前最新登记：1021
+## 当前最新登记：1022
 
+- **1022（initial-payload getStringList blank rule / replacement / first-rule-only）：** 固定上游 NativeObject shortcut 只处理首个 SourceRule，先 put/makeUp，再按 JS/JSON/多参数/属性访问分派，非 null 结果仍应用 replacement；其中空 JS/JSON 仍进入对应 callback，Default/XPath/Regex/WebJS 等走 property lookup。LinkedTreeMap shortcut 只用首个 SourceRule 构造后的 rule 直接取 key，不执行 put/makeUp、mode dispatch 或 replacement，后续规则忽略。当前 LegadoInitialPayloadEvaluator 与固定上游一致，无生产代码缺口。新增2项 initial-payload 回归，覆盖六类空规则路径、replacement 开/关、NativeObject 空 key replacement、LinkedTreeMap empty/suffix key 与 first-rule-only。LegadoInitialPayloadTest 41项，未执行。
 - **1021（getStringList blank SourceRule mode dispatch 与 replacement）：** 固定上游 AnalyzeRule.getStringList 对普通 content 逐段先 putRule/makeUpRule，result ?: continue 后，仅在 rule.isNotEmpty() 时执行 mode dispatch；空规则不执行 CSS/XPath/JSON/JS/WebJS/Regex evaluator，原值保持不变，但 suffix replacement 仍在该段应用。无 replacement 则原值直接进入后续段；replacement 则先按上游字符串化/逐项替换，再进入后续段。当前 evaluateSourceRuleStringList 已符合，无生产代码缺口。新增1项 dispatcher 回归 getStringListBlankSourceRuleSkipsEveryModeButStillAppliesReplacement，覆盖 @@ Default/CSS、XPath、JSON、JS、Regex 的 pipeline 无 suffix/有 suffix及后续 JS 输入；WebJS 空表达式及 suffix 开/关另覆盖 preparer 边界。LegadoRuleExpressionDispatcherTest 99项，未执行。
 - **1020（getStringList JS native List pipeline）：** no suffix preserves native List identity across SourceRule segments; suffix stringifies/replaces each item into a new String List; String newline split occurs only after the full chain. Added1 dispatcher test; 98项，未执行。
 - **1019（JS native List vs WebJS JSON array）：** JS native List keeps null/primitive items and URL mode stringifies each item; WebJS JSON array null item rejects the entire Gson String-list decode and falls back to raw text. Added1 dispatcher regression; 97项，未执行。
 - **1018（WebJS getStringList Gson decode）：** `GSON.fromJsonArray<String>` coerces number/boolean primitives, rejects null items and complex items; non-array/malformed/decode failure falls back to raw string. Local null item now triggers raw fallback instead of emitting a `"null"` URL. Final URL list keeps toString→redirect-relative absolute→empty filter→first-seen dedup. Added1 dispatcher test; 96项，未执行。
 - **1017（scalar URL replacement/unescape order）：** Nested `getString` defaults `isUrl=false, unescape=true`; outer SourceRule replacement runs after mode evaluation, then outer final HTML4 unescape, then blank→baseUrl fallback or redirect-relative URL resolution. Current preparer/dispatcher/URL adapter match; added1 ordering regression; dispatcher95 tests,未执行。
 
-## 下一步（1022）
+## 下一步（1023）
 
 核对初始 NativeObject / LinkedTreeMap shortcut 下 getStringList 空规则、replacement 与首规则-only 的真实上游差异；不要将普通多段 pipeline 语义套入 shortcut。当前 dispatcher 99 项测试源码均未执行；不将源码计数视为通过。
 
