@@ -2,6 +2,10 @@
 
 > 只保留第三类覆盖范围、重要验证证据和当前状态；不维护逐 CI 流水账。登记序号不等于 Actions 次数或通过数量。
 
+## 当前状态
+
+- 第三类登记至1001；当前开发仍处六阶段第2阶段 AnalyzeRule / AnalyzeUrl。1001 已确认当前 HTTP response body 在 transport 读取期间具备取消和关闭路径；独立 InputStream/image host 接线保留第三阶段。第二阶段新增测试源码尚未执行，不视为通过。
+
 ## 覆盖范围
 
 1. 官方模型与无损序列化：BookSource、Book、BookChapter、ReadConfig、未知字段和导入导出。
@@ -14,7 +18,6 @@
 
 ## 重要验证证据
 
-- **1001（AnalyzeUrl response body lifecycle / streaming boundary）：** 对照固定上游 `AnalyzeUrl.getInputStreamAwait()` 与全部调用点：data URI 返回 `ByteArrayInputStream`，HTTP 返回 `getResponseAwait().body.byteStream()`；当前上游唯一调用点 `LocalBook.saveBookFile` 通过 `inputStream.use` 在复制完成/异常时关闭流。当前 main 的 `SourceHttpGateway` 只返回完整物化的 `SourceHttpResponse`；OkHttp transport 在读取期间保持 cancellable continuation，取消时调用 active `Call.cancel()`，`response.use` 与 stream `use` 负责关闭，解压失败也关闭原 body。现有测试源码覆盖普通响应体读取取消、gzip 解压读取取消/资源关闭；transport 测试源码61项，均未执行。此能力不要求第二阶段新增伪 streaming API；真实 InputStream/image host 接线留第三阶段。
 - **1000（getInputStreamAwait boundary）：** 上游输入流路径为 data URI→ByteArrayInputStream，否则 HTTP response.body.byteStream；与 type/hex StrResponse 分开。本地 SourceHttpGateway 无 InputStream API，bodyBytes 完整物化；type-null string request 仍不放宽 data URI gate。InputStream/image host contract 属 Phase 3 BaseSource 接线，无生产改动。
 - **0999（data URI query/type response）：** method-aware `urlNoQuery`（POST保留、其他首个?截断）、fragment不移除；type response对齐 StrResponse 200/OK、hex、localhost fallback、空 headers/null Content-Type。新增 query/fragment/method/metadata测试；Base64 URI8项、factory35项、transport61项，未执行。
 - **0998（Base64.DEFAULT parity）：** Android 9/API28 Base64.DEFAULT 与 Java MIME decoder 在 non-alphabet SKIP、optional padding、invalid/excess padding 上一致；保留 pinned dataUriRegex 换行截断与 marker-only `isBase64`。新增5项 data URI 测试源码，未执行；无生产行为改动。
