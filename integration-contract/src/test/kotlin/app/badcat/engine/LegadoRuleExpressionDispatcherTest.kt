@@ -3499,7 +3499,7 @@ class LegadoRuleExpressionDispatcherTest {
         val document = SourceDocument("https://reader.example/search", "<main/>")
         val redirect = URL("https://reader.example/search/")
         val blankStages = listOf(
-            "@CSS:",
+            "@@",
             "@XPath:",
             "@Json:",
             "<js></js>",
@@ -3574,6 +3574,22 @@ class LegadoRuleExpressionDispatcherTest {
         // SourceRule at the preparation boundary without conflating that scan order
         // with the normal multi-segment pipeline fixture above.
         val webJsContext = SourceRuleContext()
+        val preparedBlankWebJs = assertIs<EngineResult.Success<PreparedLegadoSourceRule>>(
+            LegadoSourceRulePreparer.prepare(
+                parsed = LegadoSourceRuleParser.parseSingle("     ", LegadoRuleMode.WEB_JS),
+                content = "Alpha Alpha",
+                context = webJsContext,
+                putContent = "Alpha Alpha",
+            ),
+        ).value
+        assertEquals("", preparedBlankWebJs.expression)
+        assertEquals(
+            listOf("Alpha Alpha"),
+            assertIs<EngineResult.Success<List<String>>>(
+                preparedBlankWebJs.applyReplacement(listOf("Alpha Alpha")),
+            ).value,
+        )
+
         val preparedWebJs = assertIs<EngineResult.Success<PreparedLegadoSourceRule>>(
             LegadoSourceRulePreparer.prepare(
                 parsed = LegadoSourceRuleParser.parseSingle(
