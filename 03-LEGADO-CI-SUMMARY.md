@@ -7,7 +7,7 @@
 - 第三类登记至 **1042**；当前处于六阶段第 2 阶段 AnalyzeRule / AnalyzeUrl，固定上游为 LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
 - 第一阶段已由专用 Stage 1 Run #32 attempt 2 正式验收；第二阶段新增测试源码尚未执行，不得视为通过。
 - **Run #345（Actions ID 48975885014）于 2026-12-12 失败：** integration-contract compileKotlin 报 LegadoRuleExpressionDispatcher.kt 中 unsupportedSourceRule(String) 重复声明。提交 7aa3201 后 GitHub 回读确认重复声明已清理，但未重跑 CI，修复仍未验证。
-- 本轮未手动运行 Gradle/单元测试、未手动 dispatch/cancel CI、未构建 APK；但此前逐文件提交到 main 自动触发 push Actions。四个运行 49003853731、49003872739、49004167502、49004171919 均在 LegadoRuleExpressionDispatcher.kt:825–858 编译失败，四个中间运行 49003857815、49003860828、49003865024、49003868603 被后续 push 自动取消。已对 dispatcher 缺失的 when 分支代码块边界作 source-only 修复，未重新验证。未修改 workflow、未使用服务器；原版 APK 和原版数据继续只读。
+- 本轮未手动运行 Gradle/单元测试、未手动 dispatch/cancel CI、未构建 APK；但此前逐文件提交到 main 自动触发 push Actions。四个运行 49003853731、49003872739、49004167502、49004171919 均在 LegadoRuleExpressionDispatcher.kt:825–858 编译失败，四个中间运行 49003857815、49003860828、49003865024、49003868603 被后续 push 自动取消。已在 3fd67f2 对 dispatcher 缺失的 when 分支代码块边界作 source-only 修复，未重新验证。未修改 workflow、未使用服务器；原版 APK 和原版数据继续只读。
 
 ## 最新登记（1042）
 
@@ -16,7 +16,7 @@
 - main 已新增初始 URL 元数据、same-site eligibility、source/login/option 分层 headers；relative URL 回退 baseUrl；不可解析域名与裸 public suffix fail-open；source URL 的 @js: 后缀先剥离。
 - 跨站只抑制自动 saved login headers，显式 URL-option headers 保留；1041 headerMapF bypass 与默认 UA 时序保持不变。新增 factory/login-session 回归源码。
 - 提交：19e635e、5011a51、1b155bc、54fe19b、a25b51f、357e527、c552d22、b560658。
-- 本地 Gradle/测试未运行。逐文件 push 自动触发 Actions：49003853731、49003872739 在既有 LegadoRuleExpressionDispatcher.kt 编译错误处失败；49003857815、49003860828、49003865024、49003868603 被后续 push 自动取消；49004167502、49004171919 后续也失败（检查时）。未手动 dispatch/cancel。1042 尚未验收。
+- 本地 Gradle/测试未运行。逐文件 push 自动触发 Actions：49003853731、49003872739 在既有 LegadoRuleExpressionDispatcher.kt 编译错误处失败；49003857815、49003860828、49003865024、49003868603 被后续 push 自动取消；49004167502、49004171919 后续均失败。未手动 dispatch/cancel。1042 尚未验收。
 - 第三阶段动态 source header JS 与 putLoginHeader() 的 CookieStore side-effect 仍未接入。
 
 ## 覆盖范围

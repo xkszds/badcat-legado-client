@@ -4,7 +4,7 @@
 
 ## 快速状态摘要（每次先读本节；历史记录按需打开）
 
-- **1042（BaseSource 登录头同站门禁与 URL-option 覆盖顺序，跨阶段桥接）：** 已追加请求分层 header 元数据与初始 URL 门禁结果；按固定上游 registrable domain 判断同站、相对 URL 回退 baseUrl、不可解析/public suffix fail-open；login session 按 source/default → login → URL-option 顺序以精确键名合并，URL-option 同名值优先，跨站不注入 saved login headers。保留 1041 headerMapF bypass 和默认 UA 时序；补充 public-suffix 边界修正及 factory/login-session 回归源码。提交：19e635e、5011a51、1b155bc、54fe19b、a25b51f、357e527、c552d22、b560658。未手动运行测试。Push 自动触发 Actions：49003853731、49003872739 编译失败于既有 LegadoRuleExpressionDispatcher.kt 错误；49003857815/60828/65024/68603 被后续 push 自动取消；49004167502 运行中、49004171919 排队中。未手动 dispatch/cancel，不能视为通过。
+- **1042（BaseSource 登录头同站门禁与 URL-option 覆盖顺序，跨阶段桥接）：** 已追加请求分层 header 元数据与初始 URL 门禁结果；按固定上游 registrable domain 判断同站、相对 URL 回退 baseUrl、不可解析/public suffix fail-open；login session 按 source/default → login → URL-option 顺序以精确键名合并，URL-option 同名值优先，跨站不注入 saved login headers。保留 1041 headerMapF bypass 和默认 UA 时序；补充 public-suffix 边界修正及 factory/login-session 回归源码。提交：19e635e、5011a51、1b155bc、54fe19b、a25b51f、357e527、c552d22、b560658。未手动运行测试。Push 自动触发 Actions：49003853731、49003872739 编译失败于既有 LegadoRuleExpressionDispatcher.kt 错误；49003857815/60828/65024/68603 被后续 push 自动取消；49004167502、49004171919 均已失败，错误仍指向 dispatcher 该分支。未手动 dispatch/cancel，不能视为通过。
 
 - **1041（AnalyzeUrl 显式 `headerMapF` / `proxy` 兼容修复，含获准跨阶段桥接）：** 已将非 null override（含空 map）与 null/解析失败区分；override 整体替代 source headers、默认 UA 和 saved login headers。精确小写 `proxy` 只从选中的 headerMapF/source map 提取，URL-option `proxy` 保留普通 header。新增 factory、login-session、Rhino connect 回归源码并接入生产桥接；GitHub 回读完成，未运行测试/CI，不能报通过。
 
