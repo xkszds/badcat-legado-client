@@ -790,9 +790,11 @@ object LegadoRuleExpressionDispatcher {
     }
 
     /**
-     * Collection-root SourceRule execution follows upstream getElements:
-     * @put is applied, but makeUpRule is not called; @get/{{ }}, capture tokens,
-     * and replacement suffix text remain literal input to the selected mode.
+     * Legacy text-only collection projection. It cannot represent AnalyzeRule's
+     * native Elements/JXNode/JSON/JS/WebJS/Regex result shapes; typed callers must
+     * use evaluateSourceRuleCollectionPipeline instead.
+     *
+     * Collection-root execution applies @put but does not call makeUpRule.
      */
     fun evaluateSourceRuleElements(
         document: SourceDocument,
@@ -800,6 +802,11 @@ object LegadoRuleExpressionDispatcher {
         context: LegadoSourceRuleContext,
         contentIsJson: Boolean = false,
     ): EngineResult<List<String>> {
+        if (document.initialPayload != null) {
+            return unsupportedSourceRule(
+                "Text-only collection projection cannot consume an initial typed payload; use the typed collection pipeline",
+            )
+        }
         val segments = context.sourceRuleParserSession.splitSourceRule(
             sourceRule,
             allInOne = true,
