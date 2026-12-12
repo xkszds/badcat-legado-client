@@ -841,7 +841,7 @@ class OkHttpSourceRequestClientTest {
     }
 
     @Test
-    fun base64DataUriDecodesInlineWithoutAnArtificialSizeLimit() = runBlocking {
+    fun base64DataUriDecodesInlineAndEnforcesTheConfiguredSizeLimit() = runBlocking {
         val request = SourceHttpRequest(
             sourceId = "data-uri-fixture",
             url = "data:application/octet-stream;base64,AAEC/w==",
@@ -859,10 +859,10 @@ class OkHttpSourceRequestClientTest {
         val largeBytes = ByteArray(8 * 1024 * 1024 + 1) { (it % 251).toByte() }
         val largeUrl = "data:application/octet-stream;base64," +
             java.util.Base64.getEncoder().encodeToString(largeBytes)
-        val large = assertIs<EngineResult.Success<SourceHttpResponse>>(
-            OkHttpSourceRequestClient().execute(request.copy(url = largeUrl)),
-        ).value
-        assertContentEquals(largeBytes, large.bodyBytes)
+        val large = OkHttpSourceRequestClient().execute(request.copy(url = largeUrl))
+        val failure = assertIs<EngineResult.Failure>(large)
+        assertEquals(EngineErrorCode.INVALID_SOURCE, failure.code)
+        assertTrue(failure.message.contains("8 MiB") || failure.message.contains("8388608-byte limit"))
     }
 
 
