@@ -14,6 +14,7 @@
 
 ## 重要验证证据
 
+- **0995（AnalyzeUrl transparent decompression）：** 对齐 pinned DecompressInterceptor：仅无显式 Accept-Encoding 且无 Range 时协商 gzip/deflate/br；解压后移除 Content-Encoding/Length。接入 gzip/raw-deflate/Brotli 0.1.2，保留解压后 8 MiB 上限；新增 gzip、deflate、Range 测试源码未执行，Brotli 暂无编码 fixture。纠正历史 0944 结论。
 - **0994（AnalyzeUrl text response charset fallback）：** 默认 Android Gateway 注入固定上游 ICU4J detector；响应解码顺序保持 UTF-8 BOM→HTTP charset→HTML meta→ICU→UTF-8。增加3项 decoder 测试源码，未执行；bodyBytes 独立保留解压后原始 bytes。gzip/deflate/Brotli transport parity 待审计。
 - **0994（text response charset / gzip）：** 对齐 BOM→HTTP charset→exact lowercase head bytes→case-insensitive regex→ICU→UTF-8；meta charset 不清理，非法名交给 Charset.forName。OkHttp 5.4.0 gzip 自动解压后保留 decompressed body bytes；新增2项 decoder + 1项 transport 测试，decoder 11项/transport48项，均未执行。8 MiB 上限作为项目额外内存安全控制保留。
 - **0993（final HTTP response status/metadata）：** HTTP 4xx/5xx 在 retry 额度耗尽后仍返回 Response data，不转换为 transport failure；保留最终 status/message/URL、重复 headers、body 与 bytes。新增404回归测试，transport 47项，未执行；无生产差异。
