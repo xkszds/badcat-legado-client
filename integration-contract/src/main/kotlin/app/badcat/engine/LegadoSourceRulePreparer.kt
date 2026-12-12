@@ -150,9 +150,13 @@ object LegadoSourceRulePreparer {
         parsed: ParsedLegadoSourceRule,
         content: Any?,
         context: LegadoSourceRuleContext,
+        contentIsJson: Boolean = false,
     ): EngineResult<Unit> {
         for ((key, valueRule) in parsed.putValues) {
             when (val value = safeCallback("SourceRule @put rule evaluation") {
+                // Upstream putRule calls getString(valueRule), which uses the
+                // ordinary cached split path (not getOrCreateSingleSourceRule).
+                context.sourceRuleParserSession.splitSourceRuleCacheString(valueRule, contentIsJson)
                 context.evaluateNestedRule(valueRule, content)
             }) {
                 is EngineResult.Failure -> return value
@@ -172,11 +176,12 @@ object LegadoSourceRulePreparer {
         content: Any?,
         context: LegadoSourceRuleContext,
         putContent: Any? = content,
+        contentIsJson: Boolean = false,
     ): EngineResult<PreparedLegadoSourceRule> {
         // AnalyzeRule.putRule calls getString(valueRule) without mContent, so
         // @put always resolves against the AnalyzeRule's original source content.
         // makeUpRule tokens below still consume the current stage result.
-        when (val putResult = applyPutValues(parsed, putContent, context)) {
+        when (val putResult = applyPutValues(parsed, putContent, context, contentIsJson)) {
             is EngineResult.Failure -> return putResult
             is EngineResult.Success -> Unit
         }
@@ -207,6 +212,9 @@ object LegadoSourceRulePreparer {
                 LegadoRulePartKind.JAVASCRIPT -> {
                     if (isRuleReference(part.value)) {
                         safeCallback("SourceRule nested-rule callback") {
+                            // makeUpRule uses getOrCreateSingleSourceRule for nested
+                            // @get references; this shares the same raw-text cache.
+                            context.sourceRuleParserSession.getOrCreateSingleSourceRule(part.value, contentIsJson)
                             context.evaluateNestedRule(part.value, content)
                         }
                     } else {
