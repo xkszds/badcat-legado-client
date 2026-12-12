@@ -464,7 +464,13 @@ object LegadoRuleExpressionDispatcher {
                         val expression = if (directCss) prepared.expression.trim().substringAfter(':').trim() else prepared.expression
                         var branchType: SelectorRuleType? = null
                         val combined = RuleCombinationEvaluator.evaluateNestedResult(expression) { branch ->
-                            when (val resolved = resolveStaticSourceRuleLeaf(branch, prepared.mode, contentIsJson)) {
+                            when (val resolved = resolveStaticSourceRuleLeaf(
+                                branch,
+                                prepared.mode,
+                                contentIsJson,
+                                allowInnerCssPrefix = false,
+                                forceCss = directCss,
+                            )) {
                                 is EngineResult.Failure -> resolved
                                 is EngineResult.Success -> {
                                     val type = resolved.value.type
@@ -919,10 +925,9 @@ object LegadoRuleExpressionDispatcher {
                 ResolvedLegadoRuleExpression(SelectorRuleType.CSS, rule, directCss = true),
             )
         }
-        // Scalar getStringList delegates inner branches to getResultList; its
-        // RuleAnalyzer.trim removes a leading '@' but does not create a new
-        // SourceRule. Collection getElements recursively creates SourceRule per
-        // branch, so only collection execution recognizes an inner @CSS prefix.
+        // The pinned JSoup scalar and collection branch paths trim a leading
+        // '@' before selector evaluation; they do not construct a new SourceRule
+        // for an inner @CSS token. Only the outer SourceRule consumes @CSS.
         if (!allowInnerCssPrefix && rule.startsWith("@CSS:", ignoreCase = true)) {
             return EngineResult.Success(
                 ResolvedLegadoRuleExpression(SelectorRuleType.CSS, rule.drop(1), directCss = false),
