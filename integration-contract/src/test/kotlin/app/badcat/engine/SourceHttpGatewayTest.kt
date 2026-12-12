@@ -906,9 +906,15 @@ class SourceHttpGatewayTest {
 
         // A type-null data URI follows the ordinary text Request.Builder path in
         // pinned AnalyzeUrl and is therefore converted by isTest's try-catch.
+        val dataUriAdmissions = mutableListOf<String>()
         val dataUriRequestFailure = assertIs<EngineResult.Success<SourceHttpResponse>>(
-            SourceHttpGateway(RecordingClient()).execute(
-                source(),
+            SourceHttpGateway(
+                RecordingClient(),
+                requestRateLimiter = SourceRequestRateLimiter { sourceKey, rate ->
+                    dataUriAdmissions += "$sourceKey:$rate"
+                },
+            ).execute(
+                source().copy(concurrentRate = "1/100"),
                 "data:image/png;base64,AAECAw==",
                 isTest = true,
             ),
@@ -916,6 +922,7 @@ class SourceHttpGatewayTest {
         assertEquals(200, dataUriRequestFailure.statusCode)
         assertEquals("http://localhost/", dataUriRequestFailure.finalUrl)
         assertEquals(-7, dataUriRequestFailure.callTime)
+        assertEquals(listOf("fixture-source:1/100"), dataUriAdmissions)
     }
 
     @Test
