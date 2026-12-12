@@ -149,7 +149,7 @@
 - **最新实现 0922：** type 非空时执行 raw-byte lowercase-hex 响应，忽略 WebView/webJs/bodyJs 和响应 charset 解码，但保留 URL-option js；普通文本响应保持解码并额外保留原始 bytes。base64 data URI 在 transport 内联解码，受 8 MiB 默认响应上限约束，不发起 HTTP 请求。新增 resolver/gateway/OkHttp 测试源码 3/1/3 项，累计 36/19/19，未执行 Gradle/单测/CI。
 - **最新审计 0921：** 对照固定上游 AnalyzeRule.getString 的最终返回路径，补齐普通 scalar 链末尾 HTML4 unescape 与 scalar URL 在 URL 解析前单次 unescape；initial payload URL 分支避免重复解码。新增 3 项回归测试源码，未执行 Gradle/单测/CI。
 
-- **当前唯一下一步 0985：** 盘点第二阶段 AnalyzeRule/AnalyzeUrl 所有 fail-closed/UNSUPPORTED_RULE 分支，区分纯引擎缺口与第三阶段 Rhino/WebView/BaseSource 宿主能力。
+- **当前唯一下一步 0985：** 审计 AnalyzeRule.getElement 标量路径与 getElements collection 路径的 mode-specific 返回类型和 WebJS 解码差异，对照固定上游补齐仍属第二阶段的纯引擎缺口。
 
 ## 最新任务简记
 
