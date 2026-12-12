@@ -2032,4 +2032,15 @@ class LegadoRuleExpressionDispatcherTest {
         assertEquals("was-null", assertIs<EngineResult.Success<Any?>>(missing).value)
     }
 
+    @Test
+    fun getElementPropagatesUpstreamRegexNullCaptureException() {
+        kotlin.test.assertFailsWith<NullPointerException> {
+            LegadoRuleExpressionDispatcher.evaluateSourceRuleElement(
+                SourceDocument("https://reader.example/", "book"),
+                ":(a)?book",
+                SourceRuleContext(),
+            )
+        }
+    }
+
 }
