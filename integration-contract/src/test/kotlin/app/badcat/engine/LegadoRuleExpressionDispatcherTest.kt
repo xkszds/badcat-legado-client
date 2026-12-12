@@ -2851,8 +2851,8 @@ class LegadoRuleExpressionDispatcherTest {
             "@XPath: <js>after-empty-xpath</js>",
             context,
         )
-        assertEquals(EngineErrorCode.PARSE, assertIs<EngineResult.Failure>(emptyXPathRule).code)
-        assertTrue(jsCalls.isEmpty(), "empty XPath is evaluated and fails before the following script")
+        assertEquals("", assertIs<EngineResult.Success<String>>(emptyXPathRule).value)
+        assertTrue(jsCalls.isEmpty(), "blank XPath returns null and skips the following script")
 
         val xpath = LegadoRuleExpressionDispatcher.evaluateSourceRuleString(
             document,
