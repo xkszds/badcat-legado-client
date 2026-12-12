@@ -434,10 +434,12 @@ object LegadoRuleExpressionDispatcher {
                             }) {
                                 is EngineResult.Failure -> selected
                                 is EngineResult.Success -> EngineResult.Success(
-                                    if (isUrl && prepared.mode == LegadoRuleMode.DEFAULT) {
-                                        selected.value.firstOrNull().orEmpty()
-                                    } else {
-                                        selected.value.joinToString("\n")
+                                    when {
+                                        isUrl && prepared.mode == LegadoRuleMode.DEFAULT ->
+                                            selected.value.firstOrNull().orEmpty()
+                                        prepared.mode == LegadoRuleMode.DEFAULT && selected.value.isEmpty() ->
+                                            null
+                                        else -> selected.value.joinToString("\n")
                                     },
                                 )
                             }
