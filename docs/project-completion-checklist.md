@@ -6,7 +6,7 @@
 
 - **第一阶段（官方上游模型与无损序列化）：已正式验收通过。** Run #32 attempt 2（Actions ID `48662230003`，SHA `20d20e29afc6af4f02b56c44b626ce83705cb668`）完整成功；artifact XML 核验集成契约 524/524、Room JVM 15/15、Android Room Instrumentation 65/65，均 0 failures/errors/skipped；固定 Rhino artifact/扩展源码校验、KSP/schema export、Instrumentation 编译成功，生成 `LegadoCoreDatabase/1.json`。Run #31 也在前一修复 SHA `8b4d32b` 通过；Run #32 证明后续嵌套 ReadConfig typed/raw 同步修复也通过。
 
-- 当前主线：补齐 Legado 核心，严格按六阶段顺序推进；当前为第 2 阶段 AnalyzeRule / AnalyzeUrl。第三类登记至 0933（0601–0933 共 333 条）。0921 补齐 scalar HTML entity unescape；0922 补齐 AnalyzeUrl type 二进制响应、原始 response bytes 保留与 base64 data URI 内联解码；0923 修正 type+HEAD 请求方法；0924 补齐 dnsIp/resolveIp 的 IPv4/IPv6 literal 列表与主机限定 DNS；0925 消费书源专用 proxy header；0926 实现 HTTP/SOCKS4/SOCKS5 proxy config、HTTP 407 Basic 与 SOCKS5 RFC1929 认证、proxy+dnsIp 互斥；0933 对齐上游 SSL downgrade/trust-all TLS、Cookie domain-global/session/persistent/explicit-header merge、CookieJar marker、redirect response cookie capture、4096 字符裁剪、CookieStore set/replace/remove 语义和 proxy client 跨 source 缓存，并迁移旧 source-scoped cookie 偏好。新增 Cookie/TLS/transport/app 回归测试源码；第二阶段测试源码均未执行。第二阶段所有测试源码仍未执行，不能视为通过；生产 Rhino/WebView/BaseSource 仍按阶段门禁延后。
+- 当前主线：补齐 Legado 核心，严格按六阶段顺序推进；当前为第 2 阶段 AnalyzeRule / AnalyzeUrl。第三类登记至 0934（0601–0934 共 334 条）。0921 补齐 scalar HTML entity unescape；0922 补齐 AnalyzeUrl type 二进制响应、原始 response bytes 保留与 base64 data URI 内联解码；0923 修正 type+HEAD 请求方法；0924 补齐 dnsIp/resolveIp 的 IPv4/IPv6 literal 列表与主机限定 DNS；0925 消费书源专用 proxy header；0926 实现 HTTP/SOCKS4/SOCKS5 proxy config、HTTP 407 Basic 与 SOCKS5 RFC1929 认证、proxy+dnsIp 互斥；0933 对齐上游 SSL downgrade/trust-all TLS、Cookie domain-global/session/persistent/explicit-header merge、CookieJar marker、redirect response cookie capture、4096 字符裁剪、CookieStore set/replace/remove 语义和 proxy client 跨 source 缓存，并迁移旧 source-scoped cookie 偏好；0934 修正 redirect 两开关耦合、proxy cache key 与 CookieJar 读取/保存门禁残留。新增 Cookie/TLS/transport/app 回归测试源码；第二阶段测试源码均未执行。第二阶段所有测试源码仍未执行，不能视为通过；生产 Rhino/WebView/BaseSource 仍按阶段门禁延后。
 - main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取。第三类登记范围 0601–0933，共 333 条；第一阶段已通过 Run #32 attempt 2 正式验收，第二阶段 SourceRule parser、静态 selector dispatcher、collection-root、组合分支、动态预处理及受控执行链已登记，详见最新日期记录。
 - 0704 nested AJAX child bindings 已实现：source-specific jsLib/crypto shared scope、每阶段独立 child ScriptBindings、source shared-global handle、调用者 lexical/rule-scope 隔离、jsLib hash 失效处理及 timeout-bound initialization。仍未 Gradle 编译/执行。
 - Run #5362（ID `48439854707`）失败于 app:compileDebugKotlin，实际 bounded Rhino host tests 未执行；已修复 EngineResult import 和 resolved.js smart cast，但修复后尚未重新验证。APK/live probes skipped。
@@ -32,6 +32,18 @@
 
 - **0902（第二阶段 NativeObject / LinkedTreeMap 初始 payload 快捷分支）：** 为 `SourceDocument` 增加可选、显式分类的 `LegadoInitialPayload`。Gson `LinkedTreeMap` 只按第一条 SourceRule key 直接取值，严格跳过 @put、makeUpRule、selector 和 replacement；固定 Rhino `NativeObject` 通过明确的 property / JSONPath host callbacks 保留 raw object identity，并按上游顺序执行 @put、makeUpRule、JS/JSON/直接属性分支及 replacement。scalar getString 与 list getStringList 均实现；scalar URL 保留 baseUrl/redirectUrl 空值回退与绝对化，URL list 保留逐项绝对化和去重。dispatcher 已接 scalar string、scalar URL、URL-list 入口；无显式 payload 时 fail-closed，普通 Map 不自动分类。新增 10 项测试源码，覆盖类型识别、LinkedTreeMap 快捷分支、NativeObject 原始对象传递、list/URL 语义及 fail-closed。仅静态检查，未运行 Gradle、单元测试或 CI；生产 Rhino host 尚未接线。
 
+## 2026-12-12 第二阶段 AnalyzeUrl 代理与 CookieStore 残留上游对齐（0934）
+
+- **固定上游：** `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；逐项复核 `AnalyzeUrlNetworkOptions.buildRequestClient`、`HttpHelper.getProxyClient`、`HttpProxyConfig`、`Socks5Proxy`、`CookieManager`、`CookieStore` 与 `NetworkUtils.getSubDomain`。
+- **redirect 残留修正：** 0933 曾将 `followSslRedirects(true)` 固定开启，这是对上游的误读。上游在 URL option 提供 `followRedirects` 时同时调用 `followRedirects(it)` 与 `followSslRedirects(it)`；当前 main 已同步修正，默认两者均开启，显式 false 时两者均关闭。新增默认/true/false 三态配置测试。
+- **proxy client cache 修正：** 上游 `proxyClientCache` 仅以完整 `ProxyConfig` 为 key。当前 cache 不再包含 `sourceId` 或 `useCookieJar`；同一 proxy 配置跨书源、跨 CookieJar 保存开关复用同一 OkHttpClient/ConnectionPool，不同 proxy 配置分离。Cookie provider 改为无 source 参数的应用级 `LegadoCookieStoreJar`。
+- **Cookie 读取/保存门禁修正：** 上游 `AnalyzeUrl.setCookie()` 总是读取 CookieStore 并与显式 Cookie 合并，`enabledCookieJar` 只决定是否添加 `CookieJar` marker 保存响应 Cookie。当前 network interceptor 无论 marker 是否存在都读取 registrable-domain persistent/session Cookie 并合并显式 header（存储值覆盖同名项）；只有 marker 存在才保存响应 Cookie。`LegadoCookieStoreJar.saveFromResponse` 的 OkHttp 自动回调设为 no-op，防止 marker 关闭时绕过门禁写入。若合并结果为空，保留原始显式 Cookie header，与上游 `CookieManager.loadRequest` 返回原 request 一致。
+- **CookieStore 细节：** 对齐 `cookieToMap` 的首个等号切分、空名称保留、空值过滤及 literal `null` 保留；`CookieStore.clear()` 只清 persistent store，保留 session cookies。此前已完成跨 source registrable-domain、session/persistent 分层、4096 字符限制、set/replace/remove 与旧 source cookie 一次性迁移。
+- **代理协议复核：** `LegadoProxyConfig` 与固定上游 `HttpProxyConfig` 的协议、legacy/standard auth、IPv6、IDN、端口和认证拒绝语义一致；HTTP 407 仅首次 Basic challenge；无认证 SOCKS4/SOCKS5 使用系统 SOCKS route，有认证 SOCKS5 使用远端 hostname + RFC1929 自定义 socket；proxy 与 dnsIp 互斥。`retryOnConnectionFailure(true)` 显式与上游一致。
+- **回归测试源码：** `OkHttpSourceRequestClientTest` 38 项（覆盖 redirect 三态、proxy cache 跨 source/cookie policy、stored Cookie 在关闭保存时仍发送、响应 Cookie 保存门禁）；`LegadoCookieStoreJarTest` 5 项；`LegadoProxyConfigTest` 8 项；`LegadoSocks5ProtocolTest` 3 项；`LegadoUnsafeTlsTest` 2 项；Android `SharedPreferencesSourceCookieJarTest` 6 项。均为测试源码，未执行。
+- **验证边界/剩余：** 固定上游与 main 静态审查；未运行 Gradle/单测/CI/APK。WebView Cookie 双向同步、`setWebCookie/applyToWebView`、login-header 与 synthetic source namespace 的 Cookie side effects 仍留待对应宿主阶段，不虚报完成。未改 workflow、未启动/取消 CI、未用服务器；原版 APK/数据只读。
+- **下一步：** 0935 继续第二阶段 AnalyzeUrl/AnalyzeRule 的其他上游差异，重点检查 redirect/response/header 组合与可独立完成的 CookieStore side effects；不接生产 Rhino/WebView/BaseSource。
+
 ## 2026-12-12 第二阶段 AnalyzeUrl 代理/TLS/redirect/Cookie 上游兼容收尾（0933）
 
 - 固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9；核对 HttpHelper、SSLHelper、HttpProxyConfig、CookieManager、CookieStore 和 NetworkUtils.getSubDomain。
@@ -40,7 +52,7 @@
 - Proxy cache：transport client cache key 移除 sourceId，按 cookie 开关与 proxy config 复用跨书源 client；固定上游 proxy parser 的 HTTP/SOCKS4/SOCKS5、认证格式和 SOCKS4 auth rejection 已逐项静态核对一致。
 - 回归测试源码：OkHttpSourceRequestClientTest 35 项；新增 LegadoCookieStoreJarTest 4 项、LegadoUnsafeTlsTest 2 项、Android SharedPreferencesSourceCookieJarTest 5 项；均为源码，未执行。
 - 验证边界/剩余：仅固定上游源码与 main 静态核对；未运行 Gradle、单元测试、CI 或 APK。CookieStore 与 WebView 的双向同步、login header 对 CookieStore 的副作用属于 Android/WebView/BaseSource 后续阶段，当前不冒充已完成。未修改 workflow、未启动/取消 CI、未构建 APK/使用服务器；原版 APK/数据只读。
-- 下一步：0934 继续第二阶段 AnalyzeUrl / AnalyzeRule 剩余上游语义，并检查可独立完成的 CookieStore 非 WebView side effects；不接生产 Rhino/WebView/BaseSource。
+- 当时下一步：0934；已由 0934 完成 redirect/CookieStore/proxy cache 残留修正，当前下一步为 0935。
 
 ## 2026-12-12 第二阶段 AnalyzeUrl 代理/DNS/timeout/redirect/Cookie 组合审计（0932）
 
