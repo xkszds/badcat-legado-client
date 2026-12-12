@@ -94,4 +94,19 @@ class SourceRuleResolverTest {
         val failure = assertIs<EngineResult.Failure>(malformed)
         assertEquals(EngineErrorCode.INVALID_SOURCE, failure.code)
     }
+    @Test
+    fun projectsOnlyStringValuedFieldsFromImportedRuleJson() {
+        val mixed = source.copy(
+            ruleSearchJson = """{"bookList":"div.book","page":2,"enabled":true,"metadata":{"x":"y"},"empty":null}""",
+        )
+        val rules = assertIs<EngineResult.Success<SourceRuleObject>>(
+            SourceRuleResolver.resolveObject(mixed, SourceRuleStage.SEARCH),
+        ).value
+
+        assertEquals(mapOf("bookList" to "div.book"), rules.fields)
+        assertEquals(null, rules.rule("page"))
+        assertEquals(null, rules.rule("metadata"))
+    }
+
+
 }
