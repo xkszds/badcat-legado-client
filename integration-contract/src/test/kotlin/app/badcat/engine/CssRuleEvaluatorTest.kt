@@ -308,6 +308,15 @@ class CssRuleEvaluatorTest {
     }
 
     @Test
+    fun collectionSpecialHeadAppliesAllLegacyIndexesBeforeNextAtStage() {
+        val result = CssRuleEvaluator.evaluateElementNodes(document, "tag.div.1.0@a.title")
+        val selected = assertIs<EngineResult.Success<List<org.jsoup.nodes.Element>>>(result).value
+        assertEquals(2, selected.size)
+        assertEquals("Beta Novel", selected[0].text())
+        assertEquals("Alpha Novel", selected[1].text())
+    }
+
+    @Test
     fun collectionAtChainPreservesElementsSingleMissingArgumentFailure() {
         // getElements recursively calls ElementsSingle for each @ stage.
         // A bare "text" legacy head reaches rules[1] in the pinned upstream
