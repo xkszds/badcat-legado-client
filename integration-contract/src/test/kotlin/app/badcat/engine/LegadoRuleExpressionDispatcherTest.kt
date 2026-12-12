@@ -1981,12 +1981,20 @@ class LegadoRuleExpressionDispatcherTest {
         assertEquals(null, assertIs<EngineResult.Success<Any?>>(malformed).value)
 
         context.response = "[]"
-        val nonObject = LegadoRuleExpressionDispatcher.evaluateSourceRuleElement(
+        val arrayRoot = LegadoRuleExpressionDispatcher.evaluateSourceRuleElement(
             document,
             "@webjs:fetchBook",
             context,
         )
-        assertEquals(null, assertIs<EngineResult.Success<Any?>>(nonObject).value)
+        assertEquals(null, assertIs<EngineResult.Success<Any?>>(arrayRoot).value)
+
+        context.response = "null"
+        val jsonNull = LegadoRuleExpressionDispatcher.evaluateSourceRuleElement(
+            document,
+            "@webjs:fetchBook",
+            context,
+        )
+        assertEquals(null, assertIs<EngineResult.Success<Any?>>(jsonNull).value)
     }
 
 }
