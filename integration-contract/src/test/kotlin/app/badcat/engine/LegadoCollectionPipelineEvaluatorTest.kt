@@ -757,4 +757,51 @@ class LegadoCollectionPipelineEvaluatorTest {
         assertEquals(emptyList(), assertIs<EngineResult.Success<List<Any>>>(result).value)
     }
 
+
+    @Test
+    fun defaultCollectionPipelineRecognizesBranchLocalExplicitCssPrefix() {
+        val document = SourceDocument(
+            url = "https://example.test/books",
+            body = """
+                <main>
+                  <ul><li>A1</li><li>A2</li></ul>
+                  <ol><li>B1</li></ol>
+                </main>
+            """.trimIndent(),
+        )
+        val context = TestContext()
+
+        val fallback = LegadoCollectionPipelineEvaluator.evaluate(
+            document,
+            "div.missing || @CSS: ul > li",
+            context,
+        )
+        val fallbackValues = assertIs<EngineResult.Success<List<Any>>>(fallback).value
+        assertEquals(listOf("A1", "A2"), fallbackValues.map { (it as org.jsoup.nodes.Element).text() })
+
+        val interleaved = LegadoCollectionPipelineEvaluator.evaluate(
+            document,
+            "ul > li %% @CSS: ol > li",
+            context,
+        )
+        val interleavedValues = assertIs<EngineResult.Success<List<Any>>>(interleaved).value
+        assertEquals(listOf("A1", "B1", "A2"), interleavedValues.map { (it as org.jsoup.nodes.Element).text() })
+    }
+
+    @Test
+    fun outerExplicitCssPrefixIsConsumedOnlyOnceInCollectionPipeline() {
+        val document = SourceDocument(
+            url = "https://example.test/books",
+            body = """<main><ul><li>A</li></ul></main>""",
+        )
+        val result = LegadoCollectionPipelineEvaluator.evaluate(
+            document,
+            "@CSS: .missing || @CSS: ul > li",
+            TestContext(),
+        )
+        // The outer prefix applies to every branch; the inner prefix remains
+        // literal selector text and must not be recursively stripped.
+        assertIs<EngineResult.Failure>(result)
+    }
+
 }
