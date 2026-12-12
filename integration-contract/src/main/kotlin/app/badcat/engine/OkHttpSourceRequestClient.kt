@@ -362,10 +362,8 @@ class OkHttpSourceRequestClient(
 
     private fun readResponse(response: Response, encodeBodyAsHex: Boolean): SourceHttpResponse {
         val responseBody = response.body
-        // Preserve the project's independent bounded-memory protection.
-        // The decompression interceptor runs before this reader, so the limit
-        // applies to expanded entity bytes rather than compressed wire bytes.
         // Match upstream ResponseBody.bytes(): consume the complete response entity.
+        // The decompression interceptor runs first, so these are expanded entity bytes.
         val bytes = responseBody?.byteStream()?.use { it.readBytes() } ?: ByteArray(0)
         val bodyText = if (encodeBodyAsHex) {
             bytes.toLowerHex()
@@ -503,8 +501,8 @@ private fun Request.canUseLegadoTransparentDecompression(): Boolean =
 
 /**
  * Pinned Legado DecompressInterceptor parity. Decompression occurs before
- * readResponse applies its bounded byte limit, so bodyBytes contains the
- * decompressed entity bytes just like upstream ResponseBody.bytes().
+ * readResponse captures the complete decompressed entity bytes just like
+ * upstream ResponseBody.bytes().
  */
 private object LegadoDecompressInterceptor : Interceptor {
     override fun intercept(chain: Interceptor.Chain): Response {
