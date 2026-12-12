@@ -118,8 +118,17 @@ object LegadoRuleExpressionDispatcher {
             is EngineResult.Failure -> return evaluated
             is EngineResult.Success -> evaluated.value
         }
+        val mode = LegadoSourceRuleParser.splitSourceRule(
+            sourceRule,
+            contentIsJson = contentIsJson,
+        ).singleOrNull()?.mode
+        val scalarValue = if (mode == LegadoRuleMode.DEFAULT) {
+            values.firstOrNull().orEmpty()
+        } else {
+            values.joinToString("\n")
+        }
         return EngineResult.Success(
-            LegadoAnalyzeRuleUrl.resolveStringResult(values, baseUrl, redirectUrl),
+            LegadoAnalyzeRuleUrl.resolveStringResult(listOf(scalarValue), baseUrl, redirectUrl),
         )
     }
 
