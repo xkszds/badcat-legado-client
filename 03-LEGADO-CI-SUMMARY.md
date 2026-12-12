@@ -4,7 +4,7 @@
 
 ## 当前状态
 
-- 第三类登记至1001；当前开发仍处六阶段第2阶段 AnalyzeRule / AnalyzeUrl。1001 已确认当前 HTTP response body 在 transport 读取期间具备取消和关闭路径；独立 InputStream/image host 接线保留第三阶段。第二阶段新增测试源码尚未执行，不视为通过。
+- 第三类登记至1002；当前开发仍处六阶段第2阶段 AnalyzeRule / AnalyzeUrl。1001 已确认 HTTP response body 读取期间具备取消和关闭路径；1002 已核对 XML prolog/bodyJs 分支顺序及 metadata/bodyBytes 保留，并新增 gateway 回归源码。第二阶段新增测试源码尚未执行，不视为通过。
 
 ## 覆盖范围
 
@@ -18,6 +18,7 @@
 
 ## 重要验证证据
 
+- **1002（XML prolog / bodyJs / response metadata）：** XML declaration 缺失时按上游前置并跳过 bodyJs；已有 declaration/非 XML 才执行 bodyJs；type 仍提前返回。新增测试验证 null→字符串 null、HTTP metadata 与原始 bytes 保留；SourceHttpGatewayTest 25项，未执行。无新增 Actions 验证。
 - **1000（getInputStreamAwait boundary）：** 上游输入流路径为 data URI→ByteArrayInputStream，否则 HTTP response.body.byteStream；与 type/hex StrResponse 分开。本地 SourceHttpGateway 无 InputStream API，bodyBytes 完整物化；type-null string request 仍不放宽 data URI gate。InputStream/image host contract 属 Phase 3 BaseSource 接线，无生产改动。
 - **0999（data URI query/type response）：** method-aware `urlNoQuery`（POST保留、其他首个?截断）、fragment不移除；type response对齐 StrResponse 200/OK、hex、localhost fallback、空 headers/null Content-Type。新增 query/fragment/method/metadata测试；Base64 URI8项、factory35项、transport61项，未执行。
 - **0998（Base64.DEFAULT parity）：** Android 9/API28 Base64.DEFAULT 与 Java MIME decoder 在 non-alphabet SKIP、optional padding、invalid/excess padding 上一致；保留 pinned dataUriRegex 换行截断与 marker-only `isBase64`。新增5项 data URI 测试源码，未执行；无生产行为改动。
