@@ -28,8 +28,9 @@ import kotlin.coroutines.resumeWithException
 /**
  * Concrete asynchronous HTTP transport for imported book sources.
  *
- * Redirects are followed by OkHttp. Cookies are isolated by source ID and can
- * be disabled per request. It supports source-scoped HTTP/SOCKS proxy clients, host-scoped
+ * Redirects and TLS policy follow the pinned Legado client. The Android host can
+ * provide the upstream domain-global CookieStore; cookie storage can be disabled per
+ * request. It supports source-scoped HTTP/SOCKS proxy clients, host-scoped
  * DNS overrides, static headers and bounded base64 data-URI reads. JavaScript URL expressions
  * and WebView execution remain outside this transport.
  */
@@ -38,7 +39,7 @@ class OkHttpSourceRequestClient(
     private val readTimeoutSeconds: Long = 60,
     private val writeTimeoutSeconds: Long = 15,
     private val maxResponseBytes: Long = 8L * 1024 * 1024,
-    /** Optional host-owned cookie persistence; jars remain isolated by source ID. */
+    /** Optional host-owned CookieStore; the pinned Android implementation is domain-global. */
     private val cookieJarProvider: ((String) -> CookieJar)? = null,
 ) : SourceRequestClient {
 
