@@ -18,7 +18,7 @@
 
 ## 重要验证证据
 
-- **1009（AnalyzeByJsonPath outer-only @Json mode）：** SourceRule 仅外层识别 `@Json:`；inner combination branch 原样交给 JSONPath read。新增 SourceRule 专用 raw-branch scalar/collection/typed pipeline adapter，dispatcher 测试83项，未执行；无新增 Actions 验证。
+- **1009（AnalyzeByJsonPath outer-only @Json mode）：** SourceRule 仅外层识别 `@Json:`；inner combination branch 原样交给 JSONPath read。新增 SourceRule 专用 raw-branch scalar/collection/typed pipeline adapter，覆盖显式 `@Json:` 与 `contentIsJson=true` 的 outer JSON mode；dispatcher 测试83项，未执行；无新增 Actions 验证。
 - **1008（initial-payload `@@` shortcut）：** NativeObject outer `@@` forces Default and property lookup before JSON inference; LinkedTreeMap reads the stripped first-rule key directly. Current implementation matches pinned upstream; 2 tests added, initial payload suite 39项，未执行；无新增 Actions 验证。
 - **1007（AnalyzeRule `@@` forced default CSS）：** outer `@@` 锁定 Default mode 并移除前缀；inner `@@` 只由 RuleAnalyzer 清理，不重建 SourceRule。静态/context scalar、collection、typed getElement 的路径对照固定上游，无生产改动；新增1项 dispatcher 回归源码，82项，未执行；无新增 Actions 验证。
 - **1006（AnalyzeByJSoup outer @CSS prefix）：** 固定上游只在外层 SourceRule 构造时识别 `@CSS:`；内层裸 `@CSS:` 不会重新声明模式。更新 scalar、collection、typed object getElements 与 getElement 分支；dispatcher 测试源码81项，未执行；无新增 Actions 验证。
