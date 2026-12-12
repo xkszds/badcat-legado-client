@@ -454,6 +454,12 @@ class LegadoUrlResolverTest {
         assertEquals(" ", resolved.origin)
         assertEquals("", resolved.js)
         assertEquals("", resolved.bodyJs)
+
+        val invalidCharset = LegadoUrlResolver.resolve(
+            "https://example.com/",
+            """/search, {"charset":" "}""",
+        )
+        assertEquals(EngineErrorCode.INVALID_SOURCE, assertIs<EngineResult.Failure>(invalidCharset).code)
     }
 
     @Test
@@ -507,7 +513,7 @@ class LegadoUrlResolverTest {
     }
 
     @Test
-    fun blankBodyAndHeadersAreNormalizedLikePinnedAnalyzeUrlSetters() {
+    fun jsonDeserializedBlankBodyIsPreservedWhileBlankHeaderStringIsIgnored() {
         val resolved = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
             LegadoUrlResolver.resolve(
                 "https://example.com/",
@@ -564,7 +570,7 @@ class LegadoUrlResolverTest {
 
 
     @Test
-    fun resolvesDnsIpAndLegacyResolveIpAliasAsTrimmedRequestOptions() {
+    fun resolvesDnsIpAliasAndPreservesWhitespaceFromGsonFieldDeserialization() {
         val dnsIp = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
             LegadoUrlResolver.resolve(
                 "https://example.com/",
