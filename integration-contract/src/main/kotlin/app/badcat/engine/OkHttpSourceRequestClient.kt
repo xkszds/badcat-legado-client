@@ -122,7 +122,7 @@ class OkHttpSourceRequestClient(
                 // Legado retries completed non-success, non-redirect responses only.
                 // awaitResponse consumes and closes each response before this loop retries.
                 attempt++
-                parsed = awaitResponse(client.newCall(builder.build()), request.responseCharset, request.type != null)
+                parsed = awaitResponse(client.newCall(builder.build()), request.type != null)
             }
             EngineResult.Success(parsed)
         } catch (cancelled: CancellationException) {
