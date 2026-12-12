@@ -18,7 +18,7 @@ data class ParsedLegadoRule(
         val pattern = replaceRegex?.takeIf(String::isNotEmpty) ?: return EngineResult.Success(values)
         val output = ArrayList<String>(values.size)
         for (value in values) {
-            when (val result = LegadoRegexElementEvaluator.replace(
+            when (val result = LegadoRegexElementEvaluator.replaceSourceRule(
                 input = value,
                 expression = pattern,
                 replacement = replacement,
