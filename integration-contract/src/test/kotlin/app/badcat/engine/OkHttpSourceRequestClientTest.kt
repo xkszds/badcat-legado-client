@@ -278,7 +278,7 @@ class OkHttpSourceRequestClientTest {
                     }
                     requestHeaders += headers
                     val response = if (attempt == 0) {
-                        "HTTP/1.1 302 Found\r\nLocation: /final\r\nSet-Cookie: sid=from-redirect; Path=/\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+                        "HTTP/1.1 302 Found\r\nLocation: /final\r\nSet-Cookie: sid=from-redirect; Path=/\r\nSet-Cookie: theme=dark; Path=/\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
                     } else {
                         "HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\nok"
                     }
@@ -299,7 +299,7 @@ class OkHttpSourceRequestClientTest {
             serverThread.join(5_000)
             assertEquals(2, requestHeaders.size)
             assertEquals(null, requestHeaders[0]["cookie"])
-            assertEquals("sid=from-redirect", requestHeaders[1]["cookie"])
+            assertEquals("sid=from-redirect; theme=dark", requestHeaders[1]["cookie"])
         } finally {
             server.close()
             serverThread.join(1_000)
