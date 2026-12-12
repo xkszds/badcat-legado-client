@@ -1426,7 +1426,7 @@ class OkHttpSourceRequestClientTest {
             assertIs<EngineResult.Success<SourceHttpResponse>>(result)
             serverThread.join(5_000)
             assertEquals(
-                "sid=domain; fromRequest=1; fromSource=1; fromDomain=1",
+                "sid=domain; fromSource=1; fromRequest=1; fromDomain=1",
                 receivedCookie.get(),
             )
         } finally {
