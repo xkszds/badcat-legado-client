@@ -1,81 +1,63 @@
 package app.badcat.client.runtime
 
-import okhttp3.Cookie
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotEquals
 import org.junit.Test
 
 class SharedPreferencesSourceCookieJarTest {
-    private fun cookie(
-        name: String,
-        value: String,
-        domain: String = "reader.example",
-        path: String = "/",
-        hostOnly: Boolean = true,
-        secure: Boolean = false,
-    ): Cookie {
-        val builder = Cookie.Builder()
-            .name(name)
-            .value(value)
-            .path(path)
-            .expiresAt(System.currentTimeMillis() + 60_000)
-        if (hostOnly) builder.hostOnlyDomain(domain) else builder.domain(domain)
-        if (secure) builder.secure()
-        return builder.build()
-    }
 
     @Test
-    fun cookieLookupHonorsHostPathAndSecureScope() {
-        val candidates = listOf(
-            cookie("root", "one"),
-            cookie("book", "two", path = "/book"),
-            cookie("secure", "three", secure = true),
-            cookie("other", "four", domain = "other.example"),
-        )
-
+    fun cookieBucketsUseRegistrableDomainAcrossSubdomains() {
         assertEquals(
-            "root=one; book=two; secure=three",
-            applicableSourceCookieHeader("https://reader.example/book/12".toHttpUrl(), candidates),
+            legadoCookieDomainKey("https://www.example.com/book".toHttpUrl()),
+            legadoCookieDomainKey("https://cdn.example.com/chapter".toHttpUrl()),
         )
         assertEquals(
-            "root=one; book=two",
-            applicableSourceCookieHeader("http://reader.example/book/12".toHttpUrl(), candidates),
-        )
-        assertEquals(
-            "root=one; secure=three",
-            applicableSourceCookieHeader("https://reader.example/other".toHttpUrl(), candidates),
+            "example.co.uk",
+            legadoCookieDomainKey("https://www.example.co.uk/book".toHttpUrl()),
         )
     }
 
     @Test
-    fun domainCookiesMayMatchSubdomainsButHostOnlyCookiesMayNot() {
-        val candidates = listOf(
-            cookie("host", "only", hostOnly = true),
-            cookie("domain", "wide", hostOnly = false),
-        )
-
+    fun ipCookieBucketsUseTheIpAddress() {
         assertEquals(
-            "domain=wide",
-            applicableSourceCookieHeader("https://cdn.reader.example/book".toHttpUrl(), candidates),
-        )
-        assertEquals(
-            "host=only; domain=wide",
-            applicableSourceCookieHeader("https://reader.example/book".toHttpUrl(), candidates),
+            "192.0.2.10",
+            legadoCookieDomainKey("http://192.0.2.10:8080/book".toHttpUrl()),
         )
     }
 
     @Test
-    fun hostOnlyAndDomainCookiesWithSameNameHaveDifferentStorageKeys() {
-        val hostOnly = cookie("session", "host", hostOnly = true)
-        val domain = cookie("session", "domain", hostOnly = false)
-        assertNotEquals(sourceCookieStorageKey(hostOnly), sourceCookieStorageKey(domain))
+    fun cookieHeaderParserPreservesAdditionalEqualsAndIgnoresMalformedPairs() {
         assertEquals(
-            listOf("domain"),
-            listOf(hostOnly, domain).filter { it.matches("https://sub.reader.example".toHttpUrl()) }
-                .map { it.value },
+            linkedMapOf("sid" to "a=b=c", "emptyLiteral" to "null"),
+            parseLegadoCookieHeader("sid=a=b=c; malformed; empty= ; emptyLiteral=null"),
         )
     }
 
+    @Test
+    fun cookieHeaderMergeUsesLaterValuesAndKeepsInsertionOrder() {
+        val merged = linkedMapOf("sid" to "old", "theme" to "dark")
+        merged.putAll(parseLegadoCookieHeader("sid=new; token=x=y"))
 
+        assertEquals(
+            "sid=new; theme=dark; token=x=y",
+            legadoCookieMapToHeader(merged),
+        )
+    }
+
+    @Test
+    fun cookieResponseMapFlattensAttributesToNameValuePairs() {
+        val url = "https://reader.example/path".toHttpUrl()
+        val cookies = okhttp3.Cookie.parseAll(
+            url,
+            okhttp3.Headers.headersOf(
+                "Set-Cookie", "sid=abc; Path=/; Secure",
+                "Set-Cookie", "theme=dark; Max-Age=3600",
+            ),
+        )
+        assertEquals(
+            linkedMapOf("sid" to "abc", "theme" to "dark"),
+            cookies.toLegadoCookieMap(),
+        )
+    }
 }
