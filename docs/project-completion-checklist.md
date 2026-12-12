@@ -4,7 +4,7 @@
 
 ## 快速状态摘要（每次先读本节；历史记录按需打开）
 
-- **1030（AnalyzeByJSoup ElementsSingle 多段 legacy 索引后缀）：** 固定上游 `ElementsSingle.findIndexSet` 从规则尾部逆向扫描，允许同一选择器头带多个点号索引（如 `tag.div.1.0`），再按原始书写顺序应用索引；本地 `LegadoElementIndex.parse` 先前只解析最后一个 `.`/`!` 后的数字，导致前面的数字残留在 selector 中，普通 CSS 或 special head 都可能选错节点。现将连续尾部数字段整体解析为索引列表，并保留 `:` legacy list、`!` 排除和 bracket range 路径。新增索引单测 `li.item.1.0` → `[b,a]`，以及 collection 集成测试 `tag.div.1.0@a.title` 验证索引顺序后再进入下一 `@` 阶段。生产提交 7ae780a、6408efa、34b3bcd；单测提交 7637dbf；CSS 集成测试提交 263e406。未执行 Gradle/测试/CI。
+- **1030（AnalyzeByJSoup ElementsSingle 多点号索引语义复核）：** 对照固定上游 `ElementsSingle.findIndexSet` 逐行确认：扫描从规则尾部开始，遇到第一个 `.`/`!` 分隔符即设置 `beforeRule` 并返回；因此 `tag.div.1.0` 只把末尾 `.0` 作为索引，`tag.div.1` 保留给 special-head 解析（`rules[0]`/`rules[1]`），并不会把 `.1.0` 合并为多个索引。本地 `LegadoElementIndex.parse` 的最后分隔符解析与该行为一致，**没有兼容缺口**。本轮曾尝试的多点号索引扩展及两项回归测试已撤回，净变更为零；撤回提交：生产 `5696490`、索引测试 `a4d244b`、CSS 测试 `8b15a32`。未执行 Gradle/测试/CI。
 
 - **1029（AnalyzeByJSoup collection `@` 链与 ElementsSingle 特殊头交互）：** 对照固定上游 `AnalyzeByJSoup.getElements` 的递归 `@` 链和 `ElementsSingle.getElementsSingle/findIndexSet`，发现本地 `selectLegadoStep` 对裸 `text`/`class`/`tag`/`id` 特殊头使用 `getOrNull(1).orEmpty()`，将上游直接访问缺失 `rules[1]` 的失败行为静默改成空集合。现改为按上游直接访问第二段参数；`div.book@text` 返回 typed Failure，`a.title@href` 仍是合法标签选择且结果为空。另新增 `div.book.9@a.title || div.book.1@a.title` 回归，覆盖组合分支内索引先于下一 `@` 选择阶段执行。生产提交 d3c2128，测试提交 e9ffa54；未执行 Gradle/测试/CI。
 
