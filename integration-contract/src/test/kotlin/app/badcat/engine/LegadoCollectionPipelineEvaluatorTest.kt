@@ -540,4 +540,29 @@ class LegadoCollectionPipelineEvaluatorTest {
         assertEquals(1, context.nestedRuleInputs.size)
         kotlin.test.assertSame(raw, context.nestedRuleInputs.single())
     }
+    @Test
+    fun collectionPipelinePreservesUpstreamJsWebJsOverlapOrder() {
+        val context = object : TestContext() {
+            val webScripts = mutableListOf<Pair<String, Any?>>()
+
+            override fun evaluateJavaScriptValue(script: String, content: Any?): EngineResult<Any?> =
+                if (script == "alpha@webjs:bravo") EngineResult.Success("from-js")
+                else super.evaluateJavaScriptValue(script, content)
+
+            override fun evaluateWebJavaScript(script: String, content: Any?): EngineResult<String> {
+                webScripts += script to content
+                return super.evaluateWebJavaScript(script, content)
+            }
+        }
+        val result = LegadoCollectionPipelineEvaluator.evaluate(
+            SourceDocument("https://example.test/books", "<main/>"),
+            "@js:alpha@webjs:bravo",
+            context,
+        )
+        val values = assertIs<EngineResult.Success<List<Any>>>(result).value
+        assertEquals(listOf("bravo" to "from-js"), context.webScripts)
+        assertEquals(1, values.size)
+        assertEquals("Web mapped", (values.single() as Map<*, *>)["title"])
+    }
+
 }
