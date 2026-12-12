@@ -525,8 +525,8 @@ class CssRuleEvaluatorTest {
     @Test
     fun legacySpecialSelectorHeadsUseOnlyTheFirstArgumentAndAllowRootIndexes() {
         val document = SourceDocument(
-            """<div class="card featured"><span id="inside">first</span></div><div class="card">second</div>""",
-            "https://reader.example/",
+            url = "https://reader.example/",
+            body = """<div class="card featured"><span id="inside">first</span></div><div class="card">second</div>""",
         )
         val tag = assertIs<EngineResult.Success<List<org.jsoup.nodes.Element>>>(
             CssRuleEvaluator.evaluateElementNodes(document, "tag.div.ignored"),
