@@ -431,18 +431,32 @@ class LegadoRuleExpressionDispatcherTest {
         )
         val scriptInputs = mutableListOf<Pair<String, Any?>>()
         val context = object : SourceRuleContext() {
+            override fun evaluateNestedRule(rule: String, content: Any?): EngineResult<String> =
+                if (rule == "selector-rule") {
+                    nestedRuleInputs += rule to content
+                    EngineResult.Success("urls")
+                } else {
+                    super.evaluateNestedRule(rule, content)
+                }
+
             override fun evaluateJavaScriptResult(
                 script: String,
                 content: Any?,
             ): EngineResult<Any?> {
                 scriptInputs += script to content
-                return EngineResult.Success(content)
+                return if (script == "return urls") {
+                    EngineResult.Success(
+                        listOf("/book/one", "https://reader.example/book/one", "../book/two"),
+                    )
+                } else {
+                    EngineResult.Success(content)
+                }
             }
         }
 
         val result = LegadoRuleExpressionDispatcher.evaluateSourceRuleUrls(
             document = document,
-            sourceRule = """@put:{"page":"page-rule"}@CSS: a@href##/book/##/novel/<js>identity</js>""",
+            sourceRule = """@put:{"page":"page-rule"}<js>return {{selector-rule}}##/book/##/novel/</js><js>identity</js>""",
             redirectUrl = URL("https://reader.example/search/page"),
             context = context,
         )
@@ -455,11 +469,13 @@ class LegadoRuleExpressionDispatcherTest {
             assertIs<EngineResult.Success<List<String>>>(result).value,
         )
         assertEquals("chapter-2", context.variables["page"])
-        assertEquals(document.body, context.nestedRuleInputs.single().second)
-        assertEquals(1, scriptInputs.size)
+        assertEquals(2, context.nestedRuleInputs.size)
+        assertEquals(true, context.nestedRuleInputs.all { it.second == document.body })
+        assertEquals(listOf("return urls", "identity"), scriptInputs.map { it.first })
+        assertEquals(document.body, scriptInputs.first().second)
         assertEquals(
             listOf("/novel/one", "https://reader.example/novel/one", "../novel/two"),
-            scriptInputs.single().second,
+            scriptInputs.last().second,
         )
     }
 
