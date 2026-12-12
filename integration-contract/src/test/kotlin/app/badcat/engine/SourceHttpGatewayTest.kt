@@ -575,4 +575,56 @@ class SourceHttpGatewayTest {
         )
     }
 
+    @Test
+    fun urlOptionJsAndBodyJsReceiveBaseUrlUpdatedFromResolvedRequestUrl() = kotlinx.coroutines.runBlocking {
+        val requests = mutableListOf<SourceHttpRequest>()
+        val client = object : SourceRequestClient {
+            override suspend fun execute(request: SourceHttpRequest): EngineResult<SourceHttpResponse> {
+                requests += request
+                return EngineResult.Success(SourceHttpResponse(200, request.url, body = "response"))
+            }
+        }
+        val bindings = mutableListOf<Triple<String, String, String>>()
+        val evaluator = object : LegadoEmbeddedScriptEvaluator {
+            override suspend fun evaluate(script: String, key: String, page: Int): EngineResult<Any?> =
+                EngineResult.Success(null)
+
+            override suspend fun evaluateWithContext(
+                script: String,
+                key: String,
+                page: Int,
+                result: String,
+                baseUrl: String,
+            ): EngineResult<Any?> {
+                bindings += Triple(script, baseUrl, result)
+                return EngineResult.Success(
+                    when (script) {
+                        "url" -> "$result/v2"
+                        "body" -> "$baseUrl|$result"
+                        else -> result
+                    },
+                )
+            }
+        }
+
+        val response = SourceHttpGateway(client, evaluator).execute(
+            source(),
+            """https://cdn.example:8443/book, {"js":"url","bodyJs":"body"}""",
+        )
+
+        assertEquals("https://cdn.example:8443/book/v2", requests.single().url)
+        assertEquals(
+            listOf(
+                Triple("url", "https://cdn.example:8443", "https://cdn.example:8443/book"),
+                Triple("body", "https://cdn.example:8443", "response"),
+            ),
+            bindings,
+        )
+        assertEquals(
+            "https://cdn.example:8443|response",
+            assertIs<EngineResult.Success<SourceHttpResponse>>(response).value.body,
+        )
+    }
+
+
 }
