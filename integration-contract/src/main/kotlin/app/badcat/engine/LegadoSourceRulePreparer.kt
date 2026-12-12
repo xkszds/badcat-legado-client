@@ -32,9 +32,12 @@ interface LegadoSourceRuleContext {
      */
     fun putVariable(name: String, value: String)
     /**
-     * The host's nested-rule implementation should obtain its parsed SourceRule
+     * The host's nested-rule implementation should obtain its parsed SourceRule list
      * through sourceRuleParserSession.getOrCreateSingleSourceRule(rule, contentIsJson)
      * so it shares the pinned stringRuleCache key space and 16-entry insertion rule.
+     * Do not assume the returned list has one item: if splitSourceRuleCacheString
+     * populated the same key first, upstream getString(ruleList) reuses that full
+     * multi-stage list and evaluates every stage in order.
      */
     fun evaluateNestedRule(rule: String, content: Any?): EngineResult<String>
     fun evaluateJavaScript(script: String, content: Any?): EngineResult<String>
