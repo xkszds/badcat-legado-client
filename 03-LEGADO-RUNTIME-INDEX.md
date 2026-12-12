@@ -18,14 +18,15 @@
 
 ## 历史记录
 
-- 第三类登记范围：0001–0933。
+- 第三类登记范围：0001–0934。
 - 历史记录混合包含 Actions 运行、代码提交、测试和审计任务；纳入序号不是 Actions 次数，也不是通过数量。已取消的 Actions 运行不列入必读摘要。
 - 原四册逐条历史文件已删除，当前只保留简表；Git 历史仍保留删除前版本。
 - 历史结论不能替代当前代码和当前验证结果。需要追查某次具体运行时，直接查 GitHub Actions 原始记录或仓库提交历史。
 
 ## 当前总状态
 
-- **0933（AnalyzeUrl 代理/TLS/redirect/Cookie 上游兼容收尾）：** 已对齐 HTTPS downgrade/followSslRedirects、trust-all TLS/hostname verifier、registrable-domain 全局 CookieStore、persistent/session 分层、显式 Cookie 合并、CookieJar marker、每跳 response cookie 保存、4096 字符裁剪、set/replace/remove 语义、旧 source cookie 一次性迁移及 proxy client 跨 source cache。新增 transport/Cookie/TLS/app 测试源码；静态检查，未执行 Gradle/单测/CI。明确风险：证书/hostname 不验证、HTTPS 可降级、同域 Cookie 跨 source 共享。
+- **0934（AnalyzeUrl 代理与 CookieStore 残留上游对齐）：** `followRedirects` 与 `followSslRedirects` 按上游同步开关；proxy cache 仅按 ProxyConfig 复用跨 source/client cookie policy；CookieStore 无论保存开关都加载，只有 CookieJar marker 存在才保存响应；自动 CookieJar 回调 no-op；对齐 Cookie map 空名称/空值及 clear persistent-only。OkHttp transport 测试源码 38 项、Cookie adapter 5 项、proxy parser 8 项、SOCKS5 3 项、unsafe TLS 2 项、Android CookieStore 6 项；均未执行 Gradle/单测/CI。
+- **0933（AnalyzeUrl 代理/TLS/redirect/Cookie 上游兼容收尾）：** 已对齐 HTTPS downgrade/followSslRedirects、trust-all TLS/hostname verifier、registrable-domain 全局 CookieStore、persistent/session 分层、显式 Cookie 合并、CookieJar marker、每跳 response cookie 保存、4096 字符裁剪、set/replace/remove 语义、旧 source cookie 一次性迁移及 proxy client 跨 source cache。新增 transport/Cookie/TLS/app 测试源码；静态检查，未执行 Gradle/单测/CI。明确风险：证书/hostname 不验证、HTTPS 可降级、同域 Cookie 跨 source 共享。0934 又修正 redirect 开关耦合与 Cookie 保存/读取门禁。
 - **0932（AnalyzeUrl 代理/DNS/timeout/redirect/Cookie 组合审计）：** 固定上游静态对照确认 proxy+dnsIp 互斥、dnsIp 仅覆盖原始 host、redirect 其他 host 回退基础 DNS、proxy 路由跨 redirect 保持、timeout 派生一致，CONNECT/SOCKS5 取消与超时分别已有 0931/0927 测试源码。0933 已按用户要求修正上述两项差异并补齐 TLS/CookieStore 上游行为。未改源码、未新增测试、未执行 Gradle/单测/CI。
 - **0931（HTTP CONNECT 握手取消与超时）：** 新增 2 项 transport 测试源码，覆盖取消挂起 CONNECT 后关闭 proxy socket，以及 CONNECT 响应等待受 read timeout 限制；`OkHttpSourceRequestClientTest` 36 项。静态审查，未执行 Gradle/单测/CI。
 - **0930（HTTP proxy HTTPS CONNECT 与连接复用）：** 对照 OkHttp proxyAuthenticator/ConnectionPool 语义，新增 HTTPS CONNECT 407→Basic 认证与同一 source/proxy keep-alive 复用测试源码；`OkHttpSourceRequestClientTest` 34 项。静态审查，未执行 Gradle/单测/CI。
