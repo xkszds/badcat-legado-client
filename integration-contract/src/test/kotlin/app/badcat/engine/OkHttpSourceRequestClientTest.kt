@@ -196,6 +196,69 @@ class OkHttpSourceRequestClientTest {
     }
 
     @Test
+    fun postBodyMediaTypeUsesExactContentTypeAndUpstreamBranchOrder() = runBlocking {
+        suspend fun captureContentType(headers: Map<String, String>, body: String): String {
+            val server = ServerSocket(0)
+            server.soTimeout = 5_000
+            val captured = AtomicReference<String>()
+            val serverThread = thread(isDaemon = true) {
+                server.accept().use { socket ->
+                    val reader = socket.getInputStream().bufferedReader(StandardCharsets.ISO_8859_1)
+                    reader.readLine()
+                    var contentLength = 0
+                    while (true) {
+                        val line = reader.readLine() ?: break
+                        if (line.isEmpty()) break
+                        if (line.startsWith("Content-Length:", ignoreCase = true)) {
+                            contentLength = line.substringAfter(':').trim().toIntOrNull() ?: 0
+                        }
+                        if (line.startsWith("Content-Type:", ignoreCase = true)) {
+                            captured.set(line.substringAfter(':').trim())
+                        }
+                    }
+                    repeat(contentLength) { if (reader.read() < 0) return@thread }
+                    socket.getOutputStream().write(
+                        "HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\nok"
+                            .toByteArray(StandardCharsets.ISO_8859_1),
+                    )
+                    socket.getOutputStream().flush()
+                }
+            }
+            try {
+                val result = OkHttpSourceRequestClient().execute(
+                    SourceHttpRequest(
+                        sourceId = "post-content-type-fixture",
+                        url = "http://127.0.0.1:${server.localPort}/",
+                        method = "POST",
+                        headers = headers,
+                        body = body,
+                        useCookieJar = false,
+                    ),
+                )
+                assertIs<EngineResult.Success<SourceHttpResponse>>(result)
+                serverThread.join(5_000)
+                return requireNotNull(captured.get())
+            } finally {
+                server.close()
+                serverThread.join(1_000)
+            }
+        }
+
+        assertEquals(
+            "application/x-www-form-urlencoded",
+            captureContentType(mapOf("content-type" to "text/plain"), "q=cat"),
+        )
+        assertEquals(
+            "application/json; charset=UTF-8",
+            captureContentType(mapOf("Content-Type" to " "), "q=cat"),
+        )
+        assertEquals(
+            "application/x-www-form-urlencoded",
+            captureContentType(mapOf("Content-Type" to "text/plain"), ""),
+        )
+    }
+
+    @Test
     fun redirectFollowUpMatchesPinnedOkHttpPostMethodAndBodyRules() = runBlocking {
         listOf(
             302 to ("GET" to ""),
