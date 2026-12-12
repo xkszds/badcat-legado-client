@@ -36,15 +36,17 @@
 
 ## 当前实施状态
 
-- **0964（AnalyzeRule `stringRuleCache` 缓存键、生命周期与 sticky Regex 交互）：** 固定上游缓存按 AnalyzeRule 实例持有，原始规则文本为唯一 key；getString/getStringList 使用缓存，getElement/getElements 不缓存；cache hit 不重读 sticky `isRegex/isJSON`，`setContent` 不清空缓存。本地 Session 与 scalar/string-list/URL/initial-payload 入口对齐，Element/collection 仍走 uncached parser。新增 parser 2 项、dispatcher 1 项回归测试；未运行 Gradle/单测/CI。
-
-- **0966（缓存 SourceRule 的 mutable replacement execution state）：** 为缓存 parsed rule 增加 per-instance `LegadoSourceRuleExecutionState`；仅在新展开结果含对应 `##` 字段时更新 replacement 字段，后续缺少 suffix 不清空旧值。状态只随缓存 parsed 对象复用，不泄漏到每次新建的 Element/collection-root SourceRule。新增2项 preparer 回归测试；`LegadoSourceRulePreparerTest` 17 项，未运行 Gradle/单测/CI。
-
 - **0967（nested SourceRule cache 的重复调用对象身份与 16 项插入门槛）：** 对照固定上游 `getOrCreateSingleSourceRule` 与共享 `stringRuleCache`：当 map size<16 时，新 nested key 会插入单段 SourceRule，后续同 key 调用返回同一对象，因而共享 `executionState`；map 达到 16 项后，新 key 不插入，重复调用返回不同 SourceRule 实例，mutable replacement state 不跨调用保留。本地 `Session.getOrCreateSingleSourceRule` 已复现该边界；新增 `repeatedNestedSingleSourceRuleCallsReuseTheSameCachedInstanceOnlyBelowLimit`，通过 `assertSame/assertNotSame` 同时验证对象与 executionState identity。`LegadoSourceRuleParserTest` 24 项。未运行 Gradle/单测/CI。
-
-
+- **0966（缓存 SourceRule 的 mutable replacement execution state）：** 为缓存 parsed rule 增加 per-instance `LegadoSourceRuleExecutionState`；仅在新展开结果含对应 `##` 字段时更新 replacement 字段，后续缺少 suffix 不清空旧值。状态只随缓存 parsed 对象复用，不泄漏到每次新建的 Element/collection-root SourceRule。新增2项 preparer 回归测试；`LegadoSourceRulePreparerTest` 17 项，未运行 Gradle/单测/CI。
 - **0965（AnalyzeRule nested SourceRule cache sharing 与 replacement state gap audit）：** 对照固定上游 `getOrCreateSingleSourceRule`：它与 `splitSourceRuleCacheString` 共用同一个 `stringRuleCache` 和原始规则文本 key，但缓存值不同——普通 getString 解析可产生多段 SourceRule，nested helper 只构造一个 SourceRule。先后调用顺序会影响同 key 返回单段还是多段；`getOrPutLimit(key,16)` 只在 map 当前 size<16 时插入，不淘汰、不限制普通 `getOrPut` 增长。新增 `Session.getOrCreateSingleSourceRule` 复现共享 key/值与16项插入门槛，并在 `LegadoSourceRuleContext` 约定 nested host callback 通过该 API 取缓存；新增2项 parser 测试。另审计发现缓存 `SourceRule.makeUpRule` 的 `replaceRegex/replacement/replaceFirst` 在后续 expanded rule 缺少对应 `##` 段时不会清空，旧 replacement 会跨调用保留；该差异在0966实现。
+- **0964（AnalyzeRule `stringRuleCache` 缓存键、生命周期与 sticky Regex 交互）：** 固定上游缓存按 AnalyzeRule 实例持有，原始规则文本为唯一 key；getString/getStringList 使用缓存，getElement/getElements 不缓存；cache hit 不重读 sticky `isRegex/isJSON`，`setContent` 不清空缓存。本地 Session 与 scalar/string-list/URL/initial-payload 入口对齐，Element/collection 仍走 uncached parser。新增 parser 2 项、dispatcher 1 项回归测试；未运行 Gradle/单测/CI。
 - **0963（AnalyzeRule JS/WebJS 双阶段扫描、重叠与空脚本边界）：** 对照固定上游 `AppPattern.JS_PATTERN` / `WebJS_PATTERN` 与 `AnalyzeRule.splitSourceRule`：先完整扫描 JS pattern，再独立扫描 WebJS pattern；不是按字符位置统一排序。`@js:` 分支贪婪捕获至规则末尾，因此第二轮 WebJS 仍可能从已被 JS 捕获的文本中再次命中，产生重叠/非时间顺序的段；WebJS 至少需要 5 个字符；空 `<js></js>` 和尾部 `@js:` 都会产生空 JS 段。当前 parser 已保留上游双 matcher 顺序和正则，未改生产解析代码；新增 3 项 parser 测试覆盖 greedy overlap、WebJS 第二轮晚于后续 JS 的顺序、空脚本与 4/5 字符门槛；新增 scalar dispatcher 与 collection pipeline 各 1 项集成测试，确认重叠分段的回调顺序及输入传递。测试源码计数：parser 19、dispatcher 62、collection pipeline 24。未运行 Gradle/单测/CI，不能视为通过。
+
+
+
+
+
+
 - **0962（AnalyzeRule `isRegex` 跨 dispatcher 调用状态回归）：** 在 0960 的 `Session` 基础上，确认 `LegadoRuleExpressionDispatcher` 与 `LegadoCollectionPipelineEvaluator` 通过同一 `LegadoSourceRuleContext.sourceRuleParserSession` 读取状态。新增跨入口测试：同一 context 先执行 allInOne `:Book` 后，后续 `@XPath:` 按上游 sticky Regex mode 作为字面规则；新 context 则正常识别 XPath。该行为要求宿主 override `sourceRuleParserSession` 并返回稳定实例；默认 getter 每次新建 Session，不会自动跨调用持久化。`LegadoRuleExpressionDispatcherTest` 增至 61 项。未运行 Gradle/单测/CI。
 - **0961（AnalyzeRule collection-root raw SourceRule semantics correction）：** 对照固定上游 `AnalyzeRule.getElement/getElements` 与 `SourceRule` 构造器，collection-root 只执行 `putRule`，不调用 `makeUpRule`；`@get`、`{{ }}`、`$n`、`##replacement` 保留在构造后的 `SourceRule.rule` 中并原样交给对应 mode。修正 `LegadoCollectionPipelineEvaluator`、`evaluateSourceRuleCollectionStage`、带 context 的 `evaluateSourceRuleElements` 和 `evaluateSourceRuleRegexRows`：移除错误的 parts/suffix fail-closed 门禁，各 mode 改用 `rawRule`；`@put` 仍在 null 检查前执行。新增4项回归测试覆盖 Regex `$1` 字面保留、`##...` 后缀保留及 pipeline/typed-stage/dispatcher 三个入口。测试源码计数：collection pipeline 23、typed collection 7、dispatcher 61；均未运行 Gradle/单测/CI，不能视为通过。
 - **0960（AnalyzeRule `isRegex` parser session）：** 对照固定上游确认 `isRegex` 是 `AnalyzeRule` 实例字段：allInOne 规则以 `:` 开头时置 true，后续同实例解析继续继承，新实例重置。新增 `LegadoSourceRuleParser.Session` 保存该状态；`LegadoSourceRuleContext.sourceRuleParserSession` 为宿主提供 session，dispatcher、initial-payload 和 collection pipeline 从 context 取用。默认 getter 每次返回新 Session；复用同一 AnalyzeRule 生命周期的宿主必须 override 为稳定实例。新增 parser session/脚本分段测试；`LegadoSourceRuleParserTest` 16 项。未运行 Gradle/单测/CI。
