@@ -43,23 +43,6 @@ object LegadoSourceRuleParser {
         var isRegex: Boolean = initialIsRegex
             private set
 
-        private val stringRuleCache = HashMap<String, List<ParsedLegadoSourceRule>>()
-
-        /**
-         * Pinned AnalyzeRule.getString/getStringList cache: exact source text is
-         * the key, parsing occurs only on a miss, and the cache belongs to this
-         * AnalyzeRule session. In particular, a hit does not re-read sticky isRegex.
-         */
-        fun splitSourceRuleCached(
-            rule: String?,
-            contentIsJson: Boolean = false,
-        ): List<ParsedLegadoSourceRule> {
-            if (rule.isNullOrEmpty()) return emptyList()
-            return stringRuleCache.getOrPut(rule) {
-                splitSourceRule(rule, allInOne = false, contentIsJson = contentIsJson)
-            }
-        }
-
         fun splitSourceRule(
             rule: String?,
             allInOne: Boolean = false,
