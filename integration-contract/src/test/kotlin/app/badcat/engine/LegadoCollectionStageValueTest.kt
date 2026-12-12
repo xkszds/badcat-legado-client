@@ -72,7 +72,7 @@ class LegadoCollectionStageValueTest {
         assertSame(listValue, listStage.valueForNextStage())
         assertEquals(listOf("A", 2), values(listStage))
 
-        val arrayStage = LegadoCollectionStageValue.JavaScriptValue(arrayOf("B", 3))
+        val arrayStage = LegadoCollectionStageValue.JavaScriptValue(arrayOf<Any?>("B", 3))
         assertEquals(listOf("B", 3), values(arrayStage))
 
         val scalarStage = LegadoCollectionStageValue.JavaScriptValue(123)
