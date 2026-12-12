@@ -505,4 +505,62 @@ class LegadoSourceRulePreparerTest {
         )
     }
 
+    @Test
+    fun nestedMakeUpRulePrepopulatesSingleRuleCacheBeforeHostCallback() {
+        val session = LegadoSourceRuleParser.Session()
+        var observed: List<ParsedLegadoSourceRule>? = null
+        val context = object : Context() {
+            override val sourceRuleParserSession = session
+
+            override fun evaluateNestedRule(rule: String, content: Any?): EngineResult<String> {
+                observed = sourceRuleParserSession.splitSourceRuleCacheString(rule)
+                return EngineResult.Success("nested")
+            }
+        }
+        val nestedRule = """$.items<js>run()</js>"""
+        val parsed = LegadoSourceRuleParser.parseSingle("{{${nestedRule}}}", contentIsJson = true)
+
+        val prepared = LegadoSourceRulePreparer.prepare(
+            parsed = parsed,
+            content = "<root/>",
+            context = context,
+            contentIsJson = true,
+        )
+        assertEquals("nested", assertIs<EngineResult.Success<PreparedLegadoSourceRule>>(prepared).value.expression)
+        assertEquals(1, observed?.size)
+        assertEquals(LegadoRuleMode.JSON, observed?.single()?.mode)
+    }
+
+    @Test
+    fun putRulePrepopulatesOrdinaryStringCacheBeforeHostCallback() {
+        val session = LegadoSourceRuleParser.Session()
+        var observed: List<ParsedLegadoSourceRule>? = null
+        val context = object : Context() {
+            override val sourceRuleParserSession = session
+
+            override fun evaluateNestedRule(rule: String, content: Any?): EngineResult<String> {
+                observed = sourceRuleParserSession.splitSourceRuleCacheString(rule)
+                return EngineResult.Success("put-value")
+            }
+        }
+        val nestedRule = """$.items<js>run()</js>"""
+        val parsed = LegadoSourceRuleParser.parseSingle(
+            """@put:{"value":"$nestedRule"}div""",
+            contentIsJson = true,
+        )
+
+        val prepared = LegadoSourceRulePreparer.prepare(
+            parsed = parsed,
+            content = "<root/>",
+            context = context,
+            contentIsJson = true,
+        )
+        assertEquals("div", assertIs<EngineResult.Success<PreparedLegadoSourceRule>>(prepared).value.expression)
+        assertEquals(2, observed?.size)
+        assertEquals(
+            listOf(LegadoRuleMode.JSON, LegadoRuleMode.JS),
+            observed?.map { it.mode },
+        )
+    }
+
 }
