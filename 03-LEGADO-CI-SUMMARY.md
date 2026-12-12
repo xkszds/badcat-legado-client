@@ -14,6 +14,7 @@
 
 ## 重要验证证据
 
+- **0981（AnalyzeRule collection-root `@put`）：** 对齐上游 `SourceRule.putMap` 的 HashMap iteration；JSON null/空白 valueRule 经 `getString` 写为空字符串，空白规则跳过 nested evaluator。保留每段 @put 先于 null-check、原始 typed payload、collection 不执行 makeUpRule/replacement 和 mode-native stage values。新增2项 pipeline 测试源码，`LegadoCollectionPipelineEvaluatorTest` 29项，未执行。
 - **0980（AnalyzeUrl URL template dispatch）：** 固定上游 `AnalyzeUrl.replaceKeyPageJs()` 将所有 `{{...}}` 作为 JavaScript；`SourceHttpGateway` 已移除 JSONPath URL 开关，统一交由 JS evaluator。JSONPath/SourceRule 模板继续只用于非 URL 规则字段。Gateway 测试源码改为默认路径覆盖，未运行 Gradle/单测/CI。
 - **0980（AnalyzeUrl URL-template entry semantics）：** AnalyzeUrl gateway 的 {{...}} 默认按 JavaScript 处理，不再把 URL 字符串交给 JSONPath parser；search/explore/detail/TOC/content 均关闭 gateway JSONPath，AnalyzeRule parser source+runtime overload 保留 JSONPath 字段展开。新增1项 SourceHttpGatewayTest，当前24项，未执行。
 - **0979（AnalyzeUrl URL reference resolution parity）：** 按 pinned NetworkUtils.getAbsoluteURL/getBaseUrl 新增 java.net.URL reference resolver；source URL parsing 与 HTTP(S) transport gate 分离，transport gate 在脚本/编码后执行；按用户要求允许来源 URL userinfo，并记录凭据发送风险；外部不可信链接仍使用严格 WebUrlResolver。新增 address resolver 5 项、LegadoUrlResolver 38 项、SourceRequestFactory 33 项测试源码，均未执行。
@@ -180,14 +181,14 @@
 - **第一阶段正式验收通过：** 专用 Stage 1 Run #32 attempt 2（Actions ID `48662230003`，SHA `20d20e29afc6af4f02b56c44b626ce83705cb668`）完整成功。artifact XML 已核验：集成契约 524/524、Room JVM 15/15、Android Room Instrumentation 65/65，均 0 failures/errors/skipped；Rhino 固定依赖/扩展源码校验、KSP/schema export、Instrumentation 编译成功，生成 `LegadoCoreDatabase/1.json`。
 - 第一阶段之后没有新的已授权 CI 验证。本阶段新增源码不能沿用 Run #32 作为通过证据。
 
-## 当前状态（0980）
+## 当前状态（0981）
 
 - 唯一开发分支：`main`；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
-- 第三类登记范围：0001–0980；最新登记0980。当前仍处六阶段第2阶段 AnalyzeRule / AnalyzeUrl；第一阶段正式验收通过，第二阶段测试源码尚未执行，不能视为通过。
+- 第三类登记范围：0001–0981；最新登记0981。当前仍处六阶段第2阶段 AnalyzeRule / AnalyzeUrl；第一阶段正式验收通过，第二阶段测试源码尚未执行，不能视为通过。
 - 0973 已接入 context-enabled `getStringList(isUrl=true)` 完整多段 SourceRule 链；0974 收敛 initial-payload 快捷路径重复解析/分派；0975 将 dispatcher 内重复的组合递归与 Failure 传播统一委托给 `RuleCombinationEvaluator.evaluateNestedResult`，保留 leading-colon regex 与 collection leaf fallback。新增2项测试源码（dispatcher 76 项、组合 reducer 14 项），均未执行。
 - 当前边界：NativeObject/LinkedTreeMap 仅在显式类型识别后使用上游快捷语义；普通 Map 不猜测。NativeArray/NOT_FOUND 的生产宿主识别、Rhino/WebView/BaseSource callbacks 仍留待第3阶段。collection-root `getElements` 不调用 `makeUpRule` 或 replacement。
 - 验证边界：本轮仅静态审查、源码修改与 GitHub 回读；未运行 Gradle/单测/CI/APK，未启动或取消 CI，未修改 workflow，未使用服务器；原版 APK/数据只读。不得将测试源码计数视为通过数量。
-- 下一步：0981 核对 collection-root getElements 多段 SourceRule 的 @put/makeUpRule token、replacement suffix、原始 payload、typed selector 输出和错误/取消顺序。
+- 下一步：0982 审计 WebJS collection JSON 解码、null/无效数组返回与后续 typed stage 的上游边界。
  
 ## 记录规则
 
