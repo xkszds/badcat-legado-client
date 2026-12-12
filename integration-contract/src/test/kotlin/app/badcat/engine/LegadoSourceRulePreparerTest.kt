@@ -4,6 +4,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
+import kotlin.test.assertSame
 
 class LegadoSourceRulePreparerTest {
 
@@ -437,6 +438,36 @@ class LegadoSourceRulePreparerTest {
         assertEquals("fresh", second.replacement.replaceRegex)
         assertEquals("next", second.replacement.replacement)
         assertEquals(false, second.replacement.replaceFirst)
+    }
+
+
+    @Test
+    fun nestedRuleReferencesReuseTheSessionSingleSourceRuleAcrossMakeUpRuleCalls() {
+        val session = LegadoSourceRuleParser.Session()
+        val nestedInstances = mutableListOf<ParsedLegadoSourceRule>()
+        val context = object : Context() {
+            override val sourceRuleParserSession = session
+
+            override fun evaluateNestedRule(rule: String, content: Any?): EngineResult<String> {
+                val nested = sourceRuleParserSession.getOrCreateSingleSourceRule(rule).single()
+                nestedInstances += nested
+                return when (val prepared = LegadoSourceRulePreparer.prepare(nested, content, this)) {
+                    is EngineResult.Failure -> prepared
+                    is EngineResult.Success -> EngineResult.Success(prepared.value.expression)
+                }
+            }
+        }
+        val outer = session.splitSourceRuleCacheString("{{@XPath: //a}}").single()
+
+        repeat(2) {
+            assertIs<EngineResult.Success<PreparedLegadoSourceRule>>(
+                LegadoSourceRulePreparer.prepare(outer, "<a/>", context),
+            )
+        }
+
+        assertEquals(2, nestedInstances.size)
+        assertSame(nestedInstances[0], nestedInstances[1])
+        assertSame(nestedInstances[0].executionState, nestedInstances[1].executionState)
     }
 
 }
