@@ -3549,23 +3549,36 @@ class LegadoRuleExpressionDispatcherTest {
                         if (rule == "empty-rule") EngineResult.Success("")
                         else super.evaluateNestedRule(rule, content)
                 }
-                val sourceRule = "<js>first</js>$stage<js>second</js>"
+                // The pinned parser scans all JS tags before its separate WebJS matcher,
+                // so WebJS is a terminal stage in this fixture; the other modes can
+                // explicitly verify the next JS stage's input.
+                val isWebJs = blankStage.startsWith("@webjs:")
+                val sourceRule = if (isWebJs) {
+                    "<js>first</js>$stage"
+                } else {
+                    "<js>first</js>$stage<js>second</js>"
+                }
                 val result = LegadoRuleExpressionDispatcher.evaluateSourceRuleUrls(
                     document = document,
                     sourceRule = sourceRule,
                     redirectUrl = redirect,
                     context = context,
                 )
+                val expectedStageValue = if (withReplacement) "Beta Beta" else "Alpha Alpha"
+                val expectedResult = if (isWebJs) expectedStageValue else "done"
                 assertEquals(
-                    listOf("https://reader.example/search/done"),
+                    listOf("https://reader.example/search/$expectedResult"),
                     assertIs<EngineResult.Success<List<String>>>(result).value,
                     "blank stage '$blankStage', replacement=$withReplacement",
                 )
-                assertEquals(listOf("first", "second"), jsCalls.map { it.first })
+                assertEquals(
+                    if (isWebJs) listOf("first") else listOf("first", "second"),
+                    jsCalls.map { it.first },
+                )
                 assertTrue(webCalls.isEmpty(), "blank WebJS rule must not execute")
                 assertEquals(
-                    if (withReplacement) listOf("Alpha Alpha", "Beta Beta")
-                    else listOf("Alpha Alpha", "Alpha Alpha"),
+                    if (isWebJs) listOf(document.body)
+                    else listOf(document.body, expectedStageValue),
                     jsCalls.map { it.second },
                     "blank stage '$blankStage', replacement=$withReplacement",
                 )
