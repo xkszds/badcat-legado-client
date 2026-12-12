@@ -886,16 +886,282 @@ object LegadoRuleExpressionDispatcher {
         if (!isStaticSourceRule(parsed)) {
             return unsupportedSourceRule("Dynamic or executable SourceRule branch is not supported")
         }
-        val rule = parsed.rule.trim()
+        // AnalyzeRule selects one mode when it constructs the outer SourceRule.
+        // The selector engine then splits its expression into &&/||/%% branches;
+        // those branches are still interpreted by that same engine. Re-running
+        // SourceRule mode inference on each branch incorrectly turns a CSS branch
+        // beginning with '/' or '
+    }
+
+    /**
+     * SourceRule extraction returns raw href/src attributes. Absolute URL
+     * resolution belongs to AnalyzeRule.getString(isUrl = true)/AnalyzeUrl,
+     * not the JSoup selector itself.
+     */
+    private fun evaluateSourceRuleScalarBranch(
+        document: SourceDocument,
+        branch: String,
+        inheritedMode: LegadoRuleMode,
+        contentIsJson: Boolean,
+    ): EngineResult<List<String>> =
+        when (val resolved = resolveStaticSourceRuleLeaf(branch, inheritedMode, contentIsJson)) {
+            is EngineResult.Failure -> resolved
+            is EngineResult.Success -> when (resolved.value.type) {
+                SelectorRuleType.CSS -> CssRuleEvaluator.evaluate(
+                    document,
+                    if (resolved.value.directCss) "@CSS: ${resolved.value.expression}" else resolved.value.expression,
+                    resolveUrls = false,
+                    sourceRuleSemantics = true,
+                )
+                SelectorRuleType.XPATH, SelectorRuleType.JSON_PATH ->
+                    SelectorRuleEvaluator.evaluate(document, resolved.value.type, resolved.value.expression)
+            }
+        }
+
+    private fun unsupportedSourceRule(message: String): EngineResult.Failure =
+        EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, message)
+
+    /**
+     * Execute the complete collection-root SourceRule stage sequence while
+     * preserving native CSS/XPath/JSON/Regex/JS/WebJS values between stages.
+     * Script stages require raw-value host callbacks on LegadoSourceRuleContext.
+     */
+    fun evaluateSourceRuleCollectionPipeline(
+        document: SourceDocument,
+        sourceRule: String,
+        context: LegadoSourceRuleContext,
+        contentIsJson: Boolean = false,
+    ): EngineResult<List<Any>> = LegadoCollectionPipelineEvaluator.evaluate(
+        document = document,
+        sourceRule = sourceRule,
+        context = context,
+        contentIsJson = contentIsJson,
+    )
+
+    /** Collection-root rules support CSS/XPath/JSONPath and bounded regex branches. */
+    fun evaluateElements(document: SourceDocument, expression: String): EngineResult<List<String>> {
+        val parsed = LegadoRuleReplacement.parse(expression)
+        val rule = parsed.expression.trim()
+        val allowUnprefixedRegexFallback = rule.contains("@regex:", ignoreCase = true) || rule.startsWith(":")
+        val evaluated = evaluateCollectionBranches(document, rule, allowUnprefixedRegexFallback)
+        return when (evaluated) {
+            is EngineResult.Failure -> evaluated
+            is EngineResult.Success -> parsed.apply(evaluated.value)
+        }
+    }
+
+    private fun evaluateCollectionBranches(
+        document: SourceDocument,
+        expression: String,
+        allowUnprefixedRegexFallback: Boolean,
+    ): EngineResult<List<String>> {
+        val normalized = expression.trim()
+        if (normalized.isEmpty()) {
+            return EngineResult.Failure(
+                EngineErrorCode.UNSUPPORTED_RULE,
+                "Legado collection rule is blank",
+            )
+        }
+        return try {
+            RuleCombinationEvaluator.evaluateNestedResult(
+                expression = normalized,
+                allowLeadingColonRegex = true,
+            ) { rawLeaf ->
+                val leaf = rawLeaf.trim()
+                when {
+                    leaf.startsWith("@regex:", ignoreCase = true) ->
+                        LegadoRegexElementEvaluator.evaluate(document.body, leaf.substringAfter(':'))
+                    leaf.startsWith(":") ->
+                        LegadoRegexElementEvaluator.evaluate(document.body, leaf.substring(1))
+                    else -> {
+                        val selectorResult = when (val resolved = resolve(leaf)) {
+                            is EngineResult.Failure -> resolved
+                            is EngineResult.Success -> when (resolved.value.type) {
+                                SelectorRuleType.CSS -> CssRuleEvaluator.evaluateElements(document, resolved.value.expression)
+                                SelectorRuleType.XPATH -> XPathRuleEvaluator.evaluateElements(document, resolved.value.expression)
+                                SelectorRuleType.JSON_PATH -> JsonPathRuleEvaluator.evaluateElements(document, resolved.value.expression)
+                            }
+                        }
+                        // In a mixed rule whose root explicitly opts into regex,
+                        // later unprefixed branches may be legacy regex fragments.
+                        // Preserve the selector-first fallback at the leaf boundary.
+                        if (allowUnprefixedRegexFallback && selectorResult is EngineResult.Failure) {
+                            val regexResult = LegadoRegexElementEvaluator.evaluate(document.body, leaf)
+                            if (regexResult is EngineResult.Success) regexResult else selectorResult
+                        } else {
+                            selectorResult
+                        }
+                    }
+                }
+            }
+        } catch (error: Exception) {
+            EngineResult.Failure(
+                EngineErrorCode.UNSUPPORTED_RULE,
+                "Invalid combined Legado collection rule",
+                error,
+            )
+        }
+    }
+
+    fun evaluate(document: SourceDocument, expression: String): EngineResult<List<String>> {
+        val parsed = LegadoRuleReplacement.parse(expression)
+        val evaluated = evaluateCombined(parsed.expression) { branch ->
+            val scalarRule = branch.trim()
+            if (scalarRule.startsWith("@regex:", ignoreCase = true) || scalarRule.startsWith(":")) {
+                LegadoRegexElementEvaluator.evaluateScalar(
+                    document.body,
+                    if (scalarRule.startsWith("@regex:", ignoreCase = true)) {
+                        scalarRule.substringAfter(':')
+                    } else {
+                        scalarRule.substring(1)
+                    },
+                )
+            } else {
+                when (val resolved = resolve(branch)) {
+                    is EngineResult.Failure -> resolved
+                    is EngineResult.Success ->
+                        SelectorRuleEvaluator.evaluate(document, resolved.value.type, resolved.value.expression)
+                }
+            }
+        }
+        return when (evaluated) {
+            is EngineResult.Failure -> evaluated
+            is EngineResult.Success -> parsed.apply(evaluated.value)
+        }
+    }
+
+    /**
+     * Evaluate combined selectors through the same dispatcher used by search,
+     * detail, TOC and content parsing. The first non-empty || branch wins;
+     * && concatenates results and %% interleaves rows.
+     */
+    private fun evaluateCombined(
+        expression: String,
+        allowLeadingColonRegex: Boolean = true,
+        evaluateBranch: (String) -> EngineResult<List<String>>,
+    ): EngineResult<List<String>> = try {
+        RuleCombinationEvaluator.evaluateNestedResult(
+            expression = expression,
+            allowLeadingColonRegex = allowLeadingColonRegex,
+            evaluateRule = evaluateBranch,
+        )
+    } catch (error: Exception) {
+        EngineResult.Failure(
+            EngineErrorCode.UNSUPPORTED_RULE,
+            "Invalid combined Legado rule expression",
+            error,
+        )
+    }
+
+    fun firstScalarValue(expression: String, values: List<String>): String? {
+        if (values.isEmpty()) return null
+        val normalized = expression.trim()
+        return if (normalized.startsWith("@regex:", ignoreCase = true) || normalized.startsWith(":")) {
+            values.getOrNull(1) ?: values.firstOrNull()
+        } else {
+            values.firstOrNull()
+        }
+    }
+
+    fun resolve(expression: String): EngineResult<ResolvedLegadoRuleExpression> {
+        val raw = expression.trim()
+        if (raw.isEmpty()) {
+            return EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "Legado rule expression is blank")
+        }
+        // In upstream AnalyzeRule, a leading "@@" forces the default
+        // JSoup/CSS mode and is removed before selector evaluation.
+        if (raw.startsWith("@@")) {
+            val body = raw.substring(2).trim()
+            if (body.isEmpty()) {
+                return EngineResult.Failure(
+                    EngineErrorCode.UNSUPPORTED_RULE,
+                    "Legado forced-CSS expression is blank",
+                )
+            }
+            return EngineResult.Success(ResolvedLegadoRuleExpression(SelectorRuleType.CSS, body))
+        }
+        val prefixes = listOf(
+            "@css:" to SelectorRuleType.CSS,
+            "@xpath:" to SelectorRuleType.XPATH,
+            "@jsonpath:" to SelectorRuleType.JSON_PATH,
+            "@json:" to SelectorRuleType.JSON_PATH,
+        )
+        val prefix = prefixes.firstOrNull { raw.startsWith(it.first, ignoreCase = true) }
+        if (prefix != null) {
+            val body = raw.substring(prefix.first.length).trim()
+            if (body.isEmpty()) {
+                return EngineResult.Failure(
+                    EngineErrorCode.UNSUPPORTED_RULE,
+                    "Legado ${prefix.second.name.lowercase()} expression is blank",
+                )
+            }
+            return EngineResult.Success(
+                ResolvedLegadoRuleExpression(
+                    type = prefix.second,
+                    expression = body,
+                    directCss = prefix.second == SelectorRuleType.CSS && prefix.first.equals("@css:", ignoreCase = true),
+                ),
+            )
+        }
+        if (raw.startsWith("@regex:", ignoreCase = true) || raw.startsWith("@js:", ignoreCase = true)) {
+            return EngineResult.Failure(
+                EngineErrorCode.UNSUPPORTED_RULE,
+                "Regex and JavaScript rule expressions require their dedicated Legado runtime",
+            )
+        }
+        // A leading @ followed only by an attribute suffix addresses the
+        // current record element itself (for example @data-volume or
+        // @attr(data-update)). Preserve it for CssRuleEvaluator's root-element
+        // extraction path; treating it as the legacy selector marker would
+        // turn the attribute name into a descendant CSS selector.
+        val rootAttributeSuffix = raw.removePrefix("@").let { suffix ->
+            suffix.matches(Regex("[A-Za-z_:][A-Za-z0-9_.:-]*")) ||
+                (suffix.startsWith("attr(", ignoreCase = true) && suffix.endsWith(")"))
+        }
+        if (raw.startsWith("@") && rootAttributeSuffix) {
+            return EngineResult.Success(ResolvedLegadoRuleExpression(SelectorRuleType.CSS, raw))
+        }
+
+        // Legado's default JSoup mode uses a single leading '@' to mark a
+        // selector rule (for example @.w_txt li.4@textNodes). Strip that
+        // marker here, before the expression is dispatched to any evaluator;
+        // it is not a Rhino/JavaScript expression.
+        val legacyCss = raw.startsWith("@") && !raw.startsWith("@@")
+        val normalized = if (legacyCss) raw.substring(1).trim() else raw
+        if (normalized.isBlank()) {
+            return EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "Legado CSS selector is blank")
+        }
+        val inferred = when {
+            normalized.startsWith("$") -> SelectorRuleType.JSON_PATH
+            normalized.startsWith("/") || normalized.startsWith("(") && normalized.contains("/") ->
+                SelectorRuleType.XPATH
+            else -> SelectorRuleType.CSS
+        }
+        return EngineResult.Success(ResolvedLegadoRuleExpression(inferred, normalized))
+    }
+}
+ into XPath/JSONPath (and can mix node types).
+        val rule = expression.trim()
         if (rule.isEmpty()) return unsupportedSourceRule("Legado SourceRule selector is blank")
-        return when (parsed.mode) {
+        return when (inheritedMode) {
             LegadoRuleMode.XPATH ->
                 EngineResult.Success(ResolvedLegadoRuleExpression(SelectorRuleType.XPATH, rule))
             LegadoRuleMode.JSON ->
                 EngineResult.Success(ResolvedLegadoRuleExpression(SelectorRuleType.JSON_PATH, rule))
-            LegadoRuleMode.DEFAULT -> resolve(rule)
+            LegadoRuleMode.DEFAULT -> when (val resolved = resolve(rule)) {
+                is EngineResult.Failure -> resolved
+                is EngineResult.Success -> if (resolved.value.type == SelectorRuleType.CSS) {
+                    resolved
+                } else {
+                    // Default AnalyzeByJSoup mode never changes to XPath/JSONPath
+                    // merely because an inner combination branch starts with / or $.
+                    EngineResult.Success(
+                        ResolvedLegadoRuleExpression(SelectorRuleType.CSS, rule),
+                    )
+                }
+            }
             LegadoRuleMode.JS, LegadoRuleMode.REGEX, LegadoRuleMode.WEB_JS ->
-                unsupportedSourceRule("Legado ${parsed.mode.name} SourceRule requires its dedicated runtime")
+                unsupportedSourceRule("Legado ${inheritedMode.name} SourceRule requires its dedicated runtime")
         }
     }
 
