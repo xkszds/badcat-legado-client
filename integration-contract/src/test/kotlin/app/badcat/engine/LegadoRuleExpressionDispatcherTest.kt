@@ -3460,14 +3460,14 @@ class LegadoRuleExpressionDispatcherTest {
 
         val scalar = LegadoRuleExpressionDispatcher.evaluateSourceRuleString(
             document = document,
-            sourceRule = "<js>produceNode</js>@XPath: ./h2/text()",
+            sourceRule = "<js>produceNode</js>@XPath: .//h2/text()",
             context = context,
         )
         assertEquals("Native title", assertIs<EngineResult.Success<String>>(scalar).value)
 
         val list = LegadoRuleExpressionDispatcher.evaluateSourceRuleStringList(
             document = document,
-            sourceRule = "<js>produceNode</js>@XPath: ./a/@href",
+            sourceRule = "<js>produceNode</js>@XPath: .//a/@href",
             context = context,
         )
         assertEquals(
