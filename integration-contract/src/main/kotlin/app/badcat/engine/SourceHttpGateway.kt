@@ -110,7 +110,15 @@ class SourceHttpGateway(
         }
         val request = when (val result = SourceRequestFactory.create(source, resolved)) {
             is EngineResult.Success -> result.value
-            is EngineResult.Failure -> return result
+            is EngineResult.Failure -> {
+                // Some request-construction failures occur inside the pinned
+                // executeStrRequest try block (OkHttp URL/header/proxy setup), while
+                // AnalyzeUrl parsing and URL-option js failures happen before it.
+                if (resolved.type == null && isTest && result.cause != null) {
+                    return EngineResult.Success(testErrorResponse(resolved.url, result))
+                }
+                return result
+            }
         }
         // AnalyzeUrl data: URIs return before getResponseAwait and never reserve a
         // source slot. Binary HTTP responses still use getResponseAwait even when
