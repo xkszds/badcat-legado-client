@@ -3,6 +3,7 @@ package app.badcat.client.runtime
 import android.content.Context
 import okhttp3.Cookie
 import app.badcat.engine.LegadoCookieStoreJar
+import app.badcat.engine.parseLegadoCookieHeader
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.internal.publicsuffix.PublicSuffixDatabase
@@ -244,20 +245,6 @@ internal fun List<Cookie>.toLegadoCookieMap(): LinkedHashMap<String, String> =
         this@toLegadoCookieMap.forEach { cookie ->
             if (cookie.value.isNotBlank() || cookie.value == "null") {
                 put(cookie.name, cookie.value)
-            }
-        }
-    }
-
-/** CookieStore.cookieToMap semantics: split on the first '=' and retain later '='. */
-internal fun parseLegadoCookieHeader(cookieHeader: String): LinkedHashMap<String, String> =
-    LinkedHashMap<String, String>().apply {
-        cookieHeader.split(';').forEach { pair ->
-            val separator = pair.indexOf('=')
-            if (separator < 0) return@forEach
-            val name = pair.substring(0, separator).trim()
-            val value = pair.substring(separator + 1).trim()
-            if (value.isNotBlank() || value == "null") {
-                put(name, value)
             }
         }
     }
