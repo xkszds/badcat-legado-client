@@ -37,6 +37,8 @@ data class SourceHttpRequest(
     val dnsIp: String? = null,
     /** Parsed source-level proxy configuration; credentials are redacted from toString(). */
     val proxy: LegadoProxyConfig? = null,
+    /** Upstream AnalyzeUrl.domain fallback for non-URL source keys (for example TTS sources). */
+    val cookieStoreKey: String? = null,
 )
 
 data class SourceHttpResponse(
