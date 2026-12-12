@@ -286,7 +286,7 @@ object LegadoRuleExpressionDispatcher {
         // URL list. URL resolution is deliberately the final operation.
         val values: List<Any?> = when (val result = current) {
             null -> return EngineResult.Success(null)
-            is String -> result.split("\\n")
+            is String -> result.split("\n")
             is List<*> -> result
             else -> return EngineResult.Success(emptyList())
         }
