@@ -180,16 +180,16 @@ class CssSearchResultsParserTest {
     }
 
     @Test
-    fun extractsOwnTextAndTagNameFromSearchFields() {
+    fun extractsOwnTextAndLiteralAttributeFromSearchFields() {
         val source = source(
-            """{"bookList":"div.book","name":"h2.title@ownText","author":"h2.title@tag","bookUrl":"a@href"}""",
+            """{"bookList":"div.book","name":"h2.title@ownText","author":"h2.title@data-author","bookUrl":"a@href"}""",
         )
         val response = SourceHttpResponse(
             statusCode = 200,
             finalUrl = "https://reader.example/search",
             body = """
                 <div class="book">
-                    <h2 class="title">Novel <span>translated title</span></h2>
+                    <h2 class="title" data-author="Writer">Novel <span>translated title</span></h2>
                     <a href="/novel">open</a>
                 </div>
             """.trimIndent(),
@@ -200,7 +200,7 @@ class CssSearchResultsParserTest {
         ).value.single()
 
         assertEquals("Novel", book.name)
-        assertEquals("h2", book.author)
+        assertEquals("Writer", book.author)
         assertEquals("https://reader.example/novel", book.bookUrl)
     }
 
