@@ -760,6 +760,18 @@ class SourceHttpGatewayTest {
 
 
     @Test
+    fun isTestDoesNotConvertParameterEncodingFailureThrownDuringAnalyzeUrlInitialization() = kotlinx.coroutines.runBlocking {
+        val result = SourceHttpGateway(RecordingClient()).execute(
+            source(),
+            """/search, {"method":"POST","body":"q=value","charset":"not-a-real-charset"}""",
+            isTest = true,
+        )
+
+        val failure = assertIs<EngineResult.Failure>(result)
+        assertIs<AnalyzeUrlParameterEncodingException>(failure.cause)
+    }
+
+    @Test
     fun urlOptionJsCanRemoveQueryBeforeUnsupportedCharsetIsUsed() = kotlinx.coroutines.runBlocking {
         val client = RecordingClient()
         val evaluator = object : LegadoEmbeddedScriptEvaluator {
