@@ -187,6 +187,7 @@ object LegadoRuleExpressionDispatcher {
                 content = current,
                 context = context,
                 putContent = document.body,
+                contentIsJson = contentIsJson,
             )) {
                 is EngineResult.Failure -> return result
                 is EngineResult.Success -> result.value
