@@ -31,15 +31,15 @@
 ## 2026-12-12 第二阶段 scalar URL mode null/empty 与最终 URL 解析（1016）
 
 - **固定上游合同：** `AnalyzeRule.getString(isUrl=true)` 只在 Default/CSS mode 使用 `getString0`（首项或空字符串）；XPath/JSON 仍调用 `getString`，其 null/empty 语义不被 URL mode 覆盖。JS 原生 null 仍停止后续段，JS 空字符串、WebJS 空字符串和 Regex 字面值继续；JSON 空规则仍为 null。所有 SourceRule 段完成后才做 HTML4 unescape；空结果回退 `baseUrl`，非空结果使用 `redirectUrl` 进行绝对化。
-- **当前实现核对：** context scalar URL dispatcher 仅对 `LegadoRuleMode.DEFAULT` 取 `firstOrNull().orEmpty()`；XPath/JSON 保留其 scalar helper 返回值；JS/WebJS/Regex 沿用统一 null gate。最终 `LegadoAnalyzeRuleUrl.resolveStringResult` 先 HTML4 unescape，再 blank/baseUrl 判断，最后调用宽松上游 `getAbsoluteUrl(redirectUrl, value)`。本轮未发现生产代码差异。
-- **回归源码：** 新增 `scalarUrlModePreservesModeSpecificNullEmptyGatesAndResolvesOnlyFinalValue`，覆盖 CSS no-match→JS、XPath no-node→JS、JSON missing→JS、JSON empty rule→null/baseUrl fallback、JS null→skip、JS empty→continue、WebJS empty→continue、Regex literal→JS，以及 redirect-relative URL 解析。`LegadoRuleExpressionDispatcherTest` 当前95项，未执行。
+- **当前实现核对：** context scalar URL dispatcher 仅对 `LegadoRuleMode.DEFAULT` 取 `firstOrNull().orEmpty()`；XPath/JSON 保留其 scalar helper 返回值；JS/WebJS/Regex 沿用统一 null gate。最终 `LegadoAnalyzeRuleUrl.resolveStringResult` 先 HTML4 unescape，再 blank/baseUrl 判断，最后调用宽松上游 `getAbsoluteUrl(redirectUrl, value)`。已修正 Default/CSS blank URL 应返回空字符串而非 null、XPath blank scalar 应返回 null、whitespace-only JSON scalar 应返回 null；baseUrl/redirectUrl 最终解析顺序保持一致。
+- **回归源码：** 新增 `scalarUrlModePreservesModeSpecificNullEmptyGatesAndResolvesOnlyFinalValue` 与 `blankCssAndXPathScalarRulesKeepUrlModeSpecificNullGates`，覆盖 CSS no-match/blank、XPath no-node/blank、JSON missing/blank、JS null/empty、WebJS empty、Regex literal、baseUrl fallback、CSS URL blank 后续段继续和 redirect-relative URL 解析。`LegadoRuleExpressionDispatcherTest` 当前95项，未执行。
 - **验证边界：** 固定上游 `AnalyzeRule.getString` 与本地 URL adapter/dispatcher 静态对照、GitHub 修改与回读；未运行 Gradle/单测/CI/APK，未启动/取消 CI，未修改 workflow，未使用服务器；原版 APK/数据只读。
 - **下一步：** 1017 核对 scalar URL replacement、nested getString HTML4 unescape 与最终 URL 绝对化的严格时序，补齐实体字符和相对 URL 回归。
 
 ## 2026-12-12 第二阶段 scalar SourceRule 各 mode null/empty 中间值矩阵（1015）
 
 - **固定上游合同：** `AnalyzeRule.getString` 在每段先执行 `putRule/makeUpRule`，再对当前 null 进行 gate；null 时跳过该段 mode dispatch 和 replacement，但后续段仍会 prepare。CSS `getString` 无匹配返回 null，URL `getString0` 无匹配返回空字符串；XPath 无节点返回空字符串；JSONPath missing path 返回空字符串、空规则返回 null、JSON null 值经 `toString()` 成为 `"null"`；JS 原生 null 保持 null，空字符串保持非 null；WebJS scalar 返回字符串，空字符串保持非 null；Regex scalar `getString` 返回规则字面值。
-- **发现与修正：** 当前 dispatcher 对空表达式且有 replacement suffix 的 JS/WebJS/Regex 仍调用 mode evaluator；固定上游在 `rule.isNotBlank() || replaceRegex.isEmpty()` 判断中会跳过 mode 执行，直接对上一阶段值应用 replacement。现将该 gate 提到 mode dispatch 之前，保留当前 native value，之后沿用统一 replacement。另修正 JSON mode 空表达式应返回 null，而非空字符串；XPath 空表达式保留空字符串路径。
+- **发现与修正：** 当前 dispatcher 对空表达式且有 replacement suffix 的 JS/WebJS/Regex 仍调用 mode evaluator；固定上游在 `rule.isNotBlank() || replaceRegex.isEmpty()` 判断中会跳过 mode 执行，直接对上一阶段值应用 replacement。现将该 gate 提到 mode dispatch 之前，保留当前 native value，之后沿用统一 replacement。另修正 JSON mode 空表达式应返回 null，而非空字符串；XPath 空表达式在1015时返回空字符串，1016已修正为 null；JSON whitespace-only rule 也在1016归一为 null。
 - **回归源码：** 新增 `scalarModeNullAndEmptyResultsKeepTheirOwnNextStageSemantics`，覆盖 CSS no-match、XPath no-node、JSON missing/null/empty-rule、JS null/empty、WebJS empty string、Regex literal mode，以及 null 后续段仍执行 `@put` 但不执行 JS；新增 `blankJsWebJsAndRegexRulesWithReplacementSkipModeExecution`，覆盖三种 mode 的空规则 suffix。`LegadoRuleExpressionDispatcherTest` 当前92项，未执行。
 - **验证边界：** 固定上游 `AnalyzeRule.getString`、`AnalyzeByJSoup`、`AnalyzeByXPath`、`AnalyzeByJSonPath`、`AnalyzeByRegex` 对照；GitHub 修改与回读。未运行 Gradle/单测/CI/APK，未启动/取消 CI，未修改 workflow，未使用服务器；原版 APK/数据只读。
 - **下一步：** 1016 对照 pinned AnalyzeRule，核对 `isUrl=true` 时各 mode 的 null/empty 中间值、后续段门禁与 baseUrl fallback/URL 绝对化顺序。
@@ -50,7 +50,6 @@
 - **差异与修正：** context scalar Default/CSS 原先把空列表直接 `joinToString` 成空字符串，导致后续 SourceRule 段继续执行。现非 URL Default/CSS 且 selector 结果列表为空时返回 null；URL Default/CSS 仍按 `getString0` 取首项或空字符串。后续 Preparer 先执行、null gate 后跳过的既有顺序未变；`getStringList` 列表入口不受影响。
 - **回归源码：** 新增 `emptyDefaultCssScalarResultStopsLaterStagesButUrlModeKeepsGetString0Fallback`，验证无匹配 CSS 后续 JS 不执行、URL scalar 的 getString0 空字符串仍允许后续 JS 执行，以及纯 URL 无匹配回退 baseUrl。`LegadoRuleExpressionDispatcherTest` 当前89项，未执行。
 - **验证边界：** 固定上游 `AnalyzeByJSoup.getString/getString0/getStringList` 与 `AnalyzeRule.getString` 对照、GitHub 修改与回读；未运行 Gradle/单测/CI/APK，未启动/取消 CI，未修改 workflow，未使用服务器；原版 APK/数据只读。
-- **下一步：** 1015 建立 scalar SourceRule 各 mode 的 null/empty 结果矩阵，核对 CSS、XPath、JSON、JS/WebJS 的后续段门禁与 @put/makeUpRule 顺序。
 
 ## 2026-12-12 第二阶段 XPath scalar getString/getStringList 运算符差异（1013）
 
