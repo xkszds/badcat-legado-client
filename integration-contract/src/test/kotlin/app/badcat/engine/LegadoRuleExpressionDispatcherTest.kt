@@ -3405,6 +3405,43 @@ class LegadoRuleExpressionDispatcherTest {
     }
 
     @Test
+    fun jsonSourceRuleStagesReceiveNativePayloadsFromPriorJavaScriptStages() {
+        val document = SourceDocument("https://reader.example/search", "<main/>")
+        val nativeObject = linkedMapOf("title" to "Alpha")
+        val nativeList = listOf(
+            mapOf("title" to "Alpha"),
+            mapOf("title" to "Beta"),
+        )
+        val context = object : SourceRuleContext() {
+            override fun evaluateJavaScriptResult(
+                script: String,
+                content: Any?,
+            ): EngineResult<Any?> = when (script) {
+                "produceObject" -> EngineResult.Success(nativeObject)
+                "produceList" -> EngineResult.Success(nativeList)
+                else -> EngineResult.Success(null)
+            }
+        }
+
+        val scalar = LegadoRuleExpressionDispatcher.evaluateSourceRuleString(
+            document = document,
+            sourceRule = "<js>produceObject</js>@Json: $.title",
+            context = context,
+        )
+        assertEquals("Alpha", assertIs<EngineResult.Success<String>>(scalar).value)
+
+        val list = LegadoRuleExpressionDispatcher.evaluateSourceRuleStringList(
+            document = document,
+            sourceRule = "<js>produceList</js>@Json: $[*].title",
+            context = context,
+        )
+        assertEquals(
+            listOf("Alpha", "Beta"),
+            assertIs<EngineResult.Success<List<String>?>>(list).value,
+        )
+    }
+
+    @Test
     fun jsStringListPipelinePreservesNativeIdentityAndDefersStringSplittingUntilFinalization() {
         val document = SourceDocument("https://reader.example/search", "<main/>")
         val redirect = URL("https://reader.example/search/page")
