@@ -145,7 +145,7 @@ class OkHttpSourceRequestClientTest {
                 }
                 receivedHeaders.set(headers)
                 socket.getOutputStream().write(
-                    "HTTP/1.1 200 OK\\r\\nContent-Length: 2\\r\\nConnection: close\\r\\n\\r\\nok"
+                    "HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\nok"
                         .toByteArray(StandardCharsets.ISO_8859_1),
                 )
             }
