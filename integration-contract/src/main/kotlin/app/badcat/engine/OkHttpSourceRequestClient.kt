@@ -47,7 +47,6 @@ class OkHttpSourceRequestClient(
     @Volatile
     internal var eventListenerFactory: EventListener.Factory = EventListener.Factory { EventListener.NONE }
 
-    private val cookieJars = ConcurrentHashMap<String, MemorySourceCookieJar>()
     private data class ClientCacheKey(
         val sourceId: String,
         val useCookieJar: Boolean,
@@ -147,7 +146,7 @@ class OkHttpSourceRequestClient(
         val baseClient = clients.computeIfAbsent(key) {
             val jar = if (request.useCookieJar) {
                 cookieJarProvider?.invoke(request.sourceId)
-                    ?: cookieJars.computeIfAbsent(request.sourceId) { MemorySourceCookieJar() }
+                    ?: MemoryLegadoCookieStoreJar()
             } else {
                 NoSourceCookies
             }
@@ -353,45 +352,59 @@ private fun Response.consecutiveProxyChallengeCount(): Int {
 internal fun shouldRetryHttpResponse(statusCode: Int): Boolean =
     statusCode !in 200..299 && statusCode !in 300..399
 
-/** In-memory cookie storage, scoped to one source by the owning client. */
-internal class MemorySourceCookieJar : CookieJar {
-    private val lock = Any()
-    private val cookies = LinkedHashMap<String, Cookie>()
-
-    override fun saveFromResponse(url: HttpUrl, cookies: List<Cookie>) = synchronized(lock) {
-        val now = System.currentTimeMillis()
-        cookies.forEach { cookie ->
-            val key = "${cookie.domain}|${cookie.path}|${cookie.name}"
-            if (cookie.expiresAt <= now) this.cookies.remove(key)
-            else this.cookies[key] = cookie
-        }
-        // Serialize insertion and eviction: concurrent responses must not race
-        // past the per-source memory limit.
-        if (this.cookies.size > MAX_COOKIES) {
-            val excess = this.cookies.size - MAX_COOKIES
-            this.cookies.entries
-                .sortedBy { it.value.expiresAt }
-                .take(excess)
-                .forEach { this.cookies.remove(it.key) }
+/**
+ * In-memory fallback for hosts that do not provide durable Android preferences.
+ * It follows the same registrable-domain/global name-value semantics as the
+ * pinned upstream CookieStore; state lasts for the process lifetime.
+ */
+internal class MemoryLegadoCookieStoreJar : LegadoCookieStoreJar {
+    override fun saveFromResponse(url: HttpUrl, cookies: List<Cookie>) {
+        if (cookies.isEmpty()) return
+        val domain = cookieDomainKey(url)
+        synchronized(lockFor(domain)) {
+            val values = cookieBuckets.getOrPut(domain) { linkedMapOf() }
+            cookies.forEach { cookie -> values[cookie.name] = cookie.value }
         }
     }
 
-    internal val size: Int get() = synchronized(lock) { cookies.size }
-
-    override fun loadForRequest(url: HttpUrl): List<Cookie> = synchronized(lock) {
-        val now = System.currentTimeMillis()
-        cookies.entries.removeIf { it.value.expiresAt <= now }
-        cookies.values.filter { it.matches(url) }
+    override fun loadCookieHeader(url: HttpUrl): String {
+        val domain = cookieDomainKey(url)
+        return synchronized(lockFor(domain)) {
+            val values = cookieBuckets.getOrPut(domain) { linkedMapOf() }
+            var header = values.entries.joinToString("; ") { (name, value) -> "$name=$value" }
+            while (header.length > MAX_COOKIE_HEADER_CHARS && values.isNotEmpty()) {
+                values.remove(values.keys.random())
+                header = values.entries.joinToString("; ") { (name, value) -> "$name=$value" }
+            }
+            header
+        }
     }
 
-    private companion object {
-        const val MAX_COOKIES = 3_000
+    private fun lockFor(domain: String): Any = locks.computeIfAbsent(domain) { Any() }
+
+    companion object {
+        private const val MAX_COOKIE_HEADER_CHARS = 4_096
+        private val locks = ConcurrentHashMap<String, Any>()
+        private val cookieBuckets = ConcurrentHashMap<String, LinkedHashMap<String, String>>()
+
+        internal fun clearForTests() {
+            synchronized(cookieBuckets) {
+                cookieBuckets.clear()
+            }
+        }
     }
+}
+
+private fun cookieDomainKey(url: HttpUrl): String {
+    val host = url.host
+    val isIpv4 = host.matches(Regex("^(?:[0-9]{1,3}\\.){3}[0-9]{1,3}$"))
+    if (':' in host || isIpv4) return host
+    return runCatching {
+        okhttp3.internal.publicsuffix.PublicSuffixDatabase.get().getEffectiveTldPlusOne(host) ?: host
+    }.getOrDefault(host)
 }
 
 private object NoSourceCookies : CookieJar {
     override fun saveFromResponse(url: HttpUrl, cookies: List<Cookie>) = Unit
     override fun loadForRequest(url: HttpUrl): List<Cookie> = emptyList()
 }
-
-
