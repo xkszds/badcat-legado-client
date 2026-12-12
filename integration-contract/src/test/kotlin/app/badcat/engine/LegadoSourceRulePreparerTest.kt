@@ -646,9 +646,9 @@ class LegadoSourceRulePreparerTest {
             ),
         ).value
 
-        assertEquals(
+        assertEquals<List<Any?>>(
             listOf("original-AnalyzeRule-content", "original-AnalyzeRule-content"),
-            nestedContents as List<Any?>,
+            nestedContents,
         )
         assertEquals<List<Any?>>(listOf("current-stage-result"), inlineContents)
         assertEquals("put-value", context.variables["stored"])
