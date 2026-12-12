@@ -613,6 +613,52 @@ class OkHttpSourceRequestClientTest {
         assertTrue(client.followSslRedirects)
     }
     @Test
+    fun cancellationDuringTransparentGzipReadClosesDecompressorAndResponseBody() = runBlocking {
+        val server = ServerSocket(0)
+        val requestReceived = CountDownLatch(1)
+        val clientDisconnected = CountDownLatch(1)
+        val serverThread = thread(isDaemon = true) {
+            server.accept().use { socket ->
+                socket.soTimeout = 5_000
+                val reader = socket.getInputStream().bufferedReader(StandardCharsets.ISO_8859_1)
+                while (reader.readLine()?.isNotEmpty() == true) Unit
+                requestReceived.countDown()
+                socket.getOutputStream().write(
+                    "HTTP/1.1 200 OK\r\nContent-Encoding: gzip\r\nContent-Length: 100\r\nConnection: keep-alive\r\n\r\n"
+                        .toByteArray(StandardCharsets.ISO_8859_1),
+                )
+                // A complete gzip header but no deflate payload leaves the decompressor
+                // blocked on the response stream until the call is cancelled.
+                socket.getOutputStream().write(byteArrayOf(0x1f, 0x8b.toByte(), 0x08, 0, 0, 0, 0, 0, 0, 0x03))
+                socket.getOutputStream().flush()
+                try {
+                    if (socket.getInputStream().read() < 0) clientDisconnected.countDown()
+                } catch (_: IOException) {
+                    clientDisconnected.countDown()
+                }
+            }
+        }
+        try {
+            val pending = async {
+                OkHttpSourceRequestClient().execute(
+                    SourceHttpRequest(
+                        sourceId = "cancel-transparent-gzip-fixture",
+                        url = "http://127.0.0.1:${server.localPort}/",
+                        useCookieJar = false,
+                    ),
+                )
+            }
+            assertTrue(requestReceived.await(5, TimeUnit.SECONDS))
+            pending.cancelAndJoin()
+            assertTrue(clientDisconnected.await(5, TimeUnit.SECONDS))
+            serverThread.join(1_000)
+        } finally {
+            server.close()
+            serverThread.join(1_000)
+        }
+    }
+
+    @Test
     fun cancellationDuringResponseBodyReadCancelsUnderlyingCall() = runBlocking {
         val server = ServerSocket(0)
         val firstChunkSent = CountDownLatch(1)
