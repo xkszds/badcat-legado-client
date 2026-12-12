@@ -18,12 +18,14 @@
 
 ## 历史记录
 
-- 第三类登记范围：0001–0943。
+- 第三类登记范围：0001–0944。
 - 历史记录混合包含 Actions 运行、代码提交、测试和审计任务；纳入序号不是 Actions 次数，也不是通过数量。已取消的 Actions 运行不列入必读摘要。
 - 原四册逐条历史文件已删除，当前只保留简表；Git 历史仍保留删除前版本。
 - 历史结论不能替代当前代码和当前验证结果。需要追查某次具体运行时，直接查 GitHub Actions 原始记录或仓库提交历史。
 
 ## 当前总状态
+
+- **0944（OkHttp 自动解压与 bounded response 上限审计）：** 固定上游与本地均使用 OkHttp 5.4.0；未显式设置 `Accept-Encoding` 时由 BridgeInterceptor 自动 gzip，并在上层读取 body 前解压、移除 `Content-Encoding/Content-Length`；显式 source `Accept-Encoding` 时沿用 OkHttp 原生透明解压门禁；deflate 不做额外自定义解压。当前本地 `maxResponseBytes=8 MiB` 在解压后的 HTTP body 读取阶段生效，data URI 也有解码上限；固定上游 `ResponseBody.bytes()` 没有此上限。这是项目既有 bounded-transport 内存安全控制，不属于可随上游兼容自动删除的 TLS/代理/Cookie 行为；按 AGENTS 的独立安全控制边界保留并明确记录差异。未改源码、未运行测试/CI。
 
 - **0943（AnalyzeUrl HTTP status/retry/redirect response 元数据审计）：** 固定上游 `OkHttpUtils.newCallResponse` 与 `StrResponse` 对照本地 transport：2xx 直接返回；300–399 作为 redirect 结果不重试；其他已完成 HTTP status 在 retry 额度内重试；中间响应体消费并关闭后再重试；IOException 不由该 wrapper 重试。最终 `SourceHttpResponse` 保留 status code/message、最终 request URL、全部 response header values（含重复字段/Location）、解码 body 与原始 bytes；0939 已新增最终 redirect URL、Location 和重复 header 值回归测试。当前 `shouldRetryHttpResponse` 条件与上游一致，未发现需修改的代码差异。静态审计；未执行 Gradle/单测/CI。
 
