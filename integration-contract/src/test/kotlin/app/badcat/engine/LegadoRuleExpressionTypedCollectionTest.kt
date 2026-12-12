@@ -195,4 +195,59 @@ class LegadoRuleExpressionTypedCollectionTest {
         assertEquals(listOf(listOf("Book 12", "12")), assertIs<EngineResult.Success<List<List<String>>>>(result).value)
     }
 
+
+    @Test
+    fun getElementPreservesEachModeSpecificRawResultShape() {
+        val context = object : Context() {
+            override fun evaluateJavaScriptResult(script: String, content: Any?): EngineResult<Any?> =
+                EngineResult.Success(listOf("raw-js", 2))
+            override fun evaluateWebJavaScript(script: String, content: Any?): EngineResult<String> =
+                EngineResult.Success("""{"title":"Web object"}""")
+        }
+        val html = SourceDocument(
+            "https://reader.example/list",
+            """<ul><li>One</li><li>Two</li></ul>""",
+        )
+
+        val css = assertIs<EngineResult.Success<Any?>>(
+            LegadoRuleExpressionDispatcher.evaluateSourceRuleElement(html, "li", context),
+        ).value
+        assertIs<org.jsoup.select.Elements>(css)
+
+        val xpath = assertIs<EngineResult.Success<Any?>>(
+            LegadoRuleExpressionDispatcher.evaluateSourceRuleElement(html, "@XPath: //li/text()", context),
+        ).value
+        assertIs<List<*>>(xpath)
+        assertIs<JXNode>((xpath as List<*>).first())
+
+        val json = assertIs<EngineResult.Success<Any?>>(
+            LegadoRuleExpressionDispatcher.evaluateSourceRuleElement(
+                SourceDocument("https://reader.example/data.json", """{"items":[1,2]}""", "application/json"),
+                "$.items",
+                context,
+                contentIsJson = true,
+            ),
+        ).value
+        assertEquals(listOf(1, 2), json)
+
+        val js = assertIs<EngineResult.Success<Any?>>(
+            LegadoRuleExpressionDispatcher.evaluateSourceRuleElement(html, "<js>returnRaw</js>", context),
+        ).value
+        assertEquals(listOf("raw-js", 2), js)
+
+        val webJs = assertIs<EngineResult.Success<Any?>>(
+            LegadoRuleExpressionDispatcher.evaluateSourceRuleElement(html, "@webjs:returnObject", context),
+        ).value
+        assertEquals("Web object", assertIs<Map<*, *>>(webJs)["title"])
+
+        val regex = assertIs<EngineResult.Success<Any?>>(
+            LegadoRuleExpressionDispatcher.evaluateSourceRuleElement(
+                SourceDocument("https://reader.example/search", "Book 12"),
+                """:Book (\\d+)""",
+                context,
+            ),
+        ).value
+        assertEquals(listOf("Book 12", "12"), regex)
+    }
+
 }
