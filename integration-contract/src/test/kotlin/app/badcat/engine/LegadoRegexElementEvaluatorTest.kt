@@ -2,6 +2,7 @@ package app.badcat.engine
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
@@ -396,4 +397,17 @@ class LegadoRegexElementEvaluatorTest {
         assertEquals(listOf("a"), assertIs<EngineResult.Success<List<String>?>>(scalar).value)
         assertEquals(EngineErrorCode.UNSUPPORTED_RULE, assertIs<EngineResult.Failure>(blank).code)
     }
+    @Test
+    fun scalarGetElementThrowsOnNullOptionalCaptureButCollectionUsesEmptyString() {
+        assertFailsWith<NullPointerException> {
+            LegadoRegexElementEvaluator.evaluateSourceRuleElementRow("book", "(a)?book")
+        }
+        assertEquals(
+            listOf(listOf("book", "")),
+            assertIs<EngineResult.Success<List<List<String>>>>(
+                LegadoRegexElementEvaluator.evaluateSourceRuleRows("book", "(a)?book"),
+            ).value,
+        )
+    }
+
 }
