@@ -606,6 +606,25 @@ class LegadoUrlResolverTest {
     }
 
     @Test
+    fun dnsIpAlternateNameUsesLastJsonOccurrenceLikeGsonSerializedName() {
+        val dnsIpThenAlias = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
+            LegadoUrlResolver.resolve(
+                "https://example.com/",
+                """/search, {"dnsIp":"1.1.1.1","resolveIp":"8.8.8.8"}""",
+            ),
+        ).value
+        val aliasThenDnsIp = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
+            LegadoUrlResolver.resolve(
+                "https://example.com/",
+                """/search, {"resolveIp":"8.8.8.8","dnsIp":"1.1.1.1"}""",
+            ),
+        ).value
+
+        assertEquals("8.8.8.8", dnsIpThenAlias.dnsIp)
+        assertEquals("1.1.1.1", aliasThenDnsIp.dnsIp)
+    }
+
+    @Test
     fun optionHeadersStringifyNestedValuesLikeAnalyzeUrlInit() {
         val result = LegadoUrlResolver.resolve(
             "https://example.com/",
