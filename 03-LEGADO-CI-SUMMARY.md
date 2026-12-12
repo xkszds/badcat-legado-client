@@ -4,12 +4,16 @@
 
 ## 当前状态
 
-- 第三类登记至 **1047**；当前处于六阶段第 2 阶段 AnalyzeRule / AnalyzeUrl，固定上游为 LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
+- 第三类登记至 **1048**；当前处于六阶段第 2 阶段 AnalyzeRule / AnalyzeUrl，固定上游为 LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
 - 第一阶段已由专用 Stage 1 Run #32 attempt 2 正式验收；第二阶段新增测试源码尚未执行，不得视为通过。
 - **Run #345（Actions ID 48975885014）于 2026-12-12 失败：** integration-contract compileKotlin 报 LegadoRuleExpressionDispatcher.kt 中 unsupportedSourceRule(String) 重复声明。提交 7aa3201 后 GitHub 回读确认重复声明已清理，但未重跑 CI，修复仍未验证。
 - 本轮未手动运行 Gradle/单元测试、未手动 dispatch/cancel CI、未构建 APK；但此前逐文件提交到 main 自动触发 push Actions。四个运行 49003853731、49003872739、49004167502、49004171919 均在 LegadoRuleExpressionDispatcher.kt:825–858 编译失败，四个中间运行 49003857815、49003860828、49003865024、49003868603 被后续 push 自动取消。已在 3fd67f2 对 dispatcher 缺失的 when 分支代码块边界作 source-only 修复，未重新验证。未修改 workflow、未使用服务器；原版 APK 和原版数据继续只读。
 
-## 最新登记（1047）
+## 最新登记（1048）
+
+- **1048（AnalyzeRule JS→XPath 原生 payload 传递）：** 固定上游 `AnalyzeByXPath.parse(doc: Any)` 对 `JXNode`（元素节点保持原节点）、Jsoup `Document`、`Element`、`Elements` 有专门分派，其他类型才按 `toString()` 解析。本地完整 scalar/list SourceRule dispatcher 此前将中间值写入 `SourceDocument.body` 后调用仅接受文本的 XPath 入口，导致 JS 返回的原生 `JXNode` 丢失节点上下文。现新增 payload-aware XPath scalar/list 入口：scalar 复用 `AnalyzeByXPath.getString` 的 `&&/||` 语义，list 复用原生节点选择并映射 `asString()`；两条完整 SourceRule 链均直接传递当前 payload。新增 JS→JXNode→XPath scalar/list 回归源码。生产提交 `6631e36ab37f6021e92f55fa16ad79f798ea6e14`、`3a76d2da772670b75f65ed840d0ddb8c7bb49b37`；测试提交 `d6dc628ece6f85264b5ebc7cd79aa1ed38c6f7cf`、`ecefb5a3687b169e763c039966062867c52e3ef8`。固定上游源码对照与 GitHub 回读完成；未运行 Gradle/测试/CI，不能视为验证通过。
+
+## 上一项登记（1047）
 
 - **1047（AnalyzeRule JS→JSONPath 原生 payload 传递）：** 固定上游 `AnalyzeByJSonPath.parse(json: Any)` 对非 String 输入直接 `JsonPath.parse(json)`；JS SourceRule 返回的 Map/List 会原样作为下一 JSON SourceRule 的输入。本地 scalar/list 链此前把中间 `Any` 转成 `current.toString()` 塞进 `SourceDocument.body`，Kotlin Map/List 文本不是 JSON，导致 `@Json:` 后续阶段解析失败或取空。现新增 payload-aware JSON scalar/list 入口，并让两条完整 SourceRule 链将当前原生值直接交给 JSONPath；新增 JS→Map→JSON scalar、JS→List<Map>→JSON list 回归源码。生产提交 `2ce9210a026bc8b9162f2200456e53126e9c617d`、`b1c71e3454e88d3835be8b5e55583371c88d72bd`、`f13d9e1681a3111e91139dbba21ba77ba93e45ff`；测试提交 `ba0e608c04411df190504f3a62f93269c21285e9`。固定上游源码对照与 GitHub 回读完成；未运行 Gradle/测试/CI，不能视为验证通过。
 
