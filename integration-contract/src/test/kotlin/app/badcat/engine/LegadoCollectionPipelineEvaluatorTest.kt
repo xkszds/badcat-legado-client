@@ -12,6 +12,7 @@ class LegadoCollectionPipelineEvaluatorTest {
         val variables = linkedMapOf<String, String>()
         val nestedRuleInputs = mutableListOf<Any?>()
         val hostNativeArray = Any()
+        val sharedJsCollection = listOf<Any>("shared-one", "shared-two")
         val notFound = Any()
 
         override fun getVariable(name: String): String = variables[name].orEmpty()
@@ -29,6 +30,7 @@ class LegadoCollectionPipelineEvaluatorTest {
             EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "JavaScript is not enabled in this fixture")
 
         override fun evaluateJavaScriptValue(script: String, content: Any?): EngineResult<Any?> {
+            if (script == "sharedList") return EngineResult.Success(sharedJsCollection)
             if (script == "adaptedList") {
                 return EngineResult.Success(
                     LegadoCollectionStageValue.JavaScriptValue(listOf("visible", notFound), notFound),
@@ -90,6 +92,7 @@ class LegadoCollectionPipelineEvaluatorTest {
         val values = assertIs<EngineResult.Success<List<Any>>>(result).value
 
         assertEquals(2, values.size)
+        assertIs<org.jsoup.select.Elements>(values)
         assertIs<org.jsoup.nodes.Element>(values.first())
         assertEquals("One", (values.first() as org.jsoup.nodes.Element).text())
     }
@@ -711,6 +714,19 @@ class LegadoCollectionPipelineEvaluatorTest {
             )
         }
         assertEquals("cancel collection WebJS", error.message)
+    }
+
+    @Test
+    fun returnsOriginalJavaScriptListWhenFinalUnwrapNeedsNoFiltering() {
+        val context = TestContext()
+        val result = LegadoCollectionPipelineEvaluator.evaluate(
+            SourceDocument("https://example.test/books", "<main/>"),
+            "@js:sharedList",
+            context,
+        )
+
+        val values = assertIs<EngineResult.Success<List<Any>>>(result).value
+        kotlin.test.assertSame(context.sharedJsCollection, values)
     }
 
 }
