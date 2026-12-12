@@ -15,6 +15,7 @@
 ## 重要验证证据
 
 - **0994（AnalyzeUrl text response charset fallback）：** 默认 Android Gateway 注入固定上游 ICU4J detector；响应解码顺序保持 UTF-8 BOM→HTTP charset→HTML meta→ICU→UTF-8。增加3项 decoder 测试源码，未执行；bodyBytes 独立保留解压后原始 bytes。gzip/deflate/Brotli transport parity 待审计。
+- **0994（text response charset / gzip）：** 对齐 BOM→HTTP charset→exact lowercase head bytes→case-insensitive regex→ICU→UTF-8；meta charset 不清理，非法名交给 Charset.forName。OkHttp 5.4.0 gzip 自动解压后保留 decompressed body bytes；新增2项 decoder + 1项 transport 测试，decoder 11项/transport48项，均未执行。8 MiB 上限作为项目额外内存安全控制保留。
 - **0993（final HTTP response status/metadata）：** HTTP 4xx/5xx 在 retry 额度耗尽后仍返回 Response data，不转换为 transport failure；保留最终 status/message/URL、重复 headers、body 与 bytes。新增404回归测试，transport 47项，未执行；无生产差异。
 - **0992（redirect response metadata / multi Set-Cookie）：** 每个带 marker 的 exchange 保存全部 `Cookie.parseAll` 结果；两个 Set-Cookie 字段在同域 redirect follow-up 均被携带。最终响应保留 status/final URL/repeated headers/body bytes。新增测试扩展，transport 46项，未执行；无生产差异。上游 registrable-domain name/value CookieStore 会忽略 path/Secure 隔离。
 - **0991（redirect follow-up）：** OkHttp 5.4.0 与固定上游一致；POST 301/302/303→GET/drop body，307/308 保留 method/body，跨 host Authorization 剥离、显式 Cookie 继续合并，HTTPS→HTTP 允许。新增302/307 回归测试，transport 46项，未执行；无生产差异。
@@ -192,14 +193,14 @@
 - **第一阶段正式验收通过：** 专用 Stage 1 Run #32 attempt 2（Actions ID `48662230003`，SHA `20d20e29afc6af4f02b56c44b626ce83705cb668`）完整成功。artifact XML 已核验：集成契约 524/524、Room JVM 15/15、Android Room Instrumentation 65/65，均 0 failures/errors/skipped；Rhino 固定依赖/扩展源码校验、KSP/schema export、Instrumentation 编译成功，生成 `LegadoCoreDatabase/1.json`。
 - 第一阶段之后没有新的已授权 CI 验证。本阶段新增源码不能沿用 Run #32 作为通过证据。
 
-## 当前状态（0993）
+## 当前状态（0994）
 
 - 唯一开发分支：`main`；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
-- 第三类登记范围：0001–0993；最新登记0993。当前仍处六阶段第2阶段 AnalyzeRule / AnalyzeUrl；第一阶段正式验收通过，第二阶段测试源码尚未执行，不能视为通过。
+- 第三类登记范围：0001–0994；最新登记0994。当前仍处六阶段第2阶段 AnalyzeRule / AnalyzeUrl；第一阶段正式验收通过，第二阶段测试源码尚未执行，不能视为通过。
 - 0973 已接入 context-enabled `getStringList(isUrl=true)` 完整多段 SourceRule 链；0974 收敛 initial-payload 快捷路径重复解析/分派；0975 将 dispatcher 内重复的组合递归与 Failure 传播统一委托给 `RuleCombinationEvaluator.evaluateNestedResult`，保留 leading-colon regex 与 collection leaf fallback。新增2项测试源码（dispatcher 76 项、组合 reducer 14 项），均未执行。
 - 当前边界：NativeObject/LinkedTreeMap 仅在显式类型识别后使用上游快捷语义；普通 Map 不猜测。NativeArray/NOT_FOUND 的生产宿主识别、Rhino/WebView/BaseSource callbacks 仍留待第3阶段。collection-root `getElements` 不调用 `makeUpRule` 或 replacement。
 - 验证边界：本轮仅静态审查、源码修改与 GitHub 回读；未运行 Gradle/单测/CI/APK，未启动或取消 CI，未修改 workflow，未使用服务器；原版 APK/数据只读。不得将测试源码计数视为通过数量。
-- 下一步：0994 核对 text response 解码、BOM/charset/meta/ICU 优先级及自动解压后的原始 bytes 保留。
+- 下一步：0995 核对响应 charset/ICU 解码异常的错误阶段映射，以及 8 MiB response-body 限制与取消/资源关闭边界。
  
 ## 记录规则
 
