@@ -67,19 +67,15 @@ data class SourceHttpResponse(
 internal object LegadoBase64DataUri {
     private val pattern = Regex("^data:.*?;base64,(.*)")
 
-    fun isBase64(value: String): Boolean =
-        value.startsWith("data:") && pattern.find(value) != null
+    fun urlNoQuery(value: String, method: String): String =
+        if (method.equals("POST", ignoreCase = true)) value else value.substringBefore('?')
 
-    fun contentType(value: String): String? {
-        if (!value.startsWith("data:")) return null
-        return value.substringAfter("data:").substringBefore(',')
-            .substringBefore(";base64")
-            .takeIf { '/' in it }
-    }
+    fun isBase64(value: String, method: String = "GET"): Boolean =
+        value.startsWith("data:") && pattern.find(urlNoQuery(value, method)) != null
 
-    fun decode(value: String): ByteArray {
+    fun decode(value: String, method: String = "GET"): ByteArray {
         require(value.startsWith("data:")) { "Expected a data URI" }
-        val encoded = pattern.find(value)?.groupValues?.getOrNull(1)
+        val encoded = pattern.find(urlNoQuery(value, method))?.groupValues?.getOrNull(1)
             ?: throw IllegalArgumentException("Only base64 data URIs are supported")
         // Android Base64.DEFAULT skips non-alphabet bytes and permits omitted
         // padding; Java's MIME decoder matches those alphabet/padding rules.
