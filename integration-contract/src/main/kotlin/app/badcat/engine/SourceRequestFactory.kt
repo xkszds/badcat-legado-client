@@ -80,9 +80,14 @@ object SourceRequestFactory {
 
         if (url.startsWith("data:")) {
             if (type.isNullOrBlank() || !LegadoBase64DataUri.isBase64(url, normalizedMethod)) {
+                val message = "Only a valid base64 data URI with a nonblank AnalyzeUrl type is supported"
+                val requestUrlFailure = runCatching {
+                    okhttp3.Request.Builder().url(url).build()
+                }.exceptionOrNull()
                 return EngineResult.Failure(
                     EngineErrorCode.INVALID_SOURCE,
-                    "Only a valid base64 data URI with a nonblank AnalyzeUrl type is supported",
+                    message,
+                    requestUrlFailure ?: IllegalArgumentException(message),
                 )
             }
             // AnalyzeUrl.getByteArrayIfDataUri returns before cookies, headers,
