@@ -26,7 +26,8 @@ data class SourceHttpRequest(
     val timeoutMillis: Long? = null,
     val followRedirects: Boolean? = null,
     val retryCount: Int = 0,
-    val responseCharset: String? = null,
+    /** AnalyzeUrl charset used for query/form encoding; response text uses HTTP/meta/detection. */
+    val requestCharset: String? = null,
     /** AnalyzeUrl origin metadata for higher-level source/WebDAV resolution. */
     val origin: String? = null,
     /** AnalyzeUrl serverID metadata for higher-level source/WebDAV resolution. */
