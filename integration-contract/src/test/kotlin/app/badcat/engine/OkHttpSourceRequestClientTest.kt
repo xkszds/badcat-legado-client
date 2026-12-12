@@ -8,6 +8,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertContentEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.test.assertNotSame
 import kotlinx.coroutines.runBlocking
@@ -922,8 +923,8 @@ class OkHttpSourceRequestClientTest {
         assertEquals(200, get.statusCode)
         assertEquals("OK", get.statusMessage)
         assertEquals("http://localhost/", get.finalUrl)
-        assertEquals(null, get.contentType)
-        assertEquals(emptyMap(), get.headers)
+        assertNull(get.contentType)
+        assertTrue(get.headers.isEmpty())
     }
 
     @Test
