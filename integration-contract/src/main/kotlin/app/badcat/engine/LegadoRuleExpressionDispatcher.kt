@@ -1315,24 +1315,4 @@ object LegadoRuleExpressionDispatcher {
             }
         }
 
-    private fun unsupportedSourceRule(message: String): EngineResult.Failure =
-        EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, message)
-
-    /**
-     * Execute the complete collection-root SourceRule stage sequence while
-     * preserving native CSS/XPath/JSON/Regex/JS/WebJS values between stages.
-     * Script stages require raw-value host callbacks on LegadoSourceRuleContext.
-     */
-    fun evaluateSourceRuleCollectionPipeline(
-        document: SourceDocument,
-        sourceRule: String,
-        context: LegadoSourceRuleContext,
-        contentIsJson: Boolean = false,
-    ): EngineResult<List<Any>> = LegadoCollectionPipelineEvaluator.evaluate(
-        document = document,
-        sourceRule = sourceRule,
-        context = context,
-        contentIsJson = contentIsJson,
-    )
-
 }
