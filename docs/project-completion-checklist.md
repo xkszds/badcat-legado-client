@@ -4,7 +4,7 @@
 
 ## 快速状态摘要（每次先读本节；历史记录按需打开）
 
-- 当前主线：第 2 阶段 AnalyzeRule / AnalyzeUrl；第三类登记至 0984（0601–0984 共 384 条）。第一阶段正式验收通过；第二阶段新增源码/测试尚未执行，不能视为通过。0963–0973 的 SourceRule parser/session、nested cache/replacement、scalar/URL-list 完整链仍以当前 main 为准；0974 已核对并统一 initial-payload NativeObject/LinkedTreeMap 快捷路径中的重复首规则解析与 NativeObject prepare/dispatch，并新增4项回归测试源码；0975 已将 dispatcher 内重复的递归组合/错误传播 reducer 收敛到 RuleCombinationEvaluator，保留 leaf-level regex fallback 和 leading-colon 模式；0976 将 SourceRuleResolver 与 SelectorLegadoRuleRuntime 重复的 JSON string-field 投影收敛到 SourceRuleObject.parseStringFields，并确认两种 URL resolver 语义不同而保留分离。新增1项回归测试源码。生产 Rhino/WebView/BaseSource 仍延后至第三阶段。用户已明确停止重复代码审查/去重，当前只推进第二阶段闭环。0980 已固定 AnalyzeUrl URL 中 `{{...}}` 一律按 JavaScript 求值；JSONPath/SourceRule 模板扩展保留在非 URL 规则字段解析阶段。0981 已对齐 collection-root HashMap/@put null/空白语义，并补齐 JS/WebJS callback 异常转 Failure 与取消传播。
+- 当前主线：第 2 阶段 AnalyzeRule / AnalyzeUrl；第三类登记至 0984（0601–0984 共 384 条）。第一阶段正式验收通过；第二阶段新增源码/测试尚未执行，不能视为通过。0963–0973 的 SourceRule parser/session、nested cache/replacement、scalar/URL-list 完整链仍以当前 main 为准；0974 已核对并统一 initial-payload NativeObject/LinkedTreeMap 快捷路径中的重复首规则解析与 NativeObject prepare/dispatch，并新增4项回归测试源码；0975 已将 dispatcher 内重复的递归组合/错误传播 reducer 收敛到 RuleCombinationEvaluator，保留 leaf-level regex fallback 和 leading-colon 模式；0976 将 SourceRuleResolver 与 SelectorLegadoRuleRuntime 重复的 JSON string-field 投影收敛到 SourceRuleObject.parseStringFields，并确认两种 URL resolver 语义不同而保留分离。新增1项回归测试源码。生产 Rhino/WebView/BaseSource 仍延后至第三阶段。用户已明确停止重复代码审查/去重，当前只推进第二阶段闭环。0980 已固定 AnalyzeUrl URL 中 `{{...}}` 一律按 JavaScript 求值；JSONPath/SourceRule 模板扩展保留在非 URL 规则字段解析阶段。0981 已对齐 collection-root HashMap/@put null/空白语义，并补齐 JS/WebJS callback 异常转 Failure 与取消传播；0982 对齐 WebJS nullable JSON array；0983 修复干净 List identity；0984 核验 Array/NativeArray/NOT_FOUND final unwrap 与上游一致。
 
 - 当前主线补充：0971 已核对 nested getString(ruleList) 默认 isUrl=false/unescape=true；nested 结果先自身 HTML4 unescape、保持相对 URL；outer string/URL 再各自完成最终 unescape，outer URL 最后才做 baseUrl/redirectUrl 处理。已修正 KDoc 并新增2项测试源码；未运行 Gradle/单测/CI。
 
@@ -20,13 +20,20 @@
 - **验证边界：** 固定上游源码对照与 GitHub 回读；本轮无生产代码修改；未运行 Gradle/单测/CI/APK，未启动/取消 CI，未修改 workflow，未使用服务器；原版 APK/数据只读。
 - **下一步：** 0985 审计 AnalyzeRule.getElement 标量路径与 getElements collection 路径的 mode-specific 返回类型和 WebJS 解码差异。
 
+## 2026-12-12 第二阶段 collection-root final unwrap parity audit（0984）
+
+- **0984（固定上游最终解包核验）：** 对照 AnalyzeRule.getElements 确认当前 main 的最终 unwrap 与上游一致：干净 List 原样返回；含 null/Scriptable.NOT_FOUND 时按 identity 过滤并复制；Java Array 始终创建新 List；精确识别的 HtmlUnit Rhino NativeArray 保留原对象给后续 JS stage，并在全部 stage 结束后读取最终元素；null 与 NOT_FOUND 被过滤；标量/普通对象返回空集合。CSS Elements、XPath JXNode、JSON values、Regex capture rows、WebJS nullable object maps 各自保留原生 collection 形态。
+- **结果：** 当前 main 已覆盖，无需新增生产代码。LegadoCollectionStageValueTest 11 项、LegadoCollectionPipelineEvaluatorTest 35 项包含对应回归源码；未运行。
+- **验证边界：** 固定上游源码对照与 GitHub 回读；未运行 Gradle/单测/CI/APK，未启动/取消 CI，未修改 workflow，未使用服务器；原版 APK/数据只读。
+- **下一步：** 0985 盘点第二阶段 AnalyzeRule/AnalyzeUrl 所有 fail-closed/UNSUPPORTED_RULE 分支，区分纯引擎缺口与第三阶段 Rhino/WebView/BaseSource 宿主能力。
+
 ## 2026-12-12 第二阶段 AnalyzeRule collection-root 最终 List identity（0983）
 
 - **上游合同：** 固定上游 `AnalyzeRule.getElements`：当最终值是 List 且不含 null/`Scriptable.NOT_FOUND` 时，直接返回同一 List 实例；只有需要过滤时才 `mapNotNull`。Java Array 总是创建新 List，NativeArray 总是逐项读取并创建新 ArrayList；标量/普通对象返回空集合。
 - **实现：** `LegadoCollectionStageValue.unwrapFinalValues` 保留 CSS `Elements`、XPath/JSON/Regex/WebJS Lists 和原始 JS List 的身份；无 null/NOT_FOUND 时直接返回原 List，需过滤才创建新 List。CSS 不再调用 `toList()`。Java Array 仍复制，NativeArray 仍延迟到最终 unwrap 读取；后续 JS stage 继续收到原始 NativeArray host object。
 - **回归源码：** JS List 无过滤时 `assertSame` 原对象；CSS collection 断言最终对象仍为 Jsoup `Elements`。`LegadoCollectionPipelineEvaluatorTest` 当前33项，未执行。
 - **验证边界：** 固定上游源码对照、GitHub 修改与回读；未运行 Gradle/单测/CI/APK，未启动/取消 CI，未修改 workflow，未使用服务器；原版 APK/数据只读。
-- **下一步：** 0984 继续核对 AnalyzeRule collection-root 的数组与 NOT_FOUND 边界、以及各 mode 的最终值转换是否与固定上游一致。
+- **下一步：** 0985 盘点第二阶段 AnalyzeRule/AnalyzeUrl 的全部 fail-closed/UNSUPPORTED_RULE 分支，区分纯引擎缺口与第三阶段宿主能力。
 
 ## 2026-12-12 第二阶段 AnalyzeRule collection-root WebJS JSON 结果（0982）
 
