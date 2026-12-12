@@ -28,6 +28,14 @@
 - **验证边界：** 固定上游 `AnalyzeByJSonPath.getString/getStringList`、`AnalyzeRule.getString` 对照与 GitHub 回读；未运行 Gradle/单测/CI/APK，未启动/取消 CI，未修改 workflow，未使用服务器；原版 APK/数据只读。
 - **下一步：** 1013 核对 XPath mode `getString` 与 `getStringList` 的顶层组合运算符和空结果/异常语义，重点审查 `%%` 是否只属于 getStringList，及 static/context scalar URL 路径。
 
+## 2026-12-12 第二阶段 AnalyzeByJsonPath scalar/list 运算符差异（1012）
+
+- **固定上游合同：** `AnalyzeByJsonPath.getString` 仅分割 `&&` 与 `||`；顶层 `%%` 不属于 scalar 运算符，保留在单条 JSONPath expression 中，读取失败按上游 catch/default 返回空字符串。`getStringList` 分割 `&&`、`||`、`%%`；`||` 首个非空结果短路，`%%` 按第一组结果的索引交错各分支，后续分支不延长行数。
+- **当前实现核对：** `JsonPathRuleEvaluator.evaluateSourceRuleString/evaluateNestedGetString` 仅使用 `&&/||`，`%%` 仍作为原始 JSONPath 文本交给 JSONPath read；`evaluateSourceRuleStringList` 经 `evaluateCombined` 支持三种运算符，分支调用 `getStringList` 语义的 JSONPath adapter。与 pinned upstream 一致，无生产代码修改。
+- **回归源码：** 新增 `jsonPathGetStringIgnoresPercentPercentWhileGetStringListInterleavesIt`，使用两组双行数据验证 scalar 不拆 `%%`（读取失败→空字符串）而 list 输出 `L1/R1/L2/R2`。`LegadoRuleExpressionDispatcherTest` 当前86项，未执行。
+- **验证边界：** 固定上游 `AnalyzeByJSonPath.getString/getStringList` 源码对照、GitHub 修改与回读；未运行 Gradle/单测/CI/APK，未启动/取消 CI，未修改 workflow，未使用服务器；原版 APK/数据只读。
+- **下一步：** 1013 核对 `getStringList` 组合分支空值、`||` 短路与 `%%` 行数基准，逐项对照 nested combination evaluator。
+
 ## 2026-12-12 第二阶段 AnalyzeByJsonPath innerRule 嵌套 getString（1011）
 
 - **固定上游合同：** `getStringList` 的 `innerRule("{$.")` callback 调用 `getString(it)`。nested `getString` 只分割 `&&/||`，不分割 `%%`；忽略 null/empty string branch，`&&` 把非空结果用换行连接，`||` 返回首个非空结果。nested null `toString()` 为 `"null"`；missing/empty nested path 不替换 token；若没有任何 token 成功替换，外层回退读取原始规则；若部分 token 成功，未解析 token 保留原文。
