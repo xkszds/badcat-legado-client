@@ -3,7 +3,7 @@ package app.badcat.engine
 import com.google.gson.JsonElement
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
-import java.util.TreeMap
+import java.util.LinkedHashMap
 import kotlin.math.ceil
 
 /**
@@ -312,7 +312,7 @@ object LegadoUrlResolver {
             }
         }
         value.isJsonArray -> value.asJsonArray.map(::legadoUrlOptionValue)
-        value.isJsonObject -> TreeMap<String, Any?>().apply {
+        value.isJsonObject -> LinkedHashMap<String, Any?>().apply {
             value.asJsonObject.entrySet().forEach { (key, nested) ->
                 put(key, legadoUrlOptionValue(nested))
             }
