@@ -12,7 +12,7 @@
 
 核对初始 NativeObject / LinkedTreeMap shortcut 下 getStringList 空规则、replacement 与首规则-only 的真实上游差异。当前 LegadoRuleExpressionDispatcherTest 99 项测试源码未执行；无新增 Actions 验证。
 
-- **1021（getStringList blank SourceRule mode dispatch）：** 对照固定上游确认普通 content 下空规则不执行任何 mode evaluator，原值保留；replacement suffix 仍作用于原值，再进入后续段。新增1项 dispatcher 测试覆盖 CSS/XPath/JSON/JS/WebJS/Regex、replacement on/off 与后续 JS gate；99项，未执行。无生产代码改动。
+- **1021（getStringList blank SourceRule mode dispatch）：** 对照固定上游确认普通 content 下空规则不执行任何 mode evaluator，原值保留；replacement suffix 仍作用于原值，再进入后续段。新增1项 dispatcher 测试覆盖 @@ Default/CSS、XPath、JSON、JS、Regex 的 pipeline replacement on/off 与后续 JS gate；WebJS 空表达式及 suffix 开/关另覆盖 preparer 边界；99项，未执行。无生产代码改动。
 
 ## 覆盖范围
 
