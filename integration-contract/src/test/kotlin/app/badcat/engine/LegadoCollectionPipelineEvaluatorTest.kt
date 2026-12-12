@@ -299,7 +299,7 @@ class LegadoCollectionPipelineEvaluatorTest {
         assertEquals("nested:secondRule", context.variables["second"])
         // Upstream putRule calls getString(valueRule) with AnalyzeRule's original
         // content, not the current intermediate result passed to this selector.
-        assertEquals(listOf(document.body, document.body), context.nestedRuleInputs)
+        assertEquals<List<Any?>>(listOf(document.body, document.body), context.nestedRuleInputs)
     }
 
     @Test
@@ -318,7 +318,7 @@ class LegadoCollectionPipelineEvaluatorTest {
 
         assertEquals(emptyList(), assertIs<EngineResult.Success<List<Any>>>(result).value)
         assertEquals("nested:afterNullRule", context.variables["afterNull"])
-        assertEquals(listOf(document.body), context.nestedRuleInputs)
+        assertEquals<List<Any?>>(listOf(document.body), context.nestedRuleInputs)
     }
 
 
@@ -567,7 +567,7 @@ class LegadoCollectionPipelineEvaluatorTest {
             context,
         )
         val values = assertIs<EngineResult.Success<List<Any>>>(result).value
-        assertEquals(listOf("bravo" to "from-js"), context.webScripts)
+        assertEquals<List<Pair<String, Any?>>>(listOf("bravo" to "from-js"), context.webScripts)
         assertEquals(1, values.size)
         assertEquals("Web mapped", (values.single() as Map<*, *>)["title"])
     }
@@ -743,7 +743,7 @@ class LegadoCollectionPipelineEvaluatorTest {
 
         val values = assertIs<EngineResult.Success<List<Any>>>(result).value
         assertEquals(listOf("array-one", "array-two"), values)
-        kotlin.test.assertNotSame(context.sharedJavaArray, values)
+        kotlin.test.assertNotSame(context.sharedJavaArray as Any, values as Any)
     }
 
     @Test
