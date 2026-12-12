@@ -25,6 +25,7 @@
 ## 当前最新登记：1012
 
 - **1012（JSON scalar getString operators）：** `getString` only splits `&&/||`; `%%` belongs to `getStringList/getList`. Added dedicated scalar JSON helper and routed context/static URL scalar paths through it; list path keeps interleave. Dispatcher86 tests,未执行。
+- **1012（JSONPath scalar/list operators）：** scalar `getString` splits only `&&/||`; `%%` remains a single JSONPath expression and read failure defaults to empty string. `getStringList` additionally splits `%%` and interleaves by first non-empty branch row count. Current scalar/list paths match; no production change. Added1 dispatcher test; 86项，未执行。
 - **1011（AnalyzeByJsonPath innerRule getString）：** nested getString only splits `&&/||`, joins non-empty strings with newline, ignores `%%`; null→`"null"`, missing/empty leaves token unresolved and outer getStringList falls back to original rule. Added helper + codeMode brace protection; dispatcher85 tests,未执行。
 - **1010（AnalyzeByJsonPath result shapes）：** getStringList stringifies List items or wraps scalar/null/object; getList accepts only List and preserves null until final unwrap; getObject returns raw null/scalar/object. Adapter and SourceRule dispatcher match pinned upstream; added 2 tests, adapter8/dispatcher84，未执行。
 - **1009（AnalyzeByJsonPath outer-only `@Json:` mode）：** 外层 SourceRule 消费 `@Json:`；inner JSONPath combination branch 原样传给 `ctx.read`，不重新剥前缀。新增 SourceRule 专用 raw-branch scalar/collection/typed pipeline API，通用 JSONPath API 保持独立；覆盖 explicit `@Json:` 与 `contentIsJson=true` 外层 JSON mode；dispatcher 测试源码83项，未执行。
