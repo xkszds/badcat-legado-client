@@ -307,7 +307,7 @@
 - **验证边界：** 本次只读 main、历史提交 diff 与当前接口/实现；没有改产品代码、运行 Gradle/测试/CI、构建 APK 或使用服务器。0973 与 4.27.484 的相关新增测试目前都不能据此认定通过。
 
 ## 唯一下一步
-继续第 2 阶段，不进入 Rhino/BaseSource。1006 对齐外层 `@CSS:` 前缀；1007 核对 `@@` 强制 DEFAULT/CSS 模式；1008 补齐 initial-payload `@@` shortcut；1009 修正 JSONPath inner `@Json:` 不应重新声明模式。`LegadoRuleExpressionDispatcherTest` 83 项源码未执行。下一步 1012：对照 `AnalyzeByJsonPath.getString` 与 `getStringList` 的顶层组合运算符差异，重点核验 JSON mode 下 `%%` 是否只属于 getStringList，并检查当前 scalar SourceRule 的组合分派。
+继续第 2 阶段，不进入 Rhino/BaseSource。1006 对齐外层 `@CSS:` 前缀；1007 核对 `@@` 强制 DEFAULT/CSS 模式；1008 补齐 initial-payload `@@` shortcut；1009 修正 JSONPath inner `@Json:` 不应重新声明模式。`LegadoRuleExpressionDispatcherTest` 85 项源码未执行。下一步 1012：对照 `AnalyzeByJsonPath.getString` 与 `getStringList` 的顶层组合运算符差异，重点核验 JSON mode 下 `%%` 是否只属于 getStringList，并检查当前 scalar SourceRule 的组合分派。
 
 第二阶段测试源码均未执行；当前计数：parser 24、dispatcher 83、preparer 25、Regex 26、CSS 33、XPath 14、JSONPath 20、JSONPath result adapter 7、JSONPath scalar/list rule adapter 6、组合 evaluator 14、collection pipeline 24、stage value 11、initial payload adapter 39、SourceRuleResolver 7、AnalyzeRule URL adapter 11、AnalyzeUrl resolver 41、SourceHttpGateway 26、concurrent rate limiter 5、BookSource codec 22、ElementIndex 10、CssRuleEvaluator 33、SourceRequestFactory 34、LegadoUrlParameterEncoder 13、OkHttp transport 61、proxy parser 8、SOCKS5 protocol 3、LegadoUrlNetworkOptions 4、CookieStore adapter 5、unsafe TLS 2、app CookieStore 7、app HTTP settings Instrumentation 1、pinned ICU detector Instrumentation 1、response text decoder 11、LegadoAnalyzeUrlAddressResolver 5、RhinoEmbeddedUrlScriptEvaluator 2（均未执行）。源码数量不代表测试通过。不得启动 CI、构建 APK 或使用服务器；原版 APK 和数据保持只读。
 
