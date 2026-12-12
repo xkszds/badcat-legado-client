@@ -18,12 +18,13 @@
 
 ## 历史记录
 
-- 第三类登记范围：0001–1027。
+- 第三类登记范围：0001–1028。
 - 历史记录混合包含 Actions 运行、代码提交、测试和审计任务；纳入序号不是 Actions 次数，也不是通过数量。已取消的 Actions 运行不列入必读摘要。
 - 原四册逐条历史文件已删除，当前只保留简表；Git 历史仍保留删除前版本。
 
-## 当前最新登记：1027
+## 当前最新登记：1028
 
+- **1028（AnalyzeByJSoup.getElements `||` selector failure 边界）：** 固定上游 CSS collection `getElements` 对 `||` 仅在前一分支成功但结果为空时继续 fallback；`temp.select`/ElementsSingle 抛出的 selector 解析错误会直接中止，不会被后续分支吞掉。发现共享 RuleCombinationEvaluator 的 result-aware `||` 默认把 Failure 当作可 fallback 分支，导致 CSS collection 错误地允许 malformed/unsupported selector 后继续。现新增 `failOnOrBranchError` 策略参数，CSS typed collection 路径启用 fail-fast；空结果分支仍允许 fallback，其他调用默认行为不变。回归测试覆盖 `div:unsupported-pseudo || div.book` 失败，以及 `div.missing || div.book` 成功 fallback。源码提交 b47eea5、724fb0c，测试提交 8be60a5；未执行 Gradle/测试/CI。
 - **1027（AnalyzeByJSoup.getElements @ 链与标量提取后缀边界）：** 固定上游 AnalyzeByJSoup.getElements 对非显式 @CSS: 规则按 @ 拆分，并对每一段递归执行元素选择；@text、@textNodes、@ownText、@html、@all、@href、@src、@tag、@attr(...) 是 scalar getStringList 的结果提取后缀，不会在 collection-root getElements 中被剥除。发现本地 CssRuleEvaluator.evaluateElementNodesFromRoot 错误把这些终段当成标量后缀并删除，导致集合结果错误保留父节点。已移除 isCollectionValueSuffix 特判，所有 @ 段均进入 collection selector chain；新增回归 collectionRootsTreatScalarExtractionSuffixesAsFurtherElementStages，覆盖 div.book@text 与 a.title@href 的上游空集合行为。scalar getStringList 提取行为不变。源码提交 1c9eaea，测试提交 813be76；未执行 Gradle/测试/CI。
 - **1026（AnalyzeRule getElement/getElementsRaw/getElements mode result shape 与 raw/final unwrap 分界）：固定上游矩阵：getElement 的 CSS→Jsoup Elements、XPath→List<JXNode>、JSON→getObject 原始值、JS→原始 Any、WebJS→Map/null、Regex→首个 capture row；getElementsRaw 的 CSS→Elements、XPath→JXNode 列表、JSON→getList 列表（非 List/读取失败为空）、JS→原始 Any、WebJS→Map 数组/null、Regex→capture rows。getElements 仅在最终阶段展开 List/Array/NativeArray，过滤 null 与 Scriptable.NOT_FOUND；标量/普通对象/null 返回空列表。当前 getElement typed dispatcher 已保留上述各模式原生形状；新增 LegadoCollectionPipelineEvaluator.evaluateRaw 作为多段 getElementsRaw 对应入口，返回最终 mode-native stage envelope，evaluate 统一调用 unwrapFinalValues 对应 getElements。发现旧 evaluateSourceRuleElements(context) 是有损 List<String> 投影而非 getElements 等价入口，且无法表达 initialPayload；现对 typed initialPayload fail-closed，要求使用 typed collection pipeline。新增3项 pipeline raw/final 边界测试、1项 getElement 六模式结果形状测试、1项 legacy projection 门禁测试；LegadoCollectionPipelineEvaluatorTest 40项、LegadoRuleExpressionTypedCollectionTest 11项，均未执行。未接第三阶段宿主 ABI。**
 - **1024（AnalyzeByRegex SourceRule scalar/collection parity）：** 固定上游 getElement/getElements 对 && 使用 splitNotBlank，逐段将前一阶段 full match 无分隔拼接后再匹配；scalar 最终阶段只取首个 match 并返回 group0+captures（null optional capture 触发 NPE），collection 返回全部 rows 且 null capture 转空字符串；空白 stage 丢弃。当前 evaluateSourceRuleElementRow/evaluateSourceRuleRows 与固定上游一致，已有27项 regex 测试覆盖，无生产代码缺口。timeout、输入/模式/输出上限属于本地执行资源保护，明确保留为宿主安全边界，不宣称为上游行为。
@@ -35,9 +36,9 @@
 - **1018（WebJS getStringList Gson decode）：** `GSON.fromJsonArray<String>` coerces number/boolean primitives, rejects null items and complex items; non-array/malformed/decode failure falls back to raw string. Local null item now triggers raw fallback instead of emitting a `"null"` URL. Final URL list keeps toString→redirect-relative absolute→empty filter→first-seen dedup. Added1 dispatcher test; 96项，未执行。
 - **1017（scalar URL replacement/unescape order）：** Nested `getString` defaults `isUrl=false, unescape=true`; outer SourceRule replacement runs after mode evaluation, then outer final HTML4 unescape, then blank→baseUrl fallback or redirect-relative URL resolution. Current preparer/dispatcher/URL adapter match; added1 ordering regression; dispatcher95 tests,未执行。
 
-## 下一步（1028）
+## 下一步（1029）
 
-核对固定上游 AnalyzeByJSoup.getElements 中 @ 链与 &&/||/%% 组合、ElementsSingle 索引的交互边界；先回读当前 main 和现有测试，排除 0948–0950 已覆盖部分，只补确实缺失的兼容行为。不提前接入第三阶段宿主 ABI。
+核对固定上游 AnalyzeByJSoup collection `@` 链、组合运算与 ElementsSingle 索引的交互边界；先排除 0948–0950、1027–1028 已覆盖项，只补确实缺失的兼容行为。不提前接入第三阶段宿主 ABI。
 
 - **1016（scalar URL mode null/empty）：** isUrl=true uses getString0 only for Default/CSS; XPath blank→empty at 1015 (fixed to null in 1016); XPath no-match→empty; JSON blank→null, missing→empty. JS null stops; JS/WebJS empty and Regex literal continue. Final HTML4 unescape precedes blank→baseUrl fallback or redirect-relative resolution. Fixed Default/CSS blank URL→empty, XPath blank→null and whitespace-only JSON→null; added2 dispatcher URL-mode tests, 94项，未执行。
 - **1015（scalar mode null/empty matrix）：** CSS no-match→null（URL getString0→empty string）；XPath no-node/JSON missing→empty string；XPath blank→empty at 1015 (fixed to null in 1016)/JSON blank rule→null、JSON null value→`"null"`；JS null stops later execution, empty string continues；WebJS empty string continues；Regex scalar is literal. Null still allows later @put/makeUpRule preparation but skips mode execution. Fixed blank JS/WebJS/Regex suffix dispatch and JSON empty-rule null. Added2 dispatcher tests, 92项，未执行。
