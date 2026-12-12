@@ -136,4 +136,40 @@ class LegadoRuleExpressionTypedCollectionTest {
             assertIs<EngineResult.Failure>(combined).code,
         )
     }
+
+    @Test
+    fun typedCollectionStageUsesOriginalLinkedTreeMapPayloadForPutAndJsonDispatch() {
+        val raw = com.google.gson.internal.LinkedTreeMap<String, Any?>().apply {
+            put(
+                "items",
+                listOf(
+                    linkedMapOf("count" to 7),
+                    linkedMapOf("count" to 9),
+                ),
+            )
+        }
+        val payload = assertIs<EngineResult.Success<LegadoInitialPayload.LinkedTreeMapPayload>>(
+            LegadoInitialPayload.linkedTreeMap(raw),
+        ).value
+        val context = Context()
+        val result = LegadoRuleExpressionDispatcher.evaluateSourceRuleCollectionStage(
+            SourceDocument(
+                url = "https://reader.example/list.json",
+                body = "body-is-not-the-original-map",
+                contentType = "application/json",
+                initialPayload = payload,
+            ),
+            """@put:{"page":"page-rule"}@Json: $.items[*].count""",
+            context,
+            contentIsJson = true,
+        )
+
+        val stage = assertIs<LegadoCollectionStageValue.JsonValues>(
+            assertIs<EngineResult.Success<LegadoCollectionStageValue>>(result).value,
+        )
+        assertEquals("nested:page-rule", context.variables["page"])
+        assertEquals(listOf(7, 9), stage.value)
+        assertIs<Number>(stage.value.first())
+    }
+
 }
