@@ -55,7 +55,7 @@ object LegadoRuleExpressionDispatcher {
         contentIsJson: Boolean = false,
         context: LegadoSourceRuleContext? = null,
     ): EngineResult<List<String>> {
-        val segments = context?.sourceRuleParserSession?.splitSourceRuleCacheString(
+        val segments = context?.sourceRuleParserSession?.splitSourceRuleCached(
             sourceRule,
             contentIsJson = contentIsJson,
         ) ?: LegadoSourceRuleParser.splitSourceRule(sourceRule, contentIsJson = contentIsJson)
@@ -173,7 +173,7 @@ object LegadoRuleExpressionDispatcher {
                 contentIsJson = contentIsJson,
             )
         }
-        val segments = context.sourceRuleParserSession.splitSourceRuleCacheString(
+        val segments = context.sourceRuleParserSession.splitSourceRuleCached(
             sourceRule,
             contentIsJson = contentIsJson,
         )
