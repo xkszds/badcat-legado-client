@@ -71,7 +71,14 @@ class SharedPreferencesSourceCookieJar @Suppress("UNUSED_PARAMETER") constructor
             val values = mergedCookieMap(domain)
             var header = legadoCookieMapToHeader(values)
             while (header.length > MAX_COOKIE_HEADER_CHARS && values.isNotEmpty()) {
-                values.remove(values.keys.random())
+                val removedKey = values.keys.random()
+                values.remove(removedKey)
+                val persistent = readPersistent(domain).apply { remove(removedKey) }
+                writePersistent(domain, persistent)
+                sessionCookies[domain]?.let { session ->
+                    session.remove(removedKey)
+                    if (session.isEmpty()) sessionCookies.remove(domain, session)
+                }
                 header = legadoCookieMapToHeader(values)
             }
             header
