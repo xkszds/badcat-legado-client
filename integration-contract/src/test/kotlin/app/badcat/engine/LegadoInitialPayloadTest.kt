@@ -289,12 +289,12 @@ class LegadoInitialPayloadTest {
 
         val result = LegadoInitialPayloadEvaluator.evaluateList(
             SourceDocument("https://reader.example/", "ignored", initialPayload = payload),
-            "prefix$0suffix",
+            "prefix\$0suffix",
             RecordingContext(),
         )
 
         assertEquals(
-            listOf("prefix$0suffix"),
+            listOf("prefix\$0suffix"),
             assertIs<EngineResult.Success<List<String>?>>(result).value,
         )
         assertEquals(0, propertyLookups)

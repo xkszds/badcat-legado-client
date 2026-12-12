@@ -45,13 +45,13 @@ class LegadoSourceRuleParserTest {
 
     @Test
     fun keepsZeroCaptureAsSeparateLiteralParameterForUpstreamParamCount() {
-        val parsed = LegadoSourceRuleParser.parseSingle("prefix$0suffix")
+        val parsed = LegadoSourceRuleParser.parseSingle("prefix\$0suffix")
 
         assertEquals(LegadoRuleMode.REGEX, parsed.mode)
         assertEquals(
             listOf(
                 LegadoRulePart(LegadoRulePartKind.LITERAL, "prefix"),
-                LegadoRulePart(LegadoRulePartKind.LITERAL, "$0"),
+                LegadoRulePart(LegadoRulePartKind.LITERAL, "\$0"),
                 LegadoRulePart(LegadoRulePartKind.LITERAL, "suffix"),
             ),
             parsed.parts,
