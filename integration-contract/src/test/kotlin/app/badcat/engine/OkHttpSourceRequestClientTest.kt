@@ -443,6 +443,41 @@ class OkHttpSourceRequestClientTest {
     }
 
     @Test
+    fun exhaustedRetryBudgetReturnsHttpErrorResponseAsResponseData() = runBlocking {
+        val server = ServerSocket(0)
+        server.soTimeout = 5_000
+        val serverThread = thread(isDaemon = true) {
+            server.accept().use { socket ->
+                val reader = socket.getInputStream().bufferedReader(StandardCharsets.US_ASCII)
+                while (reader.readLine()?.isNotEmpty() == true) Unit
+                socket.getOutputStream().write(
+                    "HTTP/1.1 404 Not Found\\r\\nX-Stage: not-found\\r\\nContent-Length: 10\\r\\nConnection: close\\r\\n\\r\\nnot found"
+                        .toByteArray(StandardCharsets.US_ASCII),
+                )
+                socket.getOutputStream().flush()
+            }
+        }
+        try {
+            val result = OkHttpSourceRequestClient().execute(
+                SourceHttpRequest(
+                    sourceId = "http-error-response-fixture",
+                    url = "http://127.0.0.1:${server.localPort}/missing",
+                    retryCount = 0,
+                    useCookieJar = false,
+                ),
+            )
+            val response = assertIs<EngineResult.Success<SourceHttpResponse>>(result).value
+            assertEquals(404, response.statusCode)
+            assertEquals("not found", response.body)
+            assertEquals("not-found", response.headers["X-Stage"]?.single())
+            serverThread.join(2_000)
+        } finally {
+            server.close()
+            serverThread.join(1_000)
+        }
+    }
+
+    @Test
     fun retriesEveryNonSuccessNonRedirectResponseRegardlessOfMethod() {
         listOf(400, 401, 403, 404, 408, 425, 429, 500, 501, 502, 503, 504).forEach { status ->
             assertTrue(shouldRetryHttpResponse(status), "HTTP $status should be retryable")
