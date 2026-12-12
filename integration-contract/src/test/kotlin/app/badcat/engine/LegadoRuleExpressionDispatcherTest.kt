@@ -287,7 +287,7 @@ class LegadoRuleExpressionDispatcherTest {
         )
         val fallback = LegadoRuleExpressionDispatcher.evaluateElements(
             document,
-            """@CSS: .missing || @CSS: ul > li""",
+            """@CSS: .missing || ul > li""",
         )
         assertEquals(
             listOf("<li>A1</li>", "<li>A2</li>"),
@@ -296,7 +296,7 @@ class LegadoRuleExpressionDispatcherTest {
 
         val interleaved = LegadoRuleExpressionDispatcher.evaluateElements(
             document,
-            """@CSS: ul > li %% @CSS: ol > li""",
+            """@CSS: ul > li %% ol > li""",
         )
         assertEquals(
             listOf("<li>A1</li>", "<li>B1</li>", "<li>A2</li>", "<li>B2</li>", "<li>B3</li>"),
@@ -677,7 +677,7 @@ class LegadoRuleExpressionDispatcherTest {
 
         val fallback = LegadoRuleExpressionDispatcher.evaluateSourceRule(
             document,
-            "@CSS: .missing || @CSS: ul > li",
+            "@CSS: .missing || ul > li",
         )
         assertEquals(
             listOf("A1", "A2", "A3"),
@@ -694,7 +694,7 @@ class LegadoRuleExpressionDispatcherTest {
 
         val concatenated = LegadoRuleExpressionDispatcher.evaluateSourceRule(
             document,
-            "@CSS: .primary > span && @CSS: ul > li",
+            "@CSS: .primary > span && ul > li",
         )
         assertEquals(
             listOf("P1", "P2", "A1", "A2", "A3"),
@@ -703,7 +703,7 @@ class LegadoRuleExpressionDispatcherTest {
 
         val interleaved = LegadoRuleExpressionDispatcher.evaluateSourceRule(
             document,
-            "@CSS: .primary > span %% @CSS: ul > li",
+            "@CSS: .primary > span %% ul > li",
         )
         assertEquals(
             listOf("P1", "A1", "P2", "A2"),
@@ -712,7 +712,7 @@ class LegadoRuleExpressionDispatcherTest {
 
         val collection = LegadoRuleExpressionDispatcher.evaluateSourceRuleElements(
             document,
-            "@CSS: .primary > span %% @CSS: ul > li",
+            "@CSS: .primary > span %% ul > li",
         )
         assertEquals(
             listOf("<span>P1</span>", "<li>A1</li>", "<span>P2</span>", "<li>A2</li>"),
@@ -746,6 +746,55 @@ class LegadoRuleExpressionDispatcherTest {
             "@XPath: //missing || @XPath: //a",
         )
         assertIs<EngineResult.Failure>(xpathInnerPrefix)
+    }
+
+    @Test
+    fun cssPrefixIsOuterOnlyForScalarButBranchLocalForCollectionGetElements() {
+        val document = SourceDocument(
+            url = "https://reader.example/catalog",
+            body = """
+                <main>
+                  <ul><li>A1</li><li>A2</li></ul>
+                  <ol><li>B1</li></ol>
+                </main>
+            """.trimIndent(),
+        )
+        val combined = "div.missing || @CSS: ul > li"
+
+        // getStringList uses one outer SourceRule. Its inner branch is sent to
+        // getResultList, where RuleAnalyzer.trim removes '@' but does not parse
+        // another @CSS mode declaration.
+        val scalar = LegadoRuleExpressionDispatcher.evaluateSourceRule(document, combined)
+        assertEquals(
+            emptyList(),
+            assertIs<EngineResult.Success<List<String>>>(scalar).value,
+        )
+
+        // getElements recursively constructs a SourceRule for each branch, so
+        // the inner @CSS is a valid branch-local declaration in default mode.
+        val collection = LegadoRuleExpressionDispatcher.evaluateSourceRuleElements(document, combined)
+        assertEquals(
+            listOf("<li>A1</li>", "<li>A2</li>"),
+            assertIs<EngineResult.Success<List<String>>>(collection).value,
+        )
+
+        // An outer @CSS declaration is consumed once and applies to every branch.
+        val outerCss = LegadoRuleExpressionDispatcher.evaluateSourceRule(
+            document,
+            "@CSS: div.missing || ul > li",
+        )
+        assertEquals(
+            listOf("A1", "A2"),
+            assertIs<EngineResult.Success<List<String>>>(outerCss).value,
+        )
+        val outerCssCollection = LegadoRuleExpressionDispatcher.evaluateSourceRuleElements(
+            document,
+            "@CSS: div.missing || ul > li",
+        )
+        assertEquals(
+            listOf("<li>A1</li>", "<li>A2</li>"),
+            assertIs<EngineResult.Success<List<String>>>(outerCssCollection).value,
+        )
     }
 
     @Test
