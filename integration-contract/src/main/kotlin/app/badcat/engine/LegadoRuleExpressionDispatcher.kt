@@ -277,6 +277,7 @@ object LegadoRuleExpressionDispatcher {
                                 contentIsJson,
                                 allowInnerCssPrefix = false,
                                 forceCss = outerCss,
+                                payload = current,
                             )
                         }) {
                             is EngineResult.Failure -> selected
@@ -412,6 +413,7 @@ object LegadoRuleExpressionDispatcher {
                             branch,
                             prepared.mode,
                             contentIsJson,
+                            payload = current,
                         )
                     }) {
                         is EngineResult.Failure -> selected
@@ -432,8 +434,7 @@ object LegadoRuleExpressionDispatcher {
                     }
                 }
                 LegadoRuleMode.JSON -> {
-                    val stageDocument = document.copy(body = current?.toString().orEmpty())
-                    when (val selected = JsonPathRuleEvaluator.evaluateSourceRuleString(stageDocument, prepared.expression)) {
+                    when (val selected = JsonPathRuleEvaluator.evaluateSourceRuleStringFromPayload(current, prepared.expression)) {
                         is EngineResult.Failure -> selected
                         is EngineResult.Success -> EngineResult.Success(selected.value as Any?)
                     }
@@ -1310,6 +1311,7 @@ object LegadoRuleExpressionDispatcher {
         branch: String,
         inheritedMode: LegadoRuleMode,
         contentIsJson: Boolean,
+        payload: Any? = document.body,
     ): EngineResult<List<String>> =
         when (val resolved = resolveStaticSourceRuleLeaf(branch, inheritedMode, contentIsJson)) {
             is EngineResult.Failure -> resolved
@@ -1320,8 +1322,10 @@ object LegadoRuleExpressionDispatcher {
                     resolveUrls = false,
                     sourceRuleSemantics = true,
                 )
-                SelectorRuleType.XPATH, SelectorRuleType.JSON_PATH ->
+                SelectorRuleType.XPATH ->
                     SelectorRuleEvaluator.evaluate(document, resolved.value.type, resolved.value.expression)
+                SelectorRuleType.JSON_PATH ->
+                    JsonPathRuleEvaluator.evaluateSourceRuleFromPayload(payload ?: document.body, resolved.value.expression)
             }
         }
 
