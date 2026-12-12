@@ -120,7 +120,7 @@ class SourceHttpGateway(
                     if (!skipRateLimit) {
                         requestRateLimiter.acquire(source.id, source.concurrentRate)
                     }
-                    return EngineResult.Success(testErrorResponse(resolved.url, result))
+                    return EngineResult.Success(testErrorResponse(resolved.urlForScript ?: resolved.url, result))
                 }
                 return result
             }
@@ -140,7 +140,7 @@ class SourceHttpGateway(
             client.execute(request)
         } catch (error: Exception) {
             if (resolved.type == null && isTest) {
-                return EngineResult.Success(testErrorResponse(request.url, error))
+                return EngineResult.Success(testErrorResponse(resolved.urlForScript ?: resolved.url, error))
             }
             throw error
         }
@@ -149,7 +149,7 @@ class SourceHttpGateway(
                 if (resolved.type == null && isTest &&
                     (transportResult.code != EngineErrorCode.CANCELLED || transportResult.cause != null)
                 ) {
-                    return EngineResult.Success(testErrorResponse(request.url, transportResult))
+                    return EngineResult.Success(testErrorResponse(resolved.urlForScript ?: resolved.url, transportResult))
                 }
                 return transportResult
             }
@@ -191,7 +191,7 @@ class SourceHttpGateway(
                 val transformed = when (evaluated) {
                     is EngineResult.Failure -> {
                         if (isTest && (evaluated.code != EngineErrorCode.CANCELLED || evaluated.cause != null)) {
-                            return EngineResult.Success(testErrorResponse(request.url, evaluated))
+                            return EngineResult.Success(testErrorResponse(resolved.urlForScript ?: resolved.url, evaluated))
                         }
                         return evaluated
                     }
