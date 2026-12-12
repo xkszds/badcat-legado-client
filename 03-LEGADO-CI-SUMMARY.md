@@ -25,7 +25,7 @@
 7. 契约/单元/集成/Instrumentation、固定上游对照和分阶段真实书源验证。
 
 ## 重要验证证据
-- **1025（getElements/getElementsRaw initial payload 与 typed collection）：** collection/element 入口不使用 getStringList 的 NativeObject/LinkedTreeMap shortcut；@put 作用于原始 payload，mode dispatch 保留原生值，不执行 makeUpRule/replacement；getElementsRaw 保留 raw result，getElements 才做最终集合 unwrap。修正单段 typed collection stage 错用 document.body 的问题，改为 initialPayload.raw 与 mode-native evaluator。新增2项 pipeline + 1项 typed-stage 测试；37项/8项，未执行；无新增 Actions 验证。
+- **1025（getElements/getElementsRaw initial payload 与 typed collection）：** collection/element 入口不使用 getStringList 的 NativeObject/LinkedTreeMap shortcut；@put 作用于原始 payload，mode dispatch 保留原生值，不执行 makeUpRule/replacement；getElementsRaw 保留 raw result，getElements 才做最终集合 unwrap。修正单段 typed collection stage 错用 document.body 的问题，改为 initialPayload.raw 与 mode-native evaluator；Regex capture-row 入口同步保留原始 payload。新增2项 pipeline + 1项 typed-stage 测试；37项/9项，未执行；无新增 Actions 验证。
 
 - **1024（AnalyzeByRegex SourceRule scalar/collection parity）：** getElement/getElements && stage ordering, full-match concatenation, first-vs-all final matches, capture null behavior, and splitNotBlank trimming align with pinned upstream. Existing 27 regex tests cover these contracts; tests not executed. Local regex execution budgets remain host resource guards, not claimed as upstream semantics.
 
