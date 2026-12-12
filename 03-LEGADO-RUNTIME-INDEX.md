@@ -18,11 +18,13 @@
 
 ## 历史记录
 
+- **1047（AnalyzeRule JS→JSONPath 原生 payload 传递）：** 固定上游 `AnalyzeByJSonPath.parse(json: Any)` 对非 String 输入直接 `JsonPath.parse(json)`；JS SourceRule 返回的 Map/List 会原样作为下一 JSON SourceRule 的输入。本地 scalar/list 链此前把中间 `Any` 转成 `current.toString()` 塞进 `SourceDocument.body`，Kotlin Map/List 文本不是 JSON，导致 `@Json:` 后续阶段解析失败或取空。现新增 payload-aware JSON scalar/list 入口，并让两条完整 SourceRule 链将当前原生值直接交给 JSONPath；新增 JS→Map→JSON scalar、JS→List<Map>→JSON list 回归源码。生产提交 `2ce9210a026bc8b9162f2200456e53126e9c617d`、`b1c71e3454e88d3835be8b5e55583371c88d72bd`、`f13d9e1681a3111e91139dbba21ba77ba93e45ff`；测试提交 `ba0e608c04411df190504f3a62f93269c21285e9`。固定上游源码对照与 GitHub 回读完成；未运行 Gradle/测试/CI，不能视为验证通过。
+
 - **1043（AnalyzeRule `@put` 非 primitive JSON 值投影）：** 对齐固定上游 `StringJsonDeserializer`；本地 parser 现保留数组/对象的紧凑 JSON 文本，新增数组、primitive、null 回归源码。仅源码回读，未运行测试/CI。
 
 - **1042（BaseSource 登录头同站门禁与 URL-option 覆盖顺序）：** 已实现原始 mUrl 同站判断、relative/baseUrl fallback、registrable-domain fail-open、source/default → login → URL-option 精确键名合并；跨站不自动带 saved login headers，显式 URL-option headers 保留；保留 1041 headerMapF bypass。新增模型/解析器/factory/session 桥接与回归源码。GitHub 回读完成，未运行测试；push 自动触发 Actions 的失败/取消/运行状态见 03-LEGADO-CI-SUMMARY.md。未验收。
 
-- 第三类登记范围：0001–1046。
+- 第三类登记范围：0001–1047。
 - 历史记录混合包含 Actions 运行、代码提交、测试和审计任务；纳入序号不是 Actions 次数，也不是通过数量。已取消的 Actions 运行不列入必读摘要。
 - 原四册逐条历史文件已删除，当前只保留简表；Git 历史仍保留删除前版本。
 
