@@ -21,6 +21,16 @@
 - **待审计：** pinned upstream `DecompressInterceptor` 显式协商 gzip/deflate/br 并解压；当前本地 transport 是否完整覆盖 Brotli/显式 Accept-Encoding 等分支仍需后续单独核对，不在本登记中宣称完成。
 - **验证边界：** 固定上游 `OkHttpUtils.kt`、`EncodingDetect.kt` 对照；GitHub 提交及回读；未运行 Gradle/单测/CI/APK，未启动/取消 CI，未修改 workflow，未使用服务器；原版 APK/数据只读。
 
+## 2026-12-12 第二阶段 AnalyzeUrl text response charset / transparent gzip（0994）
+
+- **上游合同：** 固定上游 `ResponseBody.text()` 顺序为 remove UTF-8 BOM（`bytes.size > 3`）、HTTP Content-Type charset、`EncodingDetect.getHtmlEncode`、最后 `Charset.forName`；`getHtmlEncode` 先查精确小写 `<head>` 与 `</head>` bytes，未找到完整 pair 才回退大小写不敏感 head regex；`http-equiv` charset substring 原样返回，不 trim、不截断分号后缀；meta parse 异常/无声明时回退 ICU，ICU 空结果再回退 UTF-8。
+- **生产修正：** `LegadoResponseTextDecoder.detectHtmlMetaCharset` 原先直接使用大小写不敏感 regex，且会 trim/strip meta charset suffix；现按 pinned byte-pair-first / regex-fallback 顺序，并保留 raw charset declaration，让下游 `Charset.forName` 按上游处理非法名称。HTTP header charset 仍优先，UrlOption.charset 不参与响应解码。
+- **回归源码：** 新增 `exactLowercaseHeadBytePairTakesPrecedenceOverEarlierMixedCaseHead` 与 `httpEquivMetaCharsetDeclarationIsPassedToCharsetForNameWithoutSanitizing`；当前 `LegadoResponseTextDecoderTest` 11项（另有主线已有 meta/ICU/case-insensitive/blank-detector 测试），未执行。
+- **透明解压：** 固定上游与本地均使用 OkHttp 5.4.0；BridgeInterceptor 在 body 读取前处理 gzip，`readResponse.bodyBytes` 因而保存解压后的 response-body bytes，而非压缩 wire bytes。新增 `transparentGzipDecodingRetainsTheDecompressedResponseBytes`，当前 `OkHttpSourceRequestClientTest` 48项，验证正文、bytes 与 Content-Encoding 移除，未执行。
+- **安全边界：** 项目既有 8 MiB `maxResponseBytes` 限制作用于 OkHttp 解压后的 body 读取阶段，属于额外 bounded-memory 防护；固定上游 `ResponseBody.bytes()` 无此限制，按 AGENTS 作为独立安全控制保留，不声称与上游完全相同。
+- **验证边界：** 固定上游源码对照、GitHub 修改与回读；未运行 Gradle/单测/CI/APK，未启动/取消 CI，未修改 workflow，未使用服务器；原版 APK/数据只读。
+- **下一步：** 0995 核对响应 charset/ICU 解码异常的错误阶段映射，以及 8 MiB response-body 限制与取消/资源关闭边界。
+
 ## 2026-12-12 第二阶段 AnalyzeUrl final HTTP response status/metadata（0993）
 
 - **上游合同：** 固定上游 `newCallResponse(retry)` 在重试额度耗尽后仍返回最终 HTTP `Response`，不会因为 4xx/5xx status 自身抛错；调用方可继续读取 body、headers 与 status。300..399 也不重试，但若 followRedirects 关闭则作为最终 Response 返回。
