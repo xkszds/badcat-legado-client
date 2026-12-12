@@ -126,12 +126,10 @@ object LegadoUrlResolver {
                     "URL options webJs and webView require the Legado WebView runtime",
                 )
             }
-            if (type == null && charset != null) {
-                if (charset.equals("escape", true)) {
-                    throw UnsupportedOperationException(
-                        "Legado escape response decoding is not implemented by the current transport",
-                    )
-                }
+            if (type == null && charset != null && charset != "escape") {
+                // AnalyzeUrl charset configures query/form parameter encoding only.
+                // ResponseBody.text() still uses HTTP/meta/EncodingDetect fallback;
+                // the exact lowercase "escape" sentinel is valid for request encoding.
                 java.nio.charset.Charset.forName(charset)
             }
 
