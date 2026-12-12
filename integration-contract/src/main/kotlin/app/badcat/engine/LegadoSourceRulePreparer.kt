@@ -215,10 +215,10 @@ object LegadoSourceRulePreparer {
             val value = when (part.kind) {
                 LegadoRulePartKind.LITERAL -> EngineResult.Success(part.value)
                 LegadoRulePartKind.CAPTURE_GROUP -> {
-                    val index = part.value.toIntOrNull()
+                    val index = part.value.removePrefix("$").toIntOrNull()
                     val values = content as? List<*>
                     val capture = if (values == null) {
-                        "$" + part.value
+                        part.value
                     } else if (index != null && values.size > index) {
                         values[index]?.toString().orEmpty()
                     } else {

@@ -19,7 +19,7 @@
 - 唯一开发分支：`main`。
 - main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取；不在长期清单里硬编码 SHA，避免清单提交后立刻过期。
 - 固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。不得静默升级。
-- 第三类最新登记：1044；登记范围 0601–1044，共 444 条，剩余 0 条。
+- 第三类最新登记：1045；登记范围 0601–1045，共 445 条，剩余 0 条。
 - 当前源码恢复状态（2026-12-13）：88a5e56 / Run #344 与 1081d96 / Run #345 暴露 dispatcher 重复声明；7aa3201 清理尾部重复 helper 后，后续逐文件 push 又自动触发四个失败运行（49003853731、49003872739、49004167502、49004171919），均在 LegadoRuleExpressionDispatcher.kt 约 825–858 行报 when 分支语法/返回类型错误；四个中间运行（49003857815、49003860828、49003865024、49003868603）被后续 push 自动取消。已在提交 3fd67f2 为 DEFAULT/XPATH/JSON 分支补上缺失代码块边界；该修复为 source-only，未重跑验证，不能称编译通过。
 - 第一阶段——官方上游模型与无损序列化：已完成正式验收。Run #32 attempt 2（Actions ID `48662230003`）完整成功；集成契约 524/524、Room JVM 15/15、Android Room Instrumentation 65/65 均为 0 failures/errors/skipped。当前进入第 2 阶段 AnalyzeRule / AnalyzeUrl。0921–0924 已补齐 scalar HTML entity、type 二进制响应/data URI、type+HEAD 方法语义及主机限定 DNS；0925–0931 已完成 source proxy 配置、HTTP/SOCKS4/SOCKS5 transport、认证、redirect、连接复用及 CONNECT/SOCKS5 生命周期边界。0932 完成组合静态审计；0933–0935 对齐上游 TLS/redirect/proxy/CookieStore；0936–0938 对齐 XML response、默认 headers 与 AppConfig User-Agent；0940–0942 对齐响应 charset/固定上游 ICU 与请求编码；0943–0945 审计 status/retry、自动解压、安全上限与 URL-option 门禁；0946 接入 per-source concurrentRate；0947 审计 BaseSource.putConcurrent/source key；0948–0950 补齐 CSS ElementsSingle 索引、textNodes trim 与 scalar 输出；0951 对齐 RuleAnalyzer 前缀清理；0958 补齐 splitRule 空阶段、嵌套组合与 JSONPath codeMode；0959 更正 Regex SourceRule 的 splitNotBlank 空阶段；0960 建立 AnalyzeRule parser Session 与 sticky Regex 状态；0961 修正 collection-root raw SourceRule；0962 增加跨 dispatcher session 状态回归；0963 对齐 JS/WebJS 双 matcher 重叠扫描和空脚本边界；0964 对齐 stringRuleCache 精确键、cache hit 与 sticky parser 状态；0965 对齐 nested SourceRule 共享缓存并发现 replacement sticky 状态差异；0966 已补 per-SourceRule sticky replacement state；0967 核实 nested cache 对象身份在 16 项容量边界内外的差异；0968 补充 nested callback 复用缓存 SourceRule 的集成回归；0969 修正 scalar prepare 遗漏传递 contentIsJson；0970 对齐 nested rule 原始 content、@put 顺序和 replacement 时机；0971 对齐 nested getString 默认非 URL/HTML4 unescape 与 outer scalar URL/string 的解码顺序；0972 补齐 context-enabled outer scalar URL 完整链与 mode-specific getString0；0973 补齐 context-enabled getStringList(isUrl=true) 多段链、逐段 replacement、JS/WebJS 值传递和最终 URL 去重。TLS 不验证证书链/主机名、HTTPS 可降级到 HTTP、同一 registrable domain 的 Cookie 会跨书源共享，均为上游原样行为且存在明确安全/隐私风险。第二阶段测试源码尚未执行，不得视为通过；生产 Rhino/WebView/BaseSource 仍延后至第三阶段。
 - 迁移边界：当前实际执行的旧数据迁移仅覆盖 `legado-book-sources.json`（AtomicFile）；Badcat 收藏/文件夹/阅读进度/书签/阅读历史仍未迁移。原版应用的 `/data/data/com.hhm.verticalsearch/` 与 `hhmss.db` 不属于本项目迁移输入，继续只读保护，不直接访问或改写。
@@ -36,6 +36,8 @@
 这六个是**开发阶段**，不是测试的“两层”。测试第一层包含自写功能/契约测试、固定版本 Rhino 依赖校验、受限 Rhino 宿主测试和第三类单元测试；第一层整体完成后，才进入第二层八大类完整验收。第二层仍受单独授权约束。
 
 ## 当前实施状态
+
+- **1045（AnalyzeRule `$01` 前导零捕获编号回退）：** 固定上游 `splitRegex()` 将 `$01` 的数字部分解析为索引 1，但仍把原始 token `$01` 存入 `ruleParam`；`makeUpRule()` 在输入不是 List 时回退插入原 token，因此结果保留 `$01`。本地 parser 此前只保存规范化索引 `1`，preparer 回退时会错误输出 `$1`。现改为保留原始捕获 token，执行列表捕获时再解析索引；新增 parser/preparer 回归覆盖 `$01` 对 List 与 scalar 的不同结果。仅固定上游静态对照与 GitHub 回读；测试未执行。
 
 - **1044（AnalyzeRule `$0` 参数计数与 NativeObject 快捷分支）：** 固定上游 `SourceRule.splitRegex()` 会把每个 `$n`（包括 `$0`）记录为独立 ruleParam；仅索引大于 0 的项作为 capture 引用替换，`$0` 仍按普通字面文本保留，但计入 `getParamSize()`。本地 parser 此前将 `$0` 与相邻字面量合并，导致 `NativeObject` 的 `getString/getStringList` 可能误走 property lookup，而非在参数数大于 1 时返回展开规则。现保留独立 literal part，新增 parser 与 NativeObject list 回归源码。仅固定上游静态对照和 GitHub 回读；未运行 Gradle/测试/CI。
 
@@ -114,6 +116,6 @@
 - **验证边界：** 本次只读 main、历史提交 diff 与当前接口/实现；没有改产品代码、运行 Gradle/测试/CI、构建 APK 或使用服务器。0973 与 4.27.484 的相关新增测试目前都不能据此认定通过。
 
 ## 唯一下一步
-**继续第二阶段剩余 AnalyzeRule/AnalyzeUrl 上游差异审计。** 1044 已修正 `$0` 参数计数与 NativeObject 快捷分支；1043 已补齐可达的 `@put` 数组值投影。3fd67f2 dispatcher 分支修复仍无编译验证。下一步继续核对固定上游 SourceRule 参数与 NativeObject 边界，不重复实现已覆盖项。未经授权不手动 dispatch/cancel CI；后续文档提交使用 [skip ci]。
+**继续第二阶段剩余 AnalyzeRule/AnalyzeUrl 上游差异审计。** 1045 已修正 `$01` 前导零捕获编号在非 List 输入下的原样回退；1044 已修正 `$0` 参数计数与 NativeObject 快捷分支；1043 已补齐可达的 `@put` 数组值投影。3fd67f2 dispatcher 分支修复仍无编译验证。下一步继续核对固定上游 SourceRule 参数与 NativeObject 边界，不重复实现已覆盖项。未经授权不手动 dispatch/cancel CI；后续文档提交使用 [skip ci]。
 
 第二阶段回归测试源码尚未执行；不得将源码存在或 GitHub 回读称为测试通过。CI/workflow/APK 授权边界不变；原版 APK 与数据只读。

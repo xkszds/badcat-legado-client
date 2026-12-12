@@ -74,7 +74,7 @@ class LegadoSourceRuleParserTest {
     fun infersRegexModeWhenTheExpressionReferencesCaptureGroups() {
         val parsed = LegadoSourceRuleParser.parseSingle("@XPath: //a[$1]")
         assertEquals(LegadoRuleMode.REGEX, parsed.mode)
-        assertTrue(parsed.parts.any { it.kind == LegadoRulePartKind.CAPTURE_GROUP && it.value == "1" })
+        assertTrue(parsed.parts.any { it.kind == LegadoRulePartKind.CAPTURE_GROUP && it.value == "\$1" })
     }
 
     @Test
@@ -123,7 +123,7 @@ class LegadoSourceRuleParserTest {
         assertEquals("""(chapter)-(\d+)""", parsed.replaceRegex)
         assertEquals("$2", parsed.replacement)
         assertTrue(parsed.parts.any {
-            it.kind == LegadoRulePartKind.CAPTURE_GROUP && it.value == "1"
+            it.kind == LegadoRulePartKind.CAPTURE_GROUP && it.value == "\$1"
         })
         assertTrue(parsed.parts.none {
             it.kind == LegadoRulePartKind.CAPTURE_GROUP && it.value == "2"
@@ -164,7 +164,7 @@ class LegadoSourceRuleParserTest {
         assertEquals(
             listOf(
                 LegadoRulePart(LegadoRulePartKind.LITERAL, "item-\$0-"),
-                LegadoRulePart(LegadoRulePartKind.CAPTURE_GROUP, "1"),
+                LegadoRulePart(LegadoRulePartKind.CAPTURE_GROUP, "\$1"),
             ),
             parsed.parts,
         )

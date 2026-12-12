@@ -303,7 +303,7 @@ object LegadoSourceRuleParser {
                 output += LegadoRulePart(LegadoRulePartKind.LITERAL, text.substring(start, matcher.start()))
             }
             if (captureIndex != null && captureIndex > 0) {
-                output += LegadoRulePart(LegadoRulePartKind.CAPTURE_GROUP, captureIndex.toString())
+                output += LegadoRulePart(LegadoRulePartKind.CAPTURE_GROUP, captureToken)
             } else {
                 // Upstream splitRegex records $0 as a separate default/literal
                 // parameter. It is not substituted, but it still contributes to

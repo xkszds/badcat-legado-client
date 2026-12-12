@@ -133,6 +133,19 @@ class LegadoSourceRulePreparerTest {
             LegadoSourceRulePreparer.prepare(parsed, "scalar", context),
         ).value
         assertEquals("item-\$0-\$1", scalarResult.expression)
+
+        // A leading-zero capture resolves as index 1 for List content,
+        // but upstream retains its exact spelling when content is not a List.
+        val padded = LegadoSourceRuleParser.parseSingle("item-\$01")
+        val paddedList = assertIs<EngineResult.Success<PreparedLegadoSourceRule>>(
+            LegadoSourceRulePreparer.prepare(padded, listOf("whole", "capture-one"), context),
+        ).value
+        assertEquals("item-capture-one", paddedList.expression)
+
+        val paddedScalar = assertIs<EngineResult.Success<PreparedLegadoSourceRule>>(
+            LegadoSourceRulePreparer.prepare(padded, "scalar", context),
+        ).value
+        assertEquals("item-\$01", paddedScalar.expression)
     }
 
     @Test
