@@ -635,8 +635,6 @@ class LegadoUrlResolverTest {
     }
 
     @Test
-    fun jsonObjectBodyMatchesPinnedGsonAnyDeserializationAndSerialization() {
-    @Test
     fun stringFieldsUseGsonStringDeserializerForObjectAndArrayValues() {
         val resolved = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
             LegadoUrlResolver.resolve(
