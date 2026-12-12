@@ -16,8 +16,7 @@
 
 - **0996（decompression integration audit）：** 对齐 `promisesBody()`/`ResponseBody.EMPTY`、gzip/raw-deflate/Brotli、Content-Type 保留、解压后 Content-Encoding/Length 移除、显式 Accept-Encoding/Range 不接管、8 MiB 解压后上限；新增3项测试，transport54项，未执行。0944 deflate 旧结论已由0995/0996 supersede。
 - **0995（AnalyzeUrl transparent decompression）：** 对齐 pinned DecompressInterceptor：仅无显式 Accept-Encoding 且无 Range 时协商 gzip/deflate/br；解压后移除 Content-Encoding/Length。接入 gzip/raw-deflate/Brotli 0.1.2，保留解压后 8 MiB 上限；新增 gzip、deflate、Range 测试源码未执行，Brotli 现已有静态压缩 fixture。纠正历史 0944 结论。
-- **0994（AnalyzeUrl text response charset fallback）：** 默认 Android Gateway 注入固定上游 ICU4J detector；响应解码顺序保持 UTF-8 BOM→HTTP charset→HTML meta→ICU→UTF-8。增加3项 decoder 测试源码，未执行；bodyBytes 独立保留解压后原始 bytes。gzip/deflate/Brotli transport parity 待审计。
-- **0994（text response charset / gzip）：** 对齐 BOM→HTTP charset→exact lowercase head bytes→case-insensitive regex→ICU→UTF-8；meta charset 不清理，非法名交给 Charset.forName。OkHttp 5.4.0 gzip 自动解压后保留 decompressed body bytes；新增2项 decoder + 1项 transport 测试，decoder 11项/transport48项，均未执行。8 MiB 上限作为项目额外内存安全控制保留。
+- **0994（AnalyzeUrl text response charset fallback）：** 默认 Android Gateway 注入固定上游 ICU4J detector；响应解码顺序为 UTF-8 BOM→HTTP charset→精确小写 head byte pair→大小写不敏感 regex→ICU→UTF-8；meta charset 原样交给 Charset.forName。`LegadoResponseTextDecoderTest` 11项，未执行；bodyBytes 保留解压后的 entity bytes，gzip/deflate/Brotli 由0995/0996单独覆盖。
 - **0993（final HTTP response status/metadata）：** HTTP 4xx/5xx 在 retry 额度耗尽后仍返回 Response data，不转换为 transport failure；保留最终 status/message/URL、重复 headers、body 与 bytes。新增404回归测试，transport 47项，未执行；无生产差异。
 - **0992（redirect response metadata / multi Set-Cookie）：** 每个带 marker 的 exchange 保存全部 `Cookie.parseAll` 结果；两个 Set-Cookie 字段在同域 redirect follow-up 均被携带。最终响应保留 status/final URL/repeated headers/body bytes。新增测试扩展，transport 46项，未执行；无生产差异。上游 registrable-domain name/value CookieStore 会忽略 path/Secure 隔离。
 - **0991（redirect follow-up）：** OkHttp 5.4.0 与固定上游一致；POST 301/302/303→GET/drop body，307/308 保留 method/body，跨 host Authorization 剥离、显式 Cookie 继续合并，HTTPS→HTTP 允许。新增302/307 回归测试，transport 46项，未执行；无生产差异。
@@ -95,7 +94,7 @@
 
 - **0945（AnalyzeUrl URL-option 执行门禁审计）：** 对照固定上游 `AnalyzeUrl.init/analyzeUrl/getStrResponseAwait/getByteArrayIfDataUri`，URL option `js` 在 type/data URI 分支前执行；`type` 响应跳过 `bodyJs`、WebView 与 `webJs`，但 HTTP type 仍经过 `getResponseAwait`；Base64 data URI 需要 `type`，在 HTTP/CookieStore/并发限流之前直接返回；普通文本的 `webView/webJs` 在本地保持 fail-closed，避免伪装成已实现。以上执行顺序与当前 resolver/gateway 门禁一致。发现 per-source `concurrentRate` limiter 尚未接入，作为独立 AnalyzeUrl gap 登记到 0946 处理；不提前接生产 WebView/Rhino/BaseSource。
 
-- **0944（OkHttp 自动解压与 bounded response 上限审计）：** 固定上游与本地均使用 OkHttp 5.4.0；未显式设置 `Accept-Encoding` 时由 BridgeInterceptor 自动 gzip，并在上层读取 body 前解压、移除 `Content-Encoding/Content-Length`；显式 source `Accept-Encoding` 时沿用 OkHttp 原生透明解压门禁；deflate 不做额外自定义解压。当前本地 `maxResponseBytes=8 MiB` 在解压后的 HTTP body 读取阶段生效，data URI 也有解码上限；固定上游 `ResponseBody.bytes()` 没有此上限。这是项目既有 bounded-transport 内存安全控制，不属于可随上游兼容自动删除的 TLS/代理/Cookie 行为；按 AGENTS 的独立安全控制边界保留并明确记录差异。未改源码、未运行测试/CI。
+- **0944（OkHttp 自动解压与 bounded response 上限审计；deflate 结论已被0995/0996 supersede）：** 旧记录称 pinned upstream 不做自定义 deflate 解压，与固定 SHA 的 `DecompressInterceptor` 不符；现以0995/0996为准。8 MiB 本地 response 上限仍作为独立 bounded-memory 防护保留。当前本地 `maxResponseBytes=8 MiB` 在解压后的 HTTP body 读取阶段生效，data URI 也有解码上限；固定上游 `ResponseBody.bytes()` 没有此上限。这是项目既有 bounded-transport 内存安全控制，不属于可随上游兼容自动删除的 TLS/代理/Cookie 行为；按 AGENTS 的独立安全控制边界保留并明确记录差异。未改源码、未运行测试/CI。
 
 - **0943（AnalyzeUrl HTTP status/retry/redirect response 元数据审计）：** 固定上游 `OkHttpUtils.newCallResponse` 与 `StrResponse` 对照本地 transport：2xx 直接返回；300–399 作为 redirect 结果不重试；其他已完成 HTTP status 在 retry 额度内重试；中间响应体消费并关闭后再重试；IOException 不由该 wrapper 重试。最终 `SourceHttpResponse` 保留 status code/message、最终 request URL、全部 response header values（含重复字段/Location）、解码 body 与原始 bytes；0939 已新增最终 redirect URL、Location 和重复 header 值回归测试。当前 `shouldRetryHttpResponse` 条件与上游一致，未发现需修改的代码差异。静态审计；未执行 Gradle/单测/CI。
 
@@ -195,7 +194,7 @@
 - **第一阶段正式验收通过：** 专用 Stage 1 Run #32 attempt 2（Actions ID `48662230003`，SHA `20d20e29afc6af4f02b56c44b626ce83705cb668`）完整成功。artifact XML 已核验：集成契约 524/524、Room JVM 15/15、Android Room Instrumentation 65/65，均 0 failures/errors/skipped；Rhino 固定依赖/扩展源码校验、KSP/schema export、Instrumentation 编译成功，生成 `LegadoCoreDatabase/1.json`。
 - 第一阶段之后没有新的已授权 CI 验证。本阶段新增源码不能沿用 Run #32 作为通过证据。
 
-## 当前状态（0994）
+## 当前状态（0996）
 
 - 唯一开发分支：`main`；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 - 第三类登记范围：0001–0996；最新登记0996。当前仍处六阶段第2阶段 AnalyzeRule / AnalyzeUrl；第一阶段正式验收通过，第二阶段测试源码尚未执行，不能视为通过。
