@@ -516,13 +516,20 @@ class CssRuleEvaluatorTest {
         )
         assertIs<EngineResult.Failure>(interleaved)
 
-        val fallback = CssRuleEvaluator.evaluateElements(
+        val failedFallback = CssRuleEvaluator.evaluateElements(
             document,
             "div:unsupported-pseudo || div.book",
         )
+        assertIs<EngineResult.Failure>(failedFallback)
+
+        // An empty successful branch still falls through to the next || branch.
+        val emptyFallback = CssRuleEvaluator.evaluateElements(
+            document,
+            "div.missing || div.book",
+        )
         assertEquals(
             2,
-            assertIs<EngineResult.Success<List<String>>>(fallback).value.size,
+            assertIs<EngineResult.Success<List<String>>>(emptyFallback).value.size,
         )
     }
 
