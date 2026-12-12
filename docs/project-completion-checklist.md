@@ -3461,3 +3461,12 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 - **提交：** 生产 `6631e36ab37f6021e92f55fa16ad79f798ea6e14`、`3a76d2da772670b75f65ed840d0ddb8c7bb49b37`；测试 `d6dc628ece6f85264b5ebc7cd79aa1ed38c6f7cf`、`ecefb5a3687b169e763c039966062867c52e3ef8`。
 - **验证边界：** 固定上游源码对照与 GitHub main 回读完成；未运行 Gradle/测试/CI、未构建 APK、未使用服务器、未手动 dispatch/cancel CI；原版 APK/数据继续只读。此前 dispatcher 编译修复仍未验证。
 - **下一步：** 继续核对 JS 原生值进入默认 CSS SourceRule 的上下文保持，以及 AnalyzeUrl 余下执行边界；不重复 1047/1048。
+
+## 2026-12-13 — Task 1049：AnalyzeRule 默认 CSS 原生 DOM payload 传递
+
+- **固定上游合同：** `AnalyzeByJSoup.parse(doc: Any)` 对 `Element` 直接复用，对元素型 `JXNode` 使用 `asElement()`；其他对象才按 `toString()` 解析。
+- **差异与修复：** 本地 context-enabled scalar/list SourceRule 默认 CSS 分支此前从 `SourceDocument.body` 重建 DOM，JS 返回的 Element/JXNode 丢失原节点上下文。现 `CssRuleEvaluator.evaluateFromPayload()` 按上游类型矩阵选择原生 root，scalar 选择路径基于该 root 执行；dispatcher scalar/list 两条默认 CSS 分支均传递当前 payload，普通文本路径保留 document URL baseUri。
+- **回归源码：** 新增 JS→JXNode→默认 CSS scalar 与 list 两条完整 SourceRule 链测试。
+- **提交：** 生产 `4ab737882f39747388b5507eef203f3009effc1a`、`551eaad8a2eb5115cf25cbe4206a731223e174c3`；测试 `d80f753cedd36e3f005aaa4cfd264c80dfd9fe4f`。
+- **验证边界：** 固定上游源码对照与 GitHub main 回读完成；未运行 Gradle/测试/CI、未构建 APK、未使用服务器、未手动 dispatch/cancel CI；原版 APK/数据继续只读。
+- **下一步：** 继续审计 AnalyzeRule 原生值跨模式边界与 AnalyzeUrl 尚未覆盖的执行行为；不重复 1047–1049。
