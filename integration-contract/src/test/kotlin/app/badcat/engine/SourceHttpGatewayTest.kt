@@ -6,6 +6,13 @@ import kotlin.test.assertIs
 import kotlin.test.assertTrue
 import kotlin.test.assertFailsWith
 import kotlinx.coroutines.CancellationException
+import java.io.IOException
+import java.io.InterruptedIOException
+import java.net.ConnectException
+import java.net.SocketException
+import java.net.SocketTimeoutException
+import java.net.UnknownHostException
+import javax.net.ssl.SSLException
 
 class SourceHttpGatewayTest {
     private class RecordingClient : SourceRequestClient {
@@ -779,5 +786,100 @@ class SourceHttpGatewayTest {
         )
     }
 
+
+
+
+    @Test
+    fun isTestMapsPinnedAnalyzeUrlExceptionsToSyntheticErrorResponses() = kotlinx.coroutines.runBlocking {
+        val cases = listOf(
+            SocketTimeoutException("socket timeout") to -2,
+            UnknownHostException("unknown host") to -3,
+            ConnectException("connection refused") to -4,
+            SocketException("socket reset") to -5,
+            SSLException("ssl handshake failed") to -6,
+            InterruptedIOException("request timeout") to -1,
+            InterruptedIOException("interrupted read") to -7,
+            IOException("unexpected io failure") to -7,
+        )
+        for ((error, expectedCallTime) in cases) {
+            val client = object : SourceRequestClient {
+                override suspend fun execute(request: SourceHttpRequest): EngineResult<SourceHttpResponse> =
+                    EngineResult.Failure(EngineErrorCode.NETWORK, "wrapped: ${error.message}", error)
+            }
+            val response = assertIs<EngineResult.Success<SourceHttpResponse>>(
+                SourceHttpGateway(client).execute(source(), "/search", isTest = true),
+            ).value
+            assertEquals(200, response.statusCode)
+            assertEquals("OK", response.statusMessage)
+            assertEquals("https://reader.example/search", response.finalUrl)
+            assertEquals(error.message, response.body)
+            assertEquals(expectedCallTime, response.callTime)
+            assertTrue(response.headers.isEmpty())
+        }
+    }
+
+    @Test
+    fun isTestMapsBodyJsExceptionButDoesNotConvertTypeOrPreflightFailures() = kotlinx.coroutines.runBlocking {
+        val client = RecordingClient()
+        val evaluator = object : LegadoEmbeddedScriptEvaluator {
+            override suspend fun evaluate(script: String, key: String, page: Int): EngineResult<Any?> =
+                EngineResult.Success(null)
+
+            override suspend fun evaluateWithResult(
+                script: String,
+                key: String,
+                page: Int,
+                result: String,
+            ): EngineResult<Any?> = EngineResult.Failure(
+                EngineErrorCode.UNKNOWN,
+                "wrapped body script failure",
+                UnknownHostException("body script host missing"),
+            )
+        }
+        val bodyFailure = assertIs<EngineResult.Success<SourceHttpResponse>>(
+            SourceHttpGateway(client, evaluator).execute(
+                source(),
+                """/search, {"bodyJs":"body"}""",
+                isTest = true,
+            ),
+        ).value
+        assertEquals(-3, bodyFailure.callTime)
+        assertEquals("body script host missing", bodyFailure.body)
+
+        val typeClient = object : SourceRequestClient {
+            override suspend fun execute(request: SourceHttpRequest): EngineResult<SourceHttpResponse> =
+                EngineResult.Failure(
+                    EngineErrorCode.NETWORK,
+                    "binary request failed",
+                    UnknownHostException("binary host missing"),
+                )
+        }
+        val typeResult = SourceHttpGateway(typeClient).execute(
+            source(),
+            """/binary, {"type":"image"}""",
+            isTest = true,
+        )
+        assertIs<EngineResult.Failure>(typeResult)
+
+        val preflight = SourceHttpGateway(RecordingClient()).execute(
+            source(),
+            """/search, {"js":"url"}""",
+            isTest = true,
+        )
+        assertIs<EngineResult.Failure>(preflight)
+    }
+
+    @Test
+    fun normalModeKeepsTypedTransportFailure() = kotlinx.coroutines.runBlocking {
+        val failure = EngineResult.Failure(
+            EngineErrorCode.NETWORK,
+            "request failed",
+            UnknownHostException("missing host"),
+        )
+        val client = object : SourceRequestClient {
+            override suspend fun execute(request: SourceHttpRequest): EngineResult<SourceHttpResponse> = failure
+        }
+        assertEquals(failure, SourceHttpGateway(client).execute(source(), "/search"))
+    }
 
 }
