@@ -800,6 +800,7 @@ class SourceHttpGatewayTest {
             InterruptedIOException("request timeout") to -1,
             InterruptedIOException("interrupted read") to -7,
             IOException("unexpected io failure") to -7,
+            IOException() to -7,
         )
         for ((error, expectedCallTime) in cases) {
             val client = object : SourceRequestClient {
@@ -812,7 +813,7 @@ class SourceHttpGatewayTest {
             assertEquals(200, response.statusCode)
             assertEquals("OK", response.statusMessage)
             assertEquals("https://reader.example/search", response.finalUrl)
-            assertEquals(error.message, response.body)
+            assertEquals(error.message.orEmpty(), response.body)
             assertEquals(expectedCallTime, response.callTime)
             assertTrue(response.headers.isEmpty())
         }
