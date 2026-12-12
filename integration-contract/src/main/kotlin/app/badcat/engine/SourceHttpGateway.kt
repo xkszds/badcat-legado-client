@@ -115,6 +115,11 @@ class SourceHttpGateway(
                 // executeStrRequest try block (OkHttp URL/header/proxy setup), while
                 // AnalyzeUrl parsing and URL-option js failures happen before it.
                 if (resolved.type == null && isTest && result.cause != null) {
+                    // Normal text AnalyzeUrl calls enter the per-source limiter before
+                    // executeStrRequest's try block, even when Request.Builder later fails.
+                    if (!skipRateLimit) {
+                        requestRateLimiter.acquire(source.id, source.concurrentRate)
+                    }
                     return EngineResult.Success(testErrorResponse(resolved.url, result))
                 }
                 return result
