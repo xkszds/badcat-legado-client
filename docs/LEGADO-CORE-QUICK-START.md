@@ -19,7 +19,7 @@
 - 唯一开发分支：`main`。
 - main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取；不在长期清单里硬编码 SHA，避免清单提交后立刻过期。
 - 固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。不得静默升级。
-- 第三类最新登记：0958；登记范围 0601–0958，共 358 条，剩余 0 条。
+- 第三类最新登记：0959；登记范围 0601–0959，共 359 条，剩余 0 条。
 - 第一阶段——官方上游模型与无损序列化：已完成正式验收。Run #32 attempt 2（Actions ID `48662230003`）完整成功；集成契约 524/524、Room JVM 15/15、Android Room Instrumentation 65/65 均为 0 failures/errors/skipped。当前进入第 2 阶段 AnalyzeRule / AnalyzeUrl。0921–0924 已补齐 scalar HTML entity、type 二进制响应/data URI、type+HEAD 方法语义及主机限定 DNS；0925–0931 已完成 source proxy 配置、HTTP/SOCKS4/SOCKS5 transport、认证、redirect、连接复用及 CONNECT/SOCKS5 生命周期边界。0932 完成组合静态审计；0933–0935 对齐上游 TLS/redirect/proxy/CookieStore；0936–0938 对齐 XML response、默认 headers 与 AppConfig User-Agent；0940–0942 对齐响应 charset/固定上游 ICU 与请求编码；0943–0945 审计 status/retry、自动解压、安全上限与 URL-option 门禁；0946 接入 per-source concurrentRate；0947 审计 BaseSource.putConcurrent/source key；0948–0950 补齐 CSS ElementsSingle 索引、textNodes trim 与 scalar 输出；0951 对齐 RuleAnalyzer 前缀清理；0958 补齐 splitRule 空阶段、嵌套组合与 JSONPath codeMode。TLS 不验证证书链/主机名、HTTPS 可降级到 HTTP、同一 registrable domain 的 Cookie 会跨书源共享，均为上游原样行为且存在明确安全/隐私风险。第二阶段测试源码尚未执行，不得视为通过；生产 Rhino/WebView/BaseSource 仍延后至第三阶段。
 - 迁移边界：当前实际执行的旧数据迁移仅覆盖 `legado-book-sources.json`（AtomicFile）；Badcat 收藏/文件夹/阅读进度/书签/阅读历史仍未迁移。原版应用的 `/data/data/com.hhm.verticalsearch/` 与 `hhmss.db` 不属于本项目迁移输入，继续只读保护，不直接访问或改写。
 
@@ -35,6 +35,8 @@
 这六个是**开发阶段**，不是测试的“两层”。测试第一层包含自写功能/契约测试、固定版本 Rhino 依赖校验、受限 Rhino 宿主测试和第三类单元测试；第一层整体完成后，才进入第二层八大类完整验收。第二层仍受单独授权约束。
 
 ## 当前实施状态
+
+- **0959（AnalyzeByRegex SourceRule `&&` stage split semantics correction）：** 重新逐行核对固定上游 `AnalyzeRule.getElement/getElementsRaw/getElements`：Regex 分支明确调用 `rule.splitNotBlank("&&")`，再将 stages 交给 `AnalyzeByRegex.getElement/getElements`；因此前导、尾随和纯空白 stage 均会被丢弃，全部为空时本地返回 typed `UNSUPPORTED_RULE`，避免上游空数组索引异常。此前 0954 将其误记为字面 `split("&&")` 且保留空 pattern，结论错误；本次以 0959 更正并覆盖旧结论。本地 `evaluateSourceRuleRows` 与 `evaluateSourceRuleElementRow` 已按 trim + filter-not-blank 对齐，generic convenience API 保持独立限制；新增前导/尾随/重复空 stage、scalar 和全空规则回归测试源码。未运行 Gradle/单测/CI，不能视为通过。
 
 - **0958（RuleAnalyzer trim/splitRule 空阶段与 codeMode 语义补齐）：** 对照固定上游 `RuleAnalyzer.trim()/splitRule()`，补齐组合 branch 的重复前置 `@`/ASCII 控制空白清理；连续或尾随 `@` 的空 selector stage 与空 final suffix 返回空结果，不再错误映射为 `children()`；空组合 branch 不执行 selector callback。`RuleExpressionTokenizer` 增加 `codeMode`，普通规则模式遵循上游引号内反斜杠不转义引号，JSONPath code mode 遵循反斜杠转义；codeMode 由 `RuleCombinationEvaluator` 递归保留并接入 JSONPath scalar/list/collection；不匹配 closing delimiter 按上游保留为字面字符。新增 CSS 2 项、tokenizer 2 项、组合 evaluator 2 项测试源码；当前 `CssRuleEvaluatorTest` 33 项、`RuleExpressionTokenizerTest` 11 项、`RuleCombinationEvaluatorTest` 13 项。未运行 Gradle/单测/CI。
 - **0957（AnalyzeRule replacement suffix 在 scalar/getElement/collection-root 的时机审计）：** 固定上游 `getString/getStringList` 在每个 SourceRule stage 后对 scalar 字符串或 list item 应用 replacement；`getElement` 对单个原生结果 `toString()` 后整体替换；`getElements/getElementsRaw` 不调用 `makeUpRule`，也不应用 replacement。当前 `evaluateSourceRuleString`、`evaluateSourceRuleElement` 分别按前两种语义执行；`LegadoCollectionPipelineEvaluator` 对 collection-root replacement suffix 明确 fail-closed，不将其错误套用到每个元素（与上游“未执行”保持边界，但错误表现更明确）。0956 已修正 `###` first-match 返回仅匹配子串的语义。静态审计，无代码修改、未执行测试。
