@@ -6,10 +6,10 @@ import java.util.regex.Pattern
 internal class LegadoUpstreamNullCaptureException(message: String) : NullPointerException(message)
 
 /**
- * Bounded port of Legado AnalyzeByRegex.getElements for all-in-one collection
- * rules. Regex is available only for element collections, not guessed for scalar
- * selectors. Each && stage consumes the concatenated full matches of the prior
- * stage, matching the upstream multi-stage extraction shape.
+ * Regex adapters for both generic bounded helpers and pinned AnalyzeRule SourceRule.
+ * SourceRule extraction/replacement deliberately has no local resource caps because
+ * upstream AnalyzeByRegex and AnalyzeRule.replaceRegex do not impose those limits.
+ * Generic helpers used outside SourceRule retain their separate bounded behavior.
  */
 object LegadoRegexElementEvaluator {
     const val DEFAULT_TIMEOUT_MILLISECONDS = 250L
@@ -141,9 +141,9 @@ object LegadoRegexElementEvaluator {
         evaluateSourceRuleRows(payload.toString(), expression)
 
     /**
-     * Pinned AnalyzeByRegex.getElement: intermediate && stages concatenate full
-     * matches; the final stage returns only its first match and all capture groups.
-     * Null optional captures become a typed failure rather than an uncaught NPE.
+     * Unbounded pinned AnalyzeByRegex.getElement port: intermediate && stages
+     * concatenate full matches; the final stage returns its first match and groups.
+     * Null optional captures preserve the upstream NullPointerException boundary.
      */
     fun evaluateSourceRuleElementRow(payload: Any?, expression: String): EngineResult<List<String>?> {
         val rule = expression.trim()
@@ -170,7 +170,6 @@ object LegadoRegexElementEvaluator {
                     return EngineResult.Success(row)
                 }
                 val nextInput = StringBuilder()
-                var matches = 0
                 if (!matcher.find()) return EngineResult.Success(null)
                 do {
                     nextInput.append(matcher.group())
@@ -484,12 +483,9 @@ object LegadoRegexElementEvaluator {
     }
 
     /**
-     * Exact SourceRule suffix behavior from the pinned AnalyzeRule.replaceRegex:
+     * Exact, unbounded SourceRule suffix behavior from pinned AnalyzeRule.replaceRegex:
      * normal mode replaces across the input; the ### mode returns only the first
      * matched substring after replacement, and returns an empty string on no match.
-     */
-    /**
-     * Exact, unbounded SourceRule replacement behavior from pinned AnalyzeRule.replaceRegex.
      * Upstream uses Kotlin Regex directly and has no input, pattern, output or time budget.
      */
     fun replaceSourceRule(
