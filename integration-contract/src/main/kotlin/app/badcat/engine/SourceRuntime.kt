@@ -16,6 +16,11 @@ interface SourceRequestClient {
     suspend fun execute(request: SourceHttpRequest): EngineResult<SourceHttpResponse>
 }
 
+/** Per-source AnalyzeUrl admission policy, separate from the HTTP transport. */
+fun interface SourceRequestRateLimiter {
+    suspend fun acquire(sourceKey: String, concurrentRate: String?)
+}
+
 data class SourceHttpRequest(
     val sourceId: String,
     val url: String,
