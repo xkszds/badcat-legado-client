@@ -303,7 +303,7 @@
 - **验证边界：** 本次只读 main、历史提交 diff 与当前接口/实现；没有改产品代码、运行 Gradle/测试/CI、构建 APK 或使用服务器。0973 与 4.27.484 的相关新增测试目前都不能据此认定通过。
 
 ## 唯一下一步
-继续第 2 阶段，不进入 Rhino/BaseSource。1002–1005 的 AnalyzeUrl 与组合 selector mode 缺口已登记；1006 对齐 `@CSS:` 仅由外层 SourceRule 消费的标量/集合语义。`LegadoRuleExpressionDispatcherTest` 81 项源码未执行。下一步继续核对第二阶段 AnalyzeRule 纯引擎路径中尚未闭环的 SourceRule mode/selector 交互；以固定上游与当前 main 为准，只补可复现差异，不接第三阶段 host。
+继续第 2 阶段，不进入 Rhino/BaseSource。1002–1005 的 AnalyzeUrl 与组合 selector mode 缺口已登记；1006 对齐外层 `@CSS:` 前缀；1007 核对 `@@` 强制 DEFAULT/CSS 模式继承。`LegadoRuleExpressionDispatcherTest` 82 项源码未执行。下一步核对显式 `@Json:` 与 `contentIsJson` 在 scalar、collection 及组合分支中的优先级；以固定上游与当前 main 为准，只补可复现差异，不接第三阶段 host。
 
 第二阶段测试源码均未执行；当前计数：parser 24、dispatcher 82、preparer 25、Regex 26、CSS 33、XPath 14、JSONPath 20、JSONPath result adapter 7、JSONPath scalar/list rule adapter 6、组合 evaluator 14、collection pipeline 24、stage value 11、initial payload adapter 37、SourceRuleResolver 7、AnalyzeRule URL adapter 11、AnalyzeUrl resolver 41、SourceHttpGateway 26、concurrent rate limiter 5、BookSource codec 22、ElementIndex 10、CssRuleEvaluator 33、SourceRequestFactory 34、LegadoUrlParameterEncoder 13、OkHttp transport 61、proxy parser 8、SOCKS5 protocol 3、LegadoUrlNetworkOptions 4、CookieStore adapter 5、unsafe TLS 2、app CookieStore 7、app HTTP settings Instrumentation 1、pinned ICU detector Instrumentation 1、response text decoder 11、LegadoAnalyzeUrlAddressResolver 5、RhinoEmbeddedUrlScriptEvaluator 2（均未执行）。源码数量不代表测试通过。不得启动 CI、构建 APK 或使用服务器；原版 APK 和数据保持只读。
 
