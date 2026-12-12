@@ -228,9 +228,8 @@ class SourceHttpGateway(
 
     private fun testErrorResponse(url: String, failure: EngineResult.Failure): SourceHttpResponse {
         val error = failure.cause ?: IllegalStateException(failure.message)
-        return testErrorResponse(url, error).copy(
-            body = failure.cause?.message ?: failure.message,
-        )
+        val errorBody = if (failure.cause == null) failure.message else failure.cause.message.orEmpty()
+        return testErrorResponse(url, error).copy(body = errorBody)
     }
 
     private companion object {
