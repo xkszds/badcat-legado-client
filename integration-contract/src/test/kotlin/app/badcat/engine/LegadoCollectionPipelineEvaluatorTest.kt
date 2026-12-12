@@ -461,7 +461,7 @@ class LegadoCollectionPipelineEvaluatorTest {
 
         val result = LegadoCollectionPipelineEvaluator.evaluate(
             document,
-            """:Book\\$1""",
+            """:Book\$1""",
             TestContext(),
         )
 
@@ -480,7 +480,7 @@ class LegadoCollectionPipelineEvaluatorTest {
 
         val result = LegadoCollectionPipelineEvaluator.evaluate(
             document,
-            """:Book (\\d+)##foo##bar""",
+            """:Book (\d+)##foo##bar""",
             TestContext(),
         )
 
