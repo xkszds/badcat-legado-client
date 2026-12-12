@@ -241,7 +241,7 @@ internal fun parseLegadoCookieHeader(cookieHeader: String): LinkedHashMap<String
     LinkedHashMap<String, String>().apply {
         cookieHeader.split(';').forEach { pair ->
             val separator = pair.indexOf('=')
-            if (separator <= 0) return@forEach
+            if (separator < 0) return@forEach
             val name = pair.substring(0, separator).trim()
             val value = pair.substring(separator + 1).trim()
             if (value.isNotBlank() || value == "null") {
