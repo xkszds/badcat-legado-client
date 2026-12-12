@@ -1109,4 +1109,69 @@ class LegadoInitialPayloadTest {
         assertEquals(emptyList(), nativeContext.jsScripts)
     }
 
+
+    @Test
+    fun initialPayloadStringAndNullListUrlResultsSplitResolveAndDeduplicate() {
+        val redirect = java.net.URL("https://reader.example/catalog/list")
+        val expectedLines = listOf(
+            "https://reader.example/catalog/one",
+            "https://reader.example/catalog/two",
+        )
+        val expectedValues = listOf(
+            "https://reader.example/catalog/one",
+            "https://reader.example/catalog/null",
+            "https://reader.example/catalog/two",
+        )
+
+        val linkedRaw = LinkedTreeMap<String, Any?>().apply {
+            put("lines", "one\ntwo\none")
+            put("values", listOf("one", null, "two", "one"))
+        }
+        val linkedPayload = assertIs<EngineResult.Success<LegadoInitialPayload.LinkedTreeMapPayload>>(
+            LegadoInitialPayload.linkedTreeMap(linkedRaw),
+        ).value
+        val linkedDocument = SourceDocument(
+            "https://reader.example/catalog/",
+            "{}",
+            initialPayload = linkedPayload,
+        )
+        val linkedLines = LegadoInitialPayloadEvaluator.evaluateList(
+            linkedDocument, "lines", RecordingContext(), isUrl = true, redirectUrl = redirect,
+        )
+        val linkedValues = LegadoInitialPayloadEvaluator.evaluateList(
+            linkedDocument, "values", RecordingContext(), isUrl = true, redirectUrl = redirect,
+        )
+        assertEquals(expectedLines, assertIs<EngineResult.Success<List<String>?>>(linkedLines).value)
+        assertEquals(expectedValues, assertIs<EngineResult.Success<List<String>?>>(linkedValues).value)
+
+        val nativeRaw = Any()
+        val nativePayload = LegadoInitialPayload.NativeObjectPayload(
+            raw = nativeRaw,
+            readProperty = { actual, key ->
+                assertSame(nativeRaw, actual)
+                EngineResult.Success(
+                    when (key) {
+                        "lines" -> "one\ntwo\none"
+                        "values" -> listOf("one", null, "two", "one")
+                        else -> null
+                    },
+                )
+            },
+            evaluateJsonPath = { _, _ -> EngineResult.Success(null) },
+        )
+        val nativeDocument = SourceDocument(
+            "https://reader.example/catalog/",
+            "ignored",
+            initialPayload = nativePayload,
+        )
+        val nativeLines = LegadoInitialPayloadEvaluator.evaluateList(
+            nativeDocument, "lines", RecordingContext(), isUrl = true, redirectUrl = redirect,
+        )
+        val nativeValues = LegadoInitialPayloadEvaluator.evaluateList(
+            nativeDocument, "values", RecordingContext(), isUrl = true, redirectUrl = redirect,
+        )
+        assertEquals(expectedLines, assertIs<EngineResult.Success<List<String>?>>(nativeLines).value)
+        assertEquals(expectedValues, assertIs<EngineResult.Success<List<String>?>>(nativeValues).value)
+    }
+
 }
