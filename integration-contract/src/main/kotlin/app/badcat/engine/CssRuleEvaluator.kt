@@ -20,6 +20,44 @@ object CssRuleEvaluator {
         expression: String,
         resolveUrls: Boolean = true,
         sourceRuleSemantics: Boolean = false,
+    ): EngineResult<List<String>> = evaluateFromPayload(
+        payload = document.body,
+        expression = expression,
+        baseUri = document.url,
+        resolveUrls = resolveUrls,
+        sourceRuleSemantics = sourceRuleSemantics,
+    )
+
+    /** Preserve AnalyzeByJSoup.parse(Any) Element/JXNode context across SourceRule stages. */
+    fun evaluateFromPayload(
+        payload: Any?,
+        expression: String,
+        baseUri: String? = null,
+        resolveUrls: Boolean = true,
+        sourceRuleSemantics: Boolean = false,
+    ): EngineResult<List<String>> {
+        val root = try {
+            when (payload) {
+                is Element -> payload
+                is org.seimicrawler.xpath.JXNode ->
+                    if (payload.isElement) payload.asElement() else parsePayloadRoot(payload.toString(), baseUri)
+                else -> parsePayloadRoot(payload?.toString() ?: "null", baseUri)
+            }
+        } catch (error: Exception) {
+            return EngineResult.Failure(
+                EngineErrorCode.PARSE,
+                "CSS typed payload could not be parsed: ${error.message ?: error::class.java.simpleName}",
+                error,
+            )
+        }
+        return evaluateFromRoot(root, expression, resolveUrls, sourceRuleSemantics)
+    }
+
+    private fun evaluateFromRoot(
+        root: Element,
+        expression: String,
+        resolveUrls: Boolean,
+        sourceRuleSemantics: Boolean,
     ): EngineResult<List<String>> {
         val rawRule = expression.trim()
         val explicitCss = rawRule.startsWith("@CSS:", ignoreCase = true)
@@ -36,7 +74,7 @@ object CssRuleEvaluator {
             var firstFailure: EngineResult.Failure? = null
             val combined = RuleCombinationEvaluator.evaluateNested(rule) { part ->
                 when (val result = evaluateSingle(
-                    document,
+                    root,
                     part,
                     allowChainedSelectors = !explicitCss,
                     resolveUrls = resolveUrls,
@@ -104,11 +142,11 @@ object CssRuleEvaluator {
         return evaluateElementNodesFromRoot(root, expression)
     }
 
-    private fun parsePayloadRoot(source: String): Element =
+    private fun parsePayloadRoot(source: String, baseUri: String? = null): Element =
         if (source.startsWith("<?xml", ignoreCase = true)) {
-            Jsoup.parse(source, org.jsoup.parser.Parser.xmlParser())
+            Jsoup.parse(source, baseUri.orEmpty(), org.jsoup.parser.Parser.xmlParser())
         } else {
-            Jsoup.parse(source)
+            Jsoup.parse(source, baseUri.orEmpty())
         }
 
     private fun evaluateElementNodesFromRoot(
@@ -223,7 +261,7 @@ object CssRuleEvaluator {
     }
 
     private fun evaluateSingle(
-        document: SourceDocument,
+        root: Element,
         expression: String,
         allowChainedSelectors: Boolean,
         resolveUrls: Boolean,
@@ -237,7 +275,7 @@ object CssRuleEvaluator {
         if (branchExpression.isEmpty()) return EngineResult.Success(emptyList())
         val chain = splitRuleChain(branchExpression)
         if (allowChainedSelectors && chain.size >= 2 && chain.first().isNotBlank()) {
-            return evaluateChained(document, chain, branchExpression, resolveUrls)
+            return evaluateChained(root, chain, branchExpression, resolveUrls)
         }
 
         val parsed = parseExpression(branchExpression)
@@ -257,7 +295,7 @@ object CssRuleEvaluator {
         }
 
         return runCatching {
-            val doc = Jsoup.parse(document.body, document.url)
+            val doc = root
             // Legado's default-mode ElementsSingle index suffix is part of the
             // selector head (for example ".w_txt li.4@textNodes"), not a CSS
             // class named "4". Apply it before extracting text/attributes.
@@ -306,12 +344,11 @@ object CssRuleEvaluator {
      * Explicit @CSS: rules intentionally keep their direct-selector behavior.
      */
     private fun evaluateChained(
-        document: SourceDocument,
+        root: Element,
         parts: List<String>,
         original: String,
         resolveUrls: Boolean,
     ): EngineResult<List<String>> = runCatching {
-        val root = Jsoup.parse(document.body, document.url)
         var elements: List<Element> = listOf(root)
         for (step in parts.dropLast(1)) {
             if (step.isEmpty()) {
