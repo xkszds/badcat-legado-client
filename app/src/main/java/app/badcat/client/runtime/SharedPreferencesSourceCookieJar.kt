@@ -75,14 +75,15 @@ class SharedPreferencesSourceCookieJar @Suppress("UNUSED_PARAMETER") constructor
     fun getCookie(url: String): String =
         url.toHttpUrlOrNull()?.let(::loadCookieHeader).orEmpty()
 
-    /** Upstream CookieStore.setCookie stores and merges a plain name=value header. */
+    /** Upstream CookieStore.setCookie replaces the persistent domain cookie string. */
     fun setCookie(url: String, cookieHeader: String) {
-        mergePersistentCookieHeader(url, cookieHeader)
+        savePersistentCookieHeader(url, cookieHeader, merge = false)
     }
 
-    /** Pinned upstream replaceCookie also merges the supplied values over existing ones. */
+    /** Pinned upstream replaceCookie merges supplied values over existing ones. */
     fun replaceCookie(url: String, cookieHeader: String) {
-        mergePersistentCookieHeader(url, cookieHeader)
+        if (cookieHeader.isBlank()) return
+        savePersistentCookieHeader(url, cookieHeader, merge = true)
     }
 
     /** Upstream removeCookie(url) removes the complete registrable-domain cookie bucket. */
@@ -103,16 +104,19 @@ class SharedPreferencesSourceCookieJar @Suppress("UNUSED_PARAMETER") constructor
         }
     }
 
-    private fun mergePersistentCookieHeader(url: String, cookieHeader: String) {
+    private fun savePersistentCookieHeader(url: String, cookieHeader: String, merge: Boolean) {
         val httpUrl = url.toHttpUrlOrNull()
             ?: throw IllegalArgumentException("Cookie URL must be a valid HTTP(S) URL")
         val incoming = parseLegadoCookieHeader(cookieHeader)
-        if (incoming.isEmpty()) return
         val domain = legadoCookieDomainKey(httpUrl)
         synchronized(lockFor(domain)) {
-            val merged = readPersistent(domain)
-            merged.putAll(incoming)
-            writePersistent(domain, merged)
+            val values = if (merge) readPersistent(domain) else linkedMapOf()
+            values.putAll(incoming)
+            if (values.isEmpty()) {
+                preferences.edit().remove(storageKey(domain)).apply()
+            } else {
+                writePersistent(domain, values)
+            }
         }
     }
 
@@ -171,7 +175,8 @@ class SharedPreferencesSourceCookieJar @Suppress("UNUSED_PARAMETER") constructor
                     val cookieDomain = item.optString("domain").trimStart('.')
                     val expiresAt = item.optLong("expiresAt", 0L)
                     if (name.isBlank() || cookieDomain.isBlank() || expiresAt <= now) continue
-                    val domainUrl = "https://$cookieDomain/".toHttpUrlOrNull() ?: continue
+                    val urlHost = if (':' in cookieDomain) "[$cookieDomain]" else cookieDomain
+                    val domainUrl = "https://$urlHost/".toHttpUrlOrNull() ?: continue
                     val domain = legadoCookieDomainKey(domainUrl)
                     val destination = if (expiresAt == Long.MAX_VALUE) {
                         sessionByDomain
