@@ -265,7 +265,7 @@ object CssRuleEvaluator {
             val selector = indexedRule?.selector ?: parsed.selector
             val selected = if (selector.isBlank() && parsed.valueMode == ValueMode.ATTRIBUTE) {
                 // TOC item rules are evaluated against an isolated record fragment.
-                // A leading @attr(name) (or @name) reads the current record element,
+                // A leading @name reads the current record element,
                 // rather than selecting a descendant element first.
                 doc.body().children().firstOrNull()?.let(::listOf).orEmpty()
             } else if (allowChainedSelectors) {
@@ -434,7 +434,7 @@ object CssRuleEvaluator {
         val attribute: String? = null,
     )
 
-    private enum class ValueMode { TEXT, TEXT_NODES, OWN_TEXT, HTML, ALL, HREF, SRC, TAG, ATTRIBUTE }
+    private enum class ValueMode { TEXT, TEXT_NODES, OWN_TEXT, HTML, ALL, HREF, SRC, ATTRIBUTE }
 
     private fun findSuffixMarker(expression: String): Int {
         var quote: Char? = null
