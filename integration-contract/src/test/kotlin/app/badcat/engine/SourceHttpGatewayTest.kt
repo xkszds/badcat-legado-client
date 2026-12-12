@@ -611,6 +611,60 @@ class SourceHttpGatewayTest {
 
 
     @Test
+    fun textResponseCallTimeIncludesTransportAndBodyJsWhileTypeResponseKeepsZero() = kotlinx.coroutines.runBlocking {
+        var now = 1_000L
+        val textClient = object : SourceRequestClient {
+            override suspend fun execute(request: SourceHttpRequest): EngineResult<SourceHttpResponse> {
+                now += 7
+                return EngineResult.Success(
+                    SourceHttpResponse(200, request.url, body = "raw response"),
+                )
+            }
+        }
+        val evaluator = object : LegadoEmbeddedScriptEvaluator {
+            override suspend fun evaluate(script: String, key: String, page: Int): EngineResult<Any?> =
+                EngineResult.Success(null)
+
+            override suspend fun evaluateWithResult(
+                script: String,
+                key: String,
+                page: Int,
+                result: String,
+            ): EngineResult<Any?> {
+                assertEquals("raw response", result)
+                now += 13
+                return EngineResult.Success("transformed response")
+            }
+        }
+        val textResponse = assertIs<EngineResult.Success<SourceHttpResponse>>(
+            SourceHttpGateway(
+                client = textClient,
+                embeddedScriptEvaluator = evaluator,
+                currentTimeMillis = { now },
+            ).execute(source(), """/search, {"bodyJs":"body"}"""),
+        ).value
+        assertEquals("transformed response", textResponse.body)
+        assertEquals(20, textResponse.callTime)
+
+        val typeClient = object : SourceRequestClient {
+            override suspend fun execute(request: SourceHttpRequest): EngineResult<SourceHttpResponse> =
+                EngineResult.Success(
+                    SourceHttpResponse(200, request.url, body = "00ff", callTime = 99),
+                )
+        }
+        val typeResponse = assertIs<EngineResult.Success<SourceHttpResponse>>(
+            SourceHttpGateway(
+                client = typeClient,
+                embeddedScriptEvaluator = evaluator,
+                currentTimeMillis = { now },
+            ).execute(source(), """/binary, {"type":"image","bodyJs":"body"}"""),
+        ).value
+        assertEquals("00ff", typeResponse.body)
+        assertEquals(0, typeResponse.callTime)
+    }
+
+
+    @Test
     fun gatewayAppliesSourceRateLimitAndMatchesTypeDataUriSkipRules() = kotlinx.coroutines.runBlocking {
         val client = RecordingClient()
         val calls = mutableListOf<String>()
