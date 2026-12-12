@@ -4,6 +4,8 @@ import com.google.gson.Gson
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 
 class LegadoCollectionPipelineEvaluatorTest {
 
@@ -564,5 +566,57 @@ class LegadoCollectionPipelineEvaluatorTest {
         assertEquals(1, values.size)
         assertEquals("Web mapped", (values.single() as Map<*, *>)["title"])
     }
+
+    @Test
+    fun collectionRawJsCallbackExceptionsBecomeTypedFailures() {
+        val context = object : TestContext() {
+            override fun evaluateJavaScriptValue(script: String, content: Any?): EngineResult<Any?> {
+                throw IllegalStateException("raw JS failed")
+            }
+        }
+        val result = LegadoCollectionPipelineEvaluator.evaluate(
+            SourceDocument("https://example.test/books", "<main/>"),
+            "@js:boom",
+            context,
+        )
+        val failure = assertIs<EngineResult.Failure>(result)
+        assertEquals(EngineErrorCode.UNKNOWN, failure.code)
+        assertEquals("Collection JavaScript callback failed: raw JS failed", failure.message)
+    }
+
+    @Test
+    fun collectionWebJsCallbackExceptionsBecomeTypedFailures() {
+        val context = object : TestContext() {
+            override fun evaluateWebJavaScript(script: String, content: Any?): EngineResult<String> {
+                throw IllegalStateException("WebJS failed")
+            }
+        }
+        val result = LegadoCollectionPipelineEvaluator.evaluate(
+            SourceDocument("https://example.test/books", "<main/>"),
+            "@webjs:boom",
+            context,
+        )
+        val failure = assertIs<EngineResult.Failure>(result)
+        assertEquals(EngineErrorCode.UNKNOWN, failure.code)
+        assertEquals("Collection WebJS callback failed: WebJS failed", failure.message)
+    }
+
+    @Test
+    fun collectionRawJsCancellationPropagatesUnchanged() {
+        val context = object : TestContext() {
+            override fun evaluateJavaScriptValue(script: String, content: Any?): EngineResult<Any?> {
+                throw java.util.concurrent.CancellationException("cancel collection JS")
+            }
+        }
+        val error = assertFailsWith<java.util.concurrent.CancellationException> {
+            LegadoCollectionPipelineEvaluator.evaluate(
+                SourceDocument("https://example.test/books", "<main/>"),
+                "@js:cancel",
+                context,
+            )
+        }
+        assertEquals("cancel collection JS", error.message)
+    }
+
 
 }
