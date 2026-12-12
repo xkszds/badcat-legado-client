@@ -1,0 +1,36 @@
+package app.badcat.engine
+
+import okhttp3.CookieJar
+import okhttp3.HttpUrl
+
+/**
+ * CookieStore-style jar whose cookies are injected by the transport network
+ * interceptor, so explicit Cookie headers can be merged before the request.
+ * OkHttp's automatic CookieJar loading must remain empty for this interface.
+ */
+interface LegadoCookieStoreJar : CookieJar {
+    fun loadCookieHeader(url: HttpUrl): String
+
+    override fun loadForRequest(url: HttpUrl) = emptyList<okhttp3.Cookie>()
+}
+
+/** Mirrors CookieManager.mergeCookies(requestCookie, storedCookie): stored values win. */
+internal fun mergeLegadoCookieHeaders(
+    requestCookie: String?,
+    storedCookie: String?,
+): String? {
+    val merged = linkedMapOf<String, String>()
+    listOfNotNull(requestCookie, storedCookie).forEach { header ->
+        header.split(';').forEach { pair ->
+            val separator = pair.indexOf('=')
+            if (separator <= 0) return@forEach
+            val name = pair.substring(0, separator).trim()
+            val value = pair.substring(separator + 1).trim()
+            if (name.isNotEmpty() && (value.isNotBlank() || value == "null")) {
+                merged[name] = value
+            }
+        }
+    }
+    return merged.entries.takeIf { it.isNotEmpty() }
+        ?.joinToString("; ") { (name, value) -> "$name=$value" }
+}
