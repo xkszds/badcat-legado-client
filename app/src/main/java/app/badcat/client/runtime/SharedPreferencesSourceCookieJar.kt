@@ -99,8 +99,9 @@ class SharedPreferencesSourceCookieJar @Suppress("UNUSED_PARAMETER") constructor
     /** Mirrors CookieStore.clear(): clear all persistent and in-memory cookie state. */
     fun clear() {
         synchronized(globalLock) {
+            // Upstream CookieStore.clear() deletes persistent database rows only;
+            // in-memory session cookies remain until their normal lifecycle ends.
             preferences.edit().clear().putBoolean(MIGRATION_KEY, true).apply()
-            sessionCookies.clear()
         }
     }
 
@@ -228,7 +229,11 @@ internal fun legadoCookieDomainKey(url: HttpUrl): String {
 
 internal fun List<Cookie>.toLegadoCookieMap(): LinkedHashMap<String, String> =
     LinkedHashMap<String, String>().apply {
-        this@toLegadoCookieMap.forEach { put(it.name, it.value) }
+        this@toLegadoCookieMap.forEach { cookie ->
+            if (cookie.value.isNotBlank() || cookie.value == "null") {
+                put(cookie.name, cookie.value)
+            }
+        }
     }
 
 /** CookieStore.cookieToMap semantics: split on the first '=' and retain later '='. */
@@ -239,7 +244,7 @@ internal fun parseLegadoCookieHeader(cookieHeader: String): LinkedHashMap<String
             if (separator <= 0) return@forEach
             val name = pair.substring(0, separator).trim()
             val value = pair.substring(separator + 1).trim()
-            if (name.isNotEmpty() && (value.isNotBlank() || value == "null")) {
+            if (value.isNotBlank() || value == "null") {
                 put(name, value)
             }
         }
