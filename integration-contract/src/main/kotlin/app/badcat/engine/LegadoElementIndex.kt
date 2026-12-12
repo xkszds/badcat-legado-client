@@ -24,7 +24,7 @@ internal object LegadoElementIndex {
 
         if (rule.endsWith(']')) {
             val open = rule.lastIndexOf('[')
-            if (open <= 0) return null
+            if (open < 0) return null
             val raw = rule.substring(open + 1, rule.length - 1).trim()
             val exclude = raw.startsWith('!')
             val body = if (exclude) raw.drop(1).trim() else raw
@@ -37,7 +37,7 @@ internal object LegadoElementIndex {
         // selector!0:3. Only numeric suffixes are recognized, so CSS classes
         // and pseudo-classes remain intact.
         val delimiter = rule.indexOfLast { it == '.' || it == '!' }
-        if (delimiter <= 0) return null
+        if (delimiter < 0) return null
         val suffix = rule.substring(delimiter + 1).trim()
         val exclude = rule[delimiter] == '!'
         // Upstream ElementsSingle's legacy form uses ':' as a list separator,
