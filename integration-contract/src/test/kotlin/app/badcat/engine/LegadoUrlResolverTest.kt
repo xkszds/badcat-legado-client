@@ -455,11 +455,21 @@ class LegadoUrlResolverTest {
         assertEquals("", resolved.js)
         assertEquals("", resolved.bodyJs)
 
-        val invalidCharset = LegadoUrlResolver.resolve(
-            "https://example.com/",
-            """/search, {"charset":" "}""",
-        )
-        assertEquals(EngineErrorCode.INVALID_SOURCE, assertIs<EngineResult.Failure>(invalidCharset).code)
+        val unusedInvalidCharset = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
+            LegadoUrlResolver.resolve(
+                "https://example.com/",
+                """/search, {"charset":"not-a-real-charset"}""",
+            ),
+        ).value
+        assertEquals("not-a-real-charset", unusedInvalidCharset.charset)
+
+        val queryCharsetIsDeferredUntilRequestEncoding = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
+            LegadoUrlResolver.resolve(
+                "https://example.com/",
+                """/search?q=value, {"charset":"not-a-real-charset"}""",
+            ),
+        ).value
+        assertEquals("https://example.com/search?q=value", queryCharsetIsDeferredUntilRequestEncoding.urlForScript)
     }
 
     @Test
