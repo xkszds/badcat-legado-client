@@ -216,11 +216,12 @@ object LegadoSourceRulePreparer {
                 LegadoRulePartKind.LITERAL -> EngineResult.Success(part.value)
                 LegadoRulePartKind.CAPTURE_GROUP -> {
                     val index = part.value.removePrefix("$").toIntOrNull()
-                    val values = content as? List<*>
+                    @Suppress("UNCHECKED_CAST")
+                    val values = content as? List<String?>
                     val capture = if (values == null) {
                         part.value
                     } else if (index != null && values.size > index) {
-                        values[index]?.toString().orEmpty()
+                        values[index].orEmpty()
                     } else {
                         ""
                     }
