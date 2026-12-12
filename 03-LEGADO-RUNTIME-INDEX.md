@@ -18,12 +18,13 @@
 
 ## 历史记录
 
-- 第三类登记范围：0001–1019。
+- 第三类登记范围：0001–1020。
 - 历史记录混合包含 Actions 运行、代码提交、测试和审计任务；纳入序号不是 Actions 次数，也不是通过数量。已取消的 Actions 运行不列入必读摘要。
 - 原四册逐条历史文件已删除，当前只保留简表；Git 历史仍保留删除前版本。
 
-## 当前最新登记：1019
+## 当前最新登记：1020
 
+- **1020（getStringList JS native List pipeline）：** no suffix preserves native List identity across SourceRule segments; suffix stringifies/replaces each item into a new String List; String newline split occurs only after the full chain. Added1 dispatcher test; 98项，未执行。
 - **1019（JS native List vs WebJS JSON array）：** JS native List keeps null/primitive items and URL mode stringifies each item; WebJS JSON array null item rejects the entire Gson String-list decode and falls back to raw text. Added1 dispatcher regression; 97项，未执行。
 - **1018（WebJS getStringList Gson decode）：** `GSON.fromJsonArray<String>` coerces number/boolean primitives, rejects null items and complex items; non-array/malformed/decode failure falls back to raw string. Local null item now triggers raw fallback instead of emitting a `"null"` URL. Final URL list keeps toString→redirect-relative absolute→empty filter→first-seen dedup. Added1 dispatcher test; 96项，未执行。
 - **1017（scalar URL replacement/unescape order）：** Nested `getString` defaults `isUrl=false, unescape=true`; outer SourceRule replacement runs after mode evaluation, then outer final HTML4 unescape, then blank→baseUrl fallback or redirect-relative URL resolution. Current preparer/dispatcher/URL adapter match; added1 ordering regression; dispatcher95 tests,未执行。
