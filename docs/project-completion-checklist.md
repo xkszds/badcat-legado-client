@@ -2686,3 +2686,12 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 - **本地差距：** 当前 collection dispatcher 仍限单段；CSS/XPath/JSONPath API 多数返回字符串列表，XPath 另有单段 JXNode API；JS/WebJS 受限宿主接口只返回 String/JSON array，不能代表完整 Any/Rhino 对象管线。现阶段继续 fail-closed，不把字符串化结果冒充上游 typed compatibility。
 - **验证状态：** 仅固定上游源码与本地实现静态对照；未修改运行时代码，未执行 Gradle、单元测试或 CI。
 - **下一步：** 建立 Mode-specific typed intermediate value contract，明确 Elements、JXNode、JSON ReadContext/object、Regex capture rows、JS/WebJS raw values 的生产与消费边界，再实现多段 collection dispatcher 和针对性 fixtures。
+
+## 2026-12-12 Task 4.27.484 与第三类 0973+ 单主线整合决策
+
+- 用户明确要求两项任务整合，不允许在两种实现方式之间反复切换。现统一为一个 `main` 主线、一个 Legado 核心完成工作流、一个公开 SourceRule 执行入口和一个生命周期失效协调器目标。
+- 任务职责：0973+ 属于第 2 阶段 AnalyzeRule/AnalyzeUrl；Task 4.27.484 属于第 5 阶段批量正文、缓存令牌与持久化。共用同一来源/书籍/章节身份和最终端到端验收链，按六阶段顺序推进，不跳阶段。
+- Task 4.27.484 历史实现提交 `e66a5414be44ba2020421e438d55af721caee651` 的改动范围包括 ChapterContentCache/SaveFence/SourceChapterContentService、SourceRevisionRegistry、FileChapterContentCache、Factory/Catalog wiring 与生命周期测试。它实现过 descriptor revision、source/book epochs、owner metadata、精确 owner invalidation、cache/runtime cleanup fan-out 与清理重试，但历史 Android debug CI 在 app unit-suite 步骤失败，后续 focused test 与 exact-HEAD 成功验证未得到证据；不得标记通过。
+- 历史分支 `integration/legado-upstream-runtime` 与当前 main 严重分叉（比较结果 ahead 2087 / behind 2537），不可整分支合并或切回。仅把经审查仍有效的单项实现移植并重整到 main。
+- 当前 main 尚未包含上述 Task 4.27.484 的完整生命周期实现；当前阶段继续完成 0974 及后续 AnalyzeRule/AnalyzeUrl。待第 3、4 阶段完成后，在第 5 阶段将 4.27.484 要求一次性整合到当前 main，再进行同一搜索→详情→目录→正文链组合验证。
+- 本次已更新 `AGENTS.md` 与 `docs/LEGADO-CORE-QUICK-START.md`，固定上述单主线规则；仅提交文档，未改产品代码、未启动/取消 CI、未构建 APK、未运行测试。当前任务不构成代码合并或验收完成。
