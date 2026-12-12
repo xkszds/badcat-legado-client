@@ -381,4 +381,20 @@ class LegadoRegexElementEvaluatorTest {
             assertIs<EngineResult.Success<List<List<String>>>>(objectResult).value,
         )
     }
+
+    @Test
+    fun sourceRuleRegexPreservesEmptyStagesFromLiteralAmpersandSplit() {
+        val trailing = LegadoRegexElementEvaluator.evaluateSourceRuleRows("a", "a&&")
+        val leading = LegadoRegexElementEvaluator.evaluateSourceRuleRows("ab", "&&a")
+
+        assertEquals(
+            listOf(listOf(""), listOf("")),
+            assertIs<EngineResult.Success<List<List<String>>>>(trailing).value,
+        )
+        assertEquals(
+            emptyList(),
+            assertIs<EngineResult.Success<List<List<String>>>>(leading).value,
+        )
+    }
+
 }
