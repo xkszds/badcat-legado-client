@@ -14,6 +14,7 @@
 
 ## 重要验证证据
 
+- **0999（data URI query/type response）：** method-aware `urlNoQuery`（POST保留、其他首个?截断）、fragment不移除；type response对齐 StrResponse 200/OK、hex、localhost fallback、空 headers/null Content-Type。新增 query/fragment/method/metadata测试；Base64 URI8项、factory35项、transport61项，未执行。
 - **0998（Base64.DEFAULT parity）：** Android 9/API28 Base64.DEFAULT 与 Java MIME decoder 在 non-alphabet SKIP、optional padding、invalid/excess padding 上一致；保留 pinned dataUriRegex 换行截断与 marker-only `isBase64`。新增5项 data URI 测试源码，未执行；无生产行为改动。
 - **0997（test-source compile / response error / cancellation）：** 修复Run #207报告的8个测试源 overload/generic/import/escape问题及OkHttp fixtures；解压/response stream非取消异常归类NETWORK，取消传播并关闭资源。移除HTTP与Base64 data URI本地8 MiB限制，按上游完整读取；新增 malformed Brotli NETWORK、gzip取消和>8MiB回归源码。transport60项，未执行；Run #207未重跑。
 - **0996（decompression integration audit）：** 对齐 `promisesBody()`/`ResponseBody.EMPTY`、gzip/raw-deflate/Brotli、Content-Type 保留、解压后 Content-Encoding/Length 移除、显式 Accept-Encoding/Range 不接管、完整解压后 HTTP body 与 data URI 读取（0997移除本地8 MiB上限）；新增3项测试，transport60项，未执行。0944 deflate 旧结论已由0995/0996 supersede。 Actions Run #207（head `11b67a6`）`compileKotlin` 成功、`compileTestKotlin` 失败，未运行测试；错误集中在多处既有 test source 的重载/泛型推断、缺少 `assertSame` import 与非法转义。未报告 `OkHttpSourceRequestClientTest` 编译错误。Run #204/#205 的生产编译错误已在后续 main 修正，仍待新验证。
@@ -196,14 +197,14 @@
 - **第一阶段正式验收通过：** 专用 Stage 1 Run #32 attempt 2（Actions ID `48662230003`，SHA `20d20e29afc6af4f02b56c44b626ce83705cb668`）完整成功。artifact XML 已核验：集成契约 524/524、Room JVM 15/15、Android Room Instrumentation 65/65，均 0 failures/errors/skipped；Rhino 固定依赖/扩展源码校验、KSP/schema export、Instrumentation 编译成功，生成 `LegadoCoreDatabase/1.json`。
 - 第一阶段之后没有新的已授权 CI 验证。本阶段新增源码不能沿用 Run #32 作为通过证据。
 
-## 当前状态（0998）
+## 当前状态（0999）
 
 - 唯一开发分支：`main`；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
-- 第三类登记范围：0001–0998；最新登记0998。当前仍处六阶段第2阶段 AnalyzeRule / AnalyzeUrl；第一阶段正式验收通过，第二阶段测试源码尚未执行，不能视为通过。
+- 第三类登记范围：0001–0999；最新登记0999。当前仍处六阶段第2阶段 AnalyzeRule / AnalyzeUrl；第一阶段正式验收通过，第二阶段测试源码尚未执行，不能视为通过。
 - 0973 已接入 context-enabled `getStringList(isUrl=true)` 完整多段 SourceRule 链；0974 收敛 initial-payload 快捷路径重复解析/分派；0975 将 dispatcher 内重复的组合递归与 Failure 传播统一委托给 `RuleCombinationEvaluator.evaluateNestedResult`，保留 leading-colon regex 与 collection leaf fallback。新增2项测试源码（dispatcher 76 项、组合 reducer 14 项），均未执行。
 - 当前边界：NativeObject/LinkedTreeMap 仅在显式类型识别后使用上游快捷语义；普通 Map 不猜测。NativeArray/NOT_FOUND 的生产宿主识别、Rhino/WebView/BaseSource callbacks 仍留待第3阶段。collection-root `getElements` 不调用 `makeUpRule` 或 replacement。
 - 验证边界：本轮仅静态审查、源码修改与 GitHub 回读；未运行 Gradle/单测/CI/APK，未启动或取消 CI，未修改 workflow，未使用服务器；原版 APK/数据只读。不得将测试源码计数视为通过数量。
-- 下一步：0999 审计 data URI 的 Content-Type 推导、type/binary response 返回字段和 URL query/fragment 处理与固定上游的一致性。
+- 下一步：1000 审计 AnalyzeUrl.getInputStreamAwait 与 type-null data URI fast path，确认图片/流式消费者是否需要独立的 data URI 输入流适配。
  
 ## 记录规则
 
