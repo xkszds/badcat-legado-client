@@ -327,7 +327,7 @@ class LegadoRuleExpressionDispatcherTest {
             url = "https://reader.example/detail",
             body = "<main><h1>Static title</h1></main>",
         )
-        val values = LegadoRuleExpressionDispatcher.evaluateSourceRule(document, "@CSS: main > h1")
+        val values = LegadoRuleExpressionDispatcher.evaluateSourceRule(document, "@CSS: main > h1@text")
         assertEquals(
             listOf("Static title"),
             assertIs<EngineResult.Success<List<String>>>(values).value,
@@ -677,7 +677,7 @@ class LegadoRuleExpressionDispatcherTest {
 
         val fallback = LegadoRuleExpressionDispatcher.evaluateSourceRule(
             document,
-            "@CSS: .missing || ul > li",
+            "@CSS: .missing@text || ul > li@text",
         )
         assertEquals(
             listOf("A1", "A2", "A3"),
@@ -694,7 +694,7 @@ class LegadoRuleExpressionDispatcherTest {
 
         val concatenated = LegadoRuleExpressionDispatcher.evaluateSourceRule(
             document,
-            "@CSS: .primary > span && ul > li",
+            "@CSS: .primary > span@text && ul > li@text",
         )
         assertEquals(
             listOf("P1", "P2", "A1", "A2", "A3"),
@@ -703,7 +703,7 @@ class LegadoRuleExpressionDispatcherTest {
 
         val interleaved = LegadoRuleExpressionDispatcher.evaluateSourceRule(
             document,
-            "@CSS: .primary > span %% ul > li",
+            "@CSS: .primary > span@text %% ul > li@text",
         )
         assertEquals(
             listOf("P1", "A1", "P2", "A2"),
@@ -789,7 +789,7 @@ class LegadoRuleExpressionDispatcherTest {
         // An outer @CSS declaration is consumed once and applies to every branch.
         val outerCss = LegadoRuleExpressionDispatcher.evaluateSourceRule(
             document,
-            "@CSS: div.missing || ul > li",
+            "@CSS: div.missing@text || ul > li@text",
         )
         assertEquals(
             listOf("A1", "A2"),
