@@ -79,9 +79,10 @@ object XPathRuleEvaluator {
         return try {
             val context = parsePayloadContext(payload ?: "null")
             RuleCombinationEvaluator.evaluateNestedResult(raw) { branch ->
-                val rule = branch.trim().let {
-                    if (it.startsWith("@xpath:", ignoreCase = true)) it.substringAfter(':').trim() else it
-                }
+                // AnalyzeRule selects XPath mode once on the outer SourceRule.
+                // Inner &&/||/%% branches are raw XPath expressions, not new
+                // SourceRule declarations, so an inner @XPath: prefix is literal.
+                val rule = branch.trim()
                 if (rule.isEmpty()) {
                     EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "XPath collection rule is blank")
                 } else {
