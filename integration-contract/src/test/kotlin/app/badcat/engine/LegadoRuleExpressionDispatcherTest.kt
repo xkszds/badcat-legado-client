@@ -1655,4 +1655,72 @@ class LegadoRuleExpressionDispatcherTest {
         assertEquals(listOf("@XPath: //span" to document.body), observed)
     }
 
+    @Test
+    fun nestedRuleUrlUsesNestedDefaultModeAndOuterFirstHrefResolution() {
+        val observedContent = mutableListOf<Any?>()
+        val context = object : SourceRuleContext() {
+            override fun evaluateNestedRule(rule: String, content: Any?): EngineResult<String> {
+                observedContent += content
+                // Nested getString(ruleList) returns a selector expression; it is
+                // not URL-normalized. The outer Default URL stage selects only href #1.
+                return EngineResult.Success("a@href")
+            }
+        }
+        val document = SourceDocument(
+            url = "https://reader.example/search",
+            body = """
+                <div class="rule">selector placeholder</div>
+                <a href="/book/first?a=1&amp;amp;b=2">First</a>
+                <a href="/book/second">Second</a>
+            """.trimIndent(),
+        )
+
+        val result = LegadoRuleExpressionDispatcher.evaluateSourceRuleUrl(
+            document = document,
+            sourceRule = "{{@XPath: //div[@class='rule']/text()}}",
+            baseUrl = "https://reader.example/base/",
+            redirectUrl = URL("https://reader.example/search/page"),
+            context = context,
+        )
+
+        assertEquals(
+            "https://reader.example/book/first?a=1&b=2",
+            assertIs<EngineResult.Success<String>>(result).value,
+        )
+        assertEquals(listOf(document.body), observedContent)
+    }
+
+    @Test
+    fun scalarUrlModeUsesFirstDefaultSelectorValueWhileStringModeJoinsAll() {
+        val document = SourceDocument(
+            url = "https://reader.example/search",
+            body = """
+                <a href="/book/first">First</a>
+                <a href="/book/second">Second</a>
+            """.trimIndent(),
+        )
+        val urlContext = SourceRuleContext()
+        val url = LegadoRuleExpressionDispatcher.evaluateSourceRuleUrl(
+            document = document,
+            sourceRule = "a@href",
+            baseUrl = null,
+            redirectUrl = URL("https://reader.example/search/page"),
+            context = urlContext,
+        )
+        val string = LegadoRuleExpressionDispatcher.evaluateSourceRuleString(
+            document = document,
+            sourceRule = "a@href",
+            SourceRuleContext(),
+        )
+
+        assertEquals(
+            "https://reader.example/book/first",
+            assertIs<EngineResult.Success<String>>(url).value,
+        )
+        assertEquals(
+            "/book/first\n/book/second",
+            assertIs<EngineResult.Success<String>>(string).value,
+        )
+    }
+
 }
