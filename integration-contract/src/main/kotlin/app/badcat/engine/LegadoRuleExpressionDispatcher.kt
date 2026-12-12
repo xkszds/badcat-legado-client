@@ -249,8 +249,11 @@ object LegadoRuleExpressionDispatcher {
                         }) {
                             is EngineResult.Failure -> selected
                             is EngineResult.Success -> EngineResult.Success(
-                                if (isUrl) selected.value.firstOrNull().orEmpty()
-                                else selected.value.joinToString("\n"),
+                                if (isUrl && prepared.mode == LegadoRuleMode.DEFAULT) {
+                                    selected.value.firstOrNull().orEmpty()
+                                } else {
+                                    selected.value.joinToString("\n")
+                                },
                             )
                         }
                     }
