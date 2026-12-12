@@ -116,14 +116,12 @@ class OkHttpSourceRequestClient(
             }
             builder.method(method, bodyForMethod)
 
-            var attempt = 0
-            var parsed = awaitResponse(client.newCall(builder.build()), request.type != null)
-            while (attempt < request.retryCount && shouldRetryHttpResponse(parsed.statusCode)) {
-                // Legado retries completed non-success, non-redirect responses only.
-                // awaitResponse consumes and closes each response before this loop retries.
-                attempt++
-                parsed = awaitResponse(client.newCall(builder.build()), request.type != null)
-            }
+            val parsed = awaitResponseWithRetry(
+                client = client,
+                request = builder.build(),
+                retryCount = request.retryCount,
+                encodeBodyAsHex = request.type != null,
+            )
             EngineResult.Success(parsed)
         } catch (cancelled: CancellationException) {
             throw cancelled
@@ -295,29 +293,59 @@ class OkHttpSourceRequestClient(
      * been fully consumed. This keeps invokeOnCancellation wired to Call.cancel()
      * during slow body reads, not only while waiting for response headers.
      */
-    private suspend fun awaitResponse(
-        call: okhttp3.Call,
+    /**
+     * Match upstream newCallResponse(retry): inspect the HTTP status before reading
+     * the body, close retryable responses unread, and only consume the final response.
+     * This matters when a retryable error response has a truncated/invalid body.
+     */
+    private suspend fun awaitResponseWithRetry(
+        client: OkHttpClient,
+        request: Request,
+        retryCount: Int,
         encodeBodyAsHex: Boolean,
     ): SourceHttpResponse = suspendCancellableCoroutine { continuation ->
-        continuation.invokeOnCancellation { call.cancel() }
-        call.enqueue(object : okhttp3.Callback {
-            override fun onFailure(call: okhttp3.Call, e: IOException) {
-                if (continuation.isActive) continuation.resumeWithException(e)
-            }
+        val activeCall = java.util.concurrent.atomic.AtomicReference<okhttp3.Call?>()
+        var retriesRemaining = retryCount.coerceAtLeast(0)
 
-            override fun onResponse(call: okhttp3.Call, response: Response) {
-                if (!continuation.isActive) {
-                    response.close()
-                    return
-                }
-                try {
-                    val parsed = response.use { readResponse(it, encodeBodyAsHex) }
-                    if (continuation.isActive) continuation.resume(parsed)
-                } catch (failure: Exception) {
-                    if (continuation.isActive) continuation.resumeWithException(failure)
-                }
+        continuation.invokeOnCancellation {
+            activeCall.get()?.cancel()
+        }
+
+        fun enqueueAttempt() {
+            if (!continuation.isActive) return
+            val call = client.newCall(request)
+            activeCall.set(call)
+            if (!continuation.isActive) {
+                call.cancel()
+                return
             }
-        })
+            call.enqueue(object : okhttp3.Callback {
+                override fun onFailure(call: okhttp3.Call, e: IOException) {
+                    if (continuation.isActive) continuation.resumeWithException(e)
+                }
+
+                override fun onResponse(call: okhttp3.Call, response: Response) {
+                    if (!continuation.isActive) {
+                        response.close()
+                        return
+                    }
+                    if (retriesRemaining > 0 && shouldRetryHttpResponse(response.code)) {
+                        response.close()
+                        retriesRemaining--
+                        enqueueAttempt()
+                        return
+                    }
+                    try {
+                        val parsed = response.use { readResponse(it, encodeBodyAsHex) }
+                        if (continuation.isActive) continuation.resume(parsed)
+                    } catch (failure: Exception) {
+                        if (continuation.isActive) continuation.resumeWithException(failure)
+                    }
+                }
+            })
+        }
+
+        enqueueAttempt()
     }
 
     private fun readResponse(response: Response, encodeBodyAsHex: Boolean): SourceHttpResponse {
