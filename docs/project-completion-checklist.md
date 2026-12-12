@@ -4,7 +4,7 @@
 
 ## 快速状态摘要（每次先读本节；历史记录按需打开）
 
-- 当前主线：第 2 阶段 AnalyzeRule / AnalyzeUrl；第三类登记至 0977（0601–0977 共 377 条）。第一阶段正式验收通过；第二阶段新增源码/测试尚未执行，不能视为通过。0963–0973 的 SourceRule parser/session、nested cache/replacement、scalar/URL-list 完整链仍以当前 main 为准；0974 已核对并统一 initial-payload NativeObject/LinkedTreeMap 快捷路径中的重复首规则解析与 NativeObject prepare/dispatch，并新增4项回归测试源码；0975 已将 dispatcher 内重复的递归组合/错误传播 reducer 收敛到 RuleCombinationEvaluator，保留 leaf-level regex fallback 和 leading-colon 模式；0976 将 SourceRuleResolver 与 SelectorLegadoRuleRuntime 重复的 JSON string-field 投影收敛到 SourceRuleObject.parseStringFields，并确认两种 URL resolver 语义不同而保留分离。新增1项回归测试源码。生产 Rhino/WebView/BaseSource 仍延后至第三阶段。用户已明确停止重复代码审查/去重，当前只推进第二阶段闭环。
+- 当前主线：第 2 阶段 AnalyzeRule / AnalyzeUrl；第三类登记至 0978（0601–0978 共 378 条）。第一阶段正式验收通过；第二阶段新增源码/测试尚未执行，不能视为通过。0963–0973 的 SourceRule parser/session、nested cache/replacement、scalar/URL-list 完整链仍以当前 main 为准；0974 已核对并统一 initial-payload NativeObject/LinkedTreeMap 快捷路径中的重复首规则解析与 NativeObject prepare/dispatch，并新增4项回归测试源码；0975 已将 dispatcher 内重复的递归组合/错误传播 reducer 收敛到 RuleCombinationEvaluator，保留 leaf-level regex fallback 和 leading-colon 模式；0976 将 SourceRuleResolver 与 SelectorLegadoRuleRuntime 重复的 JSON string-field 投影收敛到 SourceRuleObject.parseStringFields，并确认两种 URL resolver 语义不同而保留分离。新增1项回归测试源码。生产 Rhino/WebView/BaseSource 仍延后至第三阶段。用户已明确停止重复代码审查/去重，当前只推进第二阶段闭环。
 
 - 当前主线补充：0971 已核对 nested getString(ruleList) 默认 isUrl=false/unescape=true；nested 结果先自身 HTML4 unescape、保持相对 URL；outer string/URL 再各自完成最终 unescape，outer URL 最后才做 baseUrl/redirectUrl 处理。已修正 KDoc 并新增2项测试源码；未运行 Gradle/单测/CI。
 
@@ -12,13 +12,21 @@
 
 - 当前主线补充：0973 已将 context-enabled getStringList(isUrl=true) 接入完整多段 SourceRule pipeline，按上游顺序执行 @put、makeUpRule（@get/nested/JS 插值）、selector/JS/WebJS；每段后对 List 每项或标量 String 应用 replacement。最终 String 按换行拆分，最后才按 redirectUrl 绝对化、过滤空结果并按首次出现顺序去重；不做 HTML4 unescape、不回退 baseUrl。无 context static path 和 initial-payload 快捷分支保持独立，collection-root getElements 不调用 makeUpRule/replacement。新增5项 dispatcher 测试源码（累计75项），未运行 Gradle/单测/CI。
 
+## 2026-12-12 第二阶段 AnalyzeUrl resolved baseUrl script lifecycle（0978）
+
+- **0978（URL-option js/bodyJs 的 baseUrl 上下文）：** 固定上游 AnalyzeUrl.analyzeUrl 先用 NetworkUtils.getAbsoluteURL 得到初始 URL，再用 NetworkUtils.getBaseUrl(url) 更新 baseUrl，随后才执行 URL-option js；bodyJs 在请求完成后仍使用同一个更新后的 baseUrl。本地先前 RhinoEmbeddedUrlScriptEvaluator 对所有阶段固定绑定 source.baseUrl，绝对跨域 URL 会拿到错误的 host origin。
+- **实现：** LegadoResolvedUrl 新增可选 baseUrl 字段（追加到构造参数末尾，保留既有位置参数兼容），resolver 在 HTTP(S) URL 解析后记录 scheme://authority；LegadoEmbeddedScriptEvaluator.evaluateWithContext 新增默认兼容入口，Android Rhino adapter 用传入 baseUrl 建立 bindings；gateway 对 URL-option js 与 bodyJs 传递解析后 baseUrl。@js 与前置 {{...}} 仍在 URL 解析前运行，继续使用 source.baseUrl。并移除 URL-option js 返回值的 trim，保持上游 .toString() 原样赋值。
+- **回归源码：** 新增 SourceHttpGatewayTest.urlOptionJsAndBodyJsReceiveBaseUrlUpdatedFromResolvedRequestUrl 与 RhinoEmbeddedUrlScriptEvaluatorTest.usesAnalyzeUrlResolvedOriginForOptionScripts；测试源码计数分别为 23、2，未执行。
+- **验证边界：** 固定上游源码对照、GitHub 修改与回读；未运行 Gradle/单测/CI/APK，未启动/取消 CI，未修改 workflow，未使用服务器；原版 APK/数据只读。不能将测试源码视为通过。
+- **下一步：** 0979 审计 AnalyzeUrl URL 解析与固定上游 NetworkUtils.getAbsoluteURL 的相对/查询/fragment/scheme/userinfo 边界，并将 URL 解析合同与网络层 HTTP(S) transport gate 分开处理。
+
 ## 2026-12-12 第二阶段 AnalyzeUrl escape charset 与 query 单次编码（0977）
 
 - **0977（AnalyzeUrl 请求编码语义纠正）：** 固定上游 `AnalyzeUrl.encodeParams` 将 `charset` 用于 query/form 编码；响应正文 `ResponseBody.text()` 不读取该选项，仍执行 BOM→HTTP Content-Type charset→HTML meta/ICU 检测。精确小写 `escape` 是合法编码模式，不是响应 charset；删除 `LegadoUrlResolver` 中错误的 unsupported gate。
 - **URL 编码时序：** resolver 保留 URI-safe `url` 与绝对化后 raw-query `urlForScript`；request factory 现在优先消费 raw-query URL，使 URL-option JS 后的 query/form 只经过一次 charset 编码。JS 返回非 null 时 gateway 清空旧 raw-query 输入并使用脚本返回 URL，仍由 factory 编码一次。此举避免 `escape` 的 `%uXXXX` 再次被百分号转义，同时维持普通 charset 的 already-encoded 语义。
 - **过时测试修正：** 删除“DNS/resolveIp/type 尚不支持”的错误断言；这些选项已在当前 main 分别由 0922/0924 实现。保留既有 DNS alias 矩阵，新增 binary type 解析断言；新增 resolver→factory `escape` 单次编码测试。测试源码计数：`LegadoUrlResolverTest` 37 项、`SourceRequestFactoryTest` 31 项。
 - **验证边界：** 仅固定上游源码对照、GitHub 源码修改与回读；未运行 Gradle/单测/CI/APK，未启动/取消 CI，未修改 workflow，未使用服务器；原版 APK/数据只读。测试源码不等于通过。
-- **下一步：** 0978 核对并补齐 AnalyzeUrl 脚本链的剩余纯执行语义（URL-option js、@js/嵌入式模板、bodyJs 的输入绑定、null/非字符串返回、顺序、编码、失败/取消）；生产 Rhino 完整 bindings 与 WebView host 按第三阶段实施。
+- **下一步：** 0979 核对 AnalyzeUrl URL 解析与固定上游 NetworkUtils.getAbsoluteURL 的相对/查询/fragment/scheme/userinfo 边界，区分 URL 解析合同与网络层 HTTP(S) transport gate。
 
 ## 2026-12-12 第二阶段书源规则字段投影去重（0976）
 
@@ -26,7 +34,7 @@
 - **回归源码：** 新增 `SourceRuleResolverTest.projectsOnlyStringValuedFieldsFromImportedRuleJson`，覆盖 string、number、boolean、nested object、null 混合字段。该测试文件当前 7 项，未执行。
 - **URL 差异审计：** `LegadoAnalyzeRuleUrl.getAbsoluteUrl` 对齐 pinned upstream `NetworkUtils.getAbsoluteURL`，保留相对路径、data/javascript 和解析失败的宽松返回；`WebUrlResolver` 用于不可信链接的请求目的地校验，限制为无凭据 HTTP(S)。两者目的与接受范围不同，明确保留，不机械合并。SelectorRuleEvaluator 的 type switch 也继续作为基础 selector facade，不替代 SourceRule mode-specific dispatcher。
 - **验证边界：** 仅源码审查、修改与 GitHub 回读；未运行 Gradle/单测/CI/APK，未启动/取消 CI，未修改 workflow，未使用服务器；原版 APK/数据只读。全仓库重复逻辑审查仍未完成。
-- **当前优先级：** 用户已明确停止重复代码审查/去重，继续完成第二阶段 AnalyzeRule/AnalyzeUrl。0977 已修正 AnalyzeUrl escape charset 与 URL query 单次编码；下一步 0978 补齐脚本执行链剩余纯语义。
+- **当前优先级：** 用户已明确停止重复代码审查/去重，继续完成第二阶段 AnalyzeRule/AnalyzeUrl。0977 修正 escape charset 与 query 单次编码；0978 补齐 URL-option js/bodyJs 的 resolved baseUrl 生命周期；下一步 0979 核对 URL 解析边界。
 
 ## 2026-12-12 第二阶段组合表达式 reducer 去重（0975）
 
