@@ -49,6 +49,8 @@ data class SourceHttpRequest(
      * URL-option headers. Null is for direct transport callers without source layering.
      */
     val injectDefaultUserAgentBeforeHeaders: Boolean? = null,
+    /** Explicit AnalyzeUrl headerMapF replaces BaseSource headers and suppresses saved login headers. */
+    val bypassLoginHeaders: Boolean = false,
 )
 
 data class SourceHttpResponse(
