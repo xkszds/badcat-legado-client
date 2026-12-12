@@ -4,9 +4,7 @@
 
 ## 快速状态摘要（每次先读本节；历史记录按需打开）
 
-- 当前主线：第二阶段 AnalyzeRule / AnalyzeUrl；第三类登记至 0973（0601–0973 共373条）。第一阶段正式验收通过；第二阶段新增源码/测试尚未运行，不能视为通过。
-
-- 当前主线：第 2 阶段 AnalyzeRule / AnalyzeUrl；第三类登记至 0973（0601–0973 共 373 条）。0963 对齐 JS/WebJS 双阶段扫描；0964 对齐 stringRuleCache；0965 对齐 nested SourceRule 缓存共用；0966 补齐缓存 SourceRule replacement 字段跨调用持久化；0967 核实 nested cache 同 key 对象身份与16项门槛；0968 补 nested callback 对缓存 SourceRule 对象/多段列表、makeUpRule/putRule 预填缓存的测试；0969 修正 scalar prepare 的 contentIsJson 传递；0970 对齐 nested 原始内容与 replacement 时机；0971 对齐 nested 默认非 URL/HTML4 unescape 与 outer URL/string 解码顺序；0972 补齐 context-enabled outer scalar URL 完整链和 mode-specific getString0；0973 补齐 context-enabled getStringList(isUrl=true) 多段 SourceRule 链、逐项 replacement 与最终 URL 归一化。第一阶段正式验收已通过；第二阶段测试源码尚未执行，不能视为通过；生产 Rhino/WebView/BaseSource 仍延后至第三阶段。
+- 当前主线：第 2 阶段 AnalyzeRule / AnalyzeUrl；第三类登记至 0974（0601–0974 共 374 条）。第一阶段正式验收通过；第二阶段新增源码/测试尚未执行，不能视为通过。0963–0973 的 SourceRule parser/session、nested cache/replacement、scalar/URL-list 完整链仍以当前 main 为准；0974 已核对并统一 initial-payload NativeObject/LinkedTreeMap 快捷路径中的重复首规则解析与 NativeObject prepare/dispatch，并新增4项回归测试源码。生产 Rhino/WebView/BaseSource 仍延后至第三阶段。
 
 - 当前主线补充：0971 已核对 nested getString(ruleList) 默认 isUrl=false/unescape=true；nested 结果先自身 HTML4 unescape、保持相对 URL；outer string/URL 再各自完成最终 unescape，outer URL 最后才做 baseUrl/redirectUrl 处理。已修正 KDoc 并新增2项测试源码；未运行 Gradle/单测/CI。
 
@@ -2727,3 +2725,13 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 - 已删除 `CssBookInfoParser.splitPutAssignments` 未使用私有函数；没有删除仍承担兼容职责的 `parse`/`parseWithScripts` 两种入口。
 - `normalizeJsonRule` 等同名函数暂不合并：当前各处对 JSON body 检测、裸路径规范化和上游阶段的约束不同，机械合并可能改变语义。
 - 验证边界：静态源码审查；未运行 Gradle、单元测试、CI 或 APK 构建。后续仍按 0974 继续，不启动/取消 CI。
+
+
+## 2026-12-12 第二阶段 initial-payload shortcut reconciliation（0974）
+
+- **固定上游对照：** `AnalyzeRule.getStringList(ruleList, ...)` 在 NativeObject 与 LinkedTreeMap 两条特殊分支都只取 `ruleList.first()`。NativeObject 先执行 `putRule`、`SourceRule.makeUpRule`，再按 JS、JSON、`getParamSize()>1` 返回展开规则文本、否则 property lookup；replacement 对 List 每项或标量整体执行。LinkedTreeMap 只按首个 SourceRule 构造后的 `rule` key 直接取值，不执行 @put/makeUpRule/selector/replacement。最终 null、String 换行拆分、List 保留，以及 URL 模式非 List→空列表/逐项绝对化去重的边界沿用上游。
+- **当前 main 已覆盖：** `LegadoInitialPayloadEvaluator.evaluateList` 已有上述 NativeObject/LinkedTreeMap 快捷路径；URL-list dispatcher 在 initialPayload 存在时独立路由，不进入 context-enabled 普通多段 SourceRule pipeline；`contentIsJson` 传给 parser/preparer；context session 使用同一 raw-rule cache。原有测试已覆盖空值、null、非 List、String/List、replacement、URL normalization、异常/取消传播和原始对象 identity。
+- **本轮消除重复：** scalar/list 分支原先各自重复首个 SourceRule 的 cache/parser 获取；NativeObject list 还内联了一份与 scalar 分支相同的 prepare + JS/JSON/property dispatch。现统一为 `firstSourceRule(...)` 和 `evaluateNativeObjectValue(...)`；scalar/list 只保留各自结果转换差异，不建立第二套执行流程。
+- **新增4项回归源码：** LinkedTreeMap first-SourceRule-only；NativeObject first-SourceRule-only；`contentIsJson=true` 首次解析后，同一 Session 的 scalar/list 复用缓存 mode；NativeObject list 多参数 makeUpRule 返回展开表达式，不误做 property lookup。`LegadoInitialPayloadTest` 当前37个 `@Test`，未执行。
+- **未发现需改变的上游边界：** collection-root `getElements` 仍独立，不调用 `makeUpRule`/replacement；普通 Map 不升级为 LinkedTreeMap shortcut；NativeArray/NOT_FOUND 的宿主识别门禁不在本阶段擅自放宽。
+- **验证边界：** 仅固定上游静态对照、源码修改与 GitHub 回读；未运行 Gradle/单测/CI/APK，未启动/取消 CI，未修改 workflow，未使用服务器；原版 APK/数据只读。下一步0975继续第2阶段重复逻辑审查。
