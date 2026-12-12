@@ -2854,6 +2854,25 @@ class LegadoRuleExpressionDispatcherTest {
         assertEquals("js:after-json", assertIs<EngineResult.Success<String>>(json).value)
         assertEquals("after-json", jsCalls.last().first, "JSONPath read failure becomes an empty string")
 
+        val jsonNullValue = LegadoRuleExpressionDispatcher.evaluateSourceRuleString(
+            SourceDocument("https://reader.example/data.json", """{"book":{"nil":null}}"""),
+            "@Json: $.book.nil<js>after-json-null</js>",
+            context,
+        )
+        assertEquals("js:after-json-null", assertIs<EngineResult.Success<String>>(jsonNullValue).value)
+        assertEquals("null", jsCalls.last().second, "JSON null is stringified by upstream getString")
+
+        val emptyJsonRule = LegadoRuleExpressionDispatcher.evaluateSourceRuleString(
+            document,
+            "@Json: <js>after-empty-json-rule</js>",
+            context,
+        )
+        assertEquals("", assertIs<EngineResult.Success<String>>(emptyJsonRule).value)
+        assertTrue(
+            jsCalls.none { it.first == "after-empty-json-rule" },
+            "AnalyzeByJsonPath.getString returns null for an empty rule",
+        )
+
         val jsNull = LegadoRuleExpressionDispatcher.evaluateSourceRuleString(
             document,
             "<js>null-result</js><js>after-js-null</js>",
