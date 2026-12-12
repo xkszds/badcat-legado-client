@@ -4,6 +4,8 @@
 
 ## 快速状态摘要（每次先读本节；历史记录按需打开）
 
+- **1036（AnalyzeUrl charset 惰性校验与 dnsIp alternate 顺序）：** 固定上游 `UrlOption.charset` 只在实际 query/form 编码时被 `encodeParams` 使用；AnalyzeUrl 先运行 URL-option `js`，之后才对最终 URL/body 编码。本地此前在 resolver 与 request factory 无条件校验 charset，并在 URL-option `js` 前用指定 charset预编码中间 URL，导致无参数请求、JSON/XML/显式 Content-Type body、或由 URL js 删除 query 的请求也错误失败。现将中间 URL 编码降为 URI-safe 预处理，遇非法 charset仅用 UTF-8 暂存；真正的 post-js query/form 编码仍按指定 charset校验，且编码异常保留为 AnalyzeUrl 初始化阶段失败，不被 `isTest` 转成合成 HTTP 响应。另对齐 `@SerializedName(value="dnsIp", alternate=["resolveIp"])`：两别名同时出现时按 JSON 出现顺序由最后一个值生效，不再固定优先 `dnsIp`。新增 resolver、factory、gateway 回归源码。生产提交 `a420125a8dd6317f48d995577e4e2d32d2bd8747`、`f59349d83490fec4b3097cf3aa12578507bf8730`、`12779fcf7fa4e9e0fbc23e2d2ef0ce8bd0d75cad`、`a0e858e23e0f824e24e915bf839f80a4431c9508`、`b3e3292326d5d1814904095a4de505aa494f8503`、`a6fc865ce8a283958e48c54c24855c703f59f7d8`；测试提交 `3cbc2b1c1098ac3d29ccc9b6b875f25990df8a1e`、`1c3f17d74b4c0970712d7fcf5b5c5323582627f8`、`1ea900c5f74a38bbc439d4c0b938cb25a5aecbb4`、`12779fcf7fa4e9e0fbc23e2d2ef0ce8bd0d75cad`、`5415fe1049be66e34d4b38e5e055c15d844bc483`、`a9b6056e0c8d42c844516b20bb3a8710a10e2ca5`。固定上游对照及 GitHub 回读完成；未运行 Gradle/测试/CI，不视为验证通过。
+
 - **1035（AnalyzeUrl JSON body Gson Any 往返序列化）：** 固定上游 `UrlOption.body` 在 JSON object/array 输入时由 Gson `Object` adapter 读成 `LinkedTreeMap/List` 与 `LONG_OR_DOUBLE` 数值，再由 `getBody()` 通过项目 `GSON.toJson()` 重新序列化（pretty printing、禁用 HTML escaping、保留插入顺序、默认省略对象 null 字段）。本地此前直接返回 `JsonElement.toString()`，会保留 `1.00`/`1e3` 原始数字字面量并输出紧凑 JSON，和上游请求体不同。现按 `LONG_OR_DOUBLE` 转换为 Long/Double、使用插入顺序 Map，并按上游 GSON 配置重新序列化；普通 String body 仍原样保留。新增 JSON object body 与 String body 回归源码。生产提交 `4565f341ead189538dcad487fc7c3e57f9295cd3`；测试提交 `19b5d7ec8b31154284322975d8ca2c560bc87e06`、`781e074190cf4b411f331d2af59c6eb1efd7c3f6`。静态对照与源码回读已完成；未运行 Gradle/测试/CI，不视为验证通过。
 
 - **1034（AnalyzeUrl UrlOption Long 字段精确整数转换）：** 固定上游 `UrlOption.serverID/webViewDelayTime` 为 `Long?`，由 Gson 的 Long adapter 解析；本地此前使用 `JsonPrimitive.asLong`，对 `42.5` 等数值可能截断为 `42`，未能按上游拒绝整个 URL-option 对象。现改为 `toBigDecimal().longValueExact()`，只接受范围内精确整数，保留 `42.0 → 42L`，拒绝小数与 Long 溢出；增加 serverID/webViewDelayTime 的回归源码。生产提交 `6b928230c7a10cce5f9f23ce16e6995e6b75ec13`；测试提交 `59dd4541ef874a564d9bb3609afba3cef8810032`。静态对照与源码回读已完成；未运行 Gradle/测试/CI，不视为验证通过。
@@ -3312,3 +3314,12 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 - **回归源码：** 新增 `jsonObjectBodyMatchesPinnedGsonAnyDeserializationAndSerialization`，覆盖 `1.00`→`1.0`、`1e3`→`1000.0`、HTML 字符不转义及 null 对象字段省略；新增 `bodyStringIsPreservedWithoutParsingAsJson`。
 - **提交：** 生产 `4565f341ead189538dcad487fc7c3e57f9295cd3`；测试 `19b5d7ec8b31154284322975d8ca2c560bc87e06`、`781e074190cf4b411f331d2af59c6eb1efd7c3f6`。
 - **验证边界：** 固定上游 `GsonExtensions` 与 `AnalyzeUrl.UrlOption.getBody()` 对照并回读 main；未运行 Gradle/测试/CI/APK，未启动/取消 CI，未修改 workflow，未使用服务器；原版 APK/数据只读。
+
+
+## 2026-12-13 第二阶段 AnalyzeUrl charset 惰性校验与 dnsIp alternate 顺序（1036）
+
+- **固定上游合同：** `UrlOption.charset` 在 `AnalyzeUrl.encodeParams` 中仅用于实际 query/form 编码；URL-option `js` 在编码前执行。无 query、POST JSON/XML body、显式 Content-Type body、或 URL js 移除 query 时，不会因为未使用的 charset 而失败。`dnsIp` 使用 Gson `@SerializedName(value="dnsIp", alternate=["resolveIp"])`，两个名称都出现时按 JSON 字段处理顺序最后写入值生效。
+- **差异与修正：** 本地此前在 resolver/factory 无条件校验 charset，并在 URL-option js 前用指定 charset 编码中间 URL。现中间 URL 仅做 URI-safe 预处理；非法 charset 仅在实际编码阶段才报告。实际编码失败使用专用 `AnalyzeUrlParameterEncodingException` 标记，避免 `isTest` 把初始化阶段异常转成 HTTP 200 合成响应。dnsIp 别名改为按 JSON entry 顺序取最后一个值。
+- **回归源码：** resolver 覆盖无 query/带 query 的延迟校验和两个 dnsIp 别名顺序；factory 覆盖仅在 query/form 编码时失败；gateway 覆盖 URL js 删除 query 后请求成功，以及 `isTest` 不吞掉初始化编码错误。
+- **提交：** 生产 `a420125a8dd6317f48d995577e4e2d32d2bd8747`、`f59349d83490fec4b3097cf3aa12578507bf8730`、`12779fcf7fa4e9e0fbc23e2d2ef0ce8bd0d75cad`、`a0e858e23e0f824e24e915bf839f80a4431c9508`、`b3e3292326d5d1814904095a4de505aa494f8503`、`a6fc865ce8a283958e48c54c24855c703f59f7d8`；测试 `3cbc2b1c1098ac3d29ccc9b6b875f25990df8a1e`、`1c3f17d74b4c0970712d7fcf5b5c5323582627f8`、`1ea900c5f74a38bbc439d4c0b938cb25a5aecbb4`、`5415fe1049be66e34d4b38e5e055c15d844bc483`、`a9b6056e0c8d42c844516b20bb3a8710a10e2ca5`。
+- **验证边界：** 固定上游 `AnalyzeUrl.kt`、`AnalyzeUrlNetworkOptions.kt` 与 `GsonExtensions.kt` 对照并回读 main；未运行 Gradle/测试/CI/APK，未启动/取消 CI，未修改 workflow，未使用服务器；原版 APK/数据只读。
