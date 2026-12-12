@@ -4,7 +4,6 @@ import com.google.gson.Gson
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
-import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 
 class LegadoCollectionPipelineEvaluatorTest {
@@ -617,7 +616,6 @@ class LegadoCollectionPipelineEvaluatorTest {
         }
         assertEquals("cancel collection JS", error.message)
     }
-
 
     @Test
     fun collectionPutUsesUpstreamHashMapIterationOrder() {
