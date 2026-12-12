@@ -4,7 +4,7 @@
 
 ## 快速状态摘要（每次先读本节；历史记录按需打开）
 
-- 当前主线：第 2 阶段 AnalyzeRule / AnalyzeUrl；第三类登记至 0985（0601–0985 共 385 条）。第一阶段正式验收通过；第二阶段新增源码/测试尚未执行，不能视为通过。0963–0973 的 SourceRule parser/session、nested cache/replacement、scalar/URL-list 完整链仍以当前 main 为准；0974 已核对并统一 initial-payload NativeObject/LinkedTreeMap 快捷路径中的重复首规则解析与 NativeObject prepare/dispatch，并新增4项回归测试源码；0975 已将 dispatcher 内重复的递归组合/错误传播 reducer 收敛到 RuleCombinationEvaluator，保留 leaf-level regex fallback 和 leading-colon 模式；0976 将 SourceRuleResolver 与 SelectorLegadoRuleRuntime 重复的 JSON string-field 投影收敛到 SourceRuleObject.parseStringFields，并确认两种 URL resolver 语义不同而保留分离。新增1项回归测试源码。生产 Rhino/WebView/BaseSource 仍延后至第三阶段。用户已明确停止重复代码审查/去重，当前只推进第二阶段闭环。0980 已固定 AnalyzeUrl URL 中 `{{...}}` 一律按 JavaScript 求值；JSONPath/SourceRule 模板扩展保留在非 URL 规则字段解析阶段。0981 已对齐 collection-root HashMap/@put null/空白语义，并补齐 JS/WebJS callback 异常转 Failure 与取消传播；0982 对齐 WebJS nullable JSON array；0983 修复干净 List identity；0984 核验 Array/NativeArray/NOT_FOUND final unwrap 与上游一致。
+- 当前主线：第 2 阶段 AnalyzeRule / AnalyzeUrl；第三类登记至 0985（0601–0985 共 385 条）。第一阶段正式验收通过；第二阶段新增源码/测试尚未执行，不能视为通过。0963–0973 的 SourceRule parser/session、nested cache/replacement、scalar/URL-list 完整链仍以当前 main 为准；0974 已核对并统一 initial-payload NativeObject/LinkedTreeMap 快捷路径中的重复首规则解析与 NativeObject prepare/dispatch，并新增4项回归测试源码；0975 已将 dispatcher 内重复的递归组合/错误传播 reducer 收敛到 RuleCombinationEvaluator，保留 leaf-level regex fallback 和 leading-colon 模式；0976 将 SourceRuleResolver 与 SelectorLegadoRuleRuntime 重复的 JSON string-field 投影收敛到 SourceRuleObject.parseStringFields，并确认两种 URL resolver 语义不同而保留分离。新增1项回归测试源码。生产 Rhino/WebView/BaseSource 仍延后至第三阶段。用户已明确停止重复代码审查/去重，当前只推进第二阶段闭环。0980 已固定 AnalyzeUrl URL 中 `{{...}}` 一律按 JavaScript 求值；JSONPath/SourceRule 模板扩展保留在非 URL 规则字段解析阶段。0981 已对齐 collection-root HashMap/@put null/空白语义，并补齐 JS/WebJS callback 异常转 Failure 与取消传播；0982 对齐 WebJS nullable JSON array；0983 修复干净 List identity；0984 核验 Array/NativeArray/NOT_FOUND final unwrap 与上游一致；0985 修正 scalar getElement WebJS malformed/non-object/JSON-null 响应应变为 null 中间值。
 
 - 当前主线补充：0971 已核对 nested getString(ruleList) 默认 isUrl=false/unescape=true；nested 结果先自身 HTML4 unescape、保持相对 URL；outer string/URL 再各自完成最终 unescape，outer URL 最后才做 baseUrl/redirectUrl 处理。已修正 KDoc 并新增2项测试源码；未运行 Gradle/单测/CI。
 
@@ -20,13 +20,20 @@
 - **验证边界：** 固定上游源码对照、GitHub 修改与回读；未运行 Gradle/单测/CI/APK，未启动/取消 CI，未修改 workflow，未使用服务器；原版 APK/数据只读。
 - **下一步：** 0986 继续核对 getElement 标量路径中 replacement suffix、null 中间值和 mode-specific 原生结果的处理时序。
 
+## 2026-12-12 第二阶段 AnalyzeRule scalar getElement WebJS decode parity（0985）
+
+- **0985（标量 getElement WebJS 解码）：** 固定上游 AnalyzeRule.getElement 的 WebJS 分支使用 GSON.fromJsonObject<Map<String, Any?>>(..).getOrNull()；malformed JSON、array/scalar root、JSON null 均返回 null 中间值，不抛 PARSE/UNSUPPORTED failure。此前本地 decodeWebJsElementResult 对 malformed JSON 返回 PARSE、非 object 返回 UNSUPPORTED_RULE。现统一为 Success(null)，后续 SourceRule 段仍先执行 @put，再按 null 跳过 selector；WebJS host callback 自身 Failure 与 CancellationException 传播边界保持不变。
+- **回归源码：** 新增/扩展 LegadoRuleExpressionDispatcherTest.webJsGetElementMalformedOrNonObjectJsonMatchesUpstreamNullResult，覆盖 malformed JSON、array root 与 JSON null；该文件当前77项测试源码，未执行。
+- **验证边界：** 固定上游源码对照与 GitHub 回读；未运行 Gradle/单测/CI/APK，未启动/取消 CI，未修改 workflow，未使用服务器；原版 APK/数据只读。
+- **下一步：** 0986 审计 AnalyzeRule.getElement 标量路径与 getElements collection 路径的 CSS/XPath/JSON/Regex/JS/WebJS mode-specific 返回类型、replacement 后类型和中间值语义。
+
 ## 2026-12-12 第二阶段 AnalyzeRule collection-root Array/NOT_FOUND final unwrap（0984）
 
 - **上游合同：** 固定上游 `getElements` 最终分支对 Java Array 逐项过滤 null/`Scriptable.NOT_FOUND` 并创建新 ArrayList；顶层 Scriptable.NOT_FOUND 不匹配 List/Array/NativeArray 分支，返回空集合。NativeArray 则按长度读取、过滤并创建新列表。
 - **实现审计：** 本地 `JavaScriptValue` 的 Array 分支通过 `toList()` 后过滤，必然返回新 List；顶层 `Scriptable.NOT_FOUND` 作为非集合值返回空 List。0983 已对齐普通 List identity；NativeArray wrapper 仍只在宿主确认精确 Rhino 类型后构建，后续阶段使用原始对象，最终再读取。
 - **回归源码：** 新增 Java Array 含 null/NOT_FOUND 时过滤并确认返回副本，以及顶层 NOT_FOUND 返回空集合两项测试；`LegadoCollectionPipelineEvaluatorTest` 当前35项。未执行。
 - **验证边界：** 固定上游源码对照与 GitHub 回读；本轮无生产代码修改；未运行 Gradle/单测/CI/APK，未启动/取消 CI，未修改 workflow，未使用服务器；原版 APK/数据只读。
-- **下一步：** 0985 审计 AnalyzeRule.getElement 标量路径与 getElements collection 路径的 mode-specific 返回类型和 WebJS 解码差异。
+- **下一步：** 0986 审计 AnalyzeRule.getElement 与 getElements 的 CSS/XPath/JSON/Regex/JS/WebJS mode-specific 返回类型、replacement 后类型和中间值语义。
 
 ## 2026-12-12 第二阶段 collection-root final unwrap parity audit（0984）
 
