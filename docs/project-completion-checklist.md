@@ -4,13 +4,23 @@
 
 ## 快速状态摘要（每次先读本节；历史记录按需打开）
 
-- 当前主线：第 2 阶段 AnalyzeRule / AnalyzeUrl；第三类登记至 0995（0601–0995 共 395 条）。第一阶段正式验收通过；第二阶段新增源码/测试尚未执行，不能视为通过。0963–0973 的 SourceRule parser/session、nested cache/replacement、scalar/URL-list 完整链仍以当前 main 为准；0974 已核对并统一 initial-payload NativeObject/LinkedTreeMap 快捷路径中的重复首规则解析与 NativeObject prepare/dispatch，并新增4项回归测试源码；0975 已将 dispatcher 内重复的递归组合/错误传播 reducer 收敛到 RuleCombinationEvaluator，保留 leaf-level regex fallback 和 leading-colon 模式；0976 将 SourceRuleResolver 与 SelectorLegadoRuleRuntime 重复的 JSON string-field 投影收敛到 SourceRuleObject.parseStringFields，并确认两种 URL resolver 语义不同而保留分离。新增1项回归测试源码。生产 Rhino/WebView/BaseSource 仍延后至第三阶段。用户已明确停止重复代码审查/去重，当前只推进第二阶段闭环。0980 已固定 AnalyzeUrl URL 中 `{{...}}` 一律按 JavaScript 求值；JSONPath/SourceRule 模板扩展保留在非 URL 规则字段解析阶段。0981 已对齐 collection-root HashMap/@put null/空白语义，并补齐 JS/WebJS callback 异常转 Failure 与取消传播；0982 对齐 WebJS nullable JSON array；0983 修复干净 List identity；0984 核验 Array/NativeArray/NOT_FOUND final unwrap 与上游一致；0985 修正 scalar getElement WebJS malformed/non-object/JSON-null 响应应变为 null 中间值；0987 对齐 AnalyzeUrl method fallback 与 Regex scalar null capture 异常；0988 对齐 URL-option header 任意值的上游 Gson Map/List toString；0989 修正 status retry 在 response body 消费前执行；0990 核验 CookieStore redirect 生命周期并增加同域 Set-Cookie follow-up 测试；0991 核验 OkHttp 5.4.0 redirect follow-up 的 POST method/body 与 header 语义。0994 已补齐 Android 默认 Gateway 的固定 ICU4J charset detector 注入；0995 已接入固定上游 gzip/deflate/Brotli 解压门禁。第二阶段新增测试源码仍未执行，不能视为通过。
+- 当前主线：第 2 阶段 AnalyzeRule / AnalyzeUrl；第三类登记至 0996（0601–0996 共 396 条）。第一阶段正式验收通过；第二阶段新增源码/测试尚未执行，不能视为通过。0963–0973 的 SourceRule parser/session、nested cache/replacement、scalar/URL-list 完整链仍以当前 main 为准；0974 已核对并统一 initial-payload NativeObject/LinkedTreeMap 快捷路径中的重复首规则解析与 NativeObject prepare/dispatch，并新增4项回归测试源码；0975 已将 dispatcher 内重复的递归组合/错误传播 reducer 收敛到 RuleCombinationEvaluator，保留 leaf-level regex fallback 和 leading-colon 模式；0976 将 SourceRuleResolver 与 SelectorLegadoRuleRuntime 重复的 JSON string-field 投影收敛到 SourceRuleObject.parseStringFields，并确认两种 URL resolver 语义不同而保留分离。新增1项回归测试源码。生产 Rhino/WebView/BaseSource 仍延后至第三阶段。用户已明确停止重复代码审查/去重，当前只推进第二阶段闭环。0980 已固定 AnalyzeUrl URL 中 `{{...}}` 一律按 JavaScript 求值；JSONPath/SourceRule 模板扩展保留在非 URL 规则字段解析阶段。0981 已对齐 collection-root HashMap/@put null/空白语义，并补齐 JS/WebJS callback 异常转 Failure 与取消传播；0982 对齐 WebJS nullable JSON array；0983 修复干净 List identity；0984 核验 Array/NativeArray/NOT_FOUND final unwrap 与上游一致；0985 修正 scalar getElement WebJS malformed/non-object/JSON-null 响应应变为 null 中间值；0987 对齐 AnalyzeUrl method fallback 与 Regex scalar null capture 异常；0988 对齐 URL-option header 任意值的上游 Gson Map/List toString；0989 修正 status retry 在 response body 消费前执行；0990 核验 CookieStore redirect 生命周期并增加同域 Set-Cookie follow-up 测试；0991 核验 OkHttp 5.4.0 redirect follow-up 的 POST method/body 与 header 语义。0994 已补齐 Android 默认 Gateway 的固定 ICU4J charset detector 注入；0995 已接入固定上游 gzip/deflate/Brotli 解压门禁；0996 已复核 explicit Accept-Encoding/Range、Brotli、Content-Type/headers 与解压后 size cap，新增3项测试源码，transport 54项未执行。第二阶段新增测试源码仍未执行，不能视为通过。
 
 - 当前主线补充：0971 已核对 nested getString(ruleList) 默认 isUrl=false/unescape=true；nested 结果先自身 HTML4 unescape、保持相对 URL；outer string/URL 再各自完成最终 unescape，outer URL 最后才做 baseUrl/redirectUrl 处理。已修正 KDoc 并新增2项测试源码；未运行 Gradle/单测/CI。
 
 - 当前主线补充：0972 已将 context-enabled outer scalar URL 接入完整 SourceRule 链；Default URL selector 使用 getString0 首项语义，XPath/JSON 保持 getString 合并语义；无 context 的 static URL 路径也按 SourceRule mode 区分首项与合并；nested 仍使用默认非 URL/unescape 行为，outer 最后解码和 URL 归一化。新增4项 dispatcher 测试源码（累计70项），未运行 Gradle/单测/CI。
 
 - 当前主线补充：0973 已将 context-enabled getStringList(isUrl=true) 接入完整多段 SourceRule pipeline，按上游顺序执行 @put、makeUpRule（@get/nested/JS 插值）、selector/JS/WebJS；每段后对 List 每项或标量 String 应用 replacement。最终 String 按换行拆分，最后才按 redirectUrl 绝对化、过滤空结果并按首次出现顺序去重；不做 HTML4 unescape、不回退 baseUrl。无 context static path 和 initial-payload 快捷分支保持独立，collection-root getElements 不调用 makeUpRule/replacement。新增5项 dispatcher 测试源码（累计75项），未运行 Gradle/单测/CI。
+
+## 2026-12-12 第二阶段 AnalyzeUrl decompression integration audit（0996）
+
+- **上游合同：** `DecompressInterceptor` 仅在无显式 `Accept-Encoding` 且无 `Range` 时协商 `gzip, deflate, br`；`decompressResponse` 使用 `response.promisesBody()` 与 `ResponseBody.EMPTY` 门禁；gzip/raw-deflate/Brotli 解压后移除 `Content-Encoding`/`Content-Length`，保留 `Content-Type`。显式 `Accept-Encoding` 或 Range 不接管解压，原压缩 bytes 与 headers 保留。
+- **生产复核/修正：** 当前 `LegadoDecompressInterceptor` 与上游顺序一致；将手写 HEAD/1xx/204/304 条件替换为同一 OkHttp 5.4.0 `response.promisesBody()`，并增加 `ResponseBody.EMPTY` 检查，覆盖上游 no-body 语义。Brotli decoder 依赖为 pinned `org.brotli:dec:0.1.2`。
+- **回归源码：** 新增显式 `Accept-Encoding` 不解压、Brotli 静态 fixture 解压、解压后 response-size cap 三项测试；既有 gzip 协商/解压/Content-Type/bytes/header、raw-deflate、Range 不协商不解压测试覆盖其余分支。`OkHttpSourceRequestClientTest` 当前54项，未执行。
+- **边界：** 8 MiB `maxResponseBytes` 在解压后 body stream 上限流，仍是项目独立 bounded-memory 防护；透明解压后 `bodyBytes` 保存 entity bytes，Content-Type 保留，Content-Encoding/Length 在解压分支移除。
+- **历史结论 supersede：** 旧 0944 曾记载 pinned upstream 不做自定义 deflate 解压；此说法与固定 SHA 的 `DecompressInterceptor.kt` 不符，已由 0995/0996 更正。0944 的 8 MiB 安全上限结论仍有效，只有 deflate 行为结论被 supersede。
+- **验证边界：** 固定上游源码、OkHttp 5.4.0 与 Brotli 0.1.2 依赖对照，GitHub 修改/回读；未运行 Gradle/单测/CI/APK，未启动/取消 CI，未修改 workflow，未使用服务器；原版 APK/数据只读。
+- **下一步：** 0997 审计解压流异常、charset 解码异常的错误阶段映射，以及取消时 decompressor/response body 的资源关闭边界。
 
 ## 2026-12-12 第二阶段 AnalyzeUrl transparent decompression（0995）
 
@@ -20,16 +30,15 @@
 - **回归源码：** 新增 gzip 协商/解压/bytes/header、raw-deflate 解压，以及 Range 请求不协商/不解压 3 项 transport 测试。Brotli 分支实现已接入但尚无本地 encoder fixture；全部测试未执行。
 - **验证边界：** 固定上游 `DecompressInterceptor.kt` 与 `gradle/libs.versions.toml` 对照；GitHub 提交及回读；未运行 Gradle/单测/CI/APK，未手动启动或取消 CI，未修改 workflow，未使用服务器；原版 APK/数据只读。
 
-## 2026-12-12 第二阶段 AnalyzeUrl text response charset / transparent gzip（0994）
+## 2026-12-12 第二阶段 AnalyzeUrl text response charset fallback（0994）
 
-- **上游合同：** 固定上游 `ResponseBody.text()` 顺序为 remove UTF-8 BOM（`bytes.size > 3`）、HTTP Content-Type charset、`EncodingDetect.getHtmlEncode`、最后 `Charset.forName`；`getHtmlEncode` 先查精确小写 `<head>` 与 `</head>` bytes，未找到完整 pair 才回退大小写不敏感 head regex；`http-equiv` charset substring 原样返回，不 trim、不截断分号后缀；meta parse 异常/无声明时回退 ICU，ICU 空结果再回退 UTF-8。
-- **生产修正：** `LegadoResponseTextDecoder.detectHtmlMetaCharset` 原先直接使用大小写不敏感 regex，且会 trim/strip meta charset suffix；现按 pinned byte-pair-first / regex-fallback 顺序，并保留 raw charset declaration，让下游 `Charset.forName` 按上游处理非法名称。HTTP header charset 仍优先，UrlOption.charset 不参与响应解码。
-- **Android 默认接线：** `BadcatSourceHttpGatewayFactory` 默认创建 `OkHttpSourceRequestClient` 时注入仓库内固定上游 ICU4J `CharsetDetector`，确保无 HTTP charset、无 HTML meta 时真正执行 ICU fallback；此前仅存在可注入参数但默认 Gateway 未传 detector。
-- **回归源码：** 新增 `exactLowercaseHeadBytePairTakesPrecedenceOverEarlierMixedCaseHead` 与 `httpEquivMetaCharsetDeclarationIsPassedToCharsetForNameWithoutSanitizing`；当前 `LegadoResponseTextDecoderTest` 11项（另有主线已有 meta/ICU/case-insensitive/blank-detector 测试），未执行。
-- **透明解压：** 固定上游与本地均使用 OkHttp 5.4.0；BridgeInterceptor 在 body 读取前处理 gzip，`readResponse.bodyBytes` 因而保存解压后的 response-body bytes，而非压缩 wire bytes。新增 `transparentGzipDecodingRetainsTheDecompressedResponseBytes`，当前 `OkHttpSourceRequestClientTest` 48项，验证正文、bytes 与 Content-Encoding 移除，未执行。
-- **安全边界：** 项目既有 8 MiB `maxResponseBytes` 限制作用于 OkHttp 解压后的 body 读取阶段，属于额外 bounded-memory 防护；固定上游 `ResponseBody.bytes()` 无此限制，按 AGENTS 作为独立安全控制保留，不声称与上游完全相同。
-- **验证边界：** 固定上游源码对照、GitHub 修改与回读；未运行 Gradle/单测/CI/APK，未启动/取消 CI，未修改 workflow，未使用服务器；原版 APK/数据只读。
-- **下一步：** 0995 核对响应 charset/ICU 解码异常的错误阶段映射，以及 8 MiB response-body 限制与取消/资源关闭边界。
+- **上游合同：** 固定上游 `ResponseBody.text()` 顺序为 UTF-8 BOM 清理、HTTP Content-Type charset、`EncodingDetect.getHtmlEncode`、`Charset.forName`；`getHtmlEncode` 先查精确小写 `<head>`/`</head>` bytes，未找到完整 pair 才回退大小写不敏感 head regex；`http-equiv` charset 原样返回，不 trim/截断；meta parse 异常或无声明时回退 ICU，ICU 空结果回退 UTF-8。
+- **生产修正：** `LegadoResponseTextDecoder` 恢复 pinned byte-pair-first / regex-fallback 与 raw charset declaration；Android 默认 Gateway 注入固定版本 ICU4J `CharsetDetector`，确保无 header/meta 时执行真实 ICU fallback。`UrlOption.charset` 只用于请求参数编码，不覆盖响应解码。
+- **回归源码：** `LegadoResponseTextDecoderTest` 当前11项，覆盖 HTTP/meta/ICU 优先级、大小写 head fallback、空 ICU fallback、精确小写 head byte 优先与非法 raw charset；未执行。
+- **边界：** `bodyBytes` 保留 OkHttp 解压后的 entity bytes，不被文本解码重写；透明压缩行为由 0995/0996 单独审计。8 MiB response cap 是项目额外资源保护。
+- **验证边界：** 固定上游源码与 ICU 依赖对照、GitHub 回读；未运行 Gradle/单测/CI/APK。
+
+
 
 ## 2026-12-12 第二阶段 AnalyzeUrl final HTTP response status/metadata（0993）
 
@@ -374,9 +383,9 @@
 
 ## 2026-12-12 第二阶段 OkHttp 自动解压与 bounded response 上限审计（0944）
 
-## 2026-12-12 第二阶段 OkHttp 自动解压与 bounded response 上限审计（0944）
+## 2026-12-12 第二阶段 OkHttp 自动解压与 bounded response 上限审计（0944，已由0995 supersede）
 
-- **0944（OkHttp 自动解压与 bounded response 上限审计）：** 固定上游与本地均使用 OkHttp 5.4.0；未显式设置 `Accept-Encoding` 时由 BridgeInterceptor 自动 gzip，并在上层读取 body 前解压、移除 `Content-Encoding/Content-Length`；显式 source `Accept-Encoding` 时沿用 OkHttp 原生透明解压门禁；deflate 不做额外自定义解压。当前本地 `maxResponseBytes=8 MiB` 在解压后的 HTTP body 读取阶段生效，data URI 也有解码上限；固定上游 `ResponseBody.bytes()` 没有此上限。这是项目既有 bounded-transport 内存安全控制，不属于可随上游兼容自动删除的 TLS/代理/Cookie 行为；按 AGENTS 的独立安全控制边界保留并明确记录差异。未改源码、未运行测试/CI。
+- **0944（OkHttp 自动解压与 bounded response 上限审计；部分结论已被0995 supersede）：** 固定上游与本地均使用 OkHttp 5.4.0；未显式设置 `Accept-Encoding` 时由 BridgeInterceptor 自动 gzip，并在上层读取 body 前解压、移除 `Content-Encoding/Content-Length`；显式 source `Accept-Encoding` 时沿用 OkHttp 原生透明解压门禁；旧结论“deflate 不做额外自定义解压”错误，已由固定上游 DecompressInterceptor 确认并在0995/0996纠正。当前本地 `maxResponseBytes=8 MiB` 在解压后的 HTTP body 读取阶段生效，data URI 也有解码上限；固定上游 `ResponseBody.bytes()` 没有此上限。这是项目既有 bounded-transport 内存安全控制，不属于可随上游兼容自动删除的 TLS/代理/Cookie 行为；按 AGENTS 的独立安全控制边界保留并明确记录差异。未改源码、未运行测试/CI。
 - **验证边界：** 仅固定上游源码对照和静态检查；未运行 Gradle/单测/Instrumentation/CI/APK。未修改 workflow、未启动/取消 CI、未使用服务器；原版 APK/数据只读。
 
 ## 2026-12-12 第二阶段 AnalyzeUrl HTTP status/retry/redirect response 元数据审计（0943）
