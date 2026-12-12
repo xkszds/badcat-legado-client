@@ -470,4 +470,39 @@ class LegadoSourceRulePreparerTest {
         assertSame(nestedInstances[0].executionState, nestedInstances[1].executionState)
     }
 
+
+    @Test
+    fun nestedRuleCallbackReusesAnExistingMultiStageStringCacheValue() {
+        val session = LegadoSourceRuleParser.Session()
+        val nestedRule = "@XPath: //a<js>run()</js>"
+        val cachedStages = session.splitSourceRuleCacheString(nestedRule)
+        assertEquals(2, cachedStages.size)
+
+        val seenLists = mutableListOf<List<ParsedLegadoSourceRule>>()
+        val context = object : Context() {
+            override val sourceRuleParserSession = session
+
+            override fun evaluateNestedRule(rule: String, content: Any?): EngineResult<String> {
+                val nestedStages = sourceRuleParserSession.getOrCreateSingleSourceRule(rule)
+                seenLists += nestedStages
+                return EngineResult.Success(nestedStages.joinToString("|") { it.mode.name })
+            }
+        }
+        val outer = session.splitSourceRuleCacheString("{{$nestedRule}}").single()
+
+        repeat(2) {
+            assertIs<EngineResult.Success<PreparedLegadoSourceRule>>(
+                LegadoSourceRulePreparer.prepare(outer, "<a/>", context),
+            )
+        }
+
+        assertEquals(2, seenLists.size)
+        assertSame(cachedStages, seenLists[0])
+        assertSame(seenLists[0], seenLists[1])
+        assertEquals(
+            listOf(LegadoRuleMode.XPATH, LegadoRuleMode.JS),
+            seenLists[0].map { it.mode },
+        )
+    }
+
 }
