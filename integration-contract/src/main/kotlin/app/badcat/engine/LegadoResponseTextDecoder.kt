@@ -38,44 +38,44 @@ internal object LegadoResponseTextDecoder {
 
     private fun detectHtmlMetaCharset(bytes: ByteArray): String? {
         return try {
-        // Pinned EncodingDetect first searches exact lowercase byte tags. Only if
-        // that pair is absent does it use the case-insensitive String regex.
-        val start = indexOfBytes(bytes, headOpenBytes)
-        val exactHead = if (start >= 0) {
-            val end = indexOfBytes(bytes, headCloseBytes, start + headOpenBytes.size)
-            if (end >= 0) {
-                String(
-                    bytes,
-                    start,
-                    end + headCloseBytes.size - start,
-                    StandardCharsets.UTF_8,
-                )
+            // Pinned EncodingDetect first searches exact lowercase byte tags. Only if
+            // that pair is absent does it use the case-insensitive String regex.
+            val start = indexOfBytes(bytes, headOpenBytes)
+            val exactHead = if (start >= 0) {
+                val end = indexOfBytes(bytes, headCloseBytes, start + headOpenBytes.size)
+                if (end >= 0) {
+                    String(
+                        bytes,
+                        start,
+                        end + headCloseBytes.size - start,
+                        StandardCharsets.UTF_8,
+                    )
+                } else {
+                    null
+                }
             } else {
                 null
             }
-        } else {
-            null
-        }
-        val head = exactHead ?: headTagRegex.find(String(bytes, StandardCharsets.UTF_8))?.value
-            ?: return null
-        val metaTags = Jsoup.parseBodyFragment(head).getElementsByTag("meta")
-        for (meta in metaTags) {
-            val direct = meta.attr("charset")
-            if (direct.isNotEmpty()) return direct
-            if (meta.attr("http-equiv").equals("content-type", ignoreCase = true)) {
-                val content = meta.attr("content")
-                val marker = content.indexOf("charset=", ignoreCase = true)
-                val declared = if (marker >= 0) {
-                    content.substring(marker + "charset=".length)
-                } else {
-                    content.substringAfter(";")
+            val head = exactHead ?: headTagRegex.find(String(bytes, StandardCharsets.UTF_8))?.value
+                ?: return null
+            val metaTags = Jsoup.parseBodyFragment(head).getElementsByTag("meta")
+            for (meta in metaTags) {
+                val direct = meta.attr("charset")
+                if (direct.isNotEmpty()) return direct
+                if (meta.attr("http-equiv").equals("content-type", ignoreCase = true)) {
+                    val content = meta.attr("content")
+                    val marker = content.indexOf("charset=", ignoreCase = true)
+                    val declared = if (marker >= 0) {
+                        content.substring(marker + "charset=".length)
+                    } else {
+                        content.substringAfter(";")
+                    }
+                    // Upstream returns the raw declaration. Do not trim or strip
+                    // suffixes: Charset.forName() downstream owns invalid-name errors.
+                    if (declared.isNotEmpty()) return declared
                 }
-                // Upstream returns the raw declaration. Do not trim or strip
-                // suffixes: Charset.forName() downstream owns invalid-name errors.
-                if (declared.isNotEmpty()) return declared
             }
-        }
-        null
+            null
         } catch (_: Exception) {
             // EncodingDetect catches parser/byte-scan errors and falls back to ICU.
             null
