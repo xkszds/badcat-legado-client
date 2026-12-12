@@ -35,4 +35,4 @@
 
 ## 下一步
 
-先处理第二阶段当前真实编译阻塞：Run #345 的 dispatcher 重复声明清理后，自动 push Actions 又在 LegadoRuleExpressionDispatcher.kt 839–858 行报告语法/类型错误；先核对并修复当前 main 的这一阻塞，再继续第二阶段剩余 AnalyzeRule/AnalyzeUrl 闭环。后续写入前必须考虑 push 自动触发 Actions；不得擅自 dispatch/cancel。
+静态复核提交 3fd67f2 的 dispatcher 分支修复与相邻函数，再继续第二阶段剩余 AnalyzeRule/AnalyzeUrl 闭环。该修复尚未验证；不得将源码回读称为编译/测试通过。后续写入使用 [skip ci]，不得擅自 dispatch/cancel CI。

@@ -53,8 +53,8 @@
 - **1018（WebJS getStringList Gson decode）：** `GSON.fromJsonArray<String>` coerces number/boolean primitives, rejects null items and complex items; non-array/malformed/decode failure falls back to raw string. Local null item now triggers raw fallback instead of emitting a `"null"` URL. Final URL list keeps toString→redirect-relative absolute→empty filter→first-seen dedup. Added1 dispatcher test; 96项，未执行。
 - **1017（scalar URL replacement/unescape order）：** Nested `getString` defaults `isUrl=false, unescape=true`; outer SourceRule replacement runs after mode evaluation, then outer final HTML4 unescape, then blank→baseUrl fallback or redirect-relative URL resolution. Current preparer/dispatcher/URL adapter match; added1 ordering regression; dispatcher95 tests,未执行。
 
-## 下一步（1041）
-**1041（第二阶段 AnalyzeUrl：`headerMapF` 与 `proxy` 的提取时序/精确键名审计）：** 继续只读对照固定上游 `AnalyzeUrl.init()`，核实 override map 中精确小写 `proxy` 的提取、删除与 URL-option `proxy` header 的区别，并检查当前 request factory 是否只从 source headers 提取 proxy。仅记录第二阶段请求模型可表达的差异；任何需要改动 Rhino bridge 或 login-session 注入的部分仍留第三阶段。
+## 下一步（第二阶段编译修复复核）
+提交 3fd67f2 已为 evaluateSourceRuleElements 的 DEFAULT/XPATH/JSON when 分支补上代码块边界；该修复尚未验证。下一步静态复核该分支返回类型、相邻花括号和现有组合规则测试，再继续第二阶段剩余 AnalyzeRule/AnalyzeUrl 差异。不得手动 dispatch/cancel CI。
 
 ## 第三类范围与作用
 
