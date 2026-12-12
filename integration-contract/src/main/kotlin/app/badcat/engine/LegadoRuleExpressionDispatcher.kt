@@ -403,10 +403,11 @@ object LegadoRuleExpressionDispatcher {
                         // A suffix-only segment mutates the previous pipeline value;
                         // upstream skips selector execution when replacement is present.
                         EngineResult.Success(
-                            if (prepared.replacement.replaceRegex?.isNotEmpty() == true) {
-                                current?.toString().orEmpty()
-                            } else {
-                                ""
+                            when {
+                                prepared.replacement.replaceRegex?.isNotEmpty() == true ->
+                                    current?.toString().orEmpty()
+                                prepared.mode == LegadoRuleMode.JSON -> null
+                                else -> ""
                             },
                         )
                     } else {
