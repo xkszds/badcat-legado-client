@@ -186,7 +186,7 @@ object LegadoRuleExpressionDispatcher {
                 parsed = segment,
                 content = current,
                 context = context,
-                putContent = document.body,
+                putContent = originalContent,
                 contentIsJson = contentIsJson,
             )) {
                 is EngineResult.Failure -> return result
