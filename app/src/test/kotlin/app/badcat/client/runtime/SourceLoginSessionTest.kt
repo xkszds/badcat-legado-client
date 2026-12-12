@@ -47,6 +47,29 @@ class SourceLoginSessionTest {
     }
 
     @Test
+    fun explicitHeaderMapOverrideDoesNotReinjectSavedLoginHeaders() = runBlocking {
+        val store = InMemorySourceLoginSessionStore
+        val source = "header-override-source"
+        store.clearSource(source)
+        RhinoSourceLoginExtensions(source, store)
+            .putLoginHeader("""{"Authorization":"Bearer saved"}""")
+        val delegate = RecordingClient()
+        val client = SourceLoginSessionRequestClient(delegate, store)
+
+        client.execute(
+            SourceHttpRequest(
+                sourceId = source,
+                url = "https://example.test/book",
+                headers = mapOf("X-Explicit" to "only"),
+                bypassLoginHeaders = true,
+            ),
+        )
+
+        assertEquals(mapOf("X-Explicit" to "only"), requireNotNull(delegate.lastRequest).headers)
+        store.clearSource(source)
+    }
+
+    @Test
     fun loginInfoAndHeaderCanBeReadBySeparateRhinoBridgeInstances() {
         val store = InMemorySourceLoginSessionStore
         RhinoSourceLoginExtensions("source-A", store).apply {
