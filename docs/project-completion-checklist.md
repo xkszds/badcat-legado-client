@@ -3452,3 +3452,12 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 - **提交：** 生产 `2ce9210a026bc8b9162f2200456e53126e9c617d`、`b1c71e3454e88d3835be8b5e55583371c88d72bd`、`f13d9e1681a3111e91139dbba21ba77ba93e45ff`；测试 `ba0e608c04411df190504f3a62f93269c21285e9`。
 - **验证边界：** 固定上游源码对照与 GitHub main 回读完成；未运行 Gradle/测试/CI、未构建 APK、未使用服务器、未手动 dispatch/cancel CI；原版 APK 与数据继续只读。dispatcher 历史编译修复仍未验证。
 - **下一步：** 继续第二阶段 AnalyzeRule / AnalyzeUrl 剩余原生值跨 selector 边界及请求执行语义审计；不重复已覆盖的 1047。
+
+## 2026-12-13 — Task 1048：AnalyzeRule JS→XPath 原生 payload 传递
+
+- **固定上游合同：** `AnalyzeByXPath.parse(doc: Any)` 对 `JXNode`（元素节点保留原节点）、Jsoup `Document`、`Element`、`Elements` 分别处理，其他对象才按 `toString()` 解析。
+- **差异与修复：** 本地 context-enabled scalar/list SourceRule dispatcher 此前把中间 payload 转成 `current.toString()` 写入 `SourceDocument.body`，再调用仅接受文本的 XPath 入口；JS 返回的原生 JXNode 因此失去节点上下文。现新增 payload-aware XPath scalar/list API，完整链路将当前 payload 直接传递；scalar 保留上游 `&&/||`，list 保留节点 `asString()` 语义。
+- **回归源码：** 新增 JS→JXNode→XPath scalar 与 list 两条完整 SourceRule 链测试。
+- **提交：** 生产 `6631e36ab37f6021e92f55fa16ad79f798ea6e14`、`3a76d2da772670b75f65ed840d0ddb8c7bb49b37`；测试 `d6dc628ece6f85264b5ebc7cd79aa1ed38c6f7cf`、`ecefb5a3687b169e763c039966062867c52e3ef8`。
+- **验证边界：** 固定上游源码对照与 GitHub main 回读完成；未运行 Gradle/测试/CI、未构建 APK、未使用服务器、未手动 dispatch/cancel CI；原版 APK/数据继续只读。此前 dispatcher 编译修复仍未验证。
+- **下一步：** 继续核对 JS 原生值进入默认 CSS SourceRule 的上下文保持，以及 AnalyzeUrl 余下执行边界；不重复 1047/1048。
