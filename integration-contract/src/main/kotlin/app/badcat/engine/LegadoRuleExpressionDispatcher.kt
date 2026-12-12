@@ -834,7 +834,7 @@ object LegadoRuleExpressionDispatcher {
             LegadoRuleMode.REGEX -> unsupportedSourceRule(
                 "Regex getElements returns capture-group rows; the string collection adapter cannot flatten that shape",
             )
-            LegadoRuleMode.DEFAULT, LegadoRuleMode.XPATH, LegadoRuleMode.JSON ->
+            LegadoRuleMode.DEFAULT, LegadoRuleMode.XPATH, LegadoRuleMode.JSON -> {
                 val (outerCss, selectorRule) = splitOuterExplicitCss(root.rawRule)
                 evaluateCombined(
                     selectorRule,
@@ -856,6 +856,7 @@ object LegadoRuleExpressionDispatcher {
                         }
                     }
                 }
+            }
         }
     }
 
