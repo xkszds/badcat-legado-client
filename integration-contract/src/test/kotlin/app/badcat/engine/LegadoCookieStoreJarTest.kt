@@ -30,6 +30,14 @@ class LegadoCookieStoreJarTest {
     }
 
     @Test
+    fun preservesUpstreamEmptyCookieNameAndDropsEmptyValue() {
+        assertEquals(
+            "=value",
+            mergeLegadoCookieHeaders("=value; ignored=", null),
+        )
+    }
+
+    @Test
     fun nullLiteralIsRetainedLikeUpstreamCookieStore() {
         assertEquals(
             "sid=null",
