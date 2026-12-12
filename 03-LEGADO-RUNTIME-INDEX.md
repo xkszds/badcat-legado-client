@@ -18,12 +18,15 @@
 
 ## 历史记录
 
-- 第三类登记范围：0001–0960。
+- 第三类登记范围：0001–0961。
 - 历史记录混合包含 Actions 运行、代码提交、测试和审计任务；纳入序号不是 Actions 次数，也不是通过数量。已取消的 Actions 运行不列入必读摘要。
 - 原四册逐条历史文件已删除，当前只保留简表；Git 历史仍保留删除前版本。
 - 历史结论不能替代当前代码和当前验证结果。需要追查某次具体运行时，直接查 GitHub Actions 原始记录或仓库提交历史。
 
 ## 当前总状态
+
+- **0961（AnalyzeRule `isRegex` 生命周期与解析器状态审计）：** 固定上游 `AnalyzeRule` 的 `isRegex` 是实例级可变字段，初始为 false；`splitSourceRule(allInOne=true)` 遇到首字符 `:` 时将其置 true，后续同一实例的 `splitSourceRule` 即使 `allInOne=false` 也继续以 Regex mode 解析。核对整个上游类未发现将其重置为 false 的路径，`setContent` 也不重置。当前本地 `LegadoSourceRuleParser.splitSourceRule` 仅接受默认 false 的显式布尔值，每次调用无状态；dispatcher/collection pipeline 尚未共享同一 AnalyzeRule parser session，因此存在跨调用 mode 继承差异。此项为固定上游的实例生命周期行为，不是书源字段本身的持久属性；本轮静态审计，无代码修改、未运行测试/CI。
+
 
 - **0960（AnalyzeRule collection-root raw SourceRule semantics correction）：** 对照固定上游 `AnalyzeRule.getElement/getElements` 与 `SourceRule` 构造器，collection-root 只执行 `putRule`，不调用 `makeUpRule`；`@get`、`{{ }}`、`$n`、`##replacement` 保留在构造后的 `SourceRule.rule` 中并原样交给对应 mode。修正 `LegadoCollectionPipelineEvaluator`、`evaluateSourceRuleCollectionStage`、带 context 的 `evaluateSourceRuleElements` 和 `evaluateSourceRuleRegexRows`：移除错误的 parts/suffix fail-closed 门禁，各 mode 改用 `rawRule`；`@put` 仍在 null 检查前执行。新增4项回归测试覆盖 Regex `$1` 字面保留、`##...` 后缀保留及 pipeline/typed-stage/dispatcher 三个入口。测试源码计数：collection pipeline 23、typed collection 7、dispatcher 60；均未运行 Gradle/单测/CI，不能视为通过。
 
