@@ -94,6 +94,9 @@ class RhinoSourceScriptRuntime(
         if (method.equals("GET", true) && body == null) sourceGet(source, baseUrl, url, headers)
         else throw UnsupportedOperationException("java.$method is not connected to the source HTTP transport")
     },
+    private val sourceHttpRequestWithHeaderOverride: suspend (source: BookSource, baseUrl: String, url: String, headers: Map<String, String>) -> SourceHttpResponse = { source, baseUrl, url, headers ->
+        sourceHttpRequest(source, baseUrl, "GET", url, null, headers)
+    },
     private val webViewUserAgent: String = RhinoSafeSourceJavaExtensions.DEFAULT_WEBVIEW_USER_AGENT,
     private val sourceAjaxHostCall: ((source: BookSource, baseUrl: String, urlAndOptions: String, evaluateNested: (script: String, result: String) -> Any?, executeTransport: (request: suspend () -> SourceHttpResponse) -> SourceHttpResponse) -> String)? = null,
     private val onSourceEvaluationLockRequested: (String) -> Unit = {},
@@ -263,6 +266,11 @@ class RhinoSourceScriptRuntime(
                         httpRequest = { method, url, body, headers ->
                             httpBridge.execute {
                                 sourceHttpRequest(source, currentRuleBaseUrl, method, url, body, headers)
+                            }
+                        },
+                        httpRequestWithHeaderOverride = { url, headers ->
+                            httpBridge.execute {
+                                sourceHttpRequestWithHeaderOverride(source, currentRuleBaseUrl, url, headers)
                             }
                         },
                         ruleStringReader = { rule ->
