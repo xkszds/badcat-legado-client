@@ -4,7 +4,7 @@
 
 ## 快速状态摘要（每次先读本节；历史记录按需打开）
 
-- **1029（AnalyzeByJSoup collection `@` 链与 ElementsSingle 特殊头交互）：** 对照固定上游 `AnalyzeByJSoup.getElements` 的递归 `@` 链和 `ElementsSingle.getElementsSingle/findIndexSet`，发现本地 `selectLegadoStep` 对裸 `text`/`class`/`tag`/`id` 特殊头使用 `getOrNull(1).orEmpty()`，将上游直接访问缺失 `rules[1]` 的失败行为静默改成空集合。现改为按上游直接访问第二段参数；`div.book@text` 返回 typed Failure，`a.title@href` 仍是合法标签选择且结果为空。另新增 `div.book.0@a.title || div.book.1@a.title` 回归，覆盖组合分支内索引先于下一 `@` 选择阶段执行。生产提交 d3c2128，测试提交 2e69923；未执行 Gradle/测试/CI。
+- **1029（AnalyzeByJSoup collection `@` 链与 ElementsSingle 特殊头交互）：** 对照固定上游 `AnalyzeByJSoup.getElements` 的递归 `@` 链和 `ElementsSingle.getElementsSingle/findIndexSet`，发现本地 `selectLegadoStep` 对裸 `text`/`class`/`tag`/`id` 特殊头使用 `getOrNull(1).orEmpty()`，将上游直接访问缺失 `rules[1]` 的失败行为静默改成空集合。现改为按上游直接访问第二段参数；`div.book@text` 返回 typed Failure，`a.title@href` 仍是合法标签选择且结果为空。另新增 `div.book.9@a.title || div.book.1@a.title` 回归，覆盖组合分支内索引先于下一 `@` 选择阶段执行。生产提交 d3c2128，测试提交 e9ffa54；未执行 Gradle/测试/CI。
 
 - **1028（AnalyzeByJSoup.getElements `||` selector failure 边界）：** 固定上游 CSS collection `getElements` 对 `||` 仅在前一分支成功但结果为空时继续 fallback；`temp.select`/ElementsSingle 抛出的 selector 解析错误会直接中止，不会被后续分支吞掉。发现共享 RuleCombinationEvaluator 的 result-aware `||` 默认把 Failure 当作可 fallback 分支，导致 CSS collection 错误地允许 malformed/unsupported selector 后继续。现新增 `failOnOrBranchError` 策略参数，CSS typed collection 路径启用 fail-fast；空结果分支仍允许 fallback，其他调用默认行为不变。回归测试覆盖 `div:unsupported-pseudo || div.book` 失败，以及 `div.missing || div.book` 成功 fallback。源码提交 b47eea5、724fb0c，测试提交 8be60a5；未执行 Gradle/测试/CI。
 
@@ -24,8 +24,8 @@
 ## 2026-12-12 第二阶段 AnalyzeByJSoup collection `@` 链与 ElementsSingle 特殊头交互（1029）
 
 - **固定上游合同：** `getElements` 对非 `@CSS:` 规则按组合运算拆分；每个分支再按 `@` 递归调用 `getElements`。单段进入 `ElementsSingle.getElementsSingle/findIndexSet`，索引应用于当前阶段选出的节点，然后才进入下一 `@` 阶段。`class/tag/id/text` 特殊头直接读取 `beforeRule.split('.')[1]`，缺少第二段会抛出异常。
-- **差异与修正：** 本地 `selectLegadoStep` 曾用 `getOrNull(1).orEmpty()` 将裸 `text/class/tag/id` 的上游异常改成空集合。现改为直接访问 `rules[1]`，由外层 typed evaluator 转为 Failure；普通 `href` 仍按标签选择器处理。组合+索引+链 `div.book.0@a.title || div.book.1@a.title` 增加回归。
-- **提交：** 生产代码 `d3c2128`；测试 `2e69923`。此前 0948–0950 索引基础行为、1027 `@` 链、1028 `||` 错误传播保持独立，不重复实现。
+- **差异与修正：** 本地 `selectLegadoStep` 曾用 `getOrNull(1).orEmpty()` 将裸 `text/class/tag/id` 的上游异常改成空集合。现改为直接访问 `rules[1]`，由外层 typed evaluator 转为 Failure；普通 `href` 仍按标签选择器处理。组合+索引+链 `div.book.9@a.title || div.book.1@a.title` 增加回归。
+- **提交：** 生产代码 `d3c2128`；测试 `e9ffa54`。此前 0948–0950 索引基础行为、1027 `@` 链、1028 `||` 错误传播保持独立，不重复实现。
 - **验证边界：** 已对照固定上游 `AnalyzeByJSoup.getElements` 与 `ElementsSingle` 并回读 main；未运行 Gradle/测试/CI/APK，未启动/取消 CI，未修改 workflow，未使用服务器；原版 APK/数据只读。
 - **下一步：** 1030 继续第二阶段 AnalyzeRule / AnalyzeUrl 固定上游差异审计，先确认当前 main 中具体缺口，排除 0948–0950、1027–1029 已覆盖项。
 
