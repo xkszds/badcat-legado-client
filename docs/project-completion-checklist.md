@@ -4,13 +4,21 @@
 
 ## 快速状态摘要（每次先读本节；历史记录按需打开）
 
-- 当前主线：第二阶段 AnalyzeRule / AnalyzeUrl；第三类登记至 0972（0601–0972 共372条）。第一阶段正式验收通过；第二阶段新增源码/测试尚未运行，不能视为通过。
+- 当前主线：第二阶段 AnalyzeRule / AnalyzeUrl；第三类登记至 0973（0601–0973 共373条）。第一阶段正式验收通过；第二阶段新增源码/测试尚未运行，不能视为通过。
 
-- 当前主线：第 2 阶段 AnalyzeRule / AnalyzeUrl；第三类登记至 0972（0601–0972 共 372 条）。0963 对齐 JS/WebJS 双阶段扫描；0964 对齐 stringRuleCache；0965 对齐 nested SourceRule 缓存共用；0966 补齐缓存 SourceRule replacement 字段跨调用持久化；0967 核实 nested cache 同 key 对象身份与16项门槛；0968 补 nested callback 对缓存 SourceRule 对象/多段列表、makeUpRule/putRule 预填缓存的测试；0969 修正 scalar prepare 的 contentIsJson 传递；0970 对齐 nested 原始内容与 replacement 时机；0971 对齐 nested 默认非 URL/HTML4 unescape 与 outer URL/string 解码顺序；0972 补齐 context-enabled outer scalar URL 完整链和 mode-specific getString0。第一阶段正式验收已通过；第二阶段测试源码尚未执行，不能视为通过；生产 Rhino/WebView/BaseSource 仍延后至第三阶段。
+- 当前主线：第 2 阶段 AnalyzeRule / AnalyzeUrl；第三类登记至 0973（0601–0973 共 373 条）。0963 对齐 JS/WebJS 双阶段扫描；0964 对齐 stringRuleCache；0965 对齐 nested SourceRule 缓存共用；0966 补齐缓存 SourceRule replacement 字段跨调用持久化；0967 核实 nested cache 同 key 对象身份与16项门槛；0968 补 nested callback 对缓存 SourceRule 对象/多段列表、makeUpRule/putRule 预填缓存的测试；0969 修正 scalar prepare 的 contentIsJson 传递；0970 对齐 nested 原始内容与 replacement 时机；0971 对齐 nested 默认非 URL/HTML4 unescape 与 outer URL/string 解码顺序；0972 补齐 context-enabled outer scalar URL 完整链和 mode-specific getString0；0973 补齐 context-enabled getStringList(isUrl=true) 多段 SourceRule 链、逐项 replacement 与最终 URL 归一化。第一阶段正式验收已通过；第二阶段测试源码尚未执行，不能视为通过；生产 Rhino/WebView/BaseSource 仍延后至第三阶段。
 
 - 当前主线补充：0971 已核对 nested getString(ruleList) 默认 isUrl=false/unescape=true；nested 结果先自身 HTML4 unescape、保持相对 URL；outer string/URL 再各自完成最终 unescape，outer URL 最后才做 baseUrl/redirectUrl 处理。已修正 KDoc 并新增2项测试源码；未运行 Gradle/单测/CI。
 
 - 当前主线补充：0972 已将 context-enabled outer scalar URL 接入完整 SourceRule 链；Default URL selector 使用 getString0 首项语义，XPath/JSON 保持 getString 合并语义；无 context 的 static URL 路径也按 SourceRule mode 区分首项与合并；nested 仍使用默认非 URL/unescape 行为，outer 最后解码和 URL 归一化。新增4项 dispatcher 测试源码（累计70项），未运行 Gradle/单测/CI。
+
+- 当前主线补充：0973 已将 context-enabled getStringList(isUrl=true) 接入完整多段 SourceRule pipeline，按上游顺序执行 @put、makeUpRule（@get/nested/JS 插值）、selector/JS/WebJS；每段后对 List 每项或标量 String 应用 replacement。最终 String 按换行拆分，最后才按 redirectUrl 绝对化、过滤空结果并按首次出现顺序去重；不做 HTML4 unescape、不回退 baseUrl。无 context static path 和 initial-payload 快捷分支保持独立，collection-root getElements 不调用 makeUpRule/replacement。新增5项 dispatcher 测试源码（累计75项），未运行 Gradle/单测/CI。
+
+## 2026-12-12 第二阶段 getStringList URL full SourceRule chain parity（0973）
+
+- **0973（getStringList(isUrl=true) 完整 SourceRule 链与最终 URL 处理）：** 对照固定上游 `AnalyzeRule.getStringList(ruleList, mContent, isUrl=true)`：普通内容按 cached SourceRule segments 顺序逐段执行；每段先 `@put`，再 `makeUpRule`（`@get`、nested `{{rule}}`、inline JS），随后按 WebJS/JS/JSON/XPath/Default/Regex mode 分派；Default/selector 列表保留列表结果，JS 原生值在无 replacement 时继续以原类型传给后续阶段。每段 replacement 按上游分别作用于 List 的每个 item，或对非 List 标量的 `toString()` 结果整体替换。最终 null 保持 null，String 才按换行拆成列表，List 保留元素；之后才逐项调用 `NetworkUtils.getAbsoluteURL(redirectUrl, value.toString())`，过滤空绝对 URL 并按绝对化后的首次出现顺序去重。此路径不做 HTML4 unescape，也不使用 scalar `baseUrl` fallback。`evaluateSourceRuleUrls` 在有 host context 时接入新完整 pipeline；无 context 静态 selector path 保留；NativeObject/LinkedTreeMap initial-payload 仍走专用快捷分支；collection-root `getElements` 仍独立，不调用 `makeUpRule`/replacement。新增5项 `LegadoRuleExpressionDispatcherTest` 回归源码：多段 @put+CSS list replacement+JS typed pass-through/去重；@get 在 JS 中展开并拆分 String；标量 String replacement 后拆分且不 HTML-unescape；WebJS JSON string-array 与原始 String fallback；context 下空 selector 仍为空列表。测试源码计数 75 项。未运行 Gradle/单测/CI。
+- **验证边界：** 已更新 URL-list dispatcher 与测试源码；仅完成固定上游静态对照和 GitHub 文件回读，未运行 Gradle/单测/CI/APK。未启动/取消 CI，未修改 workflow，未使用服务器；原版 APK/数据只读。
+- **下一步：** 0974 审计固定上游 `getStringList` 的 NativeObject/LinkedTreeMap initial-payload 快捷分支与 context-enabled URL-list dispatcher 边界，包括 first-SourceRule-only、属性/JSON/JS 分派、空值/标量/List 转换、contentIsJson 与 session cache；补充针对性回归测试。保持 collection-root `getElements` 不调用 `makeUpRule`/replacement，不进入 Rhino/BaseSource。
 
 ## 2026-12-12 第二阶段 outer scalar URL full SourceRule chain parity（0972）
 
