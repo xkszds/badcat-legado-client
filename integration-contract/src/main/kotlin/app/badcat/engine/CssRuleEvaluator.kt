@@ -125,7 +125,12 @@ object CssRuleEvaluator {
         }
         if (rule.isEmpty()) return EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "CSS rule is blank")
         return try {
-            RuleCombinationEvaluator.evaluateNestedResult(rule) { part ->
+            RuleCombinationEvaluator.evaluateNestedResult(rule) { rawPart ->
+                val part = if (explicitCss) rawPart else normalizeLegacyRootMarker(
+                    rawPart,
+                    preserveForcedCssMarker = false,
+                )
+                if (part.isEmpty()) return@evaluateNestedResult EngineResult.Success(emptyList())
                 try {
                     val selected: List<Element> = if (explicitCss) {
                         val parsed = parseExpression(part) ?: return@evaluateNestedResult EngineResult.Failure(
@@ -146,6 +151,10 @@ object CssRuleEvaluator {
                         )
                         var current: List<Element> = listOf(root)
                         for (step in selectorSteps) {
+                            if (step.isEmpty()) {
+                                current = emptyList()
+                                break
+                            }
                             val indexedRule = LegadoElementIndex.parse(step)
                             val selector = indexedRule?.selector ?: step
                             val matched = current.flatMap { parent -> selectLegadoStep(parent, selector) }
@@ -189,8 +198,14 @@ object CssRuleEvaluator {
      * selector-mode marker, not a JavaScript prefix. Keep explicit parser
      * directives and the forced-CSS @@ form untouched.
      */
-    private fun normalizeLegacyRootMarker(rule: String): String {
-        val reserved = listOf("@@", "@css:", "@xpath:", "@json:", "@jsonpath:", "@regex:", "@js:")
+    private fun normalizeLegacyRootMarker(
+        rule: String,
+        preserveForcedCssMarker: Boolean = true,
+    ): String {
+        val reserved = buildList {
+            if (preserveForcedCssMarker) add("@@")
+            addAll(listOf("@css:", "@xpath:", "@json:", "@jsonpath:", "@regex:", "@js:"))
+        }
         val rootAttributeSuffix = rule.removePrefix("@").trim().let { suffix ->
             suffix.matches(Regex("[A-Za-z_:][A-Za-z0-9_.:-]*")) ||
                 (suffix.startsWith("attr(", ignoreCase = true) && suffix.endsWith(")"))
@@ -215,17 +230,22 @@ object CssRuleEvaluator {
         sourceRuleSemantics: Boolean,
         explicitCss: Boolean,
     ): EngineResult<List<String>> {
-        val chain = splitRuleChain(expression)
+        val branchExpression = if (explicitCss) expression else normalizeLegacyRootMarker(
+            expression,
+            preserveForcedCssMarker = false,
+        )
+        if (branchExpression.isEmpty()) return EngineResult.Success(emptyList())
+        val chain = splitRuleChain(branchExpression)
         if (allowChainedSelectors && chain.size >= 2 && chain.first().isNotBlank()) {
-            return evaluateChained(document, chain, expression, resolveUrls)
+            return evaluateChained(document, chain, branchExpression, resolveUrls)
         }
 
-        val parsed = parseExpression(expression)
+        val parsed = parseExpression(branchExpression)
             ?: return EngineResult.Failure(
                 EngineErrorCode.UNSUPPORTED_RULE,
                 "Unsupported CSS rule expression: $expression",
             )
-        if (sourceRuleSemantics && findSuffixMarker(expression) < 0) {
+        if (sourceRuleSemantics && findSuffixMarker(branchExpression) < 0) {
             return if (explicitCss) {
                 EngineResult.Failure(
                     EngineErrorCode.UNSUPPORTED_RULE,
@@ -294,6 +314,10 @@ object CssRuleEvaluator {
         val root = Jsoup.parse(document.body, document.url)
         var elements: List<Element> = listOf(root)
         for (step in parts.dropLast(1)) {
+            if (step.isEmpty()) {
+                elements = emptyList()
+                break
+            }
             val indexRule = LegadoElementIndex.parse(step)
             val selector = indexRule?.selector ?: step
             elements = elements.flatMap { parent ->
@@ -302,6 +326,7 @@ object CssRuleEvaluator {
             }
             if (elements.isEmpty()) break
         }
+        if (parts.last().isEmpty()) return EngineResult.Success(emptyList())
         val (mode, attribute) = parseValueMode(parts.last())
             ?: throw IllegalArgumentException("Unsupported CSS value suffix: ${parts.last()}")
         val values = when (mode) {
