@@ -183,19 +183,29 @@ class SourceRequestFactoryTest {
     }
 
     @Test
-    fun rejectsUnsupportedRequestCharsetBeforeTransport() {
-        val result = SourceRequestFactory.create(
+    fun rejectsUnsupportedRequestCharsetBeforeTransportForTextAndTypePaths() {
+        val textResult = SourceRequestFactory.create(
             source(),
             LegadoResolvedUrl(
                 url = "https://reader.example/",
                 charset = "not-a-real-charset",
             ),
         )
-
-        assertEquals(
-            EngineErrorCode.INVALID_SOURCE,
-            assertIs<EngineResult.Failure>(result).code,
+        val typeResult = SourceRequestFactory.create(
+            source(),
+            LegadoResolvedUrl(
+                url = "https://reader.example/image",
+                charset = "not-a-real-charset",
+                type = "image",
+            ),
         )
+
+        listOf(textResult, typeResult).forEach { result ->
+            assertEquals(
+                EngineErrorCode.INVALID_SOURCE,
+                assertIs<EngineResult.Failure>(result).code,
+            )
+        }
     }
 
     @Test
