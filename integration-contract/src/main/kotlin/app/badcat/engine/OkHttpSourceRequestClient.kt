@@ -12,9 +12,11 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.Response
+import okhttp3.ResponseBody
 import okhttp3.Credentials
 import okhttp3.Interceptor
 import okhttp3.ResponseBody.Companion.asResponseBody
+import okhttp3.internal.http.promisesBody
 import okio.buffer
 import okio.source
 import org.brotli.dec.BrotliInputStream
@@ -518,12 +520,11 @@ private object LegadoDecompressInterceptor : Interceptor {
             original
         }
         val response = chain.proceed(request)
-        if (!transparent || request.method.equals("HEAD", ignoreCase = true) ||
-            response.code in 100..199 || response.code == 204 || response.code == 304
-        ) {
-            return response
-        }
+        // Use OkHttp's same promisesBody predicate as the pinned upstream
+        // interceptor, including unusual no-body status/header combinations.
+        if (!transparent || !response.promisesBody()) return response
         val body = response.body ?: return response
+        if (body == ResponseBody.EMPTY) return response
         val decompressedSource = try {
             when (response.header("Content-Encoding")?.lowercase()) {
                 "gzip" -> GZIPInputStream(body.byteStream()).source().buffer()
