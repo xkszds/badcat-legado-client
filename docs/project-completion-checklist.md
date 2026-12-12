@@ -4,6 +4,8 @@
 
 ## 快速状态摘要（每次先读本节；历史记录按需打开）
 
+- **1033（AnalyzeUrl UrlOption Gson 字段直读与空白值）：** 固定上游先用 `GSONStrict/GSON` 反射反序列化 `UrlOption`，JSON 字段不会调用类中的 setter；`StringJsonDeserializer` 保留空字符串和空白字符串。此前本地解析器用 `isNotBlank` 把 `type/charset/origin/js/bodyJs` 等值清空、trim `dnsIp/resolveIp`，并把空白 body 转成 null；请求工厂还用 `type.isNullOrBlank()` 拒绝空白 `type` 的 data URI。现按上游保留 Gson 直读值，只有 `type == null` 才关闭 type 模式，data URI 同样只检查 null；新增/修正 resolver 与 factory 回归，覆盖空白 type、data URI、charset、origin、JS、bodyJs、dnsIp 与 body。生产提交 `2b70703b7564e9521b124488bba42c479fcfc55e`、`a9de0db35a7578460488dfc2569f4816a11e2cf6`；测试提交 `db0476c54e1cb48599dfab331b9342da0d980d15`、`20f6b085cd0c37f14461a50bc7132f698825abef`、`f23494a39f558087663baee9223f488f07206c9b`。静态对照与源码回读已完成；未运行 Gradle/测试/CI，不视为验证通过。
+
 - **1032（AnalyzeUrl URL-option 嵌套 header Map 顺序）：** 固定上游 `GSON` 的 `MapDeserializerDoubleAsIntFix` 使用 `LinkedTreeMap`，其遍历顺序保留 JSON 属性插入顺序；本地 `LegadoUrlResolver` 此前用 `TreeMap` 对嵌套 header 对象按键名排序，改变 `AnalyzeUrl.init()` 最终写入 header 的字符串值。现改为 `LinkedHashMap`，并将回归期望从排序结果 `{enabled=true, token=abc}` 修正为上游插入顺序 `{token=abc, enabled=true}`。生产提交 `3df3b057a405bba2d17a95612c5a77527202d81b`；测试提交 `d928bc544940ba8c737866cf9d8f3b2598c7e1ea`。静态对照并回读已完成；未运行 Gradle/测试/CI，不视为验证通过。
 
 - **1031（AnalyzeByJSoup scalar 后缀按字面属性名提取）：** 固定上游 `AnalyzeByJSoup.getResultLast` 仅对 `text`、`textNodes`、`ownText`、`html`、`all` 使用专门分支；其余所有后缀均直接调用 `element.attr(lastRule)`。本地此前把 `@tag` 当标签名提取、把 `@attr(name)` 解包成属性名，均偏离上游。现统一为未知后缀按完整字面属性名读取；`@href/@src` 在 AnalyzeRule 路径保持原始属性值（`resolveUrls=false`），集合选择器链中的 `tag.name` 语法不变。同步移除 TOC/书籍详情/搜索/正文适配器对 `@href/@src` 的 `@attr(...)` 重写，并将默认属性后缀改为 `@name`。回归覆盖 `@tag`、`@attr(data-id)`、根元素属性、搜索字段与 TOC URL。生产提交 `2c74ac6`、`8eb1808`、`f296d48`、`b9d5714`、`fc0604d`、`b72e709`、`43d5f5a`、`417baef`、`2a576df`、`05882e0`、`38a780f`、`5a79816`；测试提交 `a81d789`、`ff50a87`、`48f9749`、`998fca7`、`4bf2d88`、`8c8ecd5`。未执行 Gradle/测试/CI；本条纠正并取代旧记录中将 `@tag`/`@attr(...)` 视作特殊标量提取器的本地扩展说明。
@@ -181,7 +183,7 @@
 - **固定上游合同：** pinned AnalyzeRule 先由外层 SourceRule 确定一次 mode，再把该 SourceRule 的表达式交给 CSS/XPath/JSON 对应引擎；`&&`、`||`、`%%` 的内层 branch 是同一引擎的表达式，不会重新按 branch 首字符推断 SourceRule mode。AnalyzeByXPath 的 inner branch 也不会把 `@XPath:` 再当作新的 SourceRule mode declaration。
 - **发现的真实 Phase 2 缺口：** `resolveStaticSourceRuleLeaf()` 对每个组合 branch 再调用 `parseSingle()`，导致默认 CSS SourceRule 中以 `/` 或 `# 项目完成情况与剩余工作清单
 
-更新时间：2026-12-12（UTC+8）
+更新时间：2026-12-13（UTC+8）
 
 ## 快速状态摘要（每次先读本节；历史记录按需打开）
 
@@ -3279,3 +3281,12 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 - **差异与修正：** 本地 `LegadoUrlResolver.legadoUrlOptionValue` 曾用 `TreeMap` 排序嵌套对象键，偏离固定上游。现改用 `LinkedHashMap` 保留 JSON 输入顺序；同步修正已有测试对 `{token=abc, enabled=true}` 的期望。
 - **提交：** 生产 `3df3b057a405bba2d17a95612c5a77527202d81b`；测试 `d928bc544940ba8c737866cf9d8f3b2598c7e1ea`。
 - **验证边界：** 已对照固定上游 `GsonExtensions.MapDeserializerDoubleAsIntFix` 与 `AnalyzeUrl.UrlOption.getHeaderMap/init` 并回读 main；未运行 Gradle/测试/CI/APK，未启动/取消 CI，未修改 workflow，未使用服务器；原版 APK/数据只读。
+
+
+## 2026-12-13 第二阶段 AnalyzeUrl UrlOption Gson 字段直读与空白值（1033）
+
+- **固定上游合同：** `AnalyzeUrl.analyzeUrl()` 通过 `GSONStrict.fromJsonObject<UrlOption>`（失败再用 `GSON`）直接反射填充私有字段，不调用 `UrlOption.setType/setCharset/setDnsIp/setJs/setBodyJs` 等 setter。固定上游 `StringJsonDeserializer` 对 JSON primitive 原样返回字符串，因此 `""` 与 `" "` 不会自动归一化；`getStrResponseAwait()` 以 `type != null` 选择二进制分支，data URI 解码本身不要求 type 非空白，只要求 URL 命中 data URI 规则。
+- **差异与修正：** 本地此前把多个字段按 setter 语义用 `isNotBlank` 清空、trim `dnsIp/resolveIp`，并将空白 body 转 null；工厂又以 `type.isNullOrBlank()` 阻断 data URI。现保留 Gson 直读字段值、只用 `type == null` 关闭 type 分支，并同步修正 data URI gate；空 charset 仍按上游默认编码，纯空格 charset 保持非法。
+- **回归源码：** resolver 测试覆盖空/空白 charset、origin、js、bodyJs、type、dnsIp 与 body；factory 测试覆盖空白 type 的 data URI 与 HEAD→GET 语义。
+- **提交：** 生产 `2b70703b7564e9521b124488bba42c479fcfc55e`、`a9de0db35a7578460488dfc2569f4816a11e2cf6`；测试 `db0476c54e1cb48599dfab331b9342da0d980d15`、`20f6b085cd0c37f14461a50bc7132f698825abef`、`f23494a39f558087663baee9223f488f07206c9b`。
+- **验证边界：** 固定上游源码对照与 GitHub 回读；未运行 Gradle/测试/CI/APK，未启动/取消 CI，未修改 workflow，未使用服务器；原版 APK/数据只读。
