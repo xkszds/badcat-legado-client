@@ -4,7 +4,7 @@
 
 ## 当前状态
 
-- 第三类登记至1010；当前开发仍处六阶段第2阶段 AnalyzeRule / AnalyzeUrl。1001 已确认 HTTP response body 读取期间具备取消和关闭路径；1002 已核对 XML prolog/bodyJs 分支及 metadata/bodyBytes 保留；1003 补齐普通文本 StrResponse.callTime；1004 补齐 isTest 普通文本异常响应与负 callTime 映射；1005 修正 AnalyzeRule 组合 branch 重新推断 selector mode 的上游差异；1006 对齐外层 `@CSS:` 前缀在 scalar/collection/typed object getElements 的行为；1007 核对 `@@` 强制默认 CSS 模式与组合分支行为，新增 dispatcher 测试源码，82项，未执行；1008 核对 initial-payload `@@` 在 NativeObject/LinkedTreeMap shortcut 中的属性键语义，新增 initial payload 测试源码39项，未执行；1009 修正 JSONPath inner `@Json:` branch 被重复剥前缀，新增 dispatcher 回归，83项，未执行；1010 核对 JSONPath getStringList/getList/getObject 的 null/scalar/List/object 结果形状，新增 adapter 测试8项、dispatcher84项，均未执行。第二阶段新增测试源码尚未执行，不视为通过。
+- 第三类登记至1011；当前开发仍处六阶段第2阶段 AnalyzeRule / AnalyzeUrl。1001 已确认 HTTP response body 读取期间具备取消和关闭路径；1002 已核对 XML prolog/bodyJs 分支及 metadata/bodyBytes 保留；1003 补齐普通文本 StrResponse.callTime；1004 补齐 isTest 普通文本异常响应与负 callTime 映射；1005 修正 AnalyzeRule 组合 branch 重新推断 selector mode 的上游差异；1006 对齐外层 `@CSS:` 前缀在 scalar/collection/typed object getElements 的行为；1007 核对 `@@` 强制默认 CSS 模式与组合分支行为，新增 dispatcher 测试源码，82项，未执行；1008 核对 initial-payload `@@` 在 NativeObject/LinkedTreeMap shortcut 中的属性键语义，新增 initial payload 测试源码39项，未执行；1009 修正 JSONPath inner `@Json:` branch 被重复剥前缀，新增 dispatcher 回归，83项，未执行；1010 核对 JSONPath getStringList/getList/getObject 的 null/scalar/List/object 结果形状，新增 adapter 测试8项、dispatcher84项，均未执行；1011 对齐 innerRule 嵌套 getString 的 &&/||、newline、null/missing fallback 与 %% 非运算符，新增 dispatcher 测试85项，未执行。第二阶段新增测试源码尚未执行，不视为通过。
 
 ## 覆盖范围
 
@@ -18,6 +18,7 @@
 
 ## 重要验证证据
 
+- **1011（AnalyzeByJsonPath innerRule getString）：** nested getString only splits `&&/||`, joins non-empty results by newline, ignores `%%`; null→`"null"`, missing/empty leaves token unresolved and triggers original-rule fallback. Added nested helper and JSON codeMode brace protection; dispatcher85 test sources,未执行；无新增 Actions 验证。
 - **1010（AnalyzeByJsonPath result shapes）：** getStringList wraps scalar/null/object and stringifies List items; getList accepts only List and keeps null until final unwrap; getObject preserves raw result. Current adapter/SourceRule paths match pinned upstream; adapter8/dispatcher84 test sources,未执行；无新增 Actions 验证。
 - **1009（AnalyzeByJsonPath outer-only @Json mode）：** SourceRule 仅外层识别 `@Json:`；inner combination branch 原样交给 JSONPath read。新增 SourceRule 专用 raw-branch scalar/collection/typed pipeline adapter，覆盖显式 `@Json:` 与 `contentIsJson=true` 的 outer JSON mode；dispatcher 测试83项，未执行；无新增 Actions 验证。
 - **1008（initial-payload `@@` shortcut）：** NativeObject outer `@@` forces Default and property lookup before JSON inference; LinkedTreeMap reads the stripped first-rule key directly. Current implementation matches pinned upstream; 2 tests added, initial payload suite 39项，未执行；无新增 Actions 验证。
