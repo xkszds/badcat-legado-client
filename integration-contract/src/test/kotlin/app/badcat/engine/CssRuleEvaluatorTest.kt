@@ -327,11 +327,11 @@ class CssRuleEvaluatorTest {
     fun collectionAtChainAppliesElementsSingleIndexBeforeNestedSelectorAndOrFallback() {
         val result = CssRuleEvaluator.evaluateElementNodes(
             document,
-            "div.book.0@a.title || div.book.1@a.title",
+            "div.book.9@a.title || div.book.1@a.title",
         )
         val selected = assertIs<EngineResult.Success<List<org.jsoup.nodes.Element>>>(result).value
         assertEquals(1, selected.size)
-        assertEquals("Alpha Novel", selected.single().text())
+        assertEquals("Beta Novel", selected.single().text())
     }
 
     @Test
