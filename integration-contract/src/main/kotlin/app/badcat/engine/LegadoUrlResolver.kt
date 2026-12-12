@@ -267,10 +267,17 @@ object LegadoUrlResolver {
             objectValue.entrySet().forEach { (name, headerValue) ->
                 // Upstream UrlOption.getHeaderMap() stringifies each Map value,
                 // including null, before inserting it into AnalyzeUrl.headerMap.
-                require(headerValue.isJsonPrimitive || headerValue.isJsonNull) {
-                    "Header values must be scalar"
-                }
-                put(name, if (headerValue.isJsonNull) "null" else headerValue.asString)
+                // Upstream UrlOption.getHeaderMap() keeps arbitrary Map values;
+                // AnalyzeUrl.init() converts every value with toString(). Preserve
+                // that contract for nested JSON objects/arrays as compact JSON text.
+                put(
+                    name,
+                    when {
+                        headerValue.isJsonNull -> "null"
+                        headerValue.isJsonPrimitive -> headerValue.asString
+                        else -> headerValue.toString()
+                    },
+                )
             }
         }
     }
