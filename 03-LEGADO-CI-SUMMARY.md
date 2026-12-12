@@ -19,6 +19,7 @@
 ## 重要验证证据
 
 - **1013（XPath scalar/list operators）：** scalar `getString` 仅分割 `&&/||`；`getStringList/getElements` 额外支持 `%%` 交错。新增 scalar XPath helper，接入 context/static scalar URL；列表路径不变。dispatcher88项测试源码，未执行；无新增 Actions 验证。
+- **1013（XPath scalar getString operators）：** `getString` only splits `&&/||`; `%%` remains a single XPath expression; `getStringList/getElements` keep `%%` interleave. Context/static URL scalar routes use the dedicated helper; URL scalar joins all nodes. Dispatcher88 test sources,未执行；无新增 Actions 验证。
 - **1012（JSON scalar getString operators）：** scalar `getString` only splits `&&/||`; `%%` stays in the JSONPath expression, while `getStringList` keeps interleave. Added scalar helper and routed context/static URL scalar JSON paths; dispatcher87 test sources,未执行；无新增 Actions 验证。
 - **1011（AnalyzeByJsonPath innerRule getString）：** nested getString only splits `&&/||`, joins non-empty results by newline, ignores `%%`; null→`"null"`, missing/empty leaves token unresolved and triggers original-rule fallback. Added nested helper and JSON codeMode brace protection; dispatcher85 test sources,未执行；无新增 Actions 验证。
 - **1010（AnalyzeByJsonPath result shapes）：** getStringList wraps scalar/null/object and stringifies List items; getList accepts only List and keeps null until final unwrap; getObject preserves raw result. Current adapter/SourceRule paths match pinned upstream; adapter8/dispatcher84 test sources,未执行；无新增 Actions 验证。
