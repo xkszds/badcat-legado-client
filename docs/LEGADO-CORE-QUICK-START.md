@@ -198,22 +198,29 @@
 - 先规划再成组修改；每次 update_file 前刷新目标 SHA；普通文档提交使用 [skip ci]。源码/测试存在不等于验证通过。
 - 每次任务结束记录修改、实际验证证据、CI 状态、未解决问题和唯一下一步。
 
+## 历史 Task 信息采用原则（当前 main 优先）
+
+- 历史 Task 只用于找回有价值的需求背景、边界条件、风险和回归案例，不是必须照单全收的待办清单。
+- 对照当前 main 逐项分类：**已覆盖/被当前实现取代** → 以 main 为准，标记已覆盖，不再移植旧实现；**部分覆盖** → 只记尚缺的具体边界；**确实缺失且仍有价值** → 保留为候选任务；**过时、冲突、重复或不再需要** → 不纳入当前待办。
+- 当前 main 优先于旧 Task 文档、旧分支和历史提交。不得为了匹配旧 Task 而降级现有实现、引入第二套路径或把已覆盖项目再次列为缺口。旧实现细节不等于需求。
+- 汇报只列差异：已覆盖、部分覆盖、真正缺失、明确舍弃。只有核实当前代码和测试后，才能称某项已覆盖或缺失。
+
 ## Task 4.27.484 + 0973+ 单主线整合规则
 
 - 两项工作合并为同一个 Legado 核心完成工作流，唯一开发主线为 `main`；不在两种方案、两条分支或两套执行入口之间来回切换。
 - 0973+ 属于第 2 阶段 AnalyzeRule/AnalyzeUrl；Task 4.27.484 属于第 5 阶段批量正文、缓存令牌与持久化。它们共享同一套来源/书籍/章节身份、执行上下文和最终验收链，但按权威六阶段顺序推进，不提前跳阶段。
-- Task 4.27.484 的历史实现参考提交为 `e66a5414be44ba2020421e438d55af721caee651`，涉及 descriptor revision、source/book epochs、cache owner metadata、精确 owner invalidation、跨 cache/runtime 清理 fan-out 与清理重试。历史 Android debug CI 在 app unit-suite 步骤失败，后续专项验证未证明通过，因此该任务仍未验收。
-- 历史分支 `integration/legado-upstream-runtime` 与当前 main 严重分叉（比较结果：该分支相对 main ahead 2087、behind 2537）；禁止整分支合并或切回作为开发基线。仅审查并移植仍需要的独立改动，按当前 main 代码结构重整。
+- Task 4.27.484 的历史实现提交 `e66a5414be44ba2020421e438d55af721caee651` 仅作为历史参考，未验收（历史 Android debug CI 在 app unit-suite 步骤失败，后续专项验证未证明通过）。只提取对当前仍有价值且 main 确实缺失的行为；main 已覆盖或已用更合适方式实现的内容以 main 为准，不重复移植、不保留旧方案。
+- 历史分支 `integration/legado-upstream-runtime` 与当前 main 严重分叉；2026-12-12 实时比较快照为 ahead 3621、behind 2540（数字会随分支变化过期）。禁止整分支合并或切回作为开发基线；仅审查仍有价值且当前确实缺失的独立行为。
 - 统一架构目标：一个公开 SourceRule 执行入口、一个生命周期失效协调器。NativeObject/LinkedTreeMap 仅保留忠实上游快捷语义所需的最小类型适配，不形成第二套规则解析/缓存/错误处理流程。
-- 在第 2 阶段完成 0974 及后续 AnalyzeRule/AnalyzeUrl 后，按阶段顺序完成第 3、4 阶段，再在第 5 阶段把 Task 4.27.484 的缓存所有权与生命周期保护完整落到当前 main；最后对同一搜索→详情→目录→正文链做组合验证。未完成当前 main 移植和授权验证前，不得声称两任务已合并验收。
+- 在第 2 阶段完成 0974 及后续 AnalyzeRule/AnalyzeUrl 后，按阶段顺序完成第 3、4 阶段；第 5 阶段只补当前 main 尚缺且仍有价值的缓存所有权/生命周期能力。最后对同一搜索→详情→目录→正文链做组合验证。不得为了完成旧 Task 而覆盖、降级或重复实现 main 已有能力。
 
 ## Task 4.27.484 + 0973+ 差异审计（2026-12-12）
 
-- **结论：** 任务路线已统一，但代码尚未合并。0973 的 SourceRule URL-list pipeline 已在 main；4.27.484 的章节缓存 owner/lifecycle fencing 仍是待移植能力。两者按第 2 阶段与第 5 阶段顺序推进，不建立第二套执行入口。
+- **结论：** 历史 Task 只提供候选信息，不是待逐条复刻的目标。当前 main 和固定上游行为是判断基准；0973 已覆盖的规则执行行为不从旧 Task 重做。4.27.484 中只有经核对确认 main 未覆盖、仍符合当前架构的能力才保留为后续候选。
 - **main 实况：** `ChapterContentCache` 仍只有按 source/book/chapterUrl 的简单 get/put；`SourceChapterContentService` 在网络前没有 descriptor revision 校验/保存 token，网络和解析各阶段后也没有 stale-source 检查，缓存写入没有 token fence；`FileChapterContentCache` 仅按 sourceId/bookUrl/chapterUrl 的 SHA-256 文件键保存 title/text/next/previous/savedAt，没有 owner metadata、revision 匹配或 source/book 精确 purge。main 未发现 `ChapterContentSaveFence`、`SourceRevisionRegistry` 或 `HostSourceLifecycleCoordinator`。
-- **必须保留的 4.27.484 能力：** 完整 source descriptor revision（固定快照+SHA-256）；请求发起前捕获 per-chapter generation、source epoch、book epoch 与 descriptor revision；缓存命中必须匹配 source/revision/book/chapter index/chapter URL；请求期间 source 被替换/删除时拒绝旧响应和旧缓存写入；章节级、书籍级、来源级失效分别 fence 在途请求；持久化 owner metadata 并按精确 owner 清理；缓存与脚本运行时统一失效扇出；目录变更已提交但清理失败时保留可重试语义。
-- **移植适配差异：** 历史实现把发布/清理接在旧 AtomicFile `FileBookSourceCatalog`；当前 main 的 `FileBookSourceCatalog` 只是 facade，Room `LegadoRoomBookSourceCatalog` 才是唯一实时写入者。revision snapshot 发布、来源/书籍失效及清理重试必须接入 Room 成功提交边界，不能照搬旧 catalog wiring。历史缓存以 chapter index + descriptor revision 作为 owner 元数据，但当前文件名仍按 chapterUrl 摘要；需要明确稳定缓存主键和旧缓存兼容/忽略策略，避免 owner 字段缺失时误删或误命中。
-- **历史实现自身需修正：** `HostSourceLifecycleCoordinator` 历史版本只对注册的 Rhino runtime 调用 `firstOrNull()`，多 runtime 时可能漏清理；新实现应对每个仍存活的 runtime 实例逐一失效，并聚合失败、传播 cancellation。历史 `SourceRevisionRegistry` 对无 `rawJson` 的手工 source 返回“当前有效”，这是未跟踪而非真正验证，必须显式定义可信 descriptor 来源/策略，不能把未知状态伪装成已验证。清理失败后的重试也要覆盖 import/replace、enable/disable、remove 等所有会改变 descriptor 的操作，而不只 remove。
+- **4.27.484 候选能力（需逐项对照，不自动视为缺失）：** 完整 source descriptor revision（固定快照+SHA-256）；请求发起前捕获 per-chapter generation、source epoch、book epoch 与 descriptor revision；缓存命中必须匹配 source/revision/book/chapter index/chapter URL；请求期间 source 被替换/删除时拒绝旧响应和旧缓存写入；章节级、书籍级、来源级失效分别 fence 在途请求；持久化 owner metadata 并按精确 owner 清理；缓存与脚本运行时统一失效扇出；目录变更已提交但清理失败时保留可重试语义。
+- **历史实现与当前架构的差异（仅在确认对应能力确实缺失后才影响实施）：** 历史实现把发布/清理接在旧 AtomicFile `FileBookSourceCatalog`；当前 main 的 `FileBookSourceCatalog` 只是 facade，Room `LegadoRoomBookSourceCatalog` 才是唯一实时写入者。revision snapshot 发布、来源/书籍失效及清理重试必须接入 Room 成功提交边界，不能照搬旧 catalog wiring。历史缓存以 chapter index + descriptor revision 作为 owner 元数据，但当前文件名仍按 chapterUrl 摘要；需要明确稳定缓存主键和旧缓存兼容/忽略策略，避免 owner 字段缺失时误删或误命中。
+- **历史实现自身的风险（仅作为审查提示，不要求复刻该实现）：** `HostSourceLifecycleCoordinator` 历史版本只对注册的 Rhino runtime 调用 `firstOrNull()`，多 runtime 时可能漏清理；新实现应对每个仍存活的 runtime 实例逐一失效，并聚合失败、传播 cancellation。历史 `SourceRevisionRegistry` 对无 `rawJson` 的手工 source 返回“当前有效”，这是未跟踪而非真正验证，必须显式定义可信 descriptor 来源/策略，不能把未知状态伪装成已验证。清理失败后的重试也要覆盖 import/replace、enable/disable、remove 等所有会改变 descriptor 的操作，而不只 remove。
 - **当前比较快照：** GitHub 实时 compare 显示旧分支 `integration/legado-upstream-runtime` 相对 `main` ahead 3621、behind 2540（2026-12-12 本次核查快照；分支继续变化后数字会过期）。禁止整分支合并；只移植逐项审查后的行为与测试。
 - **验证边界：** 本次只读 main、历史提交 diff 与当前接口/实现；没有改产品代码、运行 Gradle/测试/CI、构建 APK 或使用服务器。0973 与 4.27.484 的相关新增测试目前都不能据此认定通过。
 
