@@ -172,4 +172,27 @@ class LegadoRuleExpressionTypedCollectionTest {
         assertIs<Number>(stage.value.first())
     }
 
+
+    @Test
+    fun typedRegexRowsUseOriginalLinkedTreeMapPayload() {
+        val raw = com.google.gson.internal.LinkedTreeMap<String, Any?>().apply {
+            put("line", "Book 12")
+        }
+        val payload = assertIs<EngineResult.Success<LegadoInitialPayload.LinkedTreeMapPayload>>(
+            LegadoInitialPayload.linkedTreeMap(raw),
+        ).value
+        val context = Context()
+        val result = LegadoRuleExpressionDispatcher.evaluateSourceRuleRegexRows(
+            SourceDocument(
+                url = "https://reader.example/search",
+                body = "body-is-not-the-original-map",
+                initialPayload = payload,
+            ),
+            """:Book (\d+)""",
+            context,
+        )
+
+        assertEquals(listOf(listOf("Book 12", "12")), assertIs<EngineResult.Success<List<List<String>>>>(result).value)
+    }
+
 }
