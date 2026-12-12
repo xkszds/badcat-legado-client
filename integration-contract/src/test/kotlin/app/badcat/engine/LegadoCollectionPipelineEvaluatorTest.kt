@@ -619,4 +619,29 @@ class LegadoCollectionPipelineEvaluatorTest {
     }
 
 
+    @Test
+    fun collectionPutUsesUpstreamHashMapIterationOrder() {
+        val context = object : TestContext() {
+            override fun evaluateNestedRule(rule: String, content: Any?): EngineResult<String> {
+                nestedRuleInputs += content
+                return when (rule) {
+                    "seed" -> EngineResult.Success("seed")
+                    "@js:readA" -> EngineResult.Success(variables["a"].orEmpty())
+                    else -> EngineResult.Success("nested:$rule")
+                }
+            }
+        }
+        val result = LegadoCollectionPipelineEvaluator.evaluate(
+            SourceDocument("https://example.test/books", "<main/>"),
+            """@put:{"z":"@js:readA","a":"seed"}<js>null</js>""",
+            context,
+        )
+
+        assertEquals(EngineResult.Success(emptyList()), result)
+        // Upstream SourceRule.putMap is a java.util.HashMap, not insertion-ordered.
+        // "a" is visited before "z" for this two-key fixture, so z sees the value.
+        assertEquals("seed", context.variables["a"])
+        assertEquals("seed", context.variables["z"])
+    }
+
 }
