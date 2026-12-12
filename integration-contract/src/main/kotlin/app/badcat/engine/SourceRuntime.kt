@@ -44,6 +44,11 @@ data class SourceHttpRequest(
     val proxy: LegadoProxyConfig? = null,
     /** Upstream AnalyzeUrl.domain fallback for non-URL source keys (for example TTS sources). */
     val cookieStoreKey: String? = null,
+    /**
+     * Whether BaseSource would add its default User-Agent before AnalyzeUrl applies
+     * URL-option headers. Null is for direct transport callers without source layering.
+     */
+    val injectDefaultUserAgentBeforeHeaders: Boolean? = null,
 )
 
 data class SourceHttpResponse(
