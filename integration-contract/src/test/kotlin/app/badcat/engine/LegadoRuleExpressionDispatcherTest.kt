@@ -740,6 +740,12 @@ class LegadoRuleExpressionDispatcherTest {
             SourceRuleContext(),
         )
         assertIs<EngineResult.Failure>(element)
+
+        val xpathInnerPrefix = LegadoRuleExpressionDispatcher.evaluateSourceRule(
+            document,
+            "@XPath: //missing || @XPath: //a",
+        )
+        assertIs<EngineResult.Failure>(xpathInnerPrefix)
     }
 
     @Test
