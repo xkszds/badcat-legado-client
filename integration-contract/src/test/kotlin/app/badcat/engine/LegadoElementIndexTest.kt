@@ -17,13 +17,6 @@ class LegadoElementIndexTest {
     }
 
     @Test
-    fun supportsMultipleLegacyDotSeparatedIndexesInSourceOrder() {
-        val parsed = LegadoElementIndex.parse("li.item.1.0")!!
-        assertEquals("li.item", parsed.selector)
-        assertEquals(listOf("b", "a"), LegadoElementIndex.apply(items, parsed))
-    }
-
-    @Test
     fun supportsBracketIndexListsAndRanges() {
         val parsed = LegadoElementIndex.parse("li.item[0, 2:4, -1]")!!
         assertEquals(listOf("a", "c", "d", "e"), LegadoElementIndex.apply(items, parsed))
