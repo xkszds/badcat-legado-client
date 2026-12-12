@@ -4,7 +4,7 @@
 
 ## 快速状态摘要（每次先读本节；历史记录按需打开）
 
-- **1031（AnalyzeByJSoup scalar 后缀按字面属性名提取）：** 固定上游 `AnalyzeByJSoup.getResultLast` 仅对 `text`、`textNodes`、`ownText`、`html`、`all` 使用专门分支；其余所有后缀均直接调用 `element.attr(lastRule)`。本地此前把 `@tag` 当标签名提取、把 `@attr(name)` 解包成属性名，均偏离上游。现统一为未知后缀按完整字面属性名读取；`@href/@src` 在 AnalyzeRule 路径保持原始属性值（`resolveUrls=false`），集合选择器链中的 `tag.name` 语法不变。同步移除 TOC/书籍详情/搜索/正文适配器对 `@href/@src` 的 `@attr(...)` 重写，并将默认属性后缀改为 `@name`。回归覆盖 `@tag`、`@attr(data-id)`、根元素属性、搜索字段与 TOC URL。生产提交 `2c74ac6`、`8eb1808`、`f296d48`、`b9d5714`、`fc0604d`、`b72e709`、`43d5f5a`、`417baef`；测试提交 `a81d789`、`ff50a87`、`48f9749`、`998fca7`、`4bf2d88`。未执行 Gradle/测试/CI；本条纠正并取代旧记录中将 `@tag`/`@attr(...)` 视作特殊标量提取器的本地扩展说明。
+- **1031（AnalyzeByJSoup scalar 后缀按字面属性名提取）：** 固定上游 `AnalyzeByJSoup.getResultLast` 仅对 `text`、`textNodes`、`ownText`、`html`、`all` 使用专门分支；其余所有后缀均直接调用 `element.attr(lastRule)`。本地此前把 `@tag` 当标签名提取、把 `@attr(name)` 解包成属性名，均偏离上游。现统一为未知后缀按完整字面属性名读取；`@href/@src` 在 AnalyzeRule 路径保持原始属性值（`resolveUrls=false`），集合选择器链中的 `tag.name` 语法不变。同步移除 TOC/书籍详情/搜索/正文适配器对 `@href/@src` 的 `@attr(...)` 重写，并将默认属性后缀改为 `@name`。回归覆盖 `@tag`、`@attr(data-id)`、根元素属性、搜索字段与 TOC URL。生产提交 `2c74ac6`、`8eb1808`、`f296d48`、`b9d5714`、`fc0604d`、`b72e709`、`43d5f5a`、`417baef`、`2a576df`、`05882e0`；测试提交 `a81d789`、`ff50a87`、`48f9749`、`998fca7`、`4bf2d88`。未执行 Gradle/测试/CI；本条纠正并取代旧记录中将 `@tag`/`@attr(...)` 视作特殊标量提取器的本地扩展说明。
 
 - **1030（AnalyzeByJSoup ElementsSingle 多点号索引语义复核）：** 对照固定上游 `ElementsSingle.findIndexSet` 逐行确认：扫描从规则尾部开始，遇到第一个 `.`/`!` 分隔符即设置 `beforeRule` 并返回；因此 `tag.div.1.0` 只把末尾 `.0` 作为索引，`tag.div.1` 保留给 special-head 解析（`rules[0]`/`rules[1]`），并不会把 `.1.0` 合并为多个索引。本地 `LegadoElementIndex.parse` 的最后分隔符解析与该行为一致，**没有兼容缺口**。本轮曾尝试的多点号索引扩展及两项回归测试已撤回，净变更为零；撤回提交：生产 `5696490`、索引测试 `a4d244b`、CSS 测试 `8b15a32`。未执行 Gradle/测试/CI。
 
