@@ -18,6 +18,8 @@
 
 ## 历史记录
 
+- **1054（AnalyzeUrl method/retry 默认值与旧合同记录复核）：** 对照当前 `main` 的 `LegadoUrlResolver`、`SourceRequestFactory`、`SourceHttpRequest` 与 `OkHttpSourceRequestClient`，确认普通请求仅 POST→POST、HEAD→HEAD、其余方法→GET；binary `type` 请求的 HEAD→GET；`retryCount` 默认 0，显式次数原样传递，transport 仅对可重试的已完成 HTTP 响应（非成功且非 3xx）按次数重试并关闭响应，不额外增加应用层 I/O retry，OkHttp 自带 `retryOnConnectionFailure` 仍启用。**未发现当前源码缺口**；修正 PoC-3 合同映射中仍声称支持额外 method、retry 默认 1，以及误称 `js/bodyJs`、`dnsIp/type` 被静默丢弃的过期条目。仅文档修正；未运行 Gradle/测试/CI，不能视为验证通过。
+
 - **1053（AnalyzeRule Regex 资源限制上游一致性）：** 固定上游 `AnalyzeByRegex.getElement/getElements` 与 `AnalyzeRule.replaceRegex` 不限制输入长度、正则长度、`&&` 阶段数、匹配数、捕获组数、替换输出长度或执行时间。本地 SourceRule 专用入口此前套用 8 MiB、2,000 字符、8 阶段、10,000 匹配、64 捕获组和 250 ms 上限，会拒绝上游可执行的书源。现 `evaluateSourceRuleRows`、`evaluateSourceRuleElementRow` 与 `replaceSourceRule` 按上游直接执行；通用非 SourceRule helper 与净化 URL matcher 仍保留独立限制。新增超限输入/表达式/阶段/匹配/捕获组/替换输出回归源码。**风险：** 恢复上游行为会重新暴露灾难性回溯、长时间占用 CPU 与大结果集内存耗尽风险；这是明确的兼容性取舍。生产提交 `142a56093883f8fae8d771e9417f595dea5f1534`、`17b8301c32ec2bc1748ec86f78b952c13e2fee0a`；测试提交 `20e9aae3b46f3cd038fdd427fccf7d3ac7908705`、`323b7daecac487d425de989cb40e4b18220d51d1`。固定上游源码与 GitHub diff 回读完成；未运行 Gradle/测试/CI，不能视为验证通过。
 
 - **1052（AnalyzeRule Regex 多段无匹配短路）：** 固定上游 `AnalyzeByRegex.getElement/getElements` 在每一段 `&&` 执行前先检查 `matcher.find()`；中间阶段没有匹配时立即返回 null/空集合，不会把空字符串传给下一段继续匹配。本地 `evaluate`、`evaluateScalar`、`evaluateRowsWithStages` 和 `evaluateSourceRuleElementRow` 此前在中间阶段无匹配时仍继续下一段；当第一段无匹配而下一段能匹配空输入时，会凭空生成结果。现四条执行路径均在中间阶段匹配数为 0 时按各自上游结果形状短路；新增回归源码覆盖普通 collection、scalar、capture rows、SourceRule rows 和 SourceRule element row。生产提交 `1f0e6a30bca2087786a812a0a22134582da96f31`；测试提交 `360455a4b6363699f259d1809f3e77b39fb08c75`。固定上游源码对照与 GitHub diff 回读完成；未运行 Gradle/测试/CI，不能视为验证通过。
@@ -36,7 +38,7 @@
 
 - **1042（BaseSource 登录头同站门禁与 URL-option 覆盖顺序）：** 已实现原始 mUrl 同站判断、relative/baseUrl fallback、registrable-domain fail-open、source/default → login → URL-option 精确键名合并；跨站不自动带 saved login headers，显式 URL-option headers 保留；保留 1041 headerMapF bypass。新增模型/解析器/factory/session 桥接与回归源码；未运行测试，未验收。
 
-- 第三类登记范围：0001–1053。
+- 第三类登记范围：0001–1054。
 - 历史记录混合包含 Actions 运行、代码提交、测试和审计任务；纳入序号不是 Actions 次数，也不是通过数量。已取消的 Actions 运行不列入必读摘要。
 - 原四册逐条历史文件已删除，当前只保留简表；Git 历史仍保留删除前版本。
 
