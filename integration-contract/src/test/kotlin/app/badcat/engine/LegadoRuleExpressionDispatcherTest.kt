@@ -1748,4 +1748,26 @@ class LegadoRuleExpressionDispatcherTest {
         )
     }
 
+    @Test
+    fun staticXPathUrlModeKeepsGetStringJoiningWithoutHostContext() {
+        val document = SourceDocument(
+            url = "https://reader.example/search",
+            body = """
+                <a href="/book/first">First</a>
+                <a href="/book/second">Second</a>
+            """.trimIndent(),
+        )
+        val result = LegadoRuleExpressionDispatcher.evaluateSourceRuleUrl(
+            document = document,
+            sourceRule = "@XPath: //a/@href",
+            baseUrl = null,
+            redirectUrl = null,
+        )
+
+        assertEquals(
+            "/book/first\n/book/second",
+            assertIs<EngineResult.Success<String>>(result).value,
+        )
+    }
+
 }
