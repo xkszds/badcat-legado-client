@@ -107,6 +107,7 @@ object LegadoInitialPayloadEvaluator {
                 isUrl = isUrl,
                 baseUrl = baseUrl,
                 redirectUrl = redirectUrl,
+                contentIsJson = contentIsJson,
             )
         }
     }
@@ -145,6 +146,7 @@ object LegadoInitialPayloadEvaluator {
                         content = initial.raw,
                         context = hostContext,
                         putContent = initial.raw,
+                        contentIsJson = contentIsJson,
                     )
                 }) {
                     is EngineResult.Failure -> return value
@@ -219,6 +221,7 @@ object LegadoInitialPayloadEvaluator {
         isUrl: Boolean,
         baseUrl: String?,
         redirectUrl: URL?,
+        contentIsJson: Boolean = false,
     ): EngineResult<String> {
         val prepared = when (val result = hostCallback("NativeObject makeUpRule") {
             LegadoSourceRulePreparer.prepare(
@@ -226,6 +229,7 @@ object LegadoInitialPayloadEvaluator {
                 content = initial.raw,
                 context = context,
                 putContent = initial.raw,
+                contentIsJson = contentIsJson,
             )
         }) {
             is EngineResult.Failure -> return result
