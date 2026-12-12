@@ -81,13 +81,8 @@ object LegadoInitialPayloadEvaluator {
         val initial = document.initialPayload ?: return unsupported(
             "SourceDocument has no explicitly classified initial payload",
         )
-        val first = (context?.sourceRuleParserSession?.splitSourceRuleCacheString(
-            sourceRule,
-            contentIsJson = contentIsJson,
-        ) ?: LegadoSourceRuleParser.splitSourceRule(
-            sourceRule,
-            contentIsJson = contentIsJson,
-        )).firstOrNull() ?: return EngineResult.Success("")
+        val first = firstSourceRule(sourceRule, contentIsJson, context)
+            ?: return EngineResult.Success("")
 
         return when (initial) {
             is LegadoInitialPayload.LinkedTreeMapPayload -> {
@@ -127,59 +122,25 @@ object LegadoInitialPayloadEvaluator {
         val initial = document.initialPayload ?: return unsupported(
             "SourceDocument has no explicitly classified initial payload",
         )
-        val first = (context?.sourceRuleParserSession?.splitSourceRuleCacheString(
-            sourceRule,
-            contentIsJson = contentIsJson,
-        ) ?: LegadoSourceRuleParser.splitSourceRule(
-            sourceRule,
-            contentIsJson = contentIsJson,
-        )).firstOrNull() ?: return EngineResult.Success(null)
+        val first = firstSourceRule(sourceRule, contentIsJson, context)
+            ?: return EngineResult.Success(null)
 
         val result: Any? = when (initial) {
             is LegadoInitialPayload.LinkedTreeMapPayload -> initial.value[first.rawRule]
             is LegadoInitialPayload.NativeObjectPayload -> {
                 val hostContext = context
                     ?: return unsupported("NativeObject initial payload requires a source-rule host context")
-                val prepared = when (val value = hostCallback("NativeObject makeUpRule") {
-                    LegadoSourceRulePreparer.prepare(
-                        parsed = first,
-                        content = initial.raw,
-                        context = hostContext,
-                        putContent = initial.raw,
-                        contentIsJson = contentIsJson,
-                    )
-                }) {
+                val evaluated = when (val value = evaluateNativeObjectValue(
+                    initial = initial,
+                    parsed = first,
+                    context = hostContext,
+                    contentIsJson = contentIsJson,
+                )) {
                     is EngineResult.Failure -> return value
                     is EngineResult.Success -> value.value
                 }
-                val selected: Any? = when (prepared.mode) {
-                    LegadoRuleMode.JS -> when (
-                        val value = hostCallback("NativeObject JavaScript") {
-                            hostContext.evaluateJavaScriptResult(prepared.expression, initial.raw)
-                        }
-                    ) {
-                        is EngineResult.Failure -> return value
-                        is EngineResult.Success -> value.value
-                    }
-                    LegadoRuleMode.JSON -> when (
-                        val value = hostCallback("NativeObject JSONPath") {
-                            initial.evaluateJsonPath(initial.raw, prepared.expression)
-                        }
-                    ) {
-                        is EngineResult.Failure -> return value
-                        is EngineResult.Success -> value.value
-                    }
-                    else -> if (first.parts.size > 1) {
-                        prepared.expression
-                    } else {
-                        when (val value = hostCallback("NativeObject property lookup") {
-                            initial.readProperty(initial.raw, prepared.expression)
-                        }) {
-                            is EngineResult.Failure -> return value
-                            is EngineResult.Success -> value.value
-                        }
-                    }
-                }
+                val prepared = evaluated.prepared
+                val selected = evaluated.value
                 if (selected == null || prepared.replacement.replaceRegex.isEmpty()) {
                     selected
                 } else if (selected is List<*>) {
@@ -214,15 +175,37 @@ object LegadoInitialPayloadEvaluator {
         }
     }
 
-    private fun evaluateNativeObject(
+    private fun firstSourceRule(
+        sourceRule: String,
+        contentIsJson: Boolean,
+        context: LegadoSourceRuleContext?,
+    ): ParsedLegadoSourceRule? {
+        val segments = context?.sourceRuleParserSession?.splitSourceRuleCacheString(
+            sourceRule,
+            contentIsJson = contentIsJson,
+        ) ?: LegadoSourceRuleParser.splitSourceRule(
+            sourceRule,
+            contentIsJson = contentIsJson,
+        )
+        return segments.firstOrNull()
+    }
+
+    private data class NativeObjectEvaluation(
+        val prepared: PreparedLegadoSourceRule,
+        val value: Any?,
+    )
+
+    /**
+     * Shared NativeObject first-SourceRule execution for scalar and list shortcuts.
+     * Upstream prepares only the first rule, then dispatches JS/JSON/property access
+     * or returns the expanded rule when more than one parameter fragment exists.
+     */
+    private fun evaluateNativeObjectValue(
         initial: LegadoInitialPayload.NativeObjectPayload,
         parsed: ParsedLegadoSourceRule,
         context: LegadoSourceRuleContext,
-        isUrl: Boolean,
-        baseUrl: String?,
-        redirectUrl: URL?,
-        contentIsJson: Boolean = false,
-    ): EngineResult<String> {
+        contentIsJson: Boolean,
+    ): EngineResult<NativeObjectEvaluation> {
         val prepared = when (val result = hostCallback("NativeObject makeUpRule") {
             LegadoSourceRulePreparer.prepare(
                 parsed = parsed,
@@ -236,7 +219,7 @@ object LegadoInitialPayloadEvaluator {
             is EngineResult.Success -> result.value
         }
 
-        val rawResult: Any? = when (prepared.mode) {
+        val value: Any? = when (prepared.mode) {
             LegadoRuleMode.JS -> when (
                 val result = hostCallback("NativeObject JavaScript") {
                     context.evaluateJavaScriptResult(prepared.expression, initial.raw)
@@ -256,8 +239,8 @@ object LegadoInitialPayloadEvaluator {
             }
 
             else -> {
-                // Upstream NativeObject's getParamSize()>1 branch returns the
-                // expanded rule text instead of performing direct property lookup.
+                // SourceRule.getParamSize() counts literal, capture and dynamic
+                // fragments. The parser's parts list is its exact counterpart.
                 if (parsed.parts.size > 1) {
                     prepared.expression
                 } else {
@@ -270,11 +253,32 @@ object LegadoInitialPayloadEvaluator {
                 }
             }
         }
+        return EngineResult.Success(NativeObjectEvaluation(prepared, value))
+    }
 
-        val text = if (rawResult == null || prepared.replacement.replaceRegex.isEmpty()) {
+    private fun evaluateNativeObject(
+        initial: LegadoInitialPayload.NativeObjectPayload,
+        parsed: ParsedLegadoSourceRule,
+        context: LegadoSourceRuleContext,
+        isUrl: Boolean,
+        baseUrl: String?,
+        redirectUrl: URL?,
+        contentIsJson: Boolean = false,
+    ): EngineResult<String> {
+        val evaluated = when (val result = evaluateNativeObjectValue(
+            initial = initial,
+            parsed = parsed,
+            context = context,
+            contentIsJson = contentIsJson,
+        )) {
+            is EngineResult.Failure -> return result
+            is EngineResult.Success -> result.value
+        }
+        val rawResult = evaluated.value
+        val text = if (rawResult == null || evaluated.prepared.replacement.replaceRegex.isEmpty()) {
             rawResult?.toString().orEmpty()
         } else {
-            when (val replaced = prepared.applyReplacement(listOf(rawResult.toString()))) {
+            when (val replaced = evaluated.prepared.applyReplacement(listOf(rawResult.toString()))) {
                 is EngineResult.Failure -> return replaced
                 is EngineResult.Success -> replaced.value.singleOrNull().orEmpty()
             }
