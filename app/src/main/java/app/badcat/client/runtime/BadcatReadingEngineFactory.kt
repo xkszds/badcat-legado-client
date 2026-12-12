@@ -105,6 +105,21 @@ class BadcatReadingEngineFactory(
                     is EngineResult.Success -> result.value
                 }
             },
+            sourceHttpRequestWithHeaderOverride = { source, baseUrl, url, headers ->
+                val request = when (val created = SourceRequestFactory.create(
+                    source = source,
+                    url = WebUrlResolver.resolve(baseUrl, url),
+                    headers = headers,
+                    headerMapOverride = true,
+                )) {
+                    is EngineResult.Failure -> throw IllegalArgumentException(created.message)
+                    is EngineResult.Success -> created.value
+                }
+                when (val result = durableRequestClient.execute(request)) {
+                    is EngineResult.Failure -> throw IllegalStateException(result.message)
+                    is EngineResult.Success -> result.value
+                }
+            },
         )
         val gateway = BadcatSourceHttpGatewayFactory(
             client = durableRequestClient,
