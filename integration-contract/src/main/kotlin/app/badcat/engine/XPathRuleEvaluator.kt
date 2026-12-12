@@ -114,7 +114,9 @@ object XPathRuleEvaluator {
     fun evaluateSourceRuleString(
         document: SourceDocument,
         expression: String,
-    ): EngineResult<String?> = try {
+    ): EngineResult<String?> = if (expression.isBlank()) {
+        EngineResult.Success(null)
+    } else try {
         val context = parseSourceDocument(document)
         EngineResult.Success(evaluateScalarGetString(context, expression))
     } catch (error: Exception) {
