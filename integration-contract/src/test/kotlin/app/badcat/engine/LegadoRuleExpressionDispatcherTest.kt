@@ -2512,6 +2512,14 @@ class LegadoRuleExpressionDispatcherTest {
             contentIsJson = true,
         )
         assertEquals("", assertIs<EngineResult.Success<String>>(nestedPercent).value)
+
+        val malformedEmbedded = LegadoRuleExpressionDispatcher.evaluateSourceRuleString(
+            document,
+            "Book: {$.missing.title",
+            context,
+            contentIsJson = true,
+        )
+        assertEquals("", assertIs<EngineResult.Success<String>>(malformedEmbedded).value)
     }
 
 }
