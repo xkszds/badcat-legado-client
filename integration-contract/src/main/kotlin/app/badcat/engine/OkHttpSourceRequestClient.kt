@@ -152,18 +152,16 @@ class OkHttpSourceRequestClient(
                     // AnalyzeUrl always loads the persistent/session CookieStore,
                     // even when this source has disabled saving new CookieJar values.
                     val requestBuilder = original.newBuilder().removeHeader(COOKIE_JAR_HEADER)
-                    if (jar is LegadoCookieStoreJar) {
-                        val mergedCookie = mergeLegadoCookieHeaders(
-                            original.header("Cookie"),
-                            jar.loadCookieHeader(original.url),
-                        )
-                        if (mergedCookie != null) {
-                            requestBuilder.header("Cookie", mergedCookie)
-                        }
+                    val mergedCookie = mergeLegadoCookieHeaders(
+                        original.header("Cookie"),
+                        jar.loadCookieHeader(original.url),
+                    )
+                    if (mergedCookie != null) {
+                        requestBuilder.header("Cookie", mergedCookie)
                     }
                     val outgoing = requestBuilder.build()
                     val response = chain.proceed(outgoing)
-                    if (saveCookies && jar is LegadoCookieStoreJar) {
+                    if (saveCookies) {
                         // The pinned upstream network interceptor saves every
                         // network response (including intermediate redirects) only
                         // when the per-request CookieJar marker is present.
@@ -190,7 +188,8 @@ class OkHttpSourceRequestClient(
                     ),
                 )
                 .followRedirects(true)
-                // Pinned Legado upstream enables SSL redirects independently of followRedirects.
+                // Upstream defaults both redirect modes to enabled; request options
+                // toggle them together on the per-request client below.
                 .followSslRedirects(true)
             configureProxy(builder, request.proxy)
             builder.build()
