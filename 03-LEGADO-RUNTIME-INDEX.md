@@ -18,12 +18,13 @@
 
 ## 历史记录
 
-- 第三类登记范围：0001–1030。
+- 第三类登记范围：0001–1031。
 - 历史记录混合包含 Actions 运行、代码提交、测试和审计任务；纳入序号不是 Actions 次数，也不是通过数量。已取消的 Actions 运行不列入必读摘要。
 - 原四册逐条历史文件已删除，当前只保留简表；Git 历史仍保留删除前版本。
 
-## 当前最新登记：1030
+## 当前最新登记：1031
 
+- **1031（AnalyzeByJSoup scalar 后缀按字面属性名提取）：** 固定上游 `AnalyzeByJSoup.getResultLast` 仅对 `text`、`textNodes`、`ownText`、`html`、`all` 使用专门分支；其余所有后缀均直接调用 `element.attr(lastRule)`。本地此前把 `@tag` 当标签名提取、把 `@attr(name)` 解包成属性名，均偏离上游。现统一为未知后缀按完整字面属性名读取；`@href/@src` 在 AnalyzeRule 路径保持原始属性值（`resolveUrls=false`），集合选择器链中的 `tag.name` 语法不变。同步移除 TOC/书籍详情/搜索/正文适配器对 `@href/@src` 的 `@attr(...)` 重写，并将默认属性后缀改为 `@name`。回归覆盖 `@tag`、`@attr(data-id)`、根元素属性、搜索字段与 TOC URL。生产提交 `2c74ac6`、`8eb1808`、`f296d48`、`b9d5714`、`fc0604d`、`b72e709`、`43d5f5a`、`417baef`；测试提交 `a81d789`、`ff50a87`、`48f9749`、`998fca7`、`4bf2d88`。未执行 Gradle/测试/CI；本条纠正并取代旧记录中将 `@tag`/`@attr(...)` 视作特殊标量提取器的本地扩展说明。
 - **1030（AnalyzeByJSoup ElementsSingle 多点号索引语义复核）：** 对照固定上游 `ElementsSingle.findIndexSet` 逐行确认：扫描从规则尾部开始，遇到第一个 `.`/`!` 分隔符即设置 `beforeRule` 并返回；因此 `tag.div.1.0` 只把末尾 `.0` 作为索引，`tag.div.1` 保留给 special-head 解析（`rules[0]`/`rules[1]`），并不会把 `.1.0` 合并为多个索引。本地 `LegadoElementIndex.parse` 的最后分隔符解析与该行为一致，**没有兼容缺口**。本轮曾尝试的多点号索引扩展及两项回归测试已撤回，净变更为零；撤回提交：生产 `5696490`、索引测试 `a4d244b`、CSS 测试 `8b15a32`。未执行 Gradle/测试/CI。
 - **1029（AnalyzeByJSoup collection `@` 链与 ElementsSingle 特殊头交互）：** 对照固定上游 `AnalyzeByJSoup.getElements` 的递归 `@` 链和 `ElementsSingle.getElementsSingle/findIndexSet`，发现本地 `selectLegadoStep` 对裸 `text`/`class`/`tag`/`id` 特殊头使用 `getOrNull(1).orEmpty()`，将上游直接访问缺失 `rules[1]` 的失败行为静默改成空集合。现改为按上游直接访问第二段参数；`div.book@text` 返回 typed Failure，`a.title@href` 仍是合法标签选择且结果为空。另新增 `div.book.9@a.title || div.book.1@a.title` 回归，覆盖组合分支内索引先于下一 `@` 选择阶段执行。生产提交 d3c2128，测试提交 e9ffa54；未执行 Gradle/测试/CI。
 - **1028（AnalyzeByJSoup.getElements `||` selector failure 边界）：** 固定上游 CSS collection `getElements` 对 `||` 仅在前一分支成功但结果为空时继续 fallback；`temp.select`/ElementsSingle 抛出的 selector 解析错误会直接中止，不会被后续分支吞掉。发现共享 RuleCombinationEvaluator 的 result-aware `||` 默认把 Failure 当作可 fallback 分支，导致 CSS collection 错误地允许 malformed/unsupported selector 后继续。现新增 `failOnOrBranchError` 策略参数，CSS typed collection 路径启用 fail-fast；空结果分支仍允许 fallback，其他调用默认行为不变。回归测试覆盖 `div:unsupported-pseudo || div.book` 失败，以及 `div.missing || div.book` 成功 fallback。源码提交 b47eea5、724fb0c，测试提交 8be60a5；未执行 Gradle/测试/CI。
@@ -159,7 +160,7 @@
 
 - **0952（RuleAnalyzer top-level operator 分割与递归组合语义）：** 固定上游 `RuleAnalyzer.splitRule("&&", "||", "%%")` 在最早的 top-level 分隔符处确定当前 operator，只继续切分同类 operator；`AnalyzeByJSoup.getStringList/getElements` 随后递归处理各 branch。组合语义为 `&&` 合并所有非空结果、`||` 首个非空结果短路、`%%` 按位置交错且行数由第一个非空结果限定。本地 `RuleExpressionTokenizer.splitByFirstTopLevelOperator` 与 `RuleCombinationEvaluator.evaluateNested/evaluateNestedResult` 的递归、优先级和交错边界一致；嵌套括号/方括号/引号/转义保护覆盖现有测试。静态对照，无代码修改、未执行测试。
 
-- **0951（RuleAnalyzer.trim 前缀清理语义）：** 对照固定上游 `RuleAnalyzer.trim()`，普通 legacy 根标记会连续消耗所有前导 `@` 与 ASCII 控制/空白字符，而非只去掉一个标记。本地 `normalizeLegacyRootMarker` 和 `@@` forced-default CSS 路径现统一使用相同 `dropWhile` 规则；保留显式 `@css/@xpath/@json/@regex/@js` 分派和 `@href/@attr(...)` 的当前根属性适配。新增重复 `@@@` 与 `@ + tab + space` 两项输入的等价回归测试；`CssRuleEvaluatorTest` 累计 30 项。未执行 Gradle/单测/CI。
+- **0951（RuleAnalyzer.trim 前缀清理语义）：** 对照固定上游 `RuleAnalyzer.trim()`，普通 legacy 根标记会连续消耗所有前导 `@` 与 ASCII 控制/空白字符，而非只去掉一个标记。本地 `normalizeLegacyRootMarker` 和 `@@` forced-default CSS 路径现统一使用相同 `dropWhile` 规则；保留显式 `@css/@xpath/@json/@regex/@js` 分派和根元素字面属性后缀；`@attr(...)` 按完整属性名读取，不作包装器解包（1031）。新增重复 `@@@` 与 `@ + tab + space` 两项输入的等价回归测试；`CssRuleEvaluatorTest` 累计 30 项。未执行 Gradle/单测/CI。
 
 - **0950（AnalyzeByJSoup scalar 输出与 URL 属性原始值审计）：** 对照固定上游 `getResultLast`：`@html` 会移除 script/style 后输出所选 Elements 的 outerHtml；`@all` 保留完整 outerHtml；`@text/@ownText` 直接用 Jsoup 提取；普通属性（包括 href/src）先返回原始 attr 值并去重。当前 `CssRuleEvaluator` 的 `@html/@all/text/ownText` 行为一致；主 `LegadoRuleExpressionDispatcher` 明确传 `resolveUrls=false`，所以 AnalyzeRule 的 href/src 保留原始相对值；可选 `resolveUrls=true` 仅用于 convenience selector API，不提前改变主规则链语义。0949 已对齐 textNodes ASCII trim。静态审计，无代码修改、未执行测试。
 
