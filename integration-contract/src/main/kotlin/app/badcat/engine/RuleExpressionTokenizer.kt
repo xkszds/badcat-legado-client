@@ -20,9 +20,10 @@ object RuleExpressionTokenizer {
     fun splitByFirstTopLevelOperator(
         expression: String,
         allowLeadingColonRegex: Boolean = false,
+        codeMode: Boolean = false,
     ): RuleExpressionParts {
         val candidates = supportedDelimiters.mapNotNull { delimiter ->
-            val parts = splitTopLevel(expression, delimiter, allowLeadingColonRegex)
+            val parts = splitTopLevel(expression, delimiter, allowLeadingColonRegex, codeMode)
             if (parts.size > 1) Triple(parts.first().length, delimiter, parts) else null
         }
         val first = candidates.minByOrNull { it.first }
@@ -34,6 +35,7 @@ object RuleExpressionTokenizer {
         expression: String,
         delimiter: String,
         allowLeadingColonRegex: Boolean = false,
+        codeMode: Boolean = false,
     ): List<String> {
         require(expression.length <= MAX_RULE_EXPRESSION_LENGTH) {
             "Rule expression exceeds the $MAX_RULE_EXPRESSION_LENGTH character limit"
@@ -100,7 +102,7 @@ object RuleExpressionTokenizer {
 
             if (quote != null) {
                 when {
-                    char == '\\' -> index = (index + 2).coerceAtMost(expression.length)
+                    codeMode && char == '\\' -> index = (index + 2).coerceAtMost(expression.length)
                     char == quote -> { quote = null; index++ }
                     else -> index++
                 }
@@ -123,9 +125,10 @@ object RuleExpressionTokenizer {
                 }
                 char == ')' || char == ']' -> {
                     val expected = if (char == ')') '(' else '['
-                    require(stack.isNotEmpty() && stack.removeLast() == expected) {
-                        "Unbalanced rule expression near index $index"
-                    }
+                    // Pinned RuleAnalyzer only consumes a closing delimiter when
+                    // it matches the currently active balanced group; stray or
+                    // cross-kind closers remain literal rule characters.
+                    if (stack.lastOrNull() == expected) stack.removeLast()
                     index++
                 }
                 stack.isEmpty() && expression.startsWith(delimiter, index) -> {
