@@ -656,7 +656,7 @@ class LegadoInitialPayloadTest {
             RecordingContext(),
         )
 
-        assertEquals(values, assertIs<EngineResult.Success<List<String>?>>(result).value)
+        assertEquals<List<String?>?>(values, assertIs<EngineResult.Success<List<String>?>>(result).value)
     }
 
     @Test
