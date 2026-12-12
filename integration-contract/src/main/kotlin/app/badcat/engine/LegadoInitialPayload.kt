@@ -141,7 +141,7 @@ object LegadoInitialPayloadEvaluator {
                 }
                 val prepared = evaluated.prepared
                 val selected = evaluated.value
-                if (selected == null || prepared.replacement.replaceRegex.isEmpty()) {
+                if (selected == null || prepared.replacement.replaceRegex.isNullOrEmpty()) {
                     selected
                 } else if (selected is List<*>) {
                     selected.map { item ->
@@ -275,7 +275,7 @@ object LegadoInitialPayloadEvaluator {
             is EngineResult.Success -> result.value
         }
         val rawResult = evaluated.value
-        val text = if (rawResult == null || evaluated.prepared.replacement.replaceRegex.isEmpty()) {
+        val text = if (rawResult == null || evaluated.prepared.replacement.replaceRegex.isNullOrEmpty()) {
             rawResult?.toString().orEmpty()
         } else {
             when (val replaced = evaluated.prepared.applyReplacement(listOf(rawResult.toString()))) {
