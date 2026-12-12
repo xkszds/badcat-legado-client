@@ -229,7 +229,7 @@ object JsonPathRuleEvaluator {
         if (path.isEmpty()) {
             return EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "JSONPath rule is blank")
         }
-        return when (val embedded = interpolateEmbeddedRules(document, path, allowRulePrefix)) {
+        return when (val embedded = interpolateEmbeddedRules(document, path)) {
             is EngineResult.Failure -> embedded
             is EngineResult.Success -> if (embedded.value != null) {
                 EngineResult.Success(listOf(embedded.value))
@@ -246,10 +246,57 @@ object JsonPathRuleEvaluator {
      * nested value replaces the complete balanced token; unresolved tokens remain
      * untouched, and when none resolve the original expression is read as JSONPath.
      */
+    /**
+     * AnalyzeByJsonPath.getString is the nested-rule callback used by getStringList:
+     * it supports only && and ||, joins non-empty branch strings with newlines,
+     * and does not treat %% or an inner @Json: token as another SourceRule.
+     */
+    private fun evaluateNestedGetString(document: SourceDocument, expression: String): String {
+        val rule = expression.trim()
+        if (rule.isEmpty()) return ""
+        val split = splitNestedGetStringRule(rule)
+        if (split.operator != null) {
+            val values = ArrayList<String>()
+            for (branch in split.rules) {
+                val value = evaluateNestedGetString(document, branch)
+                if (value.isNotEmpty()) {
+                    values += value
+                    if (split.operator == "||") break
+                }
+            }
+            return values.joinToString("\n")
+        }
+        val embedded = when (val result = interpolateEmbeddedRules(document, rule)) {
+            is EngineResult.Failure -> null
+            is EngineResult.Success -> result.value
+        }
+        if (embedded != null) return embedded
+        return when (val value = LegadoJsonPathResultAdapter.getString(document.body, rule)) {
+            is EngineResult.Failure -> ""
+            is EngineResult.Success -> value.value
+        }
+    }
+
+    private fun splitNestedGetStringRule(expression: String): RuleExpressionParts {
+        val andParts = runCatching {
+            RuleExpressionTokenizer.splitTopLevel(expression, "&&", codeMode = true)
+        }.getOrNull()
+        val orParts = runCatching {
+            RuleExpressionTokenizer.splitTopLevel(expression, "||", codeMode = true)
+        }.getOrNull()
+        val andIndex = andParts?.takeIf { it.size > 1 }?.first()?.length ?: Int.MAX_VALUE
+        val orIndex = orParts?.takeIf { it.size > 1 }?.first()?.length ?: Int.MAX_VALUE
+        return when {
+            andIndex == Int.MAX_VALUE && orIndex == Int.MAX_VALUE ->
+                RuleExpressionParts(null, listOf(expression.trim()))
+            andIndex <= orIndex -> RuleExpressionParts("&&", requireNotNull(andParts))
+            else -> RuleExpressionParts("||", requireNotNull(orParts))
+        }
+    }
+
     private fun interpolateEmbeddedRules(
         document: SourceDocument,
         expression: String,
-        allowRulePrefix: Boolean = true,
     ): EngineResult<String?> {
         val marker = "{" + '$' + "."
         var cursor = 0
@@ -262,10 +309,7 @@ object JsonPathRuleEvaluator {
             val close = findBalancedBraceEnd(expression, open)
             if (close < 0) break
             val nestedRule = expression.substring(open + 1, close)
-            val nested = when (val result = evaluateScalarPath(document, nestedRule, allowRulePrefix)) {
-                is EngineResult.Failure -> return result
-                is EngineResult.Success -> result.value.joinToString("\n")
-            }
+            val nested = evaluateNestedGetString(document, nestedRule)
             if (nested.isNotEmpty()) {
                 output.append(expression.substring(startX, open))
                 output.append(nested)
