@@ -11,6 +11,9 @@ import okhttp3.HttpUrl
 interface LegadoCookieStoreJar : CookieJar {
     fun loadCookieHeader(url: HttpUrl): String
 
+    /** Loads CookieStore values under an upstream non-URL source namespace. */
+    fun loadCookieHeaderForKey(key: String): String
+
     /** Called only when the Legado CookieJar request marker is present. */
     fun saveLegadoResponse(url: HttpUrl, cookies: List<okhttp3.Cookie>)
 
