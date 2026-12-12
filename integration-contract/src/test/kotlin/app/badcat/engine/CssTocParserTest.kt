@@ -294,7 +294,7 @@ class CssTocParserTest {
             ruleTocJson = """{
                 "chapterList":"ul.chapters li",
                 "chapterName":"a@text",
-                "chapterUrl":"a@attr(href)"
+                "chapterUrl":"a@href"
             }""",
         )
         val response = SourceHttpResponse(
@@ -694,7 +694,7 @@ class CssTocParserTest {
             ruleTocJson = """{
                 "chapterList":"ul.chapters li",
                 "chapterName":"a@text",
-                "chapterUrl":"a@attr(data-missing)"
+                "chapterUrl":"a@data-missing"
             }""",
         )
         val response = SourceHttpResponse(
