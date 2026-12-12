@@ -686,6 +686,30 @@ class CssTocParserTest {
     }
 
     @Test
+    fun preservesExplicitCustomAttributeChapterUrlInsteadOfAddingDefaultHref() {
+        val source = BookSource(
+            id = "fixture",
+            name = "Fixture",
+            baseUrl = "https://reader.example/",
+            ruleTocJson = """{
+                "chapterList":"ul.chapters li",
+                "chapterName":"a@text",
+                "chapterUrl":"a@data-chapter-url"
+            }""",
+        )
+        val response = SourceHttpResponse(
+            200,
+            "https://reader.example/catalog",
+            body = """<ul class="chapters"><li><a href="/wrong" data-chapter-url="/custom">Chapter One</a></li></ul>""",
+        )
+
+        val page = assertIs<EngineResult.Success<ParsedTocPage>>(
+            CssTocParser().parse(source, response, "https://reader.example/book"),
+        ).value
+        assertEquals(listOf("https://reader.example/custom"), page.chapters.map { it.url })
+    }
+
+    @Test
     fun usesRequestedTocUrlWhenChapterUrlRuleReturnsBlank() {
         val source = BookSource(
             id = "fixture",
