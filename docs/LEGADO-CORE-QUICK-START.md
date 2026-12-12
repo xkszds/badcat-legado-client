@@ -207,6 +207,16 @@
 - 统一架构目标：一个公开 SourceRule 执行入口、一个生命周期失效协调器。NativeObject/LinkedTreeMap 仅保留忠实上游快捷语义所需的最小类型适配，不形成第二套规则解析/缓存/错误处理流程。
 - 在第 2 阶段完成 0974 及后续 AnalyzeRule/AnalyzeUrl 后，按阶段顺序完成第 3、4 阶段，再在第 5 阶段把 Task 4.27.484 的缓存所有权与生命周期保护完整落到当前 main；最后对同一搜索→详情→目录→正文链做组合验证。未完成当前 main 移植和授权验证前，不得声称两任务已合并验收。
 
+## Task 4.27.484 + 0973+ 差异审计（2026-12-12）
+
+- **结论：** 任务路线已统一，但代码尚未合并。0973 的 SourceRule URL-list pipeline 已在 main；4.27.484 的章节缓存 owner/lifecycle fencing 仍是待移植能力。两者按第 2 阶段与第 5 阶段顺序推进，不建立第二套执行入口。
+- **main 实况：** `ChapterContentCache` 仍只有按 source/book/chapterUrl 的简单 get/put；`SourceChapterContentService` 在网络前没有 descriptor revision 校验/保存 token，网络和解析各阶段后也没有 stale-source 检查，缓存写入没有 token fence；`FileChapterContentCache` 仅按 sourceId/bookUrl/chapterUrl 的 SHA-256 文件键保存 title/text/next/previous/savedAt，没有 owner metadata、revision 匹配或 source/book 精确 purge。main 未发现 `ChapterContentSaveFence`、`SourceRevisionRegistry` 或 `HostSourceLifecycleCoordinator`。
+- **必须保留的 4.27.484 能力：** 完整 source descriptor revision（固定快照+SHA-256）；请求发起前捕获 per-chapter generation、source epoch、book epoch 与 descriptor revision；缓存命中必须匹配 source/revision/book/chapter index/chapter URL；请求期间 source 被替换/删除时拒绝旧响应和旧缓存写入；章节级、书籍级、来源级失效分别 fence 在途请求；持久化 owner metadata 并按精确 owner 清理；缓存与脚本运行时统一失效扇出；目录变更已提交但清理失败时保留可重试语义。
+- **移植适配差异：** 历史实现把发布/清理接在旧 AtomicFile `FileBookSourceCatalog`；当前 main 的 `FileBookSourceCatalog` 只是 facade，Room `LegadoRoomBookSourceCatalog` 才是唯一实时写入者。revision snapshot 发布、来源/书籍失效及清理重试必须接入 Room 成功提交边界，不能照搬旧 catalog wiring。历史缓存以 chapter index + descriptor revision 作为 owner 元数据，但当前文件名仍按 chapterUrl 摘要；需要明确稳定缓存主键和旧缓存兼容/忽略策略，避免 owner 字段缺失时误删或误命中。
+- **历史实现自身需修正：** `HostSourceLifecycleCoordinator` 历史版本只对注册的 Rhino runtime 调用 `firstOrNull()`，多 runtime 时可能漏清理；新实现应对每个仍存活的 runtime 实例逐一失效，并聚合失败、传播 cancellation。历史 `SourceRevisionRegistry` 对无 `rawJson` 的手工 source 返回“当前有效”，这是未跟踪而非真正验证，必须显式定义可信 descriptor 来源/策略，不能把未知状态伪装成已验证。清理失败后的重试也要覆盖 import/replace、enable/disable、remove 等所有会改变 descriptor 的操作，而不只 remove。
+- **当前比较快照：** GitHub 实时 compare 显示旧分支 `integration/legado-upstream-runtime` 相对 `main` ahead 3621、behind 2540（2026-12-12 本次核查快照；分支继续变化后数字会过期）。禁止整分支合并；只移植逐项审查后的行为与测试。
+- **验证边界：** 本次只读 main、历史提交 diff 与当前接口/实现；没有改产品代码、运行 Gradle/测试/CI、构建 APK 或使用服务器。0973 与 4.27.484 的相关新增测试目前都不能据此认定通过。
+
 ## 唯一下一步
 
 继续第 2 阶段，不进入 Rhino/BaseSource。Collection 多段 typed pipeline 的模式组合、跨模式 payload 与 NativeArray 身份边界已有代码和测试源码。0897–0898 已修正标量 makeUpRule 的动态片段逆序求值、嵌套规则前缀判定及原始 JS 标量结果格式化；0899 已将标量 @put 原始 content 与动态表达式的当前阶段 content 分离。0901 已补 scalar JS 原始结果通道；0902 已建立初始 payload typed contract 和 NativeObject/LinkedTreeMap scalar/list 快捷分支；0903 已核对固定上游 makeUpRule 参数数量与分派顺序，并补齐 host callback 异常/取消边界；0904 修正 nullable list 和 LinkedTreeMap 原始键；0905 补 scalar HTML entity unescape、JS/JSONPath list 保真、列表 replacement 与 URL list 测试；0921 已补普通 scalar/string 链末尾 unescape、scalar URL 单次 unescape，并修正 initial payload URL 双重解码；0922 已补 type 二进制响应与 base64 data URI 内联解码。唯一下一步 0974：审计固定上游 AnalyzeRule.getStringList 的 NativeObject/LinkedTreeMap initial-payload 快捷分支与 context-enabled URL-list dispatcher 边界，包括 first-SourceRule-only、属性/JSON/JS 分派、空值/标量/List 转换、contentIsJson 与 session cache；补充针对性回归测试。继续保持 collection-root getElements 不调用 makeUpRule/replacement，不进入 Rhino/BaseSource（第 3 阶段）。生产 Rhino/WebView callbacks 仍按既定门禁 fail-closed。
