@@ -151,4 +151,53 @@ class LegadoSourceRuleParserTest {
         assertEquals("", parsed.replacement)
     }
 
+
+    @Test
+    fun allInOneRegexModeIsInheritedAcrossScriptSegments() {
+        val parsed = LegadoSourceRuleParser.Session().splitSourceRule(
+            """:before<js>run()</js>middle@webjs:window.title""",
+            allInOne = true,
+        )
+        assertEquals(
+            listOf(
+                LegadoRuleMode.REGEX,
+                LegadoRuleMode.JS,
+                LegadoRuleMode.REGEX,
+                LegadoRuleMode.WEB_JS,
+            ),
+            parsed.map { it.mode },
+        )
+    }
+
+    @Test
+    fun allInOneRegexModePersistsWithinSessionAndResetsWithANewAnalyzeRuleSession() {
+        val session = LegadoSourceRuleParser.Session()
+        val initial = session.splitSourceRule(":first", allInOne = true)
+        assertEquals(LegadoRuleMode.REGEX, initial.single().mode)
+        assertEquals(true, session.isRegex)
+
+        // Upstream SourceRule skips mode-prefix inference when inherited Mode.Regex is active.
+        val inherited = session.splitSourceRule("@XPath: //second")
+        assertEquals(LegadoRuleMode.REGEX, inherited.single().mode)
+        assertEquals("@XPath: //second", inherited.single().rule)
+
+        val freshSession = LegadoSourceRuleParser.Session()
+        val reset = freshSession.splitSourceRule("@XPath: //second")
+        assertEquals(LegadoRuleMode.XPATH, reset.single().mode)
+        assertEquals(false, freshSession.isRegex)
+    }
+
+    @Test
+    fun splitSourceRuleTrimsOnlyAsciiWhitespaceAndDropsEmptyStages() {
+        assertTrue(
+            LegadoSourceRuleParser.splitSourceRule(": \\t", allInOne = true).isEmpty(),
+        )
+        val nonBreakingSpace = LegadoSourceRuleParser.splitSourceRule(
+            ": ",
+            allInOne = true,
+        ).single()
+        assertEquals(LegadoRuleMode.REGEX, nonBreakingSpace.mode)
+        assertEquals(" ", nonBreakingSpace.rawRule)
+    }
+
 }
