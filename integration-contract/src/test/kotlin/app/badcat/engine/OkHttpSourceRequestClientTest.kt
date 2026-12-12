@@ -1696,7 +1696,7 @@ class OkHttpSourceRequestClientTest {
                 }
                 captured.set(headers)
                 socket.getOutputStream().write(
-                    "HTTP/1.1 200 OK\\r\\nContent-Length: 2\\r\\nConnection: close\\r\\n\\r\\nok"
+                    "HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\nok"
                         .toByteArray(StandardCharsets.ISO_8859_1),
                 )
             }
@@ -1740,7 +1740,7 @@ class OkHttpSourceRequestClientTest {
                         }
                     }
                     socket.getOutputStream().write(
-                        "HTTP/1.1 200 OK\\r\\nContent-Length: 2\\r\\nConnection: close\\r\\n\\r\\nok"
+                        "HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\nok"
                             .toByteArray(StandardCharsets.ISO_8859_1),
                     )
                 }
@@ -1786,14 +1786,14 @@ class OkHttpSourceRequestClientTest {
                     val reader = socket.getInputStream().bufferedReader(StandardCharsets.ISO_8859_1)
                     while (reader.readLine()?.isNotEmpty() == true) Unit
                     val response = if (attempt == 0) {
-                        "HTTP/1.1 302 Found\\r\\nLocation: /final\\r\\nContent-Length: 0\\r\\nConnection: close\\r\\n\\r\\n"
+                        "HTTP/1.1 302 Found\r\nLocation: /final\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
                     } else {
-                        "HTTP/1.1 200 OK\\r\\n" +
-                            "Location: /next\\r\\n" +
-                            "X-Multi: one\\r\\n" +
-                            "X-Multi: two\\r\\n" +
-                            "Content-Type: text/plain; charset=utf-8\\r\\n" +
-                            "Content-Length: 5\\r\\nConnection: close\\r\\n\\r\\nfinal"
+                        "HTTP/1.1 200 OK\r\n" +
+                            "Location: /next\r\n" +
+                            "X-Multi: one\r\n" +
+                            "X-Multi: two\r\n" +
+                            "Content-Type: text/plain; charset=utf-8\r\n" +
+                            "Content-Length: 5\r\nConnection: close\r\n\r\nfinal"
                     }
                     socket.getOutputStream().write(response.toByteArray(StandardCharsets.ISO_8859_1))
                     socket.getOutputStream().flush()
@@ -1834,7 +1834,7 @@ class OkHttpSourceRequestClientTest {
                 val reader = socket.getInputStream().bufferedReader(StandardCharsets.US_ASCII)
                 while (reader.readLine()?.isNotEmpty() == true) Unit
                 socket.getOutputStream().write(
-                    "HTTP/1.1 200 OK\\r\\nContent-Type: text/plain; charset=utf-8\\r\\nContent-Length: ${payload.size}\\r\\nConnection: close\\r\\n\\r\\n"
+                    "HTTP/1.1 200 OK\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Length: ${payload.size}\r\nConnection: close\r\n\r\n"
                         .toByteArray(StandardCharsets.US_ASCII),
                 )
                 socket.getOutputStream().write(payload)
@@ -1915,7 +1915,7 @@ class OkHttpSourceRequestClientTest {
     }
 
     @Test
-    fun explicitAcceptEncodingDisablesTransparentDecompression() = runBlocking {
+    fun explicitAcceptEncodingLeavesTextResponseCompressed() = runBlocking {
         val payload = "caller-owned gzip".toByteArray(StandardCharsets.UTF_8)
         val compressed = ByteArrayOutputStream().also { output ->
             GZIPOutputStream(output).use { it.write(payload) }
@@ -2149,9 +2149,7 @@ class OkHttpSourceRequestClientTest {
     @Test
     fun transparentBrotliDecompressionReturnsDecodedBytesAndStripsEncodingHeaders() = runBlocking {
         val payload = "brotli response 猫".toByteArray(StandardCharsets.UTF_8)
-        val compressed = ByteArrayOutputStream().also { output ->
-            BrotliOutputStream(output).use { it.write(payload) }
-        }.toByteArray()
+        val compressed = java.util.Base64.getDecoder().decode("CwmAYnJvdGxpIHJlc3BvbnNlIOeMqwM=")
         val server = ServerSocket(0)
         server.soTimeout = 5_000
         val serverThread = thread(isDaemon = true) {
@@ -2159,9 +2157,9 @@ class OkHttpSourceRequestClientTest {
                 val reader = socket.getInputStream().bufferedReader(StandardCharsets.ISO_8859_1)
                 while (reader.readLine()?.isNotEmpty() == true) Unit
                 socket.getOutputStream().write(
-                    ("HTTP/1.1 200 OK\\r\\nContent-Encoding: br\\r\\n" +
-                        "Content-Type: text/plain; charset=utf-8\\r\\n" +
-                        "Content-Length: ${compressed.size}\\r\\nConnection: close\\r\\n\\r\\n")
+                    ("HTTP/1.1 200 OK\r\nContent-Encoding: br\r\n" +
+                        "Content-Type: text/plain; charset=utf-8\r\n" +
+                        "Content-Length: ${compressed.size}\r\nConnection: close\r\n\r\n")
                         .toByteArray(StandardCharsets.ISO_8859_1),
                 )
                 socket.getOutputStream().write(compressed)
@@ -2190,7 +2188,7 @@ class OkHttpSourceRequestClientTest {
     }
 
     @Test
-    fun explicitAcceptEncodingDisablesTransparentDecompression() = runBlocking {
+    fun explicitAcceptEncodingLeavesTypeHexResponseCompressed() = runBlocking {
         val payload = "explicit gzip".toByteArray(StandardCharsets.UTF_8)
         val compressed = ByteArrayOutputStream().also { output ->
             GZIPOutputStream(output).use { it.write(payload) }
@@ -2209,8 +2207,8 @@ class OkHttpSourceRequestClientTest {
                     }
                 }
                 socket.getOutputStream().write(
-                    ("HTTP/1.1 200 OK\\r\\nContent-Encoding: gzip\\r\\n" +
-                        "Content-Length: ${compressed.size}\\r\\nConnection: close\\r\\n\\r\\n")
+                    ("HTTP/1.1 200 OK\r\nContent-Encoding: gzip\r\n" +
+                        "Content-Length: ${compressed.size}\r\nConnection: close\r\n\r\n")
                         .toByteArray(StandardCharsets.ISO_8859_1),
                 )
                 socket.getOutputStream().write(compressed)
@@ -2251,8 +2249,8 @@ class OkHttpSourceRequestClientTest {
                 val reader = socket.getInputStream().bufferedReader(StandardCharsets.ISO_8859_1)
                 while (reader.readLine()?.isNotEmpty() == true) Unit
                 socket.getOutputStream().write(
-                    ("HTTP/1.1 200 OK\\r\\nContent-Type: text/plain; charset=utf-8\\r\\n" +
-                        "Content-Length: ${payload.size}\\r\\nConnection: close\\r\\n\\r\\n")
+                    ("HTTP/1.1 200 OK\r\nContent-Type: text/plain; charset=utf-8\r\n" +
+                        "Content-Length: ${payload.size}\r\nConnection: close\r\n\r\n")
                         .toByteArray(StandardCharsets.ISO_8859_1),
                 )
                 socket.getOutputStream().write(payload)
@@ -2287,8 +2285,8 @@ class OkHttpSourceRequestClientTest {
                 val reader = socket.getInputStream().bufferedReader(StandardCharsets.ISO_8859_1)
                 while (reader.readLine()?.isNotEmpty() == true) Unit
                 socket.getOutputStream().write(
-                    ("HTTP/1.1 200 OK\\r\\nContent-Type: text/plain; charset=bad charset!\\r\\n" +
-                        "Content-Length: 1\\r\\nConnection: close\\r\\n\\r\\nx")
+                    ("HTTP/1.1 200 OK\r\nContent-Type: text/plain; charset=bad charset!\r\n" +
+                        "Content-Length: 1\r\nConnection: close\r\n\r\nx")
                         .toByteArray(StandardCharsets.ISO_8859_1),
                 )
                 socket.getOutputStream().flush()
