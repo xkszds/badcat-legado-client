@@ -74,14 +74,15 @@ class OkHttpSourceRequestClient(
         }
         return try {
             if (request.type != null && request.url.startsWith("data:")) {
-                val bytes = LegadoBase64DataUri.decode(request.url)
+                val bytes = LegadoBase64DataUri.decode(request.url, request.method)
                 return EngineResult.Success(
                     SourceHttpResponse(
                         statusCode = 200,
-                        finalUrl = request.url,
+                        // Upstream StrResponse(url, hex) falls back to localhost
+                        // because OkHttp Request.Builder does not accept data: URLs.
+                        finalUrl = "http://localhost/",
                         body = bytes.toLowerHex(),
                         bodyBytes = bytes,
-                        contentType = LegadoBase64DataUri.contentType(request.url),
                         statusMessage = "OK",
                     ),
                 )
