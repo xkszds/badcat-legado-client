@@ -112,6 +112,78 @@ class LegadoRegexElementEvaluatorTest {
     }
 
     @Test
+    fun sourceRuleRegexExtractionDoesNotApplyLocalResourceCaps() {
+        val nineStages = List(LegadoRegexElementEvaluator.MAX_STAGES + 1) { "x" }.joinToString("&&")
+        assertEquals(
+            listOf(listOf("x")),
+            assertIs<EngineResult.Success<List<List<String>>>>(
+                LegadoRegexElementEvaluator.evaluateSourceRuleRows("x", nineStages),
+            ).value,
+        )
+
+        val longPattern = "x".repeat(LegadoRegexElementEvaluator.MAX_PATTERN_CHARACTERS + 1)
+        assertEquals(
+            listOf(listOf(longPattern)),
+            assertIs<EngineResult.Success<List<List<String>>>>(
+                LegadoRegexElementEvaluator.evaluateSourceRuleRows(longPattern, longPattern),
+            ).value,
+        )
+
+        val capturePattern = "(x)".repeat(LegadoRegexElementEvaluator.MAX_CAPTURE_GROUPS + 1)
+        val captureRow = assertIs<EngineResult.Success<List<List<String>>>>(
+            LegadoRegexElementEvaluator.evaluateSourceRuleRows(
+                "x".repeat(LegadoRegexElementEvaluator.MAX_CAPTURE_GROUPS + 1),
+                capturePattern,
+            ),
+        ).value.single()
+        assertEquals(LegadoRegexElementEvaluator.MAX_CAPTURE_GROUPS + 2, captureRow.size)
+
+        val elementRow = assertIs<EngineResult.Success<List<String>?>>(
+            LegadoRegexElementEvaluator.evaluateSourceRuleElementRow(
+                "x".repeat(LegadoRegexElementEvaluator.MAX_CAPTURE_GROUPS + 1),
+                capturePattern,
+            ),
+        ).value
+        assertEquals(LegadoRegexElementEvaluator.MAX_CAPTURE_GROUPS + 2, elementRow?.size)
+
+        val manyMatches = assertIs<EngineResult.Success<List<List<String>>>>(
+            LegadoRegexElementEvaluator.evaluateSourceRuleRows(
+                "x".repeat(LegadoRegexElementEvaluator.MAX_MATCHES + 1),
+                "x",
+            ),
+        ).value
+        assertEquals(LegadoRegexElementEvaluator.MAX_MATCHES + 1, manyMatches.size)
+
+        val largeInput = "x".repeat(LegadoRegexElementEvaluator.MAX_INPUT_CHARACTERS + 1)
+        val largeRow = assertIs<EngineResult.Success<List<List<String>>>>(
+            LegadoRegexElementEvaluator.evaluateSourceRuleRows(largeInput, "^x+$"),
+        ).value.single()
+        assertEquals(largeInput.length, largeRow.first().length)
+    }
+
+    @Test
+    fun sourceRuleReplacementDoesNotApplyLocalInputPatternOrOutputCaps() {
+        val largeInput = "x".repeat(LegadoRegexElementEvaluator.MAX_INPUT_CHARACTERS + 1)
+        val largePattern = "x".repeat(LegadoRegexElementEvaluator.MAX_PATTERN_CHARACTERS + 1)
+        val largeOutput = "y".repeat(LegadoRegexElementEvaluator.MAX_OUTPUT_CHARACTERS + 1)
+
+        val replacedLargeInput = assertIs<EngineResult.Success<String>>(
+            LegadoRegexElementEvaluator.replaceSourceRule(largeInput, "x", "y"),
+        ).value
+        assertEquals(largeInput.length, replacedLargeInput.length)
+
+        val replacedLargePattern = assertIs<EngineResult.Success<String>>(
+            LegadoRegexElementEvaluator.replaceSourceRule(largePattern, largePattern, "z"),
+        ).value
+        assertEquals("z", replacedLargePattern)
+
+        val replacedLargeOutput = assertIs<EngineResult.Success<String>>(
+            LegadoRegexElementEvaluator.replaceSourceRule("x", "x", largeOutput),
+        ).value
+        assertEquals(largeOutput.length, replacedLargeOutput.length)
+    }
+
+    @Test
     fun chainedRegexStopsWhenAnIntermediateStageHasNoMatches() {
         val input = "ordinary text"
         val rule = "missing&&^$"
