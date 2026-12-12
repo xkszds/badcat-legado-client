@@ -191,6 +191,63 @@ class OkHttpSourceRequestClientTest {
     }
 
     @Test
+    fun storedCookiesAreSentWhenCookieJarSavingIsDisabled() = runBlocking {
+        MemoryLegadoCookieStoreJar.clearForTests()
+        val jar = MemoryLegadoCookieStoreJar()
+        val url = "http://127.0.0.1/".toHttpUrl()
+        jar.saveLegadoResponse(
+            url,
+            listOf(
+                Cookie.Builder()
+                    .name("sid")
+                    .value("stored")
+                    .hostOnlyDomain("127.0.0.1")
+                    .build(),
+            ),
+        )
+        val server = ServerSocket(0)
+        server.soTimeout = 5_000
+        val receivedCookie = AtomicReference<String?>()
+        val serverThread = thread(isDaemon = true) {
+            server.accept().use { socket ->
+                val reader = socket.getInputStream().bufferedReader(StandardCharsets.ISO_8859_1)
+                while (true) {
+                    val line = reader.readLine() ?: break
+                    if (line.isEmpty()) break
+                    if (line.startsWith("Cookie:", ignoreCase = true)) {
+                        receivedCookie.set(line.substringAfter(':').trim())
+                    }
+                }
+                socket.getOutputStream().write(
+                    "HTTP/1.1 200 OK\\r\\nSet-Cookie: fresh=new; Path=/\\r\\nContent-Length: 2\\r\\nConnection: close\\r\\n\\r\\nok"
+                        .replace("\\\\r", "\\r")
+                        .replace("\\\\n", "\\n")
+                        .toByteArray(StandardCharsets.ISO_8859_1),
+                )
+            }
+        }
+
+        try {
+            val result = OkHttpSourceRequestClient(
+                cookieJarProvider = { jar },
+            ).execute(
+                SourceHttpRequest(
+                    sourceId = "cookie-saving-disabled",
+                    url = "http://127.0.0.1:${server.localPort}/",
+                    useCookieJar = false,
+                ),
+            )
+            assertIs<EngineResult.Success<SourceHttpResponse>>(result)
+            serverThread.join(5_000)
+            assertEquals("sid=stored", receivedCookie.get())
+            assertEquals("sid=stored", jar.loadCookieHeader(url))
+        } finally {
+            server.close()
+            serverThread.join(1_000)
+        }
+    }
+
+    @Test
     fun proxyClientCacheIsSharedAcrossSourceIdsLikeUpstream() {
         val transport = OkHttpSourceRequestClient()
         val proxy = LegadoProxyConfig(LegadoProxyProtocol.HTTP, "127.0.0.1", 8080)
