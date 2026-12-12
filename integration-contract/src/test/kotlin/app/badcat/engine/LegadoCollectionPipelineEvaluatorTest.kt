@@ -150,7 +150,7 @@ class LegadoCollectionPipelineEvaluatorTest {
 
         val result = LegadoCollectionPipelineEvaluator.evaluate(
             document,
-            ": (Book) (\\d+)",
+            ": (Book) (\d+)",
             TestContext(),
         )
         val values = assertIs<EngineResult.Success<List<Any>>>(result).value
@@ -891,7 +891,7 @@ class LegadoCollectionPipelineEvaluatorTest {
             assertIs<EngineResult.Success<LegadoCollectionStageValue?>>(
                 LegadoCollectionPipelineEvaluator.evaluateRaw(
                     SourceDocument("https://example.test/books", "Book 12"),
-                    """:Book (\\d+)""",
+                    """:Book (\d+)""",
                     context,
                 ),
             ).value,
