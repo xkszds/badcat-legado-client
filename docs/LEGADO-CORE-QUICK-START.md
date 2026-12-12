@@ -19,8 +19,8 @@
 - 唯一开发分支：`main`。
 - main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取；不在长期清单里硬编码 SHA，避免清单提交后立刻过期。
 - 固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。不得静默升级。
-- 第三类最新登记：0932；登记范围 0601–0932，共 332 条，剩余 0 条。
-- 第一阶段——官方上游模型与无损序列化：已完成正式验收。Run #32 attempt 2（Actions ID `48662230003`）完整成功；集成契约 524/524、Room JVM 15/15、Android Room Instrumentation 65/65 均为 0 failures/errors/skipped。当前进入第 2 阶段 AnalyzeRule / AnalyzeUrl。0921–0924 已补齐 scalar HTML entity、type 二进制响应/data URI、type+HEAD 方法语义及主机限定 DNS；0925–0931 已完成 source proxy 配置、HTTP/SOCKS4/SOCKS5 transport、认证、代理隔离、redirect/Cookie、连接复用及 CONNECT/SOCKS5 生命周期边界。0932 已对代理/DNS/timeout/redirect/Cookie 组合做固定上游静态审计，确认两项有意保留的安全/隔离差异：禁止 HTTPS 降级、Cookie 按 sourceId 隔离；详见最新记录。第二阶段测试源码尚未执行，不得视为通过；生产 Rhino/WebView/BaseSource 仍延后至第三阶段。
+- 第三类最新登记：0933；登记范围 0601–0933，共 333 条，剩余 0 条。
+- 第一阶段——官方上游模型与无损序列化：已完成正式验收。Run #32 attempt 2（Actions ID `48662230003`）完整成功；集成契约 524/524、Room JVM 15/15、Android Room Instrumentation 65/65 均为 0 failures/errors/skipped。当前进入第 2 阶段 AnalyzeRule / AnalyzeUrl。0921–0924 已补齐 scalar HTML entity、type 二进制响应/data URI、type+HEAD 方法语义及主机限定 DNS；0925–0931 已完成 source proxy 配置、HTTP/SOCKS4/SOCKS5 transport、认证、redirect、连接复用及 CONNECT/SOCKS5 生命周期边界。0932 完成组合静态审计；0933 已按用户明确要求消除 HTTPS downgrade 与 Cookie sourceId 隔离差异，并补齐上游 trust-all TLS、CookieStore 全局域名语义及 proxy client 跨 source 缓存。TLS 不验证证书链/主机名、HTTPS 可降级到 HTTP、同一 registrable domain 的 Cookie 会跨书源共享，均为上游原样行为且存在明确安全/隐私风险。第二阶段测试源码尚未执行，不得视为通过；生产 Rhino/WebView/BaseSource 仍延后至第三阶段。
 - 迁移边界：当前实际执行的旧数据迁移仅覆盖 `legado-book-sources.json`（AtomicFile）；Badcat 收藏/文件夹/阅读进度/书签/阅读历史仍未迁移。原版应用的 `/data/data/com.hhm.verticalsearch/` 与 `hhmss.db` 不属于本项目迁移输入，继续只读保护，不直接访问或改写。
 
 ## 六阶段开发顺序（不可跳序）
@@ -36,7 +36,9 @@
 
 ## 当前实施状态
 
-- **0932（AnalyzeUrl 代理/DNS/timeout/redirect/Cookie 组合审计）：** 固定上游与本地静态对照确认 proxy+dnsIp 互斥、原始 host DNS override、redirect host fallback、代理路由跨 redirect 保持、CONNECT/SOCKS5 取消与超时边界；timeout 的 read/call 派生规则一致。记录两项明确差异：本地禁止 HTTPS→HTTP 降级（上游跟随 followSslRedirects 选项），本地 CookieJar 按 sourceId 隔离（上游 CookieStore 按域共享）。未改源码、未新增测试、未运行 Gradle/单测/CI。下一步 0933 先补这两项差异的影响面/兼容决策矩阵，再选不削弱安全边界的 AnalyzeUrl 可独立语义；不接生产 Rhino/WebView/BaseSource。
+- **0933（AnalyzeUrl 代理/TLS/redirect/Cookie 上游兼容收尾）：** 按固定上游完成 HTTPS→HTTP redirect 允许策略、trust-all TLS/hostname verifier、跨 source 的 registrable-domain CookieStore、persistent/session 分层、显式 Cookie 与存储 Cookie 合并（存储值优先）、CookieJar 请求标记、每个 network response（含 redirect）保存、4096 字符裁剪、set 覆盖/replace 合并/remove 域桶语义；旧 source-scoped SharedPreferences Cookie 数据做一次性迁移并保留旧偏好备份。proxy client cache 不再按 sourceId 隔离。代理配置解析继续与上游 HttpProxyConfig 一致。新增 transport/Cookie/TLS/app Cookie 测试源码；静态检查，未运行 Gradle/单测/CI。
+- **0932（AnalyzeUrl 代理/DNS/timeout/redirect/Cookie 组合审计）：** 固定上游与本地静态对照确认 proxy+dnsIp 互斥、原始 host DNS override、redirect host fallback、代理路由跨 redirect 保持、CONNECT/SOCKS5 取消与超时边界；timeout 的 read/call 派生规则一致。此前记录的 HTTPS downgrade 与 Cookie sourceId 隔离差异已在 0933 按用户上游兼容要求修正。未改源码、未新增测试、未运行 Gradle/单测/CI。
+
 
 - **0931（HTTP CONNECT 握手取消与超时）：** 新增 2 项 transport 测试源码，覆盖取消挂起的 HTTPS CONNECT 后关闭 proxy socket，以及 CONNECT 响应等待受 read timeout 限制；`OkHttpSourceRequestClientTest` 累计 36 项。静态审查，未执行 Gradle/单测/CI。
 
@@ -128,6 +130,6 @@
 
 ## 唯一下一步
 
-继续第 2 阶段，不进入 Rhino/BaseSource。Collection 多段 typed pipeline 的模式组合、跨模式 payload 与 NativeArray 身份边界已有代码和测试源码。0897–0898 已修正标量 makeUpRule 的动态片段逆序求值、嵌套规则前缀判定及原始 JS 标量结果格式化；0899 已将标量 @put 原始 content 与动态表达式的当前阶段 content 分离。0901 已补 scalar JS 原始结果通道；0902 已建立初始 payload typed contract 和 NativeObject/LinkedTreeMap scalar/list 快捷分支；0903 已核对固定上游 makeUpRule 参数数量与分派顺序，并补齐 host callback 异常/取消边界；0904 修正 nullable list 和 LinkedTreeMap 原始键；0905 补 scalar HTML entity unescape、JS/JSONPath list 保真、列表 replacement 与 URL list 测试；0921 已补普通 scalar/string 链末尾 unescape、scalar URL 单次 unescape，并修正 initial payload URL 双重解码；0922 已补 type 二进制响应与 base64 data URI 内联解码。唯一下一步 0933：继续第二阶段 AnalyzeUrl / AnalyzeRule 差异盘点；先形成 HTTPS 降级策略与 Cookie 跨 source/domain 隔离的兼容决策矩阵，再选择下一个不削弱安全边界的可独立补齐语义；不接生产 Rhino/WebView/BaseSource。不要把该工作扩展到 Rhino/BaseSource（第 3 阶段），也不要把 scalar makeUpRule/replacement 混入 collection-root。生产 Rhino/WebView callbacks 仍保持 fail-closed；不得将 scalar makeUpRule/replacement 混入 collection-root。
+继续第 2 阶段，不进入 Rhino/BaseSource。Collection 多段 typed pipeline 的模式组合、跨模式 payload 与 NativeArray 身份边界已有代码和测试源码。0897–0898 已修正标量 makeUpRule 的动态片段逆序求值、嵌套规则前缀判定及原始 JS 标量结果格式化；0899 已将标量 @put 原始 content 与动态表达式的当前阶段 content 分离。0901 已补 scalar JS 原始结果通道；0902 已建立初始 payload typed contract 和 NativeObject/LinkedTreeMap scalar/list 快捷分支；0903 已核对固定上游 makeUpRule 参数数量与分派顺序，并补齐 host callback 异常/取消边界；0904 修正 nullable list 和 LinkedTreeMap 原始键；0905 补 scalar HTML entity unescape、JS/JSONPath list 保真、列表 replacement 与 URL list 测试；0921 已补普通 scalar/string 链末尾 unescape、scalar URL 单次 unescape，并修正 initial payload URL 双重解码；0922 已补 type 二进制响应与 base64 data URI 内联解码。唯一下一步 0934：继续第二阶段 AnalyzeUrl / AnalyzeRule 固定上游差异盘点；检查 remaining HTTP semantics 与 CookieStore/WebView/login side-effect 边界，完成可在第 2 阶段独立实现的部分，不接生产 Rhino/WebView/BaseSource。不要把该工作扩展到 Rhino/BaseSource（第 3 阶段），也不要把 scalar makeUpRule/replacement 混入 collection-root。生产 Rhino/WebView callbacks 仍保持 fail-closed；不得将 scalar makeUpRule/replacement 混入 collection-root。
 
-第二阶段测试源码均未执行；当前计数：parser 13、dispatcher 58、preparer 15、Regex 25、CSS 27、XPath 14、JSONPath 20、JSONPath result adapter 7、JSONPath scalar/list rule adapter 6、组合 evaluator 11、collection pipeline 21、stage value 11、initial payload adapter 33、AnalyzeUrl resolver 37、SourceHttpGateway 19、SourceRequestFactory 29、LegadoUrlParameterEncoder 13、OkHttp transport 36、proxy parser 8、SOCKS5 protocol 3、LegadoUrlNetworkOptions 4（均未执行）。源码数量不代表测试通过。不得启动 CI、构建 APK 或使用服务器；原版 APK 和数据保持只读。
+第二阶段测试源码均未执行；当前计数：parser 13、dispatcher 58、preparer 15、Regex 25、CSS 27、XPath 14、JSONPath 20、JSONPath result adapter 7、JSONPath scalar/list rule adapter 6、组合 evaluator 11、collection pipeline 21、stage value 11、initial payload adapter 33、AnalyzeUrl resolver 37、SourceHttpGateway 19、SourceRequestFactory 29、LegadoUrlParameterEncoder 13、OkHttp transport 35、proxy parser 8、SOCKS5 protocol 3、LegadoUrlNetworkOptions 4、CookieStore adapter 4、unsafe TLS 2、app CookieStore 5（均未执行）。源码数量不代表测试通过。不得启动 CI、构建 APK 或使用服务器；原版 APK 和数据保持只读。
