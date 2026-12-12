@@ -18,12 +18,13 @@
 
 ## 历史记录
 
-- 第三类登记范围：0001–1010。
+- 第三类登记范围：0001–1011。
 - 历史记录混合包含 Actions 运行、代码提交、测试和审计任务；纳入序号不是 Actions 次数，也不是通过数量。已取消的 Actions 运行不列入必读摘要。
 - 原四册逐条历史文件已删除，当前只保留简表；Git 历史仍保留删除前版本。
 
-## 当前最新登记：1010
+## 当前最新登记：1011
 
+- **1011（AnalyzeByJsonPath innerRule getString）：** nested getString only splits `&&/||`, joins non-empty strings with newline, ignores `%%`; null→`"null"`, missing/empty leaves token unresolved and outer getStringList falls back to original rule. Added helper + codeMode brace protection; dispatcher85 tests,未执行。
 - **1010（AnalyzeByJsonPath result shapes）：** getStringList stringifies List items or wraps scalar/null/object; getList accepts only List and preserves null until final unwrap; getObject returns raw null/scalar/object. Adapter and SourceRule dispatcher match pinned upstream; added 2 tests, adapter8/dispatcher84，未执行。
 - **1009（AnalyzeByJsonPath outer-only `@Json:` mode）：** 外层 SourceRule 消费 `@Json:`；inner JSONPath combination branch 原样传给 `ctx.read`，不重新剥前缀。新增 SourceRule 专用 raw-branch scalar/collection/typed pipeline API，通用 JSONPath API 保持独立；覆盖 explicit `@Json:` 与 `contentIsJson=true` 外层 JSON mode；dispatcher 测试源码83项，未执行。
 - **1008（initial-payload `@@` shortcut）：** NativeObject outer `@@` forces Default before JSON inference, then property lookup; LinkedTreeMap uses the stripped first-rule key directly and bypasses selector dispatch. Current implementation matches pinned upstream; add 2 regression tests, `LegadoInitialPayloadTest` 39项，未执行。
