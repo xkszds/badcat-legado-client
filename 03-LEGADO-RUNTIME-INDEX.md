@@ -18,11 +18,11 @@
 
 ## 历史记录
 
-- 第三类登记范围：0001–1014。
+- 第三类登记范围：0001–1015。
 - 历史记录混合包含 Actions 运行、代码提交、测试和审计任务；纳入序号不是 Actions 次数，也不是通过数量。已取消的 Actions 运行不列入必读摘要。
 - 原四册逐条历史文件已删除，当前只保留简表；Git 历史仍保留删除前版本。
 
-## 当前最新登记：1014
+## 当前最新登记：1015
 
 - **1014（Default/CSS scalar null result）：** Non-URL scalar `getString` now returns null for an empty CSS result list, so later selectors/scripts are skipped after the segment's prepare step; URL `getString0` still returns empty string and retains baseUrl fallback. Added1 dispatcher regression; 89项，未执行。
 - **1013（XPath scalar getString operators）：** scalar `getString` only splits `&&/||`; `%%` stays in a single XPath and may fail; `getStringList/getElements` keep `%%` interleave. Context/static URL scalar routes use dedicated helper; URL scalar joins all node values. Dispatcher88 tests,未执行。
