@@ -1900,8 +1900,140 @@ class OkHttpSourceRequestClientTest {
             assertEquals("gzip, deflate, br", acceptedEncoding.get())
             assertEquals("gzip response 猫", response.body)
             assertContentEquals(payload, response.bodyBytes)
+            assertEquals("text/plain; charset=utf-8", response.contentType)
             assertTrue(response.headers.keys.none { it.equals("Content-Encoding", true) })
             assertTrue(response.headers.keys.none { it.equals("Content-Length", true) })
+        } finally {
+            server.close()
+            serverThread.join(1_000)
+        }
+    }
+
+    @Test
+    fun explicitAcceptEncodingDisablesTransparentDecompression() = runBlocking {
+        val payload = "caller-owned gzip".toByteArray(StandardCharsets.UTF_8)
+        val compressed = ByteArrayOutputStream().also { output ->
+            GZIPOutputStream(output).use { it.write(payload) }
+        }.toByteArray()
+        val server = ServerSocket(0)
+        val captured = AtomicReference<String?>()
+        val serverThread = thread(isDaemon = true) {
+            server.accept().use { socket ->
+                val reader = socket.getInputStream().bufferedReader(StandardCharsets.ISO_8859_1)
+                while (true) {
+                    val line = reader.readLine() ?: break
+                    if (line.isEmpty()) break
+                    if (line.startsWith("Accept-Encoding:", true)) {
+                        captured.set(line.substringAfter(':').trim())
+                    }
+                }
+                socket.getOutputStream().write(
+                    ("HTTP/1.1 200 OK\\r\\nContent-Encoding: gzip\\r\\n" +
+                        "Content-Type: application/octet-stream\\r\\n" +
+                        "Content-Length: ${compressed.size}\\r\\nConnection: close\\r\\n\\r\\n")
+                        .toByteArray(StandardCharsets.ISO_8859_1),
+                )
+                socket.getOutputStream().write(compressed)
+                socket.getOutputStream().flush()
+            }
+        }
+        try {
+            val response = assertIs<EngineResult.Success<SourceHttpResponse>>(
+                OkHttpSourceRequestClient().execute(
+                    SourceHttpRequest(
+                        sourceId = "explicit-accept-encoding-fixture",
+                        url = "http://127.0.0.1:${server.localPort}/",
+                        headers = mapOf("Accept-Encoding" to "gzip"),
+                        useCookieJar = false,
+                    ),
+                ),
+            ).value
+            serverThread.join(5_000)
+            assertEquals("gzip", captured.get())
+            assertContentEquals(compressed, response.bodyBytes)
+            assertEquals("gzip", response.headers.entries
+                .first { it.key.equals("Content-Encoding", true) }.value.single())
+            assertEquals(compressed.size.toString(), response.headers.entries
+                .first { it.key.equals("Content-Length", true) }.value.single())
+        } finally {
+            server.close()
+            serverThread.join(1_000)
+        }
+    }
+
+    @Test
+    fun transparentBrotliDecodingUsesPinnedDecoderAndPreservesContentType() = runBlocking {
+        val payload = "brotli response 猫".toByteArray(StandardCharsets.UTF_8)
+        val compressed = java.util.Base64.getDecoder().decode("CwmAYnJvdGxpIHJlc3BvbnNlIOeMqwM=")
+        val server = ServerSocket(0)
+        val serverThread = thread(isDaemon = true) {
+            server.accept().use { socket ->
+                val reader = socket.getInputStream().bufferedReader(StandardCharsets.ISO_8859_1)
+                while (reader.readLine()?.isNotEmpty() == true) Unit
+                socket.getOutputStream().write(
+                    ("HTTP/1.1 200 OK\\r\\nContent-Encoding: br\\r\\n" +
+                        "Content-Type: text/plain; charset=utf-8\\r\\n" +
+                        "Content-Length: ${compressed.size}\\r\\nConnection: close\\r\\n\\r\\n")
+                        .toByteArray(StandardCharsets.ISO_8859_1),
+                )
+                socket.getOutputStream().write(compressed)
+                socket.getOutputStream().flush()
+            }
+        }
+        try {
+            val response = assertIs<EngineResult.Success<SourceHttpResponse>>(
+                OkHttpSourceRequestClient().execute(
+                    SourceHttpRequest(
+                        sourceId = "transparent-brotli-fixture",
+                        url = "http://127.0.0.1:${server.localPort}/",
+                        useCookieJar = false,
+                    ),
+                ),
+            ).value
+            serverThread.join(5_000)
+            assertEquals("brotli response 猫", response.body)
+            assertContentEquals(payload, response.bodyBytes)
+            assertEquals("text/plain; charset=utf-8", response.contentType)
+            assertTrue(response.headers.keys.none { it.equals("Content-Encoding", true) })
+            assertTrue(response.headers.keys.none { it.equals("Content-Length", true) })
+        } finally {
+            server.close()
+            serverThread.join(1_000)
+        }
+    }
+
+    @Test
+    fun decompressedResponseBodyIsBoundedAfterExpansion() = runBlocking {
+        val payload = ByteArray(128) { 'a'.code.toByte() }
+        val compressed = ByteArrayOutputStream().also { output ->
+            GZIPOutputStream(output).use { it.write(payload) }
+        }.toByteArray()
+        val server = ServerSocket(0)
+        val serverThread = thread(isDaemon = true) {
+            server.accept().use { socket ->
+                val reader = socket.getInputStream().bufferedReader(StandardCharsets.ISO_8859_1)
+                while (reader.readLine()?.isNotEmpty() == true) Unit
+                socket.getOutputStream().write(
+                    ("HTTP/1.1 200 OK\\r\\nContent-Encoding: gzip\\r\\n" +
+                        "Content-Length: ${compressed.size}\\r\\nConnection: close\\r\\n\\r\\n")
+                        .toByteArray(StandardCharsets.ISO_8859_1),
+                )
+                socket.getOutputStream().write(compressed)
+                socket.getOutputStream().flush()
+            }
+        }
+        try {
+            val result = OkHttpSourceRequestClient(maxResponseBytes = 32).execute(
+                SourceHttpRequest(
+                    sourceId = "decompressed-response-size-cap-fixture",
+                    url = "http://127.0.0.1:${server.localPort}/",
+                    useCookieJar = false,
+                ),
+            )
+            val failure = assertIs<EngineResult.Failure>(result)
+            assertEquals(EngineErrorCode.NETWORK, failure.code)
+            assertTrue(failure.message.contains("32-byte limit"))
+            serverThread.join(2_000)
         } finally {
             server.close()
             serverThread.join(1_000)
