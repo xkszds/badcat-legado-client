@@ -18,12 +18,13 @@
 
 ## 历史记录
 
-- 第三类登记范围：0001–1033。
+- 第三类登记范围：0001–1034。
 - 历史记录混合包含 Actions 运行、代码提交、测试和审计任务；纳入序号不是 Actions 次数，也不是通过数量。已取消的 Actions 运行不列入必读摘要。
 - 原四册逐条历史文件已删除，当前只保留简表；Git 历史仍保留删除前版本。
 
-## 当前最新登记：1033
+## 当前最新登记：1034
 
+- **1034（AnalyzeUrl UrlOption Long 字段精确整数转换）：** 固定上游 `UrlOption.serverID/webViewDelayTime` 为 `Long?`，由 Gson 的 Long adapter 解析；本地此前使用 `JsonPrimitive.asLong`，对 `42.5` 等数值可能截断为 `42`，未能按上游拒绝整个 URL-option 对象。现改为 `toBigDecimal().longValueExact()`，只接受范围内精确整数，保留 `42.0 → 42L`，拒绝小数与 Long 溢出；增加 serverID/webViewDelayTime 的回归源码。生产提交 `6b928230c7a10cce5f9f23ce16e6995e6b75ec13`；测试提交 `59dd4541ef874a564d9bb3609afba3cef8810032`。静态对照与源码回读已完成；未运行 Gradle/测试/CI，不视为验证通过。
 - **1033（AnalyzeUrl UrlOption Gson 字段直读与空白值）：** 固定上游先用 `GSONStrict/GSON` 反射反序列化 `UrlOption`，JSON 字段不会调用类中的 setter；`StringJsonDeserializer` 保留空字符串和空白字符串。此前本地解析器用 `isNotBlank` 把 `type/charset/origin/js/bodyJs` 等值清空、trim `dnsIp/resolveIp`，并把空白 body 转成 null；请求工厂还用 `type.isNullOrBlank()` 拒绝空白 `type` 的 data URI。现按上游保留 Gson 直读值，只有 `type == null` 才关闭 type 模式，data URI 同样只检查 null；新增/修正 resolver 与 factory 回归，覆盖空白 type、data URI、charset、origin、JS、bodyJs、dnsIp 与 body。生产提交 `2b70703b7564e9521b124488bba42c479fcfc55e`、`a9de0db35a7578460488dfc2569f4816a11e2cf6`；测试提交 `db0476c54e1cb48599dfab331b9342da0d980d15`、`20f6b085cd0c37f14461a50bc7132f698825abef`、`f23494a39f558087663baee9223f488f07206c9b`。静态对照与源码回读已完成；未运行 Gradle/测试/CI，不视为验证通过。
 - **1032（AnalyzeUrl URL-option 嵌套 header Map 顺序）：** 固定上游 `GSON` 的 `MapDeserializerDoubleAsIntFix` 使用 `LinkedTreeMap`，其遍历顺序保留 JSON 属性插入顺序；本地 `LegadoUrlResolver` 此前用 `TreeMap` 对嵌套 header 对象按键名排序，改变 `AnalyzeUrl.init()` 最终写入 header 的字符串值。现改为 `LinkedHashMap`，并将回归期望从排序结果 `{enabled=true, token=abc}` 修正为上游插入顺序 `{token=abc, enabled=true}`。生产提交 `3df3b057a405bba2d17a95612c5a77527202d81b`；测试提交 `d928bc544940ba8c737866cf9d8f3b2598c7e1ea`。静态对照并回读已完成；未运行 Gradle/测试/CI，不视为验证通过。
 - **1031（AnalyzeByJSoup scalar 后缀按字面属性名提取）：** 固定上游 `AnalyzeByJSoup.getResultLast` 仅对 `text`、`textNodes`、`ownText`、`html`、`all` 使用专门分支；其余所有后缀均直接调用 `element.attr(lastRule)`。本地此前把 `@tag` 当标签名提取、把 `@attr(name)` 解包成属性名，均偏离上游。现统一为未知后缀按完整字面属性名读取；`@href/@src` 在 AnalyzeRule 路径保持原始属性值（`resolveUrls=false`），集合选择器链中的 `tag.name` 语法不变。同步移除 TOC/书籍详情/搜索/正文适配器对 `@href/@src` 的 `@attr(...)` 重写，并将默认属性后缀改为 `@name`。回归覆盖 `@tag`、`@attr(data-id)`、根元素属性、搜索字段与 TOC URL。生产提交 `2c74ac6`、`8eb1808`、`f296d48`、`b9d5714`、`fc0604d`、`b72e709`、`43d5f5a`、`417baef`、`2a576df`、`05882e0`、`38a780f`、`5a79816`；测试提交 `a81d789`、`ff50a87`、`48f9749`、`998fca7`、`4bf2d88`、`8c8ecd5`。未执行 Gradle/测试/CI；本条纠正并取代旧记录中将 `@tag`/`@attr(...)` 视作特殊标量提取器的本地扩展说明。
