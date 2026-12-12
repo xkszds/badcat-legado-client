@@ -4,16 +4,16 @@
 
 ## 快速状态摘要（每次先读本节；历史记录按需打开）
 
-- 当前主线：第 2 阶段 AnalyzeRule / AnalyzeUrl；第三类登记至 0968（0601–0968 共 368 条）。0963 对齐 JS/WebJS 双阶段扫描；0964 对齐 stringRuleCache；0965 对齐 nested SourceRule 缓存共用；0966 补齐缓存 SourceRule replacement 字段跨调用持久化；0967 核实 nested cache 同 key 对象身份与16项门槛；0968 补 nested callback 对缓存 SourceRule 对象/多段列表的复用测试。第一阶段正式验收已通过；第二阶段测试源码尚未执行，不能视为通过；生产 Rhino/WebView/BaseSource 仍延后至第三阶段。
+- 当前主线：第 2 阶段 AnalyzeRule / AnalyzeUrl；第三类登记至 0968（0601–0968 共 368 条）。0963 对齐 JS/WebJS 双阶段扫描；0964 对齐 stringRuleCache；0965 对齐 nested SourceRule 缓存共用；0966 补齐缓存 SourceRule replacement 字段跨调用持久化；0967 核实 nested cache 同 key 对象身份与16项门槛；0968 补 nested callback 对缓存 SourceRule 对象/多段列表、makeUpRule/putRule 预填缓存的测试。第一阶段正式验收已通过；第二阶段测试源码尚未执行，不能视为通过；生产 Rhino/WebView/BaseSource 仍延后至第三阶段。
 
 ## 2026-12-12 第二阶段 nested rule callback cache reuse（0968）
 
-- **0968（nested `{{rule}}` callback 与 cached SourceRule 对象复用）：** 新增两项 `LegadoSourceRulePreparerTest`：同一 Session 中重复执行嵌套 XPath rule 时，host callback 通过 `getOrCreateSingleSourceRule` 两次取得同一个 ParsedSourceRule 及同一 `executionState`；当原始规则已由 `splitSourceRuleCacheString` 缓存为多段时，nested callback 也返回并复用该既有多段列表，而不会改成单段。测试验证嵌套 callback 对缓存对象身份与模式序列的消费方式。`LegadoSourceRulePreparerTest` 19 项；未运行 Gradle/单测/CI。
+- **0968（nested `{{rule}}` callback 与 cached SourceRule 对象复用）：** 新增4项 `LegadoSourceRulePreparerTest`：同一 Session 中重复执行嵌套 XPath rule 时，host callback 通过 `getOrCreateSingleSourceRule` 两次取得同一个 ParsedSourceRule 及同一 `executionState`；当原始规则已由 `splitSourceRuleCacheString` 缓存为多段时，nested callback 也返回并复用该既有多段列表，而不会改成单段；另覆盖 `makeUpRule` 的 nested token 与 `putRule` 的 `@put` 在 host callback 前分别预填 single-rule cache / ordinary split cache 的时机。`LegadoSourceRulePreparerTest` 21 项。未运行 Gradle/单测/CI。
 - **验证边界：** 已补 nested callback cache identity/multi-stage reuse 测试源码；未运行 Gradle/单测/CI/APK。未启动/取消 CI，未修改 workflow，未使用服务器；原版 APK/数据只读。
 
 ## 2026-12-12 第二阶段 nested SourceRule cache identity boundary（0967）
 
-- **0967（nested SourceRule cache 的重复调用对象身份与 16 项插入门槛）：** 对照固定上游 `getOrCreateSingleSourceRule` 与共享 `stringRuleCache`：当 map size<16 时，新 nested key 会插入单段 SourceRule，后续同 key 调用返回同一对象，因而共享 `executionState`；map 达到 16 项后，新 key 不插入，重复调用返回不同 SourceRule 实例，mutable replacement state 不跨调用保留。若 `splitSourceRuleCacheString` 先占用同 key，nested helper 必须复用既有完整多段列表，不能假设 `.single()`；nested callback 重复调用也必须返回同一列表/parsed 对象。本地 `Session.getOrCreateSingleSourceRule` 已复现该边界；新增 parser identity/16-entry 测试，以及 preparer nested callback 单段与多段 cache-value 重用测试，并补充 context contract 注释。`LegadoSourceRuleParserTest` 24 项、`LegadoSourceRulePreparerTest` 19 项。未运行 Gradle/单测/CI。
+- **0967（nested SourceRule cache 的重复调用对象身份与 16 项插入门槛）：** 对照固定上游 `getOrCreateSingleSourceRule` 与共享 `stringRuleCache`：当 map size<16 时，新 nested key 会插入单段 SourceRule，后续同 key 调用返回同一对象，因而共享 `executionState`；map 达到 16 项后，新 key 不插入，重复调用返回不同 SourceRule 实例，mutable replacement state 不跨调用保留。若 `splitSourceRuleCacheString` 先占用同 key，nested helper 必须复用既有完整多段列表，不能假设 `.single()`；nested callback 重复调用也必须返回同一列表/parsed 对象。本地 `Session.getOrCreateSingleSourceRule` 已复现该边界；新增 parser identity/16-entry 测试，以及 preparer nested callback 单段与多段 cache-value 重用测试，并补充 context contract 注释。`LegadoSourceRuleParserTest` 24 项、`LegadoSourceRulePreparerTest` 21 项。未运行 Gradle/单测/CI。
 - **验证边界：** 已补 nested cache identity 回归测试源码；未运行 Gradle/单测/CI/APK。未启动/取消 CI，未修改 workflow，未使用服务器；原版 APK/数据只读。
 
 ## 2026-12-12 第二阶段 cached SourceRule mutable replacement state（0966）
