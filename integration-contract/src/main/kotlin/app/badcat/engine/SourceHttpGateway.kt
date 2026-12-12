@@ -184,7 +184,7 @@ class SourceHttpGateway(
                     )
                 } catch (error: Exception) {
                     if (isTest) {
-                        return EngineResult.Success(testErrorResponse(request.url, error))
+                        return EngineResult.Success(testErrorResponse(resolved.urlForScript ?: resolved.url, error))
                     }
                     throw error
                 }
