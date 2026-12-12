@@ -14,7 +14,7 @@
 
 ## 重要验证证据
 
-- **0988（AnalyzeUrl option header coercion）：** URL-option header values 对齐上游 `toString()`，支持嵌套 object/array compact JSON、null 字符串化；新增1项 resolver test，当前39项，未执行。其他静态 option 字段与 request build 时序完成核对；WebView/WebJS 延后第三阶段。
+- **0988（AnalyzeUrl option header coercion）：** URL-option header values 对齐上游 `toString()`，支持嵌套 object/array 按上游 Gson Map/List `toString()` 字符串化、null 字符串化；新增1项 resolver test，当前39项，未执行。其他静态 option 字段与 request build 时序完成核对；WebView/WebJS 延后第三阶段。
 - **0987（method fallback / regex null capture）：** AnalyzeUrl 未知 method 统一回退 GET；AnalyzeByRegex scalar null optional capture 按上游 NPE 传播，collection 仍为空字符串。Fail-closed 按输入校验、便捷适配器、第三阶段 host、后续 service 分层。测试源码计数：request factory 33、regex 27、dispatcher 79；未执行。
 - **0986（getElement replacement）：** 对齐 mode dispatch 后 `result.toString()` replacement；null→`"null"` 也参与；第三个 `##` first-match 只返回首个被替换匹配子串。实现已覆盖，无生产改动；新增1项 dispatcher test，78项，未执行。
 - **0985（scalar getElement WebJS decode）：** 对齐固定上游 getOrNull 行为，malformed JSON、array/scalar root、JSON null 作为 null 中间值；新增1项 dispatcher 测试覆盖三种输入，当前78项，未执行。
