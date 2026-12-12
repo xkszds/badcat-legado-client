@@ -81,7 +81,7 @@ object LegadoInitialPayloadEvaluator {
         val initial = document.initialPayload ?: return unsupported(
             "SourceDocument has no explicitly classified initial payload",
         )
-        val first = (context?.sourceRuleParserSession?.splitSourceRuleCacheString(
+        val first = (context?.sourceRuleParserSession?.splitSourceRuleCached(
             sourceRule,
             contentIsJson = contentIsJson,
         ) ?: LegadoSourceRuleParser.splitSourceRule(
@@ -126,7 +126,7 @@ object LegadoInitialPayloadEvaluator {
         val initial = document.initialPayload ?: return unsupported(
             "SourceDocument has no explicitly classified initial payload",
         )
-        val first = (context?.sourceRuleParserSession?.splitSourceRuleCacheString(
+        val first = (context?.sourceRuleParserSession?.splitSourceRuleCached(
             sourceRule,
             contentIsJson = contentIsJson,
         ) ?: LegadoSourceRuleParser.splitSourceRule(
