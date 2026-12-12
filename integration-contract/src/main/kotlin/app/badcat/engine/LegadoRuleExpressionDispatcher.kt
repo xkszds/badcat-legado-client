@@ -737,7 +737,7 @@ object LegadoRuleExpressionDispatcher {
                     SelectorRuleType.XPATH ->
                         XPathRuleEvaluator.evaluateElements(document, resolved.value.expression)
                     SelectorRuleType.JSON_PATH ->
-                        JsonPathRuleEvaluator.evaluateElements(document, resolved.value.expression)
+                        JsonPathRuleEvaluator.evaluateSourceRuleElements(document, resolved.value.expression)
                 }
             }
         }
@@ -978,8 +978,10 @@ object LegadoRuleExpressionDispatcher {
                     resolveUrls = false,
                     sourceRuleSemantics = true,
                 )
-                SelectorRuleType.XPATH, SelectorRuleType.JSON_PATH ->
+                SelectorRuleType.XPATH ->
                     SelectorRuleEvaluator.evaluate(document, resolved.value.type, resolved.value.expression)
+                SelectorRuleType.JSON_PATH ->
+                    JsonPathRuleEvaluator.evaluateSourceRule(document, resolved.value.expression)
             }
         }
 
