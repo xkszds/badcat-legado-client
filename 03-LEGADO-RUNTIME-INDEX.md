@@ -18,12 +18,13 @@
 
 ## 历史记录
 
-- 第三类登记范围：0001–1000。
+- 第三类登记范围：0001–1001。
 - 历史记录混合包含 Actions 运行、代码提交、测试和审计任务；纳入序号不是 Actions 次数，也不是通过数量。已取消的 Actions 运行不列入必读摘要。
 - 原四册逐条历史文件已删除，当前只保留简表；Git 历史仍保留删除前版本。
 
-## 当前最新登记：1000
+## 当前最新登记：1001
 
+- **1001（AnalyzeUrl response body lifecycle / streaming boundary）：** 对照固定上游 `AnalyzeUrl.getInputStreamAwait()` 与全部调用点：data URI 返回 `ByteArrayInputStream`，HTTP 返回 `getResponseAwait().body.byteStream()`；当前上游唯一调用点 `LocalBook.saveBookFile` 通过 `inputStream.use` 在复制完成/异常时关闭流。当前 main 的 `SourceHttpGateway` 只返回完整物化的 `SourceHttpResponse`；OkHttp transport 在读取期间保持 cancellable continuation，取消时调用 active `Call.cancel()`，`response.use` 与 stream `use` 负责关闭，解压失败也关闭原 body。现有测试源码覆盖普通响应体读取取消、gzip 解压读取取消/资源关闭；transport 测试源码61项，均未执行。此能力不要求第二阶段新增伪 streaming API；真实 InputStream/image host 接线留第三阶段。
 - **0974（initial-payload URL-list shortcut 边界与重复执行路径收敛）：** 对照固定上游 `AnalyzeRule.getStringList` / `SourceRule`，确认 NativeObject 与 LinkedTreeMap 仅消费首个 SourceRule；NativeObject 按 put→makeUpRule→JS/JSON/多参数/属性顺序分派，LinkedTreeMap 只按首规则构造后 key 直接取值。当前 main 已具备各分支语义，本轮只消除 scalar/list 两处重复的首规则 cache 读取与 NativeObject prepare/dispatch 代码，抽取共享 helper。新增4项测试源码覆盖 first-rule-only、contentIsJson/session cache 和多参数展开；`LegadoInitialPayloadTest` 37项，未执行 Gradle/单测/CI。collection-root getElements 仍不调用 makeUpRule/replacement；未进入 Rhino/BaseSource。
 - **1000（getInputStreamAwait boundary）：** 上游输入流路径为 data URI→ByteArrayInputStream，否则 HTTP response.body.byteStream；与 type/hex StrResponse 分开。本地 SourceHttpGateway 无 InputStream API，bodyBytes 完整物化；type-null string request 仍不放宽 data URI gate。InputStream/image host contract 属 Phase 3 BaseSource 接线，无生产改动。
 - **0999（data URI query/type response）：** method-aware `urlNoQuery`（POST保留、其他首个?截断）、fragment不移除；type response对齐 StrResponse 200/OK、hex、localhost fallback、空 headers/null Content-Type。新增 query/fragment/method/metadata测试；Base64 URI8项、factory35项、transport61项，未执行。
@@ -395,7 +396,7 @@
 - Starting main HEAD: `1e3c6610b7a92b742fb4f9df3b4db36c37279e3d`; pinned upstream: `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`.
 - Scope: implement the bounded `AnalyzeUrl` `type != null` string-response path. Pinned upstream `getStrResponseAwait` bypasses the normal string/WebView/bodyJs path, obtains raw bytes through `getByteArrayAwait`, then returns lowercase hex; base64 `data:` URLs are decoded inline before any HTTP request. Preserve raw HTTP response bytes alongside the existing decoded text and expose the hex body only for the type path.
 - Allowed source paths: `integration-contract/src/main/kotlin/app/badcat/engine/LegadoUrlResolver.kt`, `SourceRuntime.kt`, `SourceRequestFactory.kt`, `SourceHttpGateway.kt`, and `OkHttpSourceRequestClient.kt`. Allowed tests: `LegadoUrlResolverTest.kt`, `SourceHttpGatewayTest.kt`, and `OkHttpSourceRequestClientTest.kt`. Documentation: this index, `docs/LEGADO-CORE-QUICK-START.md`, `03-LEGADO-CI-SUMMARY.md`, and `docs/project-completion-checklist.md`.
-- Compatibility boundaries: blank `type` is null; any nonblank value selects byte-to-hex behavior. The type path ignores `bodyJs`, WebView and `webJs` as the upstream branch does, while URL-option `js` still runs before byte retrieval. Binary transport must retain original bytes without changing the existing charset-decoded body path. Base64 data URI handling is bounded to the transport's 8 MiB response cap and must not invoke HTTP transport.
+- Compatibility boundaries: blank `type` is null; any nonblank value selects byte-to-hex behavior. The type path ignores `bodyJs`, WebView and `webJs` as the upstream branch does, while URL-option `js` still runs before byte retrieval. Binary transport must retain original bytes without changing the existing charset-decoded body path. Base64 data URI handling must not invoke HTTP transport; the former local 8 MiB cap was removed in 0997 to match pinned upstream full-read behavior.
 - Explicit exclusions: DNS overrides (`dnsIp`/`resolveIp`), raw OkHttp `Response`/InputStream public APIs, multipart `upload`, production Rhino/WebView/BaseSource integration, workflow edits, CI start/re-run/cancel, APK builds, server builds, and original APK/data access. Tests remain source-only unless separately authorized and actually run.
 - Implemented within the registered paths: `LegadoUrlResolver` retains nonblank `type` and permits base64 data URIs only on that path; `SourceRequestFactory` carries type, preserves charset for request encoding, and short-circuits data URIs before HTTP preparation; `SourceHttpGateway` runs URL js but skips bodyJs for type responses; `OkHttpSourceRequestClient` retains raw response bytes, emits lowercase hex for type responses, and decodes base64 data URIs inline under `maxResponseBytes` (8 MiB default). `SourceHttpRequest.type` and `SourceHttpResponse.bodyBytes` were appended to preserve positional constructor compatibility. Added 7 test methods across the 3 allowed test files; not executed.
 
