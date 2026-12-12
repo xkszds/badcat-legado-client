@@ -53,8 +53,12 @@ object LegadoRuleExpressionDispatcher {
         document: SourceDocument,
         sourceRule: String,
         contentIsJson: Boolean = false,
+        context: LegadoSourceRuleContext? = null,
     ): EngineResult<List<String>> {
-        val segments = LegadoSourceRuleParser.splitSourceRule(sourceRule, contentIsJson = contentIsJson)
+        val segments = context?.sourceRuleParserSession?.splitSourceRule(
+            sourceRule,
+            contentIsJson = contentIsJson,
+        ) ?: LegadoSourceRuleParser.splitSourceRule(sourceRule, contentIsJson = contentIsJson)
         if (segments.size != 1) {
             return unsupportedSourceRule("Multi-segment SourceRule requires the complete AnalyzeRule runtime")
         }
@@ -98,6 +102,7 @@ object LegadoRuleExpressionDispatcher {
             document = document,
             sourceRule = sourceRule,
             contentIsJson = contentIsJson,
+            context = context,
         )) {
             is EngineResult.Failure -> return evaluated
             is EngineResult.Success -> evaluated.value
@@ -167,7 +172,7 @@ object LegadoRuleExpressionDispatcher {
                 contentIsJson = contentIsJson,
             )
         }
-        val segments = LegadoSourceRuleParser.splitSourceRule(
+        val segments = context.sourceRuleParserSession.splitSourceRule(
             sourceRule,
             contentIsJson = contentIsJson,
         )
@@ -255,7 +260,11 @@ object LegadoRuleExpressionDispatcher {
      * replacement is the explicit point where a result becomes a String.
      */
     fun evaluateSourceRuleElement(document: SourceDocument, sourceRule: String, context: LegadoSourceRuleContext, contentIsJson: Boolean = false): EngineResult<Any?> {
-        val segments = LegadoSourceRuleParser.splitSourceRule(sourceRule, allInOne = true, contentIsJson = contentIsJson)
+        val segments = context.sourceRuleParserSession.splitSourceRule(
+            sourceRule,
+            allInOne = true,
+            contentIsJson = contentIsJson,
+        )
         if (segments.isEmpty()) return EngineResult.Success(null)
         val originalContent: Any? = document.initialPayload?.raw ?: document.body
         var current: Any? = originalContent
@@ -382,7 +391,7 @@ object LegadoRuleExpressionDispatcher {
         sourceRule: String,
         contentIsJson: Boolean = false,
     ): EngineResult<List<org.seimicrawler.xpath.JXNode>> {
-        val segments = LegadoSourceRuleParser.splitSourceRule(
+        val segments = context.sourceRuleParserSession.splitSourceRule(
             sourceRule,
             allInOne = true,
             contentIsJson = contentIsJson,
@@ -421,7 +430,7 @@ object LegadoRuleExpressionDispatcher {
         context: LegadoSourceRuleContext,
         contentIsJson: Boolean = false,
     ): EngineResult<LegadoCollectionStageValue> {
-        val segments = LegadoSourceRuleParser.splitSourceRule(
+        val segments = context.sourceRuleParserSession.splitSourceRule(
             sourceRule,
             allInOne = true,
             contentIsJson = contentIsJson,
@@ -605,7 +614,7 @@ object LegadoRuleExpressionDispatcher {
         sourceRule: String,
         context: LegadoSourceRuleContext,
     ): EngineResult<List<List<String>>> {
-        val segments = LegadoSourceRuleParser.splitSourceRule(
+        val segments = context.sourceRuleParserSession.splitSourceRule(
             sourceRule,
             allInOne = true,
         )
