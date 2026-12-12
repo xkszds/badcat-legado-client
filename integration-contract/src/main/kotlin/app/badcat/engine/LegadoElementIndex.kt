@@ -32,25 +32,23 @@ internal object LegadoElementIndex {
             return ParsedRule(rule.substring(0, open).trim(), exclude, terms)
         }
 
-        // Legacy suffixes: selector.0, selector.-1, selector.1.0,
-        // selector.1:4:2 and selector!0:3. ElementsSingle scans the entire
-        // trailing numeric run from right to left, so multiple dot-separated
-        // indexes belong to one index expression (in source order).
-        val match = Regex("""^(.*?)([.!])(-?\d+(?:[.:]-?\d+)*)$""").matchEntire(rule)
-            ?: return null
-        val delimiter = match.groupValues[2]
-        val suffix = match.groupValues[3]
-        val exclude = delimiter == "!"
-        // Upstream ElementsSingle's legacy form uses ':' and repeated '.' as
-        // index-list separators, not range operators. Ranges are expressed by
-        // the newer bracket form, e.g. tag.div[0:8:2].
-        val terms = suffix.split('.', ':').map { token ->
+        // Legacy suffixes: selector.0, selector.-1, selector.1:4:2,
+        // selector!0:3. Only numeric suffixes are recognized, so CSS classes
+        // and pseudo-classes remain intact.
+        val delimiter = rule.indexOfLast { it == '.' || it == '!' }
+        if (delimiter < 0) return null
+        val suffix = rule.substring(delimiter + 1).trim()
+        val exclude = rule[delimiter] == '!'
+        // Upstream ElementsSingle's legacy form uses ':' as a list separator,
+        // not as a range operator: tag.div!0:1:2 excludes indexes 0, 1 and 2.
+        // Ranges are expressed by the newer bracket form, e.g. tag.div[0:8:2].
+        val terms = suffix.split(':').map { token ->
             val index = token.trim().toIntOrNull() ?: return null
             IndexTerm.Single(index)
         }
         if (terms.isEmpty()) return null
         return ParsedRule(
-            selector = match.groupValues[1].trim(),
+            selector = rule.substring(0, delimiter).trim(),
             exclude = exclude,
             terms = terms,
         )
