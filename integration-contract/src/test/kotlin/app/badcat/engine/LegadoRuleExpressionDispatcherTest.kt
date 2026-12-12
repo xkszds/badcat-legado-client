@@ -2998,4 +2998,161 @@ class LegadoRuleExpressionDispatcherTest {
         assertEquals(emptyList(), jsCalls)
     }
 
+    @Test
+    fun scalarUrlModePreservesModeSpecificNullEmptyGatesAndResolvesOnlyFinalValue() {
+        val redirect = URL("https://reader.example/search/page")
+        val baseUrl = "https://reader.example/source/base"
+        val html = SourceDocument(
+            "https://reader.example/search",
+            "<main><p class='present'>Present</p></main>",
+        )
+
+        fun scriptContext(
+            resultFor: (String) -> String,
+        ): Pair<SourceRuleContext, MutableList<Pair<String, Any?>>> {
+            val calls = mutableListOf<Pair<String, Any?>>()
+            val context = object : SourceRuleContext() {
+                override fun evaluateJavaScript(script: String, content: Any?): EngineResult<String> {
+                    calls += script to content
+                    return EngineResult.Success(resultFor(script))
+                }
+            }
+            return context to calls
+        }
+
+        val (cssContext, cssCalls) = scriptContext { "/book/css" }
+        val css = LegadoRuleExpressionDispatcher.evaluateSourceRuleString(
+            html,
+            "@CSS: .missing@text<js>after-css-url</js>",
+            cssContext,
+            isUrl = true,
+            baseUrl = baseUrl,
+            redirectUrl = redirect,
+        )
+        assertEquals("https://reader.example/book/css", assertIs<EngineResult.Success<String>>(css).value)
+        assertEquals(listOf("after-css-url" to ""), cssCalls)
+
+        val (xpathContext, xpathCalls) = scriptContext { "/book/xpath" }
+        val xpath = LegadoRuleExpressionDispatcher.evaluateSourceRuleString(
+            html,
+            "@XPath: //p[@class='missing']/text()<js>after-xpath-url</js>",
+            xpathContext,
+            isUrl = true,
+            baseUrl = baseUrl,
+            redirectUrl = redirect,
+        )
+        assertEquals("https://reader.example/book/xpath", assertIs<EngineResult.Success<String>>(xpath).value)
+        assertEquals(listOf("after-xpath-url" to ""), xpathCalls)
+
+        val (jsonContext, jsonCalls) = scriptContext { "/book/json" }
+        val json = LegadoRuleExpressionDispatcher.evaluateSourceRuleString(
+            SourceDocument("https://reader.example/data.json", """{"present":"value"}"""),
+            "@Json: $.missing<js>after-json-url</js>",
+            jsonContext,
+            isUrl = true,
+            baseUrl = baseUrl,
+            redirectUrl = redirect,
+        )
+        assertEquals("https://reader.example/book/json", assertIs<EngineResult.Success<String>>(json).value)
+        assertEquals(listOf("after-json-url" to ""), jsonCalls)
+
+        val emptyJsonCalls = mutableListOf<String>()
+        val emptyJsonContext = object : SourceRuleContext() {
+            override fun evaluateJavaScript(script: String, content: Any?): EngineResult<String> {
+                emptyJsonCalls += script
+                return EngineResult.Success("/book/should-not-run")
+            }
+        }
+        val emptyJson = LegadoRuleExpressionDispatcher.evaluateSourceRuleString(
+            html,
+            "@Json: <js>after-empty-json-url</js>",
+            emptyJsonContext,
+            isUrl = true,
+            baseUrl = baseUrl,
+            redirectUrl = redirect,
+        )
+        assertEquals(baseUrl, assertIs<EngineResult.Success<String>>(emptyJson).value)
+        assertEquals(emptyList(), emptyJsonCalls)
+
+        val nullJsCalls = mutableListOf<String>()
+        val nullJsContext = object : SourceRuleContext() {
+            override fun evaluateJavaScriptResult(script: String, content: Any?): EngineResult<Any?> {
+                nullJsCalls += script
+                return if (script == "return-null-url") EngineResult.Success<Any?>(null)
+                else EngineResult.Success<Any?>("/book/should-not-run")
+            }
+        }
+        val nullJs = LegadoRuleExpressionDispatcher.evaluateSourceRuleString(
+            html,
+            "<js>return-null-url</js><js>after-null-url</js>",
+            nullJsContext,
+            isUrl = true,
+            baseUrl = baseUrl,
+            redirectUrl = redirect,
+        )
+        assertEquals(baseUrl, assertIs<EngineResult.Success<String>>(nullJs).value)
+        assertEquals(listOf("return-null-url"), nullJsCalls)
+
+        val (emptyJsContext, emptyJsCalls) = scriptContext {
+            if (it == "empty-url-result") "" else "/book/js-empty"
+        }
+        val emptyJs = LegadoRuleExpressionDispatcher.evaluateSourceRuleString(
+            html,
+            "<js>empty-url-result</js><js>after-empty-url</js>",
+            emptyJsContext,
+            isUrl = true,
+            baseUrl = baseUrl,
+            redirectUrl = redirect,
+        )
+        assertEquals("https://reader.example/book/js-empty", assertIs<EngineResult.Success<String>>(emptyJs).value)
+        assertEquals(listOf("empty-url-result" to html.body, "after-empty-url" to ""), emptyJsCalls)
+
+        val webCalls = mutableListOf<Pair<String, Any?>>()
+        val (webContext, webJsCalls) = scriptContext { "/book/web-empty" }
+        val webWithEmpty = object : SourceRuleContext() {
+            override fun evaluateWebJavaScript(script: String, content: Any?): EngineResult<String> {
+                webCalls += script to content
+                return EngineResult.Success("")
+            }
+            override fun evaluateJavaScript(script: String, content: Any?): EngineResult<String> {
+                webJsCalls += script to content
+                return EngineResult.Success("/book/web-empty")
+            }
+        }
+        val web = LegadoRuleExpressionDispatcher.evaluateSourceRuleString(
+            html,
+            "@webjs:empty<js>after-web-url</js>",
+            webWithEmpty,
+            isUrl = true,
+            baseUrl = baseUrl,
+            redirectUrl = redirect,
+        )
+        assertEquals("https://reader.example/book/web-empty", assertIs<EngineResult.Success<String>>(web).value)
+        assertEquals(listOf("empty" to html.body), webCalls)
+        assertEquals(listOf("after-web-url" to ""), webJsCalls)
+        // Keep the helper-created pair exercised as a compile-time check for the
+        // same String-only host adapter used by ordinary URL script stages.
+        assertTrue(webContext is SourceRuleContext)
+        assertTrue(webJsCalls.isNotEmpty())
+
+        val regexCalls = mutableListOf<Pair<String, Any?>>()
+        val regexContext = object : SourceRuleContext() {
+            override val sourceRuleParserSession = LegadoSourceRuleParser.Session(initialIsRegex = true)
+            override fun evaluateJavaScript(script: String, content: Any?): EngineResult<String> {
+                regexCalls += script to content
+                return EngineResult.Success("/book/regex")
+            }
+        }
+        val regex = LegadoRuleExpressionDispatcher.evaluateSourceRuleString(
+            html,
+            "literal-regex<js>after-regex-url</js>",
+            regexContext,
+            isUrl = true,
+            baseUrl = baseUrl,
+            redirectUrl = redirect,
+        )
+        assertEquals("https://reader.example/book/regex", assertIs<EngineResult.Success<String>>(regex).value)
+        assertEquals(listOf("after-regex-url" to "literal-regex"), regexCalls)
+    }
+
 }
