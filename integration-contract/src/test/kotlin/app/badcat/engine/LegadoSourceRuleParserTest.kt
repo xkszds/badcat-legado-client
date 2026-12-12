@@ -309,4 +309,23 @@ class LegadoSourceRuleParserTest {
     }
 
 
+
+    @Test
+    fun repeatedNestedSingleSourceRuleCallsReuseTheSameCachedInstanceOnlyBelowLimit() {
+        val cachedSession = LegadoSourceRuleParser.Session()
+        val first = cachedSession.getOrCreateSingleSourceRule("{{nested}}").single()
+        val second = cachedSession.getOrCreateSingleSourceRule("{{nested}}").single()
+        assertSame(first, second)
+        assertSame(first.executionState, second.executionState)
+
+        val fullSession = LegadoSourceRuleParser.Session()
+        repeat(16) { index ->
+            fullSession.splitSourceRuleCacheString("ordinary-rule-$index")
+        }
+        val uncachedFirst = fullSession.getOrCreateSingleSourceRule("{{nested}}").single()
+        val uncachedSecond = fullSession.getOrCreateSingleSourceRule("{{nested}}").single()
+        assertNotSame(uncachedFirst, uncachedSecond)
+        assertNotSame(uncachedFirst.executionState, uncachedSecond.executionState)
+    }
+
 }
