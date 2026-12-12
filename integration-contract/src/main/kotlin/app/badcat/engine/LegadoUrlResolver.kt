@@ -46,7 +46,7 @@ object LegadoUrlResolver {
             }
 
             val options = if (optionJson == null) null else parseOptions(optionJson)
-            val type = options?.string("type")?.takeIf { it.isNotBlank() }
+            val type = options?.string("type")
             val isDataUri = expanded.startsWith("data:")
             // Preserve the pre-encoding reference for AnalyzeUrl's URL-option js stage.
             val referenceForScript = expanded
@@ -91,25 +91,23 @@ object LegadoUrlResolver {
             val retry = options?.get("retry")
                 ?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isNumber }
                 ?.let(::retryCount) ?: 0
-            val charset = options?.string("charset")?.takeIf { it.isNotBlank() }
+            val charset = options?.string("charset")
             // origin/serverID are AnalyzeUrl metadata consumed by higher-level
             // source/WebDAV flows; retain them without turning them into HTTP headers.
-            val origin = options?.string("origin")?.takeIf { it.isNotBlank() }
+            val origin = options?.string("origin")
             val serverId = options?.get("serverID")?.takeUnless { it.isJsonNull }?.let(::longValue)
             // UrlOption declares dnsIp with resolveIp as its legacy JSON alias.
             // Preserve the trimmed literal list until the request host is known.
-            val dnsIp = (options?.string("dnsIp") ?: options?.string("resolveIp"))
-                ?.trim()
-                ?.takeIf { it.isNotEmpty() }
+            val dnsIp = options?.string("dnsIp") ?: options?.string("resolveIp")
             val webView = isWebViewEnabled(options?.get("webView"))
-            val js = options?.string("js")?.takeIf { it.isNotBlank() }
-            val bodyJs = options?.string("bodyJs")?.takeIf { it.isNotBlank() }
+            val js = options?.string("js")
+            val bodyJs = options?.string("bodyJs")
             if (type == null && (options?.string("webJs")?.isNotBlank() == true || webView)) {
                 throw UnsupportedOperationException(
                     "URL options webJs and webView require the Legado WebView runtime",
                 )
             }
-            if (type == null && charset != null && charset != "escape") {
+            if (type == null && !charset.isNullOrEmpty() && charset != "escape") {
                 // AnalyzeUrl charset configures query/form parameter encoding only.
                 // ResponseBody.text() still uses HTTP/meta/EncodingDetect fallback;
                 // the exact lowercase "escape" sentinel is valid for request encoding.
@@ -323,7 +321,7 @@ object LegadoUrlResolver {
     private fun bodyValue(value: JsonElement): String? = when {
         value.isJsonNull -> null
         value.isJsonPrimitive && value.asJsonPrimitive.isString ->
-            value.asString.takeIf { it.isNotBlank() }
+            value.asString
         else -> value.toString()
     }
 
