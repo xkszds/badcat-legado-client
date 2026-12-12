@@ -14,8 +14,8 @@
 
 ## 2026-12-12 第二阶段 AnalyzeUrl URL-option 字段与请求构造时序（0988）
 
-- **上游合同：** 固定上游 `UrlOption.getHeaderMap()` 返回任意 `Map<*, *>`；`AnalyzeUrl.analyzeUrl()` 对每项执行 `headerMap[key.toString()] = value.toString()`。因此嵌套 object/array header value 不应被拒绝，而应转为 JSON 对应的文本；JSON null 转为 `"null"`。
-- **生产修正：** `LegadoUrlResolver.parseHeaders` 原先只接受 primitive/null，object/array 返回 `INVALID_SOURCE`。现改为 JSON null→`"null"`、primitive→`asString`、object/array→compact JSON `toString()`；原有精确大小写 header merge 与 transport `addHeader` 行为不变。
+- **上游合同：** 固定上游 `UrlOption.getHeaderMap()` 返回任意 `Map<*, *>`；`AnalyzeUrl.analyzeUrl()` 对每项执行 `headerMap[key.toString()] = value.toString()`。因此嵌套 object/array header value 不应被拒绝，而应先按上游 `MapDeserializerDoubleAsIntFix` 转成 `LinkedTreeMap`/`List`，再执行 Kotlin `toString()`（如 `{enabled=true, token=abc}`、`[1, two]`）；JSON null 转为 `"null"`。
+- **生产修正：** `LegadoUrlResolver.parseHeaders` 原先只接受 primitive/null，object/array 返回 `INVALID_SOURCE`。现改为 JSON null→`"null"`、primitive→`asString`、object/array→上游 Gson `LinkedTreeMap`/`List` 的 Kotlin `toString()`；原有精确大小写 header merge 与 transport `addHeader` 行为不变。
 - **回归源码：** 新增 `optionHeadersStringifyNestedValuesLikeAnalyzeUrlInit`，覆盖 object、array、null、number、boolean header values。`LegadoUrlResolverTest` 当前39项，未执行。
 - **字段核对：** 对照固定上游 `AnalyzeUrl.kt` / `AnalyzeUrlNetworkOptions.kt`，复核 method POST/HEAD/other→GET、body JSON/XML/form/blank 与 exact `Content-Type`、retry default 0/负数 transport clamp、timeout read/call timeout、nullable followRedirects、charset/escape、dnsIp/resolveIp、origin/serverID。当前静态实现与已接入 transport 顺序一致，未发现其他静态 URL-option 差异。`webViewDelayTime` 只对 WebView 执行路径生效，WebView/WebJS 宿主继续归第三阶段。
 - **验证边界：** 固定上游源码对照、GitHub 修改与回读；未运行 Gradle/单测/CI/APK，未启动/取消 CI，未修改 workflow，未使用服务器；原版 APK/数据只读。
