@@ -2240,6 +2240,38 @@ class OkHttpSourceRequestClientTest {
     }
 
     @Test
+    fun malformedBrotliResponseIsReportedAsNetworkFailure() = runBlocking {
+        val server = ServerSocket(0)
+        val serverThread = thread(isDaemon = true) {
+            server.accept().use { socket ->
+                val reader = socket.getInputStream().bufferedReader(StandardCharsets.ISO_8859_1)
+                while (reader.readLine()?.isNotEmpty() == true) Unit
+                socket.getOutputStream().write(
+                    "HTTP/1.1 200 OK\r\nContent-Encoding: br\r\nContent-Length: 1\r\nConnection: close\r\n\r\n"
+                        .toByteArray(StandardCharsets.ISO_8859_1),
+                )
+                socket.getOutputStream().write(byteArrayOf(0))
+                socket.getOutputStream().flush()
+            }
+        }
+        try {
+            val result = OkHttpSourceRequestClient().execute(
+                SourceHttpRequest(
+                    sourceId = "malformed-brotli-fixture",
+                    url = "http://127.0.0.1:${server.localPort}/",
+                    useCookieJar = false,
+                ),
+            )
+            val failure = assertIs<EngineResult.Failure>(result)
+            assertEquals(EngineErrorCode.NETWORK, failure.code)
+            serverThread.join(2_000)
+        } finally {
+            server.close()
+            serverThread.join(1_000)
+        }
+    }
+
+    @Test
     fun responseBodyLargerThanFormerEightMiBLimitIsFullyRead() = runBlocking {
         val payload = ByteArray(8 * 1024 * 1024 + 1) { 'x'.code.toByte() }
         val server = ServerSocket(0)
