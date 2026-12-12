@@ -126,16 +126,25 @@ object CssRuleEvaluator {
         if (rule.isEmpty()) return EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "CSS rule is blank")
         return try {
             RuleCombinationEvaluator.evaluateNestedResult(rule) { rawPart ->
-                val part = if (explicitCss) rawPart else normalizeLegacyRootMarker(
-                    rawPart,
-                    preserveForcedCssMarker = false,
-                )
+                // AnalyzeByJSoup.getElements() creates a nested SourceRule for
+                // each combination branch. In default mode that nested rule may
+                // independently consume @CSS:, unlike scalar getStringList(),
+                // which parses only its one outer SourceRule.
+                val branchExplicitCss = explicitCss ||
+                    (!explicitCss && rawPart.trim().startsWith("@CSS:", ignoreCase = true))
+                val part = when {
+                    explicitCss -> rawPart
+                    branchExplicitCss -> rawPart.trim().substring(5).trim()
+                    else -> normalizeLegacyRootMarker(
+                        rawPart,
+                        preserveForcedCssMarker = false,
+                    )
+                }
                 if (part.isEmpty()) return@evaluateNestedResult EngineResult.Success(emptyList())
                 try {
-                    val selected: List<Element> = if (explicitCss) {
-                        // Upstream AnalyzeByJSoup.getElements() sends the entire
-                        // explicit-CSS rule directly to Jsoup. Scalar extraction
-                        // suffix parsing belongs only to getStringList().
+                    val selected: List<Element> = if (branchExplicitCss) {
+                        // Explicit CSS branches use Jsoup directly and bypass
+                        // ElementsSingle indexing/chained selector extraction.
                         root.select(part).toList()
                     } else {
                         val chain = splitRuleChain(part)
