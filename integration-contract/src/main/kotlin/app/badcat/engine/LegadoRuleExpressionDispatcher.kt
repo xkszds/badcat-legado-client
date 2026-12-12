@@ -157,14 +157,138 @@ object LegadoRuleExpressionDispatcher {
                 is EngineResult.Success -> EngineResult.Success(values.value)
             }
         }
+        if (context != null) {
+            return evaluateSourceRuleStringList(
+                document = document,
+                sourceRule = sourceRule,
+                context = context,
+                contentIsJson = contentIsJson,
+                redirectUrl = redirectUrl,
+            )
+        }
         val values = when (val evaluated = evaluateSourceRule(
             document = document,
             sourceRule = sourceRule,
             contentIsJson = contentIsJson,
-            context = context,
+            context = null,
         )) {
             is EngineResult.Failure -> return evaluated
             is EngineResult.Success -> evaluated.value
+        }
+        return EngineResult.Success(
+            LegadoAnalyzeRuleUrl.resolveListResults(values, redirectUrl),
+        )
+    }
+
+    /**
+     * Execute the complete getStringList SourceRule chain for URL lists.
+     *
+     * Unlike getString, this path keeps selector/JS list values between stages,
+     * applies each stage's replacement to every list item, and performs URL
+     * absolute-resolution/deduplication only after the final stage. It does not
+     * HTML-unescape and never falls back to baseUrl.
+     */
+    fun evaluateSourceRuleStringList(
+        document: SourceDocument,
+        sourceRule: String,
+        context: LegadoSourceRuleContext,
+        contentIsJson: Boolean = false,
+        redirectUrl: URL? = null,
+    ): EngineResult<List<String>?> {
+        val segments = context.sourceRuleParserSession.splitSourceRuleCacheString(
+            sourceRule,
+            contentIsJson = contentIsJson,
+        )
+        if (segments.isEmpty()) return EngineResult.Success(null)
+
+        val originalContent: Any? = document.initialPayload?.raw ?: document.body
+        var current: Any? = originalContent
+        for (segment in segments) {
+            val prepared = when (val result = LegadoSourceRulePreparer.prepare(
+                parsed = segment,
+                content = current,
+                context = context,
+                putContent = originalContent,
+                contentIsJson = contentIsJson,
+            )) {
+                is EngineResult.Failure -> return result
+                is EngineResult.Success -> result.value
+            }
+            // Upstream prepares each next segment (including @put and makeUpRule)
+            // before checking null, but skips selector/script and replacement work.
+            if (current == null) continue
+
+            val evaluated: EngineResult<Any?> = if (prepared.expression.isEmpty()) {
+                // getStringList leaves the prior value unchanged for an empty rule.
+                EngineResult.Success(current)
+            } else {
+                when (prepared.mode) {
+                    LegadoRuleMode.JS -> context.evaluateJavaScriptResult(prepared.expression, current)
+                    LegadoRuleMode.WEB_JS -> when (
+                        val result = context.evaluateWebJavaScript(prepared.expression, current)
+                    ) {
+                        is EngineResult.Failure -> result
+                        is EngineResult.Success -> EngineResult.Success(
+                            decodeWebJsStringListOrRaw(result.value),
+                        )
+                    }
+                    // getStringList's Regex fallback returns the rule text literally.
+                    LegadoRuleMode.REGEX -> EngineResult.Success(prepared.expression)
+                    LegadoRuleMode.DEFAULT, LegadoRuleMode.XPATH, LegadoRuleMode.JSON -> {
+                        when (val selected = evaluateCombined(
+                            prepared.expression,
+                            allowLeadingColonRegex = false,
+                        ) { branch ->
+                            evaluateSourceRuleScalarBranch(
+                                document.copy(body = current?.toString().orEmpty()),
+                                branch,
+                                prepared.mode,
+                                contentIsJson,
+                            )
+                        }) {
+                            is EngineResult.Failure -> selected
+                            is EngineResult.Success -> EngineResult.Success(selected.value)
+                        }
+                    }
+                }
+            }
+            val value = when (evaluated) {
+                is EngineResult.Failure -> return evaluated
+                is EngineResult.Success -> evaluated.value
+            }
+            // SourceRule replacement stringifies each list item independently.
+            // Without a suffix, preserve native list/object values for later JS.
+            current = if (value == null) {
+                null
+            } else if (prepared.replacement.replaceRegex?.isNotEmpty() == true) {
+                if (value is List<*>) {
+                    val replacedItems = ArrayList<String>(value.size)
+                    for (item in value) {
+                        when (val replaced = prepared.applyReplacement(listOf(item.toString()))) {
+                            is EngineResult.Failure -> return replaced
+                            is EngineResult.Success -> replacedItems += replaced.value.singleOrNull().orEmpty()
+                        }
+                    }
+                    replacedItems
+                } else {
+                    when (val replaced = prepared.applyReplacement(listOf(value.toString()))) {
+                        is EngineResult.Failure -> return replaced
+                        is EngineResult.Success -> replaced.value.singleOrNull().orEmpty()
+                    }
+                }
+            } else {
+                value
+            }
+        }
+
+        // Pinned getStringList returns null for a null pipeline result. A scalar
+        // string is split by newline; non-list non-string values produce an empty
+        // URL list. URL resolution is deliberately the final operation.
+        val values: List<Any?> = when (val result = current) {
+            null -> return EngineResult.Success(null)
+            is String -> result.split("\\n")
+            is List<*> -> result
+            else -> return EngineResult.Success(emptyList())
         }
         return EngineResult.Success(
             LegadoAnalyzeRuleUrl.resolveListResults(values, redirectUrl),
@@ -682,6 +806,29 @@ object LegadoRuleExpressionDispatcher {
             is EngineResult.Success -> Unit
         }
         return LegadoRegexElementEvaluator.evaluateSourceRuleRows(document.body, root.rawRule)
+    }
+
+    /**
+     * Upstream getStringList treats a WebJS JSON string array as a list, but
+     * falls back to the original string when Gson cannot decode it as List<String>.
+     */
+    private fun decodeWebJsStringListOrRaw(value: String): Any {
+        val array = try {
+            JsonParser.parseString(value).takeIf { it.isJsonArray }?.asJsonArray
+        } catch (_: Exception) {
+            null
+        } ?: return value
+        return try {
+            array.map { item ->
+                when {
+                    item.isJsonNull -> null
+                    item.isJsonPrimitive -> item.asString
+                    else -> throw IllegalArgumentException("WebJS list item is not a string primitive")
+                }
+            }
+        } catch (_: Exception) {
+            value
+        }
     }
 
     private fun decodeScriptCollection(value: String, runtimeName: String): EngineResult<List<String>> {
