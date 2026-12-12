@@ -92,6 +92,29 @@ class LegadoRuleExpressionTypedCollectionTest {
     }
 
     @Test
+    fun typedRegexCollectionStagePreservesRawMakeUpTokensAndReplacementSuffix() {
+        val literal = LegadoRuleExpressionDispatcher.evaluateSourceRuleCollectionStage(
+            SourceDocument("https://reader.example/search", """Book$1"""),
+            """:Book\$1""",
+            Context(),
+        )
+        val literalRows = assertIs<LegadoCollectionStageValue.RegexCaptureRows>(
+            assertIs<EngineResult.Success<LegadoCollectionStageValue>>(literal).value,
+        )
+        assertEquals(listOf(listOf("Book$1")), literalRows.value)
+
+        val suffix = LegadoRuleExpressionDispatcher.evaluateSourceRuleCollectionStage(
+            SourceDocument("https://reader.example/search", "Book 12##foo##bar"),
+            """:Book (\d+)##foo##bar""",
+            Context(),
+        )
+        val suffixRows = assertIs<LegadoCollectionStageValue.RegexCaptureRows>(
+            assertIs<EngineResult.Success<LegadoCollectionStageValue>>(suffix).value,
+        )
+        assertEquals(listOf(listOf("Book 12##foo##bar", "12")), suffixRows.value)
+    }
+
+    @Test
     fun typedCollectionStageRejectsScriptStringsAndCombinedMixedTypes() {
         val context = Context()
         val js = LegadoRuleExpressionDispatcher.evaluateSourceRuleCollectionStage(
