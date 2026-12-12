@@ -760,6 +760,31 @@ class SourceHttpGatewayTest {
 
 
     @Test
+    fun urlOptionJsCanRemoveQueryBeforeUnsupportedCharsetIsUsed() = kotlinx.coroutines.runBlocking {
+        val client = RecordingClient()
+        val evaluator = object : LegadoEmbeddedScriptEvaluator {
+            override suspend fun evaluate(script: String, key: String, page: Int): EngineResult<Any?> =
+                EngineResult.Success(null)
+
+            override suspend fun evaluateWithContext(
+                script: String,
+                key: String,
+                page: Int,
+                result: String,
+                baseUrl: String,
+            ): EngineResult<Any?> = EngineResult.Success("https://example.com/replaced")
+        }
+
+        val response = SourceHttpGateway(client, evaluator).execute(
+            source(),
+            """/search?q=value, {"charset":"not-a-real-charset","js":"replace-url"}""",
+        )
+
+        assertIs<EngineResult.Success<SourceHttpResponse>>(response)
+        assertEquals("https://example.com/replaced", requireNotNull(client.captured).url)
+    }
+
+    @Test
     fun defaultAnalyzeUrlDoubleBraceExpressionsUseJavaScriptNotJsonPath() = kotlinx.coroutines.runBlocking {
         val scripts = mutableListOf<String>()
         val client = RecordingClient()
