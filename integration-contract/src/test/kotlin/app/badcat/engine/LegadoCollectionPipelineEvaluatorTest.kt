@@ -453,6 +453,44 @@ class LegadoCollectionPipelineEvaluatorTest {
 
 
     @Test
+    fun collectionRootKeepsMakeUpRuleTokensLiteralForRegexMode() {
+        val document = SourceDocument(
+            url = "https://example.test/books",
+            body = "Book$1 Book$1",
+        )
+
+        val result = LegadoCollectionPipelineEvaluator.evaluate(
+            document,
+            """:Book\\$1""",
+            TestContext(),
+        )
+
+        assertEquals(
+            listOf(listOf("Book$1"), listOf("Book$1")),
+            assertIs<EngineResult.Success<List<Any>>>(result).value,
+        )
+    }
+
+    @Test
+    fun collectionRootKeepsReplacementSuffixInsideRawRegexRule() {
+        val document = SourceDocument(
+            url = "https://example.test/books",
+            body = "Book 12##foo##bar",
+        )
+
+        val result = LegadoCollectionPipelineEvaluator.evaluate(
+            document,
+            """:Book (\\d+)##foo##bar""",
+            TestContext(),
+        )
+
+        assertEquals(
+            listOf(listOf("Book 12##foo##bar", "12")),
+            assertIs<EngineResult.Success<List<Any>>>(result).value,
+        )
+    }
+
+    @Test
     fun passesHostRecognizedNativeArrayObjectUnchangedToFollowingJsStage() {
         val document = SourceDocument(
             url = "https://example.test/books",
