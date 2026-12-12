@@ -4,6 +4,7 @@ import java.nio.charset.Charset
 import java.nio.charset.StandardCharsets
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 
 class LegadoResponseTextDecoderTest {
     @Test
@@ -59,4 +60,27 @@ class LegadoResponseTextDecoderTest {
             LegadoResponseTextDecoder.decode(text.toByteArray(StandardCharsets.UTF_8)),
         )
     }
+    @Test
+    fun exactLowercaseHeadBytePairTakesPrecedenceOverEarlierMixedCaseHead() {
+        val text = """<HEAD><meta charset="windows-1252"></HEAD><head><meta charset="UTF-8"></head><body>猫</body>"""
+        assertEquals(
+            text,
+            LegadoResponseTextDecoder.decode(
+                text.toByteArray(StandardCharsets.UTF_8),
+                charsetDetector = { error("ICU detector must not run when the exact lowercase head has a charset") },
+            ),
+        )
+    }
+
+    @Test
+    fun httpEquivMetaCharsetDeclarationIsPassedToCharsetForNameWithoutSanitizing() {
+        val text = """<html><head><meta http-equiv="Content-Type" content="text/html; charset=windows-1252; extra=1"></head><body>café</body></html>"""
+        assertFailsWith<java.nio.charset.IllegalCharsetNameException> {
+            LegadoResponseTextDecoder.decode(
+                text.toByteArray(StandardCharsets.UTF_8),
+                charsetDetector = { error("ICU detector must not run when upstream meta parsing returns a declaration") },
+            )
+        }
+    }
+
 }
