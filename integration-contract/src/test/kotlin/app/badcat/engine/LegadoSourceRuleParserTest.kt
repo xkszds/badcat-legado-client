@@ -94,7 +94,7 @@ class LegadoSourceRuleParserTest {
         )
         assertEquals(LegadoRuleMode.REGEX, parsed.mode)
         assertEquals("//a-$1", parsed.rule)
-        assertEquals("(chapter)-(\d+)", parsed.replaceRegex)
+        assertEquals("""(chapter)-(\d+)""", parsed.replaceRegex)
         assertEquals("$2", parsed.replacement)
         assertTrue(parsed.parts.any {
             it.kind == LegadoRulePartKind.CAPTURE_GROUP && it.value == "1"
