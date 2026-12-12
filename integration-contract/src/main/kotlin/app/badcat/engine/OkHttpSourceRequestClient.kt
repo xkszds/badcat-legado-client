@@ -148,33 +148,33 @@ class OkHttpSourceRequestClient(
                 .cookieJar(jar)
                 .addNetworkInterceptor { chain ->
                     val original = chain.request()
-                    if (original.header(COOKIE_JAR_HEADER) == null) {
-                        chain.proceed(original)
-                    } else {
-                        val requestBuilder = original.newBuilder().removeHeader(COOKIE_JAR_HEADER)
-                        if (jar is LegadoCookieStoreJar) {
-                            val mergedCookie = mergeLegadoCookieHeaders(
-                                original.header("Cookie"),
-                                jar.loadCookieHeader(original.url),
-                            )
-                            if (mergedCookie.isNullOrEmpty()) {
-                                requestBuilder.removeHeader("Cookie")
-                            } else {
-                                requestBuilder.header("Cookie", mergedCookie)
-                            }
+                    val saveCookies = original.header(COOKIE_JAR_HEADER) != null
+                    // AnalyzeUrl always loads the persistent/session CookieStore,
+                    // even when this source has disabled saving new CookieJar values.
+                    val requestBuilder = original.newBuilder().removeHeader(COOKIE_JAR_HEADER)
+                    if (jar is LegadoCookieStoreJar) {
+                        val mergedCookie = mergeLegadoCookieHeaders(
+                            original.header("Cookie"),
+                            jar.loadCookieHeader(original.url),
+                        )
+                        if (mergedCookie.isNullOrEmpty()) {
+                            requestBuilder.removeHeader("Cookie")
+                        } else {
+                            requestBuilder.header("Cookie", mergedCookie)
                         }
-                        val outgoing = requestBuilder.build()
-                        val response = chain.proceed(outgoing)
-                        if (jar is LegadoCookieStoreJar) {
-                            // The pinned upstream network interceptor saves every
-                            // network response, including intermediate redirects.
-                            jar.saveLegadoResponse(
-                                outgoing.url,
-                                Cookie.parseAll(outgoing.url, response.headers),
-                            )
-                        }
-                        response
                     }
+                    val outgoing = requestBuilder.build()
+                    val response = chain.proceed(outgoing)
+                    if (saveCookies && jar is LegadoCookieStoreJar) {
+                        // The pinned upstream network interceptor saves every
+                        // network response (including intermediate redirects) only
+                        // when the per-request CookieJar marker is present.
+                        jar.saveLegadoResponse(
+                            outgoing.url,
+                            Cookie.parseAll(outgoing.url, response.headers),
+                        )
+                    }
+                    response
                 }
                 .connectTimeout(connectTimeoutSeconds, TimeUnit.SECONDS)
                 .readTimeout(readTimeoutSeconds, TimeUnit.SECONDS)
