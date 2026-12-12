@@ -6,10 +6,13 @@ package app.badcat.engine
  */
 object RuleCombinationEvaluator {
 
-    fun hasNestedTopLevelOperator(expression: String): Boolean = runCatching {
-        val outer = RuleExpressionTokenizer.splitByFirstTopLevelOperator(expression)
+    fun hasNestedTopLevelOperator(
+        expression: String,
+        codeMode: Boolean = false,
+    ): Boolean = runCatching {
+        val outer = RuleExpressionTokenizer.splitByFirstTopLevelOperator(expression, codeMode = codeMode)
         outer.operator != null && outer.rules.any { part ->
-            RuleExpressionTokenizer.splitByFirstTopLevelOperator(part).operator != null
+            RuleExpressionTokenizer.splitByFirstTopLevelOperator(part, codeMode = codeMode).operator != null
         }
     }.getOrDefault(false)
 
@@ -79,7 +82,7 @@ object RuleCombinationEvaluator {
 
         val branches = ArrayList<List<T>>()
         for (part in split.rules) {
-            when (val result = evaluateNestedResult(part, evaluateRule)) {
+            when (val result = evaluateNestedResult(part, codeMode, evaluateRule)) {
                 is EngineResult.Failure -> return result
                 is EngineResult.Success -> if (result.value.isNotEmpty()) branches += result.value
             }
