@@ -4,13 +4,21 @@
 
 ## 快速状态摘要（每次先读本节；历史记录按需打开）
 
-- 当前主线：第 2 阶段 AnalyzeRule / AnalyzeUrl；第三类登记至 0984（0601–0984 共 384 条）。第一阶段正式验收通过；第二阶段新增源码/测试尚未执行，不能视为通过。0963–0973 的 SourceRule parser/session、nested cache/replacement、scalar/URL-list 完整链仍以当前 main 为准；0974 已核对并统一 initial-payload NativeObject/LinkedTreeMap 快捷路径中的重复首规则解析与 NativeObject prepare/dispatch，并新增4项回归测试源码；0975 已将 dispatcher 内重复的递归组合/错误传播 reducer 收敛到 RuleCombinationEvaluator，保留 leaf-level regex fallback 和 leading-colon 模式；0976 将 SourceRuleResolver 与 SelectorLegadoRuleRuntime 重复的 JSON string-field 投影收敛到 SourceRuleObject.parseStringFields，并确认两种 URL resolver 语义不同而保留分离。新增1项回归测试源码。生产 Rhino/WebView/BaseSource 仍延后至第三阶段。用户已明确停止重复代码审查/去重，当前只推进第二阶段闭环。0980 已固定 AnalyzeUrl URL 中 `{{...}}` 一律按 JavaScript 求值；JSONPath/SourceRule 模板扩展保留在非 URL 规则字段解析阶段。0981 已对齐 collection-root HashMap/@put null/空白语义，并补齐 JS/WebJS callback 异常转 Failure 与取消传播；0982 对齐 WebJS nullable JSON array；0983 修复干净 List identity；0984 核验 Array/NativeArray/NOT_FOUND final unwrap 与上游一致。
+- 当前主线：第 2 阶段 AnalyzeRule / AnalyzeUrl；第三类登记至 0985（0601–0985 共 385 条）。第一阶段正式验收通过；第二阶段新增源码/测试尚未执行，不能视为通过。0963–0973 的 SourceRule parser/session、nested cache/replacement、scalar/URL-list 完整链仍以当前 main 为准；0974 已核对并统一 initial-payload NativeObject/LinkedTreeMap 快捷路径中的重复首规则解析与 NativeObject prepare/dispatch，并新增4项回归测试源码；0975 已将 dispatcher 内重复的递归组合/错误传播 reducer 收敛到 RuleCombinationEvaluator，保留 leaf-level regex fallback 和 leading-colon 模式；0976 将 SourceRuleResolver 与 SelectorLegadoRuleRuntime 重复的 JSON string-field 投影收敛到 SourceRuleObject.parseStringFields，并确认两种 URL resolver 语义不同而保留分离。新增1项回归测试源码。生产 Rhino/WebView/BaseSource 仍延后至第三阶段。用户已明确停止重复代码审查/去重，当前只推进第二阶段闭环。0980 已固定 AnalyzeUrl URL 中 `{{...}}` 一律按 JavaScript 求值；JSONPath/SourceRule 模板扩展保留在非 URL 规则字段解析阶段。0981 已对齐 collection-root HashMap/@put null/空白语义，并补齐 JS/WebJS callback 异常转 Failure 与取消传播；0982 对齐 WebJS nullable JSON array；0983 修复干净 List identity；0984 核验 Array/NativeArray/NOT_FOUND final unwrap 与上游一致。
 
 - 当前主线补充：0971 已核对 nested getString(ruleList) 默认 isUrl=false/unescape=true；nested 结果先自身 HTML4 unescape、保持相对 URL；outer string/URL 再各自完成最终 unescape，outer URL 最后才做 baseUrl/redirectUrl 处理。已修正 KDoc 并新增2项测试源码；未运行 Gradle/单测/CI。
 
 - 当前主线补充：0972 已将 context-enabled outer scalar URL 接入完整 SourceRule 链；Default URL selector 使用 getString0 首项语义，XPath/JSON 保持 getString 合并语义；无 context 的 static URL 路径也按 SourceRule mode 区分首项与合并；nested 仍使用默认非 URL/unescape 行为，outer 最后解码和 URL 归一化。新增4项 dispatcher 测试源码（累计70项），未运行 Gradle/单测/CI。
 
 - 当前主线补充：0973 已将 context-enabled getStringList(isUrl=true) 接入完整多段 SourceRule pipeline，按上游顺序执行 @put、makeUpRule（@get/nested/JS 插值）、selector/JS/WebJS；每段后对 List 每项或标量 String 应用 replacement。最终 String 按换行拆分，最后才按 redirectUrl 绝对化、过滤空结果并按首次出现顺序去重；不做 HTML4 unescape、不回退 baseUrl。无 context static path 和 initial-payload 快捷分支保持独立，collection-root getElements 不调用 makeUpRule/replacement。新增5项 dispatcher 测试源码（累计75项），未运行 Gradle/单测/CI。
+
+## 2026-12-12 第二阶段 AnalyzeRule.getElement 标量 WebJS 解码（0985）
+
+- **上游合同：** 固定上游 `AnalyzeRule.getElement` 的 `Mode.WebJs` 分支调用 `GSON.fromJsonObject<Map<String, Any?>>(getWebJsResult(...)).getOrNull()`。Malformed JSON、非 object 根节点及 JSON null 均得到 null 中间值；后续 SourceRule 段仍先执行 `putRule`，再因 result null 跳过 selector；最终返回 null。
+- **实现：** `decodeWebJsElementResult` 对 JSON object 解码为 Map，其余所有 parse/root shape 结果映射为 `EngineResult.Success(null)`，不再将上游 getOrNull 语义升级为 PARSE/UNSUPPORTED_RULE。WebJS host callback 自身返回 Failure 仍传播；抛出 CancellationException 仍原样传播。
+- **回归源码：** 新增 `webJsGetElementMalformedOrNonObjectJsonMatchesUpstreamNullResult`，覆盖 malformed JSON 与 array root；`LegadoRuleExpressionDispatcherTest` 当前77项，未执行。
+- **验证边界：** 固定上游源码对照、GitHub 修改与回读；未运行 Gradle/单测/CI/APK，未启动/取消 CI，未修改 workflow，未使用服务器；原版 APK/数据只读。
+- **下一步：** 0986 继续核对 getElement 标量路径中 replacement suffix、null 中间值和 mode-specific 原生结果的处理时序。
 
 ## 2026-12-12 第二阶段 AnalyzeRule collection-root Array/NOT_FOUND final unwrap（0984）
 
