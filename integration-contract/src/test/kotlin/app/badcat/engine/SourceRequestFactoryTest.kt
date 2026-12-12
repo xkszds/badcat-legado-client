@@ -128,7 +128,8 @@ class SourceRequestFactoryTest {
                 headerMapOverride = true,
             ),
         ).value
-        assertEquals("http://explicit-proxy.example:8081", override.proxy?.endpoint)
+        assertEquals("explicit-proxy.example", override.proxy?.host)
+        assertEquals(8081, override.proxy?.port)
         assertEquals(false, override.headers.containsKey("proxy"))
 
         val urlOption = assertIs<EngineResult.Success<SourceHttpRequest>>(
@@ -138,8 +139,36 @@ class SourceRequestFactoryTest {
                 headers = mapOf("proxy" to "ordinary-header"),
             ),
         ).value
-        assertEquals("http://source-proxy.example:8080", urlOption.proxy?.endpoint)
+        assertEquals("source-proxy.example", urlOption.proxy?.host)
+        assertEquals(8080, urlOption.proxy?.port)
         assertEquals("ordinary-header", urlOption.headers["proxy"])
+    }
+
+    @Test
+    fun explicitHeaderMapDoesNotParseOrMergeMalformedSourceHeader() {
+        val request = assertIs<EngineResult.Success<SourceHttpRequest>>(
+            SourceRequestFactory.create(
+                source(header = """not-json"""),
+                "https://reader.example/search",
+                headers = mapOf("Accept" to "application/json"),
+                headerMapOverride = true,
+            ),
+        ).value
+        assertEquals(mapOf("Accept" to "application/json"), request.headers)
+    }
+
+    @Test
+    fun onlyExactLowercaseProxyIsExtractedFromExplicitHeaderMap() {
+        val request = assertIs<EngineResult.Success<SourceHttpRequest>>(
+            SourceRequestFactory.create(
+                source(),
+                "https://reader.example/search",
+                headers = mapOf("Proxy" to "ordinary-header"),
+                headerMapOverride = true,
+            ),
+        ).value
+        assertEquals(null, request.proxy)
+        assertEquals("ordinary-header", request.headers["Proxy"])
     }
 
     @Test
