@@ -1,7 +1,6 @@
 package app.badcat.engine
 
 import okhttp3.Cookie
-import org.brotli.enc.BrotliOutputStream
 import okhttp3.Call
 import okhttp3.EventListener
 import okhttp3.HttpUrl.Companion.toHttpUrl
@@ -841,7 +840,7 @@ class OkHttpSourceRequestClientTest {
     }
 
     @Test
-    fun base64DataUriDecodesInlineAndEnforcesTheConfiguredSizeLimit() = runBlocking {
+    fun base64DataUriDecodesInlineWithoutTheFormerEightMiBLimit() = runBlocking {
         val request = SourceHttpRequest(
             sourceId = "data-uri-fixture",
             url = "data:application/octet-stream;base64,AAEC/w==",
@@ -859,10 +858,10 @@ class OkHttpSourceRequestClientTest {
         val largeBytes = ByteArray(8 * 1024 * 1024 + 1) { (it % 251).toByte() }
         val largeUrl = "data:application/octet-stream;base64," +
             java.util.Base64.getEncoder().encodeToString(largeBytes)
-        val large = OkHttpSourceRequestClient().execute(request.copy(url = largeUrl))
-        val failure = assertIs<EngineResult.Failure>(large)
-        assertEquals(EngineErrorCode.INVALID_SOURCE, failure.code)
-        assertTrue(failure.message.contains("8 MiB") || failure.message.contains("8388608-byte limit"))
+        val large = assertIs<EngineResult.Success<SourceHttpResponse>>(
+            OkHttpSourceRequestClient().execute(request.copy(url = largeUrl)),
+        ).value
+        assertContentEquals(largeBytes, large.bodyBytes)
     }
 
 
@@ -2009,8 +2008,8 @@ class OkHttpSourceRequestClientTest {
     }
 
     @Test
-    fun decompressedResponseBodyIsBoundedAfterExpansion() = runBlocking {
-        val payload = ByteArray(128) { 'a'.code.toByte() }
+    fun decompressedResponseBodyLargerThanFormerEightMiBLimitIsFullyRead() = runBlocking {
+        val payload = ByteArray(8 * 1024 * 1024 + 1) { 'a'.code.toByte() }
         val compressed = ByteArrayOutputStream().also { output ->
             GZIPOutputStream(output).use { it.write(payload) }
         }.toByteArray()
@@ -2029,16 +2028,17 @@ class OkHttpSourceRequestClientTest {
             }
         }
         try {
-            val result = OkHttpSourceRequestClient(maxResponseBytes = 32).execute(
-                SourceHttpRequest(
-                    sourceId = "decompressed-response-size-cap-fixture",
-                    url = "http://127.0.0.1:${server.localPort}/",
-                    useCookieJar = false,
+            val response = assertIs<EngineResult.Success<SourceHttpResponse>>(
+                OkHttpSourceRequestClient().execute(
+                    SourceHttpRequest(
+                        sourceId = "decompressed-response-size-fixture",
+                        url = "http://127.0.0.1:${server.localPort}/",
+                        useCookieJar = false,
+                    ),
                 ),
-            )
-            val failure = assertIs<EngineResult.Failure>(result)
-            assertEquals(EngineErrorCode.NETWORK, failure.code)
-            assertTrue(failure.message.contains("32-byte limit"))
+            ).value
+            assertContentEquals(payload, response.bodyBytes)
+            assertEquals(payload.size, response.body.length)
             serverThread.join(2_000)
         } finally {
             server.close()
