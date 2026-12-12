@@ -539,6 +539,76 @@ class SourceHttpGatewayTest {
 
 
     @Test
+    fun xmlAndBodyJsBranchesPreserveResponseMetadataAndOriginalBytes() = kotlinx.coroutines.runBlocking {
+        val rawBytes = byteArrayOf(0x3c, 0x66, 0x65, 0x65, 0x64, 0x2f, 0x3e)
+        val original = SourceHttpResponse(
+            statusCode = 206,
+            finalUrl = "https://cdn.example/final-feed",
+            headers = linkedMapOf("X-Trace" to listOf("first", "second")),
+            body = "  <feed/>",
+            contentType = "application/atom+xml; charset=utf-8",
+            statusMessage = "Partial Content",
+            bodyBytes = rawBytes,
+        )
+        val client = object : SourceRequestClient {
+            override suspend fun execute(request: SourceHttpRequest): EngineResult<SourceHttpResponse> =
+                EngineResult.Success(original)
+        }
+        var bodyJsCalls = 0
+        val evaluator = object : LegadoEmbeddedScriptEvaluator {
+            override suspend fun evaluate(script: String, key: String, page: Int): EngineResult<Any?> =
+                EngineResult.Success(null)
+
+            override suspend fun evaluateWithResult(
+                script: String,
+                key: String,
+                page: Int,
+                result: String,
+            ): EngineResult<Any?> {
+                bodyJsCalls += 1
+                assertEquals("<?xml version=\\"1.0\\"?>  <feed/>", result)
+                return EngineResult.Success(null)
+            }
+        }
+
+        val xmlResult = assertIs<EngineResult.Success<SourceHttpResponse>>(
+            SourceHttpGateway(client, evaluator).execute(
+                source(),
+                """/feed, {"bodyJs":"body"}""",
+            ),
+        ).value
+        assertEquals("<?xml version=\\"1.0\\"?>  <feed/>", xmlResult.body)
+        assertEquals(0, bodyJsCalls)
+        assertEquals(206, xmlResult.statusCode)
+        assertEquals("https://cdn.example/final-feed", xmlResult.finalUrl)
+        assertEquals(listOf("first", "second"), xmlResult.headers["X-Trace"])
+        assertEquals("application/atom+xml; charset=utf-8", xmlResult.contentType)
+        assertEquals("Partial Content", xmlResult.statusMessage)
+        assertTrue(xmlResult.bodyBytes === rawBytes)
+
+        val declaredXml = original.copy(body = "<?xml version=\\"1.0\\"?><feed/>", contentType = "text/xml")
+        val declaredXmlClient = object : SourceRequestClient {
+            override suspend fun execute(request: SourceHttpRequest): EngineResult<SourceHttpResponse> =
+                EngineResult.Success(declaredXml)
+        }
+        val transformed = assertIs<EngineResult.Success<SourceHttpResponse>>(
+            SourceHttpGateway(declaredXmlClient, evaluator).execute(
+                source(),
+                """/feed, {"bodyJs":"body"}""",
+            ),
+        ).value
+        assertEquals(1, bodyJsCalls)
+        assertEquals("null", transformed.body)
+        assertEquals(206, transformed.statusCode)
+        assertEquals("https://cdn.example/final-feed", transformed.finalUrl)
+        assertEquals(listOf("first", "second"), transformed.headers["X-Trace"])
+        assertEquals("text/xml", transformed.contentType)
+        assertEquals("Partial Content", transformed.statusMessage)
+        assertTrue(transformed.bodyBytes === rawBytes)
+    }
+
+
+    @Test
     fun gatewayAppliesSourceRateLimitAndMatchesTypeDataUriSkipRules() = kotlinx.coroutines.runBlocking {
         val client = RecordingClient()
         val calls = mutableListOf<String>()
