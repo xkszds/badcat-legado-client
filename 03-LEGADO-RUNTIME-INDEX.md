@@ -18,7 +18,7 @@
 
 ## 历史记录
 
-- 第三类登记范围：0001–0965。
+- 第三类登记范围：0001–0966。
 - 历史记录混合包含 Actions 运行、代码提交、测试和审计任务；纳入序号不是 Actions 次数，也不是通过数量。已取消的 Actions 运行不列入必读摘要。
 - 原四册逐条历史文件已删除，当前只保留简表；Git 历史仍保留删除前版本。
 - 历史结论不能替代当前代码和当前验证结果。需要追查某次具体运行时，直接查 GitHub Actions 原始记录或仓库提交历史。
@@ -30,7 +30,8 @@
 
 
 
-- **0965（AnalyzeRule 缓存 SourceRule 重复 makeUpRule 的可变 replacement 状态审计）：** 固定上游 `SourceRule` 的 `ruleParam/ruleType` 在缓存对象生命周期内保留；每次 `makeUpRule` 都重新展开动态 token 并覆盖 `rule`，但 `replaceRegex`、`replacement`、`replaceFirst` 只在新结果含对应 `##` 字段时赋值，不会在后续无 suffix 时清空。因而同一缓存规则第一次由 `{{...}}` 动态结果生成 `##regex##replacement`，下一次动态结果不再含 suffix 时，旧 replacement 仍会继续应用。当前本地 `ParsedLegadoSourceRule` 被缓存复用，但 `LegadoSourceRulePreparer.prepare` 每次从当次展开文本重新解析 replacement，缺少这组 per-SourceRule sticky mutable fields；这是 getString/getStringList 重复调用的真实兼容差异，Element/collection-root 每次新建 SourceRule 不共享此状态。此轮完成固定上游与本地静态对照，未改代码/测试、未运行 Gradle/单测/CI。
+- **0966（缓存 SourceRule 的 mutable replacement execution state）：** 为每个 `ParsedLegadoSourceRule` 增加独立 `LegadoSourceRuleExecutionState`，由缓存中的 parsed 对象持有；`LegadoSourceRulePreparer.prepare` 每次重新展开动态片段，但仅在本次展开结果包含相应 `##` 段时更新 `replaceRegex`、`replacement`、`replaceFirst`，缺失段沿用此前值，匹配上游 `SourceRule.makeUpRule` 的 sticky 字段赋值。缓存 scalar/string-list 同一 parsed 对象跨调用保留状态；allInOne getElement/getElements 每次重新 parse，获得新状态，不会串到其他规则。新增2项 preparer 测试覆盖首次带 suffix 后续不带、首次无 suffix 后续再带。`LegadoSourceRulePreparerTest` 17 项；未运行 Gradle/单测/CI，不能视为通过。
+- **0965（AnalyzeRule nested SourceRule cache sharing 与 replacement state gap audit）：** 对照固定上游 `getOrCreateSingleSourceRule`：它与 `splitSourceRuleCacheString` 共用同一个 `stringRuleCache` 和原始规则文本 key，但缓存值不同——普通 getString 解析可产生多段 SourceRule，nested helper 只构造一个 SourceRule。先后调用顺序会影响同 key 返回单段还是多段；`getOrPutLimit(key,16)` 只在 map 当前 size<16 时插入，不淘汰、不限制普通 `getOrPut` 增长。新增 `Session.getOrCreateSingleSourceRule` 复现共享 key/值与16项插入门槛，并在 `LegadoSourceRuleContext` 约定 nested host callback 通过该 API 取缓存；新增2项 parser 测试。另审计发现缓存 `SourceRule.makeUpRule` 的 `replaceRegex/replacement/replaceFirst` 在后续 expanded rule 缺少对应 `##` 段时不会清空，旧 replacement 会跨调用保留；该差异在0966实现。
 
 - **0964（AnalyzeRule `stringRuleCache` 缓存键与 sticky parser 状态）：** 对照固定上游 `splitSourceRuleCacheString`：`stringRuleCache` 是每个 AnalyzeRule 实例内的 HashMap，精确原始规则文本为唯一 key；仅 `getString/getStringList` 使用，首次 miss 才按当时的 `isRegex/isJSON` 解析，命中直接复用既有 SourceRule，不重新读取状态。`setContent` 会更新 `isJSON`，但不会清空该缓存；`getElement/getElements` 直接调用 `splitSourceRule`，不走该缓存。本地 `Session.splitSourceRuleCacheString` 现按同一 exact-text/session 边界缓存；scalar/string-list/initial-payload 路径使用缓存，Element/collection-root 继续走 uncached parser。新增 parser 2 项、dispatcher 1 项回归测试，覆盖 cache hit 保留首次 mode、cache miss 继承 sticky Regex、key 不包含 contentIsJson 且新 Session 重置缓存。测试源码计数：parser 21、dispatcher 63、collection pipeline 24。未运行 Gradle/单测/CI，不能视为通过。
 
