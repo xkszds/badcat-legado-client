@@ -72,11 +72,11 @@ object LegadoRuleExpressionDispatcher {
     }
 
     /**
-     * Evaluate a static scalar SourceRule in URL mode, then apply the pinned
-     * AnalyzeRule.getString(isUrl = true) baseUrl/redirectUrl conversion.
-     *
-     * Dynamic scripts, variables and replacement suffixes remain fail-closed
-     * until the complete AnalyzeRule runtime is connected.
+     * Evaluate a scalar SourceRule in URL mode. With a host context, execute the
+     * complete scalar SourceRule chain: nested getString keeps its own default
+     * isUrl=false/unescape=true behavior, while the outer Default selector uses
+     * getString0 semantics and the outer result is unescaped/resolved only once.
+     * Without a context, retain the static selector-only compatibility path.
      */
     fun evaluateSourceRuleUrl(
         document: SourceDocument,
@@ -165,7 +165,10 @@ object LegadoRuleExpressionDispatcher {
     /**
      * Execute the scalar/string SourceRule chain with the syntax preparer and
      * caller-supplied variable/JS host. Each segment consumes the prior segment's
-     * string result, matching AnalyzeRule.getString's sequential pipeline.
+     * result, matching AnalyzeRule.getString's sequential pipeline. In outer URL
+     * mode, only Default selectors use getString0 (first result); nested rules
+     * continue to use their own default non-URL getString behavior. The outer
+     * result is HTML4-unescaped once, then URL fallback/resolution is applied.
      *
      * Collection-root getElements semantics remain a separate API: upstream does
      * not call makeUpRule or apply replacement suffixes in that path.
