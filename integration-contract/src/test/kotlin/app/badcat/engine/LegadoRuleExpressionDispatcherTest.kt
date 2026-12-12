@@ -1663,7 +1663,7 @@ class LegadoRuleExpressionDispatcherTest {
                 observedContent += content
                 // Nested getString(ruleList) returns a selector expression; it is
                 // not URL-normalized. The outer Default URL stage selects only href #1.
-                return EngineResult.Success("a@href")
+                return EngineResult.Success("@CSS: a@href")
             }
         }
         val document = SourceDocument(
@@ -1702,7 +1702,7 @@ class LegadoRuleExpressionDispatcherTest {
         val urlContext = SourceRuleContext()
         val url = LegadoRuleExpressionDispatcher.evaluateSourceRuleUrl(
             document = document,
-            sourceRule = "a@href",
+            sourceRule = "@CSS: a@href",
             baseUrl = null,
             redirectUrl = URL("https://reader.example/search/page"),
             context = urlContext,
