@@ -10,10 +10,12 @@ class SourceRequestFactoryTest {
     private fun source(
         header: String? = null,
         cookieJar: Boolean? = true,
+        id: String = "https://reader.example/",
+        baseUrl: String = "https://reader.example/",
     ) = BookSource(
-        id = "https://reader.example/",
+        id = id,
         name = "Fixture",
-        baseUrl = "https://reader.example/",
+        baseUrl = baseUrl,
         header = header,
         enabledCookieJar = cookieJar,
     )
@@ -84,6 +86,76 @@ class SourceRequestFactoryTest {
         ).value
         assertEquals(false, exact.injectDefaultUserAgentBeforeHeaders)
         assertEquals(mapOf("User-Agent" to "Option-UA"), exact.headers)
+    }
+
+    @Test
+    fun savedLoginHeaderEligibilityUsesPinnedRegistrableDomainAndRelativeBaseUrlFallback() {
+        val sameSite = assertIs<EngineResult.Success<SourceHttpRequest>>(
+            SourceRequestFactory.create(
+                source(id = "https://www.example.co.uk/", baseUrl = "https://www.example.co.uk/"),
+                "https://img.example.co.uk/cover.jpg",
+            ),
+        ).value
+        val crossSite = assertIs<EngineResult.Success<SourceHttpRequest>>(
+            SourceRequestFactory.create(
+                source(id = "https://www.example.co.uk/", baseUrl = "https://www.example.co.uk/"),
+                "https://cdn.other.co.uk/cover.jpg",
+            ),
+        ).value
+        val relativeResolved = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
+            LegadoUrlResolver.resolve("https://www.example.co.uk/", "cover.jpg"),
+        ).value
+        val relative = assertIs<EngineResult.Success<SourceHttpRequest>>(
+            SourceRequestFactory.create(
+                source(id = "https://www.example.co.uk/", baseUrl = "https://www.example.co.uk/"),
+                relativeResolved,
+            ),
+        ).value
+        val unknownSourceKey = assertIs<EngineResult.Success<SourceHttpRequest>>(
+            SourceRequestFactory.create(
+                source(id = "tts:voice-1", baseUrl = "https://reader.example/"),
+                "https://cdn.other.test/cover.jpg",
+            ),
+        ).value
+
+        assertEquals(true, sameSite.loginHeaderEligible)
+        assertEquals(false, crossSite.loginHeaderEligible)
+        assertEquals(true, relative.loginHeaderEligible)
+        assertEquals(true, unknownSourceKey.loginHeaderEligible)
+    }
+
+    @Test
+    fun loginHeaderGateUsesInitialUrlBeforeUrlOptionJsRewrite() {
+        val resolved = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
+            LegadoUrlResolver.resolve(
+                "https://reader.example/",
+                "https://reader.example/cover.jpg, {'js':'return \\"https://cdn.other.test/cover.jpg\\"'}",
+            ),
+        ).value.copy(
+            url = "https://cdn.other.test/cover.jpg",
+            urlForScript = null,
+        )
+        val request = assertIs<EngineResult.Success<SourceHttpRequest>>(
+            SourceRequestFactory.create(source(), resolved),
+        ).value
+
+        assertEquals("https://cdn.other.test/cover.jpg", request.url)
+        assertEquals(true, request.loginHeaderEligible)
+    }
+
+    @Test
+    fun requestFactoryRetainsSourceAndUrlOptionHeaderLayersSeparately() {
+        val request = assertIs<EngineResult.Success<SourceHttpRequest>>(
+            SourceRequestFactory.create(
+                source(header = """{"Authorization":"source","X-Source":"base"}"""),
+                "https://reader.example/search",
+                headers = mapOf("Authorization" to "option", "X-Option" to "last"),
+            ),
+        ).value
+
+        assertEquals(mapOf("Authorization" to "source", "X-Source" to "base"), request.baseHeaders)
+        assertEquals(mapOf("Authorization" to "option", "X-Option" to "last"), request.urlOptionHeaders)
+        assertEquals("option", request.headers["Authorization"])
     }
 
     @Test
