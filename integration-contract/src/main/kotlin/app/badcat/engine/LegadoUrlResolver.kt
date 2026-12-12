@@ -147,19 +147,29 @@ object LegadoUrlResolver {
 
     private fun parseOptions(raw: String): JsonObject? {
         val parsed = runCatching { JsonParser.parseString(raw) }.getOrNull()
-        if (parsed != null && parsed.isJsonObject) return parsed.asJsonObject
+        val objectValue = if (parsed != null && parsed.isJsonObject) {
+            parsed.asJsonObject
+        } else {
+            // Many established Legado sources use the historical Python/JS-style
+            // single-quoted option dictionary: {'method':'POST','body':'q={{key}}'}.
+            // Convert only quoted-string delimiters, preserving escaped content.
+            val normalized = runCatching { normalizeSingleQuotedObject(raw) }.getOrNull()
+                ?: return null
+            runCatching {
+                JsonParser.parseString(normalized).takeIf { it.isJsonObject }?.asJsonObject
+            }.getOrNull()
+        } ?: return null
 
-        // Many established Legado sources use the historical Python/JS-style
-        // single-quoted option dictionary: {'method':'POST','body':'q={{key}}'}.
-        // Convert only quoted-string delimiters, preserving escaped content,
-        // then let Gson validate the resulting JSON structure and value types.
-        // AnalyzeUrl tries strict Gson, then lenient Gson, and ignores the
-        // options object if both parses fail. Keep the already-separated base URL.
-        val normalized = runCatching { normalizeSingleQuotedObject(raw) }.getOrNull() ?: return null
-        return runCatching {
-            JsonParser.parseString(normalized).takeIf { it.isJsonObject }?.asJsonObject
-        }.getOrNull()
+        // UrlOption.serverID and webViewDelayTime are Long? fields. Gson rejects
+        // the entire options object when either has an incompatible JSON type.
+        return objectValue.takeIf(::hasValidLongOptionFields)
     }
+
+    private fun hasValidLongOptionFields(options: JsonObject): Boolean =
+        listOf("serverID", "webViewDelayTime").all { name ->
+            val value = options.get(name)
+            value == null || value.isJsonNull || runCatching { longValue(value) }.isSuccess
+        }
 
     private fun normalizeSingleQuotedObject(raw: String): String {
         val output = StringBuilder(raw.length + 8)
@@ -317,8 +327,10 @@ object LegadoUrlResolver {
         else -> value.toString()
     }
 
-    private fun longValue(value: JsonElement): Long = scalarString(value).toLongOrNull()
-        ?: throw IllegalArgumentException("URL option serverID must be an integer")
+    private fun longValue(value: JsonElement): Long {
+        require(value.isJsonPrimitive) { "URL option long fields must be numeric or numeric strings" }
+        return value.asLong
+    }
 
     /** Mirrors the pinned AnalyzeUrlNetworkOptions timeout parser. */
     private fun requestTimeoutMillis(value: JsonElement): Long? {
@@ -373,9 +385,10 @@ object LegadoUrlResolver {
         return value.asInt
     }
 
-    private fun scalarString(value: JsonElement): String {
-        require(value.isJsonPrimitive) { "URL option must be a scalar" }
-        return value.asString
+    private fun scalarString(value: JsonElement): String = when {
+        value.isJsonPrimitive -> value.asString
+        value.isJsonObject || value.isJsonArray -> value.toString()
+        else -> throw IllegalArgumentException("URL option string value must not be null")
     }
 
     private fun JsonObject.string(name: String): String? =
