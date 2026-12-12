@@ -464,4 +464,78 @@ class SourceHttpGatewayTest {
         assertEquals("00ff", response.body)
     }
 
+
+    @Test
+    fun xmlResponseWithoutDeclarationGetsUpstreamPrologAndSkipsBodyJs() = kotlinx.coroutines.runBlocking {
+        var bodyJsCalled = false
+        val client = object : SourceRequestClient {
+            override suspend fun execute(request: SourceHttpRequest): EngineResult<SourceHttpResponse> =
+                EngineResult.Success(
+                    SourceHttpResponse(
+                        statusCode = 200,
+                        finalUrl = request.url,
+                        body = "  <feed/>",
+                        contentType = "application/atom+xml; charset=utf-8",
+                    ),
+                )
+        }
+        val evaluator = object : LegadoEmbeddedScriptEvaluator {
+            override suspend fun evaluate(script: String, key: String, page: Int): EngineResult<Any?> =
+                EngineResult.Success(null)
+
+            override suspend fun evaluateWithResult(
+                script: String,
+                key: String,
+                page: Int,
+                result: String,
+            ): EngineResult<Any?> {
+                bodyJsCalled = true
+                return EngineResult.Success("body-js-result")
+            }
+        }
+
+        val response = assertIs<EngineResult.Success<SourceHttpResponse>>(
+            SourceHttpGateway(client, evaluator).execute(
+                source(),
+                """/feed, {"bodyJs":"body"}""",
+            ),
+        ).value
+        assertEquals("<?xml version=\"1.0\"?>  <feed/>", response.body)
+        assertTrue(!bodyJsCalled)
+    }
+
+    @Test
+    fun xmlResponseWithExistingDeclarationStillRunsBodyJs() = kotlinx.coroutines.runBlocking {
+        val client = object : SourceRequestClient {
+            override suspend fun execute(request: SourceHttpRequest): EngineResult<SourceHttpResponse> =
+                EngineResult.Success(
+                    SourceHttpResponse(
+                        statusCode = 200,
+                        finalUrl = request.url,
+                        body = "<?xml version=\"1.0\"?><feed/>",
+                        contentType = "text/xml; charset=utf-8",
+                    ),
+                )
+        }
+        val evaluator = object : LegadoEmbeddedScriptEvaluator {
+            override suspend fun evaluate(script: String, key: String, page: Int): EngineResult<Any?> =
+                EngineResult.Success(null)
+
+            override suspend fun evaluateWithResult(
+                script: String,
+                key: String,
+                page: Int,
+                result: String,
+            ): EngineResult<Any?> = EngineResult.Success("transformed:$result")
+        }
+
+        val response = assertIs<EngineResult.Success<SourceHttpResponse>>(
+            SourceHttpGateway(client, evaluator).execute(
+                source(),
+                """/feed, {"bodyJs":"body"}""",
+            ),
+        ).value
+        assertEquals("transformed:<?xml version=\"1.0\"?><feed/>", response.body)
+    }
+
 }
