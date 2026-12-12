@@ -70,7 +70,6 @@ internal object LegadoElementIndex {
                     val step = if (fields.size == 3) {
                         fields[2].trim().toIntOrNull() ?: return null
                     } else 1
-                    if (step == 0) return null
                     IndexTerm.Range(start, end, step)
                 }
                 else -> return null
