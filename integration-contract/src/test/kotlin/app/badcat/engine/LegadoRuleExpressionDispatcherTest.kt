@@ -2687,4 +2687,35 @@ class LegadoRuleExpressionDispatcherTest {
         )
     }
 
+    @Test
+    fun emptyDefaultCssScalarResultStopsLaterStagesButUrlModeKeepsGetString0Fallback() {
+        val document = SourceDocument(
+            url = "https://reader.example/book",
+            body = "<main><h1>Present</h1></main>",
+        )
+        val context = SourceRuleContext()
+
+        val scalar = LegadoRuleExpressionDispatcher.evaluateSourceRuleString(
+            document,
+            "@CSS: .missing@text<js>shouldNotRun</js>",
+            context,
+        )
+        assertEquals("", assertIs<EngineResult.Success<String>>(scalar).value)
+        assertEquals(
+            emptyList(),
+            context.javascriptCalls,
+            "AnalyzeByJSoup.getString returns null for an empty getStringList; later stages must be skipped",
+        )
+
+        val baseUrl = "https://reader.example/base/"
+        val url = LegadoRuleExpressionDispatcher.evaluateSourceRuleUrl(
+            document = document,
+            sourceRule = "@CSS: .missing@text",
+            baseUrl = baseUrl,
+            redirectUrl = null,
+            context = SourceRuleContext(),
+        )
+        assertEquals(baseUrl, assertIs<EngineResult.Success<String>>(url).value)
+    }
+
 }
