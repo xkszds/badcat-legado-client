@@ -13,11 +13,19 @@ import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.Response
 import okhttp3.Credentials
+import okhttp3.Interceptor
+import okhttp3.ResponseBody.Companion.asResponseBody
+import okio.buffer
+import okio.source
+import org.brotli.dec.BrotliInputStream
 import java.net.InetSocketAddress
 import java.net.Proxy
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.nio.charset.StandardCharsets
+import java.util.zip.GZIPInputStream
+import java.util.zip.Inflater
+import java.util.zip.InflaterInputStream
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 import kotlin.coroutines.resume
@@ -167,6 +175,10 @@ class OkHttpSourceRequestClient(
                     requestBuilder.addHeader("Cache-Control", "no-cache")
                     chain.proceed(requestBuilder.build())
                 }
+                // Match the pinned upstream DecompressInterceptor: advertise all three
+                // supported encodings only when the source did not choose its own encoding
+                // and the request is not a byte-range request.
+                .addInterceptor(LegadoDecompressInterceptor)
                 .addNetworkInterceptor { chain ->
                     val original = chain.request()
                     val saveCookies = original.header(COOKIE_JAR_HEADER) != null
@@ -484,3 +496,53 @@ private fun cookieDomainKey(url: HttpUrl): String {
     }.getOrDefault(host)
 }
 
+
+
+private const val LEGADO_ACCEPT_ENCODING = "gzip, deflate, br"
+
+private fun Request.canUseLegadoTransparentDecompression(): Boolean =
+    header("Accept-Encoding") == null && header("Range") == null
+
+/**
+ * Pinned Legado DecompressInterceptor parity. Decompression occurs before
+ * readResponse applies its bounded byte limit, so bodyBytes contains the
+ * decompressed entity bytes just like upstream ResponseBody.bytes().
+ */
+private object LegadoDecompressInterceptor : Interceptor {
+    override fun intercept(chain: Interceptor.Chain): Response {
+        val original = chain.request()
+        val transparent = original.canUseLegadoTransparentDecompression()
+        val request = if (transparent) {
+            original.newBuilder().header("Accept-Encoding", LEGADO_ACCEPT_ENCODING).build()
+        } else {
+            original
+        }
+        val response = chain.proceed(request)
+        if (!transparent || request.method.equals("HEAD", ignoreCase = true) ||
+            response.code in 100..199 || response.code == 204 || response.code == 304
+        ) {
+            return response
+        }
+        val body = response.body ?: return response
+        val decompressedSource = try {
+            when (response.header("Content-Encoding")?.lowercase()) {
+                "gzip" -> GZIPInputStream(body.byteStream()).source().buffer()
+                "deflate" -> InflaterInputStream(body.byteStream(), Inflater(true)).source().buffer()
+                "br" -> BrotliInputStream(body.byteStream()).source().buffer()
+                else -> return response
+            }
+        } catch (failure: Throwable) {
+            try {
+                body.close()
+            } catch (closeFailure: Throwable) {
+                failure.addSuppressed(closeFailure)
+            }
+            throw failure
+        }
+        return response.newBuilder()
+            .removeHeader("Content-Encoding")
+            .removeHeader("Content-Length")
+            .body(decompressedSource.asResponseBody(body.contentType(), -1L))
+            .build()
+    }
+}
