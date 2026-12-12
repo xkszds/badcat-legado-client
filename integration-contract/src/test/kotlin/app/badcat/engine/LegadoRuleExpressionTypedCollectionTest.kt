@@ -243,7 +243,7 @@ class LegadoRuleExpressionTypedCollectionTest {
         val regex = assertIs<EngineResult.Success<Any?>>(
             LegadoRuleExpressionDispatcher.evaluateSourceRuleElement(
                 SourceDocument("https://reader.example/search", "Book 12"),
-                """:Book (\\d+)""",
+                """:Book (\d+)""",
                 context,
             ),
         ).value
