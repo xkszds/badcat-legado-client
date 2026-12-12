@@ -19,7 +19,8 @@
 - **当前 main：** EngineResult.Failure 原有 code/message/cause 保留结构化错误，但不能单独表示上游 test-mode 的成功返回对象。SourceHttpGateway.execute 新增默认 isTest=false：普通文本请求构造、transport 与 bodyJs 执行异常路径，在 isTest=true 时投影为 SourceHttpResponse(statusCode=200,statusMessage=OK,body=error message,callTime=negative code)；默认模式继续返回 typed Failure，type/hex 路径与 URL 初始化/URL-option js 预处理失败不转换；OkHttp URL/header/proxy request setup 的失败通过 SourceRequestFactory 保留 cause 后按 -7 转换。上游 catch(Exception) 在 test mode 会捕获 bodyJs 内 CancellationException 并映射 -7；默认模式仍按本地正常取消语义传播。SourceHttpResponse.body 非 nullable，异常 message 为 null 时用空字符串承载，这是当前投影模型的明确限制。
 - **回归源码：** 新增 isTestMapsPinnedAnalyzeUrlExceptionsToSyntheticErrorResponses，覆盖八种异常/映射；新增 isTestMapsBodyJsExceptionButDoesNotConvertTypeOrPreflightFailures，覆盖 bodyJs failure、test-mode cancellation、type 路径、URL js 预处理失败、请求构造 header failure、type-null data URI 的 -7 及限流顺序；新增 normalModeKeepsTypedTransportFailure，确认默认模式不回退为合成响应。SourceHttpGatewayTest 当前 29 项。
 - **验证边界：** 固定上游 AnalyzeUrl.kt / StrResponse.kt 与当前 main 静态对照；GitHub 提交与回读完成。未运行 Gradle/单测/CI/APK，未启动/取消 CI，未修改 workflow，未使用服务器；原版 APK/数据只读。测试源码不等于通过。
-- **下一步：** 基于当前 main 与固定上游重新核对第二阶段剩余 AnalyzeUrl 缺口，再登记唯一下一项；不预设旧 Task 的实现细节。
+- **AnalyzeUrl 剩余 API 边界复核：** getInputStreamAwait、getErrResponse/getErrStrResponse、upload、Glide/Media 对象与 getSource/getTag/put/get/isPost 等尚无当前 gateway API，但均依赖 BaseSource/Rhino/Android host ABI，归第三阶段；不在第二阶段提前接线。HTTP User-Agent/Cookie/普通文本/type 请求路径已有相应实现。
+- **下一步：** 重新核对 0987 fail-closed inventory 与当前 main，筛出不依赖第三阶段宿主的 AnalyzeRule 纯引擎缺口。
 ## 2026-12-12 第二阶段 AnalyzeUrl StrResponse.callTime（1003）
 
 - **固定上游合同：** pinned StrResponse 的 callTime 默认0；普通 HTTP 文本执行 executeStrRequest 时，在 setCookie 与并发限流之后开始计时，包含 HTTP 请求、最终 response body 消费及 bodyJs 处理，在成功返回前写入 elapsed milliseconds。getStrResponseAwait 的 type != null 分支直接返回 StrResponse(url, hex)，不经过 executeStrRequest，因此 callTime 保持0。
