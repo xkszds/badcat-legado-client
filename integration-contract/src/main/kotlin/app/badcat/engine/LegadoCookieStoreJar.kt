@@ -32,7 +32,7 @@ internal fun mergeLegadoCookieHeaders(
             if (separator <= 0) return@pairLoop
             val name = pair.substring(0, separator).trim()
             val value = pair.substring(separator + 1).trim()
-            if (name.isNotEmpty() && (value.isNotBlank() || value == "null")) {
+            if (value.isNotBlank() || value == "null") {
                 merged[name] = value
             }
         }
