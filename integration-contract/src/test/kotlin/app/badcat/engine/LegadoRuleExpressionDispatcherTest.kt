@@ -3493,4 +3493,84 @@ class LegadoRuleExpressionDispatcherTest {
         )
     }
 
+
+    @Test
+    fun getStringListBlankSourceRuleSkipsEveryModeButStillAppliesReplacement() {
+        val document = SourceDocument("https://reader.example/search", "<main/>")
+        val redirect = URL("https://reader.example/search/")
+        val blankStages = listOf(
+            "@CSS:",
+            "@XPath:",
+            "@Json:",
+            "<js></js>",
+            "@webjs:     ",
+            "{{empty-rule}}",
+        )
+
+        for (blankStage in blankStages) {
+            for (withReplacement in listOf(false, true)) {
+                val stage = if (withReplacement) {
+                    when {
+                        blankStage == "<js></js>" -> "<js>##Alpha##Beta</js>"
+                        blankStage.startsWith("@webjs:") -> "@webjs:     ##Alpha##Beta"
+                        blankStage == "{{empty-rule}}" -> "{{empty-rule}}##Alpha##Beta"
+                        else -> "$blankStage##Alpha##Beta"
+                    }
+                } else {
+                    blankStage
+                }
+                val jsCalls = mutableListOf<Pair<String, Any?>>()
+                val webCalls = mutableListOf<Pair<String, Any?>>()
+                val context = object : SourceRuleContext() {
+                    override fun evaluateJavaScriptResult(
+                        script: String,
+                        content: Any?,
+                    ): EngineResult<Any?> {
+                        jsCalls += script to content
+                        return when (script) {
+                            "first" -> EngineResult.Success("Alpha Alpha")
+                            "second" -> EngineResult.Success("done")
+                            else -> EngineResult.Success(null)
+                        }
+                    }
+
+                    override fun evaluateWebJavaScript(
+                        script: String,
+                        content: Any?,
+                    ): EngineResult<String> {
+                        webCalls += script to content
+                        return EngineResult.Success("""["unexpected"]""")
+                    }
+
+                    override fun evaluateNestedRule(
+                        rule: String,
+                        content: Any?,
+                    ): EngineResult<String> =
+                        if (rule == "empty-rule") EngineResult.Success("")
+                        else super.evaluateNestedRule(rule, content)
+                }
+                val sourceRule = "<js>first</js>$stage<js>second</js>"
+                val result = LegadoRuleExpressionDispatcher.evaluateSourceRuleUrls(
+                    document = document,
+                    sourceRule = sourceRule,
+                    redirectUrl = redirect,
+                    context = context,
+                )
+                assertEquals(
+                    listOf("https://reader.example/search/done"),
+                    assertIs<EngineResult.Success<List<String>>>(result).value,
+                    "blank stage '$blankStage', replacement=$withReplacement",
+                )
+                assertEquals(listOf("first", "second"), jsCalls.map { it.first })
+                assertTrue(webCalls.isEmpty(), "blank WebJS rule must not execute")
+                assertEquals(
+                    if (withReplacement) listOf("Alpha Alpha", "Beta Beta")
+                    else listOf("Alpha Alpha", "Alpha Alpha"),
+                    jsCalls.map { it.second },
+                    "blank stage '$blankStage', replacement=$withReplacement",
+                )
+            }
+        }
+    }
+
 }
