@@ -163,12 +163,19 @@ object LegadoSourceRulePreparer {
         contentIsJson: Boolean = false,
     ): EngineResult<Unit> {
         for ((key, valueRule) in parsed.putValues) {
-            when (val value = safeCallback("SourceRule @put rule evaluation") {
-                // Upstream putRule calls getString(valueRule), which uses the
-                // ordinary cached split path (not getOrCreateSingleSourceRule).
-                context.sourceRuleParserSession.splitSourceRuleCacheString(valueRule, contentIsJson)
-                context.evaluateNestedRule(valueRule, content)
-            }) {
+            // Upstream getString(null/empty/whitespace-only rule) returns an empty
+            // string without entering nested AnalyzeRule evaluation.
+            val evaluated = if (valueRule.isBlank()) {
+                EngineResult.Success("")
+            } else {
+                safeCallback("SourceRule @put rule evaluation") {
+                    // Upstream putRule calls getString(valueRule), which uses the
+                    // ordinary cached split path (not getOrCreateSingleSourceRule).
+                    context.sourceRuleParserSession.splitSourceRuleCacheString(valueRule, contentIsJson)
+                    context.evaluateNestedRule(valueRule, content)
+                }
+            }
+            when (val value = evaluated) {
                 is EngineResult.Failure -> return value
                 is EngineResult.Success -> when (val stored = safeValue("SourceRule @put variable write") {
                     context.putVariable(key, value.value)
