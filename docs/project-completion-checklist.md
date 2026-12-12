@@ -7,7 +7,7 @@
 ## 2026-12-12 第二阶段 AnalyzeRule `isRegex` 跨 dispatcher 调用状态回归（0962）
 
 - **0962（AnalyzeRule `isRegex` 跨 dispatcher 调用状态回归）：** 在 0960 的 `Session` 基础上，确认 `LegadoRuleExpressionDispatcher` 与 `LegadoCollectionPipelineEvaluator` 通过同一 `LegadoSourceRuleContext.sourceRuleParserSession` 读取状态。新增跨入口测试：同一 context 先执行 allInOne `:Book` 后，后续 `@XPath:` 按上游 sticky Regex mode 作为字面规则；新 context 则正常识别 XPath。该行为要求宿主 override `sourceRuleParserSession` 并返回稳定实例；默认 getter 每次新建 Session，不会自动跨调用持久化。`LegadoRuleExpressionDispatcherTest` 增至 61 项。未运行 Gradle/单测/CI。
-- **验证边界：** 固定上游静态审计；本轮未修改源码、未运行 Gradle/单测/CI/APK。未启动/取消 CI，未修改 workflow，未使用服务器；原版 APK/数据只读。
+- **验证边界：** 已新增跨 dispatcher 状态回归测试源码；未运行 Gradle/单测/CI/APK。未启动/取消 CI，未修改 workflow，未使用服务器；原版 APK/数据只读。
 
 ## 2026-12-12 第二阶段 AnalyzeRule collection-root raw SourceRule semantics correction（0961）
 
