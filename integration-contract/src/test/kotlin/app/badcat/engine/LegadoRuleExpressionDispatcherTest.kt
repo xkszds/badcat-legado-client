@@ -5,6 +5,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertSame
+import kotlin.test.assertTrue
 
 class LegadoRuleExpressionDispatcherTest {
 
@@ -2609,6 +2610,80 @@ class LegadoRuleExpressionDispatcherTest {
         assertEquals(
             listOf("L1", "R1", "L2", "R2"),
             assertIs<EngineResult.Success<List<String>?>>(list).value,
+        )
+    }
+
+    @Test
+    fun xpathScalarGetStringExcludesPercentPercentButStringListInterleavesIt() {
+        val document = SourceDocument(
+            url = "https://reader.example/xpath",
+            body = """
+                <div><p class="left">L1</p><p class="left">L2</p></div>
+                <div><p class="right">R1</p><p class="right">R2</p></div>
+            """.trimIndent(),
+        )
+        val context = SourceRuleContext()
+        val percentRule = "@XPath: //p[@class='left']/text() %% //p[@class='right']/text()"
+
+        val scalarAnd = LegadoRuleExpressionDispatcher.evaluateSourceRuleString(
+            document,
+            "@XPath: //p[@class='left']/text() && //p[@class='right']/text()",
+            context,
+        )
+        assertEquals("L1\nL2\nR1\nR2", assertIs<EngineResult.Success<String>>(scalarAnd).value)
+
+        val scalarOr = LegadoRuleExpressionDispatcher.evaluateSourceRuleString(
+            document,
+            "@XPath: //p[@class='missing']/text() || //p[@class='right']/text()",
+            context,
+        )
+        assertEquals("R1\nR2", assertIs<EngineResult.Success<String>>(scalarOr).value)
+
+        val scalarPercent = LegadoRuleExpressionDispatcher.evaluateSourceRuleString(
+            document,
+            percentRule,
+            context,
+        )
+        assertTrue(
+            scalarPercent is EngineResult.Failure ||
+                (scalarPercent as EngineResult.Success<String>).value.isEmpty(),
+            "XPath scalar getString must not split %% into list branches",
+        )
+
+        val list = LegadoRuleExpressionDispatcher.evaluateSourceRuleStringList(
+            document,
+            percentRule,
+            context,
+        )
+        assertEquals(
+            listOf("L1", "R1", "L2", "R2"),
+            assertIs<EngineResult.Success<List<String>?>>(list).value,
+        )
+
+        val baseUrl = "https://reader.example/base"
+        val contextUrl = LegadoRuleExpressionDispatcher.evaluateSourceRuleUrl(
+            document,
+            percentRule,
+            baseUrl,
+            null,
+            context = context,
+        )
+        assertTrue(
+            contextUrl is EngineResult.Failure ||
+                (contextUrl as EngineResult.Success<String>).value == baseUrl,
+            "context scalar URL XPath must retain getString rather than getStringList semantics",
+        )
+
+        val staticUrl = LegadoRuleExpressionDispatcher.evaluateSourceRuleUrl(
+            document,
+            percentRule,
+            baseUrl,
+            null,
+        )
+        assertTrue(
+            staticUrl is EngineResult.Failure ||
+                (staticUrl as EngineResult.Success<String>).value == baseUrl,
+            "static scalar URL XPath must retain getString rather than getStringList semantics",
         )
     }
 
