@@ -4,6 +4,8 @@
 
 ## 快速状态摘要（每次先读本节；历史记录按需打开）
 
+- **1034（AnalyzeUrl UrlOption Long 字段精确整数转换）：** 固定上游 `UrlOption.serverID/webViewDelayTime` 为 `Long?`，由 Gson 的 Long adapter 解析；本地此前使用 `JsonPrimitive.asLong`，对 `42.5` 等数值可能截断为 `42`，未能按上游拒绝整个 URL-option 对象。现改为 `toBigDecimal().longValueExact()`，只接受范围内精确整数，保留 `42.0 → 42L`，拒绝小数与 Long 溢出；增加 serverID/webViewDelayTime 的回归源码。生产提交 `6b928230c7a10cce5f9f23ce16e6995e6b75ec13`；测试提交 `59dd4541ef874a564d9bb3609afba3cef8810032`。静态对照与源码回读已完成；未运行 Gradle/测试/CI，不视为验证通过。
+
 - **1033（AnalyzeUrl UrlOption Gson 字段直读与空白值）：** 固定上游先用 `GSONStrict/GSON` 反射反序列化 `UrlOption`，JSON 字段不会调用类中的 setter；`StringJsonDeserializer` 保留空字符串和空白字符串。此前本地解析器用 `isNotBlank` 把 `type/charset/origin/js/bodyJs` 等值清空、trim `dnsIp/resolveIp`，并把空白 body 转成 null；请求工厂还用 `type.isNullOrBlank()` 拒绝空白 `type` 的 data URI。现按上游保留 Gson 直读值，只有 `type == null` 才关闭 type 模式，data URI 同样只检查 null；新增/修正 resolver 与 factory 回归，覆盖空白 type、data URI、charset、origin、JS、bodyJs、dnsIp 与 body。生产提交 `2b70703b7564e9521b124488bba42c479fcfc55e`、`a9de0db35a7578460488dfc2569f4816a11e2cf6`；测试提交 `db0476c54e1cb48599dfab331b9342da0d980d15`、`20f6b085cd0c37f14461a50bc7132f698825abef`、`f23494a39f558087663baee9223f488f07206c9b`。静态对照与源码回读已完成；未运行 Gradle/测试/CI，不视为验证通过。
 
 - **1032（AnalyzeUrl URL-option 嵌套 header Map 顺序）：** 固定上游 `GSON` 的 `MapDeserializerDoubleAsIntFix` 使用 `LinkedTreeMap`，其遍历顺序保留 JSON 属性插入顺序；本地 `LegadoUrlResolver` 此前用 `TreeMap` 对嵌套 header 对象按键名排序，改变 `AnalyzeUrl.init()` 最终写入 header 的字符串值。现改为 `LinkedHashMap`，并将回归期望从排序结果 `{enabled=true, token=abc}` 修正为上游插入顺序 `{token=abc, enabled=true}`。生产提交 `3df3b057a405bba2d17a95612c5a77527202d81b`；测试提交 `d928bc544940ba8c737866cf9d8f3b2598c7e1ea`。静态对照并回读已完成；未运行 Gradle/测试/CI，不视为验证通过。
@@ -198,7 +200,7 @@
  开头的 branch 被错误切换为 XPath/JSONPath；XPath branch 中的内层 `@XPath:` 又被 XPath adapter 剥掉前缀，造成非上游的跨 mode fallback。
 - **当前修正：** 静态 branch 保留外层 inheritedMode；默认 mode 即使遇到 `/`、`# 项目完成情况与剩余工作清单
 
-更新时间：2026-12-12（UTC+8）
+更新时间：2026-12-13（UTC+8）
 
 ## 快速状态摘要（每次先读本节；历史记录按需打开）
 
@@ -3290,3 +3292,12 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 - **回归源码：** resolver 测试覆盖空/空白 charset、origin、js、bodyJs、type、dnsIp 与 body；factory 测试覆盖空白 type 的 data URI 与 HEAD→GET 语义。
 - **提交：** 生产 `2b70703b7564e9521b124488bba42c479fcfc55e`、`a9de0db35a7578460488dfc2569f4816a11e2cf6`；测试 `db0476c54e1cb48599dfab331b9342da0d980d15`、`20f6b085cd0c37f14461a50bc7132f698825abef`、`f23494a39f558087663baee9223f488f07206c9b`。
 - **验证边界：** 固定上游源码对照与 GitHub 回读；未运行 Gradle/测试/CI/APK，未启动/取消 CI，未修改 workflow，未使用服务器；原版 APK/数据只读。
+
+
+## 2026-12-13 第二阶段 AnalyzeUrl UrlOption Long 字段精确整数转换（1034）
+
+- **固定上游合同：** `UrlOption.serverID` 与 `webViewDelayTime` 是 `Long?`；Gson Long adapter 只接受能精确表示为 Long 的整数值，非整数或溢出会使整个 UrlOption 反序列化失败，随后 AnalyzeUrl 按无有效 options 处理。
+- **差异与修正：** 本地 `JsonPrimitive.asLong` 对小数可能调用 Number.longValue 并截断，导致 `42.5` 被错误接受为 `42`。现改用 `BigDecimal.longValueExact()`，保留 `42.0 → 42L`，拒绝小数、非数字和 Long 溢出。
+- **回归源码：** 新增 `longTypedOptionsRequireAnExactInRangeIntegerLikeGson`，覆盖整数小数表示、fractional number/string、Long overflow 与 `webViewDelayTime` 类型错误。
+- **提交：** 生产 `6b928230c7a10cce5f9f23ce16e6995e6b75ec13`；测试 `59dd4541ef874a564d9bb3609afba3cef8810032`。
+- **验证边界：** 固定上游字段类型与 Gson 转换合同对照并回读 main；未运行 Gradle/测试/CI/APK，未启动/取消 CI，未修改 workflow，未使用服务器；原版 APK/数据只读。
