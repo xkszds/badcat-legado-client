@@ -126,7 +126,7 @@ class SourceHttpGateway(
         val transportResult = try {
             client.execute(request)
         } catch (error: Exception) {
-            if (resolved.type == null && isTest && error !is CancellationException) {
+            if (resolved.type == null && isTest) {
                 return EngineResult.Success(testErrorResponse(request.url, error))
             }
             throw error
@@ -134,8 +134,7 @@ class SourceHttpGateway(
         val response = when (transportResult) {
             is EngineResult.Failure -> {
                 if (resolved.type == null && isTest &&
-                    transportResult.code != EngineErrorCode.CANCELLED &&
-                    transportResult.cause !is CancellationException
+                    (transportResult.code != EngineErrorCode.CANCELLED || transportResult.cause != null)
                 ) {
                     return EngineResult.Success(testErrorResponse(request.url, transportResult))
                 }
@@ -171,16 +170,14 @@ class SourceHttpGateway(
                         baseUrl = resolved.baseUrl ?: source.baseUrl,
                     )
                 } catch (error: Exception) {
-                    if (isTest && error !is CancellationException) {
+                    if (isTest) {
                         return EngineResult.Success(testErrorResponse(request.url, error))
                     }
                     throw error
                 }
                 val transformed = when (evaluated) {
                     is EngineResult.Failure -> {
-                        if (isTest && evaluated.code != EngineErrorCode.CANCELLED &&
-                            evaluated.cause !is CancellationException
-                        ) {
+                        if (isTest && (evaluated.code != EngineErrorCode.CANCELLED || evaluated.cause != null)) {
                             return EngineResult.Success(testErrorResponse(request.url, evaluated))
                         }
                         return evaluated
