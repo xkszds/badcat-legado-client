@@ -451,7 +451,7 @@ class OkHttpSourceRequestClientTest {
                 val reader = socket.getInputStream().bufferedReader(StandardCharsets.US_ASCII)
                 while (reader.readLine()?.isNotEmpty() == true) Unit
                 socket.getOutputStream().write(
-                    "HTTP/1.1 404 Not Found\\r\\nX-Stage: not-found\\r\\nContent-Length: 10\\r\\nConnection: close\\r\\n\\r\\nnot found"
+                    "HTTP/1.1 404 Not Found\r\nX-Stage: not-found\r\nContent-Length: 10\r\nConnection: close\r\n\r\nnot found"
                         .toByteArray(StandardCharsets.US_ASCII),
                 )
                 socket.getOutputStream().flush()
