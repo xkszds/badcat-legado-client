@@ -4,25 +4,21 @@
 
 ## 快速状态摘要（每次先读本节；历史记录按需打开）
 
-## 2026-12-12 第二阶段 AnalyzeRule isRegex Session 与 allInOne 分派落地（0962）
-
-- **0962（AnalyzeRule isRegex Session 与 allInOne 分派落地）：** 对照固定上游 `AnalyzeRule.isRegex` 实例字段：`allInOne=true` 且首字符 `:` 时切掉冒号并置 Regex；同一 AnalyzeRule 实例后续调用继续 Regex，只有新实例重置。新增 `LegadoSourceRuleParser.Session`，由 `LegadoSourceRuleContext.sourceRuleParserSession` 提供给 dispatcher、initial-payload 与 collection pipeline；同一 context 可通过持有同一 Session 跨调用继承状态（默认 getter 为一次性 Session，真实 host 必须覆盖并持有实例）。普通 `getString/getStringList` 使用 `allInOne=false`，`getElement/getElements` 使用 `allInOne=true`；Regex mode 在 JS/WebJS 分段间继承。分段裁剪改为上游 ASCII `trim { it <= ' ' }`，空/ASCII 空白 stage 丢弃，NBSP 不在切段层误裁。新增 parser 3 项、dispatcher 1 项测试源码；`LegadoSourceRuleParserTest` 16 项、`LegadoRuleExpressionDispatcherTest` 60 项。未运行 Gradle/单测/CI。
-- **验证边界：** 已对照固定上游并修改 parser/context/dispatcher/collection/initial-payload 与测试源码；未运行 Gradle/单测/CI/APK。未启动/取消 CI，未修改 workflow，未使用服务器；原版 APK/数据只读。
-
 ## 2026-12-12 第二阶段 AnalyzeRule `isRegex` 跨 dispatcher 调用状态回归（0962）
 
 - **0962（AnalyzeRule `isRegex` 跨 dispatcher 调用状态回归）：** 在 0960 的 `Session` 基础上，确认 `LegadoRuleExpressionDispatcher` 与 `LegadoCollectionPipelineEvaluator` 通过同一 `LegadoSourceRuleContext.sourceRuleParserSession` 读取状态。新增跨入口测试：同一 context 先执行 allInOne `:Book` 后，后续 `@XPath:` 按上游 sticky Regex mode 作为字面规则；新 context 则正常识别 XPath。该行为要求宿主 override `sourceRuleParserSession` 并返回稳定实例；默认 getter 每次新建 Session，不会自动跨调用持久化。`LegadoRuleExpressionDispatcherTest` 增至 61 项。未运行 Gradle/单测/CI。
 - **验证边界：** 固定上游静态审计；本轮未修改源码、未运行 Gradle/单测/CI/APK。未启动/取消 CI，未修改 workflow，未使用服务器；原版 APK/数据只读。
 
-## 2026-12-12 第二阶段 AnalyzeRule `isRegex` parser session（0960）
-
-- **0960（AnalyzeRule `isRegex` parser session）：** 对照固定上游确认 `isRegex` 是 `AnalyzeRule` 实例字段：allInOne 规则以 `:` 开头时置 true，后续同实例解析继续继承，新实例重置。新增 `LegadoSourceRuleParser.Session` 保存该状态；`LegadoSourceRuleContext.sourceRuleParserSession` 为宿主提供 session，dispatcher、initial-payload 和 collection pipeline 从 context 取用。默认 getter 每次返回新 Session；复用同一 AnalyzeRule 生命周期的宿主必须 override 为稳定实例。新增 parser session/脚本分段测试；`LegadoSourceRuleParserTest` 16 项。未运行 Gradle/单测/CI。
-- **验证边界：** 新增 parser/session 源码与测试；未运行 Gradle/单测/CI/APK。未启动/取消 CI，未修改 workflow，未使用服务器；原版 APK/数据只读。
-
 ## 2026-12-12 第二阶段 AnalyzeRule collection-root raw SourceRule semantics correction（0961）
 
 - **0961（AnalyzeRule collection-root raw SourceRule semantics correction）：** 对照固定上游 `AnalyzeRule.getElement/getElements` 与 `SourceRule` 构造器，collection-root 只执行 `putRule`，不调用 `makeUpRule`；`@get`、`{{ }}`、`$n`、`##replacement` 保留在构造后的 `SourceRule.rule` 中并原样交给对应 mode。修正 `LegadoCollectionPipelineEvaluator`、`evaluateSourceRuleCollectionStage`、带 context 的 `evaluateSourceRuleElements` 和 `evaluateSourceRuleRegexRows`：移除错误的 parts/suffix fail-closed 门禁，各 mode 改用 `rawRule`；`@put` 仍在 null 检查前执行。新增4项回归测试覆盖 Regex `$1` 字面保留、`##...` 后缀保留及 pipeline/typed-stage/dispatcher 三个入口。测试源码计数：collection pipeline 23、typed collection 7、dispatcher 61；均未运行 Gradle/单测/CI，不能视为通过。
 - **验证边界：** 已核对固定上游源码并修改实现/测试源码；未运行 Gradle/单测/CI/APK。未启动/取消 CI，未修改 workflow，未使用服务器；原版 APK/数据只读。
+
+
+## 2026-12-12 第二阶段 AnalyzeRule `isRegex` parser session（0960）
+
+- **0960（AnalyzeRule `isRegex` parser session）：** 对照固定上游确认 `isRegex` 是 `AnalyzeRule` 实例字段：allInOne 规则以 `:` 开头时置 true，后续同实例解析继续继承，新实例重置。新增 `LegadoSourceRuleParser.Session` 保存该状态；`LegadoSourceRuleContext.sourceRuleParserSession` 为宿主提供 session，dispatcher、initial-payload 和 collection pipeline 从 context 取用。默认 getter 每次返回新 Session；复用同一 AnalyzeRule 生命周期的宿主必须 override 为稳定实例。新增 parser session/脚本分段测试；`LegadoSourceRuleParserTest` 16 项。未运行 Gradle/单测/CI。
+- **验证边界：** 新增 parser/session 源码与测试；未运行 Gradle/单测/CI/APK。未启动/取消 CI，未修改 workflow，未使用服务器；原版 APK/数据只读。
 
 ## 2026-12-12 第二阶段 AnalyzeByRegex SourceRule `&&` stage split semantics correction（0959）
 
