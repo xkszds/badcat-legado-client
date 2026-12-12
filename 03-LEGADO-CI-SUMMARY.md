@@ -14,6 +14,7 @@
 
 ## 重要验证证据
 
+- **0989（AnalyzeUrl status retry）：** retry status 检查提前到 ResponseBody 消费之前；retryable 4xx/5xx 先 close unread response 再重发，IO failure 不进入 status retry。新增截断 503 body 回归测试，OkHttp transport 44项，未执行。type/hex、XML prolog/bodyJs 优先级由现有测试覆盖。
 - **0988（AnalyzeUrl option header coercion）：** URL-option header values 对齐上游 `toString()`，支持嵌套 object/array 按上游 Gson Map/List `toString()` 字符串化、null 字符串化；新增1项 resolver test，当前39项，未执行。其他静态 option 字段与 request build 时序完成核对；WebView/WebJS 延后第三阶段。
 - **0987（method fallback / regex null capture）：** AnalyzeUrl 未知 method 统一回退 GET；AnalyzeByRegex scalar null optional capture 按上游 NPE 传播，collection 仍为空字符串。Fail-closed 按输入校验、便捷适配器、第三阶段 host、后续 service 分层。测试源码计数：request factory 33、regex 27、dispatcher 79；未执行。
 - **0986（getElement replacement）：** 对齐 mode dispatch 后 `result.toString()` replacement；null→`"null"` 也参与；第三个 `##` first-match 只返回首个被替换匹配子串。实现已覆盖，无生产改动；新增1项 dispatcher test，78项，未执行。
@@ -186,14 +187,14 @@
 - **第一阶段正式验收通过：** 专用 Stage 1 Run #32 attempt 2（Actions ID `48662230003`，SHA `20d20e29afc6af4f02b56c44b626ce83705cb668`）完整成功。artifact XML 已核验：集成契约 524/524、Room JVM 15/15、Android Room Instrumentation 65/65，均 0 failures/errors/skipped；Rhino 固定依赖/扩展源码校验、KSP/schema export、Instrumentation 编译成功，生成 `LegadoCoreDatabase/1.json`。
 - 第一阶段之后没有新的已授权 CI 验证。本阶段新增源码不能沿用 Run #32 作为通过证据。
 
-## 当前状态（0988）
+## 当前状态（0989）
 
 - 唯一开发分支：`main`；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
-- 第三类登记范围：0001–0988；最新登记0988。当前仍处六阶段第2阶段 AnalyzeRule / AnalyzeUrl；第一阶段正式验收通过，第二阶段测试源码尚未执行，不能视为通过。
+- 第三类登记范围：0001–0989；最新登记0989。当前仍处六阶段第2阶段 AnalyzeRule / AnalyzeUrl；第一阶段正式验收通过，第二阶段测试源码尚未执行，不能视为通过。
 - 0973 已接入 context-enabled `getStringList(isUrl=true)` 完整多段 SourceRule 链；0974 收敛 initial-payload 快捷路径重复解析/分派；0975 将 dispatcher 内重复的组合递归与 Failure 传播统一委托给 `RuleCombinationEvaluator.evaluateNestedResult`，保留 leading-colon regex 与 collection leaf fallback。新增2项测试源码（dispatcher 76 项、组合 reducer 14 项），均未执行。
 - 当前边界：NativeObject/LinkedTreeMap 仅在显式类型识别后使用上游快捷语义；普通 Map 不猜测。NativeArray/NOT_FOUND 的生产宿主识别、Rhino/WebView/BaseSource callbacks 仍留待第3阶段。collection-root `getElements` 不调用 `makeUpRule` 或 replacement。
 - 验证边界：本轮仅静态审查、源码修改与 GitHub 回读；未运行 Gradle/单测/CI/APK，未启动或取消 CI，未修改 workflow，未使用服务器；原版 APK/数据只读。不得将测试源码计数视为通过数量。
-- 下一步：0989 对照 AnalyzeUrl response/status/retry 与 type/non-type 分流，核验请求完成后的重试条件、bodyJs/XML 优先级、二进制 hex 和响应原始字节保留。
+- 下一步：0990 对照 AnalyzeUrl 请求执行与 CookieStore/响应关闭生命周期，审计重定向链上的 cookie 注入/保存、取消与资源释放边界。
  
 ## 记录规则
 
