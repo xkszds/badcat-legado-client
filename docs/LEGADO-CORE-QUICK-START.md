@@ -19,7 +19,7 @@
 - 唯一开发分支：`main`。
 - main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取；不在长期清单里硬编码 SHA，避免清单提交后立刻过期。
 - 固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。不得静默升级。
-- 第三类最新登记：1004；登记范围 0601–1004，共 404 条，剩余 0 条。
+- 第三类最新登记：1005；登记范围 0601–1005，共 405 条，剩余 0 条。
 - 第一阶段——官方上游模型与无损序列化：已完成正式验收。Run #32 attempt 2（Actions ID `48662230003`）完整成功；集成契约 524/524、Room JVM 15/15、Android Room Instrumentation 65/65 均为 0 failures/errors/skipped。当前进入第 2 阶段 AnalyzeRule / AnalyzeUrl。0921–0924 已补齐 scalar HTML entity、type 二进制响应/data URI、type+HEAD 方法语义及主机限定 DNS；0925–0931 已完成 source proxy 配置、HTTP/SOCKS4/SOCKS5 transport、认证、redirect、连接复用及 CONNECT/SOCKS5 生命周期边界。0932 完成组合静态审计；0933–0935 对齐上游 TLS/redirect/proxy/CookieStore；0936–0938 对齐 XML response、默认 headers 与 AppConfig User-Agent；0940–0942 对齐响应 charset/固定上游 ICU 与请求编码；0943–0945 审计 status/retry、自动解压、安全上限与 URL-option 门禁；0946 接入 per-source concurrentRate；0947 审计 BaseSource.putConcurrent/source key；0948–0950 补齐 CSS ElementsSingle 索引、textNodes trim 与 scalar 输出；0951 对齐 RuleAnalyzer 前缀清理；0958 补齐 splitRule 空阶段、嵌套组合与 JSONPath codeMode；0959 更正 Regex SourceRule 的 splitNotBlank 空阶段；0960 建立 AnalyzeRule parser Session 与 sticky Regex 状态；0961 修正 collection-root raw SourceRule；0962 增加跨 dispatcher session 状态回归；0963 对齐 JS/WebJS 双 matcher 重叠扫描和空脚本边界；0964 对齐 stringRuleCache 精确键、cache hit 与 sticky parser 状态；0965 对齐 nested SourceRule 共享缓存并发现 replacement sticky 状态差异；0966 已补 per-SourceRule sticky replacement state；0967 核实 nested cache 对象身份在 16 项容量边界内外的差异；0968 补充 nested callback 复用缓存 SourceRule 的集成回归；0969 修正 scalar prepare 遗漏传递 contentIsJson；0970 对齐 nested rule 原始 content、@put 顺序和 replacement 时机；0971 对齐 nested getString 默认非 URL/HTML4 unescape 与 outer scalar URL/string 的解码顺序；0972 补齐 context-enabled outer scalar URL 完整链与 mode-specific getString0；0973 补齐 context-enabled getStringList(isUrl=true) 多段链、逐段 replacement、JS/WebJS 值传递和最终 URL 去重。TLS 不验证证书链/主机名、HTTPS 可降级到 HTTP、同一 registrable domain 的 Cookie 会跨书源共享，均为上游原样行为且存在明确安全/隐私风险。第二阶段测试源码尚未执行，不得视为通过；生产 Rhino/WebView/BaseSource 仍延后至第三阶段。
 - 迁移边界：当前实际执行的旧数据迁移仅覆盖 `legado-book-sources.json`（AtomicFile）；Badcat 收藏/文件夹/阅读进度/书签/阅读历史仍未迁移。原版应用的 `/data/data/com.hhm.verticalsearch/` 与 `hhmss.db` 不属于本项目迁移输入，继续只读保护，不直接访问或改写。
 
@@ -39,6 +39,48 @@
 - **0981（collection-root getElements 原生语义与 host callback 异常边界）：** 对照固定上游 AnalyzeRule.getElements/getElementsRaw 确认 collection-root 每段先执行 @put（始终以原始 AnalyzeRule content 求值），再检查当前 payload 是否为 null；mode-specific selector 消费原生 typed payload；不调用 makeUpRule、不展开 @get/{{ }}/$n，也不执行 replacement suffix，后缀和 token 原样交给对应 mode。该行为已由当前 main 的 0961、0892–0895 与现有 pipeline 测试覆盖，确认不是待补缺口。发现真正的 Phase 2 缺口：JS raw-value 与 WebJS object-list host callbacks 若抛普通异常，会逃逸 typed EngineResult；现统一捕获为 UNKNOWN Failure，CancellationException 原样传播。新增3项 pipeline 回归测试；LegadoCollectionPipelineEvaluatorTest 29 项，未执行。
 - **1001（AnalyzeUrl response body lifecycle / streaming boundary）：** 对照固定上游 `AnalyzeUrl.getInputStreamAwait()` 与全部调用点：data URI 返回 `ByteArrayInputStream`，HTTP 返回 `getResponseAwait().body.byteStream()`；当前上游唯一调用点 `LocalBook.saveBookFile` 通过 `inputStream.use` 在复制完成/异常时关闭流。当前 main 的 `SourceHttpGateway` 只返回完整物化的 `SourceHttpResponse`；OkHttp transport 在读取期间保持 cancellable continuation，取消时调用 active `Call.cancel()`，`response.use` 与 stream `use` 负责关闭，解压失败也关闭原 body。现有测试源码覆盖普通响应体读取取消、gzip 解压读取取消/资源关闭；transport 测试源码61项，均未执行。此能力不要求第二阶段新增伪 streaming API；真实 InputStream/image host 接线留第三阶段。
 - **1002（AnalyzeUrl XML prolog / bodyJs / StrResponse metadata）：** 对照固定上游 `AnalyzeUrl.executeStrRequest` 与 `StrResponse`，确认 type response 提前返回并跳过 bodyJs；普通 HTTP 文本先判断 XML prolog，缺失时前置 `<?xml version=\"1.0\"?>` 并跳过 bodyJs；已有 prolog 或非 XML 才执行 bodyJs，结果按 `toString()`（包括 null→`\"null\"`）返回。当前 gateway 分支顺序一致，`response.copy(body=...)` 保留 status/finalUrl/headers/contentType/statusMessage 与原始 bodyBytes；新增回归测试覆盖 XML 跳过、bodyJs null 字符串化及元数据/bytes 保留。`SourceHttpGatewayTest` 25 项，未执行；无生产代码改动。
+- **1005（AnalyzeRule combined branch mode inheritance）：** pinned AnalyzeRule 先由外层 SourceRule 决定 mode，`&&/||/%%` 内层 branch 由同一 selector engine 解释，不重新推断 mode。修正 dispatcher 对每个 branch 再调用 `parseSingle()` 导致 CSS 的 `/`、`# Legado 核心任务快速入口
+
+> 最近更新：2026-12-12；main HEAD 开始时实时读取，不在文档中固定 SHA。
+
+> 本文件只保留当前导航、状态、边界和唯一下一步；历史过程统一留在总清单和第三类分册，避免重复维护。
+
+## 每次必读顺序
+
+1. `AGENTS.md`：最高优先级的持久规则、六阶段开发顺序和授权边界。
+2. 本文件：当前状态、阻塞项和唯一下一步。
+3. `docs/project-completion-checklist.md`：只读“快速状态摘要”和最新日期记录；历史按需查，不通读全文。
+4. `03-LEGADO-RUNTIME-INDEX.md`：只读第三类范围、分册规则和当前登记状态。
+5. `03-LEGADO-CI-SUMMARY.md`：只读第三类覆盖范围、用途、最新登记和当前状态；不再加载逐条历史 CI 分册。
+6. 只有涉及 PoC-3 / nested AJAX 时，才读取 `docs/audits/legado-runtime-poc3-service-contract-map.md` 的相关章节（当前门槛 §21.4–§21.6、§24.8–§24.12）及对应源码/测试。
+
+## 当前基线（2026-12-12）
+
+- 仓库：`xkszds/badcat-legado-client`。
+- 唯一开发分支：`main`。
+- main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取；不在长期清单里硬编码 SHA，避免清单提交后立刻过期。
+- 固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。不得静默升级。
+- 第三类最新登记：1005；登记范围 0601–1005，共 405 条，剩余 0 条。
+- 第一阶段——官方上游模型与无损序列化：已完成正式验收。Run #32 attempt 2（Actions ID `48662230003`）完整成功；集成契约 524/524、Room JVM 15/15、Android Room Instrumentation 65/65 均为 0 failures/errors/skipped。当前进入第 2 阶段 AnalyzeRule / AnalyzeUrl。0921–0924 已补齐 scalar HTML entity、type 二进制响应/data URI、type+HEAD 方法语义及主机限定 DNS；0925–0931 已完成 source proxy 配置、HTTP/SOCKS4/SOCKS5 transport、认证、redirect、连接复用及 CONNECT/SOCKS5 生命周期边界。0932 完成组合静态审计；0933–0935 对齐上游 TLS/redirect/proxy/CookieStore；0936–0938 对齐 XML response、默认 headers 与 AppConfig User-Agent；0940–0942 对齐响应 charset/固定上游 ICU 与请求编码；0943–0945 审计 status/retry、自动解压、安全上限与 URL-option 门禁；0946 接入 per-source concurrentRate；0947 审计 BaseSource.putConcurrent/source key；0948–0950 补齐 CSS ElementsSingle 索引、textNodes trim 与 scalar 输出；0951 对齐 RuleAnalyzer 前缀清理；0958 补齐 splitRule 空阶段、嵌套组合与 JSONPath codeMode；0959 更正 Regex SourceRule 的 splitNotBlank 空阶段；0960 建立 AnalyzeRule parser Session 与 sticky Regex 状态；0961 修正 collection-root raw SourceRule；0962 增加跨 dispatcher session 状态回归；0963 对齐 JS/WebJS 双 matcher 重叠扫描和空脚本边界；0964 对齐 stringRuleCache 精确键、cache hit 与 sticky parser 状态；0965 对齐 nested SourceRule 共享缓存并发现 replacement sticky 状态差异；0966 已补 per-SourceRule sticky replacement state；0967 核实 nested cache 对象身份在 16 项容量边界内外的差异；0968 补充 nested callback 复用缓存 SourceRule 的集成回归；0969 修正 scalar prepare 遗漏传递 contentIsJson；0970 对齐 nested rule 原始 content、@put 顺序和 replacement 时机；0971 对齐 nested getString 默认非 URL/HTML4 unescape 与 outer scalar URL/string 的解码顺序；0972 补齐 context-enabled outer scalar URL 完整链与 mode-specific getString0；0973 补齐 context-enabled getStringList(isUrl=true) 多段链、逐段 replacement、JS/WebJS 值传递和最终 URL 去重。TLS 不验证证书链/主机名、HTTPS 可降级到 HTTP、同一 registrable domain 的 Cookie 会跨书源共享，均为上游原样行为且存在明确安全/隐私风险。第二阶段测试源码尚未执行，不得视为通过；生产 Rhino/WebView/BaseSource 仍延后至第三阶段。
+- 迁移边界：当前实际执行的旧数据迁移仅覆盖 `legado-book-sources.json`（AtomicFile）；Badcat 收藏/文件夹/阅读进度/书签/阅读历史仍未迁移。原版应用的 `/data/data/com.hhm.verticalsearch/` 与 `hhmss.db` 不属于本项目迁移输入，继续只读保护，不直接访问或改写。
+
+## 六阶段开发顺序（不可跳序）
+
+1. 官方上游模型与无损序列化：字段、默认值、nullable、未知字段、枚举/联合类型、嵌套对象及导入导出 round-trip。
+2. 完整 AnalyzeRule / AnalyzeUrl：规则分派、选择器、集合/标量、变量、URL/options、脚本和替换。
+3. Rhino 扩展 API、BaseSource 与 JS 生命周期：Java helper ABI、jsLib/mainJs、嵌套作用域、来源隔离、取消和执行限制。
+4. 统一搜索、详情、目录、正文链：共享来源/运行时/请求上下文，分页和分阶段错误。
+5. 批量正文、缓存令牌与持久化：批量加载、缓存身份/失效、持久状态、恢复和容量限制。
+6. 最后才做坏坏猫 UI 集成与完整验收；保留原 UI，不用 UI 掩盖引擎缺失。
+
+这六个是**开发阶段**，不是测试的“两层”。测试第一层包含自写功能/契约测试、固定版本 Rhino 依赖校验、受限 Rhino 宿主测试和第三类单元测试；第一层整体完成后，才进入第二层八大类完整验收。第二层仍受单独授权约束。
+
+## 当前实施状态
+
+- **0981（collection-root getElements 原生语义与 host callback 异常边界）：** 对照固定上游 AnalyzeRule.getElements/getElementsRaw 确认 collection-root 每段先执行 @put（始终以原始 AnalyzeRule content 求值），再检查当前 payload 是否为 null；mode-specific selector 消费原生 typed payload；不调用 makeUpRule、不展开 @get/{{ }}/$n，也不执行 replacement suffix，后缀和 token 原样交给对应 mode。该行为已由当前 main 的 0961、0892–0895 与现有 pipeline 测试覆盖，确认不是待补缺口。发现真正的 Phase 2 缺口：JS raw-value 与 WebJS object-list host callbacks 若抛普通异常，会逃逸 typed EngineResult；现统一捕获为 UNKNOWN Failure，CancellationException 原样传播。新增3项 pipeline 回归测试；LegadoCollectionPipelineEvaluatorTest 29 项，未执行。
+- **1001（AnalyzeUrl response body lifecycle / streaming boundary）：** 对照固定上游 `AnalyzeUrl.getInputStreamAwait()` 与全部调用点：data URI 返回 `ByteArrayInputStream`，HTTP 返回 `getResponseAwait().body.byteStream()`；当前上游唯一调用点 `LocalBook.saveBookFile` 通过 `inputStream.use` 在复制完成/异常时关闭流。当前 main 的 `SourceHttpGateway` 只返回完整物化的 `SourceHttpResponse`；OkHttp transport 在读取期间保持 cancellable continuation，取消时调用 active `Call.cancel()`，`response.use` 与 stream `use` 负责关闭，解压失败也关闭原 body。现有测试源码覆盖普通响应体读取取消、gzip 解压读取取消/资源关闭；transport 测试源码61项，均未执行。此能力不要求第二阶段新增伪 streaming API；真实 InputStream/image host 接线留第三阶段。
+- **1002（AnalyzeUrl XML prolog / bodyJs / StrResponse metadata）：** 对照固定上游 `AnalyzeUrl.executeStrRequest` 与 `StrResponse`，确认 type response 提前返回并跳过 bodyJs；普通 HTTP 文本先判断 XML prolog，缺失时前置 `<?xml version=\"1.0\"?>` 并跳过 bodyJs；已有 prolog 或非 XML 才执行 bodyJs，结果按 `toString()`（包括 null→`\"null\"`）返回。当前 gateway 分支顺序一致，`response.copy(body=...)` 保留 status/finalUrl/headers/contentType/statusMessage 与原始 bodyBytes；新增回归测试覆盖 XML 跳过、bodyJs null 字符串化及元数据/bytes 保留。`SourceHttpGatewayTest` 25 项，未执行；无生产代码改动。
+ branch 误切 XPath/JSONPath，以及 XPath inner `@XPath:` 被错误剥前缀；补充 scalar、collection、getElement 回归测试并修正错误的 XPath→CSS fallback 预期。`LegadoRuleExpressionDispatcherTest` 80 项，未执行。
 - **1004（AnalyzeUrl isTest 异常与负 callTime）：** 固定上游 executeStrRequest 仅在普通文本请求/bodyJs 的 try-catch 内处理异常；type != null 的 byte/hex 路径和 URL 初始化/URL js 阶段在 catch 外。isTest=true 时按异常类型映射负 callTime：SocketTimeout -2、UnknownHost -3、Connect -4、Socket -5、SSL -6、InterruptedIOException 的 message 含小写 timeout 为 -1、其他 -7；返回合成 StrResponse(url, message)，即 HTTP 200/OK、错误消息 body、空 headers；错误响应以 AnalyzeUrl.url 原始值构造 StrResponse；其 url 由 OkHttp Request.Builder 按原始输入 canonicalize，不取已执行 charset/query 编码的 request URL，也不取 redirect final URL，非法 URL fallback 到 http://localhost/。当前 main 的 EngineResult.Failure 保留 code/message/cause，但没有 test-mode StrResponse 投影；现给 SourceHttpGateway.execute 增加默认 false 的 isTest，只在普通文本请求构造、transport/bodyJs 异常路径映射，默认模式仍返回 typed Failure，type/hex 路径、AnalyzeUrl 初始化与 URL-option js 预处理失败不转换；而在 pinned executeStrRequest try 内发生的 OkHttp URL/header/proxy request setup failure 通过 SourceRequestFactory 保留 cause 后映射为 -7。上游 catch(Exception) 在 isTest 下也会把 bodyJs CancellationException 映射为 -7；默认模式取消仍传播。SourceHttpResponse.body 非 nullable，异常 message 为 null 时本地以空字符串表示。新增3项测试源码（覆盖请求构造 header failure、type-null data URI 的 -7 与限流顺序），SourceHttpGatewayTest 29 项，均未执行。
 - **1003（AnalyzeUrl StrResponse.callTime）：** 固定上游普通文本 StrResponse 在 executeStrRequest 结束时记录耗时，计时覆盖 HTTP response 消费和 bodyJs，但不包含并发限流等待；type/hex 分支直接构造 StrResponse，callTime 保持默认 0。当前 SourceHttpResponse 新增 callTime，SourceHttpGateway 在限流后开始计时，覆盖 transport 与 bodyJs，普通文本各返回分支都写入耗时，type response 强制为 0。新增可注入时钟的确定性回归测试：transport 7ms + bodyJs 13ms 得到20ms，type response 即使底层返回99也归零。SourceHttpGatewayTest 26项，未执行；无新增 Actions 验证。
 - **1000（AnalyzeUrl getInputStreamAwait boundary）：** 固定上游 `getInputStreamAwait()` 先调用 `getByteArrayIfDataUri()`，命中时返回 `ByteArrayInputStream(bytes)`；否则返回 `getResponseAwait().body.byteStream()`。该路径独立于 `getStrResponseAwait(type != null)` 的 hex/StrResponse 分支。当前本地 `SourceHttpGateway` 只有 `execute(): EngineResult<SourceHttpResponse>`，没有 InputStream API；`bodyBytes` 是完整物化 bytes，不等同于可取消/可关闭的 HTTP streaming contract。type-null data URI 在 string-response path 走 `getResponseAwait`，因此当前 factory 的显式 type gate 不应放宽；无 stream API 是第三阶段 BaseSource/image host 接线边界，本轮不改生产代码。
@@ -259,7 +301,7 @@
 - **验证边界：** 本次只读 main、历史提交 diff 与当前接口/实现；没有改产品代码、运行 Gradle/测试/CI、构建 APK 或使用服务器。0973 与 4.27.484 的相关新增测试目前都不能据此认定通过。
 
 ## 唯一下一步
-继续第 2 阶段，不进入 Rhino/BaseSource。1002 已对齐 XML prolog/bodyJs 分支和原始响应元数据保留；1003 补齐普通文本 StrResponse.callTime；1004 已补齐 isTest 普通文本异常响应与负 callTime 映射。当前测试源码均未执行。下一步重新核对 0987 fail-closed inventory 与当前 main，筛出不依赖第三阶段宿主的 AnalyzeRule 纯引擎缺口。
+继续第 2 阶段，不进入 Rhino/BaseSource。1002 对齐 XML prolog/bodyJs 与 response metadata；1003 补齐普通文本 StrResponse.callTime；1004 补齐 isTest 异常响应与负 callTime；1005 修正组合 branch 重新推断 selector mode 的上游差异。测试源码均未执行。下一步核对 `@CSS:` 显式前缀在 scalar getStringList 与 object/collection getElements 的分支语义。
 
 第二阶段测试源码均未执行；当前计数：parser 24、dispatcher 76、preparer 25、Regex 26、CSS 33、XPath 14、JSONPath 20、JSONPath result adapter 7、JSONPath scalar/list rule adapter 6、组合 evaluator 14、collection pipeline 24、stage value 11、initial payload adapter 37、SourceRuleResolver 7、AnalyzeRule URL adapter 11、AnalyzeUrl resolver 41、SourceHttpGateway 26、concurrent rate limiter 5、BookSource codec 22、ElementIndex 10、CssRuleEvaluator 33、SourceRequestFactory 34、LegadoUrlParameterEncoder 13、OkHttp transport 61、proxy parser 8、SOCKS5 protocol 3、LegadoUrlNetworkOptions 4、CookieStore adapter 5、unsafe TLS 2、app CookieStore 7、app HTTP settings Instrumentation 1、pinned ICU detector Instrumentation 1、response text decoder 11、LegadoAnalyzeUrlAddressResolver 5、RhinoEmbeddedUrlScriptEvaluator 2（均未执行）。源码数量不代表测试通过。不得启动 CI、构建 APK 或使用服务器；原版 APK 和数据保持只读。
 
