@@ -420,8 +420,8 @@ object LegadoRuleExpressionDispatcher {
      * Evaluate one collection-root SourceRule into its native intermediate value.
      *
      * This is the typed stage boundary for the upcoming multi-segment object pipeline.
-     * It intentionally applies @put only: getElements does not call makeUpRule and
-     * does not execute replacement suffixes. JS/WebJS remain fail-closed until their
+     * It intentionally applies @put only: getElements does not call makeUpRule, so
+     * dynamic tokens and replacement suffix text remain literal mode input. JS/WebJS remain fail-closed until their
      * hosts can return raw typed values instead of JSON-encoded strings.
      */
     fun evaluateSourceRuleCollectionStage(
@@ -552,8 +552,8 @@ object LegadoRuleExpressionDispatcher {
 
     /**
      * Collection-root SourceRule execution follows upstream getElements:
-     * @put is applied, but makeUpRule (@get/{{ }}, capture expansion) and
-     * replacement suffixes are intentionally not applied in this API.
+     * @put is applied, but makeUpRule is not called; @get/{{ }}, capture tokens,
+     * and replacement suffix text remain literal input to the selected mode.
      */
     fun evaluateSourceRuleElements(
         document: SourceDocument,
