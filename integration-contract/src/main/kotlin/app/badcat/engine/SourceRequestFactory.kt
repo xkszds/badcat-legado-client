@@ -243,10 +243,15 @@ object SourceRequestFactory {
         return runCatching {
             buildMap {
                 root.asJsonObject.entrySet().forEach { (name, value) ->
-                    // BaseSource StringJsonDeserializer: scalar primitives use
-                    // asString; objects/arrays are retained as compact JSON.
-                    require(!value.isJsonNull) { "Source header values must not be null" }
-                    put(name, if (value.isJsonPrimitive) value.asString else value.toString())
+                    // BaseSource StringJsonDeserializer maps JSON null to null,
+                    // and AnalyzeUrl.init() then calls entry.value.toString(), yielding
+                    // the literal "null" header value rather than rejecting the source.
+                    put(
+                        name,
+                        if (value.isJsonNull) "null"
+                        else if (value.isJsonPrimitive) value.asString
+                        else value.toString(),
+                    )
                 }
             }
         }.getOrNull()
