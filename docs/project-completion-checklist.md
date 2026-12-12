@@ -2692,6 +2692,19 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 - 用户明确要求两项任务整合，不允许在两种实现方式之间反复切换。现统一为一个 `main` 主线、一个 Legado 核心完成工作流、一个公开 SourceRule 执行入口和一个生命周期失效协调器目标。
 - 任务职责：0973+ 属于第 2 阶段 AnalyzeRule/AnalyzeUrl；Task 4.27.484 属于第 5 阶段批量正文、缓存令牌与持久化。共用同一来源/书籍/章节身份和最终端到端验收链，按六阶段顺序推进，不跳阶段。
 - Task 4.27.484 历史实现提交 `e66a5414be44ba2020421e438d55af721caee651` 的改动范围包括 ChapterContentCache/SaveFence/SourceChapterContentService、SourceRevisionRegistry、FileChapterContentCache、Factory/Catalog wiring 与生命周期测试。它实现过 descriptor revision、source/book epochs、owner metadata、精确 owner invalidation、cache/runtime cleanup fan-out 与清理重试，但历史 Android debug CI 在 app unit-suite 步骤失败，后续 focused test 与 exact-HEAD 成功验证未得到证据；不得标记通过。
-- 历史分支 `integration/legado-upstream-runtime` 与当前 main 严重分叉（比较结果 ahead 2087 / behind 2537），不可整分支合并或切回。仅把经审查仍有效的单项实现移植并重整到 main。
+- 历史分支 `integration/legado-upstream-runtime` 与当前 main 严重分叉（本次实时比较快照 ahead 3621 / behind 2540（2026-12-12；后续分支变化会使数字过期）），不可整分支合并或切回。仅把经审查仍有效的单项实现移植并重整到 main。
 - 当前 main 尚未包含上述 Task 4.27.484 的完整生命周期实现；当前阶段继续完成 0974 及后续 AnalyzeRule/AnalyzeUrl。待第 3、4 阶段完成后，在第 5 阶段将 4.27.484 要求一次性整合到当前 main，再进行同一搜索→详情→目录→正文链组合验证。
 - 本次已更新 `AGENTS.md` 与 `docs/LEGADO-CORE-QUICK-START.md`，固定上述单主线规则；仅提交文档，未改产品代码、未启动/取消 CI、未构建 APK、未运行测试。当前任务不构成代码合并或验收完成。
+
+
+## 2026-12-12 Task 4.27.484 与 0973+ 差异/遗漏审计补充
+
+- **合并状态校正：** 单主线/单执行入口/单生命周期协调器的决策已写入规则文档，但这只是计划统一，不是代码合并。main 当前已具备 0973 的 context-enabled URL-list SourceRule pipeline；其新增测试源码未执行。Task 4.27.484 的完整实现仍未进入 main。
+- **当前 main 逐项核对：** `ChapterContentCache.kt` 只有简单 `get(sourceId, bookUrl, chapterUrl)` / `put(...)`；没有 `ChapterContentSaveToken`、`beginSave`、`isCurrent`、章节/书籍/来源失效接口。当前 `SourceChapterContentService.load` 在缓存读取前、网络请求/解析后和写缓存前没有 descriptor revision/currentness 检查；缓存写入直接 put，无 token fencing。当前 `FileChapterContentCache` 只用 sourceId+bookUrl+chapterUrl 的 SHA-256 作为文件键，存储 title/text/nextPageUrl/previousChapterUrl/savedAt；没有 ownerVersion/ownerSourceId/ownerRevision/ownerBookUrl/ownerChapterIndex/ownerChapterUrl，也没有 source/book owner purge。main 未发现 `ChapterContentSaveFence`、`SourceRevisionRegistry`、`HostSourceLifecycleCoordinator`。
+- **4.27.484 必须移植的有效能力：** (1) 完整书源 descriptor revision 快照和稳定摘要；(2) 请求开始时捕获 descriptor revision、chapter generation、source epoch、book epoch；(3) cache hit 必须匹配完整 owner identity；(4) 在途请求在 descriptor 被替换/删除或 source/book/chapter 被失效后，不得返回旧内容或提交旧缓存；(5) cache publication 与 fence 检查原子化；(6) owner metadata 持久化和精确 owner cleanup；(7) 一个 coordinator 对所有缓存与脚本运行时进行失效扇出；(8) descriptor 已提交但清理失败时返回可诊断失败，并允许后续操作重试清理。
+- **当前架构差异：** 历史提交 `e66a5414be44ba2020421e438d55af721caee651` 的 catalog wiring 面向旧 AtomicFile catalog；main 当前 `FileBookSourceCatalog` 是兼容 facade，Room `LegadoRoomBookSourceCatalog` 是唯一实时书源写入者。必须把 revision snapshot publication、descriptor变更通知和 cleanup retry 放在 Room 的真实提交边界；不得把旧 catalog 当成当前写入源。
+- **历史实现不能照抄的缺口：** 历史 `HostSourceLifecycleCoordinator` 只清理第一个 Rhino runtime（`firstOrNull()`），多实例会漏清；应逐一清理全部存活实例并聚合错误/正确传播 cancellation。历史 `SourceRevisionRegistry` 对 rawJson 缺失的手工 source 直接判为 current，实质是未跟踪；新实现必须区分 verified / untracked / stale，不能把 untracked 当作已验证。清理失败重试需覆盖导入替换、启用状态变化、删除等所有 descriptor mutation。
+- **缓存兼容性遗漏：** 历史 owner 采用 sourceId+revision+bookUrl+chapterIndex+chapterUrl，而现有 main 文件键按 chapterUrl。实施前需明确 cache key canonical identity、TOC 重排/章节 URL 改变的处理、旧无 owner metadata 缓存的兼容策略、AtomicFile .bak 恢复与清理、损坏/超限条目处理，以及 cache TTL/offline fallback 在 source revision 变化时必须失效的规则。不可只加 owner 字段而忽略旧条目。
+- **验证遗漏：** 必须补齐 descriptor import/replace/enable/disable/remove 的快照更新；网络前旧 descriptor 拒绝；请求中途替换/删除；章节/书籍/来源 epoch fence；同一章节不同 descriptor revision 不串写；缓存命中 owner 精确匹配；cache write 与 invalidate 竞争；多个 runtime/cache 实例 fan-out；清理失败后重试；legacy cache 无 owner 字段；Room 提交成功但清理失败的恢复路径。历史 Android debug CI 曾在 app unit-suite 失败，且后续 focused validation / exact-HEAD 成功证据不足，不能当通过。
+- **分支比较快照：** 2026-12-12 本次 GitHub compare：`integration/legado-upstream-runtime` 相对 `main` ahead 3621 / behind 2540。该值只代表本次快照；继续禁止整分支合并，仅逐项移植。
+- **本次审计边界：** 只读取 main 当前文档/接口/实现和历史提交 diff；仅更新本清单与 quick-start 审计说明；未改产品代码，未运行 Gradle/单测/CI，未构建 APK，未使用服务器，未启动或取消 CI。下一步仍是 0974，完成第 2 阶段后依序进入第 3、4 阶段，再于第 5 阶段实现上述生命周期/缓存能力。
