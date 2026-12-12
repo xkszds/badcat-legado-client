@@ -172,4 +172,24 @@ class RuleCombinationEvaluatorTest {
         assertEquals(listOf("missing", filter, "tail"), visited)
     }
 
+    @Test
+    fun resultAwareEvaluatorPropagatesLeadingColonRegexModeAcrossNestedBranches() {
+        val visited = mutableListOf<String>()
+        val expression = ":Book: [A&&B] && tail || fallback"
+        val result = RuleCombinationEvaluator.evaluateNestedResult(
+            expression,
+            allowLeadingColonRegex = true,
+        ) { branch ->
+            visited += branch
+            EngineResult.Success(listOf(branch))
+        }
+
+        assertEquals(
+            listOf(":Book: [A&&B]", "tail"),
+            assertIs<EngineResult.Success<List<String>>>(result).value,
+        )
+        assertEquals(listOf(":Book: [A&&B]", "tail"), visited)
+    }
+
+
 }
