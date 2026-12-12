@@ -4,7 +4,6 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.suspendCancellableCoroutine
 import okhttp3.Cookie
 import okhttp3.ConnectionSpec
-import okhttp3.CookieJar
 import okhttp3.EventListener
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.OkHttpClient
@@ -39,8 +38,8 @@ class OkHttpSourceRequestClient(
     private val readTimeoutSeconds: Long = 60,
     private val writeTimeoutSeconds: Long = 15,
     private val maxResponseBytes: Long = 8L * 1024 * 1024,
-    /** Optional host-owned CookieStore; the pinned Android implementation is domain-global. */
-    private val cookieJarProvider: ((String) -> CookieJar)? = null,
+    /** Optional application-wide CookieStore; source identity is not part of upstream cookie scope. */
+    private val cookieJarProvider: (() -> LegadoCookieStoreJar)? = null,
 ) : SourceRequestClient {
 
     /** Internal observation hook for deterministic transport lifecycle tests. */
@@ -48,7 +47,6 @@ class OkHttpSourceRequestClient(
     internal var eventListenerFactory: EventListener.Factory = EventListener.Factory { EventListener.NONE }
 
     private data class ClientCacheKey(
-        val useCookieJar: Boolean,
         val proxy: LegadoProxyConfig?,
     )
 
@@ -142,14 +140,9 @@ class OkHttpSourceRequestClient(
             "dnsIp cannot be used together with a proxy"
         }
         // Pinned upstream caches proxy clients by ProxyConfig, not by source ID.
-        val key = ClientCacheKey(request.useCookieJar, request.proxy)
+        val key = ClientCacheKey(request.proxy)
         val baseClient = clients.computeIfAbsent(key) {
-            val jar = if (request.useCookieJar) {
-                cookieJarProvider?.invoke(request.sourceId)
-                    ?: MemoryLegadoCookieStoreJar()
-            } else {
-                NoSourceCookies
-            }
+            val jar = cookieJarProvider?.invoke() ?: MemoryLegadoCookieStoreJar()
             val builder = OkHttpClient.Builder()
                 .eventListenerFactory(eventListenerFactory)
                 .cookieJar(jar)
@@ -175,7 +168,7 @@ class OkHttpSourceRequestClient(
                         if (jar is LegadoCookieStoreJar) {
                             // The pinned upstream network interceptor saves every
                             // network response, including intermediate redirects.
-                            jar.saveFromResponse(
+                            jar.saveLegadoResponse(
                                 outgoing.url,
                                 Cookie.parseAll(outgoing.url, response.headers),
                             )
@@ -371,7 +364,7 @@ internal fun shouldRetryHttpResponse(statusCode: Int): Boolean =
  * pinned upstream CookieStore; state lasts for the process lifetime.
  */
 internal class MemoryLegadoCookieStoreJar : LegadoCookieStoreJar {
-    override fun saveFromResponse(url: HttpUrl, cookies: List<Cookie>) {
+    override fun saveLegadoResponse(url: HttpUrl, cookies: List<Cookie>) {
         if (cookies.isEmpty()) return
         val domain = cookieDomainKey(url)
         synchronized(lockFor(domain)) {
@@ -417,7 +410,3 @@ private fun cookieDomainKey(url: HttpUrl): String {
     }.getOrDefault(host)
 }
 
-private object NoSourceCookies : CookieJar {
-    override fun saveFromResponse(url: HttpUrl, cookies: List<Cookie>) = Unit
-    override fun loadForRequest(url: HttpUrl): List<Cookie> = emptyList()
-}
