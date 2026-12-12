@@ -773,7 +773,7 @@ class OkHttpSourceRequestClientTest {
             server.accept().use { socket ->
                 val reader = socket.getInputStream().bufferedReader(StandardCharsets.US_ASCII)
                 while (reader.readLine()?.isNotEmpty() == true) Unit
-                val headers = "HTTP/1.1 200 OK\\r\\nContent-Type: text/plain; charset=utf-8\\r\\nContent-Encoding: gzip\\r\\nContent-Length: ${compressed.size}\\r\\nConnection: close\\r\\n\\r\\n"
+                val headers = "HTTP/1.1 200 OK\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Encoding: gzip\r\nContent-Length: ${compressed.size}\r\nConnection: close\r\n\r\n"
                 socket.getOutputStream().write(headers.toByteArray(StandardCharsets.US_ASCII))
                 socket.getOutputStream().write(compressed)
                 socket.getOutputStream().flush()
