@@ -141,6 +141,12 @@ object SourceRequestFactory {
         // replace source headers only when the key spelling is exactly equal.
         // Preserve differently-cased keys as distinct entries, then let the
         // transport append them in insertion order like Request.Builder.addHeader.
+        // BaseSource adds the default User-Agent after source headers but before
+        // AnalyzeUrl applies URL-option headers. An exact "User-Agent" option key
+        // therefore replaces the default, while a differently-cased key coexists.
+        val injectDefaultUserAgentBeforeHeaders =
+            sourceHeaders.keys.none { it.equals("User-Agent", ignoreCase = true) } &&
+                "User-Agent" !in headers
         val merged = LinkedHashMap<String, String>()
         merged.putAll(sourceHeaders)
         headers.forEach { (name, value) -> merged[name] = value }
@@ -216,6 +222,8 @@ object SourceRequestFactory {
                 serverId = serverId,
                 dnsIp = dnsIp,
                 proxy = proxyConfig,
+                // Preserve BaseSource default-UA insertion before URL-option headers.
+                injectDefaultUserAgentBeforeHeaders = injectDefaultUserAgentBeforeHeaders,
                 // AnalyzeUrl uses source.getKey() as CookieStore namespace when it is not a URL.
                 cookieStoreKey = source.id.takeIf { it.toHttpUrlOrNull() == null },
             ),
