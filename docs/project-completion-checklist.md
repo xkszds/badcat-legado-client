@@ -4,6 +4,13 @@
 
 ## 快速状态摘要（每次先读本节；历史记录按需打开）
 
+
+- **1050（AnalyzeRule 默认 CSS HTML 解析器上游语义）：** 固定上游 `AnalyzeByJSoup.parse(doc: Any)` 对普通 HTML 文本使用共享 `parseSourceHtml()`，将 HTML namespace 标签设为 self-closing；本地默认 Jsoup parser 此前忽略 `<a/>`，会改变 DOM 层级。现 CSS HTML 文本解析采用固定上游 `TagSet.Html + Parser.htmlParser().tagSet(tags)`，XML 仍走 XML parser，保留 baseUri。新增 JS→HTML string→CSS scalar/list 回归源码。生产 `5e56ccd6eadb0afaa7d9890d8a2f205f9e472f10`；测试 `ca0522b7f4168bfe471fe45ff6be419c40980a0e`。未运行测试/CI。
+
+- **1049（AnalyzeRule 默认 CSS 原生 DOM payload 传递）：** 固定上游对 Element 直接复用，对元素型 JXNode 使用 `asElement()`；本地 scalar/list 曾重建 DOM。现 CSS payload-aware 入口和 dispatcher 保留原生 Element/JXNode；新增 JS→JXNode→CSS 回归源码。生产 `4ab737882f39747388b5507eef203f3009effc1a`、`551eaad8a2eb5115cf25cbe4206a731223e174c3`；测试 `d80f753cedd36e3f005aaa4cfd264c80dfd9fe4f`。未运行测试/CI。
+
+- **1048（AnalyzeRule JS→XPath 原生 payload 传递）：** 固定上游 XPath parser 对 JXNode、Document、Element、Elements 分派；本地 scalar/list 曾把原生 JXNode 转成文本。现 payload-aware XPath scalar/list API 直接传递当前 payload；新增 JS→JXNode→XPath 回归源码。生产 `6631e36ab37f6021e92f55fa16ad79f798ea6e14`、`3a76d2da772670b75f65ed840d0ddb8c7bb49b37`；测试 `d6dc628ece6f85264b5ebc7cd79aa1ed38c6f7cf`、`ecefb5a3687b169e763c039966062867c52e3ef8`。未运行测试/CI。
+
 - **1047（AnalyzeRule JS→JSONPath 原生 payload 传递）：** 固定上游 `AnalyzeByJSonPath.parse(json: Any)` 对非 String 输入直接 `JsonPath.parse(json)`；JS SourceRule 返回的 Map/List 会原样作为下一 JSON SourceRule 的输入。本地 scalar/list 链此前把中间 `Any` 转成 `current.toString()` 塞进 `SourceDocument.body`，Kotlin Map/List 文本不是 JSON，导致 `@Json:` 后续阶段解析失败或取空。现新增 payload-aware JSON scalar/list 入口，并让两条完整 SourceRule 链将当前原生值直接交给 JSONPath；新增 JS→Map→JSON scalar、JS→List<Map>→JSON list 回归源码。生产提交 `2ce9210a026bc8b9162f2200456e53126e9c617d`、`b1c71e3454e88d3835be8b5e55583371c88d72bd`、`f13d9e1681a3111e91139dbba21ba77ba93e45ff`；测试提交 `ba0e608c04411df190504f3a62f93269c21285e9`。固定上游源码对照与 GitHub 回读完成；未运行 Gradle/测试/CI，不能视为验证通过。
 
 - **1046（AnalyzeRule 捕获组非字符串 List 元素类型语义）：** 固定上游 SourceRule.makeUpRule() 将结果按 List<String?> 读取捕获组；List 元素按 String 类型访问，null 不插入文本，非字符串元素不会被主动 toString() 转换；非 List 输入仍回退原始 $n token。本地此前使用 List<*> 并调用 toString()，额外接受并字符串化任意对象。现改为 List<String?> typed access；新增 null 捕获与非字符串元素类型转换失败的回归源码。生产提交 167045d796dd4f56c61b7662f808b7de112f834e；测试提交 8f6bd0a79a3d8de799c061c251a66887e9dd3785。固定上游静态对照与 GitHub 回读完成；未运行测试/Gradle/CI。
@@ -3470,3 +3477,12 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 - **提交：** 生产 `4ab737882f39747388b5507eef203f3009effc1a`、`551eaad8a2eb5115cf25cbe4206a731223e174c3`；测试 `d80f753cedd36e3f005aaa4cfd264c80dfd9fe4f`。
 - **验证边界：** 固定上游源码对照与 GitHub main 回读完成；未运行 Gradle/测试/CI、未构建 APK、未使用服务器、未手动 dispatch/cancel CI；原版 APK/数据继续只读。
 - **下一步：** 继续审计 AnalyzeRule 原生值跨模式边界与 AnalyzeUrl 尚未覆盖的执行行为；不重复 1047–1049。
+
+## 2026-12-13 — Task 1050：AnalyzeRule 默认 CSS HTML 解析器上游语义
+
+- **固定上游合同：** `AnalyzeByJSoup.parse(doc: Any)` 对普通 HTML 文本调用共享 `parseSourceHtml()`；该 helper 将 HTML namespace 的标签设为 self-closing，以兼容书源中的 `<a/>` 等旧写法。XML 声明仍使用 XML parser；原生 Element/JXNode 继续直接复用。
+- **差异与修复：** 本地 CSS payload parser 此前对普通 HTML 使用默认 Jsoup HTML parser，忽略非 void 标签的 self-closing 标记，可能改变后续 CSS selector 的节点层级和文本归属。现 `CssRuleEvaluator.parsePayloadRoot()` 对 XML 保持 XML parser，对 HTML 使用与固定上游一致的 `TagSet.Html + Parser.htmlParser().tagSet(tags)`；保留本地 baseUri 行为。原生 Element/JXNode 路径不重建 DOM。
+- **回归源码：** 新增 JS 返回 `<a/>` HTML 字符串后进入默认 CSS scalar/list SourceRule 的测试，覆盖上游 self-closing 行为。
+- **提交：** 生产 `5e56ccd6eadb0afaa7d9890d8a2f205f9e472f10`；测试 `ca0522b7f4168bfe471fe45ff6be419c40980a0e`。
+- **验证边界：** 固定上游源码对照与 GitHub main 回读完成；未运行 Gradle/测试/CI、未构建 APK、未使用服务器、未手动 dispatch/cancel CI；原版 APK/数据继续只读。此前 dispatcher 编译修复仍未验证。
+- **下一步：** 继续第二阶段 AnalyzeRule/AnalyzeUrl 其余确定性差异审计；不重复 1047–1050。
