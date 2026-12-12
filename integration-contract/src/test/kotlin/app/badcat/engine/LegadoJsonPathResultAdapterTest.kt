@@ -165,4 +165,37 @@ class LegadoJsonPathResultAdapterTest {
             ).value,
         )
     }
+
+    @Test
+    fun getStringListStringifiesObjectAndGetListRejectsNullScalarAndObject() {
+        val objectValue = linkedMapOf("name" to "A")
+        val payload = mapOf(
+            "object" to objectValue,
+            "nil" to null,
+            "count" to 7,
+        )
+
+        assertEquals(
+            listOf(objectValue.toString()),
+            assertIs<EngineResult.Success<List<String>>>(
+                LegadoJsonPathResultAdapter.getStringList(payload, "$.object"),
+            ).value,
+        )
+        for (path in listOf("$.nil", "$.count", "$.object")) {
+            assertEquals(
+                emptyList(),
+                assertIs<EngineResult.Success<List<Any?>>>(
+                    LegadoJsonPathResultAdapter.getList(payload, path),
+                ).value,
+                path,
+            )
+        }
+        assertEquals(
+            null,
+            assertIs<EngineResult.Success<Any?>>(
+                LegadoJsonPathResultAdapter.getObject(payload, "$.nil"),
+            ).value,
+        )
+    }
+
 }
