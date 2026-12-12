@@ -3503,7 +3503,6 @@ class LegadoRuleExpressionDispatcherTest {
             "@XPath:",
             "@Json:",
             "<js></js>",
-            "@webjs:     ",
             "{{empty-rule}}",
         )
 
@@ -3512,7 +3511,6 @@ class LegadoRuleExpressionDispatcherTest {
                 val stage = if (withReplacement) {
                     when {
                         blankStage == "<js></js>" -> "<js>##Alpha##Beta</js>"
-                        blankStage.startsWith("@webjs:") -> "@webjs:     ##Alpha##Beta"
                         blankStage == "{{empty-rule}}" -> "{{empty-rule}}##Alpha##Beta"
                         else -> "$blankStage##Alpha##Beta"
                     }
@@ -3549,15 +3547,7 @@ class LegadoRuleExpressionDispatcherTest {
                         if (rule == "empty-rule") EngineResult.Success("")
                         else super.evaluateNestedRule(rule, content)
                 }
-                // The pinned parser scans all JS tags before its separate WebJS matcher,
-                // so WebJS is a terminal stage in this fixture; the other modes can
-                // explicitly verify the next JS stage's input.
-                val isWebJs = blankStage.startsWith("@webjs:")
-                val sourceRule = if (isWebJs) {
-                    "<js>first</js>$stage"
-                } else {
-                    "<js>first</js>$stage<js>second</js>"
-                }
+                val sourceRule = "<js>first</js>$stage<js>second</js>"
                 val result = LegadoRuleExpressionDispatcher.evaluateSourceRuleUrls(
                     document = document,
                     sourceRule = sourceRule,
@@ -3565,25 +3555,43 @@ class LegadoRuleExpressionDispatcherTest {
                     context = context,
                 )
                 val expectedStageValue = if (withReplacement) "Beta Beta" else "Alpha Alpha"
-                val expectedResult = if (isWebJs) expectedStageValue else "done"
                 assertEquals(
-                    listOf("https://reader.example/search/$expectedResult"),
+                    listOf("https://reader.example/search/done"),
                     assertIs<EngineResult.Success<List<String>>>(result).value,
                     "blank stage '$blankStage', replacement=$withReplacement",
                 )
+                assertEquals(listOf("first", "second"), jsCalls.map { it.first })
+                assertTrue(webCalls.isEmpty())
                 assertEquals(
-                    if (isWebJs) listOf("first") else listOf("first", "second"),
-                    jsCalls.map { it.first },
-                )
-                assertTrue(webCalls.isEmpty(), "blank WebJS rule must not execute")
-                assertEquals(
-                    if (isWebJs) listOf(document.body)
-                    else listOf(document.body, expectedStageValue),
+                    listOf(document.body, expectedStageValue),
                     jsCalls.map { it.second },
                     "blank stage '$blankStage', replacement=$withReplacement",
                 )
             }
         }
+            
+        // WebJS's parser uses a separate second scan. Exercise its blank expanded
+        // SourceRule at the preparation boundary without conflating that scan order
+        // with the normal multi-segment pipeline fixture above.
+        val webJsContext = SourceRuleContext()
+        val preparedWebJs = assertIs<EngineResult.Success<PreparedLegadoSourceRule>>(
+            LegadoSourceRulePreparer.prepare(
+                parsed = LegadoSourceRuleParser.parseSingle(
+                    "     ##Alpha##Beta",
+                    LegadoRuleMode.WEB_JS,
+                ),
+                content = "Alpha Alpha",
+                context = webJsContext,
+                putContent = "Alpha Alpha",
+            ),
+        ).value
+        assertEquals("", preparedWebJs.expression)
+        assertEquals(
+            listOf("Beta Beta"),
+            assertIs<EngineResult.Success<List<String>>>(
+                preparedWebJs.applyReplacement(listOf("Alpha Alpha")),
+            ).value,
+        )
     }
 
 }
