@@ -4,9 +4,17 @@
 
 ## 快速状态摘要（每次先读本节；历史记录按需打开）
 
-- 当前主线：第二阶段 AnalyzeRule / AnalyzeUrl；第三类登记至 0970（0601–0970 共370条）。第一阶段正式验收通过；第二阶段新增源码/测试尚未运行，不能视为通过。
+- 当前主线：第二阶段 AnalyzeRule / AnalyzeUrl；第三类登记至 0971（0601–0971 共371条）。第一阶段正式验收通过；第二阶段新增源码/测试尚未运行，不能视为通过。
 
-- 当前主线：第 2 阶段 AnalyzeRule / AnalyzeUrl；第三类登记至 0970（0601–0970 共 370 条）。0963 对齐 JS/WebJS 双阶段扫描；0964 对齐 stringRuleCache；0965 对齐 nested SourceRule 缓存共用；0966 补齐缓存 SourceRule replacement 字段跨调用持久化；0967 核实 nested cache 同 key 对象身份与16项门槛；0968 补 nested callback 对缓存 SourceRule 对象/多段列表、makeUpRule/putRule 预填缓存的测试；0969 修正 scalar prepare 的 contentIsJson 传递。第一阶段正式验收已通过；第二阶段测试源码尚未执行，不能视为通过；生产 Rhino/WebView/BaseSource 仍延后至第三阶段。
+- 当前主线：第 2 阶段 AnalyzeRule / AnalyzeUrl；第三类登记至 0971（0601–0971 共 371 条）。0963 对齐 JS/WebJS 双阶段扫描；0964 对齐 stringRuleCache；0965 对齐 nested SourceRule 缓存共用；0966 补齐缓存 SourceRule replacement 字段跨调用持久化；0967 核实 nested cache 同 key 对象身份与16项门槛；0968 补 nested callback 对缓存 SourceRule 对象/多段列表、makeUpRule/putRule 预填缓存的测试；0969 修正 scalar prepare 的 contentIsJson 传递。第一阶段正式验收已通过；第二阶段测试源码尚未执行，不能视为通过；生产 Rhino/WebView/BaseSource 仍延后至第三阶段。
+
+- 当前主线补充：0971 已核对 nested getString(ruleList) 默认 isUrl=false/unescape=true；nested 结果先自身 HTML4 unescape、保持相对 URL；outer string/URL 再各自完成最终 unescape，outer URL 最后才做 baseUrl/redirectUrl 处理。已修正 KDoc 并新增2项测试源码；未运行 Gradle/单测/CI。
+
+## 2026-12-12 第二阶段 nested getString HTML unescape and URL mode parity（0971）
+
+- **0971（nested getString(ruleList) 默认 URL/unescape 语义与 outer scalar 顺序）：** 对照固定上游 SourceRule.makeUpRule 与 AnalyzeRule.getString(ruleList, mContent=null, isUrl=false, unescape=true)，确认 nested {{rule}} 调用不继承 outer URL mode：nested getString 先在原始 AnalyzeRule content 上完成自身规则、replacement 与一次 HTML4 unescape，但不做 URL absolute resolution；outer scalar string 随后再做自己的最终 unescape，outer URL 路径则在自己的 unescape 后才执行 baseUrl fallback / redirectUrl resolution。因此嵌套结果可能经历两次有序 unescape，这不是重复错误；URL normalization 只能发生在 outer URL 层。修正 LegadoSourceRuleContext KDoc，明确 nested callback 必须返回 isUrl=false/unescape=true 的 nested getString 结果，避免把 URL normalization 提前到 nested callback。新增 dispatcher 回归测试，验证 nested unescape 后的 &lt; 经 outer scalar unescape 变为 <；新增 URL adapter 回归测试，验证 nested 已解码的相对 URL 在 outer URL unescape 后再按 redirectUrl 绝对化。测试源码计数：LegadoRuleExpressionDispatcherTest 66 项、LegadoAnalyzeRuleUrlTest 11 项。当前 dynamic/nested SourceRule 尚未接入完整 outer URL dispatcher，仍按现有 fail-closed 边界；本次不宣称该端到端能力已完成。
+- **验证边界：** 已对照固定上游源码并更新 KDoc、增加2项回归测试源码；未运行 Gradle/单测/CI/APK。未启动/取消 CI，未修改 workflow，未使用服务器；原版 APK/数据只读。
+- **下一步：** 0972 审计并补齐 outer scalar URL 的完整 SourceRule 链：保留 nested getString 默认 isUrl=false，outer isUrl=true 的 Default selector 使用 getString0，并在整条 outer pipeline 结束后仅执行 outer HTML4 unescape、baseUrl fallback 和 redirectUrl resolution；继续保持 collection-root 不调用 makeUpRule/replacement。
 
 ## 2026-12-12 第二阶段 nested content scope、@put 顺序与 replacement timing（0970）
 
