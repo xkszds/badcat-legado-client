@@ -54,9 +54,10 @@ object RuleCombinationEvaluator {
     }
 
     /**
-     * Result-aware variant used by selector runtimes. A failed || branch is
-     * allowed to fall through to a later successful branch; failures in &&/%%
-     * remain visible instead of being silently converted to empty values.
+     * Result-aware variant used by selector runtimes. By default, a failed ||
+     * branch may fall through to a later successful branch; callers can opt into
+     * fail-fast behavior when the pinned upstream propagates selector exceptions.
+     * Failures in &&/%% always remain visible.
      */
     fun <T> evaluateNestedResult(
         expression: String,
