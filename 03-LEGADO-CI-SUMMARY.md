@@ -14,7 +14,7 @@
 
 ## 重要验证证据
 
-- **0960（AnalyzeRule collection-root raw SourceRule semantics correction）：** 对照固定上游 `AnalyzeRule.getElement/getElements` 与 `SourceRule` 构造器，collection-root 只执行 `putRule`，不调用 `makeUpRule`；`@get`、`{{ }}`、`$n`、`##replacement` 保留在构造后的 `SourceRule.rule` 中并原样交给对应 mode。修正本地 `LegadoCollectionPipelineEvaluator`：移除错误的 parts/suffix fail-closed 门禁，各 mode 统一消费 `stage.rawRule`；`@put` 仍在 null 检查前执行。新增两项 Regex 回归测试覆盖 `$1` 字面保留和 `##...` 后缀保留。未运行 Gradle/单测/CI，不能视为通过。
+- **0960（AnalyzeRule collection-root raw SourceRule semantics correction）：** 对照固定上游 `AnalyzeRule.getElement/getElements` 与 `SourceRule` 构造器，collection-root 只执行 `putRule`，不调用 `makeUpRule`；`@get`、`{{ }}`、`$n`、`##replacement` 保留在构造后的 `SourceRule.rule` 中并原样交给对应 mode。修正 `LegadoCollectionPipelineEvaluator`、`evaluateSourceRuleCollectionStage`、带 context 的 `evaluateSourceRuleElements` 和 `evaluateSourceRuleRegexRows`：移除错误的 parts/suffix fail-closed 门禁，各 mode 改用 `rawRule`；`@put` 仍在 null 检查前执行。新增4项回归测试覆盖 Regex `$1` 字面保留、`##...` 后缀保留及 pipeline/typed-stage/dispatcher 三个入口。测试源码计数：collection pipeline 23、typed collection 7、dispatcher 60；均未运行 Gradle/单测/CI，不能视为通过。
 
 
 - **历史非兼容性运行：** Run #5795（Actions ID `48879557006`，Android debug build）由文档提交 push 自动触发，最终状态 failure；它不是 Legado Stage 1 兼容性验证证据。不得把它当作本轮授权的引擎验证。
