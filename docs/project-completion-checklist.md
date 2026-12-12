@@ -15,7 +15,7 @@
 ## 2026-12-12 第二阶段 outer scalar URL full SourceRule chain parity（0972）
 
 - **0972（outer scalar URL 完整 SourceRule 链与 mode-specific getString0）：** 在固定上游 AnalyzeRule.getString 对照下，补齐 context-enabled outer URL 路径：evaluateSourceRuleUrl 在有 LegadoSourceRuleContext 时转入完整 scalar SourceRule pipeline，支持 nested rule、@put/@get、inline JS、逐段 replacement 和 typed initial payload；无 context 时保留既有 static selector-only 路径。evaluateSourceRuleString 增加 isUrl/baseUrl/redirectUrl 参数；outer URL 的 Default mode 采用 getString0 语义只取首项，XPath/JSON/JS/WebJS 保持各自 getString 语义（XPath/JSON 多结果仍按换行合并），nested getString 仍按默认 isUrl=false/unescape=true，不提前绝对化；整条 outer pipeline 结束后只执行 outer HTML4 unescape，再执行 baseUrl fallback 或 redirectUrl resolution。新增4项 dispatcher 回归测试：nested dynamic rule 返回 CSS selector 后由 outer URL 提取首个 href；Default URL 与普通 string 的多结果差异；XPath URL 模式仍保留 getString 多结果合并。LegadoRuleExpressionDispatcherTest 70 项。未运行 Gradle/单测/CI。
-- **验证边界：** 已修改 scalar dispatcher 并新增3项测试源码；仅完成固定上游源码静态对照，未运行 Gradle/单测/CI/APK。未启动/取消 CI，未修改 workflow，未使用服务器；原版 APK/数据只读。
+- **验证边界：** 已修改 scalar dispatcher 并新增4项测试源码；仅完成固定上游源码静态对照，未运行 Gradle/单测/CI/APK。未启动/取消 CI，未修改 workflow，未使用服务器；原版 APK/数据只读。
 - **下一步：** 0973 审计并补齐 getStringList(isUrl=true) 的完整 SourceRule 链：多段 nested/@put/@get/JS/replacement 的执行顺序、每段 list/string replacement、URL absolute resolution 后去重与顺序；保持空列表不回退 baseUrl，并与 collection-root getElements 严格分离。
 
 ## 2026-12-12 第二阶段 nested getString HTML unescape and URL mode parity（0971）
