@@ -5,6 +5,12 @@
 ## 快速状态摘要（每次先读本节；历史记录按需打开）
 
 
+- **1052（AnalyzeRule Regex 多段无匹配短路）：** 固定上游 `AnalyzeByRegex.getElement/getElements` 在每一段 `&&` 执行前先检查 `matcher.find()`；中间阶段没有匹配时立即返回 null/空集合，不会把空字符串传给下一段继续匹配。本地 `evaluate`、`evaluateScalar`、`evaluateRowsWithStages` 和 `evaluateSourceRuleElementRow` 此前在中间阶段无匹配时仍继续下一段，诸如 `missing&&^# 项目完成情况与剩余工作清单
+
+更新时间：2026-12-13（UTC+8）
+
+ 会在空字符串上匹配成功，凭空生成结果。现四条执行路径均在中间阶段匹配数为 0 时按各自上游结果形状短路；新增回归源码覆盖普通 collection、scalar、capture rows、SourceRule rows 和 SourceRule element row。生产提交 `1f0e6a30bca2087786a812a0a22134582da96f31`；测试提交 `360455a4b6363699f259d1809f3e77b39fb08c75`。固定上游源码对照与 GitHub diff 回读完成；未运行 Gradle/测试/CI，不能视为验证通过。
+
 - **1051（AnalyzeUrl `enabledCookieJar` nullable 语义）：** 固定上游 `AnalyzeUrl` 初始化 `enabledCookieJar = source?.enabledCookieJar == true`；只有严格为 `true` 才启用 CookieStore，`false`、显式 `null` 或无 source 都禁用。本地 `SourceRequestFactory` 原先使用 `source.enabledCookieJar != false`，会把显式 `null` 错误当作启用。现改为 `== true`，新增 `null` 回归测试；已有 `true` 默认和 `false` 测试共同覆盖三态。生产提交 `51f8847d5f1a4871a61aebee511dba2c1b7279ca`；测试提交 `5a09c34c0fc3e438515f9990f28a136029cac8dd`。固定上游源码对照与 GitHub 回读完成；未运行 Gradle/测试/CI，不能视为验证通过。
 
 - **1050（AnalyzeRule 默认 CSS HTML 解析器上游语义）：** 固定上游 `AnalyzeByJSoup.parse(doc: Any)` 对普通 HTML 文本使用共享 `parseSourceHtml()`，将 HTML namespace 标签设为 self-closing；本地默认 Jsoup parser 此前忽略 `<a/>`，会改变 DOM 层级。现 CSS HTML 文本解析采用固定上游 `TagSet.Html + Parser.htmlParser().tagSet(tags)`，XML 仍走 XML parser，保留 baseUri。新增 JS→HTML string→CSS scalar/list 回归源码。生产 `5e56ccd6eadb0afaa7d9890d8a2f205f9e472f10`、`48b941f8ea10ec543da75fb57f07b7756c25bf60`；测试 `ca0522b7f4168bfe471fe45ff6be419c40980a0e`。未运行测试/CI。
@@ -3497,3 +3503,12 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 - **提交：** 生产 `51f8847d5f1a4871a61aebee511dba2c1b7279ca`；测试 `5a09c34c0fc3e438515f9990f28a136029cac8dd`。
 - **验证边界：** 固定上游源码对照与 GitHub main 回读完成；未运行 Gradle/测试/CI、未构建 APK、未使用服务器、未手动 dispatch/cancel CI；原版 APK/数据继续只读。
 - **下一步：** 继续第二阶段 AnalyzeRule/AnalyzeUrl 尚未覆盖的确定性差异审计，不重复 1047–1051；保留 dispatcher 编译修复未验证状态。
+
+## 2026-12-13 — Task 1052：AnalyzeRule Regex 多段无匹配短路
+
+- **固定上游合同：** `AnalyzeByRegex.getElement/getElements` 每段执行前先检查 `matcher.find()`；中间阶段无匹配时直接返回 null/空集合，不再执行后续正则阶段。
+- **差异与修复：** 本地多段执行器此前在中间阶段无匹配时将空字符串交给下一段，导致 `missing&&^$` 在空字符串上产生虚假匹配。现 `LegadoRegexElementEvaluator.evaluate`、`evaluateScalar`、`evaluateRowsWithStages`、`evaluateSourceRuleElementRow` 均在中间阶段零匹配时按上游结果形状短路。
+- **回归源码：** 新增 `chainedRegexStopsWhenAnIntermediateStageHasNoMatches`，覆盖普通 collection、scalar、capture rows、SourceRule rows 和 SourceRule element row。
+- **提交：** 生产 `1f0e6a30bca2087786a812a0a22134582da96f31`；测试 `360455a4b6363699f259d1809f3e77b39fb08c75`。
+- **验证边界：** 固定上游源码对照和 GitHub diff 回读完成；未运行 Gradle/测试/CI、未构建 APK、未使用服务器、未手动 dispatch/cancel CI；原版 APK/数据继续只读。
+- **下一步：** 继续第二阶段 AnalyzeRule/AnalyzeUrl 尚未覆盖的确定性差异审计，不重复 1047–1052；Run #345 dispatcher 编译修复仍未验证。
