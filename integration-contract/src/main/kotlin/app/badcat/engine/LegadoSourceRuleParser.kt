@@ -19,6 +19,15 @@ data class LegadoRulePart(
     val value: String,
 )
 
+class LegadoSourceRuleExecutionState {
+    var replaceRegex: String = ""
+        internal set
+    var replacement: String = ""
+        internal set
+    var replaceFirst: Boolean = false
+        internal set
+}
+
 data class ParsedLegadoSourceRule(
     /** SourceRule.rule immediately after constructor mode-prefix/@put handling, before makeUpRule. */
     val rawRule: String,
@@ -31,6 +40,8 @@ data class ParsedLegadoSourceRule(
     val replacementTail: String,
     val replaceFirst: Boolean,
     val hasReplacementSuffix: Boolean = false,
+    /** Mutable SourceRule fields retained only while this parsed instance is cached. */
+    val executionState: LegadoSourceRuleExecutionState = LegadoSourceRuleExecutionState(),
 )
 
 object LegadoSourceRuleParser {
