@@ -2838,6 +2838,22 @@ class LegadoRuleExpressionDispatcherTest {
         assertEquals("", assertIs<EngineResult.Success<String>>(css).value)
         assertEquals(emptyList(), jsCalls, "CSS getString with no matches produces a null intermediate")
 
+        val emptyCssRule = LegadoRuleExpressionDispatcher.evaluateSourceRuleString(
+            document,
+            "@CSS: <js>after-empty-css</js>",
+            context,
+        )
+        assertEquals("", assertIs<EngineResult.Success<String>>(emptyCssRule).value)
+        assertTrue(jsCalls.isEmpty(), "an empty Default/CSS rule returns null and skips the following script")
+
+        val emptyXPathRule = LegadoRuleExpressionDispatcher.evaluateSourceRuleString(
+            document,
+            "@XPath: <js>after-empty-xpath</js>",
+            context,
+        )
+        assertEquals(EngineErrorCode.PARSE, assertIs<EngineResult.Failure>(emptyXPathRule).code)
+        assertTrue(jsCalls.isEmpty(), "empty XPath is evaluated and fails before the following script")
+
         val xpath = LegadoRuleExpressionDispatcher.evaluateSourceRuleString(
             document,
             "@XPath: //missing/text()<js>after-xpath</js>",
