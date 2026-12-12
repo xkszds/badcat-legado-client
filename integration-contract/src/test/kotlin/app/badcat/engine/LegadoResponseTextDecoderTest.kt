@@ -60,6 +60,7 @@ class LegadoResponseTextDecoderTest {
             LegadoResponseTextDecoder.decode(text.toByteArray(StandardCharsets.UTF_8)),
         )
     }
+
     @Test
     fun exactLowercaseHeadBytePairTakesPrecedenceOverEarlierMixedCaseHead() {
         val text = """<HEAD><meta charset="windows-1252"></HEAD><head><meta charset="UTF-8"></head><body>猫</body>"""
