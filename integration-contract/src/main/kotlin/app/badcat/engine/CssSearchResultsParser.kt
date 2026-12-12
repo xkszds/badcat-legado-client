@@ -376,15 +376,7 @@ class CssSearchResultsParser {
         if (expression.contains("@js:", ignoreCase = true) || expression.contains("{{")) {
             throw UnsupportedSearchRule(source.id, key)
         }
-        val extractionRule = when (key) {
-            "bookUrl" -> LegadoRuleReplacement.transformExpression(expression) {
-                it.replace(Regex("@href$", RegexOption.IGNORE_CASE), "@attr(href)")
-            }
-            "coverUrl" -> LegadoRuleReplacement.transformExpression(expression) {
-                it.replace(Regex("@src$", RegexOption.IGNORE_CASE), "@attr(src)")
-            }
-            else -> expression
-        }
+        val extractionRule = expression
         val extracted = if (legacyRegexMode) {
             val parsed = LegadoRuleReplacement.parse(extractionRule)
             val raw = when (val result = LegadoRegexElementEvaluator.evaluateScalar(itemDocument.body, parsed.expression)) {
