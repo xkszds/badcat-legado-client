@@ -132,6 +132,23 @@ class SourceRequestFactoryTest {
     }
 
     @Test
+    fun dataUriFastPathPreservesAnalyzeUrlNormalizedMethod() {
+        val value = "data:application/octet-stream;base64,YQ?Yg=="
+        val get = assertIs<EngineResult.Success<SourceHttpRequest>>(
+            SourceRequestFactory.create(source(), value, method = "GET", type = "hex"),
+        ).value
+        val post = assertIs<EngineResult.Success<SourceHttpRequest>>(
+            SourceRequestFactory.create(source(), value, method = "POST", type = "hex"),
+        ).value
+        val head = assertIs<EngineResult.Success<SourceHttpRequest>>(
+            SourceRequestFactory.create(source(), value, method = "HEAD", type = "hex"),
+        ).value
+        assertEquals("GET", get.method)
+        assertEquals("POST", post.method)
+        assertEquals("GET", head.method)
+    }
+
+    @Test
     fun rejectsHeaderInjectionAndInvalidHeaderNames() {
         val injectedValue = SourceRequestFactory.create(
             source(),
