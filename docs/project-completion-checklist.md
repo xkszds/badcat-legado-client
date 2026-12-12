@@ -4,13 +4,22 @@
 
 ## 快速状态摘要（每次先读本节；历史记录按需打开）
 
-- 当前主线：第 2 阶段 AnalyzeRule / AnalyzeUrl；第三类登记至 0986（0601–0986 共 386 条）。第一阶段正式验收通过；第二阶段新增源码/测试尚未执行，不能视为通过。0963–0973 的 SourceRule parser/session、nested cache/replacement、scalar/URL-list 完整链仍以当前 main 为准；0974 已核对并统一 initial-payload NativeObject/LinkedTreeMap 快捷路径中的重复首规则解析与 NativeObject prepare/dispatch，并新增4项回归测试源码；0975 已将 dispatcher 内重复的递归组合/错误传播 reducer 收敛到 RuleCombinationEvaluator，保留 leaf-level regex fallback 和 leading-colon 模式；0976 将 SourceRuleResolver 与 SelectorLegadoRuleRuntime 重复的 JSON string-field 投影收敛到 SourceRuleObject.parseStringFields，并确认两种 URL resolver 语义不同而保留分离。新增1项回归测试源码。生产 Rhino/WebView/BaseSource 仍延后至第三阶段。用户已明确停止重复代码审查/去重，当前只推进第二阶段闭环。0980 已固定 AnalyzeUrl URL 中 `{{...}}` 一律按 JavaScript 求值；JSONPath/SourceRule 模板扩展保留在非 URL 规则字段解析阶段。0981 已对齐 collection-root HashMap/@put null/空白语义，并补齐 JS/WebJS callback 异常转 Failure 与取消传播；0982 对齐 WebJS nullable JSON array；0983 修复干净 List identity；0984 核验 Array/NativeArray/NOT_FOUND final unwrap 与上游一致；0985 修正 scalar getElement WebJS malformed/non-object/JSON-null 响应应变为 null 中间值。
+- 当前主线：第 2 阶段 AnalyzeRule / AnalyzeUrl；第三类登记至 0987（0601–0987 共 387 条）。第一阶段正式验收通过；第二阶段新增源码/测试尚未执行，不能视为通过。0963–0973 的 SourceRule parser/session、nested cache/replacement、scalar/URL-list 完整链仍以当前 main 为准；0974 已核对并统一 initial-payload NativeObject/LinkedTreeMap 快捷路径中的重复首规则解析与 NativeObject prepare/dispatch，并新增4项回归测试源码；0975 已将 dispatcher 内重复的递归组合/错误传播 reducer 收敛到 RuleCombinationEvaluator，保留 leaf-level regex fallback 和 leading-colon 模式；0976 将 SourceRuleResolver 与 SelectorLegadoRuleRuntime 重复的 JSON string-field 投影收敛到 SourceRuleObject.parseStringFields，并确认两种 URL resolver 语义不同而保留分离。新增1项回归测试源码。生产 Rhino/WebView/BaseSource 仍延后至第三阶段。用户已明确停止重复代码审查/去重，当前只推进第二阶段闭环。0980 已固定 AnalyzeUrl URL 中 `{{...}}` 一律按 JavaScript 求值；JSONPath/SourceRule 模板扩展保留在非 URL 规则字段解析阶段。0981 已对齐 collection-root HashMap/@put null/空白语义，并补齐 JS/WebJS callback 异常转 Failure 与取消传播；0982 对齐 WebJS nullable JSON array；0983 修复干净 List identity；0984 核验 Array/NativeArray/NOT_FOUND final unwrap 与上游一致；0985 修正 scalar getElement WebJS malformed/non-object/JSON-null 响应应变为 null 中间值。
 
 - 当前主线补充：0971 已核对 nested getString(ruleList) 默认 isUrl=false/unescape=true；nested 结果先自身 HTML4 unescape、保持相对 URL；outer string/URL 再各自完成最终 unescape，outer URL 最后才做 baseUrl/redirectUrl 处理。已修正 KDoc 并新增2项测试源码；未运行 Gradle/单测/CI。
 
 - 当前主线补充：0972 已将 context-enabled outer scalar URL 接入完整 SourceRule 链；Default URL selector 使用 getString0 首项语义，XPath/JSON 保持 getString 合并语义；无 context 的 static URL 路径也按 SourceRule mode 区分首项与合并；nested 仍使用默认非 URL/unescape 行为，outer 最后解码和 URL 归一化。新增4项 dispatcher 测试源码（累计70项），未运行 Gradle/单测/CI。
 
 - 当前主线补充：0973 已将 context-enabled getStringList(isUrl=true) 接入完整多段 SourceRule pipeline，按上游顺序执行 @put、makeUpRule（@get/nested/JS 插值）、selector/JS/WebJS；每段后对 List 每项或标量 String 应用 replacement。最终 String 按换行拆分，最后才按 redirectUrl 绝对化、过滤空结果并按首次出现顺序去重；不做 HTML4 unescape、不回退 baseUrl。无 context static path 和 initial-payload 快捷分支保持独立，collection-root getElements 不调用 makeUpRule/replacement。新增5项 dispatcher 测试源码（累计75项），未运行 Gradle/单测/CI。
+
+## 2026-12-12 第二阶段 fail-closed 盘点与上游边界修正（0987）
+
+- **AnalyzeUrl method：** 固定上游 `AnalyzeUrl` 只识别 POST/HEAD，其他 method 字符串一律回退 GET。`SourceRequestFactory` 原先额外接受 PUT/PATCH/PROPPATCH/REPORT 并拒绝 DELETE/OPTIONS；现改为 POST、HEAD（type response 下 HEAD→GET）、其他→GET。`SourceRequestFactoryTest` 保持33项，未知 method 测试改为验证 GET fallback。
+- **AnalyzeByRegex scalar capture：** 固定上游 `getElement` 对 null optional capture 通过 `!!` 抛 NPE；collection `getElements` 用 `orEmpty()`。本地 scalar 之前返回 typed PARSE，现通过 `LegadoUpstreamNullCaptureException : NullPointerException` 在 regex evaluator 和 dispatcher 两层原样传播；collection 继续输出空字符串。新增 evaluator/dispatcher 对照测试，regex test 27项、dispatcher test 79项。
+- **Fail-closed 分类：** 空白/畸形规则、缺失 source 字段、初始 payload 类型不符、无效 URL 与 transport protocol、未知 PPRule type 均属输入/配置校验；单段静态解析器、XPath-only、string collection adapter 的限制属于便捷适配 API，完整 SourceRule object/typed pipeline 另有入口；JS raw value、WebJS、mainJs、持久变量、URL-option script evaluator 属第三阶段 Rhino/WebView/BaseSource host binding；search/detail/TOC/content 特性属于后续阶段。混合 selector 类型门禁按各 SourceRule mode 的上游 selector engine 分界保留。
+- **执行保护边界：** Regex 输入、pattern、stage、match、capture、output 与 deadline 限制仍作为独立执行保护，不在本轮 request/network parity 范围内更改；scalar null capture 则按用户要求恢复上游异常类型。
+- **验证边界：** 固定上游源码对照、GitHub 修改与回读；未运行 Gradle/单测/CI/APK，未启动/取消 CI，未修改 workflow，未使用服务器；原版 APK/数据只读。
+- **下一步：** 0988 对照 AnalyzeUrl URL-option 字段与请求构造时序，核对 type、charset、body、headers、retry、redirect、timeout、DNS/proxy 的上游默认值与边界。
 
 ## 2026-12-12 第二阶段 AnalyzeRule.getElement 标量 replacement 时序（0986）
 
