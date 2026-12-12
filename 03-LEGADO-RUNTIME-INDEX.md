@@ -25,7 +25,6 @@
 ## 当前最新登记：1014
 
 - **1014（Default/CSS scalar null result）：** Non-URL scalar `getString` now returns null for an empty CSS result list, so later selectors/scripts are skipped after the segment's prepare step; URL `getString0` still returns empty string and retains baseUrl fallback. Added1 dispatcher regression; 89项，未执行。
-- **1013（XPath scalar/list operators）：** scalar `getString` splits only `&&/||`; list `getStringList/getElements` additionally support `%%` interleave. Added scalar XPath helper and routed context/static URL scalar paths through it; list paths unchanged. Dispatcher88 tests,未执行。
 - **1013（XPath scalar getString operators）：** scalar `getString` only splits `&&/||`; `%%` stays in a single XPath and may fail; `getStringList/getElements` keep `%%` interleave. Context/static URL scalar routes use dedicated helper; URL scalar joins all node values. Dispatcher88 tests,未执行。
 - **1012（JSON scalar getString operators）：** `getString` only splits `&&/||`; `%%` belongs to `getStringList/getList`. Added dedicated scalar JSON helper and routed context/static URL scalar paths through it; list path keeps interleave. Dispatcher87 tests,未执行。
 - **1011（AnalyzeByJsonPath innerRule getString）：** nested getString only splits `&&/||`, joins non-empty strings with newline, ignores `%%`; null→`"null"`, missing/empty leaves token unresolved and outer getStringList falls back to original rule. Added helper + codeMode brace protection; dispatcher85 tests,未执行。
