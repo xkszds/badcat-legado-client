@@ -522,4 +522,14 @@ class LegadoBookSourceCodecTest {
         ).asJsonObject
         assertEquals(1032, exportedBook.get("type").asInt)
     }
+
+    @Test
+    fun engineSourceProjectionCarriesUpstreamConcurrentRate() {
+        val source = LegadoBookSourceCodec.decode(
+            """{"bookSourceUrl":"https://rate.example/","bookSourceName":"Rate","concurrentRate":"3/1200"}""",
+        ).single().toEngineSource()
+
+        assertEquals("3/1200", source.concurrentRate)
+    }
+
 }
