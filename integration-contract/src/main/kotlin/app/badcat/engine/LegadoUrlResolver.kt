@@ -63,12 +63,14 @@ object LegadoUrlResolver {
             val resolvedText: String
             val urlForScript: String
             val absolute: String
+            val resolvedBaseUrl: String?
             if (isDataUri) {
                 // getByteArrayIfDataUri runs before getResponseAwait and must not pass
                 // the data URI through URI query encoding or the HTTP URL resolver.
                 resolvedText = expanded
                 urlForScript = expanded
                 absolute = expanded
+                resolvedBaseUrl = null
             } else {
                 // URI rejects raw Unicode and spaces in query values. Build a safe URI now,
                 // but retain the raw query separately because upstream URL-option js runs
@@ -93,6 +95,9 @@ object LegadoUrlResolver {
                         resolvedUri.rawUserInfo == null,
                 ) { "Resolved URL must be an absolute HTTP(S) URL without embedded credentials" }
                 absolute = resolvedUri.toString()
+                // AnalyzeUrl updates its baseUrl to the resolved URL's origin before
+                // evaluating URL-option js and later bodyJs.
+                resolvedBaseUrl = "${resolvedUri.scheme}://${resolvedUri.rawAuthority}"
             }
 
             val headers = parseHeaders(options?.get("headers"))
@@ -150,6 +155,7 @@ object LegadoUrlResolver {
                     serverId = serverId,
                     type = type,
                     dnsIp = dnsIp,
+                    baseUrl = resolvedBaseUrl,
                 ),
             )
         }.getOrElse { error ->
@@ -392,4 +398,6 @@ data class LegadoResolvedUrl(
     val type: String? = null,
     /** AnalyzeUrl dnsIp/resolveIp override, scoped to this URL's host. */
     val dnsIp: String? = null,
+    /** AnalyzeUrl's current baseUrl after resolving the initial URL, before option js runs. */
+    val baseUrl: String? = null,
 )
