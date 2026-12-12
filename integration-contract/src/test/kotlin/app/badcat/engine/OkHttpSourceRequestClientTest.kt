@@ -1877,9 +1877,9 @@ class OkHttpSourceRequestClientTest {
                     }
                 }
                 socket.getOutputStream().write(
-                    ("HTTP/1.1 200 OK\\r\\nContent-Encoding: gzip\\r\\n" +
-                        "Content-Type: text/plain; charset=utf-8\\r\\n" +
-                        "Content-Length: ${compressed.size}\\r\\nConnection: close\\r\\n\\r\\n")
+                    ("HTTP/1.1 200 OK\r\nContent-Encoding: gzip\r\n" +
+                        "Content-Type: text/plain; charset=utf-8\r\n" +
+                        "Content-Length: ${compressed.size}\r\nConnection: close\r\n\r\n")
                         .toByteArray(StandardCharsets.ISO_8859_1),
                 )
                 socket.getOutputStream().write(compressed)
@@ -2062,9 +2062,9 @@ class OkHttpSourceRequestClientTest {
                 }
                 captured.set(headers)
                 socket.getOutputStream().write(
-                    ("HTTP/1.1 206 Partial Content\\r\\nContent-Encoding: gzip\\r\\n" +
-                        "Content-Type: application/octet-stream\\r\\n" +
-                        "Content-Length: ${compressed.size}\\r\\nConnection: close\\r\\n\\r\\n")
+                    ("HTTP/1.1 206 Partial Content\r\nContent-Encoding: gzip\r\n" +
+                        "Content-Type: application/octet-stream\r\n" +
+                        "Content-Length: ${compressed.size}\r\nConnection: close\r\n\r\n")
                         .toByteArray(StandardCharsets.ISO_8859_1),
                 )
                 socket.getOutputStream().write(compressed)
@@ -2111,9 +2111,9 @@ class OkHttpSourceRequestClientTest {
                 val reader = socket.getInputStream().bufferedReader(StandardCharsets.ISO_8859_1)
                 while (reader.readLine()?.isNotEmpty() == true) Unit
                 socket.getOutputStream().write(
-                    ("HTTP/1.1 200 OK\\r\\nContent-Encoding: deflate\\r\\n" +
-                        "Content-Type: text/plain; charset=utf-8\\r\\n" +
-                        "Content-Length: ${compressed.size}\\r\\nConnection: close\\r\\n\\r\\n")
+                    ("HTTP/1.1 200 OK\r\nContent-Encoding: deflate\r\n" +
+                        "Content-Type: text/plain; charset=utf-8\r\n" +
+                        "Content-Length: ${compressed.size}\r\nConnection: close\r\n\r\n")
                         .toByteArray(StandardCharsets.ISO_8859_1),
                 )
                 socket.getOutputStream().write(compressed)
