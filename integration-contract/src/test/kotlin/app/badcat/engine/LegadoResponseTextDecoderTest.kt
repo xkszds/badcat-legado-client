@@ -1,0 +1,62 @@
+package app.badcat.engine
+
+import java.nio.charset.Charset
+import java.nio.charset.StandardCharsets
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+class LegadoResponseTextDecoderTest {
+    @Test
+    fun removesUtf8BomBeforeDecoding() {
+        val bytes = byteArrayOf(0xEF.toByte(), 0xBB.toByte(), 0xBF.toByte()) +
+            "猫".toByteArray(StandardCharsets.UTF_8)
+        assertEquals("猫", LegadoResponseTextDecoder.decode(bytes, contentTypeCharset = "UTF-8"))
+    }
+
+    @Test
+    fun httpContentTypeCharsetTakesPrecedenceOverHtmlMeta() {
+        val text = """<html><head><meta charset="GBK"></head><body>猫</body></html>"""
+        val bytes = text.toByteArray(StandardCharsets.UTF_8)
+        assertEquals(
+            text,
+            LegadoResponseTextDecoder.decode(
+                bytes,
+                contentTypeCharset = "UTF-8",
+                charsetDetector = { error("Detector must not run when HTTP charset exists") },
+            ),
+        )
+    }
+
+    @Test
+    fun htmlMetaCharsetIsUsedWhenHttpHeaderHasNoCharset() {
+        val text = """<html><head><meta charset="GBK"></head><body>猫</body></html>"""
+        val bytes = text.toByteArray(Charset.forName("GBK"))
+        assertEquals(text, LegadoResponseTextDecoder.decode(bytes))
+    }
+
+    @Test
+    fun httpEquivContentTypeMetaCharsetIsRecognized() {
+        val text = """<html><head><meta http-equiv="Content-Type" content="text/html; charset=windows-1252"></head><body>café</body></html>"""
+        val bytes = text.toByteArray(Charset.forName("windows-1252"))
+        assertEquals(text, LegadoResponseTextDecoder.decode(bytes))
+    }
+
+    @Test
+    fun injectedCharsetDetectorIsUsedAfterHeaderAndHtmlMeta() {
+        val text = "café"
+        val bytes = text.toByteArray(Charset.forName("windows-1252"))
+        assertEquals(
+            text,
+            LegadoResponseTextDecoder.decode(bytes, charsetDetector = { "windows-1252" }),
+        )
+    }
+
+    @Test
+    fun defaultsToUtf8WhenNoCharsetSignalExists() {
+        val text = "猫"
+        assertEquals(
+            text,
+            LegadoResponseTextDecoder.decode(text.toByteArray(StandardCharsets.UTF_8)),
+        )
+    }
+}
