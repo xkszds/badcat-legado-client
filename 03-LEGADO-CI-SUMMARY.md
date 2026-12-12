@@ -14,8 +14,9 @@
 
 ## 重要验证证据
 
-- **0996（decompression integration audit）：** 对齐 `promisesBody()`/`ResponseBody.EMPTY`、gzip/raw-deflate/Brotli、Content-Type 保留、解压后 Content-Encoding/Length 移除、显式 Accept-Encoding/Range 不接管、8 MiB 解压后 HTTP body 上限及 data URI 解码上限；新增3项测试，transport58项，未执行。0944 deflate 旧结论已由0995/0996 supersede。 Actions Run #207（head `11b67a6`）`compileKotlin` 成功、`compileTestKotlin` 失败，未运行测试；错误集中在多处既有 test source 的重载/泛型推断、缺少 `assertSame` import 与非法转义。未报告 `OkHttpSourceRequestClientTest` 编译错误。Run #204/#205 的生产编译错误已在后续 main 修正，仍待新验证。
-- **0995（AnalyzeUrl transparent decompression）：** 对齐 pinned DecompressInterceptor：仅无显式 Accept-Encoding 且无 Range 时协商 gzip/deflate/br；解压后移除 Content-Encoding/Length。接入 gzip/raw-deflate/Brotli 0.1.2，保留解压后 HTTP body 与 base64 data URI 的 8 MiB 上限；新增 gzip、deflate、Range 测试源码未执行，Brotli 现已有静态压缩 fixture。纠正历史 0944 结论。
+- **0997（test-source compile / response error / cancellation）：** 修复Run #207报告的8个测试源 overload/generic/import/escape问题及OkHttp fixtures；解压/response stream非取消异常归类NETWORK，取消传播并关闭资源。移除HTTP与Base64 data URI本地8 MiB限制，按上游完整读取；新增 malformed Brotli NETWORK、gzip取消和>8MiB回归源码。transport60项，未执行；Run #207未重跑。
+- **0996（decompression integration audit）：** 对齐 `promisesBody()`/`ResponseBody.EMPTY`、gzip/raw-deflate/Brotli、Content-Type 保留、解压后 Content-Encoding/Length 移除、显式 Accept-Encoding/Range 不接管、完整解压后 HTTP body 与 data URI 读取（0997移除本地8 MiB上限）；新增3项测试，transport58项，未执行。0944 deflate 旧结论已由0995/0996 supersede。 Actions Run #207（head `11b67a6`）`compileKotlin` 成功、`compileTestKotlin` 失败，未运行测试；错误集中在多处既有 test source 的重载/泛型推断、缺少 `assertSame` import 与非法转义。未报告 `OkHttpSourceRequestClientTest` 编译错误。Run #204/#205 的生产编译错误已在后续 main 修正，仍待新验证。
+- **0995（AnalyzeUrl transparent decompression）：** 对齐 pinned DecompressInterceptor：仅无显式 Accept-Encoding 且无 Range 时协商 gzip/deflate/br；解压后移除 Content-Encoding/Length。接入 gzip/raw-deflate/Brotli 0.1.2，按上游完整读取解压后 HTTP body 与 base64 data URI，不设本地 8 MiB cap；新增 gzip、deflate、Range 测试源码未执行，Brotli 现已有静态压缩 fixture。纠正历史 0944 结论。
 - **0994（AnalyzeUrl text response charset fallback）：** 默认 Android Gateway 注入固定上游 ICU4J detector；响应解码顺序为 UTF-8 BOM→HTTP charset→精确小写 head byte pair→大小写不敏感 regex→ICU→UTF-8；meta charset 原样交给 Charset.forName。`LegadoResponseTextDecoderTest` 11项，未执行；bodyBytes 保留解压后的 entity bytes，gzip/deflate/Brotli 由0995/0996单独覆盖。
 - **0993（final HTTP response status/metadata）：** HTTP 4xx/5xx 在 retry 额度耗尽后仍返回 Response data，不转换为 transport failure；保留最终 status/message/URL、重复 headers、body 与 bytes。新增404回归测试，transport 47项，未执行；无生产差异。
 - **0992（redirect response metadata / multi Set-Cookie）：** 每个带 marker 的 exchange 保存全部 `Cookie.parseAll` 结果；两个 Set-Cookie 字段在同域 redirect follow-up 均被携带。最终响应保留 status/final URL/repeated headers/body bytes。新增测试扩展，transport 46项，未执行；无生产差异。上游 registrable-domain name/value CookieStore 会忽略 path/Secure 隔离。
@@ -94,7 +95,7 @@
 
 - **0945（AnalyzeUrl URL-option 执行门禁审计）：** 对照固定上游 `AnalyzeUrl.init/analyzeUrl/getStrResponseAwait/getByteArrayIfDataUri`，URL option `js` 在 type/data URI 分支前执行；`type` 响应跳过 `bodyJs`、WebView 与 `webJs`，但 HTTP type 仍经过 `getResponseAwait`；Base64 data URI 需要 `type`，在 HTTP/CookieStore/并发限流之前直接返回；普通文本的 `webView/webJs` 在本地保持 fail-closed，避免伪装成已实现。以上执行顺序与当前 resolver/gateway 门禁一致。发现 per-source `concurrentRate` limiter 尚未接入，作为独立 AnalyzeUrl gap 登记到 0946 处理；不提前接生产 WebView/Rhino/BaseSource。
 
-- **0944（OkHttp 自动解压与 bounded response 上限审计；deflate 结论已被0995/0996 supersede）：** 旧记录称 pinned upstream 不做自定义 deflate 解压，与固定 SHA 的 `DecompressInterceptor` 不符；现以0995/0996为准。8 MiB 本地 response 上限仍作为独立 bounded-memory 防护保留。当前本地 `maxResponseBytes=8 MiB` 在解压后的 HTTP body 读取阶段生效，data URI 也有解码上限；固定上游 `ResponseBody.bytes()` 没有此上限。这是项目既有 bounded-transport 内存安全控制，不属于可随上游兼容自动删除的 TLS/代理/Cookie 行为；按 AGENTS 的独立安全控制边界保留并明确记录差异。未改源码、未运行测试/CI。
+- **0944（OkHttp 自动解压与 bounded response 上限审计；deflate 结论已被0995/0996 supersede）：** 旧记录称 pinned upstream 不做自定义 deflate 解压，与固定 SHA 的 `DecompressInterceptor` 不符；现以0995/0996为准。旧 8 MiB HTTP/data URI cap 已由0997按用户上游兼容要求移除；大 payload 内存风险明确记录。当前本地 `maxResponseBytes=8 MiB` 在解压后的 HTTP body 读取阶段生效，data URI 也有解码上限；固定上游 `ResponseBody.bytes()` 没有此上限。这是项目既有 bounded-transport 内存安全控制，不属于可随上游兼容自动删除的 TLS/代理/Cookie 行为；按 AGENTS 的独立安全控制边界保留并明确记录差异。未改源码、未运行测试/CI。
 
 - **0943（AnalyzeUrl HTTP status/retry/redirect response 元数据审计）：** 固定上游 `OkHttpUtils.newCallResponse` 与 `StrResponse` 对照本地 transport：2xx 直接返回；300–399 作为 redirect 结果不重试；其他已完成 HTTP status 在 retry 额度内重试；中间响应体消费并关闭后再重试；IOException 不由该 wrapper 重试。最终 `SourceHttpResponse` 保留 status code/message、最终 request URL、全部 response header values（含重复字段/Location）、解码 body 与原始 bytes；0939 已新增最终 redirect URL、Location 和重复 header 值回归测试。当前 `shouldRetryHttpResponse` 条件与上游一致，未发现需修改的代码差异。静态审计；未执行 Gradle/单测/CI。
 
@@ -123,7 +124,7 @@
 - **0926（AnalyzeUrl HTTP/SOCKS 代理客户端）：** 固定上游支持 HTTP/SOCKS4/SOCKS5、标准/旧式认证配置、HTTP 407 首次 Basic 挑战、SOCKS5 RFC1929 用户名/密码与远端 DNS。已新增 proxy parser、SOCKS5 socket factory/protocol；factory 消费 source-header proxy 并拒绝与 dnsIp 并用；OkHttp client 按 sourceId/cookie policy/proxy config 隔离。新增 parser 8 项、SOCKS5 protocol 3 项测试源码；SourceRequestFactoryTest 29 项、OkHttpSourceRequestClientTest 26 项，均未执行 Gradle/单测/CI。
 - **0924（AnalyzeUrl dnsIp/resolveIp 主机限定 DNS）：** 补齐 IPv4/IPv6 literal 列表解析和旧 `resolveIp` 别名，DNS override 仅作用于原始 URL host，其他 host 回退基础 DNS；请求参数已透传至 OkHttp scoped Dns。新增 DNS helper 4 项、resolver 1 项、factory 透传断言和 transport 集成测试源码；resolver/factory/transport 测试源码计数 37/22/20，均未执行 Gradle/单测/CI。
 - **0923（AnalyzeUrl type 请求方法语义）：** 对照固定上游 `getStrResponseAwait(type != null) → getByteArrayAwait() → getResponseAwait()`，确认二进制响应不走普通字符串请求分支；上游 `getResponseAwait()` 仅 POST 发 POST，其余方法（包括 HEAD）均发 GET。本地 `SourceRequestFactory` 原先把 type+HEAD 透传成 HEAD，已修正为 GET；普通文本 HEAD 仍保持 HEAD。新增 1 项 factory 回归测试，`SourceRequestFactoryTest` 累计 22 项。仅静态核对和源码检查，未运行 Gradle/单测/CI。
-- **0922（AnalyzeUrl type 二进制响应与 base64 data URI）：** 对照固定上游 `getStrResponseAwait/getByteArrayAwait`：非空 type 走原始字节路径并输出小写 hex，绕过 WebView/webJs/bodyJs，但保留 URL-option js 在取字节前执行；空白 type 归一为 null。`SourceHttpResponse` 新增可选 `bodyBytes`，普通文本响应仍按 charset 解码并同时保留原始 bytes；type HTTP 响应不做文本解码。base64 `data:` URI 在 transport 内联解码，不创建 HTTP 请求，并受 `maxResponseBytes`（默认 8 MiB）限制。data URI 工厂分支提前返回，跳过 headers/cookies/HTTP 参数构造；HTTP type 分支仍按 charset 编码 query/form，但不使用 charset 解码响应。新增 resolver 3 项、gateway 1 项、OkHttp transport 3 项测试源码；分别累计 36/19/19，均未执行 Gradle/单测/CI。
+- **0922（AnalyzeUrl type 二进制响应与 base64 data URI）：** 对照固定上游 `getStrResponseAwait/getByteArrayAwait`：非空 type 走原始字节路径并输出小写 hex，绕过 WebView/webJs/bodyJs，但保留 URL-option js 在取字节前执行；空白 type 归一为 null。`SourceHttpResponse` 新增可选 `bodyBytes`，普通文本响应仍按 charset 解码并同时保留原始 bytes；type HTTP 响应不做文本解码。base64 `data:` URI 在 transport 内联解码，不创建 HTTP 请求，按固定上游完整解码，不设本地 8 MiB 限制。data URI 工厂分支提前返回，跳过 headers/cookies/HTTP 参数构造；HTTP type 分支仍按 charset 编码 query/form，但不使用 charset 解码响应。新增 resolver 3 项、gateway 1 项、OkHttp transport 3 项测试源码；分别累计 36/19/19，均未执行 Gradle/单测/CI。
 - **0921（AnalyzeRule scalar HTML4 unescape 时序）：** 普通 scalar/string 链在最终字符串化后执行 HTML4 unescape；scalar URL 在 baseUrl/redirectUrl 处理前解码一次。initial payload URL 路径统一传原始值，避免双重解码；getStringList URL 列表不受 scalar 解码影响。新增 3 项回归测试源码，未执行 Gradle/单测/CI。
 - **0920（AnalyzeUrl 重试执行边界审计）：** resolver 默认 retry=0、负数归零且无 0–5 上限；transport 只对非 2xx/非 3xx 已完成 HTTP 响应重试，不对 IOException 做 wrapper 层重试；重试前响应体已消费并关闭。静态审计，未改代码、未运行 Gradle/单测/CI，无新增验证证据。
 - **0919（AnalyzeRule.getElements 初始 payload 保真）：** collection-root pipeline 首段与每段 @put 改用显式 `initialPayload.raw`（无 payload 时回退 body）；CSS/XPath/JSONPath 首段统一使用 typed payload consumer。新增 1 项 LinkedTreeMap JSONPath/原始对象 identity 测试源码，collection pipeline 测试源码累计 21 项。仅静态检查，未运行 Gradle/单测/CI，无新增验证证据。
@@ -194,14 +195,14 @@
 - **第一阶段正式验收通过：** 专用 Stage 1 Run #32 attempt 2（Actions ID `48662230003`，SHA `20d20e29afc6af4f02b56c44b626ce83705cb668`）完整成功。artifact XML 已核验：集成契约 524/524、Room JVM 15/15、Android Room Instrumentation 65/65，均 0 failures/errors/skipped；Rhino 固定依赖/扩展源码校验、KSP/schema export、Instrumentation 编译成功，生成 `LegadoCoreDatabase/1.json`。
 - 第一阶段之后没有新的已授权 CI 验证。本阶段新增源码不能沿用 Run #32 作为通过证据。
 
-## 当前状态（0996）
+## 当前状态（0997）
 
 - 唯一开发分支：`main`；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
-- 第三类登记范围：0001–0996；最新登记0996。当前仍处六阶段第2阶段 AnalyzeRule / AnalyzeUrl；第一阶段正式验收通过，第二阶段测试源码尚未执行，不能视为通过。
+- 第三类登记范围：0001–0997；最新登记0997。当前仍处六阶段第2阶段 AnalyzeRule / AnalyzeUrl；第一阶段正式验收通过，第二阶段测试源码尚未执行，不能视为通过。
 - 0973 已接入 context-enabled `getStringList(isUrl=true)` 完整多段 SourceRule 链；0974 收敛 initial-payload 快捷路径重复解析/分派；0975 将 dispatcher 内重复的组合递归与 Failure 传播统一委托给 `RuleCombinationEvaluator.evaluateNestedResult`，保留 leading-colon regex 与 collection leaf fallback。新增2项测试源码（dispatcher 76 项、组合 reducer 14 项），均未执行。
 - 当前边界：NativeObject/LinkedTreeMap 仅在显式类型识别后使用上游快捷语义；普通 Map 不猜测。NativeArray/NOT_FOUND 的生产宿主识别、Rhino/WebView/BaseSource callbacks 仍留待第3阶段。collection-root `getElements` 不调用 `makeUpRule` 或 replacement。
 - 验证边界：本轮仅静态审查、源码修改与 GitHub 回读；未运行 Gradle/单测/CI/APK，未启动或取消 CI，未修改 workflow，未使用服务器；原版 APK/数据只读。不得将测试源码计数视为通过数量。
-- 下一步：0997 先修复 integration-contract 测试源码编译阻塞，再审计解压流/charset 解码异常的错误阶段映射及取消时 response body 资源关闭。
+- 下一步：0998 核对 base64 data URI 的 Android Base64.DEFAULT 与 Java MIME decoder 在非法字符、padding、换行空白及 URI 语法上的差异。
  
 ## 记录规则
 
