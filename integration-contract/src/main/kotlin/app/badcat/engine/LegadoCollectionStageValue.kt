@@ -109,7 +109,7 @@ sealed interface LegadoCollectionStageValue {
     fun unwrapFinalValues(): EngineResult<List<Any>> {
         val values: List<*> = try {
             when (val stage = this) {
-                is CssElements -> stage.value.toList()
+                is CssElements -> stage.value
                 is XPathNodes -> stage.value
                 is JsonValues -> stage.value
                 is RegexCaptureRows -> stage.value
@@ -138,6 +138,22 @@ sealed interface LegadoCollectionStageValue {
             is JavaScriptValue -> scriptableNotFound
             is NativeArrayValues -> scriptableNotFound
             else -> null
+        }
+        val alreadyListResult = when (this) {
+            is CssElements, is XPathNodes, is JsonValues, is RegexCaptureRows -> true
+            is WebJavaScriptObjects -> value != null
+            is JavaScriptValue -> value is List<*>
+            // Upstream Array and NativeArray branches always allocate a new ArrayList.
+            is NativeArrayValues -> false
+        }
+        if (alreadyListResult && values.none {
+                it == null || it === MissingScriptValue || (notFound != null && it === notFound)
+            }
+        ) {
+            // Upstream returns the original List instance when no null/NOT_FOUND
+            // item needs filtering (Jsoup Elements is itself a List).
+            @Suppress("UNCHECKED_CAST")
+            return EngineResult.Success(values as List<Any>)
         }
         return EngineResult.Success(
             values.filterNotNull()
