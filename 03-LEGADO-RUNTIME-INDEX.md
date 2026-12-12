@@ -29,7 +29,7 @@
 - **0991（redirect follow-up）：** OkHttp 5.4.0 与固定上游一致；POST 301/302/303→GET/drop body，307/308 保留 method/body，跨 host Authorization 剥离、显式 Cookie 继续合并，HTTPS→HTTP 允许。新增302/307 回归测试，transport 46项，未执行；无生产差异。
 - **0990（CookieStore redirect lifecycle）：** 对齐 source-key/explicit/URL-domain Cookie merge 顺序、redirect 每 exchange 加载与保存、CookieJar marker、persistent/session 和4096限制；新增同域302 Set-Cookie follow-up 测试，OkHttp transport 45项，未执行；无生产差异。
 - **0989（AnalyzeUrl status retry）：** retry status 检查提前到 ResponseBody 消费之前；retryable 4xx/5xx 先 close unread response 再重发，IO failure 不进入 status retry。新增截断 503 body 回归测试，OkHttp transport 44项，未执行。type/hex、XML prolog/bodyJs 优先级由现有测试覆盖。
-- **0988（AnalyzeUrl option header coercion）：** URL-option header values 对齐上游 `toString()`，支持嵌套 object/array 按上游 Gson Map/List `toString()` 字符串化、null 字符串化；新增1项 resolver test，当前39项，未执行。其余静态 option 字段与 request build 时序完成核对，WebView/WebJS 延后第三阶段。
+- **0988（AnalyzeUrl/BaseSource header 与 URL-option coercion）：** URL-option headers 的 nested object/array 按 Gson `LinkedTreeMap`/`List` `toString()` 字符串化；malformed options/header root 按上游忽略，retry 非 numeric 回退0，invalid Long-typed option 使整个 UrlOption 失效，string typed fields 接受 primitive/object/array 的 Gson StringJsonDeserializer 文本。BaseSource headers 按 `StringJsonDeserializer` 对 scalar/object/array 转换，malformed JSON 忽略、null value 失败。`LegadoUrlResolverTest` 41项、`SourceRequestFactoryTest` 34项，未执行。
 - **0987（method fallback / regex null capture）：** AnalyzeUrl 未知 method 统一回退 GET；AnalyzeByRegex scalar null optional capture 按上游 NPE 传播，collection 仍为空字符串。Fail-closed 按输入校验、便捷适配器、第三阶段 host、后续 service 分层。测试源码计数：request factory 33、regex 27、dispatcher 79；未执行。
 - **0986（getElement replacement）：** 对齐 mode dispatch 后 `result.toString()` replacement；null→`"null"` 也参与 replacement；第三个 `##` first-match 只返回被替换的首个匹配子串。实现顺序已覆盖，无生产改动；新增1项 dispatcher test，78项，未执行。
 - **0985（getElement WebJS）：** 对齐上游 `fromJsonObject<Map>(...).getOrNull()`：malformed JSON、非 object root、JSON null 均为 null 中间值，不再返回 PARSE/UNSUPPORTED。Host callback Failure/Cancellation 边界保留。新增1项测试源码，dispatcher test 78项，未执行。
@@ -158,7 +158,7 @@
 - **最新实现 0922：** type 非空时执行 raw-byte lowercase-hex 响应，忽略 WebView/webJs/bodyJs 和响应 charset 解码，但保留 URL-option js；普通文本响应保持解码并额外保留原始 bytes。base64 data URI 在 transport 内联解码，受 8 MiB 默认响应上限约束，不发起 HTTP 请求。新增 resolver/gateway/OkHttp 测试源码 3/1/3 项，累计 36/19/19，未执行 Gradle/单测/CI。
 - **最新审计 0921：** 对照固定上游 AnalyzeRule.getString 的最终返回路径，补齐普通 scalar 链末尾 HTML4 unescape 与 scalar URL 在 URL 解析前单次 unescape；initial payload URL 分支避免重复解码。新增 3 项回归测试源码，未执行 Gradle/单测/CI。
 
-- **当前唯一下一步 0986：** 审计 AnalyzeRule.getElement 与 getElements 的 CSS/XPath/JSON/Regex/JS/WebJS mode-specific 返回类型、replacement 后类型和中间值语义。
+- **当前唯一下一步 0992：** 核对 redirect chain 的响应元数据与 Set-Cookie 多值解析，以及跨协议跳转后的 Cookie 域作用域。
 
 ## 最新任务简记
 
