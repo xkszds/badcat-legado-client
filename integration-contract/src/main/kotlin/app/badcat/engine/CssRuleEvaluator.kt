@@ -2,6 +2,8 @@ package app.badcat.engine
 
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Element
+import org.jsoup.select.Collector
+import org.jsoup.select.Evaluator
 
 /**
  * A bounded Legado CSS selector evaluator.
@@ -146,10 +148,6 @@ object CssRuleEvaluator {
                         for (step in selectorSteps) {
                             val indexedRule = LegadoElementIndex.parse(step)
                             val selector = indexedRule?.selector ?: step
-                            if (selector.isBlank()) {
-                                current = emptyList()
-                                break
-                            }
                             val matched = current.flatMap { parent -> selectLegadoStep(parent, selector) }
                             current = if (indexedRule == null) matched
                                 else LegadoElementIndex.apply(matched, indexedRule)
@@ -296,7 +294,6 @@ object CssRuleEvaluator {
         for (step in parts.dropLast(1)) {
             val indexRule = LegadoElementIndex.parse(step)
             val selector = indexRule?.selector ?: step
-            require(selector.isNotBlank()) { "Blank selector step in chained CSS rule" }
             elements = elements.flatMap { parent ->
                 val matched = selectLegadoStep(parent, selector)
                 if (indexRule == null) matched else LegadoElementIndex.apply(matched, indexRule)
@@ -334,24 +331,17 @@ object CssRuleEvaluator {
      */
     private fun selectLegadoStep(parent: Element, selector: String): List<Element> {
         val value = selector.trim()
-        val type = value.substringBefore('.')
-        val argument = value.substringAfter('.', "")
+        if (value.isEmpty()) return parent.children().toList()
+        // Upstream ElementsSingle splits the legacy head on literal dots and
+        // dispatches only rules[0]/rules[1] for these special selector types.
+        val rules = value.split(".")
+        val type = rules[0]
+        val argument = rules.getOrNull(1).orEmpty()
         return when (type) {
             "children" -> parent.children().toList()
-            "class" -> if (argument.isNotBlank()) {
-                // Legado source rules sometimes list several required class names
-                // after class. (for example class.card novel-item). Match the
-                // element carrying every token, rather than passing the whole
-                // whitespace-separated value to Jsoup as one class name.
-                val classNames = argument.split(Regex("\\s+")).filter(String::isNotBlank)
-                if (classNames.size > 1 && classNames.all { it.matches(Regex("[A-Za-z0-9_-]+")) }) {
-                    parent.select(classNames.joinToString(separator = "") { ".$it" }).toList()
-                } else {
-                    parent.getElementsByClass(argument).toList()
-                }
-            } else emptyList()
+            "class" -> if (argument.isNotBlank()) parent.getElementsByClass(argument).toList() else emptyList()
             "tag" -> if (argument.isNotBlank()) parent.getElementsByTag(argument).toList() else emptyList()
-            "id" -> if (argument.isNotBlank()) parent.getElementsByAttributeValue("id", argument).toList() else emptyList()
+            "id" -> if (argument.isNotBlank()) Collector.collect(Evaluator.Id(argument), parent).toList() else emptyList()
             "text" -> if (argument.isNotBlank()) parent.getElementsContainingOwnText(argument).toList() else emptyList()
             else -> parent.select(value).toList()
         }
