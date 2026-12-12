@@ -50,6 +50,9 @@ class BadcatReadingEngineFactory(
                 SharedPreferencesSourceCookieJar(context.applicationContext)
             },
             defaultUserAgentProvider = sourceHttpSettings::userAgent,
+            responseCharsetDetector = { bytes ->
+                android.icu.text.CharsetDetector().setText(bytes).detect()?.name
+            },
         )
         val durableRequestClient = SourceLoginSessionRequestClient(transport, loginSessionStore)
         val javaAjaxAdapter = LegadoJavaAjaxRequestAdapter(durableRequestClient)
