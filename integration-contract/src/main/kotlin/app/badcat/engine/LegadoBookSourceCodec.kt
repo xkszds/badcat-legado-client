@@ -68,6 +68,7 @@ data class LegadoBookSource(
         ruleTocJson = ruleTocJson,
         ruleContentJson = ruleContentJson,
         rawJson = LegadoBookSourceCodec.encodeSingle(this),
+        concurrentRate = concurrentRate,
     )
 }
 
