@@ -1032,9 +1032,10 @@ object LegadoRuleExpressionDispatcher {
         )) {
             is EngineResult.Failure -> resolved
             is EngineResult.Success -> when (resolved.value.type) {
-                SelectorRuleType.CSS -> CssRuleEvaluator.evaluate(
-                    document,
-                    if (resolved.value.directCss) "@CSS: ${resolved.value.expression}" else resolved.value.expression,
+                SelectorRuleType.CSS -> CssRuleEvaluator.evaluateFromPayload(
+                    payload = payload ?: document.body,
+                    expression = if (resolved.value.directCss) "@CSS: ${resolved.value.expression}" else resolved.value.expression,
+                    baseUri = document.url,
                     resolveUrls = false,
                     sourceRuleSemantics = true,
                 )
@@ -1316,9 +1317,10 @@ object LegadoRuleExpressionDispatcher {
         when (val resolved = resolveStaticSourceRuleLeaf(branch, inheritedMode, contentIsJson)) {
             is EngineResult.Failure -> resolved
             is EngineResult.Success -> when (resolved.value.type) {
-                SelectorRuleType.CSS -> CssRuleEvaluator.evaluate(
-                    document,
-                    if (resolved.value.directCss) "@CSS: ${resolved.value.expression}" else resolved.value.expression,
+                SelectorRuleType.CSS -> CssRuleEvaluator.evaluateFromPayload(
+                    payload = payload ?: document.body,
+                    expression = if (resolved.value.directCss) "@CSS: ${resolved.value.expression}" else resolved.value.expression,
+                    baseUri = document.url,
                     resolveUrls = false,
                     sourceRuleSemantics = true,
                 )
