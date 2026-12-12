@@ -19,7 +19,7 @@ import java.util.concurrent.ConcurrentHashMap
  */
 class SharedPreferencesSourceCookieJar @Suppress("UNUSED_PARAMETER") constructor(
     context: Context,
-    sourceId: String,
+    sourceId: String = "",
 ) : LegadoCookieStoreJar {
     private val appContext = context.applicationContext
     private val preferences = appContext.getSharedPreferences(
