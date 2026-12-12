@@ -1496,4 +1496,35 @@ class LegadoRuleExpressionDispatcherTest {
         )
     }
 
+    @Test
+    fun scalarDispatcherPreservesUpstreamJsWebJsOverlapOrder() {
+        val jsCalls = mutableListOf<Pair<String, Any?>>()
+        val webCalls = mutableListOf<Pair<String, Any?>>()
+        val context = object : SourceRuleContext() {
+            override fun evaluateJavaScriptResult(
+                script: String,
+                content: Any?,
+            ): EngineResult<Any?> {
+                jsCalls += script to content
+                return EngineResult.Success("from-js")
+            }
+
+            override fun evaluateWebJavaScript(
+                script: String,
+                content: Any?,
+            ): EngineResult<String> {
+                webCalls += script to content
+                return EngineResult.Success("from-web:$script")
+            }
+        }
+        val result = LegadoRuleExpressionDispatcher.evaluateSourceRuleString(
+            SourceDocument("https://reader.example/", "<main/>"),
+            "@js:alpha@webjs:bravo",
+            context,
+        )
+        assertEquals("from-web:bravo", assertIs<EngineResult.Success<String>>(result).value)
+        assertEquals(listOf("alpha@webjs:bravo" to "<main/>"), jsCalls)
+        assertEquals(listOf("bravo" to "from-js"), webCalls)
+    }
+
 }
