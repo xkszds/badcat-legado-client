@@ -3510,6 +3510,37 @@ class LegadoRuleExpressionDispatcherTest {
     }
 
     @Test
+    fun defaultCssSourceRuleStagesUsePinnedSelfClosingHtmlParserForRawPayloads() {
+        val document = SourceDocument("https://reader.example/search", "<main/>")
+        val html = "<main><a href='/first'/>tail<a href='/second'>two</a></main>"
+        val context = object : SourceRuleContext() {
+            override fun evaluateJavaScriptResult(
+                script: String,
+                content: Any?,
+            ): EngineResult<Any?> =
+                if (script == "produceHtml") EngineResult.Success(html)
+                else EngineResult.Success(null)
+        }
+
+        val scalar = LegadoRuleExpressionDispatcher.evaluateSourceRuleString(
+            document = document,
+            sourceRule = "<js>produceHtml</js>a@text",
+            context = context,
+        )
+        assertEquals("two", assertIs<EngineResult.Success<String>>(scalar).value)
+
+        val list = LegadoRuleExpressionDispatcher.evaluateSourceRuleStringList(
+            document = document,
+            sourceRule = "<js>produceHtml</js>a@text",
+            context = context,
+        )
+        assertEquals(
+            listOf("two"),
+            assertIs<EngineResult.Success<List<String>?>>(list).value,
+        )
+    }
+
+    @Test
     fun jsStringListPipelinePreservesNativeIdentityAndDefersStringSplittingUntilFinalization() {
         val document = SourceDocument("https://reader.example/search", "<main/>")
         val redirect = URL("https://reader.example/search/page")
