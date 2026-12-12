@@ -322,6 +322,6 @@
 - **验证边界：** 本次只读 main、历史提交 diff 与当前接口/实现；没有改产品代码、运行 Gradle/测试/CI、构建 APK 或使用服务器。0973 与 4.27.484 的相关新增测试目前都不能据此认定通过。
 
 ## 唯一下一步
-继续第 2 阶段，不进入 Rhino/BaseSource。1026 已核对固定上游六种模式的 getElement/getElementsRaw 返回形状与 getElements 最终 unwrap；新增 evaluateRaw typed envelope 对应 raw collection result，evaluate 负责最终 unwrap。旧 List<String> collection adapter 明确为有损兼容投影，遇到 typed initialPayload 直接 fail-closed。pipeline 测试源码40项、typed collection 测试源码11项，均未执行。下一步1029：核对 AnalyzeByJSoup collection @ 链、组合运算与 ElementsSingle 索引的交互边界，排除 0948–0950、1027–1028 已覆盖项。
+继续第 2 阶段，不进入 Rhino/BaseSource。1029 已修正 CSS collection `@` 链中裸 `text/class/tag/id` 特殊头缺少参数时的错误吞并，并补充索引+组合分支+后续 `@` 选择的回归源码。生产提交 d3c2128，测试提交 e9ffa54。下一步1030：继续对照固定上游 AnalyzeRule / AnalyzeUrl，先从当前 main 和已有测试确认具体缺口，排除 0948–0950、1027–1029 已覆盖项。
 
 第二阶段测试源码均未执行；源码数量不代表测试通过。不得启动 CI、构建 APK 或使用服务器；原版 APK 和数据保持只读。
