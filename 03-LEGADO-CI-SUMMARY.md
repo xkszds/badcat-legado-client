@@ -4,12 +4,16 @@
 
 ## 当前状态
 
-- 第三类登记至 **1048**；当前处于六阶段第 2 阶段 AnalyzeRule / AnalyzeUrl，固定上游为 LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
+- 第三类登记至 **1049**；当前处于六阶段第 2 阶段 AnalyzeRule / AnalyzeUrl，固定上游为 LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
 - 第一阶段已由专用 Stage 1 Run #32 attempt 2 正式验收；第二阶段新增测试源码尚未执行，不得视为通过。
 - **Run #345（Actions ID 48975885014）于 2026-12-12 失败：** integration-contract compileKotlin 报 LegadoRuleExpressionDispatcher.kt 中 unsupportedSourceRule(String) 重复声明。提交 7aa3201 后 GitHub 回读确认重复声明已清理，但未重跑 CI，修复仍未验证。
 - 本轮未手动运行 Gradle/单元测试、未手动 dispatch/cancel CI、未构建 APK；但此前逐文件提交到 main 自动触发 push Actions。四个运行 49003853731、49003872739、49004167502、49004171919 均在 LegadoRuleExpressionDispatcher.kt:825–858 编译失败，四个中间运行 49003857815、49003860828、49003865024、49003868603 被后续 push 自动取消。已在 3fd67f2 对 dispatcher 缺失的 when 分支代码块边界作 source-only 修复，未重新验证。未修改 workflow、未使用服务器；原版 APK 和原版数据继续只读。
 
-## 最新登记（1048）
+## 最新登记（1049）
+
+- **1049（AnalyzeRule 默认 CSS 原生 DOM payload 传递）：** 固定上游 `AnalyzeByJSoup.parse(doc: Any)` 对 `Element` 直接复用、对元素型 `JXNode` 使用其 `asElement()`，其他类型才按 `toString()` 解析。本地 context-enabled scalar/list SourceRule 默认 CSS 分支此前统一从 `SourceDocument.body` 重建 DOM，JS 返回的 Element/JXNode 会丢失原节点上下文。现将 `CssRuleEvaluator` 的 scalar 选择路径重构为基于既有 root Element 执行，并新增 `evaluateFromPayload()`；dispatcher scalar/list 两条默认 CSS 分支均直接传递原生 payload，普通文本输入仍保留原 URL baseUri。新增 JS→JXNode→CSS scalar/list 回归源码。生产提交 `4ab737882f39747388b5507eef203f3009effc1a`、`551eaad8a2eb5115cf25cbe4206a731223e174c3`；测试提交 `d80f753cedd36e3f005aaa4cfd264c80dfd9fe4f`。固定上游源码对照与 GitHub 回读完成；未运行 Gradle/测试/CI，不能视为验证通过。
+
+## 上一项登记（1048）
 
 - **1048（AnalyzeRule JS→XPath 原生 payload 传递）：** 固定上游 `AnalyzeByXPath.parse(doc: Any)` 对 `JXNode`（元素节点保持原节点）、Jsoup `Document`、`Element`、`Elements` 有专门分派，其他类型才按 `toString()` 解析。本地完整 scalar/list SourceRule dispatcher 此前将中间值写入 `SourceDocument.body` 后调用仅接受文本的 XPath 入口，导致 JS 返回的原生 `JXNode` 丢失节点上下文。现新增 payload-aware XPath scalar/list 入口：scalar 复用 `AnalyzeByXPath.getString` 的 `&&/||` 语义，list 复用原生节点选择并映射 `asString()`；两条完整 SourceRule 链均直接传递当前 payload。新增 JS→JXNode→XPath scalar/list 回归源码。生产提交 `6631e36ab37f6021e92f55fa16ad79f798ea6e14`、`3a76d2da772670b75f65ed840d0ddb8c7bb49b37`；测试提交 `d6dc628ece6f85264b5ebc7cd79aa1ed38c6f7cf`、`ecefb5a3687b169e763c039966062867c52e3ef8`。固定上游源码对照与 GitHub 回读完成；未运行 Gradle/测试/CI，不能视为验证通过。
 
