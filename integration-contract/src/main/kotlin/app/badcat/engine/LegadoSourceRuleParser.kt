@@ -58,6 +58,27 @@ object LegadoSourceRuleParser {
             )
         }
 
+        /**
+         * Mirrors AnalyzeRule.splitSourceRuleCacheString. The exact original
+         * rule text is the only key; cache hits do not re-read sticky parser state
+         * or content JSON mode. The cache lifetime is this AnalyzeRule Session.
+         */
+        private val stringRuleCache = HashMap<String, List<ParsedLegadoSourceRule>>()
+
+        fun splitSourceRuleCacheString(
+            rule: String?,
+            contentIsJson: Boolean = false,
+        ): List<ParsedLegadoSourceRule> {
+            if (rule.isNullOrEmpty()) return emptyList()
+            return stringRuleCache.getOrPut(rule) {
+                LegadoSourceRuleParser.splitSourceRule(
+                    rule = rule,
+                    isRegex = isRegex,
+                    contentIsJson = contentIsJson,
+                )
+            }
+        }
+
     }
 
     private fun String.trimUpstreamRuleSegment(): String =
