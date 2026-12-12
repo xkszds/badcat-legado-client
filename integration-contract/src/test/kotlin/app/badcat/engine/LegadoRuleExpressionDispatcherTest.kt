@@ -2580,4 +2580,36 @@ class LegadoRuleExpressionDispatcherTest {
         assertEquals(baseUrl, assertIs<EngineResult.Success<String>>(staticUrl).value)
     }
 
+    @Test
+    fun jsonPathGetStringIgnoresPercentPercentWhileGetStringListInterleavesIt() {
+        val document = SourceDocument(
+            url = "https://reader.example/combined.json",
+            body = """{"left":[{"name":"L1"},{"name":"L2"}],"right":[{"name":"R1"},{"name":"R2"}]}""",
+            contentType = "application/json",
+        )
+        val rule = "$.left[*].name %% $.right[*].name"
+
+        // AnalyzeByJsonPath.getString splits only && and ||. %% remains part of
+        // the single JSONPath expression and the upstream read failure defaults to "".
+        val scalar = LegadoRuleExpressionDispatcher.evaluateSourceRuleString(
+            document,
+            rule,
+            SourceRuleContext(),
+            contentIsJson = true,
+        )
+        assertEquals("", assertIs<EngineResult.Success<String>>(scalar).value)
+
+        // getStringList additionally splits %% and interleaves branch values by row.
+        val list = LegadoRuleExpressionDispatcher.evaluateSourceRuleStringList(
+            document,
+            rule,
+            SourceRuleContext(),
+            contentIsJson = true,
+        )
+        assertEquals(
+            listOf("L1", "R1", "L2", "R2"),
+            assertIs<EngineResult.Success<List<String>?>>(list).value,
+        )
+    }
+
 }
