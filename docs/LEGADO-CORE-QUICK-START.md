@@ -259,23 +259,6 @@
 
 ## 唯一下一步
 继续第 2 阶段，不进入 Rhino/BaseSource。1002 已对齐 XML prolog/bodyJs 分支和原始响应元数据保留；1003 补齐普通文本 StrResponse.callTime，计时覆盖 transport 与 bodyJs、排除限流等待，type response 保持 0。唯一下一步为 1004：审计 AnalyzeUrl isTest 错误响应和负 callTime 映射，确认当前分阶段 EngineResult 错误是否仍有第二阶段缺口。
-继续第 2 阶段，不进入 Rhino/BaseSource。Collection 多段 typed pipeline 的模式组合、跨模式 payload 与 NativeArray 身份边界已有代码和测试源码。0897–0898 已修正标量 makeUpRule 的动态片段逆序求值、嵌套规则前缀判定及原始 JS 标量结果格式化；0899 已将标量 @put 原始 content 与动态表达式的当前阶段 content 分离。0901 已补 scalar JS 原始结果通道；0902 已建立初始 payload typed contract 和 NativeObject/LinkedTreeMap scalar/list 快捷分支；0903 已核对固定上游 makeUpRule 参数数量与分派顺序，并补齐 host callback 异常/取消边界；0904 修正 nullable list 和 LinkedTreeMap 原始键；0905 补 scalar HTML entity unescape、JS/JSONPath list 保真、列表 replacement 与 URL list 测试；0921 已补普通 scalar/string 链末尾 unescape、scalar URL 单次 unescape，并修正 initial payload URL 双重解码；0922 已补 type 二进制响应与 base64 data URI 内联解码。唯一下一步 1003：审计 pinned StrResponse 的 callTime、raw Response 派生 URL/协议/缓存/redirect 元数据与当前 SourceHttpResponse 投影的差异；只补真实缺口，不新增伪 raw Response API。保持 collection-root getElements 不调用 makeUpRule/replacement，不进入 Rhino/BaseSource（第 3 阶段）。生产 Rhino/WebView callbacks 仍按既定门禁 fail-closed。
 
 第二阶段测试源码均未执行；当前计数：parser 24、dispatcher 76、preparer 25、Regex 26、CSS 33、XPath 14、JSONPath 20、JSONPath result adapter 7、JSONPath scalar/list rule adapter 6、组合 evaluator 14、collection pipeline 24、stage value 11、initial payload adapter 37、SourceRuleResolver 7、AnalyzeRule URL adapter 11、AnalyzeUrl resolver 41、SourceHttpGateway 26、concurrent rate limiter 5、BookSource codec 22、ElementIndex 10、CssRuleEvaluator 33、SourceRequestFactory 34、LegadoUrlParameterEncoder 13、OkHttp transport 61、proxy parser 8、SOCKS5 protocol 3、LegadoUrlNetworkOptions 4、CookieStore adapter 5、unsafe TLS 2、app CookieStore 7、app HTTP settings Instrumentation 1、pinned ICU detector Instrumentation 1、response text decoder 11、LegadoAnalyzeUrlAddressResolver 5、RhinoEmbeddedUrlScriptEvaluator 2（均未执行）。源码数量不代表测试通过。不得启动 CI、构建 APK 或使用服务器；原版 APK 和数据保持只读。
 
-
-## 2026-12-12 重复代码审查与清理
-
-- 对当前 main 的 Git tree 做静态重复文件检查：267 个项目 Kotlin/Java/XML/Gradle 源文件纳入路径统计；未发现重复的项目代码文件内容。唯一完全相同的 blob 是 `third_party/legado-rhino/LICENSE` 与 `third_party/legado/LICENSE`，属于第三方许可文件，按合规要求保留。
-- 确认 `CssChapterContentParser` 与 `CssTocParser` 各自维护了完全相同的 `normalizeLinkExpression` 实现。已抽取为 `normalizeLegadoLinkExpression` 单一实现，两个调用方直接复用，删除两个重复包装函数。
-- 删除 `CssBookInfoParser.splitPutAssignments`：仅有私有定义、仓库内无调用，是遗留死代码。
-- 保留 `parse` 与 `parseWithScripts` 两条入口：分别服务无脚本兼容调用和具备脚本运行时的生产调用，不能仅因流程相似就删除。`normalizeJsonRule` 等同名函数语义依赖不同阶段/输入类型，未贸然合并。
-- 本轮为静态审查和源代码整理；未运行 Gradle/单测/CI，不能据此声称编译或行为验证通过。0974 后续已由 0975 完成组合 reducer 去重；用户已明确停止重复代码审查/去重；当前唯一下一步为 0992，核对 redirect chain 响应元数据、Set-Cookie 多值解析与跨协议 Cookie 域作用域；用户已明确停止重复代码审查/去重。
-
-
-## 2026-12-12 0974 initial-payload shortcut reconciliation
-
-- 对照固定上游 `AnalyzeRule.getStringList` 与 `AnalyzeRule.SourceRule` 构造/`getParamSize()`，确认 NativeObject 和 LinkedTreeMap 快捷分支均只消费 `ruleList.first()`；NativeObject 依次执行 `putRule`、`makeUpRule`，再按 JS/JSON/多参数/属性分派；LinkedTreeMap 只按首规则构造后键直接读取，不执行规则准备或后续 SourceRule stages。
-- 将 scalar/list 入口重复的首规则解析与 NativeObject prepare/dispatch 合并为 `firstSourceRule`、`evaluateNativeObjectValue` 两个共享 helper；标量与列表只保留各自不同的结果转换/replacement 语义。
-- 新增4项 `LegadoInitialPayloadTest`：LinkedTreeMap 与 NativeObject 只执行首段；contentIsJson 首次解析后 scalar/list 复用同一 session cache；NativeObject list 多参数规则返回展开表达式而不误走属性访问。该文件当前37个 `@Test`，全部未执行。
-- 静态对照和 GitHub 回读；未运行 Gradle/单测/CI/APK，未启动或取消 CI，未修改 workflow，未使用服务器。下一步0975继续第2阶段重复逻辑审查。
