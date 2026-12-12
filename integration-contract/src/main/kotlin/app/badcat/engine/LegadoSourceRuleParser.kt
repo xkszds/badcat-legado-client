@@ -57,6 +57,28 @@ object LegadoSourceRuleParser {
                 contentIsJson = contentIsJson,
             )
         }
+
+        /**
+         * Mirrors AnalyzeRule.splitSourceRuleCacheString: the cache key is only
+         * the original rule text. A cache hit does not re-run splitSourceRule,
+         * so later isRegex/isJSON changes do not alter an already cached rule.
+         */
+        fun splitSourceRuleCacheString(
+            rule: String?,
+            contentIsJson: Boolean = false,
+        ): List<ParsedLegadoSourceRule> {
+            if (rule.isNullOrEmpty()) return emptyList()
+            return stringRuleCache.getOrPut(rule) {
+                LegadoSourceRuleParser.splitSourceRule(
+                    rule = rule,
+                    isRegex = isRegex,
+                    contentIsJson = contentIsJson,
+                )
+            }
+        }
+
+        private val stringRuleCache =
+            HashMap<String, List<ParsedLegadoSourceRule>>()
     }
 
     private fun String.trimUpstreamRuleSegment(): String =
