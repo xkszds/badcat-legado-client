@@ -531,18 +531,18 @@ object LegadoRuleExpressionDispatcher {
         return EngineResult.Success(current)
     }
 
-    private fun decodeWebJsElementResult(result: String): EngineResult<Any?> = try {
-        val json = JsonParser.parseString(result)
-        when {
-            json.isJsonNull -> EngineResult.Success(null)
-            json.isJsonObject -> {
-                val value = Gson().fromJson<Any?>(json, Any::class.java)
-                if (value is Map<*, *>) EngineResult.Success(value) else unsupportedSourceRule("WebJS getElement result must be a JSON object")
+    private fun decodeWebJsElementResult(result: String): EngineResult<Any?> {
+        // Upstream getElement uses GSON.fromJsonObject<Map<String, Any?>>(..).getOrNull():
+        // malformed JSON and non-object roots both become a null intermediate value.
+        val value: Any? = runCatching {
+            val json = JsonParser.parseString(result)
+            if (!json.isJsonObject) {
+                null
+            } else {
+                Gson().fromJson<Any?>(json, Any::class.java) as? Map<*, *>
             }
-            else -> unsupportedSourceRule("WebJS getElement result must be a JSON object")
-        }
-    } catch (error: Exception) {
-        EngineResult.Failure(EngineErrorCode.PARSE, "WebJS getElement result could not be decoded: ${error.message ?: error::class.java.simpleName}", error)
+        }.getOrNull()
+        return EngineResult.Success(value)
     }
     private fun <T> EngineResult<T>.mapElementResult(): EngineResult<Any?> = when (this) {
         is EngineResult.Failure -> this
