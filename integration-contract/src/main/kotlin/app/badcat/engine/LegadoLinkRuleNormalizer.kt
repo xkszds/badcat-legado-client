@@ -11,13 +11,6 @@ internal fun normalizeLegadoLinkExpression(expression: String): String =
             rule.startsWith("@jsonpath:", true) || rule.startsWith("@json:", true) ||
             rule.startsWith("/") || rule.startsWith("$")
         if (explicitPath) rule else {
-            val suffix = rule.substringAfterLast("@", "").lowercase()
-            if (suffix in setOf("text", "textnodes", "owntext", "html", "all", "href", "src", "tag") ||
-                (suffix.startsWith("attr(") && suffix.endsWith(")"))
-            ) {
-                rule
-            } else {
-                "$rule@href"
-            }
+            if (rule.contains("@")) rule else "$rule@href"
         }
     }
