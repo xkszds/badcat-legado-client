@@ -38,7 +38,7 @@ object RuleCombinationEvaluator {
             return emptyList()
         }
 
-        val branches = split.rules.map { part -> evaluateNested(part, evaluateRule) }
+        val branches = split.rules.map { part -> evaluateNested(part, codeMode, evaluateRule) }
             .filter { it.isNotEmpty() }
         if (branches.isEmpty()) return emptyList()
         return when (split.operator) {
