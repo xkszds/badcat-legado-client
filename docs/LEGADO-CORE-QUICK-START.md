@@ -235,7 +235,7 @@
 
 ## 唯一下一步
 
-继续第 2 阶段，不进入 Rhino/BaseSource。Collection 多段 typed pipeline 的模式组合、跨模式 payload 与 NativeArray 身份边界已有代码和测试源码。0897–0898 已修正标量 makeUpRule 的动态片段逆序求值、嵌套规则前缀判定及原始 JS 标量结果格式化；0899 已将标量 @put 原始 content 与动态表达式的当前阶段 content 分离。0901 已补 scalar JS 原始结果通道；0902 已建立初始 payload typed contract 和 NativeObject/LinkedTreeMap scalar/list 快捷分支；0903 已核对固定上游 makeUpRule 参数数量与分派顺序，并补齐 host callback 异常/取消边界；0904 修正 nullable list 和 LinkedTreeMap 原始键；0905 补 scalar HTML entity unescape、JS/JSONPath list 保真、列表 replacement 与 URL list 测试；0921 已补普通 scalar/string 链末尾 unescape、scalar URL 单次 unescape，并修正 initial payload URL 双重解码；0922 已补 type 二进制响应与 base64 data URI 内联解码。唯一下一步 0982：盘点第二阶段 AnalyzeRule/AnalyzeUrl 中所有 fail-closed/UNSUPPORTED_RULE 分支，逐项对照固定上游与第三阶段门禁，区分真正缺失的第二阶段纯引擎语义和必须留给 Rhino/WebView/BaseSource 的宿主能力，并关闭仍属第二阶段的缺口。保持 collection-root getElements 不调用 makeUpRule/replacement，不进入 Rhino/BaseSource（第 3 阶段）。生产 Rhino/WebView callbacks 仍按既定门禁 fail-closed。
+继续第 2 阶段，不进入 Rhino/BaseSource。Collection 多段 typed pipeline 的模式组合、跨模式 payload 与 NativeArray 身份边界已有代码和测试源码。0897–0898 已修正标量 makeUpRule 的动态片段逆序求值、嵌套规则前缀判定及原始 JS 标量结果格式化；0899 已将标量 @put 原始 content 与动态表达式的当前阶段 content 分离。0901 已补 scalar JS 原始结果通道；0902 已建立初始 payload typed contract 和 NativeObject/LinkedTreeMap scalar/list 快捷分支；0903 已核对固定上游 makeUpRule 参数数量与分派顺序，并补齐 host callback 异常/取消边界；0904 修正 nullable list 和 LinkedTreeMap 原始键；0905 补 scalar HTML entity unescape、JS/JSONPath list 保真、列表 replacement 与 URL list 测试；0921 已补普通 scalar/string 链末尾 unescape、scalar URL 单次 unescape，并修正 initial payload URL 双重解码；0922 已补 type 二进制响应与 base64 data URI 内联解码。唯一下一步 0982：审计 WebJS collection JSON 解码、null/无效数组返回与后续 typed stage 的上游边界；生产 WebView host 仍留在第三阶段。保持 collection-root getElements 不调用 makeUpRule/replacement，不进入 Rhino/BaseSource（第 3 阶段）。生产 Rhino/WebView callbacks 仍按既定门禁 fail-closed。
 
 第二阶段测试源码均未执行；当前计数：parser 24、dispatcher 76、preparer 25、Regex 26、CSS 33、XPath 14、JSONPath 20、JSONPath result adapter 7、JSONPath scalar/list rule adapter 6、组合 evaluator 14、collection pipeline 24、stage value 11、initial payload adapter 37、SourceRuleResolver 7、AnalyzeRule URL adapter 11、AnalyzeUrl resolver 38、SourceHttpGateway 24、concurrent rate limiter 5、BookSource codec 22、ElementIndex 10、CssRuleEvaluator 33、SourceRequestFactory 33、LegadoUrlParameterEncoder 13、OkHttp transport 43、proxy parser 8、SOCKS5 protocol 3、LegadoUrlNetworkOptions 4、CookieStore adapter 5、unsafe TLS 2、app CookieStore 7、app HTTP settings Instrumentation 1、pinned ICU detector Instrumentation 1、response text decoder 6、LegadoAnalyzeUrlAddressResolver 5、RhinoEmbeddedUrlScriptEvaluator 2（均未执行）。源码数量不代表测试通过。不得启动 CI、构建 APK 或使用服务器；原版 APK 和数据保持只读。
 
@@ -246,7 +246,7 @@
 - 确认 `CssChapterContentParser` 与 `CssTocParser` 各自维护了完全相同的 `normalizeLinkExpression` 实现。已抽取为 `normalizeLegadoLinkExpression` 单一实现，两个调用方直接复用，删除两个重复包装函数。
 - 删除 `CssBookInfoParser.splitPutAssignments`：仅有私有定义、仓库内无调用，是遗留死代码。
 - 保留 `parse` 与 `parseWithScripts` 两条入口：分别服务无脚本兼容调用和具备脚本运行时的生产调用，不能仅因流程相似就删除。`normalizeJsonRule` 等同名函数语义依赖不同阶段/输入类型，未贸然合并。
-- 本轮为静态审查和源代码整理；未运行 Gradle/单测/CI，不能据此声称编译或行为验证通过。0974 后续已由 0975 完成组合 reducer 去重；用户已明确停止重复代码审查/去重；当前唯一下一步为 0982，盘点第二阶段所有 fail-closed 分支并按阶段归类；用户已明确停止重复代码审查/去重。
+- 本轮为静态审查和源代码整理；未运行 Gradle/单测/CI，不能据此声称编译或行为验证通过。0974 后续已由 0975 完成组合 reducer 去重；用户已明确停止重复代码审查/去重；当前唯一下一步为 0982，审计 WebJS collection JSON 解码与后续 typed stage；用户已明确停止重复代码审查/去重。
 
 
 ## 2026-12-12 0974 initial-payload shortcut reconciliation
