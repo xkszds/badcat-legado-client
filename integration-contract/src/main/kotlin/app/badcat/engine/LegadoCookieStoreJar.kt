@@ -11,7 +11,7 @@ import okhttp3.HttpUrl
 interface LegadoCookieStoreJar : CookieJar {
     fun loadCookieHeader(url: HttpUrl): String
 
-    override fun loadForRequest(url: HttpUrl) = emptyList<okhttp3.Cookie>()
+    override fun loadForRequest(url: HttpUrl): List<okhttp3.Cookie> = emptyList()
 }
 
 /** Mirrors CookieManager.mergeCookies(requestCookie, storedCookie): stored values win. */
@@ -21,9 +21,9 @@ internal fun mergeLegadoCookieHeaders(
 ): String? {
     val merged = linkedMapOf<String, String>()
     listOfNotNull(requestCookie, storedCookie).forEach { header ->
-        header.split(';').forEach { pair ->
+        header.split(';').forEach pairLoop@{ pair ->
             val separator = pair.indexOf('=')
-            if (separator <= 0) return@forEach
+            if (separator <= 0) return@pairLoop
             val name = pair.substring(0, separator).trim()
             val value = pair.substring(separator + 1).trim()
             if (name.isNotEmpty() && (value.isNotBlank() || value == "null")) {
