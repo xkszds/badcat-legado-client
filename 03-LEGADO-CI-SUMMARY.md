@@ -19,7 +19,6 @@
 ## 重要验证证据
 
 - **1012（JSON scalar getString operators）：** scalar `getString` only splits `&&/||`; `%%` stays in the JSONPath expression, while `getStringList` keeps interleave. Added scalar helper and routed context/static URL scalar JSON paths; dispatcher87 test sources,未执行；无新增 Actions 验证。
-- **1012（JSONPath scalar/list operators）：** scalar `getString` 只分割 `&&/||`，`%%` 留作单条 JSONPath 表达式；`getStringList` 额外支持 `%%` 并按第一组行数交错。实现已匹配，无生产改动；dispatcher87项测试源码，未执行；无新增 Actions 验证。
 - **1011（AnalyzeByJsonPath innerRule getString）：** nested getString only splits `&&/||`, joins non-empty results by newline, ignores `%%`; null→`"null"`, missing/empty leaves token unresolved and triggers original-rule fallback. Added nested helper and JSON codeMode brace protection; dispatcher85 test sources,未执行；无新增 Actions 验证。
 - **1010（AnalyzeByJsonPath result shapes）：** getStringList wraps scalar/null/object and stringifies List items; getList accepts only List and keeps null until final unwrap; getObject preserves raw result. Current adapter/SourceRule paths match pinned upstream; adapter8/dispatcher84 test sources,未执行；无新增 Actions 验证。
 - **1009（AnalyzeByJsonPath outer-only @Json mode）：** SourceRule 仅外层识别 `@Json:`；inner combination branch 原样交给 JSONPath read。新增 SourceRule 专用 raw-branch scalar/collection/typed pipeline adapter，覆盖显式 `@Json:` 与 `contentIsJson=true` 的 outer JSON mode；dispatcher 测试83项，未执行；无新增 Actions 验证。
