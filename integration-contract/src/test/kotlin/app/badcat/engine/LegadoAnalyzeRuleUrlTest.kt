@@ -126,4 +126,19 @@ class LegadoAnalyzeRuleUrlTest {
             LegadoAnalyzeRuleUrl.getAbsoluteUrl(redirect, "http://[invalid"),
         )
     }
+    @Test
+    fun outerUrlResolutionUnescapesNestedDefaultStringResultAgain() {
+        // A nested getString(ruleList) first unescapes with its default unescape=true
+        // and isUrl=false. The outer URL getString then unescapes once more before
+        // resolving the still-relative value against redirectUrl.
+        assertEquals(
+            "https://example.com/books/page?a=1&b=2",
+            LegadoAnalyzeRuleUrl.resolveStringResult(
+                listOf("/books/page?a=1&amp;b=2"),
+                null,
+                redirect,
+            ),
+        )
+    }
+
 }
