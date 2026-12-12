@@ -159,7 +159,7 @@ class RuleCombinationEvaluatorTest {
     @Test
     fun codeModeIsPreservedThroughNestedCombinationBranches() {
         val visited = mutableListOf<String>()
-        val filter = """$.items[?(@.name == 'a\\' && b')]"""
+        val filter = """$.items[?(@.name == 'a\' && b')]"""
         val result = RuleCombinationEvaluator.evaluateNested(
             "missing || $filter && tail",
             codeMode = true,
