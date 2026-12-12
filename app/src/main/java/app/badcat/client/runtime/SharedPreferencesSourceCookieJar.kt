@@ -30,14 +30,14 @@ class SharedPreferencesSourceCookieJar @Suppress("UNUSED_PARAMETER") constructor
         if (cookies.isEmpty()) return
         val domain = legadoCookieDomainKey(url)
         synchronized(lockFor(domain)) {
-            val session = cookies.filterNot(Cookie::persistent).toLegadoCookieMap()
+            val session = cookies.filter { !it.persistent }.toLegadoCookieMap()
             if (session.isNotEmpty()) {
                 val merged = sessionCookies[domain] ?: linkedMapOf()
                 merged.putAll(session)
                 sessionCookies[domain] = merged
             }
 
-            val persistent = cookies.filter(Cookie::persistent).toLegadoCookieMap()
+            val persistent = cookies.filter { it.persistent }.toLegadoCookieMap()
             if (persistent.isNotEmpty()) {
                 val merged = readPersistent(domain)
                 merged.putAll(persistent)
@@ -173,7 +173,7 @@ internal fun legadoCookieDomainKey(url: HttpUrl): String {
 
 internal fun List<Cookie>.toLegadoCookieMap(): LinkedHashMap<String, String> =
     LinkedHashMap<String, String>().apply {
-        forEach { put(it.name, it.value) }
+        this@toLegadoCookieMap.forEach { put(it.name, it.value) }
     }
 
 /** CookieStore.cookieToMap semantics: split on the first '=' and retain later '='. */
