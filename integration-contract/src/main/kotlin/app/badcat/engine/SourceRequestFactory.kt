@@ -50,7 +50,7 @@ object SourceRequestFactory {
         type = resolved.type,
         dnsIp = resolved.dnsIp,
         loginHeaderCheckUrl = resolved.loginHeaderCheckUrl ?: resolved.url,
-        baseUrlForLoginCheck = resolved.baseUrl,
+        baseUrlForLoginCheck = resolved.loginHeaderBaseUrl,
     )
 
     private fun createRequest(
