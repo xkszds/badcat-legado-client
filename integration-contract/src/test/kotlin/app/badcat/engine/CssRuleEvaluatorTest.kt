@@ -795,6 +795,32 @@ class CssRuleEvaluatorTest {
     }
 
     @Test
+    fun defaultCssAllSuffixKeepsEmptyHtmlItem() {
+        val result = CssRuleEvaluator.evaluate(
+            document,
+            "div.missing@all",
+            sourceRuleSemantics = true,
+        )
+        assertEquals(
+            listOf(""),
+            assertIs<EngineResult.Success<List<String>>>(result).value,
+        )
+    }
+
+    @Test
+    fun defaultSourceRuleWithoutSuffixUsesWholeRuleAsAttributeAfterSelecting() {
+        val source = SourceDocument(
+            url = "https://reader.example/attributes",
+            body = "<a href=\"/root\"></a><href href=\"/tag-value\"></href>",
+        )
+        val result = CssRuleEvaluator.evaluate(source, "href", sourceRuleSemantics = true)
+        assertEquals(
+            listOf("/tag-value"),
+            assertIs<EngineResult.Success<List<String>>>(result).value,
+        )
+    }
+
+    @Test
     fun sourceRuleEmptyElementsRuleReturnsElementDataButBlankInputReturnsEmptyList() {
         val root = Jsoup.parseBodyFragment("<script>raw-data</script><p>Visible</p>").body()
 
