@@ -58,7 +58,7 @@ object RuleExpressionTokenizer {
         while (index < expression.length) {
             val char = expression[index]
             // Pinned RuleAnalyzer only balances quotes while scanning a bracket or
-            // parenthesis group (or a code-mode interpolation block).
+            // parenthesis selector group; braces are handled later by innerRule().
             val quoteContext = stack.isNotEmpty()
 
             // Regex rules contain literal quotes around HTML attributes and
