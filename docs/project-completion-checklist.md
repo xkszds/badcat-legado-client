@@ -5,12 +5,22 @@
 ## 快速状态摘要（每次先读本节；历史记录按需打开）
 
 - 当前主线：六阶段第 2 阶段 AnalyzeRule / AnalyzeUrl；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。第一阶段正式验收通过；第二阶段测试源码尚未执行，不得视为通过。
-- 最新任务：1054 复核 AnalyzeUrl method/retry 语义（当前 main 已符合上游，无源码缺口）；1053 对齐 AnalyzeRule Regex 的无资源上限行为；SourceRule 专用提取/替换不再限制输入、表达式、阶段、匹配、捕获组、输出或执行时间。通用非 SourceRule helper 和净化 URL matcher 仍保留独立限制。
+- 最新任务：1055 修正 AnalyzeUrl `{{...}}` 全部走 evalJS、禁止 URL 阶段执行 AnalyzeRule `@get/@put`；1054 复核 method/retry（当前 main 已符合上游）；1053 对齐 AnalyzeRule Regex 无资源上限行为；SourceRule 专用提取/替换不再限制输入、表达式、阶段、匹配、捕获组、输出或执行时间。通用非 SourceRule helper 和净化 URL matcher 仍保留独立限制。
 - 安全影响：上游无上限行为可能被恶意/异常书源利用，触发灾难性正则回溯、CPU 长时间占用及大结果集内存耗尽；这是用户要求的上游兼容取舍，尚未做运行验证。
 - 1052 已修复 Regex 中间阶段无匹配仍继续下一段的问题；1051 修正 enabledCookieJar nullable 语义；1050 对齐 CSS HTML self-closing parser；1047–1049 修复 JS 原生 Map/List/JXNode 跨 JSONPath/XPath/CSS 的 payload 丢失。
 - CI 状态：Run #345（Actions ID `48975885014`）曾因 dispatcher 重复声明失败；7aa3201 清理重复 helper，3fd67f2 修正分支代码块边界，均未获得后续编译验证。不得把第一阶段 Run #32 成功当作第二阶段验证。
 - 授权边界：不启动/取消 CI，不修改 workflow，不运行 Gradle/测试，不构建 APK，不使用服务器；原版 APK 与数据保持只读。文档/源码提交使用 `[skip ci]`。
 - 下一步：继续第二阶段固定上游 AnalyzeRule / AnalyzeUrl 的剩余确定性差异审计；不重复 1047–1053，未获授权不启动第一层验证或第二层八大类验收。
+
+## 2026-12-13 第二阶段 AnalyzeUrl 内嵌模板与 AnalyzeRule 变量边界（1055）
+
+**1055（AnalyzeUrl `{{...}}` 与 parser-owned AnalyzeRule 模板分流）：**
+- 固定上游 `AnalyzeUrl.initUrl()` 顺序为 `analyzeJs()` → `replaceKeyPageJs()` → `analyzeUrl()`；`replaceKeyPageJs()` 对每个 `{{...}}` 直接执行 `evalJS(it)`，不按首字符 `@` 改派 CSS/XPath/JSONPath 等 AnalyzeRule selector。
+- URL-option 处理也不执行 AnalyzeRule 的 `@get:{...}` / `@put:{...}` 持久变量指令。它们属于 parser-owned SourceRule 语义，不应在 AnalyzeUrl URL 字符串阶段被额外展开。
+- 本地此前共用 parser 模板执行路径：leading-@ 表达式会走 `evaluateRule()`，URL 字符串里的 @get/@put 也会被读取/写入。现增加显式 `analyzeUrlMode`，URL 的 `{{...}}` 一律交给 JavaScript evaluator，并跳过持久变量展开；gateway 只有在存在 `{{` 时才进入该模板阶段。parser-owned 模板保持原有 selector、JSONPath 与 @get/@put 行为。
+- 回归源码：新增模板 helper AnalyzeUrl 模式测试；新增 gateway leading-@ 表达式调用 JS evaluator 测试，以及 URL 阶段不读取/写入 @get/@put、按普通 URL 字符编码保留其文本的测试。
+- 生产提交：`448e65c8`、`4aef75a7`、`7885908b`、`5b3192cc`、`2c9cc153`；测试提交：`1bb706f5`、`0a3046a3`。
+- 固定上游源码、调用链与 GitHub 文件回读完成；**未运行 Gradle/测试/CI**，回归源码尚未执行，不代表通过。未修改 workflow、未启动/取消 CI、未构建 APK、未使用服务器；原版 APK/数据只读。
 
 ## 2026-12-13 第二阶段 AnalyzeUrl method/retry 默认值合同复核（1054）
 
