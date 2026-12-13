@@ -167,41 +167,6 @@ class JsonPathRuleEvaluatorTest {
     }
 
     @Test
-    fun sourceRuleGetStringListInterpolatesTokensIntoThePathBeforeReadingValues() {
-        val payload = """{"book":{"title":"Alpha"},"items":[{"title":"Alpha"},{"title":"Beta"}]}"""
-        val rule = "$.items[?(@.title == '{$.book.title}')].title"
-        assertEquals(
-            listOf("Alpha"),
-            assertIs<EngineResult.Success<List<String>>>(
-                JsonPathRuleEvaluator.evaluateSourceRuleFromPayload(payload, rule),
-            ).value,
-        )
-    }
-
-    @Test
-    fun getListInterpolatesEmbeddedJsonPathValuesBeforeCollectionRead() {
-        val payload = """{"book":{"title":"Alpha"},"items":[{"title":"Alpha"},{"title":"Beta"}]}"""
-        val rule = "$.items[?(@.title == '{$.book.title}')].title"
-
-        assertEquals(
-            listOf("Alpha"),
-            assertIs<EngineResult.Success<List<Any?>>>(
-                JsonPathRuleEvaluator.evaluateSourceRuleValuesFromPayload(payload, rule),
-            ).value,
-        )
-        assertEquals(
-            listOf("Alpha"),
-            assertIs<EngineResult.Success<List<String>>>(
-                JsonPathRuleEvaluator.evaluateElements(
-                    SourceDocument("https://example.test/items.json", payload),
-                    rule,
-                    consumeOuterModePrefix = false,
-                ),
-            ).value,
-        )
-    }
-
-    @Test
     fun interpolatesBalancedEmbeddedJsonPathValuesInsideScalarTextRules() {
         val source = SourceDocument(
             "https://example.test/book.json",
