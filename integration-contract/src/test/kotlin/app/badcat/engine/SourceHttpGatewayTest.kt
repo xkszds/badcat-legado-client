@@ -246,7 +246,7 @@ class SourceHttpGatewayTest {
     }
 
     @Test
-    fun loginHeaderEligibilityUsesPostUrlOptionBaseForRelativeMUrl() {
+    fun loginHeaderEligibilityUsesInitialSourceBaseForRelativeMUrl() {
         val client = RecordingClient()
         val evaluator = object : LegadoEmbeddedScriptEvaluator {
             override suspend fun evaluate(script: String, key: String, page: Int): EngineResult<Any?> =
@@ -268,11 +268,11 @@ class SourceHttpGatewayTest {
         }
         assertIs<EngineResult.Success<SourceHttpResponse>>(result)
         assertEquals("https://cdn.other.test/final", requireNotNull(client.captured).url)
-        assertEquals(false, requireNotNull(client.captured).loginHeaderEligible)
+        assertEquals(true, requireNotNull(client.captured).loginHeaderEligible)
     }
 
     @Test
-    fun urlOptionJsUpdatesBaseUrlForFollowingBodyJs() {
+    fun urlOptionJsDoesNotUpdateBaseUrlForFollowingBodyJs() {
         val client = RecordingClient()
         val contexts = mutableListOf<Pair<String, String>>()
         val evaluator = object : LegadoEmbeddedScriptEvaluator {
@@ -306,11 +306,11 @@ class SourceHttpGatewayTest {
         assertEquals(
             listOf(
                 "rewrite" to "https://reader.example",
-                "body" to "https://cdn.other.test",
+                "body" to "https://reader.example",
             ),
             contexts,
         )
-        assertEquals("body:https://cdn.other.test", response.body)
+        assertEquals("body:https://reader.example", response.body)
     }
 
     @Test
