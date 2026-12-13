@@ -19,15 +19,15 @@ internal object LegadoElementIndex {
 
     /** Returns null when the expression is ordinary CSS, including attribute selectors. */
     fun parse(expression: String): ParsedRule? {
-        val rule = expression.trim()
+        val rule = expression.trim { it <= ' ' }
         if (rule.isEmpty()) return null
 
         if (rule.endsWith(']')) {
             val open = rule.lastIndexOf('[')
             if (open < 0) return null
-            val raw = rule.substring(open + 1, rule.length - 1).trim()
+            val raw = rule.substring(open + 1, rule.length - 1)
             val exclude = raw.startsWith('!')
-            val body = if (exclude) raw.drop(1).trim() else raw
+            val body = if (exclude) raw.drop(1) else raw
             val terms = parseTerms(body) ?: return null
             return ParsedRule(rule.substring(0, open).trim(), exclude, terms)
         }
@@ -37,7 +37,7 @@ internal object LegadoElementIndex {
         // and pseudo-classes remain intact.
         val delimiter = rule.indexOfLast { it == '.' || it == '!' }
         if (delimiter < 0) return null
-        val suffix = rule.substring(delimiter + 1).trim()
+        val suffix = rule.substring(delimiter + 1).replace(" ", "")
         val exclude = rule[delimiter] == '!'
         // Upstream ElementsSingle's legacy form uses ':' as a list separator,
         // not as a range operator: tag.div!0:1:2 excludes indexes 0, 1 and 2.
@@ -48,27 +48,28 @@ internal object LegadoElementIndex {
         }
         if (terms.isEmpty()) return null
         return ParsedRule(
-            selector = rule.substring(0, delimiter).trim(),
+            selector = rule.substring(0, delimiter).trim { it <= ' ' },
             exclude = exclude,
             terms = terms,
         )
     }
 
     private fun parseTerms(value: String): List<IndexTerm>? {
-        if (value.isBlank()) return null
-        val parts = value.split(',')
-        if (parts.any(String::isBlank)) return null
+        val compact = value.replace(" ", "")
+        if (compact.isEmpty()) return null
+        val parts = compact.split(',')
+        if (parts.any(String::isEmpty)) return null
         return parts.map { token ->
             val fields = token.trim().split(':')
             when (fields.size) {
-                1 -> IndexTerm.Single(fields[0].trim().toIntOrNull() ?: return null)
+                1 -> IndexTerm.Single(fields[0].toIntOrNull() ?: return null)
                 2, 3 -> {
-                    val start = fields[0].trim().takeIf(String::isNotEmpty)?.toIntOrNull()
-                        ?: if (fields[0].isBlank()) null else return null
-                    val end = fields[1].trim().takeIf(String::isNotEmpty)?.toIntOrNull()
-                        ?: if (fields[1].isBlank()) null else return null
+                    val start = fields[0].takeIf(String::isNotEmpty)?.toIntOrNull()
+                        ?: if (fields[0].isEmpty()) null else return null
+                    val end = fields[1].takeIf(String::isNotEmpty)?.toIntOrNull()
+                        ?: if (fields[1].isEmpty()) null else return null
                     val step = if (fields.size == 3) {
-                        fields[2].trim().toIntOrNull() ?: return null
+                        fields[2].toIntOrNull() ?: return null
                     } else 1
                     IndexTerm.Range(start, end, step)
                 }

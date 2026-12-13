@@ -33,6 +33,17 @@ class LegadoElementIndexTest {
     }
 
     @Test
+    fun indexSuffixWhitespaceMatchesUpstreamAsciiOnlyTrimming() {
+        assertNull(LegadoElementIndex.parse("li.item[1]\u00A0"))
+        assertNull(LegadoElementIndex.parse("li.item[0,\u00A02]"))
+        assertNull(LegadoElementIndex.parse("li.item.1\u00A0"))
+        assertNull(LegadoElementIndex.parse("li.item[0,\t2]"))
+
+        val asciiSpaces = LegadoElementIndex.parse("li.item[0, 2]")!!
+        assertEquals(listOf("a", "c"), LegadoElementIndex.apply(items, asciiSpaces))
+    }
+
+    @Test
     fun supportsReverseRangesAndOutOfRangeClamping() {
         val reverse = LegadoElementIndex.parse("li.item[4:1]")!!
         val clamped = LegadoElementIndex.parse("li.item[0:99]")!!
