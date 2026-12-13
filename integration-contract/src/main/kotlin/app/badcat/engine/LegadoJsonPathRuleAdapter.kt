@@ -177,13 +177,10 @@ object LegadoJsonPathRuleAdapter {
     }
 
     /** RuleAnalyzer chooses the earliest separator, then splits on that same separator. */
-    private fun split(expression: String, operators: List<String>): RuleExpressionParts {
-        val candidates = operators.mapNotNull { operator ->
-            val parts = RuleExpressionTokenizer.splitTopLevel(expression, operator, codeMode = true)
-            if (parts.size > 1) Triple(parts.first().length, operator, parts) else null
-        }
-        val first = candidates.minByOrNull { it.first }
-            ?: return RuleExpressionParts(null, listOf(expression.trim()))
-        return RuleExpressionParts(first.second, first.third)
-    }
+    private fun split(expression: String, operators: List<String>): RuleExpressionParts =
+        RuleExpressionTokenizer.splitByFirstTopLevelOperator(
+            expression,
+            delimiters = operators,
+            codeMode = true,
+        )
 }
