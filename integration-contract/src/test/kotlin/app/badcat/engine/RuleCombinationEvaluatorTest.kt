@@ -211,4 +211,22 @@ class RuleCombinationEvaluatorTest {
     }
 
 
+    @Test
+    fun singlePassEvaluatorKeepsMixedOperatorsInsideTheSelectedBranches() {
+        val visited = mutableListOf<String>()
+        val result = RuleCombinationEvaluator.evaluateSplitResult(
+            "first && second || third",
+        ) { branch ->
+            visited += branch
+            if (branch == "first ") EngineResult.Success(emptyList())
+            else EngineResult.Success(listOf(branch))
+        }
+
+        assertEquals(listOf("first ", " second || third"), visited)
+        assertEquals(
+            listOf(" second || third"),
+            assertIs<EngineResult.Success<List<String>>>(result).value,
+        )
+    }
+
 }
