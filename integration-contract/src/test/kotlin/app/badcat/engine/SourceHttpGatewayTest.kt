@@ -164,7 +164,7 @@ class SourceHttpGatewayTest {
         assertEquals(0, variableReads)
         assertEquals(0, variableWrites)
         assertEquals(
-            "https://reader.example/search?token=@get:%7Bsaved%7D",
+            "https://reader.example/search?token=@get:{saved}",
             requireNotNull(client.captured).url,
         )
     }
