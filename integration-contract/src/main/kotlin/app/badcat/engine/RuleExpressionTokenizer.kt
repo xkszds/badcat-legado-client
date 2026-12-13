@@ -79,7 +79,7 @@ object RuleExpressionTokenizer {
             require(groupEnd >= 0) { "Unclosed group in rule expression" }
             scanFrom = groupEnd + 1
         }
-        return RuleExpressionParts(null, listOf(expression.trim()))
+        return RuleExpressionParts(null, listOf(expression))
     }
 
     fun splitTopLevel(
@@ -101,7 +101,8 @@ object RuleExpressionTokenizer {
             return trimmed.startsWith("@regex:", ignoreCase = true) ||
                 (allowLeadingColonRegex && trimmed.startsWith(":"))
         }
-        var regexBranch = isRegexBranch(expression)
+        val sourceRuleRegex = isRegexBranch(expression)
+        var regexBranch = sourceRuleRegex
         var regexParentheses = 0
         var regexBrackets = 0
         var regexQuote: Char? = null
@@ -159,7 +160,8 @@ object RuleExpressionTokenizer {
                 require(groupEnd >= 0) { "Unclosed group in rule expression" }
                 index = groupEnd + 1
             } else {
-                parts += expression.substring(start, delimiterAt).trim()
+                val part = expression.substring(start, delimiterAt)
+                parts += if (sourceRuleRegex) part.trim() else part
                 index = delimiterAt + delimiter.length
                 start = index
                 regexBranch = isRegexBranch(expression.substring(start))
@@ -171,7 +173,8 @@ object RuleExpressionTokenizer {
             require(regexBrackets == 0) { "Unclosed regex character class in rule expression" }
         }
 
-        parts += expression.substring(start).trim()
+        val tail = expression.substring(start)
+        parts += if (sourceRuleRegex) tail.trim() else tail
         return parts
     }
     /**
