@@ -3554,3 +3554,8 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 1069：复核固定上游 `RuleAnalyzer.splitRule()`：顶层 `consumeToAny()` / `findToAny()` 不跳过反斜杠；只有进入 `[` / `(` selector group 后才调用 `chompBalanced()`，且普通 `{...}` 不属于 selector group。本地 tokenizer 此前顶层反斜杠跳过下一字符，并以 codeMode 花括号深度屏蔽分隔符。现仅在 selector group 内跳过转义，并移除普通花括号对顶层分隔符的屏蔽。新增顶层反斜杠与 codeMode 花括号内 `&&` 两项回归。生产 `1e7b6ffec90db3e873c62882765eeeda62836087`；测试 `a7bdea552ea934b888c0bf78a4481b3deaf466bc`；注释修正 `6259b84085b4cd85ac561c13e480943dd8c3d8f5`。
 
 以上均仅源代码和回归测试提交，所有提交消息含 `[skip ci]`；未运行 Gradle、测试、CI、APK 构建。第一层验证授权仅在第二阶段差异审计完成后使用，当前审计仍继续；第二层验收未获授权。
+
+
+## 2026-12-13 第二阶段 RuleAnalyzer selector balance 对齐（1070）
+
+固定上游 `RuleAnalyzer.splitRule()` 先查找 separator，再定位 `[` / `(` selector；只有 selector 位于 separator 之前才调用 `chompBalanced()`。因此无后续 separator 的残缺 selector 会直接作为原规则交给底层解析器，separator 之后的残缺 selector 也不会在当前分支被预先拒绝。`chompRuleBalanced()` 只平衡当前 selector 的 open/close；`chompCodeBalanced()` 追踪方括号深度，并仅在 square depth 为零时追踪当前 selector 的 otherDepth。本地 tokenizer 先前采用通用栈，交叉类型括号行为不同，且对尾部残缺 selector 提前失败。现采用 `findBalancedSelectorEnd()` 复刻两种上游扫描模式，并先比较 selector 与 separator 位置，实现 lazy balance。新增测试覆盖无 separator、separator 前后 malformed group、codeMode 与普通模式交叉括号行为。生产 `c19e519b90082d8df74d6e8e295cab687f276145`；lazy 修正 `ddb10bb2bb3e8b0ee35097b211389b9ca4f0d8c9`；测试 fixture `3a062f3206420092b97fb2d9e187a71ec1fb2fe4`。未运行 Gradle/测试/CI。
