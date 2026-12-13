@@ -651,11 +651,11 @@ class CssRuleEvaluatorTest {
     fun textNodesUseJsoupTextNormalizationBeforeAsciiTrimLikeUpstream() {
         val document = SourceDocument(
             url = "https://reader.example/",
-            listOf("alpha"),
+            body = "<div>\u00A0alpha\u00A0</div>",
         )
         val result = CssRuleEvaluator.evaluate(document, "div@textNodes")
         assertEquals(
-            listOf("\u00A0alpha\u00A0"),
+            listOf("alpha"),
             assertIs<EngineResult.Success<List<String>>>(result).value,
         )
     }
