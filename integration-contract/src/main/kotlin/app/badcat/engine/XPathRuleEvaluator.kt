@@ -162,18 +162,11 @@ object XPathRuleEvaluator {
     }
 
     /** AnalyzeByXPath.getString intentionally excludes the getStringList %% operator. */
-    private fun splitScalarGetStringExpression(expression: String): RuleExpressionParts {
-        val andParts = RuleExpressionTokenizer.splitTopLevel(expression, "&&")
-        val orParts = RuleExpressionTokenizer.splitTopLevel(expression, "||")
-        val andIndex = andParts.takeIf { it.size > 1 }?.first()?.length ?: Int.MAX_VALUE
-        val orIndex = orParts.takeIf { it.size > 1 }?.first()?.length ?: Int.MAX_VALUE
-        return when {
-            andIndex == Int.MAX_VALUE && orIndex == Int.MAX_VALUE ->
-                RuleExpressionParts(null, listOf(expression.trim()))
-            andIndex <= orIndex -> RuleExpressionParts("&&", andParts)
-            else -> RuleExpressionParts("||", orParts)
-        }
-    }
+    private fun splitScalarGetStringExpression(expression: String): RuleExpressionParts =
+        RuleExpressionTokenizer.splitByFirstTopLevelOperator(
+            expression,
+            delimiters = listOf("&&", "||"),
+        )
 
     /**
      * Compatibility adapter for existing string-only callers. It preserves
