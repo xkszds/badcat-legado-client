@@ -314,7 +314,12 @@ object CssRuleEvaluator {
                 // TOC item rules are evaluated against an isolated record fragment.
                 // A leading @name reads the current record element,
                 // rather than selecting a descendant element first.
-                doc.body().children().firstOrNull()?.let(::listOf).orEmpty()
+                val recordElement = (doc as? org.jsoup.nodes.Document)
+                    ?.body()
+                    ?.children()
+                    ?.firstOrNull()
+                    ?: doc
+                listOf(recordElement)
             } else if (allowChainedSelectors) {
                 selectLegadoStep(doc, selector)
             } else {
