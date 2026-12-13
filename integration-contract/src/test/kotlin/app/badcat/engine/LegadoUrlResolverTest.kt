@@ -246,6 +246,16 @@ class LegadoUrlResolverTest {
             assertEquals(null, resolved.timeoutMillis, options)
             assertEquals(emptyMap(), resolved.headers, options)
         }
+
+        // JSON-string headers use the separate MapDeserializerDoubleAsIntFix
+        // path, which preserves its non-finite numeric coercion behavior.
+        val encodedHeaders = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
+            LegadoUrlResolver.resolve(
+                "https://example.com/",
+                """search, {"headers":"{\\"X-Value\\":1e309}"}""",
+            ),
+        ).value
+        assertEquals("Infinity", encodedHeaders.headers["X-Value"])
     }
 
     @Test
