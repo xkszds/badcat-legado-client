@@ -253,8 +253,8 @@ class SourceHttpGatewayTest {
         }
         val result = kotlinx.coroutines.runBlocking {
             SourceHttpGateway(client, evaluator).execute(
-                source(),
-                "@js:'https://cdn.other.test/cover.jpg'",
+                source().copy(id = "https://reader.example/source"),
+                "https://reader.example/search<js>rewrite</js>",
             )
         }
         assertIs<EngineResult.Success<SourceHttpResponse>>(result)
