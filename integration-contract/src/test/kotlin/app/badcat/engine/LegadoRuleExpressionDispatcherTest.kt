@@ -3904,6 +3904,10 @@ class LegadoRuleExpressionDispatcherTest {
 
     @Test
     fun defaultSourceRuleScalarDoesNotRecursivelySplitMixedOperators() {
+        val document = SourceDocument(
+            "https://reader.example/search",
+            "<span>One</span><p>Two</p>",
+        )
         val result = LegadoRuleExpressionDispatcher.evaluateSourceRule(
             document,
             ".missing@text && span %% p@text",
@@ -3913,6 +3917,10 @@ class LegadoRuleExpressionDispatcherTest {
 
     @Test
     fun defaultSourceRuleCollectionDoesNotRecursivelySplitMixedOperators() {
+        val document = SourceDocument(
+            "https://reader.example/search",
+            "<span>One</span><p>Two</p>",
+        )
         val result = LegadoRuleExpressionDispatcher.evaluateSourceRuleElements(
             document,
             ".missing && span %% p",
@@ -3922,6 +3930,10 @@ class LegadoRuleExpressionDispatcherTest {
 
     @Test
     fun contextSourceRuleScalarDoesNotRecursivelySplitMixedOperators() {
+        val document = SourceDocument(
+            "https://reader.example/search",
+            "<span>One</span><p>Two</p>",
+        )
         val result = LegadoRuleExpressionDispatcher.evaluateSourceRuleString(
             document = document,
             sourceRule = ".missing@text && span %% p@text",
@@ -3933,6 +3945,10 @@ class LegadoRuleExpressionDispatcherTest {
 
     @Test
     fun genericCssScalarDoesNotRecursivelySplitMixedOperators() {
+        val document = SourceDocument(
+            "https://reader.example/search",
+            "<span>One</span><p>Two</p>",
+        )
         val result = LegadoRuleExpressionDispatcher.evaluate(
             document,
             ".missing@text && span %% p@text",
@@ -3942,6 +3958,10 @@ class LegadoRuleExpressionDispatcherTest {
 
     @Test
     fun genericCssCollectionDoesNotRecursivelySplitMixedOperators() {
+        val document = SourceDocument(
+            "https://reader.example/search",
+            "<span>One</span><p>Two</p>",
+        )
         val result = LegadoRuleExpressionDispatcher.evaluateElements(
             document,
             ".missing && span %% p",
