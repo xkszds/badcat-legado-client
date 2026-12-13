@@ -522,7 +522,7 @@ class LegadoRuleExpressionDispatcherTest {
         val scriptInputs = mutableListOf<Pair<String, Any?>>()
         val context = object : SourceRuleContext() {
             override fun evaluateNestedRule(rule: String, content: Any?): EngineResult<String> =
-                if (rule == "selector-rule") {
+                if (rule == "@CSS: selector-rule") {
                     nestedRuleInputs += rule to content
                     EngineResult.Success("urls")
                 } else {
@@ -546,7 +546,7 @@ class LegadoRuleExpressionDispatcherTest {
 
         val result = LegadoRuleExpressionDispatcher.evaluateSourceRuleUrls(
             document = document,
-            sourceRule = """@put:{"page":"page-rule"}<js>return {{selector-rule}}##/book/##/novel/</js><js>identity</js>""",
+            sourceRule = """@put:{"page":"page-rule"}<js>return {{@CSS: selector-rule}}##/book/##/novel/</js><js>identity</js>""",
             redirectUrl = URL("https://reader.example/search/page"),
             context = context,
         )
