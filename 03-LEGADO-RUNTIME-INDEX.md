@@ -18,6 +18,9 @@
 
 ## 历史记录
 
+- **1081（JSONPath getStringList / getList 内嵌规则语义回归）：** 固定上游 `AnalyzeByJSonPath.getStringList()` 在单一路径时先执行 `innerRule("{$.")`；若有成功替换，直接将替换后的规则文本作为单个字符串项返回，不再二次读取该路径。`getList()` 则直接 `ctx.read<List<Any>>(rule)`，不做 innerRule 插值，读取异常按上游返回空集合。当前 main 的 `evaluateSourceRuleFromPayload()` 与 `evaluateSourceRuleValuesFromPayload()` 已分别实现这两种语义，无需生产代码修改；新增回归锁定两者差异，防止未来把 getStringList 的插值误套到 getList。测试提交 `bed9ad43fd4eff042440bb77ae89a868c4cf1db0`。未运行 Gradle/测试/CI。
+- **1080（通用 collection dispatcher `||` 错误传播）：** 固定上游 CSS/XPath collection selector 在已执行分支发生解析异常时直接传播；只有正常空结果才继续 `||`。此前 `LegadoRuleExpressionDispatcher.evaluateCollectionBranches()` 使用 `evaluateNestedResult` 默认设置，可能吞掉 CSS/XPath Failure 并继续 fallback。现启用 `failOnOrBranchError=true`；selector-first Regex fallback 仍保留在单分支 callback 内，只有 callback 最终 Failure 才中断。新增 CSS invalid-first-branch 回归。生产提交 `82a2bb0f072f35eb3ef8c14df45ba73ffce2608c`；测试提交 `aa38751fa0f288174cf66214ebfb6707f087cd87`。未运行 Gradle/测试/CI。
+- **1079（SelectorLegadoRuleRuntime CSS/XPath fallback 错误传播）：** 固定上游 `AnalyzeByJSoup` / `AnalyzeByXPath` 对已执行 selector branch 的 parse exception 不做 fallback catch；`||` 只在前一 branch 正常返回空结果时继续。configured selector path 启用 `failOnOrBranchError=true`；JSONPath path-read errors 仍由 adapter 转为 `Success(emptyList())`，空结果 fallback 保留。生产提交 `6421267136f0e0465d90edade4c54473c386ff5b`；测试提交 `1e6bea32b82f6ff4a499a994b21c9b033ee0e418`。未运行测试/CI。
 - **1078（SelectorLegadoRuleRuntime CSS/XPath fallback 错误传播）：** 固定上游 `AnalyzeByJSoup` / `AnalyzeByXPath` 对已执行 selector branch 的 parse exception 不做 fallback catch；`||` 只在前一 branch 正常返回空结果时继续。此前 selector-only runtime 使用 `RuleCombinationEvaluator` 默认设置，可能把 CSS/XPath `Failure` 落入后续 branch。现 configured selector path 设置 `failOnOrBranchError=true`；JSONPath path-read errors 由 adapter 转成 `Success(emptyList())`，空结果 fallback 仍保留。测试修正：无效 CSS selector 的 fallback 应 Failure；普通空匹配的 fallback 仍 Success；union error 仍 Failure。生产提交 `6421267136f0e0465d90edade4c54473c386ff5b`；测试提交 `1e6bea32b82f6ff4a499a994b21c9b033ee0e418`。未运行测试/CI。
 
 - **1078（CSS scalar `||` 解析失败立即中断）：** 固定上游 AnalyzeByJSoup 的 CSS selector exception 不会被 fallback 吞掉；失败分支抛错后不会执行后续 `||` 分支。本地 Task 1075 虽最终返回首个 Failure，却先把失败转成空列表交给 `evaluateNested()`，因此仍会继续运行后续分支。现将 scalar CSS 路径改用 `evaluateNestedResult(failOnOrBranchError = true)`，让已执行分支失败立即传播并停止后续分支；collection CSS 路径此前已使用该 fail-fast 入口，无需重复修改。新增组合 evaluator 回归，记录分支访问序列只包含失败的首分支。生产提交 `05f9d0b709245e8534b7e320947b440a96782a39`；测试提交 `8795593670fd0c999789fd0003f4935ceaaa7531`。未运行 Gradle/测试/CI。
@@ -79,11 +82,11 @@
 
 - **1042（BaseSource 登录头同站门禁与 URL-option 覆盖顺序）：** 已实现原始 mUrl 同站判断、relative/baseUrl fallback、registrable-domain fail-open、source/default → login → URL-option 精确键名合并；跨站不自动带 saved login headers，显式 URL-option headers 保留；保留 1041 headerMapF bypass。新增模型/解析器/factory/session 桥接与回归源码；未运行测试，未验收。
 
-- 第三类登记范围：0601–1078，共 478 条。
+- 第三类登记范围：0601–1081，共 481 条。
 - 历史记录混合包含 Actions 运行、代码提交、测试和审计任务；纳入序号不是 Actions 次数，也不是通过数量。已取消的 Actions 运行不列入必读摘要。
 - 原四册逐条历史文件已删除，当前只保留简表；Git 历史仍保留删除前版本。
 
-## 当前最新登记：1078
+## 当前最新登记：1081
 
 - **1056（AnalyzeUrl POST body JSON/XML 识别边界）：** 固定上游 `String.isJson()` 仅检查 trim 后 `{...}` / `[...]` 首尾字符，不解析 JSON；`String.isXml()` 要求 trim 后同时以 `<` 开头、`>` 结尾。本地此前用 Gson 真解析 JSON，且 XML 只检查 startsWith(`<`)，会对 malformed-but-bracketed JSON 误做表单编码，并把未闭合 XML 误判为 XML。现按上游边界检查，新增 malformed JSON object/array、incomplete XML 与完整 XML 回归源码。生产提交 `83eb6f60`；测试提交 `a5bd660c`。未运行 Gradle/测试/CI，不能视为验证通过。
 
