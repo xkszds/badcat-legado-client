@@ -2,11 +2,11 @@
 
 > 本文件只负责第三类范围、当前状态和任务入口。历史 CI 的用途与简要范围见 [03-LEGADO-CI-SUMMARY.md](03-LEGADO-CI-SUMMARY.md)；不再维护逐条 CI 历史分册。
 
-## 1129 — Preserve XPath scalar null for non-element JXNode payloads (validation pending)
+## 1130 — Correct false-positive XPath null audit for non-element JXNode payloads
 
-- Pinned `AnalyzeByXPath.getString()` returns null when `getResult()` returns null. `JXNode.sel()` returns null when the current JXNode does not wrap an Element; the prior local `selectNodes(...).orEmpty()` erased that distinction and returned an empty string for a scalar stage.
-- Added a nullable selection helper for scalar evaluation only. Scalar `getString()` now preserves null; `getStringList()` continues mapping a null selection to an empty list, matching the upstream split contracts. Added a regression using a text-node JXNode as the next-stage payload and asserted both scalar and list results.
-- Source commit `2e9feb5`; test commit `b40d72e`. No Gradle/tests/CI/APK run; current-main first-layer validation remains pending.
+- Compared the complete pinned `AnalyzeByXPath.parse(Any)` call path: a non-element `JXNode` is converted with `toString()` and reparsed as a `JXDocument`; it is not retained as the active `JXNode` passed to `getResult()` / `JXNode.sel()`. The 1129 null assertion therefore described an unreachable state in the public evaluator path.
+- Reverted the nullable-selection production change and corrected the regression to assert upstream behavior: the stringified text payload produces an empty scalar result for `//p`, while the list result is empty. The element-backed JXNode native-context regression remains intact.
+- Revert commit `8ee3047`; corrected test commit `0ce038b`. No Gradle/tests/CI/APK run; first-layer validation remains pending.
 
 ## 1128 — Preserve Android Base64.DEFAULT padding positions (validation pending)
 
