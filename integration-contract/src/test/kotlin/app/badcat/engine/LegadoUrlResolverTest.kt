@@ -101,26 +101,44 @@ class LegadoUrlResolverTest {
     }
 
     @Test
-    fun parsesLegacySingleQuotedStaticPostOptionsUsedByPublicBookSources() {
-        val result = LegadoUrlResolver.resolve(
-            "https://69shuba.cx/",
-            "/modules/article/search.php,{'charset':'gbk','body':'searchkey=Douluo&searchtype=all','method':'POST'}",
-        )
-        val value = assertIs<EngineResult.Success<LegadoResolvedUrl>>(result).value
-        assertEquals("https://69shuba.cx/modules/article/search.php", value.url)
-        assertEquals("POST", value.method)
-        assertEquals("gbk", value.charset)
-        assertEquals("searchkey=Douluo&searchtype=all", value.body)
+    fun rejectsSingleQuotedUrlOptionsBecausePinnedGsonFallbackIsNotFullyLenient() {
+        val value = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
+            LegadoUrlResolver.resolve(
+                "https://example.com/",
+                """search, {'method':'POST','body':'q=cat'}""",
+            ),
+        ).value
+
+        assertEquals("GET", value.method)
+        assertEquals(null, value.body)
     }
 
     @Test
-    fun preservesBackslashEscapesInsideLegacySingleQuotedOptions() {
-        val result = LegadoUrlResolver.resolve(
-            "https://example.com/",
-            """search, {'method':'POST','body':'pattern=\d+'}""",
+    fun rejectsLenientOnlyUrlOptionSyntaxThatPinnedGsonDoesNotAccept() {
+        val malformedOptions = listOf(
+            """search, {"method":"POST" /* comment */}""",
+            """search, {method:"POST"}""",
         )
-        val value = assertIs<EngineResult.Success<LegadoResolvedUrl>>(result).value
-        assertEquals("pattern=\\d+", value.body)
+
+        malformedOptions.forEach { rule ->
+            val value = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
+                LegadoUrlResolver.resolve("https://example.com/", rule),
+            ).value
+            assertEquals("GET", value.method, rule)
+            assertEquals(null, value.body, rule)
+        }
+    }
+
+    @Test
+    fun retriesUrlOptionParsingWithPinnedLegacyStrictGsonAfterStrictFailure() {
+        val value = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
+            LegadoUrlResolver.resolve(
+                "https://example.com/",
+                """search, {"webView":TRUE}""",
+            ),
+        ).value
+
+        assertEquals(true, value.webView)
     }
 
     @Test

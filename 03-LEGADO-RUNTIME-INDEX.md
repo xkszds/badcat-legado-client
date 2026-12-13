@@ -18,6 +18,7 @@
 
 ## 历史记录
 
+- **1099（AnalyzeUrl URL-option Gson strictness）：** 固定上游先用 GSONStrict 解析 UrlOption，失败后用默认 GSON（LEGACY_STRICT）重试；本地 JsonParser.parseString() 是 LENIENT，额外接受注释、未加引号 key、单引号等上游拒绝的语法。现改为 STRICT → LEGACY_STRICT 两阶段 Gson，移除单引号预处理；新增 fallback 与拒绝非上游语法回归源码。未运行测试/CI。
 - **1098（@get/@put 上下文 owner 契约纠正）：** 固定上游 AnalyzeRule.get() 使用 extraParams → bookName/title 特殊值 → chapter → ruleData；put() 仅写 chapter 或 ruleData，无独立 source fallback。现纠正 LegadoSourceRuleContext KDoc，避免第三阶段 host 扩大作用域；未实现宿主、未运行测试/CI。
 - **1097（SourceRule @put 非规范 JSON 回退）：** 固定上游先以 GSONStrict 解析 Map<String, String>，失败后以宽松 GSON 重试；本地现实现 strict + LEGACY_STRICT 两阶段解析及 StringJsonDeserializer 等价转换，null 最终为空字符串。新增非规范 @put 回归源码；提交 2a210b07d8a6cb1e4cde47670550c3652237aae1；未运行 Gradle/测试/CI。
 - **1096（NativeObject JSONPath 空规则返回值）：** 固定上游 getString("") 返回 null、getStringList("") 返回空列表，均不执行 reader；本地 NativeObject JSON mode 现按 STRING / STRING_LIST 返回相应空值并跳过 callback。新增 scalar/list 空规则回归源码；未运行 Gradle/测试/CI。

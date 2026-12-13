@@ -3,7 +3,7 @@ package app.badcat.engine
 import com.google.gson.GsonBuilder
 import com.google.gson.JsonElement
 import com.google.gson.JsonObject
-import com.google.gson.JsonParser
+import com.google.gson.Strictness
 import java.util.LinkedHashMap
 import kotlin.math.ceil
 
@@ -17,6 +17,16 @@ import kotlin.math.ceil
  * Any script/template marker that reaches this layer is rejected rather than sent literally.
  */
 object LegadoUrlResolver {
+
+    // Pinned AnalyzeUrl tries GSONStrict first and then the app's default GSON
+    // (LEGACY_STRICT). JsonParser.parseString() is fully LENIENT in Gson 2.14
+    // and therefore accepts syntax that the upstream fallback rejects.
+    private val strictOptionsGson = GsonBuilder()
+        .setStrictness(Strictness.STRICT)
+        .create()
+    private val legacyOptionsGson = strictOptionsGson.newBuilder()
+        .setStrictness(Strictness.LEGACY_STRICT)
+        .create()
 
     fun resolve(
         baseUrl: String,
@@ -151,19 +161,14 @@ object LegadoUrlResolver {
     }
 
     private fun parseOptions(raw: String): JsonObject? {
-        val parsed = runCatching { JsonParser.parseString(raw) }.getOrNull()
-        val objectValue = if (parsed != null && parsed.isJsonObject) {
-            parsed.asJsonObject
-        } else {
-            // Many established Legado sources use the historical Python/JS-style
-            // single-quoted option dictionary: {'method':'POST','body':'q={{key}}'}.
-            // Convert only quoted-string delimiters, preserving escaped content.
-            val normalized = runCatching { normalizeSingleQuotedObject(raw) }.getOrNull()
-                ?: return null
-            runCatching {
-                JsonParser.parseString(normalized).takeIf { it.isJsonObject }?.asJsonObject
-            }.getOrNull()
-        } ?: return null
+        // Match AnalyzeUrl.analyzeUrl(): first strict GSON, then the application's
+        // default LEGACY_STRICT GSON. Do not use JsonParser.parseString(), which
+        // explicitly switches to fully LENIENT mode and accepts extra syntax.
+        val objectValue = runCatching {
+            strictOptionsGson.fromJson(raw, JsonObject::class.java)
+        }.getOrNull() ?: runCatching {
+            legacyOptionsGson.fromJson(raw, JsonObject::class.java)
+        }.getOrNull() ?: return null
 
         // UrlOption.serverID and webViewDelayTime are Long? fields. Gson rejects
         // the entire options object when either has an incompatible JSON type.
@@ -175,59 +180,6 @@ object LegadoUrlResolver {
             val value = options.get(name)
             value == null || value.isJsonNull || runCatching { longValue(value) }.isSuccess
         }
-
-    private fun normalizeSingleQuotedObject(raw: String): String {
-        val output = StringBuilder(raw.length + 8)
-        var inSingle = false
-        var inDouble = false
-        var escaped = false
-        raw.forEach { char ->
-            when {
-                inSingle && escaped -> {
-                    when (char) {
-                        '\\' -> output.append("\\\\")
-                        '\'' -> output.append('\'')
-                        '"' -> output.append("\\\"")
-                        else -> output.append("\\\\").append(char)
-                    }
-                    escaped = false
-                }
-                inSingle && char == '\\' -> escaped = true
-                inSingle && char == '\'' -> {
-                    output.append('"')
-                    inSingle = false
-                }
-                inSingle && char == '"' -> output.append("\\\"")
-                inSingle && char == '\n' -> output.append("\\n")
-                inSingle && char == '\r' -> output.append("\\r")
-                inSingle && char == '\t' -> output.append("\\t")
-                inSingle -> output.append(char)
-                inDouble && escaped -> {
-                    output.append(char)
-                    escaped = false
-                }
-                inDouble && char == '\\' -> {
-                    output.append(char)
-                    escaped = true
-                }
-                inDouble && char == '"' -> {
-                    output.append(char)
-                    inDouble = false
-                }
-                !inDouble && char == '\'' -> {
-                    output.append('"')
-                    inSingle = true
-                }
-                !inDouble && char == '"' -> {
-                    output.append(char)
-                    inDouble = true
-                }
-                else -> output.append(char)
-            }
-        }
-        require(!inSingle && !escaped) { "Unterminated single-quoted URL option string" }
-        return output.toString()
-    }
 
     private fun encodeQueryForUri(rule: String, charsetName: String?): String {
         // AnalyzeUrl splits at the first '?' and treats the entire remaining

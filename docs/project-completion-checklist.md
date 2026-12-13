@@ -12,6 +12,12 @@
 - 授权边界：不启动/取消 CI，不修改 workflow，不运行 Gradle/测试，不构建 APK，不使用服务器；原版 APK 与数据保持只读。文档/源码提交使用 `[skip ci]`。
 - 下一步：继续第二阶段固定上游 AnalyzeRule / AnalyzeUrl 的剩余确定性差异审计；不重复 1047–1084。第一层验证授权仅在上游差异审计完成后执行；第二层八大类验收仍需单独授权。
 
+## 2026-12-13 第二阶段 AnalyzeUrl URL-option Gson strictness（1099）
+
+固定上游 AnalyzeUrl.analyzeUrl() 先使用 GSONStrict 解析 UrlOption，失败后使用应用默认 GSON（LEGACY_STRICT）重试。Gson 2.14 的 JsonParser.parseString() 明确切换到 LENIENT，因此本地原实现会接受上游拒绝的注释、未加引号 key、单引号等语法；额外的单引号转换也扩大了接受范围。
+
+现将 URL-option 解析改为 STRICT → LEGACY_STRICT 两阶段 Gson，删除单引号专用预处理；新增严格失败后 legacy fallback、以及单引号/注释/未加引号 key 应被拒绝的回归源码。此修正收窄到固定上游的解析范围。未运行 Gradle/测试/CI；回归源码不代表通过。
+
 ## 2026-12-13 第二阶段 @get/@put 上下文 owner 契约纠正（1098）
 
 复核固定上游 AnalyzeRule.get()/put()：get() 先查 extraParams（存在的空字符串也直接返回），再按 owner 存在条件返回 bookName/title 特殊值，然后依次查 chapter 与 ruleData 的非空变量；put() 仅写 chapter（存在时）或 ruleData（否则），没有独立 book/source fallback。
