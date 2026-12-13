@@ -1362,6 +1362,59 @@ class SourceHttpGatewayTest {
     }
 
     @Test
+    fun requestSetupFailuresEnterTheUpstreamLimiterBeforeConstruction() = kotlinx.coroutines.runBlocking {
+        val calls = mutableListOf<String>()
+        val limiter = SourceRequestRateLimiter { sourceKey, rate ->
+            calls += "$sourceKey:$rate"
+        }
+        val gateway = SourceHttpGateway(RecordingClient(), requestRateLimiter = limiter)
+        val invalidHeaderSource = source().copy(
+            concurrentRate = "2/100",
+            header = """{"Bad Header":"value"}""",
+        )
+
+        assertIs<EngineResult.Failure>(gateway.execute(invalidHeaderSource, "/text-invalid-header"))
+        assertIs<EngineResult.Failure>(
+            gateway.execute(invalidHeaderSource, "/text-invalid-header-skip", skipRateLimit = true),
+        )
+        assertIs<EngineResult.Failure>(
+            gateway.execute(
+                invalidHeaderSource,
+                """/binary-invalid-header, {"type":"image"}""",
+                skipRateLimit = true,
+            ),
+        )
+        assertIs<EngineResult.Failure>(
+            gateway.execute(
+                source().copy(concurrentRate = "2/100"),
+                """data:image/png,not-base64, {"type":"image"}""",
+            ),
+        )
+        assertIs<EngineResult.Failure>(
+            gateway.execute(
+                source().copy(concurrentRate = "2/100"),
+                "data:image/png;base64,AAECAw==",
+            ),
+        )
+        assertIs<EngineResult.Success<SourceHttpResponse>>(
+            gateway.execute(
+                source().copy(concurrentRate = "2/100"),
+                """data:image/png;base64,AAECAw==, {"type":"image"}""",
+            ),
+        )
+
+        assertEquals(
+            listOf(
+                "fixture-source:2/100", // text request enters limiter before invalid header setup
+                "fixture-source:2/100", // type HTTP ignores skipRateLimit
+                "fixture-source:2/100", // non-matching type Data URI falls through to HTTP
+                "fixture-source:2/100", // type-null Data URI is still an ordinary text request
+            ),
+            calls,
+        )
+    }
+
+    @Test
     fun normalModeKeepsTypedTransportFailure() = kotlinx.coroutines.runBlocking {
         val failure = EngineResult.Failure(
             EngineErrorCode.NETWORK,
