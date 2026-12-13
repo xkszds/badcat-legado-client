@@ -164,7 +164,24 @@ object CssRuleEvaluator {
             forcedDefaultCss -> rawRule.dropWhile { it == '@' || it < '!' }
             else -> normalizeLegacyRootMarker(rawRule)
         }
-        if (rule.isEmpty()) return EngineResult.Success(emptyList())
+        if (rule.isEmpty()) {
+            return when {
+                rawRule.isEmpty() -> EngineResult.Success(emptyList())
+                forcedDefaultCss -> EngineResult.Success(root.children().toList())
+                explicitCss -> runCatching { root.select(rule).toList() }
+                    .fold(
+                        onSuccess = { EngineResult.Success(it) },
+                        onFailure = {
+                            EngineResult.Failure(
+                                EngineErrorCode.PARSE,
+                                "CSS collection selection failed: " + (it.message ?: it::class.java.simpleName),
+                                it,
+                            )
+                        },
+                    )
+                else -> EngineResult.Success(emptyList())
+            }
+        }
         return try {
             RuleCombinationEvaluator.evaluateNestedResult(
                 expression = rule,
