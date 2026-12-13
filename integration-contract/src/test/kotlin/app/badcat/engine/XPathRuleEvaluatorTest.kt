@@ -78,6 +78,16 @@ class XPathRuleEvaluatorTest {
     }
 
     @Test
+    fun sourceRuleXPathGetStringListReturnsEmptyForAnEmptyRule() {
+        assertEquals(
+            emptyList(),
+            assertIs<EngineResult.Success<List<String>>>(
+                XPathRuleEvaluator.evaluateSourceRuleListFromPayload(document.body, ""),
+            ).value,
+        )
+    }
+
+    @Test
     fun sourceRuleXPathFallbackDoesNotHideAnInvalidEarlierBranch() {
         val result = LegadoRuleExpressionDispatcher.evaluateSourceRuleXPathNodes(
             document,
