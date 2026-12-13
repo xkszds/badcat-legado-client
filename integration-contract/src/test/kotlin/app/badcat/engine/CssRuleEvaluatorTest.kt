@@ -1,5 +1,6 @@
 package app.badcat.engine
 
+import org.jsoup.Jsoup
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -724,6 +725,42 @@ class CssRuleEvaluatorTest {
         assertEquals(emptyList(), assertIs<EngineResult.Success<List<String>>>(trailingScalar).value)
         assertEquals(emptyList(), assertIs<EngineResult.Success<List<org.jsoup.nodes.Element>>>(consecutiveCollection).value)
         assertEquals(emptyList(), assertIs<EngineResult.Success<List<org.jsoup.nodes.Element>>>(trailingCollection).value)
+    }
+
+    @Test
+    fun sourceRuleEmptyElementsRuleReturnsElementDataButBlankInputReturnsEmptyList() {
+        val root = Jsoup.parseBodyFragment("<script>raw-data</script><p>Visible</p>").body()
+
+        assertEquals(
+            listOf("raw-data"),
+            assertIs<EngineResult.Success<List<String>>>(
+                CssRuleEvaluator.evaluateFromPayload(
+                    root,
+                    "@CSS:",
+                    sourceRuleSemantics = true,
+                ),
+            ).value,
+        )
+        assertEquals(
+            listOf("raw-data"),
+            assertIs<EngineResult.Success<List<String>>>(
+                CssRuleEvaluator.evaluateFromPayload(
+                    root,
+                    "@@",
+                    sourceRuleSemantics = true,
+                ),
+            ).value,
+        )
+        assertEquals(
+            emptyList(),
+            assertIs<EngineResult.Success<List<String>>>(
+                CssRuleEvaluator.evaluateFromPayload(
+                    root,
+                    "",
+                    sourceRuleSemantics = true,
+                ),
+            ).value,
+        )
     }
 
 }
