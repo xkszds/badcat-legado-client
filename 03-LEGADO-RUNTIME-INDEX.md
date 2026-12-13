@@ -2,6 +2,12 @@
 
 > 本文件只负责第三类范围、当前状态和任务入口。历史 CI 的用途与简要范围见 [03-LEGADO-CI-SUMMARY.md](03-LEGADO-CI-SUMMARY.md)；不再维护逐条 CI 历史分册。
 
+## 1128 — Preserve Android Base64.DEFAULT padding positions (validation pending)
+
+- Rechecked the Android Open Source Project Base64 decoder state machine. It processes the original input stream: '=' is valid only after two or three alphabet symbols in the current tuple; after padding, only non-alphabet bytes may be skipped. The previous local implementation filtered first and then counted '=' characters, losing their original positions and accepting malformed forms such as `Y=Q=` and `=YQ=`.
+- Replaced filter-then-count with a stateful scan that preserves the Android DEFAULT decoder's padding-position rules, then delegates decoded output to the JVM Base64 decoder. Added regressions for misplaced padding, data after terminal padding, incomplete padding, and ignored non-alphabet bytes after terminal padding.
+- Source commit `517ddec`; test commit `6c2946a`. No Gradle/tests/CI/APK run; current-main first-layer validation remains pending.
+
 ## 1127 — Correct AnalyzeUrl data URI predicate to the actual upstream call chain (validation pending)
 
 - Pinned `AnalyzeUrl.getByteArrayIfDataUri()` checks `urlNoQuery.startsWith("data:")` then uses `AppPattern.dataUriRegex.find()`. `StringExtensions.isDataUrl().matches()` is a separate helper and is not this execution path. Reverted the 1125 whole-input `matches()` change; `isBase64()` again checks `find(...) != null`. The real-LF regression now asserts upstream prefix capture. Source/test commits `1e2ead5` / `4dec659`, test-name clarification `93fb918`; no Gradle/tests/CI/APK run.
