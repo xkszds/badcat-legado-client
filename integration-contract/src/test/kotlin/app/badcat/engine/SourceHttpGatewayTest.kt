@@ -999,7 +999,7 @@ class SourceHttpGatewayTest {
 
 
     @Test
-    fun gatewayRateLimitsOnlyNormalTextHttpRequests() = kotlinx.coroutines.runBlocking {
+    fun gatewayMatchesTextAndBinarySourceRateLimitCallChains() = kotlinx.coroutines.runBlocking {
         val client = RecordingClient()
         val calls = mutableListOf<String>()
         val limiter = SourceRequestRateLimiter { sourceKey, rate ->
@@ -1014,8 +1014,8 @@ class SourceHttpGatewayTest {
         assertIs<EngineResult.Success<SourceHttpResponse>>(
             gateway.execute(limitedSource, "/text-skip", skipRateLimit = true),
         )
-        // AnalyzeUrl type responses return from getStrResponseAwait before the
-        // ordinary text limiter, regardless of the caller's skipRateLimit flag.
+        // Type bypasses getStrResponseAwait's limiter but its HTTP byte path
+        // calls getResponseAwait(), which acquires the limiter unconditionally.
         assertIs<EngineResult.Success<SourceHttpResponse>>(
             gateway.execute(
                 limitedSource,
@@ -1029,6 +1029,7 @@ class SourceHttpGatewayTest {
                 skipRateLimit = true,
             ),
         )
+        // Data URI bytes return before getResponseAwait and never reach HTTP limiter.
         assertIs<EngineResult.Success<SourceHttpResponse>>(
             gateway.execute(
                 limitedSource,
@@ -1036,7 +1037,10 @@ class SourceHttpGatewayTest {
             ),
         )
 
-        assertEquals(listOf("fixture-source:2/100"), calls)
+        assertEquals(
+            listOf("fixture-source:2/100", "fixture-source:2/100", "fixture-source:2/100"),
+            calls,
+        )
     }
 
     @Test
