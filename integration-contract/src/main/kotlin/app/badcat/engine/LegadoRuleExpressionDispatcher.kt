@@ -559,7 +559,7 @@ object LegadoRuleExpressionDispatcher {
                                         when (type) {
                                             SelectorRuleType.CSS -> when (val nodes = CssRuleEvaluator.evaluateElementNodesFromPayload(
                                                 current,
-                                                if (directCss || resolved.value.directCss) "@CSS: ${resolved.value.expression}" else resolved.value.expression,
+                                                if (directCss || resolved.value.directCss) "@CSS:${resolved.value.expression}" else resolved.value.expression,
                                             )) {
                                                 is EngineResult.Failure -> nodes
                                                 is EngineResult.Success -> EngineResult.Success(nodes.value.map { it as Any })
@@ -751,7 +751,7 @@ object LegadoRuleExpressionDispatcher {
             is EngineResult.Success -> when (resolved.value.type) {
                 SelectorRuleType.CSS -> when (val nodes = CssRuleEvaluator.evaluateElementNodesFromPayload(
                     originalContent,
-                    if (resolved.value.directCss) "@CSS: ${resolved.value.expression}" else resolved.value.expression,
+                    if (resolved.value.directCss) "@CSS:${resolved.value.expression}" else resolved.value.expression,
                 )) {
                     is EngineResult.Failure -> nodes
                     is EngineResult.Success -> EngineResult.Success(
@@ -814,7 +814,7 @@ object LegadoRuleExpressionDispatcher {
                     SelectorRuleType.CSS ->
                         CssRuleEvaluator.evaluateElements(
                             document,
-                            if (resolved.value.directCss) "@CSS: ${resolved.value.expression}" else resolved.value.expression,
+                            if (resolved.value.directCss) "@CSS:${resolved.value.expression}" else resolved.value.expression,
                         )
                     SelectorRuleType.XPATH ->
                         XPathRuleEvaluator.evaluateElements(document, resolved.value.expression)
@@ -885,7 +885,7 @@ object LegadoRuleExpressionDispatcher {
                         is EngineResult.Success -> when (resolved.value.type) {
                             SelectorRuleType.CSS -> CssRuleEvaluator.evaluateElements(
                                 document,
-                                if (resolved.value.directCss) "@CSS: ${resolved.value.expression}" else resolved.value.expression,
+                                if (resolved.value.directCss) "@CSS:${resolved.value.expression}" else resolved.value.expression,
                             )
                             SelectorRuleType.XPATH -> XPathRuleEvaluator.evaluateElements(document, resolved.value.expression)
                             SelectorRuleType.JSON_PATH -> JsonPathRuleEvaluator.evaluateSourceRuleElements(document, resolved.value.expression)
@@ -1081,7 +1081,7 @@ object LegadoRuleExpressionDispatcher {
             is EngineResult.Success -> when (resolved.value.type) {
                 SelectorRuleType.CSS -> CssRuleEvaluator.evaluateFromPayload(
                     payload = payload ?: document.body,
-                    expression = if (resolved.value.directCss) "@CSS: ${resolved.value.expression}" else resolved.value.expression,
+                    expression = if (resolved.value.directCss) "@CSS:${resolved.value.expression}" else resolved.value.expression,
                     baseUri = document.url,
                     resolveUrls = false,
                     sourceRuleSemantics = true,
@@ -1369,7 +1369,7 @@ object LegadoRuleExpressionDispatcher {
             is EngineResult.Success -> when (resolved.value.type) {
                 SelectorRuleType.CSS -> CssRuleEvaluator.evaluateFromPayload(
                     payload = payload ?: document.body,
-                    expression = if (resolved.value.directCss) "@CSS: ${resolved.value.expression}" else resolved.value.expression,
+                    expression = if (resolved.value.directCss) "@CSS:${resolved.value.expression}" else resolved.value.expression,
                     baseUri = document.url,
                     resolveUrls = false,
                     sourceRuleSemantics = true,
