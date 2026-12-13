@@ -363,8 +363,12 @@ object JsonPathRuleEvaluator {
                 output.append(nested)
                 startX = close + 1
                 found = true
+                cursor = close + 1
+            } else {
+                // Upstream innerRule advances past the closing brace and then
+                // skips one marker-length before searching for the next token.
+                cursor = close + 1 + marker.length
             }
-            cursor = close + 1
         }
         return if (found) {
             output.append(expression.substring(startX))
