@@ -448,7 +448,7 @@ object LegadoUrlResolver {
         .disableHtmlEscaping()
         .create()
 
-    private val PAGE_TOKEN = Regex("<([^<>]*)>")
+    private val PAGE_TOKEN = Regex("<(.*?)>")
     private val OPTION_SEPARATOR = Regex("\\s*,\\s*(?=\\{)")
 }
 
