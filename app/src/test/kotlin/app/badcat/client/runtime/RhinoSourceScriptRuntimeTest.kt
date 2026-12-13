@@ -44,8 +44,8 @@ class RhinoSourceScriptRuntimeTest {
 
         val nullBindings = runtime.evaluateAnalyzeUrl(
             source = source,
-            script = "page === null && result === null",
-            key = "keyword",
+            script = "key === null && page === null && result === null",
+            key = null,
             page = null,
             result = null,
             baseUrl = source.baseUrl,
@@ -54,7 +54,7 @@ class RhinoSourceScriptRuntimeTest {
         assertEquals("true", (nullBindings as EngineResult.Success).value)
 
         val adapterBindings = RhinoEmbeddedUrlScriptEvaluator(source, runtime)
-            .evaluate("page === null && result === null", "keyword", null)
+            .evaluate("key === null && page === null && result === null", null, null)
         assertTrue("Expected adapter to retain null bindings, got $adapterBindings", adapterBindings is EngineResult.Success)
         assertEquals("true", (adapterBindings as EngineResult.Success).value)
 
@@ -1886,7 +1886,7 @@ text + re.test('aa}}')"""
         val writes = mutableListOf<Pair<String, String>>()
         val store = object : SourceScriptFileCacheStore {
             override fun get(sourceId: String, key: String): String? = values[sourceId to key]
-            override fun put(sourceId: String, key: String, value: String) {
+            override fun put(sourceId: String, key: String?, value: String) {
                 writes += sourceId to key
                 values[sourceId to key] = value
             }
