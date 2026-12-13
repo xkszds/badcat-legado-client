@@ -83,6 +83,19 @@ class RuleExpressionTokenizerTest {
     }
 
     @Test
+    fun codeModeRejectsUnclosedSelectorGroupsLikePinnedRuleAnalyzer() {
+        assertFailsWith<IllegalArgumentException> {
+            RuleExpressionTokenizer.splitTopLevel("$.items[?(@.name == 'Alpha')", "&&", codeMode = true)
+        }
+        assertFailsWith<IllegalArgumentException> {
+            RuleExpressionTokenizer.splitTopLevel("$.items[0", "&&", codeMode = true)
+        }
+        assertFailsWith<IllegalArgumentException> {
+            RuleExpressionTokenizer.splitTopLevel("$.items[0].name && $.other", "&&", codeMode = true)
+        }
+    }
+
+    @Test
     fun rejectsMalformedGroupsAndUnknownDelimiter() {
         assertFailsWith<IllegalArgumentException> {
             RuleExpressionTokenizer.splitTopLevel("a[foo && b", "&&")
