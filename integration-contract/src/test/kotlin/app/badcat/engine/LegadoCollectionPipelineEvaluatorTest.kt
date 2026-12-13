@@ -801,7 +801,9 @@ class LegadoCollectionPipelineEvaluatorTest {
             context,
         )
 
-        assertSame(raw, callbackContent)
+        val selected = assertIs<org.jsoup.select.Elements>(callbackContent)
+        assertTrue(selected.isEmpty())
+        assertNotSame(raw, callbackContent)
         assertEquals(0, propertyLookups)
         assertEquals(listOf("kept"), assertIs<EngineResult.Success<List<Any>>>(result).value)
     }
