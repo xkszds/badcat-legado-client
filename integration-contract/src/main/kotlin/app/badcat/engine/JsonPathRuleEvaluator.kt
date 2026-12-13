@@ -60,7 +60,13 @@ object JsonPathRuleEvaluator {
                 if (path.isEmpty()) {
                     EngineResult.Success(emptyList())
                 } else {
-                    LegadoJsonPathResultAdapter.getList(context, path)
+                    when (val embedded = interpolateEmbeddedRules(payload, path)) {
+                        is EngineResult.Failure -> embedded
+                        is EngineResult.Success -> LegadoJsonPathResultAdapter.getList(
+                            context,
+                            embedded.value ?: path,
+                        )
+                    }
                 }
             }
         } catch (error: Exception) {
@@ -90,48 +96,16 @@ object JsonPathRuleEvaluator {
         if (directRule.isEmpty()) {
             return EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "JSONPath collection rule is blank")
         }
-        if (directRule.startsWith("$") && isSingleJsonPath(directRule)) {
-            return evaluateCollectionPath(document, directRule)
-        }
-        return try {
-            when (val combined = RuleCombinationEvaluator.evaluateNestedResult<Any?>(directRule, codeMode = true) { branch ->
-                // Do not consume @Json: again inside a combination branch.
-                val rule = branch.trim()
-                if (rule.isEmpty()) {
-                    EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "JSONPath collection rule is blank")
-                } else {
-                    try {
-                        val selected = JsonPath.parse(document.body).read<Any?>(rule)
-                        val values = when (selected) {
-                            is Iterable<*> -> selected.toList()
-                            is Array<*> -> selected.toList()
-                            else -> return@evaluateNestedResult EngineResult.Failure(
-                                EngineErrorCode.UNSUPPORTED_RULE,
-                                "JSONPath collection rule must select a list: $rule",
-                            )
-                        }
-                        EngineResult.Success(values)
-                    } catch (_: com.jayway.jsonpath.PathNotFoundException) {
-                        EngineResult.Success(emptyList())
-                    } catch (error: Exception) {
-                        EngineResult.Failure(
-                            EngineErrorCode.PARSE,
-                            "JSONPath collection evaluation failed: ${error.message ?: error::class.java.simpleName}",
-                            error,
-                        )
-                    }
-                }
-            }) {
-                is EngineResult.Failure -> combined
-                is EngineResult.Success -> EngineResult.Success(
-                    combined.value.map(::collectionValueToString),
-                )
-            }
-        } catch (error: Exception) {
-            EngineResult.Failure(
-                EngineErrorCode.PARSE,
-                "JSONPath collection evaluation failed: ${error.message ?: error::class.java.simpleName}",
-                error,
+        return when (
+            val values = evaluateValuesFromPayloadInternal(
+                document.body,
+                directRule,
+                allowRulePrefix = false,
+            )
+        ) {
+            is EngineResult.Failure -> values
+            is EngineResult.Success -> EngineResult.Success(
+                values.value.map(::collectionValueToString),
             )
         }
     }
