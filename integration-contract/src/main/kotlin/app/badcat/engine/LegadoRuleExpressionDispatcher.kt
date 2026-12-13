@@ -1251,13 +1251,12 @@ object LegadoRuleExpressionDispatcher {
         // JSoup/CSS mode and is removed before selector evaluation.
         if (raw.startsWith("@@")) {
             val body = raw.substring(2).trim()
-            if (body.isEmpty()) {
-                return EngineResult.Failure(
-                    EngineErrorCode.UNSUPPORTED_RULE,
-                    "Legado forced-CSS expression is blank",
-                )
-            }
-            return EngineResult.Success(ResolvedLegadoRuleExpression(SelectorRuleType.CSS, body))
+            return EngineResult.Success(
+                ResolvedLegadoRuleExpression(
+                    SelectorRuleType.CSS,
+                    if (body.isEmpty()) raw else body,
+                ),
+            )
         }
         val prefixes = listOf(
             "@css:" to SelectorRuleType.CSS,
@@ -1268,12 +1267,6 @@ object LegadoRuleExpressionDispatcher {
         val prefix = prefixes.firstOrNull { raw.startsWith(it.first, ignoreCase = true) }
         if (prefix != null) {
             val body = raw.substring(prefix.first.length).trim()
-            if (body.isEmpty()) {
-                return EngineResult.Failure(
-                    EngineErrorCode.UNSUPPORTED_RULE,
-                    "Legado ${prefix.second.name.lowercase()} expression is blank",
-                )
-            }
             return EngineResult.Success(
                 ResolvedLegadoRuleExpression(
                     type = prefix.second,
@@ -1306,7 +1299,7 @@ object LegadoRuleExpressionDispatcher {
         val legacyCss = raw.startsWith("@") && !raw.startsWith("@@")
         val normalized = if (legacyCss) raw.substring(1).trim() else raw
         if (normalized.isBlank()) {
-            return EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "Legado CSS selector is blank")
+            return EngineResult.Success(ResolvedLegadoRuleExpression(SelectorRuleType.CSS, raw))
         }
         val inferred = when {
             normalized.startsWith("$") -> SelectorRuleType.JSON_PATH
