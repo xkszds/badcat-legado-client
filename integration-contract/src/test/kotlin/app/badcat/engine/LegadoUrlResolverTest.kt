@@ -230,6 +230,27 @@ class LegadoUrlResolverTest {
     }
 
     @Test
+    fun longOptionFieldsMatchPinnedGsonNextLongCoercion() {
+        val overflowBoundary = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
+            LegadoUrlResolver.resolve(
+                "https://example.com/",
+                """/search, {"serverID":9223372036854775808,"webViewDelayTime":"7.0"}""",
+            ),
+        ).value
+        assertEquals(Long.MAX_VALUE, overflowBoundary.serverId)
+        assertEquals(7L, overflowBoundary.webViewDelayTimeMillis)
+
+        val invalidFraction = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
+            LegadoUrlResolver.resolve(
+                "https://example.com/",
+                """/search, {"method":"POST","serverID":1.5}""",
+            ),
+        ).value
+        assertEquals("GET", invalidFraction.method)
+        assertEquals(null, invalidFraction.serverId)
+    }
+
+    @Test
     fun retryCountMatchesPinnedUpstreamIntegerAndTransportClampSemantics() {
         val cases = listOf(
             """{"retry":6}""" to 6,

@@ -380,7 +380,17 @@ object LegadoUrlResolver {
             value.isJsonPrimitive &&
                 (value.asJsonPrimitive.isNumber || value.asJsonPrimitive.isString),
         ) { "URL option long fields must be numeric or numeric strings" }
-        return value.asString.trim().toBigDecimal().longValueExact()
+        val raw = value.asString.trim()
+        return raw.toLongOrNull() ?: run {
+            // Gson JsonReader.nextLong() falls back to Double.parseDouble and
+            // accepts values whose cast back to Long compares exactly.
+            val doubleValue = raw.toDouble()
+            val longValue = doubleValue.toLong()
+            require(doubleValue == longValue.toDouble()) {
+                "URL option long value is not an exact Long"
+            }
+            longValue
+        }
     }
 
     /** Mirrors the pinned AnalyzeUrlNetworkOptions timeout parser. */
