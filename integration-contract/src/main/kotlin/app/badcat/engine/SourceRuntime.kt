@@ -185,6 +185,40 @@ interface SourceScriptRuntime {
     ): EngineResult<String>
 
     /**
+     * Evaluate an AnalyzeUrl script with its original nullable page/result bindings.
+     * Hosts that cannot represent JavaScript null must fail closed instead of
+     * silently converting null to page 1, the string "null", or undefined.
+     */
+    suspend fun evaluateAnalyzeUrl(
+        source: BookSource,
+        script: String,
+        key: String,
+        page: Int?,
+        result: String?,
+        baseUrl: String,
+    ): EngineResult<String> {
+        if (page == null || result == null) {
+            return EngineResult.Failure(
+                EngineErrorCode.UNSUPPORTED_RULE,
+                "This source script host cannot preserve nullable AnalyzeUrl bindings",
+            )
+        }
+        return evaluate(
+            source,
+            script,
+            mapOf(
+                "key" to key,
+                "page" to page.toString(),
+                "result" to result,
+                "baseUrl" to baseUrl,
+                "sourceUrl" to source.id,
+                "sourceId" to source.id,
+                "sourceName" to source.name,
+            ),
+        )
+    }
+
+    /**
      * Apply the pinned Legado TOC formatJs contract to a chapter.
      *
      * The chapter is exposed to JavaScript as a bounded JSON-backed plain object,
