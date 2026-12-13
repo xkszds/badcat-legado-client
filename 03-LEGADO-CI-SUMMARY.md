@@ -12,7 +12,7 @@
 
 - 第三类登记至 **1139**
 - 第一阶段已由专用 Stage 1 Run #32 attempt 2 正式验收：Actions ID `48662230003`；集成契约 524/524、Room JVM 15/15、Android Room Instrumentation 65/65，均 0 failures/errors/skipped。
-- 第二阶段静态差异审计与当前已知测试夹具修订登记至 1139；#463 与 #5970 在测试编译阶段失败（两处 Pair 泛型推断），未执行测试；最小修正已准备。上一轮 #462 有 25/1153 项失败，1136 回归通过。
+- 第二阶段静态差异审计与当前已知测试夹具修订登记至 1139；#464/#5971 因测试文件中两处 String list 断言类型错误而未进入测试执行；已纠正并重跑。最近一次完整测试仍为 #462 的 25/1153 项失败。
 - 1055 的非预期自动工作流结果：Stage 1 Run #445（Actions ID `49053933174`）与 #451（`49053995665`）均在 integration contract tests 步骤失败；Android debug Run #5966（`49054101896`）在 contract unit tests 步骤失败，APK assemble 被跳过。均不是获授权验证，不能视为通过；没有手动启动/取消。后续提交必须使用 `[skip ci]`。
 - **未验证的编译风险：** Run #345（Actions ID `48975885014`）曾因 dispatcher 重复声明失败；7aa3201 清理重复 helper，3fd67f2 修正 DEFAULT/XPATH/JSON 分支代码块边界，但没有后续编译证据。
 - 1115 在 Run #459 的旧基线上完成失败分类、部分源码修正和测试预期更正；没有在当前 main 运行 Gradle/单元测试、没有 dispatch/cancel CI、没有修改 workflow、没有构建 APK、没有使用服务器。提交使用 `[skip ci]`；原版 APK 和原版数据保持只读。

@@ -21,7 +21,7 @@
 - main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取；不在长期清单里硬编码 SHA，避免清单提交后立刻过期。
 - 固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。不得静默升级。
 - 第三类最新登记：1139；登记范围 0601–1139，共 539 条，剩余 0 条。
-- 当前 HEAD `72afb859` 的 Stage 1 Run #463（Actions ID `49174113624`）与 Android debug #5970（Actions ID `49174113611`）在 `compileTestKotlin` 阶段因两处 `jsCalls` 期望列表泛型推断失败，测试未执行；现显式声明 `Pair<String, Any?>` 并准备重跑。上一轮 #462 为 25/1153 项失败；1136 两项空 XPath 回归通过。
+- 当前 HEAD `afaa0d43` 的 Stage 1 Run #464（Actions ID `49174400006`）与 Android debug #5971（Actions ID `49174400014`）仍在 `compileTestKotlin` 阶段失败：上一轮把 Pair 期望类型错误地应用到另一个 `MutableList<String>` 测试，现改回 `emptyList<String>()`。测试尚未执行；上一轮 #462 的 25/1153 失败仍是最近一次完整测试结果。
 - 1105–1113 的历史修复与审计仍以总清单及第三类索引为准；Run #456 是旧 HEAD 的历史失败报告，不代表当前 HEAD 测试结论。
 - 当前源码恢复状态（2026-12-13）：Run #345 曾暴露 `LegadoRuleExpressionDispatcher.kt` 重复 helper/分支边界编译问题；提交 7aa3201 清理重复声明，3fd67f2 修正 DEFAULT/XPATH/JSON 分支代码块边界。均为 source-only 修复，尚无后续编译验证，不能称编译通过。
 - 第一阶段——官方上游模型与无损序列化：已完成正式验收（Run #32 attempt 2；集成契约 524/524、Room JVM 15/15、Android Room Instrumentation 65/65，均 0 failures/errors/skipped）。当前为第 2 阶段 AnalyzeRule / AnalyzeUrl；0921–1113 的实现、上游对照与历史差异按总清单/第三类索引追踪。第二阶段回归源码尚未在当前 HEAD 运行，不得视为通过；生产 Rhino/WebView/BaseSource 完整宿主 ABI 仍延后至第三阶段。

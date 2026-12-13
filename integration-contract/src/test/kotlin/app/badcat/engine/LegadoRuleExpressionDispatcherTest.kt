@@ -3216,7 +3216,7 @@ class LegadoRuleExpressionDispatcherTest {
             jsContext,
         )
         assertEquals("new", assertIs<EngineResult.Success<String>>(js).value)
-        assertEquals(emptyList<Pair<String, Any?>>(), jsCalls)
+        assertEquals(emptyList<String>(), jsCalls)
 
         val webContext = object : SourceRuleContext() {
             override fun getVariable(name: String) = ""
@@ -3237,7 +3237,7 @@ class LegadoRuleExpressionDispatcherTest {
             webContext,
         )
         assertEquals("new", assertIs<EngineResult.Success<String>>(web).value)
-        assertEquals(emptyList(), webCalls)
+        assertEquals(emptyList<String>(), webCalls)
 
         val regexContext = object : SourceRuleContext() {
             override val sourceRuleParserSession = LegadoSourceRuleParser.Session(initialIsRegex = true)
@@ -3255,7 +3255,7 @@ class LegadoRuleExpressionDispatcherTest {
             regexContext,
         )
         assertEquals("new", assertIs<EngineResult.Success<String>>(regex).value)
-        assertEquals(emptyList<Pair<String, Any?>>(), jsCalls)
+        assertEquals(emptyList<String>(), jsCalls)
     }
 
     @Test
