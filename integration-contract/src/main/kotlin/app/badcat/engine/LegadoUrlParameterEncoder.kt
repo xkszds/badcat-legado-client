@@ -73,16 +73,24 @@ object LegadoUrlParameterEncoder {
         if (!contentType.isNullOrEmpty() && payload.isBlank()) {
             return PreparedRequest(url, "")
         }
-        if (!contentType.isNullOrEmpty() || isJson(payload) || payload.trimStart().startsWith("<")) {
+        if (!contentType.isNullOrEmpty() || isJson(payload) || isXml(payload)) {
             return PreparedRequest(url, payload)
         }
         return PreparedRequest(url, encodeForm(payload, charsetName))
     }
 
+    // Pinned Legado String.isJson() is a shape check, not a JSON parse:
+    // any trimmed {...} or [...] body bypasses AnalyzeUrl form encoding.
     private fun isJson(value: String): Boolean {
         val trimmed = value.trim()
-        if (!trimmed.startsWith("{") && !trimmed.startsWith("[")) return false
-        return runCatching { com.google.gson.JsonParser.parseString(trimmed) }.isSuccess
+        return (trimmed.startsWith("{") && trimmed.endsWith("}")) ||
+            (trimmed.startsWith("[") && trimmed.endsWith("]"))
+    }
+
+    // Pinned Legado String.isXml() requires both boundary characters.
+    private fun isXml(value: String): Boolean {
+        val trimmed = value.trim()
+        return trimmed.startsWith("<") && trimmed.endsWith(">")
     }
 
     /** Legacy EncoderUtils.escape, operating on UTF-16 code units like the upstream Kotlin loop. */
