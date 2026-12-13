@@ -20,7 +20,7 @@
 
 ## 最新登记（1103）
 
-- **1103（WebJS JSON 解码上游 Gson 语义）：** 对齐 getElements 的 LEGACY_STRICT 与 null-entry 整体失败、getElement Map 数值 adapter、getStringList StringJsonDeserializer；新增回归源码，未运行测试/CI。
+- **1103（WebJS JSON 解码上游 Gson 语义）：** 对齐 getElements 的 LEGACY_STRICT 与 null-entry 整体失败、getElement Map 数值 adapter/LinkedTreeMap identity、getStringList StringJsonDeserializer；新增回归源码，未运行测试/CI。
 
 ## 最新登记（1102）
 

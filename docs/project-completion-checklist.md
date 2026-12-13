@@ -16,7 +16,7 @@
 
 固定上游 AnalyzeRule：
 - getElements 对 WebJS 结果调用 GSON.fromJsonArray<Map<String, Any?>>()；该 helper 使用默认 GSON（LEGACY_STRICT），任何 null 数组项都会使整个解析失败并返回 null，最终 collection 为空，不会保留其余非 null 项继续运行。
-- getElement 调用 GSON.fromJsonObject<Map<String, Any?>>()，使用带 MapDeserializerDoubleAsIntFix 的参数化 Map adapter；整数型小数（例如 1.0）按上游特殊规则转成 Long。
+- getElement 调用 GSON.fromJsonObject<Map<String, Any?>>()，使用带 MapDeserializerDoubleAsIntFix 的参数化 Map adapter；整数型小数（例如 1.0）按上游特殊规则转成 Long，并返回 Gson LinkedTreeMap，保留后续 AnalyzeRule fast-path 所依赖的运行时类型。
 - getStringList 调用 GSON.fromJsonArray<String>()；StringJsonDeserializer 将 primitive 转成字符串、object/array 转成紧凑 JSON 文本；null 数组项或不合法 JSON 使解析失败，回退原始 WebJS 字符串。
 
 此前本地 WebJS 解码使用 JsonParser.parseString()（fully LENIENT），集合路径保留 null 项后再过滤，Map 数值默认 Double，String 数组对 object/array 直接拒绝。现增加共享固定上游 Gson 兼容解码器，分别用于三个入口；新增 null-entry、fully-lenient-only JSON、Map 数值类型及 StringJsonDeserializer 回归源码。另纠正 collection pipeline 注释：getElements 不调用 makeUpRule，但 getElement 会调用。

@@ -38,7 +38,7 @@
 
 ## 当前实施状态
 
-- **1103（WebJS JSON 解码对齐上游 Gson）：** getElements 的 WebJS 数组解析改为固定上游 GSON 的 LEGACY_STRICT 语法与 null-entry 整体失败语义；getElement 使用上游 Map number/string adapter；getStringList 使用上游 StringJsonDeserializer（对象/数组值转紧凑 JSON，null 项导致整数组失败并回退原字符串）。修正集合 null 项和整数数值回归源码；更正 getElements 不调用 makeUpRule 的注释（getElement 会调用）。未运行 Gradle/测试/CI。
+- **1103（WebJS JSON 解码对齐上游 Gson）：** getElements 的 WebJS 数组解析改为固定上游 GSON 的 LEGACY_STRICT 语法与 null-entry 整体失败语义；getElement 使用上游 MapDeserializerDoubleAsIntFix 数值转换并保留 LinkedTreeMap 类型身份；getStringList 使用上游 StringJsonDeserializer（对象/数组值转紧凑 JSON，null 项导致整数组失败并回退原字符串）。修正集合 null 项和整数数值回归源码；更正 getElements 不调用 makeUpRule 的注释（getElement 会调用）。未运行 Gradle/测试/CI。
 - **1102（AnalyzeUrl headers JSON-string strictness）：** 固定上游 `UrlOption.getHeaderMap()` 对字符串形式的 headers 使用默认 GSON（LEGACY_STRICT）；本地此前使用 `JsonParser.parseString()`，会 fully LENIENT 接受注释、单引号和未加引号 key。现改为 LEGACY_STRICT Gson tree parse，并保留 MapDeserializerDoubleAsIntFix 等价数值转换；直接 JSON object 的 LONG_OR_DOUBLE 路径不变。新增合法字符串 map 与三类非上游语法拒绝回归源码。未运行 Gradle/测试/CI。
 - **1100（纠正 1097 的 LEGACY_STRICT 回归预期）：** 固定上游 GSON 默认 LEGACY_STRICT 只允许有限旧格式例外，不等同 fully LENIENT；1097 原测试使用未加引号 key 和单引号字符串，实际上上游与当前 parser 都应拒绝。现将回归改为严格失败后由 LEGACY_STRICT 接受大写 TRUE，并新增拒绝 fully-lenient-only @put 语法测试；生产解析实现不变。未运行 Gradle/测试/CI。
 - **1099（AnalyzeUrl URL-option Gson strictness）：** 固定上游先以 GSONStrict 解析 UrlOption，失败后以默认 GSON（LEGACY_STRICT）重试；本地 JsonParser.parseString() 会强制 LENIENT，且额外接受注释、未加引号 key、单引号等上游拒绝的语法。现改为 STRICT → LEGACY_STRICT 两阶段 Gson，移除额外单引号预处理；新增严格失败后 LEGACY_STRICT 成功、以及单引号/注释/未加引号 key 被拒绝的回归源码。已提交代码与测试源码；未运行 Gradle/测试/CI。

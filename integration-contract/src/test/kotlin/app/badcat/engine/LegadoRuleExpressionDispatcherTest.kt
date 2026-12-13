@@ -1227,7 +1227,9 @@ class LegadoRuleExpressionDispatcherTest {
             "@webjs:fetchBook",
             context,
         )
-        assertEquals(1L, assertIs<Map<*, *>>(assertIs<EngineResult.Success<Any?>>(parsed).value)["rank"])
+        val parsedMap = assertIs<Map<*, *>>(assertIs<EngineResult.Success<Any?>>(parsed).value)
+        assertEquals(1L, parsedMap["rank"])
+        assertEquals("com.google.gson.internal.LinkedTreeMap", parsedMap.javaClass.name)
 
         context.response = "{'rank':1}"
         val invalidLegacyJson = LegadoRuleExpressionDispatcher.evaluateSourceRuleElement(

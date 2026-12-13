@@ -4,6 +4,7 @@ import com.google.gson.Gson
 import com.google.gson.GsonBuilder
 import com.google.gson.JsonDeserializer
 import com.google.gson.JsonElement
+import com.google.gson.internal.LinkedTreeMap
 import com.google.gson.Strictness
 import com.google.gson.reflect.TypeToken
 import java.lang.reflect.Type
@@ -79,7 +80,7 @@ internal object LegadoGsonCompatibility {
     private fun readMapValue(json: JsonElement): Any? = when {
         json.isJsonNull -> null
         json.isJsonArray -> json.asJsonArray.map(::readMapValue)
-        json.isJsonObject -> linkedMapOf<String, Any?>().apply {
+        json.isJsonObject -> LinkedTreeMap<String, Any?>().apply {
             json.asJsonObject.entrySet().forEach { (key, value) ->
                 put(key, readMapValue(value))
             }

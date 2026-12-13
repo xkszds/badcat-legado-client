@@ -106,7 +106,7 @@ interface LegadoSourceRuleContext {
             is EngineResult.Success -> {
                 // Upstream getElements uses GSON.fromJsonArray<Map<String, Any?>>(..).getOrNull().
                 // Malformed/non-array results become a null intermediate (and therefore an
-                // empty final collection); null array entries survive until final unwrapping.
+                // empty final collection); any null array entry invalidates the whole array.
                 val decoded = LegadoGsonCompatibility.parseWebJsObjectArray(result.value)
                 EngineResult.Success(decoded)
             }
