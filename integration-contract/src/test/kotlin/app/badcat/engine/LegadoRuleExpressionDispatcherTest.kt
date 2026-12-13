@@ -106,6 +106,19 @@ class LegadoRuleExpressionDispatcherTest {
     }
 
     @Test
+    fun leadingAtAttributeLikeRuleUsesRuleAnalyzerTrimInsteadOfRootAttributeShortcut() {
+        val document = SourceDocument(
+            url = "https://reader.example/attributes",
+            body = "<a href=\"/root\"></a><href href=\"/tag-value\"></href>",
+        )
+        val result = LegadoRuleExpressionDispatcher.evaluateSourceRule(document, "@href")
+        assertEquals(
+            listOf("/tag-value"),
+            assertIs<EngineResult.Success<List<String>>>(result).value,
+        )
+    }
+
+    @Test
     fun forcedDefaultSourceRuleWithEmptyRuleReturnsOriginalStringContent() {
         val body = "<div>first</div>\n<div>second</div>"
         val result = LegadoRuleExpressionDispatcher.evaluateSourceRule(
