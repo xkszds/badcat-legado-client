@@ -267,8 +267,8 @@ object LegadoUrlResolver {
     }
 
     private fun containsScript(value: String): Boolean =
-        Regex("@js\\s*:|<js>", RegexOption.IGNORE_CASE).containsMatchIn(value) ||
-            value.contains("{{")
+        LegadoUrlScriptRule.containsRule(value) ||
+            Regex("\\{\\{[\\w\\W]*?\\}\\}").containsMatchIn(value)
 
     private fun parseHeaders(value: JsonElement?): Map<String, String> {
         if (value == null || value.isJsonNull) return emptyMap()
