@@ -9,7 +9,7 @@ package app.badcat.engine
  * The Android host must supply a reviewed, bounded evaluator before opting in.
  */
 fun interface LegadoEmbeddedScriptEvaluator {
-    suspend fun evaluate(script: String, key: String, page: Int): EngineResult<Any?>
+    suspend fun evaluate(script: String, key: String, page: Int?): EngineResult<Any?>
 
     /** Evaluate an embedded Legado default-mode selector against the current result. */
     suspend fun evaluateRule(rule: String, key: String, page: Int): EngineResult<Any?> =
@@ -19,7 +19,7 @@ fun interface LegadoEmbeddedScriptEvaluator {
     suspend fun evaluateWithResult(
         script: String,
         key: String,
-        page: Int,
+        page: Int?,
         result: String,
     ): EngineResult<Any?> = evaluate(script, key, page)
 
@@ -60,7 +60,7 @@ object LegadoEmbeddedUrlTemplate {
         template: String,
         key: String,
         evaluator: LegadoEmbeddedScriptEvaluator,
-        page: Int = 1,
+        page: Int? = 1,
         analyzeUrlMode: Boolean = false,
     ): EngineResult<String> {
         if (!analyzeUrlMode && template.length > MAX_TEMPLATE_CHARS) {
