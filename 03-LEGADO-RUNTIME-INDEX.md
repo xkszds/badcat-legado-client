@@ -2,6 +2,10 @@
 
 > 本文件只负责第三类范围、当前状态和任务入口。历史 CI 的用途与简要范围见 [03-LEGADO-CI-SUMMARY.md](03-LEGADO-CI-SUMMARY.md)；不再维护逐条 CI 历史分册。
 
+## 1127 — Correct AnalyzeUrl data URI predicate to the actual upstream call chain (validation pending)
+
+- Pinned `AnalyzeUrl.getByteArrayIfDataUri()` checks `urlNoQuery.startsWith("data:")` then uses `AppPattern.dataUriRegex.find()`. `StringExtensions.isDataUrl().matches()` is a separate helper and is not this execution path. Reverted the 1125 whole-input `matches()` change; `isBase64()` again checks `find(...) != null`. The real-LF regression now asserts upstream prefix capture. Source/test commits `1e2ead5` / `4dec659`; no Gradle/tests/CI/APK run.
+
 ## 1126 — Correct the data URI whole-string regression fixture (validation pending)
 
 - The 1125 test used a literal `\\\\n` sequence rather than a runtime LF, so it did not exercise `Regex.matches()` newline behavior. Replaced it with Kotlin `\\n` (runtime LF). Test-only commit `d0fa685`. Pinned contract separately confirmed: `StringExtensions.isDataUrl()` uses whole-input `matches()`, while AnalyzeUrl payload extraction uses `find()`. No Gradle/tests/CI/APK run.
