@@ -18,6 +18,7 @@
 
 ## 历史记录
 
+- **1096（NativeObject JSONPath 空规则返回值）：** 固定上游 getString("") 返回 null、getStringList("") 返回空列表，均不执行 reader；本地 NativeObject JSON mode 现按 STRING / STRING_LIST 返回相应空值并跳过 callback。新增 scalar/list 空规则回归源码；未运行 Gradle/测试/CI。
 - **1095（NativeObject JSONPath getString / getStringList 分离契约）：** 固定上游 AnalyzeByJSonPath.getString() 与 getStringList() 使用不同入口：scalar 仅组合 &&/||，List 结果换行连接，其他值（含 null）调用 toString()；list 组合 &&/||/%%，List 元素逐项字符串化，标量（含 null）成为单元素列表；两者读取异常分别回退空文本/空列表。当前 NativeObjectPayload 增加分离的 typed host callbacks；旧 raw callback 仅保留单一路径转换，遇到组合/内嵌规则且无 typed callback 时 fail-closed，避免伪装成完整上游行为。scalar/list 分别调用对应 callback，replacement 仍由既有 SourceRule 层执行。修正 JSONPath null/List/标量及异常回归预期，新增 typed callback 分流与错误回退测试。JS、属性访问、LinkedTreeMap 与 collection raw/final pipeline 未改。尚无 Android 生产 Rhino host 调用点接入这两个 typed callbacks；新增测试源码未执行。未运行 Gradle/测试/CI，未构建 APK；所有提交带 [skip ci]。
 
 - **1094（AnalyzeUrl useWebView 调用参数语义）：** 固定上游 getStrResponseAwait() 以 this.useWebView && useWebView 决定普通文本请求是否进入 WebView；调用参数 false 时，即使 URL-option webView=true 也走普通 HTTP。现 resolved request factory 增加默认 true 的 useWebView 参数，普通 gateway 透传；有效门禁为 resolved.webView && useWebView。默认行为仍 fail-closed；type != null 二进制旁路不变；普通 HTTP 保留 bodyJs，不执行 webJs；嵌套 java.ajax 保持默认 true。新增 GET/POST、body/headers、bodyJs 与默认拒绝回归源码。未运行 Gradle/测试/CI，不能视为通过。

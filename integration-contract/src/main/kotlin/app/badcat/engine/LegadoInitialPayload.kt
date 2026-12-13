@@ -240,7 +240,14 @@ object LegadoInitialPayloadEvaluator {
                 is EngineResult.Success -> result.value
             }
 
-            LegadoRuleMode.JSON -> when (jsonPathResultKind) {
+            LegadoRuleMode.JSON -> if (prepared.expression.isEmpty()) {
+                // Pinned AnalyzeByJsonPath returns null for getString("") and
+                // an empty list for getStringList("") without invoking a reader.
+                when (jsonPathResultKind) {
+                    NativeObjectJsonPathResultKind.STRING -> null
+                    NativeObjectJsonPathResultKind.STRING_LIST -> emptyList<String>()
+                }
+            } else when (jsonPathResultKind) {
                 NativeObjectJsonPathResultKind.STRING -> {
                     val callback = initial.evaluateJsonPathString
                     if (callback != null) {

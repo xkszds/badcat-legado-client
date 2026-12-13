@@ -951,6 +951,32 @@ class LegadoInitialPayloadTest {
     }
 
     @Test
+    fun nativeObjectGetStringBlankJsonPathReturnsEmptyWithoutCallingCallbacks() {
+        var callbackCalls = 0
+        val payload = LegadoInitialPayload.NativeObjectPayload(
+            raw = Any(),
+            readProperty = { _, _ -> EngineResult.Success(null) },
+            evaluateJsonPath = { _, _ ->
+                callbackCalls++
+                EngineResult.Success("raw callback must not run")
+            },
+            evaluateJsonPathString = { _, _ ->
+                callbackCalls++
+                EngineResult.Success("typed callback must not run")
+            },
+        )
+
+        val result = LegadoInitialPayloadEvaluator.evaluateScalar(
+            SourceDocument("https://reader.example/", "ignored", initialPayload = payload),
+            "@Json:",
+            RecordingContext(),
+        )
+
+        assertEquals("", assertIs<EngineResult.Success<String>>(result).value)
+        assertEquals(0, callbackCalls)
+    }
+
+    @Test
     fun nativeObjectFactoryRejectsUnrecognizedHostObjects() {
         val result = LegadoInitialPayload.nativeObject(
             value = Any(),
@@ -1066,14 +1092,7 @@ class LegadoInitialPayloadTest {
 
     @Test
     fun nativeObjectGetStringListBlankRulesKeepShortcutDispatchAndApplyReplacement() {
-        val rules = listOf(
-            "@@",
-            "@XPath:",
-            "@Json:",
-            "@js:",
-            "@webjs:     ",
-            "{{empty-rule}}",
-        )
+        val rules = listOf("@@", "@XPath:", "@Json:", "@js:", "@webjs:     ", "{{empty-rule}}")
         val original = listOf("old one", "old two")
         val replaced = listOf("new one", "new two")
 
@@ -1082,7 +1101,7 @@ class LegadoInitialPayloadTest {
                 val sourceRule = if (withReplacement) "$rule##old##new" else rule
                 val raw = Any()
                 var propertyKey: String? = null
-                var jsonExpression: String? = null
+                var jsonCallbackCalls = 0
                 val payload = LegadoInitialPayload.NativeObjectPayload(
                     raw = raw,
                     readProperty = { actual, key ->
@@ -1090,9 +1109,14 @@ class LegadoInitialPayloadTest {
                         propertyKey = key
                         EngineResult.Success(original)
                     },
-                    evaluateJsonPath = { actual, expression ->
+                    evaluateJsonPath = { actual, _ ->
                         assertSame(raw, actual)
-                        jsonExpression = expression
+                        jsonCallbackCalls++
+                        EngineResult.Success(original)
+                    },
+                    evaluateJsonPathStringList = { actual, _ ->
+                        assertSame(raw, actual)
+                        jsonCallbackCalls++
                         EngineResult.Success(original)
                     },
                 )
@@ -1103,7 +1127,11 @@ class LegadoInitialPayloadTest {
                     context,
                 )
 
-                val expected = if (withReplacement) replaced else original
+                val expected = when {
+                    rule == "@Json:" -> emptyList()
+                    withReplacement -> replaced
+                    else -> original
+                }
                 assertEquals(
                     expected,
                     assertIs<EngineResult.Success<List<String>?>>(result).value,
@@ -1111,17 +1139,17 @@ class LegadoInitialPayloadTest {
                 )
                 when (rule) {
                     "@Json:" -> {
-                        assertEquals("", jsonExpression)
                         assertEquals(null, propertyKey)
+                        assertEquals(0, jsonCallbackCalls)
                     }
                     "@js:" -> {
                         assertEquals(listOf(""), context.jsScripts)
                         assertEquals(null, propertyKey)
-                        assertEquals(null, jsonExpression)
+                        assertEquals(0, jsonCallbackCalls)
                     }
                     else -> {
                         assertEquals("", propertyKey)
-                        assertEquals(null, jsonExpression)
+                        assertEquals(0, jsonCallbackCalls)
                         assertEquals(emptyList(), context.jsScripts)
                     }
                 }
