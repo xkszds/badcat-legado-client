@@ -350,7 +350,12 @@ object JsonPathRuleEvaluator {
             val open = expression.indexOf(marker, cursor)
             if (open < 0) break
             val close = findBalancedBraceEnd(expression, open)
-            if (close < 0) break
+            if (close < 0) {
+                // RuleAnalyzer.innerRule skips only this marker after an
+                // unbalanced group, then continues looking for later markers.
+                cursor = open + marker.length
+                continue
+            }
             val nestedRule = expression.substring(open + 1, close)
             val nested = evaluateNestedGetString(payload, nestedRule)
             if (nested.isNotEmpty()) {
