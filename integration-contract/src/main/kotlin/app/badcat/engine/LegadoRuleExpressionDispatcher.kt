@@ -440,7 +440,7 @@ object LegadoRuleExpressionDispatcher {
                     }
                 }
                 LegadoRuleMode.XPATH -> if (prepared.expression.isBlank()) {
-                    EngineResult.Success(if (isUrl) "" else null)
+                    EngineResult.Success(null)
                 } else {
                     when (val selected = XPathRuleEvaluator.evaluateSourceRuleStringFromPayload(current, prepared.expression)) {
                         is EngineResult.Failure -> selected
@@ -448,7 +448,7 @@ object LegadoRuleExpressionDispatcher {
                     }
                 }
                 LegadoRuleMode.JSON -> if (prepared.expression.isBlank()) {
-                    EngineResult.Success(if (isUrl) "" else null)
+                    EngineResult.Success(null)
                 } else {
                     when (val selected = JsonPathRuleEvaluator.evaluateSourceRuleStringFromPayload(current, prepared.expression)) {
                         is EngineResult.Failure -> selected
