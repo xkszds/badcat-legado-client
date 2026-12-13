@@ -1,6 +1,9 @@
 package app.badcat.engine
 
-import com.google.gson.JsonParser
+import com.google.gson.GsonBuilder
+import com.google.gson.JsonDeserializer
+import com.google.gson.Strictness
+import com.google.gson.reflect.TypeToken
 import java.util.regex.Pattern
 
 /**
@@ -127,6 +130,36 @@ object LegadoSourceRuleParser {
         Pattern.CASE_INSENSITIVE,
     )
     private val capturePattern = Pattern.compile("\\$\\d{1,2}")
+    private val putMapType = object : TypeToken<Map<String, String?>>() {}.type
+    private val strictPutGson = createPutGson(Strictness.STRICT)
+    private val lenientPutGson = strictPutGson.newBuilder()
+        .setStrictness(Strictness.LEGACY_STRICT)
+        .create()
+
+    private fun createPutGson(strictness: Strictness) = GsonBuilder()
+        .registerTypeAdapter(
+            String::class.java,
+            JsonDeserializer<String> { json, _, _ ->
+                if (json.isJsonPrimitive) json.asString else json.toString()
+            },
+        )
+        .setStrictness(strictness)
+        .create()
+
+    /**
+     * Pinned splitPutRule first parses Map<String, String> strictly, then retries
+     * with lenient GSON. Primitive/object conversion matches StringJsonDeserializer;
+     * null values become empty strings when putRule calls getString(null).
+     */
+    private fun parsePutValues(json: String): Map<String, String> {
+        val parsed = runCatching {
+            strictPutGson.fromJson<Map<String, String?>>(json, putMapType)
+        }.getOrNull() ?: runCatching {
+            lenientPutGson.fromJson<Map<String, String?>>(json, putMapType)
+        }.getOrNull() ?: return emptyMap()
+        return parsed.mapValues { (_, value) -> value.orEmpty() }
+    }
+
 
     /**
      * Mirrors AnalyzeRule.splitSourceRule, including allInOne's leading-colon
@@ -216,20 +249,10 @@ object LegadoSourceRuleParser {
         val putMatcher = putPattern.matcher(rule)
         val withoutPut = StringBuffer()
         while (putMatcher.find()) {
-            runCatching {
-                val json = JsonParser.parseString(putMatcher.group(1)).asJsonObject
-                json.entrySet().forEach { (key, value) ->
-                    when {
-                        // Upstream deserializes @put as Map<String, String>; a JSON null
-                        // reaches getString(null), which writes an empty string.
-                        value.isJsonNull -> putValues[key] = ""
-                        value.isJsonPrimitive -> putValues[key] = value.asString
-                        // Pinned StringJsonDeserializer serializes non-primitive JSON values
-                        // as compact JSON text. @put currently captures arrays but not nested
-                        // object values because its upstream regex stops at the first closing brace.
-                        value.isJsonObject || value.isJsonArray -> putValues[key] = value.toString()
-                    }
-                }
+            // Upstream tries GSONStrict first and retries with lenient GSON.
+            // Invalid blocks are still removed from the rule but contribute no variables.
+            parsePutValues(putMatcher.group(1)).forEach { (key, value) ->
+                putValues[key] = value
             }
             putMatcher.appendReplacement(withoutPut, "")
         }

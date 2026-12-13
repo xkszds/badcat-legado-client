@@ -44,6 +44,19 @@ class LegadoSourceRuleParserTest {
     }
 
     @Test
+    fun parsesNonStandardPutJsonUsingUpstreamLenientFallback() {
+        val parsed = LegadoSourceRuleParser.parseSingle(
+            """@put:{page:2, token:'abc', enabled:true, empty:null}div.book""",
+        )
+
+        assertEquals(
+            mapOf("page" to "2", "token" to "abc", "enabled" to "true", "empty" to ""),
+            parsed.putValues,
+        )
+        assertEquals("div.book", parsed.rule)
+    }
+
+    @Test
     fun keepsZeroCaptureAsSeparateLiteralParameterForUpstreamParamCount() {
         val parsed = LegadoSourceRuleParser.parseSingle("prefix\$0suffix")
 
