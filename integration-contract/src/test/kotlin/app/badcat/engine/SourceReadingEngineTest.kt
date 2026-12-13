@@ -446,19 +446,19 @@ class SourceReadingEngineTest {
             }
         }
         val evaluator = object : LegadoEmbeddedScriptEvaluator {
-            override suspend fun evaluate(script: String, key: String, page: Int): EngineResult<Any?> =
+            override suspend fun evaluate(script: String, key: String, page: Int?): EngineResult<Any?> =
                 EngineResult.Success("unused")
 
             override suspend fun evaluateWithResult(
                 script: String,
                 key: String,
-                page: Int,
+                page: Int?,
                 result: String,
             ): EngineResult<Any?> {
                 assertEquals("return result + key", script)
                 assertEquals("https://reader.example/search?q=", result)
                 assertEquals("cat", key)
-                assertEquals(1, page)
+                assertEquals(null, page)
                 return EngineResult.Success(result + key)
             }
         }
