@@ -320,22 +320,12 @@ object JsonPathRuleEvaluator {
         }
     }
 
-    private fun splitNestedGetStringRule(expression: String): RuleExpressionParts {
-        val andParts = runCatching {
-            RuleExpressionTokenizer.splitTopLevel(expression, "&&", codeMode = true)
-        }.getOrNull()
-        val orParts = runCatching {
-            RuleExpressionTokenizer.splitTopLevel(expression, "||", codeMode = true)
-        }.getOrNull()
-        val andIndex = andParts?.takeIf { it.size > 1 }?.first()?.length ?: Int.MAX_VALUE
-        val orIndex = orParts?.takeIf { it.size > 1 }?.first()?.length ?: Int.MAX_VALUE
-        return when {
-            andIndex == Int.MAX_VALUE && orIndex == Int.MAX_VALUE ->
-                RuleExpressionParts(null, listOf(expression.trim()))
-            andIndex <= orIndex -> RuleExpressionParts("&&", requireNotNull(andParts))
-            else -> RuleExpressionParts("||", requireNotNull(orParts))
-        }
-    }
+    private fun splitNestedGetStringRule(expression: String): RuleExpressionParts =
+        RuleExpressionTokenizer.splitByFirstTopLevelOperator(
+            expression,
+            delimiters = listOf("&&", "||"),
+            codeMode = true,
+        )
 
     private fun interpolateEmbeddedRules(
         payload: Any,
