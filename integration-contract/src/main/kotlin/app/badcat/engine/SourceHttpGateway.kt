@@ -53,7 +53,7 @@ class SourceHttpGateway(
                 is EngineResult.Failure -> return result
             }
         }
-        if (expandedRuleUrl.contains("{{") || LegadoEmbeddedRuleTemplate.containsVariableRule(expandedRuleUrl)) {
+        if (expandedRuleUrl.contains("{{")) {
             val templateEvaluator = evaluator ?: return EngineResult.Failure(
                 EngineErrorCode.UNSUPPORTED_RULE,
                 "This URL uses embedded Legado rules but no bounded script evaluator is configured",
@@ -66,8 +66,9 @@ class SourceHttpGateway(
                 evaluator = templateEvaluator,
                 baseUrl = source.baseUrl,
                 // AnalyzeUrl.init().replaceKeyPageJs() treats every {{...}} as JS.
-                // JSONPath expansion belongs to non-URL SourceRule field parsing.
+                // JSONPath and @get/@put expansion belong to non-URL SourceRule parsing.
                 resolveJsonPathUrlTemplates = false,
+                analyzeUrlMode = true,
             )) {
                 is EngineResult.Success -> result.value
                 is EngineResult.Failure -> return result
