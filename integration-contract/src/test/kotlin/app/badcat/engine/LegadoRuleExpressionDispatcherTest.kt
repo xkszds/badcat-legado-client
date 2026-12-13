@@ -1861,6 +1861,40 @@ class LegadoRuleExpressionDispatcherTest {
 
 
     @Test
+    fun scalarContextExplicitCssEmptyRuleReturnsElementData() {
+        val document = SourceDocument(
+            "https://reader.example/",
+            "<script>/cover.jpg</script><p>Visible</p>",
+        )
+        val result = LegadoRuleExpressionDispatcher.evaluateSourceRuleString(
+            document,
+            "@CSS:",
+            SourceRuleContext(),
+        )
+        assertEquals(
+            "/cover.jpg",
+            assertIs<EngineResult.Success<String>>(result).value,
+        )
+    }
+
+    @Test
+    fun forcedDefaultEmptySourceRuleUrlReturnsBaseUrlInsteadOfFirstContentLine() {
+        val result = LegadoRuleExpressionDispatcher.evaluateSourceRuleUrl(
+            SourceDocument(
+                "https://reader.example/",
+                "<p>first content line</p>\n<p>second content line</p>",
+            ),
+            "@@",
+            baseUrl = "https://reader.example/book",
+            redirectUrl = null,
+        )
+        assertEquals(
+            "https://reader.example/book",
+            assertIs<EngineResult.Success<String>>(result).value,
+        )
+    }
+
+    @Test
     fun scalarSourceRuleCssRequiresAnExplicitValueSuffixLikeUpstream() {
         val document = SourceDocument(
             "https://reader.example/",
