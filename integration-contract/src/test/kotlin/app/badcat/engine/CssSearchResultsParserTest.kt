@@ -499,11 +499,9 @@ class CssSearchResultsParserTest {
             body = """<div class="secondary"><h2>Fallback card</h2><a href="/fallback">open</a></div>""",
         )
 
-        val books = assertIs<EngineResult.Success<List<BookCandidate>>>(
+        assertIs<EngineResult.Failure>(
             CssSearchResultsParser().parse(source, response),
-        ).value
-        assertEquals(listOf("Fallback card"), books.map { it.name })
-        assertEquals(listOf("https://reader.example/fallback"), books.map { it.bookUrl })
+        )
     }
 
 

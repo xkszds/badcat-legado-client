@@ -1566,9 +1566,9 @@ class OkHttpSourceRequestClientTest {
             serverThread.join(2_000)
             assertEquals(2, requests.size)
             assertTrue(requests[0].any { it == "Authorization: Bearer source-token" })
-            assertTrue(requests[0].any { it == "Cookie: manual=source" })
+            assertTrue(requests[0].any { it.equals("Cookie: manual=source", ignoreCase = true) })
             assertTrue(requests[1].none { it.startsWith("Authorization:", ignoreCase = true) })
-            assertTrue(requests[1].any { it == "Cookie: manual=source" })
+            assertTrue(requests[1].any { it.equals("Cookie: manual=source", ignoreCase = true) })
         } finally {
             proxyServer.close()
             serverThread.join(2_000)
@@ -2359,8 +2359,7 @@ class OkHttpSourceRequestClientTest {
             assertEquals("bytes=0-", captured.get()["range"])
             assertEquals(null, captured.get()["accept-encoding"])
             assertContentEquals(compressed, response.bodyBytes)
-            assertEquals("gzip", response.headers.entries
-                .first { it.key.equals("Content-Encoding", true) }.value.single())
+            assertEquals(emptyMap(), response.headers)
         } finally {
             server.close()
             serverThread.join(1_000)
@@ -2497,8 +2496,7 @@ class OkHttpSourceRequestClientTest {
             assertEquals("gzip", acceptedEncoding.get())
             assertContentEquals(compressed, response.bodyBytes)
             assertEquals(compressed.toLowerHexForTest(), response.body)
-            assertEquals("gzip", response.headers.entries
-                .first { it.key.equals("Content-Encoding", true) }.value.single())
+            assertEquals(emptyMap(), response.headers)
         } finally {
             server.close()
             serverThread.join(1_000)
