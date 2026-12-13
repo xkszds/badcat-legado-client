@@ -821,6 +821,34 @@ class CssRuleEvaluatorTest {
     }
 
     @Test
+    fun legacyRootMarkerWithNoSelectorDoesNotReturnElementData() {
+        val root = Jsoup.parseBodyFragment("<script>raw-data</script><p>Visible</p>").body()
+        assertEquals(
+            emptyList(),
+            assertIs<EngineResult.Success<List<String>>>(
+                CssRuleEvaluator.evaluateFromPayload(
+                    root,
+                    "@",
+                    sourceRuleSemantics = true,
+                ),
+            ).value,
+        )
+    }
+
+    @Test
+    fun leadingAttributeLikeMarkerIsTrimmedBeforeDefaultSelectorEvaluation() {
+        val source = SourceDocument(
+            url = "https://reader.example/attributes",
+            body = "<a href=\"/root\"></a><href href=\"/tag-value\"></href>",
+        )
+        val result = CssRuleEvaluator.evaluate(source, "@href", sourceRuleSemantics = true)
+        assertEquals(
+            listOf("/tag-value"),
+            assertIs<EngineResult.Success<List<String>>>(result).value,
+        )
+    }
+
+    @Test
     fun sourceRuleEmptyElementsRuleReturnsElementDataButBlankInputReturnsEmptyList() {
         val root = Jsoup.parseBodyFragment("<script>raw-data</script><p>Visible</p>").body()
 
