@@ -241,6 +241,25 @@ class SelectorLegadoRuleRuntimeTest {
         )
     }
 
+
+    @Test
+    fun configuredCssKeepsMixedCombinationOperatorsInsideTheSelectorBranch(): Unit = runBlocking {
+        val source = BookSource("https://reader.example/", "Fixture", "https://reader.example/")
+        val runtime = SelectorLegadoRuleRuntime(
+            mapOf("search.bookList" to SelectorRuleType.CSS),
+        )
+        val result = runtime.evaluate(
+            SourceRuleStage.SEARCH,
+            """{"bookList":".missing && span %% p"}""",
+            source,
+            SourceDocument(
+                "https://reader.example/search",
+                "<span>One</span><p>Two</p>",
+            ),
+        )
+        assertIs<EngineResult.Failure>(result)
+    }
+
     @Test
     fun rejectsNonObjectRuleJson(): Unit = runBlocking {
         val source = BookSource("id", "Fixture", "https://reader.example/")
