@@ -3912,7 +3912,7 @@ class LegadoRuleExpressionDispatcherTest {
                     redirectUrl = redirect,
                     context = context,
                 )
-                val expectedStageValue = ""
+                val expectedStageValue = "Alpha Alpha"
                 assertEquals(
                     listOf("https://reader.example/search/done"),
                     assertIs<EngineResult.Success<List<String>>>(result).value,

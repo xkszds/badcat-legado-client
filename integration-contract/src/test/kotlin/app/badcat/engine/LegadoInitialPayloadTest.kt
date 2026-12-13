@@ -1147,11 +1147,17 @@ class LegadoInitialPayloadTest {
                         assertEquals(null, propertyKey)
                         assertEquals(0, jsonCallbackCalls)
                     }
-                    else -> {
+                    "@webjs:     " -> {
                         assertEquals("", propertyKey)
                         assertEquals(0, jsonCallbackCalls)
                         assertEquals(emptyList(), context.jsScripts)
                     }
+                    "{{empty-rule}}" -> {
+                        assertEquals("script", propertyKey)
+                        assertEquals(0, jsonCallbackCalls)
+                        assertEquals(emptyList(), context.jsScripts)
+                    }
+                    else -> error("Unexpected native SourceRule fixture: $rule")
                 }
             }
         }
