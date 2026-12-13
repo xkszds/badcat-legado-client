@@ -5,12 +5,12 @@
 ## 快速状态摘要（每次先读本节；历史记录按需打开）
 
 - 当前主线：六阶段第 2 阶段 AnalyzeRule / AnalyzeUrl；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。第一阶段正式验收通过；第二阶段测试源码尚未执行，不得视为通过。
-- 最新任务：1065 修复 CSS record-root Element 编译错误；1064 对齐 RuleAnalyzer 顶层引号分隔范围；1063 对齐 AnalyzeUrl 内嵌模板语义；1062 对齐 page token ASCII trim；1061 移除 RuleAnalyzer 表达式 16 KiB 上限；1060 对齐 AnalyzeUrl page token 惰性尖括号匹配；1059 对齐 AnalyzeUrl URI 预编码、URL-option JS 原始后缀恢复与最终请求编码的 first-`?` 一致性；1058 对齐 GET/HEAD query 与 fragment 分割顺序；1057 对齐 URL-option headers 直接对象与 JSON 字符串两种反序列化的数值语义；1056 对齐 POST body 的宽松 JSON/XML 首尾形状判断；1055 修正 `{{...}}` 全部走 evalJS 并禁止 URL 阶段执行 AnalyzeRule `@get/@put`；1054 复核 method/retry（当前 main 已符合上游）；1053 对齐 AnalyzeRule Regex 无资源上限行为；SourceRule 专用提取/替换不再限制输入、表达式、阶段、匹配、捕获组、输出或执行时间。通用非 SourceRule helper 和净化 URL matcher 仍保留独立限制。
+- 最新任务：1066 对齐 JSONPath 内嵌规则的上游方括号/花括号/转义扫描；1065 修复 CSS record-root Element 编译错误；1064 对齐 RuleAnalyzer 顶层引号分隔范围；1063 对齐 AnalyzeUrl 内嵌模板语义；1062 对齐 page token ASCII trim；1061 移除 RuleAnalyzer 表达式 16 KiB 上限；1060 对齐 AnalyzeUrl page token 惰性尖括号匹配；1059 对齐 AnalyzeUrl URI 预编码、URL-option JS 原始后缀恢复与最终请求编码的 first-`?` 一致性；1058 对齐 GET/HEAD query 与 fragment 分割顺序；1057 对齐 URL-option headers 直接对象与 JSON 字符串两种反序列化的数值语义；1056 对齐 POST body 的宽松 JSON/XML 首尾形状判断；1055 修正 `{{...}}` 全部走 evalJS 并禁止 URL 阶段执行 AnalyzeRule `@get/@put`；1054 复核 method/retry（当前 main 已符合上游）；1053 对齐 AnalyzeRule Regex 无资源上限行为；SourceRule 专用提取/替换不再限制输入、表达式、阶段、匹配、捕获组、输出或执行时间。通用非 SourceRule helper 和净化 URL matcher 仍保留独立限制。
 - 安全影响：上游无上限行为可能被恶意/异常书源利用，触发灾难性正则回溯、CPU 长时间占用及大结果集内存耗尽；这是用户要求的上游兼容取舍，尚未做运行验证。
 - 1052 已修复 Regex 中间阶段无匹配仍继续下一段的问题；1051 修正 enabledCookieJar nullable 语义；1050 对齐 CSS HTML self-closing parser；1047–1049 修复 JS 原生 Map/List/JXNode 跨 JSONPath/XPath/CSS 的 payload 丢失。
-- CI 状态：Run #345（Actions ID `48975885014`）仍无 dispatcher 修复后的编译证据。此前 1055 提交意外触发 Stage 1 Run #445（`49053933174`）与 #451（`49053995665`），均在集成契约测试步骤失败；Android debug Run #5966（`49054101896`）在 contract unit tests 步骤失败，APK assemble 被跳过。它们不是获授权验证，也不证明 1055 通过。后续提交使用 `[skip ci]`。不得把第一阶段 Run #32 成功当作第二阶段验证。
+- CI 状态：最新 Stage 1 Run #456（Actions ID `49059591829`）在 integration-contract tests 失败，1053 项测试中 45 项失败，涉及 JSONPath、CSS/XPath、RuleExpressionDispatcher、AnalyzeUrl、HTTP/proxy 等多个区域；不能视为单一根因。此前 Run #345（Actions ID `48975885014`）仍无 dispatcher 修复后的编译证据；Run #445/#451 与 Android debug Run #5966 为更早的非预期失败记录。它们均不证明第二阶段通过。后续提交使用 `[skip ci]`。不得把第一阶段 Run #32 成功当作第二阶段验证。
 - 授权边界：不启动/取消 CI，不修改 workflow，不运行 Gradle/测试，不构建 APK，不使用服务器；原版 APK 与数据保持只读。文档/源码提交使用 `[skip ci]`。
-- 下一步：继续第二阶段固定上游 AnalyzeRule / AnalyzeUrl 的剩余确定性差异审计；不重复 1047–1065，未获授权不启动第一层验证或第二层八大类验收。
+- 下一步：继续第二阶段固定上游 AnalyzeRule / AnalyzeUrl 的剩余确定性差异审计；不重复 1047–1066。第一层验证授权仅在上游差异审计完成后执行；第二层八大类验收仍需单独授权。
 
 ## 2026-12-13 第二阶段 AnalyzeUrl URI 预编码与最终 query suffix 一致性（1059）
 
@@ -3529,3 +3529,11 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 - **1065（CSS record-root Element 类型修复）：** 第一层 Run #452 在 CssRuleEvaluator.kt 报 `Element.body()` 不存在，导致 `:integration-contract:compileKotlin` 失败。该路径的 root 静态类型为 Jsoup `Element`，但此前错误调用 `Document.body()`；现仅当 payload 实际是 `Document` 时取 body 的首个 record child，否则直接使用当前 Element，保持 native Element payload 语义。新增 CSS root-attribute 回归覆盖文本 fragment 与原生 Element。生产提交 `532caa57`；测试提交 `c7097378`。Run #452（Actions ID `49056642912`）失败，测试未执行；本修复尚未验证。
 
 **第一层验证记录（2026-12-13）：** Run #452 / Actions ID `49056642912` 由获授权的 test-only Stage 1 workflow 触发。JDK、Android SDK 与 Gradle setup 成功；`:integration-contract:compileKotlin` 在 `CssRuleEvaluator.kt:317` 因 `Element.body()` 未定义失败，integration contract tests 未执行，后续 Rhino artifact restore/hash、Room KSP/JVM/Instrumentation 均 skipped。未启动/取消其他运行、未修改 workflow、未构建 APK。1065 已修复该类型错误并增加 native Element 回归；需在修复后的新 HEAD 再执行专用 workflow。完整 app unit suite / restricted Rhino host suite 仍无法通过当前 test-only workflow 独立执行；android-build 会继续 assemble APK，因此本轮不触发。
+
+
+## 2026-12-13 第二阶段 JSONPath 内嵌规则平衡扫描（1066）
+
+- 固定上游 `RuleAnalyzer.chompCodeBalanced('{', '}')` 同时维护方括号深度与外层花括号深度；方括号深度为零时才计数花括号；单/双引号内忽略分隔符；反斜杠会跳过下一个字符，且不限于引号内。本地 `findBalancedBraceEnd()` 此前只追踪花括号，且仅在引号内处理转义，属于明确上游差异。
+- 现按上游顺序实现 square/brace 双深度、互斥引号状态、全域 ESC 跳过，并保持上游对负深度/EOF 的停止语义；新增 regex 中转义 `]`、引号内 `}`、连续内嵌规则回归。
+- 生产提交：`e6799a69a979ea32602cec3fd97cf67e32c78fd2`；测试提交：`c16b63443a175b4a913f7a8c57e585b3d2429c3a`；测试 fixture 单反斜杠修正：`8d6ec4f2c9fd76cf46657afc236746249451f091`。
+- GitHub 文件回读完成；未运行 Gradle/测试/CI。第一层验证授权仍待剩余上游差异审计完成后使用；所有提交使用 `[skip ci]`。
