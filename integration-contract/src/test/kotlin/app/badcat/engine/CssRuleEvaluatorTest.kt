@@ -175,6 +175,31 @@ class CssRuleEvaluatorTest {
     }
 
     @Test
+    fun sourceRuleHrefAndSrcSuffixesReturnRawAttributes() {
+        val root = Jsoup.parseBodyFragment(
+            """<div><a href="/relative"><img src="/cover.jpg"/></a></div>""",
+        ).selectFirst("div")!!
+        val href = CssRuleEvaluator.evaluateFromPayload(
+            root,
+            "a@href",
+            sourceRuleSemantics = true,
+        )
+        val src = CssRuleEvaluator.evaluateFromPayload(
+            root,
+            "a@img@src",
+            sourceRuleSemantics = true,
+        )
+        val explicitCssHref = CssRuleEvaluator.evaluateFromPayload(
+            root,
+            "@CSS: a@href",
+            sourceRuleSemantics = true,
+        )
+        assertEquals(listOf("/relative"), assertIs<EngineResult.Success<List<String>>>(href).value)
+        assertEquals(listOf("/cover.jpg"), assertIs<EngineResult.Success<List<String>>>(src).value)
+        assertEquals(listOf("/relative"), assertIs<EngineResult.Success<List<String>>>(explicitCssHref).value)
+    }
+
+    @Test
     fun extractsAttributesAndResolvesRelativeUrls() {
         val href = CssRuleEvaluator.evaluate(document, "a.title@href")
         val src = CssRuleEvaluator.evaluate(document, "img@src")

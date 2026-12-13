@@ -18,6 +18,19 @@
 
 ## 历史记录
 
+## 1108 — WebUrlResolver non-HTTP scheme canonicalization
+
+- Fixed upstream NetworkUtils.getAbsoluteURL(URL, relativePath) returns HTTP(S) absolute URLs and Base64 data URLs early, but resolves other schemes through java.net.URL(baseURL, relativePath). Local WebUrlResolver had an extra URL(relativePath) success shortcut, preserving file:///etc/passwd instead of upstream file:/etc/passwd.
+- Removed the generic absolute-URL shortcut; retain the upstream HTTP(S), Base64 data URL and javascript branches, and resolve all other schemes against the base URL. Updated the file URL regression.
+- No Gradle/tests/CI/APK run.
+
+## 1107 — SourceRule href/src raw attribute / TOC URL wording / binary redirect metadata
+
+- Fixed a remaining 1105 edge: upstream getResultLast() reads href/src suffixes as raw attributes for default SourceRule and explicit @CSS:; it does not resolve them with JSoup absUrl. SourceRule semantics now normalize HREF/SRC suffixes to ATTRIBUTE while non-SourceRule CSS URL resolution remains unchanged.
+- Removed stale TOC error wording that incorrectly required credential-free HTTP(S); added a credential-bearing chapter URL regression alongside the existing next-page case.
+- Added a type-response redirect regression: bytes are hex-encoded, but synthetic StrResponse metadata retains the original AnalyzeUrl URL rather than the redirect target, with 200/OK and no response headers/contentType.
+- Focused regression source added; no Gradle/tests/CI/APK run. DNS mapped IPv6 remains deferred; HTTP redirect Cookie header/proxy CONNECT/decompression cancellation remain unverified.
+
 ## 1106 — SourceRequestFactory URL canonicalization / TOC URL parity
 
 - Normalize ordinary prepared URLs with the already-validated OkHttp HttpUrl.toString(), matching upstream Request.Builder for uppercase schemes and extra authority slashes. Preserve raw URL text when it contains legacy %uXXXX escapes so the later OkHttp request builder retains the pinned escape-charset path.

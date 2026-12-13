@@ -6,16 +6,19 @@ Purpose: record compatibility areas already compared against the pinned source s
 
 Reopen an entry only when the pinned upstream changes, current-main code changes in its scope, a focused current-HEAD test fails, or a concrete runtime defect is reported.
 
-## Corrected in 1105–1106 — validation pending
+## Corrected in 1105–1108 — validation pending
 
 The following source changes and focused regression cases are now present, but no Gradle/test run has verified them.
 
 | ID | Scope | Current disposition |
 |---|---|---|
 | FIX-CSS-1105 | Default SourceRule root leaf and empty intermediate selector result | Corrected in 1105; focused tests added, not run. |
+| FIX-CSS-1107 | SourceRule href/src suffix extraction | Default and explicit @CSS: suffixes now read raw href/src attributes; non-SourceRule CSS URL resolution remains unchanged. Focused tests not run. |
 | FIX-HEADER-1105 | BaseSource source-header JSON typed parse strictness | Corrected in 1105; focused tests added, not run. |
-| FIX-TYPE-1105 | AnalyzeUrl type synthetic StrResponse metadata | Corrected in 1105; focused tests added, not run. |
+| FIX-TYPE-1105 | AnalyzeUrl type synthetic StrResponse metadata | Corrected in 1105; 1107 adds redirect/original-URL regression. Tests not run. |
 | FIX-URL-1106 | SourceRequestFactory ordinary URL canonicalization and TOC credential URL resolution | Ordinary URLs now store parsed HttpUrl canonical form; legacy %uXXXX text is retained. TOC tests now expect upstream-preserved user-info. Tests not run. |
+| FIX-TOC-1107 | TOC chapter URL credential preservation and error wording | Credential-bearing chapter URLs now have regression coverage; stale credential-free error message removed. Tests not run. |
+| FIX-URL-1108 | WebUrlResolver non-HTTP scheme URL canonicalization | Removed non-upstream generic URL() shortcut; file URLs now canonicalize through URL(base, relativePath). Regression source updated, not run. |
 
 ## Deferred / awaiting authorized current-HEAD validation
 
@@ -23,6 +26,8 @@ The following source changes and focused regression cases are now present, but n
 |---|---|---|
 | DEFER-DNS-01 | IPv4-mapped IPv6 dnsIp acceptance | Deliberately deferred by user; do not reopen without direction. |
 | VERIFY-HTTP-01 | Redirect Cookie header, authenticated HTTP proxy CONNECT, cancellation during decompression | Run #456 had failures on an older HEAD; current behavior is not declared passed. Recheck only in authorized first-layer validation. |
+
+
 ## Audited — no new delta found in current Phase 2 source review
 
 | ID | Scope | Existing implementation / evidence | Status |

@@ -349,11 +349,17 @@ object CssRuleEvaluator {
             } else {
                 LegadoElementIndex.apply(selected, indexedRule)
             }
+            val parsedValueMode = parsed.valueMode to parsed.attribute
+            val sourceRuleValueMode = if (sourceRuleSemantics) {
+                normalizeSourceRuleValueMode(parsedValueMode)
+            } else {
+                parsedValueMode
+            }
             val effectiveValue = rootValueMode
                 ?: (if (sourceRuleSemantics && !hasSourceRuleSuffix) {
                     parseRootValueMode(branchExpression)
                 } else {
-                    parsed.valueMode to parsed.attribute
+                    sourceRuleValueMode
                 })
                 ?: return@runCatching emptyList()
             val values = when (effectiveValue.first) {
@@ -415,8 +421,13 @@ object CssRuleEvaluator {
         // not manufacture a one-item list containing an empty string.
         if (elements.isEmpty()) return EngineResult.Success(emptyList())
         if (parts.last().isEmpty()) return EngineResult.Success(emptyList())
-        val (mode, attribute) = parseValueMode(parts.last())
+        val parsedValueMode = parseValueMode(parts.last())
             ?: throw IllegalArgumentException("Unsupported CSS value suffix: ${parts.last()}")
+        val (mode, attribute) = if (sourceRuleSemantics) {
+            normalizeSourceRuleValueMode(parsedValueMode)
+        } else {
+            parsedValueMode
+        }
         val values = when (mode) {
             ValueMode.ATTRIBUTE, ValueMode.HREF, ValueMode.SRC ->
                 elements.map { extract(it, mode, attribute, resolveUrls) }
@@ -556,6 +567,15 @@ object CssRuleEvaluator {
             value.isNotEmpty() -> ValueMode.ATTRIBUTE to value
             else -> null
         }
+    }
+
+    /** AnalyzeByJSoup.getResultLast() returns href/src suffixes as raw attributes. */
+    private fun normalizeSourceRuleValueMode(
+        value: Pair<ValueMode, String?>,
+    ): Pair<ValueMode, String?> = when (value.first) {
+        ValueMode.HREF -> ValueMode.ATTRIBUTE to "href"
+        ValueMode.SRC -> ValueMode.ATTRIBUTE to "src"
+        else -> value
     }
 
     private data class ParsedExpression(

@@ -225,6 +225,11 @@ class CssTocParserTest {
             body = """<ul class="chapters"><li><a href="/chapter/1">Chapter</a></li></ul>
                 <a class="next" href="https://user:pass@reader.example/catalog?page=2">Next</a>""",
         )
+        val credentialChapter = SourceHttpResponse(
+            200,
+            "https://reader.example/catalog",
+            body = """<ul class="chapters"><li><a href="https://user:pass@reader.example/chapter/1">Credential Chapter</a></li></ul>""",
+        )
 
         val unsafePage = assertIs<EngineResult.Success<ParsedTocPage>>(
             parser.parse(source, unsafeChapter, "https://reader.example/book"),
@@ -237,6 +242,13 @@ class CssTocParserTest {
         assertEquals(
             listOf("https://user:pass@reader.example/catalog?page=2"),
             credentialPage.nextPageUrls,
+        )
+        val credentialChapterPage = assertIs<EngineResult.Success<ParsedTocPage>>(
+            parser.parse(source, credentialChapter, "https://reader.example/book"),
+        ).value
+        assertEquals(
+            "https://user:pass@reader.example/chapter/1",
+            credentialChapterPage.chapters.single().url,
         )
     }
 

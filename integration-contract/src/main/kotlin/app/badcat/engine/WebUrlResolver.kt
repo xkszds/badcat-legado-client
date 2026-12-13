@@ -19,9 +19,16 @@ object WebUrlResolver {
         }.orEmpty()
         val trimmed = referenceText.trim()
         if (base == null) return trimmed + optionsSuffix
-        if (trimmed.startsWith("data:")) return trimmed + optionsSuffix
+        if (trimmed.startsWith("http://", ignoreCase = true) ||
+            trimmed.startsWith("https://", ignoreCase = true)
+        ) return trimmed + optionsSuffix
+        // Match String.isDataUrl(): only Base64 data URLs bypass URL(base, relativePath).
+        if (Regex("^data:.*?;base64,(.*)").matches(trimmed)) return trimmed + optionsSuffix
         if (trimmed.startsWith("javascript")) return ""
-        if (runCatching { URL(trimmed) }.isSuccess) return trimmed + optionsSuffix
+        // Do not short-circuit arbitrary absolute schemes through URL(trimmed):
+        // NetworkUtils.getAbsoluteURL always constructs URL(base, relativePath)
+        // for non-HTTP/data/javascript values, which canonicalizes e.g.
+        // file:///etc/passwd to file:/etc/passwd.
         return runCatching { URL(base, referenceText).toString() }
             .getOrDefault(trimmed) + optionsSuffix
     }

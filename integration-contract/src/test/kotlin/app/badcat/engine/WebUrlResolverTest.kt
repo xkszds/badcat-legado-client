@@ -62,7 +62,7 @@ class WebUrlResolverTest {
     fun followsUpstreamJavascriptFileAndCredentialUrlHandling() {
         val base = "https://reader.example/search"
         assertEquals("", WebUrlResolver.resolve(base, "javascript:alert(1)"))
-        assertEquals("file:///etc/passwd", WebUrlResolver.resolve(base, "file:///etc/passwd"))
+        assertEquals("file:/etc/passwd", WebUrlResolver.resolve(base, "file:///etc/passwd"))
         assertEquals(
             "https://user:pass@reader.example/book",
             WebUrlResolver.resolve(base, "https://user:pass@reader.example/book"),

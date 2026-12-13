@@ -884,6 +884,58 @@ class OkHttpSourceRequestClientTest {
     }
 
     @Test
+    fun typeResponseRetainsOriginalAnalyzeUrlAfterRedirect() = runBlocking {
+        val payload = byteArrayOf(0x01, 0x02, 0x03)
+        val server = ServerSocket(0)
+        val serverThread = thread(isDaemon = true) {
+            repeat(2) { index ->
+                server.accept().use { socket ->
+                    val reader = socket.getInputStream().bufferedReader(StandardCharsets.US_ASCII)
+                    while (reader.readLine()?.isNotEmpty() == true) Unit
+                    val output = socket.getOutputStream()
+                    if (index == 0) {
+                        output.write(
+                            "HTTP/1.1 302 Found\r\nLocation: /final\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+                                .toByteArray(StandardCharsets.US_ASCII),
+                        )
+                    } else {
+                        output.write(
+                            "HTTP/1.1 200 OK\r\nContent-Type: application/octet-stream\r\nX-Final: hidden\r\nContent-Length: ${payload.size}\r\nConnection: close\r\n\r\n"
+                                .toByteArray(StandardCharsets.US_ASCII),
+                        )
+                        output.write(payload)
+                    }
+                    output.flush()
+                }
+            }
+        }
+        val requestUrl = "http://127.0.0.1:${server.localPort}/binary"
+        try {
+            val response = assertIs<EngineResult.Success<SourceHttpResponse>>(
+                OkHttpSourceRequestClient().execute(
+                    SourceHttpRequest(
+                        sourceId = "type-redirect-fixture",
+                        url = requestUrl,
+                        type = "image",
+                        useCookieJar = false,
+                    ),
+                ),
+            ).value
+            assertEquals("010203", response.body)
+            assertContentEquals(payload, response.bodyBytes)
+            assertEquals(200, response.statusCode)
+            assertEquals("OK", response.statusMessage)
+            assertEquals(requestUrl, response.finalUrl)
+            assertTrue(response.headers.isEmpty())
+            assertNull(response.contentType)
+            serverThread.join(2_000)
+        } finally {
+            server.close()
+            serverThread.join(2_000)
+        }
+    }
+
+    @Test
     fun transparentGzipDecodingRetainsTheDecompressedResponseBytes() = runBlocking {
         val payload = "猫".toByteArray(StandardCharsets.UTF_8)
         val compressed = java.io.ByteArrayOutputStream().use { output ->

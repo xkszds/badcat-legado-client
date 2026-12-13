@@ -129,7 +129,7 @@ class CssTocParser {
             }
             if (key == "chapterUrl" && isLiteralUrlRule(trimmed)) {
                 return runCatching { EngineResult.Success(WebUrlResolver.resolve(response.finalUrl, trimmed)) }
-                    .getOrElse { unsupported(source, "chapterUrl literal must resolve to a credential-free HTTP(S) URL") }
+                    .getOrElse { unsupported(source, "chapterUrl literal URL could not be resolved") }
             }
             if (trimmed.startsWith("@js:", true) || trimmed.startsWith("javascript:", true)) {
                 val script = trimmed.substringAfter(':').trim()
