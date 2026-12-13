@@ -137,11 +137,12 @@ class SourceHttpGateway(
                 return result
             }
         }
-        // AnalyzeUrl data: URIs return before getResponseAwait and never reserve a
-        // source slot. Binary HTTP responses still use getResponseAwait even when
-        // skipRateLimit was requested; the bypass applies only to normal text calls.
-        if (!request.url.startsWith("data:", ignoreCase = true) &&
-            (resolved.type != null || !skipRateLimit)
+        // Pinned AnalyzeUrl.getStrResponseAwait returns type/binary responses
+        // before entering the ordinary text request limiter. Base64 data URIs also
+        // return before HTTP transport; only normal text HTTP requests are admitted.
+        if (resolved.type == null &&
+            !request.url.startsWith("data:", ignoreCase = true) &&
+            !skipRateLimit
         ) {
             requestRateLimiter.acquire(source.id, source.concurrentRate)
         }
