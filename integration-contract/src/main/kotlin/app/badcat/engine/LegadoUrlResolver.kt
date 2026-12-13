@@ -4,6 +4,8 @@ import com.google.gson.GsonBuilder
 import com.google.gson.JsonElement
 import com.google.gson.JsonObject
 import com.google.gson.Strictness
+import com.google.gson.stream.JsonReader
+import com.google.gson.stream.JsonToken
 import java.util.LinkedHashMap
 import kotlin.math.ceil
 
@@ -200,6 +202,8 @@ object LegadoUrlResolver {
                     "dnsIp", "resolveIp" -> lastDnsIp = valueAdapter.read(reader)
                     "retry" -> intAdapter.read(reader)
                     "serverID", "webViewDelayTime" -> longAdapter.read(reader)
+                    "headers", "body", "webView", "timeout", "followRedirects" ->
+                        validateLongOrDoubleAny(reader)
                     else -> valueAdapter.read(reader)
                 }
             }
@@ -226,6 +230,40 @@ object LegadoUrlResolver {
         value.isJsonObject || value.isJsonArray -> value.toString()
         else -> throw IllegalArgumentException("URL option string value must not be null")
     }
+    // Validate every occurrence, not only the final JsonObject value: Gson
+    // deserializes duplicate Any? fields in order and rejects non-finite numbers
+    // even when a later duplicate would otherwise overwrite them.
+    private fun validateLongOrDoubleAny(reader: JsonReader) {
+        when (reader.peek()) {
+            JsonToken.BEGIN_ARRAY -> {
+                reader.beginArray()
+                while (reader.hasNext()) validateLongOrDoubleAny(reader)
+                reader.endArray()
+            }
+            JsonToken.BEGIN_OBJECT -> {
+                reader.beginObject()
+                while (reader.hasNext()) {
+                    reader.nextName()
+                    validateLongOrDoubleAny(reader)
+                }
+                reader.endObject()
+            }
+            JsonToken.STRING -> reader.nextString()
+            JsonToken.NUMBER -> {
+                val raw = reader.nextString()
+                raw.toLongOrNull() ?: run {
+                    val value = raw.toDouble()
+                    require(value.isFinite()) {
+                        "URL option Any number must be finite"
+                    }
+                }
+            }
+            JsonToken.BOOLEAN -> reader.nextBoolean()
+            JsonToken.NULL -> reader.nextNull()
+            else -> throw IllegalArgumentException("Unexpected URL option Any token")
+        }
+    }
+
     // UrlOption Any? fields use the pinned GSON LONG_OR_DOUBLE Object adapter.
     // Reject non-finite numeric tokens before later option-specific coercion.
     private fun hasValidAnyOptionFields(options: JsonObject): Boolean =

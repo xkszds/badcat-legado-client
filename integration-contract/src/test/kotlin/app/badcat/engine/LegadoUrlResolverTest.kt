@@ -247,6 +247,18 @@ class LegadoUrlResolverTest {
             assertEquals(emptyMap(), resolved.headers, options)
         }
 
+        val invalidDuplicateOptions = listOf(
+            """{"method":"POST","timeout":1e309,"timeout":5}""",
+            """{"method":"POST","body":{"value":1e309},"body":"ok"}""",
+            """{"method":"POST","headers":{"X-Value":1e309},"headers":"{}"}""",
+        )
+        invalidDuplicateOptions.forEach { options ->
+            val resolved = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
+                LegadoUrlResolver.resolve("https://example.com/", "/search, $options"),
+            ).value
+            assertEquals("GET", resolved.method, options)
+        }
+
         // JSON-string headers use the separate MapDeserializerDoubleAsIntFix
         // path, which preserves its non-finite numeric coercion behavior.
         val encodedHeaders = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
