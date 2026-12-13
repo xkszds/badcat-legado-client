@@ -86,7 +86,7 @@ class SelectorLegadoRuleRuntime(
                     }
                 }
                 configuredType != null -> {
-                    when (val result = RuleCombinationEvaluator.evaluateNestedResult(expandedExpression) { branch ->
+                    when (val result = RuleCombinationEvaluator.evaluateNestedResult(expandedExpression, failOnOrBranchError = true) { branch ->
                         SelectorRuleEvaluator.evaluate(document, configuredType, branch)
                     }) {
                         is EngineResult.Failure -> return result
