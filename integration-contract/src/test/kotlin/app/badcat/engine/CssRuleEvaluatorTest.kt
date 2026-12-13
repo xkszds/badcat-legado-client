@@ -1,6 +1,7 @@
 package app.badcat.engine
 
 import org.jsoup.Jsoup
+import org.jsoup.nodes.Element
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -65,15 +66,21 @@ class CssRuleEvaluatorTest {
     fun parsesXmlDeclaredPayloadWithTheUpstreamXmlParser() {
         val xml = SourceDocument(
             url = "https://reader.example/catalog.xml",
-            body = """<?xml version="1.0"?><catalog><book id="one">Alpha</book></catalog>""",
+            body = """<?xml version="1.0"?><Catalog><Book id="one">Alpha</Book></Catalog>""",
         )
-        val result = CssRuleEvaluator.evaluate(xml, "catalog > book@text")
+        val result = CssRuleEvaluator.evaluate(xml, "Catalog > Book@text")
         assertEquals(
             listOf("Alpha"),
             assertIs<EngineResult.Success<List<String>>>(result).value,
         )
-    }
 
+        // The collection entrypoint must preserve XML's case-sensitive names too.
+        val collection = CssRuleEvaluator.evaluateElementNodes(xml, "Catalog > Book")
+        val nodes = assertIs<EngineResult.Success<List<Element>>>(collection).value
+        assertEquals(1, nodes.size)
+        assertEquals("Catalog", nodes.single().parent()?.tagName())
+        assertEquals("Book", nodes.single().tagName())
+    }
     @Test
     fun extractsTextFromAllCssMatches() {
         val result = CssRuleEvaluator.evaluate(document, "a.title@text")

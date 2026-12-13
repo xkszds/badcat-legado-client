@@ -110,7 +110,9 @@ object CssRuleEvaluator {
         document: SourceDocument,
         expression: String,
     ): EngineResult<List<Element>> =
-        evaluateElementNodesFromRoot(Jsoup.parse(document.body, document.url), expression)
+        // Match AnalyzeByJSoup.parse(Any): XML declarations use the XML parser;
+        // ordinary HTML uses the pinned SourceHtmlParser TagSet, with no base URI.
+        evaluateElementNodesFromRoot(parsePayloadRoot(document.body), expression)
 
     /**
      * Consume a preceding AnalyzeRule stage's native payload. Element and

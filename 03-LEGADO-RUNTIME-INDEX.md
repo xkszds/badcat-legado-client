@@ -16,6 +16,11 @@
 
 **作用：** 以固定 Legado 上游为基准，识别缺失语义、建立可复现测试、区分应用缺陷与站点/网络故障，并避免重复实现或误报通过。
 
+## 1123 — CSS SourceDocument collection entrypoint uses upstream XML/HTML parser (validation pending)
+
+- `CssRuleEvaluator.evaluateElementNodes(SourceDocument)` now routes through `parsePayloadRoot(document.body)` rather than default `Jsoup.parse(body, url)`. This matches pinned `AnalyzeByJSoup.parse(Any)` for XML prolog detection and ordinary HTML's pinned self-closing TagSet; it also avoids injecting a base URI absent in the upstream parser.
+- Extended the XML regression to assert case-sensitive `<Catalog><Book>` tag names through both scalar and collection entrypoints. Source/test change only; no Gradle/tests/CI/APK run.
+
 ## 1122 — AnalyzeByJSoup typed payload and XML/HTML parse parity audit (static; validation pending)
 
 - Compared pinned `AnalyzeByJSoup.parse(Any)` / `SourceHtmlParser.parseSourceHtml` with local CSS payload entry points: Element and element-backed JXNode identity, stringification of other payloads, XML-declaration parsing, and ordinary HTML self-closing TagSet behavior match. Existing focused CSS tests cover these cases.
