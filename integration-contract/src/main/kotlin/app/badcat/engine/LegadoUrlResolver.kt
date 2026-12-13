@@ -22,9 +22,10 @@ object LegadoUrlResolver {
         baseUrl: String,
         ruleUrl: String,
         page: Int? = null,
+        scriptsAlreadyEvaluated: Boolean = false,
     ): EngineResult<LegadoResolvedUrl> {
         val loginHeaderCheckUrl = ruleUrl
-        if (containsScript(ruleUrl)) {
+        if (!scriptsAlreadyEvaluated && containsScript(ruleUrl)) {
             return EngineResult.Failure(
                 EngineErrorCode.UNSUPPORTED_RULE,
                 "Unresolved Legado URL script/template marker reached URI parsing; URL preprocessing did not complete",
