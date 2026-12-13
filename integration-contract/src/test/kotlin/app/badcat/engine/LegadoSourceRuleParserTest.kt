@@ -163,7 +163,9 @@ class LegadoSourceRuleParserTest {
         val parsed = LegadoSourceRuleParser.parseSingle("item-\$0-\$1")
         assertEquals(
             listOf(
-                LegadoRulePart(LegadoRulePartKind.LITERAL, "item-\$0-"),
+                LegadoRulePart(LegadoRulePartKind.LITERAL, "item-"),
+                LegadoRulePart(LegadoRulePartKind.LITERAL, "\$0"),
+                LegadoRulePart(LegadoRulePartKind.LITERAL, "-"),
                 LegadoRulePart(LegadoRulePartKind.CAPTURE_GROUP, "\$1"),
             ),
             parsed.parts,
