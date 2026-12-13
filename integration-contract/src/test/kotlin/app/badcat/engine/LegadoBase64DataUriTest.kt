@@ -31,6 +31,13 @@ class LegadoBase64DataUriTest {
         assertFailsWith<IllegalArgumentException> {
             LegadoBase64DataUri.decode("data:application/octet-stream;base64,YQ===")
         }
+        // Android Base64.DEFAULT rejects padding after a complete 4-character tuple.
+        assertFailsWith<IllegalArgumentException> {
+            LegadoBase64DataUri.decode("data:application/octet-stream;base64,AAAA==")
+        }
+        assertFailsWith<IllegalArgumentException> {
+            LegadoBase64DataUri.decode("data:application/octet-stream;base64,YWJj==")
+        }
     }
 
     @Test
