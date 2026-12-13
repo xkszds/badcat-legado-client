@@ -227,10 +227,12 @@ object LegadoUrlResolver {
     }
 
     private fun encodeQueryForUri(rule: String, charsetName: String?): String {
-        val fragmentAt = rule.indexOf('#').let { if (it < 0) rule.length else it }
+        // AnalyzeUrl splits at the first '?' and treats the entire remaining
+        // suffix as query text, even when it contains a '#'. Encode that exact
+        // suffix for URI resolution; the original suffix is restored for URL js.
         val queryAt = rule.indexOf('?')
-        if (queryAt < 0 || queryAt >= fragmentAt) return rule
-        val query = rule.substring(queryAt + 1, fragmentAt)
+        if (queryAt < 0) return rule
+        val query = rule.substring(queryAt + 1)
         val encoded = try {
             LegadoUrlParameterEncoder.encodeQuery(query, charsetName)
         } catch (_: java.nio.charset.IllegalCharsetNameException) {
@@ -241,25 +243,23 @@ object LegadoUrlResolver {
         } catch (_: java.nio.charset.UnsupportedCharsetException) {
             LegadoUrlParameterEncoder.encodeQuery(query, null)
         }
-        return rule.substring(0, queryAt) +
-            if (encoded.isEmpty()) rule.substring(fragmentAt) else "?$encoded" + rule.substring(fragmentAt)
+        // Preserve an explicit empty '?' marker; HttpUrl.Builder.encodedQuery("")
+        // does the same in the pinned upstream request path.
+        return rule.substring(0, queryAt + 1) + encoded
     }
+
     /**
-     * Restores the original query only for AnalyzeUrl's URL-option js input.
-     * The transport URL remains URI-safe and is encoded after the script stage.
+     * Restores the complete original suffix after the first '?' only for
+     * AnalyzeUrl's URL-option js input. This includes any '#' text that upstream
+     * still treats as part of the query at this stage.
      */
     private fun restoreRawQueryForScript(resolvedUrl: String, originalReference: String): String {
-        val fragmentAt = originalReference.indexOf('#').let { if (it < 0) originalReference.length else it }
         val queryAt = originalReference.indexOf('?')
-        if (queryAt < 0 || queryAt >= fragmentAt) return resolvedUrl
-        val rawQuery = originalReference.substring(queryAt + 1, fragmentAt)
-
-        val resolvedFragmentAt = resolvedUrl.indexOf('#').let { if (it < 0) resolvedUrl.length else it }
-        val resolvedWithoutFragment = resolvedUrl.substring(0, resolvedFragmentAt)
-        val resolvedQueryAt = resolvedWithoutFragment.indexOf('?')
+        if (queryAt < 0) return resolvedUrl
+        val rawQuery = originalReference.substring(queryAt + 1)
+        val resolvedQueryAt = resolvedUrl.indexOf('?')
         if (resolvedQueryAt < 0) return resolvedUrl
-        return resolvedWithoutFragment.substring(0, resolvedQueryAt + 1) +
-            rawQuery + resolvedUrl.substring(resolvedFragmentAt)
+        return resolvedUrl.substring(0, resolvedQueryAt + 1) + rawQuery
     }
 
     /** Mirrors AnalyzeUrl.init's removal of the first comma-plus-object suffix on baseUrl. */
