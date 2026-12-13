@@ -2,7 +2,7 @@ package app.badcat.engine
 
 /**
  * Executes the bounded pure-JavaScript subset of AnalyzeUrl's @js and <js> forms.
- * The injected sandbox receives the search key, nullable numeric page, and the
+ * The injected sandbox receives the nullable search key, nullable numeric page, and
  * current URL/result context required by each AnalyzeUrl script stage. It does not
  * emulate Legado's java/http/cookie/cache/WebView host objects, shared source scope,
  * login state or asynchronous network APIs.
