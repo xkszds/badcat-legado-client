@@ -735,13 +735,13 @@ class SourceRequestFactoryTest {
     }
 
     @Test
-    fun acceptsUppercaseHttpSchemeButRejectsMalformedAuthority() {
+    fun acceptsUppercaseHttpSchemeAndNormalizesExtraAuthoritySlashesLikeOkHttp() {
         val accepted = SourceRequestFactory.create(source(), "HTTPS://reader.example/search")
-        val malformed = SourceRequestFactory.create(source(), "https:///missing-host/search")
+        val normalized = SourceRequestFactory.create(source(), "https:///missing-host/search")
         assertIs<EngineResult.Success<SourceHttpRequest>>(accepted)
         assertEquals(
-            EngineErrorCode.INVALID_SOURCE,
-            assertIs<EngineResult.Failure>(malformed).code,
+            "https://missing-host/search",
+            assertIs<EngineResult.Success<SourceHttpRequest>>(normalized).value.url,
         )
     }
 
