@@ -20,7 +20,7 @@
 
 ## 最新登记（1110）
 
-AnalyzeByJSoup ElementsSingle index parsing now follows pinned ASCII-only whitespace scanning, rejects non-upstream plus-sign/Unicode-whitespace index forms, preserves integer-overflow exceptions, and handles spaces before bracket exclusion markers. Focused regression source added; no Gradle/tests/CI/APK run.
+AnalyzeByJSoup ElementsSingle index parsing now follows pinned ASCII-only whitespace scanning, rejects non-upstream plus-sign/Unicode-whitespace index forms, preserves integer-overflow exceptions, handles spaces before bracket exclusion markers, and preserves raw SourceRule whitespace until the ElementsSingle stage. Focused regression source added; no Gradle/tests/CI/APK run.
 
 ## 最新登记（1109）
 

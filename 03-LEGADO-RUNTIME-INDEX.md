@@ -21,7 +21,7 @@
 ## 1110 — AnalyzeByJSoup ElementsSingle index whitespace and integer parsing
 
 - Pinned `ElementsSingle.findIndexSet()` trims only ASCII characters `<= ' '` at the rule edges and skips only literal spaces during index scanning. NBSP/internal tabs are not whitespace here; `+1` is not an index token; numeric overflow throws through `String.toInt()`.
-- Local `LegadoElementIndex` now uses ASCII-only trimming/space handling, rejects plus-sign and Unicode-whitespace pseudo-indexes, preserves overflow exceptions, and accepts ASCII spaces before bracket exclusion markers. `CssRuleEvaluator.selectLegadoStep` also uses ASCII-only trimming.
+- Local `LegadoElementIndex` now uses ASCII-only trimming/space handling, rejects plus-sign and Unicode-whitespace pseudo-indexes, preserves overflow exceptions, and accepts ASCII spaces before bracket exclusion markers. SourceRule collection no longer Unicode-trims the whole rule before `ElementsSingle`; `CssRuleEvaluator.selectLegadoStep` also uses ASCII-only trimming.
 - Added regression sources for NBSP, tabs, plus sign, overflow, ordinary spaces and bracket exclusion marker spacing. No Gradle/tests/CI/APK run.
 
 

@@ -3804,6 +3804,8 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 
 ## 2026-12-13 第二阶段 AnalyzeByJSoup ElementsSingle 索引空白与整数解析（1110）
 
-固定上游 `ElementsSingle.findIndexSet()`：整体只 trim ASCII `<= ' '`；索引扫描只跳过字面空格；`+` 不是索引符号，溢出数字由 `toInt()` 抛出。此前本地 `LegadoElementIndex` 的 Unicode `trim()/isBlank()`、`toIntOrNull()` 会额外接受 NBSP/内部 tab、正号索引，并把越界数字当普通 CSS。现改为 ASCII-only whitespace、ASCII 数字与上游溢出异常语义，方括号排除标记前仅允许普通空格。新增 NBSP、tab、正号、溢出和带空格排除标记回归源码。
+固定上游 `ElementsSingle.findIndexSet()`：整体只 trim ASCII `<= ' '`；索引扫描只跳过字面空格；`+` 不是索引符号，溢出数字由 `toInt()` 抛出。此前本地 `LegadoElementIndex` 的 Unicode `trim()/isBlank()`、`toIntOrNull()` 会额外接受 NBSP/内部 tab、正号索引，并把越界数字当普通 CSS。现改为 ASCII-only whitespace、ASCII 数字与上游溢出异常语义，方括号排除标记前仅允许普通空格。新增 NBSP、tab、正号、溢出、带空格排除标记及 collection 入口保留 Unicode whitespace 回归源码。
 
 涉及 `LegadoElementIndex.kt`、`CssRuleEvaluator.kt` 与 `LegadoElementIndexTest.kt`。提交：`9e081c50`、`9c990690`、`2bc6102e`、`d3564ba2`。未运行 Gradle/测试/CI；不代表通过。
+
+追加回读：`CssRuleEvaluator.evaluateElementNodesFromRoot` 此前在进入 `ElementsSingle` 前对整条 SourceRule 做 Kotlin Unicode `trim()`，会先删除 NBSP，抵消索引解析层的 ASCII-only 语义。现保留原始规则文本；显式 `@CSS:` 只按上游 ASCII `<= ' '` trim。新增 collection payload 回归源码。补充提交：`f57a9583`。仍未运行测试。

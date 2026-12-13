@@ -20,7 +20,7 @@ The following source changes and focused regression cases are now present, but n
 | FIX-TOC-1107 | TOC chapter URL credential preservation and error wording | Credential-bearing chapter URLs now have regression coverage; stale credential-free error message removed. Tests not run. |
 | FIX-URL-1108 | WebUrlResolver non-HTTP scheme URL canonicalization | Removed non-upstream generic URL() shortcut; file URLs now canonicalize through URL(base, relativePath). Regression source updated, not run. |
 | FIX-URL-1109 | AnalyzeUrl UrlOption typed Gson fields and duplicate-field semantics | retry numeric-string/exact Int parsing, String/Long adapter type rejection, whole-object fallback and streaming duplicate-field validation now match pinned Gson 2.14. Focused tests added; not run. |
-| FIX-CSS-1110 | AnalyzeByJSoup ElementsSingle index whitespace and integer parsing | ASCII-only trim/space handling, plus-sign rejection, numeric overflow exceptions and bracket exclusion marker spacing now match pinned findIndexSet behavior. Focused tests added; not run. |
+| FIX-CSS-1110 | AnalyzeByJSoup ElementsSingle index whitespace and integer parsing | ASCII-only trim/space handling, plus-sign rejection, numeric overflow exceptions, bracket exclusion marker spacing and SourceRule collection raw-whitespace handling now match pinned findIndexSet behavior. Focused tests added; not run. |
 
 ## Deferred / authorized current-HEAD validation pending execution
 
