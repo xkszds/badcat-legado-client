@@ -13,6 +13,11 @@ class LegadoBase64DataUriTest {
             byteArrayOf('a'.code.toByte()),
             LegadoBase64DataUri.decode("data:application/octet-stream;base64,YQ!@=="),
         )
+        // Android's terminal padding state still skips non-alphabet bytes.
+        assertContentEquals(
+            byteArrayOf('a'.code.toByte()),
+            LegadoBase64DataUri.decode("data:application/octet-stream;base64,YQ==!@"),
+        )
     }
 
     @Test
@@ -25,18 +30,10 @@ class LegadoBase64DataUriTest {
 
     @Test
     fun mimeDecoderRejectsIncorrectAndExcessPaddingLikeAndroidDefault() {
-        assertFailsWith<IllegalArgumentException> {
-            LegadoBase64DataUri.decode("data:application/octet-stream;base64,YQ=")
-        }
-        assertFailsWith<IllegalArgumentException> {
-            LegadoBase64DataUri.decode("data:application/octet-stream;base64,YQ===")
-        }
-        // Android Base64.DEFAULT rejects padding after a complete 4-character tuple.
-        assertFailsWith<IllegalArgumentException> {
-            LegadoBase64DataUri.decode("data:application/octet-stream;base64,AAAA==")
-        }
-        assertFailsWith<IllegalArgumentException> {
-            LegadoBase64DataUri.decode("data:application/octet-stream;base64,YWJj==")
+        listOf("YQ=", "YQ===", "AAAA==", "YWJj==", "Y=Q=", "=YQ=", "YQ==A", "YQ=!").forEach { payload ->
+            assertFailsWith<IllegalArgumentException>(payload) {
+                LegadoBase64DataUri.decode("data:application/octet-stream;base64,$payload")
+            }
         }
     }
 
@@ -60,6 +57,7 @@ class LegadoBase64DataUriTest {
             LegadoBase64DataUri.isBase64("data:application/octet-stream;base64,YQ==\nYg=="),
         )
     }
+
     @Test
     fun querySuffixIsDroppedForGetButRetainedForPost() {
         val value = "data:application/octet-stream;base64,YQ?Yg=="
@@ -88,5 +86,4 @@ class LegadoBase64DataUriTest {
             LegadoBase64DataUri.decode(value, "GET"),
         )
     }
-
 }
