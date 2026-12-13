@@ -38,7 +38,7 @@ object LegadoEmbeddedRuleTemplate {
             override suspend fun evaluateWithResult(
                 script: String,
                 key: String,
-                page: Int,
+                page: Int?,
                 result: String,
             ): EngineResult<Any?> = when (val evaluated = scriptRuntime.evaluate(
                 source = source,
@@ -70,7 +70,7 @@ object LegadoEmbeddedRuleTemplate {
     suspend fun resolve(
         template: String,
         key: String,
-        page: Int,
+        page: Int?,
         result: String,
         evaluator: LegadoEmbeddedScriptEvaluator,
         baseUrl: String = "",
@@ -141,17 +141,17 @@ object LegadoEmbeddedRuleTemplate {
             }
             }
         val contextualEvaluator = object : LegadoEmbeddedScriptEvaluator {
-            override suspend fun evaluate(script: String, key: String, page: Int): EngineResult<Any?> =
+            override suspend fun evaluate(script: String, key: String, page: Int?): EngineResult<Any?> =
                 if (analyzeUrlMode) evaluator.evaluate(script, key, page)
                 else evaluator.evaluateWithResult(script, key, page, result)
 
-            override suspend fun evaluateRule(rule: String, key: String, page: Int): EngineResult<Any?> =
+            override suspend fun evaluateRule(rule: String, key: String, page: Int?): EngineResult<Any?> =
                 evaluator.evaluateRule(rule, key, page)
 
             override suspend fun evaluateWithResult(
                 script: String,
                 key: String,
-                page: Int,
+                page: Int?,
                 result: String,
             ): EngineResult<Any?> = evaluator.evaluateWithResult(script, key, page, result)
 
