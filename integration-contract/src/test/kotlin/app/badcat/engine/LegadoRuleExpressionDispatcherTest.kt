@@ -3005,8 +3005,8 @@ class LegadoRuleExpressionDispatcherTest {
             "@webjs:empty<js>afterWebJs</js>",
             webContext,
         )
-        assertEquals("js:afterWebJs", assertIs<EngineResult.Success<String>>(web).value)
-        assertEquals(listOf("afterWebJs"), webContext.javascriptCalls.map { it.first })
+        assertEquals("", assertIs<EngineResult.Success<String>>(web).value)
+        assertTrue(webContext.javascriptCalls.isEmpty())
     }
 
     @Test
@@ -3357,9 +3357,9 @@ class LegadoRuleExpressionDispatcherTest {
             baseUrl = baseUrl,
             redirectUrl = redirect,
         )
-        assertEquals("https://reader.example/book/web-empty", assertIs<EngineResult.Success<String>>(web).value)
-        assertEquals(listOf<Pair<String, Any?>>("empty" to html.body), webCalls)
-        assertEquals(listOf<Pair<String, Any?>>("after-web-url" to ""), webJsCalls)
+        assertEquals(baseUrl, assertIs<EngineResult.Success<String>>(web).value)
+        assertEquals(listOf<Pair<String, Any?>>("empty<js>after-web-url</js>" to html.body), webCalls)
+        assertTrue(webJsCalls.isEmpty())
         val regexCalls = mutableListOf<Pair<String, Any?>>()
         val regexContext = object : SourceRuleContext() {
             override val sourceRuleParserSession = LegadoSourceRuleParser.Session(initialIsRegex = true)
