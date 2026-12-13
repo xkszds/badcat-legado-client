@@ -251,7 +251,7 @@ object LegadoUrlResolver {
             JsonToken.STRING -> reader.nextString()
             JsonToken.NUMBER -> {
                 val raw = reader.nextString()
-                raw.toLongOrNull() ?: run {
+                if (raw.toLongOrNull() == null) {
                     val value = raw.toDouble()
                     require(value.isFinite()) {
                         "URL option Any number must be finite"
