@@ -255,15 +255,18 @@ class LegadoSourceRulePreparerTest {
             override fun evaluateJavaScriptInterpolation(
                 script: String,
                 content: Any?,
-            ): EngineResult<Any?> = EngineResult.Success(
-                when (script) {
-                    "nullValue" -> null
-                    "undefinedValue" -> HostValue("undefined")
-                    "notFoundValue" -> HostValue("NOT_FOUND")
-                    "arrayValue" -> array
-                    else -> "value"
-                },
-            )
+            ): EngineResult<Any?> {
+                evaluationOrder += "js:$script"
+                return EngineResult.Success(
+                    when (script) {
+                        "nullValue" -> null
+                        "undefinedValue" -> HostValue("undefined")
+                        "notFoundValue" -> HostValue("NOT_FOUND")
+                        "arrayValue" -> array
+                        else -> "value"
+                    },
+                )
+            }
         }
 
         val result = LegadoSourceRulePreparer.prepare(
