@@ -178,6 +178,18 @@ class RuleExpressionTokenizerTest {
     }
 
     @Test
+    fun choosesEarliestOperatorBeforeValidatingLaterFallbackBranches() {
+        val expression = "$.books[0].name || $.books[0 && $.meta.count"
+        assertEquals(
+            RuleExpressionParts(
+                "||",
+                listOf("$.books[0].name", "$.books[0 && $.meta.count"),
+            ),
+            RuleExpressionTokenizer.splitByFirstTopLevelOperator(expression, codeMode = true),
+        )
+    }
+
+    @Test
     fun acceptsExpressionsLongerThanTheFormerLocalLimitLikeUpstreamRuleAnalyzer() {
         val longBranch = "a".repeat(16 * 1024 + 1)
         assertEquals(
