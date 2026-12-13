@@ -18,6 +18,13 @@
 
 ## 历史记录
 
+## 1113 — HTTP redirect Cookie / authenticated proxy CONNECT / gzip cancellation static recheck
+
+- Current-main source review found no new production delta in the three previously flagged areas. The network interceptor stores cookies from each redirect response and reloads URL-domain cookies for the follow-up exchange; HTTP proxy 407 Basic authentication is bounded by the consecutive challenge count; cancellable response reads close the decompressor/stream.
+- Focused regression source exists: `redirectResponseCookieIsSavedBeforeFollowingSameDomainRedirect`, `authenticatedHttpProxySendsBasicCredentialsOnHttpsConnectOnly`, and `cancellationDuringTransparentGzipReadClosesDecompressorAndResponseBody`.
+- Corrected the stale PoC-3 note that claimed `followSslRedirects(false)`: current main enables SSL redirects by default and toggles `followSslRedirects` together with `followRedirects`, matching the pinned upstream.
+- Static review only; Gradle/tests/CI/APK were not run. First-layer validation remains pending an available workflow-dispatch path.
+
 ## 1112 — AnalyzeUrl UrlOption Any LONG_OR_DOUBLE finite-number parity
 
 - Pinned `INITIAL_GSON` configures `ToNumberPolicy.LONG_OR_DOUBLE` for `Any?` values. Direct object-adapter numbers beyond Long become Double; non-finite Double values are rejected by the non-lenient reader, invalidating the whole UrlOption object.
