@@ -78,6 +78,7 @@ class SourceHttpGateway(
             baseUrl = source.baseUrl,
             ruleUrl = expandedRuleUrl,
             page = page,
+            scriptsAlreadyEvaluated = true,
         )) {
             is EngineResult.Success -> result.value
             is EngineResult.Failure -> return result
