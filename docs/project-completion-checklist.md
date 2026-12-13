@@ -5,12 +5,12 @@
 ## 快速状态摘要（每次先读本节；历史记录按需打开）
 
 - 当前主线：六阶段第 2 阶段 AnalyzeRule / AnalyzeUrl；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。第一阶段正式验收通过；第二阶段测试源码尚未执行，不得视为通过。
-- 最新任务：1077 修复 CSS scalar `||` 分支失败后仍执行后续 fallback；1076 对齐 CSS XML parser 失败回退 HTML；1075 对齐 CSS scalar selector 异常传播；1074 对齐 XPath XML parser 失败回退 HTML；1073 对齐 XPath `||` 错误传播；1072 对齐 RuleAnalyzer 最早组合符选择与 OR 后续分支惰性校验；1071 对齐 SourceRule capture mode literal segment 推断；1070 对齐 RuleAnalyzer selector-specific lazy balancing；1067 对齐 JSONPath 内嵌规则未闭合时继续扫描后续 marker；1066 对齐 JSONPath 内嵌规则的上游方括号/花括号/转义扫描；1065 修复 CSS record-root Element 编译错误；1064 对齐 RuleAnalyzer 顶层引号分隔范围；1063 对齐 AnalyzeUrl 内嵌模板语义；1062 对齐 page token ASCII trim；1061 移除 RuleAnalyzer 表达式 16 KiB 上限；1060 对齐 AnalyzeUrl page token 惰性尖括号匹配；1059 对齐 AnalyzeUrl URI 预编码、URL-option JS 原始后缀恢复与最终请求编码的 first-`?` 一致性；1058 对齐 GET/HEAD query 与 fragment 分割顺序；1057 对齐 URL-option headers 直接对象与 JSON 字符串两种反序列化的数值语义；1056 对齐 POST body 的宽松 JSON/XML 首尾形状判断；1055 修正 `{{...}}` 全部走 evalJS 并禁止 URL 阶段执行 AnalyzeRule `@get/@put`；1054 复核 method/retry（当前 main 已符合上游）；1053 对齐 AnalyzeRule Regex 无资源上限行为；SourceRule 专用提取/替换不再限制输入、表达式、阶段、匹配、捕获组、输出或执行时间。通用非 SourceRule helper 和净化 URL matcher 仍保留独立限制。
+- 最新任务：1078 修复 CSS scalar `||` 分支失败后仍执行后续 fallback；1077 修复 dispatcher 跨 SourceRule 分支错误传播；1076 对齐 CSS XML parser 失败回退 HTML；1075 对齐 CSS scalar selector 异常传播；1074 对齐 XPath XML parser 失败回退 HTML；1073 对齐 XPath `||` 错误传播；1072 对齐 RuleAnalyzer 最早组合符选择与 OR 后续分支惰性校验；1071 对齐 SourceRule capture mode literal segment 推断；1070 对齐 RuleAnalyzer selector-specific lazy balancing；1067 对齐 JSONPath 内嵌规则未闭合时继续扫描后续 marker；1066 对齐 JSONPath 内嵌规则的上游方括号/花括号/转义扫描；1065 修复 CSS record-root Element 编译错误；1064 对齐 RuleAnalyzer 顶层引号分隔范围；1063 对齐 AnalyzeUrl 内嵌模板语义；1062 对齐 page token ASCII trim；1061 移除 RuleAnalyzer 表达式 16 KiB 上限；1060 对齐 AnalyzeUrl page token 惰性尖括号匹配；1059 对齐 AnalyzeUrl URI 预编码、URL-option JS 原始后缀恢复与最终请求编码的 first-`?` 一致性；1058 对齐 GET/HEAD query 与 fragment 分割顺序；1057 对齐 URL-option headers 直接对象与 JSON 字符串两种反序列化的数值语义；1056 对齐 POST body 的宽松 JSON/XML 首尾形状判断；1055 修正 `{{...}}` 全部走 evalJS 并禁止 URL 阶段执行 AnalyzeRule `@get/@put`；1054 复核 method/retry（当前 main 已符合上游）；1053 对齐 AnalyzeRule Regex 无资源上限行为；SourceRule 专用提取/替换不再限制输入、表达式、阶段、匹配、捕获组、输出或执行时间。通用非 SourceRule helper 和净化 URL matcher 仍保留独立限制。
 - 安全影响：上游无上限行为可能被恶意/异常书源利用，触发灾难性正则回溯、CPU 长时间占用及大结果集内存耗尽；这是用户要求的上游兼容取舍，尚未做运行验证。
 - 1052 已修复 Regex 中间阶段无匹配仍继续下一段的问题；1051 修正 enabledCookieJar nullable 语义；1050 对齐 CSS HTML self-closing parser；1047–1049 修复 JS 原生 Map/List/JXNode 跨 JSONPath/XPath/CSS 的 payload 丢失。
 - CI 状态：最新 Stage 1 Run #456（Actions ID `49059591829`）在 integration-contract tests 失败，1053 项测试中 45 项失败，涉及 JSONPath、CSS/XPath、RuleExpressionDispatcher、AnalyzeUrl、HTTP/proxy 等多个区域；不能视为单一根因。此前 Run #345（Actions ID `48975885014`）仍无 dispatcher 修复后的编译证据；Run #445/#451 与 Android debug Run #5966 为更早的非预期失败记录。它们均不证明第二阶段通过。后续提交使用 `[skip ci]`。不得把第一阶段 Run #32 成功当作第二阶段验证。
 - 授权边界：不启动/取消 CI，不修改 workflow，不运行 Gradle/测试，不构建 APK，不使用服务器；原版 APK 与数据保持只读。文档/源码提交使用 `[skip ci]`。
-- 下一步：继续第二阶段固定上游 AnalyzeRule / AnalyzeUrl 的剩余确定性差异审计；不重复 1047–1077。第一层验证授权仅在上游差异审计完成后执行；第二层八大类验收仍需单独授权。
+- 下一步：继续第二阶段固定上游 AnalyzeRule / AnalyzeUrl 的剩余确定性差异审计；不重复 1047–1078。第一层验证授权仅在上游差异审计完成后执行；第二层八大类验收仍需单独授权。
 
 ## 2026-12-13 第二阶段 AnalyzeUrl URI 预编码与最终 query suffix 一致性（1059）
 
@@ -3602,6 +3602,16 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 固定上游 `AnalyzeRule` 先确定外层 SourceRule mode；CSS/XPath selector exception 在已执行的 `||` 分支中直接传播，不会被后续 branch 隐藏。JSONPath 的普通 path-read exception 则在其 reader adapter 内按上游 catch-and-empty 转为成功空值。此前 dispatcher 的统一 `evaluateCombined()` 默认允许 `EngineResult.Failure` 进入后续 fallback，可能把 CSS/XPath 首分支错误吞掉。现统一对 SourceRule combined 执行设置 `failOnOrBranchError=true`；JSONPath read error 仍为 `Success(emptyList())`，因此 fallback 不变，结构/解析异常保持 fail-fast。另将 XPath scalar `getString` 的 operator selection 改为 ordered `&&`,`||`，只在找到最早 operator 后处理对应分支，避免提前校验未执行的后续 branch。新增 CSS 首分支无效 selector 与 XPath scalar 成功 fallback 后接 malformed branch 的回归源码。生产 `64dfb9e86704f46eb20f8c0c4c2996f0182598cb`、`bb67d3f451e9a77404e1fe4a61912fe7494cdb73`；测试 `20fa3fa7a45846768b18d213b942f044a3d489a9`、`1a3d8442088c90d762394b5dd0164b589d25f8f2`。未运行 Gradle/测试/CI。
 
 ## 2026-12-13 第二阶段 CSS scalar fallback fail-fast 修复（1077）
+
+- **固定上游合同：** AnalyzeByJSoup.getStringList/getString 对每个 CSS 组合分支直接调用 element.select()/提取函数，不捕获 selector parse exception；异常会直接中断当前调用，后续 || fallback 不会执行。
+- **Task 1075 后续审计发现的残留：** scalar CSS 虽然已记住首个 Failure 并在最后返回错误，但通过 evaluateNested() 把失败分支转换为空列表继续递归，仍会执行后续 fallback。最终错误看似正确，但执行顺序与上游不一致。Collection CSS 已通过 evaluateNestedResult(failOnOrBranchError = true) 实现 fail-fast。
+- **修复：** scalar CssRuleEvaluator.evaluateFromRoot() 改用 evaluateNestedResult(..., failOnOrBranchError = true)，将 evaluateSingle() 的 EngineResult 原样交给组合器；失败立即返回，不再运行后续分支。保留外层异常到 EngineErrorCode.PARSE 的映射。
+- **回归源码：** RuleCombinationEvaluatorTest.failFastOrDoesNotEvaluateLaterFallbackAfterBranchFailure 使用访问序列断言失败后续分支未执行；CSS 现有 scalarFallbackPropagatesAnEarlierCssSelectorError 覆盖实际 CSS selector error。
+- **提交：** 生产 05f9d0b709245e8534b7e320947b440a96782a39；测试 8795593670fd0c999789fd0003f4935ceaaa7531。均含 [skip ci]。
+- **验证边界：** 完成固定上游源码对照、生产/测试 diff 回读；未运行 Gradle/测试/CI，不能声称回归通过。第一层验证授权仍保留待第二阶段差异审计完成后使用；第二层八大类验收仍未授权。未修改 workflow、未构建 APK、未使用服务器；原版 APK/数据保持只读。
+- **下一步：** 继续第二阶段 AnalyzeRule / AnalyzeUrl 剩余确定性上游差异审计；审计全部完成后再执行已授权的第一层验证。
+
+## 2026-12-13 第二阶段 CSS scalar fallback fail-fast 修复（1078）
 
 - **固定上游合同：** AnalyzeByJSoup.getStringList/getString 对每个 CSS 组合分支直接调用 element.select()/提取函数，不捕获 selector parse exception；异常会直接中断当前调用，后续 || fallback 不会执行。
 - **Task 1075 后续审计发现的残留：** scalar CSS 虽然已记住首个 Failure 并在最后返回错误，但通过 evaluateNested() 把失败分支转换为空列表继续递归，仍会执行后续 fallback。最终错误看似正确，但执行顺序与上游不一致。Collection CSS 已通过 evaluateNestedResult(failOnOrBranchError = true) 实现 fail-fast。
