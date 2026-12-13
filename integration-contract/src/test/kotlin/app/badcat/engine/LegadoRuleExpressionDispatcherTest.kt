@@ -1388,7 +1388,7 @@ class LegadoRuleExpressionDispatcherTest {
         }
         val nested = LegadoRuleExpressionDispatcher.evaluateSourceRuleString(
             SourceDocument("https://reader.example/", "<h1>Book</h1>"),
-            "@get:{missing}",
+            "{{@XPath: //missing}}",
             context,
         )
         assertEquals(EngineErrorCode.PARSE, assertIs<EngineResult.Failure>(nested).code)
@@ -1925,7 +1925,7 @@ class LegadoRuleExpressionDispatcherTest {
 
         val first = LegadoRuleExpressionDispatcher.evaluateSourceRuleString(
             document,
-            "@XPath: //span",
+            "@XPath: //span/text()",
             context,
         )
         assertEquals("cached", assertIs<EngineResult.Success<String>>(first).value)
@@ -1941,7 +1941,7 @@ class LegadoRuleExpressionDispatcherTest {
         // Same stringRuleCache key: the first XPath parse remains cached.
         val cachedHit = LegadoRuleExpressionDispatcher.evaluateSourceRuleString(
             document,
-            "@XPath: //span",
+            "@XPath: //span/text()",
             context,
         )
         assertEquals("cached", assertIs<EngineResult.Success<String>>(cachedHit).value)
@@ -1949,10 +1949,10 @@ class LegadoRuleExpressionDispatcherTest {
         // New key: sticky isRegex now wins over the @XPath prefix.
         val cacheMiss = LegadoRuleExpressionDispatcher.evaluateSourceRuleString(
             document,
-            "@XPath: //p",
+            "@XPath: //p/text()",
             context,
         )
-        assertEquals("@XPath: //p", assertIs<EngineResult.Success<String>>(cacheMiss).value)
+        assertEquals("@XPath: //p/text()", assertIs<EngineResult.Success<String>>(cacheMiss).value)
     }
 
 
