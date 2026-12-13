@@ -20,7 +20,7 @@
 - 唯一开发分支：`main`。
 - main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取；不在长期清单里硬编码 SHA，避免清单提交后立刻过期。
 - 固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。不得静默升级。
-- 第三类最新登记：1129；登记范围 0601–1129，共 529 条，剩余 0 条。
+- 第三类最新登记：1130；登记范围 0601–1130，共 530 条，剩余 0 条。
 - 最新 Stage 1 证据仍是旧基线 Run #459（Actions ID `49134636492`）：它在源码 HEAD `409481a2c14f3b67c0e888236f74a56bf6f2a5a4` 执行 `:integration-contract:test`，1145 项中 58 项失败；Kotlin 编译通过，后续 Rhino artifact、Room KSP、完整 App JVM 单测和 Android instrumentation 均 skipped。报告 artifact `badcat-legado-stage1-test-evidence`（ID `16684743009`）。其后 main 已提交 1115 轮失败归类、上游语义更正及诊断源码，但**没有在当前 main 重跑 Stage 1**；不得把旧 Run #459 当成当前 HEAD 结果或宣称 58 项已通过。Run #457/#458 是更早父 HEAD 的编译失败记录。
 - 1105–1113 的历史修复与审计仍以总清单及第三类索引为准；Run #456 是旧 HEAD 的历史失败报告，不代表当前 HEAD 测试结论。
 - 当前源码恢复状态（2026-12-13）：Run #345 曾暴露 `LegadoRuleExpressionDispatcher.kt` 重复 helper/分支边界编译问题；提交 7aa3201 清理重复声明，3fd67f2 修正 DEFAULT/XPATH/JSON 分支代码块边界。均为 source-only 修复，尚无后续编译验证，不能称编译通过。
@@ -39,7 +39,7 @@
 这六个是**开发阶段**，不是测试的“两层”。测试第一层包含自写功能/契约测试、固定版本 Rhino 依赖校验、受限 Rhino 宿主测试和第三类单元测试；第一层整体完成后，才进入第二层八大类完整验收。第二层仍受单独授权约束。
 
 ## 当前实施状态
-- **1129（XPath 标量对非元素 JXNode 的 null 语义）：** 固定上游 `AnalyzeByXPath.getString()` 直接返回 `getResult()` 的 `null`，而 `JXNode.sel()` 在当前节点不是 Element 时返回 null；此前本地 `selectNodes(...).orEmpty()` 把它折叠为空集合，导致标量结果从 null 变成空字符串。现新增 nullable selection path，仅标量入口保留 null；集合 `getStringList()` 仍把 null selection 映射为空列表，保持两个上游 API 的区别。新增非元素 text JXNode 标量/集合回归。源码提交 `2e9feb5`，测试提交 `b40d72e`；未运行 Gradle/测试/CI。
+- **1130（更正 1129 XPath 非元素 JXNode 审计误判）：** 固定上游 `AnalyzeByXPath.parse(Any)` 对非元素 `JXNode` 会先取 `toString()` 再解析成 `JXDocument`，不会把原始 text/attribute node 直接交给 `JXNode.sel()`；因此 1129 的 null 预期测试不符合真实调用链，生产改动属于不可达分支，不能算兼容性修复。已撤销该 nullable selection 改动，并将回归改为验证非元素节点字符串化后 scalar 返回空字符串、list 返回空列表。生产回退提交 `8ee3047`，测试更正提交 `0ce038b`；未运行 Gradle/测试/CI。
 - **1128（Android Base64.DEFAULT 填充位置状态机）：** 固定 AOSP Base64 解码器按原始字符流推进 state 0–5；`=` 只允许在 state 2/3 出现，且填充完成后只允许跳过非字母表字符。本地此前先过滤字符再统计 padding，会把 `Y=Q=` / `=YQ=` 错误规范化并接受。现改为按原始字符流执行等价状态转换，再交给 JVM decoder 输出；新增错误填充位置、填充后的数据字符及终止填充后噪声回归，同时保留 Android 默认跳过非字母表字符的行为。源码提交 `517ddec`，测试提交 `6c2946a`；未运行 Gradle/测试/CI。
 - **1127（AnalyzeUrl Data URI 判定入口纠正）：** 回读固定上游调用链后确认 `AnalyzeUrl.getByteArrayIfDataUri()` 用 `dataUriRegex.find()`；`StringExtensions.isDataUrl().matches()` 不是此执行路径的判定入口。撤销 1125 对 `isBase64()` 的错误 `matches()` 改动，恢复 `find() != null`，并把真实 LF 后缀回归改为接受前缀捕获。源码/测试提交 `1e2ead5` / `4dec659`，测试名澄清提交 `93fb918`；未运行 Gradle/测试/CI。
 - **1126（1125 回归测试夹具纠正）：** `isBase64()` 的换行后缀测试此前写成字面量 `\\n`，并非实际换行，不能证明 `Regex.matches()` 的整串匹配差异；现改为 Kotlin `\n` 转义，运行时产生真实 LF。仅测试修正，未运行 Gradle/测试/CI。
@@ -210,7 +210,7 @@
 - **验证边界：** 本次只读 main、历史提交 diff 与当前接口/实现；没有改产品代码、运行 Gradle/测试/CI、构建 APK 或使用服务器。0973 与 4.27.484 的相关新增测试目前都不能据此认定通过。
 
 ## 唯一下一步
-**1129 已修复 XPath 标量入口把非元素 JXNode 的 null 结果折叠为空字符串的问题；1128 已按 Android Base64.DEFAULT 原始输入状态机修复 Data URI 填充位置误接受；1127 已纠正 AnalyzeUrl.getByteArrayIfDataUri() 的真实 find() 判定链。继续第二阶段 AnalyzeRule / AnalyzeUrl 的确定性差异审计。** XPath 四项历史失败已归因于测试表达式不符合固定上游，不再重复排查生产 XPath；Proxy CONNECT 测试夹具已按 OkHttp HTTPS 预认证契约修正（1119），并在 1120 修正合法 CRLF 响应字节。Proxy 与 Gzip 仍未在当前 HEAD 验证。1127 撤销 1125 错把 StringExtensions.isDataUrl().matches() 套到 AnalyzeUrl.find() 执行链的错误改动；1126 修正测试输入的真实 LF；1124 修复 Android Base64.DEFAULT 对完整四字符组后多余 padding 的差异（此前 0998 未覆盖该边界）；1123 修复 CSS `SourceDocument` 集合入口绕过 XML parser 的差异；1122 的 typed-payload 排除范围保持独立。继续核对尚未覆盖的规则/URL 语义，不重复 1117–1123 已解释或已修正的项目。
+**1130 已纠正 1129 的 XPath 审计误判：固定上游会先字符串化非元素 JXNode，已撤销不可达的 null 分支改动并修正测试；1128 已按 Android Base64.DEFAULT 原始输入状态机修复 Data URI 填充位置误接受；1127 已纠正 AnalyzeUrl.getByteArrayIfDataUri() 的真实 find() 判定链。继续第二阶段 AnalyzeRule / AnalyzeUrl 的确定性差异审计。** XPath 四项历史失败已归因于测试表达式不符合固定上游，不再重复排查生产 XPath；Proxy CONNECT 测试夹具已按 OkHttp HTTPS 预认证契约修正（1119），并在 1120 修正合法 CRLF 响应字节。Proxy 与 Gzip 仍未在当前 HEAD 验证。1127 撤销 1125 错把 StringExtensions.isDataUrl().matches() 套到 AnalyzeUrl.find() 执行链的错误改动；1126 修正测试输入的真实 LF；1124 修复 Android Base64.DEFAULT 对完整四字符组后多余 padding 的差异（此前 0998 未覆盖该边界）；1123 修复 CSS `SourceDocument` 集合入口绕过 XML parser 的差异；1122 的 typed-payload 排除范围保持独立。继续核对尚未覆盖的规则/URL 语义，不重复 1117–1123 已解释或已修正的项目。
 
 - Run #459 日志显示 `:integration-contract:test` 运行 1145 项、58 项失败；artifact 已上传，失败报告可用于后续分组核查。失败导致 Rhino、Room KSP、App JVM 和 Android instrumentation 阶段均未执行。不得用 `android-build.yml` 替代 Stage 1，因为它会构建 APK 并运行 live-source probes，超出当前授权。
 - 当前 main 的第二阶段回归测试尚未运行；不得宣称第一层通过或第二阶段正式验收完成。第一层整体通过前不得进入第二层八大类完整验收；DNS IPv4-mapped IPv6 继续暂缓。
