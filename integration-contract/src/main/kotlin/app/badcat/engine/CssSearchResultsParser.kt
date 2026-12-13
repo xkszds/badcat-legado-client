@@ -400,7 +400,7 @@ class CssSearchResultsParser {
                 return try {
                     WebUrlResolver.resolve(itemDocument.url, value)
                 } catch (_: Exception) {
-                    throw UnsupportedSearchRule(source.id, "$key must resolve to an HTTP(S) URL")
+                    throw UnsupportedSearchRule(source.id, "$key URL could not be resolved")
                 }
             }
             value
