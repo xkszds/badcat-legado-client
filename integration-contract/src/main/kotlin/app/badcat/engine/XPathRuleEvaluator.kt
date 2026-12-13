@@ -51,11 +51,17 @@ object XPathRuleEvaluator {
         else -> parseSourceHtml(payload.toString())
     }
 
-    private fun selectNodes(context: Any, expression: String): List<JXNode> = when (context) {
-        is JXNode -> context.sel(expression).orEmpty()
-        is JXDocument -> context.selN(expression).orEmpty()
-        else -> emptyList()
+    private fun selectNodesNullable(context: Any, expression: String): List<JXNode>? = when (context) {
+        // JXNode.sel() deliberately returns null when the current payload is a
+        // scalar/text/attribute node rather than an Element. AnalyzeByXPath.getString()
+        // preserves that null; do not collapse it into an empty selection here.
+        is JXNode -> context.sel(expression)
+        is JXDocument -> context.selN(expression)
+        else -> null
     }
+
+    private fun selectNodes(context: Any, expression: String): List<JXNode> =
+        selectNodesNullable(context, expression).orEmpty()
 
     /**
      * Return the original JsoupXpath nodes for collection consumers.
@@ -145,15 +151,16 @@ object XPathRuleEvaluator {
             is EngineResult.Success -> EngineResult.Success(nodes.value.map { it.asString() })
         }
 
-    private fun evaluateScalarGetString(context: Any, expression: String): String {
+    private fun evaluateScalarGetString(context: Any, expression: String): String? {
         val split = splitScalarGetStringExpression(expression)
         if (split.operator == null) {
-            return selectNodes(context, expression).joinToString("\n") { it.asString() }
+            val selected = selectNodesNullable(context, expression) ?: return null
+            return selected.joinToString("\n") { it.asString() }
         }
         val values = ArrayList<String>()
         for (branch in split.rules) {
             val value = evaluateScalarGetString(context, branch)
-            if (value.isNotEmpty()) {
+            if (!value.isNullOrEmpty()) {
                 values += value
                 if (split.operator == "||") break
             }
