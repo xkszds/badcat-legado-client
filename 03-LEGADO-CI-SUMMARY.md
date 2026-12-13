@@ -10,7 +10,7 @@
 
 ## 当前状态
 
-- 第三类登记至 **1058**；当前为六阶段第 2 阶段 AnalyzeRule / AnalyzeUrl。
+- 第三类登记至 **1059**；当前为六阶段第 2 阶段 AnalyzeRule / AnalyzeUrl。
 - 第一阶段已由专用 Stage 1 Run #32 attempt 2 正式验收：Actions ID `48662230003`；集成契约 524/524、Room JVM 15/15、Android Room Instrumentation 65/65，均 0 failures/errors/skipped。
 - 第二阶段新增回归测试源码尚未执行；不得以源码存在、GitHub 回读或第一阶段结果代替第二阶段验证。
 - 1055 的非预期自动工作流结果：Stage 1 Run #445（Actions ID `49053933174`）与 #451（`49053995665`）均在 integration contract tests 步骤失败；Android debug Run #5966（`49054101896`）在 contract unit tests 步骤失败，APK assemble 被跳过。均不是获授权验证，不能视为通过；没有手动启动/取消。后续提交必须使用 `[skip ci]`。
@@ -18,7 +18,9 @@
 - 本轮没有运行 Gradle/单元测试、没有手动 dispatch/cancel CI、没有修改 workflow、没有构建 APK、没有使用服务器；原版 APK 和原版数据保持只读。后续文档/源码提交使用 `[skip ci]`。
 - 1053 的 SourceRule Regex 已按上游移除本地输入/表达式/阶段/匹配/捕获组/输出/时间上限；这恢复了上游可执行范围，也带来灾难性回溯、CPU 长时间占用和大结果集内存耗尽风险。通用非 SourceRule helper 与净化 URL matcher 仍保留独立限制。
 
-## 最新登记（1058）
+## 最新登记（1059）
+
+- **1059（AnalyzeUrl URI 预编码与最终 query suffix 一致性）：** 修正 1058 后发现 resolver 中间 URI 仍按 `#` 截断、URL-option JS 原始后缀恢复不完整，造成 `?q=中文#chapter` 最终可能将 `%` 双重编码。现 resolver 预编码/恢复与最终请求统一按 first-`?` 完整后缀处理，保留空 `?`；新增 resolver 与 gateway 端到端回归源码。生产提交 `9d182fb0`；resolver 测试 `a1838885`；gateway 测试 `11a9bbe6`。未运行 Gradle/测试/CI，不代表验证通过。
 
 - **1058（AnalyzeUrl GET/HEAD query 与 fragment 分割顺序）：** 固定上游按第一个 `?` 拆分，后缀全部作为 query（包括其后的 `#fragment`），OkHttp `encodedQuery()` 将 query 放在 fragment 前；空 query marker 保留。本地此前先按 `#` 截断，现修正为 first-`?` 语义并新增三项回归源码。生产提交 `bd736576`；测试提交 `491928b6`，HEAD 覆盖扩展 `eb9870c3`。未运行 Gradle/测试/CI，不代表验证通过。
 
