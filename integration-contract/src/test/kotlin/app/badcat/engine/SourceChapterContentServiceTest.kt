@@ -51,6 +51,44 @@ class SourceChapterContentServiceTest {
     }
 
     @Test
+    fun chapterAnalyzeUrlKeepsKeyAndPageNullEvenWhenBookNameIsKnown() = runBlocking {
+        val client = FixtureClient()
+        val evaluator = LegadoEmbeddedScriptEvaluator { script, key, page ->
+            when (script) {
+                "key === null" -> EngineResult.Success(key == null)
+                "page === null" -> EngineResult.Success(page == null)
+                else -> EngineResult.Success(false)
+            }
+        }
+        val source = BookSource(
+            id = "fixture",
+            name = "Fixture",
+            baseUrl = "https://reader.example/",
+            ruleContentJson = """{"content":"div#content"}""",
+        )
+        val service = SourceChapterContentService(
+            http = SourceHttpGateway(client, evaluator),
+        )
+
+        val result = service.load(
+            source,
+            "https://reader.example/book/1",
+            BookChapter(
+                index = 0,
+                title = "Chapter",
+                url = "https://reader.example/chapter/1?key={{key}}&page={{page}}",
+            ),
+            bookName = "Novel Title",
+        )
+
+        assertIs<EngineResult.Success<ChapterContent>>(result)
+        assertEquals(
+            "https://reader.example/chapter/1?key=true&page=true",
+            client.requests.first(),
+        )
+    }
+
+    @Test
     fun passesBookIdentityAndAcceptsScopedTitleAndBodyReplacement() = runBlocking {
         val source = BookSource(
             id = "fixture",
