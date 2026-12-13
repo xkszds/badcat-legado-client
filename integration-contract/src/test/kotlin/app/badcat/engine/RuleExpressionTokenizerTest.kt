@@ -127,4 +127,12 @@ class RuleExpressionTokenizerTest {
             RuleExpressionTokenizer.splitByFirstTopLevelOperator("$longBranch && b").operator,
         )
     }
+    @Test
+    fun topLevelQuotesDoNotProtectOperatorsLikePinnedRuleAnalyzer() {
+        assertEquals(
+            listOf("'left", "right'"),
+            RuleExpressionTokenizer.splitTopLevel("'left && right'", "&&"),
+        )
+    }
+
 }
