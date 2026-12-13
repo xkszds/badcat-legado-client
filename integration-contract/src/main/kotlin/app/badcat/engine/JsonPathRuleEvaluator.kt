@@ -60,13 +60,7 @@ object JsonPathRuleEvaluator {
                 if (path.isEmpty()) {
                     EngineResult.Success(emptyList())
                 } else {
-                    when (val embedded = interpolateEmbeddedRules(payload, path)) {
-                        is EngineResult.Failure -> embedded
-                        is EngineResult.Success -> LegadoJsonPathResultAdapter.getList(
-                            context,
-                            embedded.value ?: path,
-                        )
-                    }
+                    LegadoJsonPathResultAdapter.getList(context, path)
                 }
             }
         } catch (error: Exception) {
@@ -96,16 +90,48 @@ object JsonPathRuleEvaluator {
         if (directRule.isEmpty()) {
             return EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "JSONPath collection rule is blank")
         }
-        return when (
-            val values = evaluateValuesFromPayloadInternal(
-                document.body,
-                directRule,
-                allowRulePrefix = false,
-            )
-        ) {
-            is EngineResult.Failure -> values
-            is EngineResult.Success -> EngineResult.Success(
-                values.value.map(::collectionValueToString),
+        if (directRule.startsWith("$") && isSingleJsonPath(directRule)) {
+            return evaluateCollectionPath(document, directRule)
+        }
+        return try {
+            when (val combined = RuleCombinationEvaluator.evaluateNestedResult<Any?>(directRule, codeMode = true) { branch ->
+                // Do not consume @Json: again inside a combination branch.
+                val rule = branch.trim()
+                if (rule.isEmpty()) {
+                    EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "JSONPath collection rule is blank")
+                } else {
+                    try {
+                        val selected = JsonPath.parse(document.body).read<Any?>(rule)
+                        val values = when (selected) {
+                            is Iterable<*> -> selected.toList()
+                            is Array<*> -> selected.toList()
+                            else -> return@evaluateNestedResult EngineResult.Failure(
+                                EngineErrorCode.UNSUPPORTED_RULE,
+                                "JSONPath collection rule must select a list: $rule",
+                            )
+                        }
+                        EngineResult.Success(values)
+                    } catch (_: com.jayway.jsonpath.PathNotFoundException) {
+                        EngineResult.Success(emptyList())
+                    } catch (error: Exception) {
+                        EngineResult.Failure(
+                            EngineErrorCode.PARSE,
+                            "JSONPath collection evaluation failed: ${error.message ?: error::class.java.simpleName}",
+                            error,
+                        )
+                    }
+                }
+            }) {
+                is EngineResult.Failure -> combined
+                is EngineResult.Success -> EngineResult.Success(
+                    combined.value.map(::collectionValueToString),
+                )
+            }
+        } catch (error: Exception) {
+            EngineResult.Failure(
+                EngineErrorCode.PARSE,
+                "JSONPath collection evaluation failed: ${error.message ?: error::class.java.simpleName}",
+                error,
             )
         }
     }
@@ -248,15 +274,12 @@ object JsonPathRuleEvaluator {
         }
         return when (val embedded = interpolateEmbeddedRules(payload, path)) {
             is EngineResult.Failure -> embedded
-            is EngineResult.Success -> {
-                // The generic adapter exposes interpolated scalar text as one item.
-                // AnalyzeByJsonPath.getStringList instead expands the token in the
-                // JSONPath expression, then reads that resulting path as a list.
-                if (allowRulePrefix && embedded.value != null) {
-                    EngineResult.Success(listOf(embedded.value))
-                } else {
-                    readScalarJsonPath(payload, embedded.value ?: path)
-                }
+            is EngineResult.Success -> if (embedded.value != null) {
+                EngineResult.Success(listOf(embedded.value))
+            } else if (allowRulePrefix) {
+                readScalarJsonPath(payload, path)
+            } else {
+                LegadoJsonPathResultAdapter.getStringList(payload, path)
             }
         }
     }
