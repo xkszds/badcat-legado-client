@@ -1013,19 +1013,23 @@ object LegadoRuleExpressionDispatcher {
         if (!isStaticSourceRule(parsed)) {
             return unsupportedSourceRule("Dynamic or executable SourceRule branch is not supported")
         }
-        val rule = expression.trim()
-        if (rule.isEmpty()) return unsupportedSourceRule("Legado SourceRule selector is blank")
+        val rule = when {
+            forceCss -> expression
+            inheritedMode == LegadoRuleMode.DEFAULT && !allowInnerCssPrefix ->
+                expression.dropWhile { it == '@' || it < '!' }
+            inheritedMode == LegadoRuleMode.XPATH || inheritedMode == LegadoRuleMode.JSON ->
+                expression
+            else -> expression.trim()
+        }
+        if (rule.isEmpty()) {
+            if (inheritedMode == LegadoRuleMode.DEFAULT || forceCss) {
+                return EngineResult.Success(ResolvedLegadoRuleExpression(SelectorRuleType.CSS, rule, directCss = forceCss))
+            }
+            return unsupportedSourceRule("Legado SourceRule selector is blank")
+        }
         if (forceCss) {
             return EngineResult.Success(
                 ResolvedLegadoRuleExpression(SelectorRuleType.CSS, rule, directCss = true),
-            )
-        }
-        // The pinned JSoup scalar and collection branch paths trim a leading
-        // '@' before selector evaluation; they do not construct a new SourceRule
-        // for an inner @CSS token. Only the outer SourceRule consumes @CSS.
-        if (!allowInnerCssPrefix && rule.startsWith("@CSS:", ignoreCase = true)) {
-            return EngineResult.Success(
-                ResolvedLegadoRuleExpression(SelectorRuleType.CSS, rule.drop(1), directCss = false),
             )
         }
         return when (inheritedMode) {
