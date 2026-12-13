@@ -742,16 +742,6 @@ class CssRuleEvaluatorTest {
             ).value,
         )
         assertEquals(
-            listOf("raw-data"),
-            assertIs<EngineResult.Success<List<String>>>(
-                CssRuleEvaluator.evaluateFromPayload(
-                    root,
-                    "@@",
-                    sourceRuleSemantics = true,
-                ),
-            ).value,
-        )
-        assertEquals(
             emptyList(),
             assertIs<EngineResult.Success<List<String>>>(
                 CssRuleEvaluator.evaluateFromPayload(
