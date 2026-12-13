@@ -859,10 +859,9 @@ class LegadoUrlResolverTest {
             baseUrl = """https://reader.example/, {"headers":{"X-Base":"1"}}""",
             ruleUrl = "data:text/plain;base64,QQ==",
         )
-        assertEquals(
-            "https://reader.example/",
-            assertIs<EngineResult.Success<LegadoResolvedUrl>>(result).value.loginHeaderBaseUrl,
-        )
+        val resolved = assertIs<EngineResult.Success<LegadoResolvedUrl>>(result).value
+        assertEquals("https://reader.example/", resolved.loginHeaderBaseUrl)
+        assertEquals("https://reader.example/", resolved.baseUrl)
     }
 
     @Test
