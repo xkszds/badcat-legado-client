@@ -769,6 +769,67 @@ class SourceHttpGatewayTest {
     }
 
     @Test
+    fun urlOptionJsReceivesRawFirstQuerySuffixAndRequestEncodesItExactlyOnce() = kotlinx.coroutines.runBlocking {
+        val requests = mutableListOf<SourceHttpRequest>()
+        val client = object : SourceRequestClient {
+            override suspend fun execute(request: SourceHttpRequest): EngineResult<SourceHttpResponse> {
+                requests += request
+                return EngineResult.Success(SourceHttpResponse(200, request.url, body = "ok"))
+            }
+        }
+        val scriptInputs = mutableListOf<String>()
+        val evaluator = object : LegadoEmbeddedScriptEvaluator {
+            override suspend fun evaluate(script: String, key: String, page: Int): EngineResult<Any?> =
+                EngineResult.Success(null)
+
+            override suspend fun evaluateWithContext(
+                script: String,
+                key: String,
+                page: Int,
+                result: String,
+                baseUrl: String,
+            ): EngineResult<Any?> {
+                scriptInputs += result
+                return EngineResult.Success(result)
+            }
+        }
+        val gateway = SourceHttpGateway(client, evaluator)
+        val bookSource = source().copy(baseUrl = "https://reader.example/")
+
+        assertIs<EngineResult.Success<SourceHttpResponse>>(
+            gateway.execute(
+                bookSource,
+                """search?q=中文#chapter, {"js":"identity"}""",
+            ),
+        )
+        assertIs<EngineResult.Success<SourceHttpResponse>>(
+            gateway.execute(
+                bookSource,
+                """search#chapter?q=中文, {"js":"identity"}""",
+            ),
+        )
+        assertIs<EngineResult.Success<SourceHttpResponse>>(
+            gateway.execute(bookSource, "search?"),
+        )
+
+        assertEquals(
+            listOf(
+                "https://reader.example/search?q=中文#chapter",
+                "https://reader.example/search#chapter?q=中文",
+            ),
+            scriptInputs,
+        )
+        assertEquals(
+            listOf(
+                "https://reader.example/search?q=%E4%B8%AD%E6%96%87%23chapter",
+                "https://reader.example/search?q=%E4%B8%AD%E6%96%87#chapter",
+                "https://reader.example/search?",
+            ),
+            requests.map { it.url },
+        )
+    }
+
+    @Test
     fun urlOptionJsAndBodyJsReceiveBaseUrlUpdatedFromResolvedRequestUrl() = kotlinx.coroutines.runBlocking {
         val requests = mutableListOf<SourceHttpRequest>()
         val client = object : SourceRequestClient {
