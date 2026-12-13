@@ -35,6 +35,41 @@ class LegadoRuleExpressionDispatcherTest {
     }
 
     @Test
+    fun preservesEmptyExplicitAndLegacySourceRuleSelectorBodies() {
+        val css = assertIs<EngineResult.Success<ResolvedLegadoRuleExpression>>(
+            LegadoRuleExpressionDispatcher.resolve("@CSS:"),
+        ).value
+        assertEquals(SelectorRuleType.CSS, css.type)
+        assertEquals("", css.expression)
+        assertEquals(true, css.directCss)
+
+        val forcedDefault = assertIs<EngineResult.Success<ResolvedLegadoRuleExpression>>(
+            LegadoRuleExpressionDispatcher.resolve("@@"),
+        ).value
+        assertEquals(SelectorRuleType.CSS, forcedDefault.type)
+        assertEquals("@@", forcedDefault.expression)
+
+        val legacyRoot = assertIs<EngineResult.Success<ResolvedLegadoRuleExpression>>(
+            LegadoRuleExpressionDispatcher.resolve("@"),
+        ).value
+        assertEquals(SelectorRuleType.CSS, legacyRoot.type)
+        assertEquals("@", legacyRoot.expression)
+
+        assertEquals(
+            "",
+            assertIs<EngineResult.Success<ResolvedLegadoRuleExpression>>(
+                LegadoRuleExpressionDispatcher.resolve("@XPath:"),
+            ).value.expression,
+        )
+        assertEquals(
+            "",
+            assertIs<EngineResult.Success<ResolvedLegadoRuleExpression>>(
+                LegadoRuleExpressionDispatcher.resolve("@Json:"),
+            ).value.expression,
+        )
+    }
+
+    @Test
     fun infersOnlyUnambiguousUnprefixedSelectorForms() {
         assertEquals(
             SelectorRuleType.CSS,
