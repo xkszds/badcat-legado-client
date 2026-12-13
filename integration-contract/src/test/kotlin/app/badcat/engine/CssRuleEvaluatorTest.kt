@@ -5,6 +5,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 
 class CssRuleEvaluatorTest {
+    // Authorized test-only Stage 1 validation rerun after fixture correction.
 
     private val document = SourceDocument(
         url = "https://reader.example/search",
