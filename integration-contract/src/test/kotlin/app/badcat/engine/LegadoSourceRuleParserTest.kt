@@ -102,20 +102,19 @@ class LegadoSourceRuleParserTest {
 
     @Test
     fun infersRegexModeFromLiteralCaptureAfterAnEarlierReplacementAndJsToken() {
-        val literalCapture = LegadoSourceRuleParser.parseSingle(
+        val literalCapture = LegadoSourceRuleParser.splitSourceRule(
             "prefix##replacement <js>return 1</js> tail\$1",
         )
-        assertEquals(LegadoRuleMode.REGEX, literalCapture.mode)
-        assertTrue(literalCapture.parts.any {
+        assertEquals(LegadoRuleMode.REGEX, literalCapture.last().mode)
+        assertTrue(literalCapture.last().parts.any {
             it.kind == LegadoRulePartKind.CAPTURE_GROUP && it.value == "\$1"
         })
 
-        val captureInsideJs = LegadoSourceRuleParser.parseSingle(
-            "prefix##replacement <js>return '\\$1'</js> tail",
+        val captureInsideJs = LegadoSourceRuleParser.splitSourceRule(
+            "prefix##replacement <js>return '\$1'</js> tail",
         )
-        assertEquals(LegadoRuleMode.DEFAULT, captureInsideJs.mode)
+        assertEquals(LegadoRuleMode.DEFAULT, captureInsideJs.last().mode)
     }
-
     @Test
     fun splitsInlineJavaScriptAndWebJavaScriptSegments() {
         val parsed = LegadoSourceRuleParser.splitSourceRule(
