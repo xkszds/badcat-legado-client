@@ -1630,58 +1630,27 @@ class OkHttpSourceRequestClientTest {
 
 
     @Test
-    fun authenticatedHttpProxySendsBasicCredentialsOnHttpsConnectOnly() = runBlocking {
+    fun authenticatedHttpProxyPreemptivelySendsBasicCredentialsOnHttpsConnect() = runBlocking {
         val proxyServer = ServerSocket(0)
         val requests = java.util.Collections.synchronizedList(mutableListOf<List<String>>())
         val serverThread = thread(isDaemon = true) {
-            var socket: java.net.Socket? = null
-            var reader: java.io.BufferedReader? = null
-            var attempt = 0
-            try {
-                while (attempt < 2) {
-                    if (socket == null || socket!!.isClosed) {
-                        socket = proxyServer.accept().apply { soTimeout = 5_000 }
-                        reader = socket!!.getInputStream().bufferedReader(StandardCharsets.US_ASCII)
-                    }
-                    val activeSocket = socket!!
-                    val activeReader = reader!!
-                    val requestLine = try {
-                        activeReader.readLine()
-                    } catch (_: java.net.SocketTimeoutException) {
-                        null
-                    }
-                    if (requestLine == null) {
-                        activeSocket.close()
-                        socket = null
-                        reader = null
-                        continue
-                    }
-                    val lines = mutableListOf(requestLine)
-                    while (true) {
-                        val line = activeReader.readLine() ?: break
-                        if (line.isEmpty()) break
-                        lines += line
-                    }
-                    requests += lines
-                    val response = if (attempt == 0) {
-                        // A 407 challenge may be retried on the same persistent
-                        // proxy connection or after reconnecting. Do not force
-                        // Connection: close in this fixture.
-                        "HTTP/1.1 407 Proxy Authentication Required\r\n" +
-                            "Proxy-Authenticate: Basic realm=\"connect-fixture\"\r\n" +
-                            "Content-Length: 0\r\n\r\n"
-                    } else {
-                        "HTTP/1.1 200 Connection Established\r\n\r\n"
-                    }
-                    activeSocket.getOutputStream().write(response.toByteArray(StandardCharsets.US_ASCII))
-                    activeSocket.getOutputStream().flush()
-                    attempt++
-                    if (attempt == 2) activeSocket.close()
+            proxyServer.accept().use { socket ->
+                val reader = socket.getInputStream().bufferedReader(StandardCharsets.US_ASCII)
+                val lines = mutableListOf<String>()
+                while (true) {
+                    val line = reader.readLine() ?: break
+                    if (line.isEmpty()) break
+                    lines += line
                 }
-            } catch (_: java.net.SocketException) {
-                // The test closes the listener after its assertions.
-            } finally {
-                runCatching { socket?.close() }
+                requests += lines
+                // OkHttp calls proxyAuthenticator with a synthetic 407
+                // (Proxy-Authenticate: OkHttp-Preemptive) before HTTPS CONNECT.
+                // A successful proxy accepts credentials on the first CONNECT.
+                socket.getOutputStream().write(
+                    "HTTP/1.1 200 Connection Established\\r\\n\\r\\n"
+                        .toByteArray(StandardCharsets.US_ASCII),
+                )
+                socket.getOutputStream().flush()
             }
         }
         try {
@@ -1698,19 +1667,18 @@ class OkHttpSourceRequestClientTest {
                     useCookieJar = false,
                 ),
             )
+            // The fixture closes immediately after CONNECT, so the subsequent TLS
+            // handshake fails. The assertion here is about the CONNECT credentials.
             assertIs<EngineResult.Failure>(result)
             serverThread.join(2_000)
-            assertEquals(2, requests.size)
-            assertTrue(requests[0].first().startsWith("CONNECT reader.example:443 "))
-            assertTrue(requests[0].none { it.startsWith("Proxy-Authorization:", ignoreCase = true) })
-            assertTrue(requests[1].first().startsWith("CONNECT reader.example:443 "))
-            assertTrue(requests[1].any { it == "Proxy-Authorization: Basic dXNlcjpwYXNz" })
+            assertEquals(1, requests.size)
+            assertTrue(requests.single().first().startsWith("CONNECT reader.example:443 "))
+            assertTrue(requests.single().any { it == "Proxy-Authorization: Basic dXNlcjpwYXNz" })
         } finally {
             proxyServer.close()
             serverThread.join(2_000)
         }
     }
-
 
     @Test
     fun sourceProxyClientReusesKeepAliveConnectionForSameSourceAndProxy() = runBlocking {
