@@ -328,8 +328,10 @@ object CssRuleEvaluator {
                 return@runCatching emptyList<String>()
             }
             val values = when (parsed.valueMode) {
-                ValueMode.ALL -> listOf(elements.joinToString(separator = "") { it.outerHtml() })
-                    .filter(String::isNotEmpty)
+                ValueMode.ALL -> {
+                    val html = elements.joinToString(separator = "") { it.outerHtml() }
+                    if (sourceRuleSemantics && explicitCss) listOf(html) else listOf(html).filter(String::isNotEmpty)
+                }
                 ValueMode.HTML -> {
                     elements.forEach { it.select("script, style").remove() }
                     listOf(elements.joinToString(separator = "") { it.outerHtml() })
