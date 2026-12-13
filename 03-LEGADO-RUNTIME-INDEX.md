@@ -16,6 +16,10 @@
 
 **作用：** 以固定 Legado 上游为基准，识别缺失语义、建立可复现测试、区分应用缺陷与站点/网络故障，并避免重复实现或误报通过。
 
+## 1125 — AnalyzeUrl data URI regex whole-string matching (validation pending)
+
+- Pinned `StringExtensions.isBase64()` uses `AppPattern.dataUriRegex.matches()`; local `LegadoBase64DataUri.isBase64()` used `find()`, which could accept a matching prefix before a newline and trailing content. Changed to whole-input `matches()` and added a newline-suffix regression. Payload bytes are still not prevalidated, matching upstream. Source/test commits `8beca9f` / `78881d9`. No Gradle/tests/CI/APK run.
+
 ## 1124 — AnalyzeUrl Android Base64.DEFAULT explicit padding parity correction (validation pending)
 
 - `LegadoBase64DataUri.decode()` previously accepted two explicit `=` characters after a complete four-symbol tuple (for example `AAAA==`) because the local remainder check allowed remainder 0 with paddingCount 2. Pinned Android `Base64.DEFAULT` decoder rejects `=` in state 0 after a complete tuple; two padding characters are valid only after a two-symbol tail.
