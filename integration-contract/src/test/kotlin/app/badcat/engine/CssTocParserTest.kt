@@ -201,7 +201,7 @@ class CssTocParserTest {
         )
     }
     @Test
-    fun rejectsExecutableAndCredentialBearingChapterAndNextPageUrls() {
+    fun resolvesJavascriptAndCredentialUrlsLikeUpstream() {
         val source = BookSource(
             id = "fixture",
             name = "Fixture",
@@ -226,11 +226,17 @@ class CssTocParserTest {
                 <a class="next" href="https://user:pass@reader.example/catalog?page=2">Next</a>""",
         )
 
-        assertIs<EngineResult.Failure>(
+        val unsafePage = assertIs<EngineResult.Success<ParsedTocPage>>(
             parser.parse(source, unsafeChapter, "https://reader.example/book"),
-        )
-        assertIs<EngineResult.Failure>(
+        ).value
+        assertEquals("https://reader.example/catalog", unsafePage.chapters.single().url)
+
+        val credentialPage = assertIs<EngineResult.Success<ParsedTocPage>>(
             parser.parse(source, credentialNextPage, "https://reader.example/book"),
+        ).value
+        assertEquals(
+            listOf("https://user:pass@reader.example/catalog?page=2"),
+            credentialPage.nextPageUrls,
         )
     }
 
