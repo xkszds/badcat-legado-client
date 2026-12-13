@@ -7,7 +7,7 @@ import app.badcat.engine.SourceScriptRuntime
 
 /**
  * Narrow bridge from URL interpolation to the bounded source-script runtime.
- * Exposes only the search key, nullable numeric page, current result (when the
+ * Exposes only the nullable search key, nullable numeric page, current result (when the
  * upstream call supplies one), and resolved base URL; no Java, network, cookie,
  * cache or WebView host objects are supplied by this adapter.
  */
