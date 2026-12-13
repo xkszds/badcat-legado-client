@@ -126,7 +126,9 @@ object LegadoUrlResolver {
                     dnsIp = dnsIp,
                     webView = webView,
                     webJs = options?.string("webJs"),
-                    baseUrl = resolvedBaseUrl,
+                    // AnalyzeUrl updates baseUrl from the initially resolved URL,
+                    // retaining the source base when the destination has no HTTP base.
+                    baseUrl = resolvedBaseUrl ?: normalizedBaseUrl,
                     // AnalyzeUrl clamps the optional WebView delay to a non-negative
                     // millisecond value before passing it to BackstageWebView.
                     webViewDelayTimeMillis = options?.get("webViewDelayTime")
@@ -134,7 +136,9 @@ object LegadoUrlResolver {
                         ?.let(::longValue)
                         ?.coerceAtLeast(0L) ?: 0L,
                     loginHeaderCheckUrl = loginHeaderCheckUrl,
-                    loginHeaderBaseUrl = resolvedBaseUrl ?: normalizedBaseUrl,
+                    // AnalyzeUrl checks login-header eligibility in its constructor,
+                    // before initUrl resolves the rule URL or runs URL-option JS.
+                    loginHeaderBaseUrl = normalizedBaseUrl,
                 ),
             )
         }.getOrElse { error ->
