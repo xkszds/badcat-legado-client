@@ -84,7 +84,7 @@ internal object LegadoBase64DataUri {
         if (method.equals("POST", ignoreCase = true)) value else value.substringBefore('?')
 
     fun isBase64(value: String, method: String = "GET"): Boolean =
-        value.startsWith("data:") && pattern.find(urlNoQuery(value, method)) != null
+        value.startsWith("data:") && pattern.matches(urlNoQuery(value, method))
 
     fun decode(value: String, method: String = "GET"): ByteArray {
         require(value.startsWith("data:")) { "Expected a data URI" }
