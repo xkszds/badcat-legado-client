@@ -136,6 +136,25 @@ class RuleCombinationEvaluatorTest {
 
 
     @Test
+    fun failFastOrDoesNotEvaluateLaterFallbackAfterBranchFailure() {
+        val visited = mutableListOf<String>()
+        val result = RuleCombinationEvaluator.evaluateNestedResult(
+            "broken || fallback",
+            failOnOrBranchError = true,
+        ) { branch ->
+            visited += branch
+            if (branch == "broken") {
+                EngineResult.Failure(EngineErrorCode.PARSE, "invalid CSS selector")
+            } else {
+                EngineResult.Success(listOf("fallback"))
+            }
+        }
+
+        assertIs<EngineResult.Failure>(result)
+        assertEquals(listOf("broken"), visited)
+    }
+
+    @Test
     fun emptyNestedBranchesMatchRuleAnalyzerEmptyResults() {
         val visited = mutableListOf<String>()
         val result = RuleCombinationEvaluator.evaluateNested("primary &&  || secondary") {
