@@ -33,7 +33,7 @@ class LegadoCollectionPipelineEvaluatorTest {
 
         override fun evaluateJavaScriptValue(script: String, content: Any?): EngineResult<Any?> {
             if (script == "sharedList") return EngineResult.Success(sharedJsCollection)
-            if (script == "javaArray") return EngineResult.Success(sharedJavaArray)
+            if (script == "javaArray") return EngineResult.Success(LegadoCollectionStageValue.JavaScriptValue(sharedJavaArray, notFound))
             if (script == "notFound") return EngineResult.Success(LegadoCollectionStageValue.JavaScriptValue(notFound, notFound))
             if (script == "adaptedList") {
                 return EngineResult.Success(

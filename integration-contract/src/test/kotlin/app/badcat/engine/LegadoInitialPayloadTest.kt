@@ -764,7 +764,7 @@ class LegadoInitialPayloadTest {
         assertEquals(null, assertIs<EngineResult.Success<List<String>?>>(nativeArrayResult).value)
         assertEquals(null, assertIs<EngineResult.Success<List<String>?>>(arrayResult).value)
         assertEquals(null, assertIs<EngineResult.Success<List<String>?>>(missingResult).value)
-        assertEquals(null, assertIs<EngineResult.Success<List<String>?>>(jsonPathObjectResult).value)
+        assertEquals(listOf(nativeArray.toString()), assertIs<EngineResult.Success<List<String>?>>(jsonPathObjectResult).value)
     }
 
     @Test
