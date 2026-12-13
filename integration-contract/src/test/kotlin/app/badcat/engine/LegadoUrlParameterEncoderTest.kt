@@ -49,41 +49,49 @@ class LegadoUrlParameterEncoderTest {
 
     @Test
     fun getQueryBeforeFragmentEncodesFragmentTextAsPartOfTheQueryLikeUpstream() {
-        val prepared = LegadoUrlParameterEncoder.prepareRequest(
-            url = "https://reader.example/search?q=中文#chapter",
-            method = "GET",
-            body = null,
-            headers = emptyMap(),
-        )
-        assertEquals(
-            "https://reader.example/search?q=%E4%B8%AD%E6%96%87%23chapter",
-            prepared.url,
-        )
+        listOf("GET", "HEAD").forEach { method ->
+            val prepared = LegadoUrlParameterEncoder.prepareRequest(
+                url = "https://reader.example/search?q=中文#chapter",
+                method = method,
+                body = null,
+                headers = emptyMap(),
+            )
+            assertEquals(
+                "https://reader.example/search?q=%E4%B8%AD%E6%96%87%23chapter",
+                prepared.url,
+                method,
+            )
+        }
     }
 
     @Test
     fun getQueryAfterFragmentIsInstalledBeforeTheFragmentLikeUpstream() {
-        val prepared = LegadoUrlParameterEncoder.prepareRequest(
-            url = "https://reader.example/search#chapter?q=中文",
-            method = "GET",
-            body = null,
-            headers = emptyMap(),
-        )
-        assertEquals(
-            "https://reader.example/search?q=%E4%B8%AD%E6%96%87#chapter",
-            prepared.url,
-        )
+        listOf("GET", "HEAD").forEach { method ->
+            val prepared = LegadoUrlParameterEncoder.prepareRequest(
+                url = "https://reader.example/search#chapter?q=中文",
+                method = method,
+                body = null,
+                headers = emptyMap(),
+            )
+            assertEquals(
+                "https://reader.example/search?q=%E4%B8%AD%E6%96%87#chapter",
+                prepared.url,
+                method,
+            )
+        }
     }
 
     @Test
     fun getEmptyQueryMarkerIsPreservedLikeUpstream() {
-        val prepared = LegadoUrlParameterEncoder.prepareRequest(
-            url = "https://reader.example/search?",
-            method = "GET",
-            body = null,
-            headers = emptyMap(),
-        )
-        assertEquals("https://reader.example/search?", prepared.url)
+        listOf("GET", "HEAD").forEach { method ->
+            val prepared = LegadoUrlParameterEncoder.prepareRequest(
+                url = "https://reader.example/search?",
+                method = method,
+                body = null,
+                headers = emptyMap(),
+            )
+            assertEquals("https://reader.example/search?", prepared.url, method)
+        }
     }
 
     @Test
