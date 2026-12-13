@@ -9,8 +9,8 @@
 
 ## 1133 — Preserve nullable AnalyzeUrl key
 
-- Pinned `AnalyzeUrl.key` is nullable and defaults to null. The local gateway previously defaulted it to an empty string, changing JavaScript `key === null` behavior for requests without a search keyword.
-- Gateway, URL script/template interfaces, and the Rhino typed binding path now preserve null; non-Rhino hosts that cannot represent null fail closed. Added detail-URL and Rhino null-key regressions. Key commits `9e56cb80`, `9f9a631a`, `eeadc570`, `a410d4cd`, `36126b29`, `0caf715e`; no Gradle/tests/CI/APK run; first-layer validation remains pending.
+- Pinned `AnalyzeUrl.key` and `page` default to null. Book-detail, TOC pagination, and chapter-content call sites do not pass either value; the local gateway previously substituted empty key, book name, and pagination counters.
+- Gateway, URL script/template interfaces, and Rhino typed bindings now preserve null. TOC/chapter HTTP requests no longer inject book name or page count into AnalyzeUrl; parser-owned page/book-name context remains unchanged. Non-Rhino hosts that cannot represent null fail closed. Added detail, TOC, chapter URL and Rhino null-binding regressions. Key commits `9e56cb80`, `9f9a631a`, `eeadc570`, `29e6fee9`, `62ab4389`, `ed9e26cd`, `f71edfb1`, `76d8c969`, `0caf715e`; no Gradle/tests/CI/APK run; first-layer validation remains pending.
 
 ## 1132 — Preserve nullable AnalyzeUrl page and result bindings
 
