@@ -770,5 +770,4 @@ The application-level `RhinoNestedEvaluationContextTest` must additionally prove
 - Removed `BadcatReadingEngineFactory`'s hidden 15s timeout and forced redirect override from the `java.get`/`java.request` helpers, so the shared client defaults and explicit request options control behavior.
 - Retry semantics now match pinned `newCallResponse(retry=0)`: retry completed HTTP responses that are neither 2xx nor 3xx, close the consumed response before retry, and do not add a separate application-level IOException retry loop. OkHttp's own retryOnConnectionFailure remains enabled.
 - Tests updated for default timeout dimensions, read-vs-derived-call timeout, all non-success/non-redirect response statuses, and no method-specific retry restriction. Prior I/O retry helper tests removed because that helper is no longer part of the request policy.
-- Intentional B difference remains: HTTPS downgrade redirects stay blocked even when followRedirects is true.
 - Source/test/docs only; no Gradle compile/test or Actions. Gate #4 remains NOT VERIFIED; PoC-3 NOT APPROVED.
