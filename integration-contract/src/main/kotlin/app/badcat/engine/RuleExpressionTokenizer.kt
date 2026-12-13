@@ -40,8 +40,9 @@ object RuleExpressionTokenizer {
         }
 
         val parts = mutableListOf<String>()
-        val stack = ArrayDeque<Char>()
+        val stack = ArrayDeque<Pair<Char, Int>>()
         var quote: Char? = null
+        var quoteStart = -1
         var start = 0
         var index = 0
         // Determine the current branch mode once; recompute only after a split.
@@ -101,7 +102,7 @@ object RuleExpressionTokenizer {
             if (quote != null) {
                 when {
                     codeMode && char == '\\' -> index = (index + 2).coerceAtMost(expression.length)
-                    char == quote -> { quote = null; index++ }
+                    char == quote -> { quote = null; quoteStart = -1; index++ }
                     else -> index++
                 }
                 continue
@@ -110,6 +111,7 @@ object RuleExpressionTokenizer {
             when {
                 quoteContext && (char == '"' || char == '\'') -> {
                     quote = char
+                    quoteStart = index
                     index++
                 }
                 char == '\\' && stack.isNotEmpty() -> {
@@ -119,7 +121,7 @@ object RuleExpressionTokenizer {
                     index = (index + 2).coerceAtMost(expression.length)
                 }
                 char == '(' || char == '[' -> {
-                    stack.addLast(char)
+                    stack.addLast(char to index)
                     index++
                 }
                 char == ')' || char == ']' -> {
@@ -127,7 +129,7 @@ object RuleExpressionTokenizer {
                     // Pinned RuleAnalyzer only consumes a closing delimiter when
                     // it matches the currently active balanced group; stray or
                     // cross-kind closers remain literal rule characters.
-                    if (stack.lastOrNull() == expected) stack.removeLast()
+                    if (stack.lastOrNull()?.first == expected) stack.removeLast()
                     index++
                 }
                 stack.isEmpty() && expression.startsWith(delimiter, index) -> {
