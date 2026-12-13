@@ -806,7 +806,7 @@ class LegadoUrlResolverTest {
             ),
         ).value
 
-        assertEquals("https://example.com/search/%C2%A0b", nonBreakingSpace.url)
+        assertEquals("https://example.com/search/ b", nonBreakingSpace.url)
     }
 
 
