@@ -20,13 +20,13 @@
 
 ## 最新登记（1127）
 
-Corrected AnalyzeUrl Data URI matching against the actual upstream call path: `AnalyzeUrl.getByteArrayIfDataUri()` uses `dataUriRegex.find()`, not the separate `StringExtensions.isDataUrl().matches()` helper. Reverted the 1125 whole-input change and changed the LF regression to expect prefix capture. Source/test commits `1e2ead5` / `4dec659`; no Gradle/tests/CI/APK run.
+Corrected AnalyzeUrl Data URI matching against the actual upstream call path: `AnalyzeUrl.getByteArrayIfDataUri()` uses `dataUriRegex.find()`, not the separate `StringExtensions.isDataUrl().matches()` helper. Reverted the 1125 whole-input change and changed the LF regression to expect prefix capture. Source/test commits `1e2ead5` / `4dec659`, test-name clarification `93fb918`; no Gradle/tests/CI/APK run.
 
 ## 最新登记（1126）
 
-Corrected the 1125 data URI regex regression fixture: it previously contained a literal backslash+n, not an actual LF. The Kotlin `\\n` escape now supplies a runtime newline. Test-only commit `d0fa685`; no Gradle/tests/CI/APK run.
+Corrected the data URI regression fixture to contain a real runtime LF rather than a literal backslash+n. 1127 then corrected the assertion to follow AnalyzeUrl's `Regex.find()` call path. Test-only commit `d0fa685`; no Gradle/tests/CI/APK run.
 
-## 登记（1125，已由 1127 撤销错误结论）
+## 登记（1125，错误改动已由 1127 撤销）
 
 The `matches()` change incorrectly applied `StringExtensions.isDataUrl()` semantics to AnalyzeUrl's separate `getByteArrayIfDataUri()` path. 1127 restored the correct `Regex.find()` behavior.
 
