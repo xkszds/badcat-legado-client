@@ -21,7 +21,12 @@ sealed interface LegadoInitialPayload {
     data class NativeObjectPayload internal constructor(
         override val raw: Any,
         val readProperty: (Any, String) -> EngineResult<Any?>,
+        /** Raw single-path read retained for compatibility; it does not implement AnalyzeByJSonPath rule composition. */
         val evaluateJsonPath: (Any, String) -> EngineResult<Any?>,
+        /** Full pinned AnalyzeByJSonPath.getString contract, including embedded rules and &&/||. */
+        val evaluateJsonPathString: ((Any, String) -> EngineResult<String?>)? = null,
+        /** Full pinned AnalyzeByJSonPath.getStringList contract, including embedded rules and &&/||/%%. */
+        val evaluateJsonPathStringList: ((Any, String) -> EngineResult<List<String>>)? = null,
     ) : LegadoInitialPayload
 
     /** Gson LinkedTreeMap fast path: direct first-rule key lookup only. */
@@ -40,6 +45,8 @@ sealed interface LegadoInitialPayload {
             value: Any,
             readProperty: (Any, String) -> EngineResult<Any?>,
             evaluateJsonPath: (Any, String) -> EngineResult<Any?>,
+            evaluateJsonPathString: ((Any, String) -> EngineResult<String?>)? = null,
+            evaluateJsonPathStringList: ((Any, String) -> EngineResult<List<String>>)? = null,
         ): EngineResult<NativeObjectPayload> {
             if (value.javaClass.name != "org.htmlunit.corejs.javascript.NativeObject") {
                 return EngineResult.Failure(
@@ -47,7 +54,7 @@ sealed interface LegadoInitialPayload {
                     "Initial payload is not the pinned Rhino NativeObject type",
                 )
             }
-            return EngineResult.Success(NativeObjectPayload(value, readProperty, evaluateJsonPath))
+            return EngineResult.Success(NativeObjectPayload(value, readProperty, evaluateJsonPath, evaluateJsonPathString, evaluateJsonPathStringList))
         }
 
         /** Accept only Gson's LinkedTreeMap, not an arbitrary Kotlin/Java Map. */
@@ -135,6 +142,7 @@ object LegadoInitialPayloadEvaluator {
                     parsed = first,
                     context = hostContext,
                     contentIsJson = contentIsJson,
+                    jsonPathResultKind = NativeObjectJsonPathResultKind.STRING_LIST,
                 )) {
                     is EngineResult.Failure -> return value
                     is EngineResult.Success -> value.value
@@ -190,6 +198,8 @@ object LegadoInitialPayloadEvaluator {
         return segments.firstOrNull()
     }
 
+    private enum class NativeObjectJsonPathResultKind { STRING, STRING_LIST }
+
     private data class NativeObjectEvaluation(
         val prepared: PreparedLegadoSourceRule,
         val value: Any?,
@@ -205,6 +215,7 @@ object LegadoInitialPayloadEvaluator {
         parsed: ParsedLegadoSourceRule,
         context: LegadoSourceRuleContext,
         contentIsJson: Boolean,
+        jsonPathResultKind: NativeObjectJsonPathResultKind,
     ): EngineResult<NativeObjectEvaluation> {
         val prepared = when (val result = hostCallback("NativeObject makeUpRule") {
             LegadoSourceRulePreparer.prepare(
@@ -229,13 +240,55 @@ object LegadoInitialPayloadEvaluator {
                 is EngineResult.Success -> result.value
             }
 
-            LegadoRuleMode.JSON -> when (
-                val result = hostCallback("NativeObject JSONPath") {
-                    initial.evaluateJsonPath(initial.raw, prepared.expression)
+            LegadoRuleMode.JSON -> when (jsonPathResultKind) {
+                NativeObjectJsonPathResultKind.STRING -> {
+                    val callback = initial.evaluateJsonPathString
+                    if (callback != null) {
+                        when (val result = hostCallback("NativeObject JSONPath getString") {
+                            callback(initial.raw, prepared.expression)
+                        }) {
+                            // AnalyzeByJSonPath.getString catches path-read errors and returns empty text.
+                            is EngineResult.Failure -> ""
+                            is EngineResult.Success -> result.value
+                        }
+                    } else {
+                        if (requiresFullJsonPathRuleSemantics(prepared.expression, jsonPathResultKind)) {
+                            return unsupported("NativeObject JSONPath getString requires the full host evaluator for combined or embedded rules")
+                        }
+                        when (val result = hostCallback("NativeObject JSONPath raw read") {
+                            initial.evaluateJsonPath(initial.raw, prepared.expression)
+                        }) {
+                            is EngineResult.Failure -> ""
+                            is EngineResult.Success -> result.value.let { value ->
+                                if (value is List<*>) value.joinToString("\n") { it.toString() } else value.toString()
+                            }
+                        }
+                    }
                 }
-            ) {
-                is EngineResult.Failure -> return result
-                is EngineResult.Success -> result.value
+                NativeObjectJsonPathResultKind.STRING_LIST -> {
+                    val callback = initial.evaluateJsonPathStringList
+                    if (callback != null) {
+                        when (val result = hostCallback("NativeObject JSONPath getStringList") {
+                            callback(initial.raw, prepared.expression)
+                        }) {
+                            // AnalyzeByJSonPath.getStringList catches path-read errors and returns an empty list.
+                            is EngineResult.Failure -> emptyList<String>()
+                            is EngineResult.Success -> result.value
+                        }
+                    } else {
+                        if (requiresFullJsonPathRuleSemantics(prepared.expression, jsonPathResultKind)) {
+                            return unsupported("NativeObject JSONPath getStringList requires the full host evaluator for combined or embedded rules")
+                        }
+                        when (val result = hostCallback("NativeObject JSONPath raw read") {
+                            initial.evaluateJsonPath(initial.raw, prepared.expression)
+                        }) {
+                            is EngineResult.Failure -> emptyList<String>()
+                            is EngineResult.Success -> result.value.let { value ->
+                                if (value is List<*>) value.map { it.toString() } else listOf(value.toString())
+                            }
+                        }
+                    }
+                }
             }
 
             else -> {
@@ -270,6 +323,7 @@ object LegadoInitialPayloadEvaluator {
             parsed = parsed,
             context = context,
             contentIsJson = contentIsJson,
+            jsonPathResultKind = NativeObjectJsonPathResultKind.STRING,
         )) {
             is EngineResult.Failure -> return result
             is EngineResult.Success -> result.value
@@ -287,6 +341,24 @@ object LegadoInitialPayloadEvaluator {
             if (isUrl) LegadoAnalyzeRuleUrl.resolveStringResult(listOf(text), baseUrl, redirectUrl)
             else LegadoAnalyzeRuleUrl.unescapeHtml4(text),
         )
+    }
+
+    private fun requiresFullJsonPathRuleSemantics(
+        expression: String,
+        resultKind: NativeObjectJsonPathResultKind,
+    ): Boolean {
+        if (expression.contains("{$.")) return true
+        val delimiters = when (resultKind) {
+            NativeObjectJsonPathResultKind.STRING -> listOf("&&", "||")
+            NativeObjectJsonPathResultKind.STRING_LIST -> listOf("&&", "||", "%%")
+        }
+        return runCatching {
+            RuleExpressionTokenizer.splitByFirstTopLevelOperator(
+                expression,
+                delimiters = delimiters,
+                codeMode = true,
+            ).operator != null
+        }.getOrDefault(true)
     }
 
     private inline fun <T> hostCallback(

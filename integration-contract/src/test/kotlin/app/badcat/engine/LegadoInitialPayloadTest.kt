@@ -468,7 +468,7 @@ class LegadoInitialPayloadTest {
     }
 
     @Test
-    fun nativeObjectJsonPathCallbackExceptionBecomesTypedFailure() {
+    fun nativeObjectJsonPathCallbackExceptionMatchesUpstreamEmptyFallback() {
         val payload = LegadoInitialPayload.NativeObjectPayload(
             raw = Any(),
             readProperty = { _, _ -> EngineResult.Success(null) },
@@ -481,9 +481,7 @@ class LegadoInitialPayloadTest {
             RecordingContext(),
         )
 
-        val failure = assertIs<EngineResult.Failure>(result)
-        assertEquals(EngineErrorCode.UNKNOWN, failure.code)
-        assertEquals("json path failed", failure.cause?.message)
+        assertEquals("", assertIs<EngineResult.Success<String>>(result).value)
     }
 
     @Test
@@ -668,7 +666,7 @@ class LegadoInitialPayloadTest {
     }
 
     @Test
-    fun nativeObjectJsonPathListResultPreservesNullItemsAndOrderWithoutReplacement() {
+    fun nativeObjectJsonPathListStringifiesNullItemsAndPreservesOrder() {
         val raw = Any()
         val values = listOf("first", null, "third")
         val payload = LegadoInitialPayload.NativeObjectPayload(
@@ -683,7 +681,7 @@ class LegadoInitialPayloadTest {
             RecordingContext(),
         )
 
-        assertEquals<List<String?>?>(values, assertIs<EngineResult.Success<List<String>?>>(result).value)
+        assertEquals(listOf("first", "null", "third"), assertIs<EngineResult.Success<List<String>?>>(result).value)
     }
 
     @Test
@@ -813,7 +811,7 @@ class LegadoInitialPayloadTest {
     }
 
     @Test
-    fun nativeObjectGetStringStringifiesUndefinedNotFoundAndArrayResultsButNullBecomesEmpty() {
+    fun nativeObjectGetStringStringifiesJsonNullButKeepsJavaScriptNullEmpty() {
         val undefined = HostStringValue("undefined")
         val notFound = HostStringValue("NOT_FOUND")
         val array = arrayOf("one", "two")
@@ -841,7 +839,7 @@ class LegadoInitialPayloadTest {
             undefined to "undefined",
             notFound to "NOT_FOUND",
             array to array.toString(),
-            null to "",
+            null to "null",
         )) {
             jsonValue = value
             val jsonScalar = LegadoInitialPayloadEvaluator.evaluateScalar(
@@ -875,7 +873,7 @@ class LegadoInitialPayloadTest {
     }
 
     @Test
-    fun nativeObjectJsonPathListAndNonListValuesKeepTheSameUpstreamCastBoundary() {
+    fun nativeObjectJsonPathListAndScalarValuesAreStringified() {
         val list = arrayListOf<Any?>("text", 12, null)
         var jsonValue: Any? = list
         val payload = LegadoInitialPayload.NativeObjectPayload(
@@ -888,16 +886,68 @@ class LegadoInitialPayloadTest {
         val listResult = LegadoInitialPayloadEvaluator.evaluateList(
             document, "@Json:$.items", RecordingContext(),
         )
-        assertSame(list as Any, assertIs<EngineResult.Success<List<String>?>>(listResult).value as Any)
-        assertEquals(12, (assertIs<EngineResult.Success<List<String>?>>(listResult).value as List<*>)[1])
+        assertEquals(listOf("text", "12", "null"), assertIs<EngineResult.Success<List<String>?>>(listResult).value)
 
         for (value in listOf(null, HostStringValue("undefined"), HostStringValue("NOT_FOUND"), arrayOf("x"))) {
             jsonValue = value
             val result = LegadoInitialPayloadEvaluator.evaluateList(
                 document, "@Json:$.items", RecordingContext(),
             )
-            assertEquals(null, assertIs<EngineResult.Success<List<String>?>>(result).value)
+            assertEquals(listOf(value.toString()), assertIs<EngineResult.Success<List<String>?>>(result).value)
         }
+    }
+
+    @Test
+    fun nativeObjectJsonPathUsesDistinctTypedGetStringAndGetStringListCallbacks() {
+        val raw = Any()
+        val scalarCalls = mutableListOf<String>()
+        val listCalls = mutableListOf<String>()
+        val payload = LegadoInitialPayload.NativeObjectPayload(
+            raw = raw,
+            readProperty = { _, _ -> EngineResult.Success(null) },
+            evaluateJsonPath = { _, _ -> throw AssertionError("typed JSONPath callbacks must be preferred") },
+            evaluateJsonPathString = { actual, expression ->
+                assertSame(raw, actual)
+                scalarCalls += expression
+                EngineResult.Success("first\nsecond")
+            },
+            evaluateJsonPathStringList = { actual, expression ->
+                assertSame(raw, actual)
+                listCalls += expression
+                EngineResult.Success(listOf("first", "null", "third"))
+            },
+        )
+        val document = SourceDocument("https://reader.example/", "ignored", initialPayload = payload)
+
+        val scalar = LegadoInitialPayloadEvaluator.evaluateScalar(
+            document, "@Json:$.scalar", RecordingContext(),
+        )
+        val list = LegadoInitialPayloadEvaluator.evaluateList(
+            document, "@Json:$.items", RecordingContext(),
+        )
+
+        assertEquals("first\nsecond", assertIs<EngineResult.Success<String>>(scalar).value)
+        assertEquals(listOf("first", "null", "third"), assertIs<EngineResult.Success<List<String>?>>(list).value)
+        assertEquals(listOf("$.scalar"), scalarCalls)
+        assertEquals(listOf("$.items"), listCalls)
+    }
+
+    @Test
+    fun nativeObjectJsonPathGetStringListCallbackFailureFallsBackToEmptyList() {
+        val payload = LegadoInitialPayload.NativeObjectPayload(
+            raw = Any(),
+            readProperty = { _, _ -> EngineResult.Success(null) },
+            evaluateJsonPath = { _, _ -> EngineResult.Success(null) },
+            evaluateJsonPathStringList = { _, _ ->
+                EngineResult.Failure(EngineErrorCode.PARSE, "path read failed")
+            },
+        )
+        val result = LegadoInitialPayloadEvaluator.evaluateList(
+            SourceDocument("https://reader.example/", "ignored", initialPayload = payload),
+            "@Json:$.items",
+            RecordingContext(),
+        )
+        assertEquals(emptyList(), assertIs<EngineResult.Success<List<String>?>>(result).value)
     }
 
     @Test
