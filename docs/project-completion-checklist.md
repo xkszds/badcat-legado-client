@@ -3610,3 +3610,8 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 - **提交：** 生产 05f9d0b709245e8534b7e320947b440a96782a39；测试 8795593670fd0c999789fd0003f4935ceaaa7531。均含 [skip ci]。
 - **验证边界：** 完成固定上游源码对照、生产/测试 diff 回读；未运行 Gradle/测试/CI，不能声称回归通过。第一层验证授权仍保留待第二阶段差异审计完成后使用；第二层八大类验收仍未授权。未修改 workflow、未构建 APK、未使用服务器；原版 APK/数据保持只读。
 - **下一步：** 继续第二阶段 AnalyzeRule / AnalyzeUrl 剩余确定性上游差异审计；审计全部完成后再执行已授权的第一层验证。
+
+
+## 2026-12-13 第二阶段 selector-only runtime fallback 错误传播（1078）
+
+固定上游 `AnalyzeByJSoup` / `AnalyzeByXPath` 对已执行 selector branch 的 parse exception 不捕获；`||` 只在前一 branch 正常返回空结果时继续。此前 `SelectorLegadoRuleRuntime` 的 configured selector path 使用 `RuleCombinationEvaluator` 默认 `failOnOrBranchError=false`，可能把 CSS/XPath `Failure` 隐藏在后续 branch 后。现设置 `failOnOrBranchError=true`；JSONPath read errors 仍由 `JsonPathRuleEvaluator` adapter 变为 `Success(emptyList())`，故正常空结果 fallback 保留。修正测试：无效 CSS selector fallback 预期 Failure；有效但空的 selector fallback 仍 Success；union error 保持 Failure。生产 `6421267136f0e0465d90edade4c54473c386ff5b`；测试 `1e6bea32b82f6ff4a499a994b21c9b033ee0e418`。未运行 Gradle/测试/CI。
