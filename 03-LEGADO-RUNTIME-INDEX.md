@@ -18,6 +18,8 @@
 
 ## 历史记录
 
+- **1058（AnalyzeUrl GET/HEAD query 与 fragment 分割顺序）：** 固定上游先取第一个 `?`，把其后全部文本（包括其后的 `#fragment`）交给 `analyzeQuery()`；OkHttp `encodedQuery()` 再将 query 安装在 fragment 前。`...?q=x#chapter` 会把 `#chapter` 编为 query 的 `%23chapter`；`...#chapter?q=x` 会把 query 移到 fragment 前；空 `?` 保留。本地此前先按 `#` 截断 query，现已按 first-`?` 语义修正，并新增三项回归源码。生产提交 `bd736576`；测试提交 `491928b6`。未运行 Gradle/测试/CI，不能视为验证通过。
+
 - **1057（AnalyzeUrl URL-option headers 数值反序列化分支）：** 固定上游 `UrlOption.headers` 为 `Any?`；直接 JSON object 经 Gson `ObjectTypeAdapter` 使用 `LONG_OR_DOUBLE`（如 `3.0` 保留为 Double，header 文本为 `3.0`），JSON-string headers 经 `getHeaderMap()` 重新解析为 `Map<String, Any>` 并命中 `MapDeserializerDoubleAsIntFix`（如 `3.0` 转 Long，header 文本为 `3`）。本地此前统一使用 Map adapter 数值投影，导致直接对象格式被改写。现按输入形态分流并新增回归源码。生产提交 `eab9e6af`；测试提交 `e2b98955`，fixture 修正 `cb1ab243`。未运行 Gradle/测试/CI，不能视为验证通过。
 
 - **1056（AnalyzeUrl POST body JSON/XML 识别边界）：** 固定上游 `String.isJson()` 仅检查 trim 后 `{...}` / `[...]` 首尾字符，不解析 JSON；`String.isXml()` 要求 trim 后同时以 `<` 开头、`>` 结尾。本地此前用 Gson 真解析 JSON，且 XML 只检查 startsWith(`<`)，会对 malformed-but-bracketed JSON 误做表单编码，并把未闭合 XML 误判为 XML。现按上游边界检查，新增 malformed JSON object/array、incomplete XML 与完整 XML 回归源码。生产提交 `83eb6f60`；测试提交 `a5bd660c`。未运行 Gradle/测试/CI，不能视为验证通过。
@@ -44,7 +46,7 @@
 
 - **1042（BaseSource 登录头同站门禁与 URL-option 覆盖顺序）：** 已实现原始 mUrl 同站判断、relative/baseUrl fallback、registrable-domain fail-open、source/default → login → URL-option 精确键名合并；跨站不自动带 saved login headers，显式 URL-option headers 保留；保留 1041 headerMapF bypass。新增模型/解析器/factory/session 桥接与回归源码；未运行测试，未验收。
 
-- 第三类登记范围：0601–1057，共 457 条。
+- 第三类登记范围：0601–1058，共 458 条。
 - 历史记录混合包含 Actions 运行、代码提交、测试和审计任务；纳入序号不是 Actions 次数，也不是通过数量。已取消的 Actions 运行不列入必读摘要。
 - 原四册逐条历史文件已删除，当前只保留简表；Git 历史仍保留删除前版本。
 
