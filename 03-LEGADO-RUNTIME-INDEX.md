@@ -573,3 +573,11 @@
 - Audit: upstream `getStrResponseAwait(type != null)` calls `getByteArrayAwait()`, whose HTTP branch calls `getResponseAwait()`. `getResponseAwait()` sends POST only when method is POST; HEAD and other non-POST enum values use GET. The local factory previously passed HEAD through to the binary transport.
 - Implemented: `SourceRequestFactory` maps only `type != null && method == HEAD` to GET. Ordinary text HEAD remains HEAD. Added one regression test; `SourceRequestFactoryTest` now contains 22 test methods.
 - Static source review only. Gradle/tests/CI not run. No workflow changes, CI actions, APK/server builds, production Rhino/WebView/BaseSource integration, or original APK/data access.
+
+ 
+## 1087 — AnalyzeUrl URL preprocessing and context parity
+
+- Fixed upstream order: URL @js / <js> → {{...}} innerRule (only when both delimiters are present; first closing delimiter) → page-token replacement → URL-option JS → final baseUrl update. The embedded template result is not rescanned, and incomplete markers remain literal.
+- Preserve the constructor's original mUrl for login-header eligibility. Keep the current normalized baseUrl available when a resolved destination has no HTTP base; update baseUrl after URL-option JS so following bodyJs and relative-URL login-header checks see the final base.
+- Empty URL rules resolve against baseUrl. Page values are not globally rejected when no page token is present; page-token indexing retains upstream behavior.
+- Regression fixtures added for ordering, incomplete markers, non-recursive template output, original mUrl, post-option baseUrl/bodyJs context, blank rule URL, and page zero without a token. No test/CI run performed.
