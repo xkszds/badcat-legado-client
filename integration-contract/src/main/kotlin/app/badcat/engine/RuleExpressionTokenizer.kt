@@ -87,20 +87,29 @@ object RuleExpressionTokenizer {
                 continue
             }
 
-            if (char == '[' || char == '(') {
-                val close = if (char == '[') ']' else ')'
-                val groupEnd = findBalancedSelectorEnd(expression, index, char, close, codeMode)
+            // RuleAnalyzer first locates a separator. It validates a selector
+            // group only when that group occurs before a separator; a lone
+            // malformed path with no combination operator is passed to the
+            // underlying selector engine unchanged.
+            val delimiterAt = expression.indexOf(delimiter, index)
+            if (delimiterAt < 0) {
+                index = expression.length
+                continue
+            }
+            val bracketAt = expression.indexOf('[', index).takeIf { it >= 0 && it < delimiterAt }
+            val parenthesisAt = expression.indexOf('(', index).takeIf { it >= 0 && it < delimiterAt }
+            val selectorAt = listOfNotNull(bracketAt, parenthesisAt).minOrNull()
+            if (selectorAt != null) {
+                val open = expression[selectorAt]
+                val close = if (open == '[') ']' else ')'
+                val groupEnd = findBalancedSelectorEnd(expression, selectorAt, open, close, codeMode)
                 require(groupEnd >= 0) { "Unclosed group in rule expression" }
                 index = groupEnd + 1
-            } else if (expression.startsWith(delimiter, index)) {
-                parts += expression.substring(start, index).trim()
-                index += delimiter.length
+            } else {
+                parts += expression.substring(start, delimiterAt).trim()
+                index = delimiterAt + delimiter.length
                 start = index
                 regexBranch = isRegexBranch(expression.substring(start))
-            } else {
-                // Match RuleAnalyzer.consumeToAny/findToAny: a top-level backslash
-                // does not escape the following separator.
-                index++
             }
         }
 
