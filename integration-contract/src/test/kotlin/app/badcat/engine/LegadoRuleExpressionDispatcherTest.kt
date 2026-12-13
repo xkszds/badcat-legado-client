@@ -253,20 +253,15 @@ class LegadoRuleExpressionDispatcherTest {
     }
 
     @Test
-    fun dispatchesLeadingAtAttributeSuffixAgainstTheCurrentRecordRoot() {
+    fun leadingAtMarkerIsTrimmedBeforeDefaultSelectorEvaluation() {
         val record = SourceDocument(
             url = "https://reader.example/catalog",
-            body = """<li data-volume="1" data-update="卷一"><a>卷一</a></li>""",
+            body = """<a href="/root"></a><href href="/tag-value"></href>""",
         )
-        val direct = LegadoRuleExpressionDispatcher.evaluate(record, "@data-volume")
-        val explicit = LegadoRuleExpressionDispatcher.evaluate(record, "@data-update")
+        val result = LegadoRuleExpressionDispatcher.evaluateSourceRule(record, "@href")
         assertEquals(
-            listOf("1"),
-            assertIs<EngineResult.Success<List<String>>>(direct).value,
-        )
-        assertEquals(
-            listOf("卷一"),
-            assertIs<EngineResult.Success<List<String>>>(explicit).value,
+            listOf("/tag-value"),
+            assertIs<EngineResult.Success<List<String>>>(result).value,
         )
     }
 
