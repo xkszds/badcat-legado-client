@@ -23,8 +23,9 @@ object LegadoUrlResolver {
         ruleUrl: String,
         page: Int? = null,
         scriptsAlreadyEvaluated: Boolean = false,
+        loginHeaderCheckUrl: String = ruleUrl,
     ): EngineResult<LegadoResolvedUrl> {
-        val loginHeaderCheckUrl = ruleUrl
+
         if (!scriptsAlreadyEvaluated && containsScript(ruleUrl)) {
             return EngineResult.Failure(
                 EngineErrorCode.UNSUPPORTED_RULE,
