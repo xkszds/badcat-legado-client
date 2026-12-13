@@ -38,7 +38,7 @@
 
 ## 当前实施状态
 
-- **1058（AnalyzeUrl GET/HEAD query 与 fragment 分割顺序）：** 固定上游先对 URL 取第一个 `?`，把其后全部文本（包含其后出现的 `#fragment`）交给 `analyzeQuery()`，再由 OkHttp `encodedQuery()` 安装 query；若 `?` 出现在 `#fragment` 后，query 会被移到 fragment 前；空 query marker 也保留。本地此前先按 `#` 截断 query，导致 `?q=x#chapter` 不会把 `#chapter` 编入 query，且 `#chapter?q=x` 与空 `?` 行为不同。现按上游 first-`?` 拆分并将 query 放回 fragment 前，新增三项回归源码。生产提交 `bd736576`；测试提交 `491928b6`。未运行 Gradle/测试/CI，不能视为验证通过。
+- **1058（AnalyzeUrl GET/HEAD query 与 fragment 分割顺序）：** 固定上游先对 URL 取第一个 `?`，把其后全部文本（包含其后出现的 `#fragment`）交给 `analyzeQuery()`，再由 OkHttp `encodedQuery()` 安装 query；若 `?` 出现在 `#fragment` 后，query 会被移到 fragment 前；空 query marker 也保留。本地此前先按 `#` 截断 query，导致 `?q=x#chapter` 不会把 `#chapter` 编入 query，且 `#chapter?q=x` 与空 `?` 行为不同。现按上游 first-`?` 拆分并将 query 放回 fragment 前，新增三项回归源码。生产提交 `bd736576`；测试提交 `491928b6`，HEAD 覆盖扩展 `eb9870c3`。未运行 Gradle/测试/CI，不能视为验证通过。
 - **1057（AnalyzeUrl URL-option headers 数值反序列化分支）：** 固定上游 `UrlOption.headers` 为 `Any?`；直接 JSON object 经 Gson `ObjectTypeAdapter` 使用 `LONG_OR_DOUBLE`（如 `3.0` 保留为 Double，header 文本为 `3.0`），而 JSON-string headers 由 `getHeaderMap()` 重新解析为 `Map<String, Any>`，命中 `MapDeserializerDoubleAsIntFix`（如 `3.0` 转 Long，header 文本为 `3`）。本地此前对两种输入统一使用 Map adapter 的数值投影，导致直接对象的整数小数格式被改写。现按输入形态分流并新增回归源码。生产提交 `eab9e6af`；测试提交 `e2b98955`，测试字面量修正 `cb1ab243`。未运行 Gradle/测试/CI，不能视为验证通过。
 - **1056（AnalyzeUrl POST body JSON/XML 识别边界）：** 固定上游 `String.isJson()` 仅检查 trim 后 `{...}` / `[...]` 首尾字符，不解析 JSON；`String.isXml()` 要求 trim 后同时以 `<` 开头、`>` 结尾。本地此前用 Gson 真解析 JSON，且 XML 只检查 startsWith(`<`)，会对 malformed-but-bracketed JSON 误做表单编码，并把未闭合 XML 误判为 XML。现按上游边界检查，新增 malformed JSON object/array、incomplete XML 与完整 XML 回归源码。生产提交 `83eb6f60`；测试提交 `a5bd660c`。未运行 Gradle/测试/CI，不能视为验证通过。
 - **1055（AnalyzeUrl 内嵌模板与 AnalyzeRule 变量语义分离）：** 固定上游 `AnalyzeUrl.replaceKeyPageJs()` 对每个 `{{...}}` 直接调用 `evalJS()`；URL 阶段不把 leading-@ 表达式改派 AnalyzeRule，也不执行 AnalyzeRule `@get/@put`。本地 gateway 此前复用 parser 模板路径，导致两种语义串线。现增加 `analyzeUrlMode`：URL 模板始终走 JavaScript、跳过持久变量展开；gateway 仅对 `{{` 调用该阶段；parser-owned 模板保持原语义。新增 helper/gateway 回归源码。生产提交 `448e65c8`、`4aef75a7`、`7885908b`、`5b3192cc`、`2c9cc153`；测试提交 `1bb706f5`、`0a3046a3`。固定上游与 GitHub 回读完成；未运行 Gradle/测试/CI，不代表验证通过。
@@ -135,4 +135,4 @@
 - **验证边界：** 本次只读 main、历史提交 diff 与当前接口/实现；没有改产品代码、运行 Gradle/测试/CI、构建 APK 或使用服务器。0973 与 4.27.484 的相关新增测试目前都不能据此认定通过。
 
 ## 唯一下一步
-**继续第二阶段剩余 AnalyzeRule / AnalyzeUrl 上游差异审计。** 1053 已对齐 SourceRule Regex 提取与替换的无资源上限行为；1052 修复多段 Regex 无匹配短路；1051 修复 CookieJar nullable 语义；1047–1050 对齐 JS 原生 payload 与 CSS HTML 解析行为。新增测试源码均未执行；Run #345 的 dispatcher source-only 修复仍无编译验证。下一步只实现确认的上游差异，不重复 1047–1053；不启动/取消 CI、不运行测试、不构建 APK，除非用户另行授权。原版 APK 与数据继续只读。
+**继续第二阶段剩余 AnalyzeRule / AnalyzeUrl 上游差异审计。** 1053 已对齐 SourceRule Regex 提取与替换的无资源上限行为；1052 修复多段 Regex 无匹配短路；1051 修复 CookieJar nullable 语义；1047–1050 对齐 JS 原生 payload 与 CSS HTML 解析行为。新增测试源码均未执行；Run #345 的 dispatcher source-only 修复仍无编译验证。下一步只实现确认的上游差异，不重复 1047–1058；不启动/取消 CI、不运行测试、不构建 APK，除非用户另行授权。原版 APK 与数据继续只读。
