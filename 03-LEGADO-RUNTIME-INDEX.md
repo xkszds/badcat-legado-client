@@ -18,7 +18,8 @@
 
 ## 历史记录
 
-- **1085（CSS RuleAnalyzer 链式拆分、raw branch 空白与根属性后缀）：** 固定上游 `RuleAnalyzer.splitRule("@")` 先找下一个 `@`，再平衡它之前第一个 `[` / `(`；普通规则只追踪当前括号类型，组外反斜杠不转义 `@`，无后续 `@` 时不提前验证尾部未闭合组。现本地 `splitRuleChain()` 按此算法执行；组合 tokenizer 保留普通分支原始空白，CSS default mode 仅执行上游 `RuleAnalyzer.trim()` 前缀清理，suffix 尾部空白不 trim；显式 `@CSS:` 标量路径使用 `lastIndexOf('@')`。静态回读发现 normalize helper 曾把 `@data-volume` 提前去掉，现恢复 root-attribute marker 保留。生产 `8bef02284ba26bf4776b3361605861d874abfd0b`、`5cbb04fb8692cd07408a03b193d5cff6819d201b`、`84ab8986809d`、`c6c8e58f2a98`、`42efffcb82e4`、`403640bda346`、`f1d53a6f982c`、`23080414b771`、`a0a13c663065`；未运行 Gradle/测试/CI。
+- **1085（CSS RuleAnalyzer 链式拆分与 raw branch 空白）：** 固定上游 `RuleAnalyzer.splitRule("@")` 先找下一个 `@`，再平衡它之前第一个 `[` / `(`；普通规则只追踪当前括号类型，组外反斜杠不转义 `@`，无后续 `@` 时不提前验证尾部未闭合组。现本地 `splitRuleChain()` 按此算法执行；组合 tokenizer 保留普通分支原始空白，CSS default mode 仅执行上游 `RuleAnalyzer.trim()` 前缀清理，suffix 尾部空白不 trim；显式 `@CSS:` 标量路径使用 `lastIndexOf('@')`。1086 已纠正 leading-@：普通规则开头的 `@` 会被 `RuleAnalyzer.trim()` 移除，不能作为根属性后缀；元素属性通过 `li@data-volume` 读取。生产 `8bef02284ba26bf4776b3361605861d874abfd0b`、`5cbb04fb8692cd07408a03b193d5cff6819d201b`、`84ab8986809d`、`c6c8e58f2a98`、`42efffcb82e4`、`403640bda346`、`f1d53a6f982c`、`23080414b771`、`a0a13c663065`；未运行 Gradle/测试/CI。
+- **1086（撤销非上游 root-attribute shortcut）：** 固定上游 `RuleAnalyzer.trim()` 会跳过普通规则开头全部 `@` 与 ASCII 空白；因此 `@href` 规范化为选择器 `href`，不读取当前 root 的 `href` 属性。此前 root-attribute 保留 shortcut 与上游不符，现从 `CssRuleEvaluator.normalizeLegacyRootMarker()` / `resolveStaticSourceRuleLeaf()` 移除；保留元素属性规则 `li@data-volume`。更新 CSS 与 dispatcher 回归验证 `@href` 命中 `<href>` 元素并读取其属性。生产 `b2b0eb40455ab79fbc623f1bf2e8ea47c8c219e7`；测试 `208a69be1bb8e5f05162b6900fd8e68353aac192`、`ab54008998a97a4d04867ae213d8f8e6e86dbabf`。未运行 Gradle/测试/CI。
 
 - **1084（Dispatcher 显式 `@CSS:` 空规则的数据回退）：** 固定上游 `AnalyzeRule.SourceRule` 对 `@CSS:` 保留 Default mode，并由 `AnalyzeByJSoup.SourceRule` 将空 `elementsRule` 解释为当前 Element 的 `data()`；因此 `getStringList("@CSS:")` 返回元素数据。此前 dispatcher 在 `splitOuterExplicitCss()` 后遇到空表达式直接返回空列表，绕过了已对齐的 `CssRuleEvaluator` 数据回退。现将该分支交给 `CssRuleEvaluator.evaluateFromPayload()`，保留原生 Element data 语义；新增 dispatcher 级 script data 回归。生产提交 `c45163a552297c7e836edb509e4de21c1986d9c5`；测试提交 `e45a4e19432fa05d11c8e08b3a12d68167a505aa`。未运行 Gradle/测试/CI。
 - **1083（JSONPath SourceRule 空 getStringList 结果）：** 固定上游 `AnalyzeByJSonPath.getStringList("")` 在构造 RuleAnalyzer 前直接返回空列表。本地 `evaluateSourceRuleFromPayload()` 走 `evaluateInternal(..., allowRulePrefix=false)`，此前把空规则错误映射为 `UNSUPPORTED_RULE` Failure；现仅 SourceRule 路径映射为空列表，通用 selector API 的 blank-rule Failure 保留。新增 SourceRule 空规则回归。生产提交 `932ede8a2f4da6d4f8bea4c5a6b41af3eddb1ed6`；测试提交 `c552e6e015e7fc8db26866f4d947aed977bad0e4`。未运行 Gradle/测试/CI。
@@ -87,11 +88,11 @@
 
 - **1042（BaseSource 登录头同站门禁与 URL-option 覆盖顺序）：** 已实现原始 mUrl 同站判断、relative/baseUrl fallback、registrable-domain fail-open、source/default → login → URL-option 精确键名合并；跨站不自动带 saved login headers，显式 URL-option headers 保留；保留 1041 headerMapF bypass。新增模型/解析器/factory/session 桥接与回归源码；未运行测试，未验收。
 
-- 第三类登记范围：0601–1084，共 484 条。
+- 第三类登记范围：0601–1086，共 486 条。
 - 历史记录混合包含 Actions 运行、代码提交、测试和审计任务；纳入序号不是 Actions 次数，也不是通过数量。已取消的 Actions 运行不列入必读摘要。
 - 原四册逐条历史文件已删除，当前只保留简表；Git 历史仍保留删除前版本。
 
-## 当前最新登记：1084
+## 当前最新登记：1086
 
 - **1056（AnalyzeUrl POST body JSON/XML 识别边界）：** 固定上游 `String.isJson()` 仅检查 trim 后 `{...}` / `[...]` 首尾字符，不解析 JSON；`String.isXml()` 要求 trim 后同时以 `<` 开头、`>` 结尾。本地此前用 Gson 真解析 JSON，且 XML 只检查 startsWith(`<`)，会对 malformed-but-bracketed JSON 误做表单编码，并把未闭合 XML 误判为 XML。现按上游边界检查，新增 malformed JSON object/array、incomplete XML 与完整 XML 回归源码。生产提交 `83eb6f60`；测试提交 `a5bd660c`。未运行 Gradle/测试/CI，不能视为验证通过。
 
