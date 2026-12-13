@@ -248,24 +248,35 @@ class LegadoUrlResolverTest {
     }
 
     @Test
-    fun invalidTypedUrlOptionFieldsDiscardTheWholeOptionsObjectLikeGson() {
+    fun invalidIntegerRetryFieldsDiscardTheWholeOptionsObjectLikeGson() {
         val invalidOptions = listOf(
             """{"method":"POST","retry":1.5}""",
             """{"method":"POST","retry":2147483648}""",
+            """{"method":"POST","retry":true}""",
+            """{"method":"POST","retry":[]}""",
             """{"method":"POST","retry":1.5,"retry":2}""",
-            """{"method":"POST","type":{"unexpected":true},"type":"binary"}""",
-            """{"method":"POST","type":{"unexpected":true}}""",
-            """{"method":"POST","js":true}""",
         )
         invalidOptions.forEach { options ->
             val resolved = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
                 LegadoUrlResolver.resolve("https://example.com/", "/search, $options"),
             ).value
             assertEquals("GET", resolved.method, options)
-            assertEquals(null, resolved.type, options)
-            assertEquals(null, resolved.js, options)
             assertEquals(0, resolved.retryCount, options)
         }
+    }
+
+    @Test
+    fun urlOptionStringDeserializerCoercesPrimitivesAndJsonContainers() {
+        val resolved = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
+            LegadoUrlResolver.resolve(
+                "https://example.com/",
+                """search, {"type":true,"js":{"x":1},"bodyJs":[1,2],"dnsIp":false}""",
+            ),
+        ).value
+        assertEquals("true", resolved.type)
+        assertEquals("""{"x":1}""", resolved.js)
+        assertEquals("[1,2]", resolved.bodyJs)
+        assertEquals("false", resolved.dnsIp)
     }
 
     @Test

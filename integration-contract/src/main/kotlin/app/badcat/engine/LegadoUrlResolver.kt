@@ -172,8 +172,7 @@ object LegadoUrlResolver {
         // UrlOption.serverID and webViewDelayTime are Long? fields. Gson rejects
         // the entire options object when either has an incompatible JSON type.
         if (!hasValidLongOptionFields(objectValue) ||
-            !hasValidIntOptionFields(objectValue) ||
-            !hasValidStringOptionFields(objectValue)
+            !hasValidIntOptionFields(objectValue)
         ) return null
 
         // JsonObject collapses duplicate keys. Replay every typed UrlOption field
@@ -189,18 +188,15 @@ object LegadoUrlResolver {
     }
 
     private fun readLastDnsIpOccurrence(raw: String, gson: com.google.gson.Gson): String? {
-        val stringAdapter = gson.getAdapter(String::class.java)
         val intAdapter = gson.getAdapter(Int::class.javaObjectType)
         val longAdapter = gson.getAdapter(Long::class.javaObjectType)
         val valueAdapter = gson.getAdapter(JsonElement::class.java)
-        var lastDnsIp: String? = null
+        var lastDnsIp: JsonElement? = null
         gson.newJsonReader(java.io.StringReader(raw)).use { reader ->
             reader.beginObject()
             while (reader.hasNext()) {
                 when (reader.nextName()) {
-                    "dnsIp", "resolveIp" -> lastDnsIp = stringAdapter.read(reader)
-                    "method", "charset", "origin", "type", "webJs", "js", "bodyJs" ->
-                        stringAdapter.read(reader)
+                    "dnsIp", "resolveIp" -> lastDnsIp = valueAdapter.read(reader)
                     "retry" -> intAdapter.read(reader)
                     "serverID", "webViewDelayTime" -> longAdapter.read(reader)
                     else -> valueAdapter.read(reader)
@@ -208,7 +204,7 @@ object LegadoUrlResolver {
             }
             reader.endObject()
         }
-        return lastDnsIp
+        return lastDnsIp?.takeUnless { it.isJsonNull }?.let(::scalarString)
     }
 
     private data class ParsedUrlOptions(
@@ -222,18 +218,13 @@ object LegadoUrlResolver {
             value == null || value.isJsonNull || runCatching { longValue(value) }.isSuccess
         }
 
-    // UrlOption uses Gson String adapters for these fields. They accept JSON
-    // strings/numbers, but reject booleans, arrays and objects; a bad typed
-    // field invalidates the entire options object rather than being stringified.
-    private fun hasValidStringOptionFields(options: JsonObject): Boolean =
-        listOf("method", "charset", "origin", "type", "webJs", "dnsIp", "js", "bodyJs")
-            .all { name ->
-                val value = options.get(name)
-                value == null || value.isJsonNull ||
-                    (value.isJsonPrimitive &&
-                        (value.asJsonPrimitive.isString || value.asJsonPrimitive.isNumber))
-            }
-
+    // UrlOption uses Gson StringJsonDeserializer: primitives use asString(),
+    // while arrays/objects become compact JSON text. Null remains null.
+    private fun scalarString(value: JsonElement): String = when {
+        value.isJsonPrimitive -> value.asString
+        value.isJsonObject || value.isJsonArray -> value.toString()
+        else -> throw IllegalArgumentException("URL option string value must not be null")
+    }
     // Gson's Integer adapter delegates to JsonReader.nextInt(): quoted numeric
     // strings and integral decimal/exponent forms are accepted, while fractional
     // and out-of-range values reject the whole UrlOption object.
@@ -442,8 +433,18 @@ object LegadoUrlResolver {
         require(
             value.isJsonPrimitive &&
                 (value.asJsonPrimitive.isNumber || value.asJsonPrimitive.isString),
-        ) { "URL option retry must be an integer" }
-        return value.asString.trim().toBigDecimal().intValueExact()
+        ) { "URL option retry must be numeric" }
+        val raw = value.asString
+        return raw.toIntOrNull() ?: run {
+            // Gson JsonReader.nextInt() falls back to Double.parseDouble and
+            // accepts only values exactly representable as an Int.
+            val doubleValue = raw.toDouble()
+            val intValue = doubleValue.toInt()
+            require(doubleValue == intValue.toDouble()) {
+                "URL option retry is not an exact Int"
+            }
+            intValue
+        }
     }
 
     private fun retryCount(value: JsonElement): Int = intValue(value)
