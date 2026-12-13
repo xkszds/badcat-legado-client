@@ -3902,4 +3902,33 @@ class LegadoRuleExpressionDispatcherTest {
         )
     }
 
+    @Test
+    fun defaultSourceRuleScalarDoesNotRecursivelySplitMixedOperators() {
+        val result = LegadoRuleExpressionDispatcher.evaluateSourceRule(
+            document,
+            ".missing@text && span %% p@text",
+        )
+        assertIs<EngineResult.Failure>(result)
+    }
+
+    @Test
+    fun defaultSourceRuleCollectionDoesNotRecursivelySplitMixedOperators() {
+        val result = LegadoRuleExpressionDispatcher.evaluateSourceRuleElements(
+            document,
+            ".missing && span %% p",
+        )
+        assertIs<EngineResult.Failure>(result)
+    }
+
+    @Test
+    fun contextSourceRuleScalarDoesNotRecursivelySplitMixedOperators() {
+        val result = LegadoRuleExpressionDispatcher.evaluateSourceRuleString(
+            document = document,
+            sourceRule = ".missing@text && span %% p@text",
+            context = SourceRuleContext(),
+        )
+        assertIs<EngineResult.Failure>(result)
+    }
+
+
 }
