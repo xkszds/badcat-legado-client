@@ -3931,4 +3931,23 @@ class LegadoRuleExpressionDispatcherTest {
     }
 
 
+    @Test
+    fun genericCssScalarDoesNotRecursivelySplitMixedOperators() {
+        val result = LegadoRuleExpressionDispatcher.evaluate(
+            document,
+            ".missing@text && span %% p@text",
+        )
+        assertIs<EngineResult.Failure>(result)
+    }
+
+    @Test
+    fun genericCssCollectionDoesNotRecursivelySplitMixedOperators() {
+        val result = LegadoRuleExpressionDispatcher.evaluateElements(
+            document,
+            ".missing && span %% p",
+        )
+        assertIs<EngineResult.Failure>(result)
+    }
+
+
 }
