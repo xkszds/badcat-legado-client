@@ -233,7 +233,7 @@ class CssSearchResultsParserTest {
     }
 
     @Test
-    fun rejectsCredentialBearingSearchResultUrls() {
+    fun preservesCredentialBearingSearchResultUrlsLikeUpstream() {
         val source = source(
             """{"bookList":"div.book","name":"h2@text","bookUrl":"a@href"}""",
         )
@@ -243,7 +243,10 @@ class CssSearchResultsParserTest {
             body = """<div class="book"><h2>Unsafe</h2><a href="https://user:pass@reader.example/book">open</a></div>""",
         )
 
-        assertIs<EngineResult.Failure>(CssSearchResultsParser().parse(source, response))
+        val books = assertIs<EngineResult.Success<List<BookCandidate>>>(
+            CssSearchResultsParser().parse(source, response),
+        ).value
+        assertEquals("https://user:pass@reader.example/book", books.single().bookUrl)
     }
 
     @Test
