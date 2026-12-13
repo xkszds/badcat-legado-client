@@ -3575,3 +3575,14 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 - **验证边界：** 仅完成 GitHub 源码提交与 diff 回读；未运行 Gradle/测试/CI，不能声称回归通过。第一层授权尚未使用；第二层八大类验收仍未授权。未修改 workflow、未构建 APK、未使用服务器；原版 APK/数据保持只读。
 - **下一步：** 继续第二阶段 AnalyzeRule/AnalyzeUrl 上游差异审计；审计全部结束后再执行已授权的第一层验证。
 
+
+
+## 2026-12-13 第二阶段 RuleAnalyzer operator 与 XPath fallback 对齐（1072–1074）
+
+1072：固定上游 `RuleAnalyzer.splitRule(vararg)` 先定位最早组合符，再只按该组合符拆分；后续其他 operator 只在递归执行该分支时解析。此前本地对 `&&/||/%%` 分别扫描后选最早项，可能提前验证 fallback 后续分支。现新增按显式 delimiter 列表的 ordered scanner，JSONPath nested `getString` 和独立 adapter 均使用 `&&`,`||` 有序入口；增加后续 fallback malformed selector 回归。生产 `7e8fba6afcdceb88dd0c11c9aa7ce27b625beb4f`、`157457e98f6c66f8fdd764711f2c11c47e3d79a8`、`455317dfa918f53056fb80f5c0f4cf7fb00119d2`；测试 `8d489915e6c7e03818ddd8f01557099368de9082`、`a2d66c88fb`、`a6f559889e`。
+
+1073：固定上游 XPath 分支解析异常不被 fallback 隐藏；XPath collection/scalar 的 `||` 发生 selector exception 时直接传播。本地启用 `failOnOrBranchError=true`，不改变 JSONPath catch-and-empty 行为。生产 `8ca43abf5a7ba1a41592250ddcc0f8073b4752ab`；测试 `e1a04ed84dac2b0c31cac14e32462fbb3b32b2e9`；fixture `59d33b699255aa2af80c11dfbdcfcfa007c8e5fc`。
+
+1074：固定上游 XPath XML parse 仅在成功时直接返回，失败继续 HTML parser fallback；XML 声明检测采用 trim 后前缀。本地改为 `runCatching` 成功 return，失败落入 `parseSourceHtml`，并用 `trim()` 检测。生产 `754a0af1455093afdc1d900cda9fc943774f7a98`。
+
+1072–1074 均为 source/test/doc only；未运行 Gradle、测试或 CI，不能视为通过。
