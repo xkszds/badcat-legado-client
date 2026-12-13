@@ -1077,10 +1077,11 @@ class LegadoRuleExpressionDispatcherTest {
             SourceDocument("https://reader.example/", "No title here"), ":Book (\\w+)", context,
         )
         assertEquals(null, assertIs<EngineResult.Success<Any?>>(noMatch).value)
-        val unmatchedCapture = LegadoRuleExpressionDispatcher.evaluateSourceRuleElement(
-            SourceDocument("https://reader.example/", "Book"), ":Book(\\s+(Beta))?", context,
-        )
-        assertFailsWith<NullPointerException> { unmatchedCapture }
+        assertFailsWith<NullPointerException> {
+            LegadoRuleExpressionDispatcher.evaluateSourceRuleElement(
+                SourceDocument("https://reader.example/", "Book"), ":Book(\\s+(Beta))?", context,
+            )
+        }
     }
 
     @Test
