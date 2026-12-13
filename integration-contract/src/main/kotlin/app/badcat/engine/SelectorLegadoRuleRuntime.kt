@@ -85,27 +85,15 @@ class SelectorLegadoRuleRuntime(
                         is EngineResult.Success -> listOf(result.value)
                     }
                 }
-                configuredType != null -> {
-                    val evaluateBranch: (String) -> EngineResult<List<String>> = { branch ->
-                        SelectorRuleEvaluator.evaluate(document, configuredType, branch)
-                    }
-                    val result = if (configuredType == SelectorRuleType.CSS) {
-                        RuleCombinationEvaluator.evaluateSplitResult(
-                            expandedExpression,
-                            failOnOrBranchError = true,
-                            evaluateRule = evaluateBranch,
-                        )
-                    } else {
-                        RuleCombinationEvaluator.evaluateNestedResult(
-                            expandedExpression,
-                            failOnOrBranchError = true,
-                            evaluateRule = evaluateBranch,
-                        )
-                    }
-                    when (result) {
-                        is EngineResult.Failure -> return result
-                        is EngineResult.Success -> result.value
-                    }
+                configuredType != null -> when (
+                    val result = SelectorRuleEvaluator.evaluate(
+                        document,
+                        configuredType,
+                        expandedExpression,
+                    )
+                ) {
+                    is EngineResult.Failure -> return result
+                    is EngineResult.Success -> result.value
                 }
                 trimmedExpression.startsWith("@regex:", ignoreCase = true) ||
                     trimmedExpression.startsWith(":") -> {
