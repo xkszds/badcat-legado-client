@@ -370,29 +370,40 @@ object JsonPathRuleEvaluator {
     }
 
     private fun findBalancedBraceEnd(expression: String, openIndex: Int): Int {
-        var depth = 0
-        var quote: Char? = null
-        var escaped = false
-        for (index in openIndex until expression.length) {
-            val char = expression[index]
-            if (quote != null) {
-                when {
-                    escaped -> escaped = false
-                    char == '\\' -> escaped = true
-                    char == quote -> quote = null
+        var squareDepth = 0
+        var braceDepth = 0
+        var inSingleQuote = false
+        var inDoubleQuote = false
+        var index = openIndex
+
+        do {
+            if (index == expression.length) break
+            val char = expression[index++]
+            if (char != '\\') {
+                if (char == '\'' && !inDoubleQuote) {
+                    inSingleQuote = !inSingleQuote
+                } else if (char == '"' && !inSingleQuote) {
+                    inDoubleQuote = !inDoubleQuote
                 }
-                continue
-            }
-            when (char) {
-                '\'', '"' -> quote = char
-                '{' -> depth++
-                '}' -> {
-                    depth--
-                    if (depth == 0) return index
+
+                if (inSingleQuote || inDoubleQuote) continue
+
+                if (char == '[') {
+                    squareDepth++
+                } else if (char == ']') {
+                    squareDepth--
+                } else if (squareDepth == 0) {
+                    if (char == '{') braceDepth++
+                    else if (char == '}') braceDepth--
                 }
+            } else {
+                // RuleAnalyzer.chompCodeBalanced skips the escaped character
+                // even when the backslash occurs inside a quoted string.
+                index++
             }
-        }
-        return -1
+        } while (squareDepth > 0 || braceDepth > 0)
+
+        return if (squareDepth > 0 || braceDepth > 0) -1 else index - 1
     }
 
     private fun readScalarJsonPath(
