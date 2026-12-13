@@ -185,7 +185,7 @@ interface SourceScriptRuntime {
     ): EngineResult<String>
 
     /**
-     * Evaluate an AnalyzeUrl script with its original nullable page/result bindings.
+     * Evaluate an AnalyzeUrl script with its original nullable key/page/result bindings.
      * Hosts that cannot represent JavaScript null must fail closed instead of
      * silently converting nullable key/page/result values to empty strings or undefined.
      */
