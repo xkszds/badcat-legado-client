@@ -89,13 +89,13 @@ class CssBookInfoParser {
                 val value = trimmed.trim().takeIf(String::isNotEmpty) ?: return EngineResult.Success(null)
                 if (name == "coverUrl" || name == "tocUrl") {
                     return runCatching { EngineResult.Success(WebUrlResolver.resolve(response.finalUrl, value)) }
-                        .getOrElse { EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "Book-info $name value must resolve to a credential-free HTTP(S) URL", it) }
+                        .getOrElse { EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "Book-info $name value could not be resolved", it) }
                 }
                 return EngineResult.Success(value)
             }
             if ((name == "coverUrl" || name == "tocUrl") && isLiteralUrlRule(trimmed)) {
                 return runCatching { EngineResult.Success(WebUrlResolver.resolve(response.finalUrl, trimmed)) }
-                    .getOrElse { EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "Book-info $name literal must resolve to a credential-free HTTP(S) URL", it) }
+                    .getOrElse { EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "Book-info $name literal could not be resolved", it) }
             }
             if (trimmed.startsWith("@js:", true) || trimmed.startsWith("javascript:", true)) {
                 val script = trimmed.substringAfter(':').trim()
@@ -150,7 +150,7 @@ class CssBookInfoParser {
                 onFailure = {
                     EngineResult.Failure(
                         EngineErrorCode.UNSUPPORTED_RULE,
-                        "Book-info $key must resolve to a credential-free HTTP(S) URL",
+                        "Book-info $key could not be resolved",
                         it,
                     )
                 },
@@ -217,7 +217,7 @@ class CssBookInfoParser {
         }.getOrElse {
             return EngineResult.Failure(
                 EngineErrorCode.UNSUPPORTED_RULE,
-                "Requested book URL must be a credential-free HTTP(S) URL",
+                "Requested book URL could not be resolved",
                 it,
             )
         }
@@ -259,7 +259,7 @@ class CssBookInfoParser {
         } else {
             runCatching { WebUrlResolver.resolve(response.finalUrl, value) }.fold(
                 onSuccess = { EngineResult.Success(it) },
-                onFailure = { EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "Book-info URL must resolve to a credential-free HTTP(S) URL", it) },
+                onFailure = { EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "Book-info URL could not be resolved", it) },
             )
         }
 

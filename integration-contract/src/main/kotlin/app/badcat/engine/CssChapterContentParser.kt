@@ -135,7 +135,7 @@ class CssChapterContentParser {
             }
         }?.let { raw ->
             runCatching { WebUrlResolver.resolve(response.finalUrl, raw) }.getOrElse {
-                return unsupported(source, "nextContentUrl must resolve to a credential-free HTTP(S) URL")
+                return unsupported(source, "nextContentUrl could not be resolved")
             }
         }
 
@@ -273,7 +273,7 @@ class CssChapterContentParser {
             }
             if (rawLink.isNullOrBlank()) null else {
                 runCatching { WebUrlResolver.resolve(response.finalUrl, rawLink) }.getOrElse {
-                    return unsupported(source, "nextContentUrl must resolve to a credential-free HTTP(S) URL")
+                    return unsupported(source, "nextContentUrl could not be resolved")
                 }
             }
         }

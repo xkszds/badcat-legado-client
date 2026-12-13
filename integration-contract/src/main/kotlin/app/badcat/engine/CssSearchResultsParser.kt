@@ -218,13 +218,13 @@ class CssSearchResultsParser {
                 val value = trimmed.trim().takeIf(String::isNotEmpty) ?: return EngineResult.Success(null)
                 if (fieldName == "bookUrl" || fieldName == "coverUrl") {
                     return runCatching { EngineResult.Success(WebUrlResolver.resolve(response.finalUrl, value)) }
-                        .getOrElse { unsupported(source, "$fieldName stored value must resolve to a credential-free HTTP(S) URL") }
+                        .getOrElse { unsupported(source, "$fieldName stored value could not be resolved") }
                 }
                 return EngineResult.Success(value)
             }
             if ((fieldName == "bookUrl" || fieldName == "coverUrl") && isLiteralUrlRule(trimmed)) {
                 return runCatching { EngineResult.Success(WebUrlResolver.resolve(response.finalUrl, trimmed)) }
-                    .getOrElse { unsupported(source, "$fieldName literal must resolve to a credential-free HTTP(S) URL") }
+                    .getOrElse { unsupported(source, "$fieldName literal could not be resolved") }
             }
             val jsSuffixIndex = trimmed.indexOf("@js:", ignoreCase = true)
             val scriptSuffix = jsSuffixIndex > 0
@@ -277,7 +277,7 @@ class CssSearchResultsParser {
                 if (fieldName == "bookUrl" || fieldName == "coverUrl") {
                     return runCatching { WebUrlResolver.resolve(response.finalUrl, evaluated) }.fold(
                         onSuccess = { EngineResult.Success(it) },
-                        onFailure = { unsupported(source, "$fieldName script result must be a credential-free HTTP(S) URL") },
+                        onFailure = { unsupported(source, "$fieldName script result could not be resolved") },
                     )
                 }
                 return EngineResult.Success(evaluated)
@@ -306,7 +306,7 @@ class CssSearchResultsParser {
                 if (fieldName == "bookUrl" || fieldName == "coverUrl") {
                     return runCatching { WebUrlResolver.resolve(response.finalUrl, evaluated) }.fold(
                         onSuccess = { EngineResult.Success(it) },
-                        onFailure = { unsupported(source, "$fieldName script result must be a credential-free HTTP(S) URL") },
+                        onFailure = { unsupported(source, "$fieldName script result could not be resolved") },
                     )
                 }
                 return EngineResult.Success(evaluated)
