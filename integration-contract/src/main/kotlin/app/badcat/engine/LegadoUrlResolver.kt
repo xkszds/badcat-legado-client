@@ -294,12 +294,21 @@ object LegadoUrlResolver {
             }
             else -> return emptyMap()
         }
+        val encodedMapValue = value.isJsonPrimitive && value.asJsonPrimitive.isString
         return buildMap {
             objectValue.entrySet().forEach { (name, headerValue) ->
-                // Upstream UrlOption.getHeaderMap() deserializes Map<String, Any>
-                // and AnalyzeUrl.init() inserts value.toString(). Preserve Gson's
-                // nested LinkedTreeMap/List representation and numeric coercion.
-                put(name, legadoUrlOptionValue(headerValue).toString())
+                // A JSON object assigned directly to UrlOption.headers is first
+                // deserialized as Any by Gson's LONG_OR_DOUBLE ObjectTypeAdapter.
+                // A JSON string is reparsed by getHeaderMap() as Map<String, Any>,
+                // which uses the registered MapDeserializerDoubleAsIntFix instead.
+                // Keep these two upstream paths distinct (notably for 3.0 -> "3.0"
+                // versus 3.0 -> "3").
+                val headerValueObject = if (encodedMapValue) {
+                    legadoUrlOptionValue(headerValue)
+                } else {
+                    gsonAnyValue(headerValue)
+                }
+                put(name, headerValueObject.toString())
             }
         }
     }
