@@ -313,6 +313,23 @@ class JsonPathRuleEvaluatorTest {
 
 
     @Test
+    fun successfulJsonPathFallbackDoesNotParseLaterMalformedBranch() {
+        val expression = "$.books[0].name || $.books[0 && $.meta.count"
+        assertEquals(
+            listOf("Alpha"),
+            assertIs<EngineResult.Success<List<String>>>(
+                JsonPathRuleEvaluator.evaluate(document, expression),
+            ).value,
+        )
+        assertEquals(
+            "Alpha",
+            assertIs<EngineResult.Success<String?>>(
+                JsonPathRuleEvaluator.evaluateSourceRuleString(document, expression),
+            ).value,
+        )
+    }
+
+    @Test
     fun scalarJsonPathListPreservesEmptyStringItemsAndTheirOrder() {
         val source = SourceDocument(
             "https://example.test/items.json",
