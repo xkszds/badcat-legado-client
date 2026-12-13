@@ -190,7 +190,7 @@ class LegadoUrlResolverTest {
         val encoded = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
             LegadoUrlResolver.resolve(
                 "https://example.com/",
-                """search, {"headers":"{\\"X-Decimal\\":3.0,\\"X-Integer\\":3}"}""",
+                """search, {"headers":"{\"X-Decimal\":3.0,\"X-Integer\":3}"}""",
             ),
         ).value
 
