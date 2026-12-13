@@ -27,9 +27,8 @@
 - Test-fixture-only correction; no production change and no Gradle/test/CI run. Proxy behavior remains unverified until current-main validation.
 ## 1118 — HTTPS CONNECT proxy-auth fixture correction (validation pending)
 
-- The pinned upstream HttpHelper and local proxyAuthenticator implement the same one-challenge 407 retry rule; no production mismatch is confirmed.
-- The previous test fixture forced Connection: close and assumed the authenticated CONNECT must arrive on a second TCP socket. It now leaves the 407 connection persistent and accepts a retry on that socket or after reconnecting, while still checking that credentials are sent only on the authenticated CONNECT.
-- Test-fixture change only; no Gradle/test/CI run. Proxy behavior remains unverified.
+- This intermediate fixture revision removed forced Connection: close but still expected a reactive unauthenticated first CONNECT and a second authenticated CONNECT. That assumption was incorrect for OkHttp's preemptive HTTPS CONNECT contract and was superseded by 1119–1120.
+- No production change; no Gradle/test/CI run. Proxy behavior remains unverified.
 
 ## 1117 — Correct unsupported XPath scalar test functions (validation pending)
 
