@@ -10,15 +10,19 @@
 
 ## 当前状态
 
-- 第三类登记至 **1078**；当前为六阶段第 2 阶段 AnalyzeRule / AnalyzeUrl。
+- 第三类登记至 **1081**；当前为六阶段第 2 阶段 AnalyzeRule / AnalyzeUrl。
 - 第一阶段已由专用 Stage 1 Run #32 attempt 2 正式验收：Actions ID `48662230003`；集成契约 524/524、Room JVM 15/15、Android Room Instrumentation 65/65，均 0 failures/errors/skipped。
-- 第二阶段新增回归测试源码尚未执行。最新 Stage 1 Run #456（Actions ID `49059591829`）在 integration-contract tests 失败，1053 项测试中 45 项失败，覆盖 JSONPath、CSS/XPath、RuleExpressionDispatcher、AnalyzeUrl、HTTP/proxy 等多个区域；不能视为单一根因。此前 Run #452 的 Element.body() 编译问题已由 1065 修复。1066–1078 新增 JSONPath 内嵌规则、RuleAnalyzer 分隔符/selector balance、SourceRule capture mode、dispatcher/XPath/CSS 错误传播与 XML parser fallback 对齐修复/回归源码，尚未验证。现有 test-only workflow 可覆盖 integration-contract tests、固定 Rhino artifact 校验及 Room JVM/Instrumentation，但不覆盖完整 app unit suite 与独立完整 Rhino host tests；android-build workflow 会构建 APK，当前授权不包含 APK。不得把部分 Stage 1 结果称为第一层整体通过。
+- 第二阶段新增回归测试源码尚未执行。最新 Stage 1 Run #456（Actions ID `49059591829`）在 integration-contract tests 失败，1053 项测试中 45 项失败，覆盖 JSONPath、CSS/XPath、RuleExpressionDispatcher、AnalyzeUrl、HTTP/proxy 等多个区域；不能视为单一根因。此前 Run #452 的 Element.body() 编译问题已由 1065 修复。1066–1081 新增 JSONPath 内嵌规则、RuleAnalyzer 分隔符/selector balance、SourceRule capture mode、dispatcher/XPath/CSS 错误传播与 XML parser fallback 对齐修复/回归源码；1081 为 JSONPath getStringList/getList 差异测试。均尚未验证。现有 test-only workflow 可覆盖 integration-contract tests、固定 Rhino artifact 校验及 Room JVM/Instrumentation，但不覆盖完整 app unit suite 与独立完整 Rhino host tests；android-build workflow 会构建 APK，当前授权不包含 APK。不得把部分 Stage 1 结果称为第一层整体通过。
 - 1055 的非预期自动工作流结果：Stage 1 Run #445（Actions ID `49053933174`）与 #451（`49053995665`）均在 integration contract tests 步骤失败；Android debug Run #5966（`49054101896`）在 contract unit tests 步骤失败，APK assemble 被跳过。均不是获授权验证，不能视为通过；没有手动启动/取消。后续提交必须使用 `[skip ci]`。
 - **未验证的编译风险：** Run #345（Actions ID `48975885014`）曾因 dispatcher 重复声明失败；7aa3201 清理重复 helper，3fd67f2 修正 DEFAULT/XPATH/JSON 分支代码块边界，但没有后续编译证据。
 - 本轮没有运行 Gradle/单元测试、没有手动 dispatch/cancel CI、没有修改 workflow、没有构建 APK、没有使用服务器；原版 APK 和原版数据保持只读。后续文档/源码提交使用 `[skip ci]`。
 - 1053 的 SourceRule Regex 已按上游移除本地输入/表达式/阶段/匹配/捕获组/输出/时间上限；这恢复了上游可执行范围，也带来灾难性回溯、CPU 长时间占用和大结果集内存耗尽风险。通用非 SourceRule helper 与净化 URL matcher 仍保留独立限制。
 
-## 最新登记（1078）
+## 最新登记（1081）
+
+- **1081（JSONPath getStringList / getList 内嵌规则语义回归）：** 固定上游 `AnalyzeByJSonPath.getStringList()` 在单一路径时先执行 `innerRule("{$.")`；若有成功替换，直接将替换后的规则文本作为单个字符串项返回，不再二次读取该路径。`getList()` 则直接 `ctx.read<List<Any>>(rule)`，不做 innerRule 插值，读取异常按上游返回空集合。当前 main 的 `evaluateSourceRuleFromPayload()` 与 `evaluateSourceRuleValuesFromPayload()` 已分别实现这两种语义，无需生产代码修改；新增回归锁定两者差异，防止未来把 getStringList 的插值误套到 getList。测试提交 `bed9ad43fd4eff042440bb77ae89a868c4cf1db0`。未运行 Gradle/测试/CI。
+- **1080（通用 collection dispatcher `||` 错误传播）：** 固定上游 CSS/XPath collection selector 在已执行分支发生解析异常时直接传播；只有正常空结果才继续 `||`。此前 `LegadoRuleExpressionDispatcher.evaluateCollectionBranches()` 使用 `evaluateNestedResult` 默认设置，可能吞掉 CSS/XPath Failure 并继续 fallback。现启用 `failOnOrBranchError=true`；selector-first Regex fallback 仍保留在单分支 callback 内，只有 callback 最终 Failure 才中断。新增 CSS invalid-first-branch 回归。生产提交 `82a2bb0f072f35eb3ef8c14df45ba73ffce2608c`；测试提交 `aa38751fa0f288174cf66214ebfb6707f087cd87`。未运行 Gradle/测试/CI。
+- **1079（SelectorLegadoRuleRuntime CSS/XPath fallback 错误传播）：** 固定上游 `AnalyzeByJSoup` / `AnalyzeByXPath` 对已执行 selector branch 的 parse exception 不做 fallback catch；`||` 只在前一 branch 正常返回空结果时继续。configured selector path 启用 `failOnOrBranchError=true`；JSONPath path-read errors 仍由 adapter 转为 `Success(emptyList())`，空结果 fallback 保留。生产提交 `6421267136f0e0465d90edade4c54473c386ff5b`；测试提交 `1e6bea32b82f6ff4a499a994b21c9b033ee0e418`。未运行测试/CI。
 
 - **1078（CSS scalar `||` 解析失败立即中断）：** 固定上游 AnalyzeByJSoup 的 CSS selector exception 不会被 fallback 吞掉；失败分支抛错后不会执行后续 `||` 分支。本地 Task 1075 虽最终返回首个 Failure，却先把失败转成空列表交给 `evaluateNested()`，因此仍会继续运行后续分支。现将 scalar CSS 路径改用 `evaluateNestedResult(failOnOrBranchError = true)`，让已执行分支失败立即传播并停止后续分支；collection CSS 路径此前已使用该 fail-fast 入口，无需重复修改。新增组合 evaluator 回归，记录分支访问序列只包含失败的首分支。生产提交 `05f9d0b709245e8534b7e320947b440a96782a39`；测试提交 `8795593670fd0c999789fd0003f4935ceaaa7531`。未运行 Gradle/测试/CI。
 
