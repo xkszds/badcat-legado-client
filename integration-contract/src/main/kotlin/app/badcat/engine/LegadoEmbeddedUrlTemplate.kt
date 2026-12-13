@@ -12,7 +12,7 @@ fun interface LegadoEmbeddedScriptEvaluator {
     suspend fun evaluate(script: String, key: String, page: Int?): EngineResult<Any?>
 
     /** Evaluate an embedded Legado default-mode selector against the current result. */
-    suspend fun evaluateRule(rule: String, key: String, page: Int): EngineResult<Any?> =
+    suspend fun evaluateRule(rule: String, key: String, page: Int?): EngineResult<Any?> =
         EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "Embedded Legado selector rules are unavailable")
 
     /** Optional current-result binding used by upstream AnalyzeUrl @js rules. */
@@ -27,7 +27,7 @@ fun interface LegadoEmbeddedScriptEvaluator {
     suspend fun evaluateWithContext(
         script: String,
         key: String,
-        page: Int,
+        page: Int?,
         result: String,
         baseUrl: String,
     ): EngineResult<Any?> = evaluateWithResult(script, key, page, result)
