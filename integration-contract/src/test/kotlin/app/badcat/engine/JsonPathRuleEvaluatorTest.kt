@@ -201,6 +201,40 @@ class JsonPathRuleEvaluatorTest {
     }
 
     @Test
+    fun embeddedJsonPathInterpolationSkipsEscapedClosingBracketInsideRegex() {
+        val source = SourceDocument(
+            "https://example.test/books.json",
+            """{"books":[{"name":"Alpha"},{"name":"Beta]}"}]}""",
+            contentType = "application/json",
+        )
+        val result = JsonPathRuleEvaluator.evaluate(
+            source,
+            """Selected: {$.books[?(@.name =~ /Beta\\]}/)].name}; first: {$.books[0].name}""",
+        )
+        assertEquals(
+            listOf("Selected: Beta]}; first: Alpha"),
+            assertIs<EngineResult.Success<List<String>>>(result).value,
+        )
+    }
+
+    @Test
+    fun embeddedJsonPathInterpolationKeepsBracesInsideQuotedFilterValues() {
+        val source = SourceDocument(
+            "https://example.test/books.json",
+            """{"books":[{"name":"Alpha"},{"name":"Beta}"}]}""",
+            contentType = "application/json",
+        )
+        val result = JsonPathRuleEvaluator.evaluate(
+            source,
+            """Selected: {$.books[?(@.name == 'Beta}')].name}""",
+        )
+        assertEquals(
+            listOf("Selected: Beta}"),
+            assertIs<EngineResult.Success<List<String>>>(result).value,
+        )
+    }
+
+    @Test
     fun unresolvedEmbeddedJsonPathDoesNotSilentlyInventAValue() {
         val result = JsonPathRuleEvaluator.evaluate(
             document,
