@@ -128,6 +128,7 @@ object LegadoUrlResolver {
                     webJs = options?.string("webJs"),
                     baseUrl = resolvedBaseUrl,
                     loginHeaderCheckUrl = loginHeaderCheckUrl,
+                    loginHeaderBaseUrl = normalizedBaseUrl,
                 ),
             )
         }.getOrElse { error ->
@@ -473,4 +474,6 @@ data class LegadoResolvedUrl(
     val baseUrl: String? = null,
     /** Original mUrl used by BaseSource.isLoginHeaderSite before URL-option js rewrites it. */
     val loginHeaderCheckUrl: String? = null,
+    /** Normalized source baseUrl used when original mUrl is relative or non-http. */
+    val loginHeaderBaseUrl: String? = null,
 )
