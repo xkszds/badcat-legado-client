@@ -54,6 +54,55 @@ object RuleCombinationEvaluator {
     }
 
     /**
+     * Match the single splitRule(vararg) pass used by AnalyzeByJSoup.
+     * CSS SourceRule callers evaluate each returned branch as one selector;
+     * unlike XPath/JSONPath, CSS does not recursively parse mixed operators
+     * inside a branch.
+     */
+    fun <T> evaluateSplitResult(
+        expression: String,
+        codeMode: Boolean = false,
+        allowLeadingColonRegex: Boolean = false,
+        failOnOrBranchError: Boolean = false,
+        evaluateRule: (String) -> EngineResult<List<T>>,
+    ): EngineResult<List<T>> {
+        val split = RuleExpressionTokenizer.splitByFirstTopLevelOperator(
+            expression,
+            allowLeadingColonRegex = allowLeadingColonRegex,
+            codeMode = codeMode,
+        )
+        if (split.operator == null) {
+            val only = split.rules.single()
+            return if (only.isEmpty()) EngineResult.Success(emptyList()) else evaluateRule(only)
+        }
+
+        val branches = ArrayList<List<T>>()
+        for (part in split.rules) {
+            when (val result = if (part.isEmpty()) EngineResult.Success(emptyList()) else evaluateRule(part)) {
+                is EngineResult.Failure -> {
+                    if (split.operator == "||" && !failOnOrBranchError) continue
+                    return result
+                }
+                is EngineResult.Success -> if (result.value.isNotEmpty()) {
+                    branches += result.value
+                    if (split.operator == "||") break
+                }
+            }
+        }
+        if (branches.isEmpty()) return EngineResult.Success(emptyList())
+        val combined = if (split.operator == "%%") {
+            buildList {
+                for (index in branches.first().indices) {
+                    branches.forEach { it.getOrNull(index)?.let(::add) }
+                }
+            }
+        } else {
+            branches.flatten()
+        }
+        return EngineResult.Success(combined)
+    }
+
+    /**
      * Result-aware variant used by selector runtimes. By default, a failed ||
      * branch may fall through to a later successful branch; callers can opt into
      * fail-fast behavior when the pinned upstream propagates selector exceptions.
