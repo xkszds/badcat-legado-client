@@ -489,9 +489,9 @@ class CssSearchResultsParserTest {
     }
 
     @Test
-    fun fallsBackFromInvalidRegexBranchesToCssSearchRules() {
+    fun keepsLeadingColonRegexModeAcrossSearchBranches() {
         val source = source(
-            """{"bookList":"@regex:a{2,1}||div.secondary","name":"@regex:a{2,1}||h2@text","bookUrl":"a@href"}""",
+            """{"bookList":":a{2,1}||div.secondary","name":"h2@text","bookUrl":"a@href"}""",
         )
         val response = SourceHttpResponse(
             statusCode = 200,
