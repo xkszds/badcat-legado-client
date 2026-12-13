@@ -149,7 +149,9 @@ object CssRuleEvaluator {
 
     private fun parsePayloadRoot(source: String, baseUri: String? = null): Element {
         if (source.startsWith("<?xml", ignoreCase = true)) {
-            return Jsoup.parse(source, baseUri.orEmpty(), Parser.xmlParser())
+            runCatching { Jsoup.parse(source, baseUri.orEmpty(), Parser.xmlParser()) }
+                .getOrNull()
+                ?.let { return it }
         }
         // Match pinned SourceHtmlParser: legacy book sources rely on HTML
         // non-void tags such as <a/> closing immediately rather than nesting
