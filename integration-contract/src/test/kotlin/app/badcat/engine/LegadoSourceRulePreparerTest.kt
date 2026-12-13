@@ -118,7 +118,7 @@ class LegadoSourceRulePreparerTest {
         assertEquals(
             "chapter-12",
             assertIs<EngineResult.Success<String>>(
-                LegadoRegexElementEvaluator.replaceSourceRule("chapter-12-tail", "(\\\\d+)", "chapter-\$1", true),
+                LegadoRegexElementEvaluator.replaceSourceRule("chapter-12-tail", "(\\d+)", "chapter-\$1", true),
             ).value,
         )
         assertEquals(
@@ -130,7 +130,7 @@ class LegadoSourceRulePreparerTest {
         assertEquals(
             "x x",
             assertIs<EngineResult.Success<String>>(
-                LegadoRegexElementEvaluator.replaceSourceRule("1 2", "\\\\d+", "x", false),
+                LegadoRegexElementEvaluator.replaceSourceRule("1 2", "\\d+", "x", false),
             ).value,
         )
     }
