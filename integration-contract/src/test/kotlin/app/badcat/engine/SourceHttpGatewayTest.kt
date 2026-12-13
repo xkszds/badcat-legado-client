@@ -891,6 +891,7 @@ class SourceHttpGatewayTest {
 
         val failure = assertIs<EngineResult.Failure>(result)
         assertIs<AnalyzeUrlParameterEncodingException>(failure.cause)
+        Unit
     }
 
     @Test
