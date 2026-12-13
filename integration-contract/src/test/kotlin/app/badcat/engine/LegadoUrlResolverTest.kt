@@ -183,7 +183,7 @@ class LegadoUrlResolverTest {
             LegadoUrlResolver.resolve(base, "#chapter-2"),
         ).value
 
-        assertEquals("https://example.com/books/page.html?page=2", query.url)
+        assertEquals("https://example.com/books/?page=2", query.url)
         assertEquals("https://example.com/books/page.html?old=1#chapter-2", fragment.url)
     }
 
@@ -372,7 +372,7 @@ class LegadoUrlResolverTest {
     }
 
     @Test
-    fun rejectsNonIntegerServerIdMetadata() {
+    fun rejectsInvalidServerIdStringMetadata() {
         val result = LegadoUrlResolver.resolve(
             "https://example.com/",
             """search, {"serverID":"not-a-number"}""",
@@ -392,7 +392,7 @@ class LegadoUrlResolverTest {
         assertEquals(0, disabled.retryCount)
     }
     @Test
-    fun webViewUsesPinnedUpstreamTruthinessAndStillFailsClosedWhenEnabled() {
+    fun webViewUsesPinnedUpstreamTruthinessAndPreservesWebJs() {
         val disabled = listOf(
             """{"webView":null}""",
             """{"webView":false}""",
@@ -400,9 +400,10 @@ class LegadoUrlResolverTest {
             """{"webView":"false"}""",
         )
         disabled.forEach { options ->
-            assertIs<EngineResult.Success<LegadoResolvedUrl>>(
+            val resolved = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
                 LegadoUrlResolver.resolve("https://example.com/", "/search, $options"),
-            )
+            ).value
+            assertEquals(false, resolved.webView)
         }
 
         val enabled = listOf(
@@ -413,11 +414,15 @@ class LegadoUrlResolverTest {
             """{"webView":"no"}""",
         )
         enabled.forEach { options ->
-            val failure = assertIs<EngineResult.Failure>(
+            val resolved = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
                 LegadoUrlResolver.resolve("https://example.com/", "/search, $options"),
-            )
-            assertEquals(EngineErrorCode.UNSUPPORTED_RULE, failure.code)
+            ).value
+            assertEquals(true, resolved.webView)
         }
+        val webJs = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
+            LegadoUrlResolver.resolve("https://example.com/", """/search, {"webJs":"return result"}"""),
+        ).value
+        assertEquals("return result", webJs.webJs)
     }
 
     @Test
@@ -438,18 +443,22 @@ class LegadoUrlResolverTest {
             )
         }
 
-        val configured = listOf(
-            """{"dnsIp":"127.0.0.1"}""",
-            """{"resolveIp":"127.0.0.1"}""",
-            """{"type":"image"}""",
-            """{"webJs":"return result"}""",
-        )
-        configured.forEach { options ->
-            val failure = assertIs<EngineResult.Failure>(
-                LegadoUrlResolver.resolve("https://example.com/", "/search, $options"),
-            )
-            assertEquals(EngineErrorCode.UNSUPPORTED_RULE, failure.code)
-        }
+        val dns = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
+            LegadoUrlResolver.resolve("https://example.com/", """/search, {"dnsIp":"127.0.0.1"}"""),
+        ).value
+        val alias = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
+            LegadoUrlResolver.resolve("https://example.com/", """/search, {"resolveIp":"127.0.0.1"}"""),
+        ).value
+        val type = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
+            LegadoUrlResolver.resolve("https://example.com/", """/search, {"type":"image"}"""),
+        ).value
+        val webJs = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
+            LegadoUrlResolver.resolve("https://example.com/", """/search, {"webJs":"return result"}"""),
+        ).value
+        assertEquals("127.0.0.1", dns.dnsIp)
+        assertEquals("127.0.0.1", alias.dnsIp)
+        assertEquals("image", type.type)
+        assertEquals("return result", webJs.webJs)
     }
 
     @Test
@@ -669,7 +678,7 @@ class LegadoUrlResolverTest {
             ),
         ).value
 
-        assertEquals("1.1.1.1, [2001:db8::1]", dnsIp.dnsIp)
+        assertEquals(" 1.1.1.1, [2001:db8::1] ", dnsIp.dnsIp)
         assertEquals("8.8.8.8", alias.dnsIp)
         assertEquals("  ", blank.dnsIp)
     }
