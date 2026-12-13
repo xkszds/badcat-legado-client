@@ -796,5 +796,18 @@ class LegadoUrlResolverTest {
         assertEquals("https://example.com/search?page=a%3Cb", resolved.url)
     }
 
+    @Test
+    fun pageTokenTrimsOnlyAsciiCharactersLikePinnedUpstream() {
+        val nonBreakingSpace = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
+            LegadoUrlResolver.resolve(
+                "https://example.com/",
+                "search/<a, b>",
+                page = 2,
+            ),
+        ).value
+
+        assertEquals("https://example.com/search/%C2%A0b", nonBreakingSpace.url)
+    }
+
 
 }
