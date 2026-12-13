@@ -20,7 +20,7 @@
 
 ## 最新登记（1112）
 
-AnalyzeUrl direct UrlOption Any fields now validate Gson LONG_OR_DOUBLE finite-number semantics. Non-finite values in direct headers/body/webView/timeout/followRedirects invalidate the whole options object; JSON-string headers retain the separate MapDeserializerDoubleAsIntFix behavior. Focused regression source added; no Gradle/tests/CI/APK run.
+AnalyzeUrl direct UrlOption Any fields now validate Gson LONG_OR_DOUBLE finite-number semantics. Non-finite values in direct headers/body/webView/timeout/followRedirects invalidate the whole options object, including invalid earlier duplicate values; JSON-string headers retain the separate MapDeserializerDoubleAsIntFix behavior. Focused regression source added; no Gradle/tests/CI/APK run.
 
 ## 最新登记（1111）
 
