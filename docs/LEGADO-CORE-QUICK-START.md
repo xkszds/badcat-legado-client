@@ -21,7 +21,7 @@
 - main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取；不在长期清单里硬编码 SHA，避免清单提交后立刻过期。
 - 固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。不得静默升级。
 - 第三类最新登记：1114；登记范围 0601–1114，共 514 条，剩余 0 条。
-- 最近 Stage 1 结果：Run #457（Actions ID `49132848327`）与 #458（`49132855120`）均在旧 HEAD `aaab8fa3d71569fc24c73a8e309c249ea8839c01` 的 `:integration-contract:compileKotlin` 失败；CSS 返回类型错误与 `scalarString(JsonElement)` 重复声明阻断后续 Rhino/Room/App JVM/Instrumentation 步骤。修复提交使用 `[skip ci]`；修复后的 HEAD 尚未验证。
+- 最新 Stage 1 状态：Run #459（Actions ID `49134636492`）由仓库用户通过 `workflow_dispatch` 在修复 HEAD `409481a2c14f3b67c0e888236f74a56bf6f2a5a4` 启动，当前 `in_progress`。截至本次读取，`Run integration contract tests` 正在运行，Rhino artifact、Room KSP、完整 App JVM 单测和 Android instrumentation 步骤尚未开始；运行完成前不得判断第一层结果。Run #457/#458 是父 HEAD 的旧失败。
 - 1105–1113 的历史修复与审计仍以总清单及第三类索引为准；Run #456 是旧 HEAD 的历史失败报告，不代表当前 HEAD 测试结论。
 - 当前源码恢复状态（2026-12-13）：Run #345 曾暴露 `LegadoRuleExpressionDispatcher.kt` 重复 helper/分支边界编译问题；提交 7aa3201 清理重复声明，3fd67f2 修正 DEFAULT/XPATH/JSON 分支代码块边界。均为 source-only 修复，尚无后续编译验证，不能称编译通过。
 - 第一阶段——官方上游模型与无损序列化：已完成正式验收（Run #32 attempt 2；集成契约 524/524、Room JVM 15/15、Android Room Instrumentation 65/65，均 0 failures/errors/skipped）。当前为第 2 阶段 AnalyzeRule / AnalyzeUrl；0921–1113 的实现、上游对照与历史差异按总清单/第三类索引追踪。第二阶段回归源码尚未在当前 HEAD 运行，不得视为通过；生产 Rhino/WebView/BaseSource 完整宿主 ABI 仍延后至第三阶段。
@@ -197,8 +197,8 @@
 - **验证边界：** 本次只读 main、历史提交 diff 与当前接口/实现；没有改产品代码、运行 Gradle/测试/CI、构建 APK 或使用服务器。0973 与 4.27.484 的相关新增测试目前都不能据此认定通过。
 
 ## 唯一下一步
-**在 1114 修复提交后，对当前 HEAD 执行第一层专用 Stage 1 test-only 验证。** 用户已授权该第一层验证；本次修复提交使用 `[skip ci]`，不会自动触发验证。workflow 覆盖 `:integration-contract:test`、固定 Rhino artifact 校验、完整 `:app:testDebugUnitTest`（含 App 内 Rhino host 回归测试）、Room instrumentation 编译与 API 35 Android Room instrumentation；不等同于独立完整 Rhino 模块测试。
+**等待当前 Stage 1 Run #459 完成并检查全部步骤及 artifacts。** 该 run 已由用户通过 `workflow_dispatch` 在修复 HEAD 启动；不要再启动重复 run。workflow 覆盖 `:integration-contract:test`、固定 Rhino artifact 校验、完整 `:app:testDebugUnitTest`（含 App 内 Rhino host 回归测试）、Room instrumentation 编译与 API 35 Android Room instrumentation；不等同于独立完整 Rhino 模块测试。
 
-- 本会话 GitHub connector 没有 workflow_dispatch 操作，也没有本地 Gradle checkout；提交后不能在本会话直接启动 workflow。可在 GitHub Actions 的 `Legado Stage 1 tests (no distributable APK)` 页面选择 `main` 并手动 `Run workflow`，完成后再读取每一步结果与 artifacts。不得用 `android-build.yml` 替代，因为它会构建 APK 并运行 live-source probes，超出当前授权。
+- 当前 run 已确认事件为 `workflow_dispatch`，触发者为仓库用户；job `stage1-tests` 正在执行集成契约测试。运行中 job 的日志尚不可下载，待完成后读取步骤结果与报告 artifacts。不得用 `android-build.yml` 替代，因为它会构建 APK 并运行 live-source probes，超出当前授权。
 - 修复后的测试尚未运行；不得宣称第一层通过或第二阶段正式验收完成。第一层整体通过前不得进入第二层八大类完整验收；DNS IPv4-mapped IPv6 继续暂缓。
 - 原版 APK 与原版数据继续只读；不修改 workflow、不构建/分发 APK、不取消其他运行。
