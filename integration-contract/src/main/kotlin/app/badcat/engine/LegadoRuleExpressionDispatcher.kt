@@ -1015,15 +1015,8 @@ object LegadoRuleExpressionDispatcher {
         }
         val rule = when {
             forceCss -> expression
-            inheritedMode == LegadoRuleMode.DEFAULT && !allowInnerCssPrefix -> {
-                val leading = expression.dropWhile { it < '!' }
-                val rootAttributeSuffix = leading.removePrefix("@").trim().let { suffix ->
-                    suffix.matches(Regex("[A-Za-z_:][A-Za-z0-9_.:-]*")) ||
-                        (suffix.startsWith("attr(", ignoreCase = true) && suffix.endsWith(")"))
-                }
-                if (leading.startsWith("@") && rootAttributeSuffix) leading
-                else leading.dropWhile { it == '@' || it < '!' }
-            }
+            inheritedMode == LegadoRuleMode.DEFAULT && !allowInnerCssPrefix ->
+                expression.dropWhile { it == '@' || it < '!' }
             inheritedMode == LegadoRuleMode.XPATH || inheritedMode == LegadoRuleMode.JSON ->
                 expression
             else -> expression.trim()
