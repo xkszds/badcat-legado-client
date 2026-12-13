@@ -14,7 +14,7 @@ object LegadoUrlScriptRule {
 
     suspend fun resolve(
         ruleUrl: String,
-        key: String,
+        key: String?,
         page: Int?,
         evaluator: LegadoEmbeddedScriptEvaluator,
     ): EngineResult<String> {
