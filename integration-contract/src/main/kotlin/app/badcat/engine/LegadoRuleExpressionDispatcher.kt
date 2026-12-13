@@ -1190,6 +1190,7 @@ object LegadoRuleExpressionDispatcher {
             expression = expression,
             allowLeadingColonRegex = allowLeadingColonRegex,
             codeMode = codeMode,
+            failOnOrBranchError = true,
             evaluateRule = evaluateBranch,
         )
     } catch (error: Exception) {
