@@ -20,7 +20,7 @@
 - 唯一开发分支：`main`。
 - main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取；不在长期清单里硬编码 SHA，避免清单提交后立刻过期。
 - 固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。不得静默升级。
-- 第三类最新登记：1109；登记范围 0601–1109，共 509 条，剩余 0 条。
+- 第三类最新登记：1110；登记范围 0601–1110，共 510 条，剩余 0 条。
 - 最近意外触发的验证状态（2026-12-13）：Stage 1 Run #445（Actions ID `49053933174`）与 Run #451（`49053995665`）均在集成契约测试步骤失败，后续 Rhino/Room 步骤被跳过；Android debug Run #5966（`49054101896`）在 contract unit tests 步骤失败，APK assemble 步骤被跳过。均由此前未加 `[skip ci]` 的 1055 提交触发，不是用户授权的验证；没有手动启动或取消。Run #445/#451 与 #5966 的失败均不能作为 1055 修复通过的证据。后续提交必须带 `[skip ci]`。
 - Run #456 的 45 项失败报告来自旧 HEAD 7cd507d51a844c8ba639468e355a0155e42e0b81；1105 审计开始时的 main 88eccda0bc318307b3df6f98efaefc4e62e5d50f 已领先 330 个提交。该报告是历史审计线索，不代表当前 HEAD 的测试结果；1105 修复 CSS root/header/type；1106 修复 URL canonicalization 并纠正 TOC credential URL 测试预期。其他旧失败需在第一层获准验证时以当前 HEAD 重新判定。
 - 当前源码恢复状态（2026-12-13）：Run #345 曾暴露 `LegadoRuleExpressionDispatcher.kt` 重复 helper/分支边界编译问题；提交 7aa3201 清理重复声明，3fd67f2 修正 DEFAULT/XPATH/JSON 分支代码块边界。均为 source-only 修复，尚无后续编译验证，不能称编译通过。
@@ -39,6 +39,7 @@
 这六个是**开发阶段**，不是测试的“两层”。测试第一层包含自写功能/契约测试、固定版本 Rhino 依赖校验、受限 Rhino 宿主测试和第三类单元测试；第一层整体完成后，才进入第二层八大类完整验收。第二层仍受单独授权约束。
 
 ## 当前实施状态
+- **1110（AnalyzeByJSoup ElementsSingle 索引空白与整数解析）：** 固定上游 `findIndexSet()` 仅对 ASCII `<= ' '` 做首尾 trim，扫描索引时只跳过普通空格；NBSP/内部 tab 不会被本地当成可忽略空白。上游索引整数用 `toInt()`，正号不属于数字语法，数值溢出会抛错。此前本地 `LegadoElementIndex` 用 Kotlin `trim()/isBlank()/toIntOrNull()` 额外接受 Unicode 空白、`+1` 并把溢出降级成普通 CSS。现按 ASCII 空白、数字字符与溢出行为对齐，并支持上游方括号排除标记前的 ASCII 空格；新增回归源码。未运行 Gradle/测试/CI。
 ## 当前实施状态
 - **1109（AnalyzeUrl UrlOption Gson typed-field parity）：** 固定上游 Gson 2.14 的 UrlOption `retry:Int?`、String 与 Long 字段由各自 typed adapter 逐字段反序列化。此前本地将 retry 数字字符串降为默认 0、把小数截断，并把 String 字段的 object/boolean 额外字符串化；重复字段还可能被 JsonObject 的最后值掩盖。现对齐数字字符串/整数小数、非整数与越界导致整个 options 对象回退，以及 String 字段类型约束；流式重放每个 typed 字段以保留重复字段失败语义。新增 retry 与 invalid/duplicate typed-field 回归源码。未运行 Gradle/测试/CI。
 - **1108（TOC URL 解析的非 HTTP scheme canonicalization）：** 固定上游 `NetworkUtils.getAbsoluteURL(URL, relativePath)` 对 HTTP(S) 绝对 URL 直接返回，但其他 scheme 仍通过 `URL(base, relativePath)` 解析；因此 `file:///etc/passwd` 会规范化为 `file:/etc/passwd`，不能用 `URL(relativePath)` 成功就原样返回。现移除非 HTTP scheme 的提前返回，并按上游 `isAbsUrl`（仅 HTTP/HTTPS）与 Base64 data URL 规则分支；更新 file URL 回归。未运行 Gradle/测试/CI。

@@ -18,6 +18,13 @@
 
 ## 历史记录
 
+## 1110 — AnalyzeByJSoup ElementsSingle index whitespace and integer parsing
+
+- Pinned `ElementsSingle.findIndexSet()` trims only ASCII characters `<= ' '` at the rule edges and skips only literal spaces during index scanning. NBSP/internal tabs are not whitespace here; `+1` is not an index token; numeric overflow throws through `String.toInt()`.
+- Local `LegadoElementIndex` now uses ASCII-only trimming/space handling, rejects plus-sign and Unicode-whitespace pseudo-indexes, preserves overflow exceptions, and accepts ASCII spaces before bracket exclusion markers. `CssRuleEvaluator.selectLegadoStep` also uses ASCII-only trimming.
+- Added regression sources for NBSP, tabs, plus sign, overflow, ordinary spaces and bracket exclusion marker spacing. No Gradle/tests/CI/APK run.
+
+
 ## 1109 — AnalyzeUrl UrlOption Gson typed-field and duplicate-field parity
 
 - Pinned Gson 2.14 reads `retry:Int?` through `JsonReader.nextInt()`, accepting numeric strings and exact integral decimal/exponent values while rejecting fractions and Int overflow. A typed-field failure rejects the entire UrlOption object. Gson String adapters accept strings/numbers but reject booleans, arrays and objects.
