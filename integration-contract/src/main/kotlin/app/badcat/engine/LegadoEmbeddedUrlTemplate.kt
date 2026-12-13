@@ -49,11 +49,12 @@ object LegadoEmbeddedUrlTemplate {
 
 
     /**
-     * Mirrors the pinned RuleAnalyzer.innerRule("{{", "}}") behavior: balanced
-     * brace groups are replaced only for non-empty results. Unclosed markers and
-     * empty results remain literal, and scanning continues after an unclosed marker.
+     * Mirrors the pinned RuleAnalyzer.innerRule("{{", "}}") behavior: each
+     * start marker pairs with the next end marker; unclosed markers stay literal.
      * Null becomes empty, strings stay unchanged, integral Double values omit
      * the decimal suffix, and other values use toString().
+     *
+     * Empty expression results contribute no replacement text, while the surrounding literal prefix and suffix are retained.
      */
     suspend fun resolve(
         template: String,
@@ -78,17 +79,8 @@ object LegadoEmbeddedUrlTemplate {
             val start = template.indexOf("{{", searchFrom)
             if (start < 0) break
             val expressionStart = start + 2
-            val end = if (analyzeUrlMode) {
-                findAnalyzeUrlExpressionEnd(template, start)
-            } else {
-                findExpressionEnd(template, expressionStart)
-            }
-            if (end < 0) {
-                // RuleAnalyzer.innerRule skips only the current marker after an
-                // unbalanced group, then continues searching for later markers.
-                searchFrom = expressionStart
-                continue
-            }
+            val end = if (analyzeUrlMode) template.indexOf("}}", expressionStart) else findExpressionEnd(template, expressionStart)
+            if (end < 0) break
             expressionCount++
             val expression = template.substring(expressionStart, end)
             if (!analyzeUrlMode && (expressionCount > MAX_EXPRESSIONS || expression.length > MAX_SCRIPT_CHARS)) {
@@ -134,12 +126,10 @@ object LegadoEmbeddedUrlTemplate {
                     "Expanded URL template exceeds the safe output limit",
                 )
             }
-            if (replacement.isNotEmpty()) {
-                output.append(template, startX, start)
-                output.append(replacement)
-                startX = end + 2
-            }
-            searchFrom = end + 2
+            output.append(template, startX, start)
+            output.append(replacement)
+            startX = end + 2
+            searchFrom = startX
         }
 
         return if (startX == 0) {
@@ -156,35 +146,6 @@ object LegadoEmbeddedUrlTemplate {
             }
         }
 
-    }
-
-    /**
-     * RuleAnalyzer.innerRule("{{", "}}") uses ordinary balanced-rule scanning
-     * in AnalyzeUrl mode: nested braces and quotes are tracked; backslashes
-     * skip the next character only outside quoted strings.
-     */
-    private fun findAnalyzeUrlExpressionEnd(source: String, start: Int): Int {
-        var depth = 0
-        var quote: Char? = null
-        var index = start
-        while (index < source.length) {
-            val char = source[index]
-            if (quote != null) {
-                if (char == quote) quote = null
-            } else {
-                when {
-                    char == '\'' || char == '"' -> quote = char
-                    char.code == 92 -> index++
-                    char == '{' -> depth++
-                    char == '}' -> {
-                        depth--
-                        if (depth == 0) return index - 1
-                    }
-                }
-            }
-            index++
-        }
-        return -1
     }
 
     /**
