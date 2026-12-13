@@ -2,7 +2,6 @@ package app.badcat.engine
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
 
 class RuleExpressionTokenizerTest {
 
@@ -117,12 +116,15 @@ class RuleExpressionTokenizerTest {
     }
 
     @Test
-    fun rejectsOversizedExpressionsBeforeScanning() {
-        assertFailsWith<IllegalArgumentException> {
-            RuleExpressionTokenizer.splitTopLevel(
-                "a".repeat(RuleExpressionTokenizer.MAX_RULE_EXPRESSION_LENGTH + 1),
-                "&&",
-            )
-        }
+    fun acceptsExpressionsLongerThanTheFormerLocalLimitLikeUpstreamRuleAnalyzer() {
+        val longBranch = "a".repeat(16 * 1024 + 1)
+        assertEquals(
+            listOf(longBranch, "b"),
+            RuleExpressionTokenizer.splitTopLevel("$longBranch && b", "&&"),
+        )
+        assertEquals(
+            "&&",
+            RuleExpressionTokenizer.splitByFirstTopLevelOperator("$longBranch && b").operator,
+        )
     }
 }
