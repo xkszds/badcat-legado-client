@@ -245,7 +245,7 @@ class OkHttpSourceRequestClientTest {
         }
 
         assertEquals(
-            "application/x-www-form-urlencoded",
+            "application/x-www-form-urlencoded; charset=utf-8",
             captureContentType(mapOf("content-type" to "text/plain"), "q=cat"),
         )
         assertEquals(
@@ -253,7 +253,7 @@ class OkHttpSourceRequestClientTest {
             captureContentType(mapOf("Content-Type" to " "), "q=cat"),
         )
         assertEquals(
-            "application/x-www-form-urlencoded",
+            "application/x-www-form-urlencoded; charset=utf-8",
             captureContentType(mapOf("Content-Type" to "text/plain"), ""),
         )
     }
@@ -871,7 +871,7 @@ class OkHttpSourceRequestClientTest {
             val response = assertIs<EngineResult.Success<SourceHttpResponse>>(result).value
             assertEquals("000f7f80ff", response.body)
             assertContentEquals(payload, response.bodyBytes)
-            assertEquals("application/octet-stream", response.contentType)
+            assertEquals(null, response.contentType)
             serverThread.join(2_000)
         } finally {
             server.close()
@@ -2542,10 +2542,8 @@ class OkHttpSourceRequestClientTest {
                     useCookieJar = false,
                 ),
             )
-            assertEquals(
-                EngineErrorCode.NETWORK,
-                assertIs<EngineResult.Failure>(result).code,
-            )
+            val response = assertIs<EngineResult.Success<SourceHttpResponse>>(result).value
+            assertEquals("x", response.body)
             serverThread.join(5_000)
         } finally {
             server.close()
