@@ -755,6 +755,23 @@ class CssRuleEvaluatorTest {
     }
 
     @Test
+    fun defaultSourceRuleWithoutValueSuffixStillExecutesItsSelector() {
+        val noSuffix = CssRuleEvaluator.evaluate(
+            document,
+            "@.book",
+            sourceRuleSemantics = true,
+        )
+        assertEquals(emptyList(), assertIs<EngineResult.Success<List<String>>>(noSuffix).value)
+
+        val malformed = CssRuleEvaluator.evaluate(
+            document,
+            "@.book[",
+            sourceRuleSemantics = true,
+        )
+        assertIs<EngineResult.Failure>(malformed)
+    }
+
+    @Test
     fun sourceRuleEmptyElementsRuleReturnsElementDataButBlankInputReturnsEmptyList() {
         val root = Jsoup.parseBodyFragment("<script>raw-data</script><p>Visible</p>").body()
 
