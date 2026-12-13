@@ -53,6 +53,9 @@ class SourceHttpGateway(
                 is EngineResult.Failure -> return result
             }
         }
+        // AnalyzeUrl.replaceKeyPageJs expands page tokens before its innerRule("{{", "}}") pass.
+        // Tokens created by the later JavaScript template must remain untouched.
+        expandedRuleUrl = LegadoUrlResolver.expandPageTokens(expandedRuleUrl, page)
         if (expandedRuleUrl.contains("{{")) {
             val templateEvaluator = evaluator ?: return EngineResult.Failure(
                 EngineErrorCode.UNSUPPORTED_RULE,
@@ -78,6 +81,7 @@ class SourceHttpGateway(
             baseUrl = source.baseUrl,
             ruleUrl = expandedRuleUrl,
             page = page,
+            pageTokensAlreadyExpanded = true,
         )) {
             is EngineResult.Success -> result.value
             is EngineResult.Failure -> return result
