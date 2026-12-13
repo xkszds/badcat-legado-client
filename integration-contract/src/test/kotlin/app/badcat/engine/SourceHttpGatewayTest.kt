@@ -50,7 +50,7 @@ class SourceHttpGatewayTest {
     }
 
     @Test
-    fun pageTokensAreExpandedBeforeEmbeddedUrlTemplates() = kotlinx.coroutines.runBlocking {
+    fun pageTokensAreExpandedAfterEmbeddedUrlTemplates() = kotlinx.coroutines.runBlocking {
         val client = RecordingClient()
         val evaluator = LegadoEmbeddedScriptEvaluator { script, _, _ ->
             assertEquals("generate-token", script)
@@ -63,7 +63,7 @@ class SourceHttpGatewayTest {
         )
         assertIs<EngineResult.Success<SourceHttpResponse>>(response)
         assertEquals(
-            "https://reader.example/search/2?generated=%3C1,2%3E",
+            "https://reader.example/search/2?generated=2",
             requireNotNull(client.captured).url,
         )
     }
