@@ -19,7 +19,7 @@
 - 现两处统一为 pinned AnalyzeUrl 的 first-`?` 规则：整个后缀（包含其后的 `#` 文本）作为 query 编码；URL-option JS 收到完整原始后缀；显式空 `?` 不被预编码阶段丢弃。query 位于 fragment 后时仍保留给 1058 最终请求阶段按 first-`?` 重排。
 - 新增 resolver 回归：query-before-fragment 原始/编码 URL、query-after-fragment 原始/中间 URL、空 query marker；新增 gateway 端到端回归：URL-option JS 输入保持原始后缀，最终 transport 只编码一次，且空 `?` 保留。
 - 生产提交：`9d182fb0388d2d15e5e67cdb3f70aacd70625e70`；resolver 测试：`a1838885ebfa14dbb4ae2ce178f468428a09905f`；gateway 测试：`11a9bbe65433147a83cdb04c9ad01b720200a096`。
-- GitHub 文件回读待本任务结束前完成；未运行 Gradle/测试/CI，测试源码不代表验证通过。
+- GitHub 文件回读完成；未运行 Gradle/测试/CI，测试源码不代表验证通过。
 
 ## 2026-12-13 第二阶段 AnalyzeUrl GET/HEAD query 与 fragment 分割顺序（1058）
 
