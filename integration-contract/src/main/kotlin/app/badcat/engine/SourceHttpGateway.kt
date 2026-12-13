@@ -26,7 +26,7 @@ class SourceHttpGateway(
         source: BookSource,
         ruleUrl: String,
         page: Int? = null,
-        key: String = "",
+        key: String? = null,
         skipRateLimit: Boolean = false,
         isTest: Boolean = false,
         useWebView: Boolean = true,
