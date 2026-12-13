@@ -76,7 +76,7 @@ object XPathRuleEvaluator {
     fun evaluateNodesFromPayload(payload: Any?, expression: String): EngineResult<List<JXNode>> {
         val raw = expression.trim()
         if (raw.isEmpty()) {
-            return EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "XPath collection rule is blank")
+            return EngineResult.Success(emptyList())
         }
         return try {
             val context = parsePayloadContext(payload ?: "null")
@@ -86,7 +86,7 @@ object XPathRuleEvaluator {
                 // SourceRule declarations, so an inner @XPath: prefix is literal.
                 val rule = branch.trim()
                 if (rule.isEmpty()) {
-                    EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "XPath collection rule is blank")
+                    EngineResult.Success(emptyList())
                 } else {
                     try {
                         EngineResult.Success(selectNodes(context, rule))
