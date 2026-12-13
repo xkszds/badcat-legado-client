@@ -16,6 +16,11 @@
 
 **作用：** 以固定 Legado 上游为基准，识别缺失语义、建立可复现测试、区分应用缺陷与站点/网络故障，并避免重复实现或误报通过。
 
+## 1122 — AnalyzeByJSoup typed payload and XML/HTML parse parity audit (static; validation pending)
+
+- Compared pinned `AnalyzeByJSoup.parse(Any)` / `SourceHtmlParser.parseSourceHtml` with local CSS payload entry points: Element and element-backed JXNode identity, stringification of other payloads, XML-declaration parsing, and ordinary HTML self-closing TagSet behavior match. Existing focused CSS tests cover these cases.
+- Exclusion recorded as `EX-RULE-04`. Static review only; no Gradle/tests/CI/APK run.
+
 ## 1121 — AnalyzeUrl parameter encoding and Regex SourceRule parity audit (static; validation pending)
 
 - `LegadoUrlParameterEncoder` compared with pinned `AnalyzeUrl.encodeParams`, `NetworkUtils.encodedQuery/encodedForm`, and `EncoderUtils.escape`: no new delta across safe characters, valid percent escapes, field splitting, charset/escape handling, empty segments, query/fragment order, and POST body-shape gates. Existing focused tests cover these boundaries.
