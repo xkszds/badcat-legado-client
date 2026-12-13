@@ -136,4 +136,4 @@
 - **验证边界：** 本次只读 main、历史提交 diff 与当前接口/实现；没有改产品代码、运行 Gradle/测试/CI、构建 APK 或使用服务器。0973 与 4.27.484 的相关新增测试目前都不能据此认定通过。
 
 ## 唯一下一步
-**继续第二阶段剩余 AnalyzeRule / AnalyzeUrl 上游差异审计。** 1053 已对齐 SourceRule Regex 提取与替换的无资源上限行为；1052 修复多段 Regex 无匹配短路；1051 修复 CookieJar nullable 语义；1047–1050 对齐 JS 原生 payload 与 CSS HTML 解析行为。新增测试源码均未执行；Run #345 的 dispatcher source-only 修复仍无编译验证。下一步只实现确认的上游差异，不重复 1047–1058；不启动/取消 CI、不运行测试、不构建 APK，除非用户另行授权。原版 APK 与数据继续只读。
+**继续第二阶段剩余 AnalyzeRule / AnalyzeUrl 上游差异审计。** 1053 已对齐 SourceRule Regex 提取与替换的无资源上限行为；1052 修复多段 Regex 无匹配短路；1051 修复 CookieJar nullable 语义；1047–1050 对齐 JS 原生 payload 与 CSS HTML 解析行为。新增测试源码均未执行；Run #345 的 dispatcher source-only 修复仍无编译验证。下一步只实现确认的上游差异，不重复 1047–1059；不启动/取消 CI、不运行测试、不构建 APK，除非用户另行授权。原版 APK 与数据继续只读。
