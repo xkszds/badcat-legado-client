@@ -175,10 +175,10 @@ object LegadoUrlResolver {
             !hasValidIntOptionFields(objectValue)
         ) return null
 
-        // JsonObject collapses duplicate keys. Replay every typed UrlOption field
-        // through the pinned Gson adapters so an invalid earlier duplicate cannot
-        // be hidden by a later valid value. The dnsIp/resolveIp alias still uses
-        // the last occurrence, matching Gson's streaming field assignment.
+        // JsonObject collapses duplicate keys. Replay fields in source order:
+        // boxed retry/Long adapters can reject an invalid earlier duplicate,
+        // while StringJsonDeserializer coercions are non-failing and are projected
+        // from JsonElement below. dnsIp/resolveIp still uses the last occurrence.
         val dnsIp = try {
             readLastDnsIpOccurrence(raw, gson)
         } catch (_: Exception) {

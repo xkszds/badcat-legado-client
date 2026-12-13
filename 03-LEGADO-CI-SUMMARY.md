@@ -24,7 +24,7 @@ AnalyzeByJSoup ElementsSingle index parsing now follows pinned ASCII-only whites
 
 ## 最新登记（1109）
 
-AnalyzeUrl UrlOption now follows pinned Gson 2.14 typed-field behavior: retry accepts numeric strings/exact integral values and rejects fractional/out-of-range values by invalidating the whole options object; String fields reject boolean/object/array values. A streaming typed-field pass also preserves invalid duplicate-field failures and dnsIp/resolveIp last-occurrence semantics. Focused regression source added; no Gradle/tests/CI/APK run.
+AnalyzeUrl UrlOption now follows pinned Gson 2.14 typed-field behavior: nullable retry uses boxed Integer/JsonReader.nextInt semantics (numeric strings and exact integral forms accepted; fractions/out-of-range invalidate the whole options object). String fields preserve StringJsonDeserializer coercion (primitive asString; object/array compact JSON; null remains null). Streaming replay preserves invalid earlier retry/Long duplicate-field failures and dnsIp/resolveIp last-occurrence semantics. Focused regression source added; no Gradle/tests/CI/APK run.
 
 ## 最新登记（1108）
 

@@ -3798,7 +3798,7 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 
 ## 2026-12-13 第二阶段 AnalyzeUrl UrlOption Gson typed-field parity（1109）
 
-固定上游 `AnalyzeUrl.UrlOption` 使用 Gson 2.14 typed adapters：`retry:Int?` 接受数字字符串及可精确表示为 Int 的整数小数/指数形式，拒绝非整数与 Int 溢出；这些类型错误会使整个 UrlOption 对象解析失败，而不是只忽略 retry。String 字段接受 JSON string/number，拒绝 boolean/object/array；Long 字段同样按上游 typed adapter 校验。此前本地仅从 JsonObject 读取最后值，数字字符串 retry 被降为 0，小数可能被截断，且部分非 primitive String 字段被额外 JSON 字符串化。
+固定上游 `AnalyzeUrl.UrlOption` 使用 Gson 2.14 typed adapters：nullable `retry:Int?` 走 boxed Integer adapter，数字字符串及可精确表示为 Int 的小数/指数形式可通过 `JsonReader.nextInt()`；非整数、越界与错误类型使整个 UrlOption 对象解析失败。String 字段走项目 `StringJsonDeserializer`：primitive 取 `asString`，null 保持 null，object/array 转紧凑 JSON 文本；不能误判为只接受 string/number。Long 字段按上游 Long adapter 校验。此前本地仅从 JsonObject 读取最后值，遗漏 retry 的数字字符串/整数小数 coercion，并可能让无效的早期 retry/Long 重复字段被后值掩盖。
 
 现修正 retry 的精确整数转换与字符串数字支持，校验 UrlOption String/Int 字段类型；再通过 JsonReader 按原始顺序重放所有 typed 字段，防止无效的早期重复字段被后值覆盖，同时保留 dnsIp/resolveIp 最后出现值语义。新增数字字符串、整数小数、分数/越界、对象/布尔 String 字段及重复字段回归源码。提交：`f7b95f39`、`4f05cf48`、`b299e394`。未运行 Gradle/测试/CI；不代表通过。
 
