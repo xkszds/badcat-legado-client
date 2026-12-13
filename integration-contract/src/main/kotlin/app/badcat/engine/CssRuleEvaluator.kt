@@ -91,6 +91,12 @@ object CssRuleEvaluator {
                     explicitCss = explicitCss,
                 )
             }
+        } catch (error: Error) {
+            EngineResult.Failure(
+                EngineErrorCode.UNSUPPORTED_RULE,
+                "Malformed CSS selector group: ${error.message ?: error::class.java.simpleName}",
+                error,
+            )
         } catch (error: Exception) {
             EngineResult.Failure(
                 EngineErrorCode.PARSE,
@@ -234,6 +240,12 @@ object CssRuleEvaluator {
                     )
                 }
             }
+        } catch (error: Error) {
+            EngineResult.Failure(
+                EngineErrorCode.UNSUPPORTED_RULE,
+                "Malformed CSS collection selector group: ${error.message ?: error::class.java.simpleName}",
+                error,
+            )
         } catch (error: Exception) {
             EngineResult.Failure(
                 EngineErrorCode.PARSE,
