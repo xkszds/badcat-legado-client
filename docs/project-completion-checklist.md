@@ -5,12 +5,21 @@
 ## 快速状态摘要（每次先读本节；历史记录按需打开）
 
 - 当前主线：六阶段第 2 阶段 AnalyzeRule / AnalyzeUrl；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。第一阶段正式验收通过；第二阶段测试源码尚未执行，不得视为通过。
-- 最新任务：1058 对齐 AnalyzeUrl GET/HEAD query 与 fragment 的 first-`?` 分割顺序；1057 对齐 URL-option headers 直接对象与 JSON 字符串两种反序列化的数值语义；1056 对齐 POST body 的宽松 JSON/XML 首尾形状判断；1055 修正 `{{...}}` 全部走 evalJS 并禁止 URL 阶段执行 AnalyzeRule `@get/@put`；1054 复核 method/retry（当前 main 已符合上游）；1053 对齐 AnalyzeRule Regex 无资源上限行为；SourceRule 专用提取/替换不再限制输入、表达式、阶段、匹配、捕获组、输出或执行时间。通用非 SourceRule helper 和净化 URL matcher 仍保留独立限制。
+- 最新任务：1059 对齐 AnalyzeUrl URI 预编码、URL-option JS 原始后缀恢复与最终请求编码的 first-`?` 一致性；1058 对齐 GET/HEAD query 与 fragment 分割顺序；1057 对齐 URL-option headers 直接对象与 JSON 字符串两种反序列化的数值语义；1056 对齐 POST body 的宽松 JSON/XML 首尾形状判断；1055 修正 `{{...}}` 全部走 evalJS 并禁止 URL 阶段执行 AnalyzeRule `@get/@put`；1054 复核 method/retry（当前 main 已符合上游）；1053 对齐 AnalyzeRule Regex 无资源上限行为；SourceRule 专用提取/替换不再限制输入、表达式、阶段、匹配、捕获组、输出或执行时间。通用非 SourceRule helper 和净化 URL matcher 仍保留独立限制。
 - 安全影响：上游无上限行为可能被恶意/异常书源利用，触发灾难性正则回溯、CPU 长时间占用及大结果集内存耗尽；这是用户要求的上游兼容取舍，尚未做运行验证。
 - 1052 已修复 Regex 中间阶段无匹配仍继续下一段的问题；1051 修正 enabledCookieJar nullable 语义；1050 对齐 CSS HTML self-closing parser；1047–1049 修复 JS 原生 Map/List/JXNode 跨 JSONPath/XPath/CSS 的 payload 丢失。
 - CI 状态：Run #345（Actions ID `48975885014`）仍无 dispatcher 修复后的编译证据。此前 1055 提交意外触发 Stage 1 Run #445（`49053933174`）与 #451（`49053995665`），均在集成契约测试步骤失败；Android debug Run #5966（`49054101896`）在 contract unit tests 步骤失败，APK assemble 被跳过。它们不是获授权验证，也不证明 1055 通过。后续提交使用 `[skip ci]`。不得把第一阶段 Run #32 成功当作第二阶段验证。
 - 授权边界：不启动/取消 CI，不修改 workflow，不运行 Gradle/测试，不构建 APK，不使用服务器；原版 APK 与数据保持只读。文档/源码提交使用 `[skip ci]`。
 - 下一步：继续第二阶段固定上游 AnalyzeRule / AnalyzeUrl 的剩余确定性差异审计；不重复 1047–1058，未获授权不启动第一层验证或第二层八大类验收。
+
+## 2026-12-13 第二阶段 AnalyzeUrl URI 预编码与最终 query suffix 一致性（1059）
+
+**1059（first-question-mark query suffix across URL resolution, URL js and transport）：**
+- 1058 已修正最终请求编码器，但 `LegadoUrlResolver.encodeQueryForUri()` 仍先按 `#` 截断，`restoreRawQueryForScript()` 也只恢复 fragment 前 query。对 `?q=中文#chapter`，中间 URI 会变成 `q=%E4...#chapter`；最终编码器看到 `#` 后不能将整段判为已编码，进而把 `%` 再编码成 `%25`。URL-option JS 输入也丢失 `#chapter`。
+- 现两处统一为 pinned AnalyzeUrl 的 first-`?` 规则：整个后缀（包含其后的 `#` 文本）作为 query 编码；URL-option JS 收到完整原始后缀；显式空 `?` 不被预编码阶段丢弃。query 位于 fragment 后时仍保留给 1058 最终请求阶段按 first-`?` 重排。
+- 新增 resolver 回归：query-before-fragment 原始/编码 URL、query-after-fragment 原始/中间 URL、空 query marker；新增 gateway 端到端回归：URL-option JS 输入保持原始后缀，最终 transport 只编码一次，且空 `?` 保留。
+- 生产提交：`9d182fb0388d2d15e5e67cdb3f70aacd70625e70`；resolver 测试：`a1838885ebfa14dbb4ae2ce178f468428a09905f`；gateway 测试：`11a9bbe65433147a83cdb04c9ad01b720200a096`。
+- GitHub 文件回读待本任务结束前完成；未运行 Gradle/测试/CI，测试源码不代表验证通过。
 
 ## 2026-12-13 第二阶段 AnalyzeUrl GET/HEAD query 与 fragment 分割顺序（1058）
 
