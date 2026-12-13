@@ -20,7 +20,7 @@
 - 唯一开发分支：`main`。
 - main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取；不在长期清单里硬编码 SHA，避免清单提交后立刻过期。
 - 固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。不得静默升级。
-- 第三类最新登记：1125；登记范围 0601–1125，共 525 条，剩余 0 条。
+- 第三类最新登记：1126；登记范围 0601–1126，共 526 条，剩余 0 条。
 - 最新 Stage 1 证据仍是旧基线 Run #459（Actions ID `49134636492`）：它在源码 HEAD `409481a2c14f3b67c0e888236f74a56bf6f2a5a4` 执行 `:integration-contract:test`，1145 项中 58 项失败；Kotlin 编译通过，后续 Rhino artifact、Room KSP、完整 App JVM 单测和 Android instrumentation 均 skipped。报告 artifact `badcat-legado-stage1-test-evidence`（ID `16684743009`）。其后 main 已提交 1115 轮失败归类、上游语义更正及诊断源码，但**没有在当前 main 重跑 Stage 1**；不得把旧 Run #459 当成当前 HEAD 结果或宣称 58 项已通过。Run #457/#458 是更早父 HEAD 的编译失败记录。
 - 1105–1113 的历史修复与审计仍以总清单及第三类索引为准；Run #456 是旧 HEAD 的历史失败报告，不代表当前 HEAD 测试结论。
 - 当前源码恢复状态（2026-12-13）：Run #345 曾暴露 `LegadoRuleExpressionDispatcher.kt` 重复 helper/分支边界编译问题；提交 7aa3201 清理重复声明，3fd67f2 修正 DEFAULT/XPATH/JSON 分支代码块边界。均为 source-only 修复，尚无后续编译验证，不能称编译通过。
@@ -39,6 +39,7 @@
 这六个是**开发阶段**，不是测试的“两层”。测试第一层包含自写功能/契约测试、固定版本 Rhino 依赖校验、受限 Rhino 宿主测试和第三类单元测试；第一层整体完成后，才进入第二层八大类完整验收。第二层仍受单独授权约束。
 
 ## 当前实施状态
+- **1126（1125 回归测试夹具纠正）：** `isBase64()` 的换行后缀测试此前写成字面量 `\\n`，并非实际换行，不能证明 `Regex.matches()` 的整串匹配差异；现改为 Kotlin `\n` 转义，运行时产生真实 LF。仅测试修正，未运行 Gradle/测试/CI。
 - **1125（AnalyzeUrl data URI regex whole-string matching）：** `isBase64()` 从 `Regex.find()` 改为固定上游 `Regex.matches()`，保留只检查 marker/整体格式、不预先校验 payload bytes 的行为；新增换行后缀拒绝回归。源码/测试提交 `8beca9f` / `78881d9`；未运行 Gradle/测试/CI。
 - **1124（AnalyzeUrl Android Base64.DEFAULT explicit padding parity）：** 修复 `LegadoBase64DataUri.decode()` 对完整四字符组后多余 `==` 的误接受；Android `Base64.DEFAULT` 在 state 0 遇到 `=` 会拒绝。新增 `AAAA==` 与 `YWJj==` 回归。源码与测试已提交；未运行 Gradle/测试/CI。
 - **1123（CSS SourceDocument XML collection parsing）：** `evaluateElementNodes(SourceDocument)` 此前绕过统一 payload parser，直接用默认 HTML parser，导致 XML 声明中的大小写标签可能被改写；现改为复用 `parsePayloadRoot(document.body)`，按上游 `AnalyzeByJSoup.parse(Any)` 识别 XML prolog，普通 HTML 仍走固定 self-closing TagSet。扩展 XML 回归测试，覆盖 scalar 与 collection 两个入口的大小写敏感标签。未运行 Gradle/测试/CI。
@@ -206,7 +207,7 @@
 - **验证边界：** 本次只读 main、历史提交 diff 与当前接口/实现；没有改产品代码、运行 Gradle/测试/CI、构建 APK 或使用服务器。0973 与 4.27.484 的相关新增测试目前都不能据此认定通过。
 
 ## 唯一下一步
-**继续第二阶段 AnalyzeRule / AnalyzeUrl 的确定性差异审计。** XPath 四项历史失败已归因于测试表达式不符合固定上游，不再重复排查生产 XPath；Proxy CONNECT 测试夹具已按 OkHttp HTTPS 预认证契约修正（1119），并在 1120 修正合法 CRLF 响应字节。Proxy 与 Gzip 仍未在当前 HEAD 验证。1125 修复 data URI marker 检查使用 find 而非上游 matches 的整串匹配差异；1124 修复 Android Base64.DEFAULT 对完整四字符组后多余 padding 的差异（此前 0998 未覆盖该边界）；1123 修复 CSS `SourceDocument` 集合入口绕过 XML parser 的差异；1122 的 typed-payload 排除范围保持独立。继续核对尚未覆盖的规则/URL 语义，不重复 1117–1123 已解释或已修正的项目。
+**1126 已修正 1125 回归测试夹具；继续第二阶段 AnalyzeRule / AnalyzeUrl 的确定性差异审计。** XPath 四项历史失败已归因于测试表达式不符合固定上游，不再重复排查生产 XPath；Proxy CONNECT 测试夹具已按 OkHttp HTTPS 预认证契约修正（1119），并在 1120 修正合法 CRLF 响应字节。Proxy 与 Gzip 仍未在当前 HEAD 验证。1126 修正 1125 回归测试中的换行字面量，确保测试输入含真实 LF；1125 修复 data URI marker 检查使用 find 而非上游 matches 的整串匹配差异；1124 修复 Android Base64.DEFAULT 对完整四字符组后多余 padding 的差异（此前 0998 未覆盖该边界）；1123 修复 CSS `SourceDocument` 集合入口绕过 XML parser 的差异；1122 的 typed-payload 排除范围保持独立。继续核对尚未覆盖的规则/URL 语义，不重复 1117–1123 已解释或已修正的项目。
 
 - Run #459 日志显示 `:integration-contract:test` 运行 1145 项、58 项失败；artifact 已上传，失败报告可用于后续分组核查。失败导致 Rhino、Room KSP、App JVM 和 Android instrumentation 阶段均未执行。不得用 `android-build.yml` 替代 Stage 1，因为它会构建 APK 并运行 live-source probes，超出当前授权。
 - 当前 main 的第二阶段回归测试尚未运行；不得宣称第一层通过或第二阶段正式验收完成。第一层整体通过前不得进入第二层八大类完整验收；DNS IPv4-mapped IPv6 继续暂缓。
