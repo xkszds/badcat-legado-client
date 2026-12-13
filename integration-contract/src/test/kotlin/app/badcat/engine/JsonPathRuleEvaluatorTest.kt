@@ -185,6 +185,19 @@ class JsonPathRuleEvaluatorTest {
     }
 
     @Test
+    fun sourceRuleGetStringListReturnsEmptyForAnEmptyRule() {
+        assertEquals(
+            emptyList(),
+            assertIs<EngineResult.Success<List<String>>>(
+                JsonPathRuleEvaluator.evaluateSourceRuleFromPayload(
+                    """{"items":["Alpha"]}""",
+                    "",
+                ),
+            ).value,
+        )
+    }
+
+    @Test
     fun interpolatesBalancedEmbeddedJsonPathValuesInsideScalarTextRules() {
         val source = SourceDocument(
             "https://example.test/book.json",
