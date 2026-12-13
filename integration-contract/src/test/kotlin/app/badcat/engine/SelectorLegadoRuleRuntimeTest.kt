@@ -108,7 +108,7 @@ class SelectorLegadoRuleRuntimeTest {
     }
 
     @Test
-    fun failedSelectorBranchFallsBackButUnionFailureIsPreserved(): Unit = runBlocking {
+    fun failedSelectorBranchPropagatesButEmptyFallbackStillWorks(): Unit = runBlocking {
         val source = BookSource("https://reader.example/", "Fixture", "https://reader.example/")
         val runtime = SelectorLegadoRuleRuntime()
         val document = SourceDocument(
@@ -116,15 +116,23 @@ class SelectorLegadoRuleRuntimeTest {
             """<div class="second">Beta</div>""",
         )
 
-        val fallback = runtime.evaluate(
+        val failedFallback = runtime.evaluate(
             SourceRuleStage.SEARCH,
             """{"bookList":"div:unsupported-pseudo||div.second"}""",
             source,
             document,
         )
+        assertIs<EngineResult.Failure>(failedFallback)
+
+        val emptyFallback = runtime.evaluate(
+            SourceRuleStage.SEARCH,
+            """{"bookList":"div.missing||div.second"}""",
+            source,
+            document,
+        )
         assertEquals(
             listOf(mapOf("bookList" to "Beta")),
-            assertIs<EngineResult.Success<List<Map<String, String>>>>(fallback).value,
+            assertIs<EngineResult.Success<List<Map<String, String>>>>(emptyFallback).value,
         )
 
         val union = runtime.evaluate(
