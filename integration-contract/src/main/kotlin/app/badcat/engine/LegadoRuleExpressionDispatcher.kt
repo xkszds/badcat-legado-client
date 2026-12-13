@@ -532,63 +532,21 @@ object LegadoRuleExpressionDispatcher {
                         is EngineResult.Success -> decodeWebJsElementResult(result.value)
                     }
                     LegadoRuleMode.REGEX -> LegadoRegexElementEvaluator.evaluateSourceRuleElementRow(current, prepared.expression)
-                    LegadoRuleMode.DEFAULT, LegadoRuleMode.XPATH -> {
-                        val directCss = prepared.expression.trim().startsWith("@CSS:", ignoreCase = true)
-                        val expression = if (directCss) prepared.expression.trim().substringAfter(':').trim() else prepared.expression
-                        var branchType: SelectorRuleType? = null
-                        val combined = RuleCombinationEvaluator.evaluateNestedResult(expression, failOnOrBranchError = true) { branch ->
-                            when (val resolved = resolveStaticSourceRuleLeaf(
-                                branch,
-                                prepared.mode,
-                                contentIsJson,
-                                allowInnerCssPrefix = false,
-                                forceCss = directCss,
-                            )) {
-                                is EngineResult.Failure -> resolved
-                                is EngineResult.Success -> {
-                                    val type = resolved.value.type
-                                    if (branchType != null && branchType != type) {
-                                        EngineResult.Failure(
-                                            EngineErrorCode.UNSUPPORTED_RULE,
-                                            "AnalyzeRule getElement cannot combine different selector result types",
-                                        )
-                                    } else {
-                                        branchType = type
-                                        when (type) {
-                                            SelectorRuleType.CSS -> when (val nodes = CssRuleEvaluator.evaluateElementNodesFromPayload(
-                                                current,
-                                                if (directCss || resolved.value.directCss) "@CSS:${resolved.value.expression}" else resolved.value.expression,
-                                            )) {
-                                                is EngineResult.Failure -> nodes
-                                                is EngineResult.Success -> EngineResult.Success(nodes.value.map { it as Any })
-                                            }
-                                            SelectorRuleType.XPATH -> when (val nodes = XPathRuleEvaluator.evaluateNodesFromPayload(current, resolved.value.expression)) {
-                                                is EngineResult.Failure -> nodes
-                                                is EngineResult.Success -> EngineResult.Success(nodes.value.map { it as Any })
-                                            }
-                                            SelectorRuleType.JSON_PATH -> EngineResult.Failure(
-                                                EngineErrorCode.UNSUPPORTED_RULE,
-                                                "JSONPath getElement uses getObject and cannot be combined as selector nodes",
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                        when (combined) {
-                            is EngineResult.Failure -> combined
-                            is EngineResult.Success -> when (branchType) {
-                                SelectorRuleType.CSS -> EngineResult.Success(
-                                    org.jsoup.select.Elements(combined.value.map { it as org.jsoup.nodes.Element }),
-                                )
-                                SelectorRuleType.XPATH -> EngineResult.Success(combined.value)
-                                else -> EngineResult.Failure(
-                                    EngineErrorCode.UNSUPPORTED_RULE,
-                                    "Unsupported AnalyzeRule getElement selector result type",
-                                )
-                            }
-                        }
+                    LegadoRuleMode.DEFAULT -> when (
+                        val nodes = CssRuleEvaluator.evaluateElementNodesFromPayload(
+                            current,
+                            prepared.expression,
+                        )
+                    ) {
+                        is EngineResult.Failure -> nodes
+                        is EngineResult.Success -> EngineResult.Success(
+                            org.jsoup.select.Elements(nodes.value),
+                        )
                     }
+                    LegadoRuleMode.XPATH -> XPathRuleEvaluator.evaluateNodesFromPayload(
+                        current,
+                        prepared.expression,
+                    )
                     LegadoRuleMode.JSON -> when (val resolved = resolveStaticSourceRuleLeaf(prepared.expression, prepared.mode, contentIsJson)) {
                         is EngineResult.Failure -> resolved
                         is EngineResult.Success -> if (resolved.value.type == SelectorRuleType.JSON_PATH) {
@@ -666,16 +624,7 @@ object LegadoRuleExpressionDispatcher {
         if (!isStaticSourceRule(root)) {
             return unsupportedSourceRule("Dynamic XPath collection requires the full AnalyzeRule object pipeline")
         }
-        return RuleCombinationEvaluator.evaluateNestedResult(root.rule, failOnOrBranchError = true) { branch ->
-            when (val resolved = resolveStaticSourceRuleLeaf(branch, root.mode, contentIsJson)) {
-                is EngineResult.Failure -> resolved
-                is EngineResult.Success -> if (resolved.value.type == SelectorRuleType.XPATH) {
-                    XPathRuleEvaluator.evaluateNodes(document, resolved.value.expression)
-                } else {
-                    unsupportedSourceRule("Type-preserving collection API accepts XPath branches only")
-                }
-            }
-        }
+        return XPathRuleEvaluator.evaluateNodes(document, root.rule)
     }
 
     /**
