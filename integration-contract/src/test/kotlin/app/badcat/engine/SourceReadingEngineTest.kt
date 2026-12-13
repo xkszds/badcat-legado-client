@@ -446,12 +446,12 @@ class SourceReadingEngineTest {
             }
         }
         val evaluator = object : LegadoEmbeddedScriptEvaluator {
-            override suspend fun evaluate(script: String, key: String, page: Int?): EngineResult<Any?> =
+            override suspend fun evaluate(script: String, key: String?, page: Int?): EngineResult<Any?> =
                 EngineResult.Success("unused")
 
             override suspend fun evaluateWithResult(
                 script: String,
-                key: String,
+                key: String?,
                 page: Int?,
                 result: String,
             ): EngineResult<Any?> {
