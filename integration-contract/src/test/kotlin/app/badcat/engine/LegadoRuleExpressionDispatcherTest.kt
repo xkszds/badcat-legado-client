@@ -813,6 +813,19 @@ class LegadoRuleExpressionDispatcherTest {
     }
 
     @Test
+    fun sourceRuleFallbackPropagatesAnEarlierInvalidCssBranch() {
+        val document = SourceDocument(
+            url = "https://reader.example/catalog",
+            body = "<main><p class='name'>Alpha</p></main>",
+        )
+        val result = LegadoRuleExpressionDispatcher.evaluateSourceRule(
+            document,
+            "@CSS: div:unsupported-pseudo || p.name@text",
+        )
+        assertIs<EngineResult.Failure>(result)
+    }
+
+    @Test
     fun combinedDefaultSourceRuleBranchesKeepTheOuterCssMode() {
         val document = SourceDocument(
             url = "https://reader.example/catalog",
