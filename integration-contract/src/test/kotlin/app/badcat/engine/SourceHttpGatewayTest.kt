@@ -301,7 +301,7 @@ class SourceHttpGatewayTest {
                 return EngineResult.Success("expanded")
             }
 
-            override suspend fun putString(key: String?, value: String): EngineResult<Unit> {
+            override suspend fun putString(key: String, value: String): EngineResult<Unit> {
                 variableWrites++
                 return EngineResult.Success(Unit)
             }
