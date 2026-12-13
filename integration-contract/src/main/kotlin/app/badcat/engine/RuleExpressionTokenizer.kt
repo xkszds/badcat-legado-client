@@ -142,8 +142,13 @@ object RuleExpressionTokenizer {
             }
         }
 
-        require(quote == null) { "Unterminated quoted string in rule expression" }
-        require(stack.isEmpty()) { "Unclosed group in rule expression" }
+        val incompleteStart = listOfNotNull(
+            stack.firstOrNull()?.second,
+            quoteStart.takeIf { it >= 0 },
+        ).minOrNull()
+        if (incompleteStart != null && expression.indexOf(delimiter, incompleteStart) >= 0) {
+            throw IllegalArgumentException("Unclosed selector group before rule separator")
+        }
         if (regexBranch) {
             require(regexParentheses == 0) { "Unclosed regex group in rule expression" }
             require(regexBrackets == 0) { "Unclosed regex character class in rule expression" }
