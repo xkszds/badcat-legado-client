@@ -31,8 +31,10 @@ object XPathRuleEvaluator {
         if (source.endsWith("</tr>") || source.endsWith("</tbody>")) {
             source = "<table>$source</table>"
         }
-        if (source.trimStart().startsWith("<?xml", ignoreCase = true)) {
-            return JXDocument.create(Jsoup.parse(source, Parser.xmlParser()))
+        if (source.trim().startsWith("<?xml", ignoreCase = true)) {
+            runCatching { Jsoup.parse(source, Parser.xmlParser()) }
+                .getOrNull()
+                ?.let { return JXDocument.create(it) }
         }
         val tags = TagSet.Html().onNewTag { tag ->
             if (tag.namespace() == Parser.NamespaceHtml) tag.set(Tag.SelfClose)
