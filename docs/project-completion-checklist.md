@@ -11,7 +11,7 @@
 - 1052 已修复 Regex 中间阶段无匹配仍继续下一段的问题；1051 修正 enabledCookieJar nullable 语义；1050 对齐 CSS HTML self-closing parser；1047–1049 修复 JS 原生 Map/List/JXNode 跨 JSONPath/XPath/CSS 的 payload 丢失。
 - CI 状态：最新 Stage 1 Run #456（Actions ID `49059591829`）在 integration-contract tests 失败，1053 项测试中 45 项失败，涉及 JSONPath、CSS/XPath、RuleExpressionDispatcher、AnalyzeUrl、HTTP/proxy 等多个区域；其 head `7cd507d51a844c8ba639468e355a0155e42e0b81` 比 1105 审计开始时的 main `88eccda0bc318307b3df6f98efaefc4e62e5d50f` 落后 330 个提交，因此是历史线索，不是当前 HEAD 的测试结论。此前 Run #345（Actions ID `48975885014`）仍无 dispatcher 修复后的编译证据；Run #445/#451 与 Android debug Run #5966 为更早的非预期失败记录。它们均不证明第二阶段通过。后续提交使用 `[skip ci]`。不得把第一阶段 Run #32 成功当作第二阶段验证。
 - 授权边界：不启动/取消 CI，不修改 workflow，不运行 Gradle/测试，不构建 APK，不使用服务器；原版 APK 与数据保持只读。文档/源码提交使用 `[skip ci]`。
-- 下一步：继续第二阶段剩余确定性差异审计；1110 ElementsSingle index、1109 UrlOption typed-field、1105 CSS/header/type、1106 URL canonicalization/TOC credential 与 1102 URL-option header 回归源码均未执行。审计未结束前不启动第一层验证。审计未结束前不启动第一层验证。AnalyzeUrl extraParams/infoMap/speakText/speakSpeed 与完整 java/cookie/cache/source/book JS bindings 留在第三阶段 Rhino host ABI，避免半套接线。第一层验证授权仅在上游差异审计完成后执行；第二层八大类验收仍需单独授权。
+- 下一步：继续第二阶段剩余确定性差异审计；1110 ElementsSingle index、1109 UrlOption typed-field、1105 CSS/header/type、1106 URL canonicalization/TOC credential 与 1102 URL-option header 回归源码均未执行。审计未结束前不启动第一层验证。AnalyzeUrl extraParams/infoMap/speakText/speakSpeed 与完整 java/cookie/cache/source/book JS bindings 留在第三阶段 Rhino host ABI，避免半套接线。第一层验证授权仅在上游差异审计完成后执行；第二层八大类验收仍需单独授权。
 
 ## 2026-12-13 第二阶段 URL canonicalization 与 TOC credential URL parity（1106）
 
