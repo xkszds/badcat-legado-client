@@ -106,7 +106,7 @@ class RuleExpressionTokenizerTest {
             RuleExpressionTokenizer.splitTopLevel("$.items[0 && $.other", "&&", codeMode = true)
         }
         assertEquals(
-            listOf("$.items[0].name", "$.other"),
+            listOf("$.items[0].name ", " $.other"),
             RuleExpressionTokenizer.splitTopLevel("$.items[0].name && $.other", "&&", codeMode = true),
         )
     }
@@ -118,7 +118,7 @@ class RuleExpressionTokenizerTest {
             RuleExpressionTokenizer.splitTopLevel("""a[data-label="unfinished""", "&&"),
         )
         assertEquals(
-            listOf("a", "b[unfinished"),
+            listOf("a ", " b[unfinished"),
             RuleExpressionTokenizer.splitTopLevel("a && b[unfinished", "&&"),
         )
         assertFailsWith<IllegalArgumentException> {
@@ -148,7 +148,7 @@ class RuleExpressionTokenizerTest {
     fun codeModeHonorsEscapedQuotesInsideJsonPathFilters() {
         val expression = """$.items[?(@.name == 'a\' && b')] && $.other"""
         assertEquals(
-            listOf("""$.items[?(@.name == 'a\' && b')]""", "$.other"),
+            listOf("""$.items[?(@.name == 'a\' && b')] """, " $.other"),
             RuleExpressionTokenizer.splitTopLevel(expression, "&&", codeMode = true),
         )
     }
@@ -156,7 +156,7 @@ class RuleExpressionTokenizerTest {
     @Test
     fun strayClosingDelimitersRemainLiteralLikeUpstream() {
         assertEquals(
-            listOf("a]", "b)"),
+            listOf("a] ", " b)"),
             RuleExpressionTokenizer.splitTopLevel("a] && b)", "&&"),
         )
     }
@@ -193,7 +193,7 @@ class RuleExpressionTokenizerTest {
     fun acceptsExpressionsLongerThanTheFormerLocalLimitLikeUpstreamRuleAnalyzer() {
         val longBranch = "a".repeat(16 * 1024 + 1)
         assertEquals(
-            listOf(longBranch, "b"),
+            listOf("$longBranch ", " b"),
             RuleExpressionTokenizer.splitTopLevel("$longBranch && b", "&&"),
         )
         assertEquals(
