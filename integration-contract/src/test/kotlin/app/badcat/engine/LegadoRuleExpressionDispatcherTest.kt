@@ -4003,4 +4003,19 @@ class LegadoRuleExpressionDispatcherTest {
     }
 
 
+    @Test
+    fun typedGetElementDefaultCssDoesNotRecursivelySplitMixedOperators() {
+        val document = SourceDocument(
+            "https://reader.example/search",
+            "<span>One</span><p>Two</p>",
+        )
+        val result = LegadoRuleExpressionDispatcher.evaluateSourceRuleElement(
+            document = document,
+            sourceRule = ".missing && span %% p",
+            context = SourceRuleContext(),
+        )
+        assertIs<EngineResult.Failure>(result)
+    }
+
+
 }
