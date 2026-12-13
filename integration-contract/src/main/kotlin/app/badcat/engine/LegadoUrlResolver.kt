@@ -61,7 +61,7 @@ object LegadoUrlResolver {
                 resolvedText = expanded.trim()
                 urlForScript = resolvedText
                 absolute = resolvedText
-                resolvedBaseUrl = LegadoAnalyzeUrlAddressResolver.getBaseUrl(resolvedText)
+                resolvedBaseUrl = LegadoAnalyzeUrlAddressResolver.getBaseUrl(resolvedText) ?: normalizedBaseUrl ?: normalizedBaseUrl
             } else {
                 // Build a URI-safe query for the reference resolver, but retain the raw
                 // query for AnalyzeUrl's URL-option js stage and the later request encoder.
