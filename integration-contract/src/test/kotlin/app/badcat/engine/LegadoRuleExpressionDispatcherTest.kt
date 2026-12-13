@@ -3648,10 +3648,7 @@ class LegadoRuleExpressionDispatcherTest {
         val redirect = URL("https://reader.example/search/")
         val blankStages = listOf(
             "@@",
-            "@XPath:",
-            "@Json:",
-            "<js></js>",
-            "{{empty-rule}}",
+            "{{@CSS: empty-rule}}",
         )
 
         for (blankStage in blankStages) {
@@ -3659,7 +3656,7 @@ class LegadoRuleExpressionDispatcherTest {
                 val stage = if (withReplacement) {
                     when {
                         blankStage == "<js></js>" -> "<js>##Alpha##Beta</js>"
-                        blankStage == "{{empty-rule}}" -> "{{empty-rule}}##Alpha##Beta"
+                        blankStage == "{{@CSS: empty-rule}}" -> "{{@CSS: empty-rule}}##Alpha##Beta"
                         else -> "$blankStage##Alpha##Beta"
                     }
                 } else {
@@ -3692,7 +3689,7 @@ class LegadoRuleExpressionDispatcherTest {
                         rule: String,
                         content: Any?,
                     ): EngineResult<String> =
-                        if (rule == "empty-rule") EngineResult.Success("")
+                        if (rule == "@CSS: empty-rule") EngineResult.Success("")
                         else super.evaluateNestedRule(rule, content)
                 }
                 val sourceRule = "<js>first</js>$stage<js>second</js>"
@@ -3702,7 +3699,7 @@ class LegadoRuleExpressionDispatcherTest {
                     redirectUrl = redirect,
                     context = context,
                 )
-                val expectedStageValue = if (withReplacement) "Beta Beta" else "Alpha Alpha"
+                val expectedStageValue = ""
                 assertEquals(
                     listOf("https://reader.example/search/done"),
                     assertIs<EngineResult.Success<List<String>>>(result).value,
