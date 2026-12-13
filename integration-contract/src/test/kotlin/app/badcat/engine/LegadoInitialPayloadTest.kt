@@ -1053,14 +1053,7 @@ class LegadoInitialPayloadTest {
                     context,
                 )
 
-                val expected = if (rule == "@webjs:     ") {
-                    // Blank WebJS stages still enter the upstream callback.
-                    listOf("script")
-                } else if (withReplacement) {
-                    replaced
-                } else {
-                    original
-                }
+                val expected = if (withReplacement) replaced else original
                 assertEquals(
                     expected,
                     assertIs<EngineResult.Success<List<String>?>>(result).value,
