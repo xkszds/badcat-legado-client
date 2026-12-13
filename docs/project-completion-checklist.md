@@ -13,6 +13,12 @@
 - 授权边界：不启动/取消 CI，不修改 workflow，不运行 Gradle/测试，不构建 APK，不使用服务器；原版 APK 与数据保持只读。文档/源码提交使用 `[skip ci]`。
 - 下一步：第二阶段静态差异审计已覆盖至 1113；1105–1113 的相关回归源码仍未执行。执行用户已授权的第一层专用 Stage 1 test-only 验证（当前会话缺少 workflow_dispatch 操作和本地 Gradle checkout，故待可用启动路径）；验证通过前不得宣称第二阶段验收完成。AnalyzeUrl extraParams/infoMap/speakText/speakSpeed 与完整 java/cookie/cache/source/book JS bindings 留在第三阶段 Rhino host ABI，避免半套接线。DNS IPv4-mapped IPv6 仍按用户此前决定暂缓；第二层八大类验收仍需单独授权。
 
+## 2026-12-13 第二阶段 HTTP redirect Cookie / proxy CONNECT / gzip cancellation 静态复核（1113）
+
+按固定上游复核当前 main 的三个历史待验证边界。`OkHttpSourceRequestClient` network interceptor 在每个 network exchange 保存带 CookieJar marker 的 response cookies，并在 redirect follow-up 时重新按目标 URL 加载 Cookie；HTTP proxy authenticator 使用 `consecutiveProxyChallengeCount()` 与 `shouldRetryLegadoProxyAuthentication()` 限制 407 Basic 重试；响应 body 在可取消的 OkHttp call 内完整读取，`byteStream().use` 关闭响应流，取消路径保留 `CancellationException`。对应专项回归源码已存在：`redirectResponseCookieIsSavedBeforeFollowingSameDomainRedirect`、`authenticatedHttpProxySendsBasicCredentialsOnHttpsConnectOnly`、`cancellationDuringTransparentGzipReadClosesDecompressorAndResponseBody`。静态复核未发现新的生产代码差异；没有运行 Gradle/测试/CI，不能宣称这些用例通过。
+
+同时纠正 `docs/audits/legado-runtime-poc3-service-contract-map.md` 中过时的 SSL redirect 差异说明：当前 main 的基础客户端默认启用 `followRedirects(true)` 与 `followSslRedirects(true)`，每请求的 `followRedirects` 会同步切换两者，符合固定上游。文档已修正。第一层验证仍待可用的 workflow_dispatch 启动路径；不运行 APK 构建、不修改 workflow。
+
 ## 2026-12-13 第二阶段 URL canonicalization 与 TOC credential URL parity（1106）
 
 SourceRequestFactory 先用 OkHttp HttpUrl 作为 transport capability gate。对普通 URL，将解析后的 HttpUrl.toString() 存入 SourceHttpRequest，恢复大写 scheme 与多余 authority slash 的上游规范化；含 legacy %uXXXX 的 URL 保留 preparedUrl 原文，交给后续 Request.Builder 按上游方式 canonicalize，避免破坏 escape charset 语义。已有 escape charset 回归保持原样，扩展 uppercase scheme 与 malformed-but-OkHttp-normalizable authority 断言。
