@@ -208,7 +208,7 @@ class CssBookInfoParserTest {
     }
 
     @Test
-    fun rejectsUnsafeRequestedBookUrl() {
+    fun resolvesJavascriptRequestedBookUrlLikeUpstream() {
         val source = BookSource(
             id = "fixture",
             name = "Fixture",
@@ -221,11 +221,10 @@ class CssBookInfoParserTest {
             body = "<h1>Novel</h1>",
         )
 
-        val failure = assertIs<EngineResult.Failure>(
+        val result = assertIs<EngineResult.Success<ParsedBookInfo>>(
             CssBookInfoParser().parse(source, response, "javascript:alert(1)"),
-        )
-
-        assertEquals(EngineErrorCode.UNSUPPORTED_RULE, failure.code)
+        ).value
+        assertEquals("", result.bookUrl)
     }
 
     @Test
