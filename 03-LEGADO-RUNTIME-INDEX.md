@@ -2,6 +2,11 @@
 
 > 本文件只负责第三类范围、当前状态和任务入口。历史 CI 的用途与简要范围见 [03-LEGADO-CI-SUMMARY.md](03-LEGADO-CI-SUMMARY.md)；不再维护逐条 CI 历史分册。
 
+## 1131 — Bypass ordinary source limiter for AnalyzeUrl type responses
+
+- Pinned `AnalyzeUrl.getStrResponseAwait()` returns the `type != null` byte/hex response before the normal text-request limiter branch. The local gateway previously admitted HTTP type requests even when `skipRateLimit=true`; it now acquires a source slot only for normal text HTTP requests.
+- Regression coverage checks normal text admission, text skip, binary type requests with and without skip, and Base64 data-URI bypass. Source/test commits `9616543e` / `43e97be3`; no Gradle/tests/CI/APK run; first-layer validation remains pending.
+
 ## 1130 — Correct false-positive XPath null audit for non-element JXNode payloads
 
 - Compared the complete pinned `AnalyzeByXPath.parse(Any)` call path: a non-element `JXNode` is converted with `toString()` and reparsed as a `JXDocument`; it is not retained as the active `JXNode` passed to `getResult()` / `JXNode.sel()`. The 1129 null assertion therefore described an unreachable state in the public evaluator path.
