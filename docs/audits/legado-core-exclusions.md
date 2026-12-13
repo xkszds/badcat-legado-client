@@ -6,7 +6,7 @@ Purpose: record compatibility areas already compared against the pinned source s
 
 Reopen an entry only when the pinned upstream changes, current-main code changes in its scope, a focused current-HEAD test fails, or a concrete runtime defect is reported.
 
-## Corrected in 1105–1126 — validation pending
+## Corrected in 1105–1127 — validation pending
 
 The following source changes and focused regression cases are now present, but no Gradle/test run has verified them.
 
@@ -23,7 +23,7 @@ The following source changes and focused regression cases are now present, but n
 | FIX-CSS-1110 | AnalyzeByJSoup ElementsSingle index whitespace and integer parsing | ASCII-only trim/space handling, plus-sign rejection, numeric overflow exceptions, bracket exclusion marker spacing and SourceRule collection raw-whitespace handling now match pinned findIndexSet behavior. Focused tests added; not run. |
 | FIX-URL-1111 | AnalyzeUrl UrlOption nullable Long nextLong coercion | serverID/webViewDelayTime now use the pinned Long.parseLong → Double.parseDouble → Long round-trip behavior, including upstream boundary acceptance; fractional values still invalidate the whole options object. Focused tests added; not run. |
 | FIX-URL-1124 | AnalyzeUrl Android Base64.DEFAULT explicit padding validation | Rejects two `=` characters after a complete four-character tuple (for example `AAAA==`); Android decoder is in state 0 after a complete tuple and rejects padding there. The valid two-padding case is limited to a two-symbol tail. Added focused `LegadoBase64DataUriTest` regressions for `AAAA==` and `YWJj==`; source/test commits b30f14d/f34f8e0. | Corrected; Gradle/tests not run. |
-| FIX-URL-1125 | AnalyzeUrl data URI predicate whole-input matching | `LegadoBase64DataUri.isBase64()` now uses `Regex.matches()` to match pinned `StringExtensions.isDataUrl()`; payload extraction separately retains `Regex.find()` per `AnalyzeUrl.getByteArrayIfDataUri()`. Regression covers malformed payload marker recognition and real LF suffix rejection; 1126 corrected the original test literal to an actual runtime LF. Commits 8beca9f/78881d9/d0fa685. | Source/test present; Gradle not run. |
+| FIX-URL-1125 | AnalyzeUrl data URI predicate call-chain parity | The earlier `matches()` change was incorrect: `AnalyzeUrl.getByteArrayIfDataUri()` uses `AppPattern.dataUriRegex.find()` directly; `StringExtensions.isDataUrl().matches()` is a separate helper, not this path. 1127 restored `find(...) != null`; the real-LF regression now expects prefix capture, matching upstream. Commits 1e2ead5/4dec659 supersede 8beca9f/78881d9/d0fa685 for this predicate. | Corrected in source/test; Gradle not run. |
 | FIX-URL-1112 | AnalyzeUrl UrlOption Any LONG_OR_DOUBLE finite-number semantics | Direct Any fields recursively reject non-finite numbers and validate every duplicate occurrence in source order as pinned GSON does, invalidating the whole options object; JSON-string headers remain on the separate MapDeserializerDoubleAsIntFix path. Focused tests added; not run. |
 
 ## Deferred / authorized current-HEAD validation pending execution
