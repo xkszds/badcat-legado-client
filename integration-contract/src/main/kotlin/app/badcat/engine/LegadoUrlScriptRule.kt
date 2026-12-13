@@ -2,9 +2,10 @@ package app.badcat.engine
 
 /**
  * Executes the bounded pure-JavaScript subset of AnalyzeUrl's @js and <js> forms.
- * This intentionally exposes only string key/page/result bindings through the
- * injected sandbox. It does not emulate Legado's java/http/cookie/cache/WebView
- * host objects, shared source scope, login state or asynchronous network APIs.
+ * The injected sandbox receives the search key, nullable numeric page, and the
+ * current URL/result context required by each AnalyzeUrl script stage. It does not
+ * emulate Legado's java/http/cookie/cache/WebView host objects, shared source scope,
+ * login state or asynchronous network APIs.
  */
 object LegadoUrlScriptRule {
     private val pattern = Regex("<js>([\\w\\W]*?)</js>|@js:([\\w\\W]*)", RegexOption.IGNORE_CASE)
