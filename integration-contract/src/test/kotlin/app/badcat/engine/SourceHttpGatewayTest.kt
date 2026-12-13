@@ -72,14 +72,14 @@ class SourceHttpGatewayTest {
     fun analyzeUrlScriptsPreserveNullPageWhenNoPageWasSupplied() = kotlinx.coroutines.runBlocking {
         val seen = mutableListOf<String>()
         val evaluator = object : LegadoEmbeddedScriptEvaluator {
-            override suspend fun evaluate(script: String, key: String, page: Int?): EngineResult<Any?> {
+            override suspend fun evaluate(script: String, key: String?, page: Int?): EngineResult<Any?> {
                 seen += "$script:$page"
                 return EngineResult.Success("template")
             }
 
             override suspend fun evaluateWithResult(
                 script: String,
-                key: String,
+                key: String?,
                 page: Int?,
                 result: String,
             ): EngineResult<Any?> {
@@ -89,7 +89,7 @@ class SourceHttpGatewayTest {
 
             override suspend fun evaluateWithContext(
                 script: String,
-                key: String,
+                key: String?,
                 page: Int?,
                 result: String,
                 baseUrl: String,
@@ -117,6 +117,26 @@ class SourceHttpGatewayTest {
     }
 
     @Test
+    fun analyzeUrlPreservesNullKeyWhenNoSearchKeyWasSupplied() = kotlinx.coroutines.runBlocking {
+        val client = RecordingClient()
+        val seenKeys = mutableListOf<String?>()
+        val evaluator = object : LegadoEmbeddedScriptEvaluator {
+            override suspend fun evaluate(script: String, key: String?, page: Int?): EngineResult<Any?> {
+                seenKeys += key
+                return EngineResult.Success(key == null)
+            }
+        }
+        val result = SourceHttpGateway(client, evaluator).execute(
+            source(),
+            "/detail?isNull={{key === null}}",
+        )
+
+        assertIs<EngineResult.Success<SourceHttpResponse>>(result)
+        assertEquals(listOf(null), seenKeys)
+        assertEquals("https://reader.example/detail?isNull=true", requireNotNull(client.captured).url)
+    }
+
+    @Test
     fun pageZeroWithoutPageTokenIsNotRejectedByAnalyzeUrl() = kotlinx.coroutines.runBlocking {
         val client = RecordingClient()
         val response = SourceHttpGateway(client).execute(source(), "/search", page = 0)
@@ -138,12 +158,12 @@ class SourceHttpGatewayTest {
     fun disablingWebViewRunsGetAndPostThroughHttpAndKeepsOnlyBodyJsStage() = kotlinx.coroutines.runBlocking {
         val scripts = mutableListOf<String>()
         val evaluator = object : LegadoEmbeddedScriptEvaluator {
-            override suspend fun evaluate(script: String, key: String, page: Int?): EngineResult<Any?> =
+            override suspend fun evaluate(script: String, key: String?, page: Int?): EngineResult<Any?> =
                 EngineResult.Success("unused")
 
             override suspend fun evaluateWithContext(
                 script: String,
-                key: String,
+                key: String?,
                 page: Int?,
                 result: String,
                 baseUrl: String,
@@ -220,7 +240,7 @@ class SourceHttpGatewayTest {
         val client = RecordingClient()
         val seenScripts = mutableListOf<String>()
         val evaluator = object : LegadoEmbeddedScriptEvaluator {
-            override suspend fun evaluate(script: String, key: String, page: Int?): EngineResult<Any?> {
+            override suspend fun evaluate(script: String, key: String?, page: Int?): EngineResult<Any?> {
                 seenScripts += script
                 return EngineResult.Success("javascript-value")
             }
@@ -245,12 +265,12 @@ class SourceHttpGatewayTest {
         val client = RecordingClient()
         val scripts = mutableListOf<String>()
         val evaluator = object : LegadoEmbeddedScriptEvaluator {
-            override suspend fun evaluate(script: String, key: String, page: Int?): EngineResult<Any?> {
+            override suspend fun evaluate(script: String, key: String?, page: Int?): EngineResult<Any?> {
                 scripts += script
                 return EngineResult.Success("script-value")
             }
 
-            override suspend fun evaluateRule(rule: String, key: String, page: Int?): EngineResult<Any?> =
+            override suspend fun evaluateRule(rule: String, key: String?, page: Int?): EngineResult<Any?> =
                 error("AnalyzeUrl {{...}} must use evalJS: $rule")
         }
 
@@ -273,7 +293,7 @@ class SourceHttpGatewayTest {
         var variableReads = 0
         var variableWrites = 0
         val evaluator = object : LegadoEmbeddedScriptEvaluator {
-            override suspend fun evaluate(script: String, key: String, page: Int?): EngineResult<Any?> =
+            override suspend fun evaluate(script: String, key: String?, page: Int?): EngineResult<Any?> =
                 error("No embedded JavaScript expression is present")
 
             override suspend fun getString(key: String): EngineResult<String?> {
@@ -281,7 +301,7 @@ class SourceHttpGatewayTest {
                 return EngineResult.Success("expanded")
             }
 
-            override suspend fun putString(key: String, value: String): EngineResult<Unit> {
+            override suspend fun putString(key: String?, value: String): EngineResult<Unit> {
                 variableWrites++
                 return EngineResult.Success(Unit)
             }
@@ -354,12 +374,12 @@ class SourceHttpGatewayTest {
     fun loginHeaderEligibilityUsesInitialSourceBaseForRelativeMUrl() {
         val client = RecordingClient()
         val evaluator = object : LegadoEmbeddedScriptEvaluator {
-            override suspend fun evaluate(script: String, key: String, page: Int?): EngineResult<Any?> =
+            override suspend fun evaluate(script: String, key: String?, page: Int?): EngineResult<Any?> =
                 EngineResult.Success("unused")
 
             override suspend fun evaluateWithContext(
                 script: String,
-                key: String,
+                key: String?,
                 page: Int?,
                 result: String,
                 baseUrl: String,
@@ -381,12 +401,12 @@ class SourceHttpGatewayTest {
         val client = RecordingClient()
         val contexts = mutableListOf<Pair<String, String>>()
         val evaluator = object : LegadoEmbeddedScriptEvaluator {
-            override suspend fun evaluate(script: String, key: String, page: Int?): EngineResult<Any?> =
+            override suspend fun evaluate(script: String, key: String?, page: Int?): EngineResult<Any?> =
                 EngineResult.Success("unused")
 
             override suspend fun evaluateWithContext(
                 script: String,
-                key: String,
+                key: String?,
                 page: Int?,
                 result: String,
                 baseUrl: String,
@@ -471,12 +491,12 @@ class SourceHttpGatewayTest {
     fun evaluatesUpstreamAtJsUrlRulesBeforeUriResolution() {
         val client = RecordingClient()
         val evaluator = object : LegadoEmbeddedScriptEvaluator {
-            override suspend fun evaluate(script: String, key: String, page: Int?): EngineResult<Any?> =
+            override suspend fun evaluate(script: String, key: String?, page: Int?): EngineResult<Any?> =
                 EngineResult.Success("unused")
 
             override suspend fun evaluateWithResult(
                 script: String,
-                key: String,
+                key: String?,
                 page: Int?,
                 result: String,
             ): EngineResult<Any?> {
@@ -501,12 +521,12 @@ class SourceHttpGatewayTest {
     fun evaluatesJsTagWithCurrentResultBindingAndPreservesSuffix() {
         val client = RecordingClient()
         val evaluator = object : LegadoEmbeddedScriptEvaluator {
-            override suspend fun evaluate(script: String, key: String, page: Int?): EngineResult<Any?> =
+            override suspend fun evaluate(script: String, key: String?, page: Int?): EngineResult<Any?> =
                 EngineResult.Success("unused")
 
             override suspend fun evaluateWithResult(
                 script: String,
-                key: String,
+                key: String?,
                 page: Int?,
                 result: String,
             ): EngineResult<Any?> {
@@ -535,12 +555,12 @@ class SourceHttpGatewayTest {
             }
         }
         val evaluator = object : LegadoEmbeddedScriptEvaluator {
-            override suspend fun evaluate(script: String, key: String, page: Int?): EngineResult<Any?> =
+            override suspend fun evaluate(script: String, key: String?, page: Int?): EngineResult<Any?> =
                 EngineResult.Success(script)
 
             override suspend fun evaluateWithResult(
                 script: String,
-                key: String,
+                key: String?,
                 page: Int?,
                 result: String,
             ): EngineResult<Any?> = EngineResult.Success(
@@ -565,12 +585,12 @@ class SourceHttpGatewayTest {
     fun nullUrlOptionJsResultKeepsThePreviouslyResolvedUrl() = kotlinx.coroutines.runBlocking {
         val client = RecordingClient()
         val evaluator = object : LegadoEmbeddedScriptEvaluator {
-            override suspend fun evaluate(script: String, key: String, page: Int?): EngineResult<Any?> =
+            override suspend fun evaluate(script: String, key: String?, page: Int?): EngineResult<Any?> =
                 EngineResult.Success(null)
 
             override suspend fun evaluateWithResult(
                 script: String,
-                key: String,
+                key: String?,
                 page: Int?,
                 result: String,
             ): EngineResult<Any?> = EngineResult.Success(null)
@@ -590,12 +610,12 @@ class SourceHttpGatewayTest {
                 EngineResult.Success(SourceHttpResponse(200, request.url, body = "body"))
         }
         val evaluator = object : LegadoEmbeddedScriptEvaluator {
-            override suspend fun evaluate(script: String, key: String, page: Int?): EngineResult<Any?> =
+            override suspend fun evaluate(script: String, key: String?, page: Int?): EngineResult<Any?> =
                 EngineResult.Success(null)
 
             override suspend fun evaluateWithResult(
                 script: String,
-                key: String,
+                key: String?,
                 page: Int?,
                 result: String,
             ): EngineResult<Any?> = EngineResult.Success(null)
@@ -614,12 +634,12 @@ class SourceHttpGatewayTest {
     fun urlOptionJsFailurePreventsTransportExecution() = kotlinx.coroutines.runBlocking {
         val client = RecordingClient()
         val evaluator = object : LegadoEmbeddedScriptEvaluator {
-            override suspend fun evaluate(script: String, key: String, page: Int?): EngineResult<Any?> =
+            override suspend fun evaluate(script: String, key: String?, page: Int?): EngineResult<Any?> =
                 EngineResult.Success(null)
 
             override suspend fun evaluateWithResult(
                 script: String,
-                key: String,
+                key: String?,
                 page: Int?,
                 result: String,
             ): EngineResult<Any?> = EngineResult.Failure(
@@ -639,12 +659,12 @@ class SourceHttpGatewayTest {
     fun bodyJsFailureIsReturnedAfterTransportWithoutHidingTheResponseStage() = kotlinx.coroutines.runBlocking {
         val client = RecordingClient()
         val evaluator = object : LegadoEmbeddedScriptEvaluator {
-            override suspend fun evaluate(script: String, key: String, page: Int?): EngineResult<Any?> =
+            override suspend fun evaluate(script: String, key: String?, page: Int?): EngineResult<Any?> =
                 EngineResult.Success(null)
 
             override suspend fun evaluateWithResult(
                 script: String,
-                key: String,
+                key: String?,
                 page: Int?,
                 result: String,
             ): EngineResult<Any?> = EngineResult.Failure(
@@ -665,12 +685,12 @@ class SourceHttpGatewayTest {
         assertFailsWith<CancellationException> {
             kotlinx.coroutines.runBlocking {
                 val evaluator = object : LegadoEmbeddedScriptEvaluator {
-                    override suspend fun evaluate(script: String, key: String, page: Int?): EngineResult<Any?> =
+                    override suspend fun evaluate(script: String, key: String?, page: Int?): EngineResult<Any?> =
                         EngineResult.Success(null)
 
                     override suspend fun evaluateWithResult(
                         script: String,
-                        key: String,
+                        key: String?,
                         page: Int?,
                         result: String,
                     ): EngineResult<Any?> = throw CancellationException("cancel URL js")
@@ -689,12 +709,12 @@ class SourceHttpGatewayTest {
         assertFailsWith<CancellationException> {
             kotlinx.coroutines.runBlocking {
                 val evaluator = object : LegadoEmbeddedScriptEvaluator {
-                    override suspend fun evaluate(script: String, key: String, page: Int?): EngineResult<Any?> =
+                    override suspend fun evaluate(script: String, key: String?, page: Int?): EngineResult<Any?> =
                         EngineResult.Success(null)
 
                     override suspend fun evaluateWithResult(
                         script: String,
-                        key: String,
+                        key: String?,
                         page: Int?,
                         result: String,
                     ): EngineResult<Any?> = throw CancellationException("cancel body js")
@@ -712,12 +732,12 @@ class SourceHttpGatewayTest {
     fun urlOptionJsSeesRawQueryBeforeConfiguredCharsetEncoding() = kotlinx.coroutines.runBlocking {
         val client = RecordingClient()
         val evaluator = object : LegadoEmbeddedScriptEvaluator {
-            override suspend fun evaluate(script: String, key: String, page: Int?): EngineResult<Any?> =
+            override suspend fun evaluate(script: String, key: String?, page: Int?): EngineResult<Any?> =
                 EngineResult.Success("unused")
 
             override suspend fun evaluateWithResult(
                 script: String,
-                key: String,
+                key: String?,
                 page: Int?,
                 result: String,
             ): EngineResult<Any?> {
@@ -750,14 +770,14 @@ class SourceHttpGatewayTest {
         }
         val scripts = mutableListOf<String>()
         val evaluator = object : LegadoEmbeddedScriptEvaluator {
-            override suspend fun evaluate(script: String, key: String, page: Int?): EngineResult<Any?> {
+            override suspend fun evaluate(script: String, key: String?, page: Int?): EngineResult<Any?> {
                 scripts += script
                 return EngineResult.Success("unused")
             }
 
             override suspend fun evaluateWithResult(
                 script: String,
-                key: String,
+                key: String?,
                 page: Int?,
                 result: String,
             ): EngineResult<Any?> {
@@ -793,12 +813,12 @@ class SourceHttpGatewayTest {
                 )
         }
         val evaluator = object : LegadoEmbeddedScriptEvaluator {
-            override suspend fun evaluate(script: String, key: String, page: Int?): EngineResult<Any?> =
+            override suspend fun evaluate(script: String, key: String?, page: Int?): EngineResult<Any?> =
                 EngineResult.Success(null)
 
             override suspend fun evaluateWithResult(
                 script: String,
-                key: String,
+                key: String?,
                 page: Int?,
                 result: String,
             ): EngineResult<Any?> {
@@ -831,12 +851,12 @@ class SourceHttpGatewayTest {
                 )
         }
         val evaluator = object : LegadoEmbeddedScriptEvaluator {
-            override suspend fun evaluate(script: String, key: String, page: Int?): EngineResult<Any?> =
+            override suspend fun evaluate(script: String, key: String?, page: Int?): EngineResult<Any?> =
                 EngineResult.Success(null)
 
             override suspend fun evaluateWithResult(
                 script: String,
-                key: String,
+                key: String?,
                 page: Int?,
                 result: String,
             ): EngineResult<Any?> = EngineResult.Success("transformed:$result")
@@ -871,12 +891,12 @@ class SourceHttpGatewayTest {
         var bodyJsCalls = 0
         var bodyJsInput: String? = null
         val evaluator = object : LegadoEmbeddedScriptEvaluator {
-            override suspend fun evaluate(script: String, key: String, page: Int?): EngineResult<Any?> =
+            override suspend fun evaluate(script: String, key: String?, page: Int?): EngineResult<Any?> =
                 EngineResult.Success(null)
 
             override suspend fun evaluateWithResult(
                 script: String,
-                key: String,
+                key: String?,
                 page: Int?,
                 result: String,
             ): EngineResult<Any?> {
@@ -936,12 +956,12 @@ class SourceHttpGatewayTest {
             }
         }
         val evaluator = object : LegadoEmbeddedScriptEvaluator {
-            override suspend fun evaluate(script: String, key: String, page: Int?): EngineResult<Any?> =
+            override suspend fun evaluate(script: String, key: String?, page: Int?): EngineResult<Any?> =
                 EngineResult.Success(null)
 
             override suspend fun evaluateWithResult(
                 script: String,
-                key: String,
+                key: String?,
                 page: Int?,
                 result: String,
             ): EngineResult<Any?> {
@@ -1030,12 +1050,12 @@ class SourceHttpGatewayTest {
         }
         val scriptInputs = mutableListOf<String>()
         val evaluator = object : LegadoEmbeddedScriptEvaluator {
-            override suspend fun evaluate(script: String, key: String, page: Int?): EngineResult<Any?> =
+            override suspend fun evaluate(script: String, key: String?, page: Int?): EngineResult<Any?> =
                 EngineResult.Success(null)
 
             override suspend fun evaluateWithContext(
                 script: String,
-                key: String,
+                key: String?,
                 page: Int?,
                 result: String,
                 baseUrl: String,
@@ -1091,12 +1111,12 @@ class SourceHttpGatewayTest {
         }
         val bindings = mutableListOf<Triple<String, String, String>>()
         val evaluator = object : LegadoEmbeddedScriptEvaluator {
-            override suspend fun evaluate(script: String, key: String, page: Int?): EngineResult<Any?> =
+            override suspend fun evaluate(script: String, key: String?, page: Int?): EngineResult<Any?> =
                 EngineResult.Success(null)
 
             override suspend fun evaluateWithContext(
                 script: String,
-                key: String,
+                key: String?,
                 page: Int?,
                 result: String,
                 baseUrl: String,
@@ -1149,12 +1169,12 @@ class SourceHttpGatewayTest {
     fun urlOptionJsCanRemoveQueryBeforeUnsupportedCharsetIsUsed() = kotlinx.coroutines.runBlocking {
         val client = RecordingClient()
         val evaluator = object : LegadoEmbeddedScriptEvaluator {
-            override suspend fun evaluate(script: String, key: String, page: Int?): EngineResult<Any?> =
+            override suspend fun evaluate(script: String, key: String?, page: Int?): EngineResult<Any?> =
                 EngineResult.Success(null)
 
             override suspend fun evaluateWithContext(
                 script: String,
-                key: String,
+                key: String?,
                 page: Int?,
                 result: String,
                 baseUrl: String,
@@ -1175,12 +1195,12 @@ class SourceHttpGatewayTest {
         val scripts = mutableListOf<String>()
         val client = RecordingClient()
         val evaluator = object : LegadoEmbeddedScriptEvaluator {
-            override suspend fun evaluate(script: String, key: String, page: Int?): EngineResult<Any?> {
+            override suspend fun evaluate(script: String, key: String?, page: Int?): EngineResult<Any?> {
                 scripts += script
                 return EngineResult.Success("script-result")
             }
 
-            override suspend fun evaluateRule(rule: String, key: String, page: Int?): EngineResult<Any?> =
+            override suspend fun evaluateRule(rule: String, key: String?, page: Int?): EngineResult<Any?> =
                 error("AnalyzeUrl {{...}} must not be routed to the AnalyzeRule selector evaluator: $rule")
         }
 
@@ -1234,12 +1254,12 @@ class SourceHttpGatewayTest {
     fun isTestMapsBodyJsExceptionButDoesNotConvertTypeOrPreflightFailures() = kotlinx.coroutines.runBlocking {
         val client = RecordingClient()
         val evaluator = object : LegadoEmbeddedScriptEvaluator {
-            override suspend fun evaluate(script: String, key: String, page: Int?): EngineResult<Any?> =
+            override suspend fun evaluate(script: String, key: String?, page: Int?): EngineResult<Any?> =
                 EngineResult.Success(null)
 
             override suspend fun evaluateWithResult(
                 script: String,
-                key: String,
+                key: String?,
                 page: Int?,
                 result: String,
             ): EngineResult<Any?> = EngineResult.Failure(
@@ -1260,12 +1280,12 @@ class SourceHttpGatewayTest {
         assertEquals("https://reader.example/search?q=%E4%B8%AD%E6%96%87%20x", bodyFailure.finalUrl)
 
         val cancellingEvaluator = object : LegadoEmbeddedScriptEvaluator {
-            override suspend fun evaluate(script: String, key: String, page: Int?): EngineResult<Any?> =
+            override suspend fun evaluate(script: String, key: String?, page: Int?): EngineResult<Any?> =
                 EngineResult.Success(null)
 
             override suspend fun evaluateWithResult(
                 script: String,
-                key: String,
+                key: String?,
                 page: Int?,
                 result: String,
             ): EngineResult<Any?> = throw CancellationException("body script cancelled")
