@@ -78,6 +78,15 @@ class XPathRuleEvaluatorTest {
     }
 
     @Test
+    fun collectionFallbackDoesNotHideAnInvalidEarlierXPathBranch() {
+        val result = XPathRuleEvaluator.evaluateNodes(
+            document,
+            "//*[ && //p[@class='name']",
+        )
+        assertIs<EngineResult.Failure>(result)
+    }
+
+    @Test
     fun collectionPreservesBranchOrderAndDuplicatesAndPropagatesBranchErrors() {
         val duplicated = XPathRuleEvaluator.evaluateElements(
             document,
