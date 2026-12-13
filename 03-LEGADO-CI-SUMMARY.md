@@ -18,6 +18,10 @@
 - 本轮没有运行 Gradle/单元测试、没有手动 dispatch/cancel CI、没有修改 workflow、没有构建 APK、没有使用服务器；原版 APK 和原版数据保持只读。后续文档/源码提交使用 `[skip ci]`。
 - 1053 的 SourceRule Regex 已按上游移除本地输入/表达式/阶段/匹配/捕获组/输出/时间上限；这恢复了上游可执行范围，也带来灾难性回溯、CPU 长时间占用和大结果集内存耗尽风险。通用非 SourceRule helper 与净化 URL matcher 仍保留独立限制。
 
+## 最新登记（1113）
+
+Current-main static review of redirect Cookie persistence, authenticated HTTP proxy CONNECT and gzip decompression cancellation found no new production mismatch. The corresponding focused regression methods are present, but none has been run on current HEAD. The stale statement that SSL redirects are disabled was corrected: current main enables `followSslRedirects` by default and toggles it with `followRedirects`, matching pinned upstream. No Gradle/tests/CI/APK run.
+
 ## 最新登记（1112）
 
 AnalyzeUrl direct UrlOption Any fields now validate Gson LONG_OR_DOUBLE finite-number semantics. Non-finite values in direct headers/body/webView/timeout/followRedirects invalidate the whole options object, including invalid earlier duplicate values; JSON-string headers retain the separate MapDeserializerDoubleAsIntFix behavior. Focused regression source added; no Gradle/tests/CI/APK run.
