@@ -25,7 +25,7 @@ class CssBookInfoParser {
             .getOrElse {
                 return EngineResult.Failure(
                     EngineErrorCode.UNSUPPORTED_RULE,
-                    "Requested book URL must be a credential-free HTTP(S) URL",
+                    "Requested book URL could not be resolved using the pinned Legado URL rules",
                     it,
                 )
             }

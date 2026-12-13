@@ -235,7 +235,7 @@ class CssTocParserTest {
             parser.parse(source, credentialNextPage, "https://reader.example/book"),
         ).value
         assertEquals(
-            listOf("https://reader.example/catalog?page=2"),
+            listOf("https://user:pass@reader.example/catalog?page=2"),
             credentialPage.nextPageUrls,
         )
     }

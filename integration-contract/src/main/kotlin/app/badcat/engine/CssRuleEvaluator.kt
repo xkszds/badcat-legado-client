@@ -320,25 +320,42 @@ object CssRuleEvaluator {
 
         return runCatching {
             val doc = root
-            // Legado's default-mode ElementsSingle index suffix is part of the
-            // selector head (for example ".w_txt li.4@textNodes"), not a CSS
-            // class named "4". Apply it before extracting text/attributes.
-            val indexedRule = if (allowChainedSelectors) LegadoElementIndex.parse(parsed.selector) else null
+            // getResultList() starts with the current root and only runs selector
+            // stages before the final @-separated token. With no suffix stage,
+            // RuleAnalyzer.trim() leaves a root-level getResultLast() token:
+            // special modes read the root; every other token is a literal attribute.
+            val rootValueMode = if (sourceRuleSemantics && !hasSourceRuleSuffix && !explicitCss) {
+                parseRootValueMode(branchExpression)
+            } else {
+                null
+            }
+            // Do not parse a root-level attribute token as an ElementsSingle index.
+            // Index syntax belongs only to selector stages before getResultLast().
+            val indexedRule = if (allowChainedSelectors && rootValueMode == null) {
+                LegadoElementIndex.parse(parsed.selector)
+            } else {
+                null
+            }
             val selector = indexedRule?.selector ?: parsed.selector
-            val selected = if (allowChainedSelectors) {
+            val selected = if (rootValueMode != null) {
+                listOf(doc)
+            } else if (allowChainedSelectors) {
                 selectLegadoStep(doc, selector)
             } else {
                 doc.select(selector).toList()
             }
-            val elements = if (indexedRule == null) selected else LegadoElementIndex.apply(selected, indexedRule)
-            val effectiveValue = if (sourceRuleSemantics && !hasSourceRuleSuffix) {
-                // RuleAnalyzer.trim() removes leading @ before getResultLast.
-                // Its final token may still be one of the special text/html modes;
-                // arbitrary selector text is treated as an attribute name.
-                parseValueMode(branchExpression)
+            val elements = if (indexedRule == null || rootValueMode != null) {
+                selected
             } else {
-                parsed.valueMode to parsed.attribute
-            } ?: return@runCatching emptyList()
+                LegadoElementIndex.apply(selected, indexedRule)
+            }
+            val effectiveValue = rootValueMode
+                ?: (if (sourceRuleSemantics && !hasSourceRuleSuffix) {
+                    parseRootValueMode(branchExpression)
+                } else {
+                    parsed.valueMode to parsed.attribute
+                })
+                ?: return@runCatching emptyList()
             val values = when (effectiveValue.first) {
                 ValueMode.ALL -> {
                     val html = elements.joinToString(separator = "") { it.outerHtml() }
@@ -393,6 +410,10 @@ object CssRuleEvaluator {
             }
             if (elements.isEmpty()) break
         }
+        // getResultList() returns null before getResultLast() when an intermediate
+        // selector stage produces no elements. In particular, default @all must
+        // not manufacture a one-item list containing an empty string.
+        if (elements.isEmpty()) return EngineResult.Success(emptyList())
         if (parts.last().isEmpty()) return EngineResult.Success(emptyList())
         val (mode, attribute) = parseValueMode(parts.last())
             ?: throw IllegalArgumentException("Unsupported CSS value suffix: ${parts.last()}")
@@ -511,6 +532,16 @@ object CssRuleEvaluator {
         return -1
     }
 
+
+    /** Root getResultLast() treats only its five named modes specially; href/src are attributes here. */
+    private fun parseRootValueMode(value: String): Pair<ValueMode, String?>? = when (value) {
+        "text" -> ValueMode.TEXT to null
+        "textNodes" -> ValueMode.TEXT_NODES to null
+        "ownText" -> ValueMode.OWN_TEXT to null
+        "html" -> ValueMode.HTML to null
+        "all" -> ValueMode.ALL to null
+        else -> value.takeIf(String::isNotEmpty)?.let { ValueMode.ATTRIBUTE to it }
+    }
 
     private fun parseValueMode(suffix: String): Pair<ValueMode, String?>? {
         val value = suffix

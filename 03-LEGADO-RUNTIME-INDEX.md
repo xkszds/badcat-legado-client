@@ -18,6 +18,20 @@
 
 ## 历史记录
 
+## 1106 — SourceRequestFactory URL canonicalization / TOC URL parity
+
+- Normalize ordinary prepared URLs with the already-validated OkHttp HttpUrl.toString(), matching upstream Request.Builder for uppercase schemes and extra authority slashes. Preserve raw URL text when it contains legacy %uXXXX escapes so the later OkHttp request builder retains the pinned escape-charset path.
+- Fixed upstream NetworkUtils.getAbsoluteURL uses java.net.URL(base, relativePath), preserving absolute credential-bearing URLs, returning empty for javascript:, retaining data:, and resolving relative/protocol-relative links. Correct the TOC next-page credential test to preserve user-info and remove stale credential-free error wording.
+- Added/updated focused regression source. No Gradle/tests/CI/APK run.
+
+## 1105 — Phase 2 CSS root leaf / header JSON strictness / binary response metadata
+
+- CSS root leaf: pinned AnalyzeByJSoup.getResultList() starts with the current root Element and only executes selector stages before the final @ token. With no selector stage, getResultLast() runs on the root: exact text, textNodes, ownText, html, all special tokens; all other tokens including href/src are literal root attributes (not tag selectors and not absolute-URL extraction). Empty intermediate Elements returns empty before getResultLast(). Default div.missing@all is empty; explicit @CSS: .missing@all retains its existing [""] behavior. This corrects the earlier 1086 @href selector conclusion; 1090's exact special-token recognition remains valid but its test context was wrong.
+- Source headers: reuse LegadoGsonCompatibility default LEGACY_STRICT Gson and StringJsonDeserializer for BaseSource.getHeaderMap() typed Map parsing. Malformed/fully-lenient-only syntax falls back to default headers; valid null/primitive/object/array values retain upstream stringification.
+- AnalyzeUrl type: HTTP type != null reads bytes and returns synthetic StrResponse(url, hex) metadata (200/OK, original AnalyzeUrl URL, no headers/contentType), while preserving raw bytes internally. Data URI synthetic response also exposes no MIME contentType.
+- Added/updated focused regression source. No Gradle/tests/CI/APK run. DNS IPv4-mapped IPv6 remains deferred. Historical Run #456 is from 7cd507d and is 330 commits behind current main 88eccda0; its 45 failures are not current-main test evidence. Proxy/redirect/cancellation failure cases are not declared passed and await first-layer revalidation.
+
+
 - **1104（AnalyzeUrl dnsIp/resolveIp 重复字段顺序）：** 保留 STRICT → LEGACY_STRICT 完整校验，增加顶层 JsonReader 流式读取，按原始 token 顺序取最后出现的 dnsIp/resolveIp；覆盖交错重复、反向交错、末尾 null、嵌套同名字段。未运行 Gradle/测试/CI。
 
 - **1103（WebJS JSON 解码上游 Gson 语义）：** 对齐 getElements null-entry 整体失败、LEGACY_STRICT 语法、getElement Map 数值转换/LinkedTreeMap identity 与 getStringList StringJsonDeserializer；修正相关回归源码与 getElements/getElement 注释。未运行测试/CI。
@@ -602,3 +616,4 @@
 - `baseUrl` is updated while resolving `urlNoOption` before URL-option JS. URL-option JS replaces only `url`; it does not update `baseUrl`. The constructor-time login-header check runs before `initUrl()` and uses original `mUrl` plus the normalized source base for relative/protocol-relative URLs.
 - Empty URL rules resolve against baseUrl. Page values are not globally rejected when no page token is present; page-token indexing retains upstream behavior.
 - 1089 corrects the initial base/login-header timing interpretation; regression fixtures cover the final behavior. No test/CI run performed.
+

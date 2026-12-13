@@ -355,7 +355,9 @@ class OkHttpSourceRequestClient(
                         return
                     }
                     try {
-                        val parsed = response.use { readResponse(it, encodeBodyAsHex) }
+                        val parsed = response.use {
+                            readResponse(it, encodeBodyAsHex, request.url.toString())
+                        }
                         if (continuation.isActive) continuation.resume(parsed)
                     } catch (failure: Exception) {
                         if (continuation.isActive) continuation.resumeWithException(failure)
@@ -367,7 +369,11 @@ class OkHttpSourceRequestClient(
         enqueueAttempt()
     }
 
-    private fun readResponse(response: Response, encodeBodyAsHex: Boolean): SourceHttpResponse {
+    private fun readResponse(
+        response: Response,
+        encodeBodyAsHex: Boolean,
+        originalRequestUrl: String,
+    ): SourceHttpResponse {
         val responseBody = response.body
         // Match upstream ResponseBody.bytes(): consume the complete response entity.
         // The decompression interceptor runs first, so these are expanded entity bytes.
@@ -394,6 +400,18 @@ class OkHttpSourceRequestClient(
                 // not while validating the source request.
                 throw IOException("Failed to decode AnalyzeUrl response text", failure)
             }
+        }
+        if (encodeBodyAsHex) {
+            // AnalyzeUrl wraps getByteArrayAwait() in StrResponse(url, hex).
+            // That constructor synthesizes a 200/OK response around the original
+            // AnalyzeUrl URL; HTTP status, redirect URL and headers are not exposed.
+            return SourceHttpResponse(
+                statusCode = 200,
+                finalUrl = originalRequestUrl,
+                body = bodyText,
+                bodyBytes = bytes,
+                statusMessage = "OK",
+            )
         }
         val headerMap = response.headers.names().associateWith { name ->
             response.headers.values(name)

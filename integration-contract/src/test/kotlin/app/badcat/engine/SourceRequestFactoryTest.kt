@@ -593,6 +593,39 @@ class SourceRequestFactoryTest {
     }
 
     @Test
+    fun sourceHeaderJsonUsesUpstreamLegacyStrictAndStringValueSemantics() {
+        val lenientOnlyHeaders = listOf(
+            """{'X-Source':'single-quoted'}""",
+            """{X-Source:"unquoted-key"}""",
+            """{"X-Source":"comment"} /* trailing comment */""",
+        )
+        lenientOnlyHeaders.forEach { raw ->
+            val request = assertIs<EngineResult.Success<SourceHttpRequest>>(
+                SourceRequestFactory.create(
+                    source(raw),
+                    "https://reader.example/",
+                ),
+            ).value
+            assertTrue(request.headers.isEmpty(), raw)
+            assertEquals(true, request.injectDefaultUserAgentBeforeHeaders, raw)
+        }
+
+        val valid = assertIs<EngineResult.Success<SourceHttpRequest>>(
+            SourceRequestFactory.create(
+                source(
+                    """{"X-Null":null,"X-Number":7,"X-Boolean":true,"X-Array":[1,2],"X-Object":{"a":1}}""",
+                ),
+                "https://reader.example/",
+            ),
+        ).value
+        assertEquals("null", valid.headers["X-Null"])
+        assertEquals("7", valid.headers["X-Number"])
+        assertEquals("true", valid.headers["X-Boolean"])
+        assertEquals("[1,2]", valid.headers["X-Array"])
+        assertEquals("""{"a":1}""", valid.headers["X-Object"])
+    }
+
+    @Test
     fun rejectsBlankIdentityOrUrl() {
         val result = SourceRequestFactory.create(
             source = source(),
@@ -787,7 +820,10 @@ class SourceRequestFactoryTest {
     fun acceptsUppercaseHttpSchemeAndNormalizesExtraAuthoritySlashesLikeOkHttp() {
         val accepted = SourceRequestFactory.create(source(), "HTTPS://reader.example/search")
         val normalized = SourceRequestFactory.create(source(), "https:///missing-host/search")
-        assertIs<EngineResult.Success<SourceHttpRequest>>(accepted)
+        assertEquals(
+            "https://reader.example/search",
+            assertIs<EngineResult.Success<SourceHttpRequest>>(accepted).value.url,
+        )
         assertEquals(
             "https://missing-host/search",
             assertIs<EngineResult.Success<SourceHttpRequest>>(normalized).value.url,

@@ -843,7 +843,7 @@ class OkHttpSourceRequestClientTest {
     }
 
     @Test
-    fun typeResponseReturnsLowercaseHexAndRetainsOriginalHttpBytes() = runBlocking {
+    fun typeResponseReturnsLowercaseHexAndSyntheticResponseMetadata() = runBlocking {
         val payload = byteArrayOf(0x00, 0x0f, 0x7f, 0x80.toByte(), 0xff.toByte())
         val server = ServerSocket(0)
         val serverThread = thread(isDaemon = true) {
@@ -852,7 +852,7 @@ class OkHttpSourceRequestClientTest {
                 while (reader.readLine()?.isNotEmpty() == true) Unit
                 val output = socket.getOutputStream()
                 output.write(
-                    "HTTP/1.1 200 OK\r\nContent-Type: application/octet-stream\r\nContent-Length: ${payload.size}\r\nConnection: close\r\n\r\n"
+                    "HTTP/1.1 404 Not Found\r\nContent-Type: application/octet-stream\r\nX-Origin: actual-http-response\r\nContent-Length: ${payload.size}\r\nConnection: close\r\n\r\n"
                         .toByteArray(StandardCharsets.US_ASCII),
                 )
                 output.write(payload)
@@ -871,7 +871,11 @@ class OkHttpSourceRequestClientTest {
             val response = assertIs<EngineResult.Success<SourceHttpResponse>>(result).value
             assertEquals("000f7f80ff", response.body)
             assertContentEquals(payload, response.bodyBytes)
-            assertEquals(null, response.contentType)
+            assertEquals(200, response.statusCode)
+            assertEquals("OK", response.statusMessage)
+            assertEquals("http://127.0.0.1:${server.localPort}/binary", response.finalUrl)
+            assertTrue(response.headers.isEmpty())
+            assertNull(response.contentType)
             serverThread.join(2_000)
         } finally {
             server.close()
@@ -1004,7 +1008,7 @@ class OkHttpSourceRequestClientTest {
         val expected = byteArrayOf(0x00, 0x01, 0x02, 0xff.toByte())
         assertEquals("000102ff", response.body)
         assertContentEquals(expected, response.bodyBytes)
-        assertEquals("application/octet-stream", response.contentType)
+        assertNull(response.contentType)
 
         val largeBytes = ByteArray(8 * 1024 * 1024 + 1) { (it % 251).toByte() }
         val largeUrl = "data:application/octet-stream;base64," +

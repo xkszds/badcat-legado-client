@@ -21,6 +21,8 @@ internal object LegadoGsonCompatibility {
         TypeToken.getParameterized(List::class.java, Map::class.java).type
     private val stringArrayType: Type =
         TypeToken.getParameterized(List::class.java, String::class.java).type
+    private val sourceHeaderMapType: Type =
+        TypeToken.getParameterized(Map::class.java, String::class.java, String::class.java).type
 
     private val gson: Gson = GsonBuilder()
         .registerTypeAdapter(
@@ -71,6 +73,16 @@ internal object LegadoGsonCompatibility {
             val values = gson.fromJson<List<String?>>(json, stringArrayType)
                 ?: return@runCatching null
             if (values.any { it == null }) null else values.filterNotNull()
+        }.getOrNull()
+
+    /**
+     * BaseSource.getHeaderMap() uses GSON.fromJsonObject<Map<String, String>>().
+     * Keep its LEGACY_STRICT syntax and StringJsonDeserializer semantics here;
+     * callers stringify nullable values only after AnalyzeUrl.init() reads them.
+     */
+    fun parseSourceHeaderMap(json: String): Map<String, String?>? =
+        runCatching {
+            gson.fromJson<Map<String, String?>>(json, sourceHeaderMapType)
         }.getOrNull()
 
     /**

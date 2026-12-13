@@ -1,6 +1,5 @@
 package app.badcat.engine
 
-import com.google.gson.JsonParser
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
 /**
@@ -135,12 +134,7 @@ object SourceRequestFactory {
         val selectedHeaders = if (headerMapOverride) {
             LinkedHashMap(headers)
         } else {
-            val parsedSourceHeaders = parseHeaders(source.header)
-                ?: return EngineResult.Failure(
-                    EngineErrorCode.INVALID_SOURCE,
-                    "Source header must be a JSON object with string values",
-                )
-            LinkedHashMap(parsedSourceHeaders)
+            LinkedHashMap(parseHeaders(source.header))
         }
         // AnalyzeUrl extracts exact lowercase "proxy" from the selected header map
         // before URL-option headers are applied. URL-option "proxy" therefore stays
@@ -215,13 +209,13 @@ object SourceRequestFactory {
         val preparedUrl = prepared.url
         val preparedBody = prepared.body
 
-        // OkHttp's URL parser is the transport capability gate. Validate a copy
-        // with legacy %uXXXX escapes masked as literal percent text: AnalyzeUrl's
-        // EncoderUtils.escape emits that non-RFC form and the actual request URL
-        // must remain unchanged until OkHttp canonicalizes it.
-        // Do not reject URL userinfo here: pinned AnalyzeUrl/OkHttp accepts it
-        // and may send those credentials to the selected host. This compatibility
-        // behavior is intentionally distinct from WebUrlResolver's untrusted-link gate.
+        // OkHttp's URL parser is the transport capability gate. Mask legacy
+        // %uXXXX escapes while parsing because AnalyzeUrl's EncoderUtils.escape
+        // emits that non-RFC form; keep those raw escapes until the transport
+        // Request.Builder canonicalizes them. Ordinary URLs can be stored in
+        // canonical HttpUrl form immediately, matching AnalyzeUrl's URL parser.
+        // Do not reject URL userinfo: pinned AnalyzeUrl/OkHttp accepts it.
+        val hasLegacyUnicodeEscape = preparedUrl.contains("%u", ignoreCase = true)
         val validationUrl = preparedUrl.replace("%u", "%25u", ignoreCase = true)
         val parsedHttpUrl = validationUrl.toHttpUrlOrNull()
         if (parsedHttpUrl == null || parsedHttpUrl.scheme !in setOf("http", "https")) {
@@ -239,7 +233,7 @@ object SourceRequestFactory {
         return EngineResult.Success(
             SourceHttpRequest(
                 sourceId = source.id,
-                url = preparedUrl,
+                url = if (hasLegacyUnicodeEscape) preparedUrl else parsedHttpUrl.toString(),
                 method = normalizedMethod,
                 headers = merged,
                 body = preparedBody,
@@ -310,27 +304,14 @@ object SourceRequestFactory {
     private val HEADER_NAME_CHARS =
         "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!#$%&'*+-.^_`|~"
 
-    private fun parseHeaders(raw: String?): Map<String, String>? {
+    private fun parseHeaders(raw: String?): Map<String, String> {
         if (raw.isNullOrBlank()) return emptyMap()
-        // BaseSource.getHeaderMap() catches malformed JSON and continues with
-        // its default headers; only a parsed null value remains a request error.
-        val root = runCatching { JsonParser.parseString(raw) }.getOrNull()
-            ?.takeIf { it.isJsonObject }
-            ?: return emptyMap()
-        return runCatching {
-            buildMap {
-                root.asJsonObject.entrySet().forEach { (name, value) ->
-                    // BaseSource StringJsonDeserializer maps JSON null to null,
-                    // and AnalyzeUrl.init() then calls entry.value.toString(), yielding
-                    // the literal "null" header value rather than rejecting the source.
-                    put(
-                        name,
-                        if (value.isJsonNull) "null"
-                        else if (value.isJsonPrimitive) value.asString
-                        else value.toString(),
-                    )
-                }
-            }
-        }.getOrNull()
+        // BaseSource.getHeaderMap() catches malformed JSON and falls back to
+        // its default headers. Its typed Map<String, String> parse uses the
+        // application's LEGACY_STRICT GSON and StringJsonDeserializer.
+        val parsed = LegadoGsonCompatibility.parseSourceHeaderMap(raw) ?: return emptyMap()
+        // AnalyzeUrl.init() calls entry.value.toString(), so JSON null becomes
+        // the literal "null" header value. Object/array values are compact JSON.
+        return parsed.mapValues { (_, value) -> value.toString() }
     }
 }

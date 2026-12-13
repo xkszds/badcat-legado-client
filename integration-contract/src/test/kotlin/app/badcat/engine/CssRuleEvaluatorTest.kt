@@ -116,42 +116,40 @@ class CssRuleEvaluatorTest {
 
     @Test
     fun leadingAtTrimStillUsesGetResultLastSpecialModes() {
-        val document = SourceDocument(
-            url = "https://reader.example/special-modes",
-            body = """<text>Alpha</text><text>Beta</text><all><b>Combined</b></all>""",
-        )
+        val root = Jsoup.parseBodyFragment(
+            """<div><text>Alpha</text><text>Beta</text><all><b>Combined</b></all></div>""",
+        ).selectFirst("div")!!
 
-        val text = CssRuleEvaluator.evaluate(
-            document,
+        val text = CssRuleEvaluator.evaluateFromPayload(
+            root,
             "@text",
             sourceRuleSemantics = true,
         )
         assertEquals(
-            listOf("Alpha", "Beta"),
+            listOf("Alpha Beta Combined"),
             assertIs<EngineResult.Success<List<String>>>(text).value,
         )
 
-        val all = CssRuleEvaluator.evaluate(
-            document,
+        val all = CssRuleEvaluator.evaluateFromPayload(
+            root,
             "@all",
             sourceRuleSemantics = true,
         )
         assertEquals(
-            listOf("<all><b>Combined</b></all>"),
+            listOf(root.outerHtml()),
             assertIs<EngineResult.Success<List<String>>>(all).value,
         )
     }
 
     @Test
     fun sourceRuleResultModeTokensAreCaseSensitive() {
-        val xml = SourceDocument(
-            url = "https://reader.example/modes.xml",
-            body = """<root><TEXT TEXT="leading-attribute">leading-content</TEXT><item HTML="suffix-attribute">suffix-content</item></root>""",
-            contentType = "application/xml",
-        )
-
-        val leadingAt = CssRuleEvaluator.evaluate(
-            xml,
+        val root = Jsoup.parse(
+            """<root TEXT="leading-attribute"><TEXT TEXT="child-attribute">leading-content</TEXT></root>""",
+            "",
+            org.jsoup.parser.Parser.xmlParser(),
+        ).selectFirst("root")!!
+        val leadingAt = CssRuleEvaluator.evaluateFromPayload(
+            root,
             "@TEXT",
             sourceRuleSemantics = true,
         )
@@ -160,8 +158,13 @@ class CssRuleEvaluatorTest {
             assertIs<EngineResult.Success<List<String>>>(leadingAt).value,
         )
 
-        val suffix = CssRuleEvaluator.evaluate(
-            xml,
+        val suffixRoot = Jsoup.parse(
+            """<root><item HTML="suffix-attribute">suffix-content</item></root>""",
+            "",
+            org.jsoup.parser.Parser.xmlParser(),
+        ).selectFirst("root")!!
+        val suffix = CssRuleEvaluator.evaluateFromPayload(
+            suffixRoot,
             "item@HTML",
             sourceRuleSemantics = true,
         )
@@ -843,7 +846,7 @@ class CssRuleEvaluatorTest {
     }
 
     @Test
-    fun defaultSourceRuleWithoutValueSuffixStillExecutesItsSelector() {
+    fun defaultSourceRuleWithoutSuffixReadsTheTrimmedTokenAsARootAttribute() {
         val noSuffix = CssRuleEvaluator.evaluate(
             document,
             "@.book",
@@ -851,36 +854,41 @@ class CssRuleEvaluatorTest {
         )
         assertEquals(emptyList(), assertIs<EngineResult.Success<List<String>>>(noSuffix).value)
 
+        // With no @-separated selector stage, even malformed-looking text is
+        // passed to getResultLast() as a literal root attribute name.
         val malformed = CssRuleEvaluator.evaluate(
             document,
             "@.book[",
             sourceRuleSemantics = true,
         )
-        assertIs<EngineResult.Failure>(malformed)
+        assertEquals(emptyList(), assertIs<EngineResult.Success<List<String>>>(malformed).value)
     }
 
     @Test
-    fun defaultCssAllSuffixKeepsEmptyHtmlItem() {
+    fun defaultCssAllSuffixReturnsEmptyWhenAnIntermediateSelectorMisses() {
         val result = CssRuleEvaluator.evaluate(
             document,
             "div.missing@all",
             sourceRuleSemantics = true,
         )
         assertEquals(
-            listOf(""),
+            emptyList(),
             assertIs<EngineResult.Success<List<String>>>(result).value,
         )
     }
 
     @Test
-    fun defaultSourceRuleWithoutSuffixUsesWholeRuleAsAttributeAfterSelecting() {
-        val source = SourceDocument(
-            url = "https://reader.example/attributes",
-            body = "<a href=\"/root\"></a><href href=\"/tag-value\"></href>",
+    fun defaultSourceRuleWithoutSuffixReadsTheRootAttribute() {
+        val root = Jsoup.parseBodyFragment(
+            """<div href="/root"><href href="/tag-value"></href></div>""",
+        ).selectFirst("div")!!
+        val result = CssRuleEvaluator.evaluateFromPayload(
+            root,
+            "href",
+            sourceRuleSemantics = true,
         )
-        val result = CssRuleEvaluator.evaluate(source, "href", sourceRuleSemantics = true)
         assertEquals(
-            listOf("/tag-value"),
+            listOf("/root"),
             assertIs<EngineResult.Success<List<String>>>(result).value,
         )
     }
@@ -901,14 +909,17 @@ class CssRuleEvaluatorTest {
     }
 
     @Test
-    fun leadingAttributeLikeMarkerIsTrimmedBeforeDefaultSelectorEvaluation() {
-        val source = SourceDocument(
-            url = "https://reader.example/attributes",
-            body = "<a href=\"/root\"></a><href href=\"/tag-value\"></href>",
+    fun leadingAttributeLikeMarkerIsTrimmedBeforeRootAttributeEvaluation() {
+        val root = Jsoup.parseBodyFragment(
+            """<div href="/root"><href href="/tag-value"></href></div>""",
+        ).selectFirst("div")!!
+        val result = CssRuleEvaluator.evaluateFromPayload(
+            root,
+            "@href",
+            sourceRuleSemantics = true,
         )
-        val result = CssRuleEvaluator.evaluate(source, "@href", sourceRuleSemantics = true)
         assertEquals(
-            listOf("/tag-value"),
+            listOf("/root"),
             assertIs<EngineResult.Success<List<String>>>(result).value,
         )
     }

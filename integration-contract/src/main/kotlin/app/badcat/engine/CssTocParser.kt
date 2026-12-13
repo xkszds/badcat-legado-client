@@ -220,7 +220,7 @@ class CssTocParser {
             } else {
                 val chapterUrl = rawUrl?.takeIf(String::isNotBlank) ?: fallbackChapterUrl
                 runCatching { WebUrlResolver.resolve(response.finalUrl, chapterUrl) }.getOrElse {
-                    return unsupported(source, "chapterUrl must resolve to a credential-free HTTP(S) URL")
+                    return unsupported(source, "chapterUrl must resolve using the pinned Legado URL rules")
                 }
             }
             chapters += BookChapter(
@@ -305,7 +305,7 @@ class CssTocParser {
             }
             if (raw.isBlank()) emptyList() else listOf(
                 runCatching { WebUrlResolver.resolve(response.finalUrl, raw) }.getOrElse {
-                    return unsupported(source, "nextTocUrl must resolve to a credential-free HTTP(S) URL")
+                    return unsupported(source, "nextTocUrl must resolve using the pinned Legado URL rules")
                 },
             ).filter { it != response.finalUrl }
         }
@@ -414,7 +414,7 @@ class CssTocParser {
             } else {
                 val chapterUrl = rawUrl?.takeIf(String::isNotBlank) ?: fallbackChapterUrl
                 runCatching { WebUrlResolver.resolve(response.finalUrl, chapterUrl) }.getOrElse {
-                    return unsupported(source, "chapterUrl must resolve to a credential-free HTTP(S) URL")
+                    return unsupported(source, "chapterUrl must resolve using the pinned Legado URL rules")
                 }
             }
             chapters += BookChapter(
@@ -460,7 +460,7 @@ class CssTocParser {
             }
             for (value in values.filter(String::isNotBlank)) {
                 val url = runCatching { WebUrlResolver.resolve(response.finalUrl, value) }.getOrElse {
-                    return unsupported(source, "nextTocUrl must resolve to a credential-free HTTP(S) URL")
+                    return unsupported(source, "nextTocUrl must resolve using the pinned Legado URL rules")
                 }
                 if (url != response.finalUrl && url !in nextUrls) nextUrls += url
             }
