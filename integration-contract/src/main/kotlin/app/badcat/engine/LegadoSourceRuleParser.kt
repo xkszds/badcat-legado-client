@@ -267,10 +267,19 @@ object LegadoSourceRuleParser {
         }
 
         val suffixParts = rule.split("##", limit = 4)
-        val regexStage = suffixParts.firstOrNull().orEmpty()
-        if (mode != LegadoRuleMode.JS && mode != LegadoRuleMode.REGEX &&
-            capturePattern.matcher(regexStage).find()
-        ) {
+        // Upstream splitRegex() scans each literal segment before its own first
+        // ## suffix. Capture references inside @get/{{ }} tokens are not scanned,
+        // while a literal capture after an earlier dynamic token can still switch
+        // the SourceRule mode to Regex.
+        val hasLiteralCapture = parts.any { part ->
+            when (part.kind) {
+                LegadoRulePartKind.CAPTURE_GROUP -> true
+                LegadoRulePartKind.LITERAL ->
+                    capturePattern.matcher(part.value.substringBefore("##")).find()
+                else -> false
+            }
+        }
+        if (mode != LegadoRuleMode.JS && mode != LegadoRuleMode.REGEX && hasLiteralCapture) {
             mode = LegadoRuleMode.REGEX
         }
         val expression = suffixParts.firstOrNull().orEmpty().trim()
