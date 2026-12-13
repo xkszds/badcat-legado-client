@@ -324,10 +324,15 @@ class OkHttpSourceRequestClient(
         encodeBodyAsHex: Boolean,
     ): SourceHttpResponse = suspendCancellableCoroutine { continuation ->
         val activeCall = java.util.concurrent.atomic.AtomicReference<okhttp3.Call?>()
+        // Keep the response reachable while its (possibly transparently decompressed)
+        // body is being read. Cancelling only the Call is not sufficient on every
+        // OkHttp body/decompressor path; closing the active response also unblocks it.
+        val activeResponse = java.util.concurrent.atomic.AtomicReference<Response?>()
         var retriesRemaining = retryCount.coerceAtLeast(0)
 
         continuation.invokeOnCancellation {
             activeCall.get()?.cancel()
+            activeResponse.getAndSet(null)?.close()
         }
 
         fun enqueueAttempt() {
@@ -354,12 +359,20 @@ class OkHttpSourceRequestClient(
                         enqueueAttempt()
                         return
                     }
+                    activeResponse.set(response)
+                    if (!continuation.isActive) {
+                        activeResponse.compareAndSet(response, null)
+                        response.close()
+                        return
+                    }
                     try {
                         val parsed = response.use {
                             readResponse(it, encodeBodyAsHex, request.url.toString())
                         }
+                        activeResponse.compareAndSet(response, null)
                         if (continuation.isActive) continuation.resume(parsed)
                     } catch (failure: Exception) {
+                        activeResponse.compareAndSet(response, null)
                         if (continuation.isActive) continuation.resumeWithException(failure)
                     }
                 }

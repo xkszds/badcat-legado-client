@@ -16,6 +16,11 @@
 
 **作用：** 以固定 Legado 上游为基准，识别缺失语义、建立可复现测试、区分应用缺陷与站点/网络故障，并避免重复实现或误报通过。
 
+## 1116 — Close active response during cancellable decompression read (validation pending)
+
+- `awaitResponseWithRetry` now retains the active `Response` while consuming its body. Cancellation cancels the OkHttp `Call` and explicitly closes the active response, with a second active-state check covering the race where cancellation occurs as `onResponse` begins.
+- Reuses the existing `cancellationDuringTransparentGzipReadClosesDecompressorAndResponseBody` regression. This is a source-only repair; no Gradle/test/CI run has verified it. The authenticated HTTP proxy CONNECT failure and four XPath collection failures remain open.
+
 ## 1115 — Run #459 Stage 1 failure triage (validation pending)
 
 - Run #459 remains evidence for the older source HEAD `409481a2c14f3b67c0e888236f74a56bf6f2a5a4` (1145 contract tests, 58 failures); no Stage 1 run has validated current main.

@@ -20,7 +20,7 @@
 - 唯一开发分支：`main`。
 - main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取；不在长期清单里硬编码 SHA，避免清单提交后立刻过期。
 - 固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。不得静默升级。
-- 第三类最新登记：1115；登记范围 0601–1115，共 515 条，剩余 0 条。
+- 第三类最新登记：1116；登记范围 0601–1116，共 516 条，剩余 0 条。
 - 最新 Stage 1 证据仍是旧基线 Run #459（Actions ID `49134636492`）：它在源码 HEAD `409481a2c14f3b67c0e888236f74a56bf6f2a5a4` 执行 `:integration-contract:test`，1145 项中 58 项失败；Kotlin 编译通过，后续 Rhino artifact、Room KSP、完整 App JVM 单测和 Android instrumentation 均 skipped。报告 artifact `badcat-legado-stage1-test-evidence`（ID `16684743009`）。其后 main 已提交 1115 轮失败归类、上游语义更正及诊断源码，但**没有在当前 main 重跑 Stage 1**；不得把旧 Run #459 当成当前 HEAD 结果或宣称 58 项已通过。Run #457/#458 是更早父 HEAD 的编译失败记录。
 - 1105–1113 的历史修复与审计仍以总清单及第三类索引为准；Run #456 是旧 HEAD 的历史失败报告，不代表当前 HEAD 测试结论。
 - 当前源码恢复状态（2026-12-13）：Run #345 曾暴露 `LegadoRuleExpressionDispatcher.kt` 重复 helper/分支边界编译问题；提交 7aa3201 清理重复声明，3fd67f2 修正 DEFAULT/XPATH/JSON 分支代码块边界。均为 source-only 修复，尚无后续编译验证，不能称编译通过。
@@ -39,6 +39,7 @@
 这六个是**开发阶段**，不是测试的“两层”。测试第一层包含自写功能/契约测试、固定版本 Rhino 依赖校验、受限 Rhino 宿主测试和第三类单元测试；第一层整体完成后，才进入第二层八大类完整验收。第二层仍受单独授权约束。
 
 ## 当前实施状态
+- **1116（Gzip 取消时主动关闭在读响应）：** `awaitResponseWithRetry` 除取消 OkHttp Call 外，额外持有正在读取的 `Response`，取消时主动关闭响应体，并处理响应回调与取消之间的竞态；复用既有 `cancellationDuringTransparentGzipReadClosesDecompressorAndResponseBody` 回归。仅源码修复，未运行 Gradle/测试/CI；不代表取消问题已验证通过。
 - **1115（Run #459 第一层失败归类与上游语义复核）：** 对照固定上游后，修正 CSS malformed selector 的异常边界、SourceRule CSS marker 的保留/消费位置、空 forced-CSS marker；更正一批错误的测试预期（组合分支原始空白、外层模式只解析一次、Regex sticky mode、collection getElements 不执行 makeUp/replacement、type hex 响应无 headers 等），修正 BookInfo JSON init 的 scalar 读取，并为 XPath 失败断言加入错误消息诊断。Run #459 的 4 项 XPath native collection 失败仍未定位；HTTP proxy CONNECT 与 gzip cancellation 两项失败仍待复核。所有新增源码/测试均未在当前 main 运行，不能视为通过。
 - **1114（Stage 1 compile blockers）：** CSS `runCatching` 提前返回改为 `EngineResult.Success(emptyList())`，统一 lambda 返回类型；`LegadoUrlResolver` 删除与 pinned upstream `StringJsonDeserializer` 冲突的窄化重复 helper，保留 primitive `asString`、object/array 紧凑 JSON、null 语义。扩展 UrlOption 回归测试，覆盖 Boolean primitive 字符串化。未运行 Gradle/CI；Run #457/#458 发生于修复前 HEAD。
 - **1113（HTTP redirect Cookie / authenticated proxy CONNECT / gzip cancellation 静态复核）：** 按固定上游复核当前 main 的 network interceptor：每跳 redirect response 的 Set-Cookie 会在 follow-up 前保存，后续 exchange 按 URL 域重新加载 Cookie；HTTP proxy 407 认证由 `consecutiveProxyChallengeCount()` 限制；response body 在可取消 call 内完整读取并通过 `use` 关闭 decompressor/stream。对应回归源码已存在：`redirectResponseCookieIsSavedBeforeFollowingSameDomainRedirect`、`authenticatedHttpProxySendsBasicCredentialsOnHttpsConnectOnly`、`cancellationDuringTransparentGzipReadClosesDecompressorAndResponseBody`。未发现新的生产代码差异；测试仍未运行，不能视为通过。同步纠正 PoC-3 服务合同图中已过时的 `followSslRedirects(false)` 说明：当前 main 与上游一样默认开启 SSL redirect，并与 `followRedirects` 同步切换。
