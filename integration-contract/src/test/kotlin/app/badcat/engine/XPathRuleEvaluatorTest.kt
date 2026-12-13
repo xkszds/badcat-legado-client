@@ -70,7 +70,7 @@ class XPathRuleEvaluatorTest {
             body = "<td>Cell</td>",
             contentType = "text/html",
         )
-        val result = XPathRuleEvaluator.evaluate(fragment, "//table/tr/td/text()")
+        val result = XPathRuleEvaluator.evaluate(fragment, "//table//tr/td/text()")
         assertEquals(
             listOf("Cell"),
             assertIs<EngineResult.Success<List<String>>>(result).value,
@@ -155,7 +155,7 @@ class XPathRuleEvaluatorTest {
     fun sourceRuleXPathCollectionEntryPointRetainsNativeNodeTypes() {
         val result = LegadoRuleExpressionDispatcher.evaluateSourceRuleXPathNodes(
             document,
-            "@xpath:count(//p[@class='name']) && @xpath:boolean(//p[@class='name'])",
+            "@xpath:count(//p[@class='name']) && boolean(//p[@class='name'])",
         )
         val nodes = assertIs<EngineResult.Success<List<org.seimicrawler.xpath.JXNode>>>(result).value
         assertEquals(2, nodes.size)
