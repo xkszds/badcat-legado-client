@@ -90,17 +90,10 @@ object LegadoEmbeddedUrlTemplate {
                 )
             }
 
-            // Some imported sources embed a default-mode selector inside {{...}}.
-            // A leading @. / @tag. / @class. is Legado's selector marker, not valid
-            // JavaScript. Route that narrow, unambiguous form through AnalyzeRule
-            // instead of sending it to Rhino (which throws EvaluatorException).
+            // Parser-owned embedded rules may dispatch leading @ expressions to
+            // AnalyzeRule. AnalyzeUrl is different: its pinned replaceKeyPageJs()
+            // sends every {{...}} expression directly to evalJS(), including @ forms.
             val trimmedExpression = expression.trimStart()
-            // Legado's {{...}} template rule dispatches every leading-@ form
-            // (including @. selectors, @css/@xpath/@json and @@) to AnalyzeRule.
-            // Only explicit executable @js: and regex modes stay out of this path.
-            // Testing the untrimmed string here used to miss valid sources whose
-            // template put a newline/space immediately after "{{", then Rhino tried
-            // to compile "@.w_txt ..." as JavaScript.
             val isDefaultSelector = !analyzeUrlMode &&
                 trimmedExpression.startsWith("@") &&
                 !trimmedExpression.startsWith("@js:", ignoreCase = true) &&
