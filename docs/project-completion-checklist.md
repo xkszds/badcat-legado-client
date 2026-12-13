@@ -3648,3 +3648,11 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 ## 2026-12-13 第二阶段 leading-@ trim 语义复核（1086）
 
 固定上游 `RuleAnalyzer.trim()` 在普通规则模式下会跳过开头全部 `@` 与 ASCII 空白。因此 `@href` 会被规范化为 selector `href`，而不是读取当前 root 的 `href` 属性；此前新增的 root-attribute shortcut 与上游不符。现从 `CssRuleEvaluator.normalizeLegacyRootMarker()` 与 `resolveStaticSourceRuleLeaf()` 移除该 shortcut，恢复 leading-@ trim。CSS / dispatcher 回归改为使用 `<a href="/root"></a><href href="/tag-value"></href>`，断言 `@href` 选择 `href` 元素并读取 `/tag-value`；显式元素属性读取仍通过 `li@data-volume`。生产 `b2b0eb40455ab79fbc623f1bf2e8ea47c8c219e7`；测试 `208a69be1bb8e5f05162b6900fd8e68353aac192`、`ab54008998a97a4d04867ae213d8f8e6e86dbabf`。未运行 Gradle/测试/CI。
+
+ 
+## 2026-12-13 — AnalyzeUrl preprocessing/context parity (1087)
+
+- Matched pinned upstream AnalyzeUrl ordering: URL @js / <js> first, then {{...}} only when both delimiters exist, then page tokens, URL-option JS, and final baseUrl update. Embedded-template results are not rescanned; incomplete markers stay literal.
+- Preserved original mUrl for login-header site selection, while using the post-resolution/post-URL-option baseUrl for relative mUrl fallback and subsequent bodyJs. When a destination has no HTTP base, the normalized source baseUrl remains available.
+- Blank rule URLs resolve against the configured baseUrl; page values are not globally range-checked when the rule contains no page token.
+- Added focused regression test sources. No Gradle/CI tests have been run; first-layer authorization remains reserved until the remaining second-phase upstream audit is complete.
