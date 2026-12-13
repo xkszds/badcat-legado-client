@@ -139,7 +139,7 @@ class SourceRequestFactoryTest {
         val resolved = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
             LegadoUrlResolver.resolve(
                 "https://reader.example/",
-                "https://reader.example/cover.jpg, {'js':'return \\"https://cdn.other.test/cover.jpg\\"'}",
+                """https://reader.example/cover.jpg, {'js':'return "https://cdn.other.test/cover.jpg"'}""",
             ),
         ).value.copy(
             url = "https://cdn.other.test/cover.jpg",
@@ -336,13 +336,14 @@ class SourceRequestFactoryTest {
 
     @Test
     fun dataUriFastPathAcceptsWhitespaceTypeBecauseOnlyNullDisablesTypeMode() {
-        val request = assertIs<EngineResult.Success<SourceHttpRequest>>(
-            SourceRequestFactory.create(
-                source(),
-                "data:application/octet-stream;base64,YQ==",
-                method = "HEAD",
-                type = "   ",
+        val resolved = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
+            LegadoUrlResolver.resolve(
+                source().baseUrl,
+                """data:application/octet-stream;base64,YQ==, {"method":"HEAD","type":"   "}""",
             ),
+        ).value
+        val request = assertIs<EngineResult.Success<SourceHttpRequest>>(
+            SourceRequestFactory.create(source(), resolved),
         ).value
         assertEquals("GET", request.method)
         assertEquals("   ", request.type)
@@ -351,15 +352,20 @@ class SourceRequestFactoryTest {
     @Test
     fun dataUriFastPathPreservesAnalyzeUrlNormalizedMethod() {
         val value = "data:application/octet-stream;base64,YQ?Yg=="
-        val get = assertIs<EngineResult.Success<SourceHttpRequest>>(
-            SourceRequestFactory.create(source(), value, method = "GET", type = "hex"),
-        ).value
-        val post = assertIs<EngineResult.Success<SourceHttpRequest>>(
-            SourceRequestFactory.create(source(), value, method = "POST", type = "hex"),
-        ).value
-        val head = assertIs<EngineResult.Success<SourceHttpRequest>>(
-            SourceRequestFactory.create(source(), value, method = "HEAD", type = "hex"),
-        ).value
+        fun request(method: String): SourceHttpRequest {
+            val resolved = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
+                LegadoUrlResolver.resolve(
+                    source().baseUrl,
+                    """$value, {"method":"$method","type":"hex"}""",
+                ),
+            ).value
+            return assertIs<EngineResult.Success<SourceHttpRequest>>(
+                SourceRequestFactory.create(source(), resolved),
+            ).value
+        }
+        val get = request("GET")
+        val post = request("POST")
+        val head = request("HEAD")
         assertEquals("GET", get.method)
         assertEquals("POST", post.method)
         assertEquals("GET", head.method)
