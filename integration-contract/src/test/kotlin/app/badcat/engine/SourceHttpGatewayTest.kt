@@ -264,6 +264,21 @@ class SourceHttpGatewayTest {
     }
 
     @Test
+    fun protocolRelativeOriginalUrlUsesNormalizedSourceBaseForLoginHeaderEligibility() {
+        val client = RecordingClient()
+        val result = kotlinx.coroutines.runBlocking {
+            SourceHttpGateway(client).execute(
+                source().copy(id = "https://reader.example/source"),
+                "//cdn.other.test/cover.jpg",
+            )
+        }
+        assertIs<EngineResult.Success<SourceHttpResponse>>(result)
+        val request = requireNotNull(client.captured)
+        assertEquals("https://cdn.other.test/cover.jpg", request.url)
+        assertEquals(true, request.loginHeaderEligible)
+    }
+
+    @Test
     fun doesNotReevaluateOrRejectScriptMarkersCreatedByAnAnalyzeUrlTemplate() {
         val client = RecordingClient()
         val evaluator = LegadoEmbeddedScriptEvaluator { _, _, _ ->
