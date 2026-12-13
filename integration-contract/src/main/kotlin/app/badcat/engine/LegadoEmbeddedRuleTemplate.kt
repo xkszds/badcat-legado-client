@@ -77,6 +77,7 @@ object LegadoEmbeddedRuleTemplate {
         // This evaluator overload is used at the AnalyzeUrl gateway boundary.
         // Parser-owned JSONPath templates are expanded by the source+runtime overload.
         resolveJsonPathUrlTemplates: Boolean = false,
+        analyzeUrlMode: Boolean = false,
     ): EngineResult<String> {
         if (template.length > MAX_TEMPLATE_CHARS) {
             return EngineResult.Failure(
@@ -85,6 +86,7 @@ object LegadoEmbeddedRuleTemplate {
             )
         }
         var expandedTemplate = template
+        if (!analyzeUrlMode) {
         val putMatches = findPutTokens(expandedTemplate)
         if (putMatches.size > MAX_VARIABLE_OPERATIONS) {
             return EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "Too many @put operations in one rule")
@@ -137,6 +139,7 @@ object LegadoEmbeddedRuleTemplate {
             }
             expandedTemplate = expandedTemplate.replaceRange(match.range, value)
         }
+        }
         val contextualEvaluator = object : LegadoEmbeddedScriptEvaluator {
             override suspend fun evaluate(script: String, key: String, page: Int): EngineResult<Any?> =
                 evaluator.evaluateWithResult(script, key, page, result)
@@ -173,6 +176,7 @@ object LegadoEmbeddedRuleTemplate {
             key = key,
             evaluator = contextualEvaluator,
             page = page,
+            analyzeUrlMode = analyzeUrlMode,
         )
     }
 
