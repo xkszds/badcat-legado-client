@@ -213,7 +213,7 @@ object RuleExpressionTokenizer {
 
         while (index < expression.length) {
             val char = expression[index++]
-            if (char != '\\\\') {
+            if (char != '\\') {
                 if (char == '\'' && !inDoubleQuote) inSingleQuote = !inSingleQuote
                 else if (char == '"' && !inSingleQuote) inDoubleQuote = !inDoubleQuote
                 if (inSingleQuote || inDoubleQuote) continue
