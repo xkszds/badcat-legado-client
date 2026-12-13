@@ -16,6 +16,11 @@
 
 **作用：** 以固定 Legado 上游为基准，识别缺失语义、建立可复现测试、区分应用缺陷与站点/网络故障，并避免重复实现或误报通过。
 
+## 1119 — HTTPS CONNECT preemptive proxy authentication fixture (validation pending)
+
+- OkHttp's proxy authenticator contract invokes proxyAuthenticator with a synthetic 407 challenge (`Proxy-Authenticate: OkHttp-Preemptive`) before HTTPS CONNECT. The current local authenticator attaches Basic credentials to the first CONNECT; this is preemptive authentication, not a reactive second-request flow.
+- The 1118 fixture still returned 407 to the first CONNECT and expected a second authenticated CONNECT. That contradicted the OkHttp contract. The regression now asserts Basic credentials on the first CONNECT, responds `200 Connection Established`, and deliberately closes before TLS completes so the test can assert the CONNECT request without a live origin.
+- Test-fixture-only correction; no production change and no Gradle/test/CI run. Proxy behavior remains unverified until current-main validation.
 ## 1118 — HTTPS CONNECT proxy-auth fixture correction (validation pending)
 
 - The pinned upstream HttpHelper and local proxyAuthenticator implement the same one-challenge 407 retry rule; no production mismatch is confirmed.
