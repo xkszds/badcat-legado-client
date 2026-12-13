@@ -412,15 +412,15 @@ class LegadoUrlResolverTest {
     }
 
     @Test
-    fun rejectsIncompleteInterpolationMarkersInsteadOfSendingThemLiterally() {
+    fun leavesIncompleteInterpolationMarkersLiteralLikePinnedAnalyzeUrl() {
         listOf(
-            "{{key/search",
-            "search/{{key",
-        ).forEach { rule ->
-            val failure = assertIs<EngineResult.Failure>(
+            "{{key/search" to "https://example.com/{{key/search",
+            "search/{{key" to "https://example.com/search/{{key",
+        ).forEach { (rule, expectedUrl) ->
+            val resolved = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
                 LegadoUrlResolver.resolve("https://example.com/", rule),
-            )
-            assertEquals(EngineErrorCode.UNSUPPORTED_RULE, failure.code)
+            ).value
+            assertEquals(expectedUrl, resolved.url)
         }
     }
 
@@ -953,7 +953,6 @@ class LegadoUrlResolverTest {
         listOf(
             """{"method":"POST","serverID":42.5}""",
             """{"method":"POST","serverID":"42.5"}""",
-            """{"method":"POST","serverID":9223372036854775808}""",
             """{"method":"POST","webViewDelayTime":1.5}""",
         ).forEach { options ->
             val resolved = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
@@ -962,6 +961,15 @@ class LegadoUrlResolverTest {
             assertEquals("GET", resolved.method, options)
             assertEquals(null, resolved.serverId, options)
         }
+
+        val overflow = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
+            LegadoUrlResolver.resolve(
+                "https://example.com/",
+                """/search, {"method":"POST","serverID":9223372036854775808}""",
+            ),
+        ).value
+        assertEquals("POST", overflow.method)
+        assertEquals(Long.MAX_VALUE, overflow.serverId)
     }
 
     @Test
