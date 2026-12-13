@@ -18,7 +18,7 @@
 
 ## 历史记录
 
-- **1058（AnalyzeUrl GET/HEAD query 与 fragment 分割顺序）：** 固定上游先取第一个 `?`，把其后全部文本（包括其后的 `#fragment`）交给 `analyzeQuery()`；OkHttp `encodedQuery()` 再将 query 安装在 fragment 前。`...?q=x#chapter` 会把 `#chapter` 编为 query 的 `%23chapter`；`...#chapter?q=x` 会把 query 移到 fragment 前；空 `?` 保留。本地此前先按 `#` 截断 query，现已按 first-`?` 语义修正，并新增三项回归源码。生产提交 `bd736576`；测试提交 `491928b6`。未运行 Gradle/测试/CI，不能视为验证通过。
+- **1058（AnalyzeUrl GET/HEAD query 与 fragment 分割顺序）：** 固定上游先取第一个 `?`，把其后全部文本（包括其后的 `#fragment`）交给 `analyzeQuery()`；OkHttp `encodedQuery()` 再将 query 安装在 fragment 前。`...?q=x#chapter` 会把 `#chapter` 编为 query 的 `%23chapter`；`...#chapter?q=x` 会把 query 移到 fragment 前；空 `?` 保留。本地此前先按 `#` 截断 query，现已按 first-`?` 语义修正，并新增三项回归源码。生产提交 `bd736576`；测试提交 `491928b6`，HEAD 覆盖扩展 `eb9870c3`。未运行 Gradle/测试/CI，不能视为验证通过。
 
 - **1057（AnalyzeUrl URL-option headers 数值反序列化分支）：** 固定上游 `UrlOption.headers` 为 `Any?`；直接 JSON object 经 Gson `ObjectTypeAdapter` 使用 `LONG_OR_DOUBLE`（如 `3.0` 保留为 Double，header 文本为 `3.0`），JSON-string headers 经 `getHeaderMap()` 重新解析为 `Map<String, Any>` 并命中 `MapDeserializerDoubleAsIntFix`（如 `3.0` 转 Long，header 文本为 `3`）。本地此前统一使用 Map adapter 数值投影，导致直接对象格式被改写。现按输入形态分流并新增回归源码。生产提交 `eab9e6af`；测试提交 `e2b98955`，fixture 修正 `cb1ab243`。未运行 Gradle/测试/CI，不能视为验证通过。
 
