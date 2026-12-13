@@ -1362,7 +1362,7 @@ class SourceHttpGatewayTest {
     }
 
     @Test
-    fun requestSetupFailuresEnterTheUpstreamLimiterBeforeConstruction() = kotlinx.coroutines.runBlocking {
+    fun requestSetupFailuresFollowTheUpstreamLimiterAdmissionRules() = kotlinx.coroutines.runBlocking {
         val calls = mutableListOf<String>()
         val limiter = SourceRequestRateLimiter { sourceKey, rate ->
             calls += "$sourceKey:$rate"
@@ -1400,6 +1400,12 @@ class SourceHttpGatewayTest {
             gateway.execute(
                 source().copy(concurrentRate = "2/100"),
                 """data:image/png;base64,AAECAw==, {"type":"image"}""",
+            ),
+        )
+        assertIs<EngineResult.Failure>(
+            gateway.execute(
+                source().copy(concurrentRate = "2/100"),
+                """/encoding, {"method":"POST","body":"q=value","charset":"not-a-real-charset"}""",
             ),
         )
 
