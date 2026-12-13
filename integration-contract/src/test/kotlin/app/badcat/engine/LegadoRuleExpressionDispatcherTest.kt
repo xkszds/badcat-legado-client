@@ -11,6 +11,7 @@ import org.jsoup.Jsoup
 import org.seimicrawler.xpath.JXDocument
 
 class LegadoRuleExpressionDispatcherTest {
+    // Authorized test-only Stage 1 validation rerun after upstream parity corrections.
 
     @Test
     fun resolvesExplicitLegadoSelectorPrefixesCaseInsensitively() {
