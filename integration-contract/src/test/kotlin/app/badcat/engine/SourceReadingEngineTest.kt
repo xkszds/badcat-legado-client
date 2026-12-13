@@ -173,7 +173,7 @@ class SourceReadingEngineTest {
                 "chapterName":"a@text",
                 "chapterUrl":"a@href"
             }""",
-            ruleContentJson = """{"content":"div#content"}""",
+            ruleContentJson = """{"content":"div#content@text"}""",
         )
         val requests = mutableListOf<String>()
         val client = object : SourceRequestClient {

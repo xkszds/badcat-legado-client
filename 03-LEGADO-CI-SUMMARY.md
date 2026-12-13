@@ -10,13 +10,21 @@
 
 ## 当前状态
 
-- 第三类登记至 **1139**
+- 第三类登记至 **1141**
 - 第一阶段已由专用 Stage 1 Run #32 attempt 2 正式验收：Actions ID `48662230003`；集成契约 524/524、Room JVM 15/15、Android Room Instrumentation 65/65，均 0 failures/errors/skipped。
-- 第二阶段静态差异审计与当前已知测试夹具修订登记至 1139；#464/#5971 因测试文件中两处 String list 断言类型错误而未进入测试执行；已纠正并重跑。最近一次完整测试仍为 #462 的 25/1153 项失败。
+- 第二阶段静态差异审计与当前已知测试夹具修订登记至 1141；当前 HEAD `45c63f94` 的 Stage 1 #465（`49174635124`）与 Android debug #5972（`49174635138`）均执行 1153 项测试，13 项失败；1138/1139 目标回归通过。1140 更正跨主机 redirect Cookie 预期，1141 修正 Gzip cancellation 测试调度；其他测试预期/夹具修正待 #466 验证。
 - 1055 的非预期自动工作流结果：Stage 1 Run #445（Actions ID `49053933174`）与 #451（`49053995665`）均在 integration contract tests 步骤失败；Android debug Run #5966（`49054101896`）在 contract unit tests 步骤失败，APK assemble 被跳过。均不是获授权验证，不能视为通过；没有手动启动/取消。后续提交必须使用 `[skip ci]`。
 - **未验证的编译风险：** Run #345（Actions ID `48975885014`）曾因 dispatcher 重复声明失败；7aa3201 清理重复 helper，3fd67f2 修正 DEFAULT/XPATH/JSON 分支代码块边界，但没有后续编译证据。
 - 1115 在 Run #459 的旧基线上完成失败分类、部分源码修正和测试预期更正；没有在当前 main 运行 Gradle/单元测试、没有 dispatch/cancel CI、没有修改 workflow、没有构建 APK、没有使用服务器。提交使用 `[skip ci]`；原版 APK 和原版数据保持只读。
 - 1053 的 SourceRule Regex 已按上游移除本地输入/表达式/阶段/匹配/捕获组/输出/时间上限；这恢复了上游可执行范围，也带来灾难性回溯、CPU 长时间占用和大结果集内存耗尽风险。通用非 SourceRule helper 与净化 URL matcher 仍保留独立限制。
+
+## 最新登记（1141）
+
+The Gzip cancellation regression now runs its request coroutine on `Dispatchers.IO`; previously the test blocked the `runBlocking` event loop while waiting for the request latch, so it never exercised cancellation. Test harness only; validation pending.
+
+## 最新登记（1140）
+
+Correct the 0991 cross-host redirect claim: OkHttp 5.4.0 drops both Authorization and explicit Cookie headers on a cross-host redirect; pinned AnalyzeUrl sets the source Cookie once before the initial call. The prior “Cookie retained” conclusion was incorrect; test expectation corrected. Validation pending.
 
 ## 最新登记（1139）
 

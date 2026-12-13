@@ -705,7 +705,7 @@ class OkHttpSourceRequestClientTest {
             }
         }
         try {
-            val pending = async {
+            val pending = async(kotlinx.coroutines.Dispatchers.IO) {
                 OkHttpSourceRequestClient().execute(
                     SourceHttpRequest(
                         sourceId = "cancel-transparent-gzip-fixture",
@@ -1519,7 +1519,7 @@ class OkHttpSourceRequestClientTest {
 
 
     @Test
-    fun crossHostRedirectDropsAuthorizationButRetainsExplicitSourceCookieHeader() = runBlocking {
+    fun crossHostRedirectDropsAuthorizationAndExplicitCookieHeader() = runBlocking {
         val proxyServer = ServerSocket(0)
         val requests = java.util.Collections.synchronizedList(mutableListOf<List<String>>())
         val serverThread = thread(isDaemon = true) {
@@ -1568,7 +1568,7 @@ class OkHttpSourceRequestClientTest {
             assertTrue(requests[0].any { it == "Authorization: Bearer source-token" })
             assertTrue(requests[0].any { it.equals("Cookie: manual=source", ignoreCase = true) })
             assertTrue(requests[1].none { it.startsWith("Authorization:", ignoreCase = true) })
-            assertTrue(requests[1].any { it.equals("Cookie: manual=source", ignoreCase = true) })
+            assertTrue(requests[1].none { it.startsWith("Cookie:", ignoreCase = true) })
         } finally {
             proxyServer.close()
             serverThread.join(2_000)

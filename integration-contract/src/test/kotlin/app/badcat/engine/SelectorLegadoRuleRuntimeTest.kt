@@ -118,7 +118,7 @@ class SelectorLegadoRuleRuntimeTest {
 
         val failedFallback = runtime.evaluate(
             SourceRuleStage.SEARCH,
-            """{"bookList":"div[unfinished||div.second@text"}""",
+            """{"bookList":"div[foo=]@text||div.second@text"}""",
             source,
             document,
         )
@@ -126,7 +126,7 @@ class SelectorLegadoRuleRuntimeTest {
 
         val emptyFallback = runtime.evaluate(
             SourceRuleStage.SEARCH,
-            """{"bookList":"div.missing||div.second"}""",
+            """{"bookList":"div.missing@text||div.second@text"}""",
             source,
             document,
         )
@@ -137,7 +137,7 @@ class SelectorLegadoRuleRuntimeTest {
 
         val union = runtime.evaluate(
             SourceRuleStage.SEARCH,
-            """{"bookList":"div[unfinished&&div.second@text"}""",
+            """{"bookList":"div[foo=]@text&&div.second@text"}""",
             source,
             document,
         )
@@ -297,7 +297,7 @@ class SelectorLegadoRuleRuntimeTest {
         val runtime = SelectorLegadoRuleRuntime(scriptRuntime = scriptRuntime)
         val result = runtime.evaluate(
             SourceRuleStage.SEARCH,
-            """{"bookList":"@put:{\"selector\":\".book\"}@get:{selector}"}""",
+            """{"bookList":"@put:{\"selector\":\".book\"}@get:{selector}@text"}""",
             source,
             SourceDocument(
                 url = "https://reader.example/search",
@@ -326,7 +326,7 @@ class SelectorLegadoRuleRuntimeTest {
             ): EngineResult<String> {
                 capturedScript = script
                 capturedBindings = bindings
-                return EngineResult.Success(".book")
+                return EngineResult.Success(".book@text")
             }
         }
         val runtime = SelectorLegadoRuleRuntime(scriptRuntime = scriptRuntime)

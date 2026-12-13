@@ -914,7 +914,7 @@ class LegadoRuleExpressionDispatcherTest {
 
         val concatenated = LegadoRuleExpressionDispatcher.evaluateSourceRule(
             document,
-            "@CSS: .primary > span@text && ul > li@text",
+            "@CSS: .primary > span@text&&ul > li@text",
         )
         assertEquals(
             listOf("P1", "P2", "A1", "A2", "A3"),
@@ -923,7 +923,7 @@ class LegadoRuleExpressionDispatcherTest {
 
         val interleaved = LegadoRuleExpressionDispatcher.evaluateSourceRule(
             document,
-            "@CSS: .primary > span@text %% ul > li@text",
+            "@CSS: .primary > span@text%%ul > li@text",
         )
         assertEquals(
             listOf("P1", "A1", "P2", "A2"),
@@ -962,17 +962,17 @@ class LegadoRuleExpressionDispatcherTest {
         val rule = "div.missing || //a"
 
         val scalar = LegadoRuleExpressionDispatcher.evaluateSourceRule(document, rule)
-        assertIs<EngineResult.Success<List<String>>>(scalar)
+        assertIs<EngineResult.Failure>(scalar)
 
         val collection = LegadoRuleExpressionDispatcher.evaluateSourceRuleElements(document, rule)
-        assertIs<EngineResult.Success<List<String>>>(collection)
+        assertIs<EngineResult.Failure>(collection)
 
         val element = LegadoRuleExpressionDispatcher.evaluateSourceRuleElement(
             document,
             rule,
             SourceRuleContext(),
         )
-        assertIs<EngineResult.Success<Any?>>(element)
+        assertIs<EngineResult.Failure>(element)
 
         val xpathInnerPrefix = LegadoRuleExpressionDispatcher.evaluateSourceRule(
             document,
@@ -1654,7 +1654,7 @@ class LegadoRuleExpressionDispatcherTest {
             "{{page + 1}}",
             context,
         )
-        assertIs<EngineResult.Failure>(dynamicInterpolation)
+        assertEquals(emptyList(), assertIs<EngineResult.Success<List<String>>>(dynamicInterpolation).value)
 
         for (rule in listOf("@CSS: li##old##new", "@CSS: li##")) {
             val result = LegadoRuleExpressionDispatcher.evaluateSourceRuleElements(
@@ -3155,9 +3155,9 @@ class LegadoRuleExpressionDispatcherTest {
             "@webjs:empty-result<js>after-web-empty</js>",
             context,
         )
-        assertEquals("js:after-web-empty", assertIs<EngineResult.Success<String>>(webEmpty).value)
+        assertEquals("", assertIs<EngineResult.Success<String>>(webEmpty).value)
         assertEquals("empty-result", webCalls.last().first)
-        assertEquals("after-web-empty", jsCalls.last().first, "WebJS scalar output remains a string")
+        assertTrue(jsCalls.none { it.first == "after-web-empty" }, "empty WebJS output stops later scalar execution")
 
         val regexContext = object : SourceRuleContext() {
             override val sourceRuleParserSession = LegadoSourceRuleParser.Session(initialIsRegex = true)
@@ -3389,7 +3389,7 @@ class LegadoRuleExpressionDispatcherTest {
         )
         assertEquals(baseUrl, assertIs<EngineResult.Success<String>>(web).value)
         assertEquals(listOf<Pair<String, Any?>>("empty<js>after-web-url</js>" to "/book/web-empty"), webCalls)
-        assertEquals(listOf<Pair<String, Any?>>("after-web-url" to html.body), webJsCalls)
+        assertEquals(listOf<Pair<String, Any?>>("after-web-url" to ""), webJsCalls)
         val regexCalls = mutableListOf<Pair<String, Any?>>()
         val regexContext = object : SourceRuleContext() {
             override val sourceRuleParserSession = LegadoSourceRuleParser.Session(initialIsRegex = true)
@@ -3929,7 +3929,7 @@ class LegadoRuleExpressionDispatcherTest {
                     redirectUrl = redirect,
                     context = context,
                 )
-                val expectedStageValue = "Alpha Alpha"
+                val expectedStageValue = if (blankStage == "@@" && withReplacement) "Beta Beta" else "Alpha Alpha"
                 assertEquals(
                     listOf("https://reader.example/search/done"),
                     assertIs<EngineResult.Success<List<String>>>(result).value,

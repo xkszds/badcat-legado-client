@@ -1,5 +1,13 @@
 # 第三类 Legado Runtime 总索引
 
+## 1141 — Run Gzip cancellation regression on an independent dispatcher
+
+- The Gzip cancellation test launched `async { client.execute(...) }` on the `runBlocking` event loop, then blocked that same thread in `CountDownLatch.await`; the request could not start, so the test timed out before exercising response cancellation. Launch the request on `Dispatchers.IO`; this changes only the test harness, not production cancellation behavior.
+
+## 1140 — Correct cross-host redirect Cookie expectation
+
+- Correct the earlier 0991 audit claim: pinned Legado `AnalyzeUrl` sets the source Cookie header before the initial OkHttp call; OkHttp 5.4.0 strips both Authorization and explicit Cookie headers on a cross-host redirect. The previous claim that the explicit Cookie survives was incorrect. Update the regression to assert no Cookie header on the redirected host; no production change.
+
 ## 1139 — Reject dynamic SourceRule in static resolver
 
 - `resolveSourceRule()` previously passed only the already-stripped rule expression to the static leaf resolver, losing `putValues`, dynamic parts and replacement-suffix metadata. It could therefore accept `@put`, `@get`, embedded JS and replacement rules while silently misrouting them as static selectors. Check `isStaticSourceRule(parsed)` before resolving. The full context-aware AnalyzeRule path remains responsible for dynamic execution.
@@ -403,7 +411,7 @@
 - **0994（AnalyzeUrl text response charset fallback）：** 固定上游 `ResponseBody.text()` 顺序为 UTF-8 BOM→HTTP Content-Type charset→精确小写 `<head>`/`</head>` byte pair→大小写不敏感 head regex→ICU4J→UTF-8；`http-equiv` meta charset 原样交给 `Charset.forName`，不 trim/截断。Android 默认 Gateway 注入固定版本 ICU4J `CharsetDetector`；`LegadoResponseTextDecoderTest` 11项，未执行。`bodyBytes` 保留 OkHttp 解压后的 entity bytes；透明压缩门禁由0995/0996单独审计。
 - **0993（final HTTP response status/metadata）：** HTTP 4xx/5xx 在 retry 额度耗尽后仍返回 Response data，不转换为 transport failure；保留最终 status/message/URL、重复 headers、body 与 bytes。新增404回归测试，transport 47项，未执行；无生产差异。
 - **0992（redirect response metadata / multi Set-Cookie）：** 每个带 marker 的 exchange 保存全部 `Cookie.parseAll` 结果；两个 Set-Cookie 字段在同域 redirect follow-up 均被携带。最终响应保留 status/final URL/repeated headers/body bytes。新增测试扩展，transport 46项，未执行；无生产差异。上游 registrable-domain name/value CookieStore 会忽略 path/Secure 隔离。
-- **0991（redirect follow-up）：** OkHttp 5.4.0 与固定上游一致；POST 301/302/303→GET/drop body，307/308 保留 method/body，跨 host Authorization 剥离、显式 Cookie 继续合并，HTTPS→HTTP 允许。新增302/307 回归测试，transport 46项，未执行；无生产差异。
+- **0991（redirect follow-up；由 1140 更正）：** POST 301/302/303→GET/drop body，307/308 保留 method/body，HTTPS→HTTP 允许；跨 host 会剥离 Authorization 与显式 Cookie。旧记录中“显式 Cookie 继续合并”的判断错误，现按 OkHttp 5.4.0 与固定上游 AnalyzeUrl 的一次性 setCookie 调用修正测试预期。
 - **0990（CookieStore redirect lifecycle）：** 对齐 source-key/explicit/URL-domain Cookie merge 顺序、redirect 每 exchange 加载与保存、CookieJar marker、persistent/session 和4096限制；新增同域302 Set-Cookie follow-up 测试，OkHttp transport 45项，未执行；无生产差异。
 - **0989（AnalyzeUrl status retry）：** retry status 检查提前到 ResponseBody 消费之前；retryable 4xx/5xx 先 close unread response 再重发，IO failure 不进入 status retry。新增截断 503 body 回归测试，OkHttp transport 44项，未执行。type/hex、XML prolog/bodyJs 优先级由现有测试覆盖。
 - **0988（AnalyzeUrl/BaseSource header 与 URL-option coercion）：** URL-option headers 的 nested object/array 按 Gson `LinkedTreeMap`/`List` `toString()` 字符串化；malformed options/header root 按上游忽略，retry 非 numeric 回退0，invalid Long-typed option 使整个 UrlOption 失效，string typed fields 接受 primitive/object/array 的 Gson StringJsonDeserializer 文本。BaseSource headers 按 `StringJsonDeserializer` 对 scalar/object/array 转换，malformed JSON 忽略、null value 失败。`LegadoUrlResolverTest` 41项、`SourceRequestFactoryTest` 34项，未执行。
