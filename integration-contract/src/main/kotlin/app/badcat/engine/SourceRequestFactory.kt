@@ -50,6 +50,7 @@ object SourceRequestFactory {
         type = resolved.type,
         dnsIp = resolved.dnsIp,
         loginHeaderCheckUrl = resolved.loginHeaderCheckUrl ?: resolved.url,
+        baseUrlForLoginCheck = resolved.baseUrl,
     )
 
     private fun createRequest(
@@ -68,6 +69,7 @@ object SourceRequestFactory {
         dnsIp: String? = null,
         headerMapOverride: Boolean = false,
         loginHeaderCheckUrl: String? = null,
+        baseUrlForLoginCheck: String? = null,
     ): EngineResult<SourceHttpRequest> {
         if (source.id.isBlank() || url.isBlank()) {
             return EngineResult.Failure(
@@ -247,7 +249,7 @@ object SourceRequestFactory {
                 loginHeaderEligible = if (headerMapOverride) false else isLoginHeaderSite(
                     sourceKey = source.id,
                     requestUrl = loginHeaderCheckUrl ?: url,
-                    baseUrl = source.baseUrl,
+                    baseUrl = baseUrlForLoginCheck ?: source.baseUrl,
                 ),
                 baseHeaders = baseHeaders,
                 urlOptionHeaders = urlOptionHeaders,
