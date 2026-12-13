@@ -49,10 +49,15 @@ class LegadoBase64DataUriTest {
     }
 
     @Test
-    fun isBase64MatchesUpstreamMarkerPresenceRatherThanValidatingPayload() {
+    fun isBase64UsesWholeStringMatchWithoutValidatingPayloadBytes() {
         assertEquals(
             true,
             LegadoBase64DataUri.isBase64("data:application/octet-stream;base64,not!valid"),
+        )
+        // Pinned AppPattern.dataUriRegex.matches() rejects a suffix after a newline.
+        assertEquals(
+            false,
+            LegadoBase64DataUri.isBase64("data:application/octet-stream;base64,YQ==\\nYg=="),
         )
     }
     @Test
