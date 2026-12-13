@@ -90,6 +90,7 @@ object LegadoRuleExpressionDispatcher {
         return evaluateCombined(
             selectorRule,
             allowLeadingColonRegex = false,
+            singlePass = root.mode == LegadoRuleMode.DEFAULT,
             codeMode = root.mode == LegadoRuleMode.JSON,
         ) { branch ->
             evaluateStaticSourceRuleScalarBranch(
@@ -302,6 +303,7 @@ object LegadoRuleExpressionDispatcher {
                             when (val selected = evaluateCombined(
                                 selectorRule,
                                 allowLeadingColonRegex = false,
+                                singlePass = prepared.mode == LegadoRuleMode.DEFAULT,
                                 codeMode = prepared.mode == LegadoRuleMode.JSON,
                             ) { branch ->
                                 evaluateStaticSourceRuleScalarBranch(
@@ -464,6 +466,7 @@ object LegadoRuleExpressionDispatcher {
                         when (val selected = evaluateCombined(
                             selectorRule,
                             allowLeadingColonRegex = false,
+                            singlePass = true,
                         ) { branch ->
                             evaluateSourceRuleScalarBranch(
                                 stageDocument,
@@ -903,6 +906,7 @@ object LegadoRuleExpressionDispatcher {
                 evaluateCombined(
                     selectorRule,
                     allowLeadingColonRegex = false,
+                    singlePass = root.mode == LegadoRuleMode.DEFAULT,
                     codeMode = root.mode == LegadoRuleMode.JSON,
                 ) { branch ->
                     when (val resolved = resolveStaticSourceRuleLeaf(
@@ -1241,15 +1245,26 @@ object LegadoRuleExpressionDispatcher {
         expression: String,
         allowLeadingColonRegex: Boolean = true,
         codeMode: Boolean = false,
+        singlePass: Boolean = false,
         evaluateBranch: (String) -> EngineResult<List<String>>,
     ): EngineResult<List<String>> = try {
-        RuleCombinationEvaluator.evaluateNestedResult(
-            expression = expression,
-            allowLeadingColonRegex = allowLeadingColonRegex,
-            codeMode = codeMode,
-            failOnOrBranchError = true,
-            evaluateRule = evaluateBranch,
-        )
+        if (singlePass) {
+            RuleCombinationEvaluator.evaluateSplitResult(
+                expression = expression,
+                allowLeadingColonRegex = allowLeadingColonRegex,
+                codeMode = codeMode,
+                failOnOrBranchError = true,
+                evaluateRule = evaluateBranch,
+            )
+        } else {
+            RuleCombinationEvaluator.evaluateNestedResult(
+                expression = expression,
+                allowLeadingColonRegex = allowLeadingColonRegex,
+                codeMode = codeMode,
+                failOnOrBranchError = true,
+                evaluateRule = evaluateBranch,
+            )
+        }
     } catch (error: Exception) {
         EngineResult.Failure(
             EngineErrorCode.UNSUPPORTED_RULE,
