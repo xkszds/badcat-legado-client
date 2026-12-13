@@ -204,6 +204,10 @@ class SourceHttpGateway(
                 return EngineResult.Success(response.copy(body = transformed, callTime = callTime))
             }
         }
+        if (resolved.type != null) {
+            // AnalyzeUrl only assigns connectionTime to text responses.
+            return EngineResult.Success(response.copy(callTime = 0))
+        }
         val callTime = (currentTimeMillis() - requireNotNull(responseStartedAt)).toInt()
         return EngineResult.Success(response.copy(callTime = callTime))
     }
