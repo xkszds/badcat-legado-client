@@ -170,7 +170,7 @@ object CssRuleEvaluator {
             forcedDefaultCss -> rawRule.dropWhile { it == '@' || it < '!' }
             else -> normalizeLegacyRootMarker(rawRule)
         }
-        if (rule.isEmpty()) return EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "CSS rule is blank")
+        if (rule.isEmpty()) return EngineResult.Success(emptyList())
         return try {
             RuleCombinationEvaluator.evaluateNestedResult(
                 expression = rule,
