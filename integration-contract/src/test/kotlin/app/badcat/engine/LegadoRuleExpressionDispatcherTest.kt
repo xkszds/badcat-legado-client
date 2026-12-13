@@ -1021,12 +1021,10 @@ class LegadoRuleExpressionDispatcherTest {
                 LegadoRuleExpressionDispatcher.evaluateSourceRuleElements(document, combined, context),
             ).value,
         )
-        assertEquals(
-            null,
-            assertIs<EngineResult.Success<Any?>>(
-                LegadoRuleExpressionDispatcher.evaluateSourceRuleElement(document, combined, context),
-            ).value,
-        )
+        val emptyElementResult = assertIs<EngineResult.Success<Any?>>(
+            LegadoRuleExpressionDispatcher.evaluateSourceRuleElement(document, combined, context),
+        ).value
+        assertTrue(assertIs<org.jsoup.select.Elements>(emptyElementResult).isEmpty())
 
         // An outer @CSS declaration is consumed once and applies to every branch.
         val outerCss = LegadoRuleExpressionDispatcher.evaluateSourceRule(
