@@ -2,6 +2,11 @@
 
 > 本文件只负责第三类范围、当前状态和任务入口。历史 CI 的用途与简要范围见 [03-LEGADO-CI-SUMMARY.md](03-LEGADO-CI-SUMMARY.md)；不再维护逐条 CI 历史分册。
 
+## 1135 — Match AnalyzeUrl limiter admission for request-setup failures
+
+- Pinned ordinary text requests enter the limiter before request construction; type HTTP requests enter `getResponseAwait()`'s limiter regardless of `skipRateLimit`. AnalyzeUrl parameter-encoding errors occur during initialization and fail before the limiter.
+- Gateway setup failures now consume a source slot according to the type/skip rules; only matching type Base64 Data URIs bypass. Non-matching type Data URIs and type-null Data URIs follow the limiter path. Focused regressions cover invalid headers, Data URI match/fallthrough, skip behavior and unsupported charset. Source/test commits `12051636`, `17bd8daa`, `92631470`; no Gradle/tests/CI/APK run; first-layer validation remains pending.
+
 ## 1134 — Restore AnalyzeUrl type HTTP limiter parity
 
 - Pinned `getStrResponseAwait(type != null)` delegates to `getByteArrayAwait()` before the text limiter; HTTP bytes then call `getResponseAwait()`, which always acquires the source limiter. `skipRateLimit` does not reach that nested call. Base64 data URIs return before `getResponseAwait()` and bypass the limiter.
