@@ -192,12 +192,12 @@ interface SourceScriptRuntime {
     suspend fun evaluateAnalyzeUrl(
         source: BookSource,
         script: String,
-        key: String,
+        key: String?,
         page: Int?,
         result: String?,
         baseUrl: String,
     ): EngineResult<String> {
-        if (page == null || result == null) {
+        if (key == null || page == null || result == null) {
             return EngineResult.Failure(
                 EngineErrorCode.UNSUPPORTED_RULE,
                 "This source script host cannot preserve nullable AnalyzeUrl bindings",
