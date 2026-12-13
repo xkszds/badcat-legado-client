@@ -5,7 +5,7 @@
 ## 快速状态摘要（每次先读本节；历史记录按需打开）
 
 - 当前主线：六阶段第 2 阶段 AnalyzeRule / AnalyzeUrl；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。第一阶段正式验收通过；第二阶段测试源码尚未执行，不得视为通过。
-- 最新任务：1066 对齐 JSONPath 内嵌规则的上游方括号/花括号/转义扫描；1065 修复 CSS record-root Element 编译错误；1064 对齐 RuleAnalyzer 顶层引号分隔范围；1063 对齐 AnalyzeUrl 内嵌模板语义；1062 对齐 page token ASCII trim；1061 移除 RuleAnalyzer 表达式 16 KiB 上限；1060 对齐 AnalyzeUrl page token 惰性尖括号匹配；1059 对齐 AnalyzeUrl URI 预编码、URL-option JS 原始后缀恢复与最终请求编码的 first-`?` 一致性；1058 对齐 GET/HEAD query 与 fragment 分割顺序；1057 对齐 URL-option headers 直接对象与 JSON 字符串两种反序列化的数值语义；1056 对齐 POST body 的宽松 JSON/XML 首尾形状判断；1055 修正 `{{...}}` 全部走 evalJS 并禁止 URL 阶段执行 AnalyzeRule `@get/@put`；1054 复核 method/retry（当前 main 已符合上游）；1053 对齐 AnalyzeRule Regex 无资源上限行为；SourceRule 专用提取/替换不再限制输入、表达式、阶段、匹配、捕获组、输出或执行时间。通用非 SourceRule helper 和净化 URL matcher 仍保留独立限制。
+- 最新任务：1067 对齐 JSONPath 内嵌规则未闭合时继续扫描后续 marker；1066 对齐 JSONPath 内嵌规则的上游方括号/花括号/转义扫描；1065 修复 CSS record-root Element 编译错误；1064 对齐 RuleAnalyzer 顶层引号分隔范围；1063 对齐 AnalyzeUrl 内嵌模板语义；1062 对齐 page token ASCII trim；1061 移除 RuleAnalyzer 表达式 16 KiB 上限；1060 对齐 AnalyzeUrl page token 惰性尖括号匹配；1059 对齐 AnalyzeUrl URI 预编码、URL-option JS 原始后缀恢复与最终请求编码的 first-`?` 一致性；1058 对齐 GET/HEAD query 与 fragment 分割顺序；1057 对齐 URL-option headers 直接对象与 JSON 字符串两种反序列化的数值语义；1056 对齐 POST body 的宽松 JSON/XML 首尾形状判断；1055 修正 `{{...}}` 全部走 evalJS 并禁止 URL 阶段执行 AnalyzeRule `@get/@put`；1054 复核 method/retry（当前 main 已符合上游）；1053 对齐 AnalyzeRule Regex 无资源上限行为；SourceRule 专用提取/替换不再限制输入、表达式、阶段、匹配、捕获组、输出或执行时间。通用非 SourceRule helper 和净化 URL matcher 仍保留独立限制。
 - 安全影响：上游无上限行为可能被恶意/异常书源利用，触发灾难性正则回溯、CPU 长时间占用及大结果集内存耗尽；这是用户要求的上游兼容取舍，尚未做运行验证。
 - 1052 已修复 Regex 中间阶段无匹配仍继续下一段的问题；1051 修正 enabledCookieJar nullable 语义；1050 对齐 CSS HTML self-closing parser；1047–1049 修复 JS 原生 Map/List/JXNode 跨 JSONPath/XPath/CSS 的 payload 丢失。
 - CI 状态：最新 Stage 1 Run #456（Actions ID `49059591829`）在 integration-contract tests 失败，1053 项测试中 45 项失败，涉及 JSONPath、CSS/XPath、RuleExpressionDispatcher、AnalyzeUrl、HTTP/proxy 等多个区域；不能视为单一根因。此前 Run #345（Actions ID `48975885014`）仍无 dispatcher 修复后的编译证据；Run #445/#451 与 Android debug Run #5966 为更早的非预期失败记录。它们均不证明第二阶段通过。后续提交使用 `[skip ci]`。不得把第一阶段 Run #32 成功当作第二阶段验证。
@@ -3537,3 +3537,11 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 - 现按上游顺序实现 square/brace 双深度、互斥引号状态、全域 ESC 跳过，并保持上游对负深度/EOF 的停止语义；新增 regex 中转义 `]`、引号内 `}`、连续内嵌规则回归。
 - 生产提交：`e6799a69a979ea32602cec3fd97cf67e32c78fd2`；测试提交：`c16b63443a175b4a913f7a8c57e585b3d2429c3a`；测试 fixture 单反斜杠修正：`8d6ec4f2c9fd76cf46657afc236746249451f091`。
 - GitHub 文件回读完成；未运行 Gradle/测试/CI。第一层验证授权仍待剩余上游差异审计完成后使用；所有提交使用 `[skip ci]`。
+
+
+## 2026-12-13 第二阶段 JSONPath 内嵌规则未闭合恢复（1067）
+
+- 固定上游 `RuleAnalyzer.innerRule("{$.")` 在 `chompCodeBalanced('{', '}')` 失败时，局部扫描位置不会提交；随后从当前 marker 起点跳过 `inner.length` 并继续寻找下一个 marker。成功替换时仅追加 `queue.substring(startX, posPre) + value`，更新 `startX` 到闭合位置之后，最后追加剩余尾部。
+- 本地生产 `JsonPathRuleEvaluator.interpolateEmbeddedRules()` 此前在 `findBalancedBraceEnd()` 返回 `-1` 时直接 `break`，导致未闭合 marker 阻断后续有效内嵌规则。现仅将 `cursor` 推进到当前 marker 之后并 `continue`；不改变平衡扫描器、嵌套回调、`startX` 或输出拼接逻辑。
+- 新增三组回归源码：首个 marker 未闭合后有一个有效 marker；先成功替换、再遇未闭合 marker、后续再成功；未闭合 marker 后连续两个有效 marker。`getStringList` 的上游入口同样使用 `innerRule`；独立 `LegadoJsonPathRuleAdapter.getStringList()` 已在未闭合时跳过 marker 并继续扫描，且其空值分支 `close + 1 + marker.length` 等价于上游在闭合后执行 `pos += inner.length`，本轮无需修改。生产提交 `12f43be3efc2708193a6667cabb64ee0629cea14`；测试提交 `ac8347607b8e394493d3a76699840127ee36b90b`。
+- GitHub 回读确认两次提交各只修改目标生产/测试文件；未运行 Gradle/测试/CI。第二阶段剩余上游差异审计尚未完成，第一层验证授权暂不使用；不修改 workflow、不构建 APK、不使用服务器，原版 APK/数据只读。
