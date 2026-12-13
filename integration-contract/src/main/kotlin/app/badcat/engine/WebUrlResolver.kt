@@ -1,21 +1,28 @@
 package app.badcat.engine
 
+import java.net.URL
+
 /**
- * Source-link resolution delegates to the pinned Legado NetworkUtils URL
- * reference semantics. It intentionally does not add a credential-free or
- * HTTP-only policy that the upstream URL resolver does not impose.
+ * Pinned Legado NetworkUtils.getAbsoluteURL behavior for source links.
+ * It intentionally preserves upstream URL schemes and user-info instead of
+ * imposing an additional credential-free HTTP(S) policy.
  */
 object WebUrlResolver {
     fun resolve(baseUrl: String, value: String): String {
-        require(value.isNotBlank()) { "URL reference must not be blank" }
-        val trimmedValue = value.trim()
-        val optionsSeparator = Regex(",\\s*(?=\\{)").findAll(trimmedValue).lastOrNull()
+        val base = runCatching { URL(baseUrl.substringBefore(",")) }.getOrNull()
+        val optionsSeparator = Regex(",\\s*(?=\\{)").findAll(value.trim()).lastOrNull()
         val referenceText = optionsSeparator?.let {
-            trimmedValue.substring(0, it.range.first).trim()
-        } ?: trimmedValue
+            value.trim().substring(0, it.range.first)
+        } ?: value
         val optionsSuffix = optionsSeparator?.let {
-            trimmedValue.substring(it.range.first)
+            value.trim().substring(it.range.first)
         }.orEmpty()
-        return LegadoAnalyzeUrlAddressResolver.getAbsoluteUrl(baseUrl, referenceText) + optionsSuffix
+        val trimmed = referenceText.trim()
+        if (base == null) return trimmed + optionsSuffix
+        if (trimmed.startsWith("data:")) return trimmed + optionsSuffix
+        if (trimmed.startsWith("javascript")) return ""
+        if (runCatching { URL(trimmed) }.isSuccess) return trimmed + optionsSuffix
+        return runCatching { URL(base, referenceText).toString() }
+            .getOrDefault(trimmed) + optionsSuffix
     }
 }
