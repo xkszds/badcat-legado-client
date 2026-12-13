@@ -91,12 +91,6 @@ object CssRuleEvaluator {
                     explicitCss = explicitCss,
                 )
             }
-        } catch (error: Error) {
-            EngineResult.Failure(
-                EngineErrorCode.UNSUPPORTED_RULE,
-                "Malformed CSS selector group: ${error.message ?: error::class.java.simpleName}",
-                error,
-            )
         } catch (error: Exception) {
             EngineResult.Failure(
                 EngineErrorCode.PARSE,
@@ -240,12 +234,6 @@ object CssRuleEvaluator {
                     )
                 }
             }
-        } catch (error: Error) {
-            EngineResult.Failure(
-                EngineErrorCode.UNSUPPORTED_RULE,
-                "Malformed CSS collection selector group: ${error.message ?: error::class.java.simpleName}",
-                error,
-            )
         } catch (error: Exception) {
             EngineResult.Failure(
                 EngineErrorCode.PARSE,
@@ -516,7 +504,7 @@ object CssRuleEvaluator {
                 val open = expression[selectorAt]
                 val close = if (open == '[') ']' else ')'
                 val groupEnd = findBalancedRuleGroupEnd(expression, selectorAt, open, close)
-                if (groupEnd < 0) throw Error("Unclosed selector group before @ rule separator")
+                if (groupEnd < 0) throw IllegalArgumentException("Unclosed selector group before @ rule separator")
                 scanFrom = groupEnd + 1
             }
         }

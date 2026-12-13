@@ -440,8 +440,7 @@ class CssRuleEvaluatorTest {
             "a.missing@text || p.intro@text && a.title@text",
         )
 
-        assertEquals(
-            assertIs<EngineResult.Failure>(leftNested)
+        assertIs<EngineResult.Failure>(leftNested)
         assertIs<EngineResult.Failure>(rightNested)
     }
 
