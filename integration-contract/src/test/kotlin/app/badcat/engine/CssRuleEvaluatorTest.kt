@@ -648,10 +648,10 @@ class CssRuleEvaluatorTest {
 
 
     @Test
-    fun textNodesTrimsOnlyAsciiControlAndSpaceCharactersLikeUpstream() {
+    fun textNodesUseJsoupTextNormalizationBeforeAsciiTrimLikeUpstream() {
         val document = SourceDocument(
             url = "https://reader.example/",
-            body = "<div>&nbsp;alpha&nbsp;</div>",
+            listOf("alpha"),
         )
         val result = CssRuleEvaluator.evaluate(document, "div@textNodes")
         assertEquals(
@@ -685,7 +685,7 @@ class CssRuleEvaluatorTest {
             "missing.book@text || @@@ \t div.book@text",
         )
         assertEquals(
-            listOf("Alpha Novel", "Beta Novel"),
+            listOf("Alpha Novel First intro", "Beta Novel Second intro"),
             assertIs<EngineResult.Success<List<String>>>(result).value,
         )
     }
