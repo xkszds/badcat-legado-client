@@ -1095,50 +1095,44 @@ object LegadoRuleExpressionDispatcher {
                 "Legado collection rule is blank",
             )
         }
-        val evaluateBranch: (String) -> EngineResult<List<String>> = { rawLeaf ->
-            val leaf = rawLeaf.trim()
-            when {
-                leaf.startsWith("@regex:", ignoreCase = true) ->
-                    LegadoRegexElementEvaluator.evaluate(document.body, leaf.substringAfter(':'))
-                leaf.startsWith(":") ->
-                    LegadoRegexElementEvaluator.evaluate(document.body, leaf.substring(1))
-                else -> {
-                    val selectorResult = when (val resolved = resolve(leaf)) {
-                        is EngineResult.Failure -> resolved
-                        is EngineResult.Success -> when (resolved.value.type) {
-                            SelectorRuleType.CSS -> CssRuleEvaluator.evaluateElements(document, resolved.value.expression)
-                            SelectorRuleType.XPATH -> XPathRuleEvaluator.evaluateElements(document, resolved.value.expression)
-                            SelectorRuleType.JSON_PATH -> JsonPathRuleEvaluator.evaluateSourceRuleElements(document, resolved.value.expression)
-                        }
-                    }
-                    // In a mixed rule whose root explicitly opts into regex,
-                    // later unprefixed branches may be legacy regex fragments.
-                    // Preserve the selector-first fallback at the leaf boundary.
-                    if (allowUnprefixedRegexFallback && selectorResult is EngineResult.Failure) {
-                        val regexResult = LegadoRegexElementEvaluator.evaluate(document.body, leaf)
-                        if (regexResult is EngineResult.Success) regexResult else selectorResult
-                    } else {
-                        selectorResult
+        return try {
+            if (!allowUnprefixedRegexFallback) {
+                when (val resolved = resolve(normalized)) {
+                    is EngineResult.Failure -> resolved
+                    is EngineResult.Success -> when (resolved.value.type) {
+                        SelectorRuleType.CSS -> CssRuleEvaluator.evaluateElements(document, resolved.value.expression)
+                        SelectorRuleType.XPATH -> XPathRuleEvaluator.evaluateElements(document, resolved.value.expression)
+                        SelectorRuleType.JSON_PATH -> JsonPathRuleEvaluator.evaluateSourceRuleElements(document, resolved.value.expression)
                     }
                 }
-            }
-        }
-        return try {
-            val singlePassCss = !allowUnprefixedRegexFallback && usesCssCombinationSemantics(normalized)
-            if (singlePassCss) {
-                RuleCombinationEvaluator.evaluateSplitResult(
-                    expression = normalized,
-                    allowLeadingColonRegex = false,
-                    failOnOrBranchError = true,
-                    evaluateRule = evaluateBranch,
-                )
             } else {
                 RuleCombinationEvaluator.evaluateNestedResult(
                     expression = normalized,
                     allowLeadingColonRegex = true,
                     failOnOrBranchError = true,
-                    evaluateRule = evaluateBranch,
-                )
+                ) { rawLeaf ->
+                    val leaf = rawLeaf.trim()
+                    when {
+                        leaf.startsWith("@regex:", ignoreCase = true) ->
+                            LegadoRegexElementEvaluator.evaluate(document.body, leaf.substringAfter(':'))
+                        leaf.startsWith(":") ->
+                            LegadoRegexElementEvaluator.evaluate(document.body, leaf.substring(1))
+                        else -> {
+                            val selectorResult = when (val resolved = resolve(leaf)) {
+                                is EngineResult.Failure -> resolved
+                                is EngineResult.Success -> when (resolved.value.type) {
+                                    SelectorRuleType.CSS -> CssRuleEvaluator.evaluateElements(document, resolved.value.expression)
+                                    SelectorRuleType.XPATH -> XPathRuleEvaluator.evaluateElements(document, resolved.value.expression)
+                                    SelectorRuleType.JSON_PATH -> JsonPathRuleEvaluator.evaluateSourceRuleElements(document, resolved.value.expression)
+                                }
+                            }
+                            if (selectorResult is EngineResult.Failure) {
+                                val regexResult = LegadoRegexElementEvaluator.evaluate(document.body, leaf)
+                                if (regexResult is EngineResult.Success) regexResult else selectorResult
+                            } else selectorResult
+                        }
+                    }
+                }
             }
         } catch (error: Exception) {
             EngineResult.Failure(
@@ -1151,26 +1145,26 @@ object LegadoRuleExpressionDispatcher {
 
     fun evaluate(document: SourceDocument, expression: String): EngineResult<List<String>> {
         val parsed = LegadoRuleReplacement.parse(expression)
-        val evaluated = evaluateCombined(
-            parsed.expression,
-            singlePass = usesCssCombinationSemantics(parsed.expression),
-        ) { branch ->
-            val scalarRule = branch.trim()
-            if (scalarRule.startsWith("@regex:", ignoreCase = true) || scalarRule.startsWith(":")) {
-                LegadoRegexElementEvaluator.evaluateScalar(
-                    document.body,
-                    if (scalarRule.startsWith("@regex:", ignoreCase = true)) {
-                        scalarRule.substringAfter(':')
-                    } else {
-                        scalarRule.substring(1)
-                    },
-                )
-            } else {
-                when (val resolved = resolve(branch)) {
-                    is EngineResult.Failure -> resolved
-                    is EngineResult.Success ->
-                        SelectorRuleEvaluator.evaluate(document, resolved.value.type, resolved.value.expression)
+        val normalized = parsed.expression.trim()
+        val evaluated = when {
+            normalized.startsWith("@regex:", ignoreCase = true) || normalized.startsWith(":") ->
+                evaluateCombined(normalized) { branch ->
+                    val scalarRule = branch.trim()
+                    LegadoRegexElementEvaluator.evaluateScalar(
+                        document.body,
+                        if (scalarRule.startsWith("@regex:", ignoreCase = true)) {
+                            scalarRule.substringAfter(':')
+                        } else {
+                            scalarRule.substring(1)
+                        },
+                    )
                 }
+            usesCssCombinationSemantics(normalized) ->
+                CssRuleEvaluator.evaluate(document, parsed.expression)
+            else -> when (val resolved = resolve(parsed.expression)) {
+                is EngineResult.Failure -> resolved
+                is EngineResult.Success ->
+                    SelectorRuleEvaluator.evaluate(document, resolved.value.type, resolved.value.expression)
             }
         }
         return when (evaluated) {
@@ -1206,26 +1200,15 @@ object LegadoRuleExpressionDispatcher {
         expression: String,
         allowLeadingColonRegex: Boolean = true,
         codeMode: Boolean = false,
-        singlePass: Boolean = false,
         evaluateBranch: (String) -> EngineResult<List<String>>,
     ): EngineResult<List<String>> = try {
-        if (singlePass) {
-            RuleCombinationEvaluator.evaluateSplitResult(
-                expression = expression,
-                allowLeadingColonRegex = allowLeadingColonRegex,
-                codeMode = codeMode,
-                failOnOrBranchError = true,
-                evaluateRule = evaluateBranch,
-            )
-        } else {
-            RuleCombinationEvaluator.evaluateNestedResult(
-                expression = expression,
-                allowLeadingColonRegex = allowLeadingColonRegex,
-                codeMode = codeMode,
-                failOnOrBranchError = true,
-                evaluateRule = evaluateBranch,
-            )
-        }
+        RuleCombinationEvaluator.evaluateNestedResult(
+            expression = expression,
+            allowLeadingColonRegex = allowLeadingColonRegex,
+            codeMode = codeMode,
+            failOnOrBranchError = true,
+            evaluateRule = evaluateBranch,
+        )
     } catch (error: Exception) {
         EngineResult.Failure(
             EngineErrorCode.UNSUPPORTED_RULE,
