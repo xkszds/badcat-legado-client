@@ -78,6 +78,15 @@ class XPathRuleEvaluatorTest {
     }
 
     @Test
+    fun sourceRuleXPathFallbackDoesNotHideAnInvalidEarlierBranch() {
+        val result = LegadoRuleExpressionDispatcher.evaluateSourceRuleXPathNodes(
+            document,
+            "@xpath: //*[broken(] || //p[@class='name']",
+        )
+        assertIs<EngineResult.Failure>(result)
+    }
+
+    @Test
     fun collectionFallbackDoesNotHideAnInvalidEarlierXPathBranch() {
         val result = XPathRuleEvaluator.evaluateNodes(
             document,
