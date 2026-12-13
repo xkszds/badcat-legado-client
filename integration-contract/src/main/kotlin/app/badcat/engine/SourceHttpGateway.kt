@@ -47,7 +47,7 @@ class SourceHttpGateway(
             expandedRuleUrl = when (val result = LegadoUrlScriptRule.resolve(
                 ruleUrl = expandedRuleUrl,
                 key = key,
-                page = page ?: 1,
+                page = page,
                 evaluator = scriptEvaluator,
             )) {
                 is EngineResult.Success -> result.value
