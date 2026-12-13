@@ -94,7 +94,7 @@ class SourceHttpGateway(
                 key = key,
                 page = page ?: 1,
                 result = resolved.urlForScript ?: resolved.url,
-                baseUrl = resolved.baseUrl ?: source.baseUrl,
+                baseUrl = resolved.baseUrl ?: resolved.loginHeaderBaseUrl ?: source.baseUrl,
             )) {
                 is EngineResult.Failure -> return evaluated
                 is EngineResult.Success -> {
