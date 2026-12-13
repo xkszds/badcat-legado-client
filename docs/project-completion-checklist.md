@@ -3559,3 +3559,8 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 ## 2026-12-13 第二阶段 RuleAnalyzer selector balance 对齐（1070）
 
 固定上游 `RuleAnalyzer.splitRule()` 先查找 separator，再定位 `[` / `(` selector；只有 selector 位于 separator 之前才调用 `chompBalanced()`。因此无后续 separator 的残缺 selector 会直接作为原规则交给底层解析器，separator 之后的残缺 selector 也不会在当前分支被预先拒绝。`chompRuleBalanced()` 只平衡当前 selector 的 open/close；`chompCodeBalanced()` 追踪方括号深度，并仅在 square depth 为零时追踪当前 selector 的 otherDepth。本地 tokenizer 先前采用通用栈，交叉类型括号行为不同，且对尾部残缺 selector 提前失败。现采用 `findBalancedSelectorEnd()` 复刻两种上游扫描模式，并先比较 selector 与 separator 位置，实现 lazy balance。新增测试覆盖无 separator、separator 前后 malformed group、codeMode 与普通模式交叉括号行为。生产 `c19e519b90082d8df74d6e8e295cab687f276145`；lazy 修正 `ddb10bb2bb3e8b0ee35097b211389b9ca4f0d8c9`；测试 fixture `3a062f3206420092b97fb2d9e187a71ec1fb2fe4`。未运行 Gradle/测试/CI。
+
+
+## 2026-12-13 第二阶段 SourceRule capture mode 推断对齐（1071）
+
+固定上游 `SourceRule.splitRegex()` 在构造 SourceRule 时，对每个非动态 literal segment 单独扫描 capture regex，并且只检查该 segment 第一个 `##` 之前的文本。`@get:{...}` 和 `{{...}}` 是独立 ruleParam，不会因为 token 内的 `$1` 触发 Regex mode。此前本地 `parseSingle()` 只检查原始 rule 的第一个 `##` 前缀，遗漏更早 `##` / JS token 之后的后续 literal segment capture。现从解析后的 literal parts 推断：`CAPTURE_GROUP` 与 literal `$0` 均计入，先按各 literal part 的首个 `##` 截断，动态 token parts 排除。新增两项回归：replacement 分隔符与 JS token 后的 literal `$1` 会启用 Regex；JS token 内的 `$1` 不会。生产 `726364bfbabaf876ed45738094a4a4419e9b58b9`；测试 `4319a63597b62d15ec8ccdaea97573cd0088efd8`；fixture 修正 `cffbb23ab399369a93d450322e5c24d80a4b4c2f`。未运行 Gradle/测试/CI。
