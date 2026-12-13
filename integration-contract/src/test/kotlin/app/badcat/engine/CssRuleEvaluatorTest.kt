@@ -755,6 +755,16 @@ class CssRuleEvaluatorTest {
     }
 
     @Test
+    fun emptyForcedDefaultCssCollectionSelectsCurrentElementChildren() {
+        val root = Jsoup.parseBodyFragment("<div>One</div><span>Two</span>").body()
+        val result = CssRuleEvaluator.evaluateElementNodesFromPayload(root, "@@")
+        assertEquals(
+            listOf("<div>One</div>", "<span>Two</span>"),
+            assertIs<EngineResult.Success<List<org.jsoup.nodes.Element>>>(result).value.map { it.outerHtml() },
+        )
+    }
+
+    @Test
     fun explicitCssAllSuffixKeepsTheEmptyHtmlItem() {
         val result = CssRuleEvaluator.evaluate(
             document,
