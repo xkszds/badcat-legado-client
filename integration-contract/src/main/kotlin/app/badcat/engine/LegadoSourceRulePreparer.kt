@@ -16,19 +16,22 @@ interface LegadoSourceRuleContext {
 
     /**
      * Resolve @get using the pinned AnalyzeRule.get precedence:
-     * local binding (an explicitly present empty value wins), then bookName/title
-     * special values when their owner exists, then the first non-empty value from
-     * chapter, book, ruleData, and source; otherwise return an empty string.
+     * extraParams first (an explicitly present empty value wins), then bookName
+     * from ruleData when it is a Book, title from chapter when present, then the
+     * first non-empty value from chapter.getVariable(name) and
+     * ruleData.getVariable(name); otherwise return an empty string.
      *
-     * This is a host-owned contract. The preparer must not invent book/chapter/
-     * source owners or reinterpret an empty result as a missing binding.
+     * There is no source-variable fallback in pinned AnalyzeRule.get(). The host
+     * must preserve these exact owner checks and must not reinterpret an explicitly
+     * present empty extraParams binding as missing.
      */
     fun getVariable(name: String): String
 
     /**
      * Store @put using the pinned AnalyzeRule.put owner precedence:
-     * first available chapter, then book, ruleData, and source. The runtime host
-     * owns those objects and must implement the first-available-owner behavior.
+     * write to chapter when present; otherwise write to ruleData when present.
+     * Pinned AnalyzeRule.put() has no separate book or source fallback. The host
+     * owns the actual stores and must preserve empty-string writes.
      */
     fun putVariable(name: String, value: String)
     /**
