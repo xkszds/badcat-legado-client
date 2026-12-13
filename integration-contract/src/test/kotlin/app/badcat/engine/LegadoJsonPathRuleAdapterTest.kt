@@ -116,6 +116,23 @@ class LegadoJsonPathRuleAdapterTest {
     }
 
     @Test
+    fun successfulFallbackDoesNotInspectMalformedLaterBranch() {
+        val expression = "$.title || $.names[0 && $.nil"
+        assertEquals(
+            "Alpha",
+            assertIs<EngineResult.Success<String?>>(
+                LegadoJsonPathRuleAdapter.getString(json, expression),
+            ).value,
+        )
+        assertEquals(
+            listOf("Alpha"),
+            assertIs<EngineResult.Success<List<String>>>(
+                LegadoJsonPathRuleAdapter.getStringList(json, expression),
+            ).value,
+        )
+    }
+
+    @Test
     fun readFailuresUseUpstreamEmptyDefaultsAndEmptyRulesKeepTheirDistinctResults() {
         assertEquals(
             "",
