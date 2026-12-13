@@ -24,9 +24,6 @@ object LegadoUrlResolver {
         page: Int? = null,
     ): EngineResult<LegadoResolvedUrl> {
         val loginHeaderCheckUrl = ruleUrl
-        if (ruleUrl.isBlank()) {
-            return failure("Rule URL must not be blank")
-        }
         if (containsScript(ruleUrl)) {
             return EngineResult.Failure(
                 EngineErrorCode.UNSUPPORTED_RULE,
