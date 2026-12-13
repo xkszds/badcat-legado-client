@@ -90,40 +90,42 @@ internal object LegadoBase64DataUri {
         require(value.startsWith("data:")) { "Expected a data URI" }
         val encoded = pattern.find(urlNoQuery(value, method))?.groupValues?.getOrNull(1)
             ?: throw IllegalArgumentException("Only base64 data URIs are supported")
-        // Android Base64.DEFAULT ignores non-alphabet bytes, accepts omitted
-        // padding, but rejects incomplete or excessive explicit padding.
-        // Keep the pinned dataUriRegex capture boundary (it is not DOT_MATCHES_ALL).
+
+        // Android Base64.DEFAULT is a streaming state machine: non-alphabet
+        // bytes are skipped, but '=' is meaningful only in states 2 or 3.
+        // Filtering first would lose the position of '=' and accept malformed
+        // inputs such as "Y=Q=" or "=YQ=" that Android rejects.
         val filtered = StringBuilder(encoded.length)
-        var paddingStarted = false
-        var paddingCount = 0
+        var state = 0
         for (char in encoded) {
+            val isAlphabet = char in 'A'..'Z' || char in 'a'..'z' ||
+                char in '0'..'9' || char == '+' || char == '/'
             when {
-                char in 'A'..'Z' || char in 'a'..'z' || char in '0'..'9' || char == '+' || char == '/' -> {
-                    require(!paddingStarted) { "Invalid base64 data URI" }
+                isAlphabet -> {
+                    require(state in 0..3) { "Invalid base64 data URI" }
                     filtered.append(char)
+                    state = (state + 1) % 4
                 }
-                char == '=' -> {
-                    paddingStarted = true
-                    paddingCount++
-                    require(paddingCount <= 2) { "Invalid base64 data URI" }
-                    filtered.append(char)
+                char == '=' -> when (state) {
+                    2 -> {
+                        filtered.append(char)
+                        state = 4
+                    }
+                    3 -> {
+                        filtered.append(char)
+                        state = 5
+                    }
+                    4 -> {
+                        filtered.append(char)
+                        state = 5
+                    }
+                    else -> throw IllegalArgumentException("Invalid base64 data URI")
                 }
                 else -> Unit
             }
         }
-        val dataLength = filtered.length - paddingCount
-        val remainder = dataLength % 4
-        require(remainder != 1) { "Invalid base64 data URI" }
-        require(
-            (paddingCount == 0) ||
-                (paddingCount == 1 && remainder == 3) ||
-                (paddingCount == 2 && remainder == 2),
-        ) { "Invalid base64 data URI" }
-        val normalized = when {
-            paddingCount == 0 -> filtered.toString() + "=".repeat((4 - remainder) % 4)
-            paddingCount == 2 && remainder == 0 -> filtered.substring(0, dataLength)
-            else -> filtered.toString()
-        }
+        require(state != 1 && state != 4) { "Invalid base64 data URI" }
+        val normalized = filtered.toString()
         return try {
             Base64.getDecoder().decode(normalized)
         } catch (invalid: IllegalArgumentException) {
