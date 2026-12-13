@@ -14,7 +14,7 @@ object LegadoUrlScriptRule {
     suspend fun resolve(
         ruleUrl: String,
         key: String,
-        page: Int,
+        page: Int?,
         evaluator: LegadoEmbeddedScriptEvaluator,
     ): EngineResult<String> {
         if (!containsRule(ruleUrl)) return EngineResult.Success(ruleUrl)
