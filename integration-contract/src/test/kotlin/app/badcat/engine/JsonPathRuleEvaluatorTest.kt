@@ -235,6 +235,42 @@ class JsonPathRuleEvaluatorTest {
     }
 
     @Test
+    fun malformedEmbeddedJsonPathDoesNotBlockLaterBalancedRules() {
+        val source = SourceDocument(
+            "https://example.test/book.json",
+            """{"book":{"title":"Alpha","author":"Writer"}}""",
+            contentType = "application/json",
+        )
+
+        val firstMarkerUnclosed = JsonPathRuleEvaluator.evaluate(
+            source,
+            "Broken: {$.book.title; recovered: {$.book.author}",
+        )
+        assertEquals(
+            listOf("Broken: {$.book.title; recovered: Writer"),
+            assertIs<EngineResult.Success<List<String>>>(firstMarkerUnclosed).value,
+        )
+
+        val successfulThenUnclosedThenValid = JsonPathRuleEvaluator.evaluate(
+            source,
+            "First: {$.book.title}; broken: {$.book.author; recovered: {$.book.title}",
+        )
+        assertEquals(
+            listOf("First: Alpha; broken: {$.book.author; recovered: Alpha"),
+            assertIs<EngineResult.Success<List<String>>>(successfulThenUnclosedThenValid).value,
+        )
+
+        val unclosedThenMultipleValid = JsonPathRuleEvaluator.evaluate(
+            source,
+            "Broken: {$.book.title; one: {$.book.title}; two: {$.book.author}",
+        )
+        assertEquals(
+            listOf("Broken: {$.book.title; one: Alpha; two: Writer"),
+            assertIs<EngineResult.Success<List<String>>>(unclosedThenMultipleValid).value,
+        )
+    }
+
+    @Test
     fun unresolvedEmbeddedJsonPathDoesNotSilentlyInventAValue() {
         val result = JsonPathRuleEvaluator.evaluate(
             document,
