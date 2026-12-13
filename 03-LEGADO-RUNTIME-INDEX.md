@@ -28,8 +28,8 @@
 ## 1109 — AnalyzeUrl UrlOption Gson typed-field and duplicate-field parity
 
 - Pinned Gson 2.14 reads nullable `retry:Int?` through the boxed Integer adapter and `JsonReader.nextInt()`: numeric strings and exact integral decimal/exponent values are accepted; fractions, overflow and incompatible types reject the entire UrlOption object. String fields use the app's `StringJsonDeserializer`: primitives use `asString`, null remains null, and objects/arrays become compact JSON text. Long fields retain the default typed Long adapter.
-- Local resolver now validates typed String/Int/Long fields, preserves exact retry conversion, and streams each typed field in original JSON order so an invalid earlier duplicate cannot be hidden by a later value. The dnsIp/resolveIp alias still takes the last occurrence.
-- Added regression sources for numeric-string retry, integral decimals, invalid fractional/overflow values, invalid String-field types and invalid earlier duplicate fields. No Gradle/tests/CI/APK run.
+- Local resolver validates boxed retry/Long fields, preserves StringJsonDeserializer coercion (primitive asString; object/array compact JSON), and streams typed numeric fields in original JSON order so an invalid earlier retry/Long duplicate cannot be hidden by a later value. The dnsIp/resolveIp alias still takes the last occurrence.
+- Added regression sources for numeric-string retry, integral decimals, invalid fractional/overflow values, StringJsonDeserializer primitive/object/array coercion and invalid earlier retry duplicate fields. No Gradle/tests/CI/APK run.
 
 
 ## 1108 — WebUrlResolver non-HTTP scheme canonicalization
