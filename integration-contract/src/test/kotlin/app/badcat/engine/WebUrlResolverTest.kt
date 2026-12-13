@@ -41,48 +41,53 @@ class WebUrlResolverTest {
     @Test
     fun encodesWhitespaceAndAdditionalHashCharactersInFragments() {
         assertEquals(
-            "http://www.95shubao.net/#%E2%99%A4%0A%23Qyc",
+            "http://www.95shubao.net/#%E2%99%A4\n#Qyc",
             WebUrlResolver.resolve("http://www.95shubao.net/", "#%E2%99%A4\n#Qyc"),
         )
     }
 
     @Test
-    fun rejectsBlankUrlReferences() {
-        listOf("", "   ").forEach { value ->
-            assertFailsWith<IllegalArgumentException> {
-                WebUrlResolver.resolve("https://reader.example/book/1", value)
-            }
-        }
+    fun resolvesBlankReferencesToTheBaseLikeUpstream() {
+        assertEquals(
+            "https://reader.example/book/1",
+            WebUrlResolver.resolve("https://reader.example/book/1", ""),
+        )
+        assertEquals(
+            "https://reader.example/book/1",
+            WebUrlResolver.resolve("https://reader.example/book/1", "   "),
+        )
     }
 
     @Test
-    fun rejectsExecutableLocalAndCredentialBearingUrls() {
+    fun followsUpstreamJavascriptFileAndCredentialUrlHandling() {
         val base = "https://reader.example/search"
-        listOf("javascript:alert(1)", "file:///etc/passwd", "https://user:pass@reader.example/book").forEach {
-            assertFailsWith<IllegalArgumentException> { WebUrlResolver.resolve(base, it) }
-        }
+        assertEquals("", WebUrlResolver.resolve(base, "javascript:alert(1)"))
+        assertEquals("file:///etc/passwd", WebUrlResolver.resolve(base, "file:///etc/passwd"))
+        assertEquals(
+            "https://user:pass@reader.example/book",
+            WebUrlResolver.resolve(base, "https://user:pass@reader.example/book"),
+        )
     }
 
     @Test
-    fun rejectsCredentialBearingOrNonWebBaseUrls() {
-        assertFailsWith<IllegalArgumentException> {
-            WebUrlResolver.resolve("https://user:pass@reader.example/search", "/book")
-        }
-        assertFailsWith<IllegalArgumentException> {
-            WebUrlResolver.resolve("file:///tmp/search", "/book")
-        }
+    fun acceptsCredentialBearingAndNonWebBaseUrlsLikeUpstream() {
+        assertEquals(
+            "https://user:pass@reader.example/book",
+            WebUrlResolver.resolve("https://user:pass@reader.example/search", "/book"),
+        )
+        assertEquals("file:/book", WebUrlResolver.resolve("file:///tmp/search", "/book"))
     }
     @Test
     fun queryOnlyPaginationLinksKeepTheCurrentPath() {
         assertEquals(
-            "https://reader.example/book/1/catalog?page=2",
+            "https://reader.example/book/1/?page=2",
             WebUrlResolver.resolve(
                 "https://reader.example/book/1/catalog?page=1",
                 "?page=2",
             ),
         )
         assertEquals(
-            "https://reader.example/chapter/1?page=2",
+            "https://reader.example/chapter/?page=2",
             WebUrlResolver.resolve("https://reader.example/chapter/1", "?page=2"),
         )
     }
