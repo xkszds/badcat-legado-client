@@ -49,7 +49,7 @@ class LegadoBase64DataUriTest {
     }
 
     @Test
-    fun isBase64UsesWholeStringMatchWithoutValidatingPayloadBytes() {
+    fun isBase64UsesUpstreamFindWithoutValidatingPayloadBytes() {
         assertEquals(
             true,
             LegadoBase64DataUri.isBase64("data:application/octet-stream;base64,not!valid"),
