@@ -141,6 +141,17 @@ object LegadoRuleExpressionDispatcher {
             sourceRule,
             contentIsJson = contentIsJson,
         ).singleOrNull()
+        if (parsedRoot?.mode == LegadoRuleMode.DEFAULT &&
+            parsedRoot.rawRule.isEmpty() &&
+            parsedRoot.rule.isEmpty() &&
+            parsedRoot.replaceRegex.isEmpty()
+        ) {
+            // AnalyzeRule.getString("@@") skips empty default-mode dispatch;
+            // getString0 then resolves its blank result to the configured base URL.
+            return EngineResult.Success(
+                LegadoAnalyzeRuleUrl.resolveStringResult(listOf(""), baseUrl, redirectUrl),
+            )
+        }
         if (parsedRoot?.mode == LegadoRuleMode.JSON && isStaticSourceRule(parsedRoot)) {
             return when (val scalar = JsonPathRuleEvaluator.evaluateSourceRuleString(document, parsedRoot.rule)) {
                 is EngineResult.Failure -> scalar
@@ -426,9 +437,26 @@ object LegadoRuleExpressionDispatcher {
                 LegadoRuleMode.DEFAULT -> {
                     val (outerCss, selectorRule) = splitOuterExplicitCss(prepared.expression)
                     if (selectorRule.isBlank() && outerCss) {
-                        // A blank outer @CSS selector returns null in getString and
-                        // an empty string in URL getString0, then the next URL stage runs.
-                        EngineResult.Success(if (isUrl) "" else null)
+                        // AnalyzeByJSoup.getStringList("@CSS:") returns Element.data();
+                        // getString takes its single value, while getString0 takes the first.
+                        when (val data = CssRuleEvaluator.evaluateFromPayload(
+                            payload = current ?: document.body,
+                            expression = prepared.expression,
+                            baseUri = document.url,
+                            resolveUrls = false,
+                            sourceRuleSemantics = true,
+                        )) {
+                            is EngineResult.Failure -> data
+                            is EngineResult.Success -> EngineResult.Success(
+                                if (data.value.isEmpty()) {
+                                    if (isUrl) "" else null
+                                } else if (isUrl) {
+                                    data.value.first()
+                                } else {
+                                    data.value.joinToString("\n")
+                                },
+                            )
+                        }
                     } else if (prepared.expression.isBlank()) {
                         EngineResult.Success(if (isUrl) "" else null)
                     } else {
