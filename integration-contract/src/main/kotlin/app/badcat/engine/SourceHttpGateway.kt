@@ -106,14 +106,12 @@ class SourceHttpGateway(
                         // Upstream assigns evalJS(...).toString() verbatim; do not trim
                         // or silently rewrite the script's returned URL.
                         val url = value.toString()
-                        // AnalyzeUrl updates baseUrl only after URL-option js has
-                        // assigned its final URL; retain the prior base for non-HTTP results.
-                        val updatedBaseUrl = LegadoAnalyzeUrlAddressResolver.getBaseUrl(url) ?: resolved.baseUrl
+                        // AnalyzeUrl updates baseUrl before URL-option js, while
+                        // resolving urlNoOption. The script's replacement URL does not
+                        // change that base or the constructor-time login-header decision.
                         resolved.copy(
                             url = url,
                             urlForScript = null,
-                            baseUrl = updatedBaseUrl,
-                            loginHeaderBaseUrl = updatedBaseUrl ?: resolved.loginHeaderBaseUrl,
                         )
                     }
                 }
