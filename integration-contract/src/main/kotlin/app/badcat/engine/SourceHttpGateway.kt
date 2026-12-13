@@ -118,37 +118,32 @@ class SourceHttpGateway(
                 }
             }
         }
+        // Pinned getStrResponseAwait enters the text limiter before executeStrRequest;
+        // type HTTP requests enter getResponseAwait's limiter even when skipRateLimit=true.
+        // Only a matching Base64 type Data URI returns before either HTTP limiter path.
+        val requestUrl = resolved.urlForScript ?: resolved.url
+        val bypassRateLimitForDataUri = resolved.type != null &&
+            LegadoBase64DataUri.isBase64(requestUrl, resolved.method)
+        if (!bypassRateLimitForDataUri && (resolved.type != null || !skipRateLimit)) {
+            requestRateLimiter.acquire(source.id, source.concurrentRate)
+        }
+        // Pinned StrResponse.callTime starts after the limiter but before request construction
+        // and transport. Binary type responses keep callTime = 0.
+        val responseStartedAt = if (resolved.type == null) currentTimeMillis() else null
         val request = when (val result = SourceRequestFactory.create(source, resolved, useWebView)) {
             is EngineResult.Success -> result.value
             is EngineResult.Failure -> {
-                // Some request-construction failures occur inside the pinned
-                // executeStrRequest try block (OkHttp URL/header/proxy setup), while
-                // AnalyzeUrl parsing and URL-option js failures happen before it.
+                // Request construction occurs inside pinned executeStrRequest's try block.
+                // isTest converts normal text setup errors to a synthetic StrResponse; the
+                // source limiter has already been acquired above when upstream would acquire it.
                 if (resolved.type == null && isTest && result.cause != null &&
                     result.cause !is AnalyzeUrlParameterEncodingException
                 ) {
-                    // Normal text AnalyzeUrl calls enter the per-source limiter before
-                    // executeStrRequest's try block, even when Request.Builder later fails.
-                    if (!skipRateLimit) {
-                        requestRateLimiter.acquire(source.id, source.concurrentRate)
-                    }
-                    return EngineResult.Success(testErrorResponse(resolved.urlForScript ?: resolved.url, result))
+                    return EngineResult.Success(testErrorResponse(requestUrl, result))
                 }
                 return result
             }
         }
-        // Pinned AnalyzeUrl type responses bypass getStrResponseAwait's text
-        // limiter, but HTTP bytes are fetched through getResponseAwait(), which
-        // always acquires the source limiter (even when skipRateLimit=true).
-        // Base64 data URIs return before getResponseAwait and remain unthrottled.
-        if (!request.url.startsWith("data:", ignoreCase = true) &&
-            (resolved.type != null || !skipRateLimit)
-        ) {
-            requestRateLimiter.acquire(source.id, source.concurrentRate)
-        }
-        // Pinned StrResponse.callTime measures the complete normal text request, including bodyJs,
-        // but excludes the per-source rate-limit wait. Binary type responses keep callTime = 0.
-        val responseStartedAt = if (resolved.type == null) currentTimeMillis() else null
         val transportResult = try {
             client.execute(request)
         } catch (error: Exception) {
