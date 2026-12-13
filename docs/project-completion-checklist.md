@@ -3595,3 +3595,8 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 1076：固定上游 `AnalyzeByJSoup.parse()` XML 声明输入先尝试 XML parser；只有成功才直接返回，失败继续 HTML `parseSourceHtml()`。本地此前 XML parse 异常直接抛出。现改为成功 return / 失败 HTML fallback；新增 XML 声明输入使用 XML parser 的回归。生产 `49c3824875643b2269d6f5bda80b24d0a0f00f45`；测试 `24a36cef8b422623efd38cced60c879504c73207`。
 
 1075–1076 仅源码/测试/文档提交；未运行 Gradle、测试、CI 或 APK 构建。
+
+
+## 2026-12-13 第二阶段 Dispatcher 分支错误传播对齐（1077）
+
+固定上游 `AnalyzeRule` 先确定外层 SourceRule mode；CSS/XPath selector exception 在已执行的 `||` 分支中直接传播，不会被后续 branch 隐藏。JSONPath 的普通 path-read exception 则在其 reader adapter 内按上游 catch-and-empty 转为成功空值。此前 dispatcher 的统一 `evaluateCombined()` 默认允许 `EngineResult.Failure` 进入后续 fallback，可能把 CSS/XPath 首分支错误吞掉。现统一对 SourceRule combined 执行设置 `failOnOrBranchError=true`；JSONPath read error 仍为 `Success(emptyList())`，因此 fallback 不变，结构/解析异常保持 fail-fast。另将 XPath scalar `getString` 的 operator selection 改为 ordered `&&`,`||`，只在找到最早 operator 后处理对应分支，避免提前校验未执行的后续 branch。新增 CSS 首分支无效 selector 与 XPath scalar 成功 fallback 后接 malformed branch 的回归源码。生产 `64dfb9e86704f46eb20f8c0c4c2996f0182598cb`、`bb67d3f451e9a77404e1fe4a61912fe7494cdb73`；测试 `20fa3fa7a45846768b18d213b942f044a3d489a9`、`1a3d8442088c90d762394b5dd0164b589d25f8f2`。未运行 Gradle/测试/CI。
