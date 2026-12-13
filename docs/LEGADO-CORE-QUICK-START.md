@@ -39,6 +39,7 @@
 这六个是**开发阶段**，不是测试的“两层”。测试第一层包含自写功能/契约测试、固定版本 Rhino 依赖校验、受限 Rhino 宿主测试和第三类单元测试；第一层整体完成后，才进入第二层八大类完整验收。第二层仍受单独授权约束。
 
 ## 当前实施状态
+- **1128（Android Base64.DEFAULT 填充位置状态机）：** 固定 AOSP Base64 解码器按原始字符流推进 state 0–5；`=` 只允许在 state 2/3 出现，且填充完成后只允许跳过非字母表字符。本地此前先过滤字符再统计 padding，会把 `Y=Q=` / `=YQ=` 错误规范化并接受。现改为按原始字符流执行等价状态转换，再交给 JVM decoder 输出；新增错误填充位置、填充后的数据字符及终止填充后噪声回归，同时保留 Android 默认跳过非字母表字符的行为。源码提交 `517ddec`，测试提交 `6c2946a`；未运行 Gradle/测试/CI。
 - **1127（AnalyzeUrl Data URI 判定入口纠正）：** 回读固定上游调用链后确认 `AnalyzeUrl.getByteArrayIfDataUri()` 用 `dataUriRegex.find()`；`StringExtensions.isDataUrl().matches()` 不是此执行路径的判定入口。撤销 1125 对 `isBase64()` 的错误 `matches()` 改动，恢复 `find() != null`，并把真实 LF 后缀回归改为接受前缀捕获。源码/测试提交 `1e2ead5` / `4dec659`，测试名澄清提交 `93fb918`；未运行 Gradle/测试/CI。
 - **1126（1125 回归测试夹具纠正）：** `isBase64()` 的换行后缀测试此前写成字面量 `\\n`，并非实际换行，不能证明 `Regex.matches()` 的整串匹配差异；现改为 Kotlin `\n` 转义，运行时产生真实 LF。仅测试修正，未运行 Gradle/测试/CI。
 - **1125（已由 1127 纠正）：** 曾误将 `StringExtensions.isDataUrl().matches()` 套用到 AnalyzeUrl Data URI 快速路径；该入口实际调用 `AppPattern.dataUriRegex.find()`。1127 已撤销此错误生产改动及相反测试预期。
