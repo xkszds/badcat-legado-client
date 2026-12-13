@@ -168,7 +168,10 @@ object LegadoUrlResolver {
 
         // UrlOption.serverID and webViewDelayTime are Long? fields. Gson rejects
         // the entire options object when either has an incompatible JSON type.
-        if (!hasValidLongOptionFields(objectValue)) return null
+        if (!hasValidLongOptionFields(objectValue) ||
+            !hasValidIntOptionFields(objectValue) ||
+            !hasValidStringOptionFields(objectValue)
+        ) return null
 
         // JsonObject collapses duplicate keys and loses their interleaved source
         // order. UrlOption's @SerializedName alternate is instead assigned while
@@ -206,6 +209,26 @@ object LegadoUrlResolver {
             val value = options.get(name)
             value == null || value.isJsonNull || runCatching { longValue(value) }.isSuccess
         }
+
+    // UrlOption uses Gson String adapters for these fields. They accept JSON
+    // strings/numbers, but reject booleans, arrays and objects; a bad typed
+    // field invalidates the entire options object rather than being stringified.
+    private fun hasValidStringOptionFields(options: JsonObject): Boolean =
+        listOf("method", "charset", "origin", "type", "webJs", "dnsIp", "js", "bodyJs")
+            .all { name ->
+                val value = options.get(name)
+                value == null || value.isJsonNull ||
+                    (value.isJsonPrimitive &&
+                        (value.asJsonPrimitive.isString || value.asJsonPrimitive.isNumber))
+            }
+
+    // Gson's Integer adapter delegates to JsonReader.nextInt(): quoted numeric
+    // strings and integral decimal/exponent forms are accepted, while fractional
+    // and out-of-range values reject the whole UrlOption object.
+    private fun hasValidIntOptionFields(options: JsonObject): Boolean {
+        val value = options.get("retry") ?: return true
+        return value.isJsonNull || runCatching { intValue(value) }.isSuccess
+    }
 
     private fun encodeQueryForUri(rule: String, charsetName: String?): String {
         // AnalyzeUrl splits at the first '?' and treats the entire remaining
@@ -354,7 +377,7 @@ object LegadoUrlResolver {
             value.isJsonPrimitive &&
                 (value.asJsonPrimitive.isNumber || value.asJsonPrimitive.isString),
         ) { "URL option long fields must be numeric or numeric strings" }
-        return value.asString.toBigDecimal().longValueExact()
+        return value.asString.trim().toBigDecimal().longValueExact()
     }
 
     /** Mirrors the pinned AnalyzeUrlNetworkOptions timeout parser. */
@@ -403,17 +426,20 @@ object LegadoUrlResolver {
     }
 
     /** Mirrors Gson UrlOption Int? parsing; the transport clamps negative retries to zero. */
-    private fun retryCount(value: JsonElement): Int {
-        require(value.isJsonPrimitive && value.asJsonPrimitive.isNumber) {
-            "URL option retry must be numeric"
-        }
-        return value.asInt
+    private fun intValue(value: JsonElement): Int {
+        require(
+            value.isJsonPrimitive &&
+                (value.asJsonPrimitive.isNumber || value.asJsonPrimitive.isString),
+        ) { "URL option retry must be an integer" }
+        return value.asString.trim().toBigDecimal().intValueExact()
     }
 
+    private fun retryCount(value: JsonElement): Int = intValue(value)
+
     private fun scalarString(value: JsonElement): String = when {
-        value.isJsonPrimitive -> value.asString
-        value.isJsonObject || value.isJsonArray -> value.toString()
-        else -> throw IllegalArgumentException("URL option string value must not be null")
+        value.isJsonPrimitive &&
+            (value.asJsonPrimitive.isString || value.asJsonPrimitive.isNumber) -> value.asString
+        else -> throw IllegalArgumentException("URL option string value must be a string or number")
     }
 
     private fun JsonObject.string(name: String): String? =

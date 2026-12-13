@@ -235,13 +235,34 @@ class LegadoUrlResolverTest {
             """{"retry":6}""" to 6,
             """{"retry":-2}""" to -2,
             """{"retry":null}""" to 0,
-            """{"retry":"3"}""" to 0,
+            """{"retry":"3"}""" to 3,
+            """{"retry":"3.0"}""" to 3,
+            """{"retry":3.0}""" to 3,
         )
         cases.forEach { (options, expected) ->
             val resolved = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
                 LegadoUrlResolver.resolve("https://example.com/", "/search, $options"),
             ).value
             assertEquals(expected, resolved.retryCount, options)
+        }
+    }
+
+    @Test
+    fun invalidTypedUrlOptionFieldsDiscardTheWholeOptionsObjectLikeGson() {
+        val invalidOptions = listOf(
+            """{"method":"POST","retry":1.5}""",
+            """{"method":"POST","retry":2147483648}""",
+            """{"method":"POST","type":{"unexpected":true}}""",
+            """{"method":"POST","js":true}""",
+        )
+        invalidOptions.forEach { options ->
+            val resolved = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
+                LegadoUrlResolver.resolve("https://example.com/", "/search, $options"),
+            ).value
+            assertEquals("GET", resolved.method, options)
+            assertEquals(null, resolved.type, options)
+            assertEquals(null, resolved.js, options)
+            assertEquals(0, resolved.retryCount, options)
         }
     }
 
