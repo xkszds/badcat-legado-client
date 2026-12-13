@@ -82,8 +82,10 @@ class CssRuleEvaluatorTest {
         val literalWrapperName = CssRuleEvaluator.evaluate(record, "@attr(data-update)")
         val nativeElement = org.jsoup.Jsoup.parseBodyFragment(record.body).body().children().first()
         val nativePayload = CssRuleEvaluator.evaluateFromPayload(nativeElement, "@data-volume")
+        val nativeLiteralWrapperName = CssRuleEvaluator.evaluateFromPayload(nativeElement, "@attr(data-update)")
         assertEquals(listOf("1"), assertIs<EngineResult.Success<List<String>>>(direct).value)
         assertEquals(listOf("1"), assertIs<EngineResult.Success<List<String>>>(nativePayload).value)
+        assertEquals(emptyList(), assertIs<EngineResult.Success<List<String>>>(nativeLiteralWrapperName).value)
         assertEquals(
             emptyList(),
             assertIs<EngineResult.Success<List<String>>>(literalWrapperName).value,
