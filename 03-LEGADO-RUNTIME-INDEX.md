@@ -16,6 +16,11 @@
 
 **作用：** 以固定 Legado 上游为基准，识别缺失语义、建立可复现测试、区分应用缺陷与站点/网络故障，并避免重复实现或误报通过。
 
+## 1124 — AnalyzeUrl Android Base64.DEFAULT explicit padding parity correction (validation pending)
+
+- `LegadoBase64DataUri.decode()` previously accepted two explicit `=` characters after a complete four-symbol tuple (for example `AAAA==`) because the local remainder check allowed remainder 0 with paddingCount 2. Pinned Android `Base64.DEFAULT` decoder rejects `=` in state 0 after a complete tuple; two padding characters are valid only after a two-symbol tail.
+- Restricted the accepted two-padding case to remainder 2 and added `AAAA==` / `YWJj==` regressions. Source/test commits `b30f14d` / `f34f8e0`. No Gradle/tests/CI/APK run.
+
 ## 1123 — CSS SourceDocument collection entrypoint uses upstream XML/HTML parser (validation pending)
 
 - `CssRuleEvaluator.evaluateElementNodes(SourceDocument)` now routes through `parsePayloadRoot(document.body)` rather than default `Jsoup.parse(body, url)`. This matches pinned `AnalyzeByJSoup.parse(Any)` for XML prolog detection and ordinary HTML's pinned self-closing TagSet; it also avoids injecting a base URI absent in the upstream parser.
