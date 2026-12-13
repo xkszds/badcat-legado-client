@@ -2,6 +2,11 @@
 
 > 本文件只负责第三类范围、当前状态和任务入口。历史 CI 的用途与简要范围见 [03-LEGADO-CI-SUMMARY.md](03-LEGADO-CI-SUMMARY.md)；不再维护逐条 CI 历史分册。
 
+## 1134 — Restore AnalyzeUrl type HTTP limiter parity
+
+- Pinned `getStrResponseAwait(type != null)` delegates to `getByteArrayAwait()` before the text limiter; HTTP bytes then call `getResponseAwait()`, which always acquires the source limiter. `skipRateLimit` does not reach that nested call. Base64 data URIs return before `getResponseAwait()` and bypass the limiter.
+- Current gateway condition is restored: all non-data type HTTP requests are limited, while normal text requests honor `skipRateLimit`. Regression covers text default/skip, type HTTP default/skip, and data URI bypass. Source/test commits `5e5d5624` / `0ad1f908`; no Gradle/tests/CI/APK run; first-layer validation remains pending.
+
 ## 1133 — Preserve nullable AnalyzeUrl key
 
 - Pinned `AnalyzeUrl.key` is nullable and defaults to null. The local gateway previously defaulted it to an empty string, changing JavaScript `key === null` behavior for requests without a search keyword.
@@ -12,10 +17,10 @@
 - Pinned `AnalyzeUrl.page` is nullable and defaults to null; `evalJS(jsStr, result = null)` preserves null page/result values. The `{{...}}` path does not pass a result argument; other URL JS forms pass the current URL or response body. Local code previously defaulted page to 1, stringified it, and used an empty result for `{{...}}`.
 - Added typed runtime bindings; Rhino now retains Int/null page and null/string result, gateway phases pass nullable page, and unsupported hosts fail closed when they cannot represent null. Regression sources cover all URL script entry points and actual Rhino null/numeric values. Key commits `e1d99967`, `5b5351cb`, `dad98125`, `f9e8ad63`, `03efba39`; no Gradle/tests/CI/APK run; first-layer validation remains pending.
 
-## 1131 — Bypass ordinary source limiter for AnalyzeUrl type responses
+## 1131 — Initial type HTTP limiter audit was incomplete (corrected in 1134)
 
-- Pinned `AnalyzeUrl.getStrResponseAwait()` returns the `type != null` byte/hex response before the normal text-request limiter branch. The local gateway previously admitted HTTP type requests even when `skipRateLimit=true`; it now acquires a source slot only for normal text HTTP requests.
-- Regression coverage checks normal text admission, text skip, binary type requests with and without skip, and Base64 data-URI bypass. Source/test commits `9616543e` / `43e97be3`; no Gradle/tests/CI/APK run; first-layer validation remains pending.
+- The initial audit stopped at `getStrResponseAwait()` and missed that its type branch calls `getByteArrayAwait()`, whose HTTP path calls `getResponseAwait()` and unconditionally acquires the source limiter. Thus type HTTP requests are limited even with `skipRateLimit=true`; only Base64 data URIs return before `getResponseAwait()` and bypass the limiter.
+- The 1131 conclusion and implementation were corrected in 1134; the authoritative regression covers text default/skip, type HTTP default/skip, and data URI bypass. See the 1134 entry.
 
 ## 1130 — Correct false-positive XPath null audit for non-element JXNode payloads
 
