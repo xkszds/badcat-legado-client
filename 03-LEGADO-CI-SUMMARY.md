@@ -32,7 +32,7 @@ Pinned `AnalyzeUrl.page` is nullable and defaults to null; `evalJS(jsStr, result
 
 ## 最新登记（1131）
 
-Pinned `AnalyzeUrl.getStrResponseAwait()` returns `type != null` byte/hex responses before the ordinary text-request source limiter. Corrected the local gateway to limit only normal text HTTP requests; added coverage for type requests with and without `skipRateLimit`. Source/test commits `9616543e` / `43e97be3`; no Gradle/tests/CI/APK run.
+The initial 1131 audit was incomplete: it stopped at `getStrResponseAwait()` and missed the nested HTTP byte path `getByteArrayAwait() → getResponseAwait()`, which always acquires the source limiter. The corrected behavior is recorded in 1134: type HTTP requests are limited even when `skipRateLimit=true`; Base64 data URIs return before `getResponseAwait()` and bypass the limiter.
 
 ## 最新登记（1130）
 
