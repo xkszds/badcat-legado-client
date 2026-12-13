@@ -234,9 +234,20 @@ object JsonPathRuleEvaluator {
         if (rule.isEmpty()) {
             return EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "JSONPath rule is blank")
         }
+        val context = try {
+            // Pinned AnalyzeByJSonPath parses the initial payload once into a
+            // reusable ReadContext, then calls ctx.read(rule) for each branch.
+            LegadoJsonPathResultAdapter.parse(payload)
+        } catch (error: Exception) {
+            return EngineResult.Failure(
+                EngineErrorCode.PARSE,
+                "JSONPath payload could not be parsed: ${error.message ?: error::class.java.simpleName}",
+                error,
+            )
+        }
         return try {
             RuleCombinationEvaluator.evaluateNestedResult(rule, codeMode = true) { branch ->
-                evaluateScalarPath(payload, branch, allowRulePrefix)
+                evaluateScalarPath(context, branch, allowRulePrefix)
             }
         } catch (error: Exception) {
             EngineResult.Failure(
@@ -388,27 +399,9 @@ object JsonPathRuleEvaluator {
         payload: Any,
         path: String,
     ): EngineResult<List<String>> {
-        if (!hasBalancedJsonPathDelimiters(path)) {
-            return EngineResult.Failure(EngineErrorCode.PARSE, "Malformed JSONPath expression")
-        }
-        return try {
-            val result = JsonPath.compile(path).read<Any?>(payload)
-            val values = when (result) {
-                null -> emptyList()
-                is Iterable<*> -> result.map { it.toString() }
-                is Array<*> -> result.map { it.toString() }
-                else -> listOf(result.toString())
-            }
-            EngineResult.Success(values)
-        } catch (_: com.jayway.jsonpath.PathNotFoundException) {
-            EngineResult.Success(emptyList())
-        } catch (error: Exception) {
-            EngineResult.Failure(
-                EngineErrorCode.PARSE,
-                "JSONPath evaluation failed: ${error.message ?: error::class.java.simpleName}",
-                error,
-            )
-        }
+        // AnalyzeByJSonPath.getStringList uses its constructor's ReadContext
+        // and converts every path-read exception into an empty result list.
+        return LegadoJsonPathResultAdapter.getStringList(payload, path)
     }
 
     private fun hasBalancedJsonPathDelimiters(path: String): Boolean {
