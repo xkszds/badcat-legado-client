@@ -118,6 +118,22 @@ class RuleExpressionTokenizerTest {
     }
 
     @Test
+    fun topLevelBackslashDoesNotEscapeRuleAnalyzerSeparators() {
+        assertEquals(
+            listOf("left\\", "right"),
+            RuleExpressionTokenizer.splitTopLevel("left\\&&right", "&&"),
+        )
+    }
+
+    @Test
+    fun codeModeInterpolationBracesDoNotHideRuleAnalyzerSeparators() {
+        assertEquals(
+            listOf("{$.left", "$.right}"),
+            RuleExpressionTokenizer.splitTopLevel("{$.left && $.right}", "&&", codeMode = true),
+        )
+    }
+
+    @Test
     fun acceptsExpressionsLongerThanTheFormerLocalLimitLikeUpstreamRuleAnalyzer() {
         val longBranch = "a".repeat(16 * 1024 + 1)
         assertEquals(
