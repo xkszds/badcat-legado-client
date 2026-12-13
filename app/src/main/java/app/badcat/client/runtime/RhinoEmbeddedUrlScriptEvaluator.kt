@@ -15,7 +15,17 @@ class RhinoEmbeddedUrlScriptEvaluator(
     private val runtime: SourceScriptRuntime = RhinoSourceScriptRuntime(),
 ) : LegadoEmbeddedScriptEvaluator {
     override suspend fun evaluate(script: String, key: String, page: Int?): EngineResult<Any?> =
-        evaluateWithResult(script, key, page, "")
+        when (val evaluated = runtime.evaluateAnalyzeUrl(
+            source = source,
+            script = script,
+            key = key,
+            page = page,
+            result = null,
+            baseUrl = source.baseUrl,
+        )) {
+            is EngineResult.Success -> EngineResult.Success(evaluated.value)
+            is EngineResult.Failure -> evaluated
+        }
 
     override suspend fun getString(key: String): EngineResult<String?> =
         runtime.getString(source, key)
