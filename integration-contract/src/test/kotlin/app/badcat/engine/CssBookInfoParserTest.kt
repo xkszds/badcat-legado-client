@@ -221,7 +221,7 @@ class CssBookInfoParserTest {
             body = "<h1>Novel</h1>",
         )
 
-        val result = assertIs<EngineResult.Success<ParsedBookInfo>>(
+        val result = assertIs<EngineResult.Success<BookDetail>>(
             CssBookInfoParser().parse(source, response, "javascript:alert(1)"),
         ).value
         assertEquals("", result.bookUrl)
