@@ -18,6 +18,13 @@
 
 ## 历史记录
 
+## 1112 — AnalyzeUrl UrlOption Any LONG_OR_DOUBLE finite-number parity
+
+- Pinned `INITIAL_GSON` configures `ToNumberPolicy.LONG_OR_DOUBLE` for `Any?` values. Direct object-adapter numbers beyond Long become Double; non-finite Double values are rejected by the non-lenient reader, invalidating the whole UrlOption object.
+- Local resolver now recursively validates finite numbers in direct `headers`, `body`, `webView`, `timeout` and `followRedirects` Any fields. JSON-string headers remain on the separate `MapDeserializerDoubleAsIntFix` path and retain its coercion behavior.
+- Added regression source for `1e309` in each Any field. No Gradle/tests/CI/APK run.
+
+
 ## 1111 — AnalyzeUrl UrlOption Long Gson nextLong boundary parity
 
 - Pinned nullable `serverID:Long?` / `webViewDelayTime:Long?` use Gson's default Long adapter: try `Long.parseLong`, then `Double.parseDouble`, cast to Long and require the Double round-trip to compare equal. This accepts some boundary values that `BigDecimal.longValueExact()` rejects; non-integral fractions still fail the whole UrlOption object.

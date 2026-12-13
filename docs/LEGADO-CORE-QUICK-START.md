@@ -20,7 +20,7 @@
 - 唯一开发分支：`main`。
 - main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取；不在长期清单里硬编码 SHA，避免清单提交后立刻过期。
 - 固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。不得静默升级。
-- 第三类最新登记：1111；登记范围 0601–1111，共 511 条，剩余 0 条。
+- 第三类最新登记：1112；登记范围 0601–1112，共 512 条，剩余 0 条。
 - 最近意外触发的验证状态（2026-12-13）：Stage 1 Run #445（Actions ID `49053933174`）与 Run #451（`49053995665`）均在集成契约测试步骤失败，后续 Rhino/Room 步骤被跳过；Android debug Run #5966（`49054101896`）在 contract unit tests 步骤失败，APK assemble 步骤被跳过。均由此前未加 `[skip ci]` 的 1055 提交触发，不是用户授权的验证；没有手动启动或取消。Run #445/#451 与 #5966 的失败均不能作为 1055 修复通过的证据。后续提交必须带 `[skip ci]`。
 - Run #456 的 45 项失败报告来自旧 HEAD 7cd507d51a844c8ba639468e355a0155e42e0b81；1105 审计开始时的 main 88eccda0bc318307b3df6f98efaefc4e62e5d50f 已领先 330 个提交。该报告是历史审计线索，不代表当前 HEAD 的测试结果；1105 修复 CSS root/header/type；1106 修复 URL canonicalization 并纠正 TOC credential URL 测试预期。其他旧失败需在第一层获准验证时以当前 HEAD 重新判定。
 - 当前源码恢复状态（2026-12-13）：Run #345 曾暴露 `LegadoRuleExpressionDispatcher.kt` 重复 helper/分支边界编译问题；提交 7aa3201 清理重复声明，3fd67f2 修正 DEFAULT/XPATH/JSON 分支代码块边界。均为 source-only 修复，尚无后续编译验证，不能称编译通过。
@@ -39,6 +39,7 @@
 这六个是**开发阶段**，不是测试的“两层”。测试第一层包含自写功能/契约测试、固定版本 Rhino 依赖校验、受限 Rhino 宿主测试和第三类单元测试；第一层整体完成后，才进入第二层八大类完整验收。第二层仍受单独授权约束。
 
 ## 当前实施状态
+- **1112（AnalyzeUrl UrlOption Any 字段 LONG_OR_DOUBLE finite 语义）：** 固定上游 GSON 的 `Object` adapter 使用 `LONG_OR_DOUBLE`，超出 Long 的数值会转 Double，但若 Double 为 Infinity/NaN 且 reader 非 lenient，则整份 UrlOption 反序列化失败。此前本地 JsonElement 手动转换允许 `1e309` 变成 Infinity，仍继续应用 method/timeout/webView/headers/body 等其他选项。现对 headers 直接对象、body、webView、timeout、followRedirects 的 Any 值递归校验有限数值；headers JSON-string 继续走上游 MapDeserializerDoubleAsIntFix 的独立路径。新增各 Any 字段 1e309 回归源码。未运行 Gradle/测试/CI。
 - **1111（AnalyzeUrl UrlOption Long 字段 Gson nextLong 边界）：** 固定上游 nullable `serverID:Long?` / `webViewDelayTime:Long?` 使用 Gson 默认 Long adapter：先尝试 Long.parseLong，失败后走 Double.parseDouble，再检查 Double→Long 回转相等。此前本地 BigDecimal.longValueExact 更严格，会拒绝上游在 double 边界下仍接受的值；现按 nextLong 两段转换对齐，并保留小数非整数导致整个 options 对象回退。新增 Long numeric-string/decimal/overflow-boundary/fraction 回归源码。未运行 Gradle/测试/CI。
 - **1110（AnalyzeByJSoup ElementsSingle 索引空白与整数解析）：** 固定上游 `findIndexSet()` 仅对 ASCII `<= ' '` 做首尾 trim，扫描索引时只跳过普通空格；NBSP/内部 tab 不会被本地当成可忽略空白。上游索引整数用 `toInt()`，正号不属于数字语法，数值溢出会抛错。此前本地 `LegadoElementIndex` 用 Kotlin `trim()/isBlank()/toIntOrNull()` 额外接受 Unicode 空白、`+1` 并把溢出降级成普通 CSS。现按 ASCII 空白、数字字符与溢出行为对齐，并支持上游方括号排除标记前的 ASCII 空格；SourceRule collection 入口不再提前 Unicode-trim 整条规则；新增回归源码。未运行 Gradle/测试/CI。
 - **1109（AnalyzeUrl UrlOption Gson typed-field parity）：** 固定上游 Gson 2.14 的 UrlOption `retry:Int?`、String 与 Long 字段由各自 typed adapter 逐字段反序列化。此前本地 retry 只接受 JSON number，遗漏 Gson Integer adapter 对数字字符串和可精确表示为 Int 的小数/指数形式的接受；小数还可能被 asInt 截断而不是按 nextInt 校验，重复字段也可能被 JsonObject 的最后值掩盖。现按 nextInt 语义处理 retry，非整数/越界/错误类型使整个 options 对象回退；String 字段保留 StringJsonDeserializer 的 primitive asString、object/array 紧凑 JSON coercion。流式重放 retry/Long 字段以保留无效早期重复值导致整体失败的语义。新增 retry 与 invalid/duplicate typed-field 回归源码。未运行 Gradle/测试/CI。
