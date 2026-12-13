@@ -170,7 +170,7 @@ class LegadoRuleExpressionDispatcherTest {
         )
         val result = LegadoRuleExpressionDispatcher.evaluateElements(
             document,
-            "@.w_txt li.4@textNodes",
+            "@.w_txt li.4",
         )
         val values = assertIs<EngineResult.Success<List<String>>>(result).value
         assertEquals(1, values.size)
