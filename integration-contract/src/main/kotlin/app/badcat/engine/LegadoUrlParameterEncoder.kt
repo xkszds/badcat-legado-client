@@ -51,15 +51,20 @@ object LegadoUrlParameterEncoder {
         charsetName: String? = null,
     ): PreparedRequest {
         if (!method.equals("POST", ignoreCase = true)) {
-            val fragmentAt = url.indexOf('#').let { if (it < 0) url.length else it }
+            // Pinned AnalyzeUrl splits at the first '?' without first excluding
+            // '#'. Its encoded query therefore includes any trailing fragment text.
+            // The OkHttp helper then installs that query on urlNoQuery, placing it
+            // before a fragment that appeared before the '?'.
             val queryAt = url.indexOf('?')
-            if (queryAt < 0 || queryAt >= fragmentAt) return PreparedRequest(url, body)
-            val query = url.substring(queryAt + 1, fragmentAt)
+            if (queryAt < 0) return PreparedRequest(url, body)
+            val query = url.substring(queryAt + 1)
             val encoded = encodeQuery(query, charsetName)
             val prefix = url.substring(0, queryAt)
-            val fragment = url.substring(fragmentAt)
+            val fragmentAt = prefix.indexOf('#')
+            val path = if (fragmentAt < 0) prefix else prefix.substring(0, fragmentAt)
+            val fragment = if (fragmentAt < 0) "" else prefix.substring(fragmentAt)
             return PreparedRequest(
-                url = if (encoded.isEmpty()) prefix + fragment else "$prefix?$encoded$fragment",
+                url = "$path?$encoded$fragment",
                 body = body,
             )
         }
