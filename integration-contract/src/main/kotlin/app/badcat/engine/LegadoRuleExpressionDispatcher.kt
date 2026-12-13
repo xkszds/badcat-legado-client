@@ -67,7 +67,17 @@ object LegadoRuleExpressionDispatcher {
             return unsupportedSourceRule("Dynamic variables, scripts and replacement suffixes require the full AnalyzeRule runtime")
         }
         val (outerCss, selectorRule) = splitOuterExplicitCss(root.rule)
-        if (outerCss && selectorRule.isBlank()) return EngineResult.Success(emptyList())
+        if (outerCss && selectorRule.isBlank()) {
+            // AnalyzeByJSoup.getStringList("@CSS:") sees an empty elementsRule
+            // and returns the current Element.data(); it is not an empty selector result.
+            return CssRuleEvaluator.evaluateFromPayload(
+                payload = document.body,
+                expression = root.rule,
+                baseUri = document.url,
+                resolveUrls = false,
+                sourceRuleSemantics = true,
+            )
+        }
         return evaluateCombined(
             selectorRule,
             allowLeadingColonRegex = false,
