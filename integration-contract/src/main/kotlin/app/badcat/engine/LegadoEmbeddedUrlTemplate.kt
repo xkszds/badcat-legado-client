@@ -9,16 +9,16 @@ package app.badcat.engine
  * The Android host must supply a reviewed, bounded evaluator before opting in.
  */
 fun interface LegadoEmbeddedScriptEvaluator {
-    suspend fun evaluate(script: String, key: String, page: Int?): EngineResult<Any?>
+    suspend fun evaluate(script: String, key: String?, page: Int?): EngineResult<Any?>
 
     /** Evaluate an embedded Legado default-mode selector against the current result. */
-    suspend fun evaluateRule(rule: String, key: String, page: Int?): EngineResult<Any?> =
+    suspend fun evaluateRule(rule: String, key: String?, page: Int?): EngineResult<Any?> =
         EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "Embedded Legado selector rules are unavailable")
 
     /** Optional current-result binding used by upstream AnalyzeUrl @js rules. */
     suspend fun evaluateWithResult(
         script: String,
-        key: String,
+        key: String?,
         page: Int?,
         result: String,
     ): EngineResult<Any?> = evaluate(script, key, page)
@@ -26,7 +26,7 @@ fun interface LegadoEmbeddedScriptEvaluator {
     /** Evaluate an AnalyzeUrl script after URL resolution has updated its baseUrl binding. */
     suspend fun evaluateWithContext(
         script: String,
-        key: String,
+        key: String?,
         page: Int?,
         result: String,
         baseUrl: String,
@@ -37,7 +37,7 @@ fun interface LegadoEmbeddedScriptEvaluator {
         EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "Persistent source variables are unavailable")
 
     /** Optional persistent source variables used by AnalyzeRule @put:{...}. */
-    suspend fun putString(key: String, value: String): EngineResult<Unit> =
+    suspend fun putString(key: String?, value: String): EngineResult<Unit> =
         EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "Persistent source variables are unavailable")
 }
 
@@ -58,7 +58,7 @@ object LegadoEmbeddedUrlTemplate {
      */
     suspend fun resolve(
         template: String,
-        key: String,
+        key: String?,
         evaluator: LegadoEmbeddedScriptEvaluator,
         page: Int? = 1,
         analyzeUrlMode: Boolean = false,
