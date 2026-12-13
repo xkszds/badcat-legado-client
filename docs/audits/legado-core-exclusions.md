@@ -6,7 +6,7 @@ Purpose: record compatibility areas already compared against the pinned source s
 
 Reopen an entry only when the pinned upstream changes, current-main code changes in its scope, a focused current-HEAD test fails, or a concrete runtime defect is reported.
 
-## Corrected in 1105–1131 — validation pending
+## Corrected in 1105–1132 — validation pending
 
 The following source changes and focused regression cases are now present, but no Gradle/test run has verified them.
 
@@ -17,6 +17,7 @@ The following source changes and focused regression cases are now present, but n
 | FIX-HEADER-1105 | BaseSource source-header JSON typed parse strictness | Corrected in 1105; focused tests added, not run. |
 | FIX-TYPE-1105 | AnalyzeUrl type synthetic StrResponse metadata | Corrected in 1105; 1107 adds redirect/original-URL regression. Tests not run. |
 | FIX-HTTP-1131 | AnalyzeUrl type/binary request source-limiter boundary | Type responses return before the ordinary text limiter in pinned `getStrResponseAwait`; gateway now limits only normal text HTTP requests. Regression covers type requests with and without `skipRateLimit`; not run. |
+| FIX-URL-1132 | AnalyzeUrl JS nullable page/result bindings | Preserve nullable page and result, including the default-null `{{...}}` result; bind page as Int/null in Rhino and fail closed for hosts unable to represent null. Regression covers @js, {{...}}, URL-option js, bodyJs, and Rhino binding types; not run. |
 | FIX-URL-1106 | SourceRequestFactory ordinary URL canonicalization and TOC credential URL resolution | Ordinary URLs now store parsed HttpUrl canonical form; legacy %uXXXX text is retained. TOC tests now expect upstream-preserved user-info. Tests not run. |
 | FIX-TOC-1107 | TOC chapter URL credential preservation and error wording | Credential-bearing chapter URLs now have regression coverage; stale credential-free error message removed. Tests not run. |
 | FIX-URL-1108 | WebUrlResolver non-HTTP scheme URL canonicalization | Removed non-upstream generic URL() shortcut; file URLs now canonicalize through URL(base, relativePath). Regression source updated, not run. |
