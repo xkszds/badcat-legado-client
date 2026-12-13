@@ -74,7 +74,7 @@ object XPathRuleEvaluator {
      * or toString()-parsed fallback for every other object.
      */
     fun evaluateNodesFromPayload(payload: Any?, expression: String): EngineResult<List<JXNode>> {
-        val raw = expression.trim()
+        val raw = expression
         if (raw.isEmpty()) {
             return EngineResult.Success(emptyList())
         }
@@ -84,7 +84,7 @@ object XPathRuleEvaluator {
                 // AnalyzeRule selects XPath mode once on the outer SourceRule.
                 // Inner &&/||/%% branches are raw XPath expressions, not new
                 // SourceRule declarations, so an inner @XPath: prefix is literal.
-                val rule = branch.trim()
+                val rule = branch
                 if (rule.isEmpty()) {
                     EngineResult.Success(emptyList())
                 } else {
@@ -122,7 +122,7 @@ object XPathRuleEvaluator {
     fun evaluateSourceRuleStringFromPayload(
         payload: Any?,
         expression: String,
-    ): EngineResult<String?> = if (expression.isBlank()) {
+    ): EngineResult<String?> = if (expression.isEmpty()) {
         EngineResult.Success(null)
     } else try {
         val context = parsePayloadContext(payload ?: "null")
