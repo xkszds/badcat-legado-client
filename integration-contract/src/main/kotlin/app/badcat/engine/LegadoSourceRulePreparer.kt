@@ -15,23 +15,23 @@ interface LegadoSourceRuleContext {
         get() = LegadoSourceRuleParser.Session()
 
     /**
-     * Resolve @get using the pinned AnalyzeRule.get precedence:
-     * extraParams first (an explicitly present empty value wins), then bookName
-     * from ruleData when it is a Book, title from chapter when present, then the
-     * first non-empty value from chapter.getVariable(name) and
-     * ruleData.getVariable(name); otherwise return an empty string.
+     * Resolve @get using the pinned AnalyzeRule.get() precedence:
+     * first check this AnalyzeRule instance's localBindings; then resolve the
+     * bookName special value from book (BaseBook) and title from chapter; then
+     * return the first non-empty stored value from chapter, book, ruleData, and
+     * source, in that order. Return an empty string when none is present.
      *
-     * There is no source-variable fallback in pinned AnalyzeRule.get(). The host
-     * must preserve these exact owner checks and must not reinterpret an explicitly
-     * present empty extraParams binding as missing.
+     * AnalyzeRule.get() has no extraParams lookup. Do not import AnalyzeUrl's
+     * extraParams behavior into this SourceRule context. Empty stored values do
+     * not stop the owner fallback chain.
      */
     fun getVariable(name: String): String
 
     /**
-     * Store @put using the pinned AnalyzeRule.put owner precedence:
-     * write to chapter when present; otherwise write to ruleData when present.
-     * Pinned AnalyzeRule.put() has no separate book or source fallback. The host
-     * owns the actual stores and must preserve empty-string writes.
+     * Store @put using the pinned AnalyzeRule.put() owner precedence:
+     * attempt chapter, then book, then ruleData, then source. The first existing
+     * owner receives the value and stops the chain; preserve empty-string writes.
+     * This is not AnalyzeUrl.put(), which has a different owner chain.
      */
     fun putVariable(name: String, value: String)
     /**

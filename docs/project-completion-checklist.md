@@ -12,6 +12,15 @@
 - 授权边界：不启动/取消 CI，不修改 workflow，不运行 Gradle/测试，不构建 APK，不使用服务器；原版 APK 与数据保持只读。文档/源码提交使用 `[skip ci]`。
 - 下一步：继续第二阶段固定上游 AnalyzeRule / AnalyzeUrl 的剩余确定性差异审计；不重复 1047–1084。第一层验证授权仅在上游差异审计完成后执行；第二层八大类验收仍需单独授权。
 
+## 2026-12-13 第二阶段纠正 AnalyzeRule / AnalyzeUrl 变量 owner 混淆（1101）
+
+复核固定上游 AnalyzeRule.kt 的实际实现后，发现 1098 登记及 LegadoSourceRuleContext KDoc 把 AnalyzeUrl.extraParams 错套到了 AnalyzeRule：
+- AnalyzeRule.get()：先查实例 localBindings；再处理 bookName（book 为 BaseBook 时）与 title（chapter 存在时）特殊值；随后依次取 chapter、book、ruleData、source 的非空变量；均无值返回空字符串。这里没有 extraParams。
+- AnalyzeRule.put()：按 chapter → book → ruleData → source 顺序使用 Elvis owner 链，第一个存在的 owner 写入后停止；保留空字符串写入。
+- AnalyzeUrl.get() 才先查 extraParams，并且它的 put owner 链也与 AnalyzeRule 不同。
+
+现修正 LegadoSourceRuleContext 的 host contract KDoc，并更正 quick-start 与 1098 历史登记。没有实现 Android host；现有抽象 callback 没有独立 owner 实现，因此不虚构行为测试，也未运行 Gradle/测试/CI。第三阶段 host ABI 接线仍未完成。
+
 ## 2026-12-13 第二阶段纠正 1097 的 LEGACY_STRICT 回归预期（1100）
 
 复核 Gson 2.14 JsonReader：`LEGACY_STRICT` 只允许有限旧格式例外，不等同 `LENIENT`；单引号与未加引号字段名会触发 `checkLenient()` 并被拒绝。1097 原回归输入 `@put:{page:2, token:'abc', ...}` 不符合固定上游 GSONStrict → GSON（LEGACY_STRICT）行为，测试预期错误，生产解析代码的两阶段配置无需改变。
@@ -24,11 +33,14 @@
 
 现将 URL-option 解析改为 STRICT → LEGACY_STRICT 两阶段 Gson，删除单引号专用预处理；新增严格失败后 legacy fallback、以及单引号/注释/未加引号 key 应被拒绝的回归源码。此修正收窄到固定上游的解析范围。未运行 Gradle/测试/CI；回归源码不代表通过。
 
-## 2026-12-13 第二阶段 @get/@put 上下文 owner 契约纠正（1098）
+## 2026-12-13 第二阶段纠正 AnalyzeRule / AnalyzeUrl 变量 owner 混淆（1101）
 
-复核固定上游 AnalyzeRule.get()/put()：get() 先查 extraParams（存在的空字符串也直接返回），再按 owner 存在条件返回 bookName/title 特殊值，然后依次查 chapter 与 ruleData 的非空变量；put() 仅写 chapter（存在时）或 ruleData（否则），没有独立 book/source fallback。
+复核固定上游 AnalyzeRule.kt 的实际实现后，发现 1098 登记及 LegadoSourceRuleContext KDoc 把 AnalyzeUrl.extraParams 错套到了 AnalyzeRule：
+- AnalyzeRule.get()：先查实例 localBindings；再处理 bookName（book 为 BaseBook 时）与 title（chapter 存在时）特殊值；随后依次取 chapter、book、ruleData、source 的非空变量；均无值返回空字符串。这里没有 extraParams。
+- AnalyzeRule.put()：按 chapter → book → ruleData → source 顺序使用 Elvis owner 链，第一个存在的 owner 写入后停止；保留空字符串写入。
+- AnalyzeUrl.get() 才先查 extraParams，并且它的 put owner 链也与 AnalyzeRule 不同。
 
-此前 LegadoSourceRuleContext 的 KDoc 写入了 book/source 等额外 fallback，与固定上游方法不一致。现仅纠正 host-owned contract 注释，防止第三阶段 Rhino/BaseSource 宿主实现时扩大变量作用域。没有实现 Android host，也没有改变当前执行逻辑；未运行 Gradle/测试/CI。
+现修正 LegadoSourceRuleContext 的 host contract KDoc，并更正 quick-start 与 1098 历史登记。没有实现 Android host；现有抽象 callback 没有独立 owner 实现，因此不虚构行为测试，也未运行 Gradle/测试/CI。第三阶段 host ABI 接线仍未完成。
 ## 2026-12-13 第二阶段 SourceRule @put 非规范 JSON 回退（1097）
 
 固定上游 splitPutRule 对每个 @put:{...} 块先执行 GSONStrict.fromJsonObject<Map<String, String>>()，严格解析失败后再以应用默认 GSON（LEGACY_STRICT）重试。StringJsonDeserializer 对 primitive 使用 asString，对 object/array 使用紧凑 JSON 文本，null 最终经 getString(null) 写为空字符串。LEGACY_STRICT 不是 fully LENIENT；单引号和未加引号字段名仍会被拒绝。
