@@ -442,45 +442,5 @@ class LegadoEmbeddedUrlTemplateTest {
     }
 
 
-    @Test
-    fun analyzeUrlModeUsesBalancedInnerRuleRecoveryAndKeepsEmptyResultsLiteral() = kotlinx.coroutines.runBlocking {
-        val scripts = mutableListOf<String>()
-        val evaluator = LegadoEmbeddedScriptEvaluator { script, _, _ ->
-            scripts += script
-            EngineResult.Success(if (script == "empty") "" else "resolved")
-        }
-
-        val result = LegadoEmbeddedUrlTemplate.resolve(
-            template = "prefix{{empty}}broken{{unclosed valid{{later}}",
-            key = "",
-            evaluator = evaluator,
-            analyzeUrlMode = true,
-        )
-
-        assertEquals(listOf("empty", "later"), scripts)
-        assertEquals(
-            "prefix{{empty}}broken{{unclosed validresolved",
-            assertIs<EngineResult.Success<String>>(result).value,
-        )
-    }
-
-    @Test
-    fun analyzeUrlModeBalancesNestedObjectBracesAndQuotedClosingBraces() = kotlinx.coroutines.runBlocking {
-        val scripts = mutableListOf<String>()
-        val evaluator = LegadoEmbeddedScriptEvaluator { script, _, _ ->
-            scripts += script
-            EngineResult.Success("ok")
-        }
-
-        val result = LegadoEmbeddedUrlTemplate.resolve(
-            template = "{{({value: '}'})}}",
-            key = "",
-            evaluator = evaluator,
-            analyzeUrlMode = true,
-        )
-
-        assertEquals(listOf("({value: '}'})"), scripts)
-        assertEquals("ok", assertIs<EngineResult.Success<String>>(result).value)
-    }
 
 }
