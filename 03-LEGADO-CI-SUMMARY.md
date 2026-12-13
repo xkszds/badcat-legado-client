@@ -10,15 +10,17 @@
 
 ## 当前状态
 
-- 第三类登记至 **1091**；当前为六阶段第 2 阶段 AnalyzeRule / AnalyzeUrl。
+- 第三类登记至 **1092**；当前为六阶段第 2 阶段 AnalyzeRule / AnalyzeUrl。
 - 第一阶段已由专用 Stage 1 Run #32 attempt 2 正式验收：Actions ID `48662230003`；集成契约 524/524、Room JVM 15/15、Android Room Instrumentation 65/65，均 0 failures/errors/skipped。
-- 第二阶段新增回归测试源码尚未执行。最新 Stage 1 Run #456（Actions ID `49059591829`）在 integration-contract tests 失败，1053 项测试中 45 项失败，覆盖 JSONPath、CSS/XPath、RuleExpressionDispatcher、AnalyzeUrl、HTTP/proxy 等多个区域；不能视为单一根因。此前 Run #452 的 Element.body() 编译问题已由 1065 修复。1066–1091 新增 JSONPath 内嵌规则、RuleAnalyzer 分隔符/selector balance/raw branch、SourceRule capture mode、dispatcher/XPath/CSS 错误传播、XML parser fallback、CSS 空规则/leading-@ trim/getResultLast special modes 与 exact case/raw branch trailing whitespace、AnalyzeUrl preprocessing/context/WebView delay/baseUrl/login-header timing 回归源码。均尚未验证。现有 test-only workflow 可覆盖 integration-contract tests、固定 Rhino artifact 校验及 Room JVM/Instrumentation，但不覆盖完整 app unit suite 与独立完整 Rhino host tests；android-build workflow 会构建 APK，当前授权不包含 APK。不得把部分 Stage 1 结果称为第一层整体通过。
+- 第二阶段新增回归测试源码尚未执行。最新 Stage 1 Run #456（Actions ID `49059591829`）在 integration-contract tests 失败，1053 项测试中 45 项失败，覆盖 JSONPath、CSS/XPath、RuleExpressionDispatcher、AnalyzeUrl、HTTP/proxy 等多个区域；不能视为单一根因。此前 Run #452 的 Element.body() 编译问题已由 1065 修复。1066–1092 新增 JSONPath 内嵌规则、RuleAnalyzer 分隔符/selector balance/raw branch、SourceRule capture mode、dispatcher/XPath/CSS 错误传播、XML parser fallback、CSS 空规则/leading-@ trim/getResultLast special modes 与 exact case/raw branch trailing whitespace、AnalyzeUrl preprocessing/context/WebView delay/baseUrl/login-header timing 回归源码。均尚未验证。现有 test-only workflow 可覆盖 integration-contract tests、固定 Rhino artifact 校验及 Room JVM/Instrumentation，但不覆盖完整 app unit suite 与独立完整 Rhino host tests；android-build workflow 会构建 APK，当前授权不包含 APK。不得把部分 Stage 1 结果称为第一层整体通过。
 - 1055 的非预期自动工作流结果：Stage 1 Run #445（Actions ID `49053933174`）与 #451（`49053995665`）均在 integration contract tests 步骤失败；Android debug Run #5966（`49054101896`）在 contract unit tests 步骤失败，APK assemble 被跳过。均不是获授权验证，不能视为通过；没有手动启动/取消。后续提交必须使用 `[skip ci]`。
 - **未验证的编译风险：** Run #345（Actions ID `48975885014`）曾因 dispatcher 重复声明失败；7aa3201 清理重复 helper，3fd67f2 修正 DEFAULT/XPATH/JSON 分支代码块边界，但没有后续编译证据。
 - 本轮没有运行 Gradle/单元测试、没有手动 dispatch/cancel CI、没有修改 workflow、没有构建 APK、没有使用服务器；原版 APK 和原版数据保持只读。后续文档/源码提交使用 `[skip ci]`。
 - 1053 的 SourceRule Regex 已按上游移除本地输入/表达式/阶段/匹配/捕获组/输出/时间上限；这恢复了上游可执行范围，也带来灾难性回溯、CPU 长时间占用和大结果集内存耗尽风险。通用非 SourceRule helper 与净化 URL matcher 仍保留独立限制。
 
-## 最新登记（1086）
+## 最新登记（1092）
+
+- **1092（CSS SourceRule 组合规则只执行一次 RuleAnalyzer splitRule）：** 固定上游 `AnalyzeByJSoup.getStringList()` / `getElements()` 对 `&&`、`||`、`%%` 只调用一次 `RuleAnalyzer.splitRule("&&", "||", "%%")`；每个返回分支作为一个 CSS selector / SourceRule 分支执行，不递归解释分支内其他组合符。此前本地 CSS scalar 与 collection 路径使用 `evaluateNestedResult()`，会递归拆解混合操作符，改变 CSS selector 解析与错误传播。现新增 `evaluateSplitResult()` 单层分派，并让 CSS scalar/collection 使用；XPath/JSONPath 的递归路径不变。`||` 仅在正常空结果时继续，CSS selector Failure 仍立即传播；`&&`/`%%` 按上游收集分支并分别合并/交错。新增单层分派、CSS scalar 与 collection 混合操作符回归源码。生产提交 `d131ddfa27bf523c45faadfe43f7e6654d4f57b1`、`ccad7e7969d231f5cd256da6760a74e7f980ac66`；测试提交 `77fcb80e2e2a71c25370abbe9f3ff5cc8e72ef51`、`fa7029645aa73e097b7f99438f2954626a03a180`。未运行 Gradle/测试/CI。
 
 - **1085（CSS RuleAnalyzer 链式拆分与 raw branch 空白）：** 对齐 `RuleAnalyzer.splitRule("@")` 的 selector-specific balancing 与原始分支空白保留；CSS default mode 仅执行 leading trim，suffix 空白保留；显式 `@CSS:` scalar 使用 `lastIndexOf('@')`。生产 `8bef02284ba26bf4776b3361605861d874abfd0b`、`5cbb04fb8692cd07408a03b193d5cff6819d201b`、`84ab8986809d`、`c6c8e58f2a98`、`42efffcb82e4`、`403640bda346`、`f1d53a6f982c`、`23080414b771`。未运行测试/CI。
 - **1086（撤销非上游 root-attribute shortcut）：** `RuleAnalyzer.trim()` 会移除普通规则开头的 `@` 与 ASCII 空白；`@href` 因而成为 selector `href`，不是 root 属性提取。现移除 `CssRuleEvaluator` / dispatcher 的 root-attribute shortcut，保留 `li@data-volume` 这类元素属性读取；CSS 与 dispatcher tests 改为断言 `@href` 选择 `<href>` 并读取其属性。生产 `b2b0eb40455ab79fbc623f1bf2e8ea47c8c219e7`；测试 `208a69be1bb8e5f05162b6900fd8e68353aac192`、`ab54008998a97a4d04867ae213d8f8e6e86dbabf`。未运行测试/CI。
