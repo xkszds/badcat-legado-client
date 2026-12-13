@@ -515,13 +515,13 @@ object CssRuleEvaluator {
     private fun parseValueMode(suffix: String): Pair<ValueMode, String?>? {
         val value = suffix
         return when {
-            value.equals("text", ignoreCase = true) -> ValueMode.TEXT to null
-            value.equals("textNodes", ignoreCase = true) -> ValueMode.TEXT_NODES to null
-            value.equals("ownText", ignoreCase = true) -> ValueMode.OWN_TEXT to null
-            value.equals("html", ignoreCase = true) -> ValueMode.HTML to null
-            value.equals("all", ignoreCase = true) -> ValueMode.ALL to null
-            value.equals("href", ignoreCase = true) -> ValueMode.HREF to null
-            value.equals("src", ignoreCase = true) -> ValueMode.SRC to null
+            value == "text" -> ValueMode.TEXT to null
+            value == "textNodes" -> ValueMode.TEXT_NODES to null
+            value == "ownText" -> ValueMode.OWN_TEXT to null
+            value == "html" -> ValueMode.HTML to null
+            value == "all" -> ValueMode.ALL to null
+            value == "href" -> ValueMode.HREF to null
+            value == "src" -> ValueMode.SRC to null
             value.isNotEmpty() -> ValueMode.ATTRIBUTE to value
             else -> null
         }
@@ -584,19 +584,19 @@ object CssRuleEvaluator {
         }
 
         return when {
-            suffix.equals("text", ignoreCase = true) ->
+            suffix == "text" ->
                 ParsedExpression(selector, ValueMode.TEXT)
-            suffix.equals("textNodes", ignoreCase = true) ->
+            suffix == "textNodes" ->
                 ParsedExpression(selector, ValueMode.TEXT_NODES)
-            suffix.equals("ownText", ignoreCase = true) ->
+            suffix == "ownText" ->
                 ParsedExpression(selector, ValueMode.OWN_TEXT)
-            suffix.equals("html", ignoreCase = true) ->
+            suffix == "html" ->
                 ParsedExpression(selector, ValueMode.HTML)
-            suffix.equals("all", ignoreCase = true) ->
+            suffix == "all" ->
                 ParsedExpression(selector, ValueMode.ALL)
-            suffix.equals("href", ignoreCase = true) ->
+            suffix == "href" ->
                 ParsedExpression(selector, ValueMode.HREF)
-            suffix.equals("src", ignoreCase = true) ->
+            suffix == "src" ->
                 ParsedExpression(selector, ValueMode.SRC)
             suffix.isNotEmpty() ->
                 ParsedExpression(selector, ValueMode.ATTRIBUTE, suffix)
