@@ -14,19 +14,19 @@ object LegadoEmbeddedRuleTemplate {
         ruleName: String,
         scriptRuntime: SourceScriptRuntime,
         key: String = "",
-        page: Int = 1,
+        page: Int? = 1,
         resolveJsonPathUrlTemplates: Boolean = true,
     ): EngineResult<String> {
         val evaluator = object : LegadoEmbeddedScriptEvaluator {
-            override suspend fun evaluate(script: String, key: String, page: Int): EngineResult<Any?> =
+            override suspend fun evaluate(script: String, key: String, page: Int?): EngineResult<Any?> =
                 evaluateWithResult(script, key, page, result)
 
             override suspend fun evaluateRule(
                 rule: String,
                 key: String,
-                page: Int,
+                page: Int?,
             ): EngineResult<Any?> {
-                val document = SourceDocument(url = baseUrl, body = result, page = page, key = key)
+                val document = SourceDocument(url = baseUrl, body = result, page = page ?: 1, key = key)
                 return when (val evaluated = LegadoRuleExpressionDispatcher.evaluate(document, rule)) {
                     is EngineResult.Failure -> evaluated
                     is EngineResult.Success -> EngineResult.Success(
@@ -51,7 +51,7 @@ object LegadoEmbeddedRuleTemplate {
                     "sourceName" to source.name,
                     "ruleName" to ruleName,
                     "key" to key,
-                    "page" to page.toString(),
+                    "page" to (page?.toString() ?: "1"),
                 ),
             )) {
                 is EngineResult.Failure -> evaluated
