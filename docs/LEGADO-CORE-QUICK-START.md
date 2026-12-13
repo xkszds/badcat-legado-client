@@ -39,6 +39,7 @@
 这六个是**开发阶段**，不是测试的“两层”。测试第一层包含自写功能/契约测试、固定版本 Rhino 依赖校验、受限 Rhino 宿主测试和第三类单元测试；第一层整体完成后，才进入第二层八大类完整验收。第二层仍受单独授权约束。
 
 ## 当前实施状态
+- **1121（AnalyzeUrl 参数编码与 Regex SourceRule 静态差异审计）：** 对照固定上游 `AnalyzeUrl.encodeParams`、`NetworkUtils.encodedQuery/encodedForm`、`EncoderUtils.escape`，本地 `LegadoUrlParameterEncoder` 在 query/form 安全字符、合法百分号序列、键值分隔、字符集/escape 模式、空片段和 query/fragment 顺序上未发现差异；现有 `LegadoUrlParameterEncoderTest` 覆盖这些边界。对照 `AnalyzeByRegex.getElement/getElements` 与 `AnalyzeRule.replaceRegex`，`LegadoRegexElementEvaluator` 的中间阶段拼接、scalar 首个匹配/捕获组、collection 全部行、可选 null 捕获及 SourceRule 无本地资源上限、替换回退语义一致；现有回归覆盖对应边界。两项登记为静态排除，未运行 Gradle/测试/CI，不代表验证通过。
 - **1120（HTTPS CONNECT 测试夹具 CRLF 修正）：** 修正 1119 fixture 的响应字符串转义，确保代理返回实际 `\r\n` HTTP 行结束符，而不是字面反斜杠文本；随后主动关闭连接，让 TLS 握手按预期失败。仅测试夹具修正，无生产改动；未运行 Gradle/测试/CI。
 - **1117（XPath native scalar 测试表达式纠正）：** Run #459 日志及固定 JsoupXpath 2.5.3 的 `Scanner` 注册表确认 `boolean()` / `string()` 并非该依赖支持的函数；三项原生值测试改用仍返回 Boolean/String 原生值的 `1=1` 与 `'Alpha'` 字面量。未改生产 XPath 逻辑。第四项旧失败是第二个 `||` 分支重复携带 `@xpath:` 模式前缀；当前 main 已按上游只在外层选择模式、后续分支使用原始 XPath 修正。四项均为旧测试表达式与上游契约不符的证据，不是已确认的生产引擎缺陷；当前 main 仍待验证。未运行测试/CI。
 - **1116（Gzip 取消时主动关闭在读响应）：** `awaitResponseWithRetry` 除取消 OkHttp Call 外，额外持有正在读取的 `Response`，取消时主动关闭响应体，并处理响应回调与取消之间的竞态；复用既有 `cancellationDuringTransparentGzipReadClosesDecompressorAndResponseBody` 回归。仅源码修复，未运行 Gradle/测试/CI；不代表取消问题已验证通过。
