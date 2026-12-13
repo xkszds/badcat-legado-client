@@ -31,7 +31,7 @@ class RhinoEmbeddedUrlScriptEvaluator(
     override suspend fun getString(key: String): EngineResult<String?> =
         runtime.getString(source, key)
 
-    override suspend fun putString(key: String?, value: String): EngineResult<Unit> =
+    override suspend fun putString(key: String, value: String): EngineResult<Unit> =
         runtime.putString(source, key, value)
 
     override suspend fun evaluateWithResult(
