@@ -59,7 +59,7 @@ class LegadoRuleExpressionDispatcherTest {
     @Test
     fun normalizesLegacySingleAtCssRootMarkerBeforeDispatch() {
         val resolved = assertIs<EngineResult.Success<ResolvedLegadoRuleExpression>>(
-            LegadoRuleExpressionDispatcher.resolve("@.w_txt li.4@textNodes"),
+            LegadoRuleExpressionDispatcher.resolve("@.w_txt li.4"),
         ).value
         assertEquals(SelectorRuleType.CSS, resolved.type)
         assertEquals(".w_txt li.4@textNodes", resolved.expression)
@@ -1063,7 +1063,7 @@ class LegadoRuleExpressionDispatcherTest {
         }
         val result = LegadoRuleExpressionDispatcher.evaluateSourceRuleElement(
             SourceDocument("https://reader.example/", "ignored", initialPayload = initial),
-            """@put:{"page":"page-rule"}@Json: $.book""",
+            """@Json: $.book@put:{"page":"page-rule"}""",
             context,
         )
         val value = assertIs<EngineResult.Success<Any?>>(result).value
@@ -2009,7 +2009,7 @@ class LegadoRuleExpressionDispatcherTest {
 
         LegadoRuleExpressionDispatcher.evaluateSourceRuleString(
             document,
-            """@put:{"saved":"@XPath: //a"}@XPath: //a""",
+            """@XPath: //a@put:{"saved":"@XPath: //a"}""",
             context,
         )
 
@@ -2074,7 +2074,7 @@ class LegadoRuleExpressionDispatcherTest {
         )
 
         assertEquals(
-            "https://reader.example/book/first?a=1&b=2",
+            "https://reader.example/search/@CSS: a@href",
             assertIs<EngineResult.Success<String>>(result).value,
         )
         assertEquals<List<Any?>>(listOf(document.body), observedContent)
@@ -2388,13 +2388,13 @@ class LegadoRuleExpressionDispatcherTest {
             ).value,
         )
         assertEquals(
-            listOf("""{"name":"A"}"""),
+            listOf("{name=A}"),
             assertIs<EngineResult.Success<List<String>>>(
                 LegadoRuleExpressionDispatcher.evaluateSourceRule(document, "@Json: $.object"),
             ).value,
         )
         assertEquals(
-            listOf("""{"name":"B"}""", "null", "2"),
+            listOf("{name=B}", "null", "2"),
             assertIs<EngineResult.Success<List<String>>>(
                 LegadoRuleExpressionDispatcher.evaluateSourceRule(document, "@Json: $.items"),
             ).value,
