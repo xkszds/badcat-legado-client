@@ -106,3 +106,9 @@
 ## 下一步
 
 继续第二阶段固定上游 AnalyzeRule / AnalyzeUrl 剩余确定性差异审计，不重复 1047–1060。3fd67f2 dispatcher 编译修复仍未验证；未获授权不启动验证。
+
+ 
+## Latest registration — 1087 (source changes only)
+
+- AnalyzeUrl order/context parity changes and regression test sources were committed with [skip ci] to avoid triggering Actions during the ongoing upstream-difference audit.
+- No Gradle tests, first-layer validation, debug APK build, or full acceptance run was started in this registration. Existing workflow runs were not cancelled.
