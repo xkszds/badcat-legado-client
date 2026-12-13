@@ -78,7 +78,7 @@ object CssRuleEvaluator {
             }
         }
         return try {
-            RuleCombinationEvaluator.evaluateNestedResult(
+            RuleCombinationEvaluator.evaluateSplitResult(
                 expression = rule,
                 failOnOrBranchError = true,
             ) { part ->
@@ -184,7 +184,7 @@ object CssRuleEvaluator {
             }
         }
         return try {
-            RuleCombinationEvaluator.evaluateNestedResult(
+            RuleCombinationEvaluator.evaluateSplitResult(
                 expression = rule,
                 failOnOrBranchError = true,
             ) { rawPart ->
@@ -192,7 +192,7 @@ object CssRuleEvaluator {
                     rawPart,
                     preserveForcedCssMarker = false,
                 )
-                if (part.isEmpty()) return@evaluateNestedResult EngineResult.Success(emptyList())
+                if (part.isEmpty()) return@evaluateSplitResult EngineResult.Success(emptyList())
                 try {
                     val selected: List<Element> = if (explicitCss) {
                         // Upstream AnalyzeByJSoup.getElements() sends the entire
@@ -204,7 +204,7 @@ object CssRuleEvaluator {
                         // extraction. Every @-separated part remains an element-selection
                         // stage, including names such as text, href and attr(data-id).
                         val selectorSteps = splitRuleChain(part)
-                        if (selectorSteps.isEmpty()) return@evaluateNestedResult EngineResult.Failure(
+                        if (selectorSteps.isEmpty()) return@evaluateSplitResult EngineResult.Failure(
                             EngineErrorCode.UNSUPPORTED_RULE,
                             "Unsupported CSS collection rule: $part",
                         )
