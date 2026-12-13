@@ -53,7 +53,8 @@ object LegadoUrlResolver {
                 expanded = expanded.substring(0, optionStart.range.first).trim()
             }
 
-            val options = if (optionJson == null) null else parseOptions(optionJson)
+            val parsedOptions = if (optionJson == null) null else parseOptions(optionJson)
+            val options = parsedOptions?.value
             val type = options?.string("type")
             val isDataUri = expanded.startsWith("data:")
             // Preserve the pre-encoding reference for AnalyzeUrl's URL-option js stage.
@@ -107,13 +108,7 @@ object LegadoUrlResolver {
             // source/WebDAV flows; retain them without turning them into HTTP headers.
             val origin = options?.string("origin")
             val serverId = options?.get("serverID")?.takeUnless { it.isJsonNull }?.let(::longValue)
-            // Gson applies @SerializedName(alternate = ["resolveIp"]) while
-            // streaming fields, so when both aliases occur the last JSON entry wins.
-            val dnsIp = options?.entrySet()
-                ?.lastOrNull { it.key == "dnsIp" || it.key == "resolveIp" }
-                ?.value
-                ?.takeUnless { it.isJsonNull }
-                ?.let(::scalarString)
+            val dnsIp = parsedOptions?.dnsIp
             val webView = isWebViewEnabled(options?.get("webView"))
             val js = options?.string("js")
             val bodyJs = options?.string("bodyJs")
@@ -160,20 +155,51 @@ object LegadoUrlResolver {
         }
     }
 
-    private fun parseOptions(raw: String): JsonObject? {
+    private fun parseOptions(raw: String): ParsedUrlOptions? {
         // Match AnalyzeUrl.analyzeUrl(): first strict GSON, then the application's
         // default LEGACY_STRICT GSON. Do not use JsonParser.parseString(), which
         // explicitly switches to fully LENIENT mode and accepts extra syntax.
-        val objectValue = runCatching {
+        val parsed = runCatching {
             strictOptionsGson.fromJson(raw, JsonObject::class.java)
-        }.getOrNull() ?: runCatching {
+        }.getOrNull()?.let { it to strictOptionsGson } ?: runCatching {
             legacyOptionsGson.fromJson(raw, JsonObject::class.java)
-        }.getOrNull() ?: return null
+        }.getOrNull()?.let { it to legacyOptionsGson } ?: return null
+        val (objectValue, gson) = parsed
 
         // UrlOption.serverID and webViewDelayTime are Long? fields. Gson rejects
         // the entire options object when either has an incompatible JSON type.
-        return objectValue.takeIf(::hasValidLongOptionFields)
+        if (!hasValidLongOptionFields(objectValue)) return null
+
+        // JsonObject collapses duplicate keys and loses their interleaved source
+        // order. UrlOption's @SerializedName alternate is instead assigned while
+        // Gson streams each field, so the last top-level alias wins.
+        val dnsIp = readLastDnsIpOccurrence(raw, gson)
+        return ParsedUrlOptions(objectValue, dnsIp)
     }
+
+    private fun readLastDnsIpOccurrence(raw: String, gson: com.google.gson.Gson): String? {
+        val valueAdapter = gson.getAdapter(JsonElement::class.java)
+        var lastValue: JsonElement? = null
+        gson.newJsonReader(java.io.StringReader(raw)).use { reader ->
+            reader.beginObject()
+            while (reader.hasNext()) {
+                val name = reader.nextName()
+                val value = valueAdapter.read(reader)
+                if (name == "dnsIp" || name == "resolveIp") {
+                    lastValue = value
+                }
+            }
+            reader.endObject()
+        }
+        return lastValue
+            ?.takeUnless { it.isJsonNull }
+            ?.let(::scalarString)
+    }
+
+    private data class ParsedUrlOptions(
+        val value: JsonObject,
+        val dnsIp: String?,
+    )
 
     private fun hasValidLongOptionFields(options: JsonObject): Boolean =
         listOf("serverID", "webViewDelayTime").all { name ->

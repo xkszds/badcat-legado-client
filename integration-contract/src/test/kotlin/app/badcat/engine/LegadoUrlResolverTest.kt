@@ -757,9 +757,37 @@ class LegadoUrlResolverTest {
                 """/search, {"resolveIp":"8.8.8.8","dnsIp":"1.1.1.1"}""",
             ),
         ).value
+        val interleavedDuplicate = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
+            LegadoUrlResolver.resolve(
+                "https://example.com/",
+                """/search, {"dnsIp":"1.1.1.1","resolveIp":"8.8.8.8","dnsIp":"9.9.9.9"}""",
+            ),
+        ).value
+        val reverseInterleavedDuplicate = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
+            LegadoUrlResolver.resolve(
+                "https://example.com/",
+                """/search, {"resolveIp":"8.8.8.8","dnsIp":"1.1.1.1","resolveIp":"9.9.9.9"}""",
+            ),
+        ).value
+        val finalNullAlias = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
+            LegadoUrlResolver.resolve(
+                "https://example.com/",
+                """/search, {"dnsIp":"1.1.1.1","resolveIp":null}""",
+            ),
+        ).value
+        val nestedAliasIgnored = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
+            LegadoUrlResolver.resolve(
+                "https://example.com/",
+                """/search, {"nested":{"dnsIp":"1.1.1.1"},"resolveIp":"8.8.8.8"}""",
+            ),
+        ).value
 
         assertEquals("8.8.8.8", dnsIpThenAlias.dnsIp)
         assertEquals("1.1.1.1", aliasThenDnsIp.dnsIp)
+        assertEquals("9.9.9.9", interleavedDuplicate.dnsIp)
+        assertEquals("9.9.9.9", reverseInterleavedDuplicate.dnsIp)
+        assertEquals(null, finalNullAlias.dnsIp)
+        assertEquals("8.8.8.8", nestedAliasIgnored.dnsIp)
     }
 
     @Test

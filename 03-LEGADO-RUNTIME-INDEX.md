@@ -18,6 +18,8 @@
 
 ## 历史记录
 
+- **1104（AnalyzeUrl dnsIp/resolveIp 重复字段顺序）：** 保留 STRICT → LEGACY_STRICT 完整校验，增加顶层 JsonReader 流式读取，按原始 token 顺序取最后出现的 dnsIp/resolveIp；覆盖交错重复、反向交错、末尾 null、嵌套同名字段。未运行 Gradle/测试/CI。
+
 - **1103（WebJS JSON 解码上游 Gson 语义）：** 对齐 getElements null-entry 整体失败、LEGACY_STRICT 语法、getElement Map 数值转换/LinkedTreeMap identity 与 getStringList StringJsonDeserializer；修正相关回归源码与 getElements/getElement 注释。未运行测试/CI。
 
 - **1102（AnalyzeUrl headers JSON-string strictness）：** 固定上游字符串 headers 由默认 GSON（LEGACY_STRICT）解析；本地此前 JsonParser.parseString() fully LENIENT 接受单引号、注释和未加引号 key。现改用 LEGACY_STRICT Gson tree parse，保留 MapDeserializerDoubleAsIntFix 等价数值转换；新增回归源码，未运行测试/CI。
