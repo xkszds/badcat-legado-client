@@ -220,7 +220,7 @@ object LegadoSourceRuleParser {
             mode == LegadoRuleMode.JS || mode == LegadoRuleMode.REGEX -> source
             source.startsWith("@CSS:", ignoreCase = true) -> {
                 mode = LegadoRuleMode.DEFAULT
-                source
+                source.substring(5).trim { it <= ' ' }
             }
             source.startsWith("@@") -> {
                 mode = LegadoRuleMode.DEFAULT

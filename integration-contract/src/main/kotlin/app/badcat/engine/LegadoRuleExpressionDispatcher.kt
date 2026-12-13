@@ -58,6 +58,7 @@ object LegadoRuleExpressionDispatcher {
             sourceRule,
             contentIsJson = contentIsJson,
         ) ?: LegadoSourceRuleParser.splitSourceRule(sourceRule, contentIsJson = contentIsJson)
+        if (segments.isEmpty()) return EngineResult.Success(emptyList())
         if (segments.size != 1) {
             return unsupportedSourceRule("Multi-segment SourceRule requires the complete AnalyzeRule runtime")
         }
