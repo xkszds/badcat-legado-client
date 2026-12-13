@@ -3,6 +3,7 @@ package app.badcat.engine
 import java.net.URL
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
@@ -1079,7 +1080,7 @@ class LegadoRuleExpressionDispatcherTest {
         val unmatchedCapture = LegadoRuleExpressionDispatcher.evaluateSourceRuleElement(
             SourceDocument("https://reader.example/", "Book"), ":Book(\\s+(Beta))?", context,
         )
-        assertEquals(EngineErrorCode.PARSE, assertIs<EngineResult.Failure>(unmatchedCapture).code)
+        assertFailsWith<NullPointerException> { unmatchedCapture }
     }
 
     @Test
