@@ -105,6 +105,31 @@ class XPathRuleEvaluatorTest {
     }
 
     @Test
+    fun scalarXPathPreservesNullWhenPreviousPayloadIsANonElementJxNode() {
+        val textNode = org.seimicrawler.xpath.JXDocument.create(
+            org.jsoup.Jsoup.parse("<html><body><p>Alpha</p></body></html>"),
+        ).selN("//p/text()").single()
+
+        val result = XPathRuleEvaluator.evaluateSourceRuleStringFromPayload(
+            textNode,
+            "//p",
+        )
+
+        assertEquals(
+            null,
+            assertIs<EngineResult.Success<String?>>(result).value,
+        )
+        // getStringList follows a different upstream contract: null selection
+        // is exposed as an empty collection, not a null scalar.
+        assertEquals(
+            emptyList(),
+            assertIs<EngineResult.Success<List<String>>>(
+                XPathRuleEvaluator.evaluateSourceRuleListFromPayload(textNode, "//p"),
+            ).value,
+        )
+    }
+
+    @Test
     fun scalarFallbackDoesNotValidateAnUnreachedLaterBranch() {
         val result = XPathRuleEvaluator.evaluateSourceRuleString(
             document,
