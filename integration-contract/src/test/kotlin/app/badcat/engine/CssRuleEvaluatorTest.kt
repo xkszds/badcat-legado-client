@@ -196,6 +196,33 @@ class CssRuleEvaluatorTest {
     }
 
     @Test
+    fun chainedRuleSplittingMatchesUpstreamSelectorBalanceAndSuffixWhitespace() {
+        val malformedBeforeSuffix = CssRuleEvaluator.evaluate(
+            document,
+            "div[unfinished@text",
+            sourceRuleSemantics = true,
+        )
+        assertIs<EngineResult.Failure>(malformedBeforeSuffix)
+
+        val escapedTopLevelAt = CssRuleEvaluator.evaluate(
+            document,
+            """div\@text""",
+            sourceRuleSemantics = true,
+        )
+        assertIs<EngineResult.Failure>(escapedTopLevelAt)
+
+        val combined = CssRuleEvaluator.evaluate(
+            document,
+            "div.book@text && div.book@text",
+            sourceRuleSemantics = true,
+        )
+        assertEquals(
+            listOf("Alpha Novel First intro", "Beta Novel Second intro"),
+            assertIs<EngineResult.Success<List<String>>>(combined).value,
+        )
+    }
+
+    @Test
     fun ignoresAtSignsInsideQuotedCssAttributeValues() {
         val result = CssRuleEvaluator.evaluate(
             document,
