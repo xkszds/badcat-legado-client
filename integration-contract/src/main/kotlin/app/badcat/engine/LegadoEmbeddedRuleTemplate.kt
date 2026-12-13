@@ -18,15 +18,15 @@ object LegadoEmbeddedRuleTemplate {
         resolveJsonPathUrlTemplates: Boolean = true,
     ): EngineResult<String> {
         val evaluator = object : LegadoEmbeddedScriptEvaluator {
-            override suspend fun evaluate(script: String, key: String, page: Int?): EngineResult<Any?> =
+            override suspend fun evaluate(script: String, key: String?, page: Int?): EngineResult<Any?> =
                 evaluateWithResult(script, key, page, result)
 
             override suspend fun evaluateRule(
                 rule: String,
-                key: String,
+                key: String?,
                 page: Int?,
             ): EngineResult<Any?> {
-                val document = SourceDocument(url = baseUrl, body = result, page = page ?: 1, key = key)
+                val document = SourceDocument(url = baseUrl, body = result, page = page ?: 1, key = key.orEmpty())
                 return when (val evaluated = LegadoRuleExpressionDispatcher.evaluate(document, rule)) {
                     is EngineResult.Failure -> evaluated
                     is EngineResult.Success -> EngineResult.Success(
@@ -37,7 +37,7 @@ object LegadoEmbeddedRuleTemplate {
 
             override suspend fun evaluateWithResult(
                 script: String,
-                key: String,
+                key: String?,
                 page: Int?,
                 result: String,
             ): EngineResult<Any?> = when (val evaluated = scriptRuntime.evaluate(
@@ -50,7 +50,7 @@ object LegadoEmbeddedRuleTemplate {
                     "sourceId" to source.id,
                     "sourceName" to source.name,
                     "ruleName" to ruleName,
-                    "key" to key,
+                    "key" to key.orEmpty(),
                     "page" to (page?.toString() ?: "1"),
                 ),
             )) {
@@ -61,7 +61,7 @@ object LegadoEmbeddedRuleTemplate {
             override suspend fun getString(key: String): EngineResult<String?> =
                 scriptRuntime.getString(source, key)
 
-            override suspend fun putString(key: String, value: String): EngineResult<Unit> =
+            override suspend fun putString(key: String?, value: String): EngineResult<Unit> =
                 scriptRuntime.putString(source, key, value)
         }
         return resolve(template, key, page, result, evaluator, baseUrl, resolveJsonPathUrlTemplates)
@@ -69,7 +69,7 @@ object LegadoEmbeddedRuleTemplate {
 
     suspend fun resolve(
         template: String,
-        key: String,
+        key: String?,
         page: Int?,
         result: String,
         evaluator: LegadoEmbeddedScriptEvaluator,
@@ -141,23 +141,23 @@ object LegadoEmbeddedRuleTemplate {
             }
             }
         val contextualEvaluator = object : LegadoEmbeddedScriptEvaluator {
-            override suspend fun evaluate(script: String, key: String, page: Int?): EngineResult<Any?> =
+            override suspend fun evaluate(script: String, key: String?, page: Int?): EngineResult<Any?> =
                 if (analyzeUrlMode) evaluator.evaluate(script, key, page)
                 else evaluator.evaluateWithResult(script, key, page, result)
 
-            override suspend fun evaluateRule(rule: String, key: String, page: Int?): EngineResult<Any?> =
+            override suspend fun evaluateRule(rule: String, key: String?, page: Int?): EngineResult<Any?> =
                 evaluator.evaluateRule(rule, key, page)
 
             override suspend fun evaluateWithResult(
                 script: String,
-                key: String,
+                key: String?,
                 page: Int?,
                 result: String,
             ): EngineResult<Any?> = evaluator.evaluateWithResult(script, key, page, result)
 
             override suspend fun getString(key: String): EngineResult<String?> = evaluator.getString(key)
 
-            override suspend fun putString(key: String, value: String): EngineResult<Unit> =
+            override suspend fun putString(key: String?, value: String): EngineResult<Unit> =
                 evaluator.putString(key, value)
         }
         val urlTemplate = if (resolveJsonPathUrlTemplates) {
