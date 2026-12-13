@@ -180,6 +180,27 @@ class LegadoUrlResolverTest {
     }
 
     @Test
+    fun directHeaderObjectsAndJsonStringHeadersKeepDistinctUpstreamNumberCoercion() {
+        val direct = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
+            LegadoUrlResolver.resolve(
+                "https://example.com/",
+                """search, {"headers":{"X-Decimal":3.0,"X-Integer":3}}""",
+            ),
+        ).value
+        val encoded = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
+            LegadoUrlResolver.resolve(
+                "https://example.com/",
+                """search, {"headers":"{\\"X-Decimal\\":3.0,\\"X-Integer\\":3}"}""",
+            ),
+        ).value
+
+        assertEquals("3.0", direct.headers["X-Decimal"])
+        assertEquals("3", direct.headers["X-Integer"])
+        assertEquals("3", encoded.headers["X-Decimal"])
+        assertEquals("3", encoded.headers["X-Integer"])
+    }
+
+    @Test
     fun ignoresMalformedOptionsAndMalformedHeaderOptionsLikeUpstream() {
         val malformedOptions = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
             LegadoUrlResolver.resolve("https://example.com/", "search, {bad}"),
