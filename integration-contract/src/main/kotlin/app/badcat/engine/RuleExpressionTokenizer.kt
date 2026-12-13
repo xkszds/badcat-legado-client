@@ -61,6 +61,9 @@ object RuleExpressionTokenizer {
 
         while (index < expression.length) {
             val char = expression[index]
+            // Pinned RuleAnalyzer only balances quotes while scanning a bracket or
+            // parenthesis group (or a code-mode interpolation block).
+            val quoteContext = stack.isNotEmpty() || (codeMode && codeBraceDepth > 0)
 
             // Regex rules contain literal quotes around HTML attributes and
             // character classes such as [^"]. Track quotes only to protect
@@ -109,7 +112,7 @@ object RuleExpressionTokenizer {
             }
 
             when {
-                char == '"' || char == '\'' -> {
+                quoteContext && (char == '"' || char == '\'') -> {
                     quote = char
                     index++
                 }
