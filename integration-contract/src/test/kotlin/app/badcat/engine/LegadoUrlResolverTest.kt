@@ -252,6 +252,8 @@ class LegadoUrlResolverTest {
         val invalidOptions = listOf(
             """{"method":"POST","retry":1.5}""",
             """{"method":"POST","retry":2147483648}""",
+            """{"method":"POST","retry":1.5,"retry":2}""",
+            """{"method":"POST","type":{"unexpected":true},"type":"binary"}""",
             """{"method":"POST","type":{"unexpected":true}}""",
             """{"method":"POST","js":true}""",
         )

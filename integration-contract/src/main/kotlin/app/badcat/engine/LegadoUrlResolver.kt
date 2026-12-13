@@ -176,30 +176,39 @@ object LegadoUrlResolver {
             !hasValidStringOptionFields(objectValue)
         ) return null
 
-        // JsonObject collapses duplicate keys and loses their interleaved source
-        // order. UrlOption's @SerializedName alternate is instead assigned while
-        // Gson streams each field, so the last top-level alias wins.
-        val dnsIp = readLastDnsIpOccurrence(raw, gson)
+        // JsonObject collapses duplicate keys. Replay every typed UrlOption field
+        // through the pinned Gson adapters so an invalid earlier duplicate cannot
+        // be hidden by a later valid value. The dnsIp/resolveIp alias still uses
+        // the last occurrence, matching Gson's streaming field assignment.
+        val dnsIp = try {
+            readLastDnsIpOccurrence(raw, gson)
+        } catch (_: Exception) {
+            return null
+        }
         return ParsedUrlOptions(objectValue, dnsIp)
     }
 
     private fun readLastDnsIpOccurrence(raw: String, gson: com.google.gson.Gson): String? {
+        val stringAdapter = gson.getAdapter(String::class.java)
+        val intAdapter = gson.getAdapter(Int::class.javaObjectType)
+        val longAdapter = gson.getAdapter(Long::class.javaObjectType)
         val valueAdapter = gson.getAdapter(JsonElement::class.java)
-        var lastValue: JsonElement? = null
+        var lastDnsIp: String? = null
         gson.newJsonReader(java.io.StringReader(raw)).use { reader ->
             reader.beginObject()
             while (reader.hasNext()) {
-                val name = reader.nextName()
-                val value = valueAdapter.read(reader)
-                if (name == "dnsIp" || name == "resolveIp") {
-                    lastValue = value
+                when (val name = reader.nextName()) {
+                    "dnsIp", "resolveIp" -> lastDnsIp = stringAdapter.read(reader)
+                    "method", "charset", "origin", "type", "webJs", "js", "bodyJs" ->
+                        stringAdapter.read(reader)
+                    "retry" -> intAdapter.read(reader)
+                    "serverID", "webViewDelayTime" -> longAdapter.read(reader)
+                    else -> valueAdapter.read(reader)
                 }
             }
             reader.endObject()
         }
-        return lastValue
-            ?.takeUnless { it.isJsonNull }
-            ?.let(::scalarString)
+        return lastDnsIp
     }
 
     private data class ParsedUrlOptions(
