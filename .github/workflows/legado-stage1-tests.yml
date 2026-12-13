@@ -114,8 +114,8 @@ jobs:
           echo "Generated Room schema: $schema_file"
           wc -c "$schema_file"
 
-      - name: Run Stage 1 Room JVM contract tests
-        run: gradle --no-daemon :app:testDebugUnitTest --tests app.badcat.client.storage.LegadoCoreRoomContractTest
+      - name: Run complete app JVM unit test suite (including Rhino host regressions)
+        run: gradle --no-daemon :app:testDebugUnitTest
 
       - name: Compile Android Room instrumentation tests
         run: gradle --no-daemon :app:compileDebugAndroidTestKotlin
