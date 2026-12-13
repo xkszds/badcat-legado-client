@@ -62,10 +62,10 @@ object CssRuleEvaluator {
         resolveUrls: Boolean,
         sourceRuleSemantics: Boolean,
     ): EngineResult<List<String>> {
-        val rawRule = expression.trim()
+        val rawRule = if (sourceRuleSemantics) expression else expression.trim()
         val explicitCss = rawRule.startsWith("@CSS:", ignoreCase = true)
         val rule = when {
-            explicitCss -> rawRule.substring(5).trim()
+            explicitCss -> rawRule.substring(5).dropWhile { it < '!' }
             rawRule.startsWith("@@") -> rawRule.dropWhile { it == '@' || it < '!' }
             else -> normalizeLegacyRootMarker(rawRule)
         }
