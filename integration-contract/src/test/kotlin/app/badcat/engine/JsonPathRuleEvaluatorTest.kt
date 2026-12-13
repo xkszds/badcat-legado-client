@@ -209,7 +209,7 @@ class JsonPathRuleEvaluatorTest {
         )
         val result = JsonPathRuleEvaluator.evaluate(
             source,
-            """Selected: {$.books[?(@.name =~ /Beta\\]}/)].name}; first: {$.books[0].name}""",
+            """Selected: {$.books[?(@.name =~ /Beta\]}/)].name}; first: {$.books[0].name}""",
         )
         assertEquals(
             listOf("Selected: Beta]}; first: Alpha"),
