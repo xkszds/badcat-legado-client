@@ -48,4 +48,4 @@
 
 ## 下一步
 
-继续第二阶段固定上游 AnalyzeRule / AnalyzeUrl 剩余确定性差异审计，不重复 1047–1058。3fd67f2 dispatcher 编译修复仍未验证；未获授权不启动验证。
+继续第二阶段固定上游 AnalyzeRule / AnalyzeUrl 剩余确定性差异审计，不重复 1047–1059。3fd67f2 dispatcher 编译修复仍未验证；未获授权不启动验证。
