@@ -236,16 +236,13 @@ class SourceHttpGatewayTest {
     }
 
     @Test
-    fun incompleteInterpolationMarkerNeverReachesTransport() {
+    fun incompleteInterpolationMarkerRemainsLiteralLikeAnalyzeUrl() {
         val client = RecordingClient()
         val result = kotlinx.coroutines.runBlocking {
             SourceHttpGateway(client).execute(source(), "/search?q={{key")
         }
-        assertEquals(
-            EngineErrorCode.UNSUPPORTED_RULE,
-            assertIs<EngineResult.Failure>(result).code,
-        )
-        assertTrue(client.captured == null)
+        assertIs<EngineResult.Success<SourceHttpResponse>>(result)
+        assertTrue(requireNotNull(client.captured).url.contains("key"))
     }
 
     @Test
