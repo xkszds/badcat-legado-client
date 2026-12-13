@@ -94,7 +94,7 @@ class LegadoUrlResolverTest {
         val value = assertIs<EngineResult.Success<LegadoResolvedUrl>>(result).value
         assertEquals("POST", value.method)
         assertEquals("yes", value.headers["X-Test"])
-        assertEquals("{\"q\":\"cat\"}", value.body)
+        assertEquals("{\n  \"q\": \"cat\"\n}", value.body)
         assertEquals(5000L, value.timeoutMillis)
         assertEquals(false, value.followRedirects)
         assertEquals(2, value.retryCount)
