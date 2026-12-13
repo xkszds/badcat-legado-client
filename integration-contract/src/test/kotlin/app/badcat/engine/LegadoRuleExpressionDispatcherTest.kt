@@ -266,6 +266,23 @@ class LegadoRuleExpressionDispatcherTest {
     }
 
     @Test
+    fun combinedDefaultSourceRulePreservesTrailingWhitespaceBeforeSpecialModeDispatch() {
+        val document = SourceDocument(
+            url = "https://reader.example/modes.xml",
+            body = """<root><text>First text</text><missing missing="fallback">Fallback</missing></root>""",
+            contentType = "application/xml",
+        )
+        val result = LegadoRuleExpressionDispatcher.evaluateSourceRule(
+            document,
+            "@text || @missing",
+        )
+        assertEquals(
+            listOf("fallback"),
+            assertIs<EngineResult.Success<List<String>>>(result).value,
+        )
+    }
+
+    @Test
     fun resolvesDoubleAtAsLegadoForcedCssMode() {
         val forcedCss = assertIs<EngineResult.Success<ResolvedLegadoRuleExpression>>(
             LegadoRuleExpressionDispatcher.resolve("@@div.book > a.title"),
