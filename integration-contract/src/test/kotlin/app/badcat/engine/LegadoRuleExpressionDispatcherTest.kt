@@ -3080,7 +3080,7 @@ class LegadoRuleExpressionDispatcherTest {
             context,
         )
         assertEquals("", assertIs<EngineResult.Success<String>>(css).value)
-        assertEquals(emptyList(), jsCalls, "CSS getString with no matches produces a null intermediate")
+        assertEquals(emptyList<Pair<String, Any?>>(), jsCalls, "CSS getString with no matches produces a null intermediate")
 
         val emptyCssRule = LegadoRuleExpressionDispatcher.evaluateSourceRuleString(
             document,
@@ -3088,7 +3088,7 @@ class LegadoRuleExpressionDispatcherTest {
             context,
         )
         assertEquals("js:after-empty-css", assertIs<EngineResult.Success<String>>(emptyCssRule).value)
-        assertEquals(listOf("after-empty-css" to ""), jsCalls, "an empty CSS rule is an empty string, not null")
+        assertEquals(listOf<Pair<String, Any?>>("after-empty-css" to ""), jsCalls, "an empty CSS rule is an empty string, not null")
 
         val emptyXPathRule = LegadoRuleExpressionDispatcher.evaluateSourceRuleString(
             document,
@@ -3096,7 +3096,7 @@ class LegadoRuleExpressionDispatcherTest {
             context,
         )
         assertEquals("", assertIs<EngineResult.Success<String>>(emptyXPathRule).value)
-        assertEquals(listOf("after-empty-css" to ""), jsCalls, "blank XPath returns null and skips only its following script")
+        assertEquals(listOf<Pair<String, Any?>>("after-empty-css" to ""), jsCalls, "blank XPath returns null and skips only its following script")
 
         val xpath = LegadoRuleExpressionDispatcher.evaluateSourceRuleString(
             document,
@@ -3216,7 +3216,7 @@ class LegadoRuleExpressionDispatcherTest {
             jsContext,
         )
         assertEquals("new", assertIs<EngineResult.Success<String>>(js).value)
-        assertEquals(emptyList(), jsCalls)
+        assertEquals(emptyList<Pair<String, Any?>>(), jsCalls)
 
         val webContext = object : SourceRuleContext() {
             override fun getVariable(name: String) = ""
@@ -3255,7 +3255,7 @@ class LegadoRuleExpressionDispatcherTest {
             regexContext,
         )
         assertEquals("new", assertIs<EngineResult.Success<String>>(regex).value)
-        assertEquals(emptyList(), jsCalls)
+        assertEquals(emptyList<Pair<String, Any?>>(), jsCalls)
     }
 
     @Test

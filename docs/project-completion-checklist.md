@@ -9,7 +9,7 @@
 - 最新登记：1139 静态 resolver 拒绝动态 SourceRule 元数据；1138 BookInfo JSON init 使用原生 JSON 对象；1137 恢复 SourceRule.putMap HashMap 迭代顺序；1136 保留空 XPath null 中间阶段。
 - 安全影响：上游无上限行为可能被恶意/异常书源利用，触发灾难性正则回溯、CPU 长时间占用及大结果集内存耗尽；这是用户要求的上游兼容取舍，尚未做运行验证。
 - 1052 已修复 Regex 中间阶段无匹配仍继续下一段的问题；1051 修正 enabledCookieJar nullable 语义；1050 对齐 CSS HTML self-closing parser；1047–1049 修复 JS 原生 Map/List/JXNode 跨 JSONPath/XPath/CSS 的 payload 丢失。
-- CI 状态：当前 HEAD `f6f3c0ae` 的 Stage 1 #462（`49172699288`）与 Android debug #5969（`49172699219`）均执行 1153 项测试，25 项失败；1136 两项回归通过。编译阻塞已由先前提交修复。#461 为 36/1153 失败；#459 为旧 HEAD 的 58/1145 历史失败。Run #463 将验证本轮 1137–1139 修正。
+- CI 状态：当前 HEAD `72afb859` 的 Stage 1 #463（`49174113624`）与 Android debug #5970（`49174113611`）均在 `compileTestKotlin` 阶段因两处 `jsCalls` 断言类型推断失败，未执行测试；已定位并修正，下一提交重跑。上一轮 #462 为 25/1153 项失败。
 - 授权边界：用户已明确授权提交本轮最小修复并启动第一层 CI；#462/#5969 已完成，均 25/1153 项失败。下一提交会自动触发新的第一层运行；不取消旧 CI、不改 workflow、不启动第二层八大类验收。原版 APK 与原版数据保持只读。
 - 下一步：继续第二阶段 AnalyzeRule / AnalyzeUrl 固定上游差异审计；1135 请求构造失败限流边界、1133 nullable key、1132 nullable page/result 与 1134 type/binary 限流边界均已按上游修正但未验证；1131 的初次限流结论已确认不完整，不再沿用旧结论；1129 的 XPath null 差异已在 1130 复核为不可达分支误判，不再按生产缺陷排查。避免重复已归因的 XPath 测试表达式问题、1118–1120 的 Proxy fixture 修正或 1122–1123 的 CSS payload/parser 审计。HTTP proxy CONNECT 与 Gzip cancellation 需在获准的当前 HEAD 第一层验证中确认；其余未覆盖规则/URL 语义逐项先做源码对照、再补最小回归。第一层整体通过前不得宣称第二阶段验收完成，也不得进入需单独授权的第二层八大类验收。AnalyzeUrl extraParams/infoMap/speakText/speakSpeed 与完整 java/cookie/cache/source/book JS bindings 留在第三阶段 Rhino host ABI；DNS IPv4-mapped IPv6 继续暂缓。
 
