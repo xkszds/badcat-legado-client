@@ -66,6 +66,15 @@ object LegadoRuleExpressionDispatcher {
         if (!isStaticSourceRule(root)) {
             return unsupportedSourceRule("Dynamic variables, scripts and replacement suffixes require the full AnalyzeRule runtime")
         }
+        if (root.mode == LegadoRuleMode.DEFAULT &&
+            root.rule.isEmpty() &&
+            sourceRule.trim { it <= ' ' }.startsWith("@@")
+        ) {
+            // AnalyzeRule consumes "@@" and leaves an empty SourceRule.rule.
+            // With a String payload, getStringList leaves the current content
+            // unchanged, then applies its final newline-to-list conversion.
+            return EngineResult.Success(document.body.split("\n"))
+        }
         val (outerCss, selectorRule) = splitOuterExplicitCss(root.rule)
         if (outerCss && selectorRule.isBlank()) {
             // AnalyzeByJSoup.getStringList("@CSS:") sees an empty elementsRule
