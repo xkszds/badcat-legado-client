@@ -79,7 +79,7 @@ object LegadoEmbeddedRuleTemplate {
         resolveJsonPathUrlTemplates: Boolean = false,
         analyzeUrlMode: Boolean = false,
     ): EngineResult<String> {
-        if (template.length > MAX_TEMPLATE_CHARS) {
+        if (!analyzeUrlMode && template.length > MAX_TEMPLATE_CHARS) {
             return EngineResult.Failure(
                 EngineErrorCode.UNSUPPORTED_RULE,
                 "Embedded Legado rule exceeds the configured size limit",
@@ -142,7 +142,8 @@ object LegadoEmbeddedRuleTemplate {
             }
         val contextualEvaluator = object : LegadoEmbeddedScriptEvaluator {
             override suspend fun evaluate(script: String, key: String, page: Int): EngineResult<Any?> =
-                evaluator.evaluateWithResult(script, key, page, result)
+                if (analyzeUrlMode) evaluator.evaluate(script, key, page)
+                else evaluator.evaluateWithResult(script, key, page, result)
 
             override suspend fun evaluateRule(rule: String, key: String, page: Int): EngineResult<Any?> =
                 evaluator.evaluateRule(rule, key, page)
