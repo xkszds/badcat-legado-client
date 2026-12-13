@@ -89,6 +89,42 @@ class LegadoUrlParameterEncoderTest {
     }
 
     @Test
+    fun postJsonDetectionMatchesUpstreamBoundaryShapeWithoutParsing() {
+        val malformedObject = LegadoUrlParameterEncoder.prepareRequest(
+            url = "https://reader.example/search",
+            method = "POST",
+            body = " {not-valid-json} ",
+            headers = emptyMap(),
+        )
+        val malformedArray = LegadoUrlParameterEncoder.prepareRequest(
+            url = "https://reader.example/search",
+            method = "POST",
+            body = "[not-valid-json]",
+            headers = emptyMap(),
+        )
+        assertEquals(" {not-valid-json} ", malformedObject.body)
+        assertEquals("[not-valid-json]", malformedArray.body)
+    }
+
+    @Test
+    fun postXmlDetectionRequiresBothTrimmedBoundaryCharacters() {
+        val incompleteXml = LegadoUrlParameterEncoder.prepareRequest(
+            url = "https://reader.example/search",
+            method = "POST",
+            body = "<query>unfinished",
+            headers = emptyMap(),
+        )
+        val completeXml = LegadoUrlParameterEncoder.prepareRequest(
+            url = "https://reader.example/search",
+            method = "POST",
+            body = " <query>中文</query> ",
+            headers = emptyMap(),
+        )
+        assertEquals("%3Cquery%3Eunfinished", incompleteXml.body)
+        assertEquals(" <query>中文</query> ", completeXml.body)
+    }
+
+    @Test
     fun postWhitespaceBodyWithExplicitContentTypeBecomesEmptyFormPayload() {
         val prepared = LegadoUrlParameterEncoder.prepareRequest(
             url = "https://reader.example/search",
