@@ -72,7 +72,8 @@ object CssRuleEvaluator {
         if (rule.isEmpty()) {
             return when {
                 rawRule.isEmpty() && sourceRuleSemantics -> EngineResult.Success(emptyList())
-                sourceRuleSemantics -> EngineResult.Success(listOf(root.data()))
+                explicitCss && sourceRuleSemantics -> EngineResult.Success(listOf(root.data()))
+                sourceRuleSemantics -> EngineResult.Success(emptyList())
                 else -> EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "CSS rule is blank")
             }
         }
@@ -267,13 +268,8 @@ object CssRuleEvaluator {
         // RuleAnalyzer.trim() always removes leading ASCII control/space
         // before inspecting legacy @ markers, but never trims the branch tail.
         val leadingTrimmed = rule.dropWhile { it < '!' }
-        val rootAttributeSuffix = leadingTrimmed.removePrefix("@").trim().let { suffix ->
-            suffix.matches(Regex("[A-Za-z_:][A-Za-z0-9_.:-]*")) ||
-                (suffix.startsWith("attr(", ignoreCase = true) && suffix.endsWith(")"))
-        }
         return if (leadingTrimmed.startsWith("@") &&
-            reserved.none { leadingTrimmed.startsWith(it, ignoreCase = true) } &&
-            !rootAttributeSuffix
+            reserved.none { leadingTrimmed.startsWith(it, ignoreCase = true) }
         ) {
             leadingTrimmed.dropWhile { it == '@' || it < '!' }
         } else {
