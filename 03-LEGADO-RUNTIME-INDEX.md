@@ -18,6 +18,13 @@
 
 ## 历史记录
 
+## 1109 — AnalyzeUrl UrlOption Gson typed-field and duplicate-field parity
+
+- Pinned Gson 2.14 reads `retry:Int?` through `JsonReader.nextInt()`, accepting numeric strings and exact integral decimal/exponent values while rejecting fractions and Int overflow. A typed-field failure rejects the entire UrlOption object. Gson String adapters accept strings/numbers but reject booleans, arrays and objects.
+- Local resolver now validates typed String/Int/Long fields, preserves exact retry conversion, and streams each typed field in original JSON order so an invalid earlier duplicate cannot be hidden by a later value. The dnsIp/resolveIp alias still takes the last occurrence.
+- Added regression sources for numeric-string retry, integral decimals, invalid fractional/overflow values, invalid String-field types and invalid earlier duplicate fields. No Gradle/tests/CI/APK run.
+
+
 ## 1108 — WebUrlResolver non-HTTP scheme canonicalization
 
 - Fixed upstream NetworkUtils.getAbsoluteURL(URL, relativePath) returns HTTP(S) absolute URLs and Base64 data URLs early, but resolves other schemes through java.net.URL(baseURL, relativePath). Local WebUrlResolver had an extra URL(relativePath) success shortcut, preserving file:///etc/passwd instead of upstream file:/etc/passwd.

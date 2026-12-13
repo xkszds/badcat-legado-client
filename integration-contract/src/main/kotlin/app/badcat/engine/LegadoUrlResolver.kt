@@ -197,7 +197,7 @@ object LegadoUrlResolver {
         gson.newJsonReader(java.io.StringReader(raw)).use { reader ->
             reader.beginObject()
             while (reader.hasNext()) {
-                when (val name = reader.nextName()) {
+                when (reader.nextName()) {
                     "dnsIp", "resolveIp" -> lastDnsIp = stringAdapter.read(reader)
                     "method", "charset", "origin", "type", "webJs", "js", "bodyJs" ->
                         stringAdapter.read(reader)
