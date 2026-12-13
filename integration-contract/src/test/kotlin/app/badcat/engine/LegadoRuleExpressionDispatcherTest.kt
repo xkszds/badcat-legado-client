@@ -863,17 +863,26 @@ class LegadoRuleExpressionDispatcherTest {
         // getElements trims the leading '@' before its selector path; it does
         // not create a new SourceRule for an inner @CSS branch either.
         val collection = LegadoRuleExpressionDispatcher.evaluateSourceRuleElements(document, combined)
-        assertIs<EngineResult.Failure>(collection)
+        assertEquals(emptyList(), assertIs<EngineResult.Success<List<String>>>(collection).value)
 
         val context = SourceRuleContext()
-        assertIs<EngineResult.Failure>(
-            LegadoRuleExpressionDispatcher.evaluateSourceRuleStringList(document, combined, context),
+        assertEquals(
+            emptyList(),
+            assertIs<EngineResult.Success<List<String>?>>(
+                LegadoRuleExpressionDispatcher.evaluateSourceRuleStringList(document, combined, context),
+            ).value,
         )
-        assertIs<EngineResult.Failure>(
-            LegadoRuleExpressionDispatcher.evaluateSourceRuleElements(document, combined, context),
+        assertEquals(
+            emptyList(),
+            assertIs<EngineResult.Success<List<String>>>(
+                LegadoRuleExpressionDispatcher.evaluateSourceRuleElements(document, combined, context),
+            ).value,
         )
-        assertIs<EngineResult.Failure>(
-            LegadoRuleExpressionDispatcher.evaluateSourceRuleElement(document, combined, context),
+        assertEquals(
+            null,
+            assertIs<EngineResult.Success<Any?>>(
+                LegadoRuleExpressionDispatcher.evaluateSourceRuleElement(document, combined, context),
+            ).value,
         )
 
         // An outer @CSS declaration is consumed once and applies to every branch.
@@ -909,7 +918,7 @@ class LegadoRuleExpressionDispatcherTest {
             combined,
             SourceRuleContext(),
         )
-        assertIs<EngineResult.Failure>(objectInnerPrefix)
+        assertEquals(emptyList(), assertIs<EngineResult.Success<List<Any>>>(objectInnerPrefix).value)
 
         val objectOuterCss = LegadoRuleExpressionDispatcher.evaluateSourceRuleCollectionPipeline(
             document,
@@ -1840,7 +1849,7 @@ class LegadoRuleExpressionDispatcherTest {
             ":(\\d+)",
             context,
         )
-        assertIs<EngineResult.Failure>(scalarString)
+        assertEquals("", assertIs<EngineResult.Success<String>>(scalarString).value)
 
         val scalarElement = LegadoRuleExpressionDispatcher.evaluateSourceRuleElement(
             document,
