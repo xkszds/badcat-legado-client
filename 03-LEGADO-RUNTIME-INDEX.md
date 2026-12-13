@@ -16,6 +16,10 @@
 
 **作用：** 以固定 Legado 上游为基准，识别缺失语义、建立可复现测试、区分应用缺陷与站点/网络故障，并避免重复实现或误报通过。
 
+## 1120 — HTTPS CONNECT fixture valid CRLF response (validation pending)
+
+- Corrected the 1119 fixture response literal to emit actual CRLF bytes (`\\r\\n`) for `200 Connection Established`; the test no longer sends literal backslash characters in the HTTP status line.
+- Test-only wire-format correction. No production change or Gradle/test/CI run; validation remains pending.
 ## 1119 — HTTPS CONNECT preemptive proxy authentication fixture (validation pending)
 
 - OkHttp's proxy authenticator contract invokes proxyAuthenticator with a synthetic 407 challenge (`Proxy-Authenticate: OkHttp-Preemptive`) before HTTPS CONNECT. The current local authenticator attaches Basic credentials to the first CONNECT; this is preemptive authentication, not a reactive second-request flow.
