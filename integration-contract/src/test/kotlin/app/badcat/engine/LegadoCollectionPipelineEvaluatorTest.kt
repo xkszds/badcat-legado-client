@@ -216,7 +216,7 @@ class LegadoCollectionPipelineEvaluatorTest {
         )
         val values = assertIs<EngineResult.Success<List<Any>>>(result).value
 
-        assertEquals(listOf(mapOf("title" to "Web mapped", "rank" to 1.0)), values)
+        assertEquals(listOf(mapOf("title" to "Web mapped", "rank" to 1L)), values)
     }
 
 
@@ -687,7 +687,7 @@ class LegadoCollectionPipelineEvaluatorTest {
     }
 
     @Test
-    fun webJsCollectionNullEntriesAreFilteredAtFinalUnwrap() {
+    fun webJsCollectionNullEntriesInvalidateTheWholeGsonArrayLikeUpstream() {
         val context = object : TestContext() {
             override fun evaluateWebJavaScript(script: String, content: Any?): EngineResult<String> =
                 EngineResult.Success("""[{"title":"Visible"},null]""")
@@ -699,8 +699,23 @@ class LegadoCollectionPipelineEvaluatorTest {
             context,
         )
 
-        val values = assertIs<EngineResult.Success<List<Any>>>(result).value
-        assertEquals(listOf("Visible"), values.map { (it as Map<*, *>)["title"] })
+        assertEquals(emptyList(), assertIs<EngineResult.Success<List<Any>>>(result).value)
+    }
+
+    @Test
+    fun webJsCollectionRejectsFullyLenientOnlyJsonSyntax() {
+        val context = object : TestContext() {
+            override fun evaluateWebJavaScript(script: String, content: Any?): EngineResult<String> =
+                EngineResult.Success("[{'title':'Visible'}]")
+        }
+
+        val result = LegadoCollectionPipelineEvaluator.evaluate(
+            SourceDocument("https://example.test/books", "<main/>"),
+            "@webjs:fetchBooks",
+            context,
+        )
+
+        assertEquals(emptyList(), assertIs<EngineResult.Success<List<Any>>>(result).value)
     }
 
     @Test

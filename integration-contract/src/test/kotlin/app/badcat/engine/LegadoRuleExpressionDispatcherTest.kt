@@ -773,6 +773,36 @@ class LegadoRuleExpressionDispatcherTest {
     }
 
     @Test
+    fun webJsStringListUsesUpstreamGsonStringDeserializerAndStrictness() {
+        val context = object : SourceRuleContext() {
+            var response = """[{"id":1},["x",true]]"""
+            override fun evaluateWebJavaScript(script: String, content: Any?): EngineResult<String> =
+                EngineResult.Success(response)
+        }
+        val document = SourceDocument("https://reader.example/search", "<main/>")
+        val decoded = LegadoRuleExpressionDispatcher.evaluateSourceRuleStringList(
+            document,
+            "@webjs:fetchBooks",
+            context,
+        )
+        assertEquals(
+            listOf("""{"id":1}""", """["x",true]"""),
+            assertIs<EngineResult.Success<List<String>?>>(decoded).value,
+        )
+
+        context.response = "['/book/one']"
+        val legacySyntax = LegadoRuleExpressionDispatcher.evaluateSourceRuleStringList(
+            document,
+            "@webjs:fetchBooks",
+            context,
+        )
+        assertEquals(
+            listOf("['/book/one']"),
+            assertIs<EngineResult.Success<List<String>?>>(legacySyntax).value,
+        )
+    }
+
+    @Test
     fun contextUrlListKeepsEmptySelectorResultEmptyWithoutScalarFallback() {
         val document = SourceDocument(
             url = "https://reader.example/search",
@@ -1182,6 +1212,30 @@ class LegadoRuleExpressionDispatcherTest {
         val value = assertIs<EngineResult.Success<Any?>>(result).value
         assertEquals("Alpha", assertIs<Map<*, *>>(value)["title"])
         assertSame(raw, context.nestedRuleInputs.single().second)
+    }
+
+    @Test
+    fun webJsGetElementUsesUpstreamGsonMapNumberAndStrictJsonSemantics() {
+        val context = object : SourceRuleContext() {
+            var response = """{"rank":1.0}"""
+            override fun evaluateWebJavaScript(script: String, content: Any?): EngineResult<String> =
+                EngineResult.Success(response)
+        }
+        val document = SourceDocument("https://reader.example/", "<main/>")
+        val parsed = LegadoRuleExpressionDispatcher.evaluateSourceRuleElement(
+            document,
+            "@webjs:fetchBook",
+            context,
+        )
+        assertEquals(1L, assertIs<Map<*, *>>(assertIs<EngineResult.Success<Any?>>(parsed).value)["rank"])
+
+        context.response = "{'rank':1}"
+        val invalidLegacyJson = LegadoRuleExpressionDispatcher.evaluateSourceRuleElement(
+            document,
+            "@webjs:fetchBook",
+            context,
+        )
+        assertEquals(null, assertIs<EngineResult.Success<Any?>>(invalidLegacyJson).value)
     }
 
     @Test

@@ -1,6 +1,5 @@
 package app.badcat.engine
 
-import com.google.gson.Gson
 import com.google.gson.JsonParser
 import java.net.URL
 
@@ -580,15 +579,7 @@ object LegadoRuleExpressionDispatcher {
     private fun decodeWebJsElementResult(result: String): EngineResult<Any?> {
         // Upstream getElement uses GSON.fromJsonObject<Map<String, Any?>>(..).getOrNull():
         // malformed JSON and non-object roots both become a null intermediate value.
-        val value: Any? = runCatching {
-            val json = JsonParser.parseString(result)
-            if (!json.isJsonObject) {
-                null
-            } else {
-                Gson().fromJson<Any?>(json, Any::class.java) as? Map<*, *>
-            }
-        }.getOrNull()
-        return EngineResult.Success(value)
+        return EngineResult.Success(LegadoGsonCompatibility.parseWebJsObject(result))
     }
     private fun <T> EngineResult<T>.mapElementResult(): EngineResult<Any?> = when (this) {
         is EngineResult.Failure -> this
@@ -846,22 +837,7 @@ object LegadoRuleExpressionDispatcher {
      * falls back to the original string when Gson cannot decode it as List<String>.
      */
     private fun decodeWebJsStringListOrRaw(value: String): Any {
-        val array = try {
-            JsonParser.parseString(value).takeIf { it.isJsonArray }?.asJsonArray
-        } catch (_: Exception) {
-            null
-        } ?: return value
-        return try {
-            array.map { item ->
-                when {
-                    item.isJsonNull -> throw IllegalArgumentException("Gson fromJsonArray<String> rejects null list elements")
-                    item.isJsonPrimitive -> item.asString
-                    else -> throw IllegalArgumentException("WebJS list item is not a string primitive")
-                }
-            }
-        } catch (_: Exception) {
-            value
-        }
+        return LegadoGsonCompatibility.parseWebJsStringArray(value) ?: value
     }
 
     private fun decodeScriptCollection(value: String, runtimeName: String): EngineResult<List<String>> {

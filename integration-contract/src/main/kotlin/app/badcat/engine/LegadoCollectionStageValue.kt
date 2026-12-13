@@ -24,9 +24,9 @@ sealed interface LegadoCollectionStageValue {
     /** AnalyzeByRegex.getElements preserves each match as [group0, group1, ...]. */
     data class RegexCaptureRows(val value: List<List<String>>) : LegadoCollectionStageValue
 
-    /** AnalyzeRule.getWebJsResult parses JSON arrays; malformed JSON yields null and null entries survive until final unwrap. */
+    /** Upstream GSON rejects malformed arrays and any null array entry as one null result. */
     data class WebJavaScriptObjects(
-        val value: List<Map<String, Any?>?>?,
+        val value: List<Map<String, Any?>>?,
     ) : LegadoCollectionStageValue
 
     /**

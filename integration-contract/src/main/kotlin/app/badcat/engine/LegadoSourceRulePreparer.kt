@@ -96,36 +96,18 @@ interface LegadoSourceRuleContext {
             "Legado @webjs requires an explicitly configured WebView script host",
         )
 
-    /** Decode the upstream WebJS JSON array; invalid/non-array JSON yields a null stage result, null entries are retained. */
+    /** Decode the upstream GSON WebJS object array; malformed JSON or any null array item yields a null stage result. */
     fun evaluateWebJavaScriptObjects(
         script: String,
         content: Any?,
-    ): EngineResult<List<Map<String, Any?>?>?> =
+    ): EngineResult<List<Map<String, Any?>>?> =
         when (val result = evaluateWebJavaScript(script, content)) {
             is EngineResult.Failure -> result
             is EngineResult.Success -> {
                 // Upstream getElements uses GSON.fromJsonArray<Map<String, Any?>>(..).getOrNull().
                 // Malformed/non-array results become a null intermediate (and therefore an
                 // empty final collection); null array entries survive until final unwrapping.
-                val decoded = runCatching {
-                    val json = com.google.gson.JsonParser.parseString(result.value)
-                    if (!json.isJsonArray) {
-                        null
-                    } else {
-                        json.asJsonArray.map { element ->
-                            if (element.isJsonNull) {
-                                null
-                            } else {
-                                if (!element.isJsonObject) {
-                                    throw IllegalArgumentException("WebJS collection entry is not an object")
-                                }
-                                @Suppress("UNCHECKED_CAST")
-                                (com.google.gson.Gson().fromJson<Any>(element, Any::class.java) as? Map<String, Any?>)
-                                    ?: throw IllegalArgumentException("WebJS collection entry is not an object")
-                            }
-                        }
-                    }
-                }.getOrNull()
+                val decoded = LegadoGsonCompatibility.parseWebJsObjectArray(result.value)
                 EngineResult.Success(decoded)
             }
         }

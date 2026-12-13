@@ -18,6 +18,8 @@
 
 ## 历史记录
 
+- **1103（WebJS JSON 解码上游 Gson 语义）：** 对齐 getElements null-entry 整体失败、LEGACY_STRICT 语法、getElement Map 数值转换与 getStringList StringJsonDeserializer；修正相关回归源码与 getElements/getElement 注释。未运行测试/CI。
+
 - **1102（AnalyzeUrl headers JSON-string strictness）：** 固定上游字符串 headers 由默认 GSON（LEGACY_STRICT）解析；本地此前 JsonParser.parseString() fully LENIENT 接受单引号、注释和未加引号 key。现改用 LEGACY_STRICT Gson tree parse，保留 MapDeserializerDoubleAsIntFix 等价数值转换；新增回归源码，未运行测试/CI。
 - **1101（纠正 AnalyzeRule / AnalyzeUrl 变量 owner 混淆）：** AnalyzeRule.get() 使用 localBindings → bookName/title 特殊值 → chapter → book → ruleData → source；put() 按 chapter → book → ruleData → source。1098 将 AnalyzeUrl.extraParams 错套到 AnalyzeRule，现已纠正 KDoc 与登记；未实现 Android host，未运行测试/CI。
 - **1100（纠正 1097 的 LEGACY_STRICT 回归预期）：** Gson 2.14 LEGACY_STRICT 不等同 fully LENIENT，单引号与未加引号 key 被拒绝；将 1097 回归改为 STRICT 失败后 LEGACY_STRICT 接受大写 TRUE，并增加拒绝 fully-lenient-only 语法测试。生产实现不变，未运行测试/CI。
