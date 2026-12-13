@@ -115,6 +115,34 @@ class CssRuleEvaluatorTest {
     }
 
     @Test
+    fun leadingAtTrimStillUsesGetResultLastSpecialModes() {
+        val document = SourceDocument(
+            url = "https://reader.example/special-modes",
+            body = """<text>Alpha</text><text>Beta</text><all><b>Combined</b></all>""",
+        )
+
+        val text = CssRuleEvaluator.evaluate(
+            document,
+            "@text",
+            sourceRuleSemantics = true,
+        )
+        assertEquals(
+            listOf("Alpha", "Beta"),
+            assertIs<EngineResult.Success<List<String>>>(text).value,
+        )
+
+        val all = CssRuleEvaluator.evaluate(
+            document,
+            "@all",
+            sourceRuleSemantics = true,
+        )
+        assertEquals(
+            listOf("<all><b>Combined</b></all>"),
+            assertIs<EngineResult.Success<List<String>>>(all).value,
+        )
+    }
+
+    @Test
     fun extractsAttributesAndResolvesRelativeUrls() {
         val href = CssRuleEvaluator.evaluate(document, "a.title@href")
         val src = CssRuleEvaluator.evaluate(document, "img@src")
