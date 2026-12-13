@@ -40,13 +40,9 @@ object RuleExpressionTokenizer {
         }
 
         val parts = mutableListOf<String>()
-        val stack = ArrayDeque<Pair<Char, Int>>()
-        var quote: Char? = null
-        var quoteStart = -1
         var start = 0
         var index = 0
         // Determine the current branch mode once; recompute only after a split.
-        // Avoid allocating a growing substring for every scanned character.
         fun isRegexBranch(value: String): Boolean {
             val trimmed = value.trimStart()
             return trimmed.startsWith("@regex:", ignoreCase = true) ||
@@ -55,36 +51,27 @@ object RuleExpressionTokenizer {
         var regexBranch = isRegexBranch(expression)
         var regexParentheses = 0
         var regexBrackets = 0
+        var regexQuote: Char? = null
 
         while (index < expression.length) {
             val char = expression[index]
-            // Pinned RuleAnalyzer only balances quotes while scanning a bracket or
-            // parenthesis selector group; braces are handled later by innerRule().
-            val quoteContext = stack.isNotEmpty()
-
-            // Regex rules contain literal quotes around HTML attributes and
-            // character classes such as [^"]. Track quotes only to protect
-            // separators, while still tracking regex groups inside attributes.
             if (regexBranch) {
-                // Regex syntax is not CSS/XPath syntax. Keep separator detection
-                // bounded without rejecting escaped quotes in regex character classes.
+                // Regex SourceRules have their own staged matcher semantics. Protect
+                // regex groups/classes and quoted HTML attributes from false splits.
                 when {
                     char == '\\' -> index = (index + 2).coerceAtMost(expression.length)
-                    // Regex groups/classes remain structural even inside an HTML
-                    // attribute value. Quotes inside those groups are regex
-                    // literals (for example [^"]) rather than HTML delimiters.
                     char == '(' -> { regexParentheses++; index++ }
                     char == ')' -> { regexParentheses = (regexParentheses - 1).coerceAtLeast(0); index++ }
                     char == '[' -> { regexBrackets++; index++ }
                     char == ']' -> { regexBrackets = (regexBrackets - 1).coerceAtLeast(0); index++ }
                     char == '"' || char == '\'' -> {
                         if (regexParentheses == 0 && regexBrackets == 0) {
-                            if (quote == null) quote = char
-                            else if (quote == char) quote = null
+                            if (regexQuote == null) regexQuote = char
+                            else if (regexQuote == char) regexQuote = null
                         }
                         index++
                     }
-                    quote == null && regexParentheses == 0 && regexBrackets == 0 &&
+                    regexQuote == null && regexParentheses == 0 && regexBrackets == 0 &&
                         !(delimiter == "&&" && expression.substring(start).trimStart().startsWith("@regex:", ignoreCase = true)) &&
                         expression.startsWith(delimiter, index) -> {
                         parts += expression.substring(start, index).trim()
@@ -92,6 +79,7 @@ object RuleExpressionTokenizer {
                         start = index
                         regexParentheses = 0
                         regexBrackets = 0
+                        regexQuote = null
                         regexBranch = isRegexBranch(expression.substring(start))
                     }
                     else -> index++
@@ -99,56 +87,23 @@ object RuleExpressionTokenizer {
                 continue
             }
 
-            if (quote != null) {
-                when {
-                    codeMode && char == '\\' -> index = (index + 2).coerceAtMost(expression.length)
-                    char == quote -> { quote = null; quoteStart = -1; index++ }
-                    else -> index++
-                }
-                continue
-            }
-
-            when {
-                quoteContext && (char == '"' || char == '\'') -> {
-                    quote = char
-                    quoteStart = index
-                    index++
-                }
-                char == '\\' && stack.isNotEmpty() -> {
-                    // RuleAnalyzer only applies escape skipping while consuming a
-                    // balanced selector group; its top-level consumeToAny/findToAny
-                    // scans do not treat a backslash as escaping an operator.
-                    index = (index + 2).coerceAtMost(expression.length)
-                }
-                char == '(' || char == '[' -> {
-                    stack.addLast(char to index)
-                    index++
-                }
-                char == ')' || char == ']' -> {
-                    val expected = if (char == ')') '(' else '['
-                    // Pinned RuleAnalyzer only consumes a closing delimiter when
-                    // it matches the currently active balanced group; stray or
-                    // cross-kind closers remain literal rule characters.
-                    if (stack.lastOrNull()?.first == expected) stack.removeLast()
-                    index++
-                }
-                stack.isEmpty() && expression.startsWith(delimiter, index) -> {
-                    parts += expression.substring(start, index).trim()
-                    index += delimiter.length
-                    start = index
-                    regexBranch = isRegexBranch(expression.substring(start))
-                }
-                else -> index++
+            if (char == '[' || char == '(') {
+                val close = if (char == '[') ']' else ')'
+                val groupEnd = findBalancedSelectorEnd(expression, index, char, close, codeMode)
+                require(groupEnd >= 0) { "Unclosed group in rule expression" }
+                index = groupEnd + 1
+            } else if (expression.startsWith(delimiter, index)) {
+                parts += expression.substring(start, index).trim()
+                index += delimiter.length
+                start = index
+                regexBranch = isRegexBranch(expression.substring(start))
+            } else {
+                // Match RuleAnalyzer.consumeToAny/findToAny: a top-level backslash
+                // does not escape the following separator.
+                index++
             }
         }
 
-        val incompleteStart = listOfNotNull(
-            stack.firstOrNull()?.second,
-            quoteStart.takeIf { it >= 0 },
-        ).minOrNull()
-        if (incompleteStart != null && expression.indexOf(delimiter, incompleteStart) >= 0) {
-            throw IllegalArgumentException("Unclosed selector group before rule separator")
-        }
         if (regexBranch) {
             require(regexParentheses == 0) { "Unclosed regex group in rule expression" }
             require(regexBrackets == 0) { "Unclosed regex character class in rule expression" }
@@ -157,4 +112,62 @@ object RuleExpressionTokenizer {
         parts += expression.substring(start).trim()
         return parts
     }
+    /**
+     * Reproduce RuleAnalyzer.chompBalanced rather than applying a generic
+     * cross-kind delimiter stack. Upstream balances only the active selector
+     * pair; code mode additionally tracks square brackets while balancing
+     * parentheses and skips escaped characters even inside quoted strings.
+     */
+    private fun findBalancedSelectorEnd(
+        expression: String,
+        openIndex: Int,
+        open: Char,
+        close: Char,
+        codeMode: Boolean,
+    ): Int {
+        var index = openIndex
+        var depth = 0
+        var otherDepth = 0
+        var inSingleQuote = false
+        var inDoubleQuote = false
+
+        if (!codeMode) {
+            while (index < expression.length) {
+                val char = expression[index++]
+                if (char == '\'' && !inDoubleQuote) inSingleQuote = !inSingleQuote
+                else if (char == '"' && !inSingleQuote) inDoubleQuote = !inDoubleQuote
+
+                if (inSingleQuote || inDoubleQuote) continue
+                if (char == '\\\\') {
+                    index = (index + 1).coerceAtMost(expression.length)
+                    continue
+                }
+                if (char == open) depth++
+                else if (char == close) depth--
+                if (depth == 0) return index - 1
+            }
+            return -1
+        }
+
+        while (index < expression.length) {
+            val char = expression[index++]
+            if (char != '\\\\') {
+                if (char == '\'' && !inDoubleQuote) inSingleQuote = !inSingleQuote
+                else if (char == '"' && !inSingleQuote) inDoubleQuote = !inDoubleQuote
+                if (inSingleQuote || inDoubleQuote) continue
+
+                if (char == '[') depth++
+                else if (char == ']') depth--
+                else if (depth == 0) {
+                    if (char == open) otherDepth++
+                    else if (char == close) otherDepth--
+                }
+            } else {
+                index = (index + 1).coerceAtMost(expression.length)
+            }
+            if (depth <= 0 && otherDepth <= 0) return index - 1
+        }
+        return -1
+    }
+
 }
