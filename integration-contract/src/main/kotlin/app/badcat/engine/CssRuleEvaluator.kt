@@ -292,15 +292,11 @@ object CssRuleEvaluator {
         } else {
             findSuffixMarker(branchExpression) >= 0
         }
-        if (sourceRuleSemantics && !hasSourceRuleSuffix) {
-            return if (explicitCss) {
-                EngineResult.Failure(
-                    EngineErrorCode.UNSUPPORTED_RULE,
-                    "Explicit @CSS SourceRule requires a final value suffix",
-                )
-            } else {
-                EngineResult.Success(emptyList())
-            }
+        if (sourceRuleSemantics && !hasSourceRuleSuffix && explicitCss) {
+            return EngineResult.Failure(
+                EngineErrorCode.UNSUPPORTED_RULE,
+                "Explicit @CSS SourceRule requires a final value suffix",
+            )
         }
 
         return runCatching {
@@ -326,6 +322,11 @@ object CssRuleEvaluator {
                 doc.select(selector).toList()
             }
             val elements = if (indexedRule == null) selected else LegadoElementIndex.apply(selected, indexedRule)
+            if (sourceRuleSemantics && !hasSourceRuleSuffix) {
+                // Upstream still executes ElementsSingle selection before getResultLast
+                // treats the complete selector as an attribute name and returns no value.
+                return@runCatching emptyList<String>()
+            }
             val values = when (parsed.valueMode) {
                 ValueMode.ALL -> listOf(elements.joinToString(separator = "") { it.outerHtml() })
                     .filter(String::isNotEmpty)
