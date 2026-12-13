@@ -193,7 +193,7 @@ class SourceHttpGateway(
                         key = key,
                         page = page ?: 1,
                         result = response.body,
-                        baseUrl = resolved.baseUrl ?: source.baseUrl,
+                        baseUrl = resolved.baseUrl ?: resolved.loginHeaderBaseUrl ?: source.baseUrl,
                     )
                 } catch (error: Exception) {
                     if (isTest) {
