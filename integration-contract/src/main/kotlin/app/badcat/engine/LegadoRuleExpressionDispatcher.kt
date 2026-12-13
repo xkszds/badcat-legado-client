@@ -1060,6 +1060,11 @@ object LegadoRuleExpressionDispatcher {
                 ResolvedLegadoRuleExpression(SelectorRuleType.CSS, rule, directCss = true),
             )
         }
+        if (inheritedMode == LegadoRuleMode.DEFAULT && !allowInnerCssPrefix) {
+            // AnalyzeByJSoup receives the raw RuleAnalyzer branch after leading-only trim.
+            // Do not route through resolve(), which trims trailing branch whitespace.
+            return EngineResult.Success(ResolvedLegadoRuleExpression(SelectorRuleType.CSS, rule))
+        }
         return when (inheritedMode) {
             LegadoRuleMode.XPATH ->
                 EngineResult.Success(ResolvedLegadoRuleExpression(SelectorRuleType.XPATH, rule))
