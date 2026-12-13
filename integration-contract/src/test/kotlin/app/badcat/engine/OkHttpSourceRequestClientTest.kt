@@ -1634,26 +1634,54 @@ class OkHttpSourceRequestClientTest {
         val proxyServer = ServerSocket(0)
         val requests = java.util.Collections.synchronizedList(mutableListOf<List<String>>())
         val serverThread = thread(isDaemon = true) {
-            repeat(2) { attempt ->
-                proxyServer.accept().use { socket ->
-                    val reader = socket.getInputStream().bufferedReader(StandardCharsets.US_ASCII)
-                    val lines = mutableListOf<String>()
+            var socket: java.net.Socket? = null
+            var reader: java.io.BufferedReader? = null
+            var attempt = 0
+            try {
+                while (attempt < 2) {
+                    if (socket == null || socket!!.isClosed) {
+                        socket = proxyServer.accept().apply { soTimeout = 5_000 }
+                        reader = socket!!.getInputStream().bufferedReader(StandardCharsets.US_ASCII)
+                    }
+                    val activeSocket = socket!!
+                    val activeReader = reader!!
+                    val requestLine = try {
+                        activeReader.readLine()
+                    } catch (_: java.net.SocketTimeoutException) {
+                        null
+                    }
+                    if (requestLine == null) {
+                        activeSocket.close()
+                        socket = null
+                        reader = null
+                        continue
+                    }
+                    val lines = mutableListOf(requestLine)
                     while (true) {
-                        val line = reader.readLine() ?: break
+                        val line = activeReader.readLine() ?: break
                         if (line.isEmpty()) break
                         lines += line
                     }
                     requests += lines
                     val response = if (attempt == 0) {
+                        // A 407 challenge may be retried on the same persistent
+                        // proxy connection or after reconnecting. Do not force
+                        // Connection: close in this fixture.
                         "HTTP/1.1 407 Proxy Authentication Required\r\n" +
                             "Proxy-Authenticate: Basic realm=\"connect-fixture\"\r\n" +
-                            "Content-Length: 0\r\nConnection: close\r\n\r\n"
+                            "Content-Length: 0\r\n\r\n"
                     } else {
                         "HTTP/1.1 200 Connection Established\r\n\r\n"
                     }
-                    socket.getOutputStream().write(response.toByteArray(StandardCharsets.US_ASCII))
-                    socket.getOutputStream().flush()
+                    activeSocket.getOutputStream().write(response.toByteArray(StandardCharsets.US_ASCII))
+                    activeSocket.getOutputStream().flush()
+                    attempt++
+                    if (attempt == 2) activeSocket.close()
                 }
+            } catch (_: java.net.SocketException) {
+                // The test closes the listener after its assertions.
+            } finally {
+                runCatching { socket?.close() }
             }
         }
         try {

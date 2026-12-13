@@ -39,6 +39,7 @@
 这六个是**开发阶段**，不是测试的“两层”。测试第一层包含自写功能/契约测试、固定版本 Rhino 依赖校验、受限 Rhino 宿主测试和第三类单元测试；第一层整体完成后，才进入第二层八大类完整验收。第二层仍受单独授权约束。
 
 ## 当前实施状态
+- **1118（HTTPS CONNECT 代理认证测试夹具）：** 固定上游 HttpHelper 与本地 proxyAuthenticator 的一次 407 重试策略一致，未发现生产实现差异。旧测试强制 407 后 Connection: close，并只接受第二条 TCP 连接；现改为保持 407 连接并兼容同连接重试或重连，仍断言认证头只出现在第二次 CONNECT。仅修正测试夹具，未验证，不代表代理问题已解决。
 - **1117（XPath native scalar 测试表达式纠正）：** Run #459 日志及固定 JsoupXpath 2.5.3 的 `Scanner` 注册表确认 `boolean()` / `string()` 并非该依赖支持的函数；三项原生值测试改用仍返回 Boolean/String 原生值的 `1=1` 与 `'Alpha'` 字面量。未改生产 XPath 逻辑。第四项旧失败是第二个 `||` 分支重复携带 `@xpath:` 模式前缀；当前 main 已按上游只在外层选择模式、后续分支使用原始 XPath 修正。四项均为旧测试表达式与上游契约不符的证据，不是已确认的生产引擎缺陷；当前 main 仍待验证。未运行测试/CI。
 - **1116（Gzip 取消时主动关闭在读响应）：** `awaitResponseWithRetry` 除取消 OkHttp Call 外，额外持有正在读取的 `Response`，取消时主动关闭响应体，并处理响应回调与取消之间的竞态；复用既有 `cancellationDuringTransparentGzipReadClosesDecompressorAndResponseBody` 回归。仅源码修复，未运行 Gradle/测试/CI；不代表取消问题已验证通过。
 - **1115（Run #459 第一层失败归类与上游语义复核）：** 对照固定上游后，修正 CSS malformed selector 的异常边界、SourceRule CSS marker 的保留/消费位置、空 forced-CSS marker；更正一批错误的测试预期（组合分支原始空白、外层模式只解析一次、Regex sticky mode、collection getElements 不执行 makeUp/replacement、type hex 响应无 headers 等），修正 BookInfo JSON init 的 scalar 读取，并为 XPath 失败断言加入错误消息诊断。Run #459 的 4 项 XPath native collection 测试失败现已归因：三项使用 JsoupXpath 2.5.3 未注册的 `boolean()` / `string()` 函数，另一项在 `||` 后续分支重复声明 `@xpath:` 模式前缀；当前 main 已修正这些测试表达式。HTTP proxy CONNECT 与 gzip cancellation 两项失败仍待复核。所有新增源码/测试均未在当前 main 运行，不能视为通过。
