@@ -19,14 +19,67 @@ object RuleExpressionTokenizer {
         expression: String,
         allowLeadingColonRegex: Boolean = false,
         codeMode: Boolean = false,
+    ): RuleExpressionParts = splitByFirstTopLevelOperator(
+        expression,
+        supportedDelimiters.toList(),
+        allowLeadingColonRegex,
+        codeMode,
+    )
+
+    /**
+     * Match RuleAnalyzer.splitRule(vararg): locate the earliest requested
+     * separator first, then balance only selector groups before that separator.
+     * This matters for lazy || evaluation: a malformed selector in a later,
+     * not-yet-evaluated branch must not invalidate an earlier successful branch.
+     */
+    fun splitByFirstTopLevelOperator(
+        expression: String,
+        delimiters: List<String>,
+        allowLeadingColonRegex: Boolean = false,
+        codeMode: Boolean = false,
     ): RuleExpressionParts {
-        val candidates = supportedDelimiters.mapNotNull { delimiter ->
-            val parts = splitTopLevel(expression, delimiter, allowLeadingColonRegex, codeMode)
-            if (parts.size > 1) Triple(parts.first().length, delimiter, parts) else null
+        require(delimiters.isNotEmpty() && delimiters.all { it in supportedDelimiters }) {
+            "Unsupported rule delimiters: $delimiters"
         }
-        val first = candidates.minByOrNull { it.first }
-            ?: return RuleExpressionParts(null, listOf(expression.trim()))
-        return RuleExpressionParts(first.second, first.third)
+
+        val trimmed = expression.trimStart()
+        val regexBranch = trimmed.startsWith("@regex:", ignoreCase = true) ||
+            (allowLeadingColonRegex && trimmed.startsWith(":"))
+        if (regexBranch) {
+            val candidates = delimiters.mapNotNull { delimiter ->
+                val parts = splitTopLevel(expression, delimiter, allowLeadingColonRegex, codeMode)
+                if (parts.size > 1) Triple(parts.first().length, delimiter, parts) else null
+            }
+            val first = candidates.minByOrNull { it.first }
+                ?: return RuleExpressionParts(null, listOf(expression.trim()))
+            return RuleExpressionParts(first.second, first.third)
+        }
+
+        var scanFrom = 0
+        while (scanFrom < expression.length) {
+            val next = delimiters.mapIndexedNotNull { order, delimiter ->
+                val position = expression.indexOf(delimiter, scanFrom)
+                if (position < 0) null else Triple(position, order, delimiter)
+            }.minWithOrNull(compareBy<Triple<Int, Int, String>> { it.first }.thenBy { it.second })
+                ?: return RuleExpressionParts(null, listOf(expression.trim()))
+
+            val bracketAt = expression.indexOf('[', scanFrom)
+                .takeIf { it >= 0 && it < next.first }
+            val parenthesisAt = expression.indexOf('(', scanFrom)
+                .takeIf { it >= 0 && it < next.first }
+            val selectorAt = listOfNotNull(bracketAt, parenthesisAt).minOrNull()
+            if (selectorAt == null) {
+                val parts = splitTopLevel(expression, next.third, allowLeadingColonRegex, codeMode)
+                return RuleExpressionParts(next.third, parts)
+            }
+
+            val open = expression[selectorAt]
+            val close = if (open == '[') ']' else ')'
+            val groupEnd = findBalancedSelectorEnd(expression, selectorAt, open, close, codeMode)
+            require(groupEnd >= 0) { "Unclosed group in rule expression" }
+            scanFrom = groupEnd + 1
+        }
+        return RuleExpressionParts(null, listOf(expression.trim()))
     }
 
     fun splitTopLevel(
