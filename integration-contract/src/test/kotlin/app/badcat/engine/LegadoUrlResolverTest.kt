@@ -38,6 +38,54 @@ class LegadoUrlResolverTest {
     }
 
     @Test
+    fun firstQuestionMarkEncodingIncludesFollowingFragmentAndRestoresItForUrlJs() {
+        val resolved = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
+            LegadoUrlResolver.resolve(
+                "https://example.com/books/",
+                "search?q=中文#chapter",
+            ),
+        ).value
+
+        assertEquals(
+            "https://example.com/books/search?q=%E4%B8%AD%E6%96%87%23chapter",
+            resolved.url,
+        )
+        assertEquals(
+            "https://example.com/books/search?q=中文#chapter",
+            resolved.urlForScript,
+        )
+    }
+
+    @Test
+    fun firstQuestionMarkAfterFragmentIsRestoredAndLeftForRequestStage() {
+        val resolved = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
+            LegadoUrlResolver.resolve(
+                "https://example.com/books/",
+                "search#chapter?q=中文",
+            ),
+        ).value
+
+        assertEquals(
+            "https://example.com/books/search#chapter?q=%E4%B8%AD%E6%96%87",
+            resolved.url,
+        )
+        assertEquals(
+            "https://example.com/books/search#chapter?q=中文",
+            resolved.urlForScript,
+        )
+    }
+
+    @Test
+    fun preservesEmptyQueryMarkerDuringUriResolution() {
+        val resolved = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
+            LegadoUrlResolver.resolve("https://example.com/books/", "search?"),
+        ).value
+
+        assertEquals("https://example.com/books/search?", resolved.url)
+        assertEquals("https://example.com/books/search?", resolved.urlForScript)
+    }
+
+    @Test
     fun parsesStaticRequestOptions() {
         val result = LegadoUrlResolver.resolve(
             "https://example.com/",
