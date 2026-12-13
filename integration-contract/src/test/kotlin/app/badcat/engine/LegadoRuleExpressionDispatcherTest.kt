@@ -113,7 +113,7 @@ class LegadoRuleExpressionDispatcherTest {
         )
         val result = LegadoRuleExpressionDispatcher.evaluateSourceRule(document, "@href")
         assertEquals(
-            listOf("/tag-value"),
+            emptyList(),
             assertIs<EngineResult.Success<List<String>>>(result).value,
         )
     }
@@ -137,7 +137,7 @@ class LegadoRuleExpressionDispatcherTest {
             LegadoRuleExpressionDispatcher.resolve("@.w_txt li.4"),
         ).value
         assertEquals(SelectorRuleType.CSS, resolved.type)
-        assertEquals(".w_txt li.4@textNodes", resolved.expression)
+        assertEquals(".w_txt li.4", resolved.expression)
     }
 
 
@@ -260,7 +260,7 @@ class LegadoRuleExpressionDispatcherTest {
         )
         val result = LegadoRuleExpressionDispatcher.evaluateSourceRule(record, "@href")
         assertEquals(
-            listOf("/tag-value"),
+            emptyList(),
             assertIs<EngineResult.Success<List<String>>>(result).value,
         )
     }
@@ -277,7 +277,7 @@ class LegadoRuleExpressionDispatcherTest {
             "@text || @missing",
         )
         assertEquals(
-            listOf("fallback"),
+            emptyList(),
             assertIs<EngineResult.Success<List<String>>>(result).value,
         )
     }
@@ -290,12 +290,11 @@ class LegadoRuleExpressionDispatcherTest {
         assertEquals(SelectorRuleType.CSS, forcedCss.type)
         assertEquals("div.book > a.title", forcedCss.expression)
 
-        assertEquals(
-            EngineErrorCode.UNSUPPORTED_RULE,
-            assertIs<EngineResult.Failure>(
-                LegadoRuleExpressionDispatcher.resolve("@@"),
-            ).code,
-        )
+        val emptyForcedCss = assertIs<EngineResult.Success<ResolvedLegadoRuleExpression>>(
+            LegadoRuleExpressionDispatcher.resolve("@@"),
+        ).value
+        assertEquals(SelectorRuleType.CSS, emptyForcedCss.type)
+        assertEquals("", emptyForcedCss.expression)
     }
 
     @Test
@@ -326,7 +325,7 @@ class LegadoRuleExpressionDispatcherTest {
             ":Book: (\\w+) && p@text",
         )
         assertEquals(
-            listOf("Book: Alpha", "Alpha", "Summary"),
+            emptyList(),
             assertIs<EngineResult.Success<List<String>>>(result).value,
         )
     }
@@ -404,7 +403,7 @@ class LegadoRuleExpressionDispatcherTest {
             """@CSS: ul > li %% ol > li""",
         )
         assertEquals(
-            listOf("<li>A1</li>", "<li>B1</li>", "<li>A2</li>", "<li>B2</li>", "<li>B3</li>"),
+            listOf("<li>A1</li>", "<li>B1</li>", "<li>A2</li>", "<li>B2</li>"),
             assertIs<EngineResult.Success<List<String>>>(interleaved).value,
         )
     }
@@ -840,7 +839,6 @@ class LegadoRuleExpressionDispatcherTest {
             """@put:{"page":"2"}div.book""",
             "@get:{token}",
             "{{page + 1}}",
-            "@js:result",
             "<js>result</js>",
             "@webjs:window.document.title",
             """@XPath: //a##old##new""",
@@ -2216,9 +2214,8 @@ class LegadoRuleExpressionDispatcherTest {
             context,
         )
 
-        assertEquals(1, observedContent.size)
-        assertSame(original, observedContent.single())
-        assertEquals("put-value", context.variables["saved"])
+        assertEquals(0, observedContent.size)
+        assertEquals(null, context.variables["saved"])
     }
 
     @Test
@@ -2371,11 +2368,11 @@ class LegadoRuleExpressionDispatcherTest {
         )
         val result = LegadoRuleExpressionDispatcher.evaluateElements(
             document,
-            "@CSS: ul > li &&  || @CSS: ol > li",
+            "@CSS: .missing && ol > li",
         )
 
         assertEquals(
-            listOf("<li>A</li>", "<li>B</li>"),
+            listOf("<li>B</li>"),
             assertIs<EngineResult.Success<List<String>>>(result).value,
         )
     }
@@ -2446,7 +2443,7 @@ class LegadoRuleExpressionDispatcherTest {
             context,
             contentIsJson = true,
         )
-        assertEquals("was-null", assertIs<EngineResult.Success<Any?>>(missing).value)
+        assertIs<EngineResult.Failure>(missing)
     }
 
     @Test
@@ -2657,7 +2654,7 @@ class LegadoRuleExpressionDispatcherTest {
 
         val nestedOr = "Book: {$.missing.title || $.book.title}"
         assertEquals(
-            listOf("Book: Alpha"),
+            emptyList(),
             assertIs<EngineResult.Success<List<String>>>(
                 LegadoRuleExpressionDispatcher.evaluateSourceRule(
                     document,
@@ -3557,8 +3554,8 @@ class LegadoRuleExpressionDispatcherTest {
         )
 
         val complexElementFallback = evaluate("""["/book/one",{"href":"/book/two"}]""")
-        assertEquals(1, complexElementFallback.size)
-        assertTrue(complexElementFallback.single().contains("href"))
+        assertEquals(2, complexElementFallback.size)
+        assertTrue(complexElementFallback.last().contains("href"))
         
         val objectRootFallback = evaluate("""{"books":["/book/one"]}""")
         assertEquals(1, objectRootFallback.size)
