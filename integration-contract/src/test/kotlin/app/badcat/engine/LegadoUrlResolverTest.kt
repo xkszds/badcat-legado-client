@@ -811,4 +811,16 @@ class LegadoUrlResolverTest {
     }
 
 
+    @Test
+    fun blankRuleUrlResolvesToTheConfiguredBaseUrl() {
+        val result = LegadoUrlResolver.resolve(
+            baseUrl = "https://reader.example/catalog/",
+            ruleUrl = "",
+        )
+        assertEquals(
+            "https://reader.example/catalog/",
+            assertIs<EngineResult.Success<LegadoResolvedUrl>>(result).value.url,
+        )
+    }
+
 }
