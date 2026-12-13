@@ -8,6 +8,15 @@ class RuleExpressionTokenizerTest {
     // Authorized test-only Stage 1 validation trigger; no APK build is requested.
 
     @Test
+    fun preservesWhitespaceWhenNoTopLevelOperatorExists() {
+        val expression = "  div.book@text  "
+        assertEquals(
+            RuleExpressionParts(null, listOf(expression)),
+            RuleExpressionTokenizer.splitByFirstTopLevelOperator(expression),
+        )
+    }
+
+    @Test
     fun splitsOnlyTopLevelOperators() {
         assertEquals(
             listOf("div.a@text ", " span.b@text ", " p.c@text"),
