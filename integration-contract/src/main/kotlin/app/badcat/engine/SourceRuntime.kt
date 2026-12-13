@@ -187,7 +187,7 @@ interface SourceScriptRuntime {
     /**
      * Evaluate an AnalyzeUrl script with its original nullable page/result bindings.
      * Hosts that cannot represent JavaScript null must fail closed instead of
-     * silently converting null to page 1, the string "null", or undefined.
+     * silently converting nullable key/page/result values to empty strings or undefined.
      */
     suspend fun evaluateAnalyzeUrl(
         source: BookSource,
