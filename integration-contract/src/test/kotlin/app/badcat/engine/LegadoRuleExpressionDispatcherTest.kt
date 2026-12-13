@@ -1621,24 +1621,37 @@ class LegadoRuleExpressionDispatcherTest {
     }
 
     @Test
-    fun collectionRootFailsClosedForMakeUpTokensAndReplacementSuffixes() {
+    fun collectionRootKeepsUpstreamGetElementsWithoutMakeUpOrReplacement() {
         val document = SourceDocument("https://reader.example/", "<ul><li>A</li></ul>")
         val context = SourceRuleContext()
-        listOf(
+
+        val variableToken = LegadoRuleExpressionDispatcher.evaluateSourceRuleElements(
+            document,
             "@get:{token}",
+            context,
+        )
+        assertEquals(emptyList(), assertIs<EngineResult.Success<List<String>>>(variableToken).value)
+
+        val dynamicInterpolation = LegadoRuleExpressionDispatcher.evaluateSourceRuleElements(
+            document,
             "{{page + 1}}",
-            "@CSS: li##old##new",
-            "@CSS: li##",
-        ).forEach { rule ->
+            context,
+        )
+        assertIs<EngineResult.Failure>(dynamicInterpolation)
+
+        for (rule in listOf("@CSS: li##old##new", "@CSS: li##")) {
             val result = LegadoRuleExpressionDispatcher.evaluateSourceRuleElements(
                 document,
                 rule,
                 context,
             )
-            assertEquals(EngineErrorCode.UNSUPPORTED_RULE, assertIs<EngineResult.Failure>(result).code, rule)
+            assertEquals(
+                listOf("<li>A</li>"),
+                assertIs<EngineResult.Success<List<String>>>(result).value,
+                rule,
+            )
         }
     }
-
     @Test
     fun collectionRootRejectsNonArrayScriptResultsInsteadOfTreatingThemAsElements() {
         val context = object : SourceRuleContext() {
