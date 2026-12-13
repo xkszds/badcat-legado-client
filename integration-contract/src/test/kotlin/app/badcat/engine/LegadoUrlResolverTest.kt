@@ -384,6 +384,33 @@ class LegadoUrlResolverTest {
         assertEquals(0, disabled.retryCount)
     }
     @Test
+    fun preservesAndNormalizesWebViewDelayTimeMetadata() {
+        val positive = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
+            LegadoUrlResolver.resolve(
+                "https://example.com/",
+                """/search, {"webView":true,"webViewDelayTime":1500}""",
+            ),
+        ).value
+        assertEquals(1500L, positive.webViewDelayTimeMillis)
+
+        val numericString = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
+            LegadoUrlResolver.resolve(
+                "https://example.com/",
+                """/search, {"webViewDelayTime":"2500"}""",
+            ),
+        ).value
+        assertEquals(2500L, numericString.webViewDelayTimeMillis)
+
+        val negative = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
+            LegadoUrlResolver.resolve(
+                "https://example.com/",
+                """/search, {"webViewDelayTime":-10}""",
+            ),
+        ).value
+        assertEquals(0L, negative.webViewDelayTimeMillis)
+    }
+
+    @Test
     fun webViewUsesPinnedUpstreamTruthinessAndPreservesWebJs() {
         val disabled = listOf(
             """{"webView":null}""",
