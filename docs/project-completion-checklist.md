@@ -3615,3 +3615,8 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 ## 2026-12-13 第二阶段 selector-only runtime fallback 错误传播（1078）
 
 固定上游 `AnalyzeByJSoup` / `AnalyzeByXPath` 对已执行 selector branch 的 parse exception 不捕获；`||` 只在前一 branch 正常返回空结果时继续。此前 `SelectorLegadoRuleRuntime` 的 configured selector path 使用 `RuleCombinationEvaluator` 默认 `failOnOrBranchError=false`，可能把 CSS/XPath `Failure` 隐藏在后续 branch 后。现设置 `failOnOrBranchError=true`；JSONPath read errors 仍由 `JsonPathRuleEvaluator` adapter 变为 `Success(emptyList())`，故正常空结果 fallback 保留。修正测试：无效 CSS selector fallback 预期 Failure；有效但空的 selector fallback 仍 Success；union error 保持 Failure。生产 `6421267136f0e0465d90edade4c54473c386ff5b`；测试 `1e6bea32b82f6ff4a499a994b21c9b033ee0e418`。未运行 Gradle/测试/CI。
+
+
+## 2026-12-13 第二阶段通用 collection dispatcher 错误传播（1079）
+
+复核全仓 `RuleCombinationEvaluator.evaluateNestedResult` 调用点时，发现 `LegadoRuleExpressionDispatcher.evaluateCollectionBranches()` 仍使用默认 `failOnOrBranchError=false`。通用 collection API 对已执行 CSS/XPath branch 的 selector exception 可能继续后续 `||` fallback，与固定上游不捕获 selector exception 不一致。现设置 `failOnOrBranchError=true`；已有 selector-first regex fallback 仍在单 branch callback 内先尝试，只有 callback 最终返回 Failure 才向外 fail-fast。新增通用 collection dispatcher CSS invalid-first-branch 回归。生产 `82a2bb0f072f35eb3ef8c14df45ba73ffce2608c`；测试 `aa38751fa0f288174cf66214ebfb6707f087cd87`。未运行 Gradle/测试/CI。
