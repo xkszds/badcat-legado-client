@@ -54,16 +54,12 @@ object RuleExpressionTokenizer {
         var regexBranch = isRegexBranch(expression)
         var regexParentheses = 0
         var regexBrackets = 0
-        // Code-mode {$...} interpolation blocks protect separators, but an
-        // unmatched brace remains part of the raw rule (upstream chompCodeBalanced
-        // declines the group rather than throwing a tokenizer error).
-        var codeBraceDepth = 0
 
         while (index < expression.length) {
             val char = expression[index]
             // Pinned RuleAnalyzer only balances quotes while scanning a bracket or
             // parenthesis group (or a code-mode interpolation block).
-            val quoteContext = stack.isNotEmpty() || (codeMode && codeBraceDepth > 0)
+            val quoteContext = stack.isNotEmpty()
 
             // Regex rules contain literal quotes around HTML attributes and
             // character classes such as [^"]. Track quotes only to protect
@@ -116,18 +112,11 @@ object RuleExpressionTokenizer {
                     quote = char
                     index++
                 }
-                char == '\\' -> {
-                    // RuleAnalyzer treats an escape outside a quoted string
-                    // as escaping the following character.
+                char == '\\' && stack.isNotEmpty() -> {
+                    // RuleAnalyzer only applies escape skipping while consuming a
+                    // balanced selector group; its top-level consumeToAny/findToAny
+                    // scans do not treat a backslash as escaping an operator.
                     index = (index + 2).coerceAtMost(expression.length)
-                }
-                codeMode && char == '{' && '[' !in stack -> {
-                    codeBraceDepth++
-                    index++
-                }
-                codeMode && char == '}' && codeBraceDepth > 0 && '[' !in stack -> {
-                    codeBraceDepth--
-                    index++
                 }
                 char == '(' || char == '[' -> {
                     stack.addLast(char)
@@ -141,7 +130,7 @@ object RuleExpressionTokenizer {
                     if (stack.lastOrNull() == expected) stack.removeLast()
                     index++
                 }
-                stack.isEmpty() && codeBraceDepth == 0 && expression.startsWith(delimiter, index) -> {
+                stack.isEmpty() && expression.startsWith(delimiter, index) -> {
                     parts += expression.substring(start, index).trim()
                     index += delimiter.length
                     start = index
