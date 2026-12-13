@@ -359,6 +359,15 @@ class CssRuleEvaluatorTest {
     }
 
     @Test
+    fun scalarFallbackPropagatesAnEarlierCssSelectorError() {
+        val result = CssRuleEvaluator.evaluate(
+            document,
+            "div:unsupported-pseudo || p.name",
+        )
+        assertIs<EngineResult.Failure>(result)
+    }
+
+    @Test
     fun collectionAtChainAppliesElementsSingleIndexBeforeNestedSelectorAndOrFallback() {
         val result = CssRuleEvaluator.evaluateElementNodes(
             document,
