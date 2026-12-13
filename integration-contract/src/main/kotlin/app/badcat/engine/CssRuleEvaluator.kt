@@ -292,7 +292,13 @@ object CssRuleEvaluator {
         if (branchExpression.isEmpty()) return EngineResult.Success(emptyList())
         val chain = splitRuleChain(branchExpression)
         if (allowChainedSelectors && chain.size >= 2 && chain.first().isNotBlank()) {
-            return evaluateChained(root, chain, branchExpression, resolveUrls)
+            return evaluateChained(
+                root,
+                chain,
+                branchExpression,
+                resolveUrls,
+                sourceRuleSemantics,
+            )
         }
 
         val parsed = parseExpression(branchExpression, explicitCss)
@@ -370,6 +376,7 @@ object CssRuleEvaluator {
         parts: List<String>,
         original: String,
         resolveUrls: Boolean,
+        sourceRuleSemantics: Boolean,
     ): EngineResult<List<String>> = runCatching {
         var elements: List<Element> = listOf(root)
         for (step in parts.dropLast(1)) {
@@ -398,8 +405,10 @@ object CssRuleEvaluator {
                 listOf(elements.joinToString(separator = "") { it.outerHtml() })
                     .filter(String::isNotEmpty)
             }
-            ValueMode.ALL -> listOf(elements.joinToString(separator = "") { it.outerHtml() })
-                .filter(String::isNotEmpty)
+            ValueMode.ALL -> {
+                val html = elements.joinToString(separator = "") { it.outerHtml() }
+                if (sourceRuleSemantics) listOf(html) else listOf(html).filter(String::isNotEmpty)
+            }
             else -> elements.map { extract(it, mode, attribute, resolveUrls) }.filter(String::isNotEmpty)
         }
         EngineResult.Success(values)
