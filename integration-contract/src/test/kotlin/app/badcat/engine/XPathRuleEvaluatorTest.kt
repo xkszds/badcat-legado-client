@@ -87,6 +87,18 @@ class XPathRuleEvaluatorTest {
     }
 
     @Test
+    fun scalarFallbackDoesNotValidateAnUnreachedLaterBranch() {
+        val result = XPathRuleEvaluator.evaluateSourceRuleString(
+            document,
+            "//p[@class='name'] || //*[broken(",
+        )
+        assertEquals(
+            "Alpha",
+            assertIs<EngineResult.Success<String?>>(result).value,
+        )
+    }
+
+    @Test
     fun collectionFallbackDoesNotHideAnInvalidEarlierXPathBranch() {
         val result = XPathRuleEvaluator.evaluateNodes(
             document,
