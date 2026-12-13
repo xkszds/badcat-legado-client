@@ -18,6 +18,12 @@
 
 ## 历史记录
 
+## 1114 — Stage 1 Kotlin compile blockers
+
+- Fixed the CSS evaluator's `runCatching` early return to return `EngineResult.Success(emptyList())`, aligning the lambda result type with its successful evaluation branch.
+- Removed the duplicate narrow `scalarString(JsonElement)` helper; retained the implementation matching pinned upstream `StringJsonDeserializer` (`JsonPrimitive.asString`, compact JSON for arrays/objects, null preserved by the nullable field adapter).
+- Extended the UrlOption string-field regression to cover Boolean primitive coercion. No Gradle/tests/CI/APK run; this is source-level repair only, and the previous Stage 1 runs failed before later jobs executed.
+
 ## 1113 — HTTP redirect Cookie / authenticated proxy CONNECT / gzip cancellation static recheck
 
 - Current-main source review found no new production delta in the three previously flagged areas. The network interceptor stores cookies from each redirect response and reloads URL-domain cookies for the follow-up exchange; HTTP proxy 407 Basic authentication is bounded by the consecutive challenge count; cancellable response reads close the decompressor/stream.

@@ -513,12 +513,6 @@ object LegadoUrlResolver {
 
     private fun retryCount(value: JsonElement): Int = intValue(value)
 
-    private fun scalarString(value: JsonElement): String = when {
-        value.isJsonPrimitive &&
-            (value.asJsonPrimitive.isString || value.asJsonPrimitive.isNumber) -> value.asString
-        else -> throw IllegalArgumentException("URL option string value must be a string or number")
-    }
-
     private fun JsonObject.string(name: String): String? =
         get(name)?.takeUnless { it.isJsonNull }?.let(::scalarString)
 

@@ -10,13 +10,17 @@
 
 ## 当前状态
 
-- 第三类登记至 **1113**；当前为六阶段第 2 阶段 AnalyzeRule / AnalyzeUrl。
+- 第三类登记至 **1114**；当前为六阶段第 2 阶段 AnalyzeRule / AnalyzeUrl。
 - 第一阶段已由专用 Stage 1 Run #32 attempt 2 正式验收：Actions ID `48662230003`；集成契约 524/524、Room JVM 15/15、Android Room Instrumentation 65/65，均 0 failures/errors/skipped。
-- 第二阶段静态差异审计已覆盖至 1113；1105–1113 的相关回归源码尚未执行。用户已授权第一层专用 Stage 1 验证；该 workflow 有 workflow_dispatch，但当前 GitHub connector 没有 dispatch 操作且无本地 Gradle checkout，故当前会话无法启动。专用 workflow 不覆盖完整 app unit suite 与独立完整 Rhino host tests；android-build 会构建 APK/执行 live-source probes，超出当前授权，不得启动。最新 Stage 1 Run #456（Actions ID `49059591829`）在 integration-contract tests 失败，1053 项测试中 45 项失败，覆盖 JSONPath、CSS/XPath、RuleExpressionDispatcher、AnalyzeUrl、HTTP/proxy 等多个区域；其 head `7cd507d51a844c8ba639468e355a0155e42e0b81` 比 1105 审计开始时的 main `88eccda0bc318307b3df6f98efaefc4e62e5d50f` 落后 330 个提交，是历史线索而非当前 HEAD 的测试结论。此前 Run #452 的 Element.body() 编译问题已由 1065 修复。1066–1092 新增 JSONPath 内嵌规则、RuleAnalyzer 分隔符/selector balance/raw branch、SourceRule capture mode、dispatcher/XPath/CSS 错误传播、XML parser fallback、CSS 空规则/leading-@ trim/getResultLast special modes 与 exact case/raw branch trailing whitespace、AnalyzeUrl preprocessing/context/WebView delay/baseUrl/login-header timing 回归源码；1093 新增普通文本 WebView 请求前拒绝与 type 二进制旁路；1094 补齐 useWebView=false 时普通 gateway GET/POST 路径、bodyJs 保留和默认 fail-closed。均尚未验证。现有 test-only workflow 可覆盖 integration-contract tests、固定 Rhino artifact 校验及 Room JVM/Instrumentation，但不覆盖完整 app unit suite 与独立完整 Rhino host tests；android-build workflow 会构建 APK，当前授权不包含 APK。不得把部分 Stage 1 结果称为第一层整体通过。
+- 第二阶段静态差异审计已覆盖至 1114；1105–1114 的相关回归源码尚未在修复后的 HEAD 执行。用户已授权第一层专用 Stage 1 验证；当前会话没有 workflow_dispatch 操作或本地 Gradle checkout，需在 GitHub Actions 页面手动启动。专用 workflow 覆盖 integration-contract tests、固定 Rhino artifact 校验、完整 `:app:testDebugUnitTest`（含 App 内 Rhino host 回归）、Room instrumentation 编译与 API 35 Room instrumentation；不等于独立完整 Rhino 模块测试。Run #457（`49132848327`）与 #458（`49132855120`）均在旧 HEAD `aaab8fa3d71569fc24c73a8e309c249ea8839c01` 的 integration-contract Kotlin 编译失败，原因是 CSS 返回类型不一致及 `scalarString(JsonElement)` 重复声明；后续 Rhino/Room/App JVM/Instrumentation 步骤全部 skipped。1114 已作源码修复并补充 Boolean 字符串化回归，但未运行 Gradle/CI。`android-build` 会构建 APK/执行 live-source probes，超出当前授权，不得替代 Stage 1。
 - 1055 的非预期自动工作流结果：Stage 1 Run #445（Actions ID `49053933174`）与 #451（`49053995665`）均在 integration contract tests 步骤失败；Android debug Run #5966（`49054101896`）在 contract unit tests 步骤失败，APK assemble 被跳过。均不是获授权验证，不能视为通过；没有手动启动/取消。后续提交必须使用 `[skip ci]`。
 - **未验证的编译风险：** Run #345（Actions ID `48975885014`）曾因 dispatcher 重复声明失败；7aa3201 清理重复 helper，3fd67f2 修正 DEFAULT/XPATH/JSON 分支代码块边界，但没有后续编译证据。
-- 本轮没有运行 Gradle/单元测试、没有手动 dispatch/cancel CI、没有修改 workflow、没有构建 APK、没有使用服务器；原版 APK 和原版数据保持只读。后续文档/源码提交使用 `[skip ci]`。
+- 本次 1114 更新仅修复源码、扩展回归测试并同步状态文档；没有运行 Gradle/单元测试、没有 dispatch/cancel CI、没有修改 workflow、没有构建 APK、没有使用服务器。提交使用 `[skip ci]`；原版 APK 和原版数据保持只读。
 - 1053 的 SourceRule Regex 已按上游移除本地输入/表达式/阶段/匹配/捕获组/输出/时间上限；这恢复了上游可执行范围，也带来灾难性回溯、CPU 长时间占用和大结果集内存耗尽风险。通用非 SourceRule helper 与净化 URL matcher 仍保留独立限制。
+
+## 最新登记（1114）
+
+Stage 1 compile blockers repaired on source: CSS `runCatching` now returns `EngineResult.Success(emptyList())` on the empty-result path; duplicate `scalarString(JsonElement)` removed, retaining pinned Gson StringJsonDeserializer coercion. Boolean primitive regression added. No Gradle/tests/CI/APK run; prior Runs #457/#458 failed on the parent HEAD before later workflow steps.
 
 ## 最新登记（1113）
 

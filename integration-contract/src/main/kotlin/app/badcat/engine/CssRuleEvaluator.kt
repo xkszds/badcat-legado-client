@@ -363,7 +363,7 @@ object CssRuleEvaluator {
                 } else {
                     sourceRuleValueMode
                 })
-                ?: return@runCatching emptyList()
+                ?: return@runCatching EngineResult.Success(emptyList())
             val values = when (effectiveValue.first) {
                 ValueMode.ALL -> {
                     val html = elements.joinToString(separator = "") { it.outerHtml() }

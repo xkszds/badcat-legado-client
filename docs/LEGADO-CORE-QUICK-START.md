@@ -1,6 +1,6 @@
 # Legado 核心任务快速入口
 
-> 最近更新：2026-12-13；main HEAD 开始时实时读取，不在文档中固定 SHA。
+> 最近更新：2026-12-14；main HEAD 开始时实时读取，不在文档中固定 SHA。
 
 > 本文件只保留当前导航、状态、边界和唯一下一步；历史过程统一留在总清单和第三类分册，避免重复维护。
 
@@ -20,11 +20,11 @@
 - 唯一开发分支：`main`。
 - main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取；不在长期清单里硬编码 SHA，避免清单提交后立刻过期。
 - 固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。不得静默升级。
-- 第三类最新登记：1113；登记范围 0601–1113，共 513 条，剩余 0 条。
-- 最近意外触发的验证状态（2026-12-13）：Stage 1 Run #445（Actions ID `49053933174`）与 Run #451（`49053995665`）均在集成契约测试步骤失败，后续 Rhino/Room 步骤被跳过；Android debug Run #5966（`49054101896`）在 contract unit tests 步骤失败，APK assemble 步骤被跳过。均由此前未加 `[skip ci]` 的 1055 提交触发，不是用户授权的验证；没有手动启动或取消。Run #445/#451 与 #5966 的失败均不能作为 1055 修复通过的证据。后续提交必须带 `[skip ci]`。
-- Run #456 的 45 项失败报告来自旧 HEAD 7cd507d51a844c8ba639468e355a0155e42e0b81；1105 审计开始时的 main 88eccda0bc318307b3df6f98efaefc4e62e5d50f 已领先 330 个提交。该报告是历史审计线索，不代表当前 HEAD 的测试结果；1105 修复 CSS root/header/type；1106 修复 URL canonicalization 并纠正 TOC credential URL 测试预期。其他旧失败需在第一层获准验证时以当前 HEAD 重新判定。
+- 第三类最新登记：1114；登记范围 0601–1114，共 514 条，剩余 0 条。
+- 最近 Stage 1 结果：Run #457（Actions ID `49132848327`）与 #458（`49132855120`）均在旧 HEAD `aaab8fa3d71569fc24c73a8e309c249ea8839c01` 的 `:integration-contract:compileKotlin` 失败；CSS 返回类型错误与 `scalarString(JsonElement)` 重复声明阻断后续 Rhino/Room/App JVM/Instrumentation 步骤。修复提交使用 `[skip ci]`；修复后的 HEAD 尚未验证。
+- 1105–1113 的历史修复与审计仍以总清单及第三类索引为准；Run #456 是旧 HEAD 的历史失败报告，不代表当前 HEAD 测试结论。
 - 当前源码恢复状态（2026-12-13）：Run #345 曾暴露 `LegadoRuleExpressionDispatcher.kt` 重复 helper/分支边界编译问题；提交 7aa3201 清理重复声明，3fd67f2 修正 DEFAULT/XPATH/JSON 分支代码块边界。均为 source-only 修复，尚无后续编译验证，不能称编译通过。
-- 第一阶段——官方上游模型与无损序列化：已完成正式验收。Run #32 attempt 2（Actions ID `48662230003`）完整成功；集成契约 524/524、Room JVM 15/15、Android Room Instrumentation 65/65 均为 0 failures/errors/skipped。当前进入第 2 阶段 AnalyzeRule / AnalyzeUrl。0921–0924 已补齐 scalar HTML entity、type 二进制响应/data URI、type+HEAD 方法语义及主机限定 DNS；0925–0931 已完成 source proxy 配置、HTTP/SOCKS4/SOCKS5 transport、认证、redirect、连接复用及 CONNECT/SOCKS5 生命周期边界。0932 完成组合静态审计；0933–0935 对齐上游 TLS/redirect/proxy/CookieStore；0936–0938 对齐 XML response、默认 headers 与 AppConfig User-Agent；0940–0942 对齐响应 charset/固定上游 ICU 与请求编码；0943–0945 审计 status/retry、自动解压、安全上限与 URL-option 门禁；0946 接入 per-source concurrentRate；0947 审计 BaseSource.putConcurrent/source key；0948–0950 补齐 CSS ElementsSingle 索引、textNodes trim 与 scalar 输出；0951 对齐 RuleAnalyzer 前缀清理；0958 补齐 splitRule 空阶段、嵌套组合与 JSONPath codeMode；0959 更正 Regex SourceRule 的 splitNotBlank 空阶段；0960 建立 AnalyzeRule parser Session 与 sticky Regex 状态；0961 修正 collection-root raw SourceRule；0962 增加跨 dispatcher session 状态回归；0963 对齐 JS/WebJS 双 matcher 重叠扫描和空脚本边界；0964 对齐 stringRuleCache 精确键、cache hit 与 sticky parser 状态；0965 对齐 nested SourceRule 共享缓存并发现 replacement sticky 状态差异；0966 已补 per-SourceRule sticky replacement state；0967 核实 nested cache 对象身份在 16 项容量边界内外的差异；0968 补充 nested callback 复用缓存 SourceRule 的集成回归；0969 修正 scalar prepare 遗漏传递 contentIsJson；0970 对齐 nested rule 原始 content、@put 顺序和 replacement 时机；0971 对齐 nested getString 默认非 URL/HTML4 unescape 与 outer scalar URL/string 的解码顺序；0972 补齐 context-enabled outer scalar URL 完整链与 mode-specific getString0；0973 补齐 context-enabled getStringList(isUrl=true) 多段链、逐段 replacement、JS/WebJS 值传递和最终 URL 去重。TLS 不验证证书链/主机名、HTTPS 可降级到 HTTP、同一 registrable domain 的 Cookie 会跨书源共享，均为上游原样行为且存在明确安全/隐私风险。第二阶段新增回归源码尚未执行，不得视为通过；第一层最新 Run #456（Actions ID `49059591829`）在 integration-contract tests 失败：1053 项测试中 45 项失败，覆盖 JSONPath、CSS/XPath、RuleExpressionDispatcher、AnalyzeUrl、HTTP/proxy 等；不能将失败归并为单一根因。1065 的 Element.body() 编译问题已修复；1066–1092 已对齐 JSONPath 内嵌规则扫描/恢复、RuleAnalyzer 分隔符/selector balancing/raw branch、SourceRule capture mode、dispatcher/XPath/CSS 错误传播、XML parser fallback、CSS 空规则/leading-@ trim/getResultLast special modes（大小写精确匹配、分支尾空白保留）、AnalyzeUrl preprocessing/context/baseUrl/login-header 顺序及 WebView delay metadata；1093 增加普通文本 WebView 未接入时的请求前拒绝，并保留 type 二进制旁路；1094 补齐 AnalyzeUrl useWebView 调用参数，使显式 false 可按普通 HTTP 执行，同时保留默认 fail-closed；1095 补充 NativeObject JSONPath typed callback 优先级与 getStringList 失败回退合同；1096 对齐 NativeObject JSONPath 空规则：scalar 返回空文本、list 返回空列表且不调用 reader callback。新增回归源码均尚未验证。生产 Rhino/WebView/BaseSource 完整宿主 ABI 仍延后至第三阶段。
+- 第一阶段——官方上游模型与无损序列化：已完成正式验收（Run #32 attempt 2；集成契约 524/524、Room JVM 15/15、Android Room Instrumentation 65/65，均 0 failures/errors/skipped）。当前为第 2 阶段 AnalyzeRule / AnalyzeUrl；0921–1113 的实现、上游对照与历史差异按总清单/第三类索引追踪。第二阶段回归源码尚未在当前 HEAD 运行，不得视为通过；生产 Rhino/WebView/BaseSource 完整宿主 ABI 仍延后至第三阶段。
 - 迁移边界：当前实际执行的旧数据迁移仅覆盖 `legado-book-sources.json`（AtomicFile）；Badcat 收藏/文件夹/阅读进度/书签/阅读历史仍未迁移。原版应用的 `/data/data/com.hhm.verticalsearch/` 与 `hhmss.db` 不属于本项目迁移输入，继续只读保护，不直接访问或改写。
 
 ## 六阶段开发顺序（不可跳序）
@@ -39,6 +39,7 @@
 这六个是**开发阶段**，不是测试的“两层”。测试第一层包含自写功能/契约测试、固定版本 Rhino 依赖校验、受限 Rhino 宿主测试和第三类单元测试；第一层整体完成后，才进入第二层八大类完整验收。第二层仍受单独授权约束。
 
 ## 当前实施状态
+- **1114（Stage 1 compile blockers）：** CSS `runCatching` 提前返回改为 `EngineResult.Success(emptyList())`，统一 lambda 返回类型；`LegadoUrlResolver` 删除与 pinned upstream `StringJsonDeserializer` 冲突的窄化重复 helper，保留 primitive `asString`、object/array 紧凑 JSON、null 语义。扩展 UrlOption 回归测试，覆盖 Boolean primitive 字符串化。未运行 Gradle/CI；Run #457/#458 发生于修复前 HEAD。
 - **1113（HTTP redirect Cookie / authenticated proxy CONNECT / gzip cancellation 静态复核）：** 按固定上游复核当前 main 的 network interceptor：每跳 redirect response 的 Set-Cookie 会在 follow-up 前保存，后续 exchange 按 URL 域重新加载 Cookie；HTTP proxy 407 认证由 `consecutiveProxyChallengeCount()` 限制；response body 在可取消 call 内完整读取并通过 `use` 关闭 decompressor/stream。对应回归源码已存在：`redirectResponseCookieIsSavedBeforeFollowingSameDomainRedirect`、`authenticatedHttpProxySendsBasicCredentialsOnHttpsConnectOnly`、`cancellationDuringTransparentGzipReadClosesDecompressorAndResponseBody`。未发现新的生产代码差异；测试仍未运行，不能视为通过。同步纠正 PoC-3 服务合同图中已过时的 `followSslRedirects(false)` 说明：当前 main 与上游一样默认开启 SSL redirect，并与 `followRedirects` 同步切换。
 - **1112（AnalyzeUrl UrlOption Any 字段 LONG_OR_DOUBLE finite 语义）：** 固定上游 GSON 的 `Object` adapter 使用 `LONG_OR_DOUBLE`，超出 Long 的数值会转 Double，但若 Double 为 Infinity/NaN 且 reader 非 lenient，则整份 UrlOption 反序列化失败。此前本地 JsonElement 手动转换允许 `1e309` 变成 Infinity，仍继续应用 method/timeout/webView/headers/body 等其他选项。现对 headers 直接对象、body、webView、timeout、followRedirects 的 Any 值递归校验有限数值，并按原始顺序检查每个重复字段，防止无效早期值被后值掩盖；headers JSON-string 继续走上游 MapDeserializerDoubleAsIntFix 的独立路径。新增各 Any 字段 1e309 回归源码。未运行 Gradle/测试/CI。
 - **1111（AnalyzeUrl UrlOption Long 字段 Gson nextLong 边界）：** 固定上游 nullable `serverID:Long?` / `webViewDelayTime:Long?` 使用 Gson 默认 Long adapter：先尝试 Long.parseLong，失败后走 Double.parseDouble，再检查 Double→Long 回转相等。此前本地 BigDecimal.longValueExact 更严格，会拒绝上游在 double 边界下仍接受的值；现按 nextLong 两段转换对齐，并保留小数非整数导致整个 options 对象回退。新增 Long numeric-string/decimal/overflow-boundary/fraction 回归源码。未运行 Gradle/测试/CI。
@@ -196,9 +197,8 @@
 - **验证边界：** 本次只读 main、历史提交 diff 与当前接口/实现；没有改产品代码、运行 Gradle/测试/CI、构建 APK 或使用服务器。0973 与 4.27.484 的相关新增测试目前都不能据此认定通过。
 
 ## 唯一下一步
-**执行第一层专用 Stage 1 test-only 验证（用户已授权，当前待启动）。** 1105–1112 的 CSS、Source header、type metadata、TOC URL、URL-option Gson 和 ElementsSingle 索引差异已修复并完成静态复核；1113 已对 redirect Cookie、authenticated HTTP proxy CONNECT 与 gzip cancellation 做当前 main 静态复核，未发现新的生产代码差异，三项已有专项回归源码但尚未执行。其余已排除区域按 `docs/audits/legado-core-exclusions.md` 记录保持，不重复审计。DNS IPv4-mapped IPv6 继续按用户此前决定暂缓。
+**在 1114 修复提交后，对当前 HEAD 执行第一层专用 Stage 1 test-only 验证。** 用户已授权该第一层验证；本次修复提交使用 `[skip ci]`，不会自动触发验证。workflow 覆盖 `:integration-contract:test`、固定 Rhino artifact 校验、完整 `:app:testDebugUnitTest`（含 App 内 Rhino host 回归测试）、Room instrumentation 编译与 API 35 Android Room instrumentation；不等同于独立完整 Rhino 模块测试。
 
-- `.github/workflows/legado-stage1-tests.yml` 提供专用 test-only workflow_dispatch，覆盖 integration-contract tests、固定 Rhino artifact 校验、Room JVM contract 与 Android Room instrumentation；不覆盖完整 app unit suite 与独立完整 Rhino host tests。
-- `.github/workflows/android-build.yml` 虽覆盖完整 app unit suite 与 bounded Rhino host tests，但同时执行 APK assemble 和 live-source probes，超出当前授权；不得用它替代第一层专用验证。
-- 当前 GitHub connector 仅提供 Actions 读取能力，没有 workflow_dispatch 操作；当前会话也没有本地 Gradle checkout。因此本会话无法启动第一层验证。未运行 Gradle/测试/CI，不能宣称第一层通过或第二阶段正式验收完成。待专用 workflow 有可用启动路径后，以当前 HEAD 执行并检查失败项；第一层整体通过前不得进入八大类完整验收。
-- 原版 APK 与原版数据继续只读；不修改 workflow、不构建/分发 APK、不取消其他 CI。
+- 本会话 GitHub connector 没有 workflow_dispatch 操作，也没有本地 Gradle checkout；提交后不能在本会话直接启动 workflow。可在 GitHub Actions 的 `Legado Stage 1 tests (no distributable APK)` 页面选择 `main` 并手动 `Run workflow`，完成后再读取每一步结果与 artifacts。不得用 `android-build.yml` 替代，因为它会构建 APK 并运行 live-source probes，超出当前授权。
+- 修复后的测试尚未运行；不得宣称第一层通过或第二阶段正式验收完成。第一层整体通过前不得进入第二层八大类完整验收；DNS IPv4-mapped IPv6 继续暂缓。
+- 原版 APK 与原版数据继续只读；不修改 workflow、不构建/分发 APK、不取消其他运行。

@@ -927,16 +927,17 @@ class LegadoUrlResolverTest {
     }
 
     @Test
-    fun stringFieldsUseGsonStringDeserializerForObjectAndArrayValues() {
+    fun stringFieldsUseGsonStringDeserializerForPrimitiveObjectAndArrayValues() {
         val resolved = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
             LegadoUrlResolver.resolve(
                 "https://example.com/",
-                """search, {"origin":{"region":"us"},"js":["return","url"]}""",
+                """search, {"origin":{"region":"us"},"js":["return","url"],"charset":true}""",
             ),
         ).value
 
         assertEquals("""{"region":"us"}""", resolved.origin)
         assertEquals("""["return","url"]""", resolved.js)
+        assertEquals("true", resolved.charset)
     }
 
     @Test
