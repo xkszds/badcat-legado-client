@@ -44,15 +44,25 @@ class LegadoSourceRuleParserTest {
     }
 
     @Test
-    fun parsesNonStandardPutJsonUsingUpstreamLenientFallback() {
+    fun parsesLegacyStrictPutJsonAfterStrictGsonRejectsUppercaseBoolean() {
         val parsed = LegadoSourceRuleParser.parseSingle(
-            """@put:{page:2, token:'abc', enabled:true, empty:null}div.book""",
+            """@put:{"page":2, "token":"abc", "enabled":TRUE, "empty":null}div.book""",
         )
 
         assertEquals(
             mapOf("page" to "2", "token" to "abc", "enabled" to "true", "empty" to ""),
             parsed.putValues,
         )
+        assertEquals("div.book", parsed.rule)
+    }
+
+    @Test
+    fun rejectsFullyLenientPutJsonSyntaxLikePinnedGsonFallback() {
+        val parsed = LegadoSourceRuleParser.parseSingle(
+            """@put:{page:2, token:'abc'}div.book""",
+        )
+
+        assertEquals(emptyMap(), parsed.putValues)
         assertEquals("div.book", parsed.rule)
     }
 

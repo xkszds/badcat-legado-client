@@ -18,9 +18,10 @@
 
 ## 历史记录
 
+- **1100（纠正 1097 的 LEGACY_STRICT 回归预期）：** Gson 2.14 LEGACY_STRICT 不等同 fully LENIENT，单引号与未加引号 key 被拒绝；将 1097 回归改为 STRICT 失败后 LEGACY_STRICT 接受大写 TRUE，并增加拒绝 fully-lenient-only 语法测试。生产实现不变，未运行测试/CI。
 - **1099（AnalyzeUrl URL-option Gson strictness）：** 固定上游先用 GSONStrict 解析 UrlOption，失败后用默认 GSON（LEGACY_STRICT）重试；本地 JsonParser.parseString() 是 LENIENT，额外接受注释、未加引号 key、单引号等上游拒绝的语法。现改为 STRICT → LEGACY_STRICT 两阶段 Gson，移除单引号预处理；新增 fallback 与拒绝非上游语法回归源码。未运行测试/CI。
 - **1098（@get/@put 上下文 owner 契约纠正）：** 固定上游 AnalyzeRule.get() 使用 extraParams → bookName/title 特殊值 → chapter → ruleData；put() 仅写 chapter 或 ruleData，无独立 source fallback。现纠正 LegadoSourceRuleContext KDoc，避免第三阶段 host 扩大作用域；未实现宿主、未运行测试/CI。
-- **1097（SourceRule @put 非规范 JSON 回退）：** 固定上游先以 GSONStrict 解析 Map<String, String>，失败后以宽松 GSON 重试；本地现实现 strict + LEGACY_STRICT 两阶段解析及 StringJsonDeserializer 等价转换，null 最终为空字符串。新增非规范 @put 回归源码；提交 2a210b07d8a6cb1e4cde47670550c3652237aae1；未运行 Gradle/测试/CI。
+- **1097（SourceRule @put 非规范 JSON 回退）：** 固定上游先以 GSONStrict 解析 Map<String, String>，失败后以默认 GSON（LEGACY_STRICT）重试；该模式不等同 fully LENIENT，单引号和未加引号 key 会被拒绝。生产实现为 strict + LEGACY_STRICT 两阶段解析及 StringJsonDeserializer 等价转换；1097 回归预期已由 1100 纠正。提交 2a210b07d8a6cb1e4cde47670550c3652237aae1；未运行 Gradle/测试/CI。
 - **1096（NativeObject JSONPath 空规则返回值）：** 固定上游 getString("") 返回 null、getStringList("") 返回空列表，均不执行 reader；本地 NativeObject JSON mode 现按 STRING / STRING_LIST 返回相应空值并跳过 callback。新增 scalar/list 空规则回归源码；未运行 Gradle/测试/CI。
 - **1095（NativeObject JSONPath getString / getStringList 分离契约）：** 固定上游 AnalyzeByJSonPath.getString() 与 getStringList() 使用不同入口：scalar 仅组合 &&/||，List 结果换行连接，其他值（含 null）调用 toString()；list 组合 &&/||/%%，List 元素逐项字符串化，标量（含 null）成为单元素列表；两者读取异常分别回退空文本/空列表。当前 NativeObjectPayload 增加分离的 typed host callbacks；旧 raw callback 仅保留单一路径转换，遇到组合/内嵌规则且无 typed callback 时 fail-closed，避免伪装成完整上游行为。scalar/list 分别调用对应 callback，replacement 仍由既有 SourceRule 层执行。修正 JSONPath null/List/标量及异常回归预期，新增 typed callback 分流与错误回退测试。JS、属性访问、LinkedTreeMap 与 collection raw/final pipeline 未改。尚无 Android 生产 Rhino host 调用点接入这两个 typed callbacks；新增测试源码未执行。未运行 Gradle/测试/CI，未构建 APK；所有提交带 [skip ci]。
 
