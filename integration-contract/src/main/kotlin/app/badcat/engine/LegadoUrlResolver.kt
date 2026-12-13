@@ -22,7 +22,6 @@ object LegadoUrlResolver {
         baseUrl: String,
         ruleUrl: String,
         page: Int? = null,
-        pageTokensAlreadyExpanded: Boolean = false,
     ): EngineResult<LegadoResolvedUrl> {
         val loginHeaderCheckUrl = ruleUrl
         if (ruleUrl.isBlank()) {
@@ -36,7 +35,7 @@ object LegadoUrlResolver {
         }
 
         return runCatching {
-            var expanded = if (pageTokensAlreadyExpanded) ruleUrl else replacePageTokens(ruleUrl, page)
+            var expanded = replacePageTokens(ruleUrl, page)
             val optionStart = OPTION_SEPARATOR.find(expanded)
             val optionJson = optionStart?.let { match ->
                 expanded.substring(match.range.last + 1).trim()
@@ -261,8 +260,6 @@ object LegadoUrlResolver {
         val optionStart = OPTION_SEPARATOR.find(value) ?: return value
         return value.substring(0, optionStart.range.first)
     }
-
-    fun expandPageTokens(rule: String, page: Int?): String = replacePageTokens(rule, page)
 
     private fun replacePageTokens(rule: String, page: Int?): String {
         if (page == null) return rule
