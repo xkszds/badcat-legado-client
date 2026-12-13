@@ -246,6 +246,22 @@ class SourceHttpGatewayTest {
     }
 
     @Test
+    fun doesNotReevaluateOrRejectScriptMarkersCreatedByAnAnalyzeUrlTemplate() {
+        val client = RecordingClient()
+        val evaluator = LegadoEmbeddedScriptEvaluator { _, _, _ ->
+            EngineResult.Success("{{nested}}")
+        }
+        val result = kotlinx.coroutines.runBlocking {
+            SourceHttpGateway(client, evaluator).execute(
+                source(),
+                "/search?q={{generate}}",
+            )
+        }
+        assertIs<EngineResult.Success<SourceHttpResponse>>(result)
+        assertTrue(requireNotNull(client.captured).url.contains("nested"))
+    }
+
+    @Test
     fun evaluatesUpstreamAtJsUrlRulesBeforeUriResolution() {
         val client = RecordingClient()
         val evaluator = object : LegadoEmbeddedScriptEvaluator {
