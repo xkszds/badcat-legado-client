@@ -281,12 +281,17 @@ object CssRuleEvaluator {
             return evaluateChained(root, chain, branchExpression, resolveUrls)
         }
 
-        val parsed = parseExpression(branchExpression)
+        val parsed = parseExpression(branchExpression, explicitCss)
             ?: return EngineResult.Failure(
                 EngineErrorCode.UNSUPPORTED_RULE,
                 "Unsupported CSS rule expression: $expression",
             )
-        if (sourceRuleSemantics && findSuffixMarker(branchExpression) < 0) {
+        val hasSourceRuleSuffix = if (explicitCss) {
+            branchExpression.lastIndexOf('@') >= 0
+        } else {
+            findSuffixMarker(branchExpression) >= 0
+        }
+        if (sourceRuleSemantics && !hasSourceRuleSuffix) {
             return if (explicitCss) {
                 EngineResult.Failure(
                     EngineErrorCode.UNSUPPORTED_RULE,
@@ -422,44 +427,74 @@ object CssRuleEvaluator {
     }
 
     /** Splits '@' only outside CSS attribute brackets, parentheses and quotes. */
+    /** Port RuleAnalyzer.splitRule("@"): locate @ first, then balance only a
+     * preceding selector group. Top-level escapes/quotes are not special. */
     private fun splitRuleChain(expression: String): List<String> {
         val parts = ArrayList<String>()
-        var quote: Char? = null
-        var escaped = false
-        var bracketDepth = 0
-        var parenthesisDepth = 0
-        var start = 0
-        expression.forEachIndexed { index, char ->
-            if (escaped) {
-                escaped = false
-                return@forEachIndexed
-            }
-            if (char == '\\') {
-                escaped = true
-                return@forEachIndexed
-            }
-            if (quote != null) {
-                if (char == quote) quote = null
-                return@forEachIndexed
-            }
-            when {
-                char == 39.toChar() || char == '"' -> quote = char
-                char == '[' -> bracketDepth++
-                char == ']' -> if (bracketDepth > 0) bracketDepth--
-                char == '(' -> parenthesisDepth++
-                char == ')' -> if (parenthesisDepth > 0) parenthesisDepth--
-                char == '@' && bracketDepth == 0 && parenthesisDepth == 0 -> {
-                    parts += expression.substring(start, index).trim()
-                    start = index + 1
-                }
+        var segmentStart = 0
+        var scanFrom = 0
+        while (scanFrom < expression.length) {
+            val delimiterAt = expression.indexOf('@', scanFrom)
+            if (delimiterAt < 0) break
+
+            val bracketAt = expression.indexOf('[', scanFrom)
+                .takeIf { it >= 0 && it < delimiterAt }
+            val parenthesisAt = expression.indexOf('(', scanFrom)
+                .takeIf { it >= 0 && it < delimiterAt }
+            val selectorAt = listOfNotNull(bracketAt, parenthesisAt).minOrNull()
+
+            if (selectorAt == null) {
+                parts += expression.substring(segmentStart, delimiterAt)
+                segmentStart = delimiterAt + 1
+                scanFrom = segmentStart
+            } else {
+                val open = expression[selectorAt]
+                val close = if (open == '[') ']' else ')'
+                val groupEnd = findBalancedRuleGroupEnd(expression, selectorAt, open, close)
+                require(groupEnd >= 0) { "Unclosed selector group before @ rule separator" }
+                scanFrom = groupEnd + 1
             }
         }
-        if (start > 0) parts += expression.substring(start).trim()
-        return if (parts.isEmpty()) listOf(expression.trim()) else parts
+        if (parts.isEmpty()) return listOf(expression)
+        parts += expression.substring(segmentStart)
+        return parts
     }
 
+    /** Mirrors RuleAnalyzer.chompRuleBalanced(open, close), not a generic bracket stack. */
+    private fun findBalancedRuleGroupEnd(
+        expression: String,
+        openIndex: Int,
+        open: Char,
+        close: Char,
+    ): Int {
+        var depth = 0
+        var quote: Char? = null
+        var index = openIndex
+        while (index < expression.length) {
+            val char = expression[index]
+            if (quote != null) {
+                if (char == quote) quote = null
+                index++
+                continue
+            }
+            when {
+                char == '"' || char == '\'' -> { quote = char; index++ }
+                char == '\\' -> index = (index + 2).coerceAtMost(expression.length)
+                char == open -> { depth++; index++ }
+                char == close -> {
+                    depth--
+                    if (depth <= 0) return index
+                    index++
+                }
+                else -> index++
+            }
+        }
+        return -1
+    }
+
+
     private fun parseValueMode(suffix: String): Pair<ValueMode, String?>? {
-        val value = suffix.trim()
+        val value = suffix
         return when {
             value.equals("text", ignoreCase = true) -> ValueMode.TEXT to null
             value.equals("textNodes", ignoreCase = true) -> ValueMode.TEXT_NODES to null
@@ -513,14 +548,17 @@ object CssRuleEvaluator {
         return marker
     }
 
-    private fun parseExpression(expression: String): ParsedExpression? {
-        val marker = findSuffixMarker(expression)
+    private fun parseExpression(expression: String, explicitCss: Boolean): ParsedExpression? {
+        // AnalyzeByJSoup's explicit @CSS scalar path uses lastIndexOf('@')
+        // directly; default mode reaches this fallback only after RuleAnalyzer
+        // splitRule("@") found no top-level suffix separator.
+        val marker = if (explicitCss) expression.lastIndexOf('@') else findSuffixMarker(expression)
         if (marker < 0) {
             return ParsedExpression(expression, ValueMode.TEXT)
         }
 
-        val selector = expression.substring(0, marker).trim()
-        val suffix = expression.substring(marker + 1).trim()
+        val selector = if (explicitCss) expression.substring(0, marker) else expression.substring(0, marker).trim()
+        val suffix = expression.substring(marker + 1)
         if (selector.isEmpty()) {
             val rootAttribute = suffix.takeIf(String::isNotEmpty) ?: return null
             return ParsedExpression("", ValueMode.ATTRIBUTE, rootAttribute)
