@@ -1129,7 +1129,7 @@ class LegadoInitialPayloadTest {
 
                 val expected = when {
                     rule == "@Json:" -> emptyList()
-                    rule == "{{empty-rule}}" && withReplacement -> null
+                    rule == "{{empty-rule}}" && withReplacement -> listOf("script")
                     withReplacement -> replaced
                     else -> original
                 }
@@ -1164,7 +1164,7 @@ class LegadoInitialPayloadTest {
                         assertEquals(emptyList(), context.jsScripts)
                     }
                     "{{empty-rule}}" -> {
-                        assertEquals("script", propertyKey)
+                        assertEquals(if (withReplacement) null else "script", propertyKey)
                         assertEquals(0, jsonCallbackCalls)
                         assertEquals(emptyList(), context.jsScripts)
                     }

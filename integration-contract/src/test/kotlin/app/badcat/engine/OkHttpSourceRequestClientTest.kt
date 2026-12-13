@@ -1519,7 +1519,8 @@ class OkHttpSourceRequestClientTest {
 
 
     @Test
-    fun crossHostRedirectDropsAuthorizationAndExplicitCookieHeader() = runBlocking {
+    fun crossHostRedirectDropsAuthorizationButRetainsExplicitCookieHeader() = runBlocking {
+        MemoryLegadoCookieStoreJar.clearForTests()
         val proxyServer = ServerSocket(0)
         val requests = java.util.Collections.synchronizedList(mutableListOf<List<String>>())
         val serverThread = thread(isDaemon = true) {
@@ -1568,7 +1569,7 @@ class OkHttpSourceRequestClientTest {
             assertTrue(requests[0].any { it.equals("Authorization: Bearer source-token", ignoreCase = true) })
             assertTrue(requests[0].any { it.equals("Cookie: manual=source", ignoreCase = true) })
             assertTrue(requests[1].none { it.startsWith("Authorization:", ignoreCase = true) })
-            assertTrue(requests[1].none { it.startsWith("Cookie:", ignoreCase = true) })
+            assertTrue(requests[1].any { it.equals("Cookie: manual=source", ignoreCase = true) })
         } finally {
             proxyServer.close()
             serverThread.join(2_000)

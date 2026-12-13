@@ -4,14 +4,26 @@
 
 ## 快速状态摘要（每次先读本节；历史记录按需打开）
 
-- 第二阶段静态差异审计：截至 1141；Run #466 在 1153 项中有 8 项失败，1138/1139 目标回归通过。剩余问题已收敛到 NativeObject shortcut 预期、空 WebJS、组合分支模式、集合根不执行 makeUpRule、HTTP header 大小写断言、Selector 错误分支和阅读链 content rule；本轮修正待 #467 验证。
+- 第二阶段静态差异审计：截至 1142；Run #468 在验证基线 `4a2a5863` 的 1153 项中有 5 项失败，剩余失败均已定位为测试预期/夹具问题：NativeObject 多参数快捷返回、外层 XPath 模式、跨域 Cookie 保留及 CookieStore 测试隔离、正文规则重复 @text、分页 URL 分支顺序。1142 已修正，待下一轮第一层验证。
 - 当前主线：六阶段第 2 阶段 AnalyzeRule / AnalyzeUrl；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。第一阶段正式验收通过；第二阶段测试源码尚未执行，不得视为通过。
-- 最新登记：1141 修正 Gzip cancellation 测试调度；1140 更正跨主机 redirect Cookie 行为；1139 静态 resolver guard；1138 BookInfo JSON init。
+- 最新登记：1142 修正 #468 剩余测试预期/夹具；1141 修正 Gzip cancellation 测试调度；1140 更正跨主机 redirect Cookie 行为；1139 静态 resolver guard；1138 BookInfo JSON init。
 - 安全影响：上游无上限行为可能被恶意/异常书源利用，触发灾难性正则回溯、CPU 长时间占用及大结果集内存耗尽；这是用户要求的上游兼容取舍，尚未做运行验证。
 - 1052 已修复 Regex 中间阶段无匹配仍继续下一段的问题；1051 修正 enabledCookieJar nullable 语义；1050 对齐 CSS HTML self-closing parser；1047–1049 修复 JS 原生 Map/List/JXNode 跨 JSONPath/XPath/CSS 的 payload 丢失。
-- CI 状态：当前 HEAD `3e160fa5` 的 Stage 1 #467（`49176200487`）在测试编译阶段因 Pair 与 String 比较失败，未执行测试；已定位并修正。上一轮 #466 为 8/1153 项失败。
+- CI 状态：最近验证基线 `4a2a5863` 的 Stage 1 #468（`49176391136`）执行 1153 项中 5 项失败；Android debug #5975（`49176391253`）在 contract tests 失败，APK assemble 跳过。#467 为测试编译失败，已在 #468 修正。1142 修正待下一轮验证。
 - 授权边界：用户已明确授权提交本轮最小修复并启动第一层 CI；#462/#5969 已完成，均 25/1153 项失败。下一提交会自动触发新的第一层运行；不取消旧 CI、不改 workflow、不启动第二层八大类验收。原版 APK 与原版数据保持只读。
-- 下一步：验证 1140/1141 与本轮修正的 SourceRule/Selector/阅读链测试；继续第二阶段 AnalyzeRule / AnalyzeUrl 固定上游差异审计；
+- 下一步：提交并验证 1142 的五项剩余失败修正；通过后继续第二阶段 AnalyzeRule / AnalyzeUrl 固定上游差异审计；
+
+## 1142 — Correct remaining Stage 1 regression expectations and fixtures (2026-12-14)
+
+Run #468 on validation baseline `4a2a5863` executed 1153 integration-contract tests; five failed. The remaining failures were traced to test expectations/fixtures, not a confirmed production-code regression:
+
+- NativeObject `{{empty-rule}}##old##new` has more than one SourceRule parameter after suffix parsing, so pinned shortcut dispatch returns the expanded `script` rule text without calling the property accessor. Expect `listOf("script")`; the property callback must not run when the replacement suffix creates the second parameter.
+- The outer `@XPath:` selects XPath mode once; an inner `@XPath:` prefix remains literal XPath and must not trigger a second mode dispatch.
+- OkHttp 5.4.0 removes cross-host `Authorization` but preserves the explicit `Cookie` header. Clear the process-wide in-memory CookieStore at test start to isolate the explicit header; assert it remains on the redirected request.
+- Remove the duplicate `@text` suffix from the one-source content fixture.
+- Match the chapter-specific `/chapter/?page=2` route before the broader TOC `/?page=2` route so the fixture returns chapter HTML rather than TOC HTML.
+
+No production implementation changes were made in this correction. Stage 1 #468's Android debug companion #5975 failed at contract tests and skipped APK assembly. The user-authorized next commit will trigger the dedicated first-layer Stage 1 workflow; no APK build or second-layer acceptance is included.
 
 ## 1133 — Preserve nullable AnalyzeUrl key
 

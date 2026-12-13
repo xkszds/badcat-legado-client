@@ -1,12 +1,21 @@
 # 第三类 Legado Runtime 总索引
 
+## 1142 — Correct remaining Stage 1 SourceRule and reading-flow regression fixtures
+
+- Run #468 on validation baseline `4a2a5863` compiled and executed 1153 contract tests; 5 failed. The remaining failures are test expectation/fixture mismatches against the pinned contracts, not evidence for a new production-code change:
+  - NativeObject `{{empty-rule}}##old##new` returns the expanded rule text `script` through the multi-parameter shortcut; it does not perform property lookup. Expect `listOf("script")`; with the suffix present the property callback must not run.
+  - The outer `@XPath:` declaration selects XPath mode once. An inner `@XPath:` prefix is literal XPath text, so the combined expression fails rather than switching mode again.
+  - OkHttp 5.4.0 strips cross-host `Authorization`, but retains an explicitly supplied `Cookie`. Clear the process-wide in-memory CookieStore at test start, then assert the explicit Cookie remains on both requests; correct the 1140 audit record.
+  - The single-source reading fixture duplicated `@text`, producing an invalid selector; the paginated fixture matched `/chapter/?page=2` against the broader TOC `/?page=2` branch first. Use one suffix and test the chapter-specific route before the generic TOC route.
+- Test-only correction; no production implementation change. Run #468's Android debug companion #5975 failed at contract tests and skipped APK assembly. Authorized first-layer validation remains pending on the next commit.
+
 ## 1141 — Run Gzip cancellation regression on an independent dispatcher
 
 - The Gzip cancellation test launched `async { client.execute(...) }` on the `runBlocking` event loop, then blocked that same thread in `CountDownLatch.await`; the request could not start, so the test timed out before exercising response cancellation. Launch the request on `Dispatchers.IO`; this changes only the test harness, not production cancellation behavior.
 
 ## 1140 — Correct cross-host redirect Cookie expectation
 
-- Correct the earlier 0991 audit claim: pinned Legado `AnalyzeUrl` sets the source Cookie header before the initial OkHttp call; OkHttp 5.4.0 strips both Authorization and explicit Cookie headers on a cross-host redirect. The previous claim that the explicit Cookie survives was incorrect. Update the regression to assert no Cookie header on the redirected host; no production change.
+- Correct the later 1140 reversal: OkHttp 5.4.0 removes the `Authorization` header on a cross-host redirect but retains an explicitly supplied `Cookie` header. The earlier 0991 conclusion that explicit Cookie survives was correct. Restore the regression to assert Cookie is present and Authorization absent on the redirected request; clear the process-wide in-memory CookieStore at test start to prevent cross-test leakage. No production change.
 
 ## 1139 — Reject dynamic SourceRule in static resolver
 

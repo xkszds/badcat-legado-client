@@ -10,13 +10,17 @@
 
 ## 当前状态
 
-- 第三类登记至 **1141**
+- 第三类登记至 **1142**
 - 第一阶段已由专用 Stage 1 Run #32 attempt 2 正式验收：Actions ID `48662230003`；集成契约 524/524、Room JVM 15/15、Android Room Instrumentation 65/65，均 0 failures/errors/skipped。
-- 第二阶段静态差异审计与当前已知测试夹具修订登记至 1141；#467 在 `compileTestKotlin` 阶段失败（Pair/String 比较），未执行测试；最小修正已准备。最近一次完整测试为 #466 的 8/1153 失败。
+- 第二阶段静态差异审计与当前测试夹具修订登记至 1142；Stage 1 #468（验证基线 `4a2a5863`）执行 1153 项，5 项失败，集中在 NativeObject shortcut 预期、组合 XPath 内层前缀、跨域 Cookie 断言及两处阅读链夹具。#467 在 `compileTestKotlin` 阶段失败；#468 的 Android debug #5975 在 contract tests 阶段失败且跳过 APK assemble。1142 已更正测试预期/夹具，等待下一轮第一层验证。
 - 1055 的非预期自动工作流结果：Stage 1 Run #445（Actions ID `49053933174`）与 #451（`49053995665`）均在 integration contract tests 步骤失败；Android debug Run #5966（`49054101896`）在 contract unit tests 步骤失败，APK assemble 被跳过。均不是获授权验证，不能视为通过；没有手动启动/取消。后续提交必须使用 `[skip ci]`。
 - **未验证的编译风险：** Run #345（Actions ID `48975885014`）曾因 dispatcher 重复声明失败；7aa3201 清理重复 helper，3fd67f2 修正 DEFAULT/XPATH/JSON 分支代码块边界，但没有后续编译证据。
 - 1115 在 Run #459 的旧基线上完成失败分类、部分源码修正和测试预期更正；没有在当前 main 运行 Gradle/单元测试、没有 dispatch/cancel CI、没有修改 workflow、没有构建 APK、没有使用服务器。提交使用 `[skip ci]`；原版 APK 和原版数据保持只读。
 - 1053 的 SourceRule Regex 已按上游移除本地输入/表达式/阶段/匹配/捕获组/输出/时间上限；这恢复了上游可执行范围，也带来灾难性回溯、CPU 长时间占用和大结果集内存耗尽风险。通用非 SourceRule helper 与净化 URL matcher 仍保留独立限制。
+
+## 最新登记（1142）
+
+Run #468’s five remaining failures were traced to test expectation/fixture errors: NativeObject multi-parameter shortcut output, outer XPath mode with a literal inner prefix, explicit Cookie retention plus shared in-memory CookieStore test isolation, a duplicated `@text` suffix, and an overlapping paginated URL fixture. Test-only corrections are recorded in the runtime index; no production behavior was changed. First-layer validation remains pending.
 
 ## 最新登记（1141）
 
@@ -24,7 +28,7 @@ The Gzip cancellation regression now runs its request coroutine on `Dispatchers.
 
 ## 最新登记（1140）
 
-Correct the 0991 cross-host redirect claim: OkHttp 5.4.0 drops both Authorization and explicit Cookie headers on a cross-host redirect; pinned AnalyzeUrl sets the source Cookie once before the initial call. The prior “Cookie retained” conclusion was incorrect; test expectation corrected. Validation pending.
+Correct the 0991 cross-host redirect claim: OkHttp 5.4.0 removes Authorization on a cross-host redirect but retains an explicitly supplied Cookie header. The earlier 0991 “Cookie retained” conclusion was correct; the later 1140 reversal was incorrect and is now corrected in the regression. The test clears the process-wide in-memory CookieStore to avoid cross-test leakage. Validation pending.
 
 ## 最新登记（1139）
 

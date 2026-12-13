@@ -978,7 +978,7 @@ class LegadoRuleExpressionDispatcherTest {
             document,
             "@XPath: //missing || @XPath: //a",
         )
-        assertIs<EngineResult.Success<List<String>>>(xpathInnerPrefix)
+        assertIs<EngineResult.Failure>(xpathInnerPrefix)
     }
 
     @Test

@@ -173,7 +173,7 @@ class SourceReadingEngineTest {
                 "chapterName":"a@text",
                 "chapterUrl":"a@href"
             }""",
-            ruleContentJson = """{"content":"div#content@text@text"}""",
+            ruleContentJson = """{"content":"div#content@text"}""",
         )
         val requests = mutableListOf<String>()
         val client = object : SourceRequestClient {
@@ -276,13 +276,13 @@ class SourceReadingEngineTest {
                         """<div class="result"><h2>Novel</h2><a href="/book/1">Open</a></div>"""
                     request.url.endsWith("/book/1") ->
                         """<h1 class="title">Novel</h1><a class="toc" href="/toc">Catalog</a>"""
+                    request.url.endsWith("/chapter/?page=2") ->
+                        """<div id="content"><p>Second half.</p></div>"""
                     request.url.endsWith("/?page=2") ->
                         """<ul class="chapters"><li><a href="/chapter/2">Chapter Two</a></li></ul>"""
                     request.url.endsWith("/toc") ->
                         """<ul class="chapters"><li><a href="/chapter/1">Chapter One</a></li></ul>
                            <a class="next" href="?page=2">Next</a>"""
-                    request.url.endsWith("/chapter/?page=2") ->
-                        """<div id="content"><p>Second half.</p></div>"""
                     request.url.endsWith("/chapter/1") ->
                         """<div id="content"><p>First half.</p></div>
                            <a class="next" href="?page=2">Next</a>"""
