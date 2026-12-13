@@ -26,8 +26,9 @@ internal object LegadoElementIndex {
             val open = rule.lastIndexOf('[')
             if (open < 0) return null
             val raw = rule.substring(open + 1, rule.length - 1)
-            val exclude = raw.startsWith('!')
-            val body = if (exclude) raw.drop(1) else raw
+            val marker = raw.dropWhile { it == ' ' }
+            val exclude = marker.startsWith('!')
+            val body = if (exclude) marker.drop(1) else raw
             val terms = parseTerms(body) ?: return null
             return ParsedRule(rule.substring(0, open).trim(), exclude, terms)
         }

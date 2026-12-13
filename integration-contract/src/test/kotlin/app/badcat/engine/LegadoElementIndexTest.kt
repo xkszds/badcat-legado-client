@@ -44,6 +44,12 @@ class LegadoElementIndexTest {
     }
 
     @Test
+    fun bracketExclusionAllowsOnlyAsciiSpacesBeforeTheMarker() {
+        val spaced = LegadoElementIndex.parse("li.item[ ! 0, 2 ]")!!
+        assertEquals(listOf("b", "d", "e"), LegadoElementIndex.apply(items, spaced))
+    }
+
+    @Test
     fun supportsReverseRangesAndOutOfRangeClamping() {
         val reverse = LegadoElementIndex.parse("li.item[4:1]")!!
         val clamped = LegadoElementIndex.parse("li.item[0:99]")!!

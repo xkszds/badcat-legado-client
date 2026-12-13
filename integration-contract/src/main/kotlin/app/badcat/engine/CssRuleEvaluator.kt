@@ -458,7 +458,7 @@ object CssRuleEvaluator {
      * CSS: children, class.name, tag.name, id.name and text.value.
      */
     private fun selectLegadoStep(parent: Element, selector: String): List<Element> {
-        val value = selector.trim()
+        val value = selector.trim { it <= ' ' }
         if (value.isEmpty()) return parent.children().toList()
         // Upstream ElementsSingle splits the legacy head on literal dots and
         // dispatches only rules[0]/rules[1] for these special selector types.
