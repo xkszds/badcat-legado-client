@@ -1111,6 +1111,7 @@ object LegadoRuleExpressionDispatcher {
             RuleCombinationEvaluator.evaluateNestedResult(
                 expression = normalized,
                 allowLeadingColonRegex = true,
+                failOnOrBranchError = true,
             ) { rawLeaf ->
                 val leaf = rawLeaf.trim()
                 when {
