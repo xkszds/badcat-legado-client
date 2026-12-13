@@ -2,6 +2,11 @@
 
 > 本文件只负责第三类范围、当前状态和任务入口。历史 CI 的用途与简要范围见 [03-LEGADO-CI-SUMMARY.md](03-LEGADO-CI-SUMMARY.md)；不再维护逐条 CI 历史分册。
 
+## 1133 — Preserve nullable AnalyzeUrl key
+
+- Pinned `AnalyzeUrl.key` is nullable and defaults to null. The local gateway previously defaulted it to an empty string, changing JavaScript `key === null` behavior for requests without a search keyword.
+- Gateway, URL script/template interfaces, and the Rhino typed binding path now preserve null; non-Rhino hosts that cannot represent null fail closed. Added detail-URL and Rhino null-key regressions. Key commits `9e56cb80`, `9f9a631a`, `eeadc570`, `a410d4cd`, `36126b29`, `0caf715e`; no Gradle/tests/CI/APK run; first-layer validation remains pending.
+
 ## 1132 — Preserve nullable AnalyzeUrl page and result bindings
 
 - Pinned `AnalyzeUrl.page` is nullable and defaults to null; `evalJS(jsStr, result = null)` preserves null page/result values. The `{{...}}` path does not pass a result argument; other URL JS forms pass the current URL or response body. Local code previously defaulted page to 1, stringified it, and used an empty result for `{{...}}`.
