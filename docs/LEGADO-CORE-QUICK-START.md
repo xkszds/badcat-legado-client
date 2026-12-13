@@ -196,7 +196,7 @@
 - **验证边界：** 本次只读 main、历史提交 diff 与当前接口/实现；没有改产品代码、运行 Gradle/测试/CI、构建 APK 或使用服务器。0973 与 4.27.484 的相关新增测试目前都不能据此认定通过。
 
 ## 唯一下一步
-**执行第一层专用 Stage 1 test-only 验证（用户已授权，当前待启动）。** 1105–1108 的 CSS、Source header、type metadata、TOC URL 与 URL canonicalization 差异已修复并完成静态复核；其余已排除区域按 `docs/audits/legado-core-exclusions.md` 记录保持，不重复审计。DNS IPv4-mapped IPv6 继续按用户此前决定暂缓。
+**执行第一层专用 Stage 1 test-only 验证（用户已授权，当前待启动）。** 1105–1112 的 CSS、Source header、type metadata、TOC URL、URL-option Gson 和 ElementsSingle 索引差异已修复并完成静态复核；1113 已对 redirect Cookie、authenticated HTTP proxy CONNECT 与 gzip cancellation 做当前 main 静态复核，未发现新的生产代码差异，三项已有专项回归源码但尚未执行。其余已排除区域按 `docs/audits/legado-core-exclusions.md` 记录保持，不重复审计。DNS IPv4-mapped IPv6 继续按用户此前决定暂缓。
 
 - `.github/workflows/legado-stage1-tests.yml` 提供专用 test-only workflow_dispatch，覆盖 integration-contract tests、固定 Rhino artifact 校验、Room JVM contract 与 Android Room instrumentation；不覆盖完整 app unit suite 与独立完整 Rhino host tests。
 - `.github/workflows/android-build.yml` 虽覆盖完整 app unit suite 与 bounded Rhino host tests，但同时执行 APK assemble 和 live-source probes，超出当前授权；不得用它替代第一层专用验证。
