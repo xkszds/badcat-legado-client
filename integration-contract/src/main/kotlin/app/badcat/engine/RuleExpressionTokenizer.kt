@@ -51,7 +51,7 @@ object RuleExpressionTokenizer {
                 if (parts.size > 1) Triple(parts.first().length, delimiter, parts) else null
             }
             val first = candidates.minByOrNull { it.first }
-                ?: return RuleExpressionParts(null, listOf(expression.trim()))
+                ?: return RuleExpressionParts(null, listOf(expression))
             return RuleExpressionParts(first.second, first.third)
         }
 
