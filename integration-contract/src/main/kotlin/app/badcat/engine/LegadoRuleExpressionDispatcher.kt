@@ -543,10 +543,12 @@ object LegadoRuleExpressionDispatcher {
                             org.jsoup.select.Elements(nodes.value),
                         )
                     }
-                    LegadoRuleMode.XPATH -> XPathRuleEvaluator.evaluateNodesFromPayload(
-                        current,
-                        prepared.expression,
-                    )
+                    LegadoRuleMode.XPATH -> if (prepared.expression.isEmpty()) {
+                        // Pinned AnalyzeByXPath.getElements("") returns null, not an empty node list.
+                        EngineResult.Success(null)
+                    } else {
+                        XPathRuleEvaluator.evaluateNodesFromPayload(current, prepared.expression)
+                    }
                     LegadoRuleMode.JSON -> when (val resolved = resolveStaticSourceRuleLeaf(prepared.expression, prepared.mode, contentIsJson)) {
                         is EngineResult.Failure -> resolved
                         is EngineResult.Success -> if (resolved.value.type == SelectorRuleType.JSON_PATH) {

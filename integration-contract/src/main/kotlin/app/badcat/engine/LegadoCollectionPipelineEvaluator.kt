@@ -48,6 +48,13 @@ object LegadoCollectionPipelineEvaluator {
             // Pinned AnalyzeRule.getElements calls putRule before checking result ?: continue.
             // A null intermediate value therefore skips this stage and all later selectors.
             if (payload == null) continue
+            // AnalyzeByXPath.getElements("") returns null. Preserve that null stage
+            // instead of wrapping it as XPathNodes(emptyList()), which would run later stages.
+            if (stage.mode == LegadoRuleMode.XPATH && stage.rule.isEmpty()) {
+                current = null
+                payload = null
+                continue
+            }
 
             val evaluated: EngineResult<LegadoCollectionStageValue> = when (stage.mode) {
                 LegadoRuleMode.REGEX -> when (

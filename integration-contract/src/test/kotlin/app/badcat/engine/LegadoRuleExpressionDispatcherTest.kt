@@ -1179,6 +1179,25 @@ class LegadoRuleExpressionDispatcherTest {
     }
 
     @Test
+    fun getElementEmptyXPathStagePreservesNullAndSkipsFollowingJavaScript() {
+        val context = object : SourceRuleContext() {
+            override fun evaluateJavaScriptResult(script: String, content: Any?): EngineResult<Any?> {
+                javascriptCalls += script to content.toString()
+                return EngineResult.Success("unexpected")
+            }
+        }
+        val result = LegadoRuleExpressionDispatcher.evaluateSourceRuleElement(
+            SourceDocument("https://reader.example/", "<main><h1>Alpha</h1></main>"),
+            """@XPath:<js>@put:{"page":"page-rule"}return 'unexpected'</js>""",
+            context,
+        )
+
+        assertEquals(null, assertIs<EngineResult.Success<Any?>>(result).value)
+        assertEquals(emptyList(), context.javascriptCalls)
+        assertEquals("chapter-2", context.variables["page"])
+    }
+
+    @Test
     fun getElementRunsPutForFollowingSegmentAfterNullIntermediate() {
         val calls = mutableListOf<Pair<String, Any?>>()
         val context = object : SourceRuleContext() {

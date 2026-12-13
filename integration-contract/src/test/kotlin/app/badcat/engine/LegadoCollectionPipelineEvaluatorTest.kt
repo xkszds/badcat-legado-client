@@ -12,6 +12,7 @@ class LegadoCollectionPipelineEvaluatorTest {
     private open class TestContext : LegadoSourceRuleContext {
         val variables = linkedMapOf<String, String>()
         val nestedRuleInputs = mutableListOf<Any?>()
+        val javascriptCalls = mutableListOf<String>()
         val hostNativeArray = Any()
         val sharedJsCollection = listOf<Any>("shared-one", "shared-two")
         val notFound = Any()
@@ -32,6 +33,7 @@ class LegadoCollectionPipelineEvaluatorTest {
             EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "JavaScript is not enabled in this fixture")
 
         override fun evaluateJavaScriptValue(script: String, content: Any?): EngineResult<Any?> {
+            javascriptCalls += script
             if (script == "sharedList") return EngineResult.Success(sharedJsCollection)
             if (script == "javaArray") return EngineResult.Success(LegadoCollectionStageValue.JavaScriptValue(sharedJavaArray, notFound))
             if (script == "notFound") return EngineResult.Success(LegadoCollectionStageValue.JavaScriptValue(notFound, notFound))
@@ -118,6 +120,29 @@ class LegadoCollectionPipelineEvaluatorTest {
         assertEquals(2, values.size)
         assertIs<org.seimicrawler.xpath.JXNode>(values.first())
         assertEquals(listOf("One", "Two"), values.map { (it as org.seimicrawler.xpath.JXNode).asString() })
+    }
+
+    @Test
+    fun emptyXPathCollectionStagePreservesNullAndSkipsFollowingJavaScript() {
+        val document = SourceDocument(
+            url = "https://example.test/books",
+            body = "<div>Original</div>",
+        )
+        val context = TestContext()
+        val sourceRule = """@XPath:<js>@put:{"page":"page-rule"}shouldNotRun</js>"""
+
+        val raw = LegadoCollectionPipelineEvaluator.evaluateRaw(document, sourceRule, context)
+        assertEquals(null, assertIs<EngineResult.Success<LegadoCollectionStageValue?>>(raw).value)
+        assertEquals(emptyList(), context.javascriptCalls)
+        assertEquals("nested:page-rule", context.variables["page"])
+
+        val finalValues = LegadoCollectionPipelineEvaluator.evaluate(
+            document,
+            sourceRule,
+            context,
+        )
+        assertEquals(emptyList(), assertIs<EngineResult.Success<List<Any>>>(finalValues).value)
+        assertEquals(emptyList(), context.javascriptCalls)
     }
 
     @Test
