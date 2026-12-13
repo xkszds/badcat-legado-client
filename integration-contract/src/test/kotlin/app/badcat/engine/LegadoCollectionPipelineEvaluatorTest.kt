@@ -150,7 +150,7 @@ class LegadoCollectionPipelineEvaluatorTest {
 
         val result = LegadoCollectionPipelineEvaluator.evaluate(
             document,
-            ": (Book) (\d+)",
+            """: (Book) (\d+)""",
             TestContext(),
         )
         val values = assertIs<EngineResult.Success<List<Any>>>(result).value
@@ -762,7 +762,7 @@ class LegadoCollectionPipelineEvaluatorTest {
 
     @Test
     fun nativeObjectInitialPayloadUsesCollectionDispatchAndFinalUnwrapNotStringListShortcut() {
-        val raw = org.htmlunit.corejs.javascript.NativeObject()
+        val raw = Any()
         var propertyLookups = 0
         val payload = LegadoInitialPayload.NativeObjectPayload(
             raw = raw,
