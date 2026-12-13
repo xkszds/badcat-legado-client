@@ -250,6 +250,7 @@ class LegadoUrlResolverTest {
         val invalidDuplicateOptions = listOf(
             """{"method":"POST","timeout":1e309,"timeout":5}""",
             """{"method":"POST","body":{"value":1e309},"body":"ok"}""",
+            """{"method":"POST","body":{"value":1e309,"value":5}}""",
             """{"method":"POST","headers":{"X-Value":1e309},"headers":"{}"}""",
         )
         invalidDuplicateOptions.forEach { options ->
