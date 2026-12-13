@@ -44,7 +44,7 @@ internal object LegadoElementIndex {
         // not as a range operator: tag.div!0:1:2 excludes indexes 0, 1 and 2.
         // Ranges are expressed by the newer bracket form, e.g. tag.div[0:8:2].
         val terms = suffix.split(':').map { token ->
-            val index = token.toIntOrNull() ?: return null
+            val index = parseIndex(token) ?: return null
             IndexTerm.Single(index)
         }
         if (terms.isEmpty()) return null
@@ -63,20 +63,27 @@ internal object LegadoElementIndex {
         return parts.map { token ->
             val fields = token.split(':')
             when (fields.size) {
-                1 -> IndexTerm.Single(fields[0].toIntOrNull() ?: return null)
+                1 -> IndexTerm.Single(parseIndex(fields[0]) ?: return null)
                 2, 3 -> {
-                    val start = fields[0].takeIf(String::isNotEmpty)?.toIntOrNull()
-                        ?: if (fields[0].isEmpty()) null else return null
-                    val end = fields[1].takeIf(String::isNotEmpty)?.toIntOrNull()
-                        ?: if (fields[1].isEmpty()) null else return null
+                    val start = if (fields[0].isEmpty()) null else parseIndex(fields[0]) ?: return null
+                    val end = if (fields[1].isEmpty()) null else parseIndex(fields[1]) ?: return null
                     val step = if (fields.size == 3) {
-                        fields[2].toIntOrNull() ?: return null
+                        parseIndex(fields[2]) ?: return null
                     } else 1
                     IndexTerm.Range(start, end, step)
                 }
                 else -> return null
             }
         }
+    }
+
+    private fun parseIndex(value: String): Int? {
+        if (value.isEmpty()) return null
+        val digits = if (value.startsWith('-')) value.drop(1) else value
+        if (digits.isEmpty() || digits.any { it !in '0'..'9' }) return null
+        // Upstream uses String.toInt(), so numeric overflow throws instead of
+        // silently treating the suffix as an ordinary CSS selector.
+        return value.toInt()
     }
 
     fun <T> apply(items: List<T>, rule: ParsedRule): List<T> {

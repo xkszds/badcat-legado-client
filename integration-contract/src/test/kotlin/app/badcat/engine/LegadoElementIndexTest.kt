@@ -3,6 +3,7 @@ package app.badcat.engine
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertFailsWith
 
 class LegadoElementIndexTest {
 
@@ -47,6 +48,17 @@ class LegadoElementIndexTest {
     fun bracketExclusionAllowsOnlyAsciiSpacesBeforeTheMarker() {
         val spaced = LegadoElementIndex.parse("li.item[ ! 0, 2 ]")!!
         assertEquals(listOf("b", "d", "e"), LegadoElementIndex.apply(items, spaced))
+    }
+
+    @Test
+    fun indexIntegersUseUpstreamAsciiDigitsAndOverflowBehavior() {
+        assertNull(LegadoElementIndex.parse("li.item.+1"))
+        assertFailsWith<NumberFormatException> {
+            LegadoElementIndex.parse("li.item.2147483648")
+        }
+        assertFailsWith<NumberFormatException> {
+            LegadoElementIndex.parse("li.item[2147483648]")
+        }
     }
 
     @Test
