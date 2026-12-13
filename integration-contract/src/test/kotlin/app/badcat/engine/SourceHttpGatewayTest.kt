@@ -50,6 +50,33 @@ class SourceHttpGatewayTest {
     }
 
     @Test
+    fun pageTokensAreExpandedBeforeEmbeddedUrlTemplates() = kotlinx.coroutines.runBlocking {
+        val client = RecordingClient()
+        val evaluator = LegadoEmbeddedScriptEvaluator { script, _, _ ->
+            assertEquals("generate-token", script)
+            EngineResult.Success("<1,2>")
+        }
+        val response = SourceHttpGateway(client, evaluator).execute(
+            source(),
+            "/search/<1,2>?generated={{generate-token}}",
+            page = 2,
+        )
+        assertIs<EngineResult.Success<SourceHttpResponse>>(response)
+        assertEquals(
+            "https://reader.example/search/2?generated=%3C1,2%3E",
+            requireNotNull(client.captured).url,
+        )
+    }
+
+    @Test
+    fun pageZeroWithoutPageTokenIsNotRejectedByAnalyzeUrl() = kotlinx.coroutines.runBlocking {
+        val client = RecordingClient()
+        val response = SourceHttpGateway(client).execute(source(), "/search", page = 0)
+        assertIs<EngineResult.Success<SourceHttpResponse>>(response)
+        assertEquals("https://reader.example/search", requireNotNull(client.captured).url)
+    }
+
+    @Test
     fun disabledSourceDoesNotReachTransport() {
         val client = RecordingClient()
         val result = kotlinx.coroutines.runBlocking {
