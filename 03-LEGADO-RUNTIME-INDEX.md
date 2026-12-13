@@ -18,6 +18,13 @@
 
 ## 历史记录
 
+## 1111 — AnalyzeUrl UrlOption Long Gson nextLong boundary parity
+
+- Pinned nullable `serverID:Long?` / `webViewDelayTime:Long?` use Gson's default Long adapter: try `Long.parseLong`, then `Double.parseDouble`, cast to Long and require the Double round-trip to compare equal. This accepts some boundary values that `BigDecimal.longValueExact()` rejects; non-integral fractions still fail the whole UrlOption object.
+- Local `longValue` now mirrors `JsonReader.nextLong()` conversion and retains strict typed-field/duplicate validation.
+- Added regression source for numeric strings, integral decimals, overflow-boundary behavior and fractional rejection. No Gradle/tests/CI/APK run.
+
+
 ## 1110 — AnalyzeByJSoup ElementsSingle index whitespace and integer parsing
 
 - Pinned `ElementsSingle.findIndexSet()` trims only ASCII characters `<= ' '` at the rule edges and skips only literal spaces during index scanning. NBSP/internal tabs are not whitespace here; `+1` is not an index token; numeric overflow throws through `String.toInt()`.

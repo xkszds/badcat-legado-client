@@ -6,7 +6,7 @@ Purpose: record compatibility areas already compared against the pinned source s
 
 Reopen an entry only when the pinned upstream changes, current-main code changes in its scope, a focused current-HEAD test fails, or a concrete runtime defect is reported.
 
-## Corrected in 1105–1110 — validation pending
+## Corrected in 1105–1111 — validation pending
 
 The following source changes and focused regression cases are now present, but no Gradle/test run has verified them.
 
@@ -21,6 +21,7 @@ The following source changes and focused regression cases are now present, but n
 | FIX-URL-1108 | WebUrlResolver non-HTTP scheme URL canonicalization | Removed non-upstream generic URL() shortcut; file URLs now canonicalize through URL(base, relativePath). Regression source updated, not run. |
 | FIX-URL-1109 | AnalyzeUrl UrlOption typed Gson fields and duplicate-field semantics | boxed Integer nextInt coercion, StringJsonDeserializer primitive/object/array coercion, Long typed validation, whole-object fallback and invalid earlier retry/Long duplicate handling now match pinned Gson 2.14. Focused tests added; not run. |
 | FIX-CSS-1110 | AnalyzeByJSoup ElementsSingle index whitespace and integer parsing | ASCII-only trim/space handling, plus-sign rejection, numeric overflow exceptions, bracket exclusion marker spacing and SourceRule collection raw-whitespace handling now match pinned findIndexSet behavior. Focused tests added; not run. |
+| FIX-URL-1111 | AnalyzeUrl UrlOption nullable Long nextLong coercion | serverID/webViewDelayTime now use the pinned Long.parseLong → Double.parseDouble → Long round-trip behavior, including upstream boundary acceptance; fractional values still invalidate the whole options object. Focused tests added; not run. |
 
 ## Deferred / authorized current-HEAD validation pending execution
 

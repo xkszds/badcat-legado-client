@@ -10,13 +10,17 @@
 
 ## 当前状态
 
-- 第三类登记至 **1110**；当前为六阶段第 2 阶段 AnalyzeRule / AnalyzeUrl。
+- 第三类登记至 **1111**；当前为六阶段第 2 阶段 AnalyzeRule / AnalyzeUrl。
 - 第一阶段已由专用 Stage 1 Run #32 attempt 2 正式验收：Actions ID `48662230003`；集成契约 524/524、Room JVM 15/15、Android Room Instrumentation 65/65，均 0 failures/errors/skipped。
-- 第二阶段静态差异审计已覆盖至 1110；1105–1110 的回归源码尚未执行。用户已授权第一层专用 Stage 1 验证；该 workflow 有 workflow_dispatch，但当前 GitHub connector 没有 dispatch 操作且无本地 Gradle checkout，故当前会话无法启动。专用 workflow 不覆盖完整 app unit suite 与独立完整 Rhino host tests；android-build 会构建 APK/执行 live-source probes，超出当前授权，不得启动。最新 Stage 1 Run #456（Actions ID `49059591829`）在 integration-contract tests 失败，1053 项测试中 45 项失败，覆盖 JSONPath、CSS/XPath、RuleExpressionDispatcher、AnalyzeUrl、HTTP/proxy 等多个区域；其 head `7cd507d51a844c8ba639468e355a0155e42e0b81` 比 1105 审计开始时的 main `88eccda0bc318307b3df6f98efaefc4e62e5d50f` 落后 330 个提交，是历史线索而非当前 HEAD 的测试结论。此前 Run #452 的 Element.body() 编译问题已由 1065 修复。1066–1092 新增 JSONPath 内嵌规则、RuleAnalyzer 分隔符/selector balance/raw branch、SourceRule capture mode、dispatcher/XPath/CSS 错误传播、XML parser fallback、CSS 空规则/leading-@ trim/getResultLast special modes 与 exact case/raw branch trailing whitespace、AnalyzeUrl preprocessing/context/WebView delay/baseUrl/login-header timing 回归源码；1093 新增普通文本 WebView 请求前拒绝与 type 二进制旁路；1094 补齐 useWebView=false 时普通 gateway GET/POST 路径、bodyJs 保留和默认 fail-closed。均尚未验证。现有 test-only workflow 可覆盖 integration-contract tests、固定 Rhino artifact 校验及 Room JVM/Instrumentation，但不覆盖完整 app unit suite 与独立完整 Rhino host tests；android-build workflow 会构建 APK，当前授权不包含 APK。不得把部分 Stage 1 结果称为第一层整体通过。
+- 第二阶段静态差异审计已覆盖至 1111；1105–1111 的回归源码尚未执行。用户已授权第一层专用 Stage 1 验证；该 workflow 有 workflow_dispatch，但当前 GitHub connector 没有 dispatch 操作且无本地 Gradle checkout，故当前会话无法启动。专用 workflow 不覆盖完整 app unit suite 与独立完整 Rhino host tests；android-build 会构建 APK/执行 live-source probes，超出当前授权，不得启动。最新 Stage 1 Run #456（Actions ID `49059591829`）在 integration-contract tests 失败，1053 项测试中 45 项失败，覆盖 JSONPath、CSS/XPath、RuleExpressionDispatcher、AnalyzeUrl、HTTP/proxy 等多个区域；其 head `7cd507d51a844c8ba639468e355a0155e42e0b81` 比 1105 审计开始时的 main `88eccda0bc318307b3df6f98efaefc4e62e5d50f` 落后 330 个提交，是历史线索而非当前 HEAD 的测试结论。此前 Run #452 的 Element.body() 编译问题已由 1065 修复。1066–1092 新增 JSONPath 内嵌规则、RuleAnalyzer 分隔符/selector balance/raw branch、SourceRule capture mode、dispatcher/XPath/CSS 错误传播、XML parser fallback、CSS 空规则/leading-@ trim/getResultLast special modes 与 exact case/raw branch trailing whitespace、AnalyzeUrl preprocessing/context/WebView delay/baseUrl/login-header timing 回归源码；1093 新增普通文本 WebView 请求前拒绝与 type 二进制旁路；1094 补齐 useWebView=false 时普通 gateway GET/POST 路径、bodyJs 保留和默认 fail-closed。均尚未验证。现有 test-only workflow 可覆盖 integration-contract tests、固定 Rhino artifact 校验及 Room JVM/Instrumentation，但不覆盖完整 app unit suite 与独立完整 Rhino host tests；android-build workflow 会构建 APK，当前授权不包含 APK。不得把部分 Stage 1 结果称为第一层整体通过。
 - 1055 的非预期自动工作流结果：Stage 1 Run #445（Actions ID `49053933174`）与 #451（`49053995665`）均在 integration contract tests 步骤失败；Android debug Run #5966（`49054101896`）在 contract unit tests 步骤失败，APK assemble 被跳过。均不是获授权验证，不能视为通过；没有手动启动/取消。后续提交必须使用 `[skip ci]`。
 - **未验证的编译风险：** Run #345（Actions ID `48975885014`）曾因 dispatcher 重复声明失败；7aa3201 清理重复 helper，3fd67f2 修正 DEFAULT/XPATH/JSON 分支代码块边界，但没有后续编译证据。
 - 本轮没有运行 Gradle/单元测试、没有手动 dispatch/cancel CI、没有修改 workflow、没有构建 APK、没有使用服务器；原版 APK 和原版数据保持只读。后续文档/源码提交使用 `[skip ci]`。
 - 1053 的 SourceRule Regex 已按上游移除本地输入/表达式/阶段/匹配/捕获组/输出/时间上限；这恢复了上游可执行范围，也带来灾难性回溯、CPU 长时间占用和大结果集内存耗尽风险。通用非 SourceRule helper 与净化 URL matcher 仍保留独立限制。
+
+## 最新登记（1111）
+
+AnalyzeUrl nullable Long options now mirror Gson JsonReader.nextLong(): parse Long first, then fall back to Double-to-Long with equality check. This preserves upstream boundary coercions while rejecting non-integral fractions and invalidating the whole UrlOption object. Focused regression source added; no Gradle/tests/CI/APK run.
 
 ## 最新登记（1110）
 
