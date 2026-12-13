@@ -470,7 +470,7 @@ object CssRuleEvaluator {
                 val open = expression[selectorAt]
                 val close = if (open == '[') ']' else ')'
                 val groupEnd = findBalancedRuleGroupEnd(expression, selectorAt, open, close)
-                require(groupEnd >= 0) { "Unclosed selector group before @ rule separator" }
+                if (groupEnd < 0) throw Error("Unclosed selector group before @ rule separator")
                 scanFrom = groupEnd + 1
             }
         }
