@@ -62,7 +62,7 @@ class SourceHttpGateway(
             expandedRuleUrl = when (val result = LegadoEmbeddedRuleTemplate.resolve(
                 template = expandedRuleUrl,
                 key = key,
-                page = page ?: 1,
+                page = page,
                 result = expandedRuleUrl,
                 evaluator = templateEvaluator,
                 baseUrl = source.baseUrl,
@@ -93,7 +93,7 @@ class SourceHttpGateway(
             resolved = when (val evaluated = scriptEvaluator.evaluateWithContext(
                 script = script,
                 key = key,
-                page = page ?: 1,
+                page = page,
                 result = resolved.urlForScript ?: resolved.url,
                 baseUrl = resolved.baseUrl ?: resolved.loginHeaderBaseUrl ?: source.baseUrl,
             )) {
@@ -191,7 +191,7 @@ class SourceHttpGateway(
                     scriptEvaluator.evaluateWithContext(
                         script = script,
                         key = key,
-                        page = page ?: 1,
+                        page = page,
                         result = response.body,
                         baseUrl = resolved.baseUrl ?: resolved.loginHeaderBaseUrl ?: source.baseUrl,
                     )
