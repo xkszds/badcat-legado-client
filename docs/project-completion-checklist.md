@@ -5,12 +5,12 @@
 ## 快速状态摘要（每次先读本节；历史记录按需打开）
 
 - 当前主线：六阶段第 2 阶段 AnalyzeRule / AnalyzeUrl；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。第一阶段正式验收通过；第二阶段测试源码尚未执行，不得视为通过。
-- 最新任务：1078 修复 CSS scalar `||` 分支失败后仍执行后续 fallback；1077 修复 dispatcher 跨 SourceRule 分支错误传播；1076 对齐 CSS XML parser 失败回退 HTML；1075 对齐 CSS scalar selector 异常传播；1074 对齐 XPath XML parser 失败回退 HTML；1073 对齐 XPath `||` 错误传播；1072 对齐 RuleAnalyzer 最早组合符选择与 OR 后续分支惰性校验；1071 对齐 SourceRule capture mode literal segment 推断；1070 对齐 RuleAnalyzer selector-specific lazy balancing；1067 对齐 JSONPath 内嵌规则未闭合时继续扫描后续 marker；1066 对齐 JSONPath 内嵌规则的上游方括号/花括号/转义扫描；1065 修复 CSS record-root Element 编译错误；1064 对齐 RuleAnalyzer 顶层引号分隔范围；1063 对齐 AnalyzeUrl 内嵌模板语义；1062 对齐 page token ASCII trim；1061 移除 RuleAnalyzer 表达式 16 KiB 上限；1060 对齐 AnalyzeUrl page token 惰性尖括号匹配；1059 对齐 AnalyzeUrl URI 预编码、URL-option JS 原始后缀恢复与最终请求编码的 first-`?` 一致性；1058 对齐 GET/HEAD query 与 fragment 分割顺序；1057 对齐 URL-option headers 直接对象与 JSON 字符串两种反序列化的数值语义；1056 对齐 POST body 的宽松 JSON/XML 首尾形状判断；1055 修正 `{{...}}` 全部走 evalJS 并禁止 URL 阶段执行 AnalyzeRule `@get/@put`；1054 复核 method/retry（当前 main 已符合上游）；1053 对齐 AnalyzeRule Regex 无资源上限行为；SourceRule 专用提取/替换不再限制输入、表达式、阶段、匹配、捕获组、输出或执行时间。通用非 SourceRule helper 和净化 URL matcher 仍保留独立限制。
+- 最新任务：1081 补充 JSONPath getStringList/getList 内嵌规则差异回归（当前 main 已符合上游，无生产代码修改）；1080 修复通用 collection dispatcher 的 CSS/XPath `||` 错误传播；1079 修复 SelectorLegadoRuleRuntime 的 CSS/XPath fallback 错误传播；1078 修复 CSS scalar `||` 分支失败后仍执行后续 fallback；1077 修复 dispatcher 跨 SourceRule 分支错误传播；1076 对齐 CSS XML parser 失败回退 HTML；1075 对齐 CSS scalar selector 异常传播；1074 对齐 XPath XML parser 失败回退 HTML；1073 对齐 XPath `||` 错误传播；1072 对齐 RuleAnalyzer 最早组合符选择与 OR 后续分支惰性校验；1071 对齐 SourceRule capture mode literal segment 推断；1070 对齐 RuleAnalyzer selector-specific lazy balancing；1067 对齐 JSONPath 内嵌规则未闭合时继续扫描后续 marker；1066 对齐 JSONPath 内嵌规则的上游方括号/花括号/转义扫描；1065 修复 CSS record-root Element 编译错误；1064 对齐 RuleAnalyzer 顶层引号分隔范围；1063 对齐 AnalyzeUrl 内嵌模板语义；1062 对齐 page token ASCII trim；1061 移除 RuleAnalyzer 表达式 16 KiB 上限；1060 对齐 AnalyzeUrl page token 惰性尖括号匹配；1059 对齐 AnalyzeUrl URI 预编码、URL-option JS 原始后缀恢复与最终请求编码的 first-`?` 一致性；1058 对齐 GET/HEAD query 与 fragment 分割顺序；1057 对齐 URL-option headers 直接对象与 JSON 字符串两种反序列化的数值语义；1056 对齐 POST body 的宽松 JSON/XML 首尾形状判断；1055 修正 `{{...}}` 全部走 evalJS 并禁止 URL 阶段执行 AnalyzeRule `@get/@put`；1054 复核 method/retry（当前 main 已符合上游）；1053 对齐 AnalyzeRule Regex 无资源上限行为；SourceRule 专用提取/替换不再限制输入、表达式、阶段、匹配、捕获组、输出或执行时间。通用非 SourceRule helper 和净化 URL matcher 仍保留独立限制。
 - 安全影响：上游无上限行为可能被恶意/异常书源利用，触发灾难性正则回溯、CPU 长时间占用及大结果集内存耗尽；这是用户要求的上游兼容取舍，尚未做运行验证。
 - 1052 已修复 Regex 中间阶段无匹配仍继续下一段的问题；1051 修正 enabledCookieJar nullable 语义；1050 对齐 CSS HTML self-closing parser；1047–1049 修复 JS 原生 Map/List/JXNode 跨 JSONPath/XPath/CSS 的 payload 丢失。
 - CI 状态：最新 Stage 1 Run #456（Actions ID `49059591829`）在 integration-contract tests 失败，1053 项测试中 45 项失败，涉及 JSONPath、CSS/XPath、RuleExpressionDispatcher、AnalyzeUrl、HTTP/proxy 等多个区域；不能视为单一根因。此前 Run #345（Actions ID `48975885014`）仍无 dispatcher 修复后的编译证据；Run #445/#451 与 Android debug Run #5966 为更早的非预期失败记录。它们均不证明第二阶段通过。后续提交使用 `[skip ci]`。不得把第一阶段 Run #32 成功当作第二阶段验证。
 - 授权边界：不启动/取消 CI，不修改 workflow，不运行 Gradle/测试，不构建 APK，不使用服务器；原版 APK 与数据保持只读。文档/源码提交使用 `[skip ci]`。
-- 下一步：继续第二阶段固定上游 AnalyzeRule / AnalyzeUrl 的剩余确定性差异审计；不重复 1047–1078。第一层验证授权仅在上游差异审计完成后执行；第二层八大类验收仍需单独授权。
+- 下一步：继续第二阶段固定上游 AnalyzeRule / AnalyzeUrl 的剩余确定性差异审计；不重复 1047–1081。第一层验证授权仅在上游差异审计完成后执行；第二层八大类验收仍需单独授权。
 
 ## 2026-12-13 第二阶段 AnalyzeUrl URI 预编码与最终 query suffix 一致性（1059）
 
@@ -3620,3 +3620,16 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 ## 2026-12-13 第二阶段通用 collection dispatcher 错误传播（1079）
 
 复核全仓 `RuleCombinationEvaluator.evaluateNestedResult` 调用点时，发现 `LegadoRuleExpressionDispatcher.evaluateCollectionBranches()` 仍使用默认 `failOnOrBranchError=false`。通用 collection API 对已执行 CSS/XPath branch 的 selector exception 可能继续后续 `||` fallback，与固定上游不捕获 selector exception 不一致。现设置 `failOnOrBranchError=true`；已有 selector-first regex fallback 仍在单 branch callback 内先尝试，只有 callback 最终返回 Failure 才向外 fail-fast。新增通用 collection dispatcher CSS invalid-first-branch 回归。生产 `82a2bb0f072f35eb3ef8c14df45ba73ffce2608c`；测试 `aa38751fa0f288174cf66214ebfb6707f087cd87`。未运行 Gradle/测试/CI。
+
+
+## 2026-12-13 第二阶段通用 collection dispatcher `||` 错误传播（1080）
+
+固定上游 CSS/XPath collection selector 在已执行分支发生解析异常时直接传播；正常空结果才继续 `||`。本地 `LegadoRuleExpressionDispatcher.evaluateCollectionBranches()` 此前使用 `evaluateNestedResult` 默认 `failOnOrBranchError=false`，可能吞掉 selector Failure 后继续 fallback。现设置 `failOnOrBranchError=true`；selector-first Regex fallback 仍在单分支 callback 内执行，最终 Failure 才中断。新增 CSS invalid-first-branch 回归源码。生产提交 `82a2bb0f072f35eb3ef8c14df45ba73ffce2608c`；测试提交 `aa38751fa0f288174cf66214ebfb6707f087cd87`。未运行 Gradle/测试/CI。
+
+## 2026-12-13 第二阶段 JSONPath getStringList / getList 内嵌规则差异审计（1081）
+
+- 固定上游 `AnalyzeByJSonPath.getStringList()` 单一路径先调用 `innerRule("{$.")`；有任意成功替换时，直接返回替换后的整条规则文本作为一个字符串项，不会把它再送回 JSONPath reader。`getList()` 不调用 `innerRule`，直接读取 `ctx.read<List<Any>>(rule)`；path read error 由上游 catch 转为空集合。
+- 审查当前 main：`evaluateSourceRuleFromPayload()` 经 `evaluateInternal()` / `evaluateScalarPath()`，有成功 innerRule 替换时返回替换后的规则文本单项；`evaluateSourceRuleValuesFromPayload()` 直接调用 `LegadoJsonPathResultAdapter.getList()`，不插值。两条生产路径已符合固定上游，无需生产修改。
+- 新增 `sourceRuleGetStringListInterpolatesEmbeddedRulesButGetListDoesNot` 回归，使用同一过滤表达式区分两种 API 语义，防止后续将 getStringList 的 innerRule 插值错误复用到 getList。
+- 测试提交 `bed9ad43fd4eff042440bb77ae89a868c4cf1db0`。未运行 Gradle/测试/CI；仅增加测试源码，不代表通过。
+- 下一步继续第二阶段剩余 AnalyzeRule / AnalyzeUrl 固定上游差异审计；全部审计结束后再执行已授权第一层验证。第二层八大类验收仍需单独授权。
