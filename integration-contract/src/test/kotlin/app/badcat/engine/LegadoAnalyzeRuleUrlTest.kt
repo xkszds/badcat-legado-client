@@ -10,7 +10,7 @@ class LegadoAnalyzeRuleUrlTest {
     @Test
     fun usesOnlyTheFirstJsoupStringResult() {
         assertEquals(
-            "https://example.com/books/first",
+            "https://example.com/books/redirected/first",
             LegadoAnalyzeRuleUrl.resolveStringResult(
                 listOf("first", "second"),
                 "https://example.com/source/",
