@@ -246,6 +246,32 @@ class SourceHttpGatewayTest {
     }
 
     @Test
+    fun loginHeaderEligibilityUsesPostUrlOptionBaseForRelativeMUrl() {
+        val client = RecordingClient()
+        val evaluator = object : LegadoEmbeddedScriptEvaluator {
+            override suspend fun evaluate(script: String, key: String, page: Int): EngineResult<Any?> =
+                EngineResult.Success("unused")
+
+            override suspend fun evaluateWithContext(
+                script: String,
+                key: String,
+                page: Int,
+                result: String,
+                baseUrl: String,
+            ): EngineResult<Any?> = EngineResult.Success("https://cdn.other.test/final")
+        }
+        val result = kotlinx.coroutines.runBlocking {
+            SourceHttpGateway(client, evaluator).execute(
+                source().copy(id = "https://reader.example/source"),
+                """/search,{"js":"rewrite"}""",
+            )
+        }
+        assertIs<EngineResult.Success<SourceHttpResponse>>(result)
+        assertEquals("https://cdn.other.test/final", requireNotNull(client.captured).url)
+        assertEquals(false, requireNotNull(client.captured).loginHeaderEligible)
+    }
+
+    @Test
     fun urlOptionJsUpdatesBaseUrlForFollowingBodyJs() {
         val client = RecordingClient()
         val contexts = mutableListOf<Pair<String, String>>()
