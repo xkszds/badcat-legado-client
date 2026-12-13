@@ -90,8 +90,11 @@ class RuleExpressionTokenizerTest {
         )
         assertEquals(
             listOf("a(foo[bar)", "b"),
-            RuleExpressionTokenizer.splitTopLevel("a(foo[bar) && b", "&&", codeMode = true),
+            RuleExpressionTokenizer.splitTopLevel("a(foo[bar) && b", "&&"),
         )
+        assertFailsWith<IllegalArgumentException> {
+            RuleExpressionTokenizer.splitTopLevel("a(foo[bar) && b", "&&", codeMode = true)
+        }
     }
 
     @Test
