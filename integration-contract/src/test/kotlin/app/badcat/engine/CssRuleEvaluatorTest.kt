@@ -143,6 +143,35 @@ class CssRuleEvaluatorTest {
     }
 
     @Test
+    fun sourceRuleResultModeTokensAreCaseSensitive() {
+        val xml = SourceDocument(
+            url = "https://reader.example/modes.xml",
+            body = """<root><TEXT TEXT="leading-attribute">leading-content</TEXT><item HTML="suffix-attribute">suffix-content</item></root>""",
+            contentType = "application/xml",
+        )
+
+        val leadingAt = CssRuleEvaluator.evaluate(
+            xml,
+            "@TEXT",
+            sourceRuleSemantics = true,
+        )
+        assertEquals(
+            listOf("leading-attribute"),
+            assertIs<EngineResult.Success<List<String>>>(leadingAt).value,
+        )
+
+        val suffix = CssRuleEvaluator.evaluate(
+            xml,
+            "item@HTML",
+            sourceRuleSemantics = true,
+        )
+        assertEquals(
+            listOf("suffix-attribute"),
+            assertIs<EngineResult.Success<List<String>>>(suffix).value,
+        )
+    }
+
+    @Test
     fun extractsAttributesAndResolvesRelativeUrls() {
         val href = CssRuleEvaluator.evaluate(document, "a.title@href")
         val src = CssRuleEvaluator.evaluate(document, "img@src")
