@@ -61,7 +61,7 @@ object RuleExpressionTokenizer {
                 val position = expression.indexOf(delimiter, scanFrom)
                 if (position < 0) null else Triple(position, order, delimiter)
             }.minWithOrNull(compareBy<Triple<Int, Int, String>> { it.first }.thenBy { it.second })
-                ?: return RuleExpressionParts(null, listOf(expression.trim()))
+                ?: return RuleExpressionParts(null, listOf(expression))
 
             val bracketAt = expression.indexOf('[', scanFrom)
                 .takeIf { it >= 0 && it < next.first }
