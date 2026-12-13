@@ -179,7 +179,7 @@ object CssRuleEvaluator {
                             )
                         },
                     )
-                else -> EngineResult.Success(emptyList())
+                else -> EngineResult.Success(root.children().toList())
             }
         }
         return try {
