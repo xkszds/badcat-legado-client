@@ -3586,3 +3586,12 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 1074：固定上游 XPath XML parse 仅在成功时直接返回，失败继续 HTML parser fallback；XML 声明检测采用 trim 后前缀。本地改为 `runCatching` 成功 return，失败落入 `parseSourceHtml`，并用 `trim()` 检测。生产 `754a0af1455093afdc1d900cda9fc943774f7a98`。
 
 1072–1074 均为 source/test/doc only；未运行 Gradle、测试或 CI，不能视为通过。
+
+
+## 2026-12-13 第二阶段 CSS selector fallback 与 XML parse 对齐（1075–1076）
+
+1075：固定上游 `AnalyzeByJSoup` 不捕获 CSS selector exception；已执行的 `||` branch 发生解析错误时直接向外传播，不会落到后续 fallback。本地 scalar `CssRuleEvaluator.evaluateFromRoot()` 此前在首 branch Failure 后仍接受后续非空结果。现任何已执行分支 Failure 均返回原 Failure；由于 `RuleCombinationEvaluator.evaluateNested()` 对 `||` 仍是惰性，成功首分支后的后续 branch 不执行。新增 scalar 无效伪类 fallback 回归。生产 `8cb6930ece9c99a043747a8177ce5646f76a395e`、清理 `5ce6fcfa96b7b466eefe19f70182f055a65fe32d`；测试 `b2a2c8bcde33dd6ceb4f6aae9d9b1222456cbd26`。
+
+1076：固定上游 `AnalyzeByJSoup.parse()` XML 声明输入先尝试 XML parser；只有成功才直接返回，失败继续 HTML `parseSourceHtml()`。本地此前 XML parse 异常直接抛出。现改为成功 return / 失败 HTML fallback；新增 XML 声明输入使用 XML parser 的回归。生产 `49c3824875643b2269d6f5bda80b24d0a0f00f45`；测试 `24a36cef8b422623efd38cced60c879504c73207`。
+
+1075–1076 仅源码/测试/文档提交；未运行 Gradle、测试、CI 或 APK 构建。
