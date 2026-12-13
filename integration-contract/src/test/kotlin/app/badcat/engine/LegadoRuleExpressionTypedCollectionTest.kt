@@ -159,7 +159,7 @@ class LegadoRuleExpressionTypedCollectionTest {
                 contentType = "application/json",
                 initialPayload = payload,
             ),
-            """@put:{"page":"page-rule"}@Json: $.items[*].count""",
+            """@Json: $.items[*].count@put:{"page":"page-rule"}""",
             context,
             contentIsJson = true,
         )
