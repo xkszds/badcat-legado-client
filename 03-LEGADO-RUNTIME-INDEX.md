@@ -2,6 +2,12 @@
 
 > 本文件只负责第三类范围、当前状态和任务入口。历史 CI 的用途与简要范围见 [03-LEGADO-CI-SUMMARY.md](03-LEGADO-CI-SUMMARY.md)；不再维护逐条 CI 历史分册。
 
+## 1129 — Preserve XPath scalar null for non-element JXNode payloads (validation pending)
+
+- Pinned `AnalyzeByXPath.getString()` returns null when `getResult()` returns null. `JXNode.sel()` returns null when the current JXNode does not wrap an Element; the prior local `selectNodes(...).orEmpty()` erased that distinction and returned an empty string for a scalar stage.
+- Added a nullable selection helper for scalar evaluation only. Scalar `getString()` now preserves null; `getStringList()` continues mapping a null selection to an empty list, matching the upstream split contracts. Added a regression using a text-node JXNode as the next-stage payload and asserted both scalar and list results.
+- Source commit `2e9feb5`; test commit `b40d72e`. No Gradle/tests/CI/APK run; current-main first-layer validation remains pending.
+
 ## 1128 — Preserve Android Base64.DEFAULT padding positions (validation pending)
 
 - Rechecked the Android Open Source Project Base64 decoder state machine. It processes the original input stream: '=' is valid only after two or three alphabet symbols in the current tuple; after padding, only non-alphabet bytes may be skipped. The previous local implementation filtered first and then counted '=' characters, losing their original positions and accepting malformed forms such as `Y=Q=` and `=YQ=`.
