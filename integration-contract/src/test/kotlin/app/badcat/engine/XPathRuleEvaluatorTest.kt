@@ -150,19 +150,19 @@ class XPathRuleEvaluatorTest {
 
     @Test
     fun collectionApiPreservesNativeXPathNumberBooleanAndStringValues() {
-        val number = assertIs<EngineResult.Success<List<org.seimicrawler.xpath.JXNode>>>(
+        val number = assertSuccessWithFailureDetails(
             XPathRuleEvaluator.evaluateNodes(document, "count(//p[@class='name'])"),
         ).value.single()
         assertEquals(true, number.isNumber())
         assertEquals(2.0, (number.value() as Number).toDouble())
 
-        val boolean = assertIs<EngineResult.Success<List<org.seimicrawler.xpath.JXNode>>>(
+        val boolean = assertSuccessWithFailureDetails(
             XPathRuleEvaluator.evaluateNodes(document, "boolean(//p[@class='name'])"),
         ).value.single()
         assertEquals(true, boolean.isBoolean())
         assertEquals(true, boolean.value())
 
-        val string = assertIs<EngineResult.Success<List<org.seimicrawler.xpath.JXNode>>>(
+        val string = assertSuccessWithFailureDetails(
             XPathRuleEvaluator.evaluateNodes(document, "string(//p[@class='name'][1])"),
         ).value.single()
         assertEquals(true, string.isString())
