@@ -209,7 +209,7 @@
 - **验证边界：** 本次只读 main、历史提交 diff 与当前接口/实现；没有改产品代码、运行 Gradle/测试/CI、构建 APK 或使用服务器。0973 与 4.27.484 的相关新增测试目前都不能据此认定通过。
 
 ## 唯一下一步
-**1127 已按 AnalyzeUrl.getByteArrayIfDataUri() 的真实 find() 调用链纠正 Data URI 判定；继续第二阶段 AnalyzeRule / AnalyzeUrl 的确定性差异审计。** XPath 四项历史失败已归因于测试表达式不符合固定上游，不再重复排查生产 XPath；Proxy CONNECT 测试夹具已按 OkHttp HTTPS 预认证契约修正（1119），并在 1120 修正合法 CRLF 响应字节。Proxy 与 Gzip 仍未在当前 HEAD 验证。1127 撤销 1125 错把 StringExtensions.isDataUrl().matches() 套到 AnalyzeUrl.find() 执行链的错误改动；1126 修正测试输入的真实 LF；1124 修复 Android Base64.DEFAULT 对完整四字符组后多余 padding 的差异（此前 0998 未覆盖该边界）；1123 修复 CSS `SourceDocument` 集合入口绕过 XML parser 的差异；1122 的 typed-payload 排除范围保持独立。继续核对尚未覆盖的规则/URL 语义，不重复 1117–1123 已解释或已修正的项目。
+**1128 已按 Android Base64.DEFAULT 原始输入状态机修复 Data URI 填充位置误接受；1127 已纠正 AnalyzeUrl.getByteArrayIfDataUri() 的真实 find() 判定链。继续第二阶段 AnalyzeRule / AnalyzeUrl 的确定性差异审计。** XPath 四项历史失败已归因于测试表达式不符合固定上游，不再重复排查生产 XPath；Proxy CONNECT 测试夹具已按 OkHttp HTTPS 预认证契约修正（1119），并在 1120 修正合法 CRLF 响应字节。Proxy 与 Gzip 仍未在当前 HEAD 验证。1127 撤销 1125 错把 StringExtensions.isDataUrl().matches() 套到 AnalyzeUrl.find() 执行链的错误改动；1126 修正测试输入的真实 LF；1124 修复 Android Base64.DEFAULT 对完整四字符组后多余 padding 的差异（此前 0998 未覆盖该边界）；1123 修复 CSS `SourceDocument` 集合入口绕过 XML parser 的差异；1122 的 typed-payload 排除范围保持独立。继续核对尚未覆盖的规则/URL 语义，不重复 1117–1123 已解释或已修正的项目。
 
 - Run #459 日志显示 `:integration-contract:test` 运行 1145 项、58 项失败；artifact 已上传，失败报告可用于后续分组核查。失败导致 Rhino、Room KSP、App JVM 和 Android instrumentation 阶段均未执行。不得用 `android-build.yml` 替代 Stage 1，因为它会构建 APK 并运行 live-source probes，超出当前授权。
 - 当前 main 的第二阶段回归测试尚未运行；不得宣称第一层通过或第二阶段正式验收完成。第一层整体通过前不得进入第二层八大类完整验收；DNS IPv4-mapped IPv6 继续暂缓。
