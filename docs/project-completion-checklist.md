@@ -5,12 +5,21 @@
 ## 快速状态摘要（每次先读本节；历史记录按需打开）
 
 - 当前主线：六阶段第 2 阶段 AnalyzeRule / AnalyzeUrl；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。第一阶段正式验收通过；第二阶段测试源码尚未执行，不得视为通过。
-- 最新任务：1055 修正 AnalyzeUrl `{{...}}` 全部走 evalJS、禁止 URL 阶段执行 AnalyzeRule `@get/@put`；1054 复核 method/retry（当前 main 已符合上游）；1053 对齐 AnalyzeRule Regex 无资源上限行为；SourceRule 专用提取/替换不再限制输入、表达式、阶段、匹配、捕获组、输出或执行时间。通用非 SourceRule helper 和净化 URL matcher 仍保留独立限制。
+- 最新任务：1056 对齐 AnalyzeUrl POST body 的宽松 JSON/XML 首尾形状判断；1055 修正 `{{...}}` 全部走 evalJS 并禁止 URL 阶段执行 AnalyzeRule `@get/@put`；1054 复核 method/retry（当前 main 已符合上游）；1053 对齐 AnalyzeRule Regex 无资源上限行为；SourceRule 专用提取/替换不再限制输入、表达式、阶段、匹配、捕获组、输出或执行时间。通用非 SourceRule helper 和净化 URL matcher 仍保留独立限制。
 - 安全影响：上游无上限行为可能被恶意/异常书源利用，触发灾难性正则回溯、CPU 长时间占用及大结果集内存耗尽；这是用户要求的上游兼容取舍，尚未做运行验证。
 - 1052 已修复 Regex 中间阶段无匹配仍继续下一段的问题；1051 修正 enabledCookieJar nullable 语义；1050 对齐 CSS HTML self-closing parser；1047–1049 修复 JS 原生 Map/List/JXNode 跨 JSONPath/XPath/CSS 的 payload 丢失。
 - CI 状态：Run #345（Actions ID `48975885014`）仍无 dispatcher 修复后的编译证据。此前 1055 提交意外触发 Stage 1 Run #445（`49053933174`）与 #451（`49053995665`），均在集成契约测试步骤失败；Android debug Run #5966（`49054101896`）在 contract unit tests 步骤失败，APK assemble 被跳过。它们不是获授权验证，也不证明 1055 通过。后续提交使用 `[skip ci]`。不得把第一阶段 Run #32 成功当作第二阶段验证。
 - 授权边界：不启动/取消 CI，不修改 workflow，不运行 Gradle/测试，不构建 APK，不使用服务器；原版 APK 与数据保持只读。文档/源码提交使用 `[skip ci]`。
 - 下一步：继续第二阶段固定上游 AnalyzeRule / AnalyzeUrl 的剩余确定性差异审计；不重复 1047–1053，未获授权不启动第一层验证或第二层八大类验收。
+
+## 2026-12-13 第二阶段 AnalyzeUrl POST body JSON/XML 识别边界（1056）
+
+**1056（POST body JSON/XML shape detection）：**
+- 固定上游 `String.isJson()` 只对 trim 后文本检查 `{...}` 或 `[...]` 的首尾字符，不尝试 JSON 解析；`String.isXml()` 检查 trim 后文本同时以 `<` 开头、`>` 结尾。
+- 本地 `LegadoUrlParameterEncoder.prepareRequest()` 此前使用 Gson 严格解析 JSON，且 XML 只检查 `trimStart().startsWith("<")`。因此 `{not-valid-json}` / `[not-valid-json]` 会被错误转为表单字段，`<query>unfinished` 会被错误当作 XML 原样发送；两者均偏离上游。
+- 现改为固定上游的首尾形状判断。新增 malformed JSON object/array、未闭合 XML 应表单编码、完整 XML 不编码的回归源码。
+- 生产提交：`83eb6f60954a786f81e6051a8fc82b03be6a65be`；测试提交：`a5bd660c3a282527727aab514208cb697ed3caf9`。
+- 修改文件已从 GitHub 回读；提交使用 `[skip ci]`。未运行 Gradle/测试/CI，回归源码尚未执行，不代表通过。
 
 ## 2026-12-13 第二阶段 AnalyzeUrl 内嵌模板与 AnalyzeRule 变量边界（1055）
 
