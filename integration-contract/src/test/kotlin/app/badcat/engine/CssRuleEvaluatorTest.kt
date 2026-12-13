@@ -477,6 +477,18 @@ class CssRuleEvaluatorTest {
     }
 
     @Test
+    fun collectionSourceRuleDoesNotUnicodeTrimIndexSuffixBeforeElementsSingle() {
+        val html = """<ul><li class="item">first</li><li class="item">second</li></ul>"""
+        val result = CssRuleEvaluator.evaluateElementNodesFromPayload(
+            html,
+            "li.item[1]\u00A0",
+        )
+        val selected = (result as? EngineResult.Success<List<org.jsoup.nodes.Element>>)
+            ?.value.orEmpty()
+        assertEquals(emptyList(), selected.map { it.text() })
+    }
+
+    @Test
     fun collectionAtChainPreservesElementsSingleMissingArgumentFailure() {
         // getElements recursively calls ElementsSingle for each @ stage.
         // A bare "text" legacy head reaches rules[1] in the pinned upstream

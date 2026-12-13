@@ -157,11 +157,13 @@ object CssRuleEvaluator {
         root: Element,
         expression: String,
     ): EngineResult<List<Element>> {
-        val rawRule = expression.trim()
+        // SourceRule.getElements preserves non-ASCII whitespace; the
+        // ElementsSingle stage later trims only ASCII characters <= ' '.
+        val rawRule = expression
         val explicitCss = rawRule.startsWith("@CSS:", ignoreCase = true)
         val forcedDefaultCss = rawRule.startsWith("@@")
         val rule = when {
-            explicitCss -> rawRule.substring(5).trim()
+            explicitCss -> rawRule.substring(5).trim { it <= ' ' }
             forcedDefaultCss -> rawRule.dropWhile { it == '@' || it < '!' }
             else -> normalizeLegacyRootMarker(rawRule)
         }
