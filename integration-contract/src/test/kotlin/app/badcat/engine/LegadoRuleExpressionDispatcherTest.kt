@@ -57,6 +57,20 @@ class LegadoRuleExpressionDispatcherTest {
     }
 
     @Test
+    fun explicitCssSourceRuleWithEmptyElementsRuleReturnsElementData() {
+        val document = SourceDocument(
+            url = "https://reader.example/search",
+            body = "<script>raw-data</script><p>Visible</p>",
+        )
+        assertEquals(
+            listOf("raw-data"),
+            assertIs<EngineResult.Success<List<String>>>(
+                LegadoRuleExpressionDispatcher.evaluateSourceRule(document, "@CSS:"),
+            ).value,
+        )
+    }
+
+    @Test
     fun normalizesLegacySingleAtCssRootMarkerBeforeDispatch() {
         val resolved = assertIs<EngineResult.Success<ResolvedLegadoRuleExpression>>(
             LegadoRuleExpressionDispatcher.resolve("@.w_txt li.4"),
