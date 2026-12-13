@@ -60,6 +60,46 @@ class SourceTocServiceTest {
     }
 
     @Test
+    fun tocAnalyzeUrlKeepsKeyAndPageNullWhileParserPageRemainsOneBased() = runBlocking {
+        var requestedUrl = ""
+        val client = object : SourceRequestClient {
+            override suspend fun execute(request: SourceHttpRequest): EngineResult<SourceHttpResponse> {
+                requestedUrl = request.url
+                return EngineResult.Success(
+                    SourceHttpResponse(
+                        200,
+                        request.url,
+                        body = """<ul class="chapters"><li><a href="/chapter/1">Chapter One</a></li></ul>""",
+                    ),
+                )
+            }
+        }
+        val evaluator = LegadoEmbeddedScriptEvaluator { script, key, page ->
+            when (script) {
+                "key === null" -> EngineResult.Success(key == null)
+                "page === null" -> EngineResult.Success(page == null)
+                else -> EngineResult.Success(false)
+            }
+        }
+        val source = BookSource(
+            id = "fixture",
+            name = "Fixture",
+            baseUrl = "https://reader.example/",
+            ruleTocJson = """{
+                "chapterList":"ul.chapters li",
+                "chapterName":"a@text",
+                "chapterUrl":"a@href"
+            }""",
+        )
+
+        val result = SourceTocService(SourceHttpGateway(client, evaluator))
+            .load(source, "https://reader.example/book/1", "/toc?key={{key}}&page={{page}}")
+
+        assertIs<EngineResult.Success<List<BookChapter>>>(result)
+        assertEquals("https://reader.example/toc?key=true&page=true", requestedUrl)
+    }
+
+    @Test
     fun redirectAliasesDoNotConsumeTheTocPageSafetyLimit() = runBlocking {
         val source = BookSource(
             id = "fixture",
