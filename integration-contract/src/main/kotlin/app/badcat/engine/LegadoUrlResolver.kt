@@ -128,7 +128,7 @@ object LegadoUrlResolver {
                     webJs = options?.string("webJs"),
                     baseUrl = resolvedBaseUrl,
                     loginHeaderCheckUrl = loginHeaderCheckUrl,
-                    loginHeaderBaseUrl = normalizedBaseUrl,
+                    loginHeaderBaseUrl = resolvedBaseUrl ?: normalizedBaseUrl,
                 ),
             )
         }.getOrElse { error ->
