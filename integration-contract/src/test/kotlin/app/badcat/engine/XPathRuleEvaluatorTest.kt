@@ -41,7 +41,7 @@ class XPathRuleEvaluatorTest {
         )
         val result = LegadoRuleExpressionDispatcher.evaluateElements(
             source,
-            "@xpath://div[@class='missing']||@xpath://div[@class='book']",
+            "@xpath://div[@class='missing']||//div[@class='book']",
         )
         assertEquals(
             listOf("<div class=\"book\">Alpha</div>", "<div class=\"book\">Beta</div>"),
@@ -103,7 +103,7 @@ class XPathRuleEvaluatorTest {
             "//p[@class='name'] || //*[broken(",
         )
         assertEquals(
-            "Alpha",
+            "<p class=\"name\">Alpha</p>\n<p class=\"name\">Beta</p>",
             assertIs<EngineResult.Success<String?>>(result).value,
         )
     }

@@ -71,7 +71,7 @@ class LegadoRegexElementEvaluatorTest {
         )
         val result = LegadoRuleExpressionDispatcher.evaluateElements(
             document,
-            "@regex:missing||@regex:<li>[\\s\\S]*?</li>",
+            "@regex:missing||<li>[\\s\\S]*?</li>",
         )
         assertEquals(
             listOf("<li>Fallback book</li>"),

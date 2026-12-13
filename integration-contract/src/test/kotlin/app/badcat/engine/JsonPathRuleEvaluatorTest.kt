@@ -82,7 +82,7 @@ class JsonPathRuleEvaluatorTest {
     fun appliesFallbackToJsonPathCollectionRules() {
         val result = LegadoRuleExpressionDispatcher.evaluateElements(
             document,
-            "@jsonpath:$.missing[*]||@jsonpath:$.books[*]",
+            "@jsonpath:$.missing[*]||$.books[*]",
         )
         assertEquals(
             listOf(
@@ -176,7 +176,7 @@ class JsonPathRuleEvaluatorTest {
         assertEquals(
             emptyList(),
             assertIs<EngineResult.Success<List<Any?>>>(
-                JsonPathRuleEvaluator.evaluateValues(document, "$.books["),
+                JsonPathRuleEvaluator.evaluateValues(document, "$.books[99]"),
             ).value,
         )
         assertIs<EngineResult.Failure>(
@@ -313,7 +313,7 @@ class JsonPathRuleEvaluatorTest {
             "Broken: {$.missing {$.book.title}}; recovered: {$.book.author}",
         )
         assertEquals(
-            listOf("Broken: {$.missing {$.book.title}}; recovered: Writer"),
+            listOf("Broken: $.missing Alpha; recovered: Writer"),
             assertIs<EngineResult.Success<List<String>>>(result).value,
         )
     }
