@@ -1053,8 +1053,16 @@ class LegadoInitialPayloadTest {
                     context,
                 )
 
+                val expected = if (rule == "@webjs:     ") {
+                    // Blank WebJS stages still enter the upstream callback.
+                    listOf("script")
+                } else if (withReplacement) {
+                    replaced
+                } else {
+                    original
+                }
                 assertEquals(
-                    if (withReplacement) replaced else original,
+                    expected,
                     assertIs<EngineResult.Success<List<String>?>>(result).value,
                     "NativeObject rule='$rule', replacement=$withReplacement",
                 )
