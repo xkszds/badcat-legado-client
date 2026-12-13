@@ -61,7 +61,7 @@ object LegadoEmbeddedRuleTemplate {
             override suspend fun getString(key: String): EngineResult<String?> =
                 scriptRuntime.getString(source, key)
 
-            override suspend fun putString(key: String?, value: String): EngineResult<Unit> =
+            override suspend fun putString(key: String, value: String): EngineResult<Unit> =
                 scriptRuntime.putString(source, key, value)
         }
         return resolve(template, key, page, result, evaluator, baseUrl, resolveJsonPathUrlTemplates)
@@ -157,7 +157,7 @@ object LegadoEmbeddedRuleTemplate {
 
             override suspend fun getString(key: String): EngineResult<String?> = evaluator.getString(key)
 
-            override suspend fun putString(key: String?, value: String): EngineResult<Unit> =
+            override suspend fun putString(key: String, value: String): EngineResult<Unit> =
                 evaluator.putString(key, value)
         }
         val urlTemplate = if (resolveJsonPathUrlTemplates) {
