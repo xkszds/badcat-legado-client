@@ -105,9 +105,10 @@ class RuleExpressionTokenizerTest {
         assertFailsWith<IllegalArgumentException> {
             RuleExpressionTokenizer.splitTopLevel("$.items[0 && $.other", "&&", codeMode = true)
         }
-        assertFailsWith<IllegalArgumentException> {
-            RuleExpressionTokenizer.splitTopLevel("$.items[0].name && $.other", "&&", codeMode = true)
-        }
+        assertEquals(
+            listOf("$.items[0].name", "$.other"),
+            RuleExpressionTokenizer.splitTopLevel("$.items[0].name && $.other", "&&", codeMode = true),
+        )
     }
 
     @Test
