@@ -16,6 +16,11 @@
 
 **作用：** 以固定 Legado 上游为基准，识别缺失语义、建立可复现测试、区分应用缺陷与站点/网络故障，并避免重复实现或误报通过。
 
+## 1121 — AnalyzeUrl parameter encoding and Regex SourceRule parity audit (static; validation pending)
+
+- `LegadoUrlParameterEncoder` compared with pinned `AnalyzeUrl.encodeParams`, `NetworkUtils.encodedQuery/encodedForm`, and `EncoderUtils.escape`: no new delta across safe characters, valid percent escapes, field splitting, charset/escape handling, empty segments, query/fragment order, and POST body-shape gates. Existing focused tests cover these boundaries.
+- `LegadoRegexElementEvaluator` compared with pinned `AnalyzeByRegex.getElement/getElements` and `AnalyzeRule.replaceRegex`: no new delta in intermediate-stage concatenation, scalar/collection result shapes, nullable captures, uncapped SourceRule execution, or replacement fallback. Existing focused tests cover these boundaries.
+- Exclusions recorded as `EX-URL-04` and `EX-REGEX-01`. Static review only; no Gradle/tests/CI/APK run.
 ## 1120 — HTTPS CONNECT fixture valid CRLF response (validation pending)
 
 - Corrected the 1119 fixture response literal to emit actual CRLF bytes (`\\r\\n`) for `200 Connection Established`; the test no longer sends literal backslash characters in the HTTP status line.
