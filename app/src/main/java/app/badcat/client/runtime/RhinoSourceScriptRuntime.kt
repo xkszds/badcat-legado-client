@@ -113,6 +113,33 @@ class RhinoSourceScriptRuntime(
         source: BookSource,
         script: String,
         bindings: Map<String, String>,
+    ): EngineResult<String> = evaluateInternal(source, script, bindings.mapValues { it.value })
+
+    override suspend fun evaluateAnalyzeUrl(
+        source: BookSource,
+        script: String,
+        key: String,
+        page: Int?,
+        result: String?,
+        baseUrl: String,
+    ): EngineResult<String> = evaluateInternal(
+        source,
+        script,
+        mapOf(
+            "key" to key,
+            "page" to page,
+            "result" to result,
+            "baseUrl" to baseUrl,
+            "sourceUrl" to source.id,
+            "sourceId" to source.id,
+            "sourceName" to source.name,
+        ),
+    )
+
+    private suspend fun evaluateInternal(
+        source: BookSource,
+        script: String,
+        bindings: Map<String, Any?>,
     ): EngineResult<String> = withContext(Dispatchers.IO) {
         onSourceEvaluationLockRequested(source.id)
         sourceLocks.computeIfAbsent(source.id) { Mutex() }.withLock {
@@ -121,10 +148,14 @@ class RhinoSourceScriptRuntime(
                 require(script.length <= MAX_SCRIPT_CHARS) { "Source JavaScript exceeds the size limit" }
                 require(bindings.size <= MAX_BINDINGS) { "Too many source JavaScript bindings" }
                 require(bindings.keys.all(BINDING_NAME::matches)) { "Invalid source JavaScript binding name" }
-                require(bindings.values.all { it.length <= MAX_BINDING_VALUE_CHARS }) {
+                require(bindings.values.all {
+                    it == null || it is String || it is Number || it is Boolean
+                }) { "Source JavaScript bindings must be primitive values" }
+                val bindingStrings = bindings.values.filterIsInstance<String>()
+                require(bindingStrings.all { it.length <= MAX_BINDING_VALUE_CHARS }) {
                     "Source JavaScript binding exceeds the size limit"
                 }
-                require(bindings.values.sumOf { it.length } <= MAX_TOTAL_BINDING_CHARS) {
+                require(bindingStrings.sumOf { it.length } <= MAX_TOTAL_BINDING_CHARS) {
                     "Source JavaScript bindings exceed the total size limit"
                 }
 
@@ -184,8 +215,8 @@ class RhinoSourceScriptRuntime(
                 // Common, low-risk Legado helpers are exposed through a narrow
                 // source-scoped bridge. This shadows Rhino's package namespace;
                 // untrusted rules still cannot reach java.lang or Android APIs.
-                var currentRuleContent = bindings["result"].orEmpty()
-                var currentRuleBaseUrl = bindings["baseUrl"]?.takeIf(String::isNotBlank) ?: source.baseUrl
+                var currentRuleContent = bindings["result"]?.toString().orEmpty()
+                var currentRuleBaseUrl = bindings["baseUrl"]?.toString()?.takeIf(String::isNotBlank) ?: source.baseUrl
                 val timedResult = try {
                     withTimeoutOrNull(timeoutMillis) {
                         if (sourceNestedJsLibHashes[source.id] != nestedSharedHash) {
