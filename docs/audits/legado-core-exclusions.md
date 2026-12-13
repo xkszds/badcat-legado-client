@@ -29,7 +29,7 @@ The following source changes and focused regression cases are now present, but n
 | ID | Scope | Current disposition |
 |---|---|---|
 | DEFER-DNS-01 | IPv4-mapped IPv6 dnsIp acceptance | Deliberately deferred by user; do not reopen without direction. |
-| VERIFY-HTTP-01 | Redirect Cookie header, authenticated HTTP proxy CONNECT, cancellation during decompression | Run #456 had failures on an older HEAD; current behavior is not declared passed. User has authorized first-layer recheck, but no current-HEAD run has started because this session has no workflow-dispatch action or local Gradle checkout. |
+| VERIFY-HTTP-01 | Redirect Cookie header, authenticated HTTP proxy CONNECT, cancellation during decompression | Current-main static recheck found no new source delta: the network interceptor saves cookies from each redirect response and reloads URL-domain cookies per exchange (`OkHttpSourceRequestClient`); HTTP proxy 407 authentication is bounded by `consecutiveProxyChallengeCount()` and `shouldRetryLegadoProxyAuthentication()`; response-body reads remain inside the cancellable call and close the decompressor/stream (`use`). Focused tests exist: `redirectResponseCookieIsSavedBeforeFollowingSameDomainRedirect`, `httpsConnectProxyRetries407WithBasicCredentials`, and `cancellationDuringTransparentGzipReadClosesDecompressorAndResponseBody`. **Still unverified**: no Gradle/test run on current HEAD; first-layer authorization exists, but this session has no workflow-dispatch action or local Gradle checkout. Historical Run #456 is not current-HEAD evidence. |
 
 
 ## Audited — no new delta found in current Phase 2 source review
