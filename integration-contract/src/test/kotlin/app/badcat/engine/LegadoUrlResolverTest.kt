@@ -819,7 +819,7 @@ class LegadoUrlResolverTest {
         )
         assertEquals(
             "https://reader.example/",
-            assertIs<EngineResult.Success<LegadoResolvedUrl>>(result).value.baseUrl,
+            assertIs<EngineResult.Success<LegadoResolvedUrl>>(result).value.loginHeaderBaseUrl,
         )
     }
 
