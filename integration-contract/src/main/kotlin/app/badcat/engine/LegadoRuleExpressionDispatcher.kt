@@ -519,7 +519,7 @@ object LegadoRuleExpressionDispatcher {
                         val directCss = prepared.expression.trim().startsWith("@CSS:", ignoreCase = true)
                         val expression = if (directCss) prepared.expression.trim().substringAfter(':').trim() else prepared.expression
                         var branchType: SelectorRuleType? = null
-                        val combined = RuleCombinationEvaluator.evaluateNestedResult(expression) { branch ->
+                        val combined = RuleCombinationEvaluator.evaluateNestedResult(expression, failOnOrBranchError = true) { branch ->
                             when (val resolved = resolveStaticSourceRuleLeaf(
                                 branch,
                                 prepared.mode,
@@ -649,7 +649,7 @@ object LegadoRuleExpressionDispatcher {
         if (!isStaticSourceRule(root)) {
             return unsupportedSourceRule("Dynamic XPath collection requires the full AnalyzeRule object pipeline")
         }
-        return RuleCombinationEvaluator.evaluateNestedResult(root.rule) { branch ->
+        return RuleCombinationEvaluator.evaluateNestedResult(root.rule, failOnOrBranchError = true) { branch ->
             when (val resolved = resolveStaticSourceRuleLeaf(branch, root.mode, contentIsJson)) {
                 is EngineResult.Failure -> resolved
                 is EngineResult.Success -> if (resolved.value.type == SelectorRuleType.XPATH) {
