@@ -284,6 +284,19 @@ class LegadoRuleExpressionDispatcherTest {
 
 
     @Test
+    fun collectionDispatcherPropagatesAnEarlierInvalidSelectorBranch() {
+        val document = SourceDocument(
+            url = "https://reader.example/",
+            body = """<div class="second">Beta</div>""",
+        )
+        val result = LegadoRuleExpressionDispatcher.evaluateElements(
+            document,
+            "@CSS: div:unsupported-pseudo || div.second",
+        )
+        assertIs<EngineResult.Failure>(result)
+    }
+
+    @Test
     fun usesFirstNonEmptyFallbackBranchAndInterleavesParallelCollections() {
         val document = SourceDocument(
             url = "https://reader.example/",
