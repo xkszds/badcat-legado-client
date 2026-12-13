@@ -109,7 +109,12 @@ class SourceHttpGateway(
                         // AnalyzeUrl updates baseUrl only after URL-option js has
                         // assigned its final URL; retain the prior base for non-HTTP results.
                         val updatedBaseUrl = LegadoAnalyzeUrlAddressResolver.getBaseUrl(url) ?: resolved.baseUrl
-                        resolved.copy(url = url, urlForScript = null, baseUrl = updatedBaseUrl)
+                        resolved.copy(
+                            url = url,
+                            urlForScript = null,
+                            baseUrl = updatedBaseUrl,
+                            loginHeaderBaseUrl = updatedBaseUrl ?: resolved.loginHeaderBaseUrl,
+                        )
                     }
                 }
             }
