@@ -5,6 +5,14 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 
 class XPathRuleEvaluatorTest {
+    private fun <T> assertSuccessWithFailureDetails(result: EngineResult<T>): EngineResult.Success<T> =
+        assertIs(
+            result,
+            (result as? EngineResult.Failure)?.let { "${it.code}: ${it.message}" }
+                ?: "Expected XPath evaluation to succeed",
+        )
+
+
 
     private val document = SourceDocument(
         url = "https://example.test/books",
@@ -45,7 +53,7 @@ class XPathRuleEvaluatorTest {
         )
         assertEquals(
             listOf("<div class=\"book\">Alpha</div>", "<div class=\"book\">Beta</div>"),
-            assertIs<EngineResult.Success<List<String>>>(result).value,
+            assertSuccessWithFailureDetails(result).value,
         )
     }
 
@@ -167,7 +175,7 @@ class XPathRuleEvaluatorTest {
             document,
             "count(//p[@class='name']) && boolean(//p[@class='name'])",
         )
-        val nodes = assertIs<EngineResult.Success<List<org.seimicrawler.xpath.JXNode>>>(result).value
+        val nodes = assertSuccessWithFailureDetails(result).value
         assertEquals(2, nodes.size)
         assertEquals(true, nodes[0].isNumber())
         assertEquals(true, nodes[1].isBoolean())
@@ -179,7 +187,7 @@ class XPathRuleEvaluatorTest {
             document,
             "@xpath:count(//p[@class='name']) && boolean(//p[@class='name'])",
         )
-        val nodes = assertIs<EngineResult.Success<List<org.seimicrawler.xpath.JXNode>>>(result).value
+        val nodes = assertSuccessWithFailureDetails(result).value
         assertEquals(2, nodes.size)
         assertEquals(true, nodes[0].isNumber())
         assertEquals(true, nodes[1].isBoolean())
@@ -227,7 +235,7 @@ class XPathRuleEvaluatorTest {
 
         payloads.forEach { payload ->
             val result = XPathRuleEvaluator.evaluateNodesFromPayload(payload, "//p/text()")
-            val values = assertIs<EngineResult.Success<List<org.seimicrawler.xpath.JXNode>>>(result).value
+            val values = assertSuccessWithFailureDetails(result).value
             assertEquals(listOf("One", "Two"), values.map { it.asString() })
         }
     }
@@ -242,7 +250,7 @@ class XPathRuleEvaluatorTest {
             .single()
 
         val result = XPathRuleEvaluator.evaluateNodesFromPayload(sectionNode, ".//p/text()")
-        val values = assertIs<EngineResult.Success<List<org.seimicrawler.xpath.JXNode>>>(result).value
+        val values = assertSuccessWithFailureDetails(result).value
 
         assertEquals(listOf("Native child"), values.map { it.asString() })
     }
@@ -258,7 +266,7 @@ class XPathRuleEvaluatorTest {
             payload,
             "//Catalog/Book/Title/text()",
         )
-        val values = assertIs<EngineResult.Success<List<org.seimicrawler.xpath.JXNode>>>(result).value
+        val values = assertSuccessWithFailureDetails(result).value
 
         assertEquals(listOf("Serialized XML"), values.map { it.asString() })
     }
