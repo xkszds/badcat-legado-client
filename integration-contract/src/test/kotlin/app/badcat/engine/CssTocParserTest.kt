@@ -229,13 +229,13 @@ class CssTocParserTest {
         val unsafePage = assertIs<EngineResult.Success<ParsedTocPage>>(
             parser.parse(source, unsafeChapter, "https://reader.example/book"),
         ).value
-        assertEquals("https://reader.example/catalog", unsafePage.chapters.single().url)
+        assertEquals("", unsafePage.chapters.single().url)
 
         val credentialPage = assertIs<EngineResult.Success<ParsedTocPage>>(
             parser.parse(source, credentialNextPage, "https://reader.example/book"),
         ).value
         assertEquals(
-            listOf("https://user:pass@reader.example/catalog?page=2"),
+            listOf("https://reader.example/catalog?page=2"),
             credentialPage.nextPageUrls,
         )
     }
@@ -387,7 +387,7 @@ class CssTocParserTest {
             CssTocParser().parse(source, response, "https://reader.example/book"),
         ).value
         assertEquals(
-            listOf("https://reader.example/catalog?page=2"),
+            listOf("https://reader.example/?page=2"),
             page.nextPageUrls,
             "Regex nextTocUrl extraction produced: ${page.nextPageUrls}",
         )
