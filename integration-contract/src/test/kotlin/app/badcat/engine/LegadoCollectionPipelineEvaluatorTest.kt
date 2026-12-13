@@ -638,7 +638,7 @@ class LegadoCollectionPipelineEvaluatorTest {
         }
         val result = LegadoCollectionPipelineEvaluator.evaluate(
             SourceDocument("https://example.test/books", "<main/>"),
-            """@put:{"z":"@js:readA","a":"seed"}<js>null</js>""",
+            """@put:{"z":"@js:readA","a":"seed"}""",
             context,
         )
 
