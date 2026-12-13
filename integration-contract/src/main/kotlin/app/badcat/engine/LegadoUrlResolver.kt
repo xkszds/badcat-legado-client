@@ -111,12 +111,6 @@ object LegadoUrlResolver {
             val webView = isWebViewEnabled(options?.get("webView"))
             val js = options?.string("js")
             val bodyJs = options?.string("bodyJs")
-            if (type == null && (options?.string("webJs")?.isNotBlank() == true || webView)) {
-                throw UnsupportedOperationException(
-                    "URL options webJs and webView require the Legado WebView runtime",
-                )
-            }
-
             EngineResult.Success(
                 LegadoResolvedUrl(
                     url = absolute,
@@ -134,6 +128,8 @@ object LegadoUrlResolver {
                     serverId = serverId,
                     type = type,
                     dnsIp = dnsIp,
+                    webView = webView,
+                    webJs = options?.string("webJs"),
                     baseUrl = resolvedBaseUrl,
                     loginHeaderCheckUrl = loginHeaderCheckUrl,
                 ),
@@ -473,6 +469,10 @@ data class LegadoResolvedUrl(
     val type: String? = null,
     /** AnalyzeUrl dnsIp/resolveIp override, scoped to this URL's host. */
     val dnsIp: String? = null,
+    /** UrlOption.useWebView() truthiness, preserved for the host execution layer. */
+    val webView: Boolean = false,
+    /** UrlOption webJs source, retained without evaluating it in the resolver. */
+    val webJs: String? = null,
     /** AnalyzeUrl's current baseUrl after resolving the initial URL, before option js runs. */
     val baseUrl: String? = null,
     /** Original mUrl used by BaseSource.isLoginHeaderSite before URL-option js rewrites it. */
