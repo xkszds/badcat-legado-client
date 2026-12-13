@@ -87,6 +87,50 @@ class SourceHttpGatewayTest {
     }
 
     @Test
+    fun disablingWebViewRunsGetAndPostThroughHttpAndKeepsOnlyBodyJsStage() = kotlinx.coroutines.runBlocking {
+        val scripts = mutableListOf<String>()
+        val evaluator = object : LegadoEmbeddedScriptEvaluator {
+            override suspend fun evaluate(script: String, key: String, page: Int): EngineResult<Any?> =
+                EngineResult.Success("unused")
+
+            override suspend fun evaluateWithContext(
+                script: String,
+                key: String,
+                page: Int,
+                result: String,
+                baseUrl: String,
+            ): EngineResult<Any?> {
+                scripts += script
+                return EngineResult.Success("body:$result")
+            }
+        }
+
+        val getClient = RecordingClient()
+        val getResponse = SourceHttpGateway(getClient, evaluator).execute(
+            source(),
+            """/search, {"webView":true,"webJs":"web-only","bodyJs":"body-only"}""",
+            useWebView = false,
+        )
+        assertIs<EngineResult.Success<SourceHttpResponse>>(getResponse)
+        assertEquals("GET", requireNotNull(getClient.captured).method)
+        assertEquals("body:<html>ok</html>", assertIs<EngineResult.Success<SourceHttpResponse>>(getResponse).value.body)
+
+        val postClient = RecordingClient()
+        val postResponse = SourceHttpGateway(postClient, evaluator).execute(
+            source(),
+            """/search, {"method":"POST","body":"q=cat","headers":{"X-Option":"yes"},"webView":true,"webJs":"web-only","bodyJs":"body-only"}""",
+            useWebView = false,
+        )
+        assertIs<EngineResult.Success<SourceHttpResponse>>(postResponse)
+        val post = requireNotNull(postClient.captured)
+        assertEquals("POST", post.method)
+        assertEquals("q=cat", post.body)
+        assertEquals("yes", post.headers["X-Option"])
+        assertEquals("body:<html>ok</html>", assertIs<EngineResult.Success<SourceHttpResponse>>(postResponse).value.body)
+        assertEquals(listOf("body-only", "body-only"), scripts)
+    }
+
+    @Test
     fun webViewRequestFailsClosedBeforeOrdinaryGatewayTransport() = kotlinx.coroutines.runBlocking {
         val client = RecordingClient()
         val result = SourceHttpGateway(client).execute(

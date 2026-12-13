@@ -29,6 +29,7 @@ class SourceHttpGateway(
         key: String = "",
         skipRateLimit: Boolean = false,
         isTest: Boolean = false,
+        useWebView: Boolean = true,
     ): EngineResult<SourceHttpResponse> {
         if (!source.enabled) {
             return EngineResult.Failure(
@@ -117,7 +118,7 @@ class SourceHttpGateway(
                 }
             }
         }
-        val request = when (val result = SourceRequestFactory.create(source, resolved)) {
+        val request = when (val result = SourceRequestFactory.create(source, resolved, useWebView)) {
             is EngineResult.Success -> result.value
             is EngineResult.Failure -> {
                 // Some request-construction failures occur inside the pinned

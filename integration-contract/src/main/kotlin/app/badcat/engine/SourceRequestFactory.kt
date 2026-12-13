@@ -32,6 +32,7 @@ object SourceRequestFactory {
     fun create(
         source: BookSource,
         resolved: LegadoResolvedUrl,
+        useWebView: Boolean = true,
     ): EngineResult<SourceHttpRequest> = createRequest(
         source = source,
         // The resolver keeps a URI-safe encoded URL plus the same absolute URL
@@ -49,7 +50,7 @@ object SourceRequestFactory {
         serverId = resolved.serverId,
         type = resolved.type,
         dnsIp = resolved.dnsIp,
-        webView = resolved.webView,
+        webView = resolved.webView && useWebView,
         loginHeaderCheckUrl = resolved.loginHeaderCheckUrl ?: resolved.url,
         baseUrlForLoginCheck = resolved.loginHeaderBaseUrl,
     )

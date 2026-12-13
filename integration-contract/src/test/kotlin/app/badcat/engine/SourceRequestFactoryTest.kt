@@ -298,6 +298,24 @@ class SourceRequestFactoryTest {
     }
 
     @Test
+    fun disablingWebViewUsesOrdinaryTransportForTextButDefaultStillFailsClosed() {
+        val resolved = LegadoResolvedUrl(
+            url = "https://reader.example/search",
+            webView = true,
+            webJs = "document.title = 'fixture'",
+        )
+        val ordinaryHttp = assertIs<EngineResult.Success<SourceHttpRequest>>(
+            SourceRequestFactory.create(source(), resolved, useWebView = false),
+        ).value
+        val defaultWebView = SourceRequestFactory.create(source(), resolved)
+
+        assertEquals("https://reader.example/search", ordinaryHttp.url)
+        assertEquals(null, ordinaryHttp.type)
+        val failure = assertIs<EngineResult.Failure>(defaultWebView)
+        assertEquals(EngineErrorCode.UNSUPPORTED_RULE, failure.code)
+    }
+
+    @Test
     fun webViewTextRequestsFailClosedButTypeResponsesBypassTheWebViewBranch() {
         val unsupportedText = SourceRequestFactory.create(
             source(),
