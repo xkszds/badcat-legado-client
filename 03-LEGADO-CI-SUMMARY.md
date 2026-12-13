@@ -18,6 +18,10 @@
 - 本轮没有运行 Gradle/单元测试、没有手动 dispatch/cancel CI、没有修改 workflow、没有构建 APK、没有使用服务器；原版 APK 和原版数据保持只读。后续文档/源码提交使用 `[skip ci]`。
 - 1053 的 SourceRule Regex 已按上游移除本地输入/表达式/阶段/匹配/捕获组/输出/时间上限；这恢复了上游可执行范围，也带来灾难性回溯、CPU 长时间占用和大结果集内存耗尽风险。通用非 SourceRule helper 与净化 URL matcher 仍保留独立限制。
 
+## 最新登记（1067）
+
+- **1067（JSONPath 内嵌规则未闭合恢复）：** 上游 `RuleAnalyzer.innerRule("{$.")` 在当前 marker 不平衡时跳过 marker 并继续扫描。本地生产 `JsonPathRuleEvaluator.interpolateEmbeddedRules()` 原先直接 `break`；现仅推进 `cursor` 到 marker 后继续，已成功替换的前缀/`startX`/尾部拼接不变。新增三组回归源码覆盖未闭合 marker 后恢复一个或多个有效 marker，以及此前已有成功替换的情形。生产提交 `12f43be3`；测试提交 `ac834760`。未运行 Gradle/测试/CI；第二阶段差异审计未完成，第一层授权暂不使用。
+
 ## 最新登记（1066）
 
 - **1066（JSONPath 内嵌规则平衡扫描）：** 固定上游 `RuleAnalyzer.chompCodeBalanced('{', '}')` 同时追踪 `[]` 与外层 `{}` 深度；方括号内不计花括号，引号内忽略分隔符，反斜杠在引号内外都跳过下一字符。本地扫描器此前缺少方括号深度，且只在引号内跳过转义。现按上游顺序修正并新增 regex 转义 `]`、引号内 `}`、相邻内嵌规则回归源码。生产提交 `e6799a69`；测试提交 `c16b6344`、fixture 修正 `8d6ec4f2`。未运行 Gradle/测试/CI，不代表验证通过。
