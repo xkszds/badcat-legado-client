@@ -67,6 +67,7 @@ object LegadoRuleExpressionDispatcher {
             return unsupportedSourceRule("Dynamic variables, scripts and replacement suffixes require the full AnalyzeRule runtime")
         }
         val (outerCss, selectorRule) = splitOuterExplicitCss(root.rule)
+        if (outerCss && selectorRule.isBlank()) return EngineResult.Success(emptyList())
         return evaluateCombined(
             selectorRule,
             allowLeadingColonRegex = false,
@@ -265,23 +266,27 @@ object LegadoRuleExpressionDispatcher {
                     LegadoRuleMode.REGEX -> EngineResult.Success(prepared.expression)
                     LegadoRuleMode.DEFAULT, LegadoRuleMode.XPATH, LegadoRuleMode.JSON -> {
                         val (outerCss, selectorRule) = splitOuterExplicitCss(prepared.expression)
-                        when (val selected = evaluateCombined(
-                            selectorRule,
-                            allowLeadingColonRegex = false,
-                            codeMode = prepared.mode == LegadoRuleMode.JSON,
-                        ) { branch ->
-                            evaluateStaticSourceRuleScalarBranch(
-                                document.copy(body = current?.toString().orEmpty()),
-                                branch,
-                                prepared.mode,
-                                contentIsJson,
-                                allowInnerCssPrefix = false,
-                                forceCss = outerCss,
-                                payload = current,
-                            )
-                        }) {
-                            is EngineResult.Failure -> selected
-                            is EngineResult.Success -> EngineResult.Success(selected.value)
+                        if (outerCss && selectorRule.isBlank()) {
+                            EngineResult.Success(emptyList<String>())
+                        } else {
+                            when (val selected = evaluateCombined(
+                                selectorRule,
+                                allowLeadingColonRegex = false,
+                                codeMode = prepared.mode == LegadoRuleMode.JSON,
+                            ) { branch ->
+                                evaluateStaticSourceRuleScalarBranch(
+                                    document.copy(body = current?.toString().orEmpty()),
+                                    branch,
+                                    prepared.mode,
+                                    contentIsJson,
+                                    allowInnerCssPrefix = false,
+                                    forceCss = outerCss,
+                                    payload = current,
+                                )
+                            }) {
+                                is EngineResult.Failure -> selected
+                                is EngineResult.Success -> EngineResult.Success(selected.value)
+                            }
                         }
                     }
                 }
