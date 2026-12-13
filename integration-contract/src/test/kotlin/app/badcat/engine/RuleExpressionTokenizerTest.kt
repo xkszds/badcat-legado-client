@@ -96,6 +96,21 @@ class RuleExpressionTokenizerTest {
     }
 
     @Test
+    fun onlyBalancesSelectorGroupsWhenASeparatorFollowsThem() {
+        assertEquals(
+            listOf("""a[data-label="unfinished"""),
+            RuleExpressionTokenizer.splitTopLevel("""a[data-label="unfinished""", "&&"),
+        )
+        assertEquals(
+            listOf("a", "b[unfinished"),
+            RuleExpressionTokenizer.splitTopLevel("a && b[unfinished", "&&"),
+        )
+        assertFailsWith<IllegalArgumentException> {
+            RuleExpressionTokenizer.splitTopLevel("a[unfinished && b", "&&")
+        }
+    }
+
+    @Test
     fun rejectsMalformedGroupsAndUnknownDelimiter() {
         assertFailsWith<IllegalArgumentException> {
             RuleExpressionTokenizer.splitTopLevel("a[foo && b", "&&")
