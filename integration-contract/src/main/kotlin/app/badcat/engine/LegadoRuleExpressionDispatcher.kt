@@ -1104,7 +1104,7 @@ object LegadoRuleExpressionDispatcher {
             return EngineResult.Success(
                 ResolvedLegadoRuleExpression(
                     SelectorRuleType.CSS,
-                    if (body.isEmpty()) raw else body,
+                    body,
                 ),
             )
         }
