@@ -20,15 +20,15 @@
 
 ## 最新登记（1117）
 
-Run #459 XPath scalar failures were partly invalid test assumptions: pinned JsoupXpath 2.5.3 does not register `boolean()` or `string()`. The three native scalar assertions now use supported XPath expressions (`1=1` and `'Alpha'`) that preserve Boolean/String result types. No production change and no test/CI run. The separate `xpath://` element-collection failure and HTTP proxy CONNECT remain open.
+Run #459 XPath scalar failures were partly invalid test assumptions: pinned JsoupXpath 2.5.3 does not register `boolean()` or `string()`. The three native scalar assertions now use supported XPath expressions (`1=1` and `'Alpha'`) that preserve Boolean/String result types. No production change and no test/CI run. The fourth old XPath failure came from repeating `@xpath:` on the second `||` branch; current main already corrects this to a raw XPath branch. All four historical XPath failures are explained as test-contract mismatches; current-main validation is pending. HTTP proxy CONNECT remains open.
 
 ## 最新登记（1116）
 
-Gzip cancellation repair: the active OkHttp `Response` is now retained during body consumption and explicitly closed by the coroutine cancellation handler in addition to `Call.cancel()`. The existing decompression-cancellation regression remains the focused check. No Gradle/tests/CI run has verified this source change; Stage 1 remains incomplete. Proxy CONNECT and XPath collection failures remain open.
+Gzip cancellation repair: the active OkHttp `Response` is now retained during body consumption and explicitly closed by the coroutine cancellation handler in addition to `Call.cancel()`. The existing decompression-cancellation regression remains the focused check. No Gradle/tests/CI run has verified this source change; Stage 1 remains incomplete. Proxy CONNECT remains open; the four historical XPath test failures are explained as test-contract mismatches, but current-main validation is pending.
 
 ## 最新登记（1115）
 
-Run #459 (Actions ID `49134636492`) ran against older source HEAD `409481a2c14f3b67c0e888236f74a56bf6f2a5a4` and failed 58 of 1145 integration-contract tests. Follow-up pinned-upstream triage corrected CSS malformed-selector handling, explicit CSS marker dispatch, BookInfo JSON init scalar extraction, and several test expectations whose old assertions contradicted upstream behavior. Four XPath native-collection failures now include failure-message diagnostics; authenticated HTTP proxy CONNECT and gzip cancellation failures remain open. No Stage 1 run has validated current main; no Gradle/CI/APK run or workflow change was performed in 1115.
+Run #459 (Actions ID `49134636492`) ran against older source HEAD `409481a2c14f3b67c0e888236f74a56bf6f2a5a4` and failed 58 of 1145 integration-contract tests. Follow-up pinned-upstream triage corrected CSS malformed-selector handling, explicit CSS marker dispatch, BookInfo JSON init scalar extraction, and several test expectations whose old assertions contradicted upstream behavior. Four XPath native-collection failures have been traced to invalid test expressions (unsupported `boolean()` / `string()` and repeated `@xpath:` mode prefix); current main corrects the test inputs. Authenticated HTTP proxy CONNECT and gzip cancellation failures remain open. No Stage 1 run has validated current main; no Gradle/CI/APK run or workflow change was performed in 1115.
 
 ## 最新登记（1114）
 

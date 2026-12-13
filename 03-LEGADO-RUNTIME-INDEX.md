@@ -19,18 +19,18 @@
 ## 1117 — Correct unsupported XPath scalar test functions (validation pending)
 
 - Run #459's XPath scalar failures were traced to test expressions using `boolean()` and `string()`, neither of which is registered by the pinned JsoupXpath 2.5.3 `Scanner`. The tests now use supported native Boolean (`1=1`) and String (`'Alpha'`) expressions; no production XPath code changed.
-- `extractsXPathElementsForBookAndChapterCollections` still has an unresolved `xpath://` parser diagnostic. No current-main Gradle/test/CI run; first-layer validation remains incomplete.
+- The fourth old failure used a repeated `@xpath:` mode prefix on the second `||` branch; current main now uses the raw XPath branch, matching the pinned outer-mode dispatch. All four historical failures are explained as test-contract mismatches; current-main Gradle/test/CI validation is still pending.
 
 ## 1116 — Close active response during cancellable decompression read (validation pending)
 
 - `awaitResponseWithRetry` now retains the active `Response` while consuming its body. Cancellation cancels the OkHttp `Call` and explicitly closes the active response, with a second active-state check covering the race where cancellation occurs as `onResponse` begins.
-- Reuses the existing `cancellationDuringTransparentGzipReadClosesDecompressorAndResponseBody` regression. This is a source-only repair; no Gradle/test/CI run has verified it. The authenticated HTTP proxy CONNECT failure and four XPath collection failures remain open.
+- Reuses the existing `cancellationDuringTransparentGzipReadClosesDecompressorAndResponseBody` regression. This is a source-only repair; no Gradle/test/CI run has verified it. The authenticated HTTP proxy CONNECT failure remains open. The four historical XPath failures are explained as test-contract mismatches; current-main tests remain unverified.
 
 ## 1115 — Run #459 Stage 1 failure triage (validation pending)
 
 - Run #459 remains evidence for the older source HEAD `409481a2c14f3b67c0e888236f74a56bf6f2a5a4` (1145 contract tests, 58 failures); no Stage 1 run has validated current main.
 - Compared failing areas with the pinned Legado source. Corrected malformed CSS selector error handling, preserved the outer explicit CSS marker until selector dispatch, fixed the empty forced-CSS marker and BookInfo JSON init scalar extraction. Updated test expectations only where pinned upstream behavior was confirmed: selector-branch whitespace, outer SourceRule mode/prefix handling, Regex mode persistence, collection getElements behavior without makeUp/replacement, and synthetic type/hex response metadata.
-- Four XPath native-collection failures remain unresolved; regression assertions now expose the EngineResult.Failure message on the next authorized Stage 1 run. Authenticated HTTP proxy CONNECT and transparent-gzip cancellation failures also remain open; source review matches the pinned upstream shape but Run #459 failed the focused tests, so static review is not sufficient.
+- The four XPath native-collection failures were traced to invalid test assumptions: three used unsupported `boolean()` / `string()` functions and one repeated the outer `@xpath:` mode prefix inside an OR branch; current main has corrected these test expressions. Authenticated HTTP proxy CONNECT and transparent-gzip cancellation failures also remain open; source review matches the pinned upstream shape but Run #459 failed the focused tests, so static review is not sufficient.
 - No Gradle/tests/CI/APK run on current main; no workflow changes or server use. First-layer validation remains incomplete.
 
 ## 历史记录
