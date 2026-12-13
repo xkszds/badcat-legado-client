@@ -137,12 +137,12 @@ class SourceHttpGateway(
                 return result
             }
         }
-        // Pinned AnalyzeUrl.getStrResponseAwait returns type/binary responses
-        // before entering the ordinary text request limiter. Base64 data URIs also
-        // return before HTTP transport; only normal text HTTP requests are admitted.
-        if (resolved.type == null &&
-            !request.url.startsWith("data:", ignoreCase = true) &&
-            !skipRateLimit
+        // Pinned AnalyzeUrl type responses bypass getStrResponseAwait's text
+        // limiter, but HTTP bytes are fetched through getResponseAwait(), which
+        // always acquires the source limiter (even when skipRateLimit=true).
+        // Base64 data URIs return before getResponseAwait and remain unthrottled.
+        if (!request.url.startsWith("data:", ignoreCase = true) &&
+            (resolved.type != null || !skipRateLimit)
         ) {
             requestRateLimiter.acquire(source.id, source.concurrentRate)
         }
