@@ -32,6 +32,9 @@ object LegadoRuleExpressionDispatcher {
             return unsupportedSourceRule("Multi-segment SourceRule requires the complete AnalyzeRule runtime")
         }
         val parsed = segments.single()
+        if (!isStaticSourceRule(parsed)) {
+            return unsupportedSourceRule("Dynamic variables, scripts and replacement suffixes require the full AnalyzeRule runtime")
+        }
         val combined = try {
             RuleExpressionTokenizer.splitByFirstTopLevelOperator(parsed.rule)
         } catch (error: Exception) {

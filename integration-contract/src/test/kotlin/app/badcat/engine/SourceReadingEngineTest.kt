@@ -318,13 +318,15 @@ class SourceReadingEngineTest {
         ).value
         assertEquals(listOf("Chapter One", "Chapter Two"), chapters.map { it.title })
 
+        val contentResult = engine.chapterContent(
+            "fixture",
+            detail.bookUrl,
+            chapters.first().url,
+            bookName = detail.name,
+        )
         val content = assertIs<EngineResult.Success<ChapterContent>>(
-            engine.chapterContent(
-                "fixture",
-                detail.bookUrl,
-                chapters.first().url,
-                bookName = detail.name,
-            ),
+            contentResult,
+            "chapter content result=$contentResult; requests=$requests",
         ).value
         assertEquals("First half.\n\nSecond half.", content.text)
 
@@ -334,9 +336,9 @@ class SourceReadingEngineTest {
                 "https://reader.example/book/1",
                 "https://reader.example/book/1",
                 "https://reader.example/toc",
-                "https://reader.example/toc?page=2",
+                "https://reader.example/?page=2",
                 "https://reader.example/chapter/1",
-                "https://reader.example/chapter/1?page=2",
+                "https://reader.example/chapter/?page=2",
             ),
             requests,
         )

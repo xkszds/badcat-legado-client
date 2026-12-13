@@ -1129,6 +1129,7 @@ class LegadoInitialPayloadTest {
 
                 val expected = when {
                     rule == "@Json:" -> emptyList()
+                    rule == "{{empty-rule}}" -> listOf("script")
                     withReplacement -> replaced
                     else -> original
                 }

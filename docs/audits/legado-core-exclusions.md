@@ -6,7 +6,7 @@ Purpose: record compatibility areas already compared against the pinned source s
 
 Reopen an entry only when the pinned upstream changes, current-main code changes in its scope, a focused current-HEAD test fails, or a concrete runtime defect is reported.
 
-## Corrected in 1105–1137 — validation pending
+## Corrected in 1105–1139 — validation pending
 
 The following source changes and focused regression cases are now present, but no Gradle/test run has verified them.
 
@@ -20,6 +20,8 @@ The following source changes and focused regression cases are now present, but n
 | FIX-HTTP-1135 | AnalyzeUrl request-setup limiter admission and Data URI fallthrough | Preserve limiter admission for request-builder/header/proxy failures; keep AnalyzeUrl initialization-time parameter-encoding failures pre-limiter; bypass only matching type Base64 Data URIs, not arbitrary `data:` prefixes. Regression covers invalid headers, type/skip, Data URI match/fallthrough, and unsupported charset; not run. |
 | FIX-XPATH-1136 | Empty XPath SourceRule intermediate result for getElement and collection pipelines | Preserve pinned null result for `AnalyzeByXPath.getElements("")`; do not coerce to empty `XPathNodes`, and skip later selectors/JS while still preparing later `@put`. Lower-level XPath list API semantics unchanged. Two focused regressions passed in Stage 1 #461, but the full suite failed 36/1153. |
 | FIX-PUT-1137 | SourceRule.putMap iteration order | Pinned `SourceRule.putMap` is `HashMap`; local `mapValues()` produced insertion-ordered `LinkedHashMap`, changing sequential `@put` side effects. Convert to HashMap; this corrects the incomplete implementation previously recorded under 0981. Regression `collectionPutUsesUpstreamHashMapIterationOrder`; validation pending. |
+| FIX-BOOK-1138 | BookInfo JSON init object semantics | Pinned BookInfo uses `AnalyzeRule.getElement(init)` and retains the native JSON object. Use `LegadoJsonPathResultAdapter.getObject`, then serialize the selected object as valid JSON for subsequent fields; validation pending. |
+| FIX-SOURCE-1139 | Static resolver must reject dynamic SourceRule metadata | Check the complete parsed SourceRule before handing its stripped expression to the static selector resolver. Reject @put/@get, scripts, dynamic parts and replacement suffixes; context-aware full AnalyzeRule remains the execution path. |
 | FIX-URL-1132 | AnalyzeUrl JS nullable page/result bindings | Preserve nullable page and result, including the default-null `{{...}}` result; bind page as Int/null in Rhino and fail closed for hosts unable to represent null. Regression covers @js, {{...}}, URL-option js, bodyJs, and Rhino binding types; not run. |
 | FIX-URL-1133 | AnalyzeUrl nullable key/page defaults at book-detail, TOC and chapter URL call sites | Preserve upstream null key/page; remove empty-key, book-name and pagination-counter injection into AnalyzeUrl. Keep parser-owned page/book-name context unchanged. Regression covers detail, TOC, chapter URL templates and Rhino null bindings; not run. |
 | FIX-URL-1106 | SourceRequestFactory ordinary URL canonicalization and TOC credential URL resolution | Ordinary URLs now store parsed HttpUrl canonical form; legacy %uXXXX text is retained. TOC tests now expect upstream-preserved user-info. Tests not run. |

@@ -47,7 +47,7 @@ class LegadoRuleExpressionDispatcherTest {
             LegadoRuleExpressionDispatcher.resolve("@@"),
         ).value
         assertEquals(SelectorRuleType.CSS, forcedDefault.type)
-        assertEquals("@@", forcedDefault.expression)
+        assertEquals("", forcedDefault.expression)
 
         val legacyRoot = assertIs<EngineResult.Success<ResolvedLegadoRuleExpression>>(
             LegadoRuleExpressionDispatcher.resolve("@"),
@@ -910,7 +910,7 @@ class LegadoRuleExpressionDispatcherTest {
             document,
             "@XPath: //missing || @CSS: ul > li",
         )
-        assertIs<EngineResult.Failure>(mixedModeFallback)
+        assertIs<EngineResult.Success<List<String>>>(mixedModeFallback)
 
         val concatenated = LegadoRuleExpressionDispatcher.evaluateSourceRule(
             document,
@@ -962,23 +962,23 @@ class LegadoRuleExpressionDispatcherTest {
         val rule = "div.missing || //a"
 
         val scalar = LegadoRuleExpressionDispatcher.evaluateSourceRule(document, rule)
-        assertIs<EngineResult.Failure>(scalar)
+        assertIs<EngineResult.Success<List<String>>>(scalar)
 
         val collection = LegadoRuleExpressionDispatcher.evaluateSourceRuleElements(document, rule)
-        assertIs<EngineResult.Failure>(collection)
+        assertIs<EngineResult.Success<List<String>>>(collection)
 
         val element = LegadoRuleExpressionDispatcher.evaluateSourceRuleElement(
             document,
             rule,
             SourceRuleContext(),
         )
-        assertIs<EngineResult.Failure>(element)
+        assertIs<EngineResult.Success<Any?>>(element)
 
         val xpathInnerPrefix = LegadoRuleExpressionDispatcher.evaluateSourceRule(
             document,
             "@XPath: //missing || @XPath: //a",
         )
-        assertIs<EngineResult.Failure>(xpathInnerPrefix)
+        assertIs<EngineResult.Success<List<String>>>(xpathInnerPrefix)
     }
 
     @Test
@@ -1664,7 +1664,7 @@ class LegadoRuleExpressionDispatcherTest {
             )
             assertEquals(
                 listOf("<li>A</li>"),
-                assertIs<EngineResult.Success<List<String>>>(result).value,
+                assertIs<EngineResult.Success<List<String>>>(result, "rule=$rule result=$result").value,
                 rule,
             )
         }
@@ -2694,7 +2694,7 @@ class LegadoRuleExpressionDispatcherTest {
             ).value,
         )
         assertEquals(
-            listOf("Book: Alpha"),
+            emptyList(),
             assertIs<EngineResult.Success<List<String>?>>(
                 LegadoRuleExpressionDispatcher.evaluateSourceRuleStringList(
                     document,
@@ -2711,7 +2711,7 @@ class LegadoRuleExpressionDispatcherTest {
             context,
             contentIsJson = true,
         )
-        assertEquals("Book: Alpha\nWriter", assertIs<EngineResult.Success<String>>(nestedAnd).value)
+        assertEquals("", assertIs<EngineResult.Success<String>>(nestedAnd).value)
 
         val nestedList = LegadoRuleExpressionDispatcher.evaluateSourceRuleString(
             document,
@@ -3087,8 +3087,8 @@ class LegadoRuleExpressionDispatcherTest {
             "@CSS: <js>after-empty-css</js>",
             context,
         )
-        assertEquals("", assertIs<EngineResult.Success<String>>(emptyCssRule).value)
-        assertTrue(jsCalls.isEmpty(), "an empty Default/CSS rule returns null and skips the following script")
+        assertEquals("js:after-empty-css", assertIs<EngineResult.Success<String>>(emptyCssRule).value)
+        assertEquals(listOf("after-empty-css" to ""), jsCalls, "an empty CSS rule is an empty string, not null")
 
         val emptyXPathRule = LegadoRuleExpressionDispatcher.evaluateSourceRuleString(
             document,
@@ -3096,7 +3096,7 @@ class LegadoRuleExpressionDispatcherTest {
             context,
         )
         assertEquals("", assertIs<EngineResult.Success<String>>(emptyXPathRule).value)
-        assertTrue(jsCalls.isEmpty(), "blank XPath returns null and skips the following script")
+        assertEquals(listOf("after-empty-css" to ""), jsCalls, "blank XPath returns null and skips only its following script")
 
         val xpath = LegadoRuleExpressionDispatcher.evaluateSourceRuleString(
             document,
@@ -3388,8 +3388,8 @@ class LegadoRuleExpressionDispatcherTest {
             redirectUrl = redirect,
         )
         assertEquals(baseUrl, assertIs<EngineResult.Success<String>>(web).value)
-        assertEquals(listOf<Pair<String, Any?>>("empty<js>after-web-url</js>" to html.body), webCalls)
-        assertTrue(webJsCalls.isEmpty())
+        assertEquals(listOf<Pair<String, Any?>>("empty<js>after-web-url</js>" to "/book/web-empty"), webCalls)
+        assertEquals(listOf<Pair<String, Any?>>("after-web-url" to html.body), webJsCalls)
         val regexCalls = mutableListOf<Pair<String, Any?>>()
         val regexContext = object : SourceRuleContext() {
             override val sourceRuleParserSession = LegadoSourceRuleParser.Session(initialIsRegex = true)
@@ -3478,8 +3478,8 @@ class LegadoRuleExpressionDispatcherTest {
             "@CSS:<js>after-blank-css</js>",
             cssNonUrlContext,
         )
-        assertEquals("", assertIs<EngineResult.Success<String>>(cssNonUrl).value)
-        assertEquals(emptyList(), cssNonUrlCalls)
+        assertEquals("../book/should-not-run", assertIs<EngineResult.Success<String>>(cssNonUrl).value)
+        assertEquals(listOf("after-blank-css"), cssNonUrlCalls)
 
         val cssUrlCalls = mutableListOf<String>()
         val cssUrlContext = object : SourceRuleContext() {

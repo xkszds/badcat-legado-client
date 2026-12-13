@@ -86,7 +86,7 @@ class SelectorLegadoRuleRuntimeTest {
 
         val fallback = runtime.evaluate(
             SourceRuleStage.SEARCH,
-            """{"bookList":"div.missing||div.second"}""",
+            """{"bookList":"div.missing@text||div.second@text"}""",
             source,
             document,
         )
@@ -97,7 +97,7 @@ class SelectorLegadoRuleRuntimeTest {
 
         val union = runtime.evaluate(
             SourceRuleStage.SEARCH,
-            """{"bookList":"div.first&&div.second"}""",
+            """{"bookList":"div.first@text&&div.second@text"}""",
             source,
             document,
         )
@@ -118,7 +118,7 @@ class SelectorLegadoRuleRuntimeTest {
 
         val failedFallback = runtime.evaluate(
             SourceRuleStage.SEARCH,
-            """{"bookList":"div:unsupported-pseudo||div.second"}""",
+            """{"bookList":"div[unfinished||div.second@text"}""",
             source,
             document,
         )
@@ -137,7 +137,7 @@ class SelectorLegadoRuleRuntimeTest {
 
         val union = runtime.evaluate(
             SourceRuleStage.SEARCH,
-            """{"bookList":"div:unsupported-pseudo&&div.second"}""",
+            """{"bookList":"div[unfinished&&div.second@text"}""",
             source,
             document,
         )

@@ -56,11 +56,14 @@ class CssBookInfoParser {
                     }
                 } else {
                     val path = normalizeJsonRule(withoutPut)
-                    when (val result = JsonPathRuleEvaluator.evaluate(document, path)) {
+                    val selected = when (val result = LegadoJsonPathResultAdapter.getObject(document.body, path)) {
                         is EngineResult.Failure -> return result
-                        is EngineResult.Success -> result.value.firstOrNull()
+                        is EngineResult.Success -> result.value
                             ?: return EngineResult.Failure(EngineErrorCode.NOT_FOUND, "Book-info init rule returned no data")
                     }
+                    // AnalyzeRule.getElement(init) returns the native JSON object.
+                    // Keep it valid JSON when the string-backed SourceDocument is rebuilt.
+                    if (selected is String) selected else com.google.gson.Gson().toJson(selected)
                 }
                 currentResult = initialized
                 document = SourceDocument(response.finalUrl, currentResult, "application/json")

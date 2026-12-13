@@ -1,14 +1,22 @@
 # 第三类 Legado Runtime 总索引
 
+## 1139 — Reject dynamic SourceRule in static resolver
+
+- `resolveSourceRule()` previously passed only the already-stripped rule expression to the static leaf resolver, losing `putValues`, dynamic parts and replacement-suffix metadata. It could therefore accept `@put`, `@get`, embedded JS and replacement rules while silently misrouting them as static selectors. Check `isStaticSourceRule(parsed)` before resolving. The full context-aware AnalyzeRule path remains responsible for dynamic execution.
+
+## 1138 — Preserve native JSON object for BookInfo init
+
+- Pinned `BookInfo` initialization calls `AnalyzeRule.getElement(init)`, which returns the selected JSON object. The local `CssBookInfoParser` called the string-list evaluator instead, losing object semantics before subsequent field rules and `@put`. Use the JSON object adapter and serialize the selected object as valid JSON for the string-backed document.
+
 ## 1137 — Restore SourceRule.putMap HashMap iteration semantics
 
 - Pinned `AnalyzeRule.SourceRule.putMap` is `HashMap<String, String>`. Local `parsePutValues()` used `mapValues()`, which materializes insertion-ordered `LinkedHashMap` and changes observable `@put` evaluation order. Convert the parsed entries to `HashMap` before storing.
-- Repaired 0981's earlier audit claim: the intended behavior was documented, but the current parser still retained JSON insertion order. Added regression remains in `collectionPutUsesUpstreamHashMapIterationOrder`; run #461 exposed it. Also corrected tests whose expected values contradicted pinned upstream null key/page defaults, search page=1, Java URL query-only resolution, user-info preservation and Android Base64 decoder padding. Validation pending.
+- Repaired 0981's earlier audit claim: the intended behavior was documented, but the current parser still retained JSON insertion order. Convert parsed entries to HashMap. The original test fixture placed `@js:` inside the `@put` JSON value, causing SourceRule segmentation before map evaluation; it is now rewritten to record nested-rule visitation order directly. Run #462 still had 25/1153 failures; validation pending. Also corrected tests whose expected values contradicted pinned upstream null key/page defaults, search page=1, Java URL query-only resolution, user-info preservation and Android Base64 decoder padding. 
 
 ## 1136 — Preserve null for empty XPath SourceRule stages
 
 - Pinned `AnalyzeByXPath.getElements("")` returns null. The local `getElement` dispatcher now returns null for an empty XPath SourceRule; collection execution preserves a null intermediate and skips subsequent selector/JS stages while still preparing each later stage and applying `@put` first. Lower-level XPath node queries and `getStringList` empty-list semantics remain unchanged.
-- Added focused `getElement` and collection regressions. Stage 1 Run #460 (`49171144918`) and Android debug #5967 (`49171144908`) both reached `:integration-contract:compileTestKotlin` but failed on two unrelated test compilation errors already present in parent `25a1d454`; neither executed tests. Those blockers are corrected in the follow-up commit; 1136 regressions remain unverified pending a rerun.
+- Added focused `getElement` and collection regressions. Both 1136 regressions passed in Stage 1 Run #461; the full 1153-test suite still had 36 failures. Run #462 repeated the suite after the compile fix and had 25 failures; 1137–1139 follow-up validation is pending.
 
 > 本文件只负责第三类范围、当前状态和任务入口。历史 CI 的用途与简要范围见 [03-LEGADO-CI-SUMMARY.md](03-LEGADO-CI-SUMMARY.md)；不再维护逐条 CI 历史分册。
 

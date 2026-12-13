@@ -10,13 +10,21 @@
 
 ## 当前状态
 
-- 第三类登记至 **1137**；当前为六阶段第 2 阶段 AnalyzeRule / AnalyzeUrl。
+- 第三类登记至 **1139**
 - 第一阶段已由专用 Stage 1 Run #32 attempt 2 正式验收：Actions ID `48662230003`；集成契约 524/524、Room JVM 15/15、Android Room Instrumentation 65/65，均 0 failures/errors/skipped。
-- 第二阶段静态差异审计与当前已知测试夹具修订登记至 1137；当前 HEAD `40f8a78f` 的 Stage 1 Run #461（`49171691651`）与 Android debug #5968（`49171691661`）均执行 1153 项测试，36 项失败；1136 两项空 XPath 回归通过。1137 修正 SourceRule.putMap HashMap 迭代语义，并更正若干已确认与固定上游不符的测试预期；其余失败仍需逐项审查。Run #459（Actions ID `49134636492`）已结束，`:integration-contract:test` 为 1145 项中 58 项失败；Kotlin 编译通过，后续 Rhino artifact、Room KSP、完整 App JVM 单测与 Android instrumentation 均 skipped。测试报告 artifact ID `16684743009` 已上传。失败项需按 pinned upstream 分类，不能仅放宽测试预期。专用 workflow 覆盖 integration-contract tests、固定 Rhino artifact 校验、完整 `:app:testDebugUnitTest`（含 App 内 Rhino host 回归）、Room instrumentation 编译与 API 35 Room instrumentation；不等于独立完整 Rhino 模块测试。父 HEAD `aaab8fa3d71569fc24c73a8e309c249ea8839c01` 的 Run #457（`49132848327`）与 #458（`49132855120`）均在 integration-contract Kotlin 编译失败，原因是 CSS 返回类型不一致及 `scalarString(JsonElement)` 重复声明；后续步骤 skipped。1114 已修复源码并补充 Boolean 字符串化回归。修复后的 Run #459 已在 `:integration-contract:test` 阶段失败（1145 项中 58 项失败）；后续步骤 skipped，artifact ID `16684743009` 已上传。`android-build` 会构建 APK/执行 live-source probes，超出当前授权，不得替代 Stage 1。
+- 第二阶段静态差异审计与当前已知测试夹具修订登记至 1139；当前 HEAD `f6f3c0ae` 的 Stage 1 Run #462（`49172699288`）与 Android debug #5969（`49172699219`）均执行 1153 项测试，25 项失败；1136 两项空 XPath 回归通过。1137 HashMap 代码已落地、测试夹具重写；1138 JSON init 与 1139 static resolver guard 已修复，待 Run #463 验证。
 - 1055 的非预期自动工作流结果：Stage 1 Run #445（Actions ID `49053933174`）与 #451（`49053995665`）均在 integration contract tests 步骤失败；Android debug Run #5966（`49054101896`）在 contract unit tests 步骤失败，APK assemble 被跳过。均不是获授权验证，不能视为通过；没有手动启动/取消。后续提交必须使用 `[skip ci]`。
 - **未验证的编译风险：** Run #345（Actions ID `48975885014`）曾因 dispatcher 重复声明失败；7aa3201 清理重复 helper，3fd67f2 修正 DEFAULT/XPATH/JSON 分支代码块边界，但没有后续编译证据。
 - 1115 在 Run #459 的旧基线上完成失败分类、部分源码修正和测试预期更正；没有在当前 main 运行 Gradle/单元测试、没有 dispatch/cancel CI、没有修改 workflow、没有构建 APK、没有使用服务器。提交使用 `[skip ci]`；原版 APK 和原版数据保持只读。
 - 1053 的 SourceRule Regex 已按上游移除本地输入/表达式/阶段/匹配/捕获组/输出/时间上限；这恢复了上游可执行范围，也带来灾难性回溯、CPU 长时间占用和大结果集内存耗尽风险。通用非 SourceRule helper 与净化 URL matcher 仍保留独立限制。
+
+## 最新登记（1139）
+
+`resolveSourceRule()` now checks the complete parsed SourceRule before static resolution, rejecting @put/@get, embedded JS and replacement suffixes instead of silently discarding dynamic metadata. The full context-aware AnalyzeRule path owns dynamic execution. Validation pending.
+
+## 最新登记（1138）
+
+BookInfo `init` is `AnalyzeRule.getElement`, not `getStringList`; preserve the native JSON object and serialize it as valid JSON for subsequent fields and @put. Validation pending.
 
 ## 最新登记（1137）
 

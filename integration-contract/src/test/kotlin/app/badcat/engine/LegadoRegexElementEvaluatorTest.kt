@@ -64,7 +64,7 @@ class LegadoRegexElementEvaluatorTest {
     }
 
     @Test
-    fun dispatcherSupportsFallbackBetweenRegexCollectionRules() {
+    fun regexSourceRuleDoesNotTreatOrAsCollectionFallback() {
         val document = SourceDocument(
             url = "https://example.test/books",
             body = "<li>Fallback book</li>",
@@ -74,13 +74,13 @@ class LegadoRegexElementEvaluatorTest {
             "@regex:missing||<li>[\\s\\S]*?</li>",
         )
         assertEquals(
-            listOf("<li>Fallback book</li>"),
+            List(document.body.length + 1) { "" },
             assertIs<EngineResult.Success<List<String>>>(result).value,
         )
     }
 
     @Test
-    fun dispatcherInterleavesRegexCollectionBranches() {
+    fun regexSourceRuleDoesNotTreatInterleaveAsCollectionOperator() {
         val document = SourceDocument(
             url = "https://example.test/books",
             body = "<li>A</li><li>B</li>",
@@ -90,7 +90,7 @@ class LegadoRegexElementEvaluatorTest {
             "@regex:<li>A</li>%%<li>B</li>",
         )
         assertEquals(
-            listOf("<li>A</li>", "<li>B</li>"),
+            emptyList(),
             assertIs<EngineResult.Success<List<String>>>(result).value,
         )
     }

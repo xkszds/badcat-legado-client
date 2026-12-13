@@ -651,27 +651,24 @@ class LegadoCollectionPipelineEvaluatorTest {
 
     @Test
     fun collectionPutUsesUpstreamHashMapIterationOrder() {
+        val nestedRuleEvaluations = mutableListOf<String>()
         val context = object : TestContext() {
             override fun evaluateNestedRule(rule: String, content: Any?): EngineResult<String> {
-                nestedRuleInputs += content
-                return when (rule) {
-                    "seed" -> EngineResult.Success("seed")
-                    "@js:readA" -> EngineResult.Success(variables["a"].orEmpty())
-                    else -> EngineResult.Success("nested:$rule")
-                }
+                nestedRuleEvaluations += rule
+                return EngineResult.Success("nested:$rule")
             }
         }
         val result = LegadoCollectionPipelineEvaluator.evaluate(
             SourceDocument("https://example.test/books", "<main/>"),
-            """@put:{"z":"@js:readA","a":"seed"}""",
+            """@put:{"z":"z-rule","a":"a-rule"}""",
             context,
         )
 
         assertEquals(emptyList(), assertIs<EngineResult.Success<List<Any>>>(result).value)
-        // Upstream SourceRule.putMap is a java.util.HashMap, not insertion-ordered.
-        // "a" is visited before "z" for this two-key fixture, so z sees the value.
-        assertEquals("seed", context.variables["a"])
-        assertEquals("seed", context.variables["z"])
+        // Pinned SourceRule.putMap is HashMap, not JSON insertion order.
+        assertEquals(listOf("a-rule", "z-rule"), nestedRuleEvaluations)
+        assertEquals("nested:a-rule", context.variables["a"])
+        assertEquals("nested:z-rule", context.variables["z"])
     }
 
     @Test

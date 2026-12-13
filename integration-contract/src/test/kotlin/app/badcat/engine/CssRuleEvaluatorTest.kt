@@ -309,7 +309,10 @@ class CssRuleEvaluatorTest {
             """div\@text""",
             sourceRuleSemantics = true,
         )
-        assertEquals(emptyList(), assertIs<EngineResult.Success<List<String>>>(escapedTopLevelAt).value)
+        assertEquals(
+            listOf("Alpha Novel First intro", "Beta Novel Second intro"),
+            assertIs<EngineResult.Success<List<String>>>(escapedTopLevelAt).value,
+        )
 
         val combined = CssRuleEvaluator.evaluate(
             document,

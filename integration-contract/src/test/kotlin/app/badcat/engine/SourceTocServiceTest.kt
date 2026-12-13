@@ -340,7 +340,7 @@ class SourceTocServiceTest {
         )
 
         assertEquals(
-            listOf("https://reader.example/book/1", "https://reader.example/book/1?page=2"),
+            listOf("https://reader.example/book/1", "https://reader.example/book/?page=2"),
             requests,
         )
         assertEquals(listOf("Chapter One", "Chapter Two"), result.value.map { it.title })

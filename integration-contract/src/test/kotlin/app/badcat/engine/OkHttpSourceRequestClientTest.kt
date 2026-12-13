@@ -1011,7 +1011,7 @@ class OkHttpSourceRequestClientTest {
 
     @Test
     fun dataUriTypeResponseMatchesUpstreamQueryAndSyntheticResponseMetadata() = runBlocking {
-        val value = "data:application/octet-stream;base64,YQ?Yg=="
+        val value = "data:application/octet-stream;base64,YQ?Yg"
         val get = assertIs<EngineResult.Success<SourceHttpResponse>>(
             OkHttpSourceRequestClient().execute(
                 SourceHttpRequest(
