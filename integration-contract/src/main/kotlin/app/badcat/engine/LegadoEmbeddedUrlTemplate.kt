@@ -63,7 +63,7 @@ object LegadoEmbeddedUrlTemplate {
         page: Int = 1,
         analyzeUrlMode: Boolean = false,
     ): EngineResult<String> {
-        if (template.length > MAX_TEMPLATE_CHARS) {
+        if (!analyzeUrlMode && template.length > MAX_TEMPLATE_CHARS) {
             return EngineResult.Failure(
                 EngineErrorCode.INVALID_SOURCE,
                 "Embedded URL template exceeds the safe size limit",
@@ -79,11 +79,11 @@ object LegadoEmbeddedUrlTemplate {
             val start = template.indexOf("{{", searchFrom)
             if (start < 0) break
             val expressionStart = start + 2
-            val end = findExpressionEnd(template, expressionStart)
+            val end = if (analyzeUrlMode) template.indexOf("}}", expressionStart) else findExpressionEnd(template, expressionStart)
             if (end < 0) break
             expressionCount++
             val expression = template.substring(expressionStart, end)
-            if (expressionCount > MAX_EXPRESSIONS || expression.length > MAX_SCRIPT_CHARS) {
+            if (!analyzeUrlMode && (expressionCount > MAX_EXPRESSIONS || expression.length > MAX_SCRIPT_CHARS)) {
                 return EngineResult.Failure(
                     EngineErrorCode.INVALID_SOURCE,
                     "Embedded URL template exceeds the safe expression limits",
@@ -120,7 +120,7 @@ object LegadoEmbeddedUrlTemplate {
             }
 
             val literalLength = start - startX
-            if (output.length + literalLength + replacement.length > MAX_OUTPUT_CHARS) {
+            if (!analyzeUrlMode && output.length + literalLength + replacement.length > MAX_OUTPUT_CHARS) {
                 return EngineResult.Failure(
                     EngineErrorCode.INVALID_SOURCE,
                     "Expanded URL template exceeds the safe output limit",
@@ -135,7 +135,7 @@ object LegadoEmbeddedUrlTemplate {
         return if (startX == 0) {
             EngineResult.Success(template)
         } else {
-            if (output.length + template.length - startX > MAX_OUTPUT_CHARS) {
+            if (!analyzeUrlMode && output.length + template.length - startX > MAX_OUTPUT_CHARS) {
                 EngineResult.Failure(
                     EngineErrorCode.INVALID_SOURCE,
                     "Expanded URL template exceeds the safe output limit",
