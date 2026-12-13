@@ -20,7 +20,7 @@
 - 唯一开发分支：`main`。
 - main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取；不在长期清单里硬编码 SHA，避免清单提交后立刻过期。
 - 固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。不得静默升级。
-- 第三类最新登记：1112；登记范围 0601–1112，共 512 条，剩余 0 条。
+- 第三类最新登记：1113；登记范围 0601–1113，共 513 条，剩余 0 条。
 - 最近意外触发的验证状态（2026-12-13）：Stage 1 Run #445（Actions ID `49053933174`）与 Run #451（`49053995665`）均在集成契约测试步骤失败，后续 Rhino/Room 步骤被跳过；Android debug Run #5966（`49054101896`）在 contract unit tests 步骤失败，APK assemble 步骤被跳过。均由此前未加 `[skip ci]` 的 1055 提交触发，不是用户授权的验证；没有手动启动或取消。Run #445/#451 与 #5966 的失败均不能作为 1055 修复通过的证据。后续提交必须带 `[skip ci]`。
 - Run #456 的 45 项失败报告来自旧 HEAD 7cd507d51a844c8ba639468e355a0155e42e0b81；1105 审计开始时的 main 88eccda0bc318307b3df6f98efaefc4e62e5d50f 已领先 330 个提交。该报告是历史审计线索，不代表当前 HEAD 的测试结果；1105 修复 CSS root/header/type；1106 修复 URL canonicalization 并纠正 TOC credential URL 测试预期。其他旧失败需在第一层获准验证时以当前 HEAD 重新判定。
 - 当前源码恢复状态（2026-12-13）：Run #345 曾暴露 `LegadoRuleExpressionDispatcher.kt` 重复 helper/分支边界编译问题；提交 7aa3201 清理重复声明，3fd67f2 修正 DEFAULT/XPATH/JSON 分支代码块边界。均为 source-only 修复，尚无后续编译验证，不能称编译通过。
