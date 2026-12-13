@@ -101,7 +101,10 @@ object LegadoUrlResolver {
             val redirects = options?.get("followRedirects")?.let(::booleanOption)
             // Legado UrlOption.retry defaults to zero; sources must explicitly opt in to retries.
             val retry = options?.get("retry")
-                ?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isNumber }
+                ?.takeIf {
+                    it.isJsonPrimitive &&
+                        (it.asJsonPrimitive.isNumber || it.asJsonPrimitive.isString)
+                }
                 ?.let(::retryCount) ?: 0
             val charset = options?.string("charset")
             // origin/serverID are AnalyzeUrl metadata consumed by higher-level
