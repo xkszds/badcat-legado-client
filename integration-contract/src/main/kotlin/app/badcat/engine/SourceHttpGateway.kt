@@ -53,7 +53,7 @@ class SourceHttpGateway(
                 is EngineResult.Failure -> return result
             }
         }
-        if (expandedRuleUrl.contains("{{")) {
+        if (expandedRuleUrl.contains("{{") && expandedRuleUrl.contains("}}")) {
             val templateEvaluator = evaluator ?: return EngineResult.Failure(
                 EngineErrorCode.UNSUPPORTED_RULE,
                 "This URL uses embedded Legado rules but no bounded script evaluator is configured",
