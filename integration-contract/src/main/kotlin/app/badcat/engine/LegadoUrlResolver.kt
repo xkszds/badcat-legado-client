@@ -172,7 +172,8 @@ object LegadoUrlResolver {
         // UrlOption.serverID and webViewDelayTime are Long? fields. Gson rejects
         // the entire options object when either has an incompatible JSON type.
         if (!hasValidLongOptionFields(objectValue) ||
-            !hasValidIntOptionFields(objectValue)
+            !hasValidIntOptionFields(objectValue) ||
+            !hasValidAnyOptionFields(objectValue)
         ) return null
 
         // JsonObject collapses duplicate keys. Replay fields in source order:
@@ -225,6 +226,16 @@ object LegadoUrlResolver {
         value.isJsonObject || value.isJsonArray -> value.toString()
         else -> throw IllegalArgumentException("URL option string value must not be null")
     }
+    // UrlOption Any? fields use the pinned GSON LONG_OR_DOUBLE Object adapter.
+    // Reject non-finite numeric tokens before later option-specific coercion.
+    private fun hasValidAnyOptionFields(options: JsonObject): Boolean =
+        listOf("headers", "body", "webView", "timeout", "followRedirects").all { name ->
+            val value = options.get(name)
+            value == null || value.isJsonNull ||
+                (name == "headers" && value.isJsonPrimitive && value.asJsonPrimitive.isString) ||
+                runCatching { gsonAnyValue(value) }.isSuccess
+        }
+
     // Gson's Integer adapter delegates to JsonReader.nextInt(): quoted numeric
     // strings and integral decimal/exponent forms are accepted, while fractional
     // and out-of-range values reject the whole UrlOption object.
@@ -362,7 +373,12 @@ object LegadoUrlResolver {
             val primitive = value.asJsonPrimitive
             when {
                 primitive.isBoolean -> primitive.asBoolean
-                primitive.isNumber -> primitive.asString.toLongOrNull() ?: primitive.asString.toDouble()
+                primitive.isNumber -> {
+                    val raw = primitive.asString
+                    raw.toLongOrNull() ?: raw.toDouble().also {
+                        require(it.isFinite()) { "URL option Any number must be finite" }
+                    }
+                }
                 else -> primitive.asString
             }
         }

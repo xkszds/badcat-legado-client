@@ -230,6 +230,25 @@ class LegadoUrlResolverTest {
     }
 
     @Test
+    fun nonFiniteNumbersInUrlOptionAnyFieldsInvalidateTheWholeOptionsObject() {
+        val invalidOptions = listOf(
+            """{"method":"POST","timeout":1e309}""",
+            """{"method":"POST","followRedirects":1e309}""",
+            """{"method":"POST","webView":1e309}""",
+            """{"method":"POST","body":{"value":1e309}}""",
+            """{"method":"POST","headers":{"X-Value":1e309}}""",
+        )
+        invalidOptions.forEach { options ->
+            val resolved = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
+                LegadoUrlResolver.resolve("https://example.com/", "/search, $options"),
+            ).value
+            assertEquals("GET", resolved.method, options)
+            assertEquals(null, resolved.timeoutMillis, options)
+            assertEquals(emptyMap(), resolved.headers, options)
+        }
+    }
+
+    @Test
     fun longOptionFieldsMatchPinnedGsonNextLongCoercion() {
         val overflowBoundary = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
             LegadoUrlResolver.resolve(
