@@ -5,6 +5,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 
 class RuleExpressionTokenizerTest {
+    // Authorized test-only Stage 1 validation trigger; no APK build is requested.
 
     @Test
     fun splitsOnlyTopLevelOperators() {
