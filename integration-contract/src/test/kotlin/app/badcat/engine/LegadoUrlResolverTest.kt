@@ -372,12 +372,13 @@ class LegadoUrlResolverTest {
     }
 
     @Test
-    fun rejectsInvalidServerIdStringMetadata() {
+    fun ignoresInvalidUrlOptionObjectWhenGsonCannotDeserializeIt() {
         val result = LegadoUrlResolver.resolve(
             "https://example.com/",
             """search, {"serverID":"not-a-number"}""",
         )
-        assertEquals(EngineErrorCode.INVALID_SOURCE, assertIs<EngineResult.Failure>(result).code)
+        val resolved = assertIs<EngineResult.Success<LegadoResolvedUrl>>(result).value
+        assertEquals(null, resolved.serverId)
     }
 
     @Test
@@ -426,7 +427,7 @@ class LegadoUrlResolverTest {
     }
 
     @Test
-    fun blankOrNullUnsupportedOptionsAreTreatedAsAbsentButConfiguredValuesFailClosed() {
+    fun blankAndConfiguredDnsTypeAndWebJsOptionsArePreservedLikeUpstream() {
         val absent = listOf(
             """{"dnsIp":null}""",
             """{"dnsIp":""}""",
