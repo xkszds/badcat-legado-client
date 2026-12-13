@@ -939,4 +939,22 @@ class CssRuleEvaluatorTest {
         )
     }
 
+    @Test
+    fun scalarCssDoesNotRecursivelySplitMixedCombinationOperators() {
+        val result = CssRuleEvaluator.evaluate(
+            document,
+            ".missing@text && span %% p@text",
+        )
+        assertIs<EngineResult.Failure>(result)
+    }
+
+    @Test
+    fun collectionCssDoesNotRecursivelySplitMixedCombinationOperators() {
+        val result = CssRuleEvaluator.evaluateElementNodes(
+            document,
+            ".missing && span %% p",
+        )
+        assertIs<EngineResult.Failure>(result)
+    }
+
 }
