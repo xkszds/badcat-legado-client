@@ -20,12 +20,12 @@ The following source changes and focused regression cases are now present, but n
 | FIX-TOC-1107 | TOC chapter URL credential preservation and error wording | Credential-bearing chapter URLs now have regression coverage; stale credential-free error message removed. Tests not run. |
 | FIX-URL-1108 | WebUrlResolver non-HTTP scheme URL canonicalization | Removed non-upstream generic URL() shortcut; file URLs now canonicalize through URL(base, relativePath). Regression source updated, not run. |
 
-## Deferred / awaiting authorized current-HEAD validation
+## Deferred / authorized current-HEAD validation pending execution
 
 | ID | Scope | Current disposition |
 |---|---|---|
 | DEFER-DNS-01 | IPv4-mapped IPv6 dnsIp acceptance | Deliberately deferred by user; do not reopen without direction. |
-| VERIFY-HTTP-01 | Redirect Cookie header, authenticated HTTP proxy CONNECT, cancellation during decompression | Run #456 had failures on an older HEAD; current behavior is not declared passed. Recheck only in authorized first-layer validation. |
+| VERIFY-HTTP-01 | Redirect Cookie header, authenticated HTTP proxy CONNECT, cancellation during decompression | Run #456 had failures on an older HEAD; current behavior is not declared passed. User has authorized first-layer recheck, but no current-HEAD run has started because this session has no workflow-dispatch action or local Gradle checkout. |
 
 
 ## Audited — no new delta found in current Phase 2 source review

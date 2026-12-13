@@ -191,4 +191,9 @@
 - **验证边界：** 本次只读 main、历史提交 diff 与当前接口/实现；没有改产品代码、运行 Gradle/测试/CI、构建 APK 或使用服务器。0973 与 4.27.484 的相关新增测试目前都不能据此认定通过。
 
 ## 唯一下一步
-**继续第二阶段剩余 AnalyzeRule / AnalyzeUrl 上游差异审计。** 1053 已对齐 SourceRule Regex 提取与替换的无资源上限行为；1052 修复多段 Regex 无匹配短路；1051 修复 CookieJar nullable 语义；1047–1050 对齐 JS 原生 payload 与 CSS HTML 解析行为。新增测试源码均未执行；Run #345 的 dispatcher source-only 修复仍无编译验证。下一步只实现确认的上游差异，不重复 1047–1084；不启动/取消 CI、不运行测试、不构建 APK，除非用户另行授权。原版 APK 与数据继续只读。
+**执行第一层专用 Stage 1 test-only 验证（用户已授权，当前待启动）。** 1105–1108 的 CSS、Source header、type metadata、TOC URL 与 URL canonicalization 差异已修复并完成静态复核；其余已排除区域按 `docs/audits/legado-core-exclusions.md` 记录保持，不重复审计。DNS IPv4-mapped IPv6 继续按用户此前决定暂缓。
+
+- `.github/workflows/legado-stage1-tests.yml` 提供专用 test-only workflow_dispatch，覆盖 integration-contract tests、固定 Rhino artifact 校验、Room JVM contract 与 Android Room instrumentation；不覆盖完整 app unit suite 与独立完整 Rhino host tests。
+- `.github/workflows/android-build.yml` 虽覆盖完整 app unit suite 与 bounded Rhino host tests，但同时执行 APK assemble 和 live-source probes，超出当前授权；不得用它替代第一层专用验证。
+- 当前 GitHub connector 仅提供 Actions 读取能力，没有 workflow_dispatch 操作；当前会话也没有本地 Gradle checkout。因此本会话无法启动第一层验证。未运行 Gradle/测试/CI，不能宣称第一层通过或第二阶段正式验收完成。待专用 workflow 有可用启动路径后，以当前 HEAD 执行并检查失败项；第一层整体通过前不得进入八大类完整验收。
+- 原版 APK 与原版数据继续只读；不修改 workflow、不构建/分发 APK、不取消其他 CI。

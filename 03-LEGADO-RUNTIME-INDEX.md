@@ -201,8 +201,10 @@
 - **1018（WebJS getStringList Gson decode）：** `GSON.fromJsonArray<String>` coerces number/boolean primitives, rejects null items and complex items; non-array/malformed/decode failure falls back to raw string. Local null item now triggers raw fallback instead of emitting a `"null"` URL. Final URL list keeps toString→redirect-relative absolute→empty filter→first-seen dedup. Added1 dispatcher test; 96项，未执行。
 - **1017（scalar URL replacement/unescape order）：** Nested `getString` defaults `isUrl=false, unescape=true`; outer SourceRule replacement runs after mode evaluation, then outer final HTML4 unescape, then blank→baseUrl fallback or redirect-relative URL resolution. Current preparer/dispatcher/URL adapter match; added1 ordering regression; dispatcher95 tests,未执行。
 
-## 下一步（第二阶段 AnalyzeRule / AnalyzeUrl）
-1053 已修正 SourceRule Regex 的本地资源上限；1052 修复多段无匹配短路；1051 修正 CookieJar nullable 语义；1050 对齐 CSS HTML parser。3fd67f2 dispatcher 分支修复仍无编译验证。继续审计第二阶段剩余 SourceRule/AnalyzeUrl 差异，不重复 1047–1053；不得手动 dispatch/cancel CI。
+## 下一步（第一层专用验证）
+1105–1108 的 CSS root/suffix、Source header strictness、type synthetic response metadata、TOC credential URL 与 WebUrlResolver scheme canonicalization 差异已修复并完成静态复核；其余已排除区域按 `docs/audits/legado-core-exclusions.md` 记录保持，不重复审计。DNS IPv4-mapped IPv6 继续按用户此前决定暂缓。
+
+用户已授权第一层专用 Stage 1 test-only 验证，但当前 GitHub connector 没有 workflow_dispatch 操作，且当前会话无本地 Gradle checkout，因此尚未启动/执行。该 workflow 覆盖 integration-contract、固定 Rhino artifact、Room JVM contract 与 Room instrumentation，但不覆盖完整 app unit suite 和独立完整 Rhino host tests；android-build workflow 会构建 APK 并执行 live-source probes，超出当前授权，不得启动。当前 HEAD 未有第一层验证证据；不得宣称第一层通过，也不得进入八大类完整验收。
 
 ## 第三类范围与作用
 
