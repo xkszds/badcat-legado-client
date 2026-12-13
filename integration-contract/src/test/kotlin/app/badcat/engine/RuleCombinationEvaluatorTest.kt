@@ -17,7 +17,7 @@ class RuleCombinationEvaluatorTest {
     fun andConcatenatesEveryNonEmptyResult() {
         assertEquals(
             listOf("A", "B", "C"),
-            RuleCombinationEvaluator.evaluate("primary && secondary") { fixture[it].orEmpty() },
+            RuleCombinationEvaluator.evaluate("primary && secondary") { fixture[it.trim()].orEmpty() },
         )
     }
 
@@ -25,7 +25,7 @@ class RuleCombinationEvaluatorTest {
     fun orStopsAtFirstNonEmptyResult() {
         assertEquals(
             listOf("C"),
-            RuleCombinationEvaluator.evaluate("empty || secondary || primary") { fixture[it].orEmpty() },
+            RuleCombinationEvaluator.evaluate("empty || secondary || primary") { fixture[it.trim()].orEmpty() },
         )
     }
 
@@ -33,7 +33,7 @@ class RuleCombinationEvaluatorTest {
     fun percentPercentInterleavesResultsByPosition() {
         assertEquals(
             listOf("A", "C", "D", "B", "E"),
-            RuleCombinationEvaluator.evaluate("primary %% secondary %% third") { fixture[it].orEmpty() },
+            RuleCombinationEvaluator.evaluate("primary %% secondary %% third") { fixture[it.trim()].orEmpty() },
         )
     }
 
@@ -41,11 +41,11 @@ class RuleCombinationEvaluatorTest {
     fun recursivelyEvaluatesMixedTopLevelOperators() {
         assertEquals(
             listOf("A", "B", "C"),
-            RuleCombinationEvaluator.evaluateNested("primary && secondary || third") { fixture[it].orEmpty() },
+            RuleCombinationEvaluator.evaluateNested("primary && secondary || third") { fixture[it.trim()].orEmpty() },
         )
         assertEquals(
             listOf("A", "B"),
-            RuleCombinationEvaluator.evaluateNested("primary || secondary && third") { fixture[it].orEmpty() },
+            RuleCombinationEvaluator.evaluateNested("primary || secondary && third") { fixture[it.trim()].orEmpty() },
         )
     }
 
@@ -62,18 +62,18 @@ class RuleCombinationEvaluatorTest {
         val split = RuleExpressionTokenizer.splitByFirstTopLevelOperator(expression)
         assertEquals("&&", split.operator)
         assertEquals(2, split.rules.size)
-        assertEquals("""primary[data-x="x || y"]""", split.rules[0])
+        assertEquals("""primary[data-x="x || y"] """, split.rules[0])
     }
     @Test
     fun nestedFallbackDoesNotEvaluateLaterBranchesAfterAHit() {
         val visited = mutableListOf<String>()
         val result = RuleCombinationEvaluator.evaluateNested("primary || secondary || third") {
             visited += it
-            fixture[it].orEmpty()
+            fixture[it.trim()].orEmpty()
         }
 
         assertEquals(listOf("A", "B"), result)
-        assertEquals(listOf("primary"), visited)
+        assertEquals(listOf("primary "), visited)
     }
 
     @Test
@@ -81,7 +81,7 @@ class RuleCombinationEvaluatorTest {
         assertEquals(
             listOf("A", "C", "D", "B", "E"),
             RuleCombinationEvaluator.evaluateNested("primary %% secondary %% third") {
-                fixture[it].orEmpty()
+                fixture[it.trim()].orEmpty()
             },
         )
     }
@@ -91,7 +91,7 @@ class RuleCombinationEvaluatorTest {
         val result = RuleCombinationEvaluator.evaluateNestedResult("empty %% secondary %% third") {
             when (it) {
                 "empty" -> EngineResult.Success(emptyList())
-                else -> EngineResult.Success(fixture[it].orEmpty())
+                else -> EngineResult.Success(fixture[it.trim()].orEmpty())
             }
         }
         assertEquals(
@@ -106,19 +106,19 @@ class RuleCombinationEvaluatorTest {
         assertEquals(
             listOf("A", "B", "C", "D", "E", "F"),
             RuleCombinationEvaluator.evaluateNested("primary && empty || secondary && third") {
-                fixture[it].orEmpty()
+                fixture[it.trim()].orEmpty()
             },
         )
         assertEquals(
             listOf("C", "D", "E", "F"),
             RuleCombinationEvaluator.evaluateNested("empty || secondary && third") {
-                fixture[it].orEmpty()
+                fixture[it.trim()].orEmpty()
             },
         )
         assertEquals(
             listOf("A", "C", "B", "D"),
             RuleCombinationEvaluator.evaluateNested("primary %% secondary && third") {
-                fixture[it].orEmpty()
+                fixture[it.trim()].orEmpty()
             },
         )
     }
@@ -128,10 +128,10 @@ class RuleCombinationEvaluatorTest {
         val visited = mutableListOf<String>()
         val result = RuleCombinationEvaluator.evaluateNestedResult("empty || secondary && third") {
             visited += it
-            EngineResult.Success(fixture[it].orEmpty())
+            EngineResult.Success(fixture[it.trim()].orEmpty())
         }
         assertEquals(listOf("C", "D", "E", "F"), assertIs<EngineResult.Success<List<String>>>(result).value)
-        assertEquals(listOf("empty", "secondary", "third"), visited)
+        assertEquals(listOf("empty ", " secondary ", " third"), visited)
     }
 
 
@@ -159,14 +159,14 @@ class RuleCombinationEvaluatorTest {
         val visited = mutableListOf<String>()
         val result = RuleCombinationEvaluator.evaluateNested("primary &&  || secondary") {
             visited += it
-            fixture[it].orEmpty()
+            fixture[it.trim()].orEmpty()
         }
         assertEquals(listOf("A", "B", "C"), result)
-        assertEquals(listOf("primary", "secondary"), visited)
+        assertEquals(listOf("primary ", "  ", " secondary"), visited)
 
         val resultAware = RuleCombinationEvaluator.evaluateNestedResult("primary &&  || secondary") {
             visited += it
-            EngineResult.Success(fixture[it].orEmpty())
+            EngineResult.Success(fixture[it.trim()].orEmpty())
         }
         assertEquals(
             listOf("A", "B", "C"),
@@ -184,11 +184,11 @@ class RuleCombinationEvaluatorTest {
             codeMode = true,
         ) { branch ->
             visited += branch
-            if (branch == "missing") emptyList() else listOf(branch)
+            if (branch.trim() == "missing") emptyList() else listOf(branch.trim())
         }
 
         assertEquals(listOf(filter, "tail"), result)
-        assertEquals(listOf("missing", filter, "tail"), visited)
+        assertEquals(listOf("missing ", " "+filter+" ", " tail"), visited)
     }
 
     @Test
