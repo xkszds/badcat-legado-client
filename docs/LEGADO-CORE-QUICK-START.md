@@ -20,7 +20,7 @@
 - 唯一开发分支：`main`。
 - main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取；不在长期清单里硬编码 SHA，避免清单提交后立刻过期。
 - 固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。不得静默升级。
-- 第三类最新登记：1127；登记范围 0601–1127，共 527 条，剩余 0 条。
+- 第三类最新登记：1128；登记范围 0601–1128，共 528 条，剩余 0 条。
 - 最新 Stage 1 证据仍是旧基线 Run #459（Actions ID `49134636492`）：它在源码 HEAD `409481a2c14f3b67c0e888236f74a56bf6f2a5a4` 执行 `:integration-contract:test`，1145 项中 58 项失败；Kotlin 编译通过，后续 Rhino artifact、Room KSP、完整 App JVM 单测和 Android instrumentation 均 skipped。报告 artifact `badcat-legado-stage1-test-evidence`（ID `16684743009`）。其后 main 已提交 1115 轮失败归类、上游语义更正及诊断源码，但**没有在当前 main 重跑 Stage 1**；不得把旧 Run #459 当成当前 HEAD 结果或宣称 58 项已通过。Run #457/#458 是更早父 HEAD 的编译失败记录。
 - 1105–1113 的历史修复与审计仍以总清单及第三类索引为准；Run #456 是旧 HEAD 的历史失败报告，不代表当前 HEAD 测试结论。
 - 当前源码恢复状态（2026-12-13）：Run #345 曾暴露 `LegadoRuleExpressionDispatcher.kt` 重复 helper/分支边界编译问题；提交 7aa3201 清理重复声明，3fd67f2 修正 DEFAULT/XPATH/JSON 分支代码块边界。均为 source-only 修复，尚无后续编译验证，不能称编译通过。
