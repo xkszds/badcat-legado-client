@@ -289,13 +289,13 @@ class CssRuleEvaluatorTest {
 
     @Test
     fun chainedRuleSplittingMatchesUpstreamSelectorBalanceAndSuffixWhitespace() {
-        assertFailsWith<Error> {
+        assertIs<EngineResult.Failure>(
             CssRuleEvaluator.evaluate(
                 document,
                 "div[unfinished@text",
                 sourceRuleSemantics = true,
-            )
-        }
+            ),
+        )
 
         val escapedTopLevelAt = CssRuleEvaluator.evaluate(
             document,
