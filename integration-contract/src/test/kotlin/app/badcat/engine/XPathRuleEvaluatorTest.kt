@@ -81,7 +81,7 @@ class XPathRuleEvaluatorTest {
     fun collectionFallbackDoesNotHideAnInvalidEarlierXPathBranch() {
         val result = XPathRuleEvaluator.evaluateNodes(
             document,
-            "//*[ && //p[@class='name']",
+            "//*[broken(] || //p[@class='name']",
         )
         assertIs<EngineResult.Failure>(result)
     }
