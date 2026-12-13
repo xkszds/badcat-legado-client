@@ -24,7 +24,7 @@ Pinned `AnalyzeUrl.getStrResponseAwait(type != null)` delegates to `getByteArray
 
 ## 最新登记（1133）
 
-Pinned `AnalyzeUrl.key` is nullable and defaults to null. Corrected the local gateway and URL script/Rhino binding path to preserve null when no search keyword is supplied; added detail-URL and Rhino regressions. Key commits `9e56cb80`, `9f9a631a`, `eeadc570`, `a410d4cd`, `36126b29`, `0caf715e`; no Gradle/tests/CI/APK run.
+Pinned `AnalyzeUrl.key` and `page` default to null. Corrected the gateway, URL script/Rhino binding path, and TOC/chapter HTTP call sites so they do not substitute empty key, book name, or pagination counter. Added detail, TOC, chapter URL and Rhino null-binding regressions. Key commits `9e56cb80`, `9f9a631a`, `eeadc570`, `29e6fee9`, `62ab4389`, `ed9e26cd`, `f71edfb1`, `76d8c969`, `0caf715e`; no Gradle/tests/CI/APK run.
 
 ## 最新登记（1132）
 
