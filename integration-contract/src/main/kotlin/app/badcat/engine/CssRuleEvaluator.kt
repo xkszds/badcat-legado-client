@@ -92,8 +92,10 @@ object CssRuleEvaluator {
                 }
             }
 
-            val operator = outerSplit.operator
-            if (firstFailure != null && (operator != "||" || combined.isEmpty())) {
+            if (firstFailure != null) {
+                // AnalyzeByJSoup does not catch selector exceptions inside
+                // getStringList/getString. A failed earlier || branch therefore
+                // propagates instead of falling through to a later selector.
                 firstFailure!!
             } else {
                 EngineResult.Success(combined)
