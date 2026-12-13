@@ -72,38 +72,25 @@ object CssRuleEvaluator {
         if (rule.isEmpty()) {
             return EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "CSS rule is blank")
         }
-        return runCatching {
-            var firstFailure: EngineResult.Failure? = null
-            val combined = RuleCombinationEvaluator.evaluateNested(rule) { part ->
-                when (val result = evaluateSingle(
+        return try {
+            RuleCombinationEvaluator.evaluateNestedResult(
+                expression = rule,
+                failOnOrBranchError = true,
+            ) { part ->
+                evaluateSingle(
                     root,
                     part,
                     allowChainedSelectors = !explicitCss,
                     resolveUrls = resolveUrls,
                     sourceRuleSemantics = sourceRuleSemantics,
                     explicitCss = explicitCss,
-                )) {
-                    is EngineResult.Success -> result.value
-                    is EngineResult.Failure -> {
-                        if (firstFailure == null) firstFailure = result
-                        emptyList()
-                    }
-                }
+                )
             }
-
-            if (firstFailure != null) {
-                // AnalyzeByJSoup does not catch selector exceptions inside
-                // getStringList/getString. A failed earlier || branch therefore
-                // propagates instead of falling through to a later selector.
-                firstFailure!!
-            } else {
-                EngineResult.Success(combined)
-            }
-        }.getOrElse {
+        } catch (error: Exception) {
             EngineResult.Failure(
                 EngineErrorCode.PARSE,
-                "CSS rule evaluation failed: ${it.message ?: it::class.java.simpleName}",
-                it,
+                "CSS rule evaluation failed: ${error.message ?: error::class.java.simpleName}",
+                error,
             )
         }
     }
