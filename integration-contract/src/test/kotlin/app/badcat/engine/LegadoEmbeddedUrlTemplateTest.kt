@@ -10,10 +10,10 @@ class LegadoEmbeddedUrlTemplateTest {
     @Test
     fun routesEmbeddedLegacyAtSelectorToLegadoRuleEvaluatorInsteadOfRhino() = kotlinx.coroutines.runBlocking {
         val evaluator = object : LegadoEmbeddedScriptEvaluator {
-            override suspend fun evaluate(script: String, key: String, page: Int?): EngineResult<Any?> =
+            override suspend fun evaluate(script: String, key: String?, page: Int?): EngineResult<Any?> =
                 error("legacy selector must not be executed as JavaScript: $script")
 
-            override suspend fun evaluateRule(rule: String, key: String, page: Int?): EngineResult<Any?> {
+            override suspend fun evaluateRule(rule: String, key: String?, page: Int?): EngineResult<Any?> {
                 val document = SourceDocument(
                     url = "https://reader.example/book",
                     body = """<div class="w"><txt><li>zero</li><li>one</li><li>two</li><li>three</li><li>Fifth chapter</li></txt></div>""",
@@ -80,12 +80,12 @@ class LegadoEmbeddedUrlTemplateTest {
     fun analyzeUrlModeEvaluatesLeadingAtExpressionAsJavaScript() = kotlinx.coroutines.runBlocking {
         val scripts = mutableListOf<String>()
         val evaluator = object : LegadoEmbeddedScriptEvaluator {
-            override suspend fun evaluate(script: String, key: String, page: Int?): EngineResult<Any?> {
+            override suspend fun evaluate(script: String, key: String?, page: Int?): EngineResult<Any?> {
                 scripts += script
                 return EngineResult.Success("javascript-result")
             }
 
-            override suspend fun evaluateRule(rule: String, key: String, page: Int?): EngineResult<Any?> =
+            override suspend fun evaluateRule(rule: String, key: String?, page: Int?): EngineResult<Any?> =
                 error("AnalyzeUrl must not route embedded expressions to AnalyzeRule: $rule")
         }
 
@@ -201,7 +201,7 @@ class LegadoEmbeddedUrlTemplateTest {
             override suspend fun getString(source: BookSource, key: String): EngineResult<String?> =
                 EngineResult.Success(values[key])
 
-            override suspend fun putString(source: BookSource, key: String, value: String): EngineResult<Unit> {
+            override suspend fun putString(source: BookSource, key: String?, value: String): EngineResult<Unit> {
                 values[key] = value
                 return EngineResult.Success(Unit)
             }
@@ -224,13 +224,13 @@ class LegadoEmbeddedUrlTemplateTest {
     fun validatesAllPutObjectsBeforePersistingAnyValues() = kotlinx.coroutines.runBlocking {
         val values = mutableMapOf<String, String>()
         val evaluator = object : LegadoEmbeddedScriptEvaluator {
-            override suspend fun evaluate(script: String, key: String, page: Int?): EngineResult<Any?> =
+            override suspend fun evaluate(script: String, key: String?, page: Int?): EngineResult<Any?> =
                 EngineResult.Success("unused")
 
             override suspend fun getString(key: String): EngineResult<String?> =
                 EngineResult.Success(values[key])
 
-            override suspend fun putString(key: String, value: String): EngineResult<Unit> {
+            override suspend fun putString(key: String?, value: String): EngineResult<Unit> {
                 values[key] = value
                 return EngineResult.Success(Unit)
             }
@@ -252,13 +252,13 @@ class LegadoEmbeddedUrlTemplateTest {
     fun parsesPutJsonWhenStringValuesContainBraces() = kotlinx.coroutines.runBlocking {
         val values = mutableMapOf<String, String>()
         val evaluator = object : LegadoEmbeddedScriptEvaluator {
-            override suspend fun evaluate(script: String, key: String, page: Int?): EngineResult<Any?> =
+            override suspend fun evaluate(script: String, key: String?, page: Int?): EngineResult<Any?> =
                 EngineResult.Success("expanded")
 
             override suspend fun getString(key: String): EngineResult<String?> =
                 EngineResult.Success(values[key])
 
-            override suspend fun putString(key: String, value: String): EngineResult<Unit> {
+            override suspend fun putString(key: String?, value: String): EngineResult<Unit> {
                 values[key] = value
                 return EngineResult.Success(Unit)
             }
@@ -283,13 +283,13 @@ class LegadoEmbeddedUrlTemplateTest {
     fun expandsPersistentGetAndPutTokensInUrlRules() = kotlinx.coroutines.runBlocking {
         val values = mutableMapOf<String, String>()
         val evaluator = object : LegadoEmbeddedScriptEvaluator {
-            override suspend fun evaluate(script: String, key: String, page: Int?): EngineResult<Any?> =
+            override suspend fun evaluate(script: String, key: String?, page: Int?): EngineResult<Any?> =
                 EngineResult.Success("rendered")
 
             override suspend fun getString(key: String): EngineResult<String?> =
                 EngineResult.Success(values[key])
 
-            override suspend fun putString(key: String, value: String): EngineResult<Unit> {
+            override suspend fun putString(key: String?, value: String): EngineResult<Unit> {
                 values[key] = value
                 return EngineResult.Success(Unit)
             }
@@ -357,14 +357,14 @@ class LegadoEmbeddedUrlTemplateTest {
     fun analyzeUrlModeUsesFirstClosingMarkerAndDoesNotPassCurrentUrlAsResult() = kotlinx.coroutines.runBlocking {
         val scripts = mutableListOf<String>()
         val evaluator = object : LegadoEmbeddedScriptEvaluator {
-            override suspend fun evaluate(script: String, key: String, page: Int?): EngineResult<Any?> {
+            override suspend fun evaluate(script: String, key: String?, page: Int?): EngineResult<Any?> {
                 scripts += script
                 return EngineResult.Success("expanded")
             }
 
             override suspend fun evaluateWithResult(
                 script: String,
-                key: String,
+                key: String?,
                 page: Int?,
                 result: String,
             ): EngineResult<Any?> = error("AnalyzeUrl {{...}} must call evalJS without a result argument")
