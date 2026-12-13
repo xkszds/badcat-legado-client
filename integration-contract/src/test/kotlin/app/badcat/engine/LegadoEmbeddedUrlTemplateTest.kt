@@ -374,7 +374,6 @@ class LegadoEmbeddedUrlTemplateTest {
             template = "prefix{{\"a}}b\"}}suffix",
             result = "https://example.test/current-url",
             baseUrl = "https://example.test/",
-            ruleName = "search",
             evaluator = evaluator,
             key = "",
             page = 1,
@@ -399,9 +398,10 @@ class LegadoEmbeddedUrlTemplateTest {
         val oversizedOuterTemplate = "x".repeat(16 * 1024 + 1)
         val outer = LegadoEmbeddedRuleTemplate.resolve(
             template = oversizedOuterTemplate,
+            key = "",
+            page = 1,
             result = "",
             baseUrl = "https://example.test/",
-            ruleName = "search",
             evaluator = evaluator,
             analyzeUrlMode = true,
         )
