@@ -147,7 +147,7 @@ object RuleExpressionTokenizer {
                 else if (char == '"' && !inSingleQuote) inDoubleQuote = !inDoubleQuote
 
                 if (inSingleQuote || inDoubleQuote) continue
-                if (char == '\\\\') {
+                if (char == '\\') {
                     index = (index + 1).coerceAtMost(expression.length)
                     continue
                 }
