@@ -20,7 +20,7 @@
 
 ## 最新登记（1058）
 
-- **1058（AnalyzeUrl GET/HEAD query 与 fragment 分割顺序）：** 固定上游按第一个 `?` 拆分，后缀全部作为 query（包括其后的 `#fragment`），OkHttp `encodedQuery()` 将 query 放在 fragment 前；空 query marker 保留。本地此前先按 `#` 截断，现修正为 first-`?` 语义并新增三项回归源码。生产提交 `bd736576`；测试提交 `491928b6`。未运行 Gradle/测试/CI，不代表验证通过。
+- **1058（AnalyzeUrl GET/HEAD query 与 fragment 分割顺序）：** 固定上游按第一个 `?` 拆分，后缀全部作为 query（包括其后的 `#fragment`），OkHttp `encodedQuery()` 将 query 放在 fragment 前；空 query marker 保留。本地此前先按 `#` 截断，现修正为 first-`?` 语义并新增三项回归源码。生产提交 `bd736576`；测试提交 `491928b6`，HEAD 覆盖扩展 `eb9870c3`。未运行 Gradle/测试/CI，不代表验证通过。
 
 - **1057（AnalyzeUrl URL-option headers 数值反序列化分支）：** 固定上游直接 JSON object 通过 `Any?` / `LONG_OR_DOUBLE` 保留 `3.0` 为 Double；JSON-string headers 经 `getHeaderMap()` 解析为 `Map<String, Any>`，通过 `MapDeserializerDoubleAsIntFix` 将 `3.0` 转为 Long。本地此前统一投影会改写直接对象的 header 文本。现按两种输入形态分流并新增回归源码。生产提交 `eab9e6af`；测试提交 `e2b98955`，fixture 修正 `cb1ab243`。未运行 Gradle/测试/CI，不代表验证通过。
 
