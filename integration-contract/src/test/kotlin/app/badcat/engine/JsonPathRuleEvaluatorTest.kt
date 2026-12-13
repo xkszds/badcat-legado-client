@@ -154,6 +154,24 @@ class JsonPathRuleEvaluatorTest {
     }
 
     @Test
+    fun sourceRuleGetStringListInterpolatesEmbeddedRulesButGetListDoesNot() {
+        val payload = """{"book":{"title":"Alpha"},"items":[{"title":"Alpha"},{"title":"Beta"}]}"""
+        val rule = "$.items[?(@.title == '{$.book.title}')].title"
+        assertEquals(
+            listOf("$.items[?(@.title == 'Alpha')].title"),
+            assertIs<EngineResult.Success<List<String>>>(
+                JsonPathRuleEvaluator.evaluateSourceRuleFromPayload(payload, rule),
+            ).value,
+        )
+        assertEquals(
+            emptyList(),
+            assertIs<EngineResult.Success<List<Any?>>>(
+                JsonPathRuleEvaluator.evaluateSourceRuleValuesFromPayload(payload, rule),
+            ).value,
+        )
+    }
+
+    @Test
     fun getListCompatibilityTreatsPathReadErrorsAsEmptyAndPayloadParseErrorsAsFailures() {
         assertEquals(
             emptyList(),
