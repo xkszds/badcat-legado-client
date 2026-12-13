@@ -839,6 +839,21 @@ class LegadoUrlResolverTest {
 
 
     @Test
+    fun resolvedBaseUrlAndConstructorLoginHeaderBaseRemainDistinct() {
+        val resolved = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
+            LegadoUrlResolver.resolve(
+                baseUrl = """https://reader.example/source/, {"headers":{"X-Base":"1"}}""",
+                ruleUrl = "https://cdn.other.test/book",
+            ),
+        ).value
+
+        // AnalyzeUrl updates baseUrl while resolving urlNoOption, but its
+        // constructor-time login-header decision still uses the original source base.
+        assertEquals("https://cdn.other.test", resolved.baseUrl)
+        assertEquals("https://reader.example/source/", resolved.loginHeaderBaseUrl)
+    }
+
+    @Test
     fun nonHttpAnalyzeUrlRetainsTheBaseUrlAfterStrippingBaseOptions() {
         val result = LegadoUrlResolver.resolve(
             baseUrl = """https://reader.example/, {"headers":{"X-Base":"1"}}""",
