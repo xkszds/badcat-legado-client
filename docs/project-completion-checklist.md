@@ -9,7 +9,7 @@
 - 最新登记：1141 修正 Gzip cancellation 测试调度；1140 更正跨主机 redirect Cookie 行为；1139 静态 resolver guard；1138 BookInfo JSON init。
 - 安全影响：上游无上限行为可能被恶意/异常书源利用，触发灾难性正则回溯、CPU 长时间占用及大结果集内存耗尽；这是用户要求的上游兼容取舍，尚未做运行验证。
 - 1052 已修复 Regex 中间阶段无匹配仍继续下一段的问题；1051 修正 enabledCookieJar nullable 语义；1050 对齐 CSS HTML self-closing parser；1047–1049 修复 JS 原生 Map/List/JXNode 跨 JSONPath/XPath/CSS 的 payload 丢失。
-- CI 状态：当前 HEAD `cf0dd738` 的 Stage 1 #466（`49175511628`）与 Android debug #5973（`49175511604`）均执行 1153 项测试，8 项失败；1138/1139 目标回归通过。上一轮 #465 为 13/1153；#463/#464 为测试编译失败，未执行测试。
+- CI 状态：当前 HEAD `3e160fa5` 的 Stage 1 #467（`49176200487`）在测试编译阶段因 Pair 与 String 比较失败，未执行测试；已定位并修正。上一轮 #466 为 8/1153 项失败。
 - 授权边界：用户已明确授权提交本轮最小修复并启动第一层 CI；#462/#5969 已完成，均 25/1153 项失败。下一提交会自动触发新的第一层运行；不取消旧 CI、不改 workflow、不启动第二层八大类验收。原版 APK 与原版数据保持只读。
 - 下一步：验证 1140/1141 与本轮修正的 SourceRule/Selector/阅读链测试；继续第二阶段 AnalyzeRule / AnalyzeUrl 固定上游差异审计；
 

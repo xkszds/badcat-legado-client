@@ -12,7 +12,7 @@
 
 - 第三类登记至 **1141**
 - 第一阶段已由专用 Stage 1 Run #32 attempt 2 正式验收：Actions ID `48662230003`；集成契约 524/524、Room JVM 15/15、Android Room Instrumentation 65/65，均 0 failures/errors/skipped。
-- 第二阶段静态差异审计与当前已知测试夹具修订登记至 1141；#466/#5973 为 8/1153 失败，1138/1139 目标回归通过；本轮修正待 #467 验证。
+- 第二阶段静态差异审计与当前已知测试夹具修订登记至 1141；#467 在 `compileTestKotlin` 阶段失败（Pair/String 比较），未执行测试；最小修正已准备。最近一次完整测试为 #466 的 8/1153 失败。
 - 1055 的非预期自动工作流结果：Stage 1 Run #445（Actions ID `49053933174`）与 #451（`49053995665`）均在 integration contract tests 步骤失败；Android debug Run #5966（`49054101896`）在 contract unit tests 步骤失败，APK assemble 被跳过。均不是获授权验证，不能视为通过；没有手动启动/取消。后续提交必须使用 `[skip ci]`。
 - **未验证的编译风险：** Run #345（Actions ID `48975885014`）曾因 dispatcher 重复声明失败；7aa3201 清理重复 helper，3fd67f2 修正 DEFAULT/XPATH/JSON 分支代码块边界，但没有后续编译证据。
 - 1115 在 Run #459 的旧基线上完成失败分类、部分源码修正和测试预期更正；没有在当前 main 运行 Gradle/单元测试、没有 dispatch/cancel CI、没有修改 workflow、没有构建 APK、没有使用服务器。提交使用 `[skip ci]`；原版 APK 和原版数据保持只读。

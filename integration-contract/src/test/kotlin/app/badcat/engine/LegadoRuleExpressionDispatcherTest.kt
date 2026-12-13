@@ -3156,7 +3156,7 @@ class LegadoRuleExpressionDispatcherTest {
             context,
         )
         assertEquals("", assertIs<EngineResult.Success<String>>(webEmpty).value)
-        assertTrue(webCalls.none { it == "empty-result" })
+        assertTrue(webCalls.none { it.first == "empty-result" })
         assertTrue(jsCalls.none { it.first == "after-web-empty" }, "empty WebJS output stops later scalar execution")
 
         val regexContext = object : SourceRuleContext() {
