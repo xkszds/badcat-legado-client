@@ -2,6 +2,11 @@
 
 > 本文件只负责第三类范围、当前状态和任务入口。历史 CI 的用途与简要范围见 [03-LEGADO-CI-SUMMARY.md](03-LEGADO-CI-SUMMARY.md)；不再维护逐条 CI 历史分册。
 
+## 1132 — Preserve nullable AnalyzeUrl page and result bindings
+
+- Pinned `AnalyzeUrl.page` is nullable and defaults to null; `evalJS(jsStr, result = null)` preserves null page/result values. The `{{...}}` path does not pass a result argument; other URL JS forms pass the current URL or response body. Local code previously defaulted page to 1, stringified it, and used an empty result for `{{...}}`.
+- Added typed runtime bindings; Rhino now retains Int/null page and null/string result, gateway phases pass nullable page, and unsupported hosts fail closed when they cannot represent null. Regression sources cover all URL script entry points and actual Rhino null/numeric values. Key commits `e1d99967`, `5b5351cb`, `dad98125`, `f9e8ad63`, `03efba39`; no Gradle/tests/CI/APK run; first-layer validation remains pending.
+
 ## 1131 — Bypass ordinary source limiter for AnalyzeUrl type responses
 
 - Pinned `AnalyzeUrl.getStrResponseAwait()` returns the `type != null` byte/hex response before the normal text-request limiter branch. The local gateway previously admitted HTTP type requests even when `skipRateLimit=true`; it now acquires a source slot only for normal text HTTP requests.
