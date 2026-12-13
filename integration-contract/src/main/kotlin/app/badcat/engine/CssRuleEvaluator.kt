@@ -331,14 +331,15 @@ object CssRuleEvaluator {
                 doc.select(selector).toList()
             }
             val elements = if (indexedRule == null) selected else LegadoElementIndex.apply(selected, indexedRule)
-            if (sourceRuleSemantics && !hasSourceRuleSuffix) {
-                // getResultLast's default branch reads the complete, trimmed
-                // SourceRule branch as an attribute name after selector execution.
-                return@runCatching elements.map { it.attr(branchExpression) }
-                    .filter(String::isNotBlank)
-                    .distinct()
-            }
-            val values = when (parsed.valueMode) {
+            val effectiveValue = if (sourceRuleSemantics && !hasSourceRuleSuffix) {
+                // RuleAnalyzer.trim() removes leading @ before getResultLast.
+                // Its final token may still be one of the special text/html modes;
+                // arbitrary selector text is treated as an attribute name.
+                parseValueMode(branchExpression)
+            } else {
+                parsed.valueMode to parsed.attribute
+            } ?: return@runCatching emptyList()
+            val values = when (effectiveValue.first) {
                 ValueMode.ALL -> {
                     val html = elements.joinToString(separator = "") { it.outerHtml() }
                     if (sourceRuleSemantics) listOf(html) else listOf(html).filter(String::isNotEmpty)
@@ -349,10 +350,10 @@ object CssRuleEvaluator {
                         .filter(String::isNotEmpty)
                 }
                 ValueMode.ATTRIBUTE, ValueMode.HREF, ValueMode.SRC ->
-                    elements.map { extract(it, parsed.valueMode, parsed.attribute, resolveUrls) }
+                    elements.map { extract(it, effectiveValue.first, effectiveValue.second, resolveUrls) }
                         .filter(String::isNotBlank)
                         .distinct()
-                else -> elements.map { extract(it, parsed.valueMode, parsed.attribute, resolveUrls) }
+                else -> elements.map { extract(it, effectiveValue.first, effectiveValue.second, resolveUrls) }
                     .filter(String::isNotEmpty)
             }
             EngineResult.Success(values)
