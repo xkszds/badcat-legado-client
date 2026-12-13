@@ -109,6 +109,67 @@ class SourceHttpGatewayTest {
     }
 
     @Test
+    fun analyzeUrlLeadingAtTemplateUsesJavaScriptEvaluatorNotAnalyzeRule() = kotlinx.coroutines.runBlocking {
+        val client = RecordingClient()
+        val scripts = mutableListOf<String>()
+        val evaluator = object : LegadoEmbeddedScriptEvaluator {
+            override suspend fun evaluate(script: String, key: String, page: Int): EngineResult<Any?> {
+                scripts += script
+                return EngineResult.Success("script-value")
+            }
+
+            override suspend fun evaluateRule(rule: String, key: String, page: Int): EngineResult<Any?> =
+                error("AnalyzeUrl {{...}} must use evalJS: $rule")
+        }
+
+        val result = SourceHttpGateway(client, evaluator).execute(
+            source(),
+            "/search?value={{ @.selector }}",
+        )
+
+        assertIs<EngineResult.Success<SourceHttpResponse>>(result)
+        assertEquals(listOf(" @.selector "), scripts)
+        assertEquals(
+            "https://reader.example/search?value=script-value",
+            requireNotNull(client.captured).url,
+        )
+    }
+
+    @Test
+    fun analyzeUrlDoesNotExpandAnalyzeRulePersistentVariableTokens() = kotlinx.coroutines.runBlocking {
+        val client = RecordingClient()
+        var variableReads = 0
+        var variableWrites = 0
+        val evaluator = object : LegadoEmbeddedScriptEvaluator {
+            override suspend fun evaluate(script: String, key: String, page: Int): EngineResult<Any?> =
+                error("No embedded JavaScript expression is present")
+
+            override suspend fun getString(key: String): EngineResult<String?> {
+                variableReads++
+                return EngineResult.Success("expanded")
+            }
+
+            override suspend fun putString(key: String, value: String): EngineResult<Unit> {
+                variableWrites++
+                return EngineResult.Success(Unit)
+            }
+        }
+
+        val result = SourceHttpGateway(client, evaluator).execute(
+            source(),
+            "/search?token=@get:{saved}",
+        )
+
+        assertIs<EngineResult.Success<SourceHttpResponse>>(result)
+        assertEquals(0, variableReads)
+        assertEquals(0, variableWrites)
+        assertEquals(
+            "https://reader.example/search?token=@get:%7Bsaved%7D",
+            requireNotNull(client.captured).url,
+        )
+    }
+
+    @Test
     fun evaluatorProviderUsesTheCurrentSourceForEveryRequest() {
         val client = RecordingClient()
         val seenContexts = mutableListOf<String>()
