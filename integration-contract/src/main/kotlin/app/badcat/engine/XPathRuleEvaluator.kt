@@ -78,7 +78,7 @@ object XPathRuleEvaluator {
         }
         return try {
             val context = parsePayloadContext(payload ?: "null")
-            RuleCombinationEvaluator.evaluateNestedResult(raw) { branch ->
+            RuleCombinationEvaluator.evaluateNestedResult(raw, failOnOrBranchError = true) { branch ->
                 // AnalyzeRule selects XPath mode once on the outer SourceRule.
                 // Inner &&/||/%% branches are raw XPath expressions, not new
                 // SourceRule declarations, so an inner @XPath: prefix is literal.
