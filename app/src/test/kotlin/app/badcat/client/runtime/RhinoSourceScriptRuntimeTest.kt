@@ -34,6 +34,39 @@ import javax.crypto.spec.SecretKeySpec
 class RhinoSourceScriptRuntimeTest {
 
     @Test
+    fun analyzeUrlPageAndResultBindingsPreserveNullAndNumericTypes() = runBlocking {
+        val source = BookSource(
+            id = "https://analyze-url-null-bindings.example/",
+            name = "AnalyzeUrl nullable binding fixture",
+            baseUrl = "https://analyze-url-null-bindings.example/",
+        )
+        val runtime = RhinoSourceScriptRuntime(timeoutMillis = 2_000L)
+
+        val nullBindings = runtime.evaluateAnalyzeUrl(
+            source = source,
+            script = "page === null && result === null",
+            key = "keyword",
+            page = null,
+            result = null,
+            baseUrl = source.baseUrl,
+        )
+        assertTrue("Expected null AnalyzeUrl bindings, got $nullBindings", nullBindings is EngineResult.Success)
+        assertEquals("true", (nullBindings as EngineResult.Success).value)
+
+        val numericBindings = runtime.evaluateAnalyzeUrl(
+            source = source,
+            script = "page === 2 && page + 1 === 3 && result === 'current-url'",
+            key = "keyword",
+            page = 2,
+            result = "current-url",
+            baseUrl = source.baseUrl,
+        )
+        assertTrue("Expected typed AnalyzeUrl bindings, got $numericBindings", numericBindings is EngineResult.Success)
+        assertEquals("true", (numericBindings as EngineResult.Success).value)
+        runtime.clearSourceState(source.id)
+    }
+
+    @Test
     fun javaAjaxHostCallbackUsesFreshAnalyzeUrlBindingsAndSharedSourceGlobal() = runBlocking {
         val source = BookSource(
             id = "https://nested-ajax-context.example/",
