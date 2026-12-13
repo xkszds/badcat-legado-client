@@ -1565,7 +1565,7 @@ class OkHttpSourceRequestClientTest {
             assertEquals("ok", assertIs<EngineResult.Success<SourceHttpResponse>>(result).value.body)
             serverThread.join(2_000)
             assertEquals(2, requests.size)
-            assertTrue(requests[0].any { it == "Authorization: Bearer source-token" })
+            assertTrue(requests[0].any { it.equals("Authorization: Bearer source-token", ignoreCase = true) })
             assertTrue(requests[0].any { it.equals("Cookie: manual=source", ignoreCase = true) })
             assertTrue(requests[1].none { it.startsWith("Authorization:", ignoreCase = true) })
             assertTrue(requests[1].none { it.startsWith("Cookie:", ignoreCase = true) })

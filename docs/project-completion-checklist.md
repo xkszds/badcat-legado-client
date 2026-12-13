@@ -4,12 +4,12 @@
 
 ## 快速状态摘要（每次先读本节；历史记录按需打开）
 
-- 第二阶段静态差异审计：截至 1141；Run #465 在 1153 项中有 13 项失败，1138 JSON init 与 1139 静态 resolver guard 相关测试通过。1140 更正 0991 对跨主机 redirect Cookie 的错误结论；1141 修正 Gzip cancellation 测试被 runBlocking 同线程 latch 阻塞的问题。其余失败按固定上游调整测试输入/预期，待 Run #466 验证。
+- 第二阶段静态差异审计：截至 1141；Run #466 在 1153 项中有 8 项失败，1138/1139 目标回归通过。剩余问题已收敛到 NativeObject shortcut 预期、空 WebJS、组合分支模式、集合根不执行 makeUpRule、HTTP header 大小写断言、Selector 错误分支和阅读链 content rule；本轮修正待 #467 验证。
 - 当前主线：六阶段第 2 阶段 AnalyzeRule / AnalyzeUrl；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。第一阶段正式验收通过；第二阶段测试源码尚未执行，不得视为通过。
 - 最新登记：1141 修正 Gzip cancellation 测试调度；1140 更正跨主机 redirect Cookie 行为；1139 静态 resolver guard；1138 BookInfo JSON init。
 - 安全影响：上游无上限行为可能被恶意/异常书源利用，触发灾难性正则回溯、CPU 长时间占用及大结果集内存耗尽；这是用户要求的上游兼容取舍，尚未做运行验证。
 - 1052 已修复 Regex 中间阶段无匹配仍继续下一段的问题；1051 修正 enabledCookieJar nullable 语义；1050 对齐 CSS HTML self-closing parser；1047–1049 修复 JS 原生 Map/List/JXNode 跨 JSONPath/XPath/CSS 的 payload 丢失。
-- CI 状态：当前 HEAD `45c63f94` 的 Stage 1 #465（`49174635124`）与 Android debug #5972（`49174635138`）均执行 1153 项测试，13 项失败；1138/1139 目标回归已通过。下一提交会重跑第一层。此前 #462 为 25/1153；#463/#464 为测试编译失败，未执行测试。
+- CI 状态：当前 HEAD `cf0dd738` 的 Stage 1 #466（`49175511628`）与 Android debug #5973（`49175511604`）均执行 1153 项测试，8 项失败；1138/1139 目标回归通过。上一轮 #465 为 13/1153；#463/#464 为测试编译失败，未执行测试。
 - 授权边界：用户已明确授权提交本轮最小修复并启动第一层 CI；#462/#5969 已完成，均 25/1153 项失败。下一提交会自动触发新的第一层运行；不取消旧 CI、不改 workflow、不启动第二层八大类验收。原版 APK 与原版数据保持只读。
 - 下一步：验证 1140/1141 与本轮修正的 SourceRule/Selector/阅读链测试；继续第二阶段 AnalyzeRule / AnalyzeUrl 固定上游差异审计；
 

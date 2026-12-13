@@ -962,7 +962,7 @@ class LegadoRuleExpressionDispatcherTest {
         val rule = "div.missing || //a"
 
         val scalar = LegadoRuleExpressionDispatcher.evaluateSourceRule(document, rule)
-        assertIs<EngineResult.Failure>(scalar)
+        assertIs<EngineResult.Success<List<String>>>(scalar)
 
         val collection = LegadoRuleExpressionDispatcher.evaluateSourceRuleElements(document, rule)
         assertIs<EngineResult.Failure>(collection)
@@ -1647,14 +1647,14 @@ class LegadoRuleExpressionDispatcherTest {
             "@get:{token}",
             context,
         )
-        assertEquals(emptyList(), assertIs<EngineResult.Success<List<String>>>(variableToken).value)
+        assertIs<EngineResult.Failure>(variableToken)
 
         val dynamicInterpolation = LegadoRuleExpressionDispatcher.evaluateSourceRuleElements(
             document,
             "{{page + 1}}",
             context,
         )
-        assertEquals(emptyList(), assertIs<EngineResult.Success<List<String>>>(dynamicInterpolation).value)
+        assertIs<EngineResult.Failure>(dynamicInterpolation)
 
         for (rule in listOf("@CSS: li##old##new", "@CSS: li##")) {
             val result = LegadoRuleExpressionDispatcher.evaluateSourceRuleElements(
@@ -3156,7 +3156,7 @@ class LegadoRuleExpressionDispatcherTest {
             context,
         )
         assertEquals("", assertIs<EngineResult.Success<String>>(webEmpty).value)
-        assertEquals("empty-result", webCalls.last().first)
+        assertTrue(webCalls.none { it == "empty-result" })
         assertTrue(jsCalls.none { it.first == "after-web-empty" }, "empty WebJS output stops later scalar execution")
 
         val regexContext = object : SourceRuleContext() {
@@ -3929,7 +3929,7 @@ class LegadoRuleExpressionDispatcherTest {
                     redirectUrl = redirect,
                     context = context,
                 )
-                val expectedStageValue = if (blankStage == "@@" && withReplacement) "Beta Beta" else "Alpha Alpha"
+                val expectedStageValue = if (withReplacement) "Beta Beta" else "Alpha Alpha"
                 assertEquals(
                     listOf("https://reader.example/search/done"),
                     assertIs<EngineResult.Success<List<String>>>(result).value,

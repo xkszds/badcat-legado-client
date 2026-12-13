@@ -21,7 +21,7 @@
 - main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取；不在长期清单里硬编码 SHA，避免清单提交后立刻过期。
 - 固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。不得静默升级。
 - 第三类最新登记：1141；登记范围 0601–1141，共 541 条，剩余 0 条。
-- 当前 HEAD `45c63f94` 的 Stage 1 Run #465（Actions ID `49174635124`）与 Android debug #5972（Actions ID `49174635138`）已执行 1153 项测试，13 项失败；1138 BookInfo JSON init 与 1139 静态 resolver guard 的相关测试已通过。剩余失败集中在测试预期/夹具：空规则替换、组合符空白、Selector 嵌入规则、HTTP redirect Cookie、Gzip 测试调度与阅读链内容选择。本轮已校正并等待下一轮验证。
+- 当前 HEAD `cf0dd738` 的 Stage 1 Run #466（Actions ID `49175511628`）与 Android debug #5973（Actions ID `49175511604`）均执行 1153 项测试，8 项失败；1138/1139 的 BookInfo JSON init 与静态 resolver guard 测试已通过。剩余失败为 NativeObject 空规则替换预期、WebJS 空值调用、组合分支模式、集合根动态段、HTTP header 大小写断言、Selector 错误分支与阅读内容规则。当前已校正，待 Run #467 验证。
 - 1105–1113 的历史修复与审计仍以总清单及第三类索引为准；Run #456 是旧 HEAD 的历史失败报告，不代表当前 HEAD 测试结论。
 - 当前源码恢复状态（2026-12-13）：Run #345 曾暴露 `LegadoRuleExpressionDispatcher.kt` 重复 helper/分支边界编译问题；提交 7aa3201 清理重复声明，3fd67f2 修正 DEFAULT/XPATH/JSON 分支代码块边界。均为 source-only 修复，尚无后续编译验证，不能称编译通过。
 - 第一阶段——官方上游模型与无损序列化：已完成正式验收（Run #32 attempt 2；集成契约 524/524、Room JVM 15/15、Android Room Instrumentation 65/65，均 0 failures/errors/skipped）。当前为第 2 阶段 AnalyzeRule / AnalyzeUrl；0921–1113 的实现、上游对照与历史差异按总清单/第三类索引追踪。第二阶段回归源码尚未在当前 HEAD 运行，不得视为通过；生产 Rhino/WebView/BaseSource 完整宿主 ABI 仍延后至第三阶段。

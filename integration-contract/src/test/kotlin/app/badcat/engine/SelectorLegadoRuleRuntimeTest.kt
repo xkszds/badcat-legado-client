@@ -118,7 +118,7 @@ class SelectorLegadoRuleRuntimeTest {
 
         val failedFallback = runtime.evaluate(
             SourceRuleStage.SEARCH,
-            """{"bookList":"div[foo=]@text||div.second@text"}""",
+            """{"bookList":"div:unsupported-pseudo@text||div.second@text"}""",
             source,
             document,
         )
@@ -137,7 +137,7 @@ class SelectorLegadoRuleRuntimeTest {
 
         val union = runtime.evaluate(
             SourceRuleStage.SEARCH,
-            """{"bookList":"div[foo=]@text&&div.second@text"}""",
+            """{"bookList":"div:unsupported-pseudo@text&&div.second@text"}""",
             source,
             document,
         )

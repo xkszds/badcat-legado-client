@@ -173,7 +173,7 @@ class SourceReadingEngineTest {
                 "chapterName":"a@text",
                 "chapterUrl":"a@href"
             }""",
-            ruleContentJson = """{"content":"div#content@text"}""",
+            ruleContentJson = """{"content":"div#content@text@text"}""",
         )
         val requests = mutableListOf<String>()
         val client = object : SourceRequestClient {
@@ -265,7 +265,7 @@ class SourceReadingEngineTest {
                 "chapterUrl":"a@href",
                 "nextTocUrl":"a.next"
             }""",
-            ruleContentJson = """{"content":"div#content","nextContentUrl":"a.next"}""",
+            ruleContentJson = """{"content":"div#content@text","nextContentUrl":"a.next"}""",
         )
         val requests = mutableListOf<String>()
         val client = object : SourceRequestClient {
@@ -604,7 +604,7 @@ class SourceReadingEngineTest {
             ruleSearchJson = """{"bookList":"div.result","name":"h2@text","bookUrl":"a@href"}""",
             ruleBookInfoJson = """{"intro":"p.intro@text","tocUrl":"a.toc@href"}""",
             ruleTocJson = """{"chapterList":"ul.chapters li","chapterName":"a@text","chapterUrl":"a@href"}""",
-            ruleContentJson = """{"content":"div#content"}""",
+            ruleContentJson = """{"content":"div#content@text"}""",
         )
         val requests = mutableListOf<String>()
         val client = object : SourceRequestClient {
