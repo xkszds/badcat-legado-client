@@ -86,9 +86,23 @@ class SelectorLegadoRuleRuntime(
                     }
                 }
                 configuredType != null -> {
-                    when (val result = RuleCombinationEvaluator.evaluateNestedResult(expandedExpression, failOnOrBranchError = true) { branch ->
+                    val evaluateBranch: (String) -> EngineResult<List<String>> = { branch ->
                         SelectorRuleEvaluator.evaluate(document, configuredType, branch)
-                    }) {
+                    }
+                    val result = if (configuredType == SelectorRuleType.CSS) {
+                        RuleCombinationEvaluator.evaluateSplitResult(
+                            expandedExpression,
+                            failOnOrBranchError = true,
+                            evaluateRule = evaluateBranch,
+                        )
+                    } else {
+                        RuleCombinationEvaluator.evaluateNestedResult(
+                            expandedExpression,
+                            failOnOrBranchError = true,
+                            evaluateRule = evaluateBranch,
+                        )
+                    }
+                    when (result) {
                         is EngineResult.Failure -> return result
                         is EngineResult.Success -> result.value
                     }
