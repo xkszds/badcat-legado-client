@@ -15,7 +15,7 @@
 
 ## 1133 — Preserve nullable AnalyzeUrl key
 
-Pinned `AnalyzeUrl.key` is `String?` and defaults to null. Requests such as book-detail URLs that do not supply a search keyword must expose JavaScript `key === null`, not an empty string. Local `SourceHttpGateway.execute()` previously defaulted `key` to `""` and passed that value through URL scripts, templates, and the Rhino adapter. The gateway, URL script/template evaluator, and typed Rhino AnalyzeUrl binding now accept nullable key; Rhino binds the original null value, while non-Rhino hosts that cannot represent null fail closed. Added a detail-URL regression with no search key and a Rhino `key === null` regression. Key commits: `9e56cb80`, `9f9a631a`, `eeadc570`, `a410d4cd`, `36126b29`, `0caf715e`; supporting interface/template/test commits are also on main. No Gradle/tests/CI/APK run.
+Pinned `AnalyzeUrl.key` and `page` default to null. Book-detail, TOC pagination, and chapter-content requests in the upstream call sites do not supply these values; JS must not receive an empty key, book name, or pagination counter. The local gateway now preserves nullable key/page; TOC and chapter-content HTTP calls no longer inject the book name or pagination page into AnalyzeUrl. Parser-owned page and book-name context remains unchanged. Rhino binds null directly, and non-Rhino hosts that cannot represent null fail closed. Added detail, TOC, chapter URL and Rhino null-binding regressions. Key commits: `9e56cb80`, `9f9a631a`, `eeadc570`, `29e6fee9`, `62ab4389`, `ed9e26cd`, `f71edfb1`, `76d8c969`, `0caf715e`; supporting interface/adapter commits are also on main. No Gradle/tests/CI/APK run.
 
 ## 1134 — Correct AnalyzeUrl type HTTP source-limiter call-chain parity
 
