@@ -61,6 +61,7 @@ object LegadoEmbeddedUrlTemplate {
         key: String,
         evaluator: LegadoEmbeddedScriptEvaluator,
         page: Int = 1,
+        analyzeUrlMode: Boolean = false,
     ): EngineResult<String> {
         if (template.length > MAX_TEMPLATE_CHARS) {
             return EngineResult.Failure(
@@ -100,7 +101,8 @@ object LegadoEmbeddedUrlTemplate {
             // Testing the untrimmed string here used to miss valid sources whose
             // template put a newline/space immediately after "{{", then Rhino tried
             // to compile "@.w_txt ..." as JavaScript.
-            val isDefaultSelector = trimmedExpression.startsWith("@") &&
+            val isDefaultSelector = !analyzeUrlMode &&
+                trimmedExpression.startsWith("@") &&
                 !trimmedExpression.startsWith("@js:", ignoreCase = true) &&
                 !trimmedExpression.startsWith("@regex:", ignoreCase = true)
             val evaluated = when (
