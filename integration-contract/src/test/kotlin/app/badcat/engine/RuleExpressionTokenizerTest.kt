@@ -103,7 +103,7 @@ class RuleExpressionTokenizerTest {
             RuleExpressionTokenizer.splitTopLevel("$.items[?(@.name == 'Alpha')", "&&", codeMode = true)
         }
         assertFailsWith<IllegalArgumentException> {
-            RuleExpressionTokenizer.splitTopLevel("$.items[0", "&&", codeMode = true)
+            RuleExpressionTokenizer.splitTopLevel("$.items[0 && $.other", "&&", codeMode = true)
         }
         assertFailsWith<IllegalArgumentException> {
             RuleExpressionTokenizer.splitTopLevel("$.items[0].name && $.other", "&&", codeMode = true)
