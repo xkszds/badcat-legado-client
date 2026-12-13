@@ -10,7 +10,7 @@
 - 1052 已修复 Regex 中间阶段无匹配仍继续下一段的问题；1051 修正 enabledCookieJar nullable 语义；1050 对齐 CSS HTML self-closing parser；1047–1049 修复 JS 原生 Map/List/JXNode 跨 JSONPath/XPath/CSS 的 payload 丢失。
 - CI 状态：Run #345（Actions ID `48975885014`）仍无 dispatcher 修复后的编译证据。此前 1055 提交意外触发 Stage 1 Run #445（`49053933174`）与 #451（`49053995665`），均在集成契约测试步骤失败；Android debug Run #5966（`49054101896`）在 contract unit tests 步骤失败，APK assemble 被跳过。它们不是获授权验证，也不证明 1055 通过。后续提交使用 `[skip ci]`。不得把第一阶段 Run #32 成功当作第二阶段验证。
 - 授权边界：不启动/取消 CI，不修改 workflow，不运行 Gradle/测试，不构建 APK，不使用服务器；原版 APK 与数据保持只读。文档/源码提交使用 `[skip ci]`。
-- 下一步：继续第二阶段固定上游 AnalyzeRule / AnalyzeUrl 的剩余确定性差异审计；不重复 1047–1053，未获授权不启动第一层验证或第二层八大类验收。
+- 下一步：继续第二阶段固定上游 AnalyzeRule / AnalyzeUrl 的剩余确定性差异审计；不重复 1047–1058，未获授权不启动第一层验证或第二层八大类验收。
 
 ## 2026-12-13 第二阶段 AnalyzeUrl GET/HEAD query 与 fragment 分割顺序（1058）
 
@@ -18,7 +18,7 @@
 - 固定上游 `AnalyzeUrl.analyzeUrl()` 对非 POST 请求仅查找第一个 `?`，将 `url.substring(pos + 1)` 全部交给 `analyzeQuery()`，并把 `url.substring(0, pos)` 保存为 `urlNoQuery`；不先排除 `#fragment`。随后 OkHttp `get(urlNoQuery, encodedQuery)` 调用 `HttpUrl.Builder.encodedQuery()`，会把 query 安装在 fragment 前。
 - 因此 `...?q=中文#chapter` 会把 `#chapter` 当作 query 文本编码为 `%23chapter`；`...#chapter?q=中文` 会将 query 放到 fragment 前；空 `?` 仍保留。本地此前先按 `#` 截断，偏离上述顺序。
 - 现修正 `LegadoUrlParameterEncoder.prepareRequest()`：按首个 `?` 提取全部后缀，再把 prefix 中已有 fragment 拆出并放回 query 后；新增 query-before-fragment、query-after-fragment、empty-query-marker 三项回归源码。
-- 生产提交：`bd73657645cba3b3bfb6d26e13c86f916427fabb`；测试提交：`491928b65134c69abd3468aeea54b2883ba5423d`。
+- 生产提交：`bd73657645cba3b3bfb6d26e13c86f916427fabb`；测试提交：`491928b65134c69abd3468aeea54b2883ba5423d`；HEAD 同分支回归扩展：`eb9870c358f6c646663eace11d9a722ec4053b9e`。
 - GitHub 文件回读完成；未运行 Gradle/测试/CI，测试源码不代表验证通过。
 
 ## 2026-12-13 第二阶段 AnalyzeUrl URL-option headers 数值反序列化分支（1057）
