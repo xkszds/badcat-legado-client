@@ -272,7 +272,7 @@ object LegadoUrlResolver {
         if (page == null) return rule
         return PAGE_TOKEN.replace(rule) { match ->
             val values = match.groupValues[1].split(',')
-            values[(page - 1).coerceAtMost(values.lastIndex)].trim()
+            values[(page - 1).coerceAtMost(values.lastIndex)].trim { it <= ' ' }
         }
     }
 
