@@ -132,7 +132,7 @@ class SourceHttpGatewayTest {
         )
 
         assertIs<EngineResult.Success<SourceHttpResponse>>(result)
-        assertEquals(listOf(null), seenKeys)
+        assertEquals(listOf<String?>(null), seenKeys)
         assertEquals("https://reader.example/detail?isNull=true", requireNotNull(client.captured).url)
     }
 

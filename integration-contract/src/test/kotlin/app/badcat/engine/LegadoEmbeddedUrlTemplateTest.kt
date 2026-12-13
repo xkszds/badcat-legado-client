@@ -201,7 +201,7 @@ class LegadoEmbeddedUrlTemplateTest {
             override suspend fun getString(source: BookSource, key: String): EngineResult<String?> =
                 EngineResult.Success(values[key])
 
-            override suspend fun putString(source: BookSource, key: String?, value: String): EngineResult<Unit> {
+            override suspend fun putString(source: BookSource, key: String, value: String): EngineResult<Unit> {
                 values[key] = value
                 return EngineResult.Success(Unit)
             }

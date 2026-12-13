@@ -1,5 +1,10 @@
 # 第三类 Legado Runtime 总索引
 
+## 1136 — Preserve null for empty XPath SourceRule stages
+
+- Pinned `AnalyzeByXPath.getElements("")` returns null. The local `getElement` dispatcher now returns null for an empty XPath SourceRule; collection execution preserves a null intermediate and skips subsequent selector/JS stages while still preparing each later stage and applying `@put` first. Lower-level XPath node queries and `getStringList` empty-list semantics remain unchanged.
+- Added focused `getElement` and collection regressions. Stage 1 Run #460 (`49171144918`) and Android debug #5967 (`49171144908`) both reached `:integration-contract:compileTestKotlin` but failed on two unrelated test compilation errors already present in parent `25a1d454`; neither executed tests. Those blockers are corrected in the follow-up commit; 1136 regressions remain unverified pending a rerun.
+
 > 本文件只负责第三类范围、当前状态和任务入口。历史 CI 的用途与简要范围见 [03-LEGADO-CI-SUMMARY.md](03-LEGADO-CI-SUMMARY.md)；不再维护逐条 CI 历史分册。
 
 ## 1135 — Match AnalyzeUrl limiter admission for request-setup failures
