@@ -117,7 +117,7 @@ internal object LegadoBase64DataUri {
         require(
             (paddingCount == 0) ||
                 (paddingCount == 1 && remainder == 3) ||
-                (paddingCount == 2 && remainder in setOf(0, 2)),
+                (paddingCount == 2 && remainder == 2),
         ) { "Invalid base64 data URI" }
         val normalized = when {
             paddingCount == 0 -> filtered.toString() + "=".repeat((4 - remainder) % 4)
