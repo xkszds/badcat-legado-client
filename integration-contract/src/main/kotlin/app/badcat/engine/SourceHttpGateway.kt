@@ -161,13 +161,13 @@ class SourceHttpGateway(
         if (resolved.type != null) {
             return EngineResult.Success(response.copy(callTime = 0))
         }
-        val callTime = (currentTimeMillis() - requireNotNull(responseStartedAt)).toInt()
         if (resolved.type == null) {
-            // Pinned AnalyzeUrl prepends an XML declaration before bodyJs when the
-            // response media type is XML and the body does not already declare XML.
-            // This is an if/else-if branch: bodyJs is intentionally skipped in that case.
+            // Pinned AnalyzeUrl calculates connectionTime after bodyJs has finished,
+            // so callTime includes both transport and response transformation.
+            // XML declaration insertion and bodyJs are mutually exclusive branches.
             val isXml = response.contentType?.matches(XML_CONTENT_TYPE_REGEX) == true
             if (isXml && !response.body.trim().startsWith("<?xml", ignoreCase = true)) {
+                val callTime = (currentTimeMillis() - requireNotNull(responseStartedAt)).toInt()
                 return EngineResult.Success(
                     response.copy(body = "<?xml version=\"1.0\"?>" + response.body, callTime = callTime),
                 )
@@ -200,9 +200,11 @@ class SourceHttpGateway(
                     }
                     is EngineResult.Success -> evaluated.value.toString()
                 }
+                val callTime = (currentTimeMillis() - requireNotNull(responseStartedAt)).toInt()
                 return EngineResult.Success(response.copy(body = transformed, callTime = callTime))
             }
         }
+        val callTime = (currentTimeMillis() - requireNotNull(responseStartedAt)).toInt()
         return EngineResult.Success(response.copy(callTime = callTime))
     }
 
