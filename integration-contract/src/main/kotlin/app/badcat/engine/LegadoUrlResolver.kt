@@ -241,10 +241,8 @@ object LegadoUrlResolver {
             value.isJsonObject -> value.asJsonObject
             value.isJsonPrimitive && value.asJsonPrimitive.isString -> {
                 if (value.asString.isBlank()) return emptyMap()
-                runCatching { JsonParser.parseString(value.asString) }
+                runCatching { legacyOptionsGson.fromJson(value.asString, JsonObject::class.java) }
                     .getOrNull()
-                    ?.takeIf { it.isJsonObject }
-                    ?.asJsonObject
                     ?: return emptyMap()
             }
             else -> return emptyMap()

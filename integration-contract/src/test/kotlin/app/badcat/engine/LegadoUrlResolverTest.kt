@@ -267,6 +267,29 @@ class LegadoUrlResolverTest {
     }
 
     @Test
+    fun stringHeaderMapsUseUpstreamLegacyStrictGsonParsing() {
+        val valid = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
+            LegadoUrlResolver.resolve(
+                "https://example.com/",
+                """search, {"headers":"{\"X-Test\":\"valid\"}"}""",
+            ),
+        ).value
+        assertEquals("valid", valid.headers["X-Test"])
+
+        val invalidHeaderJson = listOf(
+            """search, {"headers":"{'X-Test':'single-quoted'}"}""",
+            """search, {"headers":"{/* comment */ \"X-Test\":\"comment\"}"}""",
+            """search, {"headers":"{X-Test:\"unquoted\"}"}""",
+        )
+        invalidHeaderJson.forEach { rule ->
+            val resolved = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
+                LegadoUrlResolver.resolve("https://example.com/", rule),
+            ).value
+            assertEquals(emptyMap(), resolved.headers, rule)
+        }
+    }
+
+    @Test
     fun ignoresMalformedOptionsAndMalformedHeaderOptionsLikeUpstream() {
         val malformedOptions = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
             LegadoUrlResolver.resolve("https://example.com/", "search, {bad}"),
