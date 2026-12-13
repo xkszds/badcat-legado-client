@@ -54,9 +54,9 @@ class LegadoBase64DataUriTest {
             true,
             LegadoBase64DataUri.isBase64("data:application/octet-stream;base64,not!valid"),
         )
-        // Pinned AppPattern.dataUriRegex.matches() rejects a suffix after a newline.
+        // AnalyzeUrl.getByteArrayIfDataUri() uses Regex.find(), so the first line is captured.
         assertEquals(
-            false,
+            true,
             LegadoBase64DataUri.isBase64("data:application/octet-stream;base64,YQ==\nYg=="),
         )
     }
