@@ -16,6 +16,11 @@
 
 **作用：** 以固定 Legado 上游为基准，识别缺失语义、建立可复现测试、区分应用缺陷与站点/网络故障，并避免重复实现或误报通过。
 
+## 1117 — Correct unsupported XPath scalar test functions (validation pending)
+
+- Run #459's XPath scalar failures were traced to test expressions using `boolean()` and `string()`, neither of which is registered by the pinned JsoupXpath 2.5.3 `Scanner`. The tests now use supported native Boolean (`1=1`) and String (`'Alpha'`) expressions; no production XPath code changed.
+- `extractsXPathElementsForBookAndChapterCollections` still has an unresolved `xpath://` parser diagnostic. No current-main Gradle/test/CI run; first-layer validation remains incomplete.
+
 ## 1116 — Close active response during cancellable decompression read (validation pending)
 
 - `awaitResponseWithRetry` now retains the active `Response` while consuming its body. Cancellation cancels the OkHttp `Call` and explicitly closes the active response, with a second active-state check covering the race where cancellation occurs as `onResponse` begins.

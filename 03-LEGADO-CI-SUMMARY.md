@@ -18,6 +18,10 @@
 - 1115 在 Run #459 的旧基线上完成失败分类、部分源码修正和测试预期更正；没有在当前 main 运行 Gradle/单元测试、没有 dispatch/cancel CI、没有修改 workflow、没有构建 APK、没有使用服务器。提交使用 `[skip ci]`；原版 APK 和原版数据保持只读。
 - 1053 的 SourceRule Regex 已按上游移除本地输入/表达式/阶段/匹配/捕获组/输出/时间上限；这恢复了上游可执行范围，也带来灾难性回溯、CPU 长时间占用和大结果集内存耗尽风险。通用非 SourceRule helper 与净化 URL matcher 仍保留独立限制。
 
+## 最新登记（1117）
+
+Run #459 XPath scalar failures were partly invalid test assumptions: pinned JsoupXpath 2.5.3 does not register `boolean()` or `string()`. The three native scalar assertions now use supported XPath expressions (`1=1` and `'Alpha'`) that preserve Boolean/String result types. No production change and no test/CI run. The separate `xpath://` element-collection failure and HTTP proxy CONNECT remain open.
+
 ## 最新登记（1116）
 
 Gzip cancellation repair: the active OkHttp `Response` is now retained during body consumption and explicitly closed by the coroutine cancellation handler in addition to `Call.cancel()`. The existing decompression-cancellation regression remains the focused check. No Gradle/tests/CI run has verified this source change; Stage 1 remains incomplete. Proxy CONNECT and XPath collection failures remain open.

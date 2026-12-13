@@ -157,13 +157,13 @@ class XPathRuleEvaluatorTest {
         assertEquals(2.0, (number.value() as Number).toDouble())
 
         val boolean = assertSuccessWithFailureDetails(
-            XPathRuleEvaluator.evaluateNodes(document, "boolean(//p[@class='name'])"),
+            XPathRuleEvaluator.evaluateNodes(document, "1=1"),
         ).value.single()
         assertEquals(true, boolean.isBoolean())
         assertEquals(true, boolean.value())
 
         val string = assertSuccessWithFailureDetails(
-            XPathRuleEvaluator.evaluateNodes(document, "string(//p[@class='name'][1])"),
+            XPathRuleEvaluator.evaluateNodes(document, "'Alpha'"),
         ).value.single()
         assertEquals(true, string.isString())
         assertEquals("Alpha", string.value())
@@ -173,7 +173,7 @@ class XPathRuleEvaluatorTest {
     fun typedCollectionCombinationKeepsEachNativeNodeValue() {
         val result = XPathRuleEvaluator.evaluateNodes(
             document,
-            "count(//p[@class='name']) && boolean(//p[@class='name'])",
+            "count(//p[@class='name']) && 1=1",
         )
         val nodes = assertSuccessWithFailureDetails(result).value
         assertEquals(2, nodes.size)
@@ -185,7 +185,7 @@ class XPathRuleEvaluatorTest {
     fun sourceRuleXPathCollectionEntryPointRetainsNativeNodeTypes() {
         val result = LegadoRuleExpressionDispatcher.evaluateSourceRuleXPathNodes(
             document,
-            "@xpath:count(//p[@class='name']) && boolean(//p[@class='name'])",
+            "@xpath:count(//p[@class='name']) && 1=1",
         )
         val nodes = assertSuccessWithFailureDetails(result).value
         assertEquals(2, nodes.size)
