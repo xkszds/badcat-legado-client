@@ -30,7 +30,7 @@ internal object LegadoElementIndex {
             val exclude = marker.startsWith('!')
             val body = if (exclude) marker.drop(1) else raw
             val terms = parseTerms(body) ?: return null
-            return ParsedRule(rule.substring(0, open).trim(), exclude, terms)
+            return ParsedRule(rule.substring(0, open).trim { it <= ' ' }, exclude, terms)
         }
 
         // Legacy suffixes: selector.0, selector.-1, selector.1:4:2,
@@ -44,7 +44,7 @@ internal object LegadoElementIndex {
         // not as a range operator: tag.div!0:1:2 excludes indexes 0, 1 and 2.
         // Ranges are expressed by the newer bracket form, e.g. tag.div[0:8:2].
         val terms = suffix.split(':').map { token ->
-            val index = token.trim().toIntOrNull() ?: return null
+            val index = token.toIntOrNull() ?: return null
             IndexTerm.Single(index)
         }
         if (terms.isEmpty()) return null
@@ -61,7 +61,7 @@ internal object LegadoElementIndex {
         val parts = compact.split(',')
         if (parts.any(String::isEmpty)) return null
         return parts.map { token ->
-            val fields = token.trim().split(':')
+            val fields = token.split(':')
             when (fields.size) {
                 1 -> IndexTerm.Single(fields[0].toIntOrNull() ?: return null)
                 2, 3 -> {
