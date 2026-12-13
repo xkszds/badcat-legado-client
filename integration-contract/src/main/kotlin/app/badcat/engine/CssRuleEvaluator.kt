@@ -70,7 +70,11 @@ object CssRuleEvaluator {
             else -> normalizeLegacyRootMarker(rawRule)
         }
         if (rule.isEmpty()) {
-            return EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "CSS rule is blank")
+            return when {
+                rawRule.isEmpty() && sourceRuleSemantics -> EngineResult.Success(emptyList())
+                sourceRuleSemantics -> EngineResult.Success(listOf(root.data()))
+                else -> EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "CSS rule is blank")
+            }
         }
         return try {
             RuleCombinationEvaluator.evaluateNestedResult(
