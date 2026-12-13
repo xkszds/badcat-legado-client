@@ -18,6 +18,8 @@
 
 ## 历史记录
 
+- **1071（SourceRule capture mode 按 literal segment 推断）：** 固定上游 `SourceRule.splitRegex()` 对每个非 JS/@get literal segment 单独扫描 `$\d{1,2}`，且只扫描该 segment 第一个 `##` 之前；动态 `{{...}}` / `@get:{...}` token 本身不会因内部 `$1` 改变 mode。此前本地仅扫描整条原始 rule 第一个 `##` 前的文本，会漏掉更早的 `##` / JS token 之后、后续 literal segment 中的 capture group。现按 parsed literal parts 检查，保留 `$0` 的 mode 推断和参数形状，排除动态 token 内的 `$1`。新增两项回归源码覆盖 suffix 后的 literal capture 与 JS token 内 capture 不应触发 Regex。生产提交 `726364bfbabaf876ed45738094a4a4419e9b58b9`；测试提交 `4319a63597b62d15ec8ccdaea97573cd0088efd8`；fixture 修正 `cffbb23ab399369a93d450322e5c24d80a4b4c2f`。未运行测试/CI。
+
 - **1070（RuleAnalyzer selector-specific + lazy balancing）：** 继续对照 `RuleAnalyzer.splitRule()` 与 `chompCodeBalanced/chompRuleBalanced`：上游只在发现分隔符后、且 selector `[` / `(` 位于该分隔符之前时才平衡该组；没有后续分隔符的残缺 selector 会原样交给选择器引擎。上游平衡也不是通用跨类型栈：普通模式只计当前 selector 的开/闭字符；codeMode 另计方括号深度，并只在方括号深度为零时计当前 selector 的括号。本地现采用 selector-specific balance helper，并先比较 separator 与 selector 的位置，避免提前拒绝尾部残缺规则。测试源码覆盖无分隔符的未闭合组、分隔符前/后的未闭合组，以及 codeMode 与普通模式对交叉括号的不同处理。生产提交 `c19e519b`、lazy 修正 `ddb10bb2`；测试提交 `3a062f32`。未运行测试/CI。
 
 - **1069（RuleAnalyzer 顶层分隔符扫描）：** 顶层 `consumeToAny()` / `findToAny()` 不识别反斜杠转义；`splitRule()` 只对 `[` / `(` selector group 执行平衡跳过，不保护普通 `{...}`。本地 tokenizer 此前在顶层跳过转义字符、codeMode 额外保护花括号。现限定反斜杠跳过到 selector group 内，并移除花括号对顶层 operator 的屏蔽。生产提交 `1e7b6ffec90db3e873c62882765eeeda62836087`；测试 `a7bdea552ea934b888c0bf78a4481b3deaf466bc`；注释修正 `6259b84085b4cd85ac561c13e480943dd8c3d8f5`。未运行测试/CI。
