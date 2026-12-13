@@ -138,7 +138,7 @@ class SourceReadingEngine(
             is EngineResult.Failure -> return result
             is EngineResult.Success -> result.value
         }
-        return tocService.load(source, bookUrl, detail.tocUrl, key = detail.name, onChapters = onChapters)
+        return tocService.load(source, bookUrl, detail.tocUrl, onChapters = onChapters)
     }
 
     override suspend fun chaptersIncrementalFromDetail(
@@ -156,7 +156,6 @@ class SourceReadingEngine(
             source = source,
             bookUrl = bookUrl,
             tocUrl = tocUrl,
-            key = bookName.orEmpty(),
             onChapters = onChapters,
         )
     }
