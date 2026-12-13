@@ -88,22 +88,28 @@ class CssRuleEvaluatorTest {
     }
 
     @Test
-    fun readsAttributesFromTheCurrentRecordRootWithLeadingAtSuffix() {
+    fun leadingAtMarkerIsTrimmedAndExplicitSelectorReadsRecordAttributes() {
         val record = SourceDocument(
             url = "https://reader.example/catalog",
-            body = """<li data-volume="1" data-update="卷一"><a>卷一</a></li>""",
+            body = """<a href="/root"></a><href href="/tag-value"></href>""",
         )
-        val direct = CssRuleEvaluator.evaluate(record, "@data-volume")
-        val literalWrapperName = CssRuleEvaluator.evaluate(record, "@attr(data-update)")
-        val nativeElement = org.jsoup.Jsoup.parseBodyFragment(record.body).body().children().first()
-        val nativePayload = CssRuleEvaluator.evaluateFromPayload(nativeElement, "@data-volume")
-        val nativeLiteralWrapperName = CssRuleEvaluator.evaluateFromPayload(nativeElement, "@attr(data-update)")
-        assertEquals(listOf("1"), assertIs<EngineResult.Success<List<String>>>(direct).value)
-        assertEquals(listOf("1"), assertIs<EngineResult.Success<List<String>>>(nativePayload).value)
-        assertEquals(emptyList(), assertIs<EngineResult.Success<List<String>>>(nativeLiteralWrapperName).value)
+        val result = CssRuleEvaluator.evaluate(record, "@href", sourceRuleSemantics = true)
         assertEquals(
-            emptyList(),
-            assertIs<EngineResult.Success<List<String>>>(literalWrapperName).value,
+            listOf("/tag-value"),
+            assertIs<EngineResult.Success<List<String>>>(result).value,
+        )
+
+        val nativeElement = org.jsoup.Jsoup.parseBodyFragment(
+            """<li data-volume="1"><a>卷一</a></li>""",
+        ).body().children().first()
+        val nativePayload = CssRuleEvaluator.evaluateFromPayload(
+            nativeElement,
+            "li@data-volume",
+            sourceRuleSemantics = true,
+        )
+        assertEquals(
+            listOf("1"),
+            assertIs<EngineResult.Success<List<String>>>(nativePayload).value,
         )
     }
 
