@@ -127,6 +127,12 @@ object LegadoUrlResolver {
                     webView = webView,
                     webJs = options?.string("webJs"),
                     baseUrl = resolvedBaseUrl,
+                    // AnalyzeUrl clamps the optional WebView delay to a non-negative
+                    // millisecond value before passing it to BackstageWebView.
+                    webViewDelayTimeMillis = options?.get("webViewDelayTime")
+                        ?.takeUnless { it.isJsonNull }
+                        ?.let(::longValue)
+                        ?.coerceAtLeast(0L) ?: 0L,
                     loginHeaderCheckUrl = loginHeaderCheckUrl,
                     loginHeaderBaseUrl = resolvedBaseUrl ?: normalizedBaseUrl,
                 ),
@@ -476,4 +482,6 @@ data class LegadoResolvedUrl(
     val loginHeaderCheckUrl: String? = null,
     /** Normalized source baseUrl used when original mUrl is relative or non-http. */
     val loginHeaderBaseUrl: String? = null,
+    /** AnalyzeUrl UrlOption.webViewDelayTime after its max(0, value) normalization. */
+    val webViewDelayTimeMillis: Long = 0L,
 )
