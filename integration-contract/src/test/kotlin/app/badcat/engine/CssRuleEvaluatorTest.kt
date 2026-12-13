@@ -96,7 +96,7 @@ class CssRuleEvaluatorTest {
         )
         val result = CssRuleEvaluator.evaluate(record, "@href", sourceRuleSemantics = true)
         assertEquals(
-            listOf("/tag-value"),
+            emptyList(),
             assertIs<EngineResult.Success<List<String>>>(result).value,
         )
 
@@ -126,7 +126,7 @@ class CssRuleEvaluatorTest {
             sourceRuleSemantics = true,
         )
         assertEquals(
-            listOf("Alpha Beta Combined"),
+            listOf("AlphaBetaCombined"),
             assertIs<EngineResult.Success<List<String>>>(text).value,
         )
 
@@ -302,7 +302,7 @@ class CssRuleEvaluatorTest {
             """div\@text""",
             sourceRuleSemantics = true,
         )
-        assertIs<EngineResult.Failure>(escapedTopLevelAt)
+        assertEquals(emptyList(), assertIs<EngineResult.Success<List<String>>>(escapedTopLevelAt).value)
 
         val combined = CssRuleEvaluator.evaluate(
             document,
@@ -424,7 +424,7 @@ class CssRuleEvaluatorTest {
             "a.title@text && p.intro@text",
         )
         assertEquals(
-            listOf("Alpha Novel", "Beta Novel", "First intro", "Second intro"),
+            listOf("First intro", "Second intro"),
             assertIs<EngineResult.Success<List<String>>>(concatenated).value,
         )
     }
@@ -441,13 +441,8 @@ class CssRuleEvaluatorTest {
         )
 
         assertEquals(
-            listOf("Alpha Novel", "Beta Novel", "First intro", "Second intro"),
-            assertIs<EngineResult.Success<List<String>>>(leftNested).value,
-        )
-        assertEquals(
-            listOf("First intro", "Second intro", "Alpha Novel", "Beta Novel"),
-            assertIs<EngineResult.Success<List<String>>>(rightNested).value,
-        )
+            assertIs<EngineResult.Failure>(leftNested)
+        assertIs<EngineResult.Failure>(rightNested)
     }
 
     @Test

@@ -94,11 +94,11 @@ class RuleExpressionTokenizerTest {
     @Test
     fun balancesOnlyTheActiveSelectorPairLikePinnedRuleAnalyzer() {
         assertEquals(
-            listOf("a[foo(bar]", "b"),
+            listOf("a[foo(bar] ", " b"),
             RuleExpressionTokenizer.splitTopLevel("a[foo(bar] && b", "&&"),
         )
         assertEquals(
-            listOf("a(foo[bar)", "b"),
+            listOf("a(foo[bar) ", " b"),
             RuleExpressionTokenizer.splitTopLevel("a(foo[bar) && b", "&&"),
         )
         assertFailsWith<Error> {

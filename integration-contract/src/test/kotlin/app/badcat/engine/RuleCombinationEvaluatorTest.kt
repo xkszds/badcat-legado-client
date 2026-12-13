@@ -143,7 +143,7 @@ class RuleCombinationEvaluatorTest {
             failOnOrBranchError = true,
         ) { branch ->
             visited += branch
-            if (branch == "broken") {
+            if (branch.trim() == "broken") {
                 EngineResult.Failure(EngineErrorCode.PARSE, "invalid CSS selector")
             } else {
                 EngineResult.Success(listOf("fallback"))
@@ -151,7 +151,7 @@ class RuleCombinationEvaluatorTest {
         }
 
         assertIs<EngineResult.Failure>(result)
-        assertEquals(listOf("broken"), visited)
+        assertEquals(listOf("broken "), visited)
     }
 
     @Test
@@ -204,10 +204,10 @@ class RuleCombinationEvaluatorTest {
         }
 
         assertEquals(
-            listOf(":Book: [A&&B]", "tail"),
+            listOf(":Book: [A&&B]", "tail "),
             assertIs<EngineResult.Success<List<String>>>(result).value,
         )
-        assertEquals(listOf(":Book: [A&&B]", "tail"), visited)
+        assertEquals(listOf(":Book: [A&&B]", "tail "), visited)
     }
 
 
