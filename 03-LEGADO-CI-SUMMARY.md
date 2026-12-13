@@ -10,9 +10,9 @@
 
 ## 当前状态
 
-- 第三类登记至 **1086**；当前为六阶段第 2 阶段 AnalyzeRule / AnalyzeUrl。
+- 第三类登记至 **1088**；当前为六阶段第 2 阶段 AnalyzeRule / AnalyzeUrl。
 - 第一阶段已由专用 Stage 1 Run #32 attempt 2 正式验收：Actions ID `48662230003`；集成契约 524/524、Room JVM 15/15、Android Room Instrumentation 65/65，均 0 failures/errors/skipped。
-- 第二阶段新增回归测试源码尚未执行。最新 Stage 1 Run #456（Actions ID `49059591829`）在 integration-contract tests 失败，1053 项测试中 45 项失败，覆盖 JSONPath、CSS/XPath、RuleExpressionDispatcher、AnalyzeUrl、HTTP/proxy 等多个区域；不能视为单一根因。此前 Run #452 的 Element.body() 编译问题已由 1065 修复。1066–1086 新增 JSONPath 内嵌规则、RuleAnalyzer 分隔符/selector balance/raw branch、SourceRule capture mode、dispatcher/XPath/CSS 错误传播、XML parser fallback、CSS 空规则及 leading-@ trim 语义修复/回归源码。均尚未验证。现有 test-only workflow 可覆盖 integration-contract tests、固定 Rhino artifact 校验及 Room JVM/Instrumentation，但不覆盖完整 app unit suite 与独立完整 Rhino host tests；android-build workflow 会构建 APK，当前授权不包含 APK。不得把部分 Stage 1 结果称为第一层整体通过。
+- 第二阶段新增回归测试源码尚未执行。最新 Stage 1 Run #456（Actions ID `49059591829`）在 integration-contract tests 失败，1053 项测试中 45 项失败，覆盖 JSONPath、CSS/XPath、RuleExpressionDispatcher、AnalyzeUrl、HTTP/proxy 等多个区域；不能视为单一根因。此前 Run #452 的 Element.body() 编译问题已由 1065 修复。1066–1088 新增 JSONPath 内嵌规则、RuleAnalyzer 分隔符/selector balance/raw branch、SourceRule capture mode、dispatcher/XPath/CSS 错误传播、XML parser fallback、CSS 空规则/leading-@ trim、AnalyzeUrl preprocessing/context 顺序与 WebView delay metadata 回归源码。均尚未验证。现有 test-only workflow 可覆盖 integration-contract tests、固定 Rhino artifact 校验及 Room JVM/Instrumentation，但不覆盖完整 app unit suite 与独立完整 Rhino host tests；android-build workflow 会构建 APK，当前授权不包含 APK。不得把部分 Stage 1 结果称为第一层整体通过。
 - 1055 的非预期自动工作流结果：Stage 1 Run #445（Actions ID `49053933174`）与 #451（`49053995665`）均在 integration contract tests 步骤失败；Android debug Run #5966（`49054101896`）在 contract unit tests 步骤失败，APK assemble 被跳过。均不是获授权验证，不能视为通过；没有手动启动/取消。后续提交必须使用 `[skip ci]`。
 - **未验证的编译风险：** Run #345（Actions ID `48975885014`）曾因 dispatcher 重复声明失败；7aa3201 清理重复 helper，3fd67f2 修正 DEFAULT/XPATH/JSON 分支代码块边界，但没有后续编译证据。
 - 本轮没有运行 Gradle/单元测试、没有手动 dispatch/cancel CI、没有修改 workflow、没有构建 APK、没有使用服务器；原版 APK 和原版数据保持只读。后续文档/源码提交使用 `[skip ci]`。
@@ -22,6 +22,7 @@
 
 - **1085（CSS RuleAnalyzer 链式拆分与 raw branch 空白）：** 对齐 `RuleAnalyzer.splitRule("@")` 的 selector-specific balancing 与原始分支空白保留；CSS default mode 仅执行 leading trim，suffix 空白保留；显式 `@CSS:` scalar 使用 `lastIndexOf('@')`。生产 `8bef02284ba26bf4776b3361605861d874abfd0b`、`5cbb04fb8692cd07408a03b193d5cff6819d201b`、`84ab8986809d`、`c6c8e58f2a98`、`42efffcb82e4`、`403640bda346`、`f1d53a6f982c`、`23080414b771`。未运行测试/CI。
 - **1086（撤销非上游 root-attribute shortcut）：** `RuleAnalyzer.trim()` 会移除普通规则开头的 `@` 与 ASCII 空白；`@href` 因而成为 selector `href`，不是 root 属性提取。现移除 `CssRuleEvaluator` / dispatcher 的 root-attribute shortcut，保留 `li@data-volume` 这类元素属性读取；CSS 与 dispatcher tests 改为断言 `@href` 选择 `<href>` 并读取其属性。生产 `b2b0eb40455ab79fbc623f1bf2e8ea47c8c219e7`；测试 `208a69be1bb8e5f05162b6900fd8e68353aac192`、`ab54008998a97a4d04867ae213d8f8e6e86dbabf`。未运行测试/CI。
+- **1088（AnalyzeUrl UrlOption WebView delay metadata）：** `UrlOption.webViewDelayTime` 是 `Long?`，读取时取 `max(0, value ?: 0)`；resolver 现将其保存在 `LegadoResolvedUrl.webViewDelayTimeMillis`，包括数字字符串与负值钳制。只保留元数据，实际 WebView 延时执行仍在第三阶段。新增 resolver regression 源码，未运行 Gradle/测试/CI。
 
 ## 登记（1084）
 
