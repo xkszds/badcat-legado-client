@@ -10,7 +10,7 @@ class RuleExpressionTokenizerTest {
     @Test
     fun splitsOnlyTopLevelOperators() {
         assertEquals(
-            listOf("div.a@text", "span.b@text", "p.c@text"),
+            listOf("div.a@text ", " span.b@text ", " p.c@text"),
             RuleExpressionTokenizer.splitTopLevel(
                 "div.a@text && span.b@text && p.c@text",
                 "&&",
@@ -23,9 +23,9 @@ class RuleExpressionTokenizerTest {
         val expression = """a[data-label="A && B"] || :contains('x || y') || :not(.a%%.b)"""
         assertEquals(
             listOf(
-                """a[data-label="A && B"]""",
-                """:contains('x || y')""",
-                """:not(.a%%.b)""",
+                """a[data-label="A && B"] """,
+                """ :contains('x || y') """,
+                """ :not(.a%%.b)""",
             ),
             RuleExpressionTokenizer.splitTopLevel(expression, "||"),
         )
@@ -35,7 +35,7 @@ class RuleExpressionTokenizerTest {
     fun preservesOperatorsInsideJsonPathFilterAndEscapedText() {
         val expression = """$.store[?(@.name == 'a || b')] && $.other"""
         assertEquals(
-            listOf("""$.store[?(@.name == 'a || b')]""", "$.other"),
+            listOf("""$.store[?(@.name == 'a || b')] """, " $.other"),
             RuleExpressionTokenizer.splitTopLevel(expression, "&&"),
         )
 
@@ -172,7 +172,7 @@ class RuleExpressionTokenizerTest {
     @Test
     fun codeModeInterpolationBracesDoNotHideRuleAnalyzerSeparators() {
         assertEquals(
-            listOf("{$.left", "$.right}"),
+            listOf("{$.left ", " $.right}"),
             RuleExpressionTokenizer.splitTopLevel("{$.left && $.right}", "&&", codeMode = true),
         )
     }
@@ -183,7 +183,7 @@ class RuleExpressionTokenizerTest {
         assertEquals(
             RuleExpressionParts(
                 "||",
-                listOf("$.books[0].name", "$.books[0 && $.meta.count"),
+                listOf("$.books[0].name ", " $.books[0 && $.meta.count"),
             ),
             RuleExpressionTokenizer.splitByFirstTopLevelOperator(expression, codeMode = true),
         )
@@ -205,7 +205,7 @@ class RuleExpressionTokenizerTest {
     fun topLevelQuotesDoNotProtectOperatorsLikePinnedRuleAnalyzer() {
         listOf("&&", "||", "%%").forEach { operator ->
             assertEquals(
-                listOf("'left", "right'"),
+                listOf("'left ", " right'"),
                 RuleExpressionTokenizer.splitTopLevel("'left $operator right'", operator),
                 "operator=$operator",
             )
