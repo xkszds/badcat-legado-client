@@ -399,40 +399,52 @@ object LegadoRuleExpressionDispatcher {
                 // AnalyzeRule.getString treats Regex mode as a literal rule value;
                 // regex extraction belongs to getElements/getElement APIs.
                 LegadoRuleMode.REGEX -> EngineResult.Success(prepared.expression)
-                LegadoRuleMode.DEFAULT -> if (prepared.expression.isBlank()) {
-                    // getString() returns null for an empty list; URL getString0() returns "".
-                    EngineResult.Success(if (isUrl) "" else null)
-                } else {
-                    val stageDocument = document.copy(body = current?.toString().orEmpty())
-                    when (val selected = evaluateCombined(
-                        prepared.expression,
-                        allowLeadingColonRegex = false,
-                    ) { branch ->
-                        evaluateSourceRuleScalarBranch(
-                            stageDocument,
-                            branch,
-                            prepared.mode,
-                            contentIsJson,
-                            payload = current,
-                        )
-                    }) {
-                        is EngineResult.Failure -> selected
-                        is EngineResult.Success -> EngineResult.Success(
-                            when {
-                                isUrl -> selected.value.firstOrNull().orEmpty()
-                                selected.value.isEmpty() -> null
-                                else -> selected.value.joinToString("\n")
-                            },
-                        )
+                LegadoRuleMode.DEFAULT -> {
+                    val (outerCss, selectorRule) = splitOuterExplicitCss(prepared.expression)
+                    if (selectorRule.isBlank() && outerCss) {
+                        // A blank outer @CSS selector returns null in getString and
+                        // an empty string in URL getString0, then the next URL stage runs.
+                        EngineResult.Success(if (isUrl) "" else null)
+                    } else if (prepared.expression.isBlank()) {
+                        EngineResult.Success(if (isUrl) "" else null)
+                    } else {
+                        val stageDocument = document.copy(body = current?.toString().orEmpty())
+                        when (val selected = evaluateCombined(
+                            selectorRule,
+                            allowLeadingColonRegex = false,
+                        ) { branch ->
+                            evaluateSourceRuleScalarBranch(
+                                stageDocument,
+                                branch,
+                                prepared.mode,
+                                contentIsJson,
+                                allowInnerCssPrefix = false,
+                                forceCss = outerCss,
+                                payload = current,
+                            )
+                        }) {
+                            is EngineResult.Failure -> selected
+                            is EngineResult.Success -> EngineResult.Success(
+                                when {
+                                    isUrl -> selected.value.firstOrNull().orEmpty()
+                                    selected.value.isEmpty() -> null
+                                    else -> selected.value.joinToString("\n")
+                                },
+                            )
+                        }
                     }
                 }
-                LegadoRuleMode.XPATH -> {
+                LegadoRuleMode.XPATH -> if (prepared.expression.isBlank()) {
+                    EngineResult.Success(if (isUrl) "" else null)
+                } else {
                     when (val selected = XPathRuleEvaluator.evaluateSourceRuleStringFromPayload(current, prepared.expression)) {
                         is EngineResult.Failure -> selected
                         is EngineResult.Success -> EngineResult.Success(selected.value as Any?)
                     }
                 }
-                LegadoRuleMode.JSON -> {
+                LegadoRuleMode.JSON -> if (prepared.expression.isBlank()) {
+                    EngineResult.Success(if (isUrl) "" else null)
+                } else {
                     when (val selected = JsonPathRuleEvaluator.evaluateSourceRuleStringFromPayload(current, prepared.expression)) {
                         is EngineResult.Failure -> selected
                         is EngineResult.Success -> EngineResult.Success(selected.value as Any?)
@@ -1312,9 +1324,17 @@ object LegadoRuleExpressionDispatcher {
         branch: String,
         inheritedMode: LegadoRuleMode,
         contentIsJson: Boolean,
+        allowInnerCssPrefix: Boolean = true,
+        forceCss: Boolean = false,
         payload: Any? = document.body,
     ): EngineResult<List<String>> =
-        when (val resolved = resolveStaticSourceRuleLeaf(branch, inheritedMode, contentIsJson)) {
+        when (val resolved = resolveStaticSourceRuleLeaf(
+            branch,
+            inheritedMode,
+            contentIsJson,
+            allowInnerCssPrefix = allowInnerCssPrefix,
+            forceCss = forceCss,
+        )) {
             is EngineResult.Failure -> resolved
             is EngineResult.Success -> when (resolved.value.type) {
                 SelectorRuleType.CSS -> CssRuleEvaluator.evaluateFromPayload(
