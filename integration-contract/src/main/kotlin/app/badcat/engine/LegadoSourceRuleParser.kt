@@ -128,6 +128,29 @@ object LegadoSourceRuleParser {
     )
     private val capturePattern = Pattern.compile("\\$\\d{1,2}")
 
+    private fun interpolationRanges(source: String): List<IntRange> {
+        val ranges = mutableListOf<IntRange>()
+        var index = 0
+        var depth = 0
+        var start = -1
+        while (index < source.length) {
+            when {
+                source.startsWith("{{", index) -> {
+                    if (depth == 0) start = index
+                    depth++
+                    index += 2
+                }
+                source.startsWith("}}", index) && depth > 0 -> {
+                    depth--
+                    if (depth == 0) ranges += start..(index + 1)
+                    index += 2
+                }
+                else -> index++
+            }
+        }
+        return ranges
+    }
+
     /**
      * Mirrors AnalyzeRule.splitSourceRule, including allInOne's leading-colon
      * regex mode and the distinct <js>/@js: and @webjs: rule segments.
@@ -146,9 +169,11 @@ object LegadoSourceRuleParser {
             else -> LegadoRuleMode.DEFAULT
         }
         var start = if (allInOne && rule.startsWith(":")) 1 else 0
+        val nestedInterpolationRanges = interpolationRanges(rule)
 
         val js = jsPattern.matcher(rule)
         while (js.find()) {
+            if (nestedInterpolationRanges.any { js.start() in it }) continue
             if (js.start() > start) {
                 rule.substring(start, js.start()).trimUpstreamRuleSegment().takeIf(String::isNotEmpty)?.let {
                     output += parseSingle(it, mode, contentIsJson)
@@ -160,6 +185,7 @@ object LegadoSourceRuleParser {
 
         val webJs = webJsPattern.matcher(rule)
         while (webJs.find()) {
+            if (nestedInterpolationRanges.any { webJs.start() in it }) continue
             if (webJs.start() > start) {
                 rule.substring(start, webJs.start()).trimUpstreamRuleSegment().takeIf(String::isNotEmpty)?.let {
                     output += parseSingle(it, mode, contentIsJson)
@@ -235,6 +261,28 @@ object LegadoSourceRuleParser {
         }
         putMatcher.appendTail(withoutPut)
         rule = withoutPut.toString()
+        // @put belongs to this SourceRule; after removing it, a following mode
+        // marker becomes visible (for example @put:{...}@Json:$.book).
+        if (mode == LegadoRuleMode.DEFAULT) {
+            when {
+                rule.startsWith("@XPath:", ignoreCase = true) -> {
+                    mode = LegadoRuleMode.XPATH
+                    rule = rule.substringAfter(':').trim()
+                }
+                rule.startsWith("@Json:", ignoreCase = true) -> {
+                    mode = LegadoRuleMode.JSON
+                    rule = rule.substringAfter(':').trim()
+                }
+                rule.startsWith("@webjs:", ignoreCase = true) -> {
+                    mode = LegadoRuleMode.WEB_JS
+                    rule = rule.substringAfter(':').trim()
+                }
+                rule.startsWith("@js:", ignoreCase = true) -> {
+                    mode = LegadoRuleMode.JS
+                    rule = rule.substringAfter(':').trim()
+                }
+            }
+        }
         val rawRule = rule
 
         val parts = ArrayList<LegadoRulePart>()
