@@ -53,6 +53,11 @@ class RhinoSourceScriptRuntimeTest {
         assertTrue("Expected null AnalyzeUrl bindings, got $nullBindings", nullBindings is EngineResult.Success)
         assertEquals("true", (nullBindings as EngineResult.Success).value)
 
+        val adapterBindings = RhinoEmbeddedUrlScriptEvaluator(source, runtime)
+            .evaluate("page === null && result === null", "keyword", null)
+        assertTrue("Expected adapter to retain null bindings, got $adapterBindings", adapterBindings is EngineResult.Success)
+        assertEquals("true", (adapterBindings as EngineResult.Success).value)
+
         val numericBindings = runtime.evaluateAnalyzeUrl(
             source = source,
             script = "page === 2 && page + 1 === 3 && result === 'current-url'",
