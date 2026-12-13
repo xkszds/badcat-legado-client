@@ -9,8 +9,7 @@ package app.badcat.engine
 object LegadoUrlScriptRule {
     private val pattern = Regex("<js>([\\w\\W]*?)</js>|@js:([\\w\\W]*)", RegexOption.IGNORE_CASE)
 
-    fun containsRule(value: String): Boolean =
-        value.contains("@js:", ignoreCase = true) || value.contains("<js>", ignoreCase = true)
+    fun containsRule(value: String): Boolean = pattern.containsMatchIn(value)
 
     suspend fun resolve(
         ruleUrl: String,
