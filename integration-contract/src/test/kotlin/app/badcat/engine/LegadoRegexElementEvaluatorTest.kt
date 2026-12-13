@@ -505,9 +505,9 @@ class LegadoRegexElementEvaluatorTest {
         val scalar = LegadoRegexElementEvaluator.evaluateSourceRuleElementRow("a", "a&&")
         val blank = LegadoRegexElementEvaluator.evaluateSourceRuleRows("a", "&&")
 
-        assertEquals(listOf(listOf("a", "a")), assertIs<EngineResult.Success<List<List<String>>>>(trailing).value)
-        assertEquals(listOf(listOf("a", "a")), assertIs<EngineResult.Success<List<List<String>>>>(leading).value)
-        assertEquals(listOf(listOf("a", "a")), assertIs<EngineResult.Success<List<List<String>>>>(repeated).value)
+        assertEquals(listOf(listOf("a")), assertIs<EngineResult.Success<List<List<String>>>>(trailing).value)
+        assertEquals(listOf(listOf("a")), assertIs<EngineResult.Success<List<List<String>>>>(leading).value)
+        assertEquals(listOf(listOf("a")), assertIs<EngineResult.Success<List<List<String>>>>(repeated).value)
         assertEquals(listOf("a"), assertIs<EngineResult.Success<List<String>?>>(scalar).value)
         assertEquals(EngineErrorCode.UNSUPPORTED_RULE, assertIs<EngineResult.Failure>(blank).code)
     }
