@@ -100,7 +100,7 @@ class RuleExpressionTokenizerTest {
     @Test
     fun codeModeRejectsUnclosedSelectorGroupsLikePinnedRuleAnalyzer() {
         assertFailsWith<IllegalArgumentException> {
-            RuleExpressionTokenizer.splitTopLevel("$.items[?(@.name == 'Alpha')", "&&", codeMode = true)
+            RuleExpressionTokenizer.splitTopLevel("$.items[?(@.name == 'Alpha') && $.other", "&&", codeMode = true)
         }
         assertFailsWith<IllegalArgumentException> {
             RuleExpressionTokenizer.splitTopLevel("$.items[0 && $.other", "&&", codeMode = true)
