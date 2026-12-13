@@ -3,6 +3,7 @@ package app.badcat.engine
 import org.jsoup.Jsoup
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
 
 class CssRuleEvaluatorTest {
@@ -203,12 +204,13 @@ class CssRuleEvaluatorTest {
 
     @Test
     fun chainedRuleSplittingMatchesUpstreamSelectorBalanceAndSuffixWhitespace() {
-        val malformedBeforeSuffix = CssRuleEvaluator.evaluate(
-            document,
-            "div[unfinished@text",
-            sourceRuleSemantics = true,
-        )
-        assertIs<EngineResult.Failure>(malformedBeforeSuffix)
+        assertFailsWith<Error> {
+            CssRuleEvaluator.evaluate(
+                document,
+                "div[unfinished@text",
+                sourceRuleSemantics = true,
+            )
+        }
 
         val escapedTopLevelAt = CssRuleEvaluator.evaluate(
             document,
