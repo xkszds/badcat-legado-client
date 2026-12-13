@@ -232,7 +232,11 @@ object JsonPathRuleEvaluator {
     ): EngineResult<List<String>> {
         val rule = expression.trim()
         if (rule.isEmpty()) {
-            return EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "JSONPath rule is blank")
+            return if (allowRulePrefix) {
+                EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "JSONPath rule is blank")
+            } else {
+                EngineResult.Success(emptyList())
+            }
         }
         val context = try {
             // Pinned AnalyzeByJSonPath parses the initial payload once into a
