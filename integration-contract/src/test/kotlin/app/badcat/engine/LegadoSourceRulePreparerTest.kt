@@ -519,7 +519,7 @@ class LegadoSourceRulePreparerTest {
                 return EngineResult.Success(nestedStages.joinToString("|") { it.mode.name })
             }
         }
-        val outer = session.splitSourceRuleCacheString("{{$nestedRule}}").single()
+        val outer = LegadoSourceRuleParser.parseSingle("{{$nestedRule}}")
 
         repeat(2) {
             assertIs<EngineResult.Success<PreparedLegadoSourceRule>>(
