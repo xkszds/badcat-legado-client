@@ -230,7 +230,7 @@ class LegadoEmbeddedUrlTemplateTest {
             override suspend fun getString(key: String): EngineResult<String?> =
                 EngineResult.Success(values[key])
 
-            override suspend fun putString(key: String?, value: String): EngineResult<Unit> {
+            override suspend fun putString(key: String, value: String): EngineResult<Unit> {
                 values[key] = value
                 return EngineResult.Success(Unit)
             }
@@ -258,7 +258,7 @@ class LegadoEmbeddedUrlTemplateTest {
             override suspend fun getString(key: String): EngineResult<String?> =
                 EngineResult.Success(values[key])
 
-            override suspend fun putString(key: String?, value: String): EngineResult<Unit> {
+            override suspend fun putString(key: String, value: String): EngineResult<Unit> {
                 values[key] = value
                 return EngineResult.Success(Unit)
             }
@@ -289,7 +289,7 @@ class LegadoEmbeddedUrlTemplateTest {
             override suspend fun getString(key: String): EngineResult<String?> =
                 EngineResult.Success(values[key])
 
-            override suspend fun putString(key: String?, value: String): EngineResult<Unit> {
+            override suspend fun putString(key: String, value: String): EngineResult<Unit> {
                 values[key] = value
                 return EngineResult.Success(Unit)
             }
