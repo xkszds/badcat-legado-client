@@ -18,6 +18,10 @@
 - 1115 在 Run #459 的旧基线上完成失败分类、部分源码修正和测试预期更正；没有在当前 main 运行 Gradle/单元测试、没有 dispatch/cancel CI、没有修改 workflow、没有构建 APK、没有使用服务器。提交使用 `[skip ci]`；原版 APK 和原版数据保持只读。
 - 1053 的 SourceRule Regex 已按上游移除本地输入/表达式/阶段/匹配/捕获组/输出/时间上限；这恢复了上游可执行范围，也带来灾难性回溯、CPU 长时间占用和大结果集内存耗尽风险。通用非 SourceRule helper 与净化 URL matcher 仍保留独立限制。
 
+## 最新登记（1128）
+
+Corrected the local AnalyzeUrl data-URI decoder to preserve Android Base64.DEFAULT padding positions with an explicit input-stream state machine. The previous filter-then-count approach could accept misplaced padding (for example `Y=Q=` / `=YQ=`). Added focused regressions for misplaced padding and terminal padding behavior. Source/test commits `517ddec` / `6c2946a`; no Gradle/tests/CI/APK run. Current-main first-layer validation remains pending.
+
 ## 最新登记（1127）
 
 Corrected AnalyzeUrl Data URI matching against the actual upstream call path: `AnalyzeUrl.getByteArrayIfDataUri()` uses `dataUriRegex.find()`, not the separate `StringExtensions.isDataUrl().matches()` helper. Reverted the 1125 whole-input change and changed the LF regression to expect prefix capture. Source/test commits `1e2ead5` / `4dec659`, test-name clarification `93fb918`; no Gradle/tests/CI/APK run.
