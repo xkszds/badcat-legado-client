@@ -15,15 +15,15 @@
 
 ## 1127 — Correct AnalyzeUrl data URI predicate to the actual upstream call chain (validation pending)
 
-- Re-read pinned `AnalyzeUrl.getByteArrayIfDataUri()`: it checks `urlNoQuery.startsWith("data:")` and then calls `AppPattern.dataUriRegex.find(urlNoQuery)`. `StringExtensions.isDataUrl()` separately uses `matches()`, but it is not the predicate used by this AnalyzeUrl execution path. The 1125 change incorrectly transferred that unrelated helper's whole-input semantics into `SourceRequestFactory`, rejecting a data URI that upstream captures up to the LF. Restored `LegadoBase64DataUri.isBase64()` to `find(...) != null` and changed the real-LF regression to expect prefix capture; the decode regression already asserts the captured first payload decodes. Source/test commits: `1e2ead5` / `4dec659`. No Gradle/tests/CI/APK run.
+- Re-read pinned `AnalyzeUrl.getByteArrayIfDataUri()`: it checks `urlNoQuery.startsWith("data:")` and then calls `AppPattern.dataUriRegex.find(urlNoQuery)`. `StringExtensions.isDataUrl()` separately uses `matches()`, but it is not the predicate used by this AnalyzeUrl execution path. The 1125 change incorrectly transferred that unrelated helper's whole-input semantics into `SourceRequestFactory`, rejecting a data URI that upstream captures up to the LF. Restored `LegadoBase64DataUri.isBase64()` to `find(...) != null` and changed the real-LF regression to expect prefix capture; the decode regression already asserts the captured first payload decodes. Source/test commits: `1e2ead5` / `4dec659`; test-name clarification: `93fb918`. No Gradle/tests/CI/APK run.
 
-## 1126 — Correct the data URI whole-string regression fixture (validation pending)
+## 1126 — Correct the data URI regression fixture to contain a real LF (validation pending)
 
-- Review against pinned `AppPattern.dataUriRegex` confirmed `StringExtensions.isDataUrl()` calls `Regex.matches()`, while `AnalyzeUrl.getByteArrayIfDataUri()` separately calls `Regex.find()`. The 1125 regression intended a real LF suffix but encoded a literal backslash followed by `n`, so it did not exercise the newline boundary. Replaced the source literal with Kotlin `\\n` (runtime LF). Test-only commit `d0fa685`; no Gradle/tests/CI/APK run.
+- The test literal was changed from two literal characters (backslash + `n`) to Kotlin `\\n`, producing a runtime LF. 1127 then corrected the asserted behavior against AnalyzeUrl's actual `Regex.find()` call path. Test-only commit `d0fa685`; no Gradle/tests/CI/APK run.
 
-## 1125 — AnalyzeUrl data URI regex whole-string matching (validation pending)
+## 1125 — AnalyzeUrl data URI whole-string matching (incorrect; superseded by 1127)
 
-- Fixed `LegadoBase64DataUri.isBase64()` using `Regex.find()` where pinned `StringExtensions.isBase64()` calls `AppPattern.dataUriRegex.matches()`. This predicate is a whole-input regex match, not a substring search; it still does not decode/validate payload bytes (e.g. non-alphabet payload characters remain marker-compatible). Added a regression proving a newline-plus-suffix is rejected while a malformed payload without such a suffix remains recognized. Source/test commits: `8beca9f` / `78881d9`. No Gradle/tests/CI/APK run.
+- This change incorrectly applied the separate `StringExtensions.isDataUrl().matches()` helper to AnalyzeUrl's data-URI fast path. `AnalyzeUrl.getByteArrayIfDataUri()` actually calls `AppPattern.dataUriRegex.find()`; 1127 restored that behavior. Do not treat 1125 as a valid upstream-parity fix.
 
 ## 1124 — AnalyzeUrl Android Base64.DEFAULT explicit padding parity correction (validation pending)
 
