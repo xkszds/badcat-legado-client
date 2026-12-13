@@ -5,12 +5,12 @@
 ## 快速状态摘要（每次先读本节；历史记录按需打开）
 
 - 当前主线：六阶段第 2 阶段 AnalyzeRule / AnalyzeUrl；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。第一阶段正式验收通过；第二阶段测试源码尚未执行，不得视为通过。
-- 最新任务：1059 对齐 AnalyzeUrl URI 预编码、URL-option JS 原始后缀恢复与最终请求编码的 first-`?` 一致性；1058 对齐 GET/HEAD query 与 fragment 分割顺序；1057 对齐 URL-option headers 直接对象与 JSON 字符串两种反序列化的数值语义；1056 对齐 POST body 的宽松 JSON/XML 首尾形状判断；1055 修正 `{{...}}` 全部走 evalJS 并禁止 URL 阶段执行 AnalyzeRule `@get/@put`；1054 复核 method/retry（当前 main 已符合上游）；1053 对齐 AnalyzeRule Regex 无资源上限行为；SourceRule 专用提取/替换不再限制输入、表达式、阶段、匹配、捕获组、输出或执行时间。通用非 SourceRule helper 和净化 URL matcher 仍保留独立限制。
+- 最新任务：1060 对齐 AnalyzeUrl page token 惰性尖括号匹配；1059 对齐 AnalyzeUrl URI 预编码、URL-option JS 原始后缀恢复与最终请求编码的 first-`?` 一致性；1058 对齐 GET/HEAD query 与 fragment 分割顺序；1057 对齐 URL-option headers 直接对象与 JSON 字符串两种反序列化的数值语义；1056 对齐 POST body 的宽松 JSON/XML 首尾形状判断；1055 修正 `{{...}}` 全部走 evalJS 并禁止 URL 阶段执行 AnalyzeRule `@get/@put`；1054 复核 method/retry（当前 main 已符合上游）；1053 对齐 AnalyzeRule Regex 无资源上限行为；SourceRule 专用提取/替换不再限制输入、表达式、阶段、匹配、捕获组、输出或执行时间。通用非 SourceRule helper 和净化 URL matcher 仍保留独立限制。
 - 安全影响：上游无上限行为可能被恶意/异常书源利用，触发灾难性正则回溯、CPU 长时间占用及大结果集内存耗尽；这是用户要求的上游兼容取舍，尚未做运行验证。
 - 1052 已修复 Regex 中间阶段无匹配仍继续下一段的问题；1051 修正 enabledCookieJar nullable 语义；1050 对齐 CSS HTML self-closing parser；1047–1049 修复 JS 原生 Map/List/JXNode 跨 JSONPath/XPath/CSS 的 payload 丢失。
 - CI 状态：Run #345（Actions ID `48975885014`）仍无 dispatcher 修复后的编译证据。此前 1055 提交意外触发 Stage 1 Run #445（`49053933174`）与 #451（`49053995665`），均在集成契约测试步骤失败；Android debug Run #5966（`49054101896`）在 contract unit tests 步骤失败，APK assemble 被跳过。它们不是获授权验证，也不证明 1055 通过。后续提交使用 `[skip ci]`。不得把第一阶段 Run #32 成功当作第二阶段验证。
 - 授权边界：不启动/取消 CI，不修改 workflow，不运行 Gradle/测试，不构建 APK，不使用服务器；原版 APK 与数据保持只读。文档/源码提交使用 `[skip ci]`。
-- 下一步：继续第二阶段固定上游 AnalyzeRule / AnalyzeUrl 的剩余确定性差异审计；不重复 1047–1059，未获授权不启动第一层验证或第二层八大类验收。
+- 下一步：继续第二阶段固定上游 AnalyzeRule / AnalyzeUrl 的剩余确定性差异审计；不重复 1047–1060，未获授权不启动第一层验证或第二层八大类验收。
 
 ## 2026-12-13 第二阶段 AnalyzeUrl URI 预编码与最终 query suffix 一致性（1059）
 
@@ -3511,3 +3511,10 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 - **安全取舍：** 与上游一致意味着书源正则可触发灾难性回溯、长时间 CPU 占用或大结果集内存耗尽；这项风险按用户要求不以本地限额改变上游行为。
 - **提交：** 生产 `142a56093883f8fae8d771e9417f595dea5f1534`、`17b8301c32ec2bc1748ec86f78b952c13e2fee0a`；测试 `20e9aae3b46f3cd038fdd427fccf7d3ac7908705`、`323b7daecac487d425de989cb40e4b18220d51d1`。
 - **验证边界：** 固定上游源码与 GitHub diff 回读完成；未运行 Gradle/测试/CI、未构建 APK、未使用服务器、未手动 dispatch/cancel CI；原版 APK/数据继续只读。
+
+## 2026-12-13 第二阶段 AnalyzeUrl page token 惰性尖括号匹配（1060）
+
+- 固定上游 `AnalyzeUrl.pagePattern` 为 `Pattern.compile("<(.*?)>")`，其中惰性 `.*?` 不排除 token 内容中的额外 `<`。本地 `PAGE_TOKEN = Regex("<([^<>]*)>")` 额外排除了内部尖括号，遇到 `search?page=<a<b,c>` 时无法按上游拆分页码并替换。
+- 现将本地 matcher 改为 `Regex("<(.*?)>")`，与固定上游的匹配边界一致；新增 `pageTokenUsesPinnedUpstreamLazyAngleBracketMatching` 回归源码，验证 page=1 将 `<a<b,c>` 替换为 `a<b`，再由 query 编码器编码内部 `<`。
+- 固定上游 `AnalyzeUrl.kt` 与本地 `LegadoUrlResolver.kt` 静态对照；生产提交 `7063c591e4c971254719efb9fcec057760350c4e`，测试提交 `9b3add1023a8128c78f920b9916da76eef3b129b`。
+- GitHub 文件回读待完成；未运行 Gradle/测试/CI，回归源码尚未执行，不代表通过。提交均使用 `[skip ci]`；未启动/取消 CI、未修改 workflow、未构建 APK、未使用服务器。
