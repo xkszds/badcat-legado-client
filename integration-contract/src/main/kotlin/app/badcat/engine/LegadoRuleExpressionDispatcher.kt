@@ -1100,7 +1100,10 @@ object LegadoRuleExpressionDispatcher {
                 when (val resolved = resolve(normalized)) {
                     is EngineResult.Failure -> resolved
                     is EngineResult.Success -> when (resolved.value.type) {
-                        SelectorRuleType.CSS -> CssRuleEvaluator.evaluateElements(document, resolved.value.expression)
+                        SelectorRuleType.CSS -> CssRuleEvaluator.evaluateElements(
+                            document,
+                            if (resolved.value.directCss) "@CSS:" + resolved.value.expression else resolved.value.expression,
+                        )
                         SelectorRuleType.XPATH -> XPathRuleEvaluator.evaluateElements(document, resolved.value.expression)
                         SelectorRuleType.JSON_PATH -> JsonPathRuleEvaluator.evaluateSourceRuleElements(document, resolved.value.expression)
                     }
@@ -1121,7 +1124,10 @@ object LegadoRuleExpressionDispatcher {
                             val selectorResult = when (val resolved = resolve(leaf)) {
                                 is EngineResult.Failure -> resolved
                                 is EngineResult.Success -> when (resolved.value.type) {
-                                    SelectorRuleType.CSS -> CssRuleEvaluator.evaluateElements(document, resolved.value.expression)
+                                    SelectorRuleType.CSS -> CssRuleEvaluator.evaluateElements(
+                                        document,
+                                        if (resolved.value.directCss) "@CSS:" + resolved.value.expression else resolved.value.expression,
+                                    )
                                     SelectorRuleType.XPATH -> XPathRuleEvaluator.evaluateElements(document, resolved.value.expression)
                                     SelectorRuleType.JSON_PATH -> JsonPathRuleEvaluator.evaluateSourceRuleElements(document, resolved.value.expression)
                                 }
