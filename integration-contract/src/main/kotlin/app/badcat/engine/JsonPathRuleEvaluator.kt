@@ -248,12 +248,15 @@ object JsonPathRuleEvaluator {
         }
         return when (val embedded = interpolateEmbeddedRules(payload, path)) {
             is EngineResult.Failure -> embedded
-            is EngineResult.Success -> if (embedded.value != null) {
-                EngineResult.Success(listOf(embedded.value))
-            } else if (allowRulePrefix) {
-                readScalarJsonPath(payload, path)
-            } else {
-                LegadoJsonPathResultAdapter.getStringList(payload, path)
+            is EngineResult.Success -> {
+                // The generic adapter exposes interpolated scalar text as one item.
+                // AnalyzeByJsonPath.getStringList instead expands the token in the
+                // JSONPath expression, then reads that resulting path as a list.
+                if (allowRulePrefix && embedded.value != null) {
+                    EngineResult.Success(listOf(embedded.value))
+                } else {
+                    readScalarJsonPath(payload, embedded.value ?: path)
+                }
             }
         }
     }
