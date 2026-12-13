@@ -1,7 +1,5 @@
 package app.badcat.engine
 
-import java.io.IOException
-import java.nio.charset.StandardCharsets
 import java.util.Base64
 
 /**
