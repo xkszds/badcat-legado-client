@@ -49,6 +49,7 @@ object SourceRequestFactory {
         serverId = resolved.serverId,
         type = resolved.type,
         dnsIp = resolved.dnsIp,
+        webView = resolved.webView,
         loginHeaderCheckUrl = resolved.loginHeaderCheckUrl ?: resolved.url,
         baseUrlForLoginCheck = resolved.loginHeaderBaseUrl,
     )
@@ -67,6 +68,7 @@ object SourceRequestFactory {
         serverId: Long? = null,
         type: String? = null,
         dnsIp: String? = null,
+        webView: Boolean = false,
         headerMapOverride: Boolean = false,
         loginHeaderCheckUrl: String? = null,
         baseUrlForLoginCheck: String? = null,
@@ -108,6 +110,15 @@ object SourceRequestFactory {
                     type = type,
                     useCookieJar = false,
                 ),
+            )
+        }
+
+        // AnalyzeUrl returns type/binary responses before considering its WebView branch.
+        // Ordinary text requests must not silently fall back to OkHttp when WebView is unavailable.
+        if (type == null && webView) {
+            return EngineResult.Failure(
+                EngineErrorCode.UNSUPPORTED_RULE,
+                "AnalyzeUrl WebView requests require the Legado WebView host",
             )
         }
 

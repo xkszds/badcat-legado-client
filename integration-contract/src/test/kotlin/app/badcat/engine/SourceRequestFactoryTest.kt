@@ -298,6 +298,37 @@ class SourceRequestFactoryTest {
     }
 
     @Test
+    fun webViewTextRequestsFailClosedButTypeResponsesBypassTheWebViewBranch() {
+        val unsupportedText = SourceRequestFactory.create(
+            source(),
+            LegadoResolvedUrl(
+                url = "https://reader.example/search",
+                webView = true,
+                webJs = "document.title = 'fixture'",
+                webViewDelayTimeMillis = 250L,
+            ),
+        )
+        val binaryType = SourceRequestFactory.create(
+            source(),
+            LegadoResolvedUrl(
+                url = "https://reader.example/image",
+                type = "image",
+                webView = true,
+                webJs = "document.title = 'fixture'",
+                webViewDelayTimeMillis = 250L,
+            ),
+        )
+
+        val failure = assertIs<EngineResult.Failure>(unsupportedText)
+        assertEquals(EngineErrorCode.UNSUPPORTED_RULE, failure.code)
+        assertTrue(failure.message.contains("WebView"))
+
+        val binaryRequest = assertIs<EngineResult.Success<SourceHttpRequest>>(binaryType).value
+        assertEquals("image", binaryRequest.type)
+        assertEquals("GET", binaryRequest.method)
+    }
+
+    @Test
     fun rejectsNonHttpAndRelativeUrlsAtTheTransportBoundary() {
         listOf(
             "javascript:alert(1)",

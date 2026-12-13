@@ -87,6 +87,19 @@ class SourceHttpGatewayTest {
     }
 
     @Test
+    fun webViewRequestFailsClosedBeforeOrdinaryGatewayTransport() = kotlinx.coroutines.runBlocking {
+        val client = RecordingClient()
+        val result = SourceHttpGateway(client).execute(
+            source(),
+            """/search, {"webView":true,"webJs":"document.title = 'fixture'"}""",
+        )
+
+        val failure = assertIs<EngineResult.Failure>(result)
+        assertEquals(EngineErrorCode.UNSUPPORTED_RULE, failure.code)
+        assertTrue(client.captured == null)
+    }
+
+    @Test
     fun unsupportedScriptRuleDoesNotReachTransportWithoutOptInEvaluator() {
         val client = RecordingClient()
         val result = kotlinx.coroutines.runBlocking {

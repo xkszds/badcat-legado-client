@@ -121,6 +121,23 @@ class LegadoJavaAjaxRequestAdapterTest {
 
 
     @Test
+    fun javaAjaxFailsClosedForUnwiredWebViewBeforeTransport() = runBlocking {
+        val client = RecordingClient()
+        val adapter = LegadoJavaAjaxRequestAdapter(client)
+        val error = runCatching {
+            adapter.execute(
+                source(),
+                source().baseUrl,
+                """/search,{"webView":true,"webJs":"document.title = 'fixture'"}""",
+            )
+        }.exceptionOrNull()
+
+        assertTrue(error is RhinoHostFailure)
+        assertEquals(EngineErrorCode.UNSUPPORTED_RULE, (error as RhinoHostFailure).code)
+        assertTrue("Unsupported WebView options must not issue a request", client.requests.isEmpty())
+    }
+
+    @Test
     fun urlJsIsEvaluatedDuringPrepareBeforeTransportDispatch() = runBlocking {
         val client = RecordingClient()
         val adapter = LegadoJavaAjaxRequestAdapter(client)

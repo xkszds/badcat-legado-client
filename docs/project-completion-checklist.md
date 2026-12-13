@@ -3678,3 +3678,11 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 ## 2026-12-13 第二阶段 CSS getResultLast exact token 与 raw branch whitespace（1091）
 
 固定上游 `AnalyzeByJSoup.getResultLast()` 对 `text` / `textNodes` / `ownText` / `html` / `all` 使用大小写精确匹配；例如 `TEXT` / `HTML` 应按普通属性名读取。本地 `parseValueMode()` 与 `parseExpression()` 原先忽略大小写，现改为 exact compare。另修复 dispatcher default CSS branch 经过通用 `resolve()` 时整体 `.trim()` 的差异：SourceRule default CSS 直接保留 `RuleAnalyzer.trim()` 后的 raw branch，仅清理开头 `@` / ASCII 空白，不移除尾部空白。新增 XML 大小写属性与 `@text || @missing` 尾空白 OR fallback 回归源码。生产 `5afd099e965f6436fe888f920eec01b648759a15`、`c405b9cd1453099447affab8044c70c8824c1032`；测试 `4c2495158feda937047d877f6f3ec025b00a72fe`、`9d007fefdbe3ad6fa2de35c23bff51ff5636fda2`。未运行 Gradle/测试/CI。
+
+## 2026-12-13 第二阶段 AnalyzeUrl WebView 请求未接入时 fail-closed（1093）
+
+固定上游 `AnalyzeUrl.getStrResponseAwait()`：`type != null` 时先走二进制 `getByteArrayAwait()`，不会进入 WebView；普通文本请求在 `webView=true` 时进入 WebView 分支。当前 Badcat 只保留 `webView`、`webJs` 与 `webViewDelayTimeMillis` 元数据，WebView 宿主执行仍属于第三阶段；此前 `SourceRequestFactory.create(source, resolved)` 未消费 `webView`，会把本应进入 WebView 的普通文本请求静默发送到 OkHttp。
+
+现将 `resolved.webView` 传入共享 `SourceRequestFactory`，仅在 `type == null && webView` 时返回 `UNSUPPORTED_RULE`，在任何网络请求前 fail-closed；`type != null` 仍保留上游二进制快速路径。新增 `SourceRequestFactoryTest` 覆盖普通文本请求拒绝和 type 二进制旁路，新增 `SourceHttpGatewayTest` 与 `LegadoJavaAjaxRequestAdapterTest` 确认普通 gateway 和嵌套 AJAX 均不会在 WebView 未接入时发出 transport 请求。
+
+本次仅修改共享请求工厂、回归测试源码和状态文档；没有实现 WebView，没有修改 Rhino 生产接线、网络传输策略、workflow 或 APK。未运行 Gradle、测试、CI 或构建；回归源码未验证，不能视为通过。
