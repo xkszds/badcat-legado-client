@@ -3048,7 +3048,7 @@ class LegadoRuleExpressionDispatcherTest {
             redirectUrl = redirect,
         )
         assertEquals("https://reader.example/book/css", assertIs<EngineResult.Success<String>>(css).value)
-        assertEquals(listOf("after-css-url" to ""), cssCalls)
+        assertEquals(listOf<Pair<String, Any?>>("after-css-url" to ""), cssCalls)
 
         val (xpathContext, xpathCalls) = scriptContext { "/book/xpath" }
         val xpath = LegadoRuleExpressionDispatcher.evaluateSourceRuleString(
@@ -3060,7 +3060,7 @@ class LegadoRuleExpressionDispatcherTest {
             redirectUrl = redirect,
         )
         assertEquals("https://reader.example/book/xpath", assertIs<EngineResult.Success<String>>(xpath).value)
-        assertEquals(listOf("after-xpath-url" to ""), xpathCalls)
+        assertEquals(listOf<Pair<String, Any?>>("after-xpath-url" to ""), xpathCalls)
 
         val (jsonContext, jsonCalls) = scriptContext { "/book/json" }
         val json = LegadoRuleExpressionDispatcher.evaluateSourceRuleString(
@@ -3072,7 +3072,7 @@ class LegadoRuleExpressionDispatcherTest {
             redirectUrl = redirect,
         )
         assertEquals("https://reader.example/book/json", assertIs<EngineResult.Success<String>>(json).value)
-        assertEquals(listOf("after-json-url" to ""), jsonCalls)
+        assertEquals(listOf<Pair<String, Any?>>("after-json-url" to ""), jsonCalls)
 
         val emptyJsonCalls = mutableListOf<String>()
         val emptyJsonContext = object : SourceRuleContext() {
@@ -3123,7 +3123,7 @@ class LegadoRuleExpressionDispatcherTest {
             redirectUrl = redirect,
         )
         assertEquals("https://reader.example/book/js-empty", assertIs<EngineResult.Success<String>>(emptyJs).value)
-        assertEquals(listOf("empty-url-result" to html.body, "after-empty-url" to ""), emptyJsCalls)
+        assertEquals(listOf<Pair<String, Any?>>("empty-url-result" to html.body, "after-empty-url" to ""), emptyJsCalls)
 
         val webCalls = mutableListOf<Pair<String, Any?>>()
         val webJsCalls = mutableListOf<Pair<String, Any?>>()
@@ -3146,8 +3146,8 @@ class LegadoRuleExpressionDispatcherTest {
             redirectUrl = redirect,
         )
         assertEquals("https://reader.example/book/web-empty", assertIs<EngineResult.Success<String>>(web).value)
-        assertEquals(listOf("empty" to html.body), webCalls)
-        assertEquals(listOf("after-web-url" to ""), webJsCalls)
+        assertEquals(listOf<Pair<String, Any?>>("empty" to html.body), webCalls)
+        assertEquals(listOf<Pair<String, Any?>>("after-web-url" to ""), webJsCalls)
         val regexCalls = mutableListOf<Pair<String, Any?>>()
         val regexContext = object : SourceRuleContext() {
             override val sourceRuleParserSession = LegadoSourceRuleParser.Session(initialIsRegex = true)
@@ -3165,7 +3165,7 @@ class LegadoRuleExpressionDispatcherTest {
             redirectUrl = redirect,
         )
         assertEquals("https://reader.example/book/regex", assertIs<EngineResult.Success<String>>(regex).value)
-        assertEquals(listOf("after-regex-url" to "literal-regex"), regexCalls)
+        assertEquals(listOf<Pair<String, Any?>>("after-regex-url" to "literal-regex"), regexCalls)
     }
 
     @Test
@@ -3210,8 +3210,8 @@ class LegadoRuleExpressionDispatcherTest {
             "https://reader.example/book?x=1X",
             assertIs<EngineResult.Success<String>>(result).value,
         )
-        assertEquals(listOf("@XPath: //span" to document.body), nestedCalls)
-        assertEquals(listOf("\"../book?x=1&lt;\"" to document.body), scriptCalls)
+        assertEquals(listOf<Pair<String, Any?>>("@XPath: //span" to document.body), nestedCalls)
+        assertEquals(listOf<Pair<String, Any?>>("\"../book?x=1&lt;\"" to document.body), scriptCalls)
     }
 
 
