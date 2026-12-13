@@ -9,9 +9,9 @@
 - 最新登记：1120 为 HTTPS CONNECT 测试夹具 CRLF wire bytes 修正；1119 为预认证断言纠正（未验证）；1118 的重连/同连接二次 CONNECT 预期已被 1119 修正；1117 为 XPath native scalar/OR 分支测试表达式纠正（未验证）；1116 为 Gzip 取消时主动关闭在读 Response（未验证）；1115 为 Run #459 第一层失败归类、CSS/SourceRule 修正、BookInfo JSON init 修复与 XPath 诊断；1114 为 CSS/AnalyzeUrl 编译阻塞修复；1113 的 HTTP redirect Cookie/proxy/gzip 静态排除已由 Run #459 实测失败重新打开；其余 1112–1053 的差异登记按本清单历史条目追踪。
 - 安全影响：上游无上限行为可能被恶意/异常书源利用，触发灾难性正则回溯、CPU 长时间占用及大结果集内存耗尽；这是用户要求的上游兼容取舍，尚未做运行验证。
 - 1052 已修复 Regex 中间阶段无匹配仍继续下一段的问题；1051 修正 enabledCookieJar nullable 语义；1050 对齐 CSS HTML self-closing parser；1047–1049 修复 JS 原生 Map/List/JXNode 跨 JSONPath/XPath/CSS 的 payload 丢失。
-- CI 状态：Run #459（Actions ID `49134636492`）在旧 HEAD `409481a2c14f3b67c0e888236f74a56bf6f2a5a4` 的 1145 项契约测试中失败 58 项；后续 Rhino artifact、Room KSP、完整 App JVM 单测和 Android instrumentation 均 skipped。1114 修复了此前编译阻塞；1115 已按 pinned upstream 复核并更正部分测试/源码，但当前 main 尚无新 Stage 1 证据。XPath 4 项与 HTTP proxy/gzip 2 项仍为待定位失败。
+- CI 状态：Run #459（Actions ID `49134636492`）在旧 HEAD `409481a2c14f3b67c0e888236f74a56bf6f2a5a4` 的 1145 项契约测试中失败 58 项；后续 Rhino artifact、Room KSP、完整 App JVM 单测和 Android instrumentation 均 skipped。1114 修复了此前编译阻塞；1115 已按 pinned upstream 复核并更正部分测试/源码，但当前 main 尚无新 Stage 1 证据。四项历史 XPath 失败已归因于测试表达式与固定上游不符，当前 main 已修正输入但未运行；HTTP proxy CONNECT 夹具已在 1119–1120 修正，Gzip 取消有 1116 源码修复，两者仍待当前 HEAD 验证。
 - 授权边界：本次源码/回归测试/状态文档修复已授权并以 `[skip ci]` 提交；Run #459 是用户自行启动的已授权第一层验证，本轮只读取、不取消、不重跑。不得修改 workflow、构建 APK 或使用服务器；原版 APK 与原版数据保持只读。
-- 下一步：按 pinned upstream 对 Run #459 的 58 项失败分类，先确认测试预期是否准确，再修复已证实的生产差异或更正错误测试预期；不要只为让 CI 变绿而放宽断言。集成契约通过后才会执行 Stage 1 后续步骤。完整第一层通过前不得宣称第二阶段验收完成，也不得进入需单独授权的第二层八大类验收。AnalyzeUrl extraParams/infoMap/speakText/speakSpeed 与完整 java/cookie/cache/source/book JS bindings 留在第三阶段 Rhino host ABI；DNS IPv4-mapped IPv6 继续暂缓。
+- 下一步：继续第二阶段 AnalyzeRule / AnalyzeUrl 固定上游差异审计，不重复已归因的 XPath 测试表达式问题或 1118–1120 的 Proxy fixture 修正。HTTP proxy CONNECT 与 Gzip cancellation 需在获准的当前 HEAD 第一层验证中确认；其余未覆盖规则/URL 语义逐项先做源码对照、再补最小回归。第一层整体通过前不得宣称第二阶段验收完成，也不得进入需单独授权的第二层八大类验收。AnalyzeUrl extraParams/infoMap/speakText/speakSpeed 与完整 java/cookie/cache/source/book JS bindings 留在第三阶段 Rhino host ABI；DNS IPv4-mapped IPv6 继续暂缓。
 
 ## 1120 — HTTPS CONNECT fixture emits a valid CRLF response (validation pending)
 
