@@ -78,6 +78,22 @@ class LegadoSourceRuleParserTest {
     }
 
     @Test
+    fun infersRegexModeFromLiteralCaptureAfterAnEarlierReplacementAndJsToken() {
+        val literalCapture = LegadoSourceRuleParser.parseSingle(
+            "prefix##replacement <js>return 1</js> tail\\$1",
+        )
+        assertEquals(LegadoRuleMode.REGEX, literalCapture.mode)
+        assertTrue(literalCapture.parts.any {
+            it.kind == LegadoRulePartKind.CAPTURE_GROUP && it.value == "\\$1"
+        })
+
+        val captureInsideJs = LegadoSourceRuleParser.parseSingle(
+            "prefix##replacement <js>return '\\$1'</js> tail",
+        )
+        assertEquals(LegadoRuleMode.DEFAULT, captureInsideJs.mode)
+    }
+
+    @Test
     fun splitsInlineJavaScriptAndWebJavaScriptSegments() {
         val parsed = LegadoSourceRuleParser.splitSourceRule(
             """@XPath: //a<js>result + 1</js>@webjs:window.document.title"""
