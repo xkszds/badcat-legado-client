@@ -812,6 +812,18 @@ class LegadoUrlResolverTest {
 
 
     @Test
+    fun nonHttpAnalyzeUrlRetainsTheBaseUrlAfterStrippingBaseOptions() {
+        val result = LegadoUrlResolver.resolve(
+            baseUrl = """https://reader.example/, {"headers":{"X-Base":"1"}}""",
+            ruleUrl = "data:text/plain;base64,QQ==",
+        )
+        assertEquals(
+            "https://reader.example/",
+            assertIs<EngineResult.Success<LegadoResolvedUrl>>(result).value.baseUrl,
+        )
+    }
+
+    @Test
     fun blankRuleUrlResolvesToTheConfiguredBaseUrl() {
         val result = LegadoUrlResolver.resolve(
             baseUrl = "https://reader.example/catalog/",
