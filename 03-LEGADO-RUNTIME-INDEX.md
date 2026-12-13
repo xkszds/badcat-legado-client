@@ -18,6 +18,8 @@
 
 ## 历史记录
 
+- **1059（AnalyzeUrl URI 预编码与最终 query suffix 一致性）：** 1058 修正最终请求 first-`?` 编码后，发现 URL resolver 预编码仍先按 `#` 截断，raw query 恢复也遗漏 fragment 后缀，导致 `?q=中文#chapter` 在最终阶段可能把 `%` 双重编码，且 URL-option JS 输入不完整。现统一按第一个 `?` 编码/恢复整个后缀并保留空 query marker；新增 resolver 三项与 gateway JS→transport 端到端回归源码。生产提交 `9d182fb0`；resolver 测试 `a1838885`；gateway 测试 `11a9bbe6`。未运行 Gradle/测试/CI，不能视为验证通过。
+
 - **1058（AnalyzeUrl GET/HEAD query 与 fragment 分割顺序）：** 固定上游先取第一个 `?`，把其后全部文本（包括其后的 `#fragment`）交给 `analyzeQuery()`；OkHttp `encodedQuery()` 再将 query 安装在 fragment 前。`...?q=x#chapter` 会把 `#chapter` 编为 query 的 `%23chapter`；`...#chapter?q=x` 会把 query 移到 fragment 前；空 `?` 保留。本地此前先按 `#` 截断 query，现已按 first-`?` 语义修正，并新增三项回归源码。生产提交 `bd736576`；测试提交 `491928b6`，HEAD 覆盖扩展 `eb9870c3`。未运行 Gradle/测试/CI，不能视为验证通过。
 
 - **1057（AnalyzeUrl URL-option headers 数值反序列化分支）：** 固定上游 `UrlOption.headers` 为 `Any?`；直接 JSON object 经 Gson `ObjectTypeAdapter` 使用 `LONG_OR_DOUBLE`（如 `3.0` 保留为 Double，header 文本为 `3.0`），JSON-string headers 经 `getHeaderMap()` 重新解析为 `Map<String, Any>` 并命中 `MapDeserializerDoubleAsIntFix`（如 `3.0` 转 Long，header 文本为 `3`）。本地此前统一使用 Map adapter 数值投影，导致直接对象格式被改写。现按输入形态分流并新增回归源码。生产提交 `eab9e6af`；测试提交 `e2b98955`，fixture 修正 `cb1ab243`。未运行 Gradle/测试/CI，不能视为验证通过。
@@ -46,7 +48,7 @@
 
 - **1042（BaseSource 登录头同站门禁与 URL-option 覆盖顺序）：** 已实现原始 mUrl 同站判断、relative/baseUrl fallback、registrable-domain fail-open、source/default → login → URL-option 精确键名合并；跨站不自动带 saved login headers，显式 URL-option headers 保留；保留 1041 headerMapF bypass。新增模型/解析器/factory/session 桥接与回归源码；未运行测试，未验收。
 
-- 第三类登记范围：0601–1058，共 458 条。
+- 第三类登记范围：0601–1059，共 459 条。
 - 历史记录混合包含 Actions 运行、代码提交、测试和审计任务；纳入序号不是 Actions 次数，也不是通过数量。已取消的 Actions 运行不列入必读摘要。
 - 原四册逐条历史文件已删除，当前只保留简表；Git 历史仍保留删除前版本。
 
