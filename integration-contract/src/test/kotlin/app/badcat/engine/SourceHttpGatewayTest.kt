@@ -246,6 +246,48 @@ class SourceHttpGatewayTest {
     }
 
     @Test
+    fun urlOptionJsUpdatesBaseUrlForFollowingBodyJs() {
+        val client = RecordingClient()
+        val contexts = mutableListOf<Pair<String, String>>()
+        val evaluator = object : LegadoEmbeddedScriptEvaluator {
+            override suspend fun evaluate(script: String, key: String, page: Int): EngineResult<Any?> =
+                EngineResult.Success("unused")
+
+            override suspend fun evaluateWithContext(
+                script: String,
+                key: String,
+                page: Int,
+                result: String,
+                baseUrl: String,
+            ): EngineResult<Any?> {
+                contexts += script to baseUrl
+                return when (script) {
+                    "rewrite" -> EngineResult.Success("https://cdn.other.test/final")
+                    "body" -> EngineResult.Success("body:$baseUrl")
+                    else -> EngineResult.Success(result)
+                }
+            }
+        }
+        val response = assertIs<EngineResult.Success<SourceHttpResponse>>(
+            kotlinx.coroutines.runBlocking {
+                SourceHttpGateway(client, evaluator).execute(
+                    source().copy(id = "https://reader.example/source"),
+                    """https://reader.example/search,{"js":"rewrite","bodyJs":"body"}""",
+                )
+            },
+        ).value
+
+        assertEquals(
+            listOf(
+                "rewrite" to "https://reader.example",
+                "body" to "https://cdn.other.test",
+            ),
+            contexts,
+        )
+        assertEquals("body:https://cdn.other.test", response.body)
+    }
+
+    @Test
     fun loginHeaderEligibilityUsesOriginalAnalyzeUrlBeforeUrlScriptRewrite() {
         val client = RecordingClient()
         val evaluator = LegadoEmbeddedScriptEvaluator { _, _, _ ->
