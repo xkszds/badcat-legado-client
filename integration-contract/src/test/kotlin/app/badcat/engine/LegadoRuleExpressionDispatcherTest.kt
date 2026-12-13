@@ -914,6 +914,22 @@ class LegadoRuleExpressionDispatcherTest {
     }
 
     @Test
+    fun sourceRuleDispatcherPreservesLeadingAtRootAttributeSuffix() {
+        val document = SourceDocument(
+            url = "https://reader.example/catalog",
+            body = """<li data-volume="1"><a>Volume One</a></li>""",
+        )
+        val result = LegadoRuleExpressionDispatcher.evaluateSourceRule(
+            document,
+            "@data-volume",
+        )
+        assertEquals(
+            listOf("1"),
+            assertIs<EngineResult.Success<List<String>>>(result).value,
+        )
+    }
+
+    @Test
     fun combinedDefaultSourceRuleBranchesKeepTheOuterCssMode() {
         val document = SourceDocument(
             url = "https://reader.example/catalog",
