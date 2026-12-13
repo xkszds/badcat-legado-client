@@ -1180,11 +1180,6 @@ object LegadoRuleExpressionDispatcher {
     }
 
     /**
-     * Evaluate combined selectors through the same dispatcher used by search,
-     * detail, TOC and content parsing. The first non-empty || branch wins;
-     * && concatenates results and %% interleaves rows.
-     */
-    /**
      * Generic selector entry points infer the outer mode once. Default/explicit
      * CSS follows AnalyzeByJSoup's single splitRule pass; XPath and JSONPath
      * recursively dispatch their own combination branches.
@@ -1193,6 +1188,7 @@ object LegadoRuleExpressionDispatcher {
         val raw = expression.trimStart()
         return when {
             raw.startsWith("@regex:", ignoreCase = true) || raw.startsWith(":") -> false
+            raw.startsWith("@js:", ignoreCase = true) -> false
             raw.startsWith("@xpath:", ignoreCase = true) -> false
             raw.startsWith("@jsonpath:", ignoreCase = true) ||
                 raw.startsWith("@json:", ignoreCase = true) -> false
