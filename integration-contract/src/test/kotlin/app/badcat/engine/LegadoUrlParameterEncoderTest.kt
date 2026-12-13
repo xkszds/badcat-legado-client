@@ -48,6 +48,45 @@ class LegadoUrlParameterEncoderTest {
     }
 
     @Test
+    fun getQueryBeforeFragmentEncodesFragmentTextAsPartOfTheQueryLikeUpstream() {
+        val prepared = LegadoUrlParameterEncoder.prepareRequest(
+            url = "https://reader.example/search?q=中文#chapter",
+            method = "GET",
+            body = null,
+            headers = emptyMap(),
+        )
+        assertEquals(
+            "https://reader.example/search?q=%E4%B8%AD%E6%96%87%23chapter",
+            prepared.url,
+        )
+    }
+
+    @Test
+    fun getQueryAfterFragmentIsInstalledBeforeTheFragmentLikeUpstream() {
+        val prepared = LegadoUrlParameterEncoder.prepareRequest(
+            url = "https://reader.example/search#chapter?q=中文",
+            method = "GET",
+            body = null,
+            headers = emptyMap(),
+        )
+        assertEquals(
+            "https://reader.example/search?q=%E4%B8%AD%E6%96%87#chapter",
+            prepared.url,
+        )
+    }
+
+    @Test
+    fun getEmptyQueryMarkerIsPreservedLikeUpstream() {
+        val prepared = LegadoUrlParameterEncoder.prepareRequest(
+            url = "https://reader.example/search?",
+            method = "GET",
+            body = null,
+            headers = emptyMap(),
+        )
+        assertEquals("https://reader.example/search?", prepared.url)
+    }
+
+    @Test
     fun postContentTypeLookupMatchesAnalyzeUrlExactHeaderKey() {
         val lowerCaseOnly = LegadoUrlParameterEncoder.prepareRequest(
             url = "https://reader.example/search",
