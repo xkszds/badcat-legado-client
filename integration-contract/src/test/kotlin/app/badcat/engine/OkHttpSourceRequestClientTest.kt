@@ -1647,7 +1647,7 @@ class OkHttpSourceRequestClientTest {
                 // (Proxy-Authenticate: OkHttp-Preemptive) before HTTPS CONNECT.
                 // A successful proxy accepts credentials on the first CONNECT.
                 socket.getOutputStream().write(
-                    "HTTP/1.1 200 Connection Established\\r\\n\\r\\n"
+                    "HTTP/1.1 200 Connection Established\r\n\r\n"
                         .toByteArray(StandardCharsets.US_ASCII),
                 )
                 socket.getOutputStream().flush()
