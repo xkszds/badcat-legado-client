@@ -71,6 +71,19 @@ class LegadoRuleExpressionDispatcherTest {
     }
 
     @Test
+    fun forcedDefaultSourceRuleWithEmptyRuleReturnsOriginalStringContent() {
+        val body = "<div>first</div>\n<div>second</div>"
+        val result = LegadoRuleExpressionDispatcher.evaluateSourceRule(
+            SourceDocument("https://reader.example/search", body),
+            "@@",
+        )
+        assertEquals(
+            listOf("<div>first</div>", "<div>second</div>"),
+            assertIs<EngineResult.Success<List<String>>>(result).value,
+        )
+    }
+
+    @Test
     fun normalizesLegacySingleAtCssRootMarkerBeforeDispatch() {
         val resolved = assertIs<EngineResult.Success<ResolvedLegadoRuleExpression>>(
             LegadoRuleExpressionDispatcher.resolve("@.w_txt li.4"),
