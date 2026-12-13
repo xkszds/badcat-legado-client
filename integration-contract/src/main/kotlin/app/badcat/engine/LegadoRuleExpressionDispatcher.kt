@@ -1021,8 +1021,10 @@ object LegadoRuleExpressionDispatcher {
                     suffix.matches(Regex("[A-Za-z_:][A-Za-z0-9_.:-]*")) ||
                         (suffix.startsWith("attr(", ignoreCase = true) && suffix.endsWith(")"))
                 }
-                if (leading.startsWith("@") && rootAttributeSuffix) leading
-                else leading.dropWhile { it == '@' || it < '!' }
+                if (leading.startsWith("@") && rootAttributeSuffix) {
+                    return EngineResult.Success(ResolvedLegadoRuleExpression(SelectorRuleType.CSS, leading))
+                }
+                leading.dropWhile { it == '@' || it < '!' }
             }
             inheritedMode == LegadoRuleMode.XPATH || inheritedMode == LegadoRuleMode.JSON ->
                 expression
