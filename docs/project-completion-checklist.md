@@ -3545,3 +3545,12 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 - 本地生产 `JsonPathRuleEvaluator.interpolateEmbeddedRules()` 此前在 `findBalancedBraceEnd()` 返回 `-1` 时直接 `break`，导致未闭合 marker 阻断后续有效内嵌规则。现仅将 `cursor` 推进到当前 marker 之后并 `continue`；不改变平衡扫描器、嵌套回调、`startX` 或输出拼接逻辑。
 - 新增三组回归源码：首个 marker 未闭合后有一个有效 marker；先成功替换、再遇未闭合 marker、后续再成功；未闭合 marker 后连续两个有效 marker。`getStringList` 的上游入口同样使用 `innerRule`；独立 `LegadoJsonPathRuleAdapter.getStringList()` 已在未闭合时跳过 marker 并继续扫描，且其空值分支 `close + 1 + marker.length` 等价于上游在闭合后执行 `pos += inner.length`，本轮无需修改。生产提交 `12f43be3efc2708193a6667cabb64ee0629cea14`；测试提交 `ac8347607b8e394493d3a76699840127ee36b90b`。
 - GitHub 回读确认两次提交各只修改目标生产/测试文件；未运行 Gradle/测试/CI。第二阶段剩余上游差异审计尚未完成，第一层验证授权暂不使用；不修改 workflow、不构建 APK、不使用服务器，原版 APK/数据只读。
+
+
+## 2026-12-13 第二阶段 RuleAnalyzer / JSONPath 差异修复（1068–1069）
+
+1068：复核固定上游 `RuleAnalyzer.innerRule()` 的失败回调路径，确认平衡成功但结果为空时，上游在 `chompCodeBalanced` 结束位置之后还会执行 `pos += inner.length`。本地生产扫描器此前只推进至 `close + 1`，与 `LegadoJsonPathRuleAdapter` 已对齐的实现不同。现生产路径在 unresolved 分支推进 `close + 1 + marker.length`，成功替换仍推进 `close + 1`。新增回归覆盖未解析外层 token 内含嵌套 marker、其后仍有有效 token。生产 `67570b30ba72dee6acdc3b27550dd1a5210996b5`；测试 `b72928cff65b15f3ffc72c1ca34217a04fa3ac64`。
+
+1069：复核固定上游 `RuleAnalyzer.splitRule()`：顶层 `consumeToAny()` / `findToAny()` 不跳过反斜杠；只有进入 `[` / `(` selector group 后才调用 `chompBalanced()`，且普通 `{...}` 不属于 selector group。本地 tokenizer 此前顶层反斜杠跳过下一字符，并以 codeMode 花括号深度屏蔽分隔符。现仅在 selector group 内跳过转义，并移除普通花括号对顶层分隔符的屏蔽。新增顶层反斜杠与 codeMode 花括号内 `&&` 两项回归。生产 `1e7b6ffec90db3e873c62882765eeeda62836087`；测试 `a7bdea552ea934b888c0bf78a4481b3deaf466bc`；注释修正 `6259b84085b4cd85ac561c13e480943dd8c3d8f5`。
+
+以上均仅源代码和回归测试提交，所有提交消息含 `[skip ci]`；未运行 Gradle、测试、CI、APK 构建。第一层验证授权仅在第二阶段差异审计完成后使用，当前审计仍继续；第二层验收未获授权。
