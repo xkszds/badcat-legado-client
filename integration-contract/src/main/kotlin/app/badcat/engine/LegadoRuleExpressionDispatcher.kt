@@ -834,6 +834,7 @@ object LegadoRuleExpressionDispatcher {
         return evaluateCombined(
             selectorRule,
             allowLeadingColonRegex = false,
+            singlePass = root.mode == LegadoRuleMode.DEFAULT,
             codeMode = root.mode == LegadoRuleMode.JSON,
         ) { branch ->
             when (val resolved = resolveStaticSourceRuleLeaf(
