@@ -1411,7 +1411,7 @@ class SourceHttpGatewayTest {
 
         assertEquals(
             listOf(
-                "fixture-source:2/100", // text request enters limiter before invalid header setup
+                "fixture-source:2/100", // text request setup failure still consumes the source slot
                 "fixture-source:2/100", // type HTTP ignores skipRateLimit
                 "fixture-source:2/100", // non-matching type Data URI falls through to HTTP
                 "fixture-source:2/100", // type-null Data URI is still an ordinary text request
