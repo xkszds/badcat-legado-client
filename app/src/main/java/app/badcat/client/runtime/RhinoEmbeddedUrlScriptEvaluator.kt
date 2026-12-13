@@ -36,14 +36,14 @@ class RhinoEmbeddedUrlScriptEvaluator(
     override suspend fun evaluateWithResult(
         script: String,
         key: String,
-        page: Int,
+        page: Int?,
         result: String,
     ): EngineResult<Any?> = evaluateWithContext(script, key, page, result, source.baseUrl)
 
     override suspend fun evaluateWithContext(
         script: String,
         key: String,
-        page: Int,
+        page: Int?,
         result: String,
         baseUrl: String,
     ): EngineResult<Any?> = when (val evaluated = runtime.evaluateAnalyzeUrl(
