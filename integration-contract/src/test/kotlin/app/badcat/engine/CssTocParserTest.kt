@@ -33,13 +33,13 @@ class CssTocParserTest {
     }
 
     @Test
-    fun parsesLegacySingleAtIndexedTextNodesChapterListEndToEnd() {
+    fun parsesLegacySingleAtIndexedChapterListEndToEnd() {
         val source = BookSource(
             id = "fixture",
             name = "Fixture",
             baseUrl = "https://reader.example/",
             ruleTocJson = """{
-                "chapterList":"@.w_txt li.4@textNodes",
+                "chapterList":"@.w_txt li.4",
                 "chapterName":"a@text",
                 "chapterUrl":"a@href"
             }""",
