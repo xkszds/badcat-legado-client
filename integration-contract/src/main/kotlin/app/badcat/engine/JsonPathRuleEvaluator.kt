@@ -267,14 +267,11 @@ object JsonPathRuleEvaluator {
         rawPath: String,
         allowRulePrefix: Boolean = true,
     ): EngineResult<List<String>> {
-        val raw = rawPath.trim()
+        val raw = rawPath
         val path = if (allowRulePrefix) {
             raw.removePrefixIgnoreCase("@jsonpath:").removePrefixIgnoreCase("@json:").trim()
         } else {
             raw
-        }
-        if (path.isEmpty()) {
-            return EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "JSONPath rule is blank")
         }
         return when (val embedded = interpolateEmbeddedRules(payload, path)) {
             is EngineResult.Failure -> embedded
