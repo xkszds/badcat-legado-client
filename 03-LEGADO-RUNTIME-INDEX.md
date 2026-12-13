@@ -18,6 +18,10 @@
 
 ## 历史记录
 
+- **1069（RuleAnalyzer 顶层分隔符扫描）：** 顶层 `consumeToAny()` / `findToAny()` 不识别反斜杠转义；`splitRule()` 只对 `[` / `(` selector group 执行平衡跳过，不保护普通 `{...}`。本地 tokenizer 此前在顶层跳过转义字符、codeMode 额外保护花括号。现限定反斜杠跳过到 selector group 内，并移除花括号对顶层 operator 的屏蔽。生产提交 `1e7b6ffec90db3e873c62882765eeeda62836087`；测试 `a7bdea552ea934b888c0bf78a4481b3deaf466bc`；注释修正 `6259b84085b4cd85ac561c13e480943dd8c3d8f5`。未运行测试/CI。
+- **1068（JSONPath 未解析内嵌规则游标推进）：** 上游 `innerRule()` 在平衡 token 的回调为空时，仍从闭合位置再跳过 `inner.length`；本地此前只跳到 `close + 1`，可能重扫 token 内部 marker。现空结果分支使用 `cursor = close + 1 + marker.length`，成功替换路径不变。生产提交 `67570b30`；测试 `b72928cf`。未运行测试/CI。
+- **1067（JSONPath 内嵌规则未闭合恢复）：** 固定上游 `RuleAnalyzer.innerRule("{$.")` 遇未闭合规则时跳过当前 marker 后继续扫描。本地 `JsonPathRuleEvaluator.interpolateEmbeddedRules()` 此前 `close < 0` 直接结束；现改为 `cursor = open + marker.length` 后继续。生产提交 `12f43be3`；测试 `ac834760`。未运行测试/CI。
+
 - **1067（JSONPath 内嵌规则未闭合恢复）：** 固定上游 `RuleAnalyzer.innerRule("{$.")` 遇未闭合规则时跳过当前 marker 后继续扫描。本地 `JsonPathRuleEvaluator.interpolateEmbeddedRules()` 此前 `close < 0` 直接结束；现改为 `cursor = open + marker.length` 后继续，保留 `startX` 和输出拼接。新增首个未闭合、成功替换后未闭合、后续多个有效 marker 三组回归源码。生产提交 `12f43be3`；测试提交 `ac834760`。未运行测试/CI，不代表通过。
 - **1066（JSONPath 内嵌规则平衡扫描）：** 固定上游 `RuleAnalyzer.chompCodeBalanced('{', '}')` 同时追踪方括号与外层花括号；只在方括号深度为零时计数外层花括号，并在引号内外都跳过反斜杠后的字符。本地扫描器此前只追踪花括号，遇到 JSONPath filter 中转义的 `]` 或花括号时可能提前结束/错误配平。现按上游扫描顺序实现 `squareDepth` / `braceDepth`、双引号/单引号状态和 ESC 跳过；新增 regex 转义方括号、引号内 `}`、连续内嵌规则回归源码。生产提交 `e6799a69`；测试提交 `c16b6344`、fixture 修正 `8d6ec4f2`。未运行 Gradle/测试/CI，不代表验证通过。
 - **1065（CSS record-root Element 类型修复）：** 第一层 Run #452 在 CssRuleEvaluator.kt 报 `Element.body()` 不存在，导致 `:integration-contract:compileKotlin` 失败。该路径的 root 静态类型为 Jsoup `Element`，但此前错误调用 `Document.body()`；现仅当 payload 实际是 `Document` 时取 body 的首个 record child，否则直接使用当前 Element，保持 native Element payload 语义。新增 CSS root-attribute 回归覆盖文本 fragment 与原生 Element。生产提交 `532caa57`；测试提交 `c7097378`。Run #452（Actions ID `49056642912`）失败，测试未执行；本修复尚未验证。
