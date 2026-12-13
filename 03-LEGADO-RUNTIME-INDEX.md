@@ -16,6 +16,13 @@
 
 **作用：** 以固定 Legado 上游为基准，识别缺失语义、建立可复现测试、区分应用缺陷与站点/网络故障，并避免重复实现或误报通过。
 
+## 1115 — Run #459 Stage 1 failure triage (validation pending)
+
+- Run #459 remains evidence for the older source HEAD `409481a2c14f3b67c0e888236f74a56bf6f2a5a4` (1145 contract tests, 58 failures); no Stage 1 run has validated current main.
+- Compared failing areas with the pinned Legado source. Corrected malformed CSS selector error handling, preserved the outer explicit CSS marker until selector dispatch, fixed the empty forced-CSS marker and BookInfo JSON init scalar extraction. Updated test expectations only where pinned upstream behavior was confirmed: selector-branch whitespace, outer SourceRule mode/prefix handling, Regex mode persistence, collection getElements behavior without makeUp/replacement, and synthetic type/hex response metadata.
+- Four XPath native-collection failures remain unresolved; regression assertions now expose the EngineResult.Failure message on the next authorized Stage 1 run. Authenticated HTTP proxy CONNECT and transparent-gzip cancellation failures also remain open; source review matches the pinned upstream shape but Run #459 failed the focused tests, so static review is not sufficient.
+- No Gradle/tests/CI/APK run on current main; no workflow changes or server use. First-layer validation remains incomplete.
+
 ## 历史记录
 
 ## 1114 — Stage 1 Kotlin compile blockers
