@@ -10,15 +10,25 @@
 
 ## 当前状态
 
-- 第三类登记至 **1066**；当前为六阶段第 2 阶段 AnalyzeRule / AnalyzeUrl。
+- 第三类登记至 **1069**；当前为六阶段第 2 阶段 AnalyzeRule / AnalyzeUrl。
 - 第一阶段已由专用 Stage 1 Run #32 attempt 2 正式验收：Actions ID `48662230003`；集成契约 524/524、Room JVM 15/15、Android Room Instrumentation 65/65，均 0 failures/errors/skipped。
-- 第二阶段新增回归测试源码尚未执行。最新 Stage 1 Run #456（Actions ID `49059591829`）在 integration-contract tests 失败，1053 项测试中 45 项失败，覆盖 JSONPath、CSS/XPath、RuleExpressionDispatcher、AnalyzeUrl、HTTP/proxy 等多个区域；不能视为单一根因。此前 Run #452 的 Element.body() 编译问题已由 1065 修复。1066 新增 JSONPath 内嵌规则平衡扫描修复与回归源码，尚未验证。现有 test-only workflow 可覆盖 integration-contract tests、固定 Rhino artifact 校验及 Room JVM/Instrumentation，但不覆盖完整 app unit suite 与独立完整 Rhino host tests；android-build workflow 会构建 APK，当前授权不包含 APK。不得把部分 Stage 1 结果称为第一层整体通过。
+- 第二阶段新增回归测试源码尚未执行。最新 Stage 1 Run #456（Actions ID `49059591829`）在 integration-contract tests 失败，1053 项测试中 45 项失败，覆盖 JSONPath、CSS/XPath、RuleExpressionDispatcher、AnalyzeUrl、HTTP/proxy 等多个区域；不能视为单一根因。此前 Run #452 的 Element.body() 编译问题已由 1065 修复。1066–1069 新增 JSONPath 内嵌规则与 RuleAnalyzer 分隔符对齐修复/回归源码，尚未验证。现有 test-only workflow 可覆盖 integration-contract tests、固定 Rhino artifact 校验及 Room JVM/Instrumentation，但不覆盖完整 app unit suite 与独立完整 Rhino host tests；android-build workflow 会构建 APK，当前授权不包含 APK。不得把部分 Stage 1 结果称为第一层整体通过。
 - 1055 的非预期自动工作流结果：Stage 1 Run #445（Actions ID `49053933174`）与 #451（`49053995665`）均在 integration contract tests 步骤失败；Android debug Run #5966（`49054101896`）在 contract unit tests 步骤失败，APK assemble 被跳过。均不是获授权验证，不能视为通过；没有手动启动/取消。后续提交必须使用 `[skip ci]`。
 - **未验证的编译风险：** Run #345（Actions ID `48975885014`）曾因 dispatcher 重复声明失败；7aa3201 清理重复 helper，3fd67f2 修正 DEFAULT/XPATH/JSON 分支代码块边界，但没有后续编译证据。
 - 本轮没有运行 Gradle/单元测试、没有手动 dispatch/cancel CI、没有修改 workflow、没有构建 APK、没有使用服务器；原版 APK 和原版数据保持只读。后续文档/源码提交使用 `[skip ci]`。
 - 1053 的 SourceRule Regex 已按上游移除本地输入/表达式/阶段/匹配/捕获组/输出/时间上限；这恢复了上游可执行范围，也带来灾难性回溯、CPU 长时间占用和大结果集内存耗尽风险。通用非 SourceRule helper 与净化 URL matcher 仍保留独立限制。
 
-## 最新登记（1067）
+## 最新登记（1069）
+
+- **1069（RuleAnalyzer 顶层分隔符扫描）：** 顶层 `consumeToAny()` / `findToAny()` 不识别反斜杠转义；`splitRule()` 只对 `[` / `(` selector group 执行平衡跳过，不保护普通 `{...}`。本地 tokenizer 此前在顶层跳过转义字符、codeMode 额外保护花括号。现限定反斜杠跳过到 selector group 内，并移除花括号对顶层 operator 的屏蔽。生产提交 `1e7b6ffec90db3e873c62882765eeeda62836087`；测试 `a7bdea552ea934b888c0bf78a4481b3deaf466bc`；注释修正 `6259b84085b4cd85ac561c13e480943dd8c3d8f5`。未运行测试/CI。
+- **1068（JSONPath 未解析内嵌规则游标推进）：** 上游 `innerRule()` 在平衡 token 的回调为空时，仍从闭合位置再跳过 `inner.length`；本地此前只跳到 `close + 1`，可能重扫 token 内部 marker。现空结果分支使用 `cursor = close + 1 + marker.length`，成功替换路径不变。生产提交 `67570b30`；测试 `b72928cf`。未运行测试/CI。
+- **1067（JSONPath 内嵌规则未闭合恢复）：** 固定上游 `RuleAnalyzer.innerRule("{$.")` 遇未闭合规则时跳过当前 marker 后继续扫描。本地 `JsonPathRuleEvaluator.interpolateEmbeddedRules()` 此前 `close < 0` 直接结束；现改为 `cursor = open + marker.length` 后继续。生产提交 `12f43be3`；测试 `ac834760`。未运行测试/CI。
+
+## 登记（1068）
+
+- **1068（JSONPath 未解析的平衡内嵌规则游标推进）：** 进一步核对上游 `RuleAnalyzer.innerRule()`：即使当前 `{$.` 规则平衡成功但回调结果为空，上游仍会在闭合位置之后再跳过一个 `inner.length`；本地此前只移动到 `close + 1`，可能再次扫描当前 token 内部的嵌套 marker。现仅在解析为空时将 `cursor` 设为 `close + 1 + marker.length`；成功替换仍从 `close + 1` 继续，`startX` 和输出拼接不变。新增嵌套未解析 token 后继续解析下一有效 marker 回归。生产提交 `67570b30`；测试提交 `b72928cf`。未运行测试/CI。
+
+## 登记（1067）
 
 - **1067（JSONPath 内嵌规则未闭合恢复）：** 上游 `RuleAnalyzer.innerRule("{$.")` 在当前 marker 不平衡时跳过 marker 并继续扫描。本地生产 `JsonPathRuleEvaluator.interpolateEmbeddedRules()` 原先直接 `break`；现仅推进 `cursor` 到 marker 后继续，已成功替换的前缀/`startX`/尾部拼接不变。新增三组回归源码覆盖未闭合 marker 后恢复一个或多个有效 marker，以及此前已有成功替换的情形。生产提交 `12f43be3`；测试提交 `ac834760`。未运行 Gradle/测试/CI；第二阶段差异审计未完成，第一层授权暂不使用。
 
