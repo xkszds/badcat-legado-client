@@ -319,17 +319,7 @@ object CssRuleEvaluator {
             // class named "4". Apply it before extracting text/attributes.
             val indexedRule = if (allowChainedSelectors) LegadoElementIndex.parse(parsed.selector) else null
             val selector = indexedRule?.selector ?: parsed.selector
-            val selected = if (selector.isBlank() && parsed.valueMode == ValueMode.ATTRIBUTE) {
-                // TOC item rules are evaluated against an isolated record fragment.
-                // A leading @name reads the current record element,
-                // rather than selecting a descendant element first.
-                val recordElement = (doc as? org.jsoup.nodes.Document)
-                    ?.body()
-                    ?.children()
-                    ?.firstOrNull()
-                    ?: doc
-                listOf(recordElement)
-            } else if (allowChainedSelectors) {
+            val selected = if (allowChainedSelectors) {
                 selectLegadoStep(doc, selector)
             } else {
                 doc.select(selector).toList()
