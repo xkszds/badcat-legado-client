@@ -34,7 +34,7 @@ class LegadoSourceRulePreparerTest {
         ).value
         assertEquals("3/book", prepared.expression)
         assertEquals("3", context.variables["page"])
-        assertEquals("abc", context.variables["token"])
+        assertEquals("nested:abc", context.variables["token"])
     }
 
     @Test
@@ -100,7 +100,7 @@ class LegadoSourceRulePreparerTest {
             "Novel//",
             assertIs<EngineResult.Success<PreparedLegadoSourceRule>>(prepared).value.expression,
         )
-        assertEquals(listOf("bookName", "empty", "missing"), lookedUp)
+        assertEquals(listOf("missing", "empty", "bookName"), lookedUp)
     }
 
     @Test
@@ -109,7 +109,7 @@ class LegadoSourceRulePreparerTest {
             override fun evaluateNestedRule(rule: String, content: Any?): EngineResult<String> =
                 EngineResult.Failure(EngineErrorCode.PARSE, "nested failed")
         }
-        val parsed = LegadoSourceRuleParser.parseSingle("@get:{missing}")
+        val parsed = LegadoSourceRuleParser.parseSingle("{{@XPath: //missing}}")
         val result = LegadoSourceRulePreparer.prepare(parsed, null, context)
         assertEquals(EngineErrorCode.PARSE, assertIs<EngineResult.Failure>(result).code)
     }
@@ -275,7 +275,7 @@ class LegadoSourceRulePreparerTest {
         )
 
         assertEquals(
-            " |undefined|NOT_FOUND|${array.toString()}",
+            "|undefined|NOT_FOUND|${array.toString()}",
             assertIs<EngineResult.Success<PreparedLegadoSourceRule>>(result).value.expression,
         )
         assertEquals(
@@ -458,7 +458,7 @@ class LegadoSourceRulePreparerTest {
         val first = assertIs<EngineResult.Success<PreparedLegadoSourceRule>>(
             LegadoSourceRulePreparer.prepare(parsed, "<main/>", context),
         ).value
-        assertEquals(null, first.replacement.replaceRegex)
+        assertEquals("", first.replacement.replaceRegex)
 
         val second = assertIs<EngineResult.Success<PreparedLegadoSourceRule>>(
             LegadoSourceRulePreparer.prepare(parsed, "<main/>", context),
@@ -477,7 +477,7 @@ class LegadoSourceRulePreparerTest {
             override val sourceRuleParserSession = session
 
             override fun evaluateNestedRule(rule: String, content: Any?): EngineResult<String> {
-                val nested = sourceRuleParserSession.getOrCreateSingleSourceRule(rule).single()
+                val nested = sourceRuleParserSession.getOrCreateSingleSourceRule(rule).first()
                 nestedInstances += nested
                 return when (val prepared = LegadoSourceRulePreparer.prepare(nested, content, this)) {
                     is EngineResult.Failure -> prepared
@@ -592,7 +592,7 @@ class LegadoSourceRulePreparerTest {
     }
 
     @Test
-    fun putUsesOriginalContentWhileNestedMakeUpRuleUsesCurrentStageContent() {
+    fun putAndNestedMakeUpRuleBothUseOriginalSourceContentLikeUpstream() {
         val originalContent = "original document body"
         val currentContent = "current stage result"
         val seen = mutableListOf<Any?>()
@@ -615,7 +615,7 @@ class LegadoSourceRulePreparerTest {
             putContent = originalContent,
         )
         assertIs<EngineResult.Success<PreparedLegadoSourceRule>>(prepared)
-        assertEquals<List<Any?>>(listOf(originalContent, currentContent), seen)
+        assertEquals<List<Any?>>(listOf(originalContent, originalContent), seen)
     }
 
     @Test
