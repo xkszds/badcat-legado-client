@@ -129,10 +129,13 @@ class RuleExpressionTokenizerTest {
     }
     @Test
     fun topLevelQuotesDoNotProtectOperatorsLikePinnedRuleAnalyzer() {
-        assertEquals(
-            listOf("'left", "right'"),
-            RuleExpressionTokenizer.splitTopLevel("'left && right'", "&&"),
-        )
+        listOf("&&", "||", "%%").forEach { operator ->
+            assertEquals(
+                listOf("'left", "right'"),
+                RuleExpressionTokenizer.splitTopLevel("'left $operator right'", operator),
+                "operator=$operator",
+            )
+        }
     }
 
 }
