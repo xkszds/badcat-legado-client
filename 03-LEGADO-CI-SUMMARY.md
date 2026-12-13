@@ -18,7 +18,9 @@
 - 本轮没有运行 Gradle/单元测试、没有手动 dispatch/cancel CI、没有修改 workflow、没有构建 APK、没有使用服务器；原版 APK 和原版数据保持只读。后续文档/源码提交使用 `[skip ci]`。
 - 1053 的 SourceRule Regex 已按上游移除本地输入/表达式/阶段/匹配/捕获组/输出/时间上限；这恢复了上游可执行范围，也带来灾难性回溯、CPU 长时间占用和大结果集内存耗尽风险。通用非 SourceRule helper 与净化 URL matcher 仍保留独立限制。
 
-## 最新登记（1059）
+## 最新登记（1060）
+
+- **1060（AnalyzeUrl page token 惰性尖括号匹配）：** 固定上游 `Pattern.compile("<(.*?)>")` 允许 page token 内容包含额外 `<`；本地 matcher 原先排除内部尖括号。现按上游惰性匹配并新增嵌套 token 回归源码。生产提交 `7063c591`；测试提交 `9b3add10`。未运行 Gradle/测试/CI，不代表验证通过。
 
 - **1059（AnalyzeUrl URI 预编码与最终 query suffix 一致性）：** 修正 1058 后发现 resolver 中间 URI 仍按 `#` 截断、URL-option JS 原始后缀恢复不完整，造成 `?q=中文#chapter` 最终可能将 `%` 双重编码。现 resolver 预编码/恢复与最终请求统一按 first-`?` 完整后缀处理，保留空 `?`；新增 resolver 与 gateway 端到端回归源码。生产提交 `9d182fb0`；resolver 测试 `a1838885`；gateway 测试 `11a9bbe6`。未运行 Gradle/测试/CI，不代表验证通过。
 
@@ -48,4 +50,4 @@
 
 ## 下一步
 
-继续第二阶段固定上游 AnalyzeRule / AnalyzeUrl 剩余确定性差异审计，不重复 1047–1059。3fd67f2 dispatcher 编译修复仍未验证；未获授权不启动验证。
+继续第二阶段固定上游 AnalyzeRule / AnalyzeUrl 剩余确定性差异审计，不重复 1047–1060。3fd67f2 dispatcher 编译修复仍未验证；未获授权不启动验证。
