@@ -783,5 +783,18 @@ class LegadoUrlResolverTest {
         }
     }
 
+    @Test
+    fun pageTokenUsesPinnedUpstreamLazyAngleBracketMatching() {
+        val resolved = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
+            LegadoUrlResolver.resolve(
+                "https://example.com/",
+                "search?page=<a<b,c>",
+                page = 1,
+            ),
+        ).value
+
+        assertEquals("https://example.com/search?page=a%3Cb", resolved.url)
+    }
+
 
 }
