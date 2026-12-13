@@ -76,7 +76,7 @@ object RuleExpressionTokenizer {
             val open = expression[selectorAt]
             val close = if (open == '[') ']' else ')'
             val groupEnd = findBalancedSelectorEnd(expression, selectorAt, open, close, codeMode)
-            require(groupEnd >= 0) { "Unclosed group in rule expression" }
+            if (groupEnd < 0) throw Error("Unclosed group in rule expression")
             scanFrom = groupEnd + 1
         }
         return RuleExpressionParts(null, listOf(expression))
