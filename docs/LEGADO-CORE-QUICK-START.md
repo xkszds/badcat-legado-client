@@ -20,7 +20,7 @@
 - 唯一开发分支：`main`。
 - main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取；不在长期清单里硬编码 SHA，避免清单提交后立刻过期。
 - 固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。不得静默升级。
-- 第三类最新登记：1119；登记范围 0601–1118，共 518 条，剩余 0 条。
+- 第三类最新登记：1120；登记范围 0601–1119，共 519 条，剩余 0 条。
 - 最新 Stage 1 证据仍是旧基线 Run #459（Actions ID `49134636492`）：它在源码 HEAD `409481a2c14f3b67c0e888236f74a56bf6f2a5a4` 执行 `:integration-contract:test`，1145 项中 58 项失败；Kotlin 编译通过，后续 Rhino artifact、Room KSP、完整 App JVM 单测和 Android instrumentation 均 skipped。报告 artifact `badcat-legado-stage1-test-evidence`（ID `16684743009`）。其后 main 已提交 1115 轮失败归类、上游语义更正及诊断源码，但**没有在当前 main 重跑 Stage 1**；不得把旧 Run #459 当成当前 HEAD 结果或宣称 58 项已通过。Run #457/#458 是更早父 HEAD 的编译失败记录。
 - 1105–1113 的历史修复与审计仍以总清单及第三类索引为准；Run #456 是旧 HEAD 的历史失败报告，不代表当前 HEAD 测试结论。
 - 当前源码恢复状态（2026-12-13）：Run #345 曾暴露 `LegadoRuleExpressionDispatcher.kt` 重复 helper/分支边界编译问题；提交 7aa3201 清理重复声明，3fd67f2 修正 DEFAULT/XPATH/JSON 分支代码块边界。均为 source-only 修复，尚无后续编译验证，不能称编译通过。
@@ -39,7 +39,7 @@
 这六个是**开发阶段**，不是测试的“两层”。测试第一层包含自写功能/契约测试、固定版本 Rhino 依赖校验、受限 Rhino 宿主测试和第三类单元测试；第一层整体完成后，才进入第二层八大类完整验收。第二层仍受单独授权约束。
 
 ## 当前实施状态
-- **1119（HTTPS CONNECT 预认证测试夹具纠正）：** OkHttp 在 HTTPS CONNECT 前会以合成 407（`Proxy-Authenticate: OkHttp-Preemptive`）调用 proxyAuthenticator；当前实现会把 Basic 凭据放在第一个 CONNECT。1118 的测试仍错误期待先无认证 407 再发第二次 CONNECT。现改为首个 CONNECT 就断言 Basic 凭据并返回 200，随后由关闭的 fixture 触发预期 TLS 失败。仅修正测试夹具，无生产改动；未运行 Gradle/测试/CI，仍待验证。1118 的重连/同连接二次 CONNECT 预期已被本条取代。
+- **1120（HTTPS CONNECT 测试夹具 CRLF 修正）：** 修正 1119 fixture 的响应字符串转义，确保代理返回实际 `\r\n` HTTP 行结束符，而不是字面反斜杠文本；随后主动关闭连接，让 TLS 握手按预期失败。仅测试夹具修正，无生产改动；未运行 Gradle/测试/CI。
 - **1117（XPath native scalar 测试表达式纠正）：** Run #459 日志及固定 JsoupXpath 2.5.3 的 `Scanner` 注册表确认 `boolean()` / `string()` 并非该依赖支持的函数；三项原生值测试改用仍返回 Boolean/String 原生值的 `1=1` 与 `'Alpha'` 字面量。未改生产 XPath 逻辑。第四项旧失败是第二个 `||` 分支重复携带 `@xpath:` 模式前缀；当前 main 已按上游只在外层选择模式、后续分支使用原始 XPath 修正。四项均为旧测试表达式与上游契约不符的证据，不是已确认的生产引擎缺陷；当前 main 仍待验证。未运行测试/CI。
 - **1116（Gzip 取消时主动关闭在读响应）：** `awaitResponseWithRetry` 除取消 OkHttp Call 外，额外持有正在读取的 `Response`，取消时主动关闭响应体，并处理响应回调与取消之间的竞态；复用既有 `cancellationDuringTransparentGzipReadClosesDecompressorAndResponseBody` 回归。仅源码修复，未运行 Gradle/测试/CI；不代表取消问题已验证通过。
 - **1115（Run #459 第一层失败归类与上游语义复核）：** 对照固定上游后，修正 CSS malformed selector 的异常边界、SourceRule CSS marker 的保留/消费位置、空 forced-CSS marker；更正一批错误的测试预期（组合分支原始空白、外层模式只解析一次、Regex sticky mode、collection getElements 不执行 makeUp/replacement、type hex 响应无 headers 等），修正 BookInfo JSON init 的 scalar 读取，并为 XPath 失败断言加入错误消息诊断。Run #459 的 4 项 XPath native collection 测试失败现已归因：三项使用 JsoupXpath 2.5.3 未注册的 `boolean()` / `string()` 函数，另一项在 `||` 后续分支重复声明 `@xpath:` 模式前缀；当前 main 已修正这些测试表达式。HTTP proxy CONNECT 与 gzip cancellation 两项失败仍待复核。所有新增源码/测试均未在当前 main 运行，不能视为通过。
