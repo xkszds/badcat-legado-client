@@ -755,6 +755,19 @@ class CssRuleEvaluatorTest {
     }
 
     @Test
+    fun explicitCssAllSuffixKeepsTheEmptyHtmlItem() {
+        val result = CssRuleEvaluator.evaluate(
+            document,
+            "@CSS: .missing@all",
+            sourceRuleSemantics = true,
+        )
+        assertEquals(
+            listOf(""),
+            assertIs<EngineResult.Success<List<String>>>(result).value,
+        )
+    }
+
+    @Test
     fun defaultSourceRuleWithoutValueSuffixStillExecutesItsSelector() {
         val noSuffix = CssRuleEvaluator.evaluate(
             document,
