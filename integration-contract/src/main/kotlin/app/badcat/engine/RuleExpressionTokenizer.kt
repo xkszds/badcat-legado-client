@@ -1,7 +1,7 @@
 package app.badcat.engine
 
 /**
- * Bounded port of the delimiter-scanning part of Legado's RuleAnalyzer.
+ * Port of the delimiter-scanning part of Legado's RuleAnalyzer.
  * Rule separators inside XPath/CSS bracket or parenthesis groups and quoted
  * strings are ignored. Embedded JS/JSON rule expansion is a separate phase
  * in upstream and is intentionally not handled here.
@@ -12,8 +12,6 @@ data class RuleExpressionParts(
 )
 
 object RuleExpressionTokenizer {
-
-    const val MAX_RULE_EXPRESSION_LENGTH = 16 * 1024
 
     private val supportedDelimiters = setOf("&&", "||", "%%")
 
@@ -37,9 +35,6 @@ object RuleExpressionTokenizer {
         allowLeadingColonRegex: Boolean = false,
         codeMode: Boolean = false,
     ): List<String> {
-        require(expression.length <= MAX_RULE_EXPRESSION_LENGTH) {
-            "Rule expression exceeds the $MAX_RULE_EXPRESSION_LENGTH character limit"
-        }
         require(delimiter in supportedDelimiters) {
             "Unsupported rule delimiter: $delimiter"
         }
