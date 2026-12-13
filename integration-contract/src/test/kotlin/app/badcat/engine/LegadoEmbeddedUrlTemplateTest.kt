@@ -388,6 +388,26 @@ class LegadoEmbeddedUrlTemplateTest {
     }
 
     @Test
+    fun analyzeUrlModeRemovesEmptyResultMarkerAndPreservesFollowingUnclosedMarker() = kotlinx.coroutines.runBlocking {
+        val scripts = mutableListOf<String>()
+        val evaluator = LegadoEmbeddedScriptEvaluator { script, _, _ ->
+            scripts += script
+            EngineResult.Success("")
+        }
+        val result = LegadoEmbeddedUrlTemplate.resolve(
+            template = "prefix{{empty}}middle{{unclosed",
+            key = "",
+            evaluator = evaluator,
+            analyzeUrlMode = true,
+        )
+        assertEquals(listOf("empty"), scripts)
+        assertEquals(
+            "prefixmiddle{{unclosed",
+            assertIs<EngineResult.Success<String>>(result).value,
+        )
+    }
+
+    @Test
     fun analyzeUrlModeBypassesParserAndTemplateSizeExpressionAndOutputCaps() = kotlinx.coroutines.runBlocking {
         var calls = 0
         val evaluator = LegadoEmbeddedScriptEvaluator { script, _, _ ->
