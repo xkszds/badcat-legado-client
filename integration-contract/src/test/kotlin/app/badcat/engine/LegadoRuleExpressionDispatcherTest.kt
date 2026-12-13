@@ -3970,4 +3970,37 @@ class LegadoRuleExpressionDispatcherTest {
     }
 
 
+    @Test
+    fun genericRegexScalarUsesRegexAndStagesWithoutSelectorCombinationFallback() {
+        val document = SourceDocument(
+            "https://reader.example/search",
+            "<p>AlphaBeta</p>",
+        )
+        val result = LegadoRuleExpressionDispatcher.evaluate(
+            document,
+            "@regex:Alpha&&Beta",
+        )
+        assertEquals(
+            emptyList(),
+            assertIs<EngineResult.Success<List<String>>>(result).value,
+        )
+    }
+
+    @Test
+    fun genericRegexCollectionUsesRegexAndStagesWithoutSelectorCombinationFallback() {
+        val document = SourceDocument(
+            "https://reader.example/search",
+            "<p>AlphaBeta</p>",
+        )
+        val result = LegadoRuleExpressionDispatcher.evaluateElements(
+            document,
+            "@regex:Alpha&&Beta",
+        )
+        assertEquals(
+            emptyList(),
+            assertIs<EngineResult.Success<List<String>>>(result).value,
+        )
+    }
+
+
 }
