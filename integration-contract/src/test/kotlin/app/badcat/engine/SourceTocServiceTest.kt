@@ -93,7 +93,7 @@ class SourceTocServiceTest {
         )
 
         val result = SourceTocService(SourceHttpGateway(client, evaluator))
-            .load(source, "https://reader.example/book/1", "/toc?key={{key}}&page={{page}}")
+            .load(source, "https://reader.example/book/1", "/toc?key={{key === null}}&page={{page === null}}")
 
         assertIs<EngineResult.Success<List<BookChapter>>>(result)
         assertEquals("https://reader.example/toc?key=true&page=true", requestedUrl)
@@ -250,7 +250,7 @@ class SourceTocServiceTest {
         assertEquals(
             listOf(
                 "https://reader.example/book/1",
-                "https://reader.example/book/1?page=2",
+                "https://reader.example/book/?page=2",
             ),
             requests,
         )

@@ -100,7 +100,7 @@ class CssTocParserTest {
             listOf("https://reader.example/book/chapter/1", "https://reader.example/chapter/2"),
             page.chapters.map { it.url },
         )
-        assertEquals(listOf("https://reader.example/book/1/catalog?page=2"), page.nextPageUrls)
+        assertEquals(listOf("https://reader.example/book/1/?page=2"), page.nextPageUrls)
     }
 
 

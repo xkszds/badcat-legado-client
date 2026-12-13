@@ -343,7 +343,7 @@ class SourceHttpGatewayTest {
                 gateway.execute(source().copy(id = "source-b"), "/s?q={{key}}", key = "y"),
             )
         }
-        assertEquals(listOf("source-a:x:1", "source-b:y:1"), seenContexts)
+        assertEquals(listOf("source-a:x:null", "source-b:y:null"), seenContexts)
         assertTrue(requireNotNull(client.captured).url.contains("source-b-y"))
     }
 

@@ -1,5 +1,10 @@
 # 第三类 Legado Runtime 总索引
 
+## 1137 — Restore SourceRule.putMap HashMap iteration semantics
+
+- Pinned `AnalyzeRule.SourceRule.putMap` is `HashMap<String, String>`. Local `parsePutValues()` used `mapValues()`, which materializes insertion-ordered `LinkedHashMap` and changes observable `@put` evaluation order. Convert the parsed entries to `HashMap` before storing.
+- Repaired 0981's earlier audit claim: the intended behavior was documented, but the current parser still retained JSON insertion order. Added regression remains in `collectionPutUsesUpstreamHashMapIterationOrder`; run #461 exposed it. Also corrected tests whose expected values contradicted pinned upstream null key/page defaults, search page=1, Java URL query-only resolution, user-info preservation and Android Base64 decoder padding. Validation pending.
+
 ## 1136 — Preserve null for empty XPath SourceRule stages
 
 - Pinned `AnalyzeByXPath.getElements("")` returns null. The local `getElement` dispatcher now returns null for an empty XPath SourceRule; collection execution preserves a null intermediate and skips subsequent selector/JS stages while still preparing each later stage and applying `@put` first. Lower-level XPath node queries and `getStringList` empty-list semantics remain unchanged.

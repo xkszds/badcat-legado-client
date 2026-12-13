@@ -21,7 +21,7 @@
 - main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取；不在长期清单里硬编码 SHA，避免清单提交后立刻过期。
 - 固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。不得静默升级。
 - 第三类最新登记：1136；登记范围 0601–1136，共 536 条，剩余 0 条。
-- 当前 HEAD `e02e3118` 的 Stage 1 Run #460（Actions ID `49171144918`）已启动并失败于 `:integration-contract:compileTestKotlin`，测试未执行；Android debug build #5967（Actions ID `49171144908`）也在 contract test compile 阶段失败。错误为既有测试中的 `putString` override 参数 nullable 不匹配，以及 `assertEquals(listOf(null), seenKeys)` 类型推断失败；父提交 `25a1d454` 已含完全相同的两处代码，故非 1136 引入。修复已准备在后续提交；当前 1136 的回归仍未执行，不能判定通过。旧 Run #459（Actions ID `49134636492`）仍为 HEAD `409481a2` 的历史失败证据，不代表当前 HEAD 结果。
+- 当前 HEAD `40f8a78f` 的 Stage 1 Run #461（Actions ID `49171691651`）与 Android debug #5968（Actions ID `49171691661`）均执行 1153 项契约测试，36 项失败；本次新增的两项 1136 空 XPath 回归不在失败列表，已通过。失败主要涉及 @put HashMap 顺序、若干旧测试与固定上游 URL/nullable 语义不符，以及尚待复核的 SourceRule/Selector/HTTP 行为。测试编译阻塞已由前一提交修正；第一层仍未通过。
 - 1105–1113 的历史修复与审计仍以总清单及第三类索引为准；Run #456 是旧 HEAD 的历史失败报告，不代表当前 HEAD 测试结论。
 - 当前源码恢复状态（2026-12-13）：Run #345 曾暴露 `LegadoRuleExpressionDispatcher.kt` 重复 helper/分支边界编译问题；提交 7aa3201 清理重复声明，3fd67f2 修正 DEFAULT/XPATH/JSON 分支代码块边界。均为 source-only 修复，尚无后续编译验证，不能称编译通过。
 - 第一阶段——官方上游模型与无损序列化：已完成正式验收（Run #32 attempt 2；集成契约 524/524、Room JVM 15/15、Android Room Instrumentation 65/65，均 0 failures/errors/skipped）。当前为第 2 阶段 AnalyzeRule / AnalyzeUrl；0921–1113 的实现、上游对照与历史差异按总清单/第三类索引追踪。第二阶段回归源码尚未在当前 HEAD 运行，不得视为通过；生产 Rhino/WebView/BaseSource 完整宿主 ABI 仍延后至第三阶段。

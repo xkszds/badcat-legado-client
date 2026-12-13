@@ -60,7 +60,7 @@ class LegadoBase64DataUriTest {
 
     @Test
     fun querySuffixIsDroppedForGetButRetainedForPost() {
-        val value = "data:application/octet-stream;base64,YQ?Yg=="
+        val value = "data:application/octet-stream;base64,YQ?Yg"
         assertContentEquals(
             byteArrayOf('a'.code.toByte()),
             LegadoBase64DataUri.decode(value, "GET"),
@@ -80,7 +80,7 @@ class LegadoBase64DataUriTest {
 
     @Test
     fun fragmentIsNotRemovedByAnalyzeUrlUrlNoQuery() {
-        val value = "data:application/octet-stream;base64,YQ#Yg=="
+        val value = "data:application/octet-stream;base64,YQ#Yg"
         assertContentEquals(
             byteArrayOf(0x61, 0x06, 0x20),
             LegadoBase64DataUri.decode(value, "GET"),

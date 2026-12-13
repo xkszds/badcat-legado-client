@@ -246,7 +246,7 @@ class CssSearchResultsParserTest {
         val books = assertIs<EngineResult.Success<List<BookCandidate>>>(
             CssSearchResultsParser().parse(source, response),
         ).value
-        assertEquals("https://reader.example/book", books.single().bookUrl)
+        assertEquals("https://user:pass@reader.example/book", books.single().bookUrl)
     }
 
     @Test

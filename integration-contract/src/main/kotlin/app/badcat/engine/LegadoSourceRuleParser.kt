@@ -157,7 +157,11 @@ object LegadoSourceRuleParser {
         }.getOrNull() ?: runCatching {
             lenientPutGson.fromJson<Map<String, String?>>(json, putMapType)
         }.getOrNull() ?: return emptyMap()
-        return parsed.mapValues { (_, value) -> value.orEmpty() }
+        // Pinned SourceRule.putMap is a java.util.HashMap. mapValues() materializes
+        // an insertion-ordered LinkedHashMap and changes observable @put side effects.
+        return HashMap<String, String>().apply {
+            parsed.forEach { (key, value) -> put(key, value.orEmpty()) }
+        }
     }
 
 

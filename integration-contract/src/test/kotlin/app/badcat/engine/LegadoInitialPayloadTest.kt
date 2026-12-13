@@ -1138,6 +1138,16 @@ class LegadoInitialPayloadTest {
                     "NativeObject rule='$rule', replacement=$withReplacement",
                 )
                 when (rule) {
+                    "@@" -> {
+                        assertEquals("", propertyKey)
+                        assertEquals(0, jsonCallbackCalls)
+                        assertEquals(emptyList(), context.jsScripts)
+                    }
+                    "@XPath:" -> {
+                        assertEquals("", propertyKey)
+                        assertEquals(0, jsonCallbackCalls)
+                        assertEquals(emptyList(), context.jsScripts)
+                    }
                     "@Json:" -> {
                         assertEquals(null, propertyKey)
                         assertEquals(0, jsonCallbackCalls)

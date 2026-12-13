@@ -42,7 +42,7 @@ class SourceChapterContentServiceTest {
         ).value
 
         assertEquals(
-            listOf("https://reader.example/chapter/1", "https://reader.example/chapter/1?page=2"),
+            listOf("https://reader.example/chapter/1", "https://reader.example/chapter/?page=2"),
             client.requests,
         )
         assertEquals("Opening page.\n\nSecond page.", result.text)
@@ -76,7 +76,7 @@ class SourceChapterContentServiceTest {
             BookChapter(
                 index = 0,
                 title = "Chapter",
-                url = "https://reader.example/chapter/1?key={{key}}&page={{page}}",
+                url = "https://reader.example/chapter/1?key={{key === null}}&page={{page === null}}",
             ),
             bookName = "Novel Title",
         )
