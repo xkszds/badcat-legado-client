@@ -1,3 +1,7 @@
+## 1126 — Correct the data URI whole-string regression fixture (validation pending)
+
+- The 1125 test used a literal `\\\\n` sequence rather than a runtime LF, so it did not exercise `Regex.matches()` newline behavior. Replaced it with Kotlin `\\n` (runtime LF). Test-only commit `d0fa685`. Pinned contract separately confirmed: `StringExtensions.isDataUrl()` uses whole-input `matches()`, while AnalyzeUrl payload extraction uses `find()`. No Gradle/tests/CI/APK run.
+
 # 第三类 Legado Runtime 总索引
 
 > 本文件只负责第三类范围、当前状态和任务入口。历史 CI 的用途与简要范围见 [03-LEGADO-CI-SUMMARY.md](03-LEGADO-CI-SUMMARY.md)；不再维护逐条 CI 历史分册。
