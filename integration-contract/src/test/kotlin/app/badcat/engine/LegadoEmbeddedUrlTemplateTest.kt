@@ -77,6 +77,33 @@ class LegadoEmbeddedUrlTemplateTest {
         }
 
     @Test
+    fun analyzeUrlModeEvaluatesLeadingAtExpressionAsJavaScript() = kotlinx.coroutines.runBlocking {
+        val scripts = mutableListOf<String>()
+        val evaluator = object : LegadoEmbeddedScriptEvaluator {
+            override suspend fun evaluate(script: String, key: String, page: Int): EngineResult<Any?> {
+                scripts += script
+                return EngineResult.Success("javascript-result")
+            }
+
+            override suspend fun evaluateRule(rule: String, key: String, page: Int): EngineResult<Any?> =
+                error("AnalyzeUrl must not route embedded expressions to AnalyzeRule: $rule")
+        }
+
+        val result = LegadoEmbeddedUrlTemplate.resolve(
+            template = "https://example.test/?value={{  @.selector  }}",
+            key = "",
+            evaluator = evaluator,
+            analyzeUrlMode = true,
+        )
+
+        assertEquals(listOf("  @.selector  "), scripts)
+        assertEquals(
+            "https://example.test/?value=javascript-result",
+            assertIs<EngineResult.Success<String>>(result).value,
+        )
+    }
+
+    @Test
     fun evaluatesMultipleEmbeddedExpressionsInOrder() = kotlinx.coroutines.runBlocking {
         val result = LegadoEmbeddedUrlTemplate.resolve(
             "https://example.test/search?q={{key}}&page={{page}}",
