@@ -5,12 +5,12 @@
 ## 快速状态摘要（每次先读本节；历史记录按需打开）
 
 - 当前主线：六阶段第 2 阶段 AnalyzeRule / AnalyzeUrl；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。第一阶段正式验收通过；第二阶段测试源码尚未执行，不得视为通过。
-- 最新任务：1060 对齐 AnalyzeUrl page token 惰性尖括号匹配；1059 对齐 AnalyzeUrl URI 预编码、URL-option JS 原始后缀恢复与最终请求编码的 first-`?` 一致性；1058 对齐 GET/HEAD query 与 fragment 分割顺序；1057 对齐 URL-option headers 直接对象与 JSON 字符串两种反序列化的数值语义；1056 对齐 POST body 的宽松 JSON/XML 首尾形状判断；1055 修正 `{{...}}` 全部走 evalJS 并禁止 URL 阶段执行 AnalyzeRule `@get/@put`；1054 复核 method/retry（当前 main 已符合上游）；1053 对齐 AnalyzeRule Regex 无资源上限行为；SourceRule 专用提取/替换不再限制输入、表达式、阶段、匹配、捕获组、输出或执行时间。通用非 SourceRule helper 和净化 URL matcher 仍保留独立限制。
+- 最新任务：1064 对齐 RuleAnalyzer 顶层引号分隔范围；1063 对齐 AnalyzeUrl 内嵌模板语义；1062 对齐 page token ASCII trim；1061 移除 RuleAnalyzer 表达式 16 KiB 上限；1060 对齐 AnalyzeUrl page token 惰性尖括号匹配；1059 对齐 AnalyzeUrl URI 预编码、URL-option JS 原始后缀恢复与最终请求编码的 first-`?` 一致性；1058 对齐 GET/HEAD query 与 fragment 分割顺序；1057 对齐 URL-option headers 直接对象与 JSON 字符串两种反序列化的数值语义；1056 对齐 POST body 的宽松 JSON/XML 首尾形状判断；1055 修正 `{{...}}` 全部走 evalJS 并禁止 URL 阶段执行 AnalyzeRule `@get/@put`；1054 复核 method/retry（当前 main 已符合上游）；1053 对齐 AnalyzeRule Regex 无资源上限行为；SourceRule 专用提取/替换不再限制输入、表达式、阶段、匹配、捕获组、输出或执行时间。通用非 SourceRule helper 和净化 URL matcher 仍保留独立限制。
 - 安全影响：上游无上限行为可能被恶意/异常书源利用，触发灾难性正则回溯、CPU 长时间占用及大结果集内存耗尽；这是用户要求的上游兼容取舍，尚未做运行验证。
 - 1052 已修复 Regex 中间阶段无匹配仍继续下一段的问题；1051 修正 enabledCookieJar nullable 语义；1050 对齐 CSS HTML self-closing parser；1047–1049 修复 JS 原生 Map/List/JXNode 跨 JSONPath/XPath/CSS 的 payload 丢失。
 - CI 状态：Run #345（Actions ID `48975885014`）仍无 dispatcher 修复后的编译证据。此前 1055 提交意外触发 Stage 1 Run #445（`49053933174`）与 #451（`49053995665`），均在集成契约测试步骤失败；Android debug Run #5966（`49054101896`）在 contract unit tests 步骤失败，APK assemble 被跳过。它们不是获授权验证，也不证明 1055 通过。后续提交使用 `[skip ci]`。不得把第一阶段 Run #32 成功当作第二阶段验证。
 - 授权边界：不启动/取消 CI，不修改 workflow，不运行 Gradle/测试，不构建 APK，不使用服务器；原版 APK 与数据保持只读。文档/源码提交使用 `[skip ci]`。
-- 下一步：继续第二阶段固定上游 AnalyzeRule / AnalyzeUrl 的剩余确定性差异审计；不重复 1047–1060，未获授权不启动第一层验证或第二层八大类验收。
+- 下一步：继续第二阶段固定上游 AnalyzeRule / AnalyzeUrl 的剩余确定性差异审计；不重复 1047–1064，未获授权不启动第一层验证或第二层八大类验收。
 
 ## 2026-12-13 第二阶段 AnalyzeUrl URI 预编码与最终 query suffix 一致性（1059）
 
@@ -3518,3 +3518,10 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 - 现将本地 matcher 改为 `Regex("<(.*?)>")`，与固定上游的匹配边界一致；新增 `pageTokenUsesPinnedUpstreamLazyAngleBracketMatching` 回归源码，验证 page=1 将 `<a<b,c>` 替换为 `a<b`，再由 query 编码器编码内部 `<`。
 - 固定上游 `AnalyzeUrl.kt` 与本地 `LegadoUrlResolver.kt` 静态对照；生产提交 `7063c591e4c971254719efb9fcec057760350c4e`，测试提交 `9b3add1023a8128c78f920b9916da76eef3b129b`。
 - GitHub 文件回读待完成；未运行 Gradle/测试/CI，回归源码尚未执行，不代表通过。提交均使用 `[skip ci]`；未启动/取消 CI、未修改 workflow、未构建 APK、未使用服务器。
+
+- **1064（RuleAnalyzer 顶层引号与组合分隔符范围）：** 固定上游 `RuleAnalyzer` 仅在平衡 `[]` / `()`（JSONPath code mode 还包括内嵌代码块）时追踪引号；顶层引号不会屏蔽 `&&/||/%%`。本地 tokenizer 此前全局保护顶层引号，现按上游限定 quote scope，新增顶层 `'left && right'` 分隔回归源码。生产提交 `90b10da8`；测试提交 `1dc47d6a`。未运行测试。
+- **1063（AnalyzeUrl 内嵌模板分隔、evalJS 参数与本地上限）：** 固定上游 `RuleAnalyzer.innerRule("{{", "}}")` 使用下一个 `}}`，不解析 JavaScript 字符串/正则/注释中的括号；`AnalyzeUrl.replaceKeyPageJs()` 调用 `evalJS(it)`，不传当前 URL 作为 `result`。本地此前使用 JavaScript-aware end scanner 并向 `{{...}}` 注入当前 URL，还额外限制模板/表达式/表达式数/输出大小。现仅 AnalyzeUrl mode 改为 first-`}}`、调用 evaluator 无 result 参数，并跳过 16 KiB/256 KiB/64 KiB/512 项/512 KiB 本地模板限制；Parser-owned 模板仍保留既有限制。生产提交 `770a09c9`、`b40f2254`；测试提交 `3516cf9d`、`cb198e35`。未运行测试；Android Rhino adapter 的 result-null 绑定仍属于第三阶段宿主 ABI，不冒充已完成。
+- **1062（AnalyzeUrl page token ASCII trim）：** 固定上游对选中的页码片段使用 `trim { it <= ' ' }`，不会删除 NBSP 等 Unicode 空白。本地此前使用 Kotlin `trim()`，会额外剥除 Unicode whitespace。现改为 ASCII `<= ' '` 清理，新增 NBSP 页码回归源码。生产提交 `35be0c2f`；测试提交 `1a5161bf`。未运行测试。
+- **1061（RuleAnalyzer 表达式长度）：** 固定上游 `RuleAnalyzer.splitRule()` 不限制表达式长度；本地共享 `RuleExpressionTokenizer` 曾拒绝超过 16 KiB 的规则，在组合选择器进入 CSS/XPath/JSONPath 前就截断上游可执行范围。现移除该人为长度上限，新增 16 KiB 以上组合表达式回归源码。生产提交 `618fd054`；测试提交 `58160480`。未运行测试。
+
+**验证授权更新（2026-12-13）：** 用户已明确授权第一层验证。现有 `.github/workflows/legado-stage1-tests.yml` 可安全执行 integration-contract tests、固定 Rhino artifact hash 校验、Room JVM contract 与 Android Room instrumentation，且不生成 distributable APK；但它没有执行完整 `:app:testDebugUnitTest`，也没有单独运行完整 restricted Rhino host test suite。`android-build.yml` 虽运行完整 app unit suite，但后续会 assemble/upload APK，当前授权不包含 APK，因此不得触发。若无法在不改 workflow、不构建 APK 的条件下完成剩余第一层项目，应如实标记 BLOCKED，不把部分 Stage 1 结果称为第一层整体通过。
