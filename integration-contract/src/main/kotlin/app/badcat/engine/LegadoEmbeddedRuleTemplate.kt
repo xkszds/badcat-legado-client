@@ -87,59 +87,59 @@ object LegadoEmbeddedRuleTemplate {
         }
         var expandedTemplate = template
         if (!analyzeUrlMode) {
-        val putMatches = findPutTokens(expandedTemplate)
-        if (putMatches.size > MAX_VARIABLE_OPERATIONS) {
-            return EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "Too many @put operations in one rule")
-        }
-        val pendingValues = mutableListOf<Pair<String, String>>()
-        for (match in putMatches) {
-            val values = runCatching {
-                val json = com.google.gson.JsonParser.parseString(match.json)
-                require(json.isJsonObject)
-                buildList {
-                    json.asJsonObject.entrySet().forEach { (name, value) ->
-                        require(name.isNotBlank() && name.length <= MAX_VARIABLE_KEY_CHARS)
-                        require(value.isJsonPrimitive && value.asJsonPrimitive.isString)
-                        require(value.asString.length <= MAX_VARIABLE_VALUE_CHARS)
-                        add(name to value.asString)
+            val putMatches = findPutTokens(expandedTemplate)
+            if (putMatches.size > MAX_VARIABLE_OPERATIONS) {
+                return EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "Too many @put operations in one rule")
+            }
+            val pendingValues = mutableListOf<Pair<String, String>>()
+            for (match in putMatches) {
+                val values = runCatching {
+                    val json = com.google.gson.JsonParser.parseString(match.json)
+                    require(json.isJsonObject)
+                    buildList {
+                        json.asJsonObject.entrySet().forEach { (name, value) ->
+                            require(name.isNotBlank() && name.length <= MAX_VARIABLE_KEY_CHARS)
+                            require(value.isJsonPrimitive && value.asJsonPrimitive.isString)
+                            require(value.asString.length <= MAX_VARIABLE_VALUE_CHARS)
+                            add(name to value.asString)
+                        }
                     }
+                }.getOrElse {
+                    return EngineResult.Failure(
+                        EngineErrorCode.UNSUPPORTED_RULE,
+                        "Legado @put must contain a bounded JSON object with string values",
+                        it,
+                    )
                 }
-            }.getOrElse {
-                return EngineResult.Failure(
-                    EngineErrorCode.UNSUPPORTED_RULE,
-                    "Legado @put must contain a bounded JSON object with string values",
-                    it,
-                )
+                pendingValues += values
             }
-            pendingValues += values
-        }
-        // Validate every directive before the first persistent write. A malformed
-        // later @put must not leave earlier keys partially updated.
-        for ((name, value) in pendingValues) {
-            when (val stored = evaluator.putString(name, value)) {
-                is EngineResult.Failure -> return stored
-                is EngineResult.Success -> Unit
+            // Validate every directive before the first persistent write. A malformed
+            // later @put must not leave earlier keys partially updated.
+            for ((name, value) in pendingValues) {
+                when (val stored = evaluator.putString(name, value)) {
+                    is EngineResult.Failure -> return stored
+                    is EngineResult.Success -> Unit
+                }
             }
-        }
-        for (match in putMatches.asReversed()) {
-            expandedTemplate = expandedTemplate.removeRange(match.range)
-        }
-        val getMatches = GET_PATTERN.findAll(expandedTemplate).toList()
-        if (getMatches.size > MAX_VARIABLE_OPERATIONS) {
-            return EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "Too many @get operations in one rule")
-        }
-        for (match in getMatches.asReversed()) {
-            val name = match.groupValues[1]
-            if (name.isBlank() || name.length > MAX_VARIABLE_KEY_CHARS) {
-                return EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "Invalid Legado @get variable name")
+            for (match in putMatches.asReversed()) {
+                expandedTemplate = expandedTemplate.removeRange(match.range)
             }
-            val value = when (val loaded = evaluator.getString(name)) {
-                is EngineResult.Failure -> return loaded
-                is EngineResult.Success -> loaded.value.orEmpty()
+            val getMatches = GET_PATTERN.findAll(expandedTemplate).toList()
+            if (getMatches.size > MAX_VARIABLE_OPERATIONS) {
+                return EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "Too many @get operations in one rule")
             }
-            expandedTemplate = expandedTemplate.replaceRange(match.range, value)
-        }
-        }
+            for (match in getMatches.asReversed()) {
+                val name = match.groupValues[1]
+                if (name.isBlank() || name.length > MAX_VARIABLE_KEY_CHARS) {
+                    return EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "Invalid Legado @get variable name")
+                }
+                val value = when (val loaded = evaluator.getString(name)) {
+                    is EngineResult.Failure -> return loaded
+                    is EngineResult.Success -> loaded.value.orEmpty()
+                }
+                expandedTemplate = expandedTemplate.replaceRange(match.range, value)
+            }
+            }
         val contextualEvaluator = object : LegadoEmbeddedScriptEvaluator {
             override suspend fun evaluate(script: String, key: String, page: Int): EngineResult<Any?> =
                 evaluator.evaluateWithResult(script, key, page, result)
