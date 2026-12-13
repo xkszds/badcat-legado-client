@@ -101,17 +101,17 @@ class RuleExpressionTokenizerTest {
             listOf("a(foo[bar)", "b"),
             RuleExpressionTokenizer.splitTopLevel("a(foo[bar) && b", "&&"),
         )
-        assertFailsWith<IllegalArgumentException> {
+        assertFailsWith<Error> {
             RuleExpressionTokenizer.splitTopLevel("a(foo[bar) && b", "&&", codeMode = true)
         }
     }
 
     @Test
     fun codeModeRejectsUnclosedSelectorGroupsLikePinnedRuleAnalyzer() {
-        assertFailsWith<IllegalArgumentException> {
+        assertFailsWith<Error> {
             RuleExpressionTokenizer.splitTopLevel("$.items[?(@.name == 'Alpha') && $.other", "&&", codeMode = true)
         }
-        assertFailsWith<IllegalArgumentException> {
+        assertFailsWith<Error> {
             RuleExpressionTokenizer.splitTopLevel("$.items[0 && $.other", "&&", codeMode = true)
         }
         assertEquals(
@@ -130,14 +130,14 @@ class RuleExpressionTokenizerTest {
             listOf("a ", " b[unfinished"),
             RuleExpressionTokenizer.splitTopLevel("a && b[unfinished", "&&"),
         )
-        assertFailsWith<IllegalArgumentException> {
+        assertFailsWith<Error> {
             RuleExpressionTokenizer.splitTopLevel("a[unfinished && b", "&&")
         }
     }
 
     @Test
     fun rejectsMalformedGroupsAndUnknownDelimiter() {
-        assertFailsWith<IllegalArgumentException> {
+        assertFailsWith<Error> {
             RuleExpressionTokenizer.splitTopLevel("a[foo && b", "&&")
         }
         assertFailsWith<IllegalArgumentException> {
@@ -148,7 +148,7 @@ class RuleExpressionTokenizerTest {
     @Test
     fun ruleModeMatchesUpstreamWhereEscapesInsideQuotesDoNotEscapeQuotes() {
         val expression = """a[data-value="one\\\"&&two"]&&b"""
-        assertFailsWith<IllegalArgumentException> {
+        assertFailsWith<Error> {
             RuleExpressionTokenizer.splitTopLevel(expression, "&&")
         }
     }
