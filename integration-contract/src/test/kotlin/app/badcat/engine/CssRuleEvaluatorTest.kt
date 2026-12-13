@@ -60,6 +60,19 @@ class CssRuleEvaluatorTest {
     }
 
     @Test
+    fun parsesXmlDeclaredPayloadWithTheUpstreamXmlParser() {
+        val xml = SourceDocument(
+            url = "https://reader.example/catalog.xml",
+            body = """<?xml version="1.0"?><catalog><book id="one">Alpha</book></catalog>""",
+        )
+        val result = CssRuleEvaluator.evaluate(xml, "catalog > book@text")
+        assertEquals(
+            listOf("Alpha"),
+            assertIs<EngineResult.Success<List<String>>>(result).value,
+        )
+    }
+
+    @Test
     fun extractsTextFromAllCssMatches() {
         val result = CssRuleEvaluator.evaluate(document, "a.title@text")
         val prefixed = CssRuleEvaluator.evaluate(document, "@CSS: a.title@text")
