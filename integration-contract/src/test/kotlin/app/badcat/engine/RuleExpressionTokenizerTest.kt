@@ -83,6 +83,18 @@ class RuleExpressionTokenizerTest {
     }
 
     @Test
+    fun balancesOnlyTheActiveSelectorPairLikePinnedRuleAnalyzer() {
+        assertEquals(
+            listOf("a[foo(bar]", "b"),
+            RuleExpressionTokenizer.splitTopLevel("a[foo(bar] && b", "&&"),
+        )
+        assertEquals(
+            listOf("a(foo[bar)", "b"),
+            RuleExpressionTokenizer.splitTopLevel("a(foo[bar) && b", "&&", codeMode = true),
+        )
+    }
+
+    @Test
     fun codeModeRejectsUnclosedSelectorGroupsLikePinnedRuleAnalyzer() {
         assertFailsWith<IllegalArgumentException> {
             RuleExpressionTokenizer.splitTopLevel("$.items[?(@.name == 'Alpha')", "&&", codeMode = true)
