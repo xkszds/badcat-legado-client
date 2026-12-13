@@ -599,7 +599,7 @@ class LegadoCollectionPipelineEvaluatorTest {
         }
         val result = LegadoCollectionPipelineEvaluator.evaluate(
             SourceDocument("https://example.test/books", "<main/>"),
-            "@webjs:boom",
+            "@webjs:boom!",
             context,
         )
         val failure = assertIs<EngineResult.Failure>(result)
