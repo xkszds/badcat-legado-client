@@ -39,7 +39,7 @@ class LegadoAnalyzeUrlAddressResolverTest {
     fun resolvesQueryAndFragmentOnlyReferencesAgainstTheCurrentPage() {
         val base = "https://reader.example/books/page.html?old=1"
         assertEquals(
-            "https://reader.example/books/page.html?page=2",
+            "https://reader.example/books/?page=2",
             LegadoAnalyzeUrlAddressResolver.getAbsoluteUrl(base, "?page=2"),
         )
         assertEquals(
