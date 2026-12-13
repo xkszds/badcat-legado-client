@@ -18,7 +18,7 @@ class LegadoEmbeddedUrlTemplateTest {
                     url = "https://reader.example/book",
                     body = """<div class="w"><txt><li>zero</li><li>one</li><li>two</li><li>three</li><li>Fifth chapter</li></txt></div>""",
                     page = page ?: 1,
-                    key = key,
+                    key = key.orEmpty(),
                 )
                 return when (val result = LegadoRuleExpressionDispatcher.evaluate(document, rule)) {
                     is EngineResult.Failure -> result
