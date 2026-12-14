@@ -1,5 +1,9 @@
 # 第三类 Legado Runtime 总索引
 
+## 1192 — Remove fake refreshExplore success without an explore cache
+
+- Pinned refreshExplore invalidates the source's explore-kind cache. The current host has no explore-kind cache or invalidation adapter; removed the empty callback that returned success without effect.
+- The method retains the background-thread guard and now explicitly throws UnsupportedOperationException when no invalidation capability is connected. Added a regression. This is an explicit Phase-4 dependency; not marked as completed parity.
 ## 1191 — Add direct HTTP helper timeout overloads
 
 - Added pinned direct get(url, headers, timeout), head(url, headers, timeout) and post(url, body, headers, timeout) overloads.
