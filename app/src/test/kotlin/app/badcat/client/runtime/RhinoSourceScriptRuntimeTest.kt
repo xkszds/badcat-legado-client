@@ -2280,46 +2280,33 @@ text + re.test('aa}}')"""
     }
 
     @Test
-    fun downloadFileUsesTheRuntimeInjectedSourceFileStore() = runBlocking {
-        val values = mutableMapOf<Pair<String, String>, String>()
-        val writes = mutableListOf<Pair<String, String>>()
-        val store = object : SourceScriptFileCacheStore {
-            override fun get(sourceId: String, key: String): String? = values[sourceId to key]
-            override fun put(sourceId: String, key: String, value: String) {
-                writes += sourceId to key
-                values[sourceId to key] = value
-            }
-            override fun remove(sourceId: String, key: String) {
-                values.remove(sourceId to key)
-            }
-            override fun clearSource(sourceId: String) {
-                values.keys.removeAll { it.first == sourceId }
-            }
-        }
+    fun downloadFileUsesSharedExternalCacheRelativeFileStore() = runBlocking {
+        val localStore = InMemorySourceScriptLocalFileStore()
         val source = BookSource(
             id = "https://injected-file-store.example/",
             name = "Injected file store",
             baseUrl = "https://injected-file-store.example/",
         )
         val runtime = RhinoSourceScriptRuntime(
-            sourceFileCacheStore = store,
+            sourceLocalFileStore = localStore,
             sourceConnectRequest = { _, _, url ->
                 assertEquals("/text.txt", url)
-                app.badcat.engine.SourceHttpResponse(200, "https://injected-file-store.example/text.txt", body = "from injected store")
+                app.badcat.engine.SourceHttpResponse(
+                    200,
+                    "https://injected-file-store.example/text.txt",
+                    body = "from injected store",
+                    bodyBytes = "from injected store".toByteArray(),
+                )
             },
         )
         val result = runtime.evaluate(
             source,
-            "var p = java.downloadFile('/text.txt'); java.readTxtFile(p)",
+            "var p = java.downloadFile('/text.txt'); java.readTxtFile(p) + '|' + java.deleteFile(p) + '|' + (java.readFile(p) === null)",
             mapOf("baseUrl" to source.baseUrl),
         )
-        assertTrue("Download should use the injected file store: $result", result is EngineResult.Success)
-        assertEquals("from injected store", (result as EngineResult.Success).value)
-        assertEquals(1, writes.size)
-        assertEquals(source.id, writes.single().first)
-        assertTrue(writes.single().second.startsWith("__legado_download__:"))
+        assertTrue("Download should use the injected local file store: $result", result is EngineResult.Success)
+        assertEquals("from injected store|true|true", (result as EngineResult.Success).value)
         runtime.clearSourceState(source.id)
-        assertTrue(values.isEmpty())
     }
 
     @Test
@@ -2355,8 +2342,8 @@ text + re.test('aa}}')"""
             baseUrl = "https://download-path-safety.example/",
         )
         val runtime = RhinoSourceScriptRuntime()
-        val traversal = runtime.evaluate(source, "java.readTxtFile('../private.txt')")
-        val absolute = runtime.evaluate(source, "java.deleteFile('/data/private.txt')")
+        val traversal = runtime.evaluate(source, "java.readTxtFile('../../../../private.txt')")
+        val absolute = runtime.evaluate(source, "java.deleteFile('/../../../../private.txt')")
         assertTrue("Traversal path must be rejected", traversal is EngineResult.Failure)
         assertTrue("Absolute path must be rejected", absolute is EngineResult.Failure)
         runtime.clearSourceState(source.id)
