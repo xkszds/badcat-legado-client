@@ -118,7 +118,7 @@ private fun findRhinoHostFailure(error: Throwable): RhinoHostFailure? {
  *
  * The host keeps an isolated Rhino global per source and exposes only a small
  * allow-listed java helper (source HTTP, string state, digest, Base64, URL encoding,
- * Legado-relative app-cache file helpers and source-scoped cookie operations). It never
+ * Legado-relative app-cache file/archive helpers and source-scoped cookie operations). It never
  * exposes Java package reflection, Android Context, arbitrary filesystem/network, WebView or process APIs.
  */
 class RhinoSourceScriptRuntime(
