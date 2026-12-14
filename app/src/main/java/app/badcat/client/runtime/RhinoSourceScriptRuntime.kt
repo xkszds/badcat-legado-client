@@ -196,6 +196,14 @@ class RhinoSourceScriptRuntime(
     private val sourceHostCapabilitiesProvider: (BookSource) -> RhinoSourceHostCapabilities = { sourceHostCapabilities },
 ) : SourceScriptRuntime {
     private val javaExtensions = ConcurrentHashMap<String, RhinoSafeSourceJavaExtensions>()
+    private val sharedJsScopeManager by lazy {
+        RhinoSharedJsScopeManager(
+            cryptoJsTextProvider = { sourceLocalFileStore.readAsset("scripts/cryptojs.min.js") },
+            remoteJsLibCacheStore = remoteJsLibFileCacheStore,
+            compatibilityScript = LEGADO_CRYPTO_COMPAT_JS,
+        )
+    }
+
     private val sourceExtensions = ConcurrentHashMap<String, RhinoSourceLoginExtensions>()
     private val cacheExtensions = ConcurrentHashMap<String, RhinoSourceCacheExtensions>()
 
