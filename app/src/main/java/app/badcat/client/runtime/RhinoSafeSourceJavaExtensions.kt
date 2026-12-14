@@ -701,6 +701,8 @@ class RhinoSourceRawRequest(
     private val requestMethod: String,
     private val requestHeaders: Map<String, List<String>>,
 ) {
+    constructor(requestUrl: String) : this(requestUrl, "GET", emptyMap())
+
     fun url(): String = requestUrl
     fun method(): String = requestMethod
     fun header(name: String): String =
