@@ -69,6 +69,8 @@ class RhinoSourceCacheExtensions(
     }
 }
 
+private object LegadoCacheManagerMonitor
+
 internal const val LEGADO_GLOBAL_CACHE_NAMESPACE = "__legado_cache_manager__"
 internal const val LEGADO_GLOBAL_FILE_CACHE_NAMESPACE = "__legado_acache__"
 
@@ -77,18 +79,18 @@ internal fun getLegadoGlobalCacheValue(
     key: String,
     now: Long,
     includeMemory: Boolean = true,
-): String? {
+): String? = synchronized(LegadoCacheManagerMonitor) {
     if (includeMemory) {
-        (LegadoCacheMemoryStore.get(key) as? String)?.let { return it }
+        (LegadoCacheMemoryStore.get(key) as? String)?.let { return@synchronized it }
     }
-    val raw = store.get(LEGADO_GLOBAL_CACHE_NAMESPACE, key) ?: return null
+    val raw = store.get(LEGADO_GLOBAL_CACHE_NAMESPACE, key) ?: return@synchronized null
     val separator = raw.indexOf('\n')
-    if (separator < 0) return null
-    val expiresAt = raw.substring(0, separator).toLongOrNull() ?: return null
-    if (expiresAt != 0L && now >= expiresAt) return null
+    if (separator < 0) return@synchronized null
+    val expiresAt = raw.substring(0, separator).toLongOrNull() ?: return@synchronized null
+    if (expiresAt != 0L && now >= expiresAt) return@synchronized null
     val value = raw.substring(separator + 1)
     if (includeMemory && expiresAt == 0L) LegadoCacheMemoryStore.put(key, value)
-    return value
+    value
 }
 
 internal fun putLegadoGlobalCacheValue(
@@ -97,17 +99,18 @@ internal fun putLegadoGlobalCacheValue(
     value: String,
     saveTimeSeconds: Long,
     now: Long,
-) {
+) = synchronized(LegadoCacheManagerMonitor) {
     val expiresAt = cacheExpiry(now, saveTimeSeconds)
     store.put(LEGADO_GLOBAL_CACHE_NAMESPACE, key, "$expiresAt\n$value")
     if (expiresAt == 0L) LegadoCacheMemoryStore.put(key, value)
     else LegadoCacheMemoryStore.remove(key)
 }
 
-internal fun deleteLegadoGlobalCacheValue(store: SourceScriptKeyValueStore, key: String) {
-    store.remove(LEGADO_GLOBAL_CACHE_NAMESPACE, key)
-    LegadoCacheMemoryStore.remove(key)
-}
+internal fun deleteLegadoGlobalCacheValue(store: SourceScriptKeyValueStore, key: String) =
+    synchronized(LegadoCacheManagerMonitor) {
+        store.remove(LEGADO_GLOBAL_CACHE_NAMESPACE, key)
+        LegadoCacheMemoryStore.remove(key)
+    }
 
 private fun hasACacheDateInfo(value: String): Boolean =
     value.length > 15 && value[13] == '-' && value.indexOf(' ') > 14
