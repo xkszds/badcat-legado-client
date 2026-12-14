@@ -97,14 +97,14 @@ Pinned `StrResponse` exposes `callTime()` and `isSuccessful()`. The local `Rhino
 ## 快速状态摘要（每次先读本节；历史记录按需打开）
 
 - 当前开发阶段：第三阶段 Rhino 扩展 API、BaseSource 与 JS 生命周期；固定上游为 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。不得切换到旧 Stage-0/Stage-1 标签。
-- 第三类最新登记：1170。1160–1170 已覆盖 BaseSource login-info/header/Login UI v2、jsLib 加载与刷新、SourceLock helpers、toNumChapter、ajaxTestAll，以及 externalCache 相对路径文件 API 的首批实现。
+- 第三类最新登记：1171。1160–1171 已覆盖 BaseSource login-info/header/Login UI v2、jsLib 加载与刷新、SourceLock helpers、toNumChapter、ajaxTestAll、externalCache 文件 API，以及 ZIP/RAR/7z 归档入口和 entry 读取。
 - 1169：downloadFile/cacheFile/网络 ZIP entry 复用 AnalyzeUrl connect；readTxtFile/cacheFile 对原始字节做 CharsetDetector；deleteFile 返回 Boolean。回归源码和 ABI 已更新，但**未编译、未执行、未 CI 验证**。
-- 文件 API 当前状态：已新增独立 app-private local file store；downloadFile 采用 MD5(URL) externalCache 相对路径，readFile/readTxtFile/deleteFile 支持普通文件路径，getTxtInFolder 已接入。路径边界按上游 externalCacheDir.parentFile，允许访问同一 app-private cache parent 下的兄弟目录，宽于 externalCacheDir-only 沙箱；此取舍已记录。尚缺完整 unzipFile/un7zFile/unrarFile/unArchiveFile、ArchiveTemp 生命周期和 RAR/7z entry API；downloadFile 的 AnalyzeUrl 显式 type 后缀仍待补齐。
+- 文件 API 当前状态：独立 app-private local file store 已接入；downloadFile 采用 MD5(URL) externalCache 相对路径，readFile/readTxtFile/deleteFile/getTxtInFolder 已接入。1171 接入 libarchive 1.1.6，新增 unzipFile/un7zFile/unrarFile/unArchiveFile、RAR/7z entry bytes/text 双重载和 ArchiveTemp/MD5(filename) 输出；downloadFile 优先使用 AnalyzeUrl 显式 type 后缀。路径边界按上游 externalCacheDir.parentFile，允许同一 app-private cache parent 下兄弟目录访问；此取舍已记录。ArchiveTemp 进程启动清理、AAR native ABI 实际打包检查仍未完成。
 - 存储差异：SourceScriptFileCacheStore 仍是 source-scoped 字符串缓存，生产实现保留 50 MiB 单项/全局淘汰；它不再承担普通文件 API。1170 已移除 downloadFile/cacheFile/ZIP entry 的 8 MiB 本地上限；50 MiB 缓存限制是否符合上游 cacheFile 语义仍待审查。
-- 归档依赖：固定上游使用 `me.zhanghai.android.libarchive:library:1.1.6`；本地 app 尚未接入。需先核对 Android native packaging 与 minSdk 28 兼容性，再集成完整归档能力。
+- 归档依赖：本地 app 已声明固定上游 `me.zhanghai.android.libarchive:library:1.1.6`，并接入基于 Archive JNI 的 ZIP/RAR/7z 读取/解压。上游库当前 Android 构建配置 minSdk 21，本 app minSdk 28，Maven Central AAR 仓库已配置；但 1.1.6 AAR 的 native ABI 清单和本地打包结果仍未实际检查/构建。
 - 第一阶段和第二阶段已有历史验证只覆盖其记录的旧 HEAD；不能替代第三阶段新代码验证。当前第三阶段所有新增回归均不得标记为通过。
 - 授权边界：用户已授权第三阶段补齐后进行一次第一层验证；第三阶段完成前不触发 CI。现有 Stage 1 workflow 额外执行 Room KSP/schema export 与 Android Room instrumentation，不得把它说成严格仅第一层，也不得未经授权修改 workflow。不得构建/分发 APK、取消旧运行或启动第二层八大类验收；原版 APK/数据只读。
-- 唯一下一步：补齐 ZIP/RAR/7z 完整解压与 entry bytes/text overloads、ArchiveTemp 生命周期，核实 libarchive 1.1.6 native packaging/minSdk 28；完成 AnalyzeUrl 显式 type 文件扩展名与 50 MiB cache-store 上游语义审查，再做 ABI/回归和最终差异复核。PoC-3 nested java.ajax 保持独立门槛。
+- 唯一下一步：补齐 ArchiveTemp 进程启动清理并复核 native ABI/归档格式行为；审查 SourceScriptFileCacheStore 50 MiB 单项/全局淘汰是否偏离上游 cacheFile；完成 ABI/Runtime 回归与最终差异复核。PoC-3 nested java.ajax 保持独立门槛。
 ## 1151 — Fail closed when direct BaseSource login extension lacks CookieStore removal (2026-12-14)
 
 The runtime adapter already fails closed when CookieStore removal is not connected, but direct construction of the public `RhinoSourceLoginExtensions` still had a no-op default remover. That could delete the persisted login header while silently retaining stale CookieStore cookies. Its default remover now throws the same explicit unsupported-host error as the runtime boundary. Added `directLoginExtensionRemovalFailsClosedWithoutCookieStoreAdapter`. No Gradle compile/test/CI run; 1144–1151 remain unverified.
@@ -4083,3 +4083,8 @@ Pinned upstream `BaseSource.putLoginHeader()` selects exact `Cookie` before lowe
 ## 2026-12-15 — Third-stage 1170 externalCache file API foundation
 
 Added a separate app-private local file store and wired the production reading runtime to `externalCacheDir` (fallback `cacheDir`). `downloadFile` now writes bytes to an MD5(URL)-named externalCache-relative path; `readFile`, both `readTxtFile` overloads, `deleteFile`, and `getTxtInFolder` use ordinary paths. Removed the local 8 MiB caps from download/cache/ZIP entry reads. Updated runtime regression source and frozen Java-helper ABI. The file suffix currently follows the URL suffix with `txt` fallback; explicit AnalyzeUrl `type` option parity remains open. Path resolution intentionally mirrors upstream `externalCache.parentFile` safety boundary, so sibling app-private cache directories remain reachable; it is not an externalCache-only sandbox. Full ZIP/RAR/7z extraction, ArchiveTemp lifecycle, libarchive native packaging/minSdk compatibility, and the 50 MiB source cache policy remain open. No Gradle compile/test/CI run; no APK build.
+
+
+## 2026-12-15 — Third-stage 1171 libarchive and AnalyzeUrl type parity
+
+Added the pinned `me.zhanghai.android.libarchive:library:1.1.6` AAR dependency and a libarchive-backed archive adapter. The Rhino helper now exposes `unzipFile`, `un7zFile`, `unrarFile`, `unArchiveFile`, RAR/7z byte-array readers, and both charset-detected and explicit-charset text overloads. Extraction targets `ArchiveTemp/<MD5(archive filename)>`; archive entry paths are canonicalized under that extraction directory to reject traversal. `SourceHttpResponse` now retains the original AnalyzeUrl type option from the transport so `downloadFile` uses the explicit type before URL suffix fallback. Added transport, runtime, path-confinement and ABI regression source. No Gradle compile/test/CI/APK run. ArchiveTemp startup cleanup and inspection of the exact 1.1.6 AAR native ABI payload remain open; 50 MiB source-cache policy remains open.
