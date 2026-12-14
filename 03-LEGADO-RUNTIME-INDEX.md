@@ -1,11 +1,18 @@
 # 第三类 Legado Runtime 总索引
 
+## 1181 — Match ArchivePathUtils directory-entry preparation
+
+- Pinned prepareArchiveEntryFile does not reject an existing regular file when the archive entry is marked as a directory; it only throws FileNotFoundException when mkdirs fails and the path is still not a directory. Parent-directory creation for regular entries has the same mkdirs/isDirectory condition.
+- Added prepareArchiveEntryFile to preserve those exact creation/error conditions while re-canonicalizing the child against the original extraction root after each filesystem mutation.
+- Production directory creation and regular entry preparation now share the helper; in-memory directory handling preserves existing files.
+- Added regressions for nested parent creation and an existing regular-file directory target. Source/tests only; no Gradle compile/test/CI/APK run.
+- Remaining: exact v1.1.6 AAR native ABI payload/packaging; final cache/ABI/Runtime review and native archive format fixtures.
 ## 1180 — Match libarchive reader cleanup and InputStream ownership
 
 - Compared pinned LibArchiveUtils.openArchive: callback data is null; read/skip callbacks capture the InputStream. InputStream ownership remains with the outer use block.
-- Archive.free() now runs directly in finally; errors are not silently swallowed. The enclosing InputStream.use closes the input and applies Kotlin's normal suppressed-exception behavior, matching the upstream caller structure.
-- Source-only static parity adjustment; no Gradle compile/test/CI/APK run.
-- Remaining: exact v1.1.6 AAR native ABI payload/packaging; ZIP/RAR/7z directory/symlink/encryption/corrupt-input/error parity; final cache/ABI/Runtime review.
+- ArchiveHandle.use calls Archive.free() directly; the outer InputStream.use closes the input. Nested use preserves the primary failure and suppresses archive-free/input-close failures instead of swallowing them.
+- Added a focused regression for close order and suppressed exceptions. Source/tests only; no Gradle compile/test/CI/APK run.
+- Remaining: exact v1.1.6 AAR native ABI payload/packaging; final cache/ABI/Runtime review and native archive format fixtures.
 ## 1179 — Match upstream archive write-only non-truncation
 
 - Pinned LibArchiveUtils opens each prepared entry with ParcelFileDescriptor.MODE_WRITE_ONLY, without MODE_TRUNCATE. Existing files therefore start writing at offset zero but retain any old trailing bytes if the new entry is shorter.
