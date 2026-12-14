@@ -4,6 +4,8 @@ import app.badcat.engine.BookSource
 import app.badcat.engine.OkHttpSourceRequestClient
 import app.badcat.engine.SourceHttpGateway
 import app.badcat.engine.SourceRequestClient
+import app.badcat.engine.SourceRequestRateLimiter
+import app.badcat.engine.LegadoConcurrentRateLimiter
 import app.badcat.engine.SourceScriptRuntime
 import io.legado.app.lib.icu4j.CharsetDetector
 
@@ -20,10 +22,22 @@ class BadcatSourceHttpGatewayFactory(
         responseCharsetDetector = ::detectPinnedLegadoCharset,
     ),
     scriptRuntime: SourceScriptRuntime? = null,
+    private val requestRateLimiter: SourceRequestRateLimiter = LegadoConcurrentRateLimiter(),
 ) {
     private val javaAjaxAdapter = LegadoJavaAjaxRequestAdapter(client)
     private val scriptRuntime: SourceScriptRuntime = scriptRuntime ?: RhinoSourceScriptRuntime(
         sourceAjax = javaAjaxAdapter::execute,
+        sourceConnectAnalyzeUrl = { source, ruleUrl, evaluator, headerMapOverride ->
+            SourceHttpGateway(
+                client = client,
+                embeddedScriptEvaluator = evaluator,
+                requestRateLimiter = requestRateLimiter,
+            ).execute(
+                source = source,
+                ruleUrl = ruleUrl,
+                headerMapOverride = headerMapOverride,
+            )
+        },
     )
 
     /** Use this gateway in shared Source*Service instances handling many sources. */
@@ -33,6 +47,7 @@ class BadcatSourceHttpGatewayFactory(
             embeddedScriptEvaluatorProvider = { source ->
                 RhinoEmbeddedUrlScriptEvaluator(source = source, runtime = scriptRuntime)
             },
+            requestRateLimiter = requestRateLimiter,
         )
 
     /** Convenience for an intentionally single-source service graph. */
@@ -43,6 +58,7 @@ class BadcatSourceHttpGatewayFactory(
                 source = source,
                 runtime = scriptRuntime,
             ),
+            requestRateLimiter = requestRateLimiter,
         )
 }
 
