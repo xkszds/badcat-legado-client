@@ -55,7 +55,18 @@ class RhinoSourceContextCompatibilityTest {
             sourceTag = model.name,
             sourceModel = model,
         )
+        var updatedConcurrentKey: String? = null
+        val java = RhinoSafeSourceJavaExtensions(
+            sourceId = model.id,
+            store = InMemorySourceScriptKeyValueStore,
+            sourceKey = model.id,
+            concurrentRateUpdater = { key, _ -> updatedConcurrentKey = key },
+            sourceContextProvider = { source },
+        )
 
+        assertEquals(model.baseUrl, java.getKey())
+        java.putConcurrent("2/1000")
+        assertEquals(model.baseUrl, updatedConcurrentKey)
         assertEquals(model.name, source.name)
         assertEquals(model.baseUrl, source.baseUrl)
         assertEquals(model.baseUrl, source.getKey())
@@ -78,6 +89,9 @@ class RhinoSourceContextCompatibilityTest {
         assertEquals("Changed name", model.name)
         assertEquals("https://changed.example/", model.baseUrl)
         assertEquals("https://changed.example/", source.getKey())
+        assertEquals("https://changed.example/", java.getKey())
+        java.putConcurrent("4/1000")
+        assertEquals("https://changed.example/", updatedConcurrentKey)
         assertEquals("3/1000", model.concurrentRate)
         assertEquals(false, model.enabledCookieJar)
         assertEquals("{\"X-Test\":\"after\"}", model.header)
