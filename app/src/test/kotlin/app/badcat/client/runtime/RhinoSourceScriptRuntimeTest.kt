@@ -533,6 +533,42 @@ text + re.test('aa}}')"""
     }
 
     @Test
+    fun sourceHostCapabilitiesProvideBatchContextAndExploreInvalidation() = runBlocking {
+        var exploreRefreshes = 0
+        var cachedChapter: Any? = null
+        val capabilities = object : RhinoSourceHostCapabilities {
+            override fun currentBatchContext(): Any = Any()
+
+            override fun cacheContent(chapter: Any?, content: String): Boolean {
+                cachedChapter = chapter
+                return content == "chapter-body"
+            }
+
+            override fun refreshExplore() {
+                exploreRefreshes += 1
+            }
+        }
+        val source = BookSource(
+            id = "host-capability-runtime",
+            name = "Host capability runtime",
+            baseUrl = "https://host-capability.example/",
+        )
+        val runtime = RhinoSourceScriptRuntime(
+            isMainThreadProvider = { false },
+            sourceHostCapabilitiesProvider = { capabilities },
+        )
+        val result = runtime.evaluate(
+            source,
+            "var cached = java.cacheContent('chapter-url', 'chapter-body'); source.refreshExplore(); cached",
+        )
+
+        assertEquals("true", (result as EngineResult.Success).value)
+        assertEquals("chapter-url", cachedChapter)
+        assertEquals(1, exploreRefreshes)
+        runtime.clearSourceState(source.id)
+    }
+
+    @Test
     fun exposesPinnedCharsetBase64AndFormEncodeOverloads() = runBlocking {
         val source = BookSource(
             id = "https://encoding-overloads.example/",
