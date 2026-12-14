@@ -1,8 +1,10 @@
 # 第三类 Legado Runtime 验证简表
 
-## 最新登记（1156）
+## 最新登记（1158）
 
-BaseSource 动态 header 现使用独立 ScriptBindings，仅链接来源 jsLib/crypto 共享作用域，不复用 rule scope、不执行 mainJs；新增隔离回归。提交 `661abc3d` 意外自动触发 Stage 1 Run #485（`49370271165`），当前运行中；workflow 含 Room KSP/schema export 与 Android Room instrumentation，超出严格第一层范围，不取消、不重跑。尚无结果。connect(url) 内动态 header 的嵌套 AnalyzeUrl 求值仍待解决。
+1157 已完成 connect(url) 的动态 BaseSource header 求值：在当前 Rhino 线程使用新 ScriptBindings，仅链接 jsLib/crypto 共享作用域，不复用 caller rule locals、不执行 mainJs、不重入 source Mutex；生产请求构造接收 header map。connect 非取消错误返回上游 synthetic 200/OK StrResponse，取消继续传播。1158 扩展安全 raw response/request 元数据和 errorBody 文本包装，并更新 ABI 冻结。修复后的代码与回归尚未编译/运行。
+
+Run #485（Actions ID `49370271165`）由 1156 测试提交 push 意外触发，已失败：241 项 App 单测中 2 项失败（Java-backed String identity fixture、与 pinned BaseSource 持久化语义冲突的 login-header fixture）。两项测试预期已在 1157 更正，尚无修复后验证证据。Run #485 额外包含 Room KSP/schema export 与 Android Room instrumentation，超出严格第一层范围；不取消、不重跑。用户本轮已明确授权第三阶段补齐后启动一次 CI；workflow 不修改。
 
 ## 最新登记（1155）
 
@@ -32,15 +34,13 @@ BaseSource Login CookieStore removal 缺少宿主时，RhinoSourceLoginExtension
 
 ## 当前状态
 
-- 第三类登记至 **1156**
+- 第三类登记至 **1158**。
 - 第一阶段已由专用 Stage 1 Run #32 attempt 2 正式验收：Actions ID `48662230003`；集成契约 524/524、Room JVM 15/15、Android Room Instrumentation 65/65，均 0 failures/errors/skipped。
 - 第二阶段差异修订至 1142；Stage 1 #475（Actions ID `49231317445`，HEAD `6e76a035`）14 步全部成功。该结果只覆盖 `6e76a035`。
-- 第三阶段 1156 隔离 BaseSource header 脚本作用域并保留 jsLib 共享作用域；新增回归。Run #485 当前运行中，尚无结果，且不是严格第一层专用 workflow。
-- 第三阶段 1155 拆分 direct Java helper 与 AnalyzeUrl connect 请求回调；动态 header 的 connect 嵌套执行仍未完成，未编译/运行，无 CI 证据。
-- 第三阶段 1154 修正普通 Gateway 的 header-before-URL 顺序；新增顺序回归，未编译/运行，无 CI 证据。
-- 第三阶段 1153 部分修正 BaseSource 动态 header 默认绑定；独立 scope/jsLib-only 生命周期已由 1156 补齐，相关回归未编译/运行，无 CI 证据。
-- 第三阶段 1152 补齐 Rhino HTTP response wrapper 的 callTime()/isSuccessful() 元数据方法，并新增 204/503 回归及 ABI 冻结；未编译/运行，无 CI 证据。仍未完成 raw()/errorBody() 与完整 HTTP helper ABI。
-- 第三阶段 1144/1149/1150/1151 登录头 CookieStore、持久化、读取及缺少宿主的失败语义，1145 普通请求动态 source header JS，1146 登录 UI Runtime CookieStore 回调接线，1147 BaseSource header JS 默认绑定（已由 1153 纠正），1148 Scriptable JSON 归一化均已提交回归源码，但尚未运行；不得用 #475 作为这些改动的验证证据。嵌套 java.ajax/java.get/connect 的动态 header 仍未接入。
+- 第三阶段 1157 完成 connect 动态 BaseSource header 的 active-Rhino-thread 求值、source Mutex 非重入及 connect 失败 StrResponse 语义；1158 完成安全 raw metadata/errorBody text wrapper 与 ABI 更新。未编译/运行，无 CI 证据。
+- 第三阶段 1156 fresh jsLib-only header scope、1155 请求来源拆分、1154 header-before-URL 顺序、1153 默认绑定修正，以及 1144–1152 登录头/CookieStore/JSON 归一化/响应元数据均已登记；当前 main 尚无这些新增回归的成功运行证据。
+- Run #485（`49370271165`）已失败：241 项 App 单测中 2 项失败；两项测试预期已更正，但修复后尚未运行。该 run 额外包含 Room KSP/schema export 与 Android Room instrumentation，不是严格第一层专用入口。
+- `java.ajax` URL-option js/bodyJs 的生产接线仍受 PoC-3 六项 gate 与单独授权约束；本轮未改变该边界。
 - 1055 的非预期自动工作流结果：Stage 1 Run #445（Actions ID `49053933174`）与 #451（`49053995665`）均在 integration contract tests 步骤失败；Android debug Run #5966（`49054101896`）在 contract unit tests 步骤失败，APK assemble 被跳过。均不是获授权验证，不能视为通过；没有手动启动/取消。后续提交必须使用 `[skip ci]`。
 - **未验证的编译风险：** Run #345（Actions ID `48975885014`）曾因 dispatcher 重复声明失败；7aa3201 清理重复 helper，3fd67f2 修正 DEFAULT/XPATH/JSON 分支代码块边界，但没有后续编译证据。
 - 1115 在 Run #459 的旧基线上完成失败分类、部分源码修正和测试预期更正；没有在当前 main 运行 Gradle/单元测试、没有 dispatch/cancel CI、没有修改 workflow、没有构建 APK、没有使用服务器。提交使用 `[skip ci]`；原版 APK 和原版数据保持只读。
