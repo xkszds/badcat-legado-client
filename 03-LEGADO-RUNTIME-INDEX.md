@@ -1,5 +1,10 @@
 # 第三类 Legado Runtime 总索引
 
+## 1156 — Use fresh jsLib-linked scope for BaseSource header scripts
+
+- `evaluateSourceHeaderScript()` now uses a new `ScriptBindings` chained to the source jsLib/crypto shared scope. It does not reuse persistent rule scope or execute `mainJs`; fresh scope receives runtime `java/source/sourceApi/cookie/cache` bindings and `baseUrl` only.
+- Added regression for jsLib visibility and mainJs/rule-scope isolation. Commits `09237f7f` and `661abc3d`; not compiled or run, no CI evidence. connect(url) dynamic header nested evaluation remains open due to source Mutex re-entry; `java.ajax` remains fail-closed.
+
 ## 1155 — Separate direct Java HTTP helpers from AnalyzeUrl connect
 
 - `java.get/head/post` now use the caller-header-only override path and do not auto-merge BaseSource headers. `java.connect(url)` and null/invalid header-map fallback use a distinct AnalyzeUrl callback; explicit non-null maps keep the headerMapF override callback.
@@ -13,7 +18,7 @@
 ## 1153 — Partially correct BaseSource dynamic-header default bindings
 
 - Corrected the 1147 assumption: ordinary BaseSource.getHeaderMap() uses evalJS(js), not login UI configureScriptBindings(); removed the incorrect result/book/chapter injection and updated the regression.
-- Still incomplete: this path reuses evaluateInternal()'s persistent rule scope and mainJs lifecycle. Upstream requires a fresh ScriptBindings chained only to the source jsLib shared scope, without mainJs. Not compiled or run; no CI evidence. Request-origin split remains open.
+- The 1156 follow-up now uses a fresh ScriptBindings chained only to the source jsLib/crypto shared scope and skips mainJs; see 1156. Not compiled or run; no CI evidence.
 
 ## 1152 — Restore AnalyzeUrl StrResponse call-time and success metadata
 
