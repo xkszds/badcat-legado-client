@@ -1,5 +1,13 @@
 # 第三类 Legado Runtime 总索引
 
+## 1159 — Route java.connect through the full AnalyzeUrl pipeline
+
+- Both production composition roots now route java.connect(url) through SourceHttpGateway, using a per-call evaluator that runs on the active Rhino thread. Fresh script scopes link only to source jsLib/crypto shared scope; caller rule locals and mainJs are excluded, and the source Mutex is not re-entered.
+- BaseSource dynamic headers are evaluated lazily after source-enabled validation and before URL scripts. Connect now reuses @js, {{...}}, URL-option js, HTTP request options, bodyJs, and the shared source request limiter.
+- Explicit non-null headerMapF bypasses BaseSource headers/login headers/default UA, but URL-option headers still merge after it. The request factory now preserves that order and limits proxy extraction to headerMapF.
+- Added end-to-end Rhino connect coverage for active-context URL/body scripts, jsLib/mainJs isolation, dynamic headers and gateway failure; contract tests cover headerMapF bypass plus URL-option headers/js/bodyJs.
+- Run #486 (49374669312, commit 0d04c411) was an early pre-final check and failed at App Kotlin compilation with two errors in the first connect-header patch; both were fixed before the full AnalyzeUrl path was added. Current code has not been compiled or run. java.ajax nested URL-option js/bodyJs remains gated by PoC-3 and separate authorization.
+
 ## 1158 — Complete safe raw-response metadata and error-body text facade
 
 - `SourceHttpResponse` now retains final request method/headers and HTTP protocol from OkHttp. `RhinoSourceRawResponse` exposes response URL/protocol/status/headers/success; `RhinoSourceRawRequest` exposes request URL/method/headers. `RhinoSourceHttpResponse.errorBody()` returns a text-only `RhinoSourceErrorBody` with `string/contentLength/contentType`.
