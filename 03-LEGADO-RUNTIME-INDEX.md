@@ -17,7 +17,7 @@
 ## 1157 — Evaluate dynamic BaseSource headers in java.connect without lock re-entry
 
 - `java.connect(url)` now evaluates dynamic BaseSource header JS synchronously on the owning Rhino thread, using a fresh `ScriptBindings` linked to the source jsLib/crypto shared scope and only the BaseSource host bindings. It does not execute mainJs, inherit caller rule locals, or reacquire the per-source Mutex.
-- The evaluated map is passed to the production AnalyzeUrl request builder. Explicit non-null headerMapF overrides remain separate; direct `java.get/head/post` remain caller-header-only. Non-cancellation connect setup/transport failures now return the pinned synthetic 200/OK StrResponse shape with stack trace body; cancellation propagates.
+- The evaluated map is passed to the full production AnalyzeUrl gateway (completed in 1159). Explicit non-null headerMapF overrides remain separate; direct `java.get/head/post` remain caller-header-only. Non-cancellation connect setup/transport failures now return the pinned synthetic 200/OK StrResponse shape with stack trace body; cancellation propagates.
 - Fixed two Run #485 test failures: Java-backed string equality now compares coerced values; login-header persistence test now matches pinned BaseSource behavior for malformed and empty JSON. Commits: runtime `3f6bd74b`, factory `172f0a73`, tests `bc2622d6`, `38658700`, `72346018`, `493fd818`, failure mapping `a25391c8`. Not compiled or run.
 
 ## 1156 — Use fresh jsLib-linked scope for BaseSource header scripts
