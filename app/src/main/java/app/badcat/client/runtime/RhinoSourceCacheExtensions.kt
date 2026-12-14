@@ -34,7 +34,6 @@ class RhinoSourceCacheExtensions(
         putLegadoGlobalCacheValue(store, key, value, saveTime.toLong(), nowMillis())
     }
 
-    @JvmOverloads
     fun putFile(key: String, value: String, saveTime: Int = 0) {
         val seconds = saveTime.toLong()
         val raw = if (seconds == 0L) {
