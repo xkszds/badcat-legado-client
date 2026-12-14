@@ -5,6 +5,7 @@ import java.io.File
 import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
+import org.junit.Assert.assertThrows
 import org.junit.Test
 
 class RhinoSourceContextCompatibilityTest {
@@ -91,6 +92,19 @@ class RhinoSourceContextCompatibilityTest {
         assertEquals("Replacement source", source.name)
         assertEquals("https://replacement.example/", source.baseUrl)
         assertEquals("{\"X-Test\":\"replacement\"}", source.header)
+    }
+
+    @Test
+    fun baseSourceRefreshHelpersRejectMainThreadCalls() {
+        val source = RhinoSourceLoginExtensions(
+            sourceId = "refresh-guard",
+            store = InMemorySourceLoginSessionStore,
+            refreshExploreAction = {},
+            refreshJSLibAction = {},
+            isMainThreadProvider = { true },
+        )
+        assertThrows(IllegalStateException::class.java) { source.refreshExplore() }
+        assertThrows(IllegalStateException::class.java) { source.refreshJSLib() }
     }
 
     @Test
