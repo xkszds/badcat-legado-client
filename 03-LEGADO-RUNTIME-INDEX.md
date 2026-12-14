@@ -1,5 +1,10 @@
 # 第三类 Legado Runtime 总索引
 
+## 1150 — Match BaseSource login-header getter and StringJsonDeserializer semantics
+
+- getLoginHeader returns nullable raw storage; getLoginHeaderMap returns nullable Map and maps primitive/null/object/array values per StringJsonDeserializer.
+- Request injection converts null values to literal "null" as AnalyzeUrl does. Frozen JVM ABI updated; regression added, not compiled or run.
+
 ## 1149 — Match BaseSource.putLoginHeader storage and return semantics
 
 - putLoginHeader now returns Unit, preserves the original JSON string, and only best-effort parses Cookie/cookie for CookieStore replacement; malformed JSON is still persisted like pinned BaseSource.
