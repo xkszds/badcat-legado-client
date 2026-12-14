@@ -9,6 +9,16 @@ import java.io.OutputStream
 
 private val WINDOWS_DRIVE_ARCHIVE_PATH = Regex("^[A-Za-z]:.*")
 
+/** Match ArchivePathUtils.prepareArchiveEntryFile permissions for newly created entries. */
+internal fun createArchiveEntryFile(file: File): Boolean {
+    if (!file.exists() && file.createNewFile()) {
+        file.setReadable(true)
+        file.setExecutable(true)
+        return true
+    }
+    return false
+}
+
 /** Match the pinned ArchivePathUtils absolute-path and canonical-child checks. */
 internal fun resolveArchiveEntryPath(baseDir: File, entryName: String): File {
     if (entryName.startsWith('/') ||
@@ -217,10 +227,7 @@ class FileSourceScriptLocalFileStore(context: Context) : SourceScriptLocalFileSt
         file.parentFile?.let { parent ->
             if (!parent.exists() && !parent.mkdirs()) error("Unable to create parent directory")
         }
-        if (!file.exists() && file.createNewFile()) {
-            file.setReadable(true)
-            file.setExecutable(true)
-        }
+        createArchiveEntryFile(file)
         file.outputStream().use(writer)
     }
 
