@@ -1689,7 +1689,8 @@ text + re.test('aa}}')"""
         )
         val ruleUrl = """https://connect-analyze-url.example/search, {"method":"POST","headers":{"X-Option":"option"},"body":"q=cat","js":"result + '?from=js'","bodyJs":"result + '!body'"}"""
 
-        val result = runtime.evaluate(source, "java.connect('$ruleUrl').body()")
+        val escapedRuleUrl = ruleUrl.replace("\\", "\\\\").replace("'", "\\'")
+        val result = runtime.evaluate(source, "java.connect('$escapedRuleUrl').body()")
 
         assertTrue("connect AnalyzeUrl pipeline failed: $result", result is EngineResult.Success)
         assertEquals("raw-body!body", (result as EngineResult.Success).value)
