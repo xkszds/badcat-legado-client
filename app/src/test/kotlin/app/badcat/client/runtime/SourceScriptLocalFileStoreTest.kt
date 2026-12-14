@@ -46,6 +46,21 @@ class SourceScriptLocalFileStoreTest {
     }
 
     @Test
+    fun archiveExtractionChecksInputDirectoryAndPinnedSuffixBeforeOpening() {
+        val store = InMemorySourceScriptLocalFileStore()
+        store.writeFile("ArchiveTemp/book.txt", byteArrayOf(1, 2, 3))
+        val archive = SourceScriptArchiveSupport(store)
+        assertThrows(IllegalArgumentException::class.java) {
+            archive.extract("/ArchiveTemp/book.txt")
+        }
+
+        store.createDirectory("ArchiveTemp/folder.zip")
+        assertThrows(IllegalArgumentException::class.java) {
+            archive.extract("/ArchiveTemp/folder.zip")
+        }
+    }
+
+    @Test
     fun archiveEntryPathRemainsUnderExtractionDirectory() {
         val store = InMemorySourceScriptLocalFileStore()
         assertEquals(
