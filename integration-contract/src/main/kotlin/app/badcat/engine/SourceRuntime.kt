@@ -69,6 +69,13 @@ data class SourceHttpResponse(
     val bodyBytes: ByteArray? = null,
     /** Elapsed AnalyzeUrl string-response time in milliseconds; binary type responses keep upstream default 0. */
     val callTime: Int = 0,
+    /** Final OkHttp response request metadata used by the safe raw-response facade. */
+    val requestMethod: String = "GET",
+    val requestHeaders: Map<String, List<String>> = emptyMap(),
+    val protocol: String = "http/1.1",
+    /** Optional text-only error body supplied by host error-response adapters. */
+    val errorBody: String? = null,
+    val errorBodyContentType: String? = null,
 )
 
 /**
