@@ -1,5 +1,17 @@
 # 项目完成情况与剩余工作清单
 
+## 1187 — Reconcile the frozen Rhino helper ABI inventory (2026-12-15)
+
+Compared the frozen manifest with the current public helper methods. Corrected stale RhinoSourceCacheExtensions signatures/overloads and removed obsolete clear/remove entries; repaired a concatenated ajaxTestAll/RAR line and duplicate RAR entry; added the exposed getKey/putConcurrent, BaseSource aliases, getFile and BaseSource property accessor signatures. The inventory test remains source-only and has not been executed.
+
+## 1186 — Complete BaseSource context and file helper delegation (2026-12-15)
+
+Added java.getSource/getTag/getSourceNavigationContext/getBatchContext aliases backed by the active source bridge, updated the cached source bridge's coroutine context on every evaluation, exposed upstream-compatible java.getFile through the app-private local file store, and delegated BaseSource mutable properties to the active BookSource model. Added focused source-context/property/getFile regressions. No Gradle compile/test/CI/APK run.
+
+## 1185 — Match ACache disk identity, failure and CacheManager synchronization semantics (2026-12-15)
+
+Compared pinned ACache/CacheManager. Disk filenames now use String.hashCode, remove touches the entry before deletion, get updates last-used time before the existence check, put storage errors are swallowed like ACache, and get only suppresses IOException. CacheManager string get/put/delete operations now share one process-global monitor; ACache date parsing strips leading zeros from the saved timestamp, not the TTL field. Added hash-collision and leading-zero/zero-TTL regressions. No Gradle compile/test/CI/APK run.
+
 ## 1184 — Match pinned Hutool HexUtil decoding for archive inputs (2026-12-15)
 
 Compared fixed upstream Hutool 5.8.22 HexUtil/Base16Codec. Hex decoding now removes Hutool blank characters, prepends a zero nibble for odd-length input, returns null for an empty string, returns an empty byte array for non-empty whitespace-only input, and throws for invalid hex rather than silently returning null. The string helper also preserves empty-string behavior and no longer applies a local size cap. Added regression coverage for empty, odd-length, embedded whitespace, whitespace-only and invalid inputs. No Gradle compile/test/CI/APK run.
@@ -129,7 +141,7 @@ Pinned `StrResponse` exposes `callTime()` and `isSuccessful()`. The local `Rhino
 ## 快速状态摘要（每次先读本节；历史记录按需打开）
 
 - 当前开发阶段：第三阶段 Rhino 扩展 API、BaseSource 与 JS 生命周期；固定上游为 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。不得切换到旧 Stage-0/Stage-1 标签。
-- 第三类最新登记：1184。1160–1184 已覆盖 BaseSource login-info/header/Login UI v2、jsLib 加载与刷新、SourceLock helpers、toNumChapter、ajaxTestAll、externalCache 文件 API、ZIP/RAR/7z 归档入口/entry 读取、流式解压，以及 WebCacheManager/CacheManager/ACache 与 SharedJsScope 独立缓存语义修订。
+- 第三类最新登记：1187。1160–1187 已覆盖 BaseSource login-info/header/Login UI v2、jsLib 加载与刷新、SourceLock helpers、toNumChapter、ajaxTestAll、externalCache 文件 API、ZIP/RAR/7z 归档入口/entry 读取、流式解压，以及 WebCacheManager/CacheManager/ACache 与 SharedJsScope 独立缓存语义修订。
 - 1169：downloadFile/cacheFile/网络 ZIP entry 复用 AnalyzeUrl connect；readTxtFile/cacheFile 对原始字节做 CharsetDetector；deleteFile 返回 Boolean。回归源码和 ABI 已更新，但**未编译、未执行、未 CI 验证**。
 - 文件 API 当前状态：独立 app-private local file store 已接入；downloadFile 采用 MD5(URL) externalCache 相对路径，readFile/readTxtFile/deleteFile/getTxtInFolder 已接入。1171 接入 libarchive 1.1.6，新增 unzipFile/un7zFile/unrarFile/unArchiveFile、RAR/7z entry bytes/text 双重载和 ArchiveTemp/MD5(filename) 输出；downloadFile 优先使用 AnalyzeUrl 显式 type 后缀。ArchiveTemp 启动清理已在 FileSourceScriptLocalFileStore 初始化接入，1172 增加生命周期回归；1173 将归档文件输入和解压 entry 输出改为流式 I/O，避免大归档/entry 双重整块缓冲。路径边界按上游 externalCacheDir.parentFile，允许同一 app-private cache parent 下兄弟目录访问；此取舍已记录。精确 1.1.6 AAR native ABI 和打包结果仍未检查。
 - 存储语义：1172–1175 将 WebCacheManager/CacheManager/ACache 改为 app-global key；cacheFile 与 cache.put/get 共用全局持久 key/TTL namespace；cache.putFile/getFile 使用 ACache 原始 13 位时间戳 TTL 前缀和 50,000,000-byte 磁盘 LRU；putMemory/getFromMemory 使用全局 50 MiB LRU；source clear 不删除全局缓存。SharedJsScope 远端 jsLib 使用独立 `cacheDir/shareJs` ACache 实例和独立磁盘 LRU，不与 CacheManager `cacheDir/ACache` 混用。源码和回归已更新，尚未运行。
