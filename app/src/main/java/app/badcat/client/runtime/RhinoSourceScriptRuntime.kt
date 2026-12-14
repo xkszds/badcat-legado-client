@@ -9,6 +9,7 @@ import app.badcat.engine.LegadoSourceElement
 import app.badcat.engine.LegadoSourceElementList
 import app.badcat.engine.SourceDocument
 import app.badcat.engine.SourceHttpResponse
+import app.badcat.engine.SourceRequestFactory
 import com.google.gson.JsonArray
 import com.google.gson.JsonElement
 import com.google.gson.JsonNull
@@ -107,6 +108,14 @@ class RhinoSourceScriptRuntime(
     },
     private val sourceConnectRequest: suspend (source: BookSource, baseUrl: String, url: String) -> SourceHttpResponse = { _, _, _ ->
         throw UnsupportedOperationException("java.connect AnalyzeUrl request is not connected to the source HTTP transport")
+    },
+    private val sourceConnectRequestWithHeaders: suspend (
+        source: BookSource,
+        baseUrl: String,
+        url: String,
+        sourceHeaders: Map<String, String>?,
+    ) -> SourceHttpResponse = { source, baseUrl, url, _ ->
+        sourceConnectRequest(source, baseUrl, url)
     },
     private val webViewUserAgent: String = RhinoSafeSourceJavaExtensions.DEFAULT_WEBVIEW_USER_AGENT,
     private val sourceAjaxHostCall: ((source: BookSource, baseUrl: String, urlAndOptions: String, evaluateNested: (script: String, result: String) -> Any?, executeTransport: (request: suspend () -> SourceHttpResponse) -> SourceHttpResponse) -> String)? = null,
@@ -284,6 +293,9 @@ class RhinoSourceScriptRuntime(
                         val httpBridge = RhinoSyncHttpBridge(
                             evaluationJob ?: error("Rhino source evaluation requires an owning Job"),
                         )
+                        lateinit var connectCookieBridge: RhinoSourceCookieExtensions
+                        lateinit var connectSourceBridge: RhinoSourceLoginExtensions
+                        lateinit var connectCacheBridge: RhinoSourceCacheExtensions
                         try {
                     val javaBridge = RhinoSafeSourceJavaExtensions(
                         sourceId = source.id,
@@ -344,8 +356,48 @@ class RhinoSourceScriptRuntime(
                             }
                         },
                         httpConnectRequest = { url ->
+                            // AnalyzeUrl constructs BaseSource headers synchronously on the
+                            // owning Rhino thread before dispatching its HTTP request. Reuse
+                            // the already-held source lock and evaluate in a fresh child scope;
+                            // never re-enter evaluateInternal()/the source Mutex from IO.
+                            val dynamicHeaderScript = SourceRequestFactory.extractSourceHeaderScript(source.header)
+                            val sourceHeaders = dynamicHeaderScript?.let { headerScript ->
+                                try {
+                                    val headerScope = ScriptBindings().apply {
+                                        chainTo(nestedSharedScope, sourceSharedGlobal)
+                                        this["java"] = javaBridge
+                                        this["source"] = connectSourceBridge
+                                        this["sourceApi"] = connectSourceBridge
+                                        this["baseUrl"] = source.id
+                                        this["cookie"] = connectCookieBridge
+                                        this["cache"] = connectCacheBridge
+                                    }
+                                    val headerValue = RhinoScriptEngine.evalNested(
+                                        RhinoRegexCompatibility.normalize(headerScript),
+                                        headerScope,
+                                    )
+                                    val headerJson = when (headerValue) {
+                                        is Scriptable -> {
+                                            val context = Context.getCurrentContext()
+                                                ?: error("BaseSource header evaluation requires the active Rhino context")
+                                            val topScope = ScriptableObject.getTopLevelScope(headerValue)
+                                            RhinoScriptEngine.unwrapReturnValue(
+                                                NativeJSON.stringify(context, topScope, headerValue, null, null),
+                                            ) as? String ?: ""
+                                        }
+                                        null -> ""
+                                        else -> headerValue.toString()
+                                    }
+                                    SourceRequestFactory.parseSourceHeaders(headerJson)
+                                } catch (error: Exception) {
+                                    findCancellationCause(error)?.let { throw it }
+                                    // Pinned BaseSource.getHeaderMap() logs non-cancellation
+                                    // script/JSON failures and continues with default headers.
+                                    emptyMap()
+                                }
+                            }
                             httpBridge.execute {
-                                sourceConnectRequest(source, currentRuleBaseUrl, url)
+                                sourceConnectRequestWithHeaders(source, currentRuleBaseUrl, url, sourceHeaders)
                             }
                         },
                         ruleStringReader = { rule ->
@@ -453,12 +505,13 @@ class RhinoSourceScriptRuntime(
                     // Shared-scope helpers resolve free `java` names against this parent scope.
                     nestedSharedScope["java"] = javaBridge
                     scope["java"] = javaBridge
-                    scope["cookie"] = RhinoSourceCookieExtensions(
+                    connectCookieBridge = RhinoSourceCookieExtensions(
                         cookieReader = { url -> sourceCookieReader(source.id, url) },
                         cookieRemover = { url -> sourceCookieRemover(source.id, url) },
                         cookieWriter = { url, value -> sourceCookieWriter(source.id, url, value) },
                         cookieReplacer = { url, value -> sourceCookieReplacer(source.id, url, value) },
                     )
+                    scope["cookie"] = connectCookieBridge
                     val sourceBridge = sourceExtensions.computeIfAbsent(source.id) {
                         RhinoSourceLoginExtensions(
                             sourceId = source.id,
@@ -471,9 +524,11 @@ class RhinoSourceScriptRuntime(
                             },
                         )
                     }
+                    connectSourceBridge = sourceBridge
                     scope["source"] = sourceBridge
                     scope["sourceApi"] = sourceBridge
-                    scope["cache"] = cacheExtensions.computeIfAbsent(source.id) { RhinoSourceCacheExtensions(source.id, sourceKeyValueStore, sourceFileCacheStore) }
+                    connectCacheBridge = cacheExtensions.computeIfAbsent(source.id) { RhinoSourceCacheExtensions(source.id, sourceKeyValueStore, sourceFileCacheStore) }
+                    scope["cache"] = connectCacheBridge
     
                         // jsLib is installed in the separate shared scope used by
                         // AnalyzeUrl-style child bindings; record the version here so
