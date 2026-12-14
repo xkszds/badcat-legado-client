@@ -98,8 +98,8 @@ interface ReadingEngine {
 
 data class BookSource(
     val id: String,
-    val name: String,
-    val baseUrl: String,
+    var name: String,
+    var baseUrl: String,
     val enabled: Boolean = true,
     val group: String? = null,
     val sourceType: Int = 0,
