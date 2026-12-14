@@ -1,5 +1,9 @@
 # 项目完成情况与剩余工作清单
 
+## 1193 — Add native RAR/7z and archive cleanup instrumentation fixtures (2026-12-15)
+
+Added Android instrumentation fixtures adapted from libarchive's BSD-2-Clause test suite for RAR5 stored entries, 7z copy entries and encrypted 7z entries. The tests assert decoded content, the pinned empty encrypted-entry result, and suppressed close-error behavior when archive reading fails. Kept them under app/src/androidTest because the AAR uses Android JNI and cannot run in JVM unit tests. Not executed; no Gradle compile/test/CI/APK run.
+
 ## 1192 — Remove fake refreshExplore success without an explore cache (2026-12-15)
 
 Pinned refreshExplore invalidates the source's cached explore-kind state. The current host has no explore-kind cache or invalidation adapter, so removed the empty callback that previously reported success without an effect. Calls now enforce the upstream background-thread guard and then fail explicitly with UnsupportedOperationException until the explore cache host capability exists. Added a regression for the unconnected capability. This remains an explicit Phase-4 dependency, not claimed as completed behavior. No Gradle compile/test/CI/APK run.
