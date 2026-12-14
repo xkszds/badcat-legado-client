@@ -13,6 +13,12 @@
 - 授权边界：只限第一层验证；不改 workflow、不构建/分发 APK、不取消运行、不启动第二层八大类验收。#475 已验证 `6e76a035`；1144–1147 后续提交使用 `[skip ci]`，目前没有针对这些改动的新 CI 结果。原版 APK 与原版数据保持只读。
 - 下一步：核对 1145 的 Scriptable/Wrapper/Undefined 序列化是否与固定上游 JsSourceEngine.normalizeJsResult 一致，再审查 1144–1147 回归；现有 Stage 1 workflow 含 Room KSP/schema export 和 Android Room instrumentation，超出用户定义的第一层范围。没有严格符合范围的入口时记为 BLOCKED，不触发或修改 workflow。
 
+## 1148 — Match pinned JsSourceEngine.normalizeJsResult for dynamic headers (2026-12-14)
+
+Pinned JsSourceEngine.normalizeJsResult unwraps Rhino Wrapper/Undefined results, returns strings directly, and serializes every Scriptable through Rhino NativeJSON.stringify (including arrays, getters and toJSON hooks), with Gson fallback. The prior 1145 serializer classified any Scriptable with numeric length as an array and used a manual object walk, so an ordinary object with a length property or a custom toJSON could diverge.
+
+Dynamic header result normalization now uses NativeJSON.stringify in a fresh RhinoContext, restoring the prior allowScriptRun/coroutineContext/recursion state and carrying cancellation into getters/toJSON. The bounded fallback distinguishes NativeArray from ordinary Scriptable objects and retains depth/property/item limits. Added regressions for an object with numeric length plus toJSON and for top-level arrays. No Gradle compile/test/CI run; 1144–1148 remain unverified.
+
 ## 1147 — Match BaseSource default evalJS bindings for dynamic headers (2026-12-14)
 
 Pinned BaseSource.configureScriptBindings() adds result = mutableMapOf<String, String>(), book = null, and chapter = null to each evalJS() call. The 1145 dynamic-header evaluator previously supplied only baseUrl = getKey(), so scripts relying on those standard bindings could diverge from upstream.

@@ -1,5 +1,10 @@
 # 第三类 Legado Runtime 总索引
 
+## 1148 — Match pinned JsSourceEngine.normalizeJsResult for dynamic headers
+
+- Dynamic-header Scriptable results now use Rhino NativeJSON.stringify, matching upstream arrays, getters and toJSON behavior; context flags and coroutine cancellation are restored/preserved.
+- Fallback JSON distinguishes NativeArray from ordinary objects; added numeric-length/toJSON and array regressions. Not compiled or run; 1144–1148 remain unverified.
+
 ## 1147 — Match BaseSource default evalJS bindings for dynamic headers
 
 - Header-script Rhino scope now receives upstream defaults: empty result string map, book=null, chapter=null, and baseUrl=source.getKey(); existing java/source/sourceApi/cookie/cache bindings remain.
