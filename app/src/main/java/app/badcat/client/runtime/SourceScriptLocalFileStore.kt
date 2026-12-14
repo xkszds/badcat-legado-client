@@ -19,6 +19,25 @@ internal fun createArchiveEntryFile(file: File): Boolean {
     return false
 }
 
+/** Match pinned ArchivePathUtils.prepareArchiveEntryFile, including its existing-file behavior. */
+internal fun prepareArchiveEntryFile(destDir: File, entryName: String, isDirectory: Boolean): File {
+    var entryFile = resolveArchiveEntryPath(destDir, entryName)
+    if (isDirectory) {
+        if (!entryFile.exists() && !entryFile.mkdirs() && !entryFile.isDirectory) {
+            throw java.io.FileNotFoundException("Unable to create archive directory: $entryFile")
+        }
+        return resolveArchiveEntryPath(destDir, entryName)
+    }
+
+    val parent = entryFile.parentFile
+    if (parent != null && !parent.exists() && !parent.mkdirs() && !parent.isDirectory) {
+        throw java.io.FileNotFoundException("Unable to create archive directory: $parent")
+    }
+    entryFile = resolveArchiveEntryPath(destDir, entryName)
+    createArchiveEntryFile(entryFile)
+    return resolveArchiveEntryPath(destDir, entryName)
+}
+
 /** ParcelFileDescriptor.MODE_WRITE_ONLY does not imply MODE_TRUNCATE. */
 internal fun writeArchiveEntryWithoutTruncating(file: File, writer: (OutputStream) -> Unit) {
     java.nio.channels.FileChannel.open(file.toPath(), java.nio.file.StandardOpenOption.WRITE).use { channel ->
@@ -107,7 +126,8 @@ class InMemorySourceScriptLocalFileStore(
 
     @Synchronized
     override fun createArchiveDirectory(basePath: String, childPath: String) {
-        createDirectory(resolveChildPath(basePath, childPath))
+        val target = resolveChildPath(basePath, childPath)
+        if (!exists(target)) createDirectory(target)
     }
 
     @Synchronized
@@ -246,16 +266,8 @@ class FileSourceScriptLocalFileStore(context: Context) : SourceScriptLocalFileSt
     }
 
     override fun writeArchiveEntry(basePath: String, childPath: String, writer: (OutputStream) -> Unit) {
-        var target = resolveChildPath(basePath, childPath)
-        var file = resolve(target)
-        file.parentFile?.let { parent ->
-            if (!parent.exists() && !parent.mkdirs()) error("Unable to create parent directory")
-        }
-        target = resolveChildPath(basePath, childPath)
-        file = resolve(target)
-        createArchiveEntryFile(file)
-        target = resolveChildPath(basePath, childPath)
-        file = resolve(target)
+        val base = resolve(basePath).canonicalFile
+        val file = prepareArchiveEntryFile(base, childPath, isDirectory = false)
         writeArchiveEntryWithoutTruncating(file, writer)
     }
 
@@ -275,12 +287,8 @@ class FileSourceScriptLocalFileStore(context: Context) : SourceScriptLocalFileSt
     }
 
     override fun createArchiveDirectory(basePath: String, childPath: String) {
-        var target = resolveChildPath(basePath, childPath)
-        var directory = resolve(target)
-        if (!directory.exists() && !directory.mkdirs()) error("Unable to create directory")
-        target = resolveChildPath(basePath, childPath)
-        directory = resolve(target)
-        require(directory.isDirectory) { "Path is not a directory" }
+        val base = resolve(basePath).canonicalFile
+        prepareArchiveEntryFile(base, childPath, isDirectory = true)
     }
 
     override fun deleteFile(path: String): Boolean {
