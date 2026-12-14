@@ -40,8 +40,9 @@ import org.htmlunit.corejs.javascript.ScriptableObject
 /**
  * Explicitly allow-listed subset of Legado's `java` helper for source scripts.
  *
- * This object is deliberately not a general Java bridge: no class lookup,
- * reflection, filesystem, process, Android, network, Cookie or WebView access.
+ * This object is deliberately not a general Java bridge: no class lookup or reflection,
+ * no arbitrary filesystem/process/Android access, and no unrestricted network, Cookie or WebView access.
+ * Only the explicitly allow-listed Legado relative-path file and archive helpers are exposed.
  * The small key/value store is isolated per book source, size-bounded, and backed by the host's storage adapter.
  */
 class RhinoSafeSourceJavaExtensions(
