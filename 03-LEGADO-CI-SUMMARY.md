@@ -8,9 +8,9 @@ java.connect(url) now uses the full SourceHttpGateway AnalyzeUrl path in both pr
 
 Run #486 (Actions ID 49374669312, HEAD 0d04c411) was an early pre-final check. Integration-contract tests, pinned Rhino dependency checks and Room KSP/schema export passed, then App Kotlin compilation failed on two errors in the first connect-header patch. Both were corrected; the full AnalyzeUrl connect path and further regressions were added afterward. Current main has no post-fix compile/test evidence. The user authorized a final CI after Stage 3 completion; it remains pending.
 
-## 最新登记（1180）
+## 最新登记（1181）
 
-1180 对齐 LibArchiveUtils reader cleanup：callback data 设为 null、read/skip callback 闭包持有 InputStream，输入流由外层 use 关闭，finally 直接 Archive.free() 并保留异常传播。1179 对齐 MODE_WRITE_ONLY 从偏移 0 写入但不截断已有文件；1178 对齐 EOF、reader cleanup 与 extraction-root 多次 canonical path 重验证；1177 补齐新建 entry 文件 readable/executable 权限；1176 补齐绝对 entry path、symlink 逃逸、entry-name detectAll().first() 和空 archive path。相关回归源码尚未编译/运行。v1.1.6 官方 AAR release metadata 已确认，但 jni ABI 实际 payload/打包仍待检查；剩余目录/符号链接/加密/损坏输入/error parity，以及最终 cache/ABI/Runtime 复核。
+1181 对齐 ArchivePathUtils.prepareArchiveEntryFile 的目录 entry/父目录创建语义：已存在的普通文件作为 directory entry target 时不额外拒绝；mkdirs 失败且路径仍非目录时抛 FileNotFoundException，同时保留每次文件系统变更后的 extraction-root canonical path 重验证。1180 对齐 reader callback data=null、闭包持有 InputStream、Archive.free 与 InputStream.close 异常传播，并新增 suppressed-exception 回归；1179 对齐 MODE_WRITE_ONLY 从偏移 0 写入但不截断已有文件；1178 对齐 EOF 与路径重验证；1177/1176 补齐权限、绝对路径、symlink 逃逸、entry-name 编码和空路径。相关回归源码尚未编译/运行。v1.1.6 官方 AAR release metadata 已确认，但 jni ABI 实际 payload/打包仍待检查；剩余 native archive fixture/ABI 证据与最终 cache/ABI/Runtime 复核。
 
 ## 历史登记（1174）
 
