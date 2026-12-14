@@ -572,9 +572,14 @@ class RhinoSourceScriptRuntime(
                             return headers
                         }
 
-                        fun evaluateBaseSourceScript(script: String, extraBindings: Map<String, Any?> = emptyMap()): Pair<Any?, ScriptBindings> {
+                        fun evaluateBaseSourceScript(
+                            script: String,
+                            extraBindings: Map<String, Any?> = emptyMap(),
+                            bindingsConfig: ScriptBindings.() -> Unit = {},
+                        ): Pair<Any?, ScriptBindings> {
                             val scope = createBaseSourceLoginScope(includeLoginDefaults = false)
                             extraBindings.forEach { (name, value) -> scope[name] = value }
+                            bindingsConfig(scope)
                             val value = RhinoScriptEngine.evalNested(RhinoRegexCompatibility.normalize(script), scope)
                             return value to scope
                         }
@@ -887,6 +892,9 @@ class RhinoSourceScriptRuntime(
                             sourceTag = source.name,
                             headerMapProvider = { hasLoginHeader -> evaluateBaseSourceHeaderMap(hasLoginHeader) },
                             sourceScriptEvaluator = { script -> evaluateBaseSourceScript(script).first },
+                            sourceScriptEvaluatorWithBindings = { script, bindingsConfig ->
+                                evaluateBaseSourceScript(script, bindingsConfig = bindingsConfig).first
+                            },
                             loginUiV2Evaluator = { stateJson, book, chapter -> evaluateLoginUiV2(stateJson, book, chapter) },
                             loginActionV2Evaluator = { action, stateJson, formJson, book, chapter ->
                                 evaluateLoginActionV2(action, stateJson, formJson, book, chapter)
