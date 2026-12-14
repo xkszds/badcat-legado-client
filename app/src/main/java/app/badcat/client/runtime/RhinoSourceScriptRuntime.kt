@@ -875,19 +875,16 @@ class RhinoSourceScriptRuntime(
                             loginRunner = { runBaseSourceLogin() },
                             concurrentRateUpdater = sourceConcurrentRateUpdater,
                             refreshExploreAction = {
-                                check(Thread.currentThread().name != "main") {
-                                    "refreshExplore must be called on a background thread"
-                                }
                                 // This host has no cached explore-kind model to invalidate.
                             },
                             refreshJSLibAction = {
-                                check(Thread.currentThread().name != "main") {
-                                    "refreshJSLib must be called on a background thread"
-                                }
                                 removeRemoteSourceJsLibCache(source)
                                 invalidateSourceScriptScopes(source.id)
                             },
                             sourceNavigationContext = activeSourceNavigationContext,
+                            isMainThreadProvider = {
+                                android.os.Looper.myLooper() == android.os.Looper.getMainLooper()
+                            },
                             sourceTag = source.name,
                             headerMapProvider = { hasLoginHeader -> evaluateBaseSourceHeaderMap(hasLoginHeader) },
                             sourceScriptEvaluator = { script -> evaluateBaseSourceScript(script).first },
