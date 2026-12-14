@@ -326,6 +326,170 @@ class RhinoSourceScriptRuntime(
                         lateinit var connectCookieBridge: RhinoSourceCookieExtensions
                         lateinit var connectSourceBridge: RhinoSourceLoginExtensions
                         lateinit var connectCacheBridge: RhinoSourceCacheExtensions
+
+                        fun evaluateAnalyzeUrlNested(
+                            nestedScript: String,
+                            key: String?,
+                            page: Int?,
+                            result: String?,
+                            baseUrl: String,
+                        ): EngineResult<Any?> {
+                            return try {
+                                require(nestedScript.isNotBlank()) { "AnalyzeUrl JavaScript must not be blank" }
+                                require(nestedScript.length <= MAX_SCRIPT_CHARS) {
+                                    "AnalyzeUrl JavaScript exceeds the size limit"
+                                }
+                                val childScope = ScriptBindings().apply {
+                                    chainTo(nestedSharedScope, sourceSharedGlobal)
+                                }
+                                linkedSetOf("speakText", "speakSpeed", "book", "infoMap").forEach { name ->
+                                    if (scope.has(name, scope)) childScope[name] = scope.get(name, scope)
+                                }
+                                childScope["java"] = connectJavaBridge
+                                childScope["source"] = connectSourceBridge
+                                childScope["sourceApi"] = connectSourceBridge
+                                childScope["cookie"] = connectCookieBridge
+                                childScope["cache"] = connectCacheBridge
+                                childScope["baseUrl"] = baseUrl
+                                childScope["key"] = key
+                                childScope["page"] = page
+                                childScope["result"] = result
+                                childScope["sourceUrl"] = source.id
+                                childScope["sourceId"] = source.id
+                                childScope["sourceName"] = source.name
+                                val rawValue = RhinoScriptEngine.evalNested(
+                                    RhinoRegexCompatibility.normalize(nestedScript),
+                                    childScope,
+                                )
+                                val unwrapped = RhinoScriptEngine.unwrapReturnValue(rawValue)
+                                val normalized = if (unwrapped is Scriptable) {
+                                    val context = Context.getCurrentContext()
+                                        ?: error("AnalyzeUrl script evaluation requires the active Rhino context")
+                                    RhinoScriptEngine.unwrapReturnValue(
+                                        NativeJSON.stringify(context, childScope, unwrapped, null, null),
+                                    )
+                                } else {
+                                    unwrapped
+                                }
+                                EngineResult.Success(normalized)
+                            } catch (error: Exception) {
+                                findCancellationCause(error)?.let { throw it }
+                                val hostFailure = findRhinoHostFailure(error)
+                                if (hostFailure != null) {
+                                    EngineResult.Failure(
+                                        hostFailure.code,
+                                        hostFailure.message ?: "AnalyzeUrl host helper failed",
+                                        hostFailure,
+                                    )
+                                } else {
+                                    EngineResult.Failure(
+                                        EngineErrorCode.UNSUPPORTED_RULE,
+                                        error.message ?: "AnalyzeUrl JavaScript failed",
+                                        error,
+                                    )
+                                }
+                            }
+                        }
+
+                        fun executeConnectAnalyzeUrl(
+                            url: String,
+                            headerMapOverride: Map<String, String>?,
+                        ): SourceHttpResponse {
+                            val sourceHeaders = if (headerMapOverride != null) {
+                                emptyMap()
+                            } else {
+                                val dynamicHeaderScript = SourceRequestFactory.extractSourceHeaderScript(source.header)
+                                if (dynamicHeaderScript == null) {
+                                    SourceRequestFactory.parseSourceHeaders(source.header)
+                                } else {
+                                    try {
+                                        val headerScope = ScriptBindings().apply {
+                                            chainTo(nestedSharedScope, sourceSharedGlobal)
+                                            this["java"] = connectJavaBridge
+                                            this["source"] = connectSourceBridge
+                                            this["sourceApi"] = connectSourceBridge
+                                            this["baseUrl"] = source.id
+                                            this["cookie"] = connectCookieBridge
+                                            this["cache"] = connectCacheBridge
+                                        }
+                                        val headerValue = RhinoScriptEngine.evalNested(
+                                            RhinoRegexCompatibility.normalize(dynamicHeaderScript),
+                                            headerScope,
+                                        )
+                                        val headerJson = when (headerValue) {
+                                            is Scriptable -> {
+                                                val context = Context.getCurrentContext()
+                                                    ?: error("BaseSource header evaluation requires the active Rhino context")
+                                                RhinoScriptEngine.unwrapReturnValue(
+                                                    NativeJSON.stringify(context, headerScope, headerValue, null, null),
+                                                ) as? String ?: ""
+                                            }
+                                            null -> ""
+                                            else -> headerValue.toString()
+                                        }
+                                        SourceRequestFactory.parseSourceHeaders(headerJson)
+                                    } catch (error: Exception) {
+                                        findCancellationCause(error)?.let { throw it }
+                                        // Pinned BaseSource.getHeaderMap() falls back to default headers
+                                        // when dynamic JS/JSON evaluation fails.
+                                        emptyMap()
+                                    }
+                                }
+                            }
+                            val evaluator = object : LegadoEmbeddedScriptEvaluator {
+                                override suspend fun evaluate(
+                                    script: String,
+                                    key: String?,
+                                    page: Int?,
+                                ): EngineResult<Any?> =
+                                    evaluateAnalyzeUrlNested(script, key, page, null, source.baseUrl)
+
+                                override suspend fun evaluateSourceHeaders(
+                                    source: BookSource,
+                                ): EngineResult<Map<String, String>> =
+                                    EngineResult.Success(sourceHeaders)
+
+                                override suspend fun evaluateWithResult(
+                                    script: String,
+                                    key: String?,
+                                    page: Int?,
+                                    result: String,
+                                ): EngineResult<Any?> =
+                                    evaluateAnalyzeUrlNested(script, key, page, result, source.baseUrl)
+
+                                override suspend fun evaluateWithContext(
+                                    script: String,
+                                    key: String?,
+                                    page: Int?,
+                                    result: String,
+                                    baseUrl: String,
+                                ): EngineResult<Any?> =
+                                    evaluateAnalyzeUrlNested(script, key, page, result, baseUrl)
+                            }
+                            return try {
+                                val activeJob = evaluationJob
+                                    ?: error("Rhino source evaluation requires an owning Job")
+                                when (val result = runBlocking(activeJob) {
+                                    sourceConnectAnalyzeUrl(source, url, evaluator, headerMapOverride)
+                                }) {
+                                    is EngineResult.Success -> result.value
+                                    is EngineResult.Failure -> {
+                                        findCancellationCause(result.cause ?: IllegalStateException(result.message))
+                                            ?.let { throw it }
+                                        if (result.code == EngineErrorCode.CANCELLED) {
+                                            throw CancellationException(result.message)
+                                        }
+                                        throw result.cause as? Exception ?: IllegalStateException(result.message)
+                                    }
+                                }
+                            } catch (cancelled: CancellationException) {
+                                throw cancelled
+                            } catch (error: Exception) {
+                                findCancellationCause(error)?.let { throw it }
+                                sourceConnectFailureResponse(source.baseUrl, url, error)
+                            }
+                        }
+
                         try {
                     val javaBridge = RhinoSafeSourceJavaExtensions(
                         sourceId = source.id,
@@ -381,65 +545,12 @@ class RhinoSourceScriptRuntime(
                             }
                         },
                         httpRequestWithHeaderOverride = { url, headers ->
-                            try {
-                                httpBridge.execute {
-                                    sourceHttpRequestWithHeaderOverride(source, currentRuleBaseUrl, url, headers)
-                                }
-                            } catch (cancelled: CancellationException) {
-                                throw cancelled
-                            } catch (error: Exception) {
-                                sourceConnectFailureResponse(currentRuleBaseUrl, url, error)
-                            }
+                            executeConnectAnalyzeUrl(url, headers)
                         },
                         httpConnectRequest = { url ->
-                            // AnalyzeUrl constructs BaseSource headers synchronously on the
-                            // owning Rhino thread before dispatching its HTTP request. Reuse
-                            // the already-held source lock and evaluate in a fresh child scope;
-                            // never re-enter evaluateInternal()/the source Mutex from IO.
-                            val dynamicHeaderScript = SourceRequestFactory.extractSourceHeaderScript(source.header)
-                            val sourceHeaders = dynamicHeaderScript?.let { headerScript ->
-                                try {
-                                    val headerScope = ScriptBindings().apply {
-                                        chainTo(nestedSharedScope, sourceSharedGlobal)
-                                        this["java"] = connectJavaBridge
-                                        this["source"] = connectSourceBridge
-                                        this["sourceApi"] = connectSourceBridge
-                                        this["baseUrl"] = source.id
-                                        this["cookie"] = connectCookieBridge
-                                        this["cache"] = connectCacheBridge
-                                    }
-                                    val headerValue = RhinoScriptEngine.evalNested(
-                                        RhinoRegexCompatibility.normalize(headerScript),
-                                        headerScope,
-                                    )
-                                    val headerJson = when (headerValue) {
-                                        is Scriptable -> {
-                                            val context = Context.getCurrentContext()
-                                                ?: error("BaseSource header evaluation requires the active Rhino context")
-                                            RhinoScriptEngine.unwrapReturnValue(
-                                                NativeJSON.stringify(context, headerScope, headerValue, null, null),
-                                            ) as? String ?: ""
-                                        }
-                                        null -> ""
-                                        else -> headerValue.toString()
-                                    }
-                                    SourceRequestFactory.parseSourceHeaders(headerJson)
-                                } catch (error: Exception) {
-                                    findCancellationCause(error)?.let { throw it }
-                                    // Pinned BaseSource.getHeaderMap() logs non-cancellation
-                                    // script/JSON failures and continues with default headers.
-                                    emptyMap()
-                                }
-                            }
-                            try {
-                                httpBridge.execute {
-                                    sourceConnectRequestWithHeaders(source, currentRuleBaseUrl, url, sourceHeaders)
-                                }
-                            } catch (cancelled: CancellationException) {
-                                throw cancelled
-                            } catch (error: Exception) {
-                                sourceConnectFailureResponse(currentRuleBaseUrl, url, error)
-                            }
+                            // AnalyzeUrl URL/template/option/body stages run on this active
+                            // Rhino thread; only SourceRequestClient transport switches to IO.
+                            executeConnectAnalyzeUrl(url, null)
                         },
                         ruleStringReader = { rule ->
                             runCatching {
