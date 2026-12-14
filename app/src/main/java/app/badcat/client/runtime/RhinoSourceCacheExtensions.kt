@@ -63,7 +63,7 @@ class RhinoSourceCacheExtensions(
         return raw.substring(separator + 1)
     }
 
-    fun delete(key: String) {
+    fun delete(key: String) = synchronized(LegadoCacheManagerMonitor) {
         deleteLegadoGlobalCacheValue(store, key)
         fileStore.remove(LEGADO_GLOBAL_FILE_CACHE_NAMESPACE, key)
     }
