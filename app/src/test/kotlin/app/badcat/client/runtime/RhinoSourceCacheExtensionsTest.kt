@@ -39,12 +39,13 @@ class RhinoSourceCacheExtensionsTest {
     @Test
     fun cacheExpiryAndMemoryEntriesAreAlsoGlobal() {
         val keyStore = InMemorySourceScriptKeyValueStore
+        val fileStore = InMemorySourceScriptFileCacheStore
         val suffix = System.nanoTime().toString()
         val key = "expires-$suffix"
         val memoryKey = "memory-$suffix"
         var now = 10_000L
-        val first = RhinoSourceCacheExtensions(keyStore, nowMillis = { now })
-        val second = RhinoSourceCacheExtensions(keyStore, nowMillis = { now })
+        val first = RhinoSourceCacheExtensions(keyStore, fileStore, nowMillis = { now })
+        val second = RhinoSourceCacheExtensions(keyStore, fileStore, nowMillis = { now })
 
         val negativeKey = "negative-$suffix"
         val negativeFileKey = "negative-file-$suffix"
@@ -53,6 +54,10 @@ class RhinoSourceCacheExtensionsTest {
         first.put(negativeKey, "already-expired", -1)
         first.putFile(negativeFileKey, "already-expired-file", -1)
         first.putFile(expiringFileKey, "temporary-file", 2)
+        assertEquals(
+            "0000000100000-2 temporary-file",
+            fileStore.get(LEGADO_GLOBAL_FILE_CACHE_NAMESPACE, expiringFileKey),
+        )
         first.putMemory(memoryKey, "memory-value")
         assertEquals("temporary", second.get(key))
         assertEquals("temporary-file", second.getFile(expiringFileKey))
