@@ -49,6 +49,23 @@ private fun isHutoolBlankHexCharacter(character: Char): Boolean =
         character == '\u2800' ||
         character == '\u180E'
 
+internal fun decodeHexLikeHutool(hex: String): ByteArray? {
+    if (hex.isEmpty()) return null
+    val value = buildString(hex.length) {
+        hex.forEach { character ->
+            if (!isHutoolBlankHexCharacter(character)) append(character)
+        }
+    }
+    val normalized = if (value.length % 2 == 0) value else "0$value"
+    return ByteArray(normalized.length / 2) { index ->
+        val high = normalized[index * 2].digitToIntOrNull(16)
+            ?: throw IllegalArgumentException("Illegal hexadecimal character at index ${index * 2}")
+        val low = normalized[index * 2 + 1].digitToIntOrNull(16)
+            ?: throw IllegalArgumentException("Illegal hexadecimal character at index ${index * 2 + 1}")
+        ((high shl 4) or low).toByte()
+    }
+}
+
 /**
  * Preserve the pinned JsExtensions.getZipByteArrayContent iteration order.
  * The upstream implementation advances once in the loop body and again in the
@@ -601,22 +618,7 @@ class RhinoSafeSourceJavaExtensions(
     fun timeFormatUTC(timestamp: String, format: String, offsetMillis: Int): String =
         timestamp.toLongOrNull()?.let { timeFormatUTC(it, format, offsetMillis) }.orEmpty()
 
-    fun hexDecodeToByteArray(hex: String): ByteArray? {
-        if (hex.isEmpty()) return null
-        val value = buildString(hex.length) {
-            hex.forEach { character ->
-                if (!isHutoolBlankHexCharacter(character)) append(character)
-            }
-        }
-        val normalized = if (value.length % 2 == 0) value else "0$value"
-        return ByteArray(normalized.length / 2) { index ->
-            val high = normalized[index * 2].digitToIntOrNull(16)
-                ?: throw IllegalArgumentException("Illegal hexadecimal character at index ${index * 2}")
-            val low = normalized[index * 2 + 1].digitToIntOrNull(16)
-                ?: throw IllegalArgumentException("Illegal hexadecimal character at index ${index * 2 + 1}")
-            ((high shl 4) or low).toByte()
-        }
-    }
+    fun hexDecodeToByteArray(hex: String): ByteArray? = decodeHexLikeHutool(hex)
 
     fun hexEncodeToString(value: String): String =
         value.toByteArray(Charsets.UTF_8).joinToString("") { byte -> "%02x".format(byte.toInt() and 0xff) }
