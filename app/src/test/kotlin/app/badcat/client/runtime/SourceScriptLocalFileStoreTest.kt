@@ -97,7 +97,7 @@ class SourceScriptLocalFileStoreTest {
     @Test
     fun archiveCacheNameUsesAndroidFileNameSeparatorSemantics() {
         assertEquals("book.zip", archiveFileName("folder/book.zip"))
-        assertEquals("folder\book.zip", archiveFileName("folder\book.zip"))
+        assertEquals("folder\\book.zip", archiveFileName("folder\\book.zip"))
     }
 
     @Test
