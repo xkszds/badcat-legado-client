@@ -50,7 +50,7 @@ class SourceScriptArchiveSupport(
             if (isDirectory) {
                 fileStore.createDirectory(target)
             } else {
-                fileStore.writeFile(target, writeEntry)
+                fileStore.writeArchiveEntry(target, writeEntry)
             }
             true
         }
