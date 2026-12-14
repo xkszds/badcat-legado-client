@@ -75,6 +75,7 @@ class RhinoSafeSourceJavaExtensions(
     private val baseUrlWriter: (String?) -> Unit = {},
     private val fileStore: SourceScriptFileCacheStore = InMemorySourceScriptFileCacheStore,
     private val localFileStore: SourceScriptLocalFileStore = InMemorySourceScriptLocalFileStore(),
+    private val archiveSupport: SourceScriptArchiveSupport by lazy { SourceScriptArchiveSupport(localFileStore) },
     private val webViewUserAgent: String = DEFAULT_WEBVIEW_USER_AGENT,
     private val sourceKey: String = sourceId,
     private val concurrentRateUpdater: (sourceKey: String, concurrentRate: String) -> Unit =
@@ -267,9 +268,10 @@ class RhinoSafeSourceJavaExtensions(
             "downloadFile returned HTTP ${response.statusCode} ${response.statusMessage}".trim()
         }
         val bytes = response.bodyBytes ?: response.body.toByteArray(Charsets.UTF_8)
-        val suffix = url.substringBefore('?').substringBefore('#')
-            .substringAfterLast('.', "")
-            .takeIf { it.matches(Regex("[A-Za-z0-9]{1,12}")) }
+        val suffix = response.analyzeUrlType?.takeIf { it.isNotBlank() }
+            ?: url.substringBefore('?').substringBefore('#')
+                .substringAfterLast('.', "")
+                .takeIf { it.matches(Regex("[A-Za-z0-9]{1,12}")) }
             ?: "txt"
         val path = "/${md5Encode16(url)}.$suffix"
         localFileStore.writeFile(path, bytes)
@@ -364,6 +366,42 @@ class RhinoSafeSourceJavaExtensions(
     fun getZipStringContent(url: String, path: String, charsetName: String): String {
         val bytes = getZipByteArrayContent(url, path) ?: return ""
         return String(bytes, Charset.forName(charsetName))
+    }
+
+    fun getRarByteArrayContent(url: String, path: String): ByteArray? =
+        archiveSupport.readEntry(readArchiveBytes(url), path)
+
+    fun get7zByteArrayContent(url: String, path: String): ByteArray? =
+        archiveSupport.readEntry(readArchiveBytes(url), path)
+
+    fun getRarStringContent(url: String, path: String): String =
+        archiveSupport.readText(readArchiveBytes(url), path)
+
+    fun getRarStringContent(url: String, path: String, charsetName: String): String =
+        archiveSupport.readText(readArchiveBytes(url), path, charsetName)
+
+    fun get7zStringContent(url: String, path: String): String =
+        archiveSupport.readText(readArchiveBytes(url), path)
+
+    fun get7zStringContent(url: String, path: String, charsetName: String): String =
+        archiveSupport.readText(readArchiveBytes(url), path, charsetName)
+
+    fun unzipFile(zipPath: String): String = unArchiveFile(zipPath)
+
+    fun un7zFile(zipPath: String): String = unArchiveFile(zipPath)
+
+    fun unrarFile(zipPath: String): String = unArchiveFile(zipPath)
+
+    fun unArchiveFile(zipPath: String): String = archiveSupport.extract(zipPath)
+
+    private fun readArchiveBytes(url: String): ByteArray {
+        if (!isHttpTarget(url)) return hexDecodeToByteArray(url)
+            ?: throw IllegalArgumentException("Invalid archive hex content")
+        val response = httpConnectRequest(url)
+        require(response.statusCode in 200..299) {
+            "Archive request returned HTTP ${response.statusCode} ${response.statusMessage}".trim()
+        }
+        return response.bodyBytes ?: response.body.toByteArray(Charsets.UTF_8)
     }
 
     fun putString(key: String, value: String): String {
