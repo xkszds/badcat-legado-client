@@ -21,7 +21,7 @@ Ordinary `SourceHttpGateway` requests now resolve source headers before request 
 
 Regression sources cover gateway header-map handoff, fail-closed behavior without a host, and real Rhino object serialization. Direct nested `java.ajax/java.get/connect` callbacks still bypass the ordinary gateway and do not evaluate dynamic source headers; they remain fail-closed for dynamic source headers and are not claimed complete. Non-cancellation header errors currently fall back to empty source headers/default UA; an AppLog-compatible diagnostic sink is not wired.
 
-Commit `11ada939eacc9050364dd8a7de6bc1d442183d07` plus follow-up regex/binding correction in the next commit. No Gradle compile/test/CI run. 1144 and 1145 remain unverified.
+Code commit `11ada939eacc9050364dd8a7de6bc1d442183d07`; regex and `baseUrl` correction `539f14fc`; sourceApi alias and regression update are included in current main. No Gradle compile/test/CI run. 1144 and 1145 remain unverified.
 
 ## 1142 — Correct remaining Stage 1 regression expectations and fixtures (2026-12-14)
 

@@ -424,7 +424,7 @@ class RhinoSourceScriptRuntime(
                         cookieWriter = { url, value -> sourceCookieWriter(source.id, url, value) },
                         cookieReplacer = { url, value -> sourceCookieReplacer(source.id, url, value) },
                     )
-                    scope["source"] = sourceExtensions.computeIfAbsent(source.id) {
+                    val sourceBridge = sourceExtensions.computeIfAbsent(source.id) {
                         RhinoSourceLoginExtensions(
                             sourceId = source.id,
                             store = sourceLoginSessionStore,
@@ -436,6 +436,8 @@ class RhinoSourceScriptRuntime(
                             },
                         )
                     }
+                    scope["source"] = sourceBridge
+                    scope["sourceApi"] = sourceBridge
                     scope["cache"] = cacheExtensions.computeIfAbsent(source.id) { RhinoSourceCacheExtensions(source.id, sourceKeyValueStore, sourceFileCacheStore) }
     
                         // jsLib is installed in the separate shared scope used by
