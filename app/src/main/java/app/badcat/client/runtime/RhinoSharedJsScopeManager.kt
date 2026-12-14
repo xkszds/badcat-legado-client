@@ -55,14 +55,15 @@ internal class RhinoSharedJsScopeManager(
     private val cryptoCompileLock = Any()
 
     fun getCryptoScope(owner: Any, coroutineContext: CoroutineContext?): ScriptBindings? {
-        val cryptoJs = getCompiledCryptoJs() ?: return null
+        val cryptoJs = getCompiledCryptoJs()
+        if (cryptoJs == null && compatibilityScript.isBlank()) return null
         val key = CryptoScopeKey(owner, Thread.currentThread())
         getCachedCryptoScope(key)?.let { return it }
         val creationLock = acquireScopeCreationLock(cryptoScopeCreationLocks, key)
         try {
             return synchronized(creationLock.monitor) {
                 getCachedCryptoScope(key) ?: createScope().also { scope ->
-                    evaluateCryptoJs(cryptoJs, scope, coroutineContext)
+                    cryptoJs?.let { evaluateCryptoJs(it, scope, coroutineContext) }
                     evaluateCompatibilityScript(scope, coroutineContext)
                     preventExtensions(scope)
                     synchronized(cryptoScopeLock) {
