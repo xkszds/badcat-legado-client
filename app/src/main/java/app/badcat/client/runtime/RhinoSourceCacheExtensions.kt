@@ -11,10 +11,9 @@ class RhinoSourceCacheExtensions(
     private val fileStore: SourceScriptFileCacheStore = InMemorySourceScriptFileCacheStore,
     private val nowMillis: () -> Long = System::currentTimeMillis,
 ) {
-    fun getFromMemory(key: String): String? =
-        LegadoCacheMemoryStore.get(key)?.toString()
+    fun getFromMemory(key: String): Any? = LegadoCacheMemoryStore.get(key)
 
-    fun putMemory(key: String, value: String) {
+    fun putMemory(key: String, value: Any) {
         LegadoCacheMemoryStore.put(key, value)
     }
 
@@ -30,9 +29,28 @@ class RhinoSourceCacheExtensions(
         else get(key)
 
     @JvmOverloads
-    fun put(key: String, value: String, saveTime: Int = 0) {
-        putLegadoGlobalCacheValue(store, key, value, saveTime.toLong(), nowMillis())
+    fun put(key: String, value: Any, saveTime: Int = 0) {
+        if (value is ByteArray) {
+            fileStore.putBytes(LEGADO_GLOBAL_FILE_CACHE_NAMESPACE, key, value, saveTime)
+        } else {
+            putLegadoGlobalCacheValue(store, key, value.toString(), saveTime.toLong(), nowMillis())
+        }
     }
+
+    fun getInt(key: String): Int? =
+        (getFromMemory(key) as? Int) ?: get(key, true)?.toIntOrNull()
+
+    fun getLong(key: String): Long? =
+        (getFromMemory(key) as? Long) ?: get(key, true)?.toLongOrNull()
+
+    fun getDouble(key: String): Double? =
+        (getFromMemory(key) as? Double) ?: get(key, true)?.toDoubleOrNull()
+
+    fun getFloat(key: String): Float? =
+        (getFromMemory(key) as? Float) ?: get(key, true)?.toFloatOrNull()
+
+    fun getByteArray(key: String): ByteArray? =
+        fileStore.getBytes(LEGADO_GLOBAL_FILE_CACHE_NAMESPACE, key)
 
     fun putFile(key: String, value: String, saveTime: Int = 0) {
         val seconds = saveTime.toLong()
