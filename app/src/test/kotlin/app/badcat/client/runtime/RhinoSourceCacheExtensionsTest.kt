@@ -27,6 +27,10 @@ class RhinoSourceCacheExtensionsTest {
         assertNull(first.getFile(fileKey))
     }
 
+    private fun fileStoreCleanup(key: String) {
+        InMemorySourceScriptFileCacheStore.remove(LEGADO_GLOBAL_FILE_CACHE_NAMESPACE, key)
+    }
+
     @Test
     fun cacheExpiryAndMemoryEntriesAreAlsoGlobal() {
         val keyStore = InMemorySourceScriptKeyValueStore
@@ -37,10 +41,16 @@ class RhinoSourceCacheExtensionsTest {
         val first = RhinoSourceCacheExtensions(keyStore, nowMillis = { now })
         val second = RhinoSourceCacheExtensions(keyStore, nowMillis = { now })
 
+        val negativeKey = "negative-$suffix"
+        val negativeFileKey = "negative-file-$suffix"
         first.put(key, "temporary", 2)
+        first.put(negativeKey, "already-expired", -1)
+        first.putFile(negativeFileKey, "already-expired-file", -1)
         first.putMemory(memoryKey, "memory-value")
         assertEquals("temporary", second.get(key))
         assertEquals("memory-value", second.getFromMemory(memoryKey))
+        assertNull(second.get(negativeKey))
+        assertNull(second.getFile(negativeFileKey))
 
         now += 2_000L
         assertNull(second.get(key))
@@ -49,5 +59,6 @@ class RhinoSourceCacheExtensionsTest {
 
         first.deleteMemory(memoryKey)
         keyStore.clearSource(LEGADO_GLOBAL_CACHE_NAMESPACE)
+        fileStoreCleanup(negativeFileKey)
     }
 }
