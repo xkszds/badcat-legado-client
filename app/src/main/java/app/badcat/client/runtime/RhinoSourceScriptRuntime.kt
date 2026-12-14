@@ -676,6 +676,7 @@ class RhinoSourceScriptRuntime(
                         }
 
                         try {
+                    val activeSourceHostCapabilities = sourceHostCapabilitiesProvider(source)
                     val javaBridge = RhinoSafeSourceJavaExtensions(
                         sourceId = source.id,
                         store = sourceKeyValueStore,
@@ -854,7 +855,7 @@ class RhinoSourceScriptRuntime(
                         concurrentRateUpdater = sourceConcurrentRateUpdater,
                         sourceContextProvider = { sourceExtensions[source.id] },
                         androidIdProvider = androidIdProvider,
-                        hostCapabilities = sourceHostCapabilitiesProvider(source),
+                        hostCapabilities = activeSourceHostCapabilities,
                         isMainThreadProvider = isMainThreadProvider,
                     )
                     connectJavaBridge = javaBridge
@@ -886,12 +887,14 @@ class RhinoSourceScriptRuntime(
                             loginInfoMapInitializer = { evaluateLegacyLoginUiDefaults() },
                             loginRunner = { runBaseSourceLogin() },
                             concurrentRateUpdater = sourceConcurrentRateUpdater,
+                            refreshExploreAction = { activeSourceHostCapabilities.refreshExplore() },
                             refreshJSLibAction = {
                                 removeRemoteSourceJsLibCache(source)
                                 invalidateSourceScriptScopes(source.id)
                             },
                             sourceNavigationContext = activeSourceNavigationContext,
                             isMainThreadProvider = isMainThreadProvider,
+                            batchContextProvider = { activeSourceHostCapabilities.currentBatchContext() },
                             sourceTag = source.name,
                             headerMapProvider = { hasLoginHeader -> evaluateBaseSourceHeaderMap(hasLoginHeader) },
                             sourceScriptEvaluator = { script -> evaluateBaseSourceScript(script).first },
