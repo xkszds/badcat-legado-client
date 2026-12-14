@@ -127,14 +127,9 @@ class RhinoSourceScriptRuntime(
         evaluateInternal(
             source,
             script,
-            mapOf(
-                "baseUrl" to source.id,
-                // BaseSource.configureScriptBindings() supplies these values to every
-                // evalJS call, including dynamic request-header rules.
-                "result" to linkedMapOf<String, String>(),
-                "book" to null,
-                "chapter" to null,
-            ),
+            // BaseSource.getHeaderMap() calls ordinary evalJS(js). The result/book/chapter
+            // bindings belong to the separate login-UI configureScriptBindings() path.
+            mapOf("baseUrl" to source.id),
             serializeObjectResult = true,
         )
 
