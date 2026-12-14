@@ -73,7 +73,6 @@ class RhinoSourceContextCompatibilityTest {
         assertEquals("source-value", source.get("custom"))
         assertEquals(model.name, source.getTag())
         assertEquals(model.baseUrl, source.getKey())
-        assertEquals(model.baseUrl, source.getKey())
         assertEquals(model.concurrentRate, source.concurrentRate)
         assertEquals(model.enabledCookieJar, source.enabledCookieJar)
         assertEquals(model.header, source.header)
