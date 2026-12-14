@@ -1,5 +1,9 @@
 # 项目完成情况与剩余工作清单
 
+## 1154 — Evaluate BaseSource headers before AnalyzeUrl URL scripts (2026-12-15)
+
+Pinned AnalyzeUrl initializes BaseSource headers before URL initialization and URL-option JavaScript. Moved `evaluateSourceHeaders()` ahead of `@js`/`{{...}}` URL expansion and URL-option `js` evaluation in `SourceHttpGateway.execute()`. Added an event-order regression asserting `source-header` precedes `url-option`. Source commit `8ec9a96f`; test commit `cbac4214`. Not compiled or run; no CI triggered. Direct `java.get/head/post` and `connect(url)` still share a callback and require request-origin separation; `java.ajax` remains fail-closed.
+
 ## 1153 — Correct BaseSource dynamic-header default bindings (2026-12-15)
 
 Pinned `BaseSource.getHeaderMap()` calls ordinary `evalJS(js)` and does not use the login-UI-only `configureScriptBindings()` path. Corrected `RhinoSourceScriptRuntime.evaluateSourceHeaderScript()` to bind only `baseUrl = source.getKey()`; `result`, `book`, and `chapter` are undefined in this default context. Updated the Rhino regression accordingly. Source commit `133ba4ba`; test commit `50dfb18b`. Not compiled or run; no CI triggered. The separate request-origin and header-before-URL-order fixes remain open.
@@ -14,7 +18,7 @@ Pinned `StrResponse` exposes `callTime()` and `isSuccessful()`. The local `Rhino
 
 - 第二阶段静态差异修订登记至 1142；Stage 1 #475（HEAD `6e76a035`）已将该基线第一层验证跑绿。此处不等同于第二层八大类完整验收。
 - 当前任务：按用户要求进入第三阶段 Rhino 扩展 API / BaseSource / JS 生命周期；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
-- 最新登记：1144–1152 覆盖登录头 CookieStore、普通请求动态 header、Rhino JSON 归一化和 HTTP 响应元数据；1153 已纠正默认动态 header 绑定，所有相关回归源码仍未编译/运行。普通 Gateway 的 header-before-URL 顺序和 Java helper 请求来源拆分仍待修复；嵌套 java.ajax 继续 fail-closed。
+- 最新登记：1144–1152 覆盖登录头 CookieStore、普通请求动态 header、Rhino JSON 归一化和 HTTP 响应元数据；1153 已纠正默认动态 header 绑定；1154 已修正普通 Gateway 的 header-before-URL 顺序。相关回归源码均未编译/运行。Java helper 请求来源拆分仍待修复；嵌套 java.ajax 继续 fail-closed。
 - 安全影响：上游无上限行为可能被恶意/异常书源利用，触发灾难性正则回溯、CPU 长时间占用及大结果集内存耗尽；这是用户要求的上游兼容取舍，尚未做运行验证。
 - 1052 已修复 Regex 中间阶段无匹配仍继续下一段的问题；1051 修正 enabledCookieJar nullable 语义；1050 对齐 CSS HTML self-closing parser；1047–1049 修复 JS 原生 Map/List/JXNode 跨 JSONPath/XPath/CSS 的 payload 丢失。
 - CI 状态：Stage 1 #475（`49231317445`，HEAD `6e76a035`）14 步全部成功。它早于 1144–1151 的新增提交，不能作为这些改动的测试证据。
