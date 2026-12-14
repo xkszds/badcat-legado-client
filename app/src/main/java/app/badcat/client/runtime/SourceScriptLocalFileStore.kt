@@ -42,7 +42,7 @@ class InMemorySourceScriptLocalFileStore(
         val target = resolve(path)
         val prefix = target.path + File.separator
         val keys = values.keys.filter { it == target.path || it.startsWith(prefix) }
-        keys.forEach(values::remove)
+        keys.forEach { key -> values.remove(key) }
         return keys.isNotEmpty()
     }
 
