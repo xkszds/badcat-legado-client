@@ -21,19 +21,8 @@ internal fun createArchiveEntryFile(file: File): Boolean {
 
 /** ParcelFileDescriptor.MODE_WRITE_ONLY does not imply MODE_TRUNCATE. */
 internal fun writeArchiveEntryWithoutTruncating(file: File, writer: (OutputStream) -> Unit) {
-    java.io.RandomAccessFile(file, "rw").use { randomAccess ->
-        randomAccess.seek(0)
-        val output = object : OutputStream() {
-            override fun write(value: Int) {
-                randomAccess.write(value)
-            }
-
-            override fun write(bytes: ByteArray, offset: Int, length: Int) {
-                randomAccess.write(bytes, offset, length)
-            }
-        }
-        writer(output)
-        output.flush()
+    java.nio.channels.FileChannel.open(file.toPath(), java.nio.file.StandardOpenOption.WRITE).use { channel ->
+        writer(java.nio.channels.Channels.newOutputStream(channel))
     }
 }
 
