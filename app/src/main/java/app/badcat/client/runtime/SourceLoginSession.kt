@@ -4,6 +4,7 @@ import android.content.Context
 import android.provider.Settings
 import com.google.gson.Gson
 import com.google.gson.JsonParser
+import app.badcat.engine.BookSource
 import app.badcat.engine.EngineResult
 import app.badcat.engine.SourceHttpRequest
 import app.badcat.engine.SourceHttpResponse
@@ -155,13 +156,14 @@ class RhinoSourceLoginExtensions(
     private val cookieReplacer: (sourceId: String, key: String, cookie: String) -> Unit = { _, _, _ ->
         throw UnsupportedOperationException("CookieStore replacement is not connected")
     },
-    private val loginUrl: String? = null,
-    private val loginUi: String? = null,
+    loginUrl: String? = null,
+    loginUi: String? = null,
     private val loginInfoMapInitializer: (() -> MutableMap<String, String?>)? = null,
     private val loginRunner: (() -> Unit)? = null,
     private val concurrentRateUpdater: (sourceKey: String, concurrentRate: String) -> Unit =
         { key, rate -> LegadoConcurrentRateLimiter.updateConcurrentRate(key, rate) },
     private val sourceTag: String = sourceId,
+    private val sourceModel: BookSource? = null,
     private val headerMapProvider: ((Boolean) -> Map<String, String?>)? = null,
     private val sourceScriptEvaluator: ((String) -> Any?)? = null,
     private val loginUiV2Evaluator: ((String, Any?, Any?) -> String?)? = null,
@@ -170,7 +172,40 @@ class RhinoSourceLoginExtensions(
     private val refreshJSLibAction: (() -> Unit)? = null,
     sourceNavigationContext: CoroutineContext? = null,
     private val batchContext: Any? = null,
-) {
+ ) {
+    var concurrentRate: String? = sourceModel?.concurrentRate
+        set(value) {
+            field = value
+            sourceModel?.concurrentRate = value
+        }
+    var loginUrl: String? = loginUrl ?: sourceModel?.loginUrl
+        set(value) {
+            field = value
+            sourceModel?.loginUrl = value
+        }
+    var loginUi: String? = loginUi ?: sourceModel?.loginUi
+        set(value) {
+            field = value
+            sourceModel?.loginUi = value
+        }
+    var header: String? = sourceModel?.header
+        set(value) {
+            field = value
+            sourceModel?.header = value
+        }
+    var enabledCookieJar: Boolean? = sourceModel?.enabledCookieJar
+        set(value) {
+            field = value
+            sourceModel?.enabledCookieJar = value
+        }
+    var jsLib: String? = sourceModel?.jsLib
+        set(value) {
+            field = value
+            sourceModel?.jsLib = value
+        }
+    val name: String get() = sourceModel?.name ?: sourceTag
+    val baseUrl: String get() = sourceModel?.baseUrl ?: sourceKey
+
     @Volatile private var activeSourceNavigationContext: CoroutineContext? = sourceNavigationContext
 
     @JvmSynthetic
@@ -180,7 +215,7 @@ class RhinoSourceLoginExtensions(
 
     /** Legado source key is the imported book-source URL, represented by this client's source id. */
     fun getKey(): String = sourceKey
-    fun getTag(): String = sourceTag
+    fun getTag(): String = name
     fun getSource(): RhinoSourceLoginExtensions = this
 
     fun getHeaderMap(hasLoginHeader: Boolean): Map<String, String?> =
