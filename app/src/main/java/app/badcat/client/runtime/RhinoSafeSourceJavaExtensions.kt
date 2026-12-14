@@ -295,23 +295,19 @@ class RhinoSafeSourceJavaExtensions(
     fun cacheFile(urlStr: String, saveTime: Int): String {
         require(urlStr.isNotBlank()) { "cacheFile URL must not be blank" }
         val cacheKey = md5Encode16(urlStr)
-        val now = System.currentTimeMillis()
-        val cached = store.get(CACHE_MANAGER_NAMESPACE, cacheKey)
-        if (cached != null) {
-            val separator = cached.indexOf('\n')
-            val expiresAt = cached.substring(0, separator.coerceAtLeast(0)).toLongOrNull()
-            val cachedPath = cached.substring(separator + 1).takeIf { separator >= 0 }
-            if (separator >= 0 && expiresAt != null &&
-                (expiresAt == 0L || now < expiresAt) &&
-                !cachedPath.isNullOrBlank() && localFileStore.readFile(cachedPath) != null
-            ) {
-                return readTxtFile(cachedPath)
-            }
-            store.remove(CACHE_MANAGER_NAMESPACE, cacheKey)
+        val cachedPath = getLegadoGlobalCacheValue(store, cacheKey, System.currentTimeMillis())
+        if (!cachedPath.isNullOrBlank() && localFileStore.readFile(cachedPath) != null) {
+            return readTxtFile(cachedPath)
         }
+        if (!cachedPath.isNullOrBlank()) deleteLegadoGlobalCacheValue(store, cacheKey)
         val path = downloadFile(urlStr)
-        val expiresAt = if (saveTime == 0) 0L else now + saveTime * 1000L
-        store.put(CACHE_MANAGER_NAMESPACE, cacheKey, "$expiresAt\n$path")
+        putLegadoGlobalCacheValue(
+            store,
+            cacheKey,
+            path,
+            saveTime.toLong(),
+            System.currentTimeMillis(),
+        )
         return readTxtFile(path)
     }
 
@@ -900,7 +896,6 @@ class RhinoSafeSourceJavaExtensions(
         private const val MAX_KEY_CHARS = 256
         private const val MAX_VALUE_CHARS = 16 * 1024
         private const val MAX_AES_INPUT_BYTES = 2 * 1024 * 1024
-        private const val CACHE_MANAGER_NAMESPACE = "__legado_cache_manager__"
     }
 }
 
