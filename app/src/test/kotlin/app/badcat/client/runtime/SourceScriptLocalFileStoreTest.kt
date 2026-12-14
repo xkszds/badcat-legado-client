@@ -52,6 +52,11 @@ class SourceScriptLocalFileStoreTest {
     }
 
     @Test
+    fun archiveExtractionReturnsEmptyForEmptyPathLikeUpstream() {
+        assertEquals("", SourceScriptArchiveSupport(InMemorySourceScriptLocalFileStore()).extract(""))
+    }
+
+    @Test
     fun archiveExtractionChecksInputDirectoryAndPinnedSuffixBeforeOpening() {
         val store = InMemorySourceScriptLocalFileStore()
         store.writeFile("ArchiveTemp/book.txt", byteArrayOf(1, 2, 3))
