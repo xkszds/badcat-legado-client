@@ -199,7 +199,30 @@ class SourceLoginSessionTest {
         }
         val second = RhinoSourceLoginExtensions("source-A", store)
         assertEquals("reader", second.getLoginInfoMap()["username"])
-        assertEquals("Bearer abc", second.getLoginHeaderMap()["Authorization"])
+        assertEquals("Bearer abc", second.getLoginHeaderMap()?.get("Authorization"))
+    }
+
+    @Test
+    fun nullLoginHeaderValueBecomesLiteralNullAtAnalyzeUrlRequestBoundary() = runBlocking {
+        val store = InMemorySourceLoginSessionStore
+        val source = "login-header-null-value"
+        store.clearSource(source)
+        RhinoSourceLoginExtensions(source, store).putLoginHeader(
+            """{"X-Null":null,"X-Number":7}""",
+        )
+        val delegate = RecordingClient()
+
+        SourceLoginSessionRequestClient(delegate, store).execute(
+            SourceHttpRequest(
+                sourceId = source,
+                url = "https://example.test/book",
+                loginHeaderEligible = true,
+            ),
+        )
+
+        assertEquals("null", requireNotNull(delegate.lastRequest).headers["X-Null"])
+        assertEquals("7", requireNotNull(delegate.lastRequest).headers["X-Number"])
+        store.clearSource(source)
     }
 
     @Test
