@@ -2726,4 +2726,29 @@ class BadcatSourceHttpGatewayFactoryAjaxTest {
         runtime.clearSourceState(source.id)
     }
 
+    
+    @Test
+    fun sourceLoginInfoAndVariableHelpersExposePinnedReturnValues() = runBlocking {
+        val sessions = InMemorySourceLoginSessionStore
+        val source = BookSource(
+            id = "https://login-api-parity.example/",
+            name = "Login API parity",
+            baseUrl = "https://login-api-parity.example/",
+        )
+        val runtime = RhinoSourceScriptRuntime(sourceLoginSessionStore = sessions)
+        val result = runtime.evaluate(
+            source,
+            """
+                var saved = source.putLoginInfo('raw login info');
+                var setResult = source.setVariable('one');
+                var putResult = source.putVariable('two');
+                (saved === true) + '|' + (source.getLoginInfo() === 'raw login info') + '|' +
+                    (setResult === undefined) + '|' + (putResult === undefined) + '|' + source.getVariable()
+            """.trimIndent(),
+        )
+        assertTrue("Login API parity failed: $result", result is EngineResult.Success)
+        assertEquals("true|true|true|true|two", (result as EngineResult.Success).value)
+        runtime.clearSourceState(source.id)
+    }
+
 }

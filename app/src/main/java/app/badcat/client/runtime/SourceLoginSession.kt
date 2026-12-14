@@ -1,7 +1,6 @@
 package app.badcat.client.runtime
 
 import android.content.Context
-import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import app.badcat.engine.EngineResult
 import app.badcat.engine.SourceHttpRequest
@@ -70,15 +69,14 @@ class RhinoSourceLoginExtensions(
     /** Per-source variable shared by all rules of this source; null clears it. */
     fun getVariable(): String = sourceKeyValueStore.get(sourceId, SOURCE_VARIABLE_STORAGE_KEY).orEmpty()
 
-    fun setVariable(variable: String?): String {
+    fun setVariable(variable: String?) {
         if (variable == null) {
             sourceKeyValueStore.remove(sourceId, SOURCE_VARIABLE_STORAGE_KEY)
-            return ""
+        } else {
+            sourceKeyValueStore.put(sourceId, SOURCE_VARIABLE_STORAGE_KEY, variable)
         }
-        require(variable.length <= MAX_SOURCE_VARIABLE_CHARS) { "Source variable exceeds the size limit" }
-        sourceKeyValueStore.put(sourceId, SOURCE_VARIABLE_STORAGE_KEY, variable)
-        return variable
     }
+    fun putVariable(variable: String?) = setVariable(variable)
     fun getLoginHeader(): String? = store.getLoginHeader(sourceId)
     fun getLoginHeaderMap(): Map<String, String?>? = parseLoginHeaderMap(getLoginHeader())
     fun putLoginHeader(header: String) {
@@ -104,15 +102,15 @@ class RhinoSourceLoginExtensions(
         store.removeLoginHeader(sourceId)
         cookieRemover(sourceId, sourceKey)
     }
-    fun getLoginInfo(): String = store.getLoginInfo(sourceId).orEmpty()
-    fun getLoginInfoMap(): HashMap<String, String> = parseStringMap(getLoginInfo(), "login info")
-    fun putLoginInfo(info: String): String {
-        val parsed = parseStringMap(info, "login info")
-        val normalized = JsonObject()
-        parsed.forEach { (key, value) -> normalized.addProperty(key, value) }
-        store.putLoginInfo(sourceId, normalized.toString())
-        return normalized.toString()
-    }
+    fun getLoginInfo(): String? = store.getLoginInfo(sourceId)
+    fun getLoginInfoMap(): MutableMap<String, String?> =
+        runCatching { parseStringMap(getLoginInfo().orEmpty()) }.getOrDefault(sortedMapOf())
+
+    /** Pinned BaseSource stores the supplied text unchanged and returns a Boolean. */
+    fun putLoginInfo(info: String): Boolean = runCatching {
+        store.putLoginInfo(sourceId, info)
+        true
+    }.getOrDefault(false)
     fun removeLoginInfo() { store.removeLoginInfo(sourceId) }
 
     private fun parseLoginHeaderMap(raw: String?): Map<String, String?>? {
@@ -135,28 +133,19 @@ class RhinoSourceLoginExtensions(
         }
     }
 
-    private fun parseStringMap(raw: String, label: String): HashMap<String, String> {
-        if (raw.isBlank()) return hashMapOf()
-        require(raw.length <= MAX_JSON_CHARS) { "$label exceeds the total size limit" }
+    private fun parseStringMap(raw: String): MutableMap<String, String?> {
+        if (raw.isBlank()) return sortedMapOf()
         val element = JsonParser.parseString(raw)
-        require(element.isJsonObject) { "$label must be a JSON object" }
-        val json = element.asJsonObject
-        require(json.size() <= MAX_ENTRIES) { "$label contains too many entries" }
-        val result = linkedMapOf<String, String>()
-        var totalChars = 0
-        json.entrySet().forEach { (key, value) ->
-            require(value.isJsonPrimitive && value.asJsonPrimitive.isString) {
-                "$label values must be strings"
+        if (!element.isJsonObject) return sortedMapOf()
+        return sortedMapOf<String, String?>().apply {
+            element.asJsonObject.entrySet().forEach { (key, value) ->
+                this[key] = when {
+                    value.isJsonNull -> null
+                    value.isJsonPrimitive -> value.asString
+                    else -> value.toString()
+                }
             }
-            val text = value.asString
-            require(key.length <= MAX_KEY_CHARS && text.length <= MAX_VALUE_CHARS) {
-                "$label entry exceeds the size limit"
-            }
-            totalChars += key.length + text.length
-            require(totalChars <= MAX_TOTAL_ENTRY_CHARS) { "$label exceeds the total entry size limit" }
-            result[key] = text
         }
-        return result
     }
 
     private fun validHeader(name: String, value: String): Boolean =
@@ -166,12 +155,6 @@ class RhinoSourceLoginExtensions(
 
     private companion object {
         const val SOURCE_VARIABLE_STORAGE_KEY = "__legado_source_variable__"
-        const val MAX_SOURCE_VARIABLE_CHARS = 16 * 1024
-        const val MAX_ENTRIES = 100
-        const val MAX_KEY_CHARS = 256
-        const val MAX_VALUE_CHARS = 8 * 1024
-        const val MAX_JSON_CHARS = 64 * 1024
-        const val MAX_TOTAL_ENTRY_CHARS = 32 * 1024
     }
 }
 

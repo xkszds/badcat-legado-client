@@ -117,13 +117,14 @@ app.badcat.client.runtime.RhinoSourceLoginExtensions#getKey():java.lang.String
 app.badcat.client.runtime.RhinoSourceLoginExtensions#getLoginHeader():java.lang.String
 app.badcat.client.runtime.RhinoSourceLoginExtensions#getLoginHeaderMap():java.util.Map
 app.badcat.client.runtime.RhinoSourceLoginExtensions#getLoginInfo():java.lang.String
-app.badcat.client.runtime.RhinoSourceLoginExtensions#getLoginInfoMap():java.util.HashMap
+app.badcat.client.runtime.RhinoSourceLoginExtensions#getLoginInfoMap():java.util.Map
 app.badcat.client.runtime.RhinoSourceLoginExtensions#getVariable():java.lang.String
+app.badcat.client.runtime.RhinoSourceLoginExtensions#putVariable(java.lang.String):void
 app.badcat.client.runtime.RhinoSourceLoginExtensions#putLoginHeader(java.lang.String):void
-app.badcat.client.runtime.RhinoSourceLoginExtensions#putLoginInfo(java.lang.String):java.lang.String
+app.badcat.client.runtime.RhinoSourceLoginExtensions#putLoginInfo(java.lang.String):boolean
 app.badcat.client.runtime.RhinoSourceLoginExtensions#removeLoginHeader():void
 app.badcat.client.runtime.RhinoSourceLoginExtensions#removeLoginInfo():void
-app.badcat.client.runtime.RhinoSourceLoginExtensions#setVariable(java.lang.String):java.lang.String
+app.badcat.client.runtime.RhinoSourceLoginExtensions#setVariable(java.lang.String):void
 app.badcat.client.runtime.RhinoSourceRawRequest#header(java.lang.String):java.lang.String
 app.badcat.client.runtime.RhinoSourceRawRequest#headers():java.util.Map
 app.badcat.client.runtime.RhinoSourceRawRequest#method():java.lang.String

@@ -1,5 +1,19 @@
 # 第三类 Legado Runtime 总索引
 
+## 1160 — Restore BaseSource login-info and variable helper ABI parity
+
+- Pinned BaseSource signatures: getLoginInfo(): String?, putLoginInfo(String): Boolean, getLoginInfoMap(): MutableMap, setVariable(String?): Unit and putVariable(String?): Unit. Local code previously returned empty text for missing login info, normalized/size-limited input JSON, returned String values, and omitted putVariable.
+- Updated nullable/raw/Boolean/MutableMap semantics, StringJsonDeserializer primitive/null/object/array coercion, and void variable setters with null clearing. Updated frozen JVM ABI and direct + Rhino invocation regressions.
+- Legacy loginUi-derived getLoginInfoMap defaults and AES-at-rest storage parity remain open. No Gradle/test/CI run.
+
+## 1159 — Route java.connect through the full AnalyzeUrl pipeline
+
+- Both production composition roots route java.connect(url) through SourceHttpGateway, with fresh per-stage ScriptBindings on the owning Rhino thread and only source jsLib/crypto shared scope.
+- The gateway now supplies @js, {{...}}, URL-option js, HTTP options/request construction, bodyJs and source rate-limiter behavior. Dynamic BaseSource headers run after source-enabled validation and before URL scripts. No source Mutex re-entry, caller rule-local inheritance or mainJs execution.
+- Explicit non-null headerMapF bypasses BaseSource/login headers/default UA but still merges URL-option headers after the explicit map; only headerMapF participates in proxy extraction. java.ajax URL-option js/bodyJs remains fail-closed under PoC-3 gates.
+- Regression sources cover full connect pipeline, dynamic header handoff, jsLib scope, synthetic failure, headerMapF merge/bypass, and raw response null/repeated-header behavior. Not compiled or run.
+
+
 ## 1159 — Route java.connect through the full AnalyzeUrl pipeline
 
 - Both production composition roots now route java.connect(url) through SourceHttpGateway, using a per-call evaluator that runs on the active Rhino thread. Fresh script scopes link only to source jsLib/crypto shared scope; caller rule locals and mainJs are excluded, and the source Mutex is not re-entered.

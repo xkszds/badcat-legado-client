@@ -256,14 +256,15 @@ class SourceLoginSessionTest {
         assertEquals("""{"Authorization":"Bearer b"}""", store.getLoginHeader("source-B"))
     }
     @Test
-    fun rejectsOversizedAggregateLoginInfoBeforePersisting() {
+    fun loginInfoDoesNotAddLocalSizeOrJsonValidation() {
         val store = InMemorySourceLoginSessionStore
-        val bridge = RhinoSourceLoginExtensions("source-A", store)
-        val entries = (1..5).joinToString(",") { key ->
-            "\"key$key\":\"${"x".repeat(7_000)}\""
-        }
-        assertTrue(runCatching { bridge.putLoginInfo("{$entries}") }.isFailure)
-        assertEquals(null, store.getLoginInfo("source-A"))
+        val source = "large-login-info"
+        val bridge = RhinoSourceLoginExtensions(source, store)
+        val raw = "not-json-" + "x".repeat(80_000)
+        assertTrue(bridge.putLoginInfo(raw))
+        assertEquals(raw, store.getLoginInfo(source))
+        assertEquals(sortedMapOf<String, String?>(), bridge.getLoginInfoMap())
+        store.clearSource(source)
     }
 
     @Test
@@ -279,5 +280,50 @@ class SourceLoginSessionTest {
         assertEquals(Unit, bridge.putLoginHeader("{}"))
         assertEquals("{}", store.getLoginHeader("source-A"))
         store.clearSource("source-A")
+    }
+}
+
+
+class SourceLoginApiParityTest {
+    @Test
+    fun loginInfoPreservesRawTextAndUsesBooleanReturn() {
+        val store = InMemorySourceLoginSessionStore
+        val source = "login-info-parity"
+        store.clearSource(source)
+        val bridge = RhinoSourceLoginExtensions(source, store)
+        val raw = """{ "username":7,"nested":{"a":1},"missing":null }"""
+        assertEquals(null, bridge.getLoginInfo())
+        assertTrue(bridge.putLoginInfo(raw))
+        assertEquals(raw, store.getLoginInfo(source))
+        assertEquals(raw, bridge.getLoginInfo())
+        assertEquals("7", bridge.getLoginInfoMap()["username"])
+        assertEquals("""{"a":1}""", bridge.getLoginInfoMap()["nested"])
+        assertEquals(null, bridge.getLoginInfoMap()["missing"])
+        bridge.removeLoginInfo()
+        assertEquals(sortedMapOf<String, String?>(), bridge.getLoginInfoMap())
+        store.clearSource(source)
+    }
+
+    @Test
+    fun variableSettersMatchVoidAndNullClearsValue() {
+        val store = InMemorySourceLoginSessionStore
+        val source = "variable-setter-parity"
+        val bridge = RhinoSourceLoginExtensions(source, store)
+        assertEquals(Unit, bridge.setVariable("one"))
+        assertEquals("one", bridge.getVariable())
+        assertEquals(Unit, bridge.putVariable("two"))
+        assertEquals("two", bridge.getVariable())
+        assertEquals(Unit, bridge.setVariable(null))
+        assertEquals("", bridge.getVariable())
+    }
+
+    @Test
+    fun putLoginInfoReturnsFalseWhenPersistenceFails() {
+        val failingStore = object : SourceLoginSessionStore by InMemorySourceLoginSessionStore {
+            override fun putLoginInfo(sourceId: String, infoJson: String) {
+                throw IllegalStateException("storage unavailable")
+            }
+        }
+        assertEquals(false, RhinoSourceLoginExtensions("login-info-failure", failingStore).putLoginInfo("anything"))
     }
 }

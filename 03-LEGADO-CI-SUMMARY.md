@@ -6,7 +6,15 @@ java.connect(url) now uses the full SourceHttpGateway AnalyzeUrl path in both pr
 
 Run #486 (Actions ID 49374669312, HEAD 0d04c411) was an early pre-final check. Integration-contract tests, pinned Rhino dependency checks and Room KSP/schema export passed, then App Kotlin compilation failed on two errors in the first connect-header patch. Both were corrected; the full AnalyzeUrl connect path and further regressions were added afterward. Current main has no post-fix compile/test evidence. The user authorized a final CI after Stage 3 completion; it remains pending.
 
-## 最新登记（1158）
+## 最新登记（1160）
+
+1160 对齐 BaseSource login-info / variable helper ABI：nullable getLoginInfo、Boolean/raw putLoginInfo、MutableMap/StringJsonDeserializer getLoginInfoMap、void setVariable/putVariable；更新 ABI 与 Rhino 回归源码。legacy loginUi 默认初始化与 AES at-rest 仍待补齐。尚未编译/运行。
+
+## 最新登记（1159）
+
+java.connect 已复用完整 SourceHttpGateway / AnalyzeUrl 阶段，包括 URL 模板、URL-option JS、HTTP options、bodyJs 和来源限流；dynamic BaseSource header 保持当前 Rhino thread + jsLib-only scope。headerMapF bypass 语义及 raw response null/repeated header 行为有回归源码。未编译/运行。
+
+## 历史登记（1158）
 
 1157 已完成 connect(url) 的动态 BaseSource header 求值；1159 将其接入完整 SourceHttpGateway AnalyzeUrl 流程（URL 模板/options、bodyJs、headerMapF 合并语义和共享限流），不重入 source Mutex。1158 扩展安全 raw response/request 元数据和 errorBody 文本包装，并更新 ABI 冻结；errorBody-only body() null 语义与 raw 重复 header last-value 也已补测。当前 main 尚未获得修复后编译/运行证据。
 

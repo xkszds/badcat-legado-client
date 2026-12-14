@@ -1,5 +1,10 @@
 # 项目完成情况与剩余工作清单
 
+## 1160 — Restore BaseSource login-info and variable helper ABI parity (2026-12-15)
+
+Pinned BaseSource getLoginInfo() is nullable, putLoginInfo() returns Boolean and persists the original input, getLoginInfoMap() returns MutableMap with StringJsonDeserializer coercion, and setVariable()/putVariable() return Unit. The local bridge had returned empty text for absent login info, normalized and size-limited JSON, returned String from putLoginInfo/setVariable, and omitted putVariable. Updated implementation and frozen JVM ABI; added direct bridge and Rhino invocation regressions for nullable values, raw persistence, primitive/null/object/array coercion, Boolean/undefined returns, unbounded input, and null variable clearing. Legacy loginUi-derived defaults and AES-at-rest parity remain open. No Gradle/test/CI run.
+
+
 ## 1159 — Route java.connect through the full AnalyzeUrl pipeline (2026-12-15)
 
 The earlier 1157 callback evaluated dynamic BaseSource headers but still constructed a raw request directly, bypassing AnalyzeUrl's URL/template/option/body stages. Both production composition roots now route `java.connect(url)` through `SourceHttpGateway` using a per-call evaluator that executes synchronously on the owning Rhino thread. Each script stage receives a fresh `ScriptBindings` chained only to source jsLib/crypto shared scope; it does not re-enter the source Mutex, inherit caller rule locals, or run mainJs. BaseSource headers are evaluated lazily after source-enabled validation and before URL scripts, matching AnalyzeUrl initialization.
