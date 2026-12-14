@@ -1,5 +1,10 @@
 # 第三类 Legado Runtime 总索引
 
+## 1149 — Match BaseSource.putLoginHeader storage and return semantics
+
+- putLoginHeader now returns Unit, preserves the original JSON string, and only best-effort parses Cookie/cookie for CookieStore replacement; malformed JSON is still persisted like pinned BaseSource.
+- Frozen JVM helper ABI updated; added raw-persistence/void-return regression. Not compiled or run; 1144–1149 remain unverified.
+
 ## 1148 — Match pinned JsSourceEngine.normalizeJsResult for dynamic headers
 
 - Dynamic-header Scriptable results now use Rhino NativeJSON.stringify, matching upstream arrays, getters and toJSON behavior; context flags and coroutine cancellation are restored/preserved.

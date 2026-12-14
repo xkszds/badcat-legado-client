@@ -13,6 +13,12 @@
 - 授权边界：只限第一层验证；不改 workflow、不构建/分发 APK、不取消运行、不启动第二层八大类验收。#475 已验证 `6e76a035`；1144–1148 后续提交使用 `[skip ci]`，目前没有针对这些改动的新 CI 结果。原版 APK 与原版数据保持只读。
 - 下一步：审查 1144–1148 回归及 1145 普通 Gateway 与嵌套 Java HTTP 回调的 header 上下文差异；现有 Stage 1 workflow 含 Room KSP/schema export 和 Android Room instrumentation，超出用户定义的第一层范围。没有严格符合范围的入口时记为 BLOCKED，不触发或修改 workflow。
 
+## 1149 — Match BaseSource.putLoginHeader storage and return semantics (2026-12-14)
+
+Pinned BaseSource.putLoginHeader(header) returns Unit, attempts to parse a StringJsonDeserializer-backed map only to find Cookie/cookie, and persists the original header string even when parsing fails. The local bridge previously rejected malformed/empty/non-string maps, validated HTTP header syntax before persistence, normalized JSON, and returned the normalized String.
+
+The bridge now performs best-effort JSON object parsing for the Cookie side effect, converts primitive/object/array values with the upstream string-deserializer shape, selects exact Cookie then lowercase cookie, and always persists the caller's original JSON. The method now returns Unit and the frozen JVM ABI manifest is updated. Added a regression for raw JSON preservation, void return, and malformed JSON persistence. No Gradle compile/test/CI run; 1144–1149 remain unverified.
+
 ## 1148 — Match pinned JsSourceEngine.normalizeJsResult for dynamic headers (2026-12-14)
 
 Pinned JsSourceEngine.normalizeJsResult unwraps Rhino Wrapper/Undefined results, returns strings directly, and serializes every Scriptable through Rhino NativeJSON.stringify (including arrays, getters and toJSON hooks), with Gson fallback. The prior 1145 serializer classified any Scriptable with numeric length as an array and used a manual object walk, so an ordinary object with a length property or a custom toJSON could diverge.
