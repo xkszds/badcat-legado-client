@@ -480,6 +480,10 @@ class RhinoSafeSourceJavaExtensions(
         return path
     }
 
+    @Deprecated("Deprecated", ReplaceWith("downloadFile(url)"))
+    fun downloadFile(content: String, url: String): String =
+        hostCapabilities.downloadFile(content, url)
+
     /** Read a file addressed relative to the app's external cache directory. */
     fun readFile(path: String): ByteArray? = localFileStore.readFile(path)
 
