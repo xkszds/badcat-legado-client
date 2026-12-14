@@ -63,6 +63,8 @@ class RhinoSourceContextCompatibilityTest {
         assertEquals(model.loginUrl, source.loginUrl)
         assertEquals(model.loginUi, source.loginUi)
 
+        source.name = "Changed name"
+        source.baseUrl = "https://changed.example/"
         source.concurrentRate = "3/1000"
         source.enabledCookieJar = false
         source.header = "{\"X-Test\":\"after\"}"
@@ -70,6 +72,8 @@ class RhinoSourceContextCompatibilityTest {
         source.loginUrl = "https://example.test/new-login"
         source.loginUi = "[{\"name\":\"token\"}]"
 
+        assertEquals("Changed name", model.name)
+        assertEquals("https://changed.example/", model.baseUrl)
         assertEquals("3/1000", model.concurrentRate)
         assertEquals(false, model.enabledCookieJar)
         assertEquals("{\"X-Test\":\"after\"}", model.header)
