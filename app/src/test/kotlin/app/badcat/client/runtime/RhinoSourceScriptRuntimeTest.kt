@@ -2986,6 +2986,31 @@ class BadcatSourceHttpGatewayFactoryAjaxTest {
         runtime.clearSourceState(source.id)
     }
 
+    
+    @Test
+    fun sourceChapterNumberHelperMatchesPinnedChineseAndFullWidthNumbers() = runBlocking {
+        val source = BookSource(
+            id = "https://source-chapter-number.example/",
+            name = "Chapter number",
+            baseUrl = "https://source-chapter-number.example/",
+        )
+        val runtime = RhinoSourceScriptRuntime()
+        val result = runtime.evaluate(
+            source,
+            """
+                [
+                    java.toNumChapter('第十二章'),
+                    java.toNumChapter('第０三章'),
+                    java.toNumChapter('第两百零三章'),
+                    java.toNumChapter('番外篇')
+                ].join('|')
+            """.trimIndent(),
+        )
+        assertTrue("Chapter number helper failed: $result", result is EngineResult.Success)
+        assertEquals("第12章|第3章|第203章|番外篇", (result as EngineResult.Success).value)
+        runtime.clearSourceState(source.id)
+    }
+
 }
 
 class RhinoSourceLoginLifecycleTest {

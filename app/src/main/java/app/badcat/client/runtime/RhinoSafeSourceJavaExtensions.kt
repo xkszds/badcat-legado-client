@@ -76,6 +76,74 @@ class RhinoSafeSourceJavaExtensions(
     /** BaseSource-compatible source key alias. */
     fun getKey(): String = sourceKey
 
+    /** Pinned Legado chapter-number normalization. */
+    fun toNumChapter(value: String?): String? {
+        value ?: return null
+        val match = Regex("(第)(.+?)(章)").find(value) ?: return value
+        return match.groupValues[1] + legadoStringToInt(match.groupValues[2]) + match.groupValues[3]
+    }
+
+    private fun legadoStringToInt(value: String): Int {
+        val normalized = value.map { ch ->
+            when {
+                ch.code == 0x3000 -> ' '
+                ch.code in 0xFF01..0xFF5E -> (ch.code - 65248).toChar()
+                else -> ch
+            }
+        }.joinToString("").replace(Regex("\\s+"), "")
+        return normalized.toIntOrNull() ?: legadoChineseNumToInt(normalized)
+    }
+
+    private fun legadoChineseNumToInt(value: String): Int {
+        val map = mapOf(
+            '零' to 0, '一' to 1, '二' to 2, '三' to 3, '四' to 4,
+            '五' to 5, '六' to 6, '七' to 7, '八' to 8, '九' to 9,
+            '十' to 10, '〇' to 0, '壹' to 1, '贰' to 2, '叁' to 3,
+            '肆' to 4, '伍' to 5, '陆' to 6, '柒' to 7, '捌' to 8,
+            '玖' to 9, '拾' to 10, '两' to 2, '百' to 100, '佰' to 100,
+            '千' to 1000, '仟' to 1000, '万' to 10000, '亿' to 100000000,
+        )
+        var result = 0
+        var current = 0
+        var billion = 0
+        val chars = value.toCharArray()
+        if (chars.size > 1 && value.matches(Regex("^[〇零一二三四五六七八九壹贰叁肆伍陆柒捌玖]$"))) {
+            return chars.map { map[it] ?: return -1 }.joinToString("").toIntOrNull() ?: -1
+        }
+        return runCatching {
+            for (index in chars.indices) {
+                val number = map[chars[index]] ?: error("Unsupported Chinese numeral")
+                when {
+                    number == 100000000 -> {
+                        result += current
+                        result *= number
+                        billion = billion * 100000000 + result
+                        result = 0
+                        current = 0
+                    }
+                    number == 10000 -> {
+                        result += current
+                        result *= number
+                        current = 0
+                    }
+                    number >= 10 -> {
+                        if (current == 0) current = 1
+                        result += number * current
+                        current = 0
+                    }
+                    else -> {
+                        current = if (
+                            index >= 2 && index == chars.lastIndex &&
+                            (map[chars[index - 1]] ?: 0) > 10
+                        ) number * (map[chars[index - 1]] ?: 0) / 10
+                        else current * 10 + number
+                    }
+                }
+            }
+            result + current + billion
+        }.getOrDefault(-1)
+    }
+
     fun singleFlight(name: String, action: Function) = singleFlight(name, action, 15_000L)
     fun singleFlight(name: String, action: Function, timeoutMs: Long) {
         val key = sourceConcurrencyKey(name)

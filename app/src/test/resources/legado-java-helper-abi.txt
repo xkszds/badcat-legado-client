@@ -235,3 +235,4 @@ app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#singleFlight(java.lang.S
 app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#lock(java.lang.String,org.htmlunit.corejs.javascript.Function):void
 app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#lock(java.lang.String,org.htmlunit.corejs.javascript.Function,long):void
 app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#tick(java.lang.String):int
+app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#toNumChapter(java.lang.String):java.lang.String
