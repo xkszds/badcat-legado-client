@@ -10,7 +10,7 @@ Added a dedicated `sourceConnectRequest`/`httpConnectRequest` callback for `java
 
 ## 1154 — Evaluate BaseSource headers before AnalyzeUrl URL scripts (2026-12-15)
 
-Pinned AnalyzeUrl initializes BaseSource headers before URL initialization and URL-option JavaScript. Moved `evaluateSourceHeaders()` ahead of `@js`/`{{...}}` URL expansion and URL-option `js` evaluation in `SourceHttpGateway.execute()`. Added an event-order regression asserting `source-header` precedes `url-option`. Source commit `8ec9a96f`; test commit `cbac4214`. Not compiled or run; no CI triggered. Direct `java.get/head/post` and `connect(url)` still share a callback and require request-origin separation; `java.ajax` remains fail-closed.
+Pinned AnalyzeUrl initializes BaseSource headers before URL initialization and URL-option JavaScript. Moved `evaluateSourceHeaders()` ahead of `@js`/`{{...}}` URL expansion and URL-option `js` evaluation in `SourceHttpGateway.execute()`. Added an event-order regression asserting `source-header` precedes `url-option`. Source commit `8ec9a96f`; initial test commit `cbac4214`, strengthened event-order fixture commit `858cdedc` (asserts source-header → URL template → URL-option JS). Not compiled or run; no separate CI triggered for the `[skip ci]` correction. Direct `java.get/head/post` and `connect(url)` still share a callback and require request-origin separation; `java.ajax` remains fail-closed.
 
 ## 1153 — Partially correct BaseSource dynamic-header default bindings (2026-12-15)
 
