@@ -1,5 +1,12 @@
 # 第三类 Legado Runtime 总索引
 
+## 1182 — Match Android File.name for ArchiveTemp MD5 identity and wire cleanup scopes
+
+- Pinned JsExtensions.unArchiveFile computes MD5 from zipFile.name. On Android/Linux, File.name splits only on '/'; backslashes remain part of the filename. Replaced manual slash/backslash stripping with File(path).name and added a regression.
+- Wired withArchiveInput/ArchiveHandle.use into SourceScriptArchiveSupport.forEachEntry. The archive handle is closed before the input stream; nested use preserves the primary exception and records free/close failures as suppressed.
+- Updated the 1179 implementation note: production non-truncating archive writes use a write-only FileChannel positioned at zero, not RandomAccessFile, matching ParcelFileDescriptor.MODE_WRITE_ONLY access semantics.
+- Source/tests only; no Gradle compile/test/CI/APK run.
+- Remaining: exact v1.1.6 AAR native ABI payload/packaging; ZIP/RAR/7z directory/symlink/encryption/corrupt-input/error parity; final cache/ABI/Runtime review.
 ## 1181 — Match ArchivePathUtils directory-entry preparation
 
 - Pinned prepareArchiveEntryFile does not reject an existing regular file when the archive entry is marked as a directory; it only throws FileNotFoundException when mkdirs fails and the path is still not a directory. Parent-directory creation for regular entries has the same mkdirs/isDirectory condition.
@@ -16,7 +23,7 @@
 ## 1179 — Match upstream archive write-only non-truncation
 
 - Pinned LibArchiveUtils opens each prepared entry with ParcelFileDescriptor.MODE_WRITE_ONLY, without MODE_TRUNCATE. Existing files therefore start writing at offset zero but retain any old trailing bytes if the new entry is shorter.
-- Added writeArchiveEntryWithoutTruncating using RandomAccessFile seek(0); the in-memory test store preserves the old tail as well. Production archive extraction uses this specialized writer; ordinary download/file writes remain truncating.
+- Added writeArchiveEntryWithoutTruncating using a write-only FileChannel positioned at zero; the in-memory test store preserves the old tail as well. Production archive extraction uses this specialized writer; ordinary download/file writes remain truncating.
 - Added regression: overwrite existing 'abcdef' with 'xy' and retain 'xycdef'. Source/tests only; no Gradle compile/test/CI/APK run.
 - Remaining: exact v1.1.6 AAR native ABI payload/packaging; ZIP/RAR/7z directory/symlink/encryption/corrupt-input/error parity; final cache/ABI/Runtime review.
 ## 1178 — Match libarchive InputStream callback and archive path revalidation
