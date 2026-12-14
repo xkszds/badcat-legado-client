@@ -22,11 +22,11 @@
 - 唯一开发分支：`main`。
 - main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取；不在长期清单里硬编码 SHA，避免清单提交后立刻过期。
 - 固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。不得静默升级。
-- 第三类最新登记：1193；登记范围 0601–1193。以 `03-LEGADO-RUNTIME-INDEX.md` 顶部记录为准。
+- 第三类最新登记：1194；登记范围 0601–1194。以 `03-LEGADO-RUNTIME-INDEX.md` 顶部记录为准。
 - Stage 1 Run #475（Actions ID `49231317445`，HEAD `6e76a035`）已完成，14 个步骤全部成功。此结果只证明 `6e76a035`，不覆盖 1144–1159 的新增代码。现有 workflow 还执行 Room KSP/schema export 与 Android Room instrumentation，超出用户定义的第一层范围；不得把它误当作“仅第一层”入口启动。
 - 1105–1113 的历史修复与审计仍以总清单及第三类索引为准；Run #456 是旧 HEAD 的历史失败报告，不代表当前 HEAD 测试结论。
 - 早期 Run #345 暴露的 `LegadoRuleExpressionDispatcher.kt` 重复 helper/分支边界编译问题已由 7aa3201、3fd67f2 修正；Stage 1 #475 在 `6e76a035` 基线完成全部步骤，包含当前 App 单测编译与执行。
-- 第一阶段正式验收已通过；第二阶段 1142 的修订由 Stage 1 #475 在基线 `6e76a035` 全绿验证。第三阶段当前登记至 1193；第三阶段新增代码与回归源码尚未获得修复后 CI 验证。
+- 第一阶段正式验收已通过；第二阶段 1142 的修订由 Stage 1 #475 在基线 `6e76a035` 全绿验证。第三阶段当前登记至 1194；第三阶段新增代码与回归源码尚未获得修复后 CI 验证。
 - 迁移边界：当前实际执行的旧数据迁移仅覆盖 `legado-book-sources.json`（AtomicFile）；Badcat 收藏/文件夹/阅读进度/书签/阅读历史仍未迁移。原版应用的 `/data/data/com.hhm.verticalsearch/` 与 `hhmss.db` 不属于本项目迁移输入，继续只读保护，不直接访问或改写。
 
 ## 六阶段开发顺序（不可跳序）
@@ -264,6 +264,6 @@
 
 ## 唯一下一步
 
-核实 libarchive v1.1.6 官方 release AAR 内真实 jni/<abi>/libarchive-jni.so 清单及 app 合并打包 ABI。目前已确认官方 release asset 大小/SHA-256、tag 源码 minSdk 21 / NDK 28.1.13356709 / 无 abiFilters，但这些元数据不能代替 AAR 实物检查；当前工具无法读取该非 UTF-8 AAR 二进制，不能把实际 jni payload 标为已核实。1193 已添加 RAR5/7z/加密归档与 input-close suppressed exception 的 Android instrumentation fixtures，仍待设备运行。继续完成 CacheManager/ACache TTL/onlyDisk/LRU/source-clear 和 SharedJsScope 双目录回归的静态复核，最后完成 ABI/Runtime 差异审查。
+核实 libarchive v1.1.6 官方 release AAR 内真实 jni/<abi>/libarchive-jni.so 清单及 app 合并打包 ABI。目前已确认官方 release asset 大小/SHA-256、tag 源码 minSdk 21 / NDK 28.1.13356709 / 无 abiFilters，但这些元数据不能代替 AAR 实物检查；当前工具无法读取该非 UTF-8 AAR 二进制，不能把实际 jni payload 标为已核实。1193 已添加 RAR5/7z/加密归档与 input-close suppressed exception 的 Android instrumentation fixtures，仍待设备运行；1194 补齐同目录 ACache 跨实例锁。继续完成 CacheManager/ACache TTL/onlyDisk/LRU/source-clear 和 SharedJsScope 双目录回归的静态复核，最后完成 ABI/Runtime 差异审查。
 
-1176–1193 已对齐归档路径/权限/目录/流释放/文件名/ZIP 遍历/hex 解码，修正 ACache/CacheManager 存储语义，补齐 BaseSource 上下文、evalJS ScriptBindings、androidId 与 getFile，修正冻结 helper ABI，并新增 RAR5/7z/加密归档 Android instrumentation fixtures；相关回归源码已提交，尚未编译/运行。第三阶段未完成。完成全部差异和最终静态复核后，才使用用户已授权的一次第一层验证。现有 workflow 额外执行 Room KSP/schema export 与 Android Room instrumentation，不得擅自修改 workflow、提前触发 CI、构建 APK 或进入第二层八大类验收。PoC-3 nested java.ajax 继续保持独立门槛。
+1176–1194 已对齐归档路径/权限/目录/流释放/文件名/ZIP 遍历/hex 解码，修正 ACache/CacheManager 存储语义，补齐 BaseSource 上下文、evalJS ScriptBindings、androidId 与 getFile，修正冻结 helper ABI，并新增 RAR5/7z/加密归档 Android instrumentation fixtures；相关回归源码已提交，尚未编译/运行。第三阶段未完成。完成全部差异和最终静态复核后，才使用用户已授权的一次第一层验证。现有 workflow 额外执行 Room KSP/schema export 与 Android Room instrumentation，不得擅自修改 workflow、提前触发 CI、构建 APK 或进入第二层八大类验收。PoC-3 nested java.ajax 继续保持独立门槛。
