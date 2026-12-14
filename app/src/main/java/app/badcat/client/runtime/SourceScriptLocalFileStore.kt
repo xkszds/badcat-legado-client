@@ -40,6 +40,7 @@ interface SourceScriptLocalFileStore {
     fun openInputStream(path: String): InputStream?
     fun writeFile(path: String, bytes: ByteArray)
     fun writeFile(path: String, writer: (OutputStream) -> Unit)
+    fun writeArchiveEntry(path: String, writer: (OutputStream) -> Unit)
     fun createDirectory(path: String)
     fun deleteFile(path: String): Boolean
     fun listFiles(path: String): List<String>?
@@ -84,6 +85,11 @@ class InMemorySourceScriptLocalFileStore(
         val output = ByteArrayOutputStream()
         writer(output)
         writeFile(path, output.toByteArray())
+    }
+
+    @Synchronized
+    override fun writeArchiveEntry(path: String, writer: (OutputStream) -> Unit) {
+        writeFile(path, writer)
     }
 
     override fun writeFile(path: String, bytes: ByteArray) {
@@ -202,6 +208,18 @@ class FileSourceScriptLocalFileStore(context: Context) : SourceScriptLocalFileSt
         val file = resolve(path)
         file.parentFile?.let { parent ->
             if (!parent.exists() && !parent.mkdirs()) error("Unable to create parent directory")
+        }
+        file.outputStream().use(writer)
+    }
+
+    override fun writeArchiveEntry(path: String, writer: (OutputStream) -> Unit) {
+        val file = resolve(path)
+        file.parentFile?.let { parent ->
+            if (!parent.exists() && !parent.mkdirs()) error("Unable to create parent directory")
+        }
+        if (!file.exists() && file.createNewFile()) {
+            file.setReadable(true)
+            file.setExecutable(true)
         }
         file.outputStream().use(writer)
     }
