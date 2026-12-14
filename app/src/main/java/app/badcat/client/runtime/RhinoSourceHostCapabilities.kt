@@ -60,6 +60,9 @@ interface RhinoSourceHostCapabilities {
     fun getVerificationCode(imageUrl: String): String =
         throw UnsupportedOperationException("Verification-code UI host is not connected")
 
+    fun downloadFile(content: String, url: String): String =
+        throw UnsupportedOperationException("AnalyzeUrl type resolution for hex download is not connected")
+
     fun queryBase64TTF(data: String?): Any? =
         throw UnsupportedOperationException("TTF parser host is not connected")
 
