@@ -3080,6 +3080,33 @@ class BadcatSourceHttpGatewayFactoryAjaxTest {
     }
 
     @Test
+    fun downloadFileUsesUpstreamExtFallbackWhenUrlHasNoLegalSuffix() = runBlocking {
+        val source = BookSource(
+            id = "https://download-suffix.example/",
+            name = "Download suffix fallback",
+            baseUrl = "https://download-suffix.example/",
+        )
+        val runtime = RhinoSourceScriptRuntime(
+            sourceLocalFileStore = InMemorySourceScriptLocalFileStore(),
+            sourceConnectRequest = { _, _, url ->
+                SourceHttpResponse(
+                    statusCode = 200,
+                    finalUrl = url,
+                    body = "payload",
+                    bodyBytes = "payload".toByteArray(Charsets.UTF_8),
+                )
+            },
+        )
+        val result = runtime.evaluate(
+            source,
+            "var path = java.downloadFile('https://files.example/no-extension'); " +
+                "path.substring(path.lastIndexOf('.') + 1)",
+        )
+        assertTrue("downloadFile suffix fallback failed: $result", result is EngineResult.Success)
+        assertEquals("ext", (result as EngineResult.Success).value)
+    }
+
+    @Test
     fun sourceZipHelpersExtractNamedEntryFromHexInput() = runBlocking {
         val bytes = ByteArrayOutputStream().use { output ->
             ZipOutputStream(output).use { zip ->
