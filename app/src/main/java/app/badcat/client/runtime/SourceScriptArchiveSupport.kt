@@ -138,8 +138,7 @@ class SourceScriptArchiveSupport(
 
 
     private fun decodeEntryName(bytes: ByteArray): String {
-        val charset = CharsetDetector().setText(bytes).detect()?.name
-            ?: StandardCharsets.UTF_8.name()
+        val charset = CharsetDetector().setText(bytes).detectAll().first().name
         return String(bytes, Charset.forName(charset))
     }
 
