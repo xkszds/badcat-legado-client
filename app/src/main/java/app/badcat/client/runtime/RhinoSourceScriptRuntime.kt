@@ -1012,7 +1012,8 @@ class RhinoSourceScriptRuntime(
      * recreate or mutate its global scope while that scope is being cleared.
      */
     private suspend fun loadRemoteSourceJsLib(source: BookSource, url: String): String {
-                sourceFileCacheStore.get(source.id, cacheKey)?.let { return it }
+        val cacheKey = remoteJsLibCacheKey(url)
+        sourceFileCacheStore.get(REMOTE_JS_LIB_CACHE_NAMESPACE, cacheKey)?.let { return it }
         val response = sourceGet(source, source.baseUrl, url, emptyMap())
         if (response.statusCode !in 200..299 || !response.bodyPresent) {
             throw IllegalStateException("Failed to download source jsLib: HTTP ${response.statusCode} for $url")
@@ -1057,7 +1058,8 @@ class RhinoSourceScriptRuntime(
             ScriptBindings.removeSharedGlobalStates(GLOBAL_KEY_PREFIX + sourceId)
             javaExtensions.remove(sourceId)
             sourceExtensions.remove(sourceId)
-            cacheExtensions.remove(sourceId)?.clear()
+            // Legado CacheManager/ACache entries are app-global, not source-owned.
+            cacheExtensions.remove(sourceId)
             sourceKeyValueStore.clearSource(sourceId)
             sourceFileCacheStore.clearSource(sourceId)
             sourceLoginSessionStore.clearSource(sourceId)
