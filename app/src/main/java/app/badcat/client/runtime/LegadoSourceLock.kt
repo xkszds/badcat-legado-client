@@ -31,7 +31,7 @@ internal object LegadoSourceLock {
             if (flight.lock.isHeldByCurrentThread) return@withEntry
             val entryEpoch = flight.epoch
             if (!flight.lock.tryLock(waitMs, TimeUnit.MILLISECONDS)) {
-                throw IllegalStateException("singleFlight 等待超时: $key ( + waitMs + ms)")
+                throw IllegalStateException("singleFlight 等待超时: $key (" + waitMs + "ms)")
             }
             try {
                 if (flight.epoch != entryEpoch) return@withEntry
@@ -47,7 +47,7 @@ internal object LegadoSourceLock {
         validateWait(waitMs)
         withEntry(locks, key, ::LockEntry) { entry ->
             if (!entry.lock.tryLock(waitMs, TimeUnit.MILLISECONDS)) {
-                throw IllegalStateException("lock 等待超时: $key ( + waitMs + ms)")
+                throw IllegalStateException("lock 等待超时: $key (" + waitMs + "ms)")
             }
             try {
                 action()
