@@ -23,7 +23,8 @@ object SourceRequestFactory {
         source = source,
         url = url,
         method = method,
-        headers = headers,
+        headers = if (headerMapOverride) emptyMap() else headers,
+        headerMap = if (headerMapOverride) headers else emptyMap(),
         body = body,
         headerMapOverride = headerMapOverride,
         sourceHeaders = sourceHeaders,
@@ -35,6 +36,8 @@ object SourceRequestFactory {
         resolved: LegadoResolvedUrl,
         useWebView: Boolean = true,
         sourceHeaders: Map<String, String>? = null,
+        headerMapOverride: Boolean = false,
+        headerMap: Map<String, String> = emptyMap(),
     ): EngineResult<SourceHttpRequest> = createRequest(
         source = source,
         // The resolver keeps a URI-safe encoded URL plus the same absolute URL
@@ -43,6 +46,7 @@ object SourceRequestFactory {
         url = resolved.urlForScript ?: resolved.url,
         method = resolved.method,
         headers = resolved.headers,
+        headerMap = headerMap,
         body = resolved.body,
         timeoutMillis = resolved.timeoutMillis,
         followRedirects = resolved.followRedirects,
@@ -53,6 +57,7 @@ object SourceRequestFactory {
         type = resolved.type,
         dnsIp = resolved.dnsIp,
         webView = resolved.webView && useWebView,
+        headerMapOverride = headerMapOverride,
         loginHeaderCheckUrl = resolved.loginHeaderCheckUrl ?: resolved.url,
         baseUrlForLoginCheck = resolved.loginHeaderBaseUrl,
         sourceHeaders = sourceHeaders,
@@ -63,6 +68,7 @@ object SourceRequestFactory {
         url: String,
         method: String,
         headers: Map<String, String>,
+        headerMap: Map<String, String> = emptyMap(),
         body: String?,
         timeoutMillis: Long? = null,
         followRedirects: Boolean? = null,
@@ -144,7 +150,7 @@ object SourceRequestFactory {
         // BaseSource.getHeaderMap() entirely. In that branch, only the supplied
         // map is eligible for the exact lowercase "proxy" extraction.
         val selectedHeaders = if (headerMapOverride) {
-            LinkedHashMap(headers)
+            LinkedHashMap(headerMap)
         } else {
             LinkedHashMap(sourceHeaders ?: parseHeaders(source.header))
         }
@@ -179,16 +185,14 @@ object SourceRequestFactory {
         // AnalyzeUrl applies URL-option headers. An exact "User-Agent" option key
         // therefore replaces the default, while a differently-cased key coexists.
         val baseHeaders = LinkedHashMap(selectedHeaders)
-        val urlOptionHeaders = if (headerMapOverride) emptyMap() else LinkedHashMap(headers)
+        val urlOptionHeaders = LinkedHashMap(headers)
         val injectDefaultUserAgentBeforeHeaders =
             !headerMapOverride &&
                 selectedHeaders.keys.none { it.equals("User-Agent", ignoreCase = true) } &&
                 "User-Agent" !in headers
         val merged = LinkedHashMap<String, String>()
         merged.putAll(selectedHeaders)
-        if (!headerMapOverride) {
-            headers.forEach { (name, value) -> merged[name] = value }
-        }
+        headers.forEach { (name, value) -> merged[name] = value }
         val invalidHeader = merged.entries.firstOrNull { (name, value) -> !isValidHeader(name, value) }
         if (invalidHeader != null) {
             val message = "Request headers contain an invalid name or control character"
