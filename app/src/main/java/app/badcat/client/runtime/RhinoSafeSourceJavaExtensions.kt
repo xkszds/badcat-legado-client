@@ -41,6 +41,7 @@ import org.htmlunit.corejs.javascript.Context
 import org.htmlunit.corejs.javascript.Function
 import org.htmlunit.corejs.javascript.Undefined
 import org.htmlunit.corejs.javascript.ScriptableObject
+import org.htmlunit.corejs.javascript.Wrapper
 
 private fun isHutoolBlankHexCharacter(character: Char): Boolean =
     Character.isWhitespace(character) ||
@@ -140,7 +141,8 @@ class RhinoSafeSourceJavaExtensions(
     fun cacheContent(chapter: Any?, content: String): Boolean {
         sourceContextProvider()?.getBatchContext()
             ?: throw IllegalStateException("java.cacheContent can only be called from batch content rules")
-        return hostCapabilities.cacheContent(chapter, content)
+        val identifier = if (chapter is Wrapper) chapter.unwrap() else chapter
+        return hostCapabilities.cacheContent(identifier, content)
     }
 
     fun refreshBookInfo() = hostCapabilities.refreshBookInfo()
@@ -252,10 +254,18 @@ class RhinoSafeSourceJavaExtensions(
         filter: Boolean,
     ): String = hostCapabilities.replaceFont(text, errorQueryTTF, correctQueryTTF, filter)
 
-    fun toast(message: Any?) = hostCapabilities.toast(message)
-    fun longToast(message: Any?) = hostCapabilities.longToast(message)
-    fun openUrl(url: String) = hostCapabilities.openUrl(url, null)
-    fun openUrl(url: String, mimeType: String?) = hostCapabilities.openUrl(url, mimeType)
+    fun toast(message: Any?) =
+        hostCapabilities.toast("${sourceContextProvider()?.getTag()}: ${message.toString()}")
+
+    fun longToast(message: Any?) =
+        hostCapabilities.longToast("${sourceContextProvider()?.getTag()}: ${message.toString()}")
+
+    fun openUrl(url: String) = openUrl(url, null)
+
+    fun openUrl(url: String, mimeType: String?) {
+        require(url.length < 64 * 1024) { "openUrl parameter url too long" }
+        hostCapabilities.openUrl(url, mimeType)
+    }
 
     fun showBrowser(url: String) = showBrowser(url, null, null, null)
     fun showBrowser(url: String, html: String?) = showBrowser(url, html, null, null)
@@ -806,7 +816,9 @@ class RhinoSafeSourceJavaExtensions(
     fun hexEncodeToString(value: String): String =
         value.toByteArray(Charsets.UTF_8).joinToString("") { byte -> "%02x".format(byte.toInt() and 0xff) }
 
-    fun logType(value: Any?): String = value?.javaClass?.name ?: "null"
+    fun logType(value: Any?) {
+        log(value?.javaClass?.name ?: "null")
+    }
 
     fun htmlFormat(value: String?): String = formatKeepImages(value.orEmpty(), null)
 
@@ -916,7 +928,11 @@ class RhinoSafeSourceJavaExtensions(
             ?.second.orEmpty()
     }
 
-    fun log(value: Any?): String = value?.toString().orEmpty()
+    fun log(value: Any?): Any? {
+        val tag = sourceContextProvider()?.getTag()
+        hostCapabilities.log("${tag}: ${value.toString()}")
+        return value
+    }
 
     fun md5Encode(value: String): String = digest("MD5", value)
 
