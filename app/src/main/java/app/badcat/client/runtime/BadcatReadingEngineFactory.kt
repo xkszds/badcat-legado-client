@@ -107,10 +107,11 @@ class BadcatReadingEngineFactory(
                     is EngineResult.Success -> result.value
                 }
             },
-            sourceConnectRequest = { source, baseUrl, url ->
+            sourceConnectRequestWithHeaders = { source, baseUrl, url, sourceHeaders ->
                 val request = when (val created = SourceRequestFactory.create(
                     source = source,
                     url = WebUrlResolver.resolve(baseUrl, url),
+                    sourceHeaders = sourceHeaders,
                 )) {
                     is EngineResult.Failure -> throw IllegalArgumentException(created.message)
                     is EngineResult.Success -> created.value
