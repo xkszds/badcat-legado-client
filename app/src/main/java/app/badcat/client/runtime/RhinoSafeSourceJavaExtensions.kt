@@ -293,10 +293,9 @@ class RhinoSafeSourceJavaExtensions(
     fun cacheFile(urlStr: String): String = cacheFile(urlStr, 0)
 
     fun cacheFile(urlStr: String, saveTime: Int): String {
-        require(urlStr.isNotBlank()) { "cacheFile URL must not be blank" }
         val cacheKey = md5Encode16(urlStr)
         val cachedPath = getLegadoGlobalCacheValue(store, cacheKey, System.currentTimeMillis())
-        if (!cachedPath.isNullOrBlank() && localFileStore.readFile(cachedPath) != null) {
+        if (!cachedPath.isNullOrBlank() && localFileStore.exists(cachedPath)) {
             return readTxtFile(cachedPath)
         }
         if (!cachedPath.isNullOrBlank()) deleteLegadoGlobalCacheValue(store, cacheKey)
