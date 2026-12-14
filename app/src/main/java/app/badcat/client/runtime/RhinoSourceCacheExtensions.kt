@@ -83,16 +83,9 @@ internal fun getLegadoGlobalCacheValue(
     }
     val raw = store.get(LEGADO_GLOBAL_CACHE_NAMESPACE, key) ?: return null
     val separator = raw.indexOf('\n')
-    if (separator < 0) {
-        store.remove(LEGADO_GLOBAL_CACHE_NAMESPACE, key)
-        return null
-    }
-    val expiresAt = raw.substring(0, separator).toLongOrNull()
-    if (expiresAt == null || (expiresAt != 0L && now >= expiresAt)) {
-        store.remove(LEGADO_GLOBAL_CACHE_NAMESPACE, key)
-        LegadoCacheMemoryStore.remove(key)
-        return null
-    }
+    if (separator < 0) return null
+    val expiresAt = raw.substring(0, separator).toLongOrNull() ?: return null
+    if (expiresAt != 0L && now >= expiresAt) return null
     val value = raw.substring(separator + 1)
     if (includeMemory && expiresAt == 0L) LegadoCacheMemoryStore.put(key, value)
     return value
