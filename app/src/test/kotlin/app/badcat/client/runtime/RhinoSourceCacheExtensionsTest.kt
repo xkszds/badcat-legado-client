@@ -1,5 +1,6 @@
 package app.badcat.client.runtime
 
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -43,6 +44,29 @@ class RhinoSourceCacheExtensionsTest {
 
     private fun fileStoreCleanup(key: String) {
         InMemorySourceScriptFileCacheStore.remove(LEGADO_GLOBAL_FILE_CACHE_NAMESPACE, key)
+    }
+
+    @Test
+    fun cacheManagerSupportsAnyValuesTypedMemoryAndBinaryAffectingAFileCache() {
+        val keyStore = InMemorySourceScriptKeyValueStore
+        val fileStore = InMemorySourceScriptFileCacheStore
+        val first = RhinoSourceCacheExtensions(keyStore, fileStore)
+        val second = RhinoSourceCacheExtensions(keyStore, fileStore)
+        val suffix = System.nanoTime().toString()
+        val binaryKey = "binary-$suffix"
+        val numericKey = "numeric-$suffix"
+        val memoryKey = "typed-memory-$suffix"
+        val bytes = byteArrayOf(0, 1, -1, 42)
+
+        first.put(binaryKey, bytes)
+        first.put(numericKey, 42)
+        first.putMemory(memoryKey, 7)
+
+        assertArrayEquals(bytes, second.getByteArray(binaryKey))
+        assertEquals("42", second.get(numericKey))
+        assertEquals(42, second.getInt(numericKey))
+        assertEquals(7, second.getInt(memoryKey))
+        assertEquals(7, second.getFromMemory(memoryKey))
     }
 
     @Test
