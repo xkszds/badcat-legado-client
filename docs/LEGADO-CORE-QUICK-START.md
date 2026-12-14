@@ -21,7 +21,7 @@
 - main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取；不在长期清单里硬编码 SHA，避免清单提交后立刻过期。
 - 固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。不得静默升级。
 - 第三类最新登记：1151；登记范围 0601–1151。
-- Stage 1 Run #475（Actions ID `49231317445`，HEAD `6e76a035`）已完成，14 个步骤全部成功。此结果只证明 `6e76a035`，不覆盖 1144–1147 的新增代码。现有 workflow 还执行 Room KSP/schema export 与 Android Room instrumentation，超出用户定义的第一层范围；不得把它误当作“仅第一层”入口启动。
+- Stage 1 Run #475（Actions ID `49231317445`，HEAD `6e76a035`）已完成，14 个步骤全部成功。此结果只证明 `6e76a035`，不覆盖 1144–1151 的新增代码。现有 workflow 还执行 Room KSP/schema export 与 Android Room instrumentation，超出用户定义的第一层范围；不得把它误当作“仅第一层”入口启动。
 - 1105–1113 的历史修复与审计仍以总清单及第三类索引为准；Run #456 是旧 HEAD 的历史失败报告，不代表当前 HEAD 测试结论。
 - 早期 Run #345 暴露的 `LegadoRuleExpressionDispatcher.kt` 重复 helper/分支边界编译问题已由 7aa3201、3fd67f2 修正；Stage 1 #475 在 `6e76a035` 基线完成全部步骤，包含当前 App 单测编译与执行。
 - 第一阶段正式验收已通过；第二阶段 1142 的修订由 Stage 1 #475 在基线 `6e76a035` 全绿验证。第三阶段当前登记至 1147；1144–1147 的 CookieStore、动态 header JS 与默认 BaseSource evalJS 绑定回归源码均未编译/运行。
@@ -44,6 +44,7 @@
 - **第三阶段 1146（登录 UI Runtime CookieStore 接线）：** 修正目录页和 Login UI v2 Activity 创建的 Rhino runtime 未注入 CookieStore 回调的问题；三处生产 Runtime 入口现都接入来源 CookieJar 的读取、删除、设置和替换。未接入 CookieStore 的 Runtime 默认删除操作改为明确失败，不再静默漏删。新增缺失删除宿主时 fail-closed 回归；尚未编译/运行。
 - **第三阶段 1147（BaseSource header JS 默认绑定）：** 对照固定上游 `BaseSource.configureScriptBindings()`，动态 header 脚本补齐 `result` 空 Map、`book=null`、`chapter=null`，并在 `baseUrl=source.getKey()` 的既有绑定上执行。新增 Rhino 回归验证默认绑定；未编译/运行。
 - **第三阶段 1150（BaseSource 登录头读取语义）：** `getLoginHeader()` 保留 null/原始字符串；`getLoginHeaderMap()` 缺失或解析失败返回 null，按上游 StringJsonDeserializer 转换 primitive、null、object/array 值。请求注入时将 null header 值转为字面 `null`，匹配 AnalyzeUrl 的 `toString()`；JVM ABI 改为 Map。回归源码未编译/运行。
+- **第三阶段 1151（CookieStore 删除缺少宿主）：** `RhinoSourceLoginExtensions` 直接构造时的默认删除回调也改为 fail-closed，避免删除登录头却静默留下 Cookie；新增直接构造回归，未编译/运行。
 - **第三阶段 1148（BaseSource header JS 结果归一化）：** 对齐固定上游 `JsSourceEngine.normalizeJsResult()`：Scriptable 统一通过 Rhino `NativeJSON.stringify`，支持数组、`toJSON` 和 getter 语义；不再用数值 `length` 错判对象/数组。保留取消上下文和安全深度/大小限制的 fallback。新增 `toJSON`、对象数值 length 和数组回归；未编译/运行。
 - **第一层最近验证：** Stage 1 #475（`49231317445`，HEAD `6e76a035`）14 步全部成功。1144–1151 代码和回归测试尚未运行，不能沿用 #475 作为验证证据；当前 Stage 1 workflow 含超出第一层定义的 Room 步骤，不启动。
 - **1136（空 XPath SourceRule 阶段保留 null）：** 固定上游 AnalyzeByXPath.getElements("") 返回 null；此前本地 getElement 与集合管线将其转为空节点列表，导致后续 JS 阶段错误执行。现 getElement 空 XPath 返回 null，集合管线保留 null 中间态并跳过后续 selector/JS（仍先执行后续阶段的 @put）；底层 XPath 节点查询与 getStringList 空列表语义不变。新增 getElement/collection 回归；本提交将触发第一层 Stage 1 CI，结果待定。

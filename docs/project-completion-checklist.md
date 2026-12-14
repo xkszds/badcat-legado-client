@@ -6,12 +6,12 @@
 
 - 第二阶段静态差异修订登记至 1142；Stage 1 #475（HEAD `6e76a035`）已将该基线第一层验证跑绿。此处不等同于第二层八大类完整验收。
 - 当前任务：按用户要求进入第三阶段 Rhino 扩展 API / BaseSource / JS 生命周期；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
-- 最新登记：1144–1148 依次补齐登录头 CookieStore 副作用、普通请求动态 header JS、登录 UI Runtime CookieStore 接线、BaseSource header JS 默认绑定及 Scriptable JSON 归一化；新增回归源码均尚未编译/运行。嵌套 java.ajax/java.get/connect 动态 header 仍 fail-closed。
+- 最新登记：1144–1151 补齐登录头 CookieStore 副作用、普通请求动态 header JS、登录 UI Runtime CookieStore 接线、BaseSource header JS 默认绑定与 Scriptable JSON 归一化、登录头原始 JSON/nullable getter 语义及缺失 CookieStore 宿主时的失败边界；新增回归源码均尚未编译/运行。嵌套 java.ajax/java.get/connect 动态 header 仍 fail-closed。
 - 安全影响：上游无上限行为可能被恶意/异常书源利用，触发灾难性正则回溯、CPU 长时间占用及大结果集内存耗尽；这是用户要求的上游兼容取舍，尚未做运行验证。
 - 1052 已修复 Regex 中间阶段无匹配仍继续下一段的问题；1051 修正 enabledCookieJar nullable 语义；1050 对齐 CSS HTML self-closing parser；1047–1049 修复 JS 原生 Map/List/JXNode 跨 JSONPath/XPath/CSS 的 payload 丢失。
-- CI 状态：Stage 1 #475（`49231317445`，HEAD `6e76a035`）14 步全部成功。它早于 1144–1148 的新增提交，不能作为这些改动的测试证据。
-- 授权边界：只限第一层验证；不改 workflow、不构建/分发 APK、不取消运行、不启动第二层八大类验收。#475 已验证 `6e76a035`；1144–1148 后续提交使用 `[skip ci]`，目前没有针对这些改动的新 CI 结果。原版 APK 与原版数据保持只读。
-- 下一步：审查 1144–1148 回归及 1145 普通 Gateway 与嵌套 Java HTTP 回调的 header 上下文差异；现有 Stage 1 workflow 含 Room KSP/schema export 和 Android Room instrumentation，超出用户定义的第一层范围。没有严格符合范围的入口时记为 BLOCKED，不触发或修改 workflow。
+- CI 状态：Stage 1 #475（`49231317445`，HEAD `6e76a035`）14 步全部成功。它早于 1144–1151 的新增提交，不能作为这些改动的测试证据。
+- 授权边界：只限第一层验证；不改 workflow、不构建/分发 APK、不取消运行、不启动第二层八大类验收。#475 已验证 `6e76a035`；1144–1151 后续提交使用 `[skip ci]`，目前没有针对这些改动的新 CI 结果。原版 APK 与原版数据保持只读。
+- 下一步：审查 1144–1151 回归及 1145 普通 Gateway 与嵌套 Java HTTP 回调的 header 上下文差异；现有 Stage 1 workflow 含 Room KSP/schema export 和 Android Room instrumentation，超出用户定义的第一层范围。没有严格符合范围的入口时记为 BLOCKED，不触发或修改 workflow。
 
 ## 1151 — Fail closed when direct BaseSource login extension lacks CookieStore removal (2026-12-14)
 
