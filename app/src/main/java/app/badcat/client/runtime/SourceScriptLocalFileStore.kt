@@ -103,7 +103,9 @@ class InMemorySourceScriptLocalFileStore(
         require(childPath.isNotBlank()) { "Archive entry path must not be blank" }
         val base = resolve(basePath).canonicalFile
         val target = File(base, childPath).canonicalFile
-        require(target.path == base.path || target.path.startsWith(base.path + File.separator)) { "压缩文件只能解压到指定路径" }
+        if (target.path != base.path && !target.path.startsWith(base.path + File.separator)) {
+            throw SecurityException("压缩文件只能解压到指定路径")
+        }
         return File.separator + target.relativeTo(root.canonicalFile).path
     }
 
@@ -111,8 +113,8 @@ class InMemorySourceScriptLocalFileStore(
         val raw = if (path.startsWith(File.separator)) File(root.absolutePath + path) else File(root, path)
         val target = raw.canonicalFile
         val safeDir = (root.parentFile ?: root).canonicalFile
-        require(target.path == safeDir.path || target.path.startsWith(safeDir.path + File.separator)) {
-            "非法路径"
+        if (target.path != safeDir.path && !target.path.startsWith(safeDir.path + File.separator)) {
+            throw SecurityException("非法路径")
         }
         return target
     }
@@ -202,7 +204,9 @@ class FileSourceScriptLocalFileStore(context: Context) : SourceScriptLocalFileSt
         require(childPath.isNotBlank()) { "Archive entry path must not be blank" }
         val base = resolve(basePath).canonicalFile
         val target = File(base, childPath).canonicalFile
-        require(target.path == base.path || target.path.startsWith(base.path + File.separator)) { "压缩文件只能解压到指定路径" }
+        if (target.path != base.path && !target.path.startsWith(base.path + File.separator)) {
+            throw SecurityException("压缩文件只能解压到指定路径")
+        }
         return File.separator + target.relativeTo(root.canonicalFile).path
     }
 
@@ -213,8 +217,8 @@ class FileSourceScriptLocalFileStore(context: Context) : SourceScriptLocalFileSt
             root.absolutePath + File.separator + path
         }
         val target = File(rawPath).canonicalFile
-        require(target.path == safeDir.path || target.path.startsWith(safeDir.path + File.separator)) {
-            "非法路径"
+        if (target.path != safeDir.path && !target.path.startsWith(safeDir.path + File.separator)) {
+            throw SecurityException("非法路径")
         }
         return target
     }
