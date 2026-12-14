@@ -5,6 +5,7 @@ import app.badcat.engine.EngineErrorCode
 import app.badcat.engine.EngineResult
 import app.badcat.engine.SourceScriptRuntime
 import app.badcat.engine.LegadoRuleExpressionDispatcher
+import app.badcat.engine.LegadoLoginUiV2
 import app.badcat.engine.LegadoEmbeddedScriptEvaluator
 import app.badcat.engine.LegadoSourceElement
 import app.badcat.engine.LegadoSourceElementList
@@ -16,6 +17,7 @@ import com.google.gson.JsonElement
 import com.google.gson.JsonNull
 import com.google.gson.JsonObject
 import com.google.gson.JsonPrimitive
+import com.google.gson.JsonParser
 import com.script.ScriptBindings
 import com.script.rhino.RhinoScriptEngine
 import org.htmlunit.corejs.javascript.Context
@@ -393,6 +395,93 @@ class RhinoSourceScriptRuntime(
                             }
                         }
 
+                        fun extractBaseSourceInlineJs(rule: String?): String? {
+                            val text = rule?.trim().orEmpty()
+                            if (text.isBlank()) return null
+                            val match = Regex(
+                                "<js>([\\s\\S]*?)</js>|@js:([\\s\\S]*)",
+                                RegexOption.IGNORE_CASE,
+                            ).matchEntire(text) ?: return null
+                            return (match.groupValues[1].ifEmpty { match.groupValues[2] }).trim()
+                        }
+
+                        fun getBaseSourceLoginJs(): String? {
+                            val raw = source.loginUrl?.trim()?.takeIf { it.isNotBlank() } ?: return null
+                            return extractBaseSourceInlineJs(raw) ?: raw
+                        }
+
+                        fun createBaseSourceLoginScope(includeLoginDefaults: Boolean): ScriptBindings =
+                            ScriptBindings().apply {
+                                chainTo(nestedSharedScope, sourceSharedGlobal)
+                                this["java"] = connectJavaBridge
+                                this["source"] = connectSourceBridge
+                                this["sourceApi"] = connectSourceBridge
+                                this["baseUrl"] = source.id
+                                this["cookie"] = connectCookieBridge
+                                this["cache"] = connectCacheBridge
+                                if (includeLoginDefaults) {
+                                    this["result"] = linkedMapOf<String, String>()
+                                    this["book"] = null
+                                    this["chapter"] = null
+                                }
+                            }
+
+                        fun evaluateLegacyLoginUiDefaults(): MutableMap<String, String?> {
+                            val loginUiRule = source.loginUi?.trim()?.takeIf { it.isNotBlank() }
+                                ?: return sortedMapOf()
+                            val loginUiJs = extractBaseSourceInlineJs(loginUiRule)
+                            val loginUiJson = if (loginUiJs != null) {
+                                val loginJs = getBaseSourceLoginJs().orEmpty()
+                                val script = listOf(loginJs, loginUiJs).filter { it.isNotBlank() }.joinToString("\\n")
+                                val childScope = createBaseSourceLoginScope(includeLoginDefaults = true)
+                                val rawValue = RhinoScriptEngine.evalNested(
+                                    RhinoRegexCompatibility.normalize(script),
+                                    childScope,
+                                )
+                                val unwrapped = RhinoScriptEngine.unwrapReturnValue(rawValue)
+                                if (unwrapped is Scriptable) {
+                                    val context = Context.getCurrentContext()
+                                        ?: error("Login UI default evaluation requires the active Rhino context")
+                                    RhinoScriptEngine.unwrapReturnValue(
+                                        NativeJSON.stringify(context, childScope, unwrapped, null, null),
+                                    ) as? String ?: ""
+                                } else {
+                                    unwrapped?.toString().orEmpty()
+                                }
+                            } else {
+                                loginUiRule
+                            }
+                            val rows = runCatching {
+                                JsonParser.parseString(loginUiJson).takeIf { it.isJsonArray }?.asJsonArray
+                            }.getOrNull() ?: return sortedMapOf()
+                            return sortedMapOf<String, String?>().apply {
+                                rows.forEach { row ->
+                                    if (!row.isJsonObject) return@forEach
+                                    val obj = row.asJsonObject
+                                    if (obj.get("type")?.let { !it.isJsonNull && it.asString == "button" } == true) {
+                                        return@forEach
+                                    }
+                                    val nameValue = obj.get("name") ?: return@forEach
+                                    val name = if (nameValue.isJsonPrimitive) nameValue.asString else nameValue.toString()
+                                    val defaultValue = obj.get("default")
+                                    this[name] = when {
+                                        defaultValue == null || defaultValue.isJsonNull -> ""
+                                        defaultValue.isJsonPrimitive -> defaultValue.asString
+                                        else -> defaultValue.toString()
+                                    }
+                                }
+                            }
+                        }
+
+                        fun runBaseSourceLogin() {
+                            val loginJs = getBaseSourceLoginJs()?.takeIf { it.isNotBlank() } ?: return
+                            val script = "$loginJs\\nif(typeof login=='function'){login.apply(this);}else{throw('Function login not implements!!!')}"
+                            RhinoScriptEngine.evalNested(
+                                RhinoRegexCompatibility.normalize(script),
+                                createBaseSourceLoginScope(includeLoginDefaults = false),
+                            )
+                        }
+
                         fun executeConnectAnalyzeUrl(
                             url: String,
                             headerMapOverride: Map<String, String>?,
@@ -673,6 +762,10 @@ class RhinoSourceScriptRuntime(
                             cookieReplacer = { sourceId, key, cookie ->
                                 sourceCookieReplacer(sourceId, key, cookie)
                             },
+                            loginUrl = source.loginUrl,
+                            loginUi = source.loginUi,
+                            loginInfoMapInitializer = { evaluateLegacyLoginUiDefaults() },
+                            loginRunner = { runBaseSourceLogin() },
                         )
                     }
                     connectSourceBridge = sourceBridge

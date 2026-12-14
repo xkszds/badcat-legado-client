@@ -1,5 +1,10 @@
 # 项目完成情况与剩余工作清单
 
+## 1161 — Restore BaseSource login-info vault, legacy defaults and source data helpers (2026-12-15)
+
+Aligned SharedPreferences login-info storage with pinned Android-ID AES/ECB/PKCS5Padding + Base64.NO_WRAP; legacy plaintext values migrate once. getLoginInfoMap reads saved data, derives legacy RowUi defaults from static or inline-JS loginUi, excludes button rows, persists non-empty defaults, returns empty for Login UI v2, and uses a per-source re-entry guard. Added getLoginJs/getLoginUiJs/isLoginUiV2/hasLoginForm/hasLogin/login, with login() evaluated in a fresh jsLib-linked scope on the active Rhino context. Added BaseSource put/get methods and sourceVariable_/v_ storage namespaces. Deterministic AES vector, default-map/re-entry, v2, namespace and Rhino lifecycle tests plus ABI inventory were added; none have been compiled or executed. evalLoginUiV2/evalLoginActionV2, refreshExplore/refreshJSLib/putConcurrent and broader JsExtensions callbacks remain open.
+
+
 ## 1160 — Restore BaseSource login-info and variable helper ABI parity (2026-12-15)
 
 Pinned BaseSource getLoginInfo() is nullable, putLoginInfo() returns Boolean and persists the original input, getLoginInfoMap() returns MutableMap with StringJsonDeserializer coercion, and setVariable()/putVariable() return Unit. The local bridge had returned empty text for absent login info, normalized and size-limited JSON, returned String from putLoginInfo/setVariable, and omitted putVariable. Updated implementation and frozen JVM ABI; added direct bridge and Rhino invocation regressions for nullable values, raw persistence, primitive/null/object/array coercion, Boolean/undefined returns, unbounded input, and null variable clearing. Legacy loginUi-derived defaults and AES-at-rest parity remain open. No Gradle/test/CI run.

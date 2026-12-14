@@ -6,6 +6,10 @@ java.connect(url) now uses the full SourceHttpGateway AnalyzeUrl path in both pr
 
 Run #486 (Actions ID 49374669312, HEAD 0d04c411) was an early pre-final check. Integration-contract tests, pinned Rhino dependency checks and Room KSP/schema export passed, then App Kotlin compilation failed on two errors in the first connect-header patch. Both were corrected; the full AnalyzeUrl connect path and further regressions were added afterward. Current main has no post-fix compile/test evidence. The user authorized a final CI after Stage 3 completion; it remains pending.
 
+## 最新登记（1161）
+
+1161 对齐 BaseSource login-info AES 存储、legacy loginUi 默认值与递归保护、Login UI v2 空 map、login() 生命周期及 source put/get 命名空间；新增 AES 固定向量和 Rhino 回归，尚未编译/运行。evalLoginUiV2/evalLoginActionV2、refreshExplore/refreshJSLib/putConcurrent 仍待补齐。
+
 ## 最新登记（1160）
 
 1160 对齐 BaseSource login-info / variable helper ABI：nullable getLoginInfo、Boolean/raw putLoginInfo、MutableMap/StringJsonDeserializer getLoginInfoMap、void setVariable/putVariable；更新 ABI 与 Rhino 回归源码。legacy loginUi 默认初始化与 AES at-rest 仍待补齐。尚未编译/运行。

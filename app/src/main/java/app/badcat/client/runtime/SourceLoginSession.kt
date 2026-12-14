@@ -1,11 +1,17 @@
 package app.badcat.client.runtime
 
 import android.content.Context
+import android.provider.Settings
+import com.google.gson.Gson
 import com.google.gson.JsonParser
 import app.badcat.engine.EngineResult
 import app.badcat.engine.SourceHttpRequest
 import app.badcat.engine.SourceHttpResponse
 import app.badcat.engine.SourceRequestClient
+import app.badcat.engine.LegadoLoginUiV2
+import java.util.Base64
+import javax.crypto.Cipher
+import javax.crypto.spec.SecretKeySpec
 
 /** Per-source persistent authentication state used by Legado's source.* helpers. */
 interface SourceLoginSessionStore {
@@ -30,22 +36,87 @@ object InMemorySourceLoginSessionStore : SourceLoginSessionStore {
     override fun clearSource(sourceId: String) { headers.remove(sourceId); infos.remove(sourceId) }
 }
 
-/** App-private storage. Values may contain authentication secrets and are never logged. */
+/**
+ * Pinned BaseSource uses AES(androidId[0..16]) with Hutool's default AES
+ * transformation and Android Base64.NO_WRAP. The cipher is intentionally
+ * compatible with that legacy format.
+ */
+internal class LegadoLoginInfoCipher(androidId: String) {
+    private val key = SecretKeySpec(
+        androidId.take(16).also { require(it.length == 16) { "Android ID must contain at least 16 characters" } }
+            .toByteArray(Charsets.UTF_8),
+        "AES",
+    )
+
+    fun encrypt(value: String): String {
+        val cipher = Cipher.getInstance("AES")
+        cipher.init(Cipher.ENCRYPT_MODE, key)
+        return Base64.getEncoder().encodeToString(cipher.doFinal(value.toByteArray(Charsets.UTF_8)))
+    }
+
+    fun decrypt(value: String): String {
+        val cipher = Cipher.getInstance("AES")
+        cipher.init(Cipher.DECRYPT_MODE, key)
+        return cipher.doFinal(Base64.getDecoder().decode(value)).toString(Charsets.UTF_8)
+    }
+}
+
+/** App-private storage. Login-info values use the pinned Android-ID AES format. */
 class SharedPreferencesSourceLoginSessionStore(context: Context) : SourceLoginSessionStore {
-    private val preferences = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    private val appContext = context.applicationContext
+    private val preferences = appContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    private val loginInfoCipher by lazy {
+        val androidId = Settings.System.getString(
+            appContext.contentResolver,
+            Settings.Secure.ANDROID_ID,
+        ) ?: "null"
+        LegadoLoginInfoCipher(androidId)
+    }
     private fun key(kind: String, sourceId: String) = "${kind}_${sourceId}"
+    private fun encryptedInfoKey(sourceId: String) = key("info_encrypted", sourceId)
+
     override fun getLoginHeader(sourceId: String) = preferences.getString(key("header", sourceId), null)
     override fun putLoginHeader(sourceId: String, headerJson: String) {
         preferences.edit().putString(key("header", sourceId), headerJson).apply()
     }
     override fun removeLoginHeader(sourceId: String) { preferences.edit().remove(key("header", sourceId)).apply() }
-    override fun getLoginInfo(sourceId: String) = preferences.getString(key("info", sourceId), null)
-    override fun putLoginInfo(sourceId: String, infoJson: String) {
-        preferences.edit().putString(key("info", sourceId), infoJson).apply()
+
+    override fun getLoginInfo(sourceId: String): String? {
+        val infoKey = key("info", sourceId)
+        val stored = preferences.getString(infoKey, null) ?: return null
+        if (preferences.getBoolean(encryptedInfoKey(sourceId), false)) {
+            return runCatching { loginInfoCipher.decrypt(stored) }.getOrNull()
+        }
+        // Older Badcat builds stored plaintext. Migrate it once without losing
+        // access if the device cannot provide a compatible Android-ID key.
+        val encrypted = runCatching { loginInfoCipher.encrypt(stored) }.getOrNull()
+        if (encrypted != null) {
+            preferences.edit()
+                .putString(infoKey, encrypted)
+                .putBoolean(encryptedInfoKey(sourceId), true)
+                .apply()
+        }
+        return stored
     }
-    override fun removeLoginInfo(sourceId: String) { preferences.edit().remove(key("info", sourceId)).apply() }
+
+    override fun putLoginInfo(sourceId: String, infoJson: String) {
+        val encrypted = loginInfoCipher.encrypt(infoJson)
+        preferences.edit()
+            .putString(key("info", sourceId), encrypted)
+            .putBoolean(encryptedInfoKey(sourceId), true)
+            .apply()
+    }
+
+    override fun removeLoginInfo(sourceId: String) {
+        preferences.edit().remove(key("info", sourceId)).remove(encryptedInfoKey(sourceId)).apply()
+    }
+
     override fun clearSource(sourceId: String) {
-        preferences.edit().remove(key("header", sourceId)).remove(key("info", sourceId)).apply()
+        preferences.edit()
+            .remove(key("header", sourceId))
+            .remove(key("info", sourceId))
+            .remove(encryptedInfoKey(sourceId))
+            .apply()
     }
     private companion object { const val PREFS = "badcat_legado_source_login_session" }
 }
@@ -62,21 +133,48 @@ class RhinoSourceLoginExtensions(
     private val cookieReplacer: (sourceId: String, key: String, cookie: String) -> Unit = { _, _, _ ->
         throw UnsupportedOperationException("CookieStore replacement is not connected")
     },
+    private val loginUrl: String? = null,
+    private val loginUi: String? = null,
+    private val loginInfoMapInitializer: (() -> MutableMap<String, String?>)? = null,
+    private val loginRunner: (() -> Unit)? = null,
 ) {
+    private val loginInfoMapInitializationLock = Any()
+    private var loginInfoMapInitializing = false
+
     /** Legado source key is the imported book-source URL, represented by this client's source id. */
     fun getKey(): String = sourceKey
 
     /** Per-source variable shared by all rules of this source; null clears it. */
-    fun getVariable(): String = sourceKeyValueStore.get(sourceId, SOURCE_VARIABLE_STORAGE_KEY).orEmpty()
+    fun getVariable(): String = sourceKeyValueStore.get(sourceId, "sourceVariable_${sourceKey}").orEmpty()
 
     fun setVariable(variable: String?) {
-        if (variable == null) {
-            sourceKeyValueStore.remove(sourceId, SOURCE_VARIABLE_STORAGE_KEY)
-        } else {
-            sourceKeyValueStore.put(sourceId, SOURCE_VARIABLE_STORAGE_KEY, variable)
-        }
+        val key = "sourceVariable_${sourceKey}"
+        if (variable == null) sourceKeyValueStore.remove(sourceId, key)
+        else sourceKeyValueStore.put(sourceId, key, variable)
     }
     fun putVariable(variable: String?) = setVariable(variable)
+
+    /** Arbitrary source data is stored in the same namespace as BaseSource CacheManager keys. */
+    fun put(key: String, value: String): String {
+        sourceKeyValueStore.put(sourceId, "v_${sourceKey}_${key}", value)
+        return value
+    }
+    fun get(key: String): String = sourceKeyValueStore.get(sourceId, "v_${sourceKey}_${key}").orEmpty()
+
+    fun getLoginJs(): String? = loginUrl?.trim()?.takeIf { it.isNotBlank() }?.let { extractInlineJs(it) ?: it }
+    fun getLoginUiJs(): String? = extractInlineJs(loginUi)
+    fun isLoginUiV2(): Boolean = LegadoLoginUiV2.isV2(loginUi)
+    fun hasLoginForm(): Boolean {
+        val form = loginUi?.trim().orEmpty()
+        return form.isNotEmpty() && form.filterNot { it.isWhitespace() } != "[]"
+    }
+    fun hasLogin(): Boolean = !loginUrl.isNullOrBlank() || hasLoginForm()
+
+    /** Execute the source's legacy login() function in its owning Rhino scope. */
+    fun login() {
+        if (getLoginJs().isNullOrBlank()) return
+        (loginRunner ?: throw UnsupportedOperationException("BaseSource login runtime is not connected")).invoke()
+    }
     fun getLoginHeader(): String? = store.getLoginHeader(sourceId)
     fun getLoginHeaderMap(): Map<String, String?>? = parseLoginHeaderMap(getLoginHeader())
     fun putLoginHeader(header: String) {
@@ -103,10 +201,30 @@ class RhinoSourceLoginExtensions(
         cookieRemover(sourceId, sourceKey)
     }
     fun getLoginInfo(): String? = store.getLoginInfo(sourceId)
-    fun getLoginInfoMap(): MutableMap<String, String?> =
-        runCatching { parseStringMap(getLoginInfo().orEmpty()) }.getOrDefault(sortedMapOf())
 
-    /** Pinned BaseSource stores the supplied text unchanged and returns a Boolean. */
+    fun getLoginInfoMap(): MutableMap<String, String?> {
+        store.getLoginInfo(sourceId)?.let { raw ->
+            runCatching { parseStringMap(raw) }.getOrNull()?.let { return it }
+        }
+        if (isLoginUiV2() || loginUi.isNullOrBlank()) return sortedMapOf()
+        val initializer = loginInfoMapInitializer ?: return sortedMapOf()
+        return synchronized(loginInfoMapInitializationLock) {
+            store.getLoginInfo(sourceId)?.let { raw ->
+                runCatching { parseStringMap(raw) }.getOrNull()?.let { return@synchronized it }
+            }
+            if (loginInfoMapInitializing) return@synchronized sortedMapOf()
+            loginInfoMapInitializing = true
+            try {
+                val defaults = initializer()
+                if (defaults.isNotEmpty()) putLoginInfo(Gson().toJson(defaults))
+                defaults
+            } finally {
+                loginInfoMapInitializing = false
+            }
+        }
+    }
+
+    /** Pinned BaseSource stores the supplied text unchanged; the persistent store encrypts it. */
     fun putLoginInfo(info: String): Boolean = runCatching {
         store.putLoginInfo(sourceId, info)
         true
@@ -134,9 +252,9 @@ class RhinoSourceLoginExtensions(
     }
 
     private fun parseStringMap(raw: String): MutableMap<String, String?> {
-        if (raw.isBlank()) return sortedMapOf()
+        require(raw.isNotBlank()) { "Login info JSON is blank" }
         val element = JsonParser.parseString(raw)
-        if (!element.isJsonObject) return sortedMapOf()
+        require(element.isJsonObject) { "Login info must be a JSON object" }
         return sortedMapOf<String, String?>().apply {
             element.asJsonObject.entrySet().forEach { (key, value) ->
                 this[key] = when {
@@ -148,13 +266,20 @@ class RhinoSourceLoginExtensions(
         }
     }
 
+    private fun extractInlineJs(rule: String?): String? {
+        val text = rule?.trim().orEmpty()
+        if (text.isBlank()) return null
+        val match = INLINE_JS.matchEntire(text) ?: return null
+        return (match.groupValues[1].ifEmpty { match.groupValues[2] }).trim()
+    }
+
     private fun validHeader(name: String, value: String): Boolean =
         name.isNotBlank() && name.length <= 256 &&
             name.all { it.isLetterOrDigit() || it in "!#$%&'*+-.^_`|~" } &&
             value.none { it == '\r' || it == '\n' || it.code < 0x20 && it != '\t' || it.code == 0x7f }
 
     private companion object {
-        const val SOURCE_VARIABLE_STORAGE_KEY = "__legado_source_variable__"
+        val INLINE_JS = Regex("<js>([\\s\\S]*?)</js>|@js:([\\s\\S]*)", RegexOption.IGNORE_CASE)
     }
 }
 

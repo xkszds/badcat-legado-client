@@ -6,6 +6,7 @@ import app.badcat.engine.SourceHttpResponse
 import app.badcat.engine.SourceRequestClient
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -325,5 +326,85 @@ class SourceLoginApiParityTest {
             }
         }
         assertEquals(false, RhinoSourceLoginExtensions("login-info-failure", failingStore).putLoginInfo("anything"))
+    }
+}
+
+
+class SourceLoginInfoLifecycleTest {
+    @Test
+    fun loginInfoCipherMatchesPinnedAndroidIdAesVector() {
+        val cipher = LegadoLoginInfoCipher("0123456789abcdef")
+        val plain = """{"user":"alice","pass":"secret"}"""
+        val encrypted = "m11stJ04RchKd9eMWkpDE6wARbPAy3qMz8uMdBi0Tdg3ciLgYakkxZHNnCfqFj7U"
+
+        assertEquals(encrypted, cipher.encrypt(plain))
+        assertEquals(plain, cipher.decrypt(encrypted))
+    }
+
+    @Test
+    fun legacyLoginInfoDefaultsPersistOnceAndNestedInitializationReturnsEmpty() {
+        val source = "legacy-login-ui-defaults"
+        val store = InMemorySourceLoginSessionStore
+        store.clearSource(source)
+        var calls = 0
+        lateinit var bridge: RhinoSourceLoginExtensions
+        bridge = RhinoSourceLoginExtensions(
+            sourceId = source,
+            store = store,
+            loginUi = "[]",
+            loginInfoMapInitializer = {
+                calls++
+                val nested = bridge.getLoginInfoMap()
+                sortedMapOf("username" to (nested["username"] ?: "alice"))
+            },
+        )
+
+        assertEquals("alice", bridge.getLoginInfoMap()["username"])
+        assertEquals("""{"username":"alice"}""", store.getLoginInfo(source))
+        assertEquals("alice", bridge.getLoginInfoMap()["username"])
+        assertEquals(1, calls)
+        store.clearSource(source)
+    }
+
+    @Test
+    fun loginUiV2DoesNotRunLegacyDefaultInitializer() {
+        val source = "login-ui-v2-defaults"
+        var called = false
+        val bridge = RhinoSourceLoginExtensions(
+            sourceId = source,
+            store = InMemorySourceLoginSessionStore,
+            loginUi = """{"version":2,"rows":[]}""",
+            loginInfoMapInitializer = {
+                called = true
+                sortedMapOf("username" to "legacy")
+            },
+        )
+
+        assertTrue(bridge.isLoginUiV2())
+        assertEquals(sortedMapOf<String, String?>(), bridge.getLoginInfoMap())
+        assertFalse(called)
+    }
+
+    @Test
+    fun variableAndArbitraryDataUsePinnedSourceKeyNamespaces() {
+        val source = "source-key-namespace"
+        val sourceKey = "https://source.example/"
+        val store = InMemorySourceScriptKeyValueStore
+        store.clearSource(source)
+        val bridge = RhinoSourceLoginExtensions(
+            sourceId = source,
+            store = InMemorySourceLoginSessionStore,
+            sourceKeyValueStore = store,
+            sourceKey = sourceKey,
+        )
+
+        bridge.putVariable("chapter-token")
+        assertEquals("chapter-token", store.get(source, "sourceVariable_$sourceKey"))
+        assertEquals("stored", bridge.put("token", "stored"))
+        assertEquals("stored", bridge.get("token"))
+        assertEquals("stored", store.get(source, "v_${sourceKey}_token"))
+        bridge.setVariable(null)
+        assertEquals(null, store.get(source, "sourceVariable_$sourceKey"))
+        store.clearSource(source)
     }
 }

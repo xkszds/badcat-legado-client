@@ -2839,3 +2839,57 @@ class BadcatSourceHttpGatewayFactoryAjaxTest {
     }
 
 }
+    
+    @Test
+    fun legacyLoginUiDefaultsUseNestedSourceScopeAndLoginLifecycle() = runBlocking {
+        val source = BookSource(
+            id = "https://legacy-login-ui.example/",
+            name = "Legacy login UI",
+            baseUrl = "https://legacy-login-ui.example/",
+            loginUrl = "<js>var loginDefault = 'alice'; function login(){ source.put('loginCalled', 'yes'); }</js>",
+            loginUi = "<js>var nested = source.getLoginInfoMap(); JSON.stringify([{type:'text',name:'username',default:nested.get('username') || loginDefault},{type:'button',name:'submit'}])</js>",
+        )
+        val sessions = InMemorySourceLoginSessionStore
+        val runtime = RhinoSourceScriptRuntime(sourceLoginSessionStore = sessions)
+        val result = runtime.evaluate(
+            source,
+            """
+                var info = source.getLoginInfoMap();
+                source.login();
+                [
+                    info.get('username'),
+                    info.containsKey('submit') === false,
+                    source.get('loginCalled'),
+                    source.getLoginJs().indexOf('function login') >= 0,
+                    source.getLoginUiJs().indexOf('JSON.stringify') >= 0,
+                    source.hasLogin(),
+                    source.hasLoginForm(),
+                    source.isLoginUiV2()
+                ].join('|')
+            """.trimIndent(),
+        )
+
+        assertTrue("Legacy login UI lifecycle failed: $result", result is EngineResult.Success)
+        assertEquals("alice|true|yes|true|true|true|true|false", (result as EngineResult.Success).value)
+        runtime.clearSourceState(source.id)
+    }
+
+    @Test
+    fun loginUiV2KeepsLegacyLoginInfoMapEmpty() = runBlocking {
+        val source = BookSource(
+            id = "https://login-ui-v2-map.example/",
+            name = "Login UI v2 map",
+            baseUrl = "https://login-ui-v2-map.example/",
+            loginUi = """{"version":2,"rows":[]}""",
+        )
+        val runtime = RhinoSourceScriptRuntime(sourceLoginSessionStore = InMemorySourceLoginSessionStore)
+        val result = runtime.evaluate(
+            source,
+            "String(source.isLoginUiV2()) + '|' + source.getLoginInfoMap().size()",
+        )
+
+        assertTrue("Login UI v2 map failed: $result", result is EngineResult.Success)
+        assertEquals("true|0", (result as EngineResult.Success).value)
+        runtime.clearSourceState(source.id)
+    }
+

@@ -208,3 +208,12 @@ app.badcat.engine.LegadoSourceElementList#toArray():java.lang.Object[]
 app.badcat.engine.LegadoSourceElementList#toArray(java.lang.Object[]):java.lang.Object[]
 app.badcat.engine.LegadoSourceElementList#toArray(java.util.function.IntFunction):java.lang.Object[]
 app.badcat.engine.LegadoSourceElementList#toString():java.lang.String
+
+app.badcat.client.runtime.RhinoSourceLoginExtensions#get(java.lang.String):java.lang.String
+app.badcat.client.runtime.RhinoSourceLoginExtensions#getLoginJs():java.lang.String
+app.badcat.client.runtime.RhinoSourceLoginExtensions#getLoginUiJs():java.lang.String
+app.badcat.client.runtime.RhinoSourceLoginExtensions#hasLogin():boolean
+app.badcat.client.runtime.RhinoSourceLoginExtensions#hasLoginForm():boolean
+app.badcat.client.runtime.RhinoSourceLoginExtensions#isLoginUiV2():boolean
+app.badcat.client.runtime.RhinoSourceLoginExtensions#login():void
+app.badcat.client.runtime.RhinoSourceLoginExtensions#put(java.lang.String,java.lang.String):java.lang.String

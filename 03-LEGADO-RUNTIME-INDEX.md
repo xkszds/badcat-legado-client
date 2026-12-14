@@ -1,5 +1,14 @@
 # 第三类 Legado Runtime 总索引
 
+## 1161 — Restore BaseSource login-info vault, legacy defaults and source data helpers
+
+- SharedPreferences login-info storage now matches pinned BaseSource Android-ID AES/ECB/PKCS5Padding + Base64.NO_WRAP behavior; old Badcat plaintext entries migrate once without losing readable values.
+- getLoginInfoMap now reads stored maps first, derives legacy RowUi defaults from static or inline-JS loginUi, excludes button rows, persists non-empty defaults, returns an empty map for Login UI v2, and prevents recursive initialization by source instance.
+- Added getLoginJs/getLoginUiJs/isLoginUiV2/hasLoginForm/hasLogin/login; login() executes the source login function in a fresh jsLib-linked scope on the active Rhino context. Added BaseSource put/get key-value methods and exact sourceVariable_/v_ namespaces.
+- Added deterministic AES vector, legacy-default/re-entry, v2-empty, namespace, and runtime login lifecycle regressions; expanded the frozen ABI.
+- These tests are authored only. No Gradle/test/CI. Remaining BaseSource gaps include evalLoginUiV2/evalLoginActionV2, refreshExplore/refreshJSLib/putConcurrent and broader JsExtensions lifecycle callbacks.
+
+
 ## 1160 — Restore BaseSource login-info and variable helper ABI parity
 
 - Pinned BaseSource signatures: getLoginInfo(): String?, putLoginInfo(String): Boolean, getLoginInfoMap(): MutableMap, setVariable(String?): Unit and putVariable(String?): Unit. Local code previously returned empty text for missing login info, normalized/size-limited input JSON, returned String values, and omitted putVariable.
