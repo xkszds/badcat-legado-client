@@ -48,12 +48,12 @@ class RhinoSourceCacheExtensions(
         val raw = fileStore.get(LEGADO_GLOBAL_FILE_CACHE_NAMESPACE, key) ?: return null
         if (!hasACacheDateInfo(raw)) return raw
         val separator = raw.indexOf(' ')
-        val savedAt = raw.substring(0, 13).toLongOrNull()
-        var saveTimeText = raw.substring(14, separator)
-        while (saveTimeText.startsWith("0")) {
-            saveTimeText = saveTimeText.substring(1)
+        var savedAtText = raw.substring(0, 13)
+        while (savedAtText.startsWith("0")) {
+            savedAtText = savedAtText.substring(1)
         }
-        val saveTime = saveTimeText.toLongOrNull()
+        val savedAt = savedAtText.toLongOrNull()
+        val saveTime = raw.substring(14, separator).toLongOrNull()
         if (savedAt != null && saveTime != null &&
             nowMillis() > savedAt + saveTime * 1_000L
         ) {
