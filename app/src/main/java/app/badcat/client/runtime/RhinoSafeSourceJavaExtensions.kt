@@ -131,6 +131,7 @@ class RhinoSafeSourceJavaExtensions(
     private val concurrentRateUpdater: (sourceKey: String, concurrentRate: String) -> Unit =
         { key, rate -> LegadoConcurrentRateLimiter.updateConcurrentRate(key, rate) },
     private val sourceContextProvider: () -> RhinoSourceLoginExtensions? = { null },
+    private val androidIdProvider: () -> String = { "null" },
 ) {
     private val archiveSupport by lazy { SourceScriptArchiveSupport(localFileStore) }
 
@@ -145,6 +146,7 @@ class RhinoSafeSourceJavaExtensions(
 
     /** Expose the same app-private FileDoc path resolution used by Legado's file helpers. */
     fun getFile(path: String): File = localFileStore.resolveFile(path)
+    fun androidId(): String = androidIdProvider()
 
     /** Pinned Legado chapter-number normalization. */
     fun toNumChapter(value: String?): String? {
