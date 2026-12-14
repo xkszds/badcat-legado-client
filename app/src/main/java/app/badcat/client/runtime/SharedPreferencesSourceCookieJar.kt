@@ -227,17 +227,29 @@ class SharedPreferencesSourceCookieJar @Suppress("UNUSED_PARAMETER") constructor
     }
 }
 
-/** Matches NetworkUtils.getSubDomain(): registrable domain, or the IP/host itself. */
+/** Matches NetworkUtils.getSubDomain(): registrable domain, IP/host, or base URL on lookup failure. */
 internal fun cookieStoreKeyForUrl(value: String): String =
-    value.toHttpUrlOrNull()?.let(::legadoCookieDomainKey) ?: value
+    value.toHttpUrlOrNull()?.let { legadoCookieDomainKey(it) } ?: value
 
-internal fun legadoCookieDomainKey(url: HttpUrl): String {
+internal fun legadoCookieDomainKey(
+    url: HttpUrl,
+    publicSuffixLookup: (String) -> String? = { PublicSuffixDatabase.get().getEffectiveTldPlusOne(it) },
+): String {
     val host = url.host
     val isIpv4 = host.matches(Regex("^(?:[0-9]{1,3}\\.){3}[0-9]{1,3}$"))
     if (':' in host || isIpv4) return host
+    // Pinned NetworkUtils.getSubDomain() falls back to getBaseUrl(), not host,
+    // when PublicSuffixDatabase cannot load or evaluate its suffix list.
+    val baseUrl = url.newBuilder()
+        .encodedPath("/")
+        .query(null)
+        .fragment(null)
+        .build()
+        .toString()
+        .removeSuffix("/")
     return runCatching {
-        PublicSuffixDatabase.get().getEffectiveTldPlusOne(host) ?: host
-    }.getOrDefault(host)
+        publicSuffixLookup(host) ?: host
+    }.getOrDefault(baseUrl)
 }
 
 internal fun List<Cookie>.toLegadoCookieMap(): LinkedHashMap<String, String> =

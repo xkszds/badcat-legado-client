@@ -46,7 +46,7 @@ class LegadoJavaAjaxRequestAdapter(
                     "java.ajax URL option js returned a blank URL",
                 )
             }
-            resolved = resolved.copy(url = transformed)
+            resolved = resolved.copy(url = transformed, urlForScript = transformed)
         }
         val request = when (val created = SourceRequestFactory.create(source, resolved)) {
             is EngineResult.Failure -> throw RhinoHostFailure(created.code, created.message, created.cause)

@@ -355,18 +355,26 @@ class RhinoSafeSourceJavaExtensions(
                 }.orEmpty()
             if (rawUrl.isBlank()) return@replace ""
             val absoluteUrl = runCatching {
-                if (redirectUrl != null) {
+                val resolvedUrl = if (redirectUrl != null) {
                     app.badcat.engine.WebUrlResolver.resolve(redirectUrl, rawUrl)
                 } else {
-                    val candidate = java.net.URI(rawUrl)
-                    require(candidate.scheme.equals("http", true) || candidate.scheme.equals("https", true)) {
-                        "Relative image URL requires a base URL"
-                    }
+                    rawUrl
+                }
+                val candidate = java.net.URI(resolvedUrl)
+                val isHttpImage = candidate.scheme.equals("http", true) ||
+                    candidate.scheme.equals("https", true)
+                val isRedirectedDataImage = redirectUrl != null &&
+                    candidate.scheme.equals("data", true) &&
+                    rawUrl.startsWith("data:image/", ignoreCase = true)
+                require(isHttpImage || isRedirectedDataImage) {
+                    "Image URL must use HTTP(S) or a redirected data:image URL"
+                }
+                if (isHttpImage) {
                     require(candidate.userInfo == null && !candidate.host.isNullOrBlank()) {
                         "Unsafe image URL"
                     }
-                    candidate.toASCIIString()
                 }
+                candidate.toASCIIString()
             }.getOrNull() ?: return@replace ""
             val token = "__BADCAT_IMAGE_${imageIndex++}__"
             images[token] = "<img src=\"${absoluteUrl.replace("&", "&amp;").replace("\"", "&quot;")}\">"

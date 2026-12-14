@@ -2,22 +2,20 @@ package app.badcat.client.runtime
 
 import app.badcat.engine.parseLegadoCookieHeader
 
+import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
+import okhttp3.internal.publicsuffix.PublicSuffixDatabase
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class SharedPreferencesSourceCookieJarTest {
 
     @Test
-    fun cookieBucketsUseRegistrableDomainAcrossSubdomains() {
-        assertEquals(
-            legadoCookieDomainKey("https://www.example.com/book".toHttpUrl()),
-            legadoCookieDomainKey("https://cdn.example.com/chapter".toHttpUrl()),
-        )
-        assertEquals(
-            "example.co.uk",
-            legadoCookieDomainKey("https://www.example.co.uk/book".toHttpUrl()),
-        )
+    fun cookieBucketsFollowPinnedPublicSuffixLookupAndFallback() {
+        val www = "https://www.example.com/book".toHttpUrl()
+        val cdn = "https://cdn.example.com/chapter".toHttpUrl()
+        assertEquals(pinnedCookieDomainKey(www), legadoCookieDomainKey(www))
+        assertEquals(pinnedCookieDomainKey(cdn), legadoCookieDomainKey(cdn))
     }
 
     @Test
@@ -80,12 +78,41 @@ class SharedPreferencesSourceCookieJarTest {
     }
 
     @Test
-    fun nonUrlCookieStoreKeysRemainUnmodifiedWhileHttpUrlsUseRegistrableDomains() {
+    fun nonUrlCookieStoreKeysRemainUnmodifiedWhileHttpUrlsUsePinnedDomainLookup() {
         assertEquals("tts:voice-1", cookieStoreKeyForUrl("tts:voice-1"))
+        val url = "https://www.example.co.uk/chapter".toHttpUrl()
+        assertEquals(pinnedCookieDomainKey(url), cookieStoreKeyForUrl(url.toString()))
+    }
+
+    @Test
+    fun cookieDomainKeyUsesPinnedBaseUrlFallbackWhenPublicSuffixLookupThrows() {
+        val url = "https://user:pass@www.example.co.uk:8443/chapter?x=1#part".toHttpUrl()
         assertEquals(
-            "example.co.uk",
-            cookieStoreKeyForUrl("https://www.example.co.uk/chapter"),
+            "https://user:pass@www.example.co.uk:8443",
+            legadoCookieDomainKey(url) { throw IllegalStateException("missing suffix resource") },
         )
+    }
+
+    @Test
+    fun cookieDomainKeyUsesHostWhenPublicSuffixLookupReturnsNull() {
+        val url = "https://www.example.co.uk/chapter".toHttpUrl()
+        assertEquals("www.example.co.uk", legadoCookieDomainKey(url) { null })
+    }
+
+    private fun pinnedCookieDomainKey(url: HttpUrl): String {
+        val host = url.host
+        val isIpv4 = host.matches(Regex("^(?:[0-9]{1,3}\\.){3}[0-9]{1,3}$"))
+        if (':' in host || isIpv4) return host
+        val baseUrl = url.newBuilder()
+            .encodedPath("/")
+            .query(null)
+            .fragment(null)
+            .build()
+            .toString()
+            .removeSuffix("/")
+        return runCatching {
+            PublicSuffixDatabase.get().getEffectiveTldPlusOne(host) ?: host
+        }.getOrDefault(baseUrl)
     }
 
 }

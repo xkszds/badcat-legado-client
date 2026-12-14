@@ -139,15 +139,3 @@ class LegadoSourceElement(
     )
     override fun toString(): String = elements().joinToString("") { it.outerHtml() }
 }
-
-/** Java-list-compatible collection with .size(), .get(), .toArray() and indexed access. */
-class LegadoSourceElementList(private val items: List<LegadoSourceElement>) :
-    java.util.AbstractList<LegadoSourceElement>() {
-    override val size: Int
-        get() = items.size
-
-    override fun get(index: Int): LegadoSourceElement = items[index]
-    fun first(): LegadoSourceElement? = items.firstOrNull()
-    fun last(): LegadoSourceElement? = items.lastOrNull()
-    fun getLength(): Int = size
-}

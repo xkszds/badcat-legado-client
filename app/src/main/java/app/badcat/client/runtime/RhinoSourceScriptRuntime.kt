@@ -406,6 +406,8 @@ class RhinoSourceScriptRuntime(
                         webViewUserAgent = webViewUserAgent,
                     )
                     javaExtensions[source.id] = javaBridge
+                    // Shared-scope helpers resolve free `java` names against this parent scope.
+                    nestedSharedScope["java"] = javaBridge
                     scope["java"] = javaBridge
                     scope["cookie"] = RhinoSourceCookieExtensions(
                         cookieReader = { url -> sourceCookieReader(source.id, url) },

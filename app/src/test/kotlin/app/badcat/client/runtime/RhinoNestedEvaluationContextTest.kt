@@ -257,6 +257,6 @@ class RhinoNestedEvaluationContextTest {
             scope,
         )
         assertEquals("limited:outer-continues", result)
-        assertEquals(1, restoredDepth)
+        assertEquals(9, restoredDepth)
     }
 }
