@@ -71,8 +71,8 @@ class RhinoSourceContextCompatibilityTest {
         assertEquals("source-variable", source.getVariable())
         source.put("custom", "source-value")
         assertEquals("source-value", source.get("custom"))
-        assertEquals(model.name, source.name)
-        assertEquals(model.baseUrl, source.baseUrl)
+        assertEquals(model.name, source.getTag())
+        assertEquals(model.baseUrl, source.getKey())
         assertEquals(model.baseUrl, source.getKey())
         assertEquals(model.concurrentRate, source.concurrentRate)
         assertEquals(model.enabledCookieJar, source.enabledCookieJar)
@@ -81,8 +81,9 @@ class RhinoSourceContextCompatibilityTest {
         assertEquals(model.loginUrl, source.loginUrl)
         assertEquals(model.loginUi, source.loginUi)
 
-        source.name = "Changed name"
-        source.baseUrl = "https://changed.example/"
+        model.name = "Changed name"
+        model.baseUrl = "https://changed.example/"
+        source.updateSourceModel(model)
         source.concurrentRate = "3/1000"
         source.enabledCookieJar = false
         source.header = "{\"X-Test\":\"after\"}"
@@ -92,6 +93,7 @@ class RhinoSourceContextCompatibilityTest {
 
         assertEquals("Changed name", model.name)
         assertEquals("https://changed.example/", model.baseUrl)
+        assertEquals("Changed name", source.getTag())
         assertEquals("https://changed.example/", source.getKey())
         assertEquals("https://changed.example/", java.getKey())
         java.putConcurrent("4/1000")
@@ -113,8 +115,8 @@ class RhinoSourceContextCompatibilityTest {
             header = "{\"X-Test\":\"replacement\"}",
         )
         source.updateSourceModel(replacement)
-        assertEquals("Replacement source", source.name)
-        assertEquals("https://replacement.example/", source.baseUrl)
+        assertEquals("Replacement source", source.getTag())
+        assertEquals("https://replacement.example/", source.getKey())
         assertEquals("{\"X-Test\":\"replacement\"}", source.header)
     }
 
