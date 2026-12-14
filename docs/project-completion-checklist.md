@@ -1,8 +1,18 @@
 # 项目完成情况与剩余工作清单
 
+## 1158 — Complete safe raw-response metadata and error-body text facade (2026-12-15)
+
+Pinned StrResponse.raw() exposes response/request metadata, while errorBody() returns a nullable ResponseBody. The previous Rhino wrapper only exposed raw code/message/request URL and omitted errorBody. SourceHttpResponse now retains final request method/headers and protocol from OkHttp; RhinoSourceRawResponse exposes URL, protocol, status, headers and success state; RhinoSourceRawRequest exposes URL, method and headers. Added a text-only RhinoSourceErrorBody with string/contentLength/contentType and froze the expanded JVM ABI. No raw bytes, streams, sockets or close APIs are exposed; this remains the reviewed safe subset, not an unrestricted OkHttp Response/ResponseBody object. Added a response regression covering 206 metadata and error-body text. Not compiled or run.
+
+## 1157 — Complete dynamic BaseSource headers and failure semantics for java.connect (2026-12-15)
+
+java.connect(url) now evaluates dynamic BaseSource header JS on the active Rhino thread in a fresh ScriptBindings linked only to source jsLib/crypto shared scope. It binds the host java/source/sourceApi/baseUrl/cookie/cache objects, excludes caller rule locals and mainJs, and passes the resulting header map into the production AnalyzeUrl request builder without re-entering the source Mutex. Explicit non-null headerMapF overrides remain separate; direct java.get/head/post remain caller-header-only. Non-cancellation connect transport/setup failures now return the pinned synthetic 200/OK StrResponse shape with stack trace body; cancellation still propagates. Added dynamic-header/jsLib/mainJs isolation and connect-failure regressions.
+
+Run #485 exposed two failing tests. The default-header fixture used Java-backed String identity (===) instead of value comparison; it now explicitly string-coerces both sides. The login-header test incorrectly expected local validation that pinned BaseSource.putLoginHeader() does not perform; it now asserts original malformed/empty JSON persistence. These are fixture/expectation corrections, not new production validation restrictions. Commits: runtime 3f6bd74b, factory 172f0a73, test fixes bc2622d6 / 38658700, connect failure a25391c8, tests 72346018 / 493fd818. Not compiled or run.
+
 ## 1156 — Use fresh jsLib-linked scope for BaseSource header scripts (2026-12-15)
 
-Pinned `BaseSource.evalJS()` builds a fresh `ScriptBindings` for each call, binds `java/source/sourceApi/baseUrl/cookie/cache`, and chains only to the source shared jsLib/crypto scope. It does not reuse AnalyzeRule's persistent scope and does not run `mainJs`. `evaluateSourceHeaderScript()` now selects a fresh binding scope while preserving the source-scoped shared jsLib scope; `mainJs` initialization remains exclusive to persistent rule evaluations. Added a Rhino regression proving jsLib helpers are visible while mainJs functions, persistent rule variables, and `result/book/chapter` are absent. Runtime commit `09237f7f`; regression commit `661abc3d`. The regression commit accidentally triggered Stage 1 Run #485 (`49370271165`) by push; it is currently in progress, not manually dispatched. This workflow includes Room KSP/schema export and Android Room instrumentation beyond the user's strict first-layer scope. Do not cancel or rerun it; no result is available yet. The remaining connect(url) dynamic-header path still needs nested AnalyzeUrl evaluation without re-entering the source Mutex; `java.ajax` remains fail-closed.
+Pinned `BaseSource.evalJS()` builds a fresh `ScriptBindings` for each call, binds `java/source/sourceApi/baseUrl/cookie/cache`, and chains only to the source shared jsLib/crypto scope. It does not reuse AnalyzeRule's persistent scope and does not run `mainJs`. `evaluateSourceHeaderScript()` now selects a fresh binding scope while preserving the source-scoped shared jsLib scope; `mainJs` initialization remains exclusive to persistent rule evaluations. Added a Rhino regression proving jsLib helpers are visible while mainJs functions, persistent rule variables, and `result/book/chapter` are absent. Runtime commit `09237f7f`; regression commit `661abc3d`. The regression commit accidentally triggered Stage 1 Run #485 (`49370271165`) by push; it completed with failure: 241 App unit tests, 2 failed. The failures were a Java-backed String identity assertion and a login-header test that contradicted pinned upstream persistence semantics; both fixtures were corrected in 1157. The workflow also included Room KSP/schema export and Android Room instrumentation beyond the strict first-layer scope. It was not cancelled or rerun.
 
 ## 1155 — Separate direct Java HTTP helpers from AnalyzeUrl connect (2026-12-15)
 
@@ -26,12 +36,12 @@ Pinned `StrResponse` exposes `callTime()` and `isSuccessful()`. The local `Rhino
 
 - 第二阶段静态差异修订登记至 1142；Stage 1 #475（HEAD `6e76a035`）已将该基线第一层验证跑绿。此处不等同于第二层八大类完整验收。
 - 当前任务：按用户要求进入第三阶段 Rhino 扩展 API / BaseSource / JS 生命周期；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
-- 最新登记：1144–1152 覆盖登录头 CookieStore、普通请求动态 header、Rhino JSON 归一化和 HTTP 响应元数据；1153/1156 纠正并隔离 BaseSource header 默认绑定；1154 修正 header-before-URL 顺序；1155 拆分 direct Java helper 与 AnalyzeUrl connect 请求来源。相关回归源码均未编译/运行。connect 内动态 header 嵌套执行仍待实现；java.ajax 继续 fail-closed。
+- 最新登记：1144–1158 覆盖登录头 CookieStore、动态 header、Rhino JSON 归一化、connect 请求来源/动态 header/失败响应，以及安全 raw/errorBody 文本元数据包装。相关回归源码均未编译/运行。java.ajax 的 URL-option js/bodyJs 仍保持 fail-closed，等待 PoC-3 六项门槛和单独授权。
 - 安全影响：上游无上限行为可能被恶意/异常书源利用，触发灾难性正则回溯、CPU 长时间占用及大结果集内存耗尽；这是用户要求的上游兼容取舍，尚未做运行验证。
 - 1052 已修复 Regex 中间阶段无匹配仍继续下一段的问题；1051 修正 enabledCookieJar nullable 语义；1050 对齐 CSS HTML self-closing parser；1047–1049 修复 JS 原生 Map/List/JXNode 跨 JSONPath/XPath/CSS 的 payload 丢失。
-- CI 状态：Stage 1 #475（`49231317445`，HEAD `6e76a035`）14 步全部成功，不覆盖 1144–1156。Run #485（`49370271165`）由 `661abc3d` push 意外自动触发，当前运行中；含超出严格第一层范围的 Room KSP/schema export 与 Android Room instrumentation，不取消、不重跑，也不将其描述为严格第一层专用验证。
-- 授权边界：不改 workflow、不构建/分发 APK、不取消运行、不启动第二层八大类验收。后续提交均使用 `[skip ci]`。原版 APK 与原版数据保持只读。
-- 下一步：实现 connect(url) 内动态 BaseSource header 的嵌套 AnalyzeUrl 求值，避免重入 source Mutex，并核对 headerMapF / login-header / URL-option precedence；现有 Stage 1 workflow 含 Room KSP/schema export 和 Android Room instrumentation，超出用户定义的第一层范围。没有严格符合范围的入口时记为 BLOCKED，不触发或修改 workflow。
+- CI 状态：Stage 1 #475（`49231317445`，HEAD `6e76a035`）14 步全部成功，但不覆盖第三阶段新提交。Run #485（`49370271165`）由 `661abc3d` push 意外自动触发，已失败（App 单测 241 项中 2 项失败）；两项测试已在 1157 更正，尚无修复后验证证据。Run #485 包含超出严格第一层范围的 Room KSP/schema export 与 Android Room instrumentation，不取消、不重跑。
+- 授权边界：用户本轮已明确授权第三阶段补齐后启动 CI；不得修改 workflow、构建/分发 APK、取消旧运行或启动第二层八大类验收。修复提交继续使用 `[skip ci]`，最终仅按授权启动一次 CI。原版 APK 与原版数据保持只读。
+- 下一步：对第三阶段改动做最终静态复核，确认 PoC-3 未授权范围仍 fail-closed；随后按本轮明确授权启动一次现有 Stage 1 CI，并如实记录其额外 Room 步骤。不得改 workflow 来缩减范围，也不得启动第二层八大类验收。
 
 ## 1151 — Fail closed when direct BaseSource login extension lacks CookieStore removal (2026-12-14)
 
