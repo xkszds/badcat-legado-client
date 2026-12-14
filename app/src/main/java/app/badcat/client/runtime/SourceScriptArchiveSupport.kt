@@ -40,8 +40,7 @@ class SourceScriptArchiveSupport(
         val input = fileStore.openInputStream(archivePath)
             ?: throw IllegalArgumentException("Archive file not found: $archivePath")
         forEachEntry(input) { entryName, isDirectory, writeEntry ->
-            val safeName = validateEntryName(entryName)
-            val target = fileStore.resolveChildPath(outputDir, safeName)
+            val target = fileStore.resolveChildPath(outputDir, entryName)
             if (isDirectory) {
                 fileStore.createDirectory(target)
             } else {
@@ -136,14 +135,7 @@ class SourceScriptArchiveSupport(
         }
     }
 
-    private fun validateEntryName(name: String): String {
-        if (name.isBlank() || name.startsWith('/') || name.startsWith('\\') ||
-            Regex("^[A-Za-z]:.*").matches(name) || File(name).isAbsolute
-        ) {
-            throw SecurityException("压缩文件只能解压到指定路径")
-        }
-        return name
-    }
+
 
     private fun decodeEntryName(bytes: ByteArray): String {
         val charset = CharsetDetector().setText(bytes).detect()?.name
