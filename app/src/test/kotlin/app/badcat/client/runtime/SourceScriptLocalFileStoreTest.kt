@@ -95,6 +95,12 @@ class SourceScriptLocalFileStoreTest {
     }
 
     @Test
+    fun archiveCacheNameUsesAndroidFileNameSeparatorSemantics() {
+        assertEquals("book.zip", archiveFileName("folder/book.zip"))
+        assertEquals("folder\book.zip", archiveFileName("folder\book.zip"))
+    }
+
+    @Test
     fun archiveEntryNameDecodesUtf8Pathnames() {
         val bytes = "章节/目录.txt".toByteArray(Charsets.UTF_8)
         assertEquals("章节/目录.txt", decodeArchiveEntryName(bytes))
