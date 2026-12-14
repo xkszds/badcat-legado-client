@@ -6,7 +6,7 @@ import java.io.File
 import java.security.MessageDigest
 import java.util.concurrent.ConcurrentHashMap
 
-/** Source-isolated file cache used by Legado cache.putFile/getFile. */
+/** App-global ACache backing used by Legado cache.putFile/getFile and shared script-file entries. */
 interface SourceScriptFileCacheStore {
     fun get(sourceId: String, key: String): String?
     fun put(sourceId: String, key: String, value: String)
@@ -32,8 +32,9 @@ object InMemorySourceScriptFileCacheStore : SourceScriptFileCacheStore {
 }
 
 /**
- * App-private, atomic file cache with the pinned ACache 50,000,000-byte global budget. File names are
- * SHA-256 digests, so untrusted source IDs and cache keys never become paths.
+ * App-private, atomic file cache with the pinned ACache 50,000,000-byte global budget.
+ * The first key component is a logical namespace, not source ownership. All namespaces share
+ * one global LRU budget, matching Legado's single ACache instance.
  */
 class FileSourceScriptCacheStore(context: Context) : SourceScriptFileCacheStore {
     private val directory = File(context.applicationContext.cacheDir, CACHE_DIRECTORY).apply { mkdirs() }
