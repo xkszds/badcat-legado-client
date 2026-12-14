@@ -85,6 +85,13 @@ object SourceRequestFactory {
             )
         }
 
+        if (!headerMapOverride && sourceHeaders == null && extractSourceHeaderScript(source.header) != null) {
+            return EngineResult.Failure(
+                EngineErrorCode.UNSUPPORTED_RULE,
+                "Dynamic BaseSource header requires the bounded source JavaScript runtime",
+            )
+        }
+
         // AnalyzeUrl normalizes the method before deriving urlNoQuery.
         val requestedMethod = method.uppercase()
         val normalizedMethod = when (requestedMethod) {
@@ -136,12 +143,6 @@ object SourceRequestFactory {
         // A non-null AnalyzeUrl headerMapF (including an empty map) replaces
         // BaseSource.getHeaderMap() entirely. In that branch, only the supplied
         // map is eligible for the exact lowercase "proxy" extraction.
-        if (!headerMapOverride && sourceHeaders == null && extractSourceHeaderScript(source.header) != null) {
-            return EngineResult.Failure(
-                EngineErrorCode.UNSUPPORTED_RULE,
-                "Dynamic BaseSource header requires the bounded source JavaScript runtime",
-            )
-        }
         val selectedHeaders = if (headerMapOverride) {
             LinkedHashMap(headers)
         } else {
