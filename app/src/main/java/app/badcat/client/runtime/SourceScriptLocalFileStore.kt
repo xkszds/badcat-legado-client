@@ -117,7 +117,7 @@ class InMemorySourceScriptLocalFileStore(
         require(childPath.isNotBlank()) { "Archive entry path must not be blank" }
         val base = resolve(basePath).canonicalFile
         val target = File(base, childPath).canonicalFile
-        require(target.path.startsWith(base.path + File.separator)) { "压缩文件只能解压到指定路径" }
+        require(target.path == base.path || target.path.startsWith(base.path + File.separator)) { "压缩文件只能解压到指定路径" }
         return File.separator + target.relativeTo(root.canonicalFile).path
     }
 
@@ -203,7 +203,7 @@ class FileSourceScriptLocalFileStore(context: Context) : SourceScriptLocalFileSt
         require(childPath.isNotBlank()) { "Archive entry path must not be blank" }
         val base = resolve(basePath).canonicalFile
         val target = File(base, childPath).canonicalFile
-        require(target.path.startsWith(base.path + File.separator)) { "压缩文件只能解压到指定路径" }
+        require(target.path == base.path || target.path.startsWith(base.path + File.separator)) { "压缩文件只能解压到指定路径" }
         return File.separator + target.relativeTo(root.canonicalFile).path
     }
 
