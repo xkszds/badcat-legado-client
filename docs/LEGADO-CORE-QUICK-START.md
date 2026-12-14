@@ -21,7 +21,7 @@
 - main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取；不在长期清单里硬编码 SHA，避免清单提交后立刻过期。
 - 固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。不得静默升级。
 - 第三类最新登记：1142；登记范围 0601–1142，共 542 条，剩余 0 条。
-- 最近验证基线 `4a2a5863` 的 Stage 1 Run #468（Actions ID `49176391136`）执行 1153 项中 5 项失败；#467（`49176200487`）曾在 `compileTestKotlin` 阶段因 Pair/String 比较失败，已在 #468 修正。Android debug #5975（`49176391253`）也在 contract tests 失败，APK assemble 被跳过。1142 已更正剩余测试预期/夹具，等待下一轮第一层验证。
+- Stage 1 Run #468（Actions ID `49176391136`，HEAD `4a2a5863`）执行 1153 项中 5 项失败；1142 已更正这五项测试预期/夹具。随后 main HEAD `ba71545a` 的 Stage 1 Run #469（Actions ID `49177236454`）通过 integration contract、Rhino artifact/source restore 和 Room KSP/schema export，但在 app unit-test 编译失败：`RhinoSourceScriptRuntimeTest.kt:1889` 的测试替身把 `SourceScriptFileCacheStore.put` 的 `key` 声明为 nullable，接口实际要求 `String`。已修正该测试签名，等待本次第一层 CI。Android debug #5975 仍是旧基线失败，不代表当前修正结果。
 - 1105–1113 的历史修复与审计仍以总清单及第三类索引为准；Run #456 是旧 HEAD 的历史失败报告，不代表当前 HEAD 测试结论。
 - 当前源码恢复状态（2026-12-13）：Run #345 曾暴露 `LegadoRuleExpressionDispatcher.kt` 重复 helper/分支边界编译问题；提交 7aa3201 清理重复声明，3fd67f2 修正 DEFAULT/XPATH/JSON 分支代码块边界。均为 source-only 修复，尚无后续编译验证，不能称编译通过。
 - 第一阶段——官方上游模型与无损序列化：已完成正式验收（Run #32 attempt 2；集成契约 524/524、Room JVM 15/15、Android Room Instrumentation 65/65，均 0 failures/errors/skipped）。当前为第 2 阶段 AnalyzeRule / AnalyzeUrl；0921–1113 的实现、上游对照与历史差异按总清单/第三类索引追踪。第二阶段回归源码尚未在当前 HEAD 运行，不得视为通过；生产 Rhino/WebView/BaseSource 完整宿主 ABI 仍延后至第三阶段。
@@ -39,7 +39,7 @@
 这六个是**开发阶段**，不是测试的“两层”。测试第一层包含自写功能/契约测试、固定版本 Rhino 依赖校验、受限 Rhino 宿主测试和第三类单元测试；第一层整体完成后，才进入第二层八大类完整验收。第二层仍受单独授权约束。
 
 ## 当前实施状态
-- **第一层当前验证（Run #460 / Android debug #5967）：** 两个 workflow 均在 `:integration-contract:compileTestKotlin` 阶段失败，未执行测试；原因是父提交已存在的 `LegadoEmbeddedUrlTemplateTest.putString` 参数签名不匹配和 `SourceHttpGatewayTest` `listOf(null)` 类型推断错误。两处仅为测试编译修正，1136 XPath 回归待重跑验证。
+- **第一层当前验证：** main HEAD `ba71545a` 的 Stage 1 #469（`49177236454`）已完成 integration contract tests、Rhino artifact checksum/source restore、Room KSP/schema export；在 `:app:compileDebugUnitTestKotlin` 失败，定位为 `RhinoSourceScriptRuntimeTest.downloadFileUsesTheRuntimeInjectedSourceFileStore` 测试替身签名错误（`key: String?` 与接口 `String` 不符），不是生产代码编译错误。已作最小测试修正，待新 CI。
 - **1136（空 XPath SourceRule 阶段保留 null）：** 固定上游 AnalyzeByXPath.getElements("") 返回 null；此前本地 getElement 与集合管线将其转为空节点列表，导致后续 JS 阶段错误执行。现 getElement 空 XPath 返回 null，集合管线保留 null 中间态并跳过后续 selector/JS（仍先执行后续阶段的 @put）；底层 XPath 节点查询与 getStringList 空列表语义不变。新增 getElement/collection 回归；本提交将触发第一层 Stage 1 CI，结果待定。
 - **1135（AnalyzeUrl 请求构造失败的限流准入边界）：** 固定上游普通文本请求在 `executeStrRequest` 的 try/catch 内构造 Request，进入文本限流后才执行；type HTTP 请求经 `getResponseAwait` 也始终限流。参数编码异常则发生在 AnalyzeUrl 初始化阶段，早于限流。此前本地 `SourceRequestFactory.create()` 失败时，普通模式直接返回，遗漏上游限流准入；同时按 `data:` 前缀粗略判断会误把不匹配的 type Data URI 当成免限流。现请求构造失败分支按 type/skipRateLimit/精确 Base64 Data URI 匹配规则补齐限流准入，排除初始化期参数编码失败；只有匹配的 type Base64 Data URI 提前绕过。回归覆盖无效 header、type HTTP + skip、非匹配 type Data URI、type-null Data URI、有效 type Data URI 与不支持 charset 的初始化失败。源码提交 `12051636`，测试提交 `17bd8daa` / `92631470`；未运行 Gradle/测试/CI/APK。
 - **1134（纠正 AnalyzeUrl type HTTP 来源限流边界）：** 重新沿固定上游 `getStrResponseAwait(type != null) → getByteArrayAwait() → getResponseAwait()` 核对：type HTTP 字节路径虽然绕过文本请求自身的限流分支，但 `getResponseAwait()` 仍无条件获取来源限流许可，`skipRateLimit` 不会传入该路径；只有 Base64 Data URI 在调用 `getResponseAwait()` 前返回，才绕过限流。当前 main 已恢复正确条件：所有非 Data URI 的 type HTTP 请求始终限流，普通文本请求仅在 `skipRateLimit=false` 时限流；回归覆盖文本默认/skip、type 默认/skip、Data URI 五种边界。源码提交 `5e5d5624`，测试提交 `0ad1f908`；未运行 Gradle/测试/CI/APK。

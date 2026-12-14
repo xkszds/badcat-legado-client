@@ -9,7 +9,7 @@
 - 最新登记：1142 修正 #468 剩余测试预期/夹具；1141 修正 Gzip cancellation 测试调度；1140 更正跨主机 redirect Cookie 行为；1139 静态 resolver guard；1138 BookInfo JSON init。
 - 安全影响：上游无上限行为可能被恶意/异常书源利用，触发灾难性正则回溯、CPU 长时间占用及大结果集内存耗尽；这是用户要求的上游兼容取舍，尚未做运行验证。
 - 1052 已修复 Regex 中间阶段无匹配仍继续下一段的问题；1051 修正 enabledCookieJar nullable 语义；1050 对齐 CSS HTML self-closing parser；1047–1049 修复 JS 原生 Map/List/JXNode 跨 JSONPath/XPath/CSS 的 payload 丢失。
-- CI 状态：最近验证基线 `4a2a5863` 的 Stage 1 #468（`49176391136`）执行 1153 项中 5 项失败；Android debug #5975（`49176391253`）在 contract tests 失败，APK assemble 跳过。#467 为测试编译失败，已在 #468 修正。1142 修正待下一轮验证。
+- CI 状态：Stage 1 #469（`49177236454`，main HEAD `ba71545a`）完成 integration contract、Rhino artifact/source restore 和 Room KSP/schema export，失败于 app unit-test 编译；唯一诊断是 `RhinoSourceScriptRuntimeTest.kt:1889` 测试替身将接口要求的 `String` key 错写为 `String?`。已修正，待新第一层验证；未执行 app 单测、Room instrumentation。
 - 授权边界：用户已明确授权提交本轮最小修复并启动第一层 CI；#462/#5969 已完成，均 25/1153 项失败。下一提交会自动触发新的第一层运行；不取消旧 CI、不改 workflow、不启动第二层八大类验收。原版 APK 与原版数据保持只读。
 - 下一步：提交并验证 1142 的五项剩余失败修正；通过后继续第二阶段 AnalyzeRule / AnalyzeUrl 固定上游差异审计；
 
@@ -3930,3 +3930,10 @@ Do not reorder these phases for convenience. The first five are engine/core comp
 ## 2026-12-14 第二阶段 Run #459 failure triage（1115）
 
 Run #459 是旧 HEAD `409481a2c14f3b67c0e888236f74a56bf6f2a5a4` 的证据，不代表当前 main。对照固定上游后，修正 CSS malformed selector 从宽泛 `Error` 捕获改为具体非法规则异常、显式/强制 CSS marker 的消费边界、BookInfo JSON init 的 scalar 读取；并更正测试对 RuleAnalyzer 外层模式、raw branch whitespace、Regex sticky mode、collection getElements 不执行 makeUp/replacement、AnalyzeUrl type hex 合成响应无 headers 等行为的错误预期。XPath 相关 4 项失败已增加 Failure.message 诊断，但尚无新运行结果；HTTP proxy CONNECT 与 gzip cancellation 仍需进一步定位。所有本轮提交使用 `[skip ci]`；没有运行 Gradle/CI、没有修改 workflow、没有构建 APK 或使用服务器。当前第一层仍未通过。
+
+
+## 1143 — Fix Stage 1 app-test compilation fixture signature (2026-12-14)
+
+- Inspected Stage 1 Run #469 [#49177236454](https://github.com/xkszds/badcat-legado-client/actions/runs/49177236454) on main HEAD `ba71545a`. Integration contract tests, pinned Rhino artifact checksum/source restoration, and Room KSP/schema export completed successfully.
+- App unit-test Kotlin compilation failed only in `RhinoSourceScriptRuntimeTest.downloadFileUsesTheRuntimeInjectedSourceFileStore`: the anonymous `SourceScriptFileCacheStore` test double declared `put(sourceId, key: String?, value)`, while the interface contract requires non-null `String`. This also caused the captured `writes` list and map key type mismatches.
+- Changed only the test double parameter to `String`, preserving production API and implementation. App tests, Rhino host tests, and Room instrumentation have not yet executed on this correction; await the authorized first-layer CI.

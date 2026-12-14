@@ -1,5 +1,9 @@
 # 第三类 Legado Runtime 总索引
 
+## 1143 — Correct Stage 1 app-test mock signature
+
+- Run #469 on main HEAD `ba71545a` passed integration contract tests, pinned Rhino artifact/source restoration, and Room KSP/schema export, then failed at app unit-test Kotlin compilation. The test double in `RhinoSourceScriptRuntimeTest.downloadFileUsesTheRuntimeInjectedSourceFileStore` declared `key: String?`, but `SourceScriptFileCacheStore.put` requires `String`. Updated only the test override signature; production code is unchanged. Await first-layer validation.
+
 ## 1142 — Correct remaining Stage 1 SourceRule and reading-flow regression fixtures
 
 - Run #468 on validation baseline `4a2a5863` compiled and executed 1153 contract tests; 5 failed. The remaining failures are test expectation/fixture mismatches against the pinned contracts, not evidence for a new production-code change:

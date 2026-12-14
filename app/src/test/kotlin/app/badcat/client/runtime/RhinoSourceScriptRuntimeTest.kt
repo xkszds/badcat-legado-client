@@ -1886,7 +1886,7 @@ text + re.test('aa}}')"""
         val writes = mutableListOf<Pair<String, String>>()
         val store = object : SourceScriptFileCacheStore {
             override fun get(sourceId: String, key: String): String? = values[sourceId to key]
-            override fun put(sourceId: String, key: String?, value: String) {
+            override fun put(sourceId: String, key: String, value: String) {
                 writes += sourceId to key
                 values[sourceId to key] = value
             }

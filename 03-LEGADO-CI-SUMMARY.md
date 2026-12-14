@@ -18,6 +18,10 @@
 - 1115 在 Run #459 的旧基线上完成失败分类、部分源码修正和测试预期更正；没有在当前 main 运行 Gradle/单元测试、没有 dispatch/cancel CI、没有修改 workflow、没有构建 APK、没有使用服务器。提交使用 `[skip ci]`；原版 APK 和原版数据保持只读。
 - 1053 的 SourceRule Regex 已按上游移除本地输入/表达式/阶段/匹配/捕获组/输出/时间上限；这恢复了上游可执行范围，也带来灾难性回溯、CPU 长时间占用和大结果集内存耗尽风险。通用非 SourceRule helper 与净化 URL matcher 仍保留独立限制。
 
+## 最新登记（1143）
+
+Stage 1 #469 (`49177236454`, main HEAD `ba71545a`) completed contract tests, pinned Rhino artifact/source restoration and Room KSP/schema export, then failed app unit-test compilation because a test double used nullable `key: String?` where `SourceScriptFileCacheStore.put` requires `String`. The test signature is corrected only; await first-layer rerun. No APK or instrumentation result is claimed.
+
 ## 最新登记（1142）
 
 Run #468’s five remaining failures were traced to test expectation/fixture errors: NativeObject multi-parameter shortcut output, outer XPath mode with a literal inner prefix, explicit Cookie retention plus shared in-memory CookieStore test isolation, a duplicated `@text` suffix, and an overlapping paginated URL fixture. Test-only corrections are recorded in the runtime index; no production behavior was changed. First-layer validation remains pending.
