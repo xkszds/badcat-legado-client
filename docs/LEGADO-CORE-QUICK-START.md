@@ -39,6 +39,7 @@
 这六个是**开发阶段**，不是测试的“两层”。测试第一层包含自写功能/契约测试、固定版本 Rhino 依赖校验、受限 Rhino 宿主测试和第三类单元测试；第一层整体完成后，才进入第二层八大类完整验收。第二层仍受单独授权约束。
 
 ## 当前实施状态
+- **第三阶段 1165（SourceLock concurrency helpers）：** 增加 java.singleFlight/lock/tick，按上游实现超时边界、重入锁、single-flight epoch 与 LRU 计数器。回归源码已添加，未编译/运行。
 - **第三阶段 1164（remote SharedJsScope jsLib）：** 支持 JSON map 远端 jsLib 下载、共享作用域执行、源私有文件缓存；refreshJSLib 删除远端脚本缓存并重建内存作用域。回归源码已添加，未编译/运行。
 - **第三阶段 1163（JsExtensions context / refresh）：** 增加 getSourceNavigationContext、getBatchContext、refreshExplore、refreshJSLib；refreshJSLib 仅清理内存脚本作用域，不删除凭据/变量/文件缓存。refreshExplore 因无本地 explore cache 为空操作。远端 jsLib cache 失效仍待补齐。未编译/运行。
 - **第三阶段 1162（BaseSource header / Login UI v2 helpers）：** 增加 getHeaderMap、evalJS、evalLoginUiV2/evalLoginActionV2、getTag/getSource；putConcurrent 已接入共享 limiter。refreshExplore、refreshJSLib 和远端 jsLib cache 仍待补齐。未编译/运行。

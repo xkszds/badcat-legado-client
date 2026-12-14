@@ -6,7 +6,11 @@ java.connect(url) now uses the full SourceHttpGateway AnalyzeUrl path in both pr
 
 Run #486 (Actions ID 49374669312, HEAD 0d04c411) was an early pre-final check. Integration-contract tests, pinned Rhino dependency checks and Room KSP/schema export passed, then App Kotlin compilation failed on two errors in the first connect-header patch. Both were corrected; the full AnalyzeUrl connect path and further regressions were added afterward. Current main has no post-fix compile/test evidence. The user authorized a final CI after Stage 3 completion; it remains pending.
 
-## 最新登记（1164）
+## 最新登记（1165）
+
+1165 端口 SourceLock singleFlight/lock/tick，包含重入、超时、引用计数和 LRU 计数器；新增 ABI 与运行时回归源码，尚未编译/运行。
+
+## 历史登记（1164）
 
 1164 对齐 SharedJsScope 的 JSON-map 远端 jsLib 加载、按序执行、源私有缓存及 refreshJSLib 缓存删除/重新下载；新增确定性回归源码，尚未编译/运行。
 
@@ -64,7 +68,7 @@ BaseSource Login CookieStore removal 缺少宿主时，RhinoSourceLoginExtension
 
 ## 当前状态
 
-- 第三类登记至 **1164**。
+- 第三类登记至 **1165**。
 - 第一阶段已由专用 Stage 1 Run #32 attempt 2 正式验收：Actions ID `48662230003`；集成契约 524/524、Room JVM 15/15、Android Room Instrumentation 65/65，均 0 failures/errors/skipped。
 - 第二阶段差异修订至 1142；Stage 1 #475（Actions ID `49231317445`，HEAD `6e76a035`）14 步全部成功。该结果只覆盖 `6e76a035`。
 - 第三阶段 1157/1159 完成 connect 动态 BaseSource header 与完整 AnalyzeUrl 网关接入、fresh jsLib-only scope、URL/options/bodyJs、headerMapF 语义和共享限流；1158 完成安全 raw metadata/errorBody text wrapper 与 ABI 更新。Run #486 的早期编译错误已修正，但当前 main 尚无修复后 CI 证据。

@@ -11,8 +11,12 @@ import java.util.Locale
 import java.util.UUID
 import java.util.Base64
 import java.util.concurrent.Callable
+import java.util.LinkedHashMap
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.locks.ReentrantLock
 import java.util.concurrent.Executors
 import java.util.concurrent.ExecutionException
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.coroutines.cancellation.CancellationException
 import java.net.URL
 import javax.crypto.Cipher
@@ -25,6 +29,9 @@ import app.badcat.engine.LegadoSourceElementList
 import app.badcat.engine.SourceHttpResponse
 import app.badcat.engine.LegadoConcurrentRateLimiter
 import org.htmlunit.corejs.javascript.Scriptable
+import org.htmlunit.corejs.javascript.Context
+import org.htmlunit.corejs.javascript.Function
+import org.htmlunit.corejs.javascript.Undefined
 import org.htmlunit.corejs.javascript.ScriptableObject
 
 /**
@@ -68,6 +75,41 @@ class RhinoSafeSourceJavaExtensions(
 ) {
     /** BaseSource-compatible source key alias. */
     fun getKey(): String = sourceKey
+
+    fun singleFlight(name: String, action: Function) = singleFlight(name, action, 15_000L)
+    fun singleFlight(name: String, action: Function, timeoutMs: Long) {
+        val key = sourceConcurrencyKey(name)
+        LegadoSourceLock.singleFlight(key, timeoutMs) { callSourceFunction(action) }
+    }
+
+    fun lock(name: String, action: Function) = lock(name, action, 15_000L)
+    fun lock(name: String, action: Function, timeoutMs: Long) {
+        val key = sourceConcurrencyKey(name)
+        LegadoSourceLock.lock(key, timeoutMs) { callSourceFunction(action) }
+    }
+
+    fun tick(name: String): Int = LegadoSourceLock.tick(sourceConcurrencyKey(name))
+
+    private fun sourceConcurrencyKey(name: String): String {
+        require(name.isNotBlank() && name.length <= 256) {
+            "name 不能为空且长度不能超过 256"
+        }
+        require(sourceKey.isNotBlank()) {
+            "并发工具只能在书源、订阅源或朗读源中使用"
+        }
+        return "$sourceKey@$name"
+    }
+
+    private fun callSourceFunction(action: Function) {
+        val context = Context.getCurrentContext()
+            ?: throw IllegalStateException("Source lock requires the active Rhino Context")
+        val scope = action.parentScope
+            ?: throw IllegalStateException("Source lock callback has no Rhino parent scope")
+        val top = ScriptableObject.getTopLevelScope(scope)
+        val thisObject = ScriptableObject.getProperty(top, "globalThis") as? Scriptable
+            ?: Undefined.SCRIPTABLE_UNDEFINED
+        action.call(context, scope, thisObject, emptyArray())
+    }
 
     /** BaseSource.putConcurrent() alias exposed through the java binding. */
     fun putConcurrent(concurrentRate: String) = concurrentRateUpdater(sourceKey, concurrentRate)

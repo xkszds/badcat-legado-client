@@ -1,5 +1,10 @@
 # 项目完成情况与剩余工作清单
 
+## 1165 — Restore SourceLock singleFlight/lock/tick helpers (2026-12-15)
+
+Ported SourceLock keyed singleFlight epoch behavior, reentrant lock, bounded wait (0..300000ms), reference-counted entries and 4096-entry LRU tick counters. Exposed the three helpers through the active Rhino Context and source-key namespace; added ABI and runtime tests. Not compiled or executed.
+
+
 ## 1164 — Restore remote SharedJsScope jsLib map loading and refresh cache eviction (2026-12-15)
 
 Aligned the pinned SharedJsScope JSON-map path: remote jsLib URL values are fetched in map order, evaluated in the source shared scope and cached in a source-private file namespace. refreshJSLib removes only those remote jsLib cache entries plus in-memory source scopes, preserving login credentials/cookies/variables and unrelated file cache. Added fetch/cache/refresh/re-download regression source; not compiled or executed. refreshExplore remains an empty invalidation because no explore-kind cache exists in this host.

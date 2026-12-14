@@ -2961,6 +2961,31 @@ class BadcatSourceHttpGatewayFactoryAjaxTest {
         fileStore.clearSource(REMOTE_JS_LIB_CACHE_NAMESPACE)
     }
 
+    
+    @Test
+    fun sourceConcurrencyHelpersExposeSingleFlightLockAndTick() = runBlocking {
+        val source = BookSource(
+            id = "https://source-lock.example/",
+            name = "Source lock",
+            baseUrl = "https://source-lock.example/",
+        )
+        val runtime = RhinoSourceScriptRuntime()
+        val result = runtime.evaluate(
+            source,
+            """
+                var count = 0;
+                java.singleFlight('one', function(){ count++; });
+                java.lock('two', function(){ count++; });
+                var first = java.tick('counter');
+                var second = java.tick('counter');
+                [count, first, second].join('|')
+            """.trimIndent(),
+        )
+        assertTrue("Source concurrency helper failed: $result", result is EngineResult.Success)
+        assertEquals("2|0|1", (result as EngineResult.Success).value)
+        runtime.clearSourceState(source.id)
+    }
+
 }
 
 class RhinoSourceLoginLifecycleTest {

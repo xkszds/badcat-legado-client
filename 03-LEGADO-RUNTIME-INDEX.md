@@ -1,5 +1,12 @@
 # 第三类 Legado Runtime 总索引
 
+## 1165 — Restore SourceLock singleFlight/lock/tick helpers
+
+- Added the pinned SourceLock keyed singleFlight epoch behavior, reentrant lock, 0..300000ms timeout validation, reference-counted lock entries and 4096-entry LRU tick counter.
+- Exposed java.singleFlight(name, action[, timeoutMs]), java.lock(name, action[, timeoutMs]) and java.tick(name) using the active Rhino Context and source-key namespace.
+- Added ABI inventory and runtime helper regression. Tests authored only; no Gradle/test/CI run.
+
+
 ## 1164 — Restore remote SharedJsScope jsLib map loading and refresh cache eviction
 
 - Pinned SharedJsScope accepts a JSON map of library names to absolute URLs, downloads each URL in map order, caches script text, and evaluates each script into the shared scope. Badcat now distinguishes that JSON-map form from inline JS, fetches remote libraries through the source HTTP adapter, and persists them in the source-private script file cache.
