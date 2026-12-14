@@ -169,6 +169,34 @@ class SourceRequestFactoryTest {
     }
 
     @Test
+    fun resolvedHeaderMapOverrideStillMergesUrlOptionHeadersAfterTheOverride() {
+        val source = source(header = """{"Authorization":"source","X-Source":"hidden"}""")
+        val resolved = assertIs<EngineResult.Success<LegadoResolvedUrl>>(
+            LegadoUrlResolver.resolve(
+                baseUrl = source.baseUrl,
+                ruleUrl = """https://reader.example/search,{"headers":{"X-Option":"url-option"}}""",
+            ),
+        ).value
+
+        val request = assertIs<EngineResult.Success<SourceHttpRequest>>(
+            SourceRequestFactory.create(
+                source = source,
+                resolved = resolved,
+                headerMapOverride = true,
+                headerMap = mapOf("X-Explicit" to "explicit"),
+            ),
+        ).value
+
+        assertEquals(mapOf("X-Explicit" to "explicit"), request.baseHeaders)
+        assertEquals(mapOf("X-Option" to "url-option"), request.urlOptionHeaders)
+        assertEquals(
+            mapOf("X-Explicit" to "explicit", "X-Option" to "url-option"),
+            request.headers,
+        )
+        assertEquals(true, request.bypassLoginHeaders)
+    }
+
+    @Test
     fun explicitHeaderMapOverrideReplacesSourceHeadersAndSuppressesDefaultUserAgent() {
         val request = assertIs<EngineResult.Success<SourceHttpRequest>>(
             SourceRequestFactory.create(
