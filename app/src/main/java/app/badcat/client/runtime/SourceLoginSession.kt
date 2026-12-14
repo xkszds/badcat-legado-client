@@ -175,6 +175,7 @@ class RhinoSourceLoginExtensions(
     sourceNavigationContext: CoroutineContext? = null,
     private val batchContext: Any? = null,
     private val isMainThreadProvider: () -> Boolean = { false },
+    private val batchContextProvider: () -> Any? = { batchContext },
 ) {
     @Volatile private var activeSourceModel: BookSource? = sourceModel
 
@@ -262,7 +263,7 @@ class RhinoSourceLoginExtensions(
             .invoke(action, stateJson, formJson, book, chapter)
 
     fun getSourceNavigationContext(): CoroutineContext = activeSourceNavigationContext ?: EmptyCoroutineContext
-    fun getBatchContext(): Any? = batchContext
+    fun getBatchContext(): Any? = batchContextProvider()
 
     fun refreshExplore() {
         if (isMainThreadProvider()) error("refreshExplore must be called on a background thread")
