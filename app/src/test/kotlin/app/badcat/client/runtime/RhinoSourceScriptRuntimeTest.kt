@@ -2131,7 +2131,7 @@ text + re.test('aa}}')"""
 
 
     @Test
-    fun mapsLegadoPersistentCacheAndMemoryCacheToSeparateStores() = runBlocking {
+    fun mapsLegadoCacheManagerAndMemoryCacheAcrossSourceScopes() = runBlocking {
         val runtime = RhinoSourceScriptRuntime()
         val source = BookSource(
             id = "https://cache-compat.example/",
@@ -2141,18 +2141,24 @@ text + re.test('aa}}')"""
         val first = runtime.evaluate(
             source,
             "cache.put('durable','persisted',60); cache.putMemory('volatile','memory'); " +
-                "cache.get('durable') + '|' + cache.getFromMemory('volatile') + '|' + (cache.get('volatile') == null)",
+                "cache.get('durable') + '|' + cache.getFromMemory('volatile') + '|' + cache.get('volatile')",
         )
         assertTrue("Legado cache.put/get compatibility failed: $first", first is EngineResult.Success)
-        assertEquals("persisted|memory|true", (first as EngineResult.Success).value)
+        assertEquals("persisted|memory|memory", (first as EngineResult.Success).value)
 
+        runtime.clearSourceState(source.id)
+        val otherSource = BookSource(
+            id = "https://other-cache-compat.example/",
+            name = "Other cache compatibility",
+            baseUrl = "https://other-cache-compat.example/",
+        )
         val second = runtime.evaluate(
-            source,
-            "cache.get('durable') + '|' + cache.getFromMemory('volatile')",
+            otherSource,
+            "cache.get('durable') + '|' + cache.getFromMemory('volatile') + '|' + cache.get('volatile')",
         )
         assertTrue(second is EngineResult.Success)
-        assertEquals("persisted|memory", (second as EngineResult.Success).value)
-        runtime.clearSourceState(source.id)
+        assertEquals("persisted|memory|memory", (second as EngineResult.Success).value)
+        runtime.clearSourceState(otherSource.id)
     }
 
 
