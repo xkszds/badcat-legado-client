@@ -21,7 +21,7 @@ class RhinoSourceCacheExtensionsTest {
         first.putMemory(memoryOnlyKey, "memory-only-value")
 
         assertEquals("shared-value", second.get(key))
-        assertEquals(null, second.get(memoryOnlyKey, true))
+        assertNull(second.get(memoryOnlyKey, true))
         assertEquals("memory-only-value", second.get(memoryOnlyKey))
         assertEquals("shared-file-value", second.getFile(fileKey))
 
