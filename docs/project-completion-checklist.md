@@ -1,5 +1,9 @@
 # 项目完成情况与剩余工作清单
 
+## 1189 — Complete CacheManager typed, object and binary cache APIs (2026-12-15)
+
+Compared the pinned CacheManager/ACache public API. RhinoSourceCacheExtensions now accepts Any values, stores ByteArray values in the same ACache file namespace with timestamp/TTL prefixes, exposes getByteArray/getInt/getLong/getDouble/getFloat, and preserves typed values in the process-global memory LRU through putMemory/getFromMemory. File and in-memory cache stores now implement binary ACache read/write and expiry behavior. Added binary round-trip, numeric Any, and typed-memory regression source; expanded the frozen helper ABI manifest. No Gradle compile/test/CI/APK run.
+
 ## 1188 — Correct BaseSource URL-key and login-script parity (2026-12-15)
 
 Re-read the pinned BaseSource implementation after the 1186 facade changes. BaseSource.getKey() is BookSource.bookSourceUrl (the contract model's baseUrl), not the local source id; the baseUrl JS binding also uses that URL. Propagated the active URL key through Java helper getKey/putConcurrent/lock namespace and BaseSource variable/data/cookie keys, including after model refresh. Restored pinned getLoginJs() semantics: it derives only from loginUrl; mainJs is a separate JS-source initialization lifecycle and must not override BaseSource loginUrl. Added dynamic-key and loginUrl precedence regressions. No Gradle compile/test/CI/APK run.
