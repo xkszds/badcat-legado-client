@@ -474,7 +474,7 @@ class RhinoSourceScriptRuntime(
                                         if (result.code == EngineErrorCode.CANCELLED) {
                                             throw CancellationException(result.message)
                                         }
-                                        throw result.cause as? Exception ?: IllegalStateException(result.message)
+                                        throw (result.cause as? Exception ?: IllegalStateException(result.message))
                                     }
                                 }
                             } catch (cancelled: CancellationException) {
