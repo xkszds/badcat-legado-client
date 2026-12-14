@@ -14,6 +14,10 @@ class LegadoConcurrentRateLimiter(
     private val wait: suspend (Long) -> Unit = { delay(it) },
 ) : SourceRequestRateLimiter {
 
+    override fun updateConcurrentRate(sourceKey: String, concurrentRate: String) {
+        Companion.updateConcurrentRate(sourceKey, concurrentRate)
+    }
+
     override suspend fun acquire(sourceKey: String, concurrentRate: String?) {
         if (sourceKey.isBlank() || concurrentRate.isNullOrEmpty() || concurrentRate == "0") return
         while (true) {
