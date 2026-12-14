@@ -1,5 +1,11 @@
 # 第三类 Legado Runtime 总索引
 
+## 1178 — Match libarchive InputStream callback and archive path revalidation
+
+- Matched pinned LibArchiveUtils.openArchive: InputStream read callback returns EOF only for -1; a zero-byte read returns an empty buffer. Reader cleanup uses Archive.free() without an extra readClose().
+- Matched ArchivePathUtils repeated canonical resolution: archive directory creation revalidates the child after mkdirs; regular entry writing revalidates after parent creation, before createNewFile, and after file creation, always relative to the original extraction root. This closes a symlink/directory swap window in the previous path-only write adapter.
+- Existing source-only regressions cover absolute path forms, canonical traversal, symlink escape, and archive file creation permissions. No Gradle compile/test/CI/APK run.
+- Remaining: exact v1.1.6 AAR native ABI payload/packaging; ZIP/RAR/7z directory/symlink/encryption/corrupt-input/error parity; final cache/ABI/Runtime review.
 ## 1177 — Match ArchivePathUtils new-file permission behavior
 
 - Pinned upstream prepareArchiveEntryFile sets readable/executable only when createNewFile() succeeds; existing entry files keep their prior flags.
