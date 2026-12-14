@@ -28,7 +28,13 @@ class SourceScriptArchiveSupport(
 ) {
     fun extract(archivePath: String): String {
         if (archivePath.isEmpty()) return ""
+        if (fileStore.isDirectory(archivePath)) {
+            throw IllegalArgumentException("Unexpected Folder input")
+        }
         val archiveName = archivePath.substringAfterLast('/').substringAfterLast('\\')
+        if (!ARCHIVE_FILE_PATTERN.matches(archiveName)) {
+            throw IllegalArgumentException("Unexpected file suffix: Only 7z rar zip Accepted")
+        }
         val outputDir = "ArchiveTemp/${md5Encode16(archiveName)}"
         fileStore.createDirectory(outputDir)
         val input = fileStore.openInputStream(archivePath)
@@ -147,6 +153,7 @@ class SourceScriptArchiveSupport(
 
 
     private companion object {
+        val ARCHIVE_FILE_PATTERN = Regex(".*\\.(zip|rar|7z)$", RegexOption.IGNORE_CASE)
         const val DEFAULT_BUFFER_SIZE = 8192
         const val HEX = "0123456789abcdef"
     }
