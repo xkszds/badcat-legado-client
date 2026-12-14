@@ -65,6 +65,7 @@ class BadcatReadingEngineFactory(
             webViewUserAgent = SharedPreferencesSourceHttpSettings(context.applicationContext).userAgent(),
             sourceKeyValueStore = SharedPreferencesSourceScriptKeyValueStore(context.applicationContext),
             sourceFileCacheStore = FileSourceScriptCacheStore(context.applicationContext),
+            sourceLocalFileStore = FileSourceScriptLocalFileStore(context.applicationContext),
             sourceLoginSessionStore = loginSessionStore,
             sourceConcurrentRateUpdater = requestRateLimiter::updateConcurrentRate,
             sourceCookieReader = { sourceId, url ->
