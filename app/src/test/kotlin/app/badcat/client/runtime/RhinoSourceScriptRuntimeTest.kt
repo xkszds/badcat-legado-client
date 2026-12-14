@@ -2839,8 +2839,6 @@ class BadcatSourceHttpGatewayFactoryAjaxTest {
     }
 
 }
-    
-}
 
 class RhinoSourceLoginLifecycleTest {
     @Test

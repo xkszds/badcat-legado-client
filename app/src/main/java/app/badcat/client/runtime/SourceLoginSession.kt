@@ -37,6 +37,25 @@ object InMemorySourceLoginSessionStore : SourceLoginSessionStore {
 }
 
 /**
+ * Mirrors Legado's LoginInfoMapInitialization ThreadLocal guard so nested
+ * loginUi evaluation on the same Rhino thread cannot recursively initialize.
+ */
+internal object LoginInfoMapInitialization {
+    private val initializingSourceKeys = ThreadLocal<MutableSet<String>>()
+
+    fun <T> run(sourceKey: String, onReentry: () -> T, block: () -> T): T {
+        val activeKeys = initializingSourceKeys.get() ?: mutableSetOf<String>().also(initializingSourceKeys::set)
+        if (!activeKeys.add(sourceKey)) return onReentry()
+        return try {
+            block()
+        } finally {
+            activeKeys.remove(sourceKey)
+            if (activeKeys.isEmpty()) initializingSourceKeys.remove()
+        }
+    }
+}
+
+/**
  * Pinned BaseSource uses AES(androidId[0..16]) with Hutool's default AES
  * transformation and Android Base64.NO_WRAP. The cipher is intentionally
  * compatible with that legacy format.
@@ -138,9 +157,6 @@ class RhinoSourceLoginExtensions(
     private val loginInfoMapInitializer: (() -> MutableMap<String, String?>)? = null,
     private val loginRunner: (() -> Unit)? = null,
 ) {
-    private val loginInfoMapInitializationLock = Any()
-    private var loginInfoMapInitializing = false
-
     /** Legado source key is the imported book-source URL, represented by this client's source id. */
     fun getKey(): String = sourceKey
 
@@ -208,19 +224,16 @@ class RhinoSourceLoginExtensions(
         }
         if (isLoginUiV2() || loginUi.isNullOrBlank()) return sortedMapOf()
         val initializer = loginInfoMapInitializer ?: return sortedMapOf()
-        return synchronized(loginInfoMapInitializationLock) {
+        return LoginInfoMapInitialization.run(
+            sourceKey = sourceKey,
+            onReentry = { sortedMapOf() },
+        ) {
             store.getLoginInfo(sourceId)?.let { raw ->
-                runCatching { parseStringMap(raw) }.getOrNull()?.let { return@synchronized it }
+                runCatching { parseStringMap(raw) }.getOrNull()?.let { return@run it }
             }
-            if (loginInfoMapInitializing) return@synchronized sortedMapOf()
-            loginInfoMapInitializing = true
-            try {
-                val defaults = initializer()
-                if (defaults.isNotEmpty()) putLoginInfo(Gson().toJson(defaults))
-                defaults
-            } finally {
-                loginInfoMapInitializing = false
-            }
+            val defaults = initializer()
+            if (defaults.isNotEmpty()) putLoginInfo(Gson().toJson(defaults))
+            defaults
         }
     }
 
