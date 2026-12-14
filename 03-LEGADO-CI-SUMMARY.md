@@ -6,7 +6,7 @@
 
 ## 最新登记（1153）
 
-已修正 1147 默认动态 header 绑定：固定上游普通 `BaseSource.getHeaderMap()` 不注入 `result/book/chapter`。运行时和回归源码已更新，未编译/运行，无 CI 证据。1145 的 header-before-URL 顺序与 Java helper/connect 请求来源区分仍待处理。
+已部分修正 1147：移除默认动态 header 中错误的 `result/book/chapter` 注入；但仍复用持久 rule scope/mainJs，尚未实现上游 fresh ScriptBindings + jsLib-only 生命周期。未编译/运行，无 CI 证据。1154 已调整 header-before-URL 顺序；Java helper/connect 请求来源区分仍待处理。
 
 ## 最新登记（1152）
 
@@ -28,7 +28,7 @@ BaseSource Login CookieStore removal 缺少宿主时，RhinoSourceLoginExtension
 - 第一阶段已由专用 Stage 1 Run #32 attempt 2 正式验收：Actions ID `48662230003`；集成契约 524/524、Room JVM 15/15、Android Room Instrumentation 65/65，均 0 failures/errors/skipped。
 - 第二阶段差异修订至 1142；Stage 1 #475（Actions ID `49231317445`，HEAD `6e76a035`）14 步全部成功。该结果只覆盖 `6e76a035`。
 - 第三阶段 1154 修正普通 Gateway 的 header-before-URL 顺序；新增顺序回归，未编译/运行，无 CI 证据。
-- 第三阶段 1153 修正 BaseSource 动态 header 默认绑定；未编译/运行，无 CI 证据。
+- 第三阶段 1153 部分修正 BaseSource 动态 header 默认绑定；独立 scope/jsLib-only 生命周期仍未完成，未编译/运行，无 CI 证据。
 - 第三阶段 1152 补齐 Rhino HTTP response wrapper 的 callTime()/isSuccessful() 元数据方法，并新增 204/503 回归及 ABI 冻结；未编译/运行，无 CI 证据。仍未完成 raw()/errorBody() 与完整 HTTP helper ABI。
 - 第三阶段 1144/1149/1150/1151 登录头 CookieStore、持久化、读取及缺少宿主的失败语义，1145 普通请求动态 source header JS，1146 登录 UI Runtime CookieStore 回调接线，1147 BaseSource header JS 默认绑定（已由 1153 纠正），1148 Scriptable JSON 归一化均已提交回归源码，但尚未运行；不得用 #475 作为这些改动的验证证据。嵌套 java.ajax/java.get/connect 的动态 header 仍未接入。
 - 1055 的非预期自动工作流结果：Stage 1 Run #445（Actions ID `49053933174`）与 #451（`49053995665`）均在 integration contract tests 步骤失败；Android debug Run #5966（`49054101896`）在 contract unit tests 步骤失败，APK assemble 被跳过。均不是获授权验证，不能视为通过；没有手动启动/取消。后续提交必须使用 `[skip ci]`。
