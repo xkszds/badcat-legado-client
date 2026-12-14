@@ -51,20 +51,6 @@ class InMemorySourceScriptLocalFileStore(
         writeFile(path, output.toByteArray())
     }
 
-    @Synchronized
-    override fun openInputStream(path: String): InputStream? {
-        val file = resolve(path)
-        return if (file.exists()) file.inputStream() else null
-    }
-
-    override fun writeFile(path: String, writer: (OutputStream) -> Unit) {
-        val file = resolve(path)
-        file.parentFile?.let { parent ->
-            if (!parent.exists() && !parent.mkdirs()) error("Unable to create parent directory")
-        }
-        file.outputStream().use(writer)
-    }
-
     override fun writeFile(path: String, bytes: ByteArray) {
         val file = resolve(path)
         values[file.path] = bytes.copyOf()
@@ -168,6 +154,19 @@ class FileSourceScriptLocalFileStore(context: Context) : SourceScriptLocalFileSt
     override fun readFile(path: String): ByteArray? {
         val file = resolve(path)
         return if (file.exists()) file.readBytes() else null
+    }
+
+    override fun openInputStream(path: String): InputStream? {
+        val file = resolve(path)
+        return if (file.exists()) file.inputStream() else null
+    }
+
+    override fun writeFile(path: String, writer: (OutputStream) -> Unit) {
+        val file = resolve(path)
+        file.parentFile?.let { parent ->
+            if (!parent.exists() && !parent.mkdirs()) error("Unable to create parent directory")
+        }
+        file.outputStream().use(writer)
     }
 
     override fun writeFile(path: String, bytes: ByteArray) {
