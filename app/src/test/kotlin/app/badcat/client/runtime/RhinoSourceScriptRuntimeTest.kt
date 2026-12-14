@@ -1654,6 +1654,30 @@ text + re.test('aa}}')"""
     }
 
     @Test
+    fun connectReturnsSyntheticStrResponseForTransportFailure() = runBlocking {
+        val runtime = RhinoSourceScriptRuntime(
+            sourceConnectRequestWithHeaders = { _, _, _, _ ->
+                throw IllegalStateException("connect transport failed")
+            },
+        )
+        val source = BookSource(
+            id = "https://connect-failure.example/",
+            name = "Connect failure",
+            baseUrl = "https://connect-failure.example/",
+        )
+
+        val result = runtime.evaluate(
+            source,
+            "var response = java.connect('/resource'); " +
+                "response.code() + '|' + response.message() + '|' + response.body().includes('connect transport failed')",
+        )
+
+        assertTrue("connect should return a synthetic StrResponse: $result", result is EngineResult.Success)
+        assertEquals("200|OK|true", (result as EngineResult.Success).value)
+        runtime.clearSourceState(source.id)
+    }
+
+    @Test
     fun connectDistinguishesNullHeaderMapFromEmptyAndNonEmptyOverrides() = runBlocking {
         val calls = mutableListOf<String>()
         val runtime = RhinoSourceScriptRuntime(
