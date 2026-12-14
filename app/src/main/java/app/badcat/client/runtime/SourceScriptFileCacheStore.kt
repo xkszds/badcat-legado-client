@@ -3,7 +3,7 @@ package app.badcat.client.runtime
 import android.content.Context
 import android.util.AtomicFile
 import java.io.File
-import java.security.MessageDigest
+import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
 
 /** App-global ACache backing used by Legado cache.putFile/getFile and shared script-file entries. */
@@ -32,10 +32,11 @@ object InMemorySourceScriptFileCacheStore : SourceScriptFileCacheStore {
 }
 
 /**
- * App-private, atomic file cache with the pinned ACache 50,000,000-byte global budget.
- * The first key component is a logical namespace, not source ownership. All namespaces share
- * one global LRU budget, matching Legado's single ACache instance.
+ * App-private ACache-compatible file cache. The directory is the cache owner (ACache instance);
+ * keys map to String.hashCode filenames and all entries share the 50,000,000-byte LRU budget.
  */
+internal fun aCacheFileName(key: String): String = key.hashCode().toString()
+
 class FileSourceScriptCacheStore(
     context: Context,
     directoryName: String = "ACache",
@@ -44,27 +45,31 @@ class FileSourceScriptCacheStore(
 
     @Synchronized
     override fun get(sourceId: String, key: String): String? {
-        val target = AtomicFile(cacheFile(sourceId, key))
-        if (!target.baseFile.isFile) return null
+        val target = AtomicFile(cacheFile(key))
         target.baseFile.setLastModified(System.currentTimeMillis())
-        return runCatching {
+        if (!target.baseFile.isFile) return null
+        return try {
             target.openRead().bufferedReader(Charsets.UTF_8).use { it.readText() }
-        }.getOrNull()
+        } catch (_: IOException) {
+            null
+        }
     }
 
     @Synchronized
     override fun put(sourceId: String, key: String, value: String) {
-        val encoded = value.toByteArray(Charsets.UTF_8)
-        val target = AtomicFile(cacheFile(sourceId, key))
-        val output = target.startWrite()
+        val target = AtomicFile(cacheFile(key))
+        var output: java.io.FileOutputStream? = null
+        var finished = false
         try {
-            output.write(encoded)
+            output = target.startWrite()
+            output.write(value.toByteArray(Charsets.UTF_8))
             output.flush()
             target.finishWrite(output)
+            finished = true
             prune()
-        } catch (error: Exception) {
-            target.failWrite(output)
-            throw error
+        } catch (_: Exception) {
+            if (!finished) output?.let { stream -> runCatching { target.failWrite(stream) } }
+            // ACache.put catches and logs storage failures instead of failing the source script.
         }
     }
 
@@ -75,12 +80,11 @@ class FileSourceScriptCacheStore(
 
     @Synchronized
     override fun clearSource(sourceId: String) {
-        val prefix = digest(sourceId) + "_"
-        directory.listFiles()?.filter { it.isFile && it.name.startsWith(prefix) }?.forEach { it.delete() }
+        // ACache entries are owned by this cache directory, not by an individual source.
     }
 
-    private fun cacheFile(sourceId: String, key: String): File =
-        File(directory, digest(sourceId) + "_" + digest(key) + ".cache")
+    private fun cacheFile(key: String): File =
+        File(directory, aCacheFileName(key))
 
     private fun prune() {
         val files = directory.listFiles()?.filter { it.isFile && it.extension == "cache" } ?: return
@@ -92,10 +96,6 @@ class FileSourceScriptCacheStore(
             if (file.delete()) total -= size
         }
     }
-
-    private fun digest(value: String): String =
-        MessageDigest.getInstance("SHA-256").digest(value.toByteArray(Charsets.UTF_8))
-            .joinToString("") { byte -> "%02x".format(byte) }
 
     private companion object {
         const val MAX_CACHE_BYTES = 50L * 1000L * 1000L
