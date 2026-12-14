@@ -95,6 +95,24 @@ class RhinoSourceContextCompatibilityTest {
     }
 
     @Test
+    fun jsSourceMainScriptTakesPrecedenceForBaseSourceLoginJs() {
+        val model = BookSource(
+            id = "js-source",
+            name = "JS source",
+            baseUrl = "https://example.test/",
+            loginUrl = "function login(){ return 'legacy'; }",
+            mainJs = "function login(){ return 'main'; }",
+        )
+        val source = RhinoSourceLoginExtensions(
+            sourceId = model.id,
+            store = InMemorySourceLoginSessionStore,
+            loginUrl = model.loginUrl,
+            sourceModel = model,
+        )
+        assertEquals(model.mainJs, source.getLoginJs())
+    }
+
+    @Test
     fun baseSourceRefreshHelpersRejectMainThreadCalls() {
         val source = RhinoSourceLoginExtensions(
             sourceId = "refresh-guard",
