@@ -16,6 +16,9 @@ interface SourceRequestClient {
 /** Per-source AnalyzeUrl admission policy, separate from the HTTP transport. */
 fun interface SourceRequestRateLimiter {
     suspend fun acquire(sourceKey: String, concurrentRate: String?)
+
+    /** Mirrors BaseSource.putConcurrent(); custom limiters may opt into live updates. */
+    fun updateConcurrentRate(sourceKey: String, concurrentRate: String) = Unit
 }
 
 data class SourceHttpRequest(
