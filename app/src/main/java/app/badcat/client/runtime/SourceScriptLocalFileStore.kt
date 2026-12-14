@@ -223,11 +223,13 @@ class FileSourceScriptLocalFileStore(context: Context) : SourceScriptLocalFileSt
     }
 
     override fun writeArchiveEntry(path: String, writer: (OutputStream) -> Unit) {
-        val file = resolve(path)
+        var file = resolve(path)
         file.parentFile?.let { parent ->
             if (!parent.exists() && !parent.mkdirs()) error("Unable to create parent directory")
         }
+        file = resolve(path)
         createArchiveEntryFile(file)
+        file = resolve(path)
         file.outputStream().use(writer)
     }
 
@@ -240,8 +242,9 @@ class FileSourceScriptLocalFileStore(context: Context) : SourceScriptLocalFileSt
     }
 
     override fun createDirectory(path: String) {
-        val directory = resolve(path)
+        var directory = resolve(path)
         if (!directory.exists() && !directory.mkdirs()) error("Unable to create directory")
+        directory = resolve(path)
         require(directory.isDirectory) { "Path is not a directory" }
     }
 
