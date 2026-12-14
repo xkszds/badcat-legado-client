@@ -13,6 +13,7 @@ interface SourceScriptLocalFileStore {
     fun writeFile(path: String, bytes: ByteArray)
     fun deleteFile(path: String): Boolean
     fun listFiles(path: String): List<String>?
+    fun resolveChildPath(basePath: String, childPath: String): String
 }
 
 /** In-memory implementation for JVM/runtime tests. */
@@ -59,6 +60,15 @@ class InMemorySourceScriptLocalFileStore(
             .toList()
     }
 
+    @Synchronized
+    override fun resolveChildPath(basePath: String, childPath: String): String {
+        require(childPath.isNotBlank()) { "Archive entry path must not be blank" }
+        val base = resolve(basePath).canonicalFile
+        val target = File(base, childPath).canonicalFile
+        require(target.path.startsWith(base.path + File.separator)) { "压缩文件只能解压到指定路径" }
+        return File.separator + target.relativeTo(root.canonicalFile).path
+    }
+
     private fun resolve(path: String): File {
         val raw = if (path.startsWith(File.separator)) File(root.absolutePath + path) else File(root, path)
         val target = raw.canonicalFile
@@ -102,6 +112,14 @@ class FileSourceScriptLocalFileStore(context: Context) : SourceScriptLocalFileSt
             val relative = child.absoluteFile.relativeTo(root.absoluteFile).path
             File.separator + relative
         }
+    }
+
+    override fun resolveChildPath(basePath: String, childPath: String): String {
+        require(childPath.isNotBlank()) { "Archive entry path must not be blank" }
+        val base = resolve(basePath).canonicalFile
+        val target = File(base, childPath).canonicalFile
+        require(target.path.startsWith(base.path + File.separator)) { "压缩文件只能解压到指定路径" }
+        return File.separator + target.relativeTo(root.canonicalFile).path
     }
 
     private fun resolve(path: String): File {
