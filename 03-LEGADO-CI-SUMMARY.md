@@ -1,5 +1,9 @@
 # 第三类 Legado Runtime 验证简表
 
+## 最新登记（1155）
+
+已拆分 direct `java.get/head/post` 与 `java.connect(url)` 请求回调；direct helpers 不再自动合并 BaseSource headers，connect 使用独立 AnalyzeUrl 回调，显式 headerMapF override 保持独立。动态 header 在 connect 内仍 fail-closed，等待无锁重入的嵌套 AnalyzeUrl 实现。回归源码未编译/运行，无 CI 证据。
+
 ## 最新登记（1154）
 
 普通 SourceHttpGateway 已将 BaseSource 动态 header 求值提前到 URL 脚本和 URL-option JS 之前，并新增执行顺序回归。未编译/运行，无 CI 证据；Java helper 与 connect 请求来源拆分仍待处理。
@@ -24,9 +28,10 @@ BaseSource Login CookieStore removal 缺少宿主时，RhinoSourceLoginExtension
 
 ## 当前状态
 
-- 第三类登记至 **1154**
+- 第三类登记至 **1155**
 - 第一阶段已由专用 Stage 1 Run #32 attempt 2 正式验收：Actions ID `48662230003`；集成契约 524/524、Room JVM 15/15、Android Room Instrumentation 65/65，均 0 failures/errors/skipped。
 - 第二阶段差异修订至 1142；Stage 1 #475（Actions ID `49231317445`，HEAD `6e76a035`）14 步全部成功。该结果只覆盖 `6e76a035`。
+- 第三阶段 1155 拆分 direct Java helper 与 AnalyzeUrl connect 请求回调；动态 header 的 connect 嵌套执行仍未完成，未编译/运行，无 CI 证据。
 - 第三阶段 1154 修正普通 Gateway 的 header-before-URL 顺序；新增顺序回归，未编译/运行，无 CI 证据。
 - 第三阶段 1153 部分修正 BaseSource 动态 header 默认绑定；独立 scope/jsLib-only 生命周期仍未完成，未编译/运行，无 CI 证据。
 - 第三阶段 1152 补齐 Rhino HTTP response wrapper 的 callTime()/isSuccessful() 元数据方法，并新增 204/503 回归及 ABI 冻结；未编译/运行，无 CI 证据。仍未完成 raw()/errorBody() 与完整 HTTP helper ABI。
