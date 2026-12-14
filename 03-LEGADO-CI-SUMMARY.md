@@ -8,9 +8,13 @@ java.connect(url) now uses the full SourceHttpGateway AnalyzeUrl path in both pr
 
 Run #486 (Actions ID 49374669312, HEAD 0d04c411) was an early pre-final check. Integration-contract tests, pinned Rhino dependency checks and Room KSP/schema export passed, then App Kotlin compilation failed on two errors in the first connect-header patch. Both were corrected; the full AnalyzeUrl connect path and further regressions were added afterward. Current main has no post-fix compile/test evidence. The user authorized a final CI after Stage 3 completion; it remains pending.
 
-## 最新登记（1169）
+## 最新登记（1170）
 
-1169 将 downloadFile/cacheFile/网络 ZIP 读取切换到 AnalyzeUrl connect 路径；readTxtFile 与 cacheFile 对原始字节执行 CharsetDetector 编码识别；deleteFile 改为 Boolean 返回并更新 ABI/Runtime 回归。尚未编译/运行。文件 API 仍只支持 source-owned download token；externalCache 相对路径、普通文件读写/目录遍历、getTxtInFolder、ArchiveTemp 解压、RAR/7z 和完整 ZIP/RAR/7z entry API 均未补齐。8 MiB 下载/ZIP cap 与 SourceScriptFileCacheStore 的 50 MiB 全局淘汰仍待按上游语义审查。
+1170 新增独立 app-private local file store 并接入生产 externalCacheDir；downloadFile 写入 MD5(URL) 相对路径，readFile/readTxtFile/deleteFile 使用普通路径，新增 getTxtInFolder；download/cache/ZIP entry 的 8 MiB 本地限制已移除。回归源码和 ABI 已更新，尚未编译/运行。AnalyzeUrl 显式 type 后缀、完整 ZIP/RAR/7z 解压与 entry API、ArchiveTemp、libarchive native packaging/minSdk 兼容性及 50 MiB source cache 淘汰语义仍待处理。
+
+## 历史登记（1169）
+
+1169 将 downloadFile/cacheFile/网络 ZIP 读取切换到 AnalyzeUrl connect；按原始字节进行 CharsetDetector 编码识别；deleteFile 改为 Boolean。其 token 文件语义已由 1170 的 externalCache 文件路径实现替代。回归源码未运行。
 
 ## 历史登记（1168）
 
