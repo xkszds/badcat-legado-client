@@ -614,18 +614,23 @@ class RhinoSafeSourceJavaExtensions(
 
     fun put(key: String, value: String): String = putString(key, value)
 
-    /** Legado timestamp formatter used by imported source rules. */
-    fun timeFormat(timestamp: Number): String =
-        SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault()).format(Date(timestamp.toLong()))
+    /** Pinned JsExtensions timestamp overload. */
+    fun timeFormat(timestamp: Long): String =
+        SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault()).format(Date(timestamp))
+
+    fun timeFormat(timestamp: Number): String = timeFormat(timestamp.toLong())
 
     fun timeFormat(timestamp: String): String =
         timestamp.toLongOrNull()?.let { timeFormat(it) }.orEmpty()
 
-    fun timeFormatUTC(timestamp: Number, format: String, offsetMillis: Int): String =
+    fun timeFormatUTC(timestamp: Long, format: String, sh: Int): String =
         SimpleDateFormat(format, Locale.getDefault()).run {
-            timeZone = SimpleTimeZone(offsetMillis, "UTC")
-            format(Date(timestamp.toLong()))
+            timeZone = SimpleTimeZone(sh, "UTC")
+            format(Date(timestamp))
         }
+
+    fun timeFormatUTC(timestamp: Number, format: String, offsetMillis: Int): String =
+        timeFormatUTC(timestamp.toLong(), format, offsetMillis)
 
     fun timeFormatUTC(timestamp: String, format: String, offsetMillis: Int): String =
         timestamp.toLongOrNull()?.let { timeFormatUTC(it, format, offsetMillis) }.orEmpty()
@@ -769,17 +774,32 @@ class RhinoSafeSourceJavaExtensions(
 
     fun md5Encode16(value: String): String = md5Encode(value).substring(8, 24)
 
-    fun base64Encode(value: String): String =
-        Base64.getEncoder().encodeToString(value.toByteArray(Charsets.UTF_8))
+    fun base64Encode(value: String): String? = encodeBase64(value.toByteArray(Charsets.UTF_8), 2)
+
+    fun base64Encode(value: String, flags: Int): String? =
+        encodeBase64(value.toByteArray(Charsets.UTF_8), flags)
 
     fun base64Decode(value: String): String =
-        String(Base64.getDecoder().decode(value), Charsets.UTF_8)
+        String(decodeBase64(value, 0), Charsets.UTF_8)
+
+    fun base64Decode(value: String?, charset: String): String =
+        String(decodeBase64(value.orEmpty(), 0), Charset.forName(charset))
+
+    fun base64Decode(value: String, flags: Int): String =
+        String(decodeBase64(value, flags), Charsets.UTF_8)
 
     fun base64DecodeToString(value: String): String = base64Decode(value)
 
-    fun base64DecodeToByteArray(value: String): ByteArray = base64DecodeBytes(value)
+    fun base64DecodeToByteArray(value: String?): ByteArray? =
+        value?.takeUnless(String::isBlank)?.let { decodeBase64(it, 0) }
+
+    fun base64DecodeToByteArray(value: String?, flags: Int): ByteArray? =
+        value?.takeUnless(String::isBlank)?.let { decodeBase64(it, flags) }
 
     fun bytesToStr(value: ByteArray): String = utf8Decode(value)
+
+    fun bytesToStr(value: ByteArray, charset: String): String =
+        String(value, Charset.forName(charset))
 
     fun hexDecodeToString(value: String): String {
         if (value.isEmpty()) return value
@@ -787,6 +807,8 @@ class RhinoSafeSourceJavaExtensions(
     }
 
     fun strToBytes(value: String): ByteArray = utf8Encode(value)
+
+    fun strToBytes(value: String, charset: String): ByteArray = value.toByteArray(Charset.forName(charset))
 
     fun aesBase64DecodeToString(value: String, key: String, transformation: String, iv: String): String =
         createSymmetricCrypto(transformation, utf8Encode(key), utf8Encode(iv))
@@ -816,11 +838,20 @@ class RhinoSafeSourceJavaExtensions(
         return String(value, Charsets.UTF_8)
     }
 
-    fun base64DecodeBytes(value: String): ByteArray {
-        require(value.length <= MAX_AES_INPUT_BYTES * 2) { "Base64 input exceeds the size limit" }
-        return Base64.getDecoder().decode(value).also {
-            require(it.size <= MAX_AES_INPUT_BYTES) { "Decoded Base64 input exceeds the size limit" }
-        }
+    fun base64DecodeBytes(value: String): ByteArray = decodeBase64(value, 0)
+
+    private fun decodeBase64(value: String, flags: Int): ByteArray {
+        val normalized = value.filterNot(Char::isWhitespace)
+        val decoder = if (flags and 8 != 0) Base64.getUrlDecoder() else Base64.getDecoder()
+        return decoder.decode(normalized)
+    }
+
+    private fun encodeBase64(value: ByteArray, flags: Int): String {
+        val base = if (flags and 8 != 0) Base64.getUrlEncoder() else Base64.getEncoder()
+        val encoder = if (flags and 1 != 0) base.withoutPadding() else base
+        val encoded = encoder.encodeToString(value)
+        if (flags and 2 != 0 || encoded.length <= 76) return encoded
+        return encoded.chunked(76).joinToString(if (flags and 4 != 0) "\\r\\n" else "\\n")
     }
 
     fun copyByteRange(value: ByteArray, from: Int, to: Int): ByteArray {
@@ -844,9 +875,11 @@ class RhinoSafeSourceJavaExtensions(
 
     fun urlEncode(value: String): String = URLEncoder.encode(value, Charsets.UTF_8.name())
 
-    /** JavaScript encodeURI: retain URI syntax delimiters, encode all other UTF-8 bytes. */
-    fun encodeURI(value: String): String =
-        encodeJsUri(value, "-_.!~*'();,/?:@&=+$#")
+    /** Pinned Legado behavior: form-encode the complete string, including URI delimiters. */
+    fun encodeURI(value: String): String = encodeURI(value, Charsets.UTF_8.name())
+
+    fun encodeURI(value: String, charset: String): String =
+        runCatching { URLEncoder.encode(value, charset) }.getOrDefault("")
 
     /** JavaScript encodeURIComponent: retain only the component-safe punctuation. */
     fun encodeURIComponent(value: String): String =
