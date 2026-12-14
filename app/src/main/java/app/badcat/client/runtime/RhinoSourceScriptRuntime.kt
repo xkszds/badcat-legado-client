@@ -485,47 +485,85 @@ class RhinoSourceScriptRuntime(
                             )
                         }
 
+                        fun evaluateBaseSourceHeaderRules(): Map<String, String> {
+                            val dynamicHeaderScript = SourceRequestFactory.extractSourceHeaderScript(source.header)
+                                ?: return SourceRequestFactory.parseSourceHeaders(source.header)
+                            return try {
+                                val headerScope = createBaseSourceLoginScope(includeLoginDefaults = false)
+                                val headerValue = RhinoScriptEngine.evalNested(
+                                    RhinoRegexCompatibility.normalize(dynamicHeaderScript),
+                                    headerScope,
+                                )
+                                val headerJson = when (headerValue) {
+                                    is Scriptable -> {
+                                        val context = Context.getCurrentContext()
+                                            ?: error("BaseSource header evaluation requires the active Rhino context")
+                                        RhinoScriptEngine.unwrapReturnValue(
+                                            NativeJSON.stringify(context, headerScope, headerValue, null, null),
+                                        ) as? String ?: ""
+                                    }
+                                    null -> ""
+                                    else -> headerValue.toString()
+                                }
+                                SourceRequestFactory.parseSourceHeaders(headerJson)
+                            } catch (error: Exception) {
+                                findCancellationCause(error)?.let { throw it }
+                                emptyMap()
+                            }
+                        }
+
+                        fun evaluateBaseSourceHeaderMap(hasLoginHeader: Boolean): Map<String, String?> {
+                            val headers = linkedMapOf<String, String?>().apply { putAll(evaluateBaseSourceHeaderRules()) }
+                            if (headers.keys.none { it.equals("User-Agent", ignoreCase = true) } && webViewUserAgent.isNotBlank()) {
+                                headers["User-Agent"] = webViewUserAgent
+                            }
+                            if (hasLoginHeader) connectSourceBridge.getLoginHeaderMap()?.forEach { (name, value) ->
+                                headers[name] = value
+                            }
+                            return headers
+                        }
+
+                        fun evaluateBaseSourceScript(script: String, extraBindings: Map<String, Any?> = emptyMap()): Pair<Any?, ScriptBindings> {
+                            val scope = createBaseSourceLoginScope(includeLoginDefaults = false)
+                            extraBindings.forEach { (name, value) -> scope[name] = value }
+                            val value = RhinoScriptEngine.evalNested(RhinoRegexCompatibility.normalize(script), scope)
+                            return value to scope
+                        }
+
+                        fun normalizeBaseSourceScriptResult(raw: Any?, scope: ScriptBindings): String? {
+                            val unwrapped = RhinoScriptEngine.unwrapReturnValue(raw)
+                            return if (unwrapped is Scriptable) {
+                                val context = Context.getCurrentContext()
+                                    ?: error("BaseSource script normalization requires the active Rhino context")
+                                RhinoScriptEngine.unwrapReturnValue(NativeJSON.stringify(context, scope, unwrapped, null, null)) as? String
+                            } else unwrapped?.toString()
+                        }
+
+                        fun evaluateLoginUiV2(stateJson: String, book: Any?, chapter: Any?): String? {
+                            val loginJs = getBaseSourceLoginJs() ?: error("Login UI v2 requires loginUi/loginAction script")
+                            val (raw, scope) = evaluateBaseSourceScript(
+                                "$loginJs\\nloginUi(JSON.parse(String(__loginState)))",
+                                mapOf("__loginState" to stateJson, "book" to book, "chapter" to chapter),
+                            )
+                            return normalizeBaseSourceScriptResult(raw, scope)
+                        }
+
+                        fun evaluateLoginActionV2(action: String, stateJson: String, formJson: String, book: Any?, chapter: Any?): String? {
+                            val loginJs = getBaseSourceLoginJs() ?: error("Login UI v2 requires loginUi/loginAction script")
+                            val script = "$loginJs\\nloginAction(String(__loginAction), JSON.parse(String(__loginState)), JSON.parse(String(__loginForm)))"
+                            val (raw, scope) = evaluateBaseSourceScript(
+                                script,
+                                mapOf("__loginAction" to action, "__loginState" to stateJson, "__loginForm" to formJson, "book" to book, "chapter" to chapter),
+                            )
+                            return normalizeBaseSourceScriptResult(raw, scope)
+                        }
+
                         fun executeConnectAnalyzeUrl(
                             url: String,
                             headerMapOverride: Map<String, String>?,
                         ): SourceHttpResponse {
-                            fun evaluateBaseSourceHeaders(): Map<String, String> {
-                                if (headerMapOverride != null) return emptyMap()
-                                val dynamicHeaderScript = SourceRequestFactory.extractSourceHeaderScript(source.header)
-                                    ?: return SourceRequestFactory.parseSourceHeaders(source.header)
-                                return try {
-                                    val headerScope = ScriptBindings().apply {
-                                        chainTo(nestedSharedScope, sourceSharedGlobal)
-                                        this["java"] = connectJavaBridge
-                                        this["source"] = connectSourceBridge
-                                        this["sourceApi"] = connectSourceBridge
-                                        this["baseUrl"] = source.id
-                                        this["cookie"] = connectCookieBridge
-                                        this["cache"] = connectCacheBridge
-                                    }
-                                    val headerValue = RhinoScriptEngine.evalNested(
-                                        RhinoRegexCompatibility.normalize(dynamicHeaderScript),
-                                        headerScope,
-                                    )
-                                    val headerJson = when (headerValue) {
-                                        is Scriptable -> {
-                                            val context = Context.getCurrentContext()
-                                                ?: error("BaseSource header evaluation requires the active Rhino context")
-                                            RhinoScriptEngine.unwrapReturnValue(
-                                                NativeJSON.stringify(context, headerScope, headerValue, null, null),
-                                            ) as? String ?: ""
-                                        }
-                                        null -> ""
-                                        else -> headerValue.toString()
-                                    }
-                                    SourceRequestFactory.parseSourceHeaders(headerJson)
-                                } catch (error: Exception) {
-                                    findCancellationCause(error)?.let { throw it }
-                                    // Pinned BaseSource.getHeaderMap() falls back to default headers
-                                    // when dynamic JS/JSON evaluation fails.
-                                    emptyMap()
-                                }
-                            }
+                            fun evaluateBaseSourceHeaders(): Map<String, String> =
+                                if (headerMapOverride != null) emptyMap() else evaluateBaseSourceHeaderRules()
                             val evaluator = object : LegadoEmbeddedScriptEvaluator {
                                 override suspend fun evaluate(
                                     script: String,
@@ -772,6 +810,13 @@ class RhinoSourceScriptRuntime(
                             loginInfoMapInitializer = { evaluateLegacyLoginUiDefaults() },
                             loginRunner = { runBaseSourceLogin() },
                             concurrentRateUpdater = sourceConcurrentRateUpdater,
+                            sourceTag = source.name,
+                            headerMapProvider = { hasLoginHeader -> evaluateBaseSourceHeaderMap(hasLoginHeader) },
+                            sourceScriptEvaluator = { script -> evaluateBaseSourceScript(script).first },
+                            loginUiV2Evaluator = { stateJson, book, chapter -> evaluateLoginUiV2(stateJson, book, chapter) },
+                            loginActionV2Evaluator = { action, stateJson, formJson, book, chapter ->
+                                evaluateLoginActionV2(action, stateJson, formJson, book, chapter)
+                            },
                         )
                     }
                     connectSourceBridge = sourceBridge

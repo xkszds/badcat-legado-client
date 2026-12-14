@@ -41,6 +41,7 @@ class SourceLoginUiV2Activity : Activity() {
         LegadoSourceLoginUiV2Service(
             RhinoSourceScriptRuntime(
                 sourceKeyValueStore = SharedPreferencesSourceScriptKeyValueStore(applicationContext),
+                webViewUserAgent = android.webkit.WebSettings.getDefaultUserAgent(applicationContext),
                 sourceLoginSessionStore = loginSessions,
                 sourceCookieReader = { sourceId, url ->
                     SharedPreferencesSourceCookieJar(applicationContext, sourceId).getCookie(url)

@@ -1,5 +1,13 @@
 # 第三类 Legado Runtime 总索引
 
+## 1162 — Complete callable BaseSource header and login UI v2 helpers
+
+- Added getTag/getSource, getHeaderMap(), evalJS(), evalLoginUiV2()/evalLoginActionV2() overloads and frozen ABI entries. putConcurrent is wired separately to the shared rate limiter.
+- getHeaderMap evaluates static or inline-JS source headers on the active Rhino thread, adds WebView User-Agent only when no case-insensitive variant exists, then merges saved login headers only when hasLoginHeader=true. Directory and Login UI runtime roots now pass the same WebView UA.
+- Login UI v2 evaluation binds state/action/form JSON plus book/chapter and normalizes Scriptable results with NativeJSON.stringify. evalJS uses a fresh source/jsLib-linked binding scope.
+- refreshExplore, refreshJSLib scope invalidation and remote jsLib cache refresh remain open. Tests authored only; no Gradle/test/CI run.
+
+
 ## 1161 — Restore BaseSource login-info vault, legacy defaults and source data helpers
 
 - SharedPreferences login-info storage now matches pinned BaseSource Android-ID AES/ECB/PKCS5Padding + Base64.NO_WRAP behavior; old Badcat plaintext entries migrate once without losing readable values.

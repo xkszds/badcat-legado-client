@@ -217,3 +217,12 @@ app.badcat.client.runtime.RhinoSourceLoginExtensions#hasLoginForm():boolean
 app.badcat.client.runtime.RhinoSourceLoginExtensions#isLoginUiV2():boolean
 app.badcat.client.runtime.RhinoSourceLoginExtensions#login():void
 app.badcat.client.runtime.RhinoSourceLoginExtensions#put(java.lang.String,java.lang.String):java.lang.String
+app.badcat.client.runtime.RhinoSourceLoginExtensions#getHeaderMap():java.util.Map
+app.badcat.client.runtime.RhinoSourceLoginExtensions#getHeaderMap(boolean):java.util.Map
+app.badcat.client.runtime.RhinoSourceLoginExtensions#getSource():app.badcat.client.runtime.RhinoSourceLoginExtensions
+app.badcat.client.runtime.RhinoSourceLoginExtensions#getTag():java.lang.String
+app.badcat.client.runtime.RhinoSourceLoginExtensions#evalJS(java.lang.String):java.lang.Object
+app.badcat.client.runtime.RhinoSourceLoginExtensions#evalLoginUiV2(java.lang.String):java.lang.String
+app.badcat.client.runtime.RhinoSourceLoginExtensions#evalLoginUiV2(java.lang.String,java.lang.Object,java.lang.Object):java.lang.String
+app.badcat.client.runtime.RhinoSourceLoginExtensions#evalLoginActionV2(java.lang.String,java.lang.String,java.lang.String):java.lang.String
+app.badcat.client.runtime.RhinoSourceLoginExtensions#evalLoginActionV2(java.lang.String,java.lang.String,java.lang.String,java.lang.Object,java.lang.Object):java.lang.String

@@ -408,3 +408,26 @@ class SourceLoginInfoLifecycleTest {
         store.clearSource(source)
     }
 }
+
+
+class SourceBaseSurfaceCallbackTest {
+    @Test
+    fun sourceIdentityHeaderScriptAndLoginV2CallbacksAreExposed() {
+        val bridge = RhinoSourceLoginExtensions(
+            sourceId = "source-base-surface",
+            store = InMemorySourceLoginSessionStore,
+            sourceTag = "Fixture source",
+            headerMapProvider = { hasLogin -> if (hasLogin) mapOf("X-Login" to "saved") else emptyMap() },
+            sourceScriptEvaluator = { "eval:$it" },
+            loginUiV2Evaluator = { state, book, chapter -> "$state|$book|$chapter" },
+            loginActionV2Evaluator = { action, state, form, book, chapter -> "$action|$state|$form|$book|$chapter" },
+        )
+        assertEquals("Fixture source", bridge.getTag())
+        assertEquals(bridge, bridge.getSource())
+        assertEquals("saved", bridge.getHeaderMap(true)["X-Login"])
+        assertEquals(emptyMap<String, String?>(), bridge.getHeaderMap())
+        assertEquals("eval:1+1", bridge.evalJS("1+1"))
+        assertEquals("{}", bridge.evalLoginUiV2("{}"))
+        assertEquals("submit|{}|{}|null|null", bridge.evalLoginActionV2("submit", "{}", "{}"))
+    }
+}

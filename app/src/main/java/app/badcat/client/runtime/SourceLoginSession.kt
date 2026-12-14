@@ -159,9 +159,40 @@ class RhinoSourceLoginExtensions(
     private val loginRunner: (() -> Unit)? = null,
     private val concurrentRateUpdater: (sourceKey: String, concurrentRate: String) -> Unit =
         { key, rate -> LegadoConcurrentRateLimiter.updateConcurrentRate(key, rate) },
+    private val sourceTag: String = sourceId,
+    private val headerMapProvider: ((Boolean) -> Map<String, String?>)? = null,
+    private val sourceScriptEvaluator: ((String) -> Any?)? = null,
+    private val loginUiV2Evaluator: ((String, Any?, Any?) -> String?)? = null,
+    private val loginActionV2Evaluator: ((String, String, String, Any?, Any?) -> String?)? = null,
 ) {
     /** Legado source key is the imported book-source URL, represented by this client's source id. */
     fun getKey(): String = sourceKey
+    fun getTag(): String = sourceTag
+    fun getSource(): RhinoSourceLoginExtensions = this
+
+    fun getHeaderMap(hasLoginHeader: Boolean): Map<String, String?> =
+        headerMapProvider?.invoke(hasLoginHeader) ?: emptyMap()
+    fun getHeaderMap(): Map<String, String?> = getHeaderMap(false)
+
+    fun evalJS(script: String): Any? =
+        (sourceScriptEvaluator ?: throw UnsupportedOperationException("BaseSource evalJS runtime is not connected")).invoke(script)
+
+    fun evalLoginUiV2(stateJson: String): String? = evalLoginUiV2(stateJson, null, null)
+    fun evalLoginUiV2(stateJson: String, book: Any?, chapter: Any?): String? =
+        (loginUiV2Evaluator ?: throw UnsupportedOperationException("Login UI v2 evaluator is not connected"))
+            .invoke(stateJson, book, chapter)
+
+    fun evalLoginActionV2(action: String, stateJson: String, formJson: String): String? =
+        evalLoginActionV2(action, stateJson, formJson, null, null)
+    fun evalLoginActionV2(
+        action: String,
+        stateJson: String,
+        formJson: String,
+        book: Any?,
+        chapter: Any?,
+    ): String? =
+        (loginActionV2Evaluator ?: throw UnsupportedOperationException("Login UI v2 action evaluator is not connected"))
+            .invoke(action, stateJson, formJson, book, chapter)
 
     /** Updates the shared per-source AnalyzeUrl admission policy without mutating the source model. */
     fun putConcurrent(concurrentRate: String) = concurrentRateUpdater(sourceKey, concurrentRate)

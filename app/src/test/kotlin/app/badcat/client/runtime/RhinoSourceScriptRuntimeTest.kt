@@ -2838,6 +2838,50 @@ class BadcatSourceHttpGatewayFactoryAjaxTest {
         runtime.clearSourceState(source.id)
     }
 
+    
+    @Test
+    fun baseSourcePublicHeaderAndLoginUiV2MethodsUseActiveRhinoScope() = runBlocking {
+        val source = BookSource(
+            id = "https://source-header-api.example/",
+            name = "Header API fixture",
+            baseUrl = "https://source-header-api.example/",
+            header = "<js>JSON.stringify({'X-Source': baseUrl})</js>",
+            loginUrl = "<js>function loginUi(state){return {title:state.title};} function loginAction(action,state,form){return {action:action,user:form.user};}</js>",
+        )
+        val runtime = RhinoSourceScriptRuntime(
+            sourceLoginSessionStore = InMemorySourceLoginSessionStore,
+            webViewUserAgent = "FixtureUA",
+        )
+        val result = runtime.evaluate(
+            source,
+            """
+                source.putLoginHeader('{"X-Login":"saved"}');
+                var withLogin = source.getHeaderMap(true);
+                var withoutLogin = source.getHeaderMap(false);
+                var ui = source.evalLoginUiV2('{"title":"hello"}');
+                var action = source.evalLoginActionV2('submit','{"title":"hello"}','{"user":"alice"}');
+                var evaluated = source.evalJS('JSON.stringify({ok:true})');
+                [
+                    source.getTag(),
+                    source.getSource().getTag(),
+                    withLogin.get('X-Source'),
+                    withLogin.get('User-Agent'),
+                    withLogin.get('X-Login'),
+                    withoutLogin.get('X-Login') === null,
+                    ui,
+                    action,
+                    evaluated
+                ].join('|')
+            """.trimIndent(),
+        )
+        assertTrue("BaseSource public helper parity failed: $result", result is EngineResult.Success)
+        assertEquals(
+            "Header API fixture|Header API fixture|https://source-header-api.example/|FixtureUA|saved|true|{\"title\":\"hello\"}|{\"action\":\"submit\",\"user\":\"alice\"}|{\"ok\":true}",
+            (result as EngineResult.Success).value,
+        )
+        runtime.clearSourceState(source.id)
+    }
+
 }
 
 class RhinoSourceLoginLifecycleTest {
