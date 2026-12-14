@@ -1,5 +1,12 @@
 # 第三类 Legado Runtime 总索引
 
+## 1152 — Restore AnalyzeUrl StrResponse call-time and success metadata
+
+- The public HTTP response wrapper now exposes `callTime()` from the retained transport metadata and `isSuccessful()` with OkHttp's 200–299 semantics, matching the corresponding pinned `StrResponse` methods.
+- Added a focused JVM regression for 204/503 responses and elapsed call time; froze both methods in the ABI manifest.
+- Not compiled or run; no CI evidence. This does not yet implement upstream `raw(): Response` or `errorBody(): ResponseBody?` semantics, and does not complete the HTTP helper ABI.
+
+
 ## 1151 — Fail closed when direct BaseSource login extension lacks CookieStore removal
 
 - The public RhinoSourceLoginExtensions default remover now throws instead of silently skipping CookieStore removal; added a direct-construction regression.
