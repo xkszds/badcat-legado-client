@@ -165,14 +165,16 @@ Pinned `StrResponse` exposes `callTime()` and `isSuccessful()`. The local `Rhino
 ## 快速状态摘要（每次先读本节；历史记录按需打开）
 
 - 当前开发阶段：第三阶段 Rhino 扩展 API、BaseSource 与 JS 生命周期；固定上游为 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。不得切换到旧 Stage-0/Stage-1 标签。
-- 第三类最新登记：1187。1160–1187 已覆盖 BaseSource login-info/header/Login UI v2、jsLib 加载与刷新、SourceLock helpers、toNumChapter、ajaxTestAll、externalCache 文件 API、ZIP/RAR/7z 归档入口/entry 读取、流式解压，以及 WebCacheManager/CacheManager/ACache 与 SharedJsScope 独立缓存语义修订。
-- 1169：downloadFile/cacheFile/网络 ZIP entry 复用 AnalyzeUrl connect；readTxtFile/cacheFile 对原始字节做 CharsetDetector；deleteFile 返回 Boolean。回归源码和 ABI 已更新，但**未编译、未执行、未 CI 验证**。
-- 文件 API 当前状态：独立 app-private local file store 已接入；downloadFile 采用 MD5(URL) externalCache 相对路径，readFile/readTxtFile/deleteFile/getTxtInFolder 已接入。1171 接入 libarchive 1.1.6，新增 unzipFile/un7zFile/unrarFile/unArchiveFile、RAR/7z entry bytes/text 双重载和 ArchiveTemp/MD5(filename) 输出；downloadFile 优先使用 AnalyzeUrl 显式 type 后缀。ArchiveTemp 启动清理已在 FileSourceScriptLocalFileStore 初始化接入，1172 增加生命周期回归；1173 将归档文件输入和解压 entry 输出改为流式 I/O，避免大归档/entry 双重整块缓冲。路径边界按上游 externalCacheDir.parentFile，允许同一 app-private cache parent 下兄弟目录访问；此取舍已记录。精确 1.1.6 AAR native ABI 和打包结果仍未检查。
-- 存储语义：1172–1175 将 WebCacheManager/CacheManager/ACache 改为 app-global key；cacheFile 与 cache.put/get 共用全局持久 key/TTL namespace；cache.putFile/getFile 使用 ACache 原始 13 位时间戳 TTL 前缀和 50,000,000-byte 磁盘 LRU；putMemory/getFromMemory 使用全局 50 MiB LRU；source clear 不删除全局缓存。SharedJsScope 远端 jsLib 使用独立 `cacheDir/shareJs` ACache 实例和独立磁盘 LRU，不与 CacheManager `cacheDir/ACache` 混用。源码和回归已更新，尚未运行。
-- 归档依赖：本地 app 已声明固定上游 `me.zhanghai.android.libarchive:library:1.1.6`，并接入基于 Archive JNI 的 ZIP/RAR/7z 读取/解压。上游库当前 Android 构建配置 minSdk 21，本 app minSdk 28，Maven Central AAR 仓库已配置；但 1.1.6 AAR 的 native ABI 清单和本地打包结果仍未实际检查/构建。
-- 第一阶段和第二阶段已有历史验证只覆盖其记录的旧 HEAD；不能替代第三阶段新代码验证。当前第三阶段所有新增回归均不得标记为通过。
-- 授权边界：用户已授权第三阶段补齐后进行一次第一层验证；第三阶段完成前不触发 CI。现有 Stage 1 workflow 额外执行 Room KSP/schema export 与 Android Room instrumentation，不得把它说成严格仅第一层，也不得未经授权修改 workflow。不得构建/分发 APK、取消旧运行或启动第二层八大类验收；原版 APK/数据只读。
-- 唯一下一步：完成 1185–1187 cache/BaseSource/ABI 改动的静态复核；取得 libarchive 1.1.6 官方 AAR 实物核对 jni ABI，并核对最终 app ABI 打包；用 native fixtures 完成 ZIP/RAR/7z 目录/符号链接/加密/损坏输入/异常传播验证；完成 CacheManager/ACache 与 SharedJsScope 双目录、TTL、onlyDisk、全局 LRU、source clear 和 ABI/Runtime 最终复核。当前工具无法读取非 UTF-8 AAR 二进制，不能把其 ABI 标为已核实。Phase 5 的 cacheContent/批量正文和 Phase 6 的 UI-only JsExtensions helpers 按六阶段顺序留待后续，不算第三阶段已完成项。PoC-3 nested java.ajax 保持独立门槛。
+- 第三类最新登记：1193；登记范围 0601–1193。以 `03-LEGADO-RUNTIME-INDEX.md` 顶部记录为准。
+- BaseSource/JS：1186–1188 已补齐动态 URL key、loginUrl-only 登录脚本语义、来源属性委托、source/context aliases、getFile、evalJS ScriptBindings 配置、androidId 和 refresh host capability；1190–1191 补齐 charset/Base64/URI overload 与 direct HTTP timeout overload。
+- Cache：1185/1189 对齐 ACache 文件名/TTL/访问时间/错误语义、CacheManager 全局同步、Any/ByteArray、typed getters、memory LRU 和 SharedJsScope 独立 shareJs 目录。
+- Archive：1171–1184 对齐 libarchive ZIP/RAR/7z、流式 I/O、路径/权限/目录、entry 顺序、File.name、HexUtil 和资源释放；1193 新增 RAR5/7z/加密归档与异常 suppressed 的 Android instrumentation fixtures，尚未运行。
+- Native ABI：官方 v1.1.6 AAR release 大小/SHA 与 pinned tag minSdk 21、NDK 28.1.13356709、无 abiFilters 已确认；AAR 实际 `jni/<abi>` payload 和最终 app 合并 ABI 仍未实物核验。不能把源码构建配置当作二进制验证。
+- 验证状态：第三阶段新增回归源码和 instrumentation fixtures 尚未编译/执行；没有修复后 CI/APK 证据。用户已授权第三阶段完成后进行一次第一层验证，但当前尚未到启动点。现有 workflow 额外执行 Room KSP/schema export 与 Android Room instrumentation，不得误称为严格仅第一层，也不得未经授权修改 workflow。
+- 授权边界：第三阶段完成前不触发 CI；不构建/分发 APK、不取消运行、不进入第二层八大类验收。原版 APK 和原版数据继续只读。
+- 阶段边界：`cacheContent`/批量正文属于第五阶段；WebView/Browser/Video/Toast/Theme/ReadBookConfig 等 UI-only helpers 属于第六阶段，按六阶段顺序暂不提前实现。PoC-3 nested java.ajax 保持独立门槛。
+- 唯一下一步：核实官方 AAR 的真实 native ABI payload 和 app 合并打包；在 Android 设备/模拟器运行 1193 archive fixtures；完成 CacheManager/ACache TTL、onlyDisk、全局 LRU、source-clear、SharedJsScope 双目录及 ABI/Runtime 最终静态复核。AAR 二进制当前无法读取，实际 jni payload 必须保持“未核实”，直到取得实物证据。
+
 ## 1151 — Fail closed when direct BaseSource login extension lacks CookieStore removal (2026-12-14)
 
 The runtime adapter already fails closed when CookieStore removal is not connected, but direct construction of the public `RhinoSourceLoginExtensions` still had a no-op default remover. That could delete the persisted login header while silently retaining stale CookieStore cookies. Its default remover now throws the same explicit unsupported-host error as the runtime boundary. Added `directLoginExtensionRemovalFailsClosedWithoutCookieStoreAdapter`. No Gradle compile/test/CI run; 1144–1151 remain unverified.
