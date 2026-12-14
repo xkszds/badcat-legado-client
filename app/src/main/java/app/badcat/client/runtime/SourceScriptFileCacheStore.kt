@@ -63,19 +63,31 @@ object InMemorySourceScriptFileCacheStore : SourceScriptFileCacheStore {
  */
 internal fun aCacheFileName(key: String): String = key.hashCode().toString()
 
+private object ACacheDirectoryLockRegistry {
+    private val locks = ConcurrentHashMap<String, Any>()
+
+    fun lockFor(directory: File): Any {
+        val path = runCatching { directory.canonicalPath }.getOrElse { directory.absolutePath }
+        return locks.computeIfAbsent(path) { Any() }
+    }
+}
+
+internal fun aCacheDirectoryLock(directory: File): Any = ACacheDirectoryLockRegistry.lockFor(directory)
+
 @Suppress("UNUSED_PARAMETER")
 class FileSourceScriptCacheStore(
     context: Context,
     directoryName: String = "ACache",
 ) : SourceScriptFileCacheStore {
     private val directory = File(context.applicationContext.cacheDir, directoryName).apply { mkdirs() }
+    private val directoryLock = aCacheDirectoryLock(directory)
 
     @Synchronized
-    override fun get(sourceId: String, key: String): String? {
+    override fun get(sourceId: String, key: String): String? = synchronized(directoryLock) {
         val target = AtomicFile(cacheFile(key))
         target.baseFile.setLastModified(System.currentTimeMillis())
-        if (!target.baseFile.isFile) return null
-        return try {
+        if (!target.baseFile.isFile) return@synchronized null
+        try {
             target.openRead().bufferedReader(Charsets.UTF_8).use { it.readText() }
         } catch (_: IOException) {
             null
@@ -83,7 +95,7 @@ class FileSourceScriptCacheStore(
     }
 
     @Synchronized
-    override fun put(sourceId: String, key: String, value: String) {
+    override fun put(sourceId: String, key: String, value: String) = synchronized(directoryLock) {
         val target = AtomicFile(cacheFile(key))
         var output: java.io.FileOutputStream? = null
         var finished = false
@@ -102,11 +114,11 @@ class FileSourceScriptCacheStore(
     }
 
     @Synchronized
-    override fun getBytes(sourceId: String, key: String): ByteArray? {
+    override fun getBytes(sourceId: String, key: String): ByteArray? = synchronized(directoryLock) {
         val target = AtomicFile(cacheFile(key))
         target.baseFile.setLastModified(System.currentTimeMillis())
-        if (!target.baseFile.isFile) return null
-        return try {
+        if (!target.baseFile.isFile) return@synchronized null
+        try {
             val raw = target.openRead().use { it.readBytes() }
             val separator = raw.indexOf(0x20)
             if (hasACacheDateInfo(raw) && separator > 14) {
@@ -129,7 +141,7 @@ class FileSourceScriptCacheStore(
     }
 
     @Synchronized
-    override fun putBytes(sourceId: String, key: String, value: ByteArray, saveTimeSeconds: Int) {
+    override fun putBytes(sourceId: String, key: String, value: ByteArray, saveTimeSeconds: Int) = synchronized(directoryLock) {
         val prefix = if (saveTimeSeconds == 0) byteArrayOf()
         else createACacheDateInfoBytes(System.currentTimeMillis(), saveTimeSeconds)
         val bytes = prefix + value
@@ -157,7 +169,7 @@ class FileSourceScriptCacheStore(
     }
 
     @Synchronized
-    override fun remove(sourceId: String, key: String) {
+    override fun remove(sourceId: String, key: String) = synchronized(directoryLock) {
         val file = cacheFile(key)
         file.setLastModified(System.currentTimeMillis())
         AtomicFile(file).delete()
