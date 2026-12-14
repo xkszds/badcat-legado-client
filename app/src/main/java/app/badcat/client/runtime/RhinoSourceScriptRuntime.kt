@@ -864,7 +864,7 @@ class RhinoSourceScriptRuntime(
                             sourceId = source.id,
                             store = sourceLoginSessionStore,
                             sourceKeyValueStore = sourceKeyValueStore,
-                            sourceKey = source.id,
+                            sourceKey = source.baseUrl,
                             cookieRemover = { sourceId, key -> sourceCookieRemover(sourceId, key) },
                             cookieReplacer = { sourceId, key, cookie ->
                                 sourceCookieReplacer(sourceId, key, cookie)
