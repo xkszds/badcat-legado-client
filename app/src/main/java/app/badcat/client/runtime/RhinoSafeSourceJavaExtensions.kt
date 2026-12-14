@@ -90,12 +90,11 @@ internal fun getZipEntryBytesLikePinnedUpstream(bytes: ByteArray, path: String):
 }
 
 /**
- * Explicitly allow-listed subset of Legado's `java` helper for source scripts.
+ * Legado-compatible `java` helper surface backed by explicit host callbacks.
  *
- * This object is deliberately not a general Java bridge: no class lookup or reflection,
- * no arbitrary filesystem/process/Android access, and no unrestricted network, Cookie or WebView access.
- * Only the explicitly allow-listed Legado relative-path file and archive helpers are exposed.
- * The small key/value store is isolated per book source, size-bounded, and backed by the host's storage adapter.
+ * The bridge exposes the pinned source APIs and app-private file helpers without exposing
+ * arbitrary class lookup, reflection, process control, or unrestricted Android internals.
+ * Network and Cookie operations are routed through the active source transport and CookieStore.
  */
 class RhinoSafeSourceJavaExtensions(
     private val sourceId: String,
