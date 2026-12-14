@@ -95,17 +95,31 @@ class SourceHttpGatewayTest {
                 sourceHeaderEvaluations++
                 return EngineResult.Success(mapOf("X-Source" to "must-not-appear"))
             }
+
+            override suspend fun evaluateWithContext(
+                script: String,
+                key: String?,
+                page: Int?,
+                result: String,
+                baseUrl: String,
+            ): EngineResult<Any?> = when (script) {
+                "url-stage" -> EngineResult.Success("$result?from=js")
+                "body-stage" -> EngineResult.Success("$result!body")
+                else -> EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "Unexpected AnalyzeUrl script")
+            }
         }
         val result = SourceHttpGateway(client, evaluator).execute(
             source().copy(header = "<js>({ 'X-Source': 'dynamic' })</js>"),
-            """/search, {"method":"POST","headers":{"X-Option":"option"},"body":"q=cat"}""",
+            """/search, {"method":"POST","headers":{"X-Option":"option"},"body":"q=cat","js":"url-stage","bodyJs":"body-stage"}""",
             headerMapOverride = mapOf("X-Explicit" to "explicit"),
         )
 
-        assertIs<EngineResult.Success<SourceHttpResponse>>(result)
+        val response = assertIs<EngineResult.Success<SourceHttpResponse>>(result).value
         val request = requireNotNull(client.captured)
         assertEquals(0, sourceHeaderEvaluations)
         assertEquals("POST", request.method)
+        assertEquals("https://reader.example/search?from=js", request.url)
+        assertEquals("<html>ok</html>!body", response.body)
         assertEquals("q=cat", request.body)
         assertEquals("explicit", request.headers["X-Explicit"])
         assertEquals("option", request.headers["X-Option"])
