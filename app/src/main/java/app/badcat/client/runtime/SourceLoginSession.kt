@@ -178,6 +178,8 @@ class RhinoSourceLoginExtensions(
     @JvmSynthetic
     internal fun updateSourceModel(model: BookSource) {
         activeSourceModel = model
+        name = model.name
+        baseUrl = model.baseUrl
         concurrentRate = model.concurrentRate
         loginUrl = model.loginUrl
         loginUi = model.loginUi
@@ -216,8 +218,16 @@ class RhinoSourceLoginExtensions(
             field = value
             activeSourceModel?.jsLib = value
         }
-    val name: String get() = activeSourceModel?.name ?: sourceTag
-    val baseUrl: String get() = activeSourceModel?.baseUrl ?: sourceKey
+    var name: String = activeSourceModel?.name ?: sourceTag
+        set(value) {
+            field = value
+            activeSourceModel?.name = value
+        }
+    var baseUrl: String = activeSourceModel?.baseUrl ?: sourceKey
+        set(value) {
+            field = value
+            activeSourceModel?.baseUrl = value
+        }
 
     @Volatile private var activeSourceNavigationContext: CoroutineContext? = sourceNavigationContext
 
