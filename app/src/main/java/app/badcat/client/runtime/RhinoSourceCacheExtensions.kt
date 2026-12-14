@@ -64,7 +64,7 @@ class RhinoSourceCacheExtensions(
             return null
         }
         val expiresAt = raw.substring(0, separator).toLongOrNull()
-        if (expiresAt == null || (expiresAt > 0L && nowMillis() >= expiresAt)) {
+        if (expiresAt == null || (expiresAt != 0L && nowMillis() >= expiresAt)) {
             fileStore.remove(LEGADO_GLOBAL_FILE_CACHE_NAMESPACE, key)
             return null
         }
@@ -91,7 +91,7 @@ internal fun getLegadoGlobalCacheValue(
         return null
     }
     val expiresAt = raw.substring(0, separator).toLongOrNull()
-    if (expiresAt == null || (expiresAt > 0L && now >= expiresAt)) {
+    if (expiresAt == null || (expiresAt != 0L && now >= expiresAt)) {
         store.remove(LEGADO_GLOBAL_CACHE_NAMESPACE, key)
         LegadoCacheMemoryStore.remove(key)
         return null
