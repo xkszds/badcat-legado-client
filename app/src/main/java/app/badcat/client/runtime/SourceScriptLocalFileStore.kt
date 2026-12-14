@@ -70,6 +70,7 @@ internal fun resolveArchiveEntryPath(baseDir: File, entryName: String): File {
  * app-cache-relative and are not source-scoped key/value entries.
  */
 interface SourceScriptLocalFileStore {
+    fun readAsset(path: String): String? = null
     fun resolveFile(path: String): File
     fun exists(path: String): Boolean
     fun isDirectory(path: String): Boolean
@@ -250,13 +251,17 @@ internal object ArchiveTempStartupCleaner {
 
 /** Production implementation rooted at Context.externalCacheDir, falling back to cacheDir. */
 class FileSourceScriptLocalFileStore(context: Context) : SourceScriptLocalFileStore {
-    private val root = (context.applicationContext.externalCacheDir
-        ?: context.applicationContext.cacheDir).absoluteFile
+    private val appContext = context.applicationContext
+    private val root = (appContext.externalCacheDir
+        ?: appContext.cacheDir).absoluteFile
     private val safeDir = (root.parentFile ?: root).canonicalFile
 
     init {
         ArchiveTempStartupCleaner.prepare(root)
     }
+
+    override fun readAsset(path: String): String? =
+        appContext.assets.open(path).bufferedReader(Charsets.UTF_8).use { it.readText() }
 
     override fun exists(path: String): Boolean = resolve(path).exists()
 
