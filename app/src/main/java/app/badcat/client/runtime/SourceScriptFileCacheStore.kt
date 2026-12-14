@@ -10,16 +10,25 @@ import java.util.concurrent.ConcurrentHashMap
 interface SourceScriptFileCacheStore {
     fun get(sourceId: String, key: String): String?
     fun put(sourceId: String, key: String, value: String)
+    fun getBytes(sourceId: String, key: String): ByteArray? = null
+    fun putBytes(sourceId: String, key: String, value: ByteArray, saveTimeSeconds: Int = 0) {
+        throw UnsupportedOperationException("Binary ACache storage is not connected")
+    }
     fun remove(sourceId: String, key: String)
     fun clearSource(sourceId: String)
 }
 
 /** JVM fallback for tests; production uses the app-private disk implementation. */
 object InMemorySourceScriptFileCacheStore : SourceScriptFileCacheStore {
-    private val values = ConcurrentHashMap<String, String>()
-    override fun get(sourceId: String, key: String): String? = values[storageKey(sourceId, key)]
+    private val values = ConcurrentHashMap<String, Any>()
+    override fun get(sourceId: String, key: String): String? = values[storageKey(sourceId, key)] as? String
     override fun put(sourceId: String, key: String, value: String) {
         values[storageKey(sourceId, key)] = value
+    }
+    override fun getBytes(sourceId: String, key: String): ByteArray? =
+        (values[storageKey(sourceId, key)] as? ByteArray)?.clone() as? ByteArray
+    override fun putBytes(sourceId: String, key: String, value: ByteArray, saveTimeSeconds: Int) {
+        values[storageKey(sourceId, key)] = value.clone()
     }
     override fun remove(sourceId: String, key: String) {
         values.remove(storageKey(sourceId, key))
@@ -76,6 +85,54 @@ class FileSourceScriptCacheStore(
     }
 
     @Synchronized
+    override fun getBytes(sourceId: String, key: String): ByteArray? {
+        val target = AtomicFile(cacheFile(key))
+        target.baseFile.setLastModified(System.currentTimeMillis())
+        if (!target.baseFile.isFile) return null
+        return try {
+            val raw = target.openRead().use { it.readBytes() }
+            val separator = raw.indexOf(0x20)
+            if (hasACacheDateInfo(raw) && separator > 14) {
+                var timestamp = String(raw, 0, 13, Charsets.UTF_8)
+                while (timestamp.startsWith("0")) timestamp = timestamp.substring(1)
+                val savedAt = timestamp.toLongOrNull()
+                val ttl = String(raw, 14, separator - 14, Charsets.UTF_8).toLongOrNull()
+                if (savedAt != null && ttl != null &&
+                    System.currentTimeMillis() > savedAt + ttl * 1_000L
+                ) {
+                    remove(sourceId, key)
+                    null
+                } else {
+                    raw.copyOfRange(separator + 1, raw.size)
+                }
+            } else raw
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    @Synchronized
+    override fun putBytes(sourceId: String, key: String, value: ByteArray, saveTimeSeconds: Int) {
+        val prefix = if (saveTimeSeconds == 0) byteArrayOf()
+        else createACacheDateInfoBytes(System.currentTimeMillis(), saveTimeSeconds)
+        val bytes = prefix + value
+        val target = AtomicFile(cacheFile(key))
+        var output: java.io.FileOutputStream? = null
+        var finished = false
+        try {
+            val stream = target.startWrite()
+            output = stream
+            stream.write(bytes)
+            stream.flush()
+            target.finishWrite(stream)
+            finished = true
+            prune()
+        } catch (_: Exception) {
+            if (!finished) output?.let { stream -> runCatching { target.failWrite(stream) } }
+        }
+    }
+
+    @Synchronized
     override fun remove(sourceId: String, key: String) {
         val file = cacheFile(key)
         file.setLastModified(System.currentTimeMillis())
@@ -104,4 +161,15 @@ class FileSourceScriptCacheStore(
     private companion object {
         const val MAX_CACHE_BYTES = 50L * 1000L * 1000L
     }
+}
+
+private fun hasACacheDateInfo(data: ByteArray): Boolean =
+    data.size > 15 && data[13] == '-'.code.toByte() && data.indexOf(0x20) > 14
+
+private fun createACacheDateInfoBytes(nowMillis: Long, saveTimeSeconds: Int): ByteArray =
+    (nowMillis.toString().padStart(13, '0') + "-$saveTimeSeconds ").toByteArray(Charsets.UTF_8)
+
+private fun ByteArray.indexOf(value: Int): Int {
+    for (index in indices) if ((this[index].toInt() and 0xff) == value) return index
+    return -1
 }
