@@ -46,11 +46,10 @@ class SourceScriptArchiveSupport(
         val input = fileStore.openInputStream(archivePath)
             ?: throw FileNotFoundException(archivePath)
         forEachEntry(input) { entryName, isDirectory, writeEntry ->
-            val target = fileStore.resolveChildPath(outputDir, entryName)
             if (isDirectory) {
-                fileStore.createDirectory(target)
+                fileStore.createArchiveDirectory(outputDir, entryName)
             } else {
-                fileStore.writeArchiveEntry(target, writeEntry)
+                fileStore.writeArchiveEntry(outputDir, entryName, writeEntry)
             }
             true
         }
