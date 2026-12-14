@@ -163,7 +163,7 @@ class RhinoSourceLoginExtensions(
     private val concurrentRateUpdater: (sourceKey: String, concurrentRate: String) -> Unit =
         { key, rate -> LegadoConcurrentRateLimiter.updateConcurrentRate(key, rate) },
     private val sourceTag: String = sourceId,
-    private val sourceModel: BookSource? = null,
+    sourceModel: BookSource? = null,
     private val headerMapProvider: ((Boolean) -> Map<String, String?>)? = null,
     private val sourceScriptEvaluator: ((String) -> Any?)? = null,
     private val loginUiV2Evaluator: ((String, Any?, Any?) -> String?)? = null,
@@ -173,38 +173,51 @@ class RhinoSourceLoginExtensions(
     sourceNavigationContext: CoroutineContext? = null,
     private val batchContext: Any? = null,
  ) {
-    var concurrentRate: String? = sourceModel?.concurrentRate
+    @Volatile private var activeSourceModel: BookSource? = sourceModel
+
+    @JvmSynthetic
+    internal fun updateSourceModel(model: BookSource) {
+        activeSourceModel = model
+        concurrentRate = model.concurrentRate
+        loginUrl = model.loginUrl
+        loginUi = model.loginUi
+        header = model.header
+        enabledCookieJar = model.enabledCookieJar
+        jsLib = model.jsLib
+    }
+
+    var concurrentRate: String? = activeSourceModel?.concurrentRate
         set(value) {
             field = value
-            sourceModel?.concurrentRate = value
+            activeSourceModel?.concurrentRate = value
         }
-    var loginUrl: String? = loginUrl ?: sourceModel?.loginUrl
+    var loginUrl: String? = loginUrl ?: activeSourceModel?.loginUrl
         set(value) {
             field = value
-            sourceModel?.loginUrl = value
+            activeSourceModel?.loginUrl = value
         }
-    var loginUi: String? = loginUi ?: sourceModel?.loginUi
+    var loginUi: String? = loginUi ?: activeSourceModel?.loginUi
         set(value) {
             field = value
-            sourceModel?.loginUi = value
+            activeSourceModel?.loginUi = value
         }
-    var header: String? = sourceModel?.header
+    var header: String? = activeSourceModel?.header
         set(value) {
             field = value
-            sourceModel?.header = value
+            activeSourceModel?.header = value
         }
-    var enabledCookieJar: Boolean? = sourceModel?.enabledCookieJar
+    var enabledCookieJar: Boolean? = activeSourceModel?.enabledCookieJar
         set(value) {
             field = value
-            sourceModel?.enabledCookieJar = value
+            activeSourceModel?.enabledCookieJar = value
         }
-    var jsLib: String? = sourceModel?.jsLib
+    var jsLib: String? = activeSourceModel?.jsLib
         set(value) {
             field = value
-            sourceModel?.jsLib = value
+            activeSourceModel?.jsLib = value
         }
-    val name: String get() = sourceModel?.name ?: sourceTag
-    val baseUrl: String get() = sourceModel?.baseUrl ?: sourceKey
+    val name: String get() = activeSourceModel?.name ?: sourceTag
+    val baseUrl: String get() = activeSourceModel?.baseUrl ?: sourceKey
 
     @Volatile private var activeSourceNavigationContext: CoroutineContext? = sourceNavigationContext
 
