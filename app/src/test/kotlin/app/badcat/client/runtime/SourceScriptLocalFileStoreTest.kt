@@ -9,6 +9,17 @@ import org.junit.Test
 
 class SourceScriptLocalFileStoreTest {
     @Test
+    fun hexInputMatchesPinnedHutoolWhitespaceOddLengthAndFailureSemantics() {
+        assertNull(decodeHexLikeHutool(""))
+        assertArrayEquals(byteArrayOf(0x0a, 0xbc.toByte()), decodeHexLikeHutool("abc"))
+        assertArrayEquals(byteArrayOf(0xab.toByte(), 0xcd.toByte()), decodeHexLikeHutool(" a b\ncd "))
+        assertArrayEquals(byteArrayOf(), decodeHexLikeHutool(" \t "))
+        assertThrows(IllegalArgumentException::class.java) {
+            decodeHexLikeHutool("xz")
+        }
+    }
+
+    @Test
     fun zipEntryLookupMatchesPinnedUpstreamDoubleAdvanceBehavior() {
         val bytes = java.io.ByteArrayOutputStream().also { output ->
             java.util.zip.ZipOutputStream(output).use { zip ->
