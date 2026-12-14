@@ -10,6 +10,9 @@ interface RhinoSourceHostCapabilities {
     fun cacheContent(chapter: Any?, content: String): Boolean =
         throw UnsupportedOperationException("java.cacheContent requires an active batch-content host")
 
+    fun ajax(url: Any?, callTimeout: Long?): String? =
+        throw UnsupportedOperationException("java.ajax callTimeout AnalyzeUrl host is not connected")
+
     fun ajaxAll(urls: Array<String>, skipRateLimit: Boolean): Array<RhinoSourceHttpResponse> =
         throw UnsupportedOperationException("java.ajaxAll source-aware batch host is not connected")
 
