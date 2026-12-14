@@ -654,7 +654,7 @@ class RhinoSafeSourceJavaExtensions(
 
 /** Read-only response facade returned by the Legado java.get(url, headers) helper. */
 class RhinoSourceHttpResponse(private val response: SourceHttpResponse) {
-    fun body(): String = response.body
+    fun body(): String? = response.body.takeIf { response.bodyPresent }
     fun code(): Int = response.statusCode
     fun statusCode(): Int = response.statusCode
     /** Pinned StrResponse metadata: elapsed time spent obtaining this response. */
@@ -672,7 +672,8 @@ class RhinoSourceHttpResponse(private val response: SourceHttpResponse) {
     fun errorBody(): RhinoSourceErrorBody? =
         response.errorBody?.let { RhinoSourceErrorBody(it, response.errorBodyContentType) }
     fun raw(): RhinoSourceRawResponse = RhinoSourceRawResponse(response)
-    fun parse(): LegadoSourceElement = LegadoSourceElement(response.body, response.finalUrl)
+    fun parse(): LegadoSourceElement =
+        LegadoSourceElement(response.body.takeIf { response.bodyPresent }.orEmpty(), response.finalUrl)
     fun select(selector: String): LegadoSourceElement = parse().select(selector)
     fun charset(): String = response.contentType.orEmpty().substringAfter("charset=", "UTF-8").trim().trim('\"')
     override fun toString(): String = "HTTP " + response.statusCode + " " + response.statusMessage + " " + response.finalUrl
