@@ -50,6 +50,40 @@ class SourceHttpGatewayTest {
     }
 
     @Test
+    fun baseSourceDynamicHeadersRunBeforeAnalyzeUrlUrlOptionScripts() = kotlinx.coroutines.runBlocking {
+        val events = mutableListOf<String>()
+        val evaluator = object : LegadoEmbeddedScriptEvaluator {
+            override suspend fun evaluate(script: String, key: String?, page: Int?): EngineResult<Any?> {
+                events += "url-template"
+                return EngineResult.Success("template")
+            }
+
+            override suspend fun evaluateSourceHeaders(source: BookSource): EngineResult<Map<String, String>> {
+                events += "source-header"
+                return EngineResult.Success(mapOf("X-Source" to "dynamic"))
+            }
+
+            override suspend fun evaluateWithContext(
+                script: String,
+                key: String?,
+                page: Int?,
+                result: String,
+                baseUrl: String,
+            ): EngineResult<Any?> {
+                events += "url-option"
+                return EngineResult.Success(result)
+            }
+        }
+        val response = SourceHttpGateway(RecordingClient(), evaluator).execute(
+            source().copy(header = "<js>({ 'X-Source': 'dynamic' })</js>"),
+            """/search, {"js":"url"}""",
+        )
+
+        assertIs<EngineResult.Success<SourceHttpResponse>>(response)
+        assertEquals(listOf("source-header", "url-option"), events)
+    }
+
+    @Test
     fun pageTokensAreExpandedAfterEmbeddedUrlTemplates() = kotlinx.coroutines.runBlocking {
         val client = RecordingClient()
         val evaluator = LegadoEmbeddedScriptEvaluator { script, _, _ ->
