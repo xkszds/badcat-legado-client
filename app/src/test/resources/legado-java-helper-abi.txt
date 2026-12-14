@@ -97,6 +97,7 @@ app.badcat.client.runtime.RhinoSourceCookieExtensions#setCookie(java.lang.String
 app.badcat.client.runtime.RhinoSourceHttpResponse#body():java.lang.String
 app.badcat.client.runtime.RhinoSourceHttpResponse#charset():java.lang.String
 app.badcat.client.runtime.RhinoSourceHttpResponse#code():int
+app.badcat.client.runtime.RhinoSourceHttpResponse#callTime():int
 app.badcat.client.runtime.RhinoSourceHttpResponse#header(java.lang.String):java.lang.String
 app.badcat.client.runtime.RhinoSourceHttpResponse#headers():java.util.Map
 app.badcat.client.runtime.RhinoSourceHttpResponse#headers(java.lang.String):java.lang.String
