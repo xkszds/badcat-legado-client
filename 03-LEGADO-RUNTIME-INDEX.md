@@ -1,5 +1,12 @@
 # 第三类 Legado Runtime 总索引
 
+## 1163 — Restore JsExtensions navigation context and source refresh lifecycle
+
+- Added getSourceNavigationContext() with the active evaluation CoroutineContext and getBatchContext() returning null when no batch-content context exists.
+- Added refreshExplore()/refreshJSLib() with background-thread guards. This host has no explore-kind cache, so refreshExplore is a documented no-op. refreshJSLib invalidates only in-memory rule/jsLib scopes and shared globals; login info, login headers, cookies, source variables, arbitrary key/value data and file cache are preserved.
+- Added direct callback and runtime persistence/reinitialization regressions plus ABI inventory entries. Tests authored only; no Gradle/test/CI run. Remote jsLib cache invalidation and typed batch context remain open.
+
+
 ## 1162 — Complete callable BaseSource header and login UI v2 helpers
 
 - Added getTag/getSource, getHeaderMap(), evalJS(), evalLoginUiV2()/evalLoginActionV2() overloads and frozen ABI entries. putConcurrent is wired separately to the shared rate limiter.

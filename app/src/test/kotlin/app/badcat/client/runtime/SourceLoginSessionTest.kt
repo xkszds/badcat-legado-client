@@ -9,6 +9,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlin.coroutines.EmptyCoroutineContext
 
 class SourceLoginSessionTest {
     private class RecordingClient : SourceRequestClient {
@@ -429,5 +430,35 @@ class SourceBaseSurfaceCallbackTest {
         assertEquals("eval:1+1", bridge.evalJS("1+1"))
         assertEquals("{}", bridge.evalLoginUiV2("{}"))
         assertEquals("submit|{}|{}|null|null", bridge.evalLoginActionV2("submit", "{}", "{}"))
+    }
+}
+
+
+class SourceJsExtensionsLifecycleTest {
+    @Test
+    fun sourceNavigationAndBatchContextsAreExposed() {
+        val bridge = RhinoSourceLoginExtensions(
+            sourceId = "source-context-api",
+            store = InMemorySourceLoginSessionStore,
+            sourceNavigationContext = EmptyCoroutineContext,
+        )
+        assertEquals(EmptyCoroutineContext, bridge.getSourceNavigationContext())
+        assertEquals(null, bridge.getBatchContext())
+    }
+
+    @Test
+    fun exploreAndJsLibRefreshCallbacksAreInvoked() {
+        var explore = false
+        var jsLib = false
+        val bridge = RhinoSourceLoginExtensions(
+            sourceId = "source-refresh-api",
+            store = InMemorySourceLoginSessionStore,
+            refreshExploreAction = { explore = true },
+            refreshJSLibAction = { jsLib = true },
+        )
+        bridge.refreshExplore()
+        bridge.refreshJSLib()
+        assertTrue(explore)
+        assertTrue(jsLib)
     }
 }

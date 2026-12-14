@@ -226,3 +226,7 @@ app.badcat.client.runtime.RhinoSourceLoginExtensions#evalLoginUiV2(java.lang.Str
 app.badcat.client.runtime.RhinoSourceLoginExtensions#evalLoginUiV2(java.lang.String,java.lang.Object,java.lang.Object):java.lang.String
 app.badcat.client.runtime.RhinoSourceLoginExtensions#evalLoginActionV2(java.lang.String,java.lang.String,java.lang.String):java.lang.String
 app.badcat.client.runtime.RhinoSourceLoginExtensions#evalLoginActionV2(java.lang.String,java.lang.String,java.lang.String,java.lang.Object,java.lang.Object):java.lang.String
+app.badcat.client.runtime.RhinoSourceLoginExtensions#getSourceNavigationContext():kotlin.coroutines.CoroutineContext
+app.badcat.client.runtime.RhinoSourceLoginExtensions#getBatchContext():java.lang.Object
+app.badcat.client.runtime.RhinoSourceLoginExtensions#refreshExplore():void
+app.badcat.client.runtime.RhinoSourceLoginExtensions#refreshJSLib():void

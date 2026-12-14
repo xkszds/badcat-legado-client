@@ -20,11 +20,11 @@
 - 唯一开发分支：`main`。
 - main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取；不在长期清单里硬编码 SHA，避免清单提交后立刻过期。
 - 固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。不得静默升级。
-- 第三类最新登记：1162；登记范围 0601–1162。
+- 第三类最新登记：1163；登记范围 0601–1163。
 - Stage 1 Run #475（Actions ID `49231317445`，HEAD `6e76a035`）已完成，14 个步骤全部成功。此结果只证明 `6e76a035`，不覆盖 1144–1159 的新增代码。现有 workflow 还执行 Room KSP/schema export 与 Android Room instrumentation，超出用户定义的第一层范围；不得把它误当作“仅第一层”入口启动。
 - 1105–1113 的历史修复与审计仍以总清单及第三类索引为准；Run #456 是旧 HEAD 的历史失败报告，不代表当前 HEAD 测试结论。
 - 早期 Run #345 暴露的 `LegadoRuleExpressionDispatcher.kt` 重复 helper/分支边界编译问题已由 7aa3201、3fd67f2 修正；Stage 1 #475 在 `6e76a035` 基线完成全部步骤，包含当前 App 单测编译与执行。
-- 第一阶段正式验收已通过；第二阶段 1142 的修订由 Stage 1 #475 在基线 `6e76a035` 全绿验证。第三阶段当前登记至 1162；第三阶段新增代码与回归源码尚未获得修复后 CI 验证。
+- 第一阶段正式验收已通过；第二阶段 1142 的修订由 Stage 1 #475 在基线 `6e76a035` 全绿验证。第三阶段当前登记至 1163；第三阶段新增代码与回归源码尚未获得修复后 CI 验证。
 - 迁移边界：当前实际执行的旧数据迁移仅覆盖 `legado-book-sources.json`（AtomicFile）；Badcat 收藏/文件夹/阅读进度/书签/阅读历史仍未迁移。原版应用的 `/data/data/com.hhm.verticalsearch/` 与 `hhmss.db` 不属于本项目迁移输入，继续只读保护，不直接访问或改写。
 
 ## 六阶段开发顺序（不可跳序）
@@ -39,6 +39,7 @@
 这六个是**开发阶段**，不是测试的“两层”。测试第一层包含自写功能/契约测试、固定版本 Rhino 依赖校验、受限 Rhino 宿主测试和第三类单元测试；第一层整体完成后，才进入第二层八大类完整验收。第二层仍受单独授权约束。
 
 ## 当前实施状态
+- **第三阶段 1163（JsExtensions context / refresh）：** 增加 getSourceNavigationContext、getBatchContext、refreshExplore、refreshJSLib；refreshJSLib 仅清理内存脚本作用域，不删除凭据/变量/文件缓存。refreshExplore 因无本地 explore cache 为空操作。远端 jsLib cache 失效仍待补齐。未编译/运行。
 - **第三阶段 1162（BaseSource header / Login UI v2 helpers）：** 增加 getHeaderMap、evalJS、evalLoginUiV2/evalLoginActionV2、getTag/getSource；putConcurrent 已接入共享 limiter。refreshExplore、refreshJSLib 和远端 jsLib cache 仍待补齐。未编译/运行。
 - **第三阶段 1161（BaseSource login-info / login lifecycle）：** 补齐 Android-ID AES 持久化、旧明文迁移、legacy loginUi 默认值、Login UI v2 空 map、递归保护、source.login()、get/put 与 sourceVariable_/v_ 命名空间；ABI 和回归源码已更新，尚未运行。evalLoginUiV2/evalLoginActionV2、refreshExplore/refreshJSLib/putConcurrent 仍待补齐。
 - **第三阶段 1160（BaseSource login-info / variable ABI）：** 修正 getLoginInfo nullable、putLoginInfo Boolean/raw persistence、getLoginInfoMap MutableMap/StringJsonDeserializer coercion，以及 setVariable / putVariable void 语义；ABI 清单与 Rhino 回归已更新，尚未编译/运行。legacy loginUi 默认初始化与 AES at-rest 仍需补齐。

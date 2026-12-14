@@ -6,7 +6,11 @@ java.connect(url) now uses the full SourceHttpGateway AnalyzeUrl path in both pr
 
 Run #486 (Actions ID 49374669312, HEAD 0d04c411) was an early pre-final check. Integration-contract tests, pinned Rhino dependency checks and Room KSP/schema export passed, then App Kotlin compilation failed on two errors in the first connect-header patch. Both were corrected; the full AnalyzeUrl connect path and further regressions were added afterward. Current main has no post-fix compile/test evidence. The user authorized a final CI after Stage 3 completion; it remains pending.
 
-## 最新登记（1162）
+## 最新登记（1163）
+
+1163 增加 JsExtensions getSourceNavigationContext/getBatchContext 与 refreshExplore/refreshJSLib；refreshJSLib 只失效内存脚本作用域并保留持久数据，refreshExplore 因无本地缓存为空操作。新增 ABI 与回归源码，尚未编译/运行。
+
+## 历史登记（1162）
 
 1162 增加 BaseSource getTag/getSource、getHeaderMap、evalJS、evalLoginUiV2/evalLoginActionV2；getHeaderMap 在 active Rhino thread 解析动态 header、补默认 WebView UA 并按标志合并登录头。putConcurrent 已接入共享限流。新增 ABI 和 Rhino 回归，尚未编译/运行；refreshExplore/refreshJSLib 仍待补齐。
 
@@ -56,7 +60,7 @@ BaseSource Login CookieStore removal 缺少宿主时，RhinoSourceLoginExtension
 
 ## 当前状态
 
-- 第三类登记至 **1162**。
+- 第三类登记至 **1163**。
 - 第一阶段已由专用 Stage 1 Run #32 attempt 2 正式验收：Actions ID `48662230003`；集成契约 524/524、Room JVM 15/15、Android Room Instrumentation 65/65，均 0 failures/errors/skipped。
 - 第二阶段差异修订至 1142；Stage 1 #475（Actions ID `49231317445`，HEAD `6e76a035`）14 步全部成功。该结果只覆盖 `6e76a035`。
 - 第三阶段 1157/1159 完成 connect 动态 BaseSource header 与完整 AnalyzeUrl 网关接入、fresh jsLib-only scope、URL/options/bodyJs、headerMapF 语义和共享限流；1158 完成安全 raw metadata/errorBody text wrapper 与 ABI 更新。Run #486 的早期编译错误已修正，但当前 main 尚无修复后 CI 证据。

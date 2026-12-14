@@ -2882,6 +2882,39 @@ class BadcatSourceHttpGatewayFactoryAjaxTest {
         runtime.clearSourceState(source.id)
     }
 
+    
+    @Test
+    fun refreshJSLibInvalidatesOnlyScriptScopesAndPreservesSourceData() = runBlocking {
+        val source = BookSource(
+            id = "https://refresh-jslib.example/",
+            name = "Refresh jsLib",
+            baseUrl = "https://refresh-jslib.example/",
+            mainJs = "source.put('mainRuns', String(Number(source.get('mainRuns') || '0') + 1))",
+        )
+        val sessions = InMemorySourceLoginSessionStore
+        val runtime = RhinoSourceScriptRuntime(sourceLoginSessionStore = sessions)
+        val first = runtime.evaluate(
+            source,
+            """
+                source.putLoginInfo('raw-login');
+                source.put('persist', 'yes');
+                source.refreshExplore();
+                source.refreshJSLib();
+                source.get('mainRuns')
+            """.trimIndent(),
+        )
+        assertTrue("Initial refresh fixture failed: $first", first is EngineResult.Success)
+        assertEquals("1", (first as EngineResult.Success).value)
+
+        val second = runtime.evaluate(
+            source,
+            "source.get('mainRuns') + '|' + source.getLoginInfo() + '|' + source.get('persist')",
+        )
+        assertTrue("Post-refresh evaluation failed: $second", second is EngineResult.Success)
+        assertEquals("2|raw-login|yes", (second as EngineResult.Success).value)
+        runtime.clearSourceState(source.id)
+    }
+
 }
 
 class RhinoSourceLoginLifecycleTest {

@@ -1,5 +1,10 @@
 # 项目完成情况与剩余工作清单
 
+## 1163 — Restore JsExtensions navigation context and source refresh lifecycle (2026-12-15)
+
+Added getSourceNavigationContext() using the active evaluation CoroutineContext and getBatchContext() returning null without a batch context. Added refreshExplore()/refreshJSLib() with background-thread checks; refreshExplore is a no-op because this host has no explore-kind cache, while refreshJSLib invalidates only in-memory script scopes/shared globals and preserves credentials, cookies, variables, arbitrary source data and file cache. Direct and runtime regressions plus ABI inventory were added; none have been compiled or run. Remote jsLib cache invalidation and typed batch context remain open.
+
+
 ## 1162 — Complete callable BaseSource header and Login UI v2 helpers (2026-12-15)
 
 Added getTag/getSource, getHeaderMap(), evalJS(), evalLoginUiV2()/evalLoginActionV2() overloads and frozen ABI entries. getHeaderMap evaluates static or inline-JS source headers on the active Rhino thread, adds the persisted app-wide User-Agent only when no case-insensitive variant exists, and merges saved login headers only when hasLoginHeader=true. Directory and Login UI runtime roots now pass the same WebView UA. Login UI v2 evaluation binds state/action/form JSON plus book/chapter and normalizes Scriptable results with NativeJSON.stringify. putConcurrent is wired to the shared Legado limiter. refreshExplore and refreshJSLib invalidation remain open. Tests authored only; no Gradle/test/CI run.

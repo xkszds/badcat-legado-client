@@ -11,6 +11,7 @@ import app.badcat.engine.SourceRequestClient
 import app.badcat.engine.LegadoConcurrentRateLimiter
 import app.badcat.engine.LegadoLoginUiV2
 import java.util.Base64
+import kotlin.coroutines.CoroutineContext
 import javax.crypto.Cipher
 import javax.crypto.spec.SecretKeySpec
 
@@ -164,6 +165,10 @@ class RhinoSourceLoginExtensions(
     private val sourceScriptEvaluator: ((String) -> Any?)? = null,
     private val loginUiV2Evaluator: ((String, Any?, Any?) -> String?)? = null,
     private val loginActionV2Evaluator: ((String, String, String, Any?, Any?) -> String?)? = null,
+    private val refreshExploreAction: (() -> Unit)? = null,
+    private val refreshJSLibAction: (() -> Unit)? = null,
+    private val sourceNavigationContext: CoroutineContext? = null,
+    private val batchContext: Any? = null,
 ) {
     /** Legado source key is the imported book-source URL, represented by this client's source id. */
     fun getKey(): String = sourceKey
@@ -193,6 +198,14 @@ class RhinoSourceLoginExtensions(
     ): String? =
         (loginActionV2Evaluator ?: throw UnsupportedOperationException("Login UI v2 action evaluator is not connected"))
             .invoke(action, stateJson, formJson, book, chapter)
+
+    fun getSourceNavigationContext(): CoroutineContext? = sourceNavigationContext
+    fun getBatchContext(): Any? = batchContext
+
+    fun refreshExplore() =
+        (refreshExploreAction ?: throw UnsupportedOperationException("Explore cache refresh is not connected")).invoke()
+    fun refreshJSLib() =
+        (refreshJSLibAction ?: throw UnsupportedOperationException("jsLib invalidation is not connected")).invoke()
 
     /** Updates the shared per-source AnalyzeUrl admission policy without mutating the source model. */
     fun putConcurrent(concurrentRate: String) = concurrentRateUpdater(sourceKey, concurrentRate)

@@ -1,5 +1,7 @@
 package app.badcat.client.runtime
 
+import android.os.Looper
+
 import app.badcat.engine.BookSource
 import app.badcat.engine.EngineErrorCode
 import app.badcat.engine.EngineResult
@@ -795,6 +797,7 @@ class RhinoSourceScriptRuntime(
                         cookieReplacer = { url, value -> sourceCookieReplacer(source.id, url, value) },
                     )
                     scope["cookie"] = connectCookieBridge
+                    val activeSourceNavigationContext = currentCoroutineContext()
                     val sourceBridge = sourceExtensions.computeIfAbsent(source.id) {
                         RhinoSourceLoginExtensions(
                             sourceId = source.id,
@@ -810,6 +813,19 @@ class RhinoSourceScriptRuntime(
                             loginInfoMapInitializer = { evaluateLegacyLoginUiDefaults() },
                             loginRunner = { runBaseSourceLogin() },
                             concurrentRateUpdater = sourceConcurrentRateUpdater,
+                            refreshExploreAction = {
+                                check(Looper.myLooper() != Looper.getMainLooper()) {
+                                    "refreshExplore must be called on a background thread"
+                                }
+                                // This host has no cached explore-kind model to invalidate.
+                            },
+                            refreshJSLibAction = {
+                                check(Looper.myLooper() != Looper.getMainLooper()) {
+                                    "refreshJSLib must be called on a background thread"
+                                }
+                                invalidateSourceScriptScopes(source.id)
+                            },
+                            sourceNavigationContext = activeSourceNavigationContext,
                             sourceTag = source.name,
                             headerMapProvider = { hasLoginHeader -> evaluateBaseSourceHeaderMap(hasLoginHeader) },
                             sourceScriptEvaluator = { script -> evaluateBaseSourceScript(script).first },
@@ -936,6 +952,24 @@ class RhinoSourceScriptRuntime(
      * This uses the same per-source mutex as evaluate(), so a source cannot
      * recreate or mutate its global scope while that scope is being cleared.
      */
+    /**
+     * BaseSource.refreshJSLib invalidates only the in-memory source script scopes.
+     * Persisted credentials, cookies, source variables, arbitrary key/value data
+     * and file caches must survive this operation.
+     */
+    private fun invalidateSourceScriptScopes(sourceId: String) {
+        if (sourceId.isBlank()) return
+        sourceScopes.remove(sourceId)
+        sourceNestedSharedScopes.remove(sourceId)
+        sourceNestedJsLibHashes.remove(sourceId)
+        sourceGlobals.remove(sourceId)
+        sourceJsLibHashes.remove(sourceId)
+        sourceMainJsHashes.remove(sourceId)
+        ScriptBindings.removeSharedGlobalStates(GLOBAL_KEY_PREFIX + sourceId)
+        javaExtensions.remove(sourceId)
+        sourceExtensions.remove(sourceId)
+    }
+
     suspend fun clearSourceState(sourceId: String) {
         if (sourceId.isBlank()) return
         sourceLocks.computeIfAbsent(sourceId) { Mutex() }.withLock {
