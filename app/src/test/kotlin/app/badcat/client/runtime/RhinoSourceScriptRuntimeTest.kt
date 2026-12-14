@@ -583,6 +583,39 @@ text + re.test('aa}}')"""
     }
 
     @Test
+    fun loginHeaderMutationMirrorsCookieStoreSideEffects() = runBlocking {
+        val source = BookSource(
+            id = "https://login-cookie.example/source.json",
+            name = "Login cookie side effects",
+            baseUrl = "https://login-cookie.example/",
+        )
+        val replaced = mutableListOf<Triple<String, String, String>>()
+        val removed = mutableListOf<Pair<String, String>>()
+        val runtime = RhinoSourceScriptRuntime(
+            sourceLoginSessionStore = InMemorySourceLoginSessionStore,
+            sourceCookieReplacer = { sourceId, key, cookie ->
+                replaced += Triple(sourceId, key, cookie)
+            },
+            sourceCookieRemover = { sourceId, key ->
+                removed += sourceId to key
+            },
+        )
+
+        val result = runtime.evaluate(
+            source,
+            """source.putLoginHeader('{"Cookie":"sid=one","cookie":"sid=lower"}'); source.removeLoginHeader(); 'ok'""",
+        )
+
+        assertEquals("ok", (result as EngineResult.Success).value)
+        assertEquals(
+            listOf(Triple(source.id, source.id, "sid=one")),
+            replaced,
+        )
+        assertEquals(listOf(source.id to source.id), removed)
+        runtime.clearSourceState(source.id)
+    }
+
+    @Test
     fun exposesLegadoSourceKeyAndPersistentVariableHelpers() = runBlocking {
         val store = InMemorySourceScriptKeyValueStore
         val source = BookSource(
