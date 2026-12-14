@@ -1,5 +1,11 @@
 # 第三类 Legado Runtime 总索引
 
+## 1146 — Wire CookieStore callbacks into login UI runtimes
+
+- Audited every production `RhinoSourceScriptRuntime` construction site. Reading-engine factory already wired CookieJar read/remove/set/replace; source-catalog and Login UI v2 Activity only wired reads.
+- Both login UI runtimes now wire source-scoped CookieJar remove/set/replace as well. Missing remove host now fails closed rather than silently skipping CookieStore removal; added a regression for that default.
+- No Gradle compile/test/CI evidence. 1144–1146 remain unverified.
+
 ## 1145 — Evaluate dynamic BaseSource header scripts
 
 - Compared pinned `BaseSource.getHeaderMap()` / `BaseSourceHeaderTest`: whole-value `<js>…</js>` and `@js:…` are recognized case-insensitively; JS result is parsed as a source-header JSON map; default User-Agent follows source headers; saved login headers are merged afterward; cancellation propagates and other errors fall back to defaults.

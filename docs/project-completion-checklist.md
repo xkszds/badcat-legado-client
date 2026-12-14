@@ -13,6 +13,12 @@
 - 授权边界：只限第一层验证；不改 workflow、不构建/分发 APK、不取消运行、不启动第二层八大类验收。#475 已验证 `6e76a035`；1144 后续提交使用 `[skip ci]`，目前没有针对 1144/1145 的新 CI 结果。原版 APK 与原版数据保持只读。
 - 下一步：审查 1144/1145 源码与回归；现有 Stage 1 workflow 含 Room KSP/schema export 和 Android Room instrumentation，超出用户定义的第一层范围。没有严格符合范围的入口时记为 BLOCKED，不触发或修改 workflow。
 
+## 1146 — Wire CookieStore callbacks into login UI runtimes (2026-12-14)
+
+Reviewing all `RhinoSourceScriptRuntime` production construction sites found that `BadcatReadingEngineFactory` injected source CookieJar callbacks, but `SourceCatalogActivity` and `SourceLoginUiV2Activity` only injected the cookie reader. Thus Login UI scripts invoking `source.putLoginHeader()` or `source.removeLoginHeader()` could fail on replacement or silently leave stale cookies on removal; `cookie.setCookie` was also unconnected in these login runtimes.
+
+Both login UI construction sites now inject source-scoped CookieJar read/remove/set/replace callbacks. The runtime's default remove callback now throws when no CookieStore host is connected, matching the existing fail-closed default for cookie replacement instead of silently dropping the side effect. Added `loginHeaderRemovalFailsClosedWhenCookieStoreIsNotConnected`. No Gradle compile/test/CI run; 1144–1146 remain unverified. No workflow, APK, or second-layer validation was started.
+
 ## 1145 — BaseSource dynamic header JavaScript (2026-12-14)
 
 Compared the exact pinned `BaseSource.getHeaderMap()` and `BaseSourceHeaderTest` at `330e606c4d57e08adc056ff8ab7a4132c784da9`. It recognizes whole-value `<js>…</js>` and `@js:…` wrappers case-insensitively, trims the extracted script, evaluates it through the source JS environment, parses the returned JSON map, inserts default User-Agent when absent, then conditionally merges saved login headers. Cancellation propagates; other evaluation/parse errors fall back to default headers.
