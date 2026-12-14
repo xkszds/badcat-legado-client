@@ -5,6 +5,15 @@
 - Added Android instrumentation fixtures adapted from libarchive's BSD-2-Clause test suite: RAR5 stored entry, 7z copy entry and encrypted 7z entry.
 - Tests assert RAR/7z content parity, the pinned empty encrypted-entry result, and that an input read failure remains primary while a close failure is retained as a suppressed exception.
 - Kept these tests under app/src/androidTest rather than app/src/test because the AAR ships Android JNI binaries; they require an Android ABI/device. Not executed; no Gradle compile/test/CI/APK run.
+## 1194 — Wire per-source batch and Explore host capabilities
+
+- Added a per-source RhinoSourceHostCapabilities provider to the runtime; currentBatchContext() supplies BaseSource.getBatchContext(), refreshExplore() is wired through the upstream background-thread guard, and cacheContent() delegates only when an active batch context exists.
+- cacheContent unwraps Rhino Wrapper chapter values before host writeback. Added runtime regression for batch cache write and Explore invalidation. Default host methods remain fail-closed.
+## 1193 — Expose remaining JsExtensions methods through explicit host capabilities
+
+- Added missing reader refresh, batch cache, WebView/browser/verification, font/media, toast/openUrl, reader/theme config and deprecated hex-download signatures to RhinoSafeSourceJavaExtensions.
+- Added per-source RhinoSourceHostCapabilities injection. Unconnected capabilities throw UnsupportedOperationException; no dummy success values are returned. WebView extraction and verification wait/code methods enforce background-thread use; log/logType return semantics, toast source-tag prefix and openUrl URL-length validation align with pinned behavior.
+- The local response and QueryTTF adapters are not exact upstream concrete classes. ABI manifest and focused capability tests updated. Source/tests only; no Gradle compile/test/CI/APK run.
 ## 1192 — Remove fake refreshExplore success without an explore cache
 
 - Pinned refreshExplore invalidates the source's explore-kind cache. The current host has no explore-kind cache or invalidation adapter; removed the empty callback that returned success without effect.
