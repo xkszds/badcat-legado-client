@@ -17,12 +17,17 @@ class RhinoSourceCacheExtensionsTest {
 
         first.put(key, "shared-value")
         first.putFile(fileKey, "shared-file-value")
+        val memoryOnlyKey = "memory-only-$suffix"
+        first.putMemory(memoryOnlyKey, "memory-only-value")
 
         assertEquals("shared-value", second.get(key))
+        assertEquals(null, second.get(memoryOnlyKey, true))
+        assertEquals("memory-only-value", second.get(memoryOnlyKey))
         assertEquals("shared-file-value", second.getFile(fileKey))
 
         second.delete(key)
         second.delete(fileKey)
+        second.deleteMemory(memoryOnlyKey)
         assertNull(first.get(key))
         assertNull(first.getFile(fileKey))
     }
