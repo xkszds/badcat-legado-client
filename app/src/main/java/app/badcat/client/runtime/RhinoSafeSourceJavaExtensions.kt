@@ -264,11 +264,7 @@ class RhinoSafeSourceJavaExtensions(
 
     /** Download to the shared externalCache-relative file path used by pinned Legado. */
     fun downloadFile(url: String): String {
-        require(url.isNotBlank()) { "downloadFile URL must not be blank" }
         val response = httpConnectRequest(url)
-        require(response.statusCode in 200..299) {
-            "downloadFile returned HTTP ${response.statusCode} ${response.statusMessage}".trim()
-        }
         val bytes = response.bodyBytes ?: response.body.toByteArray(Charsets.UTF_8)
         val suffix = response.analyzeUrlType ?: legadoUrlSuffix(url)
         val path = "/${md5Encode16(url)}.$suffix"
@@ -331,9 +327,6 @@ class RhinoSafeSourceJavaExtensions(
     fun getZipByteArrayContent(url: String, path: String): ByteArray? {
         val bytes = if (isAbsoluteHttpUrl(url)) {
             val response = httpConnectRequest(url)
-            require(response.statusCode in 200..299) {
-                "getZipByteArrayContent returned HTTP ${response.statusCode} ${response.statusMessage}".trim()
-            }
             response.bodyBytes ?: response.body.toByteArray(Charsets.UTF_8)
         } else {
             hexDecodeToByteArray(url) ?: return null
@@ -388,9 +381,6 @@ class RhinoSafeSourceJavaExtensions(
         if (!isAbsoluteHttpUrl(url)) return hexDecodeToByteArray(url)
             ?: throw IllegalArgumentException("Invalid archive hex content")
         val response = httpConnectRequest(url)
-        require(response.statusCode in 200..299) {
-            "Archive request returned HTTP ${response.statusCode} ${response.statusMessage}".trim()
-        }
         return response.bodyBytes ?: response.body.toByteArray(Charsets.UTF_8)
     }
 
