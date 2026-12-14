@@ -1,5 +1,6 @@
 package app.badcat.client.runtime
 
+import app.badcat.engine.BookSource
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.assertEquals
@@ -30,6 +31,51 @@ class RhinoSourceContextCompatibilityTest {
 
         source.updateSourceNavigationContext(Dispatchers.Default)
         assertEquals(Dispatchers.Default, java.getSourceNavigationContext())
+    }
+
+    @Test
+    fun baseSourcePropertiesReadAndWriteThroughTheBookSourceModel() {
+        val model = BookSource(
+            id = "mutable-source",
+            name = "Source name",
+            baseUrl = "https://example.test/",
+            concurrentRate = "2/1000",
+            enabledCookieJar = true,
+            header = "{\"X-Test\":\"before\"}",
+            jsLib = "var helper = 1",
+            loginUrl = "https://example.test/login",
+            loginUi = "[]",
+        )
+        val source = RhinoSourceLoginExtensions(
+            sourceId = model.id,
+            store = InMemorySourceLoginSessionStore,
+            sourceKey = model.id,
+            sourceTag = model.name,
+            sourceModel = model,
+        )
+
+        assertEquals(model.name, source.name)
+        assertEquals(model.baseUrl, source.baseUrl)
+        assertEquals(model.concurrentRate, source.concurrentRate)
+        assertEquals(model.enabledCookieJar, source.enabledCookieJar)
+        assertEquals(model.header, source.header)
+        assertEquals(model.jsLib, source.jsLib)
+        assertEquals(model.loginUrl, source.loginUrl)
+        assertEquals(model.loginUi, source.loginUi)
+
+        source.concurrentRate = "3/1000"
+        source.enabledCookieJar = false
+        source.header = "{\"X-Test\":\"after\"}"
+        source.jsLib = "var helper = 2"
+        source.loginUrl = "https://example.test/new-login"
+        source.loginUi = "[{\"name\":\"token\"}]"
+
+        assertEquals("3/1000", model.concurrentRate)
+        assertEquals(false, model.enabledCookieJar)
+        assertEquals("{\"X-Test\":\"after\"}", model.header)
+        assertEquals("var helper = 2", model.jsLib)
+        assertEquals("https://example.test/new-login", model.loginUrl)
+        assertEquals("[{\"name\":\"token\"}]", model.loginUi)
     }
 
     @Test
