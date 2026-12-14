@@ -1,5 +1,11 @@
 # 第三类 Legado Runtime 总索引
 
+## 1177 — Match ArchivePathUtils new-file permission behavior
+
+- Pinned upstream prepareArchiveEntryFile sets readable/executable only when createNewFile() succeeds; existing entry files keep their prior flags.
+- Added SourceScriptLocalFileStore.writeArchiveEntry(). The production file store creates a new entry file, sets readable/executable, then streams the archive entry; existing files are not chmod'd. In-memory store retains deterministic stream behavior.
+- Added a regression for new-file readable/executable flags and the no-op existing-file path. Source/tests only; no Gradle compile/test/CI/APK run.
+- Remaining: exact v1.1.6 AAR native ABI payload/packaging; ZIP/RAR/7z directory/symlink/encryption/corrupt-input/error parity; final cache/ABI/Runtime review.
 ## 1176 — Match archive entry absolute-path and name-decoding semantics
 
 - Compared pinned ArchivePathUtils.resolveArchiveEntryFile: reject leading POSIX slash, leading backslash, Windows drive path and platform absolute paths before canonical child resolution. Preserve canonical traversal and symlink-to-outside rejection.
