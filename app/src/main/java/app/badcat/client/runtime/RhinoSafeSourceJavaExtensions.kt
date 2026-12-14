@@ -270,11 +270,8 @@ class RhinoSafeSourceJavaExtensions(
             "downloadFile returned HTTP ${response.statusCode} ${response.statusMessage}".trim()
         }
         val bytes = response.bodyBytes ?: response.body.toByteArray(Charsets.UTF_8)
-        val suffix = response.analyzeUrlType?.takeIf { it.isNotBlank() }
-            ?: url.substringBefore('?').substringBefore('#')
-                .substringAfterLast('.', "")
-                .takeIf { it.matches(Regex("[A-Za-z0-9]{1,12}")) }
-            ?: "txt"
+        val suffix = response.analyzeUrlType
+            ?: url.substringBefore('?').substringBefore('#').substringAfterLast('.', "")
         val path = "/${md5Encode16(url)}.$suffix"
         localFileStore.writeFile(path, bytes)
         return path
