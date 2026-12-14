@@ -3023,20 +3023,22 @@ class BadcatSourceHttpGatewayFactoryAjaxTest {
 
     
     @Test
-    fun sourceFileCacheHelpersReadBytesAndCacheTextByUrl() = runBlocking {
+    fun sourceFileHelpersUseAnalyzeUrlAndGlobalCacheManagerPathMapping() = runBlocking {
         val sourceId = "https://source-file-cache.example/"
-        val source = BookSource(
-            id = sourceId,
-            name = "Source file cache",
-            baseUrl = sourceId,
+        val source = BookSource(id = sourceId, name = "Source file cache", baseUrl = sourceId)
+        val otherSource = BookSource(
+            id = "https://other-source-file-cache.example/",
+            name = "Other source file cache",
+            baseUrl = "https://other-source-file-cache.example/",
         )
-        val fileStore = InMemorySourceScriptFileCacheStore
-        fileStore.clearSource(sourceId)
-        fileStore.clearSource("__legado_cache_file__")
+        val keyValueStore = InMemorySourceScriptKeyValueStore
+        val localStore = InMemorySourceScriptLocalFileStore()
+        keyValueStore.clearSource("__legado_cache_manager__")
         var requests = 0
         val body = "file-body"
-        val runtime = RhinoSourceScriptRuntime(
-            sourceFileCacheStore = fileStore,
+        fun runtime() = RhinoSourceScriptRuntime(
+            sourceKeyValueStore = keyValueStore,
+            sourceLocalFileStore = localStore,
             sourceConnectRequest = { _, _, url ->
                 requests++
                 SourceHttpResponse(
@@ -3047,7 +3049,8 @@ class BadcatSourceHttpGatewayFactoryAjaxTest {
                 )
             },
         )
-        val result = runtime.evaluate(
+        val firstRuntime = runtime()
+        val result = firstRuntime.evaluate(
             source,
             """
                 var path = java.downloadFile('https://files.example/file.txt');
@@ -3058,14 +3061,24 @@ class BadcatSourceHttpGatewayFactoryAjaxTest {
                 [text, bytes, cached1, cached2].join('|')
             """.trimIndent(),
         )
-        assertTrue("Source file cache helper failed: $result", result is EngineResult.Success)
+        assertTrue("Source file helpers failed: $result", result is EngineResult.Success)
         assertEquals("file-body|file-body|file-body|file-body", (result as EngineResult.Success).value)
         assertEquals(2, requests)
-        runtime.clearSourceState(sourceId)
-        fileStore.clearSource("__legado_cache_file__")
+
+        val secondRuntime = runtime()
+        val shared = secondRuntime.evaluate(
+            otherSource,
+            "java.cacheFile('https://files.example/cached.txt')",
+        )
+        assertTrue("Global CacheManager mapping should be shared: $shared", shared is EngineResult.Success)
+        assertEquals("file-body", (shared as EngineResult.Success).value)
+        assertEquals("CacheManager path mapping should avoid a second download", 2, requests)
+
+        firstRuntime.clearSourceState(sourceId)
+        secondRuntime.clearSourceState(otherSource.id)
+        keyValueStore.clearSource("__legado_cache_manager__")
     }
 
-    
     @Test
     fun sourceZipHelpersExtractNamedEntryFromHexInput() = runBlocking {
         val bytes = ByteArrayOutputStream().use { output ->
