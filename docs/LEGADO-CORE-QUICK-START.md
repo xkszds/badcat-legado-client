@@ -22,11 +22,11 @@
 - 唯一开发分支：`main`。
 - main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取；不在长期清单里硬编码 SHA，避免清单提交后立刻过期。
 - 固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。不得静默升级。
-- 第三类最新登记：1176；登记范围 0601–1176。以 `03-LEGADO-RUNTIME-INDEX.md` 顶部记录为准。
+- 第三类最新登记：1177；登记范围 0601–1177。以 `03-LEGADO-RUNTIME-INDEX.md` 顶部记录为准。
 - Stage 1 Run #475（Actions ID `49231317445`，HEAD `6e76a035`）已完成，14 个步骤全部成功。此结果只证明 `6e76a035`，不覆盖 1144–1159 的新增代码。现有 workflow 还执行 Room KSP/schema export 与 Android Room instrumentation，超出用户定义的第一层范围；不得把它误当作“仅第一层”入口启动。
 - 1105–1113 的历史修复与审计仍以总清单及第三类索引为准；Run #456 是旧 HEAD 的历史失败报告，不代表当前 HEAD 测试结论。
 - 早期 Run #345 暴露的 `LegadoRuleExpressionDispatcher.kt` 重复 helper/分支边界编译问题已由 7aa3201、3fd67f2 修正；Stage 1 #475 在 `6e76a035` 基线完成全部步骤，包含当前 App 单测编译与执行。
-- 第一阶段正式验收已通过；第二阶段 1142 的修订由 Stage 1 #475 在基线 `6e76a035` 全绿验证。第三阶段当前登记至 1176；第三阶段新增代码与回归源码尚未获得修复后 CI 验证。
+- 第一阶段正式验收已通过；第二阶段 1142 的修订由 Stage 1 #475 在基线 `6e76a035` 全绿验证。第三阶段当前登记至 1177；第三阶段新增代码与回归源码尚未获得修复后 CI 验证。
 - 迁移边界：当前实际执行的旧数据迁移仅覆盖 `legado-book-sources.json`（AtomicFile）；Badcat 收藏/文件夹/阅读进度/书签/阅读历史仍未迁移。原版应用的 `/data/data/com.hhm.verticalsearch/` 与 `hhmss.db` 不属于本项目迁移输入，继续只读保护，不直接访问或改写。
 
 ## 六阶段开发顺序（不可跳序）
@@ -41,6 +41,7 @@
 这六个是**开发阶段**，不是测试的“两层”。测试第一层包含自写功能/契约测试、固定版本 Rhino 依赖校验、受限 Rhino 宿主测试和第三类单元测试；第一层整体完成后，才进入第二层八大类完整验收。第二层仍受单独授权约束。
 
 ## 当前实施状态
+- **第三阶段 1177（归档新建文件权限）：** 对照固定上游 ArchivePathUtils.prepareArchiveEntryFile，新建归档 entry 文件时设置 readable/executable，仅对新建文件执行；已存在文件不改权限。新增文件创建权限回归，尚未编译/运行。
 - **第三阶段 1176（归档 entry 路径与名称编码上游修正）：** 按固定上游 ArchivePathUtils 拒绝 POSIX `/`、反斜杠和 Windows 盘符绝对 entry path，并保留 canonical traversal/symlink 逃逸校验；entry 名称 fallback 使用 CharsetDetector.detectAll().first()；恢复 unArchiveFile("") 返回空字符串。新增绝对路径、symlink、UTF-8 名称和空路径回归源码，尚未编译/运行。已确认 v1.1.6 官方 release AAR 大小 3,980,193 bytes 与 SHA-256，但尚未提取实际 jni ABI 目录。
 - **第三阶段 1175（SharedJsScope 独立缓存与文件/归档边界）：** `CacheManager` 默认 `ACache` 与 `SharedJsScope` 的 `shareJs` ACache 已拆成两个独立磁盘 LRU 实例，分别注入阅读引擎、书源目录和登录 UI Runtime；remote jsLib get/put/remove 全部使用 `shareJs` store，并按上游仅在响应体缺失时失败（不额外要求 2xx）。归档恢复上游仅接受 zip/rar/7z、目录输入错误和 `File(parent, child)` 路径语义；`java.get` 与归档 bytes helper 仅把绝对 HTTP(S) 当作网络 URL，其余按 key/hex 处理。移除 downloadFile 的额外空 URL/2xx 门槛，cacheFile 以 File.exists 语义检查缓存路径；getTxtInFolder 的空路径/空目录边界对齐上游。新增隔离缓存回归源码，尚未编译/运行。
 - **第三阶段 1174（WebCacheManager、ACache 与文件 helper 上游语义）：** `cache` 对象对齐 WebCacheManager 的 String/Int overloads、Unit/String? 返回类型和 `get(key, onlyDisk)`；普通 cache/cacheFile 共用 app-global CacheManager namespace，ACache 文件 TTL 使用上游 13 位时间戳前缀和严格过期边界。`downloadFile` 的 URL suffix fallback 对齐 UrlUtil（去除 URL-option，非法/空/超长后缀回退 `ext`）；`readTxtFile/getTxtInFolder` 对齐 EncodingDetect 文件采样；归档路径拒绝使用上游 SecurityException。新增对应回归源码，尚未编译/运行。
@@ -245,6 +246,6 @@
 
 ## 唯一下一步
 
-核实 libarchive v1.1.6 官方 release AAR 内的真实 jni/<abi>/libarchive-jni.so 清单及 app 合并打包 ABI。目前已确认官方 release asset 为 3,980,193 bytes、SHA-256 `06d97a37872a9574ceb2bf94a3ad8dc38fcc89a60f2424067b20eb5efaa62189`；v1.1.6 tag 源码 minSdk 21、NDK 28.1.13356709，且未声明 abiFilters，但这些源码/元数据不能代替 AAR 实物检查。继续对照固定上游复核 ZIP/RAR/7z 目录与符号链接、加密/损坏归档、entry 读取和异常传播；最后复核 CacheManager/ACache TTL、onlyDisk、全局 LRU、source clear、SharedJsScope 独立 shareJs cache 的 ABI/Runtime 行为。
+核实 libarchive v1.1.6 官方 release AAR 内真实 jni/<abi>/libarchive-jni.so 清单及 app 合并打包 ABI。目前已确认官方 release asset 大小/SHA-256、tag 源码 minSdk 21 / NDK 28.1.13356709 / 无 abiFilters，但这些元数据不能代替 AAR 实物检查。继续对照固定上游复核 ZIP/RAR/7z 目录与符号链接、加密/损坏归档、entry 读取和异常传播；最后复核 CacheManager/ACache TTL、onlyDisk、全局 LRU、source clear、SharedJsScope 独立 shareJs cache 的 ABI/Runtime 行为。
 
-1176 已修复归档绝对 entry path、entry-name fallback charset detection 和空 archive path 返回值，并补充对应回归源码。1171–1176 的相关新增源码/回归均尚未编译或运行；第三阶段未完成。完成全部差异和最终静态复核后，才使用用户已授权的一次第一层验证。现有 workflow 额外执行 Room KSP/schema export 与 Android Room instrumentation，不得擅自修改 workflow、提前触发 CI、构建 APK 或进入第二层八大类验收。PoC-3 nested java.ajax 继续保持独立门槛。
+1176–1177 已修复归档绝对 entry path、entry-name fallback charset detection、空 archive path 返回值，以及新建归档文件的 readable/executable 权限；对应回归源码已提交，尚未编译或运行。第三阶段未完成。完成全部差异和最终静态复核后，才使用用户已授权的一次第一层验证。现有 workflow 额外执行 Room KSP/schema export 与 Android Room instrumentation，不得擅自修改 workflow、提前触发 CI、构建 APK 或进入第二层八大类验收。PoC-3 nested java.ajax 继续保持独立门槛。
