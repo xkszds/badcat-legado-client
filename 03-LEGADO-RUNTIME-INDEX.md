@@ -1,5 +1,10 @@
 # 第三类 Legado Runtime 总索引
 
+## 1195 — Match ACache direct File I/O and failure semantics
+
+- Replaced AtomicFile wrappers with the pinned ACache direct File read/write/delete behavior.
+- String writes still swallow storage exceptions; binary writes propagate them. String reads suppress IOException, binary reads suppress Exception, and remove touches the file before deletion.
+- Shared per-directory locking from 1194 remains in place for the host-side shared ACache directory implementation. Source only; no Gradle compile/test/CI/APK run.
 ## 1194 — Share ACache directory locks across runtime instances
 
 - ACacheManager is process-global per canonical cache directory; FileSourceScriptCacheStore instances for the same directory now share one lock registry entry.
