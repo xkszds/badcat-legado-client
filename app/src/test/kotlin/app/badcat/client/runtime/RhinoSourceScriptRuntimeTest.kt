@@ -1739,6 +1739,93 @@ text + re.test('aa}}')"""
     }
 
     @Test
+    fun connectHeaderMapFBypassesBaseSourceHeaderButKeepsAnalyzeUrlStages() = runBlocking {
+        var capturedRequest: SourceHttpRequest? = null
+        var headerEvaluations = 0
+        var connectThreadId: Long? = null
+        val requestClient = object : SourceRequestClient {
+            override suspend fun execute(request: SourceHttpRequest): EngineResult<SourceHttpResponse> {
+                capturedRequest = request
+                return EngineResult.Success(SourceHttpResponse(200, request.url, body = "raw-body"))
+            }
+        }
+        val runtime = RhinoSourceScriptRuntime(
+            sourceConnectAnalyzeUrl = { source, ruleUrl, evaluator, headerMapOverride ->
+                connectThreadId = Thread.currentThread().id
+                assertTrue(org.htmlunit.corejs.javascript.Context.getCurrentContext() != null)
+                val checkedEvaluator = object : LegadoEmbeddedScriptEvaluator {
+                    override suspend fun evaluate(
+                        script: String,
+                        key: String?,
+                        page: Int?,
+                    ): EngineResult<Any?> = evaluator.evaluate(script, key, page)
+
+                    override suspend fun evaluateSourceHeaders(
+                        source: BookSource,
+                    ): EngineResult<Map<String, String>> {
+                        headerEvaluations++
+                        return evaluator.evaluateSourceHeaders(source)
+                    }
+
+                    override suspend fun evaluateWithResult(
+                        script: String,
+                        key: String?,
+                        page: Int?,
+                        result: String,
+                    ): EngineResult<Any?> = evaluator.evaluateWithResult(script, key, page, result)
+
+                    override suspend fun evaluateWithContext(
+                        script: String,
+                        key: String?,
+                        page: Int?,
+                        result: String,
+                        baseUrl: String,
+                    ): EngineResult<Any?> {
+                        assertEquals(connectThreadId, Thread.currentThread().id)
+                        assertTrue(org.htmlunit.corejs.javascript.Context.getCurrentContext() != null)
+                        return evaluator.evaluateWithContext(script, key, page, result, baseUrl)
+                    }
+                }
+                SourceHttpGateway(
+                    client = requestClient,
+                    embeddedScriptEvaluator = checkedEvaluator,
+                ).execute(
+                    source = source,
+                    ruleUrl = ruleUrl,
+                    headerMapOverride = headerMapOverride,
+                )
+            },
+        )
+        val source = BookSource(
+            id = "https://connect-header-override.example/source.json",
+            name = "Connect headerMapF",
+            baseUrl = "https://connect-header-override.example/",
+            header = "<js>java.putString('connect-header-ran', 'yes'); ({ 'X-Source': 'must-not-appear' })</js>",
+        )
+        val ruleUrl = """https://connect-header-override.example/search, {"method":"POST","headers":{"X-Option":"option"},"body":"q=cat","js":"result + '?override=js'","bodyJs":"result + '!override'"}"""
+        val escapedRuleUrl = ruleUrl.replace("\\", "\\\\").replace("'", "\\'")
+        val script = "var response = java.connect('$escapedRuleUrl', {'X-Explicit':'explicit'}); " +
+            "response.body() + '|' + java.getStoredString('connect-header-ran')"
+
+        val result = runtime.evaluate(source, script)
+
+        assertTrue("connect headerMapF pipeline failed: $result", result is EngineResult.Success)
+        assertEquals("raw-body!override|", (result as EngineResult.Success).value)
+        assertEquals(0, headerEvaluations)
+        val request = requireNotNull(capturedRequest)
+        assertEquals("POST", request.method)
+        assertEquals("https://connect-header-override.example/search?override=js", request.url)
+        assertEquals("q=cat", request.body)
+        assertEquals("explicit", request.headers["X-Explicit"])
+        assertEquals("option", request.headers["X-Option"])
+        assertEquals(null, request.headers["X-Source"])
+        assertEquals(true, request.bypassLoginHeaders)
+        assertEquals(false, request.injectDefaultUserAgentBeforeHeaders)
+        assertTrue(connectThreadId != null)
+        runtime.clearSourceState(source.id)
+    }
+
+    @Test
     fun connectConvertsAnalyzeUrlGatewayFailureToSyntheticStrResponse() = runBlocking {
         val runtime = RhinoSourceScriptRuntime(
             sourceConnectAnalyzeUrl = { _, _, _, _ ->
