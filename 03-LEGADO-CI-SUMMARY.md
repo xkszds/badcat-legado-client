@@ -10,7 +10,7 @@ Run #486 (Actions ID 49374669312, HEAD 0d04c411) was an early pre-final check. I
 
 ## 最新登记（1170）
 
-1170 新增独立 app-private local file store 并接入生产 externalCacheDir；downloadFile 写入 MD5(URL) 相对路径，readFile/readTxtFile/deleteFile 使用普通路径，新增 getTxtInFolder；download/cache/ZIP entry 的 8 MiB 本地限制已移除。回归源码和 ABI 已更新，尚未编译/运行。AnalyzeUrl 显式 type 后缀、完整 ZIP/RAR/7z 解压与 entry API、ArchiveTemp、libarchive native packaging/minSdk 兼容性及 50 MiB source cache 淘汰语义仍待处理。
+1170 新增独立 app-private local file store 并接入生产 externalCacheDir；downloadFile 写入 MD5(URL) 相对路径，readFile/readTxtFile/deleteFile 使用普通路径，新增 getTxtInFolder；download/cache/ZIP entry 的 8 MiB 本地限制已移除。回归源码和 ABI 已更新，尚未编译/运行。路径解析按上游 externalCacheDir.parentFile 边界，允许同一 app-private cache parent 下兄弟目录访问。AnalyzeUrl 显式 type 后缀、完整 ZIP/RAR/7z 解压与 entry API、ArchiveTemp、libarchive native packaging/minSdk 兼容性及 50 MiB source cache 淘汰语义仍待处理。
 
 ## 历史登记（1169）
 
