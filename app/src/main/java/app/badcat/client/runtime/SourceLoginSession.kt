@@ -12,6 +12,7 @@ import app.badcat.engine.LegadoConcurrentRateLimiter
 import app.badcat.engine.LegadoLoginUiV2
 import java.util.Base64
 import kotlin.coroutines.CoroutineContext
+import kotlin.coroutines.EmptyCoroutineContext
 import javax.crypto.Cipher
 import javax.crypto.spec.SecretKeySpec
 
@@ -167,9 +168,16 @@ class RhinoSourceLoginExtensions(
     private val loginActionV2Evaluator: ((String, String, String, Any?, Any?) -> String?)? = null,
     private val refreshExploreAction: (() -> Unit)? = null,
     private val refreshJSLibAction: (() -> Unit)? = null,
-    private val sourceNavigationContext: CoroutineContext? = null,
+    sourceNavigationContext: CoroutineContext? = null,
     private val batchContext: Any? = null,
 ) {
+    @Volatile private var activeSourceNavigationContext: CoroutineContext? = sourceNavigationContext
+
+    @JvmSynthetic
+    internal fun updateSourceNavigationContext(context: CoroutineContext?) {
+        activeSourceNavigationContext = context
+    }
+
     /** Legado source key is the imported book-source URL, represented by this client's source id. */
     fun getKey(): String = sourceKey
     fun getTag(): String = sourceTag
@@ -199,7 +207,7 @@ class RhinoSourceLoginExtensions(
         (loginActionV2Evaluator ?: throw UnsupportedOperationException("Login UI v2 action evaluator is not connected"))
             .invoke(action, stateJson, formJson, book, chapter)
 
-    fun getSourceNavigationContext(): CoroutineContext? = sourceNavigationContext
+    fun getSourceNavigationContext(): CoroutineContext = activeSourceNavigationContext ?: EmptyCoroutineContext
     fun getBatchContext(): Any? = batchContext
 
     fun refreshExplore() =
