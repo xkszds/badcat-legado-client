@@ -114,7 +114,7 @@ class RhinoSourceLoginExtensions(
     fun removeLoginInfo() { store.removeLoginInfo(sourceId) }
 
     private fun parseLoginHeaderMap(raw: String?): Map<String, String?>? {
-        if (raw == null || raw.length > MAX_JSON_CHARS) return null
+        if (raw == null) return null
         val json = runCatching { JsonParser.parseString(raw) }
             .getOrNull()
             ?.takeIf { it.isJsonObject }
