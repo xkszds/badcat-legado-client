@@ -1,5 +1,10 @@
 # 第三类 Legado Runtime 总索引
 
+## 1155 — Separate direct Java HTTP helpers from AnalyzeUrl connect
+
+- `java.get/head/post` now use the caller-header-only override path and do not auto-merge BaseSource headers. `java.connect(url)` and null/invalid header-map fallback use a distinct AnalyzeUrl callback; explicit non-null maps keep the headerMapF override callback.
+- Updated production composition and Rhino regressions. Commits `ca26d220`, `1d8275e5`, `a6b1ed42`, test `b2cd01f7`; not compiled or run. Dynamic BaseSource header evaluation inside connect remains fail-closed pending a nested AnalyzeUrl path that avoids re-entering the source Mutex. `java.ajax` remains unchanged/fail-closed.
+
 ## 1154 — Evaluate BaseSource headers before AnalyzeUrl URL scripts
 
 - Moved per-request `evaluateSourceHeaders()` before URL `@js`/`{{...}}` expansion and URL-option `js`, matching pinned AnalyzeUrl initialization order.
