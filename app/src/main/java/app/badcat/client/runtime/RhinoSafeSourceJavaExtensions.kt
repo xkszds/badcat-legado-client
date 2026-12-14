@@ -257,9 +257,9 @@ class RhinoSafeSourceJavaExtensions(
     }
 
     /**
-     * Download a text response into the source-private cache and return an opaque
-     * relative token. The current HTTP facade exposes decoded text, not raw bytes;
-     * binary/archive download APIs are intentionally not claimed as supported.
+     * Download a response into the source-private cache and return an opaque
+     * relative token. Both decoded text and raw response bytes are retained for
+     * readTxtFile/readFile consumers.
      */
     fun downloadFile(url: String): String {
         require(url.isNotBlank()) { "downloadFile URL must not be blank" }
@@ -318,6 +318,9 @@ class RhinoSafeSourceJavaExtensions(
             "cacheFile returned HTTP ${response.statusCode} ${response.statusMessage}".trim()
         }
         val text = response.body
+        require(text.toByteArray(Charsets.UTF_8).size <= MAX_DOWNLOAD_BYTES) {
+            "cacheFile response exceeds the 8 MiB cache limit"
+        }
         val expiresAt = if (saveTime == 0) 0L else now + saveTime * 1000L
         val encoded = Base64.getEncoder().encodeToString(text.toByteArray(Charsets.UTF_8))
         fileStore.put(CACHE_FILE_NAMESPACE, cacheKey, "$expiresAt\n$encoded")
