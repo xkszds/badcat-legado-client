@@ -14,17 +14,17 @@
 6. 第二阶段差异审计同时读取 `docs/audits/legado-core-exclusions.md`，只按重开条件处理已排除项，避免重复排查。
 7. 只有涉及 PoC-3 / nested AJAX 时，才读取 `docs/audits/legado-runtime-poc3-service-contract-map.md` 的相关章节（当前门槛 §21.4–§21.6、§24.8–§24.12）及对应源码/测试。
 
-## 当前基线（2026-12-14）
+## 当前基线（2026-12-15）
 
 - 仓库：`xkszds/badcat-legado-client`。
 - 唯一开发分支：`main`。
 - main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取；不在长期清单里硬编码 SHA，避免清单提交后立刻过期。
 - 固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。不得静默升级。
-- 第三类最新登记：1152；登记范围 0601–1152。
+- 第三类最新登记：1158；登记范围 0601–1158。
 - Stage 1 Run #475（Actions ID `49231317445`，HEAD `6e76a035`）已完成，14 个步骤全部成功。此结果只证明 `6e76a035`，不覆盖 1144–1152 的新增代码。现有 workflow 还执行 Room KSP/schema export 与 Android Room instrumentation，超出用户定义的第一层范围；不得把它误当作“仅第一层”入口启动。
 - 1105–1113 的历史修复与审计仍以总清单及第三类索引为准；Run #456 是旧 HEAD 的历史失败报告，不代表当前 HEAD 测试结论。
 - 早期 Run #345 暴露的 `LegadoRuleExpressionDispatcher.kt` 重复 helper/分支边界编译问题已由 7aa3201、3fd67f2 修正；Stage 1 #475 在 `6e76a035` 基线完成全部步骤，包含当前 App 单测编译与执行。
-- 第一阶段正式验收已通过；第二阶段 1142 的修订由 Stage 1 #475 在基线 `6e76a035` 全绿验证。第三阶段当前登记至 1152；1144–1152 的相关回归源码均未编译/运行。
+- 第一阶段正式验收已通过；第二阶段 1142 的修订由 Stage 1 #475 在基线 `6e76a035` 全绿验证。第三阶段当前登记至 1158；第三阶段新增代码与回归源码尚未获得修复后 CI 验证。
 - 迁移边界：当前实际执行的旧数据迁移仅覆盖 `legado-book-sources.json`（AtomicFile）；Badcat 收藏/文件夹/阅读进度/书签/阅读历史仍未迁移。原版应用的 `/data/data/com.hhm.verticalsearch/` 与 `hhmss.db` 不属于本项目迁移输入，继续只读保护，不直接访问或改写。
 
 ## 六阶段开发顺序（不可跳序）
@@ -40,14 +40,14 @@
 
 ## 当前实施状态
 - **第三阶段 1144/1149（BaseSource 登录头）：** `source.putLoginHeader()` 现按上游返回 Unit、保留原始 JSON 字符串；解析成功时按 `Cookie` 优先于 `cookie` 调用来源 CookieStore 替换，解析失败仍保存原始值。`source.removeLoginHeader()` 删除登录头后清除来源 Cookie。目录页、Login UI v2 和阅读 Runtime 均已接线；回归源码尚未编译/运行。
-- **第三阶段 1145/1155（请求来源与动态 header）：** 普通 Gateway 已先于 URL 模板/URL-option JS 求值 BaseSource header；`java.get/head/post` 使用 caller-header-only 路径，`connect(url)` 使用独立 AnalyzeUrl 回调，显式 headerMapF override 保留独立路径。connect 内动态 header 仍 fail-closed，需实现不重入 source Mutex 的嵌套 AnalyzeUrl scope；`java.ajax` 继续 fail-closed。相关回归未编译/运行。
+- **第三阶段 1145/1155/1157（请求来源与动态 header）：** 普通 Gateway 在 URL 模板/URL-option JS 前求值 BaseSource header；`java.get/head/post` 使用 caller-header-only 路径；`connect(url)` 在当前 Rhino 线程使用新 ScriptBindings 求动态 header，链接 jsLib/crypto 共享作用域后交给生产 AnalyzeUrl 请求构造，不重入 source Mutex。显式 headerMapF override 保持独立。`java.ajax` 的 URL-option `js/bodyJs` 仍 fail-closed，等待 PoC-3 六项门槛及单独授权。尚未编译/运行。
 - **第三阶段 1146（登录 UI Runtime CookieStore 接线）：** 修正目录页和 Login UI v2 Activity 创建的 Rhino runtime 未注入 CookieStore 回调的问题；三处生产 Runtime 入口现都接入来源 CookieJar 的读取、删除、设置和替换。未接入 CookieStore 的 Runtime 默认删除操作改为明确失败，不再静默漏删。新增缺失删除宿主时 fail-closed 回归；尚未编译/运行。
 - **第三阶段 1147/1156（BaseSource header JS 作用域）：** 1153 移除了错误的 `result/book/chapter` 注入；1156 改为每次新建 ScriptBindings，仅链接来源 jsLib/crypto 共享作用域，不复用持久 rule scope，也不执行 mainJs。新增 jsLib 可见、mainJs 与 rule 局部变量不可见的回归。尚未编译/运行。
 - **第三阶段 1150（BaseSource 登录头读取语义）：** `getLoginHeader()` 保留 null/原始字符串；`getLoginHeaderMap()` 缺失或解析失败返回 null，按上游 StringJsonDeserializer 转换 primitive、null、object/array 值。请求注入时将 null header 值转为字面 `null`，匹配 AnalyzeUrl 的 `toString()`；JVM ABI 改为 Map。回归源码未编译/运行。
-- **第三阶段 1152（HTTP 响应元数据 ABI）：** RhinoSourceHttpResponse 新增 callTime() 与 isSuccessful()，按固定上游 StrResponse/OkHttp 语义映射；已新增 204/503 与耗时回归、更新冻结 ABI。尚未编译/运行；raw()/errorBody() 与完整响应包装仍未对齐。
+- **第三阶段 1152/1158（HTTP 响应 ABI）：** 除 callTime()/isSuccessful() 外，安全 raw 响应视图现包含 status、headers、protocol、request URL/method/headers；errorBody() 提供 string/contentLength/contentType 文本包装并纳入 ABI 冻结。未暴露原始 bytes、stream、socket 或 close API；这不是完整 OkHttp Response/ResponseBody 对象。尚未编译/运行。
 - **第三阶段 1151（CookieStore 删除缺少宿主）：** `RhinoSourceLoginExtensions` 直接构造时的默认删除回调也改为 fail-closed，避免删除登录头却静默留下 Cookie；新增直接构造回归，未编译/运行。
 - **第三阶段 1148（BaseSource header JS 结果归一化）：** 对齐固定上游 `JsSourceEngine.normalizeJsResult()`：Scriptable 统一通过 Rhino `NativeJSON.stringify`，支持数组、`toJSON` 和 getter 语义；不再用数值 `length` 错判对象/数组。保留取消上下文和安全深度/大小限制的 fallback。新增 `toJSON`、对象数值 length 和数组回归；未编译/运行。
-- **第一层最近验证：** Stage 1 #475（`49231317445`，HEAD `6e76a035`）14 步全部成功，但不覆盖 1144–1156。代码提交 `661abc3d` 意外触发 Stage 1 Run #485（Actions ID `49370271165`），当前仍在运行；这是 push 自动触发，不是手动授权启动。该 workflow 包含 Room KSP/schema export 与 Android Room instrumentation，超出用户定义的严格第一层范围；不取消、不重跑，结果不能表述为严格第一层专用验证。
+- **第一层最近验证：** Stage 1 #475（`49231317445`，HEAD `6e76a035`）14 步全部成功，但不覆盖 1144–1158。Run #485（`49370271165`）由 push 意外触发，已失败（App 单测 241 项中 2 项失败）；两项测试已更正，尚未验证修复后 HEAD。该 workflow 还执行 Room KSP/schema export 与 Android Room instrumentation，超出严格第一层范围。用户本轮已授权第三阶段全部补齐后跑一次 CI；不得把旧 Run #475/#485 当作当前验证结果。
 - **1136（空 XPath SourceRule 阶段保留 null）：** 固定上游 AnalyzeByXPath.getElements("") 返回 null；此前本地 getElement 与集合管线将其转为空节点列表，导致后续 JS 阶段错误执行。现 getElement 空 XPath 返回 null，集合管线保留 null 中间态并跳过后续 selector/JS（仍先执行后续阶段的 @put）；底层 XPath 节点查询与 getStringList 空列表语义不变。新增 getElement/collection 回归；本提交将触发第一层 Stage 1 CI，结果待定。
 - **1135（AnalyzeUrl 请求构造失败的限流准入边界）：** 固定上游普通文本请求在 `executeStrRequest` 的 try/catch 内构造 Request，进入文本限流后才执行；type HTTP 请求经 `getResponseAwait` 也始终限流。参数编码异常则发生在 AnalyzeUrl 初始化阶段，早于限流。此前本地 `SourceRequestFactory.create()` 失败时，普通模式直接返回，遗漏上游限流准入；同时按 `data:` 前缀粗略判断会误把不匹配的 type Data URI 当成免限流。现请求构造失败分支按 type/skipRateLimit/精确 Base64 Data URI 匹配规则补齐限流准入，排除初始化期参数编码失败；只有匹配的 type Base64 Data URI 提前绕过。回归覆盖无效 header、type HTTP + skip、非匹配 type Data URI、type-null Data URI、有效 type Data URI 与不支持 charset 的初始化失败。源码提交 `12051636`，测试提交 `17bd8daa` / `92631470`；未运行 Gradle/测试/CI/APK。
 - **1134（纠正 AnalyzeUrl type HTTP 来源限流边界）：** 重新沿固定上游 `getStrResponseAwait(type != null) → getByteArrayAwait() → getResponseAwait()` 核对：type HTTP 字节路径虽然绕过文本请求自身的限流分支，但 `getResponseAwait()` 仍无条件获取来源限流许可，`skipRateLimit` 不会传入该路径；只有 Base64 Data URI 在调用 `getResponseAwait()` 前返回，才绕过限流。当前 main 已恢复正确条件：所有非 Data URI 的 type HTTP 请求始终限流，普通文本请求仅在 `skipRateLimit=false` 时限流；回归覆盖文本默认/skip、type 默认/skip、Data URI 五种边界。源码提交 `5e5d5624`，测试提交 `0ad1f908`；未运行 Gradle/测试/CI/APK。
