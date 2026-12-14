@@ -33,10 +33,13 @@ class SourceScriptArchiveSupport(
         val outputDir = "ArchiveTemp/${md5Encode16(archiveName)}"
         fileStore.createDirectory(outputDir)
         forEachEntry(bytes) { entryName, isDirectory, readEntry ->
-            if (isDirectory) return@forEachEntry
             val safeName = validateEntryName(entryName)
             val target = fileStore.resolveChildPath(outputDir, safeName)
-            fileStore.writeFile(target, readEntry())
+            if (isDirectory) {
+                fileStore.createDirectory(target)
+            } else {
+                fileStore.writeFile(target, readEntry())
+            }
         }
         return outputDir
     }
