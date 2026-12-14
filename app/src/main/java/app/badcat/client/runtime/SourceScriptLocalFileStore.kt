@@ -13,6 +13,7 @@ import java.io.OutputStream
  * app-cache-relative and are not source-scoped key/value entries.
  */
 interface SourceScriptLocalFileStore {
+    fun exists(path: String): Boolean
     fun readFile(path: String): ByteArray?
     fun openInputStream(path: String): InputStream?
     fun writeFile(path: String, bytes: ByteArray)
@@ -32,6 +33,14 @@ class InMemorySourceScriptLocalFileStore(
     private val directories = linkedSetOf<String>()
 
     @Synchronized
+    override fun exists(path: String): Boolean {
+        val file = resolve(path)
+        return file.path in directories || values.containsKey(file.path)
+    }
+
+    @Synchronized
+    override fun exists(path: String): Boolean = resolve(path).exists()
+
     override fun readFile(path: String): ByteArray? {
         val file = resolve(path)
         values[file.path]?.let { return it.copyOf() }
