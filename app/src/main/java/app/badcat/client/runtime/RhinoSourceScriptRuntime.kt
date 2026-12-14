@@ -5,6 +5,8 @@ import app.badcat.engine.EngineErrorCode
 import app.badcat.engine.EngineResult
 import app.badcat.engine.SourceScriptRuntime
 import app.badcat.engine.LegadoRuleExpressionDispatcher
+import app.badcat.engine.LegadoEmbeddedScriptEvaluator
+import app.badcat.engine.SourceHttpGateway
 import app.badcat.engine.LegadoSourceElement
 import app.badcat.engine.LegadoSourceElementList
 import app.badcat.engine.SourceDocument
@@ -25,6 +27,7 @@ import org.htmlunit.corejs.javascript.ScriptableObject
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.ensureActive
@@ -126,6 +129,22 @@ class RhinoSourceScriptRuntime(
         sourceHeaders: Map<String, String>?,
     ) -> SourceHttpResponse = { source, baseUrl, url, _ ->
         sourceConnectRequest(source, baseUrl, url)
+    },
+    private val sourceConnectAnalyzeUrl: suspend (
+        source: BookSource,
+        ruleUrl: String,
+        evaluator: LegadoEmbeddedScriptEvaluator,
+        headerMapOverride: Map<String, String>?,
+    ) -> EngineResult<SourceHttpResponse> = { source, ruleUrl, evaluator, headerMapOverride ->
+        if (headerMapOverride != null) {
+            EngineResult.Success(sourceHttpRequestWithHeaderOverride(source, source.baseUrl, ruleUrl, headerMapOverride))
+        } else {
+            when (val headers = evaluator.evaluateSourceHeaders(source)) {
+                is EngineResult.Failure -> headers
+                is EngineResult.Success ->
+                    EngineResult.Success(sourceConnectRequestWithHeaders(source, source.baseUrl, ruleUrl, headers.value))
+            }
+        }
     },
     private val webViewUserAgent: String = RhinoSafeSourceJavaExtensions.DEFAULT_WEBVIEW_USER_AGENT,
     private val sourceAjaxHostCall: ((source: BookSource, baseUrl: String, urlAndOptions: String, evaluateNested: (script: String, result: String) -> Any?, executeTransport: (request: suspend () -> SourceHttpResponse) -> SourceHttpResponse) -> String)? = null,
