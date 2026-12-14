@@ -10,7 +10,7 @@ Run #486 (Actions ID 49374669312, HEAD 0d04c411) was an early pre-final check. I
 
 ## 最新登记（1169）
 
-1169 将 downloadFile/cacheFile/网络 ZIP 读取切换到 AnalyzeUrl connect 路径；readTxtFile 与 cacheFile 对原始字节执行 CharsetDetector 编码识别；deleteFile 改为 Boolean 返回并更新 ABI/Runtime 回归。尚未编译/运行。
+1169 将 downloadFile/cacheFile/网络 ZIP 读取切换到 AnalyzeUrl connect 路径；readTxtFile 与 cacheFile 对原始字节执行 CharsetDetector 编码识别；deleteFile 改为 Boolean 返回并更新 ABI/Runtime 回归。尚未编译/运行。文件 API 仍只支持 source-owned download token；externalCache 相对路径、普通文件读写/目录遍历、getTxtInFolder、ArchiveTemp 解压、RAR/7z 和完整 ZIP/RAR/7z entry API 均未补齐。8 MiB 下载/ZIP cap 与 SourceScriptFileCacheStore 的 50 MiB 全局淘汰仍待按上游语义审查。
 
 ## 历史登记（1168）
 
@@ -90,6 +90,7 @@ BaseSource Login CookieStore removal 缺少宿主时，RhinoSourceLoginExtension
 - 第一阶段已由专用 Stage 1 Run #32 attempt 2 正式验收：Actions ID `48662230003`；集成契约 524/524、Room JVM 15/15、Android Room Instrumentation 65/65，均 0 failures/errors/skipped。
 - 第二阶段差异修订至 1142；Stage 1 #475（Actions ID `49231317445`，HEAD `6e76a035`）14 步全部成功。该结果只覆盖 `6e76a035`。
 - 第三阶段 1157/1159 完成 connect 动态 BaseSource header 与完整 AnalyzeUrl 网关接入、fresh jsLib-only scope、URL/options/bodyJs、headerMapF 语义和共享限流；1158 完成安全 raw metadata/errorBody text wrapper 与 ABI 更新。Run #486 的早期编译错误已修正，但当前 main 尚无修复后 CI 证据。
+- 1160–1169 已继续补齐 BaseSource login-info/header、Login UI v2、jsLib map/cache refresh、SourceLock、toNumChapter、ajaxTestAll 和部分文件 helper。1169 的请求路径/编码/删除回归仍未编译或运行；第三阶段当前明确继续处理真实文件系统与 ZIP/RAR/7z 归档能力，不能因历史 Stage 1 结果宣称通过。
 - 第三阶段 1156 fresh jsLib-only header scope、1155 请求来源拆分、1154 header-before-URL 顺序、1153 默认绑定修正，以及 1144–1152 登录头/CookieStore/JSON 归一化/响应元数据均已登记；当前 main 尚无这些新增回归的成功运行证据。
 - Run #485（`49370271165`）已失败：241 项 App 单测中 2 项失败；两项测试预期已更正。Run #486（`49374669312`）在 App Kotlin 编译阶段失败，错误已修正；之后的完整 connect gateway 变更仍未运行。两次 run 额外包含 Room KSP/schema export 与 Android Room instrumentation，不是严格第一层专用入口。
 - `java.ajax` URL-option js/bodyJs 的生产接线仍受 PoC-3 六项 gate 与单独授权约束；本轮未改变该边界。
