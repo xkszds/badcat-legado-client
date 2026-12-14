@@ -8,13 +8,17 @@ java.connect(url) now uses the full SourceHttpGateway AnalyzeUrl path in both pr
 
 Run #486 (Actions ID 49374669312, HEAD 0d04c411) was an early pre-final check. Integration-contract tests, pinned Rhino dependency checks and Room KSP/schema export passed, then App Kotlin compilation failed on two errors in the first connect-header patch. Both were corrected; the full AnalyzeUrl connect path and further regressions were added afterward. Current main has no post-fix compile/test evidence. The user authorized a final CI after Stage 3 completion; it remains pending.
 
-## 最新登记（1172）
+## 最新登记（1173）
+
+1173 将归档解压改为流式 I/O：从 app-private 文件存储流式读取归档，并将 entry 数据直接流式写入目标文件；RAR/7z entry bytes/text 仍沿 AnalyzeUrl response-byte 路径。归档 reader 在首个匹配 entry 后停止，路径解析允许解压根目录本身但仍拒绝目录逃逸。新增 file-store streaming regression 源码，尚未编译/运行。1.1.6 AAR native ABI/实际打包、entry 名称编码、目录/符号链接、加密/损坏归档和异常传播仍待复核。
+
+## 历史登记（1172）
 
 1172 对齐 CacheManager/ACache app-global 语义：普通 cache 与 cacheFile 共用全局持久 key/TTL namespace；cache.putFile/getFile 使用全局 ACache namespace 和 50,000,000-byte 磁盘 LRU；putMemory/getFromMemory 使用全局 50 MiB LRU；source clear 不删除全局缓存。修正 remote jsLib cache lookup，使 get/put/remove 使用相同 namespace 与 URL-MD5 key。确认 ArchiveTemp 在生产 FileStore 初始化时按 cache root 一次性清理/重建，并新增生命周期回归。新增跨 source cache/TTL/memory 回归源码，尚未编译/运行。1.1.6 AAR native ABI 实际打包检查及归档格式/目录/符号链接差异仍待审查。
 
 ## 历史登记（1171）
 
-1171 接入固定版本 libarchive 1.1.6，新增 ZIP/RAR/7z 解压入口与 RAR/7z entry bytes/text overloads，解压输出 ArchiveTemp/MD5(archive filename)，并对归档 entry 做 canonical path confinement。AnalyzeUrl type 已透传到 SourceHttpResponse，downloadFile 优先用显式 type、否则 URL suffix。新增 transport/runtime/path/ABI 回归源码，尚未编译/运行。1.1.6 AAR native ABI 实际打包检查、ArchiveTemp 进程启动清理与 CacheManager/ACache 全局缓存语义已在 1172 修订；1.1.6 AAR native ABI 实际打包检查仍待处理。
+1171 接入固定版本 libarchive 1.1.6，新增 ZIP/RAR/7z 解压入口与 RAR/7z entry bytes/text overloads，解压输出 ArchiveTemp/MD5(archive filename)，并对归档 entry 做 canonical path confinement。AnalyzeUrl type 已透传到 SourceHttpResponse，downloadFile 优先用显式 type、否则 URL suffix。新增 transport/runtime/path/ABI 回归源码，尚未编译/运行。1.1.6 AAR native ABI 实际打包检查、ArchiveTemp 进程启动清理与 CacheManager/ACache 全局缓存语义已在 1172 修订；1173 将归档解压改为流式 I/O。1.1.6 AAR native ABI 实际打包检查与归档边界行为复核仍待处理。
 
 ## 历史登记（1170）
 
@@ -98,11 +102,11 @@ BaseSource Login CookieStore removal 缺少宿主时，RhinoSourceLoginExtension
 
 ## 当前状态
 
-- 第三类登记至 **1172**。
+- 第三类登记至 **1173**。
 - 第一阶段已由专用 Stage 1 Run #32 attempt 2 正式验收：Actions ID `48662230003`；集成契约 524/524、Room JVM 15/15、Android Room Instrumentation 65/65，均 0 failures/errors/skipped。
 - 第二阶段差异修订至 1142；Stage 1 #475（Actions ID `49231317445`，HEAD `6e76a035`）14 步全部成功。该结果只覆盖 `6e76a035`。
 - 第三阶段 1157/1159 完成 connect 动态 BaseSource header 与完整 AnalyzeUrl 网关接入、fresh jsLib-only scope、URL/options/bodyJs、headerMapF 语义和共享限流；1158 完成安全 raw metadata/errorBody text wrapper 与 ABI 更新。Run #486 的早期编译错误已修正，但当前 main 尚无修复后 CI 证据。
-- 1160–1172 已继续补齐 BaseSource login-info/header、Login UI v2、jsLib map/cache refresh、SourceLock、toNumChapter、ajaxTestAll、真实文件/归档 API 和 CacheManager/ACache 全局缓存语义。第三阶段新增源码与回归仍未编译或运行；不能因历史 Stage 1 结果宣称通过。
+- 1160–1173 已继续补齐 BaseSource login-info/header、Login UI v2、jsLib map/cache refresh、SourceLock、toNumChapter、ajaxTestAll、真实文件/归档 API、流式解压和 CacheManager/ACache 全局缓存语义。第三阶段新增源码与回归仍未编译或运行；不能因历史 Stage 1 结果宣称通过。
 - 第三阶段 1156 fresh jsLib-only header scope、1155 请求来源拆分、1154 header-before-URL 顺序、1153 默认绑定修正，以及 1144–1152 登录头/CookieStore/JSON 归一化/响应元数据均已登记；当前 main 尚无这些新增回归的成功运行证据。
 - Run #485（`49370271165`）已失败：241 项 App 单测中 2 项失败；两项测试预期已更正。Run #486（`49374669312`）在 App Kotlin 编译阶段失败，错误已修正；之后的完整 connect gateway 变更仍未运行。两次 run 额外包含 Room KSP/schema export 与 Android Room instrumentation，不是严格第一层专用入口。
 - `java.ajax` URL-option js/bodyJs 的生产接线仍受 PoC-3 六项 gate 与单独授权约束；本轮未改变该边界。
