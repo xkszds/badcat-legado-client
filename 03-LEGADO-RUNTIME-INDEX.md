@@ -1,5 +1,11 @@
 # 第三类 Legado Runtime 总索引
 
+## 1169 — Route file helpers through AnalyzeUrl and restore file helper semantics
+
+- downloadFile, cacheFile and network ZIP-entry reads now use the runtime's AnalyzeUrl connect callback rather than the direct java.get-style request callback, preserving the production URL-template/options/header/body processing path.
+- readTxtFile(path) and cacheFile decode retained response bytes through the pinned CharsetDetector; deleteFile now returns Boolean and reports whether the source-owned download token existed.
+- Updated runtime regressions to inject the AnalyzeUrl connect callback and cover Boolean deletion. Tests authored only; no Gradle/test/CI run. The 8 MiB caps, filesystem-relative path API, full archive extraction and RAR/7z remain open.
+
 ## 1168 — Restore ajaxTestAll explicit timeout path
 
 - Added java.ajaxTestAll(urls, timeoutMillis) with sequential input-order GETs and per-request timeout override. The Android factory creates SourceHttpRequest with the supplied timeout and executes through the durable client; the test path bypasses the source request-rate limiter, matching upstream isTest/skipRateLimit behavior.
