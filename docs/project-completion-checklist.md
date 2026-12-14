@@ -1,8 +1,12 @@
 # 项目完成情况与剩余工作清单
 
+## 1181 — Match ArchivePathUtils directory-entry preparation semantics (2026-12-15)
+
+Compared pinned ArchivePathUtils.prepareArchiveEntryFile. Directory entries now preserve upstream behavior when the target path already exists as a regular file, and directory/parent creation failures use FileNotFoundException only under the same mkdirs/isDirectory conditions. Child paths are still re-canonicalized after creation to retain extraction-root confinement. Added regressions for nested parent creation and an existing regular-file directory target. No Gradle compile/test/CI/APK run.
+
 ## 1180 — Match libarchive reader cleanup and InputStream close propagation (2026-12-15)
 
-Compared pinned LibArchiveUtils.openArchive/getByteArrayContent/unArchive. The local reader now sets callback data to null and captures the InputStream in read/skip callbacks, matching upstream. InputStream closure is handled by the outer use block; Archive.free() is called directly in finally rather than swallowed by runCatching, preserving cleanup/close exception propagation. No new runtime-native test fixture; source remains uncompiled and unexecuted.
+Compared pinned LibArchiveUtils.openArchive/getByteArrayContent/unArchive. The reader sets callback data to null and read/skip callbacks capture the owned InputStream. InputStream closure is handled by the outer use block; ArchiveHandle.use calls Archive.free() directly without swallowing failures, preserving the primary exception and suppressed archive-free/input-close exceptions. Added a focused resource-order/suppressed-exception regression. No Gradle compile/test/CI/APK run.
 ## 1179 — Match ParcelFileDescriptor write-only non-truncating archive output (2026-12-15)
 
 Pinned LibArchiveUtils opens existing archive entry files with ParcelFileDescriptor.MODE_WRITE_ONLY and does not add MODE_TRUNCATE. The local production writer now seeks to offset zero and streams bytes without truncating an existing longer file; the in-memory store models the same trailing-byte behavior. Added a focused regression (old content 'abcdef', write 'xy', expected 'xycdef'). No Gradle compile/test/CI/APK run.
