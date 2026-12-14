@@ -1,5 +1,13 @@
 # 第三类 Legado Runtime 总索引
 
+## 1176 — Match archive entry absolute-path and name-decoding semantics
+
+- Compared pinned ArchivePathUtils.resolveArchiveEntryFile: reject leading POSIX slash, leading backslash, Windows drive path and platform absolute paths before canonical child resolution. Preserve canonical traversal and symlink-to-outside rejection.
+- Compared pinned LibArchiveUtils.getEntryString/newStringFromBytes: entry pathnameUtf8 remains preferred; fallback bytes use CharsetDetector.detectAll().first().name.
+- Restored pinned JsExtensions.unArchiveFile("") == "".
+- Added regressions for POSIX/backslash/drive absolute paths, symlink escape, UTF-8 entry-name decoding and empty archive path. Source/tests only; no Gradle compile/test/CI/APK run.
+- v1.1.6 official release metadata: library-release.aar, 3,980,193 bytes, SHA-256 06d97a37872a9574ceb2bf94a3ad8dc38fcc89a60f2424067b20eb5efaa62189. Pinned tag build declares minSdk 21 and NDK 28.1.13356709, with no explicit ABI filters; exact AAR jni/<abi> contents and merged app package remain unverified.
+- Remaining: inspect exact AAR native ABI payload/packaging; compare archive directory/symlink/encryption/corrupt-input/error behavior; final cache TTL/onlyDisk/global LRU/source-clear and ABI/Runtime parity review.
 ## 1175 — Separate SharedJsScope ACache and restore archive/helper edge semantics
 
 - Compared pinned `SharedJsScope`: its remote JSON-map jsLib files use a distinct `ACache.get(File(cacheDir, "shareJs"))` instance, independent of WebCacheManager/CacheManager's default `cacheDir/ACache`. `FileSourceScriptCacheStore` now accepts a directory name; production reading, source-catalog and Login UI v2 runtimes inject separate `ACache` and `shareJs` stores, each with its own 50,000,000-byte LRU. Remote jsLib get/put/remove use only the dedicated store.
