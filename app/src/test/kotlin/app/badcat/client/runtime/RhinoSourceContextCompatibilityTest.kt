@@ -76,6 +76,16 @@ class RhinoSourceContextCompatibilityTest {
         assertEquals("var helper = 2", model.jsLib)
         assertEquals("https://example.test/new-login", model.loginUrl)
         assertEquals("[{\"name\":\"token\"}]", model.loginUi)
+
+        val replacement = model.copy(
+            name = "Replacement source",
+            baseUrl = "https://replacement.example/",
+            header = "{\"X-Test\":\"replacement\"}",
+        )
+        source.updateSourceModel(replacement)
+        assertEquals("Replacement source", source.name)
+        assertEquals("https://replacement.example/", source.baseUrl)
+        assertEquals("{\"X-Test\":\"replacement\"}", source.header)
     }
 
     @Test
