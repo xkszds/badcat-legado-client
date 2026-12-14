@@ -1,5 +1,10 @@
 # 项目完成情况与剩余工作清单
 
+## 1169 — Route file helpers through AnalyzeUrl and restore file helper semantics (2026-12-15)
+
+downloadFile、cacheFile 与网络 ZIP entry 读取改为复用 AnalyzeUrl connect 请求路径；readTxtFile(path) 和 cacheFile 对原始响应字节使用 CharsetDetector；deleteFile 返回 Boolean 并更新冻结 ABI。Runtime 回归已调整，未编译或执行。8 MiB 限制、完整归档解压、RAR/7z 和上游相对路径文件 API 仍待处理。
+
+
 ## 1168 — Restore ajaxTestAll explicit timeout path (2026-12-15)
 
 Added java.ajaxTestAll(urls, timeoutMillis) with sequential input-order GETs, per-request SourceHttpRequest timeout override and no source rate-limit wrapper. Added runtime bridge, ABI entry and regression. Not compiled or executed; full StrResponse callTime/error metadata parity remains open.
