@@ -4,6 +4,7 @@ import android.content.Context
 import android.provider.Settings
 import com.google.gson.Gson
 import com.google.gson.JsonParser
+import com.script.ScriptBindings
 import app.badcat.engine.BookSource
 import app.badcat.engine.EngineResult
 import app.badcat.engine.SourceHttpRequest
@@ -166,6 +167,7 @@ class RhinoSourceLoginExtensions(
     sourceModel: BookSource? = null,
     private val headerMapProvider: ((Boolean) -> Map<String, String?>)? = null,
     private val sourceScriptEvaluator: ((String) -> Any?)? = null,
+    private val sourceScriptEvaluatorWithBindings: ((String, ScriptBindings.() -> Unit) -> Any?)? = null,
     private val loginUiV2Evaluator: ((String, Any?, Any?) -> String?)? = null,
     private val loginActionV2Evaluator: ((String, String, String, Any?, Any?) -> String?)? = null,
     private val refreshExploreAction: (() -> Unit)? = null,
@@ -233,8 +235,14 @@ class RhinoSourceLoginExtensions(
         headerMapProvider?.invoke(hasLoginHeader) ?: emptyMap()
     fun getHeaderMap(): Map<String, String?> = getHeaderMap(false)
 
-    fun evalJS(script: String): Any? =
-        (sourceScriptEvaluator ?: throw UnsupportedOperationException("BaseSource evalJS runtime is not connected")).invoke(script)
+    fun evalJS(script: String): Any? {
+        sourceScriptEvaluatorWithBindings?.let { return it(script) {} }
+        return (sourceScriptEvaluator ?: throw UnsupportedOperationException("BaseSource evalJS runtime is not connected")).invoke(script)
+    }
+    fun evalJS(script: String, bindingsConfig: ScriptBindings.() -> Unit): Any? {
+        sourceScriptEvaluatorWithBindings?.let { return it(script, bindingsConfig) }
+        return (sourceScriptEvaluator ?: throw UnsupportedOperationException("BaseSource evalJS runtime is not connected")).invoke(script)
+    }
 
     fun evalLoginUiV2(stateJson: String): String? = evalLoginUiV2(stateJson, null, null)
     fun evalLoginUiV2(stateJson: String, book: Any?, chapter: Any?): String? =
