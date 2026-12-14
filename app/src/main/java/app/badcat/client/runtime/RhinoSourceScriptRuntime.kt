@@ -277,7 +277,7 @@ class RhinoSourceScriptRuntime(
                                             chainTo(nestedSharedScope, sourceSharedGlobal)
                                         }
                                         val inheritedBindings = linkedSetOf(
-                                            "java", "cookie", "source", "cache", "page", "key",
+                                            "java", "cookie", "source", "sourceApi", "cache", "page", "key",
                                             "speakText", "speakSpeed", "book", "infoMap",
                                         ).apply {
                                             addAll(bindings.keys)
