@@ -94,7 +94,7 @@ class FileSourceScriptLocalFileStore(context: Context) : SourceScriptLocalFileSt
         val folder = resolve(path)
         val children = folder.listFiles() ?: return null
         return children.map { child ->
-            val relative = child.canonicalFile.relativeTo(root.canonicalFile).path
+            val relative = child.absoluteFile.relativeTo(root.absoluteFile).path
             File.separator + relative
         }
     }
