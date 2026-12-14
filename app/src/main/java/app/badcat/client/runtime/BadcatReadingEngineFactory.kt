@@ -66,6 +66,7 @@ class BadcatReadingEngineFactory(
             sourceKeyValueStore = SharedPreferencesSourceScriptKeyValueStore(context.applicationContext),
             sourceFileCacheStore = FileSourceScriptCacheStore(context.applicationContext),
             sourceLoginSessionStore = loginSessionStore,
+            sourceConcurrentRateUpdater = requestRateLimiter::updateConcurrentRate,
             sourceCookieReader = { sourceId, url ->
                 SharedPreferencesSourceCookieJar(context.applicationContext, sourceId).getCookie(url)
             },
