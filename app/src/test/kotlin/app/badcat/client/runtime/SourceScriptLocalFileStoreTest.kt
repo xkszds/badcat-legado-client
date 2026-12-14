@@ -7,6 +7,12 @@ import org.junit.Test
 
 class SourceScriptLocalFileStoreTest {
     @Test
+    fun archiveEntryNameDecodesUtf8Pathnames() {
+        val bytes = "章节/目录.txt".toByteArray(Charsets.UTF_8)
+        assertEquals("章节/目录.txt", decodeArchiveEntryName(bytes))
+    }
+
+    @Test
     fun archiveTempStartupCleanupRunsOncePerCacheRoot() {
         val root = java.nio.file.Files.createTempDirectory("badcat-archive-temp").toFile()
         try {
