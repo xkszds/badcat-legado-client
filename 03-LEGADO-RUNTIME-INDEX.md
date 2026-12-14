@@ -5,6 +5,7 @@
 - Added a dedicated app-private `SourceScriptLocalFileStore`, separate from the source-scoped string cache; production reading runtime uses `externalCacheDir` with `cacheDir` fallback.
 - `downloadFile` writes response bytes under an MD5(URL)-based externalCache-relative path; `readFile`, both `readTxtFile` overloads, and `deleteFile` now operate on ordinary paths. Added `getTxtInFolder` and froze its Java helper ABI.
 - Removed the local 8 MiB limits from download/cache/ZIP-entry reads. Runtime regressions cover injected local storage, download/read/delete, and folder concatenation/deletion. Tests authored only; no Gradle compile/test/CI run.
+- Path compatibility note: The path resolver follows the pinned upstream boundary: absolute-looking paths are rooted under externalCache, and canonical targets are allowed anywhere within externalCacheDir.parentFile (not only inside externalCacheDir). This intentionally preserves upstream sibling-directory reachability; it is broader than an externalCache-only sandbox. Symlink targets are canonicalized before the boundary check.
 - Remaining differences: explicit AnalyzeUrl `type` suffix selection is not yet represented (current fallback uses URL suffix or txt); full ZIP/RAR/7z archive extraction and entry overloads, ArchiveTemp lifecycle, libarchive 1.1.6 Android native packaging/minSdk compatibility, and the source-scoped cache's 50 MiB cap/eviction semantics remain open. The local cache's 50 MiB policy was not changed.
 
 ## 1169 — Route file helpers through AnalyzeUrl and restore file helper semantics
