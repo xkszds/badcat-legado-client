@@ -7,6 +7,27 @@ import java.io.File
 import java.io.InputStream
 import java.io.OutputStream
 
+private val WINDOWS_DRIVE_ARCHIVE_PATH = Regex("^[A-Za-z]:.*")
+
+/** Match the pinned ArchivePathUtils absolute-path and canonical-child checks. */
+internal fun resolveArchiveEntryPath(baseDir: File, entryName: String): File {
+    if (entryName.startsWith('/') ||
+        entryName.startsWith('\\\\') ||
+        WINDOWS_DRIVE_ARCHIVE_PATH.matches(entryName) ||
+        File(entryName).isAbsolute
+    ) {
+        throw SecurityException("压缩文件只能解压到指定路径")
+    }
+    val canonicalBase = baseDir.canonicalFile
+    val canonicalEntry = File(canonicalBase, entryName).canonicalFile
+    if (canonicalEntry.path != canonicalBase.path &&
+        !canonicalEntry.path.startsWith(canonicalBase.path + File.separator)
+    ) {
+        throw SecurityException("压缩文件只能解压到指定路径")
+    }
+    return canonicalEntry
+}
+
 /**
  * Shared app-private filesystem exposed through Legado's relative externalCache paths.
  * It is deliberately separate from SourceScriptFileCacheStore: upstream file helpers are
@@ -115,10 +136,7 @@ class InMemorySourceScriptLocalFileStore(
     @Synchronized
     override fun resolveChildPath(basePath: String, childPath: String): String {
         val base = resolve(basePath).canonicalFile
-        val target = File(base, childPath).canonicalFile
-        if (target.path != base.path && !target.path.startsWith(base.path + File.separator)) {
-            throw SecurityException("压缩文件只能解压到指定路径")
-        }
+        val target = resolveArchiveEntryPath(base, childPath)
         return File.separator + target.relativeTo(root.canonicalFile).path
     }
 
@@ -219,10 +237,7 @@ class FileSourceScriptLocalFileStore(context: Context) : SourceScriptLocalFileSt
 
     override fun resolveChildPath(basePath: String, childPath: String): String {
         val base = resolve(basePath).canonicalFile
-        val target = File(base, childPath).canonicalFile
-        if (target.path != base.path && !target.path.startsWith(base.path + File.separator)) {
-            throw SecurityException("压缩文件只能解压到指定路径")
-        }
+        val target = resolveArchiveEntryPath(base, childPath)
         return File.separator + target.relativeTo(root.canonicalFile).path
     }
 
