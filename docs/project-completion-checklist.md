@@ -26,7 +26,7 @@ Compared the frozen manifest with the current public helper methods. Corrected s
 
 ## 1186 — Complete BaseSource context, file and lifecycle delegation (2026-12-15)
 
-Added java.getSource/getTag/getSourceNavigationContext/getBatchContext aliases backed by the active source bridge; refresh the cached bridge's BookSource model and coroutine context on every evaluation; expose upstream-compatible java.getFile through the app-private local file store; delegate BaseSource mutable properties to the active BookSource model; match refreshExplore/refreshJSLib main-thread guards. Added focused source-context/property/model-refresh/getFile/mainJs/refresh-guard regressions. No Gradle compile/test/CI/APK run.
+Added java.getSource/getTag/getSourceNavigationContext/getBatchContext aliases backed by the active source bridge; refresh the cached bridge's BookSource model and coroutine context on every evaluation; expose upstream-compatible java.getFile through the app-private local file store; delegate BaseSource mutable properties to the active BookSource model; match refreshExplore/refreshJSLib main-thread guards. Added focused source-context/property/model-refresh/getFile/mainJs/refresh-guard/evalJS/androidId regressions. Native RAR5/7z/encrypted-entry and input-close-suppression fixtures were added as Android instrumentation tests (not JVM tests) and remain unexecuted. No Gradle compile/test/CI/APK run.
 
 ## 1185 — Match ACache disk identity, failure and CacheManager synchronization semantics (2026-12-15)
 
