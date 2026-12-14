@@ -37,6 +37,7 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import java.security.MessageDigest
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.coroutines.CoroutineContext
 import kotlin.coroutines.cancellation.CancellationException
@@ -51,7 +52,11 @@ private fun sourceConnectFailureResponse(baseUrl: String, url: String, error: Ex
     )
 }
 
-private const val REMOTE_JS_LIB_CACHE_PREFIX = "__legado_remote_jslib__:"
+internal const val REMOTE_JS_LIB_CACHE_NAMESPACE = "__legado_shared_jslib__"
+
+internal fun remoteJsLibCacheKey(url: String): String = MessageDigest.getInstance("MD5")
+    .digest(url.toByteArray(Charsets.UTF_8))
+    .joinToString("") { "%02x".format(it.toInt() and 0xff) }
 
 private fun parseRemoteSourceJsLibUrls(jsLib: String): List<String>? {
     val root = runCatching { JsonParser.parseString(jsLib) }
@@ -982,19 +987,18 @@ class RhinoSourceScriptRuntime(
      * recreate or mutate its global scope while that scope is being cleared.
      */
     private suspend fun loadRemoteSourceJsLib(source: BookSource, url: String): String {
-        val cacheKey = REMOTE_JS_LIB_CACHE_PREFIX + url
-        sourceFileCacheStore.get(source.id, cacheKey)?.let { return it }
+                sourceFileCacheStore.get(source.id, cacheKey)?.let { return it }
         val response = sourceGet(source, source.baseUrl, url, emptyMap())
         if (response.statusCode !in 200..299 || !response.bodyPresent) {
             throw IllegalStateException("Failed to download source jsLib: HTTP ${response.statusCode} for $url")
         }
-        sourceFileCacheStore.put(source.id, cacheKey, response.body)
+        sourceFileCacheStore.put(REMOTE_JS_LIB_CACHE_NAMESPACE, remoteJsLibCacheKey(url), response.body)
         return response.body
     }
 
     private fun removeRemoteSourceJsLibCache(source: BookSource) {
         source.jsLib?.let(::parseRemoteSourceJsLibUrls)?.forEach { url ->
-            sourceFileCacheStore.remove(source.id, REMOTE_JS_LIB_CACHE_PREFIX + url)
+            sourceFileCacheStore.remove(REMOTE_JS_LIB_CACHE_NAMESPACE, remoteJsLibCacheKey(url))
         }
     }
 

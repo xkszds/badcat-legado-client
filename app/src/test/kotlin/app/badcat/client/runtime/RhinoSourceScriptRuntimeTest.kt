@@ -2927,6 +2927,7 @@ class BadcatSourceHttpGatewayFactoryAjaxTest {
         )
         val fileStore = InMemorySourceScriptFileCacheStore
         fileStore.clearSource(sourceId)
+        fileStore.clearSource(REMOTE_JS_LIB_CACHE_NAMESPACE)
         var downloads = 0
         val runtime = RhinoSourceScriptRuntime(
             sourceFileCacheStore = fileStore,
@@ -2957,6 +2958,7 @@ class BadcatSourceHttpGatewayFactoryAjaxTest {
 
         runtime.clearSourceState(sourceId)
         fileStore.clearSource(sourceId)
+        fileStore.clearSource(REMOTE_JS_LIB_CACHE_NAMESPACE)
     }
 
 }
