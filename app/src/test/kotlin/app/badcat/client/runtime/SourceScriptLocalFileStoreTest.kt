@@ -7,6 +7,20 @@ import org.junit.Test
 
 class SourceScriptLocalFileStoreTest {
     @Test
+    fun newlyCreatedArchiveEntriesReceiveUpstreamReadableExecutableFlags() {
+        val root = java.nio.file.Files.createTempDirectory("badcat-archive-permissions").toFile()
+        try {
+            val created = java.io.File(root, "new-entry.txt")
+            assertEquals(true, createArchiveEntryFile(created))
+            assertEquals(true, created.canRead())
+            assertEquals(true, created.canExecute())
+            assertEquals(false, createArchiveEntryFile(created))
+        } finally {
+            root.deleteRecursively()
+        }
+    }
+
+    @Test
     fun archiveEntryNameDecodesUtf8Pathnames() {
         val bytes = "章节/目录.txt".toByteArray(Charsets.UTF_8)
         assertEquals("章节/目录.txt", decodeArchiveEntryName(bytes))
