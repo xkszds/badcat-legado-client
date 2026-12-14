@@ -234,7 +234,7 @@ class RhinoSafeSourceJavaExtensions(
         require(name.isNotBlank() && name.length <= 256) {
             "name 不能为空且长度不能超过 256"
         }
-        require(sourceKey.isNotBlank()) {
+        require(effectiveSourceKey().isNotBlank()) {
             "并发工具只能在书源、订阅源或朗读源中使用"
         }
         return "${effectiveSourceKey()}@$name"
