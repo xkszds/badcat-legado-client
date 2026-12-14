@@ -923,21 +923,23 @@ class RhinoSafeSourceJavaExtensions(
         return text
     }
 
-    /** Synchronous compatibility bridge; the host enforces transport bounds. */
-    fun ajax(urlAndOptions: String): String = ajaxRequest(urlAndOptions)
+    /** Synchronous convenience overload retained for host call sites. */
+    fun ajax(urlAndOptions: String): String? = ajax(urlAndOptions as Any?, null)
 
     /** Upstream accepts either a URL string or a list whose first item is the URL. */
-    fun ajax(url: Any?): String {
+    fun ajax(url: Any?): String? = ajax(url, null)
+
+    fun ajax(url: Any?, callTimeout: Long?): String? {
         val value = when (url) {
-            is List<*> -> url.firstOrNull()?.toString().orEmpty()
+            is List<*> -> url.firstOrNull().toString()
             is Scriptable -> {
                 val length = (ScriptableObject.getProperty(url, "length") as? Number)?.toInt() ?: 0
-                if (length > 0) ScriptableObject.getProperty(url, 0)?.toString().orEmpty() else ""
+                if (length > 0) ScriptableObject.getProperty(url, 0).toString() else ""
             }
-            else -> url?.toString().orEmpty()
+            else -> url.toString()
         }
-        require(value.isNotBlank()) { "java.ajax URL must not be blank" }
-        return ajaxRequest(value)
+        return if (callTimeout == null) ajaxRequest(value)
+        else hostCapabilities.ajax(value, callTimeout)
     }
 
     fun randomUUID(): String = UUID.randomUUID().toString()
