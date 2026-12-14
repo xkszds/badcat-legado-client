@@ -134,6 +134,7 @@ class RhinoSourceScriptRuntime(
             // bindings belong to the separate login-UI configureScriptBindings() path.
             mapOf("baseUrl" to source.id),
             serializeObjectResult = true,
+            freshScriptBindings = true,
         )
 
     override suspend fun evaluateAnalyzeUrl(
@@ -162,6 +163,7 @@ class RhinoSourceScriptRuntime(
         script: String,
         bindings: Map<String, Any?>,
         serializeObjectResult: Boolean = false,
+        freshScriptBindings: Boolean = false,
     ): EngineResult<String> = withContext(Dispatchers.IO) {
         onSourceEvaluationLockRequested(source.id)
         sourceLocks.computeIfAbsent(source.id) { Mutex() }.withLock {
@@ -231,9 +233,17 @@ class RhinoSourceScriptRuntime(
                 }
                 // Keep the caller's rule scope persistent, but chain it to the same
                 // source/jsLib shared layer used by the per-stage child scopes.
-                val scope = sourceScopes.computeIfAbsent(source.id) {
+                val scope = if (freshScriptBindings) {
+                    // BaseSource.evalJS() builds a new binding scope for each call and
+                    // chains it only to the source shared jsLib/crypto scope.
                     ScriptBindings().apply {
                         chainTo(nestedSharedScope, sourceSharedGlobal)
+                    }
+                } else {
+                    sourceScopes.computeIfAbsent(source.id) {
+                        ScriptBindings().apply {
+                            chainTo(nestedSharedScope, sourceSharedGlobal)
+                        }
                     }
                 }
                 bindings.forEach { (name, value) ->
@@ -473,7 +483,7 @@ class RhinoSourceScriptRuntime(
                         }
                         // Source mainJs initializes helper functions and globals once,
                         // after jsLib and before the first rule for this source.
-                        if (mainJsHash != null && sourceMainJsHashes[source.id] == null) {
+                        if (!freshScriptBindings && mainJsHash != null && sourceMainJsHashes[source.id] == null) {
                             RhinoScriptEngine.evalSuspend(RhinoRegexCompatibility.normalize(mainJs), scope)
                             sourceMainJsHashes[source.id] = mainJsHash
                         }
