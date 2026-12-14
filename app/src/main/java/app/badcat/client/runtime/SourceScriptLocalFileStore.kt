@@ -30,7 +30,7 @@ class InMemorySourceScriptLocalFileStore(
         val file = resolve(path)
         values[file.path]?.let { return it.copyOf() }
         val prefix = file.path.trimEnd(File.separatorChar) + File.separator
-        check(values.keys.none { it.startsWith(prefix) }) { "Is a directory" }
+        check(file.path !in directories && values.keys.none { it.startsWith(prefix) }) { "Is a directory" }
         return null
     }
 
