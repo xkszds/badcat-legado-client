@@ -37,6 +37,7 @@ object InMemorySourceScriptFileCacheStore : SourceScriptFileCacheStore {
  */
 internal fun aCacheFileName(key: String): String = key.hashCode().toString()
 
+@Suppress("UNUSED_PARAMETER")
 class FileSourceScriptCacheStore(
     context: Context,
     directoryName: String = "ACache",
