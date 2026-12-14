@@ -1,5 +1,13 @@
 # 第三类 Legado Runtime 总索引
 
+## 1175 — Separate SharedJsScope ACache and restore archive/helper edge semantics
+
+- Compared pinned `SharedJsScope`: its remote JSON-map jsLib files use a distinct `ACache.get(File(cacheDir, "shareJs"))` instance, independent of WebCacheManager/CacheManager's default `cacheDir/ACache`. `FileSourceScriptCacheStore` now accepts a directory name; production reading, source-catalog and Login UI v2 runtimes inject separate `ACache` and `shareJs` stores, each with its own 50,000,000-byte LRU. Remote jsLib get/put/remove use only the dedicated store.
+- Matched `SharedJsScope.evaluateJsLib` response behavior: accept any completed HTTP status if a response body exists; fail only when body is absent. Added a test using separate cache-store instances and verifying refresh removes only the SharedJsScope entry.
+- Restored pinned `ArchiveUtils` input-directory and `.zip|.rar|.7z` checks. `java.get` and ZIP/RAR/7z bytes helpers now classify only absolute HTTP(S) strings as network URLs, matching upstream `isAbsUrl`; other values remain source keys/hex input. Removed additional blank URL and 2xx gates from download helpers, switched cacheFile existence probing to `File.exists` semantics, and aligned getTxtInFolder empty-path/empty-directory behavior.
+- Source/tests only; no Gradle compile/test/CI/APK run.
+- Remaining: inspect exact libarchive 1.1.6 AAR native ABI/packaging; finish ZIP/RAR/7z entry-name, directory/symlink, encryption/corrupt-archive and error parity; final ABI/Runtime regression and static review.
+
 ## 1174 — Match WebCacheManager, ACache, UrlUtil and EncodingDetect helper semantics
 
 - Aligned the Rhino `cache` object with pinned `WebCacheManager`: String/Int overloads, Unit/String? return types, `get(key, onlyDisk)`, app-global key ownership, and the global CacheManager 50 MiB memory LRU. Source cleanup does not clear global CacheManager/ACache entries.
@@ -14,7 +22,7 @@
 - Kept RAR/7z entry byte/text helpers on the AnalyzeUrl response-byte path, matching upstream `getByteArrayContent(InputStream, path)`.
 - The archive reader stops at the first matching entry, matching upstream lookup order. Entry path resolution accepts the extraction directory itself as a valid same-directory target but rejects parent/absolute traversal.
 - Added file-store streaming input/output regression. Source/tests only; no Gradle compile/test/CI/APK run.
-- Remaining after 1174: exact libarchive 1.1.6 AAR native ABI/packaging inspection; entry-name encoding, directory/symlink, encryption/corrupt-archive and exception parity; final ABI/Runtime regression and static review.
+- Remaining after 1175: exact libarchive 1.1.6 AAR native ABI/packaging inspection; entry-name encoding, directory/symlink, encryption/corrupt-archive and exception parity; final ABI/Runtime regression and static review.
 
 ## 1172 — Restore app-global CacheManager/ACache semantics and ArchiveTemp lifecycle regression
 
