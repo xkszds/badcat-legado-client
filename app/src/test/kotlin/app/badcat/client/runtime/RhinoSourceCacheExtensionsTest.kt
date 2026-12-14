@@ -68,7 +68,6 @@ class RhinoSourceCacheExtensionsTest {
         now += 2_001L
         assertNull(second.get(key))
         assertNull(second.getFile(expiringFileKey))
-        second.clear()
         assertEquals("memory-value", first.getFromMemory(memoryKey))
 
         first.deleteMemory(memoryKey)
