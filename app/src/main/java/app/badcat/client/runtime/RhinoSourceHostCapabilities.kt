@@ -100,3 +100,5 @@ interface RhinoSourceHostCapabilities {
     fun getThemeConfigMap(): Map<String, Any?> =
         throw UnsupportedOperationException("Theme configuration host is not connected")
 }
+
+object UnavailableRhinoSourceHostCapabilities : RhinoSourceHostCapabilities
