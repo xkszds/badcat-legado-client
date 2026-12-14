@@ -1,5 +1,13 @@
 # 第三类 Legado Runtime 总索引
 
+## 1173 — Stream archive extraction through app-private file storage
+
+- Added stream input/output operations to `SourceScriptLocalFileStore`. Production extraction now reads the archive from a file stream and writes each archive entry directly to its target file; the in-memory test store buffers only for deterministic JVM assertions.
+- Kept RAR/7z entry byte/text helpers on the AnalyzeUrl response-byte path, matching upstream `getByteArrayContent(InputStream, path)`.
+- The archive reader stops at the first matching entry, matching upstream lookup order. Entry path resolution accepts the extraction directory itself as a valid same-directory target but rejects parent/absolute traversal.
+- Added file-store streaming input/output regression. Source/tests only; no Gradle compile/test/CI/APK run.
+- Remaining: exact libarchive 1.1.6 AAR native ABI/packaging inspection; entry-name encoding, directory/symlink, encryption/corrupt-archive and exception parity; final ABI/Runtime regression and static review.
+
 ## 1172 — Restore app-global CacheManager/ACache semantics and ArchiveTemp lifecycle regression
 
 - Compared the pinned `CacheManager`, `ACache`, and `JsExtensions.cacheFile`: ordinary CacheManager string keys and cacheFile path mappings now share one app-global durable namespace; cache.putFile/getFile use one app-global ACache namespace and the shared 50,000,000-byte disk LRU; putMemory/getFromMemory use the app-global 50 MiB LRU. Source-scope disposal no longer deletes these global entries.
@@ -11,10 +19,10 @@
 ## 1171 — Add libarchive-backed ZIP/RAR/7z helpers and AnalyzeUrl type suffix parity
 
 - Added the pinned `me.zhanghai.android.libarchive:library:1.1.6` AAR dependency. The published artifact is an Android AAR; the library source build uses Android CMake/native JNI and currently declares minSdk 21, below this app's minSdk 28. Maven Central is already configured. Exact 1.1.6 AAR native ABI contents and packaged APK contents have not been inspected/built.
-- Added `SourceScriptArchiveSupport` using libarchive read callbacks for all formats/filters. Rhino now exposes `unzipFile/un7zFile/unrarFile/unArchiveFile`, RAR/7z entry byte reads, and default-detected/explicit-charset text overloads. Extraction returns `ArchiveTemp/<MD5(archive filename)>`; canonical child-path resolution rejects traversal outside that extraction directory.
+- Added `SourceScriptArchiveSupport` using libarchive read callbacks for all formats/filters; extraction streams archive and entry data through the app-private file store. Rhino now exposes `unzipFile/un7zFile/unrarFile/unArchiveFile`, RAR/7z entry byte reads, and default-detected/explicit-charset text overloads. Extraction returns `ArchiveTemp/<MD5(archive filename)>`; canonical child-path resolution rejects traversal outside that extraction directory.
 - `SourceHttpResponse` now carries the original `AnalyzeUrl.type` request option through OkHttp transport. `downloadFile` prefers that value and otherwise uses the URL suffix, matching the pinned upstream decision order.
 - Added transport/runtime/path-confinement regressions and updated frozen Java-helper ABI. Source/tests only; no Gradle compile/test/CI/APK run.
-- Remaining after 1172: inspect exact 1.1.6 native ABI packaging; compare ZIP/RAR/7z directory/symlink/entry/error behavior with pinned upstream; run the authorized first-layer validation only after all third-stage differences and final review are complete.
+- Remaining after 1173: inspect exact 1.1.6 native ABI packaging; compare ZIP/RAR/7z entry-name encoding, directory/symlink, encryption/corrupt-archive and error behavior with pinned upstream; run the authorized first-layer validation only after all third-stage differences and final review are complete.
 
 ## 1170 — Restore externalCache-relative file helpers
 
