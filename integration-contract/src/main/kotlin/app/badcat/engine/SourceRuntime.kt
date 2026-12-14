@@ -76,6 +76,8 @@ data class SourceHttpResponse(
     /** Optional text-only error body supplied by host error-response adapters. */
     val errorBody: String? = null,
     val errorBodyContentType: String? = null,
+    /** False represents StrResponse(rawResponse, errorBody), whose body() is null. */
+    val bodyPresent: Boolean = true,
 )
 
 /**
