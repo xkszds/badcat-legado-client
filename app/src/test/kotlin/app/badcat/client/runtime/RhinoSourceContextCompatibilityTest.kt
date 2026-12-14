@@ -176,6 +176,12 @@ class RhinoSourceContextCompatibilityTest {
         )
         assertThrows(IllegalStateException::class.java) { source.refreshExplore() }
         assertThrows(IllegalStateException::class.java) { source.refreshJSLib() }
+
+        val unconnected = RhinoSourceLoginExtensions(
+            sourceId = "no-explore-cache",
+            store = InMemorySourceLoginSessionStore,
+        )
+        assertThrows(UnsupportedOperationException::class.java) { unconnected.refreshExplore() }
     }
 
     @Test
