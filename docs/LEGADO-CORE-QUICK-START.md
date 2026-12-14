@@ -42,7 +42,7 @@
 
 ## 当前实施状态
 - **第三阶段 1187（冻结 helper ABI 清单修正）：** 修正 RhinoSourceCacheExtensions 过期签名/重载、清理旧 clear/remove 条目，修复 ajaxTestAll/RAR 拼接与重复项，并补入 getKey/putConcurrent、BaseSource aliases、getFile 和 BaseSource 属性 accessor。ABI 反射测试尚未执行。
-- **第三阶段 1186（BaseSource 上下文与文件 API）：** 补齐 java.getSource/getTag/getSourceNavigationContext/getBatchContext 和 getFile；source bridge 每次 Rhino 执行更新当前 coroutine context；BookSource BaseSource 属性通过 facade 读写。新增上下文、属性委托和 getFile 回归源码，尚未编译/运行。
+- **第三阶段 1186（BaseSource 上下文与文件 API）：** 补齐 java.getSource/getTag/getSourceNavigationContext/getBatchContext 和 getFile；source bridge 每次 Rhino 执行刷新 BookSource 模型与 coroutine context；BaseSource 可变属性委托到当前模型；JS source 登录脚本优先使用 mainJs，并对齐 refreshExplore/refreshJSLib 主线程限制。新增上下文、模型刷新、属性委托、getFile、mainJs 和 refresh guard 回归源码，尚未编译/运行。
 - **第三阶段 1185（ACache/CacheManager 精确语义）：** ACache 文件名改用 String.hashCode，get/remove 访问时间、put 错误吞吐、IOException 读取处理对齐；CacheManager 字符串 get/put/delete 使用全局同步；修正 ACache 日期前导零解析。新增哈希碰撞与 zero-TTL 回归源码，尚未编译/运行。
 - **第三阶段 1184（Hutool HexUtil 归档输入解码）：** 对齐固定上游 Hutool 5.8.22：清理全部 blank 字符、奇数长度前补 0、空输入返回 null、纯空白非空输入返回空字节数组、非法字符抛异常；移除本地额外长度/偶数位限制。新增 hex 边界回归源码，尚未编译/运行。
 - **第三阶段 1183（ZIP entry 遍历顺序）：** 对齐固定上游 getZipByteArrayContent 的双重 nextEntry 调用；保留其跳过每隔一个非匹配 entry 的行为，不自行修正上游行为。新增三 entry ZIP 回归源码，尚未编译/运行。
