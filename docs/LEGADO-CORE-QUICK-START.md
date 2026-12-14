@@ -42,6 +42,8 @@
 
 ## 当前实施状态
 - **第三阶段 1193（native RAR/7z fixture instrumentation）：** 新增 RAR5 stored、7z copy、encrypted 7z fixture 和 archive read/close 异常 suppressed 行为测试，放在 app/src/androidTest（Android JNI 需要设备 ABI），尚未执行。
+- **第三阶段 1194（batch/Explore host seam）：** per-source host provider 已接入 BaseSource.getBatchContext、refreshExplore 和 java.cacheContent；cacheContent 检查 batch context 并 unwrap chapter wrapper。默认 host 仍 fail-closed，新增 runtime 注入回归，尚未编译/运行。
+- **第三阶段 1193（JsExtensions API surface）：** 补齐 reader refresh、batch、WebView/browser/verification、font/media、toast/openUrl、reader/theme config、hex download 等缺失方法，并通过 per-source host capability 注入；未连接的能力明确抛异常，未伪造成功。QueryTTF/StrResponse 仍为本地适配类型。
 - **第三阶段 1192（refreshExplore host capability）：** 移除无效果的空回调，当前没有 Explore cache invalidation adapter 时明确抛出 UnsupportedOperationException，避免伪成功；保留上游后台线程限制。该项仍是第四阶段 Explore cache 的明确依赖，未声称已实现行为。
 - **第三阶段 1191（direct HTTP timeout overload）：** 补齐 get/head/post 的 timeout 参数签名，非空 timeout 走现有 timeout-aware transport；新增 callback forwarding 回归与 ABI 项，尚未编译/运行。
 - **第三阶段 1190（charset/Base64/encodeURI overload）：** 补齐 strToBytes/bytesToStr/base64Decode charset overload、Base64 flags 与 nullable byte-array overload、Long 时间格式化签名；纠正 encodeURI 为固定上游 URLEncoder 语义并补 charset overload。回归源码和 ABI 清单已更新，尚未编译/运行。
