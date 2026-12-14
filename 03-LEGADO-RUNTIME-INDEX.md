@@ -1,12 +1,20 @@
 # 第三类 Legado Runtime 总索引
 
+## 1174 — Match WebCacheManager, ACache, UrlUtil and EncodingDetect helper semantics
+
+- Aligned the Rhino `cache` object with pinned `WebCacheManager`: String/Int overloads, Unit/String? return types, `get(key, onlyDisk)`, app-global key ownership, and the global CacheManager 50 MiB memory LRU. Source cleanup does not clear global CacheManager/ACache entries.
+- Matched `ACache` file TTL metadata: 13-digit saved timestamp, hyphen, seconds, separator space, and strict `now > savedAt + ttl` expiry. The global file cache retains its 50,000,000-byte disk LRU.
+- Matched `UrlUtil.getSuffix(CustomUrl(url).getUrl())`: strip AnalyzeUrl URL-option metadata, then use only legal suffixes of at most five characters; otherwise return `ext`. Matched file-based `EncodingDetect.getEncode(file)` sampling of up to 8,000 non-ASCII bytes.
+- Archive traversal and unsafe app-private paths now throw `SecurityException`, matching pinned `ArchivePathUtils`/file helpers. Added corresponding cache, suffix, file-store and path regression source. Source/tests only; no Gradle compile/test/CI/APK run.
+- Remaining: inspect exact libarchive 1.1.6 AAR native ABI/packaging; finish ZIP/RAR/7z entry-name, directory/symlink, encryption/corrupt-archive and error parity; final ABI/Runtime regression and static review.
+
 ## 1173 — Stream archive extraction through app-private file storage
 
 - Added stream input/output operations to `SourceScriptLocalFileStore`. Production extraction now reads the archive from a file stream and writes each archive entry directly to its target file; the in-memory test store buffers only for deterministic JVM assertions.
 - Kept RAR/7z entry byte/text helpers on the AnalyzeUrl response-byte path, matching upstream `getByteArrayContent(InputStream, path)`.
 - The archive reader stops at the first matching entry, matching upstream lookup order. Entry path resolution accepts the extraction directory itself as a valid same-directory target but rejects parent/absolute traversal.
 - Added file-store streaming input/output regression. Source/tests only; no Gradle compile/test/CI/APK run.
-- Remaining: exact libarchive 1.1.6 AAR native ABI/packaging inspection; entry-name encoding, directory/symlink, encryption/corrupt-archive and exception parity; final ABI/Runtime regression and static review.
+- Remaining after 1174: exact libarchive 1.1.6 AAR native ABI/packaging inspection; entry-name encoding, directory/symlink, encryption/corrupt-archive and exception parity; final ABI/Runtime regression and static review.
 
 ## 1172 — Restore app-global CacheManager/ACache semantics and ArchiveTemp lifecycle regression
 
