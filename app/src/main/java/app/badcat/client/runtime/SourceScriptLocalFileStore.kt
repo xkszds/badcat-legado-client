@@ -11,6 +11,7 @@ import java.io.File
 interface SourceScriptLocalFileStore {
     fun readFile(path: String): ByteArray?
     fun writeFile(path: String, bytes: ByteArray)
+    fun createDirectory(path: String)
     fun deleteFile(path: String): Boolean
     fun listFiles(path: String): List<String>?
     fun resolveChildPath(basePath: String, childPath: String): String
@@ -22,6 +23,7 @@ class InMemorySourceScriptLocalFileStore(
 ) : SourceScriptLocalFileStore {
     private val root = root.absoluteFile
     private val values = linkedMapOf<String, ByteArray>()
+    private val directories = linkedSetOf<String>()
 
     @Synchronized
     override fun readFile(path: String): ByteArray? {
@@ -36,6 +38,24 @@ class InMemorySourceScriptLocalFileStore(
     override fun writeFile(path: String, bytes: ByteArray) {
         val file = resolve(path)
         values[file.path] = bytes.copyOf()
+        file.parentFile?.let { parent ->
+            var current: File? = parent
+            while (current != null && current != root.parentFile) {
+                directories += current.path
+                current = current.parentFile
+            }
+        }
+    }
+
+    @Synchronized
+    override fun createDirectory(path: String) {
+        val directory = resolve(path)
+        directories += directory.path
+        var current = directory.parentFile
+        while (current != null && current != root.parentFile) {
+            directories += current.path
+            current = current.parentFile
+        }
     }
 
     @Synchronized
@@ -44,14 +64,16 @@ class InMemorySourceScriptLocalFileStore(
         val prefix = target.path + File.separator
         val keys = values.keys.filter { it == target.path || it.startsWith(prefix) }
         keys.forEach { key -> values.remove(key) }
-        return keys.isNotEmpty()
+        val dirs = directories.filter { it == target.path || it.startsWith(prefix) }
+        dirs.forEach { directories.remove(it) }
+        return keys.isNotEmpty() || dirs.isNotEmpty()
     }
 
     @Synchronized
     override fun listFiles(path: String): List<String>? {
         val folder = resolve(path)
         val prefix = folder.path.trimEnd(File.separatorChar) + File.separator
-        if (values.keys.none { it.startsWith(prefix) }) return null
+        if (values.keys.none { it.startsWith(prefix) } && folder.path !in directories) return null
         return values.keys.asSequence()
             .filter { it.startsWith(prefix) }
             .map { it.removePrefix(prefix).substringBefore(File.separator) }
@@ -80,11 +102,38 @@ class InMemorySourceScriptLocalFileStore(
     }
 }
 
+/** Clears the shared archive temp directory once per app process and cache root. */
+internal object ArchiveTempStartupCleaner {
+    private val initializedRoots = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+
+    @Synchronized
+    fun prepare(root: File) {
+        val canonicalRoot = root.canonicalFile
+        if (initializedRoots.add(canonicalRoot.path)) {
+            val temp = File(canonicalRoot, ARCHIVE_TEMP_DIRECTORY)
+            if (temp.exists() && !temp.deleteRecursively()) {
+                initializedRoots.remove(canonicalRoot.path)
+                error("Unable to clear stale archive temp directory")
+            }
+            if (!temp.mkdirs() && !temp.isDirectory) {
+                initializedRoots.remove(canonicalRoot.path)
+                error("Unable to create archive temp directory")
+            }
+        }
+    }
+
+    private const val ARCHIVE_TEMP_DIRECTORY = "ArchiveTemp"
+}
+
 /** Production implementation rooted at Context.externalCacheDir, falling back to cacheDir. */
 class FileSourceScriptLocalFileStore(context: Context) : SourceScriptLocalFileStore {
     private val root = (context.applicationContext.externalCacheDir
         ?: context.applicationContext.cacheDir).absoluteFile
     private val safeDir = (root.parentFile ?: root).canonicalFile
+
+    init {
+        ArchiveTempStartupCleaner.prepare(root)
+    }
 
     override fun readFile(path: String): ByteArray? {
         val file = resolve(path)
@@ -97,6 +146,12 @@ class FileSourceScriptLocalFileStore(context: Context) : SourceScriptLocalFileSt
             if (!parent.exists() && !parent.mkdirs()) error("Unable to create parent directory")
         }
         file.writeBytes(bytes)
+    }
+
+    override fun createDirectory(path: String) {
+        val directory = resolve(path)
+        if (!directory.exists() && !directory.mkdirs()) error("Unable to create directory")
+        require(directory.isDirectory) { "Path is not a directory" }
     }
 
     override fun deleteFile(path: String): Boolean {
