@@ -687,8 +687,13 @@ class RhinoSafeSourceJavaExtensions(
     fun connect(url: String, header: String?): RhinoSourceHttpResponse =
         connect(url, header, null)
 
-    fun connect(url: String, header: String?, callTimeout: Long?): RhinoSourceHttpResponse =
-        hostCapabilities.connect(url, header, callTimeout)
+    fun connect(url: String, header: String?, callTimeout: Long?): RhinoSourceHttpResponse {
+        if (callTimeout != null) return hostCapabilities.connect(url, header, callTimeout)
+        val parsedHeaders = header?.let(::parseRequestHeaders)
+        val response = if (parsedHeaders == null) httpConnectRequest(url)
+        else httpRequestWithHeaderOverride(url, parsedHeaders)
+        return RhinoSourceHttpResponse(response)
+    }
 
     fun connect(url: String, headers: Any?): RhinoSourceHttpResponse {
         val override = headers?.let { runCatching { parseRequestHeaders(it) }.getOrNull() }
@@ -699,14 +704,15 @@ class RhinoSafeSourceJavaExtensions(
     }
 
     fun ajaxTestAll(urls: Array<String>, timeout: Int): Array<RhinoSourceHttpResponse> =
-        ajaxTestAll(urls, timeout, false)
+        ajaxTestAll(urls as Any?, timeout.toLong())
 
     fun ajaxTestAll(
         urls: Array<String>,
         timeout: Int,
         skipRateLimit: Boolean,
     ): Array<RhinoSourceHttpResponse> =
-        hostCapabilities.ajaxTestAll(urls, timeout, skipRateLimit)
+        if (skipRateLimit) hostCapabilities.ajaxTestAll(urls, timeout, true)
+        else ajaxTestAll(urls as Any?, timeout.toLong())
 
     /** Upstream test-only GET path: sequential requests, explicit call timeout, no source rate-limit wrapper. */
     fun ajaxTestAll(urls: Any?, timeoutMillis: Long): Array<RhinoSourceHttpResponse> {
@@ -736,12 +742,13 @@ class RhinoSafeSourceJavaExtensions(
     }
 
     fun ajaxAll(urls: Array<String>): Array<RhinoSourceHttpResponse> =
-        ajaxAll(urls, false)
+        ajaxAll(urls as Any?)
 
     fun ajaxAll(
         urls: Array<String>,
         skipRateLimit: Boolean,
-    ): Array<RhinoSourceHttpResponse> = hostCapabilities.ajaxAll(urls, skipRateLimit)
+    ): Array<RhinoSourceHttpResponse> =
+        if (skipRateLimit) hostCapabilities.ajaxAll(urls, true) else ajaxAll(urls as Any?)
 
     /** Bounded Legado batch GET helper with capped parallelism and input-order results. */
     fun ajaxAll(urls: Any?): Array<RhinoSourceHttpResponse> {
