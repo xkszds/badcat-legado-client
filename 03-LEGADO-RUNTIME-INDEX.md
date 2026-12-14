@@ -37,7 +37,7 @@
 ## 1187 — Reconcile the frozen Rhino helper ABI inventory
 
 - Corrected stale RhinoSourceCacheExtensions method signatures/overloads and removed obsolete clear/remove entries.
-- Repaired the concatenated ajaxTestAll/RAR entry and duplicate RAR line; added public getKey/putConcurrent, BaseSource context aliases, getFile, and BaseSource property accessor signatures.
+- Repaired the concatenated ajaxTestAll/RAR entry and duplicate RAR line; added public getKey/putConcurrent, BaseSource context aliases, getFile, androidId, evalJS ScriptBindings overload and BaseSource property accessor signatures.
 - The exact reflection inventory remains unexecuted; no compile/test/CI/APK run.
 ## 1186 — Complete BaseSource context and getFile compatibility
 
@@ -45,7 +45,7 @@
 - The cached source bridge refreshes both its BookSource model and active coroutine context on every Rhino evaluation.
 - Exposed java.getFile through SourceScriptLocalFileStore.resolveFile using the same app-private externalCache-relative and safeDir boundary semantics; BaseSource mutable properties delegate to the active BookSource model.
 - BaseSource login JS follows pinned loginUrl-only semantics; refreshExplore/refreshJSLib enforce the upstream main-thread guard.
-- Added focused context, property/model refresh, getFile, mainJs precedence, refresh-guard, evalJS ScriptBindings configurator and androidId regressions. Added native RAR5/7z/encrypted-entry and input-close-suppression fixtures under app/src/androidTest (not JVM tests); not executed. No Gradle compile/test/CI/APK run.
+- Added focused context, property/model refresh, getFile, loginUrl-only login semantics, refresh-guard, evalJS ScriptBindings configurator and androidId regressions. Added native RAR5/7z/encrypted-entry and input-close-suppression fixtures under app/src/androidTest (not JVM tests); not executed. No Gradle compile/test/CI/APK run.
 ## 1185 — Match ACache disk identity and CacheManager synchronization
 
 - ACache disk entries now use String.hashCode filenames; get touches last-used time before checking existence; remove touches the file before deletion; put storage failures are swallowed and get suppresses IOException only.
