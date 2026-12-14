@@ -16,6 +16,12 @@ import java.nio.charset.Charset
 import java.nio.charset.StandardCharsets
 import java.security.MessageDigest
 
+/** Match pinned LibArchiveUtils.getEntryString/newStringFromBytes. */
+internal fun decodeArchiveEntryName(bytes: ByteArray): String {
+    val charset = CharsetDetector().setText(bytes).detectAll().first().name
+    return String(bytes, Charset.forName(charset))
+}
+
 /**
  * Pinned Legado-compatible ZIP/RAR/7z reader and extractor using libarchive.
  *
@@ -110,7 +116,7 @@ class SourceScriptArchiveSupport(
                 val entry = Archive.readNextHeader(archive)
                 if (entry == 0L) break
                 val name = ArchiveEntry.pathnameUtf8(entry)
-                    ?: decodeEntryName(ArchiveEntry.pathname(entry) ?: continue)
+                    ?: decodeArchiveEntryName(ArchiveEntry.pathname(entry) ?: continue)
                 val stat = ArchiveEntry.stat(entry)
                 val isDirectory = OsConstants.S_ISDIR(stat.stMode)
                 val shouldContinue = block(name, isDirectory) { output ->
@@ -134,12 +140,6 @@ class SourceScriptArchiveSupport(
         }
     }
 
-
-
-    private fun decodeEntryName(bytes: ByteArray): String {
-        val charset = CharsetDetector().setText(bytes).detectAll().first().name
-        return String(bytes, Charset.forName(charset))
-    }
 
 
     private companion object {
