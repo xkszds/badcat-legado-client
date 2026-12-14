@@ -10,7 +10,11 @@ app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#aesCrypt(byte[],byte[],b
 app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#ajax(java.lang.Object):java.lang.String
 app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#ajax(java.lang.String):java.lang.String
 app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#ajaxAll(java.lang.Object):app.badcat.client.runtime.RhinoSourceHttpResponse[]
+app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#ajaxAll(java.lang.String[]):app.badcat.client.runtime.RhinoSourceHttpResponse[]
+app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#ajaxAll(java.lang.String[],boolean):app.badcat.client.runtime.RhinoSourceHttpResponse[]
 app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#ajaxTestAll(java.lang.Object,long):app.badcat.client.runtime.RhinoSourceHttpResponse[]
+app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#ajaxTestAll(java.lang.String[],int):app.badcat.client.runtime.RhinoSourceHttpResponse[]
+app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#ajaxTestAll(java.lang.String[],int,boolean):app.badcat.client.runtime.RhinoSourceHttpResponse[]
 app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#androidId():java.lang.String
 app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#base64Decode(java.lang.String):java.lang.String
 app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#base64Decode(java.lang.String,int):java.lang.String
@@ -28,6 +32,8 @@ app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#cacheFile(java.lang.Stri
 app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#cacheFile(java.lang.String,int):java.lang.String
 app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#connect(java.lang.String):app.badcat.client.runtime.RhinoSourceHttpResponse
 app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#connect(java.lang.String,java.lang.Object):app.badcat.client.runtime.RhinoSourceHttpResponse
+app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#connect(java.lang.String,java.lang.String):app.badcat.client.runtime.RhinoSourceHttpResponse
+app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#connect(java.lang.String,java.lang.String,java.lang.Long):app.badcat.client.runtime.RhinoSourceHttpResponse
 app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#copyByteRange(byte[],int,int):byte[]
 app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#createSymmetricCrypto(java.lang.String,byte[],byte[]):app.badcat.client.runtime.RhinoLegadoSymmetricCrypto
 app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#createSymmetricCrypto(java.lang.String,java.lang.String,java.lang.String):app.badcat.client.runtime.RhinoLegadoSymmetricCrypto
