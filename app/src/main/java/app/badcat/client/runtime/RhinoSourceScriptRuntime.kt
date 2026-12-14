@@ -189,6 +189,7 @@ class RhinoSourceScriptRuntime(
     private val sourceAjaxHostCall: ((source: BookSource, baseUrl: String, urlAndOptions: String, evaluateNested: (script: String, result: String) -> Any?, executeTransport: (request: suspend () -> SourceHttpResponse) -> SourceHttpResponse) -> String)? = null,
     private val onSourceEvaluationLockRequested: (String) -> Unit = {},
     private val sourceLocalFileStore: SourceScriptLocalFileStore = InMemorySourceScriptLocalFileStore(),
+    private val remoteJsLibFileCacheStore: SourceScriptFileCacheStore = sourceFileCacheStore,
 ) : SourceScriptRuntime {
     private val javaExtensions = ConcurrentHashMap<String, RhinoSafeSourceJavaExtensions>()
     private val sourceExtensions = ConcurrentHashMap<String, RhinoSourceLoginExtensions>()
@@ -1013,18 +1014,18 @@ class RhinoSourceScriptRuntime(
      */
     private suspend fun loadRemoteSourceJsLib(source: BookSource, url: String): String {
         val cacheKey = remoteJsLibCacheKey(url)
-        sourceFileCacheStore.get(REMOTE_JS_LIB_CACHE_NAMESPACE, cacheKey)?.let { return it }
+        remoteJsLibFileCacheStore.get(REMOTE_JS_LIB_CACHE_NAMESPACE, cacheKey)?.let { return it }
         val response = sourceGet(source, source.baseUrl, url, emptyMap())
         if (response.statusCode !in 200..299 || !response.bodyPresent) {
             throw IllegalStateException("Failed to download source jsLib: HTTP ${response.statusCode} for $url")
         }
-        sourceFileCacheStore.put(REMOTE_JS_LIB_CACHE_NAMESPACE, remoteJsLibCacheKey(url), response.body)
+        remoteJsLibFileCacheStore.put(REMOTE_JS_LIB_CACHE_NAMESPACE, remoteJsLibCacheKey(url), response.body)
         return response.body
     }
 
     private fun removeRemoteSourceJsLibCache(source: BookSource) {
         source.jsLib?.let(::parseRemoteSourceJsLibUrls)?.forEach { url ->
-            sourceFileCacheStore.remove(REMOTE_JS_LIB_CACHE_NAMESPACE, remoteJsLibCacheKey(url))
+            remoteJsLibFileCacheStore.remove(REMOTE_JS_LIB_CACHE_NAMESPACE, remoteJsLibCacheKey(url))
         }
     }
 
