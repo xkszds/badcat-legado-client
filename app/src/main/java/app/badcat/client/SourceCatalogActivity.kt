@@ -1,6 +1,7 @@
 package app.badcat.client
 
 import app.badcat.client.runtime.SharedPreferencesSourceHttpSettings
+import app.badcat.client.runtime.FileSourceScriptCacheStore
 import app.badcat.client.runtime.FileSourceScriptLocalFileStore
 
 import android.app.Activity
@@ -46,6 +47,8 @@ class SourceCatalogActivity : Activity() {
             RhinoSourceScriptRuntime(
                 sourceKeyValueStore = SharedPreferencesSourceScriptKeyValueStore(applicationContext),
                 sourceLocalFileStore = FileSourceScriptLocalFileStore(applicationContext),
+                sourceFileCacheStore = FileSourceScriptCacheStore(applicationContext, "ACache"),
+                remoteJsLibFileCacheStore = FileSourceScriptCacheStore(applicationContext, "shareJs"),
                 webViewUserAgent = SharedPreferencesSourceHttpSettings(applicationContext).userAgent(),
                 sourceLoginSessionStore = sessions,
                 sourceCookieReader = { sourceId, url ->
