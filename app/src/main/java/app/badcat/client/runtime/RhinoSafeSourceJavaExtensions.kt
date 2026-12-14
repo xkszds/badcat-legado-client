@@ -366,13 +366,6 @@ class RhinoSafeSourceJavaExtensions(
         return String(bytes, Charset.forName(charsetName))
     }
 
-    private fun downloadToken(path: String): String {
-        require(path.matches(Regex("^downloads/[0-9a-fA-F-]{36}\\.txt$"))) {
-            "Invalid or unsafe Legado download path"
-        }
-        return path.removePrefix("downloads/").removeSuffix(".txt")
-    }
-
     fun putString(key: String, value: String): String {
         requireValidKey(key)
         require(value.length <= MAX_VALUE_CHARS) { "Legado java.putString value exceeds the size limit" }
