@@ -17,7 +17,7 @@ import java.nio.charset.StandardCharsets
 import java.security.MessageDigest
 
 /**
- * Pinned Legado-compatible libarchive reader and extractor for all supported formats.
+ * Pinned Legado-compatible ZIP/RAR/7z reader and extractor using libarchive.
  *
  * Extraction streams the archive file and entry data through the app-private
  * file store. Entry-content helpers accept bytes supplied by AnalyzeUrl or hex.
