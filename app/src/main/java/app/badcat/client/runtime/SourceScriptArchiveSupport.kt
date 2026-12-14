@@ -29,9 +29,6 @@ class SourceScriptArchiveSupport(
     fun extract(archivePath: String): String {
         if (archivePath.isEmpty()) return ""
         val archiveName = archivePath.substringAfterLast('/').substringAfterLast('\\')
-        require(isSupportedArchive(archiveName)) {
-            "Unexpected file suffix: Only 7z rar zip Accepted"
-        }
         val outputDir = "ArchiveTemp/${md5Encode16(archiveName)}"
         fileStore.createDirectory(outputDir)
         val input = fileStore.openInputStream(archivePath)
@@ -148,22 +145,6 @@ class SourceScriptArchiveSupport(
         return String(bytes, Charset.forName(charset))
     }
 
-    private fun isSupportedArchive(name: String): Boolean =
-        name.endsWith(".zip", true) ||
-            name.endsWith(".rar", true) ||
-            name.endsWith(".7z", true)
-
-    private fun md5Encode16(value: String): String {
-        val digest = MessageDigest.getInstance("MD5").digest(value.toByteArray(Charsets.UTF_8))
-        val hex = buildString(digest.size * 2) {
-            digest.forEach { byte ->
-                val v = byte.toInt() and 0xff
-                append(HEX[v ushr 4])
-                append(HEX[v and 0x0f])
-            }
-        }
-        return hex.substring(8, 24)
-    }
 
     private companion object {
         const val DEFAULT_BUFFER_SIZE = 8192
