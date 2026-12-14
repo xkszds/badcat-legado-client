@@ -44,6 +44,7 @@
 - **第三阶段 1146（登录 UI Runtime CookieStore 接线）：** 修正目录页和 Login UI v2 Activity 创建的 Rhino runtime 未注入 CookieStore 回调的问题；三处生产 Runtime 入口现都接入来源 CookieJar 的读取、删除、设置和替换。未接入 CookieStore 的 Runtime 默认删除操作改为明确失败，不再静默漏删。新增缺失删除宿主时 fail-closed 回归；尚未编译/运行。
 - **第三阶段 1147（BaseSource header JS 默认绑定）：** 对照固定上游 `BaseSource.configureScriptBindings()`，动态 header 脚本补齐 `result` 空 Map、`book=null`、`chapter=null`，并在 `baseUrl=source.getKey()` 的既有绑定上执行。新增 Rhino 回归验证默认绑定；未编译/运行。
 - **第三阶段 1150（BaseSource 登录头读取语义）：** `getLoginHeader()` 保留 null/原始字符串；`getLoginHeaderMap()` 缺失或解析失败返回 null，按上游 StringJsonDeserializer 转换 primitive、null、object/array 值。请求注入时将 null header 值转为字面 `null`，匹配 AnalyzeUrl 的 `toString()`；JVM ABI 改为 Map。回归源码未编译/运行。
+- **第三阶段 1152（HTTP 响应元数据 ABI）：** RhinoSourceHttpResponse 新增 callTime() 与 isSuccessful()，按固定上游 StrResponse/OkHttp 语义映射；已新增 204/503 与耗时回归、更新冻结 ABI。尚未编译/运行；raw()/errorBody() 与完整响应包装仍未对齐。
 - **第三阶段 1151（CookieStore 删除缺少宿主）：** `RhinoSourceLoginExtensions` 直接构造时的默认删除回调也改为 fail-closed，避免删除登录头却静默留下 Cookie；新增直接构造回归，未编译/运行。
 - **第三阶段 1148（BaseSource header JS 结果归一化）：** 对齐固定上游 `JsSourceEngine.normalizeJsResult()`：Scriptable 统一通过 Rhino `NativeJSON.stringify`，支持数组、`toJSON` 和 getter 语义；不再用数值 `length` 错判对象/数组。保留取消上下文和安全深度/大小限制的 fallback。新增 `toJSON`、对象数值 length 和数组回归；未编译/运行。
 - **第一层最近验证：** Stage 1 #475（`49231317445`，HEAD `6e76a035`）14 步全部成功。1144–1151 代码和回归测试尚未运行，不能沿用 #475 作为验证证据；当前 Stage 1 workflow 含超出第一层定义的 Room 步骤，不启动。
