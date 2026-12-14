@@ -121,6 +121,16 @@ class RhinoSourceContextCompatibilityTest {
     }
 
     @Test
+    fun javaAndroidIdReturnsTheHostDeviceIdentifier() {
+        val java = RhinoSafeSourceJavaExtensions(
+            sourceId = "android-id",
+            store = InMemorySourceScriptKeyValueStore,
+            androidIdProvider = { "test-android-id" },
+        )
+        assertEquals("test-android-id", java.androidId())
+    }
+
+    @Test
     fun baseSourceEvalJsAppliesTheUpstreamBindingsConfigurator() {
         val source = RhinoSourceLoginExtensions(
             sourceId = "eval-js-bindings",
