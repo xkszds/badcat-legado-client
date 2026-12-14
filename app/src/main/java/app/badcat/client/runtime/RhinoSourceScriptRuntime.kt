@@ -76,6 +76,7 @@ private fun parseRemoteSourceJsLibUrls(jsLib: String): List<String>? {
 
 private data class CompletedRhinoEvaluation(val value: Any?)
 private object RhinoEvaluationTimedOut
+private data class RhinoSourceIdentity(val sourceClassName: String, val sourceKeyHash: String)
 
 private fun findCancellationCause(error: Throwable): CancellationException? {
     val seen = java.util.Collections.newSetFromMap(
@@ -206,6 +207,7 @@ class RhinoSourceScriptRuntime(
 
     private val sourceExtensions = ConcurrentHashMap<String, RhinoSourceLoginExtensions>()
     private val cacheExtensions = ConcurrentHashMap<String, RhinoSourceCacheExtensions>()
+    private val sourceIdentities = ConcurrentHashMap<String, RhinoSourceIdentity>()
 
     init {
         require(timeoutMillis in 1L..MAX_TIMEOUT_MILLIS)
@@ -247,6 +249,7 @@ class RhinoSourceScriptRuntime(
             "sourceId" to source.id,
             "sourceName" to source.name,
         ),
+        freshScriptBindings = true,
     )
 
     private suspend fun evaluateInternal(
@@ -288,54 +291,22 @@ class RhinoSourceScriptRuntime(
                 require(script.length + jsLib.length + mainJs.length <= MAX_TOTAL_SCRIPT_CHARS) {
                     "Source JavaScript, library and mainJs exceed the combined size limit"
                 }
-                val jsLibHash = jsLib.takeIf(String::isNotBlank)?.let(::scriptHash)
-                val mainJsHash = mainJs.takeIf(String::isNotBlank)?.let(::scriptHash)
-                val previousJsLibHash = sourceJsLibHashes[source.id]
-                val previousMainJsHash = sourceMainJsHashes[source.id]
-                val previousNestedJsLibHash = sourceNestedJsLibHashes[source.id]
-                if ((previousJsLibHash != null && previousJsLibHash != jsLibHash) ||
-                    (previousMainJsHash != null && previousMainJsHash != mainJsHash) ||
-                    (previousNestedJsLibHash != null && previousNestedJsLibHash != jsLibHash.orEmpty())
-                ) {
-                    // A source may be edited in place. Reset its old global scope so
-                    // top-level let/const declarations from the previous library do not collide.
-                    sourceScopes.remove(source.id)
-                    sourceNestedSharedScopes.remove(source.id)
-                    sourceNestedJsLibHashes.remove(source.id)
-                    sourceGlobals.remove(source.id)
-                    ScriptBindings.removeSharedGlobalStates(GLOBAL_KEY_PREFIX + source.id)
-                    sourceJsLibHashes.remove(source.id)
-                    sourceMainJsHashes.remove(source.id)
+                val evaluationContext = currentCoroutineContext()
+                val sharedScope = sharedJsScopeManager.getScope(jsLib, evaluationContext)
+                    ?: sharedJsScopeManager.getCryptoScope(source, evaluationContext)
+                    ?: RhinoScriptEngine.newStandardTopLevel()
+                val sourceSharedGlobal = jsLib.takeIf(String::isNotBlank)?.let { library ->
+                    val sharedKey = "${remoteJsLibCacheKey(library)}:${source.javaClass.name}:${remoteJsLibCacheKey(source.baseUrl)}"
+                    ScriptBindings.getSharedGlobalStateHandle(sharedKey)
                 }
-
-                // AnalyzeUrl.evalJS creates a fresh ScriptBindings for every URL/body
-                // script and chains it to the source jsLib scope. Create that shared
-                // scope first so the source shared-global object inherits its library.
-                val nestedSharedHash = jsLibHash.orEmpty()
-                // Create the parent scope synchronously, but initialize crypto/jsLib
-                // inside the owning evaluation timeout below.
-                val nestedSharedScope = sourceNestedSharedScopes.computeIfAbsent(source.id) {
-                    ScriptBindings().apply {
-                        chainTo(RhinoScriptEngine.newStandardTopLevel())
-                    }
-                }
-                val sourceSharedGlobal = sourceGlobals.computeIfAbsent(source.id) {
-                    ScriptBindings.getSharedGlobalStateHandle(GLOBAL_KEY_PREFIX + it)
-                }
-                // Keep the caller's rule scope persistent, but chain it to the same
-                // source/jsLib shared layer used by the per-stage child scopes.
-                val scope = if (freshScriptBindings) {
-                    // BaseSource.evalJS() builds a new binding scope for each call and
-                    // chains it only to the source shared jsLib/crypto scope.
-                    ScriptBindings().apply {
-                        chainTo(nestedSharedScope, sourceSharedGlobal)
-                    }
-                } else {
-                    sourceScopes.computeIfAbsent(source.id) {
-                        ScriptBindings().apply {
-                            chainTo(nestedSharedScope, sourceSharedGlobal)
-                        }
-                    }
+                sourceIdentities[source.id] = RhinoSourceIdentity(
+                    sourceClassName = source.javaClass.name,
+                    sourceKeyHash = remoteJsLibCacheKey(source.baseUrl),
+                )
+                // Every BaseSource/JsSource invocation receives a fresh child scope.
+                // Shared library globals live in SharedJsScope and the keyed global-state handle.
+                val scope = ScriptBindings().apply {
+                    chainTo(sharedScope, sourceSharedGlobal)
                 }
                 bindings.forEach { (name, value) ->
                     // Legado AnalyzeUrl binds page as an integer, not a string.
