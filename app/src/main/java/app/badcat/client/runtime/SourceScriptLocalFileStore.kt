@@ -70,6 +70,7 @@ internal fun resolveArchiveEntryPath(baseDir: File, entryName: String): File {
  * app-cache-relative and are not source-scoped key/value entries.
  */
 interface SourceScriptLocalFileStore {
+    fun resolveFile(path: String): File
     fun exists(path: String): Boolean
     fun isDirectory(path: String): Boolean
     fun readFile(path: String): ByteArray?
@@ -211,6 +212,8 @@ class InMemorySourceScriptLocalFileStore(
         return File.separator + target.relativeTo(root.canonicalFile).path
     }
 
+    override fun resolveFile(path: String): File = resolve(path)
+
     private fun resolve(path: String): File {
         val raw = if (path.startsWith(File.separator)) File(root.absolutePath + path) else File(root, path)
         val target = raw.canonicalFile
@@ -323,6 +326,8 @@ class FileSourceScriptLocalFileStore(context: Context) : SourceScriptLocalFileSt
         val target = resolveArchiveEntryPath(base, childPath)
         return File.separator + target.relativeTo(root.canonicalFile).path
     }
+
+    override fun resolveFile(path: String): File = resolve(path)
 
     private fun resolve(path: String): File {
         val rawPath = if (path.startsWith(File.separator)) {
