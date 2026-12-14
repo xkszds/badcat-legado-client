@@ -96,15 +96,15 @@ Pinned `StrResponse` exposes `callTime()` and `isSuccessful()`. The local `Rhino
 
 ## 快速状态摘要（每次先读本节；历史记录按需打开）
 
-- 第二阶段静态差异修订登记至 1142；Stage 1 #475（HEAD `6e76a035`）已将该基线第一层验证跑绿。此处不等同于第二层八大类完整验收。
-- 当前任务：按用户要求进入第三阶段 Rhino 扩展 API / BaseSource / JS 生命周期；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
-- 最新登记：1144–1164 覆盖登录头 CookieStore、动态 header、完整 connect AnalyzeUrl、响应 ABI、login-info AES/legacy defaults、BaseSource header/login UI v2/evalJS、JsExtensions context/refresh、putConcurrent 和远端 jsLib map/cache。CookieStore 已切换为全局 registrable-domain + session 合并。新增回归源码仍未编译/运行。java.ajax URL-option js/bodyJs 仍 fail-closed，等待 PoC-3 六项门槛和单独授权。
-- 安全影响：上游无上限行为可能被恶意/异常书源利用，触发灾难性正则回溯、CPU 长时间占用及大结果集内存耗尽；这是用户要求的上游兼容取舍，尚未做运行验证。
-- 1052 已修复 Regex 中间阶段无匹配仍继续下一段的问题；1051 修正 enabledCookieJar nullable 语义；1050 对齐 CSS HTML self-closing parser；1047–1049 修复 JS 原生 Map/List/JXNode 跨 JSONPath/XPath/CSS 的 payload 丢失。
-- CI 状态：Stage 1 #475（`49231317445`，HEAD `6e76a035`）14 步全部成功，但不覆盖第三阶段新提交。Run #485（`49370271165`）由 `661abc3d` push 意外触发，2 项 App 单测失败，测试预期已更正。Run #486（`49374669312`，HEAD `0d04c411`）在 App Kotlin 编译阶段因两个 connect-header 编译错误失败；错误已修正，之后又补齐完整 AnalyzeUrl connect 路径，当前 main 尚无修复后验证证据。两次运行均包含超出严格第一层范围的 Room KSP/schema export 与 Android Room instrumentation；不取消、不重跑。
-- 授权边界：用户本轮已明确授权第三阶段补齐后启动 CI；不得修改 workflow、构建/分发 APK、取消旧运行或启动第二层八大类验收。修复提交继续使用 `[skip ci]`，最终仅按授权启动一次 CI。原版 APK 与原版数据保持只读。
-- 下一步：继续逐项核对第三阶段 JsExtensions/JsSourceEngine 上游差异，重点是 WebView/浏览器/验证码异步宿主、文件与归档、reader refresh callbacks、Book/BookChapter 映射、CookieStore-WebView 同步及剩余 HTTP overload。完成第三阶段静态审查后再启动第一层验证。现有 Stage 1 workflow 还含 Room KSP/schema 与 Android Room instrumentation；不得擅自扩大验证范围、改 workflow或启动第二层八大类验收。
-
+- 当前开发阶段：第三阶段 Rhino 扩展 API、BaseSource 与 JS 生命周期；固定上游为 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。不得切换到旧 Stage-0/Stage-1 标签。
+- 第三类最新登记：1169。1160–1169 已覆盖 BaseSource login-info/header/Login UI v2、jsLib 加载与刷新、SourceLock helpers、toNumChapter、ajaxTestAll，以及 download/cache/ZIP entry 的部分文件语义。
+- 1169：downloadFile/cacheFile/网络 ZIP entry 复用 AnalyzeUrl connect；readTxtFile/cacheFile 对原始字节做 CharsetDetector；deleteFile 返回 Boolean。回归源码和 ABI 已更新，但**未编译、未执行、未 CI 验证**。
+- 文件 API 真正缺口：本地 readFile/readTxtFile/deleteFile 仍只接受 source-owned download token；缺少上游 externalCache 相对路径、普通文件读写、目录枚举、getTxtInFolder 和 ArchiveTemp 生命周期。unzipFile/un7zFile/unrarFile/unArchiveFile 及 RAR/7z entry 读取未实现。
+- 存储差异：SourceScriptFileCacheStore 是 source-scoped 字符串缓存，生产实现还有 50 MiB 全局淘汰；不能用它替代真实文件系统。downloadFile 仍返回随机 UUID token，而上游按 URL MD5 与文件类型生成 externalCache 相对路径。下载/ZIP 入口的 8 MiB cap 也仍偏离上游，移除前需连同缓存容量语义一起审查。
+- 归档依赖：固定上游使用 `me.zhanghai.android.libarchive:library:1.1.6`；本地 app 尚未接入。需先核对 Android native packaging 与 minSdk 28 兼容性，再集成完整归档能力。
+- 第一阶段和第二阶段已有历史验证只覆盖其记录的旧 HEAD；不能替代第三阶段新代码验证。当前第三阶段所有新增回归均不得标记为通过。
+- 授权边界：用户已授权第三阶段补齐后进行一次第一层验证；第三阶段完成前不触发 CI。现有 Stage 1 workflow 额外执行 Room KSP/schema export 与 Android Room instrumentation，不得把它说成严格仅第一层，也不得未经授权修改 workflow。不得构建/分发 APK、取消旧运行或启动第二层八大类验收；原版 APK/数据只读。
+- 唯一下一步：实现独立的 app-private 本地文件系统适配器并接入 Rhino 文件 helper；然后按固定上游补齐 ArchiveTemp、ZIP/RAR/7z 解压与 entry 读取、getTxtInFolder，完成 ABI/回归和最终差异复核。PoC-3 nested java.ajax 保持单独门槛，不与本次文件 API 混做。
 ## 1151 — Fail closed when direct BaseSource login extension lacks CookieStore removal (2026-12-14)
 
 The runtime adapter already fails closed when CookieStore removal is not connected, but direct construction of the public `RhinoSourceLoginExtensions` still had a no-op default remover. That could delete the persisted login header while silently retaining stale CookieStore cookies. Its default remover now throws the same explicit unsupported-host error as the runtime boundary. Added `directLoginExtensionRemovalFailsClosedWithoutCookieStoreAdapter`. No Gradle compile/test/CI run; 1144–1151 remain unverified.
