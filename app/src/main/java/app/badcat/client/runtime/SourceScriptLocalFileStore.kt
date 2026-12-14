@@ -23,8 +23,13 @@ class InMemorySourceScriptLocalFileStore(
     private val values = linkedMapOf<String, ByteArray>()
 
     @Synchronized
-    override fun readFile(path: String): ByteArray? =
-        values[resolve(path).path]?.copyOf()
+    override fun readFile(path: String): ByteArray? {
+        val file = resolve(path)
+        values[file.path]?.let { return it.copyOf() }
+        val prefix = file.path.trimEnd(File.separatorChar) + File.separator
+        check(values.keys.none { it.startsWith(prefix) }) { "Is a directory" }
+        return null
+    }
 
     @Synchronized
     override fun writeFile(path: String, bytes: ByteArray) {
@@ -73,7 +78,7 @@ class FileSourceScriptLocalFileStore(context: Context) : SourceScriptLocalFileSt
 
     override fun readFile(path: String): ByteArray? {
         val file = resolve(path)
-        return if (file.isFile) file.readBytes() else null
+        return if (file.exists()) file.readBytes() else null
     }
 
     override fun writeFile(path: String, bytes: ByteArray) {
