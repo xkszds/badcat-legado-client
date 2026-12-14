@@ -369,9 +369,11 @@ class RhinoSafeSourceJavaExtensions(
                 require(isHttpImage || isRedirectedDataImage) {
                     "Image URL must use HTTP(S) or a redirected data:image URL"
                 }
-                // The pinned upstream returns absolute image URLs unchanged when no base
-                // URL is supplied, including HTTP(S) URLs containing user-info.
-                require(!candidate.host.isNullOrBlank()) { "Unsafe image URL" }
+                // Validate the authority for HTTP(S), but do not reject data:image
+                // URLs: they have no host and are accepted by the upstream formatter.
+                if (isHttpImage) {
+                    require(!candidate.host.isNullOrBlank()) { "Unsafe image URL" }
+                }
                 candidate.toASCIIString()
             }.getOrNull() ?: return@replace ""
             val token = "__BADCAT_IMAGE_${imageIndex++}__"
