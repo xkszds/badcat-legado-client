@@ -50,7 +50,8 @@ interface SourceScriptLocalFileStore {
     fun openInputStream(path: String): InputStream?
     fun writeFile(path: String, bytes: ByteArray)
     fun writeFile(path: String, writer: (OutputStream) -> Unit)
-    fun writeArchiveEntry(path: String, writer: (OutputStream) -> Unit)
+    fun createArchiveDirectory(basePath: String, childPath: String)
+    fun writeArchiveEntry(basePath: String, childPath: String, writer: (OutputStream) -> Unit)
     fun createDirectory(path: String)
     fun deleteFile(path: String): Boolean
     fun listFiles(path: String): List<String>?
@@ -98,8 +99,13 @@ class InMemorySourceScriptLocalFileStore(
     }
 
     @Synchronized
-    override fun writeArchiveEntry(path: String, writer: (OutputStream) -> Unit) {
-        writeFile(path, writer)
+    override fun createArchiveDirectory(basePath: String, childPath: String) {
+        createDirectory(resolveChildPath(basePath, childPath))
+    }
+
+    @Synchronized
+    override fun writeArchiveEntry(basePath: String, childPath: String, writer: (OutputStream) -> Unit) {
+        writeFile(resolveChildPath(basePath, childPath), writer)
     }
 
     override fun writeFile(path: String, bytes: ByteArray) {
@@ -222,14 +228,17 @@ class FileSourceScriptLocalFileStore(context: Context) : SourceScriptLocalFileSt
         file.outputStream().use(writer)
     }
 
-    override fun writeArchiveEntry(path: String, writer: (OutputStream) -> Unit) {
-        var file = resolve(path)
+    override fun writeArchiveEntry(basePath: String, childPath: String, writer: (OutputStream) -> Unit) {
+        var target = resolveChildPath(basePath, childPath)
+        var file = resolve(target)
         file.parentFile?.let { parent ->
             if (!parent.exists() && !parent.mkdirs()) error("Unable to create parent directory")
         }
-        file = resolve(path)
+        target = resolveChildPath(basePath, childPath)
+        file = resolve(target)
         createArchiveEntryFile(file)
-        file = resolve(path)
+        target = resolveChildPath(basePath, childPath)
+        file = resolve(target)
         file.outputStream().use(writer)
     }
 
@@ -245,6 +254,15 @@ class FileSourceScriptLocalFileStore(context: Context) : SourceScriptLocalFileSt
         var directory = resolve(path)
         if (!directory.exists() && !directory.mkdirs()) error("Unable to create directory")
         directory = resolve(path)
+        require(directory.isDirectory) { "Path is not a directory" }
+    }
+
+    override fun createArchiveDirectory(basePath: String, childPath: String) {
+        var target = resolveChildPath(basePath, childPath)
+        var directory = resolve(target)
+        if (!directory.exists() && !directory.mkdirs()) error("Unable to create directory")
+        target = resolveChildPath(basePath, childPath)
+        directory = resolve(target)
         require(directory.isDirectory) { "Path is not a directory" }
     }
 
