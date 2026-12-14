@@ -8,9 +8,9 @@ java.connect(url) now uses the full SourceHttpGateway AnalyzeUrl path in both pr
 
 Run #486 (Actions ID 49374669312, HEAD 0d04c411) was an early pre-final check. Integration-contract tests, pinned Rhino dependency checks and Room KSP/schema export passed, then App Kotlin compilation failed on two errors in the first connect-header patch. Both were corrected; the full AnalyzeUrl connect path and further regressions were added afterward. Current main has no post-fix compile/test evidence. The user authorized a final CI after Stage 3 completion; it remains pending.
 
-## 最新登记（1184）
+## 最新登记（1187）
 
-1184 对齐 Hutool 5.8.22 HexUtil：去除 Hutool blank 字符、奇数长度前补 0、空输入返回 null、非空纯空白返回空字节数组、非法字符抛异常，并移除本地额外长度/偶数位限制；1183 对齐固定上游 ZIP entry 循环的双重 nextEntry 行为；1182 对齐 Android File.name 的 ArchiveTemp MD5 输入并接入 archive/input 嵌套 use；1181 对齐 ArchivePathUtils.prepareArchiveEntryFile 目录 entry/父目录创建语义；1180 对齐 reader cleanup 和异常传播；1179 MODE_WRITE_ONLY 不截断已有文件；1178 EOF 与路径重验证；1177/1176 补齐权限、绝对路径、symlink 逃逸、entry-name 编码和空路径。相关回归源码尚未编译/运行。v1.1.6 官方 AAR release metadata 已确认，但 jni ABI 实际 payload/打包仍待检查；剩余 native archive fixture/ABI 证据与最终 cache/ABI/Runtime 复核。
+1187 修正 frozen Rhino helper ABI manifest 的过期 cache signatures/overloads、重复/拼接项，并登记 getKey/putConcurrent、BaseSource aliases、getFile 与属性 accessor；1186 补齐 java.getSource/getTag/getSourceNavigationContext/getBatchContext、active coroutine context 更新、getFile 和 BookSource mutable BaseSource 属性；1185 对齐 ACache String.hashCode 文件名、get/remove access-time、put 错误吞吐、IOException 读取处理、CacheManager 全局同步和 timestamp 前导零解析。1184 Hutool HexUtil 解码；1183 ZIP entry 双重 nextEntry；1182 Android File.name ArchiveTemp MD5 与 archive/input 嵌套 use；1181 目录 entry 创建语义；1180 reader cleanup；1179 非截断写入；1178 EOF/路径重验证；1177/1176 权限和路径/编码边界。相关回归源码尚未编译/运行。v1.1.6 官方 AAR release metadata 已确认，但 jni ABI 实际 payload/打包仍待检查；剩余 native archive fixture/ABI 证据与最终 cache/ABI/Runtime 复核。
 
 ## 历史登记（1174）
 
