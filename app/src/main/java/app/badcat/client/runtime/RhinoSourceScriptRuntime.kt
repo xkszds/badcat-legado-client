@@ -883,9 +883,6 @@ class RhinoSourceScriptRuntime(
                             loginInfoMapInitializer = { evaluateLegacyLoginUiDefaults() },
                             loginRunner = { runBaseSourceLogin() },
                             concurrentRateUpdater = sourceConcurrentRateUpdater,
-                            refreshExploreAction = {
-                                // This host has no cached explore-kind model to invalidate.
-                            },
                             refreshJSLibAction = {
                                 removeRemoteSourceJsLibCache(source)
                                 invalidateSourceScriptScopes(source.id)
