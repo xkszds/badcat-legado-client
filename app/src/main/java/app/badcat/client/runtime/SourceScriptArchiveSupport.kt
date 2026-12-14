@@ -16,6 +16,24 @@ import java.nio.charset.Charset
 import java.nio.charset.StandardCharsets
 import java.security.MessageDigest
 
+/** Close archive state before its owned input, preserving primary/suppressed failures. */
+internal fun <T : AutoCloseable, R> withArchiveInput(
+    input: InputStream,
+    createArchive: () -> T,
+    block: (InputStream, T) -> R,
+): R = input.use { stream ->
+    createArchive().use { archive -> block(stream, archive) }
+}
+
+/** Native archive handle whose close operation deliberately propagates Archive.free failures. */
+internal class ArchiveHandle(
+    val pointer: Long,
+) : AutoCloseable {
+    override fun close() {
+        if (pointer != 0L) Archive.free(pointer)
+    }
+}
+
 /** Match pinned LibArchiveUtils.getEntryString/newStringFromBytes. */
 internal fun decodeArchiveEntryName(bytes: ByteArray): String {
     val charset = CharsetDetector().setText(bytes).detectAll().first().name
@@ -83,23 +101,22 @@ class SourceScriptArchiveSupport(
         input: InputStream,
         block: (name: String, isDirectory: Boolean, writeEntry: (OutputStream) -> Unit) -> Boolean,
     ) {
-        var archive = 0L
-        try {
-            archive = Archive.readNew()
+        withArchiveInput(input, { ArchiveHandle(Archive.readNew()) }) { stream, archiveHandle ->
+            val archive = archiveHandle.pointer
             Archive.setCharset(archive, StandardCharsets.UTF_8.name().toByteArray())
             Archive.readSupportFilterAll(archive)
             Archive.readSupportFormatAll(archive)
-            Archive.readSetCallbackData(archive, input)
+            Archive.readSetCallbackData(archive, stream)
             val readBuffer = ByteBuffer.allocate(DEFAULT_BUFFER_SIZE)
             Archive.readSetReadCallback<Any?>(archive) { _, data ->
-                val stream = data as InputStream
+                val source = data as InputStream
                 readBuffer.clear()
                 val count = try {
-                    stream.read(readBuffer.array())
+                    source.read(readBuffer.array())
                 } catch (error: IOException) {
                     throw ArchiveException(Archive.ERRNO_FATAL, "InputStream.read", error)
                 }
-                if (count < 0) null else readBuffer.apply { limit(count) }
+                if (count != -1) readBuffer.apply { limit(count) } else null
             }
             Archive.readSetSkipCallback<Any?>(archive) { _, data, request ->
                 try {
@@ -130,12 +147,8 @@ class SourceScriptArchiveSupport(
                 }
                 if (!shouldContinue) break
             }
-        } finally {
-            if (archive != 0L) runCatching { Archive.free(archive) }
-            runCatching { input.close() }
         }
     }
-
 
 
     private companion object {
