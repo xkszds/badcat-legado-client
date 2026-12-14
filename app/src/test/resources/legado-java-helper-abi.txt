@@ -23,7 +23,7 @@ app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#createSymmetricCrypto(ja
 app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#createSymmetricCrypto(java.lang.String,java.lang.String,java.lang.String):app.badcat.client.runtime.RhinoLegadoSymmetricCrypto
 app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#decodeURI(java.lang.String):java.lang.String
 app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#decodeURIComponent(java.lang.String):java.lang.String
-app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#deleteFile(java.lang.String):void
+app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#deleteFile(java.lang.String):boolean
 app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#digestBase64Str(java.lang.String,java.lang.String):java.lang.String
 app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#digestHex(java.lang.String,java.lang.String):java.lang.String
 app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#downloadFile(java.lang.String):java.lang.String
