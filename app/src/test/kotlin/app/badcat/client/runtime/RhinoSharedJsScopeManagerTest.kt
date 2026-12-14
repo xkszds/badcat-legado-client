@@ -1,0 +1,81 @@
+package app.badcat.client.runtime
+
+import com.script.rhino.RhinoScriptEngine
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotSame
+import org.junit.Assert.assertSame
+import org.junit.Test
+
+class RhinoSharedJsScopeManagerTest {
+    @Test
+    fun sharedJsLibScopeIsWeakCachedByLibraryAndRemoveClearsRemoteEntries() {
+        var fetchCount = 0
+        val manager = RhinoSharedJsScopeManager(
+            cryptoJsTextProvider = { null },
+            remoteJsLibCacheStore = InMemorySourceScriptFileCacheStore,
+            compatibilityScript = "",
+            remoteJsLibFetcher = {
+                fetchCount += 1
+                "var remoteHelper = 'loaded';"
+            },
+        )
+        val jsLib = """{"helper":"https://example.test/shared.js"}"""
+
+        val first = manager.getScope(jsLib, null)
+        val second = manager.getScope(jsLib, null)
+
+        assertSame(first, second)
+        assertEquals(1, fetchCount)
+        assertEquals(
+            "loaded",
+            RhinoScriptEngine.eval("remoteHelper", first!!, null),
+        )
+
+        manager.remove(jsLib)
+        val afterRemove = manager.getScope(jsLib, null)
+
+        assertNotSame(first, afterRemove)
+        assertEquals(2, fetchCount)
+    }
+
+    @Test
+    fun cryptoScopeIsCachedByOwnerAndThreadAndUsesSecureRandomPatch() {
+        val cryptoJs = """
+            var CryptoJS = {
+                lib: {
+                    WordArray: {
+                        create: function(words, sigBytes) {
+                            return { words: words, sigBytes: sigBytes };
+                        }
+                    }
+                }
+            };
+        """.trimIndent()
+        val manager = RhinoSharedJsScopeManager(
+            cryptoJsTextProvider = { cryptoJs },
+            remoteJsLibCacheStore = InMemorySourceScriptFileCacheStore,
+            compatibilityScript = "",
+        )
+        val owner = Any()
+        val first = manager.getCryptoScope(owner, null)
+        val sameOwnerSameThread = manager.getCryptoScope(owner, null)
+
+        assertSame(first, sameOwnerSameThread)
+        assertEquals(
+            4.0,
+            RhinoScriptEngine.eval("CryptoJS.lib.WordArray.random(4).sigBytes", first!!, null),
+        )
+
+        val otherOwner = manager.getCryptoScope(Any(), null)
+        assertNotSame(first, otherOwner)
+
+        var otherThreadScope: com.script.ScriptBindings? = null
+        val thread = Thread {
+            otherThreadScope = manager.getCryptoScope(owner, null)
+        }
+        thread.start()
+        thread.join()
+
+        assertNotSame(first, otherThreadScope)
+    }
+}
