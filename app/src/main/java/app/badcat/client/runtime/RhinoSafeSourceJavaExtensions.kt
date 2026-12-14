@@ -843,7 +843,7 @@ class RhinoSafeSourceJavaExtensions(
     fun base64DecodeBytes(value: String): ByteArray = decodeBase64(value, 0)
 
     private fun decodeBase64(value: String, flags: Int): ByteArray {
-        val normalized = value.filterNot { it == ' ' || it == '\\t' || it == '\\n' || it == '\\r' }
+        val normalized = value.filterNot { it == ' ' || it == '\t' || it == '\n' || it == '\r' }
         val decoder = if (flags and 8 != 0) Base64.getUrlDecoder() else Base64.getDecoder()
         return decoder.decode(normalized)
     }
