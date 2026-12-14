@@ -1625,6 +1625,35 @@ text + re.test('aa}}')"""
         runtime.clearSourceState(source.id)
     }
     @Test
+    fun connectEvaluatesDynamicBaseSourceHeaderOnActiveRhinoThreadBeforeTransport() = runBlocking {
+        var capturedHeaders: Map<String, String>? = null
+        val runtime = RhinoSourceScriptRuntime(
+            sourceConnectRequestWithHeaders = { _, _, url, sourceHeaders ->
+                capturedHeaders = sourceHeaders
+                SourceHttpResponse(200, url, body = "connected")
+            },
+        )
+        val source = BookSource(
+            id = "https://connect-dynamic-header.example/source.json",
+            name = "Connect dynamic header",
+            baseUrl = "https://connect-dynamic-header.example/",
+            header = "<js>({ 'X-Header': headerSharedValue() + ':' + String(baseUrl) + ':' + typeof headerMainOnly })</js>",
+            jsLib = "function headerSharedValue() { return 'shared'; }",
+            mainJs = "function headerMainOnly() { return 'main'; }",
+        )
+
+        val result = runtime.evaluate(source, "java.connect('/resource').body()")
+
+        assertTrue("connect dynamic header request failed: $result", result is EngineResult.Success)
+        assertEquals("connected", (result as EngineResult.Success).value)
+        assertEquals(
+            mapOf("X-Header" to "shared:${source.id}:undefined"),
+            capturedHeaders,
+        )
+        runtime.clearSourceState(source.id)
+    }
+
+    @Test
     fun connectDistinguishesNullHeaderMapFromEmptyAndNonEmptyOverrides() = runBlocking {
         val calls = mutableListOf<String>()
         val runtime = RhinoSourceScriptRuntime(
