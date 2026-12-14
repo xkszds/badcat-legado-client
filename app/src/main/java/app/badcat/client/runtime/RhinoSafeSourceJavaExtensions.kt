@@ -654,6 +654,10 @@ class RhinoSourceHttpResponse(private val response: SourceHttpResponse) {
     fun body(): String = response.body
     fun code(): Int = response.statusCode
     fun statusCode(): Int = response.statusCode
+    /** Pinned StrResponse metadata: elapsed time spent obtaining this response. */
+    fun callTime(): Int = response.callTime
+    /** OkHttp Response.isSuccessful semantics used by Legado StrResponse. */
+    fun isSuccessful(): Boolean = response.statusCode in 200..299
     fun message(): String = response.statusMessage
     fun url(): String = response.finalUrl
     fun header(name: String): String =
