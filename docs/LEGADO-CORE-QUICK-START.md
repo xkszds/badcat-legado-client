@@ -1,6 +1,6 @@
 # Legado 核心任务快速入口
 
-> 最近更新：2026-12-14；main HEAD 开始时实时读取，不在文档中固定 SHA。
+> 最近更新：2026-12-15；main HEAD 开始时实时读取，不在文档中固定 SHA。
 
 > 本文件只保留当前导航、状态、边界和唯一下一步；历史过程统一留在总清单和第三类分册，避免重复维护。
 
@@ -40,9 +40,9 @@
 
 ## 当前实施状态
 - **第三阶段 1144/1149（BaseSource 登录头）：** `source.putLoginHeader()` 现按上游返回 Unit、保留原始 JSON 字符串；解析成功时按 `Cookie` 优先于 `cookie` 调用来源 CookieStore 替换，解析失败仍保存原始值。`source.removeLoginHeader()` 删除登录头后清除来源 Cookie。目录页、Login UI v2 和阅读 Runtime 均已接线；回归源码尚未编译/运行。
-- **第三阶段 1145（BaseSource 动态 header JS）：** 普通 `SourceHttpGateway` 请求在构造请求前执行 `<js>…</js>`/`@js:…`，Rhino 原生对象按 JSON 序列化；保留默认 UA、登录头和 URL-option headers 顺序。非取消脚本错误回退默认请求头；无脚本宿主时 fail-closed。回归源码已添加，未编译/运行。嵌套直接 `java.ajax/java.get/connect` 路径仍未接入动态 source header，不能宣称完整 BaseSource ABI。
+- **第三阶段 1145（BaseSource 动态 header JS）：** 普通 `SourceHttpGateway` 请求已接入动态 header 求值，但当前执行顺序仍需调整为先于 URL 模板/URL-option JS；直接 `java.get/head/post` 与 `connect(url)` 的请求来源也需拆分，避免错误套用 BaseSource headers。回归源码未编译/运行。`java.ajax` 仍 fail-closed，不能宣称完整 BaseSource ABI。
 - **第三阶段 1146（登录 UI Runtime CookieStore 接线）：** 修正目录页和 Login UI v2 Activity 创建的 Rhino runtime 未注入 CookieStore 回调的问题；三处生产 Runtime 入口现都接入来源 CookieJar 的读取、删除、设置和替换。未接入 CookieStore 的 Runtime 默认删除操作改为明确失败，不再静默漏删。新增缺失删除宿主时 fail-closed 回归；尚未编译/运行。
-- **第三阶段 1147（BaseSource header JS 默认绑定）：** 对照固定上游 `BaseSource.configureScriptBindings()`，动态 header 脚本补齐 `result` 空 Map、`book=null`、`chapter=null`，并在 `baseUrl=source.getKey()` 的既有绑定上执行。新增 Rhino 回归验证默认绑定；未编译/运行。
+- **第三阶段 1147（已纠正 BaseSource header JS 默认绑定）：** 固定上游 `BaseSource.getHeaderMap()` 调用普通 `evalJS(js)`，不经过登录 UI 专用 `configureScriptBindings()`；动态 header 仅绑定 `baseUrl=source.getKey()`，`result/book/chapter` 均不注入。已修正 Rhino 入口与回归断言；未编译/运行。
 - **第三阶段 1150（BaseSource 登录头读取语义）：** `getLoginHeader()` 保留 null/原始字符串；`getLoginHeaderMap()` 缺失或解析失败返回 null，按上游 StringJsonDeserializer 转换 primitive、null、object/array 值。请求注入时将 null header 值转为字面 `null`，匹配 AnalyzeUrl 的 `toString()`；JVM ABI 改为 Map。回归源码未编译/运行。
 - **第三阶段 1152（HTTP 响应元数据 ABI）：** RhinoSourceHttpResponse 新增 callTime() 与 isSuccessful()，按固定上游 StrResponse/OkHttp 语义映射；已新增 204/503 与耗时回归、更新冻结 ABI。尚未编译/运行；raw()/errorBody() 与完整响应包装仍未对齐。
 - **第三阶段 1151（CookieStore 删除缺少宿主）：** `RhinoSourceLoginExtensions` 直接构造时的默认删除回调也改为 fail-closed，避免删除登录头却静默留下 Cookie；新增直接构造回归，未编译/运行。
