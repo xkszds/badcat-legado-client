@@ -97,14 +97,14 @@ Pinned `StrResponse` exposes `callTime()` and `isSuccessful()`. The local `Rhino
 ## 快速状态摘要（每次先读本节；历史记录按需打开）
 
 - 当前开发阶段：第三阶段 Rhino 扩展 API、BaseSource 与 JS 生命周期；固定上游为 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。不得切换到旧 Stage-0/Stage-1 标签。
-- 第三类最新登记：1172。1160–1172 已覆盖 BaseSource login-info/header/Login UI v2、jsLib 加载与刷新、SourceLock helpers、toNumChapter、ajaxTestAll、externalCache 文件 API、ZIP/RAR/7z 归档入口/entry 读取，以及 CacheManager/ACache 全局缓存语义修订。
+- 第三类最新登记：1173。1160–1173 已覆盖 BaseSource login-info/header/Login UI v2、jsLib 加载与刷新、SourceLock helpers、toNumChapter、ajaxTestAll、externalCache 文件 API、ZIP/RAR/7z 归档入口/entry 读取、流式解压，以及 CacheManager/ACache 全局缓存语义修订。
 - 1169：downloadFile/cacheFile/网络 ZIP entry 复用 AnalyzeUrl connect；readTxtFile/cacheFile 对原始字节做 CharsetDetector；deleteFile 返回 Boolean。回归源码和 ABI 已更新，但**未编译、未执行、未 CI 验证**。
-- 文件 API 当前状态：独立 app-private local file store 已接入；downloadFile 采用 MD5(URL) externalCache 相对路径，readFile/readTxtFile/deleteFile/getTxtInFolder 已接入。1171 接入 libarchive 1.1.6，新增 unzipFile/un7zFile/unrarFile/unArchiveFile、RAR/7z entry bytes/text 双重载和 ArchiveTemp/MD5(filename) 输出；downloadFile 优先使用 AnalyzeUrl 显式 type 后缀。ArchiveTemp 启动清理已在 FileSourceScriptLocalFileStore 初始化接入，1172 增加生命周期回归。路径边界按上游 externalCacheDir.parentFile，允许同一 app-private cache parent 下兄弟目录访问；此取舍已记录。精确 1.1.6 AAR native ABI 和打包结果仍未检查。
+- 文件 API 当前状态：独立 app-private local file store 已接入；downloadFile 采用 MD5(URL) externalCache 相对路径，readFile/readTxtFile/deleteFile/getTxtInFolder 已接入。1171 接入 libarchive 1.1.6，新增 unzipFile/un7zFile/unrarFile/unArchiveFile、RAR/7z entry bytes/text 双重载和 ArchiveTemp/MD5(filename) 输出；downloadFile 优先使用 AnalyzeUrl 显式 type 后缀。ArchiveTemp 启动清理已在 FileSourceScriptLocalFileStore 初始化接入，1172 增加生命周期回归；1173 将归档文件输入和解压 entry 输出改为流式 I/O，避免大归档/entry 双重整块缓冲。路径边界按上游 externalCacheDir.parentFile，允许同一 app-private cache parent 下兄弟目录访问；此取舍已记录。精确 1.1.6 AAR native ABI 和打包结果仍未检查。
 - 存储语义：1172 将 CacheManager 的普通字符串条目/cacheFile 路径映射改为 app-global 持久命名空间；cache.putFile/getFile 改为 app-global ACache 命名空间，沿用全局 50,000,000-byte 磁盘 LRU；putMemory/getFromMemory 使用全局 50 MiB LRU。source clear 不再删除这些全局缓存。源码已对齐主要 owner/容量语义，TTL、单项超限淘汰和跨运行时行为的回归尚未执行。
 - 归档依赖：本地 app 已声明固定上游 `me.zhanghai.android.libarchive:library:1.1.6`，并接入基于 Archive JNI 的 ZIP/RAR/7z 读取/解压。上游库当前 Android 构建配置 minSdk 21，本 app minSdk 28，Maven Central AAR 仓库已配置；但 1.1.6 AAR 的 native ABI 清单和本地打包结果仍未实际检查/构建。
 - 第一阶段和第二阶段已有历史验证只覆盖其记录的旧 HEAD；不能替代第三阶段新代码验证。当前第三阶段所有新增回归均不得标记为通过。
 - 授权边界：用户已授权第三阶段补齐后进行一次第一层验证；第三阶段完成前不触发 CI。现有 Stage 1 workflow 额外执行 Room KSP/schema export 与 Android Room instrumentation，不得把它说成严格仅第一层，也不得未经授权修改 workflow。不得构建/分发 APK、取消旧运行或启动第二层八大类验收；原版 APK/数据只读。
-- 唯一下一步：核实 libarchive 1.1.6 AAR 的 native ABI/ABI filters/实际打包，复核 ZIP/RAR/7z entry、目录、符号链接和异常传播；完成 CacheManager/ACache TTL、全局 LRU、source clear 语义回归及 ABI/Runtime 最终差异审查。PoC-3 nested java.ajax 保持独立门槛。
+- 唯一下一步：核实 libarchive 1.1.6 AAR 的 native ABI/ABI filters/实际打包，复核 ZIP/RAR/7z entry 名称编码、目录/符号链接、加密/损坏归档与异常传播；完成 CacheManager/ACache TTL、全局 LRU、source clear 语义回归及 ABI/Runtime 最终差异审查。PoC-3 nested java.ajax 保持独立门槛。
 ## 1151 — Fail closed when direct BaseSource login extension lacks CookieStore removal (2026-12-14)
 
 The runtime adapter already fails closed when CookieStore removal is not connected, but direct construction of the public `RhinoSourceLoginExtensions` still had a no-op default remover. That could delete the persisted login header while silently retaining stale CookieStore cookies. Its default remover now throws the same explicit unsupported-host error as the runtime boundary. Added `directLoginExtensionRemovalFailsClosedWithoutCookieStoreAdapter`. No Gradle compile/test/CI run; 1144–1151 remain unverified.
@@ -4093,3 +4093,8 @@ Added the pinned `me.zhanghai.android.libarchive:library:1.1.6` AAR dependency a
 ## 2026-12-15 — Third-stage 1172 CacheManager global semantics and ArchiveTemp lifecycle
 
 Compared the pinned `CacheManager`, `ACache`, and `JsExtensions.cacheFile` paths. Corrected the runtime cache host to use app-global CacheManager string keys, a process-global 50 MiB memory LRU, and app-global ACache file keys under one 50,000,000-byte disk LRU. `cacheFile` now shares the same global key/TTL mapping as `cache.put/get`; `cache.delete` also removes the matching ACache entry. Source-scope cleanup no longer clears app-global cache entries. Corrected remote jsLib cache lookup to use the same global namespace and URL-MD5 key as its write/removal paths. The production local file store already clears/recreates `ArchiveTemp` once per cache root at initialization; added a lifecycle regression. Added cross-source cache/TTL/memory regression sources. No Gradle compile/test/CI/APK run.
+
+
+## 2026-12-15 — Third-stage 1173 streaming archive extraction
+
+Changed archive extraction to stream the source archive from the app-private file store and stream each extracted entry directly to its destination file. The RAR/7z entry byte/text helpers still consume AnalyzeUrl response bytes, matching the upstream helper path. The shared archive reader now stops at the first matching entry, preserving duplicate-entry lookup order; extraction path resolution accepts the extraction root itself while continuing to reject traversal outside it. Added in-memory file-store streaming input/output regression. No Gradle compile/test/CI/APK run.
