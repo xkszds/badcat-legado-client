@@ -148,7 +148,7 @@ class RhinoSourceContextCompatibilityTest {
     }
 
     @Test
-    fun jsSourceMainScriptTakesPrecedenceForBaseSourceLoginJs() {
+    fun baseSourceLoginJsUsesLoginUrlRatherThanMainJs() {
         val model = BookSource(
             id = "js-source",
             name = "JS source",
@@ -162,7 +162,7 @@ class RhinoSourceContextCompatibilityTest {
             loginUrl = model.loginUrl,
             sourceModel = model,
         )
-        assertEquals(model.mainJs, source.getLoginJs())
+        assertEquals(model.loginUrl, source.getLoginJs())
     }
 
     @Test
