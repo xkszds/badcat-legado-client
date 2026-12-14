@@ -22,11 +22,11 @@
 - 唯一开发分支：`main`。
 - main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取；不在长期清单里硬编码 SHA，避免清单提交后立刻过期。
 - 固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。不得静默升级。
-- 第三类最新登记：1172；登记范围 0601–1172。以 `03-LEGADO-RUNTIME-INDEX.md` 顶部记录为准。
+- 第三类最新登记：1173；登记范围 0601–1173。以 `03-LEGADO-RUNTIME-INDEX.md` 顶部记录为准。
 - Stage 1 Run #475（Actions ID `49231317445`，HEAD `6e76a035`）已完成，14 个步骤全部成功。此结果只证明 `6e76a035`，不覆盖 1144–1159 的新增代码。现有 workflow 还执行 Room KSP/schema export 与 Android Room instrumentation，超出用户定义的第一层范围；不得把它误当作“仅第一层”入口启动。
 - 1105–1113 的历史修复与审计仍以总清单及第三类索引为准；Run #456 是旧 HEAD 的历史失败报告，不代表当前 HEAD 测试结论。
 - 早期 Run #345 暴露的 `LegadoRuleExpressionDispatcher.kt` 重复 helper/分支边界编译问题已由 7aa3201、3fd67f2 修正；Stage 1 #475 在 `6e76a035` 基线完成全部步骤，包含当前 App 单测编译与执行。
-- 第一阶段正式验收已通过；第二阶段 1142 的修订由 Stage 1 #475 在基线 `6e76a035` 全绿验证。第三阶段当前登记至 1172；第三阶段新增代码与回归源码尚未获得修复后 CI 验证。
+- 第一阶段正式验收已通过；第二阶段 1142 的修订由 Stage 1 #475 在基线 `6e76a035` 全绿验证。第三阶段当前登记至 1173；第三阶段新增代码与回归源码尚未获得修复后 CI 验证。
 - 迁移边界：当前实际执行的旧数据迁移仅覆盖 `legado-book-sources.json`（AtomicFile）；Badcat 收藏/文件夹/阅读进度/书签/阅读历史仍未迁移。原版应用的 `/data/data/com.hhm.verticalsearch/` 与 `hhmss.db` 不属于本项目迁移输入，继续只读保护，不直接访问或改写。
 
 ## 六阶段开发顺序（不可跳序）
@@ -41,19 +41,20 @@
 这六个是**开发阶段**，不是测试的“两层”。测试第一层包含自写功能/契约测试、固定版本 Rhino 依赖校验、受限 Rhino 宿主测试和第三类单元测试；第一层整体完成后，才进入第二层八大类完整验收。第二层仍受单独授权约束。
 
 ## 当前实施状态
+- **第三阶段 1173（归档解压流式 I/O）：** `unArchiveFile()` 现从 app-private 文件存储以 InputStream 读取归档，并将每个 entry 直接流式写入目标文件，避免将整份归档和单个解压 entry 同时完整缓存在内存；RAR/7z entry byte/text API 仍按上游以响应 bytes 读取。entry 查找在首个同名文件后停止，路径解析允许当前解压目录本身（与上游一致）但拒绝逃逸。新增 file-store 流式 I/O 回归源码；尚未编译/运行。
 - **第三阶段 1172（CacheManager 全局语义与归档临时目录生命周期）：** 对齐 CacheManager/ACache 的 app-global key 行为：cache.put/get/delete 与 cacheFile 共用全局持久键值命名空间，cache.putFile/getFile 使用全局 ACache 命名空间和 50 MB LRU；source clear 不再清除这些全局条目。修正 remote jsLib 缓存读取与写入 namespace/key 不一致。确认 FileSourceScriptLocalFileStore 初始化时按 cache root 清理并重建 ArchiveTemp，并新增生命周期回归。源码/测试已提交，尚未编译/运行。
-- **第三阶段 1171（libarchive ZIP/RAR/7z）：** 接入固定版本 `me.zhanghai.android.libarchive:library:1.1.6`；新增基于 libarchive 的归档读取/解压适配器，接入 `unzipFile/un7zFile/unrarFile/unArchiveFile`、RAR/7z entry bytes/text 双重载；解压输出 `ArchiveTemp/MD5(archive filename)`。增加归档 entry 路径边界校验，防止 zip-slip；新增 AnalyzeUrl type 响应透传，downloadFile 扩展名优先使用 type、否则使用 URL suffix；更新 ABI 和回归源码。尚未编译/运行。
+- **第三阶段 1171（libarchive ZIP/RAR/7z）：** 接入固定版本 `me.zhanghai.android.libarchive:library:1.1.6`；新增基于 libarchive 的归档读取/解压适配器，接入 `unzipFile/un7zFile/unrarFile/unArchiveFile`、RAR/7z entry bytes/text 双重载；解压输出 `ArchiveTemp/MD5(archive filename)`，归档文件和 entry 数据采用流式 I/O；增加归档 entry 路径边界校验，防止 zip-slip；新增 AnalyzeUrl type 响应透传，downloadFile 扩展名优先使用 type、否则使用 URL suffix；更新 ABI 和回归源码。尚未编译/运行。
 - **第三阶段 1170（externalCache 文件 API）：** 新增独立 app-private 本地文件存储，与 source-scoped 字符串缓存分离；downloadFile 使用 MD5(URL) 相对路径，readFile/readTxtFile/deleteFile 支持真实文件路径，新增 getTxtInFolder；移除 download/cache/ZIP entry 的 8 MiB 本地上限。生产 Runtime 接入 externalCacheDir（fallback cacheDir）。尚未编译/运行。
-- **第三阶段 1169（文件请求与文件 API 语义）：** downloadFile、cacheFile、网络 ZIP 读取改用 AnalyzeUrl connect 回调；readTxtFile/cacheFile 按原始字节进行 CharsetDetector 编码识别；deleteFile 返回 Boolean，ABI 与回归已更新。未编译/运行。8 MiB 限制、完整归档解压、RAR/7z 及上游相对路径文件 API 仍待补齐。
+- **第三阶段 1169（文件请求与文件 API 语义）：** downloadFile、cacheFile、网络 ZIP 读取改用 AnalyzeUrl connect 回调；readTxtFile/cacheFile 按原始字节进行 CharsetDetector 编码识别；deleteFile 返回 Boolean，ABI 与回归已更新。未编译/运行；文件系统与完整 ZIP/RAR/7z API 已由 1170–1173 补齐，等待最终差异审查和验证。
 - **第三阶段 1168（ajaxTestAll）：** 增加顺序批量 GET、显式 timeoutMillis 覆盖，并绕过 source rate limiter；新增 runtime/ABI 回归，未编译/运行。
-- **第三阶段 1167（file/cache/ZIP helpers）：** 增加 readFile、cacheFile、charset-aware readTxtFile、ZIP entry byte/text extraction；downloadFile 保留原始 bytes。8 MiB 限制、完整解压和 RAR/7z 仍待补齐。未编译/运行。
+- **第三阶段 1167（file/cache/ZIP helpers）：** 增加 readFile、cacheFile、charset-aware readTxtFile、ZIP entry byte/text extraction；downloadFile 保留原始 bytes。8 MiB 限制与完整解压/RAR/7z 后续已由 1170–1173 补齐。未编译/运行。
 - **第三阶段 1166（chapter number helper）：** 增加 `java.toNumChapter()`，匹配上游中文章节数字和全角数字处理。回归源码已添加，未编译/运行。
 - **第三阶段 1165（SourceLock concurrency helpers）：** 增加 java.singleFlight/lock/tick，按上游实现超时边界、重入锁、single-flight epoch 与 LRU 计数器。回归源码已添加，未编译/运行。
 - **第三阶段 1164（remote SharedJsScope jsLib）：** 支持 JSON map 远端 jsLib 下载、共享作用域执行、全局 ACache 命名空间缓存；refreshJSLib 删除对应远端脚本缓存并重建内存作用域。回归源码已添加，未编译/运行。
-- **第三阶段 1163（JsExtensions context / refresh）：** 增加 getSourceNavigationContext、getBatchContext、refreshExplore、refreshJSLib；refreshJSLib 仅清理内存脚本作用域，不删除凭据/变量/文件缓存。refreshExplore 因无本地 explore cache 为空操作。远端 jsLib cache 失效仍待补齐。未编译/运行。
-- **第三阶段 1162（BaseSource header / Login UI v2 helpers）：** 增加 getHeaderMap、evalJS、evalLoginUiV2/evalLoginActionV2、getTag/getSource；putConcurrent 已接入共享 limiter。refreshExplore、refreshJSLib 和远端 jsLib cache 仍待补齐。未编译/运行。
-- **第三阶段 1161（BaseSource login-info / login lifecycle）：** 补齐 Android-ID AES 持久化、旧明文迁移、legacy loginUi 默认值、Login UI v2 空 map、递归保护、source.login()、get/put 与 sourceVariable_/v_ 命名空间；ABI 和回归源码已更新，尚未运行。evalLoginUiV2/evalLoginActionV2、refreshExplore/refreshJSLib/putConcurrent 仍待补齐。
-- **第三阶段 1160（BaseSource login-info / variable ABI）：** 修正 getLoginInfo nullable、putLoginInfo Boolean/raw persistence、getLoginInfoMap MutableMap/StringJsonDeserializer coercion，以及 setVariable / putVariable void 语义；ABI 清单与 Rhino 回归已更新，尚未编译/运行。legacy loginUi 默认初始化与 AES at-rest 仍需补齐。
+- **第三阶段 1163（JsExtensions context / refresh）：** 增加 getSourceNavigationContext、getBatchContext、refreshExplore、refreshJSLib；refreshJSLib 仅清理内存脚本作用域，不删除凭据/变量/文件缓存。refreshExplore 因无本地 explore cache 为空操作。远端 jsLib cache 失效由 1164 补齐，读取 namespace/key 错配由 1172 修正。未编译/运行。
+- **第三阶段 1162（BaseSource header / Login UI v2 helpers）：** 增加 getHeaderMap、evalJS、evalLoginUiV2/evalLoginActionV2、getTag/getSource；putConcurrent 已接入共享 limiter。refreshExplore/refreshJSLib 由 1163 补齐，远端 jsLib cache 由 1164 补齐。未编译/运行。
+- **第三阶段 1161（BaseSource login-info / login lifecycle）：** 补齐 Android-ID AES 持久化、旧明文迁移、legacy loginUi 默认值、Login UI v2 空 map、递归保护、source.login()、get/put 与 sourceVariable_/v_ 命名空间；ABI 和回归源码已更新，尚未运行。evalLoginUiV2/evalLoginActionV2 与 putConcurrent 已由 1162 补齐；refreshExplore/refreshJSLib 由 1163 补齐。
+- **第三阶段 1160（BaseSource login-info / variable ABI）：** 修正 getLoginInfo nullable、putLoginInfo Boolean/raw persistence、getLoginInfoMap MutableMap/StringJsonDeserializer coercion，以及 setVariable / putVariable void 语义；ABI 清单与 Rhino 回归已更新，尚未编译/运行。legacy loginUi 默认初始化与 AES at-rest 已由 1161 补齐。
 - **第三阶段 1144/1149（BaseSource 登录头）：** `source.putLoginHeader()` 现按上游返回 Unit、保留原始 JSON 字符串；解析成功时按 `Cookie` 优先于 `cookie` 调用来源 CookieStore 替换，解析失败仍保存原始值。`source.removeLoginHeader()` 删除登录头后清除来源 Cookie。目录页、Login UI v2 和阅读 Runtime 均已接线；回归源码尚未编译/运行。
 - **第三阶段 1145/1155/1157/1159（请求来源与动态 header）：** 普通 Gateway 在 URL 模板/URL-option JS 前求值 BaseSource header；`java.get/head/post` 使用 caller-header-only 路径；`connect(url)` 在当前 Rhino 线程使用 fresh ScriptBindings，仅链接 jsLib/crypto 共享作用域，并复用完整 `SourceHttpGateway` 的 `@js`、`{{...}}`、URL-option `js`、HTTP options、`bodyJs` 和来源限流，不重入 source Mutex。显式 headerMapF 跳过 BaseSource header/login header/default UA，但 URL-option headers 仍在其后合并。`java.ajax` 的 URL-option `js/bodyJs` 仍 fail-closed，等待 PoC-3 六项门槛及单独授权。尚未编译/运行。
 - **第三阶段 1146（登录 UI Runtime CookieStore 接线）：** 修正目录页和 Login UI v2 Activity 创建的 Rhino runtime 未注入 CookieStore 回调的问题；三处生产 Runtime 入口现都接入来源 CookieJar 的读取、删除、设置和替换。未接入 CookieStore 的 Runtime 默认删除操作改为明确失败，不再静默漏删。新增缺失删除宿主时 fail-closed 回归；尚未编译/运行。
@@ -240,6 +241,10 @@
 - **验证边界：** 本次只读 main、历史提交 diff 与当前接口/实现；没有改产品代码、运行 Gradle/测试/CI、构建 APK 或使用服务器。0973 与 4.27.484 的相关新增测试目前都不能据此认定通过。
 
 ## 唯一下一步
+
+核实 libarchive 1.1.6 精确 AAR 的 native ABI、ABI filters 与实际打包内容；继续对照固定上游复核 ZIP/RAR/7z entry 名称编码、目录/符号链接、错误传播和加密/损坏归档行为；补齐对应 Runtime/ABI 回归并完成第三阶段最终静态差异审查。CacheManager/ACache 已恢复 app-global owner 与 50 MiB 内存/50,000,000-byte 磁盘 LRU 源码语义，仍需回归覆盖 TTL、跨来源共享和超限单项淘汰。
+
+1170–1173 的源码与回归仅已提交，尚未编译或运行。第三阶段未完成；全部差异完成并最终静态复核后，才使用用户已授权的那一次第一层验证。现有 Stage 1 workflow 仍执行 Room KSP/schema export 与 Android Room instrumentation，不得擅自修改 workflow、提前触发 CI、构建 APK 或进入第二层八大类验收。PoC-3 nested java.ajax 继续保持独立门槛。
 
 ArchiveTemp 进程启动清理已由 FileSourceScriptLocalFileStore 初始化接入，并在 1172 增加一次性清理/重建回归源码。CacheManager/ACache 的全局 key 与 50 MB 内存/磁盘 LRU 语义已在源码层对齐：普通 cache 与 cacheFile 共用全局持久键值命名空间，cache.putFile/getFile 使用全局 ACache 命名空间，source clear 不删除全局条目；remote jsLib 读取/写入现使用同一 namespace 和 URL-MD5 key。仍需完整复核 TTL/异常边界与 50 MB 全局淘汰实现。
 
