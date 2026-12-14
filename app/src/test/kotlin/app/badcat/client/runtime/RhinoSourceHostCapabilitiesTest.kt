@@ -1,0 +1,63 @@
+package app.badcat.client.runtime
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
+import org.junit.Test
+
+class RhinoSourceHostCapabilitiesTest {
+    @Test
+    fun sourceUiAndReaderMethodsDelegateOnlyToConnectedCapabilities() {
+        var refreshCount = 0
+        var logged: String? = null
+        val capabilities = object : RhinoSourceHostCapabilities {
+            override fun refreshBookInfo() {
+                refreshCount += 1
+            }
+
+            override fun webView(html: String?, url: String?, js: String?, cacheFirst: Boolean): String =
+                "loaded:$url:$cacheFirst"
+
+            override fun log(message: String) {
+                logged = message
+            }
+        }
+        val bridge = RhinoSafeSourceJavaExtensions(
+            sourceId = "host-capability-test",
+            store = InMemorySourceScriptKeyValueStore,
+            hostCapabilities = capabilities,
+        )
+
+        bridge.refreshBookInfo()
+        assertEquals(1, refreshCount)
+        assertEquals("loaded:https://example.test/:false", bridge.webView(null, "https://example.test/", ""))
+        assertEquals("hello", bridge.log("hello"))
+        assertEquals("null: hello", logged)
+        assertThrows(UnsupportedOperationException::class.java) { bridge.refreshContent() }
+        assertThrows(IllegalStateException::class.java) { bridge.cacheContent(null, "chapter") }
+    }
+
+    @Test
+    fun webViewAndVerificationMethodsKeepBackgroundThreadGuards() {
+        val bridge = RhinoSafeSourceJavaExtensions(
+            sourceId = "main-thread-capability-test",
+            store = InMemorySourceScriptKeyValueStore,
+            isMainThreadProvider = { true },
+        )
+
+        assertThrows(IllegalStateException::class.java) {
+            bridge.webView(null, "https://example.test/", null)
+        }
+        assertThrows(IllegalStateException::class.java) {
+            bridge.webViewGetSource(null, "https://example.test/", null, "https://")
+        }
+        assertThrows(IllegalStateException::class.java) {
+            bridge.webViewGetOverrideUrl(null, "https://example.test/", null, "https://")
+        }
+        assertThrows(IllegalStateException::class.java) {
+            bridge.startBrowserAwait("https://example.test/", "verify")
+        }
+        assertThrows(IllegalStateException::class.java) {
+            bridge.getVerificationCode("https://example.test/captcha.png")
+        }
+    }
+}
