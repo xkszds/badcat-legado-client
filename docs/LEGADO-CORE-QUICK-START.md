@@ -245,9 +245,3 @@
 核实 libarchive 1.1.6 精确 AAR 的 native ABI、ABI filters 与实际打包内容；继续对照固定上游复核 ZIP/RAR/7z entry 名称编码、目录/符号链接、错误传播和加密/损坏归档行为；补齐对应 Runtime/ABI 回归并完成第三阶段最终静态差异审查。CacheManager/ACache 已恢复 app-global owner 与 50 MiB 内存/50,000,000-byte 磁盘 LRU 源码语义，仍需回归覆盖 TTL、跨来源共享和超限单项淘汰。
 
 1170–1173 的源码与回归仅已提交，尚未编译或运行。第三阶段未完成；全部差异完成并最终静态复核后，才使用用户已授权的那一次第一层验证。现有 Stage 1 workflow 仍执行 Room KSP/schema export 与 Android Room instrumentation，不得擅自修改 workflow、提前触发 CI、构建 APK 或进入第二层八大类验收。PoC-3 nested java.ajax 继续保持独立门槛。
-
-ArchiveTemp 进程启动清理已由 FileSourceScriptLocalFileStore 初始化接入，并在 1172 增加一次性清理/重建回归源码。CacheManager/ACache 的全局 key 与 50 MB 内存/磁盘 LRU 语义已在源码层对齐：普通 cache 与 cacheFile 共用全局持久键值命名空间，cache.putFile/getFile 使用全局 ACache 命名空间，source clear 不删除全局条目；remote jsLib 读取/写入现使用同一 namespace 和 URL-MD5 key。仍需完整复核 TTL/异常边界与 50 MB 全局淘汰实现。
-
-复核 libarchive 1.1.6 的精确 AAR native ABI、ABI filters/packaging、ZIP/RAR/7z entry/目录/符号链接行为和错误传播；补齐归档 adapter 的 focused Runtime/ABI 回归并完成最终静态差异审查。不得把 source-scoped 字符串缓存改造成文件系统，也不得将共享 externalCache 文件清理绑定到 clearSourceState。
-
-当前 app minSdk 28；上游 libarchive 源码构建配置 minSdk 21，Maven Central AAR 仓库已配置，但精确 1.1.6 AAR native ABI 清单和本地打包结果仍未检查/构建。路径解析按固定上游 externalCacheDir.parentFile 边界，允许同一 app-private cache parent 下兄弟目录访问。1170–1172 源码和回归仅已提交，尚未编译或运行；第三阶段未完成。完成全部差异并最终静态复核后，才使用用户已授权的那一次第一层验证。现有 Stage 1 workflow 还执行 Room KSP/schema export 与 Android Room instrumentation；不得擅自修改 workflow、提前触发 CI、构建 APK 或进入第二层八大类验收。PoC-3 nested java.ajax 继续保持独立门槛。
