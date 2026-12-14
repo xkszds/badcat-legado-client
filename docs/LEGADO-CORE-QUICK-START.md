@@ -22,11 +22,11 @@
 - 唯一开发分支：`main`。
 - main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取；不在长期清单里硬编码 SHA，避免清单提交后立刻过期。
 - 固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。不得静默升级。
-- 第三类最新登记：1184；登记范围 0601–1184。以 `03-LEGADO-RUNTIME-INDEX.md` 顶部记录为准。
+- 第三类最新登记：1187；登记范围 0601–1187。以 `03-LEGADO-RUNTIME-INDEX.md` 顶部记录为准。
 - Stage 1 Run #475（Actions ID `49231317445`，HEAD `6e76a035`）已完成，14 个步骤全部成功。此结果只证明 `6e76a035`，不覆盖 1144–1159 的新增代码。现有 workflow 还执行 Room KSP/schema export 与 Android Room instrumentation，超出用户定义的第一层范围；不得把它误当作“仅第一层”入口启动。
 - 1105–1113 的历史修复与审计仍以总清单及第三类索引为准；Run #456 是旧 HEAD 的历史失败报告，不代表当前 HEAD 测试结论。
 - 早期 Run #345 暴露的 `LegadoRuleExpressionDispatcher.kt` 重复 helper/分支边界编译问题已由 7aa3201、3fd67f2 修正；Stage 1 #475 在 `6e76a035` 基线完成全部步骤，包含当前 App 单测编译与执行。
-- 第一阶段正式验收已通过；第二阶段 1142 的修订由 Stage 1 #475 在基线 `6e76a035` 全绿验证。第三阶段当前登记至 1184；第三阶段新增代码与回归源码尚未获得修复后 CI 验证。
+- 第一阶段正式验收已通过；第二阶段 1142 的修订由 Stage 1 #475 在基线 `6e76a035` 全绿验证。第三阶段当前登记至 1187；第三阶段新增代码与回归源码尚未获得修复后 CI 验证。
 - 迁移边界：当前实际执行的旧数据迁移仅覆盖 `legado-book-sources.json`（AtomicFile）；Badcat 收藏/文件夹/阅读进度/书签/阅读历史仍未迁移。原版应用的 `/data/data/com.hhm.verticalsearch/` 与 `hhmss.db` 不属于本项目迁移输入，继续只读保护，不直接访问或改写。
 
 ## 六阶段开发顺序（不可跳序）
@@ -41,6 +41,9 @@
 这六个是**开发阶段**，不是测试的“两层”。测试第一层包含自写功能/契约测试、固定版本 Rhino 依赖校验、受限 Rhino 宿主测试和第三类单元测试；第一层整体完成后，才进入第二层八大类完整验收。第二层仍受单独授权约束。
 
 ## 当前实施状态
+- **第三阶段 1187（冻结 helper ABI 清单修正）：** 修正 RhinoSourceCacheExtensions 过期签名/重载、清理旧 clear/remove 条目，修复 ajaxTestAll/RAR 拼接与重复项，并补入 getKey/putConcurrent、BaseSource aliases、getFile 和 BaseSource 属性 accessor。ABI 反射测试尚未执行。
+- **第三阶段 1186（BaseSource 上下文与文件 API）：** 补齐 java.getSource/getTag/getSourceNavigationContext/getBatchContext 和 getFile；source bridge 每次 Rhino 执行更新当前 coroutine context；BookSource BaseSource 属性通过 facade 读写。新增上下文、属性委托和 getFile 回归源码，尚未编译/运行。
+- **第三阶段 1185（ACache/CacheManager 精确语义）：** ACache 文件名改用 String.hashCode，get/remove 访问时间、put 错误吞吐、IOException 读取处理对齐；CacheManager 字符串 get/put/delete 使用全局同步；修正 ACache 日期前导零解析。新增哈希碰撞与 zero-TTL 回归源码，尚未编译/运行。
 - **第三阶段 1184（Hutool HexUtil 归档输入解码）：** 对齐固定上游 Hutool 5.8.22：清理全部 blank 字符、奇数长度前补 0、空输入返回 null、纯空白非空输入返回空字节数组、非法字符抛异常；移除本地额外长度/偶数位限制。新增 hex 边界回归源码，尚未编译/运行。
 - **第三阶段 1183（ZIP entry 遍历顺序）：** 对齐固定上游 getZipByteArrayContent 的双重 nextEntry 调用；保留其跳过每隔一个非匹配 entry 的行为，不自行修正上游行为。新增三 entry ZIP 回归源码，尚未编译/运行。
 - **第三阶段 1182（归档缓存目录文件名）：** `ArchiveTemp/<MD5(filename)>` 的 filename 现使用 Android `File(path).name`，只把 `/` 当路径分隔符；反斜杠保留在文件名中，避免与固定上游 File.name 语义不同。新增文件名边界回归源码，尚未编译/运行。
@@ -253,6 +256,6 @@
 
 ## 唯一下一步
 
-核实 libarchive v1.1.6 官方 release AAR 内真实 jni/<abi>/libarchive-jni.so 清单及 app 合并打包 ABI。目前已确认官方 release asset 大小/SHA-256、tag 源码 minSdk 21 / NDK 28.1.13356709 / 无 abiFilters，但这些元数据不能代替 AAR 实物检查。继续对照固定上游复核 ZIP/RAR/7z 目录与符号链接、加密/损坏归档、entry 读取和异常传播；最后复核 CacheManager/ACache TTL、onlyDisk、全局 LRU、source clear、SharedJsScope 独立 shareJs cache 的 ABI/Runtime 行为。
+核实 libarchive v1.1.6 官方 release AAR 内真实 jni/<abi>/libarchive-jni.so 清单及 app 合并打包 ABI。目前已确认官方 release asset 大小/SHA-256、tag 源码 minSdk 21 / NDK 28.1.13356709 / 无 abiFilters，但这些元数据不能代替 AAR 实物检查。继续完成 ZIP/RAR/7z 加密/损坏归档与 native error fixtures、CacheManager/ACache TTL/onlyDisk/LRU/source-clear 和 SharedJsScope 双目录回归的静态复核，并检查 BaseSource 其余阶段边界 API；最后完成 ABI/Runtime 差异审查。
 
-1176–1184 已对齐归档绝对 entry path、entry-name fallback charset detection、空 archive path、新建文件权限、InputStream EOF/reader cleanup、解压目录路径重验证、MODE_WRITE_ONLY 非截断、directory entry 创建边界、Android File.name 缓存身份、ZIP entry 遍历顺序和 Hutool hex 解码；对应回归源码已提交，尚未编译或运行。第三阶段未完成。完成全部差异和最终静态复核后，才使用用户已授权的一次第一层验证。现有 workflow 额外执行 Room KSP/schema export 与 Android Room instrumentation，不得擅自修改 workflow、提前触发 CI、构建 APK 或进入第二层八大类验收。PoC-3 nested java.ajax 继续保持独立门槛。
+1176–1187 已对齐归档路径/权限/目录/流释放/文件名/ZIP 遍历/hex 解码，修正 ACache/CacheManager 存储语义，补齐 BaseSource 上下文与 getFile，并修正冻结 helper ABI 清单；对应回归源码已提交，尚未编译或运行。第三阶段未完成。完成全部差异和最终静态复核后，才使用用户已授权的一次第一层验证。现有 workflow 额外执行 Room KSP/schema export 与 Android Room instrumentation，不得擅自修改 workflow、提前触发 CI、构建 APK 或进入第二层八大类验收。PoC-3 nested java.ajax 继续保持独立门槛。
