@@ -103,6 +103,12 @@ class RhinoEmbeddedUrlScriptEvaluatorTest {
             ),
             (result as EngineResult.Success).value,
         )
+        val prefixSource = source.copy(header = "  @JS:({ 'X-Prefix': sourceApi.getKey() })  ")
+        val prefixResult = RhinoEmbeddedUrlScriptEvaluator(prefixSource, runtime).evaluateSourceHeaders(prefixSource)
+        assertEquals(
+            mapOf("X-Prefix" to source.id),
+            (prefixResult as EngineResult.Success).value,
+        )
         runtime.clearSourceState(source.id)
     }
 }

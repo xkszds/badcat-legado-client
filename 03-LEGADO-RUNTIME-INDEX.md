@@ -6,7 +6,7 @@
 - Ordinary `SourceHttpGateway` requests now evaluate dynamic source headers through the bounded per-source Rhino runtime before request creation. Native JS object results are serialized as JSON, with `baseUrl = source.getKey()`. Existing same-site login-header and URL-option-header ordering remains unchanged.
 - Regression sources cover gateway header-map handoff, fail-closed behavior without a host, and Rhino native-object serialization. Not compiled or executed.
 - Direct nested `java.ajax/java.get/connect` callbacks still bypass the ordinary gateway; dynamic source headers remain fail-closed there. This is not full BaseSource ABI completion. Non-cancellation header errors currently fall back to empty source headers/default UA; AppLog-compatible diagnostics remain open.
-- Code commit `11ada939`; follow-up regex/binding correction is in this commit. No Gradle/test/CI evidence. 1144 and 1145 remain unverified.
+- Code commit `11ada939`; regex/`baseUrl` correction `539f14fc`; `sourceApi` alias and nested-scope inheritance `2d99607b` / `ee3ca86a`. No Gradle/test/CI evidence. 1144 and 1145 remain unverified.
 
 ## 1144 — Restore BaseSource login-header CookieStore side effects
 

@@ -186,7 +186,7 @@ interface SourceScriptRuntime {
 
     /** Evaluate BaseSource.header JS, allowing a native JS object to be serialized as JSON. */
     suspend fun evaluateSourceHeaderScript(source: BookSource, script: String): EngineResult<String> =
-        evaluate(source, script)
+        evaluate(source, script, mapOf("baseUrl" to source.id))
 
     /**
      * Evaluate an AnalyzeUrl script with its original nullable key/page/result bindings.
