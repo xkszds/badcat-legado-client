@@ -11,6 +11,17 @@ package app.badcat.engine
 fun interface LegadoEmbeddedScriptEvaluator {
     suspend fun evaluate(script: String, key: String?, page: Int?): EngineResult<Any?>
 
+    /** Resolve BaseSource.header; hosts without JS support fail closed for wrapped header scripts. */
+    suspend fun evaluateSourceHeaders(source: BookSource): EngineResult<Map<String, String>> {
+        if (SourceRequestFactory.extractSourceHeaderScript(source.header) != null) {
+            return EngineResult.Failure(
+                EngineErrorCode.UNSUPPORTED_RULE,
+                "Dynamic BaseSource header requires the bounded source JavaScript runtime",
+            )
+        }
+        return EngineResult.Success(SourceRequestFactory.parseSourceHeaders(source.header))
+    }
+
     /** Evaluate an embedded Legado default-mode selector against the current result. */
     suspend fun evaluateRule(rule: String, key: String?, page: Int?): EngineResult<Any?> =
         EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "Embedded Legado selector rules are unavailable")

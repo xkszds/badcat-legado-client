@@ -18,6 +18,7 @@ object SourceRequestFactory {
         headers: Map<String, String> = emptyMap(),
         body: String? = null,
         headerMapOverride: Boolean = false,
+        sourceHeaders: Map<String, String>? = null,
     ): EngineResult<SourceHttpRequest> = createRequest(
         source = source,
         url = url,
@@ -25,6 +26,7 @@ object SourceRequestFactory {
         headers = headers,
         body = body,
         headerMapOverride = headerMapOverride,
+        sourceHeaders = sourceHeaders,
         loginHeaderCheckUrl = url,
     )
 
@@ -32,6 +34,7 @@ object SourceRequestFactory {
         source: BookSource,
         resolved: LegadoResolvedUrl,
         useWebView: Boolean = true,
+        sourceHeaders: Map<String, String>? = null,
     ): EngineResult<SourceHttpRequest> = createRequest(
         source = source,
         // The resolver keeps a URI-safe encoded URL plus the same absolute URL
@@ -52,6 +55,7 @@ object SourceRequestFactory {
         webView = resolved.webView && useWebView,
         loginHeaderCheckUrl = resolved.loginHeaderCheckUrl ?: resolved.url,
         baseUrlForLoginCheck = resolved.loginHeaderBaseUrl,
+        sourceHeaders = sourceHeaders,
     )
 
     private fun createRequest(
@@ -72,6 +76,7 @@ object SourceRequestFactory {
         headerMapOverride: Boolean = false,
         loginHeaderCheckUrl: String? = null,
         baseUrlForLoginCheck: String? = null,
+        sourceHeaders: Map<String, String>? = null,
     ): EngineResult<SourceHttpRequest> {
         if (source.id.isBlank() || url.isBlank()) {
             return EngineResult.Failure(
@@ -131,10 +136,16 @@ object SourceRequestFactory {
         // A non-null AnalyzeUrl headerMapF (including an empty map) replaces
         // BaseSource.getHeaderMap() entirely. In that branch, only the supplied
         // map is eligible for the exact lowercase "proxy" extraction.
+        if (!headerMapOverride && sourceHeaders == null && extractSourceHeaderScript(source.header) != null) {
+            return EngineResult.Failure(
+                EngineErrorCode.UNSUPPORTED_RULE,
+                "Dynamic BaseSource header requires the bounded source JavaScript runtime",
+            )
+        }
         val selectedHeaders = if (headerMapOverride) {
             LinkedHashMap(headers)
         } else {
-            LinkedHashMap(parseHeaders(source.header))
+            LinkedHashMap(sourceHeaders ?: parseHeaders(source.header))
         }
         // AnalyzeUrl extracts exact lowercase "proxy" from the selected header map
         // before URL-option headers are applied. URL-option "proxy" therefore stays
@@ -304,14 +315,27 @@ object SourceRequestFactory {
     private val HEADER_NAME_CHARS =
         "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!#$%&'*+-.^_`|~"
 
-    private fun parseHeaders(raw: String?): Map<String, String> {
+    /** Parse source header JSON with the pinned BaseSource StringJsonDeserializer semantics. */
+    fun parseSourceHeaders(raw: String?): Map<String, String> {
         if (raw.isNullOrBlank()) return emptyMap()
-        // BaseSource.getHeaderMap() catches malformed JSON and falls back to
-        // its default headers. Its typed Map<String, String> parse uses the
-        // application's LEGACY_STRICT GSON and StringJsonDeserializer.
         val parsed = LegadoGsonCompatibility.parseSourceHeaderMap(raw) ?: return emptyMap()
         // AnalyzeUrl.init() calls entry.value.toString(), so JSON null becomes
         // the literal "null" header value. Object/array values are compact JSON.
         return parsed.mapValues { (_, value) -> value.toString() }
     }
+
+    /** Extract the exact whole-value BaseSource JS_PATTERN forms, case-insensitively. */
+    fun extractSourceHeaderScript(raw: String?): String? {
+        val text = raw?.trim().orEmpty()
+        if (text.isBlank()) return null
+        val match = SOURCE_HEADER_JS_PATTERN.matchEntire(text) ?: return null
+        return (match.groups[1]?.value ?: match.groups[2]?.value)?.trim()
+    }
+
+    private val SOURCE_HEADER_JS_PATTERN = Regex(
+        "<js>([\\\\w\\\\W]*?)</js>|@js:([\\\\w\\\\W]*)",
+        setOf(RegexOption.IGNORE_CASE),
+    )
+
+    private fun parseHeaders(raw: String?): Map<String, String> = parseSourceHeaders(raw)
 }

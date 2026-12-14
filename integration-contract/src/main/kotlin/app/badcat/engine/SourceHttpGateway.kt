@@ -118,6 +118,16 @@ class SourceHttpGateway(
                 }
             }
         }
+        // BaseSource.getHeaderMap() is evaluated for every AnalyzeUrl request. The upstream
+        // method rethrows cancellation but logs other script/JSON failures and continues with
+        // the default User-Agent, so non-cancellation evaluation failures fall back to empty.
+        val sourceHeaders = if (evaluator == null) null else when (val headerResult = evaluator.evaluateSourceHeaders(source)) {
+            is EngineResult.Success -> headerResult.value
+            is EngineResult.Failure -> {
+                if (headerResult.code == EngineErrorCode.CANCELLED) return headerResult
+                emptyMap()
+            }
+        }
         // A matching Base64 type Data URI returns before getResponseAwait; all other
         // type requests enter its limiter regardless of skipRateLimit. Normal text requests
         // honor skipRateLimit. Parameter encoding failures happen during AnalyzeUrl init,
@@ -127,7 +137,12 @@ class SourceHttpGateway(
             LegadoBase64DataUri.isBase64(requestUrl, resolved.method)
         val shouldAcquireRateLimit = !bypassRateLimitForDataUri &&
             (resolved.type != null || !skipRateLimit)
-        val request = when (val result = SourceRequestFactory.create(source, resolved, useWebView)) {
+        val request = when (val result = SourceRequestFactory.create(
+            source = source,
+            resolved = resolved,
+            useWebView = useWebView,
+            sourceHeaders = sourceHeaders,
+        )) {
             is EngineResult.Success -> result.value
             is EngineResult.Failure -> {
                 // Request-builder/header/proxy failures occur inside pinned executeStrRequest

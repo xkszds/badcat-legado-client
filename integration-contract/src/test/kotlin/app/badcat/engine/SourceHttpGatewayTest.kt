@@ -1433,4 +1433,34 @@ class SourceHttpGatewayTest {
         assertEquals(failure, SourceHttpGateway(client).execute(source(), "/search"))
     }
 
+    @Test
+    fun evaluatesDynamicSourceHeadersBeforeCreatingTheRequest() = kotlinx.coroutines.runBlocking {
+        val client = RecordingClient()
+        val source = source().copy(header = "<JS>({ 'X-Dynamic': 'from-script' })</JS>")
+        val evaluator = object : LegadoEmbeddedScriptEvaluator {
+            override suspend fun evaluate(script: String, key: String?, page: Int?): EngineResult<Any?> =
+                EngineResult.Success(null)
+
+            override suspend fun evaluateSourceHeaders(source: BookSource): EngineResult<Map<String, String>> =
+                EngineResult.Success(mapOf("X-Dynamic" to "from-script"))
+        }
+        val result = SourceHttpGateway(
+            client = client,
+            embeddedScriptEvaluatorProvider = { evaluator },
+        ).execute(source, "/search")
+
+        assertIs<EngineResult.Success<SourceHttpResponse>>(result)
+        assertEquals("from-script", client.captured?.headers?.get("X-Dynamic"))
+        assertEquals(null, client.captured?.headers?.get("X-Static"))
+    }
+
+    @Test
+    fun dynamicSourceHeadersFailClosedWhenNoScriptHostIsConfigured() = kotlinx.coroutines.runBlocking {
+        val result = SourceHttpGateway(RecordingClient()).execute(
+            source().copy(header = "@js:({ 'X-Dynamic': 'from-script' })"),
+            "/search",
+        )
+        val failure = assertIs<EngineResult.Failure>(result)
+        assertEquals(EngineErrorCode.UNSUPPORTED_RULE, failure.code)
+    }
 }

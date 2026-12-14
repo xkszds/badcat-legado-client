@@ -184,6 +184,10 @@ interface SourceScriptRuntime {
         bindings: Map<String, String> = emptyMap(),
     ): EngineResult<String>
 
+    /** Evaluate BaseSource.header JS, allowing a native JS object to be serialized as JSON. */
+    suspend fun evaluateSourceHeaderScript(source: BookSource, script: String): EngineResult<String> =
+        evaluate(source, script)
+
     /**
      * Evaluate an AnalyzeUrl script with its original nullable key/page/result bindings.
      * Hosts that cannot represent JavaScript null must fail closed instead of

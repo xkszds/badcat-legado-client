@@ -84,4 +84,24 @@ class RhinoEmbeddedUrlScriptEvaluatorTest {
         assertEquals("2", runtime.capturedBindings["page"])
     }
 
+    @Test
+    fun evaluatesDynamicSourceHeaderObjectWithTheBoundedRhinoRuntime() = runBlocking {
+        val source = BookSource(
+            id = "https://dynamic-header.example/source.json",
+            name = "Dynamic header fixture",
+            baseUrl = "https://dynamic-header.example/",
+            header = "<JS>({ 'X-Dynamic': source.getKey() + ':' + baseUrl, 'X-Number': 7 })</JS>",
+        )
+        val runtime = RhinoSourceScriptRuntime(timeoutMillis = 2_000L)
+        val result = RhinoEmbeddedUrlScriptEvaluator(source, runtime).evaluateSourceHeaders(source)
+
+        assertEquals(
+            mapOf(
+                "X-Dynamic" to "https://dynamic-header.example/source.json:https://dynamic-header.example/",
+                "X-Number" to "7",
+            ),
+            (result as EngineResult.Success).value,
+        )
+        runtime.clearSourceState(source.id)
+    }
 }

@@ -115,6 +115,9 @@ class RhinoSourceScriptRuntime(
         bindings: Map<String, String>,
     ): EngineResult<String> = evaluateInternal(source, script, bindings.mapValues { it.value })
 
+    override suspend fun evaluateSourceHeaderScript(source: BookSource, script: String): EngineResult<String> =
+        evaluateInternal(source, script, emptyMap(), serializeObjectResult = true)
+
     override suspend fun evaluateAnalyzeUrl(
         source: BookSource,
         script: String,
@@ -140,6 +143,7 @@ class RhinoSourceScriptRuntime(
         source: BookSource,
         script: String,
         bindings: Map<String, Any?>,
+        serializeObjectResult: Boolean = false,
     ): EngineResult<String> = withContext(Dispatchers.IO) {
         onSourceEvaluationLockRequested(source.id)
         sourceLocks.computeIfAbsent(source.id) { Mutex() }.withLock {
@@ -475,11 +479,22 @@ class RhinoSourceScriptRuntime(
                     is String -> EngineResult.Success(result)
                     is CharSequence -> EngineResult.Success(result.toString())
                     is Number, is Boolean -> EngineResult.Success(result.toString())
-                    else -> arrayResultToHtml(result)?.let { EngineResult.Success(it) }
+                    else -> {
+                        val serializedObject = if (
+                            serializeObjectResult &&
+                            result is org.htmlunit.corejs.javascript.Scriptable &&
+                            org.htmlunit.corejs.javascript.ScriptableObject.getProperty(result, "length") !is Number
+                        ) {
+                            scriptableObjectToJson(result, 0).toString()
+                        } else {
+                            arrayResultToHtml(result)
+                        }
+                        serializedObject?.let { EngineResult.Success(it) }
                         ?: EngineResult.Failure(
                             EngineErrorCode.UNSUPPORTED_RULE,
                             "Source JavaScript result must be a primitive value or a bounded array",
                         )
+                    }
                 }
             } catch (error: CancellationException) {
                 throw error
