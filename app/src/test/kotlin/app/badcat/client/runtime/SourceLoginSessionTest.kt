@@ -267,11 +267,17 @@ class SourceLoginSessionTest {
     }
 
     @Test
-    fun rejectsHeaderLineBreaksAndEmptyHeaderObjects() {
-        val bridge = RhinoSourceLoginExtensions("source-A", InMemorySourceLoginSessionStore)
-        assertTrue(runCatching {
-            bridge.putLoginHeader("""{"Authorization":"Bearer ok\r\nInjected: yes"}""")
-        }.isFailure)
-        assertTrue(runCatching { bridge.putLoginHeader("{}") }.isFailure)
+    fun persistsLoginHeaderJsonWithoutLocalValidationLikePinnedBaseSource() {
+        val store = InMemorySourceLoginSessionStore
+        val bridge = RhinoSourceLoginExtensions("source-A", store)
+        val lineBreakHeader = "{\"Authorization\":\"Bearer ok\r\nInjected: yes\"}"
+
+        // Pinned BaseSource.putLoginHeader() stores the caller's original JSON
+        // without validating header lines or requiring a non-empty object.
+        assertEquals(Unit, bridge.putLoginHeader(lineBreakHeader))
+        assertEquals(lineBreakHeader, store.getLoginHeader("source-A"))
+        assertEquals(Unit, bridge.putLoginHeader("{}"))
+        assertEquals("{}", store.getLoginHeader("source-A"))
+        store.clearSource("source-A")
     }
 }
