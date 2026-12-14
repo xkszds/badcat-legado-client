@@ -40,9 +40,9 @@ class SourceHttpGateway(
             )
         }
         val evaluator = if (embeddedScriptEvaluatorProvider != null) embeddedScriptEvaluatorProvider.invoke(source) else embeddedScriptEvaluator
-        // BaseSource.getHeaderMap() is evaluated for every AnalyzeUrl request. The upstream
-        // method rethrows cancellation but logs other script/JSON failures and continues with
-        // the default User-Agent, so non-cancellation evaluation failures fall back to empty.
+        // BaseSource.getHeaderMap() is evaluated for normal AnalyzeUrl requests. A non-null
+        // headerMapF override bypasses it entirely. The upstream method rethrows cancellation
+        // but logs other script/JSON failures and continues with the default User-Agent.
         val sourceHeaders = if (headerMapOverride != null) {
             // AnalyzeUrl skips BaseSource.getHeaderMap() entirely when headerMapF is supplied.
             emptyMap()
