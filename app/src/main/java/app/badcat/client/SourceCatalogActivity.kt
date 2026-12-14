@@ -44,6 +44,7 @@ class SourceCatalogActivity : Activity() {
         LegadoSourceLoginUiV2Service(
             RhinoSourceScriptRuntime(
                 sourceKeyValueStore = SharedPreferencesSourceScriptKeyValueStore(applicationContext),
+                sourceLocalFileStore = FileSourceScriptLocalFileStore(applicationContext),
                 webViewUserAgent = SharedPreferencesSourceHttpSettings(applicationContext).userAgent(),
                 sourceLoginSessionStore = sessions,
                 sourceCookieReader = { sourceId, url ->
