@@ -30,6 +30,7 @@ import java.io.ByteArrayOutputStream
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 import java.util.Base64
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.CopyOnWriteArrayList
 import javax.crypto.Cipher
@@ -2941,12 +2942,12 @@ class BadcatSourceHttpGatewayFactoryAjaxTest {
             baseUrl = sourceId,
             jsLib = """{"common":"https://cdn.example/common.js"}""",
         )
-        val fileStore = InMemorySourceScriptFileCacheStore
-        fileStore.clearSource(sourceId)
-        fileStore.clearSource(REMOTE_JS_LIB_CACHE_NAMESPACE)
+        val cacheManagerStore = TestSourceScriptFileCacheStore()
+        val sharedJsStore = TestSourceScriptFileCacheStore()
         var downloads = 0
         val runtime = RhinoSourceScriptRuntime(
-            sourceFileCacheStore = fileStore,
+            sourceFileCacheStore = cacheManagerStore,
+            remoteJsLibFileCacheStore = sharedJsStore,
             sourceGet = { _, _, url, _ ->
                 downloads++
                 SourceHttpResponse(
@@ -2964,17 +2965,25 @@ class BadcatSourceHttpGatewayFactoryAjaxTest {
         assertTrue("Remote jsLib cache evaluation failed: $second", second is EngineResult.Success)
         assertEquals("ready", (second as EngineResult.Success).value)
         assertEquals(1, downloads)
+        assertNull(cacheManagerStore.get(REMOTE_JS_LIB_CACHE_NAMESPACE, remoteJsLibCacheKey("https://cdn.example/common.js")))
+        assertEquals(
+            "var remoteSharedValue = 'ready';",
+            sharedJsStore.get(REMOTE_JS_LIB_CACHE_NAMESPACE, remoteJsLibCacheKey("https://cdn.example/common.js")),
+        )
 
         val refresh = runtime.evaluate(source, "source.refreshJSLib(); 'refreshed'")
         assertTrue("Remote jsLib refresh failed: $refresh", refresh is EngineResult.Success)
+        assertNull(
+            sharedJsStore.get(REMOTE_JS_LIB_CACHE_NAMESPACE, remoteJsLibCacheKey("https://cdn.example/common.js")),
+        )
         val third = runtime.evaluate(source, "remoteSharedValue")
         assertTrue("Remote jsLib reload failed: $third", third is EngineResult.Success)
         assertEquals("ready", (third as EngineResult.Success).value)
         assertEquals(2, downloads)
 
         runtime.clearSourceState(sourceId)
-        fileStore.clearSource(sourceId)
-        fileStore.clearSource(REMOTE_JS_LIB_CACHE_NAMESPACE)
+        cacheManagerStore.clearSource(REMOTE_JS_LIB_CACHE_NAMESPACE)
+        sharedJsStore.clearSource(REMOTE_JS_LIB_CACHE_NAMESPACE)
     }
 
     
@@ -3232,3 +3241,21 @@ class RhinoSourceLoginLifecycleTest {
         runtime.clearSourceState(source.id)
     }
 
+
+private class TestSourceScriptFileCacheStore : SourceScriptFileCacheStore {
+    private val values = ConcurrentHashMap<Pair<String, String>, String>()
+
+    override fun get(sourceId: String, key: String): String? = values[sourceId to key]
+
+    override fun put(sourceId: String, key: String, value: String) {
+        values[sourceId to key] = value
+    }
+
+    override fun remove(sourceId: String, key: String) {
+        values.remove(sourceId to key)
+    }
+
+    override fun clearSource(sourceId: String) {
+        values.keys.removeIf { it.first == sourceId }
+    }
+}
