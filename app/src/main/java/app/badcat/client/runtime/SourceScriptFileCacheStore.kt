@@ -42,6 +42,7 @@ class FileSourceScriptCacheStore(context: Context) : SourceScriptFileCacheStore 
     override fun get(sourceId: String, key: String): String? {
         val target = AtomicFile(cacheFile(sourceId, key))
         if (!target.baseFile.isFile) return null
+        target.baseFile.setLastModified(System.currentTimeMillis())
         return runCatching {
             target.openRead().bufferedReader(Charsets.UTF_8).use { it.readText() }
         }.getOrNull()
