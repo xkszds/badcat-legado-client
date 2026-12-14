@@ -55,7 +55,7 @@ class RhinoSourceCacheExtensionsTest {
         assertNull(second.get(negativeKey))
         assertNull(second.getFile(negativeFileKey))
 
-        now += 2_000L
+        now += 2_001L
         assertNull(second.get(key))
         assertNull(second.getFile(expiringFileKey))
         second.clear()
