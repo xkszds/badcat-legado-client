@@ -19,6 +19,24 @@ internal fun createArchiveEntryFile(file: File): Boolean {
     return false
 }
 
+/** ParcelFileDescriptor.MODE_WRITE_ONLY does not imply MODE_TRUNCATE. */
+internal fun writeArchiveEntryWithoutTruncating(file: File, writer: (OutputStream) -> Unit) {
+    java.io.RandomAccessFile(file, "rw").use { randomAccess ->
+        randomAccess.seek(0)
+        val output = object : OutputStream() {
+            override fun write(value: Int) {
+                randomAccess.write(value)
+            }
+
+            override fun write(bytes: ByteArray, offset: Int, length: Int) {
+                randomAccess.write(bytes, offset, length)
+            }
+        }
+        writer(output)
+        output.flush()
+    }
+}
+
 /** Match the pinned ArchivePathUtils absolute-path and canonical-child checks. */
 internal fun resolveArchiveEntryPath(baseDir: File, entryName: String): File {
     if (entryName.startsWith('/') ||
@@ -105,7 +123,17 @@ class InMemorySourceScriptLocalFileStore(
 
     @Synchronized
     override fun writeArchiveEntry(basePath: String, childPath: String, writer: (OutputStream) -> Unit) {
-        writeFile(resolveChildPath(basePath, childPath), writer)
+        val path = resolveChildPath(basePath, childPath)
+        val previous = readFile(path) ?: byteArrayOf()
+        val output = ByteArrayOutputStream()
+        writer(output)
+        val written = output.toByteArray()
+        val combined = if (previous.size > written.size) {
+            written + previous.copyOfRange(written.size, previous.size)
+        } else {
+            written
+        }
+        writeFile(path, combined)
     }
 
     override fun writeFile(path: String, bytes: ByteArray) {
@@ -239,7 +267,7 @@ class FileSourceScriptLocalFileStore(context: Context) : SourceScriptLocalFileSt
         createArchiveEntryFile(file)
         target = resolveChildPath(basePath, childPath)
         file = resolve(target)
-        file.outputStream().use(writer)
+        writeArchiveEntryWithoutTruncating(file, writer)
     }
 
     override fun writeFile(path: String, bytes: ByteArray) {
