@@ -121,7 +121,14 @@ class RhinoSourceScriptRuntime(
         evaluateInternal(
             source,
             script,
-            mapOf("baseUrl" to source.id),
+            mapOf(
+                "baseUrl" to source.id,
+                // BaseSource.configureScriptBindings() supplies these values to every
+                // evalJS call, including dynamic request-header rules.
+                "result" to linkedMapOf<String, String>(),
+                "book" to null,
+                "chapter" to null,
+            ),
             serializeObjectResult = true,
         )
 
@@ -159,10 +166,17 @@ class RhinoSourceScriptRuntime(
                 require(script.length <= MAX_SCRIPT_CHARS) { "Source JavaScript exceeds the size limit" }
                 require(bindings.size <= MAX_BINDINGS) { "Too many source JavaScript bindings" }
                 require(bindings.keys.all(BINDING_NAME::matches)) { "Invalid source JavaScript binding name" }
-                require(bindings.values.all {
-                    it == null || it is String || it is Number || it is Boolean
-                }) { "Source JavaScript bindings must be primitive values" }
-                val bindingStrings = bindings.values.filterIsInstance<String>()
+                require(bindings.values.all { value ->
+                    value == null || value is String || value is Number || value is Boolean ||
+                        (value is Map<*, *> && value.all { (key, item) -> key is String && item is String })
+                }) { "Source JavaScript bindings must be primitives or string maps" }
+                val bindingStrings = bindings.values.flatMap { value ->
+                    when (value) {
+                        is String -> listOf(value)
+                        is Map<*, *> -> value.entries.flatMap { listOf(it.key as String, it.value as String) }
+                        else -> emptyList()
+                    }
+                }
                 require(bindingStrings.all { it.length <= MAX_BINDING_VALUE_CHARS }) {
                     "Source JavaScript binding exceeds the size limit"
                 }

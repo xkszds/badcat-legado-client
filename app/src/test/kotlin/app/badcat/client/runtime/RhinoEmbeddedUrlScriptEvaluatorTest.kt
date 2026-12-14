@@ -27,6 +27,24 @@ class RhinoEmbeddedUrlScriptEvaluatorTest {
     }
 
     @Test
+    fun dynamicHeaderUsesBaseSourceDefaultEvalJsBindings() = runBlocking {
+        val source = BookSource(
+            id = "https://dynamic-header-defaults.example/source.json",
+            name = "Dynamic header default bindings",
+            baseUrl = "https://dynamic-header-defaults.example/",
+            header = "<js>({ 'X-Defaults': (baseUrl === source.getKey() && book === null && chapter === null && typeof result.put === 'function') ? 'present' : 'missing' })</js>",
+        )
+        val runtime = RhinoSourceScriptRuntime(timeoutMillis = 2_000L)
+        val result = RhinoEmbeddedUrlScriptEvaluator(source, runtime).evaluateSourceHeaders(source)
+
+        assertEquals(
+            mapOf("X-Defaults" to "present"),
+            (result as EngineResult.Success).value,
+        )
+        runtime.clearSourceState(source.id)
+    }
+
+    @Test
     fun passesLegadoRequestValuesAndSafeSourceMetadata() = runBlocking {
         val source = BookSource(
             id = "https://reader.example/source.json",
