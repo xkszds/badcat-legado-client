@@ -1,6 +1,7 @@
 package app.badcat.client.runtime
 
 import app.badcat.engine.BookSource
+import com.script.ScriptBindings
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.assertEquals
@@ -120,7 +121,24 @@ class RhinoSourceContextCompatibilityTest {
     }
 
     @Test
-    fun baseSourceLoginJsUsesLoginUrlRatherThanMainJs() {
+    fun baseSourceEvalJsAppliesTheUpstreamBindingsConfigurator() {
+        val source = RhinoSourceLoginExtensions(
+            sourceId = "eval-js-bindings",
+            store = InMemorySourceLoginSessionStore,
+            sourceScriptEvaluatorWithBindings = { _, bindingsConfig ->
+                val bindings = ScriptBindings()
+                bindingsConfig(bindings)
+                bindings.get("configuredValue", bindings)
+            },
+        )
+
+        assertEquals("from-config", source.evalJS("ignored") {
+            this["configuredValue"] = "from-config"
+        })
+    }
+
+    @Test
+    fun jsSourceMainScriptTakesPrecedenceForBaseSourceLoginJs() {
         val model = BookSource(
             id = "js-source",
             name = "JS source",
@@ -134,7 +152,7 @@ class RhinoSourceContextCompatibilityTest {
             loginUrl = model.loginUrl,
             sourceModel = model,
         )
-        assertEquals(model.loginUrl, source.getLoginJs())
+        assertEquals(model.mainJs, source.getLoginJs())
     }
 
     @Test
