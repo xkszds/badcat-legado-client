@@ -1195,19 +1195,7 @@ class RhinoSourceScriptRuntime(
             String.prototype.getBytes = function() { return java.utf8Encode(String(this)); };
         """.trimIndent()
 
-        const val GLOBAL_KEY_PREFIX = "badcat-source:"
         val BINDING_NAME = Regex("[A-Za-z_$][A-Za-z0-9_$]{0,63}")
-        val sourceScopes = ConcurrentHashMap<String, ScriptBindings>()
-        val sourceNestedSharedScopes = ConcurrentHashMap<String, ScriptBindings>()
-        val sourceNestedJsLibHashes = ConcurrentHashMap<String, String>()
-        val sourceGlobals = ConcurrentHashMap<String, com.script.SharedGlobalStateHandle>()
         val sourceLocks = ConcurrentHashMap<String, Mutex>()
-        val sourceJsLibHashes = ConcurrentHashMap<String, String>()
-        val sourceMainJsHashes = ConcurrentHashMap<String, String>()
-
-        fun scriptHash(script: String): String =
-            java.security.MessageDigest.getInstance("SHA-256")
-                .digest(script.toByteArray(Charsets.UTF_8))
-                .joinToString("") { byte -> "%02x".format(byte) }
     }
 }
