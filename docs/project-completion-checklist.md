@@ -1,5 +1,9 @@
 # 项目完成情况与剩余工作清单
 
+## 1190 — Restore pinned charset, Base64 flags and encodeURI overloads (2026-12-15)
+
+Compared pinned JsExtensions/EncoderUtils. Added charset overloads for strToBytes/bytesToStr/base64Decode, Android-compatible Base64 URL-safe/no-padding/wrap flag handling, nullable blank-input base64DecodeToByteArray and its flags overload, and the exact Long timeFormat/timeFormatUTC overloads. Corrected encodeURI to upstream URLEncoder form encoding (including '+' spaces and encoding URI delimiters) and added its charset overload; encodeURIComponent/decodeURI helpers remain separate aliases. Removed the extra Base64 decode size cap. Updated runtime regressions and the frozen JVM ABI manifest. No Gradle compile/test/CI/APK run.
+
 ## 1189 — Complete CacheManager typed, object and binary cache APIs (2026-12-15)
 
 Compared the pinned CacheManager/ACache public API. RhinoSourceCacheExtensions now accepts Any values, stores ByteArray values in the same ACache file namespace with timestamp/TTL prefixes, exposes getByteArray/getInt/getLong/getDouble/getFloat, and preserves typed values in the process-global memory LRU through putMemory/getFromMemory. File and in-memory cache stores now implement binary ACache read/write and expiry behavior. Added binary round-trip, numeric Any, and typed-memory regression source; expanded the frozen helper ABI manifest. No Gradle compile/test/CI/APK run.
