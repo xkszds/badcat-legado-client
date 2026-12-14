@@ -1,5 +1,10 @@
 # 第三类 Legado Runtime 总索引
 
+## 1193 — Add native RAR/7z and archive cleanup instrumentation fixtures
+
+- Added Android instrumentation fixtures adapted from libarchive's BSD-2-Clause test suite: RAR5 stored entry, 7z copy entry and encrypted 7z entry.
+- Tests assert RAR/7z content parity, the pinned empty encrypted-entry result, and that an input read failure remains primary while a close failure is retained as a suppressed exception.
+- Kept these tests under app/src/androidTest rather than app/src/test because the AAR ships Android JNI binaries; they require an Android ABI/device. Not executed; no Gradle compile/test/CI/APK run.
 ## 1192 — Remove fake refreshExplore success without an explore cache
 
 - Pinned refreshExplore invalidates the source's explore-kind cache. The current host has no explore-kind cache or invalidation adapter; removed the empty callback that returned success without effect.
