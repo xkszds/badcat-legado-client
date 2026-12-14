@@ -41,7 +41,8 @@
 这六个是**开发阶段**，不是测试的“两层”。测试第一层包含自写功能/契约测试、固定版本 Rhino 依赖校验、受限 Rhino 宿主测试和第三类单元测试；第一层整体完成后，才进入第二层八大类完整验收。第二层仍受单独授权约束。
 
 ## 当前实施状态
-- **第三阶段 1170（externalCache 文件 API）：** 新增独立的 app-private 本地文件存储适配器，与 source-scoped 字符串缓存分离；downloadFile 改为 MD5(URL) 相对路径写入，readFile/readTxtFile/deleteFile 使用真实文件路径，新增 getTxtInFolder；移除 downloadFile/cacheFile/ZIP entry 的 8 MiB 本地上限。生产阅读 Runtime 已接入 externalCacheDir（缺失时 fallback cacheDir）；新增 Runtime/ABI 回归源码，尚未编译/运行。文件扩展名目前按 URL 后缀回退 txt，AnalyzeUrl 显式 type 语义仍需补齐；SourceScriptFileCacheStore 的 50 MiB 全局容量限制仍待核对。
+- **第三阶段 1171（libarchive ZIP/RAR/7z）：** 接入固定版本 `me.zhanghai.android.libarchive:library:1.1.6`；新增基于 libarchive 的归档读取/解压适配器，接入 `unzipFile/un7zFile/unrarFile/unArchiveFile`、RAR/7z entry bytes/text 双重载；解压输出 `ArchiveTemp/MD5(archive filename)`。增加归档 entry 路径边界校验，防止 zip-slip；新增 AnalyzeUrl type 响应透传，downloadFile 扩展名优先使用 type、否则使用 URL suffix；更新 ABI 和回归源码。尚未编译/运行。
+- **第三阶段 1170（externalCache 文件 API）：** 新增独立 app-private 本地文件存储，与 source-scoped 字符串缓存分离；downloadFile 使用 MD5(URL) 相对路径，readFile/readTxtFile/deleteFile 支持真实文件路径，新增 getTxtInFolder；移除 download/cache/ZIP entry 的 8 MiB 本地上限。生产 Runtime 接入 externalCacheDir（fallback cacheDir）。尚未编译/运行。
 - **第三阶段 1169（文件请求与文件 API 语义）：** downloadFile、cacheFile、网络 ZIP 读取改用 AnalyzeUrl connect 回调；readTxtFile/cacheFile 按原始字节进行 CharsetDetector 编码识别；deleteFile 返回 Boolean，ABI 与回归已更新。未编译/运行。8 MiB 限制、完整归档解压、RAR/7z 及上游相对路径文件 API 仍待补齐。
 - **第三阶段 1168（ajaxTestAll）：** 增加顺序批量 GET、显式 timeoutMillis 覆盖，并绕过 source rate limiter；新增 runtime/ABI 回归，未编译/运行。
 - **第三阶段 1167（file/cache/ZIP helpers）：** 增加 readFile、cacheFile、charset-aware readTxtFile、ZIP entry byte/text extraction；downloadFile 保留原始 bytes。8 MiB 限制、完整解压和 RAR/7z 仍待补齐。未编译/运行。
@@ -239,6 +240,6 @@
 
 ## 唯一下一步
 
-继续第三阶段归档与缓存语义：补齐 unzipFile/un7zFile/unrarFile/unArchiveFile、ZIP/RAR/7z entry bytes/text overloads、ArchiveTemp/<MD5(filename)> 目录和临时目录清理；先核实 libarchive 1.1.6 的 Android native packaging/minSdk 28，再决定集成方式。补齐 downloadFile 的 AnalyzeUrl 显式 type 后缀选择（当前仅按 URL 后缀回退 txt），并审查 SourceScriptFileCacheStore 的 50 MiB 单项/全局淘汰是否偏离上游。不得把 source-scoped 字符串缓存改造成文件系统，也不得将共享 externalCache 文件清理绑定到 clearSourceState。
+完成 ArchiveTemp 的进程启动清理/生命周期，与上游 TEMP_PATH 的重建行为对齐；审查 SourceScriptFileCacheStore 的 50 MiB 单项/全局淘汰是否偏离 cacheFile 上游语义；复核归档读写实现的 native ABI、ZIP/RAR/7z 格式行为及路径安全，然后做完整 ABI/Runtime 回归与最终差异复核。不得把 source-scoped 字符串缓存改造成文件系统，也不得将共享 externalCache 文件清理绑定到 clearSourceState。
 
-路径解析按固定上游以 externalCacheDir.parentFile 为边界，绝对样式路径仍映射到 externalCache；因此可访问同一 app-private cache parent 下的兄弟目录，不是仅限 externalCacheDir 的沙箱。该上游兼容性取舍已记录。1170 的源码、Runtime/ABI 回归均仅已提交，尚未编译或运行；第三阶段未完成。完成全部差异并最终静态复核后，才使用用户已授权的那一次第一层验证。现有 Stage 1 workflow 还会执行 Room KSP/schema export 与 Android Room instrumentation；不得擅自修改 workflow、提前触发 CI、构建 APK 或进入第二层八大类验收。PoC-3 nested java.ajax 继续保持独立门槛与授权。
+1171 已接入 libarchive 1.1.6，但当前库源码构建配置显示 minSdk 21（app minSdk 28），Maven Central 发布为 AAR；本地项目已配置 Maven Central。具体 1.1.6 AAR 内的 native ABI 清单、打包结果仍未通过 Gradle/AAR 检查。路径解析按固定上游 externalCacheDir.parentFile 边界，允许同一 app-private cache parent 下兄弟目录访问。1170/1171 源码和回归仅已提交，尚未编译或运行；第三阶段未完成。完成全部差异并最终静态复核后，才使用用户已授权的那一次第一层验证。现有 Stage 1 workflow 还执行 Room KSP/schema export 与 Android Room instrumentation；不得擅自修改 workflow、提前触发 CI、构建 APK 或进入第二层八大类验收。PoC-3 nested java.ajax 继续保持独立门槛。
