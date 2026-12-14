@@ -897,7 +897,7 @@ class RhinoSourceScriptRuntime(
                     connectSourceBridge = sourceBridge
                     scope["source"] = sourceBridge
                     scope["sourceApi"] = sourceBridge
-                    connectCacheBridge = cacheExtensions.computeIfAbsent(source.id) { RhinoSourceCacheExtensions(source.id, sourceKeyValueStore, sourceFileCacheStore) }
+                    connectCacheBridge = cacheExtensions.computeIfAbsent(source.id) { RhinoSourceCacheExtensions(sourceKeyValueStore, sourceFileCacheStore) }
                     scope["cache"] = connectCacheBridge
     
                         // jsLib is installed in the separate shared scope used by
