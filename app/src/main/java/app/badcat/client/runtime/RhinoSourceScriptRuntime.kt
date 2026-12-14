@@ -838,7 +838,6 @@ class RhinoSourceScriptRuntime(
                         },
                         contentWriter = { content -> currentRuleContent = content },
                         baseUrlWriter = { baseUrl -> if (!baseUrl.isNullOrBlank()) currentRuleBaseUrl = baseUrl },
-                        fileStore = sourceFileCacheStore,
                         localFileStore = sourceLocalFileStore,
                         webViewUserAgent = webViewUserAgent,
                         sourceKey = source.id,
