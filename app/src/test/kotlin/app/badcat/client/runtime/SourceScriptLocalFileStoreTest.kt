@@ -160,6 +160,18 @@ class SourceScriptLocalFileStoreTest {
     }
 
     @Test
+    fun inMemoryArchiveEntriesRejectFileAsParentDirectory() {
+        val store = InMemorySourceScriptLocalFileStore()
+        store.writeFile("ArchiveTemp/book/dir", byteArrayOf(1))
+        assertThrows(java.io.FileNotFoundException::class.java) {
+            store.createArchiveDirectory("ArchiveTemp/book", "dir/sub")
+        }
+        assertThrows(java.io.FileNotFoundException::class.java) {
+            store.writeArchiveEntry("ArchiveTemp/book", "dir/chapter.txt") { it.write(byteArrayOf(2)) }
+        }
+    }
+
+    @Test
     fun inMemoryFileStoreCreatesAndListsEmptyDirectories() {
         val store = InMemorySourceScriptLocalFileStore()
         store.createDirectory("ArchiveTemp/book")
