@@ -135,7 +135,8 @@ class RhinoSafeSourceJavaExtensions(
     private val archiveSupport by lazy { SourceScriptArchiveSupport(localFileStore) }
 
     /** BaseSource-compatible source context aliases from the active source bridge. */
-    fun getKey(): String = sourceKey
+    private fun effectiveSourceKey(): String = sourceContextProvider()?.getKey() ?: sourceKey
+    fun getKey(): String = effectiveSourceKey()
     fun getSource(): RhinoSourceLoginExtensions? = sourceContextProvider()
     fun getTag(): String? = sourceContextProvider()?.getTag()
     fun getSourceNavigationContext(): CoroutineContext =
@@ -236,7 +237,7 @@ class RhinoSafeSourceJavaExtensions(
         require(sourceKey.isNotBlank()) {
             "并发工具只能在书源、订阅源或朗读源中使用"
         }
-        return "$sourceKey@$name"
+        return "${effectiveSourceKey()}@$name"
     }
 
     private fun callSourceFunction(action: Function) {
@@ -251,7 +252,7 @@ class RhinoSafeSourceJavaExtensions(
     }
 
     /** BaseSource.putConcurrent() alias exposed through the java binding. */
-    fun putConcurrent(concurrentRate: String) = concurrentRateUpdater(sourceKey, concurrentRate)
+    fun putConcurrent(concurrentRate: String) = concurrentRateUpdater(effectiveSourceKey(), concurrentRate)
 
     /** Evaluate a Legado selector against the current AnalyzeRule content. */
     fun getString(rule: String): String = ruleStringReader(rule)
