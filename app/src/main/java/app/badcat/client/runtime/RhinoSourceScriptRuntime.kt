@@ -278,7 +278,7 @@ class RhinoSourceScriptRuntime(
                 val evaluationContext = currentCoroutineContext()
                 val sharedScope = sharedJsScopeManager.getScope(jsLib, evaluationContext)
                     ?: sharedJsScopeManager.getCryptoScope(source, evaluationContext)
-                    ?: RhinoScriptEngine.newStandardTopLevel()
+                    ?: sharedJsScopeManager.createFallbackScope(evaluationContext)
                 val sourceSharedGlobal = jsLib.takeIf(String::isNotBlank)?.let { library ->
                     val sharedKey = "${remoteJsLibCacheKey(library)}:${source.javaClass.name}:${remoteJsLibCacheKey(source.baseUrl)}"
                     ScriptBindings.getSharedGlobalStateHandle(sharedKey)
