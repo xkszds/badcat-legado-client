@@ -149,7 +149,6 @@ app.badcat.client.runtime.RhinoSourceLoginExtensions#evalLoginActionV2(java.lang
 app.badcat.client.runtime.RhinoSourceLoginExtensions#evalLoginUiV2(java.lang.String):java.lang.String
 app.badcat.client.runtime.RhinoSourceLoginExtensions#evalLoginUiV2(java.lang.String,java.lang.Object,java.lang.Object):java.lang.String
 app.badcat.client.runtime.RhinoSourceLoginExtensions#get(java.lang.String):java.lang.String
-app.badcat.client.runtime.RhinoSourceLoginExtensions#getBaseUrl():java.lang.String
 app.badcat.client.runtime.RhinoSourceLoginExtensions#getBatchContext():java.lang.Object
 app.badcat.client.runtime.RhinoSourceLoginExtensions#getConcurrentRate():java.lang.String
 app.badcat.client.runtime.RhinoSourceLoginExtensions#getEnabledCookieJar():java.lang.Boolean
@@ -166,7 +165,6 @@ app.badcat.client.runtime.RhinoSourceLoginExtensions#getLoginJs():java.lang.Stri
 app.badcat.client.runtime.RhinoSourceLoginExtensions#getLoginUi():java.lang.String
 app.badcat.client.runtime.RhinoSourceLoginExtensions#getLoginUiJs():java.lang.String
 app.badcat.client.runtime.RhinoSourceLoginExtensions#getLoginUrl():java.lang.String
-app.badcat.client.runtime.RhinoSourceLoginExtensions#getName():java.lang.String
 app.badcat.client.runtime.RhinoSourceLoginExtensions#getSource():app.badcat.client.runtime.RhinoSourceLoginExtensions
 app.badcat.client.runtime.RhinoSourceLoginExtensions#getSourceNavigationContext():kotlin.coroutines.CoroutineContext
 app.badcat.client.runtime.RhinoSourceLoginExtensions#getTag():java.lang.String
@@ -184,14 +182,12 @@ app.badcat.client.runtime.RhinoSourceLoginExtensions#refreshExplore():void
 app.badcat.client.runtime.RhinoSourceLoginExtensions#refreshJSLib():void
 app.badcat.client.runtime.RhinoSourceLoginExtensions#removeLoginHeader():void
 app.badcat.client.runtime.RhinoSourceLoginExtensions#removeLoginInfo():void
-app.badcat.client.runtime.RhinoSourceLoginExtensions#setBaseUrl(java.lang.String):void
 app.badcat.client.runtime.RhinoSourceLoginExtensions#setConcurrentRate(java.lang.String):void
 app.badcat.client.runtime.RhinoSourceLoginExtensions#setEnabledCookieJar(java.lang.Boolean):void
 app.badcat.client.runtime.RhinoSourceLoginExtensions#setHeader(java.lang.String):void
 app.badcat.client.runtime.RhinoSourceLoginExtensions#setJsLib(java.lang.String):void
 app.badcat.client.runtime.RhinoSourceLoginExtensions#setLoginUi(java.lang.String):void
 app.badcat.client.runtime.RhinoSourceLoginExtensions#setLoginUrl(java.lang.String):void
-app.badcat.client.runtime.RhinoSourceLoginExtensions#setName(java.lang.String):void
 app.badcat.client.runtime.RhinoSourceLoginExtensions#setVariable(java.lang.String):void
 app.badcat.client.runtime.RhinoSourceRawRequest#header(java.lang.String):java.lang.String
 app.badcat.client.runtime.RhinoSourceRawRequest#headers():java.util.Map
