@@ -14,6 +14,7 @@ import java.io.OutputStream
  */
 interface SourceScriptLocalFileStore {
     fun exists(path: String): Boolean
+    fun isDirectory(path: String): Boolean
     fun readFile(path: String): ByteArray?
     fun openInputStream(path: String): InputStream?
     fun writeFile(path: String, bytes: ByteArray)
@@ -39,7 +40,16 @@ class InMemorySourceScriptLocalFileStore(
     }
 
     @Synchronized
+    override fun isDirectory(path: String): Boolean {
+        val file = resolve(path)
+        return file.path in directories ||
+            values.keys.any { it.startsWith(file.path + File.separator) }
+    }
+
+    @Synchronized
     override fun exists(path: String): Boolean = resolve(path).exists()
+
+    override fun isDirectory(path: String): Boolean = resolve(path).isDirectory
 
     override fun readFile(path: String): ByteArray? {
         val file = resolve(path)
