@@ -30,6 +30,8 @@ class SourceHttpGateway(
         skipRateLimit: Boolean = false,
         isTest: Boolean = false,
         useWebView: Boolean = true,
+        /** Non-null maps model AnalyzeUrl's explicit headerMapF override, including an empty map. */
+        headerMapOverride: Map<String, String>? = null,
     ): EngineResult<SourceHttpResponse> {
         if (!source.enabled) {
             return EngineResult.Failure(
@@ -41,7 +43,10 @@ class SourceHttpGateway(
         // BaseSource.getHeaderMap() is evaluated for every AnalyzeUrl request. The upstream
         // method rethrows cancellation but logs other script/JSON failures and continues with
         // the default User-Agent, so non-cancellation evaluation failures fall back to empty.
-        val sourceHeaders = if (evaluator == null) null else when (val headerResult = evaluator.evaluateSourceHeaders(source)) {
+        val sourceHeaders = if (headerMapOverride != null) {
+            // AnalyzeUrl skips BaseSource.getHeaderMap() entirely when headerMapF is supplied.
+            emptyMap()
+        } else if (evaluator == null) null else when (val headerResult = evaluator.evaluateSourceHeaders(source)) {
             is EngineResult.Success -> headerResult.value
             is EngineResult.Failure -> {
                 if (headerResult.code == EngineErrorCode.CANCELLED) return headerResult
@@ -143,6 +148,8 @@ class SourceHttpGateway(
             resolved = resolved,
             useWebView = useWebView,
             sourceHeaders = sourceHeaders,
+            headerMapOverride = headerMapOverride != null,
+            headerMap = headerMapOverride.orEmpty(),
         )) {
             is EngineResult.Success -> result.value
             is EngineResult.Failure -> {
