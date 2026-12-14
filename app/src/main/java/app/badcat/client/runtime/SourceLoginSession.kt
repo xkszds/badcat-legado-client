@@ -57,6 +57,10 @@ class RhinoSourceLoginExtensions(
     private val store: SourceLoginSessionStore,
     private val sourceKeyValueStore: SourceScriptKeyValueStore = InMemorySourceScriptKeyValueStore,
     private val sourceKey: String = sourceId,
+    private val cookieRemover: (sourceId: String, key: String) -> Unit = { _, _ -> },
+    private val cookieReplacer: (sourceId: String, key: String, cookie: String) -> Unit = { _, _, _ ->
+        throw UnsupportedOperationException("CookieStore replacement is not connected")
+    },
 ) {
     /** Legado source key is the imported book-source URL, represented by this client's source id. */
     fun getKey(): String = sourceKey
@@ -83,10 +87,15 @@ class RhinoSourceLoginExtensions(
         }
         val normalized = JsonObject()
         parsed.forEach { (name, value) -> normalized.addProperty(name, value) }
+        val cookie = parsed["Cookie"] ?: parsed["cookie"]
+        cookie?.let { cookieReplacer(sourceId, sourceKey, it) }
         store.putLoginHeader(sourceId, normalized.toString())
         return normalized.toString()
     }
-    fun removeLoginHeader() { store.removeLoginHeader(sourceId) }
+    fun removeLoginHeader() {
+        store.removeLoginHeader(sourceId)
+        cookieRemover(sourceId, sourceKey)
+    }
     fun getLoginInfo(): String = store.getLoginInfo(sourceId).orEmpty()
     fun getLoginInfoMap(): HashMap<String, String> = parseStringMap(getLoginInfo(), "login info")
     fun putLoginInfo(info: String): String {
