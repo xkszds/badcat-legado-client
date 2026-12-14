@@ -125,14 +125,11 @@ class SourceScriptArchiveSupport(
     }
 
     private fun validateEntryName(name: String): String {
-        require(name.isNotBlank()) { "压缩文件只能解压到指定路径" }
-        require(!name.startsWith('/') && !name.startsWith('\\')) {
-            "压缩文件只能解压到指定路径"
+        if (name.isBlank() || name.startsWith('/') || name.startsWith('\\\\') ||
+            Regex("^[A-Za-z]:.*").matches(name) || File(name).isAbsolute
+        ) {
+            throw SecurityException("压缩文件只能解压到指定路径")
         }
-        require(!Regex("^[A-Za-z]:.*").matches(name)) {
-            "压缩文件只能解压到指定路径"
-        }
-        require(!File(name).isAbsolute) { "压缩文件只能解压到指定路径" }
         return name
     }
 
