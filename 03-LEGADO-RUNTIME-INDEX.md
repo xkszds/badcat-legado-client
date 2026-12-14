@@ -8,9 +8,10 @@
 ## 1186 — Complete BaseSource context and getFile compatibility
 
 - Added java.getSource/getTag/getSourceNavigationContext/getBatchContext aliases backed by the active per-source BaseSource facade.
-- The cached source bridge now receives the active coroutine context on each Rhino evaluation instead of retaining the first evaluation's context.
-- Exposed java.getFile through SourceScriptLocalFileStore.resolveFile using the same app-private externalCache-relative and safeDir boundary semantics; BookSource BaseSource properties are mutable and delegated through the facade.
-- Added focused context, property delegation and getFile regressions. Source/tests only; no Gradle compile/test/CI/APK run.
+- The cached source bridge refreshes both its BookSource model and active coroutine context on every Rhino evaluation.
+- Exposed java.getFile through SourceScriptLocalFileStore.resolveFile using the same app-private externalCache-relative and safeDir boundary semantics; BaseSource mutable properties delegate to the active BookSource model.
+- JS-source getLoginJs/evaluation now prefers mainJs over loginUrl; refreshExplore/refreshJSLib enforce the upstream main-thread guard.
+- Added focused context, property/model refresh, getFile, mainJs precedence and refresh-guard regressions. Source/tests only; no Gradle compile/test/CI/APK run.
 ## 1185 — Match ACache disk identity and CacheManager synchronization
 
 - ACache disk entries now use String.hashCode filenames; get touches last-used time before checking existence; remove touches the file before deletion; put storage failures are swallowed and get suppresses IOException only.
