@@ -1,5 +1,12 @@
 # 第三类 Legado Runtime 总索引
 
+## 1144 — Restore BaseSource login-header CookieStore side effects
+
+- Pinned `BaseSource.putLoginHeader()` selects exact `Cookie` before lowercase `cookie`, replaces the CookieStore value using `getKey()`, then persists the header JSON. `removeLoginHeader()` deletes the saved header and removes cookies for the same source key.
+- Added injectable cookie callbacks to `RhinoSourceLoginExtensions`, wired them from `RhinoSourceScriptRuntime` to its existing source cookie adapters, and added `loginHeaderMutationMirrorsCookieStoreSideEffects` for precedence/removal.
+- Commits `9dc00171`, `288d747d`, `ff53996a`. Regression source is not compiled or executed. Dynamic `BaseSource.header` JS evaluation remains open; do not repeat 1041/1042 headerMapF and merge-order work.
+
+
 ## 1143 — Correct Stage 1 app-test mock signature
 
 - Run #469 on main HEAD `ba71545a` passed integration contract tests, pinned Rhino artifact/source restoration, and Room KSP/schema export, then failed at app unit-test Kotlin compilation. The test double in `RhinoSourceScriptRuntimeTest.downloadFileUsesTheRuntimeInjectedSourceFileStore` declared `key: String?`, but `SourceScriptFileCacheStore.put` requires `String`. Updated only the test override signature; production code is unchanged. Await first-layer validation.
