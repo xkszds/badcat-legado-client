@@ -12,7 +12,6 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.SimpleTimeZone
 import java.util.Locale
-import java.util.UUID
 import java.util.Base64
 import java.util.concurrent.Callable
 import java.util.LinkedHashMap
@@ -75,6 +74,7 @@ class RhinoSafeSourceJavaExtensions(
     private val contentWriter: (String) -> Unit = {},
     private val baseUrlWriter: (String?) -> Unit = {},
     private val fileStore: SourceScriptFileCacheStore = InMemorySourceScriptFileCacheStore,
+    private val localFileStore: SourceScriptLocalFileStore = InMemorySourceScriptLocalFileStore(),
     private val webViewUserAgent: String = DEFAULT_WEBVIEW_USER_AGENT,
     private val sourceKey: String = sourceId,
     private val concurrentRateUpdater: (sourceKey: String, concurrentRate: String) -> Unit =
@@ -259,34 +259,25 @@ class RhinoSafeSourceJavaExtensions(
         return value
     }
 
-    /**
-     * Download a response into the source-private cache and return an opaque
-     * relative token. Both decoded text and raw response bytes are retained for
-     * readTxtFile/readFile consumers.
-     */
+    /** Download to the shared externalCache-relative file path used by pinned Legado. */
     fun downloadFile(url: String): String {
         require(url.isNotBlank()) { "downloadFile URL must not be blank" }
         val response = httpConnectRequest(url)
         require(response.statusCode in 200..299) {
             "downloadFile returned HTTP ${response.statusCode} ${response.statusMessage}".trim()
         }
-        val body = response.body
-        val bytes = response.bodyBytes ?: body.toByteArray(Charsets.UTF_8)
-        require(bytes.size <= MAX_DOWNLOAD_BYTES) {
-            "downloadFile response exceeds the 8 MiB cache limit"
-        }
-        val token = UUID.randomUUID().toString()
-        fileStore.put(sourceId, DOWNLOAD_FILE_PREFIX + token, body)
-        fileStore.put(sourceId, DOWNLOAD_FILE_BYTES_PREFIX + token, Base64.getEncoder().encodeToString(bytes))
-        return "downloads/$token.txt"
+        val bytes = response.bodyBytes ?: response.body.toByteArray(Charsets.UTF_8)
+        val suffix = url.substringBefore('?').substringBefore('#')
+            .substringAfterLast('.', "")
+            .takeIf { it.matches(Regex("[A-Za-z0-9]{1,12}")) }
+            ?: "txt"
+        val path = "/${md5Encode16(url)}.$suffix"
+        localFileStore.writeFile(path, bytes)
+        return path
     }
 
-    /** Read only opaque tokens returned by this source's downloadFile call. */
-    fun readFile(path: String): ByteArray? {
-        val token = downloadToken(path)
-        val encoded = fileStore.get(sourceId, DOWNLOAD_FILE_BYTES_PREFIX + token) ?: return null
-        return Base64.getDecoder().decode(encoded)
-    }
+    /** Read a file addressed relative to the app's external cache directory. */
+    fun readFile(path: String): ByteArray? = localFileStore.readFile(path)
 
     fun readTxtFile(path: String): String {
         val bytes = readFile(path) ?: return ""
@@ -295,7 +286,7 @@ class RhinoSafeSourceJavaExtensions(
     }
 
     fun readTxtFile(path: String, charsetName: String): String {
-        val bytes = readFile(path) ?: return readTxtFile(path)
+        val bytes = readFile(path) ?: return ""
         return String(bytes, Charset.forName(charsetName))
     }
 
@@ -333,16 +324,19 @@ class RhinoSafeSourceJavaExtensions(
         return text
     }
 
-    /** Delete only a source-owned downloaded file token. */
-    fun deleteFile(path: String): Boolean {
-        val token = downloadToken(path)
-        val textKey = DOWNLOAD_FILE_PREFIX + token
-        val bytesKey = DOWNLOAD_FILE_BYTES_PREFIX + token
-        val existed = fileStore.get(sourceId, textKey) != null ||
-            fileStore.get(sourceId, bytesKey) != null
-        fileStore.remove(sourceId, textKey)
-        fileStore.remove(sourceId, bytesKey)
-        return existed
+    /** Delete a file or directory using the pinned externalCache-relative path semantics. */
+    fun deleteFile(path: String): Boolean = localFileStore.deleteFile(path)
+
+    fun getTxtInFolder(path: String): String {
+        if (path.isEmpty()) return ""
+        val files = localFileStore.listFiles(path) ?: emptyList()
+        val contents = files.mapNotNull { child ->
+            val bytes = localFileStore.readFile(child) ?: return@mapNotNull null
+            val charsetName = CharsetDetector().setText(bytes).detect()?.name ?: "UTF-8"
+            String(bytes, Charset.forName(charsetName))
+        }.joinToString("\n")
+        localFileStore.deleteFile(path)
+        return contents
     }
 
     fun getZipByteArrayContent(url: String, path: String): ByteArray? {
@@ -355,7 +349,6 @@ class RhinoSafeSourceJavaExtensions(
         } else {
             hexDecodeToByteArray(url) ?: return null
         }
-        require(bytes.size <= MAX_DOWNLOAD_BYTES) { "ZIP input exceeds the 8 MiB cache limit" }
         ZipInputStream(ByteArrayInputStream(bytes)).use { zip ->
             while (true) {
                 val entry = zip.nextEntry ?: break
@@ -887,7 +880,6 @@ class RhinoSafeSourceJavaExtensions(
         private const val MAX_KEY_CHARS = 256
         private const val MAX_VALUE_CHARS = 16 * 1024
         private const val MAX_AES_INPUT_BYTES = 2 * 1024 * 1024
-        private const val MAX_DOWNLOAD_BYTES = 8 * 1024 * 1024
         private const val DOWNLOAD_FILE_PREFIX = "__legado_download__:"
 private const val DOWNLOAD_FILE_BYTES_PREFIX = "download-file-bytes:"
 private const val CACHE_FILE_NAMESPACE = "__legado_cache_file__"
