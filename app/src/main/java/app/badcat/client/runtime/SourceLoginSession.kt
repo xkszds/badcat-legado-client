@@ -172,7 +172,8 @@ class RhinoSourceLoginExtensions(
     private val refreshJSLibAction: (() -> Unit)? = null,
     sourceNavigationContext: CoroutineContext? = null,
     private val batchContext: Any? = null,
- ) {
+    private val isMainThreadProvider: () -> Boolean = { false },
+) {
     @Volatile private var activeSourceModel: BookSource? = sourceModel
 
     @JvmSynthetic
@@ -268,10 +269,14 @@ class RhinoSourceLoginExtensions(
     fun getSourceNavigationContext(): CoroutineContext = activeSourceNavigationContext ?: EmptyCoroutineContext
     fun getBatchContext(): Any? = batchContext
 
-    fun refreshExplore() =
+    fun refreshExplore() {
+        if (isMainThreadProvider()) error("refreshExplore must be called on a background thread")
         (refreshExploreAction ?: throw UnsupportedOperationException("Explore cache refresh is not connected")).invoke()
-    fun refreshJSLib() =
+    }
+    fun refreshJSLib() {
+        if (isMainThreadProvider()) error("refreshJSLib must be called on a background thread")
         (refreshJSLibAction ?: throw UnsupportedOperationException("jsLib invalidation is not connected")).invoke()
+    }
 
     /** Updates the shared per-source AnalyzeUrl admission policy without mutating the source model. */
     fun putConcurrent(concurrentRate: String) = concurrentRateUpdater(sourceKey, concurrentRate)
