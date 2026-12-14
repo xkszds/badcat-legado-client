@@ -2840,6 +2840,9 @@ class BadcatSourceHttpGatewayFactoryAjaxTest {
 
 }
     
+}
+
+class RhinoSourceLoginLifecycleTest {
     @Test
     fun legacyLoginUiDefaultsUseNestedSourceScopeAndLoginLifecycle() = runBlocking {
         val source = BookSource(

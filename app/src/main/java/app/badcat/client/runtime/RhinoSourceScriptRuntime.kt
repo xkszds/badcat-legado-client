@@ -432,7 +432,7 @@ class RhinoSourceScriptRuntime(
                             val loginUiJs = extractBaseSourceInlineJs(loginUiRule)
                             val loginUiJson = if (loginUiJs != null) {
                                 val loginJs = getBaseSourceLoginJs().orEmpty()
-                                val script = listOf(loginJs, loginUiJs).filter { it.isNotBlank() }.joinToString("\\n")
+                                val script = listOf(loginJs, loginUiJs).filter { it.isNotBlank() }.joinToString("\n")
                                 val childScope = createBaseSourceLoginScope(includeLoginDefaults = true)
                                 val rawValue = RhinoScriptEngine.evalNested(
                                     RhinoRegexCompatibility.normalize(script),
@@ -475,7 +475,7 @@ class RhinoSourceScriptRuntime(
 
                         fun runBaseSourceLogin() {
                             val loginJs = getBaseSourceLoginJs()?.takeIf { it.isNotBlank() } ?: return
-                            val script = "$loginJs\\nif(typeof login=='function'){login.apply(this);}else{throw('Function login not implements!!!')}"
+                            val script = "$loginJs\nif(typeof login=='function'){login.apply(this);}else{throw('Function login not implements!!!')}"
                             RhinoScriptEngine.evalNested(
                                 RhinoRegexCompatibility.normalize(script),
                                 createBaseSourceLoginScope(includeLoginDefaults = false),
