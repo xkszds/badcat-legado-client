@@ -108,7 +108,9 @@ class RhinoSafeSourceJavaExtensions(
         var billion = 0
         val chars = value.toCharArray()
         if (chars.size > 1 && value.matches(Regex("^[〇零一二三四五六七八九壹贰叁肆伍陆柒捌玖]$"))) {
-            return chars.map { map[it] ?: return -1 }.joinToString("").toIntOrNull() ?: -1
+            val digitString = StringBuilder()
+            for (char in chars) digitString.append(map[char] ?: return -1)
+            return digitString.toString().toIntOrNull() ?: -1
         }
         return runCatching {
             for (index in chars.indices) {
