@@ -69,6 +69,12 @@ class BadcatReadingEngineFactory(
             sourceLocalFileStore = FileSourceScriptLocalFileStore(context.applicationContext),
             sourceLoginSessionStore = loginSessionStore,
             sourceConcurrentRateUpdater = requestRateLimiter::updateConcurrentRate,
+            androidIdProvider = {
+                android.provider.Settings.System.getString(
+                    context.applicationContext.contentResolver,
+                    android.provider.Settings.Secure.ANDROID_ID,
+                ) ?: "null"
+            },
             sourceCookieReader = { sourceId, url ->
                 SharedPreferencesSourceCookieJar(context.applicationContext, sourceId).getCookie(url)
             },
