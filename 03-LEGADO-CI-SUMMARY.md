@@ -8,9 +8,13 @@ java.connect(url) now uses the full SourceHttpGateway AnalyzeUrl path in both pr
 
 Run #486 (Actions ID 49374669312, HEAD 0d04c411) was an early pre-final check. Integration-contract tests, pinned Rhino dependency checks and Room KSP/schema export passed, then App Kotlin compilation failed on two errors in the first connect-header patch. Both were corrected; the full AnalyzeUrl connect path and further regressions were added afterward. Current main has no post-fix compile/test evidence. The user authorized a final CI after Stage 3 completion; it remains pending.
 
-## 最新登记（1170）
+## 最新登记（1171）
 
-1170 新增独立 app-private local file store 并接入生产 externalCacheDir；downloadFile 写入 MD5(URL) 相对路径，readFile/readTxtFile/deleteFile 使用普通路径，新增 getTxtInFolder；download/cache/ZIP entry 的 8 MiB 本地限制已移除。回归源码和 ABI 已更新，尚未编译/运行。路径解析按上游 externalCacheDir.parentFile 边界，允许同一 app-private cache parent 下兄弟目录访问。AnalyzeUrl 显式 type 后缀、完整 ZIP/RAR/7z 解压与 entry API、ArchiveTemp、libarchive native packaging/minSdk 兼容性及 50 MiB source cache 淘汰语义仍待处理。
+1171 接入固定版本 libarchive 1.1.6，新增 ZIP/RAR/7z 解压入口与 RAR/7z entry bytes/text overloads，解压输出 ArchiveTemp/MD5(archive filename)，并对归档 entry 做 canonical path confinement。AnalyzeUrl type 已透传到 SourceHttpResponse，downloadFile 优先用显式 type、否则 URL suffix。新增 transport/runtime/path/ABI 回归源码，尚未编译/运行。1.1.6 AAR native ABI 实际打包检查、ArchiveTemp 进程启动清理、50 MiB source cache 淘汰语义仍待处理。
+
+## 历史登记（1170）
+
+1170 新增独立 app-private local file store，downloadFile 使用 MD5(URL) 相对路径，readFile/readTxtFile/deleteFile/getTxtInFolder 使用普通路径；移除 download/cache/ZIP entry 的 8 MiB 本地限制。尚未编译/运行。
 
 ## 历史登记（1169）
 
