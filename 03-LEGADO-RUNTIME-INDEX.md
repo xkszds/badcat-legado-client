@@ -1,12 +1,20 @@
 # 第三类 Legado Runtime 总索引
 
+## 1172 — Restore app-global CacheManager/ACache semantics and ArchiveTemp lifecycle regression
+
+- Compared the pinned `CacheManager`, `ACache`, and `JsExtensions.cacheFile`: ordinary CacheManager string keys and cacheFile path mappings now share one app-global durable namespace; cache.putFile/getFile use one app-global ACache namespace and the shared 50,000,000-byte disk LRU; putMemory/getFromMemory use the app-global 50 MiB LRU. Source-scope disposal no longer deletes these global entries.
+- Fixed remote jsLib cache lookup to use the same `REMOTE_JS_LIB_CACHE_NAMESPACE` and URL-MD5 key as the existing put/remove paths; the previous lookup referenced an undefined key and a different namespace.
+- Confirmed `FileSourceScriptLocalFileStore` initialization clears and recreates `ArchiveTemp` once per cache root/process; added a lifecycle regression that verifies stale contents are cleared once and current-process files survive later calls.
+- Added cross-source CacheManager/ACache/TTL/memory regression source. Source/tests only; no Gradle compile/test/CI/APK run.
+- Remaining: inspect the exact 1.1.6 AAR native ABI payload and packaged ABIs; compare ZIP/RAR/7z directory/symlink/entry/error behavior with pinned upstream; complete final ABI/Runtime regression and static parity review.
+
 ## 1171 — Add libarchive-backed ZIP/RAR/7z helpers and AnalyzeUrl type suffix parity
 
 - Added the pinned `me.zhanghai.android.libarchive:library:1.1.6` AAR dependency. The published artifact is an Android AAR; the library source build uses Android CMake/native JNI and currently declares minSdk 21, below this app's minSdk 28. Maven Central is already configured. Exact 1.1.6 AAR native ABI contents and packaged APK contents have not been inspected/built.
 - Added `SourceScriptArchiveSupport` using libarchive read callbacks for all formats/filters. Rhino now exposes `unzipFile/un7zFile/unrarFile/unArchiveFile`, RAR/7z entry byte reads, and default-detected/explicit-charset text overloads. Extraction returns `ArchiveTemp/<MD5(archive filename)>`; canonical child-path resolution rejects traversal outside that extraction directory.
 - `SourceHttpResponse` now carries the original `AnalyzeUrl.type` request option through OkHttp transport. `downloadFile` prefers that value and otherwise uses the URL suffix, matching the pinned upstream decision order.
 - Added transport/runtime/path-confinement regressions and updated frozen Java-helper ABI. Source/tests only; no Gradle compile/test/CI/APK run.
-- Remaining: process-start ArchiveTemp cleanup/recreation parity, exact 1.1.6 native ABI packaging verification, 50 MiB source cache single-item/global eviction parity, and full runtime verification.
+- Remaining after 1172: inspect exact 1.1.6 native ABI packaging; compare ZIP/RAR/7z directory/symlink/entry/error behavior with pinned upstream; run the authorized first-layer validation only after all third-stage differences and final review are complete.
 
 ## 1170 — Restore externalCache-relative file helpers
 
