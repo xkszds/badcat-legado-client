@@ -11,6 +11,7 @@ import app.badcat.engine.LegadoSourceElement
 import app.badcat.engine.LegadoSourceElementList
 import app.badcat.engine.SourceDocument
 import app.badcat.engine.SourceHttpResponse
+import app.badcat.engine.LegadoConcurrentRateLimiter
 import app.badcat.engine.SourceRequestFactory
 import com.google.gson.JsonArray
 import com.google.gson.JsonElement
@@ -101,6 +102,8 @@ class RhinoSourceScriptRuntime(
     private val sourceKeyValueStore: SourceScriptKeyValueStore = InMemorySourceScriptKeyValueStore,
     private val sourceFileCacheStore: SourceScriptFileCacheStore = InMemorySourceScriptFileCacheStore,
     private val sourceLoginSessionStore: SourceLoginSessionStore = InMemorySourceLoginSessionStore,
+    private val sourceConcurrentRateUpdater: (sourceKey: String, concurrentRate: String) -> Unit =
+        { key, rate -> LegadoConcurrentRateLimiter.updateConcurrentRate(key, rate) },
     private val sourceCookieReader: (sourceId: String, url: String) -> String = { _, _ -> "" },
     private val sourceCookieRemover: (sourceId: String, url: String) -> Unit = { _, _ ->
         throw UnsupportedOperationException("cookie.removeCookie is not connected to the source cookie jar")
@@ -739,6 +742,8 @@ class RhinoSourceScriptRuntime(
                         baseUrlWriter = { baseUrl -> if (!baseUrl.isNullOrBlank()) currentRuleBaseUrl = baseUrl },
                         fileStore = sourceFileCacheStore,
                         webViewUserAgent = webViewUserAgent,
+                        sourceKey = source.id,
+                        concurrentRateUpdater = sourceConcurrentRateUpdater,
                     )
                     connectJavaBridge = javaBridge
                     javaExtensions[source.id] = javaBridge
@@ -766,6 +771,7 @@ class RhinoSourceScriptRuntime(
                             loginUi = source.loginUi,
                             loginInfoMapInitializer = { evaluateLegacyLoginUiDefaults() },
                             loginRunner = { runBaseSourceLogin() },
+                            concurrentRateUpdater = sourceConcurrentRateUpdater,
                         )
                     }
                     connectSourceBridge = sourceBridge
