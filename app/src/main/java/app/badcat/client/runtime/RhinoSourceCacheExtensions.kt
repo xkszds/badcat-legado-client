@@ -49,7 +49,11 @@ class RhinoSourceCacheExtensions(
         if (!hasACacheDateInfo(raw)) return raw
         val separator = raw.indexOf(' ')
         val savedAt = raw.substring(0, 13).toLongOrNull()
-        val saveTime = raw.substring(14, separator).toLongOrNull()
+        var saveTimeText = raw.substring(14, separator)
+        while (saveTimeText.startsWith("0")) {
+            saveTimeText = saveTimeText.substring(1)
+        }
+        val saveTime = saveTimeText.toLongOrNull()
         if (savedAt != null && saveTime != null &&
             nowMillis() > savedAt + saveTime * 1_000L
         ) {
