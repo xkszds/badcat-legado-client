@@ -25,10 +25,27 @@ object InMemorySourceScriptFileCacheStore : SourceScriptFileCacheStore {
     override fun put(sourceId: String, key: String, value: String) {
         values[storageKey(sourceId, key)] = value
     }
-    override fun getBytes(sourceId: String, key: String): ByteArray? =
-        (values[storageKey(sourceId, key)] as? ByteArray)?.clone() as? ByteArray
+    override fun getBytes(sourceId: String, key: String): ByteArray? {
+        val storageKey = storageKey(sourceId, key)
+        val raw = (values[storageKey] as? ByteArray)?.clone() as? ByteArray ?: return null
+        val separator = raw.indexOf(0x20)
+        if (!hasACacheDateInfo(raw) || separator <= 14) return raw
+        var timestamp = String(raw, 0, 13, Charsets.UTF_8)
+        while (timestamp.startsWith("0")) timestamp = timestamp.substring(1)
+        val savedAt = timestamp.toLongOrNull()
+        val ttl = String(raw, 14, separator - 14, Charsets.UTF_8).toLongOrNull()
+        if (savedAt != null && ttl != null &&
+            System.currentTimeMillis() > savedAt + ttl * 1_000L
+        ) {
+            values.remove(storageKey)
+            return null
+        }
+        return raw.copyOfRange(separator + 1, raw.size)
+    }
     override fun putBytes(sourceId: String, key: String, value: ByteArray, saveTimeSeconds: Int) {
-        values[storageKey(sourceId, key)] = value.clone()
+        val prefix = if (saveTimeSeconds == 0) byteArrayOf()
+        else createACacheDateInfoBytes(System.currentTimeMillis(), saveTimeSeconds)
+        values[storageKey(sourceId, key)] = prefix + value
     }
     override fun remove(sourceId: String, key: String) {
         values.remove(storageKey(sourceId, key))
