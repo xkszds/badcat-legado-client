@@ -20,6 +20,9 @@ import app.badcat.engine.SourceTocService
 import app.badcat.engine.SourceRequestClient
 import app.badcat.engine.SourceScriptRuntime
 import app.badcat.engine.SourceRequestFactory
+import app.badcat.engine.SourceHttpGateway
+import app.badcat.engine.SourceRequestRateLimiter
+import app.badcat.engine.LegadoConcurrentRateLimiter
 import app.badcat.engine.WebUrlResolver
 import io.legado.app.lib.icu4j.CharsetDetector
 
@@ -44,6 +47,7 @@ class BadcatReadingEngineFactory(
     private val badcatPurificationSettings = BadcatPurificationSettingsStore(context.applicationContext)
     private val badcatAdMarkCatalog = BadcatAdMarkCatalog(context.applicationContext)
     private val sourceHttpSettings = SharedPreferencesSourceHttpSettings(context.applicationContext)
+    private val requestRateLimiter: SourceRequestRateLimiter = LegadoConcurrentRateLimiter()
 
     fun create(): ReadingEngine {
         val transport = requestClient ?: OkHttpSourceRequestClient(
@@ -107,39 +111,22 @@ class BadcatReadingEngineFactory(
                     is EngineResult.Success -> result.value
                 }
             },
-            sourceConnectRequestWithHeaders = { source, baseUrl, url, sourceHeaders ->
-                val request = when (val created = SourceRequestFactory.create(
+            sourceConnectAnalyzeUrl = { source, ruleUrl, evaluator, headerMapOverride ->
+                SourceHttpGateway(
+                    client = durableRequestClient,
+                    embeddedScriptEvaluator = evaluator,
+                    requestRateLimiter = requestRateLimiter,
+                ).execute(
                     source = source,
-                    url = WebUrlResolver.resolve(baseUrl, url),
-                    sourceHeaders = sourceHeaders,
-                )) {
-                    is EngineResult.Failure -> throw IllegalArgumentException(created.message)
-                    is EngineResult.Success -> created.value
-                }
-                when (val result = durableRequestClient.execute(request)) {
-                    is EngineResult.Failure -> throw IllegalStateException(result.message)
-                    is EngineResult.Success -> result.value
-                }
-            },
-            sourceHttpRequestWithHeaderOverride = { source, baseUrl, url, headers ->
-                val request = when (val created = SourceRequestFactory.create(
-                    source = source,
-                    url = WebUrlResolver.resolve(baseUrl, url),
-                    headers = headers,
-                    headerMapOverride = true,
-                )) {
-                    is EngineResult.Failure -> throw IllegalArgumentException(created.message)
-                    is EngineResult.Success -> created.value
-                }
-                when (val result = durableRequestClient.execute(request)) {
-                    is EngineResult.Failure -> throw IllegalStateException(result.message)
-                    is EngineResult.Success -> result.value
-                }
+                    ruleUrl = ruleUrl,
+                    headerMapOverride = headerMapOverride,
+                )
             },
         )
         val gateway = BadcatSourceHttpGatewayFactory(
             client = durableRequestClient,
             scriptRuntime = activeScriptRuntime,
+            requestRateLimiter = requestRateLimiter,
         ).create()
 
         return SourceReadingEngine(
