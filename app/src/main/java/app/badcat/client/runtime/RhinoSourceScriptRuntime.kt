@@ -1,6 +1,5 @@
 package app.badcat.client.runtime
 
-import android.os.Looper
 
 import app.badcat.engine.BookSource
 import app.badcat.engine.EngineErrorCode
@@ -814,13 +813,13 @@ class RhinoSourceScriptRuntime(
                             loginRunner = { runBaseSourceLogin() },
                             concurrentRateUpdater = sourceConcurrentRateUpdater,
                             refreshExploreAction = {
-                                check(Looper.myLooper() != Looper.getMainLooper()) {
+                                check(Thread.currentThread().name != "main") {
                                     "refreshExplore must be called on a background thread"
                                 }
                                 // This host has no cached explore-kind model to invalidate.
                             },
                             refreshJSLibAction = {
-                                check(Looper.myLooper() != Looper.getMainLooper()) {
+                                check(Thread.currentThread().name != "main") {
                                     "refreshJSLib must be called on a background thread"
                                 }
                                 invalidateSourceScriptScopes(source.id)
