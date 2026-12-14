@@ -25,6 +25,7 @@ class RhinoSourceContextCompatibilityTest {
         )
 
         assertSame(source, java.getSource())
+        assertSame(source, source.getSource())
         assertEquals("context-tag", java.getTag())
         assertEquals(Dispatchers.IO, java.getSourceNavigationContext())
         assertSame(batchContext, java.getBatchContext())
