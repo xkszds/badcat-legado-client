@@ -7,6 +7,10 @@ import app.badcat.engine.EngineResult
 import app.badcat.engine.EngineErrorCode
 import app.badcat.engine.SourceHttpRequest
 import app.badcat.engine.SourceHttpResponse
+import app.badcat.engine.SourceHttpGateway
+import app.badcat.engine.SourceRequestClient
+import app.badcat.engine.SourceHttpRequest
+import app.badcat.engine.LegadoEmbeddedScriptEvaluator
 import app.badcat.engine.SourceRequestClient
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -1624,6 +1628,80 @@ text + re.test('aa}}')"""
         )
         runtime.clearSourceState(source.id)
     }
+    @Test
+    fun connectRunsFullAnalyzeUrlOptionAndBodyJsPipelineOnActiveRhinoThread() = runBlocking {
+        var capturedRequest: SourceHttpRequest? = null
+        var connectThreadId: Long? = null
+        val requestClient = object : SourceRequestClient {
+            override suspend fun execute(request: SourceHttpRequest): EngineResult<SourceHttpResponse> {
+                capturedRequest = request
+                return EngineResult.Success(SourceHttpResponse(200, request.url, body = "raw-body"))
+            }
+        }
+        val runtime = RhinoSourceScriptRuntime(
+            sourceConnectAnalyzeUrl = { source, ruleUrl, evaluator, headerMapOverride ->
+                connectThreadId = Thread.currentThread().id
+                assertTrue(org.htmlunit.corejs.javascript.Context.getCurrentContext() != null)
+                val checkedEvaluator = object : LegadoEmbeddedScriptEvaluator {
+                    override suspend fun evaluate(
+                        script: String,
+                        key: String?,
+                        page: Int?,
+                    ): EngineResult<Any?> = evaluator.evaluate(script, key, page)
+
+                    override suspend fun evaluateSourceHeaders(
+                        source: BookSource,
+                    ): EngineResult<Map<String, String>> = evaluator.evaluateSourceHeaders(source)
+
+                    override suspend fun evaluateWithResult(
+                        script: String,
+                        key: String?,
+                        page: Int?,
+                        result: String,
+                    ): EngineResult<Any?> = evaluator.evaluateWithResult(script, key, page, result)
+
+                    override suspend fun evaluateWithContext(
+                        script: String,
+                        key: String?,
+                        page: Int?,
+                        result: String,
+                        baseUrl: String,
+                    ): EngineResult<Any?> {
+                        assertEquals(connectThreadId, Thread.currentThread().id)
+                        assertTrue(org.htmlunit.corejs.javascript.Context.getCurrentContext() != null)
+                        return evaluator.evaluateWithContext(script, key, page, result, baseUrl)
+                    }
+                }
+                SourceHttpGateway(
+                    client = requestClient,
+                    embeddedScriptEvaluator = checkedEvaluator,
+                ).execute(
+                    source = source,
+                    ruleUrl = ruleUrl,
+                    headerMapOverride = headerMapOverride,
+                )
+            },
+        )
+        val source = BookSource(
+            id = "https://connect-analyze-url.example/source.json",
+            name = "Connect AnalyzeUrl",
+            baseUrl = "https://connect-analyze-url.example/",
+        )
+        val ruleUrl = """https://connect-analyze-url.example/search, {"method":"POST","headers":{"X-Option":"option"},"body":"q=cat","js":"result + '?from=js'","bodyJs":"result + '!body'"}"""
+
+        val result = runtime.evaluate(source, "java.connect('$ruleUrl').body()")
+
+        assertTrue("connect AnalyzeUrl pipeline failed: $result", result is EngineResult.Success)
+        assertEquals("raw-body!body", (result as EngineResult.Success).value)
+        val request = requireNotNull(capturedRequest)
+        assertEquals("POST", request.method)
+        assertEquals("https://connect-analyze-url.example/search?from=js", request.url)
+        assertEquals("q=cat", request.body)
+        assertEquals("option", request.headers["X-Option"])
+        assertTrue(connectThreadId != null)
+        runtime.clearSourceState(source.id)
+    }
+
     @Test
     fun connectEvaluatesDynamicBaseSourceHeaderOnActiveRhinoThreadBeforeTransport() = runBlocking {
         var capturedHeaders: Map<String, String>? = null
