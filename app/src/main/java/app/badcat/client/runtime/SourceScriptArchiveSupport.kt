@@ -27,7 +27,6 @@ class SourceScriptArchiveSupport(
     private val fileStore: SourceScriptLocalFileStore,
 ) {
     fun extract(archivePath: String): String {
-        if (archivePath.isEmpty()) return ""
         if (fileStore.isDirectory(archivePath)) {
             throw IllegalArgumentException("Unexpected Folder input")
         }
