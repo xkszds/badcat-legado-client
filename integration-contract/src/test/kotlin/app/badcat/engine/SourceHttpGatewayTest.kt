@@ -76,11 +76,11 @@ class SourceHttpGatewayTest {
         }
         val response = SourceHttpGateway(RecordingClient(), evaluator).execute(
             source().copy(header = "<js>({ 'X-Source': 'dynamic' })</js>"),
-            """/search, {"js":"url"}""",
+            """/search?q={{token}}, {"js":"url"}""",
         )
 
         assertIs<EngineResult.Success<SourceHttpResponse>>(response)
-        assertEquals(listOf("source-header", "url-option"), events)
+        assertEquals(listOf("source-header", "url-template", "url-option"), events)
     }
 
     @Test
