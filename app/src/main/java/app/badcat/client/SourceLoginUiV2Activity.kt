@@ -45,6 +45,15 @@ class SourceLoginUiV2Activity : Activity() {
                 sourceCookieReader = { sourceId, url ->
                     SharedPreferencesSourceCookieJar(applicationContext, sourceId).getCookie(url)
                 },
+                sourceCookieRemover = { sourceId, key ->
+                    SharedPreferencesSourceCookieJar(applicationContext, sourceId).removeForUrl(key)
+                },
+                sourceCookieWriter = { sourceId, url, cookie ->
+                    SharedPreferencesSourceCookieJar(applicationContext, sourceId).setCookie(url, cookie)
+                },
+                sourceCookieReplacer = { sourceId, key, cookie ->
+                    SharedPreferencesSourceCookieJar(applicationContext, sourceId).replaceCookie(key, cookie)
+                },
             ),
         )
     }

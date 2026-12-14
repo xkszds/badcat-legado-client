@@ -616,6 +616,23 @@ text + re.test('aa}}')"""
     }
 
     @Test
+    fun loginHeaderRemovalFailsClosedWhenCookieStoreIsNotConnected() = runBlocking {
+        val source = BookSource(
+            id = "https://login-cookie-unwired.example/source.json",
+            name = "Unwired login cookie store",
+            baseUrl = "https://login-cookie-unwired.example/",
+        )
+        val runtime = RhinoSourceScriptRuntime(
+            sourceLoginSessionStore = InMemorySourceLoginSessionStore,
+        )
+
+        val result = runtime.evaluate(source, "source.removeLoginHeader()")
+
+        assertTrue("Removing a login header must not silently skip CookieStore removal", result is EngineResult.Failure)
+        runtime.clearSourceState(source.id)
+    }
+
+    @Test
     fun exposesLegadoSourceKeyAndPersistentVariableHelpers() = runBlocking {
         val store = InMemorySourceScriptKeyValueStore
         val source = BookSource(

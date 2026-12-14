@@ -81,7 +81,9 @@ class RhinoSourceScriptRuntime(
     private val sourceFileCacheStore: SourceScriptFileCacheStore = InMemorySourceScriptFileCacheStore,
     private val sourceLoginSessionStore: SourceLoginSessionStore = InMemorySourceLoginSessionStore,
     private val sourceCookieReader: (sourceId: String, url: String) -> String = { _, _ -> "" },
-    private val sourceCookieRemover: (sourceId: String, url: String) -> Unit = { _, _ -> },
+    private val sourceCookieRemover: (sourceId: String, url: String) -> Unit = { _, _ ->
+        throw UnsupportedOperationException("cookie.removeCookie is not connected to the source cookie jar")
+    },
     private val sourceCookieWriter: (sourceId: String, url: String, cookie: String) -> Unit = { _, _, _ ->
         throw UnsupportedOperationException("cookie.setCookie is not connected to the source cookie jar")
     },
