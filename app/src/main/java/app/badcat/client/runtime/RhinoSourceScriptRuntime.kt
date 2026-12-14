@@ -897,6 +897,7 @@ class RhinoSourceScriptRuntime(
                             },
                         )
                     }
+                    sourceBridge.updateSourceModel(source)
                     sourceBridge.updateSourceNavigationContext(activeSourceNavigationContext)
                     connectSourceBridge = sourceBridge
                     scope["source"] = sourceBridge
