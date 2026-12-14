@@ -1,5 +1,10 @@
 # 第三类 Legado Runtime 总索引
 
+## 1153 — Correct BaseSource dynamic-header default bindings
+
+- Corrected the 1147 assumption: ordinary BaseSource.getHeaderMap() uses evalJS(js), not login UI configureScriptBindings(); the default header script receives baseUrl only, with result/book/chapter undefined.
+- Updated runtime and Rhino regression. Not compiled or run; no CI evidence. Request-origin split and header-before-URL ordering remain open.
+
 ## 1152 — Restore AnalyzeUrl StrResponse call-time and success metadata
 
 - The public HTTP response wrapper now exposes `callTime()` from the retained transport metadata and `isSuccessful()` with OkHttp's 200–299 semantics, matching the corresponding pinned `StrResponse` methods.
@@ -27,10 +32,10 @@
 - Dynamic-header Scriptable results now use Rhino NativeJSON.stringify, matching upstream arrays, getters and toJSON behavior; context flags and coroutine cancellation are restored/preserved.
 - Fallback JSON distinguishes NativeArray from ordinary objects; added numeric-length/toJSON and array regressions. Not compiled or run; 1144–1148 remain unverified.
 
-## 1147 — Match BaseSource default evalJS bindings for dynamic headers
+## 1147 — Correct BaseSource default evalJS bindings for dynamic headers
 
-- Header-script Rhino scope now receives upstream defaults: empty result string map, book=null, chapter=null, and baseUrl=source.getKey(); existing java/source/sourceApi/cookie/cache bindings remain.
-- Added a regression for these bindings. Not compiled or run; 1144–1147 remain unverified.
+- Correction: pinned `BaseSource.getHeaderMap()` calls ordinary `evalJS(js)` and does not call login-UI-only `configureScriptBindings()`. Header-script scope therefore binds `baseUrl=source.getKey()` but does not define `result`, `book`, or `chapter`.
+- Runtime entry and regression assertion corrected in 1153 (`133ba4ba`, `50dfb18b`). Not compiled or run; no CI evidence.
 
 ## 1146 — Wire CookieStore callbacks into login UI runtimes
 
