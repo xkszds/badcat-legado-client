@@ -862,16 +862,10 @@ class RhinoSourceScriptRuntime(
                     scope["cache"] = connectCacheBridge
     
                         // jsLib is installed in the separate shared scope used by
-                        // AnalyzeUrl-style child bindings; record the version here so
-                        // source edits continue to invalidate the persistent rule scope.
-                        if (jsLibHash != null && sourceJsLibHashes[source.id] == null) {
-                            sourceJsLibHashes[source.id] = jsLibHash
-                        }
-                        // Source mainJs initializes helper functions and globals once,
-                        // after jsLib and before the first rule for this source.
-                        if (!freshScriptBindings && mainJsHash != null && sourceMainJsHashes[source.id] == null) {
+                        // JsSourceEngine creates a fresh scope and evaluates mainJs before each
+                        // function script; AnalyzeUrl/BaseSource helper scopes skip mainJs.
+                        if (!freshScriptBindings && mainJs.isNotBlank()) {
                             RhinoScriptEngine.evalSuspend(RhinoRegexCompatibility.normalize(mainJs), scope)
-                            sourceMainJsHashes[source.id] = mainJsHash
                         }
                         CompletedRhinoEvaluation(
                             RhinoScriptEngine.evalSuspend(RhinoRegexCompatibility.normalize(script), scope),
