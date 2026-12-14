@@ -31,6 +31,7 @@ class SourceScriptArchiveSupport(
             "Unexpected file suffix: Only 7z rar zip Accepted"
         }
         val outputDir = "ArchiveTemp/${md5Encode16(archiveName)}"
+        fileStore.createDirectory(outputDir)
         forEachEntry(bytes) { entryName, isDirectory, readEntry ->
             if (isDirectory) return@forEachEntry
             val safeName = validateEntryName(entryName)
