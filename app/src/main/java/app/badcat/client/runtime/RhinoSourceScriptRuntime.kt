@@ -58,22 +58,6 @@ internal fun remoteJsLibCacheKey(url: String): String = MessageDigest.getInstanc
     .digest(url.toByteArray(Charsets.UTF_8))
     .joinToString("") { "%02x".format(it.toInt() and 0xff) }
 
-private fun parseRemoteSourceJsLibUrls(jsLib: String): List<String>? {
-    val root = runCatching { JsonParser.parseString(jsLib) }
-        .getOrNull()
-        ?.takeIf { it.isJsonObject }
-        ?: return null
-    return root.asJsonObject.entrySet().mapNotNull { entry ->
-        val value = entry.value
-        if (value.isJsonNull) return@mapNotNull null
-        if (!value.isJsonPrimitive) return null
-        value.asString.takeIf {
-            it.startsWith("http://", ignoreCase = true) ||
-                it.startsWith("https://", ignoreCase = true)
-        }
-    }
-}
-
 private data class CompletedRhinoEvaluation(val value: Any?)
 private object RhinoEvaluationTimedOut
 private data class RhinoSourceIdentity(val sourceClassName: String, val sourceKeyHash: String)
