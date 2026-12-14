@@ -461,7 +461,6 @@ class RhinoSourceScriptRuntime(
                         }
 
                         fun getBaseSourceLoginJs(): String? {
-                            source.mainJs?.trim()?.takeIf { it.isNotBlank() }?.let { return it }
                             val raw = source.loginUrl?.trim()?.takeIf { it.isNotBlank() } ?: return null
                             return extractBaseSourceInlineJs(raw) ?: raw
                         }
