@@ -76,7 +76,9 @@ class FileSourceScriptCacheStore(
 
     @Synchronized
     override fun remove(sourceId: String, key: String) {
-        AtomicFile(cacheFile(key)).delete()
+        val file = cacheFile(key)
+        file.setLastModified(System.currentTimeMillis())
+        AtomicFile(file).delete()
     }
 
     @Synchronized
