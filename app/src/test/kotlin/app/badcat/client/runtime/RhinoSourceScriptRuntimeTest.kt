@@ -2915,6 +2915,50 @@ class BadcatSourceHttpGatewayFactoryAjaxTest {
         runtime.clearSourceState(source.id)
     }
 
+    
+    @Test
+    fun remoteJsLibMapLoadsCachesAndRefreshJSLibRemovesRemoteFiles() = runBlocking {
+        val sourceId = "https://remote-jslib.example/"
+        val source = BookSource(
+            id = sourceId,
+            name = "Remote jsLib",
+            baseUrl = sourceId,
+            jsLib = """{"common":"https://cdn.example/common.js"}""",
+        )
+        val fileStore = InMemorySourceScriptFileCacheStore
+        fileStore.clearSource(sourceId)
+        var downloads = 0
+        val runtime = RhinoSourceScriptRuntime(
+            sourceFileCacheStore = fileStore,
+            sourceGet = { _, _, url, _ ->
+                downloads++
+                SourceHttpResponse(
+                    statusCode = 200,
+                    finalUrl = url,
+                    body = "var remoteSharedValue = 'ready';",
+                )
+            },
+        )
+
+        val first = runtime.evaluate(source, "remoteSharedValue")
+        assertTrue("Remote jsLib first evaluation failed: $first", first is EngineResult.Success)
+        assertEquals("ready", (first as EngineResult.Success).value)
+        val second = runtime.evaluate(source, "remoteSharedValue")
+        assertTrue("Remote jsLib cache evaluation failed: $second", second is EngineResult.Success)
+        assertEquals("ready", (second as EngineResult.Success).value)
+        assertEquals(1, downloads)
+
+        val refresh = runtime.evaluate(source, "source.refreshJSLib(); 'refreshed'")
+        assertTrue("Remote jsLib refresh failed: $refresh", refresh is EngineResult.Success)
+        val third = runtime.evaluate(source, "remoteSharedValue")
+        assertTrue("Remote jsLib reload failed: $third", third is EngineResult.Success)
+        assertEquals("ready", (third as EngineResult.Success).value)
+        assertEquals(2, downloads)
+
+        runtime.clearSourceState(sourceId)
+        fileStore.clearSource(sourceId)
+    }
+
 }
 
 class RhinoSourceLoginLifecycleTest {

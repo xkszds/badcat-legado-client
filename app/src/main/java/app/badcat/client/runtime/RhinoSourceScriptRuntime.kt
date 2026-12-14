@@ -51,6 +51,24 @@ private fun sourceConnectFailureResponse(baseUrl: String, url: String, error: Ex
     )
 }
 
+private const val REMOTE_JS_LIB_CACHE_PREFIX = "__legado_remote_jslib__:"
+
+private fun parseRemoteSourceJsLibUrls(jsLib: String): List<String>? {
+    val root = runCatching { JsonParser.parseString(jsLib) }
+        .getOrNull()
+        ?.takeIf { it.isJsonObject }
+        ?: return null
+    return root.asJsonObject.entrySet().mapNotNull { entry ->
+        val value = entry.value
+        if (value.isJsonNull) return@mapNotNull null
+        if (!value.isJsonPrimitive) return null
+        value.asString.takeIf {
+            it.startsWith("http://", ignoreCase = true) ||
+                it.startsWith("https://", ignoreCase = true)
+        }
+    }
+}
+
 private data class CompletedRhinoEvaluation(val value: Any?)
 private object RhinoEvaluationTimedOut
 
@@ -305,10 +323,21 @@ class RhinoSourceScriptRuntime(
                             try {
                                 RhinoScriptEngine.evalSuspend(LEGADO_CRYPTO_COMPAT_JS, nestedSharedScope)
                                 if (jsLibHash != null) {
-                                    RhinoScriptEngine.evalSuspend(
-                                        RhinoRegexCompatibility.normalize(jsLib),
-                                        nestedSharedScope,
-                                    )
+                                    val remoteJsLibUrls = parseRemoteSourceJsLibUrls(jsLib)
+                                    if (remoteJsLibUrls == null) {
+                                        RhinoScriptEngine.evalSuspend(
+                                            RhinoRegexCompatibility.normalize(jsLib),
+                                            nestedSharedScope,
+                                        )
+                                    } else {
+                                        remoteJsLibUrls.forEach { remoteUrl ->
+                                            val remoteScript = loadRemoteSourceJsLib(source, remoteUrl)
+                                            RhinoScriptEngine.evalSuspend(
+                                                RhinoRegexCompatibility.normalize(remoteScript),
+                                                nestedSharedScope,
+                                            )
+                                        }
+                                    }
                                 }
                                 sourceNestedJsLibHashes[source.id] = nestedSharedHash
                             } catch (error: Exception) {
@@ -822,6 +851,7 @@ class RhinoSourceScriptRuntime(
                                 check(Thread.currentThread().name != "main") {
                                     "refreshJSLib must be called on a background thread"
                                 }
+                                removeRemoteSourceJsLibCache(source)
                                 invalidateSourceScriptScopes(source.id)
                             },
                             sourceNavigationContext = activeSourceNavigationContext,
@@ -951,6 +981,23 @@ class RhinoSourceScriptRuntime(
      * This uses the same per-source mutex as evaluate(), so a source cannot
      * recreate or mutate its global scope while that scope is being cleared.
      */
+    private suspend fun loadRemoteSourceJsLib(source: BookSource, url: String): String {
+        val cacheKey = REMOTE_JS_LIB_CACHE_PREFIX + url
+        sourceFileCacheStore.get(source.id, cacheKey)?.let { return it }
+        val response = sourceGet(source, source.baseUrl, url, emptyMap())
+        if (response.statusCode !in 200..299 || !response.bodyPresent) {
+            throw IllegalStateException("Failed to download source jsLib: HTTP ${response.statusCode} for $url")
+        }
+        sourceFileCacheStore.put(source.id, cacheKey, response.body)
+        return response.body
+    }
+
+    private fun removeRemoteSourceJsLibCache(source: BookSource) {
+        source.jsLib?.let(::parseRemoteSourceJsLibUrls)?.forEach { url ->
+            sourceFileCacheStore.remove(source.id, REMOTE_JS_LIB_CACHE_PREFIX + url)
+        }
+    }
+
     /**
      * BaseSource.refreshJSLib invalidates only the in-memory source script scopes.
      * Persisted credentials, cookies, source variables, arbitrary key/value data

@@ -1,5 +1,12 @@
 # 第三类 Legado Runtime 总索引
 
+## 1164 — Restore remote SharedJsScope jsLib map loading and refresh cache eviction
+
+- Pinned SharedJsScope accepts a JSON map of library names to absolute URLs, downloads each URL in map order, caches script text, and evaluates each script into the shared scope. Badcat now distinguishes that JSON-map form from inline JS, fetches remote libraries through the source HTTP adapter, and persists them in the source-private script file cache.
+- refreshJSLib now removes each remote URL cache entry before invalidating in-memory source/jsLib scopes. Login credentials, cookies, variables, arbitrary source data and unrelated file-cache entries are preserved.
+- Added a deterministic runtime test for one-time remote fetch, cache reuse, explicit refresh eviction and re-download. Test source is not compiled or executed. refreshExplore remains an empty invalidation because no explore-kind cache exists in this host.
+
+
 ## 1163 — Restore JsExtensions navigation context and source refresh lifecycle
 
 - Added getSourceNavigationContext() with the active evaluation CoroutineContext and getBatchContext() returning null when no batch-content context exists.

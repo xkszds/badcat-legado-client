@@ -1,5 +1,10 @@
 # 项目完成情况与剩余工作清单
 
+## 1164 — Restore remote SharedJsScope jsLib map loading and refresh cache eviction (2026-12-15)
+
+Aligned the pinned SharedJsScope JSON-map path: remote jsLib URL values are fetched in map order, evaluated in the source shared scope and cached in a source-private file namespace. refreshJSLib removes only those remote jsLib cache entries plus in-memory source scopes, preserving login credentials/cookies/variables and unrelated file cache. Added fetch/cache/refresh/re-download regression source; not compiled or executed. refreshExplore remains an empty invalidation because no explore-kind cache exists in this host.
+
+
 ## 1163 — Restore JsExtensions navigation context and source refresh lifecycle (2026-12-15)
 
 Added getSourceNavigationContext() using the active evaluation CoroutineContext and getBatchContext() returning null without a batch context. Added refreshExplore()/refreshJSLib() with background-thread checks; refreshExplore is a no-op because this host has no explore-kind cache, while refreshJSLib invalidates only in-memory script scopes/shared globals and preserves credentials, cookies, variables, arbitrary source data and file cache. Direct and runtime regressions plus ABI inventory were added; none have been compiled or run. Remote jsLib cache invalidation and typed batch context remain open.
