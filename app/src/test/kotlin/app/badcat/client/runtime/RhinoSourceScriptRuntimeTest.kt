@@ -1649,7 +1649,11 @@ text + re.test('aa}}')"""
 
                     override suspend fun evaluateSourceHeaders(
                         source: BookSource,
-                    ): EngineResult<Map<String, String>> = evaluator.evaluateSourceHeaders(source)
+                    ): EngineResult<Map<String, String>> {
+                        assertEquals(connectThreadId, Thread.currentThread().id)
+                        assertTrue(org.htmlunit.corejs.javascript.Context.getCurrentContext() != null)
+                        return evaluator.evaluateSourceHeaders(source)
+                    }
 
                     override suspend fun evaluateWithResult(
                         script: String,
@@ -1684,6 +1688,7 @@ text + re.test('aa}}')"""
             id = "https://connect-analyze-url.example/source.json",
             name = "Connect AnalyzeUrl",
             baseUrl = "https://connect-analyze-url.example/",
+            header = "<js>({ 'X-Header': connectShared() + ':' + typeof connectMainOnly })</js>",
             jsLib = "function connectShared() { return 'shared'; }",
             mainJs = "function connectMainOnly() { return 'main'; }",
         )
@@ -1699,6 +1704,7 @@ text + re.test('aa}}')"""
         assertEquals("https://connect-analyze-url.example/search?from=shared&main=undefined", request.url)
         assertEquals("q=cat", request.body)
         assertEquals("option", request.headers["X-Option"])
+        assertEquals("shared:undefined", request.headers["X-Header"])
         assertTrue(connectThreadId != null)
         runtime.clearSourceState(source.id)
     }
