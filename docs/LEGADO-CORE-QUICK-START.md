@@ -22,11 +22,11 @@
 - 唯一开发分支：`main`。
 - main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取；不在长期清单里硬编码 SHA，避免清单提交后立刻过期。
 - 固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。不得静默升级。
-- 第三类最新登记：1169；登记范围 0601–1169。以 `03-LEGADO-RUNTIME-INDEX.md` 顶部记录为准。
+- 第三类最新登记：1172；登记范围 0601–1172。以 `03-LEGADO-RUNTIME-INDEX.md` 顶部记录为准。
 - Stage 1 Run #475（Actions ID `49231317445`，HEAD `6e76a035`）已完成，14 个步骤全部成功。此结果只证明 `6e76a035`，不覆盖 1144–1159 的新增代码。现有 workflow 还执行 Room KSP/schema export 与 Android Room instrumentation，超出用户定义的第一层范围；不得把它误当作“仅第一层”入口启动。
 - 1105–1113 的历史修复与审计仍以总清单及第三类索引为准；Run #456 是旧 HEAD 的历史失败报告，不代表当前 HEAD 测试结论。
 - 早期 Run #345 暴露的 `LegadoRuleExpressionDispatcher.kt` 重复 helper/分支边界编译问题已由 7aa3201、3fd67f2 修正；Stage 1 #475 在 `6e76a035` 基线完成全部步骤，包含当前 App 单测编译与执行。
-- 第一阶段正式验收已通过；第二阶段 1142 的修订由 Stage 1 #475 在基线 `6e76a035` 全绿验证。第三阶段当前登记至 1169；第三阶段新增代码与回归源码尚未获得修复后 CI 验证。
+- 第一阶段正式验收已通过；第二阶段 1142 的修订由 Stage 1 #475 在基线 `6e76a035` 全绿验证。第三阶段当前登记至 1172；第三阶段新增代码与回归源码尚未获得修复后 CI 验证。
 - 迁移边界：当前实际执行的旧数据迁移仅覆盖 `legado-book-sources.json`（AtomicFile）；Badcat 收藏/文件夹/阅读进度/书签/阅读历史仍未迁移。原版应用的 `/data/data/com.hhm.verticalsearch/` 与 `hhmss.db` 不属于本项目迁移输入，继续只读保护，不直接访问或改写。
 
 ## 六阶段开发顺序（不可跳序）
@@ -41,6 +41,7 @@
 这六个是**开发阶段**，不是测试的“两层”。测试第一层包含自写功能/契约测试、固定版本 Rhino 依赖校验、受限 Rhino 宿主测试和第三类单元测试；第一层整体完成后，才进入第二层八大类完整验收。第二层仍受单独授权约束。
 
 ## 当前实施状态
+- **第三阶段 1172（CacheManager 全局语义与归档临时目录生命周期）：** 对齐 CacheManager/ACache 的 app-global key 行为：cache.put/get/delete 与 cacheFile 共用全局持久键值命名空间，cache.putFile/getFile 使用全局 ACache 命名空间和 50 MB LRU；source clear 不再清除这些全局条目。修正 remote jsLib 缓存读取与写入 namespace/key 不一致。确认 FileSourceScriptLocalFileStore 初始化时按 cache root 清理并重建 ArchiveTemp，并新增生命周期回归。源码/测试已提交，尚未编译/运行。
 - **第三阶段 1171（libarchive ZIP/RAR/7z）：** 接入固定版本 `me.zhanghai.android.libarchive:library:1.1.6`；新增基于 libarchive 的归档读取/解压适配器，接入 `unzipFile/un7zFile/unrarFile/unArchiveFile`、RAR/7z entry bytes/text 双重载；解压输出 `ArchiveTemp/MD5(archive filename)`。增加归档 entry 路径边界校验，防止 zip-slip；新增 AnalyzeUrl type 响应透传，downloadFile 扩展名优先使用 type、否则使用 URL suffix；更新 ABI 和回归源码。尚未编译/运行。
 - **第三阶段 1170（externalCache 文件 API）：** 新增独立 app-private 本地文件存储，与 source-scoped 字符串缓存分离；downloadFile 使用 MD5(URL) 相对路径，readFile/readTxtFile/deleteFile 支持真实文件路径，新增 getTxtInFolder；移除 download/cache/ZIP entry 的 8 MiB 本地上限。生产 Runtime 接入 externalCacheDir（fallback cacheDir）。尚未编译/运行。
 - **第三阶段 1169（文件请求与文件 API 语义）：** downloadFile、cacheFile、网络 ZIP 读取改用 AnalyzeUrl connect 回调；readTxtFile/cacheFile 按原始字节进行 CharsetDetector 编码识别；deleteFile 返回 Boolean，ABI 与回归已更新。未编译/运行。8 MiB 限制、完整归档解压、RAR/7z 及上游相对路径文件 API 仍待补齐。
@@ -48,7 +49,7 @@
 - **第三阶段 1167（file/cache/ZIP helpers）：** 增加 readFile、cacheFile、charset-aware readTxtFile、ZIP entry byte/text extraction；downloadFile 保留原始 bytes。8 MiB 限制、完整解压和 RAR/7z 仍待补齐。未编译/运行。
 - **第三阶段 1166（chapter number helper）：** 增加 `java.toNumChapter()`，匹配上游中文章节数字和全角数字处理。回归源码已添加，未编译/运行。
 - **第三阶段 1165（SourceLock concurrency helpers）：** 增加 java.singleFlight/lock/tick，按上游实现超时边界、重入锁、single-flight epoch 与 LRU 计数器。回归源码已添加，未编译/运行。
-- **第三阶段 1164（remote SharedJsScope jsLib）：** 支持 JSON map 远端 jsLib 下载、共享作用域执行、源私有文件缓存；refreshJSLib 删除远端脚本缓存并重建内存作用域。回归源码已添加，未编译/运行。
+- **第三阶段 1164（remote SharedJsScope jsLib）：** 支持 JSON map 远端 jsLib 下载、共享作用域执行、全局 ACache 命名空间缓存；refreshJSLib 删除对应远端脚本缓存并重建内存作用域。回归源码已添加，未编译/运行。
 - **第三阶段 1163（JsExtensions context / refresh）：** 增加 getSourceNavigationContext、getBatchContext、refreshExplore、refreshJSLib；refreshJSLib 仅清理内存脚本作用域，不删除凭据/变量/文件缓存。refreshExplore 因无本地 explore cache 为空操作。远端 jsLib cache 失效仍待补齐。未编译/运行。
 - **第三阶段 1162（BaseSource header / Login UI v2 helpers）：** 增加 getHeaderMap、evalJS、evalLoginUiV2/evalLoginActionV2、getTag/getSource；putConcurrent 已接入共享 limiter。refreshExplore、refreshJSLib 和远端 jsLib cache 仍待补齐。未编译/运行。
 - **第三阶段 1161（BaseSource login-info / login lifecycle）：** 补齐 Android-ID AES 持久化、旧明文迁移、legacy loginUi 默认值、Login UI v2 空 map、递归保护、source.login()、get/put 与 sourceVariable_/v_ 命名空间；ABI 和回归源码已更新，尚未运行。evalLoginUiV2/evalLoginActionV2、refreshExplore/refreshJSLib/putConcurrent 仍待补齐。
@@ -240,6 +241,8 @@
 
 ## 唯一下一步
 
-完成 ArchiveTemp 的进程启动清理/生命周期，与上游 TEMP_PATH 的重建行为对齐；审查 SourceScriptFileCacheStore 的 50 MiB 单项/全局淘汰是否偏离 cacheFile 上游语义；复核归档读写实现的 native ABI、ZIP/RAR/7z 格式行为及路径安全，然后做完整 ABI/Runtime 回归与最终差异复核。不得把 source-scoped 字符串缓存改造成文件系统，也不得将共享 externalCache 文件清理绑定到 clearSourceState。
+ArchiveTemp 进程启动清理已由 FileSourceScriptLocalFileStore 初始化接入，并在 1172 增加一次性清理/重建回归源码。CacheManager/ACache 的全局 key 与 50 MB 内存/磁盘 LRU 语义已在源码层对齐：普通 cache 与 cacheFile 共用全局持久键值命名空间，cache.putFile/getFile 使用全局 ACache 命名空间，source clear 不删除全局条目；remote jsLib 读取/写入现使用同一 namespace 和 URL-MD5 key。仍需完整复核 TTL/异常边界与 50 MB 全局淘汰实现。
 
-1171 已接入 libarchive 1.1.6，但当前库源码构建配置显示 minSdk 21（app minSdk 28），Maven Central 发布为 AAR；本地项目已配置 Maven Central。具体 1.1.6 AAR 内的 native ABI 清单、打包结果仍未通过 Gradle/AAR 检查。路径解析按固定上游 externalCacheDir.parentFile 边界，允许同一 app-private cache parent 下兄弟目录访问。1170/1171 源码和回归仅已提交，尚未编译或运行；第三阶段未完成。完成全部差异并最终静态复核后，才使用用户已授权的那一次第一层验证。现有 Stage 1 workflow 还执行 Room KSP/schema export 与 Android Room instrumentation；不得擅自修改 workflow、提前触发 CI、构建 APK 或进入第二层八大类验收。PoC-3 nested java.ajax 继续保持独立门槛。
+复核 libarchive 1.1.6 的精确 AAR native ABI、ABI filters/packaging、ZIP/RAR/7z entry/目录/符号链接行为和错误传播；补齐归档 adapter 的 focused Runtime/ABI 回归并完成最终静态差异审查。不得把 source-scoped 字符串缓存改造成文件系统，也不得将共享 externalCache 文件清理绑定到 clearSourceState。
+
+当前 app minSdk 28；上游 libarchive 源码构建配置 minSdk 21，Maven Central AAR 仓库已配置，但精确 1.1.6 AAR native ABI 清单和本地打包结果仍未检查/构建。路径解析按固定上游 externalCacheDir.parentFile 边界，允许同一 app-private cache parent 下兄弟目录访问。1170–1172 源码和回归仅已提交，尚未编译或运行；第三阶段未完成。完成全部差异并最终静态复核后，才使用用户已授权的那一次第一层验证。现有 Stage 1 workflow 还执行 Room KSP/schema export 与 Android Room instrumentation；不得擅自修改 workflow、提前触发 CI、构建 APK 或进入第二层八大类验收。PoC-3 nested java.ajax 继续保持独立门槛。
