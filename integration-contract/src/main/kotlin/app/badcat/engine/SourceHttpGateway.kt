@@ -38,6 +38,17 @@ class SourceHttpGateway(
             )
         }
         val evaluator = if (embeddedScriptEvaluatorProvider != null) embeddedScriptEvaluatorProvider.invoke(source) else embeddedScriptEvaluator
+        // BaseSource.getHeaderMap() is evaluated for every AnalyzeUrl request. The upstream
+        // method rethrows cancellation but logs other script/JSON failures and continues with
+        // the default User-Agent, so non-cancellation evaluation failures fall back to empty.
+        val sourceHeaders = if (evaluator == null) null else when (val headerResult = evaluator.evaluateSourceHeaders(source)) {
+            is EngineResult.Success -> headerResult.value
+            is EngineResult.Failure -> {
+                if (headerResult.code == EngineErrorCode.CANCELLED) return headerResult
+                emptyMap()
+            }
+        }
+
         var expandedRuleUrl = ruleUrl
         if (LegadoUrlScriptRule.containsRule(expandedRuleUrl)) {
             val scriptEvaluator = evaluator ?: return EngineResult.Failure(
@@ -116,16 +127,6 @@ class SourceHttpGateway(
                         )
                     }
                 }
-            }
-        }
-        // BaseSource.getHeaderMap() is evaluated for every AnalyzeUrl request. The upstream
-        // method rethrows cancellation but logs other script/JSON failures and continues with
-        // the default User-Agent, so non-cancellation evaluation failures fall back to empty.
-        val sourceHeaders = if (evaluator == null) null else when (val headerResult = evaluator.evaluateSourceHeaders(source)) {
-            is EngineResult.Success -> headerResult.value
-            is EngineResult.Failure -> {
-                if (headerResult.code == EngineErrorCode.CANCELLED) return headerResult
-                emptyMap()
             }
         }
         // A matching Base64 type Data URI returns before getResponseAwait; all other
