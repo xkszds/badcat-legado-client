@@ -23,6 +23,7 @@ import com.github.liuyueyi.quick.transfer.constants.TransType
 import app.badcat.engine.LegadoSourceElement
 import app.badcat.engine.LegadoSourceElementList
 import app.badcat.engine.SourceHttpResponse
+import app.badcat.engine.LegadoConcurrentRateLimiter
 import org.htmlunit.corejs.javascript.Scriptable
 import org.htmlunit.corejs.javascript.ScriptableObject
 
@@ -61,7 +62,15 @@ class RhinoSafeSourceJavaExtensions(
     private val baseUrlWriter: (String?) -> Unit = {},
     private val fileStore: SourceScriptFileCacheStore = InMemorySourceScriptFileCacheStore,
     private val webViewUserAgent: String = DEFAULT_WEBVIEW_USER_AGENT,
+    private val sourceKey: String = sourceId,
+    private val concurrentRateUpdater: (sourceKey: String, concurrentRate: String) -> Unit =
+        { key, rate -> LegadoConcurrentRateLimiter.updateConcurrentRate(key, rate) },
 ) {
+    /** BaseSource-compatible source key alias. */
+    fun getKey(): String = sourceKey
+
+    /** BaseSource.putConcurrent() alias exposed through the java binding. */
+    fun putConcurrent(concurrentRate: String) = concurrentRateUpdater(sourceKey, concurrentRate)
 
     /** Evaluate a Legado selector against the current AnalyzeRule content. */
     fun getString(rule: String): String = ruleStringReader(rule)
