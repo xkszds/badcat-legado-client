@@ -237,7 +237,7 @@ class RhinoSourceLoginExtensions(
         activeSourceNavigationContext = context
     }
 
-    /** Legado source key is the imported book-source URL, represented by this client's source id. */
+    /** Legado source key is BookSource.bookSourceUrl; the app's local source id remains a separate storage namespace. */
     fun getKey(): String = activeSourceModel?.baseUrl ?: sourceKey
     fun getTag(): String = name
     fun getSource(): RhinoSourceLoginExtensions = this
@@ -285,7 +285,7 @@ class RhinoSourceLoginExtensions(
     fun getVariable(): String = sourceKeyValueStore.get(sourceId, "sourceVariable_${getKey()}").orEmpty()
 
     fun setVariable(variable: String?) {
-        val key = "sourceVariable_${sourceKey}"
+        val key = "sourceVariable_${getKey()}"
         if (variable == null) sourceKeyValueStore.remove(sourceId, key)
         else sourceKeyValueStore.put(sourceId, key, variable)
     }
@@ -296,7 +296,7 @@ class RhinoSourceLoginExtensions(
         sourceKeyValueStore.put(sourceId, "v_${getKey()}_${key}", value)
         return value
     }
-    fun get(key: String): String = sourceKeyValueStore.get(sourceId, "v_${sourceKey}_${key}").orEmpty()
+    fun get(key: String): String = sourceKeyValueStore.get(sourceId, "v_${getKey()}_${key}").orEmpty()
 
     fun getLoginJs(): String? =
         loginUrl?.trim()?.takeIf { it.isNotBlank() }?.let { extractInlineJs(it) ?: it }
