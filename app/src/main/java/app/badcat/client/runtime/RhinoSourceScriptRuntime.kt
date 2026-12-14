@@ -192,6 +192,7 @@ class RhinoSourceScriptRuntime(
     private val remoteJsLibFileCacheStore: SourceScriptFileCacheStore = sourceFileCacheStore,
     private val isMainThreadProvider: () -> Boolean = { Thread.currentThread().name == "main" },
     private val androidIdProvider: () -> String = { "null" },
+    private val sourceHostCapabilities: RhinoSourceHostCapabilities = UnavailableRhinoSourceHostCapabilities,
 ) : SourceScriptRuntime {
     private val javaExtensions = ConcurrentHashMap<String, RhinoSafeSourceJavaExtensions>()
     private val sourceExtensions = ConcurrentHashMap<String, RhinoSourceLoginExtensions>()
@@ -853,6 +854,8 @@ class RhinoSourceScriptRuntime(
                         concurrentRateUpdater = sourceConcurrentRateUpdater,
                         sourceContextProvider = { sourceExtensions[source.id] },
                         androidIdProvider = androidIdProvider,
+                        hostCapabilities = sourceHostCapabilities,
+                        isMainThreadProvider = isMainThreadProvider,
                     )
                     connectJavaBridge = javaBridge
                     javaExtensions[source.id] = javaBridge
