@@ -1,5 +1,13 @@
 # 第三类 Legado Runtime 总索引
 
+## 1171 — Add libarchive-backed ZIP/RAR/7z helpers and AnalyzeUrl type suffix parity
+
+- Added the pinned `me.zhanghai.android.libarchive:library:1.1.6` AAR dependency. The published artifact is an Android AAR; the library source build uses Android CMake/native JNI and currently declares minSdk 21, below this app's minSdk 28. Maven Central is already configured. Exact 1.1.6 AAR native ABI contents and packaged APK contents have not been inspected/built.
+- Added `SourceScriptArchiveSupport` using libarchive read callbacks for all formats/filters. Rhino now exposes `unzipFile/un7zFile/unrarFile/unArchiveFile`, RAR/7z entry byte reads, and default-detected/explicit-charset text overloads. Extraction returns `ArchiveTemp/<MD5(archive filename)>`; canonical child-path resolution rejects traversal outside that extraction directory.
+- `SourceHttpResponse` now carries the original `AnalyzeUrl.type` request option through OkHttp transport. `downloadFile` prefers that value and otherwise uses the URL suffix, matching the pinned upstream decision order.
+- Added transport/runtime/path-confinement regressions and updated frozen Java-helper ABI. Source/tests only; no Gradle compile/test/CI/APK run.
+- Remaining: process-start ArchiveTemp cleanup/recreation parity, exact 1.1.6 native ABI packaging verification, 50 MiB source cache single-item/global eviction parity, and full runtime verification.
+
 ## 1170 — Restore externalCache-relative file helpers
 
 - Added a dedicated app-private `SourceScriptLocalFileStore`, separate from the source-scoped string cache; production reading runtime uses `externalCacheDir` with `cacheDir` fallback.
