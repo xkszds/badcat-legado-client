@@ -43,17 +43,21 @@ class RhinoSourceCacheExtensionsTest {
 
         val negativeKey = "negative-$suffix"
         val negativeFileKey = "negative-file-$suffix"
+        val expiringFileKey = "expiring-file-$suffix"
         first.put(key, "temporary", 2)
         first.put(negativeKey, "already-expired", -1)
         first.putFile(negativeFileKey, "already-expired-file", -1)
+        first.putFile(expiringFileKey, "temporary-file", 2)
         first.putMemory(memoryKey, "memory-value")
         assertEquals("temporary", second.get(key))
+        assertEquals("temporary-file", second.getFile(expiringFileKey))
         assertEquals("memory-value", second.getFromMemory(memoryKey))
         assertNull(second.get(negativeKey))
         assertNull(second.getFile(negativeFileKey))
 
         now += 2_000L
         assertNull(second.get(key))
+        assertNull(second.getFile(expiringFileKey))
         second.clear()
         assertEquals("memory-value", first.getFromMemory(memoryKey))
 
