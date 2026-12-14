@@ -12,8 +12,8 @@ class RhinoSourceCacheExtensionsTest {
         val suffix = System.nanoTime().toString()
         val key = "global-$suffix"
         val fileKey = "global-file-$suffix"
-        val first = RhinoSourceCacheExtensions("source-one-$suffix", keyStore, fileStore)
-        val second = RhinoSourceCacheExtensions("source-two-$suffix", keyStore, fileStore)
+        val first = RhinoSourceCacheExtensions(keyStore, fileStore)
+        val second = RhinoSourceCacheExtensions(keyStore, fileStore)
 
         first.put(key, "shared-value")
         first.putFile(fileKey, "shared-file-value")
@@ -34,8 +34,8 @@ class RhinoSourceCacheExtensionsTest {
         val key = "expires-$suffix"
         val memoryKey = "memory-$suffix"
         var now = 10_000L
-        val first = RhinoSourceCacheExtensions("source-one-$suffix", keyStore, nowMillis = { now })
-        val second = RhinoSourceCacheExtensions("source-two-$suffix", keyStore, nowMillis = { now })
+        val first = RhinoSourceCacheExtensions(keyStore, nowMillis = { now })
+        val second = RhinoSourceCacheExtensions(keyStore, nowMillis = { now })
 
         first.put(key, "temporary", 2)
         first.putMemory(memoryKey, "memory-value")
