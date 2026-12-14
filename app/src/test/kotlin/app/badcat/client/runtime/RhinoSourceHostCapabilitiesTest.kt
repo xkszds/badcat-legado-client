@@ -82,6 +82,24 @@ class RhinoSourceHostCapabilitiesTest {
     }
 
     @Test
+    fun ajaxCallTimeoutOverloadDelegatesToAnalyzeUrlHost() {
+        val capabilities = object : RhinoSourceHostCapabilities {
+            override fun ajax(url: Any?, callTimeout: Long?): String {
+                assertEquals("https://ajax.test/", url)
+                assertEquals(987L, callTimeout)
+                return "response"
+            }
+        }
+        val bridge = RhinoSafeSourceJavaExtensions(
+            sourceId = "ajax-timeout-capability-test",
+            store = InMemorySourceScriptKeyValueStore,
+            hostCapabilities = capabilities,
+        )
+
+        assertEquals("response", bridge.ajax("https://ajax.test/", 987L))
+    }
+
+    @Test
     fun webViewAndVerificationMethodsKeepBackgroundThreadGuards() {
         val bridge = RhinoSafeSourceJavaExtensions(
             sourceId = "main-thread-capability-test",
