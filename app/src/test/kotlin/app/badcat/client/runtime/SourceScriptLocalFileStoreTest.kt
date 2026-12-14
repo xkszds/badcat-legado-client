@@ -2,10 +2,51 @@ package app.badcat.client.runtime
 
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertThrows
 import org.junit.Test
 
 class SourceScriptLocalFileStoreTest {
+    @Test
+    fun archiveAndInputCleanupPreservePrimaryAndSuppressedFailures() {
+        val primary = IllegalArgumentException("archive operation")
+        val archiveClose = IllegalStateException("archive free")
+        val inputClose = java.io.IOException("input close")
+        val closeOrder = mutableListOf<String>()
+        val input = object : java.io.ByteArrayInputStream(byteArrayOf(1)) {
+            override fun close() {
+                closeOrder += "input"
+                throw inputClose
+            }
+        }
+        val archive = AutoCloseable {
+            closeOrder += "archive"
+            throw archiveClose
+        }
+
+        val thrown = assertThrows(IllegalArgumentException::class.java) {
+            withArchiveInput(input, { archive }) { _, _ -> throw primary }
+        }
+
+        assertSame(primary, thrown)
+        assertEquals(listOf("archive", "input"), closeOrder)
+        assertEquals(listOf(archiveClose, inputClose), thrown.suppressed.toList())
+    }
+
+    @Test
+    fun existingArchiveEntryPermissionsRemainUnchanged() {
+        val root = java.nio.file.Files.createTempDirectory("badcat-archive-existing-permissions").toFile()
+        try {
+            val existing = java.io.File(root, "existing-entry.txt")
+            existing.writeText("existing")
+            val original = java.nio.file.Files.getPosixFilePermissions(existing.toPath())
+            assertFalse(createArchiveEntryFile(existing))
+            assertEquals(original, java.nio.file.Files.getPosixFilePermissions(existing.toPath()))
+        } finally {
+            root.deleteRecursively()
+        }
+    }
     @Test
     fun archiveEntryWriteDoesNotTruncateExistingFileLikeParcelFileDescriptorWriteOnly() {
         val root = java.nio.file.Files.createTempDirectory("badcat-archive-no-truncate").toFile()
