@@ -407,8 +407,7 @@ class RhinoSafeSourceJavaExtensions(
     fun unArchiveFile(zipPath: String): String = archiveSupport.extract(zipPath)
 
     private fun readArchiveBytes(url: String): ByteArray {
-        if (!isAbsoluteHttpUrl(url)) return hexDecodeToByteArray(url)
-            ?: throw IllegalArgumentException("Invalid archive hex content")
+        if (!isAbsoluteHttpUrl(url)) return hexDecodeToByteArray(url)!!
         val response = httpConnectRequest(url)
         return response.bodyBytes ?: response.body.toByteArray(Charsets.UTF_8)
     }
@@ -769,13 +768,8 @@ class RhinoSafeSourceJavaExtensions(
     fun bytesToStr(value: ByteArray): String = utf8Decode(value)
 
     fun hexDecodeToString(value: String): String {
-        require(value.length <= MAX_AES_INPUT_BYTES * 2 && value.length % 2 == 0) {
-            "Hex input must contain an even number of bounded characters"
-        }
-        val bytes = ByteArray(value.length / 2) { index ->
-            value.substring(index * 2, index * 2 + 2).toInt(16).toByte()
-        }
-        return utf8Decode(bytes)
+        if (value.isEmpty()) return value
+        return String(hexDecodeToByteArray(value)!!, Charsets.UTF_8)
     }
 
     fun strToBytes(value: String): ByteArray = utf8Encode(value)
