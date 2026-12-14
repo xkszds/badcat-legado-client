@@ -7,6 +7,7 @@ import me.zhanghai.android.libarchive.ArchiveEntry
 import me.zhanghai.android.libarchive.ArchiveException
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
+import java.io.FileNotFoundException
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
@@ -38,7 +39,7 @@ class SourceScriptArchiveSupport(
         val outputDir = "ArchiveTemp/${md5Encode16(archiveName)}"
         fileStore.createDirectory(outputDir)
         val input = fileStore.openInputStream(archivePath)
-            ?: throw IllegalArgumentException("Archive file not found: $archivePath")
+            ?: throw FileNotFoundException(archivePath)
         forEachEntry(input) { entryName, isDirectory, writeEntry ->
             val target = fileStore.resolveChildPath(outputDir, entryName)
             if (isDirectory) {
