@@ -47,24 +47,25 @@ class RhinoSourceCacheExtensions(
 
     /** ACache-compatible global file cache; the store enforces its shared 50 MB LRU budget. */
     fun putFile(key: String, value: String, saveTime: Number): String {
-        val expiresAt = cacheExpiry(nowMillis(), saveTime.toLong())
-        fileStore.put(
-            LEGADO_GLOBAL_FILE_CACHE_NAMESPACE,
-            key,
-            "$expiresAt\n$value",
-        )
+        val seconds = saveTime.toLong()
+        val raw = if (seconds == 0L) {
+            value
+        } else {
+            createACacheDateInfo(nowMillis(), seconds) + value
+        }
+        fileStore.put(LEGADO_GLOBAL_FILE_CACHE_NAMESPACE, key, raw)
         return value
     }
 
     fun getFile(key: String): String? {
         val raw = fileStore.get(LEGADO_GLOBAL_FILE_CACHE_NAMESPACE, key) ?: return null
-        val separator = raw.indexOf('\n')
-        if (separator < 0) {
-            fileStore.remove(LEGADO_GLOBAL_FILE_CACHE_NAMESPACE, key)
-            return null
-        }
-        val expiresAt = raw.substring(0, separator).toLongOrNull()
-        if (expiresAt == null || (expiresAt != 0L && nowMillis() >= expiresAt)) {
+        if (!hasACacheDateInfo(raw)) return raw
+        val separator = raw.indexOf(' ')
+        val savedAt = raw.substring(0, 13).toLongOrNull()
+        val saveTime = raw.substring(14, separator).toLongOrNull()
+        if (savedAt != null && saveTime != null &&
+            nowMillis() > savedAt + saveTime * 1_000L
+        ) {
             fileStore.remove(LEGADO_GLOBAL_FILE_CACHE_NAMESPACE, key)
             return null
         }
@@ -117,6 +118,14 @@ internal fun putLegadoGlobalCacheValue(
 internal fun deleteLegadoGlobalCacheValue(store: SourceScriptKeyValueStore, key: String) {
     store.remove(LEGADO_GLOBAL_CACHE_NAMESPACE, key)
     LegadoCacheMemoryStore.remove(key)
+}
+
+private fun hasACacheDateInfo(value: String): Boolean =
+    value.length > 15 && value[13] == '-' && value.indexOf(' ') > 14
+
+private fun createACacheDateInfo(now: Long, saveTimeSeconds: Long): String {
+    val timestamp = now.toString().padStart(13, '0')
+    return "$timestamp-$saveTimeSeconds "
 }
 
 private fun cacheExpiry(now: Long, saveTimeSeconds: Long): Long =
