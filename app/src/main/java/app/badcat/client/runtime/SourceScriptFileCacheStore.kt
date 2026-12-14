@@ -32,7 +32,7 @@ object InMemorySourceScriptFileCacheStore : SourceScriptFileCacheStore {
 }
 
 /**
- * App-private, atomic file cache with a global 50 MiB budget. File names are
+ * App-private, atomic file cache with the pinned ACache 50,000,000-byte global budget. File names are
  * SHA-256 digests, so untrusted source IDs and cache keys never become paths.
  */
 class FileSourceScriptCacheStore(context: Context) : SourceScriptFileCacheStore {
@@ -41,7 +41,7 @@ class FileSourceScriptCacheStore(context: Context) : SourceScriptFileCacheStore 
     @Synchronized
     override fun get(sourceId: String, key: String): String? {
         val target = AtomicFile(cacheFile(sourceId, key))
-        if (!target.baseFile.isFile || target.baseFile.length() > MAX_CACHE_BYTES) return null
+        if (!target.baseFile.isFile) return null
         return runCatching {
             target.openRead().bufferedReader(Charsets.UTF_8).use { it.readText() }
         }.getOrNull()
@@ -50,7 +50,6 @@ class FileSourceScriptCacheStore(context: Context) : SourceScriptFileCacheStore 
     @Synchronized
     override fun put(sourceId: String, key: String, value: String) {
         val encoded = value.toByteArray(Charsets.UTF_8)
-        require(encoded.size <= MAX_CACHE_BYTES) { "cache file value exceeds the 50 MiB limit" }
         val target = AtomicFile(cacheFile(sourceId, key))
         val output = target.startWrite()
         try {
@@ -95,6 +94,6 @@ class FileSourceScriptCacheStore(context: Context) : SourceScriptFileCacheStore 
 
     private companion object {
         const val CACHE_DIRECTORY = "legado_source_file_cache"
-        const val MAX_CACHE_BYTES = 50L * 1024L * 1024L
+        const val MAX_CACHE_BYTES = 50L * 1000L * 1000L
     }
 }
