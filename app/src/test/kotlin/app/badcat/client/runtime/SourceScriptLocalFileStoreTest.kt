@@ -2,7 +2,6 @@ package app.badcat.client.runtime
 
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertThrows
 import org.junit.Test
@@ -41,7 +40,10 @@ class SourceScriptLocalFileStoreTest {
             val existing = java.io.File(root, "existing-entry.txt")
             existing.writeText("existing")
             val original = java.nio.file.Files.getPosixFilePermissions(existing.toPath())
-            assertFalse(createArchiveEntryFile(existing))
+            assertEquals(
+                existing.canonicalFile,
+                prepareArchiveEntryFile(root, "existing-entry.txt", isDirectory = false),
+            )
             assertEquals(original, java.nio.file.Files.getPosixFilePermissions(existing.toPath()))
         } finally {
             root.deleteRecursively()
