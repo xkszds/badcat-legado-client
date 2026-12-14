@@ -1,5 +1,9 @@
 # 项目完成情况与剩余工作清单
 
+## 1194 — Share ACache directory locks across runtime instances (2026-12-15)
+
+Compared pinned ACacheManager's process-global-per-directory singleton. FileSourceScriptCacheStore instances now share a synchronization lock keyed by canonical cache directory; the default ACache and dedicated shareJs directories receive distinct locks. Added a lock-identity regression. No Gradle compile/test/CI/APK run.
+
 ## 1193 — Add native RAR/7z and archive cleanup instrumentation fixtures (2026-12-15)
 
 Added Android instrumentation fixtures adapted from libarchive's BSD-2-Clause test suite for RAR5 stored entries, 7z copy entries and encrypted 7z entries. The tests assert decoded content, the pinned empty encrypted-entry result, and suppressed close-error behavior when archive reading fails. Kept them under app/src/androidTest because the AAR uses Android JNI and cannot run in JVM unit tests. Not executed; no Gradle compile/test/CI/APK run.
