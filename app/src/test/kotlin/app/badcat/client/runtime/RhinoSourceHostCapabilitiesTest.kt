@@ -1,5 +1,6 @@
 package app.badcat.client.runtime
 
+import app.badcat.engine.SourceHttpResponse
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Test
@@ -34,6 +35,50 @@ class RhinoSourceHostCapabilitiesTest {
         assertEquals("null: hello", logged)
         assertThrows(UnsupportedOperationException::class.java) { bridge.refreshContent() }
         assertThrows(IllegalStateException::class.java) { bridge.cacheContent(null, "chapter") }
+    }
+
+    @Test
+    fun analyzeUrlOverloadsForwardSkipRateLimitAndCallTimeoutToHost() {
+        val capabilities = object : RhinoSourceHostCapabilities {
+            override fun ajaxAll(
+                urls: Array<String>,
+                skipRateLimit: Boolean,
+            ): Array<RhinoSourceHttpResponse> {
+                assertEquals(true, skipRateLimit)
+                return urls.map { RhinoSourceHttpResponse(SourceHttpResponse(200, it, body = "all")) }
+                    .toTypedArray()
+            }
+
+            override fun ajaxTestAll(
+                urls: Array<String>,
+                timeout: Int,
+                skipRateLimit: Boolean,
+            ): Array<RhinoSourceHttpResponse> {
+                assertEquals(321, timeout)
+                assertEquals(true, skipRateLimit)
+                return urls.map { RhinoSourceHttpResponse(SourceHttpResponse(200, it, body = "test")) }
+                    .toTypedArray()
+            }
+
+            override fun connect(
+                url: String,
+                header: String?,
+                callTimeout: Long?,
+            ): RhinoSourceHttpResponse {
+                assertEquals("{\"X-Test\":\"1\"}", header)
+                assertEquals(654L, callTimeout)
+                return RhinoSourceHttpResponse(SourceHttpResponse(200, url, body = "connect"))
+            }
+        }
+        val bridge = RhinoSafeSourceJavaExtensions(
+            sourceId = "analyze-url-capability-test",
+            store = InMemorySourceScriptKeyValueStore,
+            hostCapabilities = capabilities,
+        )
+
+        assertEquals(2, bridge.ajaxAll(arrayOf("https://a.test", "https://b.test"), true).size)
+        assertEquals(1, bridge.ajaxTestAll(arrayOf("https://a.test"), 321, true).size)
+        bridge.connect("https://connect.test", "{\"X-Test\":\"1\"}", 654L)
     }
 
     @Test
