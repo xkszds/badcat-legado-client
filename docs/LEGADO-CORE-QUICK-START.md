@@ -40,7 +40,7 @@
 
 ## 当前实施状态
 - **第三阶段 1144/1149（BaseSource 登录头）：** `source.putLoginHeader()` 现按上游返回 Unit、保留原始 JSON 字符串；解析成功时按 `Cookie` 优先于 `cookie` 调用来源 CookieStore 替换，解析失败仍保存原始值。`source.removeLoginHeader()` 删除登录头后清除来源 Cookie。目录页、Login UI v2 和阅读 Runtime 均已接线；回归源码尚未编译/运行。
-- **第三阶段 1145（BaseSource 动态 header JS）：** 普通 `SourceHttpGateway` 请求已接入动态 header 求值，但当前执行顺序仍需调整为先于 URL 模板/URL-option JS；直接 `java.get/head/post` 与 `connect(url)` 的请求来源也需拆分，避免错误套用 BaseSource headers。回归源码未编译/运行。`java.ajax` 仍 fail-closed，不能宣称完整 BaseSource ABI。
+- **第三阶段 1145（BaseSource 动态 header JS）：** 已将普通 `SourceHttpGateway` 的动态 header 求值前移到 URL 模板和 URL-option JS 之前，并增加执行顺序回归源码；尚未编译/运行。直接 `java.get/head/post` 与 `connect(url)` 仍共用回调，需继续拆分请求来源，`java.ajax` 继续 fail-closed。
 - **第三阶段 1146（登录 UI Runtime CookieStore 接线）：** 修正目录页和 Login UI v2 Activity 创建的 Rhino runtime 未注入 CookieStore 回调的问题；三处生产 Runtime 入口现都接入来源 CookieJar 的读取、删除、设置和替换。未接入 CookieStore 的 Runtime 默认删除操作改为明确失败，不再静默漏删。新增缺失删除宿主时 fail-closed 回归；尚未编译/运行。
 - **第三阶段 1147（已纠正 BaseSource header JS 默认绑定）：** 固定上游 `BaseSource.getHeaderMap()` 调用普通 `evalJS(js)`，不经过登录 UI 专用 `configureScriptBindings()`；动态 header 仅绑定 `baseUrl=source.getKey()`，`result/book/chapter` 均不注入。已修正 Rhino 入口与回归断言；未编译/运行。
 - **第三阶段 1150（BaseSource 登录头读取语义）：** `getLoginHeader()` 保留 null/原始字符串；`getLoginHeaderMap()` 缺失或解析失败返回 null，按上游 StringJsonDeserializer 转换 primitive、null、object/array 值。请求注入时将 null header 值转为字面 `null`，匹配 AnalyzeUrl 的 `toString()`；JVM ABI 改为 Map。回归源码未编译/运行。
