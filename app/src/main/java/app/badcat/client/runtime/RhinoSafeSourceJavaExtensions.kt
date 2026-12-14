@@ -132,8 +132,144 @@ class RhinoSafeSourceJavaExtensions(
         { key, rate -> LegadoConcurrentRateLimiter.updateConcurrentRate(key, rate) },
     private val sourceContextProvider: () -> RhinoSourceLoginExtensions? = { null },
     private val androidIdProvider: () -> String = { "null" },
+    private val hostCapabilities: RhinoSourceHostCapabilities = UnavailableRhinoSourceHostCapabilities,
+    private val isMainThreadProvider: () -> Boolean = { false },
 ) {
     private val archiveSupport by lazy { SourceScriptArchiveSupport(localFileStore) }
+
+    fun cacheContent(chapter: Any?, content: String): Boolean {
+        sourceContextProvider()?.getBatchContext()
+            ?: throw IllegalStateException("java.cacheContent can only be called from batch content rules")
+        return hostCapabilities.cacheContent(chapter, content)
+    }
+
+    fun refreshBookInfo() = hostCapabilities.refreshBookInfo()
+    fun refreshBookToc() = hostCapabilities.refreshBookToc()
+    fun refreshContent() = hostCapabilities.refreshContent()
+
+    fun webView(html: String?, url: String?, js: String?): String? =
+        webView(html, url, js, false)
+
+    fun webView(html: String?, url: String?, js: String?, cacheFirst: Boolean): String? {
+        check(!isMainThreadProvider()) { "webView must be called on a background thread" }
+        return hostCapabilities.webView(html, url, js, cacheFirst)
+    }
+
+    fun webViewGetSource(html: String?, url: String?, js: String?, sourceRegex: String): String? =
+        webViewGetSource(html, url, js, sourceRegex, false, 0)
+
+    fun webViewGetSource(
+        html: String?,
+        url: String?,
+        js: String?,
+        sourceRegex: String,
+        cacheFirst: Boolean,
+    ): String? = webViewGetSource(html, url, js, sourceRegex, cacheFirst, 0)
+
+    fun webViewGetSource(
+        html: String?,
+        url: String?,
+        js: String?,
+        sourceRegex: String,
+        cacheFirst: Boolean,
+        delayTime: Long,
+    ): String? {
+        check(!isMainThreadProvider()) { "webViewGetSource must be called on a background thread" }
+        return hostCapabilities.webViewGetSource(html, url, js, sourceRegex, cacheFirst, delayTime)
+    }
+
+    fun webViewGetOverrideUrl(html: String?, url: String?, js: String?, overrideUrlRegex: String): String? =
+        webViewGetOverrideUrl(html, url, js, overrideUrlRegex, false, 0)
+
+    fun webViewGetOverrideUrl(
+        html: String?,
+        url: String?,
+        js: String?,
+        overrideUrlRegex: String,
+        cacheFirst: Boolean,
+    ): String? = webViewGetOverrideUrl(html, url, js, overrideUrlRegex, cacheFirst, 0)
+
+    fun webViewGetOverrideUrl(
+        html: String?,
+        url: String?,
+        js: String?,
+        overrideUrlRegex: String,
+        cacheFirst: Boolean,
+        delayTime: Long,
+    ): String? {
+        check(!isMainThreadProvider()) { "webViewGetOverrideUrl must be called on a background thread" }
+        return hostCapabilities.webViewGetOverrideUrl(
+            html, url, js, overrideUrlRegex, cacheFirst, delayTime,
+        )
+    }
+
+    fun openVideoPlayer(url: String, title: String) =
+        hostCapabilities.openVideoPlayer(url, title)
+
+    fun openVideoPlayer(url: String, title: String, isFloat: Boolean) =
+        hostCapabilities.openVideoPlayer(url, title, isFloat)
+
+    fun startBrowser(url: String, title: String) = startBrowser(url, title, null)
+
+    fun startBrowser(url: String, title: String, html: String?) =
+        hostCapabilities.startBrowser(url, title, html)
+
+    fun startBrowserAwait(url: String, title: String): RhinoSourceHttpResponse =
+        startBrowserAwait(url, title, true, null)
+
+    fun startBrowserAwait(
+        url: String,
+        title: String,
+        refetchAfterSuccess: Boolean,
+    ): RhinoSourceHttpResponse = startBrowserAwait(url, title, refetchAfterSuccess, null)
+
+    fun startBrowserAwait(
+        url: String,
+        title: String,
+        refetchAfterSuccess: Boolean,
+        html: String?,
+    ): RhinoSourceHttpResponse {
+        check(!isMainThreadProvider()) { "startBrowserAwait must be called on a background thread" }
+        return hostCapabilities.startBrowserAwait(url, title, refetchAfterSuccess, html)
+    }
+
+    fun getVerificationCode(imageUrl: String): String {
+        check(!isMainThreadProvider()) { "getVerificationCode must be called on a background thread" }
+        return hostCapabilities.getVerificationCode(imageUrl)
+    }
+
+    fun queryBase64TTF(data: String?): Any? = hostCapabilities.queryBase64TTF(data)
+    fun queryTTF(data: Any?): Any? = queryTTF(data, true)
+    fun queryTTF(data: Any?, useCache: Boolean): Any? = hostCapabilities.queryTTF(data, useCache)
+
+    fun replaceFont(text: String, errorQueryTTF: Any?, correctQueryTTF: Any?): String =
+        replaceFont(text, errorQueryTTF, correctQueryTTF, false)
+
+    fun replaceFont(
+        text: String,
+        errorQueryTTF: Any?,
+        correctQueryTTF: Any?,
+        filter: Boolean,
+    ): String = hostCapabilities.replaceFont(text, errorQueryTTF, correctQueryTTF, filter)
+
+    fun toast(message: Any?) = hostCapabilities.toast(message)
+    fun longToast(message: Any?) = hostCapabilities.longToast(message)
+    fun openUrl(url: String) = hostCapabilities.openUrl(url, null)
+    fun openUrl(url: String, mimeType: String?) = hostCapabilities.openUrl(url, mimeType)
+
+    fun showBrowser(url: String) = showBrowser(url, null, null, null)
+    fun showBrowser(url: String, html: String?) = showBrowser(url, html, null, null)
+    fun showBrowser(url: String, html: String?, preloadJs: String?) =
+        showBrowser(url, html, preloadJs, null)
+
+    fun showBrowser(url: String, html: String?, preloadJs: String?, config: String?) =
+        hostCapabilities.showBrowser(url, html, preloadJs, config)
+
+    fun getReadBookConfig(): String = hostCapabilities.getReadBookConfig()
+    fun getReadBookConfigMap(): Map<String, Any> = hostCapabilities.getReadBookConfigMap()
+    fun getThemeMode(): String = hostCapabilities.getThemeMode()
+    fun getThemeConfig(): String = hostCapabilities.getThemeConfig()
+    fun getThemeConfigMap(): Map<String, Any?> = hostCapabilities.getThemeConfigMap()
 
     /** BaseSource-compatible source context aliases from the active source bridge. */
     private fun effectiveSourceKey(): String = sourceContextProvider()?.getKey() ?: sourceKey
