@@ -18,7 +18,7 @@ Added java.getSource/getTag/getSourceNavigationContext/getBatchContext aliases b
 
 ## 1185 — Match ACache disk identity, failure and CacheManager synchronization semantics (2026-12-15)
 
-Compared pinned ACache/CacheManager. Disk filenames now use String.hashCode, remove touches the entry before deletion, get updates last-used time before the existence check, put storage errors are swallowed like ACache, and get only suppresses IOException. CacheManager string get/put/delete operations now share one process-global monitor; ACache date parsing strips leading zeros from the saved timestamp, not the TTL field. Added hash-collision and leading-zero/zero-TTL regressions. No Gradle compile/test/CI/APK run.
+Compared pinned ACache/CacheManager. Disk filenames now use String.hashCode, remove touches the entry before deletion, get updates last-used time before the existence check, put storage errors are swallowed like ACache, and get only suppresses IOException. CacheManager get/put/delete operations (including ByteArray put) now share one process-global monitor; string ACache put failures are swallowed, binary put failures propagate, getAsString suppresses IOException, and getAsBinary suppresses Exception. ACache date parsing strips leading zeros from the saved timestamp, not the TTL field. Added hash-collision and leading-zero/zero-TTL regressions. No Gradle compile/test/CI/APK run.
 
 ## 1184 — Match pinned Hutool HexUtil decoding for archive inputs (2026-12-15)
 
