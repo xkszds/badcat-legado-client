@@ -2,6 +2,10 @@
 
 更新时间：2026-12-14（UTC+8）
 
+## 1152 — Restore AnalyzeUrl StrResponse response metadata methods (2026-12-15)
+
+Pinned `StrResponse` exposes `callTime()` and `isSuccessful()`. The local `RhinoSourceHttpResponse` omitted both despite retaining `SourceHttpResponse.callTime` and status code. Added both methods: call time is passed through; success is status 200–299, matching OkHttp. Added a focused 204/503 regression and updated the frozen ABI manifest. Not compiled or run; no CI triggered. This is a narrow partial response-ABI repair only: upstream `raw(): Response` and `errorBody(): ResponseBody?` remain unmatched and are not represented as complete.
+
 ## 快速状态摘要（每次先读本节；历史记录按需打开）
 
 - 第二阶段静态差异修订登记至 1142；Stage 1 #475（HEAD `6e76a035`）已将该基线第一层验证跑绿。此处不等同于第二层八大类完整验收。
