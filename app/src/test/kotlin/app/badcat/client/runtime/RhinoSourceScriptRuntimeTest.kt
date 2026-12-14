@@ -533,6 +533,62 @@ text + re.test('aa}}')"""
     }
 
     @Test
+    fun mainJsRunsForEachFreshJsSourceInvocationAndAnalyzeUrlSkipsIt() = runBlocking {
+        val source = BookSource(
+            id = "main-js-lifecycle",
+            name = "Main JS lifecycle",
+            baseUrl = "https://main-js.example/",
+            mainJs = "var count = (typeof count === 'undefined' ? 0 : count) + 1; function getCount(){ return count; }",
+        )
+        val runtime = RhinoSourceScriptRuntime()
+        val first = runtime.evaluate(source, "getCount()")
+        val second = runtime.evaluate(source, "getCount()")
+        val analyzeUrl = runtime.evaluateAnalyzeUrl(
+            source,
+            "typeof getCount",
+            key = null,
+            page = null,
+            result = null,
+            baseUrl = source.baseUrl,
+        )
+
+        assertEquals("1", (first as EngineResult.Success).value)
+        assertEquals("1", (second as EngineResult.Success).value)
+        assertEquals("undefined", (analyzeUrl as EngineResult.Success).value)
+        runtime.clearSourceState(source.id)
+    }
+
+    @Test
+    fun sharedJsLibGlobalStateIsNamespacedBySourceClassAndBaseUrl() = runBlocking {
+        val jsLib = "var sharedLibraryReady = true;"
+        val source = BookSource(
+            id = "shared-state-a",
+            name = "Shared state A",
+            baseUrl = "https://shared-state-a.example/",
+            jsLib = jsLib,
+            mainJs = "globalThis.counter = (globalThis.counter || 0) + 1; function getCount(){ return globalThis.counter; }",
+        )
+        val otherSource = BookSource(
+            id = "shared-state-b",
+            name = "Shared state B",
+            baseUrl = "https://shared-state-b.example/",
+            jsLib = jsLib,
+            mainJs = source.mainJs,
+        )
+        val runtime = RhinoSourceScriptRuntime()
+
+        val first = runtime.evaluate(source, "getCount()")
+        val second = runtime.evaluate(source, "getCount()")
+        val other = runtime.evaluate(otherSource, "getCount()")
+
+        assertEquals("1", (first as EngineResult.Success).value)
+        assertEquals("2", (second as EngineResult.Success).value)
+        assertEquals("1", (other as EngineResult.Success).value)
+        runtime.clearSourceState(source.id)
+        runtime.clearSourceState(otherSource.id)
+    }
+
+    @Test
     fun sourceHostCapabilitiesProvideBatchContextAndExploreInvalidation() = runBlocking {
         var exploreRefreshes = 0
         var cachedChapter: Any? = null
