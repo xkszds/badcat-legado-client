@@ -8,9 +8,9 @@ java.connect(url) now uses the full SourceHttpGateway AnalyzeUrl path in both pr
 
 Run #486 (Actions ID 49374669312, HEAD 0d04c411) was an early pre-final check. Integration-contract tests, pinned Rhino dependency checks and Room KSP/schema export passed, then App Kotlin compilation failed on two errors in the first connect-header patch. Both were corrected; the full AnalyzeUrl connect path and further regressions were added afterward. Current main has no post-fix compile/test evidence. The user authorized a final CI after Stage 3 completion; it remains pending.
 
-## 最新登记（1175）
+## 最新登记（1176）
 
-1175 对齐 SharedJsScope 独立缓存：生产 CacheManager/ACache 使用 cacheDir/ACache，SharedJsScope 远端 jsLib 使用独立 cacheDir/shareJs，各自独立 50,000,000-byte LRU；reading、source catalog、Login UI v2 Runtime 均注入两套 store。remote jsLib 只在 body 缺失时失败，不额外拒绝非 2xx。归档恢复 ArchiveUtils 的目录输入与 zip/rar/7z suffix 检查；java.get/归档 bytes URL 判断对齐绝对 HTTP(S) isAbsUrl；移除 download helpers 额外空 URL/2xx 限制，cacheFile 改用 File.exists，getTxtInFolder 空路径/空目录行为对齐。新增独立 store 回归源码，尚未编译/运行。libarchive 1.1.6 AAR native ABI/实际打包和归档边界行为仍待审查。
+1176 对齐 ArchivePathUtils 的归档 entry 路径语义：拒绝 POSIX/反斜杠/Windows 盘符绝对路径，保留 canonical traversal 与 symlink escape 校验；entry-name fallback 使用 CharsetDetector.detectAll().first()；空 archive path 返回空字符串。新增绝对路径、symlink、UTF-8 名称和空路径回归源码，尚未编译/运行。已确认 v1.1.6 官方 release AAR 大小和 SHA-256，tag 源码 minSdk 21、NDK 28.1.13356709、无 abiFilters；实际 AAR native ABI payload 和 app 合并打包仍待检查。剩余归档目录/符号链接/加密/损坏输入/error parity，以及最终 cache/ABI/Runtime 复核。
 
 ## 历史登记（1174）
 
