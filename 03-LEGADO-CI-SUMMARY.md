@@ -10,17 +10,18 @@
 
 ## 当前状态
 
-- 第三类登记至 **1142**
+- 第三类登记至 **1144**
 - 第一阶段已由专用 Stage 1 Run #32 attempt 2 正式验收：Actions ID `48662230003`；集成契约 524/524、Room JVM 15/15、Android Room Instrumentation 65/65，均 0 failures/errors/skipped。
-- 第二阶段静态差异审计与当前测试夹具修订登记至 1142；Stage 1 #468（验证基线 `4a2a5863`）执行 1153 项，5 项失败，集中在 NativeObject shortcut 预期、组合 XPath 内层前缀、跨域 Cookie 断言及两处阅读链夹具。#467 在 `compileTestKotlin` 阶段失败；#468 的 Android debug #5975 在 contract tests 阶段失败且跳过 APK assemble。1142 已更正测试预期/夹具，等待下一轮第一层验证。
+- 第二阶段差异修订至 1142；Stage 1 #475（Actions ID `49231317445`，HEAD `6e76a035`）14 步全部成功。该结果只覆盖 `6e76a035`。
+- 第三阶段 1144 登录头 CookieStore 副作用桥接已提交并添加回归测试，但尚未运行；不得用 #475 作为该改动的验证证据。动态 source header JS 仍未实现。
 - 1055 的非预期自动工作流结果：Stage 1 Run #445（Actions ID `49053933174`）与 #451（`49053995665`）均在 integration contract tests 步骤失败；Android debug Run #5966（`49054101896`）在 contract unit tests 步骤失败，APK assemble 被跳过。均不是获授权验证，不能视为通过；没有手动启动/取消。后续提交必须使用 `[skip ci]`。
 - **未验证的编译风险：** Run #345（Actions ID `48975885014`）曾因 dispatcher 重复声明失败；7aa3201 清理重复 helper，3fd67f2 修正 DEFAULT/XPATH/JSON 分支代码块边界，但没有后续编译证据。
 - 1115 在 Run #459 的旧基线上完成失败分类、部分源码修正和测试预期更正；没有在当前 main 运行 Gradle/单元测试、没有 dispatch/cancel CI、没有修改 workflow、没有构建 APK、没有使用服务器。提交使用 `[skip ci]`；原版 APK 和原版数据保持只读。
 - 1053 的 SourceRule Regex 已按上游移除本地输入/表达式/阶段/匹配/捕获组/输出/时间上限；这恢复了上游可执行范围，也带来灾难性回溯、CPU 长时间占用和大结果集内存耗尽风险。通用非 SourceRule helper 与净化 URL matcher 仍保留独立限制。
 
-## 最新登记（1143）
+## 最新登记（1144）
 
-Stage 1 #469 (`49177236454`, main HEAD `ba71545a`) completed contract tests, pinned Rhino artifact/source restoration and Room KSP/schema export, then failed app unit-test compilation because a test double used nullable `key: String?` where `SourceScriptFileCacheStore.put` requires `String`. The test signature is corrected only; await first-layer rerun. No APK or instrumentation result is claimed.
+`putLoginHeader()` now invokes the source CookieStore replacement callback using exact `Cookie` then lowercase `cookie` precedence before persisting the login header; `removeLoginHeader()` clears the saved header and the source CookieStore key. Runtime wiring and regression source are committed, not yet executed. Stage 1 #475 passed on the preceding `6e76a035` baseline and does not validate this change. No APK or instrumentation result is claimed.
 
 ## 最新登记（1142）
 
