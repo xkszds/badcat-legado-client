@@ -1,7 +1,11 @@
 package app.badcat.client.runtime
 
 import android.content.Context
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.InputStream
+import java.io.OutputStream
 
 /**
  * Shared app-private filesystem exposed through Legado's relative externalCache paths.
@@ -10,7 +14,9 @@ import java.io.File
  */
 interface SourceScriptLocalFileStore {
     fun readFile(path: String): ByteArray?
+    fun openInputStream(path: String): InputStream?
     fun writeFile(path: String, bytes: ByteArray)
+    fun writeFile(path: String, writer: (OutputStream) -> Unit)
     fun createDirectory(path: String)
     fun deleteFile(path: String): Boolean
     fun listFiles(path: String): List<String>?
@@ -35,6 +41,30 @@ class InMemorySourceScriptLocalFileStore(
     }
 
     @Synchronized
+    override fun openInputStream(path: String): InputStream? =
+        readFile(path)?.let(::ByteArrayInputStream)
+
+    @Synchronized
+    override fun writeFile(path: String, writer: (OutputStream) -> Unit) {
+        val output = ByteArrayOutputStream()
+        writer(output)
+        writeFile(path, output.toByteArray())
+    }
+
+    @Synchronized
+    override fun openInputStream(path: String): InputStream? {
+        val file = resolve(path)
+        return if (file.exists()) file.inputStream() else null
+    }
+
+    override fun writeFile(path: String, writer: (OutputStream) -> Unit) {
+        val file = resolve(path)
+        file.parentFile?.let { parent ->
+            if (!parent.exists() && !parent.mkdirs()) error("Unable to create parent directory")
+        }
+        file.outputStream().use(writer)
+    }
+
     override fun writeFile(path: String, bytes: ByteArray) {
         val file = resolve(path)
         values[file.path] = bytes.copyOf()
