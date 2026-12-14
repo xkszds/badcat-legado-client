@@ -74,7 +74,6 @@ class RhinoSafeSourceJavaExtensions(
     private val ruleElementsReaderWithContent: (String, String) -> LegadoSourceElementList = { rule, _ -> ruleElementsReader(rule) },
     private val contentWriter: (String) -> Unit = {},
     private val baseUrlWriter: (String?) -> Unit = {},
-    private val fileStore: SourceScriptFileCacheStore = InMemorySourceScriptFileCacheStore,
     private val localFileStore: SourceScriptLocalFileStore = InMemorySourceScriptLocalFileStore(),
     private val webViewUserAgent: String = DEFAULT_WEBVIEW_USER_AGENT,
     private val sourceKey: String = sourceId,
@@ -295,31 +294,25 @@ class RhinoSafeSourceJavaExtensions(
 
     fun cacheFile(urlStr: String, saveTime: Int): String {
         require(urlStr.isNotBlank()) { "cacheFile URL must not be blank" }
-        require(saveTime >= 0) { "cacheFile saveTime must not be negative" }
-        val cacheKey = CACHE_FILE_PREFIX + md5Encode16(urlStr)
+        val cacheKey = md5Encode16(urlStr)
         val now = System.currentTimeMillis()
-        fileStore.get(CACHE_FILE_NAMESPACE, cacheKey)?.let { cached ->
+        val cached = store.get(CACHE_MANAGER_NAMESPACE, cacheKey)
+        if (cached != null) {
             val separator = cached.indexOf('\n')
-            if (separator >= 0) {
-                val expiresAt = cached.substring(0, separator).toLongOrNull() ?: 0L
-                val encoded = cached.substring(separator + 1)
-                if (expiresAt == 0L || now < expiresAt) {
-                    return String(Base64.getDecoder().decode(encoded), Charsets.UTF_8)
-                }
+            val expiresAt = cached.substring(0, separator.coerceAtLeast(0)).toLongOrNull()
+            val cachedPath = cached.substring(separator + 1).takeIf { separator >= 0 }
+            if (separator >= 0 && expiresAt != null &&
+                (expiresAt == 0L || now < expiresAt) &&
+                !cachedPath.isNullOrBlank() && localFileStore.readFile(cachedPath) != null
+            ) {
+                return readTxtFile(cachedPath)
             }
-            fileStore.remove(CACHE_FILE_NAMESPACE, cacheKey)
+            store.remove(CACHE_MANAGER_NAMESPACE, cacheKey)
         }
-        val response = httpConnectRequest(urlStr)
-        require(response.statusCode in 200..299) {
-            "cacheFile returned HTTP ${response.statusCode} ${response.statusMessage}".trim()
-        }
-        val bytes = response.bodyBytes ?: response.body.toByteArray(Charsets.UTF_8)
-        val charsetName = CharsetDetector().setText(bytes).detect()?.name ?: "UTF-8"
-        val text = String(bytes, Charset.forName(charsetName))
+        val path = downloadFile(urlStr)
         val expiresAt = if (saveTime == 0) 0L else now + saveTime * 1000L
-        val encoded = Base64.getEncoder().encodeToString(text.toByteArray(Charsets.UTF_8))
-        fileStore.put(CACHE_FILE_NAMESPACE, cacheKey, "$expiresAt\n$encoded")
-        return text
+        store.put(CACHE_MANAGER_NAMESPACE, cacheKey, "$expiresAt\n$path")
+        return readTxtFile(path)
     }
 
     /** Delete a file or directory using the pinned externalCache-relative path semantics. */
