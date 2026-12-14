@@ -237,8 +237,7 @@
 - **验证边界：** 本次只读 main、历史提交 diff 与当前接口/实现；没有改产品代码、运行 Gradle/测试/CI、构建 APK 或使用服务器。0973 与 4.27.484 的相关新增测试目前都不能据此认定通过。
 
 ## 唯一下一步
-**第三阶段 1144–1159 的实现与回归源码已补齐到当前批准边界，但尚未获得修复后编译/测试证据。** Run #486 是提前的中间检查，因两项 connect-header Kotlin 编译错误失败；错误已修正，随后又完成 connect 的完整 AnalyzeUrl 网关接入、headerMapF 语义和对应回归。下一步对当前 main 做最后静态复核，然后按用户本轮明确授权启动一次最终 Stage 1 CI；如实记录 workflow 额外执行的 Room KSP/schema export 与 Android Room instrumentation，不修改 workflow、不构建 APK、不启动第二层八大类验收。PoC-3 嵌套 `java.ajax` 仍需独立通过 §21.4–§21.6 门槛及单独授权，未通过前不接入生产链。
 
-- Run #459 日志显示 `:integration-contract:test` 运行 1145 项、58 项失败；artifact 已上传，失败报告可用于后续分组核查。失败导致 Rhino、Room KSP、App JVM 和 Android instrumentation 阶段均未执行。不得用 `android-build.yml` 替代 Stage 1，因为它会构建 APK 并运行 live-source probes，超出当前授权。
-- 当前 main 的第二阶段回归测试尚未运行；不得宣称第一层通过或第二阶段正式验收完成。第一层整体通过前不得进入第二层八大类完整验收；DNS IPv4-mapped IPv6 继续暂缓。
-- 原版 APK 与原版数据继续只读；不修改 workflow、不构建/分发 APK、不取消其他运行。
+继续第三阶段文件与归档 API：先建立独立的 app-private 本地文件存储适配器，按固定上游 externalCache 相对路径语义实现读写、存在性、目录枚举、删除和下载文件路径；不得把 SourceScriptFileCacheStore 的 source-scoped 字符串缓存改造成文件系统，也不得将文件清理绑定到 clearSourceState。随后接入 ZIP/RAR/7z 归档读取与 ArchiveTemp/<MD5(filename)> 解压目录，核实 libarchive 1.1.6 的 Android native packaging/minSdk 28 兼容性，并补齐 getTxtInFolder 与相关 ABI/回归。同步复核并移除 8 MiB 限制时，必须一并核查 50 MiB cache-store 全局淘汰是否影响上游缓存语义。
+
+当前 1169 的文件请求/编码/Boolean 删除回归尚未编译或运行；第三阶段未完成。完成全部第三阶段差异并最终静态复核后，才使用用户已授权的那一次第一层验证。现有 Stage 1 workflow 还会执行 Room KSP/schema export 与 Android Room instrumentation；不得擅自修改 workflow、提前触发 CI、构建 APK 或进入第二层八大类验收。PoC-3 nested java.ajax 继续保持独立门槛与授权，不因文件 API 工作扩大范围。
