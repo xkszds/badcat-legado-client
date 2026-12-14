@@ -1678,6 +1678,30 @@ text + re.test('aa}}')"""
     }
 
     @Test
+    fun connectFallsBackToDefaultHeadersWhenDynamicHeaderScriptFails() = runBlocking {
+        var capturedHeaders: Map<String, String>? = null
+        val runtime = RhinoSourceScriptRuntime(
+            sourceConnectRequestWithHeaders = { _, _, url, sourceHeaders ->
+                capturedHeaders = sourceHeaders
+                SourceHttpResponse(200, url, body = "connected")
+            },
+        )
+        val source = BookSource(
+            id = "https://connect-header-fallback.example/source.json",
+            name = "Connect header fallback",
+            baseUrl = "https://connect-header-fallback.example/",
+            header = "<js>throw new Error('header script failed')</js>",
+        )
+
+        val result = runtime.evaluate(source, "java.connect('/resource').body()")
+
+        assertTrue("connect should fall back to default headers: $result", result is EngineResult.Success)
+        assertEquals("connected", (result as EngineResult.Success).value)
+        assertEquals(emptyMap<String, String>(), capturedHeaders)
+        runtime.clearSourceState(source.id)
+    }
+
+    @Test
     fun connectPropagatesParentCancellationInsteadOfSyntheticSuccess() = runBlocking {
         val started = CompletableDeferred<Unit>()
         val cancelled = CompletableDeferred<Unit>()
