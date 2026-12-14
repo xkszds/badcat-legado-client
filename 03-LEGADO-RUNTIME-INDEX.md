@@ -1,5 +1,10 @@
 # 第三类 Legado Runtime 总索引
 
+## 1151 — Fail closed when direct BaseSource login extension lacks CookieStore removal
+
+- The public RhinoSourceLoginExtensions default remover now throws instead of silently skipping CookieStore removal; added a direct-construction regression.
+- Not compiled or run; 1144–1151 remain unverified.
+
 ## 1150 — Match BaseSource login-header getter and StringJsonDeserializer semantics
 
 - getLoginHeader returns nullable raw storage; getLoginHeaderMap returns nullable Map and maps primitive/null/object/array values per StringJsonDeserializer.

@@ -13,6 +13,10 @@
 - 授权边界：只限第一层验证；不改 workflow、不构建/分发 APK、不取消运行、不启动第二层八大类验收。#475 已验证 `6e76a035`；1144–1148 后续提交使用 `[skip ci]`，目前没有针对这些改动的新 CI 结果。原版 APK 与原版数据保持只读。
 - 下一步：审查 1144–1148 回归及 1145 普通 Gateway 与嵌套 Java HTTP 回调的 header 上下文差异；现有 Stage 1 workflow 含 Room KSP/schema export 和 Android Room instrumentation，超出用户定义的第一层范围。没有严格符合范围的入口时记为 BLOCKED，不触发或修改 workflow。
 
+## 1151 — Fail closed when direct BaseSource login extension lacks CookieStore removal (2026-12-14)
+
+The runtime adapter already fails closed when CookieStore removal is not connected, but direct construction of the public `RhinoSourceLoginExtensions` still had a no-op default remover. That could delete the persisted login header while silently retaining stale CookieStore cookies. Its default remover now throws the same explicit unsupported-host error as the runtime boundary. Added `directLoginExtensionRemovalFailsClosedWithoutCookieStoreAdapter`. No Gradle compile/test/CI run; 1144–1151 remain unverified.
+
 ## 1150 — Match BaseSource login-header getter and StringJsonDeserializer semantics (2026-12-14)
 
 Pinned BaseSource.getLoginHeader() returns the nullable stored string; getLoginHeaderMap() returns null when no value or parse failure exists, and uses StringJsonDeserializer semantics: primitives become strings, JSON null stays null, and objects/arrays become compact JSON strings. The local bridge previously returned empty string/empty HashMap and rejected non-string/null values.
