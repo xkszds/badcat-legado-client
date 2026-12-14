@@ -3,23 +3,19 @@ package app.badcat.client.runtime
 import java.util.LinkedHashMap
 
 /**
- * Legado CacheManager-compatible helpers.
- *
- * CacheManager keys are app-global. String values use the global durable cache
- * namespace; file values use the global ACache namespace and its shared 50 MB
- * eviction budget. They are deliberately not cleared with one source's scope.
+ * Pinned WebCacheManager surface backed by app-global CacheManager/ACache state.
+ * Entries are not owned by an individual book source and survive source-scope disposal.
  */
 class RhinoSourceCacheExtensions(
     private val store: SourceScriptKeyValueStore,
     private val fileStore: SourceScriptFileCacheStore = InMemorySourceScriptFileCacheStore,
     private val nowMillis: () -> Long = System::currentTimeMillis,
 ) {
-    fun getFromMemory(key: String): Any? = LegadoCacheMemoryStore.get(key)
+    fun getFromMemory(key: String): String? =
+        LegadoCacheMemoryStore.get(key)?.toString()
 
-    fun putMemory(key: String, value: Any?): Any? {
-        if (value == null) LegadoCacheMemoryStore.remove(key)
-        else LegadoCacheMemoryStore.put(key, value)
-        return value
+    fun putMemory(key: String, value: String) {
+        LegadoCacheMemoryStore.put(key, value)
     }
 
     fun deleteMemory(key: String) {
@@ -29,24 +25,17 @@ class RhinoSourceCacheExtensions(
     fun get(key: String): String? =
         getLegadoGlobalCacheValue(store, key, nowMillis())
 
-    fun put(key: String, value: String): String = put(key, value, 0L)
+    fun get(key: String, onlyDisk: Boolean): String? =
+        if (onlyDisk) getLegadoGlobalCacheValue(store, key, nowMillis(), includeMemory = false)
+        else get(key)
 
-    /** saveTime follows Legado's seconds unit; zero means no expiry. */
-    fun put(key: String, value: String, saveTime: Number): String {
+    @JvmOverloads
+    fun put(key: String, value: String, saveTime: Int = 0) {
         putLegadoGlobalCacheValue(store, key, value, saveTime.toLong(), nowMillis())
-        return value
     }
 
-    fun delete(key: String) {
-        deleteLegadoGlobalCacheValue(store, key)
-        LegadoCacheMemoryStore.remove(key)
-        fileStore.remove(LEGADO_GLOBAL_FILE_CACHE_NAMESPACE, key)
-    }
-
-    fun putFile(key: String, value: String): String = putFile(key, value, 0L)
-
-    /** ACache-compatible global file cache; the store enforces its shared 50 MB LRU budget. */
-    fun putFile(key: String, value: String, saveTime: Number): String {
+    @JvmOverloads
+    fun putFile(key: String, value: String, saveTime: Int = 0) {
         val seconds = saveTime.toLong()
         val raw = if (seconds == 0L) {
             value
@@ -54,7 +43,6 @@ class RhinoSourceCacheExtensions(
             createACacheDateInfo(nowMillis(), seconds) + value
         }
         fileStore.put(LEGADO_GLOBAL_FILE_CACHE_NAMESPACE, key, raw)
-        return value
     }
 
     fun getFile(key: String): String? {
@@ -72,8 +60,10 @@ class RhinoSourceCacheExtensions(
         return raw.substring(separator + 1)
     }
 
-    /** Source-scope disposal must not erase CacheManager's app-global entries. */
-    fun clear() = Unit
+    fun delete(key: String) {
+        deleteLegadoGlobalCacheValue(store, key)
+        fileStore.remove(LEGADO_GLOBAL_FILE_CACHE_NAMESPACE, key)
+    }
 }
 
 internal const val LEGADO_GLOBAL_CACHE_NAMESPACE = "__legado_cache_manager__"
@@ -83,8 +73,11 @@ internal fun getLegadoGlobalCacheValue(
     store: SourceScriptKeyValueStore,
     key: String,
     now: Long,
+    includeMemory: Boolean = true,
 ): String? {
-    (LegadoCacheMemoryStore.get(key) as? String)?.let { return it }
+    if (includeMemory) {
+        (LegadoCacheMemoryStore.get(key) as? String)?.let { return it }
+    }
     val raw = store.get(LEGADO_GLOBAL_CACHE_NAMESPACE, key) ?: return null
     val separator = raw.indexOf('\n')
     if (separator < 0) {
@@ -98,7 +91,7 @@ internal fun getLegadoGlobalCacheValue(
         return null
     }
     val value = raw.substring(separator + 1)
-    if (expiresAt == 0L) LegadoCacheMemoryStore.put(key, value)
+    if (includeMemory && expiresAt == 0L) LegadoCacheMemoryStore.put(key, value)
     return value
 }
 
