@@ -900,10 +900,7 @@ class RhinoSafeSourceJavaExtensions(
         private const val MAX_KEY_CHARS = 256
         private const val MAX_VALUE_CHARS = 16 * 1024
         private const val MAX_AES_INPUT_BYTES = 2 * 1024 * 1024
-        private const val DOWNLOAD_FILE_PREFIX = "__legado_download__:"
-private const val DOWNLOAD_FILE_BYTES_PREFIX = "download-file-bytes:"
-private const val CACHE_FILE_NAMESPACE = "__legado_cache_file__"
-private const val CACHE_FILE_PREFIX = "cache-file:"
+        private const val CACHE_MANAGER_NAMESPACE = "__legado_cache_manager__"
     }
 }
 
