@@ -1919,6 +1919,7 @@ text + re.test('aa}}')"""
                     protocol = "h2",
                     errorBody = "error-text",
                     errorBodyContentType = "text/plain",
+                    bodyPresent = false,
                 )
             },
         )
@@ -1932,13 +1933,13 @@ text + re.test('aa}}')"""
             "var r = java.get('/start'); r.message() + '|' + r.headers().get('X-Fixture')[0] + '|' + r.headers('X-Fixture') + '|' + " +
                 "r.raw().request().url() + '|' + r.raw().code() + '|' + r.raw().isSuccessful() + '|' + " +
                 "r.raw().protocol() + '|' + r.raw().request().method() + '|' + " +
-                "r.raw().request().header('X-Request') + '|' + r.errorBody().string() + '|' + " +
-                "r.errorBody().contentLength() + '|' + r.errorBody().contentType()",
+                "r.raw().request().header('X-Request') + '|' + (r.body() === null) + '|' + " +
+                "r.errorBody().string() + '|' + r.errorBody().contentLength() + '|' + r.errorBody().contentType()",
             mapOf("baseUrl" to source.baseUrl),
         )
         assertTrue("Legado response metadata failed: $result", result is EngineResult.Success)
         assertEquals(
-            "Partial Content|one|one|https://response.example/final|206|true|h2|POST|request-value|error-text|10|text/plain",
+            "Partial Content|one|one|https://response.example/final|206|true|h2|POST|request-value|true|error-text|10|text/plain",
             (result as EngineResult.Success).value,
         )
         runtime.clearSourceState(source.id)
