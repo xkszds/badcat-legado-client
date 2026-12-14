@@ -6,7 +6,6 @@ import app.badcat.engine.EngineResult
 import app.badcat.engine.SourceScriptRuntime
 import app.badcat.engine.LegadoRuleExpressionDispatcher
 import app.badcat.engine.LegadoEmbeddedScriptEvaluator
-import app.badcat.engine.SourceHttpGateway
 import app.badcat.engine.LegadoSourceElement
 import app.badcat.engine.LegadoSourceElementList
 import app.badcat.engine.SourceDocument
