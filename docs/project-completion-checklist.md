@@ -1,5 +1,9 @@
 # 项目完成情况与剩余工作清单
 
+## 1155 — Separate direct Java HTTP helpers from AnalyzeUrl connect (2026-12-15)
+
+Added a dedicated `sourceConnectRequest`/`httpConnectRequest` callback for `java.connect(url)` and null/invalid header-map fallback. Direct `java.get/head/post` now use the caller-header override path and no longer automatically merge BaseSource headers; explicit non-null `connect(url, headers)` remains on the headerMapF override callback. Production composition and Rhino regression fixtures updated. Commits: `ca26d220`, `1d8275e5`, `a6b1ed42`, test `b2cd01f7`. Not compiled or run; no CI triggered. Dynamic BaseSource header execution inside `connect(url)` remains fail-closed because invoking the ordinary gateway while the source Rhino lock is held would re-enter the same non-reentrant lock. It requires a dedicated nested AnalyzeUrl evaluation path; do not route it through ordinary Gateway or bypass the PoC-3 java.ajax boundary.
+
 ## 1154 — Evaluate BaseSource headers before AnalyzeUrl URL scripts (2026-12-15)
 
 Pinned AnalyzeUrl initializes BaseSource headers before URL initialization and URL-option JavaScript. Moved `evaluateSourceHeaders()` ahead of `@js`/`{{...}}` URL expansion and URL-option `js` evaluation in `SourceHttpGateway.execute()`. Added an event-order regression asserting `source-header` precedes `url-option`. Source commit `8ec9a96f`; test commit `cbac4214`. Not compiled or run; no CI triggered. Direct `java.get/head/post` and `connect(url)` still share a callback and require request-origin separation; `java.ajax` remains fail-closed.
