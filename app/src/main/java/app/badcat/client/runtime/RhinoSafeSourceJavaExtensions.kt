@@ -266,7 +266,7 @@ class RhinoSafeSourceJavaExtensions(
      */
     fun downloadFile(url: String): String {
         require(url.isNotBlank()) { "downloadFile URL must not be blank" }
-        val response = httpRequest("GET", url, null, emptyMap())
+        val response = httpConnectRequest(url)
         require(response.statusCode in 200..299) {
             "downloadFile returned HTTP ${response.statusCode} ${response.statusMessage}".trim()
         }
@@ -289,8 +289,9 @@ class RhinoSafeSourceJavaExtensions(
     }
 
     fun readTxtFile(path: String): String {
-        val token = downloadToken(path)
-        return fileStore.get(sourceId, DOWNLOAD_FILE_PREFIX + token).orEmpty()
+        val bytes = readFile(path) ?: return ""
+        val charsetName = CharsetDetector().setText(bytes).detect()?.name ?: "UTF-8"
+        return String(bytes, Charset.forName(charsetName))
     }
 
     fun readTxtFile(path: String, charsetName: String): String {
@@ -316,14 +317,16 @@ class RhinoSafeSourceJavaExtensions(
             }
             fileStore.remove(CACHE_FILE_NAMESPACE, cacheKey)
         }
-        val response = httpRequest("GET", urlStr, null, emptyMap())
+        val response = httpConnectRequest(urlStr)
         require(response.statusCode in 200..299) {
             "cacheFile returned HTTP ${response.statusCode} ${response.statusMessage}".trim()
         }
-        val text = response.body
-        require(text.toByteArray(Charsets.UTF_8).size <= MAX_DOWNLOAD_BYTES) {
+        val bytes = response.bodyBytes ?: response.body.toByteArray(Charsets.UTF_8)
+        require(bytes.size <= MAX_DOWNLOAD_BYTES) {
             "cacheFile response exceeds the 8 MiB cache limit"
         }
+        val charsetName = CharsetDetector().setText(bytes).detect()?.name ?: "UTF-8"
+        val text = String(bytes, Charset.forName(charsetName))
         val expiresAt = if (saveTime == 0) 0L else now + saveTime * 1000L
         val encoded = Base64.getEncoder().encodeToString(text.toByteArray(Charsets.UTF_8))
         fileStore.put(CACHE_FILE_NAMESPACE, cacheKey, "$expiresAt\n$encoded")
@@ -331,15 +334,20 @@ class RhinoSafeSourceJavaExtensions(
     }
 
     /** Delete only a source-owned downloaded file token. */
-    fun deleteFile(path: String) {
+    fun deleteFile(path: String): Boolean {
         val token = downloadToken(path)
-        fileStore.remove(sourceId, DOWNLOAD_FILE_PREFIX + token)
-        fileStore.remove(sourceId, DOWNLOAD_FILE_BYTES_PREFIX + token)
+        val textKey = DOWNLOAD_FILE_PREFIX + token
+        val bytesKey = DOWNLOAD_FILE_BYTES_PREFIX + token
+        val existed = fileStore.get(sourceId, textKey) != null ||
+            fileStore.get(sourceId, bytesKey) != null
+        fileStore.remove(sourceId, textKey)
+        fileStore.remove(sourceId, bytesKey)
+        return existed
     }
 
     fun getZipByteArrayContent(url: String, path: String): ByteArray? {
         val bytes = if (isHttpTarget(url)) {
-            val response = httpRequest("GET", url, null, emptyMap())
+            val response = httpConnectRequest(url)
             require(response.statusCode in 200..299) {
                 "getZipByteArrayContent returned HTTP ${response.statusCode} ${response.statusMessage}".trim()
             }
