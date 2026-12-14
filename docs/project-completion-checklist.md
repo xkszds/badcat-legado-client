@@ -1,5 +1,9 @@
 # 项目完成情况与剩余工作清单
 
+## 1191 — Add direct HTTP helper timeout overloads (2026-12-15)
+
+Added pinned get(url, headers, timeout), head(url, headers, timeout), and post(url, body, headers, timeout) overloads. Non-null timeout values flow through the existing timeout-aware host transport; omitted timeout keeps the existing default request path. Added a focused callback-forwarding regression and froze the new JVM signatures. No Gradle compile/test/CI/APK run.
+
 ## 1190 — Restore pinned charset, Base64 flags and encodeURI overloads (2026-12-15)
 
 Compared pinned JsExtensions/EncoderUtils. Added charset overloads for strToBytes/bytesToStr/base64Decode, Android-compatible Base64 URL-safe/no-padding/wrap flag handling, nullable blank-input base64DecodeToByteArray and its flags overload, and the exact Long timeFormat/timeFormatUTC overloads. Corrected encodeURI to upstream URLEncoder form encoding (including '+' spaces and encoding URI delimiters) and added its charset overload; encodeURIComponent/decodeURI helpers remain separate aliases. Removed the extra Base64 decode size cap. Updated runtime regressions and the frozen JVM ABI manifest. No Gradle compile/test/CI/APK run.
