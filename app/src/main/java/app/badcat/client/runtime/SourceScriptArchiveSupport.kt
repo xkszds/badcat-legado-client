@@ -125,7 +125,7 @@ class SourceScriptArchiveSupport(
     }
 
     private fun validateEntryName(name: String): String {
-        if (name.isBlank() || name.startsWith('/') || name.startsWith('\\\\') ||
+        if (name.isBlank() || name.startsWith('/') || name.startsWith('\\') ||
             Regex("^[A-Za-z]:.*").matches(name) || File(name).isAbsolute
         ) {
             throw SecurityException("压缩文件只能解压到指定路径")
