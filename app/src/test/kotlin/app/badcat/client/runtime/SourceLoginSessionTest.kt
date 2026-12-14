@@ -38,6 +38,17 @@ class SourceLoginSessionTest {
     }
 
     @Test
+    fun directLoginExtensionRemovalFailsClosedWithoutCookieStoreAdapter() {
+        val store = InMemorySourceLoginSessionStore
+        val source = "direct-login-extension-no-cookie-store"
+        store.clearSource(source)
+        val bridge = RhinoSourceLoginExtensions(source, store)
+
+        assertTrue(runCatching { bridge.removeLoginHeader() }.isFailure)
+        store.clearSource(source)
+    }
+
+    @Test
     fun loginHeaderGettersMatchPinnedNullableAndStringDeserializerSemantics() {
         val store = InMemorySourceLoginSessionStore
         val source = "login-header-null-semantics"

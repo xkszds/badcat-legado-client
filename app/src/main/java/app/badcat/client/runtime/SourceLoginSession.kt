@@ -57,7 +57,9 @@ class RhinoSourceLoginExtensions(
     private val store: SourceLoginSessionStore,
     private val sourceKeyValueStore: SourceScriptKeyValueStore = InMemorySourceScriptKeyValueStore,
     private val sourceKey: String = sourceId,
-    private val cookieRemover: (sourceId: String, key: String) -> Unit = { _, _ -> },
+    private val cookieRemover: (sourceId: String, key: String) -> Unit = { _, _ ->
+        throw UnsupportedOperationException("CookieStore removal is not connected")
+    },
     private val cookieReplacer: (sourceId: String, key: String, cookie: String) -> Unit = { _, _, _ ->
         throw UnsupportedOperationException("CookieStore replacement is not connected")
     },
