@@ -1,5 +1,11 @@
 # 第三类 Legado Runtime 总索引
 
+## 1180 — Match libarchive reader cleanup and InputStream ownership
+
+- Compared pinned LibArchiveUtils.openArchive: callback data is null; read/skip callbacks capture the InputStream. InputStream ownership remains with the outer use block.
+- Archive.free() now runs directly in finally; errors are not silently swallowed. The enclosing InputStream.use closes the input and applies Kotlin's normal suppressed-exception behavior, matching the upstream caller structure.
+- Source-only static parity adjustment; no Gradle compile/test/CI/APK run.
+- Remaining: exact v1.1.6 AAR native ABI payload/packaging; ZIP/RAR/7z directory/symlink/encryption/corrupt-input/error parity; final cache/ABI/Runtime review.
 ## 1179 — Match upstream archive write-only non-truncation
 
 - Pinned LibArchiveUtils opens each prepared entry with ParcelFileDescriptor.MODE_WRITE_ONLY, without MODE_TRUNCATE. Existing files therefore start writing at offset zero but retain any old trailing bytes if the new entry is shorter.
