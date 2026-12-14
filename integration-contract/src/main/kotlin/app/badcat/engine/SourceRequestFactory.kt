@@ -333,8 +333,8 @@ object SourceRequestFactory {
     }
 
     private val SOURCE_HEADER_JS_PATTERN = Regex(
-        "<js>([\\\\w\\\\W]*?)</js>|@js:([\\\\w\\\\W]*)",
-        setOf(RegexOption.IGNORE_CASE),
+        "<js>(.*?)</js>|@js:(.*)",
+        setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL),
     )
 
     private fun parseHeaders(raw: String?): Map<String, String> = parseSourceHeaders(raw)

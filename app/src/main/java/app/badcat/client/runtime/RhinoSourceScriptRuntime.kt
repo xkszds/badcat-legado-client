@@ -116,7 +116,12 @@ class RhinoSourceScriptRuntime(
     ): EngineResult<String> = evaluateInternal(source, script, bindings.mapValues { it.value })
 
     override suspend fun evaluateSourceHeaderScript(source: BookSource, script: String): EngineResult<String> =
-        evaluateInternal(source, script, emptyMap(), serializeObjectResult = true)
+        evaluateInternal(
+            source,
+            script,
+            mapOf("baseUrl" to source.id),
+            serializeObjectResult = true,
+        )
 
     override suspend fun evaluateAnalyzeUrl(
         source: BookSource,

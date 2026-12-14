@@ -37,6 +37,7 @@ The user explicitly set this sequence; it overrides any older suggested ordering
 6. Only after the core phases: Badcat UI integration and complete acceptance. Preserve the existing UI; UI integration must not be used to mask incomplete engine semantics.
 
 Do not reorder these phases for convenience. The first five are engine/core completion; the sixth is the final integration and acceptance phase. Existing CI authorization boundaries remain unchanged: do not start/cancel CI, modify workflows, build APKs, or enter the separate second-layer eight-category acceptance without explicit authorization.
+- The user's first-layer scope is limited to implemented-function/contract tests, pinned Rhino dependency verification, restricted Rhino host tests, and third-category app unit tests. The current `.github/workflows/legado-stage1-tests.yml` additionally runs Room KSP/schema export and Android Room instrumentation; do not trigger it as a first-layer-only run unless those extra checks are explicitly authorized or a genuinely scoped execution path is available. Do not modify the workflow to narrow it without authorization.
 
 ## Compatibility workstreams
 Track these as separate workstreams and verify each with fixtures and tests:

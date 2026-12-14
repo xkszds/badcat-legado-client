@@ -6,12 +6,22 @@
 
 - 第二阶段静态差异修订登记至 1142；Stage 1 #475（HEAD `6e76a035`）已将该基线第一层验证跑绿。此处不等同于第二层八大类完整验收。
 - 当前任务：按用户要求进入第三阶段 Rhino 扩展 API / BaseSource / JS 生命周期；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
-- 最新登记：1144 补齐 `putLoginHeader()` / `removeLoginHeader()` 的 CookieStore 副作用桥接，回归已添加，尚未执行；动态 source header JS 仍是明确缺口。
+- 最新登记：1144 补齐登录头 CookieStore 副作用；1145 为普通 SourceHttpGateway 请求接入 BaseSource 动态 header JS 求值并添加回归源码；两项均尚未编译/运行。嵌套 java.ajax/java.get/connect 动态 header 仍 fail-closed。
 - 安全影响：上游无上限行为可能被恶意/异常书源利用，触发灾难性正则回溯、CPU 长时间占用及大结果集内存耗尽；这是用户要求的上游兼容取舍，尚未做运行验证。
 - 1052 已修复 Regex 中间阶段无匹配仍继续下一段的问题；1051 修正 enabledCookieJar nullable 语义；1050 对齐 CSS HTML self-closing parser；1047–1049 修复 JS 原生 Map/List/JXNode 跨 JSONPath/XPath/CSS 的 payload 丢失。
 - CI 状态：Stage 1 #475（`49231317445`，HEAD `6e76a035`）14 步全部成功。它早于 1144 的新增提交，不能作为 1144 的测试证据。
 - 授权边界：只限第一层验证；不改 workflow、不构建/分发 APK、不取消运行、不启动第二层八大类验收。#475 已验证 `6e76a035`；1144 后续提交使用 `[skip ci]`，目前没有针对 1144 的新 CI 结果。原版 APK 与原版数据保持只读。
-- 下一步：先运行第一层验证 1144；通过后继续实现 BaseSource 动态 `header` JS。
+- 下一步：审查 1144/1145 源码与回归；现有 Stage 1 workflow 含 Room KSP/schema export 和 Android Room instrumentation，超出用户定义的第一层范围。没有严格符合范围的入口时记为 BLOCKED，不触发或修改 workflow。
+
+## 1145 — BaseSource dynamic header JavaScript (2026-12-14)
+
+Compared the exact pinned `BaseSource.getHeaderMap()` and `BaseSourceHeaderTest` at `330e606c4d57e08adc056ff8ab7a4132c784da9`. It recognizes whole-value `<js>…</js>` and `@js:…` wrappers case-insensitively, trims the extracted script, evaluates it through the source JS environment, parses the returned JSON map, inserts default User-Agent when absent, then conditionally merges saved login headers. Cancellation propagates; other evaluation/parse errors fall back to default headers.
+
+Ordinary `SourceHttpGateway` requests now resolve source headers before request construction through the per-source Rhino runtime. Native JS object results are serialized as JSON; the header script receives `baseUrl = source.getKey()`. The resolved map is passed to `SourceRequestFactory`, preserving default-UA, same-site login-header, and URL-option-header ordering. Dynamic scripts fail closed when no script host is available; explicit `headerMapOverride` continues to bypass source headers.
+
+Regression sources cover gateway header-map handoff, fail-closed behavior without a host, and real Rhino object serialization. Direct nested `java.ajax/java.get/connect` callbacks still bypass the ordinary gateway and do not evaluate dynamic source headers; they remain fail-closed for dynamic source headers and are not claimed complete. Non-cancellation header errors currently fall back to empty source headers/default UA; an AppLog-compatible diagnostic sink is not wired.
+
+Commit `11ada939eacc9050364dd8a7de6bc1d442183d07` plus follow-up regex/binding correction in the next commit. No Gradle compile/test/CI run. 1144 and 1145 remain unverified.
 
 ## 1142 — Correct remaining Stage 1 regression expectations and fixtures (2026-12-14)
 

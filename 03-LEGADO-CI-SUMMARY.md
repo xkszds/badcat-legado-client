@@ -1,5 +1,11 @@
 # 第三类 Legado Runtime 验证简表
 
+## 最新登记（1145）
+
+普通 `SourceHttpGateway` 请求已接入 BaseSource 动态 header JS：识别 `<js>…</js>`/`@js:…`，通过有界 Rhino 执行，原生对象序列化为 JSON，保持 default UA / same-site login header / URL-option headers 顺序。非取消执行错误回退默认请求头；无脚本宿主 fail-closed。嵌套 `java.ajax/java.get/connect` 尚未接入动态 source header。回归源码已添加，未编译/运行；1144/1145 均无新 CI 证据。
+
+**验证边界：** 用户定义第一层仅含功能/契约测试、固定 Rhino 依赖检查、受限 Rhino host 测试和第三类 App 单测。现有 Stage 1 workflow 额外执行 Room KSP/schema export 与 Android Room instrumentation；不得将其当作严格第一层入口启动。不得改 workflow 来缩减范围。
+
 > 只保留覆盖范围、重要验证证据、最新登记与当前状态；不维护逐条 CI 流水账。登记序号不等于 Actions 次数或通过数量。
 
 ## 覆盖范围与作用

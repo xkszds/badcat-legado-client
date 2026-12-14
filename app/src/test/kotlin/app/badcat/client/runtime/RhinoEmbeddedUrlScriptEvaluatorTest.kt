@@ -97,7 +97,7 @@ class RhinoEmbeddedUrlScriptEvaluatorTest {
 
         assertEquals(
             mapOf(
-                "X-Dynamic" to "https://dynamic-header.example/source.json:https://dynamic-header.example/",
+                "X-Dynamic" to "https://dynamic-header.example/source.json:https://dynamic-header.example/source.json",
                 "X-Number" to "7",
             ),
             (result as EngineResult.Success).value,
