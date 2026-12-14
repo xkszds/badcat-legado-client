@@ -1515,3 +1515,18 @@ Core CI #4885 (run 47417273543, commit `9ff1770afd3b571d0d0529a8778263f9eb9dbb43
 - [x] Restored the MIME type token regex as a single raw Kotlin string.
 - [x] Moved the OPEN_URL policy test methods back inside `SourceWebViewHostEventPolicyTest`; they had been placed after the class terminator.
 - [ ] Re-run Core CI on the correction commit. Do not claim APK assembly or Android validation until the new run completes.
+
+
+## 2026-12-14 Core CI #5264 — test-source syntax failure isolated
+
+- Re-inspected the actual job log for run [#47734383019](https://github.com/xkszds/badcat-legado-client/actions/runs/47734383019), commit `d13391488c9218c18cb7410600d5c23b7ece80aa`.
+- The earlier checklist note describing this as a bounded Rhino host-test failure was inaccurate. The real failure occurred at `:app:compileDebugUnitTestKotlin`: `SourceWebViewHostEventPolicyTest.kt:97` reported `Syntax error: Missing '}'`.
+- Production Kotlin compilation completed, and integration contract tests plus pinned Rhino artifact checksum/source restoration passed. App unit tests did not start; bounded Rhino host tests did not run; no APK was assembled.
+- Restored the missing closing brace for `SourceWebViewHostEventPolicyTest`. This is a test-source syntax correction only; it is not validated until a fresh Core CI passes.
+
+## 2026-12-14 upstream Legado source/architecture recheck
+
+- Checked the current public `LegadoTeam/legado` master tree and its `LICENSE` and `settings.gradle`. The upstream license file is GNU GPL version 3.
+- Current upstream Gradle settings show a local `third_party/maven` repository scoped to `org.htmlunit:htmlunit-core-js`, Google repositories restricted to Android/Google/AndroidX groups, JitPack restricted to `com.github.*`, and Maven Central. Plugin setup includes the R8 release repository and R8 9.1.29 buildscript dependency.
+- Upstream currently has `app`, `modules/book`, and `modules/rhino` directories. The local integration project is not a full upstream app import: its `settings.gradle.kts` includes `:app`, `:integration-contract`, and `:legado-rhino`. Treat the latter as a pinned runtime compatibility component, not evidence that upstream app/data/UI modules are integrated.
+- GPL-3.0 corresponding-source and build/notice obligations remain release blockers. This audit does not change the pinned upstream revision or dependencies.

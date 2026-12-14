@@ -1954,3 +1954,11 @@ Pinned Legado `JsExtensions.openUrl(url[, mimeType])` now has both JavaScript br
 - Root cause was a malformed MIME type Regex declaration in `SourceWebViewHostEvent.kt`; duplicated function text had been spliced into the string. Parser errors also caused cascading unresolved `SourceWebViewHostEventDelivery` references.
 - OPEN_URL policy test methods were outside their test class due to an early closing brace. Both defects are corrected in the follow-up commit; fresh CI is required before treating them as resolved.
 - No APK was assembled by #5263. No emulator/device test was run.
+
+
+## 2026-12-14 Core CI #5264 log correction and test syntax fix
+
+- Run [#47734383019](https://github.com/xkszds/badcat-legado-client/actions/runs/47734383019) on commit `d13391488c9218c18cb7410600d5c23b7ece80aa` completed with failure. The precise terminal diagnostic was `SourceWebViewHostEventPolicyTest.kt:97:6 Syntax error: Missing '}'` during `:app:compileDebugUnitTestKotlin`.
+- Production Kotlin compilation, integration contract tests, pinned Rhino artifact checksum verification, and extension-source restoration passed. App unit tests did not execute; bounded Rhino host tests and APK assembly were not reached.
+- Added the missing test-class closing brace. Fresh Core CI is required; no new APK is claimed.
+- Rechecked upstream Legado master `settings.gradle` and `LICENSE`: GPL-3.0; local third-party Maven repository is scoped to `org.htmlunit:htmlunit-core-js`; JitPack is scoped to `com.github.*`; Android/Google/AndroidX artifacts are routed through Google; Maven Central remains enabled. No dependency upgrade was made.

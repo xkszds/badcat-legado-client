@@ -95,3 +95,4 @@ class SourceWebViewHostEventPolicyTest {
         ))
         assertEquals(listOf("source-key", "测试书源", args[0], args[1]), delivered)
     }
+}
