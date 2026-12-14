@@ -4,14 +4,14 @@
 
 ## 快速状态摘要（每次先读本节；历史记录按需打开）
 
-- 第二阶段静态差异审计：截至 1142；Run #468 在验证基线 `4a2a5863` 的 1153 项中有 5 项失败，剩余失败均已定位为测试预期/夹具问题：NativeObject 多参数快捷返回、外层 XPath 模式、跨域 Cookie 保留及 CookieStore 测试隔离、正文规则重复 @text、分页 URL 分支顺序。1142 已修正，待下一轮第一层验证。
-- 当前主线：六阶段第 2 阶段 AnalyzeRule / AnalyzeUrl；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。第一阶段正式验收通过；第二阶段测试源码尚未执行，不得视为通过。
-- 最新登记：1142 修正 #468 剩余测试预期/夹具；1141 修正 Gzip cancellation 测试调度；1140 更正跨主机 redirect Cookie 行为；1139 静态 resolver guard；1138 BookInfo JSON init。
+- 第二阶段静态差异修订登记至 1142；Stage 1 #475（HEAD `6e76a035`）已将该基线第一层验证跑绿。此处不等同于第二层八大类完整验收。
+- 当前任务：按用户要求进入第三阶段 Rhino 扩展 API / BaseSource / JS 生命周期；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 最新登记：1144 补齐 `putLoginHeader()` / `removeLoginHeader()` 的 CookieStore 副作用桥接，回归已添加，尚未执行；动态 source header JS 仍是明确缺口。
 - 安全影响：上游无上限行为可能被恶意/异常书源利用，触发灾难性正则回溯、CPU 长时间占用及大结果集内存耗尽；这是用户要求的上游兼容取舍，尚未做运行验证。
 - 1052 已修复 Regex 中间阶段无匹配仍继续下一段的问题；1051 修正 enabledCookieJar nullable 语义；1050 对齐 CSS HTML self-closing parser；1047–1049 修复 JS 原生 Map/List/JXNode 跨 JSONPath/XPath/CSS 的 payload 丢失。
-- CI 状态：Stage 1 #469（`49177236454`，main HEAD `ba71545a`）完成 integration contract、Rhino artifact/source restore 和 Room KSP/schema export，失败于 app unit-test 编译；唯一诊断是 `RhinoSourceScriptRuntimeTest.kt:1889` 测试替身将接口要求的 `String` key 错写为 `String?`。已修正，待新第一层验证；未执行 app 单测、Room instrumentation。
+- CI 状态：Stage 1 #475（`49231317445`，HEAD `6e76a035`）14 步全部成功。它早于 1144 的新增提交，不能作为 1144 的测试证据。
 - 授权边界：用户已明确授权提交本轮最小修复并启动第一层 CI；#462/#5969 已完成，均 25/1153 项失败。下一提交会自动触发新的第一层运行；不取消旧 CI、不改 workflow、不启动第二层八大类验收。原版 APK 与原版数据保持只读。
-- 下一步：提交并验证 1142 的五项剩余失败修正；通过后继续第二阶段 AnalyzeRule / AnalyzeUrl 固定上游差异审计；
+- 下一步：先运行第一层验证 1144；通过后继续实现 BaseSource 动态 `header` JS。
 
 ## 1142 — Correct remaining Stage 1 regression expectations and fixtures (2026-12-14)
 
@@ -3937,3 +3937,8 @@ Run #459 是旧 HEAD `409481a2c14f3b67c0e888236f74a56bf6f2a5a4` 的证据，不�
 - Inspected Stage 1 Run #469 [#49177236454](https://github.com/xkszds/badcat-legado-client/actions/runs/49177236454) on main HEAD `ba71545a`. Integration contract tests, pinned Rhino artifact checksum/source restoration, and Room KSP/schema export completed successfully.
 - App unit-test Kotlin compilation failed only in `RhinoSourceScriptRuntimeTest.downloadFileUsesTheRuntimeInjectedSourceFileStore`: the anonymous `SourceScriptFileCacheStore` test double declared `put(sourceId, key: String?, value)`, while the interface contract requires non-null `String`. This also caused the captured `writes` list and map key type mismatches.
 - Changed only the test double parameter to `String`, preserving production API and implementation. App tests, Rhino host tests, and Room instrumentation have not yet executed on this correction; await the authorized first-layer CI.
+
+
+## 1144 — Restore BaseSource login-header CookieStore side effects (2026-12-14)
+
+Pinned upstream `BaseSource.putLoginHeader()` selects exact `Cookie` before lowercase `cookie`, calls `CookieStore.replaceCookie(getKey(), value)`, then persists the login-header JSON. `removeLoginHeader()` deletes the saved header and calls `CookieStore.removeCookie(getKey())`. Added injectable callbacks to `RhinoSourceLoginExtensions`, wired them from `RhinoSourceScriptRuntime` to existing source cookie adapters, and added `loginHeaderMutationMirrorsCookieStoreSideEffects` for exact-key precedence and removal. Commits: `9dc00171`, `288d747d`, `ff53996a`. No Gradle/test/CI/APK run yet; Stage 1 #475 predates this change. Dynamic BaseSource header-script evaluation remains open.
