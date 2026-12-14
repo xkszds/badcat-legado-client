@@ -1,5 +1,9 @@
 # 第三类 Legado Runtime 验证简表
 
+## 最新登记（1153）
+
+已修正 1147 默认动态 header 绑定：固定上游普通 `BaseSource.getHeaderMap()` 不注入 `result/book/chapter`。运行时和回归源码已更新，未编译/运行，无 CI 证据。1145 的 header-before-URL 顺序与 Java helper/connect 请求来源区分仍待处理。
+
 ## 最新登记（1152）
 
 BaseSource Login CookieStore removal 缺少宿主时，RhinoSourceLoginExtensions 默认回调现 fail-closed，不再静默留下旧 Cookie；新增直接构造回归源码。未编译/运行。1144–1151 均无新 CI 证据。普通 SourceHttpGateway 动态 header 已接入；嵌套 java.ajax/java.get/connect 尚未接入。
@@ -16,11 +20,12 @@ BaseSource Login CookieStore removal 缺少宿主时，RhinoSourceLoginExtension
 
 ## 当前状态
 
-- 第三类登记至 **1152**
+- 第三类登记至 **1153**
 - 第一阶段已由专用 Stage 1 Run #32 attempt 2 正式验收：Actions ID `48662230003`；集成契约 524/524、Room JVM 15/15、Android Room Instrumentation 65/65，均 0 failures/errors/skipped。
 - 第二阶段差异修订至 1142；Stage 1 #475（Actions ID `49231317445`，HEAD `6e76a035`）14 步全部成功。该结果只覆盖 `6e76a035`。
+- 第三阶段 1153 修正 BaseSource 动态 header 默认绑定；未编译/运行，无 CI 证据。
 - 第三阶段 1152 补齐 Rhino HTTP response wrapper 的 callTime()/isSuccessful() 元数据方法，并新增 204/503 回归及 ABI 冻结；未编译/运行，无 CI 证据。仍未完成 raw()/errorBody() 与完整 HTTP helper ABI。
-- 第三阶段 1144/1149/1150/1151 登录头 CookieStore、持久化、读取及缺少宿主的失败语义，1145 普通请求动态 source header JS，1146 登录 UI Runtime CookieStore 回调接线，1147 BaseSource header JS 默认绑定，1148 Scriptable JSON 归一化均已提交回归源码，但尚未运行；不得用 #475 作为这些改动的验证证据。嵌套 java.ajax/java.get/connect 的动态 header 仍未接入。
+- 第三阶段 1144/1149/1150/1151 登录头 CookieStore、持久化、读取及缺少宿主的失败语义，1145 普通请求动态 source header JS，1146 登录 UI Runtime CookieStore 回调接线，1147 BaseSource header JS 默认绑定（已由 1153 纠正），1148 Scriptable JSON 归一化均已提交回归源码，但尚未运行；不得用 #475 作为这些改动的验证证据。嵌套 java.ajax/java.get/connect 的动态 header 仍未接入。
 - 1055 的非预期自动工作流结果：Stage 1 Run #445（Actions ID `49053933174`）与 #451（`49053995665`）均在 integration contract tests 步骤失败；Android debug Run #5966（`49054101896`）在 contract unit tests 步骤失败，APK assemble 被跳过。均不是获授权验证，不能视为通过；没有手动启动/取消。后续提交必须使用 `[skip ci]`。
 - **未验证的编译风险：** Run #345（Actions ID `48975885014`）曾因 dispatcher 重复声明失败；7aa3201 清理重复 helper，3fd67f2 修正 DEFAULT/XPATH/JSON 分支代码块边界，但没有后续编译证据。
 - 1115 在 Run #459 的旧基线上完成失败分类、部分源码修正和测试预期更正；没有在当前 main 运行 Gradle/单元测试、没有 dispatch/cancel CI、没有修改 workflow、没有构建 APK、没有使用服务器。提交使用 `[skip ci]`；原版 APK 和原版数据保持只读。
