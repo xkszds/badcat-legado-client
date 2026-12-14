@@ -416,7 +416,16 @@ class RhinoSourceScriptRuntime(
                         cookieReplacer = { url, value -> sourceCookieReplacer(source.id, url, value) },
                     )
                     scope["source"] = sourceExtensions.computeIfAbsent(source.id) {
-                        RhinoSourceLoginExtensions(source.id, sourceLoginSessionStore, sourceKeyValueStore, source.id)
+                        RhinoSourceLoginExtensions(
+                            sourceId = source.id,
+                            store = sourceLoginSessionStore,
+                            sourceKeyValueStore = sourceKeyValueStore,
+                            sourceKey = source.id,
+                            cookieRemover = { sourceId, key -> sourceCookieRemover(sourceId, key) },
+                            cookieReplacer = { sourceId, key, cookie ->
+                                sourceCookieReplacer(sourceId, key, cookie)
+                            },
+                        )
                     }
                     scope["cache"] = cacheExtensions.computeIfAbsent(source.id) { RhinoSourceCacheExtensions(source.id, sourceKeyValueStore, sourceFileCacheStore) }
     
