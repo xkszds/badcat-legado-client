@@ -184,12 +184,14 @@ app.badcat.client.runtime.RhinoSourceLoginExtensions#refreshExplore():void
 app.badcat.client.runtime.RhinoSourceLoginExtensions#refreshJSLib():void
 app.badcat.client.runtime.RhinoSourceLoginExtensions#removeLoginHeader():void
 app.badcat.client.runtime.RhinoSourceLoginExtensions#removeLoginInfo():void
+app.badcat.client.runtime.RhinoSourceLoginExtensions#setBaseUrl(java.lang.String):void
 app.badcat.client.runtime.RhinoSourceLoginExtensions#setConcurrentRate(java.lang.String):void
 app.badcat.client.runtime.RhinoSourceLoginExtensions#setEnabledCookieJar(java.lang.Boolean):void
 app.badcat.client.runtime.RhinoSourceLoginExtensions#setHeader(java.lang.String):void
 app.badcat.client.runtime.RhinoSourceLoginExtensions#setJsLib(java.lang.String):void
 app.badcat.client.runtime.RhinoSourceLoginExtensions#setLoginUi(java.lang.String):void
 app.badcat.client.runtime.RhinoSourceLoginExtensions#setLoginUrl(java.lang.String):void
+app.badcat.client.runtime.RhinoSourceLoginExtensions#setName(java.lang.String):void
 app.badcat.client.runtime.RhinoSourceLoginExtensions#setVariable(java.lang.String):void
 app.badcat.client.runtime.RhinoSourceRawRequest#header(java.lang.String):java.lang.String
 app.badcat.client.runtime.RhinoSourceRawRequest#headers():java.util.Map
