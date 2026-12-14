@@ -8,7 +8,11 @@ java.connect(url) now uses the full SourceHttpGateway AnalyzeUrl path in both pr
 
 Run #486 (Actions ID 49374669312, HEAD 0d04c411) was an early pre-final check. Integration-contract tests, pinned Rhino dependency checks and Room KSP/schema export passed, then App Kotlin compilation failed on two errors in the first connect-header patch. Both were corrected; the full AnalyzeUrl connect path and further regressions were added afterward. Current main has no post-fix compile/test evidence. The user authorized a final CI after Stage 3 completion; it remains pending.
 
-## 最新登记（1173）
+## 最新登记（1174）
+
+1174 对齐 WebCacheManager/CacheManager/ACache 与文件 helper：cache 对象采用 pinned String/Int overloads、Unit/String? 返回类型及 get(key, onlyDisk)；CacheManager 普通字符串与 cacheFile 使用全局 namespace，ACache 文件值使用上游 13 位时间戳 TTL 前缀、严格过期边界及 50,000,000-byte 磁盘 LRU。downloadFile URL suffix 解析对齐 UrlUtil/CustomUrl（非法、空或超过 5 字符回退 ext）；readTxtFile/getTxtInFolder 对齐 EncodingDetect 文件采样；归档越界抛 SecurityException。新增相关回归源码，尚未编译/运行。libarchive 1.1.6 AAR native ABI/实际打包和归档边界行为仍待审查。
+
+## 历史登记（1173）
 
 1173 将归档解压改为流式 I/O：从 app-private 文件存储流式读取归档，并将 entry 数据直接流式写入目标文件；RAR/7z entry bytes/text 仍沿 AnalyzeUrl response-byte 路径。归档 reader 在首个匹配 entry 后停止，路径解析允许解压根目录本身但仍拒绝目录逃逸。新增 file-store streaming regression 源码，尚未编译/运行。1.1.6 AAR native ABI/实际打包、entry 名称编码、目录/符号链接、加密/损坏归档和异常传播仍待复核。
 
@@ -102,11 +106,11 @@ BaseSource Login CookieStore removal 缺少宿主时，RhinoSourceLoginExtension
 
 ## 当前状态
 
-- 第三类登记至 **1173**。
+- 第三类登记至 **1174**。
 - 第一阶段已由专用 Stage 1 Run #32 attempt 2 正式验收：Actions ID `48662230003`；集成契约 524/524、Room JVM 15/15、Android Room Instrumentation 65/65，均 0 failures/errors/skipped。
 - 第二阶段差异修订至 1142；Stage 1 #475（Actions ID `49231317445`，HEAD `6e76a035`）14 步全部成功。该结果只覆盖 `6e76a035`。
 - 第三阶段 1157/1159 完成 connect 动态 BaseSource header 与完整 AnalyzeUrl 网关接入、fresh jsLib-only scope、URL/options/bodyJs、headerMapF 语义和共享限流；1158 完成安全 raw metadata/errorBody text wrapper 与 ABI 更新。Run #486 的早期编译错误已修正，但当前 main 尚无修复后 CI 证据。
-- 1160–1173 已继续补齐 BaseSource login-info/header、Login UI v2、jsLib map/cache refresh、SourceLock、toNumChapter、ajaxTestAll、真实文件/归档 API、流式解压和 CacheManager/ACache 全局缓存语义。第三阶段新增源码与回归仍未编译或运行；不能因历史 Stage 1 结果宣称通过。
+- 1160–1174 已继续补齐 BaseSource login-info/header、Login UI v2、jsLib map/cache refresh、SourceLock、toNumChapter、ajaxTestAll、真实文件/归档 API、流式解压和 WebCacheManager/CacheManager/ACache 全局缓存语义。第三阶段新增源码与回归仍未编译或运行；不能因历史 Stage 1 结果宣称通过。
 - 第三阶段 1156 fresh jsLib-only header scope、1155 请求来源拆分、1154 header-before-URL 顺序、1153 默认绑定修正，以及 1144–1152 登录头/CookieStore/JSON 归一化/响应元数据均已登记；当前 main 尚无这些新增回归的成功运行证据。
 - Run #485（`49370271165`）已失败：241 项 App 单测中 2 项失败；两项测试预期已更正。Run #486（`49374669312`）在 App Kotlin 编译阶段失败，错误已修正；之后的完整 connect gateway 变更仍未运行。两次 run 额外包含 Room KSP/schema export 与 Android Room instrumentation，不是严格第一层专用入口。
 - `java.ajax` URL-option js/bodyJs 的生产接线仍受 PoC-3 六项 gate 与单独授权约束；本轮未改变该边界。
