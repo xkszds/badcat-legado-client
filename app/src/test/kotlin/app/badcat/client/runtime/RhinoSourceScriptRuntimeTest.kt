@@ -1684,17 +1684,19 @@ text + re.test('aa}}')"""
             id = "https://connect-analyze-url.example/source.json",
             name = "Connect AnalyzeUrl",
             baseUrl = "https://connect-analyze-url.example/",
+            jsLib = "function connectShared() { return 'shared'; }",
+            mainJs = "function connectMainOnly() { return 'main'; }",
         )
-        val ruleUrl = """https://connect-analyze-url.example/search, {"method":"POST","headers":{"X-Option":"option"},"body":"q=cat","js":"result + '?from=js'","bodyJs":"result + '!body'"}"""
+        val ruleUrl = """https://connect-analyze-url.example/search, {"method":"POST","headers":{"X-Option":"option"},"body":"q=cat","js":"result + '?from=' + connectShared() + '&main=' + typeof connectMainOnly","bodyJs":"result + '!' + connectShared()"}"""
 
         val escapedRuleUrl = ruleUrl.replace("\\", "\\\\").replace("'", "\\'")
         val result = runtime.evaluate(source, "java.connect('$escapedRuleUrl').body()")
 
         assertTrue("connect AnalyzeUrl pipeline failed: $result", result is EngineResult.Success)
-        assertEquals("raw-body!body", (result as EngineResult.Success).value)
+        assertEquals("raw-body!shared", (result as EngineResult.Success).value)
         val request = requireNotNull(capturedRequest)
         assertEquals("POST", request.method)
-        assertEquals("https://connect-analyze-url.example/search?from=js", request.url)
+        assertEquals("https://connect-analyze-url.example/search?from=shared&main=undefined", request.url)
         assertEquals("q=cat", request.body)
         assertEquals("option", request.headers["X-Option"])
         assertTrue(connectThreadId != null)
