@@ -7,6 +7,7 @@ import me.zhanghai.android.libarchive.ArchiveEntry
 import me.zhanghai.android.libarchive.ArchiveException
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
+import java.io.File
 import java.io.FileNotFoundException
 import java.io.IOException
 import java.io.InputStream
@@ -34,6 +35,9 @@ internal class ArchiveHandle(
     }
 }
 
+/** Android File.name uses '/' as its path separator; backslashes remain filename bytes. */
+internal fun archiveFileName(path: String): String = File(path).name
+
 /** Match pinned LibArchiveUtils.getEntryString/newStringFromBytes. */
 internal fun decodeArchiveEntryName(bytes: ByteArray): String {
     val charset = CharsetDetector().setText(bytes).detectAll().first().name
@@ -55,7 +59,7 @@ class SourceScriptArchiveSupport(
         if (fileStore.isDirectory(archivePath)) {
             throw IllegalArgumentException("Unexpected Folder input")
         }
-        val archiveName = archivePath.substringAfterLast('/').substringAfterLast('\\')
+        val archiveName = archiveFileName(archivePath)
         if (!ARCHIVE_FILE_PATTERN.matches(archiveName)) {
             throw IllegalArgumentException("Unexpected file suffix: Only 7z rar zip Accepted")
         }
