@@ -47,6 +47,25 @@ class SourceScriptLocalFileStoreTest {
             root.deleteRecursively()
         }
     }
+
+    @Test
+    fun archiveEntryPreparationCreatesParentsAndKeepsExistingDirectoryEntryTargets() {
+        val root = java.nio.file.Files.createTempDirectory("badcat-archive-prepare").toFile()
+        try {
+            val created = prepareArchiveEntryFile(root, "nested/chapter.txt", isDirectory = false)
+            assertEquals(true, created.isFile)
+            assertEquals(true, created.parentFile?.isDirectory)
+
+            val existingFile = java.io.File(root, "already-a-file").apply { writeText("keep") }
+            assertEquals(
+                existingFile.canonicalFile,
+                prepareArchiveEntryFile(root, "already-a-file", isDirectory = true),
+            )
+            assertEquals("keep", existingFile.readText())
+        } finally {
+            root.deleteRecursively()
+        }
+    }
     @Test
     fun archiveEntryWriteDoesNotTruncateExistingFileLikeParcelFileDescriptorWriteOnly() {
         val root = java.nio.file.Files.createTempDirectory("badcat-archive-no-truncate").toFile()
@@ -63,11 +82,11 @@ class SourceScriptLocalFileStoreTest {
     fun newlyCreatedArchiveEntriesReceiveUpstreamReadableExecutableFlags() {
         val root = java.nio.file.Files.createTempDirectory("badcat-archive-permissions").toFile()
         try {
-            val created = java.io.File(root, "new-entry.txt")
-            assertEquals(true, createArchiveEntryFile(created))
+            val created = prepareArchiveEntryFile(root, "new-entry.txt", isDirectory = false)
+            assertEquals(true, created.isFile)
             assertEquals(true, created.canRead())
             assertEquals(true, created.canExecute())
-            assertEquals(false, createArchiveEntryFile(created))
+            assertEquals(created.canonicalFile, prepareArchiveEntryFile(root, "new-entry.txt", isDirectory = false))
         } finally {
             root.deleteRecursively()
         }
