@@ -2253,15 +2253,15 @@ text + re.test('aa}}')"""
         )
         val runtime = RhinoSourceScriptRuntime(
             sourceFileCacheStore = store,
-            sourceHttpRequest = { requestedSource, baseUrl, method, url, _, _ ->
+            sourceConnectRequest = { requestedSource, baseUrl, url ->
                 assertEquals(source.id, requestedSource.id)
                 assertEquals(source.baseUrl, baseUrl)
-                assertEquals("GET", method)
                 assertEquals("/chapter.txt", url)
                 app.badcat.engine.SourceHttpResponse(
                     200,
                     "https://download-file.example/chapter.txt",
                     body = "downloaded chapter text",
+                    bodyBytes = "downloaded chapter text".toByteArray(Charsets.UTF_8),
                 )
             },
         )
@@ -2269,12 +2269,13 @@ text + re.test('aa}}')"""
             source,
             "var downloadedPath = java.downloadFile('/chapter.txt'); " +
                 "var downloadedText = java.readTxtFile(downloadedPath); " +
-                "java.deleteFile(downloadedPath); " +
-                "downloadedText + '|' + java.readTxtFile(downloadedPath)",
+                "var deleted = java.deleteFile(downloadedPath); " +
+                "var deletedAgain = java.deleteFile(downloadedPath); " +
+                "downloadedText + '|' + deleted + '|' + deletedAgain + '|' + java.readTxtFile(downloadedPath)",
             mapOf("baseUrl" to source.baseUrl),
         )
         assertTrue("Legado text download/read/delete failed: $result", result is EngineResult.Success)
-        assertEquals("downloaded chapter text|", (result as EngineResult.Success).value)
+        assertEquals("downloaded chapter text|true|false|", (result as EngineResult.Success).value)
         runtime.clearSourceState(source.id)
     }
 
@@ -2302,7 +2303,7 @@ text + re.test('aa}}')"""
         )
         val runtime = RhinoSourceScriptRuntime(
             sourceFileCacheStore = store,
-            sourceHttpRequest = { _, _, _, url, _, _ ->
+            sourceConnectRequest = { _, _, url ->
                 assertEquals("/text.txt", url)
                 app.badcat.engine.SourceHttpResponse(200, "https://injected-file-store.example/text.txt", body = "from injected store")
             },
@@ -3030,7 +3031,7 @@ class BadcatSourceHttpGatewayFactoryAjaxTest {
         val body = "file-body"
         val runtime = RhinoSourceScriptRuntime(
             sourceFileCacheStore = fileStore,
-            sourceGet = { _, _, url, _ ->
+            sourceConnectRequest = { _, _, url ->
                 requests++
                 SourceHttpResponse(
                     statusCode = 200,
