@@ -17,9 +17,9 @@ import java.security.MessageDigest
 /**
  * Pinned Legado-compatible ZIP/RAR/7z reader and extractor.
  *
- * The archive bytes are supplied by the existing AnalyzeUrl connect path or a
- * local hex string. Extracted entries are written through the app-private file
- * store, with an additional canonical child-path check to prevent zip-slip.
+ * Extraction streams the archive file and entry data through the app-private
+ * file store. Entry-content helpers accept bytes supplied by AnalyzeUrl or hex.
+ * Canonical child-path checks prevent archive entries escaping their temp folder.
  */
 class SourceScriptArchiveSupport(
     private val fileStore: SourceScriptLocalFileStore,
@@ -30,10 +30,10 @@ class SourceScriptArchiveSupport(
         require(isSupportedArchive(archiveName)) {
             "Unexpected file suffix: Only 7z rar zip Accepted"
         }
-        val input = fileStore.openInputStream(archivePath)
-            ?: throw IllegalArgumentException("Archive file not found: $archivePath")
         val outputDir = "ArchiveTemp/${md5Encode16(archiveName)}"
         fileStore.createDirectory(outputDir)
+        val input = fileStore.openInputStream(archivePath)
+            ?: throw IllegalArgumentException("Archive file not found: $archivePath")
         forEachEntry(input) { entryName, isDirectory, writeEntry ->
             val safeName = validateEntryName(entryName)
             val target = fileStore.resolveChildPath(outputDir, safeName)
@@ -42,6 +42,7 @@ class SourceScriptArchiveSupport(
             } else {
                 fileStore.writeFile(target, writeEntry)
             }
+            true
         }
         return outputDir
     }
@@ -49,10 +50,13 @@ class SourceScriptArchiveSupport(
     fun readEntry(bytes: ByteArray, path: String): ByteArray? {
         var found: ByteArray? = null
         forEachEntry(ByteArrayInputStream(bytes)) { entryName, isDirectory, writeEntry ->
-            if (found == null && !isDirectory && entryName == path) {
+            if (!isDirectory && entryName == path) {
                 val output = ByteArrayOutputStream()
                 writeEntry(output)
                 found = output.toByteArray()
+                false
+            } else {
+                true
             }
         }
         return found
@@ -68,7 +72,7 @@ class SourceScriptArchiveSupport(
 
     private fun forEachEntry(
         input: InputStream,
-        block: (name: String, isDirectory: Boolean, writeEntry: (OutputStream) -> Unit) -> Unit,
+        block: (name: String, isDirectory: Boolean, writeEntry: (OutputStream) -> Unit) -> Boolean,
     ) {
         val archive = Archive.readNew()
         var opened = false
@@ -97,7 +101,7 @@ class SourceScriptArchiveSupport(
                     ?: decodeEntryName(ArchiveEntry.pathname(entry) ?: continue)
                 val stat = ArchiveEntry.stat(entry)
                 val isDirectory = OsConstants.S_ISDIR(stat.stMode)
-                block(name, isDirectory) { output ->
+                val shouldContinue = block(name, isDirectory) { output ->
                     val buffer = ByteBuffer.allocateDirect(DEFAULT_BUFFER_SIZE)
                     while (true) {
                         buffer.clear()
@@ -109,6 +113,7 @@ class SourceScriptArchiveSupport(
                         output.write(chunk)
                     }
                 }
+                if (!shouldContinue) break
             }
         } finally {
             if (opened) {
