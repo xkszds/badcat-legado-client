@@ -11,7 +11,7 @@ import java.util.concurrent.atomic.AtomicInteger
 class LegadoSourceLockTest {
     @Test
     fun tickReturnsPreviousCounterAndIncrements() {
-        val key = "tick-\${System.nanoTime()}"
+        val key = "tick-" + System.nanoTime()
         assertEquals(0, LegadoSourceLock.tick(key))
         assertEquals(1, LegadoSourceLock.tick(key))
         assertEquals(2, LegadoSourceLock.tick(key))
@@ -19,7 +19,7 @@ class LegadoSourceLockTest {
 
     @Test
     fun lockSerializesConcurrentActions() {
-        val key = "lock-\${System.nanoTime()}"
+        val key = "lock-" + System.nanoTime()
         val executor = Executors.newFixedThreadPool(2)
         val active = AtomicInteger()
         val maximum = AtomicInteger()
@@ -43,7 +43,7 @@ class LegadoSourceLockTest {
 
     @Test
     fun singleFlightCoalescesConcurrentCallsStartedInSameEpoch() {
-        val key = "flight-\${System.nanoTime()}"
+        val key = "flight-" + System.nanoTime()
         val executor = Executors.newFixedThreadPool(2)
         val firstStarted = CountDownLatch(1)
         val secondStarted = CountDownLatch(1)
