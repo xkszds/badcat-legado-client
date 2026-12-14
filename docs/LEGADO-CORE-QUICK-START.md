@@ -41,6 +41,7 @@
 这六个是**开发阶段**，不是测试的“两层”。测试第一层包含自写功能/契约测试、固定版本 Rhino 依赖校验、受限 Rhino 宿主测试和第三类单元测试；第一层整体完成后，才进入第二层八大类完整验收。第二层仍受单独授权约束。
 
 ## 当前实施状态
+- **第三阶段 1170（externalCache 文件 API）：** 新增独立的 app-private 本地文件存储适配器，与 source-scoped 字符串缓存分离；downloadFile 改为 MD5(URL) 相对路径写入，readFile/readTxtFile/deleteFile 使用真实文件路径，新增 getTxtInFolder；移除 downloadFile/cacheFile/ZIP entry 的 8 MiB 本地上限。生产阅读 Runtime 已接入 externalCacheDir（缺失时 fallback cacheDir）；新增 Runtime/ABI 回归源码，尚未编译/运行。文件扩展名目前按 URL 后缀回退 txt，AnalyzeUrl 显式 type 语义仍需补齐；SourceScriptFileCacheStore 的 50 MiB 全局容量限制仍待核对。
 - **第三阶段 1169（文件请求与文件 API 语义）：** downloadFile、cacheFile、网络 ZIP 读取改用 AnalyzeUrl connect 回调；readTxtFile/cacheFile 按原始字节进行 CharsetDetector 编码识别；deleteFile 返回 Boolean，ABI 与回归已更新。未编译/运行。8 MiB 限制、完整归档解压、RAR/7z 及上游相对路径文件 API 仍待补齐。
 - **第三阶段 1168（ajaxTestAll）：** 增加顺序批量 GET、显式 timeoutMillis 覆盖，并绕过 source rate limiter；新增 runtime/ABI 回归，未编译/运行。
 - **第三阶段 1167（file/cache/ZIP helpers）：** 增加 readFile、cacheFile、charset-aware readTxtFile、ZIP entry byte/text extraction；downloadFile 保留原始 bytes。8 MiB 限制、完整解压和 RAR/7z 仍待补齐。未编译/运行。
@@ -238,6 +239,6 @@
 
 ## 唯一下一步
 
-继续第三阶段文件与归档 API：先建立独立的 app-private 本地文件存储适配器，按固定上游 externalCache 相对路径语义实现读写、存在性、目录枚举、删除和下载文件路径；不得把 SourceScriptFileCacheStore 的 source-scoped 字符串缓存改造成文件系统，也不得将文件清理绑定到 clearSourceState。随后接入 ZIP/RAR/7z 归档读取与 ArchiveTemp/<MD5(filename)> 解压目录，核实 libarchive 1.1.6 的 Android native packaging/minSdk 28 兼容性，并补齐 getTxtInFolder 与相关 ABI/回归。同步复核并移除 8 MiB 限制时，必须一并核查 50 MiB cache-store 全局淘汰是否影响上游缓存语义。
+继续第三阶段归档与缓存语义：补齐 unzipFile/un7zFile/unrarFile/unArchiveFile、ZIP/RAR/7z entry bytes/text overloads、ArchiveTemp/<MD5(filename)> 目录和临时目录清理；先核实 libarchive 1.1.6 的 Android native packaging/minSdk 28，再决定集成方式。补齐 downloadFile 的 AnalyzeUrl 显式 type 后缀选择（当前仅按 URL 后缀回退 txt），并审查 SourceScriptFileCacheStore 的 50 MiB 单项/全局淘汰是否偏离上游。不得把 source-scoped 字符串缓存改造成文件系统，也不得将共享 externalCache 文件清理绑定到 clearSourceState。
 
-当前 1169 的文件请求/编码/Boolean 删除回归尚未编译或运行；第三阶段未完成。完成全部第三阶段差异并最终静态复核后，才使用用户已授权的那一次第一层验证。现有 Stage 1 workflow 还会执行 Room KSP/schema export 与 Android Room instrumentation；不得擅自修改 workflow、提前触发 CI、构建 APK 或进入第二层八大类验收。PoC-3 nested java.ajax 继续保持独立门槛与授权，不因文件 API 工作扩大范围。
+1170 的源码、Runtime/ABI 回归均仅已提交，尚未编译或运行；第三阶段未完成。完成全部差异并最终静态复核后，才使用用户已授权的那一次第一层验证。现有 Stage 1 workflow 还会执行 Room KSP/schema export 与 Android Room instrumentation；不得擅自修改 workflow、提前触发 CI、构建 APK 或进入第二层八大类验收。PoC-3 nested java.ajax 继续保持独立门槛与授权。
