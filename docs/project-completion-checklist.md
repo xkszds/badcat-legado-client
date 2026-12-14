@@ -4,9 +4,9 @@
 
 Pinned AnalyzeUrl initializes BaseSource headers before URL initialization and URL-option JavaScript. Moved `evaluateSourceHeaders()` ahead of `@js`/`{{...}}` URL expansion and URL-option `js` evaluation in `SourceHttpGateway.execute()`. Added an event-order regression asserting `source-header` precedes `url-option`. Source commit `8ec9a96f`; test commit `cbac4214`. Not compiled or run; no CI triggered. Direct `java.get/head/post` and `connect(url)` still share a callback and require request-origin separation; `java.ajax` remains fail-closed.
 
-## 1153 — Correct BaseSource dynamic-header default bindings (2026-12-15)
+## 1153 — Partially correct BaseSource dynamic-header default bindings (2026-12-15)
 
-Pinned `BaseSource.getHeaderMap()` calls ordinary `evalJS(js)` and does not use the login-UI-only `configureScriptBindings()` path. Corrected `RhinoSourceScriptRuntime.evaluateSourceHeaderScript()` to bind only `baseUrl = source.getKey()`; `result`, `book`, and `chapter` are undefined in this default context. Updated the Rhino regression accordingly. Source commit `133ba4ba`; test commit `50dfb18b`. Not compiled or run; no CI triggered. The separate request-origin and header-before-URL-order fixes remain open.
+Pinned `BaseSource.getHeaderMap()` calls ordinary `evalJS(js)` and does not use the login-UI-only `configureScriptBindings()` path. Removed the incorrect `result/book/chapter` injection and updated the Rhino regression. Source commit `133ba4ba`; test commit `50dfb18b`. Still incomplete: this path reuses `evaluateInternal()`'s persistent rule scope and `mainJs` lifecycle; upstream requires a fresh `ScriptBindings` chained only to the source jsLib shared scope, without mainJs. Not compiled or run; no CI triggered.
 
 更新时间：2026-12-15（UTC+8）
 
