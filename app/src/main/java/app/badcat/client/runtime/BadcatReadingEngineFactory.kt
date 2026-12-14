@@ -62,7 +62,7 @@ class BadcatReadingEngineFactory(
         val durableRequestClient = SourceLoginSessionRequestClient(transport, loginSessionStore)
         val javaAjaxAdapter = LegadoJavaAjaxRequestAdapter(durableRequestClient)
         val activeScriptRuntime: SourceScriptRuntime = scriptRuntime ?: RhinoSourceScriptRuntime(
-            webViewUserAgent = android.webkit.WebSettings.getDefaultUserAgent(context.applicationContext),
+            webViewUserAgent = SharedPreferencesSourceHttpSettings(context.applicationContext).userAgent(),
             sourceKeyValueStore = SharedPreferencesSourceScriptKeyValueStore(context.applicationContext),
             sourceFileCacheStore = FileSourceScriptCacheStore(context.applicationContext),
             sourceLoginSessionStore = loginSessionStore,

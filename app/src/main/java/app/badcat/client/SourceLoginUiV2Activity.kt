@@ -1,5 +1,7 @@
 package app.badcat.client
 
+import app.badcat.client.runtime.SharedPreferencesSourceHttpSettings
+
 import android.app.Activity
 import android.os.Bundle
 import android.view.View
@@ -41,7 +43,7 @@ class SourceLoginUiV2Activity : Activity() {
         LegadoSourceLoginUiV2Service(
             RhinoSourceScriptRuntime(
                 sourceKeyValueStore = SharedPreferencesSourceScriptKeyValueStore(applicationContext),
-                webViewUserAgent = android.webkit.WebSettings.getDefaultUserAgent(applicationContext),
+                webViewUserAgent = SharedPreferencesSourceHttpSettings(applicationContext).userAgent(),
                 sourceLoginSessionStore = loginSessions,
                 sourceCookieReader = { sourceId, url ->
                     SharedPreferencesSourceCookieJar(applicationContext, sourceId).getCookie(url)

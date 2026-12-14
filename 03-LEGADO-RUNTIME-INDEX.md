@@ -3,7 +3,7 @@
 ## 1162 — Complete callable BaseSource header and login UI v2 helpers
 
 - Added getTag/getSource, getHeaderMap(), evalJS(), evalLoginUiV2()/evalLoginActionV2() overloads and frozen ABI entries. putConcurrent is wired separately to the shared rate limiter.
-- getHeaderMap evaluates static or inline-JS source headers on the active Rhino thread, adds WebView User-Agent only when no case-insensitive variant exists, then merges saved login headers only when hasLoginHeader=true. Directory and Login UI runtime roots now pass the same WebView UA.
+- getHeaderMap evaluates static or inline-JS source headers on the active Rhino thread, adds the persisted app-wide User-Agent only when no case-insensitive variant exists, then merges saved login headers only when hasLoginHeader=true. Directory and Login UI runtime roots now pass the same WebView UA.
 - Login UI v2 evaluation binds state/action/form JSON plus book/chapter and normalizes Scriptable results with NativeJSON.stringify. evalJS uses a fresh source/jsLib-linked binding scope.
 - refreshExplore, refreshJSLib scope invalidation and remote jsLib cache refresh remain open. Tests authored only; no Gradle/test/CI run.
 
