@@ -2,6 +2,7 @@ package app.badcat.client.runtime
 
 import java.net.URLDecoder
 import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
 import java.nio.charset.Charset
 import java.nio.charset.StandardCharsets
 import java.util.zip.ZipInputStream
@@ -37,6 +38,26 @@ import org.htmlunit.corejs.javascript.Context
 import org.htmlunit.corejs.javascript.Function
 import org.htmlunit.corejs.javascript.Undefined
 import org.htmlunit.corejs.javascript.ScriptableObject
+
+/**
+ * Preserve the pinned JsExtensions.getZipByteArrayContent iteration order.
+ * The upstream implementation advances once in the loop body and again in the
+ * nextEntry loop condition, so every second non-matching entry is skipped.
+ */
+internal fun getZipEntryBytesLikePinnedUpstream(bytes: ByteArray, path: String): ByteArray? {
+    val output = ByteArrayOutputStream()
+    ZipInputStream(ByteArrayInputStream(bytes)).use { zip ->
+        while (true) {
+            val entry = zip.nextEntry ?: break
+            if (entry.name == path) {
+                zip.use { it.copyTo(output) }
+                return output.toByteArray()
+            }
+            if (zip.nextEntry == null) break
+        }
+    }
+    return null
+}
 
 /**
  * Explicitly allow-listed subset of Legado's `java` helper for source scripts.
@@ -335,13 +356,7 @@ class RhinoSafeSourceJavaExtensions(
         } else {
             hexDecodeToByteArray(url) ?: return null
         }
-        ZipInputStream(ByteArrayInputStream(bytes)).use { zip ->
-            while (true) {
-                val entry = zip.nextEntry ?: break
-                if (entry.name == path) return zip.readBytes()
-            }
-        }
-        return null
+        return getZipEntryBytesLikePinnedUpstream(bytes, path)
     }
 
     fun getZipStringContent(url: String, path: String): String {
