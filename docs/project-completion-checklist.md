@@ -10,7 +10,7 @@
 - 安全影响：上游无上限行为可能被恶意/异常书源利用，触发灾难性正则回溯、CPU 长时间占用及大结果集内存耗尽；这是用户要求的上游兼容取舍，尚未做运行验证。
 - 1052 已修复 Regex 中间阶段无匹配仍继续下一段的问题；1051 修正 enabledCookieJar nullable 语义；1050 对齐 CSS HTML self-closing parser；1047–1049 修复 JS 原生 Map/List/JXNode 跨 JSONPath/XPath/CSS 的 payload 丢失。
 - CI 状态：Stage 1 #475（`49231317445`，HEAD `6e76a035`）14 步全部成功。它早于 1144 的新增提交，不能作为 1144 的测试证据。
-- 授权边界：用户已明确授权提交本轮最小修复并启动第一层 CI；#462/#5969 已完成，均 25/1153 项失败。下一提交会自动触发新的第一层运行；不取消旧 CI、不改 workflow、不启动第二层八大类验收。原版 APK 与原版数据保持只读。
+- 授权边界：只限第一层验证；不改 workflow、不构建/分发 APK、不取消运行、不启动第二层八大类验收。#475 已验证 `6e76a035`；1144 后续提交使用 `[skip ci]`，目前没有针对 1144 的新 CI 结果。原版 APK 与原版数据保持只读。
 - 下一步：先运行第一层验证 1144；通过后继续实现 BaseSource 动态 `header` JS。
 
 ## 1142 — Correct remaining Stage 1 regression expectations and fixtures (2026-12-14)
