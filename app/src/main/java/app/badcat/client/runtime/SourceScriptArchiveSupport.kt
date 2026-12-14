@@ -49,7 +49,7 @@ class SourceScriptArchiveSupport(
     fun readEntry(bytes: ByteArray, path: String): ByteArray? {
         var found: ByteArray? = null
         forEachEntry(ByteArrayInputStream(bytes)) { entryName, isDirectory, writeEntry ->
-            if (!isDirectory && entryName == path) {
+            if (found == null && !isDirectory && entryName == path) {
                 val output = ByteArrayOutputStream()
                 writeEntry(output)
                 found = output.toByteArray()
