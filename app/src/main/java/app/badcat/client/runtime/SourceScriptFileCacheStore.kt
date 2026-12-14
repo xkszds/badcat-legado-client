@@ -1,7 +1,6 @@
 package app.badcat.client.runtime
 
 import android.content.Context
-import android.util.AtomicFile
 import java.io.File
 import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
@@ -84,11 +83,11 @@ class FileSourceScriptCacheStore(
 
     @Synchronized
     override fun get(sourceId: String, key: String): String? = synchronized(directoryLock) {
-        val target = AtomicFile(cacheFile(key))
-        target.baseFile.setLastModified(System.currentTimeMillis())
-        if (!target.baseFile.isFile) return@synchronized null
+        val file = cacheFile(key)
+        file.setLastModified(System.currentTimeMillis())
+        if (!file.isFile) return@synchronized null
         try {
-            target.openRead().bufferedReader(Charsets.UTF_8).use { it.readText() }
+            file.readText(Charsets.UTF_8)
         } catch (_: IOException) {
             null
         }
@@ -96,30 +95,21 @@ class FileSourceScriptCacheStore(
 
     @Synchronized
     override fun put(sourceId: String, key: String, value: String) = synchronized(directoryLock) {
-        val target = AtomicFile(cacheFile(key))
-        var output: java.io.FileOutputStream? = null
-        var finished = false
         try {
-            val stream = target.startWrite()
-            output = stream
-            stream.write(value.toByteArray(Charsets.UTF_8))
-            stream.flush()
-            target.finishWrite(stream)
-            finished = true
+            cacheFile(key).writeText(value, Charsets.UTF_8)
             prune()
         } catch (_: Exception) {
-            if (!finished) output?.let { stream -> runCatching { target.failWrite(stream) } }
             // ACache.put catches and logs storage failures instead of failing the source script.
         }
     }
 
     @Synchronized
     override fun getBytes(sourceId: String, key: String): ByteArray? = synchronized(directoryLock) {
-        val target = AtomicFile(cacheFile(key))
-        target.baseFile.setLastModified(System.currentTimeMillis())
-        if (!target.baseFile.isFile) return@synchronized null
+        val file = cacheFile(key)
+        file.setLastModified(System.currentTimeMillis())
+        if (!file.isFile) return@synchronized null
         try {
-            val raw = target.openRead().use { it.readBytes() }
+            val raw = file.readBytes()
             val separator = raw.indexOf(0x20)
             if (hasACacheDateInfo(raw) && separator > 14) {
                 var timestamp = String(raw, 0, 13, Charsets.UTF_8)
@@ -144,35 +134,15 @@ class FileSourceScriptCacheStore(
     override fun putBytes(sourceId: String, key: String, value: ByteArray, saveTimeSeconds: Int) = synchronized(directoryLock) {
         val prefix = if (saveTimeSeconds == 0) byteArrayOf()
         else createACacheDateInfoBytes(System.currentTimeMillis(), saveTimeSeconds)
-        val bytes = prefix + value
-        val target = AtomicFile(cacheFile(key))
-        var output: java.io.FileOutputStream? = null
-        var finished = false
-        try {
-            val stream = target.startWrite()
-            output = stream
-            stream.write(bytes)
-            stream.flush()
-            target.finishWrite(stream)
-            finished = true
-            prune()
-        } catch (error: Exception) {
-            if (!finished) {
-                try {
-                    output?.let(target::failWrite)
-                } catch (cleanup: Exception) {
-                    error.addSuppressed(cleanup)
-                }
-            }
-            throw error
-        }
+        cacheFile(key).writeBytes(prefix + value)
+        prune()
     }
 
     @Synchronized
     override fun remove(sourceId: String, key: String) = synchronized(directoryLock) {
         val file = cacheFile(key)
         file.setLastModified(System.currentTimeMillis())
-        AtomicFile(file).delete()
+        file.delete()
     }
 
     @Synchronized
