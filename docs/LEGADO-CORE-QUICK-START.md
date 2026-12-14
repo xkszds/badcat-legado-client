@@ -22,11 +22,11 @@
 - 唯一开发分支：`main`。
 - main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取；不在长期清单里硬编码 SHA，避免清单提交后立刻过期。
 - 固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。不得静默升级。
-- 第三类最新登记：1191；登记范围 0601–1191。以 `03-LEGADO-RUNTIME-INDEX.md` 顶部记录为准。
+- 第三类最新登记：1192；登记范围 0601–1192。以 `03-LEGADO-RUNTIME-INDEX.md` 顶部记录为准。
 - Stage 1 Run #475（Actions ID `49231317445`，HEAD `6e76a035`）已完成，14 个步骤全部成功。此结果只证明 `6e76a035`，不覆盖 1144–1159 的新增代码。现有 workflow 还执行 Room KSP/schema export 与 Android Room instrumentation，超出用户定义的第一层范围；不得把它误当作“仅第一层”入口启动。
 - 1105–1113 的历史修复与审计仍以总清单及第三类索引为准；Run #456 是旧 HEAD 的历史失败报告，不代表当前 HEAD 测试结论。
 - 早期 Run #345 暴露的 `LegadoRuleExpressionDispatcher.kt` 重复 helper/分支边界编译问题已由 7aa3201、3fd67f2 修正；Stage 1 #475 在 `6e76a035` 基线完成全部步骤，包含当前 App 单测编译与执行。
-- 第一阶段正式验收已通过；第二阶段 1142 的修订由 Stage 1 #475 在基线 `6e76a035` 全绿验证。第三阶段当前登记至 1191；第三阶段新增代码与回归源码尚未获得修复后 CI 验证。
+- 第一阶段正式验收已通过；第二阶段 1142 的修订由 Stage 1 #475 在基线 `6e76a035` 全绿验证。第三阶段当前登记至 1192；第三阶段新增代码与回归源码尚未获得修复后 CI 验证。
 - 迁移边界：当前实际执行的旧数据迁移仅覆盖 `legado-book-sources.json`（AtomicFile）；Badcat 收藏/文件夹/阅读进度/书签/阅读历史仍未迁移。原版应用的 `/data/data/com.hhm.verticalsearch/` 与 `hhmss.db` 不属于本项目迁移输入，继续只读保护，不直接访问或改写。
 
 ## 六阶段开发顺序（不可跳序）
@@ -41,6 +41,7 @@
 这六个是**开发阶段**，不是测试的“两层”。测试第一层包含自写功能/契约测试、固定版本 Rhino 依赖校验、受限 Rhino 宿主测试和第三类单元测试；第一层整体完成后，才进入第二层八大类完整验收。第二层仍受单独授权约束。
 
 ## 当前实施状态
+- **第三阶段 1192（refreshExplore host capability）：** 移除无效果的空回调，当前没有 Explore cache invalidation adapter 时明确抛出 UnsupportedOperationException，避免伪成功；保留上游后台线程限制。该项仍是第四阶段 Explore cache 的明确依赖，未声称已实现行为。
 - **第三阶段 1191（direct HTTP timeout overload）：** 补齐 get/head/post 的 timeout 参数签名，非空 timeout 走现有 timeout-aware transport；新增 callback forwarding 回归与 ABI 项，尚未编译/运行。
 - **第三阶段 1190（charset/Base64/encodeURI overload）：** 补齐 strToBytes/bytesToStr/base64Decode charset overload、Base64 flags 与 nullable byte-array overload、Long 时间格式化签名；纠正 encodeURI 为固定上游 URLEncoder 语义并补 charset overload。回归源码和 ABI 清单已更新，尚未编译/运行。
 - **第三阶段 1189（CacheManager typed/object/binary API）：** cache.put 接受 Any 并按上游区分 ByteArray/普通值；补齐 getByteArray/getInt/getLong/getDouble/getFloat，putMemory/getFromMemory 保留 Any；文件缓存和内存测试缓存支持 ACache 二进制时间戳/TTL。ABI 清单与回归源码已更新，尚未编译/运行。
