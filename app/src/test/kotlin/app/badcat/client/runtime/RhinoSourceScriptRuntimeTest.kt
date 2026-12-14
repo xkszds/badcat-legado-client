@@ -533,6 +533,26 @@ text + re.test('aa}}')"""
     }
 
     @Test
+    fun exposesPinnedCharsetBase64AndFormEncodeOverloads() = runBlocking {
+        val source = BookSource(
+            id = "https://encoding-overloads.example/",
+            name = "Encoding overloads",
+            baseUrl = "https://encoding-overloads.example/",
+        )
+        val runtime = RhinoSourceScriptRuntime()
+        val result = runtime.evaluate(
+            source,
+            "java.encodeURI('a b','UTF-8') + '|' + " +
+                "java.strToBytes('é','ISO-8859-1').length + '|' + " +
+                "java.bytesToStr(java.strToBytes('é','ISO-8859-1'),'ISO-8859-1') + '|' + " +
+                "java.base64Encode('hello',11) + '|' + " +
+                "java.base64Decode('aGVsbG8',8)",
+        )
+        assertEquals("a+b|1|é|aGVsbG8|hello", (result as EngineResult.Success).value)
+        runtime.clearSourceState(source.id)
+    }
+
+    @Test
     fun safeJavaStorageSurvivesRuntimeRecreationWhenStoreIsDurable() = runBlocking {
         val store = InMemorySourceScriptKeyValueStore
         val source = BookSource(
