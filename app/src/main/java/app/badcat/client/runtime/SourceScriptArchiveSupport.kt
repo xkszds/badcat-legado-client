@@ -24,7 +24,8 @@ class SourceScriptArchiveSupport(
 ) {
     fun extract(archivePath: String): String {
         if (archivePath.isEmpty()) return ""
-        val bytes = fileStore.readFile(archivePath) ?: return ""
+        val bytes = fileStore.readFile(archivePath)
+            ?: throw IllegalArgumentException("Archive file not found: $archivePath")
         val archiveName = archivePath.substringAfterLast('/').substringAfterLast('\\')
         require(isSupportedArchive(archiveName)) {
             "Unexpected file suffix: Only 7z rar zip Accepted"
