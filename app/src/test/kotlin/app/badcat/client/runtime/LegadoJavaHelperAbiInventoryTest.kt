@@ -19,6 +19,7 @@ class LegadoJavaHelperAbiInventoryTest {
             RhinoSourceLoginExtensions::class.java,
             RhinoSourceCacheExtensions::class.java,
             RhinoSourceHttpResponse::class.java,
+            RhinoSourceErrorBody::class.java,
             RhinoSourceRawResponse::class.java,
             RhinoSourceRawRequest::class.java,
             RhinoLegadoUrl::class.java,
