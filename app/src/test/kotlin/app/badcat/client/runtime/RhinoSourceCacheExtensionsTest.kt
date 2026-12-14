@@ -46,6 +46,19 @@ class RhinoSourceCacheExtensionsTest {
     }
 
     @Test
+    fun aCacheExpiryParsesLeadingZeroTimestampAndZeroTtlLikeUpstream() {
+        val fileStore = InMemorySourceScriptFileCacheStore
+        val key = "zero-ttl-${System.nanoTime()}"
+        fileStore.put(LEGADO_GLOBAL_FILE_CACHE_NAMESPACE, key, "0000000100000-000 expired")
+        val cache = RhinoSourceCacheExtensions(
+            InMemorySourceScriptKeyValueStore,
+            fileStore,
+            nowMillis = { 100_001L },
+        )
+        assertNull(cache.getFile(key))
+    }
+
+    @Test
     fun cacheExpiryAndMemoryEntriesAreAlsoGlobal() {
         val keyStore = InMemorySourceScriptKeyValueStore
         val fileStore = InMemorySourceScriptFileCacheStore
