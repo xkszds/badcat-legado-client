@@ -5,10 +5,10 @@
 - Moved per-request `evaluateSourceHeaders()` before URL `@js`/`{{...}}` expansion and URL-option `js`, matching pinned AnalyzeUrl initialization order.
 - Added an event-order regression. Commits `8ec9a96f` and `cbac4214`; not compiled or run, no CI evidence. Direct `java.get/head/post` versus `connect(url)` request-origin split remains open.
 
-## 1153 — Correct BaseSource dynamic-header default bindings
+## 1153 — Partially correct BaseSource dynamic-header default bindings
 
-- Corrected the 1147 assumption: ordinary BaseSource.getHeaderMap() uses evalJS(js), not login UI configureScriptBindings(); the default header script receives baseUrl only, with result/book/chapter undefined.
-- Updated runtime and Rhino regression. Not compiled or run; no CI evidence. Request-origin split and header-before-URL ordering remain open.
+- Corrected the 1147 assumption: ordinary BaseSource.getHeaderMap() uses evalJS(js), not login UI configureScriptBindings(); removed the incorrect result/book/chapter injection and updated the regression.
+- Still incomplete: this path reuses evaluateInternal()'s persistent rule scope and mainJs lifecycle. Upstream requires a fresh ScriptBindings chained only to the source jsLib shared scope, without mainJs. Not compiled or run; no CI evidence. Request-origin split remains open.
 
 ## 1152 — Restore AnalyzeUrl StrResponse call-time and success metadata
 
