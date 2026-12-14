@@ -668,7 +668,7 @@ text + re.test('aa}}')"""
         val first = BookSource("https://source-var-a.example/", "A", "https://source-var-a.example/")
         val second = BookSource("https://source-var-b.example/", "B", "https://source-var-b.example/")
 
-        val write = runtime.evaluate(first, "source.setVariable('private-A')")
+        val write = runtime.evaluate(first, "source.setVariable('private-A'); source.getVariable()")
         val isolated = runtime.evaluate(second, "source.getVariable()")
         val oversized = runtime.evaluate(first, "source.setVariable('" + "x".repeat(16 * 1024 + 1) + "')")
 
@@ -2829,7 +2829,7 @@ class BadcatSourceHttpGatewayFactoryAjaxTest {
                 var saved = source.putLoginInfo('raw login info');
                 var setResult = source.setVariable('one');
                 var putResult = source.putVariable('two');
-                (saved === true) + '|' + (source.getLoginInfo() === 'raw login info') + '|' +
+                (saved === true) + '|' + (String(source.getLoginInfo()) === 'raw login info') + '|' +
                     (setResult === undefined) + '|' + (putResult === undefined) + '|' + source.getVariable()
             """.trimIndent(),
         )
