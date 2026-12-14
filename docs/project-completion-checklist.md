@@ -1,8 +1,18 @@
 # 项目完成情况与剩余工作清单
 
+## 1159 — Route java.connect through the full AnalyzeUrl pipeline (2026-12-15)
+
+The earlier 1157 callback evaluated dynamic BaseSource headers but still constructed a raw request directly, bypassing AnalyzeUrl's URL/template/option/body stages. Both production composition roots now route `java.connect(url)` through `SourceHttpGateway` using a per-call evaluator that executes synchronously on the owning Rhino thread. Each script stage receives a fresh `ScriptBindings` chained only to source jsLib/crypto shared scope; it does not re-enter the source Mutex, inherit caller rule locals, or run mainJs. BaseSource headers are evaluated lazily after source-enabled validation and before URL scripts, matching AnalyzeUrl initialization.
+
+The connect path now reuses the gateway's `@js`, `{{...}}`, URL-option `js`, HTTP option/request construction, `bodyJs`, and source rate-limiter behavior. Both production composition roots share the same request limiter with their ordinary SourceHttpGateway. Explicit non-null `headerMapF` bypasses BaseSource headers/login headers/default-UA injection while still merging URL-option headers after the explicit map; only headerMapF participates in proxy extraction. This also corrects the earlier resolved-request factory path that dropped URL-option headers when headerMapF was present.
+
+Added regressions for full connect URL-option/body JS execution on the active Rhino context, jsLib visibility/mainJs isolation, dynamic BaseSource header handoff, synthetic gateway-failure response, headerMapF bypass/URL-option merge, and raw StrResponse null-body/repeated-header semantics. `java.ajax` nested URL-option JS/bodyJs remains fail-closed under the separate PoC-3 gates; this change does not authorize or bypass those gates.
+
+Run #486 (Actions ID `49374669312`, commit `0d04c411`) was an early pre-final check and failed at App Kotlin compilation with two errors in the first connect-header implementation (self-reference before javaBridge initialization; Rhino JSON scope type). Both were corrected, and the full AnalyzeUrl path was added afterward. The current code and regression sources have not yet been compiled or executed; Run #486 is not final validation. The user authorized a final CI after Stage 3 completion; it remains pending.
+
 ## 1158 — Complete safe raw-response metadata and error-body text facade (2026-12-15)
 
-Pinned StrResponse.raw() exposes response/request metadata, while errorBody() returns a nullable ResponseBody. The previous Rhino wrapper only exposed raw code/message/request URL and omitted errorBody. SourceHttpResponse now retains final request method/headers and protocol from OkHttp; RhinoSourceRawResponse exposes URL, protocol, status, headers and success state; RhinoSourceRawRequest exposes URL, method and headers. Added a text-only RhinoSourceErrorBody with string/contentLength/contentType and froze the expanded JVM ABI. No raw bytes, streams, sockets or close APIs are exposed; this remains the reviewed safe subset, not an unrestricted OkHttp Response/ResponseBody object. Added a response regression covering 206 metadata and error-body text. Not compiled or run.
+Pinned StrResponse.raw() exposes response/request metadata, while errorBody() returns a nullable ResponseBody. The previous Rhino wrapper only exposed raw code/message/request URL and omitted errorBody. SourceHttpResponse now retains final request method/headers and protocol from OkHttp; RhinoSourceRawResponse exposes URL, protocol, status, headers and success state; RhinoSourceRawRequest exposes URL, method and headers. Added a text-only RhinoSourceErrorBody with string/contentLength/contentType and froze the expanded JVM ABI. No raw bytes, streams, sockets or close APIs are exposed; this remains the reviewed safe subset, not an unrestricted OkHttp Response/ResponseBody object. Added a response regression covering 206 metadata and error-body text, null body when an errorBody-only StrResponse is represented, and OkHttp last-value semantics for raw repeated headers. Not compiled or run.
 
 ## 1157 — Complete dynamic BaseSource headers and failure semantics for java.connect (2026-12-15)
 
@@ -36,12 +46,12 @@ Pinned `StrResponse` exposes `callTime()` and `isSuccessful()`. The local `Rhino
 
 - 第二阶段静态差异修订登记至 1142；Stage 1 #475（HEAD `6e76a035`）已将该基线第一层验证跑绿。此处不等同于第二层八大类完整验收。
 - 当前任务：按用户要求进入第三阶段 Rhino 扩展 API / BaseSource / JS 生命周期；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
-- 最新登记：1144–1158 覆盖登录头 CookieStore、动态 header、Rhino JSON 归一化、connect 请求来源/动态 header/失败响应，以及安全 raw/errorBody 文本元数据包装。相关回归源码均未编译/运行。java.ajax 的 URL-option js/bodyJs 仍保持 fail-closed，等待 PoC-3 六项门槛和单独授权。
+- 最新登记：1144–1159 覆盖登录头 CookieStore、动态 header、Rhino JSON 归一化、connect 完整 AnalyzeUrl 阶段/限流/headerMapF 语义、失败响应，以及安全 raw/errorBody 文本元数据包装。当前回归源码仍未编译/运行。java.ajax 的 URL-option js/bodyJs 仍保持 fail-closed，等待 PoC-3 六项门槛和单独授权。
 - 安全影响：上游无上限行为可能被恶意/异常书源利用，触发灾难性正则回溯、CPU 长时间占用及大结果集内存耗尽；这是用户要求的上游兼容取舍，尚未做运行验证。
 - 1052 已修复 Regex 中间阶段无匹配仍继续下一段的问题；1051 修正 enabledCookieJar nullable 语义；1050 对齐 CSS HTML self-closing parser；1047–1049 修复 JS 原生 Map/List/JXNode 跨 JSONPath/XPath/CSS 的 payload 丢失。
-- CI 状态：Stage 1 #475（`49231317445`，HEAD `6e76a035`）14 步全部成功，但不覆盖第三阶段新提交。Run #485（`49370271165`）由 `661abc3d` push 意外自动触发，已失败（App 单测 241 项中 2 项失败）；两项测试已在 1157 更正，尚无修复后验证证据。Run #485 包含超出严格第一层范围的 Room KSP/schema export 与 Android Room instrumentation，不取消、不重跑。
+- CI 状态：Stage 1 #475（`49231317445`，HEAD `6e76a035`）14 步全部成功，但不覆盖第三阶段新提交。Run #485（`49370271165`）由 `661abc3d` push 意外触发，2 项 App 单测失败，测试预期已更正。Run #486（`49374669312`，HEAD `0d04c411`）在 App Kotlin 编译阶段因两个 connect-header 编译错误失败；错误已修正，之后又补齐完整 AnalyzeUrl connect 路径，当前 main 尚无修复后验证证据。两次运行均包含超出严格第一层范围的 Room KSP/schema export 与 Android Room instrumentation；不取消、不重跑。
 - 授权边界：用户本轮已明确授权第三阶段补齐后启动 CI；不得修改 workflow、构建/分发 APK、取消旧运行或启动第二层八大类验收。修复提交继续使用 `[skip ci]`，最终仅按授权启动一次 CI。原版 APK 与原版数据保持只读。
-- 下一步：对第三阶段改动做最终静态复核，确认 PoC-3 未授权范围仍 fail-closed；随后按本轮明确授权启动一次现有 Stage 1 CI，并如实记录其额外 Room 步骤。不得改 workflow 来缩减范围，也不得启动第二层八大类验收。
+- 下一步：对 1159 及其依赖做最终静态复核，确认 PoC-3 未授权范围仍 fail-closed；随后按本轮明确授权启动最终 Stage 1 CI，并如实记录其额外 Room 步骤。不得改 workflow 来缩减范围，也不得启动第二层八大类验收。
 
 ## 1151 — Fail closed when direct BaseSource login extension lacks CookieStore removal (2026-12-14)
 
