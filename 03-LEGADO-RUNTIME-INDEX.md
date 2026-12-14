@@ -1,5 +1,12 @@
 # 第三类 Legado Runtime 总索引
 
+## 1188 — Correct BaseSource URL-key and login-script parity
+
+- Pinned BaseSource.getKey() returns BookSource.bookSourceUrl; the contract BookSource maps this to baseUrl, not its local id. The BaseSource evalJS binding named baseUrl also receives getKey().
+- Updated evaluateSourceHeaderScript and BaseSource login scopes to use source.baseUrl; the active source facade getKey() follows the current model URL. Java helper getKey(), putConcurrent() and source lock namespace resolve the active facade key dynamically.
+- BaseSource sourceVariable_/v_ storage keys and login CookieStore callbacks now use getKey(), not the local source id. SourceId remains the app-private namespace for per-source persisted storage.
+- Re-read pinned BaseSource.getLoginJs(): it only extracts inline JS from loginUrl or returns loginUrl itself. Reverted the mistaken mainJs precedence; mainJs remains a separate source-runtime initialization lifecycle.
+- Added regressions for dynamic URL-key propagation and loginUrl precedence. Source/tests only; no Gradle compile/test/CI/APK run.
 ## 1187 — Reconcile the frozen Rhino helper ABI inventory
 
 - Corrected stale RhinoSourceCacheExtensions method signatures/overloads and removed obsolete clear/remove entries.
@@ -10,7 +17,7 @@
 - Added java.getSource/getTag/getSourceNavigationContext/getBatchContext aliases backed by the active per-source BaseSource facade.
 - The cached source bridge refreshes both its BookSource model and active coroutine context on every Rhino evaluation.
 - Exposed java.getFile through SourceScriptLocalFileStore.resolveFile using the same app-private externalCache-relative and safeDir boundary semantics; BaseSource mutable properties delegate to the active BookSource model.
-- JS-source getLoginJs/evaluation now prefers mainJs over loginUrl; refreshExplore/refreshJSLib enforce the upstream main-thread guard.
+- BaseSource login JS follows pinned loginUrl-only semantics; refreshExplore/refreshJSLib enforce the upstream main-thread guard.
 - Added focused context, property/model refresh, getFile, mainJs precedence and refresh-guard regressions. Source/tests only; no Gradle compile/test/CI/APK run.
 ## 1185 — Match ACache disk identity and CacheManager synchronization
 
