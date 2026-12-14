@@ -193,6 +193,7 @@ class RhinoSourceScriptRuntime(
     private val isMainThreadProvider: () -> Boolean = { Thread.currentThread().name == "main" },
     private val androidIdProvider: () -> String = { "null" },
     private val sourceHostCapabilities: RhinoSourceHostCapabilities = UnavailableRhinoSourceHostCapabilities,
+    private val sourceHostCapabilitiesProvider: (BookSource) -> RhinoSourceHostCapabilities = { sourceHostCapabilities },
 ) : SourceScriptRuntime {
     private val javaExtensions = ConcurrentHashMap<String, RhinoSafeSourceJavaExtensions>()
     private val sourceExtensions = ConcurrentHashMap<String, RhinoSourceLoginExtensions>()
@@ -854,7 +855,7 @@ class RhinoSourceScriptRuntime(
                         concurrentRateUpdater = sourceConcurrentRateUpdater,
                         sourceContextProvider = { sourceExtensions[source.id] },
                         androidIdProvider = androidIdProvider,
-                        hostCapabilities = sourceHostCapabilities,
+                        hostCapabilities = sourceHostCapabilitiesProvider(source),
                         isMainThreadProvider = isMainThreadProvider,
                     )
                     connectJavaBridge = javaBridge
