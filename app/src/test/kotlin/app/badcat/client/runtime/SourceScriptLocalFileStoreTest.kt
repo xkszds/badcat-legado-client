@@ -1,5 +1,6 @@
 package app.badcat.client.runtime
 
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Test
@@ -28,6 +29,20 @@ class SourceScriptLocalFileStoreTest {
         store.createDirectory("ArchiveTemp/book")
         assertEquals(emptyList<String>(), store.listFiles("ArchiveTemp/book"))
         assertEquals(true, store.deleteFile("ArchiveTemp/book"))
+    }
+
+    @Test
+    fun inMemoryFileStoreStreamsArchiveInputAndOutput() {
+        val store = InMemorySourceScriptLocalFileStore()
+        val bytes = "archive-entry-data".toByteArray()
+        store.writeFile("ArchiveTemp/input.zip", bytes)
+        val input = store.openInputStream("ArchiveTemp/input.zip")
+        assertArrayEquals(bytes, input?.use { it.readBytes() })
+
+        store.writeFile("ArchiveTemp/book/chapter.txt") { output ->
+            output.write(bytes)
+        }
+        assertArrayEquals(bytes, store.readFile("ArchiveTemp/book/chapter.txt"))
     }
 
     @Test
