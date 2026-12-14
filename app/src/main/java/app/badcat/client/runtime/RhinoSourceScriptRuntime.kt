@@ -870,6 +870,7 @@ class RhinoSourceScriptRuntime(
                             },
                             loginUrl = source.loginUrl,
                             loginUi = source.loginUi,
+                            sourceModel = source,
                             loginInfoMapInitializer = { evaluateLegacyLoginUiDefaults() },
                             loginRunner = { runBaseSourceLogin() },
                             concurrentRateUpdater = sourceConcurrentRateUpdater,
