@@ -437,6 +437,9 @@ class OkHttpSourceRequestClient(
             bodyBytes = bytes,
             contentType = responseBody?.contentType()?.toString(),
             statusMessage = response.message,
+            requestMethod = response.request.method,
+            requestHeaders = response.request.headers.toMultimap(),
+            protocol = response.protocol.toString(),
         )
     }
 
