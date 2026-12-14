@@ -1,12 +1,16 @@
 # 项目完成情况与剩余工作清单
 
+## 1188 — Correct BaseSource URL-key and login-script parity (2026-12-15)
+
+Re-read the pinned BaseSource implementation after the 1186 facade changes. BaseSource.getKey() is BookSource.bookSourceUrl (the contract model's baseUrl), not the local source id; the baseUrl JS binding also uses that URL. Propagated the active URL key through Java helper getKey/putConcurrent/lock namespace and BaseSource variable/data/cookie keys, including after model refresh. Restored pinned getLoginJs() semantics: it derives only from loginUrl; mainJs is a separate JS-source initialization lifecycle and must not override BaseSource loginUrl. Added dynamic-key and loginUrl precedence regressions. No Gradle compile/test/CI/APK run.
+
 ## 1187 — Reconcile the frozen Rhino helper ABI inventory (2026-12-15)
 
 Compared the frozen manifest with the current public helper methods. Corrected stale RhinoSourceCacheExtensions signatures/overloads and removed obsolete clear/remove entries; repaired a concatenated ajaxTestAll/RAR line and duplicate RAR entry; added the exposed getKey/putConcurrent, BaseSource aliases, getFile and BaseSource property accessor signatures. The inventory test remains source-only and has not been executed.
 
 ## 1186 — Complete BaseSource context, file and lifecycle delegation (2026-12-15)
 
-Added java.getSource/getTag/getSourceNavigationContext/getBatchContext aliases backed by the active source bridge; refresh the cached bridge's BookSource model and coroutine context on every evaluation; expose upstream-compatible java.getFile through the app-private local file store; delegate BaseSource mutable properties to the active BookSource model; prefer mainJs over loginUrl for JS-source login evaluation; and match refreshExplore/refreshJSLib main-thread guards. Added focused source-context/property/model-refresh/getFile/mainJs/refresh-guard regressions. No Gradle compile/test/CI/APK run.
+Added java.getSource/getTag/getSourceNavigationContext/getBatchContext aliases backed by the active source bridge; refresh the cached bridge's BookSource model and coroutine context on every evaluation; expose upstream-compatible java.getFile through the app-private local file store; delegate BaseSource mutable properties to the active BookSource model; match refreshExplore/refreshJSLib main-thread guards. Added focused source-context/property/model-refresh/getFile/mainJs/refresh-guard regressions. No Gradle compile/test/CI/APK run.
 
 ## 1185 — Match ACache disk identity, failure and CacheManager synchronization semantics (2026-12-15)
 
