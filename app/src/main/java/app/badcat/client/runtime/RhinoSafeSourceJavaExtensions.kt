@@ -369,13 +369,9 @@ class RhinoSafeSourceJavaExtensions(
                 require(isHttpImage || isRedirectedDataImage) {
                     "Image URL must use HTTP(S) or a redirected data:image URL"
                 }
-                // Keep the legacy absolute-URL branch's credential handling: when a base URL
-                // is supplied, NetworkUtils.getAbsoluteURL preserves user-info in HTTP links.
-                if (redirectUrl == null) {
-                    require(candidate.userInfo == null && !candidate.host.isNullOrBlank()) {
-                        "Unsafe image URL"
-                    }
-                }
+                // The pinned upstream returns absolute image URLs unchanged when no base
+                // URL is supplied, including HTTP(S) URLs containing user-info.
+                require(!candidate.host.isNullOrBlank()) { "Unsafe image URL" }
                 candidate.toASCIIString()
             }.getOrNull() ?: return@replace ""
             val token = "__BADCAT_IMAGE_${imageIndex++}__"

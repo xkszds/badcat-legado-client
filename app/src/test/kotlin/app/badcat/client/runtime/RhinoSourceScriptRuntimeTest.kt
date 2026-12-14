@@ -889,6 +889,24 @@ text + re.test('aa}}')"""
     }
 
     @Test
+    fun htmlFormatPreservesCredentialsInAbsoluteImageUrlWithoutRedirectBase() = runBlocking {
+        val source = BookSource(
+            id = "https://html-absolute-image.example/",
+            name = "HTML absolute image",
+            baseUrl = "https://html-absolute-image.example/",
+        )
+        val runtime = RhinoSourceScriptRuntime()
+        val result = runtime.evaluate(
+            source,
+            """java.htmlFormat('<img src="https://user:pass@cdn.example/cover.jpg">')""",
+        )
+        assertTrue("Legado htmlFormat absolute image handling failed: $result", result is EngineResult.Success)
+        val formatted = (result as EngineResult.Success).value
+        assertTrue(formatted.contains("<img src="https://user:pass@cdn.example/cover.jpg">"))
+        runtime.clearSourceState(source.id)
+    }
+
+    @Test
     fun supportsLegadoHexAndUtcTimeHelpers() = runBlocking {
         val source = BookSource(
             id = "https://utility-helpers.example/",
