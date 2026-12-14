@@ -925,6 +925,7 @@ class OkHttpSourceRequestClientTest {
             assertContentEquals(payload, response.bodyBytes)
             assertEquals(200, response.statusCode)
             assertEquals("OK", response.statusMessage)
+            assertEquals("image", response.analyzeUrlType)
             assertEquals(requestUrl, response.finalUrl)
             assertTrue(response.headers.isEmpty())
             assertNull(response.contentType)
