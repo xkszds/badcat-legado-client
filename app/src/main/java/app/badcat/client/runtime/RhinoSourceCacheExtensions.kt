@@ -29,7 +29,7 @@ class RhinoSourceCacheExtensions(
         else get(key)
 
     @JvmOverloads
-    fun put(key: String, value: Any, saveTime: Int = 0) {
+    fun put(key: String, value: Any, saveTime: Int = 0) = synchronized(LegadoCacheManagerMonitor) {
         if (value is ByteArray) {
             fileStore.putBytes(LEGADO_GLOBAL_FILE_CACHE_NAMESPACE, key, value, saveTime)
         } else {
