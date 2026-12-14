@@ -45,6 +45,26 @@ class RhinoEmbeddedUrlScriptEvaluatorTest {
     }
 
     @Test
+    fun dynamicHeaderUsesPinnedJsSourceEngineJsonNormalization() = runBlocking {
+        val source = BookSource(
+            id = "https://dynamic-header-json.example/source.json",
+            name = "Dynamic header JSON normalization",
+            baseUrl = "https://dynamic-header-json.example/",
+        )
+        val runtime = RhinoSourceScriptRuntime(timeoutMillis = 2_000L)
+
+        val objectResult = runtime.evaluateSourceHeaderScript(
+            source,
+            "({ length: 1, toJSON: function() { return { 'X-Normalized': 'yes' }; } })",
+        )
+        assertEquals("""{"X-Normalized":"yes"}""", (objectResult as EngineResult.Success).value)
+
+        val arrayResult = runtime.evaluateSourceHeaderScript(source, "['one', 'two']")
+        assertEquals("""["one","two"]""", (arrayResult as EngineResult.Success).value)
+        runtime.clearSourceState(source.id)
+    }
+
+    @Test
     fun passesLegadoRequestValuesAndSafeSourceMetadata() = runBlocking {
         val source = BookSource(
             id = "https://reader.example/source.json",

@@ -26,6 +26,7 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.util.concurrent.ConcurrentHashMap
+import kotlin.coroutines.CoroutineContext
 import kotlin.coroutines.cancellation.CancellationException
 
 private data class CompletedRhinoEvaluation(val value: Any?)
@@ -503,12 +504,9 @@ class RhinoSourceScriptRuntime(
                     is CharSequence -> EngineResult.Success(result.toString())
                     is Number, is Boolean -> EngineResult.Success(result.toString())
                     else -> {
-                        val serializedObject = if (
-                            serializeObjectResult &&
-                            result is org.htmlunit.corejs.javascript.Scriptable &&
-                            org.htmlunit.corejs.javascript.ScriptableObject.getProperty(result, "length") !is Number
-                        ) {
-                            scriptableObjectToJson(result, 0).toString()
+                        val serializedObject = if (serializeObjectResult && result is Scriptable) {
+                            stringifyScriptable(result, currentCoroutineContext())
+                                ?: scriptableValueToJson(result, 0).toString()
                         } else {
                             arrayResultToHtml(result)
                         }
@@ -632,6 +630,35 @@ class RhinoSourceScriptRuntime(
             }
         }
 
+        /**
+         * Mirrors JsSourceEngine.normalizeJsResult(): Scriptable values use Rhino's
+         * own JSON.stringify so arrays, toJSON hooks, getters and ConsString values
+         * follow JavaScript semantics. This runs in a fresh Context after evalSuspend
+         * has released its execution Context, while preserving cancellation.
+         */
+        private fun stringifyScriptable(
+            value: Scriptable,
+            coroutineContext: CoroutineContext?,
+        ): String? {
+            val topScope = value.parentScope?.let { ScriptableObject.getTopLevelScope(it) } ?: return null
+            val cx = Context.enter() as com.script.rhino.RhinoContext
+            val previousCoroutineContext = cx.coroutineContext
+            val previousAllowScriptRun = cx.allowScriptRun
+            if (coroutineContext?.get(Job) != null) cx.coroutineContext = coroutineContext
+            cx.allowScriptRun = true
+            cx.recursiveCount++
+            try {
+                cx.checkRecursive()
+                val raw = NativeJSON.stringify(cx, topScope, value, null, null)
+                return RhinoScriptEngine.unwrapReturnValue(raw) as? String
+            } finally {
+                cx.recursiveCount--
+                cx.allowScriptRun = previousAllowScriptRun
+                cx.coroutineContext = previousCoroutineContext
+                Context.exit()
+            }
+        }
+
         private fun scriptableObjectToJson(
             value: org.htmlunit.corejs.javascript.Scriptable,
             depth: Int,
@@ -657,9 +684,9 @@ class RhinoSourceScriptRuntime(
                 is String, is CharSequence -> JsonPrimitive(value.toString())
                 is Number -> JsonPrimitive(value)
                 is Boolean -> JsonPrimitive(value)
-                is org.htmlunit.corejs.javascript.Scriptable -> {
-                    val length = (org.htmlunit.corejs.javascript.ScriptableObject.getProperty(value, "length") as? Number)?.toInt()
-                    if (length != null) {
+                is NativeArray -> {
+                    val length = value.length.toInt()
+                    if (length >= 0) {
                         require(length in 0..MAX_SCRIPT_RESULT_ITEMS) { "Source JavaScript array property exceeds the item limit" }
                         JsonArray().apply {
                             for (index in 0 until length) {
