@@ -71,12 +71,12 @@ Pinned `StrResponse` exposes `callTime()` and `isSuccessful()`. The local `Rhino
 
 - 第二阶段静态差异修订登记至 1142；Stage 1 #475（HEAD `6e76a035`）已将该基线第一层验证跑绿。此处不等同于第二层八大类完整验收。
 - 当前任务：按用户要求进入第三阶段 Rhino 扩展 API / BaseSource / JS 生命周期；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
-- 最新登记：1144–1162 覆盖登录头 CookieStore、动态 header、完整 connect AnalyzeUrl、响应 ABI、login-info AES/legacy defaults、BaseSource header/login UI v2/evalJS 和 putConcurrent。当前新增回归源码仍未编译/运行。java.ajax URL-option js/bodyJs 仍 fail-closed，等待 PoC-3 六项门槛和单独授权。
+- 最新登记：1144–1164 覆盖登录头 CookieStore、动态 header、完整 connect AnalyzeUrl、响应 ABI、login-info AES/legacy defaults、BaseSource header/login UI v2/evalJS、JsExtensions context/refresh、putConcurrent 和远端 jsLib map/cache。CookieStore 已切换为全局 registrable-domain + session 合并。新增回归源码仍未编译/运行。java.ajax URL-option js/bodyJs 仍 fail-closed，等待 PoC-3 六项门槛和单独授权。
 - 安全影响：上游无上限行为可能被恶意/异常书源利用，触发灾难性正则回溯、CPU 长时间占用及大结果集内存耗尽；这是用户要求的上游兼容取舍，尚未做运行验证。
 - 1052 已修复 Regex 中间阶段无匹配仍继续下一段的问题；1051 修正 enabledCookieJar nullable 语义；1050 对齐 CSS HTML self-closing parser；1047–1049 修复 JS 原生 Map/List/JXNode 跨 JSONPath/XPath/CSS 的 payload 丢失。
 - CI 状态：Stage 1 #475（`49231317445`，HEAD `6e76a035`）14 步全部成功，但不覆盖第三阶段新提交。Run #485（`49370271165`）由 `661abc3d` push 意外触发，2 项 App 单测失败，测试预期已更正。Run #486（`49374669312`，HEAD `0d04c411`）在 App Kotlin 编译阶段因两个 connect-header 编译错误失败；错误已修正，之后又补齐完整 AnalyzeUrl connect 路径，当前 main 尚无修复后验证证据。两次运行均包含超出严格第一层范围的 Room KSP/schema export 与 Android Room instrumentation；不取消、不重跑。
 - 授权边界：用户本轮已明确授权第三阶段补齐后启动 CI；不得修改 workflow、构建/分发 APK、取消旧运行或启动第二层八大类验收。修复提交继续使用 `[skip ci]`，最终仅按授权启动一次 CI。原版 APK 与原版数据保持只读。
-- 下一步：继续补齐第三阶段剩余 BaseSource/JsExtensions 差异（refreshExplore、refreshJSLib 与远端 jsLib cache 失效、Book/BookChapter 模型映射），完成最终静态复核后再启动第一层验证。现有 Stage 1 workflow 还含 Room KSP/schema 与 Android Room instrumentation，超出严格第一层范围；不得将其误作第一层专用入口。不得改 workflow 或启动第二层八大类验收。
+- 下一步：继续逐项核对第三阶段 JsExtensions/JsSourceEngine 上游差异，重点是 WebView/浏览器/验证码异步宿主、文件与归档、reader refresh callbacks、Book/BookChapter 映射、CookieStore-WebView 同步及剩余 HTTP overload。完成第三阶段静态审查后再启动第一层验证。现有 Stage 1 workflow 还含 Room KSP/schema 与 Android Room instrumentation；不得擅自扩大验证范围、改 workflow或启动第二层八大类验收。
 
 ## 1151 — Fail closed when direct BaseSource login extension lacks CookieStore removal (2026-12-14)
 
