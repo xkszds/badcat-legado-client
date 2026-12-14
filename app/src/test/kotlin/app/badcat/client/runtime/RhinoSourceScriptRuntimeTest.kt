@@ -2296,16 +2296,17 @@ text + re.test('aa}}')"""
                     "https://injected-file-store.example/text.txt",
                     body = "from injected store",
                     bodyBytes = "from injected store".toByteArray(),
+                    analyzeUrlType = "png",
                 )
             },
         )
         val result = runtime.evaluate(
             source,
-            "var p = java.downloadFile('/text.txt'); java.readTxtFile(p) + '|' + java.deleteFile(p) + '|' + (java.readFile(p) === null)",
+            "var p = java.downloadFile('/text.txt'); p.substring(p.lastIndexOf('.') + 1) + '|' + java.readTxtFile(p) + '|' + java.deleteFile(p) + '|' + (java.readFile(p) === null)",
             mapOf("baseUrl" to source.baseUrl),
         )
         assertTrue("Download should use the injected local file store: $result", result is EngineResult.Success)
-        assertEquals("from injected store|true|true", (result as EngineResult.Success).value)
+        assertEquals("png|from injected store|true|true", (result as EngineResult.Success).value)
         runtime.clearSourceState(source.id)
     }
 
