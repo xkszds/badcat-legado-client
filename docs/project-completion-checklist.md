@@ -13,6 +13,12 @@
 - 授权边界：只限第一层验证；不改 workflow、不构建/分发 APK、不取消运行、不启动第二层八大类验收。#475 已验证 `6e76a035`；1144 后续提交使用 `[skip ci]`，目前没有针对 1144/1145 的新 CI 结果。原版 APK 与原版数据保持只读。
 - 下一步：审查 1144/1145 源码与回归；现有 Stage 1 workflow 含 Room KSP/schema export 和 Android Room instrumentation，超出用户定义的第一层范围。没有严格符合范围的入口时记为 BLOCKED，不触发或修改 workflow。
 
+## 1147 — Match BaseSource default evalJS bindings for dynamic headers (2026-12-14)
+
+Pinned BaseSource.configureScriptBindings() adds result = mutableMapOf<String, String>(), book = null, and chapter = null to each evalJS() call. The 1145 dynamic-header evaluator previously supplied only baseUrl = getKey(), so scripts relying on those standard bindings could diverge from upstream.
+
+The Rhino header-script entry now supplies the empty string map plus null book/chapter values, while preserving baseUrl = source.getKey() and the already wired java/source/sourceApi/cookie/cache host objects. The bounded binding validator now accepts string maps for this typed internal binding. Added dynamicHeaderUsesBaseSourceDefaultEvalJsBindings covering the three defaults and source-key base URL. No Gradle compile/test/CI run; 1144–1147 remain unverified.
+
 ## 1146 — Wire CookieStore callbacks into login UI runtimes (2026-12-14)
 
 Reviewing all `RhinoSourceScriptRuntime` production construction sites found that `BadcatReadingEngineFactory` injected source CookieJar callbacks, but `SourceCatalogActivity` and `SourceLoginUiV2Activity` only injected the cookie reader. Thus Login UI scripts invoking `source.putLoginHeader()` or `source.removeLoginHeader()` could fail on replacement or silently leave stale cookies on removal; `cookie.setCookie` was also unconnected in these login runtimes.

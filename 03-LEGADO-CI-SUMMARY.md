@@ -1,8 +1,8 @@
 # 第三类 Legado Runtime 验证简表
 
-## 最新登记（1146）
+## 最新登记（1147）
 
-登录 UI Runtime CookieStore 接线已补齐：SourceCatalogActivity 与 SourceLoginUiV2Activity 均注入来源 CookieJar 读取、删除、设置、替换回调；默认删除回调无宿主时 fail-closed。新增回归源码，未编译/运行。1144–1146 均无新 CI 证据。1145 普通请求动态 header JS 已接入，嵌套 `java.ajax/java.get/connect` 尚未接入。
+BaseSource 动态 header Rhino 绑定补齐 upstream result 空 Map、book=null、chapter=null 默认值，保留 baseUrl=source.getKey()；新增回归源码。未编译/运行。1144–1147 均无新 CI 证据。1145 普通请求动态 header JS 已接入，嵌套 java.ajax/java.get/connect 尚未接入。
 
 **验证边界：** 用户定义第一层仅含功能/契约测试、固定 Rhino 依赖检查、受限 Rhino host 测试和第三类 App 单测。现有 Stage 1 workflow 额外执行 Room KSP/schema export 与 Android Room instrumentation；不得将其当作严格第一层入口启动。不得改 workflow 来缩减范围。
 
@@ -16,10 +16,10 @@
 
 ## 当前状态
 
-- 第三类登记至 **1145**
+- 第三类登记至 **1147**
 - 第一阶段已由专用 Stage 1 Run #32 attempt 2 正式验收：Actions ID `48662230003`；集成契约 524/524、Room JVM 15/15、Android Room Instrumentation 65/65，均 0 failures/errors/skipped。
 - 第二阶段差异修订至 1142；Stage 1 #475（Actions ID `49231317445`，HEAD `6e76a035`）14 步全部成功。该结果只覆盖 `6e76a035`。
-- 第三阶段 1144 登录头 CookieStore 副作用、1145 普通请求动态 source header JS、1146 登录 UI Runtime CookieStore 回调接线均已提交回归源码，但尚未运行；不得用 #475 作为这些改动的验证证据。嵌套 java.ajax/java.get/connect 的动态 header 仍未接入。
+- 第三阶段 1144 登录头 CookieStore 副作用、1145 普通请求动态 source header JS、1146 登录 UI Runtime CookieStore 回调接线、1147 BaseSource header JS 默认绑定均已提交回归源码，但尚未运行；不得用 #475 作为这些改动的验证证据。嵌套 java.ajax/java.get/connect 的动态 header 仍未接入。
 - 1055 的非预期自动工作流结果：Stage 1 Run #445（Actions ID `49053933174`）与 #451（`49053995665`）均在 integration contract tests 步骤失败；Android debug Run #5966（`49054101896`）在 contract unit tests 步骤失败，APK assemble 被跳过。均不是获授权验证，不能视为通过；没有手动启动/取消。后续提交必须使用 `[skip ci]`。
 - **未验证的编译风险：** Run #345（Actions ID `48975885014`）曾因 dispatcher 重复声明失败；7aa3201 清理重复 helper，3fd67f2 修正 DEFAULT/XPATH/JSON 分支代码块边界，但没有后续编译证据。
 - 1115 在 Run #459 的旧基线上完成失败分类、部分源码修正和测试预期更正；没有在当前 main 运行 Gradle/单元测试、没有 dispatch/cancel CI、没有修改 workflow、没有构建 APK、没有使用服务器。提交使用 `[skip ci]`；原版 APK 和原版数据保持只读。

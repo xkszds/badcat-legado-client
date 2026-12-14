@@ -1,5 +1,10 @@
 # 第三类 Legado Runtime 总索引
 
+## 1147 — Match BaseSource default evalJS bindings for dynamic headers
+
+- Header-script Rhino scope now receives upstream defaults: empty result string map, book=null, chapter=null, and baseUrl=source.getKey(); existing java/source/sourceApi/cookie/cache bindings remain.
+- Added a regression for these bindings. Not compiled or run; 1144–1147 remain unverified.
+
 ## 1146 — Wire CookieStore callbacks into login UI runtimes
 
 - Audited every production `RhinoSourceScriptRuntime` construction site. Reading-engine factory already wired CookieJar read/remove/set/replace; source-catalog and Login UI v2 Activity only wired reads.
