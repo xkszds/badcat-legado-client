@@ -71,13 +71,13 @@ class SourceScriptArchiveSupport(
             Archive.readSupportFormatAll(archive)
             Archive.readSetCallbackData(archive, input)
             val readBuffer = ByteBuffer.allocate(DEFAULT_BUFFER_SIZE)
-            Archive.readSetReadCallback<Any?> { _, data ->
+            Archive.readSetReadCallback<Any?>(archive) { _, data ->
                 val stream = data as ByteArrayInputStream
                 readBuffer.clear()
                 val count = stream.read(readBuffer.array())
                 if (count < 0) null else readBuffer.apply { limit(count) }
             }
-            Archive.readSetSkipCallback<Any?> { _, data, request ->
+            Archive.readSetSkipCallback<Any?>(archive) { _, data, request ->
                 (data as ByteArrayInputStream).skip(request)
             }
             Archive.readOpen1(archive)
