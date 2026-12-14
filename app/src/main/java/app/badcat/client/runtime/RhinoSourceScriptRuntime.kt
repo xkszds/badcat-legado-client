@@ -35,6 +35,16 @@ import java.util.concurrent.ConcurrentHashMap
 import kotlin.coroutines.CoroutineContext
 import kotlin.coroutines.cancellation.CancellationException
 
+private fun sourceConnectFailureResponse(baseUrl: String, url: String, error: Exception): SourceHttpResponse {
+    val resolvedUrl = runCatching { app.badcat.engine.WebUrlResolver.resolve(baseUrl, url) }.getOrDefault(url)
+    return SourceHttpResponse(
+        statusCode = 200,
+        finalUrl = resolvedUrl,
+        body = error.stackTraceToString(),
+        statusMessage = "OK",
+    )
+}
+
 private data class CompletedRhinoEvaluation(val value: Any?)
 private object RhinoEvaluationTimedOut
 
@@ -351,8 +361,14 @@ class RhinoSourceScriptRuntime(
                             }
                         },
                         httpRequestWithHeaderOverride = { url, headers ->
-                            httpBridge.execute {
-                                sourceHttpRequestWithHeaderOverride(source, currentRuleBaseUrl, url, headers)
+                            try {
+                                httpBridge.execute {
+                                    sourceHttpRequestWithHeaderOverride(source, currentRuleBaseUrl, url, headers)
+                                }
+                            } catch (cancelled: CancellationException) {
+                                throw cancelled
+                            } catch (error: Exception) {
+                                sourceConnectFailureResponse(currentRuleBaseUrl, url, error)
                             }
                         },
                         httpConnectRequest = { url ->
@@ -396,8 +412,14 @@ class RhinoSourceScriptRuntime(
                                     emptyMap()
                                 }
                             }
-                            httpBridge.execute {
-                                sourceConnectRequestWithHeaders(source, currentRuleBaseUrl, url, sourceHeaders)
+                            try {
+                                httpBridge.execute {
+                                    sourceConnectRequestWithHeaders(source, currentRuleBaseUrl, url, sourceHeaders)
+                                }
+                            } catch (cancelled: CancellationException) {
+                                throw cancelled
+                            } catch (error: Exception) {
+                                sourceConnectFailureResponse(currentRuleBaseUrl, url, error)
                             }
                         },
                         ruleStringReader = { rule ->
