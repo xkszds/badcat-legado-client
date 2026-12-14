@@ -668,6 +668,9 @@ class RhinoSourceHttpResponse(private val response: SourceHttpResponse) {
             ?.value?.firstOrNull().orEmpty()
     fun headers(name: String): String = header(name)
     fun headers(): Map<String, List<String>> = response.headers
+    /** Text-only counterpart of StrResponse.errorBody(); no stream or byte APIs are exposed. */
+    fun errorBody(): RhinoSourceErrorBody? =
+        response.errorBody?.let { RhinoSourceErrorBody(it, response.errorBodyContentType) }
     fun raw(): RhinoSourceRawResponse = RhinoSourceRawResponse(response)
     fun parse(): LegadoSourceElement = LegadoSourceElement(response.body, response.finalUrl)
     fun select(selector: String): LegadoSourceElement = parse().select(selector)
@@ -675,15 +678,45 @@ class RhinoSourceHttpResponse(private val response: SourceHttpResponse) {
     override fun toString(): String = "HTTP " + response.statusCode + " " + response.statusMessage + " " + response.finalUrl
 }
 
-/** Safe read-only raw-response metadata; no sockets or streams are exposed. */
+/** Safe read-only raw-response metadata; no sockets, streams or raw bytes are exposed. */
 class RhinoSourceRawResponse(private val response: SourceHttpResponse) {
-    fun request(): RhinoSourceRawRequest = RhinoSourceRawRequest(response.finalUrl)
+    fun request(): RhinoSourceRawRequest = RhinoSourceRawRequest(
+        response.finalUrl,
+        response.requestMethod,
+        response.requestHeaders,
+    )
     fun code(): Int = response.statusCode
     fun message(): String = response.statusMessage
+    fun isSuccessful(): Boolean = response.statusCode in 200..299
+    fun url(): String = response.finalUrl
+    fun protocol(): String = response.protocol
+    fun header(name: String): String =
+        response.headers.entries.firstOrNull { it.key.equals(name, ignoreCase = true) }
+            ?.value?.firstOrNull().orEmpty()
+    fun headers(): Map<String, List<String>> = response.headers
 }
 
-class RhinoSourceRawRequest(private val requestUrl: String) {
+class RhinoSourceRawRequest(
+    private val requestUrl: String,
+    private val requestMethod: String,
+    private val requestHeaders: Map<String, List<String>>,
+) {
     fun url(): String = requestUrl
+    fun method(): String = requestMethod
+    fun header(name: String): String =
+        requestHeaders.entries.firstOrNull { it.key.equals(name, ignoreCase = true) }
+            ?.value?.firstOrNull().orEmpty()
+    fun headers(): Map<String, List<String>> = requestHeaders
+}
+
+/** Safe text-only view of an error ResponseBody; streaming and byte access stay unavailable. */
+class RhinoSourceErrorBody(
+    private val value: String,
+    private val mediaType: String?,
+) {
+    fun string(): String = value
+    fun contentLength(): Long = value.toByteArray(Charsets.UTF_8).size.toLong()
+    fun contentType(): String? = mediaType
 }
 
 /** Narrow URL metadata view for source rules; no connection or stream methods. */
