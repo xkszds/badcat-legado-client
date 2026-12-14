@@ -303,6 +303,7 @@ class RhinoSourceScriptRuntime(
                         val httpBridge = RhinoSyncHttpBridge(
                             evaluationJob ?: error("Rhino source evaluation requires an owning Job"),
                         )
+                        lateinit var connectJavaBridge: RhinoSafeSourceJavaExtensions
                         lateinit var connectCookieBridge: RhinoSourceCookieExtensions
                         lateinit var connectSourceBridge: RhinoSourceLoginExtensions
                         lateinit var connectCacheBridge: RhinoSourceCacheExtensions
@@ -381,7 +382,7 @@ class RhinoSourceScriptRuntime(
                                 try {
                                     val headerScope = ScriptBindings().apply {
                                         chainTo(nestedSharedScope, sourceSharedGlobal)
-                                        this["java"] = javaBridge
+                                        this["java"] = connectJavaBridge
                                         this["source"] = connectSourceBridge
                                         this["sourceApi"] = connectSourceBridge
                                         this["baseUrl"] = source.id
@@ -396,9 +397,8 @@ class RhinoSourceScriptRuntime(
                                         is Scriptable -> {
                                             val context = Context.getCurrentContext()
                                                 ?: error("BaseSource header evaluation requires the active Rhino context")
-                                            val topScope = ScriptableObject.getTopLevelScope(headerValue)
                                             RhinoScriptEngine.unwrapReturnValue(
-                                                NativeJSON.stringify(context, topScope, headerValue, null, null),
+                                                NativeJSON.stringify(context, headerScope, headerValue, null, null),
                                             ) as? String ?: ""
                                         }
                                         null -> ""
@@ -523,6 +523,7 @@ class RhinoSourceScriptRuntime(
                         fileStore = sourceFileCacheStore,
                         webViewUserAgent = webViewUserAgent,
                     )
+                    connectJavaBridge = javaBridge
                     javaExtensions[source.id] = javaBridge
                     // Shared-scope helpers resolve free `java` names against this parent scope.
                     nestedSharedScope["java"] = javaBridge
