@@ -10,7 +10,6 @@ import java.util.LinkedHashMap
  * eviction budget. They are deliberately not cleared with one source's scope.
  */
 class RhinoSourceCacheExtensions(
-    sourceId: String,
     private val store: SourceScriptKeyValueStore,
     private val fileStore: SourceScriptFileCacheStore = InMemorySourceScriptFileCacheStore,
     private val nowMillis: () -> Long = System::currentTimeMillis,
