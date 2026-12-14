@@ -691,9 +691,10 @@ class RhinoSourceRawResponse(private val response: SourceHttpResponse) {
     fun isSuccessful(): Boolean = response.statusCode in 200..299
     fun url(): String = response.finalUrl
     fun protocol(): String = response.protocol
+    /** OkHttp Headers.get() returns the last value for a repeated name. */
     fun header(name: String): String =
         response.headers.entries.firstOrNull { it.key.equals(name, ignoreCase = true) }
-            ?.value?.firstOrNull().orEmpty()
+            ?.value?.lastOrNull().orEmpty()
     fun headers(): Map<String, List<String>> = response.headers
 }
 
@@ -706,9 +707,10 @@ class RhinoSourceRawRequest(
 
     fun url(): String = requestUrl
     fun method(): String = requestMethod
+    /** OkHttp Request.header() returns the last value for a repeated name. */
     fun header(name: String): String =
         requestHeaders.entries.firstOrNull { it.key.equals(name, ignoreCase = true) }
-            ?.value?.firstOrNull().orEmpty()
+            ?.value?.lastOrNull().orEmpty()
     fun headers(): Map<String, List<String>> = requestHeaders
 }
 
