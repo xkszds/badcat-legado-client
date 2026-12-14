@@ -269,8 +269,7 @@ class RhinoSafeSourceJavaExtensions(
             "downloadFile returned HTTP ${response.statusCode} ${response.statusMessage}".trim()
         }
         val bytes = response.bodyBytes ?: response.body.toByteArray(Charsets.UTF_8)
-        val suffix = response.analyzeUrlType
-            ?: url.substringBefore('?').substringBefore('#').substringAfterLast('.', "")
+        val suffix = response.analyzeUrlType ?: legadoUrlSuffix(url)
         val path = "/${md5Encode16(url)}.$suffix"
         localFileStore.writeFile(path, bytes)
         return path
@@ -410,6 +409,20 @@ class RhinoSafeSourceJavaExtensions(
         } else {
             getStoredString(urlOrKey)
         }
+
+    private fun legadoUrlSuffix(url: String): String {
+        val optionStart = LEGADO_URL_OPTION_PATTERN.find(url)?.range?.first ?: url.length
+        val cleanUrl = url.substring(0, optionStart)
+        val suffix = cleanUrl.substringAfterLast("/")
+            .substringBefore("?")
+            .substringBefore("#")
+            .substringAfterLast(".", "")
+        return if (suffix.length > 5 || !LEGADO_FILE_SUFFIX_PATTERN.matches(suffix)) {
+            "ext"
+        } else {
+            suffix
+        }
+    }
 
     private fun isHttpTarget(value: String): Boolean {
         val candidate = value.trim()
@@ -890,6 +903,8 @@ class RhinoSafeSourceJavaExtensions(
     }
 
     companion object {
+        private val LEGADO_URL_OPTION_PATTERN = Regex("\\\\s*,\\\\s*(?=\\\\{)")
+        private val LEGADO_FILE_SUFFIX_PATTERN = Regex("[a-z\\\\d]+", RegexOption.IGNORE_CASE)
         const val DEFAULT_WEBVIEW_USER_AGENT = "Mozilla/5.0 (Linux; Android 12) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/120.0.0.0 Mobile Safari/537.36"
         private const val MAX_AJAX_ALL_URLS = 20
         private const val MAX_AJAX_ALL_CONCURRENCY = 4
