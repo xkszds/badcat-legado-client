@@ -1,5 +1,10 @@
 # 第三类 Legado Runtime 总索引
 
+## 1194 — Share ACache directory locks across runtime instances
+
+- ACacheManager is process-global per canonical cache directory; FileSourceScriptCacheStore instances for the same directory now share one lock registry entry.
+- The default ACache directory and the dedicated shareJs directory receive separate locks, preserving their independent cache ownership.
+- Added a canonical-path lock identity regression. Source/tests only; no Gradle compile/test/CI/APK run.
 ## 1193 — Add native RAR/7z and archive cleanup instrumentation fixtures
 
 - Added Android instrumentation fixtures adapted from libarchive's BSD-2-Clause test suite: RAR5 stored entry, 7z copy entry and encrypted 7z entry.
