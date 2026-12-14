@@ -45,6 +45,29 @@ class RhinoEmbeddedUrlScriptEvaluatorTest {
     }
 
     @Test
+    fun dynamicHeaderUsesFreshBindingsWithJsLibButWithoutMainJsOrRuleScope() = runBlocking {
+        val source = BookSource(
+            id = "https://dynamic-header-scope.example/source.json",
+            name = "Dynamic header scope",
+            baseUrl = "https://dynamic-header-scope.example/",
+            header = "<js>({ 'X-Scope': (typeof headerJsLib === 'function' && headerJsLib() === 'shared' && typeof headerMainJs === 'undefined' && typeof ruleOnlyValue === 'undefined' && typeof result === 'undefined' && typeof book === 'undefined' && typeof chapter === 'undefined') ? 'present' : 'missing' })</js>",
+            jsLib = "function headerJsLib() { return 'shared'; }",
+            mainJs = "function headerMainJs() { return 'main'; }",
+        )
+        val runtime = RhinoSourceScriptRuntime(timeoutMillis = 2_000L)
+
+        val ruleResult = runtime.evaluate(source, "var ruleOnlyValue = 'private'; 'ready'", emptyMap())
+        assertEquals("ready", (ruleResult as EngineResult.Success).value)
+
+        val headerResult = runtime.evaluateSourceHeaderScript(
+            source,
+            "({ 'X-Scope': (typeof headerJsLib === 'function' && headerJsLib() === 'shared' && typeof headerMainJs === 'undefined' && typeof ruleOnlyValue === 'undefined' && typeof result === 'undefined' && typeof book === 'undefined' && typeof chapter === 'undefined') ? 'present' : 'missing' })",
+        )
+        assertEquals("""{"X-Scope":"present"}""", (headerResult as EngineResult.Success).value)
+        runtime.clearSourceState(source.id)
+    }
+
+    @Test
     fun dynamicHeaderUsesPinnedJsSourceEngineJsonNormalization() = runBlocking {
         val source = BookSource(
             id = "https://dynamic-header-json.example/source.json",
