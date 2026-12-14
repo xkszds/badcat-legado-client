@@ -1,6 +1,10 @@
 package app.badcat.client.runtime
 
 import java.net.URLDecoder
+import java.io.ByteArrayInputStream
+import java.nio.charset.Charset
+import java.util.zip.ZipInputStream
+import io.legado.app.lib.icu4j.CharsetDetector
 import java.net.URLEncoder
 import java.security.MessageDigest
 import javax.crypto.Mac
@@ -264,24 +268,98 @@ class RhinoSafeSourceJavaExtensions(
             "downloadFile returned HTTP ${response.statusCode} ${response.statusMessage}".trim()
         }
         val body = response.body
-        require(body.toByteArray(Charsets.UTF_8).size <= MAX_DOWNLOAD_BYTES) {
-            "downloadFile response exceeds the 8 MiB text limit"
+        val bytes = response.bodyBytes ?: body.toByteArray(Charsets.UTF_8)
+        require(bytes.size <= MAX_DOWNLOAD_BYTES) {
+            "downloadFile response exceeds the 8 MiB cache limit"
         }
         val token = UUID.randomUUID().toString()
         fileStore.put(sourceId, DOWNLOAD_FILE_PREFIX + token, body)
+        fileStore.put(sourceId, DOWNLOAD_FILE_BYTES_PREFIX + token, Base64.getEncoder().encodeToString(bytes))
         return "downloads/$token.txt"
     }
 
     /** Read only opaque tokens returned by this source's downloadFile call. */
+    fun readFile(path: String): ByteArray? {
+        val token = downloadToken(path)
+        val encoded = fileStore.get(sourceId, DOWNLOAD_FILE_BYTES_PREFIX + token) ?: return null
+        return Base64.getDecoder().decode(encoded)
+    }
+
     fun readTxtFile(path: String): String {
         val token = downloadToken(path)
         return fileStore.get(sourceId, DOWNLOAD_FILE_PREFIX + token).orEmpty()
     }
 
-    /** Delete only a source-owned downloaded text file token. */
+    fun readTxtFile(path: String, charsetName: String): String {
+        val bytes = readFile(path) ?: return readTxtFile(path)
+        return String(bytes, Charset.forName(charsetName))
+    }
+
+    fun cacheFile(urlStr: String): String = cacheFile(urlStr, 0)
+
+    fun cacheFile(urlStr: String, saveTime: Int): String {
+        require(urlStr.isNotBlank()) { "cacheFile URL must not be blank" }
+        require(saveTime >= 0) { "cacheFile saveTime must not be negative" }
+        val cacheKey = CACHE_FILE_PREFIX + md5Encode16(urlStr)
+        val now = System.currentTimeMillis()
+        fileStore.get(CACHE_FILE_NAMESPACE, cacheKey)?.let { cached ->
+            val separator = cached.indexOf('\n')
+            if (separator >= 0) {
+                val expiresAt = cached.substring(0, separator).toLongOrNull() ?: 0L
+                val encoded = cached.substring(separator + 1)
+                if (expiresAt == 0L || now < expiresAt) {
+                    return String(Base64.getDecoder().decode(encoded), Charsets.UTF_8)
+                }
+            }
+            fileStore.remove(CACHE_FILE_NAMESPACE, cacheKey)
+        }
+        val response = httpRequest("GET", urlStr, null, emptyMap())
+        require(response.statusCode in 200..299) {
+            "cacheFile returned HTTP ${response.statusCode} ${response.statusMessage}".trim()
+        }
+        val text = response.body
+        val expiresAt = if (saveTime == 0) 0L else now + saveTime * 1000L
+        val encoded = Base64.getEncoder().encodeToString(text.toByteArray(Charsets.UTF_8))
+        fileStore.put(CACHE_FILE_NAMESPACE, cacheKey, "$expiresAt\n$encoded")
+        return text
+    }
+
+    /** Delete only a source-owned downloaded file token. */
     fun deleteFile(path: String) {
         val token = downloadToken(path)
         fileStore.remove(sourceId, DOWNLOAD_FILE_PREFIX + token)
+        fileStore.remove(sourceId, DOWNLOAD_FILE_BYTES_PREFIX + token)
+    }
+
+    fun getZipByteArrayContent(url: String, path: String): ByteArray? {
+        val bytes = if (isHttpTarget(url)) {
+            val response = httpRequest("GET", url, null, emptyMap())
+            require(response.statusCode in 200..299) {
+                "getZipByteArrayContent returned HTTP ${response.statusCode} ${response.statusMessage}".trim()
+            }
+            response.bodyBytes ?: response.body.toByteArray(Charsets.UTF_8)
+        } else {
+            hexDecodeToByteArray(url) ?: return null
+        }
+        require(bytes.size <= MAX_DOWNLOAD_BYTES) { "ZIP input exceeds the 8 MiB cache limit" }
+        ZipInputStream(ByteArrayInputStream(bytes)).use { zip ->
+            while (true) {
+                val entry = zip.nextEntry ?: break
+                if (entry.name == path) return zip.readBytes()
+            }
+        }
+        return null
+    }
+
+    fun getZipStringContent(url: String, path: String): String {
+        val bytes = getZipByteArrayContent(url, path) ?: return ""
+        val charsetName = CharsetDetector().setText(bytes).detect()?.name ?: "UTF-8"
+        return String(bytes, Charset.forName(charsetName))
+    }
+
+    fun getZipStringContent(url: String, path: String, charsetName: String): String {
+        val bytes = getZipByteArrayContent(url, path) ?: return ""
+        return String(bytes, Charset.forName(charsetName))
     }
 
     private fun downloadToken(path: String): String {
@@ -770,6 +848,9 @@ class RhinoSafeSourceJavaExtensions(
         private const val MAX_AES_INPUT_BYTES = 2 * 1024 * 1024
         private const val MAX_DOWNLOAD_BYTES = 8 * 1024 * 1024
         private const val DOWNLOAD_FILE_PREFIX = "__legado_download__:"
+private const val DOWNLOAD_FILE_BYTES_PREFIX = "download-file-bytes:"
+private const val CACHE_FILE_NAMESPACE = "__legado_cache_file__"
+private const val CACHE_FILE_PREFIX = "cache-file:"
     }
 }
 

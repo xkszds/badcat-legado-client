@@ -3011,6 +3011,50 @@ class BadcatSourceHttpGatewayFactoryAjaxTest {
         runtime.clearSourceState(source.id)
     }
 
+    
+    @Test
+    fun sourceFileCacheHelpersReadBytesAndCacheTextByUrl() = runBlocking {
+        val sourceId = "https://source-file-cache.example/"
+        val source = BookSource(
+            id = sourceId,
+            name = "Source file cache",
+            baseUrl = sourceId,
+        )
+        val fileStore = InMemorySourceScriptFileCacheStore
+        fileStore.clearSource(sourceId)
+        fileStore.clearSource("__legado_cache_file__")
+        var requests = 0
+        val body = "file-body"
+        val runtime = RhinoSourceScriptRuntime(
+            sourceFileCacheStore = fileStore,
+            sourceGet = { _, _, url, _ ->
+                requests++
+                SourceHttpResponse(
+                    statusCode = 200,
+                    finalUrl = url,
+                    body = body,
+                    bodyBytes = body.toByteArray(Charsets.UTF_8),
+                )
+            },
+        )
+        val result = runtime.evaluate(
+            source,
+            """
+                var path = java.downloadFile('https://files.example/file.txt');
+                var text = java.readTxtFile(path);
+                var bytes = java.bytesToStr(java.readFile(path));
+                var cached1 = java.cacheFile('https://files.example/cached.txt');
+                var cached2 = java.cacheFile('https://files.example/cached.txt');
+                [text, bytes, cached1, cached2].join('|')
+            """.trimIndent(),
+        )
+        assertTrue("Source file cache helper failed: $result", result is EngineResult.Success)
+        assertEquals("file-body|file-body|file-body|file-body", (result as EngineResult.Success).value)
+        assertEquals(2, requests)
+        runtime.clearSourceState(sourceId)
+        fileStore.clearSource("__legado_cache_file__")
+    }
+
 }
 
 class RhinoSourceLoginLifecycleTest {

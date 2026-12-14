@@ -1,5 +1,13 @@
 # 第三类 Legado Runtime 总索引
 
+## 1167 — Restore file cache, byte reads and ZIP content helpers
+
+- downloadFile now retains raw response bytes beside decoded text; readFile reads those bytes, readTxtFile accepts an explicit charset, and deleteFile removes both representations.
+- cacheFile(url[, saveTimeSeconds]) uses a global URL-MD5 cache namespace with upstream zero-or-expiring TTL semantics.
+- Added getZipByteArrayContent(urlOrHex, path) and charset-detected/explicit getZipStringContent overloads.
+- Added runtime/ABI regression. Tests authored only; no Gradle/test/CI run. The existing 8 MiB download/ZIP input bound remains a safety deviation; full archive extraction and RAR/7z remain open.
+
+
 ## 1166 — Restore toNumChapter source helper
 
 - Added the pinned 第…章 title pattern, full-width-to-half-width normalization and Chinese numeral conversion matching StringUtils.stringToInt.
