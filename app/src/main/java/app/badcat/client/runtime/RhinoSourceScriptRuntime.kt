@@ -211,7 +211,7 @@ class RhinoSourceScriptRuntime(
             script,
             // BaseSource.getHeaderMap() calls ordinary evalJS(js). The result/book/chapter
             // bindings belong to the separate login-UI configureScriptBindings() path.
-            mapOf("baseUrl" to source.id),
+            mapOf("baseUrl" to source.baseUrl),
             serializeObjectResult = true,
             freshScriptBindings = true,
         )
@@ -457,7 +457,6 @@ class RhinoSourceScriptRuntime(
                         }
 
                         fun getBaseSourceLoginJs(): String? {
-                            source.mainJs?.trim()?.takeIf { it.isNotBlank() }?.let { return it }
                             val raw = source.loginUrl?.trim()?.takeIf { it.isNotBlank() } ?: return null
                             return extractBaseSourceInlineJs(raw) ?: raw
                         }
@@ -468,7 +467,7 @@ class RhinoSourceScriptRuntime(
                                 this["java"] = connectJavaBridge
                                 this["source"] = connectSourceBridge
                                 this["sourceApi"] = connectSourceBridge
-                                this["baseUrl"] = source.id
+                                this["baseUrl"] = source.baseUrl
                                 this["cookie"] = connectCookieBridge
                                 this["cache"] = connectCacheBridge
                                 if (includeLoginDefaults) {
@@ -842,7 +841,7 @@ class RhinoSourceScriptRuntime(
                         baseUrlWriter = { baseUrl -> if (!baseUrl.isNullOrBlank()) currentRuleBaseUrl = baseUrl },
                         localFileStore = sourceLocalFileStore,
                         webViewUserAgent = webViewUserAgent,
-                        sourceKey = source.id,
+                        sourceKey = source.baseUrl,
                         concurrentRateUpdater = sourceConcurrentRateUpdater,
                         sourceContextProvider = { sourceExtensions[source.id] },
                     )
