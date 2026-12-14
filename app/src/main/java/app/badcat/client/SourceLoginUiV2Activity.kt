@@ -50,6 +50,12 @@ class SourceLoginUiV2Activity : Activity() {
                 remoteJsLibFileCacheStore = FileSourceScriptCacheStore(applicationContext, "shareJs"),
                 webViewUserAgent = SharedPreferencesSourceHttpSettings(applicationContext).userAgent(),
                 sourceLoginSessionStore = loginSessions,
+                androidIdProvider = {
+                    android.provider.Settings.System.getString(
+                        applicationContext.contentResolver,
+                        android.provider.Settings.Secure.ANDROID_ID,
+                    ) ?: "null"
+                },
                 sourceCookieReader = { sourceId, url ->
                     SharedPreferencesSourceCookieJar(applicationContext, sourceId).getCookie(url)
                 },
