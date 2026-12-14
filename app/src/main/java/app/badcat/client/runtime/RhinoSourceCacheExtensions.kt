@@ -1,14 +1,13 @@
 package app.badcat.client.runtime
 
-import com.google.gson.JsonObject
-import com.google.gson.JsonParser
-import java.util.concurrent.ConcurrentHashMap
+import java.util.LinkedHashMap
 
 /**
- * Source-isolated Legado cache helpers.
+ * Legado CacheManager-compatible helpers.
  *
- * cache.put/get/delete use the source's durable key-value store; the
- * putMemory/getFromMemory/deleteMemory family is deliberately process-local.
+ * CacheManager keys are app-global. String values use the global durable cache
+ * namespace; file values use the global ACache namespace and its shared 50 MB
+ * eviction budget. They are deliberately not cleared with one source's scope.
  */
 class RhinoSourceCacheExtensions(
     private val sourceId: String,
@@ -16,115 +15,142 @@ class RhinoSourceCacheExtensions(
     private val fileStore: SourceScriptFileCacheStore = InMemorySourceScriptFileCacheStore,
     private val nowMillis: () -> Long = System::currentTimeMillis,
 ) {
-    private val values = ConcurrentHashMap<String, Any>()
-
-    fun getFromMemory(key: String): Any? = values[key]
+    fun getFromMemory(key: String): Any? = LegadoCacheMemoryStore.get(key)
 
     fun putMemory(key: String, value: Any?): Any? {
-        requireValidKey(key)
-        if (value == null) values.remove(key) else {
-            require(value.toString().length <= MAX_VALUE_CHARS) { "cache memory value exceeds the size limit" }
-            values[key] = value
-        }
+        if (value == null) LegadoCacheMemoryStore.remove(key)
+        else LegadoCacheMemoryStore.put(key, value)
         return value
     }
 
     fun deleteMemory(key: String) {
-        values.remove(key)
+        LegadoCacheMemoryStore.remove(key)
     }
 
-    fun get(key: String): String? {
-        requireValidKey(key)
-        val raw = store.get(sourceId, storageKey(key)) ?: return null
-        val entry = runCatching { JsonParser.parseString(raw).asJsonObject }.getOrNull()
-            ?: run {
-                store.remove(sourceId, storageKey(key))
-                return null
-            }
-        val expiresAt = entry.get("expiresAt")?.asLong ?: 0L
-        if (expiresAt > 0L && nowMillis() >= expiresAt) {
-            store.remove(sourceId, storageKey(key))
-            return null
-        }
-        return entry.get("value")?.takeIf { it.isJsonPrimitive }?.asString
-    }
+    fun get(key: String): String? =
+        getLegadoGlobalCacheValue(store, key, nowMillis())
 
     fun put(key: String, value: String): String = put(key, value, 0L)
 
     /** saveTime follows Legado's seconds unit; zero means no expiry. */
     fun put(key: String, value: String, saveTime: Number): String {
-        requireValidKey(key)
-        require(value.length <= MAX_VALUE_CHARS) { "cache value exceeds the size limit" }
-        val seconds = saveTime.toLong()
-        require(seconds >= 0L && seconds <= MAX_TTL_SECONDS) { "cache saveTime is outside the supported range" }
-        val expiresAt = if (seconds == 0L) 0L else nowMillis() + seconds * 1_000L
-        val entry = JsonObject().apply {
-            addProperty("value", value)
-            addProperty("expiresAt", expiresAt)
-        }
-        store.put(sourceId, storageKey(key), entry.toString())
+        putLegadoGlobalCacheValue(store, key, value, saveTime.toLong(), nowMillis())
         return value
     }
 
     fun delete(key: String) {
-        requireValidKey(key)
-        store.remove(sourceId, storageKey(key))
+        deleteLegadoGlobalCacheValue(store, key)
+        LegadoCacheMemoryStore.remove(key)
+        fileStore.remove(LEGADO_GLOBAL_FILE_CACHE_NAMESPACE, key)
     }
 
     fun putFile(key: String, value: String): String = putFile(key, value, 0L)
 
-    /** File cache is intended for larger source data; saveTime is measured in seconds. */
+    /** ACache-compatible global file cache; the store enforces its shared 50 MB LRU budget. */
     fun putFile(key: String, value: String, saveTime: Number): String {
-        requireValidKey(key)
-        require(value.toByteArray(Charsets.UTF_8).size <= MAX_FILE_VALUE_BYTES) {
-            "cache file value exceeds the size limit"
-        }
-        val seconds = saveTime.toLong()
-        require(seconds >= 0L && seconds <= MAX_TTL_SECONDS) { "cache file saveTime is outside the supported range" }
-        val expiresAt = if (seconds == 0L) 0L else nowMillis() + seconds * 1_000L
-        fileStore.put(sourceId, storageKey(key), "$expiresAt\n$value")
+        val expiresAt = cacheExpiry(nowMillis(), saveTime.toLong())
+        fileStore.put(
+            LEGADO_GLOBAL_FILE_CACHE_NAMESPACE,
+            key,
+            "$expiresAt\n$value",
+        )
         return value
     }
 
     fun getFile(key: String): String? {
-        requireValidKey(key)
-        val raw = fileStore.get(sourceId, storageKey(key)) ?: return null
+        val raw = fileStore.get(LEGADO_GLOBAL_FILE_CACHE_NAMESPACE, key) ?: return null
         val separator = raw.indexOf('\n')
-        if (separator <= 0) {
-            fileStore.remove(sourceId, storageKey(key))
+        if (separator < 0) {
+            fileStore.remove(LEGADO_GLOBAL_FILE_CACHE_NAMESPACE, key)
             return null
         }
         val expiresAt = raw.substring(0, separator).toLongOrNull()
-        if (expiresAt == null) {
-            fileStore.remove(sourceId, storageKey(key))
-            return null
-        }
-        if (expiresAt > 0L && nowMillis() >= expiresAt) {
-            fileStore.remove(sourceId, storageKey(key))
+        if (expiresAt == null || (expiresAt > 0L && nowMillis() >= expiresAt)) {
+            fileStore.remove(LEGADO_GLOBAL_FILE_CACHE_NAMESPACE, key)
             return null
         }
         return raw.substring(separator + 1)
     }
 
-    /** Kept as a compatibility alias for callers that used the old in-memory API. */
-    fun remove(key: String) = deleteMemory(key)
+    /** Source-scope disposal must not erase CacheManager's app-global entries. */
+    fun clear() = Unit
+}
 
-    fun clear() {
-        values.clear()
-        fileStore.clearSource(sourceId)
+internal const val LEGADO_GLOBAL_CACHE_NAMESPACE = "__legado_cache_manager__"
+internal const val LEGADO_GLOBAL_FILE_CACHE_NAMESPACE = "__legado_acache__"
+
+internal fun getLegadoGlobalCacheValue(
+    store: SourceScriptKeyValueStore,
+    key: String,
+    now: Long,
+): String? {
+    (LegadoCacheMemoryStore.get(key) as? String)?.let { return it }
+    val raw = store.get(LEGADO_GLOBAL_CACHE_NAMESPACE, key) ?: return null
+    val separator = raw.indexOf('\n')
+    if (separator < 0) {
+        store.remove(LEGADO_GLOBAL_CACHE_NAMESPACE, key)
+        return null
+    }
+    val expiresAt = raw.substring(0, separator).toLongOrNull()
+    if (expiresAt == null || (expiresAt > 0L && now >= expiresAt)) {
+        store.remove(LEGADO_GLOBAL_CACHE_NAMESPACE, key)
+        LegadoCacheMemoryStore.remove(key)
+        return null
+    }
+    val value = raw.substring(separator + 1)
+    if (expiresAt == 0L) LegadoCacheMemoryStore.put(key, value)
+    return value
+}
+
+internal fun putLegadoGlobalCacheValue(
+    store: SourceScriptKeyValueStore,
+    key: String,
+    value: String,
+    saveTimeSeconds: Long,
+    now: Long,
+) {
+    val expiresAt = cacheExpiry(now, saveTimeSeconds)
+    store.put(LEGADO_GLOBAL_CACHE_NAMESPACE, key, "$expiresAt\n$value")
+    if (expiresAt == 0L) LegadoCacheMemoryStore.put(key, value)
+    else LegadoCacheMemoryStore.remove(key)
+}
+
+internal fun deleteLegadoGlobalCacheValue(store: SourceScriptKeyValueStore, key: String) {
+    store.remove(LEGADO_GLOBAL_CACHE_NAMESPACE, key)
+    LegadoCacheMemoryStore.remove(key)
+}
+
+private fun cacheExpiry(now: Long, saveTimeSeconds: Long): Long =
+    if (saveTimeSeconds == 0L) 0L else now + saveTimeSeconds * 1_000L
+
+/** Process-global LRU with the pinned CacheManager 50 MiB value-size accounting. */
+private object LegadoCacheMemoryStore {
+    private const val MAX_BYTES = 50L * 1024L * 1024L
+    private val values = LinkedHashMap<String, Any>(16, 0.75f, true)
+    private var currentBytes = 0L
+
+    @Synchronized
+    fun get(key: String): Any? = values[key]
+
+    @Synchronized
+    fun put(key: String, value: Any) {
+        values.remove(key)?.let { currentBytes -= sizeOf(it) }
+        val valueBytes = sizeOf(value)
+        if (valueBytes > MAX_BYTES) return
+        values[key] = value
+        currentBytes += valueBytes
+        val iterator = values.entries.iterator()
+        while (currentBytes > MAX_BYTES && iterator.hasNext()) {
+            val eldest = iterator.next()
+            currentBytes -= sizeOf(eldest.value)
+            iterator.remove()
+        }
     }
 
-    private fun storageKey(key: String) = STORAGE_PREFIX + key
-
-    private fun requireValidKey(key: String) {
-        require(key.isNotBlank() && key.length <= MAX_KEY_CHARS) { "cache key is blank or too long" }
+    @Synchronized
+    fun remove(key: String) {
+        values.remove(key)?.let { currentBytes -= sizeOf(it) }
     }
 
-    private companion object {
-        const val STORAGE_PREFIX = "__legado_cache__:"
-        const val MAX_KEY_CHARS = 256
-        const val MAX_VALUE_CHARS = 64 * 1024
-        const val MAX_FILE_VALUE_BYTES = 50 * 1024 * 1024 - 32
-        const val MAX_TTL_SECONDS = 365L * 24L * 60L * 60L
-    }
+    private fun sizeOf(value: Any): Long = 40L + 2L * value.toString().length
 }
