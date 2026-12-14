@@ -3,6 +3,7 @@ package app.badcat.client.runtime
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Test
 
 class RhinoSourceCacheExtensionsTest {
@@ -67,6 +68,28 @@ class RhinoSourceCacheExtensionsTest {
         assertEquals(42, second.getInt(numericKey))
         assertEquals(7, second.getInt(memoryKey))
         assertEquals(7, second.getFromMemory(memoryKey))
+    }
+
+    @Test
+    fun binaryCacheWriteFailurePropagatesLikeACache() {
+        val failure = java.io.IOException("binary cache write failed")
+        val failingFileStore = object : SourceScriptFileCacheStore by InMemorySourceScriptFileCacheStore {
+            override fun putBytes(
+                sourceId: String,
+                key: String,
+                value: ByteArray,
+                saveTimeSeconds: Int,
+            ) {
+                throw failure
+            }
+        }
+        val cache = RhinoSourceCacheExtensions(
+            InMemorySourceScriptKeyValueStore,
+            failingFileStore,
+        )
+        assertEquals(failure, assertThrows(java.io.IOException::class.java) {
+            cache.put("binary-failure", byteArrayOf(1, 2, 3))
+        })
     }
 
     @Test
