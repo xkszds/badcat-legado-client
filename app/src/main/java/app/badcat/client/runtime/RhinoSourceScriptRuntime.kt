@@ -848,10 +848,10 @@ class RhinoSourceScriptRuntime(
                         // JsSourceEngine creates a fresh scope and evaluates mainJs before each
                         // function script; AnalyzeUrl/BaseSource helper scopes skip mainJs.
                         if (!freshScriptBindings && mainJs.isNotBlank()) {
-                            RhinoScriptEngine.evalSuspend(RhinoRegexCompatibility.normalize(mainJs), scope)
+                            RhinoSourceScriptCompileCache.evalSuspend(RhinoRegexCompatibility.normalize(mainJs), scope)
                         }
                         CompletedRhinoEvaluation(
-                            RhinoScriptEngine.evalSuspend(RhinoRegexCompatibility.normalize(script), scope),
+                            RhinoSourceScriptCompileCache.evalSuspend(RhinoRegexCompatibility.normalize(script), scope),
                         )
                         } catch (error: Exception) {
                             // A Rhino wrapper may hide a nested host timeout. First check the
