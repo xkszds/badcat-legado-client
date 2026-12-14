@@ -11,6 +11,7 @@ app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#ajax(java.lang.Object):j
 app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#ajax(java.lang.String):java.lang.String
 app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#ajaxAll(java.lang.Object):app.badcat.client.runtime.RhinoSourceHttpResponse[]
 app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#ajaxTestAll(java.lang.Object,long):app.badcat.client.runtime.RhinoSourceHttpResponse[]
+app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#androidId():java.lang.String
 app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#base64Decode(java.lang.String):java.lang.String
 app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#base64Decode(java.lang.String,int):java.lang.String
 app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#base64Decode(java.lang.String,java.lang.String):java.lang.String
