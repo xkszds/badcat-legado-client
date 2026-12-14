@@ -254,3 +254,4 @@ app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#unzipFile(java.lang.Stri
 app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#un7zFile(java.lang.String):java.lang.String
 app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#unrarFile(java.lang.String):java.lang.String
 app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#unArchiveFile(java.lang.String):java.lang.String
+app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#getRarByteArrayContent(java.lang.String,java.lang.String):byte[]
