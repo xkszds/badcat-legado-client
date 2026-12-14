@@ -67,10 +67,10 @@ class SourceScriptLocalFileStoreTest {
     @Test
     fun archiveEntryPathRejectsTraversalAndAbsolutePaths() {
         val store = InMemorySourceScriptLocalFileStore()
-        assertThrows(IllegalArgumentException::class.java) {
+        assertThrows(SecurityException::class.java) {
             store.resolveChildPath("ArchiveTemp/book", "../../outside.txt")
         }
-        assertThrows(IllegalArgumentException::class.java) {
+        assertThrows(SecurityException::class.java) {
             store.resolveChildPath("ArchiveTemp/book", "/outside.txt")
         }
     }
