@@ -7,6 +7,18 @@ import org.junit.Test
 
 class SourceScriptLocalFileStoreTest {
     @Test
+    fun archiveEntryWriteDoesNotTruncateExistingFileLikeParcelFileDescriptorWriteOnly() {
+        val root = java.nio.file.Files.createTempDirectory("badcat-archive-no-truncate").toFile()
+        try {
+            val file = java.io.File(root, "entry.txt").apply { writeText("abcdef") }
+            writeArchiveEntryWithoutTruncating(file) { it.write("xy".toByteArray()) }
+            assertEquals("xycdef", file.readText())
+        } finally {
+            root.deleteRecursively()
+        }
+    }
+
+    @Test
     fun newlyCreatedArchiveEntriesReceiveUpstreamReadableExecutableFlags() {
         val root = java.nio.file.Files.createTempDirectory("badcat-archive-permissions").toFile()
         try {
