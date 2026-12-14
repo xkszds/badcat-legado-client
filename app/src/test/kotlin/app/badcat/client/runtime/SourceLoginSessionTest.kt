@@ -38,6 +38,30 @@ class SourceLoginSessionTest {
     }
 
     @Test
+    fun loginHeaderGettersMatchPinnedNullableAndStringDeserializerSemantics() {
+        val store = InMemorySourceLoginSessionStore
+        val source = "login-header-null-semantics"
+        store.clearSource(source)
+        val bridge = RhinoSourceLoginExtensions(source, store)
+
+        assertEquals(null, bridge.getLoginHeader())
+        assertEquals(null, bridge.getLoginHeaderMap())
+
+        val raw = """{"A":7,"B":true,"C":null,"D":{"nested":1},"E":[1,2]}"""
+        bridge.putLoginHeader(raw)
+        assertEquals(raw, bridge.getLoginHeader())
+        assertEquals(
+            mapOf("A" to "7", "B" to "true", "C" to null, "D" to """{"nested":1}""", "E" to "[1,2]"),
+            bridge.getLoginHeaderMap(),
+        )
+
+        bridge.putLoginHeader("{malformed")
+        assertEquals("{malformed", bridge.getLoginHeader())
+        assertEquals(null, bridge.getLoginHeaderMap())
+        store.clearSource(source)
+    }
+
+    @Test
     fun savedLoginHeadersUseExactKeysBeforeUrlOptionHeaders() = runBlocking {
         val store = InMemorySourceLoginSessionStore
         val sourceA = "header-merge-source-A"

@@ -77,8 +77,8 @@ class RhinoSourceLoginExtensions(
         sourceKeyValueStore.put(sourceId, SOURCE_VARIABLE_STORAGE_KEY, variable)
         return variable
     }
-    fun getLoginHeader(): String = store.getLoginHeader(sourceId).orEmpty()
-    fun getLoginHeaderMap(): HashMap<String, String> = parseStringMap(getLoginHeader(), "login header")
+    fun getLoginHeader(): String? = store.getLoginHeader(sourceId)
+    fun getLoginHeaderMap(): Map<String, String?>? = parseLoginHeaderMap(getLoginHeader())
     fun putLoginHeader(header: String) {
         // Pinned BaseSource persists the caller's original JSON even when parsing
         // fails; parsing is only used to mirror the CookieStore side effect.
@@ -112,6 +112,26 @@ class RhinoSourceLoginExtensions(
         return normalized.toString()
     }
     fun removeLoginInfo() { store.removeLoginInfo(sourceId) }
+
+    private fun parseLoginHeaderMap(raw: String?): Map<String, String?>? {
+        if (raw == null || raw.length > MAX_JSON_CHARS) return null
+        val json = runCatching { JsonParser.parseString(raw) }
+            .getOrNull()
+            ?.takeIf { it.isJsonObject }
+            ?.asJsonObject
+            ?: return null
+        // Gson's default Map adapter uses a key-sorted LinkedTreeMap. Preserve that
+        // ordering and the pinned StringJsonDeserializer's primitive/null/object rules.
+        return sortedMapOf<String, String?>().apply {
+            json.entrySet().forEach { (key, value) ->
+                this[key] = when {
+                    value.isJsonNull -> null
+                    value.isJsonPrimitive -> value.asString
+                    else -> value.toString()
+                }
+            }
+        }
+    }
 
     private fun parseStringMap(raw: String, label: String): HashMap<String, String> {
         if (raw.isBlank()) return hashMapOf()
@@ -166,13 +186,15 @@ class SourceLoginSessionRequestClient(
         if (raw.isNullOrBlank()) return delegate.execute(request)
         val loginHeaders = runCatching {
             RhinoSourceLoginExtensions(request.sourceId, sessions).getLoginHeaderMap()
-        }.getOrDefault(hashMapOf())
+        }.getOrNull() ?: return delegate.execute(request)
         if (loginHeaders.isEmpty()) return delegate.execute(request)
 
         // BaseSource.getHeaderMap() applies login headers after source/default headers.
         // AnalyzeUrl then applies URL-option headers last, using exact Map keys.
+        // StringJsonDeserializer preserves JSON null as null; AnalyzeUrl later calls
+        // toString() on each selected header value, yielding the literal "null".
         val merged = LinkedHashMap(request.baseHeaders ?: request.headers)
-        loginHeaders.forEach { (name, value) -> merged[name] = value }
+        loginHeaders.forEach { (name, value) -> merged[name] = value ?: "null" }
         request.urlOptionHeaders.forEach { (name, value) -> merged[name] = value }
 
         // An exact login User-Agent replaces the default inserted by BaseSource;
