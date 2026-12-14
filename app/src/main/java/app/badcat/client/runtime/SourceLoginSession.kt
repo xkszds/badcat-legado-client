@@ -179,8 +179,6 @@ class RhinoSourceLoginExtensions(
     @JvmSynthetic
     internal fun updateSourceModel(model: BookSource) {
         activeSourceModel = model
-        name = model.name
-        baseUrl = model.baseUrl
         concurrentRate = model.concurrentRate
         loginUrl = model.loginUrl
         loginUi = model.loginUi
@@ -219,17 +217,6 @@ class RhinoSourceLoginExtensions(
             field = value
             activeSourceModel?.jsLib = value
         }
-    var name: String = activeSourceModel?.name ?: sourceTag
-        set(value) {
-            field = value
-            activeSourceModel?.name = value
-        }
-    var baseUrl: String = activeSourceModel?.baseUrl ?: sourceKey
-        set(value) {
-            field = value
-            activeSourceModel?.baseUrl = value
-        }
-
     @Volatile private var activeSourceNavigationContext: CoroutineContext? = sourceNavigationContext
 
     @JvmSynthetic
@@ -239,7 +226,7 @@ class RhinoSourceLoginExtensions(
 
     /** Legado source key is BookSource.bookSourceUrl; the app's local source id remains a separate storage namespace. */
     fun getKey(): String = activeSourceModel?.baseUrl ?: sourceKey
-    fun getTag(): String = name
+    fun getTag(): String = activeSourceModel?.name ?: sourceTag
     fun getSource(): RhinoSourceLoginExtensions = this
 
     fun getHeaderMap(hasLoginHeader: Boolean): Map<String, String?> =
