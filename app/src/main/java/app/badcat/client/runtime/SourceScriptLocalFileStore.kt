@@ -46,11 +46,6 @@ class InMemorySourceScriptLocalFileStore(
             values.keys.any { it.startsWith(file.path + File.separator) }
     }
 
-    @Synchronized
-    override fun exists(path: String): Boolean = resolve(path).exists()
-
-    override fun isDirectory(path: String): Boolean = resolve(path).isDirectory
-
     override fun readFile(path: String): ByteArray? {
         val file = resolve(path)
         values[file.path]?.let { return it.copyOf() }
@@ -119,7 +114,6 @@ class InMemorySourceScriptLocalFileStore(
 
     @Synchronized
     override fun resolveChildPath(basePath: String, childPath: String): String {
-        require(childPath.isNotBlank()) { "Archive entry path must not be blank" }
         val base = resolve(basePath).canonicalFile
         val target = File(base, childPath).canonicalFile
         if (target.path != base.path && !target.path.startsWith(base.path + File.separator)) {
@@ -171,6 +165,10 @@ class FileSourceScriptLocalFileStore(context: Context) : SourceScriptLocalFileSt
     init {
         ArchiveTempStartupCleaner.prepare(root)
     }
+
+    override fun exists(path: String): Boolean = resolve(path).exists()
+
+    override fun isDirectory(path: String): Boolean = resolve(path).isDirectory
 
     override fun readFile(path: String): ByteArray? {
         val file = resolve(path)
