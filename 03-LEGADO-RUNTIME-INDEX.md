@@ -28,7 +28,7 @@
 ## 1185 — Match ACache disk identity and CacheManager synchronization
 
 - ACache disk entries now use String.hashCode filenames; get touches last-used time before checking existence; remove touches the file before deletion; put storage failures are swallowed and get suppresses IOException only.
-- CacheManager string get/put/delete now share a process-global monitor. ACache date parsing strips leading zeroes from the saved timestamp, while parsing TTL directly (including zero-padded TTL).
+- CacheManager get/put/delete (including ByteArray put) share a process-global monitor. String ACache put failures are swallowed, binary put failures propagate, getAsString suppresses IOException and getAsBinary suppresses Exception. ACache date parsing strips leading zeroes from the saved timestamp, while parsing TTL directly (including zero-padded TTL).
 - Added hash-collision and leading-zero/zero-TTL regressions. Source/tests only; no Gradle compile/test/CI/APK run.
 ## 1184 — Match pinned Hutool HexUtil decoding
 
