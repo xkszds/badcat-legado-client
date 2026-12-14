@@ -84,6 +84,37 @@ class SourceHttpGatewayTest {
     }
 
     @Test
+    fun explicitHeaderMapOverrideSkipsBaseSourceHeadersButKeepsAnalyzeUrlOptions() = kotlinx.coroutines.runBlocking {
+        val client = RecordingClient()
+        var sourceHeaderEvaluations = 0
+        val evaluator = object : LegadoEmbeddedScriptEvaluator {
+            override suspend fun evaluate(script: String, key: String?, page: Int?): EngineResult<Any?> =
+                EngineResult.Success("unused")
+
+            override suspend fun evaluateSourceHeaders(source: BookSource): EngineResult<Map<String, String>> {
+                sourceHeaderEvaluations++
+                return EngineResult.Success(mapOf("X-Source" to "must-not-appear"))
+            }
+        }
+        val result = SourceHttpGateway(client, evaluator).execute(
+            source().copy(header = "<js>({ 'X-Source': 'dynamic' })</js>"),
+            """/search, {"method":"POST","headers":{"X-Option":"option"},"body":"q=cat"}""",
+            headerMapOverride = mapOf("X-Explicit" to "explicit"),
+        )
+
+        assertIs<EngineResult.Success<SourceHttpResponse>>(result)
+        val request = requireNotNull(client.captured)
+        assertEquals(0, sourceHeaderEvaluations)
+        assertEquals("POST", request.method)
+        assertEquals("q=cat", request.body)
+        assertEquals("explicit", request.headers["X-Explicit"])
+        assertEquals("option", request.headers["X-Option"])
+        assertEquals(null, request.headers["X-Source"])
+        assertEquals(true, request.bypassLoginHeaders)
+        assertEquals(false, request.injectDefaultUserAgentBeforeHeaders)
+    }
+
+    @Test
     fun pageTokensAreExpandedAfterEmbeddedUrlTemplates() = kotlinx.coroutines.runBlocking {
         val client = RecordingClient()
         val evaluator = LegadoEmbeddedScriptEvaluator { script, _, _ ->
