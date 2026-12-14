@@ -6,6 +6,31 @@ import org.junit.Test
 
 class SourceScriptLocalFileStoreTest {
     @Test
+    fun archiveTempStartupCleanupRunsOncePerCacheRoot() {
+        val root = java.nio.file.Files.createTempDirectory("badcat-archive-temp").toFile()
+        try {
+            val temp = java.io.File(root, "ArchiveTemp").apply { mkdirs() }
+            java.io.File(temp, "stale.txt").writeText("stale")
+            ArchiveTempStartupCleaner.prepare(root)
+            assertEquals(true, temp.isDirectory)
+            assertEquals(false, java.io.File(temp, "stale.txt").exists())
+            java.io.File(temp, "current.txt").writeText("current")
+            ArchiveTempStartupCleaner.prepare(root)
+            assertEquals(true, java.io.File(temp, "current.txt").isFile)
+        } finally {
+            root.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun inMemoryFileStoreCreatesAndListsEmptyDirectories() {
+        val store = InMemorySourceScriptLocalFileStore()
+        store.createDirectory("ArchiveTemp/book")
+        assertEquals(emptyList<String>(), store.listFiles("ArchiveTemp/book"))
+        assertEquals(true, store.deleteFile("ArchiveTemp/book"))
+    }
+
+    @Test
     fun archiveEntryPathRemainsUnderExtractionDirectory() {
         val store = InMemorySourceScriptLocalFileStore()
         assertEquals(
