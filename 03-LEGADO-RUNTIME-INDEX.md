@@ -1,5 +1,10 @@
 # 第三类 Legado Runtime 总索引
 
+## 1191 — Add direct HTTP helper timeout overloads
+
+- Added pinned direct get(url, headers, timeout), head(url, headers, timeout) and post(url, body, headers, timeout) overloads.
+- Non-null timeout values use the existing timeout-aware transport callback; null keeps the existing default request path. Added callback-forwarding regression and ABI manifest signatures.
+- Source/tests only; no Gradle compile/test/CI/APK run.
 ## 1190 — Restore pinned charset, Base64 flags and encodeURI overloads
 
 - Added the pinned charset overloads for strToBytes/bytesToStr/base64Decode, Base64 flags overloads (URL_SAFE, NO_PADDING, NO_WRAP, CRLF), nullable blank-input byte-array decoding and flags variant.
