@@ -22,11 +22,11 @@
 - 唯一开发分支：`main`。
 - main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取；不在长期清单里硬编码 SHA，避免清单提交后立刻过期。
 - 固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。不得静默升级。
-- 第三类最新登记：1187；登记范围 0601–1187。以 `03-LEGADO-RUNTIME-INDEX.md` 顶部记录为准。
+- 第三类最新登记：1188；登记范围 0601–1188。以 `03-LEGADO-RUNTIME-INDEX.md` 顶部记录为准。
 - Stage 1 Run #475（Actions ID `49231317445`，HEAD `6e76a035`）已完成，14 个步骤全部成功。此结果只证明 `6e76a035`，不覆盖 1144–1159 的新增代码。现有 workflow 还执行 Room KSP/schema export 与 Android Room instrumentation，超出用户定义的第一层范围；不得把它误当作“仅第一层”入口启动。
 - 1105–1113 的历史修复与审计仍以总清单及第三类索引为准；Run #456 是旧 HEAD 的历史失败报告，不代表当前 HEAD 测试结论。
 - 早期 Run #345 暴露的 `LegadoRuleExpressionDispatcher.kt` 重复 helper/分支边界编译问题已由 7aa3201、3fd67f2 修正；Stage 1 #475 在 `6e76a035` 基线完成全部步骤，包含当前 App 单测编译与执行。
-- 第一阶段正式验收已通过；第二阶段 1142 的修订由 Stage 1 #475 在基线 `6e76a035` 全绿验证。第三阶段当前登记至 1187；第三阶段新增代码与回归源码尚未获得修复后 CI 验证。
+- 第一阶段正式验收已通过；第二阶段 1142 的修订由 Stage 1 #475 在基线 `6e76a035` 全绿验证。第三阶段当前登记至 1188；第三阶段新增代码与回归源码尚未获得修复后 CI 验证。
 - 迁移边界：当前实际执行的旧数据迁移仅覆盖 `legado-book-sources.json`（AtomicFile）；Badcat 收藏/文件夹/阅读进度/书签/阅读历史仍未迁移。原版应用的 `/data/data/com.hhm.verticalsearch/` 与 `hhmss.db` 不属于本项目迁移输入，继续只读保护，不直接访问或改写。
 
 ## 六阶段开发顺序（不可跳序）
@@ -41,8 +41,9 @@
 这六个是**开发阶段**，不是测试的“两层”。测试第一层包含自写功能/契约测试、固定版本 Rhino 依赖校验、受限 Rhino 宿主测试和第三类单元测试；第一层整体完成后，才进入第二层八大类完整验收。第二层仍受单独授权约束。
 
 ## 当前实施状态
+- **第三阶段 1188（BaseSource URL key 与登录脚本语义修正）：** 对齐 getKey() == BookSource.bookSourceUrl（本地模型 baseUrl），并将动态 URL key 传递到 java helper、并发锁、变量/数据与 CookieStore key；baseUrl JS binding 使用来源 URL。恢复固定上游 getLoginJs() 仅从 loginUrl 解析脚本，mainJs 仍是独立 Runtime 初始化流程。新增动态 key 和 loginUrl 优先级回归源码，尚未编译/运行。
 - **第三阶段 1187（冻结 helper ABI 清单修正）：** 修正 RhinoSourceCacheExtensions 过期签名/重载、清理旧 clear/remove 条目，修复 ajaxTestAll/RAR 拼接与重复项，并补入 getKey/putConcurrent、BaseSource aliases、getFile 和 BaseSource 属性 accessor。ABI 反射测试尚未执行。
-- **第三阶段 1186（BaseSource 上下文与文件 API）：** 补齐 java.getSource/getTag/getSourceNavigationContext/getBatchContext 和 getFile；source bridge 每次 Rhino 执行刷新 BookSource 模型与 coroutine context；BaseSource 可变属性委托到当前模型；JS source 登录脚本优先使用 mainJs，并对齐 refreshExplore/refreshJSLib 主线程限制。新增上下文、模型刷新、属性委托、getFile、mainJs 和 refresh guard 回归源码，尚未编译/运行。
+- **第三阶段 1186（BaseSource 上下文与文件 API）：** 补齐 java.getSource/getTag/getSourceNavigationContext/getBatchContext 和 getFile；source bridge 每次 Rhino 执行刷新 BookSource 模型与 coroutine context；BaseSource 可变属性委托到当前模型，并对齐 refreshExplore/refreshJSLib 主线程限制。新增上下文、模型刷新、属性委托、getFile、mainJs 和 refresh guard 回归源码，尚未编译/运行。
 - **第三阶段 1185（ACache/CacheManager 精确语义）：** ACache 文件名改用 String.hashCode，get/remove 访问时间、put 错误吞吐、IOException 读取处理对齐；CacheManager 字符串 get/put/delete 使用全局同步；修正 ACache 日期前导零解析。新增哈希碰撞与 zero-TTL 回归源码，尚未编译/运行。
 - **第三阶段 1184（Hutool HexUtil 归档输入解码）：** 对齐固定上游 Hutool 5.8.22：清理全部 blank 字符、奇数长度前补 0、空输入返回 null、纯空白非空输入返回空字节数组、非法字符抛异常；移除本地额外长度/偶数位限制。新增 hex 边界回归源码，尚未编译/运行。
 - **第三阶段 1183（ZIP entry 遍历顺序）：** 对齐固定上游 getZipByteArrayContent 的双重 nextEntry 调用；保留其跳过每隔一个非匹配 entry 的行为，不自行修正上游行为。新增三 entry ZIP 回归源码，尚未编译/运行。
