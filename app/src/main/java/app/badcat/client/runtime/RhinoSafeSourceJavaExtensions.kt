@@ -74,13 +74,13 @@ internal fun decodeHexLikeHutool(hex: String): ByteArray? {
 internal fun getZipEntryBytesLikePinnedUpstream(bytes: ByteArray, path: String): ByteArray? {
     val output = ByteArrayOutputStream()
     ZipInputStream(ByteArrayInputStream(bytes)).use { zip ->
-        while (true) {
-            val entry = zip.nextEntry ?: break
-            if (entry.name == path) {
+        var entry: java.util.zip.ZipEntry? = null
+        while (zip.nextEntry.also { entry = it } != null) {
+            if (entry?.name == path) {
                 zip.use { it.copyTo(output) }
                 return output.toByteArray()
             }
-            if (zip.nextEntry == null) break
+            entry = zip.nextEntry
         }
     }
     return null
