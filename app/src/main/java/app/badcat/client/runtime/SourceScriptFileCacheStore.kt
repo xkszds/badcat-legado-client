@@ -144,8 +144,15 @@ class FileSourceScriptCacheStore(
             target.finishWrite(stream)
             finished = true
             prune()
-        } catch (_: Exception) {
-            if (!finished) output?.let { stream -> runCatching { target.failWrite(stream) } }
+        } catch (error: Exception) {
+            if (!finished) {
+                try {
+                    output?.let(target::failWrite)
+                } catch (cleanup: Exception) {
+                    error.addSuppressed(cleanup)
+                }
+            }
+            throw error
         }
     }
 
