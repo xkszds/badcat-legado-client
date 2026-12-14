@@ -46,6 +46,9 @@ class RhinoSafeSourceJavaExtensions(
     private val httpRequestWithHeaderOverride: (String, Map<String, String>) -> SourceHttpResponse = { _, _ ->
         throw UnsupportedOperationException("java.connect headerMapF override is not connected to the source HTTP transport")
     },
+    private val httpConnectRequest: (String) -> SourceHttpResponse = { _ ->
+        throw UnsupportedOperationException("java.connect AnalyzeUrl request is not connected to the source HTTP transport")
+    },
     private val ruleStringReader: (String) -> String = { "" },
     private val ruleStringReaderWithContent: (String, String) -> String = { rule, _ -> ruleStringReader(rule) },
     private val ruleStringListReader: (String) -> List<String> = { emptyList() },
@@ -211,12 +214,12 @@ class RhinoSafeSourceJavaExtensions(
         RhinoSourceHttpResponse(httpRequest("POST", url, body, parseRequestHeaders(headers)))
 
     fun connect(url: String): RhinoSourceHttpResponse =
-        RhinoSourceHttpResponse(httpRequest("GET", url, null, emptyMap()))
+        RhinoSourceHttpResponse(httpConnectRequest(url))
 
     fun connect(url: String, headers: Any?): RhinoSourceHttpResponse {
         val override = headers?.let { runCatching { parseRequestHeaders(it) }.getOrNull() }
         return RhinoSourceHttpResponse(
-            if (override == null) httpRequest("GET", url, null, emptyMap())
+            if (override == null) httpConnectRequest(url)
             else httpRequestWithHeaderOverride(url, override),
         )
     }
