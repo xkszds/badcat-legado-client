@@ -902,7 +902,7 @@ text + re.test('aa}}')"""
         )
         assertTrue("Legado htmlFormat absolute image handling failed: $result", result is EngineResult.Success)
         val formatted = (result as EngineResult.Success).value
-        assertTrue(formatted.contains("<img src="https://user:pass@cdn.example/cover.jpg">"))
+        assertTrue(formatted.contains("""<img src="https://user:pass@cdn.example/cover.jpg">"""))
         runtime.clearSourceState(source.id)
     }
 
