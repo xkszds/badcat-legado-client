@@ -2310,6 +2310,24 @@ text + re.test('aa}}')"""
     }
 
     @Test
+    fun getTxtInFolderReadsChildrenAndDeletesTemporaryDirectory() = runBlocking {
+        val localStore = InMemorySourceScriptLocalFileStore()
+        localStore.writeFile("/ArchiveTemp/book/a.txt", "first".toByteArray())
+        localStore.writeFile("/ArchiveTemp/book/b.txt", "second".toByteArray())
+        val source = BookSource(
+            id = "https://folder-file-store.example/",
+            name = "Folder file store",
+            baseUrl = "https://folder-file-store.example/",
+        )
+        val runtime = RhinoSourceScriptRuntime(sourceLocalFileStore = localStore)
+        val result = runtime.evaluate(source, "java.getTxtInFolder('ArchiveTemp/book')")
+        assertTrue("Folder read should succeed: $result", result is EngineResult.Success)
+        assertEquals("first\nsecond", (result as EngineResult.Success).value)
+        assertEquals(false, localStore.deleteFile("ArchiveTemp/book"))
+        runtime.clearSourceState(source.id)
+    }
+
+    @Test
     fun setContentBaseUrlIsUsedBySubsequentRelativeHttpRequests() = runBlocking {
         val source = BookSource(
             id = "https://set-content-http-base.example/",
@@ -2335,7 +2353,7 @@ text + re.test('aa}}')"""
     }
 
     @Test
-    fun rejectsTraversalAndNonIssuedLegadoDownloadPaths() = runBlocking {
+    fun rejectsPathsOutsideExternalCacheParent() = runBlocking {
         val source = BookSource(
             id = "https://download-path-safety.example/",
             name = "Download path safety",
