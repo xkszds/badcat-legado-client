@@ -32,7 +32,7 @@ class RhinoEmbeddedUrlScriptEvaluatorTest {
             id = "https://dynamic-header-defaults.example/source.json",
             name = "Dynamic header default bindings",
             baseUrl = "https://dynamic-header-defaults.example/",
-            header = "<js>({ 'X-Defaults': (baseUrl === source.getKey() && typeof result === 'undefined' && typeof book === 'undefined' && typeof chapter === 'undefined') ? 'present' : 'missing' })</js>",
+            header = "<js>({ 'X-Defaults': (String(baseUrl) === String(source.getKey()) && typeof result === 'undefined' && typeof book === 'undefined' && typeof chapter === 'undefined') ? 'present' : 'missing' })</js>",
         )
         val runtime = RhinoSourceScriptRuntime(timeoutMillis = 2_000L)
         val result = RhinoEmbeddedUrlScriptEvaluator(source, runtime).evaluateSourceHeaders(source)
