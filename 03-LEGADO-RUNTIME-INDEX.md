@@ -1,5 +1,12 @@
 # 第三类 Legado Runtime 总索引
 
+## 1190 — Restore pinned charset, Base64 flags and encodeURI overloads
+
+- Added the pinned charset overloads for strToBytes/bytesToStr/base64Decode, Base64 flags overloads (URL_SAFE, NO_PADDING, NO_WRAP, CRLF), nullable blank-input byte-array decoding and flags variant.
+- Added exact primitive Long timeFormat/timeFormatUTC overloads while retaining existing host conveniences.
+- Corrected encodeURI from JavaScript URI-reserved-character semantics to pinned JsExtensions URLEncoder semantics: delimiters are encoded and spaces become '+'. Added the charset overload and kept encodeURIComponent/decodeURI as distinct helper APIs.
+- Removed the local Base64 decode size cap; bounded AES and unrelated host controls remain separate.
+- Added runtime regressions and updated the frozen JVM ABI manifest. Source/tests only; no Gradle compile/test/CI/APK run.
 ## 1189 — Complete CacheManager typed, object and binary cache APIs
 
 - Pinned CacheManager.put(key, Any, saveTime) stores ByteArray through ACache and all other values as toString(); putMemory/getFromMemory preserve Any; getInt/getLong/getDouble/getFloat first consult typed memory and then disk; getByteArray reads ACache binary data.
