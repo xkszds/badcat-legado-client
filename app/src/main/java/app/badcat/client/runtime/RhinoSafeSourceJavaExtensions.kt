@@ -903,8 +903,8 @@ class RhinoSafeSourceJavaExtensions(
     }
 
     companion object {
-        private val LEGADO_URL_OPTION_PATTERN = Regex("\\\\s*,\\\\s*(?=\\\\{)")
-        private val LEGADO_FILE_SUFFIX_PATTERN = Regex("[a-z\\\\d]+", RegexOption.IGNORE_CASE)
+        private val LEGADO_URL_OPTION_PATTERN = Regex("\\s*,\\s*(?=\\{)")
+        private val LEGADO_FILE_SUFFIX_PATTERN = Regex("[a-z\\d]+", RegexOption.IGNORE_CASE)
         const val DEFAULT_WEBVIEW_USER_AGENT = "Mozilla/5.0 (Linux; Android 12) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/120.0.0.0 Mobile Safari/537.36"
         private const val MAX_AJAX_ALL_URLS = 20
         private const val MAX_AJAX_ALL_CONCURRENCY = 4
