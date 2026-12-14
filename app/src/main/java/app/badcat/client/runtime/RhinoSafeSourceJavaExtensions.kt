@@ -329,7 +329,7 @@ class RhinoSafeSourceJavaExtensions(
     }
 
     fun getZipByteArrayContent(url: String, path: String): ByteArray? {
-        val bytes = if (isHttpTarget(url)) {
+        val bytes = if (isAbsoluteHttpUrl(url)) {
             val response = httpConnectRequest(url)
             require(response.statusCode in 200..299) {
                 "getZipByteArrayContent returned HTTP ${response.statusCode} ${response.statusMessage}".trim()
@@ -385,7 +385,7 @@ class RhinoSafeSourceJavaExtensions(
     fun unArchiveFile(zipPath: String): String = archiveSupport.extract(zipPath)
 
     private fun readArchiveBytes(url: String): ByteArray {
-        if (!isHttpTarget(url)) return hexDecodeToByteArray(url)
+        if (!isAbsoluteHttpUrl(url)) return hexDecodeToByteArray(url)
             ?: throw IllegalArgumentException("Invalid archive hex content")
         val response = httpConnectRequest(url)
         require(response.statusCode in 200..299) {
@@ -407,7 +407,7 @@ class RhinoSafeSourceJavaExtensions(
      * historical java.get(key) / java.get(url) dual use.
      */
     fun get(urlOrKey: String): Any =
-        if (isHttpTarget(urlOrKey)) {
+        if (isAbsoluteHttpUrl(urlOrKey)) {
             RhinoSourceHttpResponse(httpRequest("GET", urlOrKey, null, emptyMap()))
         } else {
             getStoredString(urlOrKey)
@@ -441,20 +441,9 @@ class RhinoSafeSourceJavaExtensions(
         }
     }
 
-    private fun isHttpTarget(value: String): Boolean {
-        val candidate = value.trim()
-        if (candidate.isEmpty()) return false
-        return candidate.startsWith("http://", true) ||
-            candidate.startsWith("https://", true) ||
-            candidate.startsWith("//") ||
-            candidate.startsWith("/") ||
-            candidate.startsWith("./") ||
-            candidate.startsWith("../") ||
-            candidate.startsWith("?") ||
-            candidate.startsWith("#") ||
-            candidate.startsWith("www.", true) ||
-            candidate.contains('/')
-    }
+    private fun isAbsoluteHttpUrl(value: String): Boolean =
+        value.startsWith("http://", true) || value.startsWith("https://", true)
+
 
     fun get(url: String, headers: Any?): RhinoSourceHttpResponse =
         RhinoSourceHttpResponse(httpRequest("GET", url, null, parseRequestHeaders(headers)))
