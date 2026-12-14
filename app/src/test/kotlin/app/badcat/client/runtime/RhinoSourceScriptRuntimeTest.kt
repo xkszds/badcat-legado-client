@@ -1739,6 +1739,33 @@ text + re.test('aa}}')"""
     }
 
     @Test
+    fun connectConvertsAnalyzeUrlGatewayFailureToSyntheticStrResponse() = runBlocking {
+        val runtime = RhinoSourceScriptRuntime(
+            sourceConnectAnalyzeUrl = { _, _, _, _ ->
+                EngineResult.Failure(
+                    EngineErrorCode.NETWORK,
+                    "connect gateway failed",
+                    IllegalStateException("connect gateway transport failed"),
+                )
+            },
+        )
+        val source = BookSource(
+            id = "https://connect-gateway-failure.example/",
+            name = "Connect gateway failure",
+            baseUrl = "https://connect-gateway-failure.example/",
+        )
+
+        val result = runtime.evaluate(
+            source,
+            "var response = java.connect('/resource'); response.code() + '|' + response.message() + '|' + response.body().includes('connect gateway transport failed')",
+        )
+
+        assertTrue("gateway failure should become the upstream synthetic response: $result", result is EngineResult.Success)
+        assertEquals("200|OK|true", (result as EngineResult.Success).value)
+        runtime.clearSourceState(source.id)
+    }
+
+    @Test
     fun connectReturnsSyntheticStrResponseForTransportFailure() = runBlocking {
         val runtime = RhinoSourceScriptRuntime(
             sourceConnectRequestWithHeaders = { _, _, _, _ ->
