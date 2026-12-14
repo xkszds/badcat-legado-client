@@ -52,6 +52,10 @@ class SourceScriptLocalFileStoreTest {
             "/ArchiveTemp/book/chapter.txt",
             store.resolveChildPath("ArchiveTemp/book", "nested/../chapter.txt"),
         )
+        assertEquals(
+            "/ArchiveTemp/book",
+            store.resolveChildPath("ArchiveTemp/book", "."),
+        )
     }
 
     @Test
