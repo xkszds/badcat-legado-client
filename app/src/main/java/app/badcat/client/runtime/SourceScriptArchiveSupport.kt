@@ -85,7 +85,6 @@ class SourceScriptArchiveSupport(
         block: (name: String, isDirectory: Boolean, writeEntry: (OutputStream) -> Unit) -> Boolean,
     ) {
         var archive = 0L
-        var opened = false
         try {
             archive = Archive.readNew()
             Archive.setCharset(archive, StandardCharsets.UTF_8.name().toByteArray())
@@ -101,7 +100,7 @@ class SourceScriptArchiveSupport(
                 } catch (error: IOException) {
                     throw ArchiveException(Archive.ERRNO_FATAL, "InputStream.read", error)
                 }
-                if (count <= 0) null else readBuffer.apply { limit(count) }
+                if (count < 0) null else readBuffer.apply { limit(count) }
             }
             Archive.readSetSkipCallback<Any?>(archive) { _, data, request ->
                 try {
@@ -111,8 +110,6 @@ class SourceScriptArchiveSupport(
                 }
             }
             Archive.readOpen1(archive)
-            opened = true
-
             while (true) {
                 val entry = Archive.readNextHeader(archive)
                 if (entry == 0L) break
@@ -135,7 +132,6 @@ class SourceScriptArchiveSupport(
                 if (!shouldContinue) break
             }
         } finally {
-            if (opened) runCatching { Archive.readClose(archive) }
             if (archive != 0L) runCatching { Archive.free(archive) }
             runCatching { input.close() }
         }
