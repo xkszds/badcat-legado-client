@@ -1,5 +1,10 @@
 # 项目完成情况与剩余工作清单
 
+## 1162 — Complete callable BaseSource header and Login UI v2 helpers (2026-12-15)
+
+Added getTag/getSource, getHeaderMap(), evalJS(), evalLoginUiV2()/evalLoginActionV2() overloads and frozen ABI entries. getHeaderMap evaluates static or inline-JS source headers on the active Rhino thread, adds WebView User-Agent only when no case-insensitive variant exists, and merges saved login headers only when hasLoginHeader=true. Directory and Login UI runtime roots now pass the same WebView UA. Login UI v2 evaluation binds state/action/form JSON plus book/chapter and normalizes Scriptable results with NativeJSON.stringify. putConcurrent is wired to the shared Legado limiter. refreshExplore and refreshJSLib invalidation remain open. Tests authored only; no Gradle/test/CI run.
+
+
 ## 1161 — Restore BaseSource login-info vault, legacy defaults and source data helpers (2026-12-15)
 
 Aligned SharedPreferences login-info storage with pinned Android-ID AES/ECB/PKCS5Padding + Base64.NO_WRAP; legacy plaintext values migrate once. getLoginInfoMap reads saved data, derives legacy RowUi defaults from static or inline-JS loginUi, excludes button rows, persists non-empty defaults, returns empty for Login UI v2, and uses a per-source re-entry guard. Added getLoginJs/getLoginUiJs/isLoginUiV2/hasLoginForm/hasLogin/login, with login() evaluated in a fresh jsLib-linked scope on the active Rhino context. Added BaseSource put/get methods and sourceVariable_/v_ storage namespaces. Deterministic AES vector, default-map/re-entry, v2, namespace and Rhino lifecycle tests plus ABI inventory were added; none have been compiled or executed. evalLoginUiV2/evalLoginActionV2, refreshExplore/refreshJSLib/putConcurrent and broader JsExtensions callbacks remain open.
@@ -56,12 +61,12 @@ Pinned `StrResponse` exposes `callTime()` and `isSuccessful()`. The local `Rhino
 
 - 第二阶段静态差异修订登记至 1142；Stage 1 #475（HEAD `6e76a035`）已将该基线第一层验证跑绿。此处不等同于第二层八大类完整验收。
 - 当前任务：按用户要求进入第三阶段 Rhino 扩展 API / BaseSource / JS 生命周期；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
-- 最新登记：1144–1159 覆盖登录头 CookieStore、动态 header、Rhino JSON 归一化、connect 完整 AnalyzeUrl 阶段/限流/headerMapF 语义、失败响应，以及安全 raw/errorBody 文本元数据包装。当前回归源码仍未编译/运行。java.ajax 的 URL-option js/bodyJs 仍保持 fail-closed，等待 PoC-3 六项门槛和单独授权。
+- 最新登记：1144–1162 覆盖登录头 CookieStore、动态 header、完整 connect AnalyzeUrl、响应 ABI、login-info AES/legacy defaults、BaseSource header/login UI v2/evalJS 和 putConcurrent。当前新增回归源码仍未编译/运行。java.ajax URL-option js/bodyJs 仍 fail-closed，等待 PoC-3 六项门槛和单独授权。
 - 安全影响：上游无上限行为可能被恶意/异常书源利用，触发灾难性正则回溯、CPU 长时间占用及大结果集内存耗尽；这是用户要求的上游兼容取舍，尚未做运行验证。
 - 1052 已修复 Regex 中间阶段无匹配仍继续下一段的问题；1051 修正 enabledCookieJar nullable 语义；1050 对齐 CSS HTML self-closing parser；1047–1049 修复 JS 原生 Map/List/JXNode 跨 JSONPath/XPath/CSS 的 payload 丢失。
 - CI 状态：Stage 1 #475（`49231317445`，HEAD `6e76a035`）14 步全部成功，但不覆盖第三阶段新提交。Run #485（`49370271165`）由 `661abc3d` push 意外触发，2 项 App 单测失败，测试预期已更正。Run #486（`49374669312`，HEAD `0d04c411`）在 App Kotlin 编译阶段因两个 connect-header 编译错误失败；错误已修正，之后又补齐完整 AnalyzeUrl connect 路径，当前 main 尚无修复后验证证据。两次运行均包含超出严格第一层范围的 Room KSP/schema export 与 Android Room instrumentation；不取消、不重跑。
 - 授权边界：用户本轮已明确授权第三阶段补齐后启动 CI；不得修改 workflow、构建/分发 APK、取消旧运行或启动第二层八大类验收。修复提交继续使用 `[skip ci]`，最终仅按授权启动一次 CI。原版 APK 与原版数据保持只读。
-- 下一步：对 1159 及其依赖做最终静态复核，确认 PoC-3 未授权范围仍 fail-closed；随后按本轮明确授权启动最终 Stage 1 CI，并如实记录其额外 Room 步骤。不得改 workflow 来缩减范围，也不得启动第二层八大类验收。
+- 下一步：继续补齐第三阶段剩余 BaseSource/JsExtensions 差异（refreshExplore、refreshJSLib 与远端 jsLib cache 失效、Book/BookChapter 模型映射），完成最终静态复核后再启动第一层验证。现有 Stage 1 workflow 还含 Room KSP/schema 与 Android Room instrumentation，超出严格第一层范围；不得将其误作第一层专用入口。不得改 workflow 或启动第二层八大类验收。
 
 ## 1151 — Fail closed when direct BaseSource login extension lacks CookieStore removal (2026-12-14)
 

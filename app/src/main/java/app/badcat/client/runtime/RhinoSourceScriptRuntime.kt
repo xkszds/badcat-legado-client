@@ -542,7 +542,7 @@ class RhinoSourceScriptRuntime(
                         fun evaluateLoginUiV2(stateJson: String, book: Any?, chapter: Any?): String? {
                             val loginJs = getBaseSourceLoginJs() ?: error("Login UI v2 requires loginUi/loginAction script")
                             val (raw, scope) = evaluateBaseSourceScript(
-                                "$loginJs\\nloginUi(JSON.parse(String(__loginState)))",
+                                "$loginJs\nloginUi(JSON.parse(String(__loginState)))",
                                 mapOf("__loginState" to stateJson, "book" to book, "chapter" to chapter),
                             )
                             return normalizeBaseSourceScriptResult(raw, scope)
@@ -550,7 +550,7 @@ class RhinoSourceScriptRuntime(
 
                         fun evaluateLoginActionV2(action: String, stateJson: String, formJson: String, book: Any?, chapter: Any?): String? {
                             val loginJs = getBaseSourceLoginJs() ?: error("Login UI v2 requires loginUi/loginAction script")
-                            val script = "$loginJs\\nloginAction(String(__loginAction), JSON.parse(String(__loginState)), JSON.parse(String(__loginForm)))"
+                            val script = "$loginJs\nloginAction(String(__loginAction), JSON.parse(String(__loginState)), JSON.parse(String(__loginForm)))"
                             val (raw, scope) = evaluateBaseSourceScript(
                                 script,
                                 mapOf("__loginAction" to action, "__loginState" to stateJson, "__loginForm" to formJson, "book" to book, "chapter" to chapter),

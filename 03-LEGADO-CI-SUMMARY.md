@@ -1,12 +1,16 @@
 # 第三类 Legado Runtime 验证简表
 
-## 最新登记（1159）
+## 历史登记（1159）
 
 java.connect(url) now uses the full SourceHttpGateway AnalyzeUrl path in both production composition roots. Dynamic BaseSource headers are evaluated lazily on the active Rhino thread after source-enabled validation, before URL scripts, in a fresh jsLib/crypto-linked scope without source Mutex re-entry. The path includes @js, {{...}}, URL-option js, request options, bodyJs and the shared request limiter. Explicit headerMapF bypasses BaseSource/login headers/default UA but still merges URL-option headers after the explicit map. Added Rhino end-to-end and integration-contract regressions. java.ajax nested URL-option js/bodyJs remains gated by PoC-3 and separate authorization.
 
 Run #486 (Actions ID 49374669312, HEAD 0d04c411) was an early pre-final check. Integration-contract tests, pinned Rhino dependency checks and Room KSP/schema export passed, then App Kotlin compilation failed on two errors in the first connect-header patch. Both were corrected; the full AnalyzeUrl connect path and further regressions were added afterward. Current main has no post-fix compile/test evidence. The user authorized a final CI after Stage 3 completion; it remains pending.
 
-## 最新登记（1161）
+## 最新登记（1162）
+
+1162 增加 BaseSource getTag/getSource、getHeaderMap、evalJS、evalLoginUiV2/evalLoginActionV2；getHeaderMap 在 active Rhino thread 解析动态 header、补默认 WebView UA 并按标志合并登录头。putConcurrent 已接入共享限流。新增 ABI 和 Rhino 回归，尚未编译/运行；refreshExplore/refreshJSLib 仍待补齐。
+
+## 历史登记（1161）
 
 1161 对齐 BaseSource login-info AES 存储、legacy loginUi 默认值与递归保护、Login UI v2 空 map、login() 生命周期及 source put/get 命名空间；新增 AES 固定向量和 Rhino 回归，尚未编译/运行。evalLoginUiV2/evalLoginActionV2、refreshExplore/refreshJSLib/putConcurrent 仍待补齐。
 
@@ -52,7 +56,7 @@ BaseSource Login CookieStore removal 缺少宿主时，RhinoSourceLoginExtension
 
 ## 当前状态
 
-- 第三类登记至 **1159**。
+- 第三类登记至 **1162**。
 - 第一阶段已由专用 Stage 1 Run #32 attempt 2 正式验收：Actions ID `48662230003`；集成契约 524/524、Room JVM 15/15、Android Room Instrumentation 65/65，均 0 failures/errors/skipped。
 - 第二阶段差异修订至 1142；Stage 1 #475（Actions ID `49231317445`，HEAD `6e76a035`）14 步全部成功。该结果只覆盖 `6e76a035`。
 - 第三阶段 1157/1159 完成 connect 动态 BaseSource header 与完整 AnalyzeUrl 网关接入、fresh jsLib-only scope、URL/options/bodyJs、headerMapF 语义和共享限流；1158 完成安全 raw metadata/errorBody text wrapper 与 ABI 更新。Run #486 的早期编译错误已修正，但当前 main 尚无修复后 CI 证据。
