@@ -280,7 +280,7 @@ class RhinoSafeSourceJavaExtensions(
 
     fun readTxtFile(path: String): String {
         val bytes = readFile(path) ?: return ""
-        val charsetName = CharsetDetector().setText(bytes).detect()?.name ?: "UTF-8"
+        val charsetName = detectFileCharset(bytes)
         return String(bytes, Charset.forName(charsetName))
     }
 
@@ -318,7 +318,7 @@ class RhinoSafeSourceJavaExtensions(
         val files = localFileStore.listFiles(path) ?: emptyList()
         val contents = files.mapNotNull { child ->
             val bytes = localFileStore.readFile(child) ?: return@mapNotNull null
-            val charsetName = CharsetDetector().setText(bytes).detect()?.name ?: "UTF-8"
+            val charsetName = detectFileCharset(bytes)
             String(bytes, Charset.forName(charsetName))
         }.joinToString("\n")
         localFileStore.deleteFile(path)
@@ -409,6 +409,20 @@ class RhinoSafeSourceJavaExtensions(
         } else {
             getStoredString(urlOrKey)
         }
+
+    private fun detectFileCharset(bytes: ByteArray): String {
+        val sample = ByteArrayOutputStream()
+        var collected = 0
+        for (byte in bytes) {
+            if (byte < 0 && collected < 8_000) {
+                sample.write(byte.toInt())
+                collected++
+            }
+        }
+        if (collected == 0) return StandardCharsets.UTF_8.name()
+        return CharsetDetector().setText(sample.toByteArray()).detect()?.name
+            ?: StandardCharsets.UTF_8.name()
+    }
 
     private fun legadoUrlSuffix(url: String): String {
         val optionStart = LEGADO_URL_OPTION_PATTERN.find(url)?.range?.first ?: url.length
