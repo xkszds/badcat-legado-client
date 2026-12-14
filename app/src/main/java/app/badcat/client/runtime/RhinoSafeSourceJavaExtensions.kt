@@ -850,8 +850,9 @@ class RhinoSafeSourceJavaExtensions(
         val base = if (flags and 8 != 0) Base64.getUrlEncoder() else Base64.getEncoder()
         val encoder = if (flags and 1 != 0) base.withoutPadding() else base
         val encoded = encoder.encodeToString(value)
-        if (flags and 2 != 0 || encoded.length <= 76) return encoded
-        return encoded.chunked(76).joinToString(if (flags and 4 != 0) "\\r\\n" else "\\n")
+        if (encoded.isEmpty() || flags and 2 != 0) return encoded
+        val separator = if (flags and 4 != 0) "\r\n" else "\n"
+        return encoded.chunked(76).joinToString(separator) + separator
     }
 
     fun copyByteRange(value: ByteArray, from: Int, to: Int): ByteArray {
