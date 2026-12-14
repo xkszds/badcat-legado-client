@@ -1,14 +1,25 @@
 # 第三类 Legado Runtime 总索引
 
+## 1158 — Complete safe raw-response metadata and error-body text facade
+
+- `SourceHttpResponse` now retains final request method/headers and HTTP protocol from OkHttp. `RhinoSourceRawResponse` exposes response URL/protocol/status/headers/success; `RhinoSourceRawRequest` exposes request URL/method/headers. `RhinoSourceHttpResponse.errorBody()` returns a text-only `RhinoSourceErrorBody` with `string/contentLength/contentType`.
+- Updated `legado-java-helper-abi.txt` and `LegadoJavaHelperAbiInventoryTest`; added a 206 response fixture covering raw request/response metadata and error-body text. No raw bytes, stream, socket, or close methods are exposed; this is the bounded safe subset, not the full OkHttp Response/ResponseBody API.
+- Commits: model `c93dea30`, transport `6d0d3450`, facade `06bee810`, ABI `80d0cc0f` / `3b3ce854`, regression `5048c2be`. Not compiled or run.
+
+## 1157 — Evaluate dynamic BaseSource headers in java.connect without lock re-entry
+
+- `java.connect(url)` now evaluates dynamic BaseSource header JS synchronously on the owning Rhino thread, using a fresh `ScriptBindings` linked to the source jsLib/crypto shared scope and only the BaseSource host bindings. It does not execute mainJs, inherit caller rule locals, or reacquire the per-source Mutex.
+- The evaluated map is passed to the production AnalyzeUrl request builder. Explicit non-null headerMapF overrides remain separate; direct `java.get/head/post` remain caller-header-only. Non-cancellation connect setup/transport failures now return the pinned synthetic 200/OK StrResponse shape with stack trace body; cancellation propagates.
+- Fixed two Run #485 test failures: Java-backed string equality now compares coerced values; login-header persistence test now matches pinned BaseSource behavior for malformed and empty JSON. Commits: runtime `3f6bd74b`, factory `172f0a73`, tests `bc2622d6`, `38658700`, `72346018`, `493fd818`, failure mapping `a25391c8`. Not compiled or run.
+
 ## 1156 — Use fresh jsLib-linked scope for BaseSource header scripts
 
-- `evaluateSourceHeaderScript()` now uses a new `ScriptBindings` chained to the source jsLib/crypto shared scope. It does not reuse persistent rule scope or execute `mainJs`; fresh scope receives runtime `java/source/sourceApi/cookie/cache` bindings and `baseUrl` only.
-- Added regression for jsLib visibility and mainJs/rule-scope isolation. Commits `09237f7f` and `661abc3d`; not compiled or run, no CI evidence. connect(url) dynamic header nested evaluation remains open due to source Mutex re-entry; `java.ajax` remains fail-closed.
+- `evaluateSourceHeaderScript()` uses a new `ScriptBindings` chained to the source jsLib/crypto shared scope; it does not reuse persistent rule scope or execute `mainJs`. 1157 reuses the same scope contract for `java.connect(url)` while already on the owning Rhino thread, avoiding source Mutex re-entry.
+- Added regressions for jsLib visibility, mainJs/rule-scope isolation and connect header handoff. Run #485 failed two tests; both test expectations were corrected in 1157. No post-fix compile/test/CI evidence yet. `java.ajax` URL-option js/bodyJs remains gated.
 
 ## 1155 — Separate direct Java HTTP helpers from AnalyzeUrl connect
 
-- `java.get/head/post` now use the caller-header-only override path and do not auto-merge BaseSource headers. `java.connect(url)` and null/invalid header-map fallback use a distinct AnalyzeUrl callback; explicit non-null maps keep the headerMapF override callback.
-- Updated production composition and Rhino regressions. Commits `ca26d220`, `1d8275e5`, `a6b1ed42`, test `b2cd01f7`; not compiled or run. Dynamic BaseSource header evaluation inside connect remains fail-closed pending a nested AnalyzeUrl path that avoids re-entering the source Mutex. `java.ajax` remains unchanged/fail-closed.
+- `java.get/head/post` use caller-header-only overrides. `java.connect(url)` and null/invalid header-map fallback use the separate AnalyzeUrl callback; explicit non-null maps retain headerMapF override. 1157 completes dynamic BaseSource header evaluation in the active Rhino scope and passes the evaluated map into the production request builder. `java.ajax` URL-option js/bodyJs remains gated.
 
 ## 1154 — Evaluate BaseSource headers before AnalyzeUrl URL scripts
 
@@ -22,9 +33,8 @@
 
 ## 1152 — Restore AnalyzeUrl StrResponse call-time and success metadata
 
-- The public HTTP response wrapper now exposes `callTime()` from the retained transport metadata and `isSuccessful()` with OkHttp's 200–299 semantics, matching the corresponding pinned `StrResponse` methods.
-- Added a focused JVM regression for 204/503 responses and elapsed call time; froze both methods in the ABI manifest.
-- Not compiled or run; no CI evidence. This does not yet implement upstream `raw(): Response` or `errorBody(): ResponseBody?` semantics, and does not complete the HTTP helper ABI.
+- The public HTTP response wrapper exposes `callTime()` and `isSuccessful()` plus safe raw response/request metadata and a text-only error-body wrapper. The ABI manifest now includes response/request headers, protocol, method and error-body methods.
+- Added focused regressions for 204/503/call time and 206 raw metadata/error text. No raw bytes, streams, sockets or close methods are exposed. Not compiled or run; no CI evidence.
 
 
 ## 1151 — Fail closed when direct BaseSource login extension lacks CookieStore removal
