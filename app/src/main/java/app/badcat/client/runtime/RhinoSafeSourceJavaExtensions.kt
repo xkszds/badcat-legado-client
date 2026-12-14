@@ -39,6 +39,16 @@ import org.htmlunit.corejs.javascript.Function
 import org.htmlunit.corejs.javascript.Undefined
 import org.htmlunit.corejs.javascript.ScriptableObject
 
+private fun isHutoolBlankHexCharacter(character: Char): Boolean =
+    Character.isWhitespace(character) ||
+        Character.isSpaceChar(character) ||
+        character == '\uFEFF' ||
+        character == '\u202A' ||
+        character == '\u0000' ||
+        character == '\u3164' ||
+        character == '\u2800' ||
+        character == '\u180E'
+
 /**
  * Preserve the pinned JsExtensions.getZipByteArrayContent iteration order.
  * The upstream implementation advances once in the loop body and again in the
@@ -354,7 +364,7 @@ class RhinoSafeSourceJavaExtensions(
             val response = httpConnectRequest(url)
             response.bodyBytes ?: response.body.toByteArray(Charsets.UTF_8)
         } else {
-            hexDecodeToByteArray(url) ?: return null
+            hexDecodeToByteArray(url)!!
         }
         return getZipEntryBytesLikePinnedUpstream(bytes, path)
     }
@@ -593,10 +603,19 @@ class RhinoSafeSourceJavaExtensions(
         timestamp.toLongOrNull()?.let { timeFormatUTC(it, format, offsetMillis) }.orEmpty()
 
     fun hexDecodeToByteArray(hex: String): ByteArray? {
-        val value = hex.trim()
-        if (value.length % 2 != 0 || value.any { it.digitToIntOrNull(16) == null }) return null
-        return ByteArray(value.length / 2) { index ->
-            ((value[index * 2].digitToInt(16) shl 4) or value[index * 2 + 1].digitToInt(16)).toByte()
+        if (hex.isEmpty()) return null
+        val value = buildString(hex.length) {
+            hex.forEach { character ->
+                if (!isHutoolBlankHexCharacter(character)) append(character)
+            }
+        }
+        val normalized = if (value.length % 2 == 0) value else "0$value"
+        return ByteArray(normalized.length / 2) { index ->
+            val high = normalized[index * 2].digitToIntOrNull(16)
+                ?: throw IllegalArgumentException("Illegal hexadecimal character at index ${index * 2}")
+            val low = normalized[index * 2 + 1].digitToIntOrNull(16)
+                ?: throw IllegalArgumentException("Illegal hexadecimal character at index ${index * 2 + 1}")
+            ((high shl 4) or low).toByte()
         }
     }
 
