@@ -8,19 +8,19 @@ Run #485（Actions ID `49370271165`）由 1156 测试提交 push 意外触发，
 
 ## 最新登记（1155）
 
-已拆分 direct `java.get/head/post` 与 `java.connect(url)` 请求回调；direct helpers 不再自动合并 BaseSource headers，connect 使用独立 AnalyzeUrl 回调，显式 headerMapF override 保持独立。动态 header 在 connect 内仍 fail-closed，等待无锁重入的嵌套 AnalyzeUrl 实现。回归源码未编译/运行，无 CI 证据。
+已拆分 direct `java.get/head/post` 与 `java.connect(url)` 请求回调；direct helpers 不自动合并 BaseSource headers，connect 使用独立 AnalyzeUrl 回调，显式 headerMapF override 保持独立。1157 已完成 connect 动态 header 的 active-Rhino-thread 求值与生产请求交接；该登记仅保留历史变更记录。回归源码尚未编译/运行，无修复后 CI 证据。
 
 ## 最新登记（1154）
 
-普通 SourceHttpGateway 已将 BaseSource 动态 header 求值提前到 URL 脚本和 URL-option JS 之前，并新增执行顺序回归。未编译/运行，无 CI 证据；Java helper 与 connect 请求来源拆分仍待处理。
+普通 SourceHttpGateway 已将 BaseSource 动态 header 求值提前到 URL 脚本和 URL-option JS 之前，并新增执行顺序回归。1155/1157 后，Java helper 与 connect 请求来源拆分也已完成；全部相关回归仍未编译/运行，无 CI 证据。
 
 ## 最新登记（1153）
 
-已部分修正 1147：移除默认动态 header 中错误的 `result/book/chapter` 注入；但仍复用持久 rule scope/mainJs，尚未实现上游 fresh ScriptBindings + jsLib-only 生命周期。未编译/运行，无 CI 证据。1154 已调整 header-before-URL 顺序；Java helper/connect 请求来源区分仍待处理。
+已部分修正 1147：移除默认动态 header 中错误的 `result/book/chapter` 注入；1156 后续完成 fresh ScriptBindings + jsLib-only 生命周期，1157 将同一规则用于 connect 动态 header。未编译/运行，无 CI 证据。
 
 ## 最新登记（1152）
 
-BaseSource Login CookieStore removal 缺少宿主时，RhinoSourceLoginExtensions 默认回调现 fail-closed，不再静默留下旧 Cookie；新增直接构造回归源码。未编译/运行。1144–1151 均无新 CI 证据。普通 SourceHttpGateway 动态 header 已接入；嵌套 java.ajax/java.get/connect 尚未接入。
+BaseSource Login CookieStore removal 缺少宿主时，RhinoSourceLoginExtensions 默认回调 fail-closed，不再静默留下旧 Cookie；新增直接构造回归源码。未编译/运行。1144–1151 均无新 CI 证据；后续 1157 已完成 connect 动态 header，但 `java.ajax` URL-option js/bodyJs 仍受 PoC-3 门槛约束。
 
 **验证边界：** 用户定义第一层仅含功能/契约测试、固定 Rhino 依赖检查、受限 Rhino host 测试和第三类 App 单测。现有 Stage 1 workflow 额外执行 Room KSP/schema export 与 Android Room instrumentation；不得将其当作严格第一层入口启动。不得改 workflow 来缩减范围。
 
