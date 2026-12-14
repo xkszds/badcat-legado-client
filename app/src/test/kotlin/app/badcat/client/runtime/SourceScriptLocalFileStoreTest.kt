@@ -3,10 +3,35 @@ package app.badcat.client.runtime
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Test
 
 class SourceScriptLocalFileStoreTest {
+    @Test
+    fun zipEntryLookupMatchesPinnedUpstreamDoubleAdvanceBehavior() {
+        val bytes = java.io.ByteArrayOutputStream().also { output ->
+            java.util.zip.ZipOutputStream(output).use { zip ->
+                listOf("first.txt" to "first", "second.txt" to "second", "third.txt" to "third")
+                    .forEach { (name, value) ->
+                        zip.putNextEntry(java.util.zip.ZipEntry(name))
+                        zip.write(value.toByteArray())
+                        zip.closeEntry()
+                    }
+            }
+        }.toByteArray()
+
+        assertArrayEquals(
+            "first".toByteArray(),
+            getZipEntryBytesLikePinnedUpstream(bytes, "first.txt"),
+        )
+        assertNull(getZipEntryBytesLikePinnedUpstream(bytes, "second.txt"))
+        assertArrayEquals(
+            "third".toByteArray(),
+            getZipEntryBytesLikePinnedUpstream(bytes, "third.txt"),
+        )
+    }
+
     @Test
     fun archiveAndInputCleanupPreservePrimaryAndSuppressedFailures() {
         val primary = IllegalArgumentException("archive operation")
