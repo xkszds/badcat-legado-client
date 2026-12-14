@@ -494,14 +494,42 @@ class RhinoSafeSourceJavaExtensions(
         value.startsWith("http://", true) || value.startsWith("https://", true)
 
 
-    fun get(url: String, headers: Any?): RhinoSourceHttpResponse =
-        RhinoSourceHttpResponse(httpRequest("GET", url, null, parseRequestHeaders(headers)))
+    fun get(url: String, headers: Any?): RhinoSourceHttpResponse = get(url, headers, null)
 
-    fun head(url: String, headers: Any?): RhinoSourceHttpResponse =
-        RhinoSourceHttpResponse(httpRequest("HEAD", url, null, parseRequestHeaders(headers)))
+    fun get(url: String, headers: Any?, timeout: Int?): RhinoSourceHttpResponse {
+        val parsedHeaders = parseRequestHeaders(headers)
+        val response = if (timeout == null) {
+            httpRequest("GET", url, null, parsedHeaders)
+        } else {
+            httpRequestWithTimeout("GET", url, null, parsedHeaders, timeout.toLong())
+        }
+        return RhinoSourceHttpResponse(response)
+    }
+
+    fun head(url: String, headers: Any?): RhinoSourceHttpResponse = head(url, headers, null)
+
+    fun head(url: String, headers: Any?, timeout: Int?): RhinoSourceHttpResponse {
+        val parsedHeaders = parseRequestHeaders(headers)
+        val response = if (timeout == null) {
+            httpRequest("HEAD", url, null, parsedHeaders)
+        } else {
+            httpRequestWithTimeout("HEAD", url, null, parsedHeaders, timeout.toLong())
+        }
+        return RhinoSourceHttpResponse(response)
+    }
 
     fun post(url: String, body: String, headers: Any?): RhinoSourceHttpResponse =
-        RhinoSourceHttpResponse(httpRequest("POST", url, body, parseRequestHeaders(headers)))
+        post(url, body, headers, null)
+
+    fun post(url: String, body: String, headers: Any?, timeout: Int?): RhinoSourceHttpResponse {
+        val parsedHeaders = parseRequestHeaders(headers)
+        val response = if (timeout == null) {
+            httpRequest("POST", url, body, parsedHeaders)
+        } else {
+            httpRequestWithTimeout("POST", url, body, parsedHeaders, timeout.toLong())
+        }
+        return RhinoSourceHttpResponse(response)
+    }
 
     fun connect(url: String): RhinoSourceHttpResponse =
         RhinoSourceHttpResponse(httpConnectRequest(url))
