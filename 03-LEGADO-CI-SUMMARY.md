@@ -10,7 +10,7 @@ Run #486 (Actions ID 49374669312, HEAD 0d04c411) was an early pre-final check. I
 
 ## 最新登记（1187）
 
-1187 修正 frozen Rhino helper ABI manifest 的过期 cache signatures/overloads、重复/拼接项，并登记 getKey/putConcurrent、BaseSource aliases、getFile 与属性 accessor；1186 补齐 java.getSource/getTag/getSourceNavigationContext/getBatchContext、active coroutine context 更新、getFile 和 BookSource mutable BaseSource 属性；1185 对齐 ACache String.hashCode 文件名、get/remove access-time、put 错误吞吐、IOException 读取处理、CacheManager 全局同步和 timestamp 前导零解析。1184 Hutool HexUtil 解码；1183 ZIP entry 双重 nextEntry；1182 Android File.name ArchiveTemp MD5 与 archive/input 嵌套 use；1181 目录 entry 创建语义；1180 reader cleanup；1179 非截断写入；1178 EOF/路径重验证；1177/1176 权限和路径/编码边界。相关回归源码尚未编译/运行。v1.1.6 官方 AAR release metadata 已确认，但 jni ABI 实际 payload/打包仍待检查；剩余 native archive fixture/ABI 证据与最终 cache/ABI/Runtime 复核。
+1187 修正 frozen Rhino helper ABI manifest 的过期 cache signatures/overloads、重复/拼接项，并登记 getKey/putConcurrent、BaseSource aliases、getFile 与属性 accessor；1186 补齐 java.getSource/getTag/getSourceNavigationContext/getBatchContext、active BookSource/coroutine context 每次执行刷新、getFile、BaseSource mutable properties、JS source mainJs 优先级和 refresh main-thread guards；1185 对齐 ACache String.hashCode 文件名、get/remove access-time、put 错误吞吐、IOException 读取处理、CacheManager 全局同步和 timestamp 前导零解析。1184 Hutool HexUtil 解码；1183 ZIP entry 双重 nextEntry；1182 Android File.name ArchiveTemp MD5 与 archive/input 嵌套 use；1181 目录 entry 创建语义；1180 reader cleanup；1179 非截断写入；1178 EOF/路径重验证；1177/1176 权限和路径/编码边界。相关回归源码尚未编译/运行。v1.1.6 官方 AAR release metadata 已确认，但 jni ABI 实际 payload/打包仍待检查；剩余 native archive fixture/ABI 证据与最终 cache/ABI/Runtime 复核。
 
 ## 历史登记（1174）
 
