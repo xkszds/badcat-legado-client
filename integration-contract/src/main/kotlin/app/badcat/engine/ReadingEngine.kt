@@ -104,11 +104,11 @@ data class BookSource(
     val group: String? = null,
     val sourceType: Int = 0,
     val enabledExplore: Boolean = true,
-    val enabledCookieJar: Boolean? = true,
-    val header: String? = null,
-    val jsLib: String? = null,
-    val loginUrl: String? = null,
-    val loginUi: String? = null,
+    var enabledCookieJar: Boolean? = true,
+    var header: String? = null,
+    var jsLib: String? = null,
+    var loginUrl: String? = null,
+    var loginUi: String? = null,
     val loginCheckJs: String? = null,
     val exploreUrl: String? = null,
     val searchUrl: String? = null,
@@ -122,7 +122,7 @@ data class BookSource(
     /** Full upstream JSON, including rule fields not yet mapped by the host. */
     val rawJson: String? = null,
     /** Upstream per-source request frequency policy, e.g. 2/1000. */
-    val concurrentRate: String? = null,
+    var concurrentRate: String? = null,
 )
 
 data class BookCandidate(
