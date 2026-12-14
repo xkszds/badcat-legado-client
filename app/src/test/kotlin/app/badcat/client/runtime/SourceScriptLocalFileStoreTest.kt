@@ -15,6 +15,16 @@ class SourceScriptLocalFileStoreTest {
     }
 
     @Test
+    fun archiveExtractionRejectsUnsupportedSuffixBeforeNativeReader() {
+        val store = InMemorySourceScriptLocalFileStore()
+        store.writeFile("/ArchiveTemp/book.txt", byteArrayOf(1, 2, 3))
+        val archive = SourceScriptArchiveSupport(store)
+        assertThrows(IllegalArgumentException::class.java) {
+            archive.extract("/ArchiveTemp/book.txt")
+        }
+    }
+
+    @Test
     fun archiveEntryPathRejectsTraversalAndAbsolutePaths() {
         val store = InMemorySourceScriptLocalFileStore()
         assertThrows(IllegalArgumentException::class.java) {
