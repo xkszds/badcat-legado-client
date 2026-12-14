@@ -1,5 +1,21 @@
 # 第三类 Legado Runtime 总索引
 
+## 1187 — Reconcile the frozen Rhino helper ABI inventory
+
+- Corrected stale RhinoSourceCacheExtensions method signatures/overloads and removed obsolete clear/remove entries.
+- Repaired the concatenated ajaxTestAll/RAR entry and duplicate RAR line; added public getKey/putConcurrent, BaseSource context aliases, getFile, and BaseSource property accessor signatures.
+- The exact reflection inventory remains unexecuted; no compile/test/CI/APK run.
+## 1186 — Complete BaseSource context and getFile compatibility
+
+- Added java.getSource/getTag/getSourceNavigationContext/getBatchContext aliases backed by the active per-source BaseSource facade.
+- The cached source bridge now receives the active coroutine context on each Rhino evaluation instead of retaining the first evaluation's context.
+- Exposed java.getFile through SourceScriptLocalFileStore.resolveFile using the same app-private externalCache-relative and safeDir boundary semantics; BookSource BaseSource properties are mutable and delegated through the facade.
+- Added focused context, property delegation and getFile regressions. Source/tests only; no Gradle compile/test/CI/APK run.
+## 1185 — Match ACache disk identity and CacheManager synchronization
+
+- ACache disk entries now use String.hashCode filenames; get touches last-used time before checking existence; remove touches the file before deletion; put storage failures are swallowed and get suppresses IOException only.
+- CacheManager string get/put/delete now share a process-global monitor. ACache date parsing strips leading zeroes from the saved timestamp, while parsing TTL directly (including zero-padded TTL).
+- Added hash-collision and leading-zero/zero-TTL regressions. Source/tests only; no Gradle compile/test/CI/APK run.
 ## 1184 — Match pinned Hutool HexUtil decoding
 
 - Compared fixed upstream Hutool 5.8.22 HexUtil/Base16Codec: empty input returns null; blank characters are removed; odd-length input receives a leading zero nibble; invalid digits throw; non-empty whitespace-only input decodes to an empty byte array.
@@ -21,7 +37,7 @@
 - Pinned prepareArchiveEntryFile does not reject an existing regular file when the archive entry is marked as a directory; it only throws FileNotFoundException when mkdirs fails and the path is still not a directory. Parent-directory creation for regular entries has the same mkdirs/isDirectory condition.
 - Added prepareArchiveEntryFile to preserve those exact creation/error conditions while re-canonicalizing the child against the original extraction root after each filesystem mutation.
 - Production directory creation and regular entry preparation now share the helper; in-memory directory handling preserves existing files.
-- Added regressions for nested parent creation and an existing regular-file directory target. Source/tests only; no Gradle compile/test/CI/APK run.
+- Added regressions for nested parent creation, an existing regular-file directory target, and in-memory-store failure when a file is used as an archive parent. Source/tests only; no Gradle compile/test/CI/APK run.
 - Remaining: exact v1.1.6 AAR native ABI payload/packaging; final cache/ABI/Runtime review and native archive format fixtures.
 ## 1180 — Match libarchive reader cleanup and InputStream ownership
 
