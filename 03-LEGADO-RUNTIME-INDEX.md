@@ -1,5 +1,11 @@
 # 第三类 Legado Runtime 总索引
 
+## 1189 — Complete CacheManager typed, object and binary cache APIs
+
+- Pinned CacheManager.put(key, Any, saveTime) stores ByteArray through ACache and all other values as toString(); putMemory/getFromMemory preserve Any; getInt/getLong/getDouble/getFloat first consult typed memory and then disk; getByteArray reads ACache binary data.
+- RhinoSourceCacheExtensions now exposes matching Any overloads, typed getters and binary getter. SourceScriptFileCacheStore supports binary ACache entries; both disk and in-memory implementations add/remove the timestamp/TTL prefix and use the pinned strict-greater expiry comparison.
+- String put/get, onlyDisk, file put/get, global namespace and memory LRU behavior remain intact. Frozen JVM ABI manifest now covers these public methods.
+- Added binary round-trip, numeric Any and typed-memory regressions. Source/tests only; no Gradle compile/test/CI/APK run.
 ## 1188 — Correct BaseSource URL-key and login-script parity
 
 - Pinned BaseSource.getKey() returns BookSource.bookSourceUrl; the contract BookSource maps this to baseUrl, not its local id. The BaseSource evalJS binding named baseUrl also receives getKey().
