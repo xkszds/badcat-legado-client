@@ -22,11 +22,11 @@
 - 唯一开发分支：`main`。
 - main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取；不在长期清单里硬编码 SHA，避免清单提交后立刻过期。
 - 固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。不得静默升级。
-- 第三类最新登记：1178；登记范围 0601–1178。以 `03-LEGADO-RUNTIME-INDEX.md` 顶部记录为准。
+- 第三类最新登记：1179；登记范围 0601–1179。以 `03-LEGADO-RUNTIME-INDEX.md` 顶部记录为准。
 - Stage 1 Run #475（Actions ID `49231317445`，HEAD `6e76a035`）已完成，14 个步骤全部成功。此结果只证明 `6e76a035`，不覆盖 1144–1159 的新增代码。现有 workflow 还执行 Room KSP/schema export 与 Android Room instrumentation，超出用户定义的第一层范围；不得把它误当作“仅第一层”入口启动。
 - 1105–1113 的历史修复与审计仍以总清单及第三类索引为准；Run #456 是旧 HEAD 的历史失败报告，不代表当前 HEAD 测试结论。
 - 早期 Run #345 暴露的 `LegadoRuleExpressionDispatcher.kt` 重复 helper/分支边界编译问题已由 7aa3201、3fd67f2 修正；Stage 1 #475 在 `6e76a035` 基线完成全部步骤，包含当前 App 单测编译与执行。
-- 第一阶段正式验收已通过；第二阶段 1142 的修订由 Stage 1 #475 在基线 `6e76a035` 全绿验证。第三阶段当前登记至 1178；第三阶段新增代码与回归源码尚未获得修复后 CI 验证。
+- 第一阶段正式验收已通过；第二阶段 1142 的修订由 Stage 1 #475 在基线 `6e76a035` 全绿验证。第三阶段当前登记至 1179；第三阶段新增代码与回归源码尚未获得修复后 CI 验证。
 - 迁移边界：当前实际执行的旧数据迁移仅覆盖 `legado-book-sources.json`（AtomicFile）；Badcat 收藏/文件夹/阅读进度/书签/阅读历史仍未迁移。原版应用的 `/data/data/com.hhm.verticalsearch/` 与 `hhmss.db` 不属于本项目迁移输入，继续只读保护，不直接访问或改写。
 
 ## 六阶段开发顺序（不可跳序）
@@ -41,6 +41,7 @@
 这六个是**开发阶段**，不是测试的“两层”。测试第一层包含自写功能/契约测试、固定版本 Rhino 依赖校验、受限 Rhino 宿主测试和第三类单元测试；第一层整体完成后，才进入第二层八大类完整验收。第二层仍受单独授权约束。
 
 ## 当前实施状态
+- **第三阶段 1179（归档已有文件写入长度）：** 固定上游通过 `ParcelFileDescriptor.MODE_WRITE_ONLY` 打开 entry，未附加 `MODE_TRUNCATE`；本地归档专用写入改为从偏移 0 写入但保留已有文件尾部，避免与上游重复解压语义不同。新增非截断回归源码，尚未编译/运行。
 - **第三阶段 1178（归档流回调和路径重验证）：** libarchive InputStream callback 对齐上游 `read() == -1` EOF 判定，并按上游只调用 `Archive.free()` 释放 reader；归档目录创建、entry 父目录创建、文件创建前后均重新按 extraction root 校验 canonical path，避免目录/符号链接变化后写出解压根目录。新增逻辑仍只有源码回归，尚未编译/运行。
 - **第三阶段 1177（归档新建文件权限）：** 对照固定上游 ArchivePathUtils.prepareArchiveEntryFile，新建归档 entry 文件时设置 readable/executable，仅对新建文件执行；已存在文件不改权限。新增文件创建权限回归，尚未编译/运行。
 - **第三阶段 1176（归档 entry 路径与名称编码上游修正）：** 按固定上游 ArchivePathUtils 拒绝 POSIX `/`、反斜杠和 Windows 盘符绝对 entry path，并保留 canonical traversal/symlink 逃逸校验；entry 名称 fallback 使用 CharsetDetector.detectAll().first()；恢复 unArchiveFile("") 返回空字符串。新增绝对路径、symlink、UTF-8 名称和空路径回归源码，尚未编译/运行。已确认 v1.1.6 官方 release AAR 大小 3,980,193 bytes 与 SHA-256，但尚未提取实际 jni ABI 目录。
@@ -249,4 +250,4 @@
 
 核实 libarchive v1.1.6 官方 release AAR 内真实 jni/<abi>/libarchive-jni.so 清单及 app 合并打包 ABI。目前已确认官方 release asset 大小/SHA-256、tag 源码 minSdk 21 / NDK 28.1.13356709 / 无 abiFilters，但这些元数据不能代替 AAR 实物检查。继续对照固定上游复核 ZIP/RAR/7z 目录与符号链接、加密/损坏归档、entry 读取和异常传播；最后复核 CacheManager/ACache TTL、onlyDisk、全局 LRU、source clear、SharedJsScope 独立 shareJs cache 的 ABI/Runtime 行为。
 
-1176–1178 已修复归档绝对 entry path、entry-name fallback charset detection、空 archive path 返回值、新建文件权限、InputStream EOF/reader cleanup 及解压目录路径重验证；对应回归源码已提交，尚未编译或运行。第三阶段未完成。完成全部差异和最终静态复核后，才使用用户已授权的一次第一层验证。现有 workflow 额外执行 Room KSP/schema export 与 Android Room instrumentation，不得擅自修改 workflow、提前触发 CI、构建 APK 或进入第二层八大类验收。PoC-3 nested java.ajax 继续保持独立门槛。
+1176–1179 已修复归档绝对 entry path、entry-name fallback charset detection、空 archive path 返回值、新建文件权限、InputStream EOF/reader cleanup、解压目录路径重验证，以及 ParcelFileDescriptor.MODE_WRITE_ONLY 不截断已有文件的语义；对应回归源码已提交，尚未编译或运行。第三阶段未完成。完成全部差异和最终静态复核后，才使用用户已授权的一次第一层验证。现有 workflow 额外执行 Room KSP/schema export 与 Android Room instrumentation，不得擅自修改 workflow、提前触发 CI、构建 APK 或进入第二层八大类验收。PoC-3 nested java.ajax 继续保持独立门槛。
