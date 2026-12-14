@@ -58,6 +58,7 @@ class RhinoSourceContextCompatibilityTest {
 
         assertEquals(model.name, source.name)
         assertEquals(model.baseUrl, source.baseUrl)
+        assertEquals(model.baseUrl, source.getKey())
         assertEquals(model.concurrentRate, source.concurrentRate)
         assertEquals(model.enabledCookieJar, source.enabledCookieJar)
         assertEquals(model.header, source.header)
@@ -76,6 +77,7 @@ class RhinoSourceContextCompatibilityTest {
 
         assertEquals("Changed name", model.name)
         assertEquals("https://changed.example/", model.baseUrl)
+        assertEquals("https://changed.example/", source.getKey())
         assertEquals("3/1000", model.concurrentRate)
         assertEquals(false, model.enabledCookieJar)
         assertEquals("{\"X-Test\":\"after\"}", model.header)
@@ -95,7 +97,7 @@ class RhinoSourceContextCompatibilityTest {
     }
 
     @Test
-    fun jsSourceMainScriptTakesPrecedenceForBaseSourceLoginJs() {
+    fun baseSourceLoginJsUsesLoginUrlRatherThanMainJs() {
         val model = BookSource(
             id = "js-source",
             name = "JS source",
@@ -109,7 +111,7 @@ class RhinoSourceContextCompatibilityTest {
             loginUrl = model.loginUrl,
             sourceModel = model,
         )
-        assertEquals(model.mainJs, source.getLoginJs())
+        assertEquals(model.loginUrl, source.getLoginJs())
     }
 
     @Test
