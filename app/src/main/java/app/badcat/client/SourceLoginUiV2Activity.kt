@@ -1,6 +1,7 @@
 package app.badcat.client
 
 import app.badcat.client.runtime.SharedPreferencesSourceHttpSettings
+import app.badcat.client.runtime.FileSourceScriptLocalFileStore
 
 import android.app.Activity
 import android.os.Bundle
