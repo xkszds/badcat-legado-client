@@ -147,8 +147,8 @@ object SourceRequestFactory {
             )
         }
         // A non-null AnalyzeUrl headerMapF (including an empty map) replaces
-        // BaseSource.getHeaderMap() entirely. In that branch, only the supplied
-        // map is eligible for the exact lowercase "proxy" extraction.
+        // BaseSource.getHeaderMap() entirely. URL-option headers are still applied
+        // afterwards; only headerMapF is eligible for exact lowercase "proxy" extraction.
         val selectedHeaders = if (headerMapOverride) {
             LinkedHashMap(headerMap)
         } else {
@@ -156,7 +156,7 @@ object SourceRequestFactory {
         }
         // AnalyzeUrl extracts exact lowercase "proxy" from the selected header map
         // before URL-option headers are applied. URL-option "proxy" therefore stays
-        // an ordinary HTTP header in the non-override branch.
+        // an ordinary HTTP header in both headerMapF and BaseSource-header branches.
         val sourceProxy = selectedHeaders.remove("proxy")
         val proxyConfig = sourceProxy?.takeIf { it.isNotBlank() }?.let { rawProxy ->
             try {
