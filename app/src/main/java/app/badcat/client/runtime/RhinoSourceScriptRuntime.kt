@@ -320,39 +320,6 @@ class RhinoSourceScriptRuntime(
                 var currentRuleBaseUrl = bindings["baseUrl"]?.toString()?.takeIf(String::isNotBlank) ?: source.baseUrl
                 val timedResult = try {
                     withTimeoutOrNull(timeoutMillis) {
-                        if (sourceNestedJsLibHashes[source.id] != nestedSharedHash) {
-                            try {
-                                RhinoScriptEngine.evalSuspend(LEGADO_CRYPTO_COMPAT_JS, nestedSharedScope)
-                                if (jsLibHash != null) {
-                                    val remoteJsLibUrls = parseRemoteSourceJsLibUrls(jsLib)
-                                    if (remoteJsLibUrls == null) {
-                                        RhinoScriptEngine.evalSuspend(
-                                            RhinoRegexCompatibility.normalize(jsLib),
-                                            nestedSharedScope,
-                                        )
-                                    } else {
-                                        remoteJsLibUrls.forEach { remoteUrl ->
-                                            val remoteScript = loadRemoteSourceJsLib(source, remoteUrl)
-                                            RhinoScriptEngine.evalSuspend(
-                                                RhinoRegexCompatibility.normalize(remoteScript),
-                                                nestedSharedScope,
-                                            )
-                                        }
-                                    }
-                                }
-                                sourceNestedJsLibHashes[source.id] = nestedSharedHash
-                            } catch (error: Exception) {
-                                // A partially initialized library scope must never be reused.
-                                sourceScopes.remove(source.id)
-                                sourceNestedSharedScopes.remove(source.id)
-                                sourceNestedJsLibHashes.remove(source.id)
-                                sourceGlobals.remove(source.id)
-                                ScriptBindings.removeSharedGlobalStates(GLOBAL_KEY_PREFIX + source.id)
-                                sourceJsLibHashes.remove(source.id)
-                                sourceMainJsHashes.remove(source.id)
-                                throw error
-                            }
-                        }
                         val evaluationJob = currentCoroutineContext()[Job]
                         val httpBridge = RhinoSyncHttpBridge(
                             evaluationJob ?: error("Rhino source evaluation requires an owning Job"),
