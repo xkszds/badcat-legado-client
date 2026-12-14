@@ -61,10 +61,11 @@ class FileSourceScriptCacheStore(
         var output: java.io.FileOutputStream? = null
         var finished = false
         try {
-            output = target.startWrite()
-            output.write(value.toByteArray(Charsets.UTF_8))
-            output.flush()
-            target.finishWrite(output)
+            val stream = target.startWrite()
+            output = stream
+            stream.write(value.toByteArray(Charsets.UTF_8))
+            stream.flush()
+            target.finishWrite(stream)
             finished = true
             prune()
         } catch (_: Exception) {
@@ -75,7 +76,7 @@ class FileSourceScriptCacheStore(
 
     @Synchronized
     override fun remove(sourceId: String, key: String) {
-        AtomicFile(cacheFile(sourceId, key)).delete()
+        AtomicFile(cacheFile(key)).delete()
     }
 
     @Synchronized
@@ -87,7 +88,7 @@ class FileSourceScriptCacheStore(
         File(directory, aCacheFileName(key))
 
     private fun prune() {
-        val files = directory.listFiles()?.filter { it.isFile && it.extension == "cache" } ?: return
+        val files = directory.listFiles()?.filter { it.isFile } ?: return
         var total = files.sumOf { it.length() }
         if (total <= MAX_CACHE_BYTES) return
         files.sortedBy { it.lastModified() }.forEach { file ->
