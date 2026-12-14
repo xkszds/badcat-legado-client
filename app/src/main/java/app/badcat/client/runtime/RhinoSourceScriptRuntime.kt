@@ -835,8 +835,7 @@ class RhinoSourceScriptRuntime(
                             concurrentRateUpdater = sourceConcurrentRateUpdater,
                             refreshExploreAction = { activeSourceHostCapabilities.refreshExplore() },
                             refreshJSLibAction = {
-                                removeRemoteSourceJsLibCache(source)
-                                invalidateSourceScriptScopes(source.id)
+                                invalidateSourceScriptScopes(source)
                             },
                             sourceNavigationContext = activeSourceNavigationContext,
                             isMainThreadProvider = isMainThreadProvider,
@@ -966,51 +965,26 @@ class RhinoSourceScriptRuntime(
      * This uses the same per-source mutex as evaluate(), so a source cannot
      * recreate or mutate its global scope while that scope is being cleared.
      */
-    private suspend fun loadRemoteSourceJsLib(source: BookSource, url: String): String {
-        val cacheKey = remoteJsLibCacheKey(url)
-        remoteJsLibFileCacheStore.get(REMOTE_JS_LIB_CACHE_NAMESPACE, cacheKey)?.let { return it }
-        val response = sourceGet(source, source.baseUrl, url, emptyMap())
-        if (!response.bodyPresent) {
-            throw IllegalStateException("Failed to download source jsLib: missing response body for $url")
-        }
-        remoteJsLibFileCacheStore.put(REMOTE_JS_LIB_CACHE_NAMESPACE, remoteJsLibCacheKey(url), response.body)
-        return response.body
-    }
-
-    private fun removeRemoteSourceJsLibCache(source: BookSource) {
-        source.jsLib?.let(::parseRemoteSourceJsLibUrls)?.forEach { url ->
-            remoteJsLibFileCacheStore.remove(REMOTE_JS_LIB_CACHE_NAMESPACE, remoteJsLibCacheKey(url))
-        }
-    }
-
     /**
-     * BaseSource.refreshJSLib invalidates only the in-memory source script scopes.
-     * Persisted credentials, cookies, source variables, arbitrary key/value data
-     * and file caches must survive this operation.
+     * Pinned SharedJsScope.remove(jsLib): clear the shared library scope, its remote URL
+     * cache entries and all global-state namespaces derived from that library.
      */
-    private fun invalidateSourceScriptScopes(sourceId: String) {
-        if (sourceId.isBlank()) return
-        sourceScopes.remove(sourceId)
-        sourceNestedSharedScopes.remove(sourceId)
-        sourceNestedJsLibHashes.remove(sourceId)
-        sourceGlobals.remove(sourceId)
-        sourceJsLibHashes.remove(sourceId)
-        sourceMainJsHashes.remove(sourceId)
-        ScriptBindings.removeSharedGlobalStates(GLOBAL_KEY_PREFIX + sourceId)
-        javaExtensions.remove(sourceId)
-        sourceExtensions.remove(sourceId)
+    private fun invalidateSourceScriptScopes(source: BookSource) {
+        if (source.id.isBlank()) return
+        sharedJsScopeManager.remove(source.jsLib)
+        javaExtensions.remove(source.id)
+        sourceExtensions.remove(source.id)
     }
 
     suspend fun clearSourceState(sourceId: String) {
         if (sourceId.isBlank()) return
         sourceLocks.computeIfAbsent(sourceId) { Mutex() }.withLock {
-            sourceScopes.remove(sourceId)
-            sourceNestedSharedScopes.remove(sourceId)
-            sourceNestedJsLibHashes.remove(sourceId)
-            sourceGlobals.remove(sourceId)
-            sourceJsLibHashes.remove(sourceId)
-            sourceMainJsHashes.remove(sourceId)
-            ScriptBindings.removeSharedGlobalStates(GLOBAL_KEY_PREFIX + sourceId)
+            sourceIdentities.remove(sourceId)?.let { identity ->
+                ScriptBindings.removeSharedGlobalStatesBySource(
+                    identity.sourceClassName,
+                    identity.sourceKeyHash,
+                )
+            }
             javaExtensions.remove(sourceId)
             sourceExtensions.remove(sourceId)
             // Legado CacheManager/ACache entries are app-global, not source-owned.
