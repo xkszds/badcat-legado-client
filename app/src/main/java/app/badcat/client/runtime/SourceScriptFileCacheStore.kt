@@ -36,8 +36,11 @@ object InMemorySourceScriptFileCacheStore : SourceScriptFileCacheStore {
  * The first key component is a logical namespace, not source ownership. All namespaces share
  * one global LRU budget, matching Legado's single ACache instance.
  */
-class FileSourceScriptCacheStore(context: Context) : SourceScriptFileCacheStore {
-    private val directory = File(context.applicationContext.cacheDir, CACHE_DIRECTORY).apply { mkdirs() }
+class FileSourceScriptCacheStore(
+    context: Context,
+    directoryName: String = "ACache",
+) : SourceScriptFileCacheStore {
+    private val directory = File(context.applicationContext.cacheDir, directoryName).apply { mkdirs() }
 
     @Synchronized
     override fun get(sourceId: String, key: String): String? {
@@ -95,7 +98,6 @@ class FileSourceScriptCacheStore(context: Context) : SourceScriptFileCacheStore 
             .joinToString("") { byte -> "%02x".format(byte) }
 
     private companion object {
-        const val CACHE_DIRECTORY = "legado_source_file_cache"
         const val MAX_CACHE_BYTES = 50L * 1000L * 1000L
     }
 }
