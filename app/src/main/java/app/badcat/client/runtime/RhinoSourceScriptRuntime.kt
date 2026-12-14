@@ -1016,8 +1016,8 @@ class RhinoSourceScriptRuntime(
         val cacheKey = remoteJsLibCacheKey(url)
         remoteJsLibFileCacheStore.get(REMOTE_JS_LIB_CACHE_NAMESPACE, cacheKey)?.let { return it }
         val response = sourceGet(source, source.baseUrl, url, emptyMap())
-        if (response.statusCode !in 200..299 || !response.bodyPresent) {
-            throw IllegalStateException("Failed to download source jsLib: HTTP ${response.statusCode} for $url")
+        if (!response.bodyPresent) {
+            throw IllegalStateException("Failed to download source jsLib: missing response body for $url")
         }
         remoteJsLibFileCacheStore.put(REMOTE_JS_LIB_CACHE_NAMESPACE, remoteJsLibCacheKey(url), response.body)
         return response.body
