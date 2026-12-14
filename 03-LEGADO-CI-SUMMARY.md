@@ -2,7 +2,7 @@
 
 ## 最新登记（1156）
 
-BaseSource 动态 header 现使用独立 ScriptBindings，仅链接来源 jsLib/crypto 共享作用域，不复用 rule scope、不执行 mainJs；新增隔离回归。未编译/运行，无 CI 证据。connect(url) 内动态 header 的嵌套 AnalyzeUrl 求值仍待解决。
+BaseSource 动态 header 现使用独立 ScriptBindings，仅链接来源 jsLib/crypto 共享作用域，不复用 rule scope、不执行 mainJs；新增隔离回归。提交 `661abc3d` 意外自动触发 Stage 1 Run #485（`49370271165`），当前运行中；workflow 含 Room KSP/schema export 与 Android Room instrumentation，超出严格第一层范围，不取消、不重跑。尚无结果。connect(url) 内动态 header 的嵌套 AnalyzeUrl 求值仍待解决。
 
 ## 最新登记（1155）
 
@@ -35,7 +35,7 @@ BaseSource Login CookieStore removal 缺少宿主时，RhinoSourceLoginExtension
 - 第三类登记至 **1156**
 - 第一阶段已由专用 Stage 1 Run #32 attempt 2 正式验收：Actions ID `48662230003`；集成契约 524/524、Room JVM 15/15、Android Room Instrumentation 65/65，均 0 failures/errors/skipped。
 - 第二阶段差异修订至 1142；Stage 1 #475（Actions ID `49231317445`，HEAD `6e76a035`）14 步全部成功。该结果只覆盖 `6e76a035`。
-- 第三阶段 1156 隔离 BaseSource header 脚本作用域并保留 jsLib 共享作用域；新增回归，未编译/运行，无 CI 证据。
+- 第三阶段 1156 隔离 BaseSource header 脚本作用域并保留 jsLib 共享作用域；新增回归。Run #485 当前运行中，尚无结果，且不是严格第一层专用 workflow。
 - 第三阶段 1155 拆分 direct Java helper 与 AnalyzeUrl connect 请求回调；动态 header 的 connect 嵌套执行仍未完成，未编译/运行，无 CI 证据。
 - 第三阶段 1154 修正普通 Gateway 的 header-before-URL 顺序；新增顺序回归，未编译/运行，无 CI 证据。
 - 第三阶段 1153 部分修正 BaseSource 动态 header 默认绑定；独立 scope/jsLib-only 生命周期已由 1156 补齐，相关回归未编译/运行，无 CI 证据。
