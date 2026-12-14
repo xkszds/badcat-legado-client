@@ -7,6 +7,8 @@ import me.zhanghai.android.libarchive.ArchiveEntry
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.InputStream
+import java.io.OutputStream
 import java.nio.ByteBuffer
 import java.nio.charset.Charset
 import java.nio.charset.StandardCharsets
@@ -24,21 +26,21 @@ class SourceScriptArchiveSupport(
 ) {
     fun extract(archivePath: String): String {
         if (archivePath.isEmpty()) return ""
-        val bytes = fileStore.readFile(archivePath)
-            ?: throw IllegalArgumentException("Archive file not found: $archivePath")
         val archiveName = archivePath.substringAfterLast('/').substringAfterLast('\\')
         require(isSupportedArchive(archiveName)) {
             "Unexpected file suffix: Only 7z rar zip Accepted"
         }
+        val input = fileStore.openInputStream(archivePath)
+            ?: throw IllegalArgumentException("Archive file not found: $archivePath")
         val outputDir = "ArchiveTemp/${md5Encode16(archiveName)}"
         fileStore.createDirectory(outputDir)
-        forEachEntry(bytes) { entryName, isDirectory, readEntry ->
+        forEachEntry(input) { entryName, isDirectory, writeEntry ->
             val safeName = validateEntryName(entryName)
             val target = fileStore.resolveChildPath(outputDir, safeName)
             if (isDirectory) {
                 fileStore.createDirectory(target)
             } else {
-                fileStore.writeFile(target, readEntry())
+                fileStore.writeFile(target, writeEntry)
             }
         }
         return outputDir
@@ -46,10 +48,11 @@ class SourceScriptArchiveSupport(
 
     fun readEntry(bytes: ByteArray, path: String): ByteArray? {
         var found: ByteArray? = null
-        forEachEntry(bytes) { entryName, isDirectory, readEntry ->
+        forEachEntry(ByteArrayInputStream(bytes)) { entryName, isDirectory, writeEntry ->
             if (!isDirectory && entryName == path) {
-                found = readEntry()
-                return@forEachEntry
+                val output = ByteArrayOutputStream()
+                writeEntry(output)
+                found = output.toByteArray()
             }
         }
         return found
@@ -64,10 +67,9 @@ class SourceScriptArchiveSupport(
     }
 
     private fun forEachEntry(
-        bytes: ByteArray,
-        block: (name: String, isDirectory: Boolean, readEntry: () -> ByteArray) -> Unit,
+        input: InputStream,
+        block: (name: String, isDirectory: Boolean, writeEntry: (OutputStream) -> Unit) -> Unit,
     ) {
-        val input = ByteArrayInputStream(bytes)
         val archive = Archive.readNew()
         var opened = false
         try {
@@ -77,13 +79,13 @@ class SourceScriptArchiveSupport(
             Archive.readSetCallbackData(archive, input)
             val readBuffer = ByteBuffer.allocate(DEFAULT_BUFFER_SIZE)
             Archive.readSetReadCallback<Any?>(archive) { _, data ->
-                val stream = data as ByteArrayInputStream
+                val stream = data as InputStream
                 readBuffer.clear()
                 val count = stream.read(readBuffer.array())
                 if (count < 0) null else readBuffer.apply { limit(count) }
             }
             Archive.readSetSkipCallback<Any?>(archive) { _, data, request ->
-                (data as ByteArrayInputStream).skip(request)
+                (data as InputStream).skip(request)
             }
             Archive.readOpen1(archive)
             opened = true
@@ -95,8 +97,7 @@ class SourceScriptArchiveSupport(
                     ?: decodeEntryName(ArchiveEntry.pathname(entry) ?: continue)
                 val stat = ArchiveEntry.stat(entry)
                 val isDirectory = OsConstants.S_ISDIR(stat.stMode)
-                block(name, isDirectory) {
-                    val output = ByteArrayOutputStream()
+                block(name, isDirectory) { output ->
                     val buffer = ByteBuffer.allocateDirect(DEFAULT_BUFFER_SIZE)
                     while (true) {
                         buffer.clear()
@@ -107,9 +108,7 @@ class SourceScriptArchiveSupport(
                         buffer.get(chunk)
                         output.write(chunk)
                     }
-                    output.toByteArray()
                 }
-                if (isDirectory) Archive.readDataSkip(archive)
             }
         } finally {
             if (opened) {
