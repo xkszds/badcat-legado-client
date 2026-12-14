@@ -1,5 +1,14 @@
 # 第三类 Legado Runtime 总索引
 
+## 1184 — Match pinned Hutool HexUtil decoding
+
+- Compared fixed upstream Hutool 5.8.22 HexUtil/Base16Codec: empty input returns null; blank characters are removed; odd-length input receives a leading zero nibble; invalid digits throw; non-empty whitespace-only input decodes to an empty byte array.
+- Updated the shared hex byte helper and hex string helper; removed the local even-length/size restriction so archive URL-or-hex helpers preserve the pinned decoding contract.
+- Added regression coverage for empty, odd-length, embedded whitespace, whitespace-only and invalid input. Source/tests only; no Gradle compile/test/CI/APK run.
+## 1183 — Match pinned ZIP entry iteration
+
+- Compared pinned JsExtensions.getZipByteArrayContent: after each nonmatching entry, the body advances once and the nextEntry loop condition advances again. This skips every second nonmatching entry; the local helper now deliberately preserves that upstream behavior.
+- Added a three-entry ZIP regression: first and third entries are found, while the second is skipped. Source/tests only; no Gradle compile/test/CI/APK run.
 ## 1182 — Match Android File.name for ArchiveTemp MD5 identity and wire cleanup scopes
 
 - Pinned JsExtensions.unArchiveFile computes MD5 from zipFile.name. On Android/Linux, File.name splits only on '/'; backslashes remain part of the filename. Replaced manual slash/backslash stripping with File(path).name and added a regression.
