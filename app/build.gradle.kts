@@ -44,6 +44,8 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
     // The Android host supplies a persistent CookieJar to the shared source HTTP client.
     implementation("com.squareup.okhttp3:okhttp:5.4.0")
+    // Pinned Legado archive engine: native libarchive supports ZIP/RAR/7z on Android API 21+.
+    implementation("me.zhanghai.android.libarchive:library:1.1.6")
     // Legado uses this dictionary-backed converter for its @js t2s/s2t helpers.
     implementation("com.github.liuyueyi:quick-transfer-core:0.2.17")
     testImplementation("junit:junit:4.13.2")
