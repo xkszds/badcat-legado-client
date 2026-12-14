@@ -43,6 +43,7 @@ app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#getElement(java.lang.Str
 app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#getElement(java.lang.String,java.lang.String):app.badcat.engine.LegadoSourceElement
 app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#getElements(java.lang.String):app.badcat.engine.LegadoSourceElementList
 app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#getElements(java.lang.String,java.lang.String):app.badcat.engine.LegadoSourceElementList
+app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#getKey():java.lang.String
 app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#getRarByteArrayContent(java.lang.String,java.lang.String):byte[]
 app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#getRarStringContent(java.lang.String,java.lang.String):java.lang.String
 app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#getRarStringContent(java.lang.String,java.lang.String,java.lang.String):java.lang.String
@@ -74,6 +75,7 @@ app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#md5Encode(java.lang.Stri
 app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#md5Encode16(java.lang.String):java.lang.String
 app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#post(java.lang.String,java.lang.String,java.lang.Object):app.badcat.client.runtime.RhinoSourceHttpResponse
 app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#put(java.lang.String,java.lang.String):java.lang.String
+app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#putConcurrent(java.lang.String):void
 app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#putString(java.lang.String,java.lang.String):java.lang.String
 app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#randomUUID():java.lang.String
 app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#readFile(java.lang.String):byte[]
@@ -161,6 +163,7 @@ app.badcat.client.runtime.RhinoSourceLoginExtensions#hasLoginForm():boolean
 app.badcat.client.runtime.RhinoSourceLoginExtensions#isLoginUiV2():boolean
 app.badcat.client.runtime.RhinoSourceLoginExtensions#login():void
 app.badcat.client.runtime.RhinoSourceLoginExtensions#put(java.lang.String,java.lang.String):java.lang.String
+app.badcat.client.runtime.RhinoSourceLoginExtensions#putConcurrent(java.lang.String):void
 app.badcat.client.runtime.RhinoSourceLoginExtensions#putLoginHeader(java.lang.String):void
 app.badcat.client.runtime.RhinoSourceLoginExtensions#putLoginInfo(java.lang.String):boolean
 app.badcat.client.runtime.RhinoSourceLoginExtensions#putVariable(java.lang.String):void
