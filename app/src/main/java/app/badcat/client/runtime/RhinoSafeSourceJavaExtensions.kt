@@ -75,12 +75,13 @@ class RhinoSafeSourceJavaExtensions(
     private val baseUrlWriter: (String?) -> Unit = {},
     private val fileStore: SourceScriptFileCacheStore = InMemorySourceScriptFileCacheStore,
     private val localFileStore: SourceScriptLocalFileStore = InMemorySourceScriptLocalFileStore(),
-    private val archiveSupport: SourceScriptArchiveSupport by lazy { SourceScriptArchiveSupport(localFileStore) },
     private val webViewUserAgent: String = DEFAULT_WEBVIEW_USER_AGENT,
     private val sourceKey: String = sourceId,
     private val concurrentRateUpdater: (sourceKey: String, concurrentRate: String) -> Unit =
         { key, rate -> LegadoConcurrentRateLimiter.updateConcurrentRate(key, rate) },
 ) {
+    private val archiveSupport by lazy { SourceScriptArchiveSupport(localFileStore) }
+
     /** BaseSource-compatible source key alias. */
     fun getKey(): String = sourceKey
 
