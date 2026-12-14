@@ -3,6 +3,7 @@ package app.badcat.client.runtime
 import java.net.URLDecoder
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
+import java.io.File
 import java.nio.charset.Charset
 import java.nio.charset.StandardCharsets
 import java.util.zip.ZipInputStream
