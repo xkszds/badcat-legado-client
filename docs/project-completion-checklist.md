@@ -177,9 +177,9 @@ Pinned `StrResponse` exposes `callTime()` and `isSuccessful()`. The local `Rhino
 ## 快速状态摘要（每次先读本节；历史记录按需打开）
 
 - 当前开发阶段：第三阶段 Rhino 扩展 API、BaseSource 与 JS 生命周期；固定上游为 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。不得切换到旧 Stage-0/Stage-1 标签。
-- 第三类最新登记：1193；登记范围 0601–1193。以 `03-LEGADO-RUNTIME-INDEX.md` 顶部记录为准。
+- 第三类最新登记：1194；登记范围 0601–1194。以 `03-LEGADO-RUNTIME-INDEX.md` 顶部记录为准。
 - BaseSource/JS：1186–1188 已补齐动态 URL key、loginUrl-only 登录脚本语义、来源属性委托、source/context aliases、getFile、evalJS ScriptBindings 配置、androidId 和 refresh host capability；1190–1191 补齐 charset/Base64/URI overload 与 direct HTTP timeout overload。
-- Cache：1185/1189 对齐 ACache 文件名/TTL/访问时间/错误语义、CacheManager 全局同步、Any/ByteArray、typed getters、memory LRU 和 SharedJsScope 独立 shareJs 目录。
+- Cache：1185/1189/1194 对齐 ACache 文件名/TTL/访问时间/错误语义、CacheManager 全局同步、Any/ByteArray、typed getters、memory LRU、同目录多实例共享锁和 SharedJsScope 独立 shareJs 目录。
 - Archive：1171–1184 对齐 libarchive ZIP/RAR/7z、流式 I/O、路径/权限/目录、entry 顺序、File.name、HexUtil 和资源释放；1193 新增 RAR5/7z/加密归档与异常 suppressed 的 Android instrumentation fixtures，尚未运行。
 - Native ABI：官方 v1.1.6 AAR release 大小/SHA 与 pinned tag minSdk 21、NDK 28.1.13356709、无 abiFilters 已确认；AAR 实际 `jni/<abi>` payload 和最终 app 合并 ABI 仍未实物核验。不能把源码构建配置当作二进制验证。
 - 验证状态：第三阶段新增回归源码和 instrumentation fixtures 尚未编译/执行；没有修复后 CI/APK 证据。用户已授权第三阶段完成后进行一次第一层验证，但当前尚未到启动点。现有 workflow 额外执行 Room KSP/schema export 与 Android Room instrumentation，不得误称为严格仅第一层，也不得未经授权修改 workflow。
