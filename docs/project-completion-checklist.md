@@ -1,5 +1,9 @@
 # 项目完成情况与剩余工作清单
 
+## 1192 — Remove fake refreshExplore success without an explore cache (2026-12-15)
+
+Pinned refreshExplore invalidates the source's cached explore-kind state. The current host has no explore-kind cache or invalidation adapter, so removed the empty callback that previously reported success without an effect. Calls now enforce the upstream background-thread guard and then fail explicitly with UnsupportedOperationException until the explore cache host capability exists. Added a regression for the unconnected capability. This remains an explicit Phase-4 dependency, not claimed as completed behavior. No Gradle compile/test/CI/APK run.
+
 ## 1191 — Add direct HTTP helper timeout overloads (2026-12-15)
 
 Added pinned get(url, headers, timeout), head(url, headers, timeout), and post(url, body, headers, timeout) overloads. Non-null timeout values flow through the existing timeout-aware host transport; omitted timeout keeps the existing default request path. Added a focused callback-forwarding regression and froze the new JVM signatures. No Gradle compile/test/CI/APK run.
