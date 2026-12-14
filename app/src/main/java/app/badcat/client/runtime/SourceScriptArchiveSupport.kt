@@ -101,51 +101,55 @@ class SourceScriptArchiveSupport(
         input: InputStream,
         block: (name: String, isDirectory: Boolean, writeEntry: (OutputStream) -> Unit) -> Boolean,
     ) {
-        withArchiveInput(input, { ArchiveHandle(Archive.readNew()) }) { stream, archiveHandle ->
-            val archive = archiveHandle.pointer
-            Archive.setCharset(archive, StandardCharsets.UTF_8.name().toByteArray())
-            Archive.readSupportFilterAll(archive)
-            Archive.readSupportFormatAll(archive)
-            Archive.readSetCallbackData(archive, stream)
-            val readBuffer = ByteBuffer.allocate(DEFAULT_BUFFER_SIZE)
-            Archive.readSetReadCallback<Any?>(archive) { _, data ->
-                val source = data as InputStream
-                readBuffer.clear()
-                val count = try {
-                    source.read(readBuffer.array())
-                } catch (error: IOException) {
-                    throw ArchiveException(Archive.ERRNO_FATAL, "InputStream.read", error)
+        input.use { stream ->
+            val archive = Archive.readNew()
+            try {
+                Archive.setCharset(archive, StandardCharsets.UTF_8.name().toByteArray())
+                Archive.readSupportFilterAll(archive)
+                Archive.readSupportFormatAll(archive)
+                Archive.readSetCallbackData(archive, null)
+                val readBuffer = ByteBuffer.allocate(DEFAULT_BUFFER_SIZE)
+                Archive.readSetReadCallback<Any?>(archive) { _, _ ->
+                    readBuffer.clear()
+                    val count = try {
+                        stream.read(readBuffer.array())
+                    } catch (error: IOException) {
+                        throw ArchiveException(Archive.ERRNO_FATAL, "InputStream.read", error)
+                    }
+                    if (count < 0) null else readBuffer.apply { limit(count) }
                 }
-                if (count != -1) readBuffer.apply { limit(count) } else null
-            }
-            Archive.readSetSkipCallback<Any?>(archive) { _, data, request ->
-                try {
-                    (data as InputStream).skip(request)
-                } catch (error: IOException) {
-                    throw ArchiveException(Archive.ERRNO_FATAL, "InputStream.skip", error)
-                }
-            }
-            Archive.readOpen1(archive)
-            while (true) {
-                val entry = Archive.readNextHeader(archive)
-                if (entry == 0L) break
-                val name = ArchiveEntry.pathnameUtf8(entry)
-                    ?: decodeArchiveEntryName(ArchiveEntry.pathname(entry) ?: continue)
-                val stat = ArchiveEntry.stat(entry)
-                val isDirectory = OsConstants.S_ISDIR(stat.stMode)
-                val shouldContinue = block(name, isDirectory) { output ->
-                    val buffer = ByteBuffer.allocateDirect(DEFAULT_BUFFER_SIZE)
-                    while (true) {
-                        buffer.clear()
-                        Archive.readData(archive, buffer)
-                        buffer.flip()
-                        if (!buffer.hasRemaining()) break
-                        val chunk = ByteArray(buffer.remaining())
-                        buffer.get(chunk)
-                        output.write(chunk)
+                Archive.readSetSkipCallback<Any?>(archive) { _, _, request ->
+                    try {
+                        stream.skip(request)
+                    } catch (error: IOException) {
+                        throw ArchiveException(Archive.ERRNO_FATAL, "InputStream.skip", error)
                     }
                 }
-                if (!shouldContinue) break
+                Archive.readOpen1(archive)
+
+                while (true) {
+                    val entry = Archive.readNextHeader(archive)
+                    if (entry == 0L) break
+                    val name = ArchiveEntry.pathnameUtf8(entry)
+                        ?: decodeArchiveEntryName(ArchiveEntry.pathname(entry) ?: continue)
+                    val stat = ArchiveEntry.stat(entry)
+                    val isDirectory = OsConstants.S_ISDIR(stat.stMode)
+                    val shouldContinue = block(name, isDirectory) { output ->
+                        val buffer = ByteBuffer.allocateDirect(DEFAULT_BUFFER_SIZE)
+                        while (true) {
+                            buffer.clear()
+                            Archive.readData(archive, buffer)
+                            buffer.flip()
+                            if (!buffer.hasRemaining()) break
+                            val chunk = ByteArray(buffer.remaining())
+                            buffer.get(chunk)
+                            output.write(chunk)
+                        }
+                    }
+                    if (!shouldContinue) break
+                }
+            } finally {
+                Archive.free(archive)
             }
         }
     }
