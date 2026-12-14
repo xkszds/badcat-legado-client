@@ -80,6 +80,7 @@ class BadcatReadingEngineFactory(
                     source = source,
                     url = WebUrlResolver.resolve(baseUrl, url),
                     headers = headers,
+                    headerMapOverride = true,
                 )) {
                     is EngineResult.Failure -> throw IllegalArgumentException(created.message)
                     is EngineResult.Success -> created.value
@@ -96,6 +97,20 @@ class BadcatReadingEngineFactory(
                     method = method,
                     headers = headers,
                     body = body,
+                    headerMapOverride = true,
+                )) {
+                    is EngineResult.Failure -> throw IllegalArgumentException(created.message)
+                    is EngineResult.Success -> created.value
+                }
+                when (val result = durableRequestClient.execute(request)) {
+                    is EngineResult.Failure -> throw IllegalStateException(result.message)
+                    is EngineResult.Success -> result.value
+                }
+            },
+            sourceConnectRequest = { source, baseUrl, url ->
+                val request = when (val created = SourceRequestFactory.create(
+                    source = source,
+                    url = WebUrlResolver.resolve(baseUrl, url),
                 )) {
                     is EngineResult.Failure -> throw IllegalArgumentException(created.message)
                     is EngineResult.Success -> created.value
