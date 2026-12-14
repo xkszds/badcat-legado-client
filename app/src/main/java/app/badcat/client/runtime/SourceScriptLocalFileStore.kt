@@ -218,7 +218,6 @@ class FileSourceScriptLocalFileStore(context: Context) : SourceScriptLocalFileSt
     }
 
     override fun resolveChildPath(basePath: String, childPath: String): String {
-        require(childPath.isNotBlank()) { "Archive entry path must not be blank" }
         val base = resolve(basePath).canonicalFile
         val target = File(base, childPath).canonicalFile
         if (target.path != base.path && !target.path.startsWith(base.path + File.separator)) {
