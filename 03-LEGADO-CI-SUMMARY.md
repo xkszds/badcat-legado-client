@@ -8,9 +8,9 @@ java.connect(url) now uses the full SourceHttpGateway AnalyzeUrl path in both pr
 
 Run #486 (Actions ID 49374669312, HEAD 0d04c411) was an early pre-final check. Integration-contract tests, pinned Rhino dependency checks and Room KSP/schema export passed, then App Kotlin compilation failed on two errors in the first connect-header patch. Both were corrected; the full AnalyzeUrl connect path and further regressions were added afterward. Current main has no post-fix compile/test evidence. The user authorized a final CI after Stage 3 completion; it remains pending.
 
-## 最新登记（1176）
+## 最新登记（1177）
 
-1176 对齐 ArchivePathUtils 的归档 entry 路径语义：拒绝 POSIX/反斜杠/Windows 盘符绝对路径，保留 canonical traversal 与 symlink escape 校验；entry-name fallback 使用 CharsetDetector.detectAll().first()；空 archive path 返回空字符串。新增绝对路径、symlink、UTF-8 名称和空路径回归源码，尚未编译/运行。已确认 v1.1.6 官方 release AAR 大小和 SHA-256，tag 源码 minSdk 21、NDK 28.1.13356709、无 abiFilters；实际 AAR native ABI payload 和 app 合并打包仍待检查。剩余归档目录/符号链接/加密/损坏输入/error parity，以及最终 cache/ABI/Runtime 复核。
+1177 对齐 ArchivePathUtils 新建归档文件权限：仅在新 entry 文件创建成功时设置 readable/executable，已存在文件不改权限；新增权限回归源码，尚未编译/运行。1176 已修正 POSIX/反斜杠/Windows 盘符绝对 entry path、canonical/symlink 逃逸、entry-name detectAll().first() 和空 archive path。v1.1.6 官方 AAR release metadata 已确认，但 jni ABI 实际 payload/打包仍待检查；剩余目录/符号链接/加密/损坏输入/error parity，以及最终 cache/ABI/Runtime 复核。
 
 ## 历史登记（1174）
 
