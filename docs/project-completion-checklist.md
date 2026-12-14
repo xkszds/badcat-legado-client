@@ -1,5 +1,9 @@
 # 项目完成情况与剩余工作清单
 
+## 1156 — Use fresh jsLib-linked scope for BaseSource header scripts (2026-12-15)
+
+Pinned `BaseSource.evalJS()` builds a fresh `ScriptBindings` for each call, binds `java/source/sourceApi/baseUrl/cookie/cache`, and chains only to the source shared jsLib/crypto scope. It does not reuse AnalyzeRule's persistent scope and does not run `mainJs`. `evaluateSourceHeaderScript()` now selects a fresh binding scope while preserving the source-scoped shared jsLib scope; `mainJs` initialization remains exclusive to persistent rule evaluations. Added a Rhino regression proving jsLib helpers are visible while mainJs functions, persistent rule variables, and `result/book/chapter` are absent. Runtime commit `09237f7f`; regression commit `661abc3d`. Not compiled or run; no CI triggered. The remaining connect(url) dynamic-header path still needs nested AnalyzeUrl evaluation without re-entering the source Mutex; `java.ajax` remains fail-closed.
+
 ## 1155 — Separate direct Java HTTP helpers from AnalyzeUrl connect (2026-12-15)
 
 Added a dedicated `sourceConnectRequest`/`httpConnectRequest` callback for `java.connect(url)` and null/invalid header-map fallback. Direct `java.get/head/post` now use the caller-header override path and no longer automatically merge BaseSource headers; explicit non-null `connect(url, headers)` remains on the headerMapF override callback. Production composition and Rhino regression fixtures updated. Commits: `ca26d220`, `1d8275e5`, `a6b1ed42`, test `b2cd01f7`. Not compiled or run; no CI triggered. Dynamic BaseSource header execution inside `connect(url)` remains fail-closed because invoking the ordinary gateway while the source Rhino lock is held would re-enter the same non-reentrant lock. It requires a dedicated nested AnalyzeUrl evaluation path; do not route it through ordinary Gateway or bypass the PoC-3 java.ajax boundary.
@@ -22,12 +26,12 @@ Pinned `StrResponse` exposes `callTime()` and `isSuccessful()`. The local `Rhino
 
 - 第二阶段静态差异修订登记至 1142；Stage 1 #475（HEAD `6e76a035`）已将该基线第一层验证跑绿。此处不等同于第二层八大类完整验收。
 - 当前任务：按用户要求进入第三阶段 Rhino 扩展 API / BaseSource / JS 生命周期；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
-- 最新登记：1144–1152 覆盖登录头 CookieStore、普通请求动态 header、Rhino JSON 归一化和 HTTP 响应元数据；1153 已纠正默认动态 header 绑定；1154 已修正普通 Gateway 的 header-before-URL 顺序。相关回归源码均未编译/运行。Java helper 请求来源拆分仍待修复；嵌套 java.ajax 继续 fail-closed。
+- 最新登记：1144–1152 覆盖登录头 CookieStore、普通请求动态 header、Rhino JSON 归一化和 HTTP 响应元数据；1153/1156 纠正并隔离 BaseSource header 默认绑定；1154 修正 header-before-URL 顺序；1155 拆分 direct Java helper 与 AnalyzeUrl connect 请求来源。相关回归源码均未编译/运行。connect 内动态 header 嵌套执行仍待实现；java.ajax 继续 fail-closed。
 - 安全影响：上游无上限行为可能被恶意/异常书源利用，触发灾难性正则回溯、CPU 长时间占用及大结果集内存耗尽；这是用户要求的上游兼容取舍，尚未做运行验证。
 - 1052 已修复 Regex 中间阶段无匹配仍继续下一段的问题；1051 修正 enabledCookieJar nullable 语义；1050 对齐 CSS HTML self-closing parser；1047–1049 修复 JS 原生 Map/List/JXNode 跨 JSONPath/XPath/CSS 的 payload 丢失。
 - CI 状态：Stage 1 #475（`49231317445`，HEAD `6e76a035`）14 步全部成功。它早于 1144–1151 的新增提交，不能作为这些改动的测试证据。
 - 授权边界：只限第一层验证；不改 workflow、不构建/分发 APK、不取消运行、不启动第二层八大类验收。#475 已验证 `6e76a035`；1144–1151 后续提交使用 `[skip ci]`，目前没有针对这些改动的新 CI 结果。原版 APK 与原版数据保持只读。
-- 下一步：审查 1144–1151 回归及 1145 普通 Gateway 与嵌套 Java HTTP 回调的 header 上下文差异；现有 Stage 1 workflow 含 Room KSP/schema export 和 Android Room instrumentation，超出用户定义的第一层范围。没有严格符合范围的入口时记为 BLOCKED，不触发或修改 workflow。
+- 下一步：实现 connect(url) 内动态 BaseSource header 的嵌套 AnalyzeUrl 求值，避免重入 source Mutex，并核对 headerMapF / login-header / URL-option precedence；现有 Stage 1 workflow 含 Room KSP/schema export 和 Android Room instrumentation，超出用户定义的第一层范围。没有严格符合范围的入口时记为 BLOCKED，不触发或修改 workflow。
 
 ## 1151 — Fail closed when direct BaseSource login extension lacks CookieStore removal (2026-12-14)
 
