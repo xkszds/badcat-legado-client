@@ -13,9 +13,10 @@ import io.legado.app.lib.icu4j.CharsetDetector
  * Creates gateways whose bounded URL-template evaluator is selected per request.
  * The provider receives the actual BookSource passed to execute(), preventing a
  * shared service graph from evaluating every source with the first source's context.
- * The default Rhino host routes java.ajax through the same bounded source HTTP
- * transport as ordinary rules; it does not open an unrestricted network bridge.
- * Full bodyJs, WebView and upstream Java host APIs remain unsupported.
+ * The default Rhino host routes java.connect through the full bounded AnalyzeUrl
+ * gateway (URL templates/options, bodyJs and the shared request limiter). Static
+ * java.ajax remains bounded; nested java.ajax URL-option JS/bodyJs is separately gated.
+ * WebView transport and unrestricted upstream Java host APIs remain unsupported.
  */
 class BadcatSourceHttpGatewayFactory(
     private val client: SourceRequestClient = OkHttpSourceRequestClient(
