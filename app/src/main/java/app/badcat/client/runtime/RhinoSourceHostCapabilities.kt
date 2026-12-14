@@ -73,6 +73,9 @@ interface RhinoSourceHostCapabilities {
         filter: Boolean,
     ): String = throw UnsupportedOperationException("TTF font replacement host is not connected")
 
+    fun log(message: String) =
+        throw UnsupportedOperationException("Source debug-log host is not connected")
+
     fun toast(message: Any?) =
         throw UnsupportedOperationException("Source toast UI host is not connected")
 
