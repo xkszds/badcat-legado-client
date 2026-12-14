@@ -125,6 +125,7 @@ class RhinoSourceScriptRuntime(
     private val timeoutMillis: Long = DEFAULT_TIMEOUT_MILLIS,
     private val sourceKeyValueStore: SourceScriptKeyValueStore = InMemorySourceScriptKeyValueStore,
     private val sourceFileCacheStore: SourceScriptFileCacheStore = InMemorySourceScriptFileCacheStore,
+    private val sourceLocalFileStore: SourceScriptLocalFileStore = InMemorySourceScriptLocalFileStore(),
     private val sourceLoginSessionStore: SourceLoginSessionStore = InMemorySourceLoginSessionStore,
     private val sourceConcurrentRateUpdater: (sourceKey: String, concurrentRate: String) -> Unit =
         { key, rate -> LegadoConcurrentRateLimiter.updateConcurrentRate(key, rate) },
@@ -838,6 +839,7 @@ class RhinoSourceScriptRuntime(
                         contentWriter = { content -> currentRuleContent = content },
                         baseUrlWriter = { baseUrl -> if (!baseUrl.isNullOrBlank()) currentRuleBaseUrl = baseUrl },
                         fileStore = sourceFileCacheStore,
+                        localFileStore = sourceLocalFileStore,
                         webViewUserAgent = webViewUserAgent,
                         sourceKey = source.id,
                         concurrentRateUpdater = sourceConcurrentRateUpdater,
