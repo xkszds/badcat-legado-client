@@ -26,6 +26,9 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assert.assertSame
 import org.junit.Test
+import java.io.ByteArrayOutputStream
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
 import java.util.Base64
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.CopyOnWriteArrayList
@@ -3053,6 +3056,33 @@ class BadcatSourceHttpGatewayFactoryAjaxTest {
         assertEquals(2, requests)
         runtime.clearSourceState(sourceId)
         fileStore.clearSource("__legado_cache_file__")
+    }
+
+    
+    @Test
+    fun sourceZipHelpersExtractNamedEntryFromHexInput() = runBlocking {
+        val bytes = ByteArrayOutputStream().use { output ->
+            ZipOutputStream(output).use { zip ->
+                zip.putNextEntry(ZipEntry("book.txt"))
+                zip.write("zip-body".toByteArray(Charsets.UTF_8))
+                zip.closeEntry()
+            }
+            output.toByteArray()
+        }
+        val hex = bytes.joinToString("") { "%02x".format(it.toInt() and 0xff) }
+        val source = BookSource(
+            id = "https://source-zip.example/",
+            name = "ZIP helper",
+            baseUrl = "https://source-zip.example/",
+        )
+        val runtime = RhinoSourceScriptRuntime()
+        val result = runtime.evaluate(
+            source,
+            "java.getZipStringContent('$hex', 'book.txt')",
+        )
+        assertTrue("ZIP source helper failed: $result", result is EngineResult.Success)
+        assertEquals("zip-body", (result as EngineResult.Success).value)
+        runtime.clearSourceState(source.id)
     }
 
 }
