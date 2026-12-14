@@ -81,6 +81,8 @@ data class SourceHttpResponse(
     val errorBodyContentType: String? = null,
     /** False represents StrResponse(rawResponse, errorBody), whose body() is null. */
     val bodyPresent: Boolean = true,
+    /** Original AnalyzeUrl type option used by downloadFile extension selection. */
+    val analyzeUrlType: String? = null,
 )
 
 /**
