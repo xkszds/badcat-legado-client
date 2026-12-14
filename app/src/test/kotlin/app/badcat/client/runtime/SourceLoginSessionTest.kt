@@ -19,6 +19,25 @@ class SourceLoginSessionTest {
     }
 
     @Test
+    fun putLoginHeaderPersistsOriginalJsonAndReturnsVoidEvenWhenJsonCannotBeParsed() {
+        val store = InMemorySourceLoginSessionStore
+        val source = "raw-login-header-source"
+        store.clearSource(source)
+        val bridge = RhinoSourceLoginExtensions(source, store)
+
+        val rawJson = """{ "Authorization" : "Bearer raw", "X-Flag": 7 }"""
+        val returned = bridge.putLoginHeader(rawJson)
+
+        assertEquals(Unit, returned)
+        assertEquals(rawJson, store.getLoginHeader(source))
+
+        val malformed = "{not-json"
+        assertEquals(Unit, bridge.putLoginHeader(malformed))
+        assertEquals(malformed, store.getLoginHeader(source))
+        store.clearSource(source)
+    }
+
+    @Test
     fun savedLoginHeadersUseExactKeysBeforeUrlOptionHeaders() = runBlocking {
         val store = InMemorySourceLoginSessionStore
         val sourceA = "header-merge-source-A"

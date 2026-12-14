@@ -113,7 +113,7 @@ app.badcat.client.runtime.RhinoSourceLoginExtensions#getLoginHeaderMap():java.ut
 app.badcat.client.runtime.RhinoSourceLoginExtensions#getLoginInfo():java.lang.String
 app.badcat.client.runtime.RhinoSourceLoginExtensions#getLoginInfoMap():java.util.HashMap
 app.badcat.client.runtime.RhinoSourceLoginExtensions#getVariable():java.lang.String
-app.badcat.client.runtime.RhinoSourceLoginExtensions#putLoginHeader(java.lang.String):java.lang.String
+app.badcat.client.runtime.RhinoSourceLoginExtensions#putLoginHeader(java.lang.String):void
 app.badcat.client.runtime.RhinoSourceLoginExtensions#putLoginInfo(java.lang.String):java.lang.String
 app.badcat.client.runtime.RhinoSourceLoginExtensions#removeLoginHeader():void
 app.badcat.client.runtime.RhinoSourceLoginExtensions#removeLoginInfo():void

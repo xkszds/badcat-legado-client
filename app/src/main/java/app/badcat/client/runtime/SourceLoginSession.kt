@@ -79,18 +79,24 @@ class RhinoSourceLoginExtensions(
     }
     fun getLoginHeader(): String = store.getLoginHeader(sourceId).orEmpty()
     fun getLoginHeaderMap(): HashMap<String, String> = parseStringMap(getLoginHeader(), "login header")
-    fun putLoginHeader(header: String): String {
-        val parsed = parseStringMap(header, "login header")
-        require(parsed.isNotEmpty()) { "Login header must be a non-empty JSON object" }
-        require(parsed.all { (name, value) -> validHeader(name, value) }) {
-            "Login header contains an invalid HTTP header name or value"
+    fun putLoginHeader(header: String) {
+        // Pinned BaseSource persists the caller's original JSON even when parsing
+        // fails; parsing is only used to mirror the CookieStore side effect.
+        val parsed = runCatching { JsonParser.parseString(header) }
+            .getOrNull()
+            ?.takeIf { it.isJsonObject }
+            ?.asJsonObject
+        fun readCookie(key: String): String? {
+            val value = parsed?.get(key) ?: return null
+            return when {
+                value.isJsonNull -> null
+                value.isJsonPrimitive -> value.asString
+                else -> value.toString()
+            }
         }
-        val normalized = JsonObject()
-        parsed.forEach { (name, value) -> normalized.addProperty(name, value) }
-        val cookie = parsed["Cookie"] ?: parsed["cookie"]
+        val cookie = readCookie("Cookie") ?: readCookie("cookie")
         cookie?.let { cookieReplacer(sourceId, sourceKey, it) }
-        store.putLoginHeader(sourceId, normalized.toString())
-        return normalized.toString()
+        store.putLoginHeader(sourceId, header)
     }
     fun removeLoginHeader() {
         store.removeLoginHeader(sourceId)
