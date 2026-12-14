@@ -97,14 +97,14 @@ Pinned `StrResponse` exposes `callTime()` and `isSuccessful()`. The local `Rhino
 ## 快速状态摘要（每次先读本节；历史记录按需打开）
 
 - 当前开发阶段：第三阶段 Rhino 扩展 API、BaseSource 与 JS 生命周期；固定上游为 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。不得切换到旧 Stage-0/Stage-1 标签。
-- 第三类最新登记：1169。1160–1169 已覆盖 BaseSource login-info/header/Login UI v2、jsLib 加载与刷新、SourceLock helpers、toNumChapter、ajaxTestAll，以及 download/cache/ZIP entry 的部分文件语义。
+- 第三类最新登记：1170。1160–1170 已覆盖 BaseSource login-info/header/Login UI v2、jsLib 加载与刷新、SourceLock helpers、toNumChapter、ajaxTestAll，以及 externalCache 相对路径文件 API 的首批实现。
 - 1169：downloadFile/cacheFile/网络 ZIP entry 复用 AnalyzeUrl connect；readTxtFile/cacheFile 对原始字节做 CharsetDetector；deleteFile 返回 Boolean。回归源码和 ABI 已更新，但**未编译、未执行、未 CI 验证**。
-- 文件 API 真正缺口：本地 readFile/readTxtFile/deleteFile 仍只接受 source-owned download token；缺少上游 externalCache 相对路径、普通文件读写、目录枚举、getTxtInFolder 和 ArchiveTemp 生命周期。unzipFile/un7zFile/unrarFile/unArchiveFile 及 RAR/7z entry 读取未实现。
-- 存储差异：SourceScriptFileCacheStore 是 source-scoped 字符串缓存，生产实现还有 50 MiB 全局淘汰；不能用它替代真实文件系统。downloadFile 仍返回随机 UUID token，而上游按 URL MD5 与文件类型生成 externalCache 相对路径。下载/ZIP 入口的 8 MiB cap 也仍偏离上游，移除前需连同缓存容量语义一起审查。
+- 文件 API 当前状态：已新增独立 app-private local file store；downloadFile 采用 MD5(URL) externalCache 相对路径，readFile/readTxtFile/deleteFile 支持普通文件路径，getTxtInFolder 已接入。尚缺完整 unzipFile/un7zFile/unrarFile/unArchiveFile、ArchiveTemp 生命周期和 RAR/7z entry API；downloadFile 的 AnalyzeUrl 显式 type 后缀仍待补齐。
+- 存储差异：SourceScriptFileCacheStore 仍是 source-scoped 字符串缓存，生产实现保留 50 MiB 单项/全局淘汰；它不再承担普通文件 API。1170 已移除 downloadFile/cacheFile/ZIP entry 的 8 MiB 本地上限；50 MiB 缓存限制是否符合上游 cacheFile 语义仍待审查。
 - 归档依赖：固定上游使用 `me.zhanghai.android.libarchive:library:1.1.6`；本地 app 尚未接入。需先核对 Android native packaging 与 minSdk 28 兼容性，再集成完整归档能力。
 - 第一阶段和第二阶段已有历史验证只覆盖其记录的旧 HEAD；不能替代第三阶段新代码验证。当前第三阶段所有新增回归均不得标记为通过。
 - 授权边界：用户已授权第三阶段补齐后进行一次第一层验证；第三阶段完成前不触发 CI。现有 Stage 1 workflow 额外执行 Room KSP/schema export 与 Android Room instrumentation，不得把它说成严格仅第一层，也不得未经授权修改 workflow。不得构建/分发 APK、取消旧运行或启动第二层八大类验收；原版 APK/数据只读。
-- 唯一下一步：实现独立的 app-private 本地文件系统适配器并接入 Rhino 文件 helper；然后按固定上游补齐 ArchiveTemp、ZIP/RAR/7z 解压与 entry 读取、getTxtInFolder，完成 ABI/回归和最终差异复核。PoC-3 nested java.ajax 保持单独门槛，不与本次文件 API 混做。
+- 唯一下一步：补齐 ZIP/RAR/7z 完整解压与 entry bytes/text overloads、ArchiveTemp 生命周期，核实 libarchive 1.1.6 native packaging/minSdk 28；完成 AnalyzeUrl 显式 type 文件扩展名与 50 MiB cache-store 上游语义审查，再做 ABI/回归和最终差异复核。PoC-3 nested java.ajax 保持独立门槛。
 ## 1151 — Fail closed when direct BaseSource login extension lacks CookieStore removal (2026-12-14)
 
 The runtime adapter already fails closed when CookieStore removal is not connected, but direct construction of the public `RhinoSourceLoginExtensions` still had a no-op default remover. That could delete the persisted login header while silently retaining stale CookieStore cookies. Its default remover now throws the same explicit unsupported-host error as the runtime boundary. Added `directLoginExtensionRemovalFailsClosedWithoutCookieStoreAdapter`. No Gradle compile/test/CI run; 1144–1151 remain unverified.
@@ -4078,3 +4078,8 @@ Run #459 是旧 HEAD `409481a2c14f3b67c0e888236f74a56bf6f2a5a4` 的证据，不�
 ## 1144 — Restore BaseSource login-header CookieStore side effects (2026-12-14)
 
 Pinned upstream `BaseSource.putLoginHeader()` selects exact `Cookie` before lowercase `cookie`, calls `CookieStore.replaceCookie(getKey(), value)`, then persists the login-header JSON. `removeLoginHeader()` deletes the saved header and calls `CookieStore.removeCookie(getKey())`. Added injectable callbacks to `RhinoSourceLoginExtensions`, wired them from `RhinoSourceScriptRuntime` to existing source cookie adapters, and added `loginHeaderMutationMirrorsCookieStoreSideEffects` for exact-key precedence and removal. Commits: `9dc00171`, `288d747d`, `ff53996a`. No Gradle/test/CI/APK run yet; Stage 1 #475 predates this change. Dynamic BaseSource header-script evaluation remains open.
+
+
+## 2026-12-15 — Third-stage 1170 externalCache file API foundation
+
+Added a separate app-private local file store and wired the production reading runtime to `externalCacheDir` (fallback `cacheDir`). `downloadFile` now writes bytes to an MD5(URL)-named externalCache-relative path; `readFile`, both `readTxtFile` overloads, `deleteFile`, and `getTxtInFolder` use ordinary paths. Removed the local 8 MiB caps from download/cache/ZIP entry reads. Updated runtime regression source and frozen Java-helper ABI. The file suffix currently follows the URL suffix with `txt` fallback; explicit AnalyzeUrl `type` option parity remains open. Full ZIP/RAR/7z extraction, ArchiveTemp lifecycle, libarchive native packaging/minSdk compatibility, and the 50 MiB source cache policy remain open. No Gradle compile/test/CI run; no APK build.
