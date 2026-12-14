@@ -4,9 +4,11 @@ import android.system.OsConstants
 import io.legado.app.lib.icu4j.CharsetDetector
 import me.zhanghai.android.libarchive.Archive
 import me.zhanghai.android.libarchive.ArchiveEntry
+import me.zhanghai.android.libarchive.ArchiveException
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
 import java.nio.ByteBuffer
@@ -74,9 +76,10 @@ class SourceScriptArchiveSupport(
         input: InputStream,
         block: (name: String, isDirectory: Boolean, writeEntry: (OutputStream) -> Unit) -> Boolean,
     ) {
-        val archive = Archive.readNew()
+        var archive = 0L
         var opened = false
         try {
+            archive = Archive.readNew()
             Archive.setCharset(archive, StandardCharsets.UTF_8.name().toByteArray())
             Archive.readSupportFilterAll(archive)
             Archive.readSupportFormatAll(archive)
@@ -85,11 +88,19 @@ class SourceScriptArchiveSupport(
             Archive.readSetReadCallback<Any?>(archive) { _, data ->
                 val stream = data as InputStream
                 readBuffer.clear()
-                val count = stream.read(readBuffer.array())
+                val count = try {
+                    stream.read(readBuffer.array())
+                } catch (error: IOException) {
+                    throw ArchiveException(Archive.ERRNO_FATAL, "InputStream.read", error)
+                }
                 if (count < 0) null else readBuffer.apply { limit(count) }
             }
             Archive.readSetSkipCallback<Any?>(archive) { _, data, request ->
-                (data as InputStream).skip(request)
+                try {
+                    (data as InputStream).skip(request)
+                } catch (error: IOException) {
+                    throw ArchiveException(Archive.ERRNO_FATAL, "InputStream.skip", error)
+                }
             }
             Archive.readOpen1(archive)
             opened = true
@@ -116,11 +127,9 @@ class SourceScriptArchiveSupport(
                 if (!shouldContinue) break
             }
         } finally {
-            if (opened) {
-                runCatching { Archive.readClose(archive) }
-            }
-            Archive.free(archive)
-            input.close()
+            if (opened) runCatching { Archive.readClose(archive) }
+            if (archive != 0L) runCatching { Archive.free(archive) }
+            runCatching { input.close() }
         }
     }
 
