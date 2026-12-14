@@ -127,12 +127,14 @@ class InMemorySourceScriptLocalFileStore(
     @Synchronized
     override fun createArchiveDirectory(basePath: String, childPath: String) {
         val target = resolveChildPath(basePath, childPath)
+        requireArchiveParentDirectories(target)
         if (!exists(target)) createDirectory(target)
     }
 
     @Synchronized
     override fun writeArchiveEntry(basePath: String, childPath: String, writer: (OutputStream) -> Unit) {
         val path = resolveChildPath(basePath, childPath)
+        requireArchiveParentDirectories(path)
         val previous = readFile(path) ?: byteArrayOf()
         val output = ByteArrayOutputStream()
         writer(output)
@@ -143,6 +145,16 @@ class InMemorySourceScriptLocalFileStore(
             written
         }
         writeFile(path, combined)
+    }
+
+    private fun requireArchiveParentDirectories(path: String) {
+        var parent = resolve(path).parentFile
+        while (parent != null && parent.path.startsWith(root.path)) {
+            if (values.containsKey(parent.path)) {
+                throw java.io.FileNotFoundException("Unable to create archive directory: $parent")
+            }
+            parent = parent.parentFile
+        }
     }
 
     override fun writeFile(path: String, bytes: ByteArray) {
