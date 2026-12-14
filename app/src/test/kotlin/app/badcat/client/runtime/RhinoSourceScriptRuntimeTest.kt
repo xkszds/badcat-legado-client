@@ -1678,6 +1678,36 @@ text + re.test('aa}}')"""
     }
 
     @Test
+    fun connectPropagatesParentCancellationInsteadOfSyntheticSuccess() = runBlocking {
+        val started = CompletableDeferred<Unit>()
+        val cancelled = CompletableDeferred<Unit>()
+        val runtime = RhinoSourceScriptRuntime(
+            sourceConnectRequestWithHeaders = { _, _, _, _ ->
+                started.complete(Unit)
+                try {
+                    awaitCancellation()
+                } finally {
+                    cancelled.complete(Unit)
+                }
+            },
+        )
+        val source = BookSource(
+            id = "https://connect-cancel.example/",
+            name = "Connect cancellation",
+            baseUrl = "https://connect-cancel.example/",
+        )
+        val evaluation = async { runtime.evaluate(source, "java.connect('/slow').body()") }
+
+        withTimeout(5_000) { started.await() }
+        evaluation.cancel()
+        withTimeout(2_000) { evaluation.join() }
+
+        assertTrue(evaluation.isCancelled)
+        withTimeout(2_000) { cancelled.await() }
+        runtime.clearSourceState(source.id)
+    }
+
+    @Test
     fun connectDistinguishesNullHeaderMapFromEmptyAndNonEmptyOverrides() = runBlocking {
         val calls = mutableListOf<String>()
         val runtime = RhinoSourceScriptRuntime(
