@@ -42,7 +42,7 @@ class InMemorySourceScriptLocalFileStore(
 
     @Synchronized
     override fun openInputStream(path: String): InputStream? =
-        readFile(path)?.let(::ByteArrayInputStream)
+        readFile(path)?.let { ByteArrayInputStream(it) }
 
     @Synchronized
     override fun writeFile(path: String, writer: (OutputStream) -> Unit) {
