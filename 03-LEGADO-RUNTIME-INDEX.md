@@ -1,5 +1,10 @@
 # 第三类 Legado Runtime 总索引
 
+## 1154 — Evaluate BaseSource headers before AnalyzeUrl URL scripts
+
+- Moved per-request `evaluateSourceHeaders()` before URL `@js`/`{{...}}` expansion and URL-option `js`, matching pinned AnalyzeUrl initialization order.
+- Added an event-order regression. Commits `8ec9a96f` and `cbac4214`; not compiled or run, no CI evidence. Direct `java.get/head/post` versus `connect(url)` request-origin split remains open.
+
 ## 1153 — Correct BaseSource dynamic-header default bindings
 
 - Corrected the 1147 assumption: ordinary BaseSource.getHeaderMap() uses evalJS(js), not login UI configureScriptBindings(); the default header script receives baseUrl only, with result/book/chapter undefined.
