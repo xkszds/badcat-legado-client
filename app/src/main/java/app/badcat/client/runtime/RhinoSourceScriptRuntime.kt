@@ -341,9 +341,12 @@ class RhinoSourceScriptRuntime(
                                 val childScope = ScriptBindings().apply {
                                     chainTo(nestedSharedScope, sourceSharedGlobal)
                                 }
-                                linkedSetOf("speakText", "speakSpeed", "book", "infoMap").forEach { name ->
+                                linkedSetOf("speakText", "speakSpeed").forEach { name ->
                                     if (scope.has(name, scope)) childScope[name] = scope.get(name, scope)
                                 }
+                                // java.connect creates a fresh AnalyzeUrl without ruleData.
+                                childScope["book"] = null
+                                childScope["infoMap"] = emptyMap<String, Any?>()
                                 childScope["java"] = connectJavaBridge
                                 childScope["source"] = connectSourceBridge
                                 childScope["sourceApi"] = connectSourceBridge
