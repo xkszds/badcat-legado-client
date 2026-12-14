@@ -24,7 +24,7 @@
 ## 1154 — Evaluate BaseSource headers before AnalyzeUrl URL scripts
 
 - Moved per-request `evaluateSourceHeaders()` before URL `@js`/`{{...}}` expansion and URL-option `js`, matching pinned AnalyzeUrl initialization order.
-- Added an event-order regression covering source-header → URL template → URL-option JS. Commits `8ec9a96f`, `cbac4214`, strengthened by `[skip ci]` commit `858cdedc`; not compiled or run, no CI evidence. Direct `java.get/head/post` versus `connect(url)` request-origin split remains open.
+- Added an event-order regression covering source-header → URL template → URL-option JS. Commits `8ec9a96f`, `cbac4214`, strengthened by `[skip ci]` commit `858cdedc`; not compiled or run, no CI evidence. Request-origin split was completed in 1155 and connect dynamic-header handoff in 1157.
 
 ## 1153 — Partially correct BaseSource dynamic-header default bindings
 
