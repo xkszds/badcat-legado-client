@@ -12,7 +12,7 @@ private val WINDOWS_DRIVE_ARCHIVE_PATH = Regex("^[A-Za-z]:.*")
 /** Match the pinned ArchivePathUtils absolute-path and canonical-child checks. */
 internal fun resolveArchiveEntryPath(baseDir: File, entryName: String): File {
     if (entryName.startsWith('/') ||
-        entryName.startsWith('\\\\') ||
+        entryName.startsWith(92.toChar()) ||
         WINDOWS_DRIVE_ARCHIVE_PATH.matches(entryName) ||
         File(entryName).isAbsolute
     ) {
