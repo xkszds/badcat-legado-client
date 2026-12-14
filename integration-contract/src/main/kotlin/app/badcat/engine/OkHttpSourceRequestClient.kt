@@ -84,6 +84,7 @@ class OkHttpSourceRequestClient(
                         body = bytes.toLowerHex(),
                         bodyBytes = bytes,
                         statusMessage = "OK",
+                        analyzeUrlType = request.type,
                     ),
                 )
             }
@@ -424,6 +425,7 @@ class OkHttpSourceRequestClient(
                 body = bodyText,
                 bodyBytes = bytes,
                 statusMessage = "OK",
+                analyzeUrlType = request.type,
             )
         }
         val headerMap = response.headers.names().associateWith { name ->
@@ -440,6 +442,7 @@ class OkHttpSourceRequestClient(
             requestMethod = response.request.method,
             requestHeaders = response.request.headers.toMultimap(),
             protocol = response.protocol.toString(),
+            analyzeUrlType = request.type,
         )
     }
 
