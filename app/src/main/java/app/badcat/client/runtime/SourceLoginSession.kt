@@ -8,6 +8,7 @@ import app.badcat.engine.EngineResult
 import app.badcat.engine.SourceHttpRequest
 import app.badcat.engine.SourceHttpResponse
 import app.badcat.engine.SourceRequestClient
+import app.badcat.engine.LegadoConcurrentRateLimiter
 import app.badcat.engine.LegadoLoginUiV2
 import java.util.Base64
 import javax.crypto.Cipher
@@ -156,9 +157,14 @@ class RhinoSourceLoginExtensions(
     private val loginUi: String? = null,
     private val loginInfoMapInitializer: (() -> MutableMap<String, String?>)? = null,
     private val loginRunner: (() -> Unit)? = null,
+    private val concurrentRateUpdater: (sourceKey: String, concurrentRate: String) -> Unit =
+        { key, rate -> LegadoConcurrentRateLimiter.updateConcurrentRate(key, rate) },
 ) {
     /** Legado source key is the imported book-source URL, represented by this client's source id. */
     fun getKey(): String = sourceKey
+
+    /** Updates the shared per-source AnalyzeUrl admission policy without mutating the source model. */
+    fun putConcurrent(concurrentRate: String) = concurrentRateUpdater(sourceKey, concurrentRate)
 
     /** Per-source variable shared by all rules of this source; null clears it. */
     fun getVariable(): String = sourceKeyValueStore.get(sourceId, "sourceVariable_${sourceKey}").orEmpty()
