@@ -238,7 +238,7 @@ class RhinoSourceLoginExtensions(
     }
 
     /** Legado source key is the imported book-source URL, represented by this client's source id. */
-    fun getKey(): String = sourceKey
+    fun getKey(): String = activeSourceModel?.baseUrl ?: sourceKey
     fun getTag(): String = name
     fun getSource(): RhinoSourceLoginExtensions = this
 
@@ -298,10 +298,8 @@ class RhinoSourceLoginExtensions(
     }
     fun get(key: String): String = sourceKeyValueStore.get(sourceId, "v_${sourceKey}_${key}").orEmpty()
 
-    fun getLoginJs(): String? {
-        activeSourceModel?.mainJs?.trim()?.takeIf { it.isNotBlank() }?.let { return it }
-        return loginUrl?.trim()?.takeIf { it.isNotBlank() }?.let { extractInlineJs(it) ?: it }
-    }
+    fun getLoginJs(): String? =
+        loginUrl?.trim()?.takeIf { it.isNotBlank() }?.let { extractInlineJs(it) ?: it }
     fun getLoginUiJs(): String? = extractInlineJs(loginUi)
     fun isLoginUiV2(): Boolean = LegadoLoginUiV2.isV2(loginUi)
     fun hasLoginForm(): Boolean {
