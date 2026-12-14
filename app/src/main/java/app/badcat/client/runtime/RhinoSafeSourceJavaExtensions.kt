@@ -23,6 +23,8 @@ import java.util.concurrent.Executors
 import java.util.concurrent.ExecutionException
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.coroutines.cancellation.CancellationException
+import kotlin.coroutines.CoroutineContext
+import kotlin.coroutines.EmptyCoroutineContext
 import java.net.URL
 import javax.crypto.Cipher
 import javax.crypto.spec.IvParameterSpec
@@ -128,11 +130,20 @@ class RhinoSafeSourceJavaExtensions(
     private val sourceKey: String = sourceId,
     private val concurrentRateUpdater: (sourceKey: String, concurrentRate: String) -> Unit =
         { key, rate -> LegadoConcurrentRateLimiter.updateConcurrentRate(key, rate) },
+    private val sourceContextProvider: () -> RhinoSourceLoginExtensions? = { null },
 ) {
     private val archiveSupport by lazy { SourceScriptArchiveSupport(localFileStore) }
 
-    /** BaseSource-compatible source key alias. */
+    /** BaseSource-compatible source context aliases from the active source bridge. */
     fun getKey(): String = sourceKey
+    fun getSource(): RhinoSourceLoginExtensions? = sourceContextProvider()
+    fun getTag(): String? = sourceContextProvider()?.getTag()
+    fun getSourceNavigationContext(): CoroutineContext =
+        sourceContextProvider()?.getSourceNavigationContext() ?: EmptyCoroutineContext
+    fun getBatchContext(): Any? = sourceContextProvider()?.getBatchContext()
+
+    /** Expose the same app-private FileDoc path resolution used by Legado's file helpers. */
+    fun getFile(path: String): File = localFileStore.resolveFile(path)
 
     /** Pinned Legado chapter-number normalization. */
     fun toNumChapter(value: String?): String? {
