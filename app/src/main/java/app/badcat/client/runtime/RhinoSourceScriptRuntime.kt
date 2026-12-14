@@ -843,6 +843,7 @@ class RhinoSourceScriptRuntime(
                         webViewUserAgent = webViewUserAgent,
                         sourceKey = source.id,
                         concurrentRateUpdater = sourceConcurrentRateUpdater,
+                        sourceContextProvider = { sourceExtensions[source.id] },
                     )
                     connectJavaBridge = javaBridge
                     javaExtensions[source.id] = javaBridge
@@ -895,6 +896,7 @@ class RhinoSourceScriptRuntime(
                             },
                         )
                     }
+                    sourceBridge.updateSourceNavigationContext(activeSourceNavigationContext)
                     connectSourceBridge = sourceBridge
                     scope["source"] = sourceBridge
                     scope["sourceApi"] = sourceBridge
