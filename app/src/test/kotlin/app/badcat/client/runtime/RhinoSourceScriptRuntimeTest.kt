@@ -1597,6 +1597,10 @@ text + re.test('aa}}')"""
                 seen += "$method|$url|${body.orEmpty()}|${headers["X-Token"].orEmpty()}"
                 app.badcat.engine.SourceHttpResponse(200, url, body = if (method == "HEAD") "" else "${method} response")
             },
+            sourceConnectRequest = { _, _, url ->
+                seen += "CONNECT|$url||"
+                app.badcat.engine.SourceHttpResponse(200, url, body = "GET response")
+            },
         )
         val source = BookSource(
             id = "https://http-methods.example/",
@@ -1614,7 +1618,7 @@ text + re.test('aa}}')"""
             listOf(
                 "HEAD|/head||h",
                 "POST|/submit|payload|p",
-                "GET|/connect||",
+                "CONNECT|/connect||",
             ),
             seen,
         )
@@ -1626,6 +1630,10 @@ text + re.test('aa}}')"""
         val runtime = RhinoSourceScriptRuntime(
             sourceHttpRequest = { _, _, method, url, _, headers ->
                 calls += "source|$method|$url|$headers"
+                app.badcat.engine.SourceHttpResponse(200, url, body = "source")
+            },
+            sourceConnectRequest = { _, _, url ->
+                calls += "source|GET|$url|{}"
                 app.badcat.engine.SourceHttpResponse(200, url, body = "source")
             },
             sourceHttpRequestWithHeaderOverride = { _, _, url, headers ->
