@@ -55,6 +55,9 @@ class RhinoSafeSourceJavaExtensions(
         if (method.equals("GET", true) && body == null) httpGet(url, headers)
         else throw UnsupportedOperationException("java.$method HTTP transport is unavailable")
     },
+    private val httpRequestWithTimeout: (String, String, String?, Map<String, String>, Long) -> SourceHttpResponse = { method, url, body, headers, _ ->
+        httpRequest(method, url, body, headers)
+    },
     private val httpRequestWithHeaderOverride: (String, Map<String, String>) -> SourceHttpResponse = { _, _ ->
         throw UnsupportedOperationException("java.connect headerMapF override is not connected to the source HTTP transport")
     },
@@ -424,6 +427,33 @@ class RhinoSafeSourceJavaExtensions(
             if (override == null) httpConnectRequest(url)
             else httpRequestWithHeaderOverride(url, override),
         )
+    }
+
+    /** Upstream test-only GET path: sequential requests, explicit call timeout, no source rate-limit wrapper. */
+    fun ajaxTestAll(urls: Any?, timeoutMillis: Long): Array<RhinoSourceHttpResponse> {
+        require(timeoutMillis >= 0) { "ajaxTestAll timeout must not be negative" }
+        val values = when (urls) {
+            is Scriptable -> {
+                val length = (ScriptableObject.getProperty(urls, "length") as? Number)?.toInt()
+                    ?: throw IllegalArgumentException("java.ajaxTestAll expects an array of URLs")
+                require(length in 0..MAX_AJAX_ALL_URLS) { "java.ajaxTestAll accepts at most $MAX_AJAX_ALL_URLS URLs" }
+                (0 until length).map { index -> ScriptableObject.getProperty(urls, index) }
+            }
+            is Iterable<*> -> urls.toList()
+            is Array<*> -> urls.toList()
+            is String -> {
+                val json = com.google.gson.JsonParser.parseString(urls)
+                require(json.isJsonArray) { "java.ajaxTestAll string input must be a JSON array" }
+                json.asJsonArray.map { it.asString }
+            }
+            else -> throw IllegalArgumentException("java.ajaxTestAll expects an array of URLs")
+        }
+        require(values.size <= MAX_AJAX_ALL_URLS) { "java.ajaxTestAll accepts at most $MAX_AJAX_ALL_URLS URLs" }
+        return values.map { value ->
+            val url = value?.toString()?.trim().orEmpty()
+            require(url.isNotEmpty()) { "java.ajaxTestAll URL must not be blank" }
+            RhinoSourceHttpResponse(httpRequestWithTimeout("GET", url, null, emptyMap(), timeoutMillis))
+        }.toTypedArray()
     }
 
     /** Bounded Legado batch GET helper with capped parallelism and input-order results. */

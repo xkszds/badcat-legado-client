@@ -144,6 +144,17 @@ class RhinoSourceScriptRuntime(
         if (method.equals("GET", true) && body == null) sourceGet(source, baseUrl, url, headers)
         else throw UnsupportedOperationException("java.$method is not connected to the source HTTP transport")
     },
+    private val sourceHttpRequestWithTimeout: suspend (
+        source: BookSource,
+        baseUrl: String,
+        method: String,
+        url: String,
+        body: String?,
+        headers: Map<String, String>,
+        timeoutMillis: Long,
+    ) -> SourceHttpResponse = { source, baseUrl, method, url, body, headers, _ ->
+        sourceHttpRequest(source, baseUrl, method, url, body, headers)
+    },
     private val sourceHttpRequestWithHeaderOverride: suspend (source: BookSource, baseUrl: String, url: String, headers: Map<String, String>) -> SourceHttpResponse = { _, _, _, _ ->
         throw UnsupportedOperationException("java.connect headerMapF override is not connected to the source HTTP transport")
     },
@@ -705,6 +716,19 @@ class RhinoSourceScriptRuntime(
                         httpRequest = { method, url, body, headers ->
                             httpBridge.execute {
                                 sourceHttpRequest(source, currentRuleBaseUrl, method, url, body, headers)
+                            }
+                        },
+                        httpRequestWithTimeout = { method, url, body, headers, timeoutMillis ->
+                            httpBridge.execute {
+                                sourceHttpRequestWithTimeout(
+                                    source,
+                                    currentRuleBaseUrl,
+                                    method,
+                                    url,
+                                    body,
+                                    headers,
+                                    timeoutMillis,
+                                )
                             }
                         },
                         httpRequestWithHeaderOverride = { url, headers ->

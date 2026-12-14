@@ -1,5 +1,10 @@
 # 项目完成情况与剩余工作清单
 
+## 1168 — Restore ajaxTestAll explicit timeout path (2026-12-15)
+
+Added java.ajaxTestAll(urls, timeoutMillis) with sequential input-order GETs, per-request SourceHttpRequest timeout override and no source rate-limit wrapper. Added runtime bridge, ABI entry and regression. Not compiled or executed; full StrResponse callTime/error metadata parity remains open.
+
+
 ## 1167 — Restore file cache, byte reads and ZIP content helpers (2026-12-15)
 
 downloadFile now stores response bytes beside text; readFile and charset-aware readTxtFile were added. cacheFile(url[, saveTime]) uses a global URL-MD5 namespace and TTL. ZIP entry bytes/text helpers now support URL or hex input with charset detection/override. Added runtime/ABI regression; not compiled or executed. 8 MiB input cap and full archive/RAR/7z extraction remain open.

@@ -3085,6 +3085,44 @@ class BadcatSourceHttpGatewayFactoryAjaxTest {
         runtime.clearSourceState(source.id)
     }
 
+    
+    @Test
+    fun ajaxTestAllUsesExplicitTimeoutAndPreservesInputOrder() = runBlocking {
+        val source = BookSource(
+            id = "https://ajax-test-all.example/",
+            name = "ajaxTestAll",
+            baseUrl = "https://ajax-test-all.example/",
+        )
+        val seenTimeouts = mutableListOf<Long>()
+        val runtime = RhinoSourceScriptRuntime(
+            sourceHttpRequestWithTimeout = { _, _, _, url, _, _, timeout ->
+                seenTimeouts += timeout
+                SourceHttpResponse(
+                    statusCode = 200,
+                    finalUrl = url,
+                    body = "response:$url",
+                )
+            },
+        )
+        val result = runtime.evaluate(
+            source,
+            """
+                var responses = java.ajaxTestAll(
+                    ['https://one.example/', 'https://two.example/'],
+                    4321
+                );
+                [responses.length, responses[0].body, responses[1].body].join('|')
+            """.trimIndent(),
+        )
+        assertTrue("ajaxTestAll runtime failed: $result", result is EngineResult.Success)
+        assertEquals(
+            "2|response:https://one.example/|response:https://two.example/",
+            (result as EngineResult.Success).value,
+        )
+        assertEquals(listOf(4321L, 4321L), seenTimeouts)
+        runtime.clearSourceState(source.id)
+    }
+
 }
 
 class RhinoSourceLoginLifecycleTest {

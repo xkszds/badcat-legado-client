@@ -1,5 +1,12 @@
 # 第三类 Legado Runtime 总索引
 
+## 1168 — Restore ajaxTestAll explicit timeout path
+
+- Added java.ajaxTestAll(urls, timeoutMillis) with sequential input-order GETs and per-request timeout override. The Android factory creates SourceHttpRequest with the supplied timeout and executes through the durable client; the test path bypasses the source request-rate limiter, matching upstream isTest/skipRateLimit behavior.
+- Added a synchronous Rhino bridge callback and ABI/runtime regression for timeout propagation and response order.
+- Tests authored only; no Gradle/test/CI run. Full StrResponse callTime/error metadata parity remains open.
+
+
 ## 1167 — Restore file cache, byte reads and ZIP content helpers
 
 - downloadFile now retains raw response bytes beside decoded text; readFile reads those bytes, readTxtFile accepts an explicit charset, and deleteFile removes both representations.

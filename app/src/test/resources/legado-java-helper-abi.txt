@@ -243,3 +243,4 @@ app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#cacheFile(java.lang.Stri
 app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#getZipByteArrayContent(java.lang.String,java.lang.String):byte[]
 app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#getZipStringContent(java.lang.String,java.lang.String):java.lang.String
 app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#getZipStringContent(java.lang.String,java.lang.String,java.lang.String):java.lang.String
+app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#ajaxTestAll(java.lang.Object,long):app.badcat.client.runtime.RhinoSourceHttpResponse[]
