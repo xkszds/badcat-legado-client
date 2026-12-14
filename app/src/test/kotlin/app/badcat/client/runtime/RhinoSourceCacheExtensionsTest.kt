@@ -6,6 +6,12 @@ import org.junit.Test
 
 class RhinoSourceCacheExtensionsTest {
     @Test
+    fun aCacheFileNamesUsePinnedStringHashCodeIdentity() {
+        assertEquals("2112", aCacheFileName("Aa"))
+        assertEquals(aCacheFileName("Aa"), aCacheFileName("BB"))
+    }
+
+    @Test
     fun cacheManagerStringAndFileEntriesAreSharedAcrossSources() {
         val keyStore = InMemorySourceScriptKeyValueStore
         val fileStore = InMemorySourceScriptFileCacheStore
