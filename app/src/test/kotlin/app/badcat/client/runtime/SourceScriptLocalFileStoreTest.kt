@@ -75,14 +75,43 @@ class SourceScriptLocalFileStoreTest {
 
 
     @Test
-    fun archiveEntryPathRejectsTraversalAndKeepsAbsoluteStyleChildRelative() {
+    fun archiveEntryPathRejectsTraversalAndAllAbsolutePathForms() {
         val store = InMemorySourceScriptLocalFileStore()
         assertThrows(SecurityException::class.java) {
             store.resolveChildPath("ArchiveTemp/book", "../../outside.txt")
         }
+        listOf(
+            "/outside.txt",
+            "\\\\outside\\\\payload.txt",
+            "C:\\\\outside\\\\payload.txt",
+        ).forEach { entryName ->
+            assertThrows(SecurityException::class.java) {
+                store.resolveChildPath("ArchiveTemp/book", entryName)
+            }
+        }
         assertEquals(
             "/ArchiveTemp/book/outside.txt",
-            store.resolveChildPath("ArchiveTemp/book", "/outside.txt"),
+            store.resolveChildPath("ArchiveTemp/book", "outside.txt"),
         )
+    }
+
+    @Test
+    fun archiveEntryPathRejectsSymlinkThatEscapesExtractionRoot() {
+        val root = java.nio.file.Files.createTempDirectory("badcat-archive-symlink").toFile()
+        try {
+            val destination = java.io.File(root, "extract").apply { mkdirs() }
+            val outside = java.io.File(root, "outside").apply { mkdirs() }
+            val link = java.io.File(destination, "linked")
+            try {
+                java.nio.file.Files.createSymbolicLink(link.toPath(), outside.toPath())
+            } catch (error: Exception) {
+                org.junit.Assume.assumeNoException("Symbolic links are unavailable", error)
+            }
+            assertThrows(SecurityException::class.java) {
+                resolveArchiveEntryPath(destination, "linked/payload.txt")
+            }
+        } finally {
+            root.deleteRecursively()
+        }
     }
 }
