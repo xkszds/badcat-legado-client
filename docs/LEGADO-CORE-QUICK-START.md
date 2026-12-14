@@ -241,4 +241,4 @@
 
 继续第三阶段归档与缓存语义：补齐 unzipFile/un7zFile/unrarFile/unArchiveFile、ZIP/RAR/7z entry bytes/text overloads、ArchiveTemp/<MD5(filename)> 目录和临时目录清理；先核实 libarchive 1.1.6 的 Android native packaging/minSdk 28，再决定集成方式。补齐 downloadFile 的 AnalyzeUrl 显式 type 后缀选择（当前仅按 URL 后缀回退 txt），并审查 SourceScriptFileCacheStore 的 50 MiB 单项/全局淘汰是否偏离上游。不得把 source-scoped 字符串缓存改造成文件系统，也不得将共享 externalCache 文件清理绑定到 clearSourceState。
 
-1170 的源码、Runtime/ABI 回归均仅已提交，尚未编译或运行；第三阶段未完成。完成全部差异并最终静态复核后，才使用用户已授权的那一次第一层验证。现有 Stage 1 workflow 还会执行 Room KSP/schema export 与 Android Room instrumentation；不得擅自修改 workflow、提前触发 CI、构建 APK 或进入第二层八大类验收。PoC-3 nested java.ajax 继续保持独立门槛与授权。
+路径解析按固定上游以 externalCacheDir.parentFile 为边界，绝对样式路径仍映射到 externalCache；因此可访问同一 app-private cache parent 下的兄弟目录，不是仅限 externalCacheDir 的沙箱。该上游兼容性取舍已记录。1170 的源码、Runtime/ABI 回归均仅已提交，尚未编译或运行；第三阶段未完成。完成全部差异并最终静态复核后，才使用用户已授权的那一次第一层验证。现有 Stage 1 workflow 还会执行 Room KSP/schema export 与 Android Room instrumentation；不得擅自修改 workflow、提前触发 CI、构建 APK 或进入第二层八大类验收。PoC-3 nested java.ajax 继续保持独立门槛与授权。
