@@ -311,17 +311,21 @@ class RhinoSafeSourceJavaExtensions(
 
     fun getTxtInFolder(path: String): String {
         if (path.isEmpty()) return ""
-        val files = localFileStore.listFiles(path) ?: return ""
-        if (files.isEmpty()) {
-            throw StringIndexOutOfBoundsException("index -1, length 0")
+        val files = localFileStore.listFiles(path)
+        if (files != null) {
+            if (files.isEmpty()) {
+                throw StringIndexOutOfBoundsException("index -1, length 0")
+            }
+            val content = files.map { filePath ->
+                val bytes = localFileStore.readFile(filePath)
+                    ?: throw java.io.FileNotFoundException(filePath)
+                String(bytes, Charset.forName(detectFileCharset(bytes)))
+            }.joinToString("\n")
+            localFileStore.deleteFile(path)
+            return content
         }
-        val content = files.map { filePath ->
-            val bytes = localFileStore.readFile(filePath)
-                ?: throw java.io.FileNotFoundException(filePath)
-            String(bytes, Charset.forName(detectFileCharset(bytes)))
-        }.joinToString("\n")
         localFileStore.deleteFile(path)
-        return content
+        return ""
     }
 
     fun getZipByteArrayContent(url: String, path: String): ByteArray? {
