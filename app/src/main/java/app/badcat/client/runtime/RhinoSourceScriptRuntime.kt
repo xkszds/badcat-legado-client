@@ -342,7 +342,7 @@ class RhinoSourceScriptRuntime(
                                     "AnalyzeUrl JavaScript exceeds the size limit"
                                 }
                                 val childScope = ScriptBindings().apply {
-                                    chainTo(nestedSharedScope, sourceSharedGlobal)
+                                    chainTo(sharedScope, sourceSharedGlobal)
                                 }
                                 linkedSetOf("speakText", "speakSpeed").forEach { name ->
                                     if (scope.has(name, scope)) childScope[name] = scope.get(name, scope)
@@ -413,7 +413,7 @@ class RhinoSourceScriptRuntime(
 
                         fun createBaseSourceLoginScope(includeLoginDefaults: Boolean): ScriptBindings =
                             ScriptBindings().apply {
-                                chainTo(nestedSharedScope, sourceSharedGlobal)
+                                chainTo(sharedScope, sourceSharedGlobal)
                                 this["java"] = connectJavaBridge
                                 this["source"] = connectSourceBridge
                                 this["sourceApi"] = connectSourceBridge
@@ -642,7 +642,7 @@ class RhinoSourceScriptRuntime(
                                         // binding scope chained only to this source's jsLib/crypto
                                         // shared scope. Never expose the caller's lexical VarScope.
                                         val childScope = ScriptBindings().apply {
-                                            chainTo(nestedSharedScope, sourceSharedGlobal)
+                                            chainTo(sharedScope, sourceSharedGlobal)
                                         }
                                         val inheritedBindings = linkedSetOf(
                                             "java", "cookie", "source", "sourceApi", "cache", "page", "key",
@@ -807,7 +807,7 @@ class RhinoSourceScriptRuntime(
                     connectJavaBridge = javaBridge
                     javaExtensions[source.id] = javaBridge
                     // Shared-scope helpers resolve free `java` names against this parent scope.
-                    nestedSharedScope["java"] = javaBridge
+                    sharedScope["java"] = javaBridge
                     scope["java"] = javaBridge
                     connectCookieBridge = RhinoSourceCookieExtensions(
                         cookieReader = { url -> sourceCookieReader(source.id, url) },
