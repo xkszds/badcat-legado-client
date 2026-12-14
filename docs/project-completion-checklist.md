@@ -1,5 +1,9 @@
 # 项目完成情况与剩余工作清单
 
+## 1195 — Match ACache direct File I/O and failure semantics (2026-12-15)
+
+Replaced AtomicFile wrappers with pinned ACache direct File read/write/delete behavior. String writes swallow storage exceptions, binary writes propagate, string reads suppress IOException, binary reads suppress Exception, and remove touches the file before deletion. Shared per-directory locking from 1194 remains. Source only; no Gradle compile/test/CI/APK run.
+
 ## 1194 — Share ACache directory locks across runtime instances (2026-12-15)
 
 Compared pinned ACacheManager's process-global-per-directory singleton. FileSourceScriptCacheStore instances now share a synchronization lock keyed by canonical cache directory; the default ACache and dedicated shareJs directories receive distinct locks. Added a lock-identity regression. No Gradle compile/test/CI/APK run.
