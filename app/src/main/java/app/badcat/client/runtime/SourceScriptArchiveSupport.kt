@@ -118,7 +118,7 @@ class SourceScriptArchiveSupport(
             } catch (error: IOException) {
                 throw ArchiveException(Archive.ERRNO_FATAL, "InputStream.read", error)
             }
-            if (count < 0) null else readBuffer.apply { limit(count) }
+            if (count == -1) null else readBuffer.apply { limit(count) }
         }
         Archive.readSetSkipCallback<Any?>(archive) { _, _, request ->
             try {
