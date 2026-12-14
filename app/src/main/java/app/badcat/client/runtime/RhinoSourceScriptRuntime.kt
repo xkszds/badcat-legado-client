@@ -105,6 +105,9 @@ class RhinoSourceScriptRuntime(
     private val sourceHttpRequestWithHeaderOverride: suspend (source: BookSource, baseUrl: String, url: String, headers: Map<String, String>) -> SourceHttpResponse = { _, _, _, _ ->
         throw UnsupportedOperationException("java.connect headerMapF override is not connected to the source HTTP transport")
     },
+    private val sourceConnectRequest: suspend (source: BookSource, baseUrl: String, url: String) -> SourceHttpResponse = { _, _, _ ->
+        throw UnsupportedOperationException("java.connect AnalyzeUrl request is not connected to the source HTTP transport")
+    },
     private val webViewUserAgent: String = RhinoSafeSourceJavaExtensions.DEFAULT_WEBVIEW_USER_AGENT,
     private val sourceAjaxHostCall: ((source: BookSource, baseUrl: String, urlAndOptions: String, evaluateNested: (script: String, result: String) -> Any?, executeTransport: (request: suspend () -> SourceHttpResponse) -> SourceHttpResponse) -> String)? = null,
     private val onSourceEvaluationLockRequested: (String) -> Unit = {},
@@ -328,6 +331,11 @@ class RhinoSourceScriptRuntime(
                         httpRequestWithHeaderOverride = { url, headers ->
                             httpBridge.execute {
                                 sourceHttpRequestWithHeaderOverride(source, currentRuleBaseUrl, url, headers)
+                            }
+                        },
+                        httpConnectRequest = { url ->
+                            httpBridge.execute {
+                                sourceConnectRequest(source, currentRuleBaseUrl, url)
                             }
                         },
                         ruleStringReader = { rule ->
