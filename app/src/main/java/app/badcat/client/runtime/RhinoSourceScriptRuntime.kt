@@ -395,45 +395,41 @@ class RhinoSourceScriptRuntime(
                             url: String,
                             headerMapOverride: Map<String, String>?,
                         ): SourceHttpResponse {
-                            val sourceHeaders = if (headerMapOverride != null) {
-                                emptyMap()
-                            } else {
+                            fun evaluateBaseSourceHeaders(): Map<String, String> {
+                                if (headerMapOverride != null) return emptyMap()
                                 val dynamicHeaderScript = SourceRequestFactory.extractSourceHeaderScript(source.header)
-                                if (dynamicHeaderScript == null) {
-                                    SourceRequestFactory.parseSourceHeaders(source.header)
-                                } else {
-                                    try {
-                                        val headerScope = ScriptBindings().apply {
-                                            chainTo(nestedSharedScope, sourceSharedGlobal)
-                                            this["java"] = connectJavaBridge
-                                            this["source"] = connectSourceBridge
-                                            this["sourceApi"] = connectSourceBridge
-                                            this["baseUrl"] = source.id
-                                            this["cookie"] = connectCookieBridge
-                                            this["cache"] = connectCacheBridge
-                                        }
-                                        val headerValue = RhinoScriptEngine.evalNested(
-                                            RhinoRegexCompatibility.normalize(dynamicHeaderScript),
-                                            headerScope,
-                                        )
-                                        val headerJson = when (headerValue) {
-                                            is Scriptable -> {
-                                                val context = Context.getCurrentContext()
-                                                    ?: error("BaseSource header evaluation requires the active Rhino context")
-                                                RhinoScriptEngine.unwrapReturnValue(
-                                                    NativeJSON.stringify(context, headerScope, headerValue, null, null),
-                                                ) as? String ?: ""
-                                            }
-                                            null -> ""
-                                            else -> headerValue.toString()
-                                        }
-                                        SourceRequestFactory.parseSourceHeaders(headerJson)
-                                    } catch (error: Exception) {
-                                        findCancellationCause(error)?.let { throw it }
-                                        // Pinned BaseSource.getHeaderMap() falls back to default headers
-                                        // when dynamic JS/JSON evaluation fails.
-                                        emptyMap()
+                                    ?: return SourceRequestFactory.parseSourceHeaders(source.header)
+                                return try {
+                                    val headerScope = ScriptBindings().apply {
+                                        chainTo(nestedSharedScope, sourceSharedGlobal)
+                                        this["java"] = connectJavaBridge
+                                        this["source"] = connectSourceBridge
+                                        this["sourceApi"] = connectSourceBridge
+                                        this["baseUrl"] = source.id
+                                        this["cookie"] = connectCookieBridge
+                                        this["cache"] = connectCacheBridge
                                     }
+                                    val headerValue = RhinoScriptEngine.evalNested(
+                                        RhinoRegexCompatibility.normalize(dynamicHeaderScript),
+                                        headerScope,
+                                    )
+                                    val headerJson = when (headerValue) {
+                                        is Scriptable -> {
+                                            val context = Context.getCurrentContext()
+                                                ?: error("BaseSource header evaluation requires the active Rhino context")
+                                            RhinoScriptEngine.unwrapReturnValue(
+                                                NativeJSON.stringify(context, headerScope, headerValue, null, null),
+                                            ) as? String ?: ""
+                                        }
+                                        null -> ""
+                                        else -> headerValue.toString()
+                                    }
+                                    SourceRequestFactory.parseSourceHeaders(headerJson)
+                                } catch (error: Exception) {
+                                    findCancellationCause(error)?.let { throw it }
+                                    // Pinned BaseSource.getHeaderMap() falls back to default headers
+                                    // when dynamic JS/JSON evaluation fails.
+                                    emptyMap()
                                 }
                             }
                             val evaluator = object : LegadoEmbeddedScriptEvaluator {
@@ -447,7 +443,7 @@ class RhinoSourceScriptRuntime(
                                 override suspend fun evaluateSourceHeaders(
                                     source: BookSource,
                                 ): EngineResult<Map<String, String>> =
-                                    EngineResult.Success(sourceHeaders)
+                                    EngineResult.Success(evaluateBaseSourceHeaders())
 
                                 override suspend fun evaluateWithResult(
                                     script: String,
