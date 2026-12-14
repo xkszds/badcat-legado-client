@@ -1781,6 +1781,11 @@ text + re.test('aa}}')"""
                     headers = mapOf("X-Fixture" to listOf("one", "two")),
                     body = "partial",
                     statusMessage = "Partial Content",
+                    requestMethod = "POST",
+                    requestHeaders = mapOf("X-Request" to listOf("request-value")),
+                    protocol = "h2",
+                    errorBody = "error-text",
+                    errorBodyContentType = "text/plain",
                 )
             },
         )
@@ -1791,12 +1796,16 @@ text + re.test('aa}}')"""
         )
         val result = runtime.evaluate(
             source,
-            "var r = java.get('/start'); r.message() + '|' + r.headers().get('X-Fixture')[0] + '|' + r.headers('X-Fixture') + '|' + r.raw().request().url() + '|' + r.raw().code()",
+            "var r = java.get('/start'); r.message() + '|' + r.headers().get('X-Fixture')[0] + '|' + r.headers('X-Fixture') + '|' + " +
+                "r.raw().request().url() + '|' + r.raw().code() + '|' + r.raw().isSuccessful() + '|' + " +
+                "r.raw().protocol() + '|' + r.raw().request().method() + '|' + " +
+                "r.raw().request().header('X-Request') + '|' + r.errorBody().string() + '|' + " +
+                "r.errorBody().contentLength() + '|' + r.errorBody().contentType()",
             mapOf("baseUrl" to source.baseUrl),
         )
         assertTrue("Legado response metadata failed: $result", result is EngineResult.Success)
         assertEquals(
-            "Partial Content|one|one|https://response.example/final|206",
+            "Partial Content|one|one|https://response.example/final|206|true|h2|POST|request-value|error-text|10|text/plain",
             (result as EngineResult.Success).value,
         )
         runtime.clearSourceState(source.id)
