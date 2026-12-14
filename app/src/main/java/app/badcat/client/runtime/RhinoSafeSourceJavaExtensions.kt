@@ -313,9 +313,6 @@ class RhinoSafeSourceJavaExtensions(
             "cacheFile returned HTTP ${response.statusCode} ${response.statusMessage}".trim()
         }
         val bytes = response.bodyBytes ?: response.body.toByteArray(Charsets.UTF_8)
-        require(bytes.size <= MAX_DOWNLOAD_BYTES) {
-            "cacheFile response exceeds the 8 MiB cache limit"
-        }
         val charsetName = CharsetDetector().setText(bytes).detect()?.name ?: "UTF-8"
         val text = String(bytes, Charset.forName(charsetName))
         val expiresAt = if (saveTime == 0) 0L else now + saveTime * 1000L
