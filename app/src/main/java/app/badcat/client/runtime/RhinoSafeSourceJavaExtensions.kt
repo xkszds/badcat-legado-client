@@ -684,6 +684,12 @@ class RhinoSafeSourceJavaExtensions(
     fun connect(url: String): RhinoSourceHttpResponse =
         RhinoSourceHttpResponse(httpConnectRequest(url))
 
+    fun connect(url: String, header: String?): RhinoSourceHttpResponse =
+        connect(url, header, null)
+
+    fun connect(url: String, header: String?, callTimeout: Long?): RhinoSourceHttpResponse =
+        hostCapabilities.connect(url, header, callTimeout)
+
     fun connect(url: String, headers: Any?): RhinoSourceHttpResponse {
         val override = headers?.let { runCatching { parseRequestHeaders(it) }.getOrNull() }
         return RhinoSourceHttpResponse(
@@ -691,6 +697,16 @@ class RhinoSafeSourceJavaExtensions(
             else httpRequestWithHeaderOverride(url, override),
         )
     }
+
+    fun ajaxTestAll(urls: Array<String>, timeout: Int): Array<RhinoSourceHttpResponse> =
+        ajaxTestAll(urls, timeout, false)
+
+    fun ajaxTestAll(
+        urls: Array<String>,
+        timeout: Int,
+        skipRateLimit: Boolean,
+    ): Array<RhinoSourceHttpResponse> =
+        hostCapabilities.ajaxTestAll(urls, timeout, skipRateLimit)
 
     /** Upstream test-only GET path: sequential requests, explicit call timeout, no source rate-limit wrapper. */
     fun ajaxTestAll(urls: Any?, timeoutMillis: Long): Array<RhinoSourceHttpResponse> {
@@ -718,6 +734,14 @@ class RhinoSafeSourceJavaExtensions(
             RhinoSourceHttpResponse(httpRequestWithTimeout("GET", url, null, emptyMap(), timeoutMillis))
         }.toTypedArray()
     }
+
+    fun ajaxAll(urls: Array<String>): Array<RhinoSourceHttpResponse> =
+        ajaxAll(urls, false)
+
+    fun ajaxAll(
+        urls: Array<String>,
+        skipRateLimit: Boolean,
+    ): Array<RhinoSourceHttpResponse> = hostCapabilities.ajaxAll(urls, skipRateLimit)
 
     /** Bounded Legado batch GET helper with capped parallelism and input-order results. */
     fun ajaxAll(urls: Any?): Array<RhinoSourceHttpResponse> {
