@@ -190,6 +190,7 @@ class RhinoSourceScriptRuntime(
     private val onSourceEvaluationLockRequested: (String) -> Unit = {},
     private val sourceLocalFileStore: SourceScriptLocalFileStore = InMemorySourceScriptLocalFileStore(),
     private val remoteJsLibFileCacheStore: SourceScriptFileCacheStore = sourceFileCacheStore,
+    private val isMainThreadProvider: () -> Boolean = { Thread.currentThread().name == "main" },
 ) : SourceScriptRuntime {
     private val javaExtensions = ConcurrentHashMap<String, RhinoSafeSourceJavaExtensions>()
     private val sourceExtensions = ConcurrentHashMap<String, RhinoSourceLoginExtensions>()
@@ -882,9 +883,7 @@ class RhinoSourceScriptRuntime(
                                 invalidateSourceScriptScopes(source.id)
                             },
                             sourceNavigationContext = activeSourceNavigationContext,
-                            isMainThreadProvider = {
-                                android.os.Looper.myLooper() == android.os.Looper.getMainLooper()
-                            },
+                            isMainThreadProvider = isMainThreadProvider,
                             sourceTag = source.name,
                             headerMapProvider = { hasLoginHeader -> evaluateBaseSourceHeaderMap(hasLoginHeader) },
                             sourceScriptEvaluator = { script -> evaluateBaseSourceScript(script).first },
