@@ -8,6 +8,7 @@ app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#HMacHex(java.lang.String
 app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#aesBase64DecodeToString(java.lang.String,java.lang.String,java.lang.String,java.lang.String):java.lang.String
 app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#aesCrypt(byte[],byte[],byte[],int):byte[]
 app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#ajax(java.lang.Object):java.lang.String
+app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#ajax(java.lang.Object,java.lang.Long):java.lang.String
 app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#ajax(java.lang.String):java.lang.String
 app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#ajaxAll(java.lang.Object):app.badcat.client.runtime.RhinoSourceHttpResponse[]
 app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#ajaxAll(java.lang.String[]):app.badcat.client.runtime.RhinoSourceHttpResponse[]
