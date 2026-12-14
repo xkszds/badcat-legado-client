@@ -279,10 +279,10 @@ class RhinoSourceLoginExtensions(
     }
 
     /** Updates the shared per-source AnalyzeUrl admission policy without mutating the source model. */
-    fun putConcurrent(concurrentRate: String) = concurrentRateUpdater(sourceKey, concurrentRate)
+    fun putConcurrent(concurrentRate: String) = concurrentRateUpdater(getKey(), concurrentRate)
 
     /** Per-source variable shared by all rules of this source; null clears it. */
-    fun getVariable(): String = sourceKeyValueStore.get(sourceId, "sourceVariable_${sourceKey}").orEmpty()
+    fun getVariable(): String = sourceKeyValueStore.get(sourceId, "sourceVariable_${getKey()}").orEmpty()
 
     fun setVariable(variable: String?) {
         val key = "sourceVariable_${sourceKey}"
@@ -293,7 +293,7 @@ class RhinoSourceLoginExtensions(
 
     /** Arbitrary source data is stored in the same namespace as BaseSource CacheManager keys. */
     fun put(key: String, value: String): String {
-        sourceKeyValueStore.put(sourceId, "v_${sourceKey}_${key}", value)
+        sourceKeyValueStore.put(sourceId, "v_${getKey()}_${key}", value)
         return value
     }
     fun get(key: String): String = sourceKeyValueStore.get(sourceId, "v_${sourceKey}_${key}").orEmpty()
@@ -331,12 +331,12 @@ class RhinoSourceLoginExtensions(
             }
         }
         val cookie = readCookie("Cookie") ?: readCookie("cookie")
-        cookie?.let { cookieReplacer(sourceId, sourceKey, it) }
+        cookie?.let { cookieReplacer(sourceId, getKey(), it) }
         store.putLoginHeader(sourceId, header)
     }
     fun removeLoginHeader() {
         store.removeLoginHeader(sourceId)
-        cookieRemover(sourceId, sourceKey)
+        cookieRemover(sourceId, getKey())
     }
     fun getLoginInfo(): String? = store.getLoginInfo(sourceId)
 
@@ -347,7 +347,7 @@ class RhinoSourceLoginExtensions(
         if (isLoginUiV2() || loginUi.isNullOrBlank()) return sortedMapOf()
         val initializer = loginInfoMapInitializer ?: return sortedMapOf()
         return LoginInfoMapInitialization.run(
-            sourceKey = sourceKey,
+            sourceKey = getKey(),
             onReentry = { sortedMapOf() },
         ) {
             store.getLoginInfo(sourceId)?.let { raw ->
