@@ -22,11 +22,11 @@
 - 唯一开发分支：`main`。
 - main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取；不在长期清单里硬编码 SHA，避免清单提交后立刻过期。
 - 固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。不得静默升级。
-- 第三类最新登记：1173；登记范围 0601–1173。以 `03-LEGADO-RUNTIME-INDEX.md` 顶部记录为准。
+- 第三类最新登记：1174；登记范围 0601–1174。以 `03-LEGADO-RUNTIME-INDEX.md` 顶部记录为准。
 - Stage 1 Run #475（Actions ID `49231317445`，HEAD `6e76a035`）已完成，14 个步骤全部成功。此结果只证明 `6e76a035`，不覆盖 1144–1159 的新增代码。现有 workflow 还执行 Room KSP/schema export 与 Android Room instrumentation，超出用户定义的第一层范围；不得把它误当作“仅第一层”入口启动。
 - 1105–1113 的历史修复与审计仍以总清单及第三类索引为准；Run #456 是旧 HEAD 的历史失败报告，不代表当前 HEAD 测试结论。
 - 早期 Run #345 暴露的 `LegadoRuleExpressionDispatcher.kt` 重复 helper/分支边界编译问题已由 7aa3201、3fd67f2 修正；Stage 1 #475 在 `6e76a035` 基线完成全部步骤，包含当前 App 单测编译与执行。
-- 第一阶段正式验收已通过；第二阶段 1142 的修订由 Stage 1 #475 在基线 `6e76a035` 全绿验证。第三阶段当前登记至 1173；第三阶段新增代码与回归源码尚未获得修复后 CI 验证。
+- 第一阶段正式验收已通过；第二阶段 1142 的修订由 Stage 1 #475 在基线 `6e76a035` 全绿验证。第三阶段当前登记至 1174；第三阶段新增代码与回归源码尚未获得修复后 CI 验证。
 - 迁移边界：当前实际执行的旧数据迁移仅覆盖 `legado-book-sources.json`（AtomicFile）；Badcat 收藏/文件夹/阅读进度/书签/阅读历史仍未迁移。原版应用的 `/data/data/com.hhm.verticalsearch/` 与 `hhmss.db` 不属于本项目迁移输入，继续只读保护，不直接访问或改写。
 
 ## 六阶段开发顺序（不可跳序）
@@ -41,6 +41,7 @@
 这六个是**开发阶段**，不是测试的“两层”。测试第一层包含自写功能/契约测试、固定版本 Rhino 依赖校验、受限 Rhino 宿主测试和第三类单元测试；第一层整体完成后，才进入第二层八大类完整验收。第二层仍受单独授权约束。
 
 ## 当前实施状态
+- **第三阶段 1174（WebCacheManager、ACache 与文件 helper 上游语义）：** `cache` 对象对齐 WebCacheManager 的 String/Int overloads、Unit/String? 返回类型和 `get(key, onlyDisk)`；普通 cache/cacheFile 共用 app-global CacheManager namespace，ACache 文件 TTL 使用上游 13 位时间戳前缀和严格过期边界。`downloadFile` 的 URL suffix fallback 对齐 UrlUtil（去除 URL-option，非法/空/超长后缀回退 `ext`）；`readTxtFile/getTxtInFolder` 对齐 EncodingDetect 文件采样；归档路径拒绝使用上游 SecurityException。新增对应回归源码，尚未编译/运行。
 - **第三阶段 1173（归档解压流式 I/O）：** `unArchiveFile()` 现从 app-private 文件存储以 InputStream 读取归档，并将每个 entry 直接流式写入目标文件，避免将整份归档和单个解压 entry 同时完整缓存在内存；RAR/7z entry byte/text API 仍按上游以响应 bytes 读取。entry 查找在首个同名文件后停止，路径解析允许当前解压目录本身（与上游一致）但拒绝逃逸。新增 file-store 流式 I/O 回归源码；尚未编译/运行。
 - **第三阶段 1172（CacheManager 全局语义与归档临时目录生命周期）：** 对齐 CacheManager/ACache 的 app-global key 行为：cache.put/get/delete 与 cacheFile 共用全局持久键值命名空间，cache.putFile/getFile 使用全局 ACache 命名空间和 50 MB LRU；source clear 不再清除这些全局条目。修正 remote jsLib 缓存读取与写入 namespace/key 不一致。确认 FileSourceScriptLocalFileStore 初始化时按 cache root 清理并重建 ArchiveTemp，并新增生命周期回归。源码/测试已提交，尚未编译/运行。
 - **第三阶段 1171（libarchive ZIP/RAR/7z）：** 接入固定版本 `me.zhanghai.android.libarchive:library:1.1.6`；新增基于 libarchive 的归档读取/解压适配器，接入 `unzipFile/un7zFile/unrarFile/unArchiveFile`、RAR/7z entry bytes/text 双重载；解压输出 `ArchiveTemp/MD5(archive filename)`，归档文件和 entry 数据采用流式 I/O；增加归档 entry 路径边界校验，防止 zip-slip；新增 AnalyzeUrl type 响应透传，downloadFile 扩展名优先使用 type、否则使用 URL suffix；更新 ABI 和回归源码。尚未编译/运行。
@@ -242,6 +243,6 @@
 
 ## 唯一下一步
 
-核实 libarchive 1.1.6 精确 AAR 的 native ABI、ABI filters 与实际打包内容；继续对照固定上游复核 ZIP/RAR/7z entry 名称编码、目录/符号链接、错误传播和加密/损坏归档行为；补齐对应 Runtime/ABI 回归并完成第三阶段最终静态差异审查。CacheManager/ACache 已恢复 app-global owner 与 50 MiB 内存/50,000,000-byte 磁盘 LRU 源码语义，仍需回归覆盖 TTL、跨来源共享和超限单项淘汰。
+核实 libarchive 1.1.6 精确 AAR 的 native ABI、ABI filters 与实际打包内容；继续对照固定上游复核 ZIP/RAR/7z entry 名称编码、目录/符号链接、错误传播和加密/损坏归档行为；补齐对应 Runtime/ABI 回归并完成第三阶段最终静态差异审查。CacheManager/ACache 的全局 owner、WebCacheManager ABI、ACache TTL 前缀和 50 MiB 内存/50,000,000-byte 磁盘 LRU 已按上游修订，仍需运行回归验证。
 
-1170–1173 的源码与回归仅已提交，尚未编译或运行。第三阶段未完成；全部差异完成并最终静态复核后，才使用用户已授权的那一次第一层验证。现有 Stage 1 workflow 仍执行 Room KSP/schema export 与 Android Room instrumentation，不得擅自修改 workflow、提前触发 CI、构建 APK 或进入第二层八大类验收。PoC-3 nested java.ajax 继续保持独立门槛。
+1170–1174 的源码与回归仅已提交，尚未编译或运行。第三阶段未完成；全部差异完成并最终静态复核后，才使用用户已授权的那一次第一层验证。现有 Stage 1 workflow 仍执行 Room KSP/schema export 与 Android Room instrumentation，不得擅自修改 workflow、提前触发 CI、构建 APK 或进入第二层八大类验收。PoC-3 nested java.ajax 继续保持独立门槛。
