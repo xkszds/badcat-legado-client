@@ -79,11 +79,15 @@ internal object LegadoElementIndex {
 
     private fun parseIndex(value: String): Int? {
         if (value.isEmpty()) return null
-        val digits = if (value.startsWith('-')) value.drop(1) else value
+        // ElementsSingle scans backwards and records whether it encountered
+        // any '-' before the index delimiter; it does not require the sign
+        // to be the first character. Parse the magnitude first, then negate,
+        // matching upstream overflow behavior for -2147483648 as well.
+        val negative = '-' in value
+        val digits = value.filter { it != '-' }
         if (digits.isEmpty() || digits.any { it !in '0'..'9' }) return null
-        // Upstream uses String.toInt(), so numeric overflow throws instead of
-        // silently treating the suffix as an ordinary CSS selector.
-        return value.toInt()
+        val magnitude = digits.toInt()
+        return if (negative) -magnitude else magnitude
     }
 
     fun <T> apply(items: List<T>, rule: ParsedRule): List<T> {

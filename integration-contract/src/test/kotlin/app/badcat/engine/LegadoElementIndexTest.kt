@@ -59,6 +59,27 @@ class LegadoElementIndexTest {
         assertFailsWith<NumberFormatException> {
             LegadoElementIndex.parse("li.item[2147483648]")
         }
+        // Upstream parses the positive magnitude before applying the sign.
+        assertFailsWith<NumberFormatException> {
+            LegadoElementIndex.parse("li.item.-2147483648")
+        }
+        assertFailsWith<NumberFormatException> {
+            LegadoElementIndex.parse("li.item[-2147483648]")
+        }
+    }
+
+    @Test
+    fun indexNegativeMarkerMatchesUpstreamReverseScanner() {
+        val expressions = listOf(
+            "li.item.1-",
+            "li.item.--1",
+            "li.item[1-]",
+            "li.item[--1]",
+        )
+        expressions.forEach { expression ->
+            val parsed = LegadoElementIndex.parse(expression)!!
+            assertEquals(listOf("e"), LegadoElementIndex.apply(items, parsed), expression)
+        }
     }
 
     @Test
