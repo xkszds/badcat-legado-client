@@ -22,11 +22,11 @@
 - 唯一开发分支：`main`。
 - main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取；不在长期清单里硬编码 SHA，避免清单提交后立刻过期。
 - 固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。不得静默升级。
-- 第三类最新登记：1215；登记范围 0601–1215。以 `03-LEGADO-RUNTIME-INDEX.md` 顶部记录为准。
+- 第三类最新登记：1216；登记范围 0601–1216。以 `03-LEGADO-RUNTIME-INDEX.md` 顶部记录为准。
 - Stage 1 Run #475（Actions ID `49231317445`，HEAD `6e76a035`）已完成，14 个步骤全部成功。此结果只证明 `6e76a035`，不覆盖 1144–1213 的后续新增代码。现有 workflow 还执行 Room KSP/schema export 与 Android Room instrumentation，超出用户定义的第一层范围；不得把它误当作“仅第一层”入口启动。
 - 1105–1113 的历史修复与审计仍以总清单及第三类索引为准；Run #456 是旧 HEAD 的历史失败报告，不代表当前 HEAD 测试结论。
 - 早期 Run #345 暴露的 `LegadoRuleExpressionDispatcher.kt` 重复 helper/分支边界编译问题已由 7aa3201、3fd67f2 修正；Stage 1 #475 在 `6e76a035` 基线完成全部步骤，包含当前 App 单测编译与执行。
-- 第一阶段正式验收已通过；第二阶段 1142 的修订由 Stage 1 #475 在基线 `6e76a035` 全绿验证。第三阶段当前登记至 1215；1207 新增截断 RAR5 native ArchiveException 传播 instrumentation 回归，尚未编译/运行；1208 对齐 BaseSource.getHeaderMap 的 HashMap JVM 返回类型，尚未运行；1209–1213 补齐对称加密、非对称加密/签名及 Hutool 摘要/HMAC helper，并修正 symmetric factory 返回 ABI 与 AES 输入分派，均只有源码与回归测试，未编译/运行；第三阶段新增代码与回归源码尚未获得修复后 CI 验证。
+- 第一阶段正式验收已通过；第二阶段 1142 的修订由 Stage 1 #475 在基线 `6e76a035` 全绿验证。第三阶段当前登记至 1216；1207 新增截断 RAR5 native ArchiveException 传播 instrumentation 回归，尚未编译/运行；1208 对齐 BaseSource.getHeaderMap 的 HashMap JVM 返回类型，尚未运行；1209–1213 补齐对称加密、非对称加密/签名及 Hutool 摘要/HMAC helper，并修正 symmetric factory 返回 ABI 与 AES 输入分派，均只有源码与回归测试，未编译/运行；第三阶段新增代码与回归源码尚未获得修复后 CI 验证。
 - 迁移边界：当前实际执行的旧数据迁移仅覆盖 `legado-book-sources.json`（AtomicFile）；Badcat 收藏/文件夹/阅读进度/书签/阅读历史仍未迁移。原版应用的 `/data/data/com.hhm.verticalsearch/` 与 `hhmss.db` 不属于本项目迁移输入，继续只读保护，不直接访问或改写。
 
 ## 六阶段开发顺序（不可跳序）
@@ -41,6 +41,7 @@
 这六个是**开发阶段**，不是测试的“两层”。测试第一层包含自写功能/契约测试、固定版本 Rhino 依赖校验、受限 Rhino 宿主测试和第三类单元测试；第一层整体完成后，才进入第二层八大类完整验收。第二层仍受单独授权约束。
 
 ## 当前实施状态
+- **第三阶段 1216（`java.get/head/post` Jsoup Response ABI）：** 固定上游返回 `org.jsoup.Connection.Response`，本地此前误返回 `StrResponse`；新增基于现有来源 HTTP 响应快照的 Jsoup Response adapter，更新六个 overload 的 JVM ABI 与回归源码，不另发网络请求。未编译/运行。
 - **第三阶段 1215（shared jsLib source bridge isolation）：** 移除将当前来源 `javaBridge` 写入按 jsLib hash 共享的 scope 的额外行为；`java/source/sourceApi` 仍绑定在当前调用 child scope。新增共享 jsLib 不捕获来源专属 bridge 的回归源码，未编译/运行。
 - **第三阶段 1214（BaseSource Java bridge identity regression）：** 修正测试错误地将 `java.getSource()` 与内部登录会话对象比较；固定上游与本地运行时均由同一 Java bridge 对象承载 `java/source/sourceApi`，现断言返回对象自身。仅修测试，未编译/运行。
 - **第三阶段 1213（AES Base64 helper 输入分派）：** 修正 aesBase64DecodeToString 无条件 Base64 预解码的问题，恢复固定上游按输入字符串判断 hex/Base64 的语义；新增 hex-only AES/ECB 回归源码。未编译/运行。
@@ -48,7 +49,7 @@
 - **第三阶段 1211（摘要与 HMAC 算法分派）：** 使用固定上游 Hutool `DigestUtil` / `HMac` 取代本地算法白名单和自定义输入/密钥限制；新增 SHA-224、HmacSHA224 的 hex/Base64 回归源码。未编译/运行。
 - **第三阶段 1210（非对称加密与签名 factory）：** 对照固定上游补入 AsymmetricCrypto / Sign wrapper、密钥设置方法和 createAsymmetricCrypto / createSign factory，使用 Hutool Crypto 5.8.22 与 Bouncy Castle 1.86；新增 RSA 加解密、SHA256withRSA 签名验签回归源码及 ABI 条目。未编译/运行。下一步继续审查第三阶段剩余差异，不启动验证。
 - **第三阶段 1209（JsEncodeUtils symmetric crypto parity）：** 恢复 pinned JsEncodeUtils 缺失的 legacy AES/DES/3DES 入口与 createSymmetricCrypto key/IV overload；后续 1212 已将 factory 返回类型和实现 adapter 对齐 Hutool SymmetricCrypto。新增 AES、DESede、AES/ECB runtime 回归与冻结 ABI 清单更新；未编译/运行。
-- **第三阶段 1208（BaseSource getHeaderMap JVM return parity）：** 对照固定上游 BaseSource own public method surface，方法名/重载均已存在；修正 `getHeaderMap(boolean)` 与无参 overload 的 JVM 返回类型，从 `Map` 改为 `HashMap`，保留 header provider 生成值并返回独立可变副本。补 ABI 清单与回归源码，未运行。仍保留 `getSource()` 的 JVM 返回类型为本地 bridge class 而非上游 `BaseSource` interface、`getBatchContext()` 为 `Any?`（依赖第五阶段 BatchContentContext/Book 模型）等结构差异。`java/source/sourceApi` 的对象身份语义已对齐；上游 77 个 JsExtensions 方法名及逐名 overload 数量初筛无缺项，但完整 JVM 参数/返回 descriptor 尚未完成最终复核。
+- **第三阶段 1208（BaseSource getHeaderMap JVM return parity）：** 对照固定上游 BaseSource own public method surface，方法名/重载均已存在；修正 `getHeaderMap(boolean)` 与无参 overload 的 JVM 返回类型，从 `Map` 改为 `HashMap`，保留 header provider 生成值并返回独立可变副本。补 ABI 清单与回归源码，未运行。仍保留 `getSource()` 的 JVM 返回类型为本地 bridge class 而非上游 `BaseSource` interface、`getBatchContext()` 为 `Any?`（依赖第五阶段 BatchContentContext/Book 模型）等结构差异。`java/source/sourceApi` 的对象身份语义已对齐；JsExtensions 方法名覆盖不等于 ABI 完成；1216 已纠正 get/head/post 的 Jsoup Response 返回 descriptor，其他重载参数/返回 descriptor 仍需逐项核对。
 - **第三阶段 1207（archive corrupt-input failure coverage）：** 静态对照 pinned LibArchiveUtils / ArchiveUtils / ArchivePathUtils 未确认新的生产差异；新增截断 RAR5 fixture 的 Android instrumentation，要求 native ArchiveException 原样传播。截断归档 fixture 与不依赖 JUnit assertThrows 版本的异常断言已提交，未编译/运行。libarchive 1.1.6 AAR 实际 jni ABI 清单及 app 合并 ABI 仍未核实。
 - **第三阶段 1206（ACache failed-write LRU bookkeeping）：** 对齐 pinned ACache.put(String/ByteArray) 的 `newFile(key) → file I/O → ACacheManager.put(file)` 顺序。写入前不再通过会触碰访问时间的 `get(key)` 登记 LRU，避免写入失败留下 stale usage record；读/删路径仍触碰访问时间。新增非空目录写入失败后继续 LRU 淘汰的回归源码。生产/测试已提交；未运行 Gradle/测试/CI/APK。
 - **第三阶段 1205（StrResponse synthetic response and ABI closure）：** 修正合成 Response 的 Request.Builder URL fallback，避免 `HttpUrl` 与 `String` 混合推断造成编译错误；补入 `StrResponse.setCallTime(int)` 的真实上游 public ABI 清单，并增加 transport-retained Response identity 回归源码。静态修正，未运行 Gradle/测试/CI。
