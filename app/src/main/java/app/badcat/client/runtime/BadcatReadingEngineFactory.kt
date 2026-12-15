@@ -10,7 +10,7 @@ import app.badcat.engine.EngineResult
 import app.badcat.engine.CatalogLegadoBookTextReplacement
 import app.badcat.engine.BookSourceSearchUrlResolver
 import app.badcat.engine.OkHttpSourceRequestClient
-import app.badcat.engine.LegadoSharedJsLibHttpFetcher
+import app.badcat.client.runtime.createSharedJsLibFetcher
 import app.badcat.engine.ReadingEngine
 import app.badcat.engine.SourceBookDetailService
 import app.badcat.engine.SourceChapterContentService
@@ -54,10 +54,7 @@ class BadcatReadingEngineFactory(
         val responseCharsetDetector: (ByteArray) -> String? = { bytes ->
             CharsetDetector().setText(bytes).detect()?.name
         }
-        val sharedJsLibFetcher = LegadoSharedJsLibHttpFetcher(
-            userAgentProvider = sourceHttpSettings::userAgent,
-            responseCharsetDetector = responseCharsetDetector,
-        )
+        val sharedJsLibFetcher = createSharedJsLibFetcher(context.applicationContext)
         val transport = requestClient ?: OkHttpSourceRequestClient(
             cookieJarProvider = {
                 SharedPreferencesSourceCookieJar(context.applicationContext)
@@ -72,7 +69,7 @@ class BadcatReadingEngineFactory(
             sourceKeyValueStore = SharedPreferencesSourceScriptKeyValueStore(context.applicationContext),
             sourceFileCacheStore = FileSourceScriptCacheStore(context.applicationContext),
             remoteJsLibFileCacheStore = FileSourceScriptCacheStore(context.applicationContext, "shareJs"),
-            remoteJsLibFetcher = sharedJsLibFetcher::fetch,
+            remoteJsLibFetcher = sharedJsLibFetcher,
             sourceLocalFileStore = FileSourceScriptLocalFileStore(context.applicationContext),
             sourceLoginSessionStore = loginSessionStore,
             sourceConcurrentRateUpdater = requestRateLimiter::updateConcurrentRate,

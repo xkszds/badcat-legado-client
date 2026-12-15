@@ -1,6 +1,7 @@
 package app.badcat.client
 
 import app.badcat.client.runtime.SharedPreferencesSourceHttpSettings
+import app.badcat.client.runtime.createSharedJsLibFetcher
 import app.badcat.client.runtime.FileSourceScriptCacheStore
 import app.badcat.client.runtime.FileSourceScriptLocalFileStore
 
@@ -48,6 +49,7 @@ class SourceLoginUiV2Activity : Activity() {
                 sourceLocalFileStore = FileSourceScriptLocalFileStore(applicationContext),
                 sourceFileCacheStore = FileSourceScriptCacheStore(applicationContext, "ACache"),
                 remoteJsLibFileCacheStore = FileSourceScriptCacheStore(applicationContext, "shareJs"),
+                remoteJsLibFetcher = createSharedJsLibFetcher(applicationContext),
                 webViewUserAgent = SharedPreferencesSourceHttpSettings(applicationContext).userAgent(),
                 sourceLoginSessionStore = loginSessions,
                 androidIdProvider = {
