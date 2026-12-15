@@ -5,7 +5,7 @@
 - Compared current archive reader setup, callback handling, readNextHeader/readData exception behavior and entry/path handling with pinned LibArchiveUtils, ArchiveUtils and ArchivePathUtils; no new production mismatch was established in this static pass.
 - Added an Android instrumentation regression using a truncated pinned RAR5 fixture. It asserts the native ArchiveException propagates instead of being converted to an empty/missing-entry result.
 - This test is source-only and has not been compiled or run. The exact published AAR jni/<abi>/libarchive-jni.so payload and merged APK ABI list remain unverified; upstream tag build configuration has no explicit ABI filter and therefore does not replace inspection of the published binary.
-- Test commit: ac1a50e3c63f3993c78f32b5039adbbb1ec4c66c. No production code change, Gradle/test/CI/APK run.
+- Test commits: fixture `ac1a50e3c63f3993c78f32b5039adbbb1ec4c66c`; compile-source correction `17f85bbc124521510cb3b2414c84f1b252ba4528` (fully qualified JUnit `assertThrows`). No production code change, Gradle/test/CI/APK run.
 
 ## 1206 — Avoid LRU access registration before ACache writes
 
