@@ -42,7 +42,7 @@
 
 ## 当前实施状态
 - **第三阶段 1217（`java.toURL` JsURL ABI）：** 恢复固定上游 `io.legado.app.utils.JsURL` 返回类型、host/origin/pathname/searchParams 属性、`URL(baseUrl, url)` 相对解析和 UTF-8 query 解码；更新冻结 ABI 与回归源码。未编译/运行。
-- **第三阶段 1216（`java.get/head/post` Jsoup Response ABI）：** 固定上游返回 `org.jsoup.Connection.Response`，本地此前误返回 `StrResponse`；新增基于现有来源 HTTP 响应快照的 Jsoup Response adapter，更新六个 overload 的 JVM ABI 与回归源码，不另发网络请求。未编译/运行。
+- **第三阶段 1216（`java.get/head/post` Jsoup Response ABI）：** 固定上游返回 `org.jsoup.Connection.Response`，本地此前误返回 `StrResponse`；新增基于现有来源 HTTP 响应快照的 Jsoup Response adapter，更新六个 overload 的 JVM ABI 与回归源码；Content-Type 可从响应头回退读取，不另发网络请求。未编译/运行。
 - **第三阶段 1215（shared jsLib source bridge isolation）：** 移除将当前来源 `javaBridge` 写入按 jsLib hash 共享的 scope 的额外行为；`java/source/sourceApi` 仍绑定在当前调用 child scope。新增共享 jsLib 不捕获来源专属 bridge 的回归源码，未编译/运行。
 - **第三阶段 1214（BaseSource Java bridge identity regression）：** 修正测试错误地将 `java.getSource()` 与内部登录会话对象比较；固定上游与本地运行时均由同一 Java bridge 对象承载 `java/source/sourceApi`，现断言返回对象自身。仅修测试，未编译/运行。
 - **第三阶段 1213（AES Base64 helper 输入分派）：** 修正 aesBase64DecodeToString 无条件 Base64 预解码的问题，恢复固定上游按输入字符串判断 hex/Base64 的语义；新增 hex-only AES/ECB 回归源码。未编译/运行。
