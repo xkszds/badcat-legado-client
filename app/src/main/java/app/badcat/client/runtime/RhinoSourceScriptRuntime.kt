@@ -859,8 +859,9 @@ class RhinoSourceScriptRuntime(
                     sourceBridge.updateSourceModel(source)
                     sourceBridge.updateSourceNavigationContext(activeSourceNavigationContext)
                     connectSourceBridge = sourceBridge
-                    scope["source"] = sourceBridge
-                    scope["sourceApi"] = sourceBridge
+                    // Pinned BaseSource implements JsExtensions; expose the unified helper facade.
+                    scope["source"] = javaBridge
+                    scope["sourceApi"] = javaBridge
                     connectCacheBridge = cacheExtensions.computeIfAbsent(source.id) { RhinoSourceCacheExtensions(sourceKeyValueStore, sourceFileCacheStore) }
                     scope["cache"] = connectCacheBridge
     
