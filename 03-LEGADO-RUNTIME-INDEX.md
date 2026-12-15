@@ -1,3 +1,8 @@
+## 1214 — Correct BaseSource Java bridge identity regression
+
+- Pinned `JsExtensions.getSource()` returns the same object exposed as `java`/`source`/`sourceApi`; local runtime binds one `RhinoSafeSourceJavaExtensions` instance to those names and its `getSource()` returns `this`.
+- Corrected `RhinoSourceContextCompatibilityTest` to assert `java.getSource() === java`, not the private login-session adapter. No production behavior changed. Source-only; not compiled/run.
+
 # 第三类 Legado Runtime 总索引
 
 ## 1213 — Match AES Base64 helper's upstream input dispatch
