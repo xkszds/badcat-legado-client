@@ -1,3 +1,7 @@
+## 最新登记（1219）
+
+对齐固定上游 `BaseSource.get(key): String`：单参数 get 只读取来源存储，不再按 URL 形状猜测并发起 HTTP；`get(url, headers)` 仍是独立 JsExtensions HTTP overload。更新 JVM ABI 并新增 URL 形状 key 不触发网络请求的回归源码。未编译/运行。
+
 ## 最新登记（1218）
 
 对固定上游 `JsExtensions.kt` 的 118 个函数声明完成逐项静态对比（归一化 Kotlin nullable/typealias）。没有缺失的参数签名或 overload；`StrResponse` typealias 已按 JVM 实际类型处理。剩余返回 descriptor 差异仅为 `getSource(): BaseSource?`（本地 bridge class）和 `getBatchContext(): BatchContentContext?`（本地 `Any?`，依赖第五阶段模型）。静态审查，未编译/运行。
