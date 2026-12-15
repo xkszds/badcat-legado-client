@@ -1,3 +1,10 @@
+## 1216 — Restore Jsoup Connection.Response ABI for java.get/head/post
+
+- Pinned `JsExtensions.get/head/post` return `org.jsoup.Connection.Response`; local methods previously returned the `StrResponse` typealias.
+- Added `RhinoJsoupConnectionResponse` over the existing `SourceHttpResponse` snapshot, retaining the source gateway path and exposing Jsoup status/URL/method/headers/cookies/charset/body/parse APIs without a second request.
+- Changed the six `get/head/post` overload JVM return descriptors to `org.jsoup.Connection$Response`; updated `legado-java-helper-abi.txt` and added adapter + bridge regressions.
+- Source-only; no Gradle compile/test/CI/APK run.
+
 ## 1215 — Keep source-specific Java bridge out of shared jsLib scope
 
 - Pinned SharedJsScope is cached by jsLib hash; BaseSource injects `java/source/sourceApi` into the per-invocation child bindings after chaining to the shared scope.
