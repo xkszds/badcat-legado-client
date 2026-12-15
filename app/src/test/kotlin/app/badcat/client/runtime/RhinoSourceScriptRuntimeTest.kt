@@ -3350,6 +3350,42 @@ class BadcatSourceHttpGatewayFactoryAjaxTest {
         runtime.clearSourceState(source.id)
     }
 
+    @Test
+    fun restoresPinnedAsymmetricCryptoAndSignFactories() = runBlocking {
+        val keyPair = java.security.KeyPairGenerator.getInstance("RSA").apply {
+            initialize(2048)
+        }.generateKeyPair()
+        val privateKey = java.util.Base64.getEncoder().encodeToString(keyPair.private.encoded)
+        val publicKey = java.util.Base64.getEncoder().encodeToString(keyPair.public.encoded)
+        val source = BookSource(
+            id = "https://asymmetric-crypto.example/",
+            name = "Asymmetric crypto",
+            baseUrl = "https://asymmetric-crypto.example/",
+        )
+        val runtime = RhinoSourceScriptRuntime()
+        val result = runtime.evaluate(
+            source,
+            """
+                var privateKey = java.base64DecodeToByteArray('$privateKey');
+                var publicKey = java.base64DecodeToByteArray('$publicKey');
+                var cipher = java.createAsymmetricCrypto('RSA')
+                    .setPrivateKey(privateKey)
+                    .setPublicKey(publicKey);
+                var encrypted = cipher.encryptBase64('Legado asymmetric payload');
+                var decrypted = cipher.decryptStr(encrypted, false);
+                var signer = java.createSign('SHA256withRSA')
+                    .setPrivateKey(privateKey)
+                    .setPublicKey(publicKey);
+                var signature = signer.sign('Legado signature payload');
+                var verified = signer.verify('Legado signature payload', signature);
+                decrypted + '|' + verified
+            """.trimIndent(),
+        )
+        assertTrue("Asymmetric crypto/sign runtime failed: $result", result is EngineResult.Success)
+        assertEquals("Legado asymmetric payload|true", (result as EngineResult.Success).value)
+        runtime.clearSourceState(source.id)
+    }
+
 }
 
 class RhinoSourceLoginLifecycleTest {
