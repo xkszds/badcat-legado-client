@@ -22,11 +22,11 @@
 - 唯一开发分支：`main`。
 - main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取；不在长期清单里硬编码 SHA，避免清单提交后立刻过期。
 - 固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。不得静默升级。
-- 第三类最新登记：1207；登记范围 0601–1207。以 `03-LEGADO-RUNTIME-INDEX.md` 顶部记录为准。
+- 第三类最新登记：1208；登记范围 0601–1208。以 `03-LEGADO-RUNTIME-INDEX.md` 顶部记录为准。
 - Stage 1 Run #475（Actions ID `49231317445`，HEAD `6e76a035`）已完成，14 个步骤全部成功。此结果只证明 `6e76a035`，不覆盖 1144–1207 的后续新增代码。现有 workflow 还执行 Room KSP/schema export 与 Android Room instrumentation，超出用户定义的第一层范围；不得把它误当作“仅第一层”入口启动。
 - 1105–1113 的历史修复与审计仍以总清单及第三类索引为准；Run #456 是旧 HEAD 的历史失败报告，不代表当前 HEAD 测试结论。
 - 早期 Run #345 暴露的 `LegadoRuleExpressionDispatcher.kt` 重复 helper/分支边界编译问题已由 7aa3201、3fd67f2 修正；Stage 1 #475 在 `6e76a035` 基线完成全部步骤，包含当前 App 单测编译与执行。
-- 第一阶段正式验收已通过；第二阶段 1142 的修订由 Stage 1 #475 在基线 `6e76a035` 全绿验证。第三阶段当前登记至 1207；1207 新增截断 RAR5 native ArchiveException 传播 instrumentation 回归，尚未编译/运行；第三阶段新增代码与回归源码尚未获得修复后 CI 验证。
+- 第一阶段正式验收已通过；第二阶段 1142 的修订由 Stage 1 #475 在基线 `6e76a035` 全绿验证。第三阶段当前登记至 1208；1207 新增截断 RAR5 native ArchiveException 传播 instrumentation 回归，尚未编译/运行；1208 对齐 BaseSource.getHeaderMap 的 HashMap JVM 返回类型，尚未运行；第三阶段新增代码与回归源码尚未获得修复后 CI 验证。
 - 迁移边界：当前实际执行的旧数据迁移仅覆盖 `legado-book-sources.json`（AtomicFile）；Badcat 收藏/文件夹/阅读进度/书签/阅读历史仍未迁移。原版应用的 `/data/data/com.hhm.verticalsearch/` 与 `hhmss.db` 不属于本项目迁移输入，继续只读保护，不直接访问或改写。
 
 ## 六阶段开发顺序（不可跳序）
@@ -41,6 +41,7 @@
 这六个是**开发阶段**，不是测试的“两层”。测试第一层包含自写功能/契约测试、固定版本 Rhino 依赖校验、受限 Rhino 宿主测试和第三类单元测试；第一层整体完成后，才进入第二层八大类完整验收。第二层仍受单独授权约束。
 
 ## 当前实施状态
+- **第三阶段 1208（BaseSource getHeaderMap JVM return parity）：** 对照固定上游 BaseSource own public method surface，方法名/重载均已存在；修正 `getHeaderMap(boolean)` 与无参 overload 的 JVM 返回类型，从 `Map` 改为 `HashMap`，保留 header provider 生成值并返回独立可变副本。补 ABI 清单与回归源码，未运行。仍保留 `getSource()` 返回本地 bridge 类型、`getBatchContext()` 为 `Any?`（依赖第五阶段 BatchContentContext/Book 模型）等结构差异；JsExtensions helper 当前通过独立 `java` bridge 提供，不在本项做高风险合并。
 - **第三阶段 1207（archive corrupt-input failure coverage）：** 静态对照 pinned LibArchiveUtils / ArchiveUtils / ArchivePathUtils 未确认新的生产差异；新增截断 RAR5 fixture 的 Android instrumentation，要求 native ArchiveException 原样传播。截断归档 fixture 与不依赖 JUnit assertThrows 版本的异常断言已提交，未编译/运行。libarchive 1.1.6 AAR 实际 jni ABI 清单及 app 合并 ABI 仍未核实。
 - **第三阶段 1206（ACache failed-write LRU bookkeeping）：** 对齐 pinned ACache.put(String/ByteArray) 的 `newFile(key) → file I/O → ACacheManager.put(file)` 顺序。写入前不再通过会触碰访问时间的 `get(key)` 登记 LRU，避免写入失败留下 stale usage record；读/删路径仍触碰访问时间。新增非空目录写入失败后继续 LRU 淘汰的回归源码。生产/测试已提交；未运行 Gradle/测试/CI/APK。
 - **第三阶段 1205（StrResponse synthetic response and ABI closure）：** 修正合成 Response 的 Request.Builder URL fallback，避免 `HttpUrl` 与 `String` 混合推断造成编译错误；补入 `StrResponse.setCallTime(int)` 的真实上游 public ABI 清单，并增加 transport-retained Response identity 回归源码。静态修正，未运行 Gradle/测试/CI。
@@ -279,8 +280,8 @@
 
 继续第三阶段归档与 Runtime 最终差异审查。已静态核对 pinned CacheManager/ACache：全局缓存 deadline、onlyDisk、50 MiB 内存 LRU 的 sizeOf、ACache TTL 严格过期边界、get/remove 访问触碰、put 后 LRU 计数与同 key 覆盖语义均与当前实现一致；本轮唯一确认的写入失败 LRU 污染已在 1206 修复并补回归源码。未发现需要重复实现的 cache/SharedJsScope 路径。
 
-归档代码已与固定上游 ArchiveUtils/ArchivePathUtils/LibArchiveUtils 逐项核对：InputStream read/skip、ArchiveHandle 释放顺序、RAR5/7z fixture、加密 entry 的空结果、目录/文件路径处理、非截断写入、entry 名称 charset fallback 与内容编码检测均有对应实现或回归源码；1207 又补入截断 RAR5 必须传播 native ArchiveException 的 instrumentation 回归。该新增测试仍未在 Android ABI 上运行，本轮未确认新的生产代码差异。
+归档代码已与固定上游 ArchiveUtils/ArchivePathUtils/LibArchiveUtils 逐项核对：InputStream read/skip、ArchiveHandle 释放顺序、RAR5/7z fixture、加密 entry 的空结果、目录/文件路径处理、非截断写入、entry 名称 charset fallback 与内容编码检测均有对应实现或回归源码；仍需真实 Android ABI 运行证据与损坏归档边界复核。
 
-libarchive v1.1.6：官方 release AAR metadata 已核实（3,980,193 bytes；SHA-256 `06d97a37872a9574ceb2bf94a3ad8dc38fcc89a60f2424067b20eb5efaa62189`）；固定 tag 源码确认 NDK 28.1.13356709、minSdk 21、CMake JNI target `archive-jni`，Java 静态初始化加载 `archive-jni`。Badcat app minSdk 28，仓库搜索未发现 `abiFilters`、ABI splits 或 JNI packaging override。**AAR 实际 `jni/<abi>/libarchive-jni.so` 清单及合并 APK 的 ABI 仍未验证**：发布页和源码元数据不能代替 AAR 实物检查；当前可用 GitHub 文件接口拒绝非 UTF-8 二进制，不能据源码默认 ABI 冒充实物证据。
+libarchive v1.1.6：官方 release AAR metadata 已核实（3,980,193 bytes；SHA-256 `06d97a37872a9574ceb2bf94a3ad8dc38fcc89a60f2424067b20eb5efaa62189`）；固定 tag 源码确认 NDK 28.1.13356709、minSdk 21、CMake JNI target `archive-jni`，Java 静态初始化加载 `archive-jni`。Badcat app minSdk 28 且未设置 `abiFilters`/JNI packaging override。**AAR 实际 `jni/<abi>/libarchive-jni.so` 清单及合并 APK 的 ABI 仍未验证**：当前可用 GitHub 文件接口拒绝非 UTF-8 二进制，不能用源码默认 ABI 推断冒充实物证据。
 
-**当前阻塞项：** 取得可检查的官方 1.1.6 AAR 实物并列出 JNI ABI；若无法从当前接口取得，明确保留此证据缺口，不更改依赖版本或构建配置来猜测。随后完成第三阶段最后一轮 ABI/Runtime 静态复核。1207 截断归档回归、1193 RAR5/7z/加密与 close-suppressed instrumentation 均仍待 Android ABI 运行。所有新增源码和回归仍未执行 Gradle/测试/CI；不修改 workflow、不提前启动 CI、不构建 APK。完成全部差异审查后，再使用用户已授权的一次第一层验证；第二层八大类验收仍需单独授权。PoC-3 nested `java.ajax` 继续保持独立门槛。
+所有新增源码和回归仍未执行 Gradle/测试/CI；不修改 workflow、不提前启动 CI、不构建 APK。完成 AAR/ABI 证据、归档剩余边界和最终 ABI/Runtime 静态审查后，再使用用户已授权的一次第一层验证；第二层八大类验收仍需单独授权。PoC-3 nested `java.ajax` 继续保持独立门槛。

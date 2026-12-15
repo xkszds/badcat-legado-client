@@ -1,5 +1,12 @@
 # 第三类 Legado Runtime 总索引
 
+## 1208 — Match BaseSource getHeaderMap JVM return type
+
+- Compared pinned BaseSource's own public method names/overloads with the local source bridge; no missing own method names were found.
+- Changed `getHeaderMap(boolean)` and its no-argument overload to return `HashMap` rather than `Map`, copying provider values and preserving nullable entries; updated frozen ABI and regression source.
+- Remaining structural differences: `getSource()` returns the local bridge class, `getBatchContext()` is `Any?` pending fifth-stage BatchContentContext/Book models, and inherited JsExtensions helpers remain exposed on the separate `java` bridge. No Gradle/test/CI/APK run.
+
+
 ## 1207 — Cover truncated native archive failure propagation
 
 - Compared current archive reader setup, callback handling, readNextHeader/readData exception behavior and entry/path handling with pinned LibArchiveUtils, ArchiveUtils and ArchivePathUtils; no new production mismatch was established in this static pass.

@@ -1,5 +1,9 @@
 # 项目完成情况与剩余工作清单
 
+## 1208 — Match BaseSource getHeaderMap JVM return type (2026-12-15)
+
+Static comparison against pinned BaseSource confirms its own method names/overloads are present in the local source bridge. Changed both `getHeaderMap` overloads from `Map` to `HashMap`, copying the provider map while preserving its nullable values, matching upstream's concrete JVM return class. Updated the frozen ABI manifest and added a return-type regression source. Remaining structural differences are explicitly deferred: `getSource()` returns the local bridge class rather than a `BaseSource` interface, and `getBatchContext()` remains `Any?` until the fifth-stage batch-content models are available; inherited JsExtensions methods remain on the separate `java` binding to avoid a risky merge. No Gradle/test/CI/APK run.
+
 ## 1207 — Add truncated archive failure regression (2026-12-15)
 
 Compared the current archive setup/read callbacks and native error propagation with pinned upstream LibArchiveUtils, ArchiveUtils and ArchivePathUtils; no new production mismatch was established. Added an Android instrumentation regression asserting a truncated RAR5 fixture propagates ArchiveException. Final test source commit fb9150a8 includes the truncated fixture and avoids an Assert.assertThrows version dependency; earlier source-only test commits are superseded. Source-only; not compiled or run. Published AAR native ABI payload and merged APK ABI remain unverified.

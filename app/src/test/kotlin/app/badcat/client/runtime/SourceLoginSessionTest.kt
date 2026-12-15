@@ -426,6 +426,7 @@ class SourceBaseSurfaceCallbackTest {
         assertEquals("Fixture source", bridge.getTag())
         assertEquals(bridge, bridge.getSource())
         assertEquals("saved", bridge.getHeaderMap(true)["X-Login"])
+        assertTrue(bridge.getHeaderMap(true) is java.util.HashMap<*, *>)
         assertEquals(emptyMap<String, String?>(), bridge.getHeaderMap())
         assertEquals("eval:1+1", bridge.evalJS("1+1"))
         assertEquals("{}", bridge.evalLoginUiV2("{}"))

@@ -232,9 +232,11 @@ class RhinoSourceLoginExtensions(
     fun getTag(): String = activeSourceModel?.name ?: sourceTag
     fun getSource(): RhinoSourceLoginExtensions = this
 
-    fun getHeaderMap(hasLoginHeader: Boolean): Map<String, String?> =
-        headerMapProvider?.invoke(hasLoginHeader) ?: emptyMap()
-    fun getHeaderMap(): Map<String, String?> = getHeaderMap(false)
+    fun getHeaderMap(hasLoginHeader: Boolean): HashMap<String, String?> =
+        HashMap<String, String?>().apply {
+            putAll(headerMapProvider?.invoke(hasLoginHeader).orEmpty())
+        }
+    fun getHeaderMap(): HashMap<String, String?> = getHeaderMap(false)
 
     fun evalJS(script: String): Any? {
         sourceScriptEvaluatorWithBindings?.let { return it(script) {} }

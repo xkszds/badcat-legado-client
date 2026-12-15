@@ -1,5 +1,9 @@
 # 第三类 Legado Runtime 验证简表
 
+## 最新登记（1208）
+
+BaseSource own method names/overloads静态比对无缺项；`getHeaderMap` 两个 overload 的 JVM 返回类型改为 `HashMap`，更新冻结 ABI 和回归源码。`getSource`/`getBatchContext` 等结构差异继续记录，未运行测试/CI。
+
 ## 最新登记（1207）
 
 新增 Android instrumentation 回归：截断的 RAR5 fixture 必须传播 native ArchiveException。静态对照 pinned archive open/read/error/path 语义未确认新的生产代码差异。最终测试源码 commit fb9150a8；未编译/运行。AAR 实际 JNI ABI payload 与 app 合并 ABI 仍未核实。

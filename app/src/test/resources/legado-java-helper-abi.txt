@@ -199,8 +199,8 @@ app.badcat.client.runtime.RhinoSourceLoginExtensions#getBatchContext():java.lang
 app.badcat.client.runtime.RhinoSourceLoginExtensions#getConcurrentRate():java.lang.String
 app.badcat.client.runtime.RhinoSourceLoginExtensions#getEnabledCookieJar():java.lang.Boolean
 app.badcat.client.runtime.RhinoSourceLoginExtensions#getHeader():java.lang.String
-app.badcat.client.runtime.RhinoSourceLoginExtensions#getHeaderMap():java.util.Map
-app.badcat.client.runtime.RhinoSourceLoginExtensions#getHeaderMap(boolean):java.util.Map
+app.badcat.client.runtime.RhinoSourceLoginExtensions#getHeaderMap():java.util.HashMap
+app.badcat.client.runtime.RhinoSourceLoginExtensions#getHeaderMap(boolean):java.util.HashMap
 app.badcat.client.runtime.RhinoSourceLoginExtensions#getJsLib():java.lang.String
 app.badcat.client.runtime.RhinoSourceLoginExtensions#getKey():java.lang.String
 app.badcat.client.runtime.RhinoSourceLoginExtensions#getLoginHeader():java.lang.String
