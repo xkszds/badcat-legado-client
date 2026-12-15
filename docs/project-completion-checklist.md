@@ -1,3 +1,7 @@
+## 1226 — Audit XPath scalar/list dispatch and combination semantics (2026-12-15)
+
+Compared pinned `AnalyzeByXPath.parse/getString/getStringList/getElements` with current `XPathRuleEvaluator` and the collection pipeline. Confirmed scalar `getString` splits only `&&`/`||`; list and element paths additionally support `%%` with first-nonempty-result row bounds; nested combination branches remain raw XPath after the outer SourceRule mode dispatch; JXNode/Document/Element/Elements input dispatch and JXNode `asString()` projection align. No new production mismatch was confirmed. Recorded EX-XPATH-02 with a concrete reopen condition. Static review only; no tests, Gradle, CI, workflow or APK action.
+
 ## 1225 — Resume JSONPath embedded-rule scanning after balanced unresolved token (2026-12-15)
 
 Compared local `interpolateEmbeddedRules()` with pinned `RuleAnalyzer.innerRule()`. Upstream resumes scanning at the character immediately after a balanced token even when its nested lookup returns empty; only an unbalanced token skips the opening marker. The local implementation incorrectly skipped an additional marker-length after a balanced unresolved token, so an adjacent valid `{$.path}` was missed. Corrected the cursor and added scalar and list regressions for an unresolved token immediately followed by a valid token. Source/test/docs only; not compiled or run. No first-layer validation, CI, workflow or APK action.
