@@ -1,5 +1,10 @@
 # 第三类 Legado Runtime 验证简表
 
+## 最新登记（1212）
+
+修正 1209 symmetric factory 的 JVM 返回 ABI：四个 overload 现在返回 pinned Hutool `SymmetricCrypto`，并改用上游 `SymmetricCryptoAndroid` adapter，匹配 transformation/key/IV、hex/Base64 解密及 no-wrap Base64 加密行为。ABI manifest 已更新；未编译/运行。
+
+
 ## 最新登记（1211）
 
 Digest/HMAC 已改为固定上游 Hutool `DigestUtil` / `HMac` 算法分派，移除本地算法白名单和输入/密钥限制；新增 SHA-224、HmacSHA224 的 hex/Base64 回归源码。未编译/运行。
@@ -12,7 +17,7 @@ Digest/HMAC 已改为固定上游 Hutool `DigestUtil` / `HMac` 算法分派，�
 
 ## 最新登记（1209）
 
-恢复 pinned JsEncodeUtils 缺失的 legacy AES/DES/3DES helper 与 symmetric crypto factory overload，JCA wrapper 支持所请求的 transformation、optional IV、hex/Base64 输入及 encrypt/decrypt；新增 AES/DESede/AES-ECB runtime 回归和 JVM ABI manifest。未编译/运行；1210 已补齐 createAsymmetricCrypto / createSign factory。
+恢复 pinned JsEncodeUtils 缺失的 legacy AES/DES/3DES helper 与 symmetric factory overload；1212 将 factory 返回类型和 adapter 对齐 Hutool SymmetricCrypto。新增 AES/DESede/AES-ECB runtime 回归和 JVM ABI manifest。未编译/运行；1210 已补齐 createAsymmetricCrypto / createSign factory。
 
 ## 最新登记（1208）
 
