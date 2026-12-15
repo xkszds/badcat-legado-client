@@ -56,10 +56,10 @@ app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#connect(java.lang.String
 app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#copyByteRange(byte[],int,int):byte[]
 app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#createAsymmetricCrypto(java.lang.String):io.legado.app.help.crypto.AsymmetricCrypto
 app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#createSign(java.lang.String):io.legado.app.help.crypto.Sign
-app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#createSymmetricCrypto(java.lang.String,byte[]):app.badcat.client.runtime.RhinoLegadoSymmetricCrypto
-app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#createSymmetricCrypto(java.lang.String,byte[],byte[]):app.badcat.client.runtime.RhinoLegadoSymmetricCrypto
-app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#createSymmetricCrypto(java.lang.String,java.lang.String):app.badcat.client.runtime.RhinoLegadoSymmetricCrypto
-app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#createSymmetricCrypto(java.lang.String,java.lang.String,java.lang.String):app.badcat.client.runtime.RhinoLegadoSymmetricCrypto
+app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#createSymmetricCrypto(java.lang.String,byte[]):cn.hutool.crypto.symmetric.SymmetricCrypto
+app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#createSymmetricCrypto(java.lang.String,byte[],byte[]):cn.hutool.crypto.symmetric.SymmetricCrypto
+app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#createSymmetricCrypto(java.lang.String,java.lang.String):cn.hutool.crypto.symmetric.SymmetricCrypto
+app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#createSymmetricCrypto(java.lang.String,java.lang.String,java.lang.String):cn.hutool.crypto.symmetric.SymmetricCrypto
 app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#decodeURI(java.lang.String):java.lang.String
 app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#decodeURIComponent(java.lang.String):java.lang.String
 app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#deleteFile(java.lang.String):boolean
@@ -354,6 +354,12 @@ io.legado.app.help.crypto.Sign#setPrivateKey(byte[]):io.legado.app.help.crypto.S
 io.legado.app.help.crypto.Sign#setPrivateKey(java.lang.String):io.legado.app.help.crypto.Sign
 io.legado.app.help.crypto.Sign#setPublicKey(byte[]):io.legado.app.help.crypto.Sign
 io.legado.app.help.crypto.Sign#setPublicKey(java.lang.String):io.legado.app.help.crypto.Sign
+io.legado.app.help.crypto.SymmetricCryptoAndroid#decrypt(java.lang.String):byte[]
+io.legado.app.help.crypto.SymmetricCryptoAndroid#encryptBase64(byte[]):java.lang.String
+io.legado.app.help.crypto.SymmetricCryptoAndroid#encryptBase64(java.io.InputStream):java.lang.String
+io.legado.app.help.crypto.SymmetricCryptoAndroid#encryptBase64(java.lang.String):java.lang.String
+io.legado.app.help.crypto.SymmetricCryptoAndroid#encryptBase64(java.lang.String,java.lang.String):java.lang.String
+io.legado.app.help.crypto.SymmetricCryptoAndroid#encryptBase64(java.lang.String,java.nio.charset.Charset):java.lang.String
 io.legado.app.help.http.StrResponse#body():java.lang.String
 io.legado.app.help.http.StrResponse#callTime():int
 io.legado.app.help.http.StrResponse#code():int
