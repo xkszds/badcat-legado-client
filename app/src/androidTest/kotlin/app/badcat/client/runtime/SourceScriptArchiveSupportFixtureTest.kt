@@ -44,9 +44,13 @@ class SourceScriptArchiveSupportFixtureTest {
         val rar = Base64.getDecoder().decode(RAR5_STORED).copyOf(16)
         val support = SourceScriptArchiveSupport(InMemorySourceScriptLocalFileStore())
 
-        org.junit.Assert.assertThrows(ArchiveException::class.java) {
+        val error = try {
             support.readEntry(rar, "helloworld.txt")
+            null
+        } catch (failure: ArchiveException) {
+            failure
         }
+        assertNotNull(error)
     }
 
     @Test
