@@ -3046,6 +3046,9 @@ class BadcatSourceHttpGatewayFactoryAjaxTest {
                 [
                     source.getTag(),
                     source.getSource().getTag(),
+                    source.base64Decode(source.base64Encode('source-helper')),
+                    java.getSource() === source,
+                    source.getSource() === source,
                     withLogin.get('X-Source'),
                     withLogin.get('User-Agent'),
                     withLogin.get('X-Login'),
@@ -3058,7 +3061,7 @@ class BadcatSourceHttpGatewayFactoryAjaxTest {
         )
         assertTrue("BaseSource public helper parity failed: $result", result is EngineResult.Success)
         assertEquals(
-            "Header API fixture|Header API fixture|https://source-header-api.example/|FixtureUA|saved|true|{\"title\":\"hello\"}|{\"action\":\"submit\",\"user\":\"alice\"}|{\"ok\":true}",
+            "Header API fixture|Header API fixture|source-helper|true|true|https://source-header-api.example/|FixtureUA|saved|true|{\"title\":\"hello\"}|{\"action\":\"submit\",\"user\":\"alice\"}|{\"ok\":true}",
             (result as EngineResult.Success).value,
         )
         runtime.clearSourceState(source.id)
