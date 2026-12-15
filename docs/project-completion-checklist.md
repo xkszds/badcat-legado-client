@@ -2,7 +2,7 @@
 
 ## 1207 — Add truncated archive failure regression (2026-12-15)
 
-Compared the current archive setup/read callbacks and native error propagation with pinned upstream LibArchiveUtils, ArchiveUtils and ArchivePathUtils; no new production mismatch was established. Added an Android instrumentation regression asserting a truncated RAR5 fixture propagates ArchiveException. Test commit ac1a50e3. Source-only; not compiled or run. Published AAR native ABI payload and merged APK ABI remain unverified.
+Compared the current archive setup/read callbacks and native error propagation with pinned upstream LibArchiveUtils, ArchiveUtils and ArchivePathUtils; no new production mismatch was established. Added an Android instrumentation regression asserting a truncated RAR5 fixture propagates ArchiveException. Test commits ac1a50e3 (fixture) and 17f85bbc (qualify JUnit assertThrows). Source-only; not compiled or run. Published AAR native ABI payload and merged APK ABI remain unverified.
 
 ## 1206 — Avoid LRU access registration before ACache writes (2026-12-15)
 
