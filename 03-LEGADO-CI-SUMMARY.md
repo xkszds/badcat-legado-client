@@ -1,3 +1,7 @@
+## 最新登记（1215）
+
+修正共享 jsLib scope 的来源桥接污染：固定上游 SharedJsScope 按 jsLib hash 缓存共享 scope，而 BaseSource 将 java/source/sourceApi 放在每次调用的 child ScriptBindings。移除本地把当前来源 `javaBridge` 写入共享 scope 的额外行为；每次调用仍在 child scope 绑定自己的 bridge。新增共享 jsLib 不捕获来源专属 java bridge 的回归源码。未编译/运行。
+
 ## 最新登记（1214）
 
 修正 BaseSource 上下文回归测试：固定上游 `java/source/sourceApi` 是同一个 BaseSource 对象，本地也由同一个 `RhinoSafeSourceJavaExtensions` 实例承载；测试原先错误地把 `java.getSource()` 与内部登录会话对象比较，现改为比较 Java bridge 自身。仅修测试断言，不改变生产行为；未编译/运行。
