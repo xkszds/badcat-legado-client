@@ -22,11 +22,11 @@
 - 唯一开发分支：`main`。
 - main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取；不在长期清单里硬编码 SHA，避免清单提交后立刻过期。
 - 固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。不得静默升级。
-- 第三类最新登记：1222；登记范围 0601–1222。以 `03-LEGADO-RUNTIME-INDEX.md` 顶部记录为准。
+- 第三类最新登记：1223；登记范围 0601–1223。以 `03-LEGADO-RUNTIME-INDEX.md` 顶部记录为准。
 - Stage 1 Run #475（Actions ID `49231317445`，HEAD `6e76a035`）已完成，14 个步骤全部成功。此结果只证明 `6e76a035`，不覆盖 1144–1222 的后续新增代码。现有 workflow 还执行 Room KSP/schema export 与 Android Room instrumentation，超出用户定义的第一层范围；不得把它误当作“仅第一层”入口启动。
 - 1105–1113 的历史修复与审计仍以总清单及第三类索引为准；Run #456 是旧 HEAD 的历史失败报告，不代表当前 HEAD 测试结论。
 - 早期 Run #345 暴露的 `LegadoRuleExpressionDispatcher.kt` 重复 helper/分支边界编译问题已由 7aa3201、3fd67f2 修正；Stage 1 #475 在 `6e76a035` 基线完成全部步骤，包含当前 App 单测编译与执行。
-- 第一阶段正式验收已通过；第二阶段 1142 的修订由 Stage 1 #475 在基线 `6e76a035` 全绿验证。第三阶段当前登记至 1222；1222 统一登录 UI 默认值与嵌套 AnalyzeUrl 脚本作用域的 `java/source/sourceApi` 对象身份，新增回归未编译/运行；1221 ZIP CRC 原生失败边界回归也未运行。1220 仍记录 `getSource()`、Login UI v2 `Book/BookChapter` 参数及 `BatchContentContext` 的独立 JVM 类型差异；1214–1219 已补齐的 helper ABI、Jsoup Response、JsURL 和 BaseSource.get 不重复实现。第三阶段新增源码与回归仍无修复后 CI 证据。
+- 第一阶段正式验收已通过；旧基线 `6e76a035` 的结果不覆盖后续新增代码。第三阶段当前登记至 1223：1223 修正 `mainJs` 书源误放行，通用 per-field Rhino runtime 不再被当成完整 JsSourceEngine；五个服务对非空 `mainJs` 统一 fail-closed，避免误走声明式 URL/CSS 流程。1223 guard 回归、1222 scope identity 回归、1221 ZIP CRC instrumentation 均未编译/运行。纯 JS 执行器、真实上游模型类型和 search/explore/detail/TOC/content 分派仍未实现；1220 的 `getSource()`、Login UI v2 `Book/BookChapter` 与 `BatchContentContext` JVM 类型差异仍待真实模型闭包解决。第三阶段新增源码无修复后 CI 证据。
 - 迁移边界：当前实际执行的旧数据迁移仅覆盖 `legado-book-sources.json`（AtomicFile）；Badcat 收藏/文件夹/阅读进度/书签/阅读历史仍未迁移。原版应用的 `/data/data/com.hhm.verticalsearch/` 与 `hhmss.db` 不属于本项目迁移输入，继续只读保护，不直接访问或改写。
 
 ## 六阶段开发顺序（不可跳序）
@@ -41,6 +41,7 @@
 这六个是**开发阶段**，不是测试的“两层”。测试第一层包含自写功能/契约测试、固定版本 Rhino 依赖校验、受限 Rhino 宿主测试和第三类单元测试；第一层整体完成后，才进入第二层八大类完整验收。第二层仍受单独授权约束。
 
 ## 当前实施状态
+- **第三阶段 1223（mainJs fail-closed）：** 修正 MainJsSourceGuard：任何非空 `mainJs` 都保持 `UNSUPPORTED_RULE`，不再因配置通用 per-field Rhino runtime 而放行；搜索、发现、详情、目录、正文五个服务移除错误放行参数。新增 guard 回归源码。未编译/运行；这只是防止误走声明式解析的临时安全修正，不代表纯 JS 书源已支持。
 - **第三阶段 1222（BaseSource bridge identity）：** 统一登录 UI 默认值与嵌套 AnalyzeUrl URL-option js/bodyJs 作用域中的 `java/source/sourceApi` 对象身份；新增对应回归源码，未编译/运行。1220 记录的真实上游 JVM 类型差异仍待模型依赖闭包解决。
 - **第三阶段 1221（ZIP CRC 失败边界）：** 新增固定 libarchive 官方 ZIP fixture instrumentation 回归，验证正常 entry 内容和错误 CRC 的 ArchiveException 传播；只补测试，不改生产代码。尚未编译/运行。
 - **第三阶段 1220（BaseSource 类型契约审计）：** 29 个 BaseSource 声明对比无其他方法/overload 缺项；仍有 getSource 返回类型、evalLoginUiV2/evalLoginActionV2 的 Book/BookChapter 参数和 getBatchContext 的 BatchContentContext 类型差异。真实模型未补齐前不造 marker/stub。静态审计，未编译/运行。
