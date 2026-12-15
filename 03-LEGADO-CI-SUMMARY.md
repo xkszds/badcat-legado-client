@@ -8,6 +8,10 @@ java.connect(url) now uses the full SourceHttpGateway AnalyzeUrl path in both pr
 
 Run #486 (Actions ID 49374669312, HEAD 0d04c411) was an early pre-final check. Integration-contract tests, pinned Rhino dependency checks and Room KSP/schema export passed, then App Kotlin compilation failed on two errors in the first connect-header patch. Both were corrected; the full AnalyzeUrl connect path and further regressions were added afterward. Current main has no post-fix compile/test evidence. The user authorized a final CI after Stage 3 completion; it remains pending.
 
+## 最新登记（1196）
+
+1196 将 process-global memory LRU 改为 pinned AndroidX LruCache.put() 的插入/替换后 trim 语义，补充小容量访问顺序、超大值和同 key 替换回归源码；尚未运行。没有触发 CI、构建 APK 或执行测试。
+
 ## 最新登记（1195）
 
 1195 移除 AtomicFile 包装，恢复 ACache 直接 File I/O 与字符串/二进制读写异常差异；尚未运行。1194 让同一 canonical ACache directory 的 FileSourceScriptCacheStore 实例共享进程内锁，并为独立 shareJs directory 保留单独锁；新增 lock identity 回归，尚未运行。1193 新增 RAR5 stored、7z copy、encrypted 7z 与 archive input read/close suppressed exception 的 Android instrumentation fixtures；因依赖 AAR Android JNI，放在 app/src/androidTest，尚未运行。1194 接入 per-source batch/Explore host seam；1193 补齐 JsExtensions 缺失方法签名并提供 fail-closed host capabilities；1192 移除无 Explore cache 时 refreshExplore 的伪成功并登记 Phase-4 依赖；1191 补齐 get/head/post timeout overload；1190 补齐 charset/Base64 flags/Long 时间格式 overload 并纠正 encodeURI 的 URLEncoder 语义；1189 补齐 CacheManager Any/ByteArray、typed memory getters 与 ACache binary TTL；1188 对齐 BaseSource.getKey() 与 BookSource.bookSourceUrl（本地 baseUrl），更新 baseUrl JS binding、java helper 动态 key、并发锁/变量/数据/CookieStore key，并恢复 getLoginJs() 仅由 loginUrl 决定；1187 修正 frozen Rhino helper ABI manifest 的过期 cache signatures/overloads、重复/拼接项，并登记 getKey/putConcurrent、BaseSource aliases、getFile 与属性 accessor；1186 补齐 java.getSource/getTag/getSourceNavigationContext/getBatchContext、active BookSource/coroutine context 每次执行刷新、getFile、BaseSource mutable properties、refresh main-thread guards；1185 对齐 ACache String.hashCode 文件名、get/remove access-time、put 错误吞吐、IOException 读取处理、CacheManager 全局同步和 timestamp 前导零解析。1184 Hutool HexUtil 解码；1183 ZIP entry 双重 nextEntry；1182 Android File.name ArchiveTemp MD5 与 archive/input 嵌套 use；1181 目录 entry 创建语义；1180 reader cleanup；1179 非截断写入；1178 EOF/路径重验证；1177/1176 权限和路径/编码边界。相关回归源码尚未编译/运行。v1.1.6 官方 AAR release metadata 已确认，但 jni ABI 实际 payload/打包仍待检查；剩余 native archive fixture/ABI 证据与最终 cache/ABI/Runtime 复核。
@@ -110,7 +114,7 @@ BaseSource Login CookieStore removal 缺少宿主时，RhinoSourceLoginExtension
 
 ## 当前状态
 
-- 第三类登记至 **1175**。
+- 第三类登记至 **1196**。
 - 第一阶段已由专用 Stage 1 Run #32 attempt 2 正式验收：Actions ID `48662230003`；集成契约 524/524、Room JVM 15/15、Android Room Instrumentation 65/65，均 0 failures/errors/skipped。
 - 第二阶段差异修订至 1142；Stage 1 #475（Actions ID `49231317445`，HEAD `6e76a035`）14 步全部成功。该结果只覆盖 `6e76a035`。
 - 第三阶段 1157/1159 完成 connect 动态 BaseSource header 与完整 AnalyzeUrl 网关接入、fresh jsLib-only scope、URL/options/bodyJs、headerMapF 语义和共享限流；1158 完成安全 raw metadata/errorBody text wrapper 与 ABI 更新。Run #486 的早期编译错误已修正，但当前 main 尚无修复后 CI 证据。

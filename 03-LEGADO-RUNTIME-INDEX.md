@@ -1,5 +1,11 @@
 # 第三类 Legado Runtime 总索引
 
+## 1196 — Match AndroidX LruCache insertion and eviction semantics
+
+- The process-global memory cache now inserts/replaces first and trims eldest entries afterwards, matching pinned AndroidX LruCache.put().
+- Oversized entries evict prior entries and are then evicted themselves; replacing a key updates access order before trimming.
+- Added deterministic small-capacity tests for access-order eviction, oversized values and same-key replacement. Source/tests only; no Gradle compile/test/CI/APK run.
+
 ## 1195 — Match ACache direct File I/O and failure semantics
 
 - Replaced AtomicFile wrappers with the pinned ACache direct File read/write/delete behavior.

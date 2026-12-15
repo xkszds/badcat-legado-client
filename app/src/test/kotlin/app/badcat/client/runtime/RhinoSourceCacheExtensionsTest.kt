@@ -43,6 +43,45 @@ class RhinoSourceCacheExtensionsTest {
         assertNull(first.getFile(fileKey))
     }
 
+    @Test
+    fun memoryLruEvictsLeastRecentlyUsedEntryAfterAccess() {
+        val cache = LegadoMemoryLruCache(maxBytes = 130L)
+        cache.put("a", "a".repeat(10)) // 60 bytes
+        cache.put("b", "b".repeat(10)) // 60 bytes
+        assertEquals("aaaaaaaaaa", cache.get("a")) // a becomes most recently used
+
+        cache.put("c", "c".repeat(10)) // evicts b
+
+        assertEquals("aaaaaaaaaa", cache.get("a"))
+        assertNull(cache.get("b"))
+        assertEquals("cccccccccc", cache.get("c"))
+    }
+
+    @Test
+    fun memoryLruOversizedValueEvictsOlderEntriesAndThenItself() {
+        val cache = LegadoMemoryLruCache(maxBytes = 100L)
+        cache.put("oldest", "a".repeat(5)) // 50 bytes
+        cache.put("newer", "b".repeat(5)) // 50 bytes
+
+        cache.put("oversized", "x".repeat(40)) // 120 bytes
+
+        assertNull(cache.get("oldest"))
+        assertNull(cache.get("newer"))
+        assertNull(cache.get("oversized"))
+    }
+
+    @Test
+    fun memoryLruReplacementUpdatesRecencyBeforeTrimming() {
+        val cache = LegadoMemoryLruCache(maxBytes = 100L)
+        cache.put("replace", "a".repeat(5)) // 50 bytes
+        cache.put("other", "b".repeat(5)) // 50 bytes
+
+        cache.put("replace", "x".repeat(40)) // replacement moves key to MRU, then trims
+
+        assertNull(cache.get("replace"))
+        assertNull(cache.get("other"))
+    }
+
     private fun fileStoreCleanup(key: String) {
         InMemorySourceScriptFileCacheStore.remove(LEGADO_GLOBAL_FILE_CACHE_NAMESPACE, key)
     }

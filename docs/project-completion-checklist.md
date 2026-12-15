@@ -1,5 +1,9 @@
 # 项目完成情况与剩余工作清单
 
+## 1196 — Match AndroidX LruCache insertion and eviction semantics (2026-12-15)
+
+Replaced the custom memory-cache early-reject behavior with access-ordered insert/replace followed by trimming, matching pinned AndroidX LruCache.put(). A value larger than 50 MiB now evicts older entries and is itself evicted when trimming reaches it; replacing an existing key updates its access order before trimming. Added small-budget regressions for LRU access order, oversized insertion and same-key replacement. Source/tests only; no Gradle compile/test/CI/APK run.
+
 ## 1195 — Match ACache direct File I/O and failure semantics (2026-12-15)
 
 Replaced AtomicFile wrappers with pinned ACache direct File read/write/delete behavior. String writes swallow storage exceptions, binary writes propagate, string reads suppress IOException, binary reads suppress Exception, and remove touches the file before deletion. Shared per-directory locking from 1194 remains. Source only; no Gradle compile/test/CI/APK run.
@@ -181,15 +185,15 @@ Pinned `StrResponse` exposes `callTime()` and `isSuccessful()`. The local `Rhino
 ## 快速状态摘要（每次先读本节；历史记录按需打开）
 
 - 当前开发阶段：第三阶段 Rhino 扩展 API、BaseSource 与 JS 生命周期；固定上游为 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。不得切换到旧 Stage-0/Stage-1 标签。
-- 第三类最新登记：1195；登记范围 0601–1195。以 `03-LEGADO-RUNTIME-INDEX.md` 顶部记录为准。
+- 第三类最新登记：1196；登记范围 0601–1196。以 `03-LEGADO-RUNTIME-INDEX.md` 顶部记录为准。
 - BaseSource/JS：1186–1188 已补齐动态 URL key、loginUrl-only 登录脚本语义、来源属性委托、source/context aliases、getFile、evalJS ScriptBindings 配置、androidId 和 refresh host capability；1190–1191 补齐 charset/Base64/URI overload 与 direct HTTP timeout overload。
-- Cache：1185/1189/1194/1195 对齐 ACache 文件名/TTL/访问时间/直接 File I/O/错误语义、CacheManager 全局同步、Any/ByteArray、typed getters、memory LRU、同目录多实例共享锁和 SharedJsScope 独立 shareJs 目录。
+- Cache：1185/1189/1194/1195/1196 对齐 ACache 文件名/TTL/访问时间/直接 File I/O/错误语义、CacheManager 全局同步、Any/ByteArray、typed getters、memory LRU 插入后淘汰语义（1196，源码/回归待验证）、同目录多实例共享锁和 SharedJsScope 独立 shareJs 目录。
 - Archive：1171–1184 对齐 libarchive ZIP/RAR/7z、流式 I/O、路径/权限/目录、entry 顺序、File.name、HexUtil 和资源释放；1193 新增 RAR5/7z/加密归档与异常 suppressed 的 Android instrumentation fixtures，尚未运行。
 - Native ABI：官方 v1.1.6 AAR release 大小/SHA 与 pinned tag minSdk 21、NDK 28.1.13356709、无 abiFilters 已确认；AAR 实际 `jni/<abi>` payload 和最终 app 合并 ABI 仍未实物核验。不能把源码构建配置当作二进制验证。
 - 验证状态：第三阶段新增回归源码和 instrumentation fixtures 尚未编译/执行；没有修复后 CI/APK 证据。用户已授权第三阶段完成后进行一次第一层验证，但当前尚未到启动点。现有 workflow 额外执行 Room KSP/schema export 与 Android Room instrumentation，不得误称为严格仅第一层，也不得未经授权修改 workflow。
 - 授权边界：第三阶段完成前不触发 CI；不构建/分发 APK、不取消运行、不进入第二层八大类验收。原版 APK 和原版数据继续只读。
 - 阶段边界：`cacheContent`/批量正文属于第五阶段；WebView/Browser/Video/Toast/Theme/ReadBookConfig 等 UI-only helpers 属于第六阶段，按六阶段顺序暂不提前实现。PoC-3 nested java.ajax 保持独立门槛。
-- 唯一下一步：核实官方 AAR 的真实 native ABI payload 和 app 合并打包；在 Android 设备/模拟器运行 1193 archive fixtures；完成 CacheManager/ACache TTL、onlyDisk、全局 LRU、source-clear、SharedJsScope 双目录及 ABI/Runtime 最终静态复核。AAR 二进制当前无法读取，实际 jni payload 必须保持“未核实”，直到取得实物证据。
+- 唯一下一步：核实官方 AAR 的真实 native ABI payload 和 app 合并打包；在 Android 设备/模拟器运行 1193 archive fixtures；完成 CacheManager/ACache TTL、onlyDisk、全局磁盘 LRU、source-clear；1196 内存 LRU 修复已加入源码和回归，尚待第一层验证、SharedJsScope 双目录及 ABI/Runtime 最终静态复核。AAR 二进制当前无法读取，实际 jni payload 必须保持“未核实”，直到取得实物证据。
 
 ## 1151 — Fail closed when direct BaseSource login extension lacks CookieStore removal (2026-12-14)
 

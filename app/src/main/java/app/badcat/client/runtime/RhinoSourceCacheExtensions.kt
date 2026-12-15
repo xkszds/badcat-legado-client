@@ -141,28 +141,29 @@ private fun createACacheDateInfo(now: Long, saveTimeSeconds: Long): String {
 private fun cacheExpiry(now: Long, saveTimeSeconds: Long): Long =
     if (saveTimeSeconds == 0L) 0L else now + saveTimeSeconds * 1_000L
 
-/** Process-global LRU with the pinned CacheManager 50 MiB value-size accounting. */
-private object LegadoCacheMemoryStore {
-    private const val MAX_BYTES = 50L * 1024L * 1024L
+/** Access-ordered LRU matching AndroidX LruCache.put() and CacheManager's 50 MiB budget. */
+internal class LegadoMemoryLruCache(
+    private val maxBytes: Long = 50L * 1024L * 1024L,
+) {
     private val values = LinkedHashMap<String, Any>(16, 0.75f, true)
     private var currentBytes = 0L
+
+    init {
+        require(maxBytes > 0L)
+    }
 
     @Synchronized
     fun get(key: String): Any? = values[key]
 
     @Synchronized
     fun put(key: String, value: Any) {
-        values.remove(key)?.let { currentBytes -= sizeOf(it) }
-        val valueBytes = sizeOf(value)
-        if (valueBytes > MAX_BYTES) return
-        values[key] = value
-        currentBytes += valueBytes
-        val iterator = values.entries.iterator()
-        while (currentBytes > MAX_BYTES && iterator.hasNext()) {
-            val eldest = iterator.next()
-            currentBytes -= sizeOf(eldest.value)
-            iterator.remove()
-        }
+        // LinkedHashMap is access ordered: replacing a key also makes it most recently used.
+        // AndroidX LruCache inserts first and trims afterwards, even when the new value alone
+        // exceeds maxSize. In that case older entries and finally the new entry are evicted.
+        val previous = values.put(key, value)
+        if (previous != null) currentBytes -= sizeOf(previous)
+        currentBytes += sizeOf(value)
+        trimToSize()
     }
 
     @Synchronized
@@ -170,5 +171,24 @@ private object LegadoCacheMemoryStore {
         values.remove(key)?.let { currentBytes -= sizeOf(it) }
     }
 
+    private fun trimToSize() {
+        val iterator = values.entries.iterator()
+        while (currentBytes > maxBytes && iterator.hasNext()) {
+            val eldest = iterator.next()
+            currentBytes -= sizeOf(eldest.value)
+            iterator.remove()
+        }
+    }
+
     private fun sizeOf(value: Any): Long = 40L + 2L * value.toString().length
+}
+
+private object LegadoCacheMemoryStore {
+    private val cache = LegadoMemoryLruCache()
+
+    fun get(key: String): Any? = cache.get(key)
+
+    fun put(key: String, value: Any) = cache.put(key, value)
+
+    fun remove(key: String) = cache.remove(key)
 }
