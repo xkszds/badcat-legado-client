@@ -296,10 +296,6 @@
 
 ## 唯一下一步
 
-继续第三阶段归档与 Runtime 最终差异审查。已静态核对 pinned CacheManager/ACache：全局缓存 deadline、onlyDisk、50 MiB 内存 LRU 的 sizeOf、ACache TTL 严格过期边界、get/remove 访问触碰、put 后 LRU 计数与同 key 覆盖语义均与当前实现一致；本轮唯一确认的写入失败 LRU 污染已在 1206 修复并补回归源码。未发现需要重复实现的 cache/SharedJsScope 路径。
+继续第二阶段固定上游 AnalyzeRule / AnalyzeUrl 剩余差异审计与修复，严格以 `AGENTS.md` 六阶段顺序为准。优先处理影响常用书源规则执行、URL 构造/选项和正文解析的确定性差异；不重复已完成或已登记的 1047–1060、1224 CSS、1225 JSONPath、1226 XPath 范围，只在排除索引的重开条件满足时复查。第三阶段 1223 及更早记录是后续阶段工作，不得覆盖当前第二阶段主线。
 
-归档代码已与固定上游 ArchiveUtils/ArchivePathUtils/LibArchiveUtils 逐项核对：InputStream read/skip、ArchiveHandle 释放顺序、RAR5/7z fixture、加密 entry 的空结果、目录/文件路径处理、非截断写入、entry 名称 charset fallback 与内容编码检测均有对应实现或回归源码。1221 新增固定官方 ZIP CRC 错误 fixture 的 instrumentation 回归（正常 entry 内容正确、错误 CRC 传播 ArchiveException），只补测试覆盖，未编译/运行；静态对照未确认新的生产代码差异。仍需取得 AAR 实际 JNI ABI 清单及合并 APK ABI 证据。
-
-libarchive v1.1.6：官方 release AAR metadata 已核实（3,980,193 bytes；SHA-256 `06d97a37872a9574ceb2bf94a3ad8dc38fcc89a60f2424067b20eb5efaa62189`）；固定 tag 源码确认 NDK 28.1.13356709、minSdk 21、CMake JNI target `archive-jni`，Java 静态初始化加载 `archive-jni`。Badcat app minSdk 28 且未设置 `abiFilters`/JNI packaging override。**AAR 实际 `jni/<abi>/libarchive-jni.so` 清单及合并 APK 的 ABI 仍未验证**：当前可用 GitHub 文件接口拒绝非 UTF-8 二进制，不能用源码默认 ABI 推断冒充实物证据。
-
-所有新增源码和回归仍未执行 Gradle/测试/CI；不修改 workflow、不提前启动 CI、不构建 APK。完成 AAR/ABI 证据、归档剩余边界和最终 ABI/Runtime 静态审查后，再使用用户已授权的一次第一层验证；第二层八大类验收仍需单独授权。PoC-3 nested `java.ajax` 继续保持独立门槛。
+第二阶段差异全部收敛后，才按用户定义范围统一执行第一层验证；第一层之外的 Room KSP/schema export、Android Room instrumentation、第二层八大类验收和 APK 构建均不得混入，除非另获明确授权。当前本轮未运行 Gradle、测试、CI 或 APK。
