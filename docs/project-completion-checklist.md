@@ -1,5 +1,10 @@
 # 项目完成情况与剩余工作清单
 
+## 1211 — Restore pinned Hutool digest and HMAC dispatch (2026-12-15)
+
+Replaced local digest/HMAC algorithm allow-lists and custom input/key limits with pinned Hutool `DigestUtil` and `HMac` behavior. Added SHA-224/HmacSHA224 runtime regression source covering hex and Base64 outputs. Source-only; not compiled or run.
+
+
 ## 1210 — Restore pinned asymmetric crypto and signature factories (2026-12-15)
 
 Ported the pinned Legado AsymmetricCrypto and Sign wrappers, including key setters and public/private key selection; restored createAsymmetricCrypto(String) and createSign(String) with exact wrapper return types. Added Hutool Crypto 5.8.22 and Bouncy Castle 1.86 dependencies, RSA encrypt/decrypt and SHA256withRSA sign/verify runtime regression source, and frozen ABI entries. Source-only; not compiled or run.
