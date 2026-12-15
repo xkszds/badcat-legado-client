@@ -31,6 +31,8 @@ import java.net.URL
 import javax.crypto.Cipher
 import javax.crypto.spec.IvParameterSpec
 import javax.crypto.spec.SecretKeySpec
+import cn.hutool.crypto.symmetric.SymmetricCrypto
+import io.legado.app.help.crypto.SymmetricCryptoAndroid
 import com.github.liuyueyi.quick.transfer.ChineseUtils as QuickChineseUtils
 import com.github.liuyueyi.quick.transfer.constants.TransType
 import app.badcat.engine.LegadoSourceElement
@@ -1300,65 +1302,6 @@ class RhinoLegadoUrl(value: String) {
     fun getPath(): String = parsed.path
     fun getProtocol(): String = parsed.protocol
     fun getQuery(): String? = parsed.query
-}
-
-/** JCA-backed counterpart of Hutool SymmetricCrypto used by pinned Legado. */
-class RhinoLegadoSymmetricCrypto(
-    transformation: String,
-    key: ByteArray?,
-    iv: ByteArray?,
-) {
-    private val transformation = transformation.replace(
-        Regex("PKCS7Padding$", RegexOption.IGNORE_CASE),
-        "PKCS5Padding",
-    )
-    private val algorithm = when (transformation.substringBefore('/').uppercase(Locale.ROOT)) {
-        "DESEDE" -> "DESede"
-        else -> transformation.substringBefore('/').uppercase(Locale.ROOT)
-    }
-    private val keyBytes = key?.copyOf() ?: javax.crypto.KeyGenerator.getInstance(algorithm).run {
-        if (algorithm.equals("AES", true)) init(128)
-        generateKey().encoded
-    }
-    private val ivBytes = iv?.takeIf { it.isNotEmpty() }?.copyOf()
-
-    private fun cipher(mode: Int): Cipher {
-        val cipher = Cipher.getInstance(transformation)
-        val secret = SecretKeySpec(keyBytes, algorithm)
-        val parameters = ivBytes
-        if (parameters == null) {
-            cipher.init(mode, secret)
-        } else if (transformation.contains("/GCM/", ignoreCase = true)) {
-            cipher.init(mode, secret, javax.crypto.spec.GCMParameterSpec(128, parameters))
-        } else {
-            cipher.init(mode, secret, IvParameterSpec(parameters))
-        }
-        return cipher
-    }
-
-    fun decrypt(data: ByteArray): ByteArray = cipher(Cipher.DECRYPT_MODE).doFinal(data)
-
-    fun decrypt(data: String): ByteArray {
-        val encoded = data.trim()
-        val bytes = if (encoded.isNotEmpty() && encoded.length % 2 == 0 && encoded.all { it.digitToIntOrNull(16) != null }) {
-            ByteArray(encoded.length / 2) { index ->
-                encoded.substring(index * 2, index * 2 + 2).toInt(16).toByte()
-            }
-        } else {
-            Base64.getMimeDecoder().decode(encoded)
-        }
-        return decrypt(bytes)
-    }
-
-    fun decryptStr(data: ByteArray): String = String(decrypt(data), Charsets.UTF_8)
-    fun decryptStr(data: String): String = String(decrypt(data), Charsets.UTF_8)
-
-    fun encrypt(data: ByteArray): ByteArray = cipher(Cipher.ENCRYPT_MODE).doFinal(data)
-    fun encrypt(data: String): ByteArray = encrypt(data.toByteArray(Charsets.UTF_8))
-    fun encryptHex(data: ByteArray): String = encrypt(data).joinToString("") { "%02x".format(it.toInt() and 0xff) }
-    fun encryptHex(data: String): String = encryptHex(data.toByteArray(Charsets.UTF_8))
-    fun encryptBase64(data: ByteArray): String = Base64.getEncoder().encodeToString(encrypt(data))
-    fun encryptBase64(data: String): String = encryptBase64(data.toByteArray(Charsets.UTF_8))
 }
 
 /** Keeps the pinned Legado conversion exclusions across per-source helper instances. */
