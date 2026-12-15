@@ -8,6 +8,10 @@ java.connect(url) now uses the full SourceHttpGateway AnalyzeUrl path in both pr
 
 Run #486 (Actions ID 49374669312, HEAD 0d04c411) was an early pre-final check. Integration-contract tests, pinned Rhino dependency checks and Room KSP/schema export passed, then App Kotlin compilation failed on two errors in the first connect-header patch. Both were corrected; the full AnalyzeUrl connect path and further regressions were added afterward. Current main has no post-fix compile/test evidence. The user authorized a final CI after Stage 3 completion; it remains pending.
 
+## 最新登记（1206）
+
+ACache string/binary writes now resolve paths with non-touching `ACacheManager.newFile(key)`; access timestamps and `lastUsageDates` are updated only after successful file I/O through `put(file)`, matching pinned ACache. Added a failed-write followed by LRU eviction regression. Commits `6bb6f1a9` / `cd115ba8`; no Gradle/test/CI/APK run.
+
 ## 最新登记（1205）
 
 修正 StrResponse 合成 Request.Builder 的 URL fallback 类型，并补齐固定上游 `setCallTime(int)` public ABI 与 transport-retained Response identity 回归源码；未运行测试/CI。
@@ -150,18 +154,16 @@ BaseSource Login CookieStore removal 缺少宿主时，RhinoSourceLoginExtension
 
 ## 当前状态
 
-- 第三类登记至 **1196**。
-- 第一阶段已由专用 Stage 1 Run #32 attempt 2 正式验收：Actions ID `48662230003`；集成契约 524/524、Room JVM 15/15、Android Room Instrumentation 65/65，均 0 failures/errors/skipped。
-- 第二阶段差异修订至 1142；Stage 1 #475（Actions ID `49231317445`，HEAD `6e76a035`）14 步全部成功。该结果只覆盖 `6e76a035`。
-- 第三阶段 1157/1159 完成 connect 动态 BaseSource header 与完整 AnalyzeUrl 网关接入、fresh jsLib-only scope、URL/options/bodyJs、headerMapF 语义和共享限流；1158 完成安全 raw metadata/errorBody text wrapper 与 ABI 更新。Run #486 的早期编译错误已修正，但当前 main 尚无修复后 CI 证据。
-- 1160–1175 已继续补齐 BaseSource login-info/header、Login UI v2、jsLib map/cache refresh、SourceLock、toNumChapter、ajaxTestAll、真实文件/归档 API、流式解压、WebCacheManager/CacheManager/ACache 全局缓存语义和 SharedJsScope 独立缓存。第三阶段新增源码与回归仍未编译或运行；不能因历史 Stage 1 结果宣称通过。
-- 第三阶段 1156 fresh jsLib-only header scope、1155 请求来源拆分、1154 header-before-URL 顺序、1153 默认绑定修正，以及 1144–1152 登录头/CookieStore/JSON 归一化/响应元数据均已登记；当前 main 尚无这些新增回归的成功运行证据。
-- Run #485（`49370271165`）已失败：241 项 App 单测中 2 项失败；两项测试预期已更正。Run #486（`49374669312`）在 App Kotlin 编译阶段失败，错误已修正；之后的完整 connect gateway 变更仍未运行。两次 run 额外包含 Room KSP/schema export 与 Android Room instrumentation，不是严格第一层专用入口。
-- `java.ajax` URL-option js/bodyJs 的生产接线仍受 PoC-3 六项 gate 与单独授权约束；本轮未改变该边界。
-- 1055 的非预期自动工作流结果：Stage 1 Run #445（Actions ID `49053933174`）与 #451（`49053995665`）均在 integration contract tests 步骤失败；Android debug Run #5966（`49054101896`）在 contract unit tests 步骤失败，APK assemble 被跳过。均不是获授权验证，不能视为通过；没有手动启动/取消。后续提交必须使用 `[skip ci]`。
-- **未验证的编译风险：** Run #345（Actions ID `48975885014`）曾因 dispatcher 重复声明失败；7aa3201 清理重复 helper，3fd67f2 修正 DEFAULT/XPATH/JSON 分支代码块边界，但没有后续编译证据。
-- 1115 在 Run #459 的旧基线上完成失败分类、部分源码修正和测试预期更正；没有在当前 main 运行 Gradle/单元测试、没有 dispatch/cancel CI、没有修改 workflow、没有构建 APK、没有使用服务器。提交使用 `[skip ci]`；原版 APK 和原版数据保持只读。
-- 1053 的 SourceRule Regex 已按上游移除本地输入/表达式/阶段/匹配/捕获组/输出/时间上限；这恢复了上游可执行范围，也带来灾难性回溯、CPU 长时间占用和大结果集内存耗尽风险。通用非 SourceRule helper 与净化 URL matcher 仍保留独立限制。
+- 第三类登记至 **1206**；以 `03-LEGADO-RUNTIME-INDEX.md` 顶部记录为准。
+- 第一阶段正式验收已通过；Stage 1 #475（Actions ID `49231317445`，HEAD `6e76a035`）14 步全绿，仅证明该 HEAD，不覆盖其后第三阶段新增代码。该 workflow 还包含 Room KSP/schema export 与 Android Room instrumentation，不得误当作严格第一层专用入口。
+- 第三阶段 1204 恢复固定上游 StrResponse 与真实 OkHttp Response/ResponseBody ABI；1205 修正合成 Response URL fallback 并补齐 setCallTime ABI；1206 修复 ACache 写入失败时提前触碰 LRU 的差异。上述新增回归均未运行。
+- 本轮静态复核 pinned CacheManager/ACache：deadline/onlyDisk、memory LRU sizeOf、ACache TTL 边界、get/remove access-time、put 后淘汰和同 key 替换计数均无新增差异；1206 是确认的失败写入路径差异，已修复。
+- 归档代码已对照固定上游 ArchiveUtils/ArchivePathUtils/LibArchiveUtils；RAR5、7z copy、加密 entry 与 input-close suppressed-exception instrumentation fixtures 已添加，仍未在 Android ABI 上执行。
+- libarchive v1.1.6 release metadata 与固定 tag CMake/Java loadLibrary 源码已核实；Badcat app minSdk 28 且未设 abiFilters。AAR 实际 `jni/<abi>/libarchive-jni.so` 清单及合并 APK ABI 仍未验证，不能由默认构建配置推断。
+- 第三阶段新增代码与回归源码尚无修复后 Gradle/CI 证据；Run #485/#486 属于较早基线历史失败，不代表当前 HEAD 结果。
+- `java.ajax` URL-option js/bodyJs 生产接线继续受 PoC-3 六项 gate 与单独授权约束。
+- 本轮生产与测试提交均使用 `[skip ci]`；查询确认两个提交均未触发 workflow。没有启动/取消 CI、修改 workflow、构建 APK 或使用服务器；原版 APK 与原版数据保持只读。
+- 第一层授权仅在第三阶段全部补齐后使用；现有 workflow 的额外 Room 检查边界不变。第二层八大类验收仍需单独授权。
 
 ## 最新登记（1144）
 
