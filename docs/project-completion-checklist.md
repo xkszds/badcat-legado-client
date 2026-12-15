@@ -1,3 +1,7 @@
+## 1219 — Restore BaseSource.get(key) return and lookup semantics (2026-12-15)
+
+Pinned `BaseSource.get(key: String): String` reads the source-scoped value written by `BaseSource.put(key, value)`; URL shape does not switch this method into a network request. The local one-argument helper returned `Any` and heuristically issued HTTP GET for absolute URLs, diverging from BaseSource. Changed it to delegate to the active source context's `get(key)`, returning `String` and never issuing HTTP; `java.get(url, headers)` remains the separate JsExtensions HTTP overload. Updated the frozen ABI and added a regression using a URL-shaped storage key to prove no request is made. Source-only; not compiled or run.
+
 ## 1218 — Complete static JsExtensions declaration comparison (2026-12-15)
 
 Compared all 118 pinned `JsExtensions.kt` function declarations against `RhinoSafeSourceJavaExtensions`, normalizing Kotlin nullability and local typealiases. No upstream parameter signature/overload is missing. `StrResponse`-backed `RhinoSourceHttpResponse` aliases resolve to the pinned JVM class; 1216 corrected the distinct `get/head/post` return contract, and 1217 corrected `toURL`. The only remaining return-descriptor differences in this surface are `getSource(): BaseSource?` (local bridge class) and `getBatchContext(): BatchContentContext?` (local `Any?`). The latter depends on Phase 5 batch models; do not substitute an untyped fake. Static audit only; no compile/test/CI.
