@@ -1,5 +1,9 @@
 # 项目完成情况与剩余工作清单
 
+## 1207 — Add truncated archive failure regression (2026-12-15)
+
+Compared the current archive setup/read callbacks and native error propagation with pinned upstream LibArchiveUtils, ArchiveUtils and ArchivePathUtils; no new production mismatch was established. Added an Android instrumentation regression asserting a truncated RAR5 fixture propagates ArchiveException. Test commit ac1a50e3. Source-only; not compiled or run. Published AAR native ABI payload and merged APK ABI remain unverified.
+
 ## 1206 — Avoid LRU access registration before ACache writes (2026-12-15)
 
 Pinned ACache uses `newFile(key)` for string/binary puts and registers access only after a successful write via `ACacheManager.put(file)`. The local implementation previously used the access-touching `get(key)` before file I/O, leaving stale LRU records on write failure. Added a non-touching path for both write types and a deterministic failed-write/next-eviction regression. Production commit `6bb6f1a9`; test commit `cd115ba8`. No Gradle compile/test/CI/APK run.
