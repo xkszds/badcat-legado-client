@@ -22,11 +22,11 @@
 - 唯一开发分支：`main`。
 - main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取；不在长期清单里硬编码 SHA，避免清单提交后立刻过期。
 - 固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。不得静默升级。
-- 第三类最新登记：1211；登记范围 0601–1211。以 `03-LEGADO-RUNTIME-INDEX.md` 顶部记录为准。
-- Stage 1 Run #475（Actions ID `49231317445`，HEAD `6e76a035`）已完成，14 个步骤全部成功。此结果只证明 `6e76a035`，不覆盖 1144–1211 的后续新增代码。现有 workflow 还执行 Room KSP/schema export 与 Android Room instrumentation，超出用户定义的第一层范围；不得把它误当作“仅第一层”入口启动。
+- 第三类最新登记：1213；登记范围 0601–1213。以 `03-LEGADO-RUNTIME-INDEX.md` 顶部记录为准。
+- Stage 1 Run #475（Actions ID `49231317445`，HEAD `6e76a035`）已完成，14 个步骤全部成功。此结果只证明 `6e76a035`，不覆盖 1144–1213 的后续新增代码。现有 workflow 还执行 Room KSP/schema export 与 Android Room instrumentation，超出用户定义的第一层范围；不得把它误当作“仅第一层”入口启动。
 - 1105–1113 的历史修复与审计仍以总清单及第三类索引为准；Run #456 是旧 HEAD 的历史失败报告，不代表当前 HEAD 测试结论。
 - 早期 Run #345 暴露的 `LegadoRuleExpressionDispatcher.kt` 重复 helper/分支边界编译问题已由 7aa3201、3fd67f2 修正；Stage 1 #475 在 `6e76a035` 基线完成全部步骤，包含当前 App 单测编译与执行。
-- 第一阶段正式验收已通过；第二阶段 1142 的修订由 Stage 1 #475 在基线 `6e76a035` 全绿验证。第三阶段当前登记至 1212；1207 新增截断 RAR5 native ArchiveException 传播 instrumentation 回归，尚未编译/运行；1208 对齐 BaseSource.getHeaderMap 的 HashMap JVM 返回类型，尚未运行；1209–1212 补齐对称加密、非对称加密/签名及 Hutool 摘要/HMAC helper，并修正 symmetric factory 返回 ABI，均只有源码与回归测试，未编译/运行；第三阶段新增代码与回归源码尚未获得修复后 CI 验证。
+- 第一阶段正式验收已通过；第二阶段 1142 的修订由 Stage 1 #475 在基线 `6e76a035` 全绿验证。第三阶段当前登记至 1213；1207 新增截断 RAR5 native ArchiveException 传播 instrumentation 回归，尚未编译/运行；1208 对齐 BaseSource.getHeaderMap 的 HashMap JVM 返回类型，尚未运行；1209–1213 补齐对称加密、非对称加密/签名及 Hutool 摘要/HMAC helper，并修正 symmetric factory 返回 ABI 与 AES 输入分派，均只有源码与回归测试，未编译/运行；第三阶段新增代码与回归源码尚未获得修复后 CI 验证。
 - 迁移边界：当前实际执行的旧数据迁移仅覆盖 `legado-book-sources.json`（AtomicFile）；Badcat 收藏/文件夹/阅读进度/书签/阅读历史仍未迁移。原版应用的 `/data/data/com.hhm.verticalsearch/` 与 `hhmss.db` 不属于本项目迁移输入，继续只读保护，不直接访问或改写。
 
 ## 六阶段开发顺序（不可跳序）
@@ -41,6 +41,7 @@
 这六个是**开发阶段**，不是测试的“两层”。测试第一层包含自写功能/契约测试、固定版本 Rhino 依赖校验、受限 Rhino 宿主测试和第三类单元测试；第一层整体完成后，才进入第二层八大类完整验收。第二层仍受单独授权约束。
 
 ## 当前实施状态
+- **第三阶段 1213（AES Base64 helper 输入分派）：** 修正 aesBase64DecodeToString 无条件 Base64 预解码的问题，恢复固定上游按输入字符串判断 hex/Base64 的语义；新增 hex-only AES/ECB 回归源码。未编译/运行。
 - **第三阶段 1212（SymmetricCrypto 返回 ABI）：** 修正 1209 工厂返回类型与固定上游不一致的问题；所有 createSymmetricCrypto overload 改为返回 Hutool `SymmetricCrypto`，并使用上游兼容的 `SymmetricCryptoAndroid` adapter，更新冻结 ABI。未编译/运行。
 - **第三阶段 1211（摘要与 HMAC 算法分派）：** 使用固定上游 Hutool `DigestUtil` / `HMac` 取代本地算法白名单和自定义输入/密钥限制；新增 SHA-224、HmacSHA224 的 hex/Base64 回归源码。未编译/运行。
 - **第三阶段 1210（非对称加密与签名 factory）：** 对照固定上游补入 AsymmetricCrypto / Sign wrapper、密钥设置方法和 createAsymmetricCrypto / createSign factory，使用 Hutool Crypto 5.8.22 与 Bouncy Castle 1.86；新增 RSA 加解密、SHA256withRSA 签名验签回归源码及 ABI 条目。未编译/运行。下一步继续审查第三阶段剩余差异，不启动验证。
