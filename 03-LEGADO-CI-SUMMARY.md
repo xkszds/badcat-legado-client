@@ -4,7 +4,7 @@
 
 ## 最新登记（1216）
 
-对齐固定上游 `JsExtensions.get/head/post` 的返回 ABI：由 `StrResponse` 改为 `org.jsoup.Connection.Response`。新增基于既有 `SourceHttpResponse` 快照的 Jsoup response adapter，不绕过来源 HTTP gateway；保留状态、URL、请求方法、重复 headers、cookies、charset、正文/字节和 parse/bodyStream API。更新六个 overload 的冻结 ABI 和回归源码。未编译/运行。
+对齐固定上游 `JsExtensions.get/head/post` 的返回 ABI：由 `StrResponse` 改为 `org.jsoup.Connection.Response`。新增基于既有 `SourceHttpResponse` 快照的 Jsoup response adapter，不绕过来源 HTTP gateway；保留状态、URL、请求方法、重复 headers、cookies、charset（含 Content-Type header fallback）、正文/字节和 parse/bodyStream API。更新六个 overload 的冻结 ABI 和回归源码。未编译/运行。
 
 ## 最新登记（1215）
 
