@@ -23,10 +23,10 @@
 - main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取；不在长期清单里硬编码 SHA，避免清单提交后立刻过期。
 - 固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。不得静默升级。
 - 第三类最新登记：1220；登记范围 0601–1220。以 `03-LEGADO-RUNTIME-INDEX.md` 顶部记录为准。
-- Stage 1 Run #475（Actions ID `49231317445`，HEAD `6e76a035`）已完成，14 个步骤全部成功。此结果只证明 `6e76a035`，不覆盖 1144–1213 的后续新增代码。现有 workflow 还执行 Room KSP/schema export 与 Android Room instrumentation，超出用户定义的第一层范围；不得把它误当作“仅第一层”入口启动。
+- Stage 1 Run #475（Actions ID `49231317445`，HEAD `6e76a035`）已完成，14 个步骤全部成功。此结果只证明 `6e76a035`，不覆盖 1144–1220 的后续新增代码。现有 workflow 还执行 Room KSP/schema export 与 Android Room instrumentation，超出用户定义的第一层范围；不得把它误当作“仅第一层”入口启动。
 - 1105–1113 的历史修复与审计仍以总清单及第三类索引为准；Run #456 是旧 HEAD 的历史失败报告，不代表当前 HEAD 测试结论。
 - 早期 Run #345 暴露的 `LegadoRuleExpressionDispatcher.kt` 重复 helper/分支边界编译问题已由 7aa3201、3fd67f2 修正；Stage 1 #475 在 `6e76a035` 基线完成全部步骤，包含当前 App 单测编译与执行。
-- 第一阶段正式验收已通过；第二阶段 1142 的修订由 Stage 1 #475 在基线 `6e76a035` 全绿验证。第三阶段当前登记至 1220；1207 新增截断 RAR5 native ArchiveException 传播 instrumentation 回归，尚未编译/运行；1208 对齐 BaseSource.getHeaderMap 的 HashMap JVM 返回类型，尚未运行；1209–1213 补齐对称加密、非对称加密/签名及 Hutool 摘要/HMAC helper，并修正 symmetric factory 返回 ABI 与 AES 输入分派，均只有源码与回归测试，未编译/运行；第三阶段新增代码与回归源码尚未获得修复后 CI 验证。
+- 第一阶段正式验收已通过；第二阶段 1142 的修订由 Stage 1 #475 在基线 `6e76a035` 全绿验证。第三阶段当前登记至 1220；1207 新增截断 RAR5 native ArchiveException 传播 instrumentation 回归，尚未编译/运行；1208 对齐 BaseSource.getHeaderMap 的 HashMap JVM 返回类型，尚未运行；1209–1213 补齐加密/签名与摘要/HMAC helper；1214–1219 修正 Java bridge 作用域、Jsoup Response/JsURL/BaseSource.get ABI；1220 完成 BaseSource 类型审计。上述新增源码与回归测试均未编译/运行，第三阶段尚无修复后 CI 验证。
 - 迁移边界：当前实际执行的旧数据迁移仅覆盖 `legado-book-sources.json`（AtomicFile）；Badcat 收藏/文件夹/阅读进度/书签/阅读历史仍未迁移。原版应用的 `/data/data/com.hhm.verticalsearch/` 与 `hhmss.db` 不属于本项目迁移输入，继续只读保护，不直接访问或改写。
 
 ## 六阶段开发顺序（不可跳序）
