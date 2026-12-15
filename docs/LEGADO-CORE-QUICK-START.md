@@ -283,4 +283,4 @@
 
 libarchive v1.1.6：官方 release AAR metadata 已核实（3,980,193 bytes；SHA-256 `06d97a37872a9574ceb2bf94a3ad8dc38fcc89a60f2424067b20eb5efaa62189`）；固定 tag 源码确认 NDK 28.1.13356709、minSdk 21、CMake JNI target `archive-jni`，Java 静态初始化加载 `archive-jni`。Badcat app minSdk 28，仓库搜索未发现 `abiFilters`、ABI splits 或 JNI packaging override。**AAR 实际 `jni/<abi>/libarchive-jni.so` 清单及合并 APK 的 ABI 仍未验证**：发布页和源码元数据不能代替 AAR 实物检查；当前可用 GitHub 文件接口拒绝非 UTF-8 二进制，不能据源码默认 ABI 冒充实物证据。
 
-**唯一下一步：** 取得可检查的官方 1.1.6 AAR 实物并列出 JNI ABI；若无法从当前接口取得，明确保留此证据缺口，不更改依赖版本或构建配置来猜测。随后完成第三阶段最后一轮 ABI/Runtime 静态复核。1207 截断归档回归、1193 RAR5/7z/加密与 close-suppressed instrumentation 均仍待 Android ABI 运行。所有新增源码和回归仍未执行 Gradle/测试/CI；不修改 workflow、不提前启动 CI、不构建 APK。完成全部差异审查后，再使用用户已授权的一次第一层验证；第二层八大类验收仍需单独授权。PoC-3 nested `java.ajax` 继续保持独立门槛。
+**当前阻塞项：** 取得可检查的官方 1.1.6 AAR 实物并列出 JNI ABI；若无法从当前接口取得，明确保留此证据缺口，不更改依赖版本或构建配置来猜测。随后完成第三阶段最后一轮 ABI/Runtime 静态复核。1207 截断归档回归、1193 RAR5/7z/加密与 close-suppressed instrumentation 均仍待 Android ABI 运行。所有新增源码和回归仍未执行 Gradle/测试/CI；不修改 workflow、不提前启动 CI、不构建 APK。完成全部差异审查后，再使用用户已授权的一次第一层验证；第二层八大类验收仍需单独授权。PoC-3 nested `java.ajax` 继续保持独立门槛。
