@@ -1,3 +1,7 @@
+## 最新登记（1214）
+
+修正 BaseSource 上下文回归测试：固定上游 `java/source/sourceApi` 是同一个 BaseSource 对象，本地也由同一个 `RhinoSafeSourceJavaExtensions` 实例承载；测试原先错误地把 `java.getSource()` 与内部登录会话对象比较，现改为比较 Java bridge 自身。仅修测试断言，不改变生产行为；未编译/运行。
+
 # 第三类 Legado Runtime 验证简表
 
 ## 最新登记（1213）
