@@ -1,3 +1,7 @@
+## 1217 — Restore pinned JsURL type and URL metadata semantics (2026-12-15)
+
+Pinned `JsExtensions.toURL` returns `io.legado.app.utils.JsURL`, exposing `host`, `origin`, `pathname`, and nullable `searchParams`; the local helper returned a different `RhinoLegadoUrl` with only host/path/protocol/query getters and used `WebUrlResolver` for the base-URL overload. Ported the small pinned `JsURL` implementation verbatim in behavior, changed both `toURL` overloads to return it and use `URL(baseUrl, url)` resolution, removed the local facade, and updated the frozen ABI inventory plus property/relative-URL regressions. Source-only; not compiled or run.
+
 ## 1216 — Restore Jsoup Connection.Response ABI for java.get/head/post (2026-12-15)
 
 Pinned `JsExtensions.get`, `head`, and `post` return `org.jsoup.Connection.Response`, not Legado `StrResponse`. The local bridge had routed these calls through the source HTTP gateway correctly but returned the `StrResponse` adapter, so the JVM return descriptors and the Jsoup response surface differed. Added a buffered `Connection.Response` adapter over the existing `SourceHttpResponse` snapshot; it preserves status, final URL, method, duplicate headers, cookies, charset, body text/bytes, parsing and body stream without opening a second connection or bypassing source transport policy. Updated the three helper return descriptors and frozen ABI manifest, and added adapter/helper regressions. Source-only; not compiled or run.
