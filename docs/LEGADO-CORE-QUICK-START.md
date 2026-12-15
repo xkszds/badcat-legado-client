@@ -42,6 +42,7 @@
 
 ## 当前实施状态
 - **第二阶段 CSS 索引 1224（上游负号与溢出语义）：** 修正共用索引解析器，匹配固定上游反向扫描时“任意位置出现负号即负数”及先解析绝对值再取负的行为；补充旧式/方括号尾随与重复负号、负数最小值溢出回归。源码和测试已提交，未编译/运行；第一层验证仍待第二阶段差异全部收敛后统一执行。
+- **第二阶段 JSONPath 1225（内嵌规则连续扫描）：** 修正平衡但未命中的 `{$...}` 后继续扫描的位置；现在紧邻的后续有效 `{$.path}` 不会被错误跳过。新增 scalar/list 回归源码，未编译/运行；第一层验证仍待第二阶段差异全部收敛后统一执行。
 - **第三阶段 1223（mainJs fail-closed）：** 修正 MainJsSourceGuard：任何非空 `mainJs` 都保持 `UNSUPPORTED_RULE`，不再因配置通用 per-field Rhino runtime 而放行；搜索、发现、详情、目录、正文五个服务移除错误放行参数。新增 guard 回归源码。未编译/运行；这只是防止误走声明式解析的临时安全修正，不代表纯 JS 书源已支持。
 - **第三阶段 1222（BaseSource bridge identity）：** 统一登录 UI 默认值与嵌套 AnalyzeUrl URL-option js/bodyJs 作用域中的 `java/source/sourceApi` 对象身份；新增对应回归源码，未编译/运行。1220 记录的真实上游 JVM 类型差异仍待模型依赖闭包解决。
 - **第三阶段 1221（ZIP CRC 失败边界）：** 新增固定 libarchive 官方 ZIP fixture instrumentation 回归，验证正常 entry 内容和错误 CRC 的 ArchiveException 传播；只补测试，不改生产代码。尚未编译/运行。

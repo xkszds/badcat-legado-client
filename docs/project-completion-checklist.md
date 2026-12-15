@@ -1,3 +1,7 @@
+## 1225 — Resume JSONPath embedded-rule scanning after balanced unresolved token (2026-12-15)
+
+Compared local `interpolateEmbeddedRules()` with pinned `RuleAnalyzer.innerRule()`. Upstream resumes scanning at the character immediately after a balanced token even when its nested lookup returns empty; only an unbalanced token skips the opening marker. The local implementation incorrectly skipped an additional marker-length after a balanced unresolved token, so an adjacent valid `{$.path}` was missed. Corrected the cursor and added scalar and list regressions for an unresolved token immediately followed by a valid token. Source/test/docs only; not compiled or run. No first-layer validation, CI, workflow or APK action.
+
 ## 1224 — Match upstream reverse-scanned CSS index sign and overflow semantics (2026-12-15)
 
 Reopened FIX-CSS-1110 after comparing the local index parser against pinned `AnalyzeByJSoup.ElementsSingle.findIndexSet()`. Upstream records a negative marker wherever it encounters '-' while scanning the token backwards, rather than requiring a leading minus; it also parses the positive magnitude with `toInt()` before negation, so `-2147483648` throws `NumberFormatException`. Updated the shared parser accordingly and added legacy/bracket regressions for trailing and repeated minus markers plus negative-minimum overflow. Existing plus-sign rejection, ASCII whitespace and positive overflow behavior remain unchanged. Source/test/docs only; not compiled or run. No first-layer validation, CI, workflow or APK action.

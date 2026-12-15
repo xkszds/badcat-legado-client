@@ -319,6 +319,29 @@ class JsonPathRuleEvaluatorTest {
     }
 
     @Test
+    fun unresolvedEmbeddedRuleDoesNotSkipAnImmediatelyAdjacentBalancedRule() {
+        val source = SourceDocument(
+            "https://example.test/book.json",
+            """{"book":{"title":"Alpha","author":"Writer"}}""",
+            contentType = "application/json",
+        )
+        val expression = "Missing: {$.missing}{$.book.title}"
+
+        assertEquals(
+            listOf("Missing: {$.missing}Alpha"),
+            assertIs<EngineResult.Success<List<String>>>(
+                JsonPathRuleEvaluator.evaluate(source, expression),
+            ).value,
+        )
+        assertEquals(
+            "Missing: {$.missing}Alpha",
+            assertIs<EngineResult.Success<String?>>(
+                JsonPathRuleEvaluator.evaluateSourceRuleString(source, expression),
+            ).value,
+        )
+    }
+
+    @Test
     fun unresolvedEmbeddedJsonPathDoesNotSilentlyInventAValue() {
         val result = JsonPathRuleEvaluator.evaluate(
             document,

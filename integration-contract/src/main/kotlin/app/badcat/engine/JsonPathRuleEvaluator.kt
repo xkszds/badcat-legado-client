@@ -356,9 +356,10 @@ object JsonPathRuleEvaluator {
                 found = true
                 cursor = close + 1
             } else {
-                // Upstream innerRule advances past the closing brace and then
-                // skips one marker-length before searching for the next token.
-                cursor = close + 1 + marker.length
+                // A balanced but unresolved token leaves RuleAnalyzer's scan
+                // position immediately after its closing brace. Only an
+                // unbalanced token skips the opening marker itself.
+                cursor = close + 1
             }
         }
         return if (found) {
