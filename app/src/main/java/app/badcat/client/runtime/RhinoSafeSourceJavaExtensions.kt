@@ -1,5 +1,7 @@
 package app.badcat.client.runtime
 
+import org.jsoup.Connection
+
 import java.net.URLDecoder
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
@@ -691,7 +693,7 @@ class RhinoSafeSourceJavaExtensions(
      */
     fun get(urlOrKey: String): Any =
         if (isAbsoluteHttpUrl(urlOrKey)) {
-            httpRequest("GET", urlOrKey, null, emptyMap()).toStrResponse()
+            httpRequest("GET", urlOrKey, null, emptyMap()).toJsoupConnectionResponse()
         } else {
             getStoredString(urlOrKey)
         }
@@ -728,41 +730,41 @@ class RhinoSafeSourceJavaExtensions(
         value.startsWith("http://", true) || value.startsWith("https://", true)
 
 
-    fun get(url: String, headers: Any?): RhinoSourceHttpResponse = get(url, headers, null)
+    fun get(url: String, headers: Any?): Connection.Response = get(url, headers, null)
 
-    fun get(url: String, headers: Any?, timeout: Int?): RhinoSourceHttpResponse {
+    fun get(url: String, headers: Any?, timeout: Int?): Connection.Response {
         val parsedHeaders = parseRequestHeaders(headers)
         val response = if (timeout == null) {
             httpRequest("GET", url, null, parsedHeaders)
         } else {
             httpRequestWithTimeout("GET", url, null, parsedHeaders, timeout.toLong())
         }
-        return response.toStrResponse()
+        return response.toJsoupConnectionResponse()
     }
 
-    fun head(url: String, headers: Any?): RhinoSourceHttpResponse = head(url, headers, null)
+    fun head(url: String, headers: Any?): Connection.Response = head(url, headers, null)
 
-    fun head(url: String, headers: Any?, timeout: Int?): RhinoSourceHttpResponse {
+    fun head(url: String, headers: Any?, timeout: Int?): Connection.Response {
         val parsedHeaders = parseRequestHeaders(headers)
         val response = if (timeout == null) {
             httpRequest("HEAD", url, null, parsedHeaders)
         } else {
             httpRequestWithTimeout("HEAD", url, null, parsedHeaders, timeout.toLong())
         }
-        return response.toStrResponse()
+        return response.toJsoupConnectionResponse()
     }
 
-    fun post(url: String, body: String, headers: Any?): RhinoSourceHttpResponse =
+    fun post(url: String, body: String, headers: Any?): Connection.Response =
         post(url, body, headers, null)
 
-    fun post(url: String, body: String, headers: Any?, timeout: Int?): RhinoSourceHttpResponse {
+    fun post(url: String, body: String, headers: Any?, timeout: Int?): Connection.Response {
         val parsedHeaders = parseRequestHeaders(headers)
         val response = if (timeout == null) {
             httpRequest("POST", url, body, parsedHeaders)
         } else {
             httpRequestWithTimeout("POST", url, body, parsedHeaders, timeout.toLong())
         }
-        return response.toStrResponse()
+        return response.toJsoupConnectionResponse()
     }
 
     fun connect(url: String): RhinoSourceHttpResponse =
