@@ -1,5 +1,10 @@
 # 项目完成情况与剩余工作清单
 
+## 1210 — Restore pinned asymmetric crypto and signature factories (2026-12-15)
+
+Ported the pinned Legado AsymmetricCrypto and Sign wrappers, including key setters and public/private key selection; restored createAsymmetricCrypto(String) and createSign(String) with exact wrapper return types. Added Hutool Crypto 5.8.22 and Bouncy Castle 1.86 dependencies, RSA encrypt/decrypt and SHA256withRSA sign/verify runtime regression source, and frozen ABI entries. Source-only; not compiled or run.
+
+
 ## 1209 — Restore pinned symmetric crypto helper surface (2026-12-15)
 
 Restored missing legacy AES/DES/3DES methods and symmetric factory overloads in the Rhino java helper. Expanded the JCA wrapper to support requested transformations, optional IV, hex/Base64 input and encrypt/decrypt operations. Added AES/DESede/runtime regression source and froze the JVM ABI manifest. Remaining JsEncodeUtils gaps include createAsymmetricCrypto and createSign. Source-only; not compiled or run.
