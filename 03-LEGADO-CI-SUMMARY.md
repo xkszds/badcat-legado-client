@@ -8,6 +8,10 @@ java.connect(url) now uses the full SourceHttpGateway AnalyzeUrl path in both pr
 
 Run #486 (Actions ID 49374669312, HEAD 0d04c411) was an early pre-final check. Integration-contract tests, pinned Rhino dependency checks and Room KSP/schema export passed, then App Kotlin compilation failed on two errors in the first connect-header patch. Both were corrected; the full AnalyzeUrl connect path and further regressions were added afterward. Current main has no post-fix compile/test evidence. The user authorized a final CI after Stage 3 completion; it remains pending.
 
+## 最新登记（1200）
+
+第三阶段 `QueryTTF` 已从 host 占位接口改为固定上游纯 Java 字体解析器；queryTTF/queryBase64TTF 接入来源 AnalyzeUrl 原始字节、Base64 和四项进程 LRU，replaceFont 接入 glyph 映射与 filter。增加固定字体 fixture 与回归源码，未运行 Gradle/测试/CI/APK。
+
 ## 最新登记（1199）
 
 已统一 Android SharedJsScope fetcher 构造，并接入阅读引擎、书源管理页登录检查和 Login UI v2 三个生产 Runtime 入口；全部使用持久化全局 UA 与 ICU charset detector。仅源码接线，未运行 Gradle/测试/CI/APK。

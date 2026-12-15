@@ -112,9 +112,9 @@ app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#post(java.lang.String,ja
 app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#put(java.lang.String,java.lang.String):java.lang.String
 app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#putConcurrent(java.lang.String):void
 app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#putString(java.lang.String,java.lang.String):java.lang.String
-app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#queryBase64TTF(java.lang.String):java.lang.Object
-app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#queryTTF(java.lang.Object):java.lang.Object
-app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#queryTTF(java.lang.Object,boolean):java.lang.Object
+app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#queryBase64TTF(java.lang.String):io.legado.app.model.analyzeRule.QueryTTF
+app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#queryTTF(java.lang.Object):io.legado.app.model.analyzeRule.QueryTTF
+app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#queryTTF(java.lang.Object,boolean):io.legado.app.model.analyzeRule.QueryTTF
 app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#randomUUID():java.lang.String
 app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#readFile(java.lang.String):byte[]
 app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#readTxtFile(java.lang.String):java.lang.String
@@ -122,8 +122,8 @@ app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#readTxtFile(java.lang.St
 app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#refreshBookInfo():void
 app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#refreshBookToc():void
 app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#refreshContent():void
-app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#replaceFont(java.lang.String,java.lang.Object,java.lang.Object):java.lang.String
-app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#replaceFont(java.lang.String,java.lang.Object,java.lang.Object,boolean):java.lang.String
+app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#replaceFont(java.lang.String,io.legado.app.model.analyzeRule.QueryTTF,io.legado.app.model.analyzeRule.QueryTTF):java.lang.String
+app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#replaceFont(java.lang.String,io.legado.app.model.analyzeRule.QueryTTF,io.legado.app.model.analyzeRule.QueryTTF,boolean):java.lang.String
 app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#s2t(java.lang.String):java.lang.String
 app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#setContent(java.lang.Object,java.lang.String):java.lang.String
 app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#setContent(java.lang.String):java.lang.String

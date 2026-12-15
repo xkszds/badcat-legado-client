@@ -34,6 +34,7 @@ import com.github.liuyueyi.quick.transfer.ChineseUtils as QuickChineseUtils
 import com.github.liuyueyi.quick.transfer.constants.TransType
 import app.badcat.engine.LegadoSourceElement
 import app.badcat.engine.LegadoSourceElementList
+import io.legado.app.model.analyzeRule.QueryTTF
 import app.badcat.engine.SourceHttpResponse
 import app.badcat.engine.LegadoConcurrentRateLimiter
 import org.htmlunit.corejs.javascript.Scriptable
@@ -137,6 +138,15 @@ class RhinoSafeSourceJavaExtensions(
     private val isMainThreadProvider: () -> Boolean = { false },
 ) {
     private val archiveSupport by lazy { SourceScriptArchiveSupport(localFileStore) }
+    private val fontExtensions by lazy {
+        RhinoSourceFontExtensions(
+            fetchFontBytes = { url ->
+                httpConnectRequest(url).bodyBytes
+                    ?: throw IllegalStateException("AnalyzeUrl did not provide raw font bytes")
+            },
+            decodeBase64 = ::base64DecodeToByteArray,
+        )
+    }
 
     fun cacheContent(chapter: Any?, content: String): Boolean {
         sourceContextProvider()?.getBatchContext()
@@ -240,19 +250,22 @@ class RhinoSafeSourceJavaExtensions(
         return hostCapabilities.getVerificationCode(imageUrl)
     }
 
-    fun queryBase64TTF(data: String?): Any? = hostCapabilities.queryBase64TTF(data)
-    fun queryTTF(data: Any?): Any? = queryTTF(data, true)
-    fun queryTTF(data: Any?, useCache: Boolean): Any? = hostCapabilities.queryTTF(data, useCache)
+    fun queryBase64TTF(data: String?): QueryTTF? = fontExtensions.queryBase64TTF(data)
+    fun queryTTF(data: Any?): QueryTTF? = queryTTF(data, true)
+    fun queryTTF(data: Any?, useCache: Boolean): QueryTTF? {
+        val unwrapped = if (data is Wrapper) data.unwrap() else data
+        return fontExtensions.queryTTF(unwrapped, useCache)
+    }
 
-    fun replaceFont(text: String, errorQueryTTF: Any?, correctQueryTTF: Any?): String =
+    fun replaceFont(text: String, errorQueryTTF: QueryTTF?, correctQueryTTF: QueryTTF?): String =
         replaceFont(text, errorQueryTTF, correctQueryTTF, false)
 
     fun replaceFont(
         text: String,
-        errorQueryTTF: Any?,
-        correctQueryTTF: Any?,
+        errorQueryTTF: QueryTTF?,
+        correctQueryTTF: QueryTTF?,
         filter: Boolean,
-    ): String = hostCapabilities.replaceFont(text, errorQueryTTF, correctQueryTTF, filter)
+    ): String = fontExtensions.replaceFont(text, errorQueryTTF, correctQueryTTF, filter)
 
     fun toast(message: Any?) =
         hostCapabilities.toast("${sourceContextProvider()?.getTag()}: ${message.toString()}")

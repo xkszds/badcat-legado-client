@@ -1,5 +1,9 @@
 # 项目完成情况与剩余工作清单
 
+## 1200 — Implement the pinned QueryTTF parser and font helpers (2026-12-15)
+
+Ported the pinned upstream pure-Java `QueryTTF` parser into the app under its original package. Connected `queryTTF` and deprecated `queryBase64TTF` to the active source AnalyzeUrl byte-response path, Base64 decoding, and the upstream four-entry process LRU; `replaceFont` now uses the real glyph maps and supports filtering missing glyphs. Added the upstream number-font fixture and parser/cache/input/replacement regression sources. No Gradle compile/test/CI/APK run.
+
 ## 1199 — Inject SharedJsScope fetcher into every Android runtime entry point (2026-12-15)
 
 Centralized construction of the Android SharedJsScope fetcher so the reading-engine factory, SourceCatalogActivity login checks and SourceLoginUiV2Activity all use the configured global User-Agent and ICU charset detector. Previously the two direct UI runtime constructors silently fell back to the generic no-ICU fetcher. No Gradle compile/test/CI/APK run.

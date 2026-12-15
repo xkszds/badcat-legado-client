@@ -1,5 +1,12 @@
 # 第三类 Legado Runtime 总索引
 
+## 1200 — Implement the pinned QueryTTF parser and font helpers
+
+- Ported pinned upstream `QueryTTF.java` into its original app package and replaced the `Any` host capability seam with exact `QueryTTF` return/parameter types.
+- `queryTTF` accepts ByteArray, Base64 strings and absolute HTTP(S) URLs; URL bytes go through the active source's complete AnalyzeUrl callback. Process cache matches upstream four-entry access-ordered capacity.
+- `replaceFont` now maps Unicode code points through real glyph data and supports filtering missing glyphs. Added pinned `number.ttf` test fixture and parser/cache/input/replacement regression sources. No Gradle compile/test/CI/APK run.
+
+
 ## 1199 — Inject SharedJsScope fetcher into every Android runtime entry point
 
 - Centralized Android fetcher creation with the live app-wide User-Agent setting and ICU charset detector.

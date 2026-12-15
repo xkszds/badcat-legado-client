@@ -1,7 +1,7 @@
 package app.badcat.client.runtime
 
 /**
- * Explicit UI/reader/font capabilities required by the pinned JsExtensions ABI.
+ * Explicit UI/reader capabilities required by the pinned JsExtensions ABI.
  *
  * The default methods fail closed. Android host code may implement only capabilities it can
  * actually own; a missing Activity, reader lifecycle or batch context must never look successful.
@@ -83,19 +83,6 @@ interface RhinoSourceHostCapabilities {
 
     fun downloadFile(content: String, url: String): String =
         throw UnsupportedOperationException("AnalyzeUrl type resolution for hex download is not connected")
-
-    fun queryBase64TTF(data: String?): Any? =
-        throw UnsupportedOperationException("TTF parser host is not connected")
-
-    fun queryTTF(data: Any?, useCache: Boolean): Any? =
-        throw UnsupportedOperationException("TTF parser host is not connected")
-
-    fun replaceFont(
-        text: String,
-        errorQueryTTF: Any?,
-        correctQueryTTF: Any?,
-        filter: Boolean,
-    ): String = throw UnsupportedOperationException("TTF font replacement host is not connected")
 
     fun log(message: String) {
         java.util.logging.Logger.getLogger("LegadoSource").info(message)
