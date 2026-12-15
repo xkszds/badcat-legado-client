@@ -8,6 +8,7 @@ import java.nio.charset.Charset
 import java.nio.charset.StandardCharsets
 import java.util.zip.ZipInputStream
 import io.legado.app.lib.icu4j.CharsetDetector
+import com.script.ScriptBindings
 import java.net.URLEncoder
 import java.security.MessageDigest
 import cn.hutool.crypto.digest.DigestUtil
@@ -302,11 +303,73 @@ class RhinoSafeSourceJavaExtensions(
     fun getThemeConfig(): String = hostCapabilities.getThemeConfig()
     fun getThemeConfigMap(): Map<String, Any?> = hostCapabilities.getThemeConfigMap()
 
-    /** BaseSource-compatible source context aliases from the active source bridge. */
+    /**
+     * BaseSource and JsExtensions are one object in the pinned runtime: source, sourceApi and
+     * java all expose the same helper surface. Login/session state remains owned by the active
+     * per-source context and is delegated here.
+     */
+    private fun activeSourceContext(): RhinoSourceLoginExtensions =
+        sourceContextProvider()
+            ?: throw IllegalStateException("BaseSource context is not active")
+
     private fun effectiveSourceKey(): String = sourceContextProvider()?.getKey() ?: sourceKey
     fun getKey(): String = effectiveSourceKey()
-    fun getSource(): RhinoSourceLoginExtensions? = sourceContextProvider()
-    fun getTag(): String? = sourceContextProvider()?.getTag()
+    fun getSource(): RhinoSafeSourceJavaExtensions = this
+    fun getTag(): String = sourceContextProvider()?.getTag() ?: sourceId
+
+    var concurrentRate: String?
+        get() = sourceContextProvider()?.concurrentRate
+        set(value) { activeSourceContext().concurrentRate = value }
+    var loginUrl: String?
+        get() = sourceContextProvider()?.loginUrl
+        set(value) { activeSourceContext().loginUrl = value }
+    var loginUi: String?
+        get() = sourceContextProvider()?.loginUi
+        set(value) { activeSourceContext().loginUi = value }
+    var header: String?
+        get() = sourceContextProvider()?.header
+        set(value) { activeSourceContext().header = value }
+    var enabledCookieJar: Boolean?
+        get() = sourceContextProvider()?.enabledCookieJar
+        set(value) { activeSourceContext().enabledCookieJar = value }
+    var jsLib: String?
+        get() = sourceContextProvider()?.jsLib
+        set(value) { activeSourceContext().jsLib = value }
+
+    fun getHeaderMap(hasLoginHeader: Boolean): HashMap<String, String?> =
+        activeSourceContext().getHeaderMap(hasLoginHeader)
+    fun getHeaderMap(): HashMap<String, String?> = getHeaderMap(false)
+    fun evalJS(script: String): Any? = activeSourceContext().evalJS(script)
+    fun evalJS(script: String, bindingsConfig: ScriptBindings.() -> Unit): Any? =
+        activeSourceContext().evalJS(script, bindingsConfig)
+    fun getLoginJs(): String? = sourceContextProvider()?.getLoginJs()
+    fun getLoginUiJs(): String? = sourceContextProvider()?.getLoginUiJs()
+    fun isLoginUiV2(): Boolean = sourceContextProvider()?.isLoginUiV2() ?: false
+    fun hasLoginForm(): Boolean = sourceContextProvider()?.hasLoginForm() ?: false
+    fun hasLogin(): Boolean = sourceContextProvider()?.hasLogin() ?: false
+    fun login() = activeSourceContext().login()
+    fun evalLoginUiV2(stateJson: String): String? = activeSourceContext().evalLoginUiV2(stateJson)
+    fun evalLoginUiV2(stateJson: String, book: Any?, chapter: Any?): String? =
+        activeSourceContext().evalLoginUiV2(stateJson, book, chapter)
+    fun evalLoginActionV2(action: String, stateJson: String, formJson: String): String? =
+        activeSourceContext().evalLoginActionV2(action, stateJson, formJson)
+    fun evalLoginActionV2(
+        action: String, stateJson: String, formJson: String, book: Any?, chapter: Any?,
+    ): String? = activeSourceContext().evalLoginActionV2(action, stateJson, formJson, book, chapter)
+    fun getLoginHeader(): String? = activeSourceContext().getLoginHeader()
+    fun getLoginHeaderMap(): Map<String, String?>? = activeSourceContext().getLoginHeaderMap()
+    fun putLoginHeader(header: String) = activeSourceContext().putLoginHeader(header)
+    fun removeLoginHeader() = activeSourceContext().removeLoginHeader()
+    fun getLoginInfo(): String? = activeSourceContext().getLoginInfo()
+    fun getLoginInfoMap(): MutableMap<String, String?> = activeSourceContext().getLoginInfoMap()
+    fun putLoginInfo(info: String): Boolean = activeSourceContext().putLoginInfo(info)
+    fun removeLoginInfo() = activeSourceContext().removeLoginInfo()
+    fun getVariable(): String = sourceContextProvider()?.getVariable().orEmpty()
+    fun setVariable(variable: String?) = activeSourceContext().setVariable(variable)
+    fun putVariable(variable: String?) = activeSourceContext().putVariable(variable)
+    fun refreshExplore() = activeSourceContext().refreshExplore()
+    fun refreshJSLib() = activeSourceContext().refreshJSLib()
+
     fun getSourceNavigationContext(): CoroutineContext =
         sourceContextProvider()?.getSourceNavigationContext() ?: EmptyCoroutineContext
     fun getBatchContext(): Any? = sourceContextProvider()?.getBatchContext()
