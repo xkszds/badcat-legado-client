@@ -10,6 +10,7 @@ import app.badcat.engine.EngineResult
 import app.badcat.engine.CatalogLegadoBookTextReplacement
 import app.badcat.engine.BookSourceSearchUrlResolver
 import app.badcat.engine.OkHttpSourceRequestClient
+import app.badcat.engine.LegadoSharedJsLibHttpFetcher
 import app.badcat.engine.ReadingEngine
 import app.badcat.engine.SourceBookDetailService
 import app.badcat.engine.SourceChapterContentService
@@ -50,14 +51,19 @@ class BadcatReadingEngineFactory(
     private val requestRateLimiter: SourceRequestRateLimiter = LegadoConcurrentRateLimiter()
 
     fun create(): ReadingEngine {
+        val responseCharsetDetector: (ByteArray) -> String? = { bytes ->
+            CharsetDetector().setText(bytes).detect()?.name
+        }
+        val sharedJsLibFetcher = LegadoSharedJsLibHttpFetcher(
+            userAgentProvider = sourceHttpSettings::userAgent,
+            responseCharsetDetector = responseCharsetDetector,
+        )
         val transport = requestClient ?: OkHttpSourceRequestClient(
             cookieJarProvider = {
                 SharedPreferencesSourceCookieJar(context.applicationContext)
             },
             defaultUserAgentProvider = sourceHttpSettings::userAgent,
-            responseCharsetDetector = { bytes ->
-                CharsetDetector().setText(bytes).detect()?.name
-            },
+            responseCharsetDetector = responseCharsetDetector,
         )
         val durableRequestClient = SourceLoginSessionRequestClient(transport, loginSessionStore)
         val javaAjaxAdapter = LegadoJavaAjaxRequestAdapter(durableRequestClient)
@@ -66,6 +72,7 @@ class BadcatReadingEngineFactory(
             sourceKeyValueStore = SharedPreferencesSourceScriptKeyValueStore(context.applicationContext),
             sourceFileCacheStore = FileSourceScriptCacheStore(context.applicationContext),
             remoteJsLibFileCacheStore = FileSourceScriptCacheStore(context.applicationContext, "shareJs"),
+            remoteJsLibFetcher = sharedJsLibFetcher::fetch,
             sourceLocalFileStore = FileSourceScriptLocalFileStore(context.applicationContext),
             sourceLoginSessionStore = loginSessionStore,
             sourceConcurrentRateUpdater = requestRateLimiter::updateConcurrentRate,

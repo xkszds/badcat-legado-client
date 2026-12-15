@@ -2,6 +2,7 @@ package app.badcat.client.runtime
 
 
 import app.badcat.engine.BookSource
+import app.badcat.engine.LegadoSharedJsLibHttpFetcher
 import app.badcat.engine.EngineErrorCode
 import app.badcat.engine.EngineResult
 import app.badcat.engine.SourceScriptRuntime
@@ -179,6 +180,7 @@ class RhinoSourceScriptRuntime(
     private val androidIdProvider: () -> String = { "null" },
     private val sourceHostCapabilities: RhinoSourceHostCapabilities = UnavailableRhinoSourceHostCapabilities,
     private val sourceHostCapabilitiesProvider: (BookSource) -> RhinoSourceHostCapabilities = { sourceHostCapabilities },
+    private val remoteJsLibFetcher: (String) -> String = LegadoSharedJsLibHttpFetcher.default,
 ) : SourceScriptRuntime {
     private val javaExtensions = ConcurrentHashMap<String, RhinoSafeSourceJavaExtensions>()
     private val sharedJsScopeManager by lazy {
@@ -186,6 +188,7 @@ class RhinoSourceScriptRuntime(
             cryptoJsTextProvider = { sourceLocalFileStore.readAsset("scripts/cryptojs.min.js") },
             remoteJsLibCacheStore = remoteJsLibFileCacheStore,
             compatibilityScript = LEGADO_CRYPTO_COMPAT_JS,
+            remoteJsLibFetcher = remoteJsLibFetcher,
         )
     }
 

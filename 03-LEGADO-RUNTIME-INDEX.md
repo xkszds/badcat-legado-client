@@ -1,5 +1,12 @@
 # 第三类 Legado Runtime 总索引
 
+## 1197 — Restore SharedJsScope remote jsLib HTTP behavior
+
+- Replaced the production bare OkHttpClient/body.string() downloader with a dedicated integration-contract fetcher.
+- Matches pinned timeout, TLS, connection-spec, redirect, default UA and keep-alive/cache headers, decompression and no-cookie behavior; response decoding reuses the shared BOM/charset/meta/ICU decoder.
+- Exposes address-cache and additional-interceptor hooks. Android host Cronet/logging/addressCache wiring remains unavailable; not claimed as complete parity. Added request/header/cookie/status/decode regression sources. Source/tests only; no Gradle compile/test/CI/APK run.
+
+
 ## 1196 — Match AndroidX LruCache insertion and eviction semantics
 
 - The process-global memory cache now inserts/replaces first and trims eldest entries afterwards, matching pinned AndroidX LruCache.put().

@@ -4,14 +4,12 @@ import com.script.CompiledScript
 import com.script.ScriptBindings
 import com.script.rhino.RhinoScriptEngine
 import com.google.gson.JsonParser
-import okhttp3.OkHttpClient
-import okhttp3.Request
+import app.badcat.engine.LegadoSharedJsLibHttpFetcher
 import org.htmlunit.corejs.javascript.BaseFunction
 import org.htmlunit.corejs.javascript.Context
 import org.htmlunit.corejs.javascript.Scriptable
 import org.htmlunit.corejs.javascript.ScriptableObject
 import org.htmlunit.corejs.javascript.VarScope
-import java.io.IOException
 import java.lang.ref.WeakReference
 import java.security.SecureRandom
 import java.util.LinkedHashMap
@@ -26,7 +24,7 @@ internal class RhinoSharedJsScopeManager(
     private val cryptoJsTextProvider: () -> String?,
     private val remoteJsLibCacheStore: SourceScriptFileCacheStore,
     private val compatibilityScript: String,
-    private val remoteJsLibFetcher: (String) -> String = ::fetchRemoteJsLib,
+    private val remoteJsLibFetcher: (String) -> String = LegadoSharedJsLibHttpFetcher.default,
 ) {
     private val scopeMap = object : LinkedHashMap<String, WeakReference<ScriptBindings>>(16, 0.75f, true) {
         override fun removeEldestEntry(
@@ -285,16 +283,8 @@ internal class RhinoSharedJsScopeManager(
     private fun String.isAbsoluteHttpUrl(): Boolean =
         startsWith("http://", ignoreCase = true) || startsWith("https://", ignoreCase = true)
 
-    private fun fetchRemoteJsLib(url: String): String {
-        val request = Request.Builder().url(url).build()
-        return sharedJsLibHttpClient.newCall(request).execute().use { response ->
-            response.body?.string() ?: throw IOException("Missing jsLib response body for $url")
-        }
-    }
-
     private companion object {
         const val SECURE_RANDOM_BINDING = "__legadoSecureRandomInt"
-        val sharedJsLibHttpClient by lazy { OkHttpClient() }
         const val SECURE_RANDOM_PATCH = """
             CryptoJS.lib.WordArray.random = (function(nextInt) {
                 return function(nBytes) {

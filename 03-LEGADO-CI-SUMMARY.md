@@ -8,6 +8,10 @@ java.connect(url) now uses the full SourceHttpGateway AnalyzeUrl path in both pr
 
 Run #486 (Actions ID 49374669312, HEAD 0d04c411) was an early pre-final check. Integration-contract tests, pinned Rhino dependency checks and Room KSP/schema export passed, then App Kotlin compilation failed on two errors in the first connect-header patch. Both were corrected; the full AnalyzeUrl connect path and further regressions were added afterward. Current main has no post-fix compile/test evidence. The user authorized a final CI after Stage 3 completion; it remains pending.
 
+## 最新登记（1197）
+
+SharedJsScope 远端 jsLib 请求已接入独立 HTTP fetcher，修复裸 OkHttp 默认安全 TLS、默认 UA/超时/重定向/压缩及 body.string() 编码差异，并保持未带 Cookie marker 时不读写 CookieStore。addressCache 与额外 interceptor 留有注入点，但当前 Android host 未接入 Cronet、HTTP logging、addressCache。新增请求头、无 Cookie、非 2xx 正文解码回归源码；未运行。没有启动 CI、构建 APK 或执行测试。
+
 ## 最新登记（1196）
 
 1196 将 process-global memory LRU 改为 pinned AndroidX LruCache.put() 的插入/替换后 trim 语义，补充小容量访问顺序、超大值和同 key 替换回归源码；尚未运行。没有触发 CI、构建 APK 或执行测试。

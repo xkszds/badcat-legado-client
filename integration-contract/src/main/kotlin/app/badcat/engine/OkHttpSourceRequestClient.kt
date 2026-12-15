@@ -554,7 +554,7 @@ private fun Request.canUseLegadoTransparentDecompression(): Boolean =
  * readResponse captures the complete decompressed entity bytes just like
  * upstream ResponseBody.bytes().
  */
-private object LegadoDecompressInterceptor : Interceptor {
+internal object LegadoDecompressInterceptor : Interceptor {
     override fun intercept(chain: Interceptor.Chain): Response {
         val original = chain.request()
         val transparent = original.canUseLegadoTransparentDecompression()

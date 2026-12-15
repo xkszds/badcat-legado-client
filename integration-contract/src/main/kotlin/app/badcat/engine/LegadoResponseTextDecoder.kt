@@ -10,7 +10,7 @@ import java.nio.charset.StandardCharsets
  * AnalyzeUrl's UrlOption.charset is used while encoding query/form parameters;
  * it is not a response decoding override.
  */
-internal object LegadoResponseTextDecoder {
+object LegadoResponseTextDecoder {
     private val headTagRegex = Regex("(?i)<head>[\\s\\S]*?</head>")
     private val headOpenBytes = "<head>".toByteArray(StandardCharsets.UTF_8)
     private val headCloseBytes = "</head>".toByteArray(StandardCharsets.UTF_8)

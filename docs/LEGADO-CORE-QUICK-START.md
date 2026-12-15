@@ -22,7 +22,7 @@
 - 唯一开发分支：`main`。
 - main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取；不在长期清单里硬编码 SHA，避免清单提交后立刻过期。
 - 固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。不得静默升级。
-- 第三类最新登记：1196；登记范围 0601–1196。以 `03-LEGADO-RUNTIME-INDEX.md` 顶部记录为准。
+- 第三类最新登记：1197；登记范围 0601–1197。以 `03-LEGADO-RUNTIME-INDEX.md` 顶部记录为准。
 - Stage 1 Run #475（Actions ID `49231317445`，HEAD `6e76a035`）已完成，14 个步骤全部成功。此结果只证明 `6e76a035`，不覆盖 1144–1159 的新增代码。现有 workflow 还执行 Room KSP/schema export 与 Android Room instrumentation，超出用户定义的第一层范围；不得把它误当作“仅第一层”入口启动。
 - 1105–1113 的历史修复与审计仍以总清单及第三类索引为准；Run #456 是旧 HEAD 的历史失败报告，不代表当前 HEAD 测试结论。
 - 早期 Run #345 暴露的 `LegadoRuleExpressionDispatcher.kt` 重复 helper/分支边界编译问题已由 7aa3201、3fd67f2 修正；Stage 1 #475 在 `6e76a035` 基线完成全部步骤，包含当前 App 单测编译与执行。
@@ -41,6 +41,7 @@
 这六个是**开发阶段**，不是测试的“两层”。测试第一层包含自写功能/契约测试、固定版本 Rhino 依赖校验、受限 Rhino 宿主测试和第三类单元测试；第一层整体完成后，才进入第二层八大类完整验收。第二层仍受单独授权约束。
 
 ## 当前实施状态
+- **第三阶段 1197（SharedJsScope remote jsLib HTTP parity）：** 生产远端 jsLib 下载改用独立共享 HTTP 适配器：固定上游 15/60/15/60 秒超时、unsafe TLS、TLS/兼容 TLS/CLEARTEXT、重定向、默认 UA/Keep-Alive/Connection/Cache-Control、透明 gzip/deflate/br 解压、无 CookieJar marker 时不加载或保存 Cookie，并复用 BOM/HTTP charset/HTML meta/固定 ICU 探测解码顺序。提供 address-cache 与额外 interceptor 注入点；当前 Android host 尚未接入 Cronet/logging/addressCache 设置。新增请求头、无 Cookie 和 HTTP 非 2xx 正文解码回归源码；未运行 Gradle/测试/CI。
 - **第三阶段 1196（CacheManager memory LRU eviction）：** 将内存缓存改为与 AndroidX LruCache.put() 一致的“先替换/插入、再按访问顺序 trim”；超大新值会逐个淘汰旧值，最终超限时自身也会被淘汰。新增小容量确定性回归（访问顺序、超大值、同 key 替换）；尚未运行 Gradle/测试/CI。
 - **第三阶段 1195（ACache direct File I/O）：** 移除 AtomicFile 包装，恢复 pinned ACache 直接 File 读写/删除与异常语义；字符串写入吞异常、二进制写入传播异常，字符串读取只吞 IOException，二进制读取吞 Exception，remove 前更新时间戳。尚未运行。
 - **第三阶段 1193（native RAR/7z fixture instrumentation）：** 新增 RAR5 stored、7z copy、encrypted 7z fixture 和 archive read/close 异常 suppressed 行为测试，放在 app/src/androidTest（Android JNI 需要设备 ABI），尚未执行。

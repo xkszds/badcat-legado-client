@@ -1,5 +1,10 @@
 # 项目完成情况与剩余工作清单
 
+## 1197 — Restore SharedJsScope remote jsLib HTTP behavior (2026-12-15)
+
+Replaced the production SharedJsScope bare OkHttpClient/body.string() path with a dedicated integration-contract fetcher. It mirrors pinned HttpHelper's 15/60/15/60-second timeouts, unsafe TLS policy, TLS/compatible TLS/CLEARTEXT specs, redirects, default UA and Keep-Alive/Connection/Cache-Control headers, transparent gzip/deflate/br decompression, and no-cookie behavior when the request has no cookie marker. It reuses the pinned BOM/HTTP charset/HTML meta/ICU response decoder. Address-cache and additional-interceptor hooks are exposed; the Android host currently has no Cronet, HTTP-log or addressCache integration to inject. Added request-header/no-cookie/non-2xx-body decoding regression sources. No Gradle compile/test/CI/APK run.
+
+
 ## 1196 — Match AndroidX LruCache insertion and eviction semantics (2026-12-15)
 
 Replaced the custom memory-cache early-reject behavior with access-ordered insert/replace followed by trimming, matching pinned AndroidX LruCache.put(). A value larger than 50 MiB now evicts older entries and is itself evicted when trimming reaches it; replacing an existing key updates its access order before trimming. Added small-budget regressions for LRU access order, oversized insertion and same-key replacement. Source/tests only; no Gradle compile/test/CI/APK run.
