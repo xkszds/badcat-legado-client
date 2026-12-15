@@ -1046,7 +1046,7 @@ class RhinoSafeSourceJavaExtensions(
     fun strToBytes(value: String, charset: String): ByteArray = value.toByteArray(Charset.forName(charset))
 
     fun aesBase64DecodeToString(value: String, key: String, transformation: String, iv: String): String? =
-        createSymmetricCrypto(transformation, key, iv).decryptStr(base64DecodeBytes(value))
+        createSymmetricCrypto(transformation, key, iv).decryptStr(value)
 
     // Keep the pinned JsEncodeUtils JVM return type and overloads visible to Rhino.
     fun createSymmetricCrypto(
