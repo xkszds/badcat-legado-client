@@ -14,5 +14,7 @@ class SourceScriptFileCacheStoreLockTest {
 
         assertSame(aCacheDirectoryLock(cacheDirectory), aCacheDirectoryLock(sameDirectory))
         assertNotSame(aCacheDirectoryLock(cacheDirectory), aCacheDirectoryLock(shareJsDirectory))
+        assertSame(aCacheDirectoryLruManager(cacheDirectory), aCacheDirectoryLruManager(sameDirectory))
+        assertNotSame(aCacheDirectoryLruManager(cacheDirectory), aCacheDirectoryLruManager(shareJsDirectory))
     }
 }

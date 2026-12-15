@@ -3,7 +3,11 @@ package app.badcat.client.runtime
 import android.content.Context
 import java.io.File
 import java.io.IOException
+import java.util.Collections
+import java.util.HashMap
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicLong
 
 /** App-global ACache backing used by Legado cache.putFile/getFile and shared script-file entries. */
 interface SourceScriptFileCacheStore {
@@ -62,16 +66,152 @@ object InMemorySourceScriptFileCacheStore : SourceScriptFileCacheStore {
  */
 internal fun aCacheFileName(key: String): String = key.hashCode().toString()
 
-private object ACacheDirectoryLockRegistry {
-    private val locks = ConcurrentHashMap<String, Any>()
+private data class ACacheDirectoryState(
+    val lock: Any,
+    val manager: ACacheDirectoryLruManager,
+)
 
-    fun lockFor(directory: File): Any {
+private object ACacheDirectoryStateRegistry {
+    private val states = ConcurrentHashMap<String, ACacheDirectoryState>()
+
+    fun stateFor(directory: File): ACacheDirectoryState {
         val path = runCatching { directory.canonicalPath }.getOrElse { directory.absolutePath }
-        return locks.computeIfAbsent(path) { Any() }
+        return states.computeIfAbsent(path) {
+            ACacheDirectoryState(Any(), ACacheDirectoryLruManager(directory))
+        }
     }
 }
 
-internal fun aCacheDirectoryLock(directory: File): Any = ACacheDirectoryLockRegistry.lockFor(directory)
+internal fun aCacheDirectoryLock(directory: File): Any =
+    ACacheDirectoryStateRegistry.stateFor(directory).lock
+
+internal fun aCacheDirectoryLruManager(directory: File): ACacheDirectoryLruManager =
+    ACacheDirectoryStateRegistry.stateFor(directory).manager
+
+/**
+ * Process-global ACacheManager state for one canonical cache directory.
+ *
+ * The asynchronous initial scan, access-date map, atomic byte/count accounting, and
+ * put/remove quirks intentionally follow the pinned ACacheManager implementation.
+ */
+internal class ACacheDirectoryLruManager(
+    private val cacheDir: File,
+    private val sizeLimit: Long = MAX_CACHE_BYTES,
+    private val countLimit: Int = Int.MAX_VALUE,
+    private val startInitialization: (Runnable) -> Unit = { task -> Thread(task).start() },
+    private val nowMillis: () -> Long = System::currentTimeMillis,
+) {
+    private val cacheSize = AtomicLong()
+    private val cacheCount = AtomicInteger()
+    private val lastUsageDates = Collections.synchronizedMap(HashMap<File, Long>())
+
+    init {
+        startInitialization(Runnable { calculateCacheSizeAndCacheCount() })
+    }
+
+    operator fun get(key: String): File {
+        val file = newFile(key)
+        val currentTime = nowMillis()
+        file.setLastModified(currentTime)
+        lastUsageDates[file] = currentTime
+        return file
+    }
+
+    fun put(file: File) {
+        try {
+            var currentCount = cacheCount.get()
+            while (currentCount + 1 > countLimit) {
+                val freedSize = removeNext()
+                if (freedSize <= 0L) break
+                cacheSize.addAndGet(-freedSize)
+                currentCount = cacheCount.addAndGet(-1)
+            }
+            cacheCount.addAndGet(1)
+
+            val valueSize = calculateSize(file)
+            var currentSize = cacheSize.get()
+            while (currentSize + valueSize > sizeLimit) {
+                val freedSize = removeNext()
+                // Upstream can spin forever if its usage map contains no deletable file.
+                // Stop only that no-progress failure case; normal LRU accounting is unchanged.
+                if (freedSize <= 0L) break
+                currentSize = cacheSize.addAndGet(-freedSize)
+            }
+            cacheSize.addAndGet(valueSize)
+
+            val currentTime = nowMillis()
+            file.setLastModified(currentTime)
+            lastUsageDates[file] = currentTime
+        } catch (_: Exception) {
+            // Pinned ACacheManager suppresses cache bookkeeping failures.
+        }
+    }
+
+    fun remove(key: String): Boolean = get(key).delete()
+
+    fun clear() {
+        try {
+            lastUsageDates.clear()
+            cacheSize.set(0L)
+            val files = cacheDir.listFiles()
+            if (files != null) files.forEach { it.delete() }
+        } catch (_: Exception) {
+            // Pinned ACacheManager suppresses clear failures.
+        }
+    }
+
+    private fun calculateCacheSizeAndCacheCount() {
+        try {
+            var size = 0
+            var count = 0
+            val cachedFiles = cacheDir.listFiles()
+            if (cachedFiles != null) {
+                for (cachedFile in cachedFiles) {
+                    size += calculateSize(cachedFile).toInt()
+                    count += 1
+                    lastUsageDates[cachedFile] = cachedFile.lastModified()
+                }
+                cacheSize.set(size.toLong())
+                cacheCount.set(count)
+            }
+        } catch (_: Exception) {
+            // Pinned ACacheManager suppresses scan failures.
+        }
+    }
+
+    private fun newFile(key: String): File = File(cacheDir, aCacheFileName(key))
+
+    private fun removeNext(): Long {
+        try {
+            if (lastUsageDates.isEmpty()) return 0L
+            var oldestUsage: Long? = null
+            var oldestFile: File? = null
+            val entries = lastUsageDates.entries
+            synchronized(lastUsageDates) {
+                for ((file, lastUsed) in entries) {
+                    if (oldestFile == null || lastUsed < oldestUsage!!) {
+                        oldestUsage = lastUsed
+                        oldestFile = file
+                    }
+                }
+            }
+            var fileSize = 0L
+            if (oldestFile != null) {
+                fileSize = calculateSize(oldestFile)
+                if (oldestFile.delete()) lastUsageDates.remove(oldestFile)
+            }
+            return fileSize
+        } catch (_: Exception) {
+            return 0L
+        }
+    }
+
+    private fun calculateSize(file: File): Long = file.length()
+
+    private companion object {
+        const val MAX_CACHE_BYTES = 50L * 1000L * 1000L
+    }
+}
 
 @Suppress("UNUSED_PARAMETER")
 class FileSourceScriptCacheStore(
@@ -80,11 +220,11 @@ class FileSourceScriptCacheStore(
 ) : SourceScriptFileCacheStore {
     private val directory = File(context.applicationContext.cacheDir, directoryName).apply { mkdirs() }
     private val directoryLock = aCacheDirectoryLock(directory)
+    private val cacheManager = aCacheDirectoryLruManager(directory)
 
     @Synchronized
     override fun get(sourceId: String, key: String): String? = synchronized(directoryLock) {
-        val file = cacheFile(key)
-        file.setLastModified(System.currentTimeMillis())
+        val file = cacheManager[key]
         if (!file.isFile) return@synchronized null
         try {
             file.readText(Charsets.UTF_8)
@@ -96,8 +236,9 @@ class FileSourceScriptCacheStore(
     @Synchronized
     override fun put(sourceId: String, key: String, value: String) = synchronized(directoryLock) {
         try {
-            cacheFile(key).writeText(value, Charsets.UTF_8)
-            prune()
+            val file = cacheManager[key]
+            file.writeText(value, Charsets.UTF_8)
+            cacheManager.put(file)
         } catch (_: Exception) {
             // ACache.put catches and logs storage failures instead of failing the source script.
         }
@@ -105,8 +246,7 @@ class FileSourceScriptCacheStore(
 
     @Synchronized
     override fun getBytes(sourceId: String, key: String): ByteArray? = synchronized(directoryLock) {
-        val file = cacheFile(key)
-        file.setLastModified(System.currentTimeMillis())
+        val file = cacheManager[key]
         if (!file.isFile) return@synchronized null
         try {
             val raw = file.readBytes()
@@ -134,15 +274,14 @@ class FileSourceScriptCacheStore(
     override fun putBytes(sourceId: String, key: String, value: ByteArray, saveTimeSeconds: Int) = synchronized(directoryLock) {
         val prefix = if (saveTimeSeconds == 0) byteArrayOf()
         else createACacheDateInfoBytes(System.currentTimeMillis(), saveTimeSeconds)
-        cacheFile(key).writeBytes(prefix + value)
-        prune()
+        val file = cacheManager[key]
+        file.writeBytes(prefix + value)
+        cacheManager.put(file)
     }
 
     @Synchronized
     override fun remove(sourceId: String, key: String) = synchronized(directoryLock) {
-        val file = cacheFile(key)
-        file.setLastModified(System.currentTimeMillis())
-        file.delete()
+        cacheManager.remove(key)
     }
 
     @Synchronized
@@ -150,23 +289,6 @@ class FileSourceScriptCacheStore(
         // ACache entries are owned by this cache directory, not by an individual source.
     }
 
-    private fun cacheFile(key: String): File =
-        File(directory, aCacheFileName(key))
-
-    private fun prune() {
-        val files = directory.listFiles()?.filter { it.isFile } ?: return
-        var total = files.sumOf { it.length() }
-        if (total <= MAX_CACHE_BYTES) return
-        files.sortedBy { it.lastModified() }.forEach { file ->
-            if (total <= MAX_CACHE_BYTES) return
-            val size = file.length()
-            if (file.delete()) total -= size
-        }
-    }
-
-    private companion object {
-        const val MAX_CACHE_BYTES = 50L * 1000L * 1000L
-    }
 }
 
 private fun hasACacheDateInfo(data: ByteArray): Boolean =

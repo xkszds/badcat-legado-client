@@ -1,5 +1,9 @@
 # 项目完成情况与剩余工作清单
 
+## 1203 — Match pinned ACacheManager directory LRU state (2026-12-15)
+
+Replaced filesystem-wide size recomputation and lastModified sorting with one process-shared manager per canonical cache directory. The manager mirrors pinned ACache's asynchronous directory scan, AtomicLong/AtomicInteger counters, lastUsageDates map, access-time touches on get/remove, and post-write LRU accounting/eviction. It intentionally retains upstream same-key replacement accounting (the old size is not subtracted). Added deterministic tests for access-order eviction, initial scan, same-key replacement and stale missing-file entries. A small no-progress guard prevents the upstream manager's zero-byte stale-entry path from spinning forever; this is a narrow failure-path divergence. No Gradle compile/test/CI/APK run.
+
 ## 1202 — Preserve raw AnalyzeUrl transport failures (2026-12-15)
 
 The dedicated raw-byte AnalyzeUrl callback now propagates transport/AnalyzeUrl exceptions rather than converting them into a synthetic text-style 500 response. The ordinary `connect()` text response path retains its existing synthetic failure response behavior. Static source correction only; no Gradle/test/CI/APK run.

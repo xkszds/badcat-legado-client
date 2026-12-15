@@ -8,6 +8,10 @@ java.connect(url) now uses the full SourceHttpGateway AnalyzeUrl path in both pr
 
 Run #486 (Actions ID 49374669312, HEAD 0d04c411) was an early pre-final check. Integration-contract tests, pinned Rhino dependency checks and Room KSP/schema export passed, then App Kotlin compilation failed on two errors in the first connect-header patch. Both were corrected; the full AnalyzeUrl connect path and further regressions were added afterward. Current main has no post-fix compile/test evidence. The user authorized a final CI after Stage 3 completion; it remains pending.
 
+## 最新登记（1203）
+
+ACache 文件缓存淘汰从目录全量扫描与 lastModified 排序改为 canonical directory 共享的 ACacheManager 状态，匹配固定上游异步初始化、AtomicLong/AtomicInteger 计数、lastUsageDates、get/remove 触碰和 put 后 removeNext LRU 淘汰；保留同 key 替换不扣旧大小的上游行为。新增访问顺序、初始化、覆盖及 stale-entry 回归源码；零进展时增加防无限循环保护。未运行 Gradle/测试/CI/APK。
+
 ## 最新登记（1202）
 
 原始字节 AnalyzeUrl 路径现在传播 transport/AnalyzeUrl 异常，不伪造文本 500 response；普通文本 connect 错误响应保持不变。静态修正，未运行测试/CI。

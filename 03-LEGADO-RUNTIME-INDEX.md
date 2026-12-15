@@ -1,5 +1,11 @@
 # 第三类 Legado Runtime 总索引
 
+## 1203 — Match pinned ACacheManager directory LRU state
+
+- Replaced repeated directory size scans/mtime sorting with a canonical-directory shared ACacheManager state.
+- Mirrors async initialization, atomic size/count accounting, lastUsageDates touch on get/remove and post-write removeNext eviction; preserves upstream same-key replacement accounting quirk.
+- Adds a no-progress guard for stale/non-deletable zero-byte entries to avoid an infinite loop; this is a narrow failure-path divergence. Added deterministic access-order, initialization, replacement and stale-entry regressions. No Gradle compile/test/CI/APK run.
+
 ## 1202 — Preserve raw AnalyzeUrl transport failures
 
 - Raw-byte `getByteArray/getInputStream` requests now propagate transport/AnalyzeUrl exceptions; they no longer convert them into a synthetic text-style 500 response.

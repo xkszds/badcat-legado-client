@@ -41,6 +41,7 @@
 这六个是**开发阶段**，不是测试的“两层”。测试第一层包含自写功能/契约测试、固定版本 Rhino 依赖校验、受限 Rhino 宿主测试和第三类单元测试；第一层整体完成后，才进入第二层八大类完整验收。第二层仍受单独授权约束。
 
 ## 当前实施状态
+- **第三阶段 1203（ACacheManager directory LRU parity）：** 将目录全量扫描/mtime 排序 prune 改为按 canonical directory 共享的 ACacheManager 状态：异步初始化扫描、AtomicLong/AtomicInteger 计数、lastUsageDates 访问表、get/remove 触碰时间、put 后按上游 removeNext 淘汰；保留上游同 key 覆盖不扣旧大小的计数语义。为避免上游在无可删除文件时无限循环，仅对淘汰无进展作退出保护。新增访问顺序、同 key 覆盖、初始化扫描及 stale-entry 回归源码；未运行 Gradle/测试/CI。
 - **第三阶段 1202（Raw-byte AnalyzeUrl failure propagation）：** 原始字节入口遇到 transport/AnalyzeUrl 错误时直接传播异常，不再伪造普通文本 `StrResponse` 风格的 500 response；普通 `connect()` 文本路径保留既有错误响应语义。静态修正，未运行测试/CI。
 - **第三阶段 1201（AnalyzeUrl raw-byte response path）：** 为 QueryTTF、downloadFile、ZIP/RAR/7z 字节读取增加独立 raw-byte AnalyzeUrl 入口；沿用来源 header、URL-option js、请求配置和限流，但跳过 WebView、XML prolog 与 bodyJs 文本处理，匹配上游 getByteArray/getInputStream。新增网关与 bridge 回归源码，未运行 Gradle/测试/CI。
 - **第三阶段 1200（QueryTTF parser and font replacement）：** 从固定上游复制纯 Java `QueryTTF` 解析器；将 `queryTTF/queryBase64TTF` 接入当前来源的完整 AnalyzeUrl 字节请求、Base64 解码和四项进程 LRU；`replaceFont` 使用真实 QueryTTF 映射并支持 filter。加入固定字体 fixture、解析/缓存/URL/Base64/替换回归源码；未运行 Gradle/测试/CI。
