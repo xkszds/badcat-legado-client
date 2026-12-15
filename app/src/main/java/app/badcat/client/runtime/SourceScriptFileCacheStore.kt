@@ -66,6 +66,11 @@ object InMemorySourceScriptFileCacheStore : SourceScriptFileCacheStore {
  */
 internal fun aCacheFileName(key: String): String = key.hashCode().toString()
 
+private data class ACacheEvictionResult(
+    val freedBytes: Long,
+    val removed: Boolean,
+)
+
 private data class ACacheDirectoryState(
     val lock: Any,
     val manager: ACacheDirectoryLruManager,
@@ -121,9 +126,9 @@ internal class ACacheDirectoryLruManager(
         try {
             var currentCount = cacheCount.get()
             while (currentCount + 1 > countLimit) {
-                val freedSize = removeNext()
-                if (freedSize <= 0L) break
-                cacheSize.addAndGet(-freedSize)
+                val eviction = removeNext()
+                if (!eviction.removed) break
+                cacheSize.addAndGet(-eviction.freedBytes)
                 currentCount = cacheCount.addAndGet(-1)
             }
             cacheCount.addAndGet(1)
@@ -131,11 +136,12 @@ internal class ACacheDirectoryLruManager(
             val valueSize = calculateSize(file)
             var currentSize = cacheSize.get()
             while (currentSize + valueSize > sizeLimit) {
-                val freedSize = removeNext()
+                val eviction = removeNext()
                 // Upstream can spin forever if its usage map contains no deletable file.
-                // Stop only that no-progress failure case; normal LRU accounting is unchanged.
-                if (freedSize <= 0L) break
-                currentSize = cacheSize.addAndGet(-freedSize)
+                // Stop only that no-progress failure case; successful zero-byte deletes still
+                // advance to the next LRU entry.
+                if (!eviction.removed) break
+                currentSize = cacheSize.addAndGet(-eviction.freedBytes)
             }
             cacheSize.addAndGet(valueSize)
 
@@ -181,9 +187,9 @@ internal class ACacheDirectoryLruManager(
 
     private fun newFile(key: String): File = File(cacheDir, aCacheFileName(key))
 
-    private fun removeNext(): Long {
+    private fun removeNext(): ACacheEvictionResult {
         try {
-            if (lastUsageDates.isEmpty()) return 0L
+            if (lastUsageDates.isEmpty()) return ACacheEvictionResult(0L, false)
             var oldestUsage: Long? = null
             var oldestFile: File? = null
             val entries = lastUsageDates.entries
@@ -195,14 +201,15 @@ internal class ACacheDirectoryLruManager(
                     }
                 }
             }
-            var fileSize = 0L
             if (oldestFile != null) {
-                fileSize = calculateSize(oldestFile)
-                if (oldestFile.delete()) lastUsageDates.remove(oldestFile)
+                val fileSize = calculateSize(oldestFile)
+                val removed = oldestFile.delete()
+                if (removed) lastUsageDates.remove(oldestFile)
+                return ACacheEvictionResult(fileSize, removed)
             }
-            return fileSize
+            return ACacheEvictionResult(0L, false)
         } catch (_: Exception) {
-            return 0L
+            return ACacheEvictionResult(0L, false)
         }
     }
 

@@ -94,6 +94,29 @@ class ACacheDirectoryLruManagerTest {
         directory.deleteRecursively()
     }
 
+    @Test
+    fun successfulZeroByteEvictionContinuesToTheNextLruEntry() {
+        val directory = createTempDirectory("badcat-acache-zero")
+        var now = 4_000L
+        val manager = ACacheDirectoryLruManager(
+            cacheDir = directory,
+            sizeLimit = 100L,
+            startInitialization = { it.run() },
+            nowMillis = { ++now },
+        )
+        val zero = manager["zero"].apply { writeBytes(byteArrayOf()) }
+        manager.put(zero)
+        val older = manager["older"].apply { writeBytes(ByteArray(60)) }
+        manager.put(older)
+        val newest = manager["newest"].apply { writeBytes(ByteArray(60)) }
+        manager.put(newest)
+
+        assertFalse(zero.exists())
+        assertFalse(older.exists())
+        assertTrue(newest.exists())
+        directory.deleteRecursively()
+    }
+
     private fun createTempDirectory(prefix: String): File =
         kotlin.io.path.createTempDirectory(prefix).toFile()
 }
