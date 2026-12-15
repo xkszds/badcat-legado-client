@@ -35,6 +35,8 @@ import com.github.liuyueyi.quick.transfer.constants.TransType
 import app.badcat.engine.LegadoSourceElement
 import app.badcat.engine.LegadoSourceElementList
 import io.legado.app.model.analyzeRule.QueryTTF
+import io.legado.app.help.crypto.AsymmetricCrypto
+import io.legado.app.help.crypto.Sign
 import app.badcat.engine.SourceHttpResponse
 import app.badcat.engine.LegadoConcurrentRateLimiter
 import org.htmlunit.corejs.javascript.Scriptable
@@ -1055,6 +1057,13 @@ class RhinoSafeSourceJavaExtensions(
 
     fun createSymmetricCrypto(transformation: String, key: String): RhinoLegadoSymmetricCrypto =
         createSymmetricCrypto(transformation, utf8Encode(key), null)
+
+    /** Pinned Legado asymmetric cipher factory. Key material is configured on the returned object. */
+    fun createAsymmetricCrypto(transformation: String): AsymmetricCrypto =
+        AsymmetricCrypto(transformation)
+
+    /** Pinned Legado signature factory. */
+    fun createSign(algorithm: String): Sign = Sign(algorithm)
 
     /** Common source rules pass UTF-8 key/IV strings instead of byte arrays. */
     fun createSymmetricCrypto(transformation: String, key: String, iv: String?): RhinoLegadoSymmetricCrypto =
