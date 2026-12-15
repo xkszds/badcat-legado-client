@@ -41,7 +41,7 @@
 这六个是**开发阶段**，不是测试的“两层”。测试第一层包含自写功能/契约测试、固定版本 Rhino 依赖校验、受限 Rhino 宿主测试和第三类单元测试；第一层整体完成后，才进入第二层八大类完整验收。第二层仍受单独授权约束。
 
 ## 当前实施状态
-- **第三阶段 1207（archive corrupt-input failure coverage）：** 静态对照 pinned LibArchiveUtils / ArchiveUtils / ArchivePathUtils 未确认新的生产差异；新增截断 RAR5 fixture 的 Android instrumentation，要求 native ArchiveException 原样传播。测试仅提交、未编译/运行。libarchive 1.1.6 AAR 实际 jni ABI 清单及 app 合并 ABI 仍未核实。
+- **第三阶段 1207（archive corrupt-input failure coverage）：** 静态对照 pinned LibArchiveUtils / ArchiveUtils / ArchivePathUtils 未确认新的生产差异；新增截断 RAR5 fixture 的 Android instrumentation，要求 native ArchiveException 原样传播。测试 fixture 与 JUnit 断言引用修正均已提交，未编译/运行。libarchive 1.1.6 AAR 实际 jni ABI 清单及 app 合并 ABI 仍未核实。
 - **第三阶段 1206（ACache failed-write LRU bookkeeping）：** 对齐 pinned ACache.put(String/ByteArray) 的 `newFile(key) → file I/O → ACacheManager.put(file)` 顺序。写入前不再通过会触碰访问时间的 `get(key)` 登记 LRU，避免写入失败留下 stale usage record；读/删路径仍触碰访问时间。新增非空目录写入失败后继续 LRU 淘汰的回归源码。生产/测试已提交；未运行 Gradle/测试/CI/APK。
 - **第三阶段 1205（StrResponse synthetic response and ABI closure）：** 修正合成 Response 的 Request.Builder URL fallback，避免 `HttpUrl` 与 `String` 混合推断造成编译错误；补入 `StrResponse.setCallTime(int)` 的真实上游 public ABI 清单，并增加 transport-retained Response identity 回归源码。静态修正，未运行 Gradle/测试/CI。
 - **第三阶段 1204（Upstream StrResponse and raw OkHttp Response）：** 以固定上游 `StrResponse` 类替换本地 metadata wrapper；`connect/get/ajaxAll/ajaxTestAll` 等方法的 JVM 返回类型恢复为 `io.legado.app.help.http.StrResponse`。真实 OkHttp Response clone 保留 request/response、重复 headers、protocol、redirect/cache 元数据及可读 ResponseBody；request body 文本也保留。`errorBody()` 返回真实 ResponseBody；移除本地额外的 parse/select/charset/header/statusCode facade。新增 raw body、request body、duplicate headers 和 errorBody 回归源码；未运行。按用户上游 parity 要求开放 Response/ResponseBody 字节与流访问。
