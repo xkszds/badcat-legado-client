@@ -1324,8 +1324,14 @@ class RhinoLegadoSymmetricCrypto(
     key: ByteArray?,
     iv: ByteArray?,
 ) {
-    private val transformation = transformation
-    private val algorithm = transformation.substringBefore('/').uppercase(Locale.ROOT)
+    private val transformation = transformation.replace(
+        Regex("PKCS7Padding$", RegexOption.IGNORE_CASE),
+        "PKCS5Padding",
+    )
+    private val algorithm = when (transformation.substringBefore('/').uppercase(Locale.ROOT)) {
+        "DESEDE" -> "DESede"
+        else -> transformation.substringBefore('/').uppercase(Locale.ROOT)
+    }
     private val keyBytes = key?.copyOf() ?: javax.crypto.KeyGenerator.getInstance(algorithm).run {
         if (algorithm.equals("AES", true)) init(128)
         generateKey().encoded
