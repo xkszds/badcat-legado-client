@@ -1,5 +1,9 @@
 # 第三类 Legado Runtime 验证简表
 
+## 最新登记（1209）
+
+恢复 pinned JsEncodeUtils 缺失的 legacy AES/DES/3DES helper 与 symmetric crypto factory overload，JCA wrapper 支持所请求的 transformation、optional IV、hex/Base64 输入及 encrypt/decrypt；新增 AES/DESede/AES-ECB runtime 回归和 JVM ABI manifest。未编译/运行。createAsymmetricCrypto / createSign 仍待补齐。
+
 ## 最新登记（1208）
 
 BaseSource own method names/overloads静态比对无缺项；`getHeaderMap` 两个 overload 的 JVM 返回类型改为 `HashMap`，更新冻结 ABI 和回归源码。`getSource`/`getBatchContext` 等结构差异继续记录，未运行测试/CI。
