@@ -1,5 +1,9 @@
 # 项目完成情况与剩余工作清单
 
+## 1206 — Avoid LRU access registration before ACache writes (2026-12-15)
+
+Pinned ACache uses `newFile(key)` for string/binary puts and registers access only after a successful write via `ACacheManager.put(file)`. The local implementation previously used the access-touching `get(key)` before file I/O, leaving stale LRU records on write failure. Added a non-touching path for both write types and a deterministic failed-write/next-eviction regression. Production commit `6bb6f1a9`; test commit `cd115ba8`. No Gradle compile/test/CI/APK run.
+
 ## 1205 — Close StrResponse fallback and ABI details (2026-12-15)
 
 Fixed the synthetic Request.Builder URL fallback so both branches return Request.Builder (avoiding an HttpUrl/String common-type compile error). Added the upstream public `StrResponse.setCallTime(int)` setter to the frozen ABI manifest and a regression source asserting the transport-retained OkHttp Response object is passed through unchanged. Static review only; no Gradle compile/test/CI/APK run.
