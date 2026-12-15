@@ -158,9 +158,9 @@ BaseSource Login CookieStore removal 缺少宿主时，RhinoSourceLoginExtension
 
 ## 当前状态
 
-- 第三类登记至 **1206**；以 `03-LEGADO-RUNTIME-INDEX.md` 顶部记录为准。
+- 第三类登记至 **1207**；以 `03-LEGADO-RUNTIME-INDEX.md` 顶部记录为准。
 - 第一阶段正式验收已通过；Stage 1 #475（Actions ID `49231317445`，HEAD `6e76a035`）14 步全绿，仅证明该 HEAD，不覆盖其后第三阶段新增代码。该 workflow 还包含 Room KSP/schema export 与 Android Room instrumentation，不得误当作严格第一层专用入口。
-- 第三阶段 1204 恢复固定上游 StrResponse 与真实 OkHttp Response/ResponseBody ABI；1205 修正合成 Response URL fallback 并补齐 setCallTime ABI；1206 修复 ACache 写入失败时提前触碰 LRU 的差异。上述新增回归均未运行。
+- 第三阶段 1204 恢复固定上游 StrResponse 与真实 OkHttp Response/ResponseBody ABI；1205 修正合成 Response URL fallback 并补齐 setCallTime ABI；1206 修复 ACache 写入失败时提前触碰 LRU 的差异；1207 增加截断 RAR5 native 异常传播 instrumentation 回归。新增回归均未运行。
 - 本轮静态复核 pinned CacheManager/ACache：deadline/onlyDisk、memory LRU sizeOf、ACache TTL 边界、get/remove access-time、put 后淘汰和同 key 替换计数均无新增差异；1206 是确认的失败写入路径差异，已修复。
 - 归档代码已对照固定上游 ArchiveUtils/ArchivePathUtils/LibArchiveUtils；RAR5、7z copy、加密 entry 与 input-close suppressed-exception instrumentation fixtures 已添加，仍未在 Android ABI 上执行。
 - libarchive v1.1.6 release metadata 与固定 tag CMake/Java loadLibrary 源码已核实；Badcat app minSdk 28 且未设 abiFilters。AAR 实际 `jni/<abi>/libarchive-jni.so` 清单及合并 APK ABI 仍未验证，不能由默认构建配置推断。
