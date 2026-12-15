@@ -81,7 +81,7 @@ class RhinoJsoupConnectionResponseTest {
 
         val response = bridge.get("https://example.test/", emptyMap<String, String>())
 
-        assertTrue(response is Connection.Response)
+        assertTrue(response.javaClass.interfaces.contains(Connection.Response::class.java))
         assertEquals("from source gateway", response.body())
         assertEquals(200, response.statusCode())
     }
