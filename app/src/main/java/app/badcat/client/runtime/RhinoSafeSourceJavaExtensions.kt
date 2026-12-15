@@ -687,17 +687,8 @@ class RhinoSafeSourceJavaExtensions(
         return value
     }
 
-    /**
-     * Legado overload: URL-like values perform HTTP GET; simple names read the
-     * source-scoped variable written by java.put(). This mirrors AnalyzeRule's
-     * historical java.get(key) / java.get(url) dual use.
-     */
-    fun get(urlOrKey: String): Any =
-        if (isAbsoluteHttpUrl(urlOrKey)) {
-            httpRequest("GET", urlOrKey, null, emptyMap()).toJsoupConnectionResponse()
-        } else {
-            getStoredString(urlOrKey)
-        }
+    /** BaseSource.get(key): reads the source-scoped value written by BaseSource.put(key, value). */
+    fun get(key: String): String = activeSourceContext().get(key)
 
     private fun detectFileCharset(bytes: ByteArray): String {
         val sample = ByteArrayOutputStream()
@@ -726,9 +717,6 @@ class RhinoSafeSourceJavaExtensions(
             suffix
         }
     }
-
-    private fun isAbsoluteHttpUrl(value: String): Boolean =
-        value.startsWith("http://", true) || value.startsWith("https://", true)
 
 
     fun get(url: String, headers: Any?): Connection.Response = get(url, headers, null)
