@@ -22,7 +22,7 @@ Ported the pinned Legado AsymmetricCrypto and Sign wrappers, including key sette
 
 ## 1209 — Restore pinned symmetric crypto helper surface (2026-12-15)
 
-Restored missing legacy AES/DES/3DES methods and symmetric factory overloads in the Rhino java helper. Expanded the JCA wrapper to support requested transformations, optional IV, hex/Base64 input and encrypt/decrypt operations. Added AES/DESede/runtime regression source and froze the JVM ABI manifest. Remaining JsEncodeUtils gaps include createAsymmetricCrypto and createSign. Source-only; not compiled or run.
+Restored legacy AES/DES/3DES methods and symmetric factory overloads. The initial local JCA wrapper was subsequently replaced in 1212 by the pinned Hutool SymmetricCrypto return ABI and SymmetricCryptoAndroid adapter; 1213 corrected AES hex/Base64 input dispatch. AES/DESede/runtime regression sources and frozen JVM ABI updates remain uncompiled/unrun.
 
 ## 1208 — Match BaseSource getHeaderMap JVM return type (2026-12-15)
 
