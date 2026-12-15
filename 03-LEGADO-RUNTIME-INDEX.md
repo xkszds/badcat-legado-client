@@ -1,5 +1,12 @@
 # 第三类 Legado Runtime 总索引
 
+## 1207 — Cover truncated native archive failure propagation
+
+- Compared current archive reader setup, callback handling, readNextHeader/readData exception behavior and entry/path handling with pinned LibArchiveUtils, ArchiveUtils and ArchivePathUtils; no new production mismatch was established in this static pass.
+- Added an Android instrumentation regression using a truncated pinned RAR5 fixture. It asserts the native ArchiveException propagates instead of being converted to an empty/missing-entry result.
+- This test is source-only and has not been compiled or run. The exact published AAR jni/<abi>/libarchive-jni.so payload and merged APK ABI list remain unverified; upstream tag build configuration has no explicit ABI filter and therefore does not replace inspection of the published binary.
+- Test commit: ac1a50e3c63f3993c78f32b5039adbbb1ec4c66c. No production code change, Gradle/test/CI/APK run.
+
 ## 1206 — Avoid LRU access registration before ACache writes
 
 - Pinned ACache uses `ACacheManager.newFile(key)` for string/binary puts and only calls `put(file)` after the file write succeeds. The local store previously used the access-touching `get(key)` path before I/O, leaving stale `lastUsageDates` entries when writes failed.
