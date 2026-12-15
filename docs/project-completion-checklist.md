@@ -1,5 +1,9 @@
 # 项目完成情况与剩余工作清单
 
+## 1202 — Preserve raw AnalyzeUrl transport failures (2026-12-15)
+
+The dedicated raw-byte AnalyzeUrl callback now propagates transport/AnalyzeUrl exceptions rather than converting them into a synthetic text-style 500 response. The ordinary `connect()` text response path retains its existing synthetic failure response behavior. Static source correction only; no Gradle/test/CI/APK run.
+
 ## 1201 — Add the AnalyzeUrl raw-byte response path (2026-12-15)
 
 Added an explicit raw-byte mode to SourceHttpGateway. It preserves source headers, URL-option JavaScript, request configuration and source rate limiting, but bypasses WebView, XML prolog insertion and bodyJs, matching pinned AnalyzeUrl.getByteArrayAwait/getInputStreamAwait. Added a dedicated runtime callback and wired QueryTTF, downloadFile and ZIP/RAR/7z byte reads to it. Added gateway and bridge regression sources. No Gradle compile/test/CI/APK run.

@@ -1,5 +1,11 @@
 # 第三类 Legado Runtime 总索引
 
+## 1202 — Preserve raw AnalyzeUrl transport failures
+
+- Raw-byte `getByteArray/getInputStream` requests now propagate transport/AnalyzeUrl exceptions; they no longer convert them into a synthetic text-style 500 response.
+- Ordinary text `connect()` retains its existing failure-response behavior. Static correction only; no Gradle/test/CI/APK run.
+
+
 ## 1201 — Add the AnalyzeUrl raw-byte response path
 
 - Added `SourceHttpGateway.execute(rawBytes=true)` to preserve URL/header/request setup and rate limiting while bypassing text-only XML/bodyJs and WebView handling.

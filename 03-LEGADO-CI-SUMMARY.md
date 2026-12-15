@@ -8,6 +8,10 @@ java.connect(url) now uses the full SourceHttpGateway AnalyzeUrl path in both pr
 
 Run #486 (Actions ID 49374669312, HEAD 0d04c411) was an early pre-final check. Integration-contract tests, pinned Rhino dependency checks and Room KSP/schema export passed, then App Kotlin compilation failed on two errors in the first connect-header patch. Both were corrected; the full AnalyzeUrl connect path and further regressions were added afterward. Current main has no post-fix compile/test evidence. The user authorized a final CI after Stage 3 completion; it remains pending.
 
+## 最新登记（1202）
+
+原始字节 AnalyzeUrl 路径现在传播 transport/AnalyzeUrl 异常，不伪造文本 500 response；普通文本 connect 错误响应保持不变。静态修正，未运行测试/CI。
+
 ## 最新登记（1201）
 
 新增 AnalyzeUrl raw-byte response path：保留来源 header/URL-option js/限流，跳过 WebView、XML prolog 和 bodyJs；QueryTTF、downloadFile、ZIP/RAR/7z bytes 接入。新增网关与 bridge 回归源码，未运行 Gradle/测试/CI/APK。

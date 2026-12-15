@@ -22,11 +22,11 @@
 - 唯一开发分支：`main`。
 - main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取；不在长期清单里硬编码 SHA，避免清单提交后立刻过期。
 - 固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。不得静默升级。
-- 第三类最新登记：1201；登记范围 0601–1201。以 `03-LEGADO-RUNTIME-INDEX.md` 顶部记录为准。
+- 第三类最新登记：1202；登记范围 0601–1202。以 `03-LEGADO-RUNTIME-INDEX.md` 顶部记录为准。
 - Stage 1 Run #475（Actions ID `49231317445`，HEAD `6e76a035`）已完成，14 个步骤全部成功。此结果只证明 `6e76a035`，不覆盖 1144–1159 的新增代码。现有 workflow 还执行 Room KSP/schema export 与 Android Room instrumentation，超出用户定义的第一层范围；不得把它误当作“仅第一层”入口启动。
 - 1105–1113 的历史修复与审计仍以总清单及第三类索引为准；Run #456 是旧 HEAD 的历史失败报告，不代表当前 HEAD 测试结论。
 - 早期 Run #345 暴露的 `LegadoRuleExpressionDispatcher.kt` 重复 helper/分支边界编译问题已由 7aa3201、3fd67f2 修正；Stage 1 #475 在 `6e76a035` 基线完成全部步骤，包含当前 App 单测编译与执行。
-- 第一阶段正式验收已通过；第二阶段 1142 的修订由 Stage 1 #475 在基线 `6e76a035` 全绿验证。第三阶段当前登记至 1201；第三阶段新增代码与回归源码尚未获得修复后 CI 验证。
+- 第一阶段正式验收已通过；第二阶段 1142 的修订由 Stage 1 #475 在基线 `6e76a035` 全绿验证。第三阶段当前登记至 1202；第三阶段新增代码与回归源码尚未获得修复后 CI 验证。
 - 迁移边界：当前实际执行的旧数据迁移仅覆盖 `legado-book-sources.json`（AtomicFile）；Badcat 收藏/文件夹/阅读进度/书签/阅读历史仍未迁移。原版应用的 `/data/data/com.hhm.verticalsearch/` 与 `hhmss.db` 不属于本项目迁移输入，继续只读保护，不直接访问或改写。
 
 ## 六阶段开发顺序（不可跳序）
@@ -41,6 +41,7 @@
 这六个是**开发阶段**，不是测试的“两层”。测试第一层包含自写功能/契约测试、固定版本 Rhino 依赖校验、受限 Rhino 宿主测试和第三类单元测试；第一层整体完成后，才进入第二层八大类完整验收。第二层仍受单独授权约束。
 
 ## 当前实施状态
+- **第三阶段 1202（Raw-byte AnalyzeUrl failure propagation）：** 原始字节入口遇到 transport/AnalyzeUrl 错误时直接传播异常，不再伪造普通文本 `StrResponse` 风格的 500 response；普通 `connect()` 文本路径保留既有错误响应语义。静态修正，未运行测试/CI。
 - **第三阶段 1201（AnalyzeUrl raw-byte response path）：** 为 QueryTTF、downloadFile、ZIP/RAR/7z 字节读取增加独立 raw-byte AnalyzeUrl 入口；沿用来源 header、URL-option js、请求配置和限流，但跳过 WebView、XML prolog 与 bodyJs 文本处理，匹配上游 getByteArray/getInputStream。新增网关与 bridge 回归源码，未运行 Gradle/测试/CI。
 - **第三阶段 1200（QueryTTF parser and font replacement）：** 从固定上游复制纯 Java `QueryTTF` 解析器；将 `queryTTF/queryBase64TTF` 接入当前来源的完整 AnalyzeUrl 字节请求、Base64 解码和四项进程 LRU；`replaceFont` 使用真实 QueryTTF 映射并支持 filter。加入固定字体 fixture、解析/缓存/URL/Base64/替换回归源码；未运行 Gradle/测试/CI。
 - **第三阶段 1199（SharedJsScope Android composition roots）：** 抽出统一 Android `createSharedJsLibFetcher(context)`，确保阅读引擎、书源管理页登录检查、Login UI v2 三个生产 Runtime 入口均注入全局 UA 与 ICU charset detector；避免两个独立 UI 入口回退到裸默认 fetcher。源码接线已提交；未运行 Gradle/测试/CI。

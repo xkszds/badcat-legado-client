@@ -617,6 +617,7 @@ class RhinoSourceScriptRuntime(
                                 throw cancelled
                             } catch (error: Exception) {
                                 findCancellationCause(error)?.let { throw it }
+                                if (rawBytes) throw error
                                 sourceConnectFailureResponse(source.baseUrl, url, error)
                             }
                         }
