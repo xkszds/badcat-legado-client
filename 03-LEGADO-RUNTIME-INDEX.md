@@ -1,5 +1,11 @@
 # 第三类 Legado Runtime 总索引
 
+## 1211 — Restore pinned Hutool digest and HMAC dispatch
+
+- Replaced the local digest/HMAC allow-lists and custom HMAC restrictions with pinned Hutool `DigestUtil` and `HMac` dispatch, matching upstream algorithm-name handling and removing local input/key caps from these helpers.
+- Added SHA-224 and HmacSHA224 runtime regression source for hex and Base64 output. Source-only; no Gradle/test/CI/APK run.
+
+
 ## 1210 — Restore pinned asymmetric crypto and signature factories
 
 - Ported the pinned Legado AsymmetricCrypto and Sign wrappers with their key setters and public/private key selection semantics; added createAsymmetricCrypto(String) and createSign(String) to the Rhino java bridge with the exact upstream wrapper return types.
@@ -12,7 +18,7 @@
 - Compared pinned JsEncodeUtils with the local Rhino java bridge and found missing legacy AES/DES/3DES helper entry points and missing createSymmetricCrypto key/IV overloads.
 - Restored the symmetric factory overloads and legacy AES/DES/3DES methods. Expanded the local JCA wrapper to use the requested transformation, optional IV, hex/Base64 input and encrypt/decrypt APIs; removed the earlier AES/DES-CBC-only transformation restriction for this helper.
 - Added a Rhino runtime regression for AES legacy decode, DESede CBC decode and the two-argument AES/ECB factory, and extended the frozen JVM ABI manifest.
-- Still missing from the broader JsEncodeUtils contract: createAsymmetricCrypto and createSign; these require separate upstream-compatible key/signature wrappers. No Gradle/test/CI/APK run.
+- 1210 subsequently restored createAsymmetricCrypto and createSign using upstream-compatible wrappers. No Gradle/test/CI/APK run.
 
 ## 1208 — Match BaseSource getHeaderMap JVM return type
 
