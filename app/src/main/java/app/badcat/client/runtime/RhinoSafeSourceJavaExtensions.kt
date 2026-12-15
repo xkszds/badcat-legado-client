@@ -1,5 +1,7 @@
 package app.badcat.client.runtime
 
+import io.legado.app.utils.JsURL
+
 import org.jsoup.Connection
 
 import java.net.URLDecoder
@@ -1223,11 +1225,9 @@ class RhinoSafeSourceJavaExtensions(
             utf8Encode(iv),
         ).encryptBase64(data)
 
-    fun toURL(value: String): RhinoLegadoUrl = RhinoLegadoUrl(value)
+    fun toURL(value: String): JsURL = JsURL(value)
 
-    /** Resolve a relative URL against an explicit HTTP(S) base, matching Legado's two-argument helper. */
-    fun toURL(value: String, baseUrl: String): RhinoLegadoUrl =
-        RhinoLegadoUrl(app.badcat.engine.WebUrlResolver.resolve(baseUrl, value))
+    fun toURL(value: String, baseUrl: String?): JsURL = JsURL(value, baseUrl)
 
     /** Narrow byte helpers used only by the reviewed JavaImporter AES compatibility shim. */
     fun utf8Encode(value: String): ByteArray {
@@ -1367,15 +1367,6 @@ class RhinoSafeSourceJavaExtensions(
         private const val MAX_VALUE_CHARS = 16 * 1024
         private const val MAX_AES_INPUT_BYTES = 2 * 1024 * 1024
     }
-}
-
-/** Narrow URL metadata view for source rules; no connection or stream methods. */
-class RhinoLegadoUrl(value: String) {
-    private val parsed = URL(value)
-    fun getHost(): String = parsed.host
-    fun getPath(): String = parsed.path
-    fun getProtocol(): String = parsed.protocol
-    fun getQuery(): String? = parsed.query
 }
 
 /** Keeps the pinned Legado conversion exclusions across per-source helper instances. */
