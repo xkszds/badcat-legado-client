@@ -1,3 +1,7 @@
+## 最新登记（1227）
+
+完成固定上游真实模型依赖闭包静态审计：纯 JS JsSourceEngine 的 java/source/sourceApi 对象身份与普通 BaseSource.evalJS 不同；BaseSource 继承 JsExtensions，而 getBatchContext(): BatchContentContext? 是第五阶段真实编译依赖。BookSource/Book/BookChapter 还依赖 Room/Parcelable、规则模型、数据库和阅读配置服务。本地模块尚无这些固定包名实体及完整服务闭包；未找到安全的签名级小补丁。保持 mainJs fail-closed，后续先确定 source-faithful Android 模型/运行时模块边界。仅静态审查；无生产代码、测试、Gradle、CI、workflow 或 APK 操作。
+
 ## 最新登记（1223）
 
 修正 `mainJs` 书源误放行：通用 per-field Rhino runtime 不等于上游 JsSourceEngine；只要 `mainJs` 非空，搜索、发现、详情、目录、正文服务均保持 `UNSUPPORTED_RULE`，不再误走声明式 URL/CSS 流程。移除 guard 的 `scriptRuntimeAvailable` 放行参数并新增回归源码。源码已提交；未编译/运行、未启动 CI/APK。纯 JS 执行器与真实模型/分派链仍未实现。

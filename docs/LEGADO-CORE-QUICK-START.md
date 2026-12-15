@@ -22,7 +22,7 @@
 - 唯一开发分支：`main`。
 - main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取；不在长期清单里硬编码 SHA，避免清单提交后立刻过期。
 - 固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。不得静默升级。
-- 第三类最新登记：1223；登记范围 0601–1223。以 `03-LEGADO-RUNTIME-INDEX.md` 顶部记录为准。
+- 第三类最新登记：1227；登记范围 0601–1227。以 `03-LEGADO-RUNTIME-INDEX.md` 顶部记录为准。
 - **当前执行阶段：第三阶段（用户于 2026-12-16 明确指定）。** 本快速入口的当前工作焦点和唯一下一步以第三阶段为准；这项任务定位不伪称第一、第二阶段验收已通过，也不改写六阶段定义。
 - 第三阶段当前阻塞：补齐固定上游真实 `BaseSource` / `BookSource` / `Book` / `BookChapter` 类型及其最小依赖闭包，随后完成纯 JS `JsSourceEngine` 等价执行器；`mainJs` fail-closed 保持不变。第五阶段 `BatchContentContext` 行为不提前实现。
 - Stage 1 Run #475（Actions ID `49231317445`，HEAD `6e76a035`）已完成，14 个步骤全部成功。此结果只证明 `6e76a035`，不覆盖 1144–1222 的后续新增代码。现有 workflow 还执行 Room KSP/schema export 与 Android Room instrumentation，超出用户定义的第一层范围；不得把它误当作“仅第一层”入口启动。
@@ -43,6 +43,7 @@
 这六个是**开发阶段**，不是测试的“两层”。测试第一层包含自写功能/契约测试、固定版本 Rhino 依赖校验、受限 Rhino 宿主测试和第三类单元测试；第一层整体完成后，才进入第二层八大类完整验收。第二层仍受单独授权约束。
 
 ## 当前实施状态
+- **第三阶段 1227（真实模型依赖闭包审计）：** 固定上游 `JsSourceEngine` 的 `java` 是执行器自身，`source/sourceApi` 是真实 `BookSource`；普通 `BaseSource.evalJS()` 则把三者绑定为同一个 `BaseSource`。`BaseSource` 继承 `JsExtensions`，其 `BatchContentContext?` 返回类型形成第五阶段真实编译依赖；`BookSource`、`Book`、`BookChapter` 还依赖 Room/Parcelable、规则模型、数据库和阅读配置服务。当前模块缺少固定包名实体及完整服务闭包，未发现安全的签名级小补丁。保持 `mainJs` fail-closed；静态审计，无生产改动、测试或 CI。
 - **第二阶段 CSS 索引 1224（上游负号与溢出语义）：** 修正共用索引解析器，匹配固定上游反向扫描时“任意位置出现负号即负数”及先解析绝对值再取负的行为；补充旧式/方括号尾随与重复负号、负数最小值溢出回归。源码和测试已提交，未编译/运行；第一层验证待第三阶段全部补齐后按必读清单统一执行；当前不启动。
 - **第二阶段 JSONPath 1225（内嵌规则连续扫描）：** 修正平衡但未命中的 `{$...}` 后继续扫描的位置；现在紧邻的后续有效 `{$.path}` 不会被错误跳过。新增 scalar/list 回归源码，未编译/运行；第一层验证待第三阶段全部补齐后按必读清单统一执行；当前不启动。
 - **第二阶段 XPath 1226（标量/集合分派审计）：** 对照固定上游复核 `getString` 与 `getStringList/getElements` 的操作符差异、外层模式分派、JXNode 等 payload 和 `asString()` 投影；未发现新生产差异，登记 EX-XPATH-02 与重开条件。静态审查，未运行测试；第一层验证待第三阶段全部补齐后按必读清单统一执行；当前不启动。
@@ -298,6 +299,6 @@
 
 ## 唯一下一步（当前执行阶段：第三阶段）
 
-按用户于 2026-12-16 的明确指示，继续第三阶段上游差异补齐，不再把第二阶段列为当前唯一下一步。先完成固定上游真实 `BaseSource` / `BookSource` / `Book` / `BookChapter` 的最小依赖闭包审计与接入方案；必须逐项追踪 Room/Parcelable、规则模型、配置和运行时依赖，禁止用 `Any`、marker、空壳或简化 DTO 冒充上游 JVM 类型。然后接通纯 JS `JsSourceEngine` 等价执行器（函数存在性/调用、参数绑定、mainJs、共享作用域、结果归一化和取消/执行边界），保持 `MainJsSourceGuard` 对非空 `mainJs` fail-closed，直到真实执行链接通。
+1227 已完成真实模型依赖闭包静态审计。下一步不是修改单个返回声明，而是确定并实施 source-faithful Android 模型/运行时模块边界：从固定上游引入真实 BaseSource、JsExtensions、BookSource、Book、BookChapter 及其必要规则/配置/数据库依赖，逐项审查与现有 app 的包名、Room schema、全局服务和 Rhino bridge 的集成冲突。禁止裁剪实体行为、用 DTO/Any/marker/空壳冒充上游类型，或把普通 BaseSource helper scope 直接复用于纯 JS JsSourceEngine。
 
-第二阶段 1224–1226 保留为已登记的近期差异记录，不在本轮重复审计；本次阶段焦点调整不代表自动宣告第二阶段全部验收通过，也不改变 `AGENTS.md` 中六阶段的定义。第五阶段 `BatchContentContext` 的行为实现仍不提前进行。第三阶段全部补齐后，才按必读清单统一执行第一层验证；第一层之外的 Room KSP/schema export、Android Room instrumentation、第二层八大类验收和 APK 构建均不得混入，除非另获明确授权。当前本轮只更新导航文档，未运行 Gradle、测试、CI 或 APK。
+BaseSource 继承的 JsExtensions 含有真实第五阶段 BatchContentContext 返回类型；这项类型依赖必须明确保留，不能伪造，且不得提前接入批量正文行为。纯 JS 执行器接通前，非空 mainJs 继续 fail-closed。第二阶段 1224–1226 保留为历史登记；本次不宣告第二阶段验收通过，也不改变 AGENTS.md 六阶段定义。第三阶段全部补齐后，才按必读清单统一执行第一层验证。当前本轮仅静态审计并更新文档，未运行 Gradle、测试、CI 或 APK。

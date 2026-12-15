@@ -1,3 +1,7 @@
+## 2026-12-16 — 第三阶段真实模型依赖闭包审计（1227）
+
+对照固定上游 JsSourceEngine、BaseSource、JsExtensions、BookSource、Book、BookChapter、BaseBook、RuleDataInterface 与本地模块图。确认纯 JS 执行器与普通 BaseSource.evalJS() 的 java/source/sourceApi 对象身份契约不同；BaseSource 继承 JsExtensions，其 getBatchContext(): BatchContentContext? 是第五阶段真实编译依赖；BookSource/Book/BookChapter 还依赖 Room/Parcelable、规则模型、数据库及阅读配置服务。本地 integration-contract 是 JVM-only，当前 app 模块没有固定包名实体及完整上游服务闭包。没有采用签名级假补丁；保持 mainJs fail-closed。后续先确定 source-faithful Android 模型/运行时模块边界。静态审计和文档登记；无生产改动、测试、Gradle、CI、workflow 或 APK 操作。
+
 ## 2026-12-16 — 按用户明确指示将当前快速入口切换到第三阶段
 
 用户明确要求当前工作继续第三阶段，并将快速入口的当前情况改为第三阶段。更新 docs/LEGADO-CORE-QUICK-START.md：标明第三阶段为当前执行焦点；将唯一下一步改为补齐真实上游 BaseSource / BookSource / Book / BookChapter 类型最小依赖闭包，再完成纯 JS JsSourceEngine 等价执行器；明确保留非空 mainJs fail-closed，且第五阶段 BatchContentContext 行为不提前实现。第二阶段 1224–1226 保留为历史登记，不再作为当前唯一下一步；不宣称第二阶段全部验收通过，也不改变六阶段定义。第一层验证调整为第三阶段全部补齐后按必读清单统一执行。仅文档导航更新；未改产品代码、未运行测试/Gradle、未启动 CI、未修改 workflow、未构建 APK。

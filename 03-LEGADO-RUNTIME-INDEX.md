@@ -1,3 +1,11 @@
+## 1227 — Audit the real upstream model dependency closure for Phase 3
+
+- Compared the pinned upstream `JsSourceEngine`, `BaseSource`, `JsExtensions`, `BookSource`, `Book`, `BookChapter`, `BaseBook`, and `RuleDataInterface` with the current runtime and module graph.
+- The two execution contexts have different object identity contracts: pure-JS `JsSourceEngine` binds `java=this` and `source/sourceApi=BookSource`; ordinary `BaseSource.evalJS()` binds `java/source/sourceApi=this`. The current per-field bridge scope cannot be reused as the pure-JS source scope.
+- `BaseSource` extends `JsExtensions`; the inherited `getBatchContext(): BatchContentContext?` is a Phase-5 compile-time dependency. Do not replace it with `Any?`, a marker, or a fake class; defer its behavior and do not claim the full ABI closed until the real type dependency is available.
+- Pinned `BookSource` is a Room/Parcelable entity depending on six rule models, `AudioPlay`, constants and upstream utilities. `Book` / `BookChapter` depend on `BaseBook` / `RuleDataInterface`, Room/Parcelable, app database, reading/configuration helpers and rule/network utilities. The local `integration-contract` is JVM-only; the current app module has some common dependencies (Room, Gson, coroutines, OkHttp) but not the pinned entity/service package closure.
+- No safe isolated signature-only patch was identified. Keep `mainJs` fail-closed; next work must establish a source-faithful Android model/runtime module boundary and include real upstream dependencies, not trimmed DTOs or fake types. Static source/dependency audit only; no production changes, tests, Gradle, CI, workflow or APK action.
+
 ## 1223 — Keep unsupported pure-JS sources fail-closed
 
 - Fixed the guard so any nonblank `mainJs` remains `UNSUPPORTED_RULE` until the dedicated upstream-compatible pure-JS executor is connected. A generic per-field Rhino runtime is not sufficient evidence of support.
