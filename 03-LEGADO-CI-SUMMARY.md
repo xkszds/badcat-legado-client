@@ -1,3 +1,7 @@
+## 最新登记（1228）
+
+app 已有 Room/KSP 与 version-1 LegadoCoreDatabase；但当前 Room entities 是上游同表名的本地投影，不能与真实上游 @Entity 并列注册。integration-contract 仍是 JVM-only DTO/无损投影；真实 BookSource/Book/BookChapter、BaseSource/JsExtensions/JsSourceEngine 需要规则、数据库、阅读配置和 Android host services。须先确定唯一 Room owner 与 host-service adapter 边界。静态审计；无生产代码、测试、Gradle、CI、workflow 或 APK 操作。
+
 ## 最新登记（1227）
 
 完成固定上游真实模型依赖闭包静态审计：纯 JS JsSourceEngine 的 java/source/sourceApi 对象身份与普通 BaseSource.evalJS 不同；BaseSource 继承 JsExtensions，而 getBatchContext(): BatchContentContext? 是第五阶段真实编译依赖。BookSource/Book/BookChapter 还依赖 Room/Parcelable、规则模型、数据库和阅读配置服务。本地模块尚无这些固定包名实体及完整服务闭包；未找到安全的签名级小补丁。保持 mainJs fail-closed，后续先确定 source-faithful Android 模型/运行时模块边界。仅静态审查；无生产代码、测试、Gradle、CI、workflow 或 APK 操作。
@@ -519,7 +523,7 @@ CSS 默认 SourceRule 根节点最终提取/空中间 selector 语义、BaseSour
 
 ## 下一步
 
-继续第二阶段固定上游 AnalyzeRule / AnalyzeUrl 剩余确定性差异审计，不重复 1047–1060。3fd67f2 dispatcher 编译修复仍未验证；未获授权不启动验证。
+继续第三阶段：确定 source-faithful 上游模型的唯一 owner、现有 Room 投影实体替换/映射边界，以及 BaseSource/JsExtensions 所需 Android host-service adapter。不得切回第二阶段，不重复 1224–1226；不得伪造 BatchContentContext 或提前实现第五阶段批量正文行为。第三阶段全部补齐后才按必读清单执行第一层验证；当前不启动测试/CI/APK。
 
  
 ## Latest registration — 1087 (source changes only)

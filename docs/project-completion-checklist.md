@@ -1,3 +1,7 @@
+## 2026-12-16 — 第三阶段 source-faithful Android 模型/运行时边界审计（1228）
+
+复核 1227 的模型依赖闭包并对照当前 main。app 已有 Room 2.8.4、KSP 与 version-1 LegadoCoreDatabase；真正缺口不是 Room 依赖，而是当前数据库注册的 Legado*Entity 投影与上游实体使用相同表名，不能并列注册。运行时仍使用 app.badcat.engine 的简化 BookSource/BookChapter DTO；LegadoUpstreamModels 是 JVM-only 无损投影，不是固定包名运行时对象。上游 BookSource/Book/BookChapter 方法依赖规则模型、Room/Parcelable、appDb、BookHelp、RuleBigDataHelp、AppConfig、AnalyzeUrl 等；BaseSource/JsExtensions 还依赖 CacheManager、CookieStore、ConcurrentRateLimiter、SharedJsScope、登录、WebView、文件/归档、字体及 UI 服务。integration-contract 不能承载 Android 实体，legado-rhino 只是底层 Rhino 库。需要先确定单一 Room entity owner 与 Android host-service adapter 边界；不得重复注册同名表、复制成 DTO/空壳或提前实现第五阶段 BatchContentContext 行为。保持 mainJs fail-closed。静态审计；无生产代码、测试、Gradle、CI、workflow、APK 或数据库操作。
+
 ## 2026-12-16 — 第三阶段真实模型依赖闭包审计（1227）
 
 对照固定上游 JsSourceEngine、BaseSource、JsExtensions、BookSource、Book、BookChapter、BaseBook、RuleDataInterface 与本地模块图。确认纯 JS 执行器与普通 BaseSource.evalJS() 的 java/source/sourceApi 对象身份契约不同；BaseSource 继承 JsExtensions，其 getBatchContext(): BatchContentContext? 是第五阶段真实编译依赖；BookSource/Book/BookChapter 还依赖 Room/Parcelable、规则模型、数据库及阅读配置服务。本地 integration-contract 是 JVM-only，当前 app 模块没有固定包名实体及完整上游服务闭包。没有采用签名级假补丁；保持 mainJs fail-closed。后续先确定 source-faithful Android 模型/运行时模块边界。静态审计和文档登记；无生产改动、测试、Gradle、CI、workflow 或 APK 操作。

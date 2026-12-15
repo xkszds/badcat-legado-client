@@ -22,13 +22,13 @@
 - 唯一开发分支：`main`。
 - main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取；不在长期清单里硬编码 SHA，避免清单提交后立刻过期。
 - 固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。不得静默升级。
-- 第三类最新登记：1227；登记范围 0601–1227。以 `03-LEGADO-RUNTIME-INDEX.md` 顶部记录为准。
+- 第三类最新登记：1228；登记范围 0601–1228。以 `03-LEGADO-RUNTIME-INDEX.md` 顶部记录为准。
 - **当前执行阶段：第三阶段（用户于 2026-12-16 明确指定）。** 本快速入口的当前工作焦点和唯一下一步以第三阶段为准；这项任务定位不伪称第一、第二阶段验收已通过，也不改写六阶段定义。
 - 第三阶段当前阻塞：补齐固定上游真实 `BaseSource` / `BookSource` / `Book` / `BookChapter` 类型及其最小依赖闭包，随后完成纯 JS `JsSourceEngine` 等价执行器；`mainJs` fail-closed 保持不变。第五阶段 `BatchContentContext` 行为不提前实现。
 - Stage 1 Run #475（Actions ID `49231317445`，HEAD `6e76a035`）已完成，14 个步骤全部成功。此结果只证明 `6e76a035`，不覆盖 1144–1222 的后续新增代码。现有 workflow 还执行 Room KSP/schema export 与 Android Room instrumentation，超出用户定义的第一层范围；不得把它误当作“仅第一层”入口启动。
 - 1105–1113 的历史修复与审计仍以总清单及第三类索引为准；Run #456 是旧 HEAD 的历史失败报告，不代表当前 HEAD 测试结论。
 - 早期 Run #345 暴露的 `LegadoRuleExpressionDispatcher.kt` 重复 helper/分支边界编译问题已由 7aa3201、3fd67f2 修正；Stage 1 #475 在 `6e76a035` 基线完成全部步骤，包含当前 App 单测编译与执行。
-- 第一阶段正式验收已通过；旧基线 `6e76a035` 的结果不覆盖后续新增代码。第三阶段当前登记至 1223：1223 修正 `mainJs` 书源误放行，通用 per-field Rhino runtime 不再被当成完整 JsSourceEngine；五个服务对非空 `mainJs` 统一 fail-closed，避免误走声明式 URL/CSS 流程。1223 guard 回归、1222 scope identity 回归、1221 ZIP CRC instrumentation 均未编译/运行。纯 JS 执行器、真实上游模型类型和 search/explore/detail/TOC/content 分派仍未实现；1220 的 `getSource()`、Login UI v2 `Book/BookChapter` 与 `BatchContentContext` JVM 类型差异仍待真实模型闭包解决。第三阶段新增源码无修复后 CI 证据。
+- 第一阶段正式验收已通过；旧基线 `6e76a035` 的结果不覆盖后续新增代码。第三阶段当前登记至 1228（1227–1228 最新边界审计见下方）：1223 修正 `mainJs` 书源误放行，通用 per-field Rhino runtime 不再被当成完整 JsSourceEngine；五个服务对非空 `mainJs` 统一 fail-closed，避免误走声明式 URL/CSS 流程。1223 guard 回归、1222 scope identity 回归、1221 ZIP CRC instrumentation 均未编译/运行。纯 JS 执行器、真实上游模型类型和 search/explore/detail/TOC/content 分派仍未实现；1220 的 `getSource()`、Login UI v2 `Book/BookChapter` 与 `BatchContentContext` JVM 类型差异仍待真实模型闭包解决。第三阶段新增源码无修复后 CI 证据。
 - 迁移边界：当前实际执行的旧数据迁移仅覆盖 `legado-book-sources.json`（AtomicFile）；Badcat 收藏/文件夹/阅读进度/书签/阅读历史仍未迁移。原版应用的 `/data/data/com.hhm.verticalsearch/` 与 `hhmss.db` 不属于本项目迁移输入，继续只读保护，不直接访问或改写。
 
 ## 六阶段开发顺序（不可跳序）
@@ -43,6 +43,7 @@
 这六个是**开发阶段**，不是测试的“两层”。测试第一层包含自写功能/契约测试、固定版本 Rhino 依赖校验、受限 Rhino 宿主测试和第三类单元测试；第一层整体完成后，才进入第二层八大类完整验收。第二层仍受单独授权约束。
 
 ## 当前实施状态
+- **第三阶段 1228（source-faithful Android 模型/运行时边界审计）：** 纠正 1227 的依赖图细节：app 已有 Room/KSP 与 version-1 `LegadoCoreDatabase`，但数据库注册的是与上游同表名的 `Legado*Entity` 投影；不能再并列注册上游 `@Entity`。当前引擎仍用 `app.badcat.engine` DTO，JVM `LegadoUpstreamModels` 只是无损投影。上游实体方法依赖 appDb、BookHelp、RuleBigDataHelp、AppConfig、AnalyzeUrl 等；BaseSource/JsExtensions 还依赖 CacheManager、CookieStore、SharedJsScope、登录、WebView、文件/归档、字体和 UI 服务。需要先确定单一 Room owner 与 Android host-service adapter 边界；不造 DTO/空壳、不提前实现第五阶段 BatchContentContext。保持 `mainJs` fail-closed。静态审计，无生产改动、测试或 CI。
 - **第三阶段 1227（真实模型依赖闭包审计）：** 固定上游 `JsSourceEngine` 的 `java` 是执行器自身，`source/sourceApi` 是真实 `BookSource`；普通 `BaseSource.evalJS()` 则把三者绑定为同一个 `BaseSource`。`BaseSource` 继承 `JsExtensions`，其 `BatchContentContext?` 返回类型形成第五阶段真实编译依赖；`BookSource`、`Book`、`BookChapter` 还依赖 Room/Parcelable、规则模型、数据库和阅读配置服务。当前模块缺少固定包名实体及完整服务闭包，未发现安全的签名级小补丁。保持 `mainJs` fail-closed；静态审计，无生产改动、测试或 CI。
 - **第二阶段 CSS 索引 1224（上游负号与溢出语义）：** 修正共用索引解析器，匹配固定上游反向扫描时“任意位置出现负号即负数”及先解析绝对值再取负的行为；补充旧式/方括号尾随与重复负号、负数最小值溢出回归。源码和测试已提交，未编译/运行；第一层验证待第三阶段全部补齐后按必读清单统一执行；当前不启动。
 - **第二阶段 JSONPath 1225（内嵌规则连续扫描）：** 修正平衡但未命中的 `{$...}` 后继续扫描的位置；现在紧邻的后续有效 `{$.path}` 不会被错误跳过。新增 scalar/list 回归源码，未编译/运行；第一层验证待第三阶段全部补齐后按必读清单统一执行；当前不启动。
@@ -299,6 +300,8 @@
 
 ## 唯一下一步（当前执行阶段：第三阶段）
 
-1227 已完成真实模型依赖闭包静态审计。下一步不是修改单个返回声明，而是确定并实施 source-faithful Android 模型/运行时模块边界：从固定上游引入真实 BaseSource、JsExtensions、BookSource、Book、BookChapter 及其必要规则/配置/数据库依赖，逐项审查与现有 app 的包名、Room schema、全局服务和 Rhino bridge 的集成冲突。禁止裁剪实体行为、用 DTO/Any/marker/空壳冒充上游类型，或把普通 BaseSource helper scope 直接复用于纯 JS JsSourceEngine。
+1228 已完成对 source-faithful Android 模型/运行时边界的复核。当前 app 已有 Room，但现有数据库使用与上游同名表的投影实体；真实上游 BookSource/Book/BookChapter 还依赖 app 数据库、规则、阅读配置及多项 host service。BaseSource/JsExtensions 不是可独立复制的薄接口，且第五阶段 BatchContentContext 是真实编译期类型依赖。
 
-BaseSource 继承的 JsExtensions 含有真实第五阶段 BatchContentContext 返回类型；这项类型依赖必须明确保留，不能伪造，且不得提前接入批量正文行为。纯 JS 执行器接通前，非空 mainJs 继续 fail-closed。第二阶段 1224–1226 保留为历史登记；本次不宣告第二阶段验收通过，也不改变 AGENTS.md 六阶段定义。第三阶段全部补齐后，才按必读清单统一执行第一层验证。当前本轮仅静态审计并更新文档，未运行 Gradle、测试、CI 或 APK。
+下一步先确定唯一模型 owner 与 host-service adapter 的落点：保留现有 Room 数据库和旧数据 owner，明确上游实体如何进入 runtime、如何映射到现有引擎服务，以及是否需要把 service seams 抽成独立 Android 模块。不得同时注册同表名 Room 实体、不得导入完整上游 AppDatabase、不得用 DTO/Any/marker/空壳代替上游类型。普通 BaseSource helper scope 不得直接复用于纯 JS JsSourceEngine。第五阶段 BatchContentContext 行为不提前实现，非空 mainJs 继续 fail-closed。
+
+第二阶段 1224–1226 仍保留为历史登记，不据此宣称第二阶段验收通过，也不改变 AGENTS.md 六阶段定义。第三阶段全部补齐后，才按必读清单统一执行第一层验证。当前本轮仅静态审计并更新文档，未运行 Gradle、测试、CI 或 APK。
