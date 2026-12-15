@@ -95,6 +95,34 @@ class ACacheDirectoryLruManagerTest {
     }
 
     @Test
+    fun failedWritePathIsNotRegisteredAsAnLruAccess() {
+        val directory = createTempDirectory("badcat-acache-failed-write")
+        val manager = ACacheDirectoryLruManager(
+            cacheDir = directory,
+            sizeLimit = 100L,
+            startInitialization = { it.run() },
+        )
+        val failedWritePath = manager.newFile("failed-write").apply {
+            mkdirs()
+            File(this, "keep").writeText("not deletable as a file")
+        }
+
+        // ACache.put() resolves newFile() before I/O and only registers it after a
+        // successful write followed by ACacheManager.put(file).
+        assertTrue(runCatching { failedWritePath.writeBytes(ByteArray(60)) }.isFailure)
+
+        val old = manager.newFile("old").apply { writeBytes(ByteArray(60)) }
+        manager.put(old)
+        val newest = manager.newFile("newest").apply { writeBytes(ByteArray(60)) }
+        manager.put(newest)
+
+        assertTrue(failedWritePath.isDirectory)
+        assertFalse(old.exists())
+        assertTrue(newest.exists())
+        directory.deleteRecursively()
+    }
+
+    @Test
     fun successfulZeroByteEvictionContinuesToTheNextLruEntry() {
         val directory = createTempDirectory("badcat-acache-zero")
         var now = 4_000L
