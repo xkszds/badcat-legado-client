@@ -1,5 +1,12 @@
 # 第三类 Legado Runtime 总索引
 
+## 1210 — Restore pinned asymmetric crypto and signature factories
+
+- Ported the pinned Legado AsymmetricCrypto and Sign wrappers with their key setters and public/private key selection semantics; added createAsymmetricCrypto(String) and createSign(String) to the Rhino java bridge with the exact upstream wrapper return types.
+- Added pinned Hutool Crypto 5.8.22 and Bouncy Castle 1.86 dependencies, plus RSA encrypt/decrypt and SHA256withRSA sign/verify runtime regression source.
+- Updated the frozen JVM ABI manifest for the factory and wrapper methods. Source-only; no Gradle compile/test/CI/APK run.
+
+
 ## 1209 — Restore pinned symmetric crypto helper surface
 
 - Compared pinned JsEncodeUtils with the local Rhino java bridge and found missing legacy AES/DES/3DES helper entry points and missing createSymmetricCrypto key/IV overloads.
