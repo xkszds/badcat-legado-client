@@ -84,7 +84,7 @@ app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#getRarStringContent(java
 app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#getRarStringContent(java.lang.String,java.lang.String,java.lang.String):java.lang.String
 app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#getReadBookConfig():java.lang.String
 app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#getReadBookConfigMap():java.util.Map
-app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#getSource():app.badcat.client.runtime.RhinoSourceLoginExtensions
+app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#getSource():app.badcat.client.runtime.RhinoSafeSourceJavaExtensions
 app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#getSourceNavigationContext():kotlin.coroutines.CoroutineContext
 app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#getStoredString(java.lang.String):java.lang.String
 app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#getString(java.lang.String):java.lang.String
