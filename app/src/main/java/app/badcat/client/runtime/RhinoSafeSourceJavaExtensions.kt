@@ -1043,16 +1043,102 @@ class RhinoSafeSourceJavaExtensions(
 
     fun strToBytes(value: String, charset: String): ByteArray = value.toByteArray(Charset.forName(charset))
 
-    fun aesBase64DecodeToString(value: String, key: String, transformation: String, iv: String): String =
-        createSymmetricCrypto(transformation, utf8Encode(key), utf8Encode(iv))
-            .decryptStr(base64DecodeBytes(value))
+    fun aesBase64DecodeToString(value: String, key: String, transformation: String, iv: String): String? =
+        createSymmetricCrypto(transformation, key, iv).decryptStr(base64DecodeBytes(value))
 
-    fun createSymmetricCrypto(transformation: String, key: ByteArray, iv: ByteArray): RhinoLegadoSymmetricCrypto =
+    // Keep every pinned JsEncodeUtils factory overload visible to Rhino.
+    fun createSymmetricCrypto(transformation: String, key: ByteArray?, iv: ByteArray?): RhinoLegadoSymmetricCrypto =
         RhinoLegadoSymmetricCrypto(transformation, key, iv)
 
+    fun createSymmetricCrypto(transformation: String, key: ByteArray): RhinoLegadoSymmetricCrypto =
+        createSymmetricCrypto(transformation, key, null)
+
+    fun createSymmetricCrypto(transformation: String, key: String): RhinoLegadoSymmetricCrypto =
+        createSymmetricCrypto(transformation, utf8Encode(key), null)
+
     /** Common source rules pass UTF-8 key/IV strings instead of byte arrays. */
-    fun createSymmetricCrypto(transformation: String, key: String, iv: String): RhinoLegadoSymmetricCrypto =
-        RhinoLegadoSymmetricCrypto(transformation, utf8Encode(key), utf8Encode(iv))
+    fun createSymmetricCrypto(transformation: String, key: String, iv: String?): RhinoLegadoSymmetricCrypto =
+        createSymmetricCrypto(transformation, utf8Encode(key), iv?.let(::utf8Encode))
+
+    @Deprecated("Pinned upstream compatibility")
+    fun aesDecodeToByteArray(str: String, key: String, transformation: String, iv: String): ByteArray? =
+        createSymmetricCrypto(transformation, key, iv).decrypt(str)
+
+    @Deprecated("Pinned upstream compatibility")
+    fun aesDecodeToString(str: String, key: String, transformation: String, iv: String): String? =
+        createSymmetricCrypto(transformation, key, iv).decryptStr(str)
+
+    @Deprecated("Pinned upstream compatibility")
+    fun aesDecodeArgsBase64Str(data: String, key: String, mode: String, padding: String, iv: String): String? =
+        createSymmetricCrypto(
+            "AES/$mode/$padding",
+            decodeBase64(key, 0),
+            decodeBase64(iv, 0),
+        ).decryptStr(data)
+
+    @Deprecated("Pinned upstream compatibility")
+    fun aesBase64DecodeToByteArray(str: String, key: String, transformation: String, iv: String): ByteArray? =
+        createSymmetricCrypto(transformation, key, iv).decrypt(str)
+
+    @Deprecated("Pinned upstream compatibility")
+    fun aesEncodeToByteArray(data: String, key: String, transformation: String, iv: String): ByteArray? =
+        createSymmetricCrypto(transformation, key, iv).encrypt(data)
+
+    @Deprecated("Pinned upstream compatibility")
+    fun aesEncodeToString(data: String, key: String, transformation: String, iv: String): String? =
+        createSymmetricCrypto(transformation, key, iv).decryptStr(data)
+
+    @Deprecated("Pinned upstream compatibility")
+    fun aesEncodeToBase64ByteArray(data: String, key: String, transformation: String, iv: String): ByteArray? =
+        createSymmetricCrypto(transformation, key, iv).encryptBase64(data).toByteArray(Charsets.UTF_8)
+
+    @Deprecated("Pinned upstream compatibility")
+    fun aesEncodeToBase64String(data: String, key: String, transformation: String, iv: String): String? =
+        createSymmetricCrypto(transformation, key, iv).encryptBase64(data)
+
+    @Deprecated("Pinned upstream compatibility")
+    fun aesEncodeArgsBase64Str(data: String, key: String, mode: String, padding: String, iv: String): String? =
+        createSymmetricCrypto("AES/$mode/$padding", key, iv).encryptBase64(data)
+
+    @Deprecated("Pinned upstream compatibility")
+    fun desDecodeToString(data: String, key: String, transformation: String, iv: String): String? =
+        createSymmetricCrypto(transformation, key, iv).decryptStr(data)
+
+    @Deprecated("Pinned upstream compatibility")
+    fun desBase64DecodeToString(data: String, key: String, transformation: String, iv: String): String? =
+        createSymmetricCrypto(transformation, key, iv).decryptStr(data)
+
+    @Deprecated("Pinned upstream compatibility")
+    fun desEncodeToString(data: String, key: String, transformation: String, iv: String): String? =
+        String(createSymmetricCrypto(transformation, key, iv).encrypt(data), Charsets.UTF_8)
+
+    @Deprecated("Pinned upstream compatibility")
+    fun desEncodeToBase64String(data: String, key: String, transformation: String, iv: String): String? =
+        createSymmetricCrypto(transformation, key, iv).encryptBase64(data)
+
+    @Deprecated("Pinned upstream compatibility")
+    fun tripleDESDecodeStr(data: String, key: String, mode: String, padding: String, iv: String): String? =
+        createSymmetricCrypto("DESede/$mode/$padding", key, iv).decryptStr(data)
+
+    @Deprecated("Pinned upstream compatibility")
+    fun tripleDESDecodeArgsBase64Str(data: String, key: String, mode: String, padding: String, iv: String): String? =
+        createSymmetricCrypto(
+            "DESede/$mode/$padding",
+            decodeBase64(key, 0),
+            utf8Encode(iv),
+        ).decryptStr(data)
+
+    @Deprecated("Pinned upstream compatibility")
+    fun tripleDESEncodeBase64Str(data: String, key: String, mode: String, padding: String, iv: String): String? =
+        createSymmetricCrypto("DESede/$mode/$padding", key, iv).encryptBase64(data)
+
+    @Deprecated("Pinned upstream compatibility")
+    fun tripleDESEncodeArgsBase64Str(data: String, key: String, mode: String, padding: String, iv: String): String? =
+        createSymmetricCrypto(
+            "DESede/$mode/$padding",
+            decodeBase64(key, 0),
+            utf8Encode(iv),
+        ).encryptBase64(data)
 
     fun toURL(value: String): RhinoLegadoUrl = RhinoLegadoUrl(value)
 
@@ -1232,37 +1318,57 @@ class RhinoLegadoUrl(value: String) {
     fun getQuery(): String? = parsed.query
 }
 
-/** Allow-listed AES-CBC helper matching the common Legado crypto extension. */
+/** JCA-backed counterpart of Hutool SymmetricCrypto used by pinned Legado. */
 class RhinoLegadoSymmetricCrypto(
     transformation: String,
-    key: ByteArray,
-    iv: ByteArray,
+    key: ByteArray?,
+    iv: ByteArray?,
 ) {
-    private val algorithm = transformation.substringBefore('/').uppercase()
-    private val transformation = when (transformation.uppercase()) {
-        "AES/CBC/PKCS5PADDING", "AES/CBC/PKCS7PADDING" -> "AES/CBC/PKCS5Padding"
-        "DES/CBC/PKCS5PADDING" -> "DES/CBC/PKCS5Padding"
-        else -> throw UnsupportedOperationException("Only AES/DES CBC with PKCS5/PKCS7 padding is supported")
+    private val transformation = transformation
+    private val algorithm = transformation.substringBefore('/').uppercase(Locale.ROOT)
+    private val keyBytes = key?.copyOf() ?: javax.crypto.KeyGenerator.getInstance(algorithm).run {
+        if (algorithm.equals("AES", true)) init(128)
+        generateKey().encoded
     }
-    private val keyBytes = key.copyOf()
-    private val ivBytes = iv.copyOf()
+    private val ivBytes = iv?.takeIf { it.isNotEmpty() }?.copyOf()
 
-    fun decryptStr(data: ByteArray): String {
-        require(data.size <= 2 * 1024 * 1024) { "Symmetric crypto input exceeds the size limit" }
-        when (algorithm) {
-            "AES" -> {
-                require(keyBytes.size == 16 || keyBytes.size == 24 || keyBytes.size == 32) { "Invalid AES key length" }
-                require(ivBytes.size == 16) { "Invalid AES-CBC IV length" }
-            }
-            "DES" -> {
-                require(keyBytes.size == 8) { "Invalid DES key length" }
-                require(ivBytes.size == 8) { "Invalid DES-CBC IV length" }
-            }
-        }
+    private fun cipher(mode: Int): Cipher {
         val cipher = Cipher.getInstance(transformation)
-        cipher.init(Cipher.DECRYPT_MODE, SecretKeySpec(keyBytes, algorithm), IvParameterSpec(ivBytes))
-        return String(cipher.doFinal(data), Charsets.UTF_8)
+        val secret = SecretKeySpec(keyBytes, algorithm)
+        val parameters = ivBytes
+        if (parameters == null) {
+            cipher.init(mode, secret)
+        } else if (transformation.contains("/GCM/", ignoreCase = true)) {
+            cipher.init(mode, secret, javax.crypto.spec.GCMParameterSpec(128, parameters))
+        } else {
+            cipher.init(mode, secret, IvParameterSpec(parameters))
+        }
+        return cipher
     }
+
+    fun decrypt(data: ByteArray): ByteArray = cipher(Cipher.DECRYPT_MODE).doFinal(data)
+
+    fun decrypt(data: String): ByteArray {
+        val encoded = data.trim()
+        val bytes = if (encoded.isNotEmpty() && encoded.length % 2 == 0 && encoded.all { it.digitToIntOrNull(16) != null }) {
+            ByteArray(encoded.length / 2) { index ->
+                encoded.substring(index * 2, index * 2 + 2).toInt(16).toByte()
+            }
+        } else {
+            Base64.getMimeDecoder().decode(encoded)
+        }
+        return decrypt(bytes)
+    }
+
+    fun decryptStr(data: ByteArray): String = String(decrypt(data), Charsets.UTF_8)
+    fun decryptStr(data: String): String = String(decrypt(data), Charsets.UTF_8)
+
+    fun encrypt(data: ByteArray): ByteArray = cipher(Cipher.ENCRYPT_MODE).doFinal(data)
+    fun encrypt(data: String): ByteArray = encrypt(data.toByteArray(Charsets.UTF_8))
+    fun encryptHex(data: ByteArray): String = encrypt(data).joinToString("") { "%02x".format(it.toInt() and 0xff) }
+    fun encryptHex(data: String): String = encryptHex(data.toByteArray(Charsets.UTF_8))
+    fun encryptBase64(data: ByteArray): String = Base64.getEncoder().encodeToString(encrypt(data))
+    fun encryptBase64(data: String): String = encryptBase64(data.toByteArray(Charsets.UTF_8))
 }
 
 /** Keeps the pinned Legado conversion exclusions across per-source helper instances. */
