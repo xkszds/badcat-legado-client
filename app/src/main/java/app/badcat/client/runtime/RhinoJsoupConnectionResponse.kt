@@ -26,7 +26,7 @@ internal class RhinoJsoupConnectionResponse(
     private var requestMethod: Connection.Method = runCatching {
         Connection.Method.valueOf(snapshot.requestMethod.uppercase(Locale.ROOT))
     }.getOrDefault(Connection.Method.GET)
-    private var responseCharset: String? = charsetFromContentType(snapshot.contentType)
+    private var responseCharset: String? = charsetFromContentType(snapshot.contentType ?: snapshot.headers.entries.firstOrNull { it.key.equals("Content-Type", ignoreCase = true) }?.value?.firstOrNull())
     private val responseHeaders = LinkedHashMap<String, MutableList<String>>().apply {
         snapshot.headers.forEach { (name, values) -> put(name, values.toMutableList()) }
     }
@@ -81,7 +81,7 @@ internal class RhinoJsoupConnectionResponse(
     override fun statusMessage(): String = snapshot.statusMessage
     override fun charset(): String? = responseCharset
     override fun charset(charset: String): Connection.Response { responseCharset = charset; return this }
-    override fun contentType(): String? = snapshot.contentType
+    override fun contentType(): String? = snapshot.contentType ?: header("Content-Type")
     override fun parse(): Document = Jsoup.parse(text, responseUrl.toExternalForm())
     override fun readBody(): String = text
     override fun body(): String = text
