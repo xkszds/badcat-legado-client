@@ -1,3 +1,8 @@
+## 1221 — Cover ZIP CRC failure propagation in the native archive reader
+
+- Added an Android instrumentation regression based on the official libarchive ZIP fixture: file1 must read as hello\nhello\nhello\n; file2 has an intentionally invalid CRC and must propagate ArchiveException while reading.
+- This closes a missing archive failure-boundary regression only; static comparison did not establish a production-code mismatch. The fixture is source-only and has not been compiled or run. Exact v1.1.6 AAR JNI ABI payload and merged APK ABI remain unverified.
+
 ## 1220 — Audit BaseSource own-method type compatibility
 
 - Compared 29 pinned `BaseSource.kt` declarations after 1219; no other method name/parameter overload is missing.

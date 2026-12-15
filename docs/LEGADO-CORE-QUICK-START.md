@@ -41,6 +41,7 @@
 这六个是**开发阶段**，不是测试的“两层”。测试第一层包含自写功能/契约测试、固定版本 Rhino 依赖校验、受限 Rhino 宿主测试和第三类单元测试；第一层整体完成后，才进入第二层八大类完整验收。第二层仍受单独授权约束。
 
 ## 当前实施状态
+- **第三阶段 1221（ZIP CRC 失败边界）：** 新增固定 libarchive 官方 ZIP fixture instrumentation 回归，验证正常 entry 内容和错误 CRC 的 ArchiveException 传播；只补测试，不改生产代码。尚未编译/运行。
 - **第三阶段 1220（BaseSource 类型契约审计）：** 29 个 BaseSource 声明对比无其他方法/overload 缺项；仍有 getSource 返回类型、evalLoginUiV2/evalLoginActionV2 的 Book/BookChapter 参数和 getBatchContext 的 BatchContentContext 类型差异。真实模型未补齐前不造 marker/stub。静态审计，未编译/运行。
 - **第三阶段 1219（`BaseSource.get(key)`）：** 单参数 get 恢复为来源存储读取并返回 String，不再把 URL 形状误判为 HTTP；独立 `get(url, headers)` 保留网络请求。更新冻结 ABI 与回归源码，未编译/运行。
 - **第三阶段 1218（JsExtensions 完整声明静态对比）：** 对固定上游 118 个函数声明完成参数/overload 对比，无缺项；处理 1216/1217 后，仅剩 `getSource(): BaseSource?` 与 `getBatchContext(): BatchContentContext?` 返回类型差异。后者依赖第五阶段模型，不做伪类型替代。未编译/运行。
@@ -292,7 +293,7 @@
 
 继续第三阶段归档与 Runtime 最终差异审查。已静态核对 pinned CacheManager/ACache：全局缓存 deadline、onlyDisk、50 MiB 内存 LRU 的 sizeOf、ACache TTL 严格过期边界、get/remove 访问触碰、put 后 LRU 计数与同 key 覆盖语义均与当前实现一致；本轮唯一确认的写入失败 LRU 污染已在 1206 修复并补回归源码。未发现需要重复实现的 cache/SharedJsScope 路径。
 
-归档代码已与固定上游 ArchiveUtils/ArchivePathUtils/LibArchiveUtils 逐项核对：InputStream read/skip、ArchiveHandle 释放顺序、RAR5/7z fixture、加密 entry 的空结果、目录/文件路径处理、非截断写入、entry 名称 charset fallback 与内容编码检测均有对应实现或回归源码；仍需真实 Android ABI 运行证据与损坏归档边界复核。
+归档代码已与固定上游 ArchiveUtils/ArchivePathUtils/LibArchiveUtils 逐项核对：InputStream read/skip、ArchiveHandle 释放顺序、RAR5/7z fixture、加密 entry 的空结果、目录/文件路径处理、非截断写入、entry 名称 charset fallback 与内容编码检测均有对应实现或回归源码。1221 新增固定官方 ZIP CRC 错误 fixture 的 instrumentation 回归（正常 entry 内容正确、错误 CRC 传播 ArchiveException），只补测试覆盖，未编译/运行；静态对照未确认新的生产代码差异。仍需取得 AAR 实际 JNI ABI 清单及合并 APK ABI 证据。
 
 libarchive v1.1.6：官方 release AAR metadata 已核实（3,980,193 bytes；SHA-256 `06d97a37872a9574ceb2bf94a3ad8dc38fcc89a60f2424067b20eb5efaa62189`）；固定 tag 源码确认 NDK 28.1.13356709、minSdk 21、CMake JNI target `archive-jni`，Java 静态初始化加载 `archive-jni`。Badcat app minSdk 28 且未设置 `abiFilters`/JNI packaging override。**AAR 实际 `jni/<abi>/libarchive-jni.so` 清单及合并 APK 的 ABI 仍未验证**：当前可用 GitHub 文件接口拒绝非 UTF-8 二进制，不能用源码默认 ABI 推断冒充实物证据。
 

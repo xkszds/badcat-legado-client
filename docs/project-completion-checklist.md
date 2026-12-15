@@ -1,3 +1,7 @@
+## 1221 — Cover ZIP CRC failure propagation in native archive reader (2026-12-15)
+
+Added an Android instrumentation regression using the pinned libarchive project's official ZIP fixture. The valid file1 entry must return its expected 18-byte text; the deliberately invalid-CRC file2 entry must propagate ArchiveException while being read. Static comparison found no production-code mismatch; this closes a missing failure-boundary regression only. Source-only; not compiled or run. The published v1.1.6 AAR's actual JNI ABI payload and the merged app APK ABI remain unverified.
+
 ## 1220 — Audit BaseSource own-method type compatibility (2026-12-15)
 
 Compared the 29 pinned `BaseSource.kt` function declarations with the concrete Java bridge after correcting one-argument `get(key): String` in 1219. No other method name/parameter overload is absent, but three structural type gaps remain: `getSource()` returns local `RhinoSafeSourceJavaExtensions` rather than `BaseSource?`; `evalLoginUiV2` and `evalLoginActionV2` use `Any?` for book/chapter instead of the pinned `Book?`/`BookChapter?` JVM types; inherited `getBatchContext()` remains `Any?` rather than `BatchContentContext?`. The required `Book`, `BookChapter`, `BaseSource` and `BatchContentContext` types are not yet represented under the pinned package names in the current model layer. Do not invent marker/data stubs that falsely claim model parity; port the real models/contracts as the minimal dependency when closing these gaps. Static audit only; no compile/test/CI.

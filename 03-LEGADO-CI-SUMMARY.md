@@ -1,3 +1,7 @@
+## 最新登记（1221）
+
+新增 ZIP CRC 原生失败边界 instrumentation 回归：固定 libarchive 官方 ZIP fixture 的正常 entry 读取正确内容，错误 CRC entry 传播 ArchiveException。只补测试覆盖，不改生产代码；未编译/运行。AAR 实际 JNI ABI payload 与合并 APK ABI 仍未核实。
+
 ## 最新登记（1220）
 
 对固定上游 `BaseSource.kt` 的 29 个声明静态对比（已计入 1219 的 get(key) 修正）：无其他方法名/参数 overload 缺项。仍有类型差异：getSource 返回类型、evalLoginUiV2/evalLoginActionV2 的 Book/BookChapter 参数、继承的 getBatchContext BatchContentContext 返回类型。当前缺少对应固定包名的真实模型；不添加虚假 marker/data stub，需以真实模型为最小依赖补齐。未编译/运行。

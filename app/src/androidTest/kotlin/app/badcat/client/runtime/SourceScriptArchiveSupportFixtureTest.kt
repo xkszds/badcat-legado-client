@@ -40,6 +40,25 @@ class SourceScriptArchiveSupportFixtureTest {
     }
 
     @Test
+    fun zipCrcFailurePropagatesNativeArchiveException() {
+        // Official libarchive ZIP fixture: file1 has a valid CRC; file2 has an invalid CRC.
+        val zip = Base64.getDecoder().decode(ZIP_CRC_FAILURE)
+        val support = SourceScriptArchiveSupport(InMemorySourceScriptLocalFileStore())
+
+        val validEntry = support.readEntry(zip, "file1")
+        assertNotNull(validEntry)
+        assertEquals("hello\nhello\nhello\n", String(validEntry!!, StandardCharsets.UTF_8))
+
+        val error = try {
+            support.readEntry(zip, "file2")
+            null
+        } catch (failure: ArchiveException) {
+            failure
+        }
+        assertNotNull(error)
+    }
+
+    @Test
     fun truncatedArchivePropagatesNativeArchiveException() {
         val rar = Base64.getDecoder().decode(RAR5_STORED).copyOf(16)
         val support = SourceScriptArchiveSupport(InMemorySourceScriptLocalFileStore())
@@ -76,6 +95,7 @@ class SourceScriptArchiveSupportFixtureTest {
     }
 
     private companion object {
+        const val ZIP_CRC_FAILURE = "UEsDBAoACAAAAFlmszYAAAAAAAAAAAAAAAAEABUAZGlyL1VUCQADGVVPRtRZ/UhVeAQA6APoA1BLBwgAAAAAAAAAAAAAAABQSwMEFAAAAAgAb2azNjo3Zj0KAAAAEgAAAAUAFQBmaWxlMVVUCQADQVVPRsBZ/UhVeAQA6APoA8tIzcnJ58pAIgFQSwMEFAAIAAgAWmqzNgAAAAAAAAAAEgAAAAUAFQBmaWxlMlVUCQADrFtPRsBZ/UhVeAQA6APoA8tIzcnJ58pAIgFQSwcIOjdmEgoAAAASAAAAUEsBAhcDCgAIAAAAWWazNgAAAAAAAAAAAAAAAAQADQAAAAAAAAAQAO1BAAAAAGRpci9VVAUAAxlVT0ZVeAAAUEsBAhcDFAAIAAgAb2azNjo3Zj0KAAAAEgAAAAUADQAAAAAAAQAAAO2BRwAAAGZpbGUxVVQFAANBVU9GVXgAAFBLAQIXAxQACAAIAFpqszZ4eHh4CgAAABIAAAAFAA0AAAAAAAEAAADtgYkAAABmaWxlMlVUBQADrFtPRlV4AABQSwUGAAAAAAMAAwC/AAAA2wAAAAAA"
         const val RAR5_STORED = "UmFyIRoHAQAzkrXlCgEFBgAFAQGAgAA4MAZjLAIDC50ABJ0ApIMCtEOglYAAAQ5oZWxsb3dvcmxkLnR4dAoDE34Oq1tW6Q4aaGVsbG8gbGliYXJjaGl2ZSB0ZXN0IHN1aXRlIQodd1ZRAwUEAA=="
         const val SEVEN_ZIP_COPY = "N3q8ryccAANBxn2IPAAAAAAAAABCAAAAAAAAAIPbi2MgICAgICAgICAgICAgICAgICAgICAgICAgIGZpbGUgMSBjb250ZW50cwpoZWxsbwpoZWxsbwpoZWxsbwoBBAYAAQk8AAcLAQABAQAMPAAICgGqHd4PAAAFARENAGYAaQBsAGUAMQAAABQKAQCA1kAAqLKdARUGAQAgAAAAAAA="
         const val SEVEN_ZIP_ENCRYPTED = "N3q8ryccAAOCr+qIEAAAAAAAAABhAAAAAAAAAFj/bGq5DYjQrC1ro1q75TXf0UHZAQQGAAEJEAAHCwEAAiQG8QcBClMH2WRtZJq/DtUjAwEBBV0AAAEAAQAMCAQACAoBqGUyfgAABQEREQBiAGEAcgAuAHQAeAB0AAAAFAoBAACGNqh5sM4BFQYBACCAtIEAAA=="
