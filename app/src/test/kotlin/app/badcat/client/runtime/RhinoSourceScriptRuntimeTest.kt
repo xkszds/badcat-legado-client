@@ -1634,6 +1634,58 @@ text + re.test('aa}}')"""
 
 
     @Test
+    fun restoresPinnedLegacySymmetricCryptoOverloadsAndAesDesTripleDesHelpers() = runBlocking {
+        val runtime = RhinoSourceScriptRuntime()
+        val source = BookSource(
+            id = "https://legacy-crypto-overloads.example/",
+            name = "Legacy crypto overloads",
+            baseUrl = "https://legacy-crypto-overloads.example/",
+        )
+
+        val aesKey = "0123456789abcdef"
+        val aesIv = "abcdef0123456789"
+        val aesPlaintext = "AES legacy helper payload"
+        val aesCipher = Cipher.getInstance("AES/CBC/PKCS5Padding").apply {
+            init(
+                Cipher.ENCRYPT_MODE,
+                SecretKeySpec(aesKey.toByteArray(Charsets.UTF_8), "AES"),
+                IvParameterSpec(aesIv.toByteArray(Charsets.UTF_8)),
+            )
+        }
+        val aesEncrypted = Base64.getEncoder().encodeToString(
+            aesCipher.doFinal(aesPlaintext.toByteArray(Charsets.UTF_8)),
+        )
+
+        val desEdeKey = "0123456789abcdefghijklmn"
+        val desEdeIv = "abcdefgh"
+        val desEdePlaintext = "Triple DES legacy helper payload"
+        val desEdeCipher = Cipher.getInstance("DESede/CBC/PKCS5Padding").apply {
+            init(
+                Cipher.ENCRYPT_MODE,
+                SecretKeySpec(desEdeKey.toByteArray(Charsets.UTF_8), "DESede"),
+                IvParameterSpec(desEdeIv.toByteArray(Charsets.UTF_8)),
+            )
+        }
+        val desEdeEncrypted = Base64.getEncoder().encodeToString(
+            desEdeCipher.doFinal(desEdePlaintext.toByteArray(Charsets.UTF_8)),
+        )
+
+        val script =
+            "java.aesDecodeToString('$aesEncrypted','$aesKey','AES/CBC/PKCS5Padding','$aesIv') + '|' + " +
+                "java.tripleDESDecodeStr('$desEdeEncrypted','$desEdeKey','CBC','PKCS5Padding','$desEdeIv') + '|' + " +
+                "java.createSymmetricCrypto('AES/ECB/PKCS5Padding','$aesKey').decryptStr(" +
+                "java.createSymmetricCrypto('AES/ECB/PKCS5Padding','$aesKey').encryptBase64('ECB overload'))"
+
+        val result = runtime.evaluate(source, script)
+        assertTrue("Legacy symmetric helper API failed: $result", result is EngineResult.Success)
+        assertEquals(
+            "$aesPlaintext|$desEdePlaintext|ECB overload",
+            (result as EngineResult.Success).value,
+        )
+        runtime.clearSourceState(source.id)
+    }
+
+    @Test
     fun supportsSourceScopedCacheAndCommonStringHelpers() = runBlocking {
         val runtime = RhinoSourceScriptRuntime(
             sourceAjax = { _, _, url -> if (url == "/helper.js") "({value:'imported'})" else "" },
