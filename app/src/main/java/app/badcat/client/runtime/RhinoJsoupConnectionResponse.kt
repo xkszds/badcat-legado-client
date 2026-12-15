@@ -7,7 +7,6 @@ import org.jsoup.nodes.Document
 import org.jsoup.parser.StreamParser
 import java.io.BufferedInputStream
 import java.io.ByteArrayInputStream
-import java.io.IOException
 import java.net.URL
 import java.util.LinkedHashMap
 import java.util.Locale
