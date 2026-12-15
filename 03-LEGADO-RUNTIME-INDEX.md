@@ -4,7 +4,7 @@
 
 - Replaced repeated directory size scans/mtime sorting with a canonical-directory shared ACacheManager state.
 - Mirrors async initialization, atomic size/count accounting, lastUsageDates touch on get/remove and post-write removeNext eviction; preserves upstream same-key replacement accounting quirk.
-- Adds a no-progress guard for stale/non-deletable zero-byte entries to avoid an infinite loop; this is a narrow failure-path divergence. Added deterministic access-order, initialization, replacement and stale-entry regressions. No Gradle compile/test/CI/APK run.
+- Adds a no-progress guard for stale/non-deletable zero-byte entries to avoid an infinite loop; this is a narrow failure-path divergence. Added deterministic access-order, initialization, replacement, stale-entry and successful zero-byte eviction regressions. No Gradle compile/test/CI/APK run.
 
 ## 1202 — Preserve raw AnalyzeUrl transport failures
 

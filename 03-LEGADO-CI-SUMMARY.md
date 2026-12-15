@@ -10,7 +10,7 @@ Run #486 (Actions ID 49374669312, HEAD 0d04c411) was an early pre-final check. I
 
 ## 最新登记（1203）
 
-ACache 文件缓存淘汰从目录全量扫描与 lastModified 排序改为 canonical directory 共享的 ACacheManager 状态，匹配固定上游异步初始化、AtomicLong/AtomicInteger 计数、lastUsageDates、get/remove 触碰和 put 后 removeNext LRU 淘汰；保留同 key 替换不扣旧大小的上游行为。新增访问顺序、初始化、覆盖及 stale-entry 回归源码；零进展时增加防无限循环保护。未运行 Gradle/测试/CI/APK。
+ACache 文件缓存淘汰从目录全量扫描与 lastModified 排序改为 canonical directory 共享的 ACacheManager 状态，匹配固定上游异步初始化、AtomicLong/AtomicInteger 计数、lastUsageDates、get/remove 触碰和 put 后 removeNext LRU 淘汰；保留同 key 替换不扣旧大小的上游行为。新增访问顺序、初始化、覆盖、stale-entry 和成功淘汰零字节文件的回归源码；零进展时增加防无限循环保护。未运行 Gradle/测试/CI/APK。
 
 ## 最新登记（1202）
 
