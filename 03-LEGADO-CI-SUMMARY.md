@@ -1,3 +1,7 @@
+## 最新登记（1223）
+
+修正 `mainJs` 书源误放行：通用 per-field Rhino runtime 不等于上游 JsSourceEngine；只要 `mainJs` 非空，搜索、发现、详情、目录、正文服务均保持 `UNSUPPORTED_RULE`，不再误走声明式 URL/CSS 流程。移除 guard 的 `scriptRuntimeAvailable` 放行参数并新增回归源码。源码已提交；未编译/运行、未启动 CI/APK。纯 JS 执行器与真实模型/分派链仍未实现。
+
 ## 最新登记（1222）
 
 修正 BaseSource 登录 UI 默认值求值与嵌套 AnalyzeUrl URL-option js/bodyJs 两条次级脚本作用域：`java`、`source`、`sourceApi` 统一绑定同一个 `RhinoSafeSourceJavaExtensions`，登录会话对象只保留为内部状态代理。新增登录 UI 默认值及两个 AnalyzeUrl 阶段的身份回归源码。未编译/运行；1220 记录的 BaseSource JVM 返回/参数类型与 BatchContentContext 结构差异仍独立存在。
