@@ -388,6 +388,23 @@ class RhinoSourceScriptRuntimeTest {
     }
 
     @Test
+    fun sharedJsLibDoesNotCaptureSourceSpecificJavaBridge() = runBlocking {
+        val source = BookSource(
+            id = "https://shared-java-binding.example/",
+            name = "Shared Java binding",
+            baseUrl = "https://shared-java-binding.example/",
+            jsLib = "function sharedJavaBindingType() { return typeof java === 'undefined' ? 'undefined' : typeof java.getTag; }",
+        )
+        val runtime = RhinoSourceScriptRuntime()
+
+        val result = runtime.evaluate(source, "sharedJavaBindingType()")
+
+        assertTrue("Shared jsLib binding check failed: $result", result is EngineResult.Success)
+        assertEquals("undefined", (result as EngineResult.Success).value)
+        runtime.clearSourceState(source.id)
+    }
+
+    @Test
     fun evaluatesUrlScriptWithSafeSourceMetadataAndRequestValues() = runBlocking {
         val source = BookSource(
             id = "https://reader.example/source.json",
