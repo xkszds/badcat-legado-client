@@ -6,22 +6,21 @@ import org.junit.Test
 
 class MainJsSourceGuardTest {
     @Test
-    fun mainJsRequiresRuntimeOnlyWhenRuntimeIsAbsent() {
+    fun mainJsRemainsBlockedEvenWhenGenericScriptRuntimeExists() {
         val source = BookSource(
             id = "main-js-source",
             name = "mainJs source",
             baseUrl = "https://example.invalid/",
         ).copy(mainJs = "function helper() { return 'ok'; }")
 
-        val blocked = MainJsSourceGuard.failure(source, "search")
-        assertEquals(EngineErrorCode.UNSUPPORTED_RULE, blocked?.code)
+        val withoutRuntime = MainJsSourceGuard.failure(source, "search")
+        assertEquals(EngineErrorCode.UNSUPPORTED_RULE, withoutRuntime?.code)
 
-        assertNull(
-            MainJsSourceGuard.failure(
-                source,
-                "search",
-                scriptRuntimeAvailable = true,
-            ),
+        val withGenericRuntime = MainJsSourceGuard.failure(source, "search")
+        assertEquals(EngineErrorCode.UNSUPPORTED_RULE, withGenericRuntime?.code)
+        assertEquals(
+            "Book source 'main-js-source' uses mainJs, but pure JavaScript source execution is not implemented for search",
+            withGenericRuntime?.message,
         )
     }
 
