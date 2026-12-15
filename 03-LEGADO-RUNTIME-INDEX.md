@@ -1,3 +1,9 @@
+## 1219 — Restore BaseSource.get(key) return and lookup semantics
+
+- Pinned `BaseSource.get(key: String): String` reads the source-scoped value written by `put`; it does not infer HTTP from a URL-shaped key.
+- Changed local one-argument `get(String)` from `Any` + URL/HTTP heuristic to `String` delegated to the active source context. `get(url, headers)` remains the distinct JsExtensions HTTP method.
+- Updated frozen JVM ABI and added a regression proving a URL-shaped key reads stored data without making a request. Source-only; no Gradle/test/CI/APK run.
+
 ## 1218 — Complete static JsExtensions declaration comparison
 
 - Compared all 118 pinned `JsExtensions.kt` declarations with `RhinoSafeSourceJavaExtensions`, normalizing nullability and local typealiases. No parameter signature or overload is missing.
