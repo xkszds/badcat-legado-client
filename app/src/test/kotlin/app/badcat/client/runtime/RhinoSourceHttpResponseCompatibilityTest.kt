@@ -1,6 +1,7 @@
 package app.badcat.client.runtime
 
 import app.badcat.engine.SourceHttpResponse
+import okhttp3.ResponseBody.Companion.toResponseBody
 import okio.Buffer
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -43,6 +44,25 @@ class RhinoSourceHttpResponseCompatibilityTest {
         assertEquals("q=cat", requestBodyBuffer.readUtf8())
         assertEquals(listOf("first", "last"), response.headers().values("X-Multi"))
         assertEquals(rawBytes.toList(), response.raw().body?.bytes()?.toList())
+    }
+
+    @Test
+    fun preservesTransportRetainedOkHttpResponseObject() {
+        val raw = okhttp3.Response.Builder()
+            .request(okhttp3.Request.Builder().url("https://example.test/retained").build())
+            .protocol(okhttp3.Protocol.HTTP_1_1)
+            .code(201)
+            .message("Created")
+            .body("raw-body".toResponseBody())
+            .build()
+        val response = SourceHttpResponse(
+            statusCode = 201,
+            finalUrl = "https://example.test/retained",
+            body = "raw-body",
+            rawResponse = raw,
+        ).toStrResponse()
+
+        org.junit.Assert.assertSame(raw, response.raw())
     }
 
     @Test

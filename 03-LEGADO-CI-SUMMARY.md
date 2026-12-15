@@ -8,6 +8,10 @@ java.connect(url) now uses the full SourceHttpGateway AnalyzeUrl path in both pr
 
 Run #486 (Actions ID 49374669312, HEAD 0d04c411) was an early pre-final check. Integration-contract tests, pinned Rhino dependency checks and Room KSP/schema export passed, then App Kotlin compilation failed on two errors in the first connect-header patch. Both were corrected; the full AnalyzeUrl connect path and further regressions were added afterward. Current main has no post-fix compile/test evidence. The user authorized a final CI after Stage 3 completion; it remains pending.
 
+## 最新登记（1205）
+
+修正 StrResponse 合成 Request.Builder 的 URL fallback 类型，并补齐固定上游 `setCallTime(int)` public ABI 与 transport-retained Response identity 回归源码；未运行测试/CI。
+
 ## 最新登记（1204）
 
 `StrResponse` 已恢复固定上游 JVM 返回类型；`raw()` 返回真实 OkHttp Response clone（含原始 request/response metadata 与可读 body），`errorBody()` 返回真实 ResponseBody。request body/重复 headers/protocol/redirect/cache 元数据保留；更新 ABI 和回归源码，未运行测试/CI。

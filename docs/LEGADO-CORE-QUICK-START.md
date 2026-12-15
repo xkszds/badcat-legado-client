@@ -22,11 +22,11 @@
 - 唯一开发分支：`main`。
 - main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取；不在长期清单里硬编码 SHA，避免清单提交后立刻过期。
 - 固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。不得静默升级。
-- 第三类最新登记：1204；登记范围 0601–1204。以 `03-LEGADO-RUNTIME-INDEX.md` 顶部记录为准。
+- 第三类最新登记：1205；登记范围 0601–1205。以 `03-LEGADO-RUNTIME-INDEX.md` 顶部记录为准。
 - Stage 1 Run #475（Actions ID `49231317445`，HEAD `6e76a035`）已完成，14 个步骤全部成功。此结果只证明 `6e76a035`，不覆盖 1144–1159 的新增代码。现有 workflow 还执行 Room KSP/schema export 与 Android Room instrumentation，超出用户定义的第一层范围；不得把它误当作“仅第一层”入口启动。
 - 1105–1113 的历史修复与审计仍以总清单及第三类索引为准；Run #456 是旧 HEAD 的历史失败报告，不代表当前 HEAD 测试结论。
 - 早期 Run #345 暴露的 `LegadoRuleExpressionDispatcher.kt` 重复 helper/分支边界编译问题已由 7aa3201、3fd67f2 修正；Stage 1 #475 在 `6e76a035` 基线完成全部步骤，包含当前 App 单测编译与执行。
-- 第一阶段正式验收已通过；第二阶段 1142 的修订由 Stage 1 #475 在基线 `6e76a035` 全绿验证。第三阶段当前登记至 1204；第三阶段新增代码与回归源码尚未获得修复后 CI 验证。
+- 第一阶段正式验收已通过；第二阶段 1142 的修订由 Stage 1 #475 在基线 `6e76a035` 全绿验证。第三阶段当前登记至 1205；第三阶段新增代码与回归源码尚未获得修复后 CI 验证。
 - 迁移边界：当前实际执行的旧数据迁移仅覆盖 `legado-book-sources.json`（AtomicFile）；Badcat 收藏/文件夹/阅读进度/书签/阅读历史仍未迁移。原版应用的 `/data/data/com.hhm.verticalsearch/` 与 `hhmss.db` 不属于本项目迁移输入，继续只读保护，不直接访问或改写。
 
 ## 六阶段开发顺序（不可跳序）
@@ -41,6 +41,7 @@
 这六个是**开发阶段**，不是测试的“两层”。测试第一层包含自写功能/契约测试、固定版本 Rhino 依赖校验、受限 Rhino 宿主测试和第三类单元测试；第一层整体完成后，才进入第二层八大类完整验收。第二层仍受单独授权约束。
 
 ## 当前实施状态
+- **第三阶段 1205（StrResponse synthetic response and ABI closure）：** 修正合成 Response 的 Request.Builder URL fallback，避免 `HttpUrl` 与 `String` 混合推断造成编译错误；补入 `StrResponse.setCallTime(int)` 的真实上游 public ABI 清单，并增加 transport-retained Response identity 回归源码。静态修正，未运行 Gradle/测试/CI。
 - **第三阶段 1204（Upstream StrResponse and raw OkHttp Response）：** 以固定上游 `StrResponse` 类替换本地 metadata wrapper；`connect/get/ajaxAll/ajaxTestAll` 等方法的 JVM 返回类型恢复为 `io.legado.app.help.http.StrResponse`。真实 OkHttp Response clone 保留 request/response、重复 headers、protocol、redirect/cache 元数据及可读 ResponseBody；request body 文本也保留。`errorBody()` 返回真实 ResponseBody；移除本地额外的 parse/select/charset/header/statusCode facade。新增 raw body、request body、duplicate headers 和 errorBody 回归源码；未运行。按用户上游 parity 要求开放 Response/ResponseBody 字节与流访问。
 - **第三阶段 1203（ACacheManager directory LRU parity）：** 将目录全量扫描/mtime 排序 prune 改为按 canonical directory 共享的 ACacheManager 状态：异步初始化扫描、AtomicLong/AtomicInteger 计数、lastUsageDates 访问表、get/remove 触碰时间、put 后按上游 removeNext 淘汰；保留上游同 key 覆盖不扣旧大小的计数语义。为避免上游在无可删除文件时无限循环，仅对淘汰无进展作退出保护。新增访问顺序、同 key 覆盖、初始化扫描及 stale-entry 回归源码；未运行 Gradle/测试/CI。
 - **第三阶段 1202（Raw-byte AnalyzeUrl failure propagation）：** 原始字节入口遇到 transport/AnalyzeUrl 错误时直接传播异常，不再伪造普通文本 `StrResponse` 风格的 500 response；普通 `connect()` 文本路径保留既有错误响应语义。静态修正，未运行测试/CI。

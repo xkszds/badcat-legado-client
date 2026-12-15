@@ -320,5 +320,6 @@ io.legado.app.help.http.StrResponse#isSuccessful():boolean
 io.legado.app.help.http.StrResponse#message():java.lang.String
 io.legado.app.help.http.StrResponse#putCallTime(int):void
 io.legado.app.help.http.StrResponse#raw():okhttp3.Response
+io.legado.app.help.http.StrResponse#setCallTime(int):void
 io.legado.app.help.http.StrResponse#toString():java.lang.String
 io.legado.app.help.http.StrResponse#url():java.lang.String

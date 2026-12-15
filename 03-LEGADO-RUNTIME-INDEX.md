@@ -1,5 +1,12 @@
 # 第三类 Legado Runtime 总索引
 
+## 1205 — Close StrResponse fallback and ABI details
+
+- Corrected synthetic Request.Builder URL fallback typing.
+- Added `StrResponse.setCallTime(int)` to the frozen JVM ABI inventory and a regression source asserting retained OkHttp Response identity.
+- Static review only; no Gradle compile/test/CI/APK run.
+
+
 ## 1204 — Restore upstream StrResponse and real OkHttp response APIs
 
 - Ported pinned `io.legado.app.help.http.StrResponse` and changed the Java helper JVM return ABI from the local `RhinoSourceHttpResponse` wrapper to `StrResponse`.

@@ -35,8 +35,8 @@ internal fun SourceHttpResponse.toStrResponse(): StrResponse {
 }
 
 private fun SourceHttpResponse.buildSyntheticRawResponse(): Response {
-    val requestUrl = runCatching { Request.Builder().url(finalUrl).build().url }.getOrNull()
-    val requestBuilder = Request.Builder().url(requestUrl ?: "http://localhost/")
+    val requestBuilder = runCatching { Request.Builder().url(finalUrl) }
+        .getOrElse { Request.Builder().url("http://localhost/") }
     requestHeaders.forEach { (name, values) -> values.forEach { requestBuilder.addHeader(name, it) } }
     val method = requestMethod.uppercase()
     val requestContentType = requestHeaders.entries

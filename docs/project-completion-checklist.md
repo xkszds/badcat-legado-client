@@ -1,5 +1,9 @@
 # 项目完成情况与剩余工作清单
 
+## 1205 — Close StrResponse fallback and ABI details (2026-12-15)
+
+Fixed the synthetic Request.Builder URL fallback so both branches return Request.Builder (avoiding an HttpUrl/String common-type compile error). Added the upstream public `StrResponse.setCallTime(int)` setter to the frozen ABI manifest and a regression source asserting the transport-retained OkHttp Response object is passed through unchanged. Static review only; no Gradle compile/test/CI/APK run.
+
 ## 1204 — Restore upstream StrResponse and real OkHttp response APIs (2026-12-15)
 
 Ported the pinned `io.legado.app.help.http.StrResponse` class and replaced the local metadata-only response facade with the JVM-visible upstream return type. `SourceHttpResponse` now retains a cloned OkHttp `Response` with a fresh readable body, original request/response metadata, duplicate headers, protocol, redirect/cache metadata and request body text; synthetic responses use a Response.Builder fallback. `raw()` returns a real OkHttp Response and `errorBody()` a real ResponseBody. Removed non-upstream wrapper-only parse/select/charset/header/statusCode methods. Added raw response/request/error-body regression sources and updated the frozen helper ABI manifest. No Gradle compile/test/CI/APK run. This intentionally restores upstream raw Response/ResponseBody access as requested.
