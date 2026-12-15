@@ -1,3 +1,9 @@
+## 1217 — Restore pinned JsURL type and URL metadata semantics
+
+- Pinned `JsExtensions.toURL` returns `io.legado.app.utils.JsURL`, with `host`, `origin`, `pathname`, and nullable `searchParams`; local `RhinoLegadoUrl` had a different return descriptor and incomplete property surface.
+- Ported the pinned `JsURL` behavior, including `URL(baseUrl, url)` resolution and UTF-8 query decoding; both helper overloads now return `JsURL`.
+- Removed `RhinoLegadoUrl`, updated `LegadoJavaHelperAbiInventoryTest` and the frozen manifest, and added property/relative URL regressions. Source-only; no Gradle/test/CI/APK run.
+
 ## 1216 — Restore Jsoup Connection.Response ABI for java.get/head/post
 
 - Pinned `JsExtensions.get/head/post` return `org.jsoup.Connection.Response`; local methods previously returned the `StrResponse` typealias.
