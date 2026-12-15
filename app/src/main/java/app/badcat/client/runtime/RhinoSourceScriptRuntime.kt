@@ -810,8 +810,7 @@ class RhinoSourceScriptRuntime(
                     )
                     connectJavaBridge = javaBridge
                     javaExtensions[source.id] = javaBridge
-                    // Shared-scope helpers resolve free `java` names against this parent scope.
-                    sharedScope["java"] = javaBridge
+                    // Keep the source-specific java binding on this invocation's child scope only.
                     scope["java"] = javaBridge
                     connectCookieBridge = RhinoSourceCookieExtensions(
                         cookieReader = { url -> sourceCookieReader(source.id, url) },
