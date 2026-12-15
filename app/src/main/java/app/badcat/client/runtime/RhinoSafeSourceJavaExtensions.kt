@@ -136,12 +136,15 @@ class RhinoSafeSourceJavaExtensions(
     private val androidIdProvider: () -> String = { "null" },
     private val hostCapabilities: RhinoSourceHostCapabilities = UnavailableRhinoSourceHostCapabilities,
     private val isMainThreadProvider: () -> Boolean = { false },
+    private val httpConnectBytesRequest: (String) -> SourceHttpResponse = { _ ->
+        throw UnsupportedOperationException("Raw AnalyzeUrl byte-response host is not connected")
+    },
 ) {
     private val archiveSupport by lazy { SourceScriptArchiveSupport(localFileStore) }
     private val fontExtensions by lazy {
         RhinoSourceFontExtensions(
             fetchFontBytes = { url ->
-                httpConnectRequest(url).bodyBytes
+                httpConnectBytesRequest(url).bodyBytes
                     ?: throw IllegalStateException("AnalyzeUrl did not provide raw font bytes")
             },
             decodeBase64 = ::base64DecodeToByteArray,
@@ -485,7 +488,7 @@ class RhinoSafeSourceJavaExtensions(
 
     /** Download to the shared externalCache-relative file path used by pinned Legado. */
     fun downloadFile(url: String): String {
-        val response = httpConnectRequest(url)
+        val response = httpConnectBytesRequest(url)
         val bytes = response.bodyBytes ?: response.body.toByteArray(Charsets.UTF_8)
         val suffix = response.analyzeUrlType ?: legadoUrlSuffix(url)
         val path = "/${md5Encode16(url)}.$suffix"
@@ -555,7 +558,7 @@ class RhinoSafeSourceJavaExtensions(
 
     fun getZipByteArrayContent(url: String, path: String): ByteArray? {
         val bytes = if (isAbsoluteHttpUrl(url)) {
-            val response = httpConnectRequest(url)
+            val response = httpConnectBytesRequest(url)
             response.bodyBytes ?: response.body.toByteArray(Charsets.UTF_8)
         } else {
             hexDecodeToByteArray(url)!!
@@ -602,7 +605,7 @@ class RhinoSafeSourceJavaExtensions(
 
     private fun readArchiveBytes(url: String): ByteArray {
         if (!isAbsoluteHttpUrl(url)) return hexDecodeToByteArray(url)!!
-        val response = httpConnectRequest(url)
+        val response = httpConnectBytesRequest(url)
         return response.bodyBytes ?: response.body.toByteArray(Charsets.UTF_8)
     }
 

@@ -1,5 +1,12 @@
 # 第三类 Legado Runtime 总索引
 
+## 1201 — Add the AnalyzeUrl raw-byte response path
+
+- Added `SourceHttpGateway.execute(rawBytes=true)` to preserve URL/header/request setup and rate limiting while bypassing text-only XML/bodyJs and WebView handling.
+- Added a separate `sourceConnectAnalyzeUrlBytes` runtime callback, wired from the Android reading-engine composition root.
+- Routed QueryTTF remote fonts, downloadFile and ZIP/RAR/7z archive byte fetches through the raw-byte path. Added gateway and Java-bridge regression sources. No Gradle compile/test/CI/APK run.
+
+
 ## 1200 — Implement the pinned QueryTTF parser and font helpers
 
 - Ported pinned upstream `QueryTTF.java` into its original app package and replaced the `Any` host capability seam with exact `QueryTTF` return/parameter types.

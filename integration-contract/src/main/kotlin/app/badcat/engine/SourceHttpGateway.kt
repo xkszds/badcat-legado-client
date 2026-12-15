@@ -32,6 +32,8 @@ class SourceHttpGateway(
         useWebView: Boolean = true,
         /** Non-null maps model AnalyzeUrl's explicit headerMapF override, including an empty map. */
         headerMapOverride: Map<String, String>? = null,
+        /** Return original response bytes and skip text-only XML/bodyJs/WebView handling. */
+        rawBytes: Boolean = false,
     ): EngineResult<SourceHttpResponse> {
         if (!source.enabled) {
             return EngineResult.Failure(
@@ -146,7 +148,7 @@ class SourceHttpGateway(
         val request = when (val result = SourceRequestFactory.create(
             source = source,
             resolved = resolved,
-            useWebView = useWebView,
+            useWebView = useWebView && !rawBytes,
             sourceHeaders = sourceHeaders,
             headerMapOverride = headerMapOverride != null,
             headerMap = headerMapOverride.orEmpty(),
@@ -190,6 +192,12 @@ class SourceHttpGateway(
                 return transportResult
             }
             is EngineResult.Success -> transportResult.value
+        }
+        if (rawBytes) {
+            // AnalyzeUrl.getByteArrayAwait/getInputStreamAwait return the raw HTTP body:
+            // they still run URL/header/request setup and rate limiting, but never bodyJs,
+            // XML prolog insertion or WebView transformation.
+            return EngineResult.Success(response.copy(callTime = 0))
         }
         if (resolved.type != null) {
             return EngineResult.Success(response.copy(callTime = 0))

@@ -1,5 +1,9 @@
 # 项目完成情况与剩余工作清单
 
+## 1201 — Add the AnalyzeUrl raw-byte response path (2026-12-15)
+
+Added an explicit raw-byte mode to SourceHttpGateway. It preserves source headers, URL-option JavaScript, request configuration and source rate limiting, but bypasses WebView, XML prolog insertion and bodyJs, matching pinned AnalyzeUrl.getByteArrayAwait/getInputStreamAwait. Added a dedicated runtime callback and wired QueryTTF, downloadFile and ZIP/RAR/7z byte reads to it. Added gateway and bridge regression sources. No Gradle compile/test/CI/APK run.
+
 ## 1200 — Implement the pinned QueryTTF parser and font helpers (2026-12-15)
 
 Ported the pinned upstream pure-Java `QueryTTF` parser into the app under its original package. Connected `queryTTF` and deprecated `queryBase64TTF` to the active source AnalyzeUrl byte-response path, Base64 decoding, and the upstream four-entry process LRU; `replaceFont` now uses the real glyph maps and supports filtering missing glyphs. Added the upstream number-font fixture and parser/cache/input/replacement regression sources. No Gradle compile/test/CI/APK run.

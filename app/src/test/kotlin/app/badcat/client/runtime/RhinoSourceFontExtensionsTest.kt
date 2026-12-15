@@ -1,6 +1,7 @@
 package app.badcat.client.runtime
 
 import io.legado.app.model.analyzeRule.QueryTTF
+import app.badcat.engine.SourceHttpResponse
 import java.util.Base64
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -58,6 +59,26 @@ class RhinoSourceFontExtensionsTest {
         assertNotNull(first)
         assertSame(first, second)
         assertNotSame(first, uncached)
+    }
+
+    @Test
+    fun bridgeUsesRawAnalyzeUrlBytesForRemoteQueryTtf() {
+        val bytes = fontBytes()
+        val bridge = RhinoSafeSourceJavaExtensions(
+            sourceId = "font-byte-bridge",
+            store = InMemorySourceScriptKeyValueStore,
+            httpConnectBytesRequest = { url ->
+                assertEquals("https://font.example.test/number.ttf", url)
+                SourceHttpResponse(
+                    statusCode = 200,
+                    finalUrl = url,
+                    body = "",
+                    bodyBytes = bytes,
+                )
+            },
+        )
+
+        assertNotNull(bridge.queryTTF("https://font.example.test/number.ttf", false))
     }
 
     @Test

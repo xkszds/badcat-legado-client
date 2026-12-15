@@ -50,6 +50,52 @@ class SourceHttpGatewayTest {
     }
 
     @Test
+    fun rawByteModeKeepsOriginalBytesAndSkipsTextBodyJs() = kotlinx.coroutines.runBlocking {
+        val rawBytes = byteArrayOf(0, 1, 0x7f, 0xff.toByte())
+        val client = object : SourceRequestClient {
+            override suspend fun execute(request: SourceHttpRequest): EngineResult<SourceHttpResponse> =
+                EngineResult.Success(
+                    SourceHttpResponse(
+                        statusCode = 200,
+                        finalUrl = request.url,
+                        body = "original-text",
+                        bodyBytes = rawBytes,
+                    ),
+                )
+        }
+        val evaluated = mutableListOf<String>()
+        val evaluator = object : LegadoEmbeddedScriptEvaluator {
+            override suspend fun evaluate(script: String, key: String?, page: Int?): EngineResult<Any?> =
+                EngineResult.Success("unused")
+
+            override suspend fun evaluateSourceHeaders(source: BookSource): EngineResult<Map<String, String>> =
+                EngineResult.Success(emptyMap())
+
+            override suspend fun evaluateWithContext(
+                script: String,
+                key: String?,
+                page: Int?,
+                result: String,
+                baseUrl: String,
+            ): EngineResult<Any?> {
+                evaluated += script
+                return EngineResult.Success("$result:transformed")
+            }
+        }
+
+        val result = SourceHttpGateway(client, evaluator).execute(
+            source(),
+            """/font.ttf, {"js":"url-stage","bodyJs":"body-stage","webView":true}""",
+            useWebView = false,
+            rawBytes = true,
+        )
+        val response = assertIs<EngineResult.Success<SourceHttpResponse>>(result).value
+        assertEquals(rawBytes.toList(), requireNotNull(response.bodyBytes).toList())
+        assertEquals("original-text", response.body)
+        assertEquals(listOf("url-stage"), evaluated)
+    }
+
+    @Test
     fun baseSourceDynamicHeadersRunBeforeAnalyzeUrlUrlOptionScripts() = kotlinx.coroutines.runBlocking {
         val events = mutableListOf<String>()
         val evaluator = object : LegadoEmbeddedScriptEvaluator {
