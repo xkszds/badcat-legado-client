@@ -1,5 +1,11 @@
 # 第三类 Legado Runtime 总索引
 
+## 1212 — Restore upstream SymmetricCrypto return type and adapter
+
+- The 1209 JCA facade still returned a local wrapper type, while pinned JsEncodeUtils declares all createSymmetricCrypto overloads as Hutool `SymmetricCrypto`. Replaced the facade with a pinned-Hutool `SymmetricCryptoAndroid` adapter and changed all four factory JVM return descriptors to `cn.hutool.crypto.symmetric.SymmetricCrypto`.
+- Restored the upstream Android adapter behavior for transformation/key initialization, optional IV, hex-vs-Base64 string decryption, and no-wrap Base64 encryption. Updated the frozen ABI manifest. Existing AES/DESede/ECB runtime regressions remain source-only; no Gradle/test/CI/APK run.
+
+
 ## 1211 — Restore pinned Hutool digest and HMAC dispatch
 
 - Replaced the local digest/HMAC allow-lists and custom HMAC restrictions with pinned Hutool `DigestUtil` and `HMac` dispatch, matching upstream algorithm-name handling and removing local input/key caps from these helpers.
@@ -16,7 +22,7 @@
 ## 1209 — Restore pinned symmetric crypto helper surface
 
 - Compared pinned JsEncodeUtils with the local Rhino java bridge and found missing legacy AES/DES/3DES helper entry points and missing createSymmetricCrypto key/IV overloads.
-- Restored the symmetric factory overloads and legacy AES/DES/3DES methods. Expanded the local JCA wrapper to use the requested transformation, optional IV, hex/Base64 input and encrypt/decrypt APIs; removed the earlier AES/DES-CBC-only transformation restriction for this helper.
+- Restored the legacy AES/DES/3DES methods and factory overloads. Registration 1212 later replaced the local JCA facade with the upstream Hutool SymmetricCrypto return ABI and Android adapter.
 - Added a Rhino runtime regression for AES legacy decode, DESede CBC decode and the two-argument AES/ECB factory, and extended the frozen JVM ABI manifest.
 - 1210 subsequently restored createAsymmetricCrypto and createSign using upstream-compatible wrappers. No Gradle/test/CI/APK run.
 
