@@ -1,5 +1,11 @@
 # 第三类 Legado Runtime 总索引
 
+## 1213 — Match AES Base64 helper's upstream input dispatch
+
+- Pinned `aesBase64DecodeToString` delegates the original string to `SymmetricCrypto.decryptStr(String)`, whose Android adapter chooses hex when every character is hexadecimal and Base64 otherwise. The local helper had pre-decoded Base64 unconditionally; it now delegates the untouched string and preserves upstream hex/Base64 detection.
+- Added a regression using AES/ECB/NoPadding ciphertext represented as a hex-only string, which distinguishes the upstream dispatch from unconditional Base64 decoding. Source-only; no Gradle/test/CI/APK run.
+
+
 ## 1212 — Restore upstream SymmetricCrypto return type and adapter
 
 - The 1209 JCA facade still returned a local wrapper type, while pinned JsEncodeUtils declares all createSymmetricCrypto overloads as Hutool `SymmetricCrypto`. Replaced the facade with a pinned-Hutool `SymmetricCryptoAndroid` adapter and changed all four factory JVM return descriptors to `cn.hutool.crypto.symmetric.SymmetricCrypto`.
