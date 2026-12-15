@@ -8,6 +8,10 @@ java.connect(url) now uses the full SourceHttpGateway AnalyzeUrl path in both pr
 
 Run #486 (Actions ID 49374669312, HEAD 0d04c411) was an early pre-final check. Integration-contract tests, pinned Rhino dependency checks and Room KSP/schema export passed, then App Kotlin compilation failed on two errors in the first connect-header patch. Both were corrected; the full AnalyzeUrl connect path and further regressions were added afterward. Current main has no post-fix compile/test evidence. The user authorized a final CI after Stage 3 completion; it remains pending.
 
+## 最新登记（1199）
+
+已统一 Android SharedJsScope fetcher 构造，并接入阅读引擎、书源管理页登录检查和 Login UI v2 三个生产 Runtime 入口；全部使用持久化全局 UA 与 ICU charset detector。仅源码接线，未运行 Gradle/测试/CI/APK。
+
 ## 最新登记（1198）
 
 SharedJsScope 独立 HTTP client 已补入固定上游 `OkHttpExceptionInterceptor` 异常归一化行为：IOException 原样传播，其他 Throwable 包装为 IOException；新增回归源码，未运行。无 CI/APK/Gradle 测试。

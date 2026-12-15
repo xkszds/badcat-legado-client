@@ -1,5 +1,11 @@
 # 第三类 Legado Runtime 总索引
 
+## 1199 — Inject SharedJsScope fetcher into every Android runtime entry point
+
+- Centralized Android fetcher creation with the live app-wide User-Agent setting and ICU charset detector.
+- Wired the same fetcher into the reading-engine factory, SourceCatalogActivity login checks and Login UI v2; removed the two UI paths' silent fallback to generic fetcher defaults.
+- Source-only composition fix; no Gradle compile/test/CI/APK run.
+
 ## 1198 — Match SharedJsScope HTTP exception interceptor behavior
 
 - Added the pinned HttpHelper exception-normalizing application interceptor before the remaining client interceptors.

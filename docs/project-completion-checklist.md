@@ -1,5 +1,9 @@
 # 项目完成情况与剩余工作清单
 
+## 1199 — Inject SharedJsScope fetcher into every Android runtime entry point (2026-12-15)
+
+Centralized construction of the Android SharedJsScope fetcher so the reading-engine factory, SourceCatalogActivity login checks and SourceLoginUiV2Activity all use the configured global User-Agent and ICU charset detector. Previously the two direct UI runtime constructors silently fell back to the generic no-ICU fetcher. No Gradle compile/test/CI/APK run.
+
 ## 1198 — Match SharedJsScope HTTP exception interceptor behavior (2026-12-15)
 
 Added the pinned HttpHelper exception-normalizing application interceptor to the dedicated SharedJsScope jsLib client. IOException is rethrown unchanged; other Throwable values are wrapped as IOException, matching upstream `OkHttpExceptionInterceptor`. Added a focused regression source. No Gradle compile/test/CI/APK run.
