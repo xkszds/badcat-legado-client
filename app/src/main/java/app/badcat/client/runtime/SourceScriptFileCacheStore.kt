@@ -114,6 +114,9 @@ internal class ACacheDirectoryLruManager(
         startInitialization(Runnable { calculateCacheSizeAndCacheCount() })
     }
 
+    /** Resolve a cache path without marking it as accessed; upstream put() uses newFile(). */
+    fun newFile(key: String): File = File(cacheDir, aCacheFileName(key))
+
     operator fun get(key: String): File {
         val file = newFile(key)
         val currentTime = nowMillis()
@@ -185,8 +188,6 @@ internal class ACacheDirectoryLruManager(
         }
     }
 
-    private fun newFile(key: String): File = File(cacheDir, aCacheFileName(key))
-
     private fun removeNext(): ACacheEvictionResult {
         try {
             if (lastUsageDates.isEmpty()) return ACacheEvictionResult(0L, false)
@@ -243,7 +244,7 @@ class FileSourceScriptCacheStore(
     @Synchronized
     override fun put(sourceId: String, key: String, value: String) = synchronized(directoryLock) {
         try {
-            val file = cacheManager[key]
+            val file = cacheManager.newFile(key)
             file.writeText(value, Charsets.UTF_8)
             cacheManager.put(file)
         } catch (_: Exception) {
@@ -281,7 +282,7 @@ class FileSourceScriptCacheStore(
     override fun putBytes(sourceId: String, key: String, value: ByteArray, saveTimeSeconds: Int) = synchronized(directoryLock) {
         val prefix = if (saveTimeSeconds == 0) byteArrayOf()
         else createACacheDateInfoBytes(System.currentTimeMillis(), saveTimeSeconds)
-        val file = cacheManager[key]
+        val file = cacheManager.newFile(key)
         file.writeBytes(prefix + value)
         cacheManager.put(file)
     }
