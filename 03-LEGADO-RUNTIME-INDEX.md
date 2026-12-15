@@ -1,3 +1,9 @@
+## 1223 — Keep unsupported pure-JS sources fail-closed
+
+- Fixed the guard so any nonblank `mainJs` remains `UNSUPPORTED_RULE` until the dedicated upstream-compatible pure-JS executor is connected. A generic per-field Rhino runtime is not sufficient evidence of support.
+- Removed the misleading `scriptRuntimeAvailable` bypass from search, explore, book-detail, TOC and chapter-content services, preventing these sources from falling through to declarative URL/CSS parsing.
+- Added guard regressions for nonblank `mainJs` and ordinary sources. Source-only; not compiled or run. This is an interim safety correction, not pure-JS source support or phase completion.
+
 ## 1222 — Unify BaseSource bridge identity in login and nested AnalyzeUrl scopes
 
 - Fixed the two secondary Rhino script environments: legacy login-UI default evaluation and nested AnalyzeUrl URL-option/body scripts now bind `java`, `source`, and `sourceApi` to the same `RhinoSafeSourceJavaExtensions` instance, matching the main source-script scope and pinned upstream `BaseSource : JsExtensions` identity contract. The login/session adapter remains the private state provider behind that facade.
