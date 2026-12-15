@@ -10,7 +10,8 @@ import java.util.zip.ZipInputStream
 import io.legado.app.lib.icu4j.CharsetDetector
 import java.net.URLEncoder
 import java.security.MessageDigest
-import javax.crypto.Mac
+import cn.hutool.crypto.digest.DigestUtil
+import cn.hutool.crypto.digest.HMac
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.SimpleTimeZone
@@ -989,23 +990,20 @@ class RhinoSafeSourceJavaExtensions(
 
     fun md5Encode(value: String): String = digest("MD5", value)
 
-    /** Legado digest helpers; algorithm names are explicitly allow-listed. */
+    /** Match pinned DigestUtil algorithm dispatch without a local algorithm allow-list. */
     fun digestHex(data: String, algorithm: String): String =
-        digest(requireDigestAlgorithm(algorithm), data)
+        DigestUtil.digester(algorithm).digestHex(data)
 
-    fun digestBase64Str(data: String, algorithm: String): String {
-        val bytes = MessageDigest.getInstance(requireDigestAlgorithm(algorithm))
-            .digest(data.toByteArray(Charsets.UTF_8))
-        return Base64.getEncoder().encodeToString(bytes)
-    }
+    fun digestBase64Str(data: String, algorithm: String): String =
+        Base64.getEncoder().encodeToString(DigestUtil.digester(algorithm).digest(data))
 
     fun HMacHex(data: String, algorithm: String, key: String): String =
-        hmac(data, algorithm, key).joinToString("") { byte ->
-            "%02x".format(byte.toInt() and 0xff)
-        }
+        HMac(algorithm, key.toByteArray(Charsets.UTF_8)).digestHex(data)
 
     fun HMacBase64(data: String, algorithm: String, key: String): String =
-        Base64.getEncoder().encodeToString(hmac(data, algorithm, key))
+        Base64.getEncoder().encodeToString(
+            HMac(algorithm, key.toByteArray(Charsets.UTF_8)).digest(data),
+        )
 
     fun md5Encode16(value: String): String = md5Encode(value).substring(8, 24)
 
@@ -1272,29 +1270,6 @@ class RhinoSafeSourceJavaExtensions(
 
     /** Legado-compatible simplified-to-traditional conversion. */
     fun s2t(value: String): String = QuickChineseUtils.s2t(value)
-
-    private fun requireDigestAlgorithm(value: String): String {
-        val normalized = value.trim().uppercase(Locale.ROOT).replace("-", "")
-        val supported = mapOf(
-            "MD5" to "MD5",
-            "SHA1" to "SHA-1",
-            "SHA256" to "SHA-256",
-            "SHA384" to "SHA-384",
-            "SHA512" to "SHA-512",
-        )
-        return supported[normalized] ?: throw IllegalArgumentException("Unsupported digest algorithm")
-    }
-
-    private fun hmac(data: String, algorithm: String, key: String): ByteArray {
-        require(key.isNotEmpty() && key.length <= MAX_KEY_CHARS) { "HMAC key is blank or too long" }
-        val normalized = algorithm.trim().uppercase(Locale.ROOT).replace("-", "")
-        val supported = setOf("HMACSHA1", "HMACSHA256", "HMACSHA384", "HMACSHA512")
-        require(normalized in supported) { "Unsupported HMAC algorithm" }
-        require(data.length <= MAX_VALUE_CHARS * 128) { "HMAC input exceeds the size limit" }
-        val mac = Mac.getInstance(normalized)
-        mac.init(javax.crypto.spec.SecretKeySpec(key.toByteArray(Charsets.UTF_8), normalized))
-        return mac.doFinal(data.toByteArray(Charsets.UTF_8))
-    }
 
     private fun digest(algorithm: String, value: String): String =
         MessageDigest.getInstance(algorithm).digest(value.toByteArray(Charsets.UTF_8))
