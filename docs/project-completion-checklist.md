@@ -1,3 +1,7 @@
+## 2026-12-15 — Correct the quick-start next-step navigation
+
+Reconciled the stale final “唯一下一步” section with the authoritative six-phase order in `AGENTS.md` and the current Phase 2 status entries 1224–1226. The next implementation work remains the pinned-upstream AnalyzeRule / AnalyzeUrl difference audit and fixes; the older Phase 3 archive/runtime audit paragraph is historical context, not the current next step. Explicitly excluded already completed/reviewed 1047–1060 and 1224–1226 from repeat audits, and restated that first-layer validation waits until Phase 2 differences converge. Documentation-only correction; no product code, tests, Gradle, CI, workflow or APK action.
+
 ## 1226 — Audit XPath scalar/list dispatch and combination semantics (2026-12-15)
 
 Compared pinned `AnalyzeByXPath.parse/getString/getStringList/getElements` with current `XPathRuleEvaluator` and the collection pipeline. Confirmed scalar `getString` splits only `&&`/`||`; list and element paths additionally support `%%` with first-nonempty-result row bounds; nested combination branches remain raw XPath after the outer SourceRule mode dispatch; JXNode/Document/Element/Elements input dispatch and JXNode `asString()` projection align. No new production mismatch was confirmed. Recorded EX-XPATH-02 with a concrete reopen condition. Static review only; no tests, Gradle, CI, workflow or APK action.
