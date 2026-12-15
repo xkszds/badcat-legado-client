@@ -41,6 +41,7 @@
 这六个是**开发阶段**，不是测试的“两层”。测试第一层包含自写功能/契约测试、固定版本 Rhino 依赖校验、受限 Rhino 宿主测试和第三类单元测试；第一层整体完成后，才进入第二层八大类完整验收。第二层仍受单独授权约束。
 
 ## 当前实施状态
+- **第三阶段 1211（摘要与 HMAC 算法分派）：** 使用固定上游 Hutool `DigestUtil` / `HMac` 取代本地算法白名单和自定义输入/密钥限制；新增 SHA-224、HmacSHA224 的 hex/Base64 回归源码。未编译/运行。
 - **第三阶段 1210（非对称加密与签名 factory）：** 对照固定上游补入 AsymmetricCrypto / Sign wrapper、密钥设置方法和 createAsymmetricCrypto / createSign factory，使用 Hutool Crypto 5.8.22 与 Bouncy Castle 1.86；新增 RSA 加解密、SHA256withRSA 签名验签回归源码及 ABI 条目。未编译/运行。下一步继续审查第三阶段剩余差异，不启动验证。
 - **第三阶段 1209（JsEncodeUtils symmetric crypto parity）：** 恢复 pinned JsEncodeUtils 缺失的 legacy AES/DES/3DES 入口与 createSymmetricCrypto key/IV overload；JCA wrapper 扩展为按 transformation、optional IV、hex/Base64 输入和 encrypt/decrypt API 执行。新增 AES、DESede、AES/ECB runtime 回归与冻结 ABI 清单更新；未编译/运行。
 - **第三阶段 1208（BaseSource getHeaderMap JVM return parity）：** 对照固定上游 BaseSource own public method surface，方法名/重载均已存在；修正 `getHeaderMap(boolean)` 与无参 overload 的 JVM 返回类型，从 `Map` 改为 `HashMap`，保留 header provider 生成值并返回独立可变副本。补 ABI 清单与回归源码，未运行。仍保留 `getSource()` 返回本地 bridge 类型、`getBatchContext()` 为 `Any?`（依赖第五阶段 BatchContentContext/Book 模型）等结构差异；JsExtensions helper 当前通过独立 `java` bridge 提供，不在本项做高风险合并。
