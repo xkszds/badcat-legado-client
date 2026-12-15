@@ -1,7 +1,4 @@
-app.badcat.client.runtime.RhinoLegadoUrl#getHost():java.lang.String
-app.badcat.client.runtime.RhinoLegadoUrl#getPath():java.lang.String
-app.badcat.client.runtime.RhinoLegadoUrl#getProtocol():java.lang.String
-app.badcat.client.runtime.RhinoLegadoUrl#getQuery():java.lang.String
+
 app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#HMacBase64(java.lang.String,java.lang.String,java.lang.String):java.lang.String
 app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#HMacHex(java.lang.String,java.lang.String,java.lang.String):java.lang.String
 app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#aesBase64DecodeToByteArray(java.lang.String,java.lang.String,java.lang.String,java.lang.String):byte[]
@@ -367,3 +364,7 @@ io.legado.app.help.http.StrResponse#raw():okhttp3.Response
 io.legado.app.help.http.StrResponse#setCallTime(int):void
 io.legado.app.help.http.StrResponse#toString():java.lang.String
 io.legado.app.help.http.StrResponse#url():java.lang.String
+io.legado.app.utils.JsURL#getHost():java.lang.String
+io.legado.app.utils.JsURL#getOrigin():java.lang.String
+io.legado.app.utils.JsURL#getPathname():java.lang.String
+io.legado.app.utils.JsURL#getSearchParams():java.util.Map
