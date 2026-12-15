@@ -162,8 +162,8 @@ app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#timeFormatUTC(java.lang.
 app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#timeFormatUTC(java.lang.String,java.lang.String,int):java.lang.String
 app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#timeFormatUTC(long,java.lang.String,int):java.lang.String
 app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#toNumChapter(java.lang.String):java.lang.String
-app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#toURL(java.lang.String):app.badcat.client.runtime.RhinoLegadoUrl
-app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#toURL(java.lang.String,java.lang.String):app.badcat.client.runtime.RhinoLegadoUrl
+app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#toURL(java.lang.String):io.legado.app.utils.JsURL
+app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#toURL(java.lang.String,java.lang.String):io.legado.app.utils.JsURL
 app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#toast(java.lang.Object):void
 app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#tripleDESDecodeArgsBase64Str(java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String):java.lang.String
 app.badcat.client.runtime.RhinoSafeSourceJavaExtensions#tripleDESDecodeStr(java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String):java.lang.String
