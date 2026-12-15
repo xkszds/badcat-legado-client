@@ -279,8 +279,8 @@
 
 继续第三阶段归档与 Runtime 最终差异审查。已静态核对 pinned CacheManager/ACache：全局缓存 deadline、onlyDisk、50 MiB 内存 LRU 的 sizeOf、ACache TTL 严格过期边界、get/remove 访问触碰、put 后 LRU 计数与同 key 覆盖语义均与当前实现一致；本轮唯一确认的写入失败 LRU 污染已在 1206 修复并补回归源码。未发现需要重复实现的 cache/SharedJsScope 路径。
 
-归档代码已与固定上游 ArchiveUtils/ArchivePathUtils/LibArchiveUtils 逐项核对：InputStream read/skip、ArchiveHandle 释放顺序、RAR5/7z fixture、加密 entry 的空结果、目录/文件路径处理、非截断写入、entry 名称 charset fallback 与内容编码检测均有对应实现或回归源码；仍需真实 Android ABI 运行证据与损坏归档边界复核。
+归档代码已与固定上游 ArchiveUtils/ArchivePathUtils/LibArchiveUtils 逐项核对：InputStream read/skip、ArchiveHandle 释放顺序、RAR5/7z fixture、加密 entry 的空结果、目录/文件路径处理、非截断写入、entry 名称 charset fallback 与内容编码检测均有对应实现或回归源码；1207 又补入截断 RAR5 必须传播 native ArchiveException 的 instrumentation 回归。该新增测试仍未在 Android ABI 上运行，本轮未确认新的生产代码差异。
 
-libarchive v1.1.6：官方 release AAR metadata 已核实（3,980,193 bytes；SHA-256 `06d97a37872a9574ceb2bf94a3ad8dc38fcc89a60f2424067b20eb5efaa62189`）；固定 tag 源码确认 NDK 28.1.13356709、minSdk 21、CMake JNI target `archive-jni`，Java 静态初始化加载 `archive-jni`。Badcat app minSdk 28 且未设置 `abiFilters`/JNI packaging override。**AAR 实际 `jni/<abi>/libarchive-jni.so` 清单及合并 APK 的 ABI 仍未验证**：当前可用 GitHub 文件接口拒绝非 UTF-8 二进制，不能用源码默认 ABI 推断冒充实物证据。
+libarchive v1.1.6：官方 release AAR metadata 已核实（3,980,193 bytes；SHA-256 `06d97a37872a9574ceb2bf94a3ad8dc38fcc89a60f2424067b20eb5efaa62189`）；固定 tag 源码确认 NDK 28.1.13356709、minSdk 21、CMake JNI target `archive-jni`，Java 静态初始化加载 `archive-jni`。Badcat app minSdk 28，仓库搜索未发现 `abiFilters`、ABI splits 或 JNI packaging override。**AAR 实际 `jni/<abi>/libarchive-jni.so` 清单及合并 APK 的 ABI 仍未验证**：发布页和源码元数据不能代替 AAR 实物检查；当前可用 GitHub 文件接口拒绝非 UTF-8 二进制，不能据源码默认 ABI 冒充实物证据。
 
-所有新增源码和回归仍未执行 Gradle/测试/CI；不修改 workflow、不提前启动 CI、不构建 APK。完成 AAR/ABI 证据、归档剩余边界和最终 ABI/Runtime 静态审查后，再使用用户已授权的一次第一层验证；第二层八大类验收仍需单独授权。PoC-3 nested `java.ajax` 继续保持独立门槛。
+**唯一下一步：** 取得可检查的官方 1.1.6 AAR 实物并列出 JNI ABI；若无法从当前接口取得，明确保留此证据缺口，不更改依赖版本或构建配置来猜测。随后完成第三阶段最后一轮 ABI/Runtime 静态复核。1207 截断归档回归、1193 RAR5/7z/加密与 close-suppressed instrumentation 均仍待 Android ABI 运行。所有新增源码和回归仍未执行 Gradle/测试/CI；不修改 workflow、不提前启动 CI、不构建 APK。完成全部差异审查后，再使用用户已授权的一次第一层验证；第二层八大类验收仍需单独授权。PoC-3 nested `java.ajax` 继续保持独立门槛。
