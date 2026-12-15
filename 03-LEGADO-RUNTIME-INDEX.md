@@ -1,3 +1,9 @@
+## 1220 — Audit BaseSource own-method type compatibility
+
+- Compared 29 pinned `BaseSource.kt` declarations after 1219; no other method name/parameter overload is missing.
+- Remaining structural type gaps: `getSource()` return type (`BaseSource?` vs local bridge class); `evalLoginUiV2` / `evalLoginActionV2` book/chapter parameters (`Book?` / `BookChapter?` vs `Any?`); inherited `getBatchContext()` (`BatchContentContext?` vs `Any?`).
+- These model types are not yet present under the pinned package names. Do not fabricate marker/data stubs; port the real models/contracts as the smallest dependency when resolving. Static only; no Gradle/test/CI/APK run.
+
 ## 1219 — Restore BaseSource.get(key) return and lookup semantics
 
 - Pinned `BaseSource.get(key: String): String` reads the source-scoped value written by `put`; it does not infer HTTP from a URL-shaped key.
