@@ -1,3 +1,7 @@
+## 1215 — Keep source-specific Java bridge out of shared jsLib scope (2026-12-15)
+
+Pinned `SharedJsScope.getScope()` caches a shared library scope by jsLib hash, while `BaseSource.evalJS()` injects `java`, `source`, and `sourceApi` into each invocation's child `ScriptBindings` after chaining it to that shared scope. The local runtime additionally wrote the active source's `javaBridge` into the cached shared scope, making a source-specific object visible to every source sharing the same jsLib and allowing cross-source contamination under concurrent evaluation. Removed that shared-scope mutation; the invocation child still binds `java`, `source`, and `sourceApi` to its own bridge. Added a regression asserting a jsLib-defined function cannot capture the source-specific helper. Source-only; not compiled or run.
+
 ## 1214 — Correct BaseSource Java bridge identity regression (2026-12-15)
 
 Pinned `JsExtensions.getSource()` is invoked on the same object bound as `java`/`source`/`sourceApi`; the local runtime likewise binds `javaBridge` to all three names and `RhinoSafeSourceJavaExtensions.getSource()` returns `this`. The regression incorrectly expected the internal `RhinoSourceLoginExtensions` session object. Corrected the assertion to expect the Java bridge itself. This fixes the test contract only; it does not change production behavior and has not been compiled or run.
