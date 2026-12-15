@@ -1,6 +1,7 @@
 package app.badcat.engine
 
 import okhttp3.Interceptor
+import java.io.IOException
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.Protocol
 import okhttp3.Request
@@ -10,6 +11,7 @@ import java.nio.charset.Charset
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertFailsWith
 
 class LegadoSharedJsLibHttpFetcherTest {
     @Test
@@ -68,5 +70,18 @@ class LegadoSharedJsLibHttpFetcherTest {
         )
         assertEquals(expected, fetcher.fetch("https://js.example.test/icu.js"))
         assertEquals(1, detectorCalls)
+    }
+
+    @Test
+    fun normalizesNonIoInterceptorFailuresToIOExceptionLikePinnedHttpHelper() {
+        val fetcher = LegadoSharedJsLibHttpFetcher(
+            additionalInterceptors = {
+                listOf(Interceptor { throw IllegalStateException("unexpected interceptor failure") })
+            },
+        )
+        val failure = assertFailsWith<IOException> {
+            fetcher.fetch("https://js.example.test/failure.js")
+        }
+        assertEquals("unexpected interceptor failure", failure.cause?.message)
     }
 }

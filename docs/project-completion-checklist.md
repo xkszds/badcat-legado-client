@@ -1,5 +1,9 @@
 # 项目完成情况与剩余工作清单
 
+## 1198 — Match SharedJsScope HTTP exception interceptor behavior (2026-12-15)
+
+Added the pinned HttpHelper exception-normalizing application interceptor to the dedicated SharedJsScope jsLib client. IOException is rethrown unchanged; other Throwable values are wrapped as IOException, matching upstream `OkHttpExceptionInterceptor`. Added a focused regression source. No Gradle compile/test/CI/APK run.
+
 ## 1197 — Restore SharedJsScope remote jsLib HTTP behavior (2026-12-15)
 
 Replaced the production SharedJsScope bare OkHttpClient/body.string() path with a dedicated integration-contract fetcher. It mirrors pinned HttpHelper's 15/60/15/60-second timeouts, unsafe TLS policy, TLS/compatible TLS/CLEARTEXT specs, redirects, default UA and Keep-Alive/Connection/Cache-Control headers, transparent gzip/deflate/br decompression, and no-cookie behavior when the request has no cookie marker. It reuses the pinned BOM/HTTP charset/HTML meta/ICU response decoder. Address-cache and additional-interceptor hooks are exposed; the Android host currently has no Cronet, HTTP-log or addressCache integration to inject. Added request-header/no-cookie/non-2xx-body decoding regression sources. No Gradle compile/test/CI/APK run.

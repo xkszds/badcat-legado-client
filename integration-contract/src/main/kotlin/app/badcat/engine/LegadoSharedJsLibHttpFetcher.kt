@@ -26,6 +26,9 @@ class LegadoSharedJsLibHttpFetcher(
 ) {
     private val client: OkHttpClient by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
         OkHttpClient.Builder()
+            // Pinned HttpHelper installs its exception normalizer before all other
+            // application interceptors; preserve its Throwable -> IOException contract.
+            .addInterceptor(LegadoHttpExceptionInterceptor)
             .connectTimeout(15, TimeUnit.SECONDS)
             .writeTimeout(15, TimeUnit.SECONDS)
             .readTimeout(60, TimeUnit.SECONDS)
@@ -77,6 +80,19 @@ class LegadoSharedJsLibHttpFetcher(
         val default: (String) -> String by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
             val fetcher = LegadoSharedJsLibHttpFetcher()
             fetcher::fetch
+        }
+    }
+}
+
+/** Pinned HttpHelper OkHttpExceptionInterceptor behavior. */
+internal object LegadoHttpExceptionInterceptor : Interceptor {
+    override fun intercept(chain: Interceptor.Chain): okhttp3.Response {
+        try {
+            return chain.proceed(chain.request())
+        } catch (failure: IOException) {
+            throw failure
+        } catch (failure: Throwable) {
+            throw IOException(failure)
         }
     }
 }

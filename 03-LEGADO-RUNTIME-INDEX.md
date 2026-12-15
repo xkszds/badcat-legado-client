@@ -1,5 +1,12 @@
 # 第三类 Legado Runtime 总索引
 
+## 1198 — Match SharedJsScope HTTP exception interceptor behavior
+
+- Added the pinned HttpHelper exception-normalizing application interceptor before the remaining client interceptors.
+- Existing IOException passes through; other Throwable values are wrapped in IOException, matching `OkHttpExceptionInterceptor`.
+- Added a focused regression source. Source/tests only; no Gradle compile/test/CI/APK run.
+
+
 ## 1197 — Restore SharedJsScope remote jsLib HTTP behavior
 
 - Replaced the production bare OkHttpClient/body.string() downloader with a dedicated integration-contract fetcher.

@@ -26,7 +26,7 @@
 - Stage 1 Run #475（Actions ID `49231317445`，HEAD `6e76a035`）已完成，14 个步骤全部成功。此结果只证明 `6e76a035`，不覆盖 1144–1159 的新增代码。现有 workflow 还执行 Room KSP/schema export 与 Android Room instrumentation，超出用户定义的第一层范围；不得把它误当作“仅第一层”入口启动。
 - 1105–1113 的历史修复与审计仍以总清单及第三类索引为准；Run #456 是旧 HEAD 的历史失败报告，不代表当前 HEAD 测试结论。
 - 早期 Run #345 暴露的 `LegadoRuleExpressionDispatcher.kt` 重复 helper/分支边界编译问题已由 7aa3201、3fd67f2 修正；Stage 1 #475 在 `6e76a035` 基线完成全部步骤，包含当前 App 单测编译与执行。
-- 第一阶段正式验收已通过；第二阶段 1142 的修订由 Stage 1 #475 在基线 `6e76a035` 全绿验证。第三阶段当前登记至 1196；第三阶段新增代码与回归源码尚未获得修复后 CI 验证。
+- 第一阶段正式验收已通过；第二阶段 1142 的修订由 Stage 1 #475 在基线 `6e76a035` 全绿验证。第三阶段当前登记至 1198；第三阶段新增代码与回归源码尚未获得修复后 CI 验证。
 - 迁移边界：当前实际执行的旧数据迁移仅覆盖 `legado-book-sources.json`（AtomicFile）；Badcat 收藏/文件夹/阅读进度/书签/阅读历史仍未迁移。原版应用的 `/data/data/com.hhm.verticalsearch/` 与 `hhmss.db` 不属于本项目迁移输入，继续只读保护，不直接访问或改写。
 
 ## 六阶段开发顺序（不可跳序）
@@ -41,6 +41,7 @@
 这六个是**开发阶段**，不是测试的“两层”。测试第一层包含自写功能/契约测试、固定版本 Rhino 依赖校验、受限 Rhino 宿主测试和第三类单元测试；第一层整体完成后，才进入第二层八大类完整验收。第二层仍受单独授权约束。
 
 ## 当前实施状态
+- **第三阶段 1198（SharedJsScope HTTP exception interceptor parity）：** 独立 jsLib HTTP client 补入 pinned HttpHelper 的首位异常拦截器：保留 IOException，其他 Throwable 包装为 IOException；新增非 IOException 拦截器异常回归源码，尚未运行。
 - **第三阶段 1197（SharedJsScope remote jsLib HTTP parity）：** 生产远端 jsLib 下载改用独立共享 HTTP 适配器：固定上游 15/60/15/60 秒超时、unsafe TLS、TLS/兼容 TLS/CLEARTEXT、重定向、默认 UA/Keep-Alive/Connection/Cache-Control、透明 gzip/deflate/br 解压、无 CookieJar marker 时不加载或保存 Cookie，并复用 BOM/HTTP charset/HTML meta/固定 ICU 探测解码顺序。提供 address-cache 与额外 interceptor 注入点；当前 Android host 尚未接入 Cronet/logging/addressCache 设置。新增请求头、无 Cookie 和 HTTP 非 2xx 正文解码回归源码；未运行 Gradle/测试/CI。
 - **第三阶段 1196（CacheManager memory LRU eviction）：** 将内存缓存改为与 AndroidX LruCache.put() 一致的“先替换/插入、再按访问顺序 trim”；超大新值会逐个淘汰旧值，最终超限时自身也会被淘汰。新增小容量确定性回归（访问顺序、超大值、同 key 替换）；尚未运行 Gradle/测试/CI。
 - **第三阶段 1195（ACache direct File I/O）：** 移除 AtomicFile 包装，恢复 pinned ACache 直接 File 读写/删除与异常语义；字符串写入吞异常、二进制写入传播异常，字符串读取只吞 IOException，二进制读取吞 Exception，remove 前更新时间戳。尚未运行。
