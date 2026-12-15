@@ -1,6 +1,7 @@
 package app.badcat.client.runtime
 
 import app.badcat.engine.SourceHttpResponse
+import org.jsoup.Connection
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -61,4 +62,28 @@ class RhinoJsoupConnectionResponseTest {
         response.removeCookie("session")
         assertEquals(false, response.hasCookie("session"))
     }
+
+    @Test
+    fun javaGetUsesThePinnedJsoupConnectionResponseContract() {
+        val bridge = RhinoSafeSourceJavaExtensions(
+            sourceId = "jsoup-get-response",
+            store = InMemorySourceScriptKeyValueStore,
+            httpRequest = { _, url, _, _ ->
+                SourceHttpResponse(
+                    statusCode = 200,
+                    finalUrl = url,
+                    headers = mapOf("Content-Type" to listOf("text/plain; charset=UTF-8")),
+                    body = "from source gateway",
+                    contentType = "text/plain; charset=UTF-8",
+                )
+            },
+        )
+
+        val response = bridge.get("https://example.test/", emptyMap<String, String>())
+
+        assertTrue(response is Connection.Response)
+        assertEquals("from source gateway", response.body())
+        assertEquals(200, response.statusCode())
+    }
+
 }
