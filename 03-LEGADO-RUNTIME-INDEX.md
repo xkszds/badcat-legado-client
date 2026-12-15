@@ -1,5 +1,12 @@
 # 第三类 Legado Runtime 总索引
 
+## 1206 — Avoid LRU access registration before ACache writes
+
+- Pinned ACache uses `ACacheManager.newFile(key)` for string/binary puts and only calls `put(file)` after the file write succeeds. The local store previously used the access-touching `get(key)` path before I/O, leaving stale `lastUsageDates` entries when writes failed.
+- Added a non-touching `newFile(key)` path and switched both string and binary writes to it. Read/remove paths continue using access-touching `get(key)`.
+- Added a deterministic regression with a failed write to a non-empty directory, then verified later LRU eviction still selects the actual oldest cache file.
+- Commits: production `6bb6f1a9b052cb2d79460168fbb2f1d982d6fc12`; regression `cd115ba81e23fdc69c1ec81dd7c258b699bb1e8f`. No Gradle compile/test/CI/APK run.
+
 ## 1205 — Close StrResponse fallback and ABI details
 
 - Corrected synthetic Request.Builder URL fallback typing.
