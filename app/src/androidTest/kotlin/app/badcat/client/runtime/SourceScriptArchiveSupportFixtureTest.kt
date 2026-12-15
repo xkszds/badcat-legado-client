@@ -40,6 +40,16 @@ class SourceScriptArchiveSupportFixtureTest {
     }
 
     @Test
+    fun truncatedArchivePropagatesNativeArchiveException() {
+        val rar = Base64.getDecoder().decode(RAR5_STORED).copyOf(16)
+        val support = SourceScriptArchiveSupport(InMemorySourceScriptLocalFileStore())
+
+        assertThrows(ArchiveException::class.java) {
+            support.readEntry(rar, "helloworld.txt")
+        }
+    }
+
+    @Test
     fun archiveReadFailureRemainsPrimaryAndInputCloseFailureIsSuppressed() {
         val delegate = InMemorySourceScriptLocalFileStore()
         val store = object : SourceScriptLocalFileStore by delegate {
