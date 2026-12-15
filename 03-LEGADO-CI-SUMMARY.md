@@ -1,3 +1,7 @@
+## 最新登记（1220）
+
+对固定上游 `BaseSource.kt` 的 29 个声明静态对比（已计入 1219 的 get(key) 修正）：无其他方法名/参数 overload 缺项。仍有类型差异：getSource 返回类型、evalLoginUiV2/evalLoginActionV2 的 Book/BookChapter 参数、继承的 getBatchContext BatchContentContext 返回类型。当前缺少对应固定包名的真实模型；不添加虚假 marker/data stub，需以真实模型为最小依赖补齐。未编译/运行。
+
 ## 最新登记（1219）
 
 对齐固定上游 `BaseSource.get(key): String`：单参数 get 只读取来源存储，不再按 URL 形状猜测并发起 HTTP；`get(url, headers)` 仍是独立 JsExtensions HTTP overload。更新 JVM ABI 并新增 URL 形状 key 不触发网络请求的回归源码。未编译/运行。
