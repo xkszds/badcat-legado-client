@@ -3424,6 +3424,31 @@ class BadcatSourceHttpGatewayFactoryAjaxTest {
         runtime.clearSourceState(source.id)
     }
 
+    @Test
+    fun aesBase64DecodeToStringPreservesPinnedHexOrBase64Detection() = runBlocking {
+        val key = "0123456789abcdef"
+        val plaintext = "1234567890abcdef"
+        val encrypted = Cipher.getInstance("AES/ECB/NoPadding").run {
+            init(Cipher.ENCRYPT_MODE, SecretKeySpec(key.toByteArray(Charsets.UTF_8), "AES"))
+            doFinal(plaintext.toByteArray(Charsets.UTF_8))
+        }
+        val hexCiphertext = encrypted.joinToString("") { "%02x".format(it.toInt() and 0xff) }
+        assertTrue(hexCiphertext.all { it.isDigit() || it.lowercaseChar() in 'a'..'f' })
+        val source = BookSource(
+            id = "https://aes-hex-dispatch.example/",
+            name = "AES hex dispatch",
+            baseUrl = "https://aes-hex-dispatch.example/",
+        )
+        val runtime = RhinoSourceScriptRuntime()
+        val result = runtime.evaluate(
+            source,
+            "java.aesBase64DecodeToString('$hexCiphertext','$key','AES/ECB/NoPadding','')",
+        )
+        assertTrue("AES helper hex/Base64 dispatch failed: $result", result is EngineResult.Success)
+        assertEquals(plaintext, (result as EngineResult.Success).value)
+        runtime.clearSourceState(source.id)
+    }
+
 }
 
 class RhinoSourceLoginLifecycleTest {
