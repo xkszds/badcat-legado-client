@@ -1,3 +1,9 @@
+## 1218 — Complete static JsExtensions declaration comparison
+
+- Compared all 118 pinned `JsExtensions.kt` declarations with `RhinoSafeSourceJavaExtensions`, normalizing nullability and local typealiases. No parameter signature or overload is missing.
+- The remaining return descriptor differences are `getSource(): BaseSource?` (local bridge class) and `getBatchContext(): BatchContentContext?` (local `Any?`). 1216 and 1217 corrected the previously found HTTP Response and JsURL return mismatches. BatchContentContext is a real Phase 5 model dependency; do not add a fake `Any` adapter.
+- Static source comparison only; no Gradle/test/CI/APK run.
+
 ## 1217 — Restore pinned JsURL type and URL metadata semantics
 
 - Pinned `JsExtensions.toURL` returns `io.legado.app.utils.JsURL`, with `host`, `origin`, `pathname`, and nullable `searchParams`; local `RhinoLegadoUrl` had a different return descriptor and incomplete property surface.
