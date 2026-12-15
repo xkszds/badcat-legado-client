@@ -3,6 +3,9 @@ package app.badcat.client.runtime
 import app.badcat.engine.LegadoSourceElement
 import app.badcat.engine.LegadoSourceElementList
 import io.legado.app.help.http.StrResponse
+import io.legado.app.help.crypto.AsymmetricCrypto
+import io.legado.app.help.crypto.Sign
+import io.legado.app.help.crypto.SymmetricCryptoAndroid
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.lang.reflect.Modifier
@@ -21,12 +24,19 @@ class LegadoJavaHelperAbiInventoryTest {
             RhinoSourceCacheExtensions::class.java,
             StrResponse::class.java,
             RhinoLegadoUrl::class.java,
-            RhinoLegadoSymmetricCrypto::class.java,
+            AsymmetricCrypto::class.java,
+            Sign::class.java,
+            SymmetricCryptoAndroid::class.java,
             LegadoSourceElement::class.java,
             LegadoSourceElementList::class.java,
         )
+        val cryptoAdapterTypes = setOf(
+            AsymmetricCrypto::class.java,
+            Sign::class.java,
+            SymmetricCryptoAndroid::class.java,
+        )
         val actual = exposedTypes.flatMap { type ->
-            type.methods.asSequence()
+            (if (type in cryptoAdapterTypes) type.declaredMethods.asSequence() else type.methods.asSequence())
                 .filter { it.declaringClass != Any::class.java }
                 .filter { Modifier.isPublic(it.modifiers) && !it.isSynthetic && !it.isBridge && !Modifier.isStatic(it.modifiers) }
                 .map { method ->
