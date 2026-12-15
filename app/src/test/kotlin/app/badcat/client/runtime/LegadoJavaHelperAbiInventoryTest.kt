@@ -2,6 +2,7 @@ package app.badcat.client.runtime
 
 import app.badcat.engine.LegadoSourceElement
 import app.badcat.engine.LegadoSourceElementList
+import io.legado.app.help.http.StrResponse
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.lang.reflect.Modifier
@@ -18,10 +19,7 @@ class LegadoJavaHelperAbiInventoryTest {
             RhinoSourceCookieExtensions::class.java,
             RhinoSourceLoginExtensions::class.java,
             RhinoSourceCacheExtensions::class.java,
-            RhinoSourceHttpResponse::class.java,
-            RhinoSourceErrorBody::class.java,
-            RhinoSourceRawResponse::class.java,
-            RhinoSourceRawRequest::class.java,
+            StrResponse::class.java,
             RhinoLegadoUrl::class.java,
             RhinoLegadoSymmetricCrypto::class.java,
             LegadoSourceElement::class.java,

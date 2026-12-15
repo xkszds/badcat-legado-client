@@ -623,7 +623,7 @@ class RhinoSafeSourceJavaExtensions(
      */
     fun get(urlOrKey: String): Any =
         if (isAbsoluteHttpUrl(urlOrKey)) {
-            RhinoSourceHttpResponse(httpRequest("GET", urlOrKey, null, emptyMap()))
+            httpRequest("GET", urlOrKey, null, emptyMap()).toStrResponse()
         } else {
             getStoredString(urlOrKey)
         }
@@ -669,7 +669,7 @@ class RhinoSafeSourceJavaExtensions(
         } else {
             httpRequestWithTimeout("GET", url, null, parsedHeaders, timeout.toLong())
         }
-        return RhinoSourceHttpResponse(response)
+        return response.toStrResponse()
     }
 
     fun head(url: String, headers: Any?): RhinoSourceHttpResponse = head(url, headers, null)
@@ -681,7 +681,7 @@ class RhinoSafeSourceJavaExtensions(
         } else {
             httpRequestWithTimeout("HEAD", url, null, parsedHeaders, timeout.toLong())
         }
-        return RhinoSourceHttpResponse(response)
+        return response.toStrResponse()
     }
 
     fun post(url: String, body: String, headers: Any?): RhinoSourceHttpResponse =
@@ -694,11 +694,11 @@ class RhinoSafeSourceJavaExtensions(
         } else {
             httpRequestWithTimeout("POST", url, body, parsedHeaders, timeout.toLong())
         }
-        return RhinoSourceHttpResponse(response)
+        return response.toStrResponse()
     }
 
     fun connect(url: String): RhinoSourceHttpResponse =
-        RhinoSourceHttpResponse(httpConnectRequest(url))
+        httpConnectRequest(url).toStrResponse()
 
     fun connect(url: String, header: String?): RhinoSourceHttpResponse =
         connect(url, header, null)
@@ -708,15 +708,13 @@ class RhinoSafeSourceJavaExtensions(
         val parsedHeaders = header?.let(::parseRequestHeaders)
         val response = if (parsedHeaders == null) httpConnectRequest(url)
         else httpRequestWithHeaderOverride(url, parsedHeaders)
-        return RhinoSourceHttpResponse(response)
+        return response.toStrResponse()
     }
 
     fun connect(url: String, headers: Any?): RhinoSourceHttpResponse {
         val override = headers?.let { runCatching { parseRequestHeaders(it) }.getOrNull() }
-        return RhinoSourceHttpResponse(
-            if (override == null) httpConnectRequest(url)
-            else httpRequestWithHeaderOverride(url, override),
-        )
+        return (if (override == null) httpConnectRequest(url)
+            else httpRequestWithHeaderOverride(url, override)).toStrResponse()
     }
 
     fun ajaxTestAll(urls: Array<String>, timeout: Int): Array<RhinoSourceHttpResponse> =
@@ -753,7 +751,7 @@ class RhinoSafeSourceJavaExtensions(
         return values.map { value ->
             val url = value?.toString()?.trim().orEmpty()
             require(url.isNotEmpty()) { "java.ajaxTestAll URL must not be blank" }
-            RhinoSourceHttpResponse(httpRequestWithTimeout("GET", url, null, emptyMap(), timeoutMillis))
+            httpRequestWithTimeout("GET", url, null, emptyMap(), timeoutMillis).toStrResponse()
         }.toTypedArray()
     }
 
@@ -796,7 +794,7 @@ class RhinoSafeSourceJavaExtensions(
         )
         return try {
             val tasks = normalizedUrls.map { url ->
-                Callable { RhinoSourceHttpResponse(httpRequest("GET", url, null, emptyMap())) }
+                Callable { httpRequest("GET", url, null, emptyMap()).toStrResponse() }
             }
             executor.invokeAll(tasks).map { future ->
                 try {
@@ -1223,78 +1221,6 @@ class RhinoSafeSourceJavaExtensions(
         private const val MAX_VALUE_CHARS = 16 * 1024
         private const val MAX_AES_INPUT_BYTES = 2 * 1024 * 1024
     }
-}
-
-/** Read-only response facade returned by the Legado java.get(url, headers) helper. */
-class RhinoSourceHttpResponse(private val response: SourceHttpResponse) {
-    fun body(): String? = response.body.takeIf { response.bodyPresent }
-    fun code(): Int = response.statusCode
-    fun statusCode(): Int = response.statusCode
-    /** Pinned StrResponse metadata: elapsed time spent obtaining this response. */
-    fun callTime(): Int = response.callTime
-    /** OkHttp Response.isSuccessful semantics used by Legado StrResponse. */
-    fun isSuccessful(): Boolean = response.statusCode in 200..299
-    fun message(): String = response.statusMessage
-    fun url(): String = response.finalUrl
-    fun header(name: String): String =
-        response.headers.entries.firstOrNull { it.key.equals(name, ignoreCase = true) }
-            ?.value?.firstOrNull().orEmpty()
-    fun headers(name: String): String = header(name)
-    fun headers(): Map<String, List<String>> = response.headers
-    /** Text-only counterpart of StrResponse.errorBody(); no stream or byte APIs are exposed. */
-    fun errorBody(): RhinoSourceErrorBody? =
-        response.errorBody?.let { RhinoSourceErrorBody(it, response.errorBodyContentType) }
-    fun raw(): RhinoSourceRawResponse = RhinoSourceRawResponse(response)
-    fun parse(): LegadoSourceElement =
-        LegadoSourceElement(response.body.takeIf { response.bodyPresent }.orEmpty(), response.finalUrl)
-    fun select(selector: String): LegadoSourceElement = parse().select(selector)
-    fun charset(): String = response.contentType.orEmpty().substringAfter("charset=", "UTF-8").trim().trim('\"')
-    override fun toString(): String = "HTTP " + response.statusCode + " " + response.statusMessage + " " + response.finalUrl
-}
-
-/** Safe read-only raw-response metadata; no sockets, streams or raw bytes are exposed. */
-class RhinoSourceRawResponse(private val response: SourceHttpResponse) {
-    fun request(): RhinoSourceRawRequest = RhinoSourceRawRequest(
-        response.finalUrl,
-        response.requestMethod,
-        response.requestHeaders,
-    )
-    fun code(): Int = response.statusCode
-    fun message(): String = response.statusMessage
-    fun isSuccessful(): Boolean = response.statusCode in 200..299
-    fun url(): String = response.finalUrl
-    fun protocol(): String = response.protocol
-    /** OkHttp Headers.get() returns the last value for a repeated name. */
-    fun header(name: String): String =
-        response.headers.entries.firstOrNull { it.key.equals(name, ignoreCase = true) }
-            ?.value?.lastOrNull().orEmpty()
-    fun headers(): Map<String, List<String>> = response.headers
-}
-
-class RhinoSourceRawRequest(
-    private val requestUrl: String,
-    private val requestMethod: String,
-    private val requestHeaders: Map<String, List<String>>,
-) {
-    constructor(requestUrl: String) : this(requestUrl, "GET", emptyMap())
-
-    fun url(): String = requestUrl
-    fun method(): String = requestMethod
-    /** OkHttp Request.header() returns the last value for a repeated name. */
-    fun header(name: String): String =
-        requestHeaders.entries.firstOrNull { it.key.equals(name, ignoreCase = true) }
-            ?.value?.lastOrNull().orEmpty()
-    fun headers(): Map<String, List<String>> = requestHeaders
-}
-
-/** Safe text-only view of an error ResponseBody; streaming and byte access stay unavailable. */
-class RhinoSourceErrorBody(
-    private val value: String,
-    private val mediaType: String?,
-) {
-    fun string(): String = value
-    fun contentLength(): Long = value.toByteArray(Charsets.UTF_8).size.toLong()
-    fun contentType(): String? = mediaType
 }
 
 /** Narrow URL metadata view for source rules; no connection or stream methods. */

@@ -1,5 +1,12 @@
 # 第三类 Legado Runtime 总索引
 
+## 1204 — Restore upstream StrResponse and real OkHttp response APIs
+
+- Ported pinned `io.legado.app.help.http.StrResponse` and changed the Java helper JVM return ABI from the local `RhinoSourceHttpResponse` wrapper to `StrResponse`.
+- Transport retains a cloned OkHttp `Response` with a fresh readable body and original request/response metadata, duplicate headers, protocol, redirect/cache metadata and request body text; synthetic responses use a Response.Builder adapter.
+- `raw()` returns a real OkHttp `Response`; `errorBody()` returns a real `ResponseBody`. Removed local-only response facade methods/classes. Updated frozen ABI and added response/body regression sources. No Gradle compile/test/CI/APK run. Raw body/stream exposure intentionally follows pinned upstream semantics.
+
+
 ## 1203 — Match pinned ACacheManager directory LRU state
 
 - Replaced repeated directory size scans/mtime sorting with a canonical-directory shared ACacheManager state.

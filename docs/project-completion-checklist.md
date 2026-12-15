@@ -1,5 +1,9 @@
 # 项目完成情况与剩余工作清单
 
+## 1204 — Restore upstream StrResponse and real OkHttp response APIs (2026-12-15)
+
+Ported the pinned `io.legado.app.help.http.StrResponse` class and replaced the local metadata-only response facade with the JVM-visible upstream return type. `SourceHttpResponse` now retains a cloned OkHttp `Response` with a fresh readable body, original request/response metadata, duplicate headers, protocol, redirect/cache metadata and request body text; synthetic responses use a Response.Builder fallback. `raw()` returns a real OkHttp Response and `errorBody()` a real ResponseBody. Removed non-upstream wrapper-only parse/select/charset/header/statusCode methods. Added raw response/request/error-body regression sources and updated the frozen helper ABI manifest. No Gradle compile/test/CI/APK run. This intentionally restores upstream raw Response/ResponseBody access as requested.
+
 ## 1203 — Match pinned ACacheManager directory LRU state (2026-12-15)
 
 Replaced filesystem-wide size recomputation and lastModified sorting with one process-shared manager per canonical cache directory. The manager mirrors pinned ACache's asynchronous directory scan, AtomicLong/AtomicInteger counters, lastUsageDates map, access-time touches on get/remove, and post-write LRU accounting/eviction. It intentionally retains upstream same-key replacement accounting (the old size is not subtracted). Added deterministic tests for access-order eviction, initial scan, same-key replacement, stale missing-file entries and successful zero-byte eviction. A small no-progress guard prevents the upstream manager's zero-byte stale-entry path from spinning forever; this is a narrow failure-path divergence. No Gradle compile/test/CI/APK run.

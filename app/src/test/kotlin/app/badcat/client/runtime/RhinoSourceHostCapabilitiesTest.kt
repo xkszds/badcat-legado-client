@@ -45,7 +45,7 @@ class RhinoSourceHostCapabilitiesTest {
                 skipRateLimit: Boolean,
             ): Array<RhinoSourceHttpResponse> {
                 assertEquals(true, skipRateLimit)
-                return urls.map { RhinoSourceHttpResponse(SourceHttpResponse(200, it, body = "all")) }
+                return urls.map { SourceHttpResponse(200, it, body = "all").toStrResponse() }
                     .toTypedArray()
             }
 
@@ -56,7 +56,7 @@ class RhinoSourceHostCapabilitiesTest {
             ): Array<RhinoSourceHttpResponse> {
                 assertEquals(321, timeout)
                 assertEquals(true, skipRateLimit)
-                return urls.map { RhinoSourceHttpResponse(SourceHttpResponse(200, it, body = "test")) }
+                return urls.map { SourceHttpResponse(200, it, body = "test").toStrResponse() }
                     .toTypedArray()
             }
 
@@ -67,7 +67,7 @@ class RhinoSourceHostCapabilitiesTest {
             ): RhinoSourceHttpResponse {
                 assertEquals("{\"X-Test\":\"1\"}", header)
                 assertEquals(654L, callTimeout)
-                return RhinoSourceHttpResponse(SourceHttpResponse(200, url, body = "connect"))
+                return SourceHttpResponse(200, url, body = "connect").toStrResponse()
             }
         }
         val bridge = RhinoSafeSourceJavaExtensions(

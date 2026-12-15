@@ -16,6 +16,7 @@ import okhttp3.ResponseBody
 import okhttp3.Credentials
 import okhttp3.Interceptor
 import okhttp3.ResponseBody.Companion.asResponseBody
+import okhttp3.ResponseBody.Companion.toResponseBody
 import okhttp3.internal.http.promisesBody
 import okio.buffer
 import okio.source
@@ -431,6 +432,9 @@ class OkHttpSourceRequestClient(
         val headerMap = response.headers.names().associateWith { name ->
             response.headers.values(name)
         }
+        val retainedRawResponse = response.newBuilder()
+            .body(responseBody?.let { bytes.toResponseBody(it.contentType()) })
+            .build()
         return SourceHttpResponse(
             statusCode = response.code,
             finalUrl = response.request.url.toString(),
@@ -443,6 +447,7 @@ class OkHttpSourceRequestClient(
             requestHeaders = response.request.headers.toMultimap(),
             protocol = response.protocol.toString(),
             analyzeUrlType = request.type,
+            rawResponse = retainedRawResponse,
         )
     }
 

@@ -83,6 +83,10 @@ data class SourceHttpResponse(
     val bodyPresent: Boolean = true,
     /** Original AnalyzeUrl type option used by downloadFile extension selection. */
     val analyzeUrlType: String? = null,
+    /** Original request body text retained for StrResponse.raw().request().body(). */
+    val requestBody: String? = null,
+    /** Cloned OkHttp response with a fresh, readable body and original response metadata. */
+    val rawResponse: okhttp3.Response? = null,
 )
 
 /**
