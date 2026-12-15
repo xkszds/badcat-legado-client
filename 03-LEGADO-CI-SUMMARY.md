@@ -1,3 +1,7 @@
+## 最新登记（1216）
+
+对齐固定上游 `JsExtensions.get/head/post` 的返回 ABI：由 `StrResponse` 改为 `org.jsoup.Connection.Response`。新增基于既有 `SourceHttpResponse` 快照的 Jsoup response adapter，不绕过来源 HTTP gateway；保留状态、URL、请求方法、重复 headers、cookies、charset、正文/字节和 parse/bodyStream API。更新六个 overload 的冻结 ABI 和回归源码。未编译/运行。
+
 ## 最新登记（1215）
 
 修正共享 jsLib scope 的来源桥接污染：固定上游 SharedJsScope 按 jsLib hash 缓存共享 scope，而 BaseSource 将 java/source/sourceApi 放在每次调用的 child ScriptBindings。移除本地把当前来源 `javaBridge` 写入共享 scope 的额外行为；每次调用仍在 child scope 绑定自己的 bridge。新增共享 jsLib 不捕获来源专属 java bridge 的回归源码。未编译/运行。
