@@ -99,3 +99,6 @@ internal class RhinoJsoupConnectionResponse(
     private fun charsetFromContentType(value: String?): String? =
         value?.let { Regex("(?i)charset\\s*=\\s*[\"']?([^;\"'\\s]+)").find(it)?.groupValues?.get(1) }
 }
+
+internal fun SourceHttpResponse.toJsoupConnectionResponse(): Connection.Response =
+    RhinoJsoupConnectionResponse(this)
