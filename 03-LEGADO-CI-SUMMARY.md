@@ -1,3 +1,7 @@
+## 最新登记（1218）
+
+对固定上游 `JsExtensions.kt` 的 118 个函数声明完成逐项静态对比（归一化 Kotlin nullable/typealias）。没有缺失的参数签名或 overload；`StrResponse` typealias 已按 JVM 实际类型处理。剩余返回 descriptor 差异仅为 `getSource(): BaseSource?`（本地 bridge class）和 `getBatchContext(): BatchContentContext?`（本地 `Any?`，依赖第五阶段模型）。静态审查，未编译/运行。
+
 ## 最新登记（1217）
 
 修正 `java.toURL` 返回类型和语义：固定上游返回 `io.legado.app.utils.JsURL`，提供 host/origin/pathname/searchParams；移除原 `RhinoLegadoUrl`，恢复 `URL(baseUrl, url)` 相对解析和 UTF-8 query 解码。更新 ABI inventory/manifest，新增属性与相对 URL 回归源码。未编译/运行。
