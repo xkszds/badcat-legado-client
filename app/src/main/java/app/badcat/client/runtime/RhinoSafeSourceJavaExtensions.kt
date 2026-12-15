@@ -1048,15 +1048,28 @@ class RhinoSafeSourceJavaExtensions(
     fun aesBase64DecodeToString(value: String, key: String, transformation: String, iv: String): String? =
         createSymmetricCrypto(transformation, key, iv).decryptStr(base64DecodeBytes(value))
 
-    // Keep every pinned JsEncodeUtils factory overload visible to Rhino.
-    fun createSymmetricCrypto(transformation: String, key: ByteArray?, iv: ByteArray?): RhinoLegadoSymmetricCrypto =
-        RhinoLegadoSymmetricCrypto(transformation, key, iv)
+    // Keep the pinned JsEncodeUtils JVM return type and overloads visible to Rhino.
+    fun createSymmetricCrypto(
+        transformation: String,
+        key: ByteArray?,
+        iv: ByteArray?,
+    ): SymmetricCrypto {
+        val symmetricCrypto = SymmetricCryptoAndroid(transformation, key)
+        return if (iv != null && iv.isNotEmpty()) symmetricCrypto.setIv(iv) else symmetricCrypto
+    }
 
-    fun createSymmetricCrypto(transformation: String, key: ByteArray): RhinoLegadoSymmetricCrypto =
+    fun createSymmetricCrypto(transformation: String, key: ByteArray): SymmetricCrypto =
         createSymmetricCrypto(transformation, key, null)
 
-    fun createSymmetricCrypto(transformation: String, key: String): RhinoLegadoSymmetricCrypto =
-        createSymmetricCrypto(transformation, utf8Encode(key), null)
+    fun createSymmetricCrypto(transformation: String, key: String): SymmetricCrypto =
+        createSymmetricCrypto(transformation, key, null)
+
+    fun createSymmetricCrypto(transformation: String, key: String, iv: String?): SymmetricCrypto =
+        createSymmetricCrypto(
+            transformation,
+            key.toByteArray(Charsets.UTF_8),
+            iv?.toByteArray(Charsets.UTF_8),
+        )
 
     /** Pinned Legado asymmetric cipher factory. Key material is configured on the returned object. */
     fun createAsymmetricCrypto(transformation: String): AsymmetricCrypto =
@@ -1064,10 +1077,6 @@ class RhinoSafeSourceJavaExtensions(
 
     /** Pinned Legado signature factory. */
     fun createSign(algorithm: String): Sign = Sign(algorithm)
-
-    /** Common source rules pass UTF-8 key/IV strings instead of byte arrays. */
-    fun createSymmetricCrypto(transformation: String, key: String, iv: String?): RhinoLegadoSymmetricCrypto =
-        createSymmetricCrypto(transformation, utf8Encode(key), iv?.let(::utf8Encode))
 
     @Deprecated("Pinned upstream compatibility")
     fun aesDecodeToByteArray(str: String, key: String, transformation: String, iv: String): ByteArray? =
