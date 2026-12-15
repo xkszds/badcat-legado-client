@@ -349,8 +349,8 @@ class RhinoSourceScriptRuntime(
                                 childScope["book"] = null
                                 childScope["infoMap"] = emptyMap<String, Any?>()
                                 childScope["java"] = connectJavaBridge
-                                childScope["source"] = connectSourceBridge
-                                childScope["sourceApi"] = connectSourceBridge
+                                childScope["source"] = connectJavaBridge
+                                childScope["sourceApi"] = connectJavaBridge
                                 childScope["cookie"] = connectCookieBridge
                                 childScope["cache"] = connectCacheBridge
                                 childScope["baseUrl"] = baseUrl
@@ -413,8 +413,8 @@ class RhinoSourceScriptRuntime(
                             ScriptBindings().apply {
                                 chainTo(sharedScope, sourceSharedGlobal)
                                 this["java"] = connectJavaBridge
-                                this["source"] = connectSourceBridge
-                                this["sourceApi"] = connectSourceBridge
+                                this["source"] = connectJavaBridge
+                                this["sourceApi"] = connectJavaBridge
                                 this["baseUrl"] = source.baseUrl
                                 this["cookie"] = connectCookieBridge
                                 this["cache"] = connectCacheBridge

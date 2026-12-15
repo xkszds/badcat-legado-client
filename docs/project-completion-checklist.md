@@ -1,3 +1,7 @@
+## 1222 — Unify BaseSource bridge identity in login and nested AnalyzeUrl scopes (2026-12-15)
+
+The main source-script scope already binds `java`, `source`, and `sourceApi` to the same `RhinoSafeSourceJavaExtensions` instance. Static review found that the legacy login-UI default scope and nested AnalyzeUrl URL-option/body script scope instead exposed the private `RhinoSourceLoginExtensions` adapter as `source/sourceApi`, violating the pinned upstream identity contract. Both secondary scopes now use the unified Java bridge; the login/session adapter remains available internally through the bridge's source-context provider. Added regression coverage for login-UI default evaluation and nested AnalyzeUrl URL-option js/bodyJs. Source/test only; not compiled or run. The separate 1220 JVM descriptor gaps (`getSource(): BaseSource?`, Login UI v2 `Book?`/`BookChapter?`, and Phase-5 `BatchContentContext?`) remain open.
+
 ## 1221 — Cover ZIP CRC failure propagation in native archive reader (2026-12-15)
 
 Added an Android instrumentation regression using the pinned libarchive project's official ZIP fixture. The valid file1 entry must return its expected 18-byte text; the deliberately invalid-CRC file2 entry must propagate ArchiveException while being read. Static comparison found no production-code mismatch; this closes a missing failure-boundary regression only. Source-only; not compiled or run. The published v1.1.6 AAR's actual JNI ABI payload and the merged app APK ABI remain unverified.
@@ -289,17 +293,16 @@ Pinned `StrResponse` exposes `callTime()` and `isSuccessful()`. The local `Rhino
 
 ## 快速状态摘要（每次先读本节；历史记录按需打开）
 
-- 当前开发阶段：第三阶段 Rhino 扩展 API、BaseSource 与 JS 生命周期；固定上游为 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。不得切换到旧 Stage-0/Stage-1 标签。
-- 第三类最新登记：1196；登记范围 0601–1196。以 `03-LEGADO-RUNTIME-INDEX.md` 顶部记录为准。
-- BaseSource/JS：1186–1188 已补齐动态 URL key、loginUrl-only 登录脚本语义、来源属性委托、source/context aliases、getFile、evalJS ScriptBindings 配置、androidId 和 refresh host capability；1190–1191 补齐 charset/Base64/URI overload 与 direct HTTP timeout overload。
-- Cache：1185/1189/1194/1195/1196 对齐 ACache 文件名/TTL/访问时间/直接 File I/O/错误语义、CacheManager 全局同步、Any/ByteArray、typed getters、memory LRU 插入后淘汰语义（1196，源码/回归待验证）、同目录多实例共享锁和 SharedJsScope 独立 shareJs 目录。
-- Archive：1171–1184 对齐 libarchive ZIP/RAR/7z、流式 I/O、路径/权限/目录、entry 顺序、File.name、HexUtil 和资源释放；1193 新增 RAR5/7z/加密归档与异常 suppressed 的 Android instrumentation fixtures，尚未运行。
-- Native ABI：官方 v1.1.6 AAR release 大小/SHA 与 pinned tag minSdk 21、NDK 28.1.13356709、无 abiFilters 已确认；AAR 实际 `jni/<abi>` payload 和最终 app 合并 ABI 仍未实物核验。不能把源码构建配置当作二进制验证。
-- 验证状态：第三阶段新增回归源码和 instrumentation fixtures 尚未编译/执行；没有修复后 CI/APK 证据。用户已授权第三阶段完成后进行一次第一层验证，但当前尚未到启动点。现有 workflow 额外执行 Room KSP/schema export 与 Android Room instrumentation，不得误称为严格仅第一层，也不得未经授权修改 workflow。
-- 授权边界：第三阶段完成前不触发 CI；不构建/分发 APK、不取消运行、不进入第二层八大类验收。原版 APK 和原版数据继续只读。
-- 阶段边界：`cacheContent`/批量正文属于第五阶段；WebView/Browser/Video/Toast/Theme/ReadBookConfig 等 UI-only helpers 属于第六阶段，按六阶段顺序暂不提前实现。PoC-3 nested java.ajax 保持独立门槛。
-- 唯一下一步：核实官方 AAR 的真实 native ABI payload 和 app 合并打包；在 Android 设备/模拟器运行 1193 archive fixtures；完成 CacheManager/ACache TTL、onlyDisk、全局磁盘 LRU、source-clear；1196 内存 LRU 修复已加入源码和回归，尚待第一层验证、SharedJsScope 双目录及 ABI/Runtime 最终静态复核。AAR 二进制当前无法读取，实际 jni payload 必须保持“未核实”，直到取得实物证据。
-
+- 当前开发阶段：第三阶段 Rhino 扩展 API、BaseSource 与 JS 生命周期；固定上游为 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 第三类最新登记：1222；登记范围 0601–1222。以 `03-LEGADO-RUNTIME-INDEX.md` 顶部记录为准。
+- BaseSource/JS：1222 已统一主脚本、登录 UI 默认值和嵌套 AnalyzeUrl 脚本作用域的 `java/source/sourceApi` 对象身份；1214–1219 的 helper ABI、Response/JsURL 和来源存储语义修正保留。1220 的 `BaseSource?`、Login UI v2 `Book?/BookChapter?`、`BatchContentContext?` JVM 类型差异仍待真实模型依赖闭包解决。
+- Cache：1203–1206 已对齐 ACache/CacheManager 的全局同步、TTL、访问时间、直接 File I/O 和写入失败 LRU 记账；相关新回归仍待第一层验证。
+- Archive：1171–1184 对齐 ZIP/RAR/7z、流式 I/O、路径与资源释放；1207/1221 增加损坏 RAR5 与 ZIP CRC native 异常传播 instrumentation，尚未运行。
+- Native ABI：官方 v1.1.6 AAR release 大小/SHA 与 pinned tag minSdk 21、NDK 28.1.13356709、无 abiFilters 已确认；AAR 实际 `jni/<abi>` payload 和最终 app 合并 ABI 仍未实物核验，不能从源码配置推断。
+- 验证状态：第三阶段新增源码和回归仍未编译/执行；当前 HEAD 没有修复后 CI/APK 证据。第一层验证只在第三阶段完成后启动；现有 workflow 额外包含 Room KSP/schema export 与 Android Room instrumentation，不得误称为严格仅第一层。第二层八大类验收仍需单独授权。
+- 授权边界：本轮仅提交源码/测试/清单并使用 `[skip ci]`；未启动/取消 CI、未修改 workflow、未构建 APK。原版 APK 和原版数据继续只读。
+- 阶段边界：批量正文/cache token 属于第五阶段；WebView/Browser/Video/Toast/Theme/ReadBookConfig 等 UI-only helpers 属于第六阶段；PoC-3 nested java.ajax 保持独立门槛。
+- 唯一下一步：继续解决 1220 记录的真实上游类型依赖闭包（Book、BookChapter、BaseSource、BatchContentContext），并完成第三阶段剩余差异审查；全部完成后才进行第一层验证。AAR 实际 JNI ABI payload 仍须保持“未核实”，直到取得实物证据。
 ## 1151 — Fail closed when direct BaseSource login extension lacks CookieStore removal (2026-12-14)
 
 The runtime adapter already fails closed when CookieStore removal is not connected, but direct construction of the public `RhinoSourceLoginExtensions` still had a no-op default remover. That could delete the persisted login header while silently retaining stale CookieStore cookies. Its default remover now throws the same explicit unsupported-host error as the runtime boundary. Added `directLoginExtensionRemovalFailsClosedWithoutCookieStoreAdapter`. No Gradle compile/test/CI run; 1144–1151 remain unverified.

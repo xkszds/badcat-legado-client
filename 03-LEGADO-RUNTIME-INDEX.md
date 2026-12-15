@@ -1,3 +1,8 @@
+## 1222 — Unify BaseSource bridge identity in login and nested AnalyzeUrl scopes
+
+- Fixed the two secondary Rhino script environments: legacy login-UI default evaluation and nested AnalyzeUrl URL-option/body scripts now bind `java`, `source`, and `sourceApi` to the same `RhinoSafeSourceJavaExtensions` instance, matching the main source-script scope and pinned upstream `BaseSource : JsExtensions` identity contract. The login/session adapter remains the private state provider behind that facade.
+- Added regressions for login-UI default evaluation and both nested AnalyzeUrl script stages. Source/test only; not compiled or run. This does not close the separate 1220 JVM descriptor gaps for the upstream `BaseSource?`, `Book?`/`BookChapter?`, or Phase-5 `BatchContentContext?` types.
+
 ## 1221 — Cover ZIP CRC failure propagation in the native archive reader
 
 - Added an Android instrumentation regression based on the official libarchive ZIP fixture: file1 must read as hello\nhello\nhello\n; file2 has an intentionally invalid CRC and must propagate ArchiveException while reading.

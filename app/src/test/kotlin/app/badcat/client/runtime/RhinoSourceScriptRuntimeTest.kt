@@ -1878,16 +1878,16 @@ text + re.test('aa}}')"""
             jsLib = "function connectShared() { return 'shared'; }",
             mainJs = "function connectMainOnly() { return 'main'; }",
         )
-        val ruleUrl = """https://connect-analyze-url.example/search, {"method":"POST","headers":{"X-Option":"option"},"body":"q=cat","js":"result + '?from=' + connectShared() + '&main=' + typeof connectMainOnly","bodyJs":"result + '!' + connectShared()"}"""
+        val ruleUrl = """https://connect-analyze-url.example/search, {"method":"POST","headers":{"X-Option":"option"},"body":"q=cat","js":"result + '?from=' + connectShared() + '&main=' + typeof connectMainOnly + '&identity=' + String(java === source && source === sourceApi)","bodyJs":"result + '!' + connectShared() + ':' + String(java === source && source === sourceApi)"}"""
 
         val escapedRuleUrl = ruleUrl.replace("\\", "\\\\").replace("'", "\\'")
         val result = runtime.evaluate(source, "java.connect('$escapedRuleUrl').body()")
 
         assertTrue("connect AnalyzeUrl pipeline failed: $result", result is EngineResult.Success)
-        assertEquals("raw-body!shared", (result as EngineResult.Success).value)
+        assertEquals("raw-body!shared:true", (result as EngineResult.Success).value)
         val request = requireNotNull(capturedRequest)
         assertEquals("POST", request.method)
-        assertEquals("https://connect-analyze-url.example/search?from=shared&main=undefined", request.url)
+        assertEquals("https://connect-analyze-url.example/search?from=shared&main=undefined&identity=true", request.url)
         assertEquals("q=cat", request.body)
         assertEquals("option", request.headers["X-Option"])
         assertEquals("shared:undefined", request.headers["X-Header"])
@@ -3085,6 +3085,24 @@ class BadcatSourceHttpGatewayFactoryAjaxTest {
     }
 
     
+    @Test
+    fun legacyLoginUiDefaultsUseUnifiedBaseSourceJavaBindings() = runBlocking {
+        val source = BookSource(
+            id = "https://login-scope-identity.example/",
+            name = "Login scope identity",
+            baseUrl = "https://login-scope-identity.example/",
+            loginUrl = "<js>function login() {}</js>",
+            loginUi = "<js>JSON.stringify([{name:'bridgeIdentity',default:String(java === source && source === sourceApi)}])</js>",
+        )
+        val runtime = RhinoSourceScriptRuntime(sourceLoginSessionStore = InMemorySourceLoginSessionStore)
+
+        val result = runtime.evaluate(source, "source.getLoginInfoMap().get('bridgeIdentity')")
+
+        assertTrue("Legacy login UI scope lost the unified BaseSource bridge: $result", result is EngineResult.Success)
+        assertEquals("true", (result as EngineResult.Success).value)
+        runtime.clearSourceState(source.id)
+    }
+
     @Test
     fun refreshJSLibInvalidatesOnlyScriptScopesAndPreservesSourceData() = runBlocking {
         val source = BookSource(

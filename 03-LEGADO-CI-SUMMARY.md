@@ -1,3 +1,7 @@
+## 最新登记（1222）
+
+修正 BaseSource 登录 UI 默认值求值与嵌套 AnalyzeUrl URL-option js/bodyJs 两条次级脚本作用域：`java`、`source`、`sourceApi` 统一绑定同一个 `RhinoSafeSourceJavaExtensions`，登录会话对象只保留为内部状态代理。新增登录 UI 默认值及两个 AnalyzeUrl 阶段的身份回归源码。未编译/运行；1220 记录的 BaseSource JVM 返回/参数类型与 BatchContentContext 结构差异仍独立存在。
+
 ## 最新登记（1221）
 
 新增 ZIP CRC 原生失败边界 instrumentation 回归：固定 libarchive 官方 ZIP fixture 的正常 entry 读取正确内容，错误 CRC entry 传播 ArchiveException。只补测试覆盖，不改生产代码；未编译/运行。AAR 实际 JNI ABI payload 与合并 APK ABI 仍未核实。
