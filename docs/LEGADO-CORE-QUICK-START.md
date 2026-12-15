@@ -22,7 +22,7 @@
 - 唯一开发分支：`main`。
 - main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取；不在长期清单里硬编码 SHA，避免清单提交后立刻过期。
 - 固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。不得静默升级。
-- 第三类最新登记：1205；登记范围 0601–1205。以 `03-LEGADO-RUNTIME-INDEX.md` 顶部记录为准。
+- 第三类最新登记：1206；登记范围 0601–1206。以 `03-LEGADO-RUNTIME-INDEX.md` 顶部记录为准。
 - Stage 1 Run #475（Actions ID `49231317445`，HEAD `6e76a035`）已完成，14 个步骤全部成功。此结果只证明 `6e76a035`，不覆盖 1144–1159 的新增代码。现有 workflow 还执行 Room KSP/schema export 与 Android Room instrumentation，超出用户定义的第一层范围；不得把它误当作“仅第一层”入口启动。
 - 1105–1113 的历史修复与审计仍以总清单及第三类索引为准；Run #456 是旧 HEAD 的历史失败报告，不代表当前 HEAD 测试结论。
 - 早期 Run #345 暴露的 `LegadoRuleExpressionDispatcher.kt` 重复 helper/分支边界编译问题已由 7aa3201、3fd67f2 修正；Stage 1 #475 在 `6e76a035` 基线完成全部步骤，包含当前 App 单测编译与执行。
@@ -41,6 +41,7 @@
 这六个是**开发阶段**，不是测试的“两层”。测试第一层包含自写功能/契约测试、固定版本 Rhino 依赖校验、受限 Rhino 宿主测试和第三类单元测试；第一层整体完成后，才进入第二层八大类完整验收。第二层仍受单独授权约束。
 
 ## 当前实施状态
+- **第三阶段 1206（ACache failed-write LRU bookkeeping）：** 对齐 pinned ACache.put(String/ByteArray) 的 `newFile(key) → file I/O → ACacheManager.put(file)` 顺序。写入前不再通过会触碰访问时间的 `get(key)` 登记 LRU，避免写入失败留下 stale usage record；读/删路径仍触碰访问时间。新增非空目录写入失败后继续 LRU 淘汰的回归源码。生产/测试已提交；未运行 Gradle/测试/CI/APK。
 - **第三阶段 1205（StrResponse synthetic response and ABI closure）：** 修正合成 Response 的 Request.Builder URL fallback，避免 `HttpUrl` 与 `String` 混合推断造成编译错误；补入 `StrResponse.setCallTime(int)` 的真实上游 public ABI 清单，并增加 transport-retained Response identity 回归源码。静态修正，未运行 Gradle/测试/CI。
 - **第三阶段 1204（Upstream StrResponse and raw OkHttp Response）：** 以固定上游 `StrResponse` 类替换本地 metadata wrapper；`connect/get/ajaxAll/ajaxTestAll` 等方法的 JVM 返回类型恢复为 `io.legado.app.help.http.StrResponse`。真实 OkHttp Response clone 保留 request/response、重复 headers、protocol、redirect/cache 元数据及可读 ResponseBody；request body 文本也保留。`errorBody()` 返回真实 ResponseBody；移除本地额外的 parse/select/charset/header/statusCode facade。新增 raw body、request body、duplicate headers 和 errorBody 回归源码；未运行。按用户上游 parity 要求开放 Response/ResponseBody 字节与流访问。
 - **第三阶段 1203（ACacheManager directory LRU parity）：** 将目录全量扫描/mtime 排序 prune 改为按 canonical directory 共享的 ACacheManager 状态：异步初始化扫描、AtomicLong/AtomicInteger 计数、lastUsageDates 访问表、get/remove 触碰时间、put 后按上游 removeNext 淘汰；保留上游同 key 覆盖不扣旧大小的计数语义。为避免上游在无可删除文件时无限循环，仅对淘汰无进展作退出保护。新增访问顺序、同 key 覆盖、初始化扫描及 stale-entry 回归源码；未运行 Gradle/测试/CI。
@@ -275,6 +276,10 @@
 
 ## 唯一下一步
 
-核实 libarchive v1.1.6 官方 release AAR 内真实 jni/<abi>/libarchive-jni.so 清单及 app 合并打包 ABI。目前已确认官方 release asset 大小/SHA-256、tag 源码 minSdk 21 / NDK 28.1.13356709 / 无 abiFilters，但这些元数据不能代替 AAR 实物检查；当前工具无法读取该非 UTF-8 AAR 二进制，不能把实际 jni payload 标为已核实。1193 已添加 RAR5/7z/加密归档与 input-close suppressed exception 的 Android instrumentation fixtures，仍待设备运行；1194 补齐同目录 ACache 跨实例锁。继续完成 ACache TTL/onlyDisk/全局磁盘 LRU/source-clear 和 SharedJsScope 双目录回归的静态复核；1196 内存 LRU 已按上游语义修正，新增回归仍待验证，最后完成 ABI/Runtime 差异审查。
+继续第三阶段归档与 Runtime 最终差异审查。已静态核对 pinned CacheManager/ACache：全局缓存 deadline、onlyDisk、50 MiB 内存 LRU 的 sizeOf、ACache TTL 严格过期边界、get/remove 访问触碰、put 后 LRU 计数与同 key 覆盖语义均与当前实现一致；本轮唯一确认的写入失败 LRU 污染已在 1206 修复并补回归源码。未发现需要重复实现的 cache/SharedJsScope 路径。
 
-1176–1196 已对齐归档路径/权限/目录/流释放/文件名/ZIP 遍历/hex 解码，修正 ACache/CacheManager 存储语义，补齐 BaseSource 上下文、evalJS ScriptBindings、androidId 与 getFile，修正冻结 helper ABI，并新增 RAR5/7z/加密归档 Android instrumentation fixtures；相关回归源码已提交，尚未编译/运行。第三阶段未完成。完成全部差异和最终静态复核后，才使用用户已授权的一次第一层验证。现有 workflow 额外执行 Room KSP/schema export 与 Android Room instrumentation，不得擅自修改 workflow、提前触发 CI、构建 APK 或进入第二层八大类验收。PoC-3 nested java.ajax 继续保持独立门槛。
+归档代码已与固定上游 ArchiveUtils/ArchivePathUtils/LibArchiveUtils 逐项核对：InputStream read/skip、ArchiveHandle 释放顺序、RAR5/7z fixture、加密 entry 的空结果、目录/文件路径处理、非截断写入、entry 名称 charset fallback 与内容编码检测均有对应实现或回归源码；仍需真实 Android ABI 运行证据与损坏归档边界复核。
+
+libarchive v1.1.6：官方 release AAR metadata 已核实（3,980,193 bytes；SHA-256 `06d97a37872a9574ceb2bf94a3ad8dc38fcc89a60f2424067b20eb5efaa62189`）；固定 tag 源码确认 NDK 28.1.13356709、minSdk 21、CMake JNI target `archive-jni`，Java 静态初始化加载 `archive-jni`。Badcat app minSdk 28 且未设置 `abiFilters`/JNI packaging override。**AAR 实际 `jni/<abi>/libarchive-jni.so` 清单及合并 APK 的 ABI 仍未验证**：当前可用 GitHub 文件接口拒绝非 UTF-8 二进制，不能用源码默认 ABI 推断冒充实物证据。
+
+所有新增源码和回归仍未执行 Gradle/测试/CI；不修改 workflow、不提前启动 CI、不构建 APK。完成 AAR/ABI 证据、归档剩余边界和最终 ABI/Runtime 静态审查后，再使用用户已授权的一次第一层验证；第二层八大类验收仍需单独授权。PoC-3 nested `java.ajax` 继续保持独立门槛。
