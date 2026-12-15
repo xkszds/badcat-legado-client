@@ -76,11 +76,12 @@ class ACacheDirectoryLruManagerTest {
     @Test
     fun staleZeroByteUsageEntryCannotSpinTheEvictionLoop() {
         val directory = createTempDirectory("badcat-acache-stale")
+        var now = 3_000L
         val manager = ACacheDirectoryLruManager(
             cacheDir = directory,
             sizeLimit = 10L,
             startInitialization = { it.run() },
-            nowMillis = { 3_000L },
+            nowMillis = { ++now },
         )
         manager.remove("missing")
 
