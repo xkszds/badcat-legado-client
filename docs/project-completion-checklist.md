@@ -1,3 +1,7 @@
+## 2026-12-16 — 按用户明确指示将当前快速入口切换到第三阶段
+
+用户明确要求当前工作继续第三阶段，并将快速入口的当前情况改为第三阶段。更新 docs/LEGADO-CORE-QUICK-START.md：标明第三阶段为当前执行焦点；将唯一下一步改为补齐真实上游 BaseSource / BookSource / Book / BookChapter 类型最小依赖闭包，再完成纯 JS JsSourceEngine 等价执行器；明确保留非空 mainJs fail-closed，且第五阶段 BatchContentContext 行为不提前实现。第二阶段 1224–1226 保留为历史登记，不再作为当前唯一下一步；不宣称第二阶段全部验收通过，也不改变六阶段定义。第一层验证调整为第三阶段全部补齐后按必读清单统一执行。仅文档导航更新；未改产品代码、未运行测试/Gradle、未启动 CI、未修改 workflow、未构建 APK。
+
 ## 2026-12-15 — Correct the quick-start next-step navigation
 
 Reconciled the stale final “唯一下一步” section with the authoritative six-phase order in `AGENTS.md` and the current Phase 2 status entries 1224–1226. The next implementation work remains the pinned-upstream AnalyzeRule / AnalyzeUrl difference audit and fixes; the older Phase 3 archive/runtime audit paragraph is historical context, not the current next step. Explicitly excluded already completed/reviewed 1047–1060 and 1224–1226 from repeat audits, and restated that first-layer validation waits until Phase 2 differences converge. Documentation-only correction; no product code, tests, Gradle, CI, workflow or APK action.
