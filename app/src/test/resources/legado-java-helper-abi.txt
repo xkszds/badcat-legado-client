@@ -1,13 +1,3 @@
-app.badcat.client.runtime.RhinoLegadoSymmetricCrypto#decrypt(byte[]):byte[]
-app.badcat.client.runtime.RhinoLegadoSymmetricCrypto#decrypt(java.lang.String):byte[]
-app.badcat.client.runtime.RhinoLegadoSymmetricCrypto#decryptStr(byte[]):java.lang.String
-app.badcat.client.runtime.RhinoLegadoSymmetricCrypto#decryptStr(java.lang.String):java.lang.String
-app.badcat.client.runtime.RhinoLegadoSymmetricCrypto#encrypt(byte[]):byte[]
-app.badcat.client.runtime.RhinoLegadoSymmetricCrypto#encrypt(java.lang.String):byte[]
-app.badcat.client.runtime.RhinoLegadoSymmetricCrypto#encryptBase64(byte[]):java.lang.String
-app.badcat.client.runtime.RhinoLegadoSymmetricCrypto#encryptBase64(java.lang.String):java.lang.String
-app.badcat.client.runtime.RhinoLegadoSymmetricCrypto#encryptHex(byte[]):java.lang.String
-app.badcat.client.runtime.RhinoLegadoSymmetricCrypto#encryptHex(java.lang.String):java.lang.String
 app.badcat.client.runtime.RhinoLegadoUrl#getHost():java.lang.String
 app.badcat.client.runtime.RhinoLegadoUrl#getPath():java.lang.String
 app.badcat.client.runtime.RhinoLegadoUrl#getProtocol():java.lang.String
