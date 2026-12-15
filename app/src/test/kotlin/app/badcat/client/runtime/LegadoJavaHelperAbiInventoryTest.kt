@@ -3,6 +3,7 @@ package app.badcat.client.runtime
 import app.badcat.engine.LegadoSourceElement
 import app.badcat.engine.LegadoSourceElementList
 import io.legado.app.help.http.StrResponse
+import io.legado.app.utils.JsURL
 import io.legado.app.help.crypto.AsymmetricCrypto
 import io.legado.app.help.crypto.Sign
 import io.legado.app.help.crypto.SymmetricCryptoAndroid
@@ -24,7 +25,7 @@ class LegadoJavaHelperAbiInventoryTest {
             RhinoSourceLoginExtensions::class.java,
             RhinoSourceCacheExtensions::class.java,
             StrResponse::class.java,
-            RhinoLegadoUrl::class.java,
+            JsURL::class.java,
             AsymmetricCrypto::class.java,
             Sign::class.java,
             SymmetricCryptoAndroid::class.java,
