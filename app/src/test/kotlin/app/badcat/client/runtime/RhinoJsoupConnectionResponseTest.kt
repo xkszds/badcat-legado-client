@@ -20,9 +20,9 @@ class RhinoJsoupConnectionResponseTest {
                     "Location" to listOf("/next"),
                     "Set-Cookie" to listOf("session=abc; Path=/", "theme=dark; Path=/"),
                     "X-Multi" to listOf("one", "two"),
+                    "Content-Type" to listOf("text/html; charset=UTF-8"),
                 ),
                 body = bytes.toString(Charsets.UTF_8),
-                contentType = "text/html; charset=UTF-8",
                 statusMessage = "Found",
                 bodyBytes = bytes,
                 requestMethod = "GET",
@@ -37,6 +37,7 @@ class RhinoJsoupConnectionResponseTest {
         assertEquals(listOf("one", "two"), response.headers("X-Multi"))
         assertEquals("abc", response.cookie("session"))
         assertTrue(response.hasCookie("theme"))
+        assertEquals("text/html; charset=UTF-8", response.contentType())
         assertEquals("UTF-8", response.charset())
         assertEquals("Redirect target", response.parse().title())
         assertEquals(bytes.toString(Charsets.UTF_8), response.readBody())
