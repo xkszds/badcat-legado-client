@@ -1,3 +1,7 @@
+## 1214 — Correct BaseSource Java bridge identity regression (2026-12-15)
+
+Pinned `JsExtensions.getSource()` is invoked on the same object bound as `java`/`source`/`sourceApi`; the local runtime likewise binds `javaBridge` to all three names and `RhinoSafeSourceJavaExtensions.getSource()` returns `this`. The regression incorrectly expected the internal `RhinoSourceLoginExtensions` session object. Corrected the assertion to expect the Java bridge itself. This fixes the test contract only; it does not change production behavior and has not been compiled or run.
+
 # 项目完成情况与剩余工作清单
 
 ## 1213 — Match AES Base64 helper input dispatch (2026-12-15)
