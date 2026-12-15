@@ -3386,6 +3386,44 @@ class BadcatSourceHttpGatewayFactoryAjaxTest {
         runtime.clearSourceState(source.id)
     }
 
+    @Test
+    fun digestAndHmacUsePinnedHutoolAlgorithmDispatch() = runBlocking {
+        val data = "Legado extended digest"
+        val key = "Legado HMAC key"
+        val digestBytes = java.security.MessageDigest.getInstance("SHA-224")
+            .digest(data.toByteArray(Charsets.UTF_8))
+        val mac = javax.crypto.Mac.getInstance("HmacSHA224").apply {
+            init(javax.crypto.spec.SecretKeySpec(key.toByteArray(Charsets.UTF_8), "HmacSHA224"))
+        }.doFinal(data.toByteArray(Charsets.UTF_8))
+        fun hex(bytes: ByteArray) = bytes.joinToString("") { "%02x".format(it.toInt() and 0xff) }
+        val expected = listOf(
+            hex(digestBytes),
+            java.util.Base64.getEncoder().encodeToString(digestBytes),
+            hex(mac),
+            java.util.Base64.getEncoder().encodeToString(mac),
+        ).joinToString("|")
+        val source = BookSource(
+            id = "https://digest-hmac.example/",
+            name = "Digest and HMAC",
+            baseUrl = "https://digest-hmac.example/",
+        )
+        val runtime = RhinoSourceScriptRuntime()
+        val result = runtime.evaluate(
+            source,
+            """
+                [
+                    java.digestHex('$data', 'SHA-224'),
+                    java.digestBase64Str('$data', 'SHA-224'),
+                    java.HMacHex('$data', 'HmacSHA224', '$key'),
+                    java.HMacBase64('$data', 'HmacSHA224', '$key')
+                ].join('|')
+            """.trimIndent(),
+        )
+        assertTrue("Hutool digest/HMAC algorithm dispatch failed: $result", result is EngineResult.Success)
+        assertEquals(expected, (result as EngineResult.Success).value)
+        runtime.clearSourceState(source.id)
+    }
+
 }
 
 class RhinoSourceLoginLifecycleTest {
