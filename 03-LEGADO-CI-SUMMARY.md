@@ -1,5 +1,10 @@
 # 第三类 Legado Runtime 验证简表
 
+## 最新登记（1213）
+
+修正 `aesBase64DecodeToString`：按 pinned `SymmetricCrypto.decryptStr(String)` 原样传入字符串，由 adapter 执行“全十六进制则 hex，否则 Base64”判定；新增 hex-only AES/ECB 回归，未编译/运行。
+
+
 ## 最新登记（1212）
 
 修正 1209 symmetric factory 的 JVM 返回 ABI：四个 overload 现在返回 pinned Hutool `SymmetricCrypto`，并改用上游 `SymmetricCryptoAndroid` adapter，匹配 transformation/key/IV、hex/Base64 解密及 no-wrap Base64 加密行为。ABI manifest 已更新；未编译/运行。
