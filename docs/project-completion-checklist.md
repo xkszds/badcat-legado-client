@@ -1,5 +1,10 @@
 # 项目完成情况与剩余工作清单
 
+## 1213 — Match AES Base64 helper input dispatch (2026-12-15)
+
+Corrected `aesBase64DecodeToString` to pass the original string to `SymmetricCrypto.decryptStr(String)`, preserving the pinned adapter's hex-if-all-hex, otherwise-Base64 dispatch. Added a hex-only AES/ECB/NoPadding runtime regression. Source-only; not compiled or run.
+
+
 ## 1212 — Restore upstream SymmetricCrypto return type and adapter (2026-12-15)
 
 Corrected the 1209 factory ABI mismatch: all createSymmetricCrypto overloads now declare the pinned Hutool `cn.hutool.crypto.symmetric.SymmetricCrypto` return type and instantiate the upstream-compatible `SymmetricCryptoAndroid` adapter. Restored its transformation/key/optional-IV initialization, hex-vs-Base64 decrypt dispatch and no-wrap Base64 encryption. Updated the frozen ABI manifest. Source-only; not compiled or run.
