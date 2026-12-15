@@ -1,5 +1,10 @@
 # 第三类 Legado Runtime 验证简表
 
+## 最新登记（1211）
+
+Digest/HMAC 已改为固定上游 Hutool `DigestUtil` / `HMac` 算法分派，移除本地算法白名单和输入/密钥限制；新增 SHA-224、HmacSHA224 的 hex/Base64 回归源码。未编译/运行。
+
+
 ## 最新登记（1210）
 
 恢复 pinned Legado AsymmetricCrypto / Sign wrapper 和 createAsymmetricCrypto / createSign factory，使用 Hutool Crypto 5.8.22 与 Bouncy Castle 1.86；加入 RSA encrypt/decrypt、SHA256withRSA sign/verify 回归源码和 ABI 清单。未编译/运行。
@@ -7,7 +12,7 @@
 
 ## 最新登记（1209）
 
-恢复 pinned JsEncodeUtils 缺失的 legacy AES/DES/3DES helper 与 symmetric crypto factory overload，JCA wrapper 支持所请求的 transformation、optional IV、hex/Base64 输入及 encrypt/decrypt；新增 AES/DESede/AES-ECB runtime 回归和 JVM ABI manifest。未编译/运行。createAsymmetricCrypto / createSign 仍待补齐。
+恢复 pinned JsEncodeUtils 缺失的 legacy AES/DES/3DES helper 与 symmetric crypto factory overload，JCA wrapper 支持所请求的 transformation、optional IV、hex/Base64 输入及 encrypt/decrypt；新增 AES/DESede/AES-ECB runtime 回归和 JVM ABI manifest。未编译/运行；1210 已补齐 createAsymmetricCrypto / createSign factory。
 
 ## 最新登记（1208）
 
