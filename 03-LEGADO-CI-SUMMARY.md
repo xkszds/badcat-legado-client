@@ -166,7 +166,7 @@ BaseSource Login CookieStore removal 缺少宿主时，RhinoSourceLoginExtension
 - libarchive v1.1.6 release metadata 与固定 tag CMake/Java loadLibrary 源码已核实；Badcat app minSdk 28 且未设 abiFilters。AAR 实际 `jni/<abi>/libarchive-jni.so` 清单及合并 APK ABI 仍未验证，不能由默认构建配置推断。
 - 第三阶段新增代码与回归源码尚无修复后 Gradle/CI 证据；Run #485/#486 属于较早基线历史失败，不代表当前 HEAD 结果。
 - `java.ajax` URL-option js/bodyJs 生产接线继续受 PoC-3 六项 gate 与单独授权约束。
-- 本轮生产与测试提交均使用 `[skip ci]`；查询确认两个提交均未触发 workflow。没有启动/取消 CI、修改 workflow、构建 APK 或使用服务器；原版 APK 与原版数据保持只读。
+- 本轮仅提交测试源码与文档，提交均使用 `[skip ci]`；查询确认测试提交与当前 HEAD 均未触发 workflow。没有启动/取消 CI、修改 workflow、构建 APK 或使用服务器；原版 APK 与原版数据保持只读。
 - 第一层授权仅在第三阶段全部补齐后使用；现有 workflow 的额外 Room 检查边界不变。第二层八大类验收仍需单独授权。
 
 ## 最新登记（1144）
