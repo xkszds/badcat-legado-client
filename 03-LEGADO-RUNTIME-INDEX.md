@@ -1,3 +1,9 @@
+## 1215 — Keep source-specific Java bridge out of shared jsLib scope
+
+- Pinned SharedJsScope is cached by jsLib hash; BaseSource injects `java/source/sourceApi` into the per-invocation child bindings after chaining to the shared scope.
+- Removed the local write of the active source's `javaBridge` into the cached shared scope. The child scope still exposes its own bridge. This prevents one source's helper object from being retained/observed by another source with the same jsLib.
+- Added `sharedJsLibDoesNotCaptureSourceSpecificJavaBridge`. Source-only; no Gradle/test/CI/APK run.
+
 ## 1214 — Correct BaseSource Java bridge identity regression
 
 - Pinned `JsExtensions.getSource()` returns the same object exposed as `java`/`source`/`sourceApi`; local runtime binds one `RhinoSafeSourceJavaExtensions` instance to those names and its `getSource()` returns `this`.
