@@ -219,6 +219,25 @@ class SourceRequestFactoryTest {
     }
 
     @Test
+    fun analyzeUrlBatchRequestKeepsSourceHeadersAndDoesNotBypassLoginHeaders() {
+        val request = assertIs<EngineResult.Success<SourceHttpRequest>>(
+            SourceRequestFactory.create(
+                source(header = """{"Authorization":"source-token","X-Source":"source"}"""),
+                "https://reader.example/chapter",
+                headers = emptyMap(),
+                headerMapOverride = false,
+            ),
+        ).value
+
+        assertEquals(
+            mapOf("Authorization" to "source-token", "X-Source" to "source"),
+            request.baseHeaders,
+        )
+        assertEquals(false, request.bypassLoginHeaders)
+        assertEquals(true, request.injectDefaultUserAgentBeforeHeaders)
+    }
+
+    @Test
     fun explicitHeaderMapOverrideReplacesSourceHeadersAndSuppressesDefaultUserAgent() {
         val request = assertIs<EngineResult.Success<SourceHttpRequest>>(
             SourceRequestFactory.create(
