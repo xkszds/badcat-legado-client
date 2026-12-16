@@ -13,6 +13,16 @@ class LegadoHtmlFormatterDependencyTest {
         )
         assertTrue(output.contains("https://example.test/cover.jpg"))
         assertTrue(output.contains("<img src="))
+        val optionOutput = HtmlFormatter.formatKeepImg(
+            """<img src="cover.jpg,{"headers":{"X-Test":"1"}}">""",
+            java.net.URL("https://example.test/books/chapter.html"),
+        )
+        assertTrue(optionOutput.contains("https://example.test/books/cover.jpg,{\"headers\":{\"X-Test\":\"1\"}}"))
+        val javascriptOutput = HtmlFormatter.formatKeepImg(
+            """<img src="javascript:alert(1)">""",
+            java.net.URL("https://example.test/books/chapter.html"),
+        )
+        assertTrue(javascriptOutput.contains("<img src=\"\">"))
         assertEquals("正文", HtmlFormatter.format("<p>正文</p>").trim())
     }
 }
