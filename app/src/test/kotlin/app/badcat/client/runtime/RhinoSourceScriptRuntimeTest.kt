@@ -52,6 +52,26 @@ class RhinoSourceScriptRuntimeTest {
     }
 
     @Test
+    fun clearSourceStateInvalidatesPinnedBaseSourceSharedGlobalNamespace() = runBlocking {
+        val source = BookSource(
+            id = "https://shared-global-cleanup.example/",
+            name = "Shared global cleanup",
+            baseUrl = "https://shared-global-cleanup.example/",
+            jsLib = "var sharedLibraryReady = true;",
+        )
+        val runtime = RhinoSourceScriptRuntime()
+        val write = runtime.evaluate(source, "globalThis.__sourceState = 41")
+        assertTrue("Expected shared global write, got $write", write is EngineResult.Success)
+        val read = runtime.evaluate(source, "globalThis.__sourceState")
+        assertEquals("41", (read as EngineResult.Success).value)
+
+        runtime.clearSourceState(source.id)
+        val afterClear = runtime.evaluate(source, "typeof globalThis.__sourceState")
+        assertEquals("undefined", (afterClear as EngineResult.Success).value)
+        runtime.clearSourceState(source.id)
+    }
+
+    @Test
     fun analyzeUrlPageAndResultBindingsPreserveNullAndNumericTypes() = runBlocking {
         val source = BookSource(
             id = "https://analyze-url-null-bindings.example/",
