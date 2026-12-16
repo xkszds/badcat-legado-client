@@ -67,7 +67,9 @@ class RhinoLegadoJsReplacementEvaluator : LegadoJsReplacementEvaluator {
             } catch (error: RhinoInterruptError) {
                 currentCoroutineContext().ensureActive()
                 val cancellation = error.cause as? CancellationException
-                if (cancellation != null) throw cancellation
+                if (cancellation != null) {
+                    throw LegadoRegexTimeoutException(context.ruleId, timeoutMillis)
+                }
                 throw UnsupportedOperationException(
                     "Legado @js replacement rule '" + ruleName + "' failed: " +
                         (error.message ?: error.javaClass.simpleName),
