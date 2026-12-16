@@ -1,6 +1,6 @@
 package io.legado.app.modelruntime.host
 
-/** Narrow app-owned service used by the pinned BaseBook model for large rule variables. */
+/** Narrow app-owned service used by pinned BaseBook and BookChapter large rule variables. */
 interface RuleBigDataStore {
     fun putBookVariable(bookUrl: String, key: String, value: String?)
     fun getBookVariable(bookUrl: String, key: String?): String?
