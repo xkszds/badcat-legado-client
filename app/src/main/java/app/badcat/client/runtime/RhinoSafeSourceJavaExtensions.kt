@@ -153,6 +153,13 @@ class RhinoSafeSourceJavaExtensions(
     private val httpConnectBytesRequest: (String) -> SourceHttpResponse = { _ ->
         throw UnsupportedOperationException("Raw AnalyzeUrl byte-response host is not connected")
     },
+    private val httpConnectBytesStreamRequest: (String, (java.io.InputStream) -> Unit) -> SourceHttpResponse =
+        { url, consumeBody ->
+            val response = httpConnectBytesRequest(url)
+            val bytes = response.bodyBytes ?: response.body.toByteArray(Charsets.UTF_8)
+            ByteArrayInputStream(bytes).use(consumeBody)
+            response.copy(body = "", bodyBytes = null, rawResponse = null)
+        },
 ) {
     private val archiveSupport by lazy { SourceScriptArchiveSupport(localFileStore) }
     private val fontExtensions by lazy {
@@ -564,12 +571,20 @@ class RhinoSafeSourceJavaExtensions(
 
     /** Download to the shared externalCache-relative file path used by pinned Legado. */
     fun downloadFile(url: String): String {
-        val response = httpConnectBytesRequest(url)
-        val bytes = response.bodyBytes ?: response.body.toByteArray(Charsets.UTF_8)
-        val suffix = response.analyzeUrlType ?: legadoUrlSuffix(url)
-        val path = "/${md5Encode16(url)}.$suffix"
-        localFileStore.writeFile(path, bytes)
-        return path
+        val key = md5Encode16(url)
+        val temporaryPath = "/$key.download"
+        try {
+            val response = httpConnectBytesStreamRequest(url) { input ->
+                localFileStore.writeFile(temporaryPath) { output -> input.copyTo(output) }
+            }
+            val suffix = response.analyzeUrlType ?: legadoUrlSuffix(url)
+            val path = "/$key.$suffix"
+            if (path != temporaryPath) localFileStore.moveFile(temporaryPath, path)
+            return path
+        } catch (error: Exception) {
+            localFileStore.deleteFile(temporaryPath)
+            throw error
+        }
     }
 
     @Deprecated("Deprecated", ReplaceWith("downloadFile(url)"))

@@ -154,6 +154,34 @@ class RhinoSourceContextCompatibilityTest {
     }
 
     @Test
+    fun downloadFileStreamsRawAnalyzeUrlBodyAndUsesResolvedTypeSuffix() {
+        val payload = "streamed-file-payload".toByteArray()
+        val store = InMemorySourceScriptLocalFileStore()
+        var requestedUrl: String? = null
+        val java = RhinoSafeSourceJavaExtensions(
+            sourceId = "stream-download",
+            store = InMemorySourceScriptKeyValueStore,
+            localFileStore = store,
+            httpConnectBytesStreamRequest = { url, consumeBody ->
+                requestedUrl = url
+                java.io.ByteArrayInputStream(payload).use(consumeBody)
+                app.badcat.engine.SourceHttpResponse(
+                    statusCode = 200,
+                    finalUrl = url,
+                    body = "",
+                    analyzeUrlType = "png",
+                )
+            },
+        )
+
+        val path = java.downloadFile("https://reader.example/file?type=image")
+
+        assertEquals("https://reader.example/file?type=image", requestedUrl)
+        assertEquals(true, path.endsWith(".png"))
+        assertEquals(payload.toList(), store.readFile(path)?.toList())
+    }
+
+    @Test
     fun javaAndroidIdReturnsTheHostDeviceIdentifier() {
         val java = RhinoSafeSourceJavaExtensions(
             sourceId = "android-id",

@@ -78,6 +78,11 @@ interface SourceScriptLocalFileStore {
     fun openInputStream(path: String): InputStream?
     fun writeFile(path: String, bytes: ByteArray)
     fun writeFile(path: String, writer: (OutputStream) -> Unit)
+    fun moveFile(fromPath: String, toPath: String) {
+        val input = openInputStream(fromPath) ?: throw java.io.FileNotFoundException(fromPath)
+        input.use { source -> writeFile(toPath) { output -> source.copyTo(output) } }
+        deleteFile(fromPath)
+    }
     fun createArchiveDirectory(basePath: String, childPath: String)
     fun writeArchiveEntry(basePath: String, childPath: String, writer: (OutputStream) -> Unit)
     fun createDirectory(path: String)
