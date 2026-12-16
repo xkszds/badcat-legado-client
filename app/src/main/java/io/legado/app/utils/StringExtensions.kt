@@ -21,3 +21,27 @@ fun String?.isAbsUrl(): Boolean = this?.let {
 } ?: false
 
 fun String?.isDataUrl(): Boolean = this?.let { AppPattern.dataUriRegex.matches(it) } ?: false
+
+fun String?.isJson(): Boolean = this?.run {
+    val str = trim()
+    when {
+        str.startsWith("{") && str.endsWith("}") -> true
+        str.startsWith("[") && str.endsWith("]") -> true
+        else -> false
+    }
+} ?: false
+
+fun String?.isJsonObject(): Boolean = this?.run {
+    val str = trim()
+    str.startsWith("{") && str.endsWith("}")
+} ?: false
+
+fun String?.isJsonArray(): Boolean = this?.run {
+    val str = trim()
+    str.startsWith("[") && str.endsWith("]")
+} ?: false
+
+fun String?.isXml(): Boolean = this?.run {
+    val str = trim()
+    str.startsWith("<") && str.endsWith(">")
+} ?: false
