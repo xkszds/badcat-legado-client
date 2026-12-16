@@ -1,3 +1,10 @@
+## 1333 — Restore CookieManager request/response and session-cookie helpers
+
+- Replaced the fixed-package marker-only `CookieManager` with the pinned OkHttp/Jsoup response adapters, request Cookie-header merge, persistent/session lookup, per-key removal, merge helpers and WebView cookie import.
+- Extended the existing `CookieStoreBackend` contract for persistent/session reads, response-cookie persistence and per-key removal. `SharedPreferencesSourceCookieJar` remains the single cookie owner and preserves the pinned domain-global name/value namespace, persistent/session distinction and 4096-character trimming; no Room entity or parallel store was added.
+- Added Android instrumentation regression source for Set-Cookie parsing, session vs persistent separation, explicit Cookie precedence, and per-key removal; updated the CookieStore fake backend contract. Not compiled or executed.
+- Compatibility trade-off: cookies are intentionally shared across sources on the same registrable domain, matching pinned upstream; this is weaker isolation than source-partitioned cookies. Persistent storage remains SharedPreferences rather than upstream Room, and BackstageWebView page-completion cookie writeback is still not connected.
+
 ## 1333 — Add the small Context/File/Flow/UI utility dependencies used by JsExtensions
 
 - Added fixed-package FileExtensions (`createFileReplace`, canonical descendant check), ContextExtensions (`externalCache`, generic Activity launch), HandlerUtils (`isMainThread`/main-thread dispatch), ToastUtils, FlowExtensions.mapAsync, ThrowableExtensions.stackTraceStr, StringExtensions.toStringArray, and ActivityExtensions.showDialogFragment.
