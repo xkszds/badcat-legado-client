@@ -1,3 +1,7 @@
+## 1272 — Preserve AnalyzeUrl initialization errors in connect status mapping
+
+固定上游 connect() 在 AnalyzeUrl 构造完成后才捕获请求执行异常；URL 脚本/模板/解析/参数初始化失败应传播，不得转换成 200/OK StrResponse。现增加初始化异常标记和类型判定，保留参数编码异常原类型；Rhino connect 仅对请求/响应阶段失败合成 StrResponse。新增 Gateway 与 Rhino runtime 回归源码，未编译/运行。
+
 ## 1271 — Apply Jsoup helper timeout to connect and read phases
 
 java.get/head/post 的固定上游 Jsoup .timeout(timeout ?: 30000) 同时约束 connect/read；此前本地只设置 readTimeout，connect 仍为 15 秒。新增 SourceHttpRequest.connectTimeoutMillis 并只在 Jsoup 请求路径应用；更新 request factory 与 OkHttp client 配置回归源码。未编译/运行。

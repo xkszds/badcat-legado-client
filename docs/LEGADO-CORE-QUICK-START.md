@@ -43,12 +43,13 @@
 这六个是**开发阶段**，不是测试的“两层”。测试第一层包含自写功能/契约测试、固定版本 Rhino 依赖校验、受限 Rhino 宿主测试和第三类单元测试；第一层整体完成后，才进入第二层八大类完整验收。第二层仍受单独授权约束。
 
 ## 当前实施状态
+- **第三阶段 1272（connect 初始化错误边界）：** URL @js/模板/URL-option js/URL 参数初始化失败现在向脚本传播；仅请求执行、响应和 bodyJs 阶段错误转成上游合成 StrResponse。新增 Gateway/Rhino 回归源码，未编译/运行。
 - **第三阶段 1271（Jsoup 请求连接超时）：** java.get/head/post 现在将上游 30 秒 timeout 同时应用于 connect/read；普通 AnalyzeUrl 超时策略不变。已增加 contract 与 OkHttp client 配置回归源码，未编译/运行。
 - **第三阶段 1270（在线替换规则导入）：** 支持 legado/yuedu 当前及旧式 replaceRule URI（含 Android VIEW/BROWSABLE 外部深链）；用户确认后下载 JSON，15s timeout、5MiB 上限，经 LegadoReplaceRuleCodec 校验并按 ID 合并。RSS/highlight/theme 等其他导入类别仍未实现；URI policy 单测源码未运行。
 - **第三阶段 1266（书源在线导入 URI）：** 对齐 pinned legado/yuedu bookSource 导入格式与旧式 /importonline 路径；经确认后复用书源导入流程，其他导入类别仍拒绝。
 - **第三阶段 1267（在线导入 URI 加号解码）：** query percent-decode 保留字面 +，对齐 Android Uri.getQueryParameter。
 - **第三阶段 1268（batch 静态 URL-option）：** ajaxAll/ajaxTestAll 解析静态 method/headers/body/timeout/redirect/retry/type；动态 js/bodyJs/webJs/WebView 仍 fail-closed。
-- **第三阶段 1269（StrResponse.callTime）：** OkHttpSourceRequestClient 现记录含网络等待、响应体读取与 retry 的毫秒耗时；新增延迟 HTTP server 回归源码，未编译/运行。error/status 语义仍待对照。
+- **第三阶段 1269（StrResponse.callTime）：** OkHttpSourceRequestClient 现记录含网络等待、响应体读取与 retry 的毫秒耗时；新增延迟 HTTP server 回归源码，未编译/运行。error/status 初始化与请求阶段边界已由 1272 静态对照并补回归源码，未编译/运行。
 - **第三阶段 1265（batch header 层）：** ajaxAll normal/bypass request 不再 headerMapOverride=true，保留书源 headers 与 saved login headers；显式 connect headerMapF override 不变。新增 SourceRequestFactory 契约回归源码，未编译/运行。
 - **第三阶段 1264（批量限流顺序）：** normal ajaxAll/ajaxTestAll 在 URL resolve 与 SourceRequestFactory.create 成功后、transport 前进入 source limiter；skipRateLimit 走同样请求构造但跳过 admission。回归源码已同步，未编译/运行。
 - **第三阶段 1263（ajaxAll skipRateLimit）：** 两个 batch helper 的 skipRateLimit=true overload 现走独立 bypass callback，仍经 source transport/bridge、仅跳过 limiter；ajaxTestAll 保留 timeout。新增 21 URL bypass 回归源码，未编译/运行；完整 AnalyzeUrl 语义仍未闭合。

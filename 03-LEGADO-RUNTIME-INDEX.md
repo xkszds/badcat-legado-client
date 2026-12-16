@@ -1,3 +1,7 @@
+## 1272 — Preserve AnalyzeUrl initialization errors in connect status mapping
+
+固定上游 JsExtensions.connect() 先构造 AnalyzeUrl，再仅将 getStrResponse() 请求执行阶段包入 runCatching；URL @js、{{...}}、URL-option js、URL/参数初始化失败必须向调用脚本传播，不能伪装成合成 HTTP 200/OK。此前 RhinoSourceScriptRuntime 将 SourceHttpGateway 的所有非取消失败都转换成 200/OK StrResponse，混淆了初始化失败与请求/正文阶段失败。现对 URL 初始化阶段的 Gateway failures 加 AnalyzeUrlInitializationException 标记，保留原错误码/消息和底层 cause；参数编码异常继续保留原类型。connect host 只对初始化标记及参数编码失败重新抛出，网络、请求构造、响应读取和 bodyJs 执行失败仍按上游返回合成 StrResponse。新增 Gateway 与 Rhino runtime 回归源码。未编译/运行；不启动 CI/APK。
+
 ## 1271 — Apply Jsoup helper timeout to connect and read phases
 
 固定上游 JsExtensions.get/head/post 使用 Jsoup Connection.timeout(timeout ?: 30000)，该 timeout 同时约束连接建立与响应读取。Badcat 之前只把 30 秒写入 OkHttp readTimeout，connectTimeout 仍为默认 15 秒，慢连接可能比上游更早失败。现为 SourceHttpRequest 增加独立可选 connectTimeoutMillis（追加字段以保持既有构造器位置兼容），Jsoup 专用请求同时设置 connect/read timeout；普通 AnalyzeUrl 请求不变。新增 request factory 与 OkHttp client 配置断言。未编译/运行；不启动 CI/APK。

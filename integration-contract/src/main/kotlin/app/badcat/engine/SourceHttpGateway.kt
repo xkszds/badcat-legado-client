@@ -67,7 +67,7 @@ class SourceHttpGateway(
 
         var expandedRuleUrl = ruleUrl
         if (LegadoUrlScriptRule.containsRule(expandedRuleUrl)) {
-            val scriptEvaluator = evaluator ?: return EngineResult.Failure(
+            val scriptEvaluator = evaluator ?: return analyzeUrlInitializationFailure(
                 EngineErrorCode.UNSUPPORTED_RULE,
                 "This URL uses Legado @js syntax but no bounded script evaluator is configured",
             )
@@ -78,11 +78,11 @@ class SourceHttpGateway(
                 evaluator = scriptEvaluator,
             )) {
                 is EngineResult.Success -> result.value
-                is EngineResult.Failure -> return result
+                is EngineResult.Failure -> return result.asAnalyzeUrlInitializationFailure()
             }
         }
         if (expandedRuleUrl.contains("{{") && expandedRuleUrl.contains("}}")) {
-            val templateEvaluator = evaluator ?: return EngineResult.Failure(
+            val templateEvaluator = evaluator ?: return analyzeUrlInitializationFailure(
                 EngineErrorCode.UNSUPPORTED_RULE,
                 "This URL uses embedded Legado rules but no bounded script evaluator is configured",
             )
@@ -99,7 +99,7 @@ class SourceHttpGateway(
                 analyzeUrlMode = true,
             )) {
                 is EngineResult.Success -> result.value
-                is EngineResult.Failure -> return result
+                is EngineResult.Failure -> return result.asAnalyzeUrlInitializationFailure()
             }
         }
         var resolved = when (val result = LegadoUrlResolver.resolve(
@@ -110,10 +110,10 @@ class SourceHttpGateway(
             loginHeaderCheckUrl = ruleUrl,
         )) {
             is EngineResult.Success -> result.value
-            is EngineResult.Failure -> return result
+            is EngineResult.Failure -> return result.asAnalyzeUrlInitializationFailure()
         }
         resolved.js?.let { script ->
-            val scriptEvaluator = evaluator ?: return EngineResult.Failure(
+            val scriptEvaluator = evaluator ?: return analyzeUrlInitializationFailure(
                 EngineErrorCode.UNSUPPORTED_RULE,
                 "URL option js requires a bounded source script evaluator",
             )
@@ -124,7 +124,7 @@ class SourceHttpGateway(
                 result = resolved.urlForScript ?: resolved.url,
                 baseUrl = resolved.baseUrl ?: resolved.loginHeaderBaseUrl ?: source.baseUrl,
             )) {
-                is EngineResult.Failure -> return evaluated
+                is EngineResult.Failure -> return evaluated.asAnalyzeUrlInitializationFailure()
                 is EngineResult.Success -> {
                     // Upstream AnalyzeUrl assigns the URL only when evalJS is non-null.
                     val value = evaluated.value
@@ -270,6 +270,20 @@ class SourceHttpGateway(
      * HTTP 200/OK, the exception message as body, and a negative callTime code.
      * URL parsing/URL-js failures occur before executeStrRequest and are not mapped.
      */
+
+    private fun analyzeUrlInitializationFailure(
+        code: EngineErrorCode,
+        message: String,
+    ): EngineResult.Failure =
+        EngineResult.Failure(code, message, AnalyzeUrlInitializationException(message))
+
+    private fun EngineResult.Failure.asAnalyzeUrlInitializationFailure(): EngineResult.Failure {
+        if (code == EngineErrorCode.CANCELLED || cause is CancellationException ||
+            cause is AnalyzeUrlParameterEncodingException
+        ) return this
+        return copy(cause = AnalyzeUrlInitializationException(message, cause))
+    }
+
     private fun testErrorResponse(url: String, error: Throwable): SourceHttpResponse {
         val errorCode = when (error) {
             is SocketTimeoutException -> -2

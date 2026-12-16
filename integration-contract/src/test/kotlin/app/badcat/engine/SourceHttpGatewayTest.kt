@@ -776,7 +776,9 @@ class SourceHttpGatewayTest {
             source(),
             """/search, {"js":"url"}""",
         )
-        assertEquals(EngineErrorCode.UNSUPPORTED_RULE, assertIs<EngineResult.Failure>(result).code)
+        val failure = assertIs<EngineResult.Failure>(result)
+        assertEquals(EngineErrorCode.UNSUPPORTED_RULE, failure.code)
+        assertTrue(failure.cause is AnalyzeUrlInitializationException)
         assertTrue(client.captured == null)
     }
 

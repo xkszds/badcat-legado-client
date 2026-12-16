@@ -2090,6 +2090,31 @@ text + re.test('aa}}')"""
     }
 
     @Test
+    fun connectPropagatesAnalyzeUrlInitializationFailureInsteadOfSyntheticStrResponse() = runBlocking {
+        val runtime = RhinoSourceScriptRuntime(
+            sourceConnectAnalyzeUrl = { _, _, _, _ ->
+                EngineResult.Failure(
+                    EngineErrorCode.UNSUPPORTED_RULE,
+                    "URL script initialization failed",
+                    app.badcat.engine.AnalyzeUrlInitializationException("URL script initialization failed"),
+                )
+            },
+        )
+        val source = BookSource(
+            id = "https://connect-init-failure.example/",
+            name = "Connect initialization failure",
+            baseUrl = "https://connect-init-failure.example/",
+        )
+
+        val result = runtime.evaluate(source, "java.connect('/resource').code()")
+
+        assertTrue("AnalyzeUrl construction failures must propagate: $result", result is EngineResult.Failure)
+        assertEquals(EngineErrorCode.PARSE, (result as EngineResult.Failure).code)
+        assertTrue(result.message.contains("URL script initialization failed"))
+        runtime.clearSourceState(source.id)
+    }
+
+    @Test
     fun connectReturnsSyntheticStrResponseForTransportFailure() = runBlocking {
         val runtime = RhinoSourceScriptRuntime(
             sourceConnectRequestWithHeaders = { _, _, _, _ ->

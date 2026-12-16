@@ -16,6 +16,7 @@ import app.badcat.engine.SourceHttpResponse
 import app.badcat.engine.LegadoConcurrentRateLimiter
 import app.badcat.engine.SourceRequestFactory
 import app.badcat.engine.LegadoUrlResolver
+import app.badcat.engine.isAnalyzeUrlInitializationFailure
 import com.google.gson.JsonArray
 import com.google.gson.JsonElement
 import com.google.gson.JsonNull
@@ -681,7 +682,7 @@ class RhinoSourceScriptRuntime(
                                 throw cancelled
                             } catch (error: Exception) {
                                 findCancellationCause(error)?.let { throw it }
-                                if (rawBytes) throw error
+                                if (rawBytes || error.isAnalyzeUrlInitializationFailure()) throw error
                                 sourceConnectFailureResponse(source.baseUrl, url, error)
                             }
                         }

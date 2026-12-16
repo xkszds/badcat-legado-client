@@ -27,6 +27,32 @@ interface SourceRequestClient {
     }
 }
 
+/**
+ * Marks failures raised while AnalyzeUrl is being constructed (URL scripts, embedded URL
+ * expressions, URL resolution and parameter encoding). Upstream connect() constructs
+ * AnalyzeUrl before entering its request try/catch, so these failures must propagate rather
+ * than becoming a synthetic HTTP 200 StrResponse.
+ */
+class AnalyzeUrlInitializationException(
+    message: String,
+    cause: Throwable? = null,
+) : Exception(message, cause)
+
+/** True when an error (or one of its causes) belongs to AnalyzeUrl construction. */
+fun Throwable.isAnalyzeUrlInitializationFailure(): Boolean {
+    val seen = java.util.Collections.newSetFromMap(
+        java.util.IdentityHashMap<Throwable, Boolean>(),
+    )
+    var current: Throwable? = this
+    while (current != null && seen.add(current)) {
+        if (current is AnalyzeUrlInitializationException ||
+            current is AnalyzeUrlParameterEncodingException
+        ) return true
+        current = current.cause
+    }
+    return false
+}
+
 /** Per-source AnalyzeUrl admission policy, separate from the HTTP transport. */
 fun interface SourceRequestRateLimiter {
     suspend fun acquire(sourceKey: String, concurrentRate: String?)
