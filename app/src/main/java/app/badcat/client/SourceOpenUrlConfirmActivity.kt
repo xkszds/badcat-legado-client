@@ -12,7 +12,7 @@ import android.widget.Toast
 class SourceOpenUrlConfirmActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val rawUrl = intent.getStringExtra(EXTRA_URL).orEmpty()
+        val rawUrl = intent.getStringExtra(EXTRA_URL) ?: intent.dataString.orEmpty()
         val bookSourceUrl = SourceExternalUrlPolicy.bookSourceImportUrl(rawUrl)
         val replaceRuleUrl = SourceExternalUrlPolicy.replaceRuleImportUrl(rawUrl)
         val importUrl = bookSourceUrl ?: replaceRuleUrl
