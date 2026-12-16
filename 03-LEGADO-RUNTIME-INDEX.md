@@ -1,3 +1,15 @@
+## 1241 — Execute coverDecodeJs against the live response stream
+
+固定上游 ImageUtils.decode(src, inputStream, isCover=true, source) 将响应体 InputStream 直接绑定为脚本 result，脚本返回 byte[]；原始流由图片 fetcher 的 responseBody cleanup 负责关闭。本地 1238 虽以 InputStream 作为 Rhino binding，但此前 SourceReadingEngine 先将整个响应复制进 ByteArrayOutputStream，再构造 ByteArrayInputStream，造成额外完整响应缓冲。
+
+现增加 SourceScriptRuntime.decodeCoverImageStream 默认适配，并由 Android Rhino runtime 覆盖为直接消费活动响应 InputStream；SourceHttpGateway 在 transport 前通知已完成 URL-option 的请求 URL，SourceReadingEngine 在响应流仍打开时运行解密脚本并把解密 byte[] 交给图片消费者。保留旧 bytes API 兼容非流式调用方。回归测试改为直接覆盖 Rhino InputStream 解密入口。提交 93e714af、f425e053；未编译/运行，不能视为验证通过。
+
+## 1240 — Preserve AnalyzeUrl URL-option result for coverDecodeJs
+
+固定上游 OkHttpStreamFetcher 将 AnalyzeUrl.getGlideUrl() 得到的请求 URL（含 URL-option js 改写）传给 ImageUtils.decode(src, ...)，不是 HTTP redirect 后的 response.request.url。当前封面解密此前传入原始 imageUrl；相对 URL 或 URL-option 改写时，依赖 src 提取密钥/参数的 coverDecodeJs 会拿到错误地址。
+
+现由 SourceHttpGateway 在 URL-option 执行后保留 AnalyzeUrl 请求 URL，并由 SourceReadingEngine 将该 URL 作为解密脚本 src；不使用 redirect 后的 finalUrl。新增覆盖 URL-option 改写且 transport 返回另一 redirect URL 的回归源码。提交 f4df7887；未编译/运行。
+
 ## 1239 — Restore pinned Rhino cancellation and remove extra runtime caps
 
 固定上游 `RhinoScriptEngine` 不设墙钟脚本超时；`RhinoContext.observeInstructionCount` 检查协程取消，`maximumInterpreterStackDepth=1000` 与 `recursiveCount >= 10` 负责执行栈/递归保护。本地 `RhinoSourceScriptRuntime` 之前额外设置 15 秒默认/30 秒最大墙钟超时，并对脚本/jsLib/mainJs/嵌套脚本、绑定值/总量、返回数组/对象深度/属性数、持久变量 key/value 设置上游不存在的硬上限，可能拒绝合法书源。现移除 Runtime 自身墙钟超时，改由固定 Rhino instruction observer 与调用方协程取消终止执行；保留上游递归/解释器栈行为及独立 HTTP/规则超时。移除上述脚本、绑定内容、结果结构和变量长度上限，仍保留当前宿主可表示类型/绑定名称检查，直到真实 BaseSource/Book/BookChapter 类型闭包完成。新增超 128 KiB 脚本、超 64 KiB binding、超 1000 数组结果、超 16 KiB 变量值和长 key 回归源码。提交 `87760a89`、`5b4ed52b`、`529cf442`；未运行 Gradle/测试/CI/APK。
