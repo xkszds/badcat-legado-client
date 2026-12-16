@@ -1,3 +1,10 @@
+## 1345 — Restore the fixed-package SharedJsScope facade
+
+- Added the pinned public package entry point io.legado.app.model.SharedJsScope for getScope, getCryptoScope, and remove, delegating to the existing Rhino manager rather than creating a second cache owner.
+- The first manager lazily created by an active RhinoSourceScriptRuntime is registered once as the process-wide facade backend; later runtime instances reuse the same process-global manager owner and cache lifecycle.
+- Added a JVM regression source proving facade calls use the first installed manager, preserve shared scope identity, and invalidate/recreate the scope through the fixed-package remove entry point.
+- This restores the public facade only. Real BaseSource.getShareScope() wiring and real BookSource object identity remain open; no Gradle/JVM tests were run.
+
 ## 1344 — Preserve the synchronous BookChapter update contract at the Room host seam
 
 - Pinned upstream AppDatabase enables allowMainThreadQueries(), and BookChapter.update() performs a synchronous DAO update. The local persistence layer previously exposed only suspend chapter writes, which could not directly satisfy that host contract without runBlocking or deferred-write semantics.

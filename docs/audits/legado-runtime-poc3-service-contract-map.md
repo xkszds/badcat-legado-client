@@ -45,7 +45,7 @@ Source: `app/src/main/java/io/legado/app/model/SharedJsScope.kt`.
 
 - Local `RhinoSharedJsScopeManager` now stores the weak LRU jsLib scopes, CryptoJS compile cache, owner/thread Crypto scopes, secure random and creation locks in its companion object. Distinct `RhinoSourceScriptRuntime` manager instances therefore share one process-global scope cache; remove through any manager invalidates the same jsLib scope and shared-global namespace (record 1340).
 - The first manager instance supplies the app-private remote-jsLib file-cache store used by the process-global manager. Production runtime instances use the same app-private namespace; test seams can inject isolated stores only before a shared scope is created.
-- The public fixed-package `io.legado.app.model.SharedJsScope` facade and real `BaseSource.getShareScope()` object identity are still not migrated; this is cache-lifecycle parity, not full BaseSource ABI closure.
+- Record 1345 restores the public fixed-package `io.legado.app.model.SharedJsScope` facade and registers the first active runtime manager as its process-wide backend. The real `BaseSource.getShareScope()` extension and `BookSource` object identity are still not migrated; this is facade/cache-lifecycle parity, not full BaseSource ABI closure.
 
 - `getScope(jsLib, context)`: returns null for blank library; hashes the library text; loads a cached shared scope or serializes creation per library key; installs CryptoJS, evaluates inline or remote JS libraries, prevents later global extensions, and stores a weak reference.
 - Remote library map values are fetched over HTTP and cached by URL hash. A failed download raises a source-visible error; it is not silently ignored.

@@ -1,6 +1,7 @@
 package app.badcat.client.runtime
 
 import com.script.rhino.RhinoScriptEngine
+import io.legado.app.model.SharedJsScope
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertSame
@@ -145,4 +146,49 @@ class RhinoSharedJsScopeManagerTest {
 
         assertNotSame(first, otherThreadScope)
     }
+
+    @Test
+    fun fixedPackageFacadeUsesFirstInstalledManagerAndRemoveInvalidatesItsScope() {
+        RhinoSharedJsScopeRegistry.resetForTests()
+        try {
+            var firstFetchCount = 0
+            var secondFetchCount = 0
+            val firstManager = RhinoSharedJsScopeManager(
+                cryptoJsTextProvider = { null },
+                remoteJsLibCacheStore = InMemorySourceScriptFileCacheStore,
+                compatibilityScript = "",
+                remoteJsLibFetcher = {
+                    firstFetchCount++
+                    "var facadeHelper = 'first';"
+                },
+            )
+            val secondManager = RhinoSharedJsScopeManager(
+                cryptoJsTextProvider = { null },
+                remoteJsLibCacheStore = InMemorySourceScriptFileCacheStore,
+                compatibilityScript = "",
+                remoteJsLibFetcher = {
+                    secondFetchCount++
+                    "var facadeHelper = 'second';"
+                },
+            )
+            val jsLib = """{"helper":"https://example.test/facade-${System.nanoTime()}.js"}"""
+            RhinoSharedJsScopeRegistry.install(firstManager)
+            RhinoSharedJsScopeRegistry.install(secondManager)
+
+            val first = SharedJsScope.getScope(jsLib, null)
+            assertSame(firstManager.getScope(jsLib, null), first)
+            assertEquals(1, firstFetchCount)
+            assertEquals(0, secondFetchCount)
+            assertEquals("first", RhinoScriptEngine.eval("facadeHelper", first!!, null))
+
+            SharedJsScope.remove(jsLib)
+            val afterRemove = SharedJsScope.getScope(jsLib, null)
+            assertNotSame(first, afterRemove)
+            assertEquals(2, firstFetchCount)
+            assertEquals(0, secondFetchCount)
+        } finally {
+            RhinoSharedJsScopeRegistry.resetForTests()
+        }
+    }
+
 }

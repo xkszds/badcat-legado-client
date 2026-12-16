@@ -314,3 +314,45 @@ internal class RhinoSharedJsScopeManager(
         """
     }
 }
+
+
+/**
+ * Process-wide entry point for the fixed-package SharedJsScope facade.
+ * The first runtime manager owns the process-global cache backend, matching the
+ * pinned singleton's one-store lifecycle across source runtime instances.
+ */
+internal object RhinoSharedJsScopeRegistry {
+    private val installLock = Any()
+
+    @Volatile
+    private var installedManager: RhinoSharedJsScopeManager? = null
+
+    fun install(manager: RhinoSharedJsScopeManager) {
+        if (installedManager != null) return
+        synchronized(installLock) {
+            if (installedManager == null) installedManager = manager
+        }
+    }
+
+    fun getScope(jsLib: String?, coroutineContext: CoroutineContext?): ScriptBindings? {
+        if (jsLib.isNullOrBlank()) return null
+        return requireManager().getScope(jsLib, coroutineContext)
+    }
+
+    fun getCryptoScope(owner: Any, coroutineContext: CoroutineContext?): ScriptBindings? =
+        requireManager().getCryptoScope(owner, coroutineContext)
+
+    fun remove(jsLib: String?) {
+        if (jsLib.isNullOrBlank()) return
+        installedManager?.remove(jsLib)
+    }
+
+    internal fun resetForTests() {
+        synchronized(installLock) { installedManager = null }
+    }
+
+    private fun requireManager(): RhinoSharedJsScopeManager =
+        installedManager ?: throw IllegalStateException(
+            "SharedJsScope runtime has not been installed by an active source runtime",
+        )
+}

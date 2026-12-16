@@ -248,7 +248,7 @@ class RhinoSourceScriptRuntime(
             remoteJsLibCacheStore = remoteJsLibFileCacheStore,
             compatibilityScript = LEGADO_CRYPTO_COMPAT_JS,
             remoteJsLibFetcher = remoteJsLibFetcher,
-        )
+        ).also(RhinoSharedJsScopeRegistry::install)
     }
 
     private val sourceExtensions = ConcurrentHashMap<String, RhinoSourceLoginExtensions>()
