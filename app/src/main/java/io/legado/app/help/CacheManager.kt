@@ -81,7 +81,6 @@ object WebCacheManager {
     fun get(key: String, onlyDisk: Boolean): String? =
         CacheManager.get(key, onlyDisk)
 
-    @JvmOverloads
     @JavascriptInterface
     fun putFile(key: String, value: String, saveTime: Int = 0) {
         CacheManager.putFile(key, value, saveTime)
