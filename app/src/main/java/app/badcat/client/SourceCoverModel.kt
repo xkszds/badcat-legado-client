@@ -4,7 +4,6 @@ import app.badcat.engine.EngineResult
 import app.badcat.engine.ReadingEngine
 import com.bumptech.glide.Priority
 import com.bumptech.glide.load.DataSource
-import com.bumptech.glide.load.Key
 import com.bumptech.glide.load.data.DataFetcher
 import com.bumptech.glide.load.model.ModelLoader
 import com.bumptech.glide.load.model.ModelLoaderFactory
@@ -12,7 +11,6 @@ import com.bumptech.glide.load.model.MultiModelLoaderFactory
 import com.bumptech.glide.signature.ObjectKey
 import java.io.File
 import java.io.IOException
-import java.security.MessageDigest
 import java.util.concurrent.FutureTask
 
 /**
@@ -23,6 +21,7 @@ internal class SourceCoverModel(
     val sourceId: String,
     val url: String,
     val engine: ReadingEngine,
+    val cacheDir: File,
 ) {
     override fun equals(other: Any?): Boolean =
         other is SourceCoverModel && sourceId == other.sourceId && url == other.url
@@ -64,7 +63,7 @@ private class SourceCoverDataFetcher(
         }
         val fetch = FutureTask {
             val target = try {
-                File.createTempFile("badcat-cover-", ".img", model.engineCoverCacheDir())
+                File.createTempFile("badcat-cover-", ".img", model.cacheDir)
             } catch (error: Exception) {
                 if (!cancelled) callback.onLoadFailed(error)
                 return@FutureTask
@@ -139,4 +138,3 @@ private fun createBookCoverExecutor(): java.util.concurrent.ThreadPoolExecutor =
         java.util.concurrent.ThreadPoolExecutor.DiscardOldestPolicy(),
     )
 
-private fun ReadingEngine.modelEngineCacheDir(): File = throw UnsupportedOperationException()
