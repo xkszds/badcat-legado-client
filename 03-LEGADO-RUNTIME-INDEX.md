@@ -1,3 +1,9 @@
+## 1371 — Put session cookies in the shared upstream CacheManager memory LRU
+
+- The cookie jar previously kept session cookies in a separate process-global `ConcurrentHashMap`. Pinned upstream `CookieManager` stores `<domain>_session_cookie` through `CacheManager.putMemory`, sharing the same 50 MiB access-ordered LRU and eviction lifecycle as other memory cache values.
+- Replaced the separate map with the existing `LegadoCacheMemoryStore` owner used by `RhinoSourceCacheExtensions`. Session-cookie merge, lookup, per-key removal, whole-domain removal, and legacy migration now use the exact upstream cache key and shared memory owner. The pinned empty-map removal no-op is preserved.
+- Added an Android instrumentation regression asserting the session-cookie value is visible through the shared CacheManager memory store. Test source not executed; no CI, APK build or server access.
+
 ## 1370 — Confirm complete constructor-field coverage in the existing upstream projections
 
 - Compared the pinned upstream constructors against the current lossless projections: `BookSource` 33/33 properties, `Book` 34/34, and `BookChapter` 17/17. No constructor property names are missing or extra in `LegadoUpstreamBookSource`, `LegadoBook`, or `LegadoBookChapter`.

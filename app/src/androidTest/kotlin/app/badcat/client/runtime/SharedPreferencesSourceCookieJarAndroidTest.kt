@@ -10,6 +10,31 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class SharedPreferencesSourceCookieJarAndroidTest {
     @Test
+    fun sessionCookiesUseTheSharedLegadoCacheManagerMemoryOwner() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val jar = SharedPreferencesSourceCookieJar(context, "session-cache-owner-test", webViewCookieRemover = {})
+        val url = okhttp3.HttpUrl.Builder()
+            .scheme("https")
+            .host("reader.example")
+            .addPathSegment("book")
+            .build()
+        val domain = legadoCookieDomainKey(url)
+        val key = domain + "_session_cookie"
+        LegadoCacheMemoryStore.remove(key)
+        val cookie = okhttp3.Cookie.Builder()
+            .name("session")
+            .value("one")
+            .hostOnlyDomain("reader.example")
+            .build()
+
+        jar.saveLegadoResponse(url, listOf(cookie))
+
+        assertEquals("session=one", LegadoCacheMemoryStore.get(key))
+        assertEquals("session=one", jar.getSessionCookie(url.toString()))
+        LegadoCacheMemoryStore.remove(key)
+    }
+
+    @Test
     fun productionOwnerReturnsOneApplicationScopedCookieStoreBackend() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
 

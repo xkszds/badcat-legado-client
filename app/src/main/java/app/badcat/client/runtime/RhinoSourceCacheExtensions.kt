@@ -199,7 +199,7 @@ internal class LegadoMemoryLruCache(
     private fun sizeOf(value: Any): Long = 40L + 2L * value.toString().length
 }
 
-private object LegadoCacheMemoryStore {
+internal object LegadoCacheMemoryStore {
     private val cache = LegadoMemoryLruCache()
 
     fun get(key: String): Any? = cache.get(key)

@@ -43,11 +43,7 @@ class SharedPreferencesSourceCookieJar @Suppress("UNUSED_PARAMETER") constructor
         val domain = legadoCookieDomainKey(url)
         synchronized(lockFor(domain)) {
             val session = cookies.filter { !it.persistent }.toLegadoCookieMap()
-            if (session.isNotEmpty()) {
-                val merged = sessionCookies[domain] ?: linkedMapOf()
-                merged.putAll(session)
-                sessionCookies[domain] = merged
-            }
+            mergeSessionCookies(domain, session)
 
             val persistent = cookies.filter { it.persistent }.toLegadoCookieMap()
             if (persistent.isNotEmpty()) {
@@ -77,11 +73,7 @@ class SharedPreferencesSourceCookieJar @Suppress("UNUSED_PARAMETER") constructor
                     persistent.remove(removedKey)
                     if (persistent.isNotEmpty()) writePersistent(domain, persistent)
                 }
-                sessionCookies[domain]?.let { storedSession ->
-                    val session = LinkedHashMap(storedSession)
-                    session.remove(removedKey)
-                    if (session.isNotEmpty()) sessionCookies[domain] = session
-                }
+                removeSessionCookieKey(domain, removedKey)
                 header = legadoCookieMapToHeader(values)
             }
             header
@@ -103,7 +95,7 @@ class SharedPreferencesSourceCookieJar @Suppress("UNUSED_PARAMETER") constructor
         if (url.isBlank()) return ""
         val domain = cookieStoreKeyForUrl(url)
         return synchronized(lockFor(domain)) {
-            legadoCookieMapToHeader(sessionCookies[domain].orEmpty())
+            legadoCookieMapToHeader(readSessionCookies(domain))
         }
     }
 
@@ -118,11 +110,7 @@ class SharedPreferencesSourceCookieJar @Suppress("UNUSED_PARAMETER") constructor
         synchronized(lockFor(domain)) {
             // Preserve pinned CookieManager's mapToCookie(null) behavior: an empty
             // result does not overwrite the previous backing value.
-            sessionCookies[domain]?.let { stored ->
-                val updated = LinkedHashMap(stored)
-                updated.remove(key)
-                if (updated.isNotEmpty()) sessionCookies[domain] = updated
-            }
+            removeSessionCookieKey(domain, key)
             val persistent = readPersistent(domain)
             if (persistent.isNotEmpty()) {
                 persistent.remove(key)
@@ -148,7 +136,7 @@ class SharedPreferencesSourceCookieJar @Suppress("UNUSED_PARAMETER") constructor
         val domain = cookieStoreKeyForUrl(url)
         synchronized(lockFor(domain)) {
             preferences.edit().remove(storageKey(domain)).apply()
-            sessionCookies.remove(domain)
+            LegadoCacheMemoryStore.remove(sessionCacheKey(domain))
         }
         // Pinned CookieStore.removeCookie also clears the matching WebView cookie.
         webViewCookieRemover(url)
@@ -186,7 +174,7 @@ class SharedPreferencesSourceCookieJar @Suppress("UNUSED_PARAMETER") constructor
         val result = readPersistent(domain)
         // CookieManager.mergeCookiesToMap(requestCookie, storedCookie) applies
         // the latter map last; session cookies therefore override persistent ones.
-        sessionCookies[domain]?.let(result::putAll)
+        result.putAll(readSessionCookies(domain))
         return result
     }
 
@@ -212,6 +200,28 @@ class SharedPreferencesSourceCookieJar @Suppress("UNUSED_PARAMETER") constructor
     }
 
     private fun storageKey(domain: String): String = "$COOKIE_STORAGE_PREFIX${domain}_cookie"
+
+    private fun sessionCacheKey(domain: String): String = domain + "_session_cookie"
+
+    private fun readSessionCookies(domain: String): LinkedHashMap<String, String> =
+        LinkedHashMap(CookieStore.cookieToMap(LegadoCacheMemoryStore.get(sessionCacheKey(domain)) as? String ?: ""))
+
+    private fun mergeSessionCookies(domain: String, incoming: Map<String, String>) {
+        if (incoming.isEmpty()) return
+        val merged = readSessionCookies(domain)
+        merged.putAll(incoming)
+        LegadoCacheMemoryStore.put(sessionCacheKey(domain), legadoCookieMapToHeader(merged))
+    }
+
+    /** Preserve the pinned no-op when removing the final session-cookie key. */
+    private fun removeSessionCookieKey(domain: String, key: String) {
+        val session = readSessionCookies(domain)
+        if (session.isEmpty()) return
+        session.remove(key)
+        if (session.isNotEmpty()) {
+            LegadoCacheMemoryStore.put(sessionCacheKey(domain), legadoCookieMapToHeader(session))
+        }
+    }
 
     private fun lockFor(domain: String): Any = locks.computeIfAbsent(domain) { Any() }
 
@@ -259,9 +269,7 @@ class SharedPreferencesSourceCookieJar @Suppress("UNUSED_PARAMETER") constructor
         }
         sessionByDomain.forEach { (domain, migrated) ->
             synchronized(lockFor(domain)) {
-                val merged = sessionCookies[domain] ?: linkedMapOf()
-                merged.putAll(migrated)
-                sessionCookies[domain] = merged
+                mergeSessionCookies(domain, migrated)
             }
         }
         preferences.edit().putBoolean(MIGRATION_KEY, true).apply()
@@ -275,7 +283,7 @@ class SharedPreferencesSourceCookieJar @Suppress("UNUSED_PARAMETER") constructor
         private const val MAX_COOKIE_HEADER_CHARS = 4_096
         private val globalLock = Any()
         private val locks = ConcurrentHashMap<String, Any>()
-        private val sessionCookies = ConcurrentHashMap<String, LinkedHashMap<String, String>>()
+
     }
 }
 
