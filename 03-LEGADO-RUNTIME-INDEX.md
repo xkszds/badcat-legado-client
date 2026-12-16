@@ -1,3 +1,7 @@
+## 1281 — Add the pinned RuleDataInterface model dependency
+
+第三阶段真实模型依赖闭包中的 `RuleDataInterface` 是固定上游 Book / BookChapter 的直接接口依赖；其阈值和返回语义不可由简化 DTO 替代。现按 pinned `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9` 加入真实包名接口：小于 10,000 字符保留在 variableMap，达到阈值的值交由 big-variable owner，null 删除并按原有 map-key existence 返回。新增 JVM 回归覆盖 9,999/10,000 边界、大值替换、null 删除。尚未 Gradle 编译/运行；未启动 CI/APK。
+
 ## 1280 — Route BaseSource.put through the same source-key namespace as get
 
 Pinned BaseSource.put(key, value) stores under `v_${getKey()}_${key}`, returns the original value, and has no local 256-character key or 16 KiB value ceiling. The local Rhino bridge exposed `java.put` by delegating to the unrelated raw `putString` store, while `java.get` read the BaseSource-prefixed namespace; this made put/get asymmetric and imposed extra limits. Now `put` delegates to the active BaseSource-compatible source context, matching the existing get path and upstream key namespace. Added Rhino regression using a 257-character key and 16,385-character value. Test source added; no Gradle/App tests, CI or APK run.
