@@ -3056,6 +3056,38 @@ class BadcatSourceHttpGatewayFactoryAjaxTest {
         assertEquals("https://reader.example/lookup", requests.first().url)
     }
     @Test
+    fun javaAjaxAllFirstFailureCancelsOtherInFlightRequests() = runBlocking {
+        val source = BookSource(
+            id = "https://rhino-ajax-all-failure.example/",
+            name = "Rhino ajaxAll failure fixture",
+            baseUrl = "https://rhino-ajax-all-failure.example/",
+        )
+        val slowStarted = CompletableDeferred<Unit>()
+        val slowCancelled = CompletableDeferred<Unit>()
+        val runtime = RhinoSourceScriptRuntime(
+            timeoutMillis = 5_000,
+            sourceGet = { _, _, url, _ ->
+                if (url.endsWith("/fail")) {
+                    withTimeout(2_000) { slowStarted.await() }
+                    throw IllegalStateException("fixture request failure")
+                }
+                slowStarted.complete(Unit)
+                try {
+                    awaitCancellation()
+                } finally {
+                    slowCancelled.complete(Unit)
+                }
+            },
+        )
+
+        val result = runtime.evaluate(source, "java.ajaxAll(['/slow', '/fail']).length")
+
+        assertTrue("ajaxAll should return the first request failure: $result", result is EngineResult.Failure)
+        withTimeout(2_000) { slowCancelled.await() }
+        runtime.clearSourceState(source.id)
+    }
+
+    @Test
     fun javaAjaxAllLocalTimeoutCancelsEveryInFlightHttpRequest() = runBlocking {
         val source = BookSource(
             id = "https://rhino-ajax-all-timeout.example/",
