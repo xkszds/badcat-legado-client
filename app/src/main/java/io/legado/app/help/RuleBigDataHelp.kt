@@ -3,6 +3,8 @@ package io.legado.app.help
 import android.content.Context
 import java.io.File
 import java.security.MessageDigest
+import io.legado.app.modelruntime.host.RuleBigDataStore
+import io.legado.app.modelruntime.host.RuleBigDataStoreProvider
 
 /**
  * Android host adapter for the pinned Book/BaseBook/BookChapter large-variable paths.
@@ -10,7 +12,7 @@ import java.security.MessageDigest
  * The Book and Chapter file layout follows Legado's externalFiles/ruleData tree. Database
  * orphan cleanup and RSS-owner cleanup remain separate host integration work.
  */
-object RuleBigDataHelp {
+object RuleBigDataHelp : RuleBigDataStore {
     private val accessLock = Any()
     @Volatile private var bookData: File? = null
     @Volatile private var rssData: File? = null
@@ -28,9 +30,10 @@ object RuleBigDataHelp {
             bookData = book
             rssData = rss
         }
+        RuleBigDataStoreProvider.install(this)
     }
 
-    fun putBookVariable(bookUrl: String, key: String, value: String?) {
+    override fun putBookVariable(bookUrl: String, key: String, value: String?) {
         synchronized(accessLock) {
             val directory = bookDirectory(bookUrl)
             val file = File(directory, "${md5(key)}.txt")
@@ -49,7 +52,7 @@ object RuleBigDataHelp {
         File(bookDirectory(bookUrl), "${md5(key)}.txt").isFile
     }
 
-    fun getBookVariable(bookUrl: String, key: String?): String? = synchronized(accessLock) {
+    override fun getBookVariable(bookUrl: String, key: String?): String? = synchronized(accessLock) {
         File(bookDirectory(bookUrl), "${md5(key)}.txt").takeIf { it.isFile }?.readText()
     }
 

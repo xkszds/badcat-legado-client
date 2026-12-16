@@ -1,6 +1,6 @@
 package io.legado.app.data.entities
 
-import io.legado.app.help.RuleBigDataHelp
+import io.legado.app.modelruntime.host.RuleBigDataStoreProvider
 import io.legado.app.model.analyzeRule.RuleDataInterface
 import io.legado.app.utils.GSON
 import io.legado.app.utils.splitNotBlank
@@ -32,11 +32,11 @@ interface BaseBook : RuleDataInterface {
     }
 
     override fun putBigVariable(key: String, value: String?) {
-        RuleBigDataHelp.putBookVariable(bookUrl, key, value)
+        RuleBigDataStoreProvider.requireStore().putBookVariable(bookUrl, key, value)
     }
 
     override fun getBigVariable(key: String): String? {
-        return RuleBigDataHelp.getBookVariable(bookUrl, key)
+        return RuleBigDataStoreProvider.requireStore().getBookVariable(bookUrl, key)
     }
 
     fun getKindList(): List<String> {
