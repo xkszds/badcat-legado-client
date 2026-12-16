@@ -16,9 +16,11 @@ class LegadoCacheManagerFacadeTest {
         CacheManager.install(backend)
         try {
             CacheManager.put("k", "value", 12)
+            CacheManager.put("k-default", "default-value")
             CacheManager.putMemory("memory", 42)
             CacheManager.putFile("file", "payload", 3)
             assertEquals("value", CacheManager.get("k"))
+            assertEquals("default-value", CacheManager.get("k-default"))
             assertEquals(42, CacheManager.getFromMemory("memory"))
             assertEquals(42, CacheManager.getInt("memory"))
             assertEquals("payload", CacheManager.getFile("file"))
@@ -52,6 +54,10 @@ class LegadoCacheManagerFacadeTest {
             WebCacheManager.delete("value")
             assertNull(WebCacheManager.get("value"))
 
+            val cacheManagerPutDefault = CacheManager::class.java.getMethod(
+                "put", String::class.java, Any::class.java,
+            )
+            assertNotNull(cacheManagerPutDefault)
             val put = WebCacheManager::class.java.getMethod(
                 "put", String::class.java, String::class.java, Int::class.javaPrimitiveType!!,
             )
@@ -64,6 +70,12 @@ class LegadoCacheManagerFacadeTest {
             val putFile = WebCacheManager::class.java.getMethod(
                 "putFile", String::class.java, String::class.java, Int::class.javaPrimitiveType!!,
             )
+            val putFileWithoutSaveTime = runCatching {
+                WebCacheManager::class.java.getMethod(
+                    "putFile", String::class.java, String::class.java,
+                )
+            }.getOrNull()
+            assertNull(putFileWithoutSaveTime)
             assertNotNull(put.getAnnotation(JavascriptInterface::class.java))
             assertNotNull(putDefault.getAnnotation(JavascriptInterface::class.java))
             assertNotNull(getDisk.getAnnotation(JavascriptInterface::class.java))
