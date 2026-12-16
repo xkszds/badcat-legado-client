@@ -1,3 +1,9 @@
+## 1370 — Confirm complete constructor-field coverage in the existing upstream projections
+
+- Compared the pinned upstream constructors against the current lossless projections: `BookSource` 33/33 properties, `Book` 34/34, and `BookChapter` 17/17. No constructor property names are missing or extra in `LegadoUpstreamBookSource`, `LegadoBook`, or `LegadoBookChapter`.
+- This closes only static constructor-field coverage. It does not turn the projections into real upstream runtime types and does not close appDb/BookHelp/ContentProcessor/ReadBook/AnalyzeUrl services, lifecycle behavior, typed BatchContentContext, or Room ownership.
+- Static audit only; no tests, CI, APK build or server access.
+
 ## 1369 — Exclude the unused AudioPlay import from BookSource dependencies
 
 - Pinned `BookSource.kt` contains one `AudioPlay` import and no reference to `AudioPlay` anywhere else in the file. It is an unused upstream import, not a BookSource model/runtime dependency.
