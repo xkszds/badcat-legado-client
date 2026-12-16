@@ -522,7 +522,7 @@ A synchronous Java method cannot return `EngineResult` directly through the curr
 
 ### 21.5 Public helper ABI manifest
 
-Freeze the exposed Rhino surface as a deterministic manifest, not a hand-maintained prose list alone. The manifest must include each exposed object/class (`java`, `source`, `cache`, `cookie`, URL/HTTP response/raw wrappers), public method name, ordered JVM parameter types, return type, overload arity and whether it is an explicitly supported alias. Reflection test filters compiler-generated bridge/synthetic methods and inherited `Object` methods; every added/removed/changed signature requires an explicit manifest update and compatibility rationale. This prevents accidental Kotlin public-method additions from becoming callable Rhino ABI.
+Freeze the exposed Rhino surface as a deterministic manifest, not a hand-maintained prose list alone. The manifest must include each exposed object/class (`java`, `source`, `cache`, `cookie`, URL/HTTP response/raw wrappers, and the separate `LegadoRegexJsExtensions` Java object used by replacement `@js:` rules), public method name, ordered JVM parameter types, return type, overload arity and whether it is an explicitly supported alias. Reflection test filters compiler-generated bridge/synthetic methods and inherited `Object` methods; every added/removed/changed signature requires an explicit manifest update and compatibility rationale. This prevents accidental Kotlin public-method additions from becoming callable Rhino ABI.
 
 ### 21.6 Deterministic gate before production changes
 
