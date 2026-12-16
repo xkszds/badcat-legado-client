@@ -97,16 +97,27 @@ class BadcatReadingEngineFactory(
     private val sourceHttpSettings = SharedPreferencesSourceHttpSettings(context.applicationContext)
     private val requestRateLimiter: SourceRequestRateLimiter = LegadoConcurrentRateLimiter()
 
+    /**
+     * One app-owned CookieStore backend for the complete production engine lifetime.
+     *
+     * The pinned CookieStore facade is process-global. Constructing a new jar in each
+     * request callback repeatedly replaced that global backend, making its lifecycle
+     * depend on whichever callback happened to run last. Keep the backend stable and
+     * share the same instance with OkHttp and every source-cookie operation.
+     */
+    private val sourceCookieJar by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
+        SharedPreferencesSourceCookieJar(context.applicationContext)
+    }
+
     fun create(): ReadingEngine {
+        val cookieJar = sourceCookieJar
         io.legado.app.help.RuleBigDataHelp.install(context.applicationContext)
         val responseCharsetDetector: (ByteArray) -> String? = { bytes ->
             CharsetDetector().setText(bytes).detect()?.name
         }
         val sharedJsLibFetcher = createSharedJsLibFetcher(context.applicationContext)
         val transport = requestClient ?: OkHttpSourceRequestClient(
-            cookieJarProvider = {
-                SharedPreferencesSourceCookieJar(context.applicationContext)
-            },
+            cookieJarProvider = { cookieJar },
             defaultUserAgentProvider = sourceHttpSettings::userAgent,
             responseCharsetDetector = responseCharsetDetector,
         )
@@ -128,17 +139,17 @@ class BadcatReadingEngineFactory(
                     android.provider.Settings.Secure.ANDROID_ID,
                 ) ?: "null"
             },
-            sourceCookieReader = { sourceId, url ->
-                SharedPreferencesSourceCookieJar(context.applicationContext, sourceId).getCookie(url)
+            sourceCookieReader = { _, url ->
+                cookieJar.getCookie(url)
             },
-            sourceCookieRemover = { sourceId, url ->
-                SharedPreferencesSourceCookieJar(context.applicationContext, sourceId).removeForUrl(url)
+            sourceCookieRemover = { _, url ->
+                cookieJar.removeForUrl(url)
             },
-            sourceCookieWriter = { sourceId, url, cookie ->
-                SharedPreferencesSourceCookieJar(context.applicationContext, sourceId).setCookie(url, cookie)
+            sourceCookieWriter = { _, url, cookie ->
+                cookieJar.setCookie(url, cookie)
             },
-            sourceCookieReplacer = { sourceId, url, cookie ->
-                SharedPreferencesSourceCookieJar(context.applicationContext, sourceId).replaceCookie(url, cookie)
+            sourceCookieReplacer = { _, url, cookie ->
+                cookieJar.replaceCookie(url, cookie)
             },
             sourceAjax = javaAjaxAdapter::execute,
             sourceGet = { source, baseUrl, url, headers ->
