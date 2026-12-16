@@ -1,3 +1,7 @@
+## 1245 — Propagate caller cancellation through replacement Rhino
+
+固定上游 `ReplacePreview.apply` 在 suspend coroutine 中执行 Regex 与 `RhinoScriptEngine.eval(script, bindings, coroutineContext)`；导航/任务取消会通过当前 Job 进入 Rhino instruction observer。此前本地 `LegadoJsReplacementSession.evaluate` 是同步 API，`RhinoLegadoJsReplacementEvaluator` 自建 `runBlocking`，无法接收读取流程的 parent Job。现将 session evaluation 改为 suspend，`LegadoLiteralReplacement.replaceSuspend` 贯穿调用链，`CatalogLegadoBookTextReplacement` 使用该 suspend 路径；Rhino 在 `Dispatchers.Default` 使用真实调用 coroutineContext，正确区分父任务取消与规则自身 deadline，并将 Rhino 包装的超时中断映射回规则 timeout。同步 `BookTextReplacement.replace` 保留 runBlocking 兼容入口。新增 parent cancellation 回归源码；未编译/运行。
+
 ## 1244 — Remove non-upstream replacement script and binding caps
 
 固定上游替换预览 `ReplacePreview.apply` 以 `ReplaceRule.getValidTimeoutMillisecond()` 对完整正则替换过程执行 deadline/cancellation；传给 `RhinoScriptEngine.eval` 的 JS 脚本和 `result/book/chapter` bindings 没有额外字符数或规则名长度上限。此前本地 `RhinoLegadoJsReplacementEvaluator` 额外限制 JS 脚本 128 KiB、单个 binding 64 KiB、binding 总量 128 KiB、ruleName 256 字符，并把配置的剩余执行预算截断到 10 秒。现删除这些本地大小限制及 10 秒上限，保留从同一规则 deadline 计算的剩余超时（最小 1 ms），不延长规则总预算。新增超 128 KiB 脚本、超 64 KiB result 与 257 字符 ruleName 回归源码；未编译/运行。
