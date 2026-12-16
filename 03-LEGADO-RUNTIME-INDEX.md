@@ -1,3 +1,12 @@
+## 1347 — Correct the source-binding identity audit
+
+- Re-read the current main runtime scope construction against pinned upstream `BaseSource.evalJS` and `JsSourceEngine.buildScope`.
+- Correction to record 1346: the active root scope assigns `java`, `source`, and `sourceApi` to the same `RhinoSafeSourceJavaExtensions` instance. The nested AnalyzeUrl and BaseSource-login scopes also assign those three names to `connectJavaBridge`. They are not bound directly to the `app.badcat.engine.BookSource` DTO.
+- `RhinoSourceLoginExtensions` is retained separately as the internal source-context/login provider; it stores the active `app.badcat.engine.BookSource` transport DTO, but is not the root `source`/ `sourceApi` binding.
+- Pinned upstream semantics differ: ordinary `BaseSource.evalJS` binds all three names to the real `BaseSource` object, while pure-JS `JsSourceEngine` binds `java` to the engine and `source`/`sourceApi` to the real `BookSource`. Current main collapses these identities into the Java bridge, which implements `JsEncodeUtils` rather than the full `JsExtensions` contract.
+- This correction supersedes only the inaccurate source-binding sentence in 1346; the dependency-closure conclusion remains unchanged. No production code or regression source changed; no Gradle/build/APK/CI ran, and no server or original APK/data was accessed.
+- Mainline guard remains active: this record and its checklist pointers are updated together on `main` using an expected-SHA fast-forward commit.
+
 ## 1346 — Enforce single-mainline and checklist synchronization
 
 - Re-read the current repository instructions and the active quick-start/index/CI/checklist state. The authoritative development branch is `main`; its task-start HEAD was `ba009b67d6690ed96fce0deda6d5ccc6240d1bea`, and the current third-category registration was 1345.

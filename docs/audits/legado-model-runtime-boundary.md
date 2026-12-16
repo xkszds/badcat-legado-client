@@ -78,3 +78,10 @@ Pinned upstream `330e606c4d57e08adc056ff8ab7a4132c784da9a` confirms:
 - Current main still has `RhinoSafeSourceJavaExtensions : JsEncodeUtils`, not `JsExtensions`; `RhinoSourceHostCapabilities.currentBatchContext()` and login-session batch context accessors still expose `Any?`; the current source bindings use the `app.badcat.engine.BookSource` transport DTO for `source` and `sourceApi`. These are real type/identity gaps, not fixed by the 1345 `SharedJsScope` facade.
 
 Therefore the next code change must be a dependency-closed app-runtime migration of the actual pinned types and their host services, with lossless mapper boundaries to the single existing Room projection/raw-JSON owners. Do not add marker stubs, reduced DTO aliases, `Any?` type substitutes, duplicate Room entities, or a parallel JS execution path. Do not wire a fake source object merely to make the current bridge appear to satisfy the interface.
+
+
+## Source binding identity correction (record 1347)
+
+The current `RhinoSourceScriptRuntime` root scope explicitly assigns `scope["java"] = javaBridge`, `scope["source"] = javaBridge`, and `scope["sourceApi"] = javaBridge`. Its nested AnalyzeUrl and BaseSource-login scopes likewise assign all three names to `connectJavaBridge`. The separate `RhinoSourceLoginExtensions` object is held by the runtime as the source-context/login provider and retains the active `app.badcat.engine.BookSource` DTO; it is not the root `source`/ `sourceApi` object.
+
+Pinned upstream ordinary `BaseSource.evalJS` binds all three names to the actual `BaseSource` instance. Pinned pure-JS `JsSourceEngine` instead binds `java` to the engine and `source`/`sourceApi` to the actual `BookSource`. Thus the precise current gap is identity collapse into the Java helper bridge, not direct DTO exposure. The 1346 sentence claiming that the DTO itself is bound to `source`/`sourceApi` is superseded by this correction.
