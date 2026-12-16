@@ -53,6 +53,7 @@ class SourceCatalogActivity : Activity() {
                 remoteJsLibFetcher = createSharedJsLibFetcher(applicationContext),
                 webViewUserAgent = SharedPreferencesSourceHttpSettings(applicationContext).userAgent(),
                 sourceLoginSessionStore = sessions,
+                sourceHostCapabilities = SharedPreferencesRhinoSourceHostCapabilities(applicationContext),
                 androidIdProvider = {
                     android.provider.Settings.System.getString(
                         applicationContext.contentResolver,
