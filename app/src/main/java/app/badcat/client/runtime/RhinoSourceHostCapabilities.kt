@@ -120,4 +120,14 @@ interface RhinoSourceHostCapabilities {
         throw UnsupportedOperationException("Theme configuration host is not connected")
 }
 
+
+/** Reads the same configurable worker-count preference used by Legado AppConfig.threadCount. */
+class SharedPreferencesRhinoSourceHostCapabilities(
+    context: android.content.Context,
+) : RhinoSourceHostCapabilities {
+    private val settings = SharedPreferencesSourceHttpSettings(context.applicationContext)
+
+    override fun threadCount(): Int = settings.threadCount()
+}
+
 object UnavailableRhinoSourceHostCapabilities : RhinoSourceHostCapabilities
