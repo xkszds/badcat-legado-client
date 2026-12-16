@@ -39,10 +39,6 @@ class RhinoLegadoJsReplacementEvaluator : LegadoJsReplacementEvaluator {
         private val ruleName: String,
     ) : LegadoJsReplacementSession {
         private val javaExtensions = LegadoRegexJsExtensions(ruleName)
-        private val encodeExtensions = RhinoSafeSourceJavaExtensions(
-            sourceId = "replacement:$ruleName",
-            store = InMemorySourceScriptKeyValueStore,
-        )
 
         override fun evaluate(script: String, context: LegadoJsReplacementContext): String {
             require(script.isNotBlank()) { "Legado @js replacement script must not be blank" }
