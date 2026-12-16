@@ -4,7 +4,7 @@
 - Added `@Keep`/unused suppression to the fixed-package CookieStore object and wrapped WebView CookieManager setup in the same catch-and-log behavior as upstream. Cookie domain/session storage remains backed by the existing app-owned SharedPreferences jar; no duplicate Room owner is introduced.
 - Source-only parity correction. No Gradle compilation, JVM/instrumentation tests, CI, APK, server, or original APK/data access was performed.
 
-## 1321 — Correct duplicate cache overload and WebCacheManager JVM parity
+## 1322 — Correct duplicate cache overload and WebCacheManager JVM parity
 
 - Static review of the newly added CacheManager adapter found an identical duplicate Kotlin `put(key, value)` convenience declaration in `RhinoSourceCacheExtensions`; removed the duplicate to avoid a redeclaration compile failure.
 - Compared `WebCacheManager` directly with the pinned upstream `CacheManager.kt`: upstream applies `@JvmOverloads` to `put`, but not to `putFile`. Removed the extra generated two-argument `putFile` JVM overload and extended the ABI regression source to assert the generated two-argument `put` overload retains `@JavascriptInterface`.
@@ -767,10 +767,10 @@ Pinned `StrResponse` exposes `callTime()` and `isSuccessful()`. The local `Rhino
 ## 快速状态摘要（每次先读本节；历史记录按需打开）
 
 - 当前开发阶段：第三阶段 Rhino 扩展 API、BaseSource 与 JS 生命周期；固定上游为 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
-- 第三类最新登记：1321；登记范围 0601–1321。以 `03-LEGADO-RUNTIME-INDEX.md` 顶部记录为准。
+- 第三类最新登记：1322；登记范围 0601–1322。以 `03-LEGADO-RUNTIME-INDEX.md` 顶部记录为准。
 - 当前未闭合主线：固定上游真实 `BaseSource` / `BookSource` / `Book` / `BookChapter` 类型与最小依赖闭包、真实 `BookSource : BaseSource` 及其服务依赖闭包、真实 `Book`/`BookChapter` 的 app 服务依赖闭包、纯 JS `JsSourceEngine` 的 scope/对象身份/函数分派/返回归一化，以及尚未具备真实生产 host 的 UI/reader 能力。不得用 DTO、`Any?`、marker 或空壳替代真实类型；`mainJs` 在纯 JS 执行器接通前继续 fail-closed；第五阶段 `BatchContentContext` 行为不提前实现。
 - 已补齐且不得重复误报：1311 BaseSource 动态 header/Login UI v2/action/legacy defaults 统一结果归一化（Java 对象 GSON、Scriptable NativeJSON + GSON fallback）；1231 纯 JS 登录脚本选择；1232 WebView Cookie 删除副作用；1233–1234 Jsoup helper 请求语义；1235 AnalyzeUrl type 元数据；1236 downloadFile 流式消费；1237–1238 来源感知封面与 coverDecodeJs；1239/1242/1244/1247 对齐上游执行限制；1253–1260 Glide loader/cache/动图/lifecycle/loadOnlyWifi；1262/1274–1275 外链 URI 与导入 scheme；1276 refreshExplore 无缓存 no-op；1277 getThemeMode 外观映射；1278 host callback Unit ABI；1279 移除 JavaImporter byte helper 非上游 2 MiB 限制；1280 修正 BaseSource.put/get namespace 与长度语义；1281 RuleDataInterface；1282 AppPattern/BookSourceType/BookType；1283 六类规则模型与 Gson；1284 BaseBook 与 Book/Chapter 大变量文件宿主路径；1285 Book/RSS big-variable presence/round-trip；1286 PageAnim。各条测试状态以记录原文为准。
-- 模型依赖已推进：RuleDataInterface、BookSourceType/BookType/AppPattern/PageAnim、六类规则模型/Gson/Parcelize、BaseBook 已加入；RuleBigDataHelp 目前覆盖 Book/Chapter/RSS 变量路径与 danmaku 文件定位，尚未实现会删除数据的 orphan cleanup。真实 BaseSource/BookSource/Book/BookChapter entity 与 Room 单一实体归属及纯 JS JsSourceEngine 仍未闭合；1312 明确 BaseSource : JsExtensions 的 118 方法行为型接口依赖边界，当前 bridge 仍非真实类型；1320 补齐 CookieStore 的 @Keep 与 WebView 异常处理合同；1321 修正 CacheManager adapter 重复 overload 与 WebCacheManager JVM overload parity。
+- 模型依赖已推进：RuleDataInterface、BookSourceType/BookType/AppPattern/PageAnim、六类规则模型/Gson/Parcelize、BaseBook 已加入；RuleBigDataHelp 目前覆盖 Book/Chapter/RSS 变量路径与 danmaku 文件定位，尚未实现会删除数据的 orphan cleanup。真实 BaseSource/BookSource/Book/BookChapter entity 与 Room 单一实体归属及纯 JS JsSourceEngine 仍未闭合；1312 明确 BaseSource : JsExtensions 的 118 方法行为型接口依赖边界，当前 bridge 仍非真实类型；1321 补齐 CookieStore 的 @Keep 与 WebView 异常处理合同；1322 修正 CacheManager adapter 重复 overload 与 WebCacheManager JVM overload parity。
 - 已有 ABI 覆盖：1218 对固定上游 JsExtensions 声明完成参数/overload 对照；1220 记录 BaseSource 返回类型与真实 Book/BookChapter/BatchContentContext 依赖差异；1222 统一普通 BaseSource 次级脚本作用域 bridge identity。不得把方法名齐全等同于真实类型/行为闭合。
 - 图片/媒体边界：Glide 封面 loader/cache/动图/lifecycle 与 loadOnlyWifi 已接入；manga/imageDecode 仍依赖真实 Book/漫画模型及阅读链，尚未闭合。
 - 验证状态：1231–1311 的 App runtime 新增源码/回归仍未由当前 HEAD 的 Gradle/App tests 验证；历史 Actions 失败仅覆盖旧 HEAD，不能证明当前状态。第三阶段差异全部补齐前不启动第一层 CI；现有 workflow 还包含 Room KSP/schema export 与 Android Room instrumentation，不得误称为严格仅第一层。第二层八大类验收仍需单独授权。
