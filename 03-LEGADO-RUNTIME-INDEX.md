@@ -1,3 +1,8 @@
+## 1318 — Correct CacheManager adapter override signatures
+
+- Final static signature review corrected the implementation declarations: interface overrides now omit inherited default argument values, `get(key, onlyDisk)` is explicitly overridden, and two-argument `put`/`putFile` convenience methods preserve the existing Kotlin/JVM call shape.
+- This is a source correction to 1316/1317. No Gradle compile or tests have run; treat the facade as unverified.
+
 ## 1317 — Preserve Kotlin/JVM overloads on the CacheManager adapter
 
 - Static post-change review found that implementing an interface cannot redeclare default parameter values in override methods, and the two-argument disk-read overload also needed an explicit override.

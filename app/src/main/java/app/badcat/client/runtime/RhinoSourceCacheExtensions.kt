@@ -39,6 +39,8 @@ class RhinoSourceCacheExtensions(
 
     fun put(key: String, value: Any) = put(key, value, 0)
 
+    fun put(key: String, value: Any) = put(key, value, 0)
+
     override fun getInt(key: String): Int? =
         (getFromMemory(key) as? Int) ?: get(key, true)?.toIntOrNull()
 
