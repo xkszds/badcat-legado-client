@@ -3368,10 +3368,10 @@ class BadcatSourceHttpGatewayFactoryAjaxTest {
         )
         val runtime = RhinoSourceScriptRuntime(sourceLoginSessionStore = InMemorySourceLoginSessionStore)
 
-        val result = runtime.evaluate(source, "source.getLoginInfoMap().keySet().toArray().join(',')")
+        val result = runtime.evaluate(source, "String(source.getLoginInfoMap().keySet())")
 
         assertTrue("Legacy Login UI defaults failed: $result", result is EngineResult.Success)
-        assertEquals("zeta,alpha", (result as EngineResult.Success).value)
+        assertEquals("[zeta, alpha]", (result as EngineResult.Success).value)
         runtime.clearSourceState(source.id)
     }
     @Test
