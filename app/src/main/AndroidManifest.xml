@@ -13,6 +13,11 @@
         <activity android:name=".LayoutSettingsActivity" android:exported="false" />
         <activity android:name=".BadcatPurificationActivity" android:exported="false" />
         <activity android:name=".ReaderSettingsActivity" android:exported="false" />
+        <activity
+            android:name=".SourceOpenUrlConfirmActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:theme="@android:style/Theme.Material.Light.Dialog.Alert" />
         <activity android:name=".FavoriteSyncActivity" android:exported="false" />
         <activity android:name=".MessageCenterActivity" android:exported="false" />
         <activity android:name=".BookmarkActivity" android:exported="false" />
