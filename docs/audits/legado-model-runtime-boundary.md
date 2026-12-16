@@ -32,3 +32,7 @@ The host contract must preserve the actual pinned types and behavior. In particu
 - The existing projection entity owner and raw extension storage remain authoritative.
 - Runtime model conversion and service injection are explicit, testable boundaries.
 - Pure-JS `JsSourceEngine` remains fail-closed until real `BookSource`/`BaseSource`, shared scope, and source-host identity are connected.
+
+## Current extraction progress
+
+A dedicated Android library module, :legado-model-runtime, is now the owner of the pinned model-only foundation: AppPattern, BookSourceType, BookType, PageAnim, the six BookSource rule models, RowUi/FlexChildStyle, LoginUiV2, NoStackTraceException/RegexTimeoutException, and GsonExtensions. The module has no dependency on :app; :app consumes it as a library. Existing Room projection entities and raw-extension rows remain the only registered table owners. BaseBook/RuleDataInterface, BaseSource, BookSource, Book, BookChapter, BatchContentContext, and JsSourceEngine are intentionally not claimed as migrated by this extraction; their host-service and lifecycle dependencies remain the next model/runtime closure work.

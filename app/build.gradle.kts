@@ -41,6 +41,7 @@ dependencies {
     implementation("com.google.android.flexbox:flexbox:3.0.0")
     ksp("androidx.room:room-compiler:2.8.4")
     implementation(project(":legado-rhino"))
+    implementation(project(":legado-model-runtime"))
     // The login-form host validates JSON state and action envelopes with the same parser baseline.
     implementation("com.github.bumptech.glide:glide:5.0.7")
     ksp("com.github.bumptech.glide:ksp:5.0.7")
