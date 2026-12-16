@@ -4,6 +4,10 @@ package io.legado.app.modelruntime.host
 interface RuleBigDataStore {
     fun putBookVariable(bookUrl: String, key: String, value: String?)
     fun getBookVariable(bookUrl: String, key: String?): String?
+
+    /** Large variables are also scoped to an individual chapter in pinned BookChapter. */
+    fun putChapterVariable(bookUrl: String, chapterUrl: String, key: String, value: String?)
+    fun getChapterVariable(bookUrl: String, chapterUrl: String, key: String): String?
 }
 
 /** Installed by the Android composition root before source/book rules are evaluated. */
