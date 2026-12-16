@@ -1,3 +1,9 @@
+## 1324 — Use the Java deque implementation for AppLog retention
+
+- Minimal Kotlin compilation of the AppLog collection operations found that the default Kotlin `ArrayDeque` in the configured compiler does not expose the Java-style `addFirst` method used by the upstream-compatible newest-first log buffer.
+- Explicitly imported `java.util.ArrayDeque`, whose `addFirst`/ `removeLast` operations match the intended retention behavior.
+- Local syntax check only; no Android Gradle compile or test run.
+
 ## 1323 — Add AppConst/AppConfig/AppLog/EventBus runtime dependencies
 
 - Added the fixed-package AppConst surface used by JsExtensions/BaseSource: User-Agent header name, Android ID from the installed app context, and date formatting.
