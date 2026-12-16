@@ -1,3 +1,11 @@
+## 1372 — Record the exact remaining BaseSource/BookSource extension dependency set
+
+- Static import/extension audit of pinned `BaseSource.kt`, `BaseSourceExtensions.kt`, and `BookSourceExtensions.kt` against current main:
+  - Already present: Rhino `ScriptBindings`/binding builder/`RhinoScriptEngine`; `AppConst`, `AppLog`, `AppPattern`, `RowUi`, `NoStackTraceException`, `CacheManager`, `AppConfig`, `SymmetricCryptoAndroid`, `CookieStore`, `SharedJsScope`, `LoginUiV2`, GSON/fromJson helpers, and `isMainThread`.
+  - Still absent: the real `JsExtensions` interface; upstream `ConcurrentRateLimiter` class contract (the current `LegadoConcurrentRateLimiter` is only the request-gateway adapter); `BaseSourceExtensions` (`getShareScope`, shared-global key/clear helpers, source-type helper); `BookSourceExtensions` (explore-kind cache and source-type helpers); and production `JsSourceEngine`.
+  - The full BookSource extension closure additionally references `BookSourcePart`, `ExploreKind`, and upstream explore-info cache ownership. Do not replace these with DTO/helper placeholders.
+- This is a dependency inventory, not a completion claim. It narrows the next migration after JsExtensions and real BaseSource/BookSource types. No tests, CI, APK build or server access.
+
 ## 1371 — Put session cookies in the shared upstream CacheManager memory LRU
 
 - The cookie jar previously kept session cookies in a separate process-global `ConcurrentHashMap`. Pinned upstream `CookieManager` stores `<domain>_session_cookie` through `CacheManager.putMemory`, sharing the same 50 MiB access-ordered LRU and eviction lifecycle as other memory cache values.
