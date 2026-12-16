@@ -89,15 +89,14 @@ object LegadoEmbeddedRuleTemplate {
                     require(json.isJsonObject)
                     buildList {
                         json.asJsonObject.entrySet().forEach { (name, value) ->
-                            require(name.isNotBlank())
-                            require(value.isJsonPrimitive && value.asJsonPrimitive.isString)
+                            require(value.isJsonPrimitive && !value.isJsonNull)
                             add(name to value.asString)
                         }
                     }
                 }.getOrElse {
                     return EngineResult.Failure(
                         EngineErrorCode.UNSUPPORTED_RULE,
-                        "Legado @put must contain a bounded JSON object with string values",
+                        "Legado @put must contain a JSON object with primitive values",
                         it,
                     )
                 }
@@ -117,9 +116,6 @@ object LegadoEmbeddedRuleTemplate {
             val getMatches = GET_PATTERN.findAll(expandedTemplate).toList()
             for (match in getMatches.asReversed()) {
                 val name = match.groupValues[1]
-                if (name.isBlank()) {
-                    return EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "Invalid Legado @get variable name")
-                }
                 val value = when (val loaded = evaluator.getString(name)) {
                     is EngineResult.Failure -> return loaded
                     is EngineResult.Success -> loaded.value.orEmpty()

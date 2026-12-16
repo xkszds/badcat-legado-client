@@ -220,6 +220,42 @@ class LegadoEmbeddedUrlTemplateTest {
         )
     }
     @Test
+    fun putGetVariablesKeepUpstreamBlankKeyAndPrimitiveStringCoercion() = kotlinx.coroutines.runBlocking {
+        val values = mutableMapOf<String, String>()
+        val source = BookSource(
+            id = "https://variable-coercion.example/",
+            name = "Variable coercion",
+            baseUrl = "https://variable-coercion.example/",
+        )
+        val runtime = object : SourceScriptRuntime {
+            override suspend fun evaluate(
+                source: BookSource,
+                script: String,
+                bindings: Map<String, String>,
+            ): EngineResult<String> = EngineResult.Success("")
+
+            override suspend fun getString(source: BookSource, key: String): EngineResult<String?> =
+                EngineResult.Success(values[key])
+
+            override suspend fun putString(source: BookSource, key: String, value: String): EngineResult<Unit> {
+                values[key] = value
+                return EngineResult.Success(Unit)
+            }
+        }
+
+        val result = LegadoEmbeddedRuleTemplate.resolve(
+            source = source,
+            template = """@put:{" ":"blank-key","n":123,"flag":true}@get:{ }|@get:{n}|@get:{flag}""",
+            result = "",
+            baseUrl = source.baseUrl,
+            ruleName = "primitive coercion",
+            scriptRuntime = runtime,
+        )
+
+        assertEquals("blank-key|123|true", assertIs<EngineResult.Success<String>>(result).value)
+    }
+
+    @Test
     fun acceptsLargePutGetTemplatesKeysValuesAndOperationCounts() = kotlinx.coroutines.runBlocking {
         val values = mutableMapOf<String, String>()
         val source = BookSource(

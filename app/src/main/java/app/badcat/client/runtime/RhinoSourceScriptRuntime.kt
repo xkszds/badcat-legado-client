@@ -1018,18 +1018,12 @@ class RhinoSourceScriptRuntime(
     }
 
     override suspend fun getString(source: BookSource, key: String): EngineResult<String?> {
-        if (key.isBlank()) {
-            return EngineResult.Failure(EngineErrorCode.INVALID_SOURCE, "Source variable key is blank")
-        }
         return sourceLocks.computeIfAbsent(source.id) { Mutex() }.withLock {
             EngineResult.Success(sourceKeyValueStore.get(source.id, key))
         }
     }
 
     override suspend fun putString(source: BookSource, key: String, value: String): EngineResult<Unit> {
-        if (key.isBlank()) {
-            return EngineResult.Failure(EngineErrorCode.INVALID_SOURCE, "Source variable key is blank")
-        }
         return sourceLocks.computeIfAbsent(source.id) { Mutex() }.withLock {
             sourceKeyValueStore.put(source.id, key, value)
             EngineResult.Success(Unit)
