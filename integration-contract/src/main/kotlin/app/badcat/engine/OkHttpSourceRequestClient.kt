@@ -173,6 +173,8 @@ class OkHttpSourceRequestClient(
                 streamConsumer = streamConsumer,
             )
             val callTimeMillis = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - callStartedAtNanos)
+                .coerceAtMost(Int.MAX_VALUE.toLong())
+                .toInt()
             EngineResult.Success(parsed.copy(callTime = callTimeMillis))
         } catch (cancelled: CancellationException) {
             throw cancelled
