@@ -124,6 +124,11 @@ class SharedPreferencesRhinoSourceHostCapabilities(
 ) : RhinoSourceHostCapabilities {
     private val appContext = context.applicationContext
     private val settings = SharedPreferencesSourceHttpSettings(appContext)
+
+    init {
+        io.legado.app.constant.AppConst.install(appContext)
+        io.legado.app.help.config.AppConfig.install(appContext)
+    }
     private val mainHandler = android.os.Handler(android.os.Looper.getMainLooper())
 
     override fun threadCount(): Int = settings.threadCount()
