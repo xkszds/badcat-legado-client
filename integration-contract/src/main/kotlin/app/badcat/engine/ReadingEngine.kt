@@ -94,6 +94,13 @@ interface ReadingEngine {
         chapterUrl: String,
         bookName: String? = null,
     ): EngineResult<ChapterContent>
+
+    /** Load a source-origin image through the same AnalyzeUrl headers, cookies and URL options. */
+    suspend fun coverImage(sourceId: String, imageUrl: String): EngineResult<ByteArray> =
+        EngineResult.Failure(
+            EngineErrorCode.UNSUPPORTED_RULE,
+            "This reading engine does not support source-aware cover requests",
+        )
 }
 
 data class BookSource(

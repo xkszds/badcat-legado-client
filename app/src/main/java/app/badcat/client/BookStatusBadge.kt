@@ -21,7 +21,15 @@ object BookStatusBadge {
         }
     }
 
-    fun cover(context: Context, url: String?, rawStatus: String?, widthDp: Int, heightDp: Int): View =
+    fun cover(
+        context: Context,
+        sourceId: String,
+        url: String?,
+        engine: app.badcat.engine.ReadingEngine,
+        rawStatus: String?,
+        widthDp: Int,
+        heightDp: Int,
+    ): View =
         FrameLayout(context).apply {
             clipToOutline = true
             val image = ImageView(context).apply {
@@ -33,7 +41,7 @@ object BookStatusBadge {
                 }
             }
             addView(image, FrameLayout.LayoutParams(-1, -1))
-            BookCoverLoader.load(image, url)
+            BookCoverLoader.load(image, sourceId, url, engine)
             label(rawStatus)?.let { value ->
                 val color = when (value) {
                     "更新" -> Color.rgb(235, 112, 57)

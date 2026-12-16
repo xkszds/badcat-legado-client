@@ -22,6 +22,7 @@ class SourceReadingEngine(
     private val tocService: SourceTocService,
     private val contentService: SourceChapterContentService,
     private val exploreService: SourceExploreService? = null,
+    private val coverGateway: SourceHttpGateway? = null,
 ) : ReadingEngine {
 
     /**
@@ -176,6 +177,67 @@ class SourceReadingEngine(
             BookChapter(index = 0, title = "", url = chapterUrl),
             bookName = bookName.orEmpty(),
         )
+    }
+
+    override suspend fun coverImage(sourceId: String, imageUrl: String): EngineResult<ByteArray> {
+        if (imageUrl.isBlank()) {
+            return EngineResult.Failure(EngineErrorCode.INVALID_SOURCE, "Cover URL must not be blank")
+        }
+        val gateway = coverGateway ?: return EngineResult.Failure(
+            EngineErrorCode.UNSUPPORTED_RULE,
+            "Source-aware cover gateway is not connected",
+        )
+        val source = when (val result = findSource(sourceId)) {
+            is EngineResult.Failure -> return result
+            is EngineResult.Success -> result.value
+        }
+        val output = java.io.ByteArrayOutputStream()
+        val response = try {
+            gateway.execute(
+                source = source,
+                ruleUrl = imageUrl,
+                useWebView = false,
+                rawBytes = true,
+                streamBody = { input ->
+                    val buffer = ByteArray(8 * 1024)
+                    var total = 0
+                    while (true) {
+                        val count = input.read(buffer)
+                        if (count < 0) break
+                        total += count
+                        if (total > MAX_COVER_IMAGE_BYTES) {
+                            throw java.io.IOException("Cover image exceeds the 2 MiB limit")
+                        }
+                        output.write(buffer, 0, count)
+                    }
+                },
+            )
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            return EngineResult.Failure(
+                EngineErrorCode.NETWORK,
+                error.message ?: "Cover image request failed",
+                error,
+            )
+        }
+        return when (response) {
+            is EngineResult.Failure -> response
+            is EngineResult.Success -> {
+                if (response.value.statusCode !in 200..299) {
+                    EngineResult.Failure(
+                        EngineErrorCode.NETWORK,
+                        "Cover image request returned HTTP ${response.value.statusCode}",
+                    )
+                } else {
+                    EngineResult.Success(output.toByteArray())
+                }
+            }
+        }
+    }
+
+    private companion object {
+        const val MAX_COVER_IMAGE_BYTES = 2 * 1024 * 1024
     }
 
     private suspend fun findSource(sourceId: String): EngineResult<BookSource> {
