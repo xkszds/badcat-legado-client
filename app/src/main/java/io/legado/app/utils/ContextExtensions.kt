@@ -11,7 +11,8 @@ val Context.externalCache: File
 inline fun <reified A : Activity> Context.startActivity(
     configIntent: Intent.() -> Unit = {}
 ) {
-    val intent = Intent(this, A::class.java).apply(configIntent)
-    if (this !is Activity) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    val intent = Intent(this, A::class.java)
+    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    intent.apply(configIntent)
     startActivity(intent)
 }
