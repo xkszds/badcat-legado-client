@@ -62,7 +62,7 @@ class CatalogLegadoBookTextReplacement(
                 target = target,
                 replacementContext = context,
                 jsEvaluator = jsEvaluator,
-            ).replace(input)
+            ).replaceSuspend(input)
         } catch (timeout: LegadoRegexTimeoutException) {
             val disabled = runCatching { catalog.setEnabled(timeout.ruleId, false) }
                 .getOrElse {
