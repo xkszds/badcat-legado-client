@@ -1,3 +1,9 @@
+## 1328 — Restore source-navigation suppression and default video-window behavior
+
+- Ported the pinned `SuppressSourceNavigation` coroutine-context marker and `shouldSuppressSourceNavigation(enabled, context)` policy into the fixed package.
+- `RhinoSafeSourceJavaExtensions` now checks the active source-navigation context plus `AppConfig.blockSourceNavigation` before `openUrl`, video playback, browser launch and browser display. Suppressed fire-and-forget operations are no-ops; `startBrowserAwait` throws the pinned `NoStackTraceException` message. The two-argument video helper now forwards `VideoPlay.defaultFloatWindow` to the three-argument host method.
+- Added Android instrumentation regression source for operation-scoped suppression and default floating-window forwarding. Not compiled or executed; production WebView/browser/video UI providers remain fail-closed/unconnected.
+
 ## 1327 — Restore the Android TextUtils dependency in EncodingDetect
 
 - Static compile-path review of the newly ported pinned `EncodingDetect.getHtmlEncode()` found its `TextUtils.isEmpty` call lacked the Android `TextUtils` import.
