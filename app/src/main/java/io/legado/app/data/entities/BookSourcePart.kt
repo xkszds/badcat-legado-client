@@ -2,6 +2,7 @@ package io.legado.app.data.entities
 
 import androidx.room.DatabaseView
 import app.badcat.client.storage.BOOK_SOURCE_PART_VIEW
+import app.badcat.client.storage.BOOK_SOURCE_PART_VIEW
 import io.legado.app.constant.AppPattern
 import io.legado.app.utils.splitNotBlank
 

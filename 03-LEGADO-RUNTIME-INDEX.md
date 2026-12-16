@@ -1,3 +1,9 @@
+## 1376 — Verify BookSourcePart pure model behavior and bind its Room view query
+
+- Bound the BookSourcePart DatabaseView annotation to the shared SQL constant used by the app-owned Room migration and added focused JVM contract tests for source-URL identity, display naming, ordered group mutation, and 900-key chunking.
+- This closes the pure BookSourcePart view-model surface only. getBookSource()/toBookSource() still require the real BookSource runtime class and a lossless raw-JSON mapper; no placeholder resolver was added.
+- Test source added but not executed; Room KSP/schema and migrations remain unverified.
+
 ## 1375 — Add the real BookSourcePart Room view dependency
 
 - Ported the pinned BookSourcePart view model and its exact projection fields/equality/group operations into the app runtime. Added the matching book_sources_part Room view, including login/explore/JS flags and the check-state join introduced in 1374.
