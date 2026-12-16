@@ -1,3 +1,7 @@
+## 最新登记（1229）
+
+第三阶段静态对照确认：纯 JS BookSource.getLoginJs() 应优先返回 mainJs，但本地三个登录入口只读 loginUrl；六处生产 Runtime 构造入口未注入真实 sourceHostCapabilitiesProvider；Cookie 删除未清理 WebView CookieManager；java.get/head/post 虽已在 1216 修正 Jsoup Response ABI，请求重定向/超时仍与上游 Jsoup 不同；source Runtime 另有上游没有的超时/尺寸限制。当前 HTTP Gateway 物化响应，bodyStream 是快照适配层，InputStream/图片宿主生命周期继续审查。同步纠正 1188：loginUrl 仅是 BaseSource 默认实现，BookSource 纯 JS 覆盖返回 mainJs。静态审查；未改生产代码、未运行 Gradle/测试/CI、未构建 APK、未改 workflow。
+
 ## 最新登记（1228）
 
 app 已有 Room/KSP 与 version-1 LegadoCoreDatabase；但当前 Room entities 是上游同表名的本地投影，不能与真实上游 @Entity 并列注册。integration-contract 仍是 JVM-only DTO/无损投影；真实 BookSource/Book/BookChapter、BaseSource/JsExtensions/JsSourceEngine 需要规则、数据库、阅读配置和 Android host services。须先确定唯一 Room owner 与 host-service adapter 边界。静态审计；无生产代码、测试、Gradle、CI、workflow 或 APK 操作。
@@ -134,7 +138,7 @@ SharedJsScope 远端 jsLib 请求已接入独立 HTTP fetcher，修复裸 OkHttp
 
 ## 最新登记（1195）
 
-1195 移除 AtomicFile 包装，恢复 ACache 直接 File I/O 与字符串/二进制读写异常差异；尚未运行。1194 让同一 canonical ACache directory 的 FileSourceScriptCacheStore 实例共享进程内锁，并为独立 shareJs directory 保留单独锁；新增 lock identity 回归，尚未运行。1193 新增 RAR5 stored、7z copy、encrypted 7z 与 archive input read/close suppressed exception 的 Android instrumentation fixtures；因依赖 AAR Android JNI，放在 app/src/androidTest，尚未运行。1194 接入 per-source batch/Explore host seam；1193 补齐 JsExtensions 缺失方法签名并提供 fail-closed host capabilities；1192 移除无 Explore cache 时 refreshExplore 的伪成功并登记 Phase-4 依赖；1191 补齐 get/head/post timeout overload；1190 补齐 charset/Base64 flags/Long 时间格式 overload 并纠正 encodeURI 的 URLEncoder 语义；1189 补齐 CacheManager Any/ByteArray、typed memory getters 与 ACache binary TTL；1188 对齐 BaseSource.getKey() 与 BookSource.bookSourceUrl（本地 baseUrl），更新 baseUrl JS binding、java helper 动态 key、并发锁/变量/数据/CookieStore key，并恢复 getLoginJs() 仅由 loginUrl 决定；1187 修正 frozen Rhino helper ABI manifest 的过期 cache signatures/overloads、重复/拼接项，并登记 getKey/putConcurrent、BaseSource aliases、getFile 与属性 accessor；1186 补齐 java.getSource/getTag/getSourceNavigationContext/getBatchContext、active BookSource/coroutine context 每次执行刷新、getFile、BaseSource mutable properties、refresh main-thread guards；1185 对齐 ACache String.hashCode 文件名、get/remove access-time、put 错误吞吐、IOException 读取处理、CacheManager 全局同步和 timestamp 前导零解析。1184 Hutool HexUtil 解码；1183 ZIP entry 双重 nextEntry；1182 Android File.name ArchiveTemp MD5 与 archive/input 嵌套 use；1181 目录 entry 创建语义；1180 reader cleanup；1179 非截断写入；1178 EOF/路径重验证；1177/1176 权限和路径/编码边界。相关回归源码尚未编译/运行。v1.1.6 官方 AAR release metadata 已确认，但 jni ABI 实际 payload/打包仍待检查；剩余 native archive fixture/ABI 证据与最终 cache/ABI/Runtime 复核。
+1195 移除 AtomicFile 包装，恢复 ACache 直接 File I/O 与字符串/二进制读写异常差异；尚未运行。1194 让同一 canonical ACache directory 的 FileSourceScriptCacheStore 实例共享进程内锁，并为独立 shareJs directory 保留单独锁；新增 lock identity 回归，尚未运行。1193 新增 RAR5 stored、7z copy、encrypted 7z 与 archive input read/close suppressed exception 的 Android instrumentation fixtures；因依赖 AAR Android JNI，放在 app/src/androidTest，尚未运行。1194 接入 per-source batch/Explore host seam；1193 补齐 JsExtensions 缺失方法签名并提供 fail-closed host capabilities；1192 移除无 Explore cache 时 refreshExplore 的伪成功并登记 Phase-4 依赖；1191 补齐 get/head/post timeout overload；1190 补齐 charset/Base64 flags/Long 时间格式 overload 并纠正 encodeURI 的 URLEncoder 语义；1189 补齐 CacheManager Any/ByteArray、typed memory getters 与 ACache binary TTL；1188 对齐 BaseSource.getKey() 与 BookSource.bookSourceUrl（本地 baseUrl），更新 baseUrl JS binding、java helper 动态 key、并发锁/变量/数据/CookieStore key，并核实 BaseSource 默认 getLoginJs() 使用 loginUrl（纯 JS BookSource 的 mainJs 覆盖遗漏由 1229 纠正）；1187 修正 frozen Rhino helper ABI manifest 的过期 cache signatures/overloads、重复/拼接项，并登记 getKey/putConcurrent、BaseSource aliases、getFile 与属性 accessor；1186 补齐 java.getSource/getTag/getSourceNavigationContext/getBatchContext、active BookSource/coroutine context 每次执行刷新、getFile、BaseSource mutable properties、refresh main-thread guards；1185 对齐 ACache String.hashCode 文件名、get/remove access-time、put 错误吞吐、IOException 读取处理、CacheManager 全局同步和 timestamp 前导零解析。1184 Hutool HexUtil 解码；1183 ZIP entry 双重 nextEntry；1182 Android File.name ArchiveTemp MD5 与 archive/input 嵌套 use；1181 目录 entry 创建语义；1180 reader cleanup；1179 非截断写入；1178 EOF/路径重验证；1177/1176 权限和路径/编码边界。相关回归源码尚未编译/运行。v1.1.6 官方 AAR release metadata 已确认，但 jni ABI 实际 payload/打包仍待检查；剩余 native archive fixture/ABI 证据与最终 cache/ABI/Runtime 复核。
 
 ## 历史登记（1174）
 
@@ -523,9 +527,8 @@ CSS 默认 SourceRule 根节点最终提取/空中间 selector 语义、BaseSour
 
 ## 下一步
 
-继续第三阶段：确定 source-faithful 上游模型的唯一 owner、现有 Room 投影实体替换/映射边界，以及 BaseSource/JsExtensions 所需 Android host-service adapter。不得切回第二阶段，不重复 1224–1226；不得伪造 BatchContentContext 或提前实现第五阶段批量正文行为。第三阶段全部补齐后才按必读清单执行第一层验证；当前不启动测试/CI/APK。
+继续第三阶段只读审查：真实上游模型与纯 JS JsSourceEngine 分派/作用域/返回归一化；六处生产 Runtime 的宿主能力注入；HTTP InputStream、Jsoup Response bodyStream 与图片加载的消费/关闭生命周期。核对与 1188、1193、1201、1216、1222、1227、1228 的重叠，避免重复登记。第三阶段全部补齐后才执行第一层验证；当前不运行测试/CI/APK，不修改 workflow。
 
- 
 ## Latest registration — 1087 (source changes only)
 
 - AnalyzeUrl order/context parity changes and regression test sources were committed with [skip ci] to avoid triggering Actions during the ongoing upstream-difference audit.

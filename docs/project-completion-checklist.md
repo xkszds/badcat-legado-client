@@ -1,3 +1,16 @@
+## 2026-12-16 — 第三阶段 Rhino 登录、宿主能力与请求行为差异审查（1229）
+
+对照固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a` 和当前 main，确认多项仍未闭合的第三阶段差异：
+
+1. **纯 JS 登录脚本选择语义：** 上游 `BaseSource.getLoginJs()` 默认读取 `loginUrl`；`BookSource` 对纯 JS 书源另有覆盖，优先返回 `mainJs`。本地 `RhinoSourceLoginExtensions.getLoginJs()`、`RhinoSourceScriptRuntime.getBaseSourceLoginJs()`、`LegadoSourceLoginUiV2Service.loginScript()` 目前只读 `loginUrl`，未复现纯 JS 覆盖，会影响 login() 与登录 UI 初始化。由此纠正 1188：其结论只描述 BaseSource 默认实现，不能代表 BookSource 的完整行为。
+2. **生产宿主能力注入：** 六处生产 Runtime 构造入口（`BadcatReadingEngineFactory`、`BadcatSourceHttpGatewayFactory`、`RhinoEmbeddedUrlScriptEvaluator` 默认 Runtime、`LegadoSourceLoginUiV2Service` 默认 Runtime、`SourceLoginUiV2Activity`、`SourceCatalogActivity`）均未传入真实 `sourceHostCapabilitiesProvider`，因此默认的 WebView、浏览器验证、视频、阅读器/主题配置及 UI 能力保持 unavailable/fail-closed。独立 HTTP、文件、归档、缓存和字体桥接已存在，不将它们误报为全部缺失。
+3. **Cookie 删除副作用：** 上游 `CookieStore.removeCookie()` 除持久/会话 Cookie 外，还清理 Android WebView CookieManager 对应 URL 的 Cookie；本地 `SharedPreferencesSourceCookieJar.removeForUrl()` 只清理自身持久和会话存储，未接 WebView 清理。
+4. **`java.get/head/post` 请求语义：** 1216 已修正 Jsoup Response 返回 ABI，但请求行为仍不同。固定上游 Jsoup 请求设置 30 秒 timeout、`followRedirects(false)` 和 `ignoreContentType(true)`；本地共享 OkHttp transport 默认自动跟随重定向，默认 read timeout 为 60 秒。需保留为请求行为差异，不能把返回类型修复等同于完整兼容。
+5. **Rhino 执行限制：** 本地 source Runtime 仍有额外脚本超时、脚本/Binding/变量/返回数组数量与尺寸限制；固定上游主要依靠协程取消和递归深度控制，没有本地同等限制。需逐项区分上游限制与本地额外限制，不能默认为无影响。
+6. **响应流与图片生命周期：** 当前来源 HTTP Gateway 将响应完整物化为快照；Jsoup Response 的 `bodyStream()` 是快照适配层。它不自动证明上游 `getInputStreamAwait` 与图片宿主的流式/关闭生命周期已等价，继续审查真实消费点和资源关闭路径。
+
+以上为静态源码对照和差异登记，不代表修复或验证通过；未修改生产代码、未运行 Gradle/测试/CI、未构建 APK、未修改 workflow。
+
 ## 2026-12-16 — 第三阶段 source-faithful Android 模型/运行时边界审计（1228）
 
 复核 1227 的模型依赖闭包并对照当前 main。app 已有 Room 2.8.4、KSP 与 version-1 LegadoCoreDatabase；真正缺口不是 Room 依赖，而是当前数据库注册的 Legado*Entity 投影与上游实体使用相同表名，不能并列注册。运行时仍使用 app.badcat.engine 的简化 BookSource/BookChapter DTO；LegadoUpstreamModels 是 JVM-only 无损投影，不是固定包名运行时对象。上游 BookSource/Book/BookChapter 方法依赖规则模型、Room/Parcelable、appDb、BookHelp、RuleBigDataHelp、AppConfig、AnalyzeUrl 等；BaseSource/JsExtensions 还依赖 CacheManager、CookieStore、ConcurrentRateLimiter、SharedJsScope、登录、WebView、文件/归档、字体及 UI 服务。integration-contract 不能承载 Android 实体，legado-rhino 只是底层 Rhino 库。需要先确定单一 Room entity owner 与 Android host-service adapter 边界；不得重复注册同名表、复制成 DTO/空壳或提前实现第五阶段 BatchContentContext 行为。保持 mainJs fail-closed。静态审计；无生产代码、测试、Gradle、CI、workflow、APK 或数据库操作。
@@ -326,15 +339,19 @@ Pinned `StrResponse` exposes `callTime()` and `isSuccessful()`. The local `Rhino
 ## 快速状态摘要（每次先读本节；历史记录按需打开）
 
 - 当前开发阶段：第三阶段 Rhino 扩展 API、BaseSource 与 JS 生命周期；固定上游为 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
-- 第三类最新登记：1222；登记范围 0601–1222。以 `03-LEGADO-RUNTIME-INDEX.md` 顶部记录为准。
-- BaseSource/JS：1222 已统一主脚本、登录 UI 默认值和嵌套 AnalyzeUrl 脚本作用域的 `java/source/sourceApi` 对象身份；1214–1219 的 helper ABI、Response/JsURL 和来源存储语义修正保留。1220 的 `BaseSource?`、Login UI v2 `Book?/BookChapter?`、`BatchContentContext?` JVM 类型差异仍待真实模型依赖闭包解决。
+- 第三类最新登记：1229；登记范围 0601–1229。以 `03-LEGADO-RUNTIME-INDEX.md` 顶部记录为准。
+- 当前第三阶段差异：1229 确认纯 JS `BookSource.getLoginJs()` 的 `mainJs` 覆盖未接入三个本地登录入口；六处生产 Runtime 构造入口未注入真实 host capabilities；Cookie 删除缺少 WebView CookieManager 副作用；`java.get/head/post` 请求重定向/超时与上游 Jsoup 不同；source Runtime 有额外执行/尺寸限制；响应流/图片宿主生命周期仍需核对。
+- 模型与纯 JS 执行器：1228 已确认 Room 已存在，但当前 Room 投影实体与上游实体同表名，必须先确定唯一 Room owner；真实 BookSource/Book/BookChapter/BaseSource 依赖规则、数据库、Parcelable、阅读配置及 Android host services。1227 已确认纯 JS JsSourceEngine 与普通 BaseSource.evalJS 的对象身份契约不同；1220 的 BaseSource?/Book?/BookChapter?/BatchContentContext? 类型差异仍未闭合。保持非空 mainJs fail-closed，不造 DTO/Any/marker/空壳，不提前实现第五阶段 BatchContentContext 行为。
+- 上游语义纠正：1188 的 `getLoginJs()` 仅由 `loginUrl` 决定，只适用于 BaseSource 默认实现；BookSource 对纯 JS 来源覆盖为 `mainJs`，1229 已登记此遗漏。
+- 已有覆盖不得重复误报：1216 已修复 `java.get/head/post` 的 Jsoup Response 返回 ABI，但没有因此修复请求行为；1201 已接入 raw-byte 请求路径；1218 已完成 118 个 JsExtensions 声明的参数/overload 静态对比；1222 已统一次级脚本作用域的 bridge identity。
 - Cache：1203–1206 已对齐 ACache/CacheManager 的全局同步、TTL、访问时间、直接 File I/O 和写入失败 LRU 记账；相关新回归仍待第一层验证。
-- Archive：1171–1184 对齐 ZIP/RAR/7z、流式 I/O、路径与资源释放；1207/1221 增加损坏 RAR5 与 ZIP CRC native 异常传播 instrumentation，尚未运行。
-- Native ABI：官方 v1.1.6 AAR release 大小/SHA 与 pinned tag minSdk 21、NDK 28.1.13356709、无 abiFilters 已确认；AAR 实际 `jni/<abi>` payload 和最终 app 合并 ABI 仍未实物核验，不能从源码配置推断。
-- 验证状态：第三阶段新增源码和回归仍未编译/执行；当前 HEAD 没有修复后 CI/APK 证据。第一层验证只在第三阶段完成后启动；现有 workflow 额外包含 Room KSP/schema export 与 Android Room instrumentation，不得误称为严格仅第一层。第二层八大类验收仍需单独授权。
-- 授权边界：本轮仅提交源码/测试/清单并使用 `[skip ci]`；未启动/取消 CI、未修改 workflow、未构建 APK。原版 APK 和原版数据继续只读。
+- Archive：1171–1184 对齐 ZIP/RAR/7z、流式 I/O、路径与资源释放；1207/1221 增加损坏归档 native 异常传播 instrumentation，尚未运行。
+- Native ABI：官方 v1.1.6 AAR release metadata 与 pinned tag minSdk 21、NDK 28.1.13356709、无 abiFilters 已确认；AAR 实际 `jni/<abi>` payload 和最终 app 合并 ABI 仍未实物核验，不能从源码配置推断。
+- 验证状态：第三阶段新增源码和回归仍未编译/执行；当前 HEAD 没有修复后 CI/APK 证据。第一层验证只在第三阶段全部补齐后启动；现有 workflow 额外包含 Room KSP/schema export 与 Android Room instrumentation，不得误称为严格仅第一层。第二层八大类验收仍需单独授权。
+- 授权边界：本次授权仅覆盖四份文档同步提交；使用 `[skip ci]`，未启动/取消 CI、未修改 workflow、未运行测试/Gradle、未构建 APK。原版 APK 和原版数据继续只读。
 - 阶段边界：批量正文/cache token 属于第五阶段；WebView/Browser/Video/Toast/Theme/ReadBookConfig 等 UI-only helpers 属于第六阶段；PoC-3 nested java.ajax 保持独立门槛。
-- 唯一下一步：继续解决 1220 记录的真实上游类型依赖闭包（Book、BookChapter、BaseSource、BatchContentContext），并完成第三阶段剩余差异审查；全部完成后才进行第一层验证。AAR 实际 JNI ABI payload 仍须保持“未核实”，直到取得实物证据。
+- 唯一下一步：继续第三阶段只读审查真实模型/纯 JS JsSourceEngine、六处宿主能力可用性及 InputStream/图片生命周期；同时核对 1188、1193、1201、1216、1222、1227、1228 的既有覆盖，避免重复登记。第三阶段全部补齐后才执行第一层验证。
+
 ## 1151 — Fail closed when direct BaseSource login extension lacks CookieStore removal (2026-12-14)
 
 The runtime adapter already fails closed when CookieStore removal is not connected, but direct construction of the public `RhinoSourceLoginExtensions` still had a no-op default remover. That could delete the persisted login header while silently retaining stale CookieStore cookies. Its default remover now throws the same explicit unsupported-host error as the runtime boundary. Added `directLoginExtensionRemovalFailsClosedWithoutCookieStoreAdapter`. No Gradle compile/test/CI run; 1144–1151 remain unverified.

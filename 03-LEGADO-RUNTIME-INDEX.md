@@ -1,3 +1,16 @@
+## 1229 — Audit Phase 3 login, host capabilities and request behavior parity
+
+对照固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a` 和当前 main，确认多项仍未闭合的第三阶段差异：
+
+1. **纯 JS 登录脚本选择语义：** 上游 `BaseSource.getLoginJs()` 默认读取 `loginUrl`；`BookSource` 对纯 JS 书源另有覆盖，优先返回 `mainJs`。本地 `RhinoSourceLoginExtensions.getLoginJs()`、`RhinoSourceScriptRuntime.getBaseSourceLoginJs()`、`LegadoSourceLoginUiV2Service.loginScript()` 目前只读 `loginUrl`，未复现纯 JS 覆盖，会影响 login() 与登录 UI 初始化。由此纠正 1188：其结论只描述 BaseSource 默认实现，不能代表 BookSource 的完整行为。
+2. **生产宿主能力注入：** 六处生产 Runtime 构造入口（`BadcatReadingEngineFactory`、`BadcatSourceHttpGatewayFactory`、`RhinoEmbeddedUrlScriptEvaluator` 默认 Runtime、`LegadoSourceLoginUiV2Service` 默认 Runtime、`SourceLoginUiV2Activity`、`SourceCatalogActivity`）均未传入真实 `sourceHostCapabilitiesProvider`，因此默认的 WebView、浏览器验证、视频、阅读器/主题配置及 UI 能力保持 unavailable/fail-closed。独立 HTTP、文件、归档、缓存和字体桥接已存在，不将它们误报为全部缺失。
+3. **Cookie 删除副作用：** 上游 `CookieStore.removeCookie()` 除持久/会话 Cookie 外，还清理 Android WebView CookieManager 对应 URL 的 Cookie；本地 `SharedPreferencesSourceCookieJar.removeForUrl()` 只清理自身持久和会话存储，未接 WebView 清理。
+4. **`java.get/head/post` 请求语义：** 1216 已修正 Jsoup Response 返回 ABI，但请求行为仍不同。固定上游 Jsoup 请求设置 30 秒 timeout、`followRedirects(false)` 和 `ignoreContentType(true)`；本地共享 OkHttp transport 默认自动跟随重定向，默认 read timeout 为 60 秒。需保留为请求行为差异，不能把返回类型修复等同于完整兼容。
+5. **Rhino 执行限制：** 本地 source Runtime 仍有额外脚本超时、脚本/Binding/变量/返回数组数量与尺寸限制；固定上游主要依靠协程取消和递归深度控制，没有本地同等限制。需逐项区分上游限制与本地额外限制，不能默认为无影响。
+6. **响应流与图片生命周期：** 当前来源 HTTP Gateway 将响应完整物化为快照；Jsoup Response 的 `bodyStream()` 是快照适配层。它不自动证明上游 `getInputStreamAwait` 与图片宿主的流式/关闭生命周期已等价，继续审查真实消费点和资源关闭路径。
+
+以上为静态源码对照和差异登记，不代表修复或验证通过；未修改生产代码、未运行 Gradle/测试/CI、未构建 APK、未修改 workflow。
+
 ## 1228 — Audit the source-faithful Android model/runtime integration boundary for Phase 3
 
 - Rechecked 1227 against current `main`: the app already has Room 2.8.4, KSP and a version-1 `LegadoCoreDatabase`. The gap is not a missing Room dependency. The database currently registers local projection entities (`LegadoBookSourceEntity`, `LegadoBookEntity`, `LegadoBookChapterEntity`, `LegadoSearchBookEntity`) using the same pinned table names (`book_sources`, `books`, `chapters`, `searchBooks`). Registering the upstream `@Entity` classes beside them would duplicate table names; a canonical-owner replacement/migration decision is required first.
@@ -246,8 +259,8 @@
 - Pinned BaseSource.getKey() returns BookSource.bookSourceUrl; the contract BookSource maps this to baseUrl, not its local id. The BaseSource evalJS binding named baseUrl also receives getKey().
 - Updated evaluateSourceHeaderScript and BaseSource login scopes to use source.baseUrl; the active source facade getKey() follows the current model URL. Java helper getKey(), putConcurrent() and source lock namespace resolve the active facade key dynamically.
 - BaseSource sourceVariable_/v_ storage keys and login CookieStore callbacks now use getKey(), not the local source id. SourceId remains the app-private namespace for per-source persisted storage.
-- Re-read pinned BaseSource.getLoginJs(): it only extracts inline JS from loginUrl or returns loginUrl itself. Reverted the mistaken mainJs precedence; mainJs remains a separate source-runtime initialization lifecycle.
-- Added regressions for dynamic URL-key propagation and loginUrl precedence. Source/tests only; no Gradle compile/test/CI/APK run.
+- Re-read the pinned login-script contract: BaseSource.getLoginJs() defaults to loginUrl, but BookSource overrides this for pure-JS sources and returns mainJs. The earlier conclusion that loginUrl alone determines getLoginJs() was incomplete; registration 1229 records the missing local override behavior. mainJs remains a distinct source-runtime initialization lifecycle outside that getter.
+- Added regressions for dynamic URL-key propagation and loginUrl behavior on the BaseSource default path. Source/tests only; no Gradle compile/test/CI/APK run.
 ## 1187 — Reconcile the frozen Rhino helper ABI inventory
 
 - Corrected stale RhinoSourceCacheExtensions method signatures/overloads and removed obsolete clear/remove entries.
