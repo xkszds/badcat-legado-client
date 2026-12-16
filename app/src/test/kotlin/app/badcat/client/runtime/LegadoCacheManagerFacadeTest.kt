@@ -1,8 +1,12 @@
 package app.badcat.client.runtime
 
+import android.webkit.JavascriptInterface
 import io.legado.app.help.CacheManager
 import io.legado.app.help.CacheManagerBackend
+import io.legado.app.help.WebCacheManager
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class LegadoCacheManagerFacadeTest {
@@ -20,6 +24,44 @@ class LegadoCacheManagerFacadeTest {
             assertEquals("payload", CacheManager.getFile("file"))
             assertEquals(12, backend.lastSaveTime)
             assertEquals(3, backend.lastFileSaveTime)
+        } finally {
+            CacheManager.install(null)
+        }
+    }
+
+    @Test
+    fun webCacheManagerPreservesJavascriptOverloadsAndSharedBackingStore() {
+        val backend = FakeBackend()
+        CacheManager.install(backend)
+        try {
+            WebCacheManager.putMemory("memory", "cached")
+            assertEquals("cached", WebCacheManager.getFromMemory("memory"))
+
+            WebCacheManager.put("value", "persisted", 17)
+            assertEquals("persisted", WebCacheManager.get("value"))
+            assertEquals(17, backend.lastSaveTime)
+
+            WebCacheManager.putFile("file", "file-body", 9)
+            assertEquals("file-body", WebCacheManager.getFile("file"))
+            assertEquals(9, backend.lastFileSaveTime)
+
+            WebCacheManager.deleteMemory("memory")
+            assertNull(WebCacheManager.getFromMemory("memory"))
+            WebCacheManager.delete("value")
+            assertNull(WebCacheManager.get("value"))
+
+            val put = WebCacheManager::class.java.getMethod(
+                "put", String::class.java, String::class.java, Int::class.javaPrimitiveType,
+            )
+            val getDisk = WebCacheManager::class.java.getMethod(
+                "get", String::class.java, Boolean::class.javaPrimitiveType,
+            )
+            val putFile = WebCacheManager::class.java.getMethod(
+                "putFile", String::class.java, String::class.java, Int::class.javaPrimitiveType,
+            )
+            assertNotNull(put.getAnnotation(JavascriptInterface::class.java))
+            assertNotNull(getDisk.getAnnotation(JavascriptInterface::class.java))
+            assertNotNull(putFile.getAnnotation(JavascriptInterface::class.java))
         } finally {
             CacheManager.install(null)
         }
