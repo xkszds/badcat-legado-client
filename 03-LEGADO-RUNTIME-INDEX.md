@@ -1,14 +1,20 @@
+## 1332 — Accept pinned URL confirmation activity extras in the Badcat host screen
+
+- The upstream JsExtensions call site supplies `uri` and `mimeType` extras, while the existing Badcat confirmation activity originally read only `source_open_url` and `source_open_mime_type`.
+- Added fallback reads for the pinned Legado extra keys so the fixed-package `OpenUrlConfirmActivity` typealias reaches the existing confirmation UI without silently dropping the requested URL or MIME type.
+- Source-only compatibility correction; no Activity instrumentation, Gradle, CI or APK validation was run.
+
+## 1331 — Match HtmlFormatter image URL resolution to pinned NetworkUtils semantics
+
+- Static comparison found the initial HtmlFormatter port used a local `URL(base, value)` shortcut and preserved every `data:` URI, while pinned upstream delegates to `NetworkUtils.getAbsoluteURL` (including its base-null, data-base64 and javascript handling).
+- Reused the existing `LegadoAnalyzeRuleUrl.getAbsoluteUrl` implementation, which already mirrors the pinned URL resolver, rather than adding a second URL policy.
+- Extended the formatter regression source to cover AnalyzeUrl option suffix preservation and javascript URL rejection. Tests not executed.
+
 ## 1330 — Declare Jsoup as a direct app runtime dependency
 
 - The fixed-package `EncodingDetect` and Rhino helper use `org.jsoup`; app source compilation must not depend on `:integration-contract`'s implementation-only transitive dependency.
 - Added the pinned repository version `org.jsoup:jsoup:1.23.2` directly to `app/build.gradle.kts`.
 - Dependency/source review only; no Gradle resolution, compile, tests, CI or APK build was run.
-
-## 1329 — Declare Jsoup as a direct app runtime dependency
-
-- The newly added fixed-package `EncodingDetect` imports `org.jsoup.Jsoup`, and the existing Rhino helper also imports Jsoup types. The app module previously received Jsoup only through `:integration-contract`'s implementation dependency chain.
-- Added the same pinned repository version, `org.jsoup:jsoup:1.23.2`, directly to `app/build.gradle.kts` so app source compilation does not rely on an unrelated transitive dependency.
-- Dependency graph/source review only; no Gradle resolution, compile, tests, CI or APK build was run.
 
 ## 1329 — Add HtmlFormatter, SSLHelper and open-URL activity dependencies
 
