@@ -39,6 +39,44 @@ class RhinoSharedJsScopeManagerTest {
     }
 
     @Test
+    fun jsLibScopesAreSharedAcrossRuntimeManagerInstances() {
+        var firstFetchCount = 0
+        var secondFetchCount = 0
+        val jsLib = """{"helper":"https://example.test/cross-runtime-shared.js"}"""
+        val firstManager = RhinoSharedJsScopeManager(
+            cryptoJsTextProvider = { null },
+            remoteJsLibCacheStore = InMemorySourceScriptFileCacheStore,
+            compatibilityScript = "",
+            remoteJsLibFetcher = {
+                firstFetchCount++
+                "var crossRuntimeHelper = 'shared';"
+            },
+        )
+        val secondManager = RhinoSharedJsScopeManager(
+            cryptoJsTextProvider = { null },
+            remoteJsLibCacheStore = InMemorySourceScriptFileCacheStore,
+            compatibilityScript = "",
+            remoteJsLibFetcher = {
+                secondFetchCount++
+                "var crossRuntimeHelper = 'wrong';"
+            },
+        )
+
+        val first = firstManager.getScope(jsLib, null)
+        val second = secondManager.getScope(jsLib, null)
+
+        assertSame(first, second)
+        assertEquals(1, firstFetchCount)
+        assertEquals(0, secondFetchCount)
+        assertEquals("shared", RhinoScriptEngine.eval("crossRuntimeHelper", second!!, null))
+
+        secondManager.remove(jsLib)
+        val afterRemove = firstManager.getScope(jsLib, null)
+        assertNotSame(first, afterRemove)
+        assertEquals(2, firstFetchCount)
+    }
+
+    @Test
     fun remoteJsLibMapUsesPinnedGsonKeyOrderAndStringifiesNestedValues() {
         val fetched = mutableListOf<String>()
         val manager = RhinoSharedJsScopeManager(
@@ -87,6 +125,13 @@ class RhinoSharedJsScopeManagerTest {
             4.0,
             RhinoScriptEngine.eval("CryptoJS.lib.WordArray.random(4).sigBytes", first!!, null),
         )
+
+        val secondManager = RhinoSharedJsScopeManager(
+            cryptoJsTextProvider = { error("process-global CryptoJS should already be compiled") },
+            remoteJsLibCacheStore = InMemorySourceScriptFileCacheStore,
+            compatibilityScript = "",
+        )
+        assertSame(first, secondManager.getCryptoScope(owner, null))
 
         val otherOwner = manager.getCryptoScope(Any(), null)
         assertNotSame(first, otherOwner)
