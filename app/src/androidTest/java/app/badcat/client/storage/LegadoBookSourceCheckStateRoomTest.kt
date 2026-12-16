@@ -5,6 +5,7 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlinx.coroutines.runBlocking
+import io.legado.app.data.entities.BookSourceCheckState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -21,16 +22,17 @@ class LegadoBookSourceCheckStateRoomTest {
         try {
             val source = LegadoBookSourceEntity(bookSourceUrl = "https://source.example/")
             db.bookSources().insertAll(listOf(source))
-            val state = LegadoBookSourceCheckStateEntity(
+            val state = BookSourceCheckState(
                 bookSourceUrl = source.bookSourceUrl,
                 revision = "revision-1",
                 sourceRevision = "source-revision-1",
-                status = "PASSED",
+                status = BookSourceCheckState.PASSED,
                 checkedAt = 123L,
                 detail = "ok",
             )
-            db.bookSourceCheckStates().save(state)
-            assertEquals(state, db.bookSourceCheckStates().get(source.bookSourceUrl))
+            val store = LegadoBookSourceCheckStateStore(db)
+            store.save(state)
+            assertEquals(state, store.get(source.bookSourceUrl))
             db.bookSources().delete(source.bookSourceUrl)
             assertNull(db.bookSourceCheckStates().get(source.bookSourceUrl))
         } finally {

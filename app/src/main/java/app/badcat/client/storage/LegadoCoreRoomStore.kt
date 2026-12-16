@@ -7,6 +7,7 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.room.withTransaction
 import app.badcat.engine.*
+import io.legado.app.data.entities.BookSourceCheckState
 import com.google.gson.JsonParser
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -276,6 +277,36 @@ data class LegadoBookSourceCheckStateEntity(
 
 @Entity(tableName = "legado_migration_markers")
 data class LegadoMigrationMarkerEntity(@PrimaryKey val id: String, val sha256: String, val importedCount: Int, val completedAt: Long)
+
+
+fun LegadoBookSourceCheckStateEntity.toModel() = BookSourceCheckState(
+ bookSourceUrl = bookSourceUrl,
+ revision = revision,
+ sourceRevision = sourceRevision,
+ status = status,
+ checkedAt = checkedAt,
+ detail = detail,
+)
+
+fun BookSourceCheckState.toRoomEntity() = LegadoBookSourceCheckStateEntity(
+ bookSourceUrl = bookSourceUrl,
+ revision = revision,
+ sourceRevision = sourceRevision,
+ status = status,
+ checkedAt = checkedAt,
+ detail = detail,
+)
+
+class LegadoBookSourceCheckStateStore(private val db: LegadoCoreDatabase) {
+ suspend fun get(sourceUrl: String): BookSourceCheckState? =
+  db.bookSourceCheckStates().get(sourceUrl)?.toModel()
+ suspend fun all(): List<BookSourceCheckState> =
+  db.bookSourceCheckStates().all().map(LegadoBookSourceCheckStateEntity::toModel)
+ suspend fun save(state: BookSourceCheckState) =
+  db.bookSourceCheckStates().save(state.toRoomEntity())
+ suspend fun delete(sourceUrl: String): Int =
+  db.bookSourceCheckStates().delete(sourceUrl)
+}
 
 @Dao interface LegadoBookSourceCheckStateDao {
  @Query("SELECT * FROM book_source_check_states WHERE bookSourceUrl = :sourceUrl LIMIT 1") suspend fun get(sourceUrl: String): LegadoBookSourceCheckStateEntity?

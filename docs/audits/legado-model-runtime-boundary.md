@@ -8,7 +8,7 @@ The current app-side projection entities (`LegadoBookSourceEntity`, `LegadoBookE
 
 ## Why
 
-- `LegadoCoreDatabase` is already version 1 and the current DAO/store path reads and writes the projection entities.
+- `LegadoCoreDatabase` is version 2 after record 1374; an explicit 1→2 migration adds only the separate source-check metadata table. The current DAO/store path still reads and writes the projection entities for the original source/book/chapter tables.
 - The projection entities use the pinned upstream table and column names and are paired with raw JSON extension rows committed atomically.
 - Registering upstream `BookSource`, `Book`, or `BookChapter` alongside the projection entity for the same table would create duplicate Room table ownership.
 - Replacing the current owner now would require a schema/migration and DAO rewrite without adding runtime parity by itself; it would also risk dropping unknown-field preservation and the current parent/child identity checks.
