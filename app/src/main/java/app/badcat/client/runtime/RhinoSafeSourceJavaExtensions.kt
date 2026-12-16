@@ -344,6 +344,42 @@ class RhinoSafeSourceJavaExtensions(
         return false
     }
 
+    fun singleFlight(name: String, action: Function, timeoutMs: Long) {
+        io.legado.app.help.SourceLock.singleFlight(sourceConcurrencyKey(name), timeoutMs) {
+            val context = Context.getCurrentContext()
+                ?: throw NoStackTraceException("singleFlight 只能在 Rhino 脚本上下文中调用")
+            action.call(context, action.parentScope, functionThisObj(action), emptyArray<Any?>())
+        }
+    }
+
+    fun singleFlight(name: String, action: Function) = singleFlight(name, action, 15_000L)
+
+    fun lock(name: String, action: Function, timeoutMs: Long) {
+        io.legado.app.help.SourceLock.lock(sourceConcurrencyKey(name), timeoutMs) {
+            val context = Context.getCurrentContext()
+                ?: throw NoStackTraceException("lock 只能在 Rhino 脚本上下文中调用")
+            action.call(context, action.parentScope, functionThisObj(action), emptyArray<Any?>())
+        }
+    }
+
+    fun lock(name: String, action: Function) = lock(name, action, 15_000L)
+
+    fun tick(name: String): Int = io.legado.app.help.SourceLock.tick(sourceConcurrencyKey(name))
+
+    private fun functionThisObj(action: Function): Scriptable {
+        val top = action.parentScope?.let { ScriptableObject.getTopLevelScope(it) }
+        return top?.globalThis ?: Undefined.SCRIPTABLE_UNDEFINED
+    }
+
+    private fun sourceConcurrencyKey(name: String): String {
+        if (name.isBlank() || name.length > 256) {
+            throw NoStackTraceException("name 不能为空且长度不能超过 256")
+        }
+        val key = sourceKey.takeIf { it.isNotBlank() }
+            ?: throw NoStackTraceException("并发工具只能在书源、订阅源或朗读源中使用")
+        return "$key@$name"
+    }
+
     fun getReadBookConfig(): String = hostCapabilities.getReadBookConfig()
     fun getReadBookConfigMap(): Map<String, Any> = hostCapabilities.getReadBookConfigMap()
     fun getThemeMode(): String = hostCapabilities.getThemeMode()
