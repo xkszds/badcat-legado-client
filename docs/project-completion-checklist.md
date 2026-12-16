@@ -1,3 +1,10 @@
+## 1333 — Add the small Context/File/Flow/UI utility dependencies used by JsExtensions
+
+- Added fixed-package FileExtensions (`createFileReplace`, canonical descendant check), ContextExtensions (`externalCache`, generic Activity launch), HandlerUtils (`isMainThread`/main-thread dispatch), ToastUtils, FlowExtensions.mapAsync, ThrowableExtensions.stackTraceStr, StringExtensions.toStringArray, and ActivityExtensions.showDialogFragment.
+- Kept these adapters narrow to the exact JsExtensions import/use surface; did not import unrelated upstream app UI/resources or file-browser behavior.
+- Added JVM regression source for Unicode code-point splitting, file replacement/containment and concurrent Flow mapping. Not compiled or executed.
+- No CI/workflow/APK/server/original APK-data access.
+
 ## 1332 — Accept pinned URL confirmation activity extras in the Badcat host screen
 
 - The upstream JsExtensions call site supplies `uri` and `mimeType` extras, while the existing Badcat confirmation activity originally read only `source_open_url` and `source_open_mime_type`.
