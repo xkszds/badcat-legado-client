@@ -6,16 +6,27 @@ import java.nio.charset.StandardCharsets
 
 /** External URL schemes allowed from untrusted source scripts after user confirmation. */
 internal object SourceExternalUrlPolicy {
-    /** Pinned Legado supports legado/yuedu bookSource import URIs; other import categories remain unsupported here. */
-    fun bookSourceImportUrl(rawUrl: String): String? = runCatching {
+    /** Pinned Legado online book-source import URI. */
+    fun bookSourceImportUrl(rawUrl: String): String? =
+        onlineImportUrl(rawUrl, expectedPath = "/bookSource", legacyHost = "booksource")
+
+    /** Pinned Legado online replacement-rule import URI. */
+    fun replaceRuleImportUrl(rawUrl: String): String? =
+        onlineImportUrl(rawUrl, expectedPath = "/replaceRule", legacyHost = "replace")
+
+    private fun onlineImportUrl(
+        rawUrl: String,
+        expectedPath: String,
+        legacyHost: String,
+    ): String? = runCatching {
         val uri = URI(rawUrl)
         val scheme = uri.scheme?.lowercase()
         if (scheme != "legado" && scheme != "yuedu") return@runCatching null
         if (uri.rawUserInfo != null || uri.rawFragment != null) return@runCatching null
-        val isBookSourcePath = uri.path == "/bookSource"
-        val isLegacyBookSourceHost = uri.path == "/importonline" &&
-            uri.host.equals("booksource", ignoreCase = true)
-        if (!isBookSourcePath && !isLegacyBookSourceHost) return@runCatching null
+        val isCurrentPath = uri.path == expectedPath
+        val isLegacyPath = uri.path == "/importonline" &&
+            uri.host.equals(legacyHost, ignoreCase = true)
+        if (!isCurrentPath && !isLegacyPath) return@runCatching null
         val sourceUrl = uri.rawQuery?.split('&')?.firstNotNullOfOrNull { part ->
             val separator = part.indexOf('=')
             if (separator < 0) return@firstNotNullOfOrNull null
