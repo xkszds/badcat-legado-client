@@ -8,6 +8,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.room.withTransaction
 import app.badcat.engine.*
 import io.legado.app.data.entities.BookSourceCheckState
+import io.legado.app.data.entities.BookSourcePart
 import com.google.gson.JsonParser
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -275,6 +276,24 @@ data class LegadoBookSourceCheckStateEntity(
  val detail: String = "",
 )
 
+const val BOOK_SOURCE_PART_VIEW = """
+select b.bookSourceUrl, bookSourceName, bookSourceGroup, customOrder, enabled, enabledExplore,
+    (loginUrl is not null and trim(loginUrl) <> ''
+     or (mainJs is not null and trim(mainJs) <> ''
+         and loginUi is not null
+         and replace(replace(replace(replace(loginUi, ' ', ''), char(9), ''), char(10), ''), char(13), '') not in ('', '[]'))) hasLoginUrl,
+    lastUpdateTime, respondTime, weight,
+    (exploreUrl is not null and trim(exploreUrl) <> '') hasExploreUrl,
+    eventListener, bookSourceType,
+    (mainJs is not null and trim(mainJs) <> '') hasJs,
+    coalesce(c.status, 'NEEDS_CHECK') checkStatus,
+    coalesce(c.revision, '') checkRevision,
+    coalesce(c.sourceRevision, '') sourceRevision,
+    coalesce(c.checkedAt, 0) checkedAt,
+    coalesce(c.detail, '') checkDetail
+    from book_sources b left join book_source_check_states c on b.bookSourceUrl = c.bookSourceUrl
+"""
+
 @Entity(tableName = "legado_migration_markers")
 data class LegadoMigrationMarkerEntity(@PrimaryKey val id: String, val sha256: String, val importedCount: Int, val completedAt: Long)
 
@@ -306,6 +325,11 @@ class LegadoBookSourceCheckStateStore(private val db: LegadoCoreDatabase) {
   db.bookSourceCheckStates().save(state.toRoomEntity())
  suspend fun delete(sourceUrl: String): Int =
   db.bookSourceCheckStates().delete(sourceUrl)
+}
+
+@Dao interface LegadoBookSourcePartDao {
+ @Query("SELECT * FROM book_sources_part WHERE bookSourceUrl = :sourceUrl LIMIT 1") suspend fun get(sourceUrl: String): BookSourcePart?
+ @Query("SELECT * FROM book_sources_part ORDER BY customOrder ASC") suspend fun all(): List<BookSourcePart>
 }
 
 @Dao interface LegadoBookSourceCheckStateDao {
@@ -399,9 +423,16 @@ val LEGADO_MIGRATION_1_2 = object : Migration(1, 2) {
  }
 }
 
-@Database(entities = [LegadoBookSourceCheckStateEntity::class, LegadoBookSourceEntity::class, LegadoBookEntity::class, LegadoBookChapterEntity::class, LegadoSearchBookEntity::class, LegadoBookSourceRawEntity::class, LegadoBookRawEntity::class, LegadoBookChapterRawEntity::class, LegadoSearchBookRawEntity::class, LegadoMigrationMarkerEntity::class], version = 2, exportSchema = true)
+val LEGADO_MIGRATION_2_3 = object : Migration(2, 3) {
+ override fun migrate(db: SupportSQLiteDatabase) {
+  db.execSQL("CREATE VIEW IF NOT EXISTS `book_sources_part` AS $BOOK_SOURCE_PART_VIEW")
+ }
+}
+
+@Database(entities = [LegadoBookSourceCheckStateEntity::class, LegadoBookSourceEntity::class, LegadoBookEntity::class, LegadoBookChapterEntity::class, LegadoSearchBookEntity::class, LegadoBookSourceRawEntity::class, LegadoBookRawEntity::class, LegadoBookChapterRawEntity::class, LegadoSearchBookRawEntity::class, LegadoMigrationMarkerEntity::class], views = [BookSourcePart::class], version = 3, exportSchema = true)
 @TypeConverters(LegadoRoomConverters::class)
 abstract class LegadoCoreDatabase : RoomDatabase() {
+ abstract fun sourceParts(): LegadoBookSourcePartDao
  abstract fun bookSourceCheckStates(): LegadoBookSourceCheckStateDao
  abstract fun bookSources(): LegadoBookSourceDao
  abstract fun bookSourceRaw(): LegadoBookSourceRawDao
@@ -415,7 +446,7 @@ abstract class LegadoCoreDatabase : RoomDatabase() {
  companion object {
   @Volatile private var instance: LegadoCoreDatabase? = null
   fun get(context: Context): LegadoCoreDatabase = instance ?: synchronized(this) {
-   instance ?: Room.databaseBuilder(context.applicationContext, LegadoCoreDatabase::class.java, "legado-core-v1.db").addMigrations(LEGADO_MIGRATION_1_2).allowMainThreadQueries().build().also { instance = it }
+   instance ?: Room.databaseBuilder(context.applicationContext, LegadoCoreDatabase::class.java, "legado-core-v1.db").addMigrations(LEGADO_MIGRATION_1_2, LEGADO_MIGRATION_2_3).allowMainThreadQueries().build().also { instance = it }
   }
  }
 }

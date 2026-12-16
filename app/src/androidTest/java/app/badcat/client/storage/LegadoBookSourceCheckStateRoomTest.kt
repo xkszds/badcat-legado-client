@@ -33,6 +33,10 @@ class LegadoBookSourceCheckStateRoomTest {
             val store = LegadoBookSourceCheckStateStore(db)
             store.save(state)
             assertEquals(state, store.get(source.bookSourceUrl))
+            val part = db.sourceParts().get(source.bookSourceUrl)
+            assertEquals("PASSED", part?.checkStatus)
+            assertEquals("revision-1", part?.checkRevision)
+            assertEquals("source-revision-1", part?.sourceRevision)
             db.bookSources().delete(source.bookSourceUrl)
             assertNull(db.bookSourceCheckStates().get(source.bookSourceUrl))
         } finally {

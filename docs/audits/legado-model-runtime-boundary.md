@@ -95,3 +95,8 @@ The implementation queue and exact dependency graph are recorded in `03-LEGADO-R
 ## Source-check metadata Room dependency (record 1374)
 
 The pinned BookSourcePart view joins the device-local book_source_check_states table. The app now stores this metadata in LegadoBookSourceCheckStateEntity, whose foreign key targets the existing LegadoBookSourceEntity projection row. This does not register upstream BookSource as a Room entity and does not create a second owner for book_sources. Database version is 2 with an explicit 1→2 table-creation migration. The pure BookSourceCheckState model remains separate from the persistence projection. BookSourcePart.getBookSource() still requires the real runtime BookSource plus a lossless projection/raw-JSON mapper and is not closed by this table migration.
+
+
+## BookSourcePart Room view (record 1375)
+
+The pinned BookSourcePart is now represented as a Room DatabaseView over book_sources plus book_source_check_states. Room version 3 creates this view through the explicit 2→3 migration; the view is not a table owner, and LegadoBookSourceEntity remains the only owner of book_sources. The pure view model includes the pinned projection fields and grouping operations. Resolving a part to a real BookSource remains blocked on the actual BookSource runtime class and a lossless raw-JSON mapper; no projection DTO is exposed as a substitute.
