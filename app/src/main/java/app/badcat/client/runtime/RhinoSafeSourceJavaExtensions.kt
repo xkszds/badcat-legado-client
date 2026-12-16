@@ -124,9 +124,7 @@ class RhinoSafeSourceJavaExtensions(
     private val httpRequestSkipRateLimit: (String, String, String?, Map<String, String>) -> SourceHttpResponse =
         { method, url, body, headers -> httpRequest(method, url, body, headers) },
     private val httpRequestWithTimeoutSkipRateLimit: (String, String, String?, Map<String, String>, Long) -> SourceHttpResponse =
-        { method, url, body, headers, timeoutMillis ->
-            httpRequestSkipRateLimit(method, url, body, headers)
-        },
+        httpRequestWithTimeout,
     /** Jsoup helper requests use a fixed 30s timeout and never follow redirects. */
     private val httpRequestForJsoup: (String, String, String?, Map<String, String>, Long) -> SourceHttpResponse =
         { method, url, body, headers, timeoutMillis ->
