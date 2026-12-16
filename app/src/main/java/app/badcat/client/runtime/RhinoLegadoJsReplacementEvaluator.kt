@@ -21,6 +21,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 
@@ -82,6 +83,7 @@ class RhinoLegadoJsReplacementEvaluator : LegadoJsReplacementEvaluator {
                 )
             }
         }
+    }
 }
 
 /** Small, per-rule helper compatible with common Legado replacement scripts. */
