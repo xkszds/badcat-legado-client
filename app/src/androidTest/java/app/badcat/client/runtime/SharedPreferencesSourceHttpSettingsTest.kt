@@ -72,6 +72,53 @@ class SharedPreferencesSourceHttpSettingsTest {
     }
 
     @Test
+    fun sourceNavigationPolicyBlocksOpenUrlVideoAndBrowserOnlyInMarkedContext() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val preferences = context.getSharedPreferences("badcat_app_config", Context.MODE_PRIVATE)
+        val original = preferences.getBoolean("blockSourceNavigation", false)
+        preferences.edit().putBoolean("blockSourceNavigation", true).commit()
+        try {
+            // Installs the app-context-backed AppConfig used by the pinned JS helper policy.
+            SharedPreferencesRhinoSourceHostCapabilities(context)
+            val session = RhinoSourceLoginExtensions(
+                sourceId = "navigation-policy-test",
+                store = InMemorySourceLoginSessionStore,
+                sourceNavigationContext = io.legado.app.help.source.SuppressSourceNavigation,
+            )
+            var navigationCalls = 0
+            val capabilities = object : RhinoSourceHostCapabilities {
+                override fun openUrl(url: String, mimeType: String?) { navigationCalls++ }
+                override fun openVideoPlayer(url: String, title: String) { navigationCalls++ }
+                override fun startBrowser(url: String, title: String, html: String?) { navigationCalls++ }
+                override fun showBrowser(url: String, html: String?, preloadJs: String?, config: String?) {
+                    navigationCalls++
+                }
+            }
+            val bridge = RhinoSafeSourceJavaExtensions(
+                sourceId = "navigation-policy-test",
+                store = InMemorySourceScriptKeyValueStore,
+                sourceContextProvider = { session },
+                hostCapabilities = capabilities,
+                isMainThreadProvider = { false },
+            )
+
+            bridge.openUrl("https://example.test/")
+            bridge.openVideoPlayer("https://example.test/video", "video")
+            bridge.startBrowser("https://example.test/verify", "verify")
+            bridge.showBrowser("https://example.test/")
+            val error = org.junit.Assert.assertThrows(
+                io.legado.app.exception.NoStackTraceException::class.java,
+            ) {
+                bridge.startBrowserAwait("https://example.test/verify", "verify")
+            }
+            assertEquals("已阻止当前操作中的书源网页跳转", error.message)
+            assertEquals(0, navigationCalls)
+        } finally {
+            preferences.edit().putBoolean("blockSourceNavigation", original).commit()
+        }
+    }
+
+    @Test
     fun themeModeMapsSupportedAppearanceModesToPinnedLegadoValues() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val preferences = context.getSharedPreferences("badcat_appearance", Context.MODE_PRIVATE)
