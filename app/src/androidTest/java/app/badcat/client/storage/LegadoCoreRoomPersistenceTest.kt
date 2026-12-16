@@ -121,6 +121,35 @@ class LegadoCoreRoomPersistenceTest {
     }
 
     @Test
+    fun synchronousChapterUpdateMatchesPinnedBlockingStoreContract() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val db = Room.inMemoryDatabaseBuilder(context, LegadoCoreDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            val store = LegadoCoreModelStore(db)
+            val book = LegadoUpstreamModelJson.decodeBook(
+                """{"bookUrl":"blocking-chapter-book","name":"Novel","author":"A"}"""
+            )
+            val chapter = LegadoUpstreamModelJson.decodeBookChapter(
+                """{"url":"blocking-chapter-url","bookUrl":"blocking-chapter-book","title":"Before","index":0,"futureField":{"keep":true}}"""
+            )
+            store.replaceBookAndChapters(book, listOf(chapter))
+            val current = store.chapters(book.bookUrl).single()
+            assertTrue(store.updateChapterBlocking(current.copy(title = "After", rawJson = "")))
+
+            val loaded = store.chapters(book.bookUrl).single()
+            assertEquals("After", loaded.title)
+            val raw = db.chapterRaw().get(book.bookUrl, chapter.url)!!
+            val wire = JsonParser.parseString(raw.rawJson).asJsonObject
+            assertEquals("After", wire.get("title").asString)
+            assertTrue(wire.getAsJsonObject("futureField").get("keep").asBoolean)
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
     fun completeBookReadReturnsOrderedLosslessRowsAndRejectsMissingRawExtension() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val db = Room.inMemoryDatabaseBuilder(context, LegadoCoreDatabase::class.java)
