@@ -2362,9 +2362,17 @@ text + re.test('aa}}')"""
             }
         }
         val runtime = RhinoSourceScriptRuntime(
-            sourceRequestRateLimiter = { rateLimitAdmissions.incrementAndGet() },
-            sourceHttpRequest = { _, _, _, url, _, _ -> response(url) },
+            sourceHttpRequest = { _, _, _, url, _, _ ->
+                rateLimitAdmissions.incrementAndGet()
+                response(url)
+            },
+            sourceHttpRequestSkipRateLimit = { _, _, _, url, _, _ -> response(url) },
             sourceHttpRequestWithTimeout = { _, _, _, url, _, _, timeout ->
+                rateLimitAdmissions.incrementAndGet()
+                seenTimeouts.add(timeout)
+                response(url)
+            },
+            sourceHttpRequestWithTimeoutSkipRateLimit = { _, _, _, url, _, _, timeout ->
                 seenTimeouts.add(timeout)
                 response(url)
             },
