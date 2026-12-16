@@ -1,3 +1,9 @@
+## 1262 — Implement confirmed external HTTP(S) openUrl host behavior
+
+固定上游 `JsExtensions.openUrl(url, mimeType)` 会请求宿主打开外部链接；本地此前 fail-closed。现由 production host capabilities 启动 `SourceOpenUrlConfirmActivity`，先展示目标 URL 并要求用户确认，再按 MIME type 调用 ACTION_VIEW；仅允许 http/https，javascript/file/其他 scheme 拒绝，避免导入书源直接触发任意 URI handler。新增纯 JVM scheme allowlist 回归源码，未编译/运行。
+
+**边界：** 不支持上游可能允许的非 HTTP(S) scheme；外部浏览器/系统 handler 由 Android 选择，尚未实现上游浏览器 Activity 与内部 WebView host。
+
 ## 1261 — Restore the bounded source debug-log buffer
 
 固定上游 AppLog 保留最近 100 条日志；本地此前只有 Android Log sink，没有可供运行时/调试界面读取的列表。现新增线程安全的 `LegadoSourceLogBuffer`，保留最近 100 条并按插入顺序提供 snapshot/clear；source host log 与净化替换 `RegexJsExtensions.log` 都写入该 buffer，同时继续写 Android Log。新增 105 条滚动保留与顺序回归源码，未编译/运行。
