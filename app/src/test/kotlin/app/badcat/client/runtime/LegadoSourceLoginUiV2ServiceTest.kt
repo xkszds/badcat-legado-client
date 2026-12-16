@@ -88,6 +88,7 @@ class LegadoSourceLoginUiV2ServiceTest {
         val result = service.render(mainJsSource)
         assertTrue(result is EngineResult.Success)
         assertEquals(mainJsSource.mainJs, runtime.capturedSource?.mainJs)
+        assertTrue(requireNotNull(runtime.capturedScript).startsWith(mainJsSource.mainJs.orEmpty()))
         assertTrue(requireNotNull(runtime.capturedScript).contains("loginUi(JSON.parse(String(__loginState)))"))
     }
 
@@ -99,6 +100,7 @@ class LegadoSourceLoginUiV2ServiceTest {
         val result = service.dispatchAction(mainJsSource, "submit", "{}", "{}")
         assertTrue(result is EngineResult.Success)
         assertEquals(mainJsSource.mainJs, runtime.capturedSource?.mainJs)
+        assertTrue(requireNotNull(runtime.capturedScript).startsWith(mainJsSource.mainJs.orEmpty()))
     }
 
     @Test
