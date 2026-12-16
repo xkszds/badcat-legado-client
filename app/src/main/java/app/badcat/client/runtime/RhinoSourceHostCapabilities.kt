@@ -141,6 +141,15 @@ class SharedPreferencesRhinoSourceHostCapabilities(
         android.util.Log.i("LegadoSource", message)
     }
 
+    override fun openUrl(url: String, mimeType: String?) {
+        appContext.startActivity(
+            android.content.Intent(appContext, app.badcat.client.SourceOpenUrlConfirmActivity::class.java)
+                .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                .putExtra(app.badcat.client.SourceOpenUrlConfirmActivity.EXTRA_URL, url)
+                .putExtra(app.badcat.client.SourceOpenUrlConfirmActivity.EXTRA_MIME_TYPE, mimeType),
+        )
+    }
+
     private fun showToast(message: Any?, duration: Int) {
         mainHandler.post {
             android.widget.Toast.makeText(appContext, message?.toString().orEmpty(), duration).show()
