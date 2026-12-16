@@ -110,9 +110,7 @@ class BadcatReadingEngineFactory(
             sourceHttpRequest = { source, baseUrl, method, url, body, headers ->
                 val request = when (val created = SourceRequestFactory.create(
                     source = source,
-                    // Jsoup.connect(urlStr) requires an absolute URL; unlike AnalyzeUrl,
-                    // it does not resolve a relative URL against the source base.
-                    url = url,
+                    url = WebUrlResolver.resolve(baseUrl, url),
                     method = method,
                     headers = headers,
                     body = body,
@@ -143,13 +141,15 @@ class BadcatReadingEngineFactory(
                     is EngineResult.Success -> result.value
                 }
             },
-            sourceHttpRequestForJsoup = { source, baseUrl, method, url, body, headers, timeoutMillis ->
+            sourceHttpRequestForJsoup = { source, _, method, url, body, headers, timeoutMillis ->
                 // JsExtensions.get/head/post use the source's concurrent limiter and
                 // CookieStore marker, but only the explicitly supplied Jsoup headers.
                 requestRateLimiter.acquire(source.id, source.concurrentRate)
                 val request = when (val created = SourceRequestFactory.create(
                     source = source,
-                    url = WebUrlResolver.resolve(baseUrl, url),
+                    // Jsoup.connect(urlStr) requires an absolute URL; unlike AnalyzeUrl,
+                    // it does not resolve a relative URL against the source base.
+                    url = url,
                     method = method,
                     headers = headers,
                     body = body,
