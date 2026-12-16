@@ -1,3 +1,10 @@
+## 1362 — Reconcile Cookie/Cache ABI audit and CI summary
+
+- Re-compared the fixed upstream CookieManager, CookieStore, CacheManager and AppCacheManager surfaces against the app facades. CookieManager's absent saveCookiesFromHeaders/updateSessionCookie names are private implementation helpers covered by the app backend's saveResponseCookies path; CacheManager's sizeOf is private, while AppCacheManager's QueryTTF put/get and source-variable cleanup methods are present.
+- Record 1361 restores the only missing CookieStore internal helper surface, restoreCookie/mergeCookieValues. The public Cookie/Cache facade API inventory now has no additional missing methods by name.
+- Synchronized the third-category CI summary with record 1361 and corrected the reused 1358 number: the later CookieStore migration-state preservation entry is 1360; 1358 remains the replaceCookie empty-input no-op entry.
+- Audit/documentation correction only. No Gradle/JVM tests, CI, APK build or server access were performed.
+
 ## 1361 — Restore CookieStore restore/merge API contracts
 
 - Pinned CookieStore exposes internal restoreCookie(url, cookie) and mergeCookieValues(oldCookie, cookie) helpers. The app facade lacked both, leaving the upstream restore path unavailable despite already having persistent/session cookie backend operations.
