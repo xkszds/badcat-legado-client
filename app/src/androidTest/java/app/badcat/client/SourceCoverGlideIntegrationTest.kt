@@ -5,14 +5,13 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.badcat.engine.BookCandidate
 import app.badcat.engine.BookChapter
-import app.badcat.engine.BookDetail
-import app.badcat.engine.ChapterContent
 import app.badcat.engine.EngineResult
 import app.badcat.engine.ReadingEngine
 import com.bumptech.glide.Glide
 import java.io.ByteArrayInputStream
 import java.util.concurrent.TimeUnit
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
