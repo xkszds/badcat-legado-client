@@ -2350,6 +2350,7 @@ text + re.test('aa}}')"""
         val active = AtomicInteger(0)
         val peak = AtomicInteger(0)
         val seenTimeouts = java.util.concurrent.ConcurrentLinkedQueue<Long>()
+        val rateLimitAdmissions = AtomicInteger(0)
         fun response(url: String): SourceHttpResponse {
             val now = active.incrementAndGet()
             peak.updateAndGet { previous -> maxOf(previous, now) }
@@ -2361,6 +2362,7 @@ text + re.test('aa}}')"""
             }
         }
         val runtime = RhinoSourceScriptRuntime(
+            sourceRequestRateLimiter = { rateLimitAdmissions.incrementAndGet() },
             sourceHttpRequest = { _, _, _, url, _, _ -> response(url) },
             sourceHttpRequestWithTimeout = { _, _, _, url, _, _, timeout ->
                 seenTimeouts.add(timeout)
@@ -2391,6 +2393,7 @@ text + re.test('aa}}')"""
         )
         assertTrue("ajaxTestAll should use more than four workers; peak=${peak.get()}", peak.get() > 4)
         assertEquals(21, seenTimeouts.size)
+        assertEquals(42, rateLimitAdmissions.get())
         assertTrue(seenTimeouts.all { it == 4321L })
         runtime.clearSourceState(source.id)
     }
