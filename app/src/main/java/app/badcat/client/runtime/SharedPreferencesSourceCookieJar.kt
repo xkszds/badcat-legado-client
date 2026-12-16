@@ -21,6 +21,9 @@ import java.util.concurrent.ConcurrentHashMap
 class SharedPreferencesSourceCookieJar @Suppress("UNUSED_PARAMETER") constructor(
     context: Context,
     sourceId: String = "",
+    private val webViewCookieRemover: (String) -> Unit = { url ->
+        android.webkit.CookieManager.getInstance().removeCookie(url)
+    },
 ) : LegadoCookieStoreJar {
     private val appContext = context.applicationContext
     private val preferences = appContext.getSharedPreferences(
@@ -104,6 +107,8 @@ class SharedPreferencesSourceCookieJar @Suppress("UNUSED_PARAMETER") constructor
             preferences.edit().remove(storageKey(domain)).apply()
             sessionCookies.remove(domain)
         }
+        // Pinned CookieStore.removeCookie also clears the matching WebView cookie.
+        webViewCookieRemover(url)
     }
 
     /** Mirrors CookieStore.clear(): clear persistent cookies while retaining session cookies. */
