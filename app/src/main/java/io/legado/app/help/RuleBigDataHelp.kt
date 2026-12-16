@@ -45,6 +45,10 @@ object RuleBigDataHelp {
         }
     }
 
+    fun hasBookVariable(bookUrl: String, key: String): Boolean = synchronized(accessLock) {
+        File(bookDirectory(bookUrl), "${md5(key)}.txt").isFile
+    }
+
     fun getBookVariable(bookUrl: String, key: String?): String? = synchronized(accessLock) {
         File(bookDirectory(bookUrl), "${md5(key)}.txt").takeIf { it.isFile }?.readText()
     }

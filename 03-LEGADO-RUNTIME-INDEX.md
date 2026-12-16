@@ -1,3 +1,7 @@
+## 1285 — Complete Book/RSS big-variable presence and round-trip helpers
+
+扩展 1284 的文件宿主适配器，补齐固定上游 `RuleBigDataHelp.hasBookVariable` 的存在性语义，并为已实现的 RSS origin/link/key 路径增加读写删除回归。测试同时核对 book big-variable 存在/删除、chapter/danmaku 路径、RSS 变量读回与删除。此处仍不实现会删除用户数据的 `clearInvalid` orphan cleanup；未运行 instrumentation/Gradle/CI/APK。
+
 ## 1284 — Add BaseBook and the Book/Chapter large-variable host store
 
 按固定上游加入真实 `BaseBook` 接口，补齐其 `RuleDataInterface` / `GSON` / `splitNotBlank` 依赖。新增 Android `RuleBigDataHelp` host store，按 `externalFiles/ruleData/book/<md5BookUrl>/<md5Key>.txt` 与章节子目录保存/读取/删除大变量，并支持 danmaku 文件定位；`BadcatReadingEngineFactory.create()` 初始化该 store。该实现明确只覆盖 Book/BaseBook/BookChapter 变量路径，DB orphan cleanup 与 RSS owner cleanup 仍未闭合。新增 instrumentation 回归覆盖 book/chapter 变量、删除、danmaku 路径及 BaseBook 10,000 字符大变量路径。未运行 Gradle/Instrumentation/CI/APK。

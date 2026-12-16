@@ -7,8 +7,10 @@ import io.legado.app.help.RuleBigDataHelp
 import io.legado.app.utils.GSON
 import io.legado.app.utils.fromJsonObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.util.UUID
 
@@ -28,7 +30,7 @@ class RuleBigDataHelpAndroidTest {
     }
 
     @Test
-    fun bookAndChapterVariablesUseThePinnedExternalFilesLayoutAndDeleteSemantics() {
+    fun bookChapterAndRssVariablesRoundTripAndDelete() {
         val context: Context = InstrumentationRegistry.getInstrumentation().targetContext
         RuleBigDataHelp.install(context)
         val bookUrl = "https://rule-data.example/${UUID.randomUUID()}"
@@ -36,8 +38,10 @@ class RuleBigDataHelpAndroidTest {
 
         RuleBigDataHelp.putBookVariable(bookUrl, "large", "book-value")
         assertEquals("book-value", RuleBigDataHelp.getBookVariable(bookUrl, "large"))
+        assertTrue(RuleBigDataHelp.hasBookVariable(bookUrl, "large"))
         RuleBigDataHelp.putBookVariable(bookUrl, "large", null)
         assertNull(RuleBigDataHelp.getBookVariable(bookUrl, "large"))
+        assertFalse(RuleBigDataHelp.hasBookVariable(bookUrl, "large"))
 
         RuleBigDataHelp.putChapterVariable(bookUrl, chapterUrl, "chapter", "chapter-value")
         assertEquals("chapter-value", RuleBigDataHelp.getChapterVariable(bookUrl, chapterUrl, "chapter"))
@@ -45,6 +49,13 @@ class RuleBigDataHelpAndroidTest {
         assertNotNull(RuleBigDataHelp.getDanmakuFile(bookUrl, chapterUrl))
         RuleBigDataHelp.putChapterVariable(bookUrl, chapterUrl, "chapter", null)
         assertNull(RuleBigDataHelp.getChapterVariable(bookUrl, chapterUrl, "chapter"))
+
+        val origin = "https://rss.example/${UUID.randomUUID()}"
+        val link = "https://rss.example/item/${UUID.randomUUID()}"
+        RuleBigDataHelp.putRssVariable(origin, link, "custom", "rss-value")
+        assertEquals("rss-value", RuleBigDataHelp.getRssVariable(origin, link, "custom"))
+        RuleBigDataHelp.putRssVariable(origin, link, "custom", null)
+        assertNull(RuleBigDataHelp.getRssVariable(origin, link, "custom"))
 
         val book = TestBook("https://rule-data.example/base-book/${UUID.randomUUID()}")
         val largeValue = "v".repeat(10_000)
