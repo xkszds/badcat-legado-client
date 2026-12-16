@@ -37,6 +37,8 @@ dependencies {
     implementation(project(":integration-contract"))
     implementation("androidx.room:room-runtime:2.8.4")
     implementation("androidx.room:room-ktx:2.8.4")
+    // Pinned upstream RowUi/FlexChildStyle model dependency.
+    implementation("com.google.android.flexbox:flexbox:3.0.0")
     ksp("androidx.room:room-compiler:2.8.4")
     implementation(project(":legado-rhino"))
     // The login-form host validates JSON state and action envelopes with the same parser baseline.
