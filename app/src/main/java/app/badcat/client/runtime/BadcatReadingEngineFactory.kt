@@ -73,6 +73,7 @@ class BadcatReadingEngineFactory(
             remoteJsLibFetcher = sharedJsLibFetcher,
             sourceLocalFileStore = FileSourceScriptLocalFileStore(context.applicationContext),
             sourceLoginSessionStore = loginSessionStore,
+            sourceHostCapabilities = SharedPreferencesRhinoSourceHostCapabilities(context.applicationContext),
             sourceConcurrentRateUpdater = requestRateLimiter::updateConcurrentRate,
             androidIdProvider = {
                 android.provider.Settings.System.getString(
