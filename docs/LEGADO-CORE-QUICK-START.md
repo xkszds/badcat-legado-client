@@ -43,6 +43,7 @@
 这六个是**开发阶段**，不是测试的“两层”。测试第一层包含自写功能/契约测试、固定版本 Rhino 依赖校验、受限 Rhino 宿主测试和第三类单元测试；第一层整体完成后，才进入第二层八大类完整验收。第二层仍受单独授权约束。
 
 ## 当前实施状态
+- **第三阶段 1243（净化替换脚本 JsEncodeUtils）：** 对齐固定上游 RegexJsExtensions 继承的完整 JsEncodeUtils 面，补齐全部 27 个方法（含 t2s/s2t、对称/非对称加密、签名及 AES/DES/3DES legacy helper）；新增转换与 AES round-trip 回归源码，未编译/运行。仍不代表第三阶段整体完成。
 - **第三阶段 1242（AnalyzeUrl 模板限制）：** 删除 embedded URL 模板的模板长度、表达式长度/数量及展开输出长度限制；新增大模板/表达式/多表达式/大输出回归源码，未运行。
 - **第三阶段 1241（封面流式解密）：** Rhino runtime 直接接收活动 HTTP InputStream；SourceReadingEngine 不再先将原始封面完整复制到 ByteArrayOutputStream。请求 URL-option 改写结果通过独立回调传给 coverDecodeJs。增加 InputStream 回归源码，未运行。
 - **第三阶段 1240（coverDecodeJs src URL）：** 解密脚本收到 AnalyzeUrl URL-option 改写后的请求 URL，而非原始相对 URL或 redirect 后 URL；增加改写/重定向回归源码，未运行。
