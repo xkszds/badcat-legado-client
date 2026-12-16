@@ -14,7 +14,7 @@ class SourceOpenUrlConfirmActivity : Activity() {
         super.onCreate(savedInstanceState)
         val rawUrl = intent.getStringExtra(EXTRA_URL).orEmpty()
         val uri = runCatching { Uri.parse(rawUrl) }.getOrNull()
-        if (uri == null || !isSupportedScheme(uri.scheme)) {
+        if (uri == null || !SourceExternalUrlPolicy.isSupported(rawUrl)) {
             Toast.makeText(this, "不支持打开此类链接", Toast.LENGTH_SHORT).show()
             finish()
             return
@@ -41,9 +41,6 @@ class SourceOpenUrlConfirmActivity : Activity() {
             finish()
         }
     }
-
-    private fun isSupportedScheme(scheme: String?): Boolean =
-        scheme.equals("http", ignoreCase = true) || scheme.equals("https", ignoreCase = true)
 
     companion object {
         const val EXTRA_URL = "source_open_url"
