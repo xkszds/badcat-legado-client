@@ -1,14 +1,24 @@
 package app.badcat.client.runtime
 
 import app.badcat.engine.LegadoJsReplacementContext
+import app.badcat.engine.LegadoJsReplacementSession
 import app.badcat.engine.LegadoRegexTimeoutException
 import app.badcat.engine.LegadoReplacementBookContext
 import app.badcat.engine.LegadoReplacementChapterContext
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Test
+import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 
 class RhinoLegadoJsReplacementEvaluatorTest {
+    private fun evaluate(
+        session: LegadoJsReplacementSession,
+        script: String,
+        context: LegadoJsReplacementContext,
+    ): String = runBlocking { session.evaluate(script, context) }
+
     private fun context(
         result: String = "123",
         timeout: Long = 1_000,
@@ -37,7 +47,7 @@ class RhinoLegadoJsReplacementEvaluatorTest {
     fun evaluatesResultBookAndChapterBindings() {
         val session = RhinoLegadoJsReplacementEvaluator().createSession("fixture @js")
 
-        val result = session.evaluate(
+        val result = evaluate(session, 
             "book.name + ':' + chapter.title + ':' + result.toUpperCase()",
             context(),
         )
@@ -48,11 +58,11 @@ class RhinoLegadoJsReplacementEvaluatorTest {
     @Test
     fun exposesPinnedSymmetricCryptoFactoryAndLegacyAesHelpers() {
         val session = RhinoLegadoJsReplacementEvaluator().createSession("crypto fixture")
-        val encoded = session.evaluate(
+        val encoded = evaluate(session, 
             "java.createSymmetricCrypto('AES/ECB/PKCS5Padding', '0123456789abcdef').encryptBase64('hello')",
             context(),
         )
-        val decoded = session.evaluate(
+        val decoded = evaluate(session, 
             "java.aesDecodeToString('$encoded', '0123456789abcdef', 'AES/ECB/PKCS5Padding', '')",
             context(),
         )
@@ -64,17 +74,17 @@ class RhinoLegadoJsReplacementEvaluatorTest {
     fun exposesPinnedChineseConversionHelpersFromJsEncodeUtils() {
         val session = RhinoLegadoJsReplacementEvaluator().createSession("conversion fixture")
 
-        assertEquals("汉字", session.evaluate("java.t2s('漢字')", context()))
-        assertEquals("漢字", session.evaluate("java.s2t('汉字')", context()))
+        assertEquals("汉字", evaluate(session, "java.t2s('漢字')", context()))
+        assertEquals("漢字", evaluate(session, "java.s2t('汉字')", context()))
     }
 
     @Test
     fun keepsJavaHelperVariablesAcrossMatchesAndExposesDigestHelpers() {
         val session = RhinoLegadoJsReplacementEvaluator().createSession("fixture @js")
 
-        session.evaluate("java.put('memo', result)", context(result = "stored"))
-        val remembered = session.evaluate("java.get('memo')", context(result = "next"))
-        val md5 = session.evaluate("java.md5Encode('abc')", context())
+        evaluate(session, "java.put('memo', result)", context(result = "stored"))
+        val remembered = evaluate(session, "java.get('memo')", context(result = "next"))
+        val md5 = evaluate(session, "java.md5Encode('abc')", context())
 
         assertEquals("stored", remembered)
         assertEquals("900150983cd24fb0d6963f7d28e17f72", md5)
@@ -85,18 +95,31 @@ class RhinoLegadoJsReplacementEvaluatorTest {
         val session = RhinoLegadoJsReplacementEvaluator().createSession("timeout fixture")
 
         assertThrows(LegadoRegexTimeoutException::class.java) {
-            session.evaluate("while (true) {}", context(timeout = 250))
+            evaluate(session, "while (true) {}", context(timeout = 250))
         }
     }
+    @Test
+    fun propagatesParentCoroutineCancellationIntoRhino() {
+        val session = RhinoLegadoJsReplacementEvaluator().createSession("parent cancellation fixture")
+
+        assertThrows(TimeoutCancellationException::class.java) {
+            runBlocking {
+                withTimeout(250) {
+                    session.evaluate("while (true) {}", context(timeout = 5_000))
+                }
+            }
+        }
+    }
+
     @Test
     fun remainsUsableAfterTimedOutScript() {
         val session = RhinoLegadoJsReplacementEvaluator().createSession("timeout recovery fixture")
 
         assertThrows(LegadoRegexTimeoutException::class.java) {
-            session.evaluate("while (true) {}", context(timeout = 250))
+            evaluate(session, "while (true) {}", context(timeout = 250))
         }
 
-        assertEquals("recovered", session.evaluate("'recovered'", context(timeout = 1_000)))
+        assertEquals("recovered", evaluate(session, "'recovered'", context(timeout = 1_000)))
     }
 
     @Test
@@ -105,8 +128,8 @@ class RhinoLegadoJsReplacementEvaluatorTest {
         val largeScript = " ".repeat(128 * 1024 + 1) + "'accepted'"
         val largeContext = context(result = "x".repeat(64 * 1024 + 1))
 
-        assertEquals("accepted", session.evaluate(largeScript, context()))
-        assertEquals("65537", session.evaluate("result.length", largeContext))
+        assertEquals("accepted", evaluate(session, largeScript, context()))
+        assertEquals("65537", evaluate(session, "result.length", largeContext))
     }
 
     @Test
@@ -114,7 +137,7 @@ class RhinoLegadoJsReplacementEvaluatorTest {
         val session = RhinoLegadoJsReplacementEvaluator().createSession("class shutter fixture")
 
         assertThrows(UnsupportedOperationException::class.java) {
-            session.evaluate("Packages.java.lang.Runtime.getRuntime()", context())
+            evaluate(session, "Packages.java.lang.Runtime.getRuntime()", context())
         }
     }
 
@@ -124,10 +147,10 @@ class RhinoLegadoJsReplacementEvaluatorTest {
         val session = RhinoLegadoJsReplacementEvaluator().createSession("system methods fixture")
 
         assertThrows(UnsupportedOperationException::class.java) {
-            session.evaluate("Packages.java.lang.System.exit(0)", context())
+            evaluate(session, "Packages.java.lang.System.exit(0)", context())
         }
         assertThrows(UnsupportedOperationException::class.java) {
-            session.evaluate("Packages.java.lang.System.loadLibrary('badcat-test')", context())
+            evaluate(session, "Packages.java.lang.System.loadLibrary('badcat-test')", context())
         }
     }
 
@@ -145,7 +168,7 @@ class RhinoLegadoJsReplacementEvaluatorTest {
         val session = RhinoLegadoJsReplacementEvaluator().createSession("packages fixture")
 
         assertThrows(UnsupportedOperationException::class.java) {
-            session.evaluate("new Packages.java.lang.ProcessBuilder()", context())
+            evaluate(session, "new Packages.java.lang.ProcessBuilder()", context())
         }
     }
 
@@ -154,7 +177,7 @@ class RhinoLegadoJsReplacementEvaluatorTest {
         val session = RhinoLegadoJsReplacementEvaluator().createSession("reflection fixture")
 
         assertThrows(UnsupportedOperationException::class.java) {
-            session.evaluate("java.getClass().forName('java.lang.Runtime')", context())
+            evaluate(session, "java.getClass().forName('java.lang.Runtime')", context())
         }
     }
 
