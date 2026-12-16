@@ -31,6 +31,22 @@ class SourceExternalUrlPolicyTest {
     }
 
     @Test
+    fun parsesPinnedReplacementRuleOnlineImportLinks() {
+        val encoded = "https%3A%2F%2Fexample.com%2Frules.json"
+        assertEquals(
+            "https://example.com/rules.json",
+            SourceExternalUrlPolicy.replaceRuleImportUrl("legado://import/replaceRule?src=$encoded"),
+        )
+        assertEquals(
+            "https://example.com/rules.json",
+            SourceExternalUrlPolicy.replaceRuleImportUrl("yuedu://replace/importonline?src=$encoded"),
+        )
+        assertNull(
+            SourceExternalUrlPolicy.replaceRuleImportUrl("legado://import/bookSource?src=$encoded"),
+        )
+    }
+
+    @Test
     fun preservesPlusCharactersWhenDecodingAndroidUriQueryParameters() {
         assertEquals(
             "https://example.com/sources.json?token=a+b",
