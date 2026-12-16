@@ -1,3 +1,9 @@
+## 1369 — Exclude the unused AudioPlay import from BookSource dependencies
+
+- Pinned `BookSource.kt` contains one `AudioPlay` import and no reference to `AudioPlay` anywhere else in the file. It is an unused upstream import, not a BookSource model/runtime dependency.
+- Correct the 1366 dependency map: the real BookSource closure is BaseSource/JsExtensions, six rule models, BookSourceType/AppPattern, shared GSON converters, group helpers, and source identity/default behavior. Do not migrate the large AudioPlay service as a prerequisite for BookSource; track it separately only if an actual production call path requires it.
+- Static source audit only. No tests, CI, APK build or server access.
+
 ## 1368 — Share one CookieStore owner across every production runtime
 
 - Follow-up to 1367: a factory-local singleton was insufficient because the source-catalog and Login UI v2 Activities construct independent production Rhino runtimes. Each could still instantiate a new jar and replace the process-global `CookieStore` backend.
