@@ -7,7 +7,6 @@ import com.bumptech.glide.Registry
 import com.bumptech.glide.annotation.GlideModule
 import com.bumptech.glide.load.engine.cache.InternalCacheDiskCacheFactory
 import com.bumptech.glide.module.AppGlideModule
-import java.io.File
 
 @GlideModule
 class BadcatGlideModule : AppGlideModule() {
