@@ -4019,23 +4019,6 @@ class RhinoSourceLoginLifecycleTest {
     }
 
 
-private class TestSourceScriptFileCacheStore : SourceScriptFileCacheStore {
-    private val values = ConcurrentHashMap<Pair<String, String>, String>()
-
-    override fun get(sourceId: String, key: String): String? = values[sourceId to key]
-
-    override fun put(sourceId: String, key: String, value: String) {
-        values[sourceId to key] = value
-    }
-
-    override fun remove(sourceId: String, key: String) {
-        values.remove(sourceId to key)
-    }
-
-    override fun clearSource(sourceId: String) {
-        values.keys.removeIf { it.first == sourceId }
-    }
-
     @Test
     fun sourceSharedGlobalStateUsesBookSourceUrlInsteadOfBaseUrl() = runBlocking {
         val sharedLibrary = "var sharedLibraryReady = true;"
@@ -4060,6 +4043,24 @@ private class TestSourceScriptFileCacheStore : SourceScriptFileCacheStore {
 
         runtime.clearSourceState(firstSource.id)
         runtime.clearSourceState(secondSource.id)
+    }
+
+
+private class TestSourceScriptFileCacheStore : SourceScriptFileCacheStore {
+    private val values = ConcurrentHashMap<Pair<String, String>, String>()
+
+    override fun get(sourceId: String, key: String): String? = values[sourceId to key]
+
+    override fun put(sourceId: String, key: String, value: String) {
+        values[sourceId to key] = value
+    }
+
+    override fun remove(sourceId: String, key: String) {
+        values.remove(sourceId to key)
+    }
+
+    override fun clearSource(sourceId: String) {
+        values.keys.removeIf { it.first == sourceId }
     }
 
 }

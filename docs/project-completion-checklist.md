@@ -1,3 +1,9 @@
+## 1365 — Complete source-identity shared-global cleanup alignment
+
+- Follow-up review of 1364 found the shared-global handle had been corrected to `BookSource.id`, but the cleanup identity hash still used `baseUrl`; the authored regression was also placed outside the JUnit test class.
+- Changed the cleanup hash to `source.id` so creation and invalidation use the same pinned `getKey()` identity. Moved the two-source/same-baseUrl isolation regression into `RhinoSourceScriptRuntimeTest` so it is discoverable by the test runner.
+- Test not executed; no CI, APK build or server access.
+
 ## 1364 — Key shared JS globals by pinned BookSource identity
 
 - Pinned `BaseSource.getSharedGlobalStateKey()` hashes `getKey()` (`BookSource.bookSourceUrl`). The runtime instead keyed shared global state and cleanup by `baseUrl`, so two distinct sources sharing a request base could leak globals into one another and cleanup the wrong namespace.

@@ -825,3 +825,8 @@ The pinned `BookSource.getKey()` returns `bookSourceUrl`. In the integration con
 ## Shared jsLib global-state identity (record 1364)
 
 Pinned `BaseSource.getSharedGlobalStateKey()` derives the shared-global handle from `getKey()` (`BookSource.bookSourceUrl`). Record 1364 changes both the runtime handle and the cleanup hash from `source.baseUrl` to `source.id`, matching the current integration contract's source-identity field. This prevents distinct sources sharing a request base URL from sharing or clearing one another's jsLib globals. A runtime regression is authored but not executed; this remains a DTO-level compatibility bridge, not migration to the real upstream `BookSource` class.
+
+
+## Shared jsLib global-state cleanup identity correction (record 1365)
+
+Record 1365 completes record 1364: both the `SharedGlobalStateHandle` key and the `clearSourceState()` source hash now use `BookSource.id` (`bookSourceUrl` in the integration contract), not `baseUrl`. The isolation regression is located inside the actual `RhinoSourceScriptRuntimeTest` class. It remains authored but unexecuted.

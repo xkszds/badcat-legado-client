@@ -374,7 +374,7 @@ class RhinoSourceScriptRuntime(
                 }
                 sourceIdentities[source.id] = RhinoSourceIdentity(
                     sourceClassName = PINNED_BOOK_SOURCE_RUNTIME_CLASS,
-                    sourceKeyHash = remoteJsLibCacheKey(source.baseUrl),
+                    sourceKeyHash = remoteJsLibCacheKey(source.id),
                 )
                 // Every BaseSource/JsSource invocation receives a fresh child scope.
                 // Shared library globals live in SharedJsScope and the keyed global-state handle.
