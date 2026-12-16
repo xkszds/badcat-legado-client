@@ -197,6 +197,12 @@ class SourceReadingEngine(
             is EngineResult.Success -> result.value
         }
         val decodeScript = source.coverDecodeJs?.takeIf { it.isNotBlank() }
+        if (decodeScript != null && coverScriptRuntime == null) {
+            return EngineResult.Failure(
+                EngineErrorCode.UNSUPPORTED_RULE,
+                "Source coverDecodeJs requires the pinned Rhino runtime",
+            )
+        }
         val undecodedBytes = if (decodeScript == null) null else java.io.ByteArrayOutputStream()
         val response = try {
             gateway.execute(

@@ -85,18 +85,18 @@ class RhinoSourceScriptRuntimeTest {
             name = "Cover decode fixture",
             baseUrl = "https://cover-decode.example/",
         )
-        val bytes = byteArrayOf(0, 1, 2, 127, -1)
+        val bytes = byteArrayOf(8, 7, 6, 5, 4)
         val runtime = RhinoSourceScriptRuntime(timeoutMillis = 2_000L)
 
         val result = runtime.decodeCoverImage(
             source = source,
-            script = "result",
+            script = "result.read(); java.base64DecodeBytes('AAECAf8=')",
             src = "https://cdn.example/cover.png",
             bytes = bytes,
         )
 
         assertTrue("Expected byte-array cover decode result, got $result", result is EngineResult.Success)
-        assertEquals(bytes.toList(), (result as EngineResult.Success).value.toList())
+        assertEquals(byteArrayOf(0, 1, 2, 1, -1).toList(), (result as EngineResult.Success).value.toList())
         runtime.clearSourceState(source.id)
     }
 

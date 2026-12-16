@@ -265,7 +265,7 @@ class RhinoSourceScriptRuntime(
                 bindings = mapOf(
                     "baseUrl" to source.baseUrl,
                     "book" to null,
-                    "result" to bytes,
+                    "result" to java.io.ByteArrayInputStream(bytes),
                     "src" to src,
                 ),
                 serializeByteArrayResult = true,
@@ -324,7 +324,7 @@ class RhinoSourceScriptRuntime(
                 require(bindings.size <= MAX_BINDINGS) { "Too many source JavaScript bindings" }
                 require(bindings.keys.all(BINDING_NAME::matches)) { "Invalid source JavaScript binding name" }
                 require(bindings.values.all { value ->
-                    value == null || value is String || value is Number || value is Boolean || value is ByteArray ||
+                    value == null || value is String || value is Number || value is Boolean || value is ByteArray || value is java.io.InputStream ||
                         (value is Map<*, *> && value.all { (key, item) -> key is String && item is String })
                 }) { "Source JavaScript bindings must be primitives or string maps" }
                 val bindingStrings = bindings.values.flatMap { value ->
