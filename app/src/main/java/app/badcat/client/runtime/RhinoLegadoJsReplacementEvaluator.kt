@@ -85,7 +85,9 @@ class LegadoRegexJsExtensions(
 
 
     fun log(message: Any?): Any? {
-        Log.d("BadcatReplaceRule", "替换净化规则 " + ruleName + " 输出: " + message)
+        val payload = "替换净化规则 " + ruleName + " 输出: " + message
+        LegadoSourceLogBuffer.put(payload)
+        Log.d("BadcatReplaceRule", payload)
         return message
     }
 
