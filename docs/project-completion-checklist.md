@@ -1,3 +1,12 @@
+## 1237 — Route book covers through source-origin AnalyzeUrl streaming
+
+固定上游 `OkHttpStreamFetcher` 会读取 `sourceOrigin`，选取真实来源并通过 `AnalyzeUrl(url, source).getGlideUrl()` 生成含来源 headers/Cookie/URL-option 的图片请求；成功后将 InputStream 交给图片解码器，cleanup 关闭 stream/ResponseBody，cancel 取消 OkHttp Call 与协程。此前 Badcat 的搜索/收藏封面和详情页封面都直接使用 `HttpURLConnection`，无法携带书源上下文。
+
+现新增 `ReadingEngine.fetchCoverImage` 流式接口；`SourceReadingEngine` 从已加载来源快照选取来源，并通过共享 `SourceHttpGateway` 的 raw-byte/streamBody 通道请求图片，保留 AnalyzeUrl URL 解析、来源请求头、同站登录头、CookieJar、URL-option 和来源限流。封面加载统一使用 sourceId + ReadingEngine；搜索、收藏、详情页均已接线。响应流写入 cacheDir 临时文件后离主线程解码，完成/失败均清理临时文件；同一 ImageView 的旧任务会取消，token 防止过期结果覆盖新封面。新增相对 URL、sourceId、CookieJar 和禁用来源回归源码。提交 `6e0e4ddb`、`d011a527`、`aa485df8`；未运行 Gradle/测试/CI/APK。
+
+**尚未闭合：** 尚未实现上游 `ImageUtils.decode(..., source.coverDecodeJs)` 图片二次解密；当前用临时文件和 BitmapFactory，而不是上游 Glide 自定义 loader/缓存/动图管线。1237 只关闭了 sourceOrigin 请求上下文差异，不代表图片链全部完成。
+
+
 ## 1236 — Stream AnalyzeUrl downloadFile responses to disk
 
 固定上游 JsExtensions.downloadFile(url) 使用 AnalyzeUrl.getInputStream() 流式复制到文件，并在完成/失败时关闭或删除不完整文件。本地此前由 HTTP transport 完整物化 bodyBytes 后再写盘。现新增 SourceRequestClient.executeStreaming 默认适配与 OkHttp 原生流式实现；OkHttp 在可取消 continuation 内保持 Call/Response 生命周期，直接将 ResponseBody InputStream 交给消费者，不创建 bodyBytes/rawResponse 快照。SourceHttpGateway 增加 rawBytes streamBody 通道，SourceLoginSessionRequestClient 保留登录头，RhinoSourceScriptRuntime 与两处 Android gateway composition root 接入该通道。java.downloadFile 先写临时文件，依据 AnalyzeUrl type/URL suffix 决定最终扩展名，再移动到目标路径；异常时清理临时和不完整目标文件。新增 512 KiB transport stream 回归及 Rhino bridge 文件内容/扩展名回归。提交 d958249d、3bc07b80、c859606b、bd564335、b2cf34a0、20ccec16、8671bfab、25ee46ef；未运行 Gradle/测试/CI/APK。
