@@ -1,3 +1,7 @@
+## 1260 — Restore the bounded source debug-log buffer
+
+固定上游 AppLog 保留最近 100 条日志；本地此前只有 Android Log sink，没有可供运行时/调试界面读取的列表。现新增线程安全的 `LegadoSourceLogBuffer`，保留最近 100 条并按插入顺序提供 snapshot/clear；source host log 与净化替换 `RegexJsExtensions.log` 都写入该 buffer，同时继续写 Android Log。新增 105 条滚动保留与顺序回归源码，未编译/运行。
+
 ## 1260 — Restore loadOnlyWifi source-cover request option
 
 固定上游 Glide `loadOnlyWifi` 是请求级 Option，AppConfig.loadCoverOnlyWifi 提供持久偏好；非 Wi-Fi 时 DataFetcher 在发请求前失败，不把该状态加入 failed-URL 集合。现为 SourceCoverModelLoader 增加同名 Option，SourceCoverDataFetcher 在 transport 前检查 Wi-Fi；SharedPreferencesSourceHttpSettings 保存 loadCoverOnlyWifi，BookCoverLoader 按设置应用 RequestOptions，ReaderSettingsActivity 增加开关，Manifest 声明 ACCESS_NETWORK_STATE。新增非 Wi-Fi 不触发 ReadingEngine 与偏好持久化 instrumentation 回归源码，未编译/运行。
