@@ -1,3 +1,7 @@
+## 1266 — Apply static AnalyzeUrl URL options in batch Java helpers
+
+batch ajaxAll/ajaxTestAll 的 direct request factory 此前只把原始 URL 交给 SourceRequestFactory，未解析 AnalyzeUrl URL-option JSON。现新增 `createBatchAnalyzeUrlRequest`：先用固定版 `LegadoUrlResolver` 解析，再用 `SourceRequestFactory.create(source, resolved)` 构造请求，保留 URL-option method/headers/body/timeout/followRedirects/retry/charset/type/origin/serverID/dnsIp 与 source/login header 层；ajaxTestAll 的显式 callTimeout 覆盖 URL-option timeout。URL-option `js/bodyJs/webJs` 与 webView 仍明确 fail-closed，不静默忽略或当作普通 HTTP。新增静态 options、timeout 覆盖和动态 JS 拒绝回归源码，未编译/运行。
+
 ## 1266 — Restore pinned Legado book-source online-import links
 
 固定上游 `OnLineImportActivity` 接受 `legado://` / `yuedu://` 在线导入 URI，书源导入路径为 `/bookSource?src={url}`，旧式 `/importonline` host=`booksource` 也进入书源导入。此前 1262 的外链 host 仅允许 HTTP(S)，将合法书源导入 URI 一并拒绝。现识别上述两种书源导入格式，严格校验 src 必须为无凭据的 HTTP(S) URL；经用户确认后打开现有 SourceCatalogActivity 并复用既有 5 MiB、重定向与 JSON 导入流程。其他上游导入类别（RSS/替换规则/主题等）仍未在本 App 实现，继续拒绝，不伪装成功。新增纯 JVM URI 解析与拒绝用例；未编译/运行。
