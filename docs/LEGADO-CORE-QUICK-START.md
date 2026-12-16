@@ -43,6 +43,7 @@
 这六个是**开发阶段**，不是测试的“两层”。测试第一层包含自写功能/契约测试、固定版本 Rhino 依赖校验、受限 Rhino 宿主测试和第三类单元测试；第一层整体完成后，才进入第二层八大类完整验收。第二层仍受单独授权约束。
 
 ## 当前实施状态
+- **第三阶段 1260（source debug log buffer）：** source host 与净化替换 log 写入线程安全的 100 条内存缓冲，并保留 Android Log sink；新增容量/顺序单测源码，未编译/运行。EventBus/debug preference/UI 日志面板仍未实现。
 - **第三阶段 1260（loadOnlyWifi 封面偏好）：** 增加 Glide loadOnlyWifi Option、持久偏好、阅读设置开关和 Wi-Fi 网络检测；非 Wi-Fi 时不触发来源请求。新增 instrumentation 回归源码，未编译/运行。
 - **第三阶段 1259（封面磁盘缓存来源隔离）：** Glide disk-cache key 使用 sourceId + URL；failed-URL 集合保持 pinned 上游 URL key 语义。新增同 URL 双书源 instrumentation 回归，未编译/运行。
 - **第三阶段 1258（批量来源限流）：** ajaxAll/ajaxTestAll 每个请求在 bridge IO coroutine 中先进入与 SourceHttpGateway 共享的 source limiter；21+21 URL 回归断言 42 次 admission，未编译/运行。完整 AnalyzeUrl URL-option js/bodyJs/header/cookie 和 skipRateLimit host 仍未闭合。
