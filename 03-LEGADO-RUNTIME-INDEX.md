@@ -1,3 +1,7 @@
+## 1308 — Correct the production host-capability wiring inventory
+
+复核当前 main 的全部生产 Runtime 构造入口，纠正 1229/1293 的过时描述：`BadcatReadingEngineFactory` 已将 `SharedPreferencesRhinoSourceHostCapabilities` 注入实际 reading Runtime；`SourceCatalogActivity` 与 `SourceLoginUiV2Activity` 也分别为目录登录检查和 Login UI Runtime 注入该 production host。reading gateway 复用已注入的 `activeScriptRuntime`，不应重复记为未注入；测试/独立构造默认 Runtime 仍保持 unavailable/fail-closed。当前 host 已实现 threadCount、refreshExplore（当前 Explore 无对应缓存的成功 no-op）、toast/longToast、source log buffer/Android Log、openUrl 确认页与受限主题模式映射；WebView、verification browser/await、captcha、video、reader refresh、read-book config/theme config 等仍 fail-closed。故本次只撤销“生产入口全部未注入”的错误结论，不把 host 注入等同于能力完整，也不虚报尚无对应 app service 的功能。静态调用图审查；未改产品代码，未运行 Gradle/测试/CI/APK。
+
 ## 1307 — Move pinned JsURL wrapper into model/runtime
 
 将固定上游 io.legado.app.utils.JsURL 按原包名迁入 :legado-model-runtime。该类型只依赖 AndroidX Keep 与 Java URL/URLDecoder；app 的 Rhino Java helper 继续使用原 JVM 类型，模块无 app 依赖。未运行 Gradle/compile/App tests、CI 或 APK。
