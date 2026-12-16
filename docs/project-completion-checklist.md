@@ -1,3 +1,7 @@
+## 1250 — Freeze the replacement-script Java helper ABI
+
+将实际暴露给净化替换脚本的 `LegadoRegexJsExtensions` 加入 `LegadoJavaHelperAbiInventoryTest` 与冻结 manifest，登记 36 个 public JVM 方法签名（包含完整 JsEncodeUtils overload 与 RegexJsExtensions 自有方法）。此前 ABI manifest 只覆盖 source-rule bridge，未保护替换脚本独立 helper。静态对照 pinned 上游未发现缺失 descriptor；ABI 测试未编译/运行。
+
 ## 1249 — Match upstream batch fail-fast cancellation
 
 将批量请求从 invokeAll 等待全部结果改为 CompletionService 按完成顺序收集、按输入索引恢复顺序；任一请求异常/取消即取消同批次其它 Future，外部线程中断同样取消所有请求并恢复 interrupt。新增 ajaxAll 单请求失败后 sibling 请求 finally 退出的回归源码；未编译/运行。
