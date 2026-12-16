@@ -141,6 +141,26 @@ class BadcatReadingEngineFactory(
                     is EngineResult.Success -> result.value
                 }
             },
+            sourceHttpRequestForJsoup = { source, baseUrl, method, url, body, headers, timeoutMillis ->
+                val request = when (val created = SourceRequestFactory.create(
+                    source = source,
+                    url = WebUrlResolver.resolve(baseUrl, url),
+                    method = method,
+                    headers = headers,
+                    body = body,
+                    headerMapOverride = true,
+                )) {
+                    is EngineResult.Failure -> throw IllegalArgumentException(created.message)
+                    is EngineResult.Success -> created.value.copy(
+                        timeoutMillis = timeoutMillis,
+                        followRedirects = false,
+                    )
+                }
+                when (val result = durableRequestClient.execute(request)) {
+                    is EngineResult.Failure -> throw IllegalStateException(result.message)
+                    is EngineResult.Success -> result.value
+                }
+            },
             sourceConnectAnalyzeUrl = { source, ruleUrl, evaluator, headerMapOverride ->
                 SourceHttpGateway(
                     client = durableRequestClient,

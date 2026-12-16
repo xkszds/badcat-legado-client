@@ -121,6 +121,39 @@ class RhinoSourceContextCompatibilityTest {
     }
 
     @Test
+    fun jsoupJavaGetHeadPostUseThirtySecondDefaultAndHonorExplicitTimeout() {
+        val seen = mutableListOf<Triple<String, String, Long>>()
+        val java = RhinoSafeSourceJavaExtensions(
+            sourceId = "jsoup-helper-timeouts",
+            store = InMemorySourceScriptKeyValueStore,
+            httpRequestForJsoup = { method, url, _, _, timeoutMillis ->
+                seen += Triple(method, url, timeoutMillis)
+                app.badcat.engine.SourceHttpResponse(
+                    statusCode = 200,
+                    finalUrl = url,
+                    body = "ok",
+                    statusMessage = "OK",
+                )
+            },
+        )
+
+        java.get("https://example.test/get", null)
+        java.head("https://example.test/head", null)
+        java.post("https://example.test/post", "x=1", null)
+        java.get("https://example.test/custom", null, 12_345)
+
+        assertEquals(
+            listOf(
+                Triple("GET", "https://example.test/get", 30_000L),
+                Triple("HEAD", "https://example.test/head", 30_000L),
+                Triple("POST", "https://example.test/post", 30_000L),
+                Triple("GET", "https://example.test/custom", 12_345L),
+            ),
+            seen,
+        )
+    }
+
+    @Test
     fun javaAndroidIdReturnsTheHostDeviceIdentifier() {
         val java = RhinoSafeSourceJavaExtensions(
             sourceId = "android-id",

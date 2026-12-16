@@ -120,6 +120,11 @@ class RhinoSafeSourceJavaExtensions(
     private val httpRequestWithTimeout: (String, String, String?, Map<String, String>, Long) -> SourceHttpResponse = { method, url, body, headers, _ ->
         httpRequest(method, url, body, headers)
     },
+    /** Jsoup helper requests use a fixed 30s timeout and never follow redirects. */
+    private val httpRequestForJsoup: (String, String, String?, Map<String, String>, Long) -> SourceHttpResponse =
+        { method, url, body, headers, timeoutMillis ->
+            httpRequestWithTimeout(method, url, body, headers, timeoutMillis)
+        },
     private val httpRequestWithHeaderOverride: (String, Map<String, String>) -> SourceHttpResponse = { _, _ ->
         throw UnsupportedOperationException("java.connect headerMapF override is not connected to the source HTTP transport")
     },
@@ -723,11 +728,7 @@ class RhinoSafeSourceJavaExtensions(
 
     fun get(url: String, headers: Any?, timeout: Int?): Connection.Response {
         val parsedHeaders = parseRequestHeaders(headers)
-        val response = if (timeout == null) {
-            httpRequest("GET", url, null, parsedHeaders)
-        } else {
-            httpRequestWithTimeout("GET", url, null, parsedHeaders, timeout.toLong())
-        }
+        val response = httpRequestForJsoup("GET", url, null, parsedHeaders, (timeout ?: 30_000).toLong())
         return response.toJsoupConnectionResponse()
     }
 
@@ -735,11 +736,7 @@ class RhinoSafeSourceJavaExtensions(
 
     fun head(url: String, headers: Any?, timeout: Int?): Connection.Response {
         val parsedHeaders = parseRequestHeaders(headers)
-        val response = if (timeout == null) {
-            httpRequest("HEAD", url, null, parsedHeaders)
-        } else {
-            httpRequestWithTimeout("HEAD", url, null, parsedHeaders, timeout.toLong())
-        }
+        val response = httpRequestForJsoup("HEAD", url, null, parsedHeaders, (timeout ?: 30_000).toLong())
         return response.toJsoupConnectionResponse()
     }
 
@@ -748,11 +745,7 @@ class RhinoSafeSourceJavaExtensions(
 
     fun post(url: String, body: String, headers: Any?, timeout: Int?): Connection.Response {
         val parsedHeaders = parseRequestHeaders(headers)
-        val response = if (timeout == null) {
-            httpRequest("POST", url, body, parsedHeaders)
-        } else {
-            httpRequestWithTimeout("POST", url, body, parsedHeaders, timeout.toLong())
-        }
+        val response = httpRequestForJsoup("POST", url, body, parsedHeaders, (timeout ?: 30_000).toLong())
         return response.toJsoupConnectionResponse()
     }
 

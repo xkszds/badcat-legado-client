@@ -141,6 +141,17 @@ class RhinoSourceScriptRuntime(
     ) -> SourceHttpResponse = { source, baseUrl, method, url, body, headers, _ ->
         sourceHttpRequest(source, baseUrl, method, url, body, headers)
     },
+    private val sourceHttpRequestForJsoup: suspend (
+        source: BookSource,
+        baseUrl: String,
+        method: String,
+        url: String,
+        body: String?,
+        headers: Map<String, String>,
+        timeoutMillis: Long,
+    ) -> SourceHttpResponse = { source, baseUrl, method, url, body, headers, timeoutMillis ->
+        sourceHttpRequestWithTimeout(source, baseUrl, method, url, body, headers, timeoutMillis)
+    },
     private val sourceHttpRequestWithHeaderOverride: suspend (source: BookSource, baseUrl: String, url: String, headers: Map<String, String>) -> SourceHttpResponse = { _, _, _, _ ->
         throw UnsupportedOperationException("java.connect headerMapF override is not connected to the source HTTP transport")
     },
@@ -682,6 +693,19 @@ class RhinoSourceScriptRuntime(
                         httpRequestWithTimeout = { method, url, body, headers, timeoutMillis ->
                             httpBridge.execute {
                                 sourceHttpRequestWithTimeout(
+                                    source,
+                                    currentRuleBaseUrl,
+                                    method,
+                                    url,
+                                    body,
+                                    headers,
+                                    timeoutMillis,
+                                )
+                            }
+                        },
+                        httpRequestForJsoup = { method, url, body, headers, timeoutMillis ->
+                            httpBridge.execute {
+                                sourceHttpRequestForJsoup(
                                     source,
                                     currentRuleBaseUrl,
                                     method,
