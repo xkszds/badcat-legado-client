@@ -3315,6 +3315,22 @@ class BadcatSourceHttpGatewayFactoryAjaxTest {
     }
 
     @Test
+    fun legacyLoginInfoDefaultsPreserveLoginUiRowOrder() = runBlocking {
+        val source = BookSource(
+            id = "https://login-ui-row-order.example/",
+            name = "Login UI row order",
+            baseUrl = "https://login-ui-row-order.example/",
+            loginUi = """[{"name":"zeta","type":"text","default":"Z"},{"name":"alpha","type":"text","default":"A"}]""",
+        )
+        val runtime = RhinoSourceScriptRuntime(sourceLoginSessionStore = InMemorySourceLoginSessionStore)
+
+        val result = runtime.evaluate(source, "source.getLoginInfoMap().keySet().toArray().join(',')")
+
+        assertTrue("Legacy Login UI defaults failed: $result", result is EngineResult.Success)
+        assertEquals("zeta,alpha", (result as EngineResult.Success).value)
+        runtime.clearSourceState(source.id)
+    }
+    @Test
     fun refreshJSLibInvalidatesOnlyScriptScopesAndPreservesSourceData() = runBlocking {
         val source = BookSource(
             id = "https://refresh-jslib.example/",
