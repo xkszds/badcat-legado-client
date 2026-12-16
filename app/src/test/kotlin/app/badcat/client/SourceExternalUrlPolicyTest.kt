@@ -20,6 +20,8 @@ class SourceExternalUrlPolicyTest {
         assertTrue(SourceExternalUrlPolicy.isSupported("relative/path"))
         assertFalse(SourceExternalUrlPolicy.isSupported("legado://import/rssSource?src=https://example.com/rss.json"))
         assertFalse(SourceExternalUrlPolicy.isSupported("yuedu://import/theme?src=https://example.com/theme.json"))
+        assertFalse(SourceExternalUrlPolicy.isSupported("LEGADO://import/rssSource?src=https://example.com/rss.json"))
+        assertFalse(SourceExternalUrlPolicy.isSupported("YueDu://import/theme?src=https://example.com/theme.json"))
         assertFalse(SourceExternalUrlPolicy.isSupported("x".repeat(64 * 1024)))
     }
 

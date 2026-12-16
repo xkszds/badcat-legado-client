@@ -58,6 +58,7 @@ internal object SourceExternalUrlPolicy {
         val scheme = rawUrl.takeIf { colon > 0 }
             ?.substring(0, colon)
             ?.takeIf { it.matches(Regex("[A-Za-z][A-Za-z0-9+.-]*")) }
+            ?.lowercase()
         return scheme != "legado" && scheme != "yuedu"
     }
 }

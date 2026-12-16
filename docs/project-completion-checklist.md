@@ -1,3 +1,7 @@
+## 1275 — Reserve legado/yuedu import schemes case-insensitively
+
+修正 1274 的保留 scheme 判断：LEGADO/YueDu 大小写变体此前可绕过 legado/yuedu 导入协议保留规则，被误交给 ACTION_VIEW。现先将 scheme 小写化再判断；新增 uppercase/mixed-case 未支持导入 URI 回归。未编译/运行；不启动 CI/APK。
+
 ## 1274 — Match pinned openUrl URI acceptance after explicit confirmation
 
 固定上游 JsExtensions.openUrl() 仅限制 URL 字符串长度小于 64 KiB，随后交给 OpenUrlConfirmDialog；用户确认后直接构造 ACTION_VIEW Intent，不额外限制 HTTP(S)、userinfo 或 URI scheme。Badcat 先前只允许无凭据 HTTP(S)，会拒绝 mailto/file/其他应用深链。现将 scheme allowlist 改为上游长度门槛，保留 legado/yuedu 的已知导入 URI 专用分派，未实现的其他导入类别仍 fail-closed；通用 URI 均先显示确认页再交给 ACTION_VIEW，Intent/handler 异常按上游捕获。新增多 scheme、userinfo、relative URI、未支持导入 scheme 和 64 KiB 边界回归源码。未编译/运行；不启动 CI/APK。
