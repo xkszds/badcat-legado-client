@@ -1,3 +1,9 @@
+## 1351 — Restore pinned concurrency-key exception contract
+
+- Pinned JsExtensions.sourceConcurrencyKey() throws NoStackTraceException for blank/overlong counter names and for a missing source key. The local implementation used require(), exposing IllegalArgumentException instead.
+- Restored the exact exception class and messages while retaining the already-correct active-source getKey() identity from record 1342.
+- Added JVM regressions for blank names, names over 256 characters and absent source keys. No Gradle/JVM tests, CI, APK build or server access were performed.
+
 ## 1350 — Match CookieStore duplicate-key lookup semantics
 
 - Pinned JsExtensions.getCookie(tag, key) delegates to CookieStore.getKey(), which converts the merged cookie header to a map; repeated cookie names therefore resolve to the last occurrence.
