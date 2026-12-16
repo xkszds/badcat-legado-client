@@ -1523,7 +1523,7 @@ text + re.test('aa}}')"""
 
 
     @Test
-    fun supportsRestrictedJavaImporterAesCbcDecryption() = runBlocking {
+    fun supportsNativeJavaImporterAesCbcDecryption() = runBlocking {
         val source = BookSource(
             id = "https://aes-compat.example/",
             name = "AES compatibility",
@@ -1546,7 +1546,7 @@ text + re.test('aa}}')"""
                 var vector = new IvParameterSpec(Arrays.copyOfRange(ivEncData, 0, 16));
                 var cipher = Cipher.getInstance('AES/CBC/PKCS5Padding');
                 cipher.init(2, secret, vector);
-                String(cipher.doFinal(Arrays.copyOfRange(ivEncData, 16, ivEncData.length)));
+                new Packages.java.lang.String(cipher.doFinal(Arrays.copyOfRange(ivEncData, 16, ivEncData.length)), 'UTF-8').toString();
             }
         """.trimIndent()
 
@@ -1554,12 +1554,12 @@ text + re.test('aa}}')"""
             source,
             "typeof Packages + '|' + typeof JavaImporter + '|' + typeof String.prototype.getBytes + '|' + typeof Packages.javax + '|' + typeof Packages.javax.crypto.spec",
         )
-        assertTrue("Restricted JavaImporter shim unavailable: $shimCheck", shimCheck is EngineResult.Success)
+        assertTrue("Native JavaImporter unavailable: $shimCheck", shimCheck is EngineResult.Success)
         assertEquals("object|function|function|object|object", (shimCheck as EngineResult.Success).value)
 
         val result = runtime.evaluate(source, script)
 
-        assertTrue("Restricted AES script failed: $result", result is EngineResult.Success)
+        assertTrue("Native AES script failed: $result", result is EngineResult.Success)
         assertEquals("Legado AES fixture", (result as EngineResult.Success).value)
         runtime.clearSourceState(source.id)
     }
@@ -2768,7 +2768,7 @@ text + re.test('aa}}')"""
 
 
     @Test
-    fun restrictedJavaImporterRejectsNonAllowListedCryptoAndJavaClasses() = runBlocking {
+    fun pinnedRhinoClassShutterAllowsJavaPackagesAndBlocksSensitiveClasses() = runBlocking {
         val source = BookSource(
             id = "https://crypto-boundary.example/",
             name = "Crypto boundary",
@@ -2776,27 +2776,38 @@ text + re.test('aa}}')"""
         )
         val runtime = RhinoSourceScriptRuntime()
 
-        val unsupportedCipher = runtime.evaluate(
+        val allowedJavaClasses = runtime.evaluate(
             source,
-            "Packages.javax.crypto.Cipher.getInstance('AES/GCM/NoPadding')",
+            """
+                var importer = new JavaImporter();
+                importer.importClass(Packages.java.util.ArrayList);
+                importer.importPackage(Packages.java.io);
+                with (importer) {
+                    var list = new ArrayList();
+                    list.add('allowed');
+                    var stream = new ByteArrayInputStream(java.utf8Encode('x'));
+                    list.get(0) + '|' + stream.read();
+                }
+            """.trimIndent(),
         )
-        val arbitraryJavaClass = runtime.evaluate(
+        val blockedRuntime = runtime.evaluate(
             source,
             "Packages.java.lang.Runtime.getRuntime().availableProcessors()",
         )
-        val unlistedPackage = runtime.evaluate(
+        val blockedFile = runtime.evaluate(
             source,
-            "typeof Packages.java.io",
+            "new Packages.java.io.File('/')",
         )
 
-        assertTrue("Only AES/CBC/PKCS5Padding may be requested", unsupportedCipher is EngineResult.Failure)
-        assertTrue("General Java classes must remain unavailable", arbitraryJavaClass is EngineResult.Failure)
-        assertEquals("undefined", (unlistedPackage as EngineResult.Success).value)
+        assertTrue("Pinned Java packages should remain available: $allowedJavaClasses", allowedJavaClasses is EngineResult.Success)
+        assertEquals("allowed|120", (allowedJavaClasses as EngineResult.Success).value)
+        assertTrue("Pinned RhinoClassShutter must block Runtime", blockedRuntime is EngineResult.Failure)
+        assertTrue("Pinned RhinoClassShutter must block java.io.File", blockedFile is EngineResult.Failure)
         runtime.clearSourceState(source.id)
     }
 
     @Test
-    fun restrictedAesImporterRejectsInvalidKeyAndIvLengths() = runBlocking {
+    fun nativeJavaImporterRejectsInvalidAesKeyAndIvLengths() = runBlocking {
         val source = BookSource(
             id = "https://aes-boundary.example/",
             name = "AES boundary",
@@ -2839,7 +2850,7 @@ text + re.test('aa}}')"""
 
 
     @Test
-    fun restrictedAesImporterDecryptsKnownAesCbcPkcs5PaddingVector() = runBlocking {
+    fun nativeJavaImporterDecryptsKnownAesCbcPkcs5PaddingVector() = runBlocking {
         val source = BookSource(
             id = "https://aes-known-vector.example/",
             name = "AES known vector",
@@ -2856,7 +2867,7 @@ text + re.test('aa}}')"""
                     var iv = new IvParameterSpec(java.utf8Encode('abcdef9876543210'));
                     var cipher = Cipher.getInstance('AES/CBC/PKCS5Padding');
                     cipher.init(Cipher.DECRYPT_MODE, key, iv);
-                    cipher.doFinal(java.base64DecodeBytes('22Al9WL3X2jrWxylxjjTcw==')).toString();
+                    new Packages.java.lang.String(cipher.doFinal(java.base64DecodeBytes('22Al9WL3X2jrWxylxjjTcw==')), 'UTF-8').toString();
                 }
             """.trimIndent(),
         )
