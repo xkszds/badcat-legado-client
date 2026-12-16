@@ -1,3 +1,9 @@
+## 1352 — Remove stale duplicate concurrency bridge declarations
+
+- A full class-scope scan found a second copy of singleFlight/lock/tick/sourceConcurrencyKey/callSourceFunction still present below the chapter-number helper. It referenced the removed LegadoSourceLock owner, while the first copy already delegates to the pinned io.legado.app.help.SourceLock.
+- Removed the obsolete duplicate block. The surviving methods are the single production SourceLock path, including the active-source key and pinned NoStackTraceException behavior from 1342/1351.
+- Existing RhinoSourceJavaExtensionsConcurrencyTest covers shared counters across bridges and now targets the sole remaining implementation. This is a compile-blocker source correction; no Gradle/JVM tests, CI, APK build or server access were performed.
+
 ## 1351 — Restore pinned concurrency-key exception contract
 
 - Pinned JsExtensions.sourceConcurrencyKey() throws NoStackTraceException for blank/overlong counter names and for a missing source key. The local implementation used require(), exposing IllegalArgumentException instead.

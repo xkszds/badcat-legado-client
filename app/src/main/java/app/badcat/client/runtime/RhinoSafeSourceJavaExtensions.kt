@@ -533,40 +533,6 @@ class RhinoSafeSourceJavaExtensions(
         }.getOrDefault(-1)
     }
 
-    fun singleFlight(name: String, action: Function) = singleFlight(name, action, 15_000L)
-    fun singleFlight(name: String, action: Function, timeoutMs: Long) {
-        val key = sourceConcurrencyKey(name)
-        LegadoSourceLock.singleFlight(key, timeoutMs) { callSourceFunction(action) }
-    }
-
-    fun lock(name: String, action: Function) = lock(name, action, 15_000L)
-    fun lock(name: String, action: Function, timeoutMs: Long) {
-        val key = sourceConcurrencyKey(name)
-        LegadoSourceLock.lock(key, timeoutMs) { callSourceFunction(action) }
-    }
-
-    fun tick(name: String): Int = LegadoSourceLock.tick(sourceConcurrencyKey(name))
-
-    private fun sourceConcurrencyKey(name: String): String {
-        if (name.isBlank() || name.length > 256) {
-            throw NoStackTraceException("name 不能为空且长度不能超过 256")
-        }
-        val key = effectiveSourceKey().takeIf { it.isNotBlank() }
-            ?: throw NoStackTraceException("并发工具只能在书源、订阅源或朗读源中使用")
-        return "$key@$name"
-    }
-
-    private fun callSourceFunction(action: Function) {
-        val context = Context.getCurrentContext()
-            ?: throw IllegalStateException("Source lock requires the active Rhino Context")
-        val scope = action.parentScope
-            ?: throw IllegalStateException("Source lock callback has no Rhino parent scope")
-        val top = ScriptableObject.getTopLevelScope(scope)
-        val thisObject = ScriptableObject.getProperty(top, "globalThis") as? Scriptable
-            ?: Undefined.SCRIPTABLE_UNDEFINED
-        action.call(context, scope, thisObject, emptyArray())
-    }
-
     /** BaseSource.putConcurrent() alias exposed through the java binding. */
     fun putConcurrent(concurrentRate: String) = concurrentRateUpdater(effectiveSourceKey(), concurrentRate)
 
