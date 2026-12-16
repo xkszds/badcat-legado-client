@@ -68,7 +68,7 @@ interface RhinoSourceHostCapabilities {
     fun openVideoPlayer(url: String, title: String): Unit =
         throw UnsupportedOperationException("Source video player host is not connected")
 
-    fun openVideoPlayer(url: String, title: String, isFloat: Boolean) =
+    fun openVideoPlayer(url: String, title: String, isFloat: Boolean): Unit =
         throw UnsupportedOperationException("Source video player host is not connected")
 
     fun startBrowser(url: String, title: String, html: String?): Unit =
