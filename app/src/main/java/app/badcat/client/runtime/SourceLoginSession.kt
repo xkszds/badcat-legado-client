@@ -424,16 +424,23 @@ class SourceLoginSessionRequestClient(
     private val delegate: SourceRequestClient,
     private val sessions: SourceLoginSessionStore,
 ) : SourceRequestClient {
-    override suspend fun execute(request: SourceHttpRequest): EngineResult<SourceHttpResponse> {
-        if (request.bypassLoginHeaders || request.loginHeaderEligible == false) {
-            return delegate.execute(request)
-        }
+    override suspend fun execute(request: SourceHttpRequest): EngineResult<SourceHttpResponse> =
+        delegate.execute(withLoginHeaders(request))
+
+    override suspend fun executeStreaming(
+        request: SourceHttpRequest,
+        consumeBody: (java.io.InputStream) -> Unit,
+    ): EngineResult<SourceHttpResponse> =
+        delegate.executeStreaming(withLoginHeaders(request), consumeBody)
+
+    private fun withLoginHeaders(request: SourceHttpRequest): SourceHttpRequest {
+        if (request.bypassLoginHeaders || request.loginHeaderEligible == false) return request
         val raw = sessions.getLoginHeader(request.sourceId)
-        if (raw.isNullOrBlank()) return delegate.execute(request)
+        if (raw.isNullOrBlank()) return request
         val loginHeaders = runCatching {
             RhinoSourceLoginExtensions(request.sourceId, sessions).getLoginHeaderMap()
-        }.getOrNull() ?: return delegate.execute(request)
-        if (loginHeaders.isEmpty()) return delegate.execute(request)
+        }.getOrNull() ?: return request
+        if (loginHeaders.isEmpty()) return request
 
         // BaseSource.getHeaderMap() applies login headers after source/default headers.
         // AnalyzeUrl then applies URL-option headers last, using exact Map keys.
@@ -448,11 +455,9 @@ class SourceLoginSessionRequestClient(
         val injectDefaultUserAgent = if (
             request.injectDefaultUserAgentBeforeHeaders == true && "User-Agent" in loginHeaders
         ) false else request.injectDefaultUserAgentBeforeHeaders
-        return delegate.execute(
-            request.copy(
-                headers = merged,
-                injectDefaultUserAgentBeforeHeaders = injectDefaultUserAgent,
-            ),
+        return request.copy(
+            headers = merged,
+            injectDefaultUserAgentBeforeHeaders = injectDefaultUserAgent,
         )
     }
 }
