@@ -44,7 +44,7 @@
 这六个是**开发阶段**，不是测试的“两层”。测试第一层包含自写功能/契约测试、固定版本 Rhino 依赖校验、受限 Rhino 宿主测试和第三类单元测试；第一层整体完成后，才进入第二层八大类完整验收。第二层仍受单独授权约束。
 
 ## 当前实施状态
-- **第三阶段 1333–1335：** 1333（CookieManager request/response helpers）： 固定包名 CookieManager 已接入现有 domain-global CookieStore，补齐响应 Set-Cookie、请求 Cookie 合并、session/persistent 读写、key removal 与 WebView import；新增 instrumentation 回归源码，未运行。跨来源同域共享是上游行为；SharedPreferences 代替 Room，BackstageWebView 页面完成回写仍未接通。1334 补齐 JsExtensions 直接使用的 Context/File/Flow/UI 工具依赖，新增 JVM 回归源码，未运行；1335 对齐 shared-global key 与 cleanup namespace 的 pinned BookSource FQCN，并增加清理回归源码，未运行。
+- **第三阶段 1333–1336：** 1333（CookieManager request/response helpers）： 固定包名 CookieManager 已接入现有 domain-global CookieStore，补齐响应 Set-Cookie、请求 Cookie 合并、session/persistent 读写、key removal 与 WebView import；新增 instrumentation 回归源码，未运行。跨来源同域共享是上游行为；SharedPreferences 代替 Room，BackstageWebView 页面完成回写仍未接通。1334 补齐 JsExtensions 直接使用的 Context/File/Flow/UI 工具依赖，新增 JVM 回归源码，未运行；1335 对齐 shared-global key 与 cleanup namespace 的 pinned BookSource FQCN，并增加清理回归源码，未运行；1336 恢复原生 Packages/JavaImporter 与固定上游 ClassShutter 行为，新增回归源码，未运行。
 - **第三阶段 1332（OpenUrlConfirmActivity extra compatibility）：** 现有 Badcat URL 确认 Activity 增加读取上游 `uri`/`mimeType` extras 的 fallback；未运行。
 - **第三阶段 1331（HtmlFormatter URL resolver parity）：** 使用既有 `LegadoAnalyzeRuleUrl.getAbsoluteUrl` 对齐 data/javascript/relative URL 处理，并增加 option suffix/javascript 回归源码；未运行。
 - **第三阶段 1330（Jsoup direct dependency）：** app 直接声明 org.jsoup:jsoup:1.23.2，避免依赖 integration-contract 的 implementation-only 传递；未运行 Gradle。
