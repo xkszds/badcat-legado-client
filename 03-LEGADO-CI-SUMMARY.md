@@ -10,9 +10,10 @@
 - 第三类 app 单元测试与对应 contract regressions。
 
 ## 当前状态（2026-12-17）
+- 1368 将 SharedPreferencesSourceCookieJarOwner 设为进程级单一 owner，并让阅读、书源目录和 Login UI v2 三个生产 runtime 共用；新增 owner identity Android instrumentation 回归源码，未执行。
 - 1367 将 BadcatReadingEngineFactory 的 CookieStore 后端固定为单个 app-owned SharedPreferencesSourceCookieJar 实例，供 OkHttp 与 JavaScript cookie callbacks 共同使用；回归未执行，未启动 CI/APK/服务器。
 - 1366 记录第三阶段真实上游核心依赖闭包与实现顺序；仅为待实施依赖清单，不代表代码已迁移或验证。没有启动 CI、APK 构建或服务器访问。
-- 最新登记：1367；完整逐项记录仅维护在 03-LEGADO-RUNTIME-INDEX.md，不在本文件复制历史日志。
+- 最新登记：1368；完整逐项记录仅维护在 03-LEGADO-RUNTIME-INDEX.md，不在本文件复制历史日志。
 - 1361 补回 CookieStore.restoreCookie/mergeCookieValues 固定上游 helper 与 JVM 回归源码，未执行。
 - 1362 复核 CookieManager/CookieStore/CacheManager/AppCacheManager API 名称差异；未发现其他缺失的公开方法名，CI 摘要已与 1361 同步。
 - 1358 对齐 CookieStore.replaceCookie 空 URL/空 cookie 的 pinned no-op 合同，新增 JVM 回归源码，未执行。1359 将登录默认字段 map 持久化切换为固定共享 GSON，覆盖 pretty-print 与 HTML escaping 语义，新增 JVM 回归源码，未执行。

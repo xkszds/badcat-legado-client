@@ -1,3 +1,10 @@
+## 1368 — Share one CookieStore owner across every production runtime
+
+- Follow-up to 1367: a factory-local singleton was insufficient because the source-catalog and Login UI v2 Activities construct independent production Rhino runtimes. Each could still instantiate a new jar and replace the process-global `CookieStore` backend.
+- Added `SharedPreferencesSourceCookieJarOwner`, a process-wide lazy owner keyed only by the application context. The reading-engine factory, source-catalog login-check runtime, and Login UI v2 runtime now all reuse that exact backend for OkHttp and JavaScript cookie read/write/remove callbacks.
+- Added an Android instrumentation regression asserting repeated lookups through an Activity context and its application context return the identical owner instance.
+- Test not executed. No CI, APK build or server access.
+
 ## 1367 — Keep the process-global CookieStore backend stable
 
 - The production factory previously constructed a new `SharedPreferencesSourceCookieJar` in the OkHttp cookie-jar provider and again in each JavaScript cookie read/write/remove callback. Every constructor replaces the process-global `CookieStore` backend via `CookieStore.install(this)`, so backend identity and WebView-cookie callback ownership depended on whichever request callback ran most recently.

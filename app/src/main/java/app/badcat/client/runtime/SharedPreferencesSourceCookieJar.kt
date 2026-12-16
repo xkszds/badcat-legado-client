@@ -279,6 +279,27 @@ class SharedPreferencesSourceCookieJar @Suppress("UNUSED_PARAMETER") constructor
     }
 }
 
+/**
+ * Process-wide owner for the single app CookieStore backend.
+ *
+ * CookieStore is a process-global facade, so Activity/runtime instances must not
+ * replace its backend with independently-created jars. The application context
+ * keeps the owner independent of Activity lifetimes.
+ */
+object SharedPreferencesSourceCookieJarOwner {
+    @Volatile
+    private var instance: SharedPreferencesSourceCookieJar? = null
+
+    fun get(context: Context): SharedPreferencesSourceCookieJar {
+        instance?.let { return it }
+        return synchronized(this) {
+            instance ?: SharedPreferencesSourceCookieJar(context.applicationContext).also {
+                instance = it
+            }
+        }
+    }
+}
+
 /** Matches NetworkUtils.getSubDomain(): registrable domain, IP/host, or base URL on lookup failure. */
 internal fun cookieStoreKeyForUrl(value: String): String =
     value.toHttpUrlOrNull()?.let { legadoCookieDomainKey(it) } ?: value

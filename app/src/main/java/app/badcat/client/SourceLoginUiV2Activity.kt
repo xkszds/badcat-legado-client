@@ -20,7 +20,7 @@ import android.widget.TextView
 import app.badcat.client.runtime.LegadoSourceLoginUiV2Service
 import app.badcat.client.runtime.RhinoSourceScriptRuntime
 import app.badcat.client.runtime.SharedPreferencesSourceLoginSessionStore
-import app.badcat.client.runtime.SharedPreferencesSourceCookieJar
+import app.badcat.client.runtime.SharedPreferencesSourceCookieJarOwner
 import app.badcat.client.runtime.SharedPreferencesSourceScriptKeyValueStore
 import app.badcat.engine.BookSource
 import app.badcat.engine.EngineResult
@@ -43,6 +43,7 @@ class SourceLoginUiV2Activity : Activity() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private val loginSessions by lazy { SharedPreferencesSourceLoginSessionStore(applicationContext) }
     private val service by lazy {
+        val cookieJar = SharedPreferencesSourceCookieJarOwner.get(applicationContext)
         LegadoSourceLoginUiV2Service(
             RhinoSourceScriptRuntime(
                 sourceKeyValueStore = SharedPreferencesSourceScriptKeyValueStore(applicationContext),
@@ -59,18 +60,10 @@ class SourceLoginUiV2Activity : Activity() {
                         android.provider.Settings.Secure.ANDROID_ID,
                     ) ?: "null"
                 },
-                sourceCookieReader = { sourceId, url ->
-                    SharedPreferencesSourceCookieJar(applicationContext, sourceId).getCookie(url)
-                },
-                sourceCookieRemover = { sourceId, key ->
-                    SharedPreferencesSourceCookieJar(applicationContext, sourceId).removeForUrl(key)
-                },
-                sourceCookieWriter = { sourceId, url, cookie ->
-                    SharedPreferencesSourceCookieJar(applicationContext, sourceId).setCookie(url, cookie)
-                },
-                sourceCookieReplacer = { sourceId, key, cookie ->
-                    SharedPreferencesSourceCookieJar(applicationContext, sourceId).replaceCookie(key, cookie)
-                },
+                sourceCookieReader = { _, url -> cookieJar.getCookie(url) },
+                sourceCookieRemover = { _, key -> cookieJar.removeForUrl(key) },
+                sourceCookieWriter = { _, url, cookie -> cookieJar.setCookie(url, cookie) },
+                sourceCookieReplacer = { _, key, cookie -> cookieJar.replaceCookie(key, cookie) },
             ),
         )
     }

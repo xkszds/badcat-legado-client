@@ -3,11 +3,22 @@ package app.badcat.client.runtime
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertSame
 import org.junit.Test
 import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class SharedPreferencesSourceCookieJarAndroidTest {
+    @Test
+    fun productionOwnerReturnsOneApplicationScopedCookieStoreBackend() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+
+        val first = SharedPreferencesSourceCookieJarOwner.get(context)
+        val second = SharedPreferencesSourceCookieJarOwner.get(context.applicationContext)
+
+        assertSame(first, second)
+    }
+
     @Test
     fun removeForUrlAlsoRemovesTheWebViewCookieForThatUrl() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext

@@ -106,7 +106,7 @@ class BadcatReadingEngineFactory(
      * share the same instance with OkHttp and every source-cookie operation.
      */
     private val sourceCookieJar by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
-        SharedPreferencesSourceCookieJar(context.applicationContext)
+        SharedPreferencesSourceCookieJarOwner.get(context.applicationContext)
     }
 
     fun create(): ReadingEngine {
