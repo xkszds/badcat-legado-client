@@ -1,4 +1,4 @@
-## 1260 — Restore the bounded source debug-log buffer
+## 1261 — Restore the bounded source debug-log buffer
 
 固定上游 AppLog 保留最近 100 条日志；本地此前只有 Android Log sink，没有可供运行时/调试界面读取的列表。现新增线程安全的 `LegadoSourceLogBuffer`，保留最近 100 条并按插入顺序提供 snapshot/clear；source host log 与净化替换 `RegexJsExtensions.log` 都写入该 buffer，同时继续写 Android Log。新增 105 条滚动保留与顺序回归源码，未编译/运行。
 
