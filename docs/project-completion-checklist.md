@@ -1,3 +1,9 @@
+## 1373 — Migrate the pure ExploreKind model dependency
+
+- Added the pinned upstream `ExploreKind` model to `:legado-model-runtime`; it depends only on the already-migrated `FlexChildStyle` and introduces no app dependency or Room owner.
+- Preserved the upstream equality/hash contract (title/type/url/action/default only), type constants, optional chars/viewName/style fields, and default-style behavior.
+- Added JVM regression source for identity and default-style behavior. Test not executed. The service-bearing `BookSourceExtensions` and its `BookSourcePart`/Room dependencies remain open.
+
 ## 1372 — Record the exact remaining BaseSource/BookSource extension dependency set
 
 - Static import/extension audit of pinned `BaseSource.kt`, `BaseSourceExtensions.kt`, and `BookSourceExtensions.kt` against current main:
