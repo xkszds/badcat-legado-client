@@ -120,6 +120,13 @@ class RhinoSafeSourceJavaExtensions(
     private val httpRequestWithTimeout: (String, String, String?, Map<String, String>, Long) -> SourceHttpResponse = { method, url, body, headers, _ ->
         httpRequest(method, url, body, headers)
     },
+    /** Explicit rate-limit bypass overloads; transport policy remains otherwise identical. */
+    private val httpRequestSkipRateLimit: (String, String, String?, Map<String, String>) -> SourceHttpResponse =
+        { method, url, body, headers -> httpRequest(method, url, body, headers) },
+    private val httpRequestWithTimeoutSkipRateLimit: (String, String, String?, Map<String, String>, Long) -> SourceHttpResponse =
+        { method, url, body, headers, timeoutMillis ->
+            httpRequestSkipRateLimit(method, url, body, headers)
+        },
     /** Jsoup helper requests use a fixed 30s timeout and never follow redirects. */
     private val httpRequestForJsoup: (String, String, String?, Map<String, String>, Long) -> SourceHttpResponse =
         { method, url, body, headers, timeoutMillis ->
@@ -801,15 +808,22 @@ class RhinoSafeSourceJavaExtensions(
         timeout: Int,
         skipRateLimit: Boolean,
     ): Array<RhinoSourceHttpResponse> =
-        if (skipRateLimit) hostCapabilities.ajaxTestAll(urls, timeout, true)
-        else ajaxTestAll(urls as Any?, timeout.toLong())
+        executeAjaxTestAll(urls as Any?, timeout.toLong(), skipRateLimit)
 
     /** Pinned ajaxTestAll uses mapAsync(AppConfig.threadCount), explicit timeout and test-mode requests. */
-    fun ajaxTestAll(urls: Any?, timeoutMillis: Long): Array<RhinoSourceHttpResponse> {
+    fun ajaxTestAll(urls: Any?, timeoutMillis: Long): Array<RhinoSourceHttpResponse> =
+        executeAjaxTestAll(urls, timeoutMillis, skipRateLimit = false)
+
+    private fun executeAjaxTestAll(
+        urls: Any?,
+        timeoutMillis: Long,
+        skipRateLimit: Boolean,
+    ): Array<RhinoSourceHttpResponse> {
         require(timeoutMillis >= 0) { "ajaxTestAll timeout must not be negative" }
         val normalizedUrls = parseBatchUrls(urls, "java.ajaxTestAll")
+        val request = if (skipRateLimit) httpRequestWithTimeoutSkipRateLimit else httpRequestWithTimeout
         return executeBatchRequests(normalizedUrls) { url ->
-            httpRequestWithTimeout("GET", url, null, emptyMap(), timeoutMillis).toStrResponse()
+            request("GET", url, null, emptyMap(), timeoutMillis).toStrResponse()
         }
     }
 
@@ -820,13 +834,17 @@ class RhinoSafeSourceJavaExtensions(
         urls: Array<String>,
         skipRateLimit: Boolean,
     ): Array<RhinoSourceHttpResponse> =
-        if (skipRateLimit) hostCapabilities.ajaxAll(urls, true) else ajaxAll(urls as Any?)
+        executeAjaxAll(urls as Any?, skipRateLimit)
 
     /** Pinned ajaxAll uses mapAsync(AppConfig.threadCount) and preserves input order. */
-    fun ajaxAll(urls: Any?): Array<RhinoSourceHttpResponse> {
+    fun ajaxAll(urls: Any?): Array<RhinoSourceHttpResponse> =
+        executeAjaxAll(urls, skipRateLimit = false)
+
+    private fun executeAjaxAll(urls: Any?, skipRateLimit: Boolean): Array<RhinoSourceHttpResponse> {
         val normalizedUrls = parseBatchUrls(urls, "java.ajaxAll")
+        val request = if (skipRateLimit) httpRequestSkipRateLimit else httpRequest
         return executeBatchRequests(normalizedUrls) { url ->
-            httpRequest("GET", url, null, emptyMap()).toStrResponse()
+            request("GET", url, null, emptyMap()).toStrResponse()
         }
     }
 
