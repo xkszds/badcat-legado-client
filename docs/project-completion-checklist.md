@@ -1,3 +1,7 @@
+## 1246 — Preserve pinned Hutool digest and HMAC dispatch in replacement scripts
+
+将净化替换 helper 的 digest/HMAC/md5 方法改为委托已对齐 pinned `JsEncodeUtils` 的 Hutool 实现，避免本地 JCA `MessageDigest/Mac` 算法名分派与上游 `DigestUtil/HMac` 不一致。新增 SHA-224/HmacSHA224 回归源码；未编译/运行。
+
 ## 1245 — Propagate caller cancellation through replacement Rhino
 
 将 `LegadoJsReplacementSession.evaluate` 改为 suspend，新增 `LegadoLiteralReplacement.replaceSuspend`，并由 catalog reading path 调用；Rhino 使用 caller coroutineContext 执行并通过 instruction observer 响应导航/任务取消。区分父 Job 取消与当前规则 deadline，Rhino 中断包装的规则超时仍映射为可禁用规则的 `LegadoRegexTimeoutException`。保留同步 replace 兼容入口。新增 integration-contract 与 app cancellation 回归源码；未编译/运行。
