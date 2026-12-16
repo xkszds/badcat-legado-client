@@ -22,13 +22,13 @@
 - 唯一开发分支：`main`。
 - main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取；不在长期清单里硬编码 SHA，避免清单提交后立刻过期。
 - 固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。不得静默升级。
-- 第三类最新登记：1248；登记范围 0601–1248。以 `03-LEGADO-RUNTIME-INDEX.md` 顶部记录为准。
+- 第三类最新登记：1249；登记范围 0601–1249。以 `03-LEGADO-RUNTIME-INDEX.md` 顶部记录为准。
 - **当前执行阶段：第三阶段（用户于 2026-12-16 明确指定）。** 本快速入口的当前工作焦点和唯一下一步以第三阶段为准；这项任务定位不伪称第一、第二阶段验收已通过，也不改写六阶段定义。
 - 第三阶段当前阻塞：补齐固定上游真实 `BaseSource` / `BookSource` / `Book` / `BookChapter` 类型及其最小依赖闭包，随后完成纯 JS `JsSourceEngine` 等价执行器；`mainJs` fail-closed 保持不变。第五阶段 `BatchContentContext` 行为不提前实现。
-- Stage 1 Run #475（Actions ID `49231317445`，HEAD `6e76a035`）已完成，14 个步骤全部成功。此结果只证明 `6e76a035`，不覆盖 1144–1248 的后续新增代码。现有 workflow 还执行 Room KSP/schema export 与 Android Room instrumentation，超出用户定义的第一层范围；不得把它误当作“仅第一层”入口启动。
+- Stage 1 Run #475（Actions ID `49231317445`，HEAD `6e76a035`）已完成，14 个步骤全部成功。此结果只证明 `6e76a035`，不覆盖 1144–1249 的后续新增代码。现有 workflow 还执行 Room KSP/schema export 与 Android Room instrumentation，超出用户定义的第一层范围；不得把它误当作“仅第一层”入口启动。
 - 1105–1113 的历史修复与审计仍以总清单及第三类索引为准；Run #456 是旧 HEAD 的历史失败报告，不代表当前 HEAD 测试结论。
 - 早期 Run #345 暴露的 `LegadoRuleExpressionDispatcher.kt` 重复 helper/分支边界编译问题已由 7aa3201、3fd67f2 修正；Stage 1 #475 在 `6e76a035` 基线完成全部步骤，包含当前 App 单测编译与执行。
-- 第一阶段正式验收已通过；旧基线 `6e76a035` 的结果不覆盖后续新增代码。第三阶段当前登记至 1248：1237–1238 已接入来源感知封面与 coverDecodeJs；1240 修正解密脚本 src 必须使用 AnalyzeUrl URL-option 改写后的请求 URL（不是 redirect URL）；1241 将解密执行移入活动响应流生命周期，避免先缓冲整张原图。1231–1248 的新增代码/回归源码均未编译或运行。纯 JS JsSourceEngine、真实上游模型/Room 唯一实体归属、生产宿主能力和 Glide 图片 loader/cache/动画/lifecycle 仍未闭合；`mainJs` 保持 fail-closed。
+- 第一阶段正式验收已通过；旧基线 `6e76a035` 的结果不覆盖后续新增代码。第三阶段当前登记至 1249：1237–1238 已接入来源感知封面与 coverDecodeJs；1240 修正解密脚本 src 必须使用 AnalyzeUrl URL-option 改写后的请求 URL（不是 redirect URL）；1241 将解密执行移入活动响应流生命周期，避免先缓冲整张原图。1231–1249 的新增代码/回归源码均未编译或运行。纯 JS JsSourceEngine、真实上游模型/Room 唯一实体归属、生产宿主能力和 Glide 图片 loader/cache/动画/lifecycle 仍未闭合；`mainJs` 保持 fail-closed。
 - 迁移边界：当前实际执行的旧数据迁移仅覆盖 `legado-book-sources.json`（AtomicFile）；Badcat 收藏/文件夹/阅读进度/书签/阅读历史仍未迁移。原版应用的 `/data/data/com.hhm.verticalsearch/` 与 `hhmss.db` 不属于本项目迁移输入，继续只读保护，不直接访问或改写。
 
 ## 六阶段开发顺序（不可跳序）
@@ -43,6 +43,7 @@
 这六个是**开发阶段**，不是测试的“两层”。测试第一层包含自写功能/契约测试、固定版本 Rhino 依赖校验、受限 Rhino 宿主测试和第三类单元测试；第一层整体完成后，才进入第二层八大类完整验收。第二层仍受单独授权约束。
 
 ## 当前实施状态
+- **第三阶段 1249（批量请求 fail-fast）：** ajaxAll/ajaxTestAll 任一请求异常或取消时立即取消同批其他请求，保持输入顺序与异常传播；新增 sibling 请求 finally 退出回归源码，未编译/运行。
 - **第三阶段 1248（ajaxAll/ajaxTestAll 批量行为）：** 删除最多 20 URL/4 worker 限制，ajaxAll 与 ajaxTestAll 均并发执行并保持输入顺序，默认 threadCount=32；新增 21 URL 回归源码，未编译/运行。动态 AppConfig 偏好、skipRateLimit host capability 和完整 AnalyzeUrl 请求路径仍未闭合；不代表 PoC-3 获准。
 - **第三阶段 1247（净化替换 JS timeout）：** 移除 JS eval 外层 withTimeout，直接使用调用方 coroutineContext/Rhino instruction observer；regex deadline 仍只由 matcher 阶段执行，任务取消不再伪装成规则超时。新增取消后 session 恢复回归源码，未运行。
 - **第三阶段 1246（替换脚本摘要/HMAC）：** 净化替换脚本的 md5/digest/HMAC helper 改为委托 pinned Hutool DigestUtil/HMac，保持算法别名与 Provider 分派；新增 SHA-224/HmacSHA224 回归源码，未编译/运行。
