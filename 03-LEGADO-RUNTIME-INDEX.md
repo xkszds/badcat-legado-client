@@ -1,3 +1,10 @@
+## 1339 — Close the Book/BookChapter runtime dependency inventory before model migration
+
+- Compared pinned `Book.kt`, `BookChapter.kt`, and `BookSource.kt` imports and class responsibilities against current `main` and `:legado-model-runtime`.
+- `Book` remains service-bearing: it depends on appDb, BookHelp/ContentProcessor, folder and media helpers, AppConfig/ReadBookConfig/ReadBook, Gson and NetworkUtils. `BookChapter` remains service-bearing: it depends on appDb, AnalyzeUrl, NetworkUtils, Gson, and UI toast dispatch. `BookSource` remains service-bearing because it implements BaseSource and its full runtime contract.
+- Confirmed `ReplaceBook` (1338) was the remaining small pure model leaf in the inspected Book dependency surface. `ReplaceRule` is not a model-only leaf: pinned upstream makes it a Room entity with AppLog/resource validation; do not duplicate the existing file-based replacement-rule owner or move it into the model-only module.
+- Static dependency inventory only; no source migration, Gradle or tests. Next complete migration must keep Room projection/raw JSON as the single persistence owner while introducing real app-runtime Book/BookChapter/BookSource types and their service adapters.
+
 ## 1338 — Extract the pinned ReplaceBook runtime model
 
 - Added the exact pinned `io.legado.app.data.entities.ReplaceBook` data model to `:legado-model-runtime`; it is a pure model dependency of the upstream `Book.toReplaceBook()` contract and has no app-service or Room-owner behavior.
