@@ -79,18 +79,9 @@ object LegadoEmbeddedRuleTemplate {
         resolveJsonPathUrlTemplates: Boolean = false,
         analyzeUrlMode: Boolean = false,
     ): EngineResult<String> {
-        if (!analyzeUrlMode && template.length > MAX_TEMPLATE_CHARS) {
-            return EngineResult.Failure(
-                EngineErrorCode.UNSUPPORTED_RULE,
-                "Embedded Legado rule exceeds the configured size limit",
-            )
-        }
         var expandedTemplate = template
         if (!analyzeUrlMode) {
             val putMatches = findPutTokens(expandedTemplate)
-            if (putMatches.size > MAX_VARIABLE_OPERATIONS) {
-                return EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "Too many @put operations in one rule")
-            }
             val pendingValues = mutableListOf<Pair<String, String>>()
             for (match in putMatches) {
                 val values = runCatching {
@@ -98,9 +89,8 @@ object LegadoEmbeddedRuleTemplate {
                     require(json.isJsonObject)
                     buildList {
                         json.asJsonObject.entrySet().forEach { (name, value) ->
-                            require(name.isNotBlank() && name.length <= MAX_VARIABLE_KEY_CHARS)
+                            require(name.isNotBlank())
                             require(value.isJsonPrimitive && value.asJsonPrimitive.isString)
-                            require(value.asString.length <= MAX_VARIABLE_VALUE_CHARS)
                             add(name to value.asString)
                         }
                     }
@@ -125,12 +115,9 @@ object LegadoEmbeddedRuleTemplate {
                 expandedTemplate = expandedTemplate.removeRange(match.range)
             }
             val getMatches = GET_PATTERN.findAll(expandedTemplate).toList()
-            if (getMatches.size > MAX_VARIABLE_OPERATIONS) {
-                return EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "Too many @get operations in one rule")
-            }
             for (match in getMatches.asReversed()) {
                 val name = match.groupValues[1]
-                if (name.isBlank() || name.length > MAX_VARIABLE_KEY_CHARS) {
+                if (name.isBlank()) {
                     return EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "Invalid Legado @get variable name")
                 }
                 val value = when (val loaded = evaluator.getString(name)) {
@@ -267,10 +254,6 @@ object LegadoEmbeddedRuleTemplate {
         return tokens
     }
 
-    private const val MAX_TEMPLATE_CHARS = 16 * 1024
-    private const val MAX_VARIABLE_OPERATIONS = 32
-    private const val MAX_VARIABLE_KEY_CHARS = 256
-    private const val MAX_VARIABLE_VALUE_CHARS = 16 * 1024
     private val GET_PATTERN = Regex("@get:\\{([^}]+?)\\}", RegexOption.IGNORE_CASE)
     private val DOUBLE_BRACE_JSON_PATH = Regex("""\{\{\s*(\$(?:\.|\[)[^{}]*?)\s*\}\}""")
     private val SINGLE_BRACE_JSON_PATH = Regex("""(?<!\{)\{\s*(\$(?:\.|\[)[^{}]*?)\s*\}(?!\})""")

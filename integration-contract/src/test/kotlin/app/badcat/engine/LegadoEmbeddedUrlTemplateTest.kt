@@ -220,6 +220,51 @@ class LegadoEmbeddedUrlTemplateTest {
         )
     }
     @Test
+    fun acceptsLargePutGetTemplatesKeysValuesAndOperationCounts() = kotlinx.coroutines.runBlocking {
+        val values = mutableMapOf<String, String>()
+        val source = BookSource(
+            id = "https://large-variables.example/",
+            name = "Large variables",
+            baseUrl = "https://large-variables.example/",
+        )
+        val runtime = object : SourceScriptRuntime {
+            override suspend fun evaluate(
+                source: BookSource,
+                script: String,
+                bindings: Map<String, String>,
+            ): EngineResult<String> = EngineResult.Success("")
+
+            override suspend fun getString(source: BookSource, key: String): EngineResult<String?> =
+                EngineResult.Success(values[key])
+
+            override suspend fun putString(source: BookSource, key: String, value: String): EngineResult<Unit> {
+                values[key] = value
+                return EngineResult.Success(Unit)
+            }
+        }
+        val largeValue = "v".repeat(16 * 1024 + 1)
+        val longKeys = (0 until 33).map { "k".repeat(257) + it }
+        val template = buildString {
+            longKeys.forEach { key ->
+                append("@put:{\"").append(key).append("\":\"").append(largeValue).append("\"}")
+            }
+            longKeys.forEach { key -> append("@get:{").append(key).append("}") }
+        }
+
+        val result = LegadoEmbeddedRuleTemplate.resolve(
+            source = source,
+            template = template,
+            result = "",
+            baseUrl = source.baseUrl,
+            ruleName = "large variable fixture",
+            scriptRuntime = runtime,
+        )
+
+        assertEquals(33, values.size)
+        assertEquals(largeValue.repeat(33), assertIs<EngineResult.Success<String>>(result).value)
+    }
+
+    @Test
     fun expandsPersistentGetAndPutTokensBeforeEmbeddedJavaScript() = kotlinx.coroutines.runBlocking {
         val values = mutableMapOf<String, String>()
         val source = BookSource(
