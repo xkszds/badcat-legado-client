@@ -11,7 +11,12 @@ import com.bumptech.glide.load.model.MultiModelLoaderFactory
 import com.bumptech.glide.signature.ObjectKey
 import java.io.File
 import java.io.IOException
-import java.util.concurrent.FutureTask
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 
 /**
  * Source-aware Glide model. Equality/cache identity follows the requested URL,
@@ -53,7 +58,7 @@ private class SourceCoverDataFetcher(
 ) : DataFetcher<File> {
     @Volatile private var cancelled = false
     @Volatile private var file: File? = null
-    @Volatile private var task: FutureTask<Unit>? = null
+    @Volatile private var job: Job? = null
     @Volatile private var delivered = false
 
     override fun loadData(priority: Priority, callback: DataFetcher.DataCallback<in File>) {
@@ -61,21 +66,21 @@ private class SourceCoverDataFetcher(
             callback.onLoadFailed(IOException("跳过加载失败的图片"))
             return
         }
-        val fetch = FutureTask {
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        job = scope.launch {
             val target = try {
                 File.createTempFile("badcat-cover-", ".img", model.cacheDir)
             } catch (error: Exception) {
                 if (!cancelled) callback.onLoadFailed(error)
-                return@FutureTask
+                scope.cancel()
+                return@launch
             }
             file = target
             try {
-                val result = kotlinx.coroutines.runBlocking {
-                    model.engine.fetchCoverImage(model.sourceId, model.url) { input ->
-                        target.outputStream().buffered().use { output -> input.copyTo(output) }
-                    }
+                val result = model.engine.fetchCoverImage(model.sourceId, model.url) { input ->
+                    target.outputStream().buffered().use { output -> input.copyTo(output) }
                 }
-                if (cancelled) return@FutureTask
+                if (cancelled) return@launch
                 when (result) {
                     is EngineResult.Success -> {
                         if (target.isFile && target.length() > 0L) {
@@ -98,21 +103,20 @@ private class SourceCoverDataFetcher(
                 }
             } finally {
                 if (!delivered) target.delete()
+                scope.cancel()
             }
         }
-        task = fetch
-        coverExecutor.execute(fetch)
     }
 
     override fun cleanup() {
         file?.delete()
         file = null
-        task = null
+        job = null
     }
 
     override fun cancel() {
         cancelled = true
-        task?.cancel(true)
+        job?.cancel()
         file?.delete()
         file = null
     }
@@ -127,14 +131,5 @@ private class SourceCoverDataFetcher(
     }
 }
 
-/** Bounded fetch executor; Glide owns request lifecycle and decode/cache behavior. */
-private fun createBookCoverExecutor(): java.util.concurrent.ThreadPoolExecutor =
-    java.util.concurrent.ThreadPoolExecutor(
-        3,
-        3,
-        0L,
-        java.util.concurrent.TimeUnit.MILLISECONDS,
-        java.util.concurrent.ArrayBlockingQueue(48),
-        java.util.concurrent.ThreadPoolExecutor.DiscardOldestPolicy(),
-    )
+/** Each fetch runs on Dispatchers.IO; Glide owns request lifecycle and decode/cache behavior. */
 
