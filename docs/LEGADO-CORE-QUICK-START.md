@@ -44,6 +44,7 @@
 这六个是**开发阶段**，不是测试的“两层”。测试第一层包含自写功能/契约测试、固定版本 Rhino 依赖校验、受限 Rhino 宿主测试和第三类单元测试；第一层整体完成后，才进入第二层八大类完整验收。第二层仍受单独授权约束。
 
 ## 当前实施状态
+- **第三阶段 1320（CookieStore 保留与 WebView 错误边界）：** 为固定包名 CookieStore 恢复上游 `@Keep`，并使 `setWebCookie` 对 CookieManager 异常执行 catch/log；未运行验证。
 - **第三阶段 1319（WebCacheManager JavaScript facade）：** 新增固定包名 `io.legado.app.help.WebCacheManager`，恢复上游 `@JavascriptInterface` 方法与 JVM overload，委托既有 app-global CacheManager backend；新增委托/TTL/disk overload/注解回归源码，未编译或运行。
 - **第三阶段 1311（BaseSource 结果归一化）：** 动态 header、Login UI v2/action 与 legacy defaults 共用上游等价 normalizer；Java 对象使用 GSON，Scriptable 使用 NativeJSON 并保留 GSON fallback；新增 Java Map 回归源码，未运行 Gradle/App tests。
 - **第三阶段 1297（Java helper nullability）：** 恢复 base64Decode(String?) 与 hex/UTC helper 的 nullable contracts；新增 JVM 回归源码，未运行 Gradle/App tests。
