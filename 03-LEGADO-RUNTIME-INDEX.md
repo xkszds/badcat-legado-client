@@ -1,3 +1,7 @@
+## 1278 — Declare Unit return types for fail-closed host callbacks
+
+静态 Kotlin ABI 审查发现 RhinoSourceHostCapabilities 中 10 个以表达式体直接 throw 的无返回类型声明会推断为 Nothing；公开 Nothing 返回类型需要显式声明，且 production host 的 Unit override 不满足 Nothing override。现为 refreshExplore/refreshBookInfo/refreshBookToc/refreshContent、两种 openVideoPlayer、startBrowser、toast/longToast、openUrl、showBrowser 明确声明 Unit，保持未接线时仍抛 UnsupportedOperationException 的 fail-closed 行为，并使 1276 的 production refreshExplore Unit no-op 与接口签名一致。未运行 Gradle/CI；本地最小 Kotlin 语义检查确认原签名会拒绝 Unit override。
+
 ## 1277 — Map getThemeMode to the supported Badcat appearance modes
 
 固定上游 JsExtensions.getThemeMode() 返回 AppConfig.themeMode 的字符串枚举（0 系统、1 亮色、2 暗色、3 墨水屏）。当前 Badcat 外观设置只提供显式 light/dark 两种模式，生产 host 此前未实现而抛 UnsupportedOperationException。现从既有 badcat_appearance/appearance_mode 读取配置，light 映射为 "1"、dark 映射为 "2"；不伪造系统/墨水屏模式，也不改动用户现有偏好。新增 Android instrumentation 回归源码，未编译/运行。

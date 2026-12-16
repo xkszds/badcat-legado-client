@@ -32,16 +32,16 @@ interface RhinoSourceHostCapabilities {
 
     fun currentBatchContext(): Any? = null
 
-    fun refreshExplore() =
+    fun refreshExplore(): Unit =
         throw UnsupportedOperationException("Explore-kind cache invalidation host is not connected")
 
-    fun refreshBookInfo() =
+    fun refreshBookInfo(): Unit =
         throw UnsupportedOperationException("Reader book-info refresh is not connected")
 
-    fun refreshBookToc() =
+    fun refreshBookToc(): Unit =
         throw UnsupportedOperationException("Reader TOC refresh is not connected")
 
-    fun refreshContent() =
+    fun refreshContent(): Unit =
         throw UnsupportedOperationException("Reader content refresh is not connected")
 
     fun webView(html: String?, url: String?, js: String?, cacheFirst: Boolean): String? =
@@ -65,13 +65,13 @@ interface RhinoSourceHostCapabilities {
         delayTime: Long,
     ): String? = throw UnsupportedOperationException("Source WebView navigation host is not connected")
 
-    fun openVideoPlayer(url: String, title: String) =
+    fun openVideoPlayer(url: String, title: String): Unit =
         throw UnsupportedOperationException("Source video player host is not connected")
 
     fun openVideoPlayer(url: String, title: String, isFloat: Boolean) =
         throw UnsupportedOperationException("Source video player host is not connected")
 
-    fun startBrowser(url: String, title: String, html: String?) =
+    fun startBrowser(url: String, title: String, html: String?): Unit =
         throw UnsupportedOperationException("Source verification browser host is not connected")
 
     fun startBrowserAwait(
@@ -89,16 +89,16 @@ interface RhinoSourceHostCapabilities {
         java.util.logging.Logger.getLogger("LegadoSource").info(message)
     }
 
-    fun toast(message: Any?) =
+    fun toast(message: Any?): Unit =
         throw UnsupportedOperationException("Source toast UI host is not connected")
 
-    fun longToast(message: Any?) =
+    fun longToast(message: Any?): Unit =
         throw UnsupportedOperationException("Source long-toast UI host is not connected")
 
-    fun openUrl(url: String, mimeType: String?) =
+    fun openUrl(url: String, mimeType: String?): Unit =
         throw UnsupportedOperationException("Source URL-opening UI host is not connected")
 
-    fun showBrowser(url: String, html: String?, preloadJs: String?, config: String?) =
+    fun showBrowser(url: String, html: String?, preloadJs: String?, config: String?): Unit =
         throw UnsupportedOperationException("Source browser UI host is not connected")
 
     fun getReadBookConfig(): String =
