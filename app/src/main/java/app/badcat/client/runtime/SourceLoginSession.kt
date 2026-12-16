@@ -342,8 +342,10 @@ class RhinoSourceLoginExtensions(
     fun getLoginInfo(): String? = store.getLoginInfo(sourceId)
 
     fun getLoginInfoMap(): MutableMap<String, String?> {
+        // Pinned BaseSource returns an empty map when a stored JSON value exists but
+        // cannot be parsed; it does not silently regenerate legacy form defaults.
         store.getLoginInfo(sourceId)?.let { raw ->
-            runCatching { parseStringMap(raw) }.getOrNull()?.let { return it }
+            return runCatching { parseStringMap(raw) }.getOrElse { sortedMapOf() }
         }
         if (isLoginUiV2() || loginUi.isNullOrBlank()) return sortedMapOf()
         val initializer = loginInfoMapInitializer ?: return sortedMapOf()
