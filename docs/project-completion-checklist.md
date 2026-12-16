@@ -1,3 +1,7 @@
+## 1267 — Populate StrResponse callTime
+
+OkHttpSourceRequestClient 现在围绕 awaitResponseWithRetry 计时，并把含网络等待/响应体读取/retry 的耗时毫秒写入 SourceHttpResponse.callTime；data URI 无网络路径保持 0。新增延迟 HTTP server 回归源码，未编译/运行。StrResponse error/status semantics 仍需逐项对照。
+
 ## 1267 — Preserve literal plus signs in Legado online-import query values
 
 修正在线导入 URI 的 query decode：对齐 Android Uri.getQueryParameter 的百分号解码，不将字面加号转为空格；增加嵌套 src URL 中 token=a+b 回归源码。未编译/运行。
