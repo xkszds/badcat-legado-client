@@ -1,3 +1,6 @@
+## 1292 — Reconcile the current Phase 3 navigation with completed image work
+
+快速入口末尾的旧“唯一下一步”仍按 1247 状态把 Glide loader/cache/动图/lifecycle 列为缺失，与 1253、1259、1260 及 1291 的当前记录冲突。已将其纠正为已登记实现，不再重复排查。第三阶段真实阻塞仍为固定上游真实 BaseSource/BookSource/Book/BookChapter 类型和服务依赖闭包、source identity/纯 JS JsSourceEngine 生命周期、剩余生产宿主能力与 ABI/行为差异。此次只同步文档导航，不代表代码差异补齐；未运行 Gradle/测试/CI/APK。
 ## 1291 — Decide the single Room owner for upstream runtime models
 
 明确采用 `docs/audits/legado-model-runtime-boundary.md`：现有 LegadoCoreDatabase 与 projection entities 继续作为唯一 Room table owners；上游真实 BookSource/Book/BookChapter 可以保留原 `@Entity` 元数据，但不得同时注册；未知字段继续由原子 raw JSON extension rows 保留。模型/runtime 模块不得反向依赖 app，Android 服务经宿主接口注入；不使用 `Any?`/marker stub，BatchContentContext 行为仍按第五阶段顺序。该决策不改数据库 schema/版本/迁移，也未实现模型模块或运行测试。
