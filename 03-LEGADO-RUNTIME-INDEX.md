@@ -1,3 +1,10 @@
+## 1367 — Keep the process-global CookieStore backend stable
+
+- The production factory previously constructed a new `SharedPreferencesSourceCookieJar` in the OkHttp cookie-jar provider and again in each JavaScript cookie read/write/remove callback. Every constructor replaces the process-global `CookieStore` backend via `CookieStore.install(this)`, so backend identity and WebView-cookie callback ownership depended on whichever request callback ran most recently.
+- `BadcatReadingEngineFactory` now lazily owns one application-context jar for its lifetime and shares that exact instance with OkHttp and all source-cookie callbacks. Persistent and session cookie operations therefore use one stable app-owned backend rather than repeatedly swapping facade owners.
+- Scope is the factory's CookieStore backend lifecycle only. It does not claim the complete upstream WebView CookieManager/BackstageWebView lifecycle or real BaseSource migration is closed.
+- Regression/test execution not performed. No CI, APK build or server access was intentionally initiated.
+
 ## 1366 — Close the real upstream runtime dependency graph before type migration
 
 - Fixed upstream remains `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`. This record is a concrete dependency closure, not a completion claim; no placeholder types or parallel runtime path are accepted.
