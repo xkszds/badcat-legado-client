@@ -79,6 +79,35 @@ class RhinoSourceScriptRuntimeTest {
     }
 
     @Test
+    fun acceptsSourceScriptsBindingsAndArrayResultsBeyondLocalCaps() = runBlocking {
+        val source = BookSource(
+            id = "https://large-source-runtime.example/",
+            name = "Large source runtime",
+            baseUrl = "https://large-source-runtime.example/",
+        )
+        val runtime = RhinoSourceScriptRuntime()
+        val largeScript = "/*" + "x".repeat(128 * 1024 + 1) + "*/ 'ok'"
+        val scriptResult = runtime.evaluate(source, largeScript)
+        assertTrue("Expected large script to execute, got $scriptResult", scriptResult is EngineResult.Success)
+        assertEquals("ok", (scriptResult as EngineResult.Success).value)
+
+        val largeBinding = "v".repeat(64 * 1024 + 1)
+        val bindingResult = runtime.evaluate(source, "result.length", mapOf("result" to largeBinding))
+        assertTrue("Expected large binding to be preserved, got $bindingResult", bindingResult is EngineResult.Success)
+        assertEquals(largeBinding.length.toString(), (bindingResult as EngineResult.Success).value)
+
+        val arrayResult = runtime.evaluate(source, "Array(1001).fill('x')")
+        assertTrue("Expected array result over 1000 items, got $arrayResult", arrayResult is EngineResult.Success)
+        assertEquals(1001, (arrayResult as EngineResult.Success).value.split('\n').size)
+
+        val largeKey = "k".repeat(257)
+        val largeValue = "s".repeat(16 * 1024 + 1)
+        assertTrue(runtime.putString(source, largeKey, largeValue) is EngineResult.Success)
+        assertEquals(largeValue, (runtime.getString(source, largeKey) as EngineResult.Success).value)
+        runtime.clearSourceState(source.id)
+    }
+
+    @Test
     fun coverDecodeScriptReceivesAndReturnsRawByteArray() = runBlocking {
         val source = BookSource(
             id = "https://cover-decode.example/",

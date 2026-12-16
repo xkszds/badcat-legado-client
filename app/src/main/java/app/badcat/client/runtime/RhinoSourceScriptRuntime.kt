@@ -318,35 +318,14 @@ class RhinoSourceScriptRuntime(
         onSourceEvaluationLockRequested(source.id)
         sourceLocks.computeIfAbsent(source.id) { Mutex() }.withLock {
             try {
-                require(script.isNotBlank()) { "Source JavaScript must not be blank" }
-                require(script.length <= MAX_SCRIPT_CHARS) { "Source JavaScript exceeds the size limit" }
                 require(bindings.size <= MAX_BINDINGS) { "Too many source JavaScript bindings" }
                 require(bindings.keys.all(BINDING_NAME::matches)) { "Invalid source JavaScript binding name" }
                 require(bindings.values.all { value ->
                     value == null || value is String || value is Number || value is Boolean || value is java.io.InputStream ||
                         (value is Map<*, *> && value.all { (key, item) -> key is String && item is String })
                 }) { "Source JavaScript bindings must be primitives or string maps" }
-                val bindingStrings = bindings.values.flatMap { value ->
-                    when (value) {
-                        is String -> listOf(value)
-                        is Map<*, *> -> value.entries.flatMap { listOf(it.key as String, it.value as String) }
-                        else -> emptyList()
-                    }
-                }
-                require(bindingStrings.all { it.length <= MAX_BINDING_VALUE_CHARS }) {
-                    "Source JavaScript binding exceeds the size limit"
-                }
-                require(bindingStrings.sumOf { it.length } <= MAX_TOTAL_BINDING_CHARS) {
-                    "Source JavaScript bindings exceed the total size limit"
-                }
-
                 val jsLib = source.jsLib.orEmpty()
                 val mainJs = source.mainJs.orEmpty()
-                require(jsLib.length <= MAX_SCRIPT_CHARS) { "Source JavaScript library exceeds the size limit" }
-                require(mainJs.length <= MAX_SCRIPT_CHARS) { "Source mainJs exceeds the size limit" }
-                require(script.length + jsLib.length + mainJs.length <= MAX_TOTAL_SCRIPT_CHARS) {
-                    "Source JavaScript, library and mainJs exceed the combined size limit"
-                }
                 val evaluationContext = currentCoroutineContext()
                 val sharedScope = sharedJsScopeManager.getScope(jsLib, evaluationContext)
                     ?: sharedJsScopeManager.getCryptoScope(source, evaluationContext)
@@ -394,9 +373,6 @@ class RhinoSourceScriptRuntime(
                         ): EngineResult<Any?> {
                             return try {
                                 require(nestedScript.isNotBlank()) { "AnalyzeUrl JavaScript must not be blank" }
-                                require(nestedScript.length <= MAX_SCRIPT_CHARS) {
-                                    "AnalyzeUrl JavaScript exceeds the size limit"
-                                }
                                 val childScope = ScriptBindings().apply {
                                     chainTo(sharedScope, sourceSharedGlobal)
                                 }
@@ -983,7 +959,7 @@ class RhinoSourceScriptRuntime(
                 if (timedResult === RhinoEvaluationTimedOut) {
                     return@withLock EngineResult.Failure(
                         EngineErrorCode.RULE_TIMEOUT,
-                        "Source JavaScript exceeded the execution time limit",
+                        "Source JavaScript host operation timed out",
                     )
                 }
                 val result = (timedResult as CompletedRhinoEvaluation).value
@@ -1009,7 +985,7 @@ class RhinoSourceScriptRuntime(
                             serializedObject?.let { EngineResult.Success(it) }
                                 ?: EngineResult.Failure(
                                     EngineErrorCode.UNSUPPORTED_RULE,
-                                    "Source JavaScript result must be a primitive value or a bounded array",
+                                    "Source JavaScript result has an unsupported value type",
                                 )
                         }
                     }
@@ -1041,8 +1017,8 @@ class RhinoSourceScriptRuntime(
     }
 
     override suspend fun getString(source: BookSource, key: String): EngineResult<String?> {
-        if (key.isBlank() || key.length > MAX_VARIABLE_KEY_CHARS) {
-            return EngineResult.Failure(EngineErrorCode.INVALID_SOURCE, "Source variable key is blank or too long")
+        if (key.isBlank()) {
+            return EngineResult.Failure(EngineErrorCode.INVALID_SOURCE, "Source variable key is blank")
         }
         return sourceLocks.computeIfAbsent(source.id) { Mutex() }.withLock {
             EngineResult.Success(sourceKeyValueStore.get(source.id, key))
@@ -1050,8 +1026,8 @@ class RhinoSourceScriptRuntime(
     }
 
     override suspend fun putString(source: BookSource, key: String, value: String): EngineResult<Unit> {
-        if (key.isBlank() || key.length > MAX_VARIABLE_KEY_CHARS || value.length > MAX_VARIABLE_VALUE_CHARS) {
-            return EngineResult.Failure(EngineErrorCode.INVALID_SOURCE, "Source variable key or value exceeds the configured limit")
+        if (key.isBlank()) {
+            return EngineResult.Failure(EngineErrorCode.INVALID_SOURCE, "Source variable key is blank")
         }
         return sourceLocks.computeIfAbsent(source.id) { Mutex() }.withLock {
             sourceKeyValueStore.put(source.id, key, value)
@@ -1103,17 +1079,11 @@ class RhinoSourceScriptRuntime(
                 is org.htmlunit.corejs.javascript.Scriptable -> {
                     val length = (org.htmlunit.corejs.javascript.ScriptableObject.getProperty(value, "length") as? Number)
                         ?.toInt() ?: return null
-                    require(length in 0..MAX_SCRIPT_RESULT_ITEMS) {
-                        "Source JavaScript array result exceeds the item limit"
-                    }
                     (0 until length).map { index ->
                         org.htmlunit.corejs.javascript.ScriptableObject.getProperty(value, index.toString())
                     }
                 }
                 else -> return null
-            }
-            require(values.size <= MAX_SCRIPT_RESULT_ITEMS) {
-                "Source JavaScript array result exceeds the item limit"
             }
             // Legado TOC rules commonly return [{title, url}, ...] from
             // @js chapterList scripts. Preserve those objects as JSON so the
@@ -1171,11 +1141,7 @@ class RhinoSourceScriptRuntime(
             value: org.htmlunit.corejs.javascript.Scriptable,
             depth: Int,
         ): JsonObject {
-            require(depth <= MAX_SCRIPT_RESULT_JSON_DEPTH) { "Source JavaScript object result is too deeply nested" }
             val ids = value.ids
-            require(ids.size <= MAX_SCRIPT_RESULT_OBJECT_PROPERTIES) {
-                "Source JavaScript object result has too many properties"
-            }
             return JsonObject().apply {
                 ids.forEach { rawKey ->
                     val key = rawKey.toString()
@@ -1186,16 +1152,12 @@ class RhinoSourceScriptRuntime(
         }
 
         private fun scriptableValueToJson(value: Any?, depth: Int): JsonElement {
-            require(depth <= MAX_SCRIPT_RESULT_JSON_DEPTH) { "Source JavaScript object result is too deeply nested" }
             return when (value) {
                 null -> JsonNull.INSTANCE
                 is String, is CharSequence -> JsonPrimitive(value.toString())
                 is Number -> JsonPrimitive(value)
                 is Boolean -> JsonPrimitive(value)
                 is NativeArray -> {
-                    require(value.length in 0L..MAX_SCRIPT_RESULT_ITEMS.toLong()) {
-                        "Source JavaScript array property exceeds the item limit"
-                    }
                     val length = value.length.toInt()
                     JsonArray().apply {
                         for (index in 0 until length) {
@@ -1211,16 +1173,7 @@ class RhinoSourceScriptRuntime(
             }
         }
 
-        const val MAX_SCRIPT_RESULT_ITEMS = 1_000
-        const val MAX_SCRIPT_RESULT_OBJECT_PROPERTIES = 256
-        const val MAX_SCRIPT_RESULT_JSON_DEPTH = 8
-        const val MAX_SCRIPT_CHARS = 128 * 1024
         const val MAX_BINDINGS = 32
-        const val MAX_BINDING_VALUE_CHARS = 64 * 1024
-        const val MAX_TOTAL_BINDING_CHARS = 128 * 1024
-        const val MAX_TOTAL_SCRIPT_CHARS = 256 * 1024
-        const val MAX_VARIABLE_KEY_CHARS = 256
-        const val MAX_VARIABLE_VALUE_CHARS = 16 * 1024
         private val LEGADO_CRYPTO_COMPAT_JS = """
             Packages = {
               java: {
