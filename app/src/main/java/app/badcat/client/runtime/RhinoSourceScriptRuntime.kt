@@ -193,6 +193,18 @@ class RhinoSourceScriptRuntime(
             "Raw AnalyzeUrl byte-response host is not connected",
         )
     },
+    private val sourceConnectAnalyzeUrlBytesStream: suspend (
+        source: BookSource,
+        ruleUrl: String,
+        evaluator: LegadoEmbeddedScriptEvaluator,
+        headerMapOverride: Map<String, String>?,
+        streamConsumer: (java.io.InputStream) -> Unit,
+    ) -> EngineResult<SourceHttpResponse> = { _, _, _, _, _ ->
+        EngineResult.Failure(
+            EngineErrorCode.UNSUPPORTED_RULE,
+            "Raw AnalyzeUrl streaming host is not connected",
+        )
+    },
     private val webViewUserAgent: String = RhinoSafeSourceJavaExtensions.DEFAULT_WEBVIEW_USER_AGENT,
     private val sourceAjaxHostCall: ((source: BookSource, baseUrl: String, urlAndOptions: String, evaluateNested: (script: String, result: String) -> Any?, executeTransport: (request: suspend () -> SourceHttpResponse) -> SourceHttpResponse) -> String)? = null,
     private val onSourceEvaluationLockRequested: (String) -> Unit = {},
@@ -576,6 +588,7 @@ class RhinoSourceScriptRuntime(
                             url: String,
                             headerMapOverride: Map<String, String>?,
                             rawBytes: Boolean = false,
+                            streamConsumer: ((java.io.InputStream) -> Unit)? = null,
                         ): SourceHttpResponse {
                             fun evaluateBaseSourceHeaders(): Map<String, String> =
                                 if (headerMapOverride != null) emptyMap() else evaluateBaseSourceHeaderRules()
@@ -612,9 +625,14 @@ class RhinoSourceScriptRuntime(
                             return try {
                                 val activeJob = evaluationJob
                                     ?: error("Rhino source evaluation requires an owning Job")
-                                val request = if (rawBytes) sourceConnectAnalyzeUrlBytes else sourceConnectAnalyzeUrl
                                 when (val result = runBlocking(activeJob) {
-                                    request(source, url, evaluator, headerMapOverride)
+                                    when {
+                                        streamConsumer != null -> sourceConnectAnalyzeUrlBytesStream(
+                                            source, url, evaluator, headerMapOverride, streamConsumer,
+                                        )
+                                        rawBytes -> sourceConnectAnalyzeUrlBytes(source, url, evaluator, headerMapOverride)
+                                        else -> sourceConnectAnalyzeUrl(source, url, evaluator, headerMapOverride)
+                                    }
                                 }) {
                                     is EngineResult.Success -> result.value
                                     is EngineResult.Failure -> {
@@ -726,6 +744,15 @@ class RhinoSourceScriptRuntime(
                         httpConnectBytesRequest = { url ->
                             // getByteArray/getInputStream bypass text-only bodyJs and XML handling.
                             executeConnectAnalyzeUrl(url, null, rawBytes = true)
+                        },
+                        httpConnectBytesStreamRequest = { url, consumeBody ->
+                            // downloadFile consumes the raw AnalyzeUrl stream and closes it after copying.
+                            executeConnectAnalyzeUrl(
+                                url,
+                                null,
+                                rawBytes = true,
+                                streamConsumer = consumeBody,
+                            )
                         },
                         ruleStringReader = { rule ->
                             runCatching {
