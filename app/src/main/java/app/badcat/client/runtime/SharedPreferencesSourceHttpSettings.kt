@@ -23,9 +23,18 @@ class SharedPreferencesSourceHttpSettings(context: Context) {
         preferences.edit().putString(USER_AGENT_KEY, value).apply()
     }
 
+    fun threadCount(): Int =
+        preferences.getInt(THREAD_COUNT_KEY, DEFAULT_THREAD_COUNT)
+
+    fun setThreadCount(value: Int) {
+        preferences.edit().putInt(THREAD_COUNT_KEY, value).apply()
+    }
+
     companion object {
         private const val PREFERENCES_NAME = "legado_http_settings"
         private const val USER_AGENT_KEY = "userAgent"
+        private const val THREAD_COUNT_KEY = "threadCount"
+        const val DEFAULT_THREAD_COUNT = 32
         const val DEFAULT_USER_AGENT =
             "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/152.0.0.0 Safari/537.36"
     }
