@@ -26,6 +26,39 @@ class LegadoCookieStoreFacadeTest {
         }
     }
 
+
+    @Test
+    fun restoreCookieMergesPersistentValuesAndNoOpsOnEmptyInputs() {
+        val backend = FakeBackend()
+        CookieStore.install(backend)
+        try {
+            val url = "https://restore.example/path"
+            CookieStore.setCookie(url, "sid=old; theme=dark")
+            CookieStore.restoreCookie(url, "sid=restored; token=x=y")
+
+            assertEquals(
+                "sid=restored; theme=dark; token=x=y",
+                CookieStore.getPersistentCookie(url),
+            )
+            CookieStore.restoreCookie(url, "")
+            CookieStore.restoreCookie("", "sid=ignored")
+            assertEquals(
+                "sid=restored; theme=dark; token=x=y",
+                CookieStore.getPersistentCookie(url),
+            )
+        } finally {
+            CookieStore.install(null)
+        }
+    }
+
+    @Test
+    fun mergeCookieValuesMatchesPinnedLastWriteWinsAndEmptyOldHeader() {
+        assertEquals(
+            "sid=new; theme=dark; token=x=y",
+            CookieStore.mergeCookieValues("sid=old; theme=dark", "sid=new; token=x=y"),
+        )
+        assertEquals("sid=new", CookieStore.mergeCookieValues("", "sid=new"))
+    }
     @Test
     fun nullableSetCookieMatchesPinnedEmptyReplacementBehavior() {
         val backend = FakeBackend()

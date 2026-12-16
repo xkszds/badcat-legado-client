@@ -53,6 +53,21 @@ object CookieStore {
         backend().replaceCookie(url, cookie)
     }
 
+    /** Restore a persisted cookie header by merging it over the persistent URL cookie. */
+    internal fun restoreCookie(url: String, cookie: String) {
+        if (url.isEmpty() || cookie.isEmpty()) return
+        val merged = mergeCookieValues(backend().getPersistentCookie(url), cookie)
+        backend().setCookie(url, merged)
+    }
+
+    /** Pinned CookieStore map merge: supplied values overwrite old keys, preserving map order. */
+    internal fun mergeCookieValues(oldCookie: String, cookie: String): String {
+        if (oldCookie.isEmpty()) return cookie
+        val cookieMap = cookieToMap(oldCookie)
+        cookieMap.putAll(cookieToMap(cookie))
+        return mapToCookie(cookieMap).orEmpty()
+    }
+
     fun getCookie(url: String): String = backend().getCookie(url)
 
     internal fun getPersistentCookie(url: String): String = backend().getPersistentCookie(url)

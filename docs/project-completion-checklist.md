@@ -1,4 +1,10 @@
-## 1358 — Preserve CookieStore migration state when clearing persistent cookies
+## 1361 — Restore CookieStore restore/merge API contracts
+
+- Pinned CookieStore exposes internal restoreCookie(url, cookie) and mergeCookieValues(oldCookie, cookie) helpers. The app facade lacked both, leaving the upstream restore path unavailable despite already having persistent/session cookie backend operations.
+- Added restoreCookie using the single app-owned persistent cookie backend, with the pinned empty-input no-op and last-write-wins map merge; added mergeCookieValues with the upstream empty-old-header fast path.
+- Added JVM regressions for persistent restore merging, empty-input no-op, duplicate-key overwrite and empty-old-header behavior. No Gradle/JVM tests, CI, APK build or server access were performed.
+
+## 1360 — Preserve CookieStore migration state when clearing persistent cookies
 
 - `CookieStore.clear()` now deletes only persisted domain-cookie buckets instead of clearing the entire SharedPreferences file. This preserves the one-time legacy migration marker, preventing deleted legacy cookies from being imported again after runtime recreation.
 - Session cookies and unrelated preference values remain untouched; storage-key prefix is shared by writes and clearing.
