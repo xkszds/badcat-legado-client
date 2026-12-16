@@ -46,6 +46,14 @@ class RhinoLegadoJsReplacementEvaluatorTest {
     }
 
     @Test
+    fun exposesPinnedChineseConversionHelpersFromJsEncodeUtils() {
+        val session = RhinoLegadoJsReplacementEvaluator().createSession("conversion fixture")
+
+        assertEquals("汉字", session.evaluate("java.t2s('漢字')", context()))
+        assertEquals("漢字", session.evaluate("java.s2t('汉字')", context()))
+    }
+
+    @Test
     fun keepsJavaHelperVariablesAcrossMatchesAndExposesDigestHelpers() {
         val session = RhinoLegadoJsReplacementEvaluator().createSession("fixture @js")
 
