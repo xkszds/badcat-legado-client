@@ -7,6 +7,9 @@ package app.badcat.client.runtime
  * actually own; a missing Activity, reader lifecycle or batch context must never look successful.
  */
 interface RhinoSourceHostCapabilities {
+    /** Pinned AppConfig.threadCount default; hosts may supply their configured worker count. */
+    fun threadCount(): Int = 32
+
     fun cacheContent(chapter: Any?, content: String): Boolean =
         throw UnsupportedOperationException("java.cacheContent requires an active batch-content host")
 
