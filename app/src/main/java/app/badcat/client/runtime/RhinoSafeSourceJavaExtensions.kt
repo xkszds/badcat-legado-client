@@ -798,31 +798,13 @@ class RhinoSafeSourceJavaExtensions(
         if (skipRateLimit) hostCapabilities.ajaxTestAll(urls, timeout, true)
         else ajaxTestAll(urls as Any?, timeout.toLong())
 
-    /** Upstream test-only GET path: sequential requests, explicit call timeout, no source rate-limit wrapper. */
+    /** Pinned ajaxTestAll uses mapAsync(AppConfig.threadCount), explicit timeout and test-mode requests. */
     fun ajaxTestAll(urls: Any?, timeoutMillis: Long): Array<RhinoSourceHttpResponse> {
         require(timeoutMillis >= 0) { "ajaxTestAll timeout must not be negative" }
-        val values = when (urls) {
-            is Scriptable -> {
-                val length = (ScriptableObject.getProperty(urls, "length") as? Number)?.toInt()
-                    ?: throw IllegalArgumentException("java.ajaxTestAll expects an array of URLs")
-                require(length in 0..MAX_AJAX_ALL_URLS) { "java.ajaxTestAll accepts at most $MAX_AJAX_ALL_URLS URLs" }
-                (0 until length).map { index -> ScriptableObject.getProperty(urls, index) }
-            }
-            is Iterable<*> -> urls.toList()
-            is Array<*> -> urls.toList()
-            is String -> {
-                val json = com.google.gson.JsonParser.parseString(urls)
-                require(json.isJsonArray) { "java.ajaxTestAll string input must be a JSON array" }
-                json.asJsonArray.map { it.asString }
-            }
-            else -> throw IllegalArgumentException("java.ajaxTestAll expects an array of URLs")
-        }
-        require(values.size <= MAX_AJAX_ALL_URLS) { "java.ajaxTestAll accepts at most $MAX_AJAX_ALL_URLS URLs" }
-        return values.map { value ->
-            val url = value?.toString()?.trim().orEmpty()
-            require(url.isNotEmpty()) { "java.ajaxTestAll URL must not be blank" }
+        val normalizedUrls = parseBatchUrls(urls, "java.ajaxTestAll")
+        return executeBatchRequests(normalizedUrls) { url ->
             httpRequestWithTimeout("GET", url, null, emptyMap(), timeoutMillis).toStrResponse()
-        }.toTypedArray()
+        }
     }
 
     fun ajaxAll(urls: Array<String>): Array<RhinoSourceHttpResponse> =
@@ -834,38 +816,46 @@ class RhinoSafeSourceJavaExtensions(
     ): Array<RhinoSourceHttpResponse> =
         if (skipRateLimit) hostCapabilities.ajaxAll(urls, true) else ajaxAll(urls as Any?)
 
-    /** Bounded Legado batch GET helper with capped parallelism and input-order results. */
+    /** Pinned ajaxAll uses mapAsync(AppConfig.threadCount) and preserves input order. */
     fun ajaxAll(urls: Any?): Array<RhinoSourceHttpResponse> {
+        val normalizedUrls = parseBatchUrls(urls, "java.ajaxAll")
+        return executeBatchRequests(normalizedUrls) { url ->
+            httpRequest("GET", url, null, emptyMap()).toStrResponse()
+        }
+    }
+
+    private fun parseBatchUrls(urls: Any?, methodName: String): List<String> {
         val values = when (urls) {
             is Scriptable -> {
                 val length = (ScriptableObject.getProperty(urls, "length") as? Number)?.toInt()
-                    ?: throw IllegalArgumentException("java.ajaxAll expects an array of URLs")
-                require(length in 0..MAX_AJAX_ALL_URLS) { "java.ajaxAll accepts at most $MAX_AJAX_ALL_URLS URLs" }
+                    ?: throw IllegalArgumentException("$methodName expects an array of URLs")
                 (0 until length).map { index -> ScriptableObject.getProperty(urls, index) }
             }
             is Iterable<*> -> urls.toList()
             is Array<*> -> urls.toList()
             is String -> {
                 val json = com.google.gson.JsonParser.parseString(urls)
-                require(json.isJsonArray) { "java.ajaxAll string input must be a JSON array" }
+                require(json.isJsonArray) { "$methodName string input must be a JSON array" }
                 json.asJsonArray.map { it.asString }
             }
-            else -> throw IllegalArgumentException("java.ajaxAll expects an array of URLs")
+            else -> throw IllegalArgumentException("$methodName expects an array of URLs")
         }
-        require(values.size <= MAX_AJAX_ALL_URLS) { "java.ajaxAll accepts at most $MAX_AJAX_ALL_URLS URLs" }
-        val normalizedUrls = values.map { value ->
+        return values.map { value ->
             value?.toString()?.trim().orEmpty().also { url ->
-                require(url.isNotEmpty()) { "java.ajaxAll URL must not be blank" }
+                require(url.isNotEmpty()) { "$methodName URL must not be blank" }
             }
         }
-        if (normalizedUrls.isEmpty()) return emptyArray()
-        val executor = Executors.newFixedThreadPool(
-            minOf(MAX_AJAX_ALL_CONCURRENCY, normalizedUrls.size),
-        )
+    }
+
+    private fun executeBatchRequests(
+        urls: List<String>,
+        request: (String) -> RhinoSourceHttpResponse,
+    ): Array<RhinoSourceHttpResponse> {
+        if (urls.isEmpty()) return emptyArray()
+        val threadCount = hostCapabilities.threadCount().coerceAtLeast(1)
+        val executor = Executors.newFixedThreadPool(minOf(threadCount, urls.size))
         return try {
-            val tasks = normalizedUrls.map { url ->
-                Callable { httpRequest("GET", url, null, emptyMap()).toStrResponse() }
-            }
+            val tasks = urls.map { url -> Callable { request(url) } }
             executor.invokeAll(tasks).map { future ->
                 try {
                     future.get()
@@ -877,7 +867,9 @@ class RhinoSafeSourceJavaExtensions(
             }.toTypedArray()
         } catch (interrupted: InterruptedException) {
             Thread.currentThread().interrupt()
-            throw CancellationException("java.ajaxAll was interrupted").also { it.initCause(interrupted) }
+            throw CancellationException("Legado batch request was interrupted").also {
+                it.initCause(interrupted)
+            }
         } finally {
             executor.shutdownNow()
         }
@@ -1359,8 +1351,6 @@ class RhinoSafeSourceJavaExtensions(
         private val LEGADO_URL_OPTION_PATTERN = Regex("\\s*,\\s*(?=\\{)")
         private val LEGADO_FILE_SUFFIX_PATTERN = Regex("[a-z\\d]+", RegexOption.IGNORE_CASE)
         const val DEFAULT_WEBVIEW_USER_AGENT = "Mozilla/5.0 (Linux; Android 12) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/120.0.0.0 Mobile Safari/537.36"
-        private const val MAX_AJAX_ALL_URLS = 20
-        private const val MAX_AJAX_ALL_CONCURRENCY = 4
         private const val MAX_KEY_CHARS = 256
         private const val MAX_VALUE_CHARS = 16 * 1024
         private const val MAX_AES_INPUT_BYTES = 2 * 1024 * 1024
