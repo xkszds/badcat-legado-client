@@ -1277,7 +1277,7 @@ class RhinoSafeSourceJavaExtensions(
 
     fun toURL(value: String, baseUrl: String?): JsURL = JsURL(value, baseUrl)
 
-    /** Narrow byte helpers used only by the reviewed JavaImporter AES compatibility shim. */
+    /** Byte and crypto helpers exposed by the pinned JsExtensions Java bridge. */
     fun utf8Encode(value: String): ByteArray {
         return value.toByteArray(Charsets.UTF_8)
     }
