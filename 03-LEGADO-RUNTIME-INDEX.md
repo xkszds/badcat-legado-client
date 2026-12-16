@@ -1,3 +1,7 @@
+## 1244 — Remove non-upstream replacement script and binding caps
+
+固定上游替换预览 `ReplacePreview.apply` 以 `ReplaceRule.getValidTimeoutMillisecond()` 对完整正则替换过程执行 deadline/cancellation；传给 `RhinoScriptEngine.eval` 的 JS 脚本和 `result/book/chapter` bindings 没有额外字符数或规则名长度上限。此前本地 `RhinoLegadoJsReplacementEvaluator` 额外限制 JS 脚本 128 KiB、单个 binding 64 KiB、binding 总量 128 KiB、ruleName 256 字符，并把配置的剩余执行预算截断到 10 秒。现删除这些本地大小限制及 10 秒上限，保留从同一规则 deadline 计算的剩余超时（最小 1 ms），不延长规则总预算。新增超 128 KiB 脚本、超 64 KiB result 与 257 字符 ruleName 回归源码；未编译/运行。
+
 ## 1243 — Restore the full pinned JsEncodeUtils surface in replacement scripts
 
 固定上游 `RegexJsExtensions` 继承 `JsEncodeUtils`，因此净化替换脚本中的 `java` 除 `log/logType/get/put/t2s/s2t` 外，还可调用全部对称/非对称加密、签名、AES/DES/3DES legacy helper、摘要与 HMAC API。此前本地 `LegadoRegexJsExtensions` 只暴露 md5/digest/HMAC 子集，缺少 20 个公开方法。现由 per-session helper 委托现有、已对齐 pinned `JsEncodeUtils` ABI 的 source bridge，补齐 `createSymmetricCrypto` 全部 overload、`createAsymmetricCrypto`、`createSign` 和所有 legacy cipher helpers；同时补齐上游继承而来的 `t2s/s2t`，并保持 get/put 的每条净化规则独立状态。新增 Chinese conversion 与 AES factory/legacy round-trip 回归源码；静态方法名对比确认 pinned 27 个 JsEncodeUtils 方法全部出现，未编译/运行。
@@ -6,7 +10,7 @@
 
 ## 1242 — Remove non-upstream AnalyzeUrl embedded-template size caps
 
-固定上游 `RuleAnalyzer.innerRule("{{", "}}")` 不设置模板总长、表达式长度、表达式数量或展开输出长度限制。本地 `LegadoEmbeddedUrlTemplate` 曾对普通模板额外限制 256 KiB 模板、64 KiB 表达式、512 个表达式和 512 KiB 输出；AnalyzeUrl 模式虽绕过部分限制，普通规则书源仍可能被拒绝。现删除上述本地限制，保留上游 marker/表达式扫描与失败传播顺序。新增 256 KiB+ 字面模板、64 KiB+ 表达式、513 个表达式及 512 KiB+ 展开结果回归源码。提交 `f2558838`；未运行 Gradle/测试/CI/APK。`LegadoEmbeddedRuleTemplate` 当前 main 已无 put/get 模板、变量键值或操作数长度上限；仍需单独审查 `RhinoLegadoJsReplacementEvaluator` 的脚本/绑定/执行超时限制。
+固定上游 `RuleAnalyzer.innerRule("{{", "}}")` 不设置模板总长、表达式长度、表达式数量或展开输出长度限制。本地 `LegadoEmbeddedUrlTemplate` 曾对普通模板额外限制 256 KiB 模板、64 KiB 表达式、512 个表达式和 512 KiB 输出；AnalyzeUrl 模式虽绕过部分限制，普通规则书源仍可能被拒绝。现删除上述本地限制，保留上游 marker/表达式扫描与失败传播顺序。新增 256 KiB+ 字面模板、64 KiB+ 表达式、513 个表达式及 512 KiB+ 展开结果回归源码。提交 `f2558838`；未运行 Gradle/测试/CI/APK。`LegadoEmbeddedRuleTemplate` 当前 main 已无 put/get 模板、变量键值或操作数长度上限；1244 已删除 replacement JS 的额外脚本/绑定/规则名大小限制与 10 秒截断，保留规则配置的剩余 deadline。
 
 
 ## 1241 — Execute coverDecodeJs against the live response stream
