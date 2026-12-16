@@ -196,6 +196,65 @@ class OkHttpSourceRequestClientTest {
     }
 
     @Test
+    fun jsoupPostBodyDoesNotInventContentTypeWhenHeaderIsAbsent() = runBlocking {
+        val server = ServerSocket(0)
+        server.soTimeout = 5_000
+        val contentType = AtomicReference<String?>(null)
+        val serverThread = thread(isDaemon = true) {
+            server.accept().use { socket ->
+                val reader = socket.getInputStream().bufferedReader(StandardCharsets.ISO_8859_1)
+                reader.readLine()
+                var contentLength = 0
+                while (true) {
+                    val line = reader.readLine() ?: break
+                    if (line.isEmpty()) break
+                    if (line.startsWith("Content-Length:", ignoreCase = true)) {
+                        contentLength = line.substringAfter(':').trim().toIntOrNull() ?: 0
+                    }
+                    if (line.startsWith("Content-Type:", ignoreCase = true)) {
+                        contentType.set(line.substringAfter(':').trim())
+                    }
+                }
+                repeat(contentLength) { if (reader.read() < 0) return@thread }
+                socket.getOutputStream().write(
+                    "HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\nok"
+                        .toByteArray(StandardCharsets.ISO_8859_1),
+                )
+                socket.getOutputStream().flush()
+            }
+        }
+        try {
+            val request = SourceHttpRequest(
+                sourceId = "jsoup-raw-body",
+                url = "http://127.0.0.1:${server.localPort}/",
+                method = "POST",
+                body = "q=cat",
+                useCookieJar = false,
+            ).withJsoupConnectionOptions(30_000)
+            val result = OkHttpSourceRequestClient().execute(request)
+            assertIs<EngineResult.Success<SourceHttpResponse>>(result)
+            serverThread.join(5_000)
+            assertEquals(null, contentType.get())
+        } finally {
+            server.close()
+            serverThread.join(1_000)
+        }
+    }
+
+    @Test
+    fun jsoupRequestClientUsesThirtySecondReadTimeoutAndDisablesRedirects() {
+        val request = SourceHttpRequest(
+            sourceId = "jsoup-redirect-policy",
+            url = "https://reader.example/redirect",
+        ).withJsoupConnectionOptions(30_000)
+        val client = OkHttpSourceRequestClient().clientFor(request)
+
+        assertEquals(false, client.followRedirects)
+        assertEquals(false, client.followSslRedirects)
+        assertEquals(30_000, client.readTimeoutMillis)
+    }
+
+    @Test
     fun postBodyMediaTypeUsesExactContentTypeAndUpstreamBranchOrder() = runBlocking {
         suspend fun captureContentType(headers: Map<String, String>, body: String): String {
             val server = ServerSocket(0)

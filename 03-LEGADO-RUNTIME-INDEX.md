@@ -1,3 +1,7 @@
+## 1234 — Preserve Jsoup raw POST body, URL and source limiter semantics
+
+继续核对固定上游 JsExtensions.get/head/post：三者通过 ConcurrentRateLimiter(getSource())；仅使用调用方 headers，并在来源启用 CookieJar 时添加内部 CookieJar marker；Jsoup.connect(urlStr) 不按来源 baseUrl 解析相对 URL；POST 使用 requestBody(body)，不根据 JSON/form 内容自动推断 Content-Type。现为 Jsoup 专用路径接入来源并发限流与 CookieStore marker，保留传入 URL 原样（相对 URL 由 OkHttp URL builder 拒绝），并通过 preserveExplicitBodyContentType 仅发送显式 Content-Type，不继承 AnalyzeUrl 的表单/JSON 推断。新增真实本地 HTTP 请求回归验证无显式 Content-Type 时不注入类型，并检查 30 秒 read timeout 与 HTTP/HTTPS redirect 均关闭。提交 85b80288、acb6aa0a、18c6c2ca；未运行 Gradle/测试/CI/APK。
+
 ## 1233 — Match Jsoup java.get/head/post request options
 
 固定上游 JsExtensions.get/head/post 使用 Jsoup Connection：默认 timeout 30,000 ms，可由显式 timeout 覆盖；followRedirects(false)；ignoreContentType(true)。本地 1216 已恢复 Connection.Response ABI，但之前仍走通用 AnalyzeUrl/OkHttp 请求路径，默认 60 秒且自动跟随重定向。现为 Jsoup helper 建立独立 transport callback：不复用 AnalyzeUrl URL-option，明确使用调用方传入 headers，固定/显式 timeout，并设置 followRedirects=false；OkHttp response adapter 本身不按 Content-Type 拒绝响应，满足 ignoreContentType。新增 Java bridge timeout 默认值/覆盖回归及 SourceHttpRequest 请求选项回归。提交 7c763bf6、2495c929；源码静态复核，未运行 Gradle/测试/CI/APK。

@@ -10,8 +10,8 @@
 - 第三类 app 单元测试与对应 contract regressions。
 
 ## 当前状态（2026-12-16）
-- 最新登记：1233；完整逐项记录仅维护在 03-LEGADO-RUNTIME-INDEX.md，不在本文件复制历史日志。
-- 当前工作焦点：第三阶段上游差异补齐。1231–1233 有源码改动和回归测试源码；均未编译或运行。
+- 最新登记：1234；完整逐项记录仅维护在 03-LEGADO-RUNTIME-INDEX.md，不在本文件复制历史日志。
+- 当前工作焦点：第三阶段上游差异补齐。1231–1234 有源码改动和回归测试源码；均未编译或运行。
 - main 当前修复后 HEAD：2495c9295fe9446c54d93c2495e5a738cf7f4be5（仅供本次记录定位；每次任务开始仍须实时读取 refs/heads/main）。
 - 最近 Actions 记录存在更早提交的失败结果；没有运行中的或排队中的 CI。旧 HEAD 的通过/失败均不能证明当前 HEAD。
 - 不得将 .github/workflows/legado-stage1-tests.yml 视为纯第一层入口：该 workflow 还包含 Room KSP/schema export 与 Android Room instrumentation。未经明确授权不得启动。
