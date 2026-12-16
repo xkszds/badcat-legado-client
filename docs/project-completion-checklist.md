@@ -1,3 +1,10 @@
+## 1333 — Add the small Context/File/Flow/UI utility dependencies used by JsExtensions
+
+- Added fixed-package FileExtensions (`createFileReplace`, canonical descendant check), ContextExtensions (`externalCache`, generic Activity launch), HandlerUtils (`isMainThread`/main-thread dispatch), ToastUtils, FlowExtensions.mapAsync, ThrowableExtensions.stackTraceStr, StringExtensions.toStringArray, and ActivityExtensions.showDialogFragment.
+- Kept these adapters narrow to the exact JsExtensions import/use surface; did not import unrelated upstream app UI/resources or file-browser behavior.
+- Added JVM regression source for Unicode code-point splitting, file replacement/containment and concurrent Flow mapping. Not compiled or executed.
+- No CI/workflow/APK/server/original APK-data access.
+
 ## 1333 — Match BaseSource shared-global-state key identity
 
 - Pinned `BaseSourceExtensions.getSharedGlobalStateKey()` builds `md5(jsLib):javaClass.name:md5(getKey())`. The current source runtime's transport descriptor class name was `app.badcat.engine.BookSource`, not the pinned runtime class name.
