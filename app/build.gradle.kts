@@ -1,0 +1,65 @@
+plugins {
+    id("com.android.application")
+    id("org.jetbrains.kotlin.android")
+    id("kotlin-parcelize")
+    id("com.google.devtools.ksp")
+}
+
+android {
+    namespace = "app.badcat.client"
+    compileSdk = 36
+
+    defaultConfig {
+        applicationId = "app.badcat.client"
+        minSdk = 28
+        targetSdk = 36
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        versionCode = 1
+        versionName = "0.1.0-integration"
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_21
+        targetCompatibility = JavaVersion.VERSION_21
+    }
+
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_21)
+    }
+}
+
+ksp { arg("room.schemaLocation", "$projectDir/schemas") }
+
+dependencies {
+    implementation(project(":integration-contract"))
+    implementation("androidx.room:room-runtime:2.8.4")
+    implementation("androidx.room:room-ktx:2.8.4")
+    // Pinned upstream RowUi/FlexChildStyle model dependency.
+    implementation("com.google.android.flexbox:flexbox:3.0.0")
+    ksp("androidx.room:room-compiler:2.8.4")
+    implementation(project(":legado-rhino"))
+    implementation(project(":legado-model-runtime"))
+    // The login-form host validates JSON state and action envelopes with the same parser baseline.
+    implementation("com.github.bumptech.glide:glide:5.0.7")
+    ksp("com.github.bumptech.glide:ksp:5.0.7")
+    implementation("com.google.code.gson:gson:2.14.0")
+    // The app hosts coroutine-based source catalog operations and background engine calls.
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
+    // The Android host supplies a persistent CookieJar to the shared source HTTP client.
+    implementation("com.squareup.okhttp3:okhttp:5.4.0")
+    // Pinned Legado crypto helpers for asymmetric ciphers and signatures.
+    implementation("cn.hutool:hutool-crypto:5.8.22")
+    implementation("org.bouncycastle:bcprov-jdk18on:1.86")
+    // Pinned Legado archive engine: native libarchive supports ZIP/RAR/7z on Android API 21+.
+    implementation("me.zhanghai.android.libarchive:library:1.1.6")
+    // Legado uses this dictionary-backed converter for its @js t2s/s2t helpers.
+    implementation("com.github.liuyueyi:quick-transfer-core:0.2.17")
+    testImplementation("junit:junit:4.13.2")
+    androidTestImplementation("androidx.test:core:1.7.0")
+    androidTestImplementation("androidx.test.ext:junit:1.3.0")
+    androidTestImplementation("androidx.test:runner:1.7.0")
+    androidTestImplementation("androidx.room:room-testing:2.8.4")
+}

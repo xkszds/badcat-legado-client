@@ -1,0 +1,270 @@
+package app.badcat.client.runtime
+
+import android.content.Context
+import okhttp3.Cookie
+import app.badcat.engine.LegadoCookieStoreJar
+import app.badcat.engine.parseLegadoCookieHeader
+import okhttp3.HttpUrl
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+import okhttp3.internal.publicsuffix.PublicSuffixDatabase
+import org.json.JSONObject
+import java.util.concurrent.ConcurrentHashMap
+
+/**
+ * Legado-compatible CookieStore bridge.
+ *
+ * Unlike a browser cookie jar, the pinned upstream stores name/value pairs under
+ * the registrable domain (not source ID, host, path or scheme). Persistent
+ * cookies live in app-private preferences; session cookies live only in memory.
+ * This intentionally preserves upstream cross-source/domain sharing semantics.
+ */
+class SharedPreferencesSourceCookieJar @Suppress("UNUSED_PARAMETER") constructor(
+    context: Context,
+    sourceId: String = "",
+    private val webViewCookieRemover: (String) -> Unit = { url ->
+        android.webkit.CookieManager.getInstance().removeCookie(url)
+    },
+) : LegadoCookieStoreJar {
+    private val appContext = context.applicationContext
+    private val preferences = appContext.getSharedPreferences(
+        PREFERENCES_NAME,
+        Context.MODE_PRIVATE,
+    )
+
+    init {
+        migrateLegacySourceCookiesOnce()
+    }
+
+    override fun saveLegadoResponse(url: HttpUrl, cookies: List<Cookie>) {
+        if (cookies.isEmpty()) return
+        val domain = legadoCookieDomainKey(url)
+        synchronized(lockFor(domain)) {
+            val session = cookies.filter { !it.persistent }.toLegadoCookieMap()
+            if (session.isNotEmpty()) {
+                val merged = sessionCookies[domain] ?: linkedMapOf()
+                merged.putAll(session)
+                sessionCookies[domain] = merged
+            }
+
+            val persistent = cookies.filter { it.persistent }.toLegadoCookieMap()
+            if (persistent.isNotEmpty()) {
+                val merged = readPersistent(domain)
+                merged.putAll(persistent)
+                writePersistent(domain, merged)
+            }
+        }
+    }
+
+    /** Returns the merged persistent + session cookie header for a URL/domain. */
+    override fun loadCookieHeader(url: HttpUrl): String = loadCookieHeaderForKey(legadoCookieDomainKey(url))
+
+    override fun loadCookieHeaderForKey(key: String): String {
+        if (key.isBlank()) return ""
+        val domain = key
+        return synchronized(lockFor(domain)) {
+            val values = mergedCookieMap(domain)
+            var header = legadoCookieMapToHeader(values)
+            while (header.length > MAX_COOKIE_HEADER_CHARS && values.isNotEmpty()) {
+                val removedKey = values.keys.random()
+                values.remove(removedKey)
+                // Upstream CookieManager.removeCookie only writes each backing
+                // store when that store still has at least one entry after removal.
+                val persistent = readPersistent(domain)
+                if (persistent.isNotEmpty()) {
+                    persistent.remove(removedKey)
+                    if (persistent.isNotEmpty()) writePersistent(domain, persistent)
+                }
+                sessionCookies[domain]?.let { storedSession ->
+                    val session = LinkedHashMap(storedSession)
+                    session.remove(removedKey)
+                    if (session.isNotEmpty()) sessionCookies[domain] = session
+                }
+                header = legadoCookieMapToHeader(values)
+            }
+            header
+        }
+    }
+
+    fun getCookie(url: String): String =
+        url.takeIf { it.isNotBlank() }?.let(::cookieStoreKeyForUrl)?.let(::loadCookieHeaderForKey).orEmpty()
+
+    /** Upstream CookieStore.setCookie replaces the persistent URL-domain or synthetic-key cookie string. */
+    fun setCookie(url: String, cookieHeader: String) {
+        savePersistentCookieHeader(url, cookieHeader, merge = false)
+    }
+
+    /** Pinned upstream replaceCookie merges supplied values over existing ones. */
+    fun replaceCookie(url: String, cookieHeader: String) {
+        if (cookieHeader.isBlank()) return
+        savePersistentCookieHeader(url, cookieHeader, merge = true)
+    }
+
+    /** Upstream removeCookie(url) removes the complete URL-domain or synthetic-key cookie bucket. */
+    fun removeForUrl(url: String) {
+        if (url.isBlank()) return
+        val domain = cookieStoreKeyForUrl(url)
+        synchronized(lockFor(domain)) {
+            preferences.edit().remove(storageKey(domain)).apply()
+            sessionCookies.remove(domain)
+        }
+        // Pinned CookieStore.removeCookie also clears the matching WebView cookie.
+        webViewCookieRemover(url)
+    }
+
+    /** Mirrors CookieStore.clear(): clear persistent cookies while retaining session cookies. */
+    fun clear() {
+        synchronized(globalLock) {
+            // Upstream CookieStore.clear() deletes persistent database rows only;
+            // in-memory session cookies remain until their normal lifecycle ends.
+            preferences.edit().clear().putBoolean(MIGRATION_KEY, true).apply()
+        }
+    }
+
+    private fun savePersistentCookieHeader(url: String, cookieHeader: String, merge: Boolean) {
+        require(url.isNotBlank()) { "CookieStore key must not be blank" }
+        val incoming = parseLegadoCookieHeader(cookieHeader)
+        // NetworkUtils.getSubDomain() returns the original key when it is not a URL.
+        val domain = cookieStoreKeyForUrl(url)
+        synchronized(lockFor(domain)) {
+            val values = if (merge) readPersistent(domain) else linkedMapOf()
+            values.putAll(incoming)
+            if (values.isEmpty()) {
+                preferences.edit().remove(storageKey(domain)).apply()
+            } else {
+                writePersistent(domain, values)
+            }
+        }
+    }
+
+    private fun mergedCookieMap(domain: String): LinkedHashMap<String, String> {
+        val result = readPersistent(domain)
+        // CookieManager.mergeCookiesToMap(requestCookie, storedCookie) applies
+        // the latter map last; session cookies therefore override persistent ones.
+        sessionCookies[domain]?.let(result::putAll)
+        return result
+    }
+
+    private fun readPersistent(domain: String): LinkedHashMap<String, String> {
+        val raw = preferences.getString(storageKey(domain), null) ?: return linkedMapOf()
+        return runCatching {
+            val json = JSONObject(raw)
+            LinkedHashMap<String, String>().apply {
+                json.keys().forEach { key ->
+                    val value = json.optString(key, "")
+                    if (value.isNotBlank() || value == "null") put(key, value)
+                }
+            }
+        }.getOrDefault(linkedMapOf())
+    }
+
+    private fun writePersistent(domain: String, values: Map<String, String>) {
+        val json = JSONObject()
+        values.forEach { (key, value) ->
+            if (value.isNotBlank() || value == "null") json.put(key, value)
+        }
+        preferences.edit().putString(storageKey(domain), json.toString()).apply()
+    }
+
+    private fun storageKey(domain: String): String = "domain_${domain}_cookie"
+
+    private fun lockFor(domain: String): Any = locks.computeIfAbsent(domain) { Any() }
+
+    /**
+     * Preserve cookies written by the previous source-isolated jar while moving
+     * them into the pinned upstream's registrable-domain namespace. The old
+     * preferences are deliberately retained as a recovery copy.
+     */
+    private fun migrateLegacySourceCookiesOnce() = synchronized(globalLock) {
+        if (preferences.getBoolean(MIGRATION_KEY, false)) return@synchronized
+        val legacy = appContext.getSharedPreferences(LEGACY_PREFERENCES_NAME, Context.MODE_PRIVATE)
+        val persistentByDomain = linkedMapOf<String, LinkedHashMap<String, String>>()
+        val sessionByDomain = linkedMapOf<String, LinkedHashMap<String, String>>()
+        val now = System.currentTimeMillis()
+
+        legacy.all.values.filterIsInstance<String>().forEach { raw ->
+            runCatching {
+                val array = org.json.JSONArray(raw)
+                for (index in 0 until array.length()) {
+                    val item = array.optJSONObject(index) ?: continue
+                    val name = item.optString("name")
+                    val value = item.optString("value")
+                    val cookieDomain = item.optString("domain").trimStart('.')
+                    val expiresAt = item.optLong("expiresAt", 0L)
+                    if (name.isBlank() || cookieDomain.isBlank() || expiresAt <= now) continue
+                    val urlHost = if (':' in cookieDomain) "[$cookieDomain]" else cookieDomain
+                    val domainUrl = "https://$urlHost/".toHttpUrlOrNull() ?: continue
+                    val domain = legadoCookieDomainKey(domainUrl)
+                    val destination = if (expiresAt == Long.MAX_VALUE) {
+                        sessionByDomain
+                    } else {
+                        persistentByDomain
+                    }
+                    destination.getOrPut(domain) { linkedMapOf() }[name] = value
+                }
+            }
+        }
+
+        persistentByDomain.forEach { (domain, migrated) ->
+            synchronized(lockFor(domain)) {
+                val merged = readPersistent(domain)
+                merged.putAll(migrated)
+                writePersistent(domain, merged)
+            }
+        }
+        sessionByDomain.forEach { (domain, migrated) ->
+            synchronized(lockFor(domain)) {
+                val merged = sessionCookies[domain] ?: linkedMapOf()
+                merged.putAll(migrated)
+                sessionCookies[domain] = merged
+            }
+        }
+        preferences.edit().putBoolean(MIGRATION_KEY, true).apply()
+    }
+
+    companion object {
+        private const val PREFERENCES_NAME = "legado_cookie_store"
+        private const val LEGACY_PREFERENCES_NAME = "badcat_legado_source_cookies"
+        private const val MIGRATION_KEY = "__legacy_source_cookie_migration_v1"
+        private const val MAX_COOKIE_HEADER_CHARS = 4_096
+        private val globalLock = Any()
+        private val locks = ConcurrentHashMap<String, Any>()
+        private val sessionCookies = ConcurrentHashMap<String, LinkedHashMap<String, String>>()
+    }
+}
+
+/** Matches NetworkUtils.getSubDomain(): registrable domain, IP/host, or base URL on lookup failure. */
+internal fun cookieStoreKeyForUrl(value: String): String =
+    value.toHttpUrlOrNull()?.let { legadoCookieDomainKey(it) } ?: value
+
+internal fun legadoCookieDomainKey(
+    url: HttpUrl,
+    publicSuffixLookup: (String) -> String? = { PublicSuffixDatabase.get().getEffectiveTldPlusOne(it) },
+): String {
+    val host = url.host
+    val isIpv4 = host.matches(Regex("^(?:[0-9]{1,3}\\.){3}[0-9]{1,3}$"))
+    if (':' in host || isIpv4) return host
+    // Pinned NetworkUtils.getSubDomain() falls back to getBaseUrl(), not host,
+    // when PublicSuffixDatabase cannot load or evaluate its suffix list.
+    val baseUrl = url.newBuilder()
+        .encodedPath("/")
+        .query(null)
+        .fragment(null)
+        .build()
+        .toString()
+        .removeSuffix("/")
+    return runCatching {
+        publicSuffixLookup(host) ?: host
+    }.getOrDefault(baseUrl)
+}
+
+internal fun List<Cookie>.toLegadoCookieMap(): LinkedHashMap<String, String> =
+    LinkedHashMap<String, String>().apply {
+        this@toLegadoCookieMap.forEach { cookie ->
+            if (cookie.value.isNotBlank() || cookie.value == "null") {
+                put(cookie.name, cookie.value)
+            }
+        }
+    }
+
+internal fun legadoCookieMapToHeader(values: Map<String, String>): String =
+    values.entries.joinToString("; ") { (name, value) -> "$name=$value" }
