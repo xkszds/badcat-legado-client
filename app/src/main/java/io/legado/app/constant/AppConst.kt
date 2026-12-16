@@ -1,0 +1,35 @@
+package io.legado.app.constant
+
+import android.content.Context
+import android.provider.Settings
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Date
+import java.util.Locale
+
+fun interface LegadoDateFormatter { fun format(date: Date): String }
+
+object AppConst {
+    const val UA_NAME = "User-Agent"
+    @Volatile private var appContext: Context? = null
+    @Volatile private var cachedAndroidId: String? = null
+
+    internal fun install(context: Context) {
+        appContext = context.applicationContext
+        cachedAndroidId = null
+    }
+
+    val androidId: String
+        get() = cachedAndroidId ?: synchronized(this) {
+            cachedAndroidId ?: run {
+                val context = checkNotNull(appContext) { "Legado AppConst host is not initialized" }
+                (Settings.System.getString(context.contentResolver, Settings.Secure.ANDROID_ID) ?: "null")
+                    .also { cachedAndroidId = it }
+            }
+        }
+
+    val dateFormat: LegadoDateFormatter = LegadoDateFormatter { date ->
+        DateTimeFormatter.ofPattern("yyyy/MM/dd HH:mm", Locale.getDefault())
+            .withZone(ZoneId.systemDefault()).format(date.toInstant())
+    }
+}
