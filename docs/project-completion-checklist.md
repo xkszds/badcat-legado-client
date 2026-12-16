@@ -1,3 +1,11 @@
+## 1328 — Add HtmlFormatter, SSLHelper and open-URL activity dependencies
+
+- Added fixed-package HtmlFormatter formatting and image-preservation behavior, including relative image URL resolution and preservation of AnalyzeUrl-style option suffixes without introducing a fake AnalyzeUrl model.
+- Added the fixed-package unsafe TLS socket factory/hostname verifier required by upstream JsExtensions' legacy Jsoup helpers. This remains limited to those helper paths; the main source HTTP transport continues using its existing host policy.
+- Added a Kotlin typealias from the upstream OpenUrlConfirmActivity symbol to Badcat's existing confirmation Activity, preserving the actual host screen rather than adding a duplicate Activity.
+- Corrected escaped-line-break normalization and tab-character trimming in the formatter after source review.
+- Added JVM regression source for HTML formatting/image URL resolution. Not compiled or executed.
+
 ## 1327 — Restore the Android TextUtils dependency in EncodingDetect
 
 - Static compile-path review of the newly ported pinned `EncodingDetect.getHtmlEncode()` found its `TextUtils.isEmpty` call lacked the Android `TextUtils` import.
