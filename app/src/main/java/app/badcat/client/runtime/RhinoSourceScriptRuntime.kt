@@ -486,7 +486,7 @@ class RhinoSourceScriptRuntime(
 
                         fun evaluateLegacyLoginUiDefaults(): MutableMap<String, String?> {
                             val loginUiRule = source.loginUi?.trim()?.takeIf { it.isNotBlank() }
-                                ?: return sortedMapOf()
+                                ?: return linkedMapOf()
                             val loginUiJs = extractBaseSourceInlineJs(loginUiRule)
                             val loginUiJson = if (loginUiJs != null) {
                                 val loginJs = getBaseSourceLoginJs().orEmpty()
@@ -511,8 +511,9 @@ class RhinoSourceScriptRuntime(
                             }
                             val rows = runCatching {
                                 JsonParser.parseString(loginUiJson).takeIf { it.isJsonArray }?.asJsonArray
-                            }.getOrNull() ?: return sortedMapOf()
-                            return sortedMapOf<String, String?>().apply {
+                            }.getOrNull() ?: return linkedMapOf()
+                            // Upstream RowUi.associate preserves the source form's row order.
+                            return linkedMapOf<String, String?>().apply {
                                 rows.forEach { row ->
                                     if (!row.isJsonObject) return@forEach
                                     val obj = row.asJsonObject
