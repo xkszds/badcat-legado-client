@@ -1,3 +1,9 @@
+## 1339 — Extend the large rule-data host contract to chapter variables
+
+- Extended the existing model-runtime `RuleBigDataStore` host contract with the pinned `BookChapter` chapter-scoped put/get operations; the existing app-owned `RuleBigDataHelp` remains the sole file-storage owner and now implements those methods explicitly.
+- Updated the Android regression source to exercise chapter-variable put/get/delete through the installed host provider as well as the existing facade, confirming the model-facing service path is wired to the same store.
+- This closes only the large-variable service seam needed by the real `BookChapter` runtime model. It does not migrate `BookChapter`, change persistence format, or claim the Book/Chapter service closure is complete. No Gradle or Android tests were run.
+
 ## 1340 — Make SharedJsScope caches process-global across runtime instances
 
 - Pinned upstream `SharedJsScope` is a process-global object; the local `RhinoSharedJsScopeManager` previously owned its weak LRU scope maps, CryptoJS compile cache, secure random and creation locks per runtime instance.
