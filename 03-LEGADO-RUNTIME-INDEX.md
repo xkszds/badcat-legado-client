@@ -1,3 +1,11 @@
+## 1236 — Stream AnalyzeUrl downloadFile responses to disk
+
+固定上游 JsExtensions.downloadFile(url) 使用 AnalyzeUrl.getInputStream() 流式复制到文件，并在完成/失败时关闭或删除不完整文件。本地此前由 HTTP transport 完整物化 bodyBytes 后再写盘。现新增 SourceRequestClient.executeStreaming 默认适配与 OkHttp 原生流式实现；OkHttp 在可取消 continuation 内保持 Call/Response 生命周期，直接将 ResponseBody InputStream 交给消费者，不创建 bodyBytes/rawResponse 快照。SourceHttpGateway 增加 rawBytes streamBody 通道，SourceLoginSessionRequestClient 保留登录头，RhinoSourceScriptRuntime 与两处 Android gateway composition root 接入该通道。java.downloadFile 先写临时文件，依据 AnalyzeUrl type/URL suffix 决定最终扩展名，再移动到目标路径；异常时清理临时和不完整目标文件。新增 512 KiB transport stream 回归及 Rhino bridge 文件内容/扩展名回归。提交 d958249d、3bc07b80、c859606b、bd564335、b2cf34a0、20ccec16、8671bfab、25ee46ef；未运行 Gradle/测试/CI/APK。
+
+## 1235 — Fix AnalyzeUrl type metadata response-parser scope
+
+静态复核 OkHttpSourceRequestClient.readResponse() 时发现其独立方法体引用了 execute() 的局部 request.type，未通过参数传入，属于编译错误。现由 execute() 将 AnalyzeUrl type 显式传给 awaitResponseWithRetry() 和 readResponse()，普通文本与 type/hex 响应均从该参数写入 SourceHttpResponse.analyzeUrlType。已有 binary/type regressions 覆盖该字段，但未运行。提交 065bb679、16f4af31；未运行 Gradle/测试/CI/APK。
+
 ## 1234 — Preserve Jsoup raw POST body, URL and source limiter semantics
 
 继续核对固定上游 JsExtensions.get/head/post：三者通过 ConcurrentRateLimiter(getSource())；仅使用调用方 headers，并在来源启用 CookieJar 时添加内部 CookieJar marker；Jsoup.connect(urlStr) 不按来源 baseUrl 解析相对 URL；POST 使用 requestBody(body)，不根据 JSON/form 内容自动推断 Content-Type。现为 Jsoup 专用路径接入来源并发限流与 CookieStore marker，保留传入 URL 原样（相对 URL 由 OkHttp URL builder 拒绝），并通过 preserveExplicitBodyContentType 仅发送显式 Content-Type，不继承 AnalyzeUrl 的表单/JSON 推断。新增真实本地 HTTP 请求回归验证无显式 Content-Type 时不注入类型，并检查 30 秒 read timeout 与 HTTP/HTTPS redirect 均关闭。提交 85b80288、acb6aa0a、18c6c2ca；未运行 Gradle/测试/CI/APK。
