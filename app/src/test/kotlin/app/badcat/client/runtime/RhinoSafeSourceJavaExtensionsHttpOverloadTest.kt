@@ -34,4 +34,46 @@ class RhinoSafeSourceJavaExtensionsHttpOverloadTest {
             calls,
         )
     }
+
+    @Test
+    fun jsonHeaderValuesUsePinnedGsonMapStringification() {
+        val capturedHeaders = linkedMapOf<String, String>()
+        val extensions = RhinoSafeSourceJavaExtensions(
+            sourceId = "json-header-values",
+            store = InMemorySourceScriptKeyValueStore,
+            httpRequestWithTimeout = { _, url, _, headers, _ ->
+                capturedHeaders.putAll(headers)
+                SourceHttpResponse(statusCode = 200, finalUrl = url, body = "ok")
+            },
+        )
+
+        extensions.get(
+            "https://example.test/json-headers",
+            """{"X-Nested":{"enabled":true},"X-Array":["a","b"],"X-Number":3}""",
+        )
+
+        assertEquals(
+            mapOf(
+                "X-Nested" to "{enabled=true}",
+                "X-Array" to "[a, b]",
+                "X-Number" to "3",
+            ),
+            capturedHeaders,
+        )
+    }
+
+    @Test
+    fun jsonHeaderNullValuesKeepPinnedValidation() {
+        val extensions = RhinoSafeSourceJavaExtensions(
+            sourceId = "null-json-header",
+            store = InMemorySourceScriptKeyValueStore,
+        )
+
+        try {
+            extensions.get("https://example.test/null-header", """{"X-Null":null}""")
+            throw AssertionError("null header values must be rejected")
+        } catch (expected: IllegalArgumentException) {
+            assertEquals("Request header names and values cannot be null", expected.message)
+        }
+    }
 }

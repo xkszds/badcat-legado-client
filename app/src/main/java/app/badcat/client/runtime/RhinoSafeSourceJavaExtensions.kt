@@ -6,6 +6,8 @@ import io.legado.app.help.source.shouldSuppressSourceNavigation
 import io.legado.app.help.JsEncodeUtils
 
 import io.legado.app.utils.JsURL
+import io.legado.app.utils.GSON
+import io.legado.app.utils.fromJsonObject
 
 import org.jsoup.Connection
 
@@ -969,28 +971,29 @@ class RhinoSafeSourceJavaExtensions(
         }
     }
 
-    private fun parseRequestHeaders(headers: Any?): Map<String, String> = when (headers) {
-        null -> emptyMap()
-        is Scriptable -> buildMap {
-            headers.ids.forEach { id ->
+    private fun parseRequestHeaders(headers: Any?): Map<String, String> {
+        val rawHeaders: Map<*, *> = when (headers) {
+            null -> return emptyMap()
+            is Scriptable -> headers.ids.associate { id ->
                 val name = id.toString()
-                val value = headers.get(name, headers)
-                if (value != null) put(name, value.toString())
+                name to headers.get(name, headers)
+            }
+            is Map<*, *> -> headers
+            is String -> GSON.fromJsonObject<Map<String, Any?>>(headers).getOrElse {
+                throw IllegalArgumentException("Invalid request header JSON", it)
+            }
+            else -> throw IllegalArgumentException(
+                "Request headers must be a map or JSON string, got ${headers.javaClass.name}"
+            )
+        }
+        return buildMap(rawHeaders.size) {
+            rawHeaders.forEach { (name, value) ->
+                require(name != null && value != null) {
+                    "Request header names and values cannot be null"
+                }
+                put(name.toString(), value.toString())
             }
         }
-        is Map<*, *> -> headers.entries.associate { (key, value) ->
-            require(key != null && value != null) { "HTTP header names and values cannot be null" }
-            key.toString() to value.toString()
-        }
-        is String -> {
-            val json = com.google.gson.JsonParser.parseString(headers)
-            require(json.isJsonObject) { "HTTP headers must be a JSON object" }
-            json.asJsonObject.entrySet().associate { (key, value) ->
-                require(value.isJsonPrimitive) { "HTTP header values must be scalar" }
-                key to value.asString
-            }
-        }
-        else -> throw IllegalArgumentException("HTTP headers must be an object or JSON string")
     }
 
     fun put(key: String, value: String): String = activeSourceContext().put(key, value)
