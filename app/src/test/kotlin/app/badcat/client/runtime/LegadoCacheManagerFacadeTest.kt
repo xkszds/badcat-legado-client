@@ -55,13 +55,17 @@ class LegadoCacheManagerFacadeTest {
             val put = WebCacheManager::class.java.getMethod(
                 "put", String::class.java, String::class.java, Int::class.javaPrimitiveType!!,
             )
+            val putDefault = WebCacheManager::class.java.getMethod(
+                "put", String::class.java, String::class.java,
+            )
             val getDisk = WebCacheManager::class.java.getMethod(
                 "get", String::class.java, Boolean::class.javaPrimitiveType!!,
             )
             val putFile = WebCacheManager::class.java.getMethod(
-                "putFile", String::class.java, String::class.java, Int::class.javaPrimitiveType,
+                "putFile", String::class.java, String::class.java, Int::class.javaPrimitiveType!!,
             )
             assertNotNull(put.getAnnotation(JavascriptInterface::class.java))
+            assertNotNull(putDefault.getAnnotation(JavascriptInterface::class.java))
             assertNotNull(getDisk.getAnnotation(JavascriptInterface::class.java))
             assertNotNull(putFile.getAnnotation(JavascriptInterface::class.java))
         } finally {
