@@ -3,8 +3,9 @@ package app.badcat.client.runtime
 /**
  * Explicit UI/reader capabilities required by the pinned JsExtensions ABI.
  *
- * The default methods fail closed. Android host code may implement only capabilities it can
- * actually own; a missing Activity, reader lifecycle or batch context must never look successful.
+ * UI/reader methods fail closed. Non-UI configuration defaults mirror pinned upstream; Android
+ * host code may implement only capabilities it can actually own. A missing Activity, reader
+ * lifecycle or batch context must never look successful.
  */
 interface RhinoSourceHostCapabilities {
     /** Pinned AppConfig.threadCount default; hosts may supply their configured worker count. */
