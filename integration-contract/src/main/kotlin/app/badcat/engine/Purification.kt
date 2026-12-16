@@ -53,7 +53,7 @@ fun interface LegadoJsReplacementEvaluator {
 }
 
 fun interface LegadoJsReplacementSession {
-    fun evaluate(script: String, context: LegadoJsReplacementContext): String
+    suspend fun evaluate(script: String, context: LegadoJsReplacementContext): String
 }
 
 fun interface ScopedBookTextReplacement {
