@@ -573,16 +573,19 @@ class RhinoSafeSourceJavaExtensions(
     fun downloadFile(url: String): String {
         val key = md5Encode16(url)
         val temporaryPath = "/$key.download"
+        var finalPath: String? = null
         try {
             val response = httpConnectBytesStreamRequest(url) { input ->
                 localFileStore.writeFile(temporaryPath) { output -> input.copyTo(output) }
             }
             val suffix = response.analyzeUrlType ?: legadoUrlSuffix(url)
             val path = "/$key.$suffix"
+            finalPath = path
             if (path != temporaryPath) localFileStore.moveFile(temporaryPath, path)
             return path
         } catch (error: Exception) {
             localFileStore.deleteFile(temporaryPath)
+            finalPath?.let(localFileStore::deleteFile)
             throw error
         }
     }

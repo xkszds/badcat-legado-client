@@ -290,7 +290,7 @@ class OkHttpSourceRequestClientTest {
             assertContentEquals(payload, received.toByteArray())
             assertEquals("", response.body)
             assertNull(response.bodyBytes)
-            assertEquals("200", response.statusCode.toString())
+            assertEquals(200, response.statusCode)
         } finally {
             server.close()
             serverThread.join(1_000)
