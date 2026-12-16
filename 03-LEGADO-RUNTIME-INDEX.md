@@ -1,3 +1,15 @@
+## 1310 — Separate wire/projection/runtime source models from the real upstream BookSource
+
+对照固定上游 `BookSource.kt`（`data class BookSource : Parcelable, BaseSource`）与当前 main 的真实数据流，确认仓库里存在三种不同用途、不能混称为上游实体的类型：
+
+1. `LegadoBookSource` 是导入/导出 wire descriptor，`toEngineSource()` 会构造 integration-contract 的 `app.badcat.engine.BookSource`。
+2. `LegadoUpstreamBookSource` 是字段投影/序列化模型；其注释明确不包含 BaseSource 服务、Room/Parcelable 行为和规则执行。
+3. `app.badcat.engine.BookSource` 是 ReadingEngine 的平台无关 runtime DTO，承载当前搜索/详情/目录/正文链路字段，但不是固定上游的 `io.legado.app.data.entities.BookSource`。
+
+因此，现有 codec、DTO 与 Room mapper 只证明 wire/字段投影和持久化边界，不证明真实 `BookSource : BaseSource` 已迁移或可供 Rhino 调用。上游 BookSource 还依赖 Parcelable、六类规则模型、AudioPlay、GSON/converters，并继承 BaseSource；BaseSource 又依赖 JsExtensions、CacheManager、ConcurrentRateLimiter、AppConfig、CookieStore、SharedJsScope、JsSourceEngine、来源共享作用域和主线程/日志服务。真实 Book/BookChapter 的直接依赖更深：Book 依赖 appDb、BookHelp、ContentProcessor、ReadBookConfig/ReadBook、网络与本地/EPUB/图片文件能力；BookChapter 依赖 appDb、AnalyzeUrl、RuleBigDataHelp、AppConfig、网络/文本工具及 UI toast。BatchContentContext 又直接引用真实 Book/BookChapter/BookSource 和第五阶段内容保存 token。
+
+安全迁移顺序：保留现有 Room projection entities 为唯一表 owner 和 raw JSON 扩展行；先在 app runtime 层闭合真实 BaseSource/JsExtensions 服务宿主合同，再迁入真实 BookSource 并提供明确的 projection↔domain mapper；Book/BookChapter 必须按实际服务依赖拆分 host interfaces 后再迁入，不能复制 Android app service 依赖或添加 marker/Any 占位。纯 JS JsSourceEngine 与 BatchContentContext 的行为仍未实现；第五阶段批量正文行为不提前启动。静态源码/调用图审查；未改生产代码，未运行 Gradle、测试、CI、APK 或服务器。
+
 ## 1309 — Pin the pure-JS JsSourceEngine scope and lifecycle contract
 
 对照固定上游 `model/jsSource/JsSourceEngine.kt` 与当前 main，确认纯 JS 执行器不能由普通规则 Runtime 的 `mainJs` 预执行分支替代。上游真实合同为：`JsSourceEngine : JsExtensions` 持有真实 `BookSource`；`getSource()` 返回该来源的 `BaseSource` 视图；每次函数调用新建 scope；`java` 绑定当前 JsSourceEngine，`source` 与 `sourceApi` 绑定同一真实 BookSource，`baseUrl` 为来源 key，另注入 CookieStore/CacheManager；scope 挂接来源共享全局状态或 SharedJsScope crypto scope；每次调用先执行 mainJs，再执行命名函数表达式；可选函数缺失返回 exists=false；返回值按 Wrapper unwrap、null/Undefined、String/CharSequence、Scriptable JSON.stringify、其他值 Gson 的顺序归一化。编译缓存为进程级 LruCache(64)。
