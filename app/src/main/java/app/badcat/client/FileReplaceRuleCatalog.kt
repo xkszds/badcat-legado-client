@@ -19,8 +19,10 @@ private val replaceRuleCatalogMutex = Mutex()
 /**
  * Durable app-private storage for imported Legado replacement rules.
  *
- * The catalog implements the engine's read contract; literal rules are applied
- * during chapter loading. JavaScript replacement expressions remain fail-closed.
+ * The catalog implements the engine's read contract; chapter loading applies
+ * scoped rules through CatalogLegadoBookTextReplacement. The production reader
+ * injects RhinoLegadoJsReplacementEvaluator for @js rules with a restricted,
+ * per-rule Java helper surface and no Android Context/network/cookie access.
  */
 class FileReplaceRuleCatalog(context: Context) : LegadoReplaceRuleCatalog {
     private val file = AtomicFile(
