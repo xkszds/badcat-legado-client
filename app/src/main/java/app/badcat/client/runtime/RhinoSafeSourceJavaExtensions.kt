@@ -931,7 +931,7 @@ class RhinoSafeSourceJavaExtensions(
         else -> throw IllegalArgumentException("HTTP headers must be an object or JSON string")
     }
 
-    fun put(key: String, value: String): String = putString(key, value)
+    fun put(key: String, value: String): String = activeSourceContext().put(key, value)
 
     /** Pinned JsExtensions timestamp overload. */
     fun timeFormat(timestamp: Long): String =

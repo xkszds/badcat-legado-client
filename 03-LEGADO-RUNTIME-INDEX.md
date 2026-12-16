@@ -1,3 +1,7 @@
+## 1280 — Route BaseSource.put through the same source-key namespace as get
+
+Pinned BaseSource.put(key, value) stores under `v_${getKey()}_${key}`, returns the original value, and has no local 256-character key or 16 KiB value ceiling. The local Rhino bridge exposed `java.put` by delegating to the unrelated raw `putString` store, while `java.get` read the BaseSource-prefixed namespace; this made put/get asymmetric and imposed extra limits. Now `put` delegates to the active BaseSource-compatible source context, matching the existing get path and upstream key namespace. Added Rhino regression using a 257-character key and 16,385-character value. Test source added; no Gradle/App tests, CI or APK run.
+
 ## 1279 — Remove non-upstream 2 MiB ceilings from Java-compatible byte helpers
 
 固定上游 Java/crypto helper 对 UTF-8 byte conversion、byte-range copy 和 AES Cipher 输入/输出没有本地 2 MiB 上限。此前本地 JavaImporter compatibility shim 在 utf8Encode/utf8Decode/copyByteRange/aesCrypt 处额外拒绝更大 payload，导致合法大书源数据失败。现仅移除这些非上游 size checks；AES key/IV/mode 校验及 caller/runtime cancellation 保持不变。新增真实 Rhino 2 MiB + 1 byte 回归，覆盖 encode、decode、range copy 和 AES encrypt。测试源码已添加，未运行 Gradle/App tests；不启动 CI/APK。

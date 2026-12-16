@@ -3431,6 +3431,28 @@ class BadcatSourceHttpGatewayFactoryAjaxTest {
     }
 
     @Test
+    fun baseSourcePutAndGetUseTheSameUnboundedSourceKeyNamespace() = runBlocking {
+        val source = BookSource(
+            id = "https://source-put-get.example/",
+            name = "Source put/get",
+            baseUrl = "https://source-put-get.example/",
+        )
+        val runtime = RhinoSourceScriptRuntime()
+        val result = runtime.evaluate(
+            source,
+            """
+                var key = 'k'.repeat(257);
+                var value = 'v'.repeat(16 * 1024 + 1);
+                var written = java.put(key, value);
+                [key.length, written.length, java.get(key).length].join('|')
+            """.trimIndent(),
+        )
+        assertTrue("BaseSource put/get did not round-trip: $result", result is EngineResult.Success)
+        assertEquals("257|16385|16385", (result as EngineResult.Success).value)
+        runtime.clearSourceState(source.id)
+    }
+
+    @Test
     fun sourceConcurrencyHelpersExposeSingleFlightLockAndTick() = runBlocking {
         val source = BookSource(
             id = "https://source-lock.example/",
