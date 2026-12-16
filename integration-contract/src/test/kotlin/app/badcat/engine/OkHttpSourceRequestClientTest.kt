@@ -164,7 +164,7 @@ class OkHttpSourceRequestClientTest {
             )
             val response = assertIs<EngineResult.Success<SourceHttpResponse>>(result).value
             assertEquals("ok", response.body)
-            assertTrue("callTime should include delayed server response: ${response.callTime}", response.callTime >= 80L)
+            assertTrue("callTime should include delayed server response: ${response.callTime}", response.callTime >= 80)
         } finally {
             server.close()
             serverThread.join(5_000)
