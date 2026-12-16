@@ -1,3 +1,7 @@
+## 1283 — Add pinned source rule models and Gson runtime
+
+固定上游 BookSource 的六类规则模型（BookInfoRule/ContentRule/ExploreRule/ReviewRule/SearchRule/TocRule）依赖 Parcelable、INITIAL_GSON/GSON 与 splitNotBlank。现按 pinned revision 加入六个真实规则模型、GsonExtensions、精确的 splitNotBlank overload，并启用 Kotlin Parcelize plugin；没有用 JSON DTO 替代规则类。新增 JVM 回归覆盖六类模型解码/序列化、GSON 注册和 split 语义。当前仅源码变更，未运行 Gradle/KSP/测试；不启动 CI/APK。
+
 ## 1282 — Add pinned source/book type constants and AppPattern
 
 为后续真实 `BookSource` / `Book` 类型建立固定上游直接依赖，按 pinned revision 加入完整 `AppPattern`、`BookSourceType` 与 `BookType` 源文件，保留原包名、IntDef 位标志、正则与分组分隔符；没有以本地简化常量代替。新增 JVM 回归覆盖来源类型值、书籍位标志、分组分隔符及 JS 规则模式。测试源码未编译/运行；不启动 CI/APK。
