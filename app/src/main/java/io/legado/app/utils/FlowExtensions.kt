@@ -13,7 +13,7 @@ import kotlinx.coroutines.sync.Semaphore
 inline fun <T, R> Flow<T>.mapAsync(
     concurrency: Int,
     crossinline transform: suspend (T) -> R
-): Flow<R> = if (concurrency <= 1) {
+): Flow<R> = if (concurrency == 1) {
     map { transform(it) }
 } else {
     Semaphore(concurrency).let { semaphore ->
