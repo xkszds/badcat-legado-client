@@ -1,5 +1,6 @@
 package app.badcat.client
 
+import app.badcat.engine.EngineErrorCode
 import app.badcat.engine.EngineResult
 import app.badcat.engine.ReadingEngine
 import com.bumptech.glide.Priority
@@ -92,7 +93,7 @@ private class SourceCoverDataFetcher(
                         }
                     }
                     is EngineResult.Failure -> {
-                        failedUrls.add(model.url)
+                        if (result.code == EngineErrorCode.PARSE) failedUrls.add(model.url)
                         callback.onLoadFailed(IOException(result.message, result.cause))
                     }
                 }
@@ -109,6 +110,7 @@ private class SourceCoverDataFetcher(
     }
 
     override fun cleanup() {
+        job?.cancel()
         file?.delete()
         file = null
         job = null
@@ -127,7 +129,6 @@ private class SourceCoverDataFetcher(
 
     companion object {
         private val failedUrls = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
-        private val coverExecutor = createBookCoverExecutor()
     }
 }
 
