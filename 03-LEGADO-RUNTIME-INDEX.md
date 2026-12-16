@@ -1,3 +1,7 @@
+## 1279 — Remove non-upstream 2 MiB ceilings from Java-compatible byte helpers
+
+固定上游 Java/crypto helper 对 UTF-8 byte conversion、byte-range copy 和 AES Cipher 输入/输出没有本地 2 MiB 上限。此前本地 JavaImporter compatibility shim 在 utf8Encode/utf8Decode/copyByteRange/aesCrypt 处额外拒绝更大 payload，导致合法大书源数据失败。现仅移除这些非上游 size checks；AES key/IV/mode 校验及 caller/runtime cancellation 保持不变。新增真实 Rhino 2 MiB + 1 byte 回归，覆盖 encode、decode、range copy 和 AES encrypt。测试源码已添加，未运行 Gradle/App tests；不启动 CI/APK。
+
 ## 1278 — Declare Unit return types for fail-closed host callbacks
 
 静态 Kotlin ABI 审查发现 RhinoSourceHostCapabilities 中 11 个以表达式体直接 throw 的无返回类型声明会推断为 Nothing；公开 Nothing 返回类型需要显式声明，且 production host 的 Unit override 不满足 Nothing override。现为 refreshExplore/refreshBookInfo/refreshBookToc/refreshContent、两个 openVideoPlayer overload、startBrowser、toast/longToast、openUrl、showBrowser 明确声明 Unit，保持未接线时仍抛 UnsupportedOperationException 的 fail-closed 行为，并使 1276 的 production refreshExplore Unit no-op 与接口签名一致。未运行 Gradle/CI；本地最小 Kotlin 语义检查确认原签名会拒绝 Unit override。

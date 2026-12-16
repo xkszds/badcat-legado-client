@@ -3402,6 +3402,35 @@ class BadcatSourceHttpGatewayFactoryAjaxTest {
 
     
     @Test
+    fun javaImporterByteHelpersDoNotApplyANonUpstreamTwoMiBLimit() = runBlocking {
+        val source = BookSource(
+            id = "https://source-large-crypto.example/",
+            name = "Large crypto compatibility",
+            baseUrl = "https://source-large-crypto.example/",
+        )
+        val runtime = RhinoSourceScriptRuntime()
+        val payload = "x".repeat(2 * 1024 * 1024 + 1)
+        val result = runtime.evaluate(
+            source,
+            """
+                var bytes = java.utf8Encode(payload);
+                var copied = java.copyByteRange(bytes, 0, bytes.length);
+                var key = java.utf8Encode('0123456789abcdef');
+                var iv = java.utf8Encode('0123456789abcdef');
+                var encrypted = java.aesCrypt(copied, key, iv, 1);
+                [bytes.length, java.utf8Decode(bytes).length, copied.length, encrypted.length].join('|')
+            """.trimIndent(),
+            mapOf("payload" to payload),
+        )
+        assertTrue("Large Java byte-helper input was rejected: $result", result is EngineResult.Success)
+        assertEquals(
+            "2097153|2097153|2097153|2097168",
+            (result as EngineResult.Success).value,
+        )
+        runtime.clearSourceState(source.id)
+    }
+
+    @Test
     fun sourceConcurrencyHelpersExposeSingleFlightLockAndTick() = runBlocking {
         val source = BookSource(
             id = "https://source-lock.example/",
