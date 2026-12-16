@@ -700,6 +700,13 @@ The application-level `RhinoNestedEvaluationContextTest` must additionally prove
 - This is additional authored regression coverage only. No Gradle/test/CI execution; the validation block and PoC-3 NOT APPROVED status remain unchanged.
 
 
+### 24.10.1 Shared-global namespace identity follow-up (第三类 1333；source added, unverified)
+
+- Pinned `BaseSourceExtensions.getSharedGlobalStateKey()` composes `md5(jsLib):javaClass.name:md5(getKey())`.
+- The current Badcat source runtime represents BookSource through an `app.badcat.engine.BookSource` transport descriptor. Its shared-global handle and cleanup namespace now use the pinned runtime class identity `io.legado.app.data.entities.BookSource`, together with the same MD5(jsLib) and MD5(source key) components.
+- Added a JVM regression source asserting the exact key layout. No Gradle/test execution evidence exists.
+- This only corrects the source-class component for the current BookSource-only runtime. It does not supply real upstream BaseSource/BookSource object identity or close §24.10's nested binding-scope/lexical-shadowing requirements. PoC-3 remains NOT APPROVED.
+
 ## 24.10 Pinned AnalyzeUrl nested binding parity correction (第三类 0703；registered, implementation not started)
 
 - **Task ID:** `R3-LEGADO-NESTED-AJAX-BINDING-PARITY-20261210-0703`.
