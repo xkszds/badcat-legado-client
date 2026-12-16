@@ -3,6 +3,11 @@ package app.badcat.engine
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.yield
 
 class LegadoLiteralReplacementTest {
     private fun context() = LegadoReplacementContext(
@@ -108,6 +113,32 @@ class LegadoLiteralReplacementTest {
         )
 
         assertEquals("chapter 123:Book", replacement.replace("chapter 123"))
+    }
+
+    @Test
+    fun propagatesParentCancellationIntoJsReplacementSession() = runBlocking {
+        val rules = listOf(
+            LegadoReplaceRule(
+                LegadoReplaceRuleScope(14),
+                """\d+""",
+                "@js:result",
+                isRegex = true,
+            ),
+        )
+        val evaluator = LegadoJsReplacementEvaluator {
+            LegadoJsReplacementSession { _, _ -> awaitCancellation() }
+        }
+        val replacement = LegadoLiteralReplacement(
+            rules = rules,
+            bookName = "Book",
+            bookOrigin = "source",
+            replacementContext = context(),
+            jsEvaluator = evaluator,
+        )
+
+        val job = launch { replacement.replaceSuspend("chapter 123") }
+        yield()
+        job.cancelAndJoin()
     }
 
     @Test
