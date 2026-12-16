@@ -13,7 +13,7 @@
 - 最新登记：1277；完整逐项记录仅维护在 03-LEGADO-RUNTIME-INDEX.md，不在本文件复制历史日志。
 - 当前工作焦点：第三阶段上游差异补齐。1231–1277 有源码改动和回归测试源码；均未编译或运行。1276/1277 分别补齐 production refreshExplore 无缓存 no-op 与现有 light/dark 外观到 Legado getThemeMode 的宿主映射。
 - main HEAD 每次任务开始实时读取 refs/heads/main；本摘要不固定 SHA。
-- 最近 Actions 记录存在更早提交的失败结果；没有运行中的或排队中的 CI。旧 HEAD 的通过/失败均不能证明当前 HEAD。
+- 本轮连续 GitHub Contents 提交意外触发了 push Actions：Stage 1 runs #49777015517（HEAD `b7864912`）与 #49777020753（HEAD `a88f3363`）均在 `Run integration contract tests` 失败；Android debug run #49777055395（HEAD `fbe7f0ae`）在 `Run contract unit tests` 失败。它们均早于当前最终文档/宿主补丁，且未到第三阶段 App runtime 测试步骤；不作为第一层验证通过证据。未手动取消任何运行。当前没有运行中或排队中的 CI；旧 HEAD 的通过/失败均不能证明当前 HEAD。
 - 不得将 .github/workflows/legado-stage1-tests.yml 视为纯第一层入口：该 workflow 还包含 Room KSP/schema export 与 Android Room instrumentation。未经明确授权不得启动。
 
 ## 验证边界
