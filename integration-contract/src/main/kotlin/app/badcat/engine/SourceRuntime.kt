@@ -239,6 +239,14 @@ interface SourceScriptRuntime {
         "Source cover image decoding is not connected",
     )
 
+    /** Decode directly from the live HTTP stream; default hosts may adapt through bytes. */
+    suspend fun decodeCoverImageStream(
+        source: BookSource,
+        script: String,
+        src: String,
+        input: java.io.InputStream,
+    ): EngineResult<ByteArray> = decodeCoverImage(source, script, src, input.readBytes())
+
     /** Evaluate BaseSource.header JS, allowing a native JS object to be serialized as JSON. */
     suspend fun evaluateSourceHeaderScript(source: BookSource, script: String): EngineResult<String> =
         evaluate(source, script, mapOf("baseUrl" to source.id))

@@ -203,18 +203,33 @@ class SourceReadingEngine(
                 "Source coverDecodeJs requires the pinned Rhino runtime",
             )
         }
-        val undecodedBytes = if (decodeScript == null) null else java.io.ByteArrayOutputStream()
+        val coroutineContext = kotlinx.coroutines.currentCoroutineContext()
+        var analyzedUrl: String? = null
+        var decodeFailure: EngineResult.Failure? = null
         val response = try {
             gateway.execute(
                 source = source,
                 ruleUrl = imageUrl,
                 useWebView = false,
                 rawBytes = true,
+                onResolvedUrl = { analyzedUrl = it },
                 streamBody = { input ->
-                    if (undecodedBytes == null) {
+                    if (decodeScript == null) {
                         consumeBody(input)
                     } else {
-                        input.copyTo(undecodedBytes)
+                        val decoded = kotlinx.coroutines.runBlocking(coroutineContext) {
+                            requireNotNull(coverScriptRuntime).decodeCoverImageStream(
+                                source,
+                                decodeScript,
+                                analyzedUrl ?: imageUrl,
+                                input,
+                            )
+                        }
+                        when (decoded) {
+                            is EngineResult.Failure -> decodeFailure = decoded
+                            is EngineResult.Success ->
+                                java.io.ByteArrayInputStream(decoded.value).use(consumeBody)
+                        }
                     }
                 },
             )
@@ -235,21 +250,7 @@ class SourceReadingEngine(
                 "Cover image request returned HTTP ${successfulResponse.statusCode}",
             )
         }
-        if (decodeScript != null) {
-            val runtime = requireNotNull(coverScriptRuntime)
-            val decoded = when (
-                val result = runtime.decodeCoverImage(
-                    source,
-                    decodeScript,
-                    successfulResponse.analyzeUrlUrl ?: imageUrl,
-                    requireNotNull(undecodedBytes).toByteArray(),
-                )
-            ) {
-                is EngineResult.Failure -> return result
-                is EngineResult.Success -> result.value
-            }
-            java.io.ByteArrayInputStream(decoded).use(consumeBody)
-        }
+        decodeFailure?.let { return it }
         return EngineResult.Success(Unit)
     }
 

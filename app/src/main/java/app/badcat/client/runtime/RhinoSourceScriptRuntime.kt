@@ -250,29 +250,34 @@ class RhinoSourceScriptRuntime(
         script: String,
         src: String,
         bytes: ByteArray,
+    ): EngineResult<ByteArray> =
+        java.io.ByteArrayInputStream(bytes).use { input ->
+            decodeCoverImageStream(source, script, src, input)
+        }
+
+    override suspend fun decodeCoverImageStream(
+        source: BookSource,
+        script: String,
+        src: String,
+        input: java.io.InputStream,
     ): EngineResult<ByteArray> {
-        if (script.isBlank()) return EngineResult.Success(bytes)
-        val input = java.io.ByteArrayInputStream(bytes)
-        val encoded = try {
-            when (
-                val result = evaluateInternal(
-                    source = source,
-                    script = script,
-                    bindings = mapOf(
-                        "baseUrl" to source.baseUrl,
-                        "book" to null,
-                        "result" to input,
-                        "src" to src,
-                    ),
-                    serializeByteArrayResult = true,
-                    freshScriptBindings = true,
-                )
-            ) {
-                is EngineResult.Failure -> return result
-                is EngineResult.Success -> result.value
-            }
-        } finally {
-            input.close()
+        if (script.isBlank()) return EngineResult.Success(input.readBytes())
+        val encoded = when (
+            val result = evaluateInternal(
+                source = source,
+                script = script,
+                bindings = mapOf(
+                    "baseUrl" to source.baseUrl,
+                    "book" to null,
+                    "result" to input,
+                    "src" to src,
+                ),
+                serializeByteArrayResult = true,
+                freshScriptBindings = true,
+            )
+        ) {
+            is EngineResult.Failure -> return result
+            is EngineResult.Success -> result.value
         }
         return try {
             EngineResult.Success(java.util.Base64.getDecoder().decode(encoded))

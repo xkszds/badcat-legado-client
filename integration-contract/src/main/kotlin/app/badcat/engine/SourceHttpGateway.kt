@@ -36,6 +36,7 @@ class SourceHttpGateway(
         rawBytes: Boolean = false,
         /** Consume the raw response body incrementally instead of materializing a byte snapshot. */
         streamBody: ((java.io.InputStream) -> Unit)? = null,
+        onResolvedUrl: ((String) -> Unit)? = null,
     ): EngineResult<SourceHttpResponse> {
         if (streamBody != null && !rawBytes) {
             return EngineResult.Failure(
@@ -149,6 +150,7 @@ class SourceHttpGateway(
         // honor skipRateLimit. Parameter encoding failures happen during AnalyzeUrl init,
         // before the upstream limiter, and are excluded from failure-path admission.
         val requestUrl = resolved.urlForScript ?: resolved.url
+        onResolvedUrl?.invoke(requestUrl)
         val bypassRateLimitForDataUri = resolved.type != null &&
             LegadoBase64DataUri.isBase64(requestUrl, resolved.method)
         val shouldAcquireRateLimit = !bypassRateLimitForDataUri &&
