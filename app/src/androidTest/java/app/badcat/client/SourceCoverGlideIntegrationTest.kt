@@ -203,6 +203,9 @@ class SourceCoverGlideIntegrationTest {
     fun loadOnlyWifiSkipsTransportWhenCurrentNetworkIsNotWifi() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val requests = java.util.concurrent.atomic.AtomicInteger()
+        val png = java.util.Base64.getDecoder().decode(
+            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j2ioAAAAASUVORK5CYII="
+        )
         val engine = object : ReadingEngine {
             override suspend fun sources() = EngineResult.Success(emptyList<app.badcat.engine.BookSource>())
             override suspend fun search(sourceId: String, keyword: String) =
@@ -223,7 +226,8 @@ class SourceCoverGlideIntegrationTest {
                 consumeBody: (java.io.InputStream) -> Unit,
             ): EngineResult<Unit> {
                 requests.incrementAndGet()
-                return EngineResult.Failure(app.badcat.engine.EngineErrorCode.NETWORK, "must not be called")
+                ByteArrayInputStream(png).use(consumeBody)
+                return EngineResult.Success(Unit)
             }
         }
         val target = Glide.with(context)
@@ -245,6 +249,23 @@ class SourceCoverGlideIntegrationTest {
             Glide.with(context).clear(target)
         }
         assertEquals(0, requests.get())
+
+        // A Wi-Fi-only skip must not poison the URL's failed-request cache.
+        val retry = Glide.with(context)
+            .load(SourceCoverModel(
+                "source-wifi-only",
+                "https://img.example/wifi-only-cover-1259.png",
+                engine,
+                context.cacheDir,
+                wifiConnectedProvider = { false },
+            ))
+            .submit()
+        try {
+            retry.get(10, TimeUnit.SECONDS)
+        } finally {
+            Glide.with(context).clear(retry)
+        }
+        assertEquals(1, requests.get())
     }
 
     @Test
