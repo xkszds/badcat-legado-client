@@ -852,7 +852,7 @@ class RhinoSafeSourceJavaExtensions(
         request: (String) -> RhinoSourceHttpResponse,
     ): Array<RhinoSourceHttpResponse> {
         if (urls.isEmpty()) return emptyArray()
-        val threadCount = hostCapabilities.threadCount().coerceAtLeast(1)
+        val threadCount = hostCapabilities.threadCount()
         val executor = Executors.newFixedThreadPool(minOf(threadCount, urls.size))
         val completion = java.util.concurrent.ExecutorCompletionService<Pair<Int, RhinoSourceHttpResponse>>(executor)
         val futures = mutableListOf<java.util.concurrent.Future<Pair<Int, RhinoSourceHttpResponse>>>()
