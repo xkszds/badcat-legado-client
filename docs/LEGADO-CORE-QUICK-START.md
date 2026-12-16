@@ -349,8 +349,13 @@
 
 ## 唯一下一步（当前执行阶段：第三阶段）
 
-1233–1234 已对齐 Jsoup helper 请求语义；1235 修复 AnalyzeUrl type 元数据传递；1236 已将 downloadFile 接入 OkHttp/InputStream 流式消费；1237–1238 已接入来源感知封面请求及 coverDecodeJs；1239 删除 RhinoSourceScriptRuntime 额外墙钟超时和多项脚本/绑定/结果/变量长度限制；1240 修正 coverDecodeJs 的 src 为 URL-option rewrite 后、redirect 前的 AnalyzeUrl URL；1241 改为 live HTTP InputStream 解密；1242 删除 AnalyzeUrl embedded-template 的本地长度/数量限制；1243 补齐净化替换的 pinned JsEncodeUtils helper；1244 删除替换 JS 脚本/绑定/规则名大小限制；1245 贯通替换 Rhino caller cancellation；1246 对齐 Hutool digest/HMAC；1247 移除替换 JS eval 的额外墙钟 timeout，保留 matcher regex deadline 和父任务取消。上述源码和回归测试均未编译/运行。图片链仍缺 Glide 自定义 loader/cache/动图及完整 lifecycle cleanup。
+第三阶段当前不再把图片链列为未完成：1237–1241 已补齐来源感知封面请求、coverDecodeJs URL 与活动流语义；1253 接入 Glide 5.0.7 loader/cache/动图/lifecycle；1259 补齐 source-aware 磁盘缓存 key；1260 接入 loadOnlyWifi。以上均有源码/回归测试登记，但新增回归尚未在当前 HEAD 运行。
 
-剩余重点仍是：固定上游真实 BaseSource / BookSource / Book / BookChapter 的依赖闭包与唯一 Room entity owner；纯 JS JsSourceEngine 的 mainJs 执行、必需/可选函数分派、每次调用独立 bindings 与共享 jsLib scope、source/sourceApi 对象身份和返回值归一化；六处生产宿主能力接线；Glide 图片 loader/cache/动画/lifecycle parity；剩余 Runtime binding 名称/类型映射与上游真实对象的闭包；其他 `RhinoSafeSourceJavaExtensions` / HTTP / host capability 的参数、返回和默认值差异。第五阶段 BatchContentContext 行为不提前实现，真实类型依赖可按最小闭包处理。保持 mainJs 在纯 JS 执行器接通前 fail-closed。
+当前真实未闭合项：
+1. 固定上游真实 BaseSource / BookSource / Book / BookChapter 类型及其最小完整依赖闭包；不能用 Any?、marker stub、缩减 DTO 或仅有签名的接口冒充。保持 1291 的 Room 单一 owner 与 raw JSON 无损边界。
+2. 让 RhinoSafeSourceJavaExtensions.getSource() 返回真实 BaseSource?，并引入真实 BatchContentContext? 类型依赖；第五阶段批量正文行为仍不提前实现。
+3. 接通真实 JsSourceEngine：mainJs 初始化、必需/可选函数分派、每次调用独立 bindings、共享 jsLib scope、java/source/sourceApi 的上游对象身份与结果归一化；接通前 mainJs 继续 fail-closed。
+4. 对剩余生产 host capabilities、BaseSource/JsExtensions 默认方法、Runtime binding 名称/类型和 Java helper ABI 做固定上游逐项比较；只修真实差异，不重复移植已覆盖能力。
+5. 全部第三阶段差异修复后做完整最终审查，再按授权进入第一层验证。当前不启动 CI、不修改 workflow、不构建 APK，也不进入第二层八大类验收。
 
-第三阶段全部补齐并审查后，才按必读清单统一执行第一层验证。当前不启动 CI、不修改 workflow、不构建 APK；不把源码提交等同于测试通过。
+本入口的当前状态以 main 最新第三类登记为准；源文件/测试源码存在不等于编译或测试通过。
