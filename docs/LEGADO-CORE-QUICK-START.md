@@ -22,10 +22,10 @@
 - 唯一开发分支：`main`。
 - main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取；不在长期清单里硬编码 SHA，避免清单提交后立刻过期。
 - 固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。不得静默升级。
-- 第三类最新登记：1238；登记范围 0601–1238。以 `03-LEGADO-RUNTIME-INDEX.md` 顶部记录为准。
+- 第三类最新登记：1239；登记范围 0601–1239。以 `03-LEGADO-RUNTIME-INDEX.md` 顶部记录为准。
 - **当前执行阶段：第三阶段（用户于 2026-12-16 明确指定）。** 本快速入口的当前工作焦点和唯一下一步以第三阶段为准；这项任务定位不伪称第一、第二阶段验收已通过，也不改写六阶段定义。
 - 第三阶段当前阻塞：补齐固定上游真实 `BaseSource` / `BookSource` / `Book` / `BookChapter` 类型及其最小依赖闭包，随后完成纯 JS `JsSourceEngine` 等价执行器；`mainJs` fail-closed 保持不变。第五阶段 `BatchContentContext` 行为不提前实现。
-- Stage 1 Run #475（Actions ID `49231317445`，HEAD `6e76a035`）已完成，14 个步骤全部成功。此结果只证明 `6e76a035`，不覆盖 1144–1238 的后续新增代码。现有 workflow 还执行 Room KSP/schema export 与 Android Room instrumentation，超出用户定义的第一层范围；不得把它误当作“仅第一层”入口启动。
+- Stage 1 Run #475（Actions ID `49231317445`，HEAD `6e76a035`）已完成，14 个步骤全部成功。此结果只证明 `6e76a035`，不覆盖 1144–1239 的后续新增代码。现有 workflow 还执行 Room KSP/schema export 与 Android Room instrumentation，超出用户定义的第一层范围；不得把它误当作“仅第一层”入口启动。
 - 1105–1113 的历史修复与审计仍以总清单及第三类索引为准；Run #456 是旧 HEAD 的历史失败报告，不代表当前 HEAD 测试结论。
 - 早期 Run #345 暴露的 `LegadoRuleExpressionDispatcher.kt` 重复 helper/分支边界编译问题已由 7aa3201、3fd67f2 修正；Stage 1 #475 在 `6e76a035` 基线完成全部步骤，包含当前 App 单测编译与执行。
 - 第一阶段正式验收已通过；旧基线 `6e76a035` 的结果不覆盖后续新增代码。第三阶段当前登记至 1236（1227–1228 最新边界审计见下方）：1223 修正 `mainJs` 书源误放行，通用 per-field Rhino runtime 不再被当成完整 JsSourceEngine；五个服务对非空 `mainJs` 统一 fail-closed，避免误走声明式 URL/CSS 流程。1223 guard 回归、1222 scope identity 回归、1221 ZIP CRC instrumentation 均未编译/运行。纯 JS 执行器、真实上游模型类型和 search/explore/detail/TOC/content 分派仍未实现；1220 的 `getSource()`、Login UI v2 `Book/BookChapter` 与 `BatchContentContext` JVM 类型差异仍待真实模型闭包解决。第三阶段新增源码无修复后 CI 证据。
@@ -43,6 +43,7 @@
 这六个是**开发阶段**，不是测试的“两层”。测试第一层包含自写功能/契约测试、固定版本 Rhino 依赖校验、受限 Rhino 宿主测试和第三类单元测试；第一层整体完成后，才进入第二层八大类完整验收。第二层仍受单独授权约束。
 
 ## 当前实施状态
+- **第三阶段 1239（Rhino 执行限制）：** 删除 Runtime 自身 15/30 秒墙钟超时与上游不存在的脚本/绑定/结果结构/变量长度限制，依赖固定 Rhino instruction observer 和协程取消；保留类型/绑定名检查及上游递归/栈保护。增加大脚本/绑定/数组/变量回归源码，未运行。
 - **第三阶段 1238（coverDecodeJs 图片二次解密）：** coverDecodeJs 已从 Room-backed source projection 传入 BookSource，Rhino 按上游 InputStream 输入/byte[] 输出执行；SourceReadingEngine 只在配置解密脚本时暂存并解密原始流。新增投影、Rhino 和引擎回归源码，未运行。Glide loader/cache/动图/lifecycle cleanup 仍未对齐。
 - **第三阶段 1237（来源感知封面请求）：** 搜索/收藏/详情封面统一经 sourceId + SourceReadingEngine + AnalyzeUrl raw-byte 流式通道，接入来源 headers、登录头、CookieJar、URL-option 和请求取消；仍缺 coverDecodeJs 二次解密及 Glide loader/cache/动画 parity。测试源码未运行。
 - **第三阶段 1236（downloadFile 流式下载）：** HTTP 客户端、AnalyzeUrl gateway、登录头包装、Rhino bridge 和 Android composition roots 已接入 InputStream 流式消费；临时文件/扩展名移动和失败清理已接入；新增 transport 与 bridge 回归源码，未编译/运行。
@@ -310,8 +311,8 @@
 
 ## 唯一下一步（当前执行阶段：第三阶段）
 
-1233–1234 已对齐 Jsoup helper 请求语义；1235 修复 AnalyzeUrl type 元数据传递；1236 已将 downloadFile 接入 OkHttp/InputStream 流式消费；1237 将封面请求改为 sourceId + AnalyzeUrl 来源感知流式路径；1238 接入 coverDecodeJs InputStream 解密。上述源码和回归测试均未编译/运行。图片链仍缺 Glide 自定义 loader/cache/动图及完整 lifecycle cleanup。
+1233–1234 已对齐 Jsoup helper 请求语义；1235 修复 AnalyzeUrl type 元数据传递；1236 已将 downloadFile 接入 OkHttp/InputStream 流式消费；1237–1238 已接入来源感知封面请求及 coverDecodeJs InputStream 解密；1239 删除 RhinoSourceScriptRuntime 额外墙钟超时与多项上游不存在的长度/结果限制。以上源码和回归测试均未编译/运行。图片链仍缺 Glide 自定义 loader/cache/动图及完整 lifecycle cleanup。
 
-剩余重点仍是：固定上游真实 BaseSource / BookSource / Book / BookChapter 的依赖闭包与唯一 Room entity owner；纯 JS JsSourceEngine 的 mainJs 执行、必需/可选函数分派、每次调用独立 bindings 与共享 jsLib scope、source/sourceApi 对象身份和返回值归一化；六处生产宿主能力接线；Glide 图片 loader/cache/动画/lifecycle parity；逐项评估并对齐 Rhino 额外限制。第五阶段 BatchContentContext 行为不提前实现，真实类型依赖可按最小闭包处理。保持 mainJs 在纯 JS 执行器接通前 fail-closed。
+剩余重点仍是：固定上游真实 BaseSource / BookSource / Book / BookChapter 的依赖闭包与唯一 Room entity owner；纯 JS JsSourceEngine 的 mainJs 执行、必需/可选函数分派、每次调用独立 bindings 与共享 jsLib scope、source/sourceApi 对象身份和返回值归一化；六处生产宿主能力接线；Glide 图片 loader/cache/动画/lifecycle parity；剩余 Runtime binding 名称/类型映射与上游真实对象的闭包；审查 `LegadoRhinoSandbox` 和 AnalyzeUrl 模板额外限制是否进入生产链。第五阶段 BatchContentContext 行为不提前实现，真实类型依赖可按最小闭包处理。保持 mainJs 在纯 JS 执行器接通前 fail-closed。
 
 第三阶段全部补齐并审查后，才按必读清单统一执行第一层验证。当前不启动 CI、不修改 workflow、不构建 APK；不把源码提交等同于测试通过。

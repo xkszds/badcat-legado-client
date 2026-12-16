@@ -1,3 +1,8 @@
+## 1239 — Restore pinned Rhino cancellation and remove extra runtime caps
+
+固定上游 `RhinoScriptEngine` 不设墙钟脚本超时；`RhinoContext.observeInstructionCount` 检查协程取消，`maximumInterpreterStackDepth=1000` 与 `recursiveCount >= 10` 负责执行栈/递归保护。本地 `RhinoSourceScriptRuntime` 之前额外设置 15 秒默认/30 秒最大墙钟超时，并对脚本/jsLib/mainJs/嵌套脚本、绑定值/总量、返回数组/对象深度/属性数、持久变量 key/value 设置上游不存在的硬上限，可能拒绝合法书源。现移除 Runtime 自身墙钟超时，改由固定 Rhino instruction observer 与调用方协程取消终止执行；保留上游递归/解释器栈行为及独立 HTTP/规则超时。移除上述脚本、绑定内容、结果结构和变量长度上限，仍保留当前宿主可表示类型/绑定名称检查，直到真实 BaseSource/Book/BookChapter 类型闭包完成。新增超 128 KiB 脚本、超 64 KiB binding、超 1000 数组结果、超 16 KiB 变量值和长 key 回归源码。提交 `87760a89`、`5b4ed52b`、`529cf442`；未运行 Gradle/测试/CI/APK。
+
+
 ## 1238 — Restore source coverDecodeJs byte-stream decryption
 
 固定上游图片加载在 `OkHttpStreamFetcher` 检测到来源的 `coverDecodeJs` 后调用 `ImageUtils.decode(src, responseBody.byteStream(), isCover=true, source)`；JS 的 `result` 是 InputStream，返回值必须是 ByteArray。此前 1237 已把封面请求接入来源感知 AnalyzeUrl，但未执行 `coverDecodeJs`，加密封面仍无法显示。
