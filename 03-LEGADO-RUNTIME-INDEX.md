@@ -1,3 +1,7 @@
+## 1267 — Populate StrResponse callTime from HTTP elapsed duration
+
+固定上游 `StrResponse.callTime` 表示本次请求耗时；本地 OkHttpSourceRequestClient 此前始终保留 SourceHttpResponse 默认 `0`，导致 java.ajaxAll/ajaxTestAll/connect 的 StrResponse timing 字段失真。现围绕 `awaitResponseWithRetry` 记录 `System.nanoTime()`，将包含网络等待、响应体读取和 retry 的总耗时毫秒写入 `SourceHttpResponse.callTime`；data URI 无网络路径仍为 0。新增延迟 HTTP server 回归验证 callTime 包含响应等待，未编译/运行。
+
 ## 1267 — Preserve literal plus signs in Legado online-import query values
 
 固定上游 OnLineImportActivity 使用 Android Uri.getQueryParameter("src")，其 percent-decoding 不会把未转义的加号改为空格。本地 1266 使用 java.net.URLDecoder 的表单解码语义，会破坏含加号的嵌套 token/query URL。现对 query component 的加号先转义再 percent-decode，保留上游 URI 语义；新增书源导入链接 token=a+b 回归源码。未编译/运行。
