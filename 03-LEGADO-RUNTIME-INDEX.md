@@ -1,3 +1,9 @@
+## 1248 — Restore upstream ajaxAll/ajaxTestAll batch size and concurrency
+
+固定上游 `JsExtensions.ajaxAll/ajaxTestAll` 均通过 `mapAsync(AppConfig.threadCount)` 并发执行并保持输入顺序，默认 `AppConfig.threadCount=32`。本地此前把两者限制为最多 20 个 URL、最多 4 个 worker，且 `ajaxTestAll` 串行请求。现删除 URL 数量硬上限，统一使用宿主 `threadCount()`（默认 32，可由 host override）并发执行两种批量方法，保留输入顺序、显式 timeout、异常解包和线程中断传播。新增 21 URL 的 ajaxAll/ajaxTestAll 并发与顺序回归源码；未编译/运行。
+
+**边界仍未闭合：** 当前默认 32 尚未读取固定上游 `AppConfig.threadCount` 的用户偏好；`skipRateLimit=true` 仍依赖未实现的 host capability；普通批量请求仍未完全复用 AnalyzeUrl/source limiter/header/cookie path。此记录只关闭 URL 数量、默认 worker 数和串行/并行差异，不启用 PoC-3 nested `java.ajax` URL-option `js/bodyJs` 生产路径；§21.6 gates 与 PoC-3 NOT APPROVED 状态不变。
+
 ## 1247 — Match pinned replacement JS timeout and cancellation behavior
 
 固定上游 `ReplacePreview.applyRegex` 用 `DeadlineCharSequence` 限制正则扫描，并在每次匹配前检查 caller `coroutineContext.ensureActive()`；JS 分支直接调用 `RhinoScriptEngine.eval(script, bindings, coroutineContext)`，不在 JS eval 外另包 `withTimeout`，也不把 JS 超时映射成正则规则超时。本地此前将 `context.timeoutMillisecond` 再套一层 `withTimeout`，会在 JS 正常执行过程中提前中断，且把任务取消/JS 中断混同为可禁用规则的 timeout。现移除 JS eval 的墙钟 timeout 和空脚本拒绝，直接沿用调用方 coroutineContext 与 Rhino instruction observer；父 Job 取消原样传播，正则 deadline 仍由 `LegadoLiteralReplacement.DeadlineCharSequence` 在匹配阶段处理。回归改为验证 caller timeout 取消能中断 Rhino 且同一 session 可继续执行；删除错误的“JS 自身按 regex deadline 超时”测试。提交 `f8876df0`；未运行 Gradle/测试/CI/APK。
