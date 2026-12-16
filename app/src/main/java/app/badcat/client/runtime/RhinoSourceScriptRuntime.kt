@@ -15,6 +15,7 @@ import app.badcat.engine.SourceDocument
 import app.badcat.engine.SourceHttpResponse
 import app.badcat.engine.LegadoConcurrentRateLimiter
 import app.badcat.engine.SourceRequestFactory
+import app.badcat.engine.LegadoUrlResolver
 import com.google.gson.JsonArray
 import com.google.gson.JsonElement
 import com.google.gson.JsonNull
@@ -865,6 +866,16 @@ class RhinoSourceScriptRuntime(
                         contentWriter = { content -> currentRuleContent = content },
                         baseUrlWriter = { baseUrl -> if (!baseUrl.isNullOrBlank()) currentRuleBaseUrl = baseUrl },
                         localFileStore = sourceLocalFileStore,
+                        downloadFileTypeResolver = { url ->
+                            when (val resolved = LegadoUrlResolver.resolve(
+                                baseUrl = currentRuleBaseUrl,
+                                ruleUrl = url,
+                                scriptsAlreadyEvaluated = true,
+                            )) {
+                                is EngineResult.Success -> resolved.value.type
+                                is EngineResult.Failure -> null
+                            }
+                        },
                         webViewUserAgent = webViewUserAgent,
                         sourceKey = source.baseUrl,
                         concurrentRateUpdater = sourceConcurrentRateUpdater,
