@@ -1,3 +1,7 @@
+## 1251 — Match replacement rule debug-log payload
+
+净化替换 helper 的 log(msg) 现输出 pinned 格式“替换净化规则 {name} 输出: {msg}”并返回原始 msg；Android Log 仍是本地 sink，尚无 pinned AppLog 调试面板。新增返回值回归源码，未编译/运行。
+
 ## 1250 — Freeze the replacement-script Java helper ABI
 
 将实际暴露给净化替换脚本的 `LegadoRegexJsExtensions` 加入 `LegadoJavaHelperAbiInventoryTest` 与冻结 manifest，登记 36 个 public JVM 方法签名（包含完整 JsEncodeUtils overload 与 RegexJsExtensions 自有方法）。此前 ABI manifest 只覆盖 source-rule bridge，未保护替换脚本独立 helper。静态对照 pinned 上游未发现缺失 descriptor；ABI 测试未编译/运行。
