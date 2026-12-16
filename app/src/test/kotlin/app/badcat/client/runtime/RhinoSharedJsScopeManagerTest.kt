@@ -50,7 +50,7 @@ class RhinoSharedJsScopeManagerTest {
                 "var remoteOrder = (typeof remoteOrder === 'undefined' ? '' : remoteOrder + ',') + '$url';"
             },
         )
-        val jsLib = """{"zeta":"https://example.test/z.js","nested":{"ignored":true},"alpha":"https://example.test/a.js"}"""
+        val jsLib = """{"zeta":"https://example.test/z.js","nested":{"ignored":true},"empty":null,"alpha":"https://example.test/a.js"}"""
 
         val scope = manager.getScope(jsLib, null)
 
