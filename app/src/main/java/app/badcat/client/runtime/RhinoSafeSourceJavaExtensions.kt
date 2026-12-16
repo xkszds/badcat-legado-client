@@ -944,21 +944,21 @@ class RhinoSafeSourceJavaExtensions(
     fun timeFormat(timestamp: String): String =
         timestamp.toLongOrNull()?.let { timeFormat(it) }.orEmpty()
 
-    fun timeFormatUTC(timestamp: Long, format: String, sh: Int): String =
+    fun timeFormatUTC(timestamp: Long, format: String, sh: Int): String? =
         SimpleDateFormat(format, Locale.getDefault()).run {
             timeZone = SimpleTimeZone(sh, "UTC")
             format(Date(timestamp))
         }
 
-    fun timeFormatUTC(timestamp: Number, format: String, offsetMillis: Int): String =
+    fun timeFormatUTC(timestamp: Number, format: String, offsetMillis: Int): String? =
         timeFormatUTC(timestamp.toLong(), format, offsetMillis)
 
-    fun timeFormatUTC(timestamp: String, format: String, offsetMillis: Int): String =
+    fun timeFormatUTC(timestamp: String, format: String, offsetMillis: Int): String? =
         timestamp.toLongOrNull()?.let { timeFormatUTC(it, format, offsetMillis) }.orEmpty()
 
     fun hexDecodeToByteArray(hex: String): ByteArray? = decodeHexLikeHutool(hex)
 
-    fun hexEncodeToString(value: String): String =
+    fun hexEncodeToString(value: String): String? =
         value.toByteArray(Charsets.UTF_8).joinToString("") { byte -> "%02x".format(byte.toInt() and 0xff) }
 
     fun logType(value: Any?) {
@@ -1105,8 +1105,8 @@ class RhinoSafeSourceJavaExtensions(
     fun base64Encode(value: String, flags: Int): String? =
         encodeBase64(value.toByteArray(Charsets.UTF_8), flags)
 
-    fun base64Decode(value: String): String =
-        String(decodeBase64(value, 0), Charsets.UTF_8)
+    fun base64Decode(value: String?): String =
+        String(decodeBase64(value.orEmpty(), 0), Charsets.UTF_8)
 
     fun base64Decode(value: String?, charset: String): String =
         String(decodeBase64(value.orEmpty(), 0), Charset.forName(charset))
@@ -1127,7 +1127,7 @@ class RhinoSafeSourceJavaExtensions(
     fun bytesToStr(value: ByteArray, charset: String): String =
         String(value, Charset.forName(charset))
 
-    fun hexDecodeToString(value: String): String {
+    fun hexDecodeToString(value: String): String? {
         if (value.isEmpty()) return value
         return String(hexDecodeToByteArray(value)!!, Charsets.UTF_8)
     }

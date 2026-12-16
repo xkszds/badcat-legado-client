@@ -1,3 +1,7 @@
+## 1297 — Align nullable Java-helper contracts with pinned JsExtensions
+
+固定上游 JsExtensions 的 base64Decode(String?) 接受 nullable 输入；hexDecodeToString、hexEncodeToString 与 timeFormatUTC 声明 nullable 返回。本地 bridge 此前收窄了这些 Kotlin nullability contracts。现恢复 nullable 参数/返回声明，null Base64 输入按空输入解码；JVM descriptor 不变。新增 JVM 回归覆盖 null Base64、hex helper 与 UTC formatter。未运行 Gradle/App tests、CI 或 APK；真实 getSource(): BaseSource?、getBatchContext(): BatchContentContext? 和模型/宿主依赖闭包仍未解决。
+
 ## 1296 — Match the pinned cacheContent missing-batch exception
 
 固定上游 `JsExtensions.cacheContent()` 在 `getBatchContext()` 为空时抛出 `NoStackTraceException("java.cacheContent 只能在批量正文规则中调用")`。本地桥此前抛通用 `IllegalStateException` 且消息不同。现使用已移植的真实 `io.legado.app.exception.NoStackTraceException` 并对齐消息；新增直接桥回归核对异常类型与消息。该修复只对齐非批量调用错误，不实现第五阶段批量正文行为；测试源码未运行，未启动 CI/APK。
