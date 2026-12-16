@@ -1,5 +1,6 @@
 package io.legado.app.utils
 
+import app.badcat.engine.LegadoAnalyzeRuleUrl
 import java.net.URL
 import java.util.regex.Pattern
 
@@ -56,11 +57,6 @@ object HtmlFormatter {
         return output.toString()
     }
 
-    private fun resolveImageUrl(base: URL?, value: String): String {
-        val path = value.trim()
-        if (base == null || path.startsWith("http://", true) || path.startsWith("https://", true) ||
-            path.startsWith("data:", true) || path.startsWith("javascript", true)
-        ) return if (path.startsWith("javascript", true)) "" else path
-        return runCatching { URL(base, path).toString() }.getOrDefault(path)
-    }
+    private fun resolveImageUrl(base: URL?, value: String): String =
+        LegadoAnalyzeRuleUrl.getAbsoluteUrl(base, value)
 }
