@@ -1,3 +1,10 @@
+## 1319 — Restore the pinned WebCacheManager JavaScript facade
+
+- Fixed-upstream `JsExtensions.kt` exposes the separate `WebCacheManager` object to WebView scripts. The app runtime previously had the shared CacheManager backend and cache implementation, but no fixed-package `io.legado.app.help.WebCacheManager` object, leaving the WebView-facing API surface absent.
+- Added the fixed-package `@Keep` object with the pinned `@JavascriptInterface` methods and JVM overloads for put/putFile, plus memory, disk-read, file-read and delete delegation to the existing app-global CacheManager backend. This preserves the separate WebCacheManager facade without creating another cache owner.
+- Extended `LegadoCacheManagerFacadeTest` to cover shared-store delegation, TTL argument forwarding, disk-read overload forwarding, deletion and representative JavaScript-interface annotations.
+- Static upstream/source review only. The new JVM regression source has not been compiled or executed; no Gradle, CI, APK, server, or original APK/data access was performed. The full upstream Room/ACache backing and lifecycle semantics remain unverified.
+
 ## 1318 — Correct CacheManager adapter override signatures
 
 - Final static signature review corrected the implementation declarations: interface overrides now omit inherited default argument values, `get(key, onlyDisk)` is explicitly overridden, and two-argument `put`/`putFile` convenience methods preserve the existing Kotlin/JVM call shape.
