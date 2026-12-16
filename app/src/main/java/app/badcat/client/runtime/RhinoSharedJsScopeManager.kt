@@ -222,7 +222,7 @@ internal class RhinoSharedJsScopeManager(
         }
     }
 
-    private fun parseJsLibMap(jsLib: String): Map<String, String>? {
+    private fun parseJsLibMap(jsLib: String): Map<String, String?>? {
         val root = runCatching { JsonParser.parseString(jsLib) }
             .getOrNull()
             ?.takeIf { it.isJsonObject }
@@ -230,11 +230,17 @@ internal class RhinoSharedJsScopeManager(
         return runCatching {
             // Pinned GSON uses LinkedTreeMap for Map<String, String>, so remote
             // jsLib entries execute in key order rather than source JSON order.
-            sortedMapOf<String, String>().apply {
+            sortedMapOf<String, String?>().apply {
                 root.asJsonObject.entrySet().forEach { entry ->
                     val value = entry.value
-                    require(!value.isJsonNull) { "jsLib URL value cannot be null" }
-                    put(entry.key, if (value.isJsonPrimitive) value.asString else value.toString())
+                    put(
+                        entry.key,
+                        when {
+                            value.isJsonNull -> null
+                            value.isJsonPrimitive -> value.asString
+                            else -> value.toString()
+                        },
+                    )
                 }
             }
         }.getOrNull()
@@ -288,6 +294,8 @@ internal class RhinoSharedJsScopeManager(
 
     private fun String.isAbsoluteHttpUrl(): Boolean =
         startsWith("http://", ignoreCase = true) || startsWith("https://", ignoreCase = true)
+
+    private fun String?.isAbsoluteHttpUrl(): Boolean = this?.isAbsoluteHttpUrl() ?: false
 
     private companion object {
         const val SECURE_RANDOM_BINDING = "__legadoSecureRandomInt"
