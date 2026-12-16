@@ -43,7 +43,7 @@
 这六个是**开发阶段**，不是测试的“两层”。测试第一层包含自写功能/契约测试、固定版本 Rhino 依赖校验、受限 Rhino 宿主测试和第三类单元测试；第一层整体完成后，才进入第二层八大类完整验收。第二层仍受单独授权约束。
 
 ## 当前实施状态
-- **第三阶段 1270（在线替换规则导入）：** 支持 legado/yuedu 当前及旧式 replaceRule URI；用户确认后下载 JSON，15s timeout、5MiB 上限，经 LegadoReplaceRuleCodec 校验并按 ID 合并。RSS/highlight/theme 等其他导入类别仍未实现；URI policy 单测源码未运行。
+- **第三阶段 1270（在线替换规则导入）：** 支持 legado/yuedu 当前及旧式 replaceRule URI（含 Android VIEW/BROWSABLE 外部深链）；用户确认后下载 JSON，15s timeout、5MiB 上限，经 LegadoReplaceRuleCodec 校验并按 ID 合并。RSS/highlight/theme 等其他导入类别仍未实现；URI policy 单测源码未运行。
 - **第三阶段 1266（书源在线导入 URI）：** 对齐 pinned legado/yuedu bookSource 导入格式与旧式 /importonline 路径；经确认后复用书源导入流程，其他导入类别仍拒绝。
 - **第三阶段 1267（在线导入 URI 加号解码）：** query percent-decode 保留字面 +，对齐 Android Uri.getQueryParameter。
 - **第三阶段 1268（batch 静态 URL-option）：** ajaxAll/ajaxTestAll 解析静态 method/headers/body/timeout/redirect/retry/type；动态 js/bodyJs/webJs/WebView 仍 fail-closed。
