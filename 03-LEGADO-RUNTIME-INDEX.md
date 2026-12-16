@@ -1,3 +1,6 @@
+## 1294 — Preserve legacy Login UI RowUi default insertion order
+
+固定上游 `BaseSource.getLoginInfoMap()` 对静态/动态 RowUi 列表使用 `associate`，首次生成的 MutableMap 保留表单行顺序；此前本地 `evaluateLegacyLoginUiDefaults()` 使用 `sortedMapOf`，会按字段名排序，首次读取时改变来源表单字段顺序。现改为 `linkedMapOf`，空/非法配置也返回空 linked map；已添加 Rhino 回归，使用 zeta→alpha 行序验证 `keySet()` 顺序。后续已持久化 JSON 再读取仍沿用 Gson map adapter 的 key-order 语义，不改变存储格式。源码与测试已提交；未运行 Gradle/App tests、CI 或 APK。
 ## 1293 — Inventory the pinned JsExtensions surface against the current bridge
 
 按固定上游 `JsExtensions.kt`（1390 行、121 个公开/私有函数声明）与本地 `RhinoSafeSourceJavaExtensions.kt`（1416 行、236 个函数声明）做函数名/重载数量静态盘点：本地桥包含全部上游函数名，但不能据此判定 ABI 或行为相等。当前重载数量不同的公开入口包括 `ajax`、`ajaxAll`、`ajaxTestAll`、`connect`、`get`、`timeFormat`、`timeFormatUTC`；需逐项对照参数 JVM 类型、可空性、返回类型、默认参数生成的 JVM overload、Rhino 可见性与异常/取消语义。更根本的对象身份差异仍未解决：上游 `BaseSource` 实现 `JsExtensions`，`java/source/sourceApi` 分别按 BaseSource/BookSource 生命周期绑定；本地桥 `getSource()` 返回自身，sourceApi 仍是桥对象，尚非真实 `BaseSource` / `BookSource`。`getBatchContext(): Any?` 也仍不符合真实 `BatchContentContext?` ABI。生产宿主中 WebView、browser verification、video、reader refresh/config/theme config、verification-code 等 capability 仍未接入，保持 fail-closed；不可把接口方法齐全或函数名覆盖当成完整兼容。此次仅静态盘点，未改生产代码，未运行 Gradle/测试/CI/APK。
