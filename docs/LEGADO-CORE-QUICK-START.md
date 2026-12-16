@@ -43,6 +43,7 @@
 这六个是**开发阶段**，不是测试的“两层”。测试第一层包含自写功能/契约测试、固定版本 Rhino 依赖校验、受限 Rhino 宿主测试和第三类单元测试；第一层整体完成后，才进入第二层八大类完整验收。第二层仍受单独授权约束。
 
 ## 当前实施状态
+- **第三阶段 1256（批量来源限流）：** ajaxAll/ajaxTestAll 每个请求在 bridge IO coroutine 中先进入与 SourceHttpGateway 共享的 source limiter；21+21 URL 回归断言 42 次 admission，未编译/运行。完整 AnalyzeUrl URL-option js/bodyJs/header/cookie 和 skipRateLimit host 仍未闭合。
 - **第三阶段 1257（封面失败缓存边界）：** 只缓存 HTTP 状态失败、解密/解析失败和空封面；临时网络及本地 I/O 异常不加入 failed-URL 集合。新增 HTTP 状态分类与临时网络重试回归源码，未编译/运行。
 - **第三阶段 1256（封面磁盘缓存来源隔离）：** Glide disk-cache key 使用 sourceId + URL；failed-URL 集合保持 pinned 上游 URL key 语义。新增同 URL 双书源 instrumentation 回归，未编译/运行。
 - **第三阶段 1255（Android toast host）：** production host 实现 toast/longToast 主线程展示和 Android Log sink，reading/catalog/login 三个 runtime roots 已注入；openUrl/WebView/browser/captcha/video/reader APIs 仍 fail-closed，AppLog 列表/EventBus 尚未复刻。未编译/运行。
