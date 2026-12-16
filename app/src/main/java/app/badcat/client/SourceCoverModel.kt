@@ -14,7 +14,6 @@ import java.io.File
 import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
@@ -59,7 +58,7 @@ private class SourceCoverDataFetcher(
 ) : DataFetcher<File> {
     @Volatile private var cancelled = false
     @Volatile private var file: File? = null
-    @Volatile private var job: Job? = null
+    @Volatile private var fetchScope: CoroutineScope? = null
     @Volatile private var delivered = false
 
     override fun loadData(priority: Priority, callback: DataFetcher.DataCallback<in File>) {
@@ -68,7 +67,8 @@ private class SourceCoverDataFetcher(
             return
         }
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-        job = scope.launch {
+        fetchScope = scope
+        scope.launch {
             val target = try {
                 File.createTempFile("badcat-cover-", ".img", model.cacheDir)
             } catch (error: Exception) {
@@ -111,15 +111,16 @@ private class SourceCoverDataFetcher(
 
     override fun cleanup() {
         cancelled = true
-        job?.cancel()
+        fetchScope?.cancel()
+        fetchScope = null
         file?.delete()
         file = null
-        job = null
     }
 
     override fun cancel() {
         cancelled = true
-        job?.cancel()
+        fetchScope?.cancel()
+        fetchScope = null
         file?.delete()
         file = null
     }
