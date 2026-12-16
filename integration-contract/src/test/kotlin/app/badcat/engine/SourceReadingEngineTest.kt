@@ -12,6 +12,83 @@ class SourceReadingEngineTest {
     }
 
     @Test
+    fun coverImageUsesSelectedSourceAnalyzeUrlAndStreamsOriginalBytes() = runBlocking {
+        val payload = byteArrayOf(1, 2, 3, 4)
+        var observed: SourceHttpRequest? = null
+        val client = object : SourceRequestClient {
+            override suspend fun execute(request: SourceHttpRequest): EngineResult<SourceHttpResponse> {
+                observed = request
+                return EngineResult.Success(
+                    SourceHttpResponse(
+                        statusCode = 200,
+                        finalUrl = request.url,
+                        body = "",
+                        bodyBytes = payload,
+                    ),
+                )
+            }
+        }
+        val gateway = SourceHttpGateway(client)
+        val source = BookSource(
+            id = "cover-source",
+            name = "Cover source",
+            baseUrl = "https://reader.example/",
+            enabledCookieJar = true,
+        )
+        val engine = SourceReadingEngine(
+            catalog = BookSourceCatalog { EngineResult.Success(listOf(source)) },
+            searchUrlResolver = SearchUrlResolver { _, _ -> EngineResult.Success("") },
+            searchService = SourceSearchService(gateway),
+            detailService = SourceBookDetailService(gateway),
+            tocService = SourceTocService(gateway),
+            contentService = SourceChapterContentService(gateway),
+            coverGateway = gateway,
+        )
+
+        val result = assertIs<EngineResult.Success<ByteArray>>(
+            engine.coverImage("cover-source", "/images/cover.jpg"),
+        )
+
+        assertEquals(payload.toList(), result.value.toList())
+        assertEquals("https://reader.example/images/cover.jpg", observed?.url)
+        assertEquals("cover-source", observed?.sourceId)
+        assertEquals(true, observed?.useCookieJar)
+    }
+
+    @Test
+    fun coverImageRejectsDisabledSourcesBeforeAnyTransportRequest() = runBlocking {
+        var requested = false
+        val client = object : SourceRequestClient {
+            override suspend fun execute(request: SourceHttpRequest): EngineResult<SourceHttpResponse> {
+                requested = true
+                error("Disabled source must not request an image")
+            }
+        }
+        val gateway = SourceHttpGateway(client)
+        val source = BookSource(
+            id = "disabled-cover",
+            name = "Disabled",
+            baseUrl = "https://reader.example/",
+            enabled = false,
+        )
+        val engine = SourceReadingEngine(
+            catalog = BookSourceCatalog { EngineResult.Success(listOf(source)) },
+            searchUrlResolver = SearchUrlResolver { _, _ -> EngineResult.Success("") },
+            searchService = SourceSearchService(gateway),
+            detailService = SourceBookDetailService(gateway),
+            tocService = SourceTocService(gateway),
+            contentService = SourceChapterContentService(gateway),
+            coverGateway = gateway,
+        )
+
+        val result = assertIs<EngineResult.Failure>(
+            engine.coverImage("disabled-cover", "/cover.jpg"),
+        )
+        assertEquals(EngineErrorCode.INVALID_SOURCE, result.code)
+        assertEquals(false, requested)
+    }
+
+    @Test
     fun doesNotResolveOrRequestSearchForDisabledSource() = runBlocking {
         var resolverCalled = false
         val source = BookSource("off", "Disabled", "https://reader.example/", enabled = false)
