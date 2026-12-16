@@ -144,6 +144,15 @@ class SharedPreferencesSourceHttpSettingsTest {
             }
             assertEquals("已阻止当前操作中的书源网页跳转", error.message)
             assertEquals(0, navigationCalls)
+
+            // The same preference must not suppress unrelated work without the context marker.
+            val unmarkedBridge = RhinoSafeSourceJavaExtensions(
+                sourceId = "navigation-policy-unmarked-test",
+                store = InMemorySourceScriptKeyValueStore,
+                hostCapabilities = capabilities,
+            )
+            unmarkedBridge.openUrl("https://example.test/unmarked")
+            assertEquals(1, navigationCalls)
         } finally {
             preferences.edit().putBoolean("blockSourceNavigation", original).commit()
         }
