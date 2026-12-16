@@ -128,6 +128,13 @@ class SharedPreferencesRhinoSourceHostCapabilities(
 
     override fun threadCount(): Int = settings.threadCount()
 
+    /**
+     * Explore-kind results are not cached by the current Badcat Explore service.
+     * Clearing that absent cache is therefore a successful no-op, while the
+     * SourceLoginSession layer retains the pinned background-thread guard.
+     */
+    override fun refreshExplore() = Unit
+
     override fun toast(message: Any?) {
         showToast(message, android.widget.Toast.LENGTH_SHORT)
     }
