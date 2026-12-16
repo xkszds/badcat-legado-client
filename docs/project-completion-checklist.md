@@ -1,3 +1,9 @@
+## 1340 — Make SharedJsScope caches process-global across runtime instances
+
+- Pinned upstream `SharedJsScope` is a process-global object; the local `RhinoSharedJsScopeManager` previously owned its weak LRU scope maps, CryptoJS compile cache, secure random and creation locks per runtime instance.
+- Moved those caches/locks to the manager companion so separate `RhinoSourceScriptRuntime` instances now reuse the same jsLib scope and owner/thread CryptoJS scope; removing a jsLib through any manager invalidates the shared scope and namespaced global state.
+- Added JVM regression source proving cross-manager jsLib scope identity, single remote fetch, cross-manager remove/recreate and CryptoJS scope reuse. Not compiled or executed. The first manager's app-private remote-jsLib cache store remains the process-wide backing store; full real BaseSource/SharedJsScope public facade and source object identity remain open.
+
 ## 1339 — Close the Book/BookChapter runtime dependency inventory before model migration
 
 - Compared pinned `Book.kt`, `BookChapter.kt`, and `BookSource.kt` imports and class responsibilities against current `main` and `:legado-model-runtime`.
