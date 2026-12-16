@@ -2,7 +2,7 @@ package io.legado.app.utils
 
 import java.io.File
 
-fun File.isSameOrDescendantOf(parent: File): Boolean {
+internal fun File.isSameOrDescendantOf(parent: File): Boolean {
     val parentPath = parent.canonicalFile.toPath()
     return canonicalFile.toPath().startsWith(parentPath)
 }
