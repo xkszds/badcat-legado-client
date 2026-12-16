@@ -93,5 +93,6 @@ class LegadoCacheManagerFacadeTest {
         override fun putFile(key: String, value: String, saveTime: Int) { lastFileSaveTime = saveTime; files[key] = value }
         override fun getFile(key: String): String? = files[key]
         override fun delete(key: String) { values.remove(key); files.remove(key); memory.remove(key) }
+        override fun clearSourceVariables() { memory.keys.removeAll { it.startsWith("v_") || it.startsWith("userInfo_") || it.startsWith("loginHeader_") || it.startsWith("sourceVariable_") || it.startsWith("infoMap_") } }
     }
 }

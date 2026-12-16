@@ -85,6 +85,8 @@ class RhinoSourceCacheExtensions(
         return raw.substring(separator + 1)
     }
 
+    override fun clearSourceVariables() = LegadoCacheMemoryStore.clearSourceVariables()
+
     override fun delete(key: String) = synchronized(LegadoCacheManagerMonitor) {
         deleteLegadoGlobalCacheValue(store, key)
         fileStore.remove(LEGADO_GLOBAL_FILE_CACHE_NAMESPACE, key)
@@ -175,6 +177,18 @@ internal class LegadoMemoryLruCache(
         values.remove(key)?.let { currentBytes -= sizeOf(it) }
     }
 
+    @Synchronized
+    fun removeMatching(predicate: (String) -> Boolean) {
+        val iterator = values.entries.iterator()
+        while (iterator.hasNext()) {
+            val entry = iterator.next()
+            if (predicate(entry.key)) {
+                currentBytes -= sizeOf(entry.value)
+                iterator.remove()
+            }
+        }
+    }
+
     private fun trimToSize() {
         val iterator = values.entries.iterator()
         while (currentBytes > maxBytes && iterator.hasNext()) {
@@ -195,4 +209,10 @@ private object LegadoCacheMemoryStore {
     fun put(key: String, value: Any) = cache.put(key, value)
 
     fun remove(key: String) = cache.remove(key)
+
+    fun clearSourceVariables() = cache.removeMatching { key ->
+        key.startsWith("v_") || key.startsWith("userInfo_") ||
+            key.startsWith("loginHeader_") || key.startsWith("sourceVariable_") ||
+            key.startsWith("infoMap_")
+    }
 }

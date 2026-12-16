@@ -55,3 +55,8 @@ The pinned package entry point `io.legado.app.help.http.CookieStore` delegates t
 ## CacheManager app-runtime facade (record 1316)
 
 The pinned package entry point `io.legado.app.help.CacheManager` delegates to the existing `RhinoSourceCacheExtensions` adapter. Existing app-global key/value and ACache stores remain the storage owners. The runtime installs the adapter when it binds the `cache` object. This closes the basic static `BaseSource` CacheManager reference, but not upstream's QueryTTF side cache or complete appDb/ACache lifecycle.
+
+
+## CookieManager marker and AppCacheManager (record 1319)
+
+`CookieManager.cookieJarHeader` now exists at the pinned package path. `AppCacheManager` owns the four-entry process QueryTTF LRU and delegates source-variable memory cleanup to the single existing CacheManager LRU. `RhinoSourceFontExtensions` reuses this QueryTTF cache; no parallel cache is retained.

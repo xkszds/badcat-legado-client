@@ -1,3 +1,10 @@
+## 1319 — Complete the small CookieManager/AppCacheManager dependencies
+
+- Added the exact upstream `CookieManager.cookieJarHeader` marker constant used by `JsExtensions` request-header construction.
+- Added `io.legado.app.help.AppCacheManager` with the pinned four-entry QueryTTF cache and source-variable memory cleanup. `RhinoSourceFontExtensions` now uses that one process-global QueryTTF cache instead of maintaining a parallel private cache.
+- Extended the existing CacheManager facade/backend with source-variable memory cleanup; the existing access-ordered LRU remains the sole memory-cache owner.
+- Added no second Room owner or persistent cache. JVM regression source is updated but unexecuted; no Gradle/test/CI/APK/server validation.
+
 ## 1319 — Restore the pinned WebCacheManager JavaScript facade
 
 - Fixed-upstream `JsExtensions.kt` exposes the separate `WebCacheManager` object to WebView scripts. The app runtime previously had the shared CacheManager backend and cache implementation, but no fixed-package `io.legado.app.help.WebCacheManager` object, leaving the WebView-facing API surface absent.

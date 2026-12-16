@@ -2,7 +2,6 @@ package app.badcat.client.runtime
 
 import io.legado.app.model.analyzeRule.QueryTTF
 import java.security.MessageDigest
-import java.util.LinkedHashMap
 
 /**
  * Pinned JsExtensions queryTTF/replaceFont behavior without Android UI dependencies.
@@ -69,14 +68,10 @@ internal class RhinoSourceFontExtensions(
         return result.toString()
     }
 
-    private fun cached(key: String): QueryTTF? = synchronized(queryTtfCache) {
-        queryTtfCache[key]
-    }
+    private fun cached(key: String): QueryTTF? = io.legado.app.help.AppCacheManager.getQueryTTF(key)
 
     private fun store(key: String, value: QueryTTF) {
-        synchronized(queryTtfCache) {
-            queryTtfCache[key] = value
-        }
+        io.legado.app.help.AppCacheManager.put(key, value)
     }
 
     private fun sha256(bytes: ByteArray): String =
@@ -85,12 +80,4 @@ internal class RhinoSourceFontExtensions(
 
     private fun String.isAbsoluteHttpUrl(): Boolean =
         startsWith("http://", ignoreCase = true) || startsWith("https://", ignoreCase = true)
-
-    private companion object {
-        val queryTtfCache = object : LinkedHashMap<String, QueryTTF>(4, 0.75f, true) {
-            override fun removeEldestEntry(
-                eldest: MutableMap.MutableEntry<String, QueryTTF>?,
-            ): Boolean = size > 4
-        }
-    }
 }

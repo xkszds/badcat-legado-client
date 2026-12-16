@@ -19,6 +19,7 @@ interface CacheManagerBackend {
     fun putFile(key: String, value: String, saveTime: Int = 0)
     fun getFile(key: String): String?
     fun delete(key: String)
+    fun clearSourceVariables()
 }
 
 @Keep
@@ -43,6 +44,7 @@ object CacheManager {
     @JvmOverloads fun putFile(key: String, value: String, saveTime: Int = 0) = backend().putFile(key, value, saveTime)
     fun getFile(key: String): String? = backend().getFile(key)
     fun delete(key: String) = backend().delete(key)
+    fun clearSourceVariables() { backend?.clearSourceVariables() }
 }
 
 /**
