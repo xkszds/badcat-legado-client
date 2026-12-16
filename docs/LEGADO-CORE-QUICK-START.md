@@ -47,9 +47,6 @@
 - **第三阶段 1267（在线导入 URI 加号解码）：** query percent-decode 保留字面 +，对齐 Android Uri.getQueryParameter。
 - **第三阶段 1268（batch 静态 URL-option）：** ajaxAll/ajaxTestAll 解析静态 method/headers/body/timeout/redirect/retry/type；动态 js/bodyJs/webJs/WebView 仍 fail-closed。
 - **第三阶段 1269（StrResponse.callTime）：** OkHttpSourceRequestClient 现记录含网络等待、响应体读取与 retry 的毫秒耗时；新增延迟 HTTP server 回归源码，未编译/运行。error/status 语义仍待对照。
-- **第三阶段 1267（在线导入 URI 加号解码）：** 将 query component 解码改为 Android Uri.getQueryParameter 语义，保留嵌套 src URL 中未转义的加号；新增 JVM 回归源码，未编译/运行。
-- **第三阶段 1268（batch 静态 URL-option）：** ajaxAll/ajaxTestAll 现经 LegadoUrlResolver + SourceRequestFactory 解析静态 method/headers/body/timeout/redirect/retry/type 等选项；ajaxTestAll 显式 timeout 优先。js/bodyJs/webJs/webView 仍 fail-closed，新增静态选项/动态 JS 拒绝回归源码，未编译/运行。
-- **第三阶段 1266（书源在线导入 URI）：** 对齐固定上游 `legado://` / `yuedu://` 的 bookSource 在线导入格式及旧式 `/importonline` booksource host；校验 src HTTP(S) 后经用户确认，复用现有 SourceCatalogActivity 网络导入流程。其他导入类别仍未实现；新增 JVM 回归源码，未编译/运行。
 - **第三阶段 1265（batch header 层）：** ajaxAll normal/bypass request 不再 headerMapOverride=true，保留书源 headers 与 saved login headers；显式 connect headerMapF override 不变。新增 SourceRequestFactory 契约回归源码，未编译/运行。
 - **第三阶段 1264（批量限流顺序）：** normal ajaxAll/ajaxTestAll 在 URL resolve 与 SourceRequestFactory.create 成功后、transport 前进入 source limiter；skipRateLimit 走同样请求构造但跳过 admission。回归源码已同步，未编译/运行。
 - **第三阶段 1263（ajaxAll skipRateLimit）：** 两个 batch helper 的 skipRateLimit=true overload 现走独立 bypass callback，仍经 source transport/bridge、仅跳过 limiter；ajaxTestAll 保留 timeout。新增 21 URL bypass 回归源码，未编译/运行；完整 AnalyzeUrl 语义仍未闭合。
