@@ -159,8 +159,8 @@ class RhinoLegadoJsReplacementEvaluatorTest {
         val first = RhinoLegadoJsReplacementEvaluator().createSession("first rule")
         val second = RhinoLegadoJsReplacementEvaluator().createSession("second rule")
 
-        first.evaluate("java.put('privateKey', 'first-only')", context())
-        assertEquals("", second.evaluate("java.get('privateKey')", context()))
+        evaluate(first, "java.put('privateKey', 'first-only')", context())
+        assertEquals("", evaluate(second, "java.get('privateKey')", context()))
     }
 
     @Test
