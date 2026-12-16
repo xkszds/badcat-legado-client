@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.test.platform.app.InstrumentationRegistry
 import io.legado.app.data.entities.BaseBook
 import io.legado.app.help.RuleBigDataHelp
+import io.legado.app.modelruntime.host.RuleBigDataStoreProvider
 import io.legado.app.utils.GSON
 import io.legado.app.utils.fromJsonObject
 import org.junit.Assert.assertEquals
@@ -43,12 +44,14 @@ class RuleBigDataHelpAndroidTest {
         assertNull(RuleBigDataHelp.getBookVariable(bookUrl, "large"))
         assertFalse(RuleBigDataHelp.hasBookVariable(bookUrl, "large"))
 
-        RuleBigDataHelp.putChapterVariable(bookUrl, chapterUrl, "chapter", "chapter-value")
+        val chapterStore = RuleBigDataStoreProvider.requireStore()
+        chapterStore.putChapterVariable(bookUrl, chapterUrl, "chapter", "chapter-value")
+        assertEquals("chapter-value", chapterStore.getChapterVariable(bookUrl, chapterUrl, "chapter"))
         assertEquals("chapter-value", RuleBigDataHelp.getChapterVariable(bookUrl, chapterUrl, "chapter"))
         RuleBigDataHelp.putChapterVariable(bookUrl, chapterUrl, "danmaku", "danmaku-value")
         assertNotNull(RuleBigDataHelp.getDanmakuFile(bookUrl, chapterUrl))
-        RuleBigDataHelp.putChapterVariable(bookUrl, chapterUrl, "chapter", null)
-        assertNull(RuleBigDataHelp.getChapterVariable(bookUrl, chapterUrl, "chapter"))
+        chapterStore.putChapterVariable(bookUrl, chapterUrl, "chapter", null)
+        assertNull(chapterStore.getChapterVariable(bookUrl, chapterUrl, "chapter"))
 
         val origin = "https://rss.example/${UUID.randomUUID()}"
         val link = "https://rss.example/item/${UUID.randomUUID()}"
