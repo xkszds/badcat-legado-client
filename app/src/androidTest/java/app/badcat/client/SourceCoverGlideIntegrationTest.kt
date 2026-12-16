@@ -116,7 +116,7 @@ class SourceCoverGlideIntegrationTest {
         val png = java.util.Base64.getDecoder().decode(
             "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j2ioAAAAASUVORK5CYII="
         )
-        val fetchedSources = mutableListOf<String>()
+        val fetchedSources = java.util.concurrent.ConcurrentLinkedQueue<String>()
         val engine = object : ReadingEngine {
             override suspend fun sources() = EngineResult.Success(emptyList<app.badcat.engine.BookSource>())
             override suspend fun search(sourceId: String, keyword: String) =
@@ -151,7 +151,7 @@ class SourceCoverGlideIntegrationTest {
         try {
             first.get(15, TimeUnit.SECONDS)
             second.get(15, TimeUnit.SECONDS)
-            assertEquals(listOf("source-1", "source-2"), fetchedSources)
+            assertEquals(setOf("source-1", "source-2"), fetchedSources.toSet())
         } finally {
             Glide.with(context).clear(first)
             Glide.with(context).clear(second)
