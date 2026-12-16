@@ -8,15 +8,19 @@ import org.junit.Test
 
 class SourceExternalUrlPolicyTest {
     @Test
-    fun allowsOnlyValidHttpAndHttpsExternalUrls() {
+    fun matchesPinnedOpenUrlUriAcceptanceAfterConfirmation() {
         assertTrue(SourceExternalUrlPolicy.isSupported("https://example.com/book"))
         assertTrue(SourceExternalUrlPolicy.isSupported("http://example.com/book"))
-        assertFalse(SourceExternalUrlPolicy.isSupported("javascript:alert(1)"))
-        assertFalse(SourceExternalUrlPolicy.isSupported("file:///data/local/tmp/book"))
-        assertFalse(SourceExternalUrlPolicy.isSupported("mailto:user@example.com"))
-        assertFalse(SourceExternalUrlPolicy.isSupported("https://user:pass@example.com/book"))
-        assertFalse(SourceExternalUrlPolicy.isSupported("https:///missing-host"))
-        assertFalse(SourceExternalUrlPolicy.isSupported("not a url"))
+        assertTrue(SourceExternalUrlPolicy.isSupported("javascript:alert(1)"))
+        assertTrue(SourceExternalUrlPolicy.isSupported("file:///data/local/tmp/book"))
+        assertTrue(SourceExternalUrlPolicy.isSupported("mailto:user@example.com"))
+        assertTrue(SourceExternalUrlPolicy.isSupported("https://user:pass@example.com/book"))
+        assertTrue(SourceExternalUrlPolicy.isSupported("https:///missing-host"))
+        assertTrue(SourceExternalUrlPolicy.isSupported("not a url"))
+        assertTrue(SourceExternalUrlPolicy.isSupported("relative/path"))
+        assertFalse(SourceExternalUrlPolicy.isSupported("legado://import/rssSource?src=https://example.com/rss.json"))
+        assertFalse(SourceExternalUrlPolicy.isSupported("yuedu://import/theme?src=https://example.com/theme.json"))
+        assertFalse(SourceExternalUrlPolicy.isSupported("x".repeat(64 * 1024)))
     }
 
     @Test

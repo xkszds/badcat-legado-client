@@ -28,7 +28,7 @@
 - Stage 1 Run #475（Actions ID `49231317445`，HEAD `6e76a035`）已完成，14 个步骤全部成功。此结果只证明 `6e76a035`，不覆盖 1144–1273 的后续新增代码。现有 workflow 还执行 Room KSP/schema export 与 Android Room instrumentation，超出用户定义的第一层范围；不得把它误当作“仅第一层”入口启动。
 - 1105–1113 的历史修复与审计仍以总清单及第三类索引为准；Run #456 是旧 HEAD 的历史失败报告，不代表当前 HEAD 测试结论。
 - 早期 Run #345 暴露的 `LegadoRuleExpressionDispatcher.kt` 重复 helper/分支边界编译问题已由 7aa3201、3fd67f2 修正；Stage 1 #475 在 `6e76a035` 基线完成全部步骤，包含当前 App 单测编译与执行。
-- 第一阶段正式验收已通过；旧基线 `6e76a035` 的结果不覆盖后续新增代码。第三阶段当前登记至 1273：1237–1238 已接入来源感知封面与 coverDecodeJs；1240 修正解密脚本 src 必须使用 AnalyzeUrl URL-option 改写后的请求 URL（不是 redirect URL）；1241 将解密执行移入活动响应流生命周期，避免先缓冲整张原图。1231–1273 的新增代码/回归源码均未编译或运行。纯 JS JsSourceEngine、真实上游模型/Room 唯一实体归属和完整生产宿主能力仍未闭合；Glide 封面 loader/cache/动图/lifecycle 已接入；loadOnlyWifi 已由 1260 接入；manga 分支仍未闭合（首页保留漫画分类，但当前阅读器只显示文本；完整 imageDecode 需要上游 Book/漫画运行时模型）；封面路径已按 coverDecodeJs 是否为空实现 skipDecode 等价分支；`mainJs` 保持 fail-closed。
+- 第一阶段正式验收已通过；旧基线 `6e76a035` 的结果不覆盖后续新增代码。第三阶段当前登记至 1274：1237–1238 已接入来源感知封面与 coverDecodeJs；1240 修正解密脚本 src 必须使用 AnalyzeUrl URL-option 改写后的请求 URL（不是 redirect URL）；1241 将解密执行移入活动响应流生命周期，避免先缓冲整张原图。1231–1274 的新增代码/回归源码均未编译或运行。纯 JS JsSourceEngine、真实上游模型/Room 唯一实体归属和完整生产宿主能力仍未闭合；Glide 封面 loader/cache/动图/lifecycle 已接入；loadOnlyWifi 已由 1260 接入；manga 分支仍未闭合（首页保留漫画分类，但当前阅读器只显示文本；完整 imageDecode 需要上游 Book/漫画运行时模型）；封面路径已按 coverDecodeJs 是否为空实现 skipDecode 等价分支；`mainJs` 保持 fail-closed。
 - 迁移边界：当前实际执行的旧数据迁移仅覆盖 `legado-book-sources.json`（AtomicFile）；Badcat 收藏/文件夹/阅读进度/书签/阅读历史仍未迁移。原版应用的 `/data/data/com.hhm.verticalsearch/` 与 `hhmss.db` 不属于本项目迁移输入，继续只读保护，不直接访问或改写。
 
 ## 六阶段开发顺序（不可跳序）
@@ -43,6 +43,7 @@
 这六个是**开发阶段**，不是测试的“两层”。测试第一层包含自写功能/契约测试、固定版本 Rhino 依赖校验、受限 Rhino 宿主测试和第三类单元测试；第一层整体完成后，才进入第二层八大类完整验收。第二层仍受单独授权约束。
 
 ## 当前实施状态
+- **第三阶段 1274（openUrl URI 兼容）：** 按固定上游恢复 64 KiB 以下任意 URI 的确认后 ACTION_VIEW 行为；未实现的 legado/yuedu 其他导入类型仍拒绝。新增 URI 边界回归源码，未编译/运行。
 - **第三阶段 1273（Login UI v2 mainJs 单次执行）：** 修复纯 JS 登录 UI 脚本中 mainJs 被重复执行、顶层 const/let 重复声明的问题；新增真实 Rhino 回归源码，未编译/运行。
 - **第三阶段 1272（connect 初始化错误边界）：** URL @js/模板/URL-option js/URL 参数初始化失败现在向脚本传播；仅请求执行、响应和 bodyJs 阶段错误转成上游合成 StrResponse。新增 URL @js、模板、URL-option js 和 Rhino connect 回归源码，未编译/运行。
 - **第三阶段 1271（Jsoup 请求连接超时）：** java.get/head/post 现在将上游 30 秒 timeout 同时应用于 connect/read；普通 AnalyzeUrl 超时策略不变。已增加 contract 与 OkHttp client 配置回归源码，未编译/运行。

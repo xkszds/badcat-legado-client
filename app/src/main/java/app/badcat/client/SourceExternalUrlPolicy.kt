@@ -47,10 +47,17 @@ internal object SourceExternalUrlPolicy {
         // Android Uri.getQueryParameter percent-decodes but does not translate '+' to space.
         URLDecoder.decode(value.replace("+", "%2B"), StandardCharsets.UTF_8.name())
 
-    fun isSupported(rawUrl: String): Boolean = runCatching {
-        val uri = URI(rawUrl)
-        val scheme = uri.scheme?.lowercase()
-        (scheme == "http" || scheme == "https") &&
-            !uri.host.isNullOrBlank() && uri.rawUserInfo == null
-    }.getOrDefault(false)
+    /**
+     * Pinned JsExtensions.openUrl accepts any URI string after its 64 KiB length
+     * check; the confirmation Activity, not a local scheme allowlist, is the
+     * user-consent boundary. Keep legado/yuedu reserved for the import handler.
+     */
+    fun isSupported(rawUrl: String): Boolean {
+        if (rawUrl.length >= 64 * 1024) return false
+        val colon = rawUrl.indexOf(':')
+        val scheme = rawUrl.takeIf { colon > 0 }
+            ?.substring(0, colon)
+            ?.takeIf { it.matches(Regex("[A-Za-z][A-Za-z0-9+.-]*")) }
+        return scheme != "legado" && scheme != "yuedu"
+    }
 }

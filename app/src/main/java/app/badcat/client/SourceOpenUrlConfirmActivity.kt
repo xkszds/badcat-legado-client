@@ -2,7 +2,6 @@ package app.badcat.client
 
 import android.app.Activity
 import android.app.AlertDialog
-import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -66,7 +65,8 @@ class SourceOpenUrlConfirmActivity : Activity() {
         }
         try {
             startActivity(viewIntent)
-        } catch (_: ActivityNotFoundException) {
+        } catch (_: Exception) {
+            // Pinned OpenUrlConfirmDialog catches any Intent/handler failure.
             Toast.makeText(this, "没有可打开此链接的应用", Toast.LENGTH_SHORT).show()
         } finally {
             finish()

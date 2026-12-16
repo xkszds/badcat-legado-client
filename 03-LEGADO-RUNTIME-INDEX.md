@@ -1,3 +1,7 @@
+## 1274 — Match pinned openUrl URI acceptance after explicit confirmation
+
+固定上游 JsExtensions.openUrl() 仅限制 URL 字符串长度小于 64 KiB，随后交给 OpenUrlConfirmDialog；用户确认后直接构造 ACTION_VIEW Intent，不额外限制 HTTP(S)、userinfo 或 URI scheme。Badcat 先前只允许无凭据 HTTP(S)，会拒绝 mailto/file/其他应用深链。现将 scheme allowlist 改为上游长度门槛，保留 legado/yuedu 的已知导入 URI 专用分派，未实现的其他导入类别仍 fail-closed；通用 URI 均先显示确认页再交给 ACTION_VIEW，Intent/handler 异常按上游捕获。新增多 scheme、userinfo、relative URI、未支持导入 scheme 和 64 KiB 边界回归源码。未编译/运行；不启动 CI/APK。
+
 ## 1273 — Avoid evaluating Login UI v2 mainJs twice
 
 固定上游 BaseSource.evalLoginUiV2() 将 getLoginJs()（纯 JS BookSource 时为 mainJs）与 loginUi(...) 拼成一个脚本，在同一新 scope 内只执行一次。Badcat Login UI v2 service 同样传入了 mainJs + loginUi 调用，但 RhinoSourceScriptRuntime.evaluate() 又先独立执行 mainJs，导致顶层 const/let 重复声明，纯 JS 来源登录表单渲染失败。现识别调用脚本已以内嵌 mainJs 开头的情况，跳过额外预执行，仍在同一新 scope 中执行完整组合脚本；其他 source-rule Runtime 调用仍按既有 mainJs 初始化路径处理。新增真实 Rhino + Login UI v2 回归，使用顶层 const 捕获重复执行。未编译/运行；不启动 CI/APK。
