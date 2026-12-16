@@ -17,7 +17,7 @@
 - Extended the existing CacheManager facade/backend with source-variable memory cleanup; the existing access-ordered LRU remains the sole memory-cache owner.
 - Added no second Room owner or persistent cache. JVM regression source is updated but unexecuted; no Gradle/test/CI/APK/server validation.
 
-## 1319 — Restore the pinned WebCacheManager JavaScript facade
+## 1320 — Restore the pinned WebCacheManager JavaScript facade
 
 - Fixed-upstream `JsExtensions.kt` exposes the separate `WebCacheManager` object to WebView scripts. The app runtime previously had the shared CacheManager backend and cache implementation, but no fixed-package `io.legado.app.help.WebCacheManager` object, leaving the WebView-facing API surface absent.
 - Added the fixed-package `@Keep` object with the pinned `@JavascriptInterface` methods and JVM overloads for put/putFile, plus memory, disk-read, file-read and delete delegation to the existing app-global CacheManager backend. This preserves the separate WebCacheManager facade without creating another cache owner.
