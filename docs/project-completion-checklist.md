@@ -1,3 +1,14 @@
+## 1290 — Re-audit the remaining real model dependency closure
+
+复核 1287–1289 后，RowUi/FlexChildStyle、LoginUiV2、NoStackTraceException/RegexTimeoutException 已按固定上游包名加入；GsonExtensions、splitNotBlank、六类规则模型、AppPattern/BookSourceType/BookType/PageAnim、BaseBook/RuleDataInterface 与 RuleBigDataHelp 也已存在。当前不能安全地直接复制 BaseSource/Book/BookChapter：
+
+- `BaseSource` 仍直接依赖真实 `JsExtensions`、`CacheManager`、`ConcurrentRateLimiter`、`AppConfig`、`CookieStore`、`SharedJsScope`、`JsSourceEngine`、`AppConst`/`AppLog`、来源共享作用域 helpers 与 `isMainThread`；其中 `JsExtensions` 的 `getSource(): BaseSource?` 和 `getBatchContext(): BatchContentContext?` 类型必须保持真实。第五阶段 `BatchContentContext` 行为继续延后，不用 `Any?` 或占位类型替代。
+- `Book` 仍依赖 `appDb`、`BookHelp`、`ContentProcessor`、`ReadBookConfig`、`ReadBook`、`AppConfig`、`NetworkUtils` 与本地/EPUB/图片书籍 helpers。
+- `BookChapter` 仍依赖 `appDb`、`AnalyzeUrl`、`AppConfig`、`ChineseUtils`、`MD5Utils`、`NetworkUtils`、`replace`、`toastOnUi` 与 `AppLog`。
+- 当前 Room 已注册 `LegadoBookSourceEntity` / `LegadoBookEntity` / `LegadoBookChapterEntity` projection owners，表名与上游实体相同；不得同时注册上游 `@Entity`，必须先确定单一实体 owner、映射边界与 schema/migration 保留策略。
+
+结论：下一步先设计并落地真实 Android 模型/宿主服务依赖边界及 Room 单一 owner，再逐类移入上游实体和方法；不做 signature-only stub、假 BaseSource、缩减 DTO 冒充或整包复制。纯 JS JsSourceEngine 继续等待真实 BookSource/BaseSource 与 SharedJsScope 接通。仅静态依赖审查；未运行 Gradle/测试/CI/APK。
+
 ## 1289 — Add pinned source exception types
 
 按固定上游加入 `NoStackTraceException` 与 `RegexTimeoutException`，保留无堆栈异常的 fillInStackTrace 行为及正则超时异常继承关系，供真实 BaseSource/BookChapter 类型依赖使用。新增 JVM 回归源码，未运行 Gradle/测试/CI/APK。
