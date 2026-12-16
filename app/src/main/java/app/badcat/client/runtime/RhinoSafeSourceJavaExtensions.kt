@@ -334,7 +334,7 @@ class RhinoSafeSourceJavaExtensions(
     private fun canOpenSourceUi(): Boolean {
         val navigationContext = sourceContextProvider()?.getSourceNavigationContext()
             ?: EmptyCoroutineContext
-        if (!shouldSuppressSourceNavigation(AppConfig.blockSourceNavigation, navigationContext)) {
+        if (!shouldSuppressSourceNavigation(runCatching { AppConfig.blockSourceNavigation }.getOrDefault(false), navigationContext)) {
             return true
         }
         io.legado.app.model.Debug.log(
