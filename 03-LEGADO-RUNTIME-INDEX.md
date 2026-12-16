@@ -5,14 +5,14 @@
 - Added Android instrumentation regression source for Set-Cookie parsing, session vs persistent separation, explicit Cookie precedence, and per-key removal; updated the CookieStore fake backend contract. Not compiled or executed.
 - Compatibility trade-off: cookies are intentionally shared across sources on the same registrable domain, matching pinned upstream; this is weaker isolation than source-partitioned cookies. Persistent storage remains SharedPreferences rather than upstream Room, and BackstageWebView page-completion cookie writeback is still not connected.
 
-## 1333 — Add the small Context/File/Flow/UI utility dependencies used by JsExtensions
+## 1334 — Add the small Context/File/Flow/UI utility dependencies used by JsExtensions
 
 - Added fixed-package FileExtensions (`createFileReplace`, canonical descendant check), ContextExtensions (`externalCache`, generic Activity launch), HandlerUtils (`isMainThread`/main-thread dispatch), ToastUtils, FlowExtensions.mapAsync, ThrowableExtensions.stackTraceStr, StringExtensions.toStringArray, and ActivityExtensions.showDialogFragment.
 - Kept these adapters narrow to the exact JsExtensions import/use surface; did not import unrelated upstream app UI/resources or file-browser behavior.
 - Added JVM regression source for Unicode code-point splitting, file replacement/containment and concurrent Flow mapping. Not compiled or executed.
 - No CI/workflow/APK/server/original APK-data access.
 
-## 1333 — Match BaseSource shared-global-state key identity
+## 1335 — Match BaseSource shared-global-state key identity
 
 - Pinned `BaseSourceExtensions.getSharedGlobalStateKey()` builds `md5(jsLib):javaClass.name:md5(getKey())`. The current source runtime's transport descriptor class name was `app.badcat.engine.BookSource`, not the pinned runtime class name.
 - Added a single pinned `io.legado.app.data.entities.BookSource` runtime-class identity constant and reused it for both shared-global handles and source cleanup namespace matching. The key still uses the pinned MD5 of the exact jsLib text and source key.
