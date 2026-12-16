@@ -10,8 +10,8 @@
 - 第三类 app 单元测试与对应 contract regressions。
 
 ## 当前状态（2026-12-16）
-- 最新登记：1290；完整逐项记录仅维护在 03-LEGADO-RUNTIME-INDEX.md，不在本文件复制历史日志。
-- 当前工作焦点：第三阶段上游差异补齐。1231–1290 有源码改动和回归测试源码；均未完成当前 HEAD 的 Gradle/App 验证。1276/1277 分别补齐 production refreshExplore 无缓存 no-op 与现有 light/dark 外观到 Legado getThemeMode 的宿主映射；1278 修正 11 个 fail-closed Unit host callback 的 Nothing 推断签名，仅通过本地最小 Kotlin 签名检查；1279 新增大于 2 MiB Rhino byte-helper 回归源码；1287 新增 RowUi/FlexChildStyle，1288 新增 LoginUiV2，1289 新增 BaseSource/BookChapter exception dependencies 与 JVM 回归源码；1290 重新审计剩余真实模型依赖闭包及 Room owner 阻塞。均未运行 Gradle/App tests。
+- 最新登记：1291；完整逐项记录仅维护在 03-LEGADO-RUNTIME-INDEX.md，不在本文件复制历史日志。
+- 当前工作焦点：第三阶段上游差异补齐。1231–1291 有源码改动和回归测试源码；均未完成当前 HEAD 的 Gradle/App 验证。1276/1277 分别补齐 production refreshExplore 无缓存 no-op 与现有 light/dark 外观到 Legado getThemeMode 的宿主映射；1278 修正 11 个 fail-closed Unit host callback 的 Nothing 推断签名，仅通过本地最小 Kotlin 签名检查；1279 新增大于 2 MiB Rhino byte-helper 回归源码；1287 新增 RowUi/FlexChildStyle，1288 新增 LoginUiV2，1289 新增 BaseSource/BookChapter exception dependencies 与 JVM 回归源码；1290 重新审计剩余真实模型依赖闭包；1291 确定 Room 单一 owner 与模型/runtime 模块边界。均未运行 Gradle/App tests。
 - main HEAD 每次任务开始实时读取 refs/heads/main；本摘要不固定 SHA。
 - 本轮连续 GitHub Contents 提交意外触发了 push Actions：Stage 1 runs #49777015517（HEAD `b7864912`）与 #49777020753（HEAD `a88f3363`）均在 `Run integration contract tests` 失败；Android debug run #49777055395（HEAD `fbe7f0ae`）在 `Run contract unit tests` 失败。它们均早于当前最终文档/宿主补丁，且未到第三阶段 App runtime 测试步骤；不作为第一层验证通过证据。未手动取消任何运行。当前没有运行中或排队中的 CI；旧 HEAD 的通过/失败均不能证明当前 HEAD。
 - 不得将 .github/workflows/legado-stage1-tests.yml 视为纯第一层入口：该 workflow 还包含 Room KSP/schema export 与 Android Room instrumentation。未经明确授权不得启动。
