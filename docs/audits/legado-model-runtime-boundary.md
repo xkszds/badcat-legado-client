@@ -90,3 +90,8 @@ Pinned upstream ordinary `BaseSource.evalJS` binds all three names to the actual
 ## Full upstream runtime dependency closure (record 1366)
 
 The implementation queue and exact dependency graph are recorded in `03-LEGADO-RUNTIME-INDEX.md` record 1366. In particular, do not migrate a nominal `BaseSource` before the complete `JsExtensions` app-service closure is available; do not migrate service-bearing Book/BookChapter as model-only types; do not register upstream annotated models as duplicate Room owners; and do not expose `BatchContentContext` as `Any?`. The actual batch context type is required for the Phase-3 typed ABI, while batch execution/persistence behavior remains Phase 5. The current helper bridge and DTO remain interim and are not upstream object identity.
+
+
+## Source-check metadata Room dependency (record 1374)
+
+The pinned BookSourcePart view joins the device-local book_source_check_states table. The app now stores this metadata in LegadoBookSourceCheckStateEntity, whose foreign key targets the existing LegadoBookSourceEntity projection row. This does not register upstream BookSource as a Room entity and does not create a second owner for book_sources. Database version is 2 with an explicit 1→2 table-creation migration. The pure BookSourceCheckState model remains separate from the persistence projection. BookSourcePart.getBookSource() still requires the real runtime BookSource plus a lossless projection/raw-JSON mapper and is not closed by this table migration.

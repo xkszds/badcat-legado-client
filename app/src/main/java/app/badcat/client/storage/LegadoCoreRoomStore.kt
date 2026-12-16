@@ -3,12 +3,15 @@ package app.badcat.client.storage
 import android.content.Context
 import android.util.AtomicFile
 import androidx.room.*
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.room.withTransaction
 import app.badcat.engine.*
 import com.google.gson.JsonParser
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.security.MessageDigest
+import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
@@ -253,8 +256,33 @@ data class LegadoBookChapterRawEntity(val url: String, val bookUrl: String, val 
 @Entity(tableName = "legado_search_book_raw", foreignKeys = [ForeignKey(entity = LegadoSearchBookEntity::class, parentColumns = ["bookUrl"], childColumns = ["bookUrl"], onDelete = ForeignKey.CASCADE)])
 data class LegadoSearchBookRawEntity(@PrimaryKey val bookUrl: String, val rawJson: String)
 
+@Entity(
+ tableName = "book_source_check_states",
+ foreignKeys = [ForeignKey(
+  entity = LegadoBookSourceEntity::class,
+  parentColumns = ["bookSourceUrl"],
+  childColumns = ["bookSourceUrl"],
+  onDelete = ForeignKey.CASCADE,
+ )],
+)
+data class LegadoBookSourceCheckStateEntity(
+ @PrimaryKey val bookSourceUrl: String,
+ val revision: String = UUID.randomUUID().toString(),
+ val sourceRevision: String = UUID.randomUUID().toString(),
+ val status: String = "NEEDS_CHECK",
+ val checkedAt: Long = 0L,
+ val detail: String = "",
+)
+
 @Entity(tableName = "legado_migration_markers")
 data class LegadoMigrationMarkerEntity(@PrimaryKey val id: String, val sha256: String, val importedCount: Int, val completedAt: Long)
+
+@Dao interface LegadoBookSourceCheckStateDao {
+ @Query("SELECT * FROM book_source_check_states WHERE bookSourceUrl = :sourceUrl LIMIT 1") suspend fun get(sourceUrl: String): LegadoBookSourceCheckStateEntity?
+ @Query("SELECT * FROM book_source_check_states ORDER BY bookSourceUrl ASC") suspend fun all(): List<LegadoBookSourceCheckStateEntity>
+ @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun save(state: LegadoBookSourceCheckStateEntity)
+ @Query("DELETE FROM book_source_check_states WHERE bookSourceUrl = :sourceUrl") suspend fun delete(sourceUrl: String): Int
+}
 
 @Dao interface LegadoBookSourceDao {
  @Query("SELECT * FROM book_sources ORDER BY customOrder ASC, bookSourceName COLLATE NOCASE ASC") suspend fun all(): List<LegadoBookSourceEntity>
@@ -323,9 +351,27 @@ data class LegadoMigrationMarkerEntity(@PrimaryKey val id: String, val sha256: S
  @Insert(onConflict = OnConflictStrategy.ABORT) suspend fun insert(marker: LegadoMigrationMarkerEntity)
 }
 
-@Database(entities = [LegadoBookSourceEntity::class, LegadoBookEntity::class, LegadoBookChapterEntity::class, LegadoSearchBookEntity::class, LegadoBookSourceRawEntity::class, LegadoBookRawEntity::class, LegadoBookChapterRawEntity::class, LegadoSearchBookRawEntity::class, LegadoMigrationMarkerEntity::class], version = 1, exportSchema = true)
+val LEGADO_MIGRATION_1_2 = object : Migration(1, 2) {
+ override fun migrate(db: SupportSQLiteDatabase) {
+  db.execSQL("""
+   CREATE TABLE IF NOT EXISTS `book_source_check_states` (
+    `bookSourceUrl` TEXT NOT NULL,
+    `revision` TEXT NOT NULL,
+    `sourceRevision` TEXT NOT NULL,
+    `status` TEXT NOT NULL,
+    `checkedAt` INTEGER NOT NULL,
+    `detail` TEXT NOT NULL,
+    PRIMARY KEY(`bookSourceUrl`),
+    FOREIGN KEY(`bookSourceUrl`) REFERENCES `book_sources`(`bookSourceUrl`) ON UPDATE NO ACTION ON DELETE CASCADE
+   )
+  """.trimIndent())
+ }
+}
+
+@Database(entities = [LegadoBookSourceCheckStateEntity::class, LegadoBookSourceEntity::class, LegadoBookEntity::class, LegadoBookChapterEntity::class, LegadoSearchBookEntity::class, LegadoBookSourceRawEntity::class, LegadoBookRawEntity::class, LegadoBookChapterRawEntity::class, LegadoSearchBookRawEntity::class, LegadoMigrationMarkerEntity::class], version = 2, exportSchema = true)
 @TypeConverters(LegadoRoomConverters::class)
 abstract class LegadoCoreDatabase : RoomDatabase() {
+ abstract fun bookSourceCheckStates(): LegadoBookSourceCheckStateDao
  abstract fun bookSources(): LegadoBookSourceDao
  abstract fun bookSourceRaw(): LegadoBookSourceRawDao
  abstract fun bookRaw(): LegadoBookRawDao
@@ -338,7 +384,7 @@ abstract class LegadoCoreDatabase : RoomDatabase() {
  companion object {
   @Volatile private var instance: LegadoCoreDatabase? = null
   fun get(context: Context): LegadoCoreDatabase = instance ?: synchronized(this) {
-   instance ?: Room.databaseBuilder(context.applicationContext, LegadoCoreDatabase::class.java, "legado-core-v1.db").allowMainThreadQueries().build().also { instance = it }
+   instance ?: Room.databaseBuilder(context.applicationContext, LegadoCoreDatabase::class.java, "legado-core-v1.db").addMigrations(LEGADO_MIGRATION_1_2).allowMainThreadQueries().build().also { instance = it }
   }
  }
 }

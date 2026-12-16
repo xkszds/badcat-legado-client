@@ -1,0 +1,40 @@
+package app.badcat.client.storage
+
+import android.content.Context
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class LegadoBookSourceCheckStateRoomTest {
+    @Test
+    fun sourceCheckStatePersistsAndCascadesWithProjectionOwner() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val db = Room.inMemoryDatabaseBuilder(context, LegadoCoreDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            val source = LegadoBookSourceEntity(bookSourceUrl = "https://source.example/")
+            db.bookSources().insertAll(listOf(source))
+            val state = LegadoBookSourceCheckStateEntity(
+                bookSourceUrl = source.bookSourceUrl,
+                revision = "revision-1",
+                sourceRevision = "source-revision-1",
+                status = "PASSED",
+                checkedAt = 123L,
+                detail = "ok",
+            )
+            db.bookSourceCheckStates().save(state)
+            assertEquals(state, db.bookSourceCheckStates().get(source.bookSourceUrl))
+            db.bookSources().delete(source.bookSourceUrl)
+            assertNull(db.bookSourceCheckStates().get(source.bookSourceUrl))
+        } finally {
+            db.close()
+        }
+    }
+}
