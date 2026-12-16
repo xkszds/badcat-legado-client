@@ -1,3 +1,13 @@
+## 1230 — Correct AnalyzeUrl stream consumers and source-aware image host boundary
+
+固定上游 `AnalyzeUrl.getInputStreamAwait()` 的消费者不止 `LocalBook.saveBookFile`：`JsExtensions.downloadFile(url)` 通过同步 `AnalyzeUrl.getInputStream()` 包装同一流式路径；两者都以 `use` 关闭输入流。此前 1001 “唯一调用点”结论不完整，已更正。当前本地 `RhinoSafeSourceJavaExtensions.downloadFile(url)` 通过 `httpConnectBytesRequest` 读取完整 `SourceHttpResponse.bodyBytes` 后再写文件，仍是全量物化而非上游流式复制，较大下载有额外峰值内存成本。
+
+图片路径另有独立上游宿主：`OkHttpStreamFetcher` 读取可选 `sourceOrigin`，经 `SourceHelp.getSource` 选中来源，再由 `AnalyzeUrl(..., source).getGlideUrl()` 应用 URL/来源请求头与 Cookie；响应以 InputStream 交给 Glide 或 source-aware `ImageUtils.decode`，cleanup 关闭 stream/ResponseBody，cancel 取消 OkHttp Call 与协程。当前 Badcat 的 `BookCoverLoader`、`SourceBookActivity.loadCover` 使用直接 `HttpURLConnection`，没有 sourceId/sourceOrigin、AnalyzeUrl、来源 headers/Cookie、URL-option 或 source-aware 图片解密；当前另设 8 秒超时、2 MiB 响应上限、8000 像素尺寸上限和手动重定向策略，且没有等价的单请求 Call.cancel 生命周期。搜索列表 `BookStatusBadge` 只传原始封面 URL。该实现有意采用更严格的图片安全边界，但不等价于固定上游来源感知图片管线。
+
+同时复核纯 JS 执行器合同：上游 `JsSourceEngine` 每次调用创建新 bindings scope，注入 `java/source/sourceApi/baseUrl/cookie/cache` 和命名参数，链入来源共享 JS scope，执行 `mainJs` 后调用顶层函数；必需/可选函数分派与 `normalizeJsResult` 的 Scriptable JSON.stringify 语义不能由普通 AnalyzeRule per-field Runtime 代替。上游编译缓存 64 项 LRU 与本地 `RhinoSourceScriptCompileCache` 一致，无新增差异。搜索/发现/详情/目录/正文仍由 1223 的 guard 对非空 mainJs fail-closed；review 函数入口缺失与 Review 执行链缺口沿用 1228，不重复登记。
+
+静态源码对照；未改生产代码、未运行 Gradle/测试/CI、未构建 APK、未修改 workflow。
+
 ## 2026-12-16 — 第三阶段 Rhino 登录、宿主能力与请求行为差异审查（1229）
 
 对照固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a` 和当前 main，确认多项仍未闭合的第三阶段差异：
@@ -339,8 +349,8 @@ Pinned `StrResponse` exposes `callTime()` and `isSuccessful()`. The local `Rhino
 ## 快速状态摘要（每次先读本节；历史记录按需打开）
 
 - 当前开发阶段：第三阶段 Rhino 扩展 API、BaseSource 与 JS 生命周期；固定上游为 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
-- 第三类最新登记：1229；登记范围 0601–1229。以 `03-LEGADO-RUNTIME-INDEX.md` 顶部记录为准。
-- 当前第三阶段差异：1229 确认纯 JS `BookSource.getLoginJs()` 的 `mainJs` 覆盖未接入三个本地登录入口；六处生产 Runtime 构造入口未注入真实 host capabilities；Cookie 删除缺少 WebView CookieManager 副作用；`java.get/head/post` 请求重定向/超时与上游 Jsoup 不同；source Runtime 有额外执行/尺寸限制；响应流/图片宿主生命周期仍需核对。
+- 第三类最新登记：1230；登记范围 0601–1230。以 `03-LEGADO-RUNTIME-INDEX.md` 顶部记录为准。
+- 当前第三阶段差异：1230 补正 1001 的流式消费者（LocalBook.saveBookFile 与 JsExtensions.downloadFile），并确认本地 downloadFile 全量物化；上游图片按 sourceOrigin/AnalyzeUrl 应用来源 headers/Cookie、图片解密和流式取消/关闭，本地两处封面加载器直接 HttpURLConnection，未接来源上下文。1229 确认纯 JS `BookSource.getLoginJs()` 的 `mainJs` 覆盖未接入三个本地登录入口；六处生产 Runtime 构造入口未注入真实 host capabilities；Cookie 删除缺少 WebView CookieManager 副作用；`java.get/head/post` 请求重定向/超时与上游 Jsoup 不同；source Runtime 有额外执行/尺寸限制；响应流/图片宿主生命周期仍需核对。
 - 模型与纯 JS 执行器：1228 已确认 Room 已存在，但当前 Room 投影实体与上游实体同表名，必须先确定唯一 Room owner；真实 BookSource/Book/BookChapter/BaseSource 依赖规则、数据库、Parcelable、阅读配置及 Android host services。1227 已确认纯 JS JsSourceEngine 与普通 BaseSource.evalJS 的对象身份契约不同；1220 的 BaseSource?/Book?/BookChapter?/BatchContentContext? 类型差异仍未闭合。保持非空 mainJs fail-closed，不造 DTO/Any/marker/空壳，不提前实现第五阶段 BatchContentContext 行为。
 - 上游语义纠正：1188 的 `getLoginJs()` 仅由 `loginUrl` 决定，只适用于 BaseSource 默认实现；BookSource 对纯 JS 来源覆盖为 `mainJs`，1229 已登记此遗漏。
 - 已有覆盖不得重复误报：1216 已修复 `java.get/head/post` 的 Jsoup Response 返回 ABI，但没有因此修复请求行为；1201 已接入 raw-byte 请求路径；1218 已完成 118 个 JsExtensions 声明的参数/overload 静态对比；1222 已统一次级脚本作用域的 bridge identity。
@@ -350,7 +360,7 @@ Pinned `StrResponse` exposes `callTime()` and `isSuccessful()`. The local `Rhino
 - 验证状态：第三阶段新增源码和回归仍未编译/执行；当前 HEAD 没有修复后 CI/APK 证据。第一层验证只在第三阶段全部补齐后启动；现有 workflow 额外包含 Room KSP/schema export 与 Android Room instrumentation，不得误称为严格仅第一层。第二层八大类验收仍需单独授权。
 - 授权边界：本次授权仅覆盖四份文档同步提交；使用 `[skip ci]`，未启动/取消 CI、未修改 workflow、未运行测试/Gradle、未构建 APK。原版 APK 和原版数据继续只读。
 - 阶段边界：批量正文/cache token 属于第五阶段；WebView/Browser/Video/Toast/Theme/ReadBookConfig 等 UI-only helpers 属于第六阶段；PoC-3 nested java.ajax 保持独立门槛。
-- 唯一下一步：继续第三阶段只读审查真实模型/纯 JS JsSourceEngine、六处宿主能力可用性及 InputStream/图片生命周期；同时核对 1188、1193、1201、1216、1222、1227、1228 的既有覆盖，避免重复登记。第三阶段全部补齐后才执行第一层验证。
+- 唯一下一步：继续第三阶段只读审查真实模型/纯 JS JsSourceEngine、六处宿主能力可用性、HTTP InputStream 与来源感知图片生命周期；同时核对 1188、1193、1201、1216、1222、1227、1228 的既有覆盖，避免重复登记。第三阶段全部补齐后才执行第一层验证。
 
 ## 1151 — Fail closed when direct BaseSource login extension lacks CookieStore removal (2026-12-14)
 
@@ -884,8 +894,8 @@ SourceRequestFactory 先用 OkHttp HttpUrl 作为 transport capability gate。�
 ## 2026-12-12 第二阶段 AnalyzeUrl response body lifecycle / streaming boundary（1001）
 
 - **固定上游合同：** `AnalyzeUrl.getInputStreamAwait()` 先执行 `getByteArrayIfDataUri()`；命中 data URI 时返回 `ByteArrayInputStream(bytes)`，否则返回 `getResponseAwait().body.byteStream()`。它返回的是调用方负责消费/关闭的流，不等同于 `getByteArrayAwait()` 的完整物化字节数组。
-- **上游调用点：** 固定 SHA 全仓搜索仅发现 `LocalBook.saveBookFile` 调用该输入流路径；`saveBookFile(inputStream)` 内部以 `inputStream.use` 包裹文件复制，因此成功和异常退出都会关闭流。没有发现第二个 image-specific 调用点。
-- **当前 main：** `SourceHttpGateway.execute()` 只返回完整物化的 `SourceHttpResponse`，不泄漏 OkHttp `Response` 或活动 InputStream。transport 的 `awaitResponseWithRetry` 在读取最终响应体期间仍处于 `suspendCancellableCoroutine`；取消回调执行 active `Call.cancel()`。最终 response 使用 `response.use`，读取流再使用 `byteStream().use`；透明解压失败会关闭原 response body。正常完成、读取失败和取消均有明确关闭路径。
+- **上游调用点（1230 更正）：** 固定 SHA 全仓搜索确认 `LocalBook.saveBookFile` 直接调用 await 路径；`JsExtensions.downloadFile(url)` 通过同步 `AnalyzeUrl.getInputStream()` 包装调用同一流路径；两个消费者都以 `use` 关闭。图片没有直接调用 getInputStreamAwait，而是独立走 `OkHttpStreamFetcher` → sourceOrigin → `AnalyzeUrl.getGlideUrl()` → Glide/ImageUtils 的来源感知流式管线。
+- **当前 main：** `SourceHttpGateway.execute()` 只返回完整物化的 `SourceHttpResponse`，不泄漏 OkHttp `Response` 或活动 InputStream。`RhinoSafeSourceJavaExtensions.downloadFile(url)` 通过 `httpConnectBytesRequest` 取完整 `bodyBytes` 后写文件，没有上游的流式复制。封面 `BookCoverLoader` / `SourceBookActivity.loadCover` 直接使用 `HttpURLConnection`，没有 sourceOrigin/AnalyzeUrl headers/Cookie/URL-option 或 ImageUtils 解密，也没有 per-request Call.cancel；当前 8 秒超时、2 MiB 上限和手动 redirect policy 是本地额外边界。transport 的 `awaitResponseWithRetry` 在读取最终响应体期间仍处于 `suspendCancellableCoroutine`；取消回调执行 active `Call.cancel()`。最终 response 使用 `response.use`，读取流再使用 `byteStream().use`；透明解压失败会关闭原 response body。
 - **已有回归源码：** `cancellationDuringResponseBodyReadCancelsUnderlyingCall` 覆盖普通 body 读取期间取消底层 Call；`cancellationDuringTransparentGzipReadClosesDecompressorAndResponseBody` 覆盖 gzip 解压读取期间取消及资源关闭。transport 测试源码61项，未执行；不将源码存在视为通过。
 - **阶段边界：** 第二阶段不新增原始 Response/InputStream API，也不把完整 `bodyBytes` 伪装成可取消流。第三阶段接入 BaseSource/image host 时，应保持上游 InputStream 消费语义，并确保调用方在成功、异常、取消路径都关闭流；HTTP 流关闭必须释放对应 ResponseBody/socket，data URI 流关闭其 ByteArrayInputStream。若宿主需要显式取消句柄，应由同一 owned-stream adapter 管理 Call 与 stream 生命周期。
 - **验证边界：** 固定上游源码/调用点与当前 main 源码、回归测试静态对照；未运行 Gradle/单测/CI/APK，未启动/取消 CI，未修改 workflow，未使用服务器；原版 APK/数据只读。

@@ -1,3 +1,13 @@
+## 1230 — Correct AnalyzeUrl stream consumers and source-aware image host boundary
+
+固定上游 `AnalyzeUrl.getInputStreamAwait()` 的消费者不止 `LocalBook.saveBookFile`：`JsExtensions.downloadFile(url)` 通过同步 `AnalyzeUrl.getInputStream()` 包装同一流式路径；两者都以 `use` 关闭输入流。此前 1001 “唯一调用点”结论不完整，已更正。当前本地 `RhinoSafeSourceJavaExtensions.downloadFile(url)` 通过 `httpConnectBytesRequest` 读取完整 `SourceHttpResponse.bodyBytes` 后再写文件，仍是全量物化而非上游流式复制，较大下载有额外峰值内存成本。
+
+图片路径另有独立上游宿主：`OkHttpStreamFetcher` 读取可选 `sourceOrigin`，经 `SourceHelp.getSource` 选中来源，再由 `AnalyzeUrl(..., source).getGlideUrl()` 应用 URL/来源请求头与 Cookie；响应以 InputStream 交给 Glide 或 source-aware `ImageUtils.decode`，cleanup 关闭 stream/ResponseBody，cancel 取消 OkHttp Call 与协程。当前 Badcat 的 `BookCoverLoader`、`SourceBookActivity.loadCover` 使用直接 `HttpURLConnection`，没有 sourceId/sourceOrigin、AnalyzeUrl、来源 headers/Cookie、URL-option 或 source-aware 图片解密；当前另设 8 秒超时、2 MiB 响应上限、8000 像素尺寸上限和手动重定向策略，且没有等价的单请求 Call.cancel 生命周期。搜索列表 `BookStatusBadge` 只传原始封面 URL。该实现有意采用更严格的图片安全边界，但不等价于固定上游来源感知图片管线。
+
+同时复核纯 JS 执行器合同：上游 `JsSourceEngine` 每次调用创建新 bindings scope，注入 `java/source/sourceApi/baseUrl/cookie/cache` 和命名参数，链入来源共享 JS scope，执行 `mainJs` 后调用顶层函数；必需/可选函数分派与 `normalizeJsResult` 的 Scriptable JSON.stringify 语义不能由普通 AnalyzeRule per-field Runtime 代替。上游编译缓存 64 项 LRU 与本地 `RhinoSourceScriptCompileCache` 一致，无新增差异。搜索/发现/详情/目录/正文仍由 1223 的 guard 对非空 mainJs fail-closed；review 函数入口缺失与 Review 执行链缺口沿用 1228，不重复登记。
+
+静态源码对照；未改生产代码、未运行 Gradle/测试/CI、未构建 APK、未修改 workflow。
+
 ## 最新登记（1229）
 
 第三阶段静态对照确认：纯 JS BookSource.getLoginJs() 应优先返回 mainJs，但本地三个登录入口只读 loginUrl；六处生产 Runtime 构造入口未注入真实 sourceHostCapabilitiesProvider；Cookie 删除未清理 WebView CookieManager；java.get/head/post 虽已在 1216 修正 Jsoup Response ABI，请求重定向/超时仍与上游 Jsoup 不同；source Runtime 另有上游没有的超时/尺寸限制。当前 HTTP Gateway 物化响应，bodyStream 是快照适配层，InputStream/图片宿主生命周期继续审查。同步纠正 1188：loginUrl 仅是 BaseSource 默认实现，BookSource 纯 JS 覆盖返回 mainJs。静态审查；未改生产代码、未运行 Gradle/测试/CI、未构建 APK、未改 workflow。
@@ -527,7 +537,7 @@ CSS 默认 SourceRule 根节点最终提取/空中间 selector 语义、BaseSour
 
 ## 下一步
 
-继续第三阶段只读审查：真实上游模型与纯 JS JsSourceEngine 分派/作用域/返回归一化；六处生产 Runtime 的宿主能力注入；HTTP InputStream、Jsoup Response bodyStream 与图片加载的消费/关闭生命周期。核对与 1188、1193、1201、1216、1222、1227、1228 的重叠，避免重复登记。第三阶段全部补齐后才执行第一层验证；当前不运行测试/CI/APK，不修改 workflow。
+继续第三阶段只读审查：真实上游模型与纯 JS JsSourceEngine 分派/作用域/返回归一化；六处生产 Runtime 宿主能力注入；HTTP InputStream 的 downloadFile 消费与响应关闭/取消；sourceOrigin/AnalyzeUrl 图片请求的来源 headers、Cookie、解密和 Glide 生命周期。核对与 1188、1193、1201、1216、1222、1227、1228、1229 的重叠，避免重复登记。第三阶段全部补齐后才执行第一层验证；当前不运行测试/Gradle/CI/APK，不修改 workflow。
 
 ## Latest registration — 1087 (source changes only)
 
