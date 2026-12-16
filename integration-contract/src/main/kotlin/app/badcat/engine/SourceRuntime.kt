@@ -111,6 +111,8 @@ data class SourceHttpResponse(
     val requestBody: String? = null,
     /** Cloned OkHttp response with a fresh, readable body and original response metadata. */
     val rawResponse: okhttp3.Response? = null,
+    /** AnalyzeUrl URL after URL-option scripts and before transport redirects; used by coverDecodeJs. */
+    val analyzeUrlUrl: String? = null,
 )
 
 /**

@@ -58,26 +58,42 @@ class SourceReadingEngineTest {
     }
 
     @Test
-    fun coverDecodeJsTransformsBytesBeforeTheImageConsumerReceivesThem() = runBlocking {
+    fun coverDecodeJsReceivesTheAnalyzeUrlOptionResultBeforeRedirects() = runBlocking {
         val payload = byteArrayOf(1, 2, 3)
+        var requestedUrl: String? = null
         val client = object : SourceRequestClient {
-            override suspend fun execute(request: SourceHttpRequest): EngineResult<SourceHttpResponse> =
-                EngineResult.Success(
+            override suspend fun execute(request: SourceHttpRequest): EngineResult<SourceHttpResponse> {
+                requestedUrl = request.url
+                return EngineResult.Success(
                     SourceHttpResponse(
                         statusCode = 200,
-                        finalUrl = request.url,
+                        finalUrl = "https://cdn.example/redirected-cover.png",
                         body = "",
                         bodyBytes = payload,
                     ),
                 )
+            }
         }
-        val gateway = SourceHttpGateway(client)
+        val evaluator = object : LegadoEmbeddedScriptEvaluator {
+            override suspend fun evaluate(script: String, key: String?, page: Int?): EngineResult<Any?> =
+                EngineResult.Success(null)
+
+            override suspend fun evaluateWithContext(
+                script: String,
+                key: String?,
+                page: Int?,
+                result: String,
+                baseUrl: String,
+            ): EngineResult<Any?> = EngineResult.Success("https://cdn.example/rewritten-cover.png")
+        }
+        val gateway = SourceHttpGateway(client, evaluator)
         val source = BookSource(
             id = "cover-decode-source",
             name = "Cover decode",
             baseUrl = "https://reader.example/",
             coverDecodeJs = "decodeCover()",
         )
+        var decodedSrc: String? = null
         val decoder = object : SourceScriptRuntime {
             override suspend fun evaluate(
                 source: BookSource,
@@ -90,7 +106,10 @@ class SourceReadingEngineTest {
                 script: String,
                 src: String,
                 bytes: ByteArray,
-            ): EngineResult<ByteArray> = EngineResult.Success(bytes.reversedArray())
+            ): EngineResult<ByteArray> {
+                decodedSrc = src
+                return EngineResult.Success(bytes.reversedArray())
+            }
         }
         val engine = SourceReadingEngine(
             catalog = BookSourceCatalog { EngineResult.Success(listOf(source)) },
@@ -104,11 +123,14 @@ class SourceReadingEngineTest {
         )
         val received = java.io.ByteArrayOutputStream()
 
-        val result = engine.fetchCoverImage("cover-decode-source", "/cover.png") { input ->
-            input.copyTo(received)
-        }
+        val result = engine.fetchCoverImage(
+            "cover-decode-source",
+            """/cover.png, {"js":"rewrite"}""",
+        ) { input -> input.copyTo(received) }
 
         assertIs<EngineResult.Success<Unit>>(result)
+        assertEquals("https://cdn.example/rewritten-cover.png", requestedUrl)
+        assertEquals("https://cdn.example/rewritten-cover.png", decodedSrc)
         assertEquals(payload.reversedArray().toList(), received.toByteArray().toList())
     }
 

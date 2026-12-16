@@ -241,7 +241,7 @@ class SourceReadingEngine(
                 val result = runtime.decodeCoverImage(
                     source,
                     decodeScript,
-                    imageUrl,
+                    successfulResponse.analyzeUrlUrl ?: imageUrl,
                     requireNotNull(undecodedBytes).toByteArray(),
                 )
             ) {

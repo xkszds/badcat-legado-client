@@ -206,7 +206,7 @@ class SourceHttpGateway(
             // AnalyzeUrl.getByteArrayAwait/getInputStreamAwait return the raw HTTP body:
             // they still run URL/header/request setup and rate limiting, but never bodyJs,
             // XML prolog insertion or WebView transformation.
-            return EngineResult.Success(response.copy(callTime = 0))
+            return EngineResult.Success(response.copy(callTime = 0, analyzeUrlUrl = requestUrl))
         }
         if (resolved.type != null) {
             return EngineResult.Success(response.copy(callTime = 0))
