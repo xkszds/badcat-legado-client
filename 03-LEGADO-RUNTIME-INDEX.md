@@ -1,3 +1,7 @@
+## 1233 — Match Jsoup java.get/head/post request options
+
+固定上游 JsExtensions.get/head/post 使用 Jsoup Connection：默认 timeout 30,000 ms，可由显式 timeout 覆盖；followRedirects(false)；ignoreContentType(true)。本地 1216 已恢复 Connection.Response ABI，但之前仍走通用 AnalyzeUrl/OkHttp 请求路径，默认 60 秒且自动跟随重定向。现为 Jsoup helper 建立独立 transport callback：不复用 AnalyzeUrl URL-option，明确使用调用方传入 headers，固定/显式 timeout，并设置 followRedirects=false；OkHttp response adapter 本身不按 Content-Type 拒绝响应，满足 ignoreContentType。新增 Java bridge timeout 默认值/覆盖回归及 SourceHttpRequest 请求选项回归。提交 7c763bf6、2495c929；源码静态复核，未运行 Gradle/测试/CI/APK。
+
 ## 1232 — Restore WebView CookieManager removal side effect
 
 固定上游 CookieStore.removeCookie(url) 除清理持久 Cookie、会话 Cookie 和缓存外，还调用 android.webkit.CookieManager.getInstance().removeCookie(url)。本地 SharedPreferencesSourceCookieJar.removeForUrl() 此前只清理自身持久/会话存储。现新增可注入的 WebView cookie-removal callback，默认调用 Android CookieManager，并在本地清理后对同一 URL 执行；空 URL 仍 no-op。新增 Android instrumentation 回归源码覆盖正常 URL 回调和空 URL 不回调。提交 0ee83c3b；未编译/运行 instrumentation，未启动 CI/APK。

@@ -22,13 +22,13 @@
 - 唯一开发分支：`main`。
 - main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取；不在长期清单里硬编码 SHA，避免清单提交后立刻过期。
 - 固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。不得静默升级。
-- 第三类最新登记：1232；登记范围 0601–1232。以 `03-LEGADO-RUNTIME-INDEX.md` 顶部记录为准。
+- 第三类最新登记：1233；登记范围 0601–1233。以 `03-LEGADO-RUNTIME-INDEX.md` 顶部记录为准。
 - **当前执行阶段：第三阶段（用户于 2026-12-16 明确指定）。** 本快速入口的当前工作焦点和唯一下一步以第三阶段为准；这项任务定位不伪称第一、第二阶段验收已通过，也不改写六阶段定义。
 - 第三阶段当前阻塞：补齐固定上游真实 `BaseSource` / `BookSource` / `Book` / `BookChapter` 类型及其最小依赖闭包，随后完成纯 JS `JsSourceEngine` 等价执行器；`mainJs` fail-closed 保持不变。第五阶段 `BatchContentContext` 行为不提前实现。
 - Stage 1 Run #475（Actions ID `49231317445`，HEAD `6e76a035`）已完成，14 个步骤全部成功。此结果只证明 `6e76a035`，不覆盖 1144–1232 的后续新增代码。现有 workflow 还执行 Room KSP/schema export 与 Android Room instrumentation，超出用户定义的第一层范围；不得把它误当作“仅第一层”入口启动。
 - 1105–1113 的历史修复与审计仍以总清单及第三类索引为准；Run #456 是旧 HEAD 的历史失败报告，不代表当前 HEAD 测试结论。
 - 早期 Run #345 暴露的 `LegadoRuleExpressionDispatcher.kt` 重复 helper/分支边界编译问题已由 7aa3201、3fd67f2 修正；Stage 1 #475 在 `6e76a035` 基线完成全部步骤，包含当前 App 单测编译与执行。
-- 第一阶段正式验收已通过；旧基线 `6e76a035` 的结果不覆盖后续新增代码。第三阶段当前登记至 1232（1227–1228 最新边界审计见下方）：1223 修正 `mainJs` 书源误放行，通用 per-field Rhino runtime 不再被当成完整 JsSourceEngine；五个服务对非空 `mainJs` 统一 fail-closed，避免误走声明式 URL/CSS 流程。1223 guard 回归、1222 scope identity 回归、1221 ZIP CRC instrumentation 均未编译/运行。纯 JS 执行器、真实上游模型类型和 search/explore/detail/TOC/content 分派仍未实现；1220 的 `getSource()`、Login UI v2 `Book/BookChapter` 与 `BatchContentContext` JVM 类型差异仍待真实模型闭包解决。第三阶段新增源码无修复后 CI 证据。
+- 第一阶段正式验收已通过；旧基线 `6e76a035` 的结果不覆盖后续新增代码。第三阶段当前登记至 1233（1227–1228 最新边界审计见下方）：1223 修正 `mainJs` 书源误放行，通用 per-field Rhino runtime 不再被当成完整 JsSourceEngine；五个服务对非空 `mainJs` 统一 fail-closed，避免误走声明式 URL/CSS 流程。1223 guard 回归、1222 scope identity 回归、1221 ZIP CRC instrumentation 均未编译/运行。纯 JS 执行器、真实上游模型类型和 search/explore/detail/TOC/content 分派仍未实现；1220 的 `getSource()`、Login UI v2 `Book/BookChapter` 与 `BatchContentContext` JVM 类型差异仍待真实模型闭包解决。第三阶段新增源码无修复后 CI 证据。
 - 迁移边界：当前实际执行的旧数据迁移仅覆盖 `legado-book-sources.json`（AtomicFile）；Badcat 收藏/文件夹/阅读进度/书签/阅读历史仍未迁移。原版应用的 `/data/data/com.hhm.verticalsearch/` 与 `hhmss.db` 不属于本项目迁移输入，继续只读保护，不直接访问或改写。
 
 ## 六阶段开发顺序（不可跳序）
@@ -43,6 +43,7 @@
 这六个是**开发阶段**，不是测试的“两层”。测试第一层包含自写功能/契约测试、固定版本 Rhino 依赖校验、受限 Rhino 宿主测试和第三类单元测试；第一层整体完成后，才进入第二层八大类完整验收。第二层仍受单独授权约束。
 
 ## 当前实施状态
+- **第三阶段 1233（Jsoup java.get/head/post 请求选项）：** 独立请求路径默认 30 秒、支持显式 timeout、禁止自动重定向，并忽略 Content-Type 限制；增加桥接与请求选项回归源码，未编译/运行。
 - **第三阶段 1232（WebView Cookie 删除副作用）：** SharedPreferencesSourceCookieJar.removeForUrl() 现同步调用 Android CookieManager 的 URL 删除接口，默认接线并提供可注入回调；新增 Android instrumentation 回归源码，未编译/运行。
 - **第三阶段 1231（纯 JS 登录脚本选择）：** 三个登录入口按上游 BookSource 规则优先使用非空 mainJs，普通来源回退 loginUrl；新增 BaseSource fallback、纯 JS 及 Login UI v2 render/action 回归源码，未编译/运行。
 - **第三阶段 1230（AnalyzeUrl 流式消费者与来源感知图片宿主）：** `JsExtensions.downloadFile(url)` 也是 `AnalyzeUrl.getInputStream()` 的流式消费者；本地 downloadFile 仍全量物化 bytes。上游图片通过 `sourceOrigin` + `AnalyzeUrl.getGlideUrl()` 应用来源 headers/Cookie 并交给 Glide/ImageUtils，当前两处 Badcat 封面加载器直接用 HttpURLConnection，缺少来源上下文和相同流/取消/解密生命周期。纯 JS `JsSourceEngine` 函数/Scope/返回归一化合同进一步核实，已有 1223/1227/1228 差异不重复登记。
@@ -304,6 +305,8 @@
 
 ## 唯一下一步（当前执行阶段：第三阶段）
 
-1232 已修复 WebView Cookie 删除副作用，1231 已修复纯 JS 登录脚本选择。仍需补齐：1230 的上游 InputStream 路径还被 `JsExtensions.downloadFile(url)` 使用；本地 downloadFile 仍全量物化响应。图片管线也已确认存在独立来源感知缺口：上游按 sourceOrigin 通过 AnalyzeUrl 处理 headers/Cookie/URL-option 并支持 ImageUtils 解密及 stream cleanup/cancel；本地封面加载器直接 HttpURLConnection。1229 的六处生产宿主能力注入、`java.get/head/post` 请求行为和额外 Runtime 限制仍未修复。
+1233 已建立独立 Jsoup helper 请求路径并对齐 30 秒默认 timeout、显式 timeout 覆盖和禁止自动重定向；ignoreContentType 由响应适配器天然支持。1232 已恢复 WebView CookieManager 删除副作用，1231 已修复纯 JS 登录脚本选择。
 
-下一批继续审查真实 `BookSource` / `BaseSource` / `Book` / `BookChapter` 最小依赖闭包、纯 JS `JsSourceEngine` 的完整函数分派/共享 scope/返回值、来源宿主能力逐项可用性及 HTTP Response/InputStream 关闭和取消路径；核对与 1188、1193、1201、1216、1222、1227、1228、1229 的重叠，避免重复登记。第三阶段全部补齐后，才按必读清单统一执行第一层验证。当前不运行 Gradle、测试、CI 或 APK，不修改 workflow。
+剩余重点仍是：固定上游真实 BaseSource / BookSource / Book / BookChapter 的依赖闭包与唯一 Room entity owner；纯 JS JsSourceEngine 的 mainJs 执行、必需/可选函数分派、每次调用独立 bindings 与共享 jsLib scope、source/sourceApi 对象身份和返回值归一化；六处生产宿主能力接线；downloadFile 流式 InputStream 消费及响应关闭/取消；sourceOrigin 图片请求、来源 headers/Cookie/URL-option/解密与 Glide cleanup/cancel；逐项评估并对齐 Rhino 额外限制。第五阶段 BatchContentContext 行为不提前实现，真实类型依赖可按最小闭包处理。保持 mainJs 在纯 JS 执行器接通前 fail-closed。
+
+第三阶段全部补齐并审查后，才按必读清单统一执行第一层验证。当前不启动 CI、不修改 workflow、不构建 APK；不把源码提交等同于测试通过。
