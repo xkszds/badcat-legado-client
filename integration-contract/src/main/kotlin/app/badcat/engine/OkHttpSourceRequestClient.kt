@@ -85,7 +85,7 @@ class OkHttpSourceRequestClient(
                         body = bytes.toLowerHex(),
                         bodyBytes = bytes,
                         statusMessage = "OK",
-                        analyzeUrlType = request.type,
+                        analyzeUrlType = analyzeUrlType,
                     ),
                 )
             }
@@ -145,6 +145,7 @@ class OkHttpSourceRequestClient(
                 request = builder.build(),
                 retryCount = request.retryCount,
                 encodeBodyAsHex = request.type != null,
+                analyzeUrlType = request.type,
             )
             EngineResult.Success(parsed)
         } catch (cancelled: CancellationException) {
@@ -328,6 +329,7 @@ class OkHttpSourceRequestClient(
         request: Request,
         retryCount: Int,
         encodeBodyAsHex: Boolean,
+        analyzeUrlType: String?,
     ): SourceHttpResponse = suspendCancellableCoroutine { continuation ->
         val activeCall = java.util.concurrent.atomic.AtomicReference<okhttp3.Call?>()
         // Keep the response reachable while its (possibly transparently decompressed)
@@ -373,7 +375,7 @@ class OkHttpSourceRequestClient(
                     }
                     try {
                         val parsed = response.use {
-                            readResponse(it, encodeBodyAsHex, request.url.toString())
+                            readResponse(it, encodeBodyAsHex, request.url.toString(), analyzeUrlType)
                         }
                         activeResponse.compareAndSet(response, null)
                         if (continuation.isActive) continuation.resume(parsed)
@@ -392,6 +394,7 @@ class OkHttpSourceRequestClient(
         response: Response,
         encodeBodyAsHex: Boolean,
         originalRequestUrl: String,
+        analyzeUrlType: String?,
     ): SourceHttpResponse {
         val responseBody = response.body
         // Match upstream ResponseBody.bytes(): consume the complete response entity.
