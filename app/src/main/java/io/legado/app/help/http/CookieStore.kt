@@ -76,15 +76,19 @@ object CookieStore {
     }
 
     fun setWebCookie(url: String, cookie: String) {
-        val parsed = Uri.parse(url)
-        val scheme = parsed.scheme ?: return
-        val host = parsed.host ?: return
-        val port = if (parsed.port >= 0) ":${parsed.port}" else ""
-        val baseUrl = "$scheme://$host$port"
-        val manager = android.webkit.CookieManager.getInstance()
-        manager.removeSessionCookies(null)
-        cookie.split(';').map(String::trim).filter(String::isNotEmpty).forEach {
-            manager.setCookie(baseUrl, it)
+        try {
+            val parsed = Uri.parse(url)
+            val scheme = parsed.scheme ?: return
+            val host = parsed.host ?: return
+            val port = if (parsed.port >= 0) ":${parsed.port}" else ""
+            val baseUrl = "$scheme://$host$port"
+            val manager = android.webkit.CookieManager.getInstance()
+            manager.removeSessionCookies(null)
+            cookie.split(';').map(String::trim).filter(String::isNotEmpty).forEach {
+                manager.setCookie(baseUrl, it)
+            }
+        } catch (error: Exception) {
+            Log.w("LegadoCookieStore", "设置 Web Cookie 失败", error)
         }
     }
 
