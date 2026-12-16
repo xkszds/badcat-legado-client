@@ -986,7 +986,12 @@ class RhinoSourceScriptRuntime(
                         // jsLib is installed in the separate shared scope used by
                         // JsSourceEngine creates a fresh scope and evaluates mainJs before each
                         // function script; AnalyzeUrl/BaseSource helper scopes skip mainJs.
-                        if (!freshScriptBindings && mainJs.isNotBlank()) {
+                        // BaseSource.evalLoginUiV2 builds one script containing getLoginJs()
+                        // (mainJs for pure-JS BookSource) followed by the loginUi call. In that
+                        // case mainJs must run exactly once in the same fresh scope; evaluating it
+                        // separately first would redeclare top-level const/let bindings.
+                        val mainJsIsAlreadyInScript = mainJs.isNotBlank() && script.startsWith(mainJs)
+                        if (!freshScriptBindings && mainJs.isNotBlank() && !mainJsIsAlreadyInScript) {
                             RhinoSourceScriptCompileCache.evalSuspend(RhinoRegexCompatibility.normalize(mainJs), scope)
                         }
                         CompletedRhinoEvaluation(

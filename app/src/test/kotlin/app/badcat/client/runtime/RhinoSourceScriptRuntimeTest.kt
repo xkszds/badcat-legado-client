@@ -627,6 +627,30 @@ text + re.test('aa}}')"""
     }
 
     @Test
+    fun loginUiV2ExecutesEmbeddedMainJsOnlyOnceInTheFreshScope() = runBlocking {
+        val source = BookSource(
+            id = "main-js-login-ui-v2",
+            name = "Main JS Login UI v2",
+            baseUrl = "https://main-js-login-ui.example/",
+            loginUi = """{"version":2,"rows":[]}""",
+            mainJs = """
+                const loginUiLabel = 'main-js-once';
+                function loginUi(state) {
+                    return JSON.stringify({
+                        rows: [{ name: loginUiLabel, type: 'text', key: 'username' }]
+                    });
+                }
+            """.trimIndent(),
+        )
+        val runtime = RhinoSourceScriptRuntime()
+        val result = LegadoSourceLoginUiV2Service(runtime).render(source)
+
+        assertTrue("Login UI v2 mainJs should execute once in the same scope: $result", result is EngineResult.Success)
+        assertEquals("main-js-once", (result as EngineResult.Success).value.single().name)
+        runtime.clearSourceState(source.id)
+    }
+
+    @Test
     fun sharedJsLibGlobalStateIsNamespacedBySourceClassAndBaseUrl() = runBlocking {
         val jsLib = "var sharedLibraryReady = true;"
         val source = BookSource(

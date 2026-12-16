@@ -1,3 +1,7 @@
+## 1273 — Avoid evaluating Login UI v2 mainJs twice
+
+固定上游 BaseSource.evalLoginUiV2() 将 getLoginJs()（纯 JS BookSource 时为 mainJs）与 loginUi(...) 拼成一个脚本，在同一新 scope 内只执行一次。Badcat Login UI v2 service 同样传入了 mainJs + loginUi 调用，但 RhinoSourceScriptRuntime.evaluate() 又先独立执行 mainJs，导致顶层 const/let 重复声明，纯 JS 来源登录表单渲染失败。现识别调用脚本已以内嵌 mainJs 开头的情况，跳过额外预执行，仍在同一新 scope 中执行完整组合脚本；其他 source-rule Runtime 调用仍按既有 mainJs 初始化路径处理。新增真实 Rhino + Login UI v2 回归，使用顶层 const 捕获重复执行。未编译/运行；不启动 CI/APK。
+
 ## 1272 — Preserve AnalyzeUrl initialization errors in connect status mapping
 
 固定上游 connect() 在 AnalyzeUrl 构造完成后才捕获请求执行异常；URL 脚本/模板/解析/参数初始化失败应传播，不得转换成 200/OK StrResponse。现增加初始化异常标记和类型判定，保留参数编码异常原类型；Rhino connect 仅对请求/响应阶段失败合成 StrResponse。新增 Gateway 与 Rhino runtime 回归源码，未编译/运行。
