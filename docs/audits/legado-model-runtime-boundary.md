@@ -36,3 +36,13 @@ The host contract must preserve the actual pinned types and behavior. In particu
 ## Current extraction progress
 
 A dedicated Android library module, :legado-model-runtime, is now the owner of the pinned model-only foundation: AppPattern, BookSourceType, BookType, PageAnim, the six BookSource rule models, RowUi/FlexChildStyle, LoginUiV2, NoStackTraceException/RegexTimeoutException, and GsonExtensions. The module has no dependency on :app; :app consumes it as a library. Existing Room projection entities and raw-extension rows remain the only registered table owners. BaseBook/RuleDataInterface, splitNotBlank, and the pinned OkHttp-backed StrResponse, Java QueryTTF font-parser model, JsEncodeUtils interface, MD5Utils, JsURL, and Hutool crypto helper models are now in the module; the app-side RhinoSafeSourceJavaExtensions implements JsEncodeUtils. BaseBook reaches the Android file store only through the RuleBigDataStore host contract. BaseSource, BookSource, Book, BookChapter, BatchContentContext, and JsSourceEngine are intentionally not claimed as migrated by this extraction; their host-service and lifecycle dependencies remain the next model/runtime closure work.
+
+## Service-bearing upstream runtime placement (record 1313)
+
+Keep the no-:app dependency rule for :legado-model-runtime. The complete pinned JsExtensions interface and BaseSource behavior are app-service-bearing: they directly depend on HTTP, CookieStore, CacheManager, SharedJsScope, AppConfig, verification/browser/WebView, reader/theme, media and Android UI. Therefore the first faithful migration target is the app runtime layer under the pinned upstream package names, not a reduced interface copied into the model-only module.
+
+The real BookSource : BaseSource and service-bearing Book / BookChapter types initially belong in the same app runtime layer. Their upstream @Entity annotations do not authorize Room registration: the existing projection entities and raw JSON extension rows remain the sole table owners. Use explicit lossless projection↔domain mappers. Move any of these runtime models into :legado-model-runtime only after their complete service dependency closure has been extracted behind real host contracts.
+
+BatchContentContext remains a real typed dependency, never Any? or a marker stub; do not implement Phase-5 batch save/cache behavior during this migration. Pure-JS JsSourceEngine follows only after the real source model, source identity and host lifecycle are available.
+
+This is a module-placement and sequencing decision only; it does not claim that the types or ABI have been migrated or verified.

@@ -1,3 +1,16 @@
+## 1313 — Resolve the placement of service-bearing upstream runtime types
+
+对照固定上游 JsExtensions.kt、BaseSource.kt、BookSource.kt 及当前 :legado-model-runtime 的依赖边界，确认上一条 1312 已识别真实类型缺失，但尚未明确这些类型应落在哪个模块。当前 :legado-model-runtime 的职责是无 :app 依赖的 model-only foundation；而真实 JsExtensions 不只是方法签名，默认实现直接依赖 AnalyzeUrl、CookieStore、CacheManager、SharedJsScope、AppConfig、来源验证、WebView、reader/theme、媒体和 Android UI。真实 BaseSource 又实现该接口并持有登录、header、变量、并发、缓存失效和 JS scope 行为。因此不能把它们直接塞进 model-only 模块，也不能以签名接口/marker/Any 代替。
+
+**模块放置决策：**
+- :legado-model-runtime 继续只承载可独立复用的模型/工具和窄 host contract，不反向依赖 :app。
+- 服务型真实运行时类型先放在 :app，保持固定上游包名：完整 io.legado.app.help.JsExtensions、io.legado.app.data.entities.BaseSource，以及继承 BaseSource 的真实 BookSource；完整保留上游默认行为，再通过显式 host adapters 接入当前 Badcat 服务。
+- 真实 Book / BookChapter 同样先在 app runtime 层按真实依赖闭包迁移；只有在其服务依赖被完整抽成 host contracts 后，才考虑移动到 model/runtime 模块。
+- 上游 BookSource / Book / BookChapter 即使保留原 @Entity 注解，也不得注册为第二个 Room owner。现有 projection entities 与 raw JSON extension rows 继续唯一持有 Room 表；新增显式 projection↔domain mapper，保证未知字段无损。
+- BatchContentContext 不能用 Any? 或空壳类型代替；第五阶段批量保存/缓存行为不提前实现。真实类型与其依赖应在具备 Book/Chapter/Source 真实类型后整体接入。
+- 真实纯 JS JsSourceEngine 依赖上述 app runtime 类型与 host services，待 source identity 和 scope binding 正确后再接通。
+
+本记录只解决模块放置与迁移顺序，不表示任何真实上游类型已迁入，也不表示 ABI 已闭合。当前仍缺少 Gradle 项目 checkout/执行环境；未运行 Gradle、测试、CI、APK 或服务器。下一段最小生产改动应是把固定上游完整 JsExtensions 行为接口及其直接依赖按 app-layer 归属迁入，并以真实类型可赋值测试守住 bridge 契约；不得先创建缩减接口。
 ## 1312 — Audit the real BaseSource/JsExtensions behavior and type boundary
 
 固定上游 BaseSource.kt 定义的是 interface BaseSource : JsExtensions，不是可单独搬入 model-only 模块的简单数据类；其默认行为覆盖 source key、登录脚本选择、Login UI v2/action、登录/请求头、登录信息加密存储、来源变量、并发率、Explore/jsLib 失效及 evalJS 作用域。固定上游 JsExtensions.kt 是 118 个方法的行为型接口，不只是方法名清单；其依赖包含真实 BaseSource/BatchContentContext、StrResponse/QueryTTF/JsURL、CookieStore/CacheManager/SharedJsScope、AppConfig、BookHelp、来源验证、浏览器/WebView、reader/theme 配置、媒体与 Android UI 等服务。
