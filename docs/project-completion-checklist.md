@@ -1,3 +1,8 @@
+## 1247 — Match pinned replacement JS timeout and cancellation behavior
+
+固定上游 `ReplacePreview.applyRegex` 用 `DeadlineCharSequence` 限制正则扫描，并在每次匹配前检查 caller `coroutineContext.ensureActive()`；JS 分支直接调用 `RhinoScriptEngine.eval(script, bindings, coroutineContext)`，不在 JS eval 外另包 `withTimeout`，也不把 JS 超时映射成正则规则超时。本地此前将 `context.timeoutMillisecond` 再套一层 `withTimeout`，会在 JS 正常执行过程中提前中断，且把任务取消/JS 中断混同为可禁用规则的 timeout。现移除 JS eval 的墙钟 timeout 和空脚本拒绝，直接沿用调用方 coroutineContext 与 Rhino instruction observer；父 Job 取消原样传播，正则 deadline 仍由 `LegadoLiteralReplacement.DeadlineCharSequence` 在匹配阶段处理。回归改为验证 caller timeout 取消能中断 Rhino 且同一 session 可继续执行；删除错误的“JS 自身按 regex deadline 超时”测试。提交 `f8876df0`；未运行 Gradle/测试/CI/APK。
+
+
 ## 1246 — Preserve pinned Hutool digest and HMAC dispatch in replacement scripts
 
 将净化替换 helper 的 digest/HMAC/md5 方法改为委托已对齐 pinned `JsEncodeUtils` 的 Hutool 实现，避免本地 JCA `MessageDigest/Mac` 算法名分派与上游 `DigestUtil/HMac` 不一致。新增 SHA-224/HmacSHA224 回归源码；未编译/运行。

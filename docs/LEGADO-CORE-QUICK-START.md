@@ -22,10 +22,10 @@
 - 唯一开发分支：`main`。
 - main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取；不在长期清单里硬编码 SHA，避免清单提交后立刻过期。
 - 固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。不得静默升级。
-- 第三类最新登记：1246；登记范围 0601–1246。以 `03-LEGADO-RUNTIME-INDEX.md` 顶部记录为准。
+- 第三类最新登记：1247；登记范围 0601–1247。以 `03-LEGADO-RUNTIME-INDEX.md` 顶部记录为准。
 - **当前执行阶段：第三阶段（用户于 2026-12-16 明确指定）。** 本快速入口的当前工作焦点和唯一下一步以第三阶段为准；这项任务定位不伪称第一、第二阶段验收已通过，也不改写六阶段定义。
 - 第三阶段当前阻塞：补齐固定上游真实 `BaseSource` / `BookSource` / `Book` / `BookChapter` 类型及其最小依赖闭包，随后完成纯 JS `JsSourceEngine` 等价执行器；`mainJs` fail-closed 保持不变。第五阶段 `BatchContentContext` 行为不提前实现。
-- Stage 1 Run #475（Actions ID `49231317445`，HEAD `6e76a035`）已完成，14 个步骤全部成功。此结果只证明 `6e76a035`，不覆盖 1144–1246 的后续新增代码。现有 workflow 还执行 Room KSP/schema export 与 Android Room instrumentation，超出用户定义的第一层范围；不得把它误当作“仅第一层”入口启动。
+- Stage 1 Run #475（Actions ID `49231317445`，HEAD `6e76a035`）已完成，14 个步骤全部成功。此结果只证明 `6e76a035`，不覆盖 1144–1247 的后续新增代码。现有 workflow 还执行 Room KSP/schema export 与 Android Room instrumentation，超出用户定义的第一层范围；不得把它误当作“仅第一层”入口启动。
 - 1105–1113 的历史修复与审计仍以总清单及第三类索引为准；Run #456 是旧 HEAD 的历史失败报告，不代表当前 HEAD 测试结论。
 - 早期 Run #345 暴露的 `LegadoRuleExpressionDispatcher.kt` 重复 helper/分支边界编译问题已由 7aa3201、3fd67f2 修正；Stage 1 #475 在 `6e76a035` 基线完成全部步骤，包含当前 App 单测编译与执行。
 - 第一阶段正式验收已通过；旧基线 `6e76a035` 的结果不覆盖后续新增代码。第三阶段当前登记至 1246：1237–1238 已接入来源感知封面与 coverDecodeJs；1240 修正解密脚本 src 必须使用 AnalyzeUrl URL-option 改写后的请求 URL（不是 redirect URL）；1241 将解密执行移入活动响应流生命周期，避免先缓冲整张原图。1231–1246 的新增代码/回归源码均未编译或运行。纯 JS JsSourceEngine、真实上游模型/Room 唯一实体归属、生产宿主能力和 Glide 图片 loader/cache/动画/lifecycle 仍未闭合；`mainJs` 保持 fail-closed。
@@ -43,6 +43,7 @@
 这六个是**开发阶段**，不是测试的“两层”。测试第一层包含自写功能/契约测试、固定版本 Rhino 依赖校验、受限 Rhino 宿主测试和第三类单元测试；第一层整体完成后，才进入第二层八大类完整验收。第二层仍受单独授权约束。
 
 ## 当前实施状态
+- **第三阶段 1247（净化替换 JS timeout）：** 移除 JS eval 外层 withTimeout，直接使用调用方 coroutineContext/Rhino instruction observer；regex deadline 仍只由 matcher 阶段执行，任务取消不再伪装成规则超时。新增取消后 session 恢复回归源码，未运行。
 - **第三阶段 1246（替换脚本摘要/HMAC）：** 净化替换脚本的 md5/digest/HMAC helper 改为委托 pinned Hutool DigestUtil/HMac，保持算法别名与 Provider 分派；新增 SHA-224/HmacSHA224 回归源码，未编译/运行。
 - **第三阶段 1245（替换 Rhino 取消传播）：** 将净化替换 JS session 改为 suspend，并由正文阅读链传递真实 parent coroutine Job；Rhino 中断响应取消，区分任务取消与规则超时，保留同步兼容入口。新增两处取消回归源码，未编译/运行。
 - **第三阶段 1244（净化替换 JS 限制）：** 移除上游没有的 JS 脚本、result/book/chapter binding、绑定总量、规则名长度上限及 10 秒执行预算截断；保留配置规则的剩余 deadline。新增大脚本/大 result/长规则名回归源码，未编译/运行。
@@ -318,8 +319,8 @@
 
 ## 唯一下一步（当前执行阶段：第三阶段）
 
-1233–1234 已对齐 Jsoup helper 请求语义；1235 修复 AnalyzeUrl type 元数据传递；1236 已将 downloadFile 接入 OkHttp/InputStream 流式消费；1237–1238 已接入来源感知封面请求及 coverDecodeJs；1239 删除 RhinoSourceScriptRuntime 额外墙钟超时和多项脚本/绑定/结果/变量长度限制；1240 修正 coverDecodeJs 的 src 为 URL-option rewrite 后、redirect 前的 AnalyzeUrl URL；1241 改为 live HTTP InputStream 解密；1242 删除 AnalyzeUrl embedded-template 的本地长度/数量限制。以上源码和回归测试均未编译/运行。图片链仍缺 Glide 自定义 loader/cache/动图及完整 lifecycle cleanup。
+1233–1234 已对齐 Jsoup helper 请求语义；1235 修复 AnalyzeUrl type 元数据传递；1236 已将 downloadFile 接入 OkHttp/InputStream 流式消费；1237–1238 已接入来源感知封面请求及 coverDecodeJs；1239 删除 RhinoSourceScriptRuntime 额外墙钟超时和多项脚本/绑定/结果/变量长度限制；1240 修正 coverDecodeJs 的 src 为 URL-option rewrite 后、redirect 前的 AnalyzeUrl URL；1241 改为 live HTTP InputStream 解密；1242 删除 AnalyzeUrl embedded-template 的本地长度/数量限制；1243 补齐净化替换的 pinned JsEncodeUtils helper；1244 删除替换 JS 脚本/绑定/规则名大小限制；1245 贯通替换 Rhino caller cancellation；1246 对齐 Hutool digest/HMAC；1247 移除替换 JS eval 的额外墙钟 timeout，保留 matcher regex deadline 和父任务取消。上述源码和回归测试均未编译/运行。图片链仍缺 Glide 自定义 loader/cache/动图及完整 lifecycle cleanup。
 
-剩余重点仍是：固定上游真实 BaseSource / BookSource / Book / BookChapter 的依赖闭包与唯一 Room entity owner；纯 JS JsSourceEngine 的 mainJs 执行、必需/可选函数分派、每次调用独立 bindings 与共享 jsLib scope、source/sourceApi 对象身份和返回值归一化；六处生产宿主能力接线；Glide 图片 loader/cache/动画/lifecycle parity；剩余 Runtime binding 名称/类型映射与上游真实对象的闭包；`RhinoLegadoJsReplacementEvaluator` 与 `LegadoEmbeddedRuleTemplate` 的额外限制；审查 `LegadoRhinoSandbox` 是否进入生产链。第五阶段 BatchContentContext 行为不提前实现，真实类型依赖可按最小闭包处理。保持 mainJs 在纯 JS 执行器接通前 fail-closed。
+剩余重点仍是：固定上游真实 BaseSource / BookSource / Book / BookChapter 的依赖闭包与唯一 Room entity owner；纯 JS JsSourceEngine 的 mainJs 执行、必需/可选函数分派、每次调用独立 bindings 与共享 jsLib scope、source/sourceApi 对象身份和返回值归一化；六处生产宿主能力接线；Glide 图片 loader/cache/动画/lifecycle parity；剩余 Runtime binding 名称/类型映射与上游真实对象的闭包；其他 `RhinoSafeSourceJavaExtensions` / HTTP / host capability 的参数、返回和默认值差异。第五阶段 BatchContentContext 行为不提前实现，真实类型依赖可按最小闭包处理。保持 mainJs 在纯 JS 执行器接通前 fail-closed。
 
 第三阶段全部补齐并审查后，才按必读清单统一执行第一层验证。当前不启动 CI、不修改 workflow、不构建 APK；不把源码提交等同于测试通过。
