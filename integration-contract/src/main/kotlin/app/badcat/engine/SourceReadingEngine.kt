@@ -236,10 +236,7 @@ class SourceReadingEngine(
             )
         }
         if (decodeScript != null) {
-            val runtime = coverScriptRuntime ?: return EngineResult.Failure(
-                EngineErrorCode.UNSUPPORTED_RULE,
-                "Source coverDecodeJs requires the pinned Rhino runtime",
-            )
+            val runtime = requireNotNull(coverScriptRuntime)
             val decoded = when (
                 val result = runtime.decodeCoverImage(
                     source,

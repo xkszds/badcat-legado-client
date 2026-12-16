@@ -258,22 +258,27 @@ class RhinoSourceScriptRuntime(
         bytes: ByteArray,
     ): EngineResult<ByteArray> {
         if (script.isBlank()) return EngineResult.Success(bytes)
-        val encoded = when (
-            val result = evaluateInternal(
-                source = source,
-                script = script,
-                bindings = mapOf(
-                    "baseUrl" to source.baseUrl,
-                    "book" to null,
-                    "result" to java.io.ByteArrayInputStream(bytes),
-                    "src" to src,
-                ),
-                serializeByteArrayResult = true,
-                freshScriptBindings = true,
-            )
-        ) {
-            is EngineResult.Failure -> return result
-            is EngineResult.Success -> result.value
+        val input = java.io.ByteArrayInputStream(bytes)
+        val encoded = try {
+            when (
+                val result = evaluateInternal(
+                    source = source,
+                    script = script,
+                    bindings = mapOf(
+                        "baseUrl" to source.baseUrl,
+                        "book" to null,
+                        "result" to input,
+                        "src" to src,
+                    ),
+                    serializeByteArrayResult = true,
+                    freshScriptBindings = true,
+                )
+            ) {
+                is EngineResult.Failure -> return result
+                is EngineResult.Success -> result.value
+            }
+        } finally {
+            input.close()
         }
         return try {
             EngineResult.Success(java.util.Base64.getDecoder().decode(encoded))
@@ -324,7 +329,7 @@ class RhinoSourceScriptRuntime(
                 require(bindings.size <= MAX_BINDINGS) { "Too many source JavaScript bindings" }
                 require(bindings.keys.all(BINDING_NAME::matches)) { "Invalid source JavaScript binding name" }
                 require(bindings.values.all { value ->
-                    value == null || value is String || value is Number || value is Boolean || value is ByteArray || value is java.io.InputStream ||
+                    value == null || value is String || value is Number || value is Boolean || value is java.io.InputStream ||
                         (value is Map<*, *> && value.all { (key, item) -> key is String && item is String })
                 }) { "Source JavaScript bindings must be primitives or string maps" }
                 val bindingStrings = bindings.values.flatMap { value ->
