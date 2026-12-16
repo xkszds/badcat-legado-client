@@ -1,3 +1,6 @@
+## 1293 — Inventory the pinned JsExtensions surface against the current bridge
+
+按固定上游 `JsExtensions.kt`（1390 行、121 个公开/私有函数声明）与本地 `RhinoSafeSourceJavaExtensions.kt`（1416 行、236 个函数声明）做函数名/重载数量静态盘点：本地桥包含全部上游函数名，但不能据此判定 ABI 或行为相等。当前重载数量不同的公开入口包括 `ajax`、`ajaxAll`、`ajaxTestAll`、`connect`、`get`、`timeFormat`、`timeFormatUTC`；需逐项对照参数 JVM 类型、可空性、返回类型、默认参数生成的 JVM overload、Rhino 可见性与异常/取消语义。更根本的对象身份差异仍未解决：上游 `BaseSource` 实现 `JsExtensions`，`java/source/sourceApi` 分别按 BaseSource/BookSource 生命周期绑定；本地桥 `getSource()` 返回自身，sourceApi 仍是桥对象，尚非真实 `BaseSource` / `BookSource`。`getBatchContext(): Any?` 也仍不符合真实 `BatchContentContext?` ABI。生产宿主中 WebView、browser verification、video、reader refresh/config/theme config、verification-code 等 capability 仍未接入，保持 fail-closed；不可把接口方法齐全或函数名覆盖当成完整兼容。此次仅静态盘点，未改生产代码，未运行 Gradle/测试/CI/APK。
 ## 1292 — Reconcile the current Phase 3 navigation with completed image work
 
 复核当前 main 与快速入口的上下文后，发现快速入口末尾“唯一下一步”仍保留 1247 时的旧状态，将 Glide loader/cache/动图/lifecycle 标为缺失，与 1253、1259、1260 及当前 1291 状态冲突。现将该段修正为：图片请求、coverDecodeJs、Glide loader/cache/动图/lifecycle 与 loadOnlyWifi 已有实现登记；不再重复列为缺口。第三阶段当前真实阻塞仍是固定上游真实 BaseSource/BookSource/Book/BookChapter 类型及其服务依赖闭包、真实 source identity 与纯 JS JsSourceEngine 生命周期、剩余生产宿主能力和逐项 ABI/行为差异。仅修正文档导航，不代表代码差异已补齐；未运行 Gradle/测试/CI/APK。
