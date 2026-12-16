@@ -27,7 +27,7 @@ class LegadoRegexTimeoutException(
 
 /**
  * Executes scoped Legado replacement rules. Regex matching uses a deadline-aware
- * CharSequence. @js expressions are delegated to the host's bounded Rhino evaluator.
+ * CharSequence; @js expressions run in the caller's suspend context for deadline and cancellation parity.
  */
 class LegadoLiteralReplacement(
     private val rules: List<LegadoReplaceRule>,
