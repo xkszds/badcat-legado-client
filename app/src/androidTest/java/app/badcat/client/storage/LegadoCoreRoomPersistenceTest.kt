@@ -5,6 +5,7 @@ import androidx.room.withTransaction
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.badcat.engine.LegadoBook
+import app.badcat.engine.LegadoBookChapter
 import app.badcat.engine.LegadoUpstreamModelJson
 import app.badcat.engine.LegadoUpstreamBookSource
 import com.google.gson.JsonParser
@@ -74,6 +75,46 @@ class LegadoCoreRoomPersistenceTest {
             db.bookSources().delete("source-1")
             assertTrue(store.searchBooks("source-1").isEmpty())
             assertEquals(null, db.searchBookRaw().get("search-1"))
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
+    fun updateChapterAtomicallyMergesTypedEditsAndPreservesUnknownFields() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val db = Room.inMemoryDatabaseBuilder(context, LegadoCoreDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            val store = LegadoCoreModelStore(db)
+            val book = LegadoUpstreamModelJson.decodeBook(
+                """{"bookUrl":"chapter-update-book","name":"Novel","author":"A"}"""
+            )
+            val chapter = LegadoUpstreamModelJson.decodeBookChapter(
+                """{"url":"chapter-update-url","bookUrl":"chapter-update-book","title":"Original","index":0,"futureChapter":{"keep":"preserved"}}"""
+            )
+            store.replaceBookAndChapters(book, listOf(chapter))
+
+            val current = store.chapters(book.bookUrl).single()
+            val edited = current.copy(title = "Edited title", wordCount = "1234", rawJson = "")
+            assertTrue(store.updateChapter(edited))
+
+            val loaded = store.chapters(book.bookUrl).single()
+            assertEquals("Edited title", loaded.title)
+            assertEquals("1234", loaded.wordCount)
+            val persistedRaw = db.chapterRaw().get(book.bookUrl, chapter.url)!!
+            val wire = JsonParser.parseString(persistedRaw.rawJson).asJsonObject
+            assertEquals("Edited title", wire.get("title").asString)
+            assertEquals("preserved", wire.getAsJsonObject("futureChapter").get("keep").asString)
+
+            val invalidIdentity = edited.copy(
+                title = "Must not persist",
+                rawJson = """{"url":"wrong-url","bookUrl":"chapter-update-book","title":"Must not persist","index":0}""",
+            )
+            assertTrue(runCatching { store.updateChapter(invalidIdentity) }.isFailure)
+            assertEquals("Edited title", store.chapters(book.bookUrl).single().title)
+            assertFalse(store.updateChapter(edited.copy(url = "missing-chapter")))
         } finally {
             db.close()
         }
