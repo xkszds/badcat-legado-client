@@ -58,6 +58,27 @@ class BatchAnalyzeUrlRequestFactoryTest {
     }
 
     @Test
+    fun bodyAndWebScriptsAndWebViewRemainFailClosed() {
+        val unsupportedOptions = listOf(
+            """{"bodyJs":"result = result + 'x'"}""",
+            """{"webJs":"document.title"}""",
+            """{"webView":true}""",
+        )
+        unsupportedOptions.forEach { options ->
+            val result = createBatchAnalyzeUrlRequest(
+                source = source,
+                baseUrl = source.baseUrl,
+                method = "GET",
+                url = "https://batch.example/api,$options",
+                body = null,
+                headers = emptyMap(),
+            )
+            assertTrue("unsupported batch option must fail closed: $options", result is EngineResult.Failure)
+            assertEquals(EngineErrorCode.UNSUPPORTED_RULE, (result as EngineResult.Failure).code)
+        }
+    }
+
+    @Test
     fun unresolvedUrlOptionScriptsRemainFailClosed() {
         val url = """https://batch.example/api,{"js":"url = url + '/dynamic'"}"""
         val result = createBatchAnalyzeUrlRequest(
