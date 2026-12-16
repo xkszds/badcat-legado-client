@@ -1,3 +1,12 @@
+## 1238 — Restore source coverDecodeJs byte-stream decryption
+
+固定上游图片加载在 `OkHttpStreamFetcher` 检测到来源的 `coverDecodeJs` 后调用 `ImageUtils.decode(src, responseBody.byteStream(), isCover=true, source)`；JS 的 `result` 是 InputStream，返回值必须是 ByteArray。此前 1237 已把封面请求接入来源感知 AnalyzeUrl，但未执行 `coverDecodeJs`，加密封面仍无法显示。
+
+现将 `coverDecodeJs` 从 LegadoBookSource projection 传入运行时 BookSource；`SourceScriptRuntime.decodeCoverImage` 新增默认 fail-closed 契约，Android Rhino 实现按上游绑定 `book=null`、`result=ByteArrayInputStream`、`src` 和来源宿主，并要求脚本返回 byte[]。有解密脚本时，SourceReadingEngine 先暂存原始流，执行 Rhino 解密后再把解密字节流交给图片消费者；没有脚本时仍直接透传 HTTP InputStream。缺少 Rhino 解密宿主时在请求前失败，不静默显示密文。新增 BookSource projection、Rhino InputStream/byte[] 往返及 SourceReadingEngine 解密链回归源码。提交 `5d37bbd3`、`aa8a7629`、`a7ec96e5`；未运行 Gradle/测试/CI/APK。
+
+**尚未闭合：** 当前显示仍用临时文件 + BitmapFactory，未接入上游 Glide 自定义 loader 的磁盘/内存缓存、动图、loadOnlyWifi、失败 URL 缓存和完整 Activity lifecycle cleanup；1237–1238 关闭来源请求和 coverDecodeJs 差异，不代表 Glide 图片管线全量等价。
+
+
 ## 1237 — Route book covers through source-origin AnalyzeUrl streaming
 
 固定上游 `OkHttpStreamFetcher` 会读取 `sourceOrigin`，选取真实来源并通过 `AnalyzeUrl(url, source).getGlideUrl()` 生成含来源 headers/Cookie/URL-option 的图片请求；成功后将 InputStream 交给图片解码器，cleanup 关闭 stream/ResponseBody，cancel 取消 OkHttp Call 与协程。此前 Badcat 的搜索/收藏封面和详情页封面都直接使用 `HttpURLConnection`，无法携带书源上下文。
