@@ -100,23 +100,14 @@ class RhinoLegadoJsReplacementEvaluatorTest {
     }
 
     @Test
-    fun rejectsOversizedScriptBeforeEvaluation() {
-        val session = RhinoLegadoJsReplacementEvaluator().createSession("oversized fixture")
+    fun acceptsLargeReplacementScriptsAndBindingsWithoutLocalSizeCaps() {
+        val session = RhinoLegadoJsReplacementEvaluator().createSession("r".repeat(257))
+        val largeScript = " ".repeat(128 * 1024 + 1) + "'accepted'"
+        val largeContext = context(result = "x".repeat(64 * 1024 + 1))
 
-        assertThrows(IllegalArgumentException::class.java) {
-            session.evaluate(" ".repeat(128 * 1024 + 1), context())
-        }
+        assertEquals("accepted", session.evaluate(largeScript, context()))
+        assertEquals("65537", session.evaluate("result.length", largeContext))
     }
-
-    @Test
-    fun rejectsOversizedContextBeforeBindingCreation() {
-        val session = RhinoLegadoJsReplacementEvaluator().createSession("oversized context fixture")
-
-        assertThrows(IllegalArgumentException::class.java) {
-            session.evaluate("result", context(result = "x".repeat(64 * 1024 + 1)))
-        }
-    }
-
 
     @Test
     fun blocksJavaRuntimeClassAccess() {
