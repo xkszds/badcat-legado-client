@@ -1,3 +1,7 @@
+## 1246 — Preserve pinned Hutool digest and HMAC dispatch in replacement scripts
+
+固定上游 `JsEncodeUtils.digestHex/digestBase64Str/HMacHex/HMacBase64` 分别委托 Hutool `DigestUtil` 与 `HMac`，支持其算法别名/Provider 分派。本地 `LegadoRegexJsExtensions` 此前自行使用 JCA `MessageDigest` / `Mac`，可能拒绝 Hutool 接受的算法名称或产生不同分派。现改为委托同一个已对齐 pinned ABI 的 `RhinoSafeSourceJavaExtensions` 实现，并将 md5 helper 也统一委托。新增 SHA-224/HmacSHA224 别名回归源码；未编译/运行。
+
 ## 1245 — Propagate caller cancellation through replacement Rhino
 
 固定上游 `ReplacePreview.apply` 在 suspend coroutine 中执行 Regex 与 `RhinoScriptEngine.eval(script, bindings, coroutineContext)`；导航/任务取消会通过当前 Job 进入 Rhino instruction observer。此前本地 `LegadoJsReplacementSession.evaluate` 是同步 API，`RhinoLegadoJsReplacementEvaluator` 自建 `runBlocking`，无法接收读取流程的 parent Job。现将 session evaluation 改为 suspend，`LegadoLiteralReplacement.replaceSuspend` 贯穿调用链，`CatalogLegadoBookTextReplacement` 使用该 suspend 路径；Rhino 在 `Dispatchers.Default` 使用真实调用 coroutineContext，正确区分父任务取消与规则自身 deadline，并将 Rhino 包装的超时中断映射回规则 timeout。同步 `BookTextReplacement.replace` 保留 runBlocking 兼容入口。新增 parent cancellation 回归源码；未编译/运行。
