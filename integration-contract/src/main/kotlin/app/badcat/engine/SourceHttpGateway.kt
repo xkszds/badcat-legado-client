@@ -37,6 +37,12 @@ class SourceHttpGateway(
         /** Consume the raw response body incrementally instead of materializing a byte snapshot. */
         streamBody: ((java.io.InputStream) -> Unit)? = null,
     ): EngineResult<SourceHttpResponse> {
+        if (streamBody != null && !rawBytes) {
+            return EngineResult.Failure(
+                EngineErrorCode.INVALID_SOURCE,
+                "Streaming response consumption is only valid for raw AnalyzeUrl byte requests",
+            )
+        }
         if (!source.enabled) {
             return EngineResult.Failure(
                 EngineErrorCode.INVALID_SOURCE,
