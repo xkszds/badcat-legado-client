@@ -85,9 +85,13 @@ class RhinoLegadoJsReplacementEvaluatorTest {
         evaluate(session, "java.put('memo', result)", context(result = "stored"))
         val remembered = evaluate(session, "java.get('memo')", context(result = "next"))
         val md5 = evaluate(session, "java.md5Encode('abc')", context())
+        val sha224 = evaluate(session, "java.digestHex('abc', 'SHA-224')", context())
+        val hmacSha224 = evaluate(session, "java.HMacHex('abc', 'HmacSHA224', 'key')", context())
 
         assertEquals("stored", remembered)
         assertEquals("900150983cd24fb0d6963f7d28e17f72", md5)
+        assertEquals("23097d223405d8228642a477bda255b32aadbce4bda0b3f7e36c9da7", sha224)
+        assertEquals("f524670b7e34f31467de0aa96593861cf65117d414fb2d86158d760e", hmacSha224)
     }
 
     @Test
