@@ -11,7 +11,10 @@ import android.widget.Toast
 class SourceOpenUrlConfirmActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val rawUrl = intent.getStringExtra(EXTRA_URL) ?: intent.dataString.orEmpty()
+        // Accept both Badcat's current extras and the pinned Legado OpenUrlConfirmActivity keys.
+        val rawUrl = intent.getStringExtra(EXTRA_URL)
+            ?: intent.getStringExtra("uri")
+            ?: intent.dataString.orEmpty()
         val bookSourceUrl = SourceExternalUrlPolicy.bookSourceImportUrl(rawUrl)
         val replaceRuleUrl = SourceExternalUrlPolicy.replaceRuleImportUrl(rawUrl)
         val importUrl = bookSourceUrl ?: replaceRuleUrl
@@ -59,7 +62,8 @@ class SourceOpenUrlConfirmActivity : Activity() {
     }
 
     private fun openExternal(uri: Uri) {
-        val mimeType = intent.getStringExtra(EXTRA_MIME_TYPE)?.takeIf { it.isNotBlank() }
+        val mimeType = (intent.getStringExtra(EXTRA_MIME_TYPE) ?: intent.getStringExtra("mimeType"))
+            ?.takeIf { it.isNotBlank() }
         val viewIntent = Intent(Intent.ACTION_VIEW).apply {
             if (mimeType == null) data = uri else setDataAndType(uri, mimeType)
         }
