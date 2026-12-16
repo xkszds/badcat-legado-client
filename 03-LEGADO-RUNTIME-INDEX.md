@@ -1,3 +1,7 @@
+## 1306 — Move JsEncodeUtils and crypto helper types into model/runtime
+
+将固定上游 JsEncodeUtils 接口、MD5Utils、AsymmetricCrypto、Sign 与 SymmetricCryptoAndroid 迁入 :legado-model-runtime；新增 Hutool Crypto 5.8.22 API 依赖。RhinoSafeSourceJavaExtensions 现直接实现 JsEncodeUtils，27 个方法名/30 个 overload 均按上游接口声明 override；bridge 的有效实现保留在 app composition layer，接口和返回 crypto types 不依赖 :app。未运行 Gradle/compile/App tests、CI 或 APK。
+
 ## 1305 — Move pinned QueryTTF font model into model/runtime
 
 将固定上游 Java QueryTTF 字体解析模型按原包名迁入 :legado-model-runtime。该类仅依赖 AndroidX Keep 与 Java 标准库，无 app service 依赖；app 侧 JsExtensions bridge 继续通过原包名访问，JVM 类型保持一致。未运行 Gradle/Java compile/App tests、CI 或 APK。

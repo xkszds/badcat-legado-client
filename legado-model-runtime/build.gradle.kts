@@ -29,5 +29,6 @@ dependencies {
     api("androidx.room:room-runtime:2.8.4")
     api("com.google.android.flexbox:flexbox:3.0.0")
     api("com.google.code.gson:gson:2.14.0")
+    api("cn.hutool:hutool-crypto:5.8.22")
     api("com.squareup.okhttp3:okhttp:5.4.0")
 }
