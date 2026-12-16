@@ -1,5 +1,8 @@
 package io.legado.app.help
 
+import android.webkit.JavascriptInterface
+import androidx.annotation.Keep
+
 /** App-runtime contract for the pinned Legado global CacheManager API. */
 interface CacheManagerBackend {
     fun put(key: String, value: Any, saveTime: Int = 0)
@@ -18,6 +21,8 @@ interface CacheManagerBackend {
     fun delete(key: String)
 }
 
+@Keep
+@Suppress("unused")
 object CacheManager {
     @Volatile private var backend: CacheManagerBackend? = null
     internal fun install(value: CacheManagerBackend?) { backend = value }
@@ -38,4 +43,53 @@ object CacheManager {
     @JvmOverloads fun putFile(key: String, value: String, saveTime: Int = 0) = backend().putFile(key, value, saveTime)
     fun getFile(key: String): String? = backend().getFile(key)
     fun delete(key: String) = backend().delete(key)
+}
+
+/**
+ * Pinned WebView-facing cache facade. This is intentionally separate from the
+ * app/runtime CacheManager object while sharing its app-global backing stores.
+ */
+@Keep
+@Suppress("unused")
+object WebCacheManager {
+    @JvmOverloads
+    @JavascriptInterface
+    fun put(key: String, value: String, saveTime: Int = 0) {
+        CacheManager.put(key, value, saveTime)
+    }
+
+    @JavascriptInterface
+    fun putMemory(key: String, value: String) {
+        CacheManager.putMemory(key, value)
+    }
+
+    @JavascriptInterface
+    fun getFromMemory(key: String): String? =
+        CacheManager.getFromMemory(key)?.toString()
+
+    @JavascriptInterface
+    fun deleteMemory(key: String) {
+        CacheManager.deleteMemory(key)
+    }
+
+    @JavascriptInterface
+    fun get(key: String): String? = CacheManager.get(key)
+
+    @JavascriptInterface
+    fun get(key: String, onlyDisk: Boolean): String? =
+        CacheManager.get(key, onlyDisk)
+
+    @JvmOverloads
+    @JavascriptInterface
+    fun putFile(key: String, value: String, saveTime: Int = 0) {
+        CacheManager.putFile(key, value, saveTime)
+    }
+
+    @JavascriptInterface
+    fun getFile(key: String): String? = CacheManager.getFile(key)
+
+    @JavascriptInterface
+    fun delete(key: String) {
+        CacheManager.delete(key)
+    }
 }
