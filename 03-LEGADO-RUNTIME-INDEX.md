@@ -1,3 +1,10 @@
+## 1325 — Wire production reader refresh helpers to pinned EventBus events
+
+- Compared pinned `JsExtensions.refreshBookInfo/refreshBookToc/refreshContent`: each publishes its distinct `EventBus` event with payload `true`.
+- The three Rhino helper methods already delegated through `RhinoSourceHostCapabilities`, but the production SharedPreferences host inherited fail-closed defaults. Added production overrides that publish the exact upstream event names/payloads through the app EventBus.
+- Added Android instrumentation regression source that subscribes to all three events and asserts distinct names, order and `true` payloads. Not compiled or executed; event delivery is wired, but reader UI subscribers/observable end-to-end refresh remain separate integration work.
+- No CI/workflow/APK/server/original APK-data access.
+
 ## 1324 — Use the Java deque implementation for AppLog retention
 
 - Minimal Kotlin compilation of the AppLog collection operations found that the default Kotlin `ArrayDeque` in the configured compiler does not expose the Java-style `addFirst` method used by the upstream-compatible newest-first log buffer.
