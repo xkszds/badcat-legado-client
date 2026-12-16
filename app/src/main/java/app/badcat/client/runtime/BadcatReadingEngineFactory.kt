@@ -109,10 +109,43 @@ class BadcatReadingEngineFactory(
                     is EngineResult.Success -> result.value
                 }
             },
-            sourceRequestRateLimiter = { source ->
-                requestRateLimiter.acquire(source.id, source.concurrentRate)
-            },
             sourceHttpRequest = { source, baseUrl, method, url, body, headers ->
+                val request = when (val created = SourceRequestFactory.create(
+                    source = source,
+                    url = WebUrlResolver.resolve(baseUrl, url),
+                    method = method,
+                    headers = headers,
+                    body = body,
+                    headerMapOverride = true,
+                )) {
+                    is EngineResult.Failure -> throw IllegalArgumentException(created.message)
+                    is EngineResult.Success -> created.value
+                }
+                requestRateLimiter.acquire(source.id, source.concurrentRate)
+                when (val result = durableRequestClient.execute(request)) {
+                    is EngineResult.Failure -> throw IllegalStateException(result.message)
+                    is EngineResult.Success -> result.value
+                }
+            },
+            sourceHttpRequestWithTimeout = { source, baseUrl, method, url, body, headers, timeoutMillis ->
+                val request = when (val created = SourceRequestFactory.create(
+                    source = source,
+                    url = WebUrlResolver.resolve(baseUrl, url),
+                    method = method,
+                    headers = headers,
+                    body = body,
+                    headerMapOverride = false,
+                )) {
+                    is EngineResult.Failure -> throw IllegalArgumentException(created.message)
+                    is EngineResult.Success -> created.value.copy(timeoutMillis = timeoutMillis)
+                }
+                requestRateLimiter.acquire(source.id, source.concurrentRate)
+                when (val result = durableRequestClient.execute(request)) {
+                    is EngineResult.Failure -> throw IllegalStateException(result.message)
+                    is EngineResult.Success -> result.value
+                }
+            },
+            sourceHttpRequestSkipRateLimit = { source, baseUrl, method, url, body, headers ->
                 val request = when (val created = SourceRequestFactory.create(
                     source = source,
                     url = WebUrlResolver.resolve(baseUrl, url),
@@ -129,7 +162,7 @@ class BadcatReadingEngineFactory(
                     is EngineResult.Success -> result.value
                 }
             },
-            sourceHttpRequestWithTimeout = { source, baseUrl, method, url, body, headers, timeoutMillis ->
+            sourceHttpRequestWithTimeoutSkipRateLimit = { source, baseUrl, method, url, body, headers, timeoutMillis ->
                 val request = when (val created = SourceRequestFactory.create(
                     source = source,
                     url = WebUrlResolver.resolve(baseUrl, url),
