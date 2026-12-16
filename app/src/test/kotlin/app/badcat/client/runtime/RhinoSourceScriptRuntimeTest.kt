@@ -42,6 +42,16 @@ import javax.crypto.spec.SecretKeySpec
 class RhinoSourceScriptRuntimeTest {
 
     @Test
+    fun sourceSharedGlobalStateKeyMatchesPinnedBaseSourceExtensionFormula() {
+        val jsLib = "{\"common\":\"https://cdn.example/shared.js\"}"
+        val sourceKey = "https://source.example/"
+        assertEquals(
+            "${remoteJsLibCacheKey(jsLib)}:io.legado.app.data.entities.BookSource:${remoteJsLibCacheKey(sourceKey)}",
+            pinnedBaseSourceSharedGlobalStateKey(jsLib, sourceKey),
+        )
+    }
+
+    @Test
     fun analyzeUrlPageAndResultBindingsPreserveNullAndNumericTypes() = runBlocking {
         val source = BookSource(
             id = "https://analyze-url-null-bindings.example/",
