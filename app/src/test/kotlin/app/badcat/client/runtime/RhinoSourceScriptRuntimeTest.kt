@@ -2395,6 +2395,18 @@ text + re.test('aa}}')"""
         assertEquals(21, seenTimeouts.size)
         assertEquals(42, rateLimitAdmissions.get())
         assertTrue(seenTimeouts.all { it == 4321L })
+
+        val bypassAll = runtime.evaluate(source, "java.ajaxAll([$urlArray], true).length")
+        assertTrue("ajaxAll skipRateLimit failed: $bypassAll", bypassAll is EngineResult.Success)
+        assertEquals("21", (bypassAll as EngineResult.Success).value)
+        val bypassTestAll = runtime.evaluate(
+            source,
+            "java.ajaxTestAll([$urlArray], 4321, true).length",
+        )
+        assertTrue("ajaxTestAll skipRateLimit failed: $bypassTestAll", bypassTestAll is EngineResult.Success)
+        assertEquals("21", (bypassTestAll as EngineResult.Success).value)
+        assertEquals("skipRateLimit bypasses only source admission", 42, rateLimitAdmissions.get())
+        assertEquals(42, seenTimeouts.size)
         runtime.clearSourceState(source.id)
     }
 
