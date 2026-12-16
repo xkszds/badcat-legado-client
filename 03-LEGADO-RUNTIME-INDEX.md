@@ -1,7 +1,7 @@
+## 1254 — Restore deprecated hex downloadFile URL-option type semantics
+
+固定上游 `JsExtensions.downloadFile(content, url)` 从 `AnalyzeUrl(url, source).type` 读取 URL-option 类型；类型为空返回空字符串，否则以 URL 的 MD5-16 文件名和该 type 扩展名写入 app cache，hex payload 使用 Hutool HexUtil 解码。此前本地直接委托一个未接线 host capability，所有调用 fail-closed。现由 Rhino runtime 使用当前 source/baseUrl 调用固定版 `LegadoUrlResolver` 解析 URL-option type；type 存在时用同一 Hutool 兼容 hex decoder 写入 SourceScriptLocalFileStore，并返回相同格式的 cache-relative path；无 type 返回空字符串，不发网络请求。新增 URL-option type / hex bytes / missing-type 回归源码，未编译/运行。
+
+**边界：** 仅恢复已解析 URL-option type 的同步 helper；URL-option 动态 JS 修改 type 的完整 AnalyzeUrl 构造/执行语义仍需另行核对。
+
 ## 1253 — Route source-aware covers through the pinned Glide pipeline
-
-固定上游使用 Glide 5.0.7、自定义 OkHttp InputStream fetcher、Glide lifecycle 和缓存；本地之前使用临时文件 + BitmapFactory 手工解码，缺少 Glide request lifecycle、memory/disk cache 和动图解码。现引入 pinned Glide 5.0.7/KSP，注册 SourceCoverModel → File ModelLoader；fetcher 在 Dispatchers.IO 调用既有 ReadingEngine.fetchCoverImage（仍走 sourceId/AnalyzeUrl/Cookie/coverDecodeJs），将响应流写入临时文件，交给 Glide 标准 File 解码/缓存。Glide.with(ImageView) 管理 view 重用与 lifecycle，取消 job 并清理临时文件；默认 1GB disk cache。新增 Android instrumentation 测试，从 fake ReadingEngine 流式返回 1×1 PNG 并验证注册 loader 能解码。源码/测试未编译运行。
-
-**仍未完全对齐：** 当前只接入封面路径；未实现上游 loadOnlyWifi Option、manga 专用 client/解码路径、ImageUtils.skipDecode 判定及完全相同的失败 URL 缓存边界。当前 HTTP/网络失败不永久缓存，仅 PARSE/空封面缓存失败 URL。未宣称图片管线全量完成。
-
-## 1252 — Use the configured host threadCount for batch Java helpers
