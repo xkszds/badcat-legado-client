@@ -1,3 +1,7 @@
+## 1267 — Preserve literal plus signs in Legado online-import query values
+
+固定上游 OnLineImportActivity 使用 Android Uri.getQueryParameter("src")，其 percent-decoding 不会把未转义的加号改为空格。本地 1266 使用 java.net.URLDecoder 的表单解码语义，会破坏含加号的嵌套 token/query URL。现对 query component 的加号先转义再 percent-decode，保留上游 URI 语义；新增书源导入链接 token=a+b 回归源码。未编译/运行。
+
 ## 1266 — Apply static AnalyzeUrl URL options in batch Java helpers
 
 batch ajaxAll/ajaxTestAll 的 direct request factory 此前只把原始 URL 交给 SourceRequestFactory，未解析 AnalyzeUrl URL-option JSON。现新增 `createBatchAnalyzeUrlRequest`：先用固定版 `LegadoUrlResolver` 解析，再用 `SourceRequestFactory.create(source, resolved)` 构造请求，保留 URL-option method/headers/body/timeout/followRedirects/retry/charset/type/origin/serverID/dnsIp 与 source/login header 层；ajaxTestAll 的显式 callTimeout 覆盖 URL-option timeout。URL-option `js/bodyJs/webJs` 与 webView 仍明确 fail-closed，不静默忽略或当作普通 HTTP。新增静态 options、timeout 覆盖和动态 JS 拒绝回归源码，未编译/运行。

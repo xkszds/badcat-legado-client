@@ -19,9 +19,9 @@ internal object SourceExternalUrlPolicy {
         val sourceUrl = uri.rawQuery?.split('&')?.firstNotNullOfOrNull { part ->
             val separator = part.indexOf('=')
             if (separator < 0) return@firstNotNullOfOrNull null
-            val key = URLDecoder.decode(part.substring(0, separator), StandardCharsets.UTF_8.name())
+            val key = decodeUriQueryComponent(part.substring(0, separator))
             if (key != "src") return@firstNotNullOfOrNull null
-            URLDecoder.decode(part.substring(separator + 1), StandardCharsets.UTF_8.name())
+            decodeUriQueryComponent(part.substring(separator + 1))
         }?.trim() ?: return@runCatching null
         if (sourceUrl.length > 4096) return@runCatching null
         val target = URI(sourceUrl)
@@ -31,6 +31,10 @@ internal object SourceExternalUrlPolicy {
         ) return@runCatching null
         sourceUrl
     }.getOrNull()
+
+    private fun decodeUriQueryComponent(value: String): String =
+        // Android Uri.getQueryParameter percent-decodes but does not translate '+' to space.
+        URLDecoder.decode(value.replace("+", "%2B"), StandardCharsets.UTF_8.name())
 
     fun isSupported(rawUrl: String): Boolean = runCatching {
         val uri = URI(rawUrl)

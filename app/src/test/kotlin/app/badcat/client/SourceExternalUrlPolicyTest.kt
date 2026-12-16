@@ -31,6 +31,16 @@ class SourceExternalUrlPolicyTest {
     }
 
     @Test
+    fun preservesPlusCharactersWhenDecodingAndroidUriQueryParameters() {
+        assertEquals(
+            "https://example.com/sources.json?token=a+b",
+            SourceExternalUrlPolicy.bookSourceImportUrl(
+                "legado://import/bookSource?src=https%3A%2F%2Fexample.com%2Fsources.json%3Ftoken%3Da+b",
+            ),
+        )
+    }
+
+    @Test
     fun rejectsUnsupportedOrUnsafeOnlineImportLinks() {
         assertNull(SourceExternalUrlPolicy.bookSourceImportUrl("legado://import/rssSource?src=https%3A%2F%2Fexample.com%2Frss.json"))
         assertNull(SourceExternalUrlPolicy.bookSourceImportUrl("legado://import/bookSource?src=file%3A%2F%2F%2Fetc%2Fpasswd"))
