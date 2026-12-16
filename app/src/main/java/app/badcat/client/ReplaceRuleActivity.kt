@@ -135,11 +135,14 @@ class ReplaceRuleActivity : Activity() {
             addView(ruleList)
         }
         setContentView(ScrollView(this).apply { addView(root) })
-        refreshRules()
-        if (savedInstanceState == null) {
-            intent.getStringExtra(EXTRA_NETWORK_IMPORT_URL)?.let(::importRemoteRules)
-            intent.removeExtra(EXTRA_NETWORK_IMPORT_URL)
+        val networkImportUrl = if (savedInstanceState == null) {
+            intent.getStringExtra(EXTRA_NETWORK_IMPORT_URL)
+        } else {
+            null
         }
+        intent.removeExtra(EXTRA_NETWORK_IMPORT_URL)
+        refreshRules(preserveStatus = networkImportUrl != null)
+        networkImportUrl?.let(::importRemoteRules)
     }
 
     private fun openImportDocument() {
@@ -290,7 +293,7 @@ class ReplaceRuleActivity : Activity() {
                     }
                     output.toByteArray()
                 }
-                val json = LegadoReplaceRuleCodec.decodeUtf8(bytes).let(LegadoReplaceRuleCodec::encode)
+                val json = LegadoReplaceRuleCodec.decodeUtf8(bytes).let { rules -> LegadoReplaceRuleCodec.encode(rules) }
                 runBlocking { catalog.importJson(json) }
             } catch (error: Exception) {
                 EngineResult.Failure(
