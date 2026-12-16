@@ -1,3 +1,10 @@
+## 1381 — Add the real ReplaceRule model dependency
+
+- Ported the pinned ReplaceRule Parcelable/Room-metadata model into the app runtime without registering it as a Room entity, so it cannot become a second owner or alter the current database schema. Preserved ID equality, lazy regex, group mutation, validity checks and timeout fallback.
+- Replaced only the unavailable Android string-resource lookup in checkValid() with the exact simplified-Chinese resource text; the rule validation/error contract remains explicit.
+- Added JVM regression source for identity, grouping, timeout fallback and invalid-regex rejection. Test source not executed.
+- This supplies the ReplaceRule type required by BookChapter/ContentProcessor, but those service-bearing runtime classes and their appDb/replace-rule storage closure remain open.
+
 ## 1380 — Add pinned JSON-shape and source-type leaf dependencies
 
 - Added the pinned nullable String JSON/object/array/XML shape predicates used by BookSourceExtensions and AnalyzeUrl, with focused JVM contract source.
