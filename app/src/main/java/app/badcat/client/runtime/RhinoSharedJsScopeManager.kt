@@ -228,8 +228,14 @@ internal class RhinoSharedJsScopeManager(
             ?.takeIf { it.isJsonObject }
             ?: return null
         return runCatching {
-            root.asJsonObject.entrySet().associate { entry ->
-                entry.key to entry.value.asString
+            // Pinned GSON uses LinkedTreeMap for Map<String, String>, so remote
+            // jsLib entries execute in key order rather than source JSON order.
+            sortedMapOf<String, String>().apply {
+                root.asJsonObject.entrySet().forEach { entry ->
+                    val value = entry.value
+                    require(!value.isJsonNull) { "jsLib URL value cannot be null" }
+                    put(entry.key, if (value.isJsonPrimitive) value.asString else value.toString())
+                }
             }
         }.getOrNull()
     }
