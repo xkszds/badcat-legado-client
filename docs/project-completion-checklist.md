@@ -1,3 +1,9 @@
+## 1363 — Use pinned BookSource identity for BaseSource.getKey()
+
+- Pinned `BookSource.getKey()` returns `bookSourceUrl`. The runtime bridge incorrectly derived the key from DTO `baseUrl`, which is a request base URL and can differ from source identity.
+- Changed the source-session bridge to use the active source model's `id` (the integration contract's `bookSourceUrl` field) and corrected both Rhino bridge constructors to pass the same identity as their fallback source key. This aligns `putConcurrent()` and source-variable namespaces with the pinned source identity.
+- Added a JVM regression where `id` and `baseUrl` differ. Test not executed; no CI, APK build or server access.
+
 ## 1362 — Reconcile Cookie/Cache ABI audit and CI summary
 
 - Re-compared the fixed upstream CookieManager, CookieStore, CacheManager and AppCacheManager surfaces against the app facades. CookieManager's absent saveCookiesFromHeaders/updateSessionCookie names are private implementation helpers covered by the app backend's saveResponseCookies path; CacheManager's sizeOf is private, while AppCacheManager's QueryTTF put/get and source-variable cleanup methods are present.

@@ -228,7 +228,8 @@ class RhinoSourceLoginExtensions(
     }
 
     /** Legado source key is BookSource.bookSourceUrl; the app's local source id remains a separate storage namespace. */
-    fun getKey(): String = activeSourceModel?.baseUrl ?: sourceKey
+    /** Pinned BookSource.getKey() is bookSourceUrl, not the request baseUrl. */
+    fun getKey(): String = activeSourceModel?.id ?: sourceKey
     fun getTag(): String = activeSourceModel?.name ?: sourceTag
     fun getSource(): RhinoSourceLoginExtensions = this
 

@@ -1,3 +1,9 @@
+## 1363 — Use pinned BookSource identity for BaseSource.getKey()
+
+- Pinned `BookSource.getKey()` returns `bookSourceUrl`; the app bridge incorrectly returned `baseUrl`, which is only the request base URL and can differ from source identity.
+- `RhinoSourceLoginExtensions.getKey()` now returns the active source model's `id` (the integration contract's `bookSourceUrl` field); both runtime bridge constructors pass `source.id` as the fallback key. This aligns `putConcurrent()` and source-variable namespaces with the pinned source identity.
+- Added a JVM regression with distinct source identity/base URL values. Regression source added; no Gradle/JVM execution, CI, APK build or server access.
+
 ## 1362 — Reconcile Cookie/Cache ABI audit and CI summary
 
 - Re-compared the fixed upstream CookieManager, CookieStore, CacheManager and AppCacheManager surfaces against the app facades. CookieManager's absent saveCookiesFromHeaders/updateSessionCookie names are private implementation helpers covered by the app backend's saveResponseCookies path; CacheManager's sizeOf is private, while AppCacheManager's QueryTTF put/get and source-variable cleanup methods are present.

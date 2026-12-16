@@ -975,7 +975,7 @@ class RhinoSourceScriptRuntime(
                             }
                         },
                         webViewUserAgent = webViewUserAgent,
-                        sourceKey = source.baseUrl,
+                        sourceKey = source.id,
                         concurrentRateUpdater = sourceConcurrentRateUpdater,
                         sourceContextProvider = { sourceExtensions[source.id] },
                         androidIdProvider = androidIdProvider,
@@ -999,7 +999,7 @@ class RhinoSourceScriptRuntime(
                             sourceId = source.id,
                             store = sourceLoginSessionStore,
                             sourceKeyValueStore = sourceKeyValueStore,
-                            sourceKey = source.baseUrl,
+                            sourceKey = source.id,
                             cookieRemover = { sourceId, key -> sourceCookieRemover(sourceId, key) },
                             cookieReplacer = { sourceId, key, cookie ->
                                 sourceCookieReplacer(sourceId, key, cookie)

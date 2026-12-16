@@ -815,3 +815,8 @@ Commits: `9dc001710d4da703eca616515ee2f3aa51e21172`, `288d747dad25d2db83640bef99
 - Run #486 (Actions ID 49374669312, commit 0d04c411) was an early pre-final run: integration-contract tests, pinned Rhino dependency checks and Room KSP/schema export passed, then App Kotlin compilation failed on two errors in the initial connect-header patch. Both errors were fixed; the full gateway path and additional tests were added afterward. No post-fix compile/test evidence exists yet.
 - Status: java.connect implementation added; regression sources authored; not compiled/executed. PoC-3 remains NOT APPROVED.
 
+
+
+## Source identity key alignment (record 1363)
+
+The pinned `BookSource.getKey()` returns `bookSourceUrl`. In the integration contract this identity is represented by `BookSource.id`; `baseUrl` is a separate request-resolution base and must not be substituted for it. Record 1363 changes `RhinoSourceLoginExtensions.getKey()` and both runtime bridge fallback source keys to `source.id`, aligning `putConcurrent()` and source-variable namespaces with the pinned source identity. This does not migrate the DTO to the real upstream `BookSource` class, does not close `BaseSource`/`JsExtensions` object identity, and has not been compiled or executed.

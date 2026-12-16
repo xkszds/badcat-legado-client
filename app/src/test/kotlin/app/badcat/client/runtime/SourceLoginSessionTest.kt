@@ -1,5 +1,6 @@
 package app.badcat.client.runtime
 
+import app.badcat.engine.BookSource
 import app.badcat.engine.EngineResult
 import app.badcat.engine.SourceHttpRequest
 import app.badcat.engine.SourceHttpResponse
@@ -450,6 +451,31 @@ class SourceLoginInfoLifecycleTest {
             store.getLoginInfo(source),
         )
         store.clearSource(source)
+    }
+
+
+    @Test
+    fun getKeyUsesPinnedBookSourceUrlInsteadOfBaseUrlForSourceIdentity() {
+        val sourceKey = "tts:voice-1"
+        val sourceModel = BookSource(id = sourceKey, name = "Fixture", baseUrl = "https://reader.example/")
+        var updatedConcurrencyKey: String? = null
+        val values = InMemorySourceScriptKeyValueStore
+        values.clearSource("local-source-row")
+        val bridge = RhinoSourceLoginExtensions(
+            sourceId = "local-source-row",
+            store = InMemorySourceLoginSessionStore,
+            sourceKeyValueStore = values,
+            sourceKey = "fallback-key",
+            sourceModel = sourceModel,
+            concurrentRateUpdater = { key, _ -> updatedConcurrencyKey = key },
+        )
+        assertEquals(sourceKey, bridge.getKey())
+        bridge.putConcurrent("2/1000")
+        assertEquals(sourceKey, updatedConcurrencyKey)
+        bridge.putVariable("chapter-token")
+        assertEquals("chapter-token", values.get("local-source-row", "sourceVariable_" + sourceKey))
+        assertEquals(null, values.get("local-source-row", "sourceVariable_" + sourceModel.baseUrl))
+        values.clearSource("local-source-row")
     }
 
 }
