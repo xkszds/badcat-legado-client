@@ -1,3 +1,7 @@
+## 1251 — Match replacement rule debug-log payload
+
+固定上游 `RegexJsExtensions.log(msg)` 将调试日志写为 `替换净化规则 {name} 输出: {msg}`，并返回原始 msg。本地 helper 此前只输出 `{name}: {msg}`。现对齐日志 payload 格式，保留 Android Log sink（项目没有 pinned AppLog 宿主）；新增 JS 返回值回归源码，未编译/运行。日志持久化/调试面板 sink 仍是宿主差异，不宣称完全等价。
+
 ## 1250 — Freeze the replacement-script Java helper ABI
 
 `LegadoRegexJsExtensions` is the actual `java` object exposed to `@js:` replacement scripts; it is distinct from the source-rule `RhinoSafeSourceJavaExtensions`. The existing ABI inventory previously froze only the source-rule bridge and therefore did not protect the new replacement helper's JVM surface. Added `LegadoRegexJsExtensions` to `LegadoJavaHelperAbiInventoryTest` and froze all 36 public JVM method signatures in `legado-java-helper-abi.txt` (27 inherited `JsEncodeUtils` overloads plus RegexJsExtensions methods). Static upstream signature comparison confirms no missing method descriptors; ABI test remains uncompiled/unexecuted.
