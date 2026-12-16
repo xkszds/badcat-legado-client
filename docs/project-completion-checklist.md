@@ -1,3 +1,7 @@
+## 1263 — Restore ajaxAll/ajaxTestAll skipRateLimit overloads
+
+增加独立 bypass callback：仍走 source transport 与 RhinoSyncHttpBridge，但跳过 source limiter；ajaxTestAll 保留 timeout。新增 21 URL 两种 bypass overload 回归，断言 admission 不增加且 timeout 保留，未编译/运行。完整 AnalyzeUrl URL-option/header/Cookie 语义仍未闭合。
+
 ## 1262 — Implement confirmed external HTTP(S) openUrl host behavior
 
 production host 的 openUrl(url,mimeType) 现启动确认 Activity，用户确认后按 MIME 调用 ACTION_VIEW；仅允许 http/https，其他 scheme 拒绝。新增 scheme allowlist 单测源码，未编译/运行。上游浏览器 Activity、内部 WebView 与非 HTTP(S) scheme 仍未实现。
