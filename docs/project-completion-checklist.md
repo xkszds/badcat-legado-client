@@ -1,3 +1,7 @@
+## 1245 — Propagate caller cancellation through replacement Rhino
+
+将 `LegadoJsReplacementSession.evaluate` 改为 suspend，新增 `LegadoLiteralReplacement.replaceSuspend`，并由 catalog reading path 调用；Rhino 使用 caller coroutineContext 执行并通过 instruction observer 响应导航/任务取消。区分父 Job 取消与当前规则 deadline，Rhino 中断包装的规则超时仍映射为可禁用规则的 `LegadoRegexTimeoutException`。保留同步 replace 兼容入口。新增 integration-contract 与 app cancellation 回归源码；未编译/运行。
+
 ## 1244 — Remove non-upstream replacement script and binding caps
 
 固定上游 ReplacePreview 只用书源替换规则配置的 deadline/cancellation 包围正则与 JS 替换，不额外限制 JS 脚本长度、result/book/chapter binding 长度、绑定总量或 ruleName 长度。本地曾加 128 KiB/64 KiB/128 KiB/256 字符限制并将执行预算截断到 10 秒。现移除这些额外限制，继续使用规则剩余执行预算（最小 1 ms），不延长总规则 deadline。新增大脚本、大 result 和长 ruleName 回归源码；未编译/运行。
