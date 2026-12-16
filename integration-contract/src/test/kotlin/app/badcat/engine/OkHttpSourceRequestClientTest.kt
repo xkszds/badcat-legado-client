@@ -255,6 +255,49 @@ class OkHttpSourceRequestClientTest {
     }
 
     @Test
+    fun executeStreamingCopiesResponseBytesWithoutRetainingBodySnapshot() = runBlocking {
+        val payload = ByteArray(512 * 1024) { (it % 251).toByte() }
+        val server = ServerSocket(0)
+        server.soTimeout = 5_000
+        val serverThread = thread(isDaemon = true) {
+            server.accept().use { socket ->
+                val reader = socket.getInputStream().bufferedReader(StandardCharsets.ISO_8859_1)
+                reader.readLine()
+                while (true) {
+                    val line = reader.readLine() ?: break
+                    if (line.isEmpty()) break
+                }
+                val output = socket.getOutputStream()
+                output.write(
+                    "HTTP/1.1 200 OK\r\nContent-Length: ${payload.size}\r\nConnection: close\r\n\r\n"
+                        .toByteArray(StandardCharsets.ISO_8859_1),
+                )
+                output.write(payload)
+                output.flush()
+            }
+        }
+        val received = ByteArrayOutputStream()
+        try {
+            val result = OkHttpSourceRequestClient().executeStreaming(
+                SourceHttpRequest(
+                    sourceId = "stream-response-fixture",
+                    url = "http://127.0.0.1:${server.localPort}/download",
+                    useCookieJar = false,
+                ),
+            ) { input -> input.copyTo(received) }
+            val response = assertIs<EngineResult.Success<SourceHttpResponse>>(result).value
+            serverThread.join(5_000)
+            assertContentEquals(payload, received.toByteArray())
+            assertEquals("", response.body)
+            assertNull(response.bodyBytes)
+            assertEquals("200", response.statusCode.toString())
+        } finally {
+            server.close()
+            serverThread.join(1_000)
+        }
+    }
+
+    @Test
     fun postBodyMediaTypeUsesExactContentTypeAndUpstreamBranchOrder() = runBlocking {
         suspend fun captureContentType(headers: Map<String, String>, body: String): String {
             val server = ServerSocket(0)
