@@ -169,6 +169,8 @@ class SharedPreferencesSourceHttpSettingsTest {
             assertEquals("1", host.getThemeMode())
             preferences.edit().putString("appearance_mode", "dark").commit()
             assertEquals("2", host.getThemeMode())
+            preferences.edit().putString("appearance_mode", "system").commit()
+            assertEquals("0", host.getThemeMode())
         } finally {
             val editor = preferences.edit()
             if (original == null) editor.remove("appearance_mode") else editor.putString("appearance_mode", original)

@@ -160,12 +160,9 @@ class SharedPreferencesRhinoSourceHostCapabilities(
      * The current Badcat appearance selector supports explicit light and dark modes only.
      * Map those persisted modes to the corresponding pinned Legado AppConfig values.
      */
+    /** Match pinned JsExtensions.getThemeMode(): AppConfig.themeMode ?: "0". */
     override fun getThemeMode(): String =
-        if (settingsAppearanceIsDark()) "2" else "1"
-
-    private fun settingsAppearanceIsDark(): Boolean =
-        appContext.getSharedPreferences("badcat_appearance", android.content.Context.MODE_PRIVATE)
-            .getString("appearance_mode", "light") == "dark"
+        io.legado.app.help.config.AppConfig.themeMode ?: "0"
 
     override fun toast(message: Any?) {
         showToast(message, android.widget.Toast.LENGTH_SHORT)
