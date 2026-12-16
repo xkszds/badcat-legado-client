@@ -133,6 +133,45 @@ class OkHttpSourceRequestClientTest {
     }
 
     @Test
+    fun responseCallTimeIncludesNetworkResponseWait() = runBlocking {
+        val server = ServerSocket(0)
+        server.soTimeout = 5_000
+        val serverThread = thread {
+            server.accept().use { socket ->
+                socket.soTimeout = 5_000
+                val reader = socket.getInputStream().bufferedReader(StandardCharsets.ISO_8859_1)
+                reader.readLine()
+                while (true) {
+                    val line = reader.readLine() ?: break
+                    if (line.isEmpty()) break
+                }
+                Thread.sleep(120)
+                socket.getOutputStream().write(
+                    "HTTP/1.1 200 OK\\r\\nContent-Length: 2\\r\\nConnection: close\\r\\n\\r\\nok"
+                        .toByteArray(StandardCharsets.ISO_8859_1),
+                )
+                socket.getOutputStream().flush()
+            }
+        }
+        try {
+            val client = OkHttpSourceRequestClient()
+            val result = client.execute(
+                SourceHttpRequest(
+                    sourceId = "call-time-source",
+                    url = "http://127.0.0.1:${server.localPort}/call-time",
+                    method = "GET",
+                ),
+            )
+            val response = assertIs<EngineResult.Success<SourceHttpResponse>>(result).value
+            assertEquals("ok", response.body)
+            assertTrue("callTime should include delayed server response: ${response.callTime}", response.callTime >= 80L)
+        } finally {
+            server.close()
+            serverThread.join(5_000)
+        }
+    }
+
+    @Test
     fun requestMergesExplicitCookieWithDomainStoreAndRemovesInternalMarker() = runBlocking {
         MemoryLegadoCookieStoreJar.clearForTests()
         val jar = MemoryLegadoCookieStoreJar()
