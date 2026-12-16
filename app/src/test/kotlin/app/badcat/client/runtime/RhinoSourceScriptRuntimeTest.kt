@@ -3315,6 +3315,36 @@ class BadcatSourceHttpGatewayFactoryAjaxTest {
     }
 
     @Test
+    fun baseSourceNormalizesJavaMapResultsAsJsonAcrossHeaderAndLoginUi() = runBlocking {
+        val source = BookSource(
+            id = "https://java-map-normalization.example/",
+            name = "Java map normalization",
+            baseUrl = "https://java-map-normalization.example/",
+            header = "<js>source.getLoginHeaderMap()</js>",
+            loginUrl = "<js>function loginUi(state){return source.getLoginHeaderMap();} function loginAction(action,state,form){return source.getLoginHeaderMap();}</js>",
+        )
+        val runtime = RhinoSourceScriptRuntime(sourceLoginSessionStore = InMemorySourceLoginSessionStore)
+
+        val result = runtime.evaluate(
+            source,
+            """
+                source.putLoginHeader('{"X-Java-Map":"preserved"}');
+                var headers = source.getHeaderMap(false);
+                var ui = source.evalLoginUiV2('{}');
+                var action = source.evalLoginActionV2('submit','{}','{}');
+                [headers.get('X-Java-Map'), ui, action].join('|')
+            """.trimIndent(),
+        )
+
+        assertTrue("Java Map return values must use upstream Gson normalization: $result", result is EngineResult.Success)
+        assertEquals(
+            "preserved|{\"X-Java-Map\":\"preserved\"}|{\"X-Java-Map\":\"preserved\"}",
+            (result as EngineResult.Success).value,
+        )
+        runtime.clearSourceState(source.id)
+    }
+
+    @Test
     fun cacheContentOutsideBatchUsesPinnedNoStackTraceException() {
         val bridge = RhinoSafeSourceJavaExtensions(
             sourceId = "cache-content-no-batch",

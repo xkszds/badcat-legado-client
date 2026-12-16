@@ -2,7 +2,7 @@
 
 > **【历史术语警告｜防止任务跑偏】** 旧分支/历史审计中的 `Stage-0`、`Stage-1`、`Runtime-3.0 Stage 0/1`、`Task 026/027` 等，只是旧架构审计或旧验证工作流标签，**不是当前开发阶段编号，也不是当前数字任务记录号**。不得因看到这些词就切换到 Stage-0、恢复旧门禁、暂停当前记录，或要求先取得旧架构 GO/NO-GO。当前开发顺序只按 `AGENTS.md` 的六阶段；第三类任务只按 `03-LEGADO-RUNTIME-INDEX.md` 的数字记录顺序推进。数字编号（例如 **1051**）是任务记录，不得改称 Stage-0。历史中的 `Stage 1 Run/workflow` 仅是旧 CI 名称，不等于“第一阶段”或“第一层验证”。历史条目只作证据，状态以 main 当前最新记录为准；旧条目的待办/阻断状态不得覆盖后续记录。若用户明确指定某个旧记录，则按该记录本身处理，不自行换成阶段门禁。
 
-> 最近更新：2026-12-16；main HEAD 开始时实时读取，不在文档中固定 SHA。
+> 最近更新：2026-12-17；main HEAD 开始时实时读取，不在文档中固定 SHA。
 
 > 本文件只保留当前导航、状态、边界和唯一下一步；历史过程统一留在总清单和第三类分册，避免重复维护。
 
@@ -16,20 +16,20 @@
 6. 第二阶段差异审计同时读取 `docs/audits/legado-core-exclusions.md`，只按重开条件处理已排除项，避免重复排查。
 7. 只有涉及 PoC-3 / nested AJAX 时，才读取 `docs/audits/legado-runtime-poc3-service-contract-map.md` 的相关章节（当前门槛 §21.4–§21.6、§24.8–§24.12）及对应源码/测试。
 
-## 当前基线（2026-12-16）
+## 当前基线（2026-12-17）
 
 - 仓库：`xkszds/badcat-legado-client`。
 - 唯一开发分支：`main`。
 - main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取；不在长期清单里硬编码 SHA，避免清单提交后立刻过期。
 - 固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。不得静默升级。
-- 第三类最新登记：1310；登记范围 0601–1310。以 `03-LEGADO-RUNTIME-INDEX.md` 顶部记录为准。
+- 第三类最新登记：1311；登记范围 0601–1311。以 `03-LEGADO-RUNTIME-INDEX.md` 顶部记录为准。
 - **当前执行阶段：第三阶段（用户于 2026-12-16 明确指定）。** 本快速入口的当前工作焦点和唯一下一步以第三阶段为准；这项任务定位不伪称第一、第二阶段验收已通过，也不改写六阶段定义。
 - 第三阶段当前阻塞：补齐固定上游真实 `BaseSource` / `BookSource` / `Book` / `BookChapter` 类型及其最小依赖闭包；修复本地 bridge 与上游 BaseSource/BookSource 的对象身份和真实 `BatchContentContext?` 类型；逐项闭合 JsExtensions 的 JVM ABI 与生产宿主能力；随后完成纯 JS `JsSourceEngine` 等价执行器。`mainJs` fail-closed 保持不变，第五阶段 BatchContentContext 行为不提前实现。
 - 宿主能力审计更正（第三类 1308）：reading Runtime、书源目录登录检查和 Login UI Runtime 已注入 `SharedPreferencesRhinoSourceHostCapabilities`；不要重复登记为“生产入口全部未注入”。WebView、验证浏览器、验证码、视频、阅读器刷新及阅读/主题配置等仍 fail-closed，逐项核对真实宿主服务后再实现。
 - Stage 1 Run #475（Actions ID `49231317445`，HEAD `6e76a035`）已完成，14 个步骤全部成功。此结果只证明 `6e76a035`，不覆盖 1144–1277 的后续新增代码。现有 workflow 还执行 Room KSP/schema export 与 Android Room instrumentation，超出用户定义的第一层范围；不得把它误当作“仅第一层”入口启动。
 - 1105–1113 的历史修复与审计仍以总清单及第三类索引为准；Run #456 是旧 HEAD 的历史失败报告，不代表当前 HEAD 测试结论。
 - 早期 Run #345 暴露的 `LegadoRuleExpressionDispatcher.kt` 重复 helper/分支边界编译问题已由 7aa3201、3fd67f2 修正；Stage 1 #475 在 `6e76a035` 基线完成全部步骤，包含当前 App 单测编译与执行。
-- 第一阶段正式验收已通过；旧基线 `6e76a035` 的结果不覆盖后续新增代码。第三阶段当前登记至 1310：1237–1238 已接入来源感知封面与 coverDecodeJs；1240 修正解密脚本 src 必须使用 AnalyzeUrl URL-option 改写后的请求 URL（不是 redirect URL）；1241 将解密执行移入活动响应流生命周期，避免先缓冲整张原图。1231–1309 的 App runtime 新增代码/回归源码尚无通过的编译或运行证据；本轮意外触发的 push Actions 在 integration-contract/contract unit tests 阶段失败，未执行第三阶段 App runtime 测试，不计作第一层验证。纯 JS JsSourceEngine、真实上游模型/Room 单一实体归属、BaseSource/BookSource 对象身份、BatchContentContext 真实类型、JsExtensions 完整 ABI 与生产宿主能力仍未闭合；Glide 封面 loader/cache/动图/lifecycle 已接入；loadOnlyWifi 已由 1260 接入；manga 分支仍未闭合（首页保留漫画分类，但当前阅读器只显示文本；完整 imageDecode 需要上游 Book/漫画运行时模型）；封面路径已按 coverDecodeJs 是否为空实现 skipDecode 等价分支；1278 修正 host callback Unit ABI，1279 移除 JavaImporter byte helper 非上游 2 MiB 限制；1280 修正 BaseSource.put/get 同一 namespace，1281 加入真实 RuleDataInterface；1308 核对并更正 reading/catalog/login 三个生产 Runtime 的 host 注入情况；1309 固定纯 JS JsSourceEngine 的真实 scope/对象身份/mainJs/结果归一化合同；1310 区分 wire descriptor、字段投影与 runtime DTO，确认真实 BookSource/BaseSource 服务依赖闭包仍未迁移；`mainJs` 保持 fail-closed。
+- 第一阶段正式验收已通过；旧基线 `6e76a035` 的结果不覆盖后续新增代码。第三阶段当前登记至 1311：1237–1238 已接入来源感知封面与 coverDecodeJs；1240 修正解密脚本 src 必须使用 AnalyzeUrl URL-option 改写后的请求 URL（不是 redirect URL）；1241 将解密执行移入活动响应流生命周期，避免先缓冲整张原图。1231–1311 的 App runtime 新增代码/回归源码尚无通过的编译或运行证据；本轮意外触发的 push Actions 在 integration-contract/contract unit tests 阶段失败，未执行第三阶段 App runtime 测试，不计作第一层验证。纯 JS JsSourceEngine、真实上游模型/Room 单一实体归属、BaseSource/BookSource 对象身份、BatchContentContext 真实类型、JsExtensions 完整 ABI 与生产宿主能力仍未闭合；Glide 封面 loader/cache/动图/lifecycle 已接入；loadOnlyWifi 已由 1260 接入；manga 分支仍未闭合（首页保留漫画分类，但当前阅读器只显示文本；完整 imageDecode 需要上游 Book/漫画运行时模型）；封面路径已按 coverDecodeJs 是否为空实现 skipDecode 等价分支；1278 修正 host callback Unit ABI，1279 移除 JavaImporter byte helper 非上游 2 MiB 限制；1280 修正 BaseSource.put/get 同一 namespace，1281 加入真实 RuleDataInterface；1308 核对并更正 reading/catalog/login 三个生产 Runtime 的 host 注入情况；1309 固定纯 JS JsSourceEngine 的真实 scope/对象身份/mainJs/结果归一化合同；1310 区分 wire descriptor、字段投影与 runtime DTO，确认真实 BookSource/BaseSource 服务依赖闭包仍未迁移；1311 统一 BaseSource 动态 header、Login UI v2/action 与 legacy defaults 结果归一化，Java 对象使用 GSON，新增 Java Map 回归源码；`mainJs` 保持 fail-closed。
 - 迁移边界：当前实际执行的旧数据迁移仅覆盖 `legado-book-sources.json`（AtomicFile）；Badcat 收藏/文件夹/阅读进度/书签/阅读历史仍未迁移。原版应用的 `/data/data/com.hhm.verticalsearch/` 与 `hhmss.db` 不属于本项目迁移输入，继续只读保护，不直接访问或改写。
 
 ## 六阶段开发顺序（不可跳序）
@@ -44,6 +44,7 @@
 这六个是**开发阶段**，不是测试的“两层”。测试第一层包含自写功能/契约测试、固定版本 Rhino 依赖校验、受限 Rhino 宿主测试和第三类单元测试；第一层整体完成后，才进入第二层八大类完整验收。第二层仍受单独授权约束。
 
 ## 当前实施状态
+- **第三阶段 1311（BaseSource 结果归一化）：** 动态 header、Login UI v2/action 与 legacy defaults 共用上游等价 normalizer；Java 对象使用 GSON，Scriptable 使用 NativeJSON 并保留 GSON fallback；新增 Java Map 回归源码，未运行 Gradle/App tests。
 - **第三阶段 1297（Java helper nullability）：** 恢复 base64Decode(String?) 与 hex/UTC helper 的 nullable contracts；新增 JVM 回归源码，未运行 Gradle/App tests。
 - **第三阶段 1307（JsURL model extraction）：** 固定上游 JsURL 包装类型迁入 model-runtime，保持原包名/JVM 类型；未运行编译/测试。
 - **第三阶段 1306（JsEncodeUtils interface extraction）：** JsEncodeUtils/MD5Utils/crypto helper types 迁入 model-runtime，Rhino bridge 实现该接口；未运行编译/测试。

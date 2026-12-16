@@ -1,3 +1,11 @@
+## 1311 — Unify BaseSource JavaScript result normalization with pinned JsSourceEngine
+
+对照固定上游 `JsSourceEngine.normalizeJsResult()` 与 `BaseSource.getHeaderMap()`、`evalLoginUiV2()`、`evalLoginActionV2()`、`getLoginInfoMap()`。此前本地三个 BaseSource 结果入口分别把非 Scriptable Java 对象直接调用 `toString()`，而固定上游对普通 Java 对象使用 Gson；Java Map/Collection 因而可能生成非 JSON 文本，导致动态请求头和登录脚本结果解析失败。另此前 Scriptable 的 NativeJSON 序列化若返回 null/失败，缺少上游 Gson fallback。
+
+现将动态请求头、Login UI v2/action 与 legacy Login UI defaults 统一接入同一归一化函数：先 unwrap Wrapper/Undefined；null 保留 null；String 原样返回；CharSequence 转 String；Scriptable 使用 NativeJSON.stringify 并在无结果/异常时回退 GSON；其他 Java 对象直接 GSON 序列化。NativeJSON 异常路径继续传播协程取消，不吞掉 cancellation。新增 Java Map 返回值回归，覆盖动态 header、Login UI v2 与 loginAction 三个入口。Legacy defaults 已复用同一 helper，尚未添加独立 Java List RowUi fixture。
+
+静态审查与固定上游源码对照完成；未运行 Gradle、测试、CI、APK 或服务器。第三阶段仍未完成，真实 BaseSource/BookSource/Book/BookChapter 依赖闭包及纯 JS JsSourceEngine 等主线继续开放。
+
 ## 1310 — Separate wire/projection/runtime source models from the real upstream BookSource
 
 对照固定上游 `BookSource.kt`（`data class BookSource : Parcelable, BaseSource`）与当前 main 的真实数据流，确认仓库里存在三种不同用途、不能混称为上游实体的类型：

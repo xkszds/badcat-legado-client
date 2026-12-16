@@ -23,6 +23,7 @@ import com.google.gson.JsonNull
 import com.google.gson.JsonObject
 import com.google.gson.JsonPrimitive
 import com.google.gson.JsonParser
+import io.legado.app.utils.GSON
 import com.script.ScriptBindings
 import com.script.rhino.RhinoScriptEngine
 import org.htmlunit.corejs.javascript.Context
@@ -484,6 +485,29 @@ class RhinoSourceScriptRuntime(
                                 }
                             }
 
+                        fun normalizeBaseSourceScriptResult(raw: Any?, scope: ScriptBindings): String? {
+                            val unwrapped = RhinoScriptEngine.unwrapReturnValue(raw)
+                            return when {
+                                unwrapped == null -> null
+                                unwrapped is String -> unwrapped
+                                unwrapped is CharSequence -> unwrapped.toString()
+                                unwrapped is Scriptable -> {
+                                    val context = Context.getCurrentContext()
+                                        ?: error("BaseSource script normalization requires the active Rhino context")
+                                    val json = try {
+                                        RhinoScriptEngine.unwrapReturnValue(
+                                            NativeJSON.stringify(context, scope, unwrapped, null, null),
+                                        ) as? String
+                                    } catch (error: Exception) {
+                                        findCancellationCause(error)?.let { throw it }
+                                        null
+                                    }
+                                    json ?: GSON.toJson(unwrapped)
+                                }
+                                else -> GSON.toJson(unwrapped)
+                            }
+                        }
+
                         fun evaluateLegacyLoginUiDefaults(): MutableMap<String, String?> {
                             val loginUiRule = source.loginUi?.trim()?.takeIf { it.isNotBlank() }
                                 ?: return linkedMapOf()
@@ -496,16 +520,7 @@ class RhinoSourceScriptRuntime(
                                     RhinoRegexCompatibility.normalize(script),
                                     childScope,
                                 )
-                                val unwrapped = RhinoScriptEngine.unwrapReturnValue(rawValue)
-                                if (unwrapped is Scriptable) {
-                                    val context = Context.getCurrentContext()
-                                        ?: error("Login UI default evaluation requires the active Rhino context")
-                                    RhinoScriptEngine.unwrapReturnValue(
-                                        NativeJSON.stringify(context, childScope, unwrapped, null, null),
-                                    ) as? String ?: ""
-                                } else {
-                                    unwrapped?.toString().orEmpty()
-                                }
+                                normalizeBaseSourceScriptResult(rawValue, childScope).orEmpty()
                             } else {
                                 loginUiRule
                             }
@@ -550,17 +565,7 @@ class RhinoSourceScriptRuntime(
                                     RhinoRegexCompatibility.normalize(dynamicHeaderScript),
                                     headerScope,
                                 )
-                                val headerJson = when (headerValue) {
-                                    is Scriptable -> {
-                                        val context = Context.getCurrentContext()
-                                            ?: error("BaseSource header evaluation requires the active Rhino context")
-                                        RhinoScriptEngine.unwrapReturnValue(
-                                            NativeJSON.stringify(context, headerScope, headerValue, null, null),
-                                        ) as? String ?: ""
-                                    }
-                                    null -> ""
-                                    else -> headerValue.toString()
-                                }
+                                val headerJson = normalizeBaseSourceScriptResult(headerValue, headerScope).orEmpty()
                                 SourceRequestFactory.parseSourceHeaders(headerJson)
                             } catch (error: Exception) {
                                 findCancellationCause(error)?.let { throw it }
@@ -592,15 +597,6 @@ class RhinoSourceScriptRuntime(
                             bindingsConfig(scope)
                             val value = RhinoScriptEngine.evalNested(RhinoRegexCompatibility.normalize(script), scope)
                             return value to scope
-                        }
-
-                        fun normalizeBaseSourceScriptResult(raw: Any?, scope: ScriptBindings): String? {
-                            val unwrapped = RhinoScriptEngine.unwrapReturnValue(raw)
-                            return if (unwrapped is Scriptable) {
-                                val context = Context.getCurrentContext()
-                                    ?: error("BaseSource script normalization requires the active Rhino context")
-                                RhinoScriptEngine.unwrapReturnValue(NativeJSON.stringify(context, scope, unwrapped, null, null)) as? String
-                            } else unwrapped?.toString()
                         }
 
                         fun evaluateLoginUiV2(stateJson: String, book: Any?, chapter: Any?): String? {
