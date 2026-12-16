@@ -85,9 +85,6 @@ interface RhinoSourceHostCapabilities {
     fun getVerificationCode(imageUrl: String): String =
         throw UnsupportedOperationException("Verification-code UI host is not connected")
 
-    fun downloadFile(content: String, url: String): String =
-        throw UnsupportedOperationException("AnalyzeUrl type resolution for hex download is not connected")
-
     fun log(message: String) {
         java.util.logging.Logger.getLogger("LegadoSource").info(message)
     }
