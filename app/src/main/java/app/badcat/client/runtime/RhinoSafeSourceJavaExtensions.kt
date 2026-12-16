@@ -142,6 +142,7 @@ class RhinoSafeSourceJavaExtensions(
     private val contentWriter: (String) -> Unit = {},
     private val baseUrlWriter: (String?) -> Unit = {},
     private val localFileStore: SourceScriptLocalFileStore = InMemorySourceScriptLocalFileStore(),
+    private val downloadFileTypeResolver: (String) -> String? = { null },
     private val webViewUserAgent: String = DEFAULT_WEBVIEW_USER_AGENT,
     private val sourceKey: String = sourceId,
     private val concurrentRateUpdater: (sourceKey: String, concurrentRate: String) -> Unit =
@@ -591,8 +592,13 @@ class RhinoSafeSourceJavaExtensions(
     }
 
     @Deprecated("Deprecated", ReplaceWith("downloadFile(url)"))
-    fun downloadFile(content: String, url: String): String =
-        hostCapabilities.downloadFile(content, url)
+    fun downloadFile(content: String, url: String): String {
+        val type = downloadFileTypeResolver(url) ?: return ""
+        val path = "/${md5Encode16(url)}.$type"
+        val bytes = decodeHexLikeHutool(content) ?: byteArrayOf()
+        localFileStore.writeFile(path, bytes)
+        return path
+    }
 
     /** Read a file addressed relative to the app's external cache directory. */
     fun readFile(path: String): ByteArray? = localFileStore.readFile(path)
