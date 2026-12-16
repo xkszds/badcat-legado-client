@@ -1,3 +1,7 @@
+## 1265 — Preserve source/login header layers in batch requests
+
+ajaxAll normal 与 skipRateLimit request factory 改用 headerMapOverride=false，避免空 headers 抹掉 BaseSource header 和 saved login header；ajaxTestAll 已使用该策略，显式 connect headerMapF 仍保留 override。新增 SourceRequestFactory 契约回归源码，未编译/运行。
+
 ## 1264 — Move batch source admission after request construction
 
 将 normal ajaxAll/ajaxTestAll source limiter 从 Rhino bridge 外层移入 production factory；先 WebUrlResolver/SourceRequestFactory.create 成功，再 acquire source-keyed limiter，最后 transport。skipRateLimit callback 保留同一 request construction/transport 但不 acquire。更新回归源码分别验证 normal admission 与 bypass 不增加计数，未编译/运行。
