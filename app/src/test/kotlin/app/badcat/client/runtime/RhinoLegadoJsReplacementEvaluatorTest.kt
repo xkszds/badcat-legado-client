@@ -46,6 +46,21 @@ class RhinoLegadoJsReplacementEvaluatorTest {
     }
 
     @Test
+    fun exposesPinnedSymmetricCryptoFactoryAndLegacyAesHelpers() {
+        val session = RhinoLegadoJsReplacementEvaluator().createSession("crypto fixture")
+        val encoded = session.evaluate(
+            "java.createSymmetricCrypto('AES/ECB/PKCS5Padding', '0123456789abcdef').encryptBase64('hello')",
+            context(),
+        )
+        val decoded = session.evaluate(
+            "java.aesDecodeToString('$encoded', '0123456789abcdef', 'AES/ECB/PKCS5Padding', '')",
+            context(),
+        )
+
+        assertEquals("hello", decoded)
+    }
+
+    @Test
     fun exposesPinnedChineseConversionHelpersFromJsEncodeUtils() {
         val session = RhinoLegadoJsReplacementEvaluator().createSession("conversion fixture")
 
