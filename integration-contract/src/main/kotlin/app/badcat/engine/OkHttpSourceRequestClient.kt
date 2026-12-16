@@ -78,7 +78,8 @@ class OkHttpSourceRequestClient(
     ): EngineResult<SourceHttpResponse> {
         if (request.sourceId.isBlank() || request.url.isBlank() ||
             request.timeoutMillis?.let { it <= 0 || it > Int.MAX_VALUE } == true ||
-            request.connectTimeoutMillis?.let { it <= 0 || it > Int.MAX_VALUE } == true
+            request.connectTimeoutMillis?.let { it <= 0 || it > Int.MAX_VALUE } == true ||
+            request.callTimeoutMillis?.let { it < 0 || it > Int.MAX_VALUE } == true
         ) {
             return EngineResult.Failure(
                 EngineErrorCode.INVALID_SOURCE,
@@ -291,6 +292,7 @@ class OkHttpSourceRequestClient(
         if (
             request.timeoutMillis == null &&
             request.connectTimeoutMillis == null &&
+            request.callTimeoutMillis == null &&
             request.followRedirects == null &&
             dnsAddresses == null
         ) {
@@ -305,12 +307,16 @@ class OkHttpSourceRequestClient(
             }
             request.timeoutMillis?.let { timeout ->
                 // AnalyzeUrl's timeout is a read timeout. The complete call gets
-                // at least 60s or twice the read timeout, capped to OkHttp's max.
+                // at least 60s or twice the read timeout, capped to OkHttp's max,
+                // unless an explicit constructor callTimeout overrides it below.
                 readTimeout(timeout, TimeUnit.MILLISECONDS)
-                val derivedCallTimeout = maxOf(60_000L, timeout * 2L)
-                    .coerceAtMost(Int.MAX_VALUE.toLong())
-                callTimeout(derivedCallTimeout, TimeUnit.MILLISECONDS)
+                if (request.callTimeoutMillis == null) {
+                    val derivedCallTimeout = maxOf(60_000L, timeout * 2L)
+                        .coerceAtMost(Int.MAX_VALUE.toLong())
+                    callTimeout(derivedCallTimeout, TimeUnit.MILLISECONDS)
+                }
             }
+            request.callTimeoutMillis?.let { callTimeout(it, TimeUnit.MILLISECONDS) }
             request.followRedirects?.let {
                 // Pinned AnalyzeUrlNetworkOptions.buildRequestClient toggles
                 // ordinary and HTTPS redirects together.

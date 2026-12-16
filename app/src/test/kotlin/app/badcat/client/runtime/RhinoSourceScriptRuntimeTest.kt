@@ -1928,7 +1928,7 @@ text + re.test('aa}}')"""
             }
         }
         val runtime = RhinoSourceScriptRuntime(
-            sourceConnectAnalyzeUrl = { source, ruleUrl, evaluator, headerMapOverride ->
+            sourceConnectAnalyzeUrl = { source, ruleUrl, evaluator, headerMapOverride, callTimeoutMillis ->
                 connectThreadId = Thread.currentThread().id
                 assertTrue(org.htmlunit.corejs.javascript.Context.getCurrentContext() != null)
                 val checkedEvaluator = object : LegadoEmbeddedScriptEvaluator {
@@ -2041,7 +2041,7 @@ text + re.test('aa}}')"""
             }
         }
         val runtime = RhinoSourceScriptRuntime(
-            sourceConnectAnalyzeUrl = { source, ruleUrl, evaluator, headerMapOverride ->
+            sourceConnectAnalyzeUrl = { source, ruleUrl, evaluator, headerMapOverride, callTimeoutMillis ->
                 connectThreadId = Thread.currentThread().id
                 assertTrue(org.htmlunit.corejs.javascript.Context.getCurrentContext() != null)
                 val checkedEvaluator = object : LegadoEmbeddedScriptEvaluator {
@@ -2116,10 +2116,45 @@ text + re.test('aa}}')"""
         runtime.clearSourceState(source.id)
     }
 
+
+    @Test
+    fun ajaxAndConnectCallTimeoutsReachTheAnalyzeUrlGateway() = runBlocking {
+        val observed = mutableListOf<Pair<String, Long?>>()
+        val runtime = RhinoSourceScriptRuntime(
+            sourceConnectAnalyzeUrl = { _, url, _, headers, callTimeoutMillis ->
+                observed += url to callTimeoutMillis
+                EngineResult.Success(
+                    SourceHttpResponse(
+                        statusCode = 200,
+                        finalUrl = url,
+                        body = headers?.get("X-Explicit") ?: "ajax-body",
+                    ),
+                )
+            },
+        )
+        val source = BookSource(
+            id = "https://call-timeout.example/source.json",
+            name = "Call timeout",
+            baseUrl = "https://call-timeout.example/",
+        )
+
+        val result = runtime.evaluate(
+            source,
+            "var a = java.ajax('/ajax', 1234); " +
+                "var c = java.connect('/connect', '{\\"X-Explicit\\":\\"connect-body\\"}', 5678); " +
+                "a + '|' + c.body()",
+        )
+
+        assertTrue("callTimeout requests should succeed through AnalyzeUrl: $result", result is EngineResult.Success)
+        assertEquals("ajax-body|connect-body", (result as EngineResult.Success).value)
+        assertEquals(listOf("/ajax" to 1_234L, "/connect" to 5_678L), observed)
+        runtime.clearSourceState(source.id)
+    }
+
     @Test
     fun connectConvertsAnalyzeUrlGatewayFailureToSyntheticStrResponse() = runBlocking {
         val runtime = RhinoSourceScriptRuntime(
-            sourceConnectAnalyzeUrl = { _, _, _, _ ->
+            sourceConnectAnalyzeUrl = { _, _, _, _, _ ->
                 EngineResult.Failure(
                     EngineErrorCode.NETWORK,
                     "connect gateway failed",
@@ -2146,7 +2181,7 @@ text + re.test('aa}}')"""
     @Test
     fun connectPropagatesAnalyzeUrlInitializationFailureInsteadOfSyntheticStrResponse() = runBlocking {
         val runtime = RhinoSourceScriptRuntime(
-            sourceConnectAnalyzeUrl = { _, _, _, _ ->
+            sourceConnectAnalyzeUrl = { _, _, _, _, _ ->
                 EngineResult.Failure(
                     EngineErrorCode.UNSUPPORTED_RULE,
                     "URL script initialization failed",
@@ -3411,7 +3446,7 @@ class BadcatSourceHttpGatewayFactoryAjaxTest {
         }
         val runtime = RhinoSourceScriptRuntime(
             sourceHostCapabilities = host,
-            sourceConnectAnalyzeUrl = { _, url, evaluator, _ ->
+            sourceConnectAnalyzeUrl = { _, url, evaluator, _, _ ->
                 assertTrue(evaluator.evaluateSourceHeaders(source) is EngineResult.Success)
                 EngineResult.Success(SourceHttpResponse(
                     statusCode = 200,

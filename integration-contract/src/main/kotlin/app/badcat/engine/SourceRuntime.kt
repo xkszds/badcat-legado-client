@@ -102,6 +102,8 @@ data class SourceHttpRequest(
     val urlOptionHeaders: Map<String, String> = emptyMap(),
     /** Jsoup Connection.timeout applies to socket establishment as well as response reads. */
     val connectTimeoutMillis: Long? = null,
+    /** Explicit AnalyzeUrl constructor callTimeout; null retains the transport-derived default. */
+    val callTimeoutMillis: Long? = null,
 )
 
 /** Apply the pinned Jsoup helper connection defaults without changing other source requests. */

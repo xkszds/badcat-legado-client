@@ -19,6 +19,7 @@ object SourceRequestFactory {
         body: String? = null,
         headerMapOverride: Boolean = false,
         sourceHeaders: Map<String, String>? = null,
+        callTimeoutMillis: Long? = null,
     ): EngineResult<SourceHttpRequest> = createRequest(
         source = source,
         url = url,
@@ -29,6 +30,7 @@ object SourceRequestFactory {
         headerMapOverride = headerMapOverride,
         sourceHeaders = sourceHeaders,
         loginHeaderCheckUrl = url,
+        callTimeoutMillis = callTimeoutMillis,
     )
 
     fun create(
@@ -38,6 +40,7 @@ object SourceRequestFactory {
         sourceHeaders: Map<String, String>? = null,
         headerMapOverride: Boolean = false,
         headerMap: Map<String, String> = emptyMap(),
+        callTimeoutMillis: Long? = null,
     ): EngineResult<SourceHttpRequest> = createRequest(
         source = source,
         // The resolver keeps a URI-safe encoded URL plus the same absolute URL
@@ -61,6 +64,7 @@ object SourceRequestFactory {
         loginHeaderCheckUrl = resolved.loginHeaderCheckUrl ?: resolved.url,
         baseUrlForLoginCheck = resolved.loginHeaderBaseUrl,
         sourceHeaders = sourceHeaders,
+        callTimeoutMillis = callTimeoutMillis,
     )
 
     private fun createRequest(
@@ -83,6 +87,7 @@ object SourceRequestFactory {
         loginHeaderCheckUrl: String? = null,
         baseUrlForLoginCheck: String? = null,
         sourceHeaders: Map<String, String>? = null,
+        callTimeoutMillis: Long? = null,
     ): EngineResult<SourceHttpRequest> {
         if (source.id.isBlank() || url.isBlank()) {
             return EngineResult.Failure(
@@ -140,6 +145,13 @@ object SourceRequestFactory {
             )
         }
 
+        if (callTimeoutMillis?.let { it < 0 || it > Int.MAX_VALUE } == true) {
+            return EngineResult.Failure(
+                EngineErrorCode.INVALID_SOURCE,
+                "Call timeout must be within the supported millisecond range",
+                IllegalArgumentException("Call timeout must be within the supported millisecond range"),
+            )
+        }
         if (timeoutMillis?.let { it <= 0 || it > Int.MAX_VALUE } == true) {
             return EngineResult.Failure(
                 EngineErrorCode.INVALID_SOURCE,
@@ -255,6 +267,7 @@ object SourceRequestFactory {
                 body = preparedBody,
                 useCookieJar = source.enabledCookieJar == true,
                 timeoutMillis = timeoutMillis,
+                callTimeoutMillis = callTimeoutMillis,
                 followRedirects = followRedirects,
                 retryCount = retryCount,
                 type = type,

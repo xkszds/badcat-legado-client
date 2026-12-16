@@ -228,7 +228,7 @@ class BadcatReadingEngineFactory(
                     is EngineResult.Success -> result.value
                 }
             },
-            sourceConnectAnalyzeUrl = { source, ruleUrl, evaluator, headerMapOverride ->
+            sourceConnectAnalyzeUrl = { source, ruleUrl, evaluator, headerMapOverride, callTimeoutMillis ->
                 SourceHttpGateway(
                     client = durableRequestClient,
                     embeddedScriptEvaluator = evaluator,
@@ -237,6 +237,7 @@ class BadcatReadingEngineFactory(
                     source = source,
                     ruleUrl = ruleUrl,
                     headerMapOverride = headerMapOverride,
+                    callTimeoutMillis = callTimeoutMillis,
                 )
             },
             sourceConnectAnalyzeUrlBytes = { source, ruleUrl, evaluator, headerMapOverride ->

@@ -31,7 +31,7 @@ class BadcatSourceHttpGatewayFactory(
         sourceAjax = javaAjaxAdapter::execute,
         sourceHostCapabilities = sourceHostCapabilities,
         sourceConcurrentRateUpdater = requestRateLimiter::updateConcurrentRate,
-        sourceConnectAnalyzeUrl = { source, ruleUrl, evaluator, headerMapOverride ->
+        sourceConnectAnalyzeUrl = { source, ruleUrl, evaluator, headerMapOverride, callTimeoutMillis ->
             SourceHttpGateway(
                 client = client,
                 embeddedScriptEvaluator = evaluator,
@@ -40,6 +40,7 @@ class BadcatSourceHttpGatewayFactory(
                 source = source,
                 ruleUrl = ruleUrl,
                 headerMapOverride = headerMapOverride,
+                callTimeoutMillis = callTimeoutMillis,
             )
         },
         sourceConnectAnalyzeUrlBytes = { source, ruleUrl, evaluator, headerMapOverride ->

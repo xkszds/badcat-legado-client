@@ -37,6 +37,8 @@ class SourceHttpGateway(
         /** Consume the raw response body incrementally instead of materializing a byte snapshot. */
         streamBody: ((java.io.InputStream) -> Unit)? = null,
         onResolvedUrl: ((String) -> Unit)? = null,
+        /** Explicit AnalyzeUrl callTimeout; kept separate from URL-option read timeout. */
+        callTimeoutMillis: Long? = null,
     ): EngineResult<SourceHttpResponse> {
         if (streamBody != null && !rawBytes) {
             return EngineResult.Failure(
@@ -162,6 +164,7 @@ class SourceHttpGateway(
             sourceHeaders = sourceHeaders,
             headerMapOverride = headerMapOverride != null,
             headerMap = headerMapOverride.orEmpty(),
+            callTimeoutMillis = callTimeoutMillis,
         )) {
             is EngineResult.Success -> result.value
             is EngineResult.Failure -> {

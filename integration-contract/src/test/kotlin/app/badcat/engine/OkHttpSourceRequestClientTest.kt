@@ -616,6 +616,23 @@ class OkHttpSourceRequestClientTest {
 
 
     @Test
+    fun explicitCallTimeoutOverridesTheReadTimeoutDerivedCallTimeout() {
+        val timeoutMillis = 4_000L
+        val explicitCallTimeoutMillis = 1_234L
+        val client = OkHttpSourceRequestClient().clientFor(
+            SourceHttpRequest(
+                sourceId = "explicit-call-timeout-fixture",
+                url = "https://reader.example/",
+                timeoutMillis = timeoutMillis,
+                callTimeoutMillis = explicitCallTimeoutMillis,
+            ),
+        )
+
+        assertEquals(timeoutMillis.toInt(), client.readTimeoutMillis)
+        assertEquals(explicitCallTimeoutMillis.toInt(), client.callTimeoutMillis)
+    }
+
+    @Test
     fun negativeRetryCountIsAcceptedAndClampedToNoRetries() = runBlocking {
         val server = ServerSocket(0)
         val requestCount = AtomicInteger(0)

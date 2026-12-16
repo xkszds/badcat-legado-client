@@ -24,6 +24,7 @@ import com.google.gson.JsonObject
 import com.google.gson.JsonPrimitive
 import com.google.gson.JsonParser
 import io.legado.app.utils.GSON
+import io.legado.app.utils.fromJsonObject
 import com.script.ScriptBindings
 import com.script.rhino.RhinoScriptEngine
 import org.htmlunit.corejs.javascript.Context
@@ -196,7 +197,8 @@ class RhinoSourceScriptRuntime(
         ruleUrl: String,
         evaluator: LegadoEmbeddedScriptEvaluator,
         headerMapOverride: Map<String, String>?,
-    ) -> EngineResult<SourceHttpResponse> = { source, ruleUrl, evaluator, headerMapOverride ->
+        callTimeoutMillis: Long?,
+    ) -> EngineResult<SourceHttpResponse> = { source, ruleUrl, evaluator, headerMapOverride, _ ->
         if (headerMapOverride != null) {
             EngineResult.Success(sourceHttpRequestWithHeaderOverride(source, source.baseUrl, ruleUrl, headerMapOverride))
         } else {
@@ -628,6 +630,7 @@ class RhinoSourceScriptRuntime(
                         fun executeConnectAnalyzeUrl(
                             url: String,
                             headerMapOverride: Map<String, String>?,
+                            callTimeoutMillis: Long? = null,
                             rawBytes: Boolean = false,
                             streamConsumer: ((java.io.InputStream) -> Unit)? = null,
                         ): SourceHttpResponse {
@@ -672,7 +675,7 @@ class RhinoSourceScriptRuntime(
                                             source, url, evaluator, headerMapOverride, streamConsumer,
                                         )
                                         rawBytes -> sourceConnectAnalyzeUrlBytes(source, url, evaluator, headerMapOverride)
-                                        else -> sourceConnectAnalyzeUrl(source, url, evaluator, headerMapOverride)
+                                        else -> sourceConnectAnalyzeUrl(source, url, evaluator, headerMapOverride, callTimeoutMillis)
                                     }
                                 }) {
                                     is EngineResult.Success -> result.value
@@ -695,7 +698,47 @@ class RhinoSourceScriptRuntime(
                         }
 
                         try {
-                    val activeSourceHostCapabilities = sourceHostCapabilitiesProvider(source)
+                    val delegatedHostCapabilities = sourceHostCapabilitiesProvider(source)
+                    val activeSourceHostCapabilities = object : RhinoSourceHostCapabilities by delegatedHostCapabilities {
+                        override fun ajax(url: Any?, callTimeout: Long?): String? {
+                            val urlString = url?.toString() ?: "null"
+                            val response = try {
+                                executeConnectAnalyzeUrl(urlString, null, callTimeoutMillis = callTimeout)
+                            } catch (cancelled: CancellationException) {
+                                throw cancelled
+                            } catch (error: Exception) {
+                                io.legado.app.constant.AppLog.put("ajax($urlString) error\\n${error.localizedMessage}", error)
+                                return error.stackTraceToString()
+                            }
+                            if (response.statusCode == 0) {
+                                io.legado.app.constant.AppLog.put("ajax($urlString) error\\n${response.body}")
+                            }
+                            return response.body
+                        }
+
+                        override fun connect(
+                            url: String,
+                            header: String?,
+                            callTimeout: Long?,
+                        ): RhinoSourceHttpResponse {
+                            val headerMap = header?.let {
+                                GSON.fromJsonObject<Map<String, String?>>(it).getOrNull()
+                                    ?.mapValues { (_, value) -> value ?: "null" }
+                            }
+                            val response = try {
+                                executeConnectAnalyzeUrl(url, headerMap, callTimeoutMillis = callTimeout)
+                            } catch (cancelled: CancellationException) {
+                                throw cancelled
+                            } catch (error: Exception) {
+                                io.legado.app.constant.AppLog.put("connect($url,$header) error\\n${error.localizedMessage}", error)
+                                return SourceHttpResponse(statusCode = 0, finalUrl = url, body = error.stackTraceToString()).toStrResponse()
+                            }
+                            if (response.statusCode == 0) {
+                                io.legado.app.constant.AppLog.put("connect($url,$header) error\\n${response.body}")
+                            }
+                            return response.toStrResponse()
+                        }
+                    }
                     val javaBridge = RhinoSafeSourceJavaExtensions(
                         sourceId = source.id,
                         store = sourceKeyValueStore,
