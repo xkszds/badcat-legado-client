@@ -2109,8 +2109,9 @@ text + re.test('aa}}')"""
         val result = runtime.evaluate(source, "java.connect('/resource').code()")
 
         assertTrue("AnalyzeUrl construction failures must propagate: $result", result is EngineResult.Failure)
-        assertEquals(EngineErrorCode.PARSE, (result as EngineResult.Failure).code)
-        assertTrue(result.message.contains("URL script initialization failed"))
+        val failure = result as EngineResult.Failure
+        assertEquals(EngineErrorCode.PARSE, failure.code)
+        assertTrue(failure.message.contains("URL script initialization failed"))
         runtime.clearSourceState(source.id)
     }
 
