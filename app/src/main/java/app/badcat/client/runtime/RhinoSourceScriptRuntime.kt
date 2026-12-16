@@ -318,7 +318,6 @@ class RhinoSourceScriptRuntime(
         onSourceEvaluationLockRequested(source.id)
         sourceLocks.computeIfAbsent(source.id) { Mutex() }.withLock {
             try {
-                require(bindings.size <= MAX_BINDINGS) { "Too many source JavaScript bindings" }
                 require(bindings.keys.all(BINDING_NAME::matches)) { "Invalid source JavaScript binding name" }
                 require(bindings.values.all { value ->
                     value == null || value is String || value is Number || value is Boolean || value is java.io.InputStream ||
@@ -678,9 +677,6 @@ class RhinoSourceScriptRuntime(
                                     currentRuleBaseUrl,
                                     raw,
                                     { nestedScript, nestedResult ->
-                                        require(nestedScript.length <= MAX_SCRIPT_CHARS) {
-                                            "Nested source JavaScript exceeds the size limit"
-                                        }
                                         // Match AnalyzeUrl.evalJS: each stage gets a fresh
                                         // binding scope chained only to this source's jsLib/crypto
                                         // shared scope. Never expose the caller's lexical VarScope.
@@ -1173,7 +1169,6 @@ class RhinoSourceScriptRuntime(
             }
         }
 
-        const val MAX_BINDINGS = 32
         private val LEGADO_CRYPTO_COMPAT_JS = """
             Packages = {
               java: {
