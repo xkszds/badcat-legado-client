@@ -188,6 +188,20 @@ class BadcatReadingEngineFactory(
                     rawBytes = true,
                 )
             },
+            sourceConnectAnalyzeUrlBytesStream = { source, ruleUrl, evaluator, headerMapOverride, streamConsumer ->
+                SourceHttpGateway(
+                    client = durableRequestClient,
+                    embeddedScriptEvaluator = evaluator,
+                    requestRateLimiter = requestRateLimiter,
+                ).execute(
+                    source = source,
+                    ruleUrl = ruleUrl,
+                    useWebView = false,
+                    headerMapOverride = headerMapOverride,
+                    rawBytes = true,
+                    streamBody = streamConsumer,
+                )
+            },
         )
         val gateway = BadcatSourceHttpGatewayFactory(
             client = durableRequestClient,

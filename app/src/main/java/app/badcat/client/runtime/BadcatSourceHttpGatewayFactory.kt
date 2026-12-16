@@ -40,6 +40,33 @@ class BadcatSourceHttpGatewayFactory(
                 headerMapOverride = headerMapOverride,
             )
         },
+        sourceConnectAnalyzeUrlBytes = { source, ruleUrl, evaluator, headerMapOverride ->
+            SourceHttpGateway(
+                client = client,
+                embeddedScriptEvaluator = evaluator,
+                requestRateLimiter = requestRateLimiter,
+            ).execute(
+                source = source,
+                ruleUrl = ruleUrl,
+                useWebView = false,
+                headerMapOverride = headerMapOverride,
+                rawBytes = true,
+            )
+        },
+        sourceConnectAnalyzeUrlBytesStream = { source, ruleUrl, evaluator, headerMapOverride, streamConsumer ->
+            SourceHttpGateway(
+                client = client,
+                embeddedScriptEvaluator = evaluator,
+                requestRateLimiter = requestRateLimiter,
+            ).execute(
+                source = source,
+                ruleUrl = ruleUrl,
+                useWebView = false,
+                headerMapOverride = headerMapOverride,
+                rawBytes = true,
+                streamBody = streamConsumer,
+            )
+        },
     )
 
     /** Use this gateway in shared Source*Service instances handling many sources. */
