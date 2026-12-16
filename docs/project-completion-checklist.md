@@ -1,16 +1,21 @@
-## 1334 — Restore native Rhino Packages/JavaImporter and pinned ClassShutter behavior
+## 1337 — Restore native Rhino Packages/JavaImporter and pinned ClassShutter behavior
 
 - The local `LEGADO_CRYPTO_COMPAT_JS` previously replaced Rhino's native `Packages` and `JavaImporter` with a narrow JavaScript shim exposing only selected Base64/Arrays/AES operations. This blocked other Java classes that the pinned `RhinoClassShutter` explicitly allows.
 - Removed those two overrides and retained only the `String.prototype.getBytes` compatibility helper. Verified the local `RhinoClassShutter.kt` is byte-for-byte source-equivalent to the pinned upstream file; native package access is therefore filtered by the same upstream protected-class/package rules.
 - Updated AES fixtures to use native Java `Cipher`/byte-array/String behavior. Added regression source for `JavaImporter.importClass`, `importPackage`, allowed `ArrayList`/`ByteArrayInputStream`, and blocked `Runtime`/`File`.
 - This intentionally restores the broader Java access allowed by pinned upstream; it does not remove upstream's protected-class boundary. No Gradle or tests were run.
 
-## 1333 — Restore CookieManager request/response and session-cookie helpers
+## 1336 — Correct Context/File/Flow/UI utility edge semantics against pinned upstream
 
-- Replaced the fixed-package marker-only `CookieManager` with the pinned OkHttp/Jsoup response adapters, request Cookie-header merge, persistent/session lookup, per-key removal, merge helpers and WebView cookie import.
-- Extended the existing `CookieStoreBackend` contract for persistent/session reads, response-cookie persistence and per-key removal. `SharedPreferencesSourceCookieJar` remains the single cookie owner and preserves the pinned domain-global name/value namespace, persistent/session distinction and 4096-character trimming; no Room entity or parallel store was added.
-- Added Android instrumentation regression source for Set-Cookie parsing, session vs persistent separation, explicit Cookie precedence, and per-key removal; updated the CookieStore fake backend contract. Not compiled or executed.
-- Compatibility trade-off: cookies are intentionally shared across sources on the same registrable domain, matching pinned upstream; this is weaker isolation than source-partitioned cookies. Persistent storage remains SharedPreferences rather than upstream Room, and BackstageWebView page-completion cookie writeback is still not connected.
+- Static comparison found several observable differences in the new helper dependency surface. Restored unconditional `FLAG_ACTIVITY_NEW_TASK` in generic `Context.startActivity`, pinned internal visibility for the canonical descendant helper, asynchronous main-Looper Handler creation (API 28+ with the upstream reflective fallback), and `mapAsync`'s exact `concurrency == 1` sequential branch.
+- Restored `toStringArray`'s upstream exception fallback, removed extra lifecycle guards from `showDialogFragment`, and added reusable/legacy Toast overloads while retaining the existing standard Toast presentation because the upstream themed toast resources are not present in this app.
+- Added JVM regression source asserting negative mapAsync concurrency follows the pinned Semaphore failure path. No Gradle/App tests were run. The Activity task flag, dialog-state and Toast presentation differences carry UI behavior trade-offs; custom upstream Toast styling remains open.
+
+## 1335 — Match BaseSource shared-global-state key identity
+
+- Pinned `BaseSourceExtensions.getSharedGlobalStateKey()` builds `md5(jsLib):javaClass.name:md5(getKey())`. The current source runtime's transport descriptor class name was `app.badcat.engine.BookSource`, not the pinned runtime class name.
+- Added a single pinned `io.legado.app.data.entities.BookSource` runtime-class identity constant and reused it for both shared-global handles and source cleanup namespace matching. The key still uses the pinned MD5 of the exact jsLib text and source key.
+- Added JVM regression sources for the exact key layout and for `clearSourceState()` invalidating the same pinned source-class namespace. Not compiled or executed; this fixes the current BookSource-only runtime identity, not the still-missing real upstream BaseSource/BookSource objects.
 
 ## 1334 — Add the small Context/File/Flow/UI utility dependencies used by JsExtensions
 
@@ -19,11 +24,12 @@
 - Added JVM regression source for Unicode code-point splitting, file replacement/containment and concurrent Flow mapping. Not compiled or executed.
 - No CI/workflow/APK/server/original APK-data access.
 
-## 1335 — Match BaseSource shared-global-state key identity
+## 1333 — Restore CookieManager request/response and session-cookie helpers
 
-- Pinned `BaseSourceExtensions.getSharedGlobalStateKey()` builds `md5(jsLib):javaClass.name:md5(getKey())`. The current source runtime's transport descriptor class name was `app.badcat.engine.BookSource`, not the pinned runtime class name.
-- Added a single pinned `io.legado.app.data.entities.BookSource` runtime-class identity constant and reused it for both shared-global handles and source cleanup namespace matching. The key still uses the pinned MD5 of the exact jsLib text and source key.
-- Added JVM regression sources for the exact key layout and for `clearSourceState()` invalidating the same pinned source-class namespace. Not compiled or executed; this fixes the current BookSource-only runtime identity, not the still-missing real upstream BaseSource/BookSource objects.
+- Replaced the fixed-package marker-only `CookieManager` with the pinned OkHttp/Jsoup response adapters, request Cookie-header merge, persistent/session lookup, per-key removal, merge helpers and WebView cookie import.
+- Extended the existing `CookieStoreBackend` contract for persistent/session reads, response-cookie persistence and per-key removal. `SharedPreferencesSourceCookieJar` remains the single cookie owner and preserves the pinned domain-global name/value namespace, persistent/session distinction and 4096-character trimming; no Room entity or parallel store was added.
+- Added Android instrumentation regression source for Set-Cookie parsing, session vs persistent separation, explicit Cookie precedence, and per-key removal; updated the CookieStore fake backend contract. Not compiled or executed.
+- Compatibility trade-off: cookies are intentionally shared across sources on the same registrable domain, matching pinned upstream; this is weaker isolation than source-partitioned cookies. Persistent storage remains SharedPreferences rather than upstream Room, and BackstageWebView page-completion cookie writeback is still not connected.
 
 ## 1332 — Accept pinned URL confirmation activity extras in the Badcat host screen
 
