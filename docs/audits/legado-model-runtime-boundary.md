@@ -1,0 +1,34 @@
+# Legado real-model and Room ownership boundary
+
+## Decision
+
+The existing `LegadoCoreDatabase` remains the only registered Room database and the only owner of the persisted `book_sources`, `books`, `chapters`, and `searchBooks` tables.
+
+The current app-side projection entities (`LegadoBookSourceEntity`, `LegadoBookEntity`, `LegadoBookChapterEntity`, `LegadoSearchBookEntity`) remain registered in that database. Their raw-extension companion tables remain the lossless owner for unknown/future JSON fields. The pinned upstream model classes may retain their original `@Entity` metadata, but they must not be added to `LegadoCoreDatabase.entities` while the projection entities own the same table names.
+
+## Why
+
+- `LegadoCoreDatabase` is already version 1 and the current DAO/store path reads and writes the projection entities.
+- The projection entities use the pinned upstream table and column names and are paired with raw JSON extension rows committed atomically.
+- Registering upstream `BookSource`, `Book`, or `BookChapter` alongside the projection entity for the same table would create duplicate Room table ownership.
+- Replacing the current owner now would require a schema/migration and DAO rewrite without adding runtime parity by itself; it would also risk dropping unknown-field preservation and the current parent/child identity checks.
+
+## Mapping rule
+
+- The pinned upstream classes are runtime/domain models, not additional registered Room entities.
+- A single explicit mapper converts between the runtime model and the existing projection entity.
+- Raw JSON extension rows remain paired atomically with their typed projection rows. A conversion must not serialize only known fields and discard unknown fields.
+- Room database version, table names, column defaults, indices, foreign keys, and migration behavior remain unchanged for the model-port work unless a separate reviewed migration is required.
+
+## Module/service boundary
+
+The model/runtime module may depend on Android, Room annotations, the pinned Rhino library, and model-level libraries. It must not depend on `:app`. Android-specific services are declared as narrow host interfaces in the model/runtime module and implemented by the app composition root. No app classes are imported back into the model/runtime module.
+
+The host contract must preserve the actual pinned types and behavior. In particular, do not substitute `Any?` for `BaseSource?`, `Book?`, `BookChapter?`, or `BatchContentContext?`; do not introduce marker stubs; and do not expose reduced `integration-contract` DTOs as if they were the upstream runtime objects. Phase-5 batch behavior remains deferred, but the real `BatchContentContext` type must be introduced at the correct phase boundary before claiming the full `JsExtensions` ABI is closed.
+
+## Consequences
+
+- No Room schema migration is needed merely to add unregistered runtime model classes.
+- The existing projection entity owner and raw extension storage remain authoritative.
+- Runtime model conversion and service injection are explicit, testable boundaries.
+- Pure-JS `JsSourceEngine` remains fail-closed until real `BookSource`/`BaseSource`, shared scope, and source-host identity are connected.
