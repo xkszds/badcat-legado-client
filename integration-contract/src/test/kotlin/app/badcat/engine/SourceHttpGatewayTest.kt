@@ -1654,4 +1654,33 @@ class SourceHttpGatewayTest {
         val failure = assertIs<EngineResult.Failure>(result)
         assertEquals(EngineErrorCode.UNSUPPORTED_RULE, failure.code)
     }
+
+    @Test
+    fun explicitCallTimeoutIsForwardedSeparatelyFromUrlReadTimeout() = kotlinx.coroutines.runBlocking {
+        val client = RecordingClient()
+        val result = SourceHttpGateway(client).execute(
+            source(),
+            "/search",
+            callTimeoutMillis = 2_345L,
+        )
+
+        assertIs<EngineResult.Success<SourceHttpResponse>>(result)
+        assertEquals(2_345L, client.captured?.callTimeoutMillis)
+        assertEquals(null, client.captured?.timeoutMillis)
+    }
+
+    @Test
+    fun negativeExplicitCallTimeoutFailsBeforeTransport() = kotlinx.coroutines.runBlocking {
+        val client = RecordingClient()
+        val failure = assertIs<EngineResult.Failure>(
+            SourceHttpGateway(client).execute(
+                source(),
+                "/search",
+                callTimeoutMillis = -1L,
+            ),
+        )
+
+        assertEquals(EngineErrorCode.INVALID_SOURCE, failure.code)
+        assertEquals(null, client.captured)
+    }
 }

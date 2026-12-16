@@ -1,3 +1,9 @@
+## 1355 — Cover AnalyzeUrl callTimeout request propagation
+
+- Added integration-contract regressions proving SourceHttpGateway forwards explicit callTimeoutMillis as a distinct SourceHttpRequest field without changing URL-option read timeout, and rejects negative values before transport dispatch.
+- Together with the 1354 OkHttp builder and Rhino runtime tests, this covers the explicit callTimeout path from JavaScript helper through AnalyzeUrl gateway to the per-request client.
+- Test sources only; no Gradle/JVM tests, CI, APK build or server access were performed.
+
 ## 1354 — Wire explicit AnalyzeUrl callTimeout through production Java helpers
 
 - Pinned JsExtensions.ajax(url, callTimeout) and connect(url, header, callTimeout) construct AnalyzeUrl with an explicit OkHttp callTimeout, separate from the URL-option read timeout. The production host capability methods were fail-closed, and SourceHttpRequest/SourceRequestFactory/SourceHttpGateway had no explicit callTimeout field.
