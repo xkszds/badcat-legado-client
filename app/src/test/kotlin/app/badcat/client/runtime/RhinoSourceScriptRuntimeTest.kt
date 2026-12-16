@@ -22,6 +22,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.runBlocking
 import org.htmlunit.corejs.javascript.Context
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assert.assertSame
@@ -3432,6 +3433,34 @@ class BadcatSourceHttpGatewayFactoryAjaxTest {
         firstRuntime.clearSourceState(sourceId)
         secondRuntime.clearSourceState(otherSource.id)
         keyValueStore.clearSource("__legado_cache_manager__")
+    }
+
+    @Test
+    fun deprecatedHexDownloadFileUsesAnalyzeUrlTypeAndAppCachePath() = runBlocking {
+        val localStore = InMemorySourceScriptLocalFileStore()
+        val source = BookSource(
+            id = "https://hex-download.example/",
+            name = "Hex download",
+            baseUrl = "https://hex-download.example/",
+        )
+        val runtime = RhinoSourceScriptRuntime(sourceLocalFileStore = localStore)
+        val url = "https://hex-download.example/archive,{\\"type\\":\\"pdf\\"}"
+        val result = runtime.evaluate(
+            source,
+            "java.downloadFile('4142', '$url')",
+        )
+        assertTrue("hex downloadFile should resolve URL-option type: $result", result is EngineResult.Success)
+        val path = (result as EngineResult.Success).value
+        assertTrue("extension should come from AnalyzeUrl type: $path", path.endsWith(".pdf"))
+        assertArrayEquals(byteArrayOf(0x41, 0x42), localStore.readFile(path))
+
+        val missingType = runtime.evaluate(
+            source,
+            "java.downloadFile('4142', 'https://hex-download.example/no-type')",
+        )
+        assertTrue(missingType is EngineResult.Success)
+        assertEquals("", (missingType as EngineResult.Success).value)
+        runtime.clearSourceState(source.id)
     }
 
     @Test
