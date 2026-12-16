@@ -136,6 +136,10 @@ class ReplaceRuleActivity : Activity() {
         }
         setContentView(ScrollView(this).apply { addView(root) })
         refreshRules()
+        if (savedInstanceState == null) {
+            intent.getStringExtra(EXTRA_NETWORK_IMPORT_URL)?.let(::importRemoteRules)
+            intent.removeExtra(EXTRA_NETWORK_IMPORT_URL)
+        }
     }
 
     private fun openImportDocument() {
@@ -251,6 +255,63 @@ class ReplaceRuleActivity : Activity() {
         }
     }
 
+    private fun importRemoteRules(rawUrl: String) {
+        if (!SourceExternalUrlPolicy.isSupported(rawUrl)) {
+            status.text = "在线替换规则地址无效或不安全"
+            return
+        }
+        importButton.isEnabled = false
+        status.text = "正在下载并校验在线替换规则…"
+        worker.execute {
+            var connection: java.net.HttpURLConnection? = null
+            val result: EngineResult<Int> = try {
+                connection = (java.net.URL(rawUrl).openConnection() as java.net.HttpURLConnection).apply {
+                    connectTimeout = 15_000
+                    readTimeout = 15_000
+                    instanceFollowRedirects = true
+                    requestMethod = "GET"
+                    setRequestProperty("Accept", "application/json, text/plain;q=0.9, */*;q=0.5")
+                }
+                val statusCode = connection.responseCode
+                require(statusCode in 200..299) { "HTTP $statusCode" }
+                require(connection.contentLengthLong <= 0L || connection.contentLengthLong <= MAX_IMPORT_BYTES) {
+                    "在线规则文件不能超过 5 MB"
+                }
+                val bytes = connection.inputStream.use { input ->
+                    val output = java.io.ByteArrayOutputStream()
+                    val buffer = ByteArray(8 * 1024)
+                    var total = 0
+                    while (true) {
+                        val count = input.read(buffer)
+                        if (count < 0) break
+                        total += count
+                        require(total <= MAX_IMPORT_BYTES) { "在线规则文件不能超过 5 MB" }
+                        output.write(buffer, 0, count)
+                    }
+                    output.toByteArray()
+                }
+                val json = LegadoReplaceRuleCodec.decodeUtf8(bytes).let(LegadoReplaceRuleCodec::encode)
+                runBlocking { catalog.importJson(json) }
+            } catch (error: Exception) {
+                EngineResult.Failure(
+                    app.badcat.engine.EngineErrorCode.INVALID_SOURCE,
+                    error.message ?: "在线替换规则导入失败",
+                    error,
+                )
+            } finally {
+                connection?.disconnect()
+            }
+            mainHandler.post {
+                importButton.isEnabled = true
+                when (result) {
+                    is EngineResult.Success -> status.text = "在线导入并合并成功，新增/更新 ${result.value} 条规则"
+                    is EngineResult.Failure -> status.text = "在线导入失败（${result.code}）：${result.message}"
+                }
+                refreshRules(preserveStatus = true)
+            }
+        }
+    }
+
     private fun importRules() {
         val json = jsonInput.text.toString()
         if (json.isBlank()) {
@@ -288,7 +349,7 @@ class ReplaceRuleActivity : Activity() {
         }
     }
 
-    private fun refreshRules() {
+    private fun refreshRules(preserveStatus: Boolean = false) {
         worker.execute {
             val result = runBlocking { catalog.all() }
             mainHandler.post {
@@ -350,7 +411,7 @@ class ReplaceRuleActivity : Activity() {
                                 ruleList.addView(row, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(8) })
                             }
                         }
-                        if (rules.isNotEmpty()) status.text = "本地共 ${rules.size} 条规则"
+                        if (rules.isNotEmpty() && !preserveStatus) status.text = "本地共 ${rules.size} 条规则"
                         applyRuleFilter()
                     }
                 }
@@ -403,6 +464,7 @@ class ReplaceRuleActivity : Activity() {
         private const val REQUEST_IMPORT_JSON = 4101
         private const val REQUEST_EXPORT_JSON = 4102
         private const val MAX_IMPORT_BYTES = 5 * 1024 * 1024
+        const val EXTRA_NETWORK_IMPORT_URL = "network_replace_rule_import_url"
     }
 
     override fun onDestroy() {
