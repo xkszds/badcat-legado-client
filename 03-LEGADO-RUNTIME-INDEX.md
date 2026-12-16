@@ -1,3 +1,9 @@
+## 1356 — Fail closed when the fallback runtime cannot apply callTimeout
+
+- The production factories now pass explicit callTimeout through the full SourceHttpGateway, but RhinoSourceScriptRuntime's lightweight default sourceConnectAnalyzeUrl callback has no request-client timeout control. It previously ignored a non-null callTimeout and issued a normal request, falsely appearing to honor the API.
+- The fallback callback now returns UNSUPPORTED_RULE for explicit callTimeout rather than silently dropping it. Production factories remain fully connected through record 1354.
+- Added a Rhino regression asserting the fallback reports the missing timeout-capable gateway instead of silently running the request. No Gradle/JVM tests, CI, APK build or server access were performed.
+
 ## 1355 — Cover AnalyzeUrl callTimeout request propagation
 
 - Added integration-contract regressions proving SourceHttpGateway forwards explicit callTimeoutMillis as a distinct SourceHttpRequest field without changing URL-option read timeout, and rejects negative values before transport dispatch.

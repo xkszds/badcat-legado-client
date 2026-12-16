@@ -2151,6 +2151,25 @@ text + re.test('aa}}')"""
         runtime.clearSourceState(source.id)
     }
 
+
+    @Test
+    fun defaultAnalyzeUrlHostFailsClosedWhenExplicitCallTimeoutCannotBeApplied() = runBlocking {
+        val runtime = RhinoSourceScriptRuntime()
+        val source = BookSource(
+            id = "https://missing-call-timeout-host.example/source.json",
+            name = "Missing call timeout host",
+            baseUrl = "https://missing-call-timeout-host.example/",
+        )
+
+        val result = runtime.evaluate(source, "java.ajax('/resource', 1500)")
+
+        assertTrue("fallback host must not silently ignore callTimeout: $result", result is EngineResult.Success)
+        assertTrue(
+            (result as EngineResult.Success).value.toString()
+                .contains("Explicit AnalyzeUrl callTimeout requires the full AnalyzeUrl gateway"),
+        )
+        runtime.clearSourceState(source.id)
+    }
     @Test
     fun connectConvertsAnalyzeUrlGatewayFailureToSyntheticStrResponse() = runBlocking {
         val runtime = RhinoSourceScriptRuntime(

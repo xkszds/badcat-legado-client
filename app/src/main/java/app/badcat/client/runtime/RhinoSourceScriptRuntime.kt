@@ -198,8 +198,13 @@ class RhinoSourceScriptRuntime(
         evaluator: LegadoEmbeddedScriptEvaluator,
         headerMapOverride: Map<String, String>?,
         callTimeoutMillis: Long?,
-    ) -> EngineResult<SourceHttpResponse> = { source, ruleUrl, evaluator, headerMapOverride, _ ->
-        if (headerMapOverride != null) {
+    ) -> EngineResult<SourceHttpResponse> = { source, ruleUrl, evaluator, headerMapOverride, callTimeoutMillis ->
+        if (callTimeoutMillis != null) {
+            EngineResult.Failure(
+                EngineErrorCode.UNSUPPORTED_RULE,
+                "Explicit AnalyzeUrl callTimeout requires the full AnalyzeUrl gateway",
+            )
+        } else if (headerMapOverride != null) {
             EngineResult.Success(sourceHttpRequestWithHeaderOverride(source, source.baseUrl, ruleUrl, headerMapOverride))
         } else {
             when (val headers = evaluator.evaluateSourceHeaders(source)) {
