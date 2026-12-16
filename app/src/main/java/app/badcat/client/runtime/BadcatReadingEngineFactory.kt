@@ -109,6 +109,9 @@ class BadcatReadingEngineFactory(
                     is EngineResult.Success -> result.value
                 }
             },
+            sourceRequestRateLimiter = { source ->
+                requestRateLimiter.acquire(source.id, source.concurrentRate)
+            },
             sourceHttpRequest = { source, baseUrl, method, url, body, headers ->
                 val request = when (val created = SourceRequestFactory.create(
                     source = source,
