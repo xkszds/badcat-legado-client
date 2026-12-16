@@ -3315,6 +3315,18 @@ class BadcatSourceHttpGatewayFactoryAjaxTest {
     }
 
     @Test
+    fun cacheContentOutsideBatchUsesPinnedNoStackTraceException() {
+        val bridge = RhinoSafeSourceJavaExtensions(
+            sourceId = "cache-content-no-batch",
+            store = InMemorySourceScriptKeyValueStore,
+        )
+
+        val failure = runCatching { bridge.cacheContent("chapter-url", "chapter-body") }.exceptionOrNull()
+
+        assertTrue(failure is io.legado.app.exception.NoStackTraceException)
+        assertEquals("java.cacheContent 只能在批量正文规则中调用", failure?.message)
+    }
+    @Test
     fun dynamicBaseSourceHeaderFailuresAreLoggedAndDoNotAbortConnect() = runBlocking {
         val source = BookSource(
             id = "https://header-error-log.example/",
