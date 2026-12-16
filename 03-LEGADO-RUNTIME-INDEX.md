@@ -1,3 +1,7 @@
+## 1249 — Match upstream batch fail-fast cancellation
+
+固定上游 `mapAsync(AppConfig.threadCount)` 在任一请求抛错/取消时会取消同一批次其余子协程；本地此前用 `ExecutorService.invokeAll` 等待全部 Future 完成后才读取异常，单个请求失败时可能继续等待其它挂起请求。现改用 `ExecutorCompletionService` 按完成顺序收集并按原索引还原结果；首个请求异常/取消时立即 cancel(true) 所有兄弟 Future，外层线程中断也取消全部请求并恢复 interrupt 标志。新增一个请求失败后验证另一挂起请求 finally 被触发的回归源码；未编译/运行。
+
 ## 1248 — Restore upstream ajaxAll/ajaxTestAll batch size and concurrency
 
 固定上游 `JsExtensions.ajaxAll/ajaxTestAll` 均通过 `mapAsync(AppConfig.threadCount)` 并发执行并保持输入顺序，默认 `AppConfig.threadCount=32`。本地此前把两者限制为最多 20 个 URL、最多 4 个 worker，且 `ajaxTestAll` 串行请求。现删除 URL 数量硬上限，统一使用宿主 `threadCount()`（默认 32，可由 host override）并发执行两种批量方法，保留输入顺序、显式 timeout、异常解包和线程中断传播。新增 21 URL 的 ajaxAll/ajaxTestAll 并发与顺序回归源码；未编译/运行。
