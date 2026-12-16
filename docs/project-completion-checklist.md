@@ -1,3 +1,6 @@
+## 1297 — Match malformed stored login-info fallback semantics
+
+固定上游 `BaseSource.getStoredLoginInfoMap()` 在登录信息 JSON 已存在但解析失败时返回空 MutableMap，随后直接结束 `getLoginInfoMap()`；不会回退重新执行 legacy RowUi 默认值脚本。本地 `RhinoSourceLoginExtensions.getLoginInfoMap()` 此前在解析失败后继续调用 initializer，可能覆盖/重写用户已有的损坏原始登录信息并呈现默认值。现改为“stored raw 存在即返回解析结果或空 map”，不修改原始存储；新增回归验证 initializer 不执行且原始 malformed JSON 保留。测试源码未运行；未启动 CI/APK。
 ## 1297 — Align nullable Java-helper contracts with pinned JsExtensions
 
 固定上游 JsExtensions 的 base64Decode(String?) 接受 nullable 输入；hexDecodeToString、hexEncodeToString 与 timeFormatUTC 声明 nullable 返回。本地 bridge 此前收窄了这些 Kotlin nullability contracts。现恢复 nullable 参数/返回声明，null Base64 输入按空输入解码；JVM descriptor 不变。新增 JVM 回归覆盖 null Base64、hex helper 与 UTC formatter。未运行 Gradle/App tests、CI 或 APK；真实 getSource(): BaseSource?、getBatchContext(): BatchContentContext? 和模型/宿主依赖闭包仍未解决。
