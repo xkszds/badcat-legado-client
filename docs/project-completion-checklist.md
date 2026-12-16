@@ -1,4 +1,4 @@
-## 1260 — Restore bounded source debug-log retention
+## 1261 — Restore bounded source debug-log retention
 
 新增线程安全的 LegadoSourceLogBuffer，保留最新 100 条、支持 snapshot/clear；source host log 与净化替换 log(msg) 均写入 buffer 并继续 Android Log。新增 105 条容量/顺序单测源码，未编译/运行。EventBus/debug preference/UI 日志面板仍未实现。
 
