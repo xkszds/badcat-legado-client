@@ -26,32 +26,6 @@ internal class RhinoSharedJsScopeManager(
     private val compatibilityScript: String,
     private val remoteJsLibFetcher: (String) -> String = LegadoSharedJsLibHttpFetcher.default,
 ) {
-    private val scopeMap = object : LinkedHashMap<String, WeakReference<ScriptBindings>>(16, 0.75f, true) {
-        override fun removeEldestEntry(
-            eldest: MutableMap.MutableEntry<String, WeakReference<ScriptBindings>>?,
-        ): Boolean = size > 16
-    }
-    private val scopeLock = Any()
-    private val scopeCreationLocks = ConcurrentHashMap<String, ScopeCreationLock>()
-
-    private val cryptoScopeMap =
-        object : LinkedHashMap<CryptoScopeKey, WeakReference<ScriptBindings>>(16, 0.75f, true) {
-            override fun removeEldestEntry(
-                eldest: MutableMap.MutableEntry<CryptoScopeKey, WeakReference<ScriptBindings>>?,
-            ): Boolean = size > 16
-        }
-    private val cryptoScopeLock = Any()
-    private val cryptoScopeCreationLocks = ConcurrentHashMap<CryptoScopeKey, ScopeCreationLock>()
-    private val secureRandom by lazy { SecureRandom() }
-
-    @Volatile
-    private var cryptoJsText: String? = null
-    private val cryptoTextLock = Any()
-
-    @Volatile
-    private var cryptoJsScript: CompiledScript? = null
-    private val cryptoCompileLock = Any()
-
     fun getCryptoScope(owner: Any, coroutineContext: CoroutineContext?): ScriptBindings? {
         val cryptoJs = getCompiledCryptoJs() ?: return null
         val key = CryptoScopeKey(owner, Thread.currentThread())
@@ -298,6 +272,34 @@ internal class RhinoSharedJsScopeManager(
     private fun String?.isAbsoluteHttpUrl(): Boolean = this?.isAbsoluteHttpUrl() ?: false
 
     private companion object {
+        // Pinned upstream SharedJsScope is a process-global object. Keep the weak LRU
+        // scopes, CryptoJS compilation and creation locks shared across runtime instances.
+        private val scopeMap = object : LinkedHashMap<String, WeakReference<ScriptBindings>>(16, 0.75f, true) {
+            override fun removeEldestEntry(
+                eldest: MutableMap.MutableEntry<String, WeakReference<ScriptBindings>>?,
+            ): Boolean = size > 16
+        }
+        private val scopeLock = Any()
+        private val scopeCreationLocks = ConcurrentHashMap<String, ScopeCreationLock>()
+
+        private val cryptoScopeMap =
+            object : LinkedHashMap<CryptoScopeKey, WeakReference<ScriptBindings>>(16, 0.75f, true) {
+                override fun removeEldestEntry(
+                    eldest: MutableMap.MutableEntry<CryptoScopeKey, WeakReference<ScriptBindings>>?,
+                ): Boolean = size > 16
+            }
+        private val cryptoScopeLock = Any()
+        private val cryptoScopeCreationLocks = ConcurrentHashMap<CryptoScopeKey, ScopeCreationLock>()
+        private val secureRandom by lazy { SecureRandom() }
+
+        @Volatile
+        private var cryptoJsText: String? = null
+        private val cryptoTextLock = Any()
+
+        @Volatile
+        private var cryptoJsScript: CompiledScript? = null
+        private val cryptoCompileLock = Any()
+
         const val SECURE_RANDOM_BINDING = "__legadoSecureRandomInt"
         const val SECURE_RANDOM_PATCH = """
             CryptoJS.lib.WordArray.random = (function(nextInt) {
