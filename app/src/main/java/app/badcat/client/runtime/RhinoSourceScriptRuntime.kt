@@ -32,7 +32,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.currentCoroutineContext
@@ -108,7 +107,6 @@ private fun findRhinoHostFailure(error: Throwable): RhinoHostFailure? {
  * exposes Java package reflection, Android Context, arbitrary filesystem/network, WebView or process APIs.
  */
 class RhinoSourceScriptRuntime(
-    private val timeoutMillis: Long = DEFAULT_TIMEOUT_MILLIS,
     private val sourceKeyValueStore: SourceScriptKeyValueStore = InMemorySourceScriptKeyValueStore,
     private val sourceFileCacheStore: SourceScriptFileCacheStore = InMemorySourceScriptFileCacheStore,
     private val sourceLoginSessionStore: SourceLoginSessionStore = InMemorySourceLoginSessionStore,
@@ -229,10 +227,6 @@ class RhinoSourceScriptRuntime(
     private val sourceExtensions = ConcurrentHashMap<String, RhinoSourceLoginExtensions>()
     private val cacheExtensions = ConcurrentHashMap<String, RhinoSourceCacheExtensions>()
     private val sourceIdentities = ConcurrentHashMap<String, RhinoSourceIdentity>()
-
-    init {
-        require(timeoutMillis in 1L..MAX_TIMEOUT_MILLIS)
-    }
 
     override suspend fun evaluate(
         source: BookSource,
@@ -381,7 +375,7 @@ class RhinoSourceScriptRuntime(
                 var currentRuleContent = bindings["result"]?.toString().orEmpty()
                 var currentRuleBaseUrl = bindings["baseUrl"]?.toString()?.takeIf(String::isNotBlank) ?: source.baseUrl
                 val timedResult = try {
-                    withTimeoutOrNull(timeoutMillis) {
+                    run {
                         val evaluationJob = currentCoroutineContext()[Job]
                         val httpBridge = RhinoSyncHttpBridge(
                             evaluationJob ?: error("Rhino source evaluation requires an owning Job"),
@@ -974,14 +968,14 @@ class RhinoSourceScriptRuntime(
                             // nested host timeout to the same bounded RULE_TIMEOUT result.
                             currentCoroutineContext().ensureActive()
                             if (findTimeoutCancellationCause(error) != null) {
-                                return@withTimeoutOrNull RhinoEvaluationTimedOut
+                                return@run RhinoEvaluationTimedOut
                             }
                             findCancellationCause(error)?.let { throw it }
                             throw error
                         } finally {
                             httpBridge.close()
                         }
-                    } ?: RhinoEvaluationTimedOut
+                    }
                 } finally {
                     // Request bindings must not leak into the persistent source scope.
                     bindings.keys.forEach(scope::delete)
@@ -1220,8 +1214,6 @@ class RhinoSourceScriptRuntime(
         const val MAX_SCRIPT_RESULT_ITEMS = 1_000
         const val MAX_SCRIPT_RESULT_OBJECT_PROPERTIES = 256
         const val MAX_SCRIPT_RESULT_JSON_DEPTH = 8
-        const val DEFAULT_TIMEOUT_MILLIS = 15_000L
-        const val MAX_TIMEOUT_MILLIS = 30_000L
         const val MAX_SCRIPT_CHARS = 128 * 1024
         const val MAX_BINDINGS = 32
         const val MAX_BINDING_VALUE_CHARS = 64 * 1024

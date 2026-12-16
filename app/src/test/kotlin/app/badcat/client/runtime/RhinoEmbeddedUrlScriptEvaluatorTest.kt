@@ -34,7 +34,7 @@ class RhinoEmbeddedUrlScriptEvaluatorTest {
             baseUrl = "https://dynamic-header-defaults.example/",
             header = "<js>({ 'X-Defaults': (String(baseUrl) === String(source.getKey()) && typeof result === 'undefined' && typeof book === 'undefined' && typeof chapter === 'undefined') ? 'present' : 'missing' })</js>",
         )
-        val runtime = RhinoSourceScriptRuntime(timeoutMillis = 2_000L)
+        val runtime = RhinoSourceScriptRuntime()
         val result = RhinoEmbeddedUrlScriptEvaluator(source, runtime).evaluateSourceHeaders(source)
 
         assertEquals(
@@ -54,7 +54,7 @@ class RhinoEmbeddedUrlScriptEvaluatorTest {
             jsLib = "function headerJsLib() { return 'shared'; }",
             mainJs = "function headerMainJs() { return 'main'; }",
         )
-        val runtime = RhinoSourceScriptRuntime(timeoutMillis = 2_000L)
+        val runtime = RhinoSourceScriptRuntime()
 
         val ruleResult = runtime.evaluate(source, "var ruleOnlyValue = 'private'; 'ready'", emptyMap())
         assertEquals("ready", (ruleResult as EngineResult.Success).value)
@@ -74,7 +74,7 @@ class RhinoEmbeddedUrlScriptEvaluatorTest {
             name = "Dynamic header JSON normalization",
             baseUrl = "https://dynamic-header-json.example/",
         )
-        val runtime = RhinoSourceScriptRuntime(timeoutMillis = 2_000L)
+        val runtime = RhinoSourceScriptRuntime()
 
         val objectResult = runtime.evaluateSourceHeaderScript(
             source,
@@ -153,7 +153,7 @@ class RhinoEmbeddedUrlScriptEvaluatorTest {
             baseUrl = "https://dynamic-header.example/",
             header = "<JS>({ 'X-Dynamic': source.getKey() + ':' + baseUrl, 'X-SourceApi': sourceApi.getKey(), 'X-Number': 7 })</JS>",
         )
-        val runtime = RhinoSourceScriptRuntime(timeoutMillis = 2_000L)
+        val runtime = RhinoSourceScriptRuntime()
         val result = RhinoEmbeddedUrlScriptEvaluator(source, runtime).evaluateSourceHeaders(source)
 
         assertEquals(

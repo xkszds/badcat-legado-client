@@ -47,7 +47,7 @@ class RhinoSourceScriptRuntimeTest {
             name = "AnalyzeUrl nullable binding fixture",
             baseUrl = "https://analyze-url-null-bindings.example/",
         )
-        val runtime = RhinoSourceScriptRuntime(timeoutMillis = 2_000L)
+        val runtime = RhinoSourceScriptRuntime()
 
         val nullBindings = runtime.evaluateAnalyzeUrl(
             source = source,
@@ -86,7 +86,7 @@ class RhinoSourceScriptRuntimeTest {
             baseUrl = "https://cover-decode.example/",
         )
         val bytes = byteArrayOf(8, 7, 6, 5, 4)
-        val runtime = RhinoSourceScriptRuntime(timeoutMillis = 2_000L)
+        val runtime = RhinoSourceScriptRuntime()
 
         val result = runtime.decodeCoverImage(
             source = source,
@@ -112,7 +112,6 @@ class RhinoSourceScriptRuntimeTest {
         var callbackThreadId = -1L
         var callbackContext: Context? = null
         val runtime = RhinoSourceScriptRuntime(
-            timeoutMillis = 2_000L,
             sourceAjaxHostCall = { requestedSource, baseUrl, raw, evaluateNested, _ ->
                 assertEquals(source.id, requestedSource.id)
                 assertEquals(source.baseUrl, baseUrl)
