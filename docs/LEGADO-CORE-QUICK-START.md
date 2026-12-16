@@ -22,10 +22,10 @@
 - 唯一开发分支：`main`。
 - main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取；不在长期清单里硬编码 SHA，避免清单提交后立刻过期。
 - 固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。不得静默升级。
-- 第三类最新登记：1241；登记范围 0601–1241。以 `03-LEGADO-RUNTIME-INDEX.md` 顶部记录为准。
+- 第三类最新登记：1242；登记范围 0601–1242。以 `03-LEGADO-RUNTIME-INDEX.md` 顶部记录为准。
 - **当前执行阶段：第三阶段（用户于 2026-12-16 明确指定）。** 本快速入口的当前工作焦点和唯一下一步以第三阶段为准；这项任务定位不伪称第一、第二阶段验收已通过，也不改写六阶段定义。
 - 第三阶段当前阻塞：补齐固定上游真实 `BaseSource` / `BookSource` / `Book` / `BookChapter` 类型及其最小依赖闭包，随后完成纯 JS `JsSourceEngine` 等价执行器；`mainJs` fail-closed 保持不变。第五阶段 `BatchContentContext` 行为不提前实现。
-- Stage 1 Run #475（Actions ID `49231317445`，HEAD `6e76a035`）已完成，14 个步骤全部成功。此结果只证明 `6e76a035`，不覆盖 1144–1241 的后续新增代码。现有 workflow 还执行 Room KSP/schema export 与 Android Room instrumentation，超出用户定义的第一层范围；不得把它误当作“仅第一层”入口启动。
+- Stage 1 Run #475（Actions ID `49231317445`，HEAD `6e76a035`）已完成，14 个步骤全部成功。此结果只证明 `6e76a035`，不覆盖 1144–1242 的后续新增代码。现有 workflow 还执行 Room KSP/schema export 与 Android Room instrumentation，超出用户定义的第一层范围；不得把它误当作“仅第一层”入口启动。
 - 1105–1113 的历史修复与审计仍以总清单及第三类索引为准；Run #456 是旧 HEAD 的历史失败报告，不代表当前 HEAD 测试结论。
 - 早期 Run #345 暴露的 `LegadoRuleExpressionDispatcher.kt` 重复 helper/分支边界编译问题已由 7aa3201、3fd67f2 修正；Stage 1 #475 在 `6e76a035` 基线完成全部步骤，包含当前 App 单测编译与执行。
 - 第一阶段正式验收已通过；旧基线 `6e76a035` 的结果不覆盖后续新增代码。第三阶段当前登记至 1241：1237–1238 已接入来源感知封面与 coverDecodeJs；1240 修正解密脚本 src 必须使用 AnalyzeUrl URL-option 改写后的请求 URL（不是 redirect URL）；1241 将解密执行移入活动响应流生命周期，避免先缓冲整张原图。1231–1241 的新增代码/回归源码均未编译或运行。纯 JS JsSourceEngine、真实上游模型/Room 唯一实体归属、生产宿主能力和 Glide 图片 loader/cache/动画/lifecycle 仍未闭合；`mainJs` 保持 fail-closed。
@@ -43,6 +43,7 @@
 这六个是**开发阶段**，不是测试的“两层”。测试第一层包含自写功能/契约测试、固定版本 Rhino 依赖校验、受限 Rhino 宿主测试和第三类单元测试；第一层整体完成后，才进入第二层八大类完整验收。第二层仍受单独授权约束。
 
 ## 当前实施状态
+- **第三阶段 1242（AnalyzeUrl 模板限制）：** 删除 embedded URL 模板的模板长度、表达式长度/数量及展开输出长度限制；新增大模板/表达式/多表达式/大输出回归源码，未运行。
 - **第三阶段 1241（封面流式解密）：** Rhino runtime 直接接收活动 HTTP InputStream；SourceReadingEngine 不再先将原始封面完整复制到 ByteArrayOutputStream。请求 URL-option 改写结果通过独立回调传给 coverDecodeJs。增加 InputStream 回归源码，未运行。
 - **第三阶段 1240（coverDecodeJs src URL）：** 解密脚本收到 AnalyzeUrl URL-option 改写后的请求 URL，而非原始相对 URL或 redirect 后 URL；增加改写/重定向回归源码，未运行。
 - **第三阶段 1239（Rhino 执行限制）：** 删除 Runtime 自身 15/30 秒墙钟超时与上游不存在的脚本/绑定/结果结构/变量长度限制，依赖固定 Rhino instruction observer 和协程取消；保留类型/绑定名检查及上游递归/栈保护。增加大脚本/绑定/数组/变量回归源码，未运行。
@@ -313,8 +314,8 @@
 
 ## 唯一下一步（当前执行阶段：第三阶段）
 
-1233–1234 已对齐 Jsoup helper 请求语义；1235 修复 AnalyzeUrl type 元数据传递；1236 已将 downloadFile 接入 OkHttp/InputStream 流式消费；1237–1238 接入来源感知封面和 coverDecodeJs；1240 修正 coverDecodeJs src URL；1241 改为活动响应流解密；1239 删除 Rhino 额外墙钟超时和上游不存在的多项长度/结果限制。1231–1241 源码与回归测试均未编译/运行。图片链仍缺 Glide loader/cache/动图/lifecycle parity。
+1233–1234 已对齐 Jsoup helper 请求语义；1235 修复 AnalyzeUrl type 元数据传递；1236 已将 downloadFile 接入 OkHttp/InputStream 流式消费；1237–1238 已接入来源感知封面请求及 coverDecodeJs；1239 删除 RhinoSourceScriptRuntime 额外墙钟超时和多项脚本/绑定/结果/变量长度限制；1240 修正 coverDecodeJs 的 src 为 URL-option rewrite 后、redirect 前的 AnalyzeUrl URL；1241 改为 live HTTP InputStream 解密；1242 删除 AnalyzeUrl embedded-template 的本地长度/数量限制。以上源码和回归测试均未编译/运行。图片链仍缺 Glide 自定义 loader/cache/动图及完整 lifecycle cleanup。
 
-剩余重点仍是：固定上游真实 BaseSource / BookSource / Book / BookChapter 的依赖闭包与唯一 Room entity owner；纯 JS JsSourceEngine 的 mainJs 执行、必需/可选函数分派、每次调用独立 bindings 与共享 jsLib scope、source/sourceApi 对象身份和返回值归一化；六处生产宿主能力接线；Glide 图片 loader/cache/动画/lifecycle parity；剩余 Runtime binding 名称/类型映射与上游真实对象的闭包；审查 `LegadoRhinoSandbox` 和 AnalyzeUrl 模板额外限制是否进入生产链。第五阶段 BatchContentContext 行为不提前实现，真实类型依赖可按最小闭包处理。保持 mainJs 在纯 JS 执行器接通前 fail-closed。
+剩余重点仍是：固定上游真实 BaseSource / BookSource / Book / BookChapter 的依赖闭包与唯一 Room entity owner；纯 JS JsSourceEngine 的 mainJs 执行、必需/可选函数分派、每次调用独立 bindings 与共享 jsLib scope、source/sourceApi 对象身份和返回值归一化；六处生产宿主能力接线；Glide 图片 loader/cache/动画/lifecycle parity；剩余 Runtime binding 名称/类型映射与上游真实对象的闭包；`RhinoLegadoJsReplacementEvaluator` 与 `LegadoEmbeddedRuleTemplate` 的额外限制；审查 `LegadoRhinoSandbox` 是否进入生产链。第五阶段 BatchContentContext 行为不提前实现，真实类型依赖可按最小闭包处理。保持 mainJs 在纯 JS 执行器接通前 fail-closed。
 
 第三阶段全部补齐并审查后，才按必读清单统一执行第一层验证。当前不启动 CI、不修改 workflow、不构建 APK；不把源码提交等同于测试通过。

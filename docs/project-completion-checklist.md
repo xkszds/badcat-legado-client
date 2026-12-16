@@ -1,3 +1,8 @@
+## 1242 — Remove non-upstream AnalyzeUrl embedded-template size caps
+
+固定上游 `RuleAnalyzer.innerRule("{{", "}}")` 不设置模板总长、表达式长度、表达式数量或展开输出长度限制。本地 `LegadoEmbeddedUrlTemplate` 曾对普通模板额外限制 256 KiB 模板、64 KiB 表达式、512 个表达式和 512 KiB 输出；AnalyzeUrl 模式虽绕过部分限制，普通规则书源仍可能被拒绝。现删除上述本地限制，保留上游 marker/表达式扫描与失败传播顺序。新增 256 KiB+ 字面模板、64 KiB+ 表达式、513 个表达式及 512 KiB+ 展开结果回归源码。提交 `f2558838`；未运行 Gradle/测试/CI/APK。剩余 `LegadoEmbeddedRuleTemplate` put token 长度限制及 `RhinoLegadoJsReplacementEvaluator` 脚本/绑定/执行超时限制另行审查。
+
+
 ## 1241 — Execute coverDecodeJs against the live response stream
 
 固定上游 ImageUtils.decode(src, inputStream, isCover=true, source) 将响应体 InputStream 直接绑定为脚本 result，脚本返回 byte[]；原始流由图片 fetcher 的 responseBody cleanup 负责关闭。本地 1238 虽以 InputStream 作为 Rhino binding，但此前 SourceReadingEngine 先将整个响应复制进 ByteArrayOutputStream，再构造 ByteArrayInputStream，造成额外完整响应缓冲。
