@@ -1,3 +1,13 @@
+## 1312 — Audit the real BaseSource/JsExtensions behavior and type boundary
+
+固定上游 BaseSource.kt 定义的是 interface BaseSource : JsExtensions，不是可单独搬入 model-only 模块的简单数据类；其默认行为覆盖 source key、登录脚本选择、Login UI v2/action、登录/请求头、登录信息加密存储、来源变量、并发率、Explore/jsLib 失效及 evalJS 作用域。固定上游 JsExtensions.kt 是 118 个方法的行为型接口，不只是方法名清单；其依赖包含真实 BaseSource/BatchContentContext、StrResponse/QueryTTF/JsURL、CookieStore/CacheManager/SharedJsScope、AppConfig、BookHelp、来源验证、浏览器/WebView、reader/theme 配置、媒体与 Android UI 等服务。
+
+当前 main 的 RhinoSafeSourceJavaExtensions 已按 1218 的静态审计覆盖 118 个方法名、参数和 overload，并实现已迁移的 JsEncodeUtils；BaseSource 的登录、header、变量、scope、并发和缓存语义由 RhinoSourceScriptRuntime、RhinoSourceLoginExtensions、RhinoSourceCacheExtensions 与 host capabilities 分层承载。但它不是 JsExtensions 的实现类型，getSource() 仍返回 bridge 自身，getBatchContext() 仍为 Any?；仓库没有固定上游 io.legado.app.help.JsExtensions、io.legado.app.data.entities.BaseSource 或真实 BookSource : BaseSource 类型。故“118 个方法都存在”不等于类型可赋值、对象身份或默认行为完全等价。
+
+实施约束：不能仅复制一份签名接口、用 marker/Any/缩减 DTO 冒充真实类型，也不能把上游 BookSource 注册为第二个 Room 表 owner。下一步应在 app runtime 层同时闭合真实 JsExtensions 与 BaseSource 的服务依赖宿主合同，使 bridge 的 getSource() 返回真实 BaseSource；随后迁入真实 BookSource : BaseSource 并建立 projection↔domain 无损 mapper，保留 1291 的 Room 单一 owner/raw JSON 扩展行。Book/BookChapter 与 BatchContentContext 仍按各自依赖闭包和阶段边界处理；纯 JS JsSourceEngine 依赖真实类型后再接通。
+
+本条为固定上游/当前 main 的静态依赖与对象类型审计，不宣称完成迁移；未运行 Gradle、测试、CI、APK 或服务器。
+
 ## 1311 — Unify BaseSource JavaScript result normalization with pinned JsSourceEngine
 
 对照固定上游 `JsSourceEngine.normalizeJsResult()` 与 `BaseSource.getHeaderMap()`、`evalLoginUiV2()`、`evalLoginActionV2()`、`getLoginInfoMap()`。此前本地三个 BaseSource 结果入口分别把非 Scriptable Java 对象直接调用 `toString()`，而固定上游对普通 Java 对象使用 Gson；Java Map/Collection 因而可能生成非 JSON 文本，导致动态请求头和登录脚本结果解析失败。另此前 Scriptable 的 NativeJSON 序列化若返回 null/失败，缺少上游 Gson fallback。
