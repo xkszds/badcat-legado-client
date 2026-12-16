@@ -1,3 +1,11 @@
+## 1314 — Expose the existing domain CookieStore through the pinned app-runtime package
+
+- Added the upstream-package `io.legado.app.help.http.CookieStore` service facade and a narrow backend contract. It delegates persistence/session behavior to the existing `SharedPreferencesSourceCookieJar`; the jar installs itself as the active backend when constructed by the reading, catalog, or login runtime.
+- The facade exposes the upstream-used set/replace/get/getKey/remove, cookie string↔map conversion, WebView cookie setter, and persistent clear operations. Nullable setCookie input becomes an empty replacement, matching the pinned upstream implementation. The backend remains the existing domain-scoped preference store; no Room entity/table or second cookie owner is introduced.
+- Added JVM regression source for facade delegation, merge/overwrite behavior, malformed pairs, values containing '=' and nullable replacement. This is source-only until executed.
+- Scope is deliberately limited to the CookieStore dependency family. It does not complete JsExtensions/BaseSource, WebView login lifecycle, CacheManager facade, CookieStore's complete session/WebView lifecycle parity, or the full service closure.
+- No Gradle compile/test, CI, APK, server, or original APK/data access was performed. Do not treat this record as a validation pass.
+
 ## 1313 — Resolve the placement of service-bearing upstream runtime types
 
 对照固定上游 JsExtensions.kt、BaseSource.kt、BookSource.kt 及当前 :legado-model-runtime 的依赖边界，确认上一条 1312 已识别真实类型缺失，但尚未明确这些类型应落在哪个模块。当前 :legado-model-runtime 的职责是无 :app 依赖的 model-only foundation；而真实 JsExtensions 不只是方法签名，默认实现直接依赖 AnalyzeUrl、CookieStore、CacheManager、SharedJsScope、AppConfig、来源验证、WebView、reader/theme、媒体和 Android UI。真实 BaseSource 又实现该接口并持有登录、header、变量、并发、缓存失效和 JS scope 行为。因此不能把它们直接塞进 model-only 模块，也不能以签名接口/marker/Any 代替。

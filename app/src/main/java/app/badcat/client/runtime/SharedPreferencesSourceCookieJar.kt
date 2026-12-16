@@ -4,6 +4,8 @@ import android.content.Context
 import okhttp3.Cookie
 import app.badcat.engine.LegadoCookieStoreJar
 import app.badcat.engine.parseLegadoCookieHeader
+import io.legado.app.help.http.CookieStore
+import io.legado.app.help.http.CookieStoreBackend
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.internal.publicsuffix.PublicSuffixDatabase
@@ -24,7 +26,7 @@ class SharedPreferencesSourceCookieJar @Suppress("UNUSED_PARAMETER") constructor
     private val webViewCookieRemover: (String) -> Unit = { url ->
         android.webkit.CookieManager.getInstance().removeCookie(url)
     },
-) : LegadoCookieStoreJar {
+) : LegadoCookieStoreJar, CookieStoreBackend {
     private val appContext = context.applicationContext
     private val preferences = appContext.getSharedPreferences(
         PREFERENCES_NAME,
@@ -33,6 +35,7 @@ class SharedPreferencesSourceCookieJar @Suppress("UNUSED_PARAMETER") constructor
 
     init {
         migrateLegacySourceCookiesOnce()
+        CookieStore.install(this)
     }
 
     override fun saveLegadoResponse(url: HttpUrl, cookies: List<Cookie>) {
@@ -85,22 +88,22 @@ class SharedPreferencesSourceCookieJar @Suppress("UNUSED_PARAMETER") constructor
         }
     }
 
-    fun getCookie(url: String): String =
+    override fun getCookie(url: String): String =
         url.takeIf { it.isNotBlank() }?.let(::cookieStoreKeyForUrl)?.let(::loadCookieHeaderForKey).orEmpty()
 
     /** Upstream CookieStore.setCookie replaces the persistent URL-domain or synthetic-key cookie string. */
-    fun setCookie(url: String, cookieHeader: String) {
+    override fun setCookie(url: String, cookieHeader: String) {
         savePersistentCookieHeader(url, cookieHeader, merge = false)
     }
 
     /** Pinned upstream replaceCookie merges supplied values over existing ones. */
-    fun replaceCookie(url: String, cookieHeader: String) {
+    override fun replaceCookie(url: String, cookieHeader: String) {
         if (cookieHeader.isBlank()) return
         savePersistentCookieHeader(url, cookieHeader, merge = true)
     }
 
     /** Upstream removeCookie(url) removes the complete URL-domain or synthetic-key cookie bucket. */
-    fun removeForUrl(url: String) {
+    override fun removeForUrl(url: String) {
         if (url.isBlank()) return
         val domain = cookieStoreKeyForUrl(url)
         synchronized(lockFor(domain)) {
@@ -112,7 +115,7 @@ class SharedPreferencesSourceCookieJar @Suppress("UNUSED_PARAMETER") constructor
     }
 
     /** Mirrors CookieStore.clear(): clear persistent cookies while retaining session cookies. */
-    fun clear() {
+    override fun clearPersistentCookies() {
         synchronized(globalLock) {
             // Upstream CookieStore.clear() deletes persistent database rows only;
             // in-memory session cookies remain until their normal lifecycle ends.

@@ -46,3 +46,7 @@ The real BookSource : BaseSource and service-bearing Book / BookChapter types in
 BatchContentContext remains a real typed dependency, never Any? or a marker stub; do not implement Phase-5 batch save/cache behavior during this migration. Pure-JS JsSourceEngine follows only after the real source model, source identity and host lifecycle are available.
 
 This is a module-placement and sequencing decision only; it does not claim that the types or ABI have been migrated or verified.
+
+## CookieStore app-runtime facade (record 1314)
+
+The pinned package entry point `io.legado.app.help.http.CookieStore` delegates to the existing `SharedPreferencesSourceCookieJar` through a narrow backend contract. The jar remains the sole persistence/session owner; do not add a Cookie Room entity or a parallel cookie store. The facade currently covers the source-facing get/set/replace/remove/key and map/header helpers plus WebView cookie setting. Full upstream session merge/removal side effects and WebView lifecycle still require focused parity review; this facade is not the full `JsExtensions` dependency closure.

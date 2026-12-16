@@ -1,0 +1,91 @@
+package io.legado.app.help.http
+
+import android.net.Uri
+import android.util.Log
+
+/**
+ * App-runtime service boundary for the pinned Legado CookieStore API.
+ *
+ * The actual persistence/session implementation is supplied by Badcat's existing
+ * domain-scoped SharedPreferences cookie jar. This keeps the upstream package/API
+ * identity available without registering another Room entity or creating a second
+ * cookie database owner.
+ */
+internal interface CookieStoreBackend {
+    fun getCookie(url: String): String
+    fun setCookie(url: String, cookie: String)
+    fun replaceCookie(url: String, cookie: String)
+    fun removeForUrl(url: String)
+    fun clearPersistentCookies()
+}
+
+object CookieStore {
+    @Volatile
+    private var backend: CookieStoreBackend? = null
+
+    /** Install the app-owned, domain-scoped store before source runtime evaluation. */
+    internal fun install(value: CookieStoreBackend?) {
+        backend = value
+    }
+
+    private fun backend(): CookieStoreBackend =
+        checkNotNull(backend) { "Legado CookieStore host is not initialized" }
+
+    fun setCookie(url: String, cookie: String?) {
+        try {
+            backend().setCookie(url, cookie.orEmpty())
+        } catch (error: Exception) {
+            Log.w("LegadoCookieStore", "保存 Cookie 失败", error)
+        }
+    }
+
+    fun replaceCookie(url: String, cookie: String) {
+        backend().replaceCookie(url, cookie)
+    }
+
+    fun getCookie(url: String): String = backend().getCookie(url)
+
+    fun getKey(url: String, key: String): String =
+        cookieToMap(getCookie(url))[key] ?: ""
+
+    fun removeCookie(url: String) {
+        backend().removeForUrl(url)
+    }
+
+    fun cookieToMap(cookie: String): MutableMap<String, String> {
+        val result = linkedMapOf<String, String>()
+        if (cookie.isBlank()) return result
+        cookie.split(';').forEach { pair ->
+            val parts = pair.split('=', limit = 2)
+            if (parts.size <= 1) return@forEach
+            val key = parts[0].trim { it <= ' ' }
+            val value = parts[1]
+            if (value.isNotBlank() || value.trim { it <= ' ' } == "null") {
+                result[key] = value.trim { it <= ' ' }
+            }
+        }
+        return result
+    }
+
+    fun mapToCookie(cookieMap: Map<String, String>?): String? {
+        if (cookieMap.isNullOrEmpty()) return null
+        return cookieMap.entries.joinToString("; ") { (key, value) -> "$key=$value" }
+    }
+
+    fun setWebCookie(url: String, cookie: String) {
+        val parsed = Uri.parse(url)
+        val scheme = parsed.scheme ?: return
+        val host = parsed.host ?: return
+        val port = if (parsed.port >= 0) ":${parsed.port}" else ""
+        val baseUrl = "$scheme://$host$port"
+        val manager = android.webkit.CookieManager.getInstance()
+        manager.removeSessionCookies(null)
+        cookie.split(';').map(String::trim).filter(String::isNotEmpty).forEach {
+            manager.setCookie(baseUrl, it)
+        }
+    }
+
+    fun clear() {
+        backend().clearPersistentCookies()
+    }
+}
