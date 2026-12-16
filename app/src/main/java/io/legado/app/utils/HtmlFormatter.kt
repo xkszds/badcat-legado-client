@@ -1,0 +1,66 @@
+package io.legado.app.utils
+
+import java.net.URL
+import java.util.regex.Pattern
+
+@Suppress("RegExpRedundantEscape")
+object HtmlFormatter {
+    private val nbspRegex = "(&nbsp;)+".toRegex()
+    private val espRegex = "(&ensp;|&emsp;)".toRegex()
+    private val noPrintRegex = "(&thinsp;|&zwnj;|&zwj;|\\u2009|\\u200C|\\u200D)".toRegex()
+    private val wrapHtmlRegex = "</?(?:div|p|br|hr|h\\d|article|dd|dl)[^>]*>".toRegex()
+    private val commentRegex = "<!--[^>]*-->".toRegex()
+    private val notImgHtmlRegex = "</?(?!img)[a-zA-Z]+(?=[ >])[^<>]*>".toRegex()
+    private val otherHtmlRegex = "</?[a-zA-Z]+(?=[ >])[^<>]*>".toRegex()
+    private val formatImagePattern = Pattern.compile(
+        "<img[^>]*\\ssrc\\s*=\\s*['\"]([^'\"{>]*\\{(?:[^{}]|\\{[^}>]+\\})+\\})['\"][^>]*>|<img[^>]*\\sdata-(?:src|original|srcset)\\s*=\\s*['\"]([^'\">]+)['\"][^>]*>|<img[^>]*\\ssrc\\s*=\\s*\"([^\">]+)\"[^>]*>|<img[^>]*\\s(?:data-[^=>]*|src)=\\s*['\"]([^'\">]*)['\"][^>]*>",
+        Pattern.CASE_INSENSITIVE
+    )
+    private val optionPattern = Regex("\\s*,\\s*(?=\\{)")
+    private val indent1Regex = "\\s*\\n+\\s*".toRegex()
+    private val indent2Regex = "^[\\n\\s]+".toRegex()
+    private val lastRegex = "[\\n\\s]+$".toRegex()
+
+    private fun normalizeEscapedLineBreaks(text: String) = text
+        .replace("\\r\\n", "\n").replace("\\n", "\n").replace("\\r", "\n")
+
+    fun format(html: String?, otherRegex: Regex = otherHtmlRegex): String =
+        formatText(html, otherRegex, "　　")
+
+    fun formatIntro(html: String?): String = formatText(html, otherHtmlRegex, "")
+
+    private fun formatText(html: String?, otherRegex: Regex, paragraphIndent: String): String {
+        html ?: return ""
+        return normalizeEscapedLineBreaks(html).replace(nbspRegex, " ").replace(espRegex, " ")
+            .replace(noPrintRegex, "").replace(wrapHtmlRegex, "\n").replace(commentRegex, "")
+            .replace(otherRegex, "").replace(indent1Regex, "\n$paragraphIndent")
+            .replace(indent2Regex, paragraphIndent).replace(lastRegex, "")
+    }
+
+    fun formatKeepImg(html: String?, redirectUrl: URL? = null): String {
+        html ?: return ""
+        val source = format(html, notImgHtmlRegex)
+        val matcher = formatImagePattern.matcher(source)
+        var appendPosition = 0
+        val output = StringBuilder()
+        while (matcher.find()) {
+            val rawImageUrl = matcher.group(1) ?: matcher.group(2) ?: matcher.group(3) ?: matcher.group(4).orEmpty()
+            val option = optionPattern.find(rawImageUrl)
+            val cleanUrl = option?.let { rawImageUrl.substring(0, it.range.first) } ?: rawImageUrl
+            val optionSuffix = option?.let { rawImageUrl.substring(it.range.first).let { suffix -> "," + suffix.trimStart(',', ' ', '\t') } }.orEmpty()
+            output.append(source.substring(appendPosition, matcher.start()))
+            output.append("<img src=\"").append(resolveImageUrl(redirectUrl, cleanUrl)).append(optionSuffix).append("\">")
+            appendPosition = matcher.end()
+        }
+        if (appendPosition < source.length) output.append(source.substring(appendPosition))
+        return output.toString()
+    }
+
+    private fun resolveImageUrl(base: URL?, value: String): String {
+        val path = value.trim()
+        if (base == null || path.startsWith("http://", true) || path.startsWith("https://", true) ||
+            path.startsWith("data:", true) || path.startsWith("javascript", true)
+        ) return if (path.startsWith("javascript", true)) "" else path
+        return runCatching { URL(base, path).toString() }.getOrDefault(path)
+    }
+}
