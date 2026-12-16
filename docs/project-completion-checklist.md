@@ -1,3 +1,7 @@
+## 1266 — Resolve static AnalyzeUrl URL options for batch helpers
+
+ajaxAll/ajaxTestAll normal/bypass transport 现通过 LegadoUrlResolver + SourceRequestFactory(resolved) 处理静态 URL-option method/headers/body/timeout/redirect/retry/charset/type/origin/serverID/dnsIp，保留 source/login headers；ajaxTestAll 显式 timeout 优先。js/bodyJs/webJs/webView 仍 fail-closed，等待 nested AnalyzeUrl gate。新增静态 options/timeout/JS fail-closed 回归源码，未编译/运行。
+
 ## 1266 — Restore pinned Legado book-source online-import links
 
 为 source host 的 openUrl 补齐固定上游 `legado://import/bookSource?src=...`、`yuedu://import/bookSource?src=...` 和旧式 `/importonline` booksource URI。校验内嵌 src 为无 userInfo 的 HTTP(S) URL，先由用户确认，再复用 SourceCatalogActivity 现有网络导入流程。其他导入类型仍 fail-closed。新增纯 JVM URI 回归源码；未编译/运行。
