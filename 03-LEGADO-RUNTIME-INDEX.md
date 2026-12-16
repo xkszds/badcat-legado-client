@@ -1,3 +1,9 @@
+## 1263 — Restore ajaxAll/ajaxTestAll skipRateLimit overloads
+
+固定上游暴露 `ajaxAll(urls, skipRateLimit)` 与 `ajaxTestAll(urls, timeout, skipRateLimit)`。本地此前把 `true` 委托给未接线 host capability 并 fail-closed。现增加独立 skip-rate transport callback，仍经同一个 `RhinoSyncHttpBridge` 与同一 source transport，但只跳过 source limiter；`ajaxTestAll` 保留显式 timeout。新增 21 URL 两种 bypass overload 回归，断言正常 limiter admission 数不增加、timeout 参数仍传递；未编译/运行。
+
+**仍未闭合：** skipRateLimit 仅绕过限流，不代表已完成 AnalyzeUrl URL-option js/bodyJs、完整 header/Cookie/proxy、StrResponse callTime/error 等语义；nested `java.ajax` 仍受 PoC-3 §21.6 gates 限制。
+
 ## 1262 — Implement confirmed external HTTP(S) openUrl host behavior
 
 固定上游 `JsExtensions.openUrl(url, mimeType)` 会请求宿主打开外部链接；本地此前 fail-closed。现由 production host capabilities 启动 `SourceOpenUrlConfirmActivity`，先展示目标 URL 并要求用户确认，再按 MIME type 调用 ACTION_VIEW；仅允许 http/https，javascript/file/其他 scheme 拒绝，避免导入书源直接触发任意 URI handler。新增纯 JVM scheme allowlist 回归源码，未编译/运行。
