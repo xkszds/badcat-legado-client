@@ -39,6 +39,28 @@ class RhinoSharedJsScopeManagerTest {
     }
 
     @Test
+    fun remoteJsLibMapUsesPinnedGsonKeyOrderAndStringifiesNestedValues() {
+        val fetched = mutableListOf<String>()
+        val manager = RhinoSharedJsScopeManager(
+            cryptoJsTextProvider = { null },
+            remoteJsLibCacheStore = InMemorySourceScriptFileCacheStore,
+            compatibilityScript = "",
+            remoteJsLibFetcher = { url ->
+                fetched += url
+                "var remoteOrder = (typeof remoteOrder === 'undefined' ? '' : remoteOrder + ',') + '$url';"
+            },
+        )
+        val jsLib = """{"zeta":"https://example.test/z.js","nested":{"ignored":true},"alpha":"https://example.test/a.js"}"""
+
+        val scope = manager.getScope(jsLib, null)
+
+        assertEquals(listOf("https://example.test/a.js", "https://example.test/z.js"), fetched)
+        assertEquals(
+            "https://example.test/a.js,https://example.test/z.js",
+            RhinoScriptEngine.eval("remoteOrder", scope!!, null),
+        )
+    }
+    @Test
     fun cryptoScopeIsCachedByOwnerAndThreadAndUsesSecureRandomPatch() {
         val cryptoJs = """
             var CryptoJS = {
