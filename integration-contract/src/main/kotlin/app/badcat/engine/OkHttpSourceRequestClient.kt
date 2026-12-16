@@ -163,6 +163,7 @@ class OkHttpSourceRequestClient(
             }
             builder.method(method, bodyForMethod)
 
+            val callStartedAtNanos = System.nanoTime()
             val parsed = awaitResponseWithRetry(
                 client = client,
                 request = builder.build(),
@@ -171,7 +172,8 @@ class OkHttpSourceRequestClient(
                 analyzeUrlType = request.type,
                 streamConsumer = streamConsumer,
             )
-            EngineResult.Success(parsed)
+            val callTimeMillis = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - callStartedAtNanos)
+            EngineResult.Success(parsed.copy(callTime = callTimeMillis))
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (invalid: IllegalArgumentException) {
