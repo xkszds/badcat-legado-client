@@ -6,6 +6,7 @@ import app.badcat.client.FileReplaceRuleCatalog
 import app.badcat.client.BadcatAdMarkCatalog
 import app.badcat.client.BadcatPurificationSettingsStore
 import app.badcat.engine.BookTextReplacement
+import app.badcat.engine.EngineErrorCode
 import app.badcat.engine.EngineResult
 import app.badcat.engine.CatalogLegadoBookTextReplacement
 import app.badcat.engine.BookSourceSearchUrlResolver
@@ -21,12 +22,57 @@ import app.badcat.engine.SourceTocService
 import app.badcat.engine.SourceRequestClient
 import app.badcat.engine.SourceScriptRuntime
 import app.badcat.engine.SourceRequestFactory
+import app.badcat.engine.SourceHttpRequest
+import app.badcat.engine.LegadoUrlResolver
 import app.badcat.engine.SourceHttpGateway
 import app.badcat.engine.SourceRequestRateLimiter
 import app.badcat.engine.LegadoConcurrentRateLimiter
 import app.badcat.engine.WebUrlResolver
 import app.badcat.engine.withJsoupConnectionOptions
 import io.legado.app.lib.icu4j.CharsetDetector
+
+/**
+ * Builds the deterministic AnalyzeUrl subset used by batch Java helpers.
+ * URL-option JavaScript/WebView options remain fail-closed until the nested
+ * Rhino execution gate is approved; static method/header/body/timeout options
+ * are applied losslessly by the pinned resolver and request factory.
+ */
+internal fun createBatchAnalyzeUrlRequest(
+    source: app.badcat.engine.BookSource,
+    baseUrl: String,
+    method: String,
+    url: String,
+    body: String?,
+    headers: Map<String, String>,
+    timeoutMillis: Long? = null,
+): EngineResult<SourceHttpRequest> {
+    if (!method.equals("GET", ignoreCase = true) || body != null || headers.isNotEmpty()) {
+        return EngineResult.Failure(
+            EngineErrorCode.UNSUPPORTED_RULE,
+            "Batch AnalyzeUrl bridge only accepts the upstream GET helper shape",
+        )
+    }
+    val resolved = when (val result = LegadoUrlResolver.resolve(baseUrl, url)) {
+        is EngineResult.Failure -> return result
+        is EngineResult.Success -> result.value
+    }
+    if (
+        !resolved.js.isNullOrBlank() ||
+        !resolved.bodyJs.isNullOrBlank() ||
+        !resolved.webJs.isNullOrBlank() ||
+        resolved.webView
+    ) {
+        return EngineResult.Failure(
+            EngineErrorCode.UNSUPPORTED_RULE,
+            "Batch URL-option JS/WebView requires the nested AnalyzeUrl host gate",
+        )
+    }
+    return SourceRequestFactory.create(
+        source = source,
+        resolved = if (timeoutMillis == null) resolved else resolved.copy(timeoutMillis = timeoutMillis),
+        useWebView = false,
+    )
+}
 
 /**
  * Builds the Android host's shared, multi-source reading-engine graph.
@@ -110,72 +156,52 @@ class BadcatReadingEngineFactory(
                 }
             },
             sourceHttpRequest = { source, baseUrl, method, url, body, headers ->
-                val request = when (val created = SourceRequestFactory.create(
-                    source = source,
-                    url = WebUrlResolver.resolve(baseUrl, url),
-                    method = method,
-                    headers = headers,
-                    body = body,
-                    headerMapOverride = false,
+                val request = when (val created = createBatchAnalyzeUrlRequest(
+                    source, baseUrl, method, url, body, headers,
                 )) {
-                    is EngineResult.Failure -> throw IllegalArgumentException(created.message)
+                    is EngineResult.Failure -> throw IllegalArgumentException(created.message, created.cause)
                     is EngineResult.Success -> created.value
                 }
                 requestRateLimiter.acquire(source.id, source.concurrentRate)
                 when (val result = durableRequestClient.execute(request)) {
-                    is EngineResult.Failure -> throw IllegalStateException(result.message)
+                    is EngineResult.Failure -> throw IllegalStateException(result.message, result.cause)
                     is EngineResult.Success -> result.value
                 }
             },
             sourceHttpRequestWithTimeout = { source, baseUrl, method, url, body, headers, timeoutMillis ->
-                val request = when (val created = SourceRequestFactory.create(
-                    source = source,
-                    url = WebUrlResolver.resolve(baseUrl, url),
-                    method = method,
-                    headers = headers,
-                    body = body,
-                    headerMapOverride = false,
+                val request = when (val created = createBatchAnalyzeUrlRequest(
+                    source, baseUrl, method, url, body, headers, timeoutMillis,
                 )) {
-                    is EngineResult.Failure -> throw IllegalArgumentException(created.message)
-                    is EngineResult.Success -> created.value.copy(timeoutMillis = timeoutMillis)
+                    is EngineResult.Failure -> throw IllegalArgumentException(created.message, created.cause)
+                    is EngineResult.Success -> created.value
                 }
                 requestRateLimiter.acquire(source.id, source.concurrentRate)
                 when (val result = durableRequestClient.execute(request)) {
-                    is EngineResult.Failure -> throw IllegalStateException(result.message)
+                    is EngineResult.Failure -> throw IllegalStateException(result.message, result.cause)
                     is EngineResult.Success -> result.value
                 }
             },
             sourceHttpRequestSkipRateLimit = { source, baseUrl, method, url, body, headers ->
-                val request = when (val created = SourceRequestFactory.create(
-                    source = source,
-                    url = WebUrlResolver.resolve(baseUrl, url),
-                    method = method,
-                    headers = headers,
-                    body = body,
-                    headerMapOverride = false,
+                val request = when (val created = createBatchAnalyzeUrlRequest(
+                    source, baseUrl, method, url, body, headers,
                 )) {
-                    is EngineResult.Failure -> throw IllegalArgumentException(created.message)
+                    is EngineResult.Failure -> throw IllegalArgumentException(created.message, created.cause)
                     is EngineResult.Success -> created.value
                 }
                 when (val result = durableRequestClient.execute(request)) {
-                    is EngineResult.Failure -> throw IllegalStateException(result.message)
+                    is EngineResult.Failure -> throw IllegalStateException(result.message, result.cause)
                     is EngineResult.Success -> result.value
                 }
             },
             sourceHttpRequestWithTimeoutSkipRateLimit = { source, baseUrl, method, url, body, headers, timeoutMillis ->
-                val request = when (val created = SourceRequestFactory.create(
-                    source = source,
-                    url = WebUrlResolver.resolve(baseUrl, url),
-                    method = method,
-                    headers = headers,
-                    body = body,
-                    headerMapOverride = false,
+                val request = when (val created = createBatchAnalyzeUrlRequest(
+                    source, baseUrl, method, url, body, headers, timeoutMillis,
                 )) {
-                    is EngineResult.Failure -> throw IllegalArgumentException(created.message)
-                    is EngineResult.Success -> created.value.copy(timeoutMillis = timeoutMillis)
+                    is EngineResult.Failure -> throw IllegalArgumentException(created.message, created.cause)
+                    is EngineResult.Success -> created.value
                 }
                 when (val result = durableRequestClient.execute(request)) {
-                    is EngineResult.Failure -> throw IllegalStateException(result.message)
+                    is EngineResult.Failure -> throw IllegalStateException(result.message, result.cause)
                     is EngineResult.Success -> result.value
                 }
             },
