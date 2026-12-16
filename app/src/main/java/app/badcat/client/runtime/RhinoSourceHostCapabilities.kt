@@ -137,6 +137,7 @@ class SharedPreferencesRhinoSourceHostCapabilities(
     }
 
     override fun log(message: String) {
+        LegadoSourceLogBuffer.put(message)
         android.util.Log.i("LegadoSource", message)
     }
 
@@ -144,6 +145,29 @@ class SharedPreferencesRhinoSourceHostCapabilities(
         mainHandler.post {
             android.widget.Toast.makeText(appContext, message?.toString().orEmpty(), duration).show()
         }
+    }
+}
+
+/**
+ * Small in-process source debug log buffer matching the pinned AppLog retention window.
+ * UI/EventBus delivery remains a separate host integration.
+ */
+object LegadoSourceLogBuffer {
+    private const val MAX_ENTRIES = 100
+    private val entries = java.util.ArrayDeque<String>()
+
+    @Synchronized
+    fun put(message: String) {
+        entries.addLast(message)
+        while (entries.size > MAX_ENTRIES) entries.removeFirst()
+    }
+
+    @Synchronized
+    fun snapshot(): List<String> = entries.toList()
+
+    @Synchronized
+    fun clear() {
+        entries.clear()
     }
 }
 
