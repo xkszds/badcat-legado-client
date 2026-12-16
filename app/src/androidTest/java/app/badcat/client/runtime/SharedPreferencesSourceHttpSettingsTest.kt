@@ -10,6 +10,25 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class SharedPreferencesSourceHttpSettingsTest {
     @Test
+    fun threadCountUsesPinnedDefaultAndPersistsConfiguredWorkerCount() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val preferences = context.getSharedPreferences("legado_http_settings", Context.MODE_PRIVATE)
+        preferences.edit().clear().commit()
+        try {
+            val settings = SharedPreferencesSourceHttpSettings(context)
+            val host = SharedPreferencesRhinoSourceHostCapabilities(context)
+            assertEquals(32, settings.threadCount())
+            assertEquals(32, host.threadCount())
+
+            settings.setThreadCount(7)
+            assertEquals(7, settings.threadCount())
+            assertEquals(7, host.threadCount())
+        } finally {
+            preferences.edit().clear().commit()
+        }
+    }
+
+    @Test
     fun userAgentUsesPinnedUpstreamDefaultAndPersistsCustomValue() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val preferences = context.getSharedPreferences("legado_http_settings", Context.MODE_PRIVATE)
