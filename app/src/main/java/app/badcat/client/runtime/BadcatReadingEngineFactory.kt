@@ -25,6 +25,7 @@ import app.badcat.engine.SourceHttpGateway
 import app.badcat.engine.SourceRequestRateLimiter
 import app.badcat.engine.LegadoConcurrentRateLimiter
 import app.badcat.engine.WebUrlResolver
+import app.badcat.engine.withJsoupConnectionOptions
 import io.legado.app.lib.icu4j.CharsetDetector
 
 /**
