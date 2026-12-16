@@ -1,3 +1,7 @@
+## 1284 — Add BaseBook and the Book/Chapter large-variable host store
+
+按固定上游加入真实 `BaseBook` 接口，补齐其 `RuleDataInterface` / `GSON` / `splitNotBlank` 依赖。新增 Android `RuleBigDataHelp` host store，按 `externalFiles/ruleData/book/<md5BookUrl>/<md5Key>.txt` 与章节子目录保存/读取/删除大变量，并支持 danmaku 文件定位；`BadcatReadingEngineFactory.create()` 初始化该 store。该实现明确只覆盖 Book/BaseBook/BookChapter 变量路径，DB orphan cleanup 与 RSS owner cleanup 仍未闭合。新增 instrumentation 回归覆盖 book/chapter 变量、删除、danmaku 路径及 BaseBook 10,000 字符大变量路径。未运行 Gradle/Instrumentation/CI/APK。
+
 ## 1283 — Add pinned source rule models and Gson runtime
 
 固定上游 BookSource 的六类规则模型（BookInfoRule/ContentRule/ExploreRule/ReviewRule/SearchRule/TocRule）依赖 Parcelable、INITIAL_GSON/GSON 与 splitNotBlank。现按 pinned revision 加入六个真实规则模型、GsonExtensions、精确的 splitNotBlank overload，并启用 Kotlin Parcelize plugin；没有用 JSON DTO 替代规则类。新增 JVM 回归覆盖六类模型解码/序列化、GSON 注册和 split 语义。当前仅源码变更，未运行 Gradle/KSP/测试；不启动 CI/APK。

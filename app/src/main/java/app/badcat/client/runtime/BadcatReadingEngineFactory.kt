@@ -98,6 +98,7 @@ class BadcatReadingEngineFactory(
     private val requestRateLimiter: SourceRequestRateLimiter = LegadoConcurrentRateLimiter()
 
     fun create(): ReadingEngine {
+        io.legado.app.help.RuleBigDataHelp.install(context.applicationContext)
         val responseCharsetDetector: (ByteArray) -> String? = { bytes ->
             CharsetDetector().setText(bytes).detect()?.name
         }
