@@ -1,3 +1,10 @@
+## 1377 — Add the pinned NetworkUtils URL and host-network dependency
+
+- Ported the pinned NetworkUtils URL/domain/encoding/IP helpers. Replaced its Splitties global connectivity accessor with the existing AppConfig application-context owner; this preserves Android connectivity checks without introducing an uninstalled dependency.
+- Added the pinned isAbsUrl/isDataUrl string predicates and debug-only Throwable.printOnDebug helper required by NetworkUtils. These are prerequisite services for Book, BookChapter and AnalyzeUrl runtime types.
+- Added JVM contract source for relative URL resolution, js-wrapped source base URL extraction, URL classification and query/form encoding. Test source not executed.
+- This does not close AnalyzeUrl transport, Book/BookChapter persistence or the remaining BaseSource/JsExtensions dependency chain.
+
 ## 1376 — Verify BookSourcePart pure model behavior and bind its Room view query
 
 - Bound the BookSourcePart DatabaseView annotation to the shared SQL constant used by the app-owned Room migration and added focused JVM contract tests for source-URL identity, display naming, ordered group mutation, and 900-key chunking.

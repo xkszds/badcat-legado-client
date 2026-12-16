@@ -1,7 +1,8 @@
 package io.legado.app.utils
 
-val Throwable.stackTraceStr: String
-    get() {
-        val trace = stackTraceToString()
-        return if (trace.isNotEmpty()) trace else localizedMessage ?: "noErrorMsg"
-    }
+import app.badcat.client.BuildConfig
+
+/** Emit a stack trace only in debug builds, matching the pinned Legado helper. */
+fun Throwable.printOnDebug() {
+    if (BuildConfig.DEBUG) printStackTrace()
+}

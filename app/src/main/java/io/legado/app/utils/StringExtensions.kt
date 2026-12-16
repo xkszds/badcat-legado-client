@@ -1,5 +1,7 @@
 package io.legado.app.utils
 
+import io.legado.app.constant.AppPattern
+
 fun CharSequence.toStringArray(): Array<String> {
     var codePointIndex = 0
     return try {
@@ -12,3 +14,10 @@ fun CharSequence.toStringArray(): Array<String> {
         split("").toTypedArray()
     }
 }
+
+/** Pinned URL classification used by NetworkUtils and AnalyzeUrl. */
+fun String?.isAbsUrl(): Boolean = this?.let {
+    it.startsWith("http://", true) || it.startsWith("https://", true)
+} ?: false
+
+fun String?.isDataUrl(): Boolean = this?.let { AppPattern.dataUriRegex.matches(it) } ?: false
