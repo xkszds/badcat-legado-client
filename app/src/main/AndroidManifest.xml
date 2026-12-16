@@ -15,9 +15,17 @@
         <activity android:name=".ReaderSettingsActivity" android:exported="false" />
         <activity
             android:name=".SourceOpenUrlConfirmActivity"
-            android:exported="false"
+            android:exported="true"
             android:excludeFromRecents="true"
-            android:theme="@android:style/Theme.Material.Light.Dialog.Alert" />
+            android:theme="@android:style/Theme.Material.Light.Dialog.Alert">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="legado" />
+                <data android:scheme="yuedu" />
+            </intent-filter>
+        </activity>
         <activity android:name=".FavoriteSyncActivity" android:exported="false" />
         <activity android:name=".MessageCenterActivity" android:exported="false" />
         <activity android:name=".BookmarkActivity" android:exported="false" />
