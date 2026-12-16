@@ -1,3 +1,6 @@
+## 1294 — Preserve legacy Login UI RowUi default insertion order
+
+固定上游 `BaseSource.getLoginInfoMap()` 对静态/动态 RowUi 列表使用 `associate`，首次生成的 MutableMap 保留表单行顺序；此前本地 `evaluateLegacyLoginUiDefaults()` 使用 `sortedMapOf`，会按字段名排序，首次读取时改变来源表单字段顺序。现改为 `linkedMapOf`，空/非法配置也返回空 linked map；已添加 Rhino 回归，使用 zeta→alpha 行序验证 `keySet()` 顺序。后续已持久化 JSON 再读取仍沿用 Gson map adapter 的 key-order 语义，不改变存储格式。源码与测试已提交；未运行 Gradle/App tests、CI 或 APK。
 ## 1293 — Inventory the pinned JsExtensions surface against the current bridge
 
 固定上游 `JsExtensions.kt` 与本地 `RhinoSafeSourceJavaExtensions.kt` 的函数名盘点未发现缺失的上游函数名，但重载数量不同（ajax/ajaxAll/ajaxTestAll/connect/get/timeFormat/timeFormatUTC）；必须继续逐项核对 JVM 参数/返回类型、nullability、默认参数 overload、Rhino 可见性和异常/取消语义。上游 `BaseSource`/`BookSource` 对象身份尚未实现：本地 `getSource()` 返回 bridge 自身，`source/sourceApi` 不是上游真实模型；`getBatchContext(): Any?` 也不是 `BatchContentContext?`。生产 WebView/browser/video/reader/verification-code 宿主能力仍未接入并 fail-closed。函数名存在不等于 ABI/行为闭合。仅静态盘点，未改生产代码或运行 Gradle/测试/CI/APK。
