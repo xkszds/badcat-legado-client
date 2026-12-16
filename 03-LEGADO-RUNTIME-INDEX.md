@@ -1,10 +1,16 @@
+## 1330 — Declare Jsoup as a direct app runtime dependency
+
+- The fixed-package `EncodingDetect` and Rhino helper use `org.jsoup`; app source compilation must not depend on `:integration-contract`'s implementation-only transitive dependency.
+- Added the pinned repository version `org.jsoup:jsoup:1.23.2` directly to `app/build.gradle.kts`.
+- Dependency/source review only; no Gradle resolution, compile, tests, CI or APK build was run.
+
 ## 1329 — Declare Jsoup as a direct app runtime dependency
 
 - The newly added fixed-package `EncodingDetect` imports `org.jsoup.Jsoup`, and the existing Rhino helper also imports Jsoup types. The app module previously received Jsoup only through `:integration-contract`'s implementation dependency chain.
 - Added the same pinned repository version, `org.jsoup:jsoup:1.23.2`, directly to `app/build.gradle.kts` so app source compilation does not rely on an unrelated transitive dependency.
 - Dependency graph/source review only; no Gradle resolution, compile, tests, CI or APK build was run.
 
-## 1328 — Add HtmlFormatter, SSLHelper and open-URL activity dependencies
+## 1329 — Add HtmlFormatter, SSLHelper and open-URL activity dependencies
 
 - Added fixed-package HtmlFormatter formatting and image-preservation behavior, including relative image URL resolution and preservation of AnalyzeUrl-style option suffixes without introducing a fake AnalyzeUrl model.
 - Added the fixed-package unsafe TLS socket factory/hostname verifier required by upstream JsExtensions' legacy Jsoup helpers. This remains limited to those helper paths; the main source HTTP transport continues using its existing host policy.
