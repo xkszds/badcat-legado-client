@@ -871,6 +871,9 @@ class RhinoSafeSourceJavaExtensions(
             val cause = failure.cause
             if (cause is CancellationException) throw cause
             throw cause ?: failure
+        } catch (cancelled: CancellationException) {
+            futures.forEach { it.cancel(true) }
+            throw cancelled
         } catch (interrupted: InterruptedException) {
             futures.forEach { it.cancel(true) }
             Thread.currentThread().interrupt()
