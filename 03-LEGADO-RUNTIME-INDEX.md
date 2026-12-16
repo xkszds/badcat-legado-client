@@ -1,3 +1,6 @@
+## 1296 — Match the pinned cacheContent missing-batch exception
+
+固定上游 `JsExtensions.cacheContent()` 在 `getBatchContext()` 为空时抛出 `NoStackTraceException("java.cacheContent 只能在批量正文规则中调用")`。本地桥此前抛通用 `IllegalStateException` 且消息不同。现使用已移植的真实 `io.legado.app.exception.NoStackTraceException` 并对齐消息；新增直接桥回归核对异常类型与消息。该修复只对齐非批量调用错误，不实现第五阶段批量正文行为；测试源码未运行，未启动 CI/APK。
 ## 1295 — Preserve BaseSource dynamic-header error logging
 
 固定上游 `BaseSource.getHeaderMap()` 对动态 header JS 的非取消异常调用 `AppLog.put("执行请求头规则出错", error)`，随后继续构造默认 UA/登录头；取消异常仍传播。本地 `evaluateBaseSourceHeaderRules()` 此前只吞异常并返回空 map，丢失诊断。现对非取消异常通过当前 source Java host 的 `log` 能力记录错误消息与堆栈，再按上游继续使用空动态 header；新增 Rhino connect 回归验证请求继续执行且日志包含原始异常。源码/测试已提交，未运行 Gradle/App tests、CI 或 APK。
