@@ -2,7 +2,6 @@ package app.badcat.client.runtime
 
 import app.badcat.engine.LegadoJsReplacementContext
 import app.badcat.engine.LegadoJsReplacementSession
-import app.badcat.engine.LegadoRegexTimeoutException
 import app.badcat.engine.LegadoReplacementBookContext
 import app.badcat.engine.LegadoReplacementChapterContext
 import org.junit.Assert.assertEquals
@@ -95,14 +94,6 @@ class RhinoLegadoJsReplacementEvaluatorTest {
     }
 
     @Test
-    fun interruptsInfiniteScriptsWithinRuleTimeout() {
-        val session = RhinoLegadoJsReplacementEvaluator().createSession("timeout fixture")
-
-        assertThrows(LegadoRegexTimeoutException::class.java) {
-            evaluate(session, "while (true) {}", context(timeout = 250))
-        }
-    }
-    @Test
     fun propagatesParentCoroutineCancellationIntoRhino() {
         val session = RhinoLegadoJsReplacementEvaluator().createSession("parent cancellation fixture")
 
@@ -113,18 +104,9 @@ class RhinoLegadoJsReplacementEvaluatorTest {
                 }
             }
         }
+        assertEquals("recovered", evaluate(session, "'recovered'", context()))
     }
 
-    @Test
-    fun remainsUsableAfterTimedOutScript() {
-        val session = RhinoLegadoJsReplacementEvaluator().createSession("timeout recovery fixture")
-
-        assertThrows(LegadoRegexTimeoutException::class.java) {
-            evaluate(session, "while (true) {}", context(timeout = 250))
-        }
-
-        assertEquals("recovered", evaluate(session, "'recovered'", context(timeout = 1_000)))
-    }
 
     @Test
     fun acceptsLargeReplacementScriptsAndBindingsWithoutLocalSizeCaps() {

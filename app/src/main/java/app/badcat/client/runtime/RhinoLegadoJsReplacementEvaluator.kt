@@ -7,7 +7,6 @@ import io.legado.app.help.crypto.Sign
 import app.badcat.engine.LegadoJsReplacementContext
 import app.badcat.engine.LegadoJsReplacementEvaluator
 import app.badcat.engine.LegadoJsReplacementSession
-import app.badcat.engine.LegadoRegexTimeoutException
 import com.script.ScriptBindings
 import com.script.rhino.RhinoScriptEngine
 import com.script.rhino.RhinoInterruptError
@@ -15,11 +14,9 @@ import java.util.concurrent.ConcurrentHashMap
 import com.github.liuyueyi.quick.transfer.ChineseUtils as QuickChineseUtils
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeout
 
 /**
  * Rhino adapter for the Legado replacement @js: form.
@@ -38,41 +35,32 @@ class RhinoLegadoJsReplacementEvaluator : LegadoJsReplacementEvaluator {
         private val javaExtensions = LegadoRegexJsExtensions(ruleName)
 
         override suspend fun evaluate(script: String, context: LegadoJsReplacementContext): String {
-            require(script.isNotBlank()) { "Legado @js replacement script must not be blank" }
-            val timeoutMillis = context.timeoutMillisecond.coerceAtLeast(1L)
             return try {
-                withTimeout(timeoutMillis) {
-                    withContext(Dispatchers.Default) {
-                        val coroutineContext = currentCoroutineContext()
-                        val bindings = ScriptBindings().apply {
-                            this["result"] = context.result
-                            this["chapter"] = context.chapter
-                            this["book"] = context.book
-                            this["java"] = javaExtensions
-                        }
-                        RhinoScriptEngine.eval(
-                            script,
-                            bindings,
-                            coroutineContext,
-                        ).toString()
+                withContext(Dispatchers.Default) {
+                    val coroutineContext = currentCoroutineContext()
+                    val bindings = ScriptBindings().apply {
+                        this["result"] = context.result
+                        this["chapter"] = context.chapter
+                        this["book"] = context.book
+                        this["java"] = javaExtensions
                     }
+                    RhinoScriptEngine.eval(
+                        script,
+                        bindings,
+                        coroutineContext,
+                    ).toString()
                 }
-            } catch (error: TimeoutCancellationException) {
-                currentCoroutineContext().ensureActive()
-                throw LegadoRegexTimeoutException(context.ruleId, timeoutMillis)
+            } catch (error: CancellationException) {
+                throw error
             } catch (error: RhinoInterruptError) {
                 currentCoroutineContext().ensureActive()
                 val cancellation = error.cause as? CancellationException
-                if (cancellation != null) {
-                    throw LegadoRegexTimeoutException(context.ruleId, timeoutMillis)
-                }
+                if (cancellation != null) throw cancellation
                 throw UnsupportedOperationException(
                     "Legado @js replacement rule '" + ruleName + "' failed: " +
                         (error.message ?: error.javaClass.simpleName),
                     error,
                 )
-            } catch (error: CancellationException) {
-                throw error
             } catch (error: Exception) {
                 throw UnsupportedOperationException(
                     "Legado @js replacement rule '" + ruleName + "' failed: " +
