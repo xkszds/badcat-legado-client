@@ -1,3 +1,7 @@
+## 1271 — Apply Jsoup helper timeout to connect and read phases
+
+java.get/head/post 的固定上游 Jsoup .timeout(timeout ?: 30000) 同时约束 connect/read；此前本地只设置 readTimeout，connect 仍为 15 秒。新增 SourceHttpRequest.connectTimeoutMillis 并只在 Jsoup 请求路径应用；更新 request factory 与 OkHttp client 配置回归源码。未编译/运行。
+
 ## 1270 — Restore online replacement-rule import URI flow
 
 新增 legado/yuedu replaceRule 当前/旧式 URI 解析，并注册 VIEW/BROWSABLE 外部深链；用户确认后由 ReplaceRuleActivity 下载 JSON，限制 15s connect/read timeout 和 5MiB，使用 LegadoReplaceRuleCodec 校验并按 ID 合并入 AtomicFile 规则库。新增 URI policy 单测源码，未编译/运行。RSS/highlight/theme/httpTTS/txtToc/dict/autoTask/readConfig/bookshelf 等在线导入类型仍未实现。

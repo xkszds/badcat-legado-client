@@ -281,7 +281,7 @@ class OkHttpSourceRequestClientTest {
     }
 
     @Test
-    fun jsoupRequestClientUsesThirtySecondReadTimeoutAndDisablesRedirects() {
+    fun jsoupRequestClientUsesThirtySecondConnectAndReadTimeoutsAndDisablesRedirects() {
         val request = SourceHttpRequest(
             sourceId = "jsoup-redirect-policy",
             url = "https://reader.example/redirect",
@@ -290,6 +290,7 @@ class OkHttpSourceRequestClientTest {
 
         assertEquals(false, client.followRedirects)
         assertEquals(false, client.followSslRedirects)
+        assertEquals(30_000, client.connectTimeoutMillis)
         assertEquals(30_000, client.readTimeoutMillis)
     }
 

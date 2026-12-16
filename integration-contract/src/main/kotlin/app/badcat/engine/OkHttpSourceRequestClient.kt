@@ -77,7 +77,8 @@ class OkHttpSourceRequestClient(
         streamConsumer: ((java.io.InputStream) -> Unit)?,
     ): EngineResult<SourceHttpResponse> {
         if (request.sourceId.isBlank() || request.url.isBlank() ||
-            request.timeoutMillis?.let { it <= 0 || it > Int.MAX_VALUE } == true
+            request.timeoutMillis?.let { it <= 0 || it > Int.MAX_VALUE } == true ||
+            request.connectTimeoutMillis?.let { it <= 0 || it > Int.MAX_VALUE } == true
         ) {
             return EngineResult.Failure(
                 EngineErrorCode.INVALID_SOURCE,
@@ -287,10 +288,18 @@ class OkHttpSourceRequestClient(
             request.url.toHttpUrlOrNull()?.host
                 ?: throw IllegalArgumentException("dnsIp requires a valid HTTP URL")
         }
-        if (request.timeoutMillis == null && request.followRedirects == null && dnsAddresses == null) {
+        if (
+            request.timeoutMillis == null &&
+            request.connectTimeoutMillis == null &&
+            request.followRedirects == null &&
+            dnsAddresses == null
+        ) {
             return baseClient
         }
         return baseClient.newBuilder().apply {
+            request.connectTimeoutMillis?.let { timeout ->
+                connectTimeout(timeout, TimeUnit.MILLISECONDS)
+            }
             dnsAddresses?.let {
                 dns(buildLegadoScopedDns(requireNotNull(targetHost), it, baseClient.dns))
             }

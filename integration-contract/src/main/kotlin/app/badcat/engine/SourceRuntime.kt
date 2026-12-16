@@ -74,12 +74,15 @@ data class SourceHttpRequest(
     val baseHeaders: Map<String, String>? = null,
     /** URL-option headers, retained separately so they override login headers by exact key. */
     val urlOptionHeaders: Map<String, String> = emptyMap(),
+    /** Jsoup Connection.timeout applies to socket establishment as well as response reads. */
+    val connectTimeoutMillis: Long? = null,
 )
 
 /** Apply the pinned Jsoup helper connection defaults without changing other source requests. */
 fun SourceHttpRequest.withJsoupConnectionOptions(timeoutMillis: Long): SourceHttpRequest =
     copy(
         timeoutMillis = timeoutMillis,
+        connectTimeoutMillis = timeoutMillis,
         followRedirects = false,
         preserveExplicitBodyContentType = true,
     )

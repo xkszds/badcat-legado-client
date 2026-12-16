@@ -34,6 +34,7 @@ class SourceRequestFactoryTest {
         val request = original.withJsoupConnectionOptions(30_000)
 
         assertEquals(30_000L, request.timeoutMillis)
+        assertEquals(30_000L, request.connectTimeoutMillis)
         assertEquals(false, request.followRedirects)
         assertEquals(original.headers, request.headers)
         assertEquals(original.url, request.url)

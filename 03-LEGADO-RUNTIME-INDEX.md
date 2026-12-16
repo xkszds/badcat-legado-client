@@ -1,3 +1,7 @@
+## 1271 — Apply Jsoup helper timeout to connect and read phases
+
+固定上游 JsExtensions.get/head/post 使用 Jsoup Connection.timeout(timeout ?: 30000)，该 timeout 同时约束连接建立与响应读取。Badcat 之前只把 30 秒写入 OkHttp readTimeout，connectTimeout 仍为默认 15 秒，慢连接可能比上游更早失败。现为 SourceHttpRequest 增加独立可选 connectTimeoutMillis（追加字段以保持既有构造器位置兼容），Jsoup 专用请求同时设置 connect/read timeout；普通 AnalyzeUrl 请求不变。新增 request factory 与 OkHttp client 配置断言。未编译/运行；不启动 CI/APK。
+
 ## 1270 — Restore online replacement-rule import URI flow
 
 固定上游 `OnLineImportActivity` 支持 `legado://import/replaceRule?src=...` 与旧式 `yuedu://replace/importonline?src=...`。本地已具备 `FileReplaceRuleCatalog` 与 LegadoReplaceRuleCodec，但在线导入 URI 此前被拒绝。现扩展 `SourceExternalUrlPolicy` 解析两种 URI，仍只接受安全 HTTP(S) src；Android VIEW/BROWSABLE intent filter 接收 legado/yuedu 外部深链，用户在 SourceOpenUrlConfirmActivity 明确确认“导入在线替换规则”后，进入 ReplaceRuleActivity，在 IO worker 下载 JSON（15s connect/read timeout、自动 HTTP redirect、5MiB 上限），通过 codec 校验并按 ID 合并入 AtomicFile 本地规则库。新增 current/legacy URI policy 回归源码，未编译/运行。
