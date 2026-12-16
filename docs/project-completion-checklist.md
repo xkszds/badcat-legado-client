@@ -1,3 +1,9 @@
+## 1358 — Preserve CookieStore migration state when clearing persistent cookies
+
+- `CookieStore.clear()` now deletes only persisted domain-cookie buckets instead of clearing the entire SharedPreferences file. This preserves the one-time legacy migration marker, preventing deleted legacy cookies from being imported again after runtime recreation.
+- Session cookies and unrelated preference values remain untouched; storage-key prefix is shared by writes and clearing.
+- Added Android instrumentation regression for persistent removal, session retention, unrelated preference retention and migration-marker retention. Not executed; no Gradle/App tests, CI, APK build or server access.
+
 ## 1359 — Use the shared Legado Gson for login defaults
 
 - Pinned BaseSource.getLoginInfoMap() serializes initialized login-form defaults with the shared Legado GSON instance. The local session bridge used a fresh Gson(), which compacted JSON and HTML-escaped values instead of honoring the shared pretty-printing and disableHtmlEscaping configuration.

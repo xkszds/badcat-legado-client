@@ -37,4 +37,23 @@ class SharedPreferencesSourceCookieJarAndroidTest {
 
         assertEquals(false, invoked)
     }
+    @Test
+    fun clearPersistentCookiesPreservesMigrationMarkerUnrelatedPreferencesAndSessionCookies() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val preferences = context.getSharedPreferences("legado_cookie_store", android.content.Context.MODE_PRIVATE)
+        preferences.edit().clear().putBoolean("__legacy_source_cookie_migration_v1", true)
+            .putString("unrelated_setting", "keep").commit()
+        val jar = SharedPreferencesSourceCookieJar(context, "cookie-clear-test", webViewCookieRemover = {})
+        val url = "https://reader.example/book".toHttpUrl()
+        jar.setCookie(url.toString(), "persistent=one")
+        jar.saveLegadoResponse(url, listOf(okhttp3.Cookie.Builder().name("session").value("two").hostOnlyDomain(url.host).build()))
+
+        jar.clearPersistentCookies()
+
+        assertEquals("", jar.getPersistentCookie(url.toString()))
+        assertEquals("session=two", jar.getSessionCookie(url.toString()))
+        assertEquals("keep", preferences.getString("unrelated_setting", null))
+        assertEquals(true, preferences.getBoolean("__legacy_source_cookie_migration_v1", false))
+    }
+
 }

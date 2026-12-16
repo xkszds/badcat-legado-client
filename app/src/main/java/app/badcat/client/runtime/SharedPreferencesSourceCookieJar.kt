@@ -157,9 +157,12 @@ class SharedPreferencesSourceCookieJar @Suppress("UNUSED_PARAMETER") constructor
     /** Mirrors CookieStore.clear(): clear persistent cookies while retaining session cookies. */
     override fun clearPersistentCookies() {
         synchronized(globalLock) {
-            // Upstream CookieStore.clear() deletes persistent database rows only;
-            // in-memory session cookies remain until their normal lifecycle ends.
-            preferences.edit().clear().putBoolean(MIGRATION_KEY, true).apply()
+            // Delete only persisted cookie buckets. Clearing the migration marker
+            // would replay legacy migration on the next runtime and resurrect cleared cookies.
+            val editor = preferences.edit()
+            preferences.all.keys.filter { it.startsWith(COOKIE_STORAGE_PREFIX) }
+                .forEach(editor::remove)
+            editor.apply()
         }
     }
 
@@ -208,7 +211,7 @@ class SharedPreferencesSourceCookieJar @Suppress("UNUSED_PARAMETER") constructor
         preferences.edit().putString(storageKey(domain), json.toString()).apply()
     }
 
-    private fun storageKey(domain: String): String = "domain_${domain}_cookie"
+    private fun storageKey(domain: String): String = "$COOKIE_STORAGE_PREFIX${domain}_cookie"
 
     private fun lockFor(domain: String): Any = locks.computeIfAbsent(domain) { Any() }
 
@@ -268,6 +271,7 @@ class SharedPreferencesSourceCookieJar @Suppress("UNUSED_PARAMETER") constructor
         private const val PREFERENCES_NAME = "legado_cookie_store"
         private const val LEGACY_PREFERENCES_NAME = "badcat_legado_source_cookies"
         private const val MIGRATION_KEY = "__legacy_source_cookie_migration_v1"
+        private const val COOKIE_STORAGE_PREFIX = "domain_"
         private const val MAX_COOKIE_HEADER_CHARS = 4_096
         private val globalLock = Any()
         private val locks = ConcurrentHashMap<String, Any>()
