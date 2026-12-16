@@ -12,7 +12,7 @@ import org.junit.Test
 import java.lang.reflect.Modifier
 
 /**
- * Freezes bridge methods and crypto-adapter declarations visible to imported Legado source scripts.
+ * Freezes source bridge methods, replacement-script Java helpers and crypto-adapter declarations visible to imported Legado source scripts.
  * Crypto adapters inherit the pinned Hutool 5.8.22 public API; only their local overrides are listed here.
  * Update the resource only with an explicit upstream-compatibility rationale.
  */
@@ -21,6 +21,7 @@ class LegadoJavaHelperAbiInventoryTest {
     fun exposedHelperMethodsMatchFrozenJvmManifest() {
         val exposedTypes = listOf(
             RhinoSafeSourceJavaExtensions::class.java,
+            LegadoRegexJsExtensions::class.java,
             RhinoSourceCookieExtensions::class.java,
             RhinoSourceLoginExtensions::class.java,
             RhinoSourceCacheExtensions::class.java,
