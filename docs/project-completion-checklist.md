@@ -1,6 +1,10 @@
+## 1243 — Restore the full pinned JsEncodeUtils surface in replacement scripts
+
+固定上游 `RegexJsExtensions` 继承 `JsEncodeUtils`，净化替换脚本的 `java` 应暴露 27 个编码/加密方法。此前本地 helper 缺少对称/非对称加密、签名及 AES/DES/3DES legacy helper；现补齐所有 20 个缺失方法，并补齐继承的 `t2s/s2t`。通过委托现有 pinned ABI source bridge 复用已实现的加密实现，保留每条规则独立的 get/put 状态。新增转换及 AES factory/legacy round-trip 回归源码；静态方法名对比 27/27，未编译/运行。此项不代表第三阶段整体完成。
+
 ## 1242 — Remove non-upstream AnalyzeUrl embedded-template size caps
 
-固定上游 `RuleAnalyzer.innerRule("{{", "}}")` 不设置模板总长、表达式长度、表达式数量或展开输出长度限制。本地 `LegadoEmbeddedUrlTemplate` 曾对普通模板额外限制 256 KiB 模板、64 KiB 表达式、512 个表达式和 512 KiB 输出；AnalyzeUrl 模式虽绕过部分限制，普通规则书源仍可能被拒绝。现删除上述本地限制，保留上游 marker/表达式扫描与失败传播顺序。新增 256 KiB+ 字面模板、64 KiB+ 表达式、513 个表达式及 512 KiB+ 展开结果回归源码。提交 `f2558838`；未运行 Gradle/测试/CI/APK。剩余 `LegadoEmbeddedRuleTemplate` put token 长度限制及 `RhinoLegadoJsReplacementEvaluator` 脚本/绑定/执行超时限制另行审查。
+固定上游 `RuleAnalyzer.innerRule("{{", "}}")` 不设置模板总长、表达式长度、表达式数量或展开输出长度限制。本地 `LegadoEmbeddedUrlTemplate` 曾对普通模板额外限制 256 KiB 模板、64 KiB 表达式、512 个表达式和 512 KiB 输出；AnalyzeUrl 模式虽绕过部分限制，普通规则书源仍可能被拒绝。现删除上述本地限制，保留上游 marker/表达式扫描与失败传播顺序。新增 256 KiB+ 字面模板、64 KiB+ 表达式、513 个表达式及 512 KiB+ 展开结果回归源码。提交 `f2558838`；未运行 Gradle/测试/CI/APK。`LegadoEmbeddedRuleTemplate` 当前 main 已无 put/get 模板、变量键值或操作数长度上限；仍需单独审查 `RhinoLegadoJsReplacementEvaluator` 的脚本/绑定/执行超时限制。
 
 
 ## 1241 — Execute coverDecodeJs against the live response stream
