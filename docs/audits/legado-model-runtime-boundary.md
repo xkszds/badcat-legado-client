@@ -85,3 +85,8 @@ Therefore the next code change must be a dependency-closed app-runtime migration
 The current `RhinoSourceScriptRuntime` root scope explicitly assigns `scope["java"] = javaBridge`, `scope["source"] = javaBridge`, and `scope["sourceApi"] = javaBridge`. Its nested AnalyzeUrl and BaseSource-login scopes likewise assign all three names to `connectJavaBridge`. The separate `RhinoSourceLoginExtensions` object is held by the runtime as the source-context/login provider and retains the active `app.badcat.engine.BookSource` DTO; it is not the root `source`/ `sourceApi` object.
 
 Pinned upstream ordinary `BaseSource.evalJS` binds all three names to the actual `BaseSource` instance. Pinned pure-JS `JsSourceEngine` instead binds `java` to the engine and `source`/`sourceApi` to the actual `BookSource`. Thus the precise current gap is identity collapse into the Java helper bridge, not direct DTO exposure. The 1346 sentence claiming that the DTO itself is bound to `source`/`sourceApi` is superseded by this correction.
+
+
+## Full upstream runtime dependency closure (record 1366)
+
+The implementation queue and exact dependency graph are recorded in `03-LEGADO-RUNTIME-INDEX.md` record 1366. In particular, do not migrate a nominal `BaseSource` before the complete `JsExtensions` app-service closure is available; do not migrate service-bearing Book/BookChapter as model-only types; do not register upstream annotated models as duplicate Room owners; and do not expose `BatchContentContext` as `Any?`. The actual batch context type is required for the Phase-3 typed ABI, while batch execution/persistence behavior remains Phase 5. The current helper bridge and DTO remain interim and are not upstream object identity.
