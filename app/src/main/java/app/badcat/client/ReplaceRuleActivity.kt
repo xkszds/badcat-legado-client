@@ -25,7 +25,7 @@ import app.badcat.engine.LegadoReplaceRuleCodec
 import java.util.concurrent.Executors
 import kotlinx.coroutines.runBlocking
 
-/** Development-only import/export and inspection screen for Legado replacement rules. */
+/** Import/export and inspection screen for the durable Legado replacement-rule catalog. */
 class ReplaceRuleActivity : Activity() {
     private val worker = Executors.newSingleThreadExecutor()
     private val mainHandler = Handler(Looper.getMainLooper())
