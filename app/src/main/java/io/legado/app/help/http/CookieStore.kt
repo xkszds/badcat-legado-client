@@ -3,6 +3,7 @@ package io.legado.app.help.http
 import android.net.Uri
 import android.util.Log
 import androidx.annotation.Keep
+import okhttp3.Cookie
 
 /**
  * App-runtime service boundary for the pinned Legado CookieStore API.
@@ -14,6 +15,10 @@ import androidx.annotation.Keep
  */
 interface CookieStoreBackend {
     fun getCookie(url: String): String
+    fun getPersistentCookie(url: String): String
+    fun getSessionCookie(url: String): String
+    fun saveResponseCookies(url: String, cookies: List<Cookie>)
+    fun removeCookieKey(url: String, key: String)
     fun setCookie(url: String, cookie: String)
     fun replaceCookie(url: String, cookie: String)
     fun removeForUrl(url: String)
@@ -47,6 +52,15 @@ object CookieStore {
     }
 
     fun getCookie(url: String): String = backend().getCookie(url)
+
+    internal fun getPersistentCookie(url: String): String = backend().getPersistentCookie(url)
+
+    internal fun getSessionCookie(url: String): String = backend().getSessionCookie(url)
+
+    internal fun saveResponseCookies(url: String, cookies: List<Cookie>) =
+        backend().saveResponseCookies(url, cookies)
+
+    internal fun removeCookieKey(url: String, key: String) = backend().removeCookieKey(url, key)
 
     fun getKey(url: String, key: String): String =
         cookieToMap(getCookie(url))[key] ?: ""
