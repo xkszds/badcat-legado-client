@@ -39,6 +39,24 @@ class SharedPreferencesSourceHttpSettingsTest {
     }
 
     @Test
+    fun themeModeMapsSupportedAppearanceModesToPinnedLegadoValues() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val preferences = context.getSharedPreferences("badcat_appearance", Context.MODE_PRIVATE)
+        val original = preferences.getString("appearance_mode", null)
+        try {
+            val host = SharedPreferencesRhinoSourceHostCapabilities(context)
+            preferences.edit().putString("appearance_mode", "light").commit()
+            assertEquals("1", host.getThemeMode())
+            preferences.edit().putString("appearance_mode", "dark").commit()
+            assertEquals("2", host.getThemeMode())
+        } finally {
+            val editor = preferences.edit()
+            if (original == null) editor.remove("appearance_mode") else editor.putString("appearance_mode", original)
+            editor.commit()
+        }
+    }
+
+    @Test
     fun userAgentUsesPinnedUpstreamDefaultAndPersistsCustomValue() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val preferences = context.getSharedPreferences("legado_http_settings", Context.MODE_PRIVATE)

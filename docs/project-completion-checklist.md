@@ -1,3 +1,7 @@
+## 1277 — Map getThemeMode to the supported Badcat appearance modes
+
+固定上游 JsExtensions.getThemeMode() 返回 AppConfig.themeMode 的字符串枚举（0 系统、1 亮色、2 暗色、3 墨水屏）。当前 Badcat 外观设置只提供显式 light/dark 两种模式，生产 host 此前未实现而抛 UnsupportedOperationException。现从既有 badcat_appearance/appearance_mode 读取配置，light 映射为 "1"、dark 映射为 "2"；不伪造系统/墨水屏模式，也不改动用户现有偏好。新增 Android instrumentation 回归源码，未编译/运行。
+
 ## 1276 — Match refreshExplore when no Explore-kind cache is present
 
 固定上游 BaseSource.refreshExplore() 在后台线程清理 BookSource 的 Explore-kind cache。当前 Badcat SourceExploreService 不实现 Explore-kind 缓存，因此不存在可失效的数据；但 production SharedPreferencesRhinoSourceHostCapabilities 此前继承默认 UnsupportedOperationException，导致来源脚本调用 source.refreshExplore() 失败。现 production host 明确实现成功 no-op；SourceLoginSession 原有主线程拒绝仍负责保持上游线程约束，接口默认实现继续 fail-closed。新增 Android instrumentation 回归源码，未编译/运行；不启动第一层验证或第二层验收。
