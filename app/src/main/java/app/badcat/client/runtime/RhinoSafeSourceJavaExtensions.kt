@@ -250,10 +250,8 @@ class RhinoSafeSourceJavaExtensions(
         )
     }
 
-    fun openVideoPlayer(url: String, title: String) {
-        if (!canOpenSourceUi()) return
-        hostCapabilities.openVideoPlayer(url, title)
-    }
+    fun openVideoPlayer(url: String, title: String) =
+        openVideoPlayer(url, title, io.legado.app.model.VideoPlay.defaultFloatWindow)
 
     fun openVideoPlayer(url: String, title: String, isFloat: Boolean) {
         if (!canOpenSourceUi()) return
