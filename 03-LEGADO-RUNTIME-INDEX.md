@@ -1,3 +1,7 @@
+## 1282 — Add pinned source/book type constants and AppPattern
+
+为后续真实 `BookSource` / `Book` 类型建立固定上游直接依赖，按 pinned revision 加入完整 `AppPattern`、`BookSourceType` 与 `BookType` 源文件，保留原包名、IntDef 位标志、正则与分组分隔符；没有以本地简化常量代替。新增 JVM 回归覆盖来源类型值、书籍位标志、分组分隔符及 JS 规则模式。测试源码未编译/运行；不启动 CI/APK。
+
 ## 1281 — Add the pinned RuleDataInterface model dependency
 
 第三阶段真实模型依赖闭包中的 `RuleDataInterface` 是固定上游 Book / BookChapter 的直接接口依赖；其阈值和返回语义不可由简化 DTO 替代。现按 pinned `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9` 加入真实包名接口：小于 10,000 字符保留在 variableMap，达到阈值的值交由 big-variable owner，null 删除并按原有 map-key existence 返回。新增 JVM 回归覆盖 9,999/10,000 边界、大值替换、null 删除。尚未 Gradle 编译/运行；未启动 CI/APK。
