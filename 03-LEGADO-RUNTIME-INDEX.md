@@ -1,3 +1,9 @@
+## 1350 — Match CookieStore duplicate-key lookup semantics
+
+- Pinned JsExtensions.getCookie(tag, key) delegates to CookieStore.getKey(), which converts the merged cookie header to a map; repeated cookie names therefore resolve to the last occurrence.
+- The local bridge scanned the header and returned the first matching occurrence. It now uses the fixed-package CookieStore.cookieToMap() implementation, retaining the injected merged-cookie reader while matching the upstream map overwrite behavior.
+- Added a JVM regression covering duplicate names, ordinary lookup, and unchanged raw-header lookup. No Gradle/JVM tests, CI, APK build or server access were performed.
+
 ## 1349 — Preserve pinned unknown theme-mode fallback
 
 - Compared the production theme-mode host callback with pinned JsExtensions.getThemeMode(), which returns AppConfig.themeMode ?: "0". The host previously mapped every non-dark appearance value to "1", incorrectly converting unknown/system values to light mode.

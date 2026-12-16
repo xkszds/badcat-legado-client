@@ -275,4 +275,17 @@ class RhinoSourceContextCompatibilityTest {
         assertEquals(File(root, "nested/file.txt").canonicalFile, java.getFile("nested/file.txt"))
         assertEquals(File(root, "absolute/file.txt").canonicalFile, java.getFile("/absolute/file.txt"))
     }
+
+    @Test
+    fun getCookieByKeyUsesPinnedCookieMapLastDuplicateWins() {
+        val java = RhinoSafeSourceJavaExtensions(
+            sourceId = "cookie-key-duplicates",
+            store = InMemorySourceScriptKeyValueStore,
+            cookieReader = { "token=first; other=value; token=last" },
+        )
+
+        assertEquals("last", java.getCookie("https://example.test/", "token"))
+        assertEquals("value", java.getCookie("https://example.test/", "other"))
+        assertEquals("token=first; other=value; token=last", java.getCookie("https://example.test/"))
+    }
 }

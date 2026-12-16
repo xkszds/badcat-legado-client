@@ -1127,15 +1127,10 @@ class RhinoSafeSourceJavaExtensions(
     fun getCookie(tag: String): String = cookieReader(tag)
 
     fun getCookie(tag: String, key: String?): String {
-        if (key == null) return cookieReader(tag)
-        return cookieReader(tag).split(';').asSequence()
-            .map(String::trim)
-            .mapNotNull { pair ->
-                val separator = pair.indexOf('=')
-                if (separator <= 0) null else pair.substring(0, separator).trim() to pair.substring(separator + 1).trim()
-            }
-            .firstOrNull { it.first == key }
-            ?.second.orEmpty()
+        val cookie = cookieReader(tag)
+        if (key == null) return cookie
+        // Pinned CookieStore.getKey delegates to cookieToMap; duplicate names are last-write-wins.
+        return io.legado.app.help.http.CookieStore.cookieToMap(cookie)[key].orEmpty()
     }
 
     fun log(value: Any?): Any? {
