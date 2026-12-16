@@ -1,3 +1,13 @@
+## 1313 — Reconcile the stale AnalyzeUrl streaming and source-cover gaps
+
+复核 1230/1001 的历史缺口与当前 main 实际代码，确认其中两项已被后续实现闭合，不应继续作为第三阶段待办重复排查：
+
+1. `java.downloadFile(url)` 已不再全量物化 response bytes：`RhinoSafeSourceJavaExtensions.downloadFile` 通过 `httpConnectBytesStreamRequest` 将原始 InputStream 直接复制到临时文件；`RhinoSourceScriptRuntime` 将该 callback 接到 `sourceConnectAnalyzeUrlBytesStream`；`SourceHttpGateway.execute` 仅允许 rawBytes 流式消费并调用 `SourceRequestClient.executeStreaming`；`OkHttpSourceRequestClient` 的 `readResponse` 使用 response body byteStream，并在 response.use/input.use 中关闭资源。取消路径同时取消 active Call 并关闭 active Response。已有 `executeStreamingCopiesResponseBytesWithoutRetainingBodySnapshot` 与 `downloadFileStreamsRawAnalyzeUrlBodyAndUsesResolvedTypeSuffix` 回归源码。
+2. 封面链路已由 `BookCoverLoader` + `SourceCoverModelLoader/SourceCoverDataFetcher` 接入 Glide；模型以 sourceId+URL 形成缓存身份，Fetcher 调用 `ReadingEngine.fetchCoverImage`，由来源感知 AnalyzeUrl 提供 headers/Cookie/URL-option 与流式响应，临时文件在 cleanup/cancel 时删除。1237–1241 已登记来源请求、coverDecodeJs URL 与活动响应流语义，1253/1259/1260 已登记 Glide lifecycle/cache 与 loadOnlyWifi；不得再将 1230 中“直接 HttpURLConnection、无来源上下文”当作当前 main 状态。
+3. 以上是源码路径闭合，不等于验证通过：相关回归源码仍未在当前 HEAD 运行；本记录不启动 Gradle/CI，不修改 workflow、不构建 APK，也不改变真实 BaseSource/BookSource/Book/BookChapter 与纯 JS JsSourceEngine 的主线阻塞。
+
+审查范围：`RhinoSafeSourceJavaExtensions.kt`、`RhinoSourceScriptRuntime.kt`、`SourceHttpGateway.kt`、`OkHttpSourceRequestClient.kt`、`BookCoverLoader.kt`、`SourceCoverModel.kt` 及对应 JVM/Instrumentation 回归。仅修正第三阶段差异台账状态；未改生产代码，未运行测试/Gradle/CI/APK/服务器。
+
 ## 1312 — Audit the real BaseSource/JsExtensions behavior and type boundary
 
 固定上游 BaseSource.kt 定义的是 interface BaseSource : JsExtensions，不是可单独搬入 model-only 模块的简单数据类；其默认行为覆盖 source key、登录脚本选择、Login UI v2/action、登录/请求头、登录信息加密存储、来源变量、并发率、Explore/jsLib 失效及 evalJS 作用域。固定上游 JsExtensions.kt 是 118 个方法的行为型接口，不只是方法名清单；其依赖包含真实 BaseSource/BatchContentContext、StrResponse/QueryTTF/JsURL、CookieStore/CacheManager/SharedJsScope、AppConfig、BookHelp、来源验证、浏览器/WebView、reader/theme 配置、媒体与 Android UI 等服务。

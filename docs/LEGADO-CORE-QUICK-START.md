@@ -22,7 +22,7 @@
 - 唯一开发分支：`main`。
 - main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取；不在长期清单里硬编码 SHA，避免清单提交后立刻过期。
 - 固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。不得静默升级。
-- 第三类最新登记：1312；登记范围 0601–1312。以 `03-LEGADO-RUNTIME-INDEX.md` 顶部记录为准。
+- 第三类最新登记：1313；登记范围 0601–1313。以 `03-LEGADO-RUNTIME-INDEX.md` 顶部记录为准。
 - **当前执行阶段：第三阶段（用户于 2026-12-16 明确指定）。** 本快速入口的当前工作焦点和唯一下一步以第三阶段为准；这项任务定位不伪称第一、第二阶段验收已通过，也不改写六阶段定义。
 - 第三阶段当前阻塞：补齐固定上游真实 `BaseSource` / `BookSource` / `Book` / `BookChapter` 类型及其最小依赖闭包；修复本地 bridge 与上游 BaseSource/BookSource 的对象身份和真实 `BatchContentContext?` 类型；逐项闭合 JsExtensions 的 JVM ABI 与生产宿主能力；随后完成纯 JS `JsSourceEngine` 等价执行器。`mainJs` fail-closed 保持不变，第五阶段 BatchContentContext 行为不提前实现。
 - 宿主能力审计更正（第三类 1308）：reading Runtime、书源目录登录检查和 Login UI Runtime 已注入 `SharedPreferencesRhinoSourceHostCapabilities`；不要重复登记为“生产入口全部未注入”。WebView、验证浏览器、验证码、视频、阅读器刷新及阅读/主题配置等仍 fail-closed，逐项核对真实宿主服务后再实现。
@@ -44,6 +44,7 @@
 这六个是**开发阶段**，不是测试的“两层”。测试第一层包含自写功能/契约测试、固定版本 Rhino 依赖校验、受限 Rhino 宿主测试和第三类单元测试；第一层整体完成后，才进入第二层八大类完整验收。第二层仍受单独授权约束。
 
 ## 当前实施状态
+- **第三阶段 1313（流式下载与来源感知封面差异复核）：** 纠正 1230/1001 的过时待办描述；downloadFile 已通过 AnalyzeUrl raw InputStream → SourceHttpGateway.executeStreaming → OkHttp response stream 复制并有取消关闭路径，封面已由 Glide + source-aware fetchCoverImage + sourceId/URL cache key 接入。对应回归源码存在，当前 HEAD 尚未运行；未改生产代码。
 - **第三阶段 1311（BaseSource 结果归一化）：** 动态 header、Login UI v2/action 与 legacy defaults 共用上游等价 normalizer；Java 对象使用 GSON，Scriptable 使用 NativeJSON 并保留 GSON fallback；新增 Java Map 回归源码，未运行 Gradle/App tests。
 - **第三阶段 1297（Java helper nullability）：** 恢复 base64Decode(String?) 与 hex/UTC helper 的 nullable contracts；新增 JVM 回归源码，未运行 Gradle/App tests。
 - **第三阶段 1307（JsURL model extraction）：** 固定上游 JsURL 包装类型迁入 model-runtime，保持原包名/JVM 类型；未运行编译/测试。
