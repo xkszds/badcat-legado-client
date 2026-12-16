@@ -91,6 +91,46 @@ class SharedPreferencesSourceCookieJar @Suppress("UNUSED_PARAMETER") constructor
     override fun getCookie(url: String): String =
         url.takeIf { it.isNotBlank() }?.let(::cookieStoreKeyForUrl)?.let(::loadCookieHeaderForKey).orEmpty()
 
+    override fun getPersistentCookie(url: String): String {
+        if (url.isBlank()) return ""
+        val domain = cookieStoreKeyForUrl(url)
+        return synchronized(lockFor(domain)) {
+            legadoCookieMapToHeader(readPersistent(domain))
+        }
+    }
+
+    override fun getSessionCookie(url: String): String {
+        if (url.isBlank()) return ""
+        val domain = cookieStoreKeyForUrl(url)
+        return synchronized(lockFor(domain)) {
+            legadoCookieMapToHeader(sessionCookies[domain].orEmpty())
+        }
+    }
+
+    override fun saveResponseCookies(url: String, cookies: List<Cookie>) {
+        val httpUrl = url.toHttpUrlOrNull() ?: return
+        saveLegadoResponse(httpUrl, cookies)
+    }
+
+    override fun removeCookieKey(url: String, key: String) {
+        if (url.isBlank()) return
+        val domain = cookieStoreKeyForUrl(url)
+        synchronized(lockFor(domain)) {
+            // Preserve pinned CookieManager's mapToCookie(null) behavior: an empty
+            // result does not overwrite the previous backing value.
+            sessionCookies[domain]?.let { stored ->
+                val updated = LinkedHashMap(stored)
+                updated.remove(key)
+                if (updated.isNotEmpty()) sessionCookies[domain] = updated
+            }
+            val persistent = readPersistent(domain)
+            if (persistent.isNotEmpty()) {
+                persistent.remove(key)
+                if (persistent.isNotEmpty()) writePersistent(domain, persistent)
+            }
+        }
+    }
+
     /** Upstream CookieStore.setCookie replaces the persistent URL-domain or synthetic-key cookie string. */
     override fun setCookie(url: String, cookieHeader: String) {
         savePersistentCookieHeader(url, cookieHeader, merge = false)
