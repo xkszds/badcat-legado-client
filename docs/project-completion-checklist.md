@@ -1,3 +1,7 @@
+## 1307 — Move pinned JsURL wrapper into model/runtime
+
+将固定上游 io.legado.app.utils.JsURL 按原包名迁入 :legado-model-runtime。该类型只依赖 AndroidX Keep 与 Java URL/URLDecoder；app 的 Rhino Java helper 继续使用原 JVM 类型，模块无 app 依赖。未运行 Gradle/compile/App tests、CI 或 APK。
+
 ## 1306 — Move JsEncodeUtils and crypto helper types into model/runtime
 
 将固定上游 JsEncodeUtils 接口、MD5Utils、AsymmetricCrypto、Sign 与 SymmetricCryptoAndroid 迁入 :legado-model-runtime；新增 Hutool Crypto 5.8.22 API 依赖。RhinoSafeSourceJavaExtensions 现直接实现 JsEncodeUtils，27 个方法名/30 个 overload 均按上游接口声明 override；bridge 的有效实现保留在 app composition layer，接口和返回 crypto types 不依赖 :app。未运行 Gradle/compile/App tests、CI 或 APK。
