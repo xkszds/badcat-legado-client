@@ -343,6 +343,28 @@ class SourceLoginInfoLifecycleTest {
     }
 
     @Test
+    fun malformedStoredLoginInfoDoesNotRegenerateLegacyDefaults() {
+        val source = "malformed-stored-login-info"
+        val store = InMemorySourceLoginSessionStore
+        store.clearSource(source)
+        store.putLoginInfo(source, "{not-json")
+        var initializerCalls = 0
+        val bridge = RhinoSourceLoginExtensions(
+            sourceId = source,
+            store = store,
+            loginUi = "[{\"name\":\"username\",\"type\":\"text\",\"default\":\"alice\"}]",
+            loginInfoMapInitializer = {
+                initializerCalls++
+                linkedMapOf("username" to "alice")
+            },
+        )
+
+        assertEquals(sortedMapOf<String, String?>(), bridge.getLoginInfoMap())
+        assertEquals(0, initializerCalls)
+        assertEquals("{not-json", store.getLoginInfo(source))
+        store.clearSource(source)
+    }
+    @Test
     fun legacyLoginInfoDefaultsPersistOnceAndNestedInitializationReturnsEmpty() {
         val source = "legacy-login-ui-defaults"
         val store = InMemorySourceLoginSessionStore
