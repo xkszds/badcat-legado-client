@@ -3444,7 +3444,7 @@ class BadcatSourceHttpGatewayFactoryAjaxTest {
             baseUrl = "https://hex-download.example/",
         )
         val runtime = RhinoSourceScriptRuntime(sourceLocalFileStore = localStore)
-        val url = "https://hex-download.example/archive,{\\"type\\":\\"pdf\\"}"
+        val url = "https://hex-download.example/archive,{\"type\":\"pdf\"}"
         val result = runtime.evaluate(
             source,
             "java.downloadFile('4142', '$url')",
