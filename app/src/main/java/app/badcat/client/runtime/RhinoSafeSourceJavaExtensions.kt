@@ -1368,7 +1368,7 @@ class RhinoSafeSourceJavaExtensions(
 }
 
 /** Keeps the pinned Legado conversion exclusions across per-source helper instances. */
-private object LegadoChineseConversion {
+internal object LegadoChineseConversion {
     @Volatile private var initialized = false
 
     @Synchronized
