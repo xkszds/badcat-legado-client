@@ -57,6 +57,7 @@ dependencies {
     implementation("me.zhanghai.android.libarchive:library:1.1.6")
     // Legado uses this dictionary-backed converter for its @js t2s/s2t helpers.
     implementation("com.github.liuyueyi:quick-transfer-core:0.2.17")
+    implementation("org.jsoup:jsoup:1.23.2")
     testImplementation("junit:junit:4.13.2")
     androidTestImplementation("androidx.test:core:1.7.0")
     androidTestImplementation("androidx.test.ext:junit:1.3.0")
