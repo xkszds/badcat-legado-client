@@ -1,3 +1,6 @@
+## 1295 — Preserve BaseSource dynamic-header error logging
+
+固定上游 `BaseSource.getHeaderMap()` 对动态 header JS 的非取消异常调用 `AppLog.put("执行请求头规则出错", error)`，随后继续构造默认 UA/登录头；取消异常仍传播。本地 `evaluateBaseSourceHeaderRules()` 此前只吞异常并返回空 map，丢失诊断。现对非取消异常通过当前 source Java host 的 `log` 能力记录错误消息与堆栈，再按上游继续使用空动态 header；新增 Rhino connect 回归验证请求继续执行且日志包含原始异常。源码/测试已提交，未运行 Gradle/App tests、CI 或 APK。
 ## 1294 — Preserve legacy Login UI RowUi default insertion order
 
 固定上游 `BaseSource.getLoginInfoMap()` 对静态/动态 RowUi 列表使用 `associate`，首次生成的 MutableMap 保留表单行顺序；此前本地 `evaluateLegacyLoginUiDefaults()` 使用 `sortedMapOf`，会按字段名排序，首次读取时改变来源表单字段顺序。现改为 `linkedMapOf`，空/非法配置也返回空 linked map；已添加 Rhino 回归，使用 zeta→alpha 行序验证 `keySet()` 顺序。后续已持久化 JSON 再读取仍沿用 Gson map adapter 的 key-order 语义，不改变存储格式。源码与测试已提交；未运行 Gradle/App tests、CI 或 APK。
