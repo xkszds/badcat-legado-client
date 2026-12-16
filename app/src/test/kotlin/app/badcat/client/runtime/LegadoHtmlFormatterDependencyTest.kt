@@ -23,6 +23,11 @@ class LegadoHtmlFormatterDependencyTest {
             java.net.URL("https://example.test/books/chapter.html"),
         )
         assertTrue(javascriptOutput.contains("<img src=\"\">"))
+        val dataOutput = HtmlFormatter.formatKeepImg(
+            """<img src="data:image/png;base64,AAAA">""",
+            java.net.URL("https://example.test/books/chapter.html"),
+        )
+        assertTrue(dataOutput.contains("data:image/png;base64,AAAA"))
         assertEquals("正文", HtmlFormatter.format("<p>正文</p>").trim())
     }
 }
