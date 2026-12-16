@@ -1,3 +1,9 @@
+## 1338 — Extract the pinned ReplaceBook runtime model
+
+- Added the exact pinned `io.legado.app.data.entities.ReplaceBook` data model to `:legado-model-runtime`; it is a pure model dependency of the upstream `Book.toReplaceBook()` contract and has no app-service or Room-owner behavior.
+- Added an app JVM regression source covering pinned defaults and Gson round-trip of every field.
+- This is one leaf dependency only. It does not claim that the service-bearing `Book`/`BookChapter`, `ReplaceRule`, `BookHelp`, or the real `BaseSource` closure has migrated. No Gradle or tests were run.
+
 ## 1337 — Correct Context/File/Flow/UI utility edge semantics against pinned upstream
 
 - Static comparison found several observable differences in the new helper dependency surface. Restored unconditional `FLAG_ACTIVITY_NEW_TASK` in generic `Context.startActivity`, pinned internal visibility for the canonical descendant helper, asynchronous main-Looper Handler creation (API 28+ with the upstream reflective fallback), and `mapAsync`'s exact `concurrency == 1` sequential branch.
