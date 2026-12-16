@@ -41,16 +41,17 @@ class LegadoCookieStoreFacadeTest {
 
     private class FakeBackend : CookieStoreBackend {
         private val values = linkedMapOf<String, String>()
-        override fun getCookie(url: String): String = values[url].orEmpty()
+        override fun getCookie(url: String): String = values[cookieStoreKeyForUrl(url)].orEmpty()
         override fun setCookie(url: String, cookie: String) {
-            values[url] = cookie
+            values[cookieStoreKeyForUrl(url)] = cookie
         }
         override fun replaceCookie(url: String, cookie: String) {
-            val merged = CookieStore.cookieToMap(values[url].orEmpty())
+            val key = cookieStoreKeyForUrl(url)
+            val merged = CookieStore.cookieToMap(values[key].orEmpty())
             merged.putAll(CookieStore.cookieToMap(cookie))
-            values[url] = CookieStore.mapToCookie(merged).orEmpty()
+            values[key] = CookieStore.mapToCookie(merged).orEmpty()
         }
-        override fun removeForUrl(url: String) { values.remove(url) }
+        override fun removeForUrl(url: String) { values.remove(cookieStoreKeyForUrl(url)) }
         override fun clearPersistentCookies() { values.clear() }
     }
 }

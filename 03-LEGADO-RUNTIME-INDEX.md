@@ -1,3 +1,9 @@
+## 1315 — Close CookieStore facade visibility and domain-key fixture defects
+
+- Post-change review found the backend interface was internal while implemented by a public app cookie-jar class, which would violate Kotlin public-supertype visibility. Promoted the narrow backend contract to public visibility; its installer remains internal.
+- Corrected the facade JVM fixture to key fake persistent/session data by the same URL→registrable-domain mapping used by the real jar, so URLs on the same site share one cookie bucket in the test.
+- Source-level correction only. Gradle compilation and tests remain unexecuted; no CI/workflow/APK/server action.
+
 ## 1314 — Expose the existing domain CookieStore through the pinned app-runtime package
 
 - Added the upstream-package `io.legado.app.help.http.CookieStore` service facade and a narrow backend contract. It delegates persistence/session behavior to the existing `SharedPreferencesSourceCookieJar`; the jar installs itself as the active backend when constructed by the reading, catalog, or login runtime.

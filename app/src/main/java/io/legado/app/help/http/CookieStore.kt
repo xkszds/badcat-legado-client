@@ -11,7 +11,7 @@ import android.util.Log
  * identity available without registering another Room entity or creating a second
  * cookie database owner.
  */
-internal interface CookieStoreBackend {
+interface CookieStoreBackend {
     fun getCookie(url: String): String
     fun setCookie(url: String, cookie: String)
     fun replaceCookie(url: String, cookie: String)
