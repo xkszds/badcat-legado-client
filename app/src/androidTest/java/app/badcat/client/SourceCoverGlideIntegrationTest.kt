@@ -50,15 +50,15 @@ class SourceCoverGlideIntegrationTest {
             }
         }
 
-        val drawable = Glide.with(context)
+        val target = Glide.with(context)
             .load(SourceCoverModel("source-1", "https://img.example/cover.png", engine, context.cacheDir))
             .submit()
-            .get(15, TimeUnit.SECONDS)
         try {
+            val drawable = target.get(15, TimeUnit.SECONDS)
             assertEquals(1, drawable.intrinsicWidth)
             assertEquals(1, drawable.intrinsicHeight)
         } finally {
-            Glide.with(context).clear(drawable)
+            Glide.with(context).clear(target)
         }
     }
 }
