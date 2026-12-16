@@ -2303,7 +2303,7 @@ text + re.test('aa}}')"""
     }
 
     @Test
-    fun ajaxAllUsesBoundedParallelRequestsAndPreservesInputOrder() = runBlocking {
+    fun ajaxAllUsesConcurrentRequestsAndPreservesInputOrder() = runBlocking {
         val active = AtomicInteger(0)
         val peak = AtomicInteger(0)
         val runtime = RhinoSourceScriptRuntime(
