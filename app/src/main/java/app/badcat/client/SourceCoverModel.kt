@@ -19,8 +19,8 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 
 /**
- * Source-aware Glide model. Equality/cache identity follows the requested URL,
- * while the source and engine are retained only as fetch-time context.
+ * Source-aware Glide model. Disk-cache identity includes sourceId because identical URLs
+ * can return different image bytes under source-specific headers and cookies.
  */
 internal class SourceCoverModel(
     val sourceId: String,
@@ -28,6 +28,8 @@ internal class SourceCoverModel(
     val engine: ReadingEngine,
     val cacheDir: File,
 ) {
+    val cacheKey: String = "$sourceId\u0000$url"
+
     override fun equals(other: Any?): Boolean =
         other is SourceCoverModel && sourceId == other.sourceId && url == other.url
 
@@ -43,7 +45,7 @@ internal class SourceCoverModelLoader : ModelLoader<SourceCoverModel, File> {
         height: Int,
         options: com.bumptech.glide.load.Options,
     ): ModelLoader.LoadData<File> =
-        ModelLoader.LoadData(ObjectKey(model.url), SourceCoverDataFetcher(model))
+        ModelLoader.LoadData(ObjectKey(model.cacheKey), SourceCoverDataFetcher(model))
 
     class Factory : ModelLoaderFactory<SourceCoverModel, File> {
         override fun build(multiFactory: MultiModelLoaderFactory): ModelLoader<SourceCoverModel, File> =
@@ -93,15 +95,16 @@ private class SourceCoverDataFetcher(
                         }
                     }
                     is EngineResult.Failure -> {
-                        if (result.code == EngineErrorCode.PARSE) failedUrls.add(model.url)
+                        if (result.code == EngineErrorCode.PARSE || result.cause is app.badcat.engine.SourceCoverHttpStatusException) {
+                            failedUrls.add(model.url)
+                        }
                         callback.onLoadFailed(IOException(result.message, result.cause))
                     }
                 }
             } catch (error: Exception) {
-                if (!cancelled) {
-                    failedUrls.add(model.url)
-                    callback.onLoadFailed(error)
-                }
+                // Transport and local file I/O failures are transient; pinned Glide only
+                // remembers unsuccessful HTTP responses and image-decode failures.
+                if (!cancelled) callback.onLoadFailed(error)
             } finally {
                 if (!delivered) target.delete()
                 scope.cancel()

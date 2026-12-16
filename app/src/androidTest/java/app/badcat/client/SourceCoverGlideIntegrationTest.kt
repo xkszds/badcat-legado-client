@@ -109,4 +109,93 @@ class SourceCoverGlideIntegrationTest {
             Glide.with(context).clear(target)
         }
     }
+
+    @Test
+    fun identicalUrlFromDifferentSourcesUsesDistinctGlideDiskCacheEntries() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val png = java.util.Base64.getDecoder().decode(
+            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j2ioAAAAASUVORK5CYII="
+        )
+        val fetchedSources = mutableListOf<String>()
+        val engine = object : ReadingEngine {
+            override suspend fun sources() = EngineResult.Success(emptyList<app.badcat.engine.BookSource>())
+            override suspend fun search(sourceId: String, keyword: String) =
+                EngineResult.Success(emptyList<BookCandidate>())
+            override suspend fun bookDetail(sourceId: String, bookUrl: String) =
+                EngineResult.Failure(app.badcat.engine.EngineErrorCode.NOT_FOUND, "unused")
+            override suspend fun chapters(sourceId: String, bookUrl: String) =
+                EngineResult.Success(emptyList<BookChapter>())
+            override suspend fun chapterContent(
+                sourceId: String,
+                bookUrl: String,
+                chapterUrl: String,
+                bookName: String?,
+            ) = EngineResult.Failure(app.badcat.engine.EngineErrorCode.NOT_FOUND, "unused")
+            override suspend fun fetchCoverImage(
+                sourceId: String,
+                imageUrl: String,
+                consumeBody: (java.io.InputStream) -> Unit,
+            ): EngineResult<Unit> {
+                fetchedSources += sourceId
+                ByteArrayInputStream(png).use(consumeBody)
+                return EngineResult.Success(Unit)
+            }
+        }
+        val url = "https://img.example/shared-cover-cache-1254.png"
+        val first = Glide.with(context)
+            .load(SourceCoverModel("source-1", url, engine, context.cacheDir))
+            .submit()
+        val second = Glide.with(context)
+            .load(SourceCoverModel("source-2", url, engine, context.cacheDir))
+            .submit()
+        try {
+            first.get(15, TimeUnit.SECONDS)
+            second.get(15, TimeUnit.SECONDS)
+            assertEquals(listOf("source-1", "source-2"), fetchedSources)
+        } finally {
+            Glide.with(context).clear(first)
+            Glide.with(context).clear(second)
+        }
+    }
+
+    @Test
+    fun transientCoverTransportFailureDoesNotPoisonFailedUrlCache() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val requests = java.util.concurrent.atomic.AtomicInteger()
+        val engine = object : ReadingEngine {
+            override suspend fun sources() = EngineResult.Success(emptyList<app.badcat.engine.BookSource>())
+            override suspend fun search(sourceId: String, keyword: String) =
+                EngineResult.Success(emptyList<BookCandidate>())
+            override suspend fun bookDetail(sourceId: String, bookUrl: String) =
+                EngineResult.Failure(app.badcat.engine.EngineErrorCode.NOT_FOUND, "unused")
+            override suspend fun chapters(sourceId: String, bookUrl: String) =
+                EngineResult.Success(emptyList<BookChapter>())
+            override suspend fun chapterContent(
+                sourceId: String,
+                bookUrl: String,
+                chapterUrl: String,
+                bookName: String?,
+            ) = EngineResult.Failure(app.badcat.engine.EngineErrorCode.NOT_FOUND, "unused")
+            override suspend fun fetchCoverImage(
+                sourceId: String,
+                imageUrl: String,
+                consumeBody: (java.io.InputStream) -> Unit,
+            ): EngineResult<Unit> {
+                requests.incrementAndGet()
+                throw java.io.IOException("temporary network interruption")
+            }
+        }
+        val url = "https://img.example/transient-cover-1255.png"
+        repeat(2) {
+            val target = Glide.with(context)
+                .load(SourceCoverModel("source-transient", url, engine, context.cacheDir))
+                .submit()
+            try {
+                runCatching { target.get(15, TimeUnit.SECONDS) }
+            } finally {
+                Glide.with(context).clear(target)
+            }
+        }
+        assertEquals(2, requests.get())
+    }
 }

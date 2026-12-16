@@ -955,4 +955,40 @@ class SourceReadingEngineTest {
         assertEquals(1, catalogReads, "search lookups must reuse the loaded catalog snapshot")
     }
 
+
+    @Test
+    fun coverHttpStatusFailureRetainsStatusForGlideFailureCache() = runBlocking {
+        val source = BookSource(
+            id = "cover-http-failure",
+            name = "Cover HTTP failure",
+            baseUrl = "https://reader.example/",
+        )
+        val client = object : SourceRequestClient {
+            override suspend fun execute(request: SourceHttpRequest): EngineResult<SourceHttpResponse> =
+                EngineResult.Success(
+                    SourceHttpResponse(
+                        statusCode = 404,
+                        finalUrl = request.url,
+                        body = "",
+                    ),
+                )
+        }
+        val gateway = SourceHttpGateway(client)
+        val engine = SourceReadingEngine(
+            catalog = BookSourceCatalog { EngineResult.Success(listOf(source)) },
+            searchUrlResolver = SearchUrlResolver { _, _ -> EngineResult.Success("") },
+            searchService = SourceSearchService(gateway),
+            detailService = SourceBookDetailService(gateway),
+            tocService = SourceTocService(gateway),
+            contentService = SourceChapterContentService(gateway),
+            coverGateway = gateway,
+        )
+
+        val failure = assertIs<EngineResult.Failure>(
+            engine.fetchCoverImage("cover-http-failure", "/missing.png") { error("No body expected") },
+        )
+        assertEquals(EngineErrorCode.NETWORK, failure.code)
+        val status = assertIs<SourceCoverHttpStatusException>(failure.cause)
+        assertEquals(404, status.statusCode)
+    }
 }

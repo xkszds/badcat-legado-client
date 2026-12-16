@@ -248,6 +248,7 @@ class SourceReadingEngine(
             return EngineResult.Failure(
                 EngineErrorCode.NETWORK,
                 "Cover image request returned HTTP ${successfulResponse.statusCode}",
+                SourceCoverHttpStatusException(successfulResponse.statusCode),
             )
         }
         decodeFailure?.let { return it }

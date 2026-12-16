@@ -84,6 +84,10 @@ fun SourceHttpRequest.withJsoupConnectionOptions(timeoutMillis: Long): SourceHtt
         preserveExplicitBodyContentType = true,
     )
 
+/** Distinguishes an HTTP error response from a transient transport IOException for Glide failure caching. */
+class SourceCoverHttpStatusException(val statusCode: Int) :
+    Exception("Cover image request returned HTTP $statusCode")
+
 data class SourceHttpResponse(
     val statusCode: Int,
     val finalUrl: String,
