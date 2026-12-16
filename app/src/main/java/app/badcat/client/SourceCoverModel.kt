@@ -110,6 +110,7 @@ private class SourceCoverDataFetcher(
     }
 
     override fun cleanup() {
+        cancelled = true
         job?.cancel()
         file?.delete()
         file = null
