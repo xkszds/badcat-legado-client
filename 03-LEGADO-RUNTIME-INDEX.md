@@ -1,3 +1,7 @@
+## 1250 — Freeze the replacement-script Java helper ABI
+
+`LegadoRegexJsExtensions` is the actual `java` object exposed to `@js:` replacement scripts; it is distinct from the source-rule `RhinoSafeSourceJavaExtensions`. The existing ABI inventory previously froze only the source-rule bridge and therefore did not protect the new replacement helper's JVM surface. Added `LegadoRegexJsExtensions` to `LegadoJavaHelperAbiInventoryTest` and froze all 36 public JVM method signatures in `legado-java-helper-abi.txt` (27 inherited `JsEncodeUtils` overloads plus RegexJsExtensions methods). Static upstream signature comparison confirms no missing method descriptors; ABI test remains uncompiled/unexecuted.
+
 ## 1249 — Match upstream batch fail-fast cancellation
 
 固定上游 `mapAsync(AppConfig.threadCount)` 在任一请求抛错/取消时会取消同一批次其余子协程；本地此前用 `ExecutorService.invokeAll` 等待全部 Future 完成后才读取异常，单个请求失败时可能继续等待其它挂起请求。现改用 `ExecutorCompletionService` 按完成顺序收集并按原索引还原结果；首个请求异常/取消时立即 cancel(true) 所有兄弟 Future，外层线程中断也取消全部请求并恢复 interrupt 标志。新增一个请求失败后验证另一挂起请求 finally 被触发的回归源码；未编译/运行。
