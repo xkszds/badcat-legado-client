@@ -25,11 +25,11 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 
 /**
- * Bounded Rhino adapter for the Legado replacement @js: form.
+ * Rhino adapter for the Legado replacement @js: form.
  *
- * It exposes only the current match, immutable book/chapter snapshots and a
- * small stateful java helper. It deliberately does not expose Android Context,
- * HTTP, cookies, files, databases or WebView objects.
+ * It exposes the current match, immutable book/chapter snapshots, per-rule
+ * get/put/log helpers, and the full pinned JsEncodeUtils API. It deliberately
+ * does not expose Android Context, HTTP, cookies, files, databases or WebView objects.
  */
 class RhinoLegadoJsReplacementEvaluator : LegadoJsReplacementEvaluator {
     override fun createSession(ruleName: String): LegadoJsReplacementSession =
