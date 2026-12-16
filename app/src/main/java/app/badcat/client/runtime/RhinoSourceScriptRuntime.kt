@@ -369,7 +369,7 @@ class RhinoSourceScriptRuntime(
                     ?: sharedJsScopeManager.getCryptoScope(source, evaluationContext)
                     ?: sharedJsScopeManager.createFallbackScope(evaluationContext)
                 val sourceSharedGlobal = jsLib.takeIf(String::isNotBlank)?.let { library ->
-                    val sharedKey = pinnedBaseSourceSharedGlobalStateKey(library, source.baseUrl)
+                    val sharedKey = pinnedBaseSourceSharedGlobalStateKey(library, source.id)
                     ScriptBindings.getSharedGlobalStateHandle(sharedKey)
                 }
                 sourceIdentities[source.id] = RhinoSourceIdentity(

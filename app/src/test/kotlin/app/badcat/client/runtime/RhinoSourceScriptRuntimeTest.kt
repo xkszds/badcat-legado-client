@@ -4035,4 +4035,31 @@ private class TestSourceScriptFileCacheStore : SourceScriptFileCacheStore {
     override fun clearSource(sourceId: String) {
         values.keys.removeIf { it.first == sourceId }
     }
+
+    @Test
+    fun sourceSharedGlobalStateUsesBookSourceUrlInsteadOfBaseUrl() = runBlocking {
+        val sharedLibrary = "var sharedLibraryReady = true;"
+        val firstSource = BookSource(
+            id = "https://source-a.example/catalog.json",
+            name = "Source A",
+            baseUrl = "https://shared-base.example/",
+            jsLib = sharedLibrary,
+        )
+        val secondSource = BookSource(
+            id = "https://source-b.example/catalog.json",
+            name = "Source B",
+            baseUrl = "https://shared-base.example/",
+            jsLib = sharedLibrary,
+        )
+        val runtime = RhinoSourceScriptRuntime()
+
+        val firstWrite = runtime.evaluate(firstSource, "globalThis.__sourceScopedValue = 'A'; 'written'")
+        assertEquals("written", (firstWrite as EngineResult.Success).value)
+        val secondRead = runtime.evaluate(secondSource, "typeof globalThis.__sourceScopedValue")
+        assertEquals("undefined", (secondRead as EngineResult.Success).value)
+
+        runtime.clearSourceState(firstSource.id)
+        runtime.clearSourceState(secondSource.id)
+    }
+
 }

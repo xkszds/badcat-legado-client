@@ -1,3 +1,9 @@
+## 1364 — Key shared JS globals by pinned BookSource identity
+
+- Pinned `BaseSource.getSharedGlobalStateKey()` uses `getKey()` (`BookSource.bookSourceUrl`). The app runtime incorrectly used `baseUrl` for both the per-source shared-global handle and cleanup hash.
+- Changed both values to use `BookSource.id`, the current integration contract representation of `bookSourceUrl`. This prevents two source identities with the same request base URL from sharing mutable jsLib globals and keeps cleanup aligned with creation.
+- Added a runtime regression for two distinct source URLs sharing one baseUrl. Regression source added; no Gradle/JVM execution, CI, APK build or server access.
+
 ## 1363 — Use pinned BookSource identity for BaseSource.getKey()
 
 - Pinned `BookSource.getKey()` returns `bookSourceUrl`; the app bridge incorrectly returned `baseUrl`, which is only the request base URL and can differ from source identity.

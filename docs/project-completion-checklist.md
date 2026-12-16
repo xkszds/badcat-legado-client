@@ -1,3 +1,9 @@
+## 1364 — Key shared JS globals by pinned BookSource identity
+
+- Pinned `BaseSource.getSharedGlobalStateKey()` hashes `getKey()` (`BookSource.bookSourceUrl`). The runtime instead keyed shared global state and cleanup by `baseUrl`, so two distinct sources sharing a request base could leak globals into one another and cleanup the wrong namespace.
+- Changed both the shared-global handle key and source cleanup hash to use the integration contract's `BookSource.id` (the `bookSourceUrl` identity). Corrected the adjacent source-key comment to distinguish identity from request base URL.
+- Added a runtime regression using two different source URLs with the same baseUrl; their shared-js global state must remain isolated. Test not executed; no CI, APK build or server access.
+
 ## 1363 — Use pinned BookSource identity for BaseSource.getKey()
 
 - Pinned `BookSource.getKey()` returns `bookSourceUrl`. The runtime bridge incorrectly derived the key from DTO `baseUrl`, which is a request base URL and can differ from source identity.

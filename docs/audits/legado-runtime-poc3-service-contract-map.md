@@ -820,3 +820,8 @@ Commits: `9dc001710d4da703eca616515ee2f3aa51e21172`, `288d747dad25d2db83640bef99
 ## Source identity key alignment (record 1363)
 
 The pinned `BookSource.getKey()` returns `bookSourceUrl`. In the integration contract this identity is represented by `BookSource.id`; `baseUrl` is a separate request-resolution base and must not be substituted for it. Record 1363 changes `RhinoSourceLoginExtensions.getKey()` and both runtime bridge fallback source keys to `source.id`, aligning `putConcurrent()` and source-variable namespaces with the pinned source identity. This does not migrate the DTO to the real upstream `BookSource` class, does not close `BaseSource`/`JsExtensions` object identity, and has not been compiled or executed.
+
+
+## Shared jsLib global-state identity (record 1364)
+
+Pinned `BaseSource.getSharedGlobalStateKey()` derives the shared-global handle from `getKey()` (`BookSource.bookSourceUrl`). Record 1364 changes both the runtime handle and the cleanup hash from `source.baseUrl` to `source.id`, matching the current integration contract's source-identity field. This prevents distinct sources sharing a request base URL from sharing or clearing one another's jsLib globals. A runtime regression is authored but not executed; this remains a DTO-level compatibility bridge, not migration to the real upstream `BookSource` class.
