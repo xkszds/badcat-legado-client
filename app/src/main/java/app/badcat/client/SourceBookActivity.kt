@@ -2,10 +2,7 @@ package app.badcat.client
 
 import android.app.Activity
 import android.graphics.Color
-import android.graphics.BitmapFactory
 import android.widget.ImageView
-import java.net.HttpURLConnection
-import java.net.URL
 import android.content.Intent
 import android.os.Bundle
 import android.os.Handler
@@ -33,8 +30,7 @@ import kotlinx.coroutines.runBlocking
  */
 class SourceBookActivity : Activity() {
     private val worker = Executors.newSingleThreadExecutor()
-    private val coverWorker = Executors.newFixedThreadPool(2)
-    private val mainHandler = Handler(Looper.getMainLooper())
+     private val mainHandler = Handler(Looper.getMainLooper())
     private lateinit var engine: ReadingEngine
     private lateinit var webViewPurificationAdapter: app.badcat.client.runtime.BadcatWebViewPurificationAdapter
     private lateinit var sourceId: String
@@ -340,73 +336,7 @@ class SourceBookActivity : Activity() {
     }
 
     private fun loadCover(rawUrl: String) {
-        coverWorker.execute {
-            var currentUrl = runCatching { java.net.URL(rawUrl) }.getOrNull() ?: return@execute
-            if (!CoverUrlPolicy.isSafe(currentUrl)) return@execute
-            var redirects = 0
-            while (true) {
-                val connection = try {
-                    (currentUrl.openConnection() as HttpURLConnection).apply {
-                        connectTimeout = 8_000
-                        readTimeout = 8_000
-                        instanceFollowRedirects = false
-                        setRequestProperty("Accept", "image/*")
-                    }
-                } catch (_: Exception) {
-                    return@execute
-                }
-                try {
-                    val responseCode = connection.responseCode
-                    if (responseCode in COVER_REDIRECT_CODES) {
-                        val location = connection.getHeaderField("Location") ?: return@execute
-                        val next = CoverUrlPolicy.resolveRedirect(currentUrl, location) ?: return@execute
-                        if (redirects >= MAX_COVER_REDIRECTS) return@execute
-                        redirects++
-                        currentUrl = next
-                        continue
-                    }
-                    if (responseCode !in 200..299) return@execute
-                    if (connection.contentLength > MAX_COVER_BYTES) return@execute
-                    val bytes = connection.inputStream.use { input ->
-                        val output = java.io.ByteArrayOutputStream()
-                        val buffer = ByteArray(8 * 1024)
-                        var total = 0
-                        while (true) {
-                            val count = input.read(buffer)
-                            if (count < 0) break
-                            total += count
-                            if (total > MAX_COVER_BYTES) return@execute
-                            output.write(buffer, 0, count)
-                        }
-                        output.toByteArray()
-                    }
-                    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-                    BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
-                    if (bounds.outWidth <= 0 || bounds.outHeight <= 0 ||
-                        bounds.outWidth > MAX_COVER_DIMENSION || bounds.outHeight > MAX_COVER_DIMENSION
-                    ) return@execute
-                    val sample = maxOf(
-                        1,
-                        Integer.highestOneBit(maxOf(bounds.outWidth / 720, bounds.outHeight / 960)),
-                    )
-                    val bitmap = BitmapFactory.decodeByteArray(
-                        bytes,
-                        0,
-                        bytes.size,
-                        BitmapFactory.Options().apply { inSampleSize = sample },
-                    ) ?: return@execute
-                    mainHandler.post {
-                        if (!isFinishing && !isDestroyed) coverView.setImageBitmap(bitmap)
-                        else bitmap.recycle()
-                    }
-                    return@execute
-                } catch (_: Exception) {
-                    return@execute
-                } finally {
-                    connection.disconnect()
-                }
-            }
-        }
+        BookCoverLoader.load(coverView, sourceId, rawUrl, engine)
     }
 
     private fun showChapters(chapters: List<BookChapter>) {
@@ -539,7 +469,6 @@ class SourceBookActivity : Activity() {
     override fun onDestroy() {
         ActivityDiagnosticLog.record(this, "detail_onDestroy", "changingConfig=" + isChangingConfigurations)
         worker.shutdownNow()
-        coverWorker.shutdownNow()
         super.onDestroy()
     }
 
@@ -555,10 +484,6 @@ class SourceBookActivity : Activity() {
     }
 
     companion object {
-        private val COVER_REDIRECT_CODES = setOf(300, 301, 302, 303, 307, 308)
-        private const val MAX_COVER_REDIRECTS = 5
-        private const val MAX_COVER_BYTES = 2 * 1024 * 1024
-        private const val MAX_COVER_DIMENSION = 8_000
 
         const val EXTRA_SOURCE_ID = "source_id"
         const val EXTRA_BOOK_URL = "book_url"

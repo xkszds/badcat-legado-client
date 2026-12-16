@@ -790,7 +790,7 @@ class SourceSearchActivity : Activity() {
             addView(LinearLayout(this@SourceSearchActivity).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.TOP
-                addView(BookStatusBadge.cover(this@SourceSearchActivity, item.coverUrl, item.status, 62, 84),
+                addView(BookStatusBadge.cover(this@SourceSearchActivity, item.sourceId, item.coverUrl, engine, item.status, 62, 84),
                     LinearLayout.LayoutParams(dp(62), dp(84)))
                 addView(info, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
                     marginStart = dp(12)

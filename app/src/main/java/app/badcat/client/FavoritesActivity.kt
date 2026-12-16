@@ -178,6 +178,7 @@ object FavoriteBooks {
 }
 
 class FavoritesActivity : Activity() {
+    private lateinit var readingEngine: app.badcat.engine.ReadingEngine
     private lateinit var rootContent: LinearLayout
     private var selectedFolderId = FavoriteBooks.DEFAULT_FOLDER_ID
     private var selectedType = "小说"
@@ -198,6 +199,7 @@ class FavoritesActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        readingEngine = app.badcat.client.runtime.BadcatReadingEngineFactory(applicationContext).create()
         darkMode = getSharedPreferences("badcat_appearance", MODE_PRIVATE)
             .getString("appearance_mode", "light") == "dark"
         window.statusBarColor = card
@@ -417,7 +419,7 @@ class FavoritesActivity : Activity() {
             toggleBookSelection(book)
             true
         }
-        addView(BookStatusBadge.cover(this@FavoritesActivity, book.coverUrl, book.status, 72, 94),
+        addView(BookStatusBadge.cover(this@FavoritesActivity, book.sourceId, book.coverUrl, readingEngine, book.status, 72, 94),
             LinearLayout.LayoutParams(dp(72), dp(94)))
         addView(TextView(this@FavoritesActivity).apply { text = book.name; textSize = 12f; maxLines = 2; gravity = Gravity.CENTER; setTextColor(ink) })
         addView(TextView(this@FavoritesActivity).apply { text = book.sourceId; textSize = 9f; maxLines = 1; setTextColor(muted); setPadding(0, dp(4), 0, 0) })
@@ -601,7 +603,7 @@ class FavoritesActivity : Activity() {
             toggleBookSelection(book)
             true
         }
-        addView(BookStatusBadge.cover(this@FavoritesActivity, book.coverUrl, book.status, 48, 64),
+        addView(BookStatusBadge.cover(this@FavoritesActivity, book.sourceId, book.coverUrl, readingEngine, book.status, 48, 64),
             LinearLayout.LayoutParams(dp(48), dp(64)))
         addView(TextView(this@FavoritesActivity).apply { text = book.name; textSize = 14f; setTextColor(ink); setPadding(dp(12), 0, 0, 0) },
             LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))

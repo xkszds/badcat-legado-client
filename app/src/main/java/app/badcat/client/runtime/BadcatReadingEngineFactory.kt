@@ -227,6 +227,7 @@ class BadcatReadingEngineFactory(
                 cache = FileChapterContentCache(context.applicationContext),
                 scriptRuntime = activeScriptRuntime,
             ),
+            coverGateway = gateway,
         )
     }
 
