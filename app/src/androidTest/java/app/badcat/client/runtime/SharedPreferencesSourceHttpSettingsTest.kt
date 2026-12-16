@@ -72,6 +72,37 @@ class SharedPreferencesSourceHttpSettingsTest {
     }
 
     @Test
+    fun twoArgumentVideoPlayerUsesConfiguredDefaultFloatWindow() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        SharedPreferencesRhinoSourceHostCapabilities(context)
+        val preferences = context.getSharedPreferences("video_config", Context.MODE_PRIVATE)
+        val original = preferences.getBoolean("defaultFloatWindow", false)
+        val appPreferences = context.getSharedPreferences("badcat_app_config", Context.MODE_PRIVATE)
+        val originalBlock = appPreferences.getBoolean("blockSourceNavigation", false)
+        try {
+            preferences.edit().putBoolean("defaultFloatWindow", true).commit()
+            appPreferences.edit().putBoolean("blockSourceNavigation", false).commit()
+            var floatWindow: Boolean? = null
+            val capabilities = object : RhinoSourceHostCapabilities {
+                override fun openVideoPlayer(url: String, title: String, isFloat: Boolean) {
+                    floatWindow = isFloat
+                }
+            }
+            val bridge = RhinoSafeSourceJavaExtensions(
+                sourceId = "video-default-window-test",
+                store = InMemorySourceScriptKeyValueStore,
+                hostCapabilities = capabilities,
+            )
+
+            bridge.openVideoPlayer("https://example.test/video", "video")
+            assertEquals(true, floatWindow)
+        } finally {
+            preferences.edit().putBoolean("defaultFloatWindow", original).commit()
+            appPreferences.edit().putBoolean("blockSourceNavigation", originalBlock).commit()
+        }
+    }
+
+    @Test
     fun sourceNavigationPolicyBlocksOpenUrlVideoAndBrowserOnlyInMarkedContext() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val preferences = context.getSharedPreferences("badcat_app_config", Context.MODE_PRIVATE)
