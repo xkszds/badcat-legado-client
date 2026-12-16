@@ -116,7 +116,7 @@ class BadcatReadingEngineFactory(
                     method = method,
                     headers = headers,
                     body = body,
-                    headerMapOverride = true,
+                    headerMapOverride = false,
                 )) {
                     is EngineResult.Failure -> throw IllegalArgumentException(created.message)
                     is EngineResult.Success -> created.value
@@ -152,7 +152,7 @@ class BadcatReadingEngineFactory(
                     method = method,
                     headers = headers,
                     body = body,
-                    headerMapOverride = true,
+                    headerMapOverride = false,
                 )) {
                     is EngineResult.Failure -> throw IllegalArgumentException(created.message)
                     is EngineResult.Success -> created.value
