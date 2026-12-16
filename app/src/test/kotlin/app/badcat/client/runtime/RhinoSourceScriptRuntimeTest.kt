@@ -3315,6 +3315,38 @@ class BadcatSourceHttpGatewayFactoryAjaxTest {
     }
 
     @Test
+    fun dynamicBaseSourceHeaderFailuresAreLoggedAndDoNotAbortConnect() = runBlocking {
+        val source = BookSource(
+            id = "https://header-error-log.example/",
+            name = "Header error log",
+            baseUrl = "https://header-error-log.example/",
+            header = "<js>throw new Error('header boom')</js>",
+        )
+        val logs = mutableListOf<String>()
+        val host = object : RhinoSourceHostCapabilities {
+            override fun log(message: String) { logs += message }
+        }
+        val runtime = RhinoSourceScriptRuntime(
+            sourceHostCapabilities = host,
+            sourceConnectAnalyzeUrl = { _, url, evaluator, _ ->
+                assertTrue(evaluator.evaluateSourceHeaders(source) is EngineResult.Success)
+                EngineResult.Success(SourceHttpResponse(
+                    statusCode = 200,
+                    finalUrl = url,
+                    body = "ok",
+                    statusMessage = "OK",
+                ))
+            },
+        )
+
+        val result = runtime.evaluate(source, "java.connect('/probe'); 'continued'")
+
+        assertTrue("Connect should continue after a logged header-rule failure: $result", result is EngineResult.Success)
+        assertEquals("continued", (result as EngineResult.Success).value)
+        assertTrue(logs.any { it.contains("执行请求头规则出错") && it.contains("header boom") })
+        runtime.clearSourceState(source.id)
+    }
+    @Test
     fun legacyLoginInfoDefaultsPreserveLoginUiRowOrder() = runBlocking {
         val source = BookSource(
             id = "https://login-ui-row-order.example/",
