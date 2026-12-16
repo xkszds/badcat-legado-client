@@ -2,7 +2,7 @@ package app.badcat.client.runtime
 
 import android.content.Context
 import android.provider.Settings
-import com.google.gson.Gson
+import io.legado.app.utils.GSON
 import com.google.gson.JsonParser
 import com.script.ScriptBindings
 import app.badcat.engine.BookSource
@@ -357,7 +357,7 @@ class RhinoSourceLoginExtensions(
                 runCatching { parseStringMap(raw) }.getOrNull()?.let { return@run it }
             }
             val defaults = initializer()
-            if (defaults.isNotEmpty()) putLoginInfo(Gson().toJson(defaults))
+            if (defaults.isNotEmpty()) putLoginInfo(GSON.toJson(defaults))
             defaults
         }
     }

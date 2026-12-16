@@ -430,6 +430,28 @@ class SourceLoginInfoLifecycleTest {
         assertEquals(null, store.get(source, "sourceVariable_$sourceKey"))
         store.clearSource(source)
     }
+    @Test
+    fun legacyLoginInfoDefaultsUseTheSharedLegadoGsonSerializer() {
+        val source = "legacy-login-default-gson"
+        val store = InMemorySourceLoginSessionStore
+        store.clearSource(source)
+        val bridge = RhinoSourceLoginExtensions(
+            sourceId = source,
+            store = store,
+            loginUi = """[{"type":"text","name":"token","default":"<tag>&"}]""",
+            loginInfoMapInitializer = {
+                linkedMapOf("token" to "<tag>&")
+            },
+        )
+
+        assertEquals("<tag>&", bridge.getLoginInfoMap()["token"])
+        assertEquals(
+            "{\n  \"token\": \"<tag>&\"\n}",
+            store.getLoginInfo(source),
+        )
+        store.clearSource(source)
+    }
+
 }
 
 
