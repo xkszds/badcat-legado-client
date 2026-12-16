@@ -22,11 +22,11 @@ object NetworkUtils {
     /**
      * 判断是否联网
      */
-    @SuppressLint("ObsoleteSdkInt")
-    @Suppress("DEPRECATION")
     private val connectivityManager: ConnectivityManager?
         get() = AppConfig.applicationContextOrNull()?.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
 
+    @SuppressLint("ObsoleteSdkInt")
+    @Suppress("DEPRECATION")
     fun isAvailable(): Boolean {
         val manager = connectivityManager ?: return false
         if (Build.VERSION.SDK_INT < 23) {

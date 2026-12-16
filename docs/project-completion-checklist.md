@@ -1,3 +1,8 @@
+## 1378 — Correct NetworkUtils suppression and form-encoding regression expectations
+
+- Kept the pinned deprecated-network API suppressions on isAvailable() itself after moving connectivity lookup behind AppConfig, and corrected the form-encoding test to match the pinned safe-character set (plus is not accepted as already encoded form data; %20 is).
+- Test source only; not executed.
+
 ## 1377 — Add the pinned NetworkUtils URL and host-network dependency
 
 - Ported the pinned NetworkUtils URL/domain/encoding/IP helpers. Replaced its Splitties global connectivity accessor with the existing AppConfig application-context owner; this preserves Android connectivity checks without introducing an uninstalled dependency.
