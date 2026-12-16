@@ -965,10 +965,10 @@ class RhinoSafeSourceJavaExtensions(
         log(value?.javaClass?.name ?: "null")
     }
 
-    fun htmlFormat(value: String?): String = formatKeepImages(value.orEmpty(), null)
+    fun htmlFormat(value: String): String = formatKeepImages(value, null)
 
-    fun htmlFormat(value: String?, redirectUrl: String?): String =
-        formatKeepImages(value.orEmpty(), redirectUrl?.takeIf(String::isNotBlank))
+    fun htmlFormat(value: String, redirectUrl: String): String =
+        formatKeepImages(value, redirectUrl.takeIf(String::isNotBlank))
 
     private fun formatKeepImages(html: String, redirectUrl: String?): String {
         var imageIndex = 0
@@ -1034,12 +1034,12 @@ class RhinoSafeSourceJavaExtensions(
     }
 
     /** Synchronous convenience overload retained for host call sites. */
-    fun ajax(urlAndOptions: String): String? = ajax(urlAndOptions as Any?, null)
+    fun ajax(urlAndOptions: String): String? = ajax(urlAndOptions as Any, null)
 
     /** Upstream accepts either a URL string or a list whose first item is the URL. */
-    fun ajax(url: Any?): String? = ajax(url, null)
+    fun ajax(url: Any): String? = ajax(url, null)
 
-    fun ajax(url: Any?, callTimeout: Long?): String? {
+    fun ajax(url: Any, callTimeout: Long?): String? {
         val value = when (url) {
             is List<*> -> url.firstOrNull().toString()
             is Scriptable -> {

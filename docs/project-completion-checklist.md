@@ -1,3 +1,7 @@
+## 1301 — Match non-null JsExtensions helper parameters
+
+固定上游 JsExtensions.ajax(url: Any) 与 htmlFormat(String[, String]) 使用非空 Kotlin 参数；本地 bridge 此前接受 null，并把 null ajax URL 转成字符串或把 null HTML 当空串处理。现收窄为固定上游非空参数合同，保留有效输入的既有行为；新增反射回归确认 null 调用触发 Kotlin 参数检查。未运行 Gradle/App tests、CI 或 APK。
+
 ## 1300 — Restore Jsoup Response.streamParser() over the source snapshot
 
 固定上游 java.get/head/post 返回的 Jsoup Connection.Response 支持 streamParser()；本地 RhinoJsoupConnectionResponse 此前对该方法直接抛 UnsupportedOperationException，导致使用 Jsoup 流式 DOM API 的书源失败。现基于已由 SourceHttpGateway 获取并缓冲的 response body，创建 HTML StreamParser 并使用 response URL 作为 base URI，不绕过来源 HTTP transport、不发起第二次请求。新增回归验证 StreamParser.complete() 能读取原响应文档。未运行 Gradle/App tests、CI 或 APK。

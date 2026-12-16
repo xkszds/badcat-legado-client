@@ -1,6 +1,7 @@
 package app.badcat.client.runtime
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class RhinoSafeSourceJavaExtensionsNullableContractTest {
@@ -26,4 +27,17 @@ class RhinoSafeSourceJavaExtensionsNullableContractTest {
     fun utcFormatterKeepsPinnedNullableReturnContract() {
         assertEquals("1970", extensions.timeFormatUTC(0L, "yyyy", 0))
     }
+    @Test
+    fun nonNullableHelperArgumentsMatchPinnedKotlinContracts() {
+        val ajax = RhinoSafeSourceJavaExtensions::class.java.getMethod("ajax", Any::class.java)
+        val ajaxFailure = runCatching { ajax.invoke(extensions, null) }.exceptionOrNull()
+        assertTrue(ajaxFailure is java.lang.reflect.InvocationTargetException)
+        assertTrue((ajaxFailure as java.lang.reflect.InvocationTargetException).targetException is NullPointerException)
+
+        val htmlFormat = RhinoSafeSourceJavaExtensions::class.java.getMethod("htmlFormat", String::class.java)
+        val htmlFailure = runCatching { htmlFormat.invoke(extensions, null) }.exceptionOrNull()
+        assertTrue(htmlFailure is java.lang.reflect.InvocationTargetException)
+        assertTrue((htmlFailure as java.lang.reflect.InvocationTargetException).targetException is NullPointerException)
+    }
+
 }
