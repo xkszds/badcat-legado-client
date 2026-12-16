@@ -42,17 +42,6 @@ class RhinoLegadoJsReplacementEvaluator : LegadoJsReplacementEvaluator {
 
         override fun evaluate(script: String, context: LegadoJsReplacementContext): String {
             require(script.isNotBlank()) { "Legado @js replacement script must not be blank" }
-            val values = listOf(
-                context.result,
-                context.chapter.url,
-                context.chapter.title,
-                context.chapter.bookUrl,
-                context.chapter.baseUrl,
-                context.book.bookUrl,
-                context.book.origin,
-                context.book.originName,
-                context.book.name,
-            )
             val timeoutMillis = context.timeoutMillisecond.coerceAtLeast(1L)
             return runBlocking {
                 try {
