@@ -1,3 +1,6 @@
+## 1293 — Inventory the pinned JsExtensions surface against the current bridge
+
+固定上游 `JsExtensions.kt` 与本地 `RhinoSafeSourceJavaExtensions.kt` 的函数名盘点未发现缺失的上游函数名，但重载数量不同（ajax/ajaxAll/ajaxTestAll/connect/get/timeFormat/timeFormatUTC）；必须继续逐项核对 JVM 参数/返回类型、nullability、默认参数 overload、Rhino 可见性和异常/取消语义。上游 `BaseSource`/`BookSource` 对象身份尚未实现：本地 `getSource()` 返回 bridge 自身，`source/sourceApi` 不是上游真实模型；`getBatchContext(): Any?` 也不是 `BatchContentContext?`。生产 WebView/browser/video/reader/verification-code 宿主能力仍未接入并 fail-closed。函数名存在不等于 ABI/行为闭合。仅静态盘点，未改生产代码或运行 Gradle/测试/CI/APK。
 ## 1292 — Reconcile the current Phase 3 navigation with completed image work
 
 快速入口末尾的旧“唯一下一步”仍按 1247 状态把 Glide loader/cache/动图/lifecycle 列为缺失，与 1253、1259、1260 及 1291 的当前记录冲突。已将其纠正为已登记实现，不再重复排查。第三阶段真实阻塞仍为固定上游真实 BaseSource/BookSource/Book/BookChapter 类型和服务依赖闭包、source identity/纯 JS JsSourceEngine 生命周期、剩余生产宿主能力与 ABI/行为差异。此次只同步文档导航，不代表代码差异补齐；未运行 Gradle/测试/CI/APK。
