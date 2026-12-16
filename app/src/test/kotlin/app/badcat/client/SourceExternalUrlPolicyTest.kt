@@ -1,17 +1,41 @@
 package app.badcat.client
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SourceExternalUrlPolicyTest {
     @Test
-    fun allowsOnlyHttpAndHttpsSchemes() {
+    fun allowsOnlyValidHttpAndHttpsExternalUrls() {
         assertTrue(SourceExternalUrlPolicy.isSupported("https://example.com/book"))
         assertTrue(SourceExternalUrlPolicy.isSupported("http://example.com/book"))
         assertFalse(SourceExternalUrlPolicy.isSupported("javascript:alert(1)"))
         assertFalse(SourceExternalUrlPolicy.isSupported("file:///data/local/tmp/book"))
         assertFalse(SourceExternalUrlPolicy.isSupported("mailto:user@example.com"))
+        assertFalse(SourceExternalUrlPolicy.isSupported("https://user:pass@example.com/book"))
+        assertFalse(SourceExternalUrlPolicy.isSupported("https:///missing-host"))
         assertFalse(SourceExternalUrlPolicy.isSupported("not a url"))
+    }
+
+    @Test
+    fun parsesPinnedBookSourceOnlineImportLinks() {
+        val encoded = "https%3A%2F%2Fexample.com%2Fsources.json"
+        assertEquals("https://example.com/sources.json",
+            SourceExternalUrlPolicy.bookSourceImportUrl("legado://import/bookSource?src=$encoded"))
+        assertEquals("https://example.com/sources.json",
+            SourceExternalUrlPolicy.bookSourceImportUrl("yuedu://import/bookSource?src=$encoded"))
+        assertEquals("https://example.com/sources.json",
+            SourceExternalUrlPolicy.bookSourceImportUrl("legado://booksource/importonline?src=$encoded"))
+    }
+
+    @Test
+    fun rejectsUnsupportedOrUnsafeOnlineImportLinks() {
+        assertNull(SourceExternalUrlPolicy.bookSourceImportUrl("legado://import/rssSource?src=https%3A%2F%2Fexample.com%2Frss.json"))
+        assertNull(SourceExternalUrlPolicy.bookSourceImportUrl("legado://import/bookSource?src=file%3A%2F%2F%2Fetc%2Fpasswd"))
+        assertNull(SourceExternalUrlPolicy.bookSourceImportUrl("legado://import/bookSource?src=https%3A%2F%2Fuser%3Apass%40example.com%2Fsources.json"))
+        assertNull(SourceExternalUrlPolicy.bookSourceImportUrl("legado://import/bookSource"))
+        assertNull(SourceExternalUrlPolicy.bookSourceImportUrl("https://example.com/sources.json"))
     }
 }

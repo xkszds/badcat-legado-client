@@ -154,6 +154,12 @@ class SourceCatalogActivity : Activity() {
         root.addView(message)
         setContentView(ScrollView(this).apply { addView(root) })
         refreshCatalog()
+        intent.getStringExtra(EXTRA_NETWORK_IMPORT_URL)
+            ?.takeIf { it.isNotBlank() }
+            ?.let { sourceUrl ->
+                intent.removeExtra(EXTRA_NETWORK_IMPORT_URL)
+                importFromNetwork(sourceUrl)
+            }
     }
 
     private fun actionButton(label: String, action: () -> Unit): Button =
@@ -550,6 +556,7 @@ class SourceCatalogActivity : Activity() {
     }
 
     companion object {
+        const val EXTRA_NETWORK_IMPORT_URL = "source_catalog_network_import_url"
         private const val REQUEST_IMPORT = 4101
         private const val REQUEST_EXPORT = 4102
     }

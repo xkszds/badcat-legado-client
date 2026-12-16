@@ -1,3 +1,7 @@
+## 1266 — Restore pinned Legado book-source online-import links
+
+固定上游 `OnLineImportActivity` 接受 `legado://` / `yuedu://` 在线导入 URI，书源导入路径为 `/bookSource?src={url}`，旧式 `/importonline` host=`booksource` 也进入书源导入。此前 1262 的外链 host 仅允许 HTTP(S)，将合法书源导入 URI 一并拒绝。现识别上述两种书源导入格式，严格校验 src 必须为无凭据的 HTTP(S) URL；经用户确认后打开现有 SourceCatalogActivity 并复用既有 5 MiB、重定向与 JSON 导入流程。其他上游导入类别（RSS/替换规则/主题等）仍未在本 App 实现，继续拒绝，不伪装成功。新增纯 JVM URI 解析与拒绝用例；未编译/运行。
+
 ## 1265 — Preserve source and saved-login headers in batch AnalyzeUrl helpers
 
 `ajaxAll` 的 production request factory 此前使用 `headerMapOverride=true` + 空 headers，导致源头 header 与已保存 login header 被抑制；固定上游 `AnalyzeUrl(url, source)` 不传 headerMapF override，应保留 BaseSource header/login header 层。现 normal 与 skipRateLimit 的 `sourceHttpRequest` 均使用 `headerMapOverride=false`，与 `ajaxTestAll` 保持一致；显式 `java.connect(headerMapF)` 仍保留 override 行为。新增 SourceRequestFactory 回归验证 source headers、default UA layering 与 login-header eligibility 不被清空；未编译/运行。

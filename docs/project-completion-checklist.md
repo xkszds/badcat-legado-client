@@ -1,3 +1,7 @@
+## 1266 — Restore pinned Legado book-source online-import links
+
+为 source host 的 openUrl 补齐固定上游 `legado://import/bookSource?src=...`、`yuedu://import/bookSource?src=...` 和旧式 `/importonline` booksource URI。校验内嵌 src 为无 userInfo 的 HTTP(S) URL，先由用户确认，再复用 SourceCatalogActivity 现有网络导入流程。其他导入类型仍 fail-closed。新增纯 JVM URI 回归源码；未编译/运行。
+
 ## 1265 — Preserve source/login header layers in batch requests
 
 ajaxAll normal 与 skipRateLimit request factory 改用 headerMapOverride=false，避免空 headers 抹掉 BaseSource header 和 saved login header；ajaxTestAll 已使用该策略，显式 connect headerMapF 仍保留 override。新增 SourceRequestFactory 契约回归源码，未编译/运行。
