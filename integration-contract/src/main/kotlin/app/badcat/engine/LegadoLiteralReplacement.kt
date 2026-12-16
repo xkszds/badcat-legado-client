@@ -2,6 +2,7 @@ package app.badcat.engine
 
 import java.util.regex.Matcher
 import java.util.regex.Pattern
+import kotlinx.coroutines.runBlocking
 
 /** The Legado replacement-rule target selected from DAO scope flags. */
 enum class LegadoReplaceRuleTarget { CONTENT, TITLE }
@@ -37,7 +38,11 @@ class LegadoLiteralReplacement(
     private val jsEvaluator: LegadoJsReplacementEvaluator? = null,
 ) : BookTextReplacement {
 
-    override fun replace(chapterText: String): String {
+    override fun replace(chapterText: String): String =
+        runBlocking { replaceSuspend(chapterText) }
+
+    /** Suspendable path used by the reading pipeline so Rhino observes its parent Job. */
+    suspend fun replaceSuspend(chapterText: String): String {
         val scopes = rules.map { it.scopeRule }
         val selectedScopes = when (target) {
             LegadoReplaceRuleTarget.CONTENT ->
@@ -49,16 +54,18 @@ class LegadoLiteralReplacement(
             rules.firstOrNull { it.scopeRule.id == selectedScope.id }
         }.filter { it.pattern.isNotEmpty() }
 
-        return selected.fold(chapterText) { text, rule ->
-            if (!rule.isRegex) {
+        var text = chapterText
+        for (rule in selected) {
+            text = if (!rule.isRegex) {
                 text.replace(rule.pattern, rule.replacement)
             } else {
                 replaceRegexBounded(text, rule)
             }
         }
+        return text
     }
 
-    private fun replaceRegexBounded(input: String, rule: LegadoReplaceRule): String {
+    private suspend fun replaceRegexBounded(input: String, rule: LegadoReplaceRule): String {
         val timeout = rule.timeoutMillisecond.takeIf { it > 0 }
             ?: LegadoReplaceRuleCodec.DEFAULT_TIMEOUT_MILLISECOND
         val timeoutNanos = timeout.coerceAtMost(Long.MAX_VALUE / 1_000_000L) * 1_000_000L
