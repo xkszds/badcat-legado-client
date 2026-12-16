@@ -1,3 +1,7 @@
+## 1262 — Implement confirmed external HTTP(S) openUrl host behavior
+
+production host 的 openUrl(url,mimeType) 现启动确认 Activity，用户确认后按 MIME 调用 ACTION_VIEW；仅允许 http/https，其他 scheme 拒绝。新增 scheme allowlist 单测源码，未编译/运行。上游浏览器 Activity、内部 WebView 与非 HTTP(S) scheme 仍未实现。
+
 ## 1261 — Restore bounded source debug-log retention
 
 新增线程安全的 LegadoSourceLogBuffer，保留最新 100 条、支持 snapshot/clear；source host log 与净化替换 log(msg) 均写入 buffer 并继续 Android Log。新增 105 条容量/顺序单测源码，未编译/运行。EventBus/debug preference/UI 日志面板仍未实现。
