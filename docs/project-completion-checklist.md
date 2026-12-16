@@ -1,3 +1,7 @@
+## 1287 — Add pinned Login UI row model dependencies
+
+固定上游 `RowUi` 直接依赖 `FlexChildStyle`；现按原包名加入两项真实模型，保留字段默认值、`RowUi.equals/hashCode` 仅比较 name/type/action/default 的语义、style fallback 和 alignSelf 映射。加入固定上游 Flexbox 3.0.0 依赖，并新增 JVM 回归覆盖 identity 与样式默认/映射。该项补齐 `BaseSource` 的 RowUi 编译依赖，不代表 BaseSource/JsExtensions 依赖闭包已完成。未运行 Gradle/测试/CI/APK。
+
 ## 1286 — Add pinned PageAnim type used by the Book model
 
 按固定上游加入 `io.legado.app.constant.PageAnim` 原始 IntDef 类型与五种动画 ID，作为真实 `Book` 模型字段依赖，不以数字散落或本地枚举替代。新增 JVM 常量回归；未运行 Gradle/测试/CI/APK。
