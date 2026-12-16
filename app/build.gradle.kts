@@ -39,6 +39,8 @@ dependencies {
     ksp("androidx.room:room-compiler:2.8.4")
     implementation(project(":legado-rhino"))
     // The login-form host validates JSON state and action envelopes with the same parser baseline.
+    implementation("com.github.bumptech.glide:glide:5.0.7")
+    ksp("com.github.bumptech.glide:ksp:5.0.7")
     implementation("com.google.code.gson:gson:2.14.0")
     // The app hosts coroutine-based source catalog operations and background engine calls.
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
