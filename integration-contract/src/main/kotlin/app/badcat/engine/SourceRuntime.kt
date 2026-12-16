@@ -27,6 +27,8 @@ data class SourceHttpRequest(
     val method: String = "GET",
     val headers: Map<String, String> = emptyMap(),
     val body: String? = null,
+    /** Preserve Jsoup requestBody semantics: only an explicit Content-Type header is sent. */
+    val preserveExplicitBodyContentType: Boolean = false,
     val useCookieJar: Boolean = true,
     val timeoutMillis: Long? = null,
     val followRedirects: Boolean? = null,
@@ -62,7 +64,11 @@ data class SourceHttpRequest(
 
 /** Apply the pinned Jsoup helper connection defaults without changing other source requests. */
 fun SourceHttpRequest.withJsoupConnectionOptions(timeoutMillis: Long): SourceHttpRequest =
-    copy(timeoutMillis = timeoutMillis, followRedirects = false)
+    copy(
+        timeoutMillis = timeoutMillis,
+        followRedirects = false,
+        preserveExplicitBodyContentType = true,
+    )
 
 data class SourceHttpResponse(
     val statusCode: Int,

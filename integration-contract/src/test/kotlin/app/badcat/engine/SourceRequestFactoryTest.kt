@@ -39,6 +39,7 @@ class SourceRequestFactoryTest {
         assertEquals(original.url, request.url)
         assertEquals(original.method, request.method)
         assertEquals(true, request.useCookieJar)
+        assertEquals(true, request.preserveExplicitBodyContentType)
     }
 
     @Test

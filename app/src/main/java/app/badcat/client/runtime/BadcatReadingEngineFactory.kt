@@ -110,7 +110,9 @@ class BadcatReadingEngineFactory(
             sourceHttpRequest = { source, baseUrl, method, url, body, headers ->
                 val request = when (val created = SourceRequestFactory.create(
                     source = source,
-                    url = WebUrlResolver.resolve(baseUrl, url),
+                    // Jsoup.connect(urlStr) requires an absolute URL; unlike AnalyzeUrl,
+                    // it does not resolve a relative URL against the source base.
+                    url = url,
                     method = method,
                     headers = headers,
                     body = body,

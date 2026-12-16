@@ -115,16 +115,20 @@ class OkHttpSourceRequestClient(
                 // It also routes every blank body through postForm, even when an
                 // explicit Content-Type was supplied.
                 val exactContentType = request.headers["Content-Type"]
-                val contentType = when {
-                    body.isBlank() -> "application/x-www-form-urlencoded".toMediaType()
-                    !exactContentType.isNullOrBlank() -> exactContentType.toMediaType()
-                    exactContentType != null && exactContentType.isNotEmpty() ->
-                        "application/json; charset=UTF-8".toMediaType()
-                    body.trimStart().startsWith("{") ||
-                        body.trimStart().startsWith("[") ||
-                        body.trim().let { it.startsWith("<") && it.endsWith(">") } ->
-                        "application/json; charset=UTF-8".toMediaType()
-                    else -> "application/x-www-form-urlencoded".toMediaType()
+                val contentType = if (request.preserveExplicitBodyContentType) {
+                    exactContentType?.takeIf(String::isNotBlank)?.toMediaType()
+                } else {
+                    when {
+                        body.isBlank() -> "application/x-www-form-urlencoded".toMediaType()
+                        !exactContentType.isNullOrBlank() -> exactContentType.toMediaType()
+                        exactContentType != null && exactContentType.isNotEmpty() ->
+                            "application/json; charset=UTF-8".toMediaType()
+                        body.trimStart().startsWith("{") ||
+                            body.trimStart().startsWith("[") ||
+                            body.trim().let { it.startsWith("<") && it.endsWith(">") } ->
+                            "application/json; charset=UTF-8".toMediaType()
+                        else -> "application/x-www-form-urlencoded".toMediaType()
+                    }
                 }
                 body.toRequestBody(contentType)
             }
