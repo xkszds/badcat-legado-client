@@ -854,18 +854,25 @@ class RhinoSafeSourceJavaExtensions(
         if (urls.isEmpty()) return emptyArray()
         val threadCount = hostCapabilities.threadCount().coerceAtLeast(1)
         val executor = Executors.newFixedThreadPool(minOf(threadCount, urls.size))
+        val completion = java.util.concurrent.ExecutorCompletionService<Pair<Int, RhinoSourceHttpResponse>>(executor)
+        val futures = mutableListOf<java.util.concurrent.Future<Pair<Int, RhinoSourceHttpResponse>>>()
         return try {
-            val tasks = urls.map { url -> Callable { request(url) } }
-            executor.invokeAll(tasks).map { future ->
-                try {
-                    future.get()
-                } catch (failure: ExecutionException) {
-                    val cause = failure.cause
-                    if (cause is CancellationException) throw cause
-                    throw cause ?: failure
-                }
-            }.toTypedArray()
+            urls.forEachIndexed { index, url ->
+                futures += completion.submit(Callable { index to request(url) })
+            }
+            val ordered = arrayOfNulls<RhinoSourceHttpResponse>(urls.size)
+            repeat(urls.size) {
+                val (index, response) = completion.take().get()
+                ordered[index] = response
+            }
+            ordered.map { requireNotNull(it) }.toTypedArray()
+        } catch (failure: ExecutionException) {
+            futures.forEach { it.cancel(true) }
+            val cause = failure.cause
+            if (cause is CancellationException) throw cause
+            throw cause ?: failure
         } catch (interrupted: InterruptedException) {
+            futures.forEach { it.cancel(true) }
             Thread.currentThread().interrupt()
             throw CancellationException("Legado batch request was interrupted").also {
                 it.initCause(interrupted)
