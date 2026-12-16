@@ -1,3 +1,11 @@
+## 1232 — Restore WebView CookieManager removal side effect
+
+固定上游 CookieStore.removeCookie(url) 除清理持久 Cookie、会话 Cookie 和缓存外，还调用 android.webkit.CookieManager.getInstance().removeCookie(url)。本地 SharedPreferencesSourceCookieJar.removeForUrl() 此前只清理自身持久/会话存储。现新增可注入的 WebView cookie-removal callback，默认调用 Android CookieManager，并在本地清理后对同一 URL 执行；空 URL 仍 no-op。新增 Android instrumentation 回归源码覆盖正常 URL 回调和空 URL 不回调。提交 0ee83c3b；未编译/运行 instrumentation，未启动 CI/APK。
+
+## 1231 — Match pure-JS BookSource login script selection
+
+固定上游 BookSource.getLoginJs() 在 isJsSource()（mainJs 非空）时返回 mainJs，否则回退 BaseSource.getLoginJs() 的 loginUrl。现修复 RhinoSourceLoginExtensions.getLoginJs()、RhinoSourceScriptRuntime 的登录默认值脚本选择，以及 LegadoSourceLoginUiV2Service 的 Login UI v2 脚本选择；普通书源仍使用 loginUrl。新增 BaseSource fallback 与纯 JS mainJs 优先回归，并强化 Login UI v2 render/action 对 mainJs 脚本前缀的断言。提交 3c116331、2d93ae79；仅静态 diff 复核，未编译/运行测试，未启动 CI/APK。
+
 ## 1230 — Correct AnalyzeUrl stream consumers and source-aware image host boundary
 
 固定上游 `AnalyzeUrl.getInputStreamAwait()` 的消费者不止 `LocalBook.saveBookFile`：`JsExtensions.downloadFile(url)` 通过同步 `AnalyzeUrl.getInputStream()` 包装同一流式路径；两者都以 `use` 关闭输入流。此前 1001 “唯一调用点”结论不完整，已更正。当前本地 `RhinoSafeSourceJavaExtensions.downloadFile(url)` 通过 `httpConnectBytesRequest` 读取完整 `SourceHttpResponse.bodyBytes` 后再写文件，仍是全量物化而非上游流式复制，较大下载有额外峰值内存成本。
