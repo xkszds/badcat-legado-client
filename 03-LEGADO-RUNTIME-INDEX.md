@@ -4,7 +4,7 @@
 - Added `@Keep`/unused suppression to the fixed-package CookieStore object and wrapped WebView CookieManager setup in the same catch-and-log behavior as upstream. Cookie domain/session storage remains backed by the existing app-owned SharedPreferences jar; no duplicate Room owner is introduced.
 - Source-only parity correction. No Gradle compilation, JVM/instrumentation tests, CI, APK, server, or original APK/data access was performed.
 
-## 1321 — Correct duplicate cache overload and WebCacheManager JVM parity
+## 1322 — Correct duplicate cache overload and WebCacheManager JVM parity
 
 - Static review of the newly added CacheManager adapter found an identical duplicate Kotlin `put(key, value)` convenience declaration in `RhinoSourceCacheExtensions`; removed the duplicate to avoid a redeclaration compile failure.
 - Compared `WebCacheManager` directly with the pinned upstream `CacheManager.kt`: upstream applies `@JvmOverloads` to `put`, but not to `putFile`. Removed the extra generated two-argument `putFile` JVM overload and extended the ABI regression source to assert the generated two-argument `put` overload retains `@JavascriptInterface`.
