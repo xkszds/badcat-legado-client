@@ -56,7 +56,7 @@ object RuleBigDataHelp : RuleBigDataStore {
         File(bookDirectory(bookUrl), "${md5(key)}.txt").takeIf { it.isFile }?.readText()
     }
 
-    fun putChapterVariable(bookUrl: String, chapterUrl: String, key: String, value: String?) {
+    override fun putChapterVariable(bookUrl: String, chapterUrl: String, key: String, value: String?) {
         synchronized(accessLock) {
             val bookDirectory = bookDirectory(bookUrl)
             val directory = File(bookDirectory, md5(chapterUrl))
@@ -72,7 +72,7 @@ object RuleBigDataHelp : RuleBigDataStore {
         }
     }
 
-    fun getChapterVariable(bookUrl: String, chapterUrl: String, key: String): String? =
+    override fun getChapterVariable(bookUrl: String, chapterUrl: String, key: String): String? =
         synchronized(accessLock) {
             File(File(bookDirectory(bookUrl), md5(chapterUrl)), "${md5(key)}.txt")
                 .takeIf { it.isFile }
