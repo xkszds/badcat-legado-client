@@ -29,4 +29,10 @@ class LegadoUtilityExtensionsTest {
     @Test fun mapAsyncPreservesFlowOrder() = runBlocking {
         assertEquals(listOf(2, 4, 6), listOf(1, 2, 3).asFlow().mapAsync(2) { it * 2 }.toList())
     }
+
+    @Test fun mapAsyncRejectsNegativeConcurrencyLikePinnedSemaphore() {
+        org.junit.Assert.assertThrows(IllegalArgumentException::class.java) {
+            listOf(1).asFlow().mapAsync(-1) { it }
+        }
+    }
 }
