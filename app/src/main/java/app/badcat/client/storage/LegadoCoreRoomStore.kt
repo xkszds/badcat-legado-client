@@ -583,6 +583,9 @@ class LegadoCoreModelStore(private val db: LegadoCoreDatabase) {
         if (entity == null) return@withTransaction false
 
         val oldRaw = checkedChapterEntity(entity, raw!!.rawJson)
+        if (input.rawJson.isNotBlank()) {
+            checkedChapterRaw(input.bookUrl, input.url, input.rawJson)
+        }
         val incomingWire = LegadoUpstreamModelJson.encodeLossless(input.rawJson, input)
         checkedChapterRaw(input.bookUrl, input.url, incomingWire)
         val mergedRaw = LegadoUpstreamModelJson.mergeUnknownFields(oldRaw, incomingWire, input)
