@@ -279,6 +279,7 @@ data class LegadoMigrationMarkerEntity(@PrimaryKey val id: String, val sha256: S
 }
 @Dao interface LegadoBookChapterDao {
  @Query("SELECT * FROM chapters WHERE bookUrl = :bookUrl ORDER BY `index` ASC") suspend fun byBook(bookUrl: String): List<LegadoBookChapterEntity>
+ @Query("SELECT * FROM chapters WHERE bookUrl = :bookUrl AND url = :url LIMIT 1") suspend fun get(bookUrl: String, url: String): LegadoBookChapterEntity?
  @Query("SELECT * FROM chapters ORDER BY bookUrl ASC, `index` ASC") suspend fun all(): List<LegadoBookChapterEntity>
  @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertAll(items: List<LegadoBookChapterEntity>)
  @Update suspend fun update(item: LegadoBookChapterEntity)
@@ -301,7 +302,8 @@ data class LegadoMigrationMarkerEntity(@PrimaryKey val id: String, val sha256: S
  @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insert(item: LegadoBookRawEntity)
 }
 @Dao interface LegadoBookChapterRawDao {
- @Query("SELECT * FROM legado_chapter_raw WHERE bookUrl = :bookUrl") suspend fun byBook(bookUrl: String): List<LegadoBookChapterRawEntity>
+ @Query("SELECT * FROM legado_chapter_raw WHERE bookUrl = :bookUrl AND url = :url LIMIT 1") suspend fun get(bookUrl: String, url: String): LegadoBookChapterRawEntity?
+@Query("SELECT * FROM legado_chapter_raw WHERE bookUrl = :bookUrl") suspend fun byBook(bookUrl: String): List<LegadoBookChapterRawEntity>
  @Query("SELECT * FROM legado_chapter_raw ORDER BY bookUrl ASC, url ASC") suspend fun all(): List<LegadoBookChapterRawEntity>
  @Query("DELETE FROM legado_chapter_raw WHERE bookUrl = :bookUrl AND url = :url") suspend fun delete(bookUrl: String, url: String): Int
  @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertAll(items: List<LegadoBookChapterRawEntity>)
@@ -566,6 +568,36 @@ class LegadoCoreModelStore(private val db: LegadoCoreDatabase) {
     suspend fun saveBook(input: LegadoBook) {
         db.withTransaction { saveBookInTransaction(input) }
     }
+
+    /**
+     * Update one existing chapter and its lossless raw extension in one transaction.
+     * Mirrors Room @Update's no-op behavior when the chapter identity is absent,
+     * while refusing to split or overwrite a divergent typed/raw pair.
+     */
+    suspend fun updateChapter(input: LegadoBookChapter): Boolean = db.withTransaction {
+        val entity = db.chapters().get(input.bookUrl, input.url)
+        val raw = db.chapterRaw().get(input.bookUrl, input.url)
+        check((entity == null) == (raw == null)) {
+            "Chapter typed/raw identity differs for ${input.bookUrl} / ${input.url}; refusing a lossy update"
+        }
+        if (entity == null) return@withTransaction false
+
+        val oldRaw = checkedChapterEntity(entity, raw!!.rawJson)
+        val incomingWire = LegadoUpstreamModelJson.encodeLossless(input.rawJson, input)
+        checkedChapterRaw(input.bookUrl, input.url, incomingWire)
+        val mergedRaw = LegadoUpstreamModelJson.mergeUnknownFields(oldRaw, incomingWire, input)
+        val merged = input.copy(rawJson = mergedRaw)
+        val updatedEntity = LegadoRoomEntityMapper.chapter(merged)
+        val persistedRaw = LegadoUpstreamModelJson.encodeLossless(merged.rawJson, merged)
+        checkedChapterEntity(updatedEntity, persistedRaw)
+
+        db.chapters().update(updatedEntity)
+        db.chapterRaw().insertAll(
+            listOf(LegadoBookChapterRawEntity(merged.url, merged.bookUrl, persistedRaw))
+        )
+        true
+    }
+
 
     /**
      * Import one Book object or an array of Books as one atomic Room operation.
