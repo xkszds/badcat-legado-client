@@ -296,8 +296,11 @@ class RhinoSourceLoginExtensions(
     }
     fun get(key: String): String = sourceKeyValueStore.get(sourceId, "v_${getKey()}_${key}").orEmpty()
 
-    fun getLoginJs(): String? =
-        loginUrl?.trim()?.takeIf { it.isNotBlank() }?.let { extractInlineJs(it) ?: it }
+    fun getLoginJs(): String? {
+        // Pinned BookSource overrides BaseSource for pure-JS sources.
+        activeSourceModel?.mainJs?.takeIf { it.isNotBlank() }?.let { return it }
+        return loginUrl?.trim()?.takeIf { it.isNotBlank() }?.let { extractInlineJs(it) ?: it }
+    }
     fun getLoginUiJs(): String? = extractInlineJs(loginUi)
     fun isLoginUiV2(): Boolean = LegadoLoginUiV2.isV2(loginUi)
     fun hasLoginForm(): Boolean {

@@ -104,6 +104,8 @@ class LegadoSourceLoginUiV2Service(
     }
 
     private fun loginScript(source: BookSource): String? {
+        // Match BookSource.getLoginJs(): pure-JS sources use mainJs, not loginUrl.
+        source.mainJs?.takeIf { it.isNotBlank() }?.let { return it }
         val raw = source.loginUrl?.takeIf { it.isNotBlank() } ?: return null
         val text = raw.trim()
         val inline = INLINE_JS.matchEntire(text)?.groupValues?.get(1)

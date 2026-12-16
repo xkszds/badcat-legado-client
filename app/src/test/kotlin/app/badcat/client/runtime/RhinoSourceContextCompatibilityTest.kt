@@ -148,10 +148,27 @@ class RhinoSourceContextCompatibilityTest {
     }
 
     @Test
-    fun baseSourceLoginJsUsesLoginUrlRatherThanMainJs() {
+    fun baseSourceLoginJsUsesLoginUrlWhenMainJsIsAbsent() {
         val model = BookSource(
-            id = "js-source",
-            name = "JS source",
+            id = "legacy-source",
+            name = "Legacy source",
+            baseUrl = "https://example.test/",
+            loginUrl = "function login(){ return 'legacy'; }",
+        )
+        val source = RhinoSourceLoginExtensions(
+            sourceId = model.id,
+            store = InMemorySourceLoginSessionStore,
+            loginUrl = model.loginUrl,
+            sourceModel = model,
+        )
+        assertEquals(model.loginUrl, source.getLoginJs())
+    }
+
+    @Test
+    fun pureJsBookSourceUsesMainJsAsLoginScript() {
+        val model = BookSource(
+            id = "pure-js-source",
+            name = "Pure JS source",
             baseUrl = "https://example.test/",
             loginUrl = "function login(){ return 'legacy'; }",
             mainJs = "function login(){ return 'main'; }",
@@ -162,7 +179,7 @@ class RhinoSourceContextCompatibilityTest {
             loginUrl = model.loginUrl,
             sourceModel = model,
         )
-        assertEquals(model.loginUrl, source.getLoginJs())
+        assertEquals(model.mainJs, source.getLoginJs())
     }
 
     @Test
