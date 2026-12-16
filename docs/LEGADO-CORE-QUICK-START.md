@@ -44,7 +44,7 @@
 这六个是**开发阶段**，不是测试的“两层”。测试第一层包含自写功能/契约测试、固定版本 Rhino 依赖校验、受限 Rhino 宿主测试和第三类单元测试；第一层整体完成后，才进入第二层八大类完整验收。第二层仍受单独授权约束。
 
 ## 当前实施状态
-- **第三阶段 1322（CacheManager/WebCacheManager JVM ABI correction）：** 移除 RhinoSourceCacheExtensions 重复 put overload；WebCacheManager.putFile 不再生成上游不存在的两参数 JVM overload；补充 put 两参数生成方法的 JavascriptInterface 注解回归源码，未运行。
+- **第三阶段 1322（CacheManager/WebCacheManager JVM ABI correction）：** 移除 RhinoSourceCacheExtensions 重复 put overload；WebCacheManager.putFile 不再生成上游不存在的两参数 JVM overload；补充 CacheManager.put 两参数 overload、WebCacheManager.put 注解及 putFile 不生成两参数 overload 的 ABI 回归源码，未运行。
 - **第三阶段 1321（CookieStore 保留与 WebView 错误边界）：** 为固定包名 CookieStore 恢复上游 `@Keep`，并使 `setWebCookie` 对 CookieManager 异常执行 catch/log；未运行验证。
 - **第三阶段 1320（WebCacheManager JavaScript facade）：** 新增固定包名 `io.legado.app.help.WebCacheManager`，恢复上游 `@JavascriptInterface` 方法与 JVM overload，委托既有 app-global CacheManager backend；新增委托/TTL/disk overload/注解回归源码，未编译或运行。
 - **第三阶段 1319（CookieManager/AppCacheManager dependencies）：** 新增上游 CookieManager marker 与四项 QueryTTF cache/source-variable cleanup facade；RhinoSourceFontExtensions 复用唯一 process-global cache；未编译或运行。
