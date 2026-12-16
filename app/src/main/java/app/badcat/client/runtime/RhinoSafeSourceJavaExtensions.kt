@@ -1,6 +1,8 @@
 package app.badcat.client.runtime
 
 import io.legado.app.exception.NoStackTraceException
+import io.legado.app.help.config.AppConfig
+import io.legado.app.help.source.shouldSuppressSourceNavigation
 import io.legado.app.help.JsEncodeUtils
 
 import io.legado.app.utils.JsURL
@@ -248,16 +250,22 @@ class RhinoSafeSourceJavaExtensions(
         )
     }
 
-    fun openVideoPlayer(url: String, title: String) =
+    fun openVideoPlayer(url: String, title: String) {
+        if (!canOpenSourceUi()) return
         hostCapabilities.openVideoPlayer(url, title)
+    }
 
-    fun openVideoPlayer(url: String, title: String, isFloat: Boolean) =
+    fun openVideoPlayer(url: String, title: String, isFloat: Boolean) {
+        if (!canOpenSourceUi()) return
         hostCapabilities.openVideoPlayer(url, title, isFloat)
+    }
 
     fun startBrowser(url: String, title: String) = startBrowser(url, title, null)
 
-    fun startBrowser(url: String, title: String, html: String?) =
+    fun startBrowser(url: String, title: String, html: String?) {
+        if (!canOpenSourceUi()) return
         hostCapabilities.startBrowser(url, title, html)
+    }
 
     fun startBrowserAwait(url: String, title: String): RhinoSourceHttpResponse =
         startBrowserAwait(url, title, true, null)
@@ -275,6 +283,7 @@ class RhinoSafeSourceJavaExtensions(
         html: String?,
     ): RhinoSourceHttpResponse {
         check(!isMainThreadProvider()) { "startBrowserAwait must be called on a background thread" }
+        if (!canOpenSourceUi()) throw NoStackTraceException("已阻止当前操作中的书源网页跳转")
         return hostCapabilities.startBrowserAwait(url, title, refetchAfterSuccess, html)
     }
 
@@ -310,6 +319,7 @@ class RhinoSafeSourceJavaExtensions(
 
     fun openUrl(url: String, mimeType: String?) {
         require(url.length < 64 * 1024) { "openUrl parameter url too long" }
+        if (!canOpenSourceUi()) return
         hostCapabilities.openUrl(url, mimeType)
     }
 
@@ -318,8 +328,23 @@ class RhinoSafeSourceJavaExtensions(
     fun showBrowser(url: String, html: String?, preloadJs: String?) =
         showBrowser(url, html, preloadJs, null)
 
-    fun showBrowser(url: String, html: String?, preloadJs: String?, config: String?) =
+    fun showBrowser(url: String, html: String?, preloadJs: String?, config: String?) {
+        if (!canOpenSourceUi()) return
         hostCapabilities.showBrowser(url, html, preloadJs, config)
+    }
+
+    private fun canOpenSourceUi(): Boolean {
+        val navigationContext = sourceContextProvider()?.getSourceNavigationContext()
+            ?: EmptyCoroutineContext
+        if (!shouldSuppressSourceNavigation(AppConfig.blockSourceNavigation, navigationContext)) {
+            return true
+        }
+        io.legado.app.model.Debug.log(
+            sourceContextProvider()?.getTag(),
+            "已阻止当前操作中的书源网页或视频跳转",
+        )
+        return false
+    }
 
     fun getReadBookConfig(): String = hostCapabilities.getReadBookConfig()
     fun getReadBookConfigMap(): Map<String, Any> = hostCapabilities.getReadBookConfigMap()
