@@ -1,5 +1,7 @@
 package app.badcat.client.runtime
 
+import io.legado.app.exception.NoStackTraceException
+
 import io.legado.app.utils.JsURL
 
 import org.jsoup.Connection
@@ -180,7 +182,7 @@ class RhinoSafeSourceJavaExtensions(
 
     fun cacheContent(chapter: Any?, content: String): Boolean {
         sourceContextProvider()?.getBatchContext()
-            ?: throw IllegalStateException("java.cacheContent can only be called from batch content rules")
+            ?: throw NoStackTraceException("java.cacheContent 只能在批量正文规则中调用")
         val identifier = if (chapter is Wrapper) chapter.unwrap() else chapter
         return hostCapabilities.cacheContent(identifier, content)
     }
