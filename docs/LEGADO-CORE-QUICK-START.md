@@ -43,6 +43,7 @@
 这六个是**开发阶段**，不是测试的“两层”。测试第一层包含自写功能/契约测试、固定版本 Rhino 依赖校验、受限 Rhino 宿主测试和第三类单元测试；第一层整体完成后，才进入第二层八大类完整验收。第二层仍受单独授权约束。
 
 ## 当前实施状态
+- **第三阶段 1266（batch 静态 URL-option）：** ajaxAll/ajaxTestAll 现经 LegadoUrlResolver + SourceRequestFactory 解析静态 method/headers/body/timeout/redirect/retry/type 等选项；ajaxTestAll 显式 timeout 优先。js/bodyJs/webJs/webView 仍 fail-closed，新增静态选项/动态 JS 拒绝回归源码，未编译/运行。
 - **第三阶段 1266（书源在线导入 URI）：** 对齐固定上游 `legado://` / `yuedu://` 的 bookSource 在线导入格式及旧式 `/importonline` booksource host；校验 src HTTP(S) 后经用户确认，复用现有 SourceCatalogActivity 网络导入流程。其他导入类别仍未实现；新增 JVM 回归源码，未编译/运行。
 - **第三阶段 1265（batch header 层）：** ajaxAll normal/bypass request 不再 headerMapOverride=true，保留书源 headers 与 saved login headers；显式 connect headerMapF override 不变。新增 SourceRequestFactory 契约回归源码，未编译/运行。
 - **第三阶段 1264（批量限流顺序）：** normal ajaxAll/ajaxTestAll 在 URL resolve 与 SourceRequestFactory.create 成功后、transport 前进入 source limiter；skipRateLimit 走同样请求构造但跳过 admission。回归源码已同步，未编译/运行。
