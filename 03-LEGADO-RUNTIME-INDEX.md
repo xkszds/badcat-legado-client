@@ -1,3 +1,9 @@
+## 1317 — Preserve Kotlin/JVM overloads on the CacheManager adapter
+
+- Static post-change review found that implementing an interface cannot redeclare default parameter values in override methods, and the two-argument disk-read overload also needed an explicit override.
+- Removed inherited defaults from the override declarations, added explicit two-argument convenience overloads for `put` and `putFile`, and marked `get(key, onlyDisk)` as the interface override. This preserves the Kotlin call shape while avoiding illegal override defaults.
+- Static source correction only; no Gradle compile/test or CI.
+
 ## 1316 — Add the pinned CacheManager app-runtime service facade
 
 - Added `io.legado.app.help.CacheManager` and a narrow backend contract for upstream public cache operations: memory operations, typed reads, persistent reads/writes, byte arrays, file cache and deletion.

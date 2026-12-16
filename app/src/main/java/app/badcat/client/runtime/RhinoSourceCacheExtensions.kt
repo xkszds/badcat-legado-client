@@ -25,18 +25,19 @@ class RhinoSourceCacheExtensions(
     override fun get(key: String): String? =
         getLegadoGlobalCacheValue(store, key, nowMillis())
 
-    fun get(key: String, onlyDisk: Boolean): String? =
+    override fun get(key: String, onlyDisk: Boolean): String? =
         if (onlyDisk) getLegadoGlobalCacheValue(store, key, nowMillis(), includeMemory = false)
         else get(key)
 
-    @JvmOverloads
-    override fun put(key: String, value: Any, saveTime: Int = 0) = synchronized(LegadoCacheManagerMonitor) {
+    override fun put(key: String, value: Any, saveTime: Int) = synchronized(LegadoCacheManagerMonitor) {
         if (value is ByteArray) {
             fileStore.putBytes(LEGADO_GLOBAL_FILE_CACHE_NAMESPACE, key, value, saveTime)
         } else {
             putLegadoGlobalCacheValue(store, key, value.toString(), saveTime.toLong(), nowMillis())
         }
     }
+
+    fun put(key: String, value: Any) = put(key, value, 0)
 
     override fun getInt(key: String): Int? =
         (getFromMemory(key) as? Int) ?: get(key, true)?.toIntOrNull()
@@ -53,7 +54,7 @@ class RhinoSourceCacheExtensions(
     override fun getByteArray(key: String): ByteArray? =
         fileStore.getBytes(LEGADO_GLOBAL_FILE_CACHE_NAMESPACE, key)
 
-    override fun putFile(key: String, value: String, saveTime: Int = 0) {
+    override fun putFile(key: String, value: String, saveTime: Int) {
         val seconds = saveTime.toLong()
         val raw = if (seconds == 0L) {
             value
