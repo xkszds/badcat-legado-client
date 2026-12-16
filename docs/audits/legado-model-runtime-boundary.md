@@ -60,3 +60,8 @@ The pinned package entry point `io.legado.app.help.CacheManager` delegates to th
 ## CookieManager marker and AppCacheManager (record 1319)
 
 `CookieManager.cookieJarHeader` now exists at the pinned package path. `AppCacheManager` owns the four-entry process QueryTTF LRU and delegates source-variable memory cleanup to the single existing CacheManager LRU. `RhinoSourceFontExtensions` reuses this QueryTTF cache; no parallel cache is retained.
+
+
+## Single-chapter update seam (record 1343)
+
+The app-owned LegadoCoreModelStore now exposes a suspend updateChapter() operation that looks up the chapter projection and raw-extension rows by the composite chapter identity, validates both sides, merges retained unknown JSON fields with the incoming typed edit, and updates both rows in one Room transaction. This is a persistence capability for the future real BookChapter host adapter only. It does not reproduce the pinned synchronous BookChapter.update() method: no runBlocking bridge or second Room owner was introduced, and the real model/service migration remains open.
