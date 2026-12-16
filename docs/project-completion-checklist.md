@@ -1,3 +1,7 @@
+## 1276 — Match refreshExplore when no Explore-kind cache is present
+
+固定上游 BaseSource.refreshExplore() 在后台线程清理 BookSource 的 Explore-kind cache。当前 Badcat SourceExploreService 不实现 Explore-kind 缓存，因此不存在可失效的数据；但 production SharedPreferencesRhinoSourceHostCapabilities 此前继承默认 UnsupportedOperationException，导致来源脚本调用 source.refreshExplore() 失败。现 production host 明确实现成功 no-op；SourceLoginSession 原有主线程拒绝仍负责保持上游线程约束，接口默认实现继续 fail-closed。新增 Android instrumentation 回归源码，未编译/运行；不启动第一层验证或第二层验收。
+
 ## 1275 — Reserve legado/yuedu import schemes case-insensitively
 
 修正 1274 的保留 scheme 判断：LEGADO/YueDu 大小写变体此前可绕过 legado/yuedu 导入协议保留规则，被误交给 ACTION_VIEW。现先将 scheme 小写化再判断；新增 uppercase/mixed-case 未支持导入 URI 回归。未编译/运行；不启动 CI/APK。
