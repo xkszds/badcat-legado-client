@@ -50,3 +50,8 @@ This is a module-placement and sequencing decision only; it does not claim that 
 ## CookieStore app-runtime facade (record 1314)
 
 The pinned package entry point `io.legado.app.help.http.CookieStore` delegates to the existing `SharedPreferencesSourceCookieJar` through a narrow backend contract. The jar remains the sole persistence/session owner; do not add a Cookie Room entity or a parallel cookie store. The facade currently covers the source-facing get/set/replace/remove/key and map/header helpers plus WebView cookie setting. Full upstream session merge/removal side effects and WebView lifecycle still require focused parity review; this facade is not the full `JsExtensions` dependency closure.
+
+
+## CacheManager app-runtime facade (record 1316)
+
+The pinned package entry point `io.legado.app.help.CacheManager` delegates to the existing `RhinoSourceCacheExtensions` adapter. Existing app-global key/value and ACache stores remain the storage owners. The runtime installs the adapter when it binds the `cache` object. This closes the basic static `BaseSource` CacheManager reference, but not upstream's QueryTTF side cache or complete appDb/ACache lifecycle.

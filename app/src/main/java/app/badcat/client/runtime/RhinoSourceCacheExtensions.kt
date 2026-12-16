@@ -1,5 +1,6 @@
 package app.badcat.client.runtime
 
+import io.legado.app.help.CacheManagerBackend
 import java.util.LinkedHashMap
 
 /**
@@ -10,18 +11,18 @@ class RhinoSourceCacheExtensions(
     private val store: SourceScriptKeyValueStore,
     private val fileStore: SourceScriptFileCacheStore = InMemorySourceScriptFileCacheStore,
     private val nowMillis: () -> Long = System::currentTimeMillis,
-) {
-    fun getFromMemory(key: String): Any? = LegadoCacheMemoryStore.get(key)
+) : CacheManagerBackend {
+    override fun getFromMemory(key: String): Any? = LegadoCacheMemoryStore.get(key)
 
-    fun putMemory(key: String, value: Any) {
+    override fun putMemory(key: String, value: Any) {
         LegadoCacheMemoryStore.put(key, value)
     }
 
-    fun deleteMemory(key: String) {
+    override fun deleteMemory(key: String) {
         LegadoCacheMemoryStore.remove(key)
     }
 
-    fun get(key: String): String? =
+    override fun get(key: String): String? =
         getLegadoGlobalCacheValue(store, key, nowMillis())
 
     fun get(key: String, onlyDisk: Boolean): String? =
@@ -29,7 +30,7 @@ class RhinoSourceCacheExtensions(
         else get(key)
 
     @JvmOverloads
-    fun put(key: String, value: Any, saveTime: Int = 0) = synchronized(LegadoCacheManagerMonitor) {
+    override fun put(key: String, value: Any, saveTime: Int = 0) = synchronized(LegadoCacheManagerMonitor) {
         if (value is ByteArray) {
             fileStore.putBytes(LEGADO_GLOBAL_FILE_CACHE_NAMESPACE, key, value, saveTime)
         } else {
@@ -37,22 +38,22 @@ class RhinoSourceCacheExtensions(
         }
     }
 
-    fun getInt(key: String): Int? =
+    override fun getInt(key: String): Int? =
         (getFromMemory(key) as? Int) ?: get(key, true)?.toIntOrNull()
 
-    fun getLong(key: String): Long? =
+    override fun getLong(key: String): Long? =
         (getFromMemory(key) as? Long) ?: get(key, true)?.toLongOrNull()
 
-    fun getDouble(key: String): Double? =
+    override fun getDouble(key: String): Double? =
         (getFromMemory(key) as? Double) ?: get(key, true)?.toDoubleOrNull()
 
-    fun getFloat(key: String): Float? =
+    override fun getFloat(key: String): Float? =
         (getFromMemory(key) as? Float) ?: get(key, true)?.toFloatOrNull()
 
-    fun getByteArray(key: String): ByteArray? =
+    override fun getByteArray(key: String): ByteArray? =
         fileStore.getBytes(LEGADO_GLOBAL_FILE_CACHE_NAMESPACE, key)
 
-    fun putFile(key: String, value: String, saveTime: Int = 0) {
+    override fun putFile(key: String, value: String, saveTime: Int = 0) {
         val seconds = saveTime.toLong()
         val raw = if (seconds == 0L) {
             value
@@ -62,7 +63,7 @@ class RhinoSourceCacheExtensions(
         fileStore.put(LEGADO_GLOBAL_FILE_CACHE_NAMESPACE, key, raw)
     }
 
-    fun getFile(key: String): String? {
+    override fun getFile(key: String): String? {
         val raw = fileStore.get(LEGADO_GLOBAL_FILE_CACHE_NAMESPACE, key) ?: return null
         if (!hasACacheDateInfo(raw)) return raw
         val separator = raw.indexOf(' ')
@@ -81,7 +82,7 @@ class RhinoSourceCacheExtensions(
         return raw.substring(separator + 1)
     }
 
-    fun delete(key: String) = synchronized(LegadoCacheManagerMonitor) {
+    override fun delete(key: String) = synchronized(LegadoCacheManagerMonitor) {
         deleteLegadoGlobalCacheValue(store, key)
         fileStore.remove(LEGADO_GLOBAL_FILE_CACHE_NAMESPACE, key)
     }

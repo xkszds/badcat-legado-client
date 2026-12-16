@@ -981,6 +981,7 @@ class RhinoSourceScriptRuntime(
                     scope["source"] = javaBridge
                     scope["sourceApi"] = javaBridge
                     connectCacheBridge = cacheExtensions.computeIfAbsent(source.id) { RhinoSourceCacheExtensions(sourceKeyValueStore, sourceFileCacheStore) }
+                    io.legado.app.help.CacheManager.install(connectCacheBridge)
                     scope["cache"] = connectCacheBridge
     
                         // jsLib is installed in the separate shared scope used by

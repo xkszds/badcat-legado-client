@@ -1,3 +1,11 @@
+## 1316 — Add the pinned CacheManager app-runtime service facade
+
+- Added `io.legado.app.help.CacheManager` and a narrow backend contract for upstream public cache operations: memory operations, typed reads, persistent reads/writes, byte arrays, file cache and deletion.
+- The existing `RhinoSourceCacheExtensions` now implements this contract and is installed as the active facade backend when the runtime prepares the cache binding. It remains backed by existing app-global key/value and ACache stores; no duplicate cache database/storage owner is introduced.
+- Added JVM regression source for typed/memory/file facade delegation and TTL argument propagation. This source is not yet executed.
+- This does not port upstream CacheManager's appDb/ACache implementation, QueryTTF side cache, or all app lifecycle/clear-source semantics; those remain separate dependencies.
+- Static source wiring only; no Gradle compilation/tests, CI, APK, server, or original APK/data access.
+
 ## 1315 — Close CookieStore facade visibility and domain-key fixture defects
 
 - Post-change review found the backend interface was internal while implemented by a public app cookie-jar class, which would violate Kotlin public-supertype visibility. Promoted the narrow backend contract to public visibility; its installer remains internal.
