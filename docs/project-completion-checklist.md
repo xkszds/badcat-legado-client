@@ -502,7 +502,7 @@ Pinned `StrResponse` exposes `callTime()` and `isSuccessful()`. The local `Rhino
 ## 快速状态摘要（每次先读本节；历史记录按需打开）
 
 - 当前开发阶段：第三阶段 Rhino 扩展 API、BaseSource 与 JS 生命周期；固定上游为 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
-- 第三类最新登记：1230；登记范围 0601–1230。以 `03-LEGADO-RUNTIME-INDEX.md` 顶部记录为准。
+- 第三类最新登记：1265；登记范围 0601–1265。以 `03-LEGADO-RUNTIME-INDEX.md` 顶部记录为准。
 - 当前第三阶段差异：1230 补正 1001 的流式消费者（LocalBook.saveBookFile 与 JsExtensions.downloadFile），并确认本地 downloadFile 全量物化；上游图片按 sourceOrigin/AnalyzeUrl 应用来源 headers/Cookie、图片解密和流式取消/关闭，本地两处封面加载器直接 HttpURLConnection，未接来源上下文。1229 确认纯 JS `BookSource.getLoginJs()` 的 `mainJs` 覆盖未接入三个本地登录入口；六处生产 Runtime 构造入口未注入真实 host capabilities；Cookie 删除缺少 WebView CookieManager 副作用；`java.get/head/post` 请求重定向/超时与上游 Jsoup 不同；source Runtime 有额外执行/尺寸限制；响应流/图片宿主生命周期仍需核对。
 - 模型与纯 JS 执行器：1228 已确认 Room 已存在，但当前 Room 投影实体与上游实体同表名，必须先确定唯一 Room owner；真实 BookSource/Book/BookChapter/BaseSource 依赖规则、数据库、Parcelable、阅读配置及 Android host services。1227 已确认纯 JS JsSourceEngine 与普通 BaseSource.evalJS 的对象身份契约不同；1220 的 BaseSource?/Book?/BookChapter?/BatchContentContext? 类型差异仍未闭合。保持非空 mainJs fail-closed，不造 DTO/Any/marker/空壳，不提前实现第五阶段 BatchContentContext 行为。
 - 上游语义纠正：1188 的 `getLoginJs()` 仅由 `loginUrl` 决定，只适用于 BaseSource 默认实现；BookSource 对纯 JS 来源覆盖为 `mainJs`，1229 已登记此遗漏。
