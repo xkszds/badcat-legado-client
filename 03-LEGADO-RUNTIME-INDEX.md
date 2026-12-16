@@ -1,3 +1,7 @@
+## 1286 — Add pinned PageAnim type used by the Book model
+
+按固定上游加入 `io.legado.app.constant.PageAnim` 原始 IntDef 类型与五种动画 ID，作为真实 `Book` 模型字段依赖，不以数字散落或本地枚举替代。新增 JVM 常量回归；未运行 Gradle/测试/CI/APK。
+
 ## 1285 — Complete Book/RSS big-variable presence and round-trip helpers
 
 扩展 1284 的文件宿主适配器，补齐固定上游 `RuleBigDataHelp.hasBookVariable` 的存在性语义，并为已实现的 RSS origin/link/key 路径增加读写删除回归。测试同时核对 book big-variable 存在/删除、chapter/danmaku 路径、RSS 变量读回与删除。此处仍不实现会删除用户数据的 `clearInvalid` orphan cleanup；未运行 instrumentation/Gradle/CI/APK。

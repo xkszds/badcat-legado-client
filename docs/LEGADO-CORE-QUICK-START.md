@@ -22,13 +22,13 @@
 - 唯一开发分支：`main`。
 - main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取；不在长期清单里硬编码 SHA，避免清单提交后立刻过期。
 - 固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。不得静默升级。
-- 第三类最新登记：1285；登记范围 0601–1285。以 `03-LEGADO-RUNTIME-INDEX.md` 顶部记录为准。
+- 第三类最新登记：1286；登记范围 0601–1286。以 `03-LEGADO-RUNTIME-INDEX.md` 顶部记录为准。
 - **当前执行阶段：第三阶段（用户于 2026-12-16 明确指定）。** 本快速入口的当前工作焦点和唯一下一步以第三阶段为准；这项任务定位不伪称第一、第二阶段验收已通过，也不改写六阶段定义。
 - 第三阶段当前阻塞：补齐固定上游真实 `BaseSource` / `BookSource` / `Book` / `BookChapter` 类型及其最小依赖闭包，随后完成纯 JS `JsSourceEngine` 等价执行器；`mainJs` fail-closed 保持不变。第五阶段 `BatchContentContext` 行为不提前实现。
 - Stage 1 Run #475（Actions ID `49231317445`，HEAD `6e76a035`）已完成，14 个步骤全部成功。此结果只证明 `6e76a035`，不覆盖 1144–1277 的后续新增代码。现有 workflow 还执行 Room KSP/schema export 与 Android Room instrumentation，超出用户定义的第一层范围；不得把它误当作“仅第一层”入口启动。
 - 1105–1113 的历史修复与审计仍以总清单及第三类索引为准；Run #456 是旧 HEAD 的历史失败报告，不代表当前 HEAD 测试结论。
 - 早期 Run #345 暴露的 `LegadoRuleExpressionDispatcher.kt` 重复 helper/分支边界编译问题已由 7aa3201、3fd67f2 修正；Stage 1 #475 在 `6e76a035` 基线完成全部步骤，包含当前 App 单测编译与执行。
-- 第一阶段正式验收已通过；旧基线 `6e76a035` 的结果不覆盖后续新增代码。第三阶段当前登记至 1285：1237–1238 已接入来源感知封面与 coverDecodeJs；1240 修正解密脚本 src 必须使用 AnalyzeUrl URL-option 改写后的请求 URL（不是 redirect URL）；1241 将解密执行移入活动响应流生命周期，避免先缓冲整张原图。1231–1285 的 App runtime 新增代码/回归源码尚无通过的编译或运行证据；本轮意外触发的 push Actions 在 integration-contract/contract unit tests 阶段失败，未执行第三阶段 App runtime 测试，不计作第一层验证。纯 JS JsSourceEngine、真实上游模型/Room 唯一实体归属和完整生产宿主能力仍未闭合；Glide 封面 loader/cache/动图/lifecycle 已接入；loadOnlyWifi 已由 1260 接入；manga 分支仍未闭合（首页保留漫画分类，但当前阅读器只显示文本；完整 imageDecode 需要上游 Book/漫画运行时模型）；封面路径已按 coverDecodeJs 是否为空实现 skipDecode 等价分支；1278 修正 host callback Unit ABI，1279 移除 JavaImporter byte helper 非上游 2 MiB 限制；1280 修正 BaseSource.put/get 同一 namespace，1281 加入真实 RuleDataInterface；`mainJs` 保持 fail-closed。
+- 第一阶段正式验收已通过；旧基线 `6e76a035` 的结果不覆盖后续新增代码。第三阶段当前登记至 1286：1237–1238 已接入来源感知封面与 coverDecodeJs；1240 修正解密脚本 src 必须使用 AnalyzeUrl URL-option 改写后的请求 URL（不是 redirect URL）；1241 将解密执行移入活动响应流生命周期，避免先缓冲整张原图。1231–1286 的 App runtime 新增代码/回归源码尚无通过的编译或运行证据；本轮意外触发的 push Actions 在 integration-contract/contract unit tests 阶段失败，未执行第三阶段 App runtime 测试，不计作第一层验证。纯 JS JsSourceEngine、真实上游模型/Room 唯一实体归属和完整生产宿主能力仍未闭合；Glide 封面 loader/cache/动图/lifecycle 已接入；loadOnlyWifi 已由 1260 接入；manga 分支仍未闭合（首页保留漫画分类，但当前阅读器只显示文本；完整 imageDecode 需要上游 Book/漫画运行时模型）；封面路径已按 coverDecodeJs 是否为空实现 skipDecode 等价分支；1278 修正 host callback Unit ABI，1279 移除 JavaImporter byte helper 非上游 2 MiB 限制；1280 修正 BaseSource.put/get 同一 namespace，1281 加入真实 RuleDataInterface；`mainJs` 保持 fail-closed。
 - 迁移边界：当前实际执行的旧数据迁移仅覆盖 `legado-book-sources.json`（AtomicFile）；Badcat 收藏/文件夹/阅读进度/书签/阅读历史仍未迁移。原版应用的 `/data/data/com.hhm.verticalsearch/` 与 `hhmss.db` 不属于本项目迁移输入，继续只读保护，不直接访问或改写。
 
 ## 六阶段开发顺序（不可跳序）
