@@ -1,3 +1,11 @@
+## 1346 — Enforce single-mainline and checklist synchronization
+
+- Re-read the current repository instructions and the active quick-start/index/CI/checklist state. The authoritative development branch is `main`; its task-start HEAD was `ba009b67d6690ed96fce0deda6d5ccc6240d1bea`, and the current third-category registration was 1345.
+- Compared the historical `integration/legado-upstream-runtime` branch with `main`: GitHub reports a diverged history (3,621 commits ahead and 5,698 behind, with merge base `24d0aa36b89a78c76eb3c16dde9f27bdbcafd6d2`). It is reference material only, not a development base. Other work/audit branches are likewise not authorized by the current checklist.
+- Added a mandatory branch guard: before every task and before every write, resolve the live `refs/heads/main` HEAD and confirm the quick-start/index/latest record agree; do not write to another branch, merge a historical branch wholesale, or proceed from a stale HEAD.
+- Added an atomic-update rule: implementation, regression sources, third-category record, quick-start, completion checklist, CI summary and relevant audit must be prepared together and landed as one fast-forward commit on `main`; update the ref with the expected previous SHA, then re-fetch and verify the branch HEAD and all checklist pointers. If the expected SHA changed or any checklist disagrees, stop and reconcile before another edit. Use `[skip ci]`; do not start CI.
+- This record is a governance/audit correction only. No production code or regression source changed, no Gradle/build/APK/CI ran, and no server or original APK/data was accessed. The next implementation remains the real app-runtime `JsExtensions` / `BaseSource` / `BookSource` / `Book` / `BookChapter` dependency closure; no placeholder types or `Any?` substitutions are accepted.
+
 ## 1345 — Restore the fixed-package SharedJsScope facade
 
 - Added the pinned public package entry point io.legado.app.model.SharedJsScope for getScope, getCryptoScope, and remove, delegating to the existing Rhino manager rather than creating a second cache owner.

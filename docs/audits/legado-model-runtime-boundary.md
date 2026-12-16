@@ -65,3 +65,16 @@ The pinned package entry point `io.legado.app.help.CacheManager` delegates to th
 ## Single-chapter update seam (record 1343)
 
 The app-owned LegadoCoreModelStore now exposes a suspend updateChapter() operation that looks up the chapter projection and raw-extension rows by the composite chapter identity, validates both sides, merges retained unknown JSON fields with the incoming typed edit, and updates both rows in one Room transaction. This is a persistence capability for the future real BookChapter host adapter only. It now also exposes a synchronous updateChapterBlocking() counterpart backed by the same transaction implementation. The dedicated LegadoCoreDatabase enables allowMainThreadQueries(), matching the pinned AppDatabase configuration and its blocking/ANR trade-off. The real BookChapter class and host-provider wiring remain open; no runBlocking bridge or second Room owner was introduced.
+
+
+## Third-stage source identity and dependency closure audit (record 1346)
+
+Pinned upstream `330e606c4d57e08adc056ff8ab7a4132c784da9a` confirms:
+
+- `BaseSource` is a behavior-bearing interface that extends the full `JsExtensions` contract. Its default `getSource()` returns the actual `BaseSource` instance; it also owns login UI parsing/evaluation, login-header and encrypted login-info persistence, source variables, shared-scope evaluation and refresh behavior.
+- `JsExtensions` is a 1,390-line app-service interface with 118 behavior methods and direct dependencies on HTTP/AnalyzeUrl, CookieStore, CacheManager, SharedJsScope, WebView/browser/verification UI, reader/theme/media services, archive/file helpers and Android UI. It is not equivalent to the local `JsEncodeUtils` interface.
+- Pinned `BookSource` is the concrete data class implementing `BaseSource`, with rule models, `AudioPlay`, Gson/group helpers and its own upstream Room annotations. Those annotations must remain unregistered while the existing projection entities own the same Room tables.
+- Pinned `BatchContentContext` is a real service-bearing class referencing `BookSource`, `Book`, and `BookChapter`, plus content replacement, chapter identity and persistence/token behavior. Its Phase-5 batch save/cache behavior must not be implemented as part of this Phase-3 type migration.
+- Current main still has `RhinoSafeSourceJavaExtensions : JsEncodeUtils`, not `JsExtensions`; `RhinoSourceHostCapabilities.currentBatchContext()` and login-session batch context accessors still expose `Any?`; the current source bindings use the `app.badcat.engine.BookSource` transport DTO for `source` and `sourceApi`. These are real type/identity gaps, not fixed by the 1345 `SharedJsScope` facade.
+
+Therefore the next code change must be a dependency-closed app-runtime migration of the actual pinned types and their host services, with lossless mapper boundaries to the single existing Room projection/raw-JSON owners. Do not add marker stubs, reduced DTO aliases, `Any?` type substitutes, duplicate Room entities, or a parallel JS execution path. Do not wire a fake source object merely to make the current bridge appear to satisfy the interface.

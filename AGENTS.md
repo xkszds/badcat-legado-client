@@ -27,6 +27,14 @@ These instructions are persistent requirements for all future work on this repos
 - Keep this file updated when the user gives new durable project requirements.
 - Do not retain cancelled historical CI runs in any required-reading checklist or concise CI summary. Keep only important CI evidence that affects current decisions (meaningful pass/fail results, unresolved failures, or an active run); consult raw Actions history only when a specific cancelled run must be investigated.
 
+## Single-mainline and checklist synchronization guard (mandatory)
+
+- The current required-reading baseline declares `main` as the only development branch. Resolve the live `refs/heads/main` HEAD at task start and again immediately before writing. All work must be based on that exact SHA.
+- Treat `integration/legado-upstream-runtime` and other historical/work/audit branches as reference-only unless the current mainline checklist is deliberately revised first. Never switch to, merge wholesale from, or write implementation to a branch that the current checklist does not authorize. If branch and checklist disagree, stop; reconcile the checklist and branch policy before code changes.
+- Prepare production code, regression sources, third-category index entry, quick-start state, completion checklist, CI summary and any affected audit together. Land them in one atomic fast-forward commit on `main` (use a Git tree/commit update, not sequential per-file Contents commits), with `[skip ci]`.
+- Move `refs/heads/main` only with the previously observed expected SHA. Afterward, re-fetch `main` and every changed required-reading file; verify the new HEAD, latest record number, pinned upstream SHA and branch declarations all agree before continuing. If the lease fails or any pointer differs, stop and re-read; never force-reset or silently reconcile.
+- This branch guard does not authorize CI, workflow edits, APK builds, server access, or changes to the original APK/data.
+
 ## User-defined large-scale Legado completion order (authoritative)
 
 The user explicitly set this sequence; it overrides any older suggested ordering that puts UI reconstruction or vertical-slice integration first. Complete each phase with upstream-version-pinned contracts, fixtures, regression tests and evidence before advancing; do not claim completion from source presence or compilation alone.
