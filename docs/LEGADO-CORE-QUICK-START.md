@@ -22,7 +22,7 @@
 - 唯一开发分支：`main`。
 - main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取；不在长期清单里硬编码 SHA，避免清单提交后立刻过期。
 - 固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。不得静默升级。
-- 第三类最新登记：1307；登记范围 0601–1307。以 `03-LEGADO-RUNTIME-INDEX.md` 顶部记录为准。
+- 第三类最新登记：1308；登记范围 0601–1308。以 `03-LEGADO-RUNTIME-INDEX.md` 顶部记录为准。
 - **当前执行阶段：第三阶段（用户于 2026-12-16 明确指定）。** 本快速入口的当前工作焦点和唯一下一步以第三阶段为准；这项任务定位不伪称第一、第二阶段验收已通过，也不改写六阶段定义。
 - 第三阶段当前阻塞：补齐固定上游真实 `BaseSource` / `BookSource` / `Book` / `BookChapter` 类型及其最小依赖闭包；修复本地 bridge 与上游 BaseSource/BookSource 的对象身份和真实 `BatchContentContext?` 类型；逐项闭合 JsExtensions 的 JVM ABI 与生产宿主能力；随后完成纯 JS `JsSourceEngine` 等价执行器。`mainJs` fail-closed 保持不变，第五阶段 BatchContentContext 行为不提前实现。
 - 宿主能力审计更正（第三类 1308）：reading Runtime、书源目录登录检查和 Login UI Runtime 已注入 `SharedPreferencesRhinoSourceHostCapabilities`；不要重复登记为“生产入口全部未注入”。WebView、验证浏览器、验证码、视频、阅读器刷新及阅读/主题配置等仍 fail-closed，逐项核对真实宿主服务后再实现。
