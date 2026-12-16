@@ -1,3 +1,7 @@
+## 1249 — Match upstream batch fail-fast cancellation
+
+将批量请求从 invokeAll 等待全部结果改为 CompletionService 按完成顺序收集、按输入索引恢复顺序；任一请求异常/取消即取消同批次其它 Future，外部线程中断同样取消所有请求并恢复 interrupt。新增 ajaxAll 单请求失败后 sibling 请求 finally 退出的回归源码；未编译/运行。
+
 ## 1248 — Restore upstream ajaxAll/ajaxTestAll batch size and concurrency
 
 删除本地 ajaxAll/ajaxTestAll 最多 20 URL 与 4 worker 限制；两者统一通过 threadCount() 并发并保持输入顺序，ajaxTestAll 不再串行。默认 worker 数 32 对齐固定上游 AppConfig.threadCount 默认值，保留显式 timeout、异常解包与线程中断传播。新增 21 URL 回归源码；未编译/运行。动态 AppConfig 偏好、skipRateLimit host capability 和 AnalyzeUrl/source limiter/header/cookie 完整路径仍未闭合；未启用 PoC-3 nested java.ajax 生产路径。
