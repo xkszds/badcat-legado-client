@@ -34,6 +34,8 @@ class SourceHttpGateway(
         headerMapOverride: Map<String, String>? = null,
         /** Return original response bytes and skip text-only XML/bodyJs/WebView handling. */
         rawBytes: Boolean = false,
+        /** Consume the raw response body incrementally instead of materializing a byte snapshot. */
+        streamBody: ((java.io.InputStream) -> Unit)? = null,
     ): EngineResult<SourceHttpResponse> {
         if (!source.enabled) {
             return EngineResult.Failure(
@@ -175,7 +177,8 @@ class SourceHttpGateway(
         // Pinned StrResponse.callTime excludes the limiter wait. Binary type responses keep callTime = 0.
         val responseStartedAt = if (resolved.type == null) currentTimeMillis() else null
         val transportResult = try {
-            client.execute(request)
+            if (streamBody == null) client.execute(request)
+            else client.executeStreaming(request, streamBody)
         } catch (error: Exception) {
             if (resolved.type == null && isTest) {
                 return EngineResult.Success(testErrorResponse(resolved.urlForScript ?: resolved.url, error))
