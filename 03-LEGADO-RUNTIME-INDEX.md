@@ -1,3 +1,9 @@
+## 1357 — Restore pinned source log lifecycle and debug sinks
+
+- Pinned JsExtensions.log() first checks the active Rhino coroutine context, writes the source-key-tagged message through Debug.log(), and writes the source-name-prefixed debug entry through AppLog.putDebug(). The bridge previously wrote only to the host's Android log buffer and skipped cancellation propagation and the pinned debug sinks.
+- Restored active source-navigation Job cancellation checking, Debug.log(sourceKey, message), and AppLog.putDebug(sourceName + 调试输出). Retained the existing host log callback as an additional local diagnostic sink.
+- Added a JVM regression proving a cancelled source-navigation context aborts log() before any host logging. No Gradle/JVM tests, CI, APK build or server access were performed.
+
 ## 1356 — Fail closed when the fallback runtime cannot apply callTimeout
 
 - The production factories now pass explicit callTimeout through the full SourceHttpGateway, but RhinoSourceScriptRuntime's lightweight default sourceConnectAnalyzeUrl callback has no request-client timeout control. It previously ignored a non-null callTimeout and issued a normal request, falsely appearing to honor the API.

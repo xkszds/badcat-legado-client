@@ -288,4 +288,23 @@ class RhinoSourceContextCompatibilityTest {
         assertEquals("value", java.getCookie("https://example.test/", "other"))
         assertEquals("token=first; other=value; token=last", java.getCookie("https://example.test/"))
     }
+
+    @Test
+    fun logPropagatesCancellationFromTheActiveSourceNavigationContext() {
+        val cancelledJob = kotlinx.coroutines.Job().apply { cancel() }
+        val sourceSession = RhinoSourceLoginExtensions(
+            sourceId = "cancelled-log-source",
+            store = InMemorySourceLoginSessionStore,
+            sourceNavigationContext = cancelledJob,
+        )
+        val bridge = RhinoSafeSourceJavaExtensions(
+            sourceId = "cancelled-log-source",
+            store = InMemorySourceScriptKeyValueStore,
+            sourceContextProvider = { sourceSession },
+        )
+
+        assertThrows(kotlinx.coroutines.CancellationException::class.java) {
+            bridge.log("should-not-log-after-cancellation")
+        }
+    }
 }

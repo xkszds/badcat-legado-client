@@ -39,6 +39,7 @@ import java.util.concurrent.ConcurrentHashMap
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.coroutines.CoroutineContext
 import kotlin.coroutines.EmptyCoroutineContext
+import kotlinx.coroutines.ensureActive
 import javax.crypto.Cipher
 import javax.crypto.spec.IvParameterSpec
 import javax.crypto.spec.SecretKeySpec
@@ -1101,8 +1102,13 @@ class RhinoSafeSourceJavaExtensions(
     }
 
     fun log(value: Any?): Any? {
-        val tag = sourceContextProvider()?.getTag()
-        hostCapabilities.log("${tag}: ${value.toString()}")
+        val source = sourceContextProvider()
+        source?.getSourceNavigationContext()?.ensureActive()
+        source?.let {
+            io.legado.app.model.Debug.log(it.getKey(), value.toString())
+        } ?: io.legado.app.model.Debug.log(value.toString())
+        io.legado.app.constant.AppLog.putDebug("${source?.getTag() ?: "源"}调试输出: $value")
+        hostCapabilities.log("${source?.getTag() ?: "源"}: ${value.toString()}")
         return value
     }
 
