@@ -1,3 +1,9 @@
+## 1379 — Add the pinned ACache dependency used by BookSourceExtensions
+
+- Ported the pinned ACache implementation used by BookSourceExtensions to persist explore-rule results. Replaced the unavailable Splitties appCtx singleton with the existing AppConfig application-context owner and routed its sole DebugLog call through AppLog; cache layout, keying, expiration and value APIs remain upstream.
+- Added an Android instrumentation regression for string cache round-trip and removal. Test source not executed.
+- This closes the ACache helper dependency only. BookSourceExtensions still awaits real BookSource resolution, BaseSource/JsExtensions, and production JS execution wiring.
+
 ## 1378 — Correct NetworkUtils suppression and form-encoding regression expectations
 
 - Kept the pinned deprecated-network API suppressions on isAvailable() itself after moving connectivity lookup behind AppConfig, and corrected the form-encoding test to match the pinned safe-character set (plus is not accepted as already encoded form data; %20 is).
