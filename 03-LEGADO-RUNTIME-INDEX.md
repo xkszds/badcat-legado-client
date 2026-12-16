@@ -1,3 +1,7 @@
+## 1264 — Place batch limiter admission after request construction
+
+1263 已恢复 skipRateLimit bypass，但 1258 的 limiter callback 位于 transport bridge 外层，在 SourceRequestFactory 构造请求前 admission；这与 SourceHttpGateway 的请求阶段顺序不一致。现移除 bridge-level admission callback，将正常 ajaxAll/ajaxTestAll 的 `requestRateLimiter.acquire(source.id, source.concurrentRate)` 移到 production factory：先完成 URL resolve 与 SourceRequestFactory.create，成功后再 admission，随后执行 transport；两个 skipRateLimit callback 使用同样的 request construction/transport，但不 admission。回归源码将 limiter计数放入正常 request callback，bypass callback不计数；未编译/运行。
+
 ## 1263 — Restore ajaxAll/ajaxTestAll skipRateLimit overloads
 
 固定上游暴露 `ajaxAll(urls, skipRateLimit)` 与 `ajaxTestAll(urls, timeout, skipRateLimit)`。本地此前把 `true` 委托给未接线 host capability 并 fail-closed。现增加独立 skip-rate transport callback，仍经同一个 `RhinoSyncHttpBridge` 与同一 source transport，但只跳过 source limiter；`ajaxTestAll` 保留显式 timeout。新增 21 URL 两种 bypass overload 回归，断言正常 limiter admission 数不增加、timeout 参数仍传递；未编译/运行。
