@@ -64,7 +64,18 @@ class OkHttpSourceRequestClient(
 
     private val clients = ConcurrentHashMap<ClientCacheKey, OkHttpClient>()
 
-    override suspend fun execute(request: SourceHttpRequest): EngineResult<SourceHttpResponse> {
+    override suspend fun execute(request: SourceHttpRequest): EngineResult<SourceHttpResponse> =
+        executeInternal(request, null)
+
+    override suspend fun executeStreaming(
+        request: SourceHttpRequest,
+        consumeBody: (java.io.InputStream) -> Unit,
+    ): EngineResult<SourceHttpResponse> = executeInternal(request, consumeBody)
+
+    private suspend fun executeInternal(
+        request: SourceHttpRequest,
+        streamConsumer: ((java.io.InputStream) -> Unit)?,
+    ): EngineResult<SourceHttpResponse> {
         if (request.sourceId.isBlank() || request.url.isBlank() ||
             request.timeoutMillis?.let { it <= 0 || it > Int.MAX_VALUE } == true
         ) {
@@ -76,6 +87,18 @@ class OkHttpSourceRequestClient(
         return try {
             if (request.type != null && request.url.startsWith("data:")) {
                 val bytes = LegadoBase64DataUri.decode(request.url, request.method)
+                if (streamConsumer != null) {
+                    java.io.ByteArrayInputStream(bytes).use(streamConsumer)
+                    return EngineResult.Success(
+                        SourceHttpResponse(
+                            statusCode = 200,
+                            finalUrl = "http://localhost/",
+                            body = "",
+                            statusMessage = "OK",
+                            analyzeUrlType = request.type,
+                        ),
+                    )
+                }
                 return EngineResult.Success(
                     SourceHttpResponse(
                         statusCode = 200,
@@ -146,6 +169,7 @@ class OkHttpSourceRequestClient(
                 retryCount = request.retryCount,
                 encodeBodyAsHex = request.type != null,
                 analyzeUrlType = request.type,
+                streamConsumer = streamConsumer,
             )
             EngineResult.Success(parsed)
         } catch (cancelled: CancellationException) {
@@ -330,6 +354,7 @@ class OkHttpSourceRequestClient(
         retryCount: Int,
         encodeBodyAsHex: Boolean,
         analyzeUrlType: String?,
+        streamConsumer: ((java.io.InputStream) -> Unit)?,
     ): SourceHttpResponse = suspendCancellableCoroutine { continuation ->
         val activeCall = java.util.concurrent.atomic.AtomicReference<okhttp3.Call?>()
         // Keep the response reachable while its (possibly transparently decompressed)
@@ -375,7 +400,7 @@ class OkHttpSourceRequestClient(
                     }
                     try {
                         val parsed = response.use {
-                            readResponse(it, encodeBodyAsHex, request.url.toString(), analyzeUrlType)
+                            readResponse(it, encodeBodyAsHex, request.url.toString(), analyzeUrlType, streamConsumer)
                         }
                         activeResponse.compareAndSet(response, null)
                         if (continuation.isActive) continuation.resume(parsed)
@@ -395,8 +420,32 @@ class OkHttpSourceRequestClient(
         encodeBodyAsHex: Boolean,
         originalRequestUrl: String,
         analyzeUrlType: String?,
+        streamConsumer: ((java.io.InputStream) -> Unit)?,
     ): SourceHttpResponse {
         val responseBody = response.body
+        if (streamConsumer != null) {
+            try {
+                val input = responseBody?.byteStream() ?: java.io.ByteArrayInputStream(ByteArray(0))
+                input.use(streamConsumer)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                throw IOException("Failed to stream AnalyzeUrl response body", failure)
+            }
+            return SourceHttpResponse(
+                statusCode = response.code,
+                finalUrl = response.request.url.toString(),
+                headers = response.headers.names().associateWith { name -> response.headers.values(name) },
+                body = "",
+                contentType = responseBody?.contentType()?.toString(),
+                statusMessage = response.message,
+                requestMethod = response.request.method,
+                requestHeaders = response.request.headers.toMultimap(),
+                protocol = response.protocol.toString(),
+                bodyPresent = responseBody != null,
+                analyzeUrlType = analyzeUrlType,
+            )
+        }
         // Match upstream ResponseBody.bytes(): consume the complete response entity.
         // The decompression interceptor runs first, so these are expanded entity bytes.
         val bytes = try {

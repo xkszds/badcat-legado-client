@@ -11,6 +11,20 @@ import java.util.Base64
  */
 interface SourceRequestClient {
     suspend fun execute(request: SourceHttpRequest): EngineResult<SourceHttpResponse>
+
+    /** Stream a response body to its consumer; hosts without streaming support use a byte snapshot. */
+    suspend fun executeStreaming(
+        request: SourceHttpRequest,
+        consumeBody: (java.io.InputStream) -> Unit,
+    ): EngineResult<SourceHttpResponse> = when (val result = execute(request)) {
+        is EngineResult.Failure -> result
+        is EngineResult.Success -> {
+            val response = result.value
+            val bytes = response.bodyBytes ?: response.body.toByteArray(Charsets.UTF_8)
+            java.io.ByteArrayInputStream(bytes).use(consumeBody)
+            EngineResult.Success(response.copy(body = "", bodyBytes = null, rawResponse = null))
+        }
+    }
 }
 
 /** Per-source AnalyzeUrl admission policy, separate from the HTTP transport. */
