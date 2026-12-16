@@ -85,14 +85,12 @@ object LegadoEmbeddedUrlTemplate {
         val output = StringBuilder()
         var searchFrom = 0
         var startX = 0
-        var expressionCount = 0
         while (true) {
             val start = template.indexOf("{{", searchFrom)
             if (start < 0) break
             val expressionStart = start + 2
             val end = if (analyzeUrlMode) template.indexOf("}}", expressionStart) else findExpressionEnd(template, expressionStart)
             if (end < 0) break
-            expressionCount++
             val expression = template.substring(expressionStart, end)
             if (!analyzeUrlMode && (expressionCount > MAX_EXPRESSIONS || expression.length > MAX_SCRIPT_CHARS)) {
                 return EngineResult.Failure(

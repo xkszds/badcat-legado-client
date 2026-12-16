@@ -8,6 +8,46 @@ class LegadoEmbeddedUrlTemplateTest {
 
 
     @Test
+    fun acceptsLargeTemplatesExpressionsAndExpandedOutputLikePinnedRuleAnalyzer() = kotlinx.coroutines.runBlocking {
+        val largeLiteral = "a".repeat(256 * 1024 + 1)
+        val literalResult = LegadoEmbeddedUrlTemplate.resolve(
+            largeLiteral,
+            "",
+            LegadoEmbeddedScriptEvaluator { _, _, _ -> error("literal template must not evaluate") },
+        )
+        assertEquals(largeLiteral, assertIs<EngineResult.Success<String>>(literalResult).value)
+
+        val largeExpression = "x".repeat(64 * 1024 + 1)
+        val expressionResult = LegadoEmbeddedUrlTemplate.resolve(
+            "prefix{{$largeExpression}}suffix",
+            "",
+            LegadoEmbeddedScriptEvaluator { script, _, _ ->
+                assertEquals(largeExpression, script)
+                EngineResult.Success("ok")
+            },
+        )
+        assertEquals("prefixoksuffix", assertIs<EngineResult.Success<String>>(expressionResult).value)
+
+        val manyExpressions = buildString {
+            repeat(513) { append("{{x}}") }
+        }
+        val manyResult = LegadoEmbeddedUrlTemplate.resolve(
+            manyExpressions,
+            "",
+            LegadoEmbeddedScriptEvaluator { _, _, _ -> EngineResult.Success("x") },
+        )
+        assertEquals("x".repeat(513), assertIs<EngineResult.Success<String>>(manyResult).value)
+
+        val largeExpanded = "z".repeat(512 * 1024 + 1) + "{{x}}"
+        val expandedResult = LegadoEmbeddedUrlTemplate.resolve(
+            largeExpanded,
+            "",
+            LegadoEmbeddedScriptEvaluator { _, _, _ -> EngineResult.Success("y") },
+        )
+        assertEquals("z".repeat(512 * 1024 + 1) + "y", assertIs<EngineResult.Success<String>>(expandedResult).value)
+    }
+
+    @Test
     fun routesEmbeddedLegacyAtSelectorToLegadoRuleEvaluatorInsteadOfRhino() = kotlinx.coroutines.runBlocking {
         val evaluator = object : LegadoEmbeddedScriptEvaluator {
             override suspend fun evaluate(script: String, key: String?, page: Int?): EngineResult<Any?> =
