@@ -21,6 +21,26 @@ class SourceRequestFactoryTest {
     )
 
     @Test
+    fun jsoupHelperRequestUsesFixedTimeoutAndDisablesRedirectsWithoutChangingHeaders() {
+        val original = assertIs<EngineResult.Success<SourceHttpRequest>>(
+            SourceRequestFactory.create(
+                source(header = """{"X-Source":"source"}"""),
+                "https://reader.example/redirect",
+                method = "GET",
+                headers = mapOf("X-Request" to "request"),
+                headerMapOverride = true,
+            ),
+        ).value
+        val request = original.withJsoupConnectionOptions(30_000)
+
+        assertEquals(30_000L, request.timeoutMillis)
+        assertEquals(false, request.followRedirects)
+        assertEquals(original.headers, request.headers)
+        assertEquals(original.url, request.url)
+        assertEquals(original.method, request.method)
+    }
+
+    @Test
     fun differentlyCasedRequestHeaderDoesNotReplaceSourceHeader() {
         val result = SourceRequestFactory.create(
             source = source("""{"User-Agent":"LegadoFixture","Accept":"text/html"}"""),

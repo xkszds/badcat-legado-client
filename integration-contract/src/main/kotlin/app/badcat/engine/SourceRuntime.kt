@@ -60,6 +60,10 @@ data class SourceHttpRequest(
     val urlOptionHeaders: Map<String, String> = emptyMap(),
 )
 
+/** Apply the pinned Jsoup helper connection defaults without changing other source requests. */
+fun SourceHttpRequest.withJsoupConnectionOptions(timeoutMillis: Long): SourceHttpRequest =
+    copy(timeoutMillis = timeoutMillis, followRedirects = false)
+
 data class SourceHttpResponse(
     val statusCode: Int,
     val finalUrl: String,

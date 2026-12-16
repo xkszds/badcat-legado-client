@@ -151,10 +151,7 @@ class BadcatReadingEngineFactory(
                     headerMapOverride = true,
                 )) {
                     is EngineResult.Failure -> throw IllegalArgumentException(created.message)
-                    is EngineResult.Success -> created.value.copy(
-                        timeoutMillis = timeoutMillis,
-                        followRedirects = false,
-                    )
+                    is EngineResult.Success -> created.value.withJsoupConnectionOptions(timeoutMillis)
                 }
                 when (val result = durableRequestClient.execute(request)) {
                     is EngineResult.Failure -> throw IllegalStateException(result.message)
