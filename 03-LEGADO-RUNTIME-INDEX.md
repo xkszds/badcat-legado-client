@@ -1,3 +1,9 @@
+## 1270 — Restore online replacement-rule import URI flow
+
+固定上游 `OnLineImportActivity` 支持 `legado://import/replaceRule?src=...` 与旧式 `yuedu://replace/importonline?src=...`。本地已具备 `FileReplaceRuleCatalog` 与 LegadoReplaceRuleCodec，但在线导入 URI 此前被拒绝。现扩展 `SourceExternalUrlPolicy` 解析两种 URI，仍只接受安全 HTTP(S) src；用户在 SourceOpenUrlConfirmActivity 明确确认“导入在线替换规则”后，进入 ReplaceRuleActivity，在 IO worker 下载 JSON（15s connect/read timeout、自动 HTTP redirect、5MiB 上限），通过 codec 校验并按 ID 合并入 AtomicFile 本地规则库。新增 current/legacy URI policy 回归源码，未编译/运行。
+
+**边界：** 仅补齐书源与正文替换规则两种在线导入；RSS/highlight/theme/httpTTS/txtToc/dict/autoTask/readConfig/bookshelf 等上游导入类别尚未实现。
+
 ## 1269 — Populate StrResponse callTime from HTTP elapsed duration
 
 固定上游 `StrResponse.callTime` 表示本次请求耗时；本地 OkHttpSourceRequestClient 此前始终保留 SourceHttpResponse 默认 `0`，导致 java.ajaxAll/ajaxTestAll/connect 的 StrResponse timing 字段失真。现围绕 `awaitResponseWithRetry` 记录 `System.nanoTime()`，将包含网络等待、响应体读取和 retry 的总耗时毫秒写入 `SourceHttpResponse.callTime`；data URI 无网络路径仍为 0。新增延迟 HTTP server 回归验证 callTime 包含响应等待，未编译/运行。
