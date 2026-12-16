@@ -1083,7 +1083,9 @@ class RhinoSafeSourceJavaExtensions(
     fun randomUUID(): String = UUID.randomUUID().toString()
 
     /** Fetch a source-owned helper script; callers decide whether/how to evaluate its text. */
-    fun importScript(url: String): String = ajaxRequest(url)
+    /** Pinned JsExtensions.importScript caches remote scripts and reads local cache paths. */
+    fun importScript(path: String): String =
+        if (path.startsWith("http")) cacheFile(path) else readTxtFile(path)
 
     /** Stable mobile WebView-compatible UA for rules that request the host UA. */
     fun getWebViewUA(): String = webViewUserAgent

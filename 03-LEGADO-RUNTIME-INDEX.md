@@ -1,3 +1,9 @@
+## 1353 — Restore local/remote importScript dispatch
+
+- Pinned JsExtensions.importScript(path) calls cacheFile(path) for HTTP paths and readTxtFile(path) for local cache paths. The bridge previously sent every path through ajaxRequest(), so a local helper script was incorrectly treated as a network URL and remote helpers bypassed the upstream file-cache path.
+- Restored the exact HTTP-prefix dispatch and local file read behavior; remote scripts now use the existing cacheFile/downloadFile implementation.
+- Added a JVM regression proving a local helper path is read from the app-private file store without issuing an HTTP request. No Gradle/JVM tests, CI, APK build or server access were performed.
+
 ## 1352 — Remove stale duplicate concurrency bridge declarations
 
 - A full class-scope scan found a second copy of singleFlight/lock/tick/sourceConcurrencyKey/callSourceFunction still present below the chapter-number helper. It referenced the removed LegadoSourceLock owner, while the first copy already delegates to the pinned io.legado.app.help.SourceLock.
