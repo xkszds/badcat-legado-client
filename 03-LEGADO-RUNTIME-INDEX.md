@@ -1,3 +1,7 @@
+## 1260 — Restore loadOnlyWifi source-cover request option
+
+固定上游 Glide `loadOnlyWifi` 是请求级 Option，AppConfig.loadCoverOnlyWifi 提供持久偏好；非 Wi-Fi 时 DataFetcher 在发请求前失败，不把该状态加入 failed-URL 集合。现为 SourceCoverModelLoader 增加同名 Option，SourceCoverDataFetcher 在 transport 前检查 Wi-Fi；SharedPreferencesSourceHttpSettings 保存 loadCoverOnlyWifi，BookCoverLoader 按设置应用 RequestOptions，ReaderSettingsActivity 增加开关，Manifest 声明 ACCESS_NETWORK_STATE。新增非 Wi-Fi 不触发 ReadingEngine 与偏好持久化 instrumentation 回归源码，未编译/运行。
+
 ## 1259 — Include source identity in the cover disk-cache key
 
 Glide ModelLoader 的 disk-cache ObjectKey 改为 sourceId + URL 复合键，避免相同 URL 在不同书源 headers/Cookie 下复用错误图片。内存模型 identity 原已包含 sourceId；failed-URL 集合仍按 URL 保持 pinned 上游语义。新增同 URL 双书源 instrumentation 回归，未编译/运行。

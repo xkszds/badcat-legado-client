@@ -1,3 +1,7 @@
+## 1260 — Restore loadOnlyWifi source-cover request option
+
+Glide source-cover loader 增加 loadOnlyWifi Option；SharedPreferencesSourceHttpSettings 持久化偏好，ReaderSettingsActivity 提供开关，BookCoverLoader 读取并应用。Wi-Fi 网络检测在请求前执行，非 Wi-Fi 不触发 ReadingEngine；Manifest 增加 ACCESS_NETWORK_STATE。新增 instrumentation 回归源码，未编译/运行。
+
 ## 1259 — Isolate source-aware cover disk-cache identity
 
 Glide ModelLoader disk-cache ObjectKey 使用 sourceId + URL 复合键，防止同 URL 不同来源 headers/Cookie 产生缓存串用；failed-URL 集合仍按 URL 保持 pinned 上游语义。新增同 URL 双来源 instrumentation 回归，未编译/运行。

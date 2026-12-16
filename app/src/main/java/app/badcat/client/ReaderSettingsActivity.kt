@@ -75,6 +75,8 @@ class ReaderSettingsActivity : Activity() {
         addSwitch(group, "显示电量", "在阅读界面显示手机电量", KEY_SHOW_BATTERY, true, fg, secondary)
         divider(group)
         addSwitch(group, "手机状态栏常驻展示", "阅读时保留系统顶部时间、信号和电量状态栏", KEY_STATUS_BAR, true, fg, secondary)
+        divider(group)
+        addCoverWifiSwitch(group, fg, secondary)
         content.addView(group)
 
         val css = LinearLayout(this).apply {
@@ -113,6 +115,35 @@ class ReaderSettingsActivity : Activity() {
             addView(Switch(this@ReaderSettingsActivity).apply {
                 isChecked = prefs.getBoolean(key, default)
                 setOnCheckedChangeListener { _, checked -> prefs.edit().putBoolean(key, checked).apply() }
+            })
+        }
+        parent.addView(row)
+    }
+
+    private fun addCoverWifiSwitch(parent: LinearLayout, fg: Int, secondary: Int) {
+        val settings = app.badcat.client.runtime.SharedPreferencesSourceHttpSettings(this)
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, dp(10), 0, dp(10))
+            addView(LinearLayout(this@ReaderSettingsActivity).apply {
+                orientation = LinearLayout.VERTICAL
+                addView(TextView(this@ReaderSettingsActivity).apply {
+                    text = "仅 Wi-Fi 加载封面"
+                    textSize = 15f
+                    typeface = Typeface.DEFAULT_BOLD
+                    setTextColor(fg)
+                })
+                addView(TextView(this@ReaderSettingsActivity).apply {
+                    text = "移动网络下不自动下载书源封面"
+                    textSize = 12f
+                    setTextColor(secondary)
+                    setPadding(0, dp(4), 0, 0)
+                })
+            }, LinearLayout.LayoutParams(0, -2, 1f))
+            addView(Switch(this@ReaderSettingsActivity).apply {
+                isChecked = settings.loadCoverOnlyWifi()
+                setOnCheckedChangeListener { _, checked -> settings.setLoadCoverOnlyWifi(checked) }
             })
         }
         parent.addView(row)

@@ -198,4 +198,61 @@ class SourceCoverGlideIntegrationTest {
         }
         assertEquals(2, requests.get())
     }
+
+    @Test
+    fun loadOnlyWifiSkipsTransportWhenCurrentNetworkIsNotWifi() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val requests = java.util.concurrent.atomic.AtomicInteger()
+        val engine = object : ReadingEngine {
+            override suspend fun sources() = EngineResult.Success(emptyList<app.badcat.engine.BookSource>())
+            override suspend fun search(sourceId: String, keyword: String) =
+                EngineResult.Success(emptyList<BookCandidate>())
+            override suspend fun bookDetail(sourceId: String, bookUrl: String) =
+                EngineResult.Failure(app.badcat.engine.EngineErrorCode.NOT_FOUND, "unused")
+            override suspend fun chapters(sourceId: String, bookUrl: String) =
+                EngineResult.Success(emptyList<BookChapter>())
+            override suspend fun chapterContent(
+                sourceId: String,
+                bookUrl: String,
+                chapterUrl: String,
+                bookName: String?,
+            ) = EngineResult.Failure(app.badcat.engine.EngineErrorCode.NOT_FOUND, "unused")
+            override suspend fun fetchCoverImage(
+                sourceId: String,
+                imageUrl: String,
+                consumeBody: (java.io.InputStream) -> Unit,
+            ): EngineResult<Unit> {
+                requests.incrementAndGet()
+                return EngineResult.Failure(app.badcat.engine.EngineErrorCode.NETWORK, "must not be called")
+            }
+        }
+        val target = Glide.with(context)
+            .load(SourceCoverModel(
+                "source-wifi-only",
+                "https://img.example/wifi-only-cover-1259.png",
+                engine,
+                context.cacheDir,
+                wifiConnectedProvider = { false },
+            ))
+            .apply(
+                com.bumptech.glide.request.RequestOptions()
+                    .set(SourceCoverModelLoader.loadOnlyWifiOption, true)
+            )
+            .submit()
+        try {
+            runCatching { target.get(10, TimeUnit.SECONDS) }
+        } finally {
+            Glide.with(context).clear(target)
+        }
+        assertEquals(0, requests.get())
+    }
+
+    @Test
+    fun loadCoverOnlyWifiPreferencePersists() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val settings = app.badcat.client.runtime.SharedPreferencesSourceHttpSettings(context)
+        settings.setLoadCoverOnlyWifi(true)
+        assertTrue(settings.loadCoverOnlyWifi())
+        settings.setLoadCoverOnlyWifi(false)
+    }
 }

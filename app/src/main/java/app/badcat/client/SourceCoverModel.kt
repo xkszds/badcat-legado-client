@@ -9,6 +9,7 @@ import com.bumptech.glide.load.data.DataFetcher
 import com.bumptech.glide.load.model.ModelLoader
 import com.bumptech.glide.load.model.ModelLoaderFactory
 import com.bumptech.glide.load.model.MultiModelLoaderFactory
+import com.bumptech.glide.load.Option
 import com.bumptech.glide.signature.ObjectKey
 import java.io.File
 import java.io.IOException
@@ -27,6 +28,7 @@ internal class SourceCoverModel(
     val url: String,
     val engine: ReadingEngine,
     val cacheDir: File,
+    val wifiConnectedProvider: () -> Boolean = { true },
 ) {
     val cacheKey: String = "$sourceId\u0000$url"
 
@@ -37,6 +39,10 @@ internal class SourceCoverModel(
 }
 
 internal class SourceCoverModelLoader : ModelLoader<SourceCoverModel, File> {
+    companion object {
+        val loadOnlyWifiOption: Option<Boolean> = Option.memory("loadOnlyWifi")
+    }
+
     override fun handles(model: SourceCoverModel): Boolean = true
 
     override fun buildLoadData(
@@ -45,7 +51,10 @@ internal class SourceCoverModelLoader : ModelLoader<SourceCoverModel, File> {
         height: Int,
         options: com.bumptech.glide.load.Options,
     ): ModelLoader.LoadData<File> =
-        ModelLoader.LoadData(ObjectKey(model.cacheKey), SourceCoverDataFetcher(model))
+        ModelLoader.LoadData(
+            ObjectKey(model.cacheKey),
+            SourceCoverDataFetcher(model, options.get(loadOnlyWifiOption) ?: false),
+        )
 
     class Factory : ModelLoaderFactory<SourceCoverModel, File> {
         override fun build(multiFactory: MultiModelLoaderFactory): ModelLoader<SourceCoverModel, File> =
@@ -57,6 +66,7 @@ internal class SourceCoverModelLoader : ModelLoader<SourceCoverModel, File> {
 
 private class SourceCoverDataFetcher(
     private val model: SourceCoverModel,
+    private val loadOnlyWifi: Boolean,
 ) : DataFetcher<File> {
     @Volatile private var cancelled = false
     @Volatile private var file: File? = null
@@ -66,6 +76,10 @@ private class SourceCoverDataFetcher(
     override fun loadData(priority: Priority, callback: DataFetcher.DataCallback<in File>) {
         if (failedUrls.contains(model.url)) {
             callback.onLoadFailed(IOException("跳过加载失败的图片"))
+            return
+        }
+        if (loadOnlyWifi && !model.wifiConnectedProvider()) {
+            callback.onLoadFailed(IOException("只在 Wi-Fi 网络下加载图片"))
             return
         }
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
