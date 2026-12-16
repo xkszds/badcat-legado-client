@@ -1,6 +1,7 @@
 package io.legado.app.help.http
 
 import androidx.annotation.Keep
+import app.badcat.client.runtime.cookieStoreKeyForUrl
 import io.legado.app.constant.AppLog
 import okhttp3.Cookie
 import okhttp3.Headers
