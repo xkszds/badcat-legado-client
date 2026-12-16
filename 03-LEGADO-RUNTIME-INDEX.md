@@ -1,3 +1,12 @@
+## 1289 — Add pinned source exception types
+
+按固定上游加入 `NoStackTraceException` 与 `RegexTimeoutException`，保留无堆栈异常的 fillInStackTrace 行为及正则超时异常继承关系，供真实 BaseSource/BookChapter 类型依赖使用。新增 JVM 回归源码，未运行 Gradle/测试/CI/APK。
+
+
+## 1288 — Add pinned LoginUiV2 parser model
+
+按固定上游加入 `io.legado.app.model.login.LoginUiV2`，保留版本识别、RowUi 校验、重复 key/action 拒绝、action result shape 校验、未知字段保留和 render/session/stored 优先级。新增 JVM 回归源码，未运行 Gradle/测试/CI/APK。
+
 ## 1287 — Add pinned Login UI row model dependencies
 
 固定上游 `RowUi` 直接依赖 `FlexChildStyle`；现按原包名加入两项真实模型，保留字段默认值、`RowUi.equals/hashCode` 仅比较 name/type/action/default 的语义、style fallback 和 alignSelf 映射。加入固定上游 Flexbox 3.0.0 依赖，并新增 JVM 回归覆盖 identity 与样式默认/映射。该项补齐 `BaseSource` 的 RowUi 编译依赖，不代表 BaseSource/JsExtensions 依赖闭包已完成。未运行 Gradle/测试/CI/APK。
