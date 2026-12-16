@@ -39,6 +39,39 @@ class SharedPreferencesSourceHttpSettingsTest {
     }
 
     @Test
+    fun readerRefreshMethodsPublishPinnedEventNamesAndPayloads() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val host = SharedPreferencesRhinoSourceHostCapabilities(context)
+        val received = mutableListOf<Pair<String, Any?>>()
+        val subscriptions = listOf(
+            io.legado.app.constant.EventBus.register(io.legado.app.constant.EventBus.REFRESH_BOOK_INFO) {
+                received += io.legado.app.constant.EventBus.REFRESH_BOOK_INFO to it
+            },
+            io.legado.app.constant.EventBus.register(io.legado.app.constant.EventBus.REFRESH_BOOK_TOC) {
+                received += io.legado.app.constant.EventBus.REFRESH_BOOK_TOC to it
+            },
+            io.legado.app.constant.EventBus.register(io.legado.app.constant.EventBus.REFRESH_BOOK_CONTENT) {
+                received += io.legado.app.constant.EventBus.REFRESH_BOOK_CONTENT to it
+            },
+        )
+        try {
+            host.refreshBookInfo()
+            host.refreshBookToc()
+            host.refreshContent()
+            assertEquals(
+                listOf(
+                    io.legado.app.constant.EventBus.REFRESH_BOOK_INFO to true,
+                    io.legado.app.constant.EventBus.REFRESH_BOOK_TOC to true,
+                    io.legado.app.constant.EventBus.REFRESH_BOOK_CONTENT to true,
+                ),
+                received,
+            )
+        } finally {
+            subscriptions.forEach(AutoCloseable::close)
+        }
+    }
+
+    @Test
     fun themeModeMapsSupportedAppearanceModesToPinnedLegadoValues() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val preferences = context.getSharedPreferences("badcat_appearance", Context.MODE_PRIVATE)
