@@ -783,6 +783,40 @@ class SourceHttpGatewayTest {
     }
 
     @Test
+    fun urlScriptAndEmbeddedTemplateFailuresAreAnalyzeUrlInitializationFailures() = kotlinx.coroutines.runBlocking {
+        val client = RecordingClient()
+        val evaluator = object : LegadoEmbeddedScriptEvaluator {
+            override suspend fun evaluate(script: String, key: String?, page: Int?): EngineResult<Any?> =
+                EngineResult.Failure(
+                    EngineErrorCode.UNSUPPORTED_RULE,
+                    "AnalyzeUrl initialization rejected: $script",
+                    IllegalArgumentException("AnalyzeUrl initialization rejected: $script"),
+                )
+        }
+
+        val urlScriptFailure = assertIs<EngineResult.Failure>(
+            SourceHttpGateway(client, evaluator).execute(
+                source(),
+                "/search?token=@js:reject-url",
+                isTest = true,
+            ),
+        )
+        assertTrue(urlScriptFailure.cause is AnalyzeUrlInitializationException)
+        assertTrue(urlScriptFailure.message.contains("reject-url"))
+
+        val templateFailure = assertIs<EngineResult.Failure>(
+            SourceHttpGateway(client, evaluator).execute(
+                source(),
+                "/search?token={{reject-template}}",
+                isTest = true,
+            ),
+        )
+        assertTrue(templateFailure.cause is AnalyzeUrlInitializationException)
+        assertTrue(templateFailure.message.contains("reject-template"))
+        assertTrue(client.captured == null)
+    }
+
+    @Test
     fun urlOptionJsFailureIsAnAnalyzeUrlInitializationFailure() = kotlinx.coroutines.runBlocking {
         val client = RecordingClient()
         val evaluator = object : LegadoEmbeddedScriptEvaluator {
