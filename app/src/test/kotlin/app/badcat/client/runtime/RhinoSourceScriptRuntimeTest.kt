@@ -2340,6 +2340,61 @@ text + re.test('aa}}')"""
 
 
     @Test
+    fun ajaxBatchHelpersAcceptMoreThanTwentyUrlsAndUsePinnedParallelism() = runBlocking {
+        val source = BookSource(
+            id = "https://ajax-batch-large.example/",
+            name = "Ajax batch large",
+            baseUrl = "https://ajax-batch-large.example/",
+        )
+        val active = AtomicInteger(0)
+        val peak = AtomicInteger(0)
+        val seenTimeouts = java.util.concurrent.ConcurrentLinkedQueue<Long>()
+        fun response(url: String): SourceHttpResponse {
+            val now = active.incrementAndGet()
+            peak.updateAndGet { previous -> maxOf(previous, now) }
+            try {
+                Thread.sleep(100)
+                return SourceHttpResponse(statusCode = 200, finalUrl = url, body = url)
+            } finally {
+                active.decrementAndGet()
+            }
+        }
+        val runtime = RhinoSourceScriptRuntime(
+            sourceHttpRequest = { _, _, _, url, _, _ -> response(url) },
+            sourceHttpRequestWithTimeout = { _, _, _, url, _, _, timeout ->
+                seenTimeouts.add(timeout)
+                response(url)
+            },
+        )
+        val urlArray = (1..21).joinToString(",") { "'/item-$it'" }
+        val all = runtime.evaluate(
+            source,
+            "java.ajaxAll([$urlArray]).map(function(r) { return r.body(); }).join('|')",
+        )
+        assertTrue("ajaxAll large batch failed: $all", all is EngineResult.Success)
+        assertEquals(
+            (1..21).joinToString("|") { "https://ajax-batch-large.example/item-$it" },
+            (all as EngineResult.Success).value,
+        )
+        assertTrue("ajaxAll should use more than four workers; peak=${peak.get()}", peak.get() > 4)
+
+        peak.set(0)
+        val testAll = runtime.evaluate(
+            source,
+            "java.ajaxTestAll([$urlArray], 4321).map(function(r) { return r.body(); }).join('|')",
+        )
+        assertTrue("ajaxTestAll large batch failed: $testAll", testAll is EngineResult.Success)
+        assertEquals(
+            (1..21).joinToString("|") { "https://ajax-batch-large.example/item-$it" },
+            (testAll as EngineResult.Success).value,
+        )
+        assertTrue("ajaxTestAll should use more than four workers; peak=${peak.get()}", peak.get() > 4)
+        assertEquals(21, seenTimeouts.size)
+        assertTrue(seenTimeouts.all { it == 4321L })
+        runtime.clearSourceState(source.id)
+    }
+
+    @Test
     fun supportsLegadoDigestAndHmacHelpersWithKnownVectors() = runBlocking {
         val runtime = RhinoSourceScriptRuntime()
         val source = BookSource(
