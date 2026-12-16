@@ -1,3 +1,7 @@
+## 1264 — Move batch source admission after request construction
+
+将 normal ajaxAll/ajaxTestAll source limiter 从 Rhino bridge 外层移入 production factory；先 WebUrlResolver/SourceRequestFactory.create 成功，再 acquire source-keyed limiter，最后 transport。skipRateLimit callback 保留同一 request construction/transport 但不 acquire。更新回归源码分别验证 normal admission 与 bypass 不增加计数，未编译/运行。
+
 ## 1263 — Restore ajaxAll/ajaxTestAll skipRateLimit overloads
 
 增加独立 bypass callback：仍走 source transport 与 RhinoSyncHttpBridge，但跳过 source limiter；ajaxTestAll 保留 timeout。新增 21 URL 两种 bypass overload 回归，断言 admission 不增加且 timeout 保留，未编译/运行。完整 AnalyzeUrl URL-option/header/Cookie 语义仍未闭合。
