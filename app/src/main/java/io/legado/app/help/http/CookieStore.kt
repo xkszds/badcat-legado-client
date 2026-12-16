@@ -2,6 +2,7 @@ package io.legado.app.help.http
 
 import android.net.Uri
 import android.util.Log
+import androidx.annotation.Keep
 
 /**
  * App-runtime service boundary for the pinned Legado CookieStore API.
@@ -19,6 +20,8 @@ interface CookieStoreBackend {
     fun clearPersistentCookies()
 }
 
+@Keep
+@Suppress("unused")
 object CookieStore {
     @Volatile
     private var backend: CookieStoreBackend? = null
