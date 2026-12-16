@@ -738,6 +738,24 @@ class RhinoSourceScriptRuntime(
                                 )
                             }
                         },
+                        httpRequestSkipRateLimit = { method, url, body, headers ->
+                            httpBridge.execute {
+                                sourceHttpRequest(source, currentRuleBaseUrl, method, url, body, headers)
+                            }
+                        },
+                        httpRequestWithTimeoutSkipRateLimit = { method, url, body, headers, timeoutMillis ->
+                            httpBridge.execute {
+                                sourceHttpRequestWithTimeout(
+                                    source,
+                                    currentRuleBaseUrl,
+                                    method,
+                                    url,
+                                    body,
+                                    headers,
+                                    timeoutMillis,
+                                )
+                            }
+                        },
                         httpRequestForJsoup = { method, url, body, headers, timeoutMillis ->
                             httpBridge.execute {
                                 sourceHttpRequestForJsoup(
