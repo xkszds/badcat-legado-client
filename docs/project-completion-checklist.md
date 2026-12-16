@@ -1,6 +1,7 @@
 ## 1298 — Match SharedJsScope jsLib JSON-map coercion and iteration order
 
-固定上游 `SharedJsScope.parseJsLibMap()` 使用 `GSON.fromJson<Map<String,String>>`：Gson 的默认 `LinkedTreeMap` 按 key 排序，注册的 `StringJsonDeserializer` 将 object/array 值转为 JSON 文本；随后仅执行绝对 URL 项。本地 `RhinoSharedJsScopeManager` 此前用 `JsonObject.entrySet().associate` 保留 JSON 文本顺序，并对 object/array 调用 `asString()` 使整张 map 解析失败，退化为把 JSON 当 inline JS 执行。现改为 sortedMap、primitive 字符串化和 object/array JSON 字符串化；null 仍 fail-closed，不把 null 值伪装成可用 URL。新增回归覆盖 key 顺序及 nested value 忽略。未运行 Gradle/App tests、CI 或 APK。
+固定上游 `SharedJsScope.parseJsLibMap()` 使用 `GSON.fromJson<Map<String,String>>`：Gson 默认 `LinkedTreeMap` 按 key 排序，注册的 `StringJsonDeserializer` 将 object/array 值转为 JSON 文本、null 保留为 null；随后只执行 `String?.isAbsUrl()==true` 的项。本地此前用 `JsonObject.entrySet().associate` 保留 JSON 文本顺序，并对 object/array 调用 `asString()` 使整张 map 解析失败，退化为把 JSON 当 inline JS 执行。现改为 sortedMap、primitive 字符串化、object/array JSON 字符串化和 nullable URL 判定；null 与非 URL 值按上游跳过。新增回归覆盖 key 顺序及 nested/null value 忽略。未运行 Gradle/App tests、CI 或 APK。
+
 ## 1297 — Match malformed stored login-info fallback semantics
 
 固定上游 `BaseSource.getStoredLoginInfoMap()` 在登录信息 JSON 已存在但解析失败时返回空 MutableMap，随后直接结束 `getLoginInfoMap()`；不会回退重新执行 legacy RowUi 默认值脚本。本地 `RhinoSourceLoginExtensions.getLoginInfoMap()` 此前在解析失败后继续调用 initializer，可能覆盖/重写用户已有的损坏原始登录信息并呈现默认值。现改为“stored raw 存在即返回解析结果或空 map”，不修改原始存储；新增回归验证 initializer 不执行且原始 malformed JSON 保留。测试源码未运行；未启动 CI/APK。
