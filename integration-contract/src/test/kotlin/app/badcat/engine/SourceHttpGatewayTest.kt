@@ -783,6 +783,36 @@ class SourceHttpGatewayTest {
     }
 
     @Test
+    fun urlOptionJsFailureIsAnAnalyzeUrlInitializationFailure() = kotlinx.coroutines.runBlocking {
+        val client = RecordingClient()
+        val evaluator = object : LegadoEmbeddedScriptEvaluator {
+            override suspend fun evaluate(script: String, key: String?, page: Int?): EngineResult<Any?> =
+                EngineResult.Success(null)
+
+            override suspend fun evaluateWithContext(
+                script: String,
+                key: String?,
+                page: Int?,
+                result: String,
+                baseUrl: String,
+            ): EngineResult<Any?> = EngineResult.Failure(
+                EngineErrorCode.UNSUPPORTED_RULE,
+                "URL option script rejected",
+                IllegalStateException("URL option script rejected"),
+            )
+        }
+        val result = SourceHttpGateway(client, evaluator).execute(
+            source(),
+            """/search, {"js":"url"}""",
+        )
+
+        val failure = assertIs<EngineResult.Failure>(result)
+        assertEquals(EngineErrorCode.UNSUPPORTED_RULE, failure.code)
+        assertTrue(failure.cause is AnalyzeUrlInitializationException)
+        assertTrue(client.captured == null)
+    }
+
+    @Test
     fun bodyJsFailureIsReturnedAfterTransportWithoutHidingTheResponseStage() = kotlinx.coroutines.runBlocking {
         val client = RecordingClient()
         val evaluator = object : LegadoEmbeddedScriptEvaluator {
