@@ -1,3 +1,7 @@
+## 1304 — Move pinned StrResponse into the model/runtime module
+
+将固定上游 io.legado.app.help.http.StrResponse 按原包名迁入 :legado-model-runtime；新增 OkHttp 5.4.0 API 依赖以保留 raw Response、Headers、ResponseBody 与 constructors 的真实类型。app 的 RhinoStrResponseAdapter 继续通过原包名使用该类，JVM 可见类型不变，模块不依赖 :app。此项为后续 JsExtensions 接口和真实 BaseSource 模型闭合 StrResponse 类型依赖；未运行 Gradle/App tests、CI 或 APK。
+
 ## 1303 — Move BaseBook and rule-variable contract behind a model host interface
 
 将 RuleDataInterface、BaseBook 与 splitNotBlank 按原包名迁入 :legado-model-runtime；新增无 app 依赖的 RuleBigDataStore/Provider host contract。app 的 RuleBigDataHelp 实现该接口，并在 install(context) 时注册；BaseBook 不再直接 import app 帮助类。保留原 10,000 字符阈值、变量 map/JSON 同步与文件路径实现。现有 Android 回归源码继续覆盖 BaseBook 大变量读写/删除，但未运行。BaseSource、Book/BookChapter/BookSource 与 BatchContentContext 仍未迁入；未运行 Gradle/KSP/App tests、CI 或 APK。
