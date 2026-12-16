@@ -6,6 +6,7 @@ import android.os.Looper
 import android.widget.ImageView
 import app.badcat.engine.EngineResult
 import app.badcat.engine.ReadingEngine
+import java.io.File
 import java.lang.ref.WeakReference
 import java.util.WeakHashMap
 import java.util.concurrent.ArrayBlockingQueue
@@ -14,7 +15,7 @@ import java.util.concurrent.ThreadPoolExecutor
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.runBlocking
 
-/** Source-aware bounded loader for book covers. Requests use the reading engine's AnalyzeUrl path. */
+/** Source-aware cover loader. The response is streamed to a temporary file and decoded off-main-thread. */
 object BookCoverLoader {
     private val worker = createBookCoverExecutor()
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -23,6 +24,7 @@ object BookCoverLoader {
     fun load(target: ImageView, sourceId: String, rawUrl: String?, engine: ReadingEngine) {
         val token = Any()
         val reference = WeakReference(target)
+        val cacheDir = target.context.cacheDir
         synchronized(pending) {
             pending.remove(target)?.cancel(true)
             target.tag = token
@@ -32,25 +34,26 @@ object BookCoverLoader {
 
         lateinit var task: FutureTask<Unit>
         task = FutureTask {
+            val imageFile = runCatching { File.createTempFile("badcat-cover-", ".img", cacheDir) }.getOrNull()
+                ?: return@FutureTask
             try {
-                val bytes = when (val result = runBlocking { engine.coverImage(sourceId, rawUrl) }) {
-                    is EngineResult.Failure -> null
-                    is EngineResult.Success -> result.value
-                } ?: return@FutureTask
-                if (bytes.isEmpty() || bytes.size > MAX_BYTES) return@FutureTask
+                val result = runBlocking {
+                    engine.fetchCoverImage(sourceId, rawUrl) { input ->
+                        imageFile.outputStream().use { output -> input.copyTo(output) }
+                    }
+                }
+                if (result !is EngineResult.Success || !imageFile.isFile || imageFile.length() == 0L) {
+                    return@FutureTask
+                }
                 val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-                BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
-                if (bounds.outWidth <= 0 || bounds.outHeight <= 0 ||
-                    bounds.outWidth > MAX_DIMENSION || bounds.outHeight > MAX_DIMENSION
-                ) return@FutureTask
+                BitmapFactory.decodeFile(imageFile.absolutePath, bounds)
+                if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return@FutureTask
                 val sample = maxOf(
                     1,
                     Integer.highestOneBit(maxOf(bounds.outWidth / 720, bounds.outHeight / 960)),
                 )
-                val bitmap = BitmapFactory.decodeByteArray(
-                    bytes,
-                    0,
-                    bytes.size,
+                val bitmap = BitmapFactory.decodeFile(
+                    imageFile.absolutePath,
                     BitmapFactory.Options().apply { inSampleSize = sample },
                 ) ?: return@FutureTask
                 mainHandler.post {
@@ -64,6 +67,7 @@ object BookCoverLoader {
             } catch (_: Exception) {
                 // A failed/unsupported source image leaves the neutral placeholder in place.
             } finally {
+                imageFile.delete()
                 synchronized(pending) {
                     val imageView = reference.get()
                     if (imageView != null && pending[imageView] === task) pending.remove(imageView)
@@ -73,9 +77,6 @@ object BookCoverLoader {
         synchronized(pending) { pending[target] = task }
         worker.execute(task)
     }
-
-    private const val MAX_BYTES = 2 * 1024 * 1024
-    private const val MAX_DIMENSION = 8_000
 }
 
 /** Keeps bursts of rapid scrolling from accumulating an unbounded number of cover requests. */

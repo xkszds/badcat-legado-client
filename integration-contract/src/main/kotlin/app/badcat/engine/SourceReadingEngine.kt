@@ -236,10 +236,6 @@ class SourceReadingEngine(
         }
     }
 
-    private companion object {
-        const val MAX_COVER_IMAGE_BYTES = 2 * 1024 * 1024
-    }
-
     private suspend fun findSource(sourceId: String): EngineResult<BookSource> {
         sourceSnapshot?.let { return findSourceInSnapshot(it, sourceId) }
         return sourceSnapshotMutex.withLock {

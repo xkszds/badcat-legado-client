@@ -95,12 +95,15 @@ interface ReadingEngine {
         bookName: String? = null,
     ): EngineResult<ChapterContent>
 
-    /** Load a source-origin image through the same AnalyzeUrl headers, cookies and URL options. */
-    suspend fun coverImage(sourceId: String, imageUrl: String): EngineResult<ByteArray> =
-        EngineResult.Failure(
-            EngineErrorCode.UNSUPPORTED_RULE,
-            "This reading engine does not support source-aware cover requests",
-        )
+    /** Stream a source-origin image through the same AnalyzeUrl headers, cookies and URL options. */
+    suspend fun fetchCoverImage(
+        sourceId: String,
+        imageUrl: String,
+        consumeBody: (java.io.InputStream) -> Unit,
+    ): EngineResult<Unit> = EngineResult.Failure(
+        EngineErrorCode.UNSUPPORTED_RULE,
+        "This reading engine does not support source-aware cover requests",
+    )
 }
 
 data class BookSource(

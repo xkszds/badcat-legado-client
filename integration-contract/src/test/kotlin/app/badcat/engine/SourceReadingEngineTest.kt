@@ -44,12 +44,14 @@ class SourceReadingEngineTest {
             contentService = SourceChapterContentService(gateway),
             coverGateway = gateway,
         )
+        val received = java.io.ByteArrayOutputStream()
 
-        val result = assertIs<EngineResult.Success<ByteArray>>(
-            engine.coverImage("cover-source", "/images/cover.jpg"),
-        )
+        val result = engine.fetchCoverImage("cover-source", "/images/cover.jpg") { input ->
+            input.copyTo(received)
+        }
 
-        assertEquals(payload.toList(), result.value.toList())
+        assertIs<EngineResult.Success<Unit>>(result)
+        assertEquals(payload.toList(), received.toByteArray().toList())
         assertEquals("https://reader.example/images/cover.jpg", observed?.url)
         assertEquals("cover-source", observed?.sourceId)
         assertEquals(true, observed?.useCookieJar)
@@ -82,7 +84,7 @@ class SourceReadingEngineTest {
         )
 
         val result = assertIs<EngineResult.Failure>(
-            engine.coverImage("disabled-cover", "/cover.jpg"),
+            engine.fetchCoverImage("disabled-cover", "/cover.jpg") { error("No bytes expected") },
         )
         assertEquals(EngineErrorCode.INVALID_SOURCE, result.code)
         assertEquals(false, requested)
