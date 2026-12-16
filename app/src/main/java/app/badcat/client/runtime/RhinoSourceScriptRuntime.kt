@@ -564,6 +564,9 @@ class RhinoSourceScriptRuntime(
                                 SourceRequestFactory.parseSourceHeaders(headerJson)
                             } catch (error: Exception) {
                                 findCancellationCause(error)?.let { throw it }
+                                // Pinned BaseSource.getHeaderMap() records non-cancellation
+                                // failures before continuing with the remaining/default headers.
+                                connectJavaBridge.log("执行请求头规则出错\n${error.stackTraceToString()}")
                                 emptyMap()
                             }
                         }
