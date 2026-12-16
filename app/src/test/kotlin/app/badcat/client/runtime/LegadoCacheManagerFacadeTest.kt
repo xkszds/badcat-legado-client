@@ -40,6 +40,8 @@ class LegadoCacheManagerFacadeTest {
             WebCacheManager.put("value", "persisted", 17)
             assertEquals("persisted", WebCacheManager.get("value"))
             assertEquals(17, backend.lastSaveTime)
+            assertEquals("persisted", WebCacheManager.get("value", true))
+            assertEquals(true, backend.lastOnlyDisk)
 
             WebCacheManager.putFile("file", "file-body", 9)
             assertEquals("file-body", WebCacheManager.getFile("file"))
@@ -51,10 +53,10 @@ class LegadoCacheManagerFacadeTest {
             assertNull(WebCacheManager.get("value"))
 
             val put = WebCacheManager::class.java.getMethod(
-                "put", String::class.java, String::class.java, Int::class.javaPrimitiveType,
+                "put", String::class.java, String::class.java, Int::class.javaPrimitiveType!!,
             )
             val getDisk = WebCacheManager::class.java.getMethod(
-                "get", String::class.java, Boolean::class.javaPrimitiveType,
+                "get", String::class.java, Boolean::class.javaPrimitiveType!!,
             )
             val putFile = WebCacheManager::class.java.getMethod(
                 "putFile", String::class.java, String::class.java, Int::class.javaPrimitiveType,
@@ -73,12 +75,16 @@ class LegadoCacheManagerFacadeTest {
         private val files = mutableMapOf<String, String>()
         var lastSaveTime = -1
         var lastFileSaveTime = -1
+        var lastOnlyDisk = false
         override fun put(key: String, value: Any, saveTime: Int) { lastSaveTime = saveTime; values[key] = value.toString() }
         override fun putMemory(key: String, value: Any) { memory[key] = value }
         override fun getFromMemory(key: String): Any? = memory[key]
         override fun deleteMemory(key: String) { memory.remove(key) }
         override fun get(key: String): String? = values[key]
-        override fun get(key: String, onlyDisk: Boolean): String? = values[key]
+        override fun get(key: String, onlyDisk: Boolean): String? {
+            lastOnlyDisk = onlyDisk
+            return values[key]
+        }
         override fun getInt(key: String): Int? = (memory[key] as? Int) ?: values[key]?.toIntOrNull()
         override fun getLong(key: String): Long? = (memory[key] as? Long) ?: values[key]?.toLongOrNull()
         override fun getDouble(key: String): Double? = (memory[key] as? Double) ?: values[key]?.toDoubleOrNull()
