@@ -61,6 +61,13 @@ internal fun remoteJsLibCacheKey(url: String): String = MessageDigest.getInstanc
     .digest(url.toByteArray(Charsets.UTF_8))
     .joinToString("") { "%02x".format(it.toInt() and 0xff) }
 
+/** The current source runtime represents pinned upstream BookSource instances only. */
+internal const val PINNED_BOOK_SOURCE_RUNTIME_CLASS = "io.legado.app.data.entities.BookSource"
+
+/** BaseSourceExtensions.getSharedGlobalStateKey() key layout from the pinned upstream. */
+internal fun pinnedBaseSourceSharedGlobalStateKey(jsLib: String, sourceKey: String): String =
+    "${remoteJsLibCacheKey(jsLib)}:$PINNED_BOOK_SOURCE_RUNTIME_CLASS:${remoteJsLibCacheKey(sourceKey)}"
+
 private data class CompletedRhinoEvaluation(val value: Any?)
 private object RhinoEvaluationTimedOut
 private data class RhinoSourceIdentity(val sourceClassName: String, val sourceKeyHash: String)
@@ -355,11 +362,11 @@ class RhinoSourceScriptRuntime(
                     ?: sharedJsScopeManager.getCryptoScope(source, evaluationContext)
                     ?: sharedJsScopeManager.createFallbackScope(evaluationContext)
                 val sourceSharedGlobal = jsLib.takeIf(String::isNotBlank)?.let { library ->
-                    val sharedKey = "${remoteJsLibCacheKey(library)}:${source.javaClass.name}:${remoteJsLibCacheKey(source.baseUrl)}"
+                    val sharedKey = pinnedBaseSourceSharedGlobalStateKey(library, source.baseUrl)
                     ScriptBindings.getSharedGlobalStateHandle(sharedKey)
                 }
                 sourceIdentities[source.id] = RhinoSourceIdentity(
-                    sourceClassName = source.javaClass.name,
+                    sourceClassName = PINNED_BOOK_SOURCE_RUNTIME_CLASS,
                     sourceKeyHash = remoteJsLibCacheKey(source.baseUrl),
                 )
                 // Every BaseSource/JsSource invocation receives a fresh child scope.
