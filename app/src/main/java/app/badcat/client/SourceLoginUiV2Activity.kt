@@ -52,6 +52,7 @@ class SourceLoginUiV2Activity : Activity() {
                 remoteJsLibFetcher = createSharedJsLibFetcher(applicationContext),
                 webViewUserAgent = SharedPreferencesSourceHttpSettings(applicationContext).userAgent(),
                 sourceLoginSessionStore = loginSessions,
+                sourceHostCapabilities = SharedPreferencesRhinoSourceHostCapabilities(applicationContext),
                 androidIdProvider = {
                     android.provider.Settings.System.getString(
                         applicationContext.contentResolver,
