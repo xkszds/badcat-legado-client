@@ -122,9 +122,29 @@ interface RhinoSourceHostCapabilities {
 class SharedPreferencesRhinoSourceHostCapabilities(
     context: android.content.Context,
 ) : RhinoSourceHostCapabilities {
-    private val settings = SharedPreferencesSourceHttpSettings(context.applicationContext)
+    private val appContext = context.applicationContext
+    private val settings = SharedPreferencesSourceHttpSettings(appContext)
+    private val mainHandler = android.os.Handler(android.os.Looper.getMainLooper())
 
     override fun threadCount(): Int = settings.threadCount()
+
+    override fun toast(message: Any?) {
+        showToast(message, android.widget.Toast.LENGTH_SHORT)
+    }
+
+    override fun longToast(message: Any?) {
+        showToast(message, android.widget.Toast.LENGTH_LONG)
+    }
+
+    override fun log(message: String) {
+        android.util.Log.i("LegadoSource", message)
+    }
+
+    private fun showToast(message: Any?, duration: Int) {
+        mainHandler.post {
+            android.widget.Toast.makeText(appContext, message?.toString().orEmpty(), duration).show()
+        }
+    }
 }
 
 object UnavailableRhinoSourceHostCapabilities : RhinoSourceHostCapabilities
