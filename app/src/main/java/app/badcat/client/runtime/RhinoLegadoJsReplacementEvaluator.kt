@@ -12,6 +12,7 @@ import java.util.Base64
 import javax.crypto.Mac
 import javax.crypto.spec.SecretKeySpec
 import java.util.concurrent.ConcurrentHashMap
+import com.github.liuyueyi.quick.transfer.ChineseUtils as QuickChineseUtils
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.TimeoutCancellationException
@@ -116,6 +117,11 @@ class LegadoRegexJsExtensions(
     fun logType(value: Any?) {
         log(value?.javaClass?.name ?: "null")
     }
+
+    /** Pinned RegexJsExtensions inherits these conversion helpers from JsEncodeUtils. */
+    fun t2s(text: String): String = LegadoChineseConversion.traditionalToSimple(text)
+
+    fun s2t(text: String): String = QuickChineseUtils.s2t(text)
 
     fun get(key: String): String = variables[key].orEmpty()
 
