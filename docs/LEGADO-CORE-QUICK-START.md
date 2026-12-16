@@ -22,10 +22,10 @@
 - 唯一开发分支：`main`。
 - main 的 exact HEAD 每次开始任务时从 GitHub `refs/heads/main` 实时读取；不在长期清单里硬编码 SHA，避免清单提交后立刻过期。
 - 固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。不得静默升级。
-- 第三类最新登记：1324；登记范围 0601–1324。以 `03-LEGADO-RUNTIME-INDEX.md` 顶部记录为准。
+- 第三类最新登记：1325；登记范围 0601–1325。以 `03-LEGADO-RUNTIME-INDEX.md` 顶部记录为准。
 - **当前执行阶段：第三阶段（用户于 2026-12-16 明确指定）。** 本快速入口的当前工作焦点和唯一下一步以第三阶段为准；这项任务定位不伪称第一、第二阶段验收已通过，也不改写六阶段定义。
-- 第三阶段当前进展：1314–1315 新增固定包名 CookieStore facade并修正 backend 可见性/域名测试夹具；1316 新增固定包名 CacheManager facade；1317–1318 静态修正 adapter 的 Kotlin override/default-argument 与 JVM overload 合同；1319 补齐固定包名 CookieManager marker 与 AppCacheManager 四项 QueryTTF cache/source-variable cleanup；1320 恢复固定包名 `WebCacheManager` WebView JavaScript facade；1321 补齐 CookieStore 的 `@Keep` 与 WebView 异常处理合同；1322 修正缓存适配器重复 overload，并对齐 `WebCacheManager.putFile` 的固定上游 JVM ABI；1323 补 AppConst/AppConfig/AppLog/EventBus 最小调用面和事件/日志回归源码；1324 修正 AppLog deque API 调用（未执行 Android Gradle 验证）。CacheManager 完整 Room/ACache backing 与生命周期、CookieStore 完整 session/WebView 生命周期及 JsExtensions/BaseSource 服务依赖仍未闭合。第三阶段当前阻塞：按 1313 决策将完整 `JsExtensions`、`BaseSource`、真实 `BookSource` 及服务型 `Book`/`BookChapter` 放在 app runtime 层迁移，`:legado-model-runtime` 继续只承载 model-only foundation；保持 Room 单一 owner/raw JSON 无损 mapper。随后让 bridge 返回真实 `BaseSource?`、接入真实 `BatchContentContext?` 类型、闭合生产宿主能力与纯 JS `JsSourceEngine`。`mainJs` fail-closed 保持不变，第五阶段批量正文行为不提前实现。
-- 宿主能力审计更正（第三类 1308）：reading Runtime、书源目录登录检查和 Login UI Runtime 已注入 `SharedPreferencesRhinoSourceHostCapabilities`；不要重复登记为“生产入口全部未注入”。WebView、验证浏览器、验证码、视频、阅读器刷新及阅读/主题配置等仍 fail-closed，逐项核对真实宿主服务后再实现。
+- 第三阶段当前进展：1314–1315 新增固定包名 CookieStore facade并修正 backend 可见性/域名测试夹具；1316 新增固定包名 CacheManager facade；1317–1318 静态修正 adapter 的 Kotlin override/default-argument 与 JVM overload 合同；1319 补齐固定包名 CookieManager marker 与 AppCacheManager 四项 QueryTTF cache/source-variable cleanup；1320 恢复固定包名 `WebCacheManager` WebView JavaScript facade；1321 补齐 CookieStore 的 `@Keep` 与 WebView 异常处理合同；1322 修正缓存适配器重复 overload，并对齐 `WebCacheManager.putFile` 的固定上游 JVM ABI；1323 补 AppConst/AppConfig/AppLog/EventBus 最小调用面和事件/日志回归源码；1324 修正 AppLog deque API 调用；1325 将 refreshBookInfo/refreshBookToc/refreshContent 生产宿主回调接入固定上游 EventBus 事件并新增 instrumentation 回归源码（均未执行 Android Gradle 验证）。CacheManager 完整 Room/ACache backing 与生命周期、CookieStore 完整 session/WebView 生命周期及 JsExtensions/BaseSource 服务依赖仍未闭合。第三阶段当前阻塞：按 1313 决策将完整 `JsExtensions`、`BaseSource`、真实 `BookSource` 及服务型 `Book`/`BookChapter` 放在 app runtime 层迁移，`:legado-model-runtime` 继续只承载 model-only foundation；保持 Room 单一 owner/raw JSON 无损 mapper。随后让 bridge 返回真实 `BaseSource?`、接入真实 `BatchContentContext?` 类型、闭合生产宿主能力与纯 JS `JsSourceEngine`。`mainJs` fail-closed 保持不变，第五阶段批量正文行为不提前实现。
+- 宿主能力审计更正（第三类 1308）：reading Runtime、书源目录登录检查和 Login UI Runtime 已注入 `SharedPreferencesRhinoSourceHostCapabilities`；不要重复登记为“生产入口全部未注入”。WebView、验证浏览器、验证码、视频及阅读/主题配置等仍 fail-closed；阅读刷新三个事件已由 1325 接入 EventBus，但 UI 订阅与端到端刷新仍未验证。
 - Stage 1 Run #475（Actions ID `49231317445`，HEAD `6e76a035`）已完成，14 个步骤全部成功。此结果只证明 `6e76a035`，不覆盖 1144–1277 的后续新增代码。现有 workflow 还执行 Room KSP/schema export 与 Android Room instrumentation，超出用户定义的第一层范围；不得把它误当作“仅第一层”入口启动。
 - 1105–1113 的历史修复与审计仍以总清单及第三类索引为准；Run #456 是旧 HEAD 的历史失败报告，不代表当前 HEAD 测试结论。
 - 早期 Run #345 暴露的 `LegadoRuleExpressionDispatcher.kt` 重复 helper/分支边界编译问题已由 7aa3201、3fd67f2 修正；Stage 1 #475 在 `6e76a035` 基线完成全部步骤，包含当前 App 单测编译与执行。
@@ -44,6 +44,7 @@
 这六个是**开发阶段**，不是测试的“两层”。测试第一层包含自写功能/契约测试、固定版本 Rhino 依赖校验、受限 Rhino 宿主测试和第三类单元测试；第一层整体完成后，才进入第二层八大类完整验收。第二层仍受单独授权约束。
 
 ## 当前实施状态
+- **第三阶段 1325（Reader refresh EventBus wiring）：** 生产宿主现在按固定上游分别发送 REFRESH_BOOK_INFO、REFRESH_BOOK_TOC、REFRESH_BOOK_CONTENT，payload 均为 true；新增 instrumentation 回归源码，未执行。
 - **第三阶段 1322（CacheManager/WebCacheManager JVM ABI correction）：** 移除 RhinoSourceCacheExtensions 重复 put overload；WebCacheManager.putFile 不再生成上游不存在的两参数 JVM overload；补充 CacheManager.put 两参数 overload、WebCacheManager.put 注解及 putFile 不生成两参数 overload 的 ABI 回归源码，未运行。
 - **第三阶段 1321（CookieStore 保留与 WebView 错误边界）：** 为固定包名 CookieStore 恢复上游 `@Keep`，并使 `setWebCookie` 对 CookieManager 异常执行 catch/log；未运行验证。
 - **第三阶段 1320（WebCacheManager JavaScript facade）：** 新增固定包名 `io.legado.app.help.WebCacheManager`，恢复上游 `@JavascriptInterface` 方法与 JVM overload，委托既有 app-global CacheManager backend；新增委托/TTL/disk overload/注解回归源码，未编译或运行。
