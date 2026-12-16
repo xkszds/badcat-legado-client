@@ -375,7 +375,7 @@ class RhinoSafeSourceJavaExtensions(
         if (name.isBlank() || name.length > 256) {
             throw NoStackTraceException("name 不能为空且长度不能超过 256")
         }
-        val key = sourceKey.takeIf { it.isNotBlank() }
+        val key = effectiveSourceKey().takeIf { it.isNotBlank() }
             ?: throw NoStackTraceException("并发工具只能在书源、订阅源或朗读源中使用")
         return "$key@$name"
     }
