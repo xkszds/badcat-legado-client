@@ -140,6 +140,8 @@ class RhinoSourceScriptRuntime(
     ) -> SourceHttpResponse = { source, baseUrl, method, url, body, headers, _ ->
         sourceHttpRequest(source, baseUrl, method, url, body, headers)
     },
+    /** Source AnalyzeUrl admission for the direct ajaxAll/ajaxTestAll bridge helpers. */
+    private val sourceRequestRateLimiter: suspend (BookSource) -> Unit = {},
     private val sourceHttpRequestForJsoup: suspend (
         source: BookSource,
         baseUrl: String,
@@ -718,11 +720,13 @@ class RhinoSourceScriptRuntime(
                         },
                         httpRequest = { method, url, body, headers ->
                             httpBridge.execute {
+                                sourceRequestRateLimiter(source)
                                 sourceHttpRequest(source, currentRuleBaseUrl, method, url, body, headers)
                             }
                         },
                         httpRequestWithTimeout = { method, url, body, headers, timeoutMillis ->
                             httpBridge.execute {
+                                sourceRequestRateLimiter(source)
                                 sourceHttpRequestWithTimeout(
                                     source,
                                     currentRuleBaseUrl,
