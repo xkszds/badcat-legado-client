@@ -29,6 +29,16 @@ class SharedPreferencesSourceHttpSettingsTest {
     }
 
     @Test
+    fun refreshExploreSucceedsWhenHostHasNoExploreKindsCache() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val host = SharedPreferencesRhinoSourceHostCapabilities(context)
+
+        // SourceLoginSession owns the upstream background-thread check. The production
+        // host has no Explore-kind cache, so invalidation itself is intentionally a no-op.
+        host.refreshExplore()
+    }
+
+    @Test
     fun userAgentUsesPinnedUpstreamDefaultAndPersistsCustomValue() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val preferences = context.getSharedPreferences("legado_http_settings", Context.MODE_PRIVATE)
