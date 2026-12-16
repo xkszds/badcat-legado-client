@@ -48,6 +48,8 @@ object CookieStore {
     }
 
     fun replaceCookie(url: String, cookie: String) {
+        // Pinned upstream TextUtils.isEmpty(url/cookie) is a no-op, not a merge.
+        if (url.isEmpty() || cookie.isEmpty()) return
         backend().replaceCookie(url, cookie)
     }
 

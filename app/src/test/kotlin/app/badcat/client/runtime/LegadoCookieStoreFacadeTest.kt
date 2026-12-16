@@ -39,6 +39,20 @@ class LegadoCookieStoreFacadeTest {
         }
     }
 
+    @Test
+    fun replaceCookieWithEmptyUrlOrValueIsAnUpstreamNoOp() {
+        val backend = FakeBackend()
+        CookieStore.install(backend)
+        try {
+            CookieStore.setCookie("source-key", "sid=keep")
+            CookieStore.replaceCookie("source-key", "")
+            CookieStore.replaceCookie("", "sid=replace")
+            assertEquals("sid=keep", CookieStore.getCookie("source-key"))
+        } finally {
+            CookieStore.install(null)
+        }
+    }
+
     private class FakeBackend : CookieStoreBackend {
         private val values = linkedMapOf<String, String>()
         override fun getCookie(url: String): String = values[cookieStoreKeyForUrl(url)].orEmpty()
