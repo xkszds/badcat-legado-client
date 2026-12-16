@@ -1,3 +1,7 @@
+## 1291 — Decide the single Room owner for upstream runtime models
+
+明确采用 `docs/audits/legado-model-runtime-boundary.md`：现有 LegadoCoreDatabase 与 projection entities 继续作为唯一 Room table owners；上游真实 BookSource/Book/BookChapter 可以保留原 `@Entity` 元数据，但不得同时注册；未知字段继续由原子 raw JSON extension rows 保留。模型/runtime 模块不得反向依赖 app，Android 服务经宿主接口注入；不使用 `Any?`/marker stub，BatchContentContext 行为仍按第五阶段顺序。该决策不改数据库 schema/版本/迁移，也未实现模型模块或运行测试。
+
 ## 1290 — Re-audit the remaining real model dependency closure
 
 复核 1287–1289 后，RowUi/FlexChildStyle、LoginUiV2、NoStackTraceException/RegexTimeoutException 已按固定上游包名加入；GsonExtensions、splitNotBlank、六类规则模型、AppPattern/BookSourceType/BookType/PageAnim、BaseBook/RuleDataInterface 与 RuleBigDataHelp 也已存在。当前不能安全地直接复制 BaseSource/Book/BookChapter：
