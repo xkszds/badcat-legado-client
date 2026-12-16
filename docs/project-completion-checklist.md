@@ -1,3 +1,9 @@
+## 1309 — Pin the pure-JS JsSourceEngine scope and lifecycle contract
+
+对照固定上游 `model/jsSource/JsSourceEngine.kt` 与当前 main，确认纯 JS 执行器不能由普通规则 Runtime 的 `mainJs` 预执行分支替代。上游真实合同为：`JsSourceEngine : JsExtensions` 持有真实 `BookSource`；`getSource()` 返回该来源的 `BaseSource` 视图；每次函数调用新建 scope；`java` 绑定当前 JsSourceEngine，`source` 与 `sourceApi` 绑定同一真实 BookSource，`baseUrl` 为来源 key，另注入 CookieStore/CacheManager；scope 挂接来源共享全局状态或 SharedJsScope crypto scope；每次调用先执行 mainJs，再执行命名函数表达式；可选函数缺失返回 exists=false；返回值按 Wrapper unwrap、null/Undefined、String/CharSequence、Scriptable JSON.stringify、其他值 Gson 的顺序归一化。编译缓存为进程级 LruCache(64)。
+
+当前 main 没有 `io.legado.app.model.jsSource.JsSourceEngine`；`RhinoSourceScriptRuntime` 普通规则绑定仍将 `java`、`source`、`sourceApi` 指向同一个 Rhino bridge，现有 mainJs 逻辑只覆盖登录脚本组合/特殊执行分支，不构成纯 JS 函数执行器。上游执行器还直接依赖真实 BookSource/BaseSource、JsExtensions、BatchContentContext、CookieStore、CacheManager、SharedJsScope 与来源共享作用域 helpers；这些服务不能用 integration-contract DTO 或同名局部 bridge 冒充。保持非空 mainJs fail-closed，不提前实现第五阶段批量正文行为。静态上游源码/本地调用图对照；未改生产代码，未运行 Gradle/测试/CI/APK。
+
 ## 1308 — Correct the production host-capability wiring inventory
 
 复核当前 main 的全部生产 Runtime 构造入口：`BadcatReadingEngineFactory`、`SourceCatalogActivity` 与 `SourceLoginUiV2Activity` 均已注入 `SharedPreferencesRhinoSourceHostCapabilities`；reading gateway 复用已注入的 `activeScriptRuntime`。当前 host 已实现 threadCount、refreshExplore（当前无对应 Explore cache 的成功 no-op）、toast/longToast、source log buffer/Android Log、openUrl 确认页与受限主题模式映射；WebView、verification browser/await、captcha、video、reader refresh、read-book config/theme config 等仍 fail-closed。此次只纠正生产入口注入清单，不把 host 注入等同于能力完整。静态调用图审查；未改生产代码，未运行 Gradle/测试/CI/APK。
