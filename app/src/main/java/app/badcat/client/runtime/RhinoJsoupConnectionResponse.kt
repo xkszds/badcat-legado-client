@@ -90,7 +90,8 @@ internal class RhinoJsoupConnectionResponse(
     @Suppress("DEPRECATION")
     override fun bufferUp(): Connection.Response = this
     override fun bodyStream(): BufferedInputStream = BufferedInputStream(ByteArrayInputStream(bytes))
-    override fun streamParser(): StreamParser = throw UnsupportedOperationException("Stream parsing is not available for buffered source responses")
+    override fun streamParser(): StreamParser =
+        StreamParser(org.jsoup.parser.Parser.htmlParser()).parse(text, responseUrl.toExternalForm())
 
     private fun headerValues(name: String): List<String> =
         responseHeaders.entries.firstOrNull { it.key.equals(name, ignoreCase = true) }?.value.orEmpty()

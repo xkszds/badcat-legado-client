@@ -43,6 +43,8 @@ class RhinoJsoupConnectionResponseTest {
         assertEquals(bytes.toString(Charsets.UTF_8), response.readBody())
         assertArrayEquals(bytes, response.bodyAsBytes())
         assertNotNull(response.bodyStream())
+        val streamedDocument = response.streamParser().use { it.complete() }
+        assertEquals("Redirect target", streamedDocument.title())
     }
 
     @Test

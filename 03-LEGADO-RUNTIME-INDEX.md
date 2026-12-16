@@ -1,8 +1,12 @@
-## 1298 — Match SharedJsScope jsLib JSON-map coercion and iteration order
+## 1300 — Restore Jsoup Response.streamParser() over the source snapshot
+
+固定上游 java.get/head/post 返回的 Jsoup Connection.Response 支持 streamParser()；本地 RhinoJsoupConnectionResponse 此前对该方法直接抛 UnsupportedOperationException，导致使用 Jsoup 流式 DOM API 的书源失败。现基于已由 SourceHttpGateway 获取并缓冲的 response body，创建 HTML StreamParser 并使用 response URL 作为 base URI，不绕过来源 HTTP transport、不发起第二次请求。新增回归验证 StreamParser.complete() 能读取原响应文档。未运行 Gradle/App tests、CI 或 APK。
+
+## 1299 — Match SharedJsScope jsLib JSON-map coercion and iteration order
 
 固定上游 `SharedJsScope.parseJsLibMap()` 使用 `GSON.fromJson<Map<String,String>>`：Gson 默认 `LinkedTreeMap` 按 key 排序，注册的 `StringJsonDeserializer` 将 object/array 值转为 JSON 文本、null 保留为 null；随后只执行 `String?.isAbsUrl()==true` 的项。本地此前用 `JsonObject.entrySet().associate` 保留 JSON 文本顺序，并对 object/array 调用 `asString()` 使整张 map 解析失败，退化为把 JSON 当 inline JS 执行。现改为 sortedMap、primitive 字符串化、object/array JSON 字符串化和 nullable URL 判定；null 与非 URL 值按上游跳过。新增回归覆盖 key 顺序及 nested/null value 忽略。未运行 Gradle/App tests、CI 或 APK。
 
-## 1297 — Match malformed stored login-info fallback semantics
+## 1298 — Match malformed stored login-info fallback semantics
 
 固定上游 `BaseSource.getStoredLoginInfoMap()` 在登录信息 JSON 已存在但解析失败时返回空 MutableMap，随后直接结束 `getLoginInfoMap()`；不会回退重新执行 legacy RowUi 默认值脚本。本地 `RhinoSourceLoginExtensions.getLoginInfoMap()` 此前在解析失败后继续调用 initializer，可能覆盖/重写用户已有的损坏原始登录信息并呈现默认值。现改为“stored raw 存在即返回解析结果或空 map”，不修改原始存储；新增回归验证 initializer 不执行且原始 malformed JSON 保留。测试源码未运行；未启动 CI/APK。
 ## 1297 — Align nullable Java-helper contracts with pinned JsExtensions
