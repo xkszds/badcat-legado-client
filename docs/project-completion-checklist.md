@@ -1,3 +1,10 @@
+## 1334 — Restore native Rhino Packages/JavaImporter and pinned ClassShutter behavior
+
+- The local `LEGADO_CRYPTO_COMPAT_JS` previously replaced Rhino's native `Packages` and `JavaImporter` with a narrow JavaScript shim exposing only selected Base64/Arrays/AES operations. This blocked other Java classes that the pinned `RhinoClassShutter` explicitly allows.
+- Removed those two overrides and retained only the `String.prototype.getBytes` compatibility helper. Verified the local `RhinoClassShutter.kt` is byte-for-byte source-equivalent to the pinned upstream file; native package access is therefore filtered by the same upstream protected-class/package rules.
+- Updated AES fixtures to use native Java `Cipher`/byte-array/String behavior. Added regression source for `JavaImporter.importClass`, `importPackage`, allowed `ArrayList`/`ByteArrayInputStream`, and blocked `Runtime`/`File`.
+- This intentionally restores the broader Java access allowed by pinned upstream; it does not remove upstream's protected-class boundary. No Gradle or tests were run.
+
 ## 1333 — Restore CookieManager request/response and session-cookie helpers
 
 - Replaced the fixed-package marker-only `CookieManager` with the pinned OkHttp/Jsoup response adapters, request Cookie-header merge, persistent/session lookup, per-key removal, merge helpers and WebView cookie import.
@@ -852,12 +859,12 @@ Pinned `StrResponse` exposes `callTime()` and `isSuccessful()`. The local `Rhino
 ## 快速状态摘要（每次先读本节；历史记录按需打开）
 
 - 当前开发阶段：第三阶段 Rhino 扩展 API、BaseSource 与 JS 生命周期；固定上游为 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
-- 第三类最新登记：1333；登记范围 0601–1333。以 `03-LEGADO-RUNTIME-INDEX.md` 顶部记录为准。
+- 第三类最新登记：1334；登记范围 0601–1334。以 `03-LEGADO-RUNTIME-INDEX.md` 顶部记录为准。
 - 当前未闭合主线：固定上游真实 `JsExtensions` / `BaseSource` / `BookSource` / `Book` / `BookChapter` 类型与服务依赖闭包、真实 `BookSource : BaseSource` 对象身份、纯 JS `JsSourceEngine` 的 scope/对象身份/函数分派/返回归一化，以及真实生产 host 的 UI/reader 能力。不得用 DTO、`Any?`、marker 或空壳替代真实类型；`mainJs` 在纯 JS 执行器接通前继续 fail-closed；第五阶段 `BatchContentContext` 行为不提前实现。
-- 已补齐且不得重复误报：1311 BaseSource 动态 header/Login UI v2/action/legacy defaults 结果归一化；1231–1311 已登记的 JS helper、请求、封面和模型基础行为按原记录保留；1314–1322 CookieStore/CacheManager/WebCacheManager facade 与 ABI 修正；1323 AppConst/AppConfig/AppLog/EventBus 最小调用面；1324 AppLog deque API；1325 JsExtensions utility dependency surfaces；1326 三项 reader refresh EventBus 发布（UI 订阅/端到端刷新仍未验证）；1327 EncodingDetect Android TextUtils import；1328 来源导航抑制与视频默认悬浮窗转发；1329 HtmlFormatter/SSLHelper/OpenUrlConfirmActivity 依赖面；1330 app 直接声明 Jsoup 1.23.2；1331 HtmlFormatter 图片 URL resolver；1332 URL 确认 Activity 兼容上游 extras；1333 对齐 BaseSource shared-global-state key 中的 pinned BookSource 类名，并增加 JVM 回归源码。上述新增代码与回归源码尚未由当前 HEAD 的 Gradle/App tests 验证。
+- 已补齐且不得重复误报：1311 BaseSource 动态 header/Login UI v2/action/legacy defaults 结果归一化；1231–1311 已登记的 JS helper、请求、封面和模型基础行为按原记录保留；1314–1322 CookieStore/CacheManager/WebCacheManager facade 与 ABI 修正；1323 AppConst/AppConfig/AppLog/EventBus 最小调用面；1324 AppLog deque API；1325 JsExtensions utility dependency surfaces；1326 三项 reader refresh EventBus 发布（UI 订阅/端到端刷新仍未验证）；1327 EncodingDetect Android TextUtils import；1328 来源导航抑制与视频默认悬浮窗转发；1329 HtmlFormatter/SSLHelper/OpenUrlConfirmActivity 依赖面；1330 app 直接声明 Jsoup 1.23.2；1331 HtmlFormatter 图片 URL resolver；1332 URL 确认 Activity 兼容上游 extras；1333 对齐 BaseSource shared-global-state key 中的 pinned BookSource 类名，并增加 JVM 回归源码；1334 恢复 Rhino 原生 Packages/JavaImporter，由固定上游 RhinoClassShutter 执行相同敏感类过滤，并增加 Java import/allow/deny/AES 回归源码。上述新增代码与回归源码尚未由当前 HEAD 的 Gradle/App tests 验证。
 - 模型边界：`:legado-model-runtime` 继续只承载 model-only foundation；Room projection/raw JSON owners 保持唯一。真实 BaseSource/BookSource/Book/BookChapter 尚未迁入 app runtime；当前 Rhino bridge 的 `getSource()` 仍返回 bridge 自身、`getBatchContext()` 仍为 `Any?`，不得称为真实上游类型兼容。
 - 宿主边界：reading Runtime、书源目录登录检查和 Login UI Runtime 已注入 `SharedPreferencesRhinoSourceHostCapabilities`；不要重复登记为“生产入口全部未注入”。WebView、验证浏览器、验证码、视频与阅读/主题配置仍有未连接或 fail-closed 能力；EventBus 事件发布不等于 UI 已订阅。
-- 验证状态：当前 HEAD 没有覆盖 1231–1333 新增 app runtime 代码的完整 Gradle/App 验证证据。第三阶段差异全部补齐前不启动第一层 CI；现有 workflow 还包含 Room KSP/schema export 与 Android Room instrumentation，不得误称为严格仅第一层。第二层八大类验收仍需单独授权。
+- 验证状态：当前 HEAD 没有覆盖 1231–1334 新增 app runtime 代码的完整 Gradle/App 验证证据。第三阶段差异全部补齐前不启动第一层 CI；现有 workflow 还包含 Room KSP/schema export 与 Android Room instrumentation，不得误称为严格仅第一层。第二层八大类验收仍需单独授权。
 - 授权与保护：按用户已给出的代码修改授权继续推进；不启动/取消 CI、不修改 workflow、不构建 APK、不访问服务器。原版 APK、`/data/data/com.hhm.verticalsearch/` 与原始 `hhmss.db` 始终只读保护。
 - 唯一下一步：在 app runtime 层继续闭合真实 `JsExtensions`/`BaseSource` 服务宿主合同，随后迁入真实 `BookSource : BaseSource` 并保持 Room 单一 owner，再完成纯 JS `JsSourceEngine`；第三阶段全部补齐并审查完成后才执行第一层验证。
 
