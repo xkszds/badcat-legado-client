@@ -251,6 +251,41 @@ class RhinoSourceScriptRuntime(
             freshScriptBindings = true,
         )
 
+    override suspend fun decodeCoverImage(
+        source: BookSource,
+        script: String,
+        src: String,
+        bytes: ByteArray,
+    ): EngineResult<ByteArray> {
+        if (script.isBlank()) return EngineResult.Success(bytes)
+        val encoded = when (
+            val result = evaluateInternal(
+                source = source,
+                script = script,
+                bindings = mapOf(
+                    "baseUrl" to source.baseUrl,
+                    "book" to null,
+                    "result" to bytes,
+                    "src" to src,
+                ),
+                serializeByteArrayResult = true,
+                freshScriptBindings = true,
+            )
+        ) {
+            is EngineResult.Failure -> return result
+            is EngineResult.Success -> result.value
+        }
+        return try {
+            EngineResult.Success(java.util.Base64.getDecoder().decode(encoded))
+        } catch (error: IllegalArgumentException) {
+            EngineResult.Failure(
+                EngineErrorCode.PARSE,
+                "Source coverDecodeJs did not return a byte array",
+                error,
+            )
+        }
+    }
+
     override suspend fun evaluateAnalyzeUrl(
         source: BookSource,
         script: String,
@@ -278,6 +313,7 @@ class RhinoSourceScriptRuntime(
         script: String,
         bindings: Map<String, Any?>,
         serializeObjectResult: Boolean = false,
+        serializeByteArrayResult: Boolean = false,
         freshScriptBindings: Boolean = false,
     ): EngineResult<String> = withContext(Dispatchers.IO) {
         onSourceEvaluationLockRequested(source.id)
@@ -288,7 +324,7 @@ class RhinoSourceScriptRuntime(
                 require(bindings.size <= MAX_BINDINGS) { "Too many source JavaScript bindings" }
                 require(bindings.keys.all(BINDING_NAME::matches)) { "Invalid source JavaScript binding name" }
                 require(bindings.values.all { value ->
-                    value == null || value is String || value is Number || value is Boolean ||
+                    value == null || value is String || value is Number || value is Boolean || value is ByteArray ||
                         (value is Map<*, *> && value.all { (key, item) -> key is String && item is String })
                 }) { "Source JavaScript bindings must be primitives or string maps" }
                 val bindingStrings = bindings.values.flatMap { value ->
@@ -952,23 +988,31 @@ class RhinoSourceScriptRuntime(
                     )
                 }
                 val result = (timedResult as CompletedRhinoEvaluation).value
-                when (result) {
-                    null -> EngineResult.Success("")
-                    is String -> EngineResult.Success(result)
-                    is CharSequence -> EngineResult.Success(result.toString())
-                    is Number, is Boolean -> EngineResult.Success(result.toString())
-                    else -> {
-                        val serializedObject = if (serializeObjectResult && result is Scriptable) {
-                            stringifyScriptable(result, currentCoroutineContext())
-                                ?: scriptableValueToJson(result, 0).toString()
-                        } else {
-                            arrayResultToHtml(result)
+                if (serializeByteArrayResult) {
+                    val bytes = result as? ByteArray ?: return@withLock EngineResult.Failure(
+                        EngineErrorCode.UNSUPPORTED_RULE,
+                        "Source coverDecodeJs must return a byte array",
+                    )
+                    EngineResult.Success(java.util.Base64.getEncoder().encodeToString(bytes))
+                } else {
+                    when (result) {
+                        null -> EngineResult.Success("")
+                        is String -> EngineResult.Success(result)
+                        is CharSequence -> EngineResult.Success(result.toString())
+                        is Number, is Boolean -> EngineResult.Success(result.toString())
+                        else -> {
+                            val serializedObject = if (serializeObjectResult && result is Scriptable) {
+                                stringifyScriptable(result, currentCoroutineContext())
+                                    ?: scriptableValueToJson(result, 0).toString()
+                            } else {
+                                arrayResultToHtml(result)
+                            }
+                            serializedObject?.let { EngineResult.Success(it) }
+                                ?: EngineResult.Failure(
+                                    EngineErrorCode.UNSUPPORTED_RULE,
+                                    "Source JavaScript result must be a primitive value or a bounded array",
+                                )
                         }
-                        serializedObject?.let { EngineResult.Success(it) }
-                        ?: EngineResult.Failure(
-                            EngineErrorCode.UNSUPPORTED_RULE,
-                            "Source JavaScript result must be a primitive value or a bounded array",
-                        )
                     }
                 }
             } catch (error: CancellationException) {

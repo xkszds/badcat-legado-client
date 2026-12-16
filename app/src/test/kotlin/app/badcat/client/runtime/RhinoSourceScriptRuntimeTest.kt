@@ -79,6 +79,28 @@ class RhinoSourceScriptRuntimeTest {
     }
 
     @Test
+    fun coverDecodeScriptReceivesAndReturnsRawByteArray() = runBlocking {
+        val source = BookSource(
+            id = "https://cover-decode.example/",
+            name = "Cover decode fixture",
+            baseUrl = "https://cover-decode.example/",
+        )
+        val bytes = byteArrayOf(0, 1, 2, 127, -1)
+        val runtime = RhinoSourceScriptRuntime(timeoutMillis = 2_000L)
+
+        val result = runtime.decodeCoverImage(
+            source = source,
+            script = "result",
+            src = "https://cdn.example/cover.png",
+            bytes = bytes,
+        )
+
+        assertTrue("Expected byte-array cover decode result, got $result", result is EngineResult.Success)
+        assertEquals(bytes.toList(), (result as EngineResult.Success).value.toList())
+        runtime.clearSourceState(source.id)
+    }
+
+    @Test
     fun javaAjaxHostCallbackUsesFreshAnalyzeUrlBindingsAndSharedSourceGlobal() = runBlocking {
         val source = BookSource(
             id = "https://nested-ajax-context.example/",

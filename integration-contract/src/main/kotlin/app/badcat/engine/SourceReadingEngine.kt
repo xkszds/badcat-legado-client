@@ -23,6 +23,7 @@ class SourceReadingEngine(
     private val contentService: SourceChapterContentService,
     private val exploreService: SourceExploreService? = null,
     private val coverGateway: SourceHttpGateway? = null,
+    private val coverScriptRuntime: SourceScriptRuntime? = null,
 ) : ReadingEngine {
 
     /**
@@ -179,7 +180,11 @@ class SourceReadingEngine(
         )
     }
 
-    override suspend fun coverImage(sourceId: String, imageUrl: String): EngineResult<ByteArray> {
+    override suspend fun fetchCoverImage(
+        sourceId: String,
+        imageUrl: String,
+        consumeBody: (java.io.InputStream) -> Unit,
+    ): EngineResult<Unit> {
         if (imageUrl.isBlank()) {
             return EngineResult.Failure(EngineErrorCode.INVALID_SOURCE, "Cover URL must not be blank")
         }
@@ -191,7 +196,8 @@ class SourceReadingEngine(
             is EngineResult.Failure -> return result
             is EngineResult.Success -> result.value
         }
-        val output = java.io.ByteArrayOutputStream()
+        val decodeScript = source.coverDecodeJs?.takeIf { it.isNotBlank() }
+        val undecodedBytes = if (decodeScript == null) null else java.io.ByteArrayOutputStream()
         val response = try {
             gateway.execute(
                 source = source,
@@ -199,16 +205,10 @@ class SourceReadingEngine(
                 useWebView = false,
                 rawBytes = true,
                 streamBody = { input ->
-                    val buffer = ByteArray(8 * 1024)
-                    var total = 0
-                    while (true) {
-                        val count = input.read(buffer)
-                        if (count < 0) break
-                        total += count
-                        if (total > MAX_COVER_IMAGE_BYTES) {
-                            throw java.io.IOException("Cover image exceeds the 2 MiB limit")
-                        }
-                        output.write(buffer, 0, count)
+                    if (undecodedBytes == null) {
+                        consumeBody(input)
+                    } else {
+                        input.copyTo(undecodedBytes)
                     }
                 },
             )
@@ -221,19 +221,33 @@ class SourceReadingEngine(
                 error,
             )
         }
-        return when (response) {
-            is EngineResult.Failure -> response
-            is EngineResult.Success -> {
-                if (response.value.statusCode !in 200..299) {
-                    EngineResult.Failure(
-                        EngineErrorCode.NETWORK,
-                        "Cover image request returned HTTP ${response.value.statusCode}",
-                    )
-                } else {
-                    EngineResult.Success(output.toByteArray())
-                }
-            }
+        if (response is EngineResult.Failure) return response
+        val successfulResponse = (response as EngineResult.Success).value
+        if (successfulResponse.statusCode !in 200..299) {
+            return EngineResult.Failure(
+                EngineErrorCode.NETWORK,
+                "Cover image request returned HTTP ${successfulResponse.statusCode}",
+            )
         }
+        if (decodeScript != null) {
+            val runtime = coverScriptRuntime ?: return EngineResult.Failure(
+                EngineErrorCode.UNSUPPORTED_RULE,
+                "Source coverDecodeJs requires the pinned Rhino runtime",
+            )
+            val decoded = when (
+                val result = runtime.decodeCoverImage(
+                    source,
+                    decodeScript,
+                    imageUrl,
+                    requireNotNull(undecodedBytes).toByteArray(),
+                )
+            ) {
+                is EngineResult.Failure -> return result
+                is EngineResult.Success -> result.value
+            }
+            java.io.ByteArrayInputStream(decoded).use(consumeBody)
+        }
+        return EngineResult.Success(Unit)
     }
 
     private suspend fun findSource(sourceId: String): EngineResult<BookSource> {

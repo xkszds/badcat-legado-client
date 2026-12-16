@@ -196,6 +196,7 @@ class LegadoBookSourceCodecTest {
             .asJsonArray.single().asJsonObject
         assertEquals(JsonParser.parseString(input), exported)
         assertEquals(source.rawJson, source.toEngineSource().rawJson)
+        assertEquals("decodeCover()", source.toEngineSource().coverDecodeJs)
     }
 
     @Test

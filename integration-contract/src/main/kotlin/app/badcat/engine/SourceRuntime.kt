@@ -226,6 +226,17 @@ interface SourceScriptRuntime {
         bindings: Map<String, String> = emptyMap(),
     ): EngineResult<String>
 
+    /** Apply BookSource.coverDecodeJs to original image bytes, matching ImageUtils.decode. */
+    suspend fun decodeCoverImage(
+        source: BookSource,
+        script: String,
+        src: String,
+        bytes: ByteArray,
+    ): EngineResult<ByteArray> = EngineResult.Failure(
+        EngineErrorCode.UNSUPPORTED_RULE,
+        "Source cover image decoding is not connected",
+    )
+
     /** Evaluate BaseSource.header JS, allowing a native JS object to be serialized as JSON. */
     suspend fun evaluateSourceHeaderScript(source: BookSource, script: String): EngineResult<String> =
         evaluate(source, script, mapOf("baseUrl" to source.id))

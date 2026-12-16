@@ -123,6 +123,7 @@ data class BookSource(
     val exploreUrl: String? = null,
     val searchUrl: String? = null,
     val mainJs: String? = null,
+    val coverDecodeJs: String? = null,
     /** Raw JSON objects for upstream nested rule models; not executable by this contract. */
     val ruleExploreJson: String? = null,
     val ruleSearchJson: String? = null,

@@ -228,6 +228,7 @@ class BadcatReadingEngineFactory(
                 scriptRuntime = activeScriptRuntime,
             ),
             coverGateway = gateway,
+            coverScriptRuntime = activeScriptRuntime,
         )
     }
 

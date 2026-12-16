@@ -62,6 +62,7 @@ data class LegadoBookSource(
         exploreUrl = exploreUrl,
         searchUrl = searchUrl,
         mainJs = mainJs,
+        coverDecodeJs = coverDecodeJs,
         ruleExploreJson = ruleExploreJson,
         ruleSearchJson = ruleSearchJson,
         ruleBookInfoJson = ruleBookInfoJson,

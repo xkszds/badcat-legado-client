@@ -58,6 +58,61 @@ class SourceReadingEngineTest {
     }
 
     @Test
+    fun coverDecodeJsTransformsBytesBeforeTheImageConsumerReceivesThem() = runBlocking {
+        val payload = byteArrayOf(1, 2, 3)
+        val client = object : SourceRequestClient {
+            override suspend fun execute(request: SourceHttpRequest): EngineResult<SourceHttpResponse> =
+                EngineResult.Success(
+                    SourceHttpResponse(
+                        statusCode = 200,
+                        finalUrl = request.url,
+                        body = "",
+                        bodyBytes = payload,
+                    ),
+                )
+        }
+        val gateway = SourceHttpGateway(client)
+        val source = BookSource(
+            id = "cover-decode-source",
+            name = "Cover decode",
+            baseUrl = "https://reader.example/",
+            coverDecodeJs = "decodeCover()",
+        )
+        val decoder = object : SourceScriptRuntime {
+            override suspend fun evaluate(
+                source: BookSource,
+                script: String,
+                bindings: Map<String, String>,
+            ): EngineResult<String> = EngineResult.Success("")
+
+            override suspend fun decodeCoverImage(
+                source: BookSource,
+                script: String,
+                src: String,
+                bytes: ByteArray,
+            ): EngineResult<ByteArray> = EngineResult.Success(bytes.reversedArray())
+        }
+        val engine = SourceReadingEngine(
+            catalog = BookSourceCatalog { EngineResult.Success(listOf(source)) },
+            searchUrlResolver = SearchUrlResolver { _, _ -> EngineResult.Success("") },
+            searchService = SourceSearchService(gateway),
+            detailService = SourceBookDetailService(gateway),
+            tocService = SourceTocService(gateway),
+            contentService = SourceChapterContentService(gateway),
+            coverGateway = gateway,
+            coverScriptRuntime = decoder,
+        )
+        val received = java.io.ByteArrayOutputStream()
+
+        val result = engine.fetchCoverImage("cover-decode-source", "/cover.png") { input ->
+            input.copyTo(received)
+        }
+
+        assertIs<EngineResult.Success<Unit>>(result)
+        assertEquals(payload.reversedArray().toList(), received.toByteArray().toList())
+    }
+
+    @Test
     fun coverImageRejectsDisabledSourcesBeforeAnyTransportRequest() = runBlocking {
         var requested = false
         val client = object : SourceRequestClient {
