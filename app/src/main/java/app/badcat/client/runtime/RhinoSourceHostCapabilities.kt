@@ -141,6 +141,22 @@ class SharedPreferencesRhinoSourceHostCapabilities(
     override fun refreshExplore() = Unit
 
     /**
+     * Match the pinned JsExtensions reader refresh helpers: publish the same EventBus events
+     * with a true payload rather than leaving the production host fail-closed.
+     */
+    override fun refreshBookInfo() {
+        io.legado.app.constant.EventBus.post(io.legado.app.constant.EventBus.REFRESH_BOOK_INFO, true)
+    }
+
+    override fun refreshBookToc() {
+        io.legado.app.constant.EventBus.post(io.legado.app.constant.EventBus.REFRESH_BOOK_TOC, true)
+    }
+
+    override fun refreshContent() {
+        io.legado.app.constant.EventBus.post(io.legado.app.constant.EventBus.REFRESH_BOOK_CONTENT, true)
+    }
+
+    /**
      * The current Badcat appearance selector supports explicit light and dark modes only.
      * Map those persisted modes to the corresponding pinned Legado AppConfig values.
      */
