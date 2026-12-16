@@ -1,3 +1,8 @@
+## 1327 — Restore the Android TextUtils dependency in EncodingDetect
+
+- Static compile-path review of the newly ported pinned `EncodingDetect.getHtmlEncode()` found its `TextUtils.isEmpty` call lacked the Android `TextUtils` import.
+- Added the exact `android.text.TextUtils` import used by pinned upstream. This is a source-level missing-import correction only; no Android Gradle compile or tests were run.
+
 ## 1325 — Add pure utility dependencies used by JsExtensions
 
 - Added fixed-package `Debug` and the `VideoPlay.defaultFloatWindow` preference surface consumed by JsExtensions; actual video playback remains a host capability and is not faked.
@@ -5,7 +10,7 @@
 - Added JVM regression source for numeric conversion and URL suffix parsing. It has not been compiled or executed.
 - These are the helper methods actually used by JsExtensions, not a claim that every unrelated method from the larger upstream utility classes has been migrated.
 
-## 1325 — Wire production reader refresh helpers to pinned EventBus events
+## 1326 — Wire production reader refresh helpers to pinned EventBus events
 
 - Compared pinned `JsExtensions.refreshBookInfo/refreshBookToc/refreshContent`: each publishes its distinct `EventBus` event with payload `true`.
 - The three Rhino helper methods already delegated through `RhinoSourceHostCapabilities`, but the production SharedPreferences host inherited fail-closed defaults. Added production overrides that publish the exact upstream event names/payloads through the app EventBus.
