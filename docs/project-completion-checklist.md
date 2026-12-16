@@ -10,6 +10,18 @@
 - Reused the existing `LegadoAnalyzeRuleUrl.getAbsoluteUrl` implementation, which already mirrors the pinned URL resolver, rather than adding a second URL policy.
 - Extended the formatter regression source to cover AnalyzeUrl option suffix preservation and javascript URL rejection. Tests not executed.
 
+## 1332 — Accept pinned URL confirmation activity extras in the Badcat host screen
+
+- The upstream JsExtensions call site supplies `uri` and `mimeType` extras, while the existing Badcat confirmation activity originally read only `source_open_url` and `source_open_mime_type`.
+- Added fallback reads for the pinned Legado extra keys so the fixed-package `OpenUrlConfirmActivity` typealias reaches the existing confirmation UI without silently dropping the requested URL or MIME type.
+- Source-only compatibility correction; no Activity instrumentation, Gradle, CI or APK validation was run.
+
+## 1331 — Match HtmlFormatter image URL resolution to pinned NetworkUtils semantics
+
+- Static comparison found the initial HtmlFormatter port used a local `URL(base, value)` shortcut and preserved every `data:` URI, while pinned upstream delegates to `NetworkUtils.getAbsoluteURL` (including its base-null, data-base64 and javascript handling).
+- Reused the existing `LegadoAnalyzeRuleUrl.getAbsoluteUrl` implementation, which already mirrors the pinned URL resolver, rather than adding a second URL policy.
+- Extended the formatter regression source to cover AnalyzeUrl option suffix preservation and javascript URL rejection. Tests not executed.
+
 ## 1330 — Declare Jsoup as a direct app runtime dependency
 
 - The fixed-package `EncodingDetect` and Rhino helper use `org.jsoup`; app source compilation must not depend on `:integration-contract`'s implementation-only transitive dependency.
@@ -832,12 +844,12 @@ Pinned `StrResponse` exposes `callTime()` and `isSuccessful()`. The local `Rhino
 ## 快速状态摘要（每次先读本节；历史记录按需打开）
 
 - 当前开发阶段：第三阶段 Rhino 扩展 API、BaseSource 与 JS 生命周期；固定上游为 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
-- 第三类最新登记：1330；登记范围 0601–1330。以 `03-LEGADO-RUNTIME-INDEX.md` 顶部记录为准。
+- 第三类最新登记：1332；登记范围 0601–1332。以 `03-LEGADO-RUNTIME-INDEX.md` 顶部记录为准。
 - 当前未闭合主线：固定上游真实 `JsExtensions` / `BaseSource` / `BookSource` / `Book` / `BookChapter` 类型与服务依赖闭包、真实 `BookSource : BaseSource` 对象身份、纯 JS `JsSourceEngine` 的 scope/对象身份/函数分派/返回归一化，以及真实生产 host 的 UI/reader 能力。不得用 DTO、`Any?`、marker 或空壳替代真实类型；`mainJs` 在纯 JS 执行器接通前继续 fail-closed；第五阶段 `BatchContentContext` 行为不提前实现。
-- 已补齐且不得重复误报：1311 BaseSource 动态 header/Login UI v2/action/legacy defaults 结果归一化；1231–1311 已登记的 JS helper、请求、封面和模型基础行为按原记录保留；1314–1322 CookieStore/CacheManager/WebCacheManager facade 与 ABI 修正；1323 AppConst/AppConfig/AppLog/EventBus 最小调用面；1324 AppLog deque API；1325 JsExtensions utility dependency surfaces；1326 三项 reader refresh EventBus 发布（UI 订阅/端到端刷新仍未验证）；1327 EncodingDetect Android TextUtils import；1328 来源导航抑制与视频默认悬浮窗转发；1329 HtmlFormatter/SSLHelper/OpenUrlConfirmActivity 依赖面；1330 app 直接声明 Jsoup 1.23.2。上述新增代码与回归源码尚未由当前 HEAD 的 Gradle/App tests 验证。
+- 已补齐且不得重复误报：1311 BaseSource 动态 header/Login UI v2/action/legacy defaults 结果归一化；1231–1311 已登记的 JS helper、请求、封面和模型基础行为按原记录保留；1314–1322 CookieStore/CacheManager/WebCacheManager facade 与 ABI 修正；1323 AppConst/AppConfig/AppLog/EventBus 最小调用面；1324 AppLog deque API；1325 JsExtensions utility dependency surfaces；1326 三项 reader refresh EventBus 发布（UI 订阅/端到端刷新仍未验证）；1327 EncodingDetect Android TextUtils import；1328 来源导航抑制与视频默认悬浮窗转发；1329 HtmlFormatter/SSLHelper/OpenUrlConfirmActivity 依赖面；1330 app 直接声明 Jsoup 1.23.2；1331 HtmlFormatter 图片 URL resolver；1332 URL 确认 Activity 兼容上游 extras。上述新增代码与回归源码尚未由当前 HEAD 的 Gradle/App tests 验证。
 - 模型边界：`:legado-model-runtime` 继续只承载 model-only foundation；Room projection/raw JSON owners 保持唯一。真实 BaseSource/BookSource/Book/BookChapter 尚未迁入 app runtime；当前 Rhino bridge 的 `getSource()` 仍返回 bridge 自身、`getBatchContext()` 仍为 `Any?`，不得称为真实上游类型兼容。
 - 宿主边界：reading Runtime、书源目录登录检查和 Login UI Runtime 已注入 `SharedPreferencesRhinoSourceHostCapabilities`；不要重复登记为“生产入口全部未注入”。WebView、验证浏览器、验证码、视频与阅读/主题配置仍有未连接或 fail-closed 能力；EventBus 事件发布不等于 UI 已订阅。
-- 验证状态：当前 HEAD 没有覆盖 1231–1330 新增 app runtime 代码的完整 Gradle/App 验证证据。第三阶段差异全部补齐前不启动第一层 CI；现有 workflow 还包含 Room KSP/schema export 与 Android Room instrumentation，不得误称为严格仅第一层。第二层八大类验收仍需单独授权。
+- 验证状态：当前 HEAD 没有覆盖 1231–1332 新增 app runtime 代码的完整 Gradle/App 验证证据。第三阶段差异全部补齐前不启动第一层 CI；现有 workflow 还包含 Room KSP/schema export 与 Android Room instrumentation，不得误称为严格仅第一层。第二层八大类验收仍需单独授权。
 - 授权与保护：按用户已给出的代码修改授权继续推进；不启动/取消 CI、不修改 workflow、不构建 APK、不访问服务器。原版 APK、`/data/data/com.hhm.verticalsearch/` 与原始 `hhmss.db` 始终只读保护。
 - 唯一下一步：在 app runtime 层继续闭合真实 `JsExtensions`/`BaseSource` 服务宿主合同，随后迁入真实 `BookSource : BaseSource` 并保持 Room 单一 owner，再完成纯 JS `JsSourceEngine`；第三阶段全部补齐并审查完成后才执行第一层验证。
 
