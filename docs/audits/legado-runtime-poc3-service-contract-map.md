@@ -877,3 +877,10 @@ Pinned source: `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`.
 - The pinned artifact set is seven Java JARs (`cronet_api`, `cronet_impl_common_java`, `cronet_impl_native_java`, `cronet_impl_native_sentinel_java`, `cronet_impl_platform_java`, `cronet_shared_java`, `httpengine_native_provider_java`) and five native ABIs (`armeabi-v7a`, `arm64-v8a`, `riscv64`, `x86`, `x86_64`). `cronet_impl_util_java.jar` is intentionally omitted because it is merged into impl-common.
 - Badcat now has an explicit `downloadCronet` Gradle task and the pinned upstream `cronet.json` ABI MD5 manifest. The task validates non-empty artifacts and regenerates the manifest. It is not wired to `preBuild`, does not change CI workflows, and has not been executed.
 - This closes artifact versioning/acquisition source only. Cronet 152 dynamic library load-site adaptation, Loader, engine initialization, callbacks, upload providers, interceptor, cookie behavior and integration with the existing shared per-proxy OkHttp transport are still missing. Do not claim Cronet runtime support until those pieces and AnalyzeUrl call sites are connected and regression-tested.
+
+
+## 24.21 — Cronet AppConfig host settings (1465)
+
+- Pinned `AppConfig.isCronet` reads the default preference key `PreferKey.cronet` (default false). `customHosts` is the JSON string preference `PreferKey.customHosts`; `hostMap` parses the upstream String-or-List value shape with the existing pinned GSON adapter.
+- Badcat now exposes these values through its fixed-package `AppConfig` facade and reads them on demand, avoiding a stale cache when preferences change. Android regression source covers switch persistence, both host-map shapes and immediate changes; it has not been executed.
+- This closes only the host settings dependency. Cronet 152 artifacts are provisioned by an explicit task but not downloaded. Loader/dynamic JAR adaptation, engine initialization, callback and upload-provider implementations, interceptor placement, cookie persistence on Cronet responses, proxy behavior and AnalyzeUrl call-site integration remain open.

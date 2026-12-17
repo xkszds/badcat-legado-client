@@ -1,3 +1,8 @@
+## 1465 — Cronet AppConfig host settings source added (not executed)
+
+- Added the pinned Cronet preference switch and String/List custom-host map facade with Android regression source. No instrumentation, Gradle, CI or APK run.
+- Cronet runtime/loader/interceptor integration remains open; first-layer CI remains blocked.
+
 ## 1464 — Cronet 152 artifact provisioning source added (not executed)
 
 - Pinned versions, explicit seven-JAR/five-ABI download task and upstream ABI MD5 manifest are in main; no downloads, Gradle run, CI, APK or server action occurred.

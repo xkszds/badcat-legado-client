@@ -1,6 +1,9 @@
 package app.badcat.client.runtime
 
 import android.content.Context
+import androidx.preference.PreferenceManager
+import io.legado.app.constant.PreferKey
+import io.legado.app.help.config.AppConfig
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
@@ -25,6 +28,41 @@ class SharedPreferencesSourceHttpSettingsTest {
             assertEquals(7, host.threadCount())
         } finally {
             preferences.edit().clear().commit()
+        }
+    }
+
+    @Test
+    fun cronetSwitchAndCustomHostMapFollowPinnedDefaultPreferences() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val preferences = PreferenceManager.getDefaultSharedPreferences(context)
+        val oldCronet = preferences.getBoolean(PreferKey.cronet, false)
+        val oldHosts = preferences.getString(PreferKey.customHosts, null)
+        AppConfig.install(context)
+        try {
+            preferences.edit()
+                .putBoolean(PreferKey.cronet, true)
+                .putString(
+                    PreferKey.customHosts,
+                    """{"single":"203.0.113.10","multiple":["203.0.113.11","203.0.113.12"]}""",
+                )
+                .commit()
+
+            assertEquals(true, AppConfig.isCronet)
+            assertEquals("203.0.113.10", AppConfig.hostMap["single"])
+            assertEquals(listOf("203.0.113.11", "203.0.113.12"], AppConfig.hostMap["multiple"])
+
+            // No stale cache: the next request observes changed preferences immediately.
+            preferences.edit()
+                .putBoolean(PreferKey.cronet, false)
+                .putString(PreferKey.customHosts, """{"single":"198.51.100.8"}""")
+                .commit()
+            assertEquals(false, AppConfig.isCronet)
+            assertEquals("198.51.100.8", AppConfig.hostMap["single"])
+        } finally {
+            val editor = preferences.edit().putBoolean(PreferKey.cronet, oldCronet)
+            if (oldHosts == null) editor.remove(PreferKey.customHosts)
+            else editor.putString(PreferKey.customHosts, oldHosts)
+            editor.commit()
         }
     }
 

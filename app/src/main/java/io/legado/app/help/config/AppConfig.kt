@@ -5,6 +5,8 @@ import android.os.Build
 import androidx.preference.PreferenceManager
 import app.badcat.client.runtime.SharedPreferencesSourceHttpSettings
 import io.legado.app.constant.PreferKey
+import io.legado.app.utils.GSON
+import io.legado.app.utils.fromJsonObject
 
 object AppConfig {
     @Volatile private var appContext: Context? = null
@@ -16,6 +18,24 @@ object AppConfig {
 
     val threadCount: Int get() = SharedPreferencesSourceHttpSettings(context()).threadCount()
     val userAgent: String get() = SharedPreferencesSourceHttpSettings(context()).userAgent()
+
+    /** Pinned AppConfig Cronet switch; read on demand so preference changes take effect immediately. */
+    val isCronet: Boolean
+        get() = defaultPreferences().getBoolean(PreferKey.cronet, false)
+
+    /** Pinned custom-host JSON preference used by Cronet URL host mapping. */
+    var customHosts: String?
+        get() = defaultPreferences().getString(PreferKey.customHosts, null)
+        set(value) {
+            val editor = defaultPreferences().edit()
+            if (value == null) editor.remove(PreferKey.customHosts)
+            else editor.putString(PreferKey.customHosts, value)
+            editor.apply()
+        }
+
+    /** Parse the same String-or-List host map shape consumed by the pinned Cronet helper. */
+    val hostMap: Map<String, Any?>
+        get() = GSON.fromJsonObject<Map<String, Any?>>(customHosts).getOrNull() ?: emptyMap()
 
     var blockSourceNavigation: Boolean
         get() = appPreferences().getBoolean("blockSourceNavigation", false)
