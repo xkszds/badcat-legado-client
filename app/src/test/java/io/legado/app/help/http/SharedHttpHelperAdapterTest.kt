@@ -150,4 +150,36 @@ class SharedHttpHelperAdapterTest {
     }
 
 
+
+    @Test
+    fun rawByteAndInputStreamApisKeepTheLiveOwnerUntilConsumptionEnds() = runBlocking {
+        fun fakeClient(): SourceRequestClient = object : SourceRequestClient {
+            override suspend fun execute(request: SourceHttpRequest): EngineResult<SourceHttpResponse> =
+                error("raw response APIs must not use buffered execute")
+
+            override suspend fun executeOwned(request: SourceHttpRequest): EngineResult<SourceOwnedHttpResponse> {
+                val call = okhttp3.OkHttpClient().newCall(
+                    Request.Builder().url(request.url).build(),
+                )
+                val response = Response.Builder()
+                    .request(call.request())
+                    .protocol(Protocol.HTTP_1_1)
+                    .code(200)
+                    .message("OK")
+                    .body("raw-payload".toResponseBody("application/octet-stream".toMediaType()))
+                    .build()
+                return EngineResult.Success(SourceOwnedHttpResponse(call, response))
+            }
+        }
+
+        val request = SourceHttpRequest(sourceId = "raw-source", url = "https://example.test/raw")
+        val bytes = SharedHttpHelperAdapter(fakeClient()).newCallByteArray(request)
+        assertEquals("raw-payload", String(bytes, Charsets.UTF_8))
+
+        val stream = SharedHttpHelperAdapter(fakeClient()).newCallInputStream(request)
+        assertEquals("raw-payload", stream.reader(Charsets.UTF_8).readText())
+        stream.cancel()
+    }
+
+
 }

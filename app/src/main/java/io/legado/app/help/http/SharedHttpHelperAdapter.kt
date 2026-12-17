@@ -8,6 +8,8 @@ import app.badcat.engine.SourceOwnedHttpResponse
 import okhttp3.Response
 import okhttp3.ResponseBody
 import java.io.IOException
+import java.io.InputStream
+import java.io.FilterInputStream
 
 /**
  * App-facing bridge for the response-returning portion of pinned OkHttpUtils.
@@ -38,6 +40,29 @@ class SharedHttpHelperAdapter(
 
     suspend fun newCallResponse(request: SourceHttpRequest, retry: Int = 0): Response =
         newCallResponseHandle(request, retry).response
+
+    /** Consume the live response body as raw bytes and always release its owner. */
+    suspend fun newCallByteArray(request: SourceHttpRequest, retry: Int = 0): ByteArray =
+        newCallResponseHandle(request, retry).use { owner ->
+            owner.body?.bytes() ?: ByteArray(0)
+        }
+
+    /**
+     * Return a live stream whose close releases the response owner. Call cancel()
+     * when the consumer must abort the underlying network call immediately.
+     */
+    suspend fun newCallInputStream(
+        request: SourceHttpRequest,
+        retry: Int = 0,
+    ): OwnedResponseInputStream {
+        val owner = newCallResponseHandle(request, retry)
+        val body = owner.body
+        if (body == null) {
+            owner.close()
+            throw IOException("HTTP response has no body")
+        }
+        return OwnedResponseInputStream(body.byteStream(), owner)
+    }
 
     suspend fun newCallResponseBody(request: SourceHttpRequest, retry: Int = 0): ResponseBody {
         val response = newCallResponse(request, retry)
@@ -83,4 +108,35 @@ class SharedHttpHelperAdapter(
 
     private fun SourceHttpResponse.requireRawResponse(): Response =
         rawResponse ?: throw IOException("This request path does not expose a raw OkHttp Response")
+}
+
+/** InputStream facade that keeps its real Response/Call owner reachable while reading. */
+class OwnedResponseInputStream internal constructor(
+    input: InputStream,
+    private val owner: SourceOwnedHttpResponse,
+) : FilterInputStream(input) {
+    private var closed = false
+
+    @Synchronized
+    override fun close() {
+        if (closed) return
+        closed = true
+        try {
+            super.close()
+        } finally {
+            owner.close()
+        }
+    }
+
+    /** Abort the underlying OkHttp Call and close this stream. */
+    @Synchronized
+    fun cancel() {
+        if (closed) return
+        closed = true
+        try {
+            owner.cancel()
+        } finally {
+            super.close()
+        }
+    }
 }
