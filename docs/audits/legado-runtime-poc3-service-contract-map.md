@@ -859,3 +859,11 @@ Still missing from the upstream HttpHelper surface: global `okHttpClient` / `get
 - Multipart preserves the upstream map contract (`fileName`, `file`, optional `contentType`) and supports `File`, `ByteArray`, `String`, and GSON fallback values. The existing shared `io.legado.app.utils.GSON` is reused; no new Gson owner is introduced.
 - JVM regression source covers query encoding, existing-query replacement, header append semantics, form bodies, JSON media type/body and multipart variants. Not executed.
 - Still open: `ResponseBody.text()` BOM/charset handling and `decompressed()` ZIP wrapper; caller-owned live ResponseBody lifetime; full raw-byte/stream ABI; Cronet runtime artifact/loader/init; AnalyzeUrl. No Gradle, CI, APK or server action.
+
+
+## 24.21 — ResponseBody text/BOM and ZIP decompression (1459)
+
+- Migrated pinned `Utf8BomUtils` and `ResponseBody.text(encode)` with the upstream charset precedence: explicit encoding, HTTP content-type charset, then existing `EncodingDetect.getHtmlEncode`. UTF-8 BOM removal follows the pinned helper's exact byte-length boundary.
+- Migrated ZIP response decompression for exact `application/zip` bodies. Non-ZIP bodies are returned unchanged; ZIP content exposes the first entry through a streaming `ResponseBody` wrapper with null content type and unknown length. Closing the wrapper source closes the underlying ZIP stream.
+- Added JVM regression source for BOM, explicit/header charset and first-entry ZIP behavior; not executed. HTML charset fallback is wired but not independently executed.
+- Remaining: caller-owned live ResponseBody lifetime/cancellation, complete raw byte/stream ABI, Cronet runtime artifact/loader/init and AnalyzeUrl. No Gradle, CI, APK or server action.

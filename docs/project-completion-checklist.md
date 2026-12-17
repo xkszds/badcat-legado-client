@@ -1,3 +1,11 @@
+## 1459 — Migrate pinned ResponseBody text/BOM and ZIP decompression helpers
+
+- Added the pinned `Utf8BomUtils` byte/string helpers in the existing `io.legado.app.utils` package, preserving the upstream BOM length boundary and behavior.
+- Added `ResponseBody.text(encode)`: consume bytes, remove UTF-8 BOM, then prefer explicit charset, HTTP content-type charset, and finally the existing `EncodingDetect.getHtmlEncode` fallback, matching pinned `OkHttpUtils.kt`.
+- Added `ResponseBody.decompressed()`: return non-ZIP bodies unchanged; for exact `application/zip`, open the first ZIP entry and expose a streaming metadata-empty body with unknown length. The wrapper's source owns/closes the ZipInputStream.
+- Added JVM regression source for BOM helpers, explicit/header charset paths, and first-entry ZIP streaming. Not executed. The HTML charset-detection fallback is wired to the existing EncodingDetect but not independently executed.
+- Remaining HTTP gaps: caller-owned live ResponseBody call/cancel lifetime, full raw byte/stream ABI, Cronet runtime artifact/loader/init and AnalyzeUrl. No Gradle/test/CI/APK/server action.
+
 ## 1458 — Migrate pinned OkHttp Request.Builder construction helpers
 
 - Migrated the request-construction portion of pinned `OkHttpUtils.kt` into `OkHttpRequestBuilderExtensions.kt`: `addHeaders`, both GET query overloads, raw/Map form POST, multipart POST (File/ByteArray/String/GSON fallback), and nullable JSON POST.

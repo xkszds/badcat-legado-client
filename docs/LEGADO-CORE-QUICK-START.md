@@ -20,7 +20,7 @@
 - 唯一开发分支：main；写入前核对 HEAD，提交使用旧 HEAD 作 expected SHA，提交后重新核对分支和清单。
 - 固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a；不得静默升级。
 - 当前主线：第三阶段上游核心差异闭合。真实上游类型、服务和依赖必须迁移；不得用 DTO、Any?、marker 或空实现冒充闭合。
-- 当前最新第三类记录：1458。1458 将 pinned OkHttpUtils 的 Request.Builder 构造 helpers 迁入 app：headers、GET query 两重载、raw/Map form、multipart（File/ByteArray/String/GSON fallback）与 JSON POST。只构造 Request，不执行请求，沿用唯一 SourceRequestClient owner。JVM 回归源码已添加但未执行。尚缺 ResponseBody.text() BOM/charset、ZIP decompression、caller-owned live ResponseBody 生命周期、完整 raw byte/stream ABI、Cronet runtime/loader/init、AnalyzeUrl。1457 的 callback-scoped stream 不等于 caller-owned ResponseBody。
+- 当前最新第三类记录：1459。1459 迁入 pinned Utf8BomUtils、ResponseBody.text(encode) 的 BOM/显式 charset/HTTP charset/EncodingDetect fallback 顺序，以及 application/zip 的首 entry 流式 decompressed()。JVM 回归源码覆盖 BOM、charset、ZIP 首 entry，未执行。1458 已迁入 Request.Builder headers/GET query/form/multipart/JSON 构造 helpers，执行仍走共享 SourceRequestClient。剩余 caller-owned live ResponseBody 生命周期、完整 raw byte/stream ABI、Cronet runtime/loader/init 与 AnalyzeUrl。
 
 ## 执行约束
 
@@ -33,4 +33,4 @@
 
 ## 唯一下一步
 
-继续补齐 pinned OkHttpUtils 的 ResponseBody.text() BOM/charset 与 ZIP decompression，再设计可独立 close/cancel 的 caller-owned ResponseBody handle；之后闭合 CronetLoader/runtime artifact 和初始化，最后接 AnalyzeUrl。不要复制第二套 HTTP client。当前不运行 CI。
+继续设计可独立 close/cancel 的 caller-owned ResponseBody handle，补齐完整 raw byte/stream ABI；随后闭合 CronetLoader/runtime artifact 和初始化，最后接 AnalyzeUrl。不要复制第二套 HTTP client。当前不运行 CI。
