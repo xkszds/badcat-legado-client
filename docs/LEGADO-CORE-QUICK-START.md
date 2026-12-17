@@ -20,7 +20,7 @@
 - 唯一开发分支：main；写入前核对 HEAD，提交使用旧 HEAD 作 expected SHA，提交后重新核对分支和清单。
 - 固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a；不得静默升级。
 - 当前主线：第三阶段上游核心差异闭合。真实上游类型、服务和依赖必须迁移；不得用 DTO、Any?、marker 或空实现冒充闭合。
-- 当前最新第三类记录：1490。已迁入 pinned `RssJsExtensions` 原包实现：弱引用 Activity/source、source put/get、search/addBook/showPhoto、login 路由、RSS/search/explore 跳转、当前 reader Book/Chapter 选择和 AnalyzeRule content/URL API。该项仅闭合 RSS/reader host superclass；`WebJsExtensions` request callback bridge、BottomWebViewDialog、VerificationCodeActivity host 安装和浏览器/验证码端到端生命周期仍未闭合。1490 增加源契约回归测试源码（未执行）。1489 verification attempt/result 状态机仍有效但没有 UI host 安装，继续 fail-closed。BatchContentContext 属 Phase 5；OnLineImportActivity 仍未迁入。所有测试未执行；Gradle/CI/APK 未执行。
+- 当前最新第三类记录：1491。已迁入 pinned `RssJsExtensions` 与 `WebJsExtensions`：RSS/reader host、弱引用 WebView/callback、navigation coroutine context、配置转发、异步 request 分发、CacheManager 内存结果回传、JS success/error callback、同步 JS wrappers 和完整注入脚本均已迁入。四个 JavaScript interface 名称统一复用 `WebViewJavascriptInterfaceNames`，与 `WebViewPool.release()` 清理项一致。1491 增加源契约测试源码（未执行）。BottomWebViewDialog 安装、VerificationCodeActivity 和 `SourceVerificationUiHost` 生命周期仍未闭合；rule-mode BackstageWebView 继续 fail-closed。1489 verification attempt/result 状态机仍有效但没有 UI host 安装。BatchContentContext 属 Phase 5；OnLineImportActivity 仍未迁入。所有测试未执行；Gradle/CI/APK 未执行。 原包实现：弱引用 Activity/source、source put/get、search/addBook/showPhoto、login 路由、RSS/search/explore 跳转、当前 reader Book/Chapter 选择和 AnalyzeRule content/URL API。该项仅闭合 RSS/reader host superclass；`WebJsExtensions` request callback bridge、BottomWebViewDialog、VerificationCodeActivity host 安装和浏览器/验证码端到端生命周期仍未闭合。1490 增加源契约回归测试源码（未执行）。1489 verification attempt/result 状态机仍有效但没有 UI host 安装，继续 fail-closed。BatchContentContext 属 Phase 5；OnLineImportActivity 仍未迁入。所有测试未执行；Gradle/CI/APK 未执行。
 
 ## 执行约束
 
@@ -33,4 +33,4 @@
 
 ## 唯一下一步
 
-迁入 pinned `WebJsExtensions`：保持其继承当前 `RssJsExtensions`、request 异步分发、CacheManager 内存结果回传、随机 JS bridge 名称和完整注入脚本；随后再接入 BottomWebViewDialog 的 WebView owner 与 SourceVerificationUiHost 生命周期。不得另造 HTTP/Cookie/WebView owner。
+接入 pinned `BottomWebViewDialog` 的 WebView owner：安装 WebJsExtensions 的四个共享 interface、注入完整 JS bridge/basic scripts，并核对 WebViewPool acquire/release 生命周期；随后迁入 `VerificationCodeActivity` 并安装 `SourceVerificationUiHost`。不得另造 HTTP/Cookie/WebView owner。

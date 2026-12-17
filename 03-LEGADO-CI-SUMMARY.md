@@ -1,3 +1,7 @@
+## Current third-category status — 1491
+
+The pinned WebJsExtensions asynchronous bridge is migrated and its four JavaScript interface names now share the WebViewPool cleanup registry. Async request dispatch, CacheManager memory handoff, callback completion, synchronous wrappers and both bridge injection scripts are present. Contract regression source added but not executed. BottomWebViewDialog installation and verification UI host lifecycle remain open; rule-mode BackstageWebView remains fail-closed. No Gradle, CI, APK, artifact download or server action has occurred.
+
 ## Current third-category status — 1490
 
 The pinned RssJsExtensions host superclass is migrated, including source helpers, navigation actions, login routing, RSS/search/explore actions, active reader Book/Chapter selection and AnalyzeRule content/URL APIs. The WebJsExtensions callback bridge and interactive verification UI host remain open. Regression source added but not executed. No Gradle, CI, APK, artifact download or server action has occurred.

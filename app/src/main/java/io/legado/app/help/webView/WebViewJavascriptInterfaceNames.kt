@@ -13,4 +13,5 @@ object WebViewJavascriptInterfaceNames {
     val nameCache by lazy { randomLetter() + uuid[2] + uuid2[2] }
     val nameSource by lazy { randomLetter() + uuid[3] + uuid2[3] }
     val nameBasic by lazy { randomLetter() + uuid[4] + uuid2[4] }
+    val jsBridgeResult by lazy { randomLetter() + uuid[5] + uuid2[5] }
 }
