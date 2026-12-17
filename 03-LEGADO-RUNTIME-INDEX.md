@@ -1,3 +1,9 @@
+## 1414 — Correct the SearchBook and absolute-URL regression source
+
+- Corrected the BookChapter option-suffix fixture to use valid Kotlin raw strings, preserving the embedded JSON literally. Extended the SearchBook conversion regression to exercise SearchBook.toBook() and Book.toSearchBook(), including the transient infoHtml/tocHtml transfer.
+- Clarified BookChapter's remaining dependency boundary: absolute URL resolution is now wired through the shared pinned option-pattern leaf; timed replacement/display remains open.
+- This is a regression-source correction and checklist reconciliation only. JVM/Android tests remain unexecuted; no Gradle/build/CI/APK/server action.
+
 ## 1413 — Add SearchBook runtime mapping and BookChapter absolute-URL behavior
 
 - Migrated the pinned SearchBook runtime model with all 18 persisted fields, Parcelable/BaseBook variable behavior, origin aggregation, equality/order semantics, intro/title helpers and SearchBook.toBook(). Added Book.toSearchBook() using the pinned field selection and HTML cache transfer.

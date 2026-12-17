@@ -161,3 +161,10 @@ The app runtime now contains the pinned SearchBook constructor model and behavio
 BookChapter.getAbsoluteURL() now uses the pinned option delimiter Pattern and existing NetworkUtils base-relative resolution, retaining the original URL-option suffix after the resolved URL. The delimiter is a single shared leaf for the future full AnalyzeUrl companion API.
 
 The mapper and absolute-URL JVM regression source was added but not executed. Timed regex/JavaScript replacement for BookChapter.getDisplayTitle(), Book save/delete/migrate/read-history, BookDao, BookHelp/ContentProcessor and the full ReadBook owner remain open.
+
+
+## SearchBook/Book conversion regression correction (record 1414)
+
+The SearchBook conversion regression now covers both SearchBook.toBook() and Book.toSearchBook(), including the transient infoHtml/tocHtml transfer. The BookChapter absolute-URL fixture uses a Kotlin raw string so its embedded JSON option suffix is represented literally and the test source remains syntactically valid.
+
+No test was executed. This is a regression-source correction only; BookChapter timed replacement/display and the remaining Book DAO/lifecycle service dependencies remain open.
