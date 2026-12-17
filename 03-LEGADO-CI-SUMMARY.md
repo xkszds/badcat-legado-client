@@ -1,3 +1,7 @@
+## Current third-category status — 1498
+
+Pinned ActivityResult.kt coroutine-await adapter migrated. It supplies the suspendable registerForActivityResult API used by PermissionActivity. PermissionActivity remains open because AlertDialog.applyTint and its upstream theme/selector dependencies are absent. No runtime tests, Gradle, CI or APK were run.
+
 ## Current third-category status — 1497
 
 Pinned DirectLinkUpload and its default JSON rules are migrated and reuse the existing AnalyzeUrl.upload multipart transport and shared cache/serialization/file helpers. Rule contract source added but not executed. Permission runtime classes, activity host, file-picker UI/viewmodel/resources remain open. No Gradle, CI or APK was run.

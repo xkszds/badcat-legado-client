@@ -1,3 +1,10 @@
+## 1498 — Migrate pinned coroutine Activity Result launcher adapter
+
+- 日期：2026-12-17。
+- Migrated the exact pinned upstream `io.legado.app.utils.ActivityResult.kt` (blob `06d6dc47a058f1df274c78cb7432f25333e9ad76`). This supplies `AppCompatActivity.registerForActivityResult(contract)` as a suspendable launcher, preserving the upstream continuation/resume, launch-options, unregister and contract access behavior.
+- This closes the missing Activity Result await-adapter dependency referenced by `PermissionActivity`; it does not close `PermissionActivity` or the permission runtime. The remaining known blocker is `AlertDialog.applyTint()` and its pinned theme/selector dependencies, which are absent from this main tree. No substitute tint implementation or placeholder was introduced.
+- Source-only migration. No runtime test, Gradle, CI, APK, artifact download or server action was performed.
+
 ## 1497 — Migrate pinned DirectLinkUpload and default rules
 
 - 日期：2026-12-17。
