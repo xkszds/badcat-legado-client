@@ -10,6 +10,7 @@
 - 第三类 app 单元测试与对应 contract regressions。
 
 ## 当前状态（2026-12-17）
+- 1386 修正 FileUtils Android instrumentation 源码的 nullable ByteArray 断言和文件名映射表达式；未执行。
 - 1385 迁入 pinned FileUtils/ConvertUtils app-runtime utility，并新增 Android instrumentation 回归源码，覆盖文件 IO、排序、大小格式化与基础转换；未执行。此依赖为 RuleBigDataHelp/BookHelp 与 Book/BookChapter 服务闭包的前置，不代表服务类型已迁入。
 - 1373 将纯 ExploreKind 模型迁入 legado-model-runtime，保留 pinned equality/hash/default-style 行为；新增 JVM 回归源码，未执行。
 - 1372 对 pinned BaseSource/BookSource 扩展导入做静态闭包盘点，列出真实缺失接口/扩展/类型；未运行测试。

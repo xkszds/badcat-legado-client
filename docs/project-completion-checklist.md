@@ -1,3 +1,8 @@
+## 1386 — Tighten FileUtils regression assertion types
+
+- Corrected the new Android instrumentation source to unwrap the nullable readBytes() result and use a Kotlin-safe filename projection; production upstream utility sources are unchanged.
+- Test source remains unexecuted. No Gradle/CI/APK/server action.
+
 ## 1385 — Add pinned FileUtils and ConvertUtils runtime dependencies
 
 - Ported pinned upstream FileUtils and ConvertUtils into app runtime, resolving the real utility dependency imported by RuleBigDataHelp and needed by the upcoming Book/BookChapter service closure.

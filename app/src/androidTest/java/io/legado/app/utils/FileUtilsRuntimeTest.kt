@@ -24,7 +24,7 @@ class FileUtilsRuntimeTest {
         assertTrue(file.isFile)
         assertTrue(FileUtils.writeText(file.absolutePath, content))
         assertEquals("hello Legado", FileUtils.readText(file.absolutePath))
-        assertArrayEquals(content.toByteArray(), FileUtils.readBytes(file.absolutePath))
+        assertArrayEquals(content.toByteArray(), FileUtils.readBytes(file.absolutePath)!!
         assertEquals("txt", FileUtils.getExtension(file.name))
         assertTrue(FileUtils.delete(root, deleteRootDir = true))
         assertFalse(root.exists())
@@ -42,7 +42,7 @@ class FileUtilsRuntimeTest {
             startDirPath = root.absolutePath,
             sortType = FileUtils.BY_NAME_ASC,
         )
-        assertEquals(listOf("a.txt", "b.txt"), sorted.map(File::getName))
+        assertEquals(listOf("a.txt", "b.txt"), sorted.map { it.name })
         assertEquals("0", ConvertUtils.formatFileSize(0))
         assertEquals("1 kb", ConvertUtils.formatFileSize(1024))
         assertEquals("2 b", FileUtils.getSize(File(root, "b.txt").absolutePath))
