@@ -1,3 +1,7 @@
+## Current third-category status — 1523
+
+Pinned JsonExtensions and JsonPath 3.0.0 dependency are migrated; typed reader/suppressed missing-path contract source is added but not executed. This prepares BaseAssociationViewModel/online-import classification; online import remains open. No tests, Gradle, CI or APK were run.
+
 ## Current third-category status — 1522
 
 Pinned Android Context.selector overloads are migrated and delegate to AndroidAlertBuilder. This closes the selector leaf for BottomWebViewDialog. OnLineImportActivity remains blocked on its import-dialog graph; Download service and BottomWebViewDialog UI/helper dependencies remain open. No tests, Gradle, CI or APK were run.

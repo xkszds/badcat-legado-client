@@ -84,6 +84,8 @@ dependencies {
     implementation("com.github.bumptech.glide:glide:5.0.7")
     ksp("com.github.bumptech.glide:ksp:5.0.7")
     implementation("com.google.code.gson:gson:2.14.0")
+    // Pinned JsonPath context and typed reader extensions used by upstream import/runtime flows.
+    implementation("com.jayway.jsonpath:json-path:3.0.0")
     // Pinned upstream chapter-title matching dependency used by BookHelp.getDurChapter().
     implementation("org.apache.commons:commons-text:1.13.1")
     // The app hosts coroutine-based source catalog operations and background engine calls.

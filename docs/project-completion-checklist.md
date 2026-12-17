@@ -1,3 +1,9 @@
+## 1523 — Migrate pinned JsonPath context and typed readers
+
+- 日期：2026-12-18。
+- Migrated the pinned JsonExtensions owner: shared SUPPRESS_EXCEPTIONS JsonPath ParseContext and typed String/Boolean/Int/Long readers.
+- Added the exact upstream JsonPath 3.0.0 runtime dependency used by import and parsing flows, plus JVM contract regression source for scalar typing and missing-path suppression (not executed). This is a prerequisite for BaseAssociationViewModel/online-import classification, not a claim that online import is closed. No Gradle, CI, APK, artifact download or server action.
+
 ## 1522 — Migrate pinned Android selector extensions
 
 - 日期：2026-12-18。
