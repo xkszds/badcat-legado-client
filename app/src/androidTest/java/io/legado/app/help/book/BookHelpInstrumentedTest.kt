@@ -81,4 +81,42 @@ class BookHelpInstrumentedTest {
             file.delete()
         }
     }
+    @Test
+    fun imageCacheWritesAtomicallyAndRejectsInvalidCachedImage() {
+        val suffix = System.nanoTime()
+        val book = Book(bookUrl = "image-cache-$suffix", name = "Image $suffix", author = "Author")
+        val chapter = BookChapter(
+            url = "https://example.test/chapter",
+            title = "Image chapter",
+            bookUrl = book.bookUrl,
+            index = 9,
+        )
+        val imageUrl = "https://example.test/image.svg"
+        val svg = """<svg xmlns="http://www.w3.org/2000/svg" width="12" height="8"><rect width="12" height="8"/></svg>"""
+            .toByteArray(Charsets.UTF_8)
+        val invalid = "not-an-image".toByteArray(Charsets.UTF_8)
+        val token = BookHelp.contentSaveToken(book, chapter)
+        try {
+            assertTrue(BookHelp.saveContent(
+                book,
+                chapter,
+                """<img src="$imageUrl">""",
+                token,
+            ))
+            assertTrue(BookHelp.checkImage(svg))
+            BookHelp.writeImage(book, imageUrl, svg)
+            val imageFile = BookHelp.getImage(book, imageUrl)
+            assertTrue(imageFile.isFile)
+            assertTrue(imageFile.readBytes().contentEquals(svg))
+            assertTrue(BookHelp.hasImageContent(book, chapter))
+
+            BookHelp.writeImage(book, imageUrl, invalid)
+            assertFalse(BookHelp.checkImage(invalid))
+            assertFalse(BookHelp.hasImageContent(book, chapter))
+            assertFalse(imageFile.exists())
+        } finally {
+            BookHelp.clearCache(book)
+        }
+    }
+
 }

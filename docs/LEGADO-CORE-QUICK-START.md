@@ -20,7 +20,7 @@
 - 唯一开发分支：main；写入前核对 HEAD，提交使用旧 HEAD 作 expected SHA，提交后重新核对分支和清单。
 - 固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a；不得静默升级。
 - 当前主线：第三阶段上游核心差异闭合。真实上游类型、服务和依赖必须迁移；不得用 DTO、Any?、marker 或空实现冒充闭合。
-- 当前最新第三类记录：1447。迁入 pinned Server/WebDavConfig 模型、servers Room 表及 4→5 migration、同步 DAO，并将 WebDAV-origin 的 serverID 元数据接入 Authorization；同时迁入 CustomUrl 属性解析 host。仅完成源码级闭包；JVM/Android 回归源码已添加但未执行。1446 修正 WebDAV direct-file restore 的 cacheLocalUri import。1444 修正 archiveName host 依赖，1443 本地归档恢复。
+- 当前最新第三类记录：1448。迁入 BookHelp 每本书图片缓存路径/后缀、AtomicFile 单图写入、图片尺寸缓存失效、删除版本递增及 Bitmap/SVG 缓存校验；Android instrumentation 回归源码已添加但未执行。此为图片缓存基础切片，远程 AnalyzeUrl/BookSource 下载、ImageUtils 解密、多文件正文+图片事务、图片保留策略及全局无效缓存清理仍未闭合。1447 迁入 Server/WebDavConfig、servers Room 表/DAO、CustomUrl 属性与 per-server WebDAV Authorization。
 
 ## 执行约束
 

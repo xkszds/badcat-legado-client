@@ -3,6 +3,13 @@ package io.legado.app.help.book
 import androidx.core.util.AtomicFile
 import android.os.ParcelFileDescriptor
 import androidx.documentfile.provider.DocumentFile
+import io.legado.app.constant.AppPattern
+import io.legado.app.utils.BitmapUtils
+import io.legado.app.utils.MD5Utils
+import io.legado.app.utils.NetworkUtils
+import io.legado.app.utils.SvgUtils
+import io.legado.app.utils.UrlUtil
+import java.io.ByteArrayInputStream
 import java.io.FileNotFoundException
 import java.util.zip.ZipFile
 import io.legado.app.utils.isContentScheme
@@ -86,6 +93,8 @@ object BookHelp {
         get() = appCtx.getExternalFilesDir(null) ?: appCtx.filesDir
     private const val cacheFolderName = "book_cache"
     private const val cacheEpubFolderName = "epub"
+    private const val cacheImageFolderName = "images"
+    private val imageVersions = hashMapOf<String, Long>()
     private val contentSaveFence = ContentSaveFence()
 
     private fun bookFolder(folderName: String) = File(File(downloadDir, cacheFolderName), folderName)
@@ -257,6 +266,77 @@ object BookHelp {
 
     internal fun isContentSaveCurrent(token: ContentSaveToken): Boolean =
         contentSaveFence.state(token.key).version == token.version
+
+
+    /** Resolve the pinned per-book image cache path from the absolute resource URL. */
+    fun getImage(book: Book, src: String): File = File(
+        bookFolder(book.getFolderName()),
+        "$cacheImageFolderName/${MD5Utils.md5Encode16(src)}.${getImageSuffix(src)}",
+    )
+
+    fun getImageSuffix(src: String): String = UrlUtil.getSuffix(src, "jpg")
+
+    @Synchronized
+    fun isImageExist(book: Book, src: String): Boolean = getImage(book, src).isFile
+
+    /** Publish a complete image using AtomicFile; readers never observe a partial write. */
+    @Synchronized
+    fun writeImage(book: Book, src: String, bytes: ByteArray) {
+        val file = getImage(book, src)
+        file.parentFile?.let { parent ->
+            if (!parent.exists() && !parent.mkdirs()) throw IOException("Cannot create image cache directory")
+        }
+        val atomic = AtomicFile(file)
+        var output: FileOutputStream? = null
+        try {
+            output = atomic.startWrite()
+            output.write(bytes)
+            atomic.finishWrite(output)
+            output = null
+        } catch (error: Throwable) {
+            output?.let(atomic::failWrite)
+            throw error
+        }
+        imageVersions[file.absolutePath] = (imageVersions[file.absolutePath] ?: 0L) + 1L
+        BitmapUtils.removeImageSizeCache(file.absolutePath)
+    }
+
+    @Synchronized
+    fun delImage(book: Book, src: String) {
+        val file = getImage(book, src)
+        imageVersions[file.absolutePath] = (imageVersions[file.absolutePath] ?: 0L) + 1L
+        BitmapUtils.removeImageSizeCache(file.absolutePath)
+        if (file.exists() && !file.delete()) throw IOException("Cannot delete image cache: ${file.name}")
+    }
+
+    /** True only when every referenced image is present and decodable as bitmap or SVG. */
+    fun hasImageContent(book: Book, chapter: BookChapter): Boolean {
+        if (!hasContent(book, chapter)) return false
+        var valid = true
+        getContent(book, chapter)?.let { content ->
+            val matcher = AppPattern.imgPattern.matcher(content)
+            while (matcher.find()) {
+                val src = matcher.group(1) ?: continue
+                val absoluteUrl = NetworkUtils.getAbsoluteURL(chapter.url, src)
+                val image = getImage(book, absoluteUrl)
+                if (!image.isFile) {
+                    valid = false
+                    continue
+                }
+                if (BitmapUtils.getImageSize(image.absolutePath) == null &&
+                    SvgUtils.getSize(image.absolutePath) == null
+                ) {
+                    valid = false
+                    delImage(book, absoluteUrl)
+                }
+            }
+        }
+        return valid
+    }
+
+    internal fun checkImage(bytes: ByteArray): Boolean =
+        BitmapUtils.isImage(bytes) ||
+            SvgUtils.getSize(ByteArrayInputStream(bytes)) != null
 
     fun setRemoveSameTitle(book: Book, chapter: BookChapter, removeSameTitle: Boolean) {
         val fileName = chapter.getFileName("nr")
