@@ -1,3 +1,7 @@
+## Current third-category status — 1527
+
+BaseService is migrated with LifecycleService, permission preflight, foreground-start denial handling, timeout/task-removal shutdown and coroutine helper. lifecycle-service dependency and PermissionRationaleGate regression source are included (not executed). The host has no io.legado.app.App subclass, so AppLog replaces LogUtils and unavailable LifecycleHelp global callbacks are omitted; permission runtime is closed. No tests, Gradle, CI or APK were run.
+
 ## Current third-category status — 1526
 
 Request/RequestManager/PermissionsCompat.Builder/PermissionActivity are migrated, covering request queue, rationale and runtime/notification/all-files/battery/overlay settings routes. PermissionActivity is registered non-exported with translucent AppCompat theme and required rationale strings. Missing permissions extras are safely treated as empty for TYPE_REQUEST_SETTING. BaseService is no longer blocked on PermissionsCompat. No tests, Gradle, CI or APK were run.

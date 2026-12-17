@@ -1,3 +1,10 @@
+## 1527 — Migrate BaseService permission-aware lifecycle host
+
+- 日期：2026-12-18。
+- Migrated pinned BaseService foreground-service lifecycle, permission preflight (notifications and battery-optimization exemption), coroutine execution helper, foreground-start denial handling and timeout/task-removal shutdown behavior.
+- Added the lifecycle-service artifact required by LifecycleService and a JVM PermissionRationaleGate regression source (not executed).
+- Host adaptation: this app has no io.legado.app.App Application subclass and does not register upstream LifecycleHelp callbacks. BaseService therefore uses the existing AppLog sink for lifecycle diagnostics and omits the unavailable global activity/service registry hooks; permission and foreground-service behavior remains active. No tests, Gradle, CI, APK, artifact download or server action.
+
 ## 1526 — Migrate permission request runtime and activity
 
 - 日期：2026-12-18。

@@ -16,6 +16,8 @@
 
 ## 当前基线
 
+- 当前最新第三类记录：1527。已迁入 BaseService（LifecycleService、权限预检、前台服务启动拒绝处理、timeout/task-removal 关闭与 coroutine helper），补上 lifecycle-service 依赖和 PermissionRationaleGate 回归测试源码（未执行）。宿主没有 io.legado.app.App，使用现有 AppLog 替代 LogUtils 并省略未注册的 LifecycleHelp 全局回调；权限运行时已闭合。
+
 - 当前最新第三类记录：1526。已迁入 Request/RequestManager/PermissionsCompat.Builder/PermissionActivity，闭合权限请求队列、rationale 与运行时/通知/所有文件/电池优化/悬浮窗设置路由；注册非导出 PermissionActivity，补齐透明主题和提示文案。修正 TYPE_REQUEST_SETTING 缺少 permissions extra 时的上游强制解包崩溃。BaseService 现在不再受 PermissionsCompat 缺失阻塞。
 
 - 当前最新第三类记录：1525。已迁入 IntentType MIME 映射、IntentAction/NotificationId 常量与 Android 16 promoted-progress notification helpers；补齐 AppConfig.liveUpdateNotifications（复用 PreferKey，默认 false）。IntentType 回归测试源码已添加但未执行。DownloadService/BaseService、通知 channel 与 Manifest 依赖仍待闭合。
