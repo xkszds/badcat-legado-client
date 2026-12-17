@@ -4,10 +4,9 @@ import io.legado.app.exception.NoStackTraceException
 import io.legado.app.help.config.AppConfig
 import io.legado.app.help.source.shouldSuppressSourceNavigation
 import io.legado.app.help.JsEncodeUtils
+import io.legado.app.help.parseJsRequestHeaders
 
 import io.legado.app.utils.JsURL
-import io.legado.app.utils.GSON
-import io.legado.app.utils.fromJsonObject
 
 import org.jsoup.Connection
 
@@ -937,30 +936,16 @@ class RhinoSafeSourceJavaExtensions(
         }
     }
 
-    private fun parseRequestHeaders(headers: Any?): Map<String, String> {
-        val rawHeaders: Map<*, *> = when (headers) {
-            null -> return emptyMap()
-            is Scriptable -> headers.ids.associate { id ->
+    private fun parseRequestHeaders(headers: Any?): Map<String, String> =
+        if (headers is Scriptable) {
+            val scriptableValues = headers.ids.associate { id ->
                 val name = id.toString()
                 name to headers.get(name, headers)
             }
-            is Map<*, *> -> headers
-            is String -> GSON.fromJsonObject<Map<String, Any?>>(headers).getOrElse {
-                throw IllegalArgumentException("Invalid request header JSON", it)
-            }
-            else -> throw IllegalArgumentException(
-                "Request headers must be a map or JSON string, got ${headers.javaClass.name}"
-            )
+            parseJsRequestHeaders(scriptableValues)
+        } else {
+            parseJsRequestHeaders(headers)
         }
-        return buildMap(rawHeaders.size) {
-            rawHeaders.forEach { (name, value) ->
-                require(name != null && value != null) {
-                    "Request header names and values cannot be null"
-                }
-                put(name.toString(), value.toString())
-            }
-        }
-    }
 
     fun put(key: String, value: String): String = activeSourceContext().put(key, value)
 

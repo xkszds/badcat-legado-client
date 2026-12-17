@@ -20,8 +20,8 @@
 - 唯一开发分支：main；写入前核对 HEAD，提交使用旧 HEAD 作 expected SHA，提交后重新核对分支和清单。
 - 固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a；不得静默升级。
 - 当前主线：第三阶段上游核心差异闭合。真实上游类型、服务和依赖必须迁移；不得用 DTO、Any?、marker 或空实现冒充闭合。
-- 当前最新第三类记录：1395。1395 新增基于 FileReplaceRuleCatalog/LegadoReplaceRuleSelector 的真实 ReplaceRule DAO 宿主适配器及 Android 回归源码（未运行），尚未接入 appDb；1394 ReadBookConfig，1393 Coroutine，1392 偏好/颜色/文件扩展。详细范围以 03-LEGADO-RUNTIME-INDEX.md 顶部记录为准。
-- 已覆盖：Book/BookChapter/SearchBook 的 Room projection 与 raw JSON lossless mapping；保持 LegadoBookEntity/LegadoBookChapterEntity 为单一 Room owner。ReadBookConfig 已迁入但尚未执行验证；尚未闭合：appDb DAO 宿主门面与新 ReplaceRule 适配器接线、真实 Book/BookChapter app-runtime 类型及服务与现有 projection store 的桥接、AnalyzeUrl、BaseSource、BookSource、JsExtensions、BatchContentContext、BookSourceExtensions、ConcurrentRateLimiter、JsSourceEngine，以及 BookSourcePart.getBookSource()/toBookSource() 的无损映射。
+- 当前最新第三类记录：1396。1396 补入 pinned parseJsRequestHeaders 共享请求头解析契约并复用 Rhino 宿主解析路径，新增 JVM 回归源码（未运行）；1395 ReplaceRule 文件存储 DAO 适配器（未接 appDb）；1394 ReadBookConfig。详细范围以 03-LEGADO-RUNTIME-INDEX.md 顶部记录为准。
+- 已覆盖：Book/BookChapter/SearchBook 的 Room projection 与 raw JSON lossless mapping；保持 LegadoBookEntity/LegadoBookChapterEntity 为单一 Room owner。ReadBookConfig 已迁入但尚未执行验证；尚未闭合：appDb DAO 宿主门面与 ReplaceRule 适配器接线、真实 Book/BookChapter app-runtime 类型及服务与现有 projection store 的桥接、AnalyzeUrl、BaseSource、BookSource、JsExtensions、BatchContentContext、BookSourceExtensions、ConcurrentRateLimiter、JsSourceEngine，以及 BookSourcePart.getBookSource()/toBookSource() 的无损映射。
 
 ## 执行约束
 

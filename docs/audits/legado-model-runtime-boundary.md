@@ -109,3 +109,8 @@ The existing LegadoRoomEntityMapper and LegadoCoreModelStore already provide com
 ## Replacement-rule DAO host adapter (record 1395)
 
 The app currently persists replacement rules through `FileReplaceRuleCatalog` (AtomicFile JSON) and selects scope matches through `LegadoReplaceRuleSelector`; the pinned upstream `ReplaceRule` model exists but is not registered as a second Room owner. Record 1395 adds a synchronous DAO-shaped adapter that maps catalog records to that existing model, delegates title/content scope selection to the existing selector, and maps enable updates back to the same catalog. It is not yet wired into the future `appDb` facade. This deliberately avoids creating a duplicate Room `replace_rules` table.
+
+
+## JS request-header parser helper (record 1396)
+
+The pinned `parseJsRequestHeaders` helper is an internal package-level contract in `io.legado.app.help`, not one of the public JsExtensions JavaScript methods. It accepts null, a Map, or a JSON string; stringifies non-null names/values; and rejects malformed JSON, unsupported types, and null entries. The app Rhino bridge now delegates its Map/JSON path to this shared helper while retaining its Rhino `Scriptable` conversion before delegation. This closes only the parser helper, not the AnalyzeUrl/JsExtensions runtime dependency graph.
