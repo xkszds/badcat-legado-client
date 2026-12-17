@@ -1,3 +1,9 @@
+## 1444 — Keep local archive recovery independent of the not-yet-migrated CustomUrl host
+
+- Removed the premature dependency on the unported `CustomUrl` runtime from archive filename resolution. Local archive restoration now resolves the final path segment through Android Uri parsing, with a plain-path fallback.
+- Explicit WebDAV-origin archive URL option/attribute normalization remains deferred until the pinned WebDAV/CustomUrl host is migrated; this avoids a false claim that WebDAV recovery is already complete.
+- Static reference check only. No Gradle compile/test, CI, APK build or server access.
+
 ## 1443 — Restore missing local books from their original archive
 
 - Added the pinned archive-name/URI resolution contract and local-book stream recovery: only recognized missing-file failures trigger recovery; permission/security errors and cancellation are propagated without being mistaken for deleted files.

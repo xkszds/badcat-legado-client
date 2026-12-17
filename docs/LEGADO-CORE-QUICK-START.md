@@ -20,7 +20,7 @@
 - 唯一开发分支：main；写入前核对 HEAD，提交使用旧 HEAD 作 expected SHA，提交后重新核对分支和清单。
 - 固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a；不得静默升级。
 - 当前主线：第三阶段上游核心差异闭合。真实上游类型、服务和依赖必须迁移；不得用 DTO、Any?、marker 或空实现冒充闭合。
-- 当前最新第三类记录：1443。1443 补齐本地书籍丢失时从原压缩包恢复：按原书文件名定位 archive、区分真正缺失与权限/取消错误、恢复到配置的 SAF/文件目录、路径约束并清理 reader cache；只更新运行时 URI，不改持久 bookUrl。新增 JVM 回归源码，未执行。1442 已迁入完整 MOBI parser/reader，1441 PDF，1440 UMD，1438 EPUB。仍未闭合：WebDAV remote-file recovery、图片资源下载/原子提交和无效缓存清理；BookSource/AnalyzeUrl 真实 runtime host；完整 ReadBook 生命周期 owner 与 CanvasRecorder 绘制实现。
+- 当前最新第三类记录：1444。1444 移除本地 archiveName 解析对尚未迁入的 CustomUrl host 的错误依赖，使用 Uri path segment；本地 archive restore 仍按 1443 闭合。WebDAV-origin URL attribute 归一化留待 WebDAV/CustomUrl host 迁入。静态引用核对，未编译/测试。
 
 ## 执行约束
 
