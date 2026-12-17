@@ -1,5 +1,9 @@
 ## Current third-category status — 1522
 
+Pinned Android Context.selector overloads are migrated and delegate to AndroidAlertBuilder. This closes the selector leaf for BottomWebViewDialog. OnLineImportActivity remains blocked on its import-dialog graph; Download service and BottomWebViewDialog UI/helper dependencies remain open. No tests, Gradle, CI or APK were run.
+
+## Current third-category status — 1522
+
 The pinned dialog_web_view.xml layout prerequisite is present with the two ViewBinding container IDs used by BottomWebViewDialog. This closes only the resource/binding layout dependency; the dialog class, online-import flow and browser lifecycle remain open. No tests, Gradle, CI or APK were run.
 
 ## Current third-category status — 1521

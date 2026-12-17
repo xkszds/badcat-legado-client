@@ -16,6 +16,8 @@
 
 ## 当前基线
 
+- 当前最新第三类记录：1522。已迁入 AndroidSelectors 的 Context.selector 重载，复用 AndroidAlertBuilder；闭合 BottomWebViewDialog 的 selector leaf。OnLineImportActivity 仍受多种 Import*Dialog/VM 依赖阻塞，Download service 与 BottomWebViewDialog UI/helper 链继续盘点。
+
 - 当前最新第三类记录：1522。已迁入 BottomWebViewDialog 的 pinned dialog_web_view.xml 布局，提供 web_view_container/custom_web_view 两个 ViewBinding 所需容器 ID；仅闭合布局依赖，不代表浏览器 Dialog/生命周期已迁入。下一步闭合 OnLineImportActivity 的真实导入链依赖，再迁入 BottomWebViewDialog 本体。\n\n- 当前最新第三类记录：1521。已迁入 HandleFileContract/HandleFileActivity 与真实 Manifest host；补齐 ActivityTranslucenceBinding、RotateLoading/attrs、文件选择/手动输入/上传导出所需 strings 和透明遮罩颜色。依赖复用 IntentData/JSON、SelectItem、RealPathUtil、FilePickerDialog/ViewModel、Permissions、SelectImageContract、alert DSL 与 URI helpers。权限 grant 回归测试源码已添加但未执行。下一步转入 BottomWebViewDialog 的真实 UI/在线导入依赖。
 
 - 当前最新第三类记录：1520。已迁入 BaseActivity/VMBaseActivity；补齐 AppConfig 的主题/状态栏/导航栏/预测性返回设置投影，ThemeConfig 背景图缓存/九宫格/模糊加载与 MD5 helper。启用 app ViewBinding 生成，并补上现有 BitmapUtils.stackBlur 所需 pinned toolkit 依赖。HandleFileContract/HandleFileActivity 的资源与 Manifest host 已由 1521 闭合。

@@ -1,3 +1,9 @@
+## 1522 — Migrate pinned Android selector extensions
+
+- 日期：2026-12-18。
+- Migrated the pinned Context.selector overloads for untitled/titled lists and both CharSequence/generic item callbacks. They delegate to the already migrated AndroidAlertBuilder, preserving the shared alert selection behavior without adding a second dialog implementation.
+- This closes the Android selector leaf imported by BottomWebViewDialog; the online-import activity/dialog graph and Download service remain separate open dependencies. No tests, Gradle, CI, APK, artifact download or server action.
+
 ## 1522 — Migrate pinned BottomWebViewDialog layout prerequisite
 
 - 日期：2026-12-18。
