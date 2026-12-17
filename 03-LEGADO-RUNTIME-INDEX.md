@@ -1,3 +1,9 @@
+## 1406 — Close BookHelp/ContentProcessor AppConfig preference leaves
+
+- Added pinned AppConfig settings used by BookHelp/ContentProcessor: imageRetainNum (default 0), preDownloadNum (default 2), tocCountWords (default true), chineseConverterType (default 0), and adaptSpecialStyle (default true). They use the existing default SharedPreferences and exact PreferKey identifiers; setter behavior matches upstream without added clamping.
+- Extended the Android instrumentation regression source to cover defaults, persistence, and boolean/int round trips. Test source remains unexecuted.
+- This closes these five preference leaves only. The real ReadBook state owner, remaining BookHelp/ContentProcessor dependencies, Book/BookChapter runtime classes and lossless store/DAO bridge remain open. No Gradle/build/CI/APK/server action.
+
 ## 1405 — Restore the pinned Book model's AppConfig preference leaves
 
 - Added the exact replaceEnableDefault, audioSkipOpenCredits, and audioSkipCloseCredits AppConfig properties used by pinned Book; all read/write through the app's existing default SharedPreferences and pinned PreferKey names. Audio skip setters retain the upstream non-negative clamp.

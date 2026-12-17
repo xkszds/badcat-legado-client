@@ -49,4 +49,25 @@ object AppConfig {
                 .putInt(PreferKey.audioSkipCloseCredits, value.coerceAtLeast(0))
                 .apply()
         }
+
+    var imageRetainNum: Int
+        get() = defaultPreferences().getInt(PreferKey.imageRetainNum, 0)
+        set(value) { defaultPreferences().edit().putInt(PreferKey.imageRetainNum, value).apply() }
+
+    var preDownloadNum: Int
+        get() = defaultPreferences().getInt(PreferKey.preDownloadNum, 2)
+        set(value) { defaultPreferences().edit().putInt(PreferKey.preDownloadNum, value).apply() }
+
+    var tocCountWords: Boolean
+        get() = defaultPreferences().getBoolean(PreferKey.tocCountWords, true)
+        set(value) { defaultPreferences().edit().putBoolean(PreferKey.tocCountWords, value).apply() }
+
+    var chineseConverterType: Int
+        get() = defaultPreferences().getInt(PreferKey.chineseConverterType, 0)
+        set(value) { defaultPreferences().edit().putInt(PreferKey.chineseConverterType, value).apply() }
+
+    var adaptSpecialStyle: Boolean
+        get() = defaultPreferences().getBoolean(PreferKey.adaptSpecialStyle, true)
+        set(value) { defaultPreferences().edit().putBoolean(PreferKey.adaptSpecialStyle, value).apply() }
+
 }

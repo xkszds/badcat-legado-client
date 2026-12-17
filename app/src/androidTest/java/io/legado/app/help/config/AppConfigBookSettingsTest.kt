@@ -20,6 +20,11 @@ class AppConfigBookSettingsTest {
             PreferKey.replaceEnableDefault,
             PreferKey.audioSkipOpenCredits,
             PreferKey.audioSkipCloseCredits,
+            PreferKey.imageRetainNum,
+            PreferKey.preDownloadNum,
+            PreferKey.tocCountWords,
+            PreferKey.chineseConverterType,
+            PreferKey.adaptSpecialStyle,
         )
         val previous = preferences.all.filterKeys { it in keys }
         try {
@@ -31,6 +36,22 @@ class AppConfigBookSettingsTest {
             assertTrue(AppConfig.replaceEnableDefault)
             assertEquals(0, AppConfig.audioSkipOpenCredits)
             assertEquals(0, AppConfig.audioSkipCloseCredits)
+            assertEquals(0, AppConfig.imageRetainNum)
+            assertEquals(2, AppConfig.preDownloadNum)
+            assertTrue(AppConfig.tocCountWords)
+            assertEquals(0, AppConfig.chineseConverterType)
+            assertTrue(AppConfig.adaptSpecialStyle)
+
+            AppConfig.imageRetainNum = 4
+            AppConfig.preDownloadNum = 7
+            AppConfig.tocCountWords = false
+            AppConfig.chineseConverterType = 2
+            AppConfig.adaptSpecialStyle = false
+            assertEquals(4, AppConfig.imageRetainNum)
+            assertEquals(7, AppConfig.preDownloadNum)
+            assertEquals(false, AppConfig.tocCountWords)
+            assertEquals(2, AppConfig.chineseConverterType)
+            assertEquals(false, AppConfig.adaptSpecialStyle)
 
             AppConfig.audioSkipOpenCredits = 17
             AppConfig.audioSkipCloseCredits = 23
