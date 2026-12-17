@@ -20,7 +20,7 @@
 - 唯一开发分支：main；写入前核对 HEAD，提交使用旧 HEAD 作 expected SHA，提交后重新核对分支和清单。
 - 固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a；不得静默升级。
 - 当前主线：第三阶段上游核心差异闭合。真实上游类型、服务和依赖必须迁移；不得用 DTO、Any?、marker 或空实现冒充闭合。
-- 当前最新第三类记录：1426。1426 恢复 pinned BookChapterMigration 章节匹配算法和 Book.migrateTo() 的进度/标题替换/本地阅读设置迁移；补入上游 Apache Commons Text 1.13.1，新增 JVM 与 Android 回归源码未执行。下一步闭合旧 Book/新 Book/TOC 单事务替换及 BookChapter TOC DAO；活动 ReadBook 状态解除仍待真实 ReadBook owner。
+- 当前最新第三类记录：1427。1427 接通同步 BookDao.replace(old,new,toc) 和完整 BookChapter TOC DAO，旧/新 Book 与 TOC 的 typed/raw 快照先校验，再原子替换并保留 unknown JSON；新增 Android instrumentation 回归源码未执行。1426 恢复 pinned BookChapterMigration 章节匹配算法和 Book.migrateTo() 的进度/标题替换/本地阅读设置迁移；补入上游 Apache Commons Text 1.13.1，新增 JVM 与 Android 回归源码未执行。下一步闭合旧 Book/新 Book/TOC 单事务替换及 BookChapter TOC DAO；活动 ReadBook 状态解除仍待真实 ReadBook owner。
 - 已覆盖：Book/BookChapter/SearchBook/ReadRecord 的 Room projection 与 raw JSON lossless mapping；保持现有 projection entity 为唯一 Room owner。ReadRecord.saveWithCover、时长累计、封面持久化和完整 ReadRecordDao 查询/聚合/元数据 API 已迁入，新增回归源码未执行。Book.migrateTo() 的章节匹配与进度/本地设置迁移已迁入；尚未闭合：旧 Book/新 Book/TOC 原子替换与完整 BookChapter TOC DAO，BookHelp/ContentProcessor 其余服务和 BookSource/AnalyzeUrl 依赖；活动 ReadBook 状态解除、完整 ReadBook 生命周期 owner 与 CanvasRecorder 绘制实现仍未迁入。
 
 ## 执行约束
@@ -34,4 +34,4 @@
 
 ## 唯一下一步
 
-下一步实现 appDb.bookDao.replace(oldBook,newBook,toc) 的同步单事务 host：先验证旧/新 Book 与全部旧 TOC typed/raw 快照，再合并旧 Book 本地设置和 unknown JSON、按章节 URL 迁移 unknown 字段、原子替换新 Book/TOC，并补齐 BookChapter TOC 查询/批量更新 API。随后补齐 BookHelp/ContentProcessor 其余服务和 BookSource/AnalyzeUrl 依赖；最后迁移真实 ReadBook owner并解除删除活动书籍的状态。所有 DAO 继续复用唯一 LegadoCoreDatabase，不注册重复实体。当前不运行 CI。
+下一步闭合 BookHelp/ContentProcessor 的正文/章节处理服务与 BookSource/AnalyzeUrl 依赖；重点审查目录解析、章节 URL、书源规则上下文是否有真实 host 缺口。随后迁移真实 ReadBook owner并解除删除活动书籍的状态。所有 DAO 继续复用唯一 LegadoCoreDatabase，不注册重复实体。当前不运行 CI。

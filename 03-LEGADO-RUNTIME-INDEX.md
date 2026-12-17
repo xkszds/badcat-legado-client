@@ -1,3 +1,10 @@
+## 1427 — Add synchronous atomic Book/TOC replacement and TOC DAO host
+
+- Added blocking Room chapter insert/delete/search-index methods and a single-transaction replaceBookAndChaptersBlocking() owner. It validates target/previous Book and every affected Chapter typed/raw snapshot before FK cascades, retains old Book local read settings and unknown Book JSON, merges unknown chapter JSON by exact identity then chapter URL, and commits the replacement Book plus complete TOC/raw rows together.
+- Restored BookChapter TOC DAO query/search/count/insert/update/metadata/delete host methods on the existing LegadoCoreRoomStore. Vararg chapter updates run in one transaction; insert uses index/URL replacement semantics and routes through the validated atomic Book/TOC owner.
+- Added BookDaoAdapter.replace(oldBook,newBook,chapters) to connect Book.migrateTo() output to the atomic store operation.
+- Added Android instrumentation source for old/new Book replacement, complete TOC transfer and future Book/Chapter JSON preservation. Tests remain unexecuted; no build/CI/APK/server action.
+
 ## 1425 — Enforce typed/raw validation on scalar reads and vararg DAO mutations
 
 - Changed per-device read-time lookup and latest metadata timestamp to validate the typed ReadRecord row(s) against raw JSON before returning scalar values.

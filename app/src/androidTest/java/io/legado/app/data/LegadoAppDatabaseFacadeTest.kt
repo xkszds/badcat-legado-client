@@ -380,4 +380,48 @@ class LegadoAppDatabaseFacadeTest {
         assertEquals(false, migrated.canUpdate)
         assertEquals(oldBook.readConfig, migrated.readConfig)
     }
+
+    @Test
+    fun replacingBookAndTocIsAtomicAndPreservesUnknownRawFields() = runBlocking {
+        val store = appDb.coreModelStore
+        val suffix = System.nanoTime()
+        val oldUrl = "toc-migrate-old-$suffix"
+        val newUrl = "toc-migrate-new-$suffix"
+        val oldJson = """{"bookUrl":"$oldUrl","name":"Atomic migration $suffix","author":"Author","origin":"source://old","durChapterIndex":2,"durChapterTitle":"第七章 夜色","totalChapterNum":20,"futureBookField":{"keep":true}}"""
+        val oldTocJson = """[{"url":"chapter-2","bookUrl":"$oldUrl","title":"第七章 夜色","index":2,"futureChapterField":"keep"}]"""
+        store.importBookSnapshotJson(oldJson, oldTocJson)
+        try {
+            val oldBook = store.bookBlocking(oldUrl)!!.toRuntimeBook().apply {
+                readConfig = Book.ReadConfig(useReplaceRule = false)
+                durChapterPos = 73
+                durChapterTime = 1234L
+                group = 8L
+                order = 4
+                customCoverUrl = "custom-cover"
+            }
+            val newBook = Book(bookUrl = newUrl, name = oldBook.name, author = oldBook.author, origin = "source://new")
+            val titles = listOf("序章", "第一章 开始", "第七章 夜色", "第八章 清晨", "终章")
+            val toc = titles.mapIndexed { index, title ->
+                val url = if (index == 2) "chapter-2" else "new-chapter-$index"
+                BookChapter(url = url, title = title, bookUrl = newUrl, index = index)
+            }
+            val migrated = oldBook.migrateTo(newBook, toc)
+            assertEquals(2, migrated.durChapterIndex)
+            appDb.bookDao.replace(oldBook, migrated, toc)
+
+            assertEquals(null, store.bookBlocking(oldUrl))
+            assertEquals(newUrl, store.bookBlocking(newUrl)?.bookUrl)
+            assertEquals(5, store.chaptersBlocking(newUrl).size)
+            val snapshot = store.exportBookSnapshotJson(newUrl)
+            val bookWire = com.google.gson.JsonParser.parseString(snapshot.bookJson).asJsonObject
+            assertEquals(true, bookWire.get("futureBookField").asJsonObject.get("keep").asBoolean)
+            val chapterWire = com.google.gson.JsonParser.parseString(snapshot.chaptersJson).asJsonArray
+            val retainedChapter = chapterWire.first { it.asJsonObject.get("url").asString == "chapter-2" }.asJsonObject
+            assertEquals("keep", retainedChapter.get("futureChapterField").asString)
+            assertEquals("custom-cover", store.bookBlocking(newUrl)?.customCoverUrl)
+        } finally {
+            store.deleteBookBlocking(newUrl)
+            store.deleteBookBlocking(oldUrl)
+        }
+    }
 }

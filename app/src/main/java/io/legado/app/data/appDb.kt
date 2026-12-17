@@ -37,11 +37,78 @@ class LegadoBookChapterDaoAdapter internal constructor(
     private val store: LegadoCoreModelStore,
 ) {
     fun update(vararg chapters: BookChapter) {
-        chapters.forEach { store.updateChapterBlocking(it.toLegadoBookChapter()) }
+        store.updateChaptersBlocking(chapters.map { it.toLegadoBookChapter() })
     }
 
     fun getChapter(bookUrl: String, index: Int): BookChapter? =
         store.chaptersBlocking(bookUrl).firstOrNull { it.index == index }?.toRuntimeBookChapter()
+
+    fun getChapter(bookUrl: String, title: String): BookChapter? =
+        store.chaptersBlocking(bookUrl).firstOrNull { it.title == title }?.toRuntimeBookChapter()
+
+    fun getChapterList(bookUrl: String): List<BookChapter> =
+        store.chaptersBlocking(bookUrl).map { it.toRuntimeBookChapter() }
+
+    fun getChapterList(bookUrl: String, start: Int, end: Int): List<BookChapter> =
+        store.chaptersBlocking(bookUrl).filter { it.index in start..end }.map { it.toRuntimeBookChapter() }
+
+    fun getChapterCount(bookUrl: String): Int = store.chaptersBlocking(bookUrl).size
+
+    fun search(bookUrl: String, key: String): List<BookChapter> {
+        val indexes = store.chapterSearchIndexesBlocking(bookUrl, key).toSet()
+        return store.chaptersBlocking(bookUrl).filter { it.index in indexes }.map { it.toRuntimeBookChapter() }
+    }
+
+    fun search(bookUrl: String, key: String, start: Int, end: Int): List<BookChapter> {
+        val indexes = store.chapterSearchIndexesBlocking(bookUrl, key, start, end).toSet()
+        return store.chaptersBlocking(bookUrl).filter { it.index in indexes }.map { it.toRuntimeBookChapter() }
+    }
+
+    fun searchIndexes(bookUrl: String, key: String, start: Int, end: Int): List<Int> =
+        store.chapterSearchIndexesBlocking(bookUrl, key, start, end)
+
+    fun insert(vararg chapters: BookChapter) {
+        chapters.groupBy { it.bookUrl }.forEach { (bookUrl, incomingRuntime) ->
+            val book = store.bookBlocking(bookUrl)
+                ?: error("Cannot insert TOC chapters without a Book parent")
+            val existing = store.chaptersBlocking(bookUrl)
+            val incoming = incomingRuntime.map { it.toLegadoBookChapter() }
+            val replacedIndexes = incoming.map { it.index }.toSet()
+            val replacedUrls = incoming.map { it.url }.toSet()
+            val merged = existing.filterNot {
+                it.index in replacedIndexes || it.url in replacedUrls
+            } + incoming
+            store.replaceBookAndChaptersBlocking(book, merged, bookUrl)
+        }
+    }
+
+    fun delByBook(bookUrl: String) {
+        val book = store.bookBlocking(bookUrl) ?: run {
+            check(store.chaptersBlocking(bookUrl).isEmpty()) {
+                "Cannot delete orphaned TOC rows for missing Book"
+            }
+            return
+        }
+        store.replaceBookAndChaptersBlocking(book, emptyList(), bookUrl)
+    }
+
+    fun updateContentMetadata(bookUrl: String, index: Int, title: String, imgUrl: String?) {
+        store.chaptersBlocking(bookUrl).firstOrNull { it.index == index }?.let { chapter ->
+            store.updateChapterBlocking(chapter.copy(title = title, imgUrl = imgUrl))
+        }
+    }
+
+    fun updateResourceMetadata(bookUrl: String, index: Int, title: String, imgUrl: String?, variable: String?) {
+        store.chaptersBlocking(bookUrl).firstOrNull { it.index == index }?.let { chapter ->
+            store.updateChapterBlocking(chapter.copy(title = title, imgUrl = imgUrl, variable = variable))
+        }
+    }
+
+    fun upWordCount(bookUrl: String, url: String, wordCount: String) {
+        store.chaptersBlocking(bookUrl).firstOrNull { it.url == url }?.let { chapter ->
+            store.updateChapterBlocking(chapter.copy(wordCount = wordCount))
+        }
+    }
 }
 
 
@@ -71,6 +138,14 @@ class LegadoBookDaoAdapter internal constructor(
 
     fun delete(vararg books: Book) {
         books.forEach { store.deleteBookBlocking(it.bookUrl) }
+    }
+
+    fun replace(oldBook: Book, newBook: Book, chapters: List<BookChapter>) {
+        store.replaceBookAndChaptersBlocking(
+            newBook.toLegadoBook(),
+            chapters.map { it.toLegadoBookChapter() },
+            oldBook.bookUrl,
+        )
     }
 }
 

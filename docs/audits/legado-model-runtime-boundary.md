@@ -249,3 +249,12 @@ BookChapterMigration reproduces the pinned BookHelp.getDurChapter() chapter-numb
 Book.migrateTo() restores progress mapping to the replacement TOC, target-book title replacement using the old Book's replacement context, and transfer of read time, group/order, cover overrides, intro/tag, update flag and ReadConfig. The title rules are read from the same existing replace-rule owner used by ContentProcessor; no duplicate replacement catalog or placeholder ContentProcessor was introduced.
 
 JVM and Android regression sources were added but not executed. The next open dependency is the synchronous atomic Book/TOC replacement host and the complete BookChapter TOC DAO; active ReadBook detachment remains pending the real ReadBook owner.
+
+
+## Atomic Book and TOC replacement host (record 1427)
+
+The synchronous appDb host now replaces a Book and its complete TOC in one Room transaction. Before any REPLACE/FK cascade it validates the target, previous and same-name/author Book snapshots and every affected Chapter/raw pair. It carries forward local Book settings and unknown Book fields, merges Chapter unknown fields by exact (url, bookUrl) identity and then URL fallback, and writes the new Book, Chapter projections and raw extensions atomically.
+
+The BookChapter DAO host now provides list/range/title/index lookup, SQL-LIKE search, count, insertion with Room-like index/URL replacement, transactional vararg updates, resource/content metadata updates, word-count updates and delete-by-book. All writes route through the single LegadoCoreDatabase/LegadoCoreRoomStore owner.
+
+Android instrumentation source covers replacement across Book URLs and future unknown Book/Chapter fields; tests remain unexecuted.
