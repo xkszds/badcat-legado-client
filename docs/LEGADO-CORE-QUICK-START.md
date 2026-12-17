@@ -16,6 +16,8 @@
 
 ## 当前基线
 
+- 当前最新第三类记录：1531。已迁入验证码 Dialog/ViewModel/Activity、PhotoDialog、PhotoView 缩放/旋转及 Info/RotateGestureDetector、绑定布局/菜单与非导出 Activity host。验证码图片用独立 bounded VerificationImageCache 在 Dialog/PhotoDialog 间传递；未声称完整 ImageProvider（缺少 reader-global ReadBook/BookCover）。PhotoDialog 支持远程/source-origin 图片和缩放。SourceVerificationUiHostRegistry 仍 fail-closed，待 BottomWebViewDialog 提供真实 browser/verification host。PhotoViewScale 测试源码已添加但未执行。
+
 - 当前最新第三类记录：1530。修复 1529 适配时 BaseDialogFragment.onStart/onCreate 边界的源码拼接错误，已恢复 override fun onCreate 声明与方法边界；未运行构建验证。
 
 - 当前最新第三类记录：1529。已迁入 BaseDialogFragment（show/dismiss 重入保护、配置变更安全 finishOnDismiss、软键盘适配、协程执行与 TextInputLayout parent 查找），补齐 setBackgroundKeepPadding。宿主无 E-Ink 模式及边框资源，省略对应分支；普通主题背景/键盘行为保留。

@@ -1,3 +1,7 @@
+## Current third-category status — 1531
+
+VerificationCodeDialog/ViewModel/Activity, PhotoDialog, the pinned zoom/rotate PhotoView widget/helpers, layouts/menu and non-exported activity host are migrated. Captcha bitmap handoff uses a bounded VerificationImageCache because the full ImageProvider's reader-global ReadBook/BookCover dependencies are absent; PhotoDialog supports remote/source-origin images and zoom but does not claim the full book-image provider. PhotoDialog uses AppCompatEditText with theme accent tint because upstream ThemeEditText is not part of this host. SourceVerificationUiHostRegistry remains fail-closed until BottomWebViewDialog provides a real host. No tests, Gradle, CI or APK were run.
+
 ## Current third-category status — 1530
 
 Repaired the BaseDialogFragment onStart/onCreate method boundary introduced during the 1529 E-Ink host adaptation. The onCreate override declaration and braces are restored; no runtime validation was run.

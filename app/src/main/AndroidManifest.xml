@@ -31,6 +31,10 @@
             android:name="io.legado.app.service.DownloadService"
             android:exported="false"
             android:foregroundServiceType="dataSync" />
+        <activity
+            android:name="io.legado.app.ui.association.VerificationCodeActivity"
+            android:exported="false"
+            android:theme="@style/AppTheme.Transparent" />
         <activity android:name=".MyActivity" android:exported="false" />
         <activity android:name=".SettingsActivity" android:exported="false" />
         <activity android:name=".LayoutSettingsActivity" android:exported="false" />

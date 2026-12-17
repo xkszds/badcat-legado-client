@@ -9,4 +9,6 @@
     <color name="secondaryText">#8A000000</color>
     <color name="error">#eb4333</color>
     <color name="transparent50">#50000000</color>
+    <color name="background_menu">#F5F5F5</color>
+    <color name="photo_viewer_scrim">#D9000000</color>
 </resources>

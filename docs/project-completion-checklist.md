@@ -1,3 +1,10 @@
+## 1531 — Migrate verification-code/photo UI chain
+
+- 日期：2026-12-18。
+- Migrated VerificationCodeDialog/ViewModel/Activity, PhotoDialog, the pinned zoom/rotate PhotoView widget and its Info/RotateGestureDetector helpers, view-binding layouts and verification menu. Registered VerificationCodeActivity as a non-exported transparent host.
+- Host adaptation: the full upstream ImageProvider depends on absent reader-global ReadBook/BookCover owners. For this captcha path only, introduced a bounded VerificationImageCache for bitmap handoff between VerificationCodeDialog and PhotoDialog; PhotoDialog handles remote/source-origin images and zoom, but does not claim the full book-image provider contract. PhotoDialog uses AppCompatEditText with theme accent tint because the host does not carry upstream ThemeEditText.
+- SourceVerificationUiHostRegistry remains intentionally fail-closed and is not installed until BottomWebViewDialog supplies the real browser/verification host. Added pinned PhotoViewScale regression source (not executed). No tests, Gradle, CI, APK, artifact download or server action.
+
 ## 1530 — Repair BaseDialogFragment lifecycle declaration
 
 - 日期：2026-12-18。
