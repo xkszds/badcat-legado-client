@@ -20,7 +20,7 @@
 - 唯一开发分支：main；写入前核对 HEAD，提交使用旧 HEAD 作 expected SHA，提交后重新核对分支和清单。
 - 固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a；不得静默升级。
 - 当前主线：第三阶段上游核心差异闭合。真实上游类型、服务和依赖必须迁移；不得用 DTO、Any?、marker 或空实现冒充闭合。
-- 当前最新第三类记录：1456。1456 新增 SharedHttpHelperAdapter，复用注入的 SourceRequestClient 提供 newCallResponse/newCallResponseBody/newCallStrResponse 响应 API，保留 raw Response 快照与 StrResponse callTime；回归源码未执行。此为响应 API 子集，不代表完整 HttpHelper：Request.Builder helpers、InputStream/二进制/multipart、Cronet、AnalyzeUrl 仍未闭合。1455 已审查 HttpHelper/Cronet 与现有 HTTP owner 的重叠；1454 迁入 pinned RequestMethod enum，1453 接入共享 ConcurrentRateLimiter，1452 迁入 RssSource/扩展与真实 BookSource JSON 桥接，1451 迁入 JsExtensions/BaseSource/BookSource/RssArticle 模型。已覆盖项不得重复迁入。当前真正缺口：AnalyzeUrl 对外 API/完整 runtime、HttpHelper 与 Cronet HTTP 支撑、BackstageWebView/PooledWebView/WebViewPool/WebJsExtensions、SourceHelp/SourceVerificationHelp、BatchContentContext、AnalyzeRule/WebBook 及其 UI host 依赖。`java.connect` 已走 SourceHttpGateway（审计 §24.17），不代表 AnalyzeUrl API 已完整迁入；`java.ajax` 嵌套 js/bodyJs 仍按 §21.6 保持未批准/未接通。
+- 当前最新第三类记录：1457。1457 为 SharedHttpHelperAdapter 增加 callback-scoped live stream consumption，委托 SourceRequestClient.executeStreaming；InputStream 仅在回调期间有效，返回 metadata-only response，不伪造 raw Response。回归源码未执行。它不等同于 pinned newCallResponseBody() 返回可由调用方持有的 ResponseBody；该能力仍需独立 close/cancel 的 call/response handle。1456 的 response-returning API 子集仍保留；Request.Builder helpers、multipart upload、完整 raw-byte/stream response ABI、Cronet、AnalyzeUrl 仍未闭合。1455 已审查 HttpHelper/Cronet 与现有 HTTP owner 的重叠；1454 迁入 pinned RequestMethod enum，1453 接入共享 ConcurrentRateLimiter，1452 迁入 RssSource/扩展与真实 BookSource JSON 桥接，1451 迁入 JsExtensions/BaseSource/BookSource/RssArticle 模型。已覆盖项不得重复迁入。当前真正缺口：
 
 ## 执行约束
 
@@ -33,4 +33,4 @@
 
 ## 唯一下一步
 
-继续补齐 pinned OkHttpUtils 的 Request.Builder 构造 helpers 与上传/字节/流响应能力；必须沿用现有 SourceRequestClient 单一 owner，先补齐 raw-response/stream 语义及资源生命周期，再闭合 CronetLoader/runtime artifact 和初始化，最后接 AnalyzeUrl。不要复制第二套 HTTP client。当前不运行 CI。
+继续补齐 pinned OkHttpUtils 的 Request.Builder 构造 helpers 与 multipart 上传；callback-scoped stream 已在 1457 暴露，但 caller-owned ResponseBody 的 close/cancel 生命周期仍未闭合。必须沿用现有 SourceRequestClient 单一 owner，再闭合 CronetLoader/runtime artifact 和初始化，最后接 AnalyzeUrl。不要复制第二套 HTTP client。当前不运行 CI。

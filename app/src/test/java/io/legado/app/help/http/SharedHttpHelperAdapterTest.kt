@@ -57,6 +57,36 @@ class SharedHttpHelperAdapterTest {
     }
 
     @Test
+    @Test
+    fun streamingResponseIsConsumedInsideTransportCallbackWithoutSyntheticRawResponse() = runBlocking {
+        var callbackFinished = false
+        val client = object : SourceRequestClient {
+            override suspend fun execute(request: SourceHttpRequest): EngineResult<SourceHttpResponse> =
+                error("streaming path must not fall back to buffered execute")
+
+            override suspend fun executeStreaming(
+                request: SourceHttpRequest,
+                consumeBody: (java.io.InputStream) -> Unit,
+            ): EngineResult<SourceHttpResponse> {
+                java.io.ByteArrayInputStream("streamed".toByteArray()).use(consumeBody)
+                callbackFinished = true
+                return EngineResult.Success(
+                    SourceHttpResponse(statusCode = 206, finalUrl = request.url, body = ""),
+                )
+            }
+        }
+        val received = java.io.ByteArrayOutputStream()
+        val response = SharedHttpHelperAdapter(client).consumeResponseStream(
+            SourceHttpRequest(sourceId = "source", url = "https://example.test/large"),
+        ) { input -> input.copyTo(received) }
+
+        assertEquals("streamed", received.toString("UTF-8"))
+        assertEquals(true, callbackFinished)
+        assertEquals(206, response.statusCode)
+        assertEquals("", response.body)
+        assertEquals(null, response.rawResponse)
+    }
+
     fun refusesToInventRawResponseWhenTransportDoesNotProvideOne() {
         val client = object : SourceRequestClient {
             override suspend fun execute(request: SourceHttpRequest): EngineResult<SourceHttpResponse> =

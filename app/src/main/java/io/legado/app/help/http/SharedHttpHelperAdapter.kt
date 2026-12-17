@@ -39,6 +39,22 @@ class SharedHttpHelperAdapter(
         return StrResponse(response, result.body).also { it.putCallTime(result.callTime) }
     }
 
+    /**
+     * Consume a live response body while the shared transport owns its stream.
+     * The InputStream is valid only during the callback and must not be retained.
+     * The returned response contains metadata only, never a fabricated raw Response.
+     */
+    suspend fun consumeResponseStream(
+        request: SourceHttpRequest,
+        consumeBody: (java.io.InputStream) -> Unit,
+    ): SourceHttpResponse = when (val result = requestClient.executeStreaming(request, consumeBody)) {
+        is EngineResult.Success -> result.value
+        is EngineResult.Failure -> throw IOException(
+            "Source HTTP streaming request failed (${result.code}): ${result.message}",
+            result.cause,
+        )
+    }
+
     private suspend fun execute(request: SourceHttpRequest, retry: Int): SourceHttpResponse =
         when (val result = requestClient.execute(request.copy(retryCount = retry.coerceAtLeast(0)))) {
             is EngineResult.Success -> result.value

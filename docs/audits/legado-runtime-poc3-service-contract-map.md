@@ -844,3 +844,10 @@ Current main already has two deliberately distinct HTTP paths:
 - App `CookieManager`, `SSLHelper`, `RequestMethod` and the pinned cookie persistence facade already exist.
 
 Still missing from the upstream HttpHelper surface: global `okHttpClient` / `getProxyClient` app APIs, manga progress client/interceptors, and the Cronet interceptor integration. The app source tree does not yet contain the pinned Cronet loader/runtime initialization closure. Do not port the upstream file verbatim as a second client owner. Implement only the missing public compatibility surface by delegating to the existing transport owner; keep the no-cookie jsLib client separate by contract. Cronet requires its actual pinned loader/runtime artifact and initialization/lifecycle dependencies before the helper can be migrated. This is a static boundary audit, not an implementation or validation pass.
+
+
+## 24.19 — Shared HTTP callback-scoped stream consumption (1457)
+
+- `SharedHttpHelperAdapter.consumeResponseStream` delegates to `SourceRequestClient.executeStreaming`, keeping the live InputStream inside the transport consumption callback. It returns metadata only and does not synthesize an OkHttp Response or replayable body.
+- The stream is callback-scoped and must not escape or be retained. This is not the pinned `newCallResponseBody()` ownership contract: returning a caller-owned ResponseBody requires a call/response handle with explicit close/cancel ownership beyond the suspending adapter call.
+- Added a JVM regression source for callback lifetime, streamed bytes, and metadata-only response; not executed. No Gradle, CI, APK, or server action.

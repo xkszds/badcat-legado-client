@@ -1,3 +1,10 @@
+## 1457 — Expose callback-scoped live response consumption through the shared HTTP owner
+
+- Added `SharedHttpHelperAdapter.consumeResponseStream`, delegating to the existing `SourceRequestClient.executeStreaming` rather than buffering the complete response or creating another OkHttp client.
+- The callback receives the live `InputStream` only for the callback duration. The stream must not be retained; after callback completion the returned `SourceHttpResponse` contains response metadata only, with no fabricated raw `Response` or replayable body.
+- Added a JVM regression source proving the streaming path is used instead of buffered `execute`, bytes are consumed inside the callback, and the returned metadata does not claim a raw response. Test source is not executed.
+- This is a safe callback-scoped streaming capability, **not** parity with pinned `newCallResponseBody()` returning a caller-owned live `ResponseBody`. That API requires an owned call/response handle whose close/cancel lifecycle can outlive the suspending adapter call. Request.Builder helpers, multipart upload, full raw-byte/stream response ABI, Cronet and AnalyzeUrl remain open. No Gradle/test/CI/APK/server action.
+
 ## 1456 — Add response-returning HttpHelper bridge over the shared source transport
 
 - Added `SharedHttpHelperAdapter` for the pinned `newCallResponse`, `newCallResponseBody` and `newCallStrResponse` response-returning API slice. It delegates to the injected `SourceRequestClient`, forwards the pinned non-negative retry count, preserves the decoded body/call-time in `StrResponse`, and returns only the transport's buffered raw OkHttp response snapshot.
