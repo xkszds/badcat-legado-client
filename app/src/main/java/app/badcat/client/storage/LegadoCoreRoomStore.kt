@@ -21,6 +21,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 
 @Entity(tableName = "book_sources", primaryKeys = ["bookSourceUrl"], indices = [Index(value = ["bookSourceUrl"], unique = false)])
 @TypeConverters(LegadoRoomConverters::class)
@@ -451,6 +453,20 @@ interface LegadoReadRecordDao {
     fun getRecordBlocking(deviceId: String, bookName: String, author: String): LegadoReadRecordEntity?
     @Query("SELECT * FROM readRecord ORDER BY lastRead DESC, deviceId ASC, bookName ASC, author ASC")
     fun allBlocking(): List<LegadoReadRecordEntity>
+    @Query("SELECT * FROM readRecord")
+    fun observeAll(): Flow<List<LegadoReadRecordEntity>>
+    @Query("SELECT readTime FROM readRecord WHERE deviceId = :deviceId AND bookName = :bookName AND author = :author LIMIT 1")
+    fun getReadTimeBlocking(deviceId: String, bookName: String, author: String): Long?
+    @Query("SELECT * FROM readRecord WHERE displayBookName = :bookName AND displayAuthor = :author")
+    fun byDisplayNameBlocking(bookName: String, author: String): List<LegadoReadRecordEntity>
+    @Query("""SELECT * FROM readRecord WHERE bookName = :bookName AND author = :author AND (author != '' OR coalesce(resolvedAuthor, '') = :resolvedAuthor) AND metadataEditedAt > 0 ORDER BY metadataEditedAt DESC LIMIT 1""")
+    fun latestMetadataBlocking(bookName: String, author: String, resolvedAuthor: String): LegadoReadRecordEntity?
+    @Query("SELECT coalesce(max(metadataEditedAt), 0) FROM readRecord")
+    fun latestMetadataEditTimeBlocking(): Long
+    @Query("DELETE FROM readRecord WHERE displayBookName = :bookName AND displayAuthor = :author")
+    fun deleteByDisplayBlocking(bookName: String, author: String): Int
+    @Query("DELETE FROM readRecord")
+    fun clearBlocking()
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     fun insertBlocking(record: LegadoReadRecordEntity)
     @Update
@@ -822,13 +838,84 @@ class LegadoCoreModelStore(private val db: LegadoCoreDatabase) {
     fun readRecordsBlocking(): List<ReadRecord> =
         db.readRecords().allBlocking().map(::checkedReadRecordEntity)
 
-    fun insertReadRecordBlocking(record: ReadRecord) {
+    fun observeReadRecords(): Flow<List<ReadRecord>> =
+        db.readRecords().observeAll().map { rows -> rows.map(::checkedReadRecordEntity) }
+
+    fun readRecordTimeBlocking(deviceId: String, bookName: String, author: String): Long? =
+        db.readRecords().getReadTimeBlocking(deviceId, bookName, author)
+
+    fun readRecordsByDisplayBlocking(bookName: String, author: String): List<ReadRecord> =
+        db.readRecords().byDisplayNameBlocking(bookName, author).map(::checkedReadRecordEntity)
+
+    fun latestReadRecordMetadataBlocking(bookName: String, author: String, resolvedAuthor: String): ReadRecord? =
+        db.readRecords().latestMetadataBlocking(bookName, author, resolvedAuthor)?.let(::checkedReadRecordEntity)
+
+    fun latestReadRecordMetadataEditTimeBlocking(): Long = db.readRecords().latestMetadataEditTimeBlocking()
+
+    fun insertReadRecordBlocking(record: ReadRecord) = insertReadRecordsBlocking(listOf(record))
+
+    fun insertReadRecordsBlocking(records: List<ReadRecord>) {
+        if (records.isEmpty()) return
         db.runInTransaction {
-            val existing = db.readRecords().getRecordBlocking(record.deviceId, record.bookName, record.author)
-            existing?.let(::checkedReadRecordEntity)
-            val rawJson = mergeReadRecordRaw(existing?.rawJson, record)
-            db.readRecords().insertBlocking(record.toLegadoReadRecordEntity(rawJson))
+            records.groupBy {
+                Triple(it.bookName, it.author, if (it.author.isEmpty()) it.resolvedAuthor.orEmpty() else "")
+            }.forEach { (identity, batch) ->
+                val storedMetadata = db.readRecords().latestMetadataBlocking(identity.first, identity.second, identity.third)
+                    ?.let(::checkedReadRecordEntity)
+                val incomingMetadata = batch.maxByOrNull { it.metadataEditedAt }
+                val metadata = if ((storedMetadata?.metadataEditedAt ?: 0L) >= (incomingMetadata?.metadataEditedAt ?: 0L)) {
+                    storedMetadata
+                } else incomingMetadata
+                batch.forEach { record ->
+                    val existing = db.readRecords().getRecordBlocking(record.deviceId, record.bookName, record.author)
+                    existing?.let(::checkedReadRecordEntity)
+                    val normalized = record.withDisplayMetadata(metadata)
+                    val rawJson = mergeReadRecordRaw(existing?.rawJson, normalized)
+                    db.readRecords().insertBlocking(normalized.toLegadoReadRecordEntity(rawJson))
+                }
+                if (metadata != null && metadata.metadataEditedAt > 0L) {
+                    db.readRecords().allBlocking()
+                        .filter { it.bookName == identity.first && it.author == identity.second &&
+                            (it.author.isNotEmpty() || it.resolvedAuthor.orEmpty() == identity.third) }
+                        .forEach { entity ->
+                            val current = checkedReadRecordEntity(entity)
+                            val updated = current.withDisplayMetadata(metadata)
+                            if (updated != current) {
+                                db.readRecords().updateBlocking(
+                                    updated.toLegadoReadRecordEntity(mergeReadRecordRaw(entity.rawJson, updated))
+                                )
+                            }
+                        }
+                }
+            }
         }
+    }
+
+    fun updateReadRecordDisplayMetadataBlocking(
+        oldName: String, oldAuthor: String, newName: String, newAuthor: String, editedAt: Long,
+    ): Int = db.runInTransaction(java.util.concurrent.Callable {
+        val affected = db.readRecords().allBlocking().filter {
+            it.displayBookName == oldName && it.displayAuthor == oldAuthor
+        }
+        affected.forEach { entity ->
+            val current = checkedReadRecordEntity(entity)
+            val updated = current.copy(displayBookName = newName, displayAuthor = newAuthor, metadataEditedAt = editedAt)
+            db.readRecords().updateBlocking(updated.toLegadoReadRecordEntity(mergeReadRecordRaw(entity.rawJson, updated)))
+        }
+        affected.size
+    })
+
+    fun deleteReadRecordsByDisplayBlocking(bookName: String, author: String): Int =
+        db.runInTransaction(java.util.concurrent.Callable {
+            val affected = db.readRecords().byDisplayNameBlocking(bookName, author)
+            affected.forEach(::checkedReadRecordEntity)
+            affected.forEach { db.readRecords().deleteBlocking(it.deviceId, it.bookName, it.author) }
+            affected.size
+        })
+
+    fun clearReadRecordsBlocking() = db.runInTransaction {
+        db.readRecords().allBlocking().forEach(::checkedReadRecordEntity)
+        db.readRecords().clearBlocking()
     }
 
     fun updateReadRecordBlocking(record: ReadRecord): Boolean =
