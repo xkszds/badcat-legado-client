@@ -1,6 +1,7 @@
 package io.legado.app.lib.theme
 
 import android.content.Context
+import android.graphics.drawable.GradientDrawable
 import androidx.core.content.ContextCompat
 import io.legado.app.R
 import io.legado.app.utils.ColorUtils

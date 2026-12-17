@@ -1,6 +1,7 @@
-## Current third-category status — 1510
+## Current third-category status — 1511
 
-Pinned TextInputLayout, AutoCompleteTextView, dropdown row/icon, narrow MaterialValueHelper theme accessors and View visibility helpers migrated. AlertDialog theme accessors now resolve through the same ThemeStore. FilePickerDialog and its layouts/menu/icon are now migrated. BaseActivity/VMBaseActivity, HandleFileActivity and HandleFileContract remain open; current AppConfig has themeMode but no isNightTheme property, which must be reconciled before FilePickerDialog migration. Theme extension ownership was deduplicated by record 1509. No tests, Gradle, CI or APK were run.
+FilePickerDialog and its resource closure are on main. Record 1511 closes the missing imports for Context.isNightTheme and GradientDrawable. BaseActivity/VMBaseActivity, HandleFileContract, HandleFileActivity, ActivityTranslucenceBinding/layout and host Manifest registration remain open. No tests, Gradle, CI or APK were run.
+
 
 ## Previous dependency snapshot — 1507
 

@@ -1,3 +1,9 @@
+## 1511 — Close FilePickerDialog theme-extension imports
+
+- 日期：2026-12-18。
+- Corrected two source-level import omissions in the newly migrated file-picker UI: explicitly import the Context.isNightTheme extension used by FilePickerDialog, and android.graphics.drawable.GradientDrawable used by FilePickerThemeExtensions.
+- This is a narrow source-closure repair to 1510; it does not claim HandleFileActivity/HandleFileContract or BaseActivity host closure. No tests, Gradle, CI, APK, artifact download or server action.
+
 ## 1510 — Migrate pinned FilePickerDialog and its resource closure
 
 - 日期：2026-12-17。

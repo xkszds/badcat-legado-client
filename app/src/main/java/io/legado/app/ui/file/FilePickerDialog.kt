@@ -26,6 +26,7 @@ import io.legado.app.databinding.ItemPathPickerBinding
 import io.legado.app.lib.dialogs.alert
 import io.legado.app.lib.theme.getPrimaryDisabledTextColor
 import io.legado.app.lib.theme.getPrimaryTextColor
+import io.legado.app.lib.theme.isNightTheme
 import io.legado.app.lib.theme.primaryColor
 import io.legado.app.ui.file.HandleFileContract.Companion.FILE
 import io.legado.app.ui.file.utils.FilePickerIcon
