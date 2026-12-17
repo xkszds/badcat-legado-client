@@ -100,7 +100,7 @@ class LegadoLiteralReplacementTest {
             LegadoJsReplacementSession { script, jsContext ->
                 assertEquals("result + ':' + book.name", script)
                 assertEquals("123", jsContext.result)
-                assertEquals("Book", jsContext.book.name)
+                assertEquals("Book", jsContext.book?.name)
                 jsContext.result + ":" + jsContext.book.name
             }
         }
@@ -160,5 +160,56 @@ class LegadoLiteralReplacementTest {
             "source",
         )
         assertEquals("unchanged", replacement.replace("unchanged"))
+    }
+
+    @Test
+    fun bindsNullBookWhenOptionalTitleReplacementBookIsAbsent() {
+        val rules = listOf(
+            LegadoReplaceRule(
+                LegadoReplaceRuleScope(31),
+                """\d+""",
+                "@js:result + ':' + (book == null)",
+                isRegex = true,
+            ),
+        )
+        val nullBookContext = context().copy(jsBookIsNull = true)
+        val evaluator = LegadoJsReplacementEvaluator {
+            LegadoJsReplacementSession { _, jsContext ->
+                assertEquals(null, jsContext.book)
+                jsContext.result + ":true"
+            }
+        }
+        val replacement = LegadoLiteralReplacement(
+            rules = rules,
+            bookName = "",
+            bookOrigin = "",
+            target = LegadoReplaceRuleTarget.TITLE,
+            replacementContext = nullBookContext,
+            jsEvaluator = evaluator,
+        )
+        assertEquals("123:true", replacement.replace("123"))
+    }
+
+    @Test
+    fun jsReplacementEscapesBackslashButKeepsDollarCaptureExpansion() {
+        val rules = listOf(
+            LegadoReplaceRule(
+                LegadoReplaceRuleScope(32),
+                "(a)",
+                "@js:result",
+                isRegex = true,
+            ),
+        )
+        val evaluator = LegadoJsReplacementEvaluator {
+            LegadoJsReplacementSession { _, _ -> "$1\\tail" }
+        }
+        val replacement = LegadoLiteralReplacement(
+            rules = rules,
+            bookName = "Book",
+            bookOrigin = "source",
+            replacementContext = context(),
+            jsEvaluator = evaluator,
+        )
+        assertEquals("a\\tail", replacement.replace("a"))
     }
 }

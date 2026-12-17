@@ -1,6 +1,5 @@
 package app.badcat.engine
 
-import java.util.regex.Matcher
 import java.util.regex.Pattern
 import kotlinx.coroutines.runBlocking
 
@@ -95,7 +94,7 @@ class LegadoLiteralReplacement(
                         result = matcher.group(),
                         timeoutMillisecond = boundedInput.remainingMilliseconds(),
                         configuredTimeoutMillisecond = timeout,
-                        book = context.book,
+                        book = if (context.jsBookIsNull) null else context.book,
                         chapter = context.chapter,
                     ),
                 )
@@ -158,6 +157,17 @@ class LegadoLiteralReplacement(
             if (System.nanoTime() - startedAtNanos >= timeoutNanos) {
                 throw LegadoRegexTimeoutException(ruleId, timeoutMillisecond)
             }
+        }
+    }
+}
+
+
+/** Pinned String.quoteReplacementJs(): escape backslashes only; dollar groups remain active. */
+private fun String.quoteReplacementJs(): String {
+    if (!contains('\\')) return this
+    return buildString(length + 4) {
+        for (character in this@quoteReplacementJs) {
+            if (character == '\\') append("\\\\") else append(character)
         }
     }
 }

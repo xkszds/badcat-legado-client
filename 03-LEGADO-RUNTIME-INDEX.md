@@ -1,3 +1,10 @@
+## 1416 — Restore BookChapter display-title replacement on the existing bounded Rhino host
+
+- Implemented pinned BookChapter.getDisplayTitle(): newline normalization, AppConfig-selected Chinese conversion, caller-ordered title rules, blank-result retention, per-rule timeout disable, cancellation return, logging and toast behavior.
+- Reused the existing LegadoLiteralReplacement deadline-aware matcher and RhinoLegadoJsReplacementEvaluator instead of adding a second regex/JS engine. Added a nullable JS-book binding flag so the pinned optional ReplaceBook=null call still binds JavaScript book as null.
+- Restored the pinned quoteReplacementJs rule (escape backslashes only, leaving dollar capture references active) and added focused regressions for null-book JS, backslash/dollar handling, and title replacement.
+- Also corrected the prior malformed URL-option fixture with full-line replacement. Tests remain unexecuted; no Gradle/build/CI/APK/server action.
+
 ## 1415 — Fix the absolute-URL test literal and latest CI index
 
 - Rewrote the embedded URL-option JSON fixture as valid Kotlin triple-quoted strings. The previous automated replacement did not match the stored doubled-quote literal, so this follow-up explicitly replaces the full source lines and verifies the old malformed form is absent.

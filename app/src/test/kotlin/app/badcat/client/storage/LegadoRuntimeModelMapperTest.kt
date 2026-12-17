@@ -178,4 +178,55 @@ class LegadoRuntimeModelMapperTest {
         )
         assertEquals("https://example.test/toc", volume.getAbsoluteURL())
     }
+
+    @Test
+    fun bookChapterDisplayTitleUsesScopedLiteralReplacementAndKeepsNonBlankResult() {
+        val chapter = BookChapter(
+            url = "chapter",
+            title = "  Chapter One\r\n",
+            bookUrl = "book",
+        )
+        val rule = io.legado.app.data.entities.ReplaceRule(
+            id = 81L,
+            name = "title prefix",
+            pattern = "Chapter",
+            replacement = "Episode",
+            isRegex = false,
+            scopeTitle = true,
+        )
+        assertEquals(
+            "Episode One",
+            chapter.getDisplayTitle(
+                replaceRules = listOf(rule),
+                useReplace = true,
+                chineseConvert = false,
+            ),
+        )
+    }
+
+    @Test
+    fun bookChapterDisplayTitleSupportsJsWithNullReplaceBook() {
+        val chapter = BookChapter(
+            url = "chapter",
+            title = "Chapter One",
+            bookUrl = "book",
+        )
+        val rule = io.legado.app.data.entities.ReplaceRule(
+            id = 82L,
+            name = "optional book",
+            pattern = "Chapter",
+            replacement = "@js:book == null ? 'Episode' : 'Wrong'",
+            isRegex = true,
+            scopeTitle = true,
+        )
+        assertEquals(
+            "Episode One",
+            chapter.getDisplayTitle(
+                replaceRules = listOf(rule),
+                useReplace = true,
+                chineseConvert = false,
+                replaceBook = null,
+            ),
+        )
+    }
 }

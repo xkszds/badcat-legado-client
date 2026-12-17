@@ -36,6 +36,8 @@ data class LegadoReplacementChapterContext(
 data class LegadoReplacementContext(
     val book: LegadoReplacementBookContext,
     val chapter: LegadoReplacementChapterContext,
+    /** True when a pinned title-rule call supplied a null ReplaceBook. */
+    val jsBookIsNull: Boolean = false,
 )
 
 data class LegadoJsReplacementContext(
@@ -44,7 +46,7 @@ data class LegadoJsReplacementContext(
     val result: String,
     val timeoutMillisecond: Long,
     val configuredTimeoutMillisecond: Long,
-    val book: LegadoReplacementBookContext,
+    val book: LegadoReplacementBookContext?,
     val chapter: LegadoReplacementChapterContext,
 )
 

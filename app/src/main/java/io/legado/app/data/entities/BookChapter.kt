@@ -1,20 +1,36 @@
 package io.legado.app.data.entities
 
 import android.os.Parcelable
+import app.badcat.client.runtime.RhinoLegadoJsReplacementEvaluator
+import app.badcat.engine.LegadoLiteralReplacement
+import app.badcat.engine.LegadoRegexTimeoutException
+import app.badcat.engine.LegadoReplaceRule
+import app.badcat.engine.LegadoReplaceRuleScope
+import app.badcat.engine.LegadoReplaceRuleTarget
+import app.badcat.engine.LegadoReplacementBookContext
+import app.badcat.engine.LegadoReplacementChapterContext
+import app.badcat.engine.LegadoReplacementContext
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Ignore
 import androidx.room.Index
+import io.legado.app.constant.AppLog
+import io.legado.app.constant.AppPattern
 import io.legado.app.data.appDb
 import io.legado.app.help.RuleBigDataHelp
+import io.legado.app.help.config.AppConfig
 import io.legado.app.model.analyzeRule.RuleDataInterface
 import io.legado.app.model.analyzeRule.LegadoUrlOptionPattern
+import io.legado.app.utils.ChineseUtils
 import io.legado.app.utils.GSON
 import io.legado.app.utils.MD5Utils
 import io.legado.app.utils.NetworkUtils
+import io.legado.app.utils.toastOnUi
 import io.legado.app.utils.fromJsonObject
 import kotlinx.parcelize.IgnoredOnParcel
 import kotlinx.parcelize.Parcelize
+import kotlinx.coroutines.CancellationException
+import splitties.init.appCtx
 
 /**
  * Pinned Legado BookChapter runtime model. Room metadata is retained but this
@@ -122,6 +138,81 @@ data class BookChapter(
 
     fun primaryStr(): String = bookUrl + url
 
+
+
+    fun getDisplayTitle(
+        replaceRules: List<ReplaceRule>? = null,
+        useReplace: Boolean = true,
+        chineseConvert: Boolean = true,
+        replaceBook: ReplaceBook? = null,
+    ): String {
+        var displayTitle = title.replace(AppPattern.rnRegex, "")
+        if (chineseConvert) {
+            when (AppConfig.chineseConverterType) {
+                1 -> displayTitle = ChineseUtils.t2s(displayTitle)
+                2 -> displayTitle = ChineseUtils.s2t(displayTitle)
+            }
+        }
+        if (useReplace && replaceRules != null) {
+            val jsEvaluator = RhinoLegadoJsReplacementEvaluator()
+            val replacementBook = replaceBook?.let {
+                LegadoReplacementBookContext(
+                    bookUrl = it.bookUrl,
+                    origin = it.origin,
+                    originName = it.originName,
+                    name = it.name,
+                )
+            } ?: LegadoReplacementBookContext("", "", "", "")
+            val replacementContext = LegadoReplacementContext(
+                book = replacementBook,
+                chapter = LegadoReplacementChapterContext(
+                    url = url,
+                    title = title,
+                    bookUrl = bookUrl,
+                    index = index,
+                    baseUrl = baseUrl,
+                ),
+                jsBookIsNull = replaceBook == null,
+            )
+            for ((ruleOrder, item) in replaceRules.withIndex()) {
+                if (item.pattern.isEmpty()) continue
+                try {
+                    val rule = LegadoReplaceRule(
+                        scopeRule = LegadoReplaceRuleScope(
+                            id = item.id,
+                            enabled = true,
+                            scopeTitle = true,
+                            scopeContent = false,
+                            order = ruleOrder,
+                        ),
+                        pattern = item.pattern,
+                        replacement = item.replacement,
+                        isRegex = item.isRegex,
+                        timeoutMillisecond = item.getValidTimeoutMillisecond(),
+                        name = item.name,
+                    )
+                    val replaced = LegadoLiteralReplacement(
+                        rules = listOf(rule),
+                        bookName = replaceBook?.name.orEmpty(),
+                        bookOrigin = replaceBook?.origin.orEmpty(),
+                        target = LegadoReplaceRuleTarget.TITLE,
+                        replacementContext = replacementContext,
+                        jsEvaluator = jsEvaluator,
+                    ).replace(displayTitle)
+                    if (replaced.isNotBlank()) displayTitle = replaced
+                } catch (_: LegadoRegexTimeoutException) {
+                    item.isEnabled = false
+                    appDb.replaceRuleDao.enable(item.id, false)
+                } catch (_: CancellationException) {
+                    return displayTitle
+                } catch (error: Exception) {
+                    AppLog.put("\${item.name}替换出错\n替换内容\n\${displayTitle}", error)
+                    appCtx.toastOnUi("\${item.name}替换出错")
+                }
+            }
+        }
+        return displayTitle
+    }
 
     fun getAbsoluteURL(): String {
         if (url.startsWith(title) && isVolume) return baseUrl

@@ -173,3 +173,10 @@ No test was executed. This is a regression-source correction only; BookChapter t
 ## Absolute-URL regression literal correction (record 1415)
 
 The test fixture now stores the option suffix as a valid Kotlin triple-quoted string with the JSON quotes preserved. The prior correction attempt did not match the doubled-quote line in the file; this update replaces the full source lines and checks that the malformed literal is absent. No test execution occurred.
+
+
+## BookChapter display-title replacement closure (record 1416)
+
+BookChapter.getDisplayTitle() is now wired through the existing deadline-aware LegadoLiteralReplacement and RhinoLegadoJsReplacementEvaluator. The host maps each supplied ReplaceRule in caller order, preserves the optional null ReplaceBook binding, applies Chinese conversion only when requested, keeps the previous title when a replacement is blank, disables timed-out rules through the existing appDb replacement-rule owner, and preserves cancellation/error handling.
+
+The replacement engine now uses the pinned quoteReplacementJs semantics: escape backslashes only so dollar capture references remain active. Tests cover caller-facing title replacement, null-book @js context, and matcher quoting. Test sources remain unexecuted.
