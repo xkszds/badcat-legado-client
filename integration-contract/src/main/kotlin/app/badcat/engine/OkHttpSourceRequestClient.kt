@@ -122,14 +122,12 @@ class OkHttpSourceRequestClient(
         retryCount: Int,
     ): SourceOwnedHttpResponse = suspendCancellableCoroutine { continuation ->
         val activeCall = java.util.concurrent.atomic.AtomicReference<okhttp3.Call?>()
-        val activeResponse = java.util.concurrent.atomic.AtomicReference<Response?>()
         val transferLock = Any()
         var retriesRemaining = retryCount.coerceAtLeast(0)
 
         continuation.invokeOnCancellation {
             synchronized(transferLock) {
                 activeCall.get()?.cancel()
-                activeResponse.getAndSet(null)?.close()
             }
         }
 
@@ -160,8 +158,7 @@ class OkHttpSourceRequestClient(
                     val owned = SourceOwnedHttpResponse(call, response)
                     synchronized(transferLock) {
                         if (continuation.isActive) {
-                            activeResponse.set(null)
-                            continuation.resume(owned)
+                            continuation.resume(owned) { _, handedOff, _ -> handedOff.close() }
                         } else {
                             owned.close()
                         }
