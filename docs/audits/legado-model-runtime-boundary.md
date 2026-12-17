@@ -62,6 +62,10 @@ The pinned package entry point `io.legado.app.help.CacheManager` delegates to th
 `CookieManager.cookieJarHeader` now exists at the pinned package path. `AppCacheManager` owns the four-entry process QueryTTF LRU and delegates source-variable memory cleanup to the single existing CacheManager LRU. `RhinoSourceFontExtensions` reuses this QueryTTF cache; no parallel cache is retained.
 
 
+## appDb shared lossless Book/Chapter store owner (record 1410)
+
+The fixed-package `io.legado.app.data.appDb` process singleton now exposes the existing `LegadoCoreDatabase` and one `LegadoCoreModelStore` instance. Both are created from the same `LegadoCoreDatabase.get(appCtx)` process owner. This is only composition-root wiring: `LegadoBookEntity`/`LegadoBookChapterEntity` plus their raw JSON companion rows remain the sole Room owners. The appDb facade does not yet expose the pinned `BookDao`/`BookChapterDao` API, and no upstream `Book`/`BookChapter` runtime object is claimed as migrated. The Android singleton regression source checks facade/database/store identity but has not been executed.
+
 ## Single-chapter update seam (record 1343)
 
 The app-owned LegadoCoreModelStore now exposes a suspend updateChapter() operation that looks up the chapter projection and raw-extension rows by the composite chapter identity, validates both sides, merges retained unknown JSON fields with the incoming typed edit, and updates both rows in one Room transaction. This is a persistence capability for the future real BookChapter host adapter only. It now also exposes a synchronous updateChapterBlocking() counterpart backed by the same transaction implementation. The dedicated LegadoCoreDatabase enables allowMainThreadQueries(), matching the pinned AppDatabase configuration and its blocking/ANR trade-off. The real BookChapter class and host-provider wiring remain open; no runBlocking bridge or second Room owner was introduced.

@@ -13,6 +13,8 @@ class LegadoAppDatabaseFacadeTest {
         val second = appDb
         assertSame(first, second)
         assertSame(first.replaceRuleDao, second.replaceRuleDao)
+        assertSame(first.coreDatabase, second.coreDatabase)
+        assertSame(first.coreModelStore, second.coreModelStore)
         // Room UPDATE semantics: updating an unknown id is a no-op.
         first.replaceRuleDao.enable(Long.MAX_VALUE, false)
     }

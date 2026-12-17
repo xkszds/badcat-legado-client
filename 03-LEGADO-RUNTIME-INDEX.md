@@ -1,3 +1,10 @@
+## 1410 — Connect the existing lossless Book/Chapter store to appDb
+
+- Extended the fixed-package process singleton `io.legado.app.data.appDb` composition root to own the existing `LegadoCoreDatabase` and a single `LegadoCoreModelStore` instance.
+- This is production wiring to the already-existing Room projection/raw-JSON store; it does not add a database, entity, table, DAO owner, duplicate model or placeholder API. `LegadoBookEntity`/`LegadoBookChapterEntity` and their raw-extension rows remain the only persisted owners.
+- Extended `LegadoAppDatabaseFacadeTest` to assert the facade, database and model-store identities remain process singletons. Test source added but not executed.
+- This exposes the lossless persistence service to the pinned-package host composition root; it does not yet provide pinned `Book`/`BookChapter` runtime types, their explicit domain↔projection mapper, or the upstream synchronous typed DAO methods. Those remain open alongside their service dependency closure. No Gradle/build/CI/APK/server action.
+
 ## 1409 — Reconcile the real ReadBook owner dependency order
 
 - Compared the complete pinned `ReadBook.kt` at `330e606c4d57e08adc056ff8ab7a4132c784da9` with current `main`. It is a 90,913-byte / 2,293-line coroutine-backed singleton, not a data-only state holder: it owns active book/chapter state, content loading and cancellation, progress persistence, pre-download jobs, highlights, PDF jumps and the reader callback lifecycle.

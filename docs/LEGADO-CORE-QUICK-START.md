@@ -20,7 +20,7 @@
 - 唯一开发分支：main；写入前核对 HEAD，提交使用旧 HEAD 作 expected SHA，提交后重新核对分支和清单。
 - 固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a；不得静默升级。
 - 当前主线：第三阶段上游核心差异闭合。真实上游类型、服务和依赖必须迁移；不得用 DTO、Any?、marker 或空实现冒充闭合。
-- 当前最新第三类记录：1409。1409 已审查 pinned ReadBook 的真实依赖图并修正执行顺序（仅审计，未改代码/测试）：先 Book/BookChapter runtime 类型与现有单一 Room/raw-JSON store/DAO 桥接，再支持模型与 BookHelp/ContentProcessor，最后迁移完整 ReadBook 生命周期 owner。1408 恢复 AppConfig.optimizeRender 的 API 24+ 能力判定与偏好语义并扩展 Android instrumentation 回归源码（未运行）；CanvasRecorder 绘制实现仍未迁入。1407 补齐 ReadBook 使用的六个偏好。1406 补齐 BookHelp/ContentProcessor 的五个偏好；1405 补齐 Book 的三个偏好。
+- 当前最新第三类记录：1410。1410 已将现有唯一 LegadoCoreDatabase/LegadoCoreModelStore 接入 appDb 进程级生产门面，并扩展 singleton instrumentation 回归源码（未执行）；未新增数据库/实体/占位 DAO。真实 Book/BookChapter runtime 类型、domain↔projection mapper 和 pinned typed DAO 仍未闭合。1409 已审查 pinned ReadBook 的真实依赖图并修正执行顺序（仅审计）：先 Book/BookChapter runtime 类型与现有单一 Room/raw-JSON store/DAO 桥接，再支持模型与 BookHelp/ContentProcessor，最后迁移完整 ReadBook 生命周期 owner。1408 恢复 AppConfig.optimizeRender 的 API 24+ 能力判定与偏好语义并扩展 Android instrumentation 回归源码（未运行）；CanvasRecorder 绘制实现仍未迁入。1407 补齐 ReadBook 使用的六个偏好。1406 补齐 BookHelp/ContentProcessor 的五个偏好；1405 补齐 Book 的三个偏好。
 - 已覆盖：Book/BookChapter/SearchBook 的 Room projection 与 raw JSON lossless mapping；保持 LegadoBookEntity/LegadoBookChapterEntity 为单一 Room owner。ReadBookConfig 与 PageAnim 已迁入但未验证；Book 直接依赖的三个 AppConfig 偏好已接通但未验证。尚未闭合：真实 ReadBook 状态 owner（含 CanvasRecorderFactory 等依赖）、Book/BookChapter app-runtime 类型与现有 projection store 的桥接及 DAO、BookHelp/ContentProcessor 服务链，以及 AnalyzeUrl、BaseSource、BookSource、JsExtensions、BatchContentContext、BookSourceExtensions、ConcurrentRateLimiter、JsSourceEngine 和 BookSourcePart 的无损映射。
 
 ## 执行约束
@@ -34,4 +34,4 @@
 
 ## 唯一下一步
 
-先迁入真实 pinned Book/BookChapter app-runtime 类型及其精确叶依赖；随后将它们桥接到现有唯一 LegadoBookEntity/LegadoBookChapterEntity Room owner 和 raw-JSON store，并补齐 appDb typed DAO。再迁入 ReadBook 所需的 BookProgress/ReadRecord/Highlight/BookSource 等支持模型与 BookHelp/ContentProcessor 服务；依赖闭合后迁移完整 pinned ReadBook 生命周期 owner，并单独补齐 CanvasRecorder 绘制实现。完成该闭包后再推进 AnalyzeUrl、BaseSource/BookSource、JsExtensions/BatchContentContext、BookSourceExtensions、ConcurrentRateLimiter 与 JsSourceEngine。当前不运行 CI。
+在现有 appDb→LegadoCoreModelStore 生产接线之上，迁入真实 pinned Book/BookChapter app-runtime 类型及其精确服务依赖，完成 domain↔LegadoBook/LegadoBookChapter projection 的显式无损 mapper，并基于同一 store 实现 pinned 同步 typed DAO；不得新增第二个 Room owner或把 LegadoBook DTO 当作 Book runtime。再迁入 ReadBook 所需的 BookProgress/ReadRecord/Highlight/BookSource 等支持模型与 BookHelp/ContentProcessor 服务；依赖闭合后迁移完整 pinned ReadBook 生命周期 owner，并单独补齐 CanvasRecorder 绘制实现。完成该闭包后再推进 AnalyzeUrl、BaseSource/BookSource、JsExtensions/BatchContentContext、BookSourceExtensions、ConcurrentRateLimiter 与 JsSourceEngine。当前不运行 CI。
