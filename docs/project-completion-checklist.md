@@ -1,3 +1,10 @@
+## 1437 — Restore pinned local Book URI resolution and file-type dispatch
+
+- Added AppConfig.defaultBookTreeUri/importBookPath preference hosts and Book local-file extensions for TXT/UMD/PDF/MOBI/archive identity.
+- Added Book.getLocalUri() with direct URI/path validation, SAF default-book-tree lookup, import-directory fallback, bounded FileDoc search and runtime-only URI caching; cache invalidation leaves the persistent Book URL unchanged.
+- Routed LocalTextBookReader through Book.getLocalUri(), so relocated local TXT files and SAF Content URIs use the same production resolver.
+- Added Android instrumentation regression source for direct URI caching, stale-path recovery from both configured roots, local file-type dispatch and BookHelp/LocalTextBookReader integration. Tests remain unexecuted; no build/CI/APK/server action.
+
 ## 1436 — Harden local TXT descriptor ownership and fixture identity
 
 - Use ParcelFileDescriptor.AutoCloseInputStream for Content URI reads so the descriptor has one explicit owner and is closed exactly once after the byte-range read.

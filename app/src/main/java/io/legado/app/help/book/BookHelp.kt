@@ -116,7 +116,7 @@ object BookHelp {
     }
 
     fun getChapterFiles(book: Book): HashSet<String> {
-        if (isLocalTxt(book)) return hashSetOf()
+        if (book.isLocalTxt) return hashSetOf()
         return bookFolder(book.getFolderName()).list()?.toHashSet() ?: hashSetOf()
     }
 
@@ -216,9 +216,6 @@ object BookHelp {
 
     private fun contentSaveKey(book: Book, chapter: BookChapter) =
         ContentSaveKey(book.bookUrl, chapter.index)
-
-    private fun isLocalTxt(book: Book): Boolean =
-        book.isLocal && book.originName.endsWith(".txt", ignoreCase = true)
 
     private fun writeText(folderName: String, fileName: String, content: String) {
         val folder = bookFolder(folderName)

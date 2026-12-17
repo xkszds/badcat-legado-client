@@ -303,3 +303,10 @@ The local TXT check now explicitly evaluates `(book.type and BookType.text) > 0`
 ## Local TXT instrumentation fixture correction (record 1436)
 
 The pinned Book.isLocalTxt predicate requires a local book whose originName ends in .txt. The earlier instrumentation fixture supplied the local origin/type and file URI but omitted originName, so it did not actually exercise the fallback. Record 1436 sets originName to the temporary file name and asserts both direct and ContentSaveToken BookHelp.getContent overloads return the stored byte range. Tests remain unexecuted.
+
+
+## Local Book URI resolution and file-type dispatch (record 1437)
+
+AppConfig now exposes the pinned defaultBookTreeUri and importBookPath preferences. Book local-file extensions identify TXT/UMD/PDF/MOBI/archive files, and Book.getLocalUri() resolves the stored URI/path first, then searches the configured SAF book tree and import directory by originName with the pinned bounded FileDoc traversal. Resolved URIs are cached by bookUrl only in runtime memory; removeLocalUriCache() invalidates that cache without rewriting persistent Book identity.
+
+LocalTextBookReader now uses Book.getLocalUri(), so TXT byte-range reads share the same direct-file/SAF relocation resolver. Android instrumentation source covers direct path caching, stale-path recovery from both configured roots, file-type predicates, and BookHelp reader integration. Tests remain unexecuted. EPUB parser/BookHelp PFD+ZipFile, UMD/PDF/MOBI readers, image/resource services and invalid-cache cleanup remain open.

@@ -1,6 +1,5 @@
 package io.legado.app.help.book
 
-import android.net.Uri
 import io.legado.app.data.entities.Book
 import io.legado.app.data.entities.BookChapter
 import splitties.init.appCtx
@@ -17,9 +16,7 @@ internal object LocalTextBookReader {
         val start = chapter.start ?: return null
         val end = chapter.end ?: return null
         if (start < 0L || end < start || end - start > Int.MAX_VALUE) return null
-        val uri = Uri.parse(book.bookUrl).let { parsed ->
-            if (parsed.scheme.isNullOrBlank()) Uri.fromFile(File(book.bookUrl)) else parsed
-        }
+        val uri = book.getLocalUri()
         val bytes = if (uri.scheme.equals("content", ignoreCase = true)) {
             val descriptor = appCtx.contentResolver.openFileDescriptor(uri, "r") ?: return null
             android.os.ParcelFileDescriptor.AutoCloseInputStream(descriptor).use { input ->

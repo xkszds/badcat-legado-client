@@ -97,4 +97,29 @@ object AppConfig {
         get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.N &&
             defaultPreferences().getBoolean(PreferKey.optimizeRender, false)
 
+
+    /** Pinned local-book storage directory selected by the user. */
+    var defaultBookTreeUri: String?
+        get() = defaultPreferences().getString(PreferKey.defaultBookTreeUri, null)
+        set(value) {
+            if (value.isNullOrEmpty()) {
+                defaultPreferences().edit().remove(PreferKey.defaultBookTreeUri).apply()
+            } else {
+                defaultPreferences().edit()
+                    .putString(PreferKey.defaultBookTreeUri, value)
+                    .apply()
+            }
+        }
+
+    /** Last directory explicitly selected while importing local books. */
+    var importBookPath: String?
+        get() = defaultPreferences().getString("importBookPath", null)
+        set(value) {
+            if (value == null) {
+                defaultPreferences().edit().remove("importBookPath").apply()
+            } else {
+                defaultPreferences().edit().putString("importBookPath", value).apply()
+            }
+        }
+
 }
