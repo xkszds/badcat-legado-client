@@ -1,3 +1,10 @@
+## 1493 — Migrate pinned generic SelectItem dialog contract
+
+- 日期：2026-12-17。
+- Migrated the exact pinned upstream `io.legado.app.lib.dialogs.SelectItem<T>` data class (blob `71a8f613a45a6b57673cbe09d5352637d4cf2ef4`) into the app module. It preserves generic typed values, nullable values, title and title-based toString() behavior; no selector implementation or UI behavior is fabricated.
+- Added JVM contract regression source for generic, nullable and structured values. Tests have not been executed.
+- This closes only the leaf SelectItem type required by HandleFileContract and BottomWebViewDialog. HandleFileContract still requires HandleFileActivity, IntentData, RealPathUtil, externalFiles and URI/file helpers; BottomWebViewDialog still has additional missing bindings, online-import flow, HTTP/download/UI dependencies. SourceVerificationUiHost remains uninstalled and fail-closed. No Gradle, CI or APK action.
+ 
 ## 1492 — Close BottomWebViewDialog dependency inventory before host migration
 
 - 日期：2026-12-17。

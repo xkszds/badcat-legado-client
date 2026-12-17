@@ -1,3 +1,7 @@
+## Current third-category status — 1493
+
+Pinned generic SelectItem<T> has been migrated into the app module and a JVM contract regression source added (not executed). No selector UI implementation is claimed. Existing NoStackTraceException, HTTP helper pieces, ACache/GSON and Coroutine infrastructure must be reused rather than duplicated. HandleFileContract and BottomWebViewDialog remain open; SourceVerificationUiHost remains uninstalled and fail-closed. No Gradle, CI or APK was run.
+
 ## Current third-category status — 1492
 
 Pinned BottomWebViewDialog and verification UI dependencies were re-audited. Existing WebViewPool, PooledWebView and WebCacheManager are already present and share current ownership/cache facades. Dialog and verification UI are not yet migrated because their required bindings/layouts, file picker, online-import flow, HTTP helpers, download/cache/serialization helpers, base dialog/activity and image/view utility dependencies are missing. No placeholders or duplicate owners added; SourceVerificationUiHost remains uninstalled and fail-closed. No tests, Gradle, CI or APK were run.
