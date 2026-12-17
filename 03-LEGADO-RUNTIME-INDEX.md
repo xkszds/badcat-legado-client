@@ -1,3 +1,11 @@
+## 1535 — Close supported online-import dialog and host dependencies
+
+- 日期：2026-12-18。
+- Migrated the real ImportHighlightRuleDialog/ViewModel and ImportThemeDialog/ViewModel. Highlight rules persist through the single HighlightRuleDao; theme presets use ThemeConfig's app-private AtomicFile store with validated color fields and same-name upsert. Both remote flows reuse fetchOnlineImportText over the installed shared HTTP owner.
+- Migrated AddToBookshelfDialog against the existing ReadingEngine/source catalog and detail service; it saves the resolved Book through the existing Book DAO and opens the existing SourceBookActivity. No parallel BookSource or bookshelf database was added.
+- Added the transparent OnLineImportActivity host and legado/yuedu VIEW registration. It routes book-source and replace-rule imports through the existing FileBookSourceCatalog/FileReplaceRuleCatalog owners, and routes highlight/theme/bookshelf/readConfig imports to the real dialogs/transactions. The dialog layouts use standard AndroidX widgets and retain the app's theme colors; the main Badcat home/search/reader layouts were not changed.
+- Unsupported RSS source, HTTP TTS, TXT TOC, dictionary and auto-task import types fail visibly without writing data because their real storage/engine owners are not yet migrated. Highlight-rule persistence is complete, but live reader highlighting/refresh remains unconnected. Theme presets are persisted; this import dialog does not automatically apply a theme.
+- Added ThemeConfig import merge regression source; not executed. Existing online-import request regression source remains unexecuted. No Gradle, CI, APK, artifact download or server action.
 ## 1534 — Migrate online import ViewModel onto the shared HTTP response owner
 
 - 日期：2026-12-18。
@@ -15,7 +23,7 @@
 - 日期：2026-12-18。
 - Added the pinned PhotoViewScaleTest regression source covering fit-center upscaling bounds, invalid dimensions and single-tap/double-tap dispatch to the dialog click handler. Source is added but not executed.
 
-## 1532 — Add pinned HighlightRule model and single-owner Room persistence
+## 1534.1 — Add pinned HighlightRule model and single-owner Room persistence
 
 - 日期：2026-12-18。
 - Migrated pinned HighlightStyle, HighlightRule and HighlightRuleFile with the complete style payload, UUID identity, validation, normalization and style-cache behavior. Added the pinned HighlightRuleDao import/merge/reorder/replace-all transactions and deterministic query ordering.

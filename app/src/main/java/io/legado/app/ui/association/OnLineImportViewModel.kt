@@ -5,8 +5,8 @@ import androidx.core.net.toUri
 import androidx.lifecycle.MutableLiveData
 import io.legado.app.R
 import io.legado.app.constant.AppConst
-import io.legado.app.help.DefaultData
 import io.legado.app.help.config.ReadBookConfig
+import io.legado.app.help.config.ReadBookConfigDefaults
 import io.legado.app.help.http.SharedHttpHelperAdapter
 import io.legado.app.model.analyzeRule.AnalyzeUrlHttpRuntime
 import app.badcat.client.runtime.BadcatReadingEngineFactory
@@ -30,6 +30,18 @@ internal fun buildOnlineImportRequest(url: String): SourceHttpRequest {
         headers = if (withoutUserAgent) mapOf(AppConst.UA_NAME to "null") else emptyMap(),
         useCookieJar = true,
     )
+}
+
+internal suspend fun fetchOnlineImportText(url: String): String {
+    val owner = SharedHttpHelperAdapter(AnalyzeUrlHttpRuntime.requestClient())
+        .newCallResponseHandle(buildOnlineImportRequest(url))
+    owner.use {
+        if (!it.response.isSuccessful) {
+            throw IOException("HTTP ${it.response.code} ${it.response.message}")
+        }
+        return it.body?.decompressed()?.text()
+            ?: throw IOException("HTTP response body is empty")
+    }
 }
 
 class OnLineImportViewModel(app: Application) : BaseAssociationViewModel(app) {
@@ -56,10 +68,7 @@ class OnLineImportViewModel(app: Application) : BaseAssociationViewModel(app) {
 
     fun getText(url: String, success: (text: String) -> Unit) {
         execute {
-            response(url).use { owner ->
-                owner.body?.decompressed()?.text("utf-8")
-                    ?: throw IOException("HTTP response body is empty")
-            }
+            fetchOnlineImportText(url)
         }.onSuccess {
             success.invoke(it)
         }.onError {
@@ -91,7 +100,7 @@ class OnLineImportViewModel(app: Application) : BaseAssociationViewModel(app) {
             applyImportedReadConfig(
                 configs = ReadBookConfig.configList,
                 imported = config,
-                defaultConfigs = { DefaultData.readConfigs },
+                defaultConfigs = { ReadBookConfigDefaults.readConfigs },
                 save = ReadBookConfig::saveNow,
                 transactionLock = ReadBookConfig,
             )

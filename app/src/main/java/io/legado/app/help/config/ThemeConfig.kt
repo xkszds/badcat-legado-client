@@ -3,6 +3,7 @@ package io.legado.app.help.config
 import android.content.Context
 import android.graphics.drawable.Drawable
 import android.util.DisplayMetrics
+import android.util.AtomicFile
 import androidx.core.graphics.drawable.toDrawable
 import androidx.annotation.Keep
 import io.legado.app.R
@@ -29,6 +30,68 @@ import io.legado.app.utils.toastOnUi
  */
 @Keep
 object ThemeConfig {
+
+    private const val CONFIG_FILE_NAME = "themeConfig.json"
+
+    private val configAtomicFile: AtomicFile by lazy {
+        AtomicFile(File(appCtx.filesDir, CONFIG_FILE_NAME))
+    }
+
+    /** Imported named themes are persisted privately without changing the active theme. */
+    val configList: ArrayList<Config> by lazy {
+        val restored = runCatching {
+            configAtomicFile.openRead().bufferedReader().use { reader ->
+                GSON.fromJson(reader, Array<Config>::class.java)?.toList().orEmpty()
+            }
+        }.getOrDefault(emptyList())
+        ArrayList(restored.filter(::validateConfig))
+    }
+
+    @Synchronized
+    fun save() {
+        val output = configAtomicFile.startWrite()
+        try {
+            output.write(GSON.toJson(configList).toByteArray(Charsets.UTF_8))
+            configAtomicFile.finishWrite(output)
+        } catch (error: Throwable) {
+            configAtomicFile.failWrite(output)
+            throw error
+        }
+    }
+
+    fun addConfig(json: String): Boolean {
+        val config = runCatching { GSON.fromJson(json.trim(), Config::class.java) }.getOrNull()
+            ?: return false
+        if (!validateConfig(config)) return false
+        addConfig(config)
+        return true
+    }
+
+    @Synchronized
+    fun addConfig(newConfig: Config) {
+        require(validateConfig(newConfig)) { "Invalid theme configuration" }
+        val merged = mergeThemeConfigLists(configList, listOf(newConfig))
+        configList.clear()
+        configList.addAll(merged)
+        save()
+    }
+
+    @Synchronized
+    fun addConfigs(newConfigs: List<Config>?) {
+        val valid = newConfigs.orEmpty().filter(::validateConfig)
+        if (valid.isEmpty()) return
+        val merged = mergeThemeConfigLists(configList, valid)
+        configList.clear()
+        configList.addAll(merged)
+        save()
+    }
+
+    private fun validateConfig(config: Config): Boolean = runCatching {
+        android.graphics.Color.parseColor(config.primaryColor)
+        android.graphics.Color.parseColor(config.accentColor)
+        android.graphics.Color.parseColor(config.backgroundColor)
+        android.graphics.Color.parseColor(config.bottomBackground)
+    }.isSuccess
 
     fun getDurConfig(context: Context): Config {
         val isNight = AppConfig.isNightTheme
@@ -177,4 +240,16 @@ object ThemeConfig {
             "backgroundImgBlur" to backgroundImgBlur,
         )
     }
+}
+
+internal fun mergeThemeConfigLists(
+    existing: List<ThemeConfig.Config>,
+    incoming: List<ThemeConfig.Config>,
+): List<ThemeConfig.Config> {
+    val merged = existing.toMutableList()
+    incoming.forEach { config ->
+        val index = merged.indexOfFirst { it.themeName == config.themeName }
+        if (index >= 0) merged[index] = config else merged.add(config)
+    }
+    return merged
 }
