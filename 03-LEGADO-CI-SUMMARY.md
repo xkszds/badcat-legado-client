@@ -1,3 +1,7 @@
+## Current third-category status — 1518
+
+Corrected the source placement from 1517: ToolbarOverflowMenuExtensions.kt now contains the pinned toolbar overflow implementation, while MenuExtensions.kt owns shared tint/transaction/long-click behavior. No tests, Gradle, CI or APK were run.
+
 ## Current third-category status — 1517
 
 PopupAction, ToolbarOverflowMenuExtensions and shared MenuExtensions are migrated. Their binding layouts, icon/shape resources, toolbar state ID, popup style/placement helpers and missing color/theme accessors are included. FilePickerDialog uses the shared default tint API. DropDownPosition regression source is added but not executed. BaseActivity still awaits TitleBar and background/host dependencies. No tests, Gradle, CI or APK were run.

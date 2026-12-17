@@ -1,3 +1,9 @@
+## 1518 — Correct toolbar overflow menu source placement
+
+- 日期：2026-12-18。
+- Corrected the 1517 tree assembly path collision: `ToolbarOverflowMenuExtensions.kt` now contains its own pinned toolbar overflow implementation (custom PopupAction rendering, supported-item fallback, action dispatch and overflow-anchor discovery), rather than a duplicate copy of MenuExtensions.
+- `MenuExtensions.kt` remains the shared tint/transaction/long-click API; the file-picker-only tint extension remains removed. No tests, Gradle, CI, APK, artifact download or server action.
+
 ## 1517 — Close shared popup and toolbar menu dependency chain
 
 - 日期：2026-12-18。

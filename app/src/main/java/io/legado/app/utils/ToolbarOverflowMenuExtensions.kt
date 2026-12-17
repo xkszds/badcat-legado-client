@@ -1,128 +1,134 @@
-@file:Suppress("unused")
-
 package io.legado.app.utils
 
 import android.annotation.SuppressLint
-import android.content.Context
-import android.graphics.Color
 import android.view.Menu
 import android.view.MenuItem
 import android.view.View
-import android.widget.ImageButton
+import android.view.ViewGroup
+import android.widget.ImageView
 import androidx.appcompat.view.menu.MenuBuilder
 import androidx.appcompat.view.menu.MenuItemImpl
-import androidx.appcompat.view.menu.SubMenuBuilder
-import androidx.appcompat.widget.SearchView
-import androidx.core.view.forEach
+import androidx.appcompat.widget.ActionMenuView
+import androidx.appcompat.widget.Toolbar
+import androidx.core.view.children
 import io.legado.app.R
-import io.legado.app.constant.Theme
-import io.legado.app.lib.theme.getToolbarTextColor
-import io.legado.app.lib.theme.primaryTextColor
-import java.lang.reflect.Method
+import io.legado.app.ui.widget.PopupAction
 
-@SuppressLint("RestrictedApi")
-@Suppress("UsePropertyAccessSyntax")
-fun Menu.applyTint(
-    context: Context,
-    theme: Theme = Theme.Auto,
-    transparentBar: Boolean = false
-): Menu = this.let { menu ->
-    if (menu is MenuBuilder) {
-        menu.setOptionalIconsVisible(true)
-    }
-    val defaultTextColor = context.getCompatColor(R.color.primaryText)
-    val tintColor = MenuExtensions.getMenuColor(
-        context,
-        theme,
-        transparentBar = transparentBar
-    )
-    menu.forEach { item ->
-        (item as MenuItemImpl).let { impl ->
-            //overflow：展开的item
-            impl.icon?.setTintMutate(
-                if (impl.requiresOverflow()) defaultTextColor else tintColor
-            )
-            (impl.actionView as? SearchView)?.applyTint(tintColor)
-        }
-    }
-    return menu
+private class OverflowMenuState {
+    var showIcons = true
+    var onPrepareMenu: (Menu) -> Unit = {}
+    var onOpenCustomMenu: (Menu) -> Unit = {}
+    var onShowCustomMenu: ((View, Menu) -> Boolean)? = null
 }
 
-@SuppressLint("RestrictedApi")
-fun Menu.applyOpenTint(context: Context, showIcon: Boolean = true) {
-    //展开菜单显示图标
-    if (this.javaClass.simpleName.equals("MenuBuilder", ignoreCase = true)) {
-        val defaultTextColor = context.getCompatColor(R.color.primaryText)
-        kotlin.runCatching {
-            var method: Method =
-                this.javaClass.getDeclaredMethod("setOptionalIconsVisible", java.lang.Boolean.TYPE)
-            method.isAccessible = true
-            method.invoke(this, showIcon)
-            if (showIcon) {
-                method = this.javaClass.getDeclaredMethod("getNonActionItems")
-                val menuItems = method.invoke(this)
-                if (menuItems is ArrayList<*>) {
-                    for (menuItem in menuItems) {
-                        if (menuItem is MenuItem) {
-                            menuItem.icon?.setTintMutate(defaultTextColor)
-                        }
-                    }
-                }
+fun Toolbar.installMd3OverflowMenu(
+    showIcons: Boolean = true,
+    onPrepareMenu: (Menu) -> Unit = {},
+    onOpenCustomMenu: (Menu) -> Unit = {},
+    onShowCustomMenu: ((View, Menu) -> Boolean)? = null
+) {
+    val state = (getTag(R.id.toolbar_overflow_menu_state) as? OverflowMenuState)
+        ?: OverflowMenuState().also { newState ->
+            setTag(R.id.toolbar_overflow_menu_state, newState)
+            addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+                updateMd3OverflowMenu(newState)
             }
         }
-    } else if (this.javaClass.simpleName.equals("SubMenuBuilder", ignoreCase = true)) {
-        val defaultTextColor = context.getCompatColor(R.color.primaryText)
-        (this as? SubMenuBuilder)?.forEach { item: MenuItem ->
-            item.icon?.setTintMutate(defaultTextColor)
-        }
-    }
+    state.showIcons = showIcons
+    state.onPrepareMenu = onPrepareMenu
+    state.onOpenCustomMenu = onOpenCustomMenu
+    state.onShowCustomMenu = onShowCustomMenu
+    updateMd3OverflowMenu(state)
 }
 
-fun Menu.iconItemOnLongClick(id: Int, function: (view: View) -> Unit) {
-    findItem(id)?.let { item ->
-        item.setActionView(R.layout.view_action_button)
-        item.actionView?.run {
-            contentDescription = item.title
-            findViewById<ImageButton>(R.id.item).setImageDrawable(item.icon)
-            setOnLongClickListener {
-                function.invoke(this)
-                true
-            }
-            setOnClickListener {
-                performIdentifierAction(id, 0)
-            }
+private fun Toolbar.updateMd3OverflowMenu(state: OverflowMenuState) {
+    post {
+        val overflowDescription = runCatching {
+            context.getString(androidx.appcompat.R.string.abc_action_menu_overflow_description)
+        }.getOrNull()
+        findOverflowAnchor(overflowDescription)?.setOnClickListener { anchor ->
+            showMd3OverflowMenu(anchor, state)
         }
     }
 }
 
 @SuppressLint("RestrictedApi")
-inline fun Menu.transaction(block: (Menu) -> Unit) {
-    val menuBuilder = this as? MenuBuilder
-    menuBuilder?.stopDispatchingItemsChanged()
-    try {
-        block(this)
-    } finally {
-        menuBuilder?.startDispatchingItemsChanged()
+private fun Toolbar.showMd3OverflowMenu(anchor: View, state: OverflowMenuState) {
+    state.onPrepareMenu(menu)
+    val menuBuilder = menu as? MenuBuilder
+    var actionItems = menu.visibleOverflowItems()
+    if (menuBuilder == null || actionItems.isEmpty() || actionItems.hasUnsupportedItems()) {
+        showOverflowMenu()
+        return
+    }
+
+    state.onOpenCustomMenu(menu)
+    if (state.onShowCustomMenu?.invoke(anchor, menu) == true) {
+        return
+    }
+    actionItems = menu.visibleOverflowItems()
+    if (actionItems.isEmpty()) return
+    if (actionItems.hasUnsupportedItems()) {
+        showOverflowMenu()
+        return
+    }
+
+    PopupAction(context).apply {
+        setVertical(true)
+        setActionItems(
+            actionItems.mapIndexed { index, item ->
+                PopupAction.PopupActionItem(
+                    title = item.title?.toString().orEmpty(),
+                    value = index.toString(),
+                    icon = if (state.showIcons) item.icon.copyForPopup() else null,
+                    enabled = item.isEnabled,
+                    checkable = item.isCheckable,
+                    checked = item.isChecked
+                )
+            }
+        )
+        onActionClick = { action ->
+            dismiss()
+            action.toIntOrNull()
+                ?.let(actionItems::getOrNull)
+                ?.let { menuItem -> menuBuilder.performItemAction(menuItem, 0) }
+        }
+        showAsDropDown(anchor, 0, 4.dpToPx())
     }
 }
 
-object MenuExtensions {
+private fun List<MenuItem>.hasUnsupportedItems(): Boolean {
+    return any { item -> item.subMenu != null || item.actionView != null }
+}
 
-    fun getMenuColor(
-        context: Context,
-        theme: Theme = Theme.Auto,
-        requiresOverflow: Boolean = false,
-        transparentBar: Boolean = false
-    ): Int {
-        val defaultTextColor = context.getCompatColor(R.color.primaryText)
-        if (requiresOverflow)
-            return defaultTextColor
-        val primaryTextColor = context.primaryTextColor
-        return when (theme) {
-            Theme.Dark -> Color.WHITE
-            Theme.Light -> Color.BLACK
-            else -> if (transparentBar) context.getToolbarTextColor(true) else primaryTextColor
+@SuppressLint("RestrictedApi")
+private fun Menu.visibleOverflowItems(): List<MenuItem> {
+    val result = arrayListOf<MenuItem>()
+    for (index in 0 until size()) {
+        val item = getItem(index)
+        if (!item.isVisible) continue
+        val impl = item as? MenuItemImpl ?: continue
+        if (impl.requiresOverflow() || impl.requestsActionButton() && !impl.isActionButton) {
+            result.add(item)
         }
     }
+    return result
+}
 
+private fun View.findOverflowAnchor(overflowDescription: String?): View? {
+    if (this is ImageView) {
+        val params = layoutParams
+        if (params is ActionMenuView.LayoutParams && params.isOverflowButton) return this
+        if (overflowDescription != null && contentDescription == overflowDescription) return this
+    }
+    if (this is ViewGroup) {
+        for (child in children) {
+            child.findOverflowAnchor(overflowDescription)?.let { return it }
+        }
+    }
+    return null
+}
+
+private fun android.graphics.drawable.Drawable?.copyForPopup(): android.graphics.drawable.Drawable? {
+    return this?.constantState?.newDrawable()?.mutate() ?: this
 }
