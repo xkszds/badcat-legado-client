@@ -1,3 +1,7 @@
+## Current third-category status — 1529
+
+ReadConfigImport.kt is migrated from the pinned upstream transaction contract. The operation uses the ReadBookConfig owner lock, restores defaults for undersized lists, replaces/appends by preset name and rolls back the in-memory list on failure. Regression source covers rollback and concurrency but is not executed; OnLineImportViewModel/activity remain open. No Gradle, CI or APK were run.
+
 ## Current third-category status — 1528
 
 DownloadService/Download.start are migrated with DownloadManager progress polling, cancellation, result notifications, Android 16 promoted progress, stable IDs and app-update handling. Context service/PendingIntent/file-open helpers, FileProvider resources/manifest, notification icons/strings and dataSync service declaration are included. The download channel is lazily created in the service because this host has no upstream App Application initializer. Regression source is added but not executed. No tests, Gradle, CI or APK were run.

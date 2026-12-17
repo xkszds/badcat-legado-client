@@ -16,6 +16,8 @@
 
 ## 当前基线
 
+- 当前最新第三类记录：1529。已迁入 pinned ReadConfigImport 事务 helper，复用 ReadBookConfig owner 锁；少于 5 个预设时恢复默认项，按名称替换/追加，保存失败回滚内存列表。并发/回滚回归测试源码已添加但未执行。仅闭合在线导入的阅读配置事务依赖，不代表 OnLineImportViewModel/Activity 或导入 UI 已完成。
+
 - 当前最新第三类记录：1528。已迁入 DownloadService/Download.start，包含 DownloadManager 任务、进度轮询、取消、完成/失败结果通知、Android 16 promoted progress、稳定通知 ID 与 app update 标记。补齐 startService/servicePendingIntent/openFileUri、FileProvider、图标/字符串、channel/authority、dataSync 前台服务 Manifest 权限。通知 channel 由 DownloadService 首次启动时惰性创建（宿主无上游 App Application 初始化）。回归测试源码已添加但未执行。
 
 - 当前最新第三类记录：1527。已迁入 BaseService（LifecycleService、权限预检、前台服务启动拒绝处理、timeout/task-removal 关闭与 coroutine helper），补上 lifecycle-service 依赖和 PermissionRationaleGate 回归测试源码（未执行）。宿主没有 io.legado.app.App，使用现有 AppLog 替代 LogUtils 并省略未注册的 LifecycleHelp 全局回调；权限运行时已闭合。

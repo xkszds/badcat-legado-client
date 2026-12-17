@@ -1,3 +1,8 @@
+## 1529 — Migrate read-config import transaction
+
+- 日期：2026-12-18。
+- Migrated the pinned ReadConfigImport transaction helper unchanged. It serializes imports on the supplied lock, restores defaults when fewer than five reader presets exist, replaces the first same-name preset or appends a new one, persists before reporting success, and rolls the in-memory list back if default loading or persistence fails.
+- Added the pinned JVM regression suite covering empty/default lists, append/replace behavior, existing duplicates, persistence/default-loader rollback, and concurrent failed/successful imports. Test source only; not executed. This is an online-import prerequisite, not a completed import flow. No Gradle, CI, APK, artifact download or server action.
 ## 1528 — Migrate DownloadService and DownloadManager notification flow
 
 - 日期：2026-12-18。
