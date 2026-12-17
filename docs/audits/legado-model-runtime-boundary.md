@@ -286,3 +286,10 @@ Android instrumentation source covers content cache round-trip, late-write rejec
 ## ContentSaveFence first-write state correction (record 1432)
 
 The first successful write now materializes ContentSaveState even when the key was previously absent. This ensures subsequent per-book cache migration or global cache clearing can find and invalidate the original token. Global clear now increments all outstanding fence versions before deleting the cache directory. An Android instrumentation regression source covers first-write followed by cache-folder migration; it remains unexecuted.
+
+
+## Local TXT chapter content reader (record 1433)
+
+LocalTextBookReader resolves file and content URIs, seeks to the exact BookChapter.start/end byte range, decodes using Book.charset and normalizes leading whitespace/padding. BookHelp.getContent falls back to this reader for local TXT books when the per-book cached file is absent. Local TXT hasContent/getChapterFiles behavior is separated from remote chapter cache files.
+
+Android instrumentation source covers a temporary TXT file, byte offsets and UTF-8 content extraction; tests remain unexecuted. EPUB/UMD/PDF/MOBI readers, image/resource services and invalid-cache cleanup remain open.
