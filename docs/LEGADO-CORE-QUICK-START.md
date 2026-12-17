@@ -20,7 +20,7 @@
 - 唯一开发分支：main；写入前核对 HEAD，提交使用旧 HEAD 作 expected SHA，提交后重新核对分支和清单。
 - 固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a；不得静默升级。
 - 当前主线：第三阶段上游核心差异闭合。真实上游类型、服务和依赖必须迁移；不得用 DTO、Any?、marker 或空实现冒充闭合。
-- 当前最新第三类记录：1441。1441 迁入 pinned PdfFile 与 SystemUtils 屏幕尺寸/系统服务 helper，接通 PDF 章节目录/分页正文/图片/封面和 LocalBook dispatch；仅完成静态 API/source 对照，未执行 Gradle 编译或测试。1440 已迁入 UMD reader/dispatch，1438 已迁入 EPUB reader/descriptor 服务。仍未闭合：MOBI reader/parser 完整依赖、archive restore/WebDAV recovery、图片资源下载/原子提交和无效缓存清理；BookSource/AnalyzeUrl 真实 runtime host；完整 ReadBook 生命周期 owner 与 CanvasRecorder 绘制实现。
+- 当前最新第三类记录：1442。1442 迁入 pinned MobiFile 和完整 KF6/KF8/PDB/MOBI parser/decompressor 源码闭包，接通 MOBI 章节目录/正文/图片/元数据及 LocalBook dispatch；仅完成静态源码/import/API 审查，未执行 Gradle 编译或测试。1441 已迁入 PDF reader/SystemUtils，1440 已迁入 UMD reader，1438 已迁入 EPUB reader。仍未闭合：LocalBook archive restore/WebDAV recovery、图片资源下载/原子提交和无效缓存清理；BookSource/AnalyzeUrl 真实 runtime host；完整 ReadBook 生命周期 owner 与 CanvasRecorder 绘制实现。
 
 ## 执行约束
 
@@ -33,4 +33,4 @@
 
 ## 唯一下一步
 
-迁移 pinned MOBI reader 与完整 mobi parser 源码依赖，核对资源/封面解析和文件描述符生命周期；随后补齐 LocalBook archive restore/WebDAV recovery、图片资源下载/原子提交和无效缓存清理。之后接通 ContentProcessor 与真实 ReadBook 加载/缓存/章节回调生命周期，再审查 BookSource/AnalyzeUrl 真实 runtime host、完整 ReadBook owner 和活动书籍状态解除。当前不运行 CI。
+补齐 LocalBook archive restore 与 WebDAV remote-file recovery，并核对文件保存/缓存失效/原始文件不覆盖语义；随后迁移图片资源下载/原子提交和无效缓存清理。之后接通 ContentProcessor 与真实 ReadBook 加载/缓存/章节回调生命周期，再审查 BookSource/AnalyzeUrl 真实 runtime host、完整 ReadBook owner 和活动书籍状态解除。当前不运行 CI。

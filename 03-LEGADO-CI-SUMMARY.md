@@ -1,3 +1,10 @@
+## 1442 — Migrate the pinned MOBI/KF6/KF8 reader and parser dependency closure
+
+- Migrated the pinned `MobiFile` reader and the complete in-app MOBI parser source tree: PDB/MOBI headers, KF6/KF8 sections, NCX/TOC/index metadata, resource extraction and PalmDOC/HUFF/CDIC decompression.
+- Connected MOBI chapter list/content/image/metadata and per-book parser-cache invalidation through the production `LocalBook` entry point. The parser uses existing `BookHelp.getBookPFD()`, BitmapUtils, FileUtils, HtmlFormatter and Jsoup APIs.
+- Dependency review: parser sources use Android SparseArray, AndroidX Core Pools, Java NIO/IO and the already-declared Jsoup dependency; no additional external dependency was added.
+- Static source/import/API review only. No Gradle compile, JVM/Android tests, CI, APK build or server access. Archive restore/WebDAV recovery, image/resource fetch/atomic commit and invalid-cache cleanup remain open.
+
 ## 1441 — Migrate the pinned PDF local-book reader and display metrics
 
 - Migrated the pinned `PdfFile` implementation, including PdfRenderer descriptor ownership, bounded page batching (10 pages/chapter), page-image streaming, cover generation, metadata fallback and closeable per-book cache.
