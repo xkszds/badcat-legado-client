@@ -231,7 +231,7 @@ class WebJsExtensions(
         val nameCache: String get() = WebViewJavascriptInterfaceNames.nameCache
         val nameSource: String get() = WebViewJavascriptInterfaceNames.nameSource
         val nameBasic: String get() = WebViewJavascriptInterfaceNames.nameBasic
-        val JSBridgeResult by lazy { getRandomLetter() + uuid[5] + uuid2[5] }
+        val JSBridgeResult: String get() = WebViewJavascriptInterfaceNames.jsBridgeResult
         val JS_URL by lazy {
             "<script src=\"$nameUrl\"></script>"
         }
