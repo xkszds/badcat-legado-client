@@ -1,3 +1,10 @@
+## 1495 — Migrate pinned activity-result contracts
+
+- 日期：2026-12-17。
+- Migrated the exact pinned `io.legado.app.utils.ActivityResultContracts.kt` source from LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9. Includes the nullable-launch convenience extension, image selection contract with ACTION_GET_CONTENT/PickVisualMedia fallback and request-code/result preservation, plus the generic StartActivityContract.
+- This closes the missing image-picker contract dependency used by HandleFileActivity; it does not claim HandleFileActivity or file-picker flow is migrated. The source depends on AndroidX Activity Result APIs already referenced by the pinned Android app; no duplicate picker implementation was added. No dedicated runtime test was executed or added in this source-only migration.
+- Next: migrate and close HandleFileActivity's true dependencies in order (permission API, Base/VM activity host, file picker UI/viewmodel, layouts/resources, and upload flow); do not introduce placeholder host classes. No Gradle, CI, APK, artifact download or server action.
+
 ## 1494 — Migrate pinned IntentData handoff store
 
 - 日期：2026-12-17。

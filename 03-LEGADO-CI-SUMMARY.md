@@ -1,3 +1,7 @@
+## Current third-category status — 1495
+
+Pinned IntentData and ActivityResultContracts (including SelectImageContract) are migrated. IntentData contract source is unexecuted; ActivityResultContracts has no runtime test evidence. HandleFileActivity/HandleFileContract remain open pending the actual activity host, permission APIs, file-picker UI/viewmodel/resources and upload chain. No Gradle, CI or APK was run.
+
 ## Current third-category status — 1494
 
 Pinned IntentData handoff store is migrated; contract regression source added but not executed. HandleFileContract remains open pending HandleFileActivity and its actual UI/file-picker dependencies. Existing RealPathUtil, externalFiles, URI helpers and SelectItem are reused. No Gradle, CI or APK was run.
