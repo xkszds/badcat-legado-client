@@ -1,3 +1,12 @@
+## 1489 — Restore verification attempt/result coordination
+
+- 日期：2026-12-17。
+- Migrated the pinned `VerificationResult` variants, `VerificationFlightRegistry`, source/host-scoped flight key normalization, owner/waiter coalescing, retry-on-abandon, failure propagation, timeout, cancellation and lease cleanup.
+- Restored `SourceVerificationHelp` attempt lifecycle: unique result keys, waiter thread wakeup, UI close callback attachment, cancellation cleanup, `checkResult`/`setResult`/`getResult`/`clearResult`, and the pinned Response/Refetch behavior.
+- Replaced direct Activity launches with an explicit lifecycle-bound `SourceVerificationUiHost` registry. No host is installed yet; browser/captcha requests therefore fail closed with a clear error instead of fabricating an empty response or successful verification. The real WebJsExtensions/BottomWebViewDialog/VerificationCodeActivity UI owner remains open.
+- Restored the `JsExtensions` imports and call-site types for `SourceVerificationHelp` and `VerificationResult`.
+- Added unit regression sources for coalescing, abandonment/retry, failure propagation, host-key normalization and flight eligibility. Tests have not been executed. No Gradle, CI, APK, artifact download or server action.
+
 ## 1488 — Restore the pinned JavaScript ThemeConfig projection
 
 - 日期：2026-12-17。

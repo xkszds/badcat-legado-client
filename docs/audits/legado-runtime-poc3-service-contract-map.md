@@ -1,3 +1,8 @@
+## 1489 — Verification attempt/result lifecycle update
+
+- The pinned `VerificationFlightRegistry` and `SourceVerificationHelp` attempt state are now present: source/host flight key, owner/waiter coalescing, timeout, cancellation, retry after abandoned owner, error propagation, result-key wakeup and cleanup.
+- Activity launch is abstracted behind `SourceVerificationUiHost`; no host is currently installed, so browser/captcha calls fail closed. End-to-end support still requires `WebJsExtensions`, `BottomWebViewDialog`, `VerificationCodeActivity` and lifecycle install/clear wiring.
+
 ## 1488 — ThemeConfig and verification import update
 
 - The current `JsExtensions.getThemeConfig()/getThemeConfigMap()` calls now resolve through the migrated pinned `ThemeConfig.getDurConfig(context)` projection and `Config.toMap()`; the full theme editor/apply/background-image lifecycle is not claimed.

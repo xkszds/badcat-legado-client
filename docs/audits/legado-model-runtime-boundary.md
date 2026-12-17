@@ -1,3 +1,9 @@
+## 1489 — Verification attempt lifecycle update
+
+- The pinned verification result variants and owner/waiter flight coordination are migrated, including host-key normalization, timeout, cancellation, retry after abandoned owner, error propagation and lease release.
+- Verification attempts now own unique result keys, waiter wakeup, UI-close callback attachment and cleanup. Direct Activity starts were replaced with a lifecycle-bound `SourceVerificationUiHost` registry.
+- No UI host is installed yet. Browser/captcha operations fail closed; the state machine is not claimed as end-to-end verification support until WebJsExtensions, BottomWebViewDialog and VerificationCodeActivity are migrated and install/clear the host at lifecycle boundaries.
+
 ## 1488 — JavaScript ThemeConfig projection update
 
 - The exact `ThemeConfig.getDurConfig(context)` projection used by the current `JsExtensions` API is now migrated, including the pinned `Config` fields, `toMap()` field names and default day/night color resources.

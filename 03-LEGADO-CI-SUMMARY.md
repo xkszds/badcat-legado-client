@@ -1,3 +1,7 @@
+## Current third-category status — 1489
+
+Pinned verification attempt/result coordination is restored: source/host flight keys, owner/waiter coalescing, timeout, cancellation, retry-on-abandon, failure propagation and attempt result cleanup. Direct Activity launches were replaced with a lifecycle-bound SourceVerificationUiHost seam. No UI host is installed yet, so browser/captcha operations explicitly fail closed. Regression sources were added but not executed. No Gradle, CI, APK, artifact download or server action has occurred.
+
 ## Current third-category status — 1488
 
 The JavaScript ThemeConfig day/night projection is restored with the pinned Config fields, toMap keys and fallback color resources. The broader theme editor/apply lifecycle is still open. Unused SourceVerificationHelp/VerificationResult imports were removed from JsExtensions; the actual verification attempt/result lifecycle and interactive UI host remain open/fail-closed. Regression source added but not executed. No Gradle, CI, APK, artifact download or server action has occurred.

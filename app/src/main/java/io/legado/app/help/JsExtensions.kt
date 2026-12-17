@@ -22,6 +22,8 @@ import io.legado.app.help.http.CookieStore
 import io.legado.app.help.http.SSLHelper
 import io.legado.app.help.http.StrResponse
 import io.legado.app.help.source.SourceHelp
+import io.legado.app.help.source.SourceVerificationHelp
+import io.legado.app.help.source.VerificationResult
 import io.legado.app.help.source.shouldSuppressSourceNavigation
 import io.legado.app.help.source.getSourceType
 import io.legado.app.help.book.BookHelp
