@@ -1,3 +1,7 @@
+## Current third-category status — 1486
+
+Pinned SourceConfig score and source-owned preference cleanup are restored. Cleanup obtains protected source identities from the existing Room-backed FileBookSourceCatalog and fails closed if that catalog cannot be read. Regression sources for overlapping source-name ownership were added but not executed. SourceHelp source CRUD/active reader selection, SourceVerificationHelp UI correlation, BatchContentContext Phase-5 behavior, ThemeConfig and online-import/browser UI remain open. No Gradle, CI, APK, artifact download or server action has occurred.
+
 ## Current third-category status — 1485
 
 The non-rule WebView host now uses the pinned pooled BackstageWebView stack. RhinoSafeSourceJavaExtensions passes retained source JSON/navigation context; the app host materializes the real BookSource, preserves getHeaderMap(true), source tag/CookieStore synchronization and WebView redirect/sniffer behavior. WebView rule mode still fails closed until the pinned WebJsExtensions/RssJsExtensions bridge is migrated. Several JsExtensions app-service dependencies remain absent and require real closure. Regression sources were added but not executed; no Gradle, CI, APK, artifact download or server action has occurred.

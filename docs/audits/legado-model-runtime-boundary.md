@@ -1,8 +1,15 @@
+## 1486 — SourceConfig ownership update
+
+- The pinned `SourceConfig` score APIs and source-owned preference cleanup are now migrated. Cleanup uses the existing Room-backed `FileBookSourceCatalog` to identify still-protected source IDs and preserves the pinned longest-known-prefix matching rule for names containing underscores.
+- If catalog identity lookup fails, cleanup aborts before mutating preferences. This preserves source-owned score keys and avoids inventing a second source store.
+- `SourceHelp` is not yet migrated. Its pinned behavior also requires BookSource lookup/CRUD, 18+ filtering, order repair, AppCacheManager and shared-global invalidation, active reader source selection, and RSS handling. Current app lacks the pinned ReadBook/AudioPlay/ReadManga context owners and an RSS catalog writer; map and implement the supported BookSource path against the existing Room writer, and explicitly fail closed for unsupported RSS until its owner exists.
+- `SourceVerificationHelp` still requires attempt correlation, lease cleanup, UI/browser lifecycle and VerificationResult; `BatchContentContext` remains Phase-5 work and is not to be prematurely implemented.
+
 ## 1485 — WebView service boundary update
 
 - The non-rule `BackstageWebView` service is now connected to the app host through `RhinoSourceHostCapabilities`. The host materializes the real pinned app `BookSource` from retained source JSON, preserves source navigation context and `getHeaderMap(true)`, and uses the pooled WebView/CookieStore path.
 - The `isRule` JavaScript bridge remains deliberately fail-closed. The full pinned `WebJsExtensions`/`RssJsExtensions` implementation and its callback/cache/request lifecycle have not been migrated; interface-name cleanup in the pool is not claimed as bridge implementation.
-- The current `JsExtensions.kt` still depends on absent app-service types/functions: `SourceHelp`, `SourceVerificationHelp`, `VerificationResult`, `shouldSuppressSourceNavigation`, `BatchContentContext`, `ThemeConfig`, `OnLineImportActivity` and `BottomWebViewDialog`. Map their actual pinned method contracts, state owners and side effects before migrating them. Do not create marker or empty same-name substitutes, and do not claim the full `JsExtensions` ABI is closed.
+- The current `JsExtensions.kt` still depends on absent app-service types/functions: `SourceHelp`, `SourceVerificationHelp`, `VerificationResult`, `BatchContentContext`, `ThemeConfig`, `OnLineImportActivity` and `BottomWebViewDialog`. Map their actual pinned method contracts, state owners and side effects before migrating them. Do not create marker or empty same-name substitutes, and do not claim the full `JsExtensions` ABI is closed.
 - Regression sources exist for WebView request configuration and source-aware HTML/JavaScript execution; they remain unexecuted. No Gradle/CI/APK validation was run.
 
 ## 1449 — Expose image cache generation snapshots for stale-write fencing

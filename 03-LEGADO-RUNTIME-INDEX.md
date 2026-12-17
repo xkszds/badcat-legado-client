@@ -1,3 +1,12 @@
+## 1486 — Restore SourceConfig with live catalog ownership
+
+- 日期：2026-12-17。
+- Migrated pinned `SourceConfig` score APIs (`setBookScore`, `getBookScore`, `getSourceScore`) and source-owned preference cleanup. The cleanup derives protected source identities from the existing Room-backed `FileBookSourceCatalog`, then applies the pinned longest-known-source-prefix ownership rule so overlapping source names do not delete another source's score keys.
+- Catalog read failure now aborts preference cleanup; it never treats an unreadable catalog as empty. No new database/table or second source writer was introduced.
+- Added pure unit regression sources for overlapping source prefixes, protected owners and empty removal. Tests have not been executed.
+- `SourceHelp` itself remains open: it also owns source lookup/CRUD, 18+ import filtering, sorting, cache/shared-global invalidation and active reader source selection. Current tree lacks the pinned `ReadBook`/`AudioPlay`/`ReadManga` context owners and an RSS catalog writer; those gaps must be handled explicitly rather than hidden behind a partial same-name facade.
+- Static source review only; no Gradle, CI, APK, artifact download or server action.
+
 ## 1485 — Restore pooled BackstageWebView and source-aware host dispatch
 
 - 日期：2026-12-17。
@@ -5,7 +14,7 @@
 - `RhinoSafeSourceJavaExtensions` now carries the current source's retained `rawJson` and navigation context to `RhinoSourceHostCapabilities`. The SharedPreferences host materializes the actual app `BookSource`, verifies `getKey() == sourceId`, obtains `getHeaderMap(true)`, and routes `webView`, `webViewGetSource` and `webViewGetOverrideUrl` through `BackstageWebView`. The source ID remains the CookieStore synchronization tag; no second OkHttp client or CookieStore was introduced.
 - `BackstageWebView(isRule=true)` deliberately remains fail-closed. The pinned `WebJsExtensions`/`RssJsExtensions` JavaScript rule bridge has not been migrated; no reduced same-name bridge or silent-success placeholder was added.
 - Added unit regression sources for WebView header filtering/preload eligibility and Android instrumentation sources for source-aware HTML/JavaScript evaluation and pooled interface-name cleanup. Tests have not been executed.
-- Remaining `JsExtensions` service dependencies absent from the current tree include `SourceHelp`, `SourceVerificationHelp`, `VerificationResult`, `shouldSuppressSourceNavigation`, `BatchContentContext`, `ThemeConfig`, `OnLineImportActivity` and `BottomWebViewDialog`. Their real call contracts and UI/service ownership remain open; do not replace them with empty classes or `Any?`.
+- Remaining `JsExtensions` service dependencies absent from the current tree include `SourceHelp`, `SourceVerificationHelp`, `VerificationResult`, `BatchContentContext`, `ThemeConfig`, `OnLineImportActivity` and `BottomWebViewDialog`. Their real call contracts and UI/service ownership remain open; do not replace them with empty classes or `Any?`.
 - Static source review only; no Gradle, CI, APK, artifact download or server action.
 
 ## 1484 — Restore HTML GlideImageGetter, SVG/data-URI and GIF lifecycle
