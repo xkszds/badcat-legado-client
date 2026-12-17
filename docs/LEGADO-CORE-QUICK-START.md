@@ -20,8 +20,8 @@
 - 唯一开发分支：main；写入前核对 HEAD，提交使用旧 HEAD 作 expected SHA，提交后重新核对分支和清单。
 - 固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a；不得静默升级。
 - 当前主线：第三阶段上游核心差异闭合。真实上游类型、服务和依赖必须迁移；不得用 DTO、Any?、marker 或空实现冒充闭合。
-- 当前最新第三类记录：1393。1393 迁入 pinned Coroutine、CoroutineContainer、CompositeCoroutine 与主动取消异常，并添加成功/失败/取消回归源码，未运行。1392 偏好/颜色/文件扩展；1391 BitmapUtils/RenderScript；1390 ZipUtils；1389 阅读配置叶依赖。详细范围以 03-LEGADO-RUNTIME-INDEX.md 顶部记录为准。
-- 已覆盖：Book/BookChapter/SearchBook 的 Room projection 与 raw JSON lossless mapping；保持 LegadoBookEntity/LegadoBookChapterEntity 为单一 Room owner。尚未闭合：真实 Book/BookChapter app-runtime 类型、服务及其与现有 projection store 的桥接、AnalyzeUrl、BaseSource、BookSource、JsExtensions、BatchContentContext、BookSourceExtensions、ConcurrentRateLimiter、JsSourceEngine，以及 BookSourcePart.getBookSource()/toBookSource() 的无损映射。
+- 当前最新第三类记录：1394。1394 迁入 pinned ReadBookConfig、ReadTipConfig、ReaderInfoTemplate 与默认阅读预设资产，补齐 reader-tip 资源并新增 JVM/Android 回归源码（未运行）；1393 Coroutine 生命周期，1392 偏好/颜色/文件扩展，1391 BitmapUtils，1390 ZipUtils。详细范围以 03-LEGADO-RUNTIME-INDEX.md 顶部记录为准。
+- 已覆盖：Book/BookChapter/SearchBook 的 Room projection 与 raw JSON lossless mapping；保持 LegadoBookEntity/LegadoBookChapterEntity 为单一 Room owner。ReadBookConfig 已迁入但尚未执行验证；尚未闭合：真实 Book/BookChapter app-runtime 类型、服务及其与现有 projection store 的桥接、AnalyzeUrl、BaseSource、BookSource、JsExtensions、BatchContentContext、BookSourceExtensions、ConcurrentRateLimiter、JsSourceEngine，以及 BookSourcePart.getBookSource()/toBookSource() 的无损映射。
 
 ## 执行约束
 

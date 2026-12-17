@@ -10,6 +10,7 @@
 - 第三类 app 单元测试与对应 contract regressions。
 
 ## 当前状态（2026-12-17）
+- 1394 迁入 pinned ReadBookConfig/ReadTipConfig/ReaderInfoTemplate 与默认阅读预设资产，补齐 reader-tip 资源并新增 JVM/Android 回归源码；未执行。Book/BookChapter 服务闭包仍未完成。
 - 1393 迁入 pinned Coroutine/CoroutineContainer/CompositeCoroutine/ActivelyCancelException，增加成功、失败回调和组合取消 JVM 回归源码；未执行。
 - 1392 迁入 PreferencesExtensions、ColorUtils，并扩展 ContextExtensions/FileExtensions 的偏好、颜色、外部目录和文件路径能力；新增 Android 回归源码，未执行。
 - 1391 迁入 pinned BitmapUtils 与 renderscript-intrinsics-replacement-toolkit 依赖，增加 JitPack 仓库及图像处理 Android 回归源码；未执行。

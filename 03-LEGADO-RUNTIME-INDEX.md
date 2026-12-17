@@ -1,3 +1,10 @@
+## 1394 — Migrate the pinned reader configuration runtime
+
+- Ported pinned ReadBookConfig, ReadTipConfig and ReaderInfoTemplate, plus the exact upstream default read-config asset. Adapted the generated R package to app.badcat.client and isolated DefaultData.readConfigs behind ReadBookConfigDefaults so unrelated Room owners are not imported.
+- Reused the now-present 1390–1393 ZIP, bitmap, preference, color, file-context and Coroutine dependencies; added only the reader-tip arrays/strings and background color resources required by the pinned config API.
+- Added JVM regression sources for legacy underline import, shared-style normalization, bounds and config serialization, plus Android asset-loading coverage. Not executed.
+- ReadBookConfig runtime/preset loading is migrated but unverified. Real Book/BookChapter service types and their AnalyzeUrl/BaseSource/JsExtensions dependency cycle remain open. No Gradle/CI/APK/server action.
+
 ## 1393 — Add pinned coroutine lifecycle runtime
 
 - Ported pinned Coroutine, CoroutineContainer, CompositeCoroutine and ActivelyCancelException into app runtime. The implementation uses the existing kotlinx-coroutines-android dependency and existing printOnDebug helper; no substitute executor or marker type was added.
