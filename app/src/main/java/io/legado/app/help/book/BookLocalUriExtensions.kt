@@ -84,10 +84,17 @@ fun Book.getLocalUri(): Uri {
     return uri
 }
 
+fun Book.getRemoteUrl(): String? {
+    if (!origin.startsWith(BookType.webDavTag)) return null
+    val raw = origin.substringAfter(BookType.webDavTag)
+    val optionStart = Regex("\\s*,\\s*(?=\\{)").find(raw)
+    return optionStart?.let { raw.substring(0, it.range.first) } ?: raw
+}
+
 val Book.archiveName: String
     get() {
         if (!isArchive) throw NoStackTraceException("Book is not deCompressed from archive")
-        val archivePath = origin.substringAfter("::")
+        val archivePath = getRemoteUrl() ?: origin.substringAfter("::")
         return Uri.parse(archivePath).lastPathSegment ?: archivePath.substringAfterLast("/")
     }
 

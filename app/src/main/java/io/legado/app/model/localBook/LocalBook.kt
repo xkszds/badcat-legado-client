@@ -13,6 +13,7 @@ import io.legado.app.utils.ArchiveUtils
 import io.legado.app.help.config.AppConfig
 import io.legado.app.help.book.removeLocalUriCache
 import io.legado.app.help.book.getArchiveUri
+import io.legado.app.help.book.cacheLocalUri
 import io.legado.app.exception.NoStackTraceException
 import androidx.documentfile.provider.DocumentFile
 import androidx.core.net.toUri
@@ -72,6 +73,7 @@ object LocalBook {
             restoreArchiveBookFile(book, archiveUri)
             return getBookInputStream(book)
         }
+        if (LocalBookWebDavRecovery.download(book)) return getBookInputStream(book)
         throw FileNotFoundException("${uri.path} 文件不存在").apply {
             addSuppressed(readError)
         }
@@ -128,7 +130,7 @@ object LocalBook {
         root.mkdirs()
         return File(root, "${MD5Utils.md5Encode16(book.bookUrl)}.jpg").absolutePath
     }
-    private fun restoreArchiveBookFile(book: Book, archiveUri: Uri) {
+    internal fun restoreArchiveBookFile(book: Book, archiveUri: Uri) {
         val archiveFile = FileDoc.fromUri(archiveUri, false)
         val extracted = ArchiveUtils.deCompress(
             archiveFile,
@@ -139,7 +141,7 @@ object LocalBook {
         book.cacheLocalUri(restoredUri)
     }
 
-    private fun saveBookFile(inputStream: InputStream, fileName: String): Uri {
+    internal fun saveBookFile(inputStream: InputStream, fileName: String): Uri {
         inputStream.use { source ->
             val rootValue = AppConfig.defaultBookTreeUri
                 ?: throw NoStackTraceException("未设置书籍保存位置")

@@ -98,6 +98,14 @@ object AppConfig {
             defaultPreferences().getBoolean(PreferKey.optimizeRender, false)
 
 
+    /** Existing Legado WebDAV settings used by local-book recovery. */
+    val webDavUrl: String? get() = defaultPreferences().getString(PreferKey.webDavUrl, null)
+    val webDavAccount: String? get() = defaultPreferences().getString(PreferKey.webDavAccount, null)
+    val webDavPassword: String? get() = defaultPreferences().getString(PreferKey.webDavPassword, null)
+    val webDavDir: String get() = defaultPreferences().getString(PreferKey.webDavDir, "legado") ?: "legado"
+    val webDavBookAutoRestore: Boolean
+        get() = defaultPreferences().getBoolean(PreferKey.webDavBookAutoRestore, false)
+
     /** Pinned local-book storage directory selected by the user. */
     var defaultBookTreeUri: String?
         get() = defaultPreferences().getString(PreferKey.defaultBookTreeUri, null)

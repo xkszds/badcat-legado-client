@@ -1,3 +1,10 @@
+## 1445 — Connect missing local-book recovery to configured WebDAV
+
+- Added a bounded WebDAV recovery transport using the existing Legado WebDAV URL/account/password/directory/auto-restore preferences. It supports explicit WebDAV-origin file URLs and exact-name lookup under the configured default `books/` directory.
+- PROPFIND listing is parsed as XML; the selected download URL is constrained to the same scheme/host/port as the configured WebDAV root. GET downloads stream directly into the configured local-book directory. Archive downloads feed the existing archive restore path; direct book downloads invalidate the matching reader cache and update only the runtime URI cache.
+- Added AppConfig accessors for already-existing preference keys and URL-option stripping for WebDAV-origin values. No new external dependency; OkHttp and Jsoup are already declared.
+- Scope limitation: per-server `serverID` authorization lookup still requires the pinned Server entity/DAO and AnalyzeUrl/CustomUrl host, which are not present in this app source tree. This record does not claim that branch is closed. Static source review only; no Gradle compile/test, CI, APK build or server access.
+
 ## 1444 — Keep local archive recovery independent of the not-yet-migrated CustomUrl host
 
 - Removed the premature dependency on the unported `CustomUrl` runtime from archive filename resolution. Local archive restoration now resolves the final path segment through Android Uri parsing, with a plain-path fallback.
