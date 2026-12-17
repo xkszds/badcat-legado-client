@@ -4,7 +4,6 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.bumptech.glide.Glide
-import com.bumptech.glide.request.RequestOptions
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -22,7 +21,6 @@ class LegadoDataUrlLoaderIntegrationTest {
         val target = Glide.with(context)
             .asBitmap()
             .load(dataUrl)
-            .apply(RequestOptions().set(SharedGlideUrlModelLoader.mangaOption, true))
             .submit()
 
         try {

@@ -20,7 +20,7 @@
 - 唯一开发分支：main；写入前核对 HEAD，提交使用旧 HEAD 作 expected SHA，提交后重新核对分支和清单。
 - 固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a；不得静默升级。
 - 当前主线：第三阶段上游核心差异闭合。真实上游类型、服务和依赖必须迁移；不得用 DTO、Any?、marker 或空实现冒充闭合。
-- 当前最新第三类记录：1482。1482 已迁入 pinned 单线程进程级 `globalExecutor` 与 `AsyncRecycleBitmapPool`；Glide 配置已恢复 MemorySizeCalculator、异步 BitmapPool、ImageDecoder bitmap、磁盘缓存和 release log-level。模块初始化真实 AppConst/AppConfig host context。已迁入 `ProgressManager`、`OnProgressListener`、`ProgressResponseBody`；进度 URL 使用 `AnalyzeUrl.paramPattern` 去除 UrlOption 后缀，回调发往主线程，完成时移除 listener。manga Glide 请求在同一 caller-owned response body 上包裹进度跟踪，并在共享 transport 前调用现有按 sourceKey 的 AnalyzeUrl rate limiter；没有新增 interceptor/client/CookieStore。1482 新增异步 bitmap pool 与 manga 进度完成/清理 instrumentation 源码（未执行）。1481 已恢复真实 Book/BookSource ImageUtils 解密上下文、rawJson→真实 BookSource materialization、mangaOption 共享 transport 和 LegadoDataUrlLoader；当前尚无漫画 reader 生命周期调用点安装/清理 context。ImageLoader 工具类/调用点 parity、WebView/webJs host 仍未闭合。1479/1478 Media3 请求体、Range/缓存链已迁入。所有测试仍未执行；Cronet artifacts 未下载，Gradle/CI/APK 未执行。
+- 当前最新第三类记录：1483。1483 已恢复 pinned `OkHttpModelLoader`/ `OkHttpModeLoaderFactory` 公共 ABI，三个 Option 与共享 Glide loader 使用同一对象；Glide 注册通过兼容 factory，不创建新 client。已迁入 `ImageLoader` 路径自动识别、Fragment/Lifecycle、Bitmap/sourceOrigin、File、Drawable、Uri、Bitmap、ByteArray 和资源加载 API，并迁入 `RequestManager.lifecycle(Lifecycle)`。修正 `LegadoDataUrlLoader` 条件：mangaOption 未指定时仍处理 data: URL，仅显式 false 时让出；新增默认/false 分支测试源码，Data URL instrumentation 改为不设置 option 的真实默认路径。1482 已迁入 globalExecutor/AsyncRecycleBitmapPool、Glide memory pool/ImageDecoder 配置、ProgressManager/ProgressResponseBody 和共享 source limiter；1481 已迁入 ImageUtils、真实 Book/BookSource manga context、mangaOption 网络图片解密和 DataURL 加载。当前仓库仍无 GlideImageGetter/HTML reader 调用点或 manga reader 生命周期挂接；这些 UI host 连接未宣称完成。WebView/webJs host 与剩余 JsExtensions 调用点复核仍开放。所有新增测试未执行；Cronet artifacts 未下载，Gradle/CI/APK 未执行。
 
 ## 执行约束
 
@@ -33,4 +33,4 @@
 
 ## 唯一下一步
 
-下一步核对 pinned `ImageLoader` 工具类及当前仓库全部 Glide 图片调用点，补齐其 URL/data/file/content/bitmap/bytes dispatch 与 sourceOrigin options；同时确认漫画阅读上下文的 install/clear 应由哪个真实 reader 生命周期调用，不能用未接入的占位 UI 冒充完成。随后继续 WebView/webJs host 依赖闭合。所有验证仍按授权边界执行；第三阶段未闭合前不运行 CI。
+下一步继续闭合 Glide 上游剩余调用面：逐项核对 `GlideImageGetter`、HTML/data URI/SVG/GIF 的资源生命周期与 `ReadManga` 上下文要求；先确认当前 Room/书源目录是否能提供 pinned `BookSource`，再决定是否能无损迁入该 host。随后继续 WebView/webJs host 依赖与全部 JsExtensions 调用点审查。所有验证仍按授权边界执行；第三阶段未闭合前不运行 CI。

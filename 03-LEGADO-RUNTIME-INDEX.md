@@ -1,3 +1,12 @@
+## 1483 — Restore Glide public loader options and ImageLoader facade
+
+- 日期：2026-12-17。
+- Restored the pinned `OkHttpModelLoader` option/loader ABI and `OkHttpModeLoaderFactory` name as adapters to `SharedGlideUrlModelLoader`. Existing `loadOnlyWifi`, `sourceOrigin` and `manga` options now resolve to the same shared-transport options; Glide registration uses the pinned factory facade, not a second loader/client.
+- Migrated the pinned `ImageLoader` facade for path auto-detection, Fragment/Lifecycle requests, Bitmap loads with sourceOrigin, File loads and Drawable/Uri/Bitmap/ByteArray/resource overloads. Added the pinned `RequestManager.lifecycle(Lifecycle)` observer adapter.
+- Corrected `LegadoDataUrlLoader` option semantics to match upstream: unspecified manga option still accepts data: URLs; only an explicit `mangaOption=false` declines the model. The Data URL instrumentation regression now exercises the default option path; added unit source for unspecified/false option selection.
+- The repository still has no local `GlideImageGetter`/HTML reader call site or manga-reader lifecycle to install/clear the image context. Those UI host connections remain open; no placeholder call site was invented.
+- Tests have not been executed. Static source review only; no Gradle, CI, APK, artifact download or server action.
+
 ## 1482 — Restore async bitmap recycling and manga image progress callbacks
 
 - 日期：2026-12-17。

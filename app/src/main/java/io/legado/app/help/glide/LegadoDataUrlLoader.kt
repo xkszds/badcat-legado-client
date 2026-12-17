@@ -33,7 +33,7 @@ class LegadoDataUrlLoader : ModelLoader<String, InputStream> {
         height: Int,
         options: Options,
     ): ModelLoader.LoadData<InputStream>? {
-        if (options.get(app.badcat.client.SharedGlideUrlModelLoader.mangaOption) != true) {
+        if (options.get(io.legado.app.help.glide.OkHttpModelLoader.mangaOption) == false) {
             return null
         }
         return ModelLoader.LoadData(ObjectKey(model), LegadoDataUrlFetcher(model))

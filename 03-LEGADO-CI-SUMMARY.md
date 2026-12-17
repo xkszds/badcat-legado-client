@@ -1,3 +1,7 @@
+## Current third-category status — 1483
+
+Pinned Glide public option/loader names and ImageLoader path/Bitmap/File/Fragment lifecycle APIs are now restored over the shared loader. Data-URI loading follows upstream null-vs-false mangaOption semantics. Async bitmap recycling and manga progress callbacks are in place. The current repository still has no GlideImageGetter/HTML reader call site or manga-reader lifecycle hook; WebView/webJs host integration and remaining JsExtensions call-site review remain open. Regression sources were added but not executed; no Gradle, CI, APK, artifact download or server action has occurred.
+
 ## Current third-category status — 1482
 
 Glide parity now includes pinned async single-thread bitmap recycling, memory-pool sizing/ImageDecoder options, URL-option-aware ProgressManager/ProgressResponseBody callbacks on the main looper, and shared per-source rate limiting for manga image requests. Regression sources were added but not executed. The manga context still requires an actual reader lifecycle caller; ImageLoader utility/call-site parity and WebView/webJs host integration remain open. No Gradle, CI, APK, artifact download or server action has occurred.

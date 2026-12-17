@@ -11,6 +11,7 @@ import com.bumptech.glide.load.engine.cache.MemorySizeCalculator
 import com.bumptech.glide.load.model.GlideUrl
 import java.io.InputStream
 import io.legado.app.help.glide.LegadoDataUrlLoader
+import io.legado.app.help.glide.OkHttpModeLoaderFactory
 import io.legado.app.help.glide.AsyncRecycleBitmapPool
 import io.legado.app.constant.AppConst
 import io.legado.app.help.config.AppConfig
@@ -23,7 +24,7 @@ class BadcatGlideModule : AppGlideModule() {
         registry.replace(
             GlideUrl::class.java,
             InputStream::class.java,
-            SharedGlideUrlModelLoader.Factory(),
+            OkHttpModeLoaderFactory,
         )
         registry.prepend(
             String::class.java,
