@@ -16,6 +16,8 @@
 
 ## 当前基线
 
+- 当前最新第三类记录：1524。已迁入 BottomWebViewDialog 所需 Snackbars、HandlerUtils/runOnUI、DialogWebViewBinding 布局和窄版 Context.openUrl（ACTION_VIEW host adapter）。BottomWebViewDialog 仍受 OnLineImportActivity/import-dialog 图及 DownloadService 阻塞，尚未迁入主体。
+
 - 当前最新第三类记录：1524。已迁入 pinned Snackbars 全部重载（资源/文本、短/长/无限时长及 action callback），保留 `@JvmName` ABI，复用现有 Material dependency；闭合 BottomWebViewDialog 的 longSnackbar leaf，不代表 Dialog/Download/在线导入链完成。\n\n- 当前最新第三类记录：1523。已迁入 pinned JsonExtensions（共享 SUPPRESS_EXCEPTIONS JsonPath ParseContext 与 String/Boolean/Int/Long typed readers），添加 JsonPath 3.0.0 依赖和回归测试源码（未执行），为 BaseAssociationViewModel/在线导入分类铺底；在线导入流程仍未闭合。
 
 - 当前最新第三类记录：1522。已迁入 AndroidSelectors 的 Context.selector 重载，复用 AndroidAlertBuilder；闭合 BottomWebViewDialog 的 selector leaf。OnLineImportActivity 仍受多种 Import*Dialog/VM 依赖阻塞，Download service 与 BottomWebViewDialog UI/helper 链继续盘点。

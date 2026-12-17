@@ -1,3 +1,10 @@
+## 1524 — Migrate BottomWebViewDialog UI utility leaves
+
+- 日期：2026-12-18。
+- Migrated the pinned Snackbar overloads, main-thread Handler/runOnUI utilities and DialogWebViewBinding layout required by BottomWebViewDialog.
+- Added the narrow Context.openUrl string/Uri overload used by the dialog. The host lacks upstream IntentHelp, so this adapter launches ACTION_VIEW directly with NEW_TASK and preserves user-visible error feedback instead of introducing an unimplemented browser-selection abstraction.
+- BottomWebViewDialog remains blocked on its OnLineImportActivity/import-dialog graph and DownloadService; no claim that the dialog is complete. No tests, Gradle, CI, APK, artifact download or server action.
+
 ## 1524 — Migrate pinned Snackbar view extensions
 
 - 日期：2026-12-18。

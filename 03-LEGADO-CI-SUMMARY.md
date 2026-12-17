@@ -1,5 +1,9 @@
 ## Current third-category status — 1524
 
+BottomWebViewDialog UI utility leaves are migrated: Snackbar overloads, main-thread Handler/runOnUI, DialogWebViewBinding layout and Context.openUrl ACTION_VIEW adapter. The dialog itself remains blocked on OnLineImportActivity/import dialogs and DownloadService. No tests, Gradle, CI or APK were run.
+
+## Current third-category status — 1524
+
 Pinned Snackbars extensions (all overloads, duration variants, action callbacks and JVM names) are migrated using the existing Material Components dependency. This closes BottomWebViewDialog's longSnackbar helper only; Download service, OnLineImportActivity/import-dialog graph and BottomWebViewDialog itself remain open. No Gradle, tests, CI or APK were run.
 
 ## Current third-category status — 1523
