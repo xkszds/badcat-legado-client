@@ -1,3 +1,7 @@
+## Current third-category status — 1494
+
+Pinned IntentData handoff store is migrated; contract regression source added but not executed. HandleFileContract remains open pending HandleFileActivity and its actual UI/file-picker dependencies. Existing RealPathUtil, externalFiles, URI helpers and SelectItem are reused. No Gradle, CI or APK was run.
+
 ## Current third-category status — 1493
 
 Pinned generic SelectItem<T> has been migrated into the app module and a JVM contract regression source added (not executed). No selector UI implementation is claimed. Existing NoStackTraceException, HTTP helper pieces, ACache/GSON and Coroutine infrastructure must be reused rather than duplicated. HandleFileContract and BottomWebViewDialog remain open; SourceVerificationUiHost remains uninstalled and fail-closed. No Gradle, CI or APK was run.

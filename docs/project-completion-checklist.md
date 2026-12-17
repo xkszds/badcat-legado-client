@@ -1,3 +1,10 @@
+## 1494 — Migrate pinned IntentData handoff store
+
+- 日期：2026-12-17。
+- Migrated the exact pinned `io.legado.app.help.IntentData` implementation from LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9 (upstream blob `9e6bcb360aa0f2cf90a939d4313c9df5649a7df0`). Preserves synchronized keyed/generated-key put, nullable input behavior, typed one-shot get/removal and UUID keys without changing its in-memory ownership semantics.
+- Added JVM contract regression source for keyed and generated-key values, one-shot consumption, null handling and replacement. Tests have not been executed.
+- Dependency inventory correction: current main already contains `RealPathUtil`, `Context.externalFiles`, URI read/write/stream/PFD helpers and `SelectItem<T>`; these must be reused. `HandleFileContract` remains open because `HandleFileActivity` and its real UI dependencies are not yet migrated. BottomWebViewDialog remains blocked by its remaining UI/layout/import/download dependencies. No Gradle, CI, APK, artifact download or server action.
+
 ## 1493 — Migrate pinned generic SelectItem dialog contract
 
 - 日期：2026-12-17。
