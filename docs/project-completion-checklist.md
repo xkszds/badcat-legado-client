@@ -1,3 +1,10 @@
+## 1409 — Reconcile the real ReadBook owner dependency order
+
+- Compared the complete pinned `ReadBook.kt` at `330e606c4d57e08adc056ff8ab7a4132c784da9` with current `main`. It is a 90,913-byte / 2,293-line coroutine-backed singleton, not a data-only state holder: it owns active book/chapter state, content loading and cancellation, progress persistence, pre-download jobs, highlights, PDF jumps and the reader callback lifecycle.
+- The current app has no production `ReadBook.kt`; its `appDb` facade currently exposes only `replaceRuleDao`. The pinned owner directly requires typed `Book`, `BookChapter`, `BookSource`, `BookProgress`, `ReadRecord`, highlight/replacement models, `BookHelp`, `ContentProcessor`, local/web book readers, read-aloud/cache services, `TextChapter`/`TextPage`/chapter providers and the typed chapter DAO. A direct copy now would not compile and would require fake owners, so no placeholder was added.
+- Corrected the execution dependency order: first migrate the real `Book`/`BookChapter` runtime types and their exact leaf contracts; next bridge them losslessly to the existing single `LegadoBookEntity`/`LegadoBookChapterEntity` Room owner and raw-JSON store, then expose typed DAO methods from the existing `appDb` facade; next close the Book/Chapter support models and `BookHelp`/`ContentProcessor` services; only then migrate the full pinned `ReadBook` lifecycle owner. Keep CanvasRecorder rendering as a separate reader dependency, not a direct ReadBook import.
+- This is a dependency-audit/order correction only: no production source or regression test changed; no test/build/CI/APK/server action. The next implementation task remains OPEN.
+
 ## 1408 — Restore pinned optimizeRender capability semantics
 
 - Added AppConfig.optimizeRender using the exact pinned capability predicate (API 24+) and the existing default preference key, defaulting to false. This inlines the factory's `isSupport` predicate without introducing an incomplete CanvasRecorder implementation.
