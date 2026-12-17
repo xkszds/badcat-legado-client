@@ -1,3 +1,7 @@
+## Current third-category status — 1479
+
+Media3 DataSpec GET/POST/HEAD now dispatches through the same shared owned-response transport; POST uses a replayable raw-byte request body with explicit Content-Type only. Regression sources were added but not executed. Glide fetcher/decoder option parity, WebView/webJs host integration and remaining AnalyzeUrl call-site parity remain open; no Gradle, CI, APK, artifact download or server action has occurred.
+
 ## Current third-category status — 1478
 
 Media3 playback now uses the existing shared `SourceRequestClient.executeOwned()` path, with synchronous-open cancellation, Range/status/response metadata handling and the pinned 100 MiB cache chain. Regression sources were added but not executed. DataSpec POST/HEAD and binary-body parity remain open; no Gradle, CI, APK, artifact download or server action has occurred.

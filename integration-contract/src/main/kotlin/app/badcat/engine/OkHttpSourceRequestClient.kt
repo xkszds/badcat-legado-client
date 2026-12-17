@@ -305,12 +305,21 @@ class OkHttpSourceRequestClient(
         )
 
         val method = request.method.uppercase()
-        require(request.multipartParts.isEmpty() || request.body == null) {
-            "Multipart parts cannot be combined with a string request body"
+        require(request.body == null || request.bodyBytes == null) {
+            "String and raw-byte request bodies cannot be combined"
+        }
+        require(request.multipartParts.isEmpty() || (request.body == null && request.bodyBytes == null)) {
+            "Multipart parts cannot be combined with a request body"
         }
         val requestBody = when {
             request.multipartParts.isNotEmpty() ->
                 buildLegadoMultipartBody(request.multipartParts, request.multipartType)
+            request.bodyBytes != null -> {
+                val exactContentType = request.headers["Content-Type"]
+                request.bodyBytes.copyOf().toRequestBody(
+                    exactContentType?.takeIf(String::isNotBlank)?.toMediaType(),
+                )
+            }
             request.body != null -> request.body.let { body ->
             // AnalyzeUrl looks up headerMap["Content-Type"] with exact key casing.
             // It also routes every blank body through postForm, even when an

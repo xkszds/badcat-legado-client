@@ -183,8 +183,16 @@ class SharedTransportHttpDataSource internal constructor(
     }
 
     private fun createRequest(dataSpec: DataSpec): SourceHttpRequest {
-        if (dataSpec.httpMethod != DataSpec.HTTP_METHOD_GET || dataSpec.httpBody != null) {
-            throw IOException("Media playback currently supports GET requests without an HTTP body")
+        val method = dataSpec.getHttpMethodString()
+        val bodyBytes = when (method) {
+            "GET", "HEAD" -> {
+                if (dataSpec.httpBody != null) {
+                    throw IOException("$method media requests cannot include an HTTP body")
+                }
+                null
+            }
+            "POST" -> dataSpec.httpBody?.copyOf()
+            else -> throw IOException("Unsupported Media3 HTTP method: $method")
         }
         val headers = LinkedHashMap<String, String>()
         defaultRequestProperties.getSnapshot().forEach { (name, value) -> headers[name] = value }
@@ -208,8 +216,10 @@ class SharedTransportHttpDataSource internal constructor(
         return SourceHttpRequest(
             sourceId = MEDIA_SOURCE_ID,
             url = requestUrl,
-            method = "GET",
+            method = method,
             headers = headers,
+            preserveExplicitBodyContentType = true,
+            bodyBytes = bodyBytes,
             useCookieJar = true,
             callTimeoutMillis = 0L,
             cookieStoreKey = app.badcat.client.runtime.cookieStoreKeyForUrl(requestUrl),

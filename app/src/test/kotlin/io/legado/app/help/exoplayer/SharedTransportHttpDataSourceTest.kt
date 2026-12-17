@@ -16,7 +16,9 @@ import okhttp3.Protocol
 import okhttp3.Request
 import okhttp3.Response
 import okhttp3.ResponseBody.Companion.toResponseBody
+import org.junit.Assert.assertContentEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.IOException
@@ -89,6 +91,46 @@ class SharedTransportHttpDataSourceTest {
         val output = ByteArray(4)
         assertEquals(4, source.read(output, 0, output.size))
         assertEquals("tail", output.toString(Charsets.UTF_8))
+        source.close()
+    }
+
+    @Test
+    fun postDataSpecPreservesRawBinaryRequestBodyAndExplicitContentType() {
+        val payload = byteArrayOf(0x00, 0xFF.toByte(), 0x41, 0x0D, 0x0A)
+        val client = RecordingClient { request ->
+            assertEquals("POST", request.method)
+            assertContentEquals(payload, request.bodyBytes)
+            assertEquals("application/octet-stream", request.headers["Content-Type"])
+            ownedResponse(request.url, 200, "ok")
+        }
+        val source = dataSource(client)
+        val spec = DataSpec.Builder()
+            .setUri(Uri.parse("https://media.example/upload"))
+            .setHttpMethod(DataSpec.HTTP_METHOD_POST)
+            .setHttpBody(payload)
+            .setHttpRequestHeaders(mapOf("Content-Type" to "application/octet-stream"))
+            .build()
+
+        assertEquals(2L, source.open(spec))
+        source.close()
+    }
+
+    @Test
+    fun headDataSpecUsesHeadWithoutRequestBody() {
+        val client = RecordingClient { request ->
+            assertEquals("HEAD", request.method)
+            assertNull(request.bodyBytes)
+            ownedResponse(request.url, 200, "")
+        }
+        val source = dataSource(client)
+        val spec = DataSpec.Builder()
+            .setUri(Uri.parse("https://media.example/metadata"))
+            .setHttpMethod(DataSpec.HTTP_METHOD_HEAD)
+            .build()
+
+        assertEquals(0L, source.open(spec))
+        val buffer = ByteArray(8)
+        assertEquals(C.RESULT_END_OF_INPUT, source.read(buffer, 0, buffer.size))
         source.close()
     }
 

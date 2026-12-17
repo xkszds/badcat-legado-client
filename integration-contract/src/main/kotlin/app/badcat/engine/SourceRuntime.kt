@@ -164,6 +164,8 @@ data class SourceHttpRequest(
     val multipartParts: List<SourceMultipartPart> = emptyList(),
     /** Optional MultipartBody subtype; null preserves OkHttp's multipart/mixed default. */
     val multipartType: String? = null,
+    /** Raw, replayable request bytes for Media3 DataSpec POST; never charset-encoded. */
+    val bodyBytes: ByteArray? = null,
 )
 
 /** Apply the pinned Jsoup helper connection defaults without changing other source requests. */

@@ -20,7 +20,7 @@
 - 唯一开发分支：main；写入前核对 HEAD，提交使用旧 HEAD 作 expected SHA，提交后重新核对分支和清单。
 - 固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a；不得静默升级。
 - 当前主线：第三阶段上游核心差异闭合。真实上游类型、服务和依赖必须迁移；不得用 DTO、Any?、marker 或空实现冒充闭合。
-- 当前最新第三类记录：1478。1478 已将 Media3 HTTP DataSource 接入已安装的共享 SourceRequestClient.executeOwned()：同步 open 在 IO 协程中等待 caller-owned response，close 可取消未完成请求或关闭响应；实现 DataSpec Range、206 校验、服务器以 200 忽略 Range 时本地跳过、gzip/identity、状态码/响应头/最终 URI/长度与 transfer 回调。已恢复 pinned ExoPlayer player/media-source factory，并接入 100 MiB SimpleCache/LRU CacheDataSource；ResolvingDataSource 在缓存查找前解包 URL+headers，DefaultDataSource 保留本地 file/content URI。没有创建独立 OkHttpClient/CookieStore。1478 新增 206/200 Range、open-ended Range、416 和 close-during-open 回归源码（未执行）；当前 DataSource 明确仅支持 GET、无请求体，DataSpec POST/HEAD/二进制请求体语义仍未闭合。1477 ResolvingDataSource URL/header 解包、1476 MediaItem URL+🚧+JSON headers、1475 Media3 1.10.1/InputStreamDataSource、1474 登录头透传、1473 GlideUrl/GlideHeaders、1472 multipart、1471 mutable headerMap/CookieStore、1464–1470 Cronet/AnalyzeUrl 基础迁入均已有源码；所有新增测试仍未执行。Cronet artifacts 未下载，Gradle/CI/APK 未执行。
+- 当前最新第三类记录：1479。1479 在 SourceHttpRequest 末尾新增可重放 bodyBytes，OkHttp 直接发送原始字节并只使用显式 Content-Type；不经字符集转换，且拒绝字符串/字节/multipart 冲突。Media3 DataSource 现支持 GET、POST、HEAD，POST DataSpec 的 body 原样复制并通过同一个 SourceRequestClient.executeOwned() 发送；GET/HEAD 携带 body 时明确失败。1478 已接入共享 HTTP DataSource、Range/响应状态/响应头/长度/关闭取消及 100 MiB SimpleCache/LRU CacheDataSource；没有独立 OkHttpClient/CookieStore。1479 新增 POST binary body、HEAD、OkHttp 本地 HTTP 字节完整性回归源码（未执行）；1478 新增 Range/416/cancel 回归源码（未执行）。1477 ResolvingDataSource、1476 MediaItem URL+🚧+JSON headers、1475 Media3 1.10.1/InputStreamDataSource、1474 登录头、1473 GlideUrl/GlideHeaders、1472 multipart、1471 mutable headerMap/CookieStore、1464–1470 Cronet/AnalyzeUrl 基础迁入均已有源码。所有新增测试仍未执行；Cronet artifacts 未下载，Gradle/CI/APK 未执行。
 
 ## 执行约束
 
@@ -33,4 +33,4 @@
 
 ## 唯一下一步
 
-下一步先闭合 Media3 DataSpec 的 POST/HEAD 与二进制请求体语义：扩展现有 SourceHttpRequest/OkHttpSourceRequestClient 的可重放字节请求体契约，并保持唯一共享 transport、CookieStore、Range 与响应所有权；补回归源码后，再继续 Glide fetcher/decoder option parity、WebView/webJs host 依赖及全部 JsExtensions 调用点复核。Cronet artifacts/Gradle/运行时验证仍未执行；当前不运行 CI。
+下一步闭合 pinned Glide fetcher/decoder 的完整 option parity：核对原始 fetcher、decoder、缓存键/重定向/超时/异常与现有 SourceCoverModel → ReadingEngine.fetchCoverImage → SourceHttpGateway 共享 transport 路径，补齐缺失行为及回归源码；随后迁入 WebView/webJs host 依赖并逐一复核全部 JsExtensions 调用点。所有验证仍按授权边界执行；第三阶段未闭合前不运行 CI。
