@@ -1,3 +1,10 @@
+## 1504 — Migrate pinned dialog fragment base lifecycle
+
+- 日期：2026-12-17。
+- Migrated pinned `BaseDialogFragment` (`59ea92f26028fa1b17e53f3a338e7fac6875796e`) and the exact narrow `View.disableAutoFill()` behavior extracted from pinned `ViewExtensions.kt` (`c2f7169ba4348959925b8725e1a04479e9003eb7`). This restores DialogFragment layout construction, duplicate-show fencing, lifecycle callback ordering, dismiss handling/configuration recreation behavior, coroutine execution helper, live-bus hook and TextInputLayout parent lookup.
+- The current Badcat host does not implement Legado's `AppConfig.isEInkMode` or the three E-Ink dialog border resources. That optional branch is explicitly deferred; normal dialog background, soft-keyboard adaptation, autofill exclusion and lifecycle behavior remain. The background lookup passes the actual Fragment context to ThemeStore instead of relying on an uninstalled global app-context owner.
+- This closes BaseDialogFragment's normal-use dependency for FilePickerDialog. BaseActivity/VMBaseActivity and FilePickerDialog's generated binding/layout, custom widgets, alert/theme/viewbinding helpers and remaining resources are still open. Source-only migration; no tests, Gradle, CI, APK, artifact download or server action.
+
 ## 1503 — Migrate pinned RecyclerView adapter substrate
 
 - 日期：2026-12-17。

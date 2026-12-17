@@ -1,6 +1,10 @@
-## Current third-category status — 1503
+## Current third-category status — 1504
 
-Pinned BaseViewModel, HandleFileViewModel, FilePickerViewModel, RecyclerAdapter, ItemViewHolder, ItemAnimation, CoroutineExtensions and FilePickerIcon migrated. RecyclerAdapter uses the platform long-click listener equivalent instead of the unavailable Splitties Views extension. HandleFileContract/HandleFileActivity/FilePickerDialog remain open because BaseActivity/VMBaseActivity, BaseDialogFragment, bindings/layouts, VerticalDivider, alert/theme/viewbinding helpers and resources remain absent. No tests, Gradle, CI or APK were run.
+Pinned BaseDialogFragment and the narrow autofill exclusion helper migrated. The optional E-Ink border branch is deferred because this host has no E-Ink mode setting or matching border resources; normal dialog lifecycle/background/keyboard behavior is retained. BaseActivity/VMBaseActivity, FilePickerDialog bindings/layouts, VerticalDivider, alert/theme/viewbinding helpers and resources remain open. No tests, Gradle, CI or APK were run.
+
+## Previous dependency snapshot — 1503
+
+Pinned BaseViewModel, HandleFileViewModel, FilePickerViewModel, RecyclerAdapter, ItemViewHolder, ItemAnimation, CoroutineExtensions and FilePickerIcon migrated. RecyclerAdapter uses the platform long-click listener equivalent instead of the unavailable Splitties Views extension. BaseDialogFragment was subsequently migrated by record 1504. No tests, Gradle, CI or APK were run.
 
 ## Previous dependency snapshot — 1502
 
