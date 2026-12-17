@@ -1,3 +1,11 @@
+## 1424 — Restore the ReadRecord DAO query and display-metadata contract
+
+- Added pinned ReadRecordBook/ReadRecordShow models and the DAO surface for device rows, grouped history summaries, total reading time, search, per-device duration, latest metadata, display-name lookup, metadata timestamps, rename, legacy-author removal and clear/delete operations.
+- Added Room observation of ReadRecord rows; flow emissions validate typed/raw parity before exposing runtime models. Grouped summaries aggregate duration across devices and select the newest snapshot using the pinned tie-break order.
+- Bulk insert now groups rows by physical title/author identity, resolves the newest display metadata across devices, merges unknown JSON fields, and propagates metadata to existing device rows without losing raw extensions. Destructive bulk operations validate every affected row before deleting.
+- Corrected the ReadRecord cover downloader to retain non-null FutureTarget handles locally before awaiting them, avoiding nullable mutable-target smart-cast issues.
+- Added Android instrumentation source for multi-device aggregation and display metadata rename. Tests remain unexecuted; no build/CI/APK/server action.
+
 ## 1423 — Restore ReadRecord elapsed-time persistence and durable cover ownership
 
 - Restored pinned ReadRecord.saveWithCover(): chapter-title refresh, blank-author resolution for elapsed sessions, additive non-negative elapsed-time accumulation against the stored total, preservation of a newer stored snapshot, metadata merge, and post-transaction cover request.

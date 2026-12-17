@@ -48,10 +48,12 @@ object ReadRecordCoverCache {
                 val settings = SharedPreferencesSourceHttpSettings(appCtx)
                 val model = SourceCoverModel(sourceId, path, engine, appCtx.cacheDir) { isWifiConnected(appCtx) }
                 val options = RequestOptions().set(SourceCoverModelLoader.loadOnlyWifiOption, settings.loadCoverOnlyWifi())
-                target = Glide.with(appCtx).load(model).apply(options).submit()
-                val downloaded = target.get(10, TimeUnit.SECONDS)
-                validation = Glide.with(appCtx).load(downloaded).submit(1, 1)
-                validation.get(10, TimeUnit.SECONDS)
+                val requestTarget = Glide.with(appCtx).load(model).apply(options).submit()
+                target = requestTarget
+                val downloaded = requestTarget.get(10, TimeUnit.SECONDS)
+                val validationTarget = Glide.with(appCtx).load(downloaded).submit(1, 1)
+                validation = validationTarget
+                validationTarget.get(10, TimeUnit.SECONDS)
                 appDb.runInTransaction {
                     val current = appDb.readRecordDao.getRecord(record.deviceId, record.bookName, record.author)
                     if (current?.coverUrl == path) {

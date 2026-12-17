@@ -231,3 +231,12 @@ The app runtime now implements the pinned ReadRecord.saveWithCover() path. It re
 ReadRecordCoverCache reuses the app's source-aware SourceCoverModel and ReadingEngine fetch path rather than introducing a separate HTTP client. It validates decoded image data through Glide, installs persistent copies atomically under the app external-files directory, retains local covers before bookshelf deletion, conditionally updates only the unchanged source URL through the typed/raw-validated store, and prunes unreferenced files.
 
 Book.saveReadRecordSnapshot() now refreshes title and local cover retention inside the history transaction, then queues remote cover persistence after commit. Instrumentation source covers elapsed-time accumulation with unknown JSON preservation and local-cover retention; neither has been executed. Full ReadRecordDao grouped/search/metadata APIs and active ReadBook detachment remain open.
+
+
+## ReadRecord DAO query and display-metadata closure (record 1424)
+
+The appDb ReadRecord adapter now exposes the pinned grouped history summary, total duration, search, per-device duration, metadata lookup/edit time, display-name lookup, rename, legacy combined-author removal, clear and delete-by-display APIs. ReadRecordBook and ReadRecordShow runtime models were added. The Room observation flow validates every typed/raw pair before emitting mapped runtime records.
+
+Bulk insert groups device records by physical identity, selects the newest display metadata, preserves unknown raw JSON on each write, and propagates metadata across matching device rows. Grouped summaries aggregate duration and select the latest snapshot with the pinned tie-break ordering. Bulk deletes validate all affected rows before removing any row.
+
+Instrumentation source covers cross-device aggregation and metadata rename; tests remain unexecuted. Active ReadBook detachment and Book.migrateTo() remain open.

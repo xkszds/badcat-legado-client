@@ -17,6 +17,7 @@ import app.badcat.client.storage.toRuntimeBook
 import io.legado.app.data.entities.Book
 import app.badcat.client.storage.toRuntimeBookChapter
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.flow.first
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertNull
@@ -213,6 +214,48 @@ class LegadoAppDatabaseFacadeTest {
         } finally {
             appDb.readRecordDao.delete(record)
             localCover.delete()
+        }
+    }
+
+    @Test
+    fun readRecordDaoAggregatesAcrossDevicesAndRenamesDisplayMetadata() = runBlocking {
+        val suffix = System.nanoTime()
+        val title = "History title $suffix"
+        val author = "History author $suffix"
+        val beforeTime = appDb.readRecordDao.allTime
+        val first = ReadRecord(
+            deviceId = "read-record-device-a-$suffix",
+            bookName = title,
+            author = author,
+            readTime = 11L,
+            lastRead = 100L,
+            lastChapterTitle = "Earlier chapter",
+        )
+        val second = ReadRecord(
+            deviceId = "read-record-device-b-$suffix",
+            bookName = title,
+            author = author,
+            readTime = 19L,
+            lastRead = 200L,
+            lastChapterTitle = "Latest chapter",
+            lastChapterIndex = 8,
+        )
+        try {
+            appDb.readRecordDao.insert(first, second)
+            assertEquals(beforeTime + 30L, appDb.readRecordDao.allTime)
+            val summary = appDb.readRecordDao.allShow.single { it.bookName == title }
+            assertEquals(30L, summary.readTime)
+            assertEquals("Latest chapter", summary.lastChapterTitle)
+            assertEquals(19L, appDb.readRecordDao.getReadTime(second.deviceId, title, author))
+            assertEquals(2, appDb.readRecordDao.getRecords(title, author).size)
+            assertTrue(appDb.readRecordDao.search(title).any { it.bookName == title })
+            assertTrue(appDb.readRecordDao.flowBooks().first().any { it.bookName == title && it.author == author })
+            appDb.readRecordDao.renameBook(title, author, "Renamed $suffix", "New author $suffix")
+            assertEquals(2, appDb.readRecordDao.getRecords("Renamed $suffix", "New author $suffix").size)
+            assertTrue(appDb.readRecordDao.latestMetadataEditTime() > 0L)
+            assertTrue(appDb.readRecordDao.allShow.any { it.bookName == "Renamed $suffix" })
+        } finally {
+            appDb.readRecordDao.delete(first, second)
         }
     }
 }

@@ -10,6 +10,7 @@ import app.badcat.client.storage.toRuntimeBookChapter
 import io.legado.app.data.entities.Book
 import io.legado.app.data.entities.BookChapter
 import io.legado.app.data.entities.ReadRecord
+import kotlinx.coroutines.flow.map
 import splitties.init.appCtx
 
 /**
@@ -83,9 +84,32 @@ class LegadoReadRecordDaoAdapter internal constructor(
 
     fun all(): List<ReadRecord> = store.readRecordsBlocking()
 
-    fun insert(vararg records: ReadRecord) {
-        records.forEach(store::insertReadRecordBlocking)
-    }
+    fun flowBooks(): kotlinx.coroutines.flow.Flow<List<io.legado.app.data.entities.ReadRecordBook>> =
+        store.observeReadRecords().map { records ->
+            records.map { io.legado.app.data.entities.ReadRecordBook(it.displayBookName, it.displayAuthor) }
+                .distinctBy { it.bookName to it.author }
+                .sortedWith(readRecordIdentityComparator())
+        }
+
+    val allShow: List<io.legado.app.data.entities.ReadRecordShow>
+        get() = toReadRecordShows(all())
+
+    val allTime: Long
+        get() = all().sumOf { it.readTime }
+
+    fun search(searchKey: String): List<io.legado.app.data.entities.ReadRecordShow> =
+        toReadRecordShows(all().filter {
+            it.displayBookName.contains(searchKey, ignoreCase = true) ||
+                it.displayAuthor.contains(searchKey, ignoreCase = true)
+        })
+
+    fun getReadTime(deviceId: String, bookName: String, author: String): Long? =
+        store.readRecordTimeBlocking(deviceId, bookName, author)
+
+    fun latestMetadata(bookName: String, author: String, resolvedAuthor: String): ReadRecord? =
+        store.latestReadRecordMetadataBlocking(bookName, author, resolvedAuthor)
+
+    fun insert(vararg records: ReadRecord) = store.insertReadRecordsBlocking(records.toList())
 
     fun update(vararg records: ReadRecord) {
         records.forEach(store::updateReadRecordBlocking)
@@ -95,11 +119,76 @@ class LegadoReadRecordDaoAdapter internal constructor(
         records.forEach { store.deleteReadRecordBlocking(it.deviceId, it.bookName, it.author) }
     }
 
+    fun clear() = store.clearReadRecordsBlocking()
+
+    fun deleteByBook(bookName: String, author: String): Int =
+        store.deleteReadRecordsByDisplayBlocking(bookName, author)
+
+    fun getRecords(bookName: String, author: String): List<ReadRecord> =
+        store.readRecordsByDisplayBlocking(bookName, author)
+
+    fun latestMetadataEditTime(): Long = store.latestReadRecordMetadataEditTimeBlocking()
+
+    fun updateDisplayMetadata(oldName: String, oldAuthor: String, newName: String, newAuthor: String, editedAt: Long): Int =
+        store.updateReadRecordDisplayMetadataBlocking(oldName, oldAuthor, newName, newAuthor, editedAt)
+
+    fun renameBook(oldName: String, oldAuthor: String, newName: String, newAuthor: String) {
+        require(newName.isNotBlank())
+        if (oldName == newName && oldAuthor == newAuthor) return
+        val editedAt = maxOf(System.currentTimeMillis(), latestMetadataEditTime() + 1L, 1L)
+        updateDisplayMetadata(oldName, oldAuthor, newName, newAuthor, editedAt)
+    }
+
+    fun removeLegacyAuthor(bookName: String, author: String, removedAuthor: String) {
+        val authors = io.legado.app.data.entities.ReadRecordAuthors.decode(author)
+        if (!io.legado.app.data.entities.ReadRecordAuthors.isCombined(author) ||
+            authors.size < 2 || removedAuthor !in authors
+        ) return
+        val remaining = (authors - removedAuthor).reduce(io.legado.app.data.entities.ReadRecordAuthors::merge)
+        renameBook(bookName, author, bookName, remaining)
+    }
+
     fun resolveUnknownAuthor(bookName: String, author: String) =
         store.resolveUnknownAuthorBlocking(bookName, author)
 
     fun updateCoverIfUnchanged(deviceId: String, bookName: String, author: String, expected: String, coverUrl: String): Boolean =
         store.updateReadRecordCoverIfUnchangedBlocking(deviceId, bookName, author, expected, coverUrl)
+
+    private fun toReadRecordShows(records: List<ReadRecord>): List<io.legado.app.data.entities.ReadRecordShow> =
+        records.groupBy { it.displayBookName to it.displayAuthor }.map { (identity, rows) ->
+            val latest = rows.sortedWith(
+                compareByDescending<ReadRecord> { it.lastRead }
+                    .thenBy { it.deviceId }
+                    .thenBy { it.bookName }
+                    .thenBy { it.author },
+            ).first()
+            io.legado.app.data.entities.ReadRecordShow(
+                bookName = identity.first,
+                readTime = rows.sumOf { it.readTime },
+                lastRead = rows.maxOf { it.lastRead },
+                author = identity.second,
+                lastChapterTitle = latest.lastChapterTitle,
+                lastChapterIndex = latest.lastChapterIndex,
+                lastChapterPos = latest.lastChapterPos,
+                coverUrl = latest.coverUrl,
+            )
+        }.sortedWith(readRecordShowComparator())
+
+    private fun readRecordIdentityComparator(): Comparator<io.legado.app.data.entities.ReadRecordBook> {
+        val collator = java.text.Collator.getInstance(java.util.Locale.getDefault())
+        return Comparator { left, right ->
+            val name = collator.compare(left.bookName, right.bookName)
+            if (name != 0) name else collator.compare(left.author, right.author)
+        }
+    }
+
+    private fun readRecordShowComparator(): Comparator<io.legado.app.data.entities.ReadRecordShow> {
+        val collator = java.text.Collator.getInstance(java.util.Locale.getDefault())
+        return Comparator { left, right ->
+            val name = collator.compare(left.bookName, right.bookName)
+            if (name != 0) name else collator.compare(left.displayAuthor, right.displayAuthor)
+        }
+    }
 }
 
 val appDb: LegadoAppDatabaseFacade by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
