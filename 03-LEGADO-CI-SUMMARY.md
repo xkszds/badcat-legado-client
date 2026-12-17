@@ -1,3 +1,8 @@
+## 1467 — Correct Cronet version BuildConfig string literals
+
+- Corrected the Kotlin DSL escaping for the two Cronet BuildConfig string fields. The generated Java constants now receive quoted string literals, rather than embedded backslash characters.
+- Static source review only. No Gradle/configuration execution, artifact download, tests, CI or APK. The Cronet loader and runtime remain unverified.
+
 ## 1466 — Cronet 152 dynamic loader source migrated (not executed)
 
 - Added the pinned SHA-256-guarded ASM adaptation and wired Cronet 152 Java artifacts, Loader, BuildConfig fields and release shrinker rules. No artifact download, Gradle execution, CI or APK run.

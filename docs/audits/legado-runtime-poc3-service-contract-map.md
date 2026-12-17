@@ -892,3 +892,9 @@ Pinned source: `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`.
 - The app now verifies the official `cronet_impl_native_java.jar` SHA-256 (`63e84592871f3d6e0509887c6d756a9c773385ef87e287f02ebc2a9314d6ffc8`) before ASM adaptation. Only the two Cronet-specific `loadLibrary` call sites are redirected to `CronetLoader`; the AOSP branch and native/JNI implementation remain unchanged, and the loaded flag is set only after the redirected load path returns.
 - Gradle includes the six unmodified JARs and the adapted native JAR; BuildConfig exposes both pinned Cronet versions; release shrinker rules preserve reflective providers and JNI methods. `adaptCronetLoader` depends on the explicit `downloadCronet` bootstrap and is not attached directly to preBuild/CI.
 - Source review only; no artifact download or Gradle/test execution. This does not close engine initialization, callbacks, upload providers, interceptor/cookie/proxy integration or AnalyzeUrl. Do not report Cronet runtime as functional yet.
+
+
+## 24.23 — Cronet BuildConfig literal correction (1467)
+
+- Static review of the new Kotlin DSL wiring found the Cronet version fields were escaped twice. Corrected both values to standard quoted Java string literals so generated `BuildConfig.Cronet_Version` and `Cronet_Main_Version` constants contain the pinned version strings.
+- No Gradle configuration or compilation was run; this correction is source-reviewed only. Cronet runtime remains unverified.

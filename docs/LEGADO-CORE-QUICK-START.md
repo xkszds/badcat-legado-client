@@ -20,7 +20,7 @@
 - 唯一开发分支：main；写入前核对 HEAD，提交使用旧 HEAD 作 expected SHA，提交后重新核对分支和清单。
 - 固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a；不得静默升级。
 - 当前主线：第三阶段上游核心差异闭合。真实上游类型、服务和依赖必须迁移；不得用 DTO、Any?、marker 或空实现冒充闭合。
-- 当前最新第三类记录：1466。1466 已迁入 Cronet 152 动态 native loader 字节码适配、CronetLoader 与版本 BuildConfig/JAR/proguard 接线（尚未下载 artifact 或执行 Gradle）。1464 已迁入 Cronet 152 版本锁定、七个 Java JAR/五 ABI 下载任务和上游 MD5 manifest（未执行下载）；1465 补齐 pinned AppConfig.isCronet 与 customHosts/hostMap 偏好读取及回归源码。HTTP helper 与 caller-owned response adapter 已有源码，但所有相关回归尚未执行。剩余 CronetHelper/engine 初始化、callbacks/upload providers、CronetInterceptor、共享 per-proxy 客户端与 CookieStore 接入及 AnalyzeUrl 调用链。
+- 当前最新第三类记录：1467。1467 修正 Cronet BuildConfig 版本字符串字面量转义；1466 已迁入 Cronet 152 动态 native loader 字节码适配、CronetLoader 与版本 BuildConfig/JAR/proguard 接线（尚未下载 artifact 或执行 Gradle）。1466 已迁入 Cronet 152 动态 native loader 字节码适配、CronetLoader 与版本 BuildConfig/JAR/proguard 接线（尚未下载 artifact 或执行 Gradle）。1464 已迁入 Cronet 152 版本锁定、七个 Java JAR/五 ABI 下载任务和上游 MD5 manifest（未执行下载）；1465 补齐 pinned AppConfig.isCronet 与 customHosts/hostMap 偏好读取及回归源码。HTTP helper 与 caller-owned response adapter 已有源码，但所有相关回归尚未执行。剩余 CronetHelper/engine 初始化、callbacks/upload providers、CronetInterceptor、共享 per-proxy 客户端与 CookieStore 接入及 AnalyzeUrl 调用链。
 
 ## 执行约束
 

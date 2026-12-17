@@ -23,8 +23,8 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         versionCode = 1
         versionName = "0.1.0-integration"
-        buildConfigField("String", "Cronet_Version", "\\"$cronetVersion\\"")
-        buildConfigField("String", "Cronet_Main_Version", "\\"$cronetMainVersion\\"")
+        buildConfigField("String", "Cronet_Version", "\"$cronetVersion\"")
+        buildConfigField("String", "Cronet_Main_Version", "\"$cronetMainVersion\"")
     }
 
     buildFeatures {
