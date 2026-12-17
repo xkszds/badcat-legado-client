@@ -1,3 +1,7 @@
+## Current third-category status — 1533
+
+BaseAssociationViewModel JSON intake/classification, HighlightStyle and HighlightRule/HighlightRuleFile interchange model are migrated. They reuse JsonPath and the existing URI stream helper; pinned classifier order and ambiguous-pattern rejection are preserved. JVM regression source is added but not executed. HighlightRule is not registered in the current AppDatabase/DAO. OnLineImportActivity and its Import*Dialog graph remain open. No tests, Gradle, CI or APK were run.
+
 ## Current third-category status — 1532
 
 PhotoViewScaleTest regression source is added, covering fit-center scale bounds, invalid dimensions and single-tap/double-tap dispatch. Source is not executed. No tests, Gradle, CI or APK were run.

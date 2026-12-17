@@ -16,6 +16,8 @@
 
 ## 当前基线
 
+- 当前最新第三类记录：1533。已迁入 BaseAssociationViewModel JSON 文件接收/分类、HighlightStyle 与 HighlightRule/HighlightRuleFile interchange model；复用 JsonPath 与 URI stream helper，保持 pinned 分类分支顺序并拒绝模糊 pattern/style/replacement 结构。导入类型回归测试源码已添加但未执行。HighlightRule 的 Room Entity 仅作为 JSON interchange model，本记录未注册到当前 AppDatabase/DAO。OnLineImportActivity 和 Import*Dialog 图仍未闭合。
+
 - 当前最新第三类记录：1532。补齐 PhotoViewScaleTest 回归测试源码，覆盖 fit-center 尺寸边界、非法尺寸与单击/双击分发；源码已写入但未执行。
 
 - 当前最新第三类记录：1532。已迁入 pinned HighlightStyle/HighlightRule/HighlightRuleFile 与 HighlightRuleDao，接入唯一 LegadoCoreDatabase（schema v6，5→6 migration）并通过 appDb facade 暴露。模型/DAO 回归测试源码已添加但未执行；ReadBook 实时应用与导入 UI 尚未接通。

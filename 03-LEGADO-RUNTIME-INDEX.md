@@ -1,3 +1,9 @@
+## 1533 — Migrate association import classifier and highlight interchange models
+
+- 日期：2026-12-18。
+- Migrated BaseAssociationViewModel JSON file intake/classification, HighlightStyle and the HighlightRule/HighlightRuleFile interchange model. JSON parsing reuses the migrated JsonPath context and existing URI stream helper; the import classifier preserves the pinned branch ordering and rejects ambiguous pattern/style/replacement objects.
+- Added JVM contract source for all recognized import types and ambiguous-shape rejection (not executed). HighlightRule's Room entity is present as an interchange model only; it is not added to the current app database/DAO in this record. OnLineImportActivity and its Import*Dialog graph remain open. No tests, Gradle, CI, APK, artifact download or server action.
+
 ## 1532 — Add PhotoView interaction/scale regression source
 
 - 日期：2026-12-18。
