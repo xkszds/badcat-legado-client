@@ -1,3 +1,7 @@
+## Current third-category status — 1522
+
+The pinned dialog_web_view.xml layout prerequisite is present with the two ViewBinding container IDs used by BottomWebViewDialog. This closes only the resource/binding layout dependency; the dialog class, online-import flow and browser lifecycle remain open. No tests, Gradle, CI or APK were run.
+
 ## Current third-category status — 1521
 
 HandleFileContract/HandleFileActivity and the real non-exported Manifest host are migrated. ActivityTranslucenceBinding layout and RotateLoading/attrs, required strings and translucent scrim color are present. The flow reuses existing IntentData/JSON, SelectItem, RealPathUtil, FilePickerDialog/ViewModel, permissions, SelectImageContract, alert DSL and URI/file helpers. Persistable URI grant regression source is added but not executed. BottomWebViewDialog remains open. No tests, Gradle, CI or APK were run.

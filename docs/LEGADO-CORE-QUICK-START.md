@@ -16,11 +16,11 @@
 
 ## 当前基线
 
-- 当前最新第三类记录：1521。已迁入 HandleFileContract/HandleFileActivity 与真实 Manifest host；补齐 ActivityTranslucenceBinding、RotateLoading/attrs、文件选择/手动输入/上传导出所需 strings 和透明遮罩颜色。依赖复用 IntentData/JSON、SelectItem、RealPathUtil、FilePickerDialog/ViewModel、Permissions、SelectImageContract、alert DSL 与 URI helpers。权限 grant 回归测试源码已添加但未执行。下一步转入 BottomWebViewDialog 的真实 UI/在线导入依赖。
+- 当前最新第三类记录：1522。已迁入 BottomWebViewDialog 的 pinned dialog_web_view.xml 布局，提供 web_view_container/custom_web_view 两个 ViewBinding 所需容器 ID；仅闭合布局依赖，不代表浏览器 Dialog/生命周期已迁入。下一步闭合 OnLineImportActivity 的真实导入链依赖，再迁入 BottomWebViewDialog 本体。\n\n- 当前最新第三类记录：1521。已迁入 HandleFileContract/HandleFileActivity 与真实 Manifest host；补齐 ActivityTranslucenceBinding、RotateLoading/attrs、文件选择/手动输入/上传导出所需 strings 和透明遮罩颜色。依赖复用 IntentData/JSON、SelectItem、RealPathUtil、FilePickerDialog/ViewModel、Permissions、SelectImageContract、alert DSL 与 URI helpers。权限 grant 回归测试源码已添加但未执行。下一步转入 BottomWebViewDialog 的真实 UI/在线导入依赖。
 
-- 当前最新第三类记录：1520。已迁入 BaseActivity/VMBaseActivity；补齐 AppConfig 的主题/状态栏/导航栏/预测性返回设置投影，ThemeConfig 背景图缓存/九宫格/模糊加载与 MD5 helper。启用 app ViewBinding 生成，并补上现有 BitmapUtils.stackBlur 所需 pinned toolkit 依赖。HandleFileContract/HandleFileActivity 仍待真实 host 资源与 Manifest 注册闭合。
+- 当前最新第三类记录：1520。已迁入 BaseActivity/VMBaseActivity；补齐 AppConfig 的主题/状态栏/导航栏/预测性返回设置投影，ThemeConfig 背景图缓存/九宫格/模糊加载与 MD5 helper。启用 app ViewBinding 生成，并补上现有 BitmapUtils.stackBlur 所需 pinned toolkit 依赖。HandleFileContract/HandleFileActivity 的资源与 Manifest host 已由 1521 闭合。
 
-- 当前最新第三类记录：1519。已迁入 pinned TitleBar、亮/暗 toolbar layouts、TitleBar attrs/style、返回字符串与 secondary text colors；补齐 View.activity 和 WindowInsetsCompat listener。宿主无 E-Ink 模式，跳过对应边框分支；无自定义 elevation 偏好，使用 Material 默认 app-bar elevation。BaseActivity 仍待背景图 provider 与生命周期/VM host wiring。
+- 当前最新第三类记录：1519。已迁入 pinned TitleBar、亮/暗 toolbar layouts、TitleBar attrs/style、返回字符串与 secondary text colors；补齐 View.activity 和 WindowInsetsCompat listener。宿主无 E-Ink 模式，跳过对应边框分支；无自定义 elevation 偏好，使用 Material 默认 app-bar elevation。该记录当时的 BaseActivity 缺口已由 1520 闭合。
 
 - 当前最新第三类记录：1518。已修正 1517 tree 装配时的路径内容映射错误：ToolbarOverflowMenuExtensions.kt 现在是 pinned toolbar overflow 实现；MenuExtensions.kt 保留共享 tint/transaction/long-click API，两者职责分离。
 
@@ -56,4 +56,4 @@
 
 ## 唯一下一步
 
-继续闭合 pinned HandleFileContract/HandleFileActivity 的真实 host 依赖：FilePickerDialog 及其 layouts/menu/icon、TextInputLayout、AutoCompleteTextView、VerticalDivider、AccentBgTextView、alert DSL 和 viewbinding delegates 已迁入；BaseActivity/VMBaseActivity、HandleFileContract/HandleFileActivity、ActivityTranslucenceBinding/layout 与 Manifest host 注册仍未闭合；FilePickerDialog 已使用 Context.isNightTheme 适配现有 themeMode/system UI mode，1511 已补齐该扩展和 GradientDrawable 的显式导入；alert DSL 与 viewbinding delegates 已迁入；Legado E-Ink dialog 边框分支因宿主无对应模式/资源暂缓；继续迁入可复用的基础 UI 依赖，不得造占位 host。HandleFile ViewModels 已迁入但未构建验证；RealPathUtil、externalFiles、URI helpers、SelectItem 和 IntentData 已核对/迁入并复用。不得用占位 UI 伪造可用流程；随后再接入 BottomWebViewDialog。不得另造 HTTP/Cookie/WebView owner。
+继续闭合 OnLineImportActivity 的真实导入链依赖：先核对 pinned OnLineImportViewModel、导入对话框和 readConfig/theme/highlight/book-shelf owner 在当前 main 的覆盖情况，只迁入实际缺失且与现有 owner 可整合的实现；不造空壳 Activity/ViewModel/导入 Dialog。随后接入 BottomWebViewDialog，复用现有 WebViewPool、PooledWebView、WebJsExtensions、WebCacheManager/CacheManager、HTTP transport、Cookie owner 与 HandleFileContract，不得创建第二套网络或浏览器生命周期 owner。

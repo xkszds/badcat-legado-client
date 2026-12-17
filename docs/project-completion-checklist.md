@@ -1,3 +1,9 @@
+## 1522 — Migrate pinned BottomWebViewDialog layout prerequisite
+
+- 日期：2026-12-18。
+- Added the exact pinned dialog_web_view.xml two-layer FrameLayout structure and view IDs consumed by DialogWebViewBinding: web_view_container and custom_web_view. This is a resource prerequisite only; it does not claim the BottomWebViewDialog class or browser lifecycle is migrated.
+- Android ViewBinding generation is already enabled by record 1520. The layout uses only platform FrameLayout and adds no new dependency. No tests, Gradle, CI, APK, artifact download or server action.
+
 ## 1521 — Migrate HandleFileContract and activity host
 
 - 日期：2026-12-18。
