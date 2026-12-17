@@ -1,3 +1,9 @@
+## 1460 — Repair HTTP adapter regression test discovery
+
+- Corrected the SharedHttpHelperAdapterTest annotations: removed the duplicate @Test on the callback-scoped streaming test and added the missing @Test to the fail-closed raw-response test. Before this correction, the source could fail Kotlin test compilation and the raw-response refusal case was not discoverable by JUnit.
+- This is test-source hygiene only. It does not close caller-owned live ResponseBody lifecycle or expand raw byte/stream ABI. No test/Gradle/CI/APK/server action; verification remains source inspection only.
+- Next: implement a true caller-owned response handle through the existing shared OkHttpSourceRequestClient, with cancellation and close ownership; then complete raw byte/stream APIs, Cronet runtime/loader/init, and AnalyzeUrl.
+
 ## 1459 — Migrate pinned ResponseBody text/BOM and ZIP decompression helpers
 
 - Added the pinned `Utf8BomUtils` byte/string helpers in the existing `io.legado.app.utils` package, preserving the upstream BOM length boundary and behavior.

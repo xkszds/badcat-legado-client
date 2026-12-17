@@ -20,7 +20,7 @@
 - 唯一开发分支：main；写入前核对 HEAD，提交使用旧 HEAD 作 expected SHA，提交后重新核对分支和清单。
 - 固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a；不得静默升级。
 - 当前主线：第三阶段上游核心差异闭合。真实上游类型、服务和依赖必须迁移；不得用 DTO、Any?、marker 或空实现冒充闭合。
-- 当前最新第三类记录：1459。1459 迁入 pinned Utf8BomUtils、ResponseBody.text(encode) 的 BOM/显式 charset/HTTP charset/EncodingDetect fallback 顺序，以及 application/zip 的首 entry 流式 decompressed()。JVM 回归源码覆盖 BOM、charset、ZIP 首 entry，未执行。1458 已迁入 Request.Builder headers/GET query/form/multipart/JSON 构造 helpers，执行仍走共享 SourceRequestClient。剩余 caller-owned live ResponseBody 生命周期、完整 raw byte/stream ABI、Cronet runtime/loader/init 与 AnalyzeUrl。
+- 当前最新第三类记录：1460。1460 修正 SharedHttpHelperAdapterTest 中重复的 @Test 和遗漏的 @Test，仅修复回归测试发现/编译问题，不代表 HTTP 生命周期闭合。14591459 迁入 pinned Utf8BomUtils、ResponseBody.text(encode) 的 BOM/显式 charset/HTTP charset/EncodingDetect fallback 顺序，以及 application/zip 的首 entry 流式 decompressed()。JVM 回归源码覆盖 BOM、charset、ZIP 首 entry，未执行。1458 已迁入 Request.Builder headers/GET query/form/multipart/JSON 构造 helpers，执行仍走共享 SourceRequestClient。剩余 caller-owned live ResponseBody 生命周期、完整 raw byte/stream ABI、Cronet runtime/loader/init 与 AnalyzeUrl。
 
 ## 执行约束
 

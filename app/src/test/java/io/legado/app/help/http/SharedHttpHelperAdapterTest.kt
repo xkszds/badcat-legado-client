@@ -57,7 +57,6 @@ class SharedHttpHelperAdapterTest {
     }
 
     @Test
-    @Test
     fun streamingResponseIsConsumedInsideTransportCallbackWithoutSyntheticRawResponse() = runBlocking {
         var callbackFinished = false
         val client = object : SourceRequestClient {
@@ -87,6 +86,7 @@ class SharedHttpHelperAdapterTest {
         assertEquals(null, response.rawResponse)
     }
 
+    @Test
     fun refusesToInventRawResponseWhenTransportDoesNotProvideOne() {
         val client = object : SourceRequestClient {
             override suspend fun execute(request: SourceHttpRequest): EngineResult<SourceHttpResponse> =
