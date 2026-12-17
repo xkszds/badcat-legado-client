@@ -1,3 +1,7 @@
+## 1490 — RssJsExtensions host migration
+
+- The pinned RSS/reader host superclass is present in its original package. This does not close the WebJsExtensions async bridge or browser/verification UI lifecycle.
+
 ## 1489 — Verification attempt lifecycle update
 
 - The pinned verification result variants and owner/waiter flight coordination are migrated, including host-key normalization, timeout, cancellation, retry after abandoned owner, error propagation and lease release.

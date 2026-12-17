@@ -1,3 +1,10 @@
+## 1490 — Migrate pinned RssJsExtensions host bridge
+
+- 日期：2026-12-17。
+- Migrated the pinned `RssJsExtensions` implementation into its original package, preserving weak Activity/source ownership, source `put/get` helpers, search/add-book/photo actions, login routing, RSS/search/explore navigation, active reader Book/Chapter selection and AnalyzeRule content/URL APIs.
+- This is the RSS/reader host superclass only. `WebJsExtensions` request callback bridge, BottomWebViewDialog, VerificationCodeActivity host installation and browser/captcha end-to-end lifecycle remain open. No UI host is installed by this change; verification remains fail-closed.
+- Added source-contract regression coverage for the migrated host API and routing anchors. Tests have not been executed. No Gradle, CI, APK, artifact download or server action.
+
 ## 1489 — Restore verification attempt/result coordination
 
 - 日期：2026-12-17。

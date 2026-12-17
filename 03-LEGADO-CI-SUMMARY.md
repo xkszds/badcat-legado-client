@@ -1,3 +1,7 @@
+## Current third-category status — 1490
+
+The pinned RssJsExtensions host superclass is migrated, including source helpers, navigation actions, login routing, RSS/search/explore actions, active reader Book/Chapter selection and AnalyzeRule content/URL APIs. The WebJsExtensions callback bridge and interactive verification UI host remain open. Regression source added but not executed. No Gradle, CI, APK, artifact download or server action has occurred.
+
 ## Current third-category status — 1489
 
 Pinned verification attempt/result coordination is restored: source/host flight keys, owner/waiter coalescing, timeout, cancellation, retry-on-abandon, failure propagation and attempt result cleanup. Direct Activity launches were replaced with a lifecycle-bound SourceVerificationUiHost seam. No UI host is installed yet, so browser/captcha operations explicitly fail closed. Regression sources were added but not executed. No Gradle, CI, APK, artifact download or server action has occurred.

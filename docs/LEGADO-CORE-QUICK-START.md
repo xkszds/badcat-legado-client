@@ -20,7 +20,7 @@
 - 唯一开发分支：main；写入前核对 HEAD，提交使用旧 HEAD 作 expected SHA，提交后重新核对分支和清单。
 - 固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a；不得静默升级。
 - 当前主线：第三阶段上游核心差异闭合。真实上游类型、服务和依赖必须迁移；不得用 DTO、Any?、marker 或空实现冒充闭合。
-- 当前最新第三类记录：1489。1489 已迁入 pinned `VerificationResult`、`VerificationFlightRegistry` 与 `SourceVerificationHelp` attempt 生命周期：source/host flight key、owner/waiter 合并、超时、取消、abandon 后 retry、失败传播、lease 清理、结果 key/唤醒/closeUi 回调和 Response/Refetch 语义。直接 Activity 启动改为 lifecycle-bound `SourceVerificationUiHost` registry；目前尚无 UI host 安装，因此浏览器/图片验证码请求明确 fail-closed，不返回伪造空结果或验证成功。已恢复 JsExtensions 对 SourceVerificationHelp/VerificationResult 的真实导入与调用。新增 flight 合并/abandon/failure/key normalization 测试源码（未执行）。1488 ThemeConfig JS 日夜配置投影已迁入；1487 BookSource SourceHelp 书源操作已迁入。BottomWebViewDialog/WebJsExtensions/RssJsExtensions/VerificationCodeActivity UI host、OnLineImportActivity 仍未迁入；BatchContentContext 属 Phase 5，继续暂缓。所有测试未执行；Cronet artifacts 未下载，Gradle/CI/APK 未执行。
+- 当前最新第三类记录：1490。已迁入 pinned `RssJsExtensions` 原包实现：弱引用 Activity/source、source put/get、search/addBook/showPhoto、login 路由、RSS/search/explore 跳转、当前 reader Book/Chapter 选择和 AnalyzeRule content/URL API。该项仅闭合 RSS/reader host superclass；`WebJsExtensions` request callback bridge、BottomWebViewDialog、VerificationCodeActivity host 安装和浏览器/验证码端到端生命周期仍未闭合。1490 增加源契约回归测试源码（未执行）。1489 verification attempt/result 状态机仍有效但没有 UI host 安装，继续 fail-closed。BatchContentContext 属 Phase 5；OnLineImportActivity 仍未迁入。所有测试未执行；Gradle/CI/APK 未执行。
 
 ## 执行约束
 
@@ -33,4 +33,4 @@
 
 ## 唯一下一步
 
-迁入 pinned `WebJsExtensions` 与 `BottomWebViewDialog`，并让 Dialog/Activity 实现 `SourceVerificationUiHost`：复用已迁入的 BackstageWebView/WebViewPool，恢复 JS bridge/cache/callback 与验证码结果回传；Activity/Dialog 销毁时必须清除 host registry、取消挂起 attempt 并关闭 WebView。随后迁入 VerificationCodeActivity 与 OnLineImportActivity。不要创建第二套 WebView/HTTP/Cookie owner；BatchContentContext 继续留在 Phase 5。
+迁入 pinned `WebJsExtensions`：保持其继承当前 `RssJsExtensions`、request 异步分发、CacheManager 内存结果回传、随机 JS bridge 名称和完整注入脚本；随后再接入 BottomWebViewDialog 的 WebView owner 与 SourceVerificationUiHost 生命周期。不得另造 HTTP/Cookie/WebView owner。
