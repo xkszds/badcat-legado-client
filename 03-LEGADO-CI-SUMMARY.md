@@ -1,3 +1,7 @@
+## Current third-category status — 1517
+
+PopupAction, ToolbarOverflowMenuExtensions and shared MenuExtensions are migrated. Their binding layouts, icon/shape resources, toolbar state ID, popup style/placement helpers and missing color/theme accessors are included. FilePickerDialog uses the shared default tint API. DropDownPosition regression source is added but not executed. BaseActivity still awaits TitleBar and background/host dependencies. No tests, Gradle, CI or APK were run.
+
 ## Current third-category status — 1516
 
 Pinned DrawableUtils and drawable tint mutation extensions are migrated for shared TitleBar/PopupAction icon tinting. TitleBar/PopupAction still await popup, binding/layout and Context/WindowInsets dependencies. No tests, Gradle, CI or APK were run.

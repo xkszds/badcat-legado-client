@@ -1,3 +1,10 @@
+## 1517 — Close shared popup and toolbar menu dependency chain
+
+- 日期：2026-12-18。
+- Migrated pinned PopupAction and ToolbarOverflowMenuExtensions plus the shared MenuExtensions contract (theme-aware icon tint, SearchView tint, open-menu tint, menu transaction and long-click action view). The shared MenuExtensions replaces the file-picker-only tint extension; FilePickerDialog retains its one-argument call against the new defaulted API.
+- Added the actual popup/action view-binding layouts, shape/check drawables, toolbar overflow state ID, popup style/drop-down placement helpers and the missing secondary-disabled text/error color resources. Reuses the existing RecyclerAdapter, SelectItem, Flexbox dependency, ThemeStore, popupBackground and DrawableUtils.
+- Corrected the earlier 1514 summary gap: shared MenuExtensions source is now present on main. Added DropDownPosition JVM regression source (not executed). No tests, Gradle, CI, APK, artifact download or server action.
+
 ## 1516 — Migrate pinned Drawable tint utilities
 
 - 日期：2026-12-18。

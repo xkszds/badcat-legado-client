@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <item name="vw_bg" type="id" />
+    <item name="toolbar_overflow_menu_state" type="id" />
 </resources>

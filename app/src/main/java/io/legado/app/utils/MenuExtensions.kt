@@ -13,7 +13,6 @@ import androidx.appcompat.view.menu.MenuBuilder
 import androidx.appcompat.view.menu.MenuItemImpl
 import androidx.appcompat.view.menu.SubMenuBuilder
 import androidx.appcompat.widget.SearchView
-import androidx.core.graphics.drawable.DrawableCompat
 import androidx.core.view.forEach
 import io.legado.app.R
 import io.legado.app.constant.Theme
@@ -28,50 +27,53 @@ fun Menu.applyTint(
     theme: Theme = Theme.Auto,
     transparentBar: Boolean = false
 ): Menu = this.let { menu ->
-    if (menu is MenuBuilder) menu.setOptionalIconsVisible(true)
+    if (menu is MenuBuilder) {
+        menu.setOptionalIconsVisible(true)
+    }
     val defaultTextColor = context.getCompatColor(R.color.primaryText)
-    val tintColor = MenuExtensions.getMenuColor(context, theme, transparentBar = transparentBar)
+    val tintColor = MenuExtensions.getMenuColor(
+        context,
+        theme,
+        transparentBar = transparentBar
+    )
     menu.forEach { item ->
         (item as MenuItemImpl).let { impl ->
-            impl.icon?.let { icon ->
-                DrawableCompat.setTint(
-                    DrawableCompat.wrap(icon.mutate()),
-                    if (impl.requiresOverflow()) defaultTextColor else tintColor
-                )
-            }
+            //overflow：展开的item
+            impl.icon?.setTintMutate(
+                if (impl.requiresOverflow()) defaultTextColor else tintColor
+            )
             (impl.actionView as? SearchView)?.applyTint(tintColor)
         }
     }
-    menu
+    return menu
 }
 
 @SuppressLint("RestrictedApi")
 fun Menu.applyOpenTint(context: Context, showIcon: Boolean = true) {
-    if (javaClass.simpleName.equals("MenuBuilder", ignoreCase = true)) {
+    //展开菜单显示图标
+    if (this.javaClass.simpleName.equals("MenuBuilder", ignoreCase = true)) {
         val defaultTextColor = context.getCompatColor(R.color.primaryText)
-        runCatching {
+        kotlin.runCatching {
             var method: Method =
-                javaClass.getDeclaredMethod("setOptionalIconsVisible", java.lang.Boolean.TYPE)
+                this.javaClass.getDeclaredMethod("setOptionalIconsVisible", java.lang.Boolean.TYPE)
             method.isAccessible = true
             method.invoke(this, showIcon)
             if (showIcon) {
-                method = javaClass.getDeclaredMethod("getNonActionItems")
-                val items = method.invoke(this)
-                if (items is ArrayList<*>) {
-                    items.filterIsInstance<MenuItem>().forEach { item ->
-                        item.icon?.let {
-                            DrawableCompat.setTint(DrawableCompat.wrap(it.mutate()), defaultTextColor)
+                method = this.javaClass.getDeclaredMethod("getNonActionItems")
+                val menuItems = method.invoke(this)
+                if (menuItems is ArrayList<*>) {
+                    for (menuItem in menuItems) {
+                        if (menuItem is MenuItem) {
+                            menuItem.icon?.setTintMutate(defaultTextColor)
                         }
                     }
                 }
             }
         }
-    } else if (javaClass.simpleName.equals("SubMenuBuilder", ignoreCase = true)) {
+    } else if (this.javaClass.simpleName.equals("SubMenuBuilder", ignoreCase = true)) {
         val defaultTextColor = context.getCompatColor(R.color.primaryText)
-        (this as? SubMenuBuilder)?.forEach { item ->
-            item.icon?.let {
-                DrawableCompat.setTint(DrawableCompat.wrap(it.mutate()), defaultTextColor)
-            }
+        (this as? SubMenuBuilder)?.forEach { item: MenuItem ->
+            item.icon?.setTintMutate(defaultTextColor)
         }
     }
 }
@@ -83,26 +85,29 @@ fun Menu.iconItemOnLongClick(id: Int, function: (view: View) -> Unit) {
             contentDescription = item.title
             findViewById<ImageButton>(R.id.item).setImageDrawable(item.icon)
             setOnLongClickListener {
-                function(this)
+                function.invoke(this)
                 true
             }
-            setOnClickListener { performIdentifierAction(id, 0) }
+            setOnClickListener {
+                performIdentifierAction(id, 0)
+            }
         }
     }
 }
 
 @SuppressLint("RestrictedApi")
 inline fun Menu.transaction(block: (Menu) -> Unit) {
-    val builder = this as? MenuBuilder
-    builder?.stopDispatchingItemsChanged()
+    val menuBuilder = this as? MenuBuilder
+    menuBuilder?.stopDispatchingItemsChanged()
     try {
         block(this)
     } finally {
-        builder?.startDispatchingItemsChanged()
+        menuBuilder?.startDispatchingItemsChanged()
     }
 }
 
 object MenuExtensions {
+
     fun getMenuColor(
         context: Context,
         theme: Theme = Theme.Auto,
@@ -110,12 +115,14 @@ object MenuExtensions {
         transparentBar: Boolean = false
     ): Int {
         val defaultTextColor = context.getCompatColor(R.color.primaryText)
-        if (requiresOverflow) return defaultTextColor
-        val primary = context.primaryTextColor
+        if (requiresOverflow)
+            return defaultTextColor
+        val primaryTextColor = context.primaryTextColor
         return when (theme) {
             Theme.Dark -> Color.WHITE
             Theme.Light -> Color.BLACK
-            else -> if (transparentBar) context.getToolbarTextColor(true) else primary
+            else -> if (transparentBar) context.getToolbarTextColor(true) else primaryTextColor
         }
     }
+
 }

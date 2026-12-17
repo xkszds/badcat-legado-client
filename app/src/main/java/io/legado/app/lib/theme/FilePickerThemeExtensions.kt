@@ -41,9 +41,18 @@ val Context.isNightTheme: Boolean
             android.content.res.Configuration.UI_MODE_NIGHT_YES
     }
 
+fun Context.getSecondaryDisabledTextColor(dark: Boolean): Int =
+    ContextCompat.getColor(
+        this,
+        if (dark) androidx.appcompat.R.color.secondary_text_disabled_material_light
+        else androidx.appcompat.R.color.secondary_text_disabled_material_dark
+    )
+
+val Context.secondaryDisabledTextColor: Int
+    get() = getSecondaryDisabledTextColor(isDarkTheme)
+
 val Context.primaryTextColor: Int
     get() = getPrimaryTextColor(isDarkTheme)
-
 
 /** Resolve toolbar foreground contrast against the actual toolbar surface. */
 fun Context.getToolbarTextColor(transparentBar: Boolean): Int {

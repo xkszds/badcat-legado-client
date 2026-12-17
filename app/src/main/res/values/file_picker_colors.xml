@@ -7,4 +7,5 @@
     <color name="transparent">#00000000</color>
     <color name="primaryText">#DE000000</color>
     <color name="secondaryText">#8A000000</color>
+    <color name="error">#eb4333</color>
 </resources>
