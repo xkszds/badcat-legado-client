@@ -1,3 +1,9 @@
+## 1505 — Close BaseDialogFragment view ID resource contract
+
+- 日期：2026-12-17。
+- Restored the `io.legado.app.R` import required by the pinned BaseDialogFragment's `R.id.vw_bg` lookup and added the shared `vw_bg` ID resource declaration. The ID is a resource contract only; it does not invent a layout or alter the dialog's normal path.
+- Source/resource-only correction. No tests, Gradle, CI, APK, artifact download or server action.
+
 ## 1504 — Migrate pinned dialog fragment base lifecycle
 
 - 日期：2026-12-17。

@@ -1,6 +1,10 @@
-## Current third-category status — 1504
+## Current third-category status — 1505
 
-Pinned BaseDialogFragment and the narrow autofill exclusion helper migrated. The optional E-Ink border branch is deferred because this host has no E-Ink mode setting or matching border resources; normal dialog lifecycle/background/keyboard behavior is retained. BaseActivity/VMBaseActivity, FilePickerDialog bindings/layouts, VerticalDivider, alert/theme/viewbinding helpers and resources remain open. No tests, Gradle, CI or APK were run.
+Pinned BaseDialogFragment and autofill exclusion helper migrated; its vw_bg view-ID resource contract and R import are now present. The optional E-Ink border branch is deferred because this host has no E-Ink mode setting or matching border resources. BaseActivity/VMBaseActivity, FilePickerDialog bindings/layouts, VerticalDivider, alert/theme/viewbinding helpers and resources remain open. No tests, Gradle, CI or APK were run.
+
+## Previous dependency snapshot — 1504
+
+Pinned BaseDialogFragment and the narrow autofill exclusion helper migrated. The vw_bg ID resource contract was subsequently closed by record 1505. The optional E-Ink border branch remains deferred. No tests, Gradle, CI or APK were run.
 
 ## Previous dependency snapshot — 1503
 
