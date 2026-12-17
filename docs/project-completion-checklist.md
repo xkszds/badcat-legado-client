@@ -1,3 +1,9 @@
+## 1419 — Correct Kotlin interpolation in the synchronous Book store and host
+
+- Removed unintended escape backslashes from Kotlin string templates in the new synchronous Book/Chapter store validation paths and BookChapter.getDisplayTitle() error messages; these messages now interpolate actual identities/rule names instead of printing literal template text.
+- Fixed the nullable JS-book integration test's final assertion and synchronized the appDb facade comment and singleton assertion for the Book DAO adapter.
+- Updated the CI summary latest-record pointer and current quick-start open-item summary to 1419. No behavior changes beyond correcting the string templates; tests remain unexecuted and no CI/build/APK/server action.
+
 ## 1418 — Add synchronous Book persistence and the pinned Book DAO host
 
 - Added blocking Room DAO queries/inserts/updates for Book and raw Book snapshots, plus blocking chapter/raw reads required to validate cascade safety. Added synchronous store operations for Book lookup/list/save/delete and chapter snapshots; all use Room runInTransaction with blocking DAO methods, never runBlocking.

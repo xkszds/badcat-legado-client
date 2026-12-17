@@ -1,5 +1,7 @@
 # 第三类验证摘要
 
+- 最新登记：1419。1419 修正同步 Book store 与 BookChapter.getDisplayTitle() 中 Kotlin 字符串模板的误转义，并修正 nullable JS-book 测试断言；未执行测试。1418 接通同步 Book DAO/store 与 Book.save()，不使用 runBlocking，保留 raw JSON、ReadConfig、自定义封面并验证 TOC cascade；新增 Android instrumentation 回归源码未执行。Book.delete() 仍等待真实 ReadBook/read-history owner，Book.migrateTo() 仍等待 BookHelp/ContentProcessor 与 TOC 迁移依赖。
+
 ## 目的
 第三类验证用于覆盖 Legado 核心运行时与 Android 宿主集成的实现/契约测试。它是第一层验证的组成部分，不是独立的开发阶段，也不等同于第二层八大类完整验收。
 

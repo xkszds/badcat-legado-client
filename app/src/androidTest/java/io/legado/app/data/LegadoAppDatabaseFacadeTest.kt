@@ -22,6 +22,7 @@ class LegadoAppDatabaseFacadeTest {
         assertSame(first.coreDatabase, second.coreDatabase)
         assertSame(first.coreModelStore, second.coreModelStore)
         assertSame(first.bookChapterDao, second.bookChapterDao)
+        assertSame(first.bookDao, second.bookDao)
         // Room UPDATE semantics: updating an unknown id is a no-op.
         first.replaceRuleDao.enable(Long.MAX_VALUE, false)
     }

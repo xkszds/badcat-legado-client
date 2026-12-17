@@ -194,3 +194,8 @@ The appDb facade now exposes a pinned Book DAO host for has/get/insert/update/de
 The store validates the complete Book typed/raw identity set before lookup/list, merges known edits into the previous raw JSON while retaining unknown fields, preserves local ReadConfig and custom cover values during source refresh, and validates chapter typed/raw snapshots before destructive name/author REPLACE or Book deletion. Same-URL updates use @Update so existing TOC rows are not cascaded away.
 
 Android instrumentation source covers insert/update and unknown-field preservation but has not been run. Book.delete() still requires the real ReadBook/read-history snapshot owner; Book.migrateTo() still requires BookHelp/ContentProcessor and atomic TOC migration.
+
+
+## Kotlin string-template correction in Book host paths (record 1419)
+
+The new synchronous Book store and BookChapter.getDisplayTitle() error messages now use real Kotlin string interpolation. The source previously retained an escape backslash from JavaScript template construction and would have printed literal template markers. The nullable JS-book regression's final assertion now uses a safe nullable access. The appDb facade comments and singleton regression include the Book DAO host.

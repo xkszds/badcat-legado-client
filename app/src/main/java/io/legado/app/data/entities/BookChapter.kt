@@ -206,8 +206,8 @@ data class BookChapter(
                 } catch (_: CancellationException) {
                     return displayTitle
                 } catch (error: Exception) {
-                    AppLog.put("\${item.name}替换出错\n替换内容\n\${displayTitle}", error)
-                    appCtx.toastOnUi("\${item.name}替换出错")
+                    AppLog.put("${item.name}替换出错\n替换内容\n${displayTitle}", error)
+                    appCtx.toastOnUi("${item.name}替换出错")
                 }
             }
         }

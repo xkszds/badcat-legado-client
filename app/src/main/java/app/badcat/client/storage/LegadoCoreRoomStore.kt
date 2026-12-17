@@ -754,7 +754,7 @@ class LegadoCoreModelStore(private val db: LegadoCoreDatabase) {
             val entity = db.books().getBlocking(bookUrl)
             if (entity == null) null else {
                 val raw = rawByUrl[bookUrl]
-                    ?: error("Book raw JSON extension is missing for \${bookUrl}")
+                    ?: error("Book raw JSON extension is missing for ${bookUrl}")
                 LegadoRoomEntityMapper.bookProjection(entity, checkedBookEntity(entity, raw))
             }
         })
@@ -764,7 +764,7 @@ class LegadoCoreModelStore(private val db: LegadoCoreDatabase) {
             val rawByUrl = validatedBookRawByUrlBlocking()
             db.books().allBlocking().map { entity ->
                 val raw = rawByUrl[entity.bookUrl]
-                    ?: error("Book raw JSON extension is missing for \${entity.bookUrl}")
+                    ?: error("Book raw JSON extension is missing for ${entity.bookUrl}")
                 LegadoRoomEntityMapper.bookProjection(entity, checkedBookEntity(entity, raw))
             }
         })
@@ -774,7 +774,7 @@ class LegadoCoreModelStore(private val db: LegadoCoreDatabase) {
             val typedRows = db.chapters().byBookBlocking(bookUrl)
             if (typedRows.isNotEmpty()) {
                 check(db.books().getBlocking(bookUrl) != null) {
-                    "Chapter rows reference missing Book parent \${bookUrl}"
+                    "Chapter rows reference missing Book parent ${bookUrl}"
                 }
             }
             val rawRows = db.chapterRaw().byBookBlocking(bookUrl)
@@ -783,7 +783,7 @@ class LegadoCoreModelStore(private val db: LegadoCoreDatabase) {
             check(typedKeys == rawByKey.keys) {
                 val missing = typedKeys - rawByKey.keys
                 val orphaned = rawByKey.keys - typedKeys
-                "Chapter typed/raw identities differ for \${bookUrl}; missing raw=[\${missing.joinToString()}], orphan raw=[\${orphaned.joinToString()}]"
+                "Chapter typed/raw identities differ for ${bookUrl}; missing raw=[${missing.joinToString()}], orphan raw=[${orphaned.joinToString()}]"
             }
             typedRows.map { entity ->
                 val rawJson = rawByKey.getValue(entity.url to entity.bookUrl).rawJson
@@ -799,12 +799,12 @@ class LegadoCoreModelStore(private val db: LegadoCoreDatabase) {
                 val orphanChapters = db.chapters().byBookBlocking(bookUrl)
                 val orphanChapterRaw = db.chapterRaw().byBookBlocking(bookUrl)
                 check(rawBook == null && orphanChapters.isEmpty() && orphanChapterRaw.isEmpty()) {
-                    "Book \${bookUrl} has extension or chapter rows without a parent; refusing a destructive no-op"
+                    "Book ${bookUrl} has extension or chapter rows without a parent; refusing a destructive no-op"
                 }
                 false
             } else {
                 val rawJson = rawBook?.rawJson
-                    ?: error("Book raw JSON extension is missing for \${bookUrl}; refusing destructive deletion")
+                    ?: error("Book raw JSON extension is missing for ${bookUrl}; refusing destructive deletion")
                 checkedBookEntity(entity, rawJson)
                 val chapterRows = db.chapters().byBookBlocking(bookUrl)
                 val rawRows = db.chapterRaw().byBookBlocking(bookUrl)
@@ -812,11 +812,11 @@ class LegadoCoreModelStore(private val db: LegadoCoreDatabase) {
                 val typedKeys = chapterRows.map { it.url to it.bookUrl }.toSet()
                 val rawKeys = rawRows.map { it.url to it.bookUrl }.toSet()
                 check(typedKeys == rawKeys) {
-                    "Chapter typed/raw extension identities differ for \${bookUrl}; refusing destructive deletion"
+                    "Chapter typed/raw extension identities differ for ${bookUrl}; refusing destructive deletion"
                 }
                 chapterRows.forEach { chapter ->
                     val chapterRaw = rawByKey[chapter.url to chapter.bookUrl]
-                        ?: error("Chapter raw JSON extension is missing for \${chapter.bookUrl} / \${chapter.url}")
+                        ?: error("Chapter raw JSON extension is missing for ${chapter.bookUrl} / ${chapter.url}")
                     checkedChapterEntity(chapter, chapterRaw.rawJson)
                 }
                 db.books().deleteBlocking(bookUrl) > 0
@@ -831,7 +831,7 @@ class LegadoCoreModelStore(private val db: LegadoCoreDatabase) {
         check(typedIds == rawByUrl.keys) {
             val missing = typedIds - rawByUrl.keys
             val orphaned = rawByUrl.keys - typedIds
-            "Book typed/raw identity sets differ; missing raw=[\${missing.joinToString()}], orphan raw=[\${orphaned.joinToString()}]"
+            "Book typed/raw identity sets differ; missing raw=[${missing.joinToString()}], orphan raw=[${orphaned.joinToString()}]"
         }
         typedRows.forEach { entity ->
             checkedBookEntity(entity, rawByUrl.getValue(entity.bookUrl).rawJson)
@@ -845,11 +845,11 @@ class LegadoCoreModelStore(private val db: LegadoCoreDatabase) {
         val typedByKey = typedRows.associateBy { it.url to it.bookUrl }
         val rawByKey = rawRows.associateBy { it.url to it.bookUrl }
         check(typedByKey.keys == rawByKey.keys) {
-            "Chapter typed/raw extension identities differ for \${bookUrl}; refusing destructive replacement"
+            "Chapter typed/raw extension identities differ for ${bookUrl}; refusing destructive replacement"
         }
         typedRows.forEach { chapter ->
             val raw = rawByKey[chapter.url to chapter.bookUrl]
-                ?: error("Chapter raw JSON extension is missing for \${chapter.bookUrl} / \${chapter.url}")
+                ?: error("Chapter raw JSON extension is missing for ${chapter.bookUrl} / ${chapter.url}")
             checkedChapterEntity(chapter, raw.rawJson)
         }
     }
@@ -858,19 +858,19 @@ class LegadoCoreModelStore(private val db: LegadoCoreDatabase) {
         val existingByUrl = db.books().getBlocking(input.bookUrl)
         val rawAtIncomingUrl = db.bookRaw().getBlocking(input.bookUrl)
         check((existingByUrl == null) == (rawAtIncomingUrl == null)) {
-            "Book typed/raw identity differs for \${input.bookUrl}; refusing a lossy overwrite"
+            "Book typed/raw identity differs for ${input.bookUrl}; refusing a lossy overwrite"
         }
         if (existingByUrl == null) {
             val orphanChapters = db.chapters().byBookBlocking(input.bookUrl)
             val orphanChapterRaw = db.chapterRaw().byBookBlocking(input.bookUrl)
             check(orphanChapters.isEmpty() && orphanChapterRaw.isEmpty()) {
-                "New Book \${input.bookUrl} has orphaned Chapter rows; refusing to attach them implicitly"
+                "New Book ${input.bookUrl} has orphaned Chapter rows; refusing to attach them implicitly"
             }
         }
         val old = existingByUrl ?: db.books().getByNameAuthorBlocking(input.name, input.author)
         val oldRaw = old?.let { existing ->
             db.bookRaw().getBlocking(existing.bookUrl)?.rawJson?.let { checkedBookEntity(existing, it) }
-                ?: error("Book raw JSON extension is missing for \${existing.bookUrl}; refusing a lossy overwrite")
+                ?: error("Book raw JSON extension is missing for ${existing.bookUrl}; refusing a lossy overwrite")
         }.orEmpty()
         val incomingWire = input.rawJson.takeIf { it.isNotBlank() }?.let {
             JsonParser.parseString(it).asJsonObject
