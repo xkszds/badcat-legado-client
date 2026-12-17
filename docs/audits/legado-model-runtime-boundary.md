@@ -281,3 +281,8 @@ JVM tests cover paragraph title metrics, same-title matching, literal content re
 BookHelp now owns the remote per-book chapter content cache in externalFiles/book_cache. It provides cache-folder listing/migration, has/get/save/delete content operations, atomic file replacement, same-title marker persistence and per-(bookUrl,chapterIndex) save tokens. ContentSaveFence rejects stale writes after chapter deletion, manual replacement or cache-folder migration. ContentProcessor reads and writes the same BookHelp marker directory.
 
 Android instrumentation source covers content cache round-trip, late-write rejection, cache-folder migration and marker state. Tests remain unexecuted. Local TXT/EPUB reading, image/resource acquisition and commit, and invalid-cache cleanup remain open.
+
+
+## ContentSaveFence first-write state correction (record 1432)
+
+The first successful write now materializes ContentSaveState even when the key was previously absent. This ensures subsequent per-book cache migration or global cache clearing can find and invalidate the original token. Global clear now increments all outstanding fence versions before deleting the cache directory. An Android instrumentation regression source covers first-write followed by cache-folder migration; it remains unexecuted.

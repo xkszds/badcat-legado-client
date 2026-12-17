@@ -1,3 +1,9 @@
+## 1432 — Ensure first content writes materialize save-fence state
+
+- Fixed ContentSaveFence.writeIfCurrent(): the first successful write now creates a state record with the expected version and published filename instead of leaving the map entry absent. This is required so later cache-folder migration and book invalidation can see and invalidate tokens created before the first write.
+- Added invalidateAll() and wired global cache clear to invalidate outstanding tokens before deleting files.
+- Added Android instrumentation regression source for first-write token state followed by cache-folder migration invalidation. Tests remain unexecuted; no build/CI/APK/server action.
+
 ## 1431 — Restore BookHelp content cache, save fencing and same-title controls
 
 - Added BookHelp's per-book chapter content-cache owner in the pinned externalFiles/book_cache/<book-folder> location: read/has/save/delete, AtomicFile writes, cache-folder migration, chapter file listing, same-title markers and per-chapter save tokens.
