@@ -1,3 +1,10 @@
+## 1485 — WebView service boundary update
+
+- The non-rule `BackstageWebView` service is now connected to the app host through `RhinoSourceHostCapabilities`. The host materializes the real pinned app `BookSource` from retained source JSON, preserves source navigation context and `getHeaderMap(true)`, and uses the pooled WebView/CookieStore path.
+- The `isRule` JavaScript bridge remains deliberately fail-closed. The full pinned `WebJsExtensions`/`RssJsExtensions` implementation and its callback/cache/request lifecycle have not been migrated; interface-name cleanup in the pool is not claimed as bridge implementation.
+- The current `JsExtensions.kt` still depends on absent app-service types/functions: `SourceHelp`, `SourceVerificationHelp`, `VerificationResult`, `shouldSuppressSourceNavigation`, `BatchContentContext`, `ThemeConfig`, `OnLineImportActivity` and `BottomWebViewDialog`. Map their actual pinned method contracts, state owners and side effects before migrating them. Do not create marker or empty same-name substitutes, and do not claim the full `JsExtensions` ABI is closed.
+- Regression sources exist for WebView request configuration and source-aware HTML/JavaScript execution; they remain unexecuted. No Gradle/CI/APK validation was run.
+
 ## 1449 — Expose image cache generation snapshots for stale-write fencing
 
 - Added the pinned imageSaveVersion snapshot API over the per-image generation counter and extended the Android instrumentation source to assert generation increments on publication, replacement and invalid-cache deletion.

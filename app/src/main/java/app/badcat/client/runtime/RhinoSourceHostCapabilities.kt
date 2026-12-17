@@ -1,5 +1,10 @@
 package app.badcat.client.runtime
 
+import kotlin.coroutines.CoroutineContext
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
+import io.legado.app.help.source.withSourceNavigationContext
+
 /**
  * Explicit UI/reader capabilities required by the pinned JsExtensions ABI.
  *
@@ -47,6 +52,16 @@ interface RhinoSourceHostCapabilities {
     fun webView(html: String?, url: String?, js: String?, cacheFirst: Boolean): String? =
         throw UnsupportedOperationException("Source WebView host is not connected")
 
+    fun webView(
+        sourceId: String,
+        sourceRawJson: String?,
+        navigationContext: CoroutineContext,
+        html: String?,
+        url: String?,
+        js: String?,
+        cacheFirst: Boolean,
+    ): String? = webView(html, url, js, cacheFirst)
+
     fun webViewGetSource(
         html: String?,
         url: String?,
@@ -56,6 +71,18 @@ interface RhinoSourceHostCapabilities {
         delayTime: Long,
     ): String? = throw UnsupportedOperationException("Source WebView extraction host is not connected")
 
+    fun webViewGetSource(
+        sourceId: String,
+        sourceRawJson: String?,
+        navigationContext: CoroutineContext,
+        html: String?,
+        url: String?,
+        js: String?,
+        sourceRegex: String,
+        cacheFirst: Boolean,
+        delayTime: Long,
+    ): String? = webViewGetSource(html, url, js, sourceRegex, cacheFirst, delayTime)
+
     fun webViewGetOverrideUrl(
         html: String?,
         url: String?,
@@ -64,6 +91,18 @@ interface RhinoSourceHostCapabilities {
         cacheFirst: Boolean,
         delayTime: Long,
     ): String? = throw UnsupportedOperationException("Source WebView navigation host is not connected")
+
+    fun webViewGetOverrideUrl(
+        sourceId: String,
+        sourceRawJson: String?,
+        navigationContext: CoroutineContext,
+        html: String?,
+        url: String?,
+        js: String?,
+        overrideUrlRegex: String,
+        cacheFirst: Boolean,
+        delayTime: Long,
+    ): String? = webViewGetOverrideUrl(html, url, js, overrideUrlRegex, cacheFirst, delayTime)
 
     fun openVideoPlayer(url: String, title: String): Unit =
         throw UnsupportedOperationException("Source video player host is not connected")
@@ -155,6 +194,105 @@ class SharedPreferencesRhinoSourceHostCapabilities(
     override fun refreshContent() {
         io.legado.app.constant.EventBus.post(io.legado.app.constant.EventBus.REFRESH_BOOK_CONTENT, true)
     }
+
+    private fun sourceForWebView(
+        sourceId: String,
+        sourceRawJson: String?,
+        navigationContext: CoroutineContext,
+    ): io.legado.app.data.entities.BaseSource {
+        val rawJson = sourceRawJson?.takeIf(String::isNotBlank)
+            ?: throw io.legado.app.exception.NoStackTraceException(
+                "WebView requires retained BookSource JSON",
+            )
+        val materialized = try {
+            io.legado.app.utils.GSON.fromJson(
+                rawJson,
+                io.legado.app.data.entities.BookSource::class.java,
+            )
+        } catch (error: Exception) {
+            throw io.legado.app.exception.NoStackTraceException(
+                "WebView BookSource materialization failed: ${error.localizedMessage}",
+            )
+        } ?: throw io.legado.app.exception.NoStackTraceException(
+            "WebView BookSource JSON decoded to null",
+        )
+        if (materialized.getKey() != sourceId) {
+            throw io.legado.app.exception.NoStackTraceException(
+                "WebView BookSource identity does not match the active source",
+            )
+        }
+        return materialized.withSourceNavigationContext(navigationContext)
+    }
+
+    private fun runSourceWebView(
+        sourceId: String,
+        sourceRawJson: String?,
+        navigationContext: CoroutineContext,
+        html: String?,
+        url: String?,
+        js: String?,
+        cacheFirst: Boolean,
+        sourceRegex: String? = null,
+        overrideUrlRegex: String? = null,
+        delayTime: Long = 0L,
+    ): String? = runBlocking(navigationContext + Dispatchers.IO) {
+        val source = sourceForWebView(sourceId, sourceRawJson, navigationContext)
+        io.legado.app.help.http.BackstageWebView(
+            url = url,
+            html = html,
+            tag = sourceId,
+            headerMap = source.getHeaderMap(true),
+            sourceRegex = sourceRegex,
+            overrideUrlRegex = overrideUrlRegex,
+            javaScript = js,
+            delayTime = delayTime,
+            cacheFirst = cacheFirst,
+        ).getStrResponse().body
+    }
+
+    override fun webView(
+        sourceId: String,
+        sourceRawJson: String?,
+        navigationContext: CoroutineContext,
+        html: String?,
+        url: String?,
+        js: String?,
+        cacheFirst: Boolean,
+    ): String? = runSourceWebView(
+        sourceId, sourceRawJson, navigationContext, html, url, js, cacheFirst,
+    )
+
+    override fun webViewGetSource(
+        sourceId: String,
+        sourceRawJson: String?,
+        navigationContext: CoroutineContext,
+        html: String?,
+        url: String?,
+        js: String?,
+        sourceRegex: String,
+        cacheFirst: Boolean,
+        delayTime: Long,
+    ): String? = runSourceWebView(
+        sourceId, sourceRawJson, navigationContext, html, url, js, cacheFirst,
+        sourceRegex = sourceRegex,
+        delayTime = delayTime,
+    )
+
+    override fun webViewGetOverrideUrl(
+        sourceId: String,
+        sourceRawJson: String?,
+        navigationContext: CoroutineContext,
+        html: String?,
+        url: String?,
+        js: String?,
+        overrideUrlRegex: String,
+        cacheFirst: Boolean,
+        delayTime: Long,
+    ): String? = runSourceWebView(
+        sourceId, sourceRawJson, navigationContext, html, url, js, cacheFirst,
+        overrideUrlRegex = overrideUrlRegex,
+        delayTime = delayTime,
+    )
 
     /**
      * The current Badcat appearance selector supports explicit light and dark modes only.

@@ -173,6 +173,7 @@ class RhinoSafeSourceJavaExtensions(
             ByteArrayInputStream(bytes).use(consumeBody)
             response.copy(body = "", bodyBytes = null, rawResponse = null)
         },
+    private val sourceRawJson: String? = null,
 ) : JsEncodeUtils {
     private val archiveSupport by lazy { SourceScriptArchiveSupport(localFileStore) }
     private val fontExtensions by lazy {
@@ -196,12 +197,17 @@ class RhinoSafeSourceJavaExtensions(
     fun refreshBookToc() = hostCapabilities.refreshBookToc()
     fun refreshContent() = hostCapabilities.refreshContent()
 
+    private fun activeSourceNavigationContext(): CoroutineContext =
+        sourceContextProvider()?.getSourceNavigationContext() ?: EmptyCoroutineContext
+
     fun webView(html: String?, url: String?, js: String?): String? =
         webView(html, url, js, false)
 
     fun webView(html: String?, url: String?, js: String?, cacheFirst: Boolean): String? {
         check(!isMainThreadProvider()) { "webView must be called on a background thread" }
-        return hostCapabilities.webView(html, url, js, cacheFirst)
+        return hostCapabilities.webView(
+            sourceKey, sourceRawJson, activeSourceNavigationContext(), html, url, js, cacheFirst,
+        )
     }
 
     fun webViewGetSource(html: String?, url: String?, js: String?, sourceRegex: String): String? =
@@ -224,7 +230,10 @@ class RhinoSafeSourceJavaExtensions(
         delayTime: Long,
     ): String? {
         check(!isMainThreadProvider()) { "webViewGetSource must be called on a background thread" }
-        return hostCapabilities.webViewGetSource(html, url, js, sourceRegex, cacheFirst, delayTime)
+        return hostCapabilities.webViewGetSource(
+            sourceKey, sourceRawJson, activeSourceNavigationContext(),
+            html, url, js, sourceRegex, cacheFirst, delayTime,
+        )
     }
 
     fun webViewGetOverrideUrl(html: String?, url: String?, js: String?, overrideUrlRegex: String): String? =
@@ -248,6 +257,7 @@ class RhinoSafeSourceJavaExtensions(
     ): String? {
         check(!isMainThreadProvider()) { "webViewGetOverrideUrl must be called on a background thread" }
         return hostCapabilities.webViewGetOverrideUrl(
+            sourceKey, sourceRawJson, activeSourceNavigationContext(),
             html, url, js, overrideUrlRegex, cacheFirst, delayTime,
         )
     }

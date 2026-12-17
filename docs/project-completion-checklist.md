@@ -1,3 +1,13 @@
+## 1485 — Restore pooled BackstageWebView and source-aware host dispatch
+
+- 日期：2026-12-17。
+- Migrated the pinned non-rule WebView service stack: `WebViewRequestConfig`, `VisibleWebView`, `PooledWebView`, `WebViewPool`, `WebSettingsExtensions` and `BackstageWebView`. Request configuration moves User-Agent into WebSettings and strips the CookieStore internal marker and proxy header from additional request headers. The pool removes stale pinned JavaScript interface names before reuse.
+- `RhinoSafeSourceJavaExtensions` now carries the current source's retained `rawJson` and navigation context to `RhinoSourceHostCapabilities`. The SharedPreferences host materializes the actual app `BookSource`, verifies `getKey() == sourceId`, obtains `getHeaderMap(true)`, and routes `webView`, `webViewGetSource` and `webViewGetOverrideUrl` through `BackstageWebView`. The source ID remains the CookieStore synchronization tag; no second OkHttp client or CookieStore was introduced.
+- `BackstageWebView(isRule=true)` deliberately remains fail-closed. The pinned `WebJsExtensions`/`RssJsExtensions` JavaScript rule bridge has not been migrated; no reduced same-name bridge or silent-success placeholder was added.
+- Added unit regression sources for WebView header filtering/preload eligibility and Android instrumentation sources for source-aware HTML/JavaScript evaluation and pooled interface-name cleanup. Tests have not been executed.
+- Remaining `JsExtensions` service dependencies absent from the current tree include `SourceHelp`, `SourceVerificationHelp`, `VerificationResult`, `shouldSuppressSourceNavigation`, `BatchContentContext`, `ThemeConfig`, `OnLineImportActivity` and `BottomWebViewDialog`. Their real call contracts and UI/service ownership remain open; do not replace them with empty classes or `Any?`.
+- Static source review only; no Gradle, CI, APK, artifact download or server action.
+
 ## 1484 — Restore HTML GlideImageGetter, SVG/data-URI and GIF lifecycle
 
 - 日期：2026-12-17。

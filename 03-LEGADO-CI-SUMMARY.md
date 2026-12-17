@@ -1,3 +1,7 @@
+## Current third-category status — 1485
+
+The non-rule WebView host now uses the pinned pooled BackstageWebView stack. RhinoSafeSourceJavaExtensions passes retained source JSON/navigation context; the app host materializes the real BookSource, preserves getHeaderMap(true), source tag/CookieStore synchronization and WebView redirect/sniffer behavior. WebView rule mode still fails closed until the pinned WebJsExtensions/RssJsExtensions bridge is migrated. Several JsExtensions app-service dependencies remain absent and require real closure. Regression sources were added but not executed; no Gradle, CI, APK, artifact download or server action has occurred.
+
 ## Current third-category status — 1484
 
 GlideImageGetter is restored for HTML inline SVG/data URIs, URL-option sizing/alignment, sourceOrigin, cached Glide targets and GIF lifecycle, using the installed real BookSource context rather than inventing an appDb DAO. The repository still lacks an active manga/HTML reader call site to install/clear that context and own the getter. WebView/webJs host dependency closure and remaining JsExtensions call-site review remain open. Regression sources were added but not executed; no Gradle, CI, APK, artifact download or server action has occurred.
