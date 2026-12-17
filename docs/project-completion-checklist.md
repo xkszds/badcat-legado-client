@@ -1,3 +1,13 @@
+## 1402 — Re-audit the real Book/BookChapter runtime closure against the pinned upstream
+
+- Re-read the current main checklist (1401) and compared the live repository against pinned upstream `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`; this record is an audit checkpoint, not a completion claim.
+- Confirmed the real upstream `Book.kt` (548 lines), `BookChapter.kt` (210 lines), `BookDao.kt` (460 lines), and `BookChapterDao.kt` (56 lines) are still absent from the app runtime. The similarly named `LegadoBook`/`LegadoBookChapter` types in `:integration-contract` remain serialization/projection DTOs and must not be used as production substitutes.
+- Confirmed `appDb` currently exposes only `replaceRuleDao`; production `BookChapter` needs `bookChapterDao.update`, while `ContentProcessor` needs `bookDao.getBookByOrigin`. The real DAO contract must be backed by the existing `LegadoCoreModelStore` and its lossless raw-JSON rows.
+- Confirmed `LegadoCoreDatabase` remains the sole Room owner for `books`/`chapters` through `LegadoBookEntity`/`LegadoBookChapterEntity`; upstream model annotations/foreign keys must not register a second owner or replace these projection entities.
+- Dependency closure still required before safely landing the model/service files: pinned `Book` depends on `BookHelp`, `ContentProcessor`, book extensions, `AppConfig`, `ReadBookConfig`, `ReadBook`, `NetworkUtils`, `GSON` and `BookType/AppPattern/PageAnim`; pinned `BookChapter` additionally depends on `AnalyzeUrl.paramPattern`, `RuleBigDataHelp`, `ChineseUtils`, regex replacement helpers, toast host and the typed chapter DAO. `BookHelp` and `ContentProcessor` themselves also require the real DAO/model chain, so placeholder implementations or a premature partial copy would leave a broken production graph.
+- Next execution order remains unchanged: close the real Book/BookChapter models and their exact leaf dependencies; implement lossless adapters to the existing store; then expose typed DAO methods from the single `appDb` facade; only then migrate the dependent book services. Do not start AnalyzeUrl/BaseSource/BookSource/JsExtensions ahead of this sequence.
+- No source code was changed and no tests were run in this audit pass. Updated checklist only; commit message uses `[skip ci]` to avoid starting CI before third-stage closure. No server, APK or CI action.
+ 
 ## 1401 — Wire the production appDb replacement-rule DAO facade
 
 - Added the pinned-package `io.legado.app.data.appDb` process singleton facade and wired its `replaceRuleDao` to the existing `FileBackedReplaceRuleDao` / AtomicFile catalog owner.
