@@ -1,3 +1,9 @@
+## 1447 — Migrate pinned Server, CustomUrl and per-server WebDAV authorization
+
+- Migrated the pinned Server Parcelable/Room model and WebDavConfig contract, added the servers table with a non-destructive 4-to-5 Room migration, and exposed the synchronous Server DAO through the existing appDb singleton.
+- Migrated CustomUrl URL/attribute parsing and connected WebDAV-origin serverID metadata to the Basic Authorization construction path. The existing global WebDAV preference fallback remains for origins without serverID.
+- Added JVM CustomUrl attribute round-trip and Android Room Server DAO regression sources; neither test has been executed. Static source review only. No Gradle compile, Room migration execution, CI, APK build or server access. Remote WebDAV per-server runtime behavior remains unverified.
+
 ## 1446 — Close the WebDAV recovery runtime URI cache reference
 
 - Static post-commit review found that the direct-file WebDAV branch called the existing Book.cacheLocalUri extension without importing its package. Added the explicit extension import so the production source resolves the runtime URI cache write.

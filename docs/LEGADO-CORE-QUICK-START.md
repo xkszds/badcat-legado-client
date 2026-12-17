@@ -20,7 +20,7 @@
 - 唯一开发分支：main；写入前核对 HEAD，提交使用旧 HEAD 作 expected SHA，提交后重新核对分支和清单。
 - 固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a；不得静默升级。
 - 当前主线：第三阶段上游核心差异闭合。真实上游类型、服务和依赖必须迁移；不得用 DTO、Any?、marker 或空实现冒充闭合。
-- 当前最新第三类记录：1446。1446 修正 WebDAV direct-file restore 对 Book.cacheLocalUri 的缺失 import，静态符号审查；未编译/测试。1445 接通全局 WebDAV 恢复，但 per-server serverID 授权仍缺 Server entity/DAO 与 AnalyzeUrl/CustomUrl host。1445 接通基于现有全局 WebDAV 设置的缺失本地书籍恢复：显式 WebDAV-origin URL 下载，或在自动恢复启用时按文件名 PROPFIND 精确查找；同源约束下载 URL，归档文件复用 1443 restore，普通书籍清理 reader cache 并更新运行时 URI。静态源码审查，未编译/测试。per-server serverID 授权仍缺 Server entity/DAO 与 AnalyzeUrl/CustomUrl host，未闭合。1444 修正 archiveName host 依赖，1443 本地归档恢复。
+- 当前最新第三类记录：1447。迁入 pinned Server/WebDavConfig 模型、servers Room 表及 4→5 migration、同步 DAO，并将 WebDAV-origin 的 serverID 元数据接入 Authorization；同时迁入 CustomUrl 属性解析 host。仅完成源码级闭包；JVM/Android 回归源码已添加但未执行。1446 修正 WebDAV direct-file restore 的 cacheLocalUri import。1444 修正 archiveName host 依赖，1443 本地归档恢复。
 
 ## 执行约束
 
@@ -33,4 +33,4 @@
 
 ## 唯一下一步
 
-补齐 pinned per-server WebDAV serverID 授权解析所需的 Server entity/DAO 与 AnalyzeUrl/CustomUrl 元数据 host；随后迁移图片资源下载/原子提交和无效缓存清理。之后接通 ContentProcessor 与真实 ReadBook 加载/缓存/章节回调生命周期，再审查 BookSource/AnalyzeUrl 真实 runtime host、完整 ReadBook owner 和活动书籍状态解除。当前不运行 CI。
+审查并补齐图片资源下载/原子提交和无效缓存清理；随后接通 ContentProcessor 与真实 ReadBook 加载/缓存/章节回调生命周期，再审查 BookSource/AnalyzeUrl 真实 runtime host、完整 ReadBook owner 和活动书籍状态解除。当前不运行 CI。

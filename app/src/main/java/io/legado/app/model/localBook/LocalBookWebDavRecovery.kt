@@ -3,6 +3,10 @@ package io.legado.app.model.localBook
 import android.net.Uri
 import io.legado.app.constant.AppLog
 import io.legado.app.data.entities.Book
+import io.legado.app.data.appDb
+import io.legado.app.constant.BookType
+import io.legado.app.lib.webdav.Authorization
+import io.legado.app.model.analyzeRule.CustomUrl
 import io.legado.app.help.book.archiveName
 import io.legado.app.help.book.cacheLocalUri
 import io.legado.app.help.book.getRemoteUrl
@@ -10,7 +14,6 @@ import io.legado.app.help.book.isArchive
 import io.legado.app.help.config.AppConfig
 import io.legado.app.utils.NetworkUtils
 import kotlinx.coroutines.CancellationException
-import okhttp3.Credentials
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -24,8 +27,8 @@ import java.util.concurrent.TimeUnit
 /**
  * Minimal production WebDAV restore host for the pinned local-book recovery contract.
  *
- * Uses the existing Legado WebDAV preferences. Per-server serverID resolution is kept
- * separate until the pinned Server DAO/AnalyzeUrl host is migrated.
+ * Uses the pinned Server -> WebDavConfig -> Authorization path when a WebDAV-origin
+ * carries serverID metadata; legacy global WebDAV preferences remain the fallback.
  */
 internal object LocalBookWebDavRecovery {
     private val client by lazy {
@@ -47,7 +50,7 @@ internal object LocalBookWebDavRecovery {
                 ?: return false
             val request = Request.Builder()
                 .url(downloadUrl)
-                .applyAuthorization()
+                .applyAuthorization(book, downloadUrl)
                 .get()
                 .build()
             client.newCall(request).execute().use { response ->
@@ -84,7 +87,7 @@ internal object LocalBookWebDavRecovery {
         """.trimIndent().toRequestBody("application/xml; charset=utf-8".toMediaType())
         val request = Request.Builder()
             .url(bookRoot)
-            .applyAuthorization()
+            .applyAuthorization(null, bookRoot)
             .header("Depth", "1")
             .method("PROPFIND", requestBody)
             .build()
@@ -121,12 +124,37 @@ internal object LocalBookWebDavRecovery {
         .replaceFirst(Regex("^davs://", RegexOption.IGNORE_CASE), "https://")
         .replaceFirst(Regex("^dav://", RegexOption.IGNORE_CASE), "http://")
 
-    private fun Request.Builder.applyAuthorization(): Request.Builder {
-        val username = AppConfig.webDavAccount.orEmpty()
-        val password = AppConfig.webDavPassword.orEmpty()
-        if (username.isNotEmpty() && password.isNotEmpty()) {
-            header("Authorization", Credentials.basic(username, password))
+    private fun Request.Builder.applyAuthorization(book: Book?, targetUrl: String): Request.Builder {
+        val serverId = book?.let(::serverIdFromOrigin)
+        val configuredUrl: String?
+        val authorization = if (serverId != null) {
+            val server = appDb.serverDao.get(serverId)
+                ?: throw IOException("WebDAV server $serverId was not found")
+            val config = server.getWebDavConfig()
+                ?: throw IOException("WebDAV server $serverId has invalid or unsupported configuration")
+            configuredUrl = config.url
+            Authorization(config.username, config.password)
+        } else {
+            configuredUrl = AppConfig.webDavUrl?.takeIf { it.isNotBlank() }
+                ?: "https://dav.jianguoyun.com/dav/"
+            val username = AppConfig.webDavAccount.orEmpty()
+            val password = AppConfig.webDavPassword.orEmpty()
+            if (username.isEmpty() || password.isEmpty()) null else Authorization(username, password)
         }
+        // Pinned WebDav attaches Basic credentials only when the request host is
+        // the configured server host; never leak credentials to a cross-host URL.
+        val configuredHost = configuredUrl?.let { runCatching { URI(normalizeDavUrl(it)).host }.getOrNull() }
+        val targetHost = runCatching { URI(targetUrl).host }.getOrNull()
+        if (authorization != null && configuredHost != null &&
+            targetHost.equals(configuredHost, ignoreCase = true)
+        ) header(authorization.name, authorization.data)
         return this
+    }
+
+    private fun serverIdFromOrigin(book: Book): Long? {
+        if (!book.origin.startsWith(BookType.webDavTag)) return null
+        val raw = book.origin.substringAfter(BookType.webDavTag)
+        val attribute = CustomUrl(raw).getAttr()["serverID"] ?: return null
+        return (attribute as? Number)?.toLong() ?: attribute.toString().toLongOrNull()
     }
 }

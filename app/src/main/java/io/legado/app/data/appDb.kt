@@ -27,6 +27,7 @@ class LegadoAppDatabaseFacade internal constructor(
     val bookChapterDao: LegadoBookChapterDaoAdapter,
     val bookDao: LegadoBookDaoAdapter,
     val readRecordDao: LegadoReadRecordDaoAdapter,
+    val serverDao: app.badcat.client.storage.LegadoServerDao,
 ) {
     fun <T> runInTransaction(block: () -> T): T = coreDatabase.runInTransaction(java.util.concurrent.Callable { block() })
 }
@@ -272,5 +273,6 @@ val appDb: LegadoAppDatabaseFacade by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
         bookChapterDao = LegadoBookChapterDaoAdapter(coreModelStore),
         bookDao = LegadoBookDaoAdapter(coreModelStore),
         readRecordDao = LegadoReadRecordDaoAdapter(coreModelStore),
+        serverDao = coreDatabase.serverDao(),
     )
 }

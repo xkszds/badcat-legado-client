@@ -10,6 +10,7 @@ import app.badcat.engine.*
 import io.legado.app.data.entities.BookSourceCheckState
 import io.legado.app.data.entities.BookSourcePart
 import io.legado.app.data.entities.ReadRecord
+import io.legado.app.data.entities.Server
 import io.legado.app.utils.GSON
 import com.google.gson.JsonParser
 import java.io.ByteArrayOutputStream
@@ -361,6 +362,23 @@ class LegadoBookSourceCheckStateStore(private val db: LegadoCoreDatabase) {
   db.bookSourceCheckStates().delete(sourceUrl)
 }
 
+@Dao interface LegadoServerDao {
+    @Query("SELECT * FROM servers WHERE id = :id LIMIT 1")
+    fun get(id: Long): Server?
+
+    @Query("SELECT * FROM servers ORDER BY sortNumber ASC, name COLLATE NOCASE ASC")
+    fun all(): List<Server>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    fun insert(server: Server)
+
+    @Update
+    fun update(server: Server)
+
+    @Query("DELETE FROM servers WHERE id = :id")
+    fun delete(id: Long): Int
+}
+
 @Dao interface LegadoBookSourcePartDao {
  @Query("SELECT * FROM book_sources_part WHERE bookSourceUrl = :sourceUrl LIMIT 1") suspend fun get(sourceUrl: String): BookSourcePart?
  @Query("SELECT * FROM book_sources_part ORDER BY customOrder ASC") suspend fun all(): List<BookSourcePart>
@@ -502,6 +520,21 @@ val LEGADO_MIGRATION_1_2 = object : Migration(1, 2) {
 }
 
 
+val LEGADO_MIGRATION_4_5 = object : Migration(4, 5) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            """CREATE TABLE IF NOT EXISTS servers (
+                id INTEGER NOT NULL,
+                name TEXT NOT NULL,
+                type TEXT NOT NULL,
+                config TEXT,
+                sortNumber INTEGER NOT NULL,
+                PRIMARY KEY(id)
+            )""".trimIndent()
+        )
+    }
+}
+
 val LEGADO_MIGRATION_3_4 = object : Migration(3, 4) {
     override fun migrate(db: SupportSQLiteDatabase) {
         db.execSQL(
@@ -534,7 +567,7 @@ val LEGADO_MIGRATION_2_3 = object : Migration(2, 3) {
  }
 }
 
-@Database(entities = [LegadoBookSourceCheckStateEntity::class, LegadoBookSourceEntity::class, LegadoBookEntity::class, LegadoBookChapterEntity::class, LegadoSearchBookEntity::class, LegadoBookSourceRawEntity::class, LegadoBookRawEntity::class, LegadoBookChapterRawEntity::class, LegadoSearchBookRawEntity::class, LegadoMigrationMarkerEntity::class, LegadoReadRecordEntity::class], views = [BookSourcePart::class], version = 4, exportSchema = true)
+@Database(entities = [LegadoBookSourceCheckStateEntity::class, LegadoBookSourceEntity::class, LegadoBookEntity::class, LegadoBookChapterEntity::class, LegadoSearchBookEntity::class, LegadoBookSourceRawEntity::class, LegadoBookRawEntity::class, LegadoBookChapterRawEntity::class, LegadoSearchBookRawEntity::class, LegadoMigrationMarkerEntity::class, LegadoReadRecordEntity::class, Server::class], views = [BookSourcePart::class], version = 5, exportSchema = true)
 @TypeConverters(LegadoRoomConverters::class)
 abstract class LegadoCoreDatabase : RoomDatabase() {
  abstract fun sourceParts(): LegadoBookSourcePartDao
@@ -549,15 +582,18 @@ abstract class LegadoCoreDatabase : RoomDatabase() {
  abstract fun searchBooks(): LegadoSearchBookDao
  abstract fun migrationMarkers(): LegadoMigrationMarkerDao
  abstract fun readRecords(): LegadoReadRecordDao
+ abstract fun serverDao(): LegadoServerDao
  companion object {
   @Volatile private var instance: LegadoCoreDatabase? = null
   fun get(context: Context): LegadoCoreDatabase = instance ?: synchronized(this) {
-   instance ?: Room.databaseBuilder(context.applicationContext, LegadoCoreDatabase::class.java, "legado-core-v1.db").addMigrations(LEGADO_MIGRATION_1_2, LEGADO_MIGRATION_2_3, LEGADO_MIGRATION_3_4).allowMainThreadQueries().build().also { instance = it }
+   instance ?: Room.databaseBuilder(context.applicationContext, LegadoCoreDatabase::class.java, "legado-core-v1.db").addMigrations(LEGADO_MIGRATION_1_2, LEGADO_MIGRATION_2_3, LEGADO_MIGRATION_3_4, LEGADO_MIGRATION_4_5).allowMainThreadQueries().build().also { instance = it }
   }
  }
 }
 
 class LegadoRoomConverters {
+ @TypeConverter fun serverTypeFrom(value: String): Server.TYPE = Server.TYPE.valueOf(value)
+ @TypeConverter fun serverTypeTo(value: Server.TYPE): String = value.name
  @TypeConverter fun exploreFrom(value:String?):LegadoExploreRule? = LegadoUpstreamModelJson.decodeBookSourceRuleColumn(LegadoBookSourceRuleKind.EXPLORE,value) as? LegadoExploreRule
  @TypeConverter fun exploreTo(value:LegadoExploreRule?):String = LegadoUpstreamModelJson.encodeBookSourceRuleColumn(LegadoBookSourceRuleKind.EXPLORE,value)
  @TypeConverter fun searchFrom(value:String?):LegadoSearchRule? = LegadoUpstreamModelJson.decodeBookSourceRuleColumn(LegadoBookSourceRuleKind.SEARCH,value) as? LegadoSearchRule
