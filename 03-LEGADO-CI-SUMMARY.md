@@ -1,3 +1,7 @@
+## Current third-category status — 1538
+
+Book-source and replace-rule import require explicit confirmation after payload read and before writing to the existing catalog owners; cancel/back performs no write. Shared HTTP transport and existing storage owners are reused. No Gradle, CI or APK.
+
 ## Current third-category status — 1537
 
 Import dialog adapters now use standard AndroidX CheckBox and View click listeners matching the migrated layouts; no upstream-only ThemeCheckBox or Splitties click extension is required. Static binding IDs reviewed. No Gradle, CI or APK.

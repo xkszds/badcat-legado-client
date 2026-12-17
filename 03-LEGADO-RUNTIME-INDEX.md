@@ -1,3 +1,8 @@
+## 1538 — Require explicit confirmation before source/rule catalog writes
+
+- 日期：2026-12-18。
+- Online book-source and replace-rule import now read/validate the remote or local payload first, then require an explicit user tap on the confirmation dialog before writing to FileBookSourceCatalog or FileReplaceRuleCatalog. Cancel/back performs no catalog write.
+- Existing storage owners and shared HTTP transport remain unchanged. No Gradle, CI or APK was run.
 ## 1537 — Align import dialog adapters with the migrated AndroidX layouts
 
 - 日期：2026-12-18。

@@ -122,32 +122,38 @@ class OnLineImportActivity : AppCompatActivity() {
 
     private fun importCatalog(type: String, source: String) {
         readSourceText(source) { json ->
-            lifecycleScope.launch {
-                when (type) {
-                    "bookSource" -> when (
-                        val result = withContext(Dispatchers.IO) {
-                            FileBookSourceCatalog(applicationContext).importJson(json)
+            val isBookSource = type == "bookSource"
+            AlertDialog.Builder(this)
+                .setTitle(if (isBookSource) "导入书源" else "导入替换规则")
+                .setMessage(if (isBookSource) "确认将此文件中的书源导入当前书源库？" else "确认将此文件中的替换规则导入当前规则库？")
+                .setPositiveButton("导入") { _, _ ->
+                    lifecycleScope.launch {
+                        if (isBookSource) {
+                            when (val result = withContext(Dispatchers.IO) {
+                                FileBookSourceCatalog(applicationContext).importJson(json)
+                            }) {
+                                is EngineResult.Success -> {
+                                    startActivity(Intent(this@OnLineImportActivity, SourceCatalogActivity::class.java))
+                                    finish()
+                                }
+                                is EngineResult.Failure -> showMessage("书源导入失败", result.message)
+                            }
+                        } else {
+                            when (val result = withContext(Dispatchers.IO) {
+                                FileReplaceRuleCatalog(applicationContext).importJson(json)
+                            }) {
+                                is EngineResult.Success -> {
+                                    startActivity(Intent(this@OnLineImportActivity, ReplaceRuleActivity::class.java))
+                                    finish()
+                                }
+                                is EngineResult.Failure -> showMessage("替换规则导入失败", result.message)
+                            }
                         }
-                    ) {
-                        is EngineResult.Success -> {
-                            startActivity(Intent(this@OnLineImportActivity, SourceCatalogActivity::class.java))
-                            finish()
-                        }
-                        is EngineResult.Failure -> showMessage("书源导入失败", result.message)
-                    }
-                    "replaceRule" -> when (
-                        val result = withContext(Dispatchers.IO) {
-                            FileReplaceRuleCatalog(applicationContext).importJson(json)
-                        }
-                    ) {
-                        is EngineResult.Success -> {
-                            startActivity(Intent(this@OnLineImportActivity, ReplaceRuleActivity::class.java))
-                            finish()
-                        }
-                        is EngineResult.Failure -> showMessage("替换规则导入失败", result.message)
                     }
                 }
-            }
+                .setNegativeButton("取消") { _, _ -> finish() }
+                .setOnCancelListener { finish() }
+                .show()
         }
     }
 

@@ -16,7 +16,7 @@
 
 ## 当前基线
 
-- 当前最新第三类记录：1535。四项在线导入缺口已补齐到可用 host：HighlightRule/HighlightRuleFile/HighlightStyle 与唯一 Room DAO（schema v6、5→6 migration）；BaseAssociationViewModel/OnLineImportViewModel；共享 HTTP response owner；Theme/Highlight/AddToBookshelf 对话框及 OnLineImportActivity。书源/替换规则走现有 FileBookSourceCatalog/FileReplaceRuleCatalog；单本书籍 JSON 提取 bookUrl 后走现有 ReadingEngine 与 Book DAO，多本文件在批量 owner 未闭合前明确拒绝。测试源码已添加但未执行。
+- 当前最新第三类记录：1535。四项在线导入缺口已补齐到可用 host：HighlightRule/HighlightRuleFile/HighlightStyle 与唯一 Room DAO（schema v6、5→6 migration）；BaseAssociationViewModel/OnLineImportViewModel；共享 HTTP response owner；Theme/Highlight/AddToBookshelf 对话框及 OnLineImportActivity。书源/替换规则先经确认，再写入现有 FileBookSourceCatalog/FileReplaceRuleCatalog；单本书籍 JSON 提取 bookUrl 后走现有 ReadingEngine 与 Book DAO，多本文件在批量 owner 未闭合前明确拒绝。测试源码已添加但未执行。
 - 明确限制：RSS、HTTP TTS、TXT TOC、字典、自动任务导入类型暂不支持并 fail-closed；高亮规则已持久化但当前 reader 尚无实时高亮渲染/刷新 owner；导入主题仅保存预设，不自动应用。主界面/搜索/阅读布局未改。
 
 - 当前最新第三类记录：1534。已迁入 OnLineImportViewModel 的远程文本、readConfig 与自动类型识别；通过 SharedHttpHelperAdapter.newCallResponseHandle 复用 AnalyzeUrlHttpRuntime 的现有 SourceRequestClient，并在读取后关闭真实 response owner。非 2xx 状态转为可见错误；#requestWithoutUA 转成 User-Agent: null，CookieJar 保持启用。冷启动仅在 runtime 未安装时调用正常 BadcatReadingEngineFactory 初始化。请求契约测试源码已添加但未执行。OnLineImportActivity 与真实导入 Dialog/数据 owner 尚未完成。
