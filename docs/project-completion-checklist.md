@@ -1,3 +1,12 @@
+## 1403 — Close the Book model leaf-dependency inventory
+
+- Confirmed reusable migrated dependencies already present: `AppPattern` and `BookType` live in `:legado-model-runtime`; `NetworkUtils.getAbsoluteURL` and `ChineseUtils.s2t/t2s` exist in app runtime; `ReplaceRule` and the real file-backed replacement-rule DAO are present. These must be reused, not duplicated.
+- Confirmed important Book model dependencies are not yet production-ready: pinned `Book` uses `PageAnim`, the static `ReadBook` owner, numerous `AppConfig` settings not exposed by the current minimal host, and book extensions/services (`isEpub`, `isImage`, `getFolderNameNoCache`, `simulatedTotalChapterNum`, etc.). Its nested `ReadConfig` and Parcelable/Room converter semantics must be retained exactly.
+- Pinned `BookChapter` requires `AnalyzeUrl.paramPattern` plus the real chapter DAO and replacement/runtime helpers; it cannot be compiled safely before those dependencies are migrated. Its `update()`, `putImgUrl()`, `putLyric()`, and `putDanmaku()` persist through `appDb.bookChapterDao`, so a no-op adapter is not acceptable.
+- Current `AppConfig` only exposes threadCount/userAgent/navigation/theme/logging and application-context installation; it does not yet expose the Book/reader settings referenced by pinned Book/BookHelp/ContentProcessor. `PageAnim` and `ReadBook` are not present as production runtime owners.
+- Next dependency closure must preserve upstream behavior rather than add defaults that silently change reading behavior: migrate the missing pinned reader/app-config leaves and ReadBook state owner, then Book service helpers and DAO bridge; retain the sole Room owner and raw JSON extension tables.
+- No source code or runtime dependency was changed in this inventory pass; no tests/build/CI/APK/server action. Record is intentionally still OPEN and does not advance the six-item execution order.
+ 
 ## 1402 — Re-audit the real Book/BookChapter runtime closure against the pinned upstream
 
 - Re-read the current main checklist (1401) and compared the live repository against pinned upstream `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`; this record is an audit checkpoint, not a completion claim.
