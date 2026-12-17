@@ -4,6 +4,7 @@ import android.net.Uri
 import io.legado.app.constant.AppLog
 import io.legado.app.data.entities.Book
 import io.legado.app.help.book.archiveName
+import io.legado.app.help.book.cacheLocalUri
 import io.legado.app.help.book.getRemoteUrl
 import io.legado.app.help.book.isArchive
 import io.legado.app.help.config.AppConfig

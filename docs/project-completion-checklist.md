@@ -1,3 +1,8 @@
+## 1446 — Close the WebDAV recovery runtime URI cache reference
+
+- Static post-commit review found that the direct-file WebDAV branch called the existing Book.cacheLocalUri extension without importing its package. Added the explicit extension import so the production source resolves the runtime URI cache write.
+- No behavior change beyond resolving the missing symbol. Static reference review only; no Gradle compile/test, CI, APK build or server access. Per-server serverID authorization remains open.
+
 ## 1445 — Connect missing local-book recovery to configured WebDAV
 
 - Added a bounded WebDAV recovery transport using the existing Legado WebDAV URL/account/password/directory/auto-restore preferences. It supports explicit WebDAV-origin file URLs and exact-name lookup under the configured default `books/` directory.

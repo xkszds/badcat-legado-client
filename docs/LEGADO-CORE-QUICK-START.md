@@ -20,7 +20,7 @@
 - 唯一开发分支：main；写入前核对 HEAD，提交使用旧 HEAD 作 expected SHA，提交后重新核对分支和清单。
 - 固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a；不得静默升级。
 - 当前主线：第三阶段上游核心差异闭合。真实上游类型、服务和依赖必须迁移；不得用 DTO、Any?、marker 或空实现冒充闭合。
-- 当前最新第三类记录：1445。1445 接通基于现有全局 WebDAV 设置的缺失本地书籍恢复：显式 WebDAV-origin URL 下载，或在自动恢复启用时按文件名 PROPFIND 精确查找；同源约束下载 URL，归档文件复用 1443 restore，普通书籍清理 reader cache 并更新运行时 URI。静态源码审查，未编译/测试。per-server serverID 授权仍缺 Server entity/DAO 与 AnalyzeUrl/CustomUrl host，未闭合。1444 修正 archiveName host 依赖，1443 本地归档恢复。
+- 当前最新第三类记录：1446。1446 修正 WebDAV direct-file restore 对 Book.cacheLocalUri 的缺失 import，静态符号审查；未编译/测试。1445 接通全局 WebDAV 恢复，但 per-server serverID 授权仍缺 Server entity/DAO 与 AnalyzeUrl/CustomUrl host。1445 接通基于现有全局 WebDAV 设置的缺失本地书籍恢复：显式 WebDAV-origin URL 下载，或在自动恢复启用时按文件名 PROPFIND 精确查找；同源约束下载 URL，归档文件复用 1443 restore，普通书籍清理 reader cache 并更新运行时 URI。静态源码审查，未编译/测试。per-server serverID 授权仍缺 Server entity/DAO 与 AnalyzeUrl/CustomUrl host，未闭合。1444 修正 archiveName host 依赖，1443 本地归档恢复。
 
 ## 执行约束
 
