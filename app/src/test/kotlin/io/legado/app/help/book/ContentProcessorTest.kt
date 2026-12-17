@@ -3,6 +3,8 @@ package io.legado.app.help.book
 import io.legado.app.data.entities.Book
 import io.legado.app.data.entities.BookChapter
 import io.legado.app.data.entities.ReplaceRule
+import splitties.init.appCtx
+import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -65,13 +67,20 @@ class ContentProcessorTest {
     fun sameTitleMarkerCanBePersistedWithoutTouchingParsedChapterCache() {
         val book = Book(bookUrl = "content-marker-book", name = "Marker", author = "Author")
         val chapter = BookChapter(url = "chapter-2", title = "Chapter Two", bookUrl = book.bookUrl)
+        val bookFolder = File(appCtx.externalFiles, "book_cache/${book.getFolderName()}")
+        val chapterCache = File(bookFolder, "chapter-cache-sentinel")
+        bookFolder.mkdirs()
+        chapterCache.writeText("parsed chapter cache must remain untouched")
         BookContentProcessorFiles.setRemoveSameTitle(book, chapter, removeSameTitle = false)
         try {
             assertFalse(BookContentProcessorFiles.removeSameTitle(book, chapter))
             assertTrue(BookContentProcessorFiles.getChapterFiles(book).contains(chapter.getFileName("nr")))
+            assertTrue(chapterCache.isFile)
+            assertEquals("parsed chapter cache must remain untouched", chapterCache.readText())
         } finally {
             BookContentProcessorFiles.setRemoveSameTitle(book, chapter, removeSameTitle = true)
-            BookContentProcessorFiles.clear(book)
+            chapterCache.delete()
+            bookFolder.delete()
         }
     }
 }
