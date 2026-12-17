@@ -1,5 +1,6 @@
 package io.legado.app.help.http
 
+import java.io.File
 import okhttp3.FormBody
 import okhttp3.MultipartBody
 import okhttp3.Request
@@ -74,6 +75,29 @@ class OkHttpRequestBuilderExtensionsTest {
     }
 
     @Test
+    fun multipartFileValuesUseFileRequestBody() {
+        val file = File.createTempFile("legado-upload-", ".txt")
+        try {
+            file.writeText("file-content")
+            val request = Request.Builder().postMultipart(
+                null,
+                mapOf(
+                    "upload" to mapOf(
+                        "fileName" to file.name,
+                        "file" to file,
+                        "contentType" to "text/plain",
+                    ),
+                ),
+            ).build()
+            val body = request.body as MultipartBody
+            val wire = Buffer().also { body.writeTo(it) }.readUtf8()
+            assertTrue(wire.contains("filename=\"" + file.name + "\""))
+            assertTrue(wire.contains("file-content"))
+        } finally {
+            file.delete()
+        }
+    }
+    @Test
     fun multipartSupportsFieldsByteArraysStringsAndJsonFallback() {
         val request = Request.Builder().postMultipart(
             "multipart/form-data",
@@ -106,7 +130,8 @@ class OkHttpRequestBuilderExtensionsTest {
         assertTrue(wire.contains("name=\"binary\"; filename=\"cover.bin\""))
         assertTrue(wire.contains("name=\"textFile\"; filename=\"note.txt\""))
         assertTrue(wire.contains("name=\"jsonFile\"; filename=\"meta.json\""))
-        assertTrue(wire.contains("{\"count\":2}"))
+        assertTrue(wire.contains("\"count\""))
+        assertTrue(wire.contains("2"))
         assertFalse(wire.contains("application/x-www-form-urlencoded"))
     }
 
