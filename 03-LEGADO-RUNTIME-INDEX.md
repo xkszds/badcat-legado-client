@@ -1,3 +1,9 @@
+## 1393 — Add pinned coroutine lifecycle runtime
+
+- Ported pinned Coroutine, CoroutineContainer, CompositeCoroutine and ActivelyCancelException into app runtime. The implementation uses the existing kotlinx-coroutines-android dependency and existing printOnDebug helper; no substitute executor or marker type was added.
+- Added JVM regression source for success/error callback delivery and composite cancellation/removal. Test source not executed.
+- This closes the Coroutine.async lifecycle dependency used by ReadBookConfig/DefaultData; AppConfig, DefaultData/readConfig assets and the remaining reader runtime services remain open. No Gradle/CI/APK/server action.
+
 ## 1392 — Add preference, color and file-context utility dependencies
 
 - Ported pinned PreferencesExtensions and ColorUtils. Extended the existing ContextExtensions/FileExtensions owners with the pinned preference accessors, color-resource helpers, externalFiles root, File.getFile/exists, directory creation/replacement and write-check behavior; existing local externalCache/startActivity and canonical containment helpers are preserved.
