@@ -1,3 +1,10 @@
+## 1497 — Migrate pinned DirectLinkUpload and default rules
+
+- 日期：2026-12-17。
+- Migrated the exact pinned `io.legado.app.help.DirectLinkUpload` implementation (upstream blob `43f488b224f56dfb77d8796e8258997caf90062d`) and `defaultData/directLinkUpload.json` (blob `e18238118b17d9098c44d25b193c6cd1927f17e3`). Reuses existing ACache, GSON, FileUtils, ZipUtils, externalCache, NoStackTraceException, AnalyzeRule and the existing AnalyzeUrl.upload multipart transport; no parallel HTTP owner introduced.
+- Added JVM contract source for Rule defaults, compression/expiry fields and summary projection. Not executed. This closes the upload service dependency used by HandleFileViewModel at source level, but does not close file picker/activity host or claim runtime validation.
+- No Gradle, CI, APK, artifact download or server action.
+
 ## 1496 — Migrate pinned permission contracts and registry
 
 - 日期：2026-12-17。

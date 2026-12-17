@@ -1,3 +1,7 @@
+## Current third-category status — 1497
+
+Pinned DirectLinkUpload and its default JSON rules are migrated and reuse the existing AnalyzeUrl.upload multipart transport and shared cache/serialization/file helpers. Rule contract source added but not executed. Permission runtime classes, activity host, file-picker UI/viewmodel/resources remain open. No Gradle, CI or APK was run.
+
 ## Current third-category status — 1496
 
 Pinned permission callback contracts, RequestPlugins registry and Permissions constants/groups migrated. Permission API contract test source added but not executed. Permission runtime classes, activity host, file picker UI/viewmodel/resources and upload chain remain open. No Gradle, CI or APK was run.
