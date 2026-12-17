@@ -21,6 +21,9 @@ import com.bumptech.glide.load.model.MultiModelLoaderFactory
 import com.bumptech.glide.signature.ObjectKey
 import com.bumptech.glide.util.ContentLengthInputStream
 import io.legado.app.help.config.AppConfig
+import io.legado.app.model.analyzeRule.AnalyzeUrl
+import io.legado.app.utils.ImageUtils
+import com.script.rhino.runScriptWithContext
 import io.legado.app.model.analyzeRule.AnalyzeUrlHttpRuntime
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -28,6 +31,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.currentCoroutineContext
+import java.io.ByteArrayInputStream
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
@@ -97,19 +102,12 @@ private class SharedGlideUrlDataFetcher(
             fail(IOException("只在 Wi-Fi 网络下加载图片"))
             return
         }
-        // The pinned manga decoder requires ReadManga.book as a live Rhino binding.
-        // Do not silently run coverDecodeJs with a null book or create a second client.
-        if (manga) {
-            fail(IOException("Manga image decoding requires the pinned ReadManga book host"))
-            return
-        }
-
         scope.launch {
             try {
-                val input = if (sourceOrigin.isNullOrBlank()) {
-                    openSharedResponse(url)
-                } else {
-                    openSourceAwareResponse(url, sourceOrigin)
+                val input = when {
+                    manga -> openMangaResponse(url, sourceOrigin)
+                    sourceOrigin.isNullOrBlank() -> openSharedResponse(url)
+                    else -> openSourceAwareResponse(url, sourceOrigin)
                 }
                 if (cancelled) {
                     input.close()
@@ -117,6 +115,7 @@ private class SharedGlideUrlDataFetcher(
                 }
                 stream = input
                 val contentLength = decodedFile?.length()
+                    ?: (input as? ByteArrayInputStream)?.available()?.toLong()
                     ?: responseOwner?.response?.body?.contentLength()
                     ?: -1L
                 val bounded = ContentLengthInputStream.obtain(input, contentLength)
@@ -135,6 +134,54 @@ private class SharedGlideUrlDataFetcher(
                 fail(failure)
             }
         }
+    }
+
+    private suspend fun openMangaResponse(url: String, sourceOrigin: String?): InputStream {
+        val context = MangaImageContext.snapshot()
+        val source = context?.bookSource
+        val book = context?.book
+        if (!sourceOrigin.isNullOrBlank() && source?.getKey() != sourceOrigin) {
+            throw IOException("The active manga source does not match Glide sourceOrigin")
+        }
+        val coroutineContext = currentCoroutineContext()
+        val analyzedUrl = AnalyzeUrl(
+            url,
+            source = source,
+            ruleData = book,
+            coroutineContext = coroutineContext,
+        ).getGlideUrl()
+        val resolvedUrl = analyzedUrl.toStringUrl()
+        val request = SourceHttpRequest(
+            sourceId = source?.getKey()?.takeIf(String::isNotBlank) ?: "manga-image",
+            url = resolvedUrl,
+            method = "GET",
+            headers = analyzedUrl.headers.getHeaders(),
+            useCookieJar = source?.enabledCookieJar == true,
+            cookieStoreKey = cookieStoreKeyForUrl(resolvedUrl),
+            bypassLoginHeaders = true,
+        )
+        val owner = when (val result = AnalyzeUrlHttpRuntime.requestClient().executeOwned(request)) {
+            is EngineResult.Success -> result.value
+            is EngineResult.Failure -> throw IOException(result.message, result.cause)
+        }
+        responseOwner = owner
+        val response = owner.response
+        if (response.code !in 200..299) {
+            owner.close()
+            responseOwner = null
+            throw HttpException(response.message, response.code)
+        }
+        val body = response.body
+        if (ImageUtils.skipDecode(source, isCover = false)) {
+            return body.byteStream()
+        }
+        val bytes = body.bytes()
+        owner.close()
+        responseOwner = null
+        val decoded = runScriptWithContext(coroutineContext) {
+            ImageUtils.decode(url, bytes, isCover = false, source, book)
+        } ?: throw IOException("漫画图片解密失败")
+        return ByteArrayInputStream(decoded)
     }
 
     private suspend fun openSharedResponse(url: String): InputStream {

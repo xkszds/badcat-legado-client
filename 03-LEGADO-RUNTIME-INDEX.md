@@ -1,3 +1,13 @@
+## 1481 — Restore manga image decoding and data-URI loading over the shared transport
+
+- 日期：2026-12-17。
+- Migrated the pinned `ImageUtils.decode/skipDecode` dispatch for real `BaseSource`, `Book`, `BookSource` and `RssSource` instances. Image-decode scripts receive the pinned `book`, `result` and `src` bindings; Rhino execution remains on the owning coroutine context.
+- Added an atomic `MangaImageContext` containing the app's actual `Book` and `BookSource` objects. `BadcatReadingEngineRegistry.installMangaContext(book)` locates the source by `book.origin`, materializes the real pinned app `BookSource` from the catalog's untouched `rawJson`, and verifies its source identity. The engine DTO is only a lookup descriptor, never passed to `BaseSource.evalJS`.
+- `SharedGlideUrlDataFetcher` now handles `mangaOption`: it builds the pinned `AnalyzeUrl.getGlideUrl()` context from the active Book/BookSource, forwards its resolved headers/cookies through the same `SourceRequestClient.executeOwned()`, keeps the live response owner for undecoded streams, and runs `ImageUtils.decode(..., isCover=false, source, book)` for configured manga image rules. No second OkHttp client or CookieStore is created.
+- Migrated and registered `LegadoDataUrlLoader` for `String → InputStream` only when `mangaOption` is enabled. It uses `AnalyzeUrl.getByteArrayAwait()`, the same live manga context and `ImageUtils` decoder, with coroutine/stream cancellation.
+- Added regression sources for actual BookSource materialization, manga GlideUrl shared transport/headers/cookies, data-URI Glide decode and ImageUtils no-rule passthrough. Tests have not been executed. The current repository has no manga reader UI call site yet; the explicit context-install/clear API is ready for that later integration. Full `ReadManga` reader lifecycle/UI is not claimed complete.
+- Static source review only. No Gradle, CI, APK, artifact download or server action.
+
 ## 1480 — Restore GlideUrl fetcher over the shared transport
 
 - 日期：2026-12-17。

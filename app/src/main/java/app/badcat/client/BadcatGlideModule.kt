@@ -8,6 +8,7 @@ import com.bumptech.glide.annotation.GlideModule
 import com.bumptech.glide.load.engine.cache.InternalCacheDiskCacheFactory
 import com.bumptech.glide.load.model.GlideUrl
 import java.io.InputStream
+import io.legado.app.help.glide.LegadoDataUrlLoader
 import io.legado.app.help.glide.FilePathLoader
 import com.bumptech.glide.module.AppGlideModule
 
@@ -18,6 +19,11 @@ class BadcatGlideModule : AppGlideModule() {
             GlideUrl::class.java,
             InputStream::class.java,
             SharedGlideUrlModelLoader.Factory(),
+        )
+        registry.prepend(
+            String::class.java,
+            InputStream::class.java,
+            LegadoDataUrlLoader.Factory(),
         )
         registry.prepend(
             String::class.java,

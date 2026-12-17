@@ -1,3 +1,7 @@
+## Current third-category status — 1481
+
+Glide manga image decoding now uses the actual app Book/BookSource models, pinned ImageUtils script bindings and the shared owned-response transport; the source is materialized from retained raw BookSource JSON. LegadoDataUrlLoader is registered for manga-option data URIs. A manga-reader UI call site has not yet installed/cleared the context; full ReadManga reader lifecycle is not migrated. AsyncRecycleBitmapPool and Glide progress callbacks remain open. Regression sources were added but not executed; no Gradle, CI, APK, artifact download or server action has occurred.
+
 ## Current third-category status — 1480
 
 GlideUrl loading now uses the shared owned-response transport and CookieStore; sourceOrigin delegates to the installed ReadingEngine cover pipeline, and String-to-File loading is restored. Regression sources were added but not executed. Manga/ReadManga book-aware decoding, LegadoDataUrlLoader, async bitmap-pool recycling and progress callbacks remain open; no Gradle, CI, APK, artifact download or server action has occurred.

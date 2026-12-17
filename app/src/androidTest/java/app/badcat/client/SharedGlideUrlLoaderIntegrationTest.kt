@@ -18,6 +18,8 @@ import app.badcat.engine.SourceRequestRateLimiter
 import com.bumptech.glide.Glide
 import com.bumptech.glide.load.model.GlideUrl
 import io.legado.app.help.config.AppConfig
+import io.legado.app.data.entities.Book as LegadoBook
+import io.legado.app.data.entities.BookSource as LegadoBookSource
 import io.legado.app.help.glide.GlideHeaders
 import io.legado.app.model.analyzeRule.AnalyzeUrlHttpRuntime
 import okhttp3.OkHttpClient
@@ -33,6 +35,7 @@ import org.junit.runner.RunWith
 import java.io.ByteArrayInputStream
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
+import kotlinx.coroutines.runBlocking
 
 @RunWith(AndroidJUnit4::class)
 class SharedGlideUrlLoaderIntegrationTest {
@@ -131,6 +134,110 @@ class SharedGlideUrlLoaderIntegrationTest {
             assertEquals("origin-source", requestedSource.get())
         } finally {
             Glide.with(context).clear(target)
+        }
+    }
+
+    @Test
+    fun mangaContextResolverMaterializesActualBookSourceFromOriginalJson() = runBlocking {
+        val sourceId = "https://reader.example/"
+        val rawJson = """{
+            "bookSourceUrl":"https://reader.example/",
+            "bookSourceName":"reader",
+            "coverDecodeJs":"result",
+            "ruleContent":{"imageDecode":"result"}
+        }"""
+        val engineSource = BookSource(
+            id = sourceId,
+            name = "reader",
+            baseUrl = sourceId,
+            rawJson = rawJson,
+        )
+        val engine = object : ReadingEngine {
+            override suspend fun sources() = EngineResult.Success(listOf(engineSource))
+            override suspend fun search(sourceId: String, keyword: String) =
+                EngineResult.Success(emptyList<BookCandidate>())
+            override suspend fun bookDetail(sourceId: String, bookUrl: String) =
+                EngineResult.Failure(EngineErrorCode.NOT_FOUND, "unused")
+            override suspend fun chapters(sourceId: String, bookUrl: String) =
+                EngineResult.Success(emptyList<BookChapter>())
+            override suspend fun chapterContent(
+                sourceId: String,
+                bookUrl: String,
+                chapterUrl: String,
+                bookName: String?,
+            ) = EngineResult.Failure(EngineErrorCode.NOT_FOUND, "unused")
+        }
+        BadcatReadingEngineRegistry.install(engine)
+        val book = LegadoBook(
+            bookUrl = "https://reader.example/book/1",
+            origin = sourceId,
+            name = "Manga",
+        )
+
+        val result = BadcatReadingEngineRegistry.installMangaContext(book)
+
+        assertTrue(result is EngineResult.Success)
+        val context = requireNotNull(MangaImageContext.snapshot())
+        assertEquals(book, context.book)
+        val source = requireNotNull(context.bookSource)
+        assertEquals(sourceId, source.getKey())
+        assertEquals("result", source.coverDecodeJs)
+        assertEquals("result", source.getContentRule().imageDecode)
+        MangaImageContext.clear(book.bookUrl)
+    }
+
+    @Test
+    fun mangaGlideUrlUsesActualBookSourceBookAndSharedTransport() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        AppConfig.install(context)
+        val source = LegadoBookSource(
+            bookSourceUrl = "https://reader.example/",
+            bookSourceName = "reader",
+            header = """{"Referer":"https://reader.example/chapter/1"}""",
+        )
+        val book = LegadoBook(
+            bookUrl = "https://reader.example/book/1",
+            origin = source.bookSourceUrl,
+            name = "Manga",
+            author = "Author",
+        )
+        MangaImageContext.install(book, source)
+        val png = onePixelPng()
+        val captured = AtomicReference<SourceHttpRequest?>()
+        val client = object : SourceRequestClient {
+            override suspend fun execute(request: SourceHttpRequest): EngineResult<SourceHttpResponse> =
+                EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "buffered transport must not be used")
+
+            override suspend fun executeOwned(
+                request: SourceHttpRequest,
+            ): EngineResult<SourceOwnedHttpResponse> {
+                captured.set(request)
+                return EngineResult.Success(ownedResponse(request.url, png))
+            }
+        }
+        AnalyzeUrlHttpRuntime.install(client, SourceRequestRateLimiter { _, _ -> })
+        val url = "https://images.example/manga-page.png"
+        val glideUrl = GlideUrl(url, GlideHeaders(linkedMapOf()))
+        val target = Glide.with(context)
+            .load(glideUrl)
+            .apply(
+                com.bumptech.glide.request.RequestOptions()
+                    .set(SharedGlideUrlModelLoader.mangaOption, true),
+            )
+            .submit()
+
+        try {
+            val drawable = target.get(15, TimeUnit.SECONDS)
+            assertEquals(1, drawable.intrinsicWidth)
+            val request = requireNotNull(captured.get())
+            assertEquals(source.bookSourceUrl, request.sourceId)
+            assertEquals(url, request.url)
+            assertEquals("https://reader.example/chapter/1", request.headers["Referer"])
+            assertTrue(request.useCookieJar)
+            assertTrue(request.bypassLoginHeaders)
+        } finally {
+            Glide.with(context).clear(target)
+            MangaImageContext.clear(book.bookUrl)
         }
     }
 
