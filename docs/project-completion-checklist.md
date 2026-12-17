@@ -1,3 +1,8 @@
+## 1537 — Align import dialog adapters with the migrated AndroidX layouts
+
+- 日期：2026-12-18。
+- Updated ImportHighlightRuleDialog and ImportThemeDialog to use the standard CheckBox listener and View click listeners that match the migrated `item_source_import.xml`; removed the upstream-only ThemeCheckBox/Splitties click extension dependency.
+- Static binding review confirms the dialog fields map to the migrated `dialog_recycler_view.xml` and `item_source_import.xml` IDs. No Gradle, CI or APK was run.
 ## 1536 — Route single-book shelf JSON through the real source resolver
 
 - 日期：2026-12-18。

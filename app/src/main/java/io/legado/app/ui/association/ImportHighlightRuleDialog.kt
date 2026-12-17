@@ -21,7 +21,6 @@ import io.legado.app.utils.gone
 import io.legado.app.utils.setLayout
 import io.legado.app.utils.viewbindingdelegate.viewBinding
 import io.legado.app.utils.visible
-import splitties.views.onClick
 
 class ImportHighlightRuleDialog() : BaseDialogFragment(R.layout.dialog_recycler_view) {
 
@@ -157,13 +156,13 @@ class ImportHighlightRuleDialog() : BaseDialogFragment(R.layout.dialog_recycler_
             holder: ItemViewHolder,
             binding: ItemSourceImportBinding
         ) = binding.run {
-            cbSourceName.setOnUserCheckedChangeListener { isChecked ->
+            cbSourceName.setOnCheckedChangeListener { _, isChecked ->
                 holder.layoutPosition.takeIf { it in viewModel.selectStatus.indices }?.let {
                     viewModel.selectStatus[it] = isChecked
                     upSelectText()
                 }
             }
-            root.onClick {
+            root.setOnClickListener {
                 cbSourceName.performClick()
             }
         }

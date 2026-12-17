@@ -1,3 +1,7 @@
+## Current third-category status — 1537
+
+Import dialog adapters now use standard AndroidX CheckBox and View click listeners matching the migrated layouts; no upstream-only ThemeCheckBox or Splitties click extension is required. Static binding IDs reviewed. No Gradle, CI or APK.
+
 ## Current third-category status — 1536
 
 Single-book bookshelf JSON now resolves its bookUrl and uses the real AddToBookshelfDialog/ReadingEngine/Book DAO path; multi-book JSON fails closed before writes. No UI layout change, independent HTTP client, Gradle, CI or APK.

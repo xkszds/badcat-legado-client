@@ -23,7 +23,6 @@ import io.legado.app.utils.setLayout
 import io.legado.app.utils.showDialogFragment
 import io.legado.app.utils.viewbindingdelegate.viewBinding
 import io.legado.app.utils.visible
-import splitties.views.onClick
 
 class ImportThemeDialog() : BaseDialogFragment(R.layout.dialog_recycler_view) {
 
@@ -151,11 +150,11 @@ class ImportThemeDialog() : BaseDialogFragment(R.layout.dialog_recycler_view) {
 
         override fun registerListener(holder: ItemViewHolder, binding: ItemSourceImportBinding) {
             binding.apply {
-                cbSourceName.setOnUserCheckedChangeListener { isChecked ->
+                cbSourceName.setOnCheckedChangeListener { _, isChecked ->
                     viewModel.selectStatus[holder.layoutPosition] = isChecked
                     upSelectText()
                 }
-                root.onClick {
+                root.setOnClickListener {
                     cbSourceName.isChecked = !cbSourceName.isChecked
                     viewModel.selectStatus[holder.layoutPosition] = cbSourceName.isChecked
                     upSelectText()
