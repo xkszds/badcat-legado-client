@@ -1,3 +1,11 @@
+## 1506 — Migrate pinned alert DSL and lifecycle-safe ViewBinding delegates
+
+- 日期：2026-12-17。
+- Migrated pinned `AlertBuilder` (`e791566303d6328eb5c06358ba4a7af6ae58ed70`), `AndroidAlertBuilder` (`0998ce5d5cc3a8945e0d532748b97bbbafb4caca`), `AndroidDialogs` (`7690a47c32184cb4ae2520397d11b8ab53f3c787`) and the three pinned ViewBinding delegate files (`321181022265ddcdbbd34700f9b82f78c1b52791`, `fb713cd6689625b35636961d3810a7aec9c79404`, `10a23ce3c67da6e0e55a7cf466755fc67d64eb99`).
+- This restores the upstream Context/Fragment alert DSL used by FilePickerDialog and the Fragment/Activity binding delegates with lifecycle cleanup. The builder retains standard AlertDialog button/list/callback behavior and uses the already migrated AlertDialog.applyTint path.
+- The optional upstream E-Ink alert border branch was omitted because this host has no E-Ink mode setting or matching border resources; normal dialog creation/show/tint behavior remains. Added the missing `yes`/`no` string resource keys required by AlertBuilder. Existing AndroidX AppCompat/Fragment/Core, lifecycle and Material dependencies are reused.
+- FilePickerDialog itself is not yet migrated: it still needs the file-picker layouts/bindings, VerticalDivider drawable/color, custom AccentBgTextView/TextInputLayout/AutoCompleteTextView and remaining file chooser menu/icon resources. BaseActivity/VMBaseActivity and HandleFileActivity remain open. No tests, Gradle, CI, APK, artifact download or server action.
+
 ## 1505 — Close BaseDialogFragment view ID resource contract
 
 - 日期：2026-12-17。

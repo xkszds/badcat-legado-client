@@ -1,6 +1,10 @@
-## Current third-category status — 1505
+## Current third-category status — 1506
 
-Pinned BaseDialogFragment and autofill exclusion helper migrated; its vw_bg view-ID resource contract and R import are now present. The optional E-Ink border branch is deferred because this host has no E-Ink mode setting or matching border resources. BaseActivity/VMBaseActivity, FilePickerDialog bindings/layouts, VerticalDivider, alert/theme/viewbinding helpers and resources remain open. No tests, Gradle, CI or APK were run.
+Pinned AlertBuilder/AndroidAlertBuilder/AndroidDialogs and lifecycle-safe ViewBinding delegates migrated; the AlertDialog E-Ink border branch is deferred because this host has no E-Ink mode setting or matching resources. FilePickerDialog bindings/layouts, VerticalDivider drawable/color, custom text widgets and file chooser menu/icon resources remain open. BaseActivity/VMBaseActivity and HandleFileActivity remain open. No tests, Gradle, CI or APK were run.
+
+## Previous dependency snapshot — 1505
+
+Pinned BaseDialogFragment and autofill exclusion helper migrated; its vw_bg view-ID resource contract and R import are now present. The alert DSL and ViewBinding delegates were subsequently migrated by record 1506. No tests, Gradle, CI or APK were run.
 
 ## Previous dependency snapshot — 1504
 
