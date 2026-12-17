@@ -851,3 +851,11 @@ Still missing from the upstream HttpHelper surface: global `okHttpClient` / `get
 - `SharedHttpHelperAdapter.consumeResponseStream` delegates to `SourceRequestClient.executeStreaming`, keeping the live InputStream inside the transport consumption callback. It returns metadata only and does not synthesize an OkHttp Response or replayable body.
 - The stream is callback-scoped and must not escape or be retained. This is not the pinned `newCallResponseBody()` ownership contract: returning a caller-owned ResponseBody requires a call/response handle with explicit close/cancel ownership beyond the suspending adapter call.
 - Added a JVM regression source for callback lifetime, streamed bytes, and metadata-only response; not executed. No Gradle, CI, APK, or server action.
+
+
+## 24.20 — Request.Builder helpers migrated from pinned OkHttpUtils (1458)
+
+- Migrated the pure request-construction helpers from pinned `OkHttpUtils.kt`: header append, GET query-map and encoded-query overloads, raw and map form POST, multipart POST, and nullable JSON POST. These helpers do not own or execute an HTTP client; execution remains in the shared `SourceRequestClient` transport.
+- Multipart preserves the upstream map contract (`fileName`, `file`, optional `contentType`) and supports `File`, `ByteArray`, `String`, and GSON fallback values. The existing shared `io.legado.app.utils.GSON` is reused; no new Gson owner is introduced.
+- JVM regression source covers query encoding, existing-query replacement, header append semantics, form bodies, JSON media type/body and multipart variants. Not executed.
+- Still open: `ResponseBody.text()` BOM/charset handling and `decompressed()` ZIP wrapper; caller-owned live ResponseBody lifetime; full raw-byte/stream ABI; Cronet runtime artifact/loader/init; AnalyzeUrl. No Gradle, CI, APK or server action.

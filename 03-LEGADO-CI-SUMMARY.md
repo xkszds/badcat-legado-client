@@ -1,3 +1,11 @@
+## 1458 — Migrate pinned OkHttp Request.Builder construction helpers
+
+- Migrated the request-construction portion of pinned `OkHttpUtils.kt` into `OkHttpRequestBuilderExtensions.kt`: `addHeaders`, both GET query overloads, raw/Map form POST, multipart POST (File/ByteArray/String/GSON fallback), and nullable JSON POST.
+- These extensions only construct OkHttp `Request` objects. They do not create a client or execute requests; the existing shared `SourceRequestClient` remains the sole source transport owner.
+- Reused the already-present shared `io.legado.app.utils.GSON` from `:legado-model-runtime`; no second Gson configuration was added. Multipart follows the pinned `Map<String, Any>` shape and its `fileName` / `file` / optional `contentType` keys.
+- Added JVM regression source for query encoding/replacement, addHeader semantics, form encoding, JSON body, and multipart field/file variants. Not executed.
+- Still open: pinned `ResponseBody.text()` BOM/charset semantics (Utf8BomUtils dependency), ZIP decompression wrapper, caller-owned live ResponseBody lifecycle, full raw byte/stream ABI, Cronet runtime artifacts/loader/init, and AnalyzeUrl. No Gradle/test/CI/APK/server action.
+
 ## 1457 — Expose callback-scoped live response consumption through the shared HTTP owner
 
 - Added `SharedHttpHelperAdapter.consumeResponseStream`, delegating to the existing `SourceRequestClient.executeStreaming` rather than buffering the complete response or creating another OkHttp client.
