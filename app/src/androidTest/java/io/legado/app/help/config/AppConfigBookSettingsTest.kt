@@ -25,6 +25,12 @@ class AppConfigBookSettingsTest {
             PreferKey.tocCountWords,
             PreferKey.chineseConverterType,
             PreferKey.adaptSpecialStyle,
+            PreferKey.manualReplaceRule,
+            PreferKey.readBarStyleFollowPage,
+            PreferKey.syncBookProgress,
+            PreferKey.enableReadRecord,
+            PreferKey.readAloudFollowManualPage,
+            PreferKey.paragraphReadMode,
         )
         val previous = preferences.all.filterKeys { it in keys }
         try {
@@ -41,6 +47,27 @@ class AppConfigBookSettingsTest {
             assertTrue(AppConfig.tocCountWords)
             assertEquals(0, AppConfig.chineseConverterType)
             assertTrue(AppConfig.adaptSpecialStyle)
+            assertEquals(false, AppConfig.manualReplaceRule)
+            assertEquals(false, AppConfig.readBarStyleFollowPage)
+            assertTrue(AppConfig.syncBookProgress)
+            assertTrue(AppConfig.enableReadRecord)
+            assertEquals(false, AppConfig.readAloudFollowManualPage)
+            assertEquals(false, AppConfig.paragraphReadMode)
+
+            AppConfig.manualReplaceRule = true
+            AppConfig.readBarStyleFollowPage = true
+            AppConfig.enableReadRecord = false
+            preferences.edit()
+                .putBoolean(PreferKey.syncBookProgress, false)
+                .putBoolean(PreferKey.readAloudFollowManualPage, true)
+                .putBoolean(PreferKey.paragraphReadMode, true)
+                .commit()
+            assertTrue(AppConfig.manualReplaceRule)
+            assertTrue(AppConfig.readBarStyleFollowPage)
+            assertEquals(false, AppConfig.enableReadRecord)
+            assertEquals(false, AppConfig.syncBookProgress)
+            assertTrue(AppConfig.readAloudFollowManualPage)
+            assertTrue(AppConfig.paragraphReadMode)
 
             AppConfig.imageRetainNum = 4
             AppConfig.preDownloadNum = 7

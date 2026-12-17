@@ -20,8 +20,8 @@
 - 唯一开发分支：main；写入前核对 HEAD，提交使用旧 HEAD 作 expected SHA，提交后重新核对分支和清单。
 - 固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a；不得静默升级。
 - 当前主线：第三阶段上游核心差异闭合。真实上游类型、服务和依赖必须迁移；不得用 DTO、Any?、marker 或空实现冒充闭合。
-- 当前最新第三类记录：1406。1406 补齐 BookHelp/ContentProcessor 使用的五个 AppConfig 偏好叶子并扩展 Android instrumentation 回归源码（未运行）；真实 ReadBook 状态 owner 与 Book/BookChapter 仍未闭合。1405 补齐 Book 直接使用的三个偏好；1404 迁入 PageAnim；1401 接通 appDb 的 ReplaceRule DAO。
-- 已覆盖：Book/BookChapter/SearchBook 的 Room projection 与 raw JSON lossless mapping；保持 LegadoBookEntity/LegadoBookChapterEntity 为单一 Room owner。ReadBookConfig 与 PageAnim 已迁入但未验证；Book 直接依赖的三个 AppConfig 偏好已接通但未验证。尚未闭合：真实 ReadBook 状态 owner、Book/BookChapter app-runtime 类型与现有 projection store 的桥接及 DAO、BookHelp/ContentProcessor 服务链，以及 AnalyzeUrl、BaseSource、BookSource、JsExtensions、BatchContentContext、BookSourceExtensions、ConcurrentRateLimiter、JsSourceEngine 和 BookSourcePart 的无损映射。
+- 当前最新第三类记录：1407。1407 补齐 ReadBook 使用的六个 AppConfig 偏好叶子并扩展 Android instrumentation 回归源码（未运行）；optimizeRender 所需 CanvasRecorderFactory 尚未迁入，真实 ReadBook 状态 owner 与 Book/BookChapter 仍未闭合。1406 补齐 BookHelp/ContentProcessor 的五个偏好；1405 补齐 Book 的三个偏好。
+- 已覆盖：Book/BookChapter/SearchBook 的 Room projection 与 raw JSON lossless mapping；保持 LegadoBookEntity/LegadoBookChapterEntity 为单一 Room owner。ReadBookConfig 与 PageAnim 已迁入但未验证；Book 直接依赖的三个 AppConfig 偏好已接通但未验证。尚未闭合：真实 ReadBook 状态 owner（含 CanvasRecorderFactory 等依赖）、Book/BookChapter app-runtime 类型与现有 projection store 的桥接及 DAO、BookHelp/ContentProcessor 服务链，以及 AnalyzeUrl、BaseSource、BookSource、JsExtensions、BatchContentContext、BookSourceExtensions、ConcurrentRateLimiter、JsSourceEngine 和 BookSourcePart 的无损映射。
 
 ## 执行约束
 

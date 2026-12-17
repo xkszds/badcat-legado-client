@@ -1,3 +1,9 @@
+## 1407 — Add the pinned ReadBook preference leaves
+
+- Added the six remaining direct AppConfig preference properties used by pinned ReadBook: manualReplaceRule, readBarStyleFollowPage, syncBookProgress, enableReadRecord, readAloudFollowManualPage, and paragraphReadMode, with exact upstream keys/defaults and mutability.
+- Extended Android instrumentation regression source to cover their defaults and persisted preference behavior. Test source remains unexecuted.
+- ReadBook still has an unresolved optimizeRender dependency on CanvasRecorderFactory, which is not present in the current app; this record does not substitute a hardcoded capability. The full ReadBook state owner and its remaining model/service dependencies remain open. No Gradle/build/CI/APK/server action.
+
 ## 1406 — Close BookHelp/ContentProcessor AppConfig preference leaves
 
 - Added pinned AppConfig settings used by BookHelp/ContentProcessor: imageRetainNum (default 0), preDownloadNum (default 2), tocCountWords (default true), chineseConverterType (default 0), and adaptSpecialStyle (default true). They use the existing default SharedPreferences and exact PreferKey identifiers; setter behavior matches upstream without added clamping.

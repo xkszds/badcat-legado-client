@@ -70,4 +70,26 @@ object AppConfig {
         get() = defaultPreferences().getBoolean(PreferKey.adaptSpecialStyle, true)
         set(value) { defaultPreferences().edit().putBoolean(PreferKey.adaptSpecialStyle, value).apply() }
 
+
+    var manualReplaceRule: Boolean
+        get() = defaultPreferences().getBoolean(PreferKey.manualReplaceRule, false)
+        set(value) { defaultPreferences().edit().putBoolean(PreferKey.manualReplaceRule, value).apply() }
+
+    var readBarStyleFollowPage: Boolean
+        get() = defaultPreferences().getBoolean(PreferKey.readBarStyleFollowPage, false)
+        set(value) { defaultPreferences().edit().putBoolean(PreferKey.readBarStyleFollowPage, value).apply() }
+
+    val syncBookProgress: Boolean
+        get() = defaultPreferences().getBoolean(PreferKey.syncBookProgress, true)
+
+    var enableReadRecord: Boolean
+        get() = defaultPreferences().getBoolean(PreferKey.enableReadRecord, true)
+        set(value) { defaultPreferences().edit().putBoolean(PreferKey.enableReadRecord, value).apply() }
+
+    val readAloudFollowManualPage: Boolean
+        get() = defaultPreferences().getBoolean(PreferKey.readAloudFollowManualPage, false)
+
+    val paragraphReadMode: Boolean
+        get() = defaultPreferences().getBoolean(PreferKey.paragraphReadMode, false)
+
 }
