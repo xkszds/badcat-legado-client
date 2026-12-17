@@ -1,3 +1,7 @@
+## Current third-category status — 1513
+
+Pinned Activity window/system-bar helpers and View.hideSoftInput are migrated; status-bar scrim color is added. BaseActivity still awaits TitleBar, background-image loading and toolbar/menu helpers. No tests, Gradle, CI or APK were run.
+
 ## Current third-category status — 1512
 
 Pinned AppContextWrapper locale/font-scale handling, ConfigurationExtensions and Theme enum are migrated; AppConst now exposes the exact upstream popup menu view names while retaining the existing host implementation. BaseActivity still awaits its actual TitleBar, theme/background, toolbar/menu, system-bar and window utility dependencies. No tests, Gradle, CI or APK were run.

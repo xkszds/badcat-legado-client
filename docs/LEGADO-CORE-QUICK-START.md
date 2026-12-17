@@ -16,6 +16,8 @@
 
 ## 当前基线
 
+- 当前最新第三类记录：1513。已迁入 Activity window/system-bar helpers（含 API 30+ window insets 计算、状态/导航栏颜色与图标对比度、fullscreen、软键盘隐藏）；BaseActivity 的 TitleBar、背景图、toolbar/menu 仍待闭合。
+
 - 当前最新第三类记录：1512。已补齐 BaseActivity 所需的 AppContextWrapper、ConfigurationExtensions、Theme enum 和 AppConst.menuViewNames；BaseActivity 本体仍受 TitleBar、主题背景、系统栏、toolbar/menu 与 window helpers 等真实依赖阻塞。
 
 - 仓库：xkszds/badcat-legado-client；唯一开发分支：main。

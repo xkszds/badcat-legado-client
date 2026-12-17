@@ -1,3 +1,10 @@
+## 1513 — Migrate pinned Activity window and system-bar helpers
+
+- 日期：2026-12-18。
+- Expanded the existing ActivityExtensions owner with pinned window-size calculation (API 30+ insets-aware, legacy display fallback), fullscreen flags, automatic status/navigation bar colors and icon contrast, keep-screen-on, system-bar toggling and navigation-bar inspection helpers. Retained the existing dialog-fragment helper.
+- Added the pinned status-bar scrim color in a dedicated resource file and the View.hideSoftInput() helper used by BaseActivity.finish(); reused existing ColorUtils, getCompatColor and Splitties input-method service.
+- The upstream help-document convenience was not copied because this host has no TextDialog implementation; it is not needed by BaseActivity. BaseActivity still awaits TitleBar, ThemeConfig background image, toolbar/menu helpers and theme/system-bar integration. No tests, Gradle, CI, APK, artifact download or server action.
+
 ## 1512 — Migrate BaseActivity locale/theme prerequisites
 
 - 日期：2026-12-18。
