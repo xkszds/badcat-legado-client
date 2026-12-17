@@ -1,3 +1,10 @@
+## 1401 — Wire the production appDb replacement-rule DAO facade
+
+- Added the pinned-package `io.legado.app.data.appDb` process singleton facade and wired its `replaceRuleDao` to the existing `FileBackedReplaceRuleDao` / AtomicFile catalog owner.
+- This provides the exact `findEnabledByTitleScope`, `findEnabledByContentScope`, and `enable` calls used by pinned `ContentProcessor` and `BookChapter`; it does not add a duplicate Room `replace_rules` table.
+- Added Android instrumentation regression source for singleton identity and missing-ID update no-op behavior. Not executed.
+- The facade intentionally exposes no fake Book/BookChapter DAO yet. Those will be added only with the real pinned types and existing lossless Room projection/store bridge. No Gradle/CI/APK/server action.
+
 ## 1400 — Migrate the FileDoc and archive file-access host
 
 - Ported pinned FileDocExtensions, DocumentUtils, RealPathUtil and ArchiveUtils, plus the core Uri stream/byte/PFD/request-body operations required by FileDoc and archives.

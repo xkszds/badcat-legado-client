@@ -134,3 +134,8 @@ The app sources already reference `splitties.init.appCtx`; the FileDoc/SAF upstr
 ## FileDoc and archive file-access host (record 1400)
 
 The app runtime now has the pinned `FileDocExtensions`, `DocumentUtils`, `RealPathUtil` and `ArchiveUtils` plus the core `Uri` stream/byte/PFD/request-body operations needed by local files, SAF documents and archives. The host adds `Context.checkSelfUriPermission` to preserve the pinned `Uri.canRead` behavior. The Activity/Fragment `Uri.readUri` picker overloads and their permission-rationale UI were intentionally not included in this core file-access slice; they remain an explicit open UI integration, not a claimed migration. This does not yet connect FileDoc into BookHelp/local-book reading or close Book/BookChapter runtime services.
+
+
+## appDb replacement-rule DAO host facade (record 1401)
+
+The pinned `ContentProcessor` and `BookChapter` code calls `appDb.replaceRuleDao.findEnabledByTitleScope`, `findEnabledByContentScope`, and `enable`. Record 1401 adds the fixed-package process singleton `io.legado.app.data.appDb` facade and connects those calls to the existing `FileBackedReplaceRuleDao`, which in turn uses the single AtomicFile-backed replacement-rule catalog. No second Room `replace_rules` table is introduced. The facade currently exposes only this real DAO; Book and BookChapter DAO properties remain open until their actual upstream runtime types are migrated and wired through the existing lossless Room projection/store.
