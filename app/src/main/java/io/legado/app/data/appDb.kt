@@ -3,6 +3,7 @@ package io.legado.app.data
 import app.badcat.client.FileBackedReplaceRuleDao
 import app.badcat.client.storage.LegadoCoreDatabase
 import app.badcat.client.storage.LegadoCoreModelStore
+import io.legado.app.data.dao.HighlightRuleDao
 import app.badcat.client.storage.toLegadoBook
 import app.badcat.client.storage.toLegadoBookChapter
 import app.badcat.client.storage.toRuntimeBook
@@ -28,6 +29,7 @@ class LegadoAppDatabaseFacade internal constructor(
     val bookDao: LegadoBookDaoAdapter,
     val readRecordDao: LegadoReadRecordDaoAdapter,
     val serverDao: app.badcat.client.storage.LegadoServerDao,
+    val highlightRuleDao: HighlightRuleDao,
 ) {
     fun <T> runInTransaction(block: () -> T): T = coreDatabase.runInTransaction(java.util.concurrent.Callable { block() })
 }
@@ -274,5 +276,6 @@ val appDb: LegadoAppDatabaseFacade by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
         bookDao = LegadoBookDaoAdapter(coreModelStore),
         readRecordDao = LegadoReadRecordDaoAdapter(coreModelStore),
         serverDao = coreDatabase.serverDao(),
+        highlightRuleDao = coreDatabase.highlightRules(),
     )
 }

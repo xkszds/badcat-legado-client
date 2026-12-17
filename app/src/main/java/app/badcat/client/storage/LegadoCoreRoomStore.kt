@@ -520,6 +520,29 @@ val LEGADO_MIGRATION_1_2 = object : Migration(1, 2) {
 }
 
 
+val LEGADO_MIGRATION_5_6 = object : Migration(5, 6) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("""
+            CREATE TABLE IF NOT EXISTS highlightRules (
+                id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                uuid TEXT NOT NULL DEFAULT '',
+                name TEXT NOT NULL,
+                pattern TEXT NOT NULL,
+                isRegex INTEGER NOT NULL,
+                scope TEXT,
+                isEnabled INTEGER NOT NULL,
+                style TEXT NOT NULL,
+                sortOrder INTEGER NOT NULL,
+                timeoutMillisecond INTEGER NOT NULL,
+                `group` TEXT DEFAULT '',
+                applyToTitle INTEGER NOT NULL DEFAULT 0,
+                applyToBody INTEGER NOT NULL DEFAULT 1
+            )
+        """.trimIndent())
+        db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_highlightRules_uuid ON highlightRules (uuid)")
+    }
+}
+
 val LEGADO_MIGRATION_4_5 = object : Migration(4, 5) {
     override fun migrate(db: SupportSQLiteDatabase) {
         db.execSQL(
@@ -567,7 +590,7 @@ val LEGADO_MIGRATION_2_3 = object : Migration(2, 3) {
  }
 }
 
-@Database(entities = [LegadoBookSourceCheckStateEntity::class, LegadoBookSourceEntity::class, LegadoBookEntity::class, LegadoBookChapterEntity::class, LegadoSearchBookEntity::class, LegadoBookSourceRawEntity::class, LegadoBookRawEntity::class, LegadoBookChapterRawEntity::class, LegadoSearchBookRawEntity::class, LegadoMigrationMarkerEntity::class, LegadoReadRecordEntity::class, Server::class], views = [BookSourcePart::class], version = 5, exportSchema = true)
+@Database(entities = [LegadoBookSourceCheckStateEntity::class, LegadoBookSourceEntity::class, LegadoBookEntity::class, LegadoBookChapterEntity::class, LegadoSearchBookEntity::class, LegadoBookSourceRawEntity::class, LegadoBookRawEntity::class, LegadoBookChapterRawEntity::class, LegadoSearchBookRawEntity::class, LegadoMigrationMarkerEntity::class, LegadoReadRecordEntity::class, Server::class, io.legado.app.data.entities.HighlightRule::class], views = [BookSourcePart::class], version = 6, exportSchema = true)
 @TypeConverters(LegadoRoomConverters::class)
 abstract class LegadoCoreDatabase : RoomDatabase() {
  abstract fun sourceParts(): LegadoBookSourcePartDao
@@ -583,10 +606,11 @@ abstract class LegadoCoreDatabase : RoomDatabase() {
  abstract fun migrationMarkers(): LegadoMigrationMarkerDao
  abstract fun readRecords(): LegadoReadRecordDao
  abstract fun serverDao(): LegadoServerDao
+ abstract fun highlightRules(): io.legado.app.data.dao.HighlightRuleDao
  companion object {
   @Volatile private var instance: LegadoCoreDatabase? = null
   fun get(context: Context): LegadoCoreDatabase = instance ?: synchronized(this) {
-   instance ?: Room.databaseBuilder(context.applicationContext, LegadoCoreDatabase::class.java, "legado-core-v1.db").addMigrations(LEGADO_MIGRATION_1_2, LEGADO_MIGRATION_2_3, LEGADO_MIGRATION_3_4, LEGADO_MIGRATION_4_5).allowMainThreadQueries().build().also { instance = it }
+   instance ?: Room.databaseBuilder(context.applicationContext, LegadoCoreDatabase::class.java, "legado-core-v1.db").addMigrations(LEGADO_MIGRATION_1_2, LEGADO_MIGRATION_2_3, LEGADO_MIGRATION_3_4, LEGADO_MIGRATION_4_5, LEGADO_MIGRATION_5_6).allowMainThreadQueries().build().also { instance = it }
   }
  }
 }

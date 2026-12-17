@@ -1,3 +1,9 @@
+## 1532 — Add pinned HighlightRule model and single-owner Room persistence
+
+- 日期：2026-12-18。
+- Migrated pinned HighlightStyle, HighlightRule and HighlightRuleFile with the complete style payload, UUID identity, validation, normalization and style-cache behavior. Added the pinned HighlightRuleDao import/merge/reorder/replace-all transactions and deterministic query ordering.
+- Integrated the entity and DAO into the existing LegadoCoreDatabase as schema version 6 with a 5→6 table/index migration; exposed the DAO through the existing appDb facade. No parallel database or duplicate Room owner was created.
+- Added upstream model and DAO contract regression sources; not executed. The reader's live highlight-rule application hook and import UI are not yet wired. No Gradle, CI, APK, artifact download or server action.
 ## 1531 — Migrate verification-code/photo UI chain
 
 - 日期：2026-12-18。
