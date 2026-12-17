@@ -1,3 +1,9 @@
+## 1525 — Migrate download notification and intent-type leaf contracts
+
+- 日期：2026-12-18。
+- Migrated pinned IntentType MIME mapping, IntentAction/NotificationId constants and Android 16 promoted-progress notification helpers. Added AppConfig.liveUpdateNotifications using the existing PreferKey default (false), so the helper reads the same persisted toggle expected upstream.
+- Added JVM IntentType contract source for representative image/text/APK/unknown extensions (not executed). DownloadService/BaseService and their notification channel/Manifest dependencies remain open; this record does not claim downloading is wired. No tests, Gradle, CI, APK, artifact download or server action.
+
 ## 1525 — Reconcile quick-start after UI utility migration
 
 - 日期：2026-12-18。

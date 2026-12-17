@@ -1,5 +1,9 @@
 ## Current third-category status — 1525
 
+Pinned IntentType, IntentAction/NotificationId constants and Android 16 promoted-progress notification helpers are migrated. AppConfig.liveUpdateNotifications uses the existing preference key with the upstream false default. IntentType regression source is added but not executed. DownloadService/BaseService and notification channel/Manifest dependencies remain open. No tests, Gradle, CI or APK were run.
+
+## Current third-category status — 1525
+
 Quick-start status and next-step pointers are synchronized with the latest 1524 utility migration. No code, tests, Gradle, CI or APK changes.
 
 ## Current third-category status — 1524

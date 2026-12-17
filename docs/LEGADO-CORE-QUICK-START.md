@@ -16,6 +16,8 @@
 
 ## 当前基线
 
+- 当前最新第三类记录：1525。已迁入 IntentType MIME 映射、IntentAction/NotificationId 常量与 Android 16 promoted-progress notification helpers；补齐 AppConfig.liveUpdateNotifications（复用 PreferKey，默认 false）。IntentType 回归测试源码已添加但未执行。DownloadService/BaseService、通知 channel 与 Manifest 依赖仍待闭合。
+
 - 当前最新第三类记录：1524。已迁入 BottomWebViewDialog 所需 Snackbars、HandlerUtils/runOnUI、DialogWebViewBinding 布局和窄版 Context.openUrl（ACTION_VIEW host adapter）。BottomWebViewDialog 仍受 OnLineImportActivity/import-dialog 图及 DownloadService 阻塞，尚未迁入主体。
 
 - 当前最新第三类记录：1524。已迁入 pinned Snackbars 全部重载（资源/文本、短/长/无限时长及 action callback），保留 `@JvmName` ABI，复用现有 Material dependency；闭合 BottomWebViewDialog 的 longSnackbar leaf，不代表 Dialog/Download/在线导入链完成。

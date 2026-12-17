@@ -69,6 +69,9 @@ object AppConfig {
     val disablePredictiveBack: Boolean
         get() = defaultPreferences().getBoolean(PreferKey.disablePredictiveBack, false)
 
+    val liveUpdateNotifications: Boolean
+        get() = defaultPreferences().getBoolean(PreferKey.liveUpdateNotifications, false)
+
     val recordLog: Boolean get() = appPreferences().getBoolean("recordLog", false)
 
     // Exact pinned Book model settings; these live in the app default preference store.
