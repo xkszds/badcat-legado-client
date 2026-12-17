@@ -1,3 +1,9 @@
+## 1389 — Add pinned reader-configuration leaf dependencies
+
+- Ported pinned PreferKey, PunctuationCompressMode and ResourceThemeGeneration into app runtime as prerequisites for ReadBookConfig and Book service migration.
+- Added JVM and Android instrumentation regression sources for punctuation mode semantics and theme-generation lifecycle; not executed.
+- ReadBookConfig/default-data/assets and Book/BookChapter services remain open. No Gradle/CI/APK/server action.
+
 ## 1388 — Add the pinned Bookmark Parcelable model and reconcile Book/Chapter persistence coverage
 
 - Ported the pinned Bookmark Parcelable model into app runtime without registering it as a new Room entity owner.

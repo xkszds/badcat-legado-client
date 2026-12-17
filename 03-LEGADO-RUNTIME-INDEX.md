@@ -1,3 +1,9 @@
+## 1389 — Add pinned reader-configuration leaf dependencies
+
+- Ported pinned PreferKey, PunctuationCompressMode and ResourceThemeGeneration into app runtime. These are concrete leaves of the upcoming ReadBookConfig/Book service closure, not substitute config objects.
+- Added JVM regression source for punctuation mode key parsing/flags and Android instrumentation regression source for theme-generation invalidation/publication. Neither test was executed.
+- ReadBookConfig, its default-data/assets dependencies and Book/BookChapter service integration remain open. No Gradle/CI/APK/server action.
+
 ## 1388 — Add the pinned Bookmark Parcelable model and reconcile Book/Chapter persistence coverage
 
 - Ported the pinned upstream Bookmark entity/Parcelable model into app runtime. It is not registered in LegadoCoreDatabase, so it does not create a second Room owner or change the current database schema.
