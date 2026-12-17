@@ -1,3 +1,7 @@
+## Current third-category status — 1515
+
+Pinned Intent JSON extra helpers (putJson/getJsonObject/getJsonArray) are migrated and reuse the shared legado-model-runtime GSON. They are a leaf prerequisite only; HandleFileContract/HandleFileActivity remain open pending BaseActivity, bindings/layout and host registration. No tests, Gradle, CI or APK were run.
+
 ## Current third-category status — 1514
 
 Shared pinned MenuExtensions now owns theme-aware toolbar menu tinting and the existing file-picker menu call. Toolbar contrast and transparent-navigation-bar accessors are present. BaseActivity still awaits TitleBar, PopupAction, background-image loading and host integration. No tests, Gradle, CI or APK were run.

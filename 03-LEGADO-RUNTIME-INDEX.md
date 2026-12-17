@@ -1,3 +1,9 @@
+## 1515 — Migrate pinned Intent JSON handoff extensions
+
+- 日期：2026-12-18。
+- Migrated the pinned IntentExtensions owner: JSON extra writing plus typed object/array reads. Reuses the existing `legado-model-runtime` GSON instance and its strict project deserialization helpers; no second serializer or Intent payload store is introduced.
+- This is the standalone leaf prerequisite used by HandleFileContract/HandleFileActivity for `otherActions` handoff. The contract/activity pair is still not migrated or claimed closed; HandleFileActivity remains blocked on BaseActivity/VMBaseActivity, ActivityTranslucenceBinding/layout, and the actual host registration. No tests, Gradle, CI, APK, artifact download or server action.
+
 ## 1514 — Restore pinned menu tint and toolbar contrast helpers
 
 - 日期：2026-12-18。
