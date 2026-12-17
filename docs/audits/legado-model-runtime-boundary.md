@@ -258,3 +258,10 @@ The synchronous appDb host now replaces a Book and its complete TOC in one Room 
 The BookChapter DAO host now provides list/range/title/index lookup, SQL-LIKE search, count, insertion with Room-like index/URL replacement, transactional vararg updates, resource/content metadata updates, word-count updates and delete-by-book. All writes route through the single LegadoCoreDatabase/LegadoCoreRoomStore owner.
 
 Android instrumentation source covers replacement across Book URLs and future unknown Book/Chapter fields; tests remain unexecuted.
+
+
+## ContentHelp and BookContent migration (record 1428)
+
+The complete pinned ContentHelp.reSegment algorithm and BookContent result model have been added to the app runtime. The paragraph reconstruction path retains the pinned quote/dialogue tracking, repeated quoted-term dictionary, quote correction, sentence split heuristics and randomized long-paragraph split behavior. No substitute simplified paragraph formatter was introduced.
+
+JVM tests cover repeated chapter-heading removal, preservation of text across source paragraphs and BookContent newline rendering. Test sources remain unexecuted. The next open content dependency is ContentProcessor's same-title file cache and replacement-rule lifecycle.

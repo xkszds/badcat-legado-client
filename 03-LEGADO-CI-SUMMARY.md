@@ -1,3 +1,10 @@
+## 1428 — Migrate pinned paragraph re-segmentation and BookContent result model
+
+- Migrated the complete pinned ContentHelp.reSegment paragraph reconstruction algorithm and its quote/dialogue-aware splitting helpers without simplifying the upstream behavior or replacing the random split heuristic.
+- Migrated BookContent with same-title-removal status, rendered paragraph list, effective replacement rules, title length and display title; its string form retains newline joining.
+- Added deterministic JVM regression source for repeated chapter-heading removal, paragraph text retention and BookContent rendering. Tests remain unexecuted.
+- Updated the live checklist: BookHelp.getDurChapter/Book.migrateTo and atomic Book+TOC/TOC DAO are now closed; the next dependency is ContentProcessor's file-backed same-title cache and content-rule lifecycle. No build/CI/APK/server action.
+
 ## 1426 — Restore pinned Book.migrateTo() and chapter-position matching
 
 - Migrated the pinned BookHelp.getDurChapter() algorithm into a focused BookChapterMigration owner: chapter-number extraction, normalized-title Jaccard matching, nearest-index tie-breaking, bounded number fallback and pinned empty/early-index behavior.

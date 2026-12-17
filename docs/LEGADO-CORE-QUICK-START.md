@@ -20,8 +20,8 @@
 - 唯一开发分支：main；写入前核对 HEAD，提交使用旧 HEAD 作 expected SHA，提交后重新核对分支和清单。
 - 固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a；不得静默升级。
 - 当前主线：第三阶段上游核心差异闭合。真实上游类型、服务和依赖必须迁移；不得用 DTO、Any?、marker 或空实现冒充闭合。
-- 当前最新第三类记录：1427。1427 接通同步 BookDao.replace(old,new,toc) 和完整 BookChapter TOC DAO，旧/新 Book 与 TOC 的 typed/raw 快照先校验，再原子替换并保留 unknown JSON；新增 Android instrumentation 回归源码未执行。1426 恢复 pinned BookChapterMigration 章节匹配算法和 Book.migrateTo() 的进度/标题替换/本地阅读设置迁移；补入上游 Apache Commons Text 1.13.1，新增 JVM 与 Android 回归源码未执行。下一步闭合旧 Book/新 Book/TOC 单事务替换及 BookChapter TOC DAO；活动 ReadBook 状态解除仍待真实 ReadBook owner。
-- 已覆盖：Book/BookChapter/SearchBook/ReadRecord 的 Room projection 与 raw JSON lossless mapping；保持现有 projection entity 为唯一 Room owner。ReadRecord.saveWithCover、时长累计、封面持久化和完整 ReadRecordDao 查询/聚合/元数据 API 已迁入，新增回归源码未执行。Book.migrateTo() 的章节匹配与进度/本地设置迁移已迁入；尚未闭合：旧 Book/新 Book/TOC 原子替换与完整 BookChapter TOC DAO，BookHelp/ContentProcessor 其余服务和 BookSource/AnalyzeUrl 依赖；活动 ReadBook 状态解除、完整 ReadBook 生命周期 owner 与 CanvasRecorder 绘制实现仍未迁入。
+- 当前最新第三类记录：1428。1428 迁入 pinned ContentHelp.reSegment 段落重排/引号对话切分算法和 BookContent 结果模型；新增 JVM 回归源码未执行。1427 已闭合 Book/TOC 单事务替换与完整 BookChapter TOC DAO；1426 已闭合 BookChapterMigration/Book.migrateTo。下一步迁入 ContentProcessor 的同标题缓存、正文替换规则生命周期和内容结果生成；活动 ReadBook 状态解除仍待真实 ReadBook owner。
+- 已覆盖：Book/BookChapter/SearchBook/ReadRecord 的 Room projection 与 raw JSON lossless mapping；保持现有 projection entity 为唯一 Room owner。ReadRecord.saveWithCover、时长累计、封面持久化和完整 ReadRecordDao 查询/聚合/元数据 API 已迁入，新增回归源码未执行。Book.migrateTo() 的 pinned 章节匹配/进度迁移、Book+TOC 单事务替换与 BookChapter TOC DAO 已迁入；ContentHelp.reSegment 和 BookContent 已迁入，新增 JVM 回归源码未执行。尚未闭合：ContentProcessor 同标题缓存/正文替换规则生命周期、BookSource/AnalyzeUrl 真实 runtime host；活动 ReadBook 状态解除、完整 ReadBook 生命周期 owner 与 CanvasRecorder 绘制实现仍未迁入。
 
 ## 执行约束
 
@@ -34,4 +34,4 @@
 
 ## 唯一下一步
 
-下一步闭合 BookHelp/ContentProcessor 的正文/章节处理服务与 BookSource/AnalyzeUrl 依赖；重点审查目录解析、章节 URL、书源规则上下文是否有真实 host 缺口。随后迁移真实 ReadBook owner并解除删除活动书籍的状态。所有 DAO 继续复用唯一 LegadoCoreDatabase，不注册重复实体。当前不运行 CI。
+下一步迁入 ContentProcessor 的同标题缓存与正文替换规则生命周期：先迁移 BookHelp.getChapterFiles/章节文件定位和 same-title removal 状态，再复用现有 ReplaceRuleDao/LegadoLiteralReplacement 生成 BookContent；之后审查 BookSource/AnalyzeUrl 的真实 runtime host，最后迁移完整 ReadBook owner并解除删除活动书籍状态。所有 DAO 继续复用唯一 LegadoCoreDatabase，不注册重复实体。当前不运行 CI。
