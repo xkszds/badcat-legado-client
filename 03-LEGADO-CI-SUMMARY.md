@@ -1,3 +1,9 @@
+## 1436 — Correct local TXT fixture identity and verify token-aware fallback
+
+- Corrected the local TXT instrumentation fixture to populate Book.originName with the actual .txt filename; the pinned Book.isLocalTxt predicate requires a local book and a .txt origin name, so the previous fixture could not enter the intended fallback path.
+- Extended the regression to verify both BookHelp.getContent(book, chapter) and the ContentSaveToken overload read the same BookChapter byte range, while the token remains current.
+- Tests remain unexecuted; no build/CI/APK/server action.
+
 ## 1435 — Wire local TXT reads and close cache-token invalidation
 
 - Connected the previously added LocalTextBookReader to both BookHelp.getContent entry points as a cache-miss fallback; local TXT hasContent/getChapterFiles now distinguish local TXT files from remote chapter-cache files using the pinned local/type/extension contract.
@@ -13,7 +19,7 @@
 ## 1433 — Restore local TXT chapter byte-range reading
 
 - Added LocalTextBookReader for the pinned local-TXT chapter contract: resolve file/content URIs, seek to BookChapter.start, read exactly the stored byte range, decode with the Book charset and normalize leading padding.
-- BookHelp.getContent() now falls back to this local TXT reader when no cached chapter file exists; hasContent/getChapterFiles distinguish local TXT books from remote cached chapters.
+- Added LocalTextBookReader for the pinned byte-range contract; the local TXT BookHelp cache-miss fallback and local-TXT-only dispatch were completed in record 1435.
 - Added Android instrumentation source covering a real temporary TXT file, byte offsets, UTF-8 decoding, local cache semantics and chapter content retrieval. Tests remain unexecuted; no build/CI/APK/server action.
 - EPUB/UMD/PDF/MOBI readers, image/resource services and invalid-cache cleanup remain open.
 

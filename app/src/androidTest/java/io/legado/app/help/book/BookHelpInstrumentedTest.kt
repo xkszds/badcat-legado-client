@@ -60,6 +60,7 @@ class BookHelpInstrumentedTest {
             name = "Local $suffix",
             author = "Author",
             origin = io.legado.app.constant.BookType.localTag,
+            originName = file.name,
             charset = "UTF-8",
         )
         val content = "正文内容\n下一行"
@@ -72,7 +73,10 @@ class BookHelpInstrumentedTest {
             end = bytes.size.toLong(),
         )
         try {
+            val token = BookHelp.contentSaveToken(book, chapter)
             assertEquals("正文内容\n下一行", BookHelp.getContent(book, chapter)?.trim())
+            assertEquals("正文内容\n下一行", BookHelp.getContent(book, chapter, token)?.trim())
+            assertTrue(BookHelp.isContentSaveCurrent(token))
             assertTrue(BookHelp.hasContent(book, chapter))
             assertTrue(BookHelp.getChapterFiles(book).isEmpty())
         } finally {

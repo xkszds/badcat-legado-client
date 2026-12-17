@@ -298,3 +298,8 @@ Android instrumentation source covers a temporary TXT file, byte offsets and UTF
 ## Local TXT type-mask and test-context correction (record 1434)
 
 The local TXT check now explicitly evaluates `(book.type and BookType.text) > 0`. The Android instrumentation fixture uses the application context's cache directory rather than an undefined test context variable. No test execution occurred.
+
+
+## Local TXT instrumentation fixture correction (record 1436)
+
+The pinned Book.isLocalTxt predicate requires a local book whose originName ends in .txt. The earlier instrumentation fixture supplied the local origin/type and file URI but omitted originName, so it did not actually exercise the fallback. Record 1436 sets originName to the temporary file name and asserts both direct and ContentSaveToken BookHelp.getContent overloads return the stored byte range. Tests remain unexecuted.
