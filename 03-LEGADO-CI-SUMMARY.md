@@ -1,3 +1,9 @@
+## 1463 — Close an owned response if coroutine cancellation wins handoff dispatch
+
+- Hardened the caller-owned response handoff with the cancellable-continuation `onCancellation` callback. If the coroutine is cancelled after the response is resumed but before the caller receives it, the transferred handle is closed instead of leaking the live response body/socket.
+- Removed an unused response reference from the handoff path; cancellation while waiting for headers still cancels the active Call, and the callback closes a response that arrives after cancellation.
+- Static source review only. No Gradle/test/CI/APK/server action; the existing lifecycle regression sources remain unexecuted.
+
 ## 1462 — Add raw byte and caller-owned InputStream APIs
 
 - Added raw byte and live InputStream adapter APIs over the same caller-owned OkHttp response; close/cancel ownership is explicit. Regression sources are not executed. No Gradle/CI/APK/server action; first-layer CI remains blocked pending full Stage 3 closure.

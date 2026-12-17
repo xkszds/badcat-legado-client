@@ -20,7 +20,7 @@
 - 唯一开发分支：main；写入前核对 HEAD，提交使用旧 HEAD 作 expected SHA，提交后重新核对分支和清单。
 - 固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a；不得静默升级。
 - 当前主线：第三阶段上游核心差异闭合。真实上游类型、服务和依赖必须迁移；不得用 DTO、Any?、marker 或空实现冒充闭合。
-- 当前最新第三类记录：1462。1461 已在共享 OkHttpSourceRequestClient 内完成真实 caller-owned Call/Response/ResponseBody 交接；1462 新增 raw byte 与 live InputStream adapter，InputStream.close() 释放响应，cancel() 取消底层 Call。回归源码覆盖字节/流消费但未执行。剩余完整 pinned HTTP helper ABI 与 AnalyzeUrl call sites、Cronet runtime artifacts/Loader/init。
+- 当前最新第三类记录：1463。1461/1462 已补齐共享 OkHttp owner 的 live Response、raw byte 与 caller-owned InputStream adapter；1463 处理协程在响应交接分发前取消时的 handle 关闭，避免泄漏。所有新增回归源码未执行。剩余 pinned HTTP helper 全 ABI 与 AnalyzeUrl call sites、Cronet runtime artifacts/Loader/init。
 
 ## 执行约束
 
