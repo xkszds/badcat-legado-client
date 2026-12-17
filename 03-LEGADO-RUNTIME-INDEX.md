@@ -1,3 +1,9 @@
+## 1399 — Close the pinned Splitties host dependencies
+
+- Added the exact upstream Splitties 3.0.0 app-context and system-services artifacts to the Android app. Existing source imports already use appCtx; the FileDoc/SAF path additionally needs downloadManager.
+- Added Android instrumentation regression source for application-context identity and DownloadManager service resolution. Not executed.
+- This closes the missing library dependency, not the FileDoc/UriExtensions runtime itself. FileDoc, RealPathUtil, DocumentUtils and ArchiveUtils facade migration remain open. No Gradle/CI/APK/server action.
+
 ## 1398 — Port the pinned native archive reader utility
 
 - Ported pinned LibArchiveUtils using the existing libarchive 1.1.6 app dependency and the already-migrated ArchivePathUtils path-containment guard.

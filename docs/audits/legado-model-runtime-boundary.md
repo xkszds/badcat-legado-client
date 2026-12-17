@@ -124,3 +124,8 @@ The pinned `SvgUtils` utility is now in app runtime with the exact `com.caverock
 ## Native archive reader utility (record 1398)
 
 The pinned `LibArchiveUtils` now uses the existing `me.zhanghai.android.libarchive:library:1.1.6` dependency. Extraction continues to route every entry through the already-migrated `ArchivePathUtils.prepareArchiveEntryFile` canonical containment guard. Android regression source covers entry reads/listing, safe extraction and parent-directory traversal rejection. The higher-level `ArchiveUtils` facade remains open because it depends on the unported `FileDoc` storage abstraction.
+
+
+## Splitties host dependencies (record 1399)
+
+The app sources already reference `splitties.init.appCtx`; the FileDoc/SAF upstream path also uses `splitties.systemservices.downloadManager`. The app module now declares the pinned upstream Splitties 3.0.0 `splitties-appctx` and `splitties-systemservices` artifacts directly rather than relying on an undeclared/transitive classpath. Android instrumentation source checks application-context and DownloadManager resolution. FileDoc/UriExtensions behavior is still not migrated.

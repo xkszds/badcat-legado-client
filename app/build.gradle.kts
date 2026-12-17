@@ -34,6 +34,9 @@ kotlin {
 ksp { arg("room.schemaLocation", "$projectDir/schemas") }
 
 dependencies {
+    // Pinned upstream application-context and Android system-service helpers.
+    implementation("com.louiscad.splitties:splitties-appctx:3.0.0")
+    implementation("com.louiscad.splitties:splitties-systemservices:3.0.0")
     implementation("com.caverock:androidsvg-aar:1.4")
     implementation(project(":integration-contract"))
     // Pinned upstream AndroidX runtime/UI dependencies required by the Legado source helpers.

@@ -20,7 +20,7 @@
 - 唯一开发分支：main；写入前核对 HEAD，提交使用旧 HEAD 作 expected SHA，提交后重新核对分支和清单。
 - 固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a；不得静默升级。
 - 当前主线：第三阶段上游核心差异闭合。真实上游类型、服务和依赖必须迁移；不得用 DTO、Any?、marker 或空实现冒充闭合。
-- 当前最新第三类记录：1398。1398 迁入 pinned LibArchiveUtils，复用 libarchive 1.1.6 与 ArchivePathUtils 安全路径校验，新增 Android ZIP 读取/解压回归源码（未运行）；1397 SvgUtils，1396 parseJsRequestHeaders，1395 ReplaceRule DAO 适配器（未接 appDb）。详细范围以 03-LEGADO-RUNTIME-INDEX.md 顶部记录为准。
+- 当前最新第三类记录：1399。1399 补齐 pinned Splitties 3.0.0 app-context/system-services 依赖及 Android 宿主服务回归源码（未运行）；1398 LibArchiveUtils，1397 SvgUtils，1396 parseJsRequestHeaders，1395 ReplaceRule DAO 适配器。详细范围以 03-LEGADO-RUNTIME-INDEX.md 顶部记录为准。
 - 已覆盖：Book/BookChapter/SearchBook 的 Room projection 与 raw JSON lossless mapping；保持 LegadoBookEntity/LegadoBookChapterEntity 为单一 Room owner。ReadBookConfig 已迁入但尚未执行验证；尚未闭合：appDb DAO 宿主门面与 ReplaceRule 适配器接线、真实 Book/BookChapter app-runtime 类型及服务与现有 projection store 的桥接、AnalyzeUrl、BaseSource、BookSource、JsExtensions、BatchContentContext、BookSourceExtensions、ConcurrentRateLimiter、JsSourceEngine，以及 BookSourcePart.getBookSource()/toBookSource() 的无损映射。
 
 ## 执行约束
