@@ -1,3 +1,9 @@
+## 1509 — Deduplicate shared dialog theme extensions
+
+- 日期：2026-12-17。
+- Reconciled the file-picker theme helper with the already migrated `DialogThemeExtensions.kt`: removed duplicate `Context.accentColor` and `Context.filletBackground` declarations. Those remain owned once by DialogThemeExtensions; FilePickerThemeExtensions now contains only its additional primary/dark/text/popup helpers.
+- This is a compile-closure correction to 1508, not a second theme implementation. No tests, Gradle, CI, APK, artifact download or server action.
+
 ## 1508 — Migrate pinned file-picker text widgets and theme accessors
 
 - 日期：2026-12-17。
