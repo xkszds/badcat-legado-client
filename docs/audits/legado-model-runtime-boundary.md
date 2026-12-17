@@ -265,3 +265,12 @@ Android instrumentation source covers replacement across Book URLs and future un
 The complete pinned ContentHelp.reSegment algorithm and BookContent result model have been added to the app runtime. The paragraph reconstruction path retains the pinned quote/dialogue tracking, repeated quoted-term dictionary, quote correction, sentence split heuristics and randomized long-paragraph split behavior. No substitute simplified paragraph formatter was introduced.
 
 JVM tests cover repeated chapter-heading removal, preservation of text across source paragraphs and BookContent newline rendering. Test sources remain unexecuted. The next open content dependency is ContentProcessor's same-title file cache and replacement-rule lifecycle.
+
+
+## ContentProcessor runtime closure (record 1429)
+
+ContentProcessor now reproduces the pinned content pipeline: processor reuse per (bookName, origin), title/content rule cache refresh, same-title removal with original-title then replaced-title matching, optional ContentHelp re-segmentation, Chinese conversion, special HTML placeholder protection, ordered scoped content replacements, timed-rule disable, effective-rule tracking, title reinsertion and API 26–27 NBSP handling.
+
+Regex and @js rules reuse the existing LegadoLiteralReplacement deadline matcher and RhinoLegadoJsReplacementEvaluator. Each rule is evaluated in caller order so timeout/error behavior and effective-rule accounting remain per-rule. BookContentProcessorFiles stores .nr marker files in a dedicated per-book files directory; it is not the parsed/offline FileChapterContentCache.
+
+JVM tests cover paragraph title metrics, same-title matching, literal content replacement and marker persistence; tests remain unexecuted. Remaining BookHelp file/image services and ReadBook lifecycle integration are still open.
