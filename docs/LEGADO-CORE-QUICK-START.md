@@ -16,6 +16,8 @@
 
 ## 当前基线
 
+- 当前最新第三类记录：1514。共享 MenuExtensions 已迁入并接管 FilePickerDialog 原有菜单 tint 调用；补齐 toolbar 文字对比度与透明导航栏 theme accessor。BaseActivity 的 TitleBar、PopupAction、背景图和最终 host wiring 仍未闭合。
+
 - 当前最新第三类记录：1513。已迁入 Activity window/system-bar helpers（含 API 30+ window insets 计算、状态/导航栏颜色与图标对比度、fullscreen、软键盘隐藏）；BaseActivity 的 TitleBar、背景图、toolbar/menu 仍待闭合。
 
 - 当前最新第三类记录：1512。已补齐 BaseActivity 所需的 AppContextWrapper、ConfigurationExtensions、Theme enum 和 AppConst.menuViewNames；BaseActivity 本体仍受 TitleBar、主题背景、系统栏、toolbar/menu 与 window helpers 等真实依赖阻塞。

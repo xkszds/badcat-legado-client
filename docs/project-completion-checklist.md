@@ -1,3 +1,10 @@
+## 1514 — Restore pinned menu tint and toolbar contrast helpers
+
+- 日期：2026-12-18。
+- Replaced the file-picker-only Menu.applyTint helper with the shared pinned menu tint owner: Theme-aware action/overflow icon tinting, SearchView tinting, open-menu icon visibility/tint, menu transaction fencing and long-click action-view helper. Existing FilePickerDialog call sites retain the default one-argument API.
+- Added the missing toolbar foreground contrast calculation and transparent-navigation-bar projection to the existing theme extension owner, reusing ThemeStore and the already migrated primary/background color accessors. Used platform white/black constants for the pinned MD white/black values to avoid importing an unrelated palette resource bundle.
+- BaseActivity still awaits TitleBar, its popup action host, background-image loading and final host integration. No tests, Gradle, CI, APK, artifact download or server action.
+
 ## 1513 — Migrate pinned Activity window and system-bar helpers
 
 - 日期：2026-12-18。

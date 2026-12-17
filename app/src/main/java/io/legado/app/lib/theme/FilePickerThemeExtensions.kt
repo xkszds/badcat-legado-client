@@ -43,3 +43,13 @@ val Context.isNightTheme: Boolean
 
 val Context.primaryTextColor: Int
     get() = getPrimaryTextColor(isDarkTheme)
+
+
+/** Resolve toolbar foreground contrast against the actual toolbar surface. */
+fun Context.getToolbarTextColor(transparentBar: Boolean): Int {
+    val barColor = if (transparentBar) backgroundColor else primaryColor
+    return getPrimaryTextColor(ColorUtils.isColorLight(barColor))
+}
+
+val Context.transparentNavBar: Boolean
+    get() = ThemeStore.transparentNavBar(this)
