@@ -4,6 +4,7 @@ import app.badcat.engine.EngineResult
 import app.badcat.engine.SourceHttpRequest
 import app.badcat.engine.SourceHttpResponse
 import app.badcat.engine.SourceRequestClient
+import app.badcat.engine.SourceOwnedHttpResponse
 import kotlinx.coroutines.runBlocking
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.Protocol
@@ -103,4 +104,50 @@ class SharedHttpHelperAdapterTest {
             }
         }
     }
+
+    @Test
+    fun ownedResponseHandleExposesLiveBodyAndIdempotentCloseCancelOwnership() = runBlocking {
+        val client = okhttp3.OkHttpClient()
+        val call = client.newCall(Request.Builder().url("https://example.test/live").build())
+        val response = Response.Builder()
+            .request(call.request())
+            .protocol(Protocol.HTTP_1_1)
+            .code(200)
+            .message("OK")
+            .body("live-body".toResponseBody("text/plain".toMediaType()))
+            .build()
+        val owned = SourceOwnedHttpResponse(call, response)
+        val fake = object : SourceRequestClient {
+            override suspend fun execute(request: SourceHttpRequest): EngineResult<SourceHttpResponse> =
+                error("owned response must not use buffered execute")
+            override suspend fun executeOwned(request: SourceHttpRequest): EngineResult<SourceOwnedHttpResponse> =
+                EngineResult.Success(owned)
+        }
+
+        val returned = SharedHttpHelperAdapter(fake).newCallResponseHandle(
+            SourceHttpRequest(sourceId = "source", url = "https://example.test/live"),
+        )
+        assertEquals("live-body", returned.body!!.string())
+        returned.close()
+        returned.close()
+        returned.cancel()
+        assertEquals(true, returned.call.isCanceled())
+    }
+
+    @Test
+    fun ownedResponseFailsClosedForHostsWithoutLiveResponseSupport() = runBlocking {
+        val client = object : SourceRequestClient {
+            override suspend fun execute(request: SourceHttpRequest): EngineResult<SourceHttpResponse> =
+                EngineResult.Success(SourceHttpResponse(200, request.url, body = "snapshot"))
+        }
+        assertThrows(IOException::class.java) {
+            runBlocking {
+                SharedHttpHelperAdapter(client).newCallResponseHandle(
+                    SourceHttpRequest(sourceId = "source", url = "https://example.test/live"),
+                )
+            }
+        }
+    }
+
+
 }

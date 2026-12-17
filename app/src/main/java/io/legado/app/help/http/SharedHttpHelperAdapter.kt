@@ -4,6 +4,7 @@ import app.badcat.engine.EngineResult
 import app.badcat.engine.SourceHttpRequest
 import app.badcat.engine.SourceHttpResponse
 import app.badcat.engine.SourceRequestClient
+import app.badcat.engine.SourceOwnedHttpResponse
 import okhttp3.Response
 import okhttp3.ResponseBody
 import java.io.IOException
@@ -12,15 +13,31 @@ import java.io.IOException
  * App-facing bridge for the response-returning portion of pinned OkHttpUtils.
  *
  * The supplied SourceRequestClient remains the only source HTTP transport owner.
- * The returned raw Response is a buffered snapshot owned by the caller and must
- * be closed by that caller. Requests requiring a raw socket/stream are not
- * synthesized from the decoded response model.
+ * Caller-owned APIs are backed by the same shared transport and expose a live response;
+ * they never synthesize a replayable body from decoded bytes.
  */
 class SharedHttpHelperAdapter(
     private val requestClient: SourceRequestClient,
 ) {
+    /**
+     * Preferred lifecycle-safe API: caller owns both the live response body and Call.
+     * Close the handle when finished; call cancel() to abort an in-flight body read.
+     */
+    suspend fun newCallResponseHandle(
+        request: SourceHttpRequest,
+        retry: Int = 0,
+    ): SourceOwnedHttpResponse = when (
+        val result = requestClient.executeOwned(request.copy(retryCount = retry.coerceAtLeast(0)))
+    ) {
+        is EngineResult.Success -> result.value
+        is EngineResult.Failure -> throw IOException(
+            "Source HTTP owned-response request failed (${result.code}): ${result.message}",
+            result.cause,
+        )
+    }
+
     suspend fun newCallResponse(request: SourceHttpRequest, retry: Int = 0): Response =
-        execute(request, retry).requireRawResponse()
+        newCallResponseHandle(request, retry).response
 
     suspend fun newCallResponseBody(request: SourceHttpRequest, retry: Int = 0): ResponseBody {
         val response = newCallResponse(request, retry)

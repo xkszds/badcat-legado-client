@@ -72,6 +72,106 @@ class OkHttpSourceRequestClient(
         consumeBody: (java.io.InputStream) -> Unit,
     ): EngineResult<SourceHttpResponse> = executeInternal(request, consumeBody)
 
+
+    override suspend fun executeOwned(
+        request: SourceHttpRequest,
+    ): EngineResult<SourceOwnedHttpResponse> {
+        if (request.sourceId.isBlank() || request.url.isBlank() ||
+            request.timeoutMillis?.let { it <= 0 || it > Int.MAX_VALUE } == true ||
+            request.connectTimeoutMillis?.let { it <= 0 || it > Int.MAX_VALUE } == true ||
+            request.callTimeoutMillis?.let { it < 0 || it > Int.MAX_VALUE } == true
+        ) {
+            return EngineResult.Failure(EngineErrorCode.INVALID_SOURCE, "Source identity and request URL must not be blank")
+        }
+        if (request.url.startsWith("data:")) {
+            return EngineResult.Failure(
+                EngineErrorCode.UNSUPPORTED_RULE,
+                "A data URI has no live HTTP Call or ResponseBody to transfer",
+            )
+        }
+        return try {
+            val (client, preparedRequest) = prepareRequest(request)
+            EngineResult.Success(
+                awaitOwnedResponseWithRetry(client, preparedRequest, request.retryCount),
+            )
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (invalid: IllegalArgumentException) {
+            EngineResult.Failure(
+                EngineErrorCode.INVALID_SOURCE,
+                "Invalid request for source '${request.sourceId}': ${invalid.message}",
+                invalid,
+            )
+        } catch (failure: Exception) {
+            EngineResult.Failure(
+                EngineErrorCode.NETWORK,
+                "HTTP request failed for source '${request.sourceId}': ${failure.message}",
+                failure,
+            )
+        }
+    }
+
+    /**
+     * Returns ownership only after retry selection is complete. Until that point
+     * cancellation closes the active response; after hand-off the caller owns both
+     * the Call and the unconsumed live ResponseBody.
+     */
+    private suspend fun awaitOwnedResponseWithRetry(
+        client: OkHttpClient,
+        request: Request,
+        retryCount: Int,
+    ): SourceOwnedHttpResponse = suspendCancellableCoroutine { continuation ->
+        val activeCall = java.util.concurrent.atomic.AtomicReference<okhttp3.Call?>()
+        val activeResponse = java.util.concurrent.atomic.AtomicReference<Response?>()
+        val transferLock = Any()
+        var retriesRemaining = retryCount.coerceAtLeast(0)
+
+        continuation.invokeOnCancellation {
+            synchronized(transferLock) {
+                activeCall.get()?.cancel()
+                activeResponse.getAndSet(null)?.close()
+            }
+        }
+
+        fun enqueueAttempt() {
+            if (!continuation.isActive) return
+            val call = client.newCall(request)
+            activeCall.set(call)
+            if (!continuation.isActive) {
+                call.cancel()
+                return
+            }
+            call.enqueue(object : okhttp3.Callback {
+                override fun onFailure(call: okhttp3.Call, e: IOException) {
+                    if (continuation.isActive) continuation.resumeWithException(e)
+                }
+
+                override fun onResponse(call: okhttp3.Call, response: Response) {
+                    if (!continuation.isActive) {
+                        response.close()
+                        return
+                    }
+                    if (retriesRemaining > 0 && shouldRetryHttpResponse(response.code)) {
+                        response.close()
+                        retriesRemaining--
+                        enqueueAttempt()
+                        return
+                    }
+                    val owned = SourceOwnedHttpResponse(call, response)
+                    synchronized(transferLock) {
+                        if (continuation.isActive) {
+                            activeResponse.set(null)
+                            continuation.resume(owned)
+                        } else {
+                            owned.close()
+                        }
+                    }
+                }
+            })
+        }
+        enqueueAttempt()
+    }
+
     private suspend fun executeInternal(
         request: SourceHttpRequest,
         streamConsumer: ((java.io.InputStream) -> Unit)?,
@@ -114,61 +214,12 @@ class OkHttpSourceRequestClient(
                     ),
                 )
             }
-            val client = clientFor(request)
-            val builder = Request.Builder().url(request.url)
-            val injectDefaultUserAgent = request.injectDefaultUserAgentBeforeHeaders
-                ?: request.headers.keys.none { it.equals("User-Agent", ignoreCase = true) }
-            if (injectDefaultUserAgent) {
-                defaultUserAgentProvider?.invoke()?.takeIf { it.isNotBlank() }?.let {
-                    builder.addHeader("User-Agent", it)
-                }
-            }
-            request.headers.forEach { (name, value) -> builder.addHeader(name, value) }
-            if (request.useCookieJar) {
-                builder.header(COOKIE_JAR_HEADER, "1")
-            } else {
-                builder.removeHeader(COOKIE_JAR_HEADER)
-            }
-            builder.tag(
-                LegadoCookieStoreKeyTag::class.java,
-                request.cookieStoreKey?.let(::LegadoCookieStoreKeyTag),
-            )
-
-            val method = request.method.uppercase()
-            val requestBody = request.body?.let { body ->
-                // AnalyzeUrl looks up headerMap["Content-Type"] with exact key casing.
-                // It also routes every blank body through postForm, even when an
-                // explicit Content-Type was supplied.
-                val exactContentType = request.headers["Content-Type"]
-                val contentType = if (request.preserveExplicitBodyContentType) {
-                    exactContentType?.takeIf(String::isNotBlank)?.toMediaType()
-                } else {
-                    when {
-                        body.isBlank() -> "application/x-www-form-urlencoded".toMediaType()
-                        !exactContentType.isNullOrBlank() -> exactContentType.toMediaType()
-                        exactContentType != null && exactContentType.isNotEmpty() ->
-                            "application/json; charset=UTF-8".toMediaType()
-                        body.trimStart().startsWith("{") ||
-                            body.trimStart().startsWith("[") ||
-                            body.trim().let { it.startsWith("<") && it.endsWith(">") } ->
-                            "application/json; charset=UTF-8".toMediaType()
-                        else -> "application/x-www-form-urlencoded".toMediaType()
-                    }
-                }
-                body.toRequestBody(contentType)
-            }
-            val bodyForMethod = when {
-                method in BODY_REQUIRED_METHODS -> requestBody
-                    ?: ByteArray(0).toRequestBody(null)
-                method in BODY_FORBIDDEN_METHODS -> null
-                else -> requestBody
-            }
-            builder.method(method, bodyForMethod)
+            val (client, preparedRequest) = prepareRequest(request)
 
             val callStartedAtNanos = System.nanoTime()
             val parsed = awaitResponseWithRetry(
                 client = client,
-                request = builder.build(),
+                request = preparedRequest,
                 retryCount = request.retryCount,
                 encodeBodyAsHex = request.type != null,
                 analyzeUrlType = request.type,
@@ -193,6 +244,63 @@ class OkHttpSourceRequestClient(
                 failure,
             )
         }
+    }
+
+
+    /** Builds every source request through the same shared client and policy path. */
+    private fun prepareRequest(request: SourceHttpRequest): Pair<OkHttpClient, Request> {
+        val client = clientFor(request)
+        val builder = Request.Builder().url(request.url)
+        val injectDefaultUserAgent = request.injectDefaultUserAgentBeforeHeaders
+            ?: request.headers.keys.none { it.equals("User-Agent", ignoreCase = true) }
+        if (injectDefaultUserAgent) {
+            defaultUserAgentProvider?.invoke()?.takeIf { it.isNotBlank() }?.let {
+                builder.addHeader("User-Agent", it)
+            }
+        }
+        request.headers.forEach { (name, value) -> builder.addHeader(name, value) }
+        if (request.useCookieJar) {
+            builder.header(COOKIE_JAR_HEADER, "1")
+        } else {
+            builder.removeHeader(COOKIE_JAR_HEADER)
+        }
+        builder.tag(
+            LegadoCookieStoreKeyTag::class.java,
+            request.cookieStoreKey?.let(::LegadoCookieStoreKeyTag),
+        )
+
+        val method = request.method.uppercase()
+        val requestBody = request.body?.let { body ->
+            // AnalyzeUrl looks up headerMap["Content-Type"] with exact key casing.
+            // It also routes every blank body through postForm, even when an
+            // explicit Content-Type was supplied.
+            val exactContentType = request.headers["Content-Type"]
+            val contentType = if (request.preserveExplicitBodyContentType) {
+                exactContentType?.takeIf(String::isNotBlank)?.toMediaType()
+            } else {
+                when {
+                    body.isBlank() -> "application/x-www-form-urlencoded".toMediaType()
+                    !exactContentType.isNullOrBlank() -> exactContentType.toMediaType()
+                    exactContentType != null && exactContentType.isNotEmpty() ->
+                        "application/json; charset=UTF-8".toMediaType()
+                    body.trimStart().startsWith("{") ||
+                        body.trimStart().startsWith("[") ||
+                        body.trim().let { it.startsWith("<") && it.endsWith(">") } ->
+                        "application/json; charset=UTF-8".toMediaType()
+                    else -> "application/x-www-form-urlencoded".toMediaType()
+                }
+            }
+            body.toRequestBody(contentType)
+        }
+        val bodyForMethod = when {
+            method in BODY_REQUIRED_METHODS -> requestBody
+                ?: ByteArray(0).toRequestBody(null)
+            method in BODY_FORBIDDEN_METHODS -> null
+            else -> requestBody
+        }
+        builder.method(method, bodyForMethod)
+
+        return client to builder.build()
     }
 
     internal fun clientFor(request: SourceHttpRequest): OkHttpClient {

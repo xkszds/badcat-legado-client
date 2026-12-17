@@ -12,6 +12,16 @@ import java.util.Base64
 interface SourceRequestClient {
     suspend fun execute(request: SourceHttpRequest): EngineResult<SourceHttpResponse>
 
+    /**
+     * Transfer the live OkHttp call/response to the caller. Hosts that cannot
+     * guarantee a real, caller-owned response must fail closed.
+     */
+    suspend fun executeOwned(request: SourceHttpRequest): EngineResult<SourceOwnedHttpResponse> =
+        EngineResult.Failure(
+            EngineErrorCode.UNSUPPORTED_RULE,
+            "This HTTP host does not expose a caller-owned live response",
+        )
+
     /** Stream a response body to its consumer; hosts without streaming support use a byte snapshot. */
     suspend fun executeStreaming(
         request: SourceHttpRequest,
@@ -24,6 +34,31 @@ interface SourceRequestClient {
             java.io.ByteArrayInputStream(bytes).use(consumeBody)
             EngineResult.Success(response.copy(body = "", bodyBytes = null, rawResponse = null))
         }
+    }
+}
+
+
+/**
+ * Caller-owned live HTTP response. close() releases the body; cancel() additionally
+ * aborts the underlying Call. Both operations are idempotent and safe from any thread.
+ */
+class SourceOwnedHttpResponse(
+    val call: okhttp3.Call,
+    val response: okhttp3.Response,
+) : java.io.Closeable {
+    private val closed = java.util.concurrent.atomic.AtomicBoolean(false)
+    private val cancelled = java.util.concurrent.atomic.AtomicBoolean(false)
+
+    val body: okhttp3.ResponseBody?
+        get() = response.body
+
+    fun cancel() {
+        if (cancelled.compareAndSet(false, true)) call.cancel()
+        close()
+    }
+
+    override fun close() {
+        if (closed.compareAndSet(false, true)) response.close()
     }
 }
 
