@@ -1,3 +1,9 @@
+## 1474 — Preserve source login headers for caller-owned live responses
+
+- Extended `SourceLoginSessionRequestClient` to apply the same pinned source/login/URL-option header merge before delegating `executeOwned()`. This keeps authentication semantics intact for streaming consumers that take ownership of the live OkHttp Call/ResponseBody, including the upcoming Media3 DataSource host.
+- Added regression source asserting saved login headers reach the owned request and the exact live response owner is returned unchanged. No additional client is created by the production adapter.
+- Static source review only; tests have not been executed. No Gradle, CI, APK, artifact download or server action.
+
 ## 1473 — Restore AnalyzeUrl GlideUrl headers over the shared image request path
 
 - Migrated the pinned public `AnalyzeUrl.getGlideUrl(): GlideUrl` behavior and `GlideHeaders` adapter. It calls the same AnalyzeUrl cookie merge and exposes the resolved URL plus source/URL-option headers to Glide without copying away the live header map.

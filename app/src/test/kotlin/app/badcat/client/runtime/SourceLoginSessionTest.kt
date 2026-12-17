@@ -5,6 +5,12 @@ import app.badcat.engine.EngineResult
 import app.badcat.engine.SourceHttpRequest
 import app.badcat.engine.SourceHttpResponse
 import app.badcat.engine.SourceRequestClient
+import app.badcat.engine.SourceOwnedHttpResponse
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.Protocol
+import okhttp3.Response
+import okhttp3.ResponseBody.Companion.toResponseBody
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -15,9 +21,14 @@ import kotlin.coroutines.EmptyCoroutineContext
 class SourceLoginSessionTest {
     private class RecordingClient : SourceRequestClient {
         var lastRequest: SourceHttpRequest? = null
+        var ownedResponse: EngineResult<SourceOwnedHttpResponse>? = null
         override suspend fun execute(request: SourceHttpRequest): EngineResult<SourceHttpResponse> {
             lastRequest = request
             return EngineResult.Success(SourceHttpResponse(200, request.url, body = "ok"))
+        }
+        override suspend fun executeOwned(request: SourceHttpRequest): EngineResult<SourceOwnedHttpResponse> {
+            lastRequest = request
+            return ownedResponse ?: super.executeOwned(request)
         }
     }
 
@@ -110,6 +121,46 @@ class SourceLoginSessionTest {
         assertEquals("session-A", request.headers["X-Session"])
         assertEquals("application/json", request.headers["Accept"])
         store.clearSource(sourceA)
+    }
+
+    @Test
+    fun savedLoginHeadersAreAppliedToCallerOwnedStreamingResponses() = runBlocking {
+        val store = InMemorySourceLoginSessionStore
+        val source = "owned-response-login-header"
+        store.clearSource(source)
+        RhinoSourceLoginExtensions(source, store).putLoginHeader(
+            """{"Authorization":"Bearer live-stream"}""",
+        )
+        val delegate = RecordingClient()
+        val call = OkHttpClient().newCall(
+            Request.Builder().url("https://example.test/media").build(),
+        )
+        val response = Response.Builder()
+            .request(call.request())
+            .protocol(Protocol.HTTP_1_1)
+            .code(200)
+            .message("OK")
+            .body("stream".toResponseBody())
+            .build()
+        val owned = SourceOwnedHttpResponse(call, response)
+        delegate.ownedResponse = EngineResult.Success(owned)
+
+        val result = SourceLoginSessionRequestClient(delegate, store).executeOwned(
+            SourceHttpRequest(
+                sourceId = source,
+                url = "https://example.test/media",
+                loginHeaderEligible = true,
+            ),
+        )
+
+        assertTrue(result is EngineResult.Success)
+        assertTrue((result as EngineResult.Success).value === owned)
+        assertEquals(
+            "Bearer live-stream",
+            requireNotNull(delegate.lastRequest).headers["Authorization"],
+        )
+        owned.close()
+        store.clearSource(source)
     }
 
     @Test

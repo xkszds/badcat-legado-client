@@ -436,6 +436,11 @@ class SourceLoginSessionRequestClient(
     ): EngineResult<SourceHttpResponse> =
         delegate.executeStreaming(withLoginHeaders(request), consumeBody)
 
+    override suspend fun executeOwned(
+        request: SourceHttpRequest,
+    ): EngineResult<app.badcat.engine.SourceOwnedHttpResponse> =
+        delegate.executeOwned(withLoginHeaders(request))
+
     private fun withLoginHeaders(request: SourceHttpRequest): SourceHttpRequest {
         if (request.bypassLoginHeaders || request.loginHeaderEligible == false) return request
         val raw = sessions.getLoginHeader(request.sourceId)
