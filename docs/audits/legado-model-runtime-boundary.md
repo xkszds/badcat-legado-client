@@ -119,3 +119,8 @@ The pinned `parseJsRequestHeaders` helper is an internal package-level contract 
 ## SVG media utility dependency (record 1397)
 
 The pinned `SvgUtils` utility is now in app runtime with the exact `com.caverock:androidsvg-aar:1.4` dependency. Its existing upstream bounds on SVG text size, bitmap dimensions and total pixels are retained; the sizing contract has JVM regression source. This only closes the SVG helper leaf used by BookHelp. It does not migrate ImageUtils, BookHelp, local-book readers, Book/BookChapter or their service cycle.
+
+
+## Native archive reader utility (record 1398)
+
+The pinned `LibArchiveUtils` now uses the existing `me.zhanghai.android.libarchive:library:1.1.6` dependency. Extraction continues to route every entry through the already-migrated `ArchivePathUtils.prepareArchiveEntryFile` canonical containment guard. Android regression source covers entry reads/listing, safe extraction and parent-directory traversal rejection. The higher-level `ArchiveUtils` facade remains open because it depends on the unported `FileDoc` storage abstraction.

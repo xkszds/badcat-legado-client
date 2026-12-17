@@ -1,3 +1,9 @@
+## 1398 — Port the pinned native archive reader utility
+
+- Ported pinned LibArchiveUtils using the existing libarchive 1.1.6 app dependency and the already-migrated ArchivePathUtils path-containment guard.
+- Added Android instrumentation regression source for ZIP entry reads/listing, safe extraction and rejection of parent-directory traversal. Not executed.
+- This closes the native archive-reader leaf used by BookHelp/JsExtensions; ArchiveUtils still awaits the FileDoc storage abstraction, and Book/BookChapter/AnalyzeUrl/BaseSource/JsExtensions remain open. No Gradle/CI/APK/server action.
+
 ## 1397 — Add the pinned SVG rendering utility dependency
 
 - Ported pinned SvgUtils, including bounded SVG text input and bitmap sizing limits, and added the exact upstream androidsvg-aar 1.4 runtime dependency.
