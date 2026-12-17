@@ -1,6 +1,10 @@
-## Current third-category status — 1501
+## Current third-category status — 1502
 
-Pinned Request, RequestManager, PermissionsCompat and PermissionActivity migrated. Manifest registration, required special/runtime permission declarations, four UI strings and the translucent AppCompat DayNight activity theme are present. Reuses the migrated tint stack and existing AppLog/toast/startActivity/NoStackTraceException helpers. HandleFileActivity/file-picker UI chain remains open. No tests, Gradle, CI or APK were run.
+Pinned BaseViewModel, HandleFileViewModel and FilePickerViewModel migrated. BaseViewModel resolves context from the AndroidViewModel Application owner because this host has no io.legado.app.App subclass. Request runtime/PermissionActivity remain migrated. HandleFileContract/HandleFileActivity/FilePickerDialog remain open because the UI base classes, bindings/layouts, adapters/widgets and resources are absent. No tests, Gradle, CI or APK were run.
+
+## Previous dependency snapshot — 1501
+
+Pinned Request, RequestManager, PermissionsCompat and PermissionActivity migrated. Manifest registration, required special/runtime permission declarations, four UI strings and the translucent AppCompat DayNight activity theme are present. Reuses the migrated tint stack and existing AppLog/toast/startActivity/NoStackTraceException helpers. The ViewModel layer was subsequently migrated by record 1502. No tests, Gradle, CI or APK were run.
 
 ## Previous dependency snapshot — 1500
 

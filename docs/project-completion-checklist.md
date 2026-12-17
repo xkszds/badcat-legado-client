@@ -1,3 +1,10 @@
+## 1502 — Migrate pinned file-flow ViewModel substrate
+
+- 日期：2026-12-17。
+- Migrated the pinned `BaseViewModel` (`92edd1bc0209e14db179f8c769f8c93f70906c03`), `HandleFileViewModel` (`6eb110db1c37255299e38b62b3a560e129d82494`) and `FilePickerViewModel` (`d444f49d1a52fa39d2488aad895ff265fe89d1a8`). The two feature ViewModels retain the upstream upload, local DocumentFile/file save, directory listing/filtering, folder creation and LiveData update/error paths.
+- The current Badcat tree has no `io.legado.app.App` Application subclass. The BaseViewModel context accessor therefore uses its existing AndroidViewModel Application instance directly (`getApplication<Application>()`), preserving the context owner without inventing/registering a second Application class. It reuses the existing Coroutine wrapper, DirectLinkUpload, DocumentFile, FileUtils, URI/file helpers, NoStackTraceException and toast helper.
+- This closes only the ViewModel layer. HandleFileContract/HandleFileActivity/FilePickerDialog remain blocked by the absent BaseActivity/VMBaseActivity, BaseDialogFragment, view-binding layouts, adapter/widget dependencies and their resources; no placeholder host was added. Source-only migration; no tests, Gradle, CI, APK, artifact download or server action.
+
 ## 1501 — Migrate pinned permission runtime and activity host
 
 - 日期：2026-12-17。
