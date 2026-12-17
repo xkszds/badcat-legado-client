@@ -6,6 +6,7 @@ import io.legado.app.data.entities.BookChapter
 import io.legado.app.help.book.LocalTextBookReader
 import io.legado.app.help.book.getLocalUri
 import io.legado.app.help.book.isLocalTxt
+import io.legado.app.help.book.isPdf
 import io.legado.app.help.book.isUmd
 import io.legado.app.utils.MD5Utils
 import io.legado.app.utils.inputStream
@@ -24,6 +25,7 @@ object LocalBook {
     fun getChapterList(book: Book): ArrayList<BookChapter> = when {
         book.isEpub -> EpubFile.getChapterList(book)
         book.isUmd -> UmdFile.getChapterList(book)
+        book.isPdf -> PdfFile.getChapterList(book)
         else -> throw IllegalArgumentException("Unsupported local book format: ${book.originName}")
     }
 
@@ -31,6 +33,7 @@ object LocalBook {
         when {
             book.isEpub -> EpubFile.getContent(book, chapter)
             book.isUmd -> UmdFile.getContent(book, chapter)
+            book.isPdf -> PdfFile.getContent(book, chapter)
             book.isLocalTxt -> LocalTextBookReader.getContent(book, chapter)
             else -> null
         }
@@ -42,6 +45,7 @@ object LocalBook {
     fun getImage(book: Book, href: String): InputStream? = when {
         book.isEpub -> EpubFile.getImage(book, href)
         book.isUmd -> UmdFile.getImage(book, href)
+        book.isPdf -> PdfFile.getImage(book, href)
         else -> null
     }
 
@@ -49,12 +53,14 @@ object LocalBook {
         when {
             book.isEpub -> EpubFile.upBookInfo(book)
             book.isUmd -> UmdFile.upBookInfo(book)
+            book.isPdf -> PdfFile.upBookInfo(book)
         }
     }
 
     fun clear(bookUrl: String) {
         EpubFile.clear(bookUrl)
         UmdFile.clear(bookUrl)
+        PdfFile.clear(bookUrl)
     }
 
     fun getCoverPath(book: Book): String {

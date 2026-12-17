@@ -1,3 +1,10 @@
+## 1441 — Migrate the pinned PDF local-book reader and display metrics
+
+- Migrated the pinned `PdfFile` implementation, including PdfRenderer descriptor ownership, bounded page batching (10 pages/chapter), page-image streaming, cover generation, metadata fallback and closeable per-book cache.
+- Migrated the exact pinned `SystemUtils` display/power service helper used by PDF rendering; its Splitties system-service dependency is already declared. Existing BitmapUtils.toInputStream, FileUtils file creation and Uri.isContentScheme host methods satisfy the PDF reader calls.
+- Wired PDF chapter-list/content/image/metadata dispatch and parser-cache invalidation through the production LocalBook entry point. No duplicate dependencies were introduced.
+- Static API/source comparison only. No Gradle compile, JVM/Android tests, CI, APK build or server access. MOBI parser/runtime, archive restore/WebDAV recovery, image/resource fetch/atomic commit and invalid-cache cleanup remain open.
+
 ## 1440 — Migrate the pinned UMD local-book reader and dispatch
 
 - Migrated the exact pinned `UmdFile` reader implementation from `330e606c4d57e08adc056ff8ab7a4132c784da9`, including UmdReader parsing, metadata/cover extraction, chapter list/content, image contract and per-book parser cache invalidation.
