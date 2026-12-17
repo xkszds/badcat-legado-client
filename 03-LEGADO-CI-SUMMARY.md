@@ -1,3 +1,8 @@
+## Current third-category status — 1539 — Migrate pinned highlight matching and text-anchor helpers
+
+- Migrated the pinned `HighlightRuleMatcher`, `HighlightMatcher`, `HighlightTextBuilder` and `HighlightAnchor` implementations from `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`. This closes the pure matching/layout-range/anchor helper dependency: literal and regex matching, title/body scope, cancellation/deadline handling, the shared 10,000-match cap, per-column style resolution and stable text anchors.
+- Added the pinned `HighlightRuleMatcherTest` source. It is source-only and has not been executed.
+- Boundary: the current Badcat `SourceChapterActivity` is a separate WebView reader, not upstream `ReadBook`/Canvas page pipeline. This record does not claim live Room rule observation, WebView markup/style application, or reader refresh. Those remain the next reader integration task. No Gradle, CI, APK, artifact download or server action.
 ## Current third-category status — 1538
 
 Book-source and replace-rule import require explicit confirmation after payload read and before writing to the existing catalog owners; cancel/back performs no write. Shared HTTP transport and existing storage owners are reused. No Gradle, CI or APK.

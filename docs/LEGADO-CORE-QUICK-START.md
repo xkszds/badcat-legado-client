@@ -2,7 +2,7 @@
 
 > **【历史术语警告｜防止任务跑偏】** 旧分支/历史审计中的 Stage-0、Stage-1、Runtime-3.0 Stage 0/1、Task 026/027 等，只是旧架构审计或旧验证工作流标签，不是当前开发阶段编号，也不是当前数字任务记录号。不得因看到这些词就切换阶段、恢复旧门禁或暂停当前主线。历史状态以 main 顶部最新数字记录为准。
 
-> 最近更新：2026-12-17。main HEAD 每次开始与写入前从 GitHub 实时读取，不在文档中固定 SHA。
+> 最近更新：2026-12-18。main HEAD 每次开始与写入前从 GitHub 实时读取，不在文档中固定 SHA。
 
 ## 每次必读顺序
 
@@ -16,7 +16,7 @@
 
 ## 当前基线
 
-- 当前最新第三类记录：1538。四项在线导入缺口已补齐到可用 host：HighlightRule/HighlightRuleFile/HighlightStyle 与唯一 Room DAO（schema v6、5→6 migration）；BaseAssociationViewModel/OnLineImportViewModel；共享 HTTP response owner；Theme/Highlight/AddToBookshelf 对话框及 OnLineImportActivity。书源/替换规则先经确认，再写入现有 FileBookSourceCatalog/FileReplaceRuleCatalog；单本书籍 JSON 提取 bookUrl 后走现有 ReadingEngine 与 Book DAO，多本文件在批量 owner 未闭合前明确拒绝。1537 已将导入列表适配为标准 AndroidX CheckBox/原生监听器；1538 已核实书源/替换规则取消操作不会写入数据。测试源码已添加但未执行。
+- 当前最新第三类记录：1539。1538 在线导入链与 HighlightRule Room v6 持久化已完成；1539 迁入 pinned HighlightRuleMatcher、HighlightMatcher、HighlightTextBuilder、HighlightAnchor 纯逻辑实现及 matcher 回归测试源码（未执行）。当前 Badcat 阅读器仍是独立 WebView 文档管线，尚未接入规则实时读取、HTML 样式标注和返回阅读页刷新；不得把 helper 迁入误报为阅读器高亮闭合。
 - 明确限制：RSS、HTTP TTS、TXT TOC、字典、自动任务导入类型暂不支持并 fail-closed；高亮规则已持久化但当前 reader 尚无实时高亮渲染/刷新 owner；导入主题仅保存预设，不自动应用。主界面/搜索/阅读布局未改。
 
 - 当前最新第三类记录：1534。已迁入 OnLineImportViewModel 的远程文本、readConfig 与自动类型识别；通过 SharedHttpHelperAdapter.newCallResponseHandle 复用 AnalyzeUrlHttpRuntime 的现有 SourceRequestClient，并在读取后关闭真实 response owner。非 2xx 状态转为可见错误；#requestWithoutUA 转成 User-Agent: null，CookieJar 保持启用。冷启动仅在 runtime 未安装时调用正常 BadcatReadingEngineFactory 初始化。请求契约测试源码已添加但未执行。OnLineImportActivity 与真实导入 Dialog/数据 owner 尚未完成。
@@ -93,6 +93,6 @@
 
 ## 唯一下一步
 
-继续闭合未支持导入类型的真实 owners（RSS、HTTP TTS、TXT TOC、字典、自动任务），以及 reader 对 HighlightRuleDao 的实时读取/刷新和高亮渲染；不得用空壳替代。随后再接入 BottomWebViewDialog，复用 DownloadService、WebViewPool/PooledWebView/WebJsExtensions/WebCacheManager、共享 HTTP/Cookie owner 与 HandleFileContract。不得创建第二套数据库或网络客户端。
+下一步先把 HighlightRuleDao 与 1539 matcher/style helper 接入当前 SourceChapterActivity 的 WebView 正文管线，完成异步匹配、HTML 安全标注、规则导入后 onResume 刷新与样式覆盖测试；明确区分此 WebView reader 与上游 ReadBook Canvas pipeline。随后迁入 RSS、HTTP TTS、TXT TOC、字典、自动任务各自真实 storage/runtime owners，再接入 BottomWebViewDialog。不得造空壳或第二套数据库/网络客户端。
 
 此前状态：先核对 pinned OnLineImportViewModel、导入对话框和 readConfig/theme/highlight/book-shelf owner 在当前 main 的覆盖情况，只迁入实际缺失且与现有 owner 可整合的实现；不造空壳 Activity/ViewModel/导入 Dialog。随后接入 BottomWebViewDialog，复用现有 WebViewPool、PooledWebView、WebJsExtensions、WebCacheManager/CacheManager、HTTP transport、Cookie owner 与 HandleFileContract，不得创建第二套网络或浏览器生命周期 owner。
