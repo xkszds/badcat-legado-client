@@ -20,7 +20,7 @@
 - 唯一开发分支：main；写入前核对 HEAD，提交使用旧 HEAD 作 expected SHA，提交后重新核对分支和清单。
 - 固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a；不得静默升级。
 - 当前主线：第三阶段上游核心差异闭合。真实上游类型、服务和依赖必须迁移；不得用 DTO、Any?、marker 或空实现冒充闭合。
-- 当前最新第三类记录：1463。1461/1462 已补齐共享 OkHttp owner 的 live Response、raw byte 与 caller-owned InputStream adapter；1463 处理协程在响应交接分发前取消时的 handle 关闭，避免泄漏。所有新增回归源码未执行。剩余 pinned HTTP helper 全 ABI 与 AnalyzeUrl call sites、Cronet runtime artifacts/Loader/init。
+- 当前最新第三类记录：1464。固定上游 Request.Builder 与 ResponseBody helper 已在 main 实现并有回归源码；共享 HTTP adapter 已提供 live Response/ResponseBody、StrResponse、raw byte 与 InputStream 接口，1464 增补 Response/ResponseBody 调用回归源码。Cronet 152 版本锁定、七个 Java JAR/五 ABI 下载任务和上游 MD5 manifest 已迁入，但未下载或执行。剩余 Cronet Loader/动态 JAR 适配、回调/interceptor、共享客户端接入及 AnalyzeUrl 调用链；测试源码均未执行。
 
 ## 执行约束
 
@@ -33,4 +33,4 @@
 
 ## 唯一下一步
 
-继续闭合完整 raw byte/InputStream/ResponseBody ABI；随后迁入 pinned Cronet runtime artifacts、Loader 与初始化，最后闭合 AnalyzeUrl。不得复制第二套 HTTP client。当前不运行 CI。
+继续迁入 pinned Cronet 152 runtime：动态 JAR loader adaptation、CronetLoader、CronetHelper、callbacks 与 interceptor；将其接入现有 per-proxy OkHttpSourceRequestClient/CookieStore，不得创建第二套 HTTP client。随后按上游顺序闭合 AnalyzeUrl 调用链。当前不运行 CI。

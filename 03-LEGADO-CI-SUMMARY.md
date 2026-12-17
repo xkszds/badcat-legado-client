@@ -1,3 +1,8 @@
+## 1464 — Cronet 152 artifact provisioning source added (not executed)
+
+- Pinned versions, explicit seven-JAR/five-ABI download task and upstream ABI MD5 manifest are in main; no downloads, Gradle run, CI, APK or server action occurred.
+- Stage 3 remains open. Cronet Loader/runtime/interceptor integration and AnalyzeUrl call sites remain prerequisites; first-layer CI is still blocked.
+
 ## 1463 — Close an owned response if coroutine cancellation wins handoff dispatch
 
 - Hardened the caller-owned response handoff with the cancellable-continuation `onCancellation` callback. If the coroutine is cancelled after the response is resumed but before the caller receives it, the transferred handle is closed instead of leaking the live response body/socket.

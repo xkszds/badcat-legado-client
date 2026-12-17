@@ -106,6 +106,45 @@ class SharedHttpHelperAdapterTest {
     }
 
     @Test
+    fun responseAndResponseBodyHelpersExposeLiveOwnedResponseBody() = runBlocking {
+        fun clientWithBody(payload: String): SourceRequestClient = object : SourceRequestClient {
+            override suspend fun execute(request: SourceHttpRequest): EngineResult<SourceHttpResponse> =
+                error("caller-owned response helpers must not use buffered execute")
+
+            override suspend fun executeOwned(
+                request: SourceHttpRequest,
+            ): EngineResult<SourceOwnedHttpResponse> {
+                val client = okhttp3.OkHttpClient()
+                val call = client.newCall(Request.Builder().url(request.url).build())
+                val response = Response.Builder()
+                    .request(call.request())
+                    .protocol(Protocol.HTTP_1_1)
+                    .code(206)
+                    .message("Partial Content")
+                    .body(payload.toResponseBody("text/plain".toMediaType()))
+                    .build()
+                return EngineResult.Success(SourceOwnedHttpResponse(call, response))
+            }
+        }
+
+        val request = SourceHttpRequest(
+            sourceId = "response-source",
+            url = "https://example.test/response",
+        )
+        val response = SharedHttpHelperAdapter(clientWithBody("live-response"))
+            .newCallResponse(request)
+        assertEquals(206, response.code)
+        assertEquals("Partial Content", response.message)
+        assertEquals("live-response", response.body!!.string())
+        response.close()
+
+        val body = SharedHttpHelperAdapter(clientWithBody("live-body"))
+            .newCallResponseBody(request)
+        assertEquals("live-body", body.string())
+        body.close()
+    }
+
+    @Test
     fun ownedResponseHandleExposesLiveBodyAndIdempotentCloseCancelOwnership() = runBlocking {
         val client = okhttp3.OkHttpClient()
         val call = client.newCall(Request.Builder().url("https://example.test/live").build())

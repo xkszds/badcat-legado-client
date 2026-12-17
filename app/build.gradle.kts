@@ -5,6 +5,9 @@ plugins {
     id("com.google.devtools.ksp")
 }
 
+// Keep the pinned upstream Cronet artifact downloader available as an explicit task.
+apply(from = "download.gradle")
+
 android {
     namespace = "app.badcat.client"
     compileSdk = 36
