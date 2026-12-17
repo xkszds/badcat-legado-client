@@ -1,3 +1,8 @@
+## 1532 — Add PhotoView interaction/scale regression source
+
+- 日期：2026-12-18。
+- Added the pinned PhotoViewScaleTest regression source covering fit-center upscaling bounds, invalid dimensions and single-tap/double-tap dispatch to the dialog click handler. Source is added but not executed.
+
 ## 1532 — Add pinned HighlightRule model and single-owner Room persistence
 
 - 日期：2026-12-18。

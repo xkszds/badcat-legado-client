@@ -16,6 +16,8 @@
 
 ## 当前基线
 
+- 当前最新第三类记录：1532。补齐 PhotoViewScaleTest 回归测试源码，覆盖 fit-center 尺寸边界、非法尺寸与单击/双击分发；源码已写入但未执行。
+
 - 当前最新第三类记录：1532。已迁入 pinned HighlightStyle/HighlightRule/HighlightRuleFile 与 HighlightRuleDao，接入唯一 LegadoCoreDatabase（schema v6，5→6 migration）并通过 appDb facade 暴露。模型/DAO 回归测试源码已添加但未执行；ReadBook 实时应用与导入 UI 尚未接通。
 
 - 当前最新第三类记录：1531。已迁入验证码 Dialog/ViewModel/Activity、PhotoDialog、PhotoView 缩放/旋转及 Info/RotateGestureDetector、绑定布局/菜单与非导出 Activity host。验证码图片用独立 bounded VerificationImageCache 在 Dialog/PhotoDialog 间传递；未声称完整 ImageProvider（缺少 reader-global ReadBook/BookCover）。PhotoDialog 支持远程/source-origin 图片和缩放。SourceVerificationUiHostRegistry 仍 fail-closed，待 BottomWebViewDialog 提供真实 browser/verification host。PhotoViewScale 测试源码已添加但未执行。

@@ -1,5 +1,9 @@
 ## Current third-category status — 1532
 
+PhotoViewScaleTest regression source is added, covering fit-center scale bounds, invalid dimensions and single-tap/double-tap dispatch. Source is not executed. No tests, Gradle, CI or APK were run.
+
+## Current third-category status — 1532
+
 HighlightRule/HighlightStyle/HighlightRuleFile and the pinned DAO are integrated into the existing LegadoCoreDatabase (v6, migration 5→6) and appDb facade. Regression sources are present but unexecuted; ReadBook live application and import UI remain open. No Gradle, CI or APK.
 
 ## Current third-category status — 1531
