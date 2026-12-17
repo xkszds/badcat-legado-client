@@ -1,3 +1,7 @@
+## Current third-category status — 1534
+
+OnLineImportViewModel remote text/read-config/type detection now use SharedHttpHelperAdapter.newCallResponseHandle over the already installed AnalyzeUrlHttpRuntime SourceRequestClient and close the real response owner after consumption. Non-2xx statuses are surfaced; #requestWithoutUA maps to User-Agent: null with the shared CookieJar enabled. Cold start initializes the normal engine runtime only if absent. Request regression source is present but not executed. OnLineImportActivity and the import-dialog/data-owner graph remain open. No Gradle, CI or APK.
+
 ## Current third-category status — 1533
 
 BaseAssociationViewModel JSON intake/classification, HighlightStyle and HighlightRule/HighlightRuleFile interchange model are migrated. They reuse JsonPath and the existing URI stream helper; pinned classifier order and ambiguous-pattern rejection are preserved. JVM regression source is added but not executed. HighlightRule is not registered in the current AppDatabase/DAO. OnLineImportActivity and its Import*Dialog graph remain open. No tests, Gradle, CI or APK were run.

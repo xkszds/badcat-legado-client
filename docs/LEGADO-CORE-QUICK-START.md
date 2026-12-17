@@ -16,6 +16,8 @@
 
 ## 当前基线
 
+- 当前最新第三类记录：1534。已迁入 OnLineImportViewModel 的远程文本、readConfig 与自动类型识别；通过 SharedHttpHelperAdapter.newCallResponseHandle 复用 AnalyzeUrlHttpRuntime 的现有 SourceRequestClient，并在读取后关闭真实 response owner。非 2xx 状态转为可见错误；#requestWithoutUA 转成 User-Agent: null，CookieJar 保持启用。冷启动仅在 runtime 未安装时调用正常 BadcatReadingEngineFactory 初始化。请求契约测试源码已添加但未执行。OnLineImportActivity 与真实导入 Dialog/数据 owner 尚未完成。
+
 - 当前最新第三类记录：1533。已迁入 BaseAssociationViewModel JSON 文件接收/分类、HighlightStyle 与 HighlightRule/HighlightRuleFile interchange model；复用 JsonPath 与 URI stream helper，保持 pinned 分类分支顺序并拒绝模糊 pattern/style/replacement 结构。导入类型回归测试源码已添加但未执行。HighlightRule 的 Room Entity 仅作为 JSON interchange model，本记录未注册到当前 AppDatabase/DAO。OnLineImportActivity 和 Import*Dialog 图仍未闭合。
 
 - 当前最新第三类记录：1532。补齐 PhotoViewScaleTest 回归测试源码，覆盖 fit-center 尺寸边界、非法尺寸与单击/双击分发；源码已写入但未执行。
@@ -88,6 +90,6 @@
 
 ## 唯一下一步
 
-继续闭合 OnLineImportActivity 的真实导入链：基于已迁入的 JsonExtensions/JsonPath typed readers 与 ReadConfigImport 事务 helper，迁入 BaseAssociationViewModel/OnLineImportViewModel，并接通现有 shared HTTP transport。先核实 HighlightRule/HighlightRuleFile 与 source/theme owners，再逐项闭合真实 Import*Dialog/VM 的数据和资源依赖；不得伪造缺失 owner。DownloadService 已由记录 1528 迁入，后续接入 BottomWebViewDialog 时复用该服务以及现有 WebViewPool、PooledWebView、WebJsExtensions、WebCacheManager/CacheManager、HTTP transport、Cookie owner 和 HandleFileContract，不得创建第二套网络或浏览器生命周期 owner。
+继续闭合真实在线导入 UI/数据依赖：迁入 ImportHighlightRuleViewModel/Dialog 并复用 HighlightRuleDao，接通 reader 的真实规则刷新 owner；再核实 ThemeConfig 的导入持久化能力后迁入 ImportThemeViewModel/Dialog；AddToBookshelfDialog 必须复用现有 ReadingEngine 与唯一 Book/SearchBook Room owner。随后补齐 OnLineImportActivity 所引用的其它 Import*Dialog/VM，不留下点击后白屏或缺失类。最后接入 BottomWebViewDialog，复用 DownloadService、WebViewPool/PooledWebView/WebJsExtensions/WebCacheManager、共享 HTTP/Cookie owner 与 HandleFileContract。不得伪造 owner、创建第二套数据库或网络客户端。
 
 此前状态：先核对 pinned OnLineImportViewModel、导入对话框和 readConfig/theme/highlight/book-shelf owner 在当前 main 的覆盖情况，只迁入实际缺失且与现有 owner 可整合的实现；不造空壳 Activity/ViewModel/导入 Dialog。随后接入 BottomWebViewDialog，复用现有 WebViewPool、PooledWebView、WebJsExtensions、WebCacheManager/CacheManager、HTTP transport、Cookie owner 与 HandleFileContract，不得创建第二套网络或浏览器生命周期 owner。

@@ -725,6 +725,8 @@ object AnalyzeUrlHttpRuntime {
     @Volatile private var client: SourceRequestClient? = null
     @Volatile private var limiter: SourceRequestRateLimiter? = null
 
+    fun isInstalled(): Boolean = client != null
+
     fun install(requestClient: SourceRequestClient, requestRateLimiter: SourceRequestRateLimiter) {
         client = requestClient
         limiter = requestRateLimiter

@@ -1,3 +1,9 @@
+## 1534 — Migrate online import ViewModel onto the shared HTTP response owner
+
+- 日期：2026-12-18。
+- Migrated pinned OnLineImportViewModel text, read-config and auto-type-detection flows. Requests use SharedHttpHelperAdapter.newCallResponseHandle() over the existing AnalyzeUrlHttpRuntime SourceRequestClient; the live call/response owner is retained and closed after body consumption. Non-2xx responses surface their HTTP status. The #requestWithoutUA marker is stripped and maps to User-Agent="null" while keeping the shared CookieJar enabled.
+- Added a cold-start runtime check: when no AnalyzeUrl client is installed, initialize the normal BadcatReadingEngineFactory runtime; otherwise reuse the already installed client. Added request-marker regression source (not executed). No second OkHttpClient/CookieStore, Gradle, CI, APK, artifact download or server action.
+- OnLineImportActivity and the real import-dialog/data-owner graph remain open; this record does not claim the online-import UI is complete.
 ## 1533 — Migrate association import classifier and highlight interchange models
 
 - 日期：2026-12-18。
