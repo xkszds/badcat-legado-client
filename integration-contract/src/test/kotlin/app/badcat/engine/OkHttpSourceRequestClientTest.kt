@@ -2766,4 +2766,89 @@ class OkHttpSourceRequestClientTest {
 private fun ByteArray.toLowerHexForTest(): String = joinToString("") { "%02x".format(it.toInt() and 0xff) }
 
 
+
+    @Test
+    fun ownedResponseTransfersTheRealCallAndUnconsumedLiveBody() = runBlocking {
+        val server = ServerSocket(0)
+        server.soTimeout = 5_000
+        val serverThread = thread {
+            server.accept().use { socket ->
+                val reader = socket.getInputStream().bufferedReader(StandardCharsets.ISO_8859_1)
+                reader.readLine()
+                while (true) {
+                    val line = reader.readLine() ?: break
+                    if (line.isEmpty()) break
+                }
+                socket.getOutputStream().write(
+                    "HTTP/1.1 200 OK\\r\\nContent-Length: 5\\r\\nConnection: close\\r\\n\\r\\nlive!"
+                        .toByteArray(StandardCharsets.ISO_8859_1),
+                )
+                socket.getOutputStream().flush()
+            }
+        }
+        try {
+            val result = OkHttpSourceRequestClient().executeOwned(
+                SourceHttpRequest(
+                    sourceId = "owned-response",
+                    url = "http://127.0.0.1:${server.localPort}/owned",
+                ),
+            )
+            val owned = assertIs<EngineResult.Success<SourceOwnedHttpResponse>>(result).value
+            assertEquals(200, owned.response.code)
+            assertEquals("live!", owned.body!!.string())
+            owned.close()
+            owned.close()
+            owned.cancel()
+            assertTrue(owned.call.isCanceled())
+        } finally {
+            server.close()
+            serverThread.join(5_000)
+        }
+    }
+
+    @Test
+    fun ownedResponseRetriesBeforeTransferringTheFinalResponse() = runBlocking {
+        val server = ServerSocket(0)
+        server.soTimeout = 5_000
+        val requests = AtomicInteger()
+        val serverThread = thread {
+            repeat(2) {
+                server.accept().use { socket ->
+                    val reader = socket.getInputStream().bufferedReader(StandardCharsets.ISO_8859_1)
+                    reader.readLine()
+                    while (true) {
+                        val line = reader.readLine() ?: break
+                        if (line.isEmpty()) break
+                    }
+                    val attempt = requests.incrementAndGet()
+                    val status = if (attempt == 1) "503 Retry" else "200 OK"
+                    val body = if (attempt == 1) "retry" else "final"
+                    socket.getOutputStream().write(
+                        "HTTP/1.1 $status\\r\\nContent-Length: ${body.length}\\r\\nConnection: close\\r\\n\\r\\n$body"
+                            .toByteArray(StandardCharsets.ISO_8859_1),
+                    )
+                    socket.getOutputStream().flush()
+                }
+            }
+        }
+        try {
+            val result = OkHttpSourceRequestClient().executeOwned(
+                SourceHttpRequest(
+                    sourceId = "owned-retry",
+                    url = "http://127.0.0.1:${server.localPort}/retry",
+                    retryCount = 1,
+                ),
+            )
+            val owned = assertIs<EngineResult.Success<SourceOwnedHttpResponse>>(result).value
+            assertEquals(2, requests.get())
+            assertEquals(200, owned.response.code)
+            assertEquals("final", owned.body!!.string())
+            owned.close()
+        } finally {
+            server.close()
+            serverThread.join(5_000)
+        }
+    }
+
+
 }
