@@ -1,3 +1,7 @@
+## Current third-category status — 1526
+
+Request/RequestManager/PermissionsCompat.Builder/PermissionActivity are migrated, covering request queue, rationale and runtime/notification/all-files/battery/overlay settings routes. PermissionActivity is registered non-exported with translucent AppCompat theme and required rationale strings. Missing permissions extras are safely treated as empty for TYPE_REQUEST_SETTING. BaseService is no longer blocked on PermissionsCompat. No tests, Gradle, CI or APK were run.
+
 ## Current third-category status — 1525
 
 Pinned IntentType, IntentAction/NotificationId constants and Android 16 promoted-progress notification helpers are migrated. AppConfig.liveUpdateNotifications uses the existing preference key with the upstream false default. IntentType regression source is added but not executed. DownloadService/BaseService and notification channel/Manifest dependencies remain open. No tests, Gradle, CI or APK were run.

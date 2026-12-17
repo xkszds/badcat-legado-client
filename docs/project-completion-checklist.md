@@ -1,3 +1,10 @@
+## 1526 — Migrate permission request runtime and activity
+
+- 日期：2026-12-18。
+- Migrated Request, RequestManager, PermissionsCompat.Builder and PermissionActivity, completing the request queue, rationale, grant/deny/error callback dispatch and Android settings routes for runtime, notifications, all-files, battery-optimization and overlay permissions.
+- Registered PermissionActivity as non-exported with the pinned translucent AppCompat theme and added the rationale/settings strings used by BaseService and permission callers.
+- Host safety correction: PermissionActivity now treats an absent permissions extra as an empty array, required by the TYPE_REQUEST_SETTING path on pre-Marshmallow devices; this avoids the upstream force-unwrapped null crash without changing populated request behavior. No tests, Gradle, CI, APK, artifact download or server action.
+
 ## 1525 — Migrate download notification and intent-type leaf contracts
 
 - 日期：2026-12-18。

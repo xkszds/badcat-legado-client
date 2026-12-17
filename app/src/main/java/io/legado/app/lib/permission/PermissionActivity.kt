@@ -42,7 +42,7 @@ class PermissionActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         val rationale = intent.getStringExtra(KEY_RATIONALE)
 //        val requestCode = intent.getIntExtra(KEY_INPUT_PERMISSIONS_CODE, 1000)
-        val permissions = intent.getStringArrayExtra(KEY_INPUT_PERMISSIONS)!!
+        val permissions = intent.getStringArrayExtra(KEY_INPUT_PERMISSIONS) ?: emptyArray()
         when (intent.getIntExtra(KEY_INPUT_REQUEST_TYPE, Request.TYPE_REQUEST_PERMISSION)) {
             //权限请求
             Request.TYPE_REQUEST_PERMISSION -> showSettingDialog(permissions, rationale) {
