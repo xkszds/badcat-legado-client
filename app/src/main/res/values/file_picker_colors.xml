@@ -2,4 +2,9 @@
 <resources>
     <color name="accent">#AD1457</color>
     <color name="bg_divider_line">#8fe0e0e0</color>
+    <color name="background">#FAFAFA</color>
+    <color name="background_card">#F5F5F5</color>
+    <color name="transparent">#00000000</color>
+    <color name="primaryText">#DE000000</color>
+    <color name="secondaryText">#8A000000</color>
 </resources>

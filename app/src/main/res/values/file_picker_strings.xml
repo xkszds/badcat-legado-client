@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="folder_chooser">选择文件夹</string>
+    <string name="file_chooser">选择文件</string>
+    <string name="create_folder">新建文件夹</string>
+    <string name="ok">确定</string>
+    <string name="delete">删除</string>
+</resources>

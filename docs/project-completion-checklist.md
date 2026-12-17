@@ -1,3 +1,18 @@
+## 1510 — Migrate pinned FilePickerDialog and its resource closure
+
+- 日期：2026-12-17。
+- Migrated pinned `FilePickerDialog` (`8364ecf25fea1f3226497dba0f3e87acddc783f7`) and its layouts, file chooser menu, folder icon and selection drawable:
+  - `app/src/main/res/layout/dialog_file_chooser.xml` (`6c5f87ae3ac4d5b3f2c627775e51112cd130b47f`)
+  - `app/src/main/res/layout/item_file_picker.xml` (`3c491c31982c008e9f4cadb793c7f0d9a73fd7cf`)
+  - `app/src/main/res/layout/item_path_picker.xml` (`c6c47c49eb3cd418674baefe7a8ba56c87b6ca6c`)
+  - `app/src/main/res/layout/dialog_edit_text.xml` (`a857a3da74d0a248fb0b6e04c8122d636a9c5df2`)
+  - `app/src/main/res/menu/file_chooser.xml` (`572fc3e2df232e34ed5c4cdb77e66dd224f4691e`)
+  - `app/src/main/res/drawable/shape_radius_1dp.xml` (`d8e0c3f872b8e4c6f069c305b08f90f75c4142f3`)
+  - `app/src/main/res/drawable/ic_create_folder_outline.xml` (`8428fd381458c04daddc68c785bcc2c173f74368`)
+- Reuses BaseDialogFragment, RecyclerAdapter/ItemViewHolder, FilePickerViewModel, FilePickerIcon, VerticalDivider, TextInputLayout/AutoCompleteTextView, AlertBuilder DSL, ViewBinding delegate, DialogExtensions, ConvertUtils and FileUtils. Added a narrow default-theme Menu.applyTint adapter for the file chooser action icon.
+- Replaced missing `AppConfig.isNightTheme` with a Context extension derived from existing `themeMode` and system UI mode for Auto; no fake AppConfig field. Added required strings, palette and toolbar styles.
+- This closes FilePickerDialog only. BaseActivity/VMBaseActivity, HandleFileActivity, HandleFileContract and Activity/Manifest host wiring remain open. No tests, Gradle, CI, APK, artifact download or server action.
+
 ## 1509 — Deduplicate shared dialog theme extensions
 
 - 日期：2026-12-17。

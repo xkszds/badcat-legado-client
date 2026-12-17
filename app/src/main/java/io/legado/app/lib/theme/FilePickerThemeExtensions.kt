@@ -30,3 +30,15 @@ val Context.popupBackground: GradientDrawable
         cornerRadius = 12f.dpToPx()
         setColor(ThemeStore.bottomBackground(this@popupBackground))
     }
+
+/** Resolve explicit light/dark mode and use system UI mode for Auto. */
+val Context.isNightTheme: Boolean
+    get() = when (io.legado.app.help.config.AppConfig.themeMode) {
+        "1" -> false
+        "2" -> true
+        else -> (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
+            android.content.res.Configuration.UI_MODE_NIGHT_YES
+    }
+
+val Context.primaryTextColor: Int
+    get() = getPrimaryTextColor(isDarkTheme)
