@@ -1,3 +1,10 @@
+## 1499 — Migrate pinned theme selector and preference substrate
+
+- 日期：2026-12-17。
+- Migrated exact pinned upstream `Selector.kt` (`f9985528f73a4eeceba8606e40e0ec54f1ac709a`), `ThemeStore.kt` (`31024a1992b6ba4956cf4f8dca8fb06fe79702b7`), `ThemeUtils.kt` (`4599942f142380a8dbd44aaf803dae7b87e2f4a1`) and `ThemeStorePrefKeys.kt` (`47161032675db591e4c161efb9f6f826720c435f`).
+- These are real prerequisites for upstream `DialogExtensions.applyTint()`: selector state-list construction, persisted theme color access and theme-attribute resolution. Existing `ColorUtils` is reused. This dependency-layer migration does not claim `AlertDialog.applyTint()`, `TintHelper`, context theme extensions, theme resources or PermissionActivity complete.
+- Source-only migration. No tests, Gradle, CI, APK, artifact download or server action.
+
 ## 1498 — Migrate pinned coroutine Activity Result launcher adapter
 
 - 日期：2026-12-17。

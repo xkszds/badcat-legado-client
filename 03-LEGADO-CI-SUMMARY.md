@@ -1,3 +1,7 @@
+## Current third-category status — 1499
+
+Pinned Selector, ThemeStore, ThemeUtils and ThemeStorePrefKeys migrated as the theme preference/selector substrate for PermissionActivity's AlertDialog.applyTint dependency. TintHelper, context theme extensions, required resources and PermissionActivity remain open. No tests, Gradle, CI or APK were run.
+
 ## Current third-category status — 1498
 
 Pinned ActivityResult.kt coroutine-await adapter migrated. It supplies the suspendable registerForActivityResult API used by PermissionActivity. PermissionActivity remains open because AlertDialog.applyTint and its upstream theme/selector dependencies are absent. No runtime tests, Gradle, CI or APK were run.
