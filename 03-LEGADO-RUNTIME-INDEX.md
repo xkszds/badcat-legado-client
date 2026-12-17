@@ -1,3 +1,11 @@
+## 1423 — Restore ReadRecord elapsed-time persistence and durable cover ownership
+
+- Restored pinned ReadRecord.saveWithCover(): chapter-title refresh, blank-author resolution for elapsed sessions, additive non-negative elapsed-time accumulation against the stored total, preservation of a newer stored snapshot, metadata merge, and post-transaction cover request.
+- Added the appDb transaction host and a typed/raw-validated conditional cover-URL update in the existing LegadoCoreRoomStore. The downloaded cover is attached only if the stored row still references the URL that was fetched; raw unknown fields are merged and parity remains checked.
+- Added ReadRecordCoverCache using the existing source-aware SourceCoverModel/ReadingEngine fetch path, Wi-Fi-only setting, Glide decode validation, bounded request timeout, atomic file installation under externalFiles/readRecordCovers, local-file retention, and reference-based pruning. It does not introduce another network stack or cache database.
+- Updated Book.saveReadRecordSnapshot() to refresh the rendered title and retain local cover files inside the snapshot transaction, then queue a remote cover copy after commit.
+- Added Android instrumentation source for elapsed-time accumulation/unknown-field preservation and local cover retention across Book deletion. Tests remain unexecuted; no build/CI/APK/server action.
+
 ## 1422 — Enforce ReadRecord typed/raw validation on every write and delete
 
 - Hardened ReadRecord insert/update/delete so an existing row must pass typed-column/raw-JSON parity validation before it can be overwritten or removed. Snapshot updates and unknown-author resolution already used the same guard.

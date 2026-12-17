@@ -222,3 +222,12 @@ Android instrumentation source covers the snapshot-before-cascade behavior and s
 ReadRecord insert/update/delete now validates an existing typed row against its raw JSON before mutation. This prevents a write or delete from silently discarding an unknown-field extension or proceeding over a mismatched snapshot. The instrumentation regression seeds an unknown future field, updates a typed field and verifies the extension remains intact.
 
 Book.delete() currently snapshots existing history before deleting Book/TOC rows. Clearing an active ReadBook state remains open until the real ReadBook lifecycle owner is migrated. ReadRecord.saveWithCover, read-time aggregation, persistent cover caching and the complete ReadRecordDao metadata/query API remain open.
+
+
+## ReadRecord elapsed-time and durable cover closure (record 1423)
+
+The app runtime now implements the pinned ReadRecord.saveWithCover() path. It refreshes the chapter display title, resolves unknown-author history for elapsed sessions, adds the non-negative elapsed interval to the stored duration, preserves a newer stored snapshot, merges display metadata, and writes within the appDb transaction host.
+
+ReadRecordCoverCache reuses the app's source-aware SourceCoverModel and ReadingEngine fetch path rather than introducing a separate HTTP client. It validates decoded image data through Glide, installs persistent copies atomically under the app external-files directory, retains local covers before bookshelf deletion, conditionally updates only the unchanged source URL through the typed/raw-validated store, and prunes unreferenced files.
+
+Book.saveReadRecordSnapshot() now refreshes title and local cover retention inside the history transaction, then queues remote cover persistence after commit. Instrumentation source covers elapsed-time accumulation with unknown JSON preservation and local-cover retention; neither has been executed. Full ReadRecordDao grouped/search/metadata APIs and active ReadBook detachment remain open.

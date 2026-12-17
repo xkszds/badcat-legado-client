@@ -8,6 +8,10 @@ import app.badcat.client.storage.toLegadoReadRecordEntity
 import io.legado.app.constant.AppConst
 import io.legado.app.data.entities.BookChapter
 import io.legado.app.data.entities.ReadRecord
+import io.legado.app.data.entities.saveWithCover
+import app.badcat.client.ReadRecordCoverCache
+import java.io.File
+import splitties.init.appCtx
 import io.legado.app.utils.GSON
 import app.badcat.client.storage.toRuntimeBook
 import io.legado.app.data.entities.Book
@@ -167,6 +171,48 @@ class LegadoAppDatabaseFacadeTest {
             )
         } finally {
             appDb.readRecordDao.delete(record)
+        }
+    }
+
+    @Test
+    fun saveWithCoverAddsElapsedTimeAndPreservesUnknownRawFields() {
+        val deviceId = "read-record-elapsed-" + System.nanoTime()
+        val book = Book(bookUrl = "read-record-elapsed-book-$deviceId", name = "Elapsed novel",
+            author = "Elapsed author", origin = "source://elapsed", durChapterIndex = -1)
+        val original = ReadRecord(deviceId = deviceId, bookName = book.name, author = book.author, readTime = 17L, lastRead = 100L)
+        val raw = GSON.toJsonTree(original).asJsonObject.apply {
+            add("futureReadRecordField", com.google.gson.JsonObject().apply { addProperty("keep", true) })
+        }.toString()
+        appDb.coreDatabase.readRecords().insertBlocking(original.toLegadoReadRecordEntity(raw))
+        try {
+            original.copy(lastRead = 100L).saveWithCover(book, elapsed = 23L)
+            val persisted = appDb.readRecordDao.getRecord(deviceId, book.name, book.author)!!
+            assertEquals(40L, persisted.readTime)
+            val persistedRaw = com.google.gson.JsonParser.parseString(
+                appDb.coreDatabase.readRecords().getRecordBlocking(deviceId, book.name, book.author)!!.rawJson,
+            ).asJsonObject
+            assertEquals(true, persistedRaw.get("futureReadRecordField").asJsonObject.get("keep").asBoolean)
+        } finally { appDb.readRecordDao.delete(original) }
+    }
+
+    @Test
+    fun deletingBookRetainsLocalReadRecordCoverOutsideBookFiles() {
+        val bookUrl = "read-record-cover-book-" + System.nanoTime()
+        val localCover = File(appCtx.filesDir, "$bookUrl.img").apply { writeBytes(byteArrayOf(1, 2, 3, 4, 5)) }
+        val book = Book(bookUrl = bookUrl, name = "Local cover novel", author = "Local cover author",
+            coverUrl = localCover.absolutePath, durChapterIndex = -1)
+        val record = ReadRecord(deviceId = AppConst.androidId, bookName = book.name, author = book.author, coverUrl = localCover.absolutePath)
+        appDb.coreModelStore.saveBookBlocking(book.toLegadoBook())
+        appDb.readRecordDao.insert(record)
+        try {
+            book.delete()
+            val retained = appDb.readRecordDao.getRecord(AppConst.androidId, book.name, book.author)!!.coverUrl!!
+            val cacheRoot = File(appCtx.externalFiles, ReadRecordCoverCache.DIRECTORY).canonicalPath
+            assertTrue(retained.startsWith(cacheRoot + File.separator))
+            assertTrue(File(retained).readBytes().contentEquals(byteArrayOf(1, 2, 3, 4, 5)))
+        } finally {
+            appDb.readRecordDao.delete(record)
+            localCover.delete()
         }
     }
 }

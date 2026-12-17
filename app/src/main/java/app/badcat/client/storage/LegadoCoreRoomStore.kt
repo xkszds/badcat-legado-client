@@ -856,6 +856,17 @@ class LegadoCoreModelStore(private val db: LegadoCoreDatabase) {
         updated
     })
 
+    fun updateReadRecordCoverIfUnchangedBlocking(
+        deviceId: String, bookName: String, author: String, expectedCoverUrl: String, newCoverUrl: String,
+    ): Boolean = db.runInTransaction(java.util.concurrent.Callable {
+        val existing = db.readRecords().getRecordBlocking(deviceId, bookName, author) ?: return@Callable false
+        val current = checkedReadRecordEntity(existing)
+        if (current.coverUrl != expectedCoverUrl) return@Callable false
+        val updated = current.copy(coverUrl = newCoverUrl)
+        db.readRecords().updateBlocking(updated.toLegadoReadRecordEntity(mergeReadRecordRaw(existing.rawJson, updated)))
+        true
+    })
+
     fun deleteReadRecordBlocking(deviceId: String, bookName: String, author: String): Boolean =
         db.runInTransaction(java.util.concurrent.Callable {
             val existing = db.readRecords().getRecordBlocking(deviceId, bookName, author)

@@ -26,7 +26,9 @@ class LegadoAppDatabaseFacade internal constructor(
     val bookChapterDao: LegadoBookChapterDaoAdapter,
     val bookDao: LegadoBookDaoAdapter,
     val readRecordDao: LegadoReadRecordDaoAdapter,
-)
+) {
+    fun <T> runInTransaction(block: () -> T): T = coreDatabase.runInTransaction(java.util.concurrent.Callable { block() })
+}
 
 
 /** Synchronous pinned BookChapter DAO update seam over the sole Room/raw store. */
@@ -95,6 +97,9 @@ class LegadoReadRecordDaoAdapter internal constructor(
 
     fun resolveUnknownAuthor(bookName: String, author: String) =
         store.resolveUnknownAuthorBlocking(bookName, author)
+
+    fun updateCoverIfUnchanged(deviceId: String, bookName: String, author: String, expected: String, coverUrl: String): Boolean =
+        store.updateReadRecordCoverIfUnchangedBlocking(deviceId, bookName, author, expected, coverUrl)
 }
 
 val appDb: LegadoAppDatabaseFacade by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {

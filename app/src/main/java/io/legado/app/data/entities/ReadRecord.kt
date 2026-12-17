@@ -7,6 +7,7 @@ import io.legado.app.constant.AppConst
 import io.legado.app.data.appDb
 import io.legado.app.utils.GSON
 import io.legado.app.utils.fromJsonArray
+import app.badcat.client.ReadRecordCoverCache
 
 @Entity(
     tableName = "readRecord",
@@ -105,23 +106,44 @@ internal object ReadRecordAuthors {
 }
 
 
-/** Copy the current bookshelf state before deleting the Book/TOC rows. */
-fun Book.saveReadRecordSnapshot() {
-    val chapter = if (durChapterIndex >= 0) {
-        appDb.bookChapterDao.getChapter(bookUrl, durChapterIndex)
-    } else null
-    val titleRules = if (getUseReplaceRule()) {
-        appDb.replaceRuleDao.findEnabledByTitleScope(name, origin)
-    } else emptyList()
-    val displayTitle = chapter?.getDisplayTitle(
-        replaceRules = titleRules,
-        useReplace = getUseReplaceRule(),
-        replaceBook = toReplaceBook(),
-    )
-    appDb.coreModelStore.updateReadRecordSnapshotBlocking(AppConst.androidId, name, author) { current ->
-        current.copy().apply {
-            updateSnapshot(this@saveReadRecordSnapshot)
-            if (!displayTitle.isNullOrBlank()) lastChapterTitle = displayTitle
+private fun ReadRecord.refreshChapterTitle(snapshotBook: Book?) {
+    if (snapshotBook == null || lastChapterIndex < 0) return
+    val chapter = appDb.bookChapterDao.getChapter(snapshotBook.bookUrl, lastChapterIndex) ?: return
+    val useReplace = snapshotBook.getUseReplaceRule()
+    val rules = if (useReplace) appDb.replaceRuleDao.findEnabledByTitleScope(snapshotBook.name, snapshotBook.origin) else emptyList()
+    lastChapterTitle = chapter.getDisplayTitle(replaceRules = rules, useReplace = useReplace, replaceBook = snapshotBook.toReplaceBook())
+}
+
+/** Pinned read-session persistence: merge elapsed time, resolve blank author, and queue a durable cover copy. */
+fun ReadRecord.saveWithCover(book: Book?, elapsed: Long? = null) {
+    val snapshotBook = book?.takeIf { it.name == bookName && it.author == author }
+    refreshChapterTitle(snapshotBook)
+    var saved = this
+    appDb.runInTransaction {
+        if (elapsed != null && snapshotBook != null) appDb.readRecordDao.resolveUnknownAuthor(bookName, author)
+        val current = appDb.readRecordDao.getRecord(deviceId, bookName, author)
+        if (elapsed != null) {
+            val snapshot = current?.takeIf { it.lastRead > lastRead } ?: this
+            saved = snapshot.copy(readTime = (current?.readTime ?: 0L) + elapsed.coerceAtLeast(0L))
         }
+        saved = saved.copy(resolvedAuthor = current?.resolvedAuthor ?: saved.resolvedAuthor).withDisplayMetadata(current)
+        appDb.readRecordDao.insert(saved)
     }
+    ReadRecordCoverCache.request(saved.copy(), snapshotBook?.getCoverSourceOrigin())
+}
+
+/** Copy the current bookshelf data before deleting the Book/TOC rows. */
+fun Book.saveReadRecordSnapshot() {
+    var snapshot: ReadRecord? = null
+    appDb.runInTransaction {
+        val current = appDb.readRecordDao.getRecord(AppConst.androidId, name, author) ?: return@runInTransaction
+        val updated = current.copy().apply {
+            updateSnapshot(this@saveReadRecordSnapshot)
+            refreshChapterTitle(this@saveReadRecordSnapshot)
+            coverUrl = ReadRecordCoverCache.retainLocal(coverUrl)
+        }
+        if (updated != current) appDb.readRecordDao.update(updated)
+        snapshot = updated
+    }
+    snapshot?.let { ReadRecordCoverCache.request(it, getCoverSourceOrigin()) }
 }
