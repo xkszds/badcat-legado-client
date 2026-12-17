@@ -1,3 +1,7 @@
+## Current third-category status — 1524
+
+Pinned Snackbars extensions (all overloads, duration variants, action callbacks and JVM names) are migrated using the existing Material Components dependency. This closes BottomWebViewDialog's longSnackbar helper only; Download service, OnLineImportActivity/import-dialog graph and BottomWebViewDialog itself remain open. No Gradle, tests, CI or APK were run.
+
 ## Current third-category status — 1523
 
 Pinned JsonExtensions and JsonPath 3.0.0 dependency are migrated; typed reader/suppressed missing-path contract source is added but not executed. This prepares BaseAssociationViewModel/online-import classification; online import remains open. No tests, Gradle, CI or APK were run.

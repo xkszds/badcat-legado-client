@@ -16,7 +16,7 @@
 
 ## 当前基线
 
-- 当前最新第三类记录：1523。已迁入 pinned JsonExtensions（共享 SUPPRESS_EXCEPTIONS JsonPath ParseContext 与 String/Boolean/Int/Long typed readers），添加 JsonPath 3.0.0 依赖和回归测试源码（未执行），为 BaseAssociationViewModel/在线导入分类铺底；在线导入流程仍未闭合。
+- 当前最新第三类记录：1524。已迁入 pinned Snackbars 全部重载（资源/文本、短/长/无限时长及 action callback），保留 `@JvmName` ABI，复用现有 Material dependency；闭合 BottomWebViewDialog 的 longSnackbar leaf，不代表 Dialog/Download/在线导入链完成。\n\n- 当前最新第三类记录：1523。已迁入 pinned JsonExtensions（共享 SUPPRESS_EXCEPTIONS JsonPath ParseContext 与 String/Boolean/Int/Long typed readers），添加 JsonPath 3.0.0 依赖和回归测试源码（未执行），为 BaseAssociationViewModel/在线导入分类铺底；在线导入流程仍未闭合。
 
 - 当前最新第三类记录：1522。已迁入 AndroidSelectors 的 Context.selector 重载，复用 AndroidAlertBuilder；闭合 BottomWebViewDialog 的 selector leaf。OnLineImportActivity 仍受多种 Import*Dialog/VM 依赖阻塞，Download service 与 BottomWebViewDialog UI/helper 链继续盘点。
 
@@ -60,4 +60,4 @@
 
 ## 唯一下一步
 
-继续闭合 OnLineImportActivity 的真实导入链依赖：先核对 pinned OnLineImportViewModel、导入对话框和 readConfig/theme/highlight/book-shelf owner 在当前 main 的覆盖情况，只迁入实际缺失且与现有 owner 可整合的实现；不造空壳 Activity/ViewModel/导入 Dialog。随后接入 BottomWebViewDialog，复用现有 WebViewPool、PooledWebView、WebJsExtensions、WebCacheManager/CacheManager、HTTP transport、Cookie owner 与 HandleFileContract，不得创建第二套网络或浏览器生命周期 owner。
+继续闭合 OnLineImportActivity 的真实导入链依赖：先基于已迁入的 JsonExtensions/JsonPath typed readers 复核 pinned BaseAssociationViewModel 与 OnLineImportViewModel 的最小真实依赖图；逐项接通现有 shared HTTP transport、ReadBookConfig import transaction 和当前 source/theme/highlight owners，缺失 owner 不得伪造。并行闭合真实 Import*Dialog/VM 所需资源和数据 owners。随后迁入 Download service 的真实 BaseService/notification/runtime 依赖，再接入 BottomWebViewDialog 本体；复用现有 WebViewPool、PooledWebView、WebJsExtensions、WebCacheManager/CacheManager、HTTP transport、Cookie owner 与 HandleFileContract，不得创建第二套网络或浏览器生命周期 owner。\n\n此前状态：先核对 pinned OnLineImportViewModel、导入对话框和 readConfig/theme/highlight/book-shelf owner 在当前 main 的覆盖情况，只迁入实际缺失且与现有 owner 可整合的实现；不造空壳 Activity/ViewModel/导入 Dialog。随后接入 BottomWebViewDialog，复用现有 WebViewPool、PooledWebView、WebJsExtensions、WebCacheManager/CacheManager、HTTP transport、Cookie owner 与 HandleFileContract，不得创建第二套网络或浏览器生命周期 owner。

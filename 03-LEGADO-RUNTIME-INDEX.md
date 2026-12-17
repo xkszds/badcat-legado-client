@@ -1,3 +1,9 @@
+## 1524 — Migrate pinned Snackbar view extensions
+
+- 日期：2026-12-18。
+- Migrated the exact pinned `io.legado.app.utils.Snackbars` extension overloads for resource/CharSequence messages, short/long/indefinite durations and action callbacks. Preserved the upstream `@JvmName` ABI and Snackbar return values; uses the already-installed Material Components dependency.
+- This closes the `View.longSnackbar(message, actionText, action)` leaf imported by `BottomWebViewDialog`; it does not close the dialog, download service or online-import graph. Source-only; no Gradle, tests, CI, APK, artifact download or server action.
+
 ## 1523 — Migrate pinned JsonPath context and typed readers
 
 - 日期：2026-12-18。
