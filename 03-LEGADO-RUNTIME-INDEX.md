@@ -1,3 +1,9 @@
+## 1392 — Add preference, color and file-context utility dependencies
+
+- Ported pinned PreferencesExtensions and ColorUtils. Extended the existing ContextExtensions/FileExtensions owners with the pinned preference accessors, color-resource helpers, externalFiles root, File.getFile/exists, directory creation/replacement and write-check behavior; existing local externalCache/startActivity and canonical containment helpers are preserved.
+- Added Android instrumentation regression source for legacy string-boolean migration, nested file path operations and color/alpha semantics. Test source not executed.
+- The full UI-heavy ContextExtensions and FileDoc/SAF surface remain separate; this batch only closes the concrete utility functions required by ReadBookConfig and later Book service work. No Gradle/CI/APK/server action.
+
 ## 1391 — Add pinned BitmapUtils and the RenderScript replacement toolkit
 
 - Ported the pinned upstream BitmapUtils implementation and its exact renderscript-intrinsics-replacement-toolkit dependency. Added the pinned JitPack repository required to resolve the GitHub-hosted artifact.

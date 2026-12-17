@@ -1,3 +1,9 @@
+## 1392 — Add preference, color and file-context utility dependencies
+
+- Ported pinned PreferencesExtensions and ColorUtils; extended existing ContextExtensions/FileExtensions owners with preference accessors, color helpers, externalFiles and filesystem helper functions without replacing existing app host behavior.
+- Added Android instrumentation regression source for legacy boolean migration, nested path operations and color semantics. Not executed.
+- Full UI-heavy ContextExtensions and FileDoc/SAF support remain open. No Gradle/CI/APK/server action.
+
 ## 1391 — Add pinned BitmapUtils and the RenderScript replacement toolkit
 
 - Ported pinned BitmapUtils and the exact RenderScript replacement toolkit dependency; added JitPack as a dependency repository.

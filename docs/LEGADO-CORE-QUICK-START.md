@@ -20,7 +20,7 @@
 - 唯一开发分支：main；写入前核对 HEAD，提交使用旧 HEAD 作 expected SHA，提交后重新核对分支和清单。
 - 固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a；不得静默升级。
 - 当前主线：第三阶段上游核心差异闭合。真实上游类型、服务和依赖必须迁移；不得用 DTO、Any?、marker 或空实现冒充闭合。
-- 当前最新第三类记录：1391。1391 加入 pinned BitmapUtils 与 renderscript toolkit/JitPack 依赖及图像回归源码，未运行；1390 迁入 ZipUtils/ArchivePathUtils/DebugLog；1389 迁入 PreferKey/PunctuationCompressMode/ResourceThemeGeneration；1388 迁入 Bookmark 并确认 Book/Chapter projection mapping 已覆盖；1385 加入 FileUtils/ConvertUtils。详细范围以 03-LEGADO-RUNTIME-INDEX.md 顶部记录为准。
+- 当前最新第三类记录：1392。1392 补入 pinned PreferencesExtensions、ColorUtils，以及 Context/File 扩展中 ReadBookConfig 所需的默认偏好、颜色、外部目录和文件夹操作；新增回归源码，未运行。1391 BitmapUtils/RenderScript、1390 ZipUtils/ArchivePathUtils、1389 阅读配置叶依赖、1388 Bookmark。详细范围以 03-LEGADO-RUNTIME-INDEX.md 顶部记录为准。
 - 已覆盖：Book/BookChapter/SearchBook 的 Room projection 与 raw JSON lossless mapping；保持 LegadoBookEntity/LegadoBookChapterEntity 为单一 Room owner。尚未闭合：真实 Book/BookChapter app-runtime 类型、服务及其与现有 projection store 的桥接、AnalyzeUrl、BaseSource、BookSource、JsExtensions、BatchContentContext、BookSourceExtensions、ConcurrentRateLimiter、JsSourceEngine，以及 BookSourcePart.getBookSource()/toBookSource() 的无损映射。
 
 ## 执行约束
