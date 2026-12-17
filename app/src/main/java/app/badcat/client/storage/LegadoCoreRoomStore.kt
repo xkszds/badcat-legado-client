@@ -406,10 +406,14 @@ class LegadoBookSourceCheckStateStore(private val db: LegadoCoreDatabase) {
  @Query("SELECT * FROM chapters WHERE bookUrl = :bookUrl AND url = :url LIMIT 1") suspend fun get(bookUrl: String, url: String): LegadoBookChapterEntity?
  @Query("SELECT * FROM chapters WHERE bookUrl = :bookUrl AND url = :url LIMIT 1") fun getBlocking(bookUrl: String, url: String): LegadoBookChapterEntity?
  @Query("SELECT * FROM chapters ORDER BY bookUrl ASC, `index` ASC") suspend fun all(): List<LegadoBookChapterEntity>
+ @Query("""SELECT "index" FROM chapters WHERE bookUrl = :bookUrl AND title LIKE '%' || :key || '%' ORDER BY "index" ASC""") fun searchIndexesBlocking(bookUrl: String, key: String): List<Int>
+ @Query("""SELECT "index" FROM chapters WHERE bookUrl = :bookUrl AND "index" >= :start AND "index" <= :end AND title LIKE '%' || :key || '%' ORDER BY "index" ASC""") fun searchIndexesBlocking(bookUrl: String, key: String, start: Int, end: Int): List<Int>
  @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertAll(items: List<LegadoBookChapterEntity>)
+ @Insert(onConflict = OnConflictStrategy.REPLACE) fun insertAllBlocking(items: List<LegadoBookChapterEntity>)
  @Update suspend fun update(item: LegadoBookChapterEntity)
  @Update fun updateBlocking(item: LegadoBookChapterEntity)
  @Query("DELETE FROM chapters WHERE bookUrl = :bookUrl") suspend fun deleteForBook(bookUrl: String): Int
+ @Query("DELETE FROM chapters WHERE bookUrl = :bookUrl") fun deleteForBookBlocking(bookUrl: String): Int
 }
 @Dao interface LegadoSearchBookDao {
  @Query("SELECT * FROM searchBooks WHERE origin = :sourceId ORDER BY time DESC") suspend fun bySource(sourceId: String): List<LegadoSearchBookEntity>
@@ -1026,6 +1030,126 @@ class LegadoCoreModelStore(private val db: LegadoCoreDatabase) {
      * Pinned synchronous Book DAO backing methods. Every operation uses blocking
      * Room DAO calls inside one SQLite transaction; no runBlocking bridge is used.
      */
+    /**
+     * Synchronous, lossless Book+TOC replacement host. Validate every old parent/child
+     * typed/raw pair before any REPLACE or foreign-key cascade, then commit the full snapshot.
+     */
+    fun replaceBookAndChaptersBlocking(
+        book: LegadoBook,
+        chapters: List<LegadoBookChapter>,
+        previousBookUrl: String? = null,
+    ) {
+        require(chapters.all { it.bookUrl == book.bookUrl }) {
+            "Every replacement chapter must belong to the replacement book"
+        }
+        db.runInTransaction {
+            val targetEntity = db.books().getBlocking(book.bookUrl)
+            val targetRaw = db.bookRaw().getBlocking(book.bookUrl)
+            check((targetEntity == null) == (targetRaw == null)) {
+                "Book typed/raw identity differs; refusing a lossy replacement"
+            }
+            val previous = previousBookUrl?.takeIf { it != book.bookUrl }?.let { previousUrl ->
+                val entity = db.books().getBlocking(previousUrl)
+                val raw = db.bookRaw().getBlocking(previousUrl)
+                check((entity == null) == (raw == null)) {
+                    "Previous Book typed/raw identity differs; refusing a lossy replacement"
+                }
+                if (entity == null) {
+                    check(db.chapters().byBookBlocking(previousUrl).isEmpty() &&
+                        db.chapterRaw().byBookBlocking(previousUrl).isEmpty()) {
+                        "Previous Book has orphaned Chapter rows; refusing TOC migration"
+                    }
+                } else {
+                    checkedBookEntity(entity, raw!!.rawJson)
+                }
+                entity
+            }
+            val old = targetEntity ?: previous ?: db.books().getByNameAuthorBlocking(book.name, book.author)
+            val oldRaw = old?.let { entity ->
+                val raw = db.bookRaw().getBlocking(entity.bookUrl)?.rawJson
+                    ?: error("Book raw JSON extension is missing; refusing a lossy replacement")
+                checkedBookEntity(entity, raw).rawJson
+            }.orEmpty()
+            val candidateUrls = listOfNotNull(book.bookUrl, previousBookUrl, old?.bookUrl).distinct()
+            candidateUrls.forEach { url ->
+                val entity = db.books().getBlocking(url)
+                val raw = db.bookRaw().getBlocking(url)
+                check((entity == null) == (raw == null)) {
+                    "Book typed/raw identity differs; refusing a lossy TOC migration"
+                }
+                if (entity == null) {
+                    check(db.chapters().byBookBlocking(url).isEmpty() &&
+                        db.chapterRaw().byBookBlocking(url).isEmpty()) {
+                        "Book has orphaned Chapter rows; refusing a lossy TOC migration"
+                    }
+                } else {
+                    checkedBookEntity(entity, raw!!.rawJson)
+                    validateChapterSnapshotBeforeCascadeBlocking(url)
+                }
+            }
+
+            val previousChapterRows = candidateUrls.flatMap { db.chapters().byBookBlocking(it) }
+            val previousChapterRawRows = candidateUrls.flatMap { db.chapterRaw().byBookBlocking(it) }
+            val typedKeys = previousChapterRows.map { it.url to it.bookUrl }.toSet()
+            val rawByKey = previousChapterRawRows.associateBy { it.url to it.bookUrl }
+            check(typedKeys == rawByKey.keys) {
+                "Chapter typed/raw identities differ during TOC migration; refusing a lossy replacement"
+            }
+            previousChapterRows.forEach { chapter ->
+                checkedChapterEntity(chapter, rawByKey.getValue(chapter.url to chapter.bookUrl).rawJson)
+            }
+            val previousRawByUrl = LinkedHashMap<String, LegadoBookChapterRawEntity>()
+            previousChapterRawRows.forEach { raw ->
+                if (!previousRawByUrl.containsKey(raw.url)) previousRawByUrl[raw.url] = raw
+            }
+
+            val mergedBase = if (old == null) book else book.copy(
+                customCoverUrl = old.customCoverUrl,
+                persistedCoverUrl = old.persistedCoverUrl,
+                readConfig = old.readConfig,
+                rawJson = "",
+            )
+            val merged = mergedBase.copy(
+                rawJson = LegadoUpstreamModelJson.mergeUnknownFields(oldRaw, book.rawJson, mergedBase),
+            )
+            val bookJson = LegadoUpstreamModelJson.encodeLossless(merged.rawJson, merged)
+            db.books().insertAllBlocking(listOf(LegadoRoomEntityMapper.book(merged)))
+            db.bookRaw().insertBlocking(LegadoBookRawEntity(merged.bookUrl, bookJson))
+            if (previous != null && previous.bookUrl != book.bookUrl &&
+                db.books().getBlocking(previous.bookUrl) != null
+            ) {
+                db.books().deleteBlocking(previous.bookUrl)
+            }
+
+            val mergedChapters = chapters.map { chapter ->
+                val previousRaw = rawByKey[chapter.url to chapter.bookUrl]?.rawJson
+                    ?: previousRawByUrl[chapter.url]?.rawJson.orEmpty()
+                chapter.copy(rawJson = LegadoUpstreamModelJson.mergeUnknownFields(previousRaw, chapter.rawJson, chapter))
+            }
+            db.chapters().deleteForBookBlocking(book.bookUrl)
+            db.chapters().insertAllBlocking(mergedChapters.map(LegadoRoomEntityMapper::chapter))
+            mergedChapters.forEach { chapter ->
+                db.chapterRaw().insertBlocking(
+                    LegadoBookChapterRawEntity(
+                        chapter.url, chapter.bookUrl,
+                        LegadoUpstreamModelJson.encodeLossless(chapter.rawJson, chapter),
+                    )
+                )
+            }
+        }
+    }
+
+    fun updateChaptersBlocking(chapters: List<LegadoBookChapter>) {
+        if (chapters.isEmpty()) return
+        db.runInTransaction { chapters.forEach(::updateChapterInTransaction) }
+    }
+
+    fun chapterSearchIndexesBlocking(bookUrl: String, key: String): List<Int> =
+        db.chapters().searchIndexesBlocking(bookUrl, key)
+
+    fun chapterSearchIndexesBlocking(bookUrl: String, key: String, start: Int, end: Int): List<Int> =
+        db.chapters().searchIndexesBlocking(bookUrl, key, start, end)
+
     fun saveBookBlocking(input: LegadoBook) {
         db.runInTransaction { saveBookInTransactionBlocking(input) }
     }
