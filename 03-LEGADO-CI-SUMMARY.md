@@ -1,3 +1,10 @@
+## 1438 — Restore local EPUB parser and BookHelp file-descriptor services
+
+- Migrated the pinned EpubFile/EpubToc/CloseableCache/BaseLocalBookParse runtime and wired the pinned epublib ZIP/OPF/NCX parser source into the app source set.
+- Added BookHelp.getBookPFD() for file and SAF Content URIs, getEpubFile() with the pinned externalFiles/epub materialization path, and EPUB-aware chapter cache read/repair/materialization. LocalBook now provides local TXT/EPUB content dispatch, URI-backed input streams and the pinned cover-path convention.
+- Added Android instrumentation source constructing a minimal EPUB package and exercising OPF/NCX chapter extraction, chapter content, BookHelp cache and ZipFile access. Tests remain unexecuted; no Gradle/build/CI/APK/server action.
+- Explicit remaining LocalBook gap: pinned archive restoration and WebDAV remote-file recovery are not migrated. UMD/PDF/MOBI reader dispatch, image/resource fetch/atomic commit and invalid-cache cleanup remain open.
+
 ## 1437 — Restore pinned local Book URI resolution and file-type dispatch
 
 - Added AppConfig.defaultBookTreeUri/importBookPath preference hosts and Book local-file extensions for TXT/UMD/PDF/MOBI/archive identity.

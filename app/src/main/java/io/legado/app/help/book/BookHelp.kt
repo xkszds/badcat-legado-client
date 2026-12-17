@@ -1,6 +1,11 @@
 package io.legado.app.help.book
 
 import androidx.core.util.AtomicFile
+import android.os.ParcelFileDescriptor
+import androidx.documentfile.provider.DocumentFile
+import java.io.FileNotFoundException
+import java.util.zip.ZipFile
+import io.legado.app.utils.isContentScheme
 import io.legado.app.constant.BookType
 import io.legado.app.data.entities.Book
 import io.legado.app.data.entities.BookChapter
@@ -81,6 +86,7 @@ object BookHelp {
     private val downloadDir: File
         get() = appCtx.getExternalFilesDir(null) ?: appCtx.filesDir
     private const val cacheFolderName = "book_cache"
+    private const val cacheEpubFolderName = "epub"
     private val contentSaveFence = ContentSaveFence()
 
     private fun bookFolder(folderName: String) = File(File(downloadDir, cacheFolderName), folderName)
@@ -93,6 +99,38 @@ object BookHelp {
     fun clearCache(book: Book) {
         contentSaveFence.invalidateBook(book.bookUrl)
         bookFolder(book.getFolderName()).deleteRecursively()
+    }
+
+    @Throws(IOException::class, FileNotFoundException::class)
+    fun getEpubFile(book: Book): ZipFile {
+        val uri = book.getLocalUri()
+        if (uri.isContentScheme()) {
+            val cacheDir = File(downloadDir, cacheEpubFolderName)
+            cacheDir.mkdirs()
+            val file = File(cacheDir, book.originName)
+            val document = DocumentFile.fromSingleUri(appCtx, uri)
+                ?: throw IOException("文件不存在")
+            if (!file.exists() || document.lastModified() > book.latestChapterTime) {
+                LocalBook.getBookInputStream(book).use { input ->
+                    FileOutputStream(file).use { output -> input.copyTo(output) }
+                }
+            }
+            return ZipFile(file)
+        }
+        return ZipFile(uri.path ?: throw FileNotFoundException("本地 EPUB 文件路径为空"))
+    }
+
+    @Throws(IOException::class, FileNotFoundException::class)
+    fun getBookPFD(book: Book): ParcelFileDescriptor? {
+        val uri = book.getLocalUri()
+        return if (uri.isContentScheme()) {
+            appCtx.contentResolver.openFileDescriptor(uri, "r")
+        } else {
+            ParcelFileDescriptor.open(
+                File(uri.path ?: throw FileNotFoundException("本地书籍文件路径为空")),
+                ParcelFileDescriptor.MODE_READ_ONLY,
+            )
+        }
     }
 
     fun updateCacheFolder(oldBook: Book, newBook: Book) {
@@ -130,8 +168,7 @@ object BookHelp {
 
     fun getContent(book: Book, chapter: BookChapter): String? {
         val fileName = contentSaveFileName(book, chapter) ?: chapter.getFileName()
-        return readContent(book.getFolderName(), fileName)
-            ?: if (isLocalTxt(book)) LocalTextBookReader.getContent(book, chapter) else null
+        return readContent(book, chapter, book.getFolderName(), fileName)
     }
 
     internal fun getContent(book: Book, chapter: BookChapter, token: ContentSaveToken): String? {
@@ -140,16 +177,43 @@ object BookHelp {
             token.folderName != book.getFolderName()
         ) return null
         val fileName = contentSaveFence.state(token.key).fileName ?: chapter.getFileName()
-        return readContent(token.folderName, fileName)
-            ?: if (isLocalTxt(book)) LocalTextBookReader.getContent(book, chapter) else null
+        return readContent(book, chapter, token.folderName, fileName)
     }
 
-    private fun readContent(folderName: String, fileName: String): String? =
-        contentSaveFence.exclusive {
-            val file = File(bookFolder(folderName), fileName)
-            if (!file.isFile) return@exclusive null
-            file.readText().takeIf { it.isNotEmpty() }
+    private fun readContent(
+        book: Book,
+        chapter: BookChapter,
+        folderName: String,
+        fileName: String,
+    ): String? = contentSaveFence.exclusive {
+        val file = File(bookFolder(folderName), fileName)
+        val token = contentSaveToken(book, chapter)
+        if (file.isFile) {
+            val cached = file.readText().takeIf { it.isNotEmpty() } ?: return@exclusive null
+            if (book.isEpub) {
+                val repaired = runCatching {
+                    EpubFile.repairCachedContent(book, chapter, cached)
+                }.getOrDefault(cached)
+                if (repaired != cached) {
+                    contentSaveFence.writeIfCurrent(token.key, token.version, fileName) {
+                        writeText(folderName, fileName, repaired)
+                    }
+                }
+                return@exclusive repaired
+            }
+            return@exclusive cached
         }
+        if (book.isLocal) {
+            val content = LocalBook.getContent(book, chapter)
+            if (content != null && book.isEpub) {
+                contentSaveFence.writeIfCurrent(token.key, token.version, fileName) {
+                    writeText(folderName, fileName, content)
+                }
+            }
+            return@exclusive content
+        }
+        null
+    }
 
     fun saveContent(
         book: Book,
