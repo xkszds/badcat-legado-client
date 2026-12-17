@@ -180,3 +180,8 @@ The test fixture now stores the option suffix as a valid Kotlin triple-quoted st
 BookChapter.getDisplayTitle() is now wired through the existing deadline-aware LegadoLiteralReplacement and RhinoLegadoJsReplacementEvaluator. The host maps each supplied ReplaceRule in caller order, preserves the optional null ReplaceBook binding, applies Chinese conversion only when requested, keeps the previous title when a replacement is blank, disables timed-out rules through the existing appDb replacement-rule owner, and preserves cancellation/error handling.
 
 The replacement engine now uses the pinned quoteReplacementJs semantics: escape backslashes only so dollar capture references remain active. Tests cover caller-facing title replacement, null-book @js context, and matcher quoting. Test sources remain unexecuted.
+
+
+## Replacement quote helper and nullable JS context correction (record 1417)
+
+The existing LegadoLiteralReplacement now invokes the pinned quoteReplacementJs helper rather than Java Matcher.quoteReplacement. This preserves the upstream behavior of escaping backslashes only while allowing dollar capture references to remain active. The integration test now accesses the nullable JS book binding safely. The BookChapter comment was updated to reflect that title replacement and URL resolution are now connected.

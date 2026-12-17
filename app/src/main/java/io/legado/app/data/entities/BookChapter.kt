@@ -37,8 +37,8 @@ import splitties.init.appCtx
  * class is not registered: LegadoBookChapterEntity remains the only chapters
  * table owner and its raw companion remains the lossless extension owner.
  *
- * URL resolution and replacement-display helpers are added with the real
- * AnalyzeUrl/replacement runtime dependencies, not emulated here.
+ * Display-title replacement uses the existing deadline-aware Rhino host; URL
+ * resolution uses the shared pinned AnalyzeUrl option-suffix pattern.
  */
 @Parcelize
 @Entity(

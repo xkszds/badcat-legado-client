@@ -103,7 +103,7 @@ class LegadoLiteralReplacement(
             }
             matcher.appendReplacement(
                 output,
-                if (isJs) Matcher.quoteReplacement(replacement) else replacement,
+                if (isJs) replacement.quoteReplacementJs() else replacement,
             )
         }
         matcher.appendTail(output)

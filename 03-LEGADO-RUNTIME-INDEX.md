@@ -1,3 +1,9 @@
+## 1417 — Complete pinned JS replacement quoting and nullable-context test compile fixes
+
+- Replaced the remaining Matcher.quoteReplacement call with the pinned quoteReplacementJs helper so JavaScript replacement output escapes backslashes only and keeps dollar capture expansion active.
+- Updated the integration regression to safely read the now-nullable JS book context and clarified the BookChapter dependency comment. These are source-level corrections to the 1416 implementation.
+- No tests executed; no CI/build/APK/server action.
+
 ## 1416 — Restore BookChapter display-title replacement on the existing bounded Rhino host
 
 - Implemented pinned BookChapter.getDisplayTitle(): newline normalization, AppConfig-selected Chinese conversion, caller-ordered title rules, blank-result retention, per-rule timeout disable, cancellation return, logging and toast behavior.
