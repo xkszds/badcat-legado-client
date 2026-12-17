@@ -20,7 +20,7 @@
 - 唯一开发分支：main；写入前核对 HEAD，提交使用旧 HEAD 作 expected SHA，提交后重新核对分支和清单。
 - 固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a；不得静默升级。
 - 当前主线：第三阶段上游核心差异闭合。真实上游类型、服务和依赖必须迁移；不得用 DTO、Any?、marker 或空实现冒充闭合。
-- 当前最新第三类记录：1383。1374–1375 已加入 BookSourceCheckState 元数据表及 BookSourcePart Room view；1377–1382 补入 NetworkUtils、ACache、ReplaceRule、StringExtensions 等前置依赖；1383 补入 pinned AndroidX 依赖。具体范围以 03-LEGADO-RUNTIME-INDEX.md 顶部记录为准。
+- 当前最新第三类记录：1385。1385 补入 pinned FileUtils/ConvertUtils app-runtime utility 依赖及 Android instrumentation 回归源码（未运行），供 RuleBigDataHelp/BookHelp 后续真实服务闭包使用；1384 修复 Throwable.stackTraceStr 并精简快速入口。1374–1375 已加入 BookSourceCheckState 元数据表及 BookSourcePart Room view；1377–1382 补入 NetworkUtils、ACache、ReplaceRule、StringExtensions 等前置依赖；1383 补入 pinned AndroidX 依赖。具体范围以 03-LEGADO-RUNTIME-INDEX.md 顶部记录为准。
 - 尚未闭合：真实 Book/BookChapter 服务与持久化映射、AnalyzeUrl、BaseSource、BookSource、JsExtensions、BatchContentContext、BookSourceExtensions、ConcurrentRateLimiter、JsSourceEngine，以及 BookSourcePart.getBookSource()/toBookSource() 的无损映射。
 
 ## 执行约束

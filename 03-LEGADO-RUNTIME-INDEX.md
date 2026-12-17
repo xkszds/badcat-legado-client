@@ -1,3 +1,10 @@
+## 1385 — Add pinned FileUtils and ConvertUtils runtime dependencies
+
+- Ported the pinned upstream FileUtils and ConvertUtils implementations into app runtime. This supplies the real file, directory, byte/text IO, sorting, MIME, size-formatting and conversion helpers imported by RuleBigDataHelp and required by the Book/BookChapter service closure.
+- Kept the utility API at the pinned app-cache boundary; it does not replace or duplicate SourceScriptLocalFileStore, which remains the JavaScript helper's app-external-cache virtual store.
+- Added Android instrumentation regression source for nested create/write/read/delete, sorted listing, file-size formatting and primitive conversion behavior. Test source not executed.
+- This is a prerequisite dependency tranche only; Book/BookChapter runtime services, AnalyzeUrl and their Room projection mapper remain open. No Gradle/CI/APK/server action.
+
 ## 1384 — Preserve existing Throwable helper and simplify the live quick-start
 
 - Restored the pre-existing Throwable.stackTraceStr property while retaining the new debug-only printOnDebug helper; no existing utility API is removed.
