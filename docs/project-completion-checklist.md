@@ -1,3 +1,11 @@
+## 1480 — Restore GlideUrl fetcher over the shared transport
+
+- 日期：2026-12-17。
+- Registered a dedicated `GlideUrl → InputStream` ModelLoader/DataFetcher instead of Glide's default URLConnection fetcher. It sends the live `GlideUrl` headers through the installed `SourceRequestClient.executeOwned()`, uses the existing CookieStore keying, and closes/cancels the caller-owned response with Glide lifecycle callbacks. No OkHttp client or CookieStore is created.
+- Restored `loadOnlyWifi` and `sourceOrigin` options. When sourceOrigin is supplied, the loader resolves the installed ReadingEngine source and delegates to its existing source-aware `fetchCoverImage()` path, preserving source `coverDecodeJs`. The ReadingEngine factory now publishes the already-created engine for this loader; it does not construct another engine or transport.
+- Migrated pinned String-to-File `FilePathLoader` and registered it ahead of Glide's default loader.
+- Added instrumentation regression sources for direct shared-transport GlideUrl loading and sourceOrigin/coverDecodeJs delegation, plus FilePathLoader unit sources. Tests have not been executed. `mangaOption` remains explicitly fail-closed until the pinned `ReadManga.book` decoder host is migrated; `LegadoDataUrlLoader`, async bitmap-pool recycling and progress callbacks also remain open. Static source review only; no Gradle, CI, APK, artifact download or server action.
+
 ## 1479 — Complete Media3 DataSpec method and raw-byte body transport
 
 - 日期：2026-12-17。

@@ -2,6 +2,7 @@ package app.badcat.client.runtime
 
 import android.content.Context
 import app.badcat.client.FileBookSourceCatalog
+import app.badcat.client.BadcatReadingEngineRegistry
 import app.badcat.client.FileReplaceRuleCatalog
 import app.badcat.client.BadcatAdMarkCatalog
 import app.badcat.client.BadcatPurificationSettingsStore
@@ -291,7 +292,7 @@ class BadcatReadingEngineFactory(
             requestRateLimiter = requestRateLimiter,
         ).create()
 
-        return SourceReadingEngine(
+        val readingEngine = SourceReadingEngine(
             catalog = catalog,
             searchUrlResolver = BookSourceSearchUrlResolver(),
             searchService = SourceSearchService(gateway, scriptRuntime = activeScriptRuntime),
@@ -312,6 +313,8 @@ class BadcatReadingEngineFactory(
             coverGateway = gateway,
             coverScriptRuntime = activeScriptRuntime,
         )
+        BadcatReadingEngineRegistry.install(readingEngine)
+        return readingEngine
     }
 
     /** Exposes the same durable catalog for import/export and enabled-state UI. */

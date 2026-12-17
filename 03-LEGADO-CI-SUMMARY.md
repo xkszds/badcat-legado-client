@@ -1,3 +1,7 @@
+## Current third-category status — 1480
+
+GlideUrl loading now uses the shared owned-response transport and CookieStore; sourceOrigin delegates to the installed ReadingEngine cover pipeline, and String-to-File loading is restored. Regression sources were added but not executed. Manga/ReadManga book-aware decoding, LegadoDataUrlLoader, async bitmap-pool recycling and progress callbacks remain open; no Gradle, CI, APK, artifact download or server action has occurred.
+
 ## Current third-category status — 1479
 
 Media3 DataSpec GET/POST/HEAD now dispatches through the same shared owned-response transport; POST uses a replayable raw-byte request body with explicit Content-Type only. Regression sources were added but not executed. Glide fetcher/decoder option parity, WebView/webJs host integration and remaining AnalyzeUrl call-site parity remain open; no Gradle, CI, APK, artifact download or server action has occurred.
