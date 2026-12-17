@@ -16,12 +16,15 @@
 
 ## 当前基线
 
-- 仓库：xkszds/badcat-legado-client。
-- 唯一开发分支：main；写入前核对 HEAD，提交使用旧 HEAD 作 expected SHA，提交后重新核对分支和清单。
-- 固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a；不得静默升级。
-- 当前主线：第三阶段上游核心差异闭合。真实上游类型、服务和依赖必须迁移；不得用 DTO、Any?、marker 或空实现冒充闭合。
-- 当前最新第三类记录：1491。已迁入 pinned `RssJsExtensions` 与 `WebJsExtensions`：RSS/reader host、弱引用 WebView/callback、navigation coroutine context、配置转发、异步 request 分发、CacheManager 内存结果回传、JS success/error callback、同步 JS wrappers 和完整注入脚本均已迁入。四个 JavaScript interface 名称统一复用 `WebViewJavascriptInterfaceNames`，与 `WebViewPool.release()` 清理项一致。1491 增加源契约测试源码（未执行）。BottomWebViewDialog 安装、VerificationCodeActivity 和 `SourceVerificationUiHost` 生命周期仍未闭合；rule-mode BackstageWebView 继续 fail-closed。1489 verification attempt/result 状态机仍有效但没有 UI host 安装。BatchContentContext 属 Phase 5；OnLineImportActivity 仍未迁入。所有测试未执行；Gradle/CI/APK 未执行。 原包实现：弱引用 Activity/source、source put/get、search/addBook/showPhoto、login 路由、RSS/search/explore 跳转、当前 reader Book/Chapter 选择和 AnalyzeRule content/URL API。该项仅闭合 RSS/reader host superclass；`WebJsExtensions` request callback bridge、BottomWebViewDialog、VerificationCodeActivity host 安装和浏览器/验证码端到端生命周期仍未闭合。1490 增加源契约回归测试源码（未执行）。1489 verification attempt/result 状态机仍有效但没有 UI host 安装，继续 fail-closed。BatchContentContext 属 Phase 5；OnLineImportActivity 仍未迁入。所有测试未执行；Gradle/CI/APK 未执行。
-
+- 仓库：xkszds/badcat-legado-client；唯一开发分支：main。
+- 固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a，不得静默升级。
+- 当前主线：第三阶段上游核心差异闭合；真实上游类型、服务和依赖必须迁移，不得用 DTO、Any?、marker 或空实现冒充闭合。
+- 当前最新第三类记录：1491。RssJsExtensions 与 WebJsExtensions 已迁入；JS bridge 名称共用 WebViewJavascriptInterfaceNames，并由 WebViewPool.release() 清理。1491 契约测试源码未执行。
+- WebViewPool、PooledWebView 已存在；WebCacheManager 也已存在，并通过 CacheManager facade 共用 app cache backend。它们不是待迁入文件。
+- BottomWebViewDialog 尚未迁入。上游实现依赖本仓库缺失的 DialogWebViewBinding/布局、OnLineImportActivity、HandleFileContract、NoStackTraceException、HTTP response helpers、selector、Download、ACache/GSON/序列化和多项 UI 工具扩展。VerificationCodeDialog 另依赖 BaseDialogFragment、DialogVerificationCodeViewBinding/布局、VerificationCodeViewModel、ImageProvider、PhotoDialog、alert/theme/viewbinding 等。
+- VerificationCodeActivity 依赖 BaseActivity 与 ActivityTranslucenceBinding；SourceVerificationUiHost 已有接口，但尚无真实 Activity host 安装。验证码 UI 仍 fail-closed。
+- 所有测试未执行；Gradle/CI/APK 未执行。BatchContentContext 属 Phase 5；OnLineImportActivity 仍未迁入。
+ 
 ## 执行约束
 
 - 原始 APK 和原始本地数据只读，不覆盖、不迁移、不修改。

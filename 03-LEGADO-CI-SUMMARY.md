@@ -1,3 +1,7 @@
+## Current third-category status — 1492
+
+Pinned BottomWebViewDialog and verification UI dependencies were re-audited. Existing WebViewPool, PooledWebView and WebCacheManager are already present and share current ownership/cache facades. Dialog and verification UI are not yet migrated because their required bindings/layouts, file picker, online-import flow, HTTP helpers, download/cache/serialization helpers, base dialog/activity and image/view utility dependencies are missing. No placeholders or duplicate owners added; SourceVerificationUiHost remains uninstalled and fail-closed. No tests, Gradle, CI or APK were run.
+
 ## Current third-category status — 1491
 
 The pinned WebJsExtensions asynchronous bridge is migrated and its four JavaScript interface names now share the WebViewPool cleanup registry. Async request dispatch, CacheManager memory handoff, callback completion, synchronous wrappers and both bridge injection scripts are present. Contract regression source added but not executed. BottomWebViewDialog installation and verification UI host lifecycle remain open; rule-mode BackstageWebView remains fail-closed. No Gradle, CI, APK, artifact download or server action has occurred.

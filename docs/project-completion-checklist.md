@@ -1,3 +1,10 @@
+## 1492 — Close BottomWebViewDialog dependency inventory before host migration
+
+- 日期：2026-12-17。
+- Rechecked the pinned BottomWebViewDialog (1363 lines) and VerificationCodeDialog against the current main tree. Confirmed WebViewPool, PooledWebView, WebJsExtensions and WebCacheManager already exist; WebCacheManager delegates to the existing CacheManager facade, so these are not missing migrations.
+- BottomWebViewDialog remains blocked by absent DialogWebViewBinding/layout, OnLineImportActivity, HandleFileContract, NoStackTraceException, HTTP response helpers, selector types, Download, ACache/GSON/serialization helpers and UI extensions. VerificationCodeDialog separately requires BaseDialogFragment, its binding/layout, VerificationCodeViewModel, ImageProvider, PhotoDialog, alert/theme/viewbinding helpers. VerificationCodeActivity requires BaseActivity and ActivityTranslucenceBinding.
+- No placeholder or duplicate HTTP/Cookie/WebView owner was introduced. SourceVerificationUiHost remains uninstalled; verification stays fail-closed. No source migration is claimed in this inventory record. Tests, Gradle, CI and APK were not run.
+ 
 ## 1491 — Migrate pinned WebJsExtensions asynchronous WebView bridge
 
 - 日期：2026-12-17。
