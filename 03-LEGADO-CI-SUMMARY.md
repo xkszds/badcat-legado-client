@@ -1,6 +1,6 @@
 # 第三类验证摘要
 
-- 最新登记：1424。1422 强化 ReadRecord 写入/删除前的 typed/raw parity 检查，并新增 unknown JSON 字段保留回归源码；未执行。1421 注册 ReadRecord Room owner、接通 appDb.readRecordDao 与 Book.saveReadRecordSnapshot()/Book.delete()；新增 Android instrumentation 回归源码未执行。ReadRecord.saveWithCover/阅读时长聚合/持久封面缓存、完整 ReadRecordDao 查询/元数据 API 和 Book.migrateTo() 仍未闭合。
+- 最新登记：1425。ReadRecord 标量查询增加 typed/raw 校验，vararg update/delete 恢复整批原子语义；新增 Android instrumentation 回归源码未执行。1424 已补齐 ReadRecord 查询/聚合/metadata API 与跨设备 metadata merge；1423 已补齐 saveWithCover、阅读时长累计和持久封面缓存。
 
 - 1420 在唯一 LegadoCoreDatabase 中新增 ReadRecord typed/raw owner 与 3→4 migration，恢复 ReadRecord runtime model、实体映射及同步读写/unknown-author store；未执行测试。appDb DAO 与 Book 删除前快照接线留待 1421。
 

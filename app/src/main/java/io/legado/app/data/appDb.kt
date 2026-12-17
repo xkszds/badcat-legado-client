@@ -111,13 +111,9 @@ class LegadoReadRecordDaoAdapter internal constructor(
 
     fun insert(vararg records: ReadRecord) = store.insertReadRecordsBlocking(records.toList())
 
-    fun update(vararg records: ReadRecord) {
-        records.forEach(store::updateReadRecordBlocking)
-    }
+    fun update(vararg records: ReadRecord) = store.updateReadRecordsBlocking(records.toList())
 
-    fun delete(vararg records: ReadRecord) {
-        records.forEach { store.deleteReadRecordBlocking(it.deviceId, it.bookName, it.author) }
-    }
+    fun delete(vararg records: ReadRecord) = store.deleteReadRecordsBlocking(records.toList())
 
     fun clear() = store.clearReadRecordsBlocking()
 

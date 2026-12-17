@@ -1,3 +1,9 @@
+## 1425 — Enforce typed/raw validation on scalar reads and vararg DAO mutations
+
+- Changed per-device read-time lookup and latest metadata timestamp to validate the typed ReadRecord row(s) against raw JSON before returning scalar values.
+- Restored pinned vararg update/delete transaction boundaries: all existing rows are validated before any mutation, preventing partial batches when one raw extension is corrupt. Missing update keys remain no-ops.
+- Added Android instrumentation regression source for corrupt-row scalar reads and all-or-nothing vararg update/delete. Tests remain unexecuted; no build/CI/APK/server action.
+
 ## 1424 — Restore the ReadRecord DAO query and display-metadata contract
 
 - Added pinned ReadRecordBook/ReadRecordShow models and the DAO surface for device rows, grouped history summaries, total reading time, search, per-device duration, latest metadata, display-name lookup, metadata timestamps, rename, legacy-author removal and clear/delete operations.

@@ -842,7 +842,8 @@ class LegadoCoreModelStore(private val db: LegadoCoreDatabase) {
         db.readRecords().observeAll().map { rows -> rows.map(::checkedReadRecordEntity) }
 
     fun readRecordTimeBlocking(deviceId: String, bookName: String, author: String): Long? =
-        db.readRecords().getReadTimeBlocking(deviceId, bookName, author)
+        db.readRecords().getRecordBlocking(deviceId, bookName, author)
+            ?.let(::checkedReadRecordEntity)?.readTime
 
     fun readRecordsByDisplayBlocking(bookName: String, author: String): List<ReadRecord> =
         db.readRecords().byDisplayNameBlocking(bookName, author).map(::checkedReadRecordEntity)
@@ -850,7 +851,8 @@ class LegadoCoreModelStore(private val db: LegadoCoreDatabase) {
     fun latestReadRecordMetadataBlocking(bookName: String, author: String, resolvedAuthor: String): ReadRecord? =
         db.readRecords().latestMetadataBlocking(bookName, author, resolvedAuthor)?.let(::checkedReadRecordEntity)
 
-    fun latestReadRecordMetadataEditTimeBlocking(): Long = db.readRecords().latestMetadataEditTimeBlocking()
+    fun latestReadRecordMetadataEditTimeBlocking(): Long =
+        db.readRecords().allBlocking().map(::checkedReadRecordEntity).maxOfOrNull { it.metadataEditedAt } ?: 0L
 
     fun insertReadRecordBlocking(record: ReadRecord) = insertReadRecordsBlocking(listOf(record))
 
@@ -927,6 +929,29 @@ class LegadoCoreModelStore(private val db: LegadoCoreDatabase) {
             db.readRecords().updateBlocking(record.toLegadoReadRecordEntity(rawJson))
             true
         })
+
+    /** Apply a pinned @Update vararg batch atomically; absent primary keys remain no-ops. */
+    fun updateReadRecordsBlocking(records: List<ReadRecord>) = db.runInTransaction {
+        val existing = records.mapNotNull { record ->
+            db.readRecords().getRecordBlocking(record.deviceId, record.bookName, record.author)
+                ?.let { entity -> entity to record }
+        }
+        existing.forEach { (entity, _) -> checkedReadRecordEntity(entity) }
+        existing.forEach { (entity, record) ->
+            db.readRecords().updateBlocking(
+                record.toLegadoReadRecordEntity(mergeReadRecordRaw(entity.rawJson, record))
+            )
+        }
+    }
+
+    /** Validate every existing row before deleting any row in a pinned @Delete vararg batch. */
+    fun deleteReadRecordsBlocking(records: List<ReadRecord>) = db.runInTransaction {
+        val existing = records.mapNotNull { record ->
+            db.readRecords().getRecordBlocking(record.deviceId, record.bookName, record.author)
+        }
+        existing.forEach(::checkedReadRecordEntity)
+        existing.forEach { db.readRecords().deleteBlocking(it.deviceId, it.bookName, it.author) }
+    }
 
     fun updateReadRecordSnapshotBlocking(
         deviceId: String,

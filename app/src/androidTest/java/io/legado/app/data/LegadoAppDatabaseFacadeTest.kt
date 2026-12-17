@@ -258,4 +258,80 @@ class LegadoAppDatabaseFacadeTest {
             appDb.readRecordDao.delete(first, second)
         }
     }
+
+    @Test
+    fun readRecordReadQueriesRejectTypedRawMismatch() {
+        val suffix = System.nanoTime()
+        val record = ReadRecord(
+            deviceId = "read-record-mismatch-" + suffix,
+            bookName = "Mismatch history",
+            author = "Mismatch author",
+            readTime = 31L,
+            metadataEditedAt = 17L,
+        )
+        val mismatchedRaw = GSON.toJsonTree(record.copy(readTime = 30L)).toString()
+        appDb.coreDatabase.readRecords().insertBlocking(record.toLegadoReadRecordEntity(mismatchedRaw))
+        try {
+            var readTimeRejected = false
+            try {
+                appDb.readRecordDao.getReadTime(record.deviceId, record.bookName, record.author)
+            } catch (_: IllegalStateException) {
+                readTimeRejected = true
+            }
+            assertTrue(readTimeRejected)
+
+            var metadataTimeRejected = false
+            try {
+                appDb.readRecordDao.latestMetadataEditTime()
+            } catch (_: IllegalStateException) {
+                metadataTimeRejected = true
+            }
+            assertTrue(metadataTimeRejected)
+        } finally {
+            appDb.coreDatabase.readRecords().deleteBlocking(record.deviceId, record.bookName, record.author)
+        }
+    }
+
+    @Test
+    fun readRecordVarargUpdateAndDeleteValidateBeforeMutatingAnyRow() {
+        val suffix = System.nanoTime()
+        val valid = ReadRecord(
+            deviceId = "read-record-valid-" + suffix,
+            bookName = "Valid history",
+            author = "Author",
+            readTime = 5L,
+        )
+        val invalid = ReadRecord(
+            deviceId = "read-record-invalid-" + suffix,
+            bookName = "Invalid history",
+            author = "Author",
+            readTime = 9L,
+        )
+        val rawMismatch = GSON.toJsonTree(invalid.copy(readTime = 8L)).toString()
+        appDb.readRecordDao.insert(valid)
+        appDb.coreDatabase.readRecords().insertBlocking(invalid.toLegadoReadRecordEntity(rawMismatch))
+        try {
+            var updateRejected = false
+            try {
+                appDb.readRecordDao.update(valid.copy(readTime = 55L), invalid.copy(readTime = 99L))
+            } catch (_: IllegalStateException) {
+                updateRejected = true
+            }
+            assertTrue(updateRejected)
+            assertEquals(5L, appDb.readRecordDao.getRecord(valid.deviceId, valid.bookName, valid.author)?.readTime)
+
+            var deleteRejected = false
+            try {
+                appDb.readRecordDao.delete(valid, invalid)
+            } catch (_: IllegalStateException) {
+                deleteRejected = true
+            }
+            assertTrue(deleteRejected)
+            assertEquals(5L, appDb.readRecordDao.getRecord(valid.deviceId, valid.bookName, valid.author)?.readTime)
+        } finally {
+            appDb.coreDatabase.readRecords().deleteBlocking(valid.deviceId, valid.bookName, valid.author)
+            appDb.coreDatabase.readRecords().deleteBlocking(invalid.deviceId, invalid.bookName, invalid.author)
+        }
+    }
+
 }
