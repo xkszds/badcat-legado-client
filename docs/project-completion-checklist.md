@@ -1,3 +1,9 @@
+## 1384 — Preserve existing Throwable helper and simplify the live quick-start
+
+- Restored the pre-existing Throwable.stackTraceStr property while retaining the new debug-only printOnDebug helper; no existing utility API is removed.
+- Rewrote the quick-start status block into a concise current-state/next-step guide, removing stale repeated 1363–1373 status lines and recording the current dependency closure and explicit validation boundary.
+- Static review only. No tests or CI were run.
+
 ## 1383 — Add pinned upstream AndroidX runtime dependencies
 
 - Added explicit versions from the pinned Legado version catalog for AppCompat, Core KTX, Collection, Fragment, Activity, Lifecycle Runtime, DocumentFile, Preference, WebKit, RecyclerView and Material. This avoids relying on accidental transitive dependencies for the migrated source/runtime helpers and upcoming JsExtensions/UI host closure.
