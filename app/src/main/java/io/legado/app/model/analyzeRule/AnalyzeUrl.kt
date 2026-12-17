@@ -30,6 +30,9 @@ import io.legado.app.help.CacheManager
 import io.legado.app.help.JsExtensions
 import io.legado.app.help.config.AppConfig
 import io.legado.app.help.http.SharedHttpHelperAdapter
+import io.legado.app.help.http.CookieStore
+import io.legado.app.help.http.CookieManager
+import app.badcat.client.runtime.cookieStoreKeyForUrl
 import io.legado.app.help.http.StrResponse
 import io.legado.app.help.source.getShareScope
 import io.legado.app.help.source.getSharedGlobalStateKey
@@ -102,6 +105,7 @@ class AnalyzeUrl(
         private set
     private var resolved: LegadoResolvedUrl? = null
     private var sourceHeaders: Map<String, String> = emptyMap()
+    private val initialHeaderMap = LinkedHashMap<String, String>()
     private var headerMapOverride: Boolean = headerMapF != null
     private var requestMethod: String = "GET"
     private var requestBody: String? = null
@@ -124,6 +128,7 @@ class AnalyzeUrl(
         // The lowercase source-level proxy key is transport metadata, not an HTTP header.
         headerMap.remove("proxy")
         initializeUrl()
+        initialHeaderMap.putAll(headerMap)
     }
 
     private fun isLoginHeaderSite(value: String): Boolean {
@@ -234,19 +239,60 @@ class AnalyzeUrl(
         )
     }
 
-    private fun request() = when (val result = SourceRequestFactory.create(
-        source = engineSource(),
-        resolved = requireNotNull(resolved).let { value ->
-            if (value.timeoutMillis == null && readTimeout != null) value.copy(timeoutMillis = readTimeout) else value
-        },
-        useWebView = false,
-        sourceHeaders = sourceHeaders,
-        headerMapOverride = headerMapOverride,
-        headerMap = if (headerMapOverride) sourceHeaders else emptyMap(),
-        callTimeoutMillis = callTimeout,
-    )) {
-        is EngineResult.Success -> result.value
-        is EngineResult.Failure -> throw result.cause ?: IllegalArgumentException(result.message)
+    private fun request(): app.badcat.engine.SourceHttpRequest {
+        setCookie()
+        val effectiveSourceHeaders = LinkedHashMap(sourceHeaders)
+        val effectiveOptionHeaders = LinkedHashMap(requireNotNull(resolved).headers)
+        // headerMap is a live JS-facing LinkedHashMap in pinned AnalyzeUrl. Replay
+        // additions, edits and removals while keeping source-level proxy metadata
+        // separate from URL-option/script-added ordinary HTTP headers.
+        initialHeaderMap.keys.filterNot(headerMap::containsKey).forEach { name ->
+            effectiveSourceHeaders.remove(name)
+            effectiveOptionHeaders.remove(name)
+        }
+        headerMap.forEach { (name, value) ->
+            if (initialHeaderMap[name] != value) {
+                when {
+                    name == "proxy" && name !in requireNotNull(resolved).headers ->
+                        effectiveOptionHeaders[name] = value
+                    name in effectiveOptionHeaders -> effectiveOptionHeaders[name] = value
+                    else -> effectiveSourceHeaders[name] = value
+                }
+            }
+        }
+        val requestResolved = requireNotNull(resolved).copy(
+            headers = effectiveOptionHeaders,
+            timeoutMillis = requireNotNull(resolved).timeoutMillis ?: readTimeout,
+        )
+        return when (val result = SourceRequestFactory.create(
+            source = engineSource(),
+            resolved = requestResolved,
+            useWebView = false,
+            sourceHeaders = effectiveSourceHeaders,
+            headerMapOverride = headerMapOverride,
+            headerMap = effectiveSourceHeaders,
+            callTimeoutMillis = callTimeout,
+        )) {
+            is EngineResult.Success -> result.value
+            is EngineResult.Failure -> throw result.cause ?: IllegalArgumentException(result.message)
+        }
+    }
+
+    private val cookieDomain: String by lazy {
+        source?.getKey()?.takeIf { io.legado.app.utils.NetworkUtils.getBaseUrl(it) == null }
+            ?: cookieStoreKeyForUrl(url)
+    }
+
+    private fun setCookie() {
+        val cookie = CookieStore.getCookie(cookieDomain)
+        if (cookie.isNotEmpty()) {
+            CookieManager.mergeCookies(cookie, headerMap["Cookie"])?.let { headerMap["Cookie"] = it }
+        }
+        if (enabledCookieJar) {
+            headerMap[CookieManager.cookieJarHeader] = "1"
+        } else {
+            headerMap.remove(CookieManager.cookieJarHeader)
+        }
     }
 
     private fun http(): SharedHttpHelperAdapter =
@@ -347,7 +393,7 @@ class AnalyzeUrl(
     fun getErrStrResponse(error: Throwable): StrResponse =
         StrResponse(getErrResponse(error), error.stackTraceStr)
 
-    fun getUserAgent(): String = headerMap[AppConst.UA_NAME] ?: AppConfig.userAgent
+    fun getUserAgent(): String = headerMap.entries.firstOrNull { it.key.equals(AppConst.UA_NAME, true) }?.value ?: AppConfig.userAgent
 
     fun isPost(): Boolean = requestMethod == "POST"
 
@@ -418,8 +464,10 @@ class AnalyzeUrl(
         @JvmField
         val paramPattern = LegadoUrlOptionPattern.paramPattern
 
-        fun AnalyzeUrl.getMediaItem(): androidx.media3.common.MediaItem =
-            androidx.media3.common.MediaItem.fromUri(url)
+        fun AnalyzeUrl.getMediaItem(): androidx.media3.common.MediaItem {
+            setCookie()
+            return androidx.media3.common.MediaItem.fromUri(url)
+        }
     }
     @Keep
     data class UrlOption(

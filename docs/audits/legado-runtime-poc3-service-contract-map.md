@@ -922,3 +922,10 @@ Pinned source: `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`.
 - Added the fixed-package nested `AnalyzeUrl.UrlOption` public type with pinned fields/accessors and `AnalyzeUrl.paramPattern`. The option DTO preserves the upstream Gson map/body shapes and dnsIp/resolveIp alias.
 - Migrated the pinned `AnalyzeUrlNetworkOptions.kt` pure helpers: request timeout and boolean coercion, IPv4/IPv6 literal parsing, scoped DNS mapping, proxy/dnsIp incompatibility, redirect-before-WebView decision and derived call timeout. The active Badcat request path continues to route through SourceRequestFactory/SourceRequestClient, not a second client owner.
 - Regression source covers timeout, redirect, dnsIp and body coercion. Not executed. Mutable headerMap, multipart, Glide/media and WebView/webJs integration remain open.
+
+
+## 24.27 — AnalyzeUrl mutable headers and CookieStore handoff (1471)
+
+- The fixed-package adapter now treats `headerMap` as the live JS-facing map: changed/added/removed entries are replayed into SourceRequestFactory before dispatch. The original source-level lowercase `proxy` remains transport metadata; URL-option or script-added `proxy` remains an ordinary request header, matching upstream's separate proxy property.
+- Each request merges the app CookieStore value with the current explicit Cookie header and sets/removes the CookieJar marker from the source's `enabledCookieJar` flag. The facade is the same app-owned persistent/session CookieStore used by the existing source transport.
+- Added mutable-header regression source and fake CookieStore installation/reset in shared transport tests. Not executed. Glide headers/media, multipart and WebView/webJs remain open.

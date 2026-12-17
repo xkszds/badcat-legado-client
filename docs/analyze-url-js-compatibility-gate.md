@@ -57,3 +57,9 @@ Task 1055 was checked against the pinned upstream source and current GitHub call
 - Added the fixed-package app adapter used by existing `JsExtensions.kt` calls. It evaluates URL `@js` / `<js>`, AnalyzeUrl-mode `{{...}}`, static UrlOption parsing and URL-option `js` before shared request encoding.
 - Text responses, binary `type`, raw Response and InputStream paths use the factory-installed `SourceLoginSessionRequestClient` through `SharedHttpHelperAdapter`; the app-owned source CookieStore and request limiter are reused.
 - This restores the missing call-site type and its current network surface, not the complete upstream ABI. Nested UrlOption, mutable header map, Glide/media, multipart, WebView/webJs and full exception/timing parity remain open. Tests are source-only and unexecuted.
+
+
+## Task 1471 — Mutable AnalyzeUrl headers and CookieStore
+
+- The app AnalyzeUrl adapter now replays live JS mutations to `headerMap` into the shared SourceRequestFactory, including edits, additions and removals. Source-level proxy metadata is kept separate from URL-option/script-added ordinary headers.
+- Per-request cookie merging and the CookieJar marker use the app's existing CookieStore facade and shared transport; no parallel cookie owner is created. Regression source was added but not executed.

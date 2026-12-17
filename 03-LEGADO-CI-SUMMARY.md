@@ -1,3 +1,8 @@
+## 1471 — AnalyzeUrl mutable header and CookieStore semantics (not executed)
+
+- Request dispatch now honors JS-visible headerMap mutations and preserves the upstream distinction between source proxy metadata and URL-option headers. CookieStore values and CookieJar marker use the existing app store/transport.
+- Added focused regression source and test backend cleanup; no tests or Gradle tasks were executed. Glide/media, multipart and WebView/webJs remain open; first-layer CI remains blocked.
+
 ## 1470 — AnalyzeUrl UrlOption ABI source migrated (not executed)
 
 - Added the pinned nested UrlOption accessors and AnalyzeUrl.paramPattern, plus timeout/boolean and dnsIp helper functions.

@@ -1,3 +1,10 @@
+## 1471 — Preserve mutable AnalyzeUrl headerMap and CookieStore semantics
+
+- Request creation now replays JS-visible `headerMap` additions, edits and removals into the shared SourceRequestFactory while keeping the source-level `proxy` field separate from URL-option/script-added ordinary headers.
+- Restored AnalyzeUrl's per-request CookieStore merge and CookieJar marker behavior through the existing app CookieStore facade, which is backed by the same persistent/session store used by the shared source transport. No second cookie database or HTTP client is introduced.
+- Added regression source for mutable header-map changes and updated shared-transport tests to install/reset a fake CookieStore backend. Tests have not been executed.
+- Static source review only. Glide request headers/media integration, multipart, WebView/webJs and full response/error timing remain open; no Gradle/test/CI/APK or server action.
+
 ## 1470 — Migrate AnalyzeUrl UrlOption and network-option helpers
 
 - Added the pinned nested `AnalyzeUrl.UrlOption` class and public `AnalyzeUrl.paramPattern` ABI, including headers/body coercion, retry/type/webView/webJs, timeout, redirect, dnsIp/resolveIp, js/bodyJs, serverID and WebView delay accessors.

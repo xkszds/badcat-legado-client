@@ -5,6 +5,9 @@ import app.badcat.engine.SourceHttpRequest
 import app.badcat.engine.SourceHttpResponse
 import app.badcat.engine.SourceRequestClient
 import app.badcat.engine.SourceRequestRateLimiter
+import io.legado.app.help.http.CookieStore
+import io.legado.app.help.http.CookieStoreBackend
+import okhttp3.Cookie
 import kotlinx.coroutines.runBlocking
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.Protocol
@@ -13,9 +16,13 @@ import okhttp3.Response
 import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.After
 import org.junit.Test
 
 class AnalyzeUrlSharedTransportTest {
+    @After
+    fun resetCookieStore() { CookieStore.install(null) }
+
     @Test
     fun constructorResolvesStaticUrlOptionsAndUsesTheInstalledSharedClient() = runBlocking {
         val limiterCalls = java.util.concurrent.atomic.AtomicInteger()
@@ -43,6 +50,7 @@ class AnalyzeUrlSharedTransportTest {
             }
         }
         val limiter = SourceRequestRateLimiter { _, _ -> limiterCalls.incrementAndGet() }
+        installEmptyCookieStore()
         AnalyzeUrlHttpRuntime.install(client, limiter)
 
         val analyze = AnalyzeUrl(
@@ -75,8 +83,23 @@ class AnalyzeUrlSharedTransportTest {
                 )
             }
         }
+        installEmptyCookieStore()
         AnalyzeUrlHttpRuntime.install(client, SourceRequestRateLimiter { _, _ -> limiterCalls.incrementAndGet() })
         AnalyzeUrl("https://reader.example/").getStrResponseAwait(skipRateLimit = true)
         assertEquals(0, limiterCalls.get())
     }
+    private fun installEmptyCookieStore() {
+        CookieStore.install(object : CookieStoreBackend {
+            override fun getCookie(url: String): String = ""
+            override fun getPersistentCookie(url: String): String = ""
+            override fun getSessionCookie(url: String): String = ""
+            override fun saveResponseCookies(url: String, cookies: List<Cookie>) = Unit
+            override fun removeCookieKey(url: String, key: String) = Unit
+            override fun setCookie(url: String, cookie: String) = Unit
+            override fun replaceCookie(url: String, cookie: String) = Unit
+            override fun removeForUrl(url: String) = Unit
+            override fun clearPersistentCookies() = Unit
+        })
+    }
+
 }
