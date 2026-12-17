@@ -34,7 +34,7 @@ internal class ContentSaveFence {
             if ((current?.version ?: 0L) == expectedVersion) {
                 write()
                 written = true
-                current?.copy(fileName = fileName)
+                ContentSaveState(expectedVersion, fileName)
             } else current
         }
         return written
@@ -64,6 +64,15 @@ internal class ContentSaveFence {
             }
         }
     }
+
+    @Synchronized
+    fun invalidateAll() {
+        states.keys.forEach { key ->
+            states.compute(key) { _, current ->
+                ContentSaveState((current?.version ?: 0L) + 1L, current?.fileName)
+            }
+        }
+    }
 }
 
 /** Book/chapter cache owner used by the reader and ContentProcessor. */
@@ -77,6 +86,7 @@ object BookHelp {
     private fun bookFolder(folderName: String) = File(File(downloadDir, cacheFolderName), folderName)
 
     fun clearCache() {
+        contentSaveFence.invalidateAll()
         File(downloadDir, cacheFolderName).deleteRecursively()
     }
 
@@ -106,14 +116,14 @@ object BookHelp {
     }
 
     fun getChapterFiles(book: Book): HashSet<String> {
-        if (book.origin == BookType.localTag && !book.isEpub) return hashSetOf()
+        if (isLocalTxt(book)) return hashSetOf()
         return bookFolder(book.getFolderName()).list()?.toHashSet() ?: hashSetOf()
     }
 
     fun hasContent(book: Book, chapter: BookChapter): Boolean {
-        if ((book.origin == BookType.localTag && !book.isEpub) ||
-            (chapter.isVolume && chapter.url.startsWith(chapter.title))
-        ) return true
+        if (isLocalTxt(book) || (chapter.isVolume && chapter.url.startsWith(chapter.title))) {
+            return true
+        }
         val fileName = contentSaveFileName(book, chapter) ?: chapter.getFileName()
         return File(bookFolder(book.getFolderName()), fileName).isFile
     }
@@ -121,6 +131,7 @@ object BookHelp {
     fun getContent(book: Book, chapter: BookChapter): String? {
         val fileName = contentSaveFileName(book, chapter) ?: chapter.getFileName()
         return readContent(book.getFolderName(), fileName)
+            ?: if (isLocalTxt(book)) LocalTextBookReader.getContent(book, chapter) else null
     }
 
     internal fun getContent(book: Book, chapter: BookChapter, token: ContentSaveToken): String? {
@@ -130,6 +141,7 @@ object BookHelp {
         ) return null
         val fileName = contentSaveFence.state(token.key).fileName ?: chapter.getFileName()
         return readContent(token.folderName, fileName)
+            ?: if (isLocalTxt(book)) LocalTextBookReader.getContent(book, chapter) else null
     }
 
     private fun readContent(folderName: String, fileName: String): String? =
@@ -204,6 +216,9 @@ object BookHelp {
 
     private fun contentSaveKey(book: Book, chapter: BookChapter) =
         ContentSaveKey(book.bookUrl, chapter.index)
+
+    private fun isLocalTxt(book: Book): Boolean =
+        book.isLocal && book.originName.endsWith(".txt", ignoreCase = true)
 
     private fun writeText(folderName: String, fileName: String, content: String) {
         val folder = bookFolder(folderName)

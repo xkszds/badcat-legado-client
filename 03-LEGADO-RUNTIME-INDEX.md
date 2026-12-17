@@ -1,3 +1,10 @@
+## 1435 — Wire local TXT reads and close cache-token invalidation
+
+- Connected the previously added LocalTextBookReader to both BookHelp.getContent entry points as a cache-miss fallback; local TXT hasContent/getChapterFiles now distinguish local TXT files from remote chapter-cache files using the pinned local/type/extension contract.
+- Corrected ContentSaveFence.writeIfCurrent() to materialize state on the first successful write. Added invalidateAll() and invoke it before global cache deletion, so outstanding tokens cannot publish after clearCache().
+- Added/updated Android instrumentation regressions for local TXT file byte ranges and first-write/global-invalidation behavior. Tests remain unexecuted; no Gradle/build/CI/APK/server action.
+- Remaining in this BookHelp sequence: EPUB/UMD/PDF/MOBI readers and file descriptor/archive dependencies, image/resource fetch and atomic commit, then invalid-cache cleanup.
+
 ## 1434 — Correct local TXT type checks and instrumentation context
 
 - Parenthesized the local TXT bit-mask check so Kotlin evaluates the BookType mask before comparing it with zero.

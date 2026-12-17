@@ -1,6 +1,7 @@
 package io.legado.app.help.book
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import io.legado.app.data.entities.Book
 import io.legado.app.data.entities.BookChapter
 import org.junit.Assert.assertEquals
@@ -49,7 +50,8 @@ class BookHelpInstrumentedTest {
     @Test
     fun localTxtContentReadsPinnedByteRangeFromFileUri() {
         val suffix = System.nanoTime()
-        val file = java.io.File(splitties.init.appCtx.cacheDir, "local-txt-$suffix.txt")
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val file = java.io.File(context.cacheDir, "local-txt-$suffix.txt")
         val bytes = "　　第一章\n正文内容\n下一行".toByteArray(Charsets.UTF_8)
         file.writeBytes(bytes)
         val book = Book(
