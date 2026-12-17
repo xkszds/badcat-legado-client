@@ -96,6 +96,7 @@ dependencies {
     // Pinned Legado Media3 playback/data-source API baseline (1.10.1).
     implementation("androidx.media3:media3-exoplayer:1.10.1")
     implementation("androidx.media3:media3-datasource-okhttp:1.10.1")
+    implementation("androidx.media3:media3-database:1.10.1")
     // Pinned Legado crypto helpers for asymmetric ciphers and signatures.
     implementation("cn.hutool:hutool-crypto:5.8.22")
     implementation("org.bouncycastle:bcprov-jdk18on:1.86")

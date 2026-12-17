@@ -1,3 +1,11 @@
+## 1478 — Migrate Media3 HTTP playback onto the shared owned-response transport
+
+- 日期：2026-12-17。
+- Added `SharedTransportHttpDataSource`, a Media3 `HttpDataSource` backed exclusively by the installed `SourceRequestClient.executeOwned()`. The synchronous `open()` contract is bridged on `Dispatchers.IO`; `close()` cancels a pending coroutine/Call or the handed-off live response body. No stock `OkHttpDataSource.Factory`, new `OkHttpClient`, or second CookieStore is created.
+- Implemented DataSpec Range generation, 206 range validation, local skip when a server ignores Range with 200, gzip/identity negotiation, response status/header/final-URI/content-length exposure, bounded error-body capture, transfer callbacks, and caller-owned response cleanup. The first playback adapter intentionally accepts GET without a body; DataSpec POST/HEAD and binary POST-body parity remain open.
+- Restored the pinned ExoPlayer player/media-source factory path and a 100 MiB `SimpleCache`/LRU `CacheDataSource` chain, with `DefaultDataSource` preserving local file/content URI dispatch. Added the explicit Media3 database dependency. ResolvingDataSource runs before the cache so the encoded URL is normalized before cache lookup.
+- Added regression sources for 206 Range, 200 Range fallback, open-ended Range, 416 status mapping and close-during-open cancellation. Tests have not been executed. Static source review only; no Gradle, CI, APK, artifact download or server action.
+
 ## 1477 — Restore pinned ResolvingDataSource URL/header resolution
 
 - Added a production ResolvingDataSource.Factory adapter that unwraps the pinned 🚧 + Gson header payload before the supplied upstream DataSource opens. It merges MediaItem headers over existing DataSpec headers and preserves position, length, key, flags and customData. Malformed header JSON follows upstream behavior: strip the encoded suffix and continue without decoded headers.

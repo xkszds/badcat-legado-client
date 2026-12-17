@@ -1,3 +1,7 @@
+## Current third-category status — 1478
+
+Media3 playback now uses the existing shared `SourceRequestClient.executeOwned()` path, with synchronous-open cancellation, Range/status/response metadata handling and the pinned 100 MiB cache chain. Regression sources were added but not executed. DataSpec POST/HEAD and binary-body parity remain open; no Gradle, CI, APK, artifact download or server action has occurred.
+
 ## 1477 — Restore pinned ResolvingDataSource URL/header resolution
 
 - Added a production ResolvingDataSource.Factory adapter that unwraps the pinned 🚧 + Gson header payload before the supplied upstream DataSource opens. It merges MediaItem headers over existing DataSpec headers and preserves position, length, key, flags and customData. Malformed header JSON follows upstream behavior: strip the encoded suffix and continue without decoded headers.
