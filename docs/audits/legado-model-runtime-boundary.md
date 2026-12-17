@@ -114,3 +114,8 @@ The app currently persists replacement rules through `FileReplaceRuleCatalog` (A
 ## JS request-header parser helper (record 1396)
 
 The pinned `parseJsRequestHeaders` helper is an internal package-level contract in `io.legado.app.help`, not one of the public JsExtensions JavaScript methods. It accepts null, a Map, or a JSON string; stringifies non-null names/values; and rejects malformed JSON, unsupported types, and null entries. The app Rhino bridge now delegates its Map/JSON path to this shared helper while retaining its Rhino `Scriptable` conversion before delegation. This closes only the parser helper, not the AnalyzeUrl/JsExtensions runtime dependency graph.
+
+
+## SVG media utility dependency (record 1397)
+
+The pinned `SvgUtils` utility is now in app runtime with the exact `com.caverock:androidsvg-aar:1.4` dependency. Its existing upstream bounds on SVG text size, bitmap dimensions and total pixels are retained; the sizing contract has JVM regression source. This only closes the SVG helper leaf used by BookHelp. It does not migrate ImageUtils, BookHelp, local-book readers, Book/BookChapter or their service cycle.

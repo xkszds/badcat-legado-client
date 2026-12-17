@@ -34,6 +34,7 @@ kotlin {
 ksp { arg("room.schemaLocation", "$projectDir/schemas") }
 
 dependencies {
+    implementation("com.caverock:androidsvg-aar:1.4")
     implementation(project(":integration-contract"))
     // Pinned upstream AndroidX runtime/UI dependencies required by the Legado source helpers.
     implementation("androidx.appcompat:appcompat:1.7.1")

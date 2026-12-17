@@ -10,6 +10,7 @@
 - 第三类 app 单元测试与对应 contract regressions。
 
 ## 当前状态（2026-12-17）
+- 1397 迁入 pinned SvgUtils 与 androidsvg-aar 1.4，新增 SVG 尺寸/像素限制 JVM 回归源码；未执行。BookHelp/Book/BookChapter 服务闭包仍未完成。
 - 1396 补入 pinned parseJsRequestHeaders 共享请求头解析 helper，Rhino Scriptable 输入仍由宿主先转换；新增 JVM 回归源码，未执行。
 - 1395 新增 FileReplaceRuleCatalog/LegadoReplaceRuleSelector 的同步 ReplaceRule DAO 宿主适配器及 Android 回归源码；未执行，尚未接入 appDb。
 - 1394 迁入 pinned ReadBookConfig/ReadTipConfig/ReaderInfoTemplate 与默认阅读预设资产，补齐 reader-tip 资源并新增 JVM/Android 回归源码；未执行。Book/BookChapter 服务闭包仍未完成。

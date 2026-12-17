@@ -1,3 +1,9 @@
+## 1397 — Add the pinned SVG rendering utility dependency
+
+- Ported pinned SvgUtils, including bounded SVG text input and bitmap sizing limits, and added the exact upstream androidsvg-aar 1.4 runtime dependency.
+- Added JVM regression sources for aspect-ratio scaling, target bounds, maximum bitmap dimensions/pixels and invalid dimensions. Not executed.
+- This closes one independent BookHelp media utility dependency only; ImageUtils, local-book readers, BookHelp/ContentProcessor, Book/BookChapter and the AnalyzeUrl/BaseSource/JsExtensions cycle remain open. No Gradle/CI/APK/server action.
+
 ## 1396 — Restore the pinned JS request-header parser helper
 
 - Added the exact pinned parseJsRequestHeaders contract in io.legado.app.help for null, Map and JSON-string inputs, including strict rejection of invalid JSON and null keys/values.
