@@ -76,6 +76,6 @@
 
 ## 唯一下一步
 
-继续闭合 OnLineImportActivity 的真实导入链依赖：先基于已迁入的 JsonExtensions/JsonPath typed readers 复核 pinned BaseAssociationViewModel 与 OnLineImportViewModel 的最小真实依赖图；逐项接通现有 shared HTTP transport、ReadBookConfig import transaction 和当前 source/theme/highlight owners，缺失 owner 不得伪造。并行闭合真实 Import*Dialog/VM 所需资源和数据 owners。随后迁入 Download service 的真实 BaseService/notification/runtime 依赖，再接入 BottomWebViewDialog 本体；复用现有 WebViewPool、PooledWebView、WebJsExtensions、WebCacheManager/CacheManager、HTTP transport、Cookie owner 与 HandleFileContract，不得创建第二套网络或浏览器生命周期 owner。
+继续闭合 OnLineImportActivity 的真实导入链：基于已迁入的 JsonExtensions/JsonPath typed readers 与 ReadConfigImport 事务 helper，迁入 BaseAssociationViewModel/OnLineImportViewModel，并接通现有 shared HTTP transport。先核实 HighlightRule/HighlightRuleFile 与 source/theme owners，再逐项闭合真实 Import*Dialog/VM 的数据和资源依赖；不得伪造缺失 owner。DownloadService 已由记录 1528 迁入，后续接入 BottomWebViewDialog 时复用该服务以及现有 WebViewPool、PooledWebView、WebJsExtensions、WebCacheManager/CacheManager、HTTP transport、Cookie owner 和 HandleFileContract，不得创建第二套网络或浏览器生命周期 owner。
 
 此前状态：先核对 pinned OnLineImportViewModel、导入对话框和 readConfig/theme/highlight/book-shelf owner 在当前 main 的覆盖情况，只迁入实际缺失且与现有 owner 可整合的实现；不造空壳 Activity/ViewModel/导入 Dialog。随后接入 BottomWebViewDialog，复用现有 WebViewPool、PooledWebView、WebJsExtensions、WebCacheManager/CacheManager、HTTP transport、Cookie owner 与 HandleFileContract，不得创建第二套网络或浏览器生命周期 owner。
