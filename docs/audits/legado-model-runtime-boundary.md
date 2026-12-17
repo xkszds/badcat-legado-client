@@ -152,3 +152,12 @@ The pinned-package app runtime now contains the Book and BookChapter data classe
 The explicit runtime mapper converts every persisted Book/BookChapter field to and from the existing LegadoUpstreamBook/LegadoBookChapter projection contracts, including the complete nested ReadConfig/ParagraphAnchor fields. Unknown JSON remains in the raw companion rows. The new BookChapter DAO host adapter delegates synchronous update to the existing transaction that validates and atomically merges typed/raw chapter state.
 
 This does not claim full model/service closure. Book save/delete/migrate/read-history and BookDao, BookChapter display-title replacement/absolute URL, SearchBook, BookHelp/ContentProcessor, and the remaining reader/source dependencies remain open. JVM mapper and Android update integration regression sources were added but not executed. No Gradle/build/CI/APK/server action.
+
+
+## SearchBook and BookChapter URL runtime slice (record 1413)
+
+The app runtime now contains the pinned SearchBook constructor model and behavior, including the complete persisted field set, BaseBook variables, origins aggregation, equality/order, and conversion to Book. Book.toSearchBook() is restored. SearchBook is deliberately not registered as a second Room entity; SearchBook ↔ LegadoSearchBook mappers bridge the existing projection/raw extension owner.
+
+BookChapter.getAbsoluteURL() now uses the pinned option delimiter Pattern and existing NetworkUtils base-relative resolution, retaining the original URL-option suffix after the resolved URL. The delimiter is a single shared leaf for the future full AnalyzeUrl companion API.
+
+The mapper and absolute-URL JVM regression source was added but not executed. Timed regex/JavaScript replacement for BookChapter.getDisplayTitle(), Book save/delete/migrate/read-history, BookDao, BookHelp/ContentProcessor and the full ReadBook owner remain open.

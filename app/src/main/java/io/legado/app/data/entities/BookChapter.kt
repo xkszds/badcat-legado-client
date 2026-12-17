@@ -8,8 +8,10 @@ import androidx.room.Index
 import io.legado.app.data.appDb
 import io.legado.app.help.RuleBigDataHelp
 import io.legado.app.model.analyzeRule.RuleDataInterface
+import io.legado.app.model.analyzeRule.LegadoUrlOptionPattern
 import io.legado.app.utils.GSON
 import io.legado.app.utils.MD5Utils
+import io.legado.app.utils.NetworkUtils
 import io.legado.app.utils.fromJsonObject
 import kotlinx.parcelize.IgnoredOnParcel
 import kotlinx.parcelize.Parcelize
@@ -119,6 +121,19 @@ data class BookChapter(
         other is BookChapter && other.url == url
 
     fun primaryStr(): String = bookUrl + url
+
+
+    fun getAbsoluteURL(): String {
+        if (url.startsWith(title) && isVolume) return baseUrl
+        val matcher = LegadoUrlOptionPattern.paramPattern.matcher(url)
+        val urlBefore = if (matcher.find()) url.substring(0, matcher.start()) else url
+        val absoluteBefore = NetworkUtils.getAbsoluteURL(baseUrl, urlBefore)
+        return if (urlBefore.length == url.length) {
+            absoluteBefore
+        } else {
+            "$absoluteBefore," + url.substring(matcher.end())
+        }
+    }
 
     private fun ensureTitleMD5Init() {
         if (titleMD5 == null) titleMD5 = MD5Utils.md5Encode16(title)

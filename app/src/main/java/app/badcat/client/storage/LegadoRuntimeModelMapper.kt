@@ -4,8 +4,10 @@ import app.badcat.engine.LegadoBook
 import app.badcat.engine.LegadoBookChapter
 import app.badcat.engine.LegadoParagraphAnchor
 import app.badcat.engine.LegadoReadConfig
+import app.badcat.engine.LegadoSearchBook
 import io.legado.app.data.entities.Book
 import io.legado.app.data.entities.BookChapter
+import io.legado.app.data.entities.SearchBook
 
 fun Book.toLegadoBook(rawJson: String = ""): LegadoBook = LegadoBook(
     bookUrl = bookUrl, tocUrl = tocUrl, origin = origin, originName = originName,
@@ -82,4 +84,48 @@ private fun LegadoReadConfig.toRuntimeReadConfig() = Book.ReadConfig(
     paragraphAnchor = paragraphAnchor?.let {
         Book.ParagraphAnchor(it.chapterUrl, it.itemId, it.chapterPosition)
     },
+)
+
+
+fun SearchBook.toLegadoSearchBook(rawJson: String = ""): LegadoSearchBook = LegadoSearchBook(
+    bookUrl = bookUrl,
+    origin = origin,
+    originName = originName,
+    type = type,
+    name = name,
+    author = author,
+    kind = kind,
+    coverUrl = coverUrl,
+    intro = intro,
+    wordCount = wordCount,
+    latestChapterTitle = latestChapterTitle,
+    tocUrl = tocUrl,
+    time = time,
+    variable = variable,
+    originOrder = originOrder,
+    chapterWordCountText = chapterWordCountText,
+    chapterWordCount = chapterWordCount,
+    respondTime = respondTime,
+    rawJson = rawJson,
+)
+
+fun LegadoSearchBook.toRuntimeSearchBook(): SearchBook = SearchBook(
+    bookUrl = bookUrl,
+    origin = origin,
+    originName = originName,
+    type = type,
+    name = name,
+    author = author,
+    kind = kind,
+    coverUrl = coverUrl,
+    intro = intro,
+    wordCount = wordCount,
+    latestChapterTitle = latestChapterTitle,
+    tocUrl = tocUrl,
+    time = time,
+    variable = variable,
+    originOrder = originOrder,
+    chapterWordCountText = chapterWordCountText,
+    chapterWordCount = chapterWordCount,
+    respondTime = respondTime,
 )

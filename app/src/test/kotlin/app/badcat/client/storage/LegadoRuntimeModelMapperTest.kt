@@ -109,4 +109,73 @@ class LegadoRuntimeModelMapperTest {
         assertEquals(original.imgUrl, restored.imgUrl)
         assertEquals(raw, projection.rawJson)
     }
+
+    @Test
+    fun searchBookRuntimeMapperPreservesEveryPersistedField() {
+        val original = SearchBook(
+            bookUrl = "search-runtime-book",
+            origin = "source://search",
+            originName = "Search source",
+            type = 40,
+            name = "Search result",
+            author = "Author",
+            kind = "Fantasy",
+            coverUrl = "cover",
+            intro = "intro",
+            wordCount = "2万字",
+            latestChapterTitle = "latest",
+            tocUrl = "toc",
+            time = 201L,
+            variable = """{"v":"search"}""",
+            originOrder = 7,
+            chapterWordCountText = "本章字数",
+            chapterWordCount = 202,
+            respondTime = 303,
+        )
+        val raw = """{"bookUrl":"search-runtime-book","futureSearchField":true}"""
+        val projection = original.toLegadoSearchBook(raw)
+        val restored = projection.toRuntimeSearchBook()
+
+        assertEquals(original.bookUrl, restored.bookUrl)
+        assertEquals(original.origin, restored.origin)
+        assertEquals(original.originName, restored.originName)
+        assertEquals(original.type, restored.type)
+        assertEquals(original.name, restored.name)
+        assertEquals(original.author, restored.author)
+        assertEquals(original.kind, restored.kind)
+        assertEquals(original.coverUrl, restored.coverUrl)
+        assertEquals(original.intro, restored.intro)
+        assertEquals(original.wordCount, restored.wordCount)
+        assertEquals(original.latestChapterTitle, restored.latestChapterTitle)
+        assertEquals(original.tocUrl, restored.tocUrl)
+        assertEquals(original.time, restored.time)
+        assertEquals(original.variable, restored.variable)
+        assertEquals(original.originOrder, restored.originOrder)
+        assertEquals(original.chapterWordCountText, restored.chapterWordCountText)
+        assertEquals(original.chapterWordCount, restored.chapterWordCount)
+        assertEquals(original.respondTime, restored.respondTime)
+        assertEquals(raw, projection.rawJson)
+    }
+
+    @Test
+    fun bookChapterAbsoluteUrlUsesPinnedOptionSuffixBoundary() {
+        val chapter = BookChapter(
+            url = "relative/chapter , {""headers"":{""X-Test"":""1""}}",
+            title = "Chapter",
+            baseUrl = "https://example.test/catalog/",
+            bookUrl = "book",
+        )
+        assertEquals(
+            "https://example.test/catalog/relative/chapter,{""headers"":{""X-Test"":""1""}}",
+            chapter.getAbsoluteURL(),
+        )
+        val volume = BookChapter(
+            url = "Volume 1",
+            title = "Volume",
+            isVolume = true,
+            baseUrl = "https://example.test/toc",
+            bookUrl = "book",
+        )
+        assertEquals("https://example.test/toc", volume.getAbsoluteURL())
+    }
 }
