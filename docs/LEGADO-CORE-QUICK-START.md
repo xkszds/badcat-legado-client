@@ -20,8 +20,8 @@
 - 唯一开发分支：main；写入前核对 HEAD，提交使用旧 HEAD 作 expected SHA，提交后重新核对分支和清单。
 - 固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a；不得静默升级。
 - 当前主线：第三阶段上游核心差异闭合。真实上游类型、服务和依赖必须迁移；不得用 DTO、Any?、marker 或空实现冒充闭合。
-- 当前最新第三类记录：1425。1425 为 ReadRecord 标量查询增加 typed/raw 校验，并恢复 vararg update/delete 的整批事务语义，避免损坏行导致部分写入；新增 Android instrumentation 回归源码未执行。1424 已恢复 ReadRecord 聚合/搜索/元数据/Room Flow 与跨设备 metadata 合并。下一步按依赖顺序闭合 Book.migrateTo() 的 BookHelp、ContentProcessor 与 TOC 原子迁移；活动 ReadBook 状态解除仍待真实 ReadBook owner。
-- 已覆盖：Book/BookChapter/SearchBook 的 Room projection 与 raw JSON lossless mapping；保持 LegadoBookEntity/LegadoBookChapterEntity 为单一 Room owner。ReadBookConfig 与 PageAnim 已迁入但未验证；Book 直接依赖的三个 AppConfig 偏好已接通但未验证。尚未闭合：ReadRecord.saveWithCover/阅读时长聚合/持久封面缓存和完整 ReadRecordDao 元数据/查询 API；Book.migrateTo() 的 BookHelp/ContentProcessor/TOC 原子迁移、BookChapter TOC DAO 查询/批量更新与 BookSource/AnalyzeUrl 等依赖；完整 ReadBook 状态 owner 和 CanvasRecorder 绘制实现仍未迁入。Book.save()/基础 BookDao 与 BookChapter.update() 已接通唯一 Room/raw-JSON store。
+- 当前最新第三类记录：1426。1426 恢复 pinned BookChapterMigration 章节匹配算法和 Book.migrateTo() 的进度/标题替换/本地阅读设置迁移；补入上游 Apache Commons Text 1.13.1，新增 JVM 与 Android 回归源码未执行。下一步闭合旧 Book/新 Book/TOC 单事务替换及 BookChapter TOC DAO；活动 ReadBook 状态解除仍待真实 ReadBook owner。
+- 已覆盖：Book/BookChapter/SearchBook/ReadRecord 的 Room projection 与 raw JSON lossless mapping；保持现有 projection entity 为唯一 Room owner。ReadRecord.saveWithCover、时长累计、封面持久化和完整 ReadRecordDao 查询/聚合/元数据 API 已迁入，新增回归源码未执行。Book.migrateTo() 的章节匹配与进度/本地设置迁移已迁入；尚未闭合：旧 Book/新 Book/TOC 原子替换与完整 BookChapter TOC DAO，BookHelp/ContentProcessor 其余服务和 BookSource/AnalyzeUrl 依赖；活动 ReadBook 状态解除、完整 ReadBook 生命周期 owner 与 CanvasRecorder 绘制实现仍未迁入。
 
 ## 执行约束
 
@@ -34,4 +34,4 @@
 
 ## 唯一下一步
 
-按 pinned 上游 Book.migrateTo() 依赖顺序闭合 BookHelp、ContentProcessor、BookSource/AnalyzeUrl 及 BookChapter TOC DAO 查询/批量更新，建立单事务迁移与 raw JSON 保留回归；之后补齐活动 ReadBook 状态解除和完整 ReadBook 生命周期 owner。所有 DAO 继续复用唯一 LegadoCoreDatabase，不注册重复实体。当前不运行 CI。
+下一步实现 appDb.bookDao.replace(oldBook,newBook,toc) 的同步单事务 host：先验证旧/新 Book 与全部旧 TOC typed/raw 快照，再合并旧 Book 本地设置和 unknown JSON、按章节 URL 迁移 unknown 字段、原子替换新 Book/TOC，并补齐 BookChapter TOC 查询/批量更新 API。随后补齐 BookHelp/ContentProcessor 其余服务和 BookSource/AnalyzeUrl 依赖；最后迁移真实 ReadBook owner并解除删除活动书籍的状态。所有 DAO 继续复用唯一 LegadoCoreDatabase，不注册重复实体。当前不运行 CI。

@@ -14,6 +14,7 @@ import io.legado.app.constant.PageAnim
 import io.legado.app.help.config.AppConfig
 import io.legado.app.data.appDb
 import io.legado.app.help.config.ReadBookConfig
+import io.legado.app.help.book.BookChapterMigration
 import io.legado.app.utils.GSON
 import io.legado.app.utils.MD5Utils
 import io.legado.app.utils.NetworkUtils
@@ -292,6 +293,35 @@ data class Book(
         tocUrl = tocUrl,
         originOrder = originOrder,
     )
+
+    /** Migrate reading and display state to a replacement Book using the pinned TOC matching rules. */
+    fun migrateTo(newBook: Book, toc: List<BookChapter>): Book {
+        if (toc.isNotEmpty()) {
+            newBook.durChapterIndex = BookChapterMigration.getDurChapter(
+                durChapterIndex, durChapterTitle, toc, totalChapterNum,
+            )
+            val useReplace = getUseReplaceRule()
+            val titleRules = if (useReplace) {
+                appDb.replaceRuleDao.findEnabledByTitleScope(newBook.name, newBook.origin)
+            } else emptyList()
+            newBook.durChapterTitle = toc[newBook.durChapterIndex].getDisplayTitle(
+                replaceRules = titleRules,
+                useReplace = useReplace,
+                replaceBook = toReplaceBook(),
+            )
+            newBook.durChapterPos = durChapterPos
+        }
+        newBook.durChapterTime = durChapterTime
+        newBook.group = group
+        newBook.order = order
+        newBook.customCoverUrl = customCoverUrl
+        newBook.persistedCoverUrl = persistedCoverUrl
+        newBook.customIntro = customIntro
+        newBook.customTag = customTag
+        newBook.canUpdate = canUpdate
+        newBook.readConfig = readConfig
+        return newBook
+    }
 
     fun createBookMark() = Bookmark(bookName = name, bookAuthor = author)
 

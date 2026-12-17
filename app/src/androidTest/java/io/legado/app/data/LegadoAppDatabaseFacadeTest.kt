@@ -334,4 +334,50 @@ class LegadoAppDatabaseFacadeTest {
         }
     }
 
+
+    @Test
+    fun bookMigrateToRestoresPinnedTocProgressAndLocalSettings() {
+        val oldBook = Book(
+            bookUrl = "migrate-old-" + System.nanoTime(),
+            name = "Migration novel",
+            author = "Migration author",
+            origin = "source://old",
+            durChapterIndex = 7,
+            durChapterTitle = "第七章 夜色",
+            durChapterPos = 73,
+            durChapterTime = 1234L,
+            totalChapterNum = 20,
+            group = 8L,
+            order = 4,
+            customCoverUrl = "custom-cover",
+            persistedCoverUrl = "persisted-cover",
+            customIntro = "custom-intro",
+            customTag = "tag",
+            canUpdate = false,
+            readConfig = Book.ReadConfig(useReplaceRule = false),
+        )
+        val newBook = Book(
+            bookUrl = "migrate-new-" + System.nanoTime(),
+            name = oldBook.name,
+            author = oldBook.author,
+            origin = "source://new",
+        )
+        val titles = listOf("序章", "第一章 开始", "第七章　夜色", "第八章 清晨", "终章")
+        val toc = titles.mapIndexed { index, title ->
+            BookChapter(url = "new-chapter-$index", title = title, bookUrl = newBook.bookUrl, index = index)
+        }
+        val migrated = oldBook.migrateTo(newBook, toc)
+        assertEquals(2, migrated.durChapterIndex)
+        assertEquals("第七章　夜色", migrated.durChapterTitle)
+        assertEquals(73, migrated.durChapterPos)
+        assertEquals(1234L, migrated.durChapterTime)
+        assertEquals(8L, migrated.group)
+        assertEquals(4, migrated.order)
+        assertEquals("custom-cover", migrated.customCoverUrl)
+        assertEquals("persisted-cover", migrated.persistedCoverUrl)
+        assertEquals("custom-intro", migrated.customIntro)
+        assertEquals("tag", migrated.customTag)
+        assertEquals(false, migrated.canUpdate)
+        assertEquals(oldBook.readConfig, migrated.readConfig)
+    }
 }

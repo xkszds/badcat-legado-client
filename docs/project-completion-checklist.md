@@ -1,3 +1,11 @@
+## 1426 — Restore pinned Book.migrateTo() and chapter-position matching
+
+- Migrated the pinned BookHelp.getDurChapter() algorithm into a focused BookChapterMigration owner: chapter-number extraction, normalized-title Jaccard matching, nearest-index tie-breaking, bounded number fallback and pinned empty/early-index behavior.
+- Restored Book.migrateTo(): chapter progress is mapped to the new TOC, the target Book's title-replacement rules render the new current title using the old Book replacement context, and read time/group/order/custom cover/persisted cover/intro/tag/update/readConfig state is transferred.
+- Added the exact upstream Apache Commons Text 1.13.1 dependency used by upstream JaccardSimilarity.
+- Added JVM regression source for early/empty TOC behavior, normalized title matching and chapter-number fallback, plus Android instrumentation source for Book.migrateTo() state transfer. Tests remain unexecuted.
+- Remaining: atomic old-Book/new-Book/TOC replacement and full BookChapter TOC DAO; ReadRecord state is closed at the DAO contract level, while active ReadBook detachment and full ReadBook owner remain open. No build/CI/APK/server action.
+
 ## 1425 — Enforce typed/raw validation on scalar reads and vararg DAO mutations
 
 - Changed per-device read-time lookup and latest metadata timestamp to validate the typed ReadRecord row(s) against raw JSON before returning scalar values.

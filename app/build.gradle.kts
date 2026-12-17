@@ -62,6 +62,8 @@ dependencies {
     implementation("com.github.bumptech.glide:glide:5.0.7")
     ksp("com.github.bumptech.glide:ksp:5.0.7")
     implementation("com.google.code.gson:gson:2.14.0")
+    // Pinned upstream chapter-title matching dependency used by BookHelp.getDurChapter().
+    implementation("org.apache.commons:commons-text:1.13.1")
     // The app hosts coroutine-based source catalog operations and background engine calls.
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
     // The Android host supplies a persistent CookieJar to the shared source HTTP client.

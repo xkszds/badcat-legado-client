@@ -240,3 +240,12 @@ The appDb ReadRecord adapter now exposes the pinned grouped history summary, tot
 Bulk insert groups device records by physical identity, selects the newest display metadata, preserves unknown raw JSON on each write, and propagates metadata across matching device rows. Grouped summaries aggregate duration and select the latest snapshot with the pinned tie-break ordering. Bulk deletes validate all affected rows before removing any row.
 
 Instrumentation source covers cross-device aggregation and metadata rename; tests remain unexecuted. Active ReadBook detachment and Book.migrateTo() remain open.
+
+
+## Book.migrateTo chapter-matching closure (record 1426)
+
+BookChapterMigration reproduces the pinned BookHelp.getDurChapter() chapter-number parsing, title normalization, JaccardSimilarity threshold/tie-break, bounded search window, optional whole-list number search and fallback behavior. The exact upstream Apache Commons Text 1.13.1 dependency is now declared.
+
+Book.migrateTo() restores progress mapping to the replacement TOC, target-book title replacement using the old Book's replacement context, and transfer of read time, group/order, cover overrides, intro/tag, update flag and ReadConfig. The title rules are read from the same existing replace-rule owner used by ContentProcessor; no duplicate replacement catalog or placeholder ContentProcessor was introduced.
+
+JVM and Android regression sources were added but not executed. The next open dependency is the synchronous atomic Book/TOC replacement host and the complete BookChapter TOC DAO; active ReadBook detachment remains pending the real ReadBook owner.
