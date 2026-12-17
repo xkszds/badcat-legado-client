@@ -1,3 +1,10 @@
+## 1443 — Restore missing local books from their original archive
+
+- Added the pinned archive-name/URI resolution contract and local-book stream recovery: only recognized missing-file failures trigger recovery; permission/security errors and cancellation are propagated without being mistaken for deleted files.
+- Restores the matching archived entry through the existing ArchiveUtils/libarchive path, writes it to the configured SAF or filesystem book directory with canonical-path confinement, clears the affected reader caches, and updates only the runtime URI cache (persistent book identity remains unchanged).
+- Added JVM regression source for missing-file classification, including permission-denied, cancellation, SAF missing-file and existing-file cases. Test source has not been executed.
+- Static source review only; no Gradle compile/test, CI, APK build or server access. WebDAV remote-file recovery and image/resource fetch/atomic commit plus invalid-cache cleanup remain open.
+
 ## 1442 — Migrate the pinned MOBI/KF6/KF8 reader and parser dependency closure
 
 - Migrated the pinned `MobiFile` reader and the complete in-app MOBI parser source tree: PDB/MOBI headers, KF6/KF8 sections, NCX/TOC/index metadata, resource extraction and PalmDOC/HUFF/CDIC decompression.

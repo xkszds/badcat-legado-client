@@ -1,5 +1,7 @@
 package io.legado.app.help.book
 
+import io.legado.app.utils.find
+import io.legado.app.model.analyzeRule.CustomUrl
 import android.net.Uri
 import androidx.core.net.toUri
 import io.legado.app.constant.BookType
@@ -81,6 +83,24 @@ fun Book.getLocalUri(): Uri {
 
     cacheLocalUri(uri)
     return uri
+}
+
+val Book.archiveName: String
+    get() {
+        if (!isArchive) throw NoStackTraceException("Book is not deCompressed from archive")
+        val archivePath = origin.substringAfter("::").let {
+            if (origin.startsWith(BookType.webDavTag)) CustomUrl(it).getUrl() else it
+        }
+        return archivePath.substringAfterLast("/")
+    }
+
+fun Book.getArchiveUri(): Uri? {
+    val defaultBookDir = AppConfig.defaultBookTreeUri
+    return if (isArchive && !defaultBookDir.isNullOrBlank()) {
+        FileDoc.fromUri(defaultBookDir.toUri(), true).find(archiveName)?.uri
+    } else {
+        null
+    }
 }
 
 fun Book.cacheLocalUri(uri: Uri) {

@@ -20,7 +20,7 @@
 - 唯一开发分支：main；写入前核对 HEAD，提交使用旧 HEAD 作 expected SHA，提交后重新核对分支和清单。
 - 固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a；不得静默升级。
 - 当前主线：第三阶段上游核心差异闭合。真实上游类型、服务和依赖必须迁移；不得用 DTO、Any?、marker 或空实现冒充闭合。
-- 当前最新第三类记录：1442。1442 迁入 pinned MobiFile 和完整 KF6/KF8/PDB/MOBI parser/decompressor 源码闭包，接通 MOBI 章节目录/正文/图片/元数据及 LocalBook dispatch；仅完成静态源码/import/API 审查，未执行 Gradle 编译或测试。1441 已迁入 PDF reader/SystemUtils，1440 已迁入 UMD reader，1438 已迁入 EPUB reader。仍未闭合：LocalBook archive restore/WebDAV recovery、图片资源下载/原子提交和无效缓存清理；BookSource/AnalyzeUrl 真实 runtime host；完整 ReadBook 生命周期 owner 与 CanvasRecorder 绘制实现。
+- 当前最新第三类记录：1443。1443 补齐本地书籍丢失时从原压缩包恢复：按原书文件名定位 archive、区分真正缺失与权限/取消错误、恢复到配置的 SAF/文件目录、路径约束并清理 reader cache；只更新运行时 URI，不改持久 bookUrl。新增 JVM 回归源码，未执行。1442 已迁入完整 MOBI parser/reader，1441 PDF，1440 UMD，1438 EPUB。仍未闭合：WebDAV remote-file recovery、图片资源下载/原子提交和无效缓存清理；BookSource/AnalyzeUrl 真实 runtime host；完整 ReadBook 生命周期 owner 与 CanvasRecorder 绘制实现。
 
 ## 执行约束
 
@@ -33,4 +33,4 @@
 
 ## 唯一下一步
 
-补齐 LocalBook archive restore 与 WebDAV remote-file recovery，并核对文件保存/缓存失效/原始文件不覆盖语义；随后迁移图片资源下载/原子提交和无效缓存清理。之后接通 ContentProcessor 与真实 ReadBook 加载/缓存/章节回调生命周期，再审查 BookSource/AnalyzeUrl 真实 runtime host、完整 ReadBook owner 和活动书籍状态解除。当前不运行 CI。
+迁移 WebDAV remote-file recovery 所需的最小真实上游依赖（授权解析、远程文件查找/下载和书籍文件写入），并接入缺失本地文件恢复链；随后迁移图片资源下载/原子提交和无效缓存清理。之后接通 ContentProcessor 与真实 ReadBook 加载/缓存/章节回调生命周期，再审查 BookSource/AnalyzeUrl 真实 runtime host、完整 ReadBook owner 和活动书籍状态解除。当前不运行 CI。
