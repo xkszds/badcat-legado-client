@@ -1,5 +1,7 @@
 # 第三类验证摘要
 
+- 最新登记：1420。1420 在唯一 LegadoCoreDatabase 中新增 ReadRecord typed/raw owner 与 3→4 migration，恢复 ReadRecord runtime model、实体映射及同步读写/unknown-author store；未执行测试。appDb DAO 与 Book 删除前快照接线留待 1421。
+
 - 最新登记：1419。1419 修正同步 Book store 与 BookChapter.getDisplayTitle() 中 Kotlin 字符串模板的误转义，并修正 nullable JS-book 测试断言；未执行测试。1418 接通同步 Book DAO/store 与 Book.save()，不使用 runBlocking，保留 raw JSON、ReadConfig、自定义封面并验证 TOC cascade；新增 Android instrumentation 回归源码未执行。Book.delete() 仍等待真实 ReadBook/read-history owner，Book.migrateTo() 仍等待 BookHelp/ContentProcessor 与 TOC 迁移依赖。
 
 ## 目的

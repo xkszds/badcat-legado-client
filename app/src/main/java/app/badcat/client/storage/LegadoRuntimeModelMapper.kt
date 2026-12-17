@@ -8,6 +8,7 @@ import app.badcat.engine.LegadoSearchBook
 import io.legado.app.data.entities.Book
 import io.legado.app.data.entities.BookChapter
 import io.legado.app.data.entities.SearchBook
+import io.legado.app.data.entities.ReadRecord
 
 fun Book.toLegadoBook(rawJson: String = ""): LegadoBook = LegadoBook(
     bookUrl = bookUrl, tocUrl = tocUrl, origin = origin, originName = originName,
@@ -128,4 +129,24 @@ fun LegadoSearchBook.toRuntimeSearchBook(): SearchBook = SearchBook(
     chapterWordCountText = chapterWordCountText,
     chapterWordCount = chapterWordCount,
     respondTime = respondTime,
+)
+
+
+fun ReadRecord.toLegadoReadRecordEntity(rawJson: String): LegadoReadRecordEntity =
+    LegadoReadRecordEntity(
+        deviceId = deviceId, bookName = bookName, author = author, readTime = readTime,
+        lastRead = lastRead, lastChapterTitle = lastChapterTitle,
+        lastChapterIndex = lastChapterIndex, lastChapterPos = lastChapterPos,
+        coverUrl = coverUrl, resolvedAuthor = resolvedAuthor,
+        displayBookName = displayBookName, displayAuthor = displayAuthor,
+        metadataEditedAt = metadataEditedAt, rawJson = rawJson,
+    )
+
+fun LegadoReadRecordEntity.toRuntimeReadRecord(): ReadRecord = ReadRecord(
+    deviceId = deviceId, bookName = bookName, author = author, readTime = readTime,
+    lastRead = lastRead, lastChapterTitle = lastChapterTitle,
+    lastChapterIndex = lastChapterIndex, lastChapterPos = lastChapterPos,
+    coverUrl = coverUrl, resolvedAuthor = resolvedAuthor,
+    displayBookName = displayBookName, displayAuthor = displayAuthor,
+    metadataEditedAt = metadataEditedAt,
 )

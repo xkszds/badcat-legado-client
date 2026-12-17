@@ -1,3 +1,10 @@
+## 1420 — Add the ReadRecord snapshot persistence owner
+
+- Added the pinned ReadRecord runtime model, display-metadata helpers, combined-author codec and progress/cover snapshot fields. The runtime model retains its pinned Entity metadata but is not registered as a second Room owner.
+- Added LegadoReadRecordEntity and its DAO to the existing LegadoCoreDatabase (version 4) with a 3→4 migration. The existing database is still the only Room owner; its readRecord row stores rawJson alongside typed fields so unknown backup fields survive edits.
+- Added blocking read-record read/insert/update/delete/unknown-author operations with typed/raw round-trip checks and atomic snapshot-transform support. Added explicit runtime/entity mapping.
+- This is the persistence foundation only; appDb.readRecordDao, Book.saveReadRecordSnapshot(), Book.delete(), and their integration regression are the next task. ReadRecord.saveWithCover/read-time aggregation and persistent cover-file cache remain open. No tests/build/CI/APK/server action.
+
 ## 1419 — Correct Kotlin interpolation in the synchronous Book store and host
 
 - Removed unintended escape backslashes from Kotlin string templates in the new synchronous Book/Chapter store validation paths and BookChapter.getDisplayTitle() error messages; these messages now interpolate actual identities/rule names instead of printing literal template text.

@@ -9,6 +9,8 @@ import androidx.room.withTransaction
 import app.badcat.engine.*
 import io.legado.app.data.entities.BookSourceCheckState
 import io.legado.app.data.entities.BookSourcePart
+import io.legado.app.data.entities.ReadRecord
+import io.legado.app.utils.GSON
 import com.google.gson.JsonParser
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -294,6 +296,36 @@ select b.bookSourceUrl, bookSourceName, bookSourceGroup, customOrder, enabled, e
     from book_sources b left join book_source_check_states c on b.bookSourceUrl = c.bookSourceUrl
 """
 
+
+@Entity(
+    tableName = "readRecord",
+    primaryKeys = ["deviceId", "bookName", "author"],
+    indices = [
+        Index(
+            name = "index_readRecord_snapshot",
+            value = ["displayBookName", "displayAuthor", "lastRead", "deviceId", "bookName", "author"],
+            orders = [Index.Order.ASC, Index.Order.ASC, Index.Order.DESC, Index.Order.ASC, Index.Order.ASC, Index.Order.ASC],
+        ),
+        Index(value = ["bookName", "author"]),
+    ],
+)
+data class LegadoReadRecordEntity(
+    val deviceId: String,
+    val bookName: String,
+    @ColumnInfo(defaultValue = "") val author: String = "",
+    @ColumnInfo(defaultValue = "0") val readTime: Long = 0L,
+    @ColumnInfo(defaultValue = "0") val lastRead: Long = 0L,
+    val lastChapterTitle: String? = null,
+    @ColumnInfo(defaultValue = "-1") val lastChapterIndex: Int = -1,
+    @ColumnInfo(defaultValue = "0") val lastChapterPos: Int = 0,
+    val coverUrl: String? = null,
+    val resolvedAuthor: String? = null,
+    @ColumnInfo(defaultValue = "''") val displayBookName: String = bookName,
+    @ColumnInfo(defaultValue = "''") val displayAuthor: String = if (author.isEmpty()) resolvedAuthor.orEmpty() else author,
+    @ColumnInfo(defaultValue = "0") val metadataEditedAt: Long = 0L,
+    @ColumnInfo(defaultValue = "'{}'") val rawJson: String = "{}",
+)
+
 @Entity(tableName = "legado_migration_markers")
 data class LegadoMigrationMarkerEntity(@PrimaryKey val id: String, val sha256: String, val importedCount: Int, val completedAt: Long)
 
@@ -412,6 +444,21 @@ class LegadoBookSourceCheckStateStore(private val db: LegadoCoreDatabase) {
  @Query("DELETE FROM legado_search_book_raw WHERE bookUrl = :bookUrl") suspend fun delete(bookUrl: String): Int
  @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertAll(items: List<LegadoSearchBookRawEntity>)
 }
+
+@Dao
+interface LegadoReadRecordDao {
+    @Query("SELECT * FROM readRecord WHERE deviceId = :deviceId AND bookName = :bookName AND author = :author LIMIT 1")
+    fun getRecordBlocking(deviceId: String, bookName: String, author: String): LegadoReadRecordEntity?
+    @Query("SELECT * FROM readRecord ORDER BY lastRead DESC, deviceId ASC, bookName ASC, author ASC")
+    fun allBlocking(): List<LegadoReadRecordEntity>
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    fun insertBlocking(record: LegadoReadRecordEntity)
+    @Update
+    fun updateBlocking(record: LegadoReadRecordEntity)
+    @Query("DELETE FROM readRecord WHERE deviceId = :deviceId AND bookName = :bookName AND author = :author")
+    fun deleteBlocking(deviceId: String, bookName: String, author: String): Int
+}
+
 @Dao interface LegadoMigrationMarkerDao {
  @Query("SELECT * FROM legado_migration_markers WHERE id = :id LIMIT 1") suspend fun get(id: String): LegadoMigrationMarkerEntity?
  @Insert(onConflict = OnConflictStrategy.ABORT) suspend fun insert(marker: LegadoMigrationMarkerEntity)
@@ -434,13 +481,40 @@ val LEGADO_MIGRATION_1_2 = object : Migration(1, 2) {
  }
 }
 
+
+val LEGADO_MIGRATION_3_4 = object : Migration(3, 4) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            """CREATE TABLE IF NOT EXISTS \`readRecord\` (
+                \`deviceId\` TEXT NOT NULL,
+                \`bookName\` TEXT NOT NULL,
+                \`author\` TEXT NOT NULL DEFAULT '',
+                \`readTime\` INTEGER NOT NULL DEFAULT 0,
+                \`lastRead\` INTEGER NOT NULL DEFAULT 0,
+                \`lastChapterTitle\` TEXT,
+                \`lastChapterIndex\` INTEGER NOT NULL DEFAULT -1,
+                \`lastChapterPos\` INTEGER NOT NULL DEFAULT 0,
+                \`coverUrl\` TEXT,
+                \`resolvedAuthor\` TEXT,
+                \`displayBookName\` TEXT NOT NULL DEFAULT '',
+                \`displayAuthor\` TEXT NOT NULL DEFAULT '',
+                \`metadataEditedAt\` INTEGER NOT NULL DEFAULT 0,
+                \`rawJson\` TEXT NOT NULL DEFAULT '{}',
+                PRIMARY KEY(\`deviceId\`, \`bookName\`, \`author\`)
+            )""".trimIndent()
+        )
+        db.execSQL("CREATE INDEX IF NOT EXISTS \`index_readRecord_snapshot\` ON \`readRecord\` (\`displayBookName\` ASC, \`displayAuthor\` ASC, \`lastRead\` DESC, \`deviceId\` ASC, \`bookName\` ASC, \`author\` ASC)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS \`index_readRecord_bookName_author\` ON \`readRecord\` (\`bookName\` ASC, \`author\` ASC)")
+    }
+}
+
 val LEGADO_MIGRATION_2_3 = object : Migration(2, 3) {
  override fun migrate(db: SupportSQLiteDatabase) {
   db.execSQL("CREATE VIEW IF NOT EXISTS `book_sources_part` AS $BOOK_SOURCE_PART_VIEW")
  }
 }
 
-@Database(entities = [LegadoBookSourceCheckStateEntity::class, LegadoBookSourceEntity::class, LegadoBookEntity::class, LegadoBookChapterEntity::class, LegadoSearchBookEntity::class, LegadoBookSourceRawEntity::class, LegadoBookRawEntity::class, LegadoBookChapterRawEntity::class, LegadoSearchBookRawEntity::class, LegadoMigrationMarkerEntity::class], views = [BookSourcePart::class], version = 3, exportSchema = true)
+@Database(entities = [LegadoBookSourceCheckStateEntity::class, LegadoBookSourceEntity::class, LegadoBookEntity::class, LegadoBookChapterEntity::class, LegadoSearchBookEntity::class, LegadoBookSourceRawEntity::class, LegadoBookRawEntity::class, LegadoBookChapterRawEntity::class, LegadoSearchBookRawEntity::class, LegadoMigrationMarkerEntity::class], views = [BookSourcePart::class], version = 4, exportSchema = true)
 @TypeConverters(LegadoRoomConverters::class)
 abstract class LegadoCoreDatabase : RoomDatabase() {
  abstract fun sourceParts(): LegadoBookSourcePartDao
@@ -454,10 +528,11 @@ abstract class LegadoCoreDatabase : RoomDatabase() {
  abstract fun chapters(): LegadoBookChapterDao
  abstract fun searchBooks(): LegadoSearchBookDao
  abstract fun migrationMarkers(): LegadoMigrationMarkerDao
+ abstract fun readRecords(): LegadoReadRecordDao
  companion object {
   @Volatile private var instance: LegadoCoreDatabase? = null
   fun get(context: Context): LegadoCoreDatabase = instance ?: synchronized(this) {
-   instance ?: Room.databaseBuilder(context.applicationContext, LegadoCoreDatabase::class.java, "legado-core-v1.db").addMigrations(LEGADO_MIGRATION_1_2, LEGADO_MIGRATION_2_3).allowMainThreadQueries().build().also { instance = it }
+   instance ?: Room.databaseBuilder(context.applicationContext, LegadoCoreDatabase::class.java, "legado-core-v1.db").addMigrations(LEGADO_MIGRATION_1_2, LEGADO_MIGRATION_2_3, LEGADO_MIGRATION_3_4).allowMainThreadQueries().build().also { instance = it }
   }
  }
 }
@@ -739,6 +814,85 @@ class LegadoCoreModelStore(private val db: LegadoCoreDatabase) {
     }
 
 
+
+
+    fun readRecordBlocking(deviceId: String, bookName: String, author: String): ReadRecord? =
+        db.readRecords().getRecordBlocking(deviceId, bookName, author)?.let(::checkedReadRecordEntity)
+
+    fun readRecordsBlocking(): List<ReadRecord> =
+        db.readRecords().allBlocking().map(::checkedReadRecordEntity)
+
+    fun insertReadRecordBlocking(record: ReadRecord) {
+        db.runInTransaction {
+            val existing = db.readRecords().getRecordBlocking(record.deviceId, record.bookName, record.author)
+            val rawJson = mergeReadRecordRaw(existing?.rawJson, record)
+            db.readRecords().insertBlocking(record.toLegadoReadRecordEntity(rawJson))
+        }
+    }
+
+    fun updateReadRecordBlocking(record: ReadRecord): Boolean =
+        db.runInTransaction(java.util.concurrent.Callable {
+            val existing = db.readRecords().getRecordBlocking(record.deviceId, record.bookName, record.author)
+                ?: return@Callable false
+            val rawJson = mergeReadRecordRaw(existing.rawJson, record)
+            db.readRecords().updateBlocking(record.toLegadoReadRecordEntity(rawJson))
+            true
+        })
+
+    fun updateReadRecordSnapshotBlocking(
+        deviceId: String,
+        bookName: String,
+        author: String,
+        transform: (ReadRecord) -> ReadRecord,
+    ): ReadRecord? = db.runInTransaction(java.util.concurrent.Callable {
+        val existing = db.readRecords().getRecordBlocking(deviceId, bookName, author)
+            ?: return@Callable null
+        val current = checkedReadRecordEntity(existing)
+        val updated = transform(current)
+        val rawJson = mergeReadRecordRaw(existing.rawJson, updated)
+        db.readRecords().updateBlocking(updated.toLegadoReadRecordEntity(rawJson))
+        updated
+    })
+
+    fun deleteReadRecordBlocking(deviceId: String, bookName: String, author: String): Boolean =
+        db.runInTransaction(java.util.concurrent.Callable {
+            db.readRecords().deleteBlocking(deviceId, bookName, author) > 0
+        })
+
+    fun resolveUnknownAuthorBlocking(bookName: String, author: String) {
+        if (author.isBlank()) return
+        db.runInTransaction {
+            db.readRecords().allBlocking()
+                .filter { it.bookName == bookName && it.author.isEmpty() && it.resolvedAuthor == null }
+                .forEach { entity ->
+                    val current = checkedReadRecordEntity(entity)
+                    val updated = current.copy(
+                        resolvedAuthor = author,
+                        displayAuthor = if (current.metadataEditedAt == 0L) author else current.displayAuthor,
+                    )
+                    db.readRecords().updateBlocking(
+                        updated.toLegadoReadRecordEntity(mergeReadRecordRaw(entity.rawJson, updated))
+                    )
+                }
+        }
+    }
+
+    private fun mergeReadRecordRaw(existingRaw: String?, record: ReadRecord): String {
+        val target = existingRaw?.takeIf { it.isNotBlank() }?.let {
+            JsonParser.parseString(it).asJsonObject
+        } ?: com.google.gson.JsonObject()
+        GSON.toJsonTree(record).asJsonObject.entrySet().forEach { (key, value) ->
+            target.add(key, value)
+        }
+        return target.toString()
+    }
+
+    private fun checkedReadRecordEntity(entity: LegadoReadRecordEntity): ReadRecord {
+        val record = entity.toRuntimeReadRecord()
+        val decoded = GSON.fromJson(entity.rawJson, ReadRecord::class.java)
+        check(decoded == record) { "ReadRecord typed columns differ from raw JSON" }
+        return record
+    }
 
     /**
      * Pinned synchronous Book DAO backing methods. Every operation uses blocking

@@ -199,3 +199,10 @@ Android instrumentation source covers insert/update and unknown-field preservati
 ## Kotlin string-template correction in Book host paths (record 1419)
 
 The new synchronous Book store and BookChapter.getDisplayTitle() error messages now use real Kotlin string interpolation. The source previously retained an escape backslash from JavaScript template construction and would have printed literal template markers. The nullable JS-book regression's final assertion now uses a safe nullable access. The appDb facade comments and singleton regression include the Book DAO host.
+
+
+## ReadRecord persistence owner foundation (record 1420)
+
+ReadRecord now has its pinned runtime data model, display metadata helpers and combined-author codec. LegadoReadRecordEntity and its DAO were added to the existing LegadoCoreDatabase with a version 3→4 migration; no second Room database or runtime entity registration was added. The readRecord row stores raw JSON alongside typed fields and validates typed/raw parity on reads. Synchronous read/insert/update/delete/unknown-author store operations preserve unknown JSON fields.
+
+This record establishes persistence only. The appDb facade, Book snapshot-before-delete behavior and integration test are the next closure item. ReadRecord.saveWithCover/read-time aggregation and persistent cover caching remain open.
