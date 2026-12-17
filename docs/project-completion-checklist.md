@@ -1,3 +1,11 @@
+## 1488 — Restore the pinned JavaScript ThemeConfig projection
+
+- 日期：2026-12-17。
+- Migrated the exact `ThemeConfig.getDurConfig(context)` day/night projection used by `JsExtensions`, including the pinned `Config` field set, equality/hash behavior and `toMap()` keys. Restored the eight pinned Material Design fallback color resources used when preferences are absent.
+- This closes the JavaScript theme-config read projection only; the broader theme editor/apply lifecycle (custom theme import/export, background image download/cache, activity recreation) is not claimed as migrated.
+- Removed unused `SourceVerificationHelp` and `VerificationResult` imports from the current `JsExtensions` interface; its active browser/verification path is through `RhinoSourceHostCapabilities`, whose interactive UI methods remain fail-closed. The pinned verification attempt/result lifecycle is still open and must not be considered complete.
+- Added a unit regression source for the exact `Config.toMap()` field names and nullable background path. Tests have not been executed. No Gradle, CI, APK, artifact download or server action.
+
 ## 1487 — Migrate BookSource SourceHelp onto the existing Room catalog
 
 - 日期：2026-12-17。

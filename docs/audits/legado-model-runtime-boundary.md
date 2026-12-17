@@ -1,3 +1,9 @@
+## 1488 — JavaScript ThemeConfig projection update
+
+- The exact `ThemeConfig.getDurConfig(context)` projection used by the current `JsExtensions` API is now migrated, including the pinned `Config` fields, `toMap()` field names and default day/night color resources.
+- This is only the JavaScript theme-config read surface. Theme editor/import/export, applying themes, activity recreation and remote background-image lifecycle remain open.
+- Unused `SourceVerificationHelp`/`VerificationResult` imports were removed from `JsExtensions`; the active host uses `RhinoSourceHostCapabilities`. This does not migrate the pinned verification attempt/result state machine or interactive browser/verification UI; those host methods remain fail-closed.
+
 ## 1487 — BookSource SourceHelp migration update
 
 - `SourceHelp` now has a real BookSource catalog path backed by the existing `FileBookSourceCatalog`: retained-rawJson lookup, pinned 18+ filtered import, enable, single/bulk delete and order repair.

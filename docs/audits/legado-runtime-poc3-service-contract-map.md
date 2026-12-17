@@ -1,3 +1,8 @@
+## 1488 — ThemeConfig and verification import update
+
+- The current `JsExtensions.getThemeConfig()/getThemeConfigMap()` calls now resolve through the migrated pinned `ThemeConfig.getDurConfig(context)` projection and `Config.toMap()`; the full theme editor/apply/background-image lifecycle is not claimed.
+- `SourceVerificationHelp` and `VerificationResult` were unused imports in the current `JsExtensions` interface and have been removed. This does not imply the upstream verification flow is complete: attempt correlation/result cleanup and interactive browser/verification UI remain open behind fail-closed host methods.
+
 ## 1487 — SourceHelp BookSource service update
 
 - The supported BookSource portion of `SourceHelp` now uses the existing Room-backed `FileBookSourceCatalog`: explicit-key lookup from retained rawJson, 18+ filtered import, enable, single/bulk delete and custom-order repair.

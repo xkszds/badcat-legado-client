@@ -1,3 +1,7 @@
+## Current third-category status — 1488
+
+The JavaScript ThemeConfig day/night projection is restored with the pinned Config fields, toMap keys and fallback color resources. The broader theme editor/apply lifecycle is still open. Unused SourceVerificationHelp/VerificationResult imports were removed from JsExtensions; the actual verification attempt/result lifecycle and interactive UI host remain open/fail-closed. Regression source added but not executed. No Gradle, CI, APK, artifact download or server action has occurred.
+
 ## Current third-category status — 1487
 
 The BookSource portion of SourceHelp now uses the existing Room-backed FileBookSourceCatalog for source lookup, 18+ filtered import, enable, single/bulk delete and order repair. Bulk delete validates all requested source/raw/SearchBook snapshots before the first cascade; order repair uses the lossless persistence path and preserves unknown JSON. Successful deletion clears SourceConfig keys, shared JS globals and AppCacheManager source variables. RSS CRUD and video UI remain explicitly unsupported; active ReadBook/AudioPlay/ReadManga source fallback is not claimed. Regression sources were added but not executed. No Gradle, CI, APK, artifact download or server action has occurred.
