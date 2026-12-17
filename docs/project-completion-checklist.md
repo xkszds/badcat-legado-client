@@ -1,3 +1,9 @@
+## 1477 — Restore pinned ResolvingDataSource URL/header resolution
+
+- Added a production ResolvingDataSource.Factory adapter that unwraps the pinned 🚧 + Gson header payload before the supplied upstream DataSource opens. It merges MediaItem headers over existing DataSpec headers and preserves position, length, key, flags and customData. Malformed header JSON follows upstream behavior: strip the encoded suffix and continue without decoded headers.
+- The factory accepts its upstream DataSource.Factory from the caller and owns no HTTP client. This does not yet supply the required shared SourceRequestClient network factory, Range/status/response-owner lifecycle or the 100 MiB cache chain; those remain open.
+- Added unit regression sources for delimiter removal, header precedence, metadata preservation, plain URLs and malformed JSON. Tests have not been executed; no Gradle, CI, APK, artifact download or server action.
+
 ## 1476 — Restore pinned MediaItem URL+headers encoding
 
 - Replaced AnalyzeUrl.getMediaItem()'s URI-only result with the pinned ExoPlayerHelper.createMediaItem(url, headers) contract. The URL is followed by the upstream 🚧 delimiter and Gson JSON Map<String,String>; AnalyzeUrl first applies its existing CookieStore/header merge.
