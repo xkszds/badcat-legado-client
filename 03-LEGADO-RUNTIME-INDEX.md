@@ -1,3 +1,10 @@
+## 1521 — Migrate HandleFileContract and activity host
+
+- 日期：2026-12-18。
+- Migrated pinned HandleFileContract and HandleFileActivity with the actual file/image/document selection, persistable URI grants, permission fallback, app file-picker fallback, manual path/image input and upload/export handoff flows. Reuses existing IntentData, Intent JSON extensions, SelectItem, RealPathUtil, FilePickerDialog/ViewModel, permission runtime, SelectImageContract, alert DSL and URI/file helpers.
+- Added ActivityTranslucenceBinding layout and the pinned RotateLoading widget/attrs. The layout uses a FrameLayout equivalent rather than adding an otherwise-unused ConstraintLayout dependency; the translucent overlay and centered loading indicator remain. Added required strings/color and registered the activity as non-exported with the transparent AppCompat theme.
+- Added JVM regression source for persistable URI grant filtering/security exceptions; not executed. No tests, Gradle, CI, APK, artifact download or server action.
+
 ## 1520 — Migrate BaseActivity and VMBaseActivity runtime host
 
 - 日期：2026-12-18。

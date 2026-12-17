@@ -16,6 +16,8 @@
 
 ## 当前基线
 
+- 当前最新第三类记录：1521。已迁入 HandleFileContract/HandleFileActivity 与真实 Manifest host；补齐 ActivityTranslucenceBinding、RotateLoading/attrs、文件选择/手动输入/上传导出所需 strings 和透明遮罩颜色。依赖复用 IntentData/JSON、SelectItem、RealPathUtil、FilePickerDialog/ViewModel、Permissions、SelectImageContract、alert DSL 与 URI helpers。权限 grant 回归测试源码已添加但未执行。下一步转入 BottomWebViewDialog 的真实 UI/在线导入依赖。
+
 - 当前最新第三类记录：1520。已迁入 BaseActivity/VMBaseActivity；补齐 AppConfig 的主题/状态栏/导航栏/预测性返回设置投影，ThemeConfig 背景图缓存/九宫格/模糊加载与 MD5 helper。启用 app ViewBinding 生成，并补上现有 BitmapUtils.stackBlur 所需 pinned toolkit 依赖。HandleFileContract/HandleFileActivity 仍待真实 host 资源与 Manifest 注册闭合。
 
 - 当前最新第三类记录：1519。已迁入 pinned TitleBar、亮/暗 toolbar layouts、TitleBar attrs/style、返回字符串与 secondary text colors；补齐 View.activity 和 WindowInsetsCompat listener。宿主无 E-Ink 模式，跳过对应边框分支；无自定义 elevation 偏好，使用 Material 默认 app-bar elevation。BaseActivity 仍待背景图 provider 与生命周期/VM host wiring。

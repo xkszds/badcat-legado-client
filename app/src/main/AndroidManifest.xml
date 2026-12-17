@@ -19,6 +19,12 @@
             android:exported="false"
             android:excludeFromRecents="true"
             android:theme="@style/Activity.Permission" />
+        <activity
+            android:name="io.legado.app.ui.file.HandleFileActivity"
+            android:exported="false"
+            android:configChanges="orientation|screenSize"
+            android:hardwareAccelerated="true"
+            android:theme="@style/AppTheme.Transparent" />
         <activity android:name=".MyActivity" android:exported="false" />
         <activity android:name=".SettingsActivity" android:exported="false" />
         <activity android:name=".LayoutSettingsActivity" android:exported="false" />

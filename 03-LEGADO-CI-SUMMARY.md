@@ -1,3 +1,7 @@
+## Current third-category status — 1521
+
+HandleFileContract/HandleFileActivity and the real non-exported Manifest host are migrated. ActivityTranslucenceBinding layout and RotateLoading/attrs, required strings and translucent scrim color are present. The flow reuses existing IntentData/JSON, SelectItem, RealPathUtil, FilePickerDialog/ViewModel, permissions, SelectImageContract, alert DSL and URI/file helpers. Persistable URI grant regression source is added but not executed. BottomWebViewDialog remains open. No tests, Gradle, CI or APK were run.
+
 ## Current third-category status — 1520
 
 BaseActivity/VMBaseActivity are migrated. AppConfig now projects theme, transparent status bar, immersive navigation bar and predictive-back settings; ThemeConfig restores day/night cached background loading, nine-patch decode and optional blur with the pinned MD5 helper. Android ViewBinding generation and the pinned BitmapUtils stack-blur toolkit dependency are enabled. HandleFileContract/HandleFileActivity still need host resource and Manifest closure. No tests, Gradle, CI or APK were run.
