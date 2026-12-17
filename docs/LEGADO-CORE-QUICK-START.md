@@ -20,7 +20,7 @@
 - 唯一开发分支：main；写入前核对 HEAD，提交使用旧 HEAD 作 expected SHA，提交后重新核对分支和清单。
 - 固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a；不得静默升级。
 - 当前主线：第三阶段上游核心差异闭合。真实上游类型、服务和依赖必须迁移；不得用 DTO、Any?、marker 或空实现冒充闭合。
-- 当前最新第三类记录：1448。迁入 BookHelp 每本书图片缓存路径/后缀、AtomicFile 单图写入、图片尺寸缓存失效、删除版本递增及 Bitmap/SVG 缓存校验；Android instrumentation 回归源码已添加但未执行。此为图片缓存基础切片，远程 AnalyzeUrl/BookSource 下载、ImageUtils 解密、多文件正文+图片事务、图片保留策略及全局无效缓存清理仍未闭合。1447 迁入 Server/WebDavConfig、servers Room 表/DAO、CustomUrl 属性与 per-server WebDAV Authorization。
+- 当前最新第三类记录：1449。已补齐 imageSaveVersion 代际快照 API，并增加写入、替换、无效缓存删除的版本递增断言源码（未执行）。1448 迁入 per-book 图片缓存路径、AtomicFile 单图写入及 Bitmap/SVG 校验；远程下载和多文件事务仍未闭合。迁入 BookHelp 每本书图片缓存路径/后缀、AtomicFile 单图写入、图片尺寸缓存失效、删除版本递增及 Bitmap/SVG 缓存校验；Android instrumentation 回归源码已添加但未执行。此为图片缓存基础切片，远程 AnalyzeUrl/BookSource 下载、ImageUtils 解密、多文件正文+图片事务、图片保留策略及全局无效缓存清理仍未闭合。1447 迁入 Server/WebDavConfig、servers Room 表/DAO、CustomUrl 属性与 per-server WebDAV Authorization。
 
 ## 执行约束
 
@@ -33,4 +33,4 @@
 
 ## 唯一下一步
 
-审查并补齐图片资源下载/原子提交和无效缓存清理；随后接通 ContentProcessor 与真实 ReadBook 加载/缓存/章节回调生命周期，再审查 BookSource/AnalyzeUrl 真实 runtime host、完整 ReadBook owner 和活动书籍状态解除。当前不运行 CI。
+继续闭合图片资源链：先补齐真实 BookSource/AnalyzeUrl 与 ImageUtils 依赖，再实现源上下文图片下载、正文+图片多文件原子事务、图片保留与无效缓存清理；随后接通 ContentProcessor 与真实 ReadBook 生命周期。当前不运行 CI。

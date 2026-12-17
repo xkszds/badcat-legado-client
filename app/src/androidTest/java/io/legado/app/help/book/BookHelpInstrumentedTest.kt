@@ -104,15 +104,19 @@ class BookHelpInstrumentedTest {
                 token,
             ))
             assertTrue(BookHelp.checkImage(svg))
+            val initialImageVersion = BookHelp.imageSaveVersion(book, imageUrl)
             BookHelp.writeImage(book, imageUrl, svg)
+            assertEquals(initialImageVersion + 1L, BookHelp.imageSaveVersion(book, imageUrl))
             val imageFile = BookHelp.getImage(book, imageUrl)
             assertTrue(imageFile.isFile)
             assertTrue(imageFile.readBytes().contentEquals(svg))
             assertTrue(BookHelp.hasImageContent(book, chapter))
 
             BookHelp.writeImage(book, imageUrl, invalid)
+            assertEquals(initialImageVersion + 2L, BookHelp.imageSaveVersion(book, imageUrl))
             assertFalse(BookHelp.checkImage(invalid))
             assertFalse(BookHelp.hasImageContent(book, chapter))
+            assertEquals(initialImageVersion + 3L, BookHelp.imageSaveVersion(book, imageUrl))
             assertFalse(imageFile.exists())
         } finally {
             BookHelp.clearCache(book)

@@ -279,6 +279,10 @@ object BookHelp {
     @Synchronized
     fun isImageExist(book: Book, src: String): Boolean = getImage(book, src).isFile
 
+    @Synchronized
+    internal fun imageSaveVersion(book: Book, src: String): Long =
+        imageVersions[getImage(book, src).absolutePath] ?: 0L
+
     /** Publish a complete image using AtomicFile; readers never observe a partial write. */
     @Synchronized
     fun writeImage(book: Book, src: String, bytes: ByteArray) {
