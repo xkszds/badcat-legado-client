@@ -1,3 +1,9 @@
+## 1391 — Add pinned BitmapUtils and the RenderScript replacement toolkit
+
+- Ported pinned BitmapUtils and the exact RenderScript replacement toolkit dependency; added JitPack as a dependency repository.
+- Added Android instrumentation regression source for PNG detection/image-size cache and resize/blur behavior. Not executed.
+- ReadBookConfig DefaultData/assets and remaining app services remain open. No Gradle/CI/APK/server action.
+
 ## 1390 — Add pinned ZIP utilities and shared archive path validation
 
 - Ported pinned ZipUtils, ArchivePathUtils and DebugLog into app runtime; only DebugLog's generated BuildConfig import is adapted to app.badcat.client.

@@ -1,3 +1,9 @@
+## 1391 — Add pinned BitmapUtils and the RenderScript replacement toolkit
+
+- Ported the pinned upstream BitmapUtils implementation and its exact renderscript-intrinsics-replacement-toolkit dependency. Added the pinned JitPack repository required to resolve the GitHub-hosted artifact.
+- Added Android instrumentation regression source for PNG detection/image-size cache behavior and Toolkit resize/blur dimensions. Test source not executed.
+- BitmapUtils and ZipUtils are now available as ReadBookConfig utility dependencies; ReadBookConfig's DefaultData/assets, preference extensions and remaining service dependencies are still open. No Gradle/CI/APK/server action.
+
 ## 1390 — Add pinned ZIP utilities and shared archive path validation
 
 - Ported pinned ZipUtils, ArchivePathUtils and DebugLog into app runtime. DebugLog only adapts the generated BuildConfig package to this app's namespace; archive path canonicalization and ZIP extraction semantics remain pinned.

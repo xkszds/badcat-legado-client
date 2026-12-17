@@ -11,6 +11,8 @@ dependencyResolutionManagement {
     repositories {
         // Legado pins a custom Rhino fork that is not published to Maven Central.
         maven { url = uri("$rootDir/third_party/maven") }
+        // Pinned BitmapUtils toolkit is published through JitPack.
+        maven { url = uri("https://jitpack.io") }
         google()
         mavenCentral()
     }
