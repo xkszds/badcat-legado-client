@@ -1,3 +1,10 @@
+## 1487 — BookSource SourceHelp migration update
+
+- `SourceHelp` now has a real BookSource catalog path backed by the existing `FileBookSourceCatalog`: retained-rawJson lookup, pinned 18+ filtered import, enable, single/bulk delete and order repair.
+- Bulk removal validates all typed source rows, raw extensions and SearchBook children before any cascade in one Room transaction. Order repair uses the lossless persist path and preserves unknown JSON. Successful deletion clears SourceConfig-owned preferences, shared JS globals and AppCacheManager source variables.
+- RSS operations remain unsupported until an RSS catalog/article writer exists. Video playback remains unsupported until its Activity/service owner exists. Active reader source selection through ReadBook/AudioPlay/ReadManga remains open; no global fallback is fabricated.
+- The next separate dependency is SourceVerificationHelp's per-attempt result lifecycle; UI launch remains fail-closed until the verification/browser UI host is migrated.
+
 ## 1486 — SourceConfig ownership update
 
 - The pinned `SourceConfig` score APIs and source-owned preference cleanup are now migrated. Cleanup uses the existing Room-backed `FileBookSourceCatalog` to identify still-protected source IDs and preserves the pinned longest-known-prefix matching rule for names containing underscores.

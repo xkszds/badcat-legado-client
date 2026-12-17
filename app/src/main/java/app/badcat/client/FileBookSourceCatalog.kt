@@ -12,5 +12,7 @@ class FileBookSourceCatalog(context: Context) : BookSourceCatalog {
  suspend fun importJson(json:String):EngineResult<Int> = room.importJson(json)
  suspend fun setEnabled(sourceId:String,enabled:Boolean):EngineResult<Unit> = room.setEnabled(sourceId,enabled)
  suspend fun remove(sourceId:String):EngineResult<Boolean> = room.remove(sourceId)
+ suspend fun removeAll(sourceIds:Collection<String>):EngineResult<Int> = room.removeAll(sourceIds)
+ suspend fun adjustSortNumber():EngineResult<Unit> = room.adjustSortNumber()
  suspend fun exportJson():EngineResult<String> = room.exportJson()
 }

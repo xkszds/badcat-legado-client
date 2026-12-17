@@ -1,3 +1,9 @@
+## 1487 — SourceHelp BookSource service update
+
+- The supported BookSource portion of `SourceHelp` now uses the existing Room-backed `FileBookSourceCatalog`: explicit-key lookup from retained rawJson, 18+ filtered import, enable, single/bulk delete and custom-order repair.
+- Bulk deletion validates all requested source/raw/SearchBook snapshots before any FK cascade in one transaction. Order repair uses the lossless persist path, retaining unknown JSON. Successful deletion clears SourceConfig keys, shared JS globals and AppCacheManager source variables.
+- This does not claim full upstream SourceHelp parity: active reader lookup through ReadBook/AudioPlay/ReadManga remains unavailable; RSS catalog/article CRUD and video playback UI remain explicitly fail-closed until their real owners are migrated.
+
 ## 1486 — SourceConfig service update
 
 - `SourceConfig` now preserves pinned score APIs and source-owned key cleanup. The protected-origin set is obtained from the existing Room-backed `FileBookSourceCatalog`; longest-known-prefix ownership matching is retained, and cleanup fails closed if the catalog cannot be read.

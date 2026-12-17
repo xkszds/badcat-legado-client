@@ -1,3 +1,7 @@
+## Current third-category status — 1487
+
+The BookSource portion of SourceHelp now uses the existing Room-backed FileBookSourceCatalog for source lookup, 18+ filtered import, enable, single/bulk delete and order repair. Bulk delete validates all requested source/raw/SearchBook snapshots before the first cascade; order repair uses the lossless persistence path and preserves unknown JSON. Successful deletion clears SourceConfig keys, shared JS globals and AppCacheManager source variables. RSS CRUD and video UI remain explicitly unsupported; active ReadBook/AudioPlay/ReadManga source fallback is not claimed. Regression sources were added but not executed. No Gradle, CI, APK, artifact download or server action has occurred.
+
 ## Current third-category status — 1486
 
 Pinned SourceConfig score and source-owned preference cleanup are restored. Cleanup obtains protected source identities from the existing Room-backed FileBookSourceCatalog and fails closed if that catalog cannot be read. Regression sources for overlapping source-name ownership were added but not executed. SourceHelp source CRUD/active reader selection, SourceVerificationHelp UI correlation, BatchContentContext Phase-5 behavior, ThemeConfig and online-import/browser UI remain open. No Gradle, CI, APK, artifact download or server action has occurred.

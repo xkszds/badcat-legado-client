@@ -1,3 +1,13 @@
+## 1487 — Migrate BookSource SourceHelp onto the existing Room catalog
+
+- 日期：2026-12-17。
+- Added atomic `LegadoRoomBookSourceCatalog.removeAll()`: it validates every requested typed BookSource row, raw JSON extension and SearchBook child snapshot before the first cascade delete. If any later target is inconsistent, the transaction rolls back and earlier sources remain intact.
+- Added `adjustSortNumber()` through the catalog's lossless persist path. It repairs duplicate/out-of-range customOrder values while retaining unknown BookSource JSON fields. `FileBookSourceCatalog` exposes both operations.
+- Migrated the supported BookSource portion of `SourceHelp`: key lookup materializes the actual app `BookSource` from retained rawJson and checks identity; insert applies the pinned 18+ host list; enable, single/bulk delete, BookSourcePart delete and order repair use the existing Room writer. Successful deletion then clears SourceConfig-owned keys, shared JS globals and AppCacheManager source variables.
+- RSS CRUD remains fail-closed because no RSS catalog/article writer exists. Video playback remains fail-closed because its UI/service owner is absent. The pinned active-reader fallback through ReadBook/AudioPlay/ReadManga is not claimed; current lookup requires an explicit source key.
+- Added Room instrumentation regression sources for atomic multi-source deletion and order repair preserving unknown JSON. Tests have not been executed. The 18+ domain asset was migrated from the pinned commit.
+- Static source review only; no Gradle, CI, APK, artifact download or server action.
+
 ## 1486 — Restore SourceConfig with live catalog ownership
 
 - 日期：2026-12-17。

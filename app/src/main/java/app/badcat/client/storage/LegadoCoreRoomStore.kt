@@ -2112,6 +2112,25 @@ class LegadoRoomBookSourceCatalog(
    checkedSearchBookEntity(row,rawById.getValue(row.bookUrl).rawJson)
   }
  }
+ suspend fun adjustSortNumber():EngineResult<Unit> = withContext(Dispatchers.IO) {
+  legadoRoomCatalogMutex.withLock {
+   try {
+    migrateLegacyOnce()
+    val sources=validatedRawSources().map { LegadoBookSourceCodec.decode(it.rawJson).single() }
+    val orders=sources.map { it.customOrder }
+    val needsRepair=orders.isNotEmpty() && (
+     (orders.maxOrNull() ?: 0)>99999 ||
+     (orders.minOrNull() ?: 0)<-99999 ||
+     orders.distinct().size!=orders.size
+    )
+    if(needsRepair) {
+     val normalized=sources.mapIndexed { index, source -> source.copy(customOrder=index) }
+     persist(normalized,replaceExisting=false)
+    }
+    EngineResult.Success(Unit)
+   } catch(e:Exception){ if(e is CancellationException) throw e; EngineResult.Failure(EngineErrorCode.UNKNOWN,"Unable to adjust book source order",e) }
+  }
+ }
  suspend fun remove(sourceId:String):EngineResult<Boolean> = withContext(Dispatchers.IO) {
   legadoRoomCatalogMutex.withLock {
    try {
@@ -2137,6 +2156,52 @@ class LegadoRoomBookSourceCatalog(
      db.bookSources().delete(sourceId)>0
     })
    } catch(e:Exception){ if(e is CancellationException) throw e; EngineResult.Failure(EngineErrorCode.UNKNOWN,"Unable to remove book source",e) }
+  }
+ }
+ suspend fun removeAll(sourceIds:Collection<String>):EngineResult<Int> = withContext(Dispatchers.IO) {
+  legadoRoomCatalogMutex.withLock {
+   try {
+    migrateLegacyOnce()
+    val uniqueIds=sourceIds.filter { it.isNotBlank() }.distinct()
+    if(uniqueIds.isEmpty()) {
+     EngineResult.Success(0)
+    } else {
+     val removedCount=db.withTransaction {
+      // Validate every parent, raw extension and SearchBook child before the
+      // first FK cascade. A later invalid source must not leave an earlier
+      // source deleted from a multi-select operation.
+      val validated=uniqueIds.map { sourceId ->
+       val entity=db.bookSources().get(sourceId)
+       val raw=db.bookSourceRaw().get(sourceId)
+       if(entity==null) {
+        check(raw==null) {
+         "BookSource $sourceId has a raw extension without a parent; refusing to treat removal as a no-op"
+        }
+        val orphanTypedChildren=db.searchBooks().bySource(sourceId)
+        val orphanRawChildren=rawSearchBooksForSource(sourceId)
+        check(orphanTypedChildren.isEmpty() && orphanRawChildren.isEmpty()) {
+         "BookSource $sourceId has SearchBook children without a parent; refusing to treat removal as a no-op"
+        }
+        sourceId to false
+       } else {
+        val checkedRaw=raw
+         ?: error("BookSource raw JSON extension is missing for $sourceId; refusing destructive removal")
+        checkedBookSourceEntity(entity,checkedRaw.rawJson)
+        validateSearchBookChildrenForSource(sourceId)
+        sourceId to true
+       }
+      }
+      var removedCount=0
+      for((sourceId,exists) in validated) {
+       if(exists && db.bookSources().delete(sourceId)>0) {
+        removedCount++
+       }
+      }
+      removedCount
+     }
+     EngineResult.Success(removedCount)
+    }
+   } catch(e:Exception){ if(e is CancellationException) throw e; EngineResult.Failure(EngineErrorCode.UNKNOWN,"Unable to remove book sources",e) }
   }
  }
  suspend fun exportJson():EngineResult<String> = withContext(Dispatchers.IO) {

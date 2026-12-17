@@ -3232,4 +3232,97 @@ class LegadoCoreRoomPersistenceTest {
         }
     }
 
+    @Test
+    fun bulkSourceRemovalValidatesAllTargetsBeforeAnyCascadeDelete() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val db = Room.inMemoryDatabaseBuilder(context, LegadoCoreDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            val first = LegadoUpstreamBookSource.decode(
+                """{"bookSourceUrl":"bulk-remove-a","bookSourceName":"A"}"""
+            )
+            val second = LegadoUpstreamBookSource.decode(
+                """{"bookSourceUrl":"bulk-remove-b","bookSourceName":"B"}"""
+            )
+            db.bookSources().insertAll(
+                listOf(
+                    LegadoRoomEntityMapper.bookSource(first),
+                    LegadoRoomEntityMapper.bookSource(second),
+                )
+            )
+            val secondRaw = LegadoBookSourceRawEntity("bulk-remove-b", second.rawJson)
+            db.bookSourceRaw().insertAll(
+                listOf(
+                    LegadoBookSourceRawEntity("bulk-remove-a", first.rawJson),
+                    secondRaw,
+                )
+            )
+            val catalog = LegadoRoomBookSourceCatalog(context, db)
+
+            db.bookSourceRaw().delete("bulk-remove-b")
+            val rejected = catalog.removeAll(listOf("bulk-remove-a", "bulk-remove-b"))
+            assertTrue(rejected is app.badcat.engine.EngineResult.Failure)
+            assertNotNull(db.bookSources().get("bulk-remove-a"))
+            assertNotNull(db.bookSources().get("bulk-remove-b"))
+
+            db.bookSourceRaw().insertAll(listOf(secondRaw))
+            val removed = catalog.removeAll(listOf("bulk-remove-a", "bulk-remove-b"))
+            assertTrue(removed is app.badcat.engine.EngineResult.Success)
+            assertEquals(2, (removed as app.badcat.engine.EngineResult.Success).value)
+            assertNull(db.bookSources().get("bulk-remove-a"))
+            assertNull(db.bookSources().get("bulk-remove-b"))
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
+    fun sourceOrderRepairPreservesUnknownJsonFields() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val db = Room.inMemoryDatabaseBuilder(context, LegadoCoreDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            val first = LegadoUpstreamBookSource.decode(
+                """{"bookSourceUrl":"order-repair-a","bookSourceName":"A","customOrder":100001,"futureSource":{"keep":"alpha"}}"""
+            )
+            val second = LegadoUpstreamBookSource.decode(
+                """{"bookSourceUrl":"order-repair-b","bookSourceName":"B","customOrder":100001,"futureSource":{"keep":"beta"}}"""
+            )
+            db.bookSources().insertAll(
+                listOf(
+                    LegadoRoomEntityMapper.bookSource(first),
+                    LegadoRoomEntityMapper.bookSource(second),
+                )
+            )
+            db.bookSourceRaw().insertAll(
+                listOf(
+                    LegadoBookSourceRawEntity("order-repair-a", first.rawJson),
+                    LegadoBookSourceRawEntity("order-repair-b", second.rawJson),
+                )
+            )
+            val catalog = LegadoRoomBookSourceCatalog(context, db)
+
+            val adjusted = catalog.adjustSortNumber()
+            assertTrue(adjusted is app.badcat.engine.EngineResult.Success)
+            val allResult = catalog.all()
+            assertTrue(allResult is app.badcat.engine.EngineResult.Success)
+            val all = (allResult as app.badcat.engine.EngineResult.Success).value
+            assertEquals(listOf(0, 1), all.map { it.customOrder })
+
+            val firstWire = JsonParser.parseString(
+                db.bookSourceRaw().get("order-repair-a")!!.rawJson
+            ).asJsonObject
+            val secondWire = JsonParser.parseString(
+                db.bookSourceRaw().get("order-repair-b")!!.rawJson
+            ).asJsonObject
+            assertEquals("alpha", firstWire.getAsJsonObject("futureSource").get("keep").asString)
+            assertEquals("beta", secondWire.getAsJsonObject("futureSource").get("keep").asString)
+        } finally {
+            db.close()
+        }
+    }
+
+
 }
