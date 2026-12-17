@@ -12,8 +12,8 @@ import splitties.init.appCtx
  *
  * The current project has one Room owner for book/source projections and a file-backed
  * replacement-rule catalog. The same process owner also exposes the existing lossless
- * Book/BookChapter projection store; typed upstream runtime DAOs are added only with their
- * real domain models and mappers, never as DTO or placeholder substitutes.
+ * Book/BookChapter projection store. The pinned BookChapter.update() method is wired to
+ * that store; remaining typed DAO methods are added only with their real runtime contracts.
  */
 class LegadoAppDatabaseFacade internal constructor(
     val replaceRuleDao: FileBackedReplaceRuleDao,
@@ -34,10 +34,11 @@ class LegadoBookChapterDaoAdapter internal constructor(
 
 val appDb: LegadoAppDatabaseFacade by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
     val coreDatabase = LegadoCoreDatabase.get(appCtx)
+    val coreModelStore = LegadoCoreModelStore(coreDatabase)
     LegadoAppDatabaseFacade(
         replaceRuleDao = FileBackedReplaceRuleDao(appCtx),
         coreDatabase = coreDatabase,
-        coreModelStore = LegadoCoreModelStore(coreDatabase),
+        coreModelStore = coreModelStore,
         bookChapterDao = LegadoBookChapterDaoAdapter(coreModelStore),
     )
 }
