@@ -16,6 +16,8 @@
 
 ## 当前基线
 
+- 当前最新第三类记录：1512。已补齐 BaseActivity 所需的 AppContextWrapper、ConfigurationExtensions、Theme enum 和 AppConst.menuViewNames；BaseActivity 本体仍受 TitleBar、主题背景、系统栏、toolbar/menu 与 window helpers 等真实依赖阻塞。
+
 - 仓库：xkszds/badcat-legado-client；唯一开发分支：main。
 - 固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a，不得静默升级。
 - 当前主线：第三阶段上游核心差异闭合；真实上游类型、服务和依赖必须迁移，不得用 DTO、Any?、marker 或空实现冒充闭合。

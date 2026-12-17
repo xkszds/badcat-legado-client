@@ -1,3 +1,7 @@
+## Current third-category status — 1512
+
+Pinned AppContextWrapper locale/font-scale handling, ConfigurationExtensions and Theme enum are migrated; AppConst now exposes the exact upstream popup menu view names while retaining the existing host implementation. BaseActivity still awaits its actual TitleBar, theme/background, toolbar/menu, system-bar and window utility dependencies. No tests, Gradle, CI or APK were run.
+
 ## Current third-category status — 1511
 
 FilePickerDialog and its resource closure are on main. Record 1511 closes the missing imports for Context.isNightTheme and GradientDrawable. BaseActivity/VMBaseActivity, HandleFileContract, HandleFileActivity, ActivityTranslucenceBinding/layout and host Manifest registration remain open. No tests, Gradle, CI or APK were run.

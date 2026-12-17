@@ -1,3 +1,10 @@
+## 1512 — Migrate BaseActivity locale/theme prerequisites
+
+- 日期：2026-12-18。
+- Migrated pinned `AppContextWrapper` (locale selection, system-locale fallback, persisted font scale and configuration-context wrapping), `ConfigurationExtensions` (`sysConfiguration` and night-mode projection), and the pinned `Theme` enum required by BaseActivity.
+- Restored the exact upstream popup-menu view class names on the existing AppConst owner; retained its current app-context/Android-ID implementation without replacing it.
+- These are leaf prerequisites only. BaseActivity still needs its real theme/background, TitleBar, system-bar, toolbar-menu and window utility dependencies; VMBaseActivity, HandleFileContract/HandleFileActivity, binding/layout and Manifest host remain open. No tests, Gradle, CI, APK, artifact download or server action.
+
 ## 1511 — Close FilePickerDialog theme-extension imports
 
 - 日期：2026-12-18。

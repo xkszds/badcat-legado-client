@@ -10,6 +10,11 @@ import java.util.Locale
 fun interface LegadoDateFormatter { fun format(date: Date): String }
 
 object AppConst {
+    /** Menu item view classes whose parent popup frame uses the active theme background. */
+    val menuViewNames = arrayOf(
+        "com.android.internal.view.menu.ListMenuItemView",
+        "androidx.appcompat.view.menu.ListMenuItemView"
+    )
     const val UA_NAME = "User-Agent"
     @Volatile private var appContext: Context? = null
     @Volatile private var cachedAndroidId: String? = null
