@@ -1,3 +1,9 @@
+## 1525 — Reconcile quick-start after UI utility migration
+
+- 日期：2026-12-18。
+- Removed literal escaped-newline artifacts and stale duplicated next-step text from the quick-start file. Its active baseline now reflects the latest 1524 utility migration without changing implementation scope.
+- Documentation synchronization only; no code, tests, Gradle, CI or APK changes.
+
 ## 1524 — Migrate BottomWebViewDialog UI utility leaves
 
 - 日期：2026-12-18。

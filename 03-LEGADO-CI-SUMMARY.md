@@ -1,3 +1,7 @@
+## Current third-category status — 1525
+
+Quick-start status and next-step pointers are synchronized with the latest 1524 utility migration. No code, tests, Gradle, CI or APK changes.
+
 ## Current third-category status — 1524
 
 BottomWebViewDialog UI utility leaves are migrated: Snackbar overloads, main-thread Handler/runOnUI, DialogWebViewBinding layout and Context.openUrl ACTION_VIEW adapter. The dialog itself remains blocked on OnLineImportActivity/import dialogs and DownloadService. No tests, Gradle, CI or APK were run.
