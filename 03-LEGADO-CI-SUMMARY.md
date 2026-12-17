@@ -10,6 +10,7 @@
 - 第三类 app 单元测试与对应 contract regressions。
 
 ## 当前状态（2026-12-17）
+- 1400 迁入 FileDoc/DocumentUtils/RealPathUtil/ArchiveUtils 和核心 Uri 文件访问操作，新增 Android 回归源码；未执行。UI Uri.readUri 权限选择器仍未迁入。
 - 1399 补齐 pinned Splitties 3.0.0 app-context/system-services 依赖；新增 Android 宿主服务回归源码，未执行。
 - 1398 迁入 pinned LibArchiveUtils，复用现有 libarchive 1.1.6 和 ArchivePathUtils 路径保护；新增 Android ZIP 读取/解压回归源码，未执行。ArchiveUtils 仍依赖尚未迁入的 FileDoc。
 - 1397 迁入 pinned SvgUtils 与 androidsvg-aar 1.4，新增 SVG 尺寸/像素限制 JVM 回归源码；未执行。BookHelp/Book/BookChapter 服务闭包仍未完成。

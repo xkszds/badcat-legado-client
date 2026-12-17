@@ -129,3 +129,8 @@ The pinned `LibArchiveUtils` now uses the existing `me.zhanghai.android.libarchi
 ## Splitties host dependencies (record 1399)
 
 The app sources already reference `splitties.init.appCtx`; the FileDoc/SAF upstream path also uses `splitties.systemservices.downloadManager`. The app module now declares the pinned upstream Splitties 3.0.0 `splitties-appctx` and `splitties-systemservices` artifacts directly rather than relying on an undeclared/transitive classpath. Android instrumentation source checks application-context and DownloadManager resolution. FileDoc/UriExtensions behavior is still not migrated.
+
+
+## FileDoc and archive file-access host (record 1400)
+
+The app runtime now has the pinned `FileDocExtensions`, `DocumentUtils`, `RealPathUtil` and `ArchiveUtils` plus the core `Uri` stream/byte/PFD/request-body operations needed by local files, SAF documents and archives. The host adds `Context.checkSelfUriPermission` to preserve the pinned `Uri.canRead` behavior. The Activity/Fragment `Uri.readUri` picker overloads and their permission-rationale UI were intentionally not included in this core file-access slice; they remain an explicit open UI integration, not a claimed migration. This does not yet connect FileDoc into BookHelp/local-book reading or close Book/BookChapter runtime services.

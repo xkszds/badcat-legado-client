@@ -1,3 +1,10 @@
+## 1400 — Migrate the FileDoc and archive file-access host
+
+- Ported pinned FileDocExtensions, DocumentUtils, RealPathUtil and ArchiveUtils, plus the core Uri stream/byte/PFD/request-body operations required by FileDoc and archives.
+- Added the Context.checkSelfUriPermission host helper and Android instrumentation source for local FileDoc read/write/list plus ZIP listing/extraction through the archive facade.
+- UI picker/permission-driven Uri.readUri(Activity/Fragment) overloads remain explicitly outside this core file-access slice; they are not represented as migrated. Tests not executed; no Gradle/CI/APK/server action.
+- This closes the SAF/local-file/archive facade dependency, not BookHelp/local-book integration or the Book/BookChapter/AnalyzeUrl/BaseSource/JsExtensions service cycle.
+
 ## 1399 — Close the pinned Splitties host dependencies
 
 - Added the exact upstream Splitties 3.0.0 app-context and system-services artifacts to the Android app. Existing source imports already use appCtx; the FileDoc/SAF path additionally needs downloadManager.
