@@ -22,12 +22,8 @@ internal object LocalTextBookReader {
         }
         val bytes = if (uri.scheme.equals("content", ignoreCase = true)) {
             val descriptor = appCtx.contentResolver.openFileDescriptor(uri, "r") ?: return null
-            try {
-                FileInputStream(descriptor.fileDescriptor).use { input ->
-                    readRange(input, start, (end - start).toInt())
-                }
-            } finally {
-                descriptor.close()
+            android.os.ParcelFileDescriptor.AutoCloseInputStream(descriptor).use { input ->
+                readRange(input, start, (end - start).toInt())
             }
         } else {
             val path = uri.path ?: return null

@@ -1,8 +1,8 @@
-## 1436 — Correct local TXT fixture identity and verify token-aware fallback
+## 1436 — Harden local TXT descriptor ownership and fixture identity
 
-- Corrected the local TXT instrumentation fixture to populate Book.originName with the actual .txt filename; the pinned Book.isLocalTxt predicate requires a local book and a .txt origin name, so the previous fixture could not enter the intended fallback path.
-- Extended the regression to verify both BookHelp.getContent(book, chapter) and the ContentSaveToken overload read the same BookChapter byte range, while the token remains current.
-- Tests remain unexecuted; no build/CI/APK/server action.
+- Use ParcelFileDescriptor.AutoCloseInputStream for Content URI reads so the descriptor has one explicit owner and is closed exactly once after the byte-range read.
+- Corrected the local TXT instrumentation fixture to include the pinned filename identity (originName ending in .txt), ensuring the BookHelp local-TXT dispatch branch is actually exercised.
+- Android instrumentation source updated but not executed; no Gradle/build/CI/APK/server action. EPUB parser dependencies remain the next item.
 
 ## 1435 — Wire local TXT reads and close cache-token invalidation
 
@@ -19,7 +19,7 @@
 ## 1433 — Restore local TXT chapter byte-range reading
 
 - Added LocalTextBookReader for the pinned local-TXT chapter contract: resolve file/content URIs, seek to BookChapter.start, read exactly the stored byte range, decode with the Book charset and normalize leading padding.
-- Added LocalTextBookReader for the pinned byte-range contract; the local TXT BookHelp cache-miss fallback and local-TXT-only dispatch were completed in record 1435.
+- BookHelp.getContent() now falls back to this local TXT reader when no cached chapter file exists; hasContent/getChapterFiles distinguish local TXT books from remote cached chapters.
 - Added Android instrumentation source covering a real temporary TXT file, byte offsets, UTF-8 decoding, local cache semantics and chapter content retrieval. Tests remain unexecuted; no build/CI/APK/server action.
 - EPUB/UMD/PDF/MOBI readers, image/resource services and invalid-cache cleanup remain open.
 
