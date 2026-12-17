@@ -293,3 +293,8 @@ The first successful write now materializes ContentSaveState even when the key w
 LocalTextBookReader resolves file and content URIs, seeks to the exact BookChapter.start/end byte range, decodes using Book.charset and normalizes leading whitespace/padding. BookHelp.getContent falls back to this reader for local TXT books when the per-book cached file is absent. Local TXT hasContent/getChapterFiles behavior is separated from remote chapter cache files.
 
 Android instrumentation source covers a temporary TXT file, byte offsets and UTF-8 content extraction; tests remain unexecuted. EPUB/UMD/PDF/MOBI readers, image/resource services and invalid-cache cleanup remain open.
+
+
+## Local TXT type-mask and test-context correction (record 1434)
+
+The local TXT check now explicitly evaluates `(book.type and BookType.text) > 0`. The Android instrumentation fixture uses the application context's cache directory rather than an undefined test context variable. No test execution occurred.

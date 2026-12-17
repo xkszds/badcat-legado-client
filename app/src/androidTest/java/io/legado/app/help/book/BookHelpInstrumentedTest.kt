@@ -49,7 +49,7 @@ class BookHelpInstrumentedTest {
     @Test
     fun localTxtContentReadsPinnedByteRangeFromFileUri() {
         val suffix = System.nanoTime()
-        val file = java.io.File(appContext.cacheDir, "local-txt-$suffix.txt")
+        val file = java.io.File(splitties.init.appCtx.cacheDir, "local-txt-$suffix.txt")
         val bytes = "　　第一章\n正文内容\n下一行".toByteArray(Charsets.UTF_8)
         file.writeBytes(bytes)
         val book = Book(

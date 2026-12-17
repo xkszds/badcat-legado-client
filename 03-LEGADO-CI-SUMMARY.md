@@ -1,3 +1,8 @@
+## 1434 — Correct local TXT type checks and instrumentation context
+
+- Parenthesized the local TXT bit-mask check so Kotlin evaluates the BookType mask before comparing it with zero.
+- Corrected the local TXT instrumentation fixture to use the app application context instead of an undefined test variable.
+- No other production behavior changed. Tests remain unexecuted; no build/CI/APK/server action.
 ## 1433 — Restore local TXT chapter byte-range reading
 
 - Added LocalTextBookReader for the pinned local-TXT chapter contract: resolve file/content URIs, seek to BookChapter.start, read exactly the stored byte range, decode with the Book charset and normalize leading padding.
