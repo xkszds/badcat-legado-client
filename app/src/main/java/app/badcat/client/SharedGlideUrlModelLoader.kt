@@ -25,6 +25,8 @@ import io.legado.app.model.analyzeRule.AnalyzeUrl
 import io.legado.app.utils.ImageUtils
 import com.script.rhino.runScriptWithContext
 import io.legado.app.model.analyzeRule.AnalyzeUrlHttpRuntime
+import io.legado.app.help.glide.progress.ProgressManager
+import io.legado.app.help.glide.progress.ProgressResponseBody
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -160,6 +162,9 @@ private class SharedGlideUrlDataFetcher(
             cookieStoreKey = cookieStoreKeyForUrl(resolvedUrl),
             bypassLoginHeaders = true,
         )
+        if (source != null) {
+            AnalyzeUrlHttpRuntime.rateLimiter().acquire(source.getKey(), source.concurrentRate)
+        }
         val owner = when (val result = AnalyzeUrlHttpRuntime.requestClient().executeOwned(request)) {
             is EngineResult.Success -> result.value
             is EngineResult.Failure -> throw IOException(result.message, result.cause)
@@ -171,7 +176,7 @@ private class SharedGlideUrlDataFetcher(
             responseOwner = null
             throw HttpException(response.message, response.code)
         }
-        val body = response.body
+        val body = ProgressResponseBody(resolvedUrl, ProgressManager.LISTENER, response.body)
         if (ImageUtils.skipDecode(source, isCover = false)) {
             return body.byteStream()
         }

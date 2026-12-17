@@ -1,3 +1,7 @@
+## Current third-category status — 1482
+
+Glide parity now includes pinned async single-thread bitmap recycling, memory-pool sizing/ImageDecoder options, URL-option-aware ProgressManager/ProgressResponseBody callbacks on the main looper, and shared per-source rate limiting for manga image requests. Regression sources were added but not executed. The manga context still requires an actual reader lifecycle caller; ImageLoader utility/call-site parity and WebView/webJs host integration remain open. No Gradle, CI, APK, artifact download or server action has occurred.
+
 ## Current third-category status — 1481
 
 Glide manga image decoding now uses the actual app Book/BookSource models, pinned ImageUtils script bindings and the shared owned-response transport; the source is materialized from retained raw BookSource JSON. LegadoDataUrlLoader is registered for manga-option data URIs. A manga-reader UI call site has not yet installed/cleared the context; full ReadManga reader lifecycle is not migrated. AsyncRecycleBitmapPool and Glide progress callbacks remain open. Regression sources were added but not executed; no Gradle, CI, APK, artifact download or server action has occurred.

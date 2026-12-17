@@ -1,3 +1,12 @@
+## 1482 — Restore async bitmap recycling and manga image progress callbacks
+
+- 日期：2026-12-17。
+- Migrated the pinned process-wide single-thread `globalExecutor` and `AsyncRecycleBitmapPool`; Glide bitmap `put()` now returns after queueing the recycle operation, while the underlying `BitmapPool` still owns all other pool methods.
+- Restored pinned Glide memory sizing, the async bitmap pool, ImageDecoder bitmap support, disk-cache sizing and release log-level policy in `BadcatGlideModule`. The module initializes the app's real `AppConst`/`AppConfig` host context before reading preferences.
+- Migrated `OnProgressListener`, `ProgressManager` and `ProgressResponseBody`. URL-option suffixes are normalized using the same public `AnalyzeUrl.paramPattern`; callbacks are posted to the main looper and completion removes the listener.
+- Manga Glide requests now wrap the existing caller-owned response body with `ProgressResponseBody` and acquire the already-installed source-keyed `AnalyzeUrlHttpRuntime` limiter before transport. This matches pinned `okHttpClientManga` behavior without adding an interceptor, client or CookieStore.
+- Added instrumentation regression sources for off-caller-thread bitmap recycling and URL-option-aware manga progress completion/removal. Tests have not been executed. Static source review only; no Gradle, CI, APK, artifact download or server action.
+
 ## 1481 — Restore manga image decoding and data-URI loading over the shared transport
 
 - 日期：2026-12-17。

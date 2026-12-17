@@ -20,7 +20,7 @@
 - 唯一开发分支：main；写入前核对 HEAD，提交使用旧 HEAD 作 expected SHA，提交后重新核对分支和清单。
 - 固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a；不得静默升级。
 - 当前主线：第三阶段上游核心差异闭合。真实上游类型、服务和依赖必须迁移；不得用 DTO、Any?、marker 或空实现冒充闭合。
-- 当前最新第三类记录：1481。1481 已迁入 pinned `ImageUtils.decode/skipDecode`，使用真实 `BaseSource/Book/BookSource/RssSource`，解密脚本收到 `book/result/src`；新增原子 `MangaImageContext` 保存实际 Book/BookSource。注册表可按 `book.origin` 从引擎目录读取未改写的 `rawJson`，实例化真实 app BookSource 并核验 source ID，DTO 仅作查找描述。Glide `mangaOption` 已接入 AnalyzeUrl.getGlideUrl 的 URL/header/cookie 与同一 `SourceRequestClient.executeOwned()`，按配置执行 imageDecode 并保留 caller-owned stream 生命周期；已迁入 `LegadoDataUrlLoader`，仅 mangaOption 开启时处理 data URI。新增 BookSource 原始 JSON 实例化、manga Glide 共享传输、data URI Glide 和 ImageUtils passthrough 回归源码（未执行）。当前尚无 manga reader UI 调用点安装/清理上下文；完整 ReadManga 阅读器生命周期/UI 不宣称完成。AsyncRecycleBitmapPool 与 Glide 进度回调仍未闭合。1480 已恢复 GlideUrl fetcher/sourceOrigin/LoadOnlyWifi 和 String→File；1479 已补齐 Media3 GET/POST/HEAD 与 raw bodyBytes；1478 已接入共享 Media3 DataSource、Range/响应生命周期和 100 MiB 缓存链。所有测试仍未执行；Cronet artifacts 未下载，Gradle/CI/APK 未执行。
+- 当前最新第三类记录：1482。1482 已迁入 pinned 单线程进程级 `globalExecutor` 与 `AsyncRecycleBitmapPool`；Glide 配置已恢复 MemorySizeCalculator、异步 BitmapPool、ImageDecoder bitmap、磁盘缓存和 release log-level。模块初始化真实 AppConst/AppConfig host context。已迁入 `ProgressManager`、`OnProgressListener`、`ProgressResponseBody`；进度 URL 使用 `AnalyzeUrl.paramPattern` 去除 UrlOption 后缀，回调发往主线程，完成时移除 listener。manga Glide 请求在同一 caller-owned response body 上包裹进度跟踪，并在共享 transport 前调用现有按 sourceKey 的 AnalyzeUrl rate limiter；没有新增 interceptor/client/CookieStore。1482 新增异步 bitmap pool 与 manga 进度完成/清理 instrumentation 源码（未执行）。1481 已恢复真实 Book/BookSource ImageUtils 解密上下文、rawJson→真实 BookSource materialization、mangaOption 共享 transport 和 LegadoDataUrlLoader；当前尚无漫画 reader 生命周期调用点安装/清理 context。ImageLoader 工具类/调用点 parity、WebView/webJs host 仍未闭合。1479/1478 Media3 请求体、Range/缓存链已迁入。所有测试仍未执行；Cronet artifacts 未下载，Gradle/CI/APK 未执行。
 
 ## 执行约束
 
@@ -33,4 +33,4 @@
 
 ## 唯一下一步
 
-下一步迁入 pinned `AsyncRecycleBitmapPool` 的异步回收行为和 Glide 图片下载进度回调：复核 `ProgressManager` 的 URL-option 去除、监听注册/完成移除语义，并在共享 owned-response InputStream 上报告进度，不新增 HTTP interceptor/client；随后复核漫画上下文 install/clear 的实际 reader 调用点及所有 Glide 图片选项。所有验证仍按授权边界执行；第三阶段未闭合前不运行 CI。
+下一步核对 pinned `ImageLoader` 工具类及当前仓库全部 Glide 图片调用点，补齐其 URL/data/file/content/bitmap/bytes dispatch 与 sourceOrigin options；同时确认漫画阅读上下文的 install/clear 应由哪个真实 reader 生命周期调用，不能用未接入的占位 UI 冒充完成。随后继续 WebView/webJs host 依赖闭合。所有验证仍按授权边界执行；第三阶段未闭合前不运行 CI。

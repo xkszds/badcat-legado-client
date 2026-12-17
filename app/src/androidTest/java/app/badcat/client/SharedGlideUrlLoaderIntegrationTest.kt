@@ -204,6 +204,8 @@ class SharedGlideUrlLoaderIntegrationTest {
         MangaImageContext.install(book, source)
         val png = onePixelPng()
         val captured = AtomicReference<SourceHttpRequest?>()
+        val limiterSource = AtomicReference<String?>()
+        val limiterRate = AtomicReference<String?>()
         val client = object : SourceRequestClient {
             override suspend fun execute(request: SourceHttpRequest): EngineResult<SourceHttpResponse> =
                 EngineResult.Failure(EngineErrorCode.UNSUPPORTED_RULE, "buffered transport must not be used")
@@ -215,7 +217,10 @@ class SharedGlideUrlLoaderIntegrationTest {
                 return EngineResult.Success(ownedResponse(request.url, png))
             }
         }
-        AnalyzeUrlHttpRuntime.install(client, SourceRequestRateLimiter { _, _ -> })
+        AnalyzeUrlHttpRuntime.install(client, SourceRequestRateLimiter { sourceKey, rate ->
+            limiterSource.set(sourceKey)
+            limiterRate.set(rate)
+        })
         val url = "https://images.example/manga-page.png"
         val glideUrl = GlideUrl(url, GlideHeaders(linkedMapOf()))
         val target = Glide.with(context)
@@ -235,6 +240,8 @@ class SharedGlideUrlLoaderIntegrationTest {
             assertEquals("https://reader.example/chapter/1", request.headers["Referer"])
             assertTrue(request.useCookieJar)
             assertTrue(request.bypassLoginHeaders)
+            assertEquals(source.bookSourceUrl, limiterSource.get())
+            assertEquals(source.concurrentRate, limiterRate.get())
         } finally {
             Glide.with(context).clear(target)
             MangaImageContext.clear(book.bookUrl)
