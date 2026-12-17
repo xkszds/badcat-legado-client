@@ -1,3 +1,10 @@
+## 1470 — Migrate AnalyzeUrl UrlOption and network-option helpers
+
+- Added the pinned nested `AnalyzeUrl.UrlOption` class and public `AnalyzeUrl.paramPattern` ABI, including headers/body coercion, retry/type/webView/webJs, timeout, redirect, dnsIp/resolveIp, js/bodyJs, serverID and WebView delay accessors.
+- Migrated the pinned `AnalyzeUrlNetworkOptions.kt` helper implementation for timeout/boolean parsing, IPv4/IPv6 dnsIp parsing, scoped DNS, proxy incompatibility, redirect-before-WebView decision and derived timeout policy. Actual source requests continue to use the existing SourceRequestFactory/SourceRequestClient policy path; these helpers do not instantiate a new client owner.
+- Added regression source for UrlOption getters/setters and coercion boundaries. Tests have not been executed.
+- Static source review only; no Gradle compile/test, Cronet artifact download, CI, APK or server action. Mutable headerMap, multipart, Glide/media, WebView/webJs and complete AnalyzeUrl response/error timing remain open.
+
 ## 1469 — Restore the AnalyzeUrl app call-site adapter over shared transport
 
 - Added the fixed-package `io.legado.app.model.analyzeRule.AnalyzeUrl` app runtime entry used by existing `JsExtensions.kt` call sites (`ajax`, `ajaxAll`, `ajaxTestAll`, `connect`, downloads, archive fetches and font fetches). It binds the real `BaseSource`, `Book`, `BookChapter`, Rhino script scope, source variables and request context.

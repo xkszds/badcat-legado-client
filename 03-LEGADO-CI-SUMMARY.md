@@ -1,3 +1,8 @@
+## 1470 — AnalyzeUrl UrlOption ABI source migrated (not executed)
+
+- Added the pinned nested UrlOption accessors and AnalyzeUrl.paramPattern, plus timeout/boolean and dnsIp helper functions.
+- Added focused UrlOption regression source. No Gradle/test/CI/APK run. Mutable headerMap, multipart, Glide/media and WebView/webJs remain open; first-layer CI remains blocked.
+
 ## 1469 — AnalyzeUrl call-site adapter source added (not executed)
 
 - Restored the fixed-package AnalyzeUrl entry point used by the existing JsExtensions network/download/archive/font helpers. URL JS/template/options and ordinary/binary/response/stream calls route through the existing installed SourceRequestClient and limiter.

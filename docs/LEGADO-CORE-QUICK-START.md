@@ -20,7 +20,7 @@
 - 唯一开发分支：main；写入前核对 HEAD，提交使用旧 HEAD 作 expected SHA，提交后重新核对分支和清单。
 - 固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a；不得静默升级。
 - 当前主线：第三阶段上游核心差异闭合。真实上游类型、服务和依赖必须迁移；不得用 DTO、Any?、marker 或空实现冒充闭合。
-- 当前最新第三类记录：1469。1469 新增固定包名 AnalyzeUrl app adapter，将 JsExtensions 现有网络调用接入 BadcatReadingEngineFactory 已有的 SourceLoginSessionRequestClient/CookieStore/共享限流器；新增静态选项/查询编码/skipRateLimit 回归源码（未执行）。1468 已迁入 CronetHelper/engine、回调与上传 provider、CronetInterceptor，并通过 app 注入点接入现有 per-proxy OkHttpSourceRequestClient/CookieStore；未下载 artifact 或执行 Gradle。1467 修正 Cronet BuildConfig 版本字符串字面量转义；1466 已迁入 Cronet 152 动态 native loader 字节码适配、CronetLoader 与版本 BuildConfig/JAR/proguard 接线（尚未下载 artifact 或执行 Gradle）。1464 已迁入 Cronet 152 版本锁定、七个 Java JAR/五 ABI 下载任务和上游 MD5 manifest（未执行下载）；1465 补齐 pinned AppConfig.isCronet 与 customHosts/hostMap 偏好读取及回归源码。HTTP helper 与 caller-owned response adapter 已有源码，但所有相关回归尚未执行。AnalyzeUrl 仍有 UrlOption ABI、可变 headerMap、Glide/media、multipart、WebView/webJs 和完整异常/计时语义未闭合；Cronet artifacts 未下载。所有新增测试源码均未执行。
+- 当前最新第三类记录：1470。1470 已迁入 pinned AnalyzeUrl.UrlOption/paramPattern 与 AnalyzeUrlNetworkOptions 解析/DNS helper，新增 ABI 回归源码（未执行）。1469 新增固定包名 AnalyzeUrl app adapter，将 JsExtensions 现有网络调用接入 BadcatReadingEngineFactory 已有的 SourceLoginSessionRequestClient/CookieStore/共享限流器；新增静态选项/查询编码/skipRateLimit 回归源码（未执行）。1468 已迁入 CronetHelper/engine、回调与上传 provider、CronetInterceptor，并通过 app 注入点接入现有 per-proxy OkHttpSourceRequestClient/CookieStore；未下载 artifact 或执行 Gradle。1467 修正 Cronet BuildConfig 版本字符串字面量转义；1466 已迁入 Cronet 152 动态 native loader 字节码适配、CronetLoader 与版本 BuildConfig/JAR/proguard 接线（尚未下载 artifact 或执行 Gradle）。1464 已迁入 Cronet 152 版本锁定、七个 Java JAR/五 ABI 下载任务和上游 MD5 manifest（未执行下载）；1465 补齐 pinned AppConfig.isCronet 与 customHosts/hostMap 偏好读取及回归源码。HTTP helper 与 caller-owned response adapter 已有源码，但所有相关回归尚未执行。AnalyzeUrl 仍有可变 headerMap、Glide/media、multipart、WebView/webJs 和完整异常/计时语义未闭合；Cronet artifacts 未下载。所有新增测试源码均未执行。
 
 ## 执行约束
 
@@ -33,4 +33,4 @@
 
 ## 唯一下一步
 
-继续按 pinned AnalyzeUrl ABI 顺序闭合 1469 标出的剩余方法和选项；重点先补 UrlOption、可变 headerMap 与 multipart 的真实共享传输契约，再复核所有 JsExtensions 调用点。当前 adapter 已接入现有 SourceLoginSessionRequestClient/CookieStore/限流器，但 WebView/webJs 仍 fail-closed。Cronet artifacts/Gradle/运行时验证未执行；当前不运行 CI。
+继续按 pinned AnalyzeUrl ABI 顺序闭合可变 headerMap 与 multipart 的真实共享传输契约，再补齐 Glide/media 和 WebView/webJs host 依赖，复核全部 JsExtensions 调用点。当前 adapter 复用 SourceLoginSessionRequestClient/CookieStore/限流器。Cronet artifacts/Gradle/运行时验证未执行；当前不运行 CI。

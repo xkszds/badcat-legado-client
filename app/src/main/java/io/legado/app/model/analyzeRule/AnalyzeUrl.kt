@@ -15,6 +15,12 @@ import app.badcat.engine.SourceRequestClient
 import app.badcat.engine.SourceRequestFactory
 import app.badcat.engine.SourceRequestRateLimiter
 import app.badcat.engine.AnalyzeUrlInitializationException
+import com.google.gson.annotations.SerializedName
+import io.legado.app.utils.GSON
+import io.legado.app.utils.fromJsonObject
+import io.legado.app.utils.fromJsonArray
+import io.legado.app.utils.isJsonObject
+import io.legado.app.utils.isJsonArray
 import io.legado.app.constant.AppConst
 import io.legado.app.data.entities.BaseSource
 import io.legado.app.data.entities.Book
@@ -409,11 +415,215 @@ class AnalyzeUrl(
     }
 
     companion object {
-        private val OPTION_PATTERN = Regex("\\s*,\\s*(?=\\{)")
-        private val PAGE_PATTERN = Regex("<(.*?)>")
+        @JvmField
+        val paramPattern = LegadoUrlOptionPattern.paramPattern
 
         fun AnalyzeUrl.getMediaItem(): androidx.media3.common.MediaItem =
             androidx.media3.common.MediaItem.fromUri(url)
+    }
+    @Keep
+    data class UrlOption(
+        private var method: String? = null,
+        private var charset: String? = null,
+        private var headers: Any? = null,
+        private var body: Any? = null,
+        /**
+         * 源Url
+         **/
+        private var origin: String? = null,
+        /**
+         * 重试次数
+         **/
+        private var retry: Int? = null,
+        /**
+         * 类型
+         **/
+        private var type: String? = null,
+        /**
+         * 是否使用webView
+         **/
+        private var webView: Any? = null,
+        /**
+         * webView中执行的js
+         **/
+        private var webJs: String? = null,
+        /**
+         * 读取超时（毫秒）
+         **/
+        private var timeout: Any? = null,
+        /**
+         * 是否跟随重定向
+         **/
+        private var followRedirects: Any? = null,
+        /**
+         * 自定义的域名ip
+         **/
+        @SerializedName(value = "dnsIp", alternate = ["resolveIp"])
+        private var dnsIp: String? = null,
+        /**
+         * 解析完url参数时执行的js
+         * 执行结果会赋值给url
+         */
+        private var js: String? = null,
+        /**
+         * 得到访问结果后执行的js,对结果进行二次处理
+         * 执行结果返回为body
+         */
+        private var bodyJs: String? = null,
+        /**
+         * 服务器id
+         */
+        private var serverID: Long? = null,
+        /**
+         * webview等待页面加载完毕的延迟时间（毫秒）
+         */
+        private var webViewDelayTime: Long? = null,
+    ) {
+        fun setMethod(value: String?) {
+            method = if (value.isNullOrBlank()) null else value
+        }
+
+        fun getMethod(): String? {
+            return method
+        }
+
+        fun setCharset(value: String?) {
+            charset = if (value.isNullOrBlank()) null else value
+        }
+
+        fun getCharset(): String? {
+            return charset
+        }
+
+        fun setOrigin(value: String?) {
+            origin = if (value.isNullOrBlank()) null else value
+        }
+
+        fun getOrigin(): String? {
+            return origin
+        }
+
+        fun setRetry(value: String?) {
+            retry = if (value.isNullOrEmpty()) null else value.toIntOrNull()
+        }
+
+        fun getRetry(): Int {
+            return retry ?: 0
+        }
+
+        fun setType(value: String?) {
+            type = if (value.isNullOrBlank()) null else value
+        }
+
+        fun getType(): String? {
+            return type
+        }
+
+        fun useWebView(): Boolean {
+            return when (webView) {
+                null, "", false, "false" -> false
+                else -> true
+            }
+        }
+
+        fun useWebView(boolean: Boolean) {
+            webView = if (boolean) true else null
+        }
+
+        fun setHeaders(value: String?) {
+            headers = if (value.isNullOrBlank()) {
+                null
+            } else {
+                GSON.fromJsonObject<Map<String, Any>>(value).getOrNull()
+            }
+        }
+
+        fun getHeaderMap(): Map<*, *>? {
+            return when (val value = headers) {
+                is Map<*, *> -> value
+                is String -> GSON.fromJsonObject<Map<String, Any>>(value).getOrNull()
+                else -> null
+            }
+        }
+
+        fun setBody(value: String?) {
+            body = when {
+                value.isNullOrBlank() -> null
+                value.isJsonObject() -> GSON.fromJsonObject<Map<String, Any>>(value).getOrNull()
+                value.isJsonArray() -> GSON.fromJsonArray<Map<String, Any>>(value).getOrNull()
+                else -> value
+            }
+        }
+
+        fun getBody(): String? {
+            return body?.let {
+                it as? String ?: GSON.toJson(it)
+            }
+        }
+
+        fun setWebJs(value: String?) {
+            webJs = if (value.isNullOrBlank()) null else value
+        }
+
+        fun getWebJs(): String? {
+            return webJs
+        }
+
+        fun setTimeout(value: String?) {
+            timeout = value
+        }
+
+        fun getTimeout(): Long? {
+            return parseRequestTimeoutMillis(timeout)
+        }
+
+        fun setFollowRedirects(value: String?) {
+            followRedirects = value
+        }
+
+        fun getFollowRedirects(): Boolean? {
+            return parseBooleanOption(followRedirects)
+        }
+
+        fun setDnsIp(value: String?) {
+            dnsIp = if (value.isNullOrBlank()) null else value.trim()
+        }
+
+        fun getDnsIp(): String? {
+            return dnsIp
+        }
+
+        fun setJs(value: String?) {
+            js = if (value.isNullOrBlank()) null else value
+        }
+
+        fun getJs(): String? {
+            return js
+        }
+
+        fun setBodyJs(value: String?) {
+            bodyJs = if (value.isNullOrBlank()) null else value
+        }
+
+        fun getBodyJs(): String? {
+            return bodyJs
+        }
+
+        fun setServerID(value: String?) {
+            serverID = if (value.isNullOrBlank()) null else value.toLong()
+        }
+
+        fun getServerID(): Long? {
+            return serverID
+        }
+
+        fun setWebViewDelayTime(value: String?) {
+            webViewDelayTime = if (value.isNullOrBlank()) null else value.toLong()
+        }
+
+        fun getWebViewDelayTime(): Long? {
+            return webViewDelayTime
+        }
     }
 
     @Keep

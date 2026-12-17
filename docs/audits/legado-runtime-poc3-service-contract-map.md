@@ -915,3 +915,10 @@ Pinned source: `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`.
 - The adapter uses the shared `SourceRequestFactory` and `SharedHttpHelperAdapter`; the app composition root installs the already-owned `SourceLoginSessionRequestClient` and shared limiter. Existing `JsExtensions.kt` calls no longer point at a missing AnalyzeUrl source file. No second OkHttp client is introduced.
 - Implemented current call-site methods for text response, binary `type`, live Response and live InputStream. WebView requests fail closed; multipart upload remains explicitly unsupported pending the shared multipart RequestBody contract.
 - Regression source covers static URL options, shared client dispatch, query encoding and skipRateLimit. Static review only; no compilation or test execution. Remaining pinned ABI: nested UrlOption public class, mutable headerMap behavior, Glide/media helper parity, multipart, WebView/webJs and full error/timing semantics.
+
+
+## 24.26 — AnalyzeUrl UrlOption and network option helper ABI (1470)
+
+- Added the fixed-package nested `AnalyzeUrl.UrlOption` public type with pinned fields/accessors and `AnalyzeUrl.paramPattern`. The option DTO preserves the upstream Gson map/body shapes and dnsIp/resolveIp alias.
+- Migrated the pinned `AnalyzeUrlNetworkOptions.kt` pure helpers: request timeout and boolean coercion, IPv4/IPv6 literal parsing, scoped DNS mapping, proxy/dnsIp incompatibility, redirect-before-WebView decision and derived call timeout. The active Badcat request path continues to route through SourceRequestFactory/SourceRequestClient, not a second client owner.
+- Regression source covers timeout, redirect, dnsIp and body coercion. Not executed. Mutable headerMap, multipart, Glide/media and WebView/webJs integration remain open.

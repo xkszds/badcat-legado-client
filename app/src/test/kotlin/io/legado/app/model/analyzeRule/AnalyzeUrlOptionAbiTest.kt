@@ -1,0 +1,41 @@
+package io.legado.app.model.analyzeRule
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class AnalyzeUrlOptionAbiTest {
+    @Test
+    fun urlOptionPreservesPinnedTimeoutRedirectDnsAndBodyCoercion() {
+        val option = AnalyzeUrl.UrlOption()
+        option.setTimeout("5000")
+        option.setFollowRedirects("false")
+        option.setDnsIp(" 1.1.1.1, 2001:4860:4860::8888 ")
+        option.setBody("{\"name\":\"reader\"}")
+        assertEquals(5000L, option.getTimeout())
+        assertFalse(option.getFollowRedirects()!!)
+        assertEquals("1.1.1.1, 2001:4860:4860::8888", option.getDnsIp())
+        assertEquals("{\"name\":\"reader\"}", option.getBody())
+    }
+
+    @Test
+    fun urlOptionRejectsInvalidTimeoutAndUnknownBooleanTokens() {
+        val option = AnalyzeUrl.UrlOption()
+        option.setTimeout("0")
+        option.setFollowRedirects("sometimes")
+        assertNull(option.getTimeout())
+        assertNull(option.getFollowRedirects())
+    }
+
+    @Test
+    fun resolverHelpersRetainNumericAndStringCoercions() {
+        assertEquals(5_000L, parseRequestTimeoutMillis(5_000.0))
+        assertEquals(5_000L, parseRequestTimeoutMillis(" 5000 "))
+        assertNull(parseRequestTimeoutMillis(Double.NaN))
+        assertTrue(parseBooleanOption(1)!!)
+        assertFalse(parseBooleanOption("0")!!)
+        assertNull(parseBooleanOption(2))
+    }
+}
