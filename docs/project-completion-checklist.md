@@ -1,3 +1,10 @@
+## 1508 — Migrate pinned file-picker text widgets and theme accessors
+
+- 日期：2026-12-17。
+- Migrated pinned `TextInputLayout` (`015e848c35948ebe18848415a99fafaa545a7571`) and `AutoCompleteTextView` (`78fd8884be96b4b4d9f5f918ade714d53b860421`), its dropdown row layout (`2cc6daa2cca855e01e13559085e305dc2789ae92`) and clear icon (`dfa860c0034cc432b72722840a3c11914e6e42db`).
+- Added the narrow pinned MaterialValueHelper accessors needed by the already migrated AlertDialog and file-picker widgets: Context accent/primary/dark-theme colors, primary and disabled text colors, rounded dialog background and popup background. The required four Material palette values are pinned upstream values. Existing ThemeStore, ColorUtils, dpToPx, ContextCompat and getCompatColor are reused.
+- Added the small View.gone/visible helpers used by AutoCompleteTextView. This closes the custom text-widget dependencies in FilePickerDialog and resolves Context.accentColor/filletBackground references from DialogExtensions. FilePickerDialog itself still has a host mismatch: current AppConfig exposes themeMode but no isNightTheme property; resolve the equivalent pinned theme-state contract before migrating its code. BaseActivity/VMBaseActivity, file-picker layouts/bindings/menu/icon and HandleFileActivity remain open. No tests, Gradle, CI, APK, artifact download or server action.
+
 ## 1507 — Migrate pinned file-picker divider and accent action widget
 
 - 日期：2026-12-17。

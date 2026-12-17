@@ -1,6 +1,10 @@
-## Current third-category status — 1507
+## Current third-category status — 1508
 
-Pinned AlertBuilder/AndroidAlertBuilder/AndroidDialogs and lifecycle-safe ViewBinding delegates migrated. VerticalDivider, its pinned divider drawable/color and AccentBgTextView plus its radius styleable were subsequently migrated. FilePickerDialog bindings/layouts, TextInputLayout/AutoCompleteTextView, file chooser menu/icon, BaseActivity/VMBaseActivity and HandleFileActivity remain open. No tests, Gradle, CI or APK were run.
+Pinned TextInputLayout, AutoCompleteTextView, dropdown row/icon, narrow MaterialValueHelper theme accessors and View visibility helpers migrated. AlertDialog theme accessors now resolve through the same ThemeStore. FilePickerDialog's own layouts/bindings/menu, BaseActivity/VMBaseActivity and HandleFileActivity remain open; current AppConfig has themeMode but no isNightTheme property, which must be reconciled before FilePickerDialog migration. No tests, Gradle, CI or APK were run.
+
+## Previous dependency snapshot — 1507
+
+Pinned VerticalDivider, divider drawable/color, AccentBgTextView and its radius styleable migrated. The remaining custom text widgets were subsequently migrated by record 1508. No tests, Gradle, CI or APK were run.
 
 ## Previous dependency snapshot — 1506
 
