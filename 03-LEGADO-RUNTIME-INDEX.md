@@ -1,3 +1,9 @@
+## 1456 — Add response-returning HttpHelper bridge over the shared source transport
+
+- Added `SharedHttpHelperAdapter` for the pinned `newCallResponse`, `newCallResponseBody` and `newCallStrResponse` response-returning API slice. It delegates to the injected `SourceRequestClient`, forwards the pinned non-negative retry count, preserves the decoded body/call-time in `StrResponse`, and returns only the transport's buffered raw OkHttp response snapshot.
+- Raw responses remain caller-owned and must be closed. The adapter fails explicitly when a transport path (for example a data-URI fast path or a host fake) has no raw OkHttp response; it does not fabricate a network response or create another OkHttpClient.
+- Added JVM regression source for retry forwarding, StrResponse metadata/body and fail-closed raw-response behavior. Test source is not executed. This is only the response-returning helper slice: Request.Builder construction helpers, raw InputStream/binary/multipart upload, Cronet and AnalyzeUrl remain open. No Gradle/test/CI/APK/server action.
+
 ## 1455 — Reconcile pinned HttpHelper/Cronet dependencies with the existing shared HTTP runtime
 
 - Audited pinned `HttpHelper.kt` and `CronetHelper.kt` against current `main`. The existing `OkHttpSourceRequestClient` already owns source-request timeout, redirect/TLS policy, User-Agent/default headers, cookie-store integration, proxy-scoped clients, retries, response decoding/decompression, data-URI handling and cancellation; `LegadoSharedJsLibHttpFetcher` separately preserves the pinned no-cookie jsLib request shape. `CookieManager`, `SSLHelper` and pinned `RequestMethod` are already present.
