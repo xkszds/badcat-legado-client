@@ -764,6 +764,18 @@ data class LegadoStoredBookSnapshot(
 )
 
 class LegadoCoreModelStore(private val db: LegadoCoreDatabase) {
+    /** Return one lossless BookSource payload after validating its typed/raw pair. */
+    suspend fun bookSourceRawJson(sourceId: String): String? {
+        val entity = db.bookSources().get(sourceId)
+        val raw = db.bookSourceRaw().get(sourceId)
+        check((entity == null) == (raw == null)) {
+            "BookSource typed/raw identity differs for $sourceId; refusing a partial model"
+        }
+        if (entity == null) return null
+        checkedBookSourceEntity(entity, raw!!.rawJson)
+        return raw.rawJson
+    }
+
     /**
      * Validate the complete Book typed/raw identity set before returning a
      * lookup map. A per-row lookup alone cannot detect raw-only orphan records.
