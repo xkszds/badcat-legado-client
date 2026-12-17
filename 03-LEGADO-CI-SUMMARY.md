@@ -1,3 +1,7 @@
+## Current third-category status — 1536
+
+Single-book bookshelf JSON now resolves its bookUrl and uses the real AddToBookshelfDialog/ReadingEngine/Book DAO path; multi-book JSON fails closed before writes. No UI layout change, independent HTTP client, Gradle, CI or APK.
+
 ## Current third-category status — 1535
 
 Supported online-import host/dialog chain is migrated: HighlightRule and Theme dialogs/ViewModels, AddToBookshelfDialog, and transparent OnLineImportActivity. HighlightRule uses the single Room v6 owner; ThemeConfig persists validated presets atomically; AddToBookshelf resolves through the existing ReadingEngine and saves via the existing Book DAO. Book-source and replace-rule imports reuse their existing catalogs. RSS, HTTP TTS, TXT TOC, dictionary and auto-task types fail closed; live reader highlight application remains open. Theme import stores presets without auto-applying. Regression sources are not executed. No Gradle, CI or APK.

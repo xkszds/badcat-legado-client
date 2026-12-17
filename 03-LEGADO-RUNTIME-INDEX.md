@@ -1,3 +1,8 @@
+## 1536 — Route single-book shelf JSON through the real source resolver
+
+- 日期：2026-12-18。
+- Hardened OnLineImportActivity's `bookshelf` classifier route: it reads the supplied local/remote JSON through the shared import path, extracts one `bookUrl`, and hands it to AddToBookshelfDialog for source resolution and Book DAO persistence. Multi-book JSON is rejected visibly before any write because batch-book import has no complete host yet.
+- No UI layout change, independent HTTP client, Gradle, CI or APK.
 ## 1535 — Close supported online-import dialog and host dependencies
 
 - 日期：2026-12-18。

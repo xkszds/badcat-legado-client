@@ -16,6 +16,7 @@ import app.badcat.client.FileReplaceRuleCatalog
 import app.badcat.client.ReplaceRuleActivity
 import app.badcat.client.SourceCatalogActivity
 import app.badcat.engine.EngineResult
+import com.google.gson.JsonParser
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -39,7 +40,7 @@ class OnLineImportActivity : AppCompatActivity() {
                 "bookSource", "replaceRule" -> importCatalog(type, source)
                 "highlightRule" -> showHighlightRule(source)
                 "theme" -> showTheme(source)
-                "bookshelf" -> showAddToBookshelf(source)
+                "bookshelf" -> importBookshelf(source)
                 "readConfig" -> showMessage("导入成功", source)
                 else -> showUnsupported(type)
             }
@@ -87,6 +88,28 @@ class OnLineImportActivity : AppCompatActivity() {
         if (supportFragmentManager.findFragmentByTag("ImportThemeDialog") == null) {
             ImportThemeDialog(source, true)
                 .show(supportFragmentManager, "ImportThemeDialog")
+        }
+    }
+
+    private fun importBookshelf(source: String) {
+        readSourceText(source) { json ->
+            val bookUrl = runCatching {
+                val root = JsonParser.parseString(json)
+                val item = if (root.isJsonArray) {
+                    require(root.asJsonArray.size() == 1) {
+                        "多本书籍文件尚未接入批量导入流程"
+                    }
+                    root.asJsonArray[0]
+                } else {
+                    root
+                }
+                item.asJsonObject.get("bookUrl")?.takeUnless { it.isJsonNull }?.asString
+            }.getOrNull()
+            if (bookUrl.isNullOrBlank()) {
+                showMessage("无法导入书籍", "书籍文件缺少有效 bookUrl，未写入任何数据。")
+            } else {
+                showAddToBookshelf(bookUrl)
+            }
         }
     }
 
