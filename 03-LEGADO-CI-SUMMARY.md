@@ -1,3 +1,7 @@
+## Current third-category status — 1528
+
+DownloadService/Download.start are migrated with DownloadManager progress polling, cancellation, result notifications, Android 16 promoted progress, stable IDs and app-update handling. Context service/PendingIntent/file-open helpers, FileProvider resources/manifest, notification icons/strings and dataSync service declaration are included. The download channel is lazily created in the service because this host has no upstream App Application initializer. Regression source is added but not executed. No tests, Gradle, CI or APK were run.
+
 ## Current third-category status — 1527
 
 BaseService is migrated with LifecycleService, permission preflight, foreground-start denial handling, timeout/task-removal shutdown and coroutine helper. lifecycle-service dependency and PermissionRationaleGate regression source are included (not executed). The host has no io.legado.app.App subclass, so AppLog replaces LogUtils and unavailable LifecycleHelp global callbacks are omitted; permission runtime is closed. No tests, Gradle, CI or APK were run.

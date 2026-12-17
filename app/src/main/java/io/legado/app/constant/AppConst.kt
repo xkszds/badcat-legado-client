@@ -2,6 +2,7 @@ package io.legado.app.constant
 
 import android.content.Context
 import android.provider.Settings
+import app.badcat.client.BuildConfig
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Date
@@ -16,6 +17,8 @@ object AppConst {
         "androidx.appcompat.view.menu.ListMenuItemView"
     )
     const val UA_NAME = "User-Agent"
+    const val channelIdDownload = "channel_download"
+    const val authority = BuildConfig.APPLICATION_ID + ".fileProvider"
     @Volatile private var appContext: Context? = null
     @Volatile private var cachedAndroidId: String? = null
 

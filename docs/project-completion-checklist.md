@@ -1,3 +1,10 @@
+## 1528 — Migrate DownloadService and DownloadManager notification flow
+
+- 日期：2026-12-18。
+- Migrated pinned DownloadService and Download.start with DownloadManager queueing, progress polling, cancellation, terminal/result notifications, Android 16 promoted-progress support, stable notification IDs and app-update handling.
+- Added service start/PendingIntent helpers, FileProvider-backed openFileUri, download icons/strings, file_paths provider metadata, AppConst channel/authority constants, and the non-exported dataSync foreground service Manifest entry/permissions.
+- The download notification channel is created lazily by DownloadService before its foreground notification because this host has no io.legado.app.App Application subclass to run the upstream global channel initializer. Added JVM helper regression source (not executed). No tests, Gradle, CI, APK, artifact download or server action.
+
 ## 1527 — Migrate BaseService permission-aware lifecycle host
 
 - 日期：2026-12-18。
