@@ -10,6 +10,7 @@
 - 第三类 app 单元测试与对应 contract regressions。
 
 ## 当前状态（2026-12-17）
+- 1388 迁入 pinned Bookmark Parcelable 模型及全字段 parcel round-trip 回归源码（未执行）；确认 Book/BookChapter typed projection 与 raw JSON lossless Room store 已存在，不重复创建数据库 owner。真实 Book/BookChapter app-runtime 服务与现有 store 的桥接仍未闭合。
 - 1387 修复 FileUtils instrumentation 断言的缺失右括号；未执行。
 - 1386 修正 FileUtils Android instrumentation 源码的 nullable ByteArray 断言和文件名映射表达式；未执行。
 - 1385 迁入 pinned FileUtils/ConvertUtils app-runtime utility，并新增 Android instrumentation 回归源码，覆盖文件 IO、排序、大小格式化与基础转换；未执行。此依赖为 RuleBigDataHelp/BookHelp 与 Book/BookChapter 服务闭包的前置，不代表服务类型已迁入。

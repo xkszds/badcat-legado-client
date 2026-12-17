@@ -100,3 +100,7 @@ The pinned BookSourcePart view joins the device-local book_source_check_states t
 ## BookSourcePart Room view (record 1375)
 
 The pinned BookSourcePart is now represented as a Room DatabaseView over book_sources plus book_source_check_states. Room version 3 creates this view through the explicit 2→3 migration; the view is not a table owner, and LegadoBookSourceEntity remains the only owner of book_sources. The pure view model includes the pinned projection fields and grouping operations. Resolving a part to a real BookSource remains blocked on the actual BookSource runtime class and a lossless raw-JSON mapper; no projection DTO is exposed as a substitute.
+
+## Book/BookChapter persistence reconciliation (record 1388)
+
+The existing LegadoRoomEntityMapper and LegadoCoreModelStore already provide complete Book/BookChapter typed projection mapping, atomic typed/raw JSON persistence, identity validation and lossless export. Keep LegadoBookEntity/LegadoBookChapterEntity as the single Room owners. The remaining gap is the real app-runtime Book/BookChapter types/services and their production bridge to this store; do not add duplicate Room entities.

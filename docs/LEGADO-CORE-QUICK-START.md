@@ -20,8 +20,8 @@
 - 唯一开发分支：main；写入前核对 HEAD，提交使用旧 HEAD 作 expected SHA，提交后重新核对分支和清单。
 - 固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a；不得静默升级。
 - 当前主线：第三阶段上游核心差异闭合。真实上游类型、服务和依赖必须迁移；不得用 DTO、Any?、marker 或空实现冒充闭合。
-- 当前最新第三类记录：1387。1387 修复 FileUtils instrumentation 断言的缺失右括号，未运行。1386 修正 FileUtils 回归源码中的 nullable ByteArray 断言与文件名映射表达式，未运行。1385 补入 pinned FileUtils/ConvertUtils app-runtime utility 依赖及 Android instrumentation 回归源码（未运行），供 RuleBigDataHelp/BookHelp 后续真实服务闭包使用；1384 修复 Throwable.stackTraceStr 并精简快速入口。1374–1375 已加入 BookSourceCheckState 元数据表及 BookSourcePart Room view；1377–1382 补入 NetworkUtils、ACache、ReplaceRule、StringExtensions 等前置依赖；1383 补入 pinned AndroidX 依赖。具体范围以 03-LEGADO-RUNTIME-INDEX.md 顶部记录为准。
-- 尚未闭合：真实 Book/BookChapter 服务与持久化映射、AnalyzeUrl、BaseSource、BookSource、JsExtensions、BatchContentContext、BookSourceExtensions、ConcurrentRateLimiter、JsSourceEngine，以及 BookSourcePart.getBookSource()/toBookSource() 的无损映射。
+- 当前最新第三类记录：1388。1388 迁入 pinned Bookmark Parcelable 模型及回归源码；并确认 Book/BookChapter 的 Room 投影、typed/raw JSON 原子持久化和无损导出已由 LegadoRoomEntityMapper/LegadoCoreModelStore 覆盖，不重复创建 Room owner。未运行。1387。1387 修复 FileUtils instrumentation 断言的缺失右括号，未运行。1386 修正 FileUtils 回归源码中的 nullable ByteArray 断言与文件名映射表达式，未运行。1385 补入 pinned FileUtils/ConvertUtils app-runtime utility 依赖及 Android instrumentation 回归源码（未运行），供 RuleBigDataHelp/BookHelp 后续真实服务闭包使用；1384 修复 Throwable.stackTraceStr 并精简快速入口。1374–1375 已加入 BookSourceCheckState 元数据表及 BookSourcePart Room view；1377–1382 补入 NetworkUtils、ACache、ReplaceRule、StringExtensions 等前置依赖；1383 补入 pinned AndroidX 依赖。具体范围以 03-LEGADO-RUNTIME-INDEX.md 顶部记录为准。
+- 已覆盖：Book/BookChapter/SearchBook 的 Room projection 与 raw JSON lossless mapping；保持 LegadoBookEntity/LegadoBookChapterEntity 为单一 Room owner。尚未闭合：真实 Book/BookChapter app-runtime 类型、服务及其与现有 projection store 的桥接、AnalyzeUrl、BaseSource、BookSource、JsExtensions、BatchContentContext、BookSourceExtensions、ConcurrentRateLimiter、JsSourceEngine，以及 BookSourcePart.getBookSource()/toBookSource() 的无损映射。
 
 ## 执行约束
 
@@ -34,4 +34,4 @@
 
 ## 唯一下一步
 
-继续闭合 Book/BookChapter 的真实服务与投影映射，再接入 AnalyzeUrl、BaseSource/BookSource、JsExtensions/BatchContentContext，最后完成 BookSourceExtensions、ConcurrentRateLimiter、JsSourceEngine 的生产调用链。全部闭合并完整审查后再统一汇报；当前不运行 CI。
+继续闭合真实 Book/BookChapter app-runtime 类型与服务，复用现有无损 Room projection/store，不重复迁移数据库实体，再接入 AnalyzeUrl、BaseSource/BookSource、JsExtensions/BatchContentContext，最后完成 BookSourceExtensions、ConcurrentRateLimiter、JsSourceEngine 的生产调用链。全部闭合并完整审查后再统一汇报；当前不运行 CI。

@@ -1,3 +1,10 @@
+## 1388 — Add the pinned Bookmark Parcelable model and reconcile Book/Chapter persistence coverage
+
+- Ported the pinned Bookmark Parcelable model into app runtime without registering it as a new Room entity owner.
+- Added Android instrumentation regression source for full-field Parcelable round-trip; not executed.
+- Confirmed Book/BookChapter projection mapping and lossless raw JSON persistence already exist in LegadoRoomEntityMapper/LegadoCoreModelStore. Do not duplicate those projections or add another Room owner.
+- Remaining work is real app-runtime Book/BookChapter models/services and their production bridge to the existing store. No Gradle/CI/APK/server action.
+
 ## 1387 — Fix FileUtils instrumentation assertion syntax
 
 - Closed the missing assertion-call delimiter in the FileUtils Android instrumentation source after static read-back. No production source changed.
