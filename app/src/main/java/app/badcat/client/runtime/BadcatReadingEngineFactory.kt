@@ -30,6 +30,7 @@ import app.badcat.engine.LegadoConcurrentRateLimiter
 import app.badcat.engine.WebUrlResolver
 import app.badcat.engine.withJsoupConnectionOptions
 import io.legado.app.lib.icu4j.CharsetDetector
+import io.legado.app.lib.cronet.CronetInterceptor
 
 /**
  * Builds the deterministic AnalyzeUrl subset used by batch Java helpers.
@@ -110,6 +111,7 @@ class BadcatReadingEngineFactory(
     }
 
     fun create(): ReadingEngine {
+        io.legado.app.help.config.AppConfig.install(context.applicationContext)
         val cookieJar = sourceCookieJar
         io.legado.app.help.RuleBigDataHelp.install(context.applicationContext)
         val responseCharsetDetector: (ByteArray) -> String? = { bytes ->
@@ -118,6 +120,7 @@ class BadcatReadingEngineFactory(
         val sharedJsLibFetcher = createSharedJsLibFetcher(context.applicationContext)
         val transport = requestClient ?: OkHttpSourceRequestClient(
             cookieJarProvider = { cookieJar },
+            cronetInterceptorProvider = { executor, jar -> CronetInterceptor(executor, jar) },
             defaultUserAgentProvider = sourceHttpSettings::userAgent,
             responseCharsetDetector = responseCharsetDetector,
         )

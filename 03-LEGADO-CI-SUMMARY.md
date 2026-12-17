@@ -1,3 +1,8 @@
+## 1468 — Cronet engine/callback/interceptor source migrated (not executed)
+
+- Added Cronet engine setup, callback/redirect/body streaming and upload providers, plus the Cronet interceptor adapter into the existing source transport. Proxy clients remain OkHttp-only; CookieStore is shared.
+- Added provider/dispatcher regression source; no artifact download, Gradle test, CI or APK run. AnalyzeUrl call sites remain open; first-layer CI remains blocked.
+
 ## 1467 — Correct Cronet version BuildConfig string literals
 
 - Corrected the Kotlin DSL escaping for the two Cronet BuildConfig string fields. The generated Java constants now receive quoted string literals, rather than embedded backslash characters.

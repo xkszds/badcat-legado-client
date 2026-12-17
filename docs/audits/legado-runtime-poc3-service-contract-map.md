@@ -898,3 +898,12 @@ Pinned source: `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`.
 
 - Static review of the new Kotlin DSL wiring found the Cronet version fields were escaped twice. Corrected both values to standard quoted Java string literals so generated `BuildConfig.Cronet_Version` and `Cronet_Main_Version` constants contain the pinned version strings.
 - No Gradle configuration or compilation was run; this correction is source-reviewed only. Cronet runtime remains unverified.
+
+
+## 24.24 — Cronet 152 runtime and shared transport integration (1468)
+
+- Migrated pinned `CronetHelper.kt`, `AbsCallBack.kt`, `NewCallBack.kt`, `OldCallback.kt`, `CallbackResult.kt`, `CallbackStep.kt`, `BodyUploadProvider.kt`, `LargeBodyUploadProvider.kt`, `CronetUnavailableException.kt` and `CronetInterceptor.kt`.
+- The Cronet engine uses the existing app context, pinned custom-host preference map and the shared source client's Dispatcher executor. The integration-contract module exposes only the interceptor-provider seam and request tags; the app supplies Cronet. No second HTTP client is created.
+- Cronet is installed only on the direct/no-proxy source client. Proxy-scoped clients remain on their own OkHttp proxy path. Requests with explicit `dnsIp` or `connectTimeoutMillis` bypass Cronet because those per-request settings cannot be honored by the current Cronet adapter; explicit call/read timeout and redirect policy are passed through the request/callback contract.
+- Cronet request cookies merge source-key, explicit and domain CookieStore values using the existing `LegadoCookieStoreJar`. Redirects re-read the same jar; response cookies are persisted only when the request's existing CookieJar marker is set.
+- Added provider contract tests for shared executor/jar identity, interceptor ordering and proxy bypass. Static source review only; no test execution, artifact download or Gradle run. AnalyzeUrl call-site closure and runtime validation remain open.

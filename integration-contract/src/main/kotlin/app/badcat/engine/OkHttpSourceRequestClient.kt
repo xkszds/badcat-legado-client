@@ -52,6 +52,8 @@ class OkHttpSourceRequestClient(
     private val defaultUserAgentProvider: (() -> String?)? = null,
     /** Android host supplies ICU-compatible fallback charset detection. */
     private val responseCharsetDetector: ((ByteArray) -> String?)? = null,
+    /** App-layer transport interceptor hook; the integration module never depends on Cronet classes. */
+    private val cronetInterceptorProvider: ((java.util.concurrent.ExecutorService, LegadoCookieStoreJar) -> Interceptor?)? = null,
 ) : SourceRequestClient {
 
     /** Internal observation hook for deterministic transport lifecycle tests. */
@@ -265,6 +267,13 @@ class OkHttpSourceRequestClient(
             LegadoCookieStoreKeyTag::class.java,
             request.cookieStoreKey?.let(::LegadoCookieStoreKeyTag),
         )
+        builder.tag(
+            LegadoCronetRequestPolicyTag::class.java,
+            LegadoCronetRequestPolicyTag(
+                useCronet = request.dnsIp.isNullOrBlank() && request.connectTimeoutMillis == null,
+                followRedirects = request.followRedirects ?: true,
+            ),
+        )
 
         val method = request.method.uppercase()
         val requestBody = request.body?.let { body ->
@@ -308,7 +317,9 @@ class OkHttpSourceRequestClient(
         val key = ClientCacheKey(request.proxy)
         val baseClient = clients.computeIfAbsent(key) {
             val jar = cookieJarProvider?.invoke() ?: MemoryLegadoCookieStoreJar()
+            val dispatcher = okhttp3.Dispatcher()
             val builder = OkHttpClient.Builder()
+                .dispatcher(dispatcher)
                 .eventListenerFactory(eventListenerFactory)
                 .cookieJar(jar)
                 .addInterceptor { chain ->
@@ -324,6 +335,12 @@ class OkHttpSourceRequestClient(
                     requestBuilder.addHeader("Cache-Control", "no-cache")
                     chain.proceed(requestBuilder.build())
                 }
+            // Cronet is a transport interceptor on the same per-proxy client dispatcher.
+            // Proxied clients deliberately omit it, matching pinned HttpHelper.getProxyClient().
+            if (request.proxy == null) {
+                cronetInterceptorProvider?.invoke(dispatcher.executorService, jar)?.let(builder::addInterceptor)
+            }
+            builder
                 // Match the pinned upstream DecompressInterceptor: advertise all three
                 // supported encodings only when the source did not choose its own encoding
                 // and the request is not a byte-range request.
@@ -658,8 +675,6 @@ private fun Response.consecutiveProxyChallengeCount(): Int {
 }
 
 /** Internal request tag carrying AnalyzeUrl's non-URL source CookieStore namespace. */
-internal data class LegadoCookieStoreKeyTag(val key: String)
-
 /** Legado newCallResponse retries completed failures, but never successful or redirect responses. */
 internal fun shouldRetryHttpResponse(statusCode: Int): Boolean =
     statusCode !in 200..299 && statusCode !in 300..399

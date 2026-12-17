@@ -23,8 +23,17 @@ interface LegadoCookieStoreJar : CookieJar {
     override fun loadForRequest(url: HttpUrl): List<okhttp3.Cookie> = emptyList()
 }
 
+/** Public request tag preserving the source-key CookieStore namespace across Cronet callbacks. */
+data class LegadoCookieStoreKeyTag(val key: String)
+
+/** Request-specific policy passed from AnalyzeUrl transport preparation to Cronet. */
+data class LegadoCronetRequestPolicyTag(
+    val useCronet: Boolean,
+    val followRedirects: Boolean,
+)
+
 /** Mirrors CookieManager.mergeCookies(requestCookie, storedCookie): stored values win. */
-internal fun mergeLegadoCookieHeaders(
+fun mergeLegadoCookieHeaders(
     requestCookie: String?,
     storedCookie: String?,
 ): String? {
