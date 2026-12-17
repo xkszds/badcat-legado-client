@@ -16,6 +16,8 @@
 
 ## 当前基线
 
+- 当前最新第三类记录：1519。已迁入 pinned TitleBar、亮/暗 toolbar layouts、TitleBar attrs/style、返回字符串与 secondary text colors；补齐 View.activity 和 WindowInsetsCompat listener。宿主无 E-Ink 模式，跳过对应边框分支；无自定义 elevation 偏好，使用 Material 默认 app-bar elevation。BaseActivity 仍待背景图 provider 与生命周期/VM host wiring。
+
 - 当前最新第三类记录：1518。已修正 1517 tree 装配时的路径内容映射错误：ToolbarOverflowMenuExtensions.kt 现在是 pinned toolbar overflow 实现；MenuExtensions.kt 保留共享 tint/transaction/long-click API，两者职责分离。
 
 - 当前最新第三类记录：1517。已闭合 PopupAction、ToolbarOverflowMenuExtensions 与共享 MenuExtensions；补齐 popup/action layouts、icon/shape、toolbar menu state ID、popup placement/style、disabled text/error 颜色。FilePickerDialog 复用共享 Menu.applyTint 默认 API。DropDownPosition 回归测试源码已添加但未执行。BaseActivity 仍待 TitleBar、主题背景加载及其剩余 host 依赖。

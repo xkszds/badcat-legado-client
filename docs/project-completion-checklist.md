@@ -1,3 +1,11 @@
+## 1519 — Migrate pinned TitleBar and its host-facing prerequisites
+
+- 日期：2026-12-18。
+- Migrated pinned TitleBar and its light/dark toolbar layouts, full TitleBar styleable contract, toolbar title/overlay styles, navigation/back string and secondary text colors.
+- Added the owning AppCompatActivity lookup and WindowInsetsCompat listener helper used by TitleBar. Reused the migrated shared MenuExtensions, ToolbarOverflowMenuExtensions, DrawableUtils, ThemeStore and existing theme color accessors.
+- Host adaptations are explicit: the current app has no E-Ink mode, so TitleBar omits the unavailable E-Ink border branch; it has no user elevation preference, so the Material app-bar default is used. No Splitties Views dependency was added; inset padding is applied directly while preserving unaffected edges.
+- BaseActivity itself still awaits its background-image provider contract and host lifecycle/VM wiring. No tests, Gradle, CI, APK, artifact download or server action.
+
 ## 1518 — Correct toolbar overflow menu source placement
 
 - 日期：2026-12-18。

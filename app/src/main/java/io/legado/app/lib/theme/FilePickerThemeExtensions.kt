@@ -62,3 +62,11 @@ fun Context.getToolbarTextColor(transparentBar: Boolean): Int {
 
 val Context.transparentNavBar: Boolean
     get() = ThemeStore.transparentNavBar(this)
+
+/** Default Material app-bar elevation; this host has no separate user elevation preference yet. */
+val Context.elevation: Float
+    get() = ThemeUtils.resolveFloat(
+        this,
+        android.R.attr.elevation,
+        resources.getDimension(com.google.android.material.R.dimen.design_appbar_elevation)
+    )

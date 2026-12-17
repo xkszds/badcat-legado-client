@@ -1,3 +1,7 @@
+## Current third-category status — 1519
+
+Pinned TitleBar, its light/dark layouts and styleable/style/string/color resources are migrated. View.activity and WindowInsetsCompat listener helpers are available. Host adaptations omit the unsupported E-Ink border branch and use Material default app-bar elevation because no user elevation preference exists. BaseActivity still awaits background-image provider and lifecycle/VM host wiring. No tests, Gradle, CI or APK were run.
+
 ## Current third-category status — 1518
 
 Corrected the source placement from 1517: ToolbarOverflowMenuExtensions.kt now contains the pinned toolbar overflow implementation, while MenuExtensions.kt owns shared tint/transaction/long-click behavior. No tests, Gradle, CI or APK were run.
