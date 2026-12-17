@@ -3,6 +3,8 @@ package io.legado.app.data
 import app.badcat.client.FileBackedReplaceRuleDao
 import app.badcat.client.storage.LegadoCoreDatabase
 import app.badcat.client.storage.LegadoCoreModelStore
+import app.badcat.client.storage.toLegadoBookChapter
+import io.legado.app.data.entities.BookChapter
 import splitties.init.appCtx
 
 /**
@@ -17,7 +19,18 @@ class LegadoAppDatabaseFacade internal constructor(
     val replaceRuleDao: FileBackedReplaceRuleDao,
     val coreDatabase: LegadoCoreDatabase,
     val coreModelStore: LegadoCoreModelStore,
+    val bookChapterDao: LegadoBookChapterDaoAdapter,
 )
+
+
+/** Synchronous pinned BookChapter DAO update seam over the sole Room/raw store. */
+class LegadoBookChapterDaoAdapter internal constructor(
+    private val store: LegadoCoreModelStore,
+) {
+    fun update(vararg chapters: BookChapter) {
+        chapters.forEach { store.updateChapterBlocking(it.toLegadoBookChapter()) }
+    }
+}
 
 val appDb: LegadoAppDatabaseFacade by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
     val coreDatabase = LegadoCoreDatabase.get(appCtx)
@@ -25,5 +38,6 @@ val appDb: LegadoAppDatabaseFacade by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
         replaceRuleDao = FileBackedReplaceRuleDao(appCtx),
         coreDatabase = coreDatabase,
         coreModelStore = LegadoCoreModelStore(coreDatabase),
+        bookChapterDao = LegadoBookChapterDaoAdapter(coreModelStore),
     )
 }

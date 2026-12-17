@@ -1,0 +1,85 @@
+package app.badcat.client.storage
+
+import app.badcat.engine.LegadoBook
+import app.badcat.engine.LegadoBookChapter
+import app.badcat.engine.LegadoParagraphAnchor
+import app.badcat.engine.LegadoReadConfig
+import io.legado.app.data.entities.Book
+import io.legado.app.data.entities.BookChapter
+
+fun Book.toLegadoBook(rawJson: String = ""): LegadoBook = LegadoBook(
+    bookUrl = bookUrl, tocUrl = tocUrl, origin = origin, originName = originName,
+    name = name, author = author, kind = kind, customTag = customTag,
+    coverUrl = coverUrl, customCoverUrl = customCoverUrl, intro = intro,
+    customIntro = customIntro, charset = charset, type = type, group = group,
+    latestChapterTitle = latestChapterTitle, latestChapterTime = latestChapterTime,
+    lastCheckTime = lastCheckTime, lastCheckCount = lastCheckCount,
+    totalChapterNum = totalChapterNum, durChapterTitle = durChapterTitle,
+    durChapterIndex = durChapterIndex, durVolumeIndex = durVolumeIndex,
+    chapterInVolumeIndex = chapterInVolumeIndex, durChapterPos = durChapterPos,
+    durChapterTime = durChapterTime, wordCount = wordCount, canUpdate = canUpdate,
+    order = order, originOrder = originOrder, variable = variable,
+    readConfig = readConfig?.toLegadoReadConfig(), syncTime = syncTime,
+    persistedCoverUrl = persistedCoverUrl, rawJson = rawJson,
+)
+
+fun LegadoBook.toRuntimeBook(): Book = Book(
+    bookUrl = bookUrl, tocUrl = tocUrl, origin = origin, originName = originName,
+    name = name, author = author, kind = kind, customTag = customTag,
+    coverUrl = coverUrl, customCoverUrl = customCoverUrl, intro = intro,
+    customIntro = customIntro, charset = charset, type = type, group = group,
+    latestChapterTitle = latestChapterTitle, latestChapterTime = latestChapterTime,
+    lastCheckTime = lastCheckTime, lastCheckCount = lastCheckCount,
+    totalChapterNum = totalChapterNum, durChapterTitle = durChapterTitle,
+    durChapterIndex = durChapterIndex, durVolumeIndex = durVolumeIndex,
+    chapterInVolumeIndex = chapterInVolumeIndex, durChapterPos = durChapterPos,
+    durChapterTime = durChapterTime, wordCount = wordCount, canUpdate = canUpdate,
+    order = order, originOrder = originOrder, variable = variable,
+    readConfig = readConfig?.toRuntimeReadConfig(), syncTime = syncTime,
+    persistedCoverUrl = persistedCoverUrl,
+)
+
+fun BookChapter.toLegadoBookChapter(rawJson: String = ""): LegadoBookChapter =
+    LegadoBookChapter(
+        url = url, title = title, isVolume = isVolume, baseUrl = baseUrl,
+        bookUrl = bookUrl, index = index, isVip = isVip, isPay = isPay,
+        resourceUrl = resourceUrl, tag = tag, wordCount = wordCount, start = start,
+        end = end, startFragmentId = startFragmentId, endFragmentId = endFragmentId,
+        variable = variable, imgUrl = imgUrl, rawJson = rawJson,
+    )
+
+fun LegadoBookChapter.toRuntimeBookChapter(): BookChapter = BookChapter(
+    url = url, title = title, isVolume = isVolume, baseUrl = baseUrl,
+    bookUrl = bookUrl, index = index, isVip = isVip, isPay = isPay,
+    resourceUrl = resourceUrl, tag = tag, wordCount = wordCount, start = start,
+    end = end, startFragmentId = startFragmentId, endFragmentId = endFragmentId,
+    variable = variable, imgUrl = imgUrl,
+)
+
+private fun Book.ReadConfig.toLegadoReadConfig() = LegadoReadConfig(
+    reverseToc = reverseToc, reverseTocDisplay = reverseTocDisplay,
+    tocExpanded = tocExpanded, pageAnim = pageAnim, reSegment = reSegment,
+    imageStyle = imageStyle, useReplaceRule = useReplaceRule, delTag = delTag,
+    ttsEngine = ttsEngine, splitLongChapter = splitLongChapter,
+    readSimulating = readSimulating, startDate = startDate, startChapter = startChapter,
+    dailyChapters = dailyChapters, openCredits = openCredits, closeCredits = closeCredits,
+    playMode = playMode, playSpeed = playSpeed, useGlobalAudioSkip = useGlobalAudioSkip,
+    manualReplaceRuleIds = manualReplaceRuleIds,
+    paragraphAnchor = paragraphAnchor?.let {
+        LegadoParagraphAnchor(it.chapterUrl, it.itemId, it.chapterPosition)
+    },
+)
+
+private fun LegadoReadConfig.toRuntimeReadConfig() = Book.ReadConfig(
+    reverseToc = reverseToc, reverseTocDisplay = reverseTocDisplay,
+    tocExpanded = tocExpanded, pageAnim = pageAnim, reSegment = reSegment,
+    imageStyle = imageStyle, useReplaceRule = useReplaceRule, delTag = delTag,
+    ttsEngine = ttsEngine, splitLongChapter = splitLongChapter,
+    readSimulating = readSimulating, startDate = startDate, startChapter = startChapter,
+    dailyChapters = dailyChapters, openCredits = openCredits, closeCredits = closeCredits,
+    playMode = playMode, playSpeed = playSpeed, useGlobalAudioSkip = useGlobalAudioSkip,
+    manualReplaceRuleIds = manualReplaceRuleIds,
+    paragraphAnchor = paragraphAnchor?.let {
+        Book.ParagraphAnchor(it.chapterUrl, it.itemId, it.chapterPosition)
+    },
+)

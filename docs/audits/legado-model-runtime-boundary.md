@@ -143,3 +143,12 @@ The app runtime now has the pinned `FileDocExtensions`, `DocumentUtils`, `RealPa
 ## appDb replacement-rule DAO host facade (record 1401)
 
 The pinned `ContentProcessor` and `BookChapter` code calls `appDb.replaceRuleDao.findEnabledByTitleScope`, `findEnabledByContentScope`, and `enable`. Record 1401 adds the fixed-package process singleton `io.legado.app.data.appDb` facade and connects those calls to the existing `FileBackedReplaceRuleDao`, which in turn uses the single AtomicFile-backed replacement-rule catalog. No second Room `replace_rules` table is introduced. The facade currently exposes only this real DAO; Book and BookChapter DAO properties remain open until their actual upstream runtime types are migrated and wired through the existing lossless Room projection/store.
+
+
+## Book/BookChapter runtime model first slice (record 1411)
+
+The pinned-package app runtime now contains the Book and BookChapter data classes with their persisted constructor fields/defaults, Parcelable behavior, identity equality, variable-map contracts, and Book.ReadConfig/audio-skip behavior. Their original Room annotations are retained for model parity but neither class is registered in the database; LegadoBookEntity and LegadoBookChapterEntity remain the sole table owners.
+
+The explicit runtime mapper converts every persisted Book/BookChapter field to and from the existing LegadoUpstreamBook/LegadoBookChapter projection contracts, including the complete nested ReadConfig/ParagraphAnchor fields. Unknown JSON remains in the raw companion rows. The new BookChapter DAO host adapter delegates synchronous update to the existing transaction that validates and atomically merges typed/raw chapter state.
+
+This does not claim full model/service closure. Book save/delete/migrate/read-history and BookDao, BookChapter display-title replacement/absolute URL, SearchBook, BookHelp/ContentProcessor, and the remaining reader/source dependencies remain open. JVM mapper and Android update integration regression sources were added but not executed. No Gradle/build/CI/APK/server action.
