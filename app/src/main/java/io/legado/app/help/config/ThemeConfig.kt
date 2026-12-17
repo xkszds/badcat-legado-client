@@ -1,16 +1,25 @@
 package io.legado.app.help.config
 
 import android.content.Context
+import android.graphics.drawable.Drawable
+import android.util.DisplayMetrics
+import androidx.core.graphics.drawable.toDrawable
 import androidx.annotation.Keep
 import io.legado.app.R
 import io.legado.app.constant.PreferKey
 import io.legado.app.help.config.AppConfig
+import io.legado.app.utils.BitmapUtils
+import io.legado.app.utils.FileUtils
+import io.legado.app.utils.MD5Utils
+import io.legado.app.utils.externalFiles
 import io.legado.app.utils.getCompatColor
 import io.legado.app.utils.getPrefBoolean
 import io.legado.app.utils.getPrefInt
 import io.legado.app.utils.getPrefString
 import io.legado.app.utils.hexString
 import io.legado.app.utils.GSON
+import io.legado.app.utils.stackBlur
+import io.legado.app.utils.toastOnUi
 
 /**
  * Pinned ThemeConfig projection used by the JavaScript source API.
@@ -29,6 +38,41 @@ object ThemeConfig {
             context.getPrefString(PreferKey.dThemeName) ?: ""
         }
         return if (isNight) getNightTheme(context, name) else getDayTheme(context, name)
+    }
+
+
+    private fun getUrlToFile(url: String): String {
+        val suffix = when {
+            url.contains(".9.png", ignoreCase = true) -> ".9.png"
+            url.contains(".png", ignoreCase = true) -> ".png"
+            url.contains(".gif", ignoreCase = true) -> ".gif"
+            url.contains("webp", ignoreCase = true) -> ".webp"
+            else -> ".jpg"
+        }
+        return MD5Utils.md5Encode16(url) + suffix
+    }
+
+    /** Load the configured day/night background using the pinned cache and blur behavior. */
+    fun getBgImage(context: Context, metrics: DisplayMetrics): Drawable? {
+        val night = AppConfig.isNightTheme
+        val preferenceKey = if (night) PreferKey.bgImageN else PreferKey.bgImage
+        var path = context.getPrefString(preferenceKey)
+        if (path.isNullOrBlank()) return null
+        if (path.startsWith("http")) {
+            val name = getUrlToFile(path)
+            val filePath = FileUtils.getPath(context.externalFiles, preferenceKey, name)
+            if (!FileUtils.exist(filePath)) {
+                context.toastOnUi("未缓存在线背景图\\n请重新应用主题")
+                return null
+            }
+            path = filePath
+        }
+        if (path.endsWith(".9.png")) return BitmapUtils.decodeNinePatchDrawable(path)
+        val blurKey = if (night) PreferKey.bgImageNBlurring else PreferKey.bgImageBlurring
+        val blur = context.getPrefInt(blurKey, 0)
+        val bitmap = BitmapUtils.decodeBitmap(path, metrics.widthPixels, metrics.heightPixels)
+        return if (blur == 0) bitmap?.toDrawable(context.resources)
+        else bitmap?.stackBlur(blur)?.toDrawable(context.resources)
     }
 
     private fun getDayTheme(context: Context, name: String): Config {

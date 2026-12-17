@@ -1,3 +1,7 @@
+## Current third-category status — 1520
+
+BaseActivity/VMBaseActivity are migrated. AppConfig now projects theme, transparent status bar, immersive navigation bar and predictive-back settings; ThemeConfig restores day/night cached background loading, nine-patch decode and optional blur with the pinned MD5 helper. Android ViewBinding generation and the pinned BitmapUtils stack-blur toolkit dependency are enabled. HandleFileContract/HandleFileActivity still need host resource and Manifest closure. No tests, Gradle, CI or APK were run.
+
 ## Current third-category status — 1519
 
 Pinned TitleBar, its light/dark layouts and styleable/style/string/color resources are migrated. View.activity and WindowInsetsCompat listener helpers are available. Host adaptations omit the unsupported E-Ink border branch and use Material default app-bar elevation because no user elevation preference exists. BaseActivity still awaits background-image provider and lifecycle/VM host wiring. No tests, Gradle, CI or APK were run.

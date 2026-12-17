@@ -16,6 +16,8 @@
 
 ## 当前基线
 
+- 当前最新第三类记录：1520。已迁入 BaseActivity/VMBaseActivity；补齐 AppConfig 的主题/状态栏/导航栏/预测性返回设置投影，ThemeConfig 背景图缓存/九宫格/模糊加载与 MD5 helper。启用 app ViewBinding 生成，并补上现有 BitmapUtils.stackBlur 所需 pinned toolkit 依赖。HandleFileContract/HandleFileActivity 仍待真实 host 资源与 Manifest 注册闭合。
+
 - 当前最新第三类记录：1519。已迁入 pinned TitleBar、亮/暗 toolbar layouts、TitleBar attrs/style、返回字符串与 secondary text colors；补齐 View.activity 和 WindowInsetsCompat listener。宿主无 E-Ink 模式，跳过对应边框分支；无自定义 elevation 偏好，使用 Material 默认 app-bar elevation。BaseActivity 仍待背景图 provider 与生命周期/VM host wiring。
 
 - 当前最新第三类记录：1518。已修正 1517 tree 装配时的路径内容映射错误：ToolbarOverflowMenuExtensions.kt 现在是 pinned toolbar overflow 实现；MenuExtensions.kt 保留共享 tint/transaction/long-click API，两者职责分离。

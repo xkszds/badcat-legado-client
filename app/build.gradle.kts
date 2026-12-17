@@ -29,6 +29,7 @@ android {
 
     buildFeatures {
         buildConfig = true
+        viewBinding = true
     }
 
     buildTypes {
@@ -57,6 +58,8 @@ dependencies {
     implementation("com.louiscad.splitties:splitties-appctx:3.0.0")
     implementation("com.louiscad.splitties:splitties-systemservices:3.0.0")
     implementation("com.caverock:androidsvg-aar:1.4")
+    // Pinned BitmapUtils stack-blur backend used by ThemeConfig background images.
+    implementation("com.github.TomasValenta:renderscript-intrinsics-replacement-toolkit:8eaa829ddd")
     implementation(project(":integration-contract"))
     // Pinned upstream AndroidX runtime/UI dependencies required by the Legado source helpers.
     implementation("androidx.appcompat:appcompat:1.7.1")

@@ -1,3 +1,10 @@
+## 1520 — Migrate BaseActivity and VMBaseActivity runtime host
+
+- 日期：2026-12-18。
+- Migrated pinned BaseActivity/VMBaseActivity now that TitleBar, shared toolbar menus, system-bar helpers, theme extensions and ViewBinding infrastructure are available.
+- Closed the actual host settings consumed by BaseActivity: theme mode projection, transparent status bar, immersive navigation bar and predictive-back preference. Added the pinned ThemeConfig background-image loader with day/night preference, online-cache path, nine-patch, bounded bitmap decode and optional stack blur; migrated the pinned MD5 helper it uses.
+- Enabled Android ViewBinding generation and added the pinned RenderScript replacement toolkit dependency required by the existing BitmapUtils stackBlur implementation. No tests, Gradle, CI, APK, artifact download or server action.
+
 ## 1519 — Migrate pinned TitleBar and its host-facing prerequisites
 
 - 日期：2026-12-18。

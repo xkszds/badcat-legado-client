@@ -1,6 +1,7 @@
 package io.legado.app.help.config
 
 import android.content.Context
+import android.content.res.Configuration
 import android.os.Build
 import androidx.preference.PreferenceManager
 import app.badcat.client.runtime.SharedPreferencesSourceHttpSettings
@@ -48,6 +49,25 @@ object AppConfig {
             "dark" -> "2"
             else -> "0"
         }
+
+
+    /** Resolve the persisted light/dark/auto theme mode for app-owned screens. */
+    val isNightTheme: Boolean
+        get() = when (themeMode) {
+            "1" -> false
+            "2" -> true
+            else -> (context().resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+                Configuration.UI_MODE_NIGHT_YES
+        }
+
+    val isTransparentStatusBar: Boolean
+        get() = defaultPreferences().getBoolean(PreferKey.transparentStatusBar, true)
+
+    val immNavigationBar: Boolean
+        get() = defaultPreferences().getBoolean(PreferKey.immNavigationBar, true)
+
+    val disablePredictiveBack: Boolean
+        get() = defaultPreferences().getBoolean(PreferKey.disablePredictiveBack, false)
 
     val recordLog: Boolean get() = appPreferences().getBoolean("recordLog", false)
 
