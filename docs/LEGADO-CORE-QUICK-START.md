@@ -20,8 +20,8 @@
 - 唯一开发分支：main；写入前核对 HEAD，提交使用旧 HEAD 作 expected SHA，提交后重新核对分支和清单。
 - 固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a；不得静默升级。
 - 当前主线：第三阶段上游核心差异闭合。真实上游类型、服务和依赖必须迁移；不得用 DTO、Any?、marker 或空实现冒充闭合。
-- 当前最新第三类记录：1401。1401 新增固定包名 appDb 生产门面并接通 FileBackedReplaceRuleDao 单例，新增 Android 回归源码（未运行）；门面当前只暴露已接入的 ReplaceRule DAO，不虚构 Book/BookChapter DAO。1400 FileDoc/Archive/Uri 文件访问宿主，1399 Splitties，1398 LibArchiveUtils。UI Uri.readUri 权限选择器未迁入，详见记录。
-- 已覆盖：Book/BookChapter/SearchBook 的 Room projection 与 raw JSON lossless mapping；保持 LegadoBookEntity/LegadoBookChapterEntity 为单一 Room owner。ReadBookConfig 已迁入但尚未执行验证；尚未闭合：appDb Book/BookChapter DAO 与真实 Book/BookChapter app-runtime 类型及服务到现有 projection store 的桥接、AnalyzeUrl、BaseSource、BookSource、JsExtensions、BatchContentContext、BookSourceExtensions、ConcurrentRateLimiter、JsSourceEngine，以及 BookSourcePart.getBookSource()/toBookSource() 的无损映射。
+- 当前最新第三类记录：1405。1405 补齐 pinned Book 直接使用的三个 AppConfig 偏好叶子并新增 Android instrumentation 回归源码（未运行）；更广泛的 BookHelp/ContentProcessor 配置与 ReadBook 状态 owner 仍未闭合。1404 迁入 PageAnim；1401 接通 appDb 的 ReplaceRule DAO。
+- 已覆盖：Book/BookChapter/SearchBook 的 Room projection 与 raw JSON lossless mapping；保持 LegadoBookEntity/LegadoBookChapterEntity 为单一 Room owner。ReadBookConfig 与 PageAnim 已迁入但未验证；Book 直接依赖的三个 AppConfig 偏好已接通但未验证。尚未闭合：其余 AppConfig 叶子、真实 ReadBook 状态 owner、Book/BookChapter app-runtime 类型与现有 projection store 的桥接及 DAO、BookHelp/ContentProcessor 服务链，以及 AnalyzeUrl、BaseSource、BookSource、JsExtensions、BatchContentContext、BookSourceExtensions、ConcurrentRateLimiter、JsSourceEngine 和 BookSourcePart 的无损映射。
 
 ## 执行约束
 
@@ -34,4 +34,4 @@
 
 ## 唯一下一步
 
-继续闭合真实 Book/BookChapter app-runtime 类型与服务，复用现有无损 Room projection/store，不重复迁移数据库实体，再接入 AnalyzeUrl、BaseSource/BookSource、JsExtensions/BatchContentContext，最后完成 BookSourceExtensions、ConcurrentRateLimiter、JsSourceEngine 的生产调用链。全部闭合并完整审查后再统一汇报；当前不运行 CI。
+按依赖顺序继续补齐 BookHelp/ContentProcessor 所需的 pinned AppConfig 叶子与真实 ReadBook 状态 owner；随后迁入真实 Book/BookChapter 类型和服务，复用现有无损 Room projection/store 接通 DAO。完成该闭包后再推进 AnalyzeUrl、BaseSource/BookSource、JsExtensions/BatchContentContext、BookSourceExtensions、ConcurrentRateLimiter 与 JsSourceEngine。当前不运行 CI。

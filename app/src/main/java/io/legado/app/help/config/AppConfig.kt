@@ -1,7 +1,9 @@
 package io.legado.app.help.config
 
 import android.content.Context
+import androidx.preference.PreferenceManager
 import app.badcat.client.runtime.SharedPreferencesSourceHttpSettings
+import io.legado.app.constant.PreferKey
 
 object AppConfig {
     @Volatile private var appContext: Context? = null
@@ -9,6 +11,7 @@ object AppConfig {
     internal fun applicationContextOrNull(): Context? = appContext
     private fun context(): Context = checkNotNull(appContext) { "Legado AppConfig host is not initialized" }
     private fun appPreferences() = context().getSharedPreferences("badcat_app_config", Context.MODE_PRIVATE)
+    private fun defaultPreferences() = PreferenceManager.getDefaultSharedPreferences(context())
 
     val threadCount: Int get() = SharedPreferencesSourceHttpSettings(context()).threadCount()
     val userAgent: String get() = SharedPreferencesSourceHttpSettings(context()).userAgent()
@@ -26,4 +29,24 @@ object AppConfig {
         }
 
     val recordLog: Boolean get() = appPreferences().getBoolean("recordLog", false)
+
+    // Exact pinned Book model settings; these live in the app default preference store.
+    val replaceEnableDefault: Boolean
+        get() = defaultPreferences().getBoolean(PreferKey.replaceEnableDefault, true)
+
+    var audioSkipOpenCredits: Int
+        get() = defaultPreferences().getInt(PreferKey.audioSkipOpenCredits, 0)
+        set(value) {
+            defaultPreferences().edit()
+                .putInt(PreferKey.audioSkipOpenCredits, value.coerceAtLeast(0))
+                .apply()
+        }
+
+    var audioSkipCloseCredits: Int
+        get() = defaultPreferences().getInt(PreferKey.audioSkipCloseCredits, 0)
+        set(value) {
+            defaultPreferences().edit()
+                .putInt(PreferKey.audioSkipCloseCredits, value.coerceAtLeast(0))
+                .apply()
+        }
 }
