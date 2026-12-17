@@ -1,3 +1,11 @@
+## 1501 — Migrate pinned permission runtime and activity host
+
+- 日期：2026-12-17。
+- Migrated the exact pinned upstream `Request.kt` (`64795f721b7da8a87ab9282b5223cda85990e6d4`), `RequestManager.kt` (`734805556f107f810b81b26a4531f8efaddaa5b2`), `PermissionsCompat.kt` (`c29eb31d778f21d9856f53c080dc2900ff53c3e5`) and `PermissionActivity.kt` (`7b783173beff091adfad7cf2216af0648655b973`). This restores queued permission requests, callback delivery, Android runtime permission requests and the special settings routes for storage management, notifications, battery optimization and overlay access.
+- Reused existing `RequestPlugins`, `Permissions`, callback interfaces, `ActivityResult.kt`, `DialogExtensions.applyTint()`, `AppLog`, `toastOnUi`, `Context.startActivity` and `NoStackTraceException`; no duplicate helper/owner was introduced.
+- Registered the non-exported `PermissionActivity` in the manifest with the pinned translucent AppCompat DayNight theme. Added the six permission declarations used by the migrated runtime and the four required Chinese UI strings. The theme resource reproduces the pinned upstream Activity.Permission window behavior.
+- Source-only migration. No tests, Gradle, CI, APK, artifact download or server action. This closes the permission runtime/host dependency layer, not the remaining HandleFileActivity/file-picker UI chain; no runtime behavior or build success is claimed.
+
 ## 1500 — Close pinned AlertDialog tint dependency substrate
 
 - 日期：2026-12-17。

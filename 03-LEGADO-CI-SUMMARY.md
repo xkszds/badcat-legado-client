@@ -1,6 +1,10 @@
-## Current third-category status — 1500
+## Current third-category status — 1501
 
-Pinned TintHelper and DialogExtensions (including AlertDialog.applyTint) migrated with the required 20 tint color resources, Context theme extensions and narrow View tint entry points. The View tint default resolves Android uiMode because the current host AppConfig does not expose upstream isNightTheme. PermissionActivity, Request/RequestManager/PermissionsCompat and Manifest registration remain open. No tests, Gradle, CI or APK were run.
+Pinned Request, RequestManager, PermissionsCompat and PermissionActivity migrated. Manifest registration, required special/runtime permission declarations, four UI strings and the translucent AppCompat DayNight activity theme are present. Reuses the migrated tint stack and existing AppLog/toast/startActivity/NoStackTraceException helpers. HandleFileActivity/file-picker UI chain remains open. No tests, Gradle, CI or APK were run.
+
+## Previous dependency snapshot — 1500
+
+Pinned TintHelper and DialogExtensions (including AlertDialog.applyTint) migrated with the required 20 tint color resources, Context theme extensions and narrow View tint entry points. The View tint default resolves Android uiMode because the current host AppConfig does not expose upstream isNightTheme. Permission runtime and Activity host were subsequently migrated by record 1501. No tests, Gradle, CI or APK were run.
 
 ## Previous dependency snapshot — 1499
 
