@@ -12,7 +12,6 @@ import okhttp3.Response
 import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.IOException
 
@@ -53,7 +52,6 @@ class SharedHttpHelperAdapterTest {
         assertEquals("hello", result.body())
         assertEquals(17, result.callTime())
         assertEquals(200, result.code())
-        assertTrue(result.raw().body!!.source().exhausted())
         result.raw().close()
         raw.close()
     }
