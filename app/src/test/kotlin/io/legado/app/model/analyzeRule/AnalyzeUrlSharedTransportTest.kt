@@ -5,6 +5,7 @@ import app.badcat.engine.SourceHttpRequest
 import app.badcat.engine.SourceHttpResponse
 import app.badcat.engine.SourceRequestClient
 import app.badcat.engine.SourceRequestRateLimiter
+import com.bumptech.glide.load.model.GlideUrl
 import io.legado.app.help.http.CookieStore
 import io.legado.app.help.http.CookieStoreBackend
 import okhttp3.Cookie
@@ -64,6 +65,25 @@ class AnalyzeUrlSharedTransportTest {
         assertEquals(1, captured.size)
         assertTrue(captured.single().url.contains("q=hello%20world") || captured.single().url.contains("q=hello+world"))
         assertEquals(2, captured.single().retryCount)
+    }
+
+    @Test
+    fun glideUrlCarriesResolvedUrlOptionHeadersAndSourceHeaders() {
+        installEmptyCookieStore()
+        val analyze = AnalyzeUrl(
+            """https://reader.example/cover.png, {"headers":{"X-Rule-Image":"rule-value"}}""",
+            headerMapF = linkedMapOf(
+                "Referer" to "https://reader.example/book/1",
+                "User-Agent" to "Badcat-Test-Agent",
+            ),
+        )
+
+        val glideUrl = analyze.getGlideUrl()
+
+        assertEquals("https://reader.example/cover.png", glideUrl.toStringUrl())
+        assertEquals("https://reader.example/book/1", glideUrl.headers["Referer"])
+        assertEquals("Badcat-Test-Agent", glideUrl.headers["User-Agent"])
+        assertEquals("rule-value", glideUrl.headers["X-Rule-Image"])
     }
 
     @Test

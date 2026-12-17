@@ -17,6 +17,7 @@ import app.badcat.engine.SourceRequestRateLimiter
 import app.badcat.engine.SourceMultipartPart
 import app.badcat.engine.AnalyzeUrlInitializationException
 import com.google.gson.annotations.SerializedName
+import com.bumptech.glide.load.model.GlideUrl
 import io.legado.app.utils.GSON
 import io.legado.app.utils.fromJsonObject
 import io.legado.app.utils.fromJsonArray
@@ -373,6 +374,12 @@ class AnalyzeUrl(
     }
 
     fun getInputStream(): InputStream = runBlocking(coroutineContext) { getInputStreamAwait() }
+
+    /** Return the pinned Glide URL with live AnalyzeUrl headers and merged source cookies. */
+    fun getGlideUrl(): GlideUrl {
+        setCookie()
+        return GlideUrl(url, io.legado.app.help.glide.GlideHeaders(headerMap))
+    }
 
     suspend fun upload(fileName: String, file: Any, contentType: String): StrResponse {
         val rawBody = requestBody
