@@ -215,3 +215,10 @@ LegadoReadRecordEntity is now registered in the single LegadoCoreDatabase. The 3
 Book.saveReadRecordSnapshot() atomically updates an existing device/book/author ReadRecord with the latest chapter index, rendered title, position and display cover. Book.delete() performs that snapshot before the validated Book/TOC FK cascade; it does not fabricate a history row when none exists.
 
 Android instrumentation source covers the snapshot-before-cascade behavior and singleton wiring, but has not been run. ReadRecord.saveWithCover/read-time aggregation/persistent cover caching and the full ReadRecordDao metadata/query API remain open.
+
+
+## ReadRecord typed/raw write and delete guard (record 1422)
+
+ReadRecord insert/update/delete now validates an existing typed row against its raw JSON before mutation. This prevents a write or delete from silently discarding an unknown-field extension or proceeding over a mismatched snapshot. The instrumentation regression seeds an unknown future field, updates a typed field and verifies the extension remains intact.
+
+Book.delete() currently snapshots existing history before deleting Book/TOC rows. Clearing an active ReadBook state remains open until the real ReadBook lifecycle owner is migrated. ReadRecord.saveWithCover, read-time aggregation, persistent cover caching and the complete ReadRecordDao metadata/query API remain open.

@@ -4,9 +4,11 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.badcat.engine.LegadoUpstreamModelJson
 import app.badcat.client.storage.toLegadoBook
 import app.badcat.client.storage.toLegadoBookChapter
+import app.badcat.client.storage.toLegadoReadRecordEntity
 import io.legado.app.constant.AppConst
 import io.legado.app.data.entities.BookChapter
 import io.legado.app.data.entities.ReadRecord
+import io.legado.app.utils.GSON
 import app.badcat.client.storage.toRuntimeBook
 import io.legado.app.data.entities.Book
 import app.badcat.client.storage.toRuntimeBookChapter
@@ -129,6 +131,40 @@ class LegadoAppDatabaseFacadeTest {
             assertEquals("https://example.test/cover.png", snapshot?.coverUrl)
             assertNull(store.bookBlocking(bookUrl))
             assertTrue(store.chaptersBlocking(bookUrl).isEmpty())
+        } finally {
+            appDb.readRecordDao.delete(record)
+        }
+    }
+
+    @Test
+    fun readRecordUpdatePreservesUnknownRawFieldsAndRejectsNoLossyOverwrite() {
+        val record = ReadRecord(
+            deviceId = "read-record-raw-" + System.nanoTime(),
+            bookName = "Raw record",
+            author = "Author",
+            lastChapterIndex = 3,
+        )
+        val raw = GSON.toJsonTree(record).asJsonObject.apply {
+            add("futureReadRecordField", com.google.gson.JsonObject().apply {
+                addProperty("keep", true)
+            })
+        }.toString()
+        val entity = record.toLegadoReadRecordEntity(raw)
+        appDb.coreDatabase.readRecords().insertBlocking(entity)
+        try {
+            val updated = record.copy(lastChapterPos = 29)
+            assertTrue(appDb.coreModelStore.updateReadRecordBlocking(updated))
+            val persisted = appDb.coreDatabase.readRecords().getRecordBlocking(
+                record.deviceId,
+                record.bookName,
+                record.author,
+            )!!
+            assertEquals(29, persisted.lastChapterPos)
+            assertEquals(
+                true,
+                com.google.gson.JsonParser.parseString(persisted.rawJson)
+                    .asJsonObject.get("futureReadRecordField").asJsonObject.get("keep").asBoolean,
+            )
         } finally {
             appDb.readRecordDao.delete(record)
         }

@@ -1,10 +1,10 @@
 # 第三类验证摘要
 
-- 最新登记：1421。1421 注册 ReadRecord Room owner、接通 appDb.readRecordDao 与 Book.saveReadRecordSnapshot()/Book.delete()；新增 Android instrumentation 回归源码未执行。ReadRecord.saveWithCover/阅读时长聚合/持久封面缓存、完整 ReadRecordDao 查询/元数据 API 和 Book.migrateTo() 仍未闭合。
+- 最新登记：1422。1422 强化 ReadRecord 写入/删除前的 typed/raw parity 检查，并新增 unknown JSON 字段保留回归源码；未执行。1421 注册 ReadRecord Room owner、接通 appDb.readRecordDao 与 Book.saveReadRecordSnapshot()/Book.delete()；新增 Android instrumentation 回归源码未执行。ReadRecord.saveWithCover/阅读时长聚合/持久封面缓存、完整 ReadRecordDao 查询/元数据 API 和 Book.migrateTo() 仍未闭合。
 
-- 1420 1420 在唯一 LegadoCoreDatabase 中新增 ReadRecord typed/raw owner 与 3→4 migration，恢复 ReadRecord runtime model、实体映射及同步读写/unknown-author store；未执行测试。appDb DAO 与 Book 删除前快照接线留待 1421。
+- 1420 在唯一 LegadoCoreDatabase 中新增 ReadRecord typed/raw owner 与 3→4 migration，恢复 ReadRecord runtime model、实体映射及同步读写/unknown-author store；未执行测试。appDb DAO 与 Book 删除前快照接线留待 1421。
 
-- 最新登记：1419。1419 修正同步 Book store 与 BookChapter.getDisplayTitle() 中 Kotlin 字符串模板的误转义，并修正 nullable JS-book 测试断言；未执行测试。1418 接通同步 Book DAO/store 与 Book.save()，不使用 runBlocking，保留 raw JSON、ReadConfig、自定义封面并验证 TOC cascade；新增 Android instrumentation 回归源码未执行。Book.delete() 仍等待真实 ReadBook/read-history owner，Book.migrateTo() 仍等待 BookHelp/ContentProcessor 与 TOC 迁移依赖。
+- 1419 1419 修正同步 Book store 与 BookChapter.getDisplayTitle() 中 Kotlin 字符串模板的误转义，并修正 nullable JS-book 测试断言；未执行测试。1418 接通同步 Book DAO/store 与 Book.save()，不使用 runBlocking，保留 raw JSON、ReadConfig、自定义封面并验证 TOC cascade；新增 Android instrumentation 回归源码未执行。Book.delete() 仍等待真实 ReadBook/read-history owner，Book.migrateTo() 仍等待 BookHelp/ContentProcessor 与 TOC 迁移依赖。
 
 ## 目的
 第三类验证用于覆盖 Legado 核心运行时与 Android 宿主集成的实现/契约测试。它是第一层验证的组成部分，不是独立的开发阶段，也不等同于第二层八大类完整验收。

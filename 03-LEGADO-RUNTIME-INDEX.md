@@ -1,3 +1,10 @@
+## 1422 — Enforce ReadRecord typed/raw validation on every write and delete
+
+- Hardened ReadRecord insert/update/delete so an existing row must pass typed-column/raw-JSON parity validation before it can be overwritten or removed. Snapshot updates and unknown-author resolution already used the same guard.
+- Added Android instrumentation source that seeds a future unknown JSON field, updates a typed ReadRecord field, and verifies the unknown field survives the write.
+- Clarified remaining behavior gaps: Book.delete() now preserves the ReadRecord snapshot before database cascade, but active ReadBook detachment is still pending the real ReadBook owner; ReadRecord.saveWithCover/read-time aggregation/persistent cover cache and full DAO metadata/query methods remain open.
+- Tests remain unexecuted; no CI/build/APK/server action.
+
 ## 1421 — Connect ReadRecord DAO and snapshot-before-delete behavior
 
 - Registered LegadoReadRecordEntity in the existing LegadoCoreDatabase and corrected the 3→4 migration SQL to use the exact unescaped table/index identifiers; the table remains in the same single Room database.

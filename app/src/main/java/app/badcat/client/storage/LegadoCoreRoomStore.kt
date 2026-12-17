@@ -825,6 +825,7 @@ class LegadoCoreModelStore(private val db: LegadoCoreDatabase) {
     fun insertReadRecordBlocking(record: ReadRecord) {
         db.runInTransaction {
             val existing = db.readRecords().getRecordBlocking(record.deviceId, record.bookName, record.author)
+            existing?.let(::checkedReadRecordEntity)
             val rawJson = mergeReadRecordRaw(existing?.rawJson, record)
             db.readRecords().insertBlocking(record.toLegadoReadRecordEntity(rawJson))
         }
@@ -834,6 +835,7 @@ class LegadoCoreModelStore(private val db: LegadoCoreDatabase) {
         db.runInTransaction(java.util.concurrent.Callable {
             val existing = db.readRecords().getRecordBlocking(record.deviceId, record.bookName, record.author)
                 ?: return@Callable false
+            checkedReadRecordEntity(existing)
             val rawJson = mergeReadRecordRaw(existing.rawJson, record)
             db.readRecords().updateBlocking(record.toLegadoReadRecordEntity(rawJson))
             true
@@ -856,6 +858,9 @@ class LegadoCoreModelStore(private val db: LegadoCoreDatabase) {
 
     fun deleteReadRecordBlocking(deviceId: String, bookName: String, author: String): Boolean =
         db.runInTransaction(java.util.concurrent.Callable {
+            val existing = db.readRecords().getRecordBlocking(deviceId, bookName, author)
+                ?: return@Callable false
+            checkedReadRecordEntity(existing)
             db.readRecords().deleteBlocking(deviceId, bookName, author) > 0
         })
 
