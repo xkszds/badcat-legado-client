@@ -1,3 +1,10 @@
+## 1472 — Migrate AnalyzeUrl multipart upload through the shared transport
+
+- Added a typed multipart-part contract to SourceHttpRequest at the end of the data class to preserve existing positional constructor compatibility. File-backed parts are reopened for each write; ByteArray and String payloads are replayable across retries; ordinary fields, names, filenames, MIME types and multipart subtype are retained.
+- The existing OkHttpSourceRequestClient builds MultipartBody and executes it through its existing per-proxy client, CookieStore/CookieJar, redirect, timeout and retry path. Ambiguous simultaneous string-body and multipart requests are rejected.
+- AnalyzeUrl.upload() parses the pinned JSON form map, replaces the exact fileRequest marker with supplied file metadata, preserves other file/map and scalar fields, forces POST, enters the shared source limiter and returns the actual StrResponse through SharedHttpHelperAdapter. No second client or one-shot stream is introduced.
+- Added transport-body and app-dispatch regression sources. Static source review only; tests have not been executed. No Gradle, CI, APK, artifact download or server action. Glide/media, WebView/webJs and remaining response/error timing parity remain open.
+
 ## 1471 — AnalyzeUrl mutable header and CookieStore semantics (not executed)
 
 - Request dispatch now honors JS-visible headerMap mutations and preserves the upstream distinction between source proxy metadata and URL-option headers. CookieStore values and CookieJar marker use the existing app store/transport.

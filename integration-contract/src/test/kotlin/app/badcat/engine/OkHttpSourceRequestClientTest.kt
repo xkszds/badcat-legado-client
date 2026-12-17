@@ -10,6 +10,8 @@ import kotlin.test.assertContentEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import okio.Buffer
+import java.nio.charset.StandardCharsets
 import kotlin.test.assertNotSame
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.Dispatchers
@@ -33,6 +35,30 @@ import java.util.concurrent.atomic.AtomicInteger
 import kotlin.concurrent.thread
 
 class OkHttpSourceRequestClientTest {
+
+    @Test
+    fun multipartBodyPreservesTextFileMetadataAndReplayableBinaryBytes() {
+        val binary = byteArrayOf(0x01, 0x02, 0x03)
+        val body = buildLegadoMultipartBody(
+            listOf(
+                SourceMultipartPart("upload", fileName = "payload.bin", contentType = "application/octet-stream", bytes = binary),
+                SourceMultipartPart("caption", value = "hello multipart"),
+            ),
+            "multipart/form-data",
+        )
+        val buffer = Buffer()
+        body.writeTo(buffer)
+        val encoded = buffer.readByteArray()
+        val text = String(encoded, StandardCharsets.ISO_8859_1)
+
+        assertTrue(body.contentType().toString().startsWith("multipart/form-data; boundary="))
+        assertTrue(text.contains("name=\\"upload\\"; filename=\\"payload.bin\\""))
+        assertTrue(text.contains("Content-Type: application/octet-stream"))
+        assertTrue(text.contains("name=\\"caption\\""))
+        assertTrue(text.contains("hello multipart"))
+        assertTrue(encoded.toList().windowed(binary.size).contains(binary.toList()))
+        assertEquals(encoded.size.toLong(), body.contentLength())
+    }
 
     @Test
     fun cookieJarSharesRegistrableDomainAcrossSubdomainsAndPaths() {

@@ -88,6 +88,41 @@ class AnalyzeUrlSharedTransportTest {
         AnalyzeUrl("https://reader.example/").getStrResponseAwait(skipRateLimit = true)
         assertEquals(0, limiterCalls.get())
     }
+    @Test
+    fun uploadUsesSharedTransportAndPreservesMultipartFieldsAndFilePayload() = runBlocking {
+        val captured = mutableListOf<SourceHttpRequest>()
+        val client = object : SourceRequestClient {
+            override suspend fun execute(request: SourceHttpRequest): EngineResult<SourceHttpResponse> {
+                captured += request
+                val rawRequest = Request.Builder().url(request.url)
+                    .method("POST", ByteArray(0).toRequestBody()).build()
+                val raw = Response.Builder().request(rawRequest).protocol(Protocol.HTTP_1_1)
+                    .code(200).message("OK").body("uploaded".toResponseBody()).build()
+                return EngineResult.Success(
+                    SourceHttpResponse(200, request.url, body = "uploaded", statusMessage = "OK", rawResponse = raw),
+                )
+            }
+        }
+        installEmptyCookieStore()
+        AnalyzeUrlHttpRuntime.install(client, SourceRequestRateLimiter { _, _ -> })
+        val analyze = AnalyzeUrl(
+            """https://reader.example/upload, {"method":"POST","body":"{\"avatar\":\"fileRequest\",\"caption\":\"hello\"}"}""",
+        )
+        val response = analyze.upload("cover.bin", byteArrayOf(1, 2, 3), "application/octet-stream")
+
+        assertEquals("uploaded", response.body)
+        val request = captured.single()
+        assertEquals("POST", request.method)
+        assertNull(request.body)
+        assertEquals(2, request.multipartParts.size)
+        val upload = request.multipartParts.first()
+        assertEquals("avatar", upload.name)
+        assertEquals("cover.bin", upload.fileName)
+        assertEquals("application/octet-stream", upload.contentType)
+        assertContentEquals(byteArrayOf(1, 2, 3), upload.bytes)
+        assertEquals("hello", request.multipartParts.last().value)
+    }
+
     private fun installEmptyCookieStore() {
         CookieStore.install(object : CookieStoreBackend {
             override fun getCookie(url: String): String = ""

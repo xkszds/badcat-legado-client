@@ -15,6 +15,9 @@ import okhttp3.Response
 import okhttp3.ResponseBody
 import okhttp3.Credentials
 import okhttp3.Interceptor
+import okhttp3.MultipartBody
+import okhttp3.RequestBody
+import okhttp3.RequestBody.Companion.asRequestBody
 import okhttp3.ResponseBody.Companion.asResponseBody
 import okhttp3.ResponseBody.Companion.toResponseBody
 import okhttp3.internal.http.promisesBody
@@ -32,6 +35,32 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
+
+/**
+ * Build a replayable multipart body. File-backed RequestBody opens a fresh file
+ * source on every write; byte and string parts are repeatable snapshots.
+ */
+internal fun buildLegadoMultipartBody(
+    parts: List<SourceMultipartPart>,
+    multipartType: String?,
+): MultipartBody {
+    val builder = MultipartBody.Builder()
+    multipartType?.takeIf(String::isNotBlank)?.let { builder.setType(it.toMediaType()) }
+    parts.forEach { part ->
+        val mediaType = part.contentType?.takeIf(String::isNotBlank)?.toMediaType()
+        val payload: RequestBody = when {
+            part.file != null -> part.file.asRequestBody(mediaType)
+            part.bytes != null -> part.bytes.toRequestBody(mediaType)
+            else -> part.value!!.toRequestBody(mediaType)
+        }
+        if (part.fileName == null) {
+            builder.addFormDataPart(part.name, part.value!!)
+        } else {
+            builder.addFormDataPart(part.name, part.fileName, payload)
+        }
+    }
+    return builder.build()
+}
 
 /**
  * Concrete asynchronous HTTP transport for imported book sources.
@@ -276,7 +305,13 @@ class OkHttpSourceRequestClient(
         )
 
         val method = request.method.uppercase()
-        val requestBody = request.body?.let { body ->
+        require(request.multipartParts.isEmpty() || request.body == null) {
+            "Multipart parts cannot be combined with a string request body"
+        }
+        val requestBody = when {
+            request.multipartParts.isNotEmpty() ->
+                buildLegadoMultipartBody(request.multipartParts, request.multipartType)
+            request.body != null -> request.body.let { body ->
             // AnalyzeUrl looks up headerMap["Content-Type"] with exact key casing.
             // It also routes every blank body through postForm, even when an
             // explicit Content-Type was supplied.
@@ -297,6 +332,8 @@ class OkHttpSourceRequestClient(
                 }
             }
             body.toRequestBody(contentType)
+            }
+            else -> null
         }
         val bodyForMethod = when {
             method in BODY_REQUIRED_METHODS -> requestBody

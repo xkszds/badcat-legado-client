@@ -96,6 +96,27 @@ fun interface SourceRequestRateLimiter {
     fun updateConcurrentRate(sourceKey: String, concurrentRate: String) = Unit
 }
 
+/**
+ * Replayable multipart form part for pinned AnalyzeUrl.upload().
+ * File payloads are reopened for each retry; byte/string payloads are immutable snapshots.
+ */
+data class SourceMultipartPart(
+    val name: String,
+    val value: String? = null,
+    val fileName: String? = null,
+    val contentType: String? = null,
+    val file: java.io.File? = null,
+    val bytes: ByteArray? = null,
+) {
+    init {
+        require(name.isNotEmpty()) { "Multipart field name must not be empty" }
+        require(listOf(value != null, file != null, bytes != null).count { it } == 1) {
+            "A multipart part must contain exactly one text, file or byte payload"
+        }
+        require(fileName == null || fileName.isNotEmpty()) { "Multipart filename must not be empty" }
+    }
+}
+
 data class SourceHttpRequest(
     val sourceId: String,
     val url: String,
@@ -139,6 +160,10 @@ data class SourceHttpRequest(
     val connectTimeoutMillis: Long? = null,
     /** Explicit AnalyzeUrl constructor callTimeout; null retains the transport-derived default. */
     val callTimeoutMillis: Long? = null,
+    /** Multipart payload; mutually exclusive with the legacy string body. */
+    val multipartParts: List<SourceMultipartPart> = emptyList(),
+    /** Optional MultipartBody subtype; null preserves OkHttp's multipart/mixed default. */
+    val multipartType: String? = null,
 )
 
 /** Apply the pinned Jsoup helper connection defaults without changing other source requests. */

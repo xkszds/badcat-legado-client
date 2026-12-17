@@ -14,6 +14,7 @@ import app.badcat.engine.LegadoUrlScriptRule
 import app.badcat.engine.SourceRequestClient
 import app.badcat.engine.SourceRequestFactory
 import app.badcat.engine.SourceRequestRateLimiter
+import app.badcat.engine.SourceMultipartPart
 import app.badcat.engine.AnalyzeUrlInitializationException
 import com.google.gson.annotations.SerializedName
 import io.legado.app.utils.GSON
@@ -68,8 +69,7 @@ import kotlin.coroutines.EmptyCoroutineContext
  * one SourceRequestClient installed by BadcatReadingEngineFactory; no private
  * OkHttpClient or parallel CookieStore is created here.
  *
- * WebView and multipart upload require host services that are not yet installed;
- * those options fail closed instead of silently switching transports.
+ * WebView requires its real host service; multipart upload uses the shared transport.
  */
 @Suppress("unused", "MemberVisibilityCanBePrivate")
 @Keep
@@ -375,7 +375,37 @@ class AnalyzeUrl(
     fun getInputStream(): InputStream = runBlocking(coroutineContext) { getInputStreamAwait() }
 
     suspend fun upload(fileName: String, file: Any, contentType: String): StrResponse {
-        throw UnsupportedOperationException("AnalyzeUrl multipart upload requires the shared multipart request contract")
+        val rawBody = requestBody
+            ?: throw AnalyzeUrlInitializationException("AnalyzeUrl multipart body must be a JSON object")
+        val fields = GSON.fromJsonObject<HashMap<String, Any>>(rawBody).getOrNull()
+            ?: throw AnalyzeUrlInitializationException("AnalyzeUrl multipart body must be a JSON object")
+        val parts = fields.map { (name, value) ->
+            val uploadValue = if (value.toString() == "fileRequest") {
+                mapOf("fileName" to fileName, "file" to file, "contentType" to contentType)
+            } else value
+            when (uploadValue) {
+                is Map<*, *> -> {
+                    val partFileName = uploadValue["fileName"] as? String
+                        ?: throw AnalyzeUrlInitializationException("Multipart file part '$name' is missing fileName")
+                    val partType = uploadValue["contentType"] as? String
+                    when (val payload = uploadValue["file"]) {
+                        is java.io.File -> SourceMultipartPart(name, fileName = partFileName, contentType = partType, file = payload)
+                        is ByteArray -> SourceMultipartPart(name, fileName = partFileName, contentType = partType, bytes = payload.copyOf())
+                        is String -> SourceMultipartPart(name, value = payload, fileName = partFileName, contentType = partType)
+                        else -> SourceMultipartPart(name, value = GSON.toJson(payload), fileName = partFileName, contentType = partType)
+                    }
+                }
+                else -> SourceMultipartPart(name, value = value.toString())
+            }
+        }
+        val multipartRequest = request().copy(
+            method = "POST",
+            body = null,
+            multipartParts = parts,
+            multipartType = type,
+        )
+        AnalyzeUrlHttpRuntime.rateLimiter().acquire(engineSource().id, engineSource().concurrentRate)
+        return http().newCallStrResponse(multipartRequest, retry)
     }
 
     fun getErrResponse(error: Throwable): Response {
