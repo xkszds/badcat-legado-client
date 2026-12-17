@@ -1,3 +1,10 @@
+## 1475 — Migrate pinned InputStreamDataSource and Media3 dependency baseline
+
+- Migrated the pinned Legado `InputStreamDataSource` implementation under the original package, preserving DataSpec position/length handling, transfer lifecycle callbacks, unknown-length EOF behavior and known-length truncation errors. The DataSource owns only the supplied InputStream; it does not create an HTTP client.
+- Added the pinned Media3 1.10.1 `media3-exoplayer` and `media3-datasource-okhttp` dependencies, matching the fixed upstream version catalog. Added Android instrumentation regression source for range reads, unknown-length streams and premature EOF.
+- This closes the reusable stream adapter/dependency foundation only. It does not yet migrate `ExoPlayerHelper`, the URL+headers MediaItem encoding/ResolvingDataSource, HTTP/cache lifecycle, or the shared-transport-backed Media3 network DataSource. Do not wire Media3's stock OkHttpDataSource.Factory to a new client; the next step must adapt the existing `SourceRequestClient.executeOwned()` response lifecycle.
+- Static source review only; instrumentation tests have not been executed. No Gradle, CI, APK, artifact download or server action.
+
 ## 1474 — Preserve source login headers for caller-owned live responses
 
 - Extended `SourceLoginSessionRequestClient` to apply the same pinned source/login/URL-option header merge before delegating `executeOwned()`. This keeps authentication semantics intact for streaming consumers that take ownership of the live OkHttp Call/ResponseBody, including the upcoming Media3 DataSource host.

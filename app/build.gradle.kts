@@ -93,6 +93,9 @@ dependencies {
     implementation(files("$buildDir/cronet-dynamic/cronet_impl_native_java.jar").builtBy("adaptCronetLoader"))
     // The Android host supplies a persistent CookieJar to the shared source HTTP client.
     implementation("com.squareup.okhttp3:okhttp:5.4.0")
+    // Pinned Legado Media3 playback/data-source API baseline (1.10.1).
+    implementation("androidx.media3:media3-exoplayer:1.10.1")
+    implementation("androidx.media3:media3-datasource-okhttp:1.10.1")
     // Pinned Legado crypto helpers for asymmetric ciphers and signatures.
     implementation("cn.hutool:hutool-crypto:5.8.22")
     implementation("org.bouncycastle:bcprov-jdk18on:1.86")
