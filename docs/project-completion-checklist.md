@@ -1,3 +1,10 @@
+## 1404 — Migrate the pinned PageAnim leaf dependency
+
+- Added `io.legado.app.constant.PageAnim` to `:legado-model-runtime` with the exact pinned upstream integer constants (`coverPageAnim`, `slidePageAnim`, `simulationPageAnim`, `scrollPageAnim`, `noAnim`) and source-retained `@IntDef` annotation.
+- This closes one genuine leaf dependency used by the real pinned `Book` model; it does not close Book/BookChapter or their service graph.
+- Reused the existing AndroidX annotation dependency already exported by `:legado-model-runtime`; no new dependency, Room entity, DTO, fallback behavior or duplicate owner was introduced.
+- Source presence was verified from the main branch after the write. Compilation/tests remain unexecuted; no CI/APK/server action. Continue with the remaining Book model dependencies and exact production state/store bridge.
+ 
 ## 1403 — Close the Book model leaf-dependency inventory
 
 - Confirmed reusable migrated dependencies already present: `AppPattern` and `BookType` live in `:legado-model-runtime`; `NetworkUtils.getAbsoluteURL` and `ChineseUtils.s2t/t2s` exist in app runtime; `ReplaceRule` and the real file-backed replacement-rule DAO are present. These must be reused, not duplicated.
