@@ -1,3 +1,8 @@
+## 1466 — Cronet 152 dynamic loader source migrated (not executed)
+
+- Added the pinned SHA-256-guarded ASM adaptation and wired Cronet 152 Java artifacts, Loader, BuildConfig fields and release shrinker rules. No artifact download, Gradle execution, CI or APK run.
+- CronetHelper, callback/upload chain, interceptor and shared per-proxy CookieStore integration remain open; first-layer CI remains blocked.
+
 ## 1465 — Cronet AppConfig host settings source added (not executed)
 
 - Added the pinned Cronet preference switch and String/List custom-host map facade with Android regression source. No instrumentation, Gradle, CI or APK run.

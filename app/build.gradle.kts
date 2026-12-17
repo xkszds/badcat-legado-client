@@ -7,6 +7,10 @@ plugins {
 
 // Keep the pinned upstream Cronet artifact downloader available as an explicit task.
 apply(from = "download.gradle")
+apply(from = "cronet-loader.gradle")
+
+val cronetVersion = providers.gradleProperty("CronetVersion").get()
+val cronetMainVersion = providers.gradleProperty("CronetMainVersion").get()
 
 android {
     namespace = "app.badcat.client"
@@ -19,6 +23,18 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         versionCode = 1
         versionName = "0.1.0-integration"
+        buildConfigField("String", "Cronet_Version", "\\"$cronetVersion\\"")
+        buildConfigField("String", "Cronet_Main_Version", "\\"$cronetMainVersion\\"")
+    }
+
+    buildFeatures {
+        buildConfig = true
+    }
+
+    buildTypes {
+        getByName("release") {
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "cronet-proguard-rules.pro")
+        }
     }
 
     compileOptions {
@@ -69,6 +85,12 @@ dependencies {
     implementation("org.apache.commons:commons-text:1.13.1")
     // The app hosts coroutine-based source catalog operations and background engine calls.
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
+    // Pinned Cronet 152 Java API/runtime classes; only the native implementation JAR is adapted.
+    implementation(fileTree("cronetlib") {
+        include("*.jar", "*.aar")
+        exclude("cronet_impl_native_java.jar")
+    }.builtBy("downloadCronet"))
+    implementation(files("$buildDir/cronet-dynamic/cronet_impl_native_java.jar").builtBy("adaptCronetLoader"))
     // The Android host supplies a persistent CookieJar to the shared source HTTP client.
     implementation("com.squareup.okhttp3:okhttp:5.4.0")
     // Pinned Legado crypto helpers for asymmetric ciphers and signatures.

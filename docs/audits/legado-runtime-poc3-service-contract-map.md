@@ -884,3 +884,11 @@ Pinned source: `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`.
 - Pinned `AppConfig.isCronet` reads the default preference key `PreferKey.cronet` (default false). `customHosts` is the JSON string preference `PreferKey.customHosts`; `hostMap` parses the upstream String-or-List value shape with the existing pinned GSON adapter.
 - Badcat now exposes these values through its fixed-package `AppConfig` facade and reads them on demand, avoiding a stale cache when preferences change. Android regression source covers switch persistence, both host-map shapes and immediate changes; it has not been executed.
 - This closes only the host settings dependency. Cronet 152 artifacts are provisioned by an explicit task but not downloaded. Loader/dynamic JAR adaptation, engine initialization, callback and upload-provider implementations, interceptor placement, cookie persistence on Cronet responses, proxy behavior and AnalyzeUrl call-site integration remain open.
+
+
+## 24.22 — Cronet 152 dynamic native-loader adaptation (1466)
+
+- Pinned source: `app/cronet-loader.gradle` and `CronetLoader.kt` at `330e606c4d57e08adc056ff8ab7a4132c784da9`.
+- The app now verifies the official `cronet_impl_native_java.jar` SHA-256 (`63e84592871f3d6e0509887c6d756a9c773385ef87e287f02ebc2a9314d6ffc8`) before ASM adaptation. Only the two Cronet-specific `loadLibrary` call sites are redirected to `CronetLoader`; the AOSP branch and native/JNI implementation remain unchanged, and the loaded flag is set only after the redirected load path returns.
+- Gradle includes the six unmodified JARs and the adapted native JAR; BuildConfig exposes both pinned Cronet versions; release shrinker rules preserve reflective providers and JNI methods. `adaptCronetLoader` depends on the explicit `downloadCronet` bootstrap and is not attached directly to preBuild/CI.
+- Source review only; no artifact download or Gradle/test execution. This does not close engine initialization, callbacks, upload providers, interceptor/cookie/proxy integration or AnalyzeUrl. Do not report Cronet runtime as functional yet.
