@@ -24,7 +24,7 @@ import java.io.ByteArrayInputStream
 import java.io.InputStream
 import java.util.concurrent.atomic.AtomicBoolean
 
-/** Pinned data-URI loader; only participates when Glide's manga option is enabled. */
+/** Pinned data-URI loader; declines only when Glide's manga option is explicitly disabled. */
 class LegadoDataUrlLoader : ModelLoader<String, InputStream> {
 
     override fun buildLoadData(

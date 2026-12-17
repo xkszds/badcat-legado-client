@@ -9,6 +9,7 @@ import com.bumptech.glide.annotation.GlideModule
 import com.bumptech.glide.load.engine.cache.InternalCacheDiskCacheFactory
 import com.bumptech.glide.load.engine.cache.MemorySizeCalculator
 import com.bumptech.glide.load.model.GlideUrl
+import java.io.File
 import java.io.InputStream
 import io.legado.app.help.glide.LegadoDataUrlLoader
 import io.legado.app.help.glide.OkHttpModeLoaderFactory

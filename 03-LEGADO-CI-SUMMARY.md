@@ -1,3 +1,7 @@
+## Current third-category status — 1484
+
+GlideImageGetter is restored for HTML inline SVG/data URIs, URL-option sizing/alignment, sourceOrigin, cached Glide targets and GIF lifecycle, using the installed real BookSource context rather than inventing an appDb DAO. The repository still lacks an active manga/HTML reader call site to install/clear that context and own the getter. WebView/webJs host dependency closure and remaining JsExtensions call-site review remain open. Regression sources were added but not executed; no Gradle, CI, APK, artifact download or server action has occurred.
+
 ## Current third-category status — 1483
 
 Pinned Glide public option/loader names and ImageLoader path/Bitmap/File/Fragment lifecycle APIs are now restored over the shared loader. Data-URI loading follows upstream null-vs-false mangaOption semantics. Async bitmap recycling and manga progress callbacks are in place. The current repository still has no GlideImageGetter/HTML reader call site or manga-reader lifecycle hook; WebView/webJs host integration and remaining JsExtensions call-site review remain open. Regression sources were added but not executed; no Gradle, CI, APK, artifact download or server action has occurred.

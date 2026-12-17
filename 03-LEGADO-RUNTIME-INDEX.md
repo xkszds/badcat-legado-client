@@ -1,3 +1,12 @@
+## 1484 — Restore HTML GlideImageGetter, SVG/data-URI and GIF lifecycle
+
+- 日期：2026-12-17。
+- Migrated the pinned `GlideImageGetter` HTML ImageGetter: inline SVG/data-URI decoding through existing `SvgUtils`, UrlOption parsing/width/style alignment, cached Glide targets, sourceOrigin option, GIF animation lifecycle, TextView invalidation/layout notification and lifecycle-bound requests.
+- The pinned appDb facade in this repository intentionally has no `bookSourceDao`; the getter resolves its real `BookSource` from the already-installed `MangaImageContext` (which is materialized from the retained raw BookSource JSON by `BadcatReadingEngineRegistry.installMangaContext(book)`). No second Room owner or blocking DB lookup was added.
+- Corrected the Glide module's `java.io.File` import for its existing String→File registration and clarified the Data URL loader's explicit-false-only option behavior.
+- Added an instrumentation regression source for inline SVG data URI bounds. Tests have not been executed. There is still no active manga/HTML reader call site in this repository to install/clear the context or own the getter lifecycle; the helper itself is migrated, but UI hookup is not claimed complete.
+- Static source review only; no Gradle, CI, APK, artifact download or server action.
+
 ## 1483 — Restore Glide public loader options and ImageLoader facade
 
 - 日期：2026-12-17。
