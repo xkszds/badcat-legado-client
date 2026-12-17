@@ -20,8 +20,7 @@
 - 唯一开发分支：main；写入前核对 HEAD，提交使用旧 HEAD 作 expected SHA，提交后重新核对分支和清单。
 - 固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a；不得静默升级。
 - 当前主线：第三阶段上游核心差异闭合。真实上游类型、服务和依赖必须迁移；不得用 DTO、Any?、marker 或空实现冒充闭合。
-- 当前最新第三类记录：1439。1439 修正 BookHelp.hasContent() 在 1437 将本地文件判断迁入 BookLocalUriExtensions 后仍调用旧 isLocalTxt(book) 函数名的问题，改用 book.isLocalTxt 并移除失效导入。1438 已迁入 pinned EpubFile/EpubToc/CloseableCache/BaseLocalBookParse 与 epublib ZIP/OPF/NCX parser；BookHelp 新增 SAF/file PFD、EPUB ZipFile 缓存及 EPUB 正文缓存修复/物化，LocalBook 接入 TXT/EPUB 正文和 URI 输入流。minimal EPUB instrumentation 源码未执行。下一步迁移 LocalBook archive restore/WebDAV recovery 与 UMD/PDF/MOBI reader，再做图片资源下载/原子提交和无效缓存清理。
-- 已覆盖：Book/BookChapter/SearchBook/ReadRecord 的 Room projection 与 raw JSON lossless mapping；保持现有 projection entity 为唯一 Room owner。ReadRecord.saveWithCover、时长累计、封面持久化和完整 ReadRecordDao 查询/聚合/元数据 API 已迁入。Book.migrateTo() 的 pinned 章节匹配/进度迁移、Book+TOC 单事务替换与 BookChapter TOC DAO 已迁入；ContentHelp、ContentProcessor 和 BookHelp 的远程章节缓存读写/原子保存/缓存迁移/stale-write fencing/同标题标记已迁入。尚未闭合：BookHelp EPUB/UMD/PDF/MOBI 正文读取、图片资源下载/提交和无效缓存清理，BookSource/AnalyzeUrl 真实 runtime host；活动 ReadBook 状态解除、完整 ReadBook 生命周期 owner 与 CanvasRecorder 绘制实现仍未迁入。
+- 当前最新第三类记录：1440。1440 迁入 pinned UmdFile，接通 UMD 章节目录/正文/图片/元数据与 LocalBook 生产 dispatch，并使用现有 UMD parser 和 Book URI resolver；仅完成静态上游/API 对照，未执行 Gradle 编译或测试。1438 已迁入 EPUB parser/file-descriptor 服务；1439 修复 BookHelp 本地 TXT predicate。仍未闭合：PDF/MOBI reader、archive restore/WebDAV recovery、图片资源下载/原子提交和无效缓存清理；BookSource/AnalyzeUrl 真实 runtime host；活动 ReadBook 状态解除、完整 ReadBook 生命周期 owner 与 CanvasRecorder 绘制实现。
 
 ## 执行约束
 
@@ -34,4 +33,4 @@
 
 ## 唯一下一步
 
-下一步迁移 BookHelp 本地文件描述符/EPUB archive reader 与真实 epublib parser，再迁移 UMD/PDF/MOBI reader、图片资源服务和无效缓存清理；随后把 ContentProcessor 接入真实 ReadBook 加载/缓存/章节回调生命周期；随后审查 BookSource/AnalyzeUrl 真实 runtime host，再迁移完整 ReadBook owner并解除删除活动书籍状态。所有 DAO 继续复用唯一 LegadoCoreDatabase，不注册重复实体。当前不运行 CI。
+继续按 pinned 上游顺序迁移 PDF reader（先闭合其 Android/Bitmap/SystemUtils 依赖），再迁移 MOBI reader 及其完整 mobi parser 源码依赖；随后补齐 LocalBook archive restore/WebDAV recovery、图片资源下载/原子提交和无效缓存清理。之后接通 ContentProcessor 与真实 ReadBook 加载/缓存/章节回调生命周期，再审查 BookSource/AnalyzeUrl 真实 runtime host、完整 ReadBook owner 和活动书籍状态解除。当前不运行 CI。
