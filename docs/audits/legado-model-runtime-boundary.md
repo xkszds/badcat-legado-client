@@ -104,3 +104,8 @@ The pinned BookSourcePart is now represented as a Room DatabaseView over book_so
 ## Book/BookChapter persistence reconciliation (record 1388)
 
 The existing LegadoRoomEntityMapper and LegadoCoreModelStore already provide complete Book/BookChapter typed projection mapping, atomic typed/raw JSON persistence, identity validation and lossless export. Keep LegadoBookEntity/LegadoBookChapterEntity as the single Room owners. The remaining gap is the real app-runtime Book/BookChapter types/services and their production bridge to this store; do not add duplicate Room entities.
+
+
+## Replacement-rule DAO host adapter (record 1395)
+
+The app currently persists replacement rules through `FileReplaceRuleCatalog` (AtomicFile JSON) and selects scope matches through `LegadoReplaceRuleSelector`; the pinned upstream `ReplaceRule` model exists but is not registered as a second Room owner. Record 1395 adds a synchronous DAO-shaped adapter that maps catalog records to that existing model, delegates title/content scope selection to the existing selector, and maps enable updates back to the same catalog. It is not yet wired into the future `appDb` facade. This deliberately avoids creating a duplicate Room `replace_rules` table.

@@ -1,3 +1,9 @@
+## 1395 — Add the file-backed replacement-rule DAO host adapter
+
+- Added a synchronous DAO-shaped adapter over the existing AtomicFile-backed FileReplaceRuleCatalog and LegadoReplaceRuleSelector. It maps stored records to the existing ReplaceRule model, preserves title/content scope filtering and order, and mirrors Room UPDATE no-op behavior for missing IDs.
+- Added Android instrumentation regression source for title/content selection, enabled-state persistence and missing-ID updates. Not executed.
+- This is a reusable production adapter, not yet wired into the appDb facade; no second Room replace_rules table was added. Book/BookChapter runtime services and the complete AnalyzeUrl/BaseSource/JsExtensions cycle remain open. No Gradle/CI/APK/server action.
+
 ## 1394 — Migrate the pinned reader configuration runtime
 
 - Ported pinned ReadBookConfig, ReadTipConfig and ReaderInfoTemplate, plus the exact upstream default read-config asset. Adapted the generated R package to app.badcat.client and isolated DefaultData.readConfigs behind ReadBookConfigDefaults so unrelated Room owners are not imported.
