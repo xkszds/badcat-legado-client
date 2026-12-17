@@ -105,7 +105,7 @@ class ContentProcessor private constructor(
         val book = appDb.bookDao.getBookByOrigin(bookName, bookOrigin) ?: return
         removeSameTitleCache.clear()
         removeSameTitleCache.addAll(
-            BookContentProcessorFiles.getChapterFiles(book).filter { it.endsWith("nr") },
+            BookHelp.getChapterFiles(book).filter { it.endsWith("nr") },
         )
     }
 

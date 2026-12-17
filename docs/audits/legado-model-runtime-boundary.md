@@ -274,3 +274,10 @@ ContentProcessor now reproduces the pinned content pipeline: processor reuse per
 Regex and @js rules reuse the existing LegadoLiteralReplacement deadline matcher and RhinoLegadoJsReplacementEvaluator. Each rule is evaluated in caller order so timeout/error behavior and effective-rule accounting remain per-rule. BookContentProcessorFiles stores .nr marker files in a dedicated per-book files directory; it is not the parsed/offline FileChapterContentCache.
 
 JVM tests cover paragraph title metrics, same-title matching, literal content replacement and marker persistence; tests remain unexecuted. Remaining BookHelp file/image services and ReadBook lifecycle integration are still open.
+
+
+## BookHelp content cache and save-fence slice (record 1431)
+
+BookHelp now owns the remote per-book chapter content cache in externalFiles/book_cache. It provides cache-folder listing/migration, has/get/save/delete content operations, atomic file replacement, same-title marker persistence and per-(bookUrl,chapterIndex) save tokens. ContentSaveFence rejects stale writes after chapter deletion, manual replacement or cache-folder migration. ContentProcessor reads and writes the same BookHelp marker directory.
+
+Android instrumentation source covers content cache round-trip, late-write rejection, cache-folder migration and marker state. Tests remain unexecuted. Local TXT/EPUB reading, image/resource acquisition and commit, and invalid-cache cleanup remain open.

@@ -20,8 +20,8 @@
 - 唯一开发分支：main；写入前核对 HEAD，提交使用旧 HEAD 作 expected SHA，提交后重新核对分支和清单。
 - 固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a；不得静默升级。
 - 当前主线：第三阶段上游核心差异闭合。真实上游类型、服务和依赖必须迁移；不得用 DTO、Any?、marker 或空实现冒充闭合。
-- 当前最新第三类记录：1430。1430 修正 1429 的同标题标记目录：改用 pinned BookHelp 的 externalFiles/book_cache/<book-folder>，使 getChapterFiles() 能发现 .nr 文件；本地 TXT 返回空集合；移除会误删整本解析缓存的宽泛清理方法，并新增 marker 删除不影响章节缓存的回归源码。测试未执行。1429 迁入 pinned ContentProcessor 完整内容生成链：同标题去重、段落重排、简繁转换、特殊 HTML、正文替换、超时禁用、有效规则统计和标题回填；Regex/JS 复用现有有界替换/Rhino host。新增 per-book .nr 持久标记文件，与解析章节缓存分离。新增 JVM 回归源码未执行。下一步闭合 ReadBook 使用 ContentProcessor 的真实生命周期接入和 BookHelp 其余文件/图片服务；BookSource/AnalyzeUrl 真实 host 与活动 ReadBook 状态解除仍未闭合。
-- 已覆盖：Book/BookChapter/SearchBook/ReadRecord 的 Room projection 与 raw JSON lossless mapping；保持现有 projection entity 为唯一 Room owner。ReadRecord.saveWithCover、时长累计、封面持久化和完整 ReadRecordDao 查询/聚合/元数据 API 已迁入。Book.migrateTo() 的 pinned 章节匹配/进度迁移、Book+TOC 单事务替换与 BookChapter TOC DAO 已迁入；ContentHelp 和 ContentProcessor 的段落/内容生成链、正文规则与同标题持久标记已迁入，新增 JVM 回归源码未执行。尚未闭合：BookHelp 剩余文件/图片/章节内容服务、BookSource/AnalyzeUrl 真实 runtime host；活动 ReadBook 状态解除、完整 ReadBook 生命周期 owner 与 CanvasRecorder 绘制实现仍未迁入。
+- 当前最新第三类记录：1431。1431 将 BookHelp 真实章节缓存/AtomicFile 写入、cache-folder migration、ContentSaveFence 令牌与 stale-write rejection 接入同一个 externalFiles/book_cache owner，并把 ContentProcessor .nr 标记统一到该目录。Android instrumentation 回归源码新增未执行；Android 相关测试已从 JVM 测试源移出。下一步补齐 BookHelp 本地 TXT/EPUB、图片资源下载/提交和无效缓存清理，再接入真实 ReadBook 生命周期；BookSource/AnalyzeUrl runtime host 与活动 ReadBook 状态解除仍未闭合。
+- 已覆盖：Book/BookChapter/SearchBook/ReadRecord 的 Room projection 与 raw JSON lossless mapping；保持现有 projection entity 为唯一 Room owner。ReadRecord.saveWithCover、时长累计、封面持久化和完整 ReadRecordDao 查询/聚合/元数据 API 已迁入。Book.migrateTo() 的 pinned 章节匹配/进度迁移、Book+TOC 单事务替换与 BookChapter TOC DAO 已迁入；ContentHelp、ContentProcessor 和 BookHelp 的远程章节缓存读写/原子保存/缓存迁移/stale-write fencing/同标题标记已迁入。尚未闭合：BookHelp 本地 TXT/EPUB、图片资源下载/提交和无效缓存清理，BookSource/AnalyzeUrl 真实 runtime host；活动 ReadBook 状态解除、完整 ReadBook 生命周期 owner 与 CanvasRecorder 绘制实现仍未迁入。
 
 ## 执行约束
 
