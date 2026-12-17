@@ -1,3 +1,9 @@
+## 1390 — Add pinned ZIP utilities and shared archive path validation
+
+- Ported pinned ZipUtils, ArchivePathUtils and DebugLog into app runtime. DebugLog only adapts the generated BuildConfig package to this app's namespace; archive path canonicalization and ZIP extraction semantics remain pinned.
+- Added the upstream ArchivePathUtils regression suite covering same-prefix sibling traversal, absolute paths, normalized child paths, symlink escape and safe ZIP extraction. Test source not executed.
+- ZipUtils now closes one ReadBookConfig dependency branch; BitmapUtils, DefaultData/readConfig assets and the remaining reader configuration services remain open. No Gradle/CI/APK/server action.
+
 ## 1389 — Add pinned reader-configuration leaf dependencies
 
 - Ported pinned PreferKey, PunctuationCompressMode and ResourceThemeGeneration into app runtime. These are concrete leaves of the upcoming ReadBookConfig/Book service closure, not substitute config objects.
