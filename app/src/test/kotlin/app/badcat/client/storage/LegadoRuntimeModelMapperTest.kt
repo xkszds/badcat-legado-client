@@ -160,13 +160,13 @@ class LegadoRuntimeModelMapperTest {
     @Test
     fun bookChapterAbsoluteUrlUsesPinnedOptionSuffixBoundary() {
         val chapter = BookChapter(
-            url = "relative/chapter , {""headers"":{""X-Test"":""1""}}",
+            url = """relative/chapter , {"headers":{"X-Test":"1"}}""",
             title = "Chapter",
             baseUrl = "https://example.test/catalog/",
             bookUrl = "book",
         )
         assertEquals(
-            "https://example.test/catalog/relative/chapter,{""headers"":{""X-Test"":""1""}}",
+            """https://example.test/catalog/relative/chapter,{"headers":{"X-Test":"1"}}""",
             chapter.getAbsoluteURL(),
         )
         val volume = BookChapter(

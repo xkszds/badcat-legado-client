@@ -168,3 +168,8 @@ The mapper and absolute-URL JVM regression source was added but not executed. Ti
 The SearchBook conversion regression now covers both SearchBook.toBook() and Book.toSearchBook(), including the transient infoHtml/tocHtml transfer. The BookChapter absolute-URL fixture uses a Kotlin raw string so its embedded JSON option suffix is represented literally and the test source remains syntactically valid.
 
 No test was executed. This is a regression-source correction only; BookChapter timed replacement/display and the remaining Book DAO/lifecycle service dependencies remain open.
+
+
+## Absolute-URL regression literal correction (record 1415)
+
+The test fixture now stores the option suffix as a valid Kotlin triple-quoted string with the JSON quotes preserved. The prior correction attempt did not match the doubled-quote line in the file; this update replaces the full source lines and checks that the malformed literal is absent. No test execution occurred.

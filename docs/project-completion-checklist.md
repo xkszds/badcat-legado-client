@@ -1,3 +1,8 @@
+## 1415 — Fix the absolute-URL test literal and latest CI index
+
+- Rewrote the embedded URL-option JSON fixture as valid Kotlin triple-quoted strings. The previous automated replacement did not match the stored doubled-quote literal, so this follow-up explicitly replaces the full source lines and verifies the old malformed form is absent.
+- Synchronized the CI summary's latest-record pointer to 1415. No production code changed; JVM regression source remains unexecuted and no CI/build/APK/server action was started.
+
 ## 1414 — Correct the SearchBook and absolute-URL regression source
 
 - Corrected the BookChapter option-suffix fixture to use valid Kotlin raw strings, preserving the embedded JSON literally. Extended the SearchBook conversion regression to exercise SearchBook.toBook() and Book.toSearchBook(), including the transient infoHtml/tocHtml transfer.
