@@ -1,6 +1,10 @@
-## Current third-category status — 1502
+## Current third-category status — 1503
 
-Pinned BaseViewModel, HandleFileViewModel and FilePickerViewModel migrated. BaseViewModel resolves context from the AndroidViewModel Application owner because this host has no io.legado.app.App subclass. Request runtime/PermissionActivity remain migrated. HandleFileContract/HandleFileActivity/FilePickerDialog remain open because the UI base classes, bindings/layouts, adapters/widgets and resources are absent. No tests, Gradle, CI or APK were run.
+Pinned BaseViewModel, HandleFileViewModel, FilePickerViewModel, RecyclerAdapter, ItemViewHolder, ItemAnimation, CoroutineExtensions and FilePickerIcon migrated. RecyclerAdapter uses the platform long-click listener equivalent instead of the unavailable Splitties Views extension. HandleFileContract/HandleFileActivity/FilePickerDialog remain open because BaseActivity/VMBaseActivity, BaseDialogFragment, bindings/layouts, VerticalDivider, alert/theme/viewbinding helpers and resources remain absent. No tests, Gradle, CI or APK were run.
+
+## Previous dependency snapshot — 1502
+
+Pinned BaseViewModel, HandleFileViewModel and FilePickerViewModel migrated. BaseViewModel resolves context from the AndroidViewModel Application owner because this host has no io.legado.app.App subclass. Request runtime/PermissionActivity remain migrated. The reusable RecyclerView adapter/animation/icon substrate was subsequently migrated by record 1503. No tests, Gradle, CI or APK were run.
 
 ## Previous dependency snapshot — 1501
 

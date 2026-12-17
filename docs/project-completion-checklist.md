@@ -1,3 +1,11 @@
+## 1503 — Migrate pinned RecyclerView adapter substrate
+
+- 日期：2026-12-17。
+- Migrated pinned `RecyclerAdapter` (`f0741c88b330bbb1932124d9389453c69c472250`), `ItemViewHolder` (`da57d462752e79d11a31beda5ca0674f2661a53b`), `ItemAnimation` (`2285c824245787c55e788c61da7f99efe578c644`), `CoroutineExtensions` (`2f6c1400b89d6659891b599775eaa7290ee27d4e`) and the original `FilePickerIcon.java` image-byte asset (`138b2be3e6474b821e01db636dafbaa0e97bf3d5`).
+- The adapter retains header/footer handling, typed ViewBinding holders, item click/long-click callbacks, DiffUtil update/version fencing, drag/update pause state, GridLayoutManager span sizing and item animations. Reused the current app Coroutine wrapper and added the missing pinned timeout/cancellation helpers.
+- The only source adaptation replaces the absent Splitties Views `onLongClick` extension with Android's equivalent `setOnLongClickListener`, preserving the callback's Boolean consumed result and returning false when the item no longer exists. No extra dependency or parallel adapter was introduced.
+- These files close reusable adapter/animation/icon prerequisites for FilePickerDialog; BaseDialogFragment, BaseActivity/VMBaseActivity, FilePickerDialog's generated bindings/layouts, custom widget dependencies and remaining resources are still open. Source-only migration; no tests, Gradle, CI, APK, artifact download or server action.
+
 ## 1502 — Migrate pinned file-flow ViewModel substrate
 
 - 日期：2026-12-17。
