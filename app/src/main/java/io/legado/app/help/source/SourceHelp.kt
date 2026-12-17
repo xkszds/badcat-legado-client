@@ -43,7 +43,7 @@ object SourceHelp {
     fun getSource(key: String?): BaseSource? {
         if (key.isNullOrBlank()) return null
         val record = runCatalog { catalog.all() }.singleOrNull { it.id == key } ?: return null
-        val rawJson = record.rawJson.takeIf(String::isNotBlank)
+        val rawJson = record.rawJson?.takeIf(String::isNotBlank)
             ?: throw IllegalStateException("BookSource $key has no retained raw JSON")
         val source = GSON.fromJson(rawJson, BookSource::class.java)
             ?: throw IllegalStateException("BookSource $key raw JSON decoded to null")
