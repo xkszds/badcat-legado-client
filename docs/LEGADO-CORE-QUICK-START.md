@@ -16,6 +16,8 @@
 
 ## 当前基线
 
+- 当前最新第三类记录：1529。已迁入 BaseDialogFragment（show/dismiss 重入保护、配置变更安全 finishOnDismiss、软键盘适配、协程执行与 TextInputLayout parent 查找），补齐 setBackgroundKeepPadding。宿主无 E-Ink 模式及边框资源，省略对应分支；普通主题背景/键盘行为保留。
+
 - 当前最新第三类记录：1529。已迁入 pinned ReadConfigImport 事务 helper，复用 ReadBookConfig owner 锁；少于 5 个预设时恢复默认项，按名称替换/追加，保存失败回滚内存列表。并发/回滚回归测试源码已添加但未执行。仅闭合在线导入的阅读配置事务依赖，不代表 OnLineImportViewModel/Activity 或导入 UI 已完成。
 
 - 当前最新第三类记录：1528。已迁入 DownloadService/Download.start，包含 DownloadManager 任务、进度轮询、取消、完成/失败结果通知、Android 16 promoted progress、稳定通知 ID 与 app update 标记。补齐 startService/servicePendingIntent/openFileUri、FileProvider、图标/字符串、channel/authority、dataSync 前台服务 Manifest 权限。通知 channel 由 DownloadService 首次启动时惰性创建（宿主无上游 App Application 初始化）。回归测试源码已添加但未执行。

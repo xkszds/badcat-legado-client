@@ -1,5 +1,9 @@
 ## Current third-category status — 1529
 
+BaseDialogFragment is migrated with lifecycle/show-dismiss guards, configuration-safe finishOnDismiss, keyboard adaptation, coroutine execution and TextInputLayout parent lookup. setBackgroundKeepPadding is added. E-Ink-specific dim/border behavior is omitted because the host has no E-Ink mode/assets; ordinary theme background and keyboard behavior remain. No tests, Gradle, CI or APK were run.
+
+## Current third-category status — 1529
+
 ReadConfigImport.kt is migrated from the pinned upstream transaction contract. The operation uses the ReadBookConfig owner lock, restores defaults for undersized lists, replaces/appends by preset name and rolls back the in-memory list on failure. Regression source covers rollback and concurrency but is not executed; OnLineImportViewModel/activity remain open. No Gradle, CI or APK were run.
 
 ## Current third-category status — 1528

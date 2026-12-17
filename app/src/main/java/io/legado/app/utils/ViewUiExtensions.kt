@@ -47,3 +47,12 @@ fun View.setOnApplyWindowInsetsListenerCompat(
         windowInsets
     }
 }
+
+fun View.setBackgroundKeepPadding(backgroundResId: Int) {
+    val left = paddingLeft
+    val top = paddingTop
+    val right = paddingRight
+    val bottom = paddingBottom
+    setBackgroundResource(backgroundResId)
+    setPadding(left, top, right, bottom)
+}

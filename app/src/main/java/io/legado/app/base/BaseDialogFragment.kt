@@ -4,18 +4,25 @@ import android.content.DialogInterface
 import android.content.DialogInterface.OnDismissListener
 import android.os.Build
 import android.os.Bundle
+import android.view.Gravity
 import android.view.View
+import android.view.WindowManager
 import android.widget.EditText
 import androidx.annotation.LayoutRes
 import androidx.fragment.app.DialogFragment
 import androidx.fragment.app.FragmentManager
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.textfield.TextInputLayout
 import io.legado.app.R
 import io.legado.app.constant.AppLog
+import io.legado.app.help.config.AppConfig
 import io.legado.app.help.coroutine.Coroutine
 import io.legado.app.lib.theme.ThemeStore
 import io.legado.app.utils.disableAutoFill
+import io.legado.app.utils.dpToPx
+import io.legado.app.utils.setBackgroundKeepPadding
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlin.coroutines.CoroutineContext
@@ -37,14 +44,9 @@ abstract class BaseDialogFragment(
         super.onStart()
         dialog?.window?.decorView?.disableAutoFill()
         if (adaptationSoftKeyboard) {
-            dialog?.window?.setBackgroundDrawableResource(android.R.color.transparent)
-        } else {
-            // The current Badcat host has no E-Ink mode setting or border resources.
-            // Keep the normal dialog lifecycle and avoid introducing a synthetic mode flag.
+            dialog?.window?.setBackgroundDrawableResource(R.color.transparent)
         }
-    }
-
-    override fun onCreate(savedInstanceState: Bundle?) {
+    }(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N) {
             //不加这个android 5.0对话框顶部会有空白
@@ -58,7 +60,7 @@ abstract class BaseDialogFragment(
             view.findViewById<View>(R.id.vw_bg)?.setOnClickListener(null)
             view.setOnClickListener { dismiss() }
         } else {
-            view.setBackgroundColor(ThemeStore.backgroundColor(requireContext()))
+            view.setBackgroundColor(ThemeStore.backgroundColor())
         }
         onFragmentCreated(view, savedInstanceState)
         observeLiveBus()

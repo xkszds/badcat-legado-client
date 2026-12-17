@@ -1,3 +1,10 @@
+## 1529 — Migrate BaseDialogFragment host
+
+- 日期：2026-12-18。
+- Migrated pinned BaseDialogFragment lifecycle, show/dismiss re-entry guard, configuration-safe finish-on-dismiss behavior, soft-keyboard adaptation, coroutine execution and TextInputLayout parent lookup.
+- Added the shared setBackgroundKeepPadding view helper used by dialog/window UI.
+- Host adaptation: no E-Ink mode or E-Ink dialog border assets exist in this app, so the unavailable E-Ink dim/border branch is omitted; standard theme background and keyboard behavior remain. No tests, Gradle, CI, APK, artifact download or server action.
+
 ## 1529 — Migrate read-config import transaction
 
 - 日期：2026-12-18。
