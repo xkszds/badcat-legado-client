@@ -6,6 +6,7 @@ import io.legado.app.data.entities.BookChapter
 import io.legado.app.help.book.LocalTextBookReader
 import io.legado.app.help.book.getLocalUri
 import io.legado.app.help.book.isLocalTxt
+import io.legado.app.help.book.isUmd
 import io.legado.app.utils.MD5Utils
 import io.legado.app.utils.inputStream
 import splitties.init.appCtx
@@ -13,23 +14,47 @@ import java.io.File
 import java.io.InputStream
 
 /**
- * Local-book content entry points required by BookHelp and the pinned EPUB reader.
- * File relocation is resolved by Book.getLocalUri(); archive/WebDAV restoration remains a
- * separate not-yet-migrated branch and is not silently emulated here.
+ * Local-book reader dispatch. The reader implementations are kept separate so each format
+ * retains its pinned parser and resource lifecycle.
  */
 object LocalBook {
     fun getBookInputStream(book: Book): InputStream =
         book.getLocalUri().inputStream(appCtx).getOrThrow()
 
+    fun getChapterList(book: Book): ArrayList<BookChapter> = when {
+        book.isEpub -> EpubFile.getChapterList(book)
+        book.isUmd -> UmdFile.getChapterList(book)
+        else -> throw IllegalArgumentException("Unsupported local book format: ${book.originName}")
+    }
+
     fun getContent(book: Book, chapter: BookChapter): String? = try {
         when {
             book.isEpub -> EpubFile.getContent(book, chapter)
+            book.isUmd -> UmdFile.getContent(book, chapter)
             book.isLocalTxt -> LocalTextBookReader.getContent(book, chapter)
             else -> null
         }
     } catch (error: Exception) {
         AppLog.put("获取本地书籍内容失败\n${error.localizedMessage}", error)
         "获取本地书籍内容失败\n${error.localizedMessage}"
+    }
+
+    fun getImage(book: Book, href: String): InputStream? = when {
+        book.isEpub -> EpubFile.getImage(book, href)
+        book.isUmd -> UmdFile.getImage(book, href)
+        else -> null
+    }
+
+    fun upBookInfo(book: Book) {
+        when {
+            book.isEpub -> EpubFile.upBookInfo(book)
+            book.isUmd -> UmdFile.upBookInfo(book)
+        }
+    }
+
+    fun clear(bookUrl: String) {
+        EpubFile.clear(bookUrl)
+        UmdFile.clear(bookUrl)
     }
 
     fun getCoverPath(book: Book): String {

@@ -1,3 +1,10 @@
+## 1440 — Migrate the pinned UMD local-book reader and dispatch
+
+- Migrated the exact pinned `UmdFile` reader implementation from `330e606c4d57e08adc056ff8ab7a4132c784da9`, including UmdReader parsing, metadata/cover extraction, chapter list/content, image contract and per-book parser cache invalidation.
+- Extended the production `LocalBook` entry point to dispatch EPUB/UMD chapter lists, content, images and metadata, while retaining the existing local-TXT content reader and cover-path convention.
+- UMD parser sources were already present in the app source set; no duplicate UMD dependency was added. The UMD reader uses the existing URI resolver and file input stream.
+- Static API/source comparison only. No Gradle compile, JVM/Android tests, CI, APK build or server access. PDF/MOBI readers, archive restore/WebDAV recovery, image/resource fetch/atomic commit and invalid-cache cleanup remain open.
+
 ## 1439 — Align BookHelp local-TXT predicate with Book URI extensions
 
 - Corrected BookHelp.hasContent() to use the Book.isLocalTxt extension introduced by 1437; removed the stale BookType import. This prevents a compile-time unresolved reference after the local-file predicate moved into BookLocalUriExtensions.
