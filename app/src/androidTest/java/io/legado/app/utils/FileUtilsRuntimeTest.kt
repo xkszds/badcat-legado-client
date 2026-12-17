@@ -24,7 +24,7 @@ class FileUtilsRuntimeTest {
         assertTrue(file.isFile)
         assertTrue(FileUtils.writeText(file.absolutePath, content))
         assertEquals("hello Legado", FileUtils.readText(file.absolutePath))
-        assertArrayEquals(content.toByteArray(), FileUtils.readBytes(file.absolutePath)!!
+        assertArrayEquals(content.toByteArray(), FileUtils.readBytes(file.absolutePath)!!)
         assertEquals("txt", FileUtils.getExtension(file.name))
         assertTrue(FileUtils.delete(root, deleteRootDir = true))
         assertFalse(root.exists())

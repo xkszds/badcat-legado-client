@@ -1,3 +1,8 @@
+## 1387 — Fix FileUtils instrumentation assertion syntax
+
+- Closed the missing assertion-call delimiter in the FileUtils Android instrumentation source after static read-back. No production source changed.
+- Test source remains unexecuted. No Gradle/CI/APK/server action.
+
 ## 1386 — Tighten FileUtils regression assertion types
 
 - Corrected the new Android instrumentation source to unwrap the nullable readBytes() result and use a Kotlin-safe filename projection; production upstream utility sources are unchanged.
