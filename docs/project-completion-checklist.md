@@ -1,3 +1,11 @@
+## 1500 — Close pinned AlertDialog tint dependency substrate
+
+- 日期：2026-12-17。
+- Migrated the exact pinned upstream `TintHelper.kt` (blob `055b048210c3e2684dc06802324b7fa7167cc9f9`) and `DialogExtensions.kt` (blob `7bf4e91ec91febe1607b2dc64107dba75646d91a`), including `AlertDialog.applyTint()`, input-method/layout helpers and dialog system-bar/screen-on helpers.
+- Added the exact 20 tint color resource names/values consumed by `TintHelper` in a dedicated resource file, avoiding wholesale import of the upstream colors.xml and duplicate existing app color definitions.
+- Added the three required Context theme extensions (`accentColor`, `backgroundColor`, `filletBackground`) reusing pinned `ThemeStore` and existing `dpToPx`. Added the two narrow View tint extensions consumed by DialogExtensions. Since current Badcat `AppConfig` has no upstream `isNightTheme` property, their default uses Android's resolved `uiMode`; this is an explicit host adaptation, not a second theme-state owner.
+- This closes the tint/theme source dependency required by PermissionActivity's `AlertDialog.applyTint()`. It does not migrate PermissionActivity, Request/RequestManager/PermissionsCompat, Manifest registration, or claim runtime/build validation. No tests, Gradle, CI, APK, artifact download or server action.
+
 ## 1499 — Migrate pinned theme selector and preference substrate
 
 - 日期：2026-12-17。

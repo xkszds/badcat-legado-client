@@ -1,6 +1,10 @@
-## Current third-category status — 1499
+## Current third-category status — 1500
 
-Pinned Selector, ThemeStore, ThemeUtils and ThemeStorePrefKeys migrated as the theme preference/selector substrate for PermissionActivity's AlertDialog.applyTint dependency. TintHelper, context theme extensions, required resources and PermissionActivity remain open. No tests, Gradle, CI or APK were run.
+Pinned TintHelper and DialogExtensions (including AlertDialog.applyTint) migrated with the required 20 tint color resources, Context theme extensions and narrow View tint entry points. The View tint default resolves Android uiMode because the current host AppConfig does not expose upstream isNightTheme. PermissionActivity, Request/RequestManager/PermissionsCompat and Manifest registration remain open. No tests, Gradle, CI or APK were run.
+
+## Previous dependency snapshot — 1499
+
+Pinned Selector, ThemeStore, ThemeUtils and ThemeStorePrefKeys migrated as the theme preference/selector substrate for PermissionActivity's AlertDialog.applyTint dependency. The tint helper, context theme extensions and required resources were subsequently closed by record 1500. No tests, Gradle, CI or APK were run.
 
 ## Current third-category status — 1498
 
