@@ -1,3 +1,7 @@
+## Current third-category status — 1530
+
+Repaired the BaseDialogFragment onStart/onCreate method boundary introduced during the 1529 E-Ink host adaptation. The onCreate override declaration and braces are restored; no runtime validation was run.
+
 ## Current third-category status — 1529
 
 BaseDialogFragment is migrated with lifecycle/show-dismiss guards, configuration-safe finishOnDismiss, keyboard adaptation, coroutine execution and TextInputLayout parent lookup. setBackgroundKeepPadding is added. E-Ink-specific dim/border behavior is omitted because the host has no E-Ink mode/assets; ordinary theme background and keyboard behavior remain. No tests, Gradle, CI or APK were run.

@@ -46,7 +46,9 @@ abstract class BaseDialogFragment(
         if (adaptationSoftKeyboard) {
             dialog?.window?.setBackgroundDrawableResource(R.color.transparent)
         }
-    }(savedInstanceState: Bundle?) {
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N) {
             //不加这个android 5.0对话框顶部会有空白

@@ -16,6 +16,8 @@
 
 ## 当前基线
 
+- 当前最新第三类记录：1530。修复 1529 适配时 BaseDialogFragment.onStart/onCreate 边界的源码拼接错误，已恢复 override fun onCreate 声明与方法边界；未运行构建验证。
+
 - 当前最新第三类记录：1529。已迁入 BaseDialogFragment（show/dismiss 重入保护、配置变更安全 finishOnDismiss、软键盘适配、协程执行与 TextInputLayout parent 查找），补齐 setBackgroundKeepPadding。宿主无 E-Ink 模式及边框资源，省略对应分支；普通主题背景/键盘行为保留。
 
 - 当前最新第三类记录：1529。已迁入 pinned ReadConfigImport 事务 helper，复用 ReadBookConfig owner 锁；少于 5 个预设时恢复默认项，按名称替换/追加，保存失败回滚内存列表。并发/回滚回归测试源码已添加但未执行。仅闭合在线导入的阅读配置事务依赖，不代表 OnLineImportViewModel/Activity 或导入 UI 已完成。

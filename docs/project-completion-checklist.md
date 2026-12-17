@@ -1,3 +1,8 @@
+## 1530 — Repair BaseDialogFragment lifecycle declaration
+
+- 日期：2026-12-18。
+- Corrected the onStart/onCreate boundary in the 1529 source adaptation. The E-Ink branch removal had left the onCreate signature malformed; the method declaration and braces are now restored and rechecked. No runtime validation was run.
+
 ## 1529 — Migrate BaseDialogFragment host
 
 - 日期：2026-12-18。
