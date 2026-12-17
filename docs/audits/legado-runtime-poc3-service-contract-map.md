@@ -831,3 +831,16 @@ Pinned `BaseSource.getSharedGlobalStateKey()` derives the shared-global handle f
 ## Shared jsLib global-state cleanup identity correction (record 1365)
 
 Record 1365 completes record 1364: both the `SharedGlobalStateHandle` key and the `clearSourceState()` source hash now use `BookSource.id` (`bookSourceUrl` in the integration contract), not `baseUrl`. The isolation regression is located inside the actual `RhinoSourceScriptRuntimeTest` class. It remains authored but unexecuted.
+
+
+## 24.18 — HttpHelper/Cronet migration boundary (1455)
+
+Pinned sources: `app/src/main/java/io/legado/app/help/http/HttpHelper.kt` and `app/src/main/java/io/legado/app/lib/cronet/CronetHelper.kt` at `330e606c4d57e08adc056ff8ab7a4132c784da9`.
+
+Current main already has two deliberately distinct HTTP paths:
+
+- `OkHttpSourceRequestClient` is the source-request transport owner. It covers the pinned request defaults, TLS/redirect behavior, source CookieStore marker integration, proxy-scoped clients, retry handling, response decompression/charset decode, data URI handling and cancellable response consumption.
+- `LegadoSharedJsLibHttpFetcher` is the remote jsLib fetcher. It intentionally uses `CookieJar.NO_COOKIES` and does not touch source CookieStore, while matching the global HttpHelper timeout/TLS/default-header/decompression behavior.
+- App `CookieManager`, `SSLHelper`, `RequestMethod` and the pinned cookie persistence facade already exist.
+
+Still missing from the upstream HttpHelper surface: global `okHttpClient` / `getProxyClient` app APIs, manga progress client/interceptors, and the Cronet interceptor integration. The app source tree does not yet contain the pinned Cronet loader/runtime initialization closure. Do not port the upstream file verbatim as a second client owner. Implement only the missing public compatibility surface by delegating to the existing transport owner; keep the no-cookie jsLib client separate by contract. Cronet requires its actual pinned loader/runtime artifact and initialization/lifecycle dependencies before the helper can be migrated. This is a static boundary audit, not an implementation or validation pass.

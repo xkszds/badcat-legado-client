@@ -20,7 +20,7 @@
 - 唯一开发分支：main；写入前核对 HEAD，提交使用旧 HEAD 作 expected SHA，提交后重新核对分支和清单。
 - 固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a；不得静默升级。
 - 当前主线：第三阶段上游核心差异闭合。真实上游类型、服务和依赖必须迁移；不得用 DTO、Any?、marker 或空实现冒充闭合。
-- 当前最新第三类记录：1454。1454 迁入 pinned RequestMethod enum 到 legado-model-runtime，保留 GET/POST/HEAD 名称和顺序；JVM 回归源码已添加、未执行。1453 已将 BaseSource-facing ConcurrentRateLimiter 接入共享 LegadoConcurrentRateLimiter；1452 已迁入 RssSource、BaseSourceExtensions、BookSourceExtensions 和真实 BookSource raw-JSON 解析桥接；1451 已迁入 JsExtensions/BaseSource/BookSource/RssArticle 模型。已覆盖项不得重复迁入。当前真正缺口：AnalyzeUrl 对外 API/完整 runtime、HttpHelper 与 Cronet HTTP 支撑、BackstageWebView/PooledWebView/WebViewPool/WebJsExtensions、SourceHelp/SourceVerificationHelp、BatchContentContext、AnalyzeRule/WebBook 及其 UI host 依赖。`java.connect` 已走 SourceHttpGateway（审计 §24.17），不代表 AnalyzeUrl API 已完整迁入；`java.ajax` 嵌套 js/bodyJs 仍按 §21.6 保持未批准/未接通。
+- 当前最新第三类记录：1455。1455 已审查 pinned HttpHelper/Cronet 与现有 HTTP owner 的重叠：OkHttpSourceRequestClient 已覆盖来源请求的主要 HTTP 策略，SharedJsLibFetcher 保留 NO_COOKIES jsLib 语义；不能直接复制 HttpHelper 形成第二个 client owner。下一步先做复用现有请求 owner 的 HttpHelper app API adapter，再闭合 Cronet loader/runtime 依赖。1454 迁入 pinned RequestMethod enum 到 legado-model-runtime，保留 GET/POST/HEAD 名称和顺序；JVM 回归源码已添加、未执行。1454 迁入 pinned RequestMethod enum 到 legado-model-runtime，保留 GET/POST/HEAD 名称和顺序；JVM 回归源码已添加、未执行。1453 已将 BaseSource-facing ConcurrentRateLimiter 接入共享 LegadoConcurrentRateLimiter；1452 已迁入 RssSource、BaseSourceExtensions、BookSourceExtensions 和真实 BookSource raw-JSON 解析桥接；1451 已迁入 JsExtensions/BaseSource/BookSource/RssArticle 模型。已覆盖项不得重复迁入。当前真正缺口：AnalyzeUrl 对外 API/完整 runtime、HttpHelper 与 Cronet HTTP 支撑、BackstageWebView/PooledWebView/WebViewPool/WebJsExtensions、SourceHelp/SourceVerificationHelp、BatchContentContext、AnalyzeRule/WebBook 及其 UI host 依赖。`java.connect` 已走 SourceHttpGateway（审计 §24.17），不代表 AnalyzeUrl API 已完整迁入；`java.ajax` 嵌套 js/bodyJs 仍按 §21.6 保持未批准/未接通。
 
 ## 执行约束
 
@@ -33,4 +33,4 @@
 
 ## 唯一下一步
 
-继续闭合 AnalyzeUrl 的真实 API/runtime：先完成 HttpHelper、Cronet、cookie/proxy/response 支撑，再迁入 AnalyzeUrl 并复用现有 SourceHttpGateway/SourceScriptRuntime；随后接通 BackstageWebView/PooledWebView/WebJsExtensions、SourceHelp/SourceVerificationHelp、BatchContentContext、AnalyzeRule/WebBook。当前不运行 CI。
+继续迁入 pinned HttpHelper 对外 API，但必须复用现有 OkHttpSourceRequestClient/SourceHttpGateway 单一 HTTP owner，并保留 SharedJsLibHttpFetcher 的 NO_COOKIES 分支；随后补齐 CronetLoader/runtime artifact 与初始化生命周期，再接 AnalyzeUrl。不要复制第二套 HTTP client。当前不运行 CI。

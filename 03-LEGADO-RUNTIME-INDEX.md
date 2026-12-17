@@ -1,3 +1,9 @@
+## 1455 — Reconcile pinned HttpHelper/Cronet dependencies with the existing shared HTTP runtime
+
+- Audited pinned `HttpHelper.kt` and `CronetHelper.kt` against current `main`. The existing `OkHttpSourceRequestClient` already owns source-request timeout, redirect/TLS policy, User-Agent/default headers, cookie-store integration, proxy-scoped clients, retries, response decoding/decompression, data-URI handling and cancellation; `LegadoSharedJsLibHttpFetcher` separately preserves the pinned no-cookie jsLib request shape. `CookieManager`, `SSLHelper` and pinned `RequestMethod` are already present.
+- The upstream global `okHttpClient` / `getProxyClient` / manga progress client and Cronet interceptor/loader are not present as app APIs. Blindly copying `HttpHelper.kt` would create a second HTTP client owner and duplicate transport policy; Cronet migration also requires the pinned loader/runtime artifact and initialization lifecycle, not only `CronetHelper.kt`.
+- Therefore the next implementation is an app-facing pinned HttpHelper API adapter over the existing shared request owner, preserving separate NO_COOKIES jsLib behavior; then migrate Cronet only with its real loader/runtime dependency closure. Do not claim AnalyzeUrl is closed. Static source/reference review only; no production code or test changed, no Gradle/test/CI/APK/server action.
+
 ## 1454 — Migrate the pinned AnalyzeUrl RequestMethod leaf model
 
 - Migrated the exact upstream `io.legado.app.help.http.RequestMethod` enum (GET, POST, HEAD) into `:legado-model-runtime`, preserving the pinned public package, names and order required by AnalyzeUrl.
