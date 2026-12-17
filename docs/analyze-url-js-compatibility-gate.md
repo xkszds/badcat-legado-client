@@ -50,3 +50,10 @@ Commits: production `448e65c8`, `4aef75a7`, `7885908b`, `5b3192cc`, `2c9cc153`; 
 ## Verification
 
 Task 1055 was checked against the pinned upstream source and current GitHub call chain; changed files were read back from GitHub. The new repository tests have **not** been executed. No Gradle build, CI validation, device test, or APK build is claimed. The historical standalone `kotlinc` encoder smoke check does not validate this task or the full Android project.
+
+
+## Task 1469 — Restore the app AnalyzeUrl entry point
+
+- Added the fixed-package app adapter used by existing `JsExtensions.kt` calls. It evaluates URL `@js` / `<js>`, AnalyzeUrl-mode `{{...}}`, static UrlOption parsing and URL-option `js` before shared request encoding.
+- Text responses, binary `type`, raw Response and InputStream paths use the factory-installed `SourceLoginSessionRequestClient` through `SharedHttpHelperAdapter`; the app-owned source CookieStore and request limiter are reused.
+- This restores the missing call-site type and its current network surface, not the complete upstream ABI. Nested UrlOption, mutable header map, Glide/media, multipart, WebView/webJs and full exception/timing parity remain open. Tests are source-only and unexecuted.

@@ -1,3 +1,12 @@
+## 1469 — Restore the AnalyzeUrl app call-site adapter over shared transport
+
+- Added the fixed-package `io.legado.app.model.analyzeRule.AnalyzeUrl` app runtime entry used by existing `JsExtensions.kt` call sites (`ajax`, `ajaxAll`, `ajaxTestAll`, `connect`, downloads, archive fetches and font fetches). It binds the real `BaseSource`, `Book`, `BookChapter`, Rhino script scope, source variables and request context.
+- URL initialization now runs pinned `@js` / `<js>`, AnalyzeUrl-mode `{{...}}`, URL-option parsing/page tokens and URL-option `js` before query/form encoding. Normal text, binary `type`, raw Response and InputStream calls use the installed `SourceRequestClient` via `SharedHttpHelperAdapter`; the same app factory-owned transport, CookieStore and source limiter are reused.
+- `BadcatReadingEngineFactory.create()` installs its existing `SourceLoginSessionRequestClient` and shared limiter into `AnalyzeUrlHttpRuntime`; no second OkHttp client is created.
+- Added regression source for static option parsing, shared transport dispatch, query encoding and skipRateLimit. Tests have not been executed.
+- Explicit remaining boundaries: upstream `UrlOption` nested public ABI, mutable header-map semantics, `getGlideUrl`/media-item helper parity, multipart upload, WebView/webJs and full exception/call-time parity require further closure. The new adapter is not a claim of complete AnalyzeUrl parity.
+- Static source review only. No Gradle compile/test, Cronet artifact download, CI, APK or server action. Stage 3 remains open.
+
 ## 1468 — Migrate Cronet engine, callbacks and shared transport integration
 
 - Migrated pinned CronetHelper engine initialization/custom-host mapping, AbsCallBack/NewCallBack/OldCallback response and redirect handling, CallbackResult/CallbackStep, both upload providers, CronetUnavailableException and CronetInterceptor.

@@ -1,0 +1,443 @@
+package io.legado.app.model.analyzeRule
+
+import android.annotation.SuppressLint
+import android.util.Base64
+import androidx.annotation.Keep
+import app.badcat.engine.BookSource as EngineBookSource
+import app.badcat.engine.EngineErrorCode
+import app.badcat.engine.EngineResult
+import app.badcat.engine.LegadoEmbeddedScriptEvaluator
+import app.badcat.engine.LegadoEmbeddedRuleTemplate
+import app.badcat.engine.LegadoResolvedUrl
+import app.badcat.engine.LegadoUrlResolver
+import app.badcat.engine.LegadoUrlScriptRule
+import app.badcat.engine.SourceRequestClient
+import app.badcat.engine.SourceRequestFactory
+import app.badcat.engine.SourceRequestRateLimiter
+import app.badcat.engine.AnalyzeUrlInitializationException
+import io.legado.app.constant.AppConst
+import io.legado.app.data.entities.BaseSource
+import io.legado.app.data.entities.Book
+import io.legado.app.data.entities.BookChapter
+import io.legado.app.data.entities.BookSource as LegadoBookSource
+import io.legado.app.help.CacheManager
+import io.legado.app.help.JsExtensions
+import io.legado.app.help.config.AppConfig
+import io.legado.app.help.http.SharedHttpHelperAdapter
+import io.legado.app.help.http.StrResponse
+import io.legado.app.help.source.getShareScope
+import io.legado.app.help.source.getSharedGlobalStateKey
+import io.legado.app.model.Debug
+import io.legado.app.model.SharedJsScope
+import cn.hutool.core.util.HexUtil
+import io.legado.app.utils.stackTraceStr
+import com.script.buildScriptBindings
+import com.script.rhino.RhinoScriptEngine
+import com.script.rhino.runScriptWithContext
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.runBlocking
+import okhttp3.Request
+import okhttp3.Response
+import okhttp3.ResponseBody.Companion.toResponseBody
+import okhttp3.Protocol
+import okhttp3.RequestBody.Companion.toRequestBody
+import okhttp3.MediaType.Companion.toMediaType
+import java.io.ByteArrayInputStream
+import java.io.InputStream
+import java.net.URLEncoder
+import java.nio.charset.Charset
+import java.util.LinkedHashMap
+import kotlin.coroutines.ContinuationInterceptor
+import kotlin.coroutines.CoroutineContext
+import kotlin.coroutines.EmptyCoroutineContext
+
+/**
+ * App-facing AnalyzeUrl runtime adapter.
+ *
+ * URL semantics are delegated to the pinned AnalyzeUrl resolver and the script
+ * stages execute in the real BaseSource/Rhino scope. All network calls use the
+ * one SourceRequestClient installed by BadcatReadingEngineFactory; no private
+ * OkHttpClient or parallel CookieStore is created here.
+ *
+ * WebView and multipart upload require host services that are not yet installed;
+ * those options fail closed instead of silently switching transports.
+ */
+@Suppress("unused", "MemberVisibilityCanBePrivate")
+@Keep
+@SuppressLint("DefaultLocale")
+class AnalyzeUrl(
+    private val mUrl: String,
+    private val key: String? = null,
+    private val page: Int? = null,
+    private val speakText: String? = null,
+    private val speakSpeed: Int? = null,
+    private var baseUrl: String = "",
+    private val source: BaseSource? = null,
+    private val ruleData: RuleDataInterface? = null,
+    private val chapter: BookChapter? = null,
+    private val readTimeout: Long? = null,
+    private val callTimeout: Long? = null,
+    private var coroutineContext: CoroutineContext = EmptyCoroutineContext,
+    headerMapF: Map<String, String>? = null,
+    hasLoginHeader: Boolean = true,
+    private val infoMap: MutableMap<String, String>? = null,
+    private val extraParams: Map<String, String>? = null,
+) : JsExtensions {
+    constructor(mUrl: String) : this(mUrl, null)
+
+    var ruleUrl: String = mUrl
+        private set
+    var url: String = mUrl
+        private set
+    var type: String? = null
+        private set
+    val headerMap = LinkedHashMap<String, String>()
+    var urlNoQuery: String = mUrl
+        private set
+    private var resolved: LegadoResolvedUrl? = null
+    private var sourceHeaders: Map<String, String> = emptyMap()
+    private var headerMapOverride: Boolean = headerMapF != null
+    private var requestMethod: String = "GET"
+    private var requestBody: String? = null
+    private var retry: Int = 0
+    private var bodyJs: String? = null
+    private var webView: Boolean = false
+    private var webJs: String? = null
+    private var origin: String? = null
+    var serverID: Long? = null
+        private set
+    private val enabledCookieJar = source?.enabledCookieJar == true
+
+    init {
+        coroutineContext = coroutineContext.minusKey(ContinuationInterceptor)
+        val selectedHeaders = headerMapF ?: runScriptWithContext(coroutineContext) {
+            source?.getHeaderMap(hasLoginHeader && isLoginHeaderSite(mUrl))
+        }.orEmpty()
+        sourceHeaders = LinkedHashMap(selectedHeaders)
+        headerMap.putAll(selectedHeaders)
+        // The lowercase source-level proxy key is transport metadata, not an HTTP header.
+        headerMap.remove("proxy")
+        initializeUrl()
+    }
+
+    private fun isLoginHeaderSite(value: String): Boolean {
+        val activeSource = source ?: return true
+        val sourceDomain = io.legado.app.utils.NetworkUtils.getSubDomainOrNull(activeSource.getKey()) ?: return true
+        val target = value.takeIf { it.startsWith("http", true) }
+            ?: baseUrl.takeIf { it.isNotBlank() }
+            ?: return true
+        val targetDomain = io.legado.app.utils.NetworkUtils.getSubDomainOrNull(target) ?: return true
+        return targetDomain.equals(sourceDomain, ignoreCase = true)
+    }
+
+    private fun initializeUrl() {
+        val evaluator = object : LegadoEmbeddedScriptEvaluator {
+            override suspend fun evaluate(script: String, key: String?, page: Int?): EngineResult<Any?> =
+                EngineResult.Success(evalJS(script))
+
+            override suspend fun evaluateWithResult(
+                script: String,
+                key: String?,
+                page: Int?,
+                result: String,
+            ): EngineResult<Any?> = EngineResult.Success(evalJS(script, result))
+
+            override suspend fun evaluateWithContext(
+                script: String,
+                key: String?,
+                page: Int?,
+                result: String,
+                baseUrl: String,
+            ): EngineResult<Any?> {
+                this@AnalyzeUrl.baseUrl = baseUrl
+                return EngineResult.Success(evalJS(script, result))
+            }
+        }
+        val initialized = runBlocking(coroutineContext) {
+            var expanded = when (val js = LegadoUrlScriptRule.resolve(mUrl, key, page, evaluator)) {
+                is EngineResult.Failure -> throw AnalyzeUrlInitializationException(js.message, js.cause)
+                is EngineResult.Success -> js.value
+            }
+            if (expanded.contains("{{") && expanded.contains("}}")) {
+                expanded = when (val embedded = LegadoEmbeddedRuleTemplate.resolve(
+                    template = expanded,
+                    key = key,
+                    page = page,
+                    evaluator = evaluator,
+                    analyzeUrlMode = true,
+                )) {
+                    is EngineResult.Failure -> throw AnalyzeUrlInitializationException(embedded.message, embedded.cause)
+                    is EngineResult.Success -> embedded.value
+                }
+            }
+            when (val parsed = LegadoUrlResolver.resolve(
+                baseUrl = baseUrl,
+                ruleUrl = expanded,
+                page = page,
+                scriptsAlreadyEvaluated = true,
+                loginHeaderCheckUrl = mUrl,
+            )) {
+                is EngineResult.Failure -> throw AnalyzeUrlInitializationException(parsed.message, parsed.cause)
+                is EngineResult.Success -> parsed.value
+            }
+        }
+        resolved = initialized
+        baseUrl = initialized.baseUrl ?: baseUrl
+        var finalResolved = initialized
+        initialized.js?.let { script ->
+            val evaluated = evalJS(script, initialized.urlForScript ?: initialized.url)
+            if (evaluated != null) {
+                finalResolved = finalResolved.copy(
+                    url = evaluated.toString(),
+                    urlForScript = null,
+                )
+            }
+        }
+        finalResolved = finalResolved.copy(js = null)
+        resolved = finalResolved
+        url = finalResolved.url
+        type = finalResolved.type
+        requestMethod = finalResolved.method
+        requestBody = finalResolved.body
+        retry = finalResolved.retryCount
+        bodyJs = finalResolved.bodyJs
+        webView = finalResolved.webView
+        webJs = finalResolved.webJs
+        origin = finalResolved.origin
+        serverID = finalResolved.serverId
+        urlNoQuery = if (requestMethod == "POST") url else url.substringBefore('?')
+        finalResolved.headers.forEach { (name, value) ->
+            headerMap[name] = value
+        }
+    }
+
+    private fun engineSource(): EngineBookSource {
+        val active = source
+        val legado = active as? LegadoBookSource
+        return EngineBookSource(
+            id = active?.getKey().orEmpty().ifBlank { "anonymous-analyze-url" },
+            name = active?.getTag().orEmpty(),
+            baseUrl = baseUrl,
+            enabled = legado?.enabled ?: true,
+            enabledCookieJar = active?.enabledCookieJar,
+            header = active?.header,
+            jsLib = active?.jsLib,
+            loginUrl = active?.loginUrl,
+            loginUi = active?.loginUi,
+            concurrentRate = active?.concurrentRate,
+        )
+    }
+
+    private fun request() = when (val result = SourceRequestFactory.create(
+        source = engineSource(),
+        resolved = requireNotNull(resolved).let { value ->
+            if (value.timeoutMillis == null && readTimeout != null) value.copy(timeoutMillis = readTimeout) else value
+        },
+        useWebView = false,
+        sourceHeaders = sourceHeaders,
+        headerMapOverride = headerMapOverride,
+        headerMap = if (headerMapOverride) sourceHeaders else emptyMap(),
+        callTimeoutMillis = callTimeout,
+    )) {
+        is EngineResult.Success -> result.value
+        is EngineResult.Failure -> throw result.cause ?: IllegalArgumentException(result.message)
+    }
+
+    private fun http(): SharedHttpHelperAdapter =
+        SharedHttpHelperAdapter(AnalyzeUrlHttpRuntime.requestClient())
+
+    suspend fun getStrResponseAwait(
+        jsStr: String? = null,
+        sourceRegex: String? = null,
+        useWebView: Boolean = true,
+        isTest: Boolean = false,
+        skipRateLimit: Boolean = false,
+    ): StrResponse {
+        if (type != null) {
+            val bytes = getByteArrayAwait()
+            return StrResponse(url, HexUtil.encodeHexStr(bytes))
+        }
+        val startedAt = System.currentTimeMillis()
+        return try {
+            if (webView && useWebView) {
+                throw UnsupportedOperationException("AnalyzeUrl WebView host is not installed")
+            }
+            if (!skipRateLimit) AnalyzeUrlHttpRuntime.rateLimiter().acquire(engineSource().id, engineSource().concurrentRate)
+            val response = http().newCallStrResponse(request(), retry)
+            var body = response.body.orEmpty()
+            val contentType = response.raw.body?.contentType()?.toString()
+            if (contentType?.matches(Regex("(application|text)/\\w*\\+?xml.*")) == true &&
+                !body.trim().startsWith("<?xml", ignoreCase = true)
+            ) {
+                body = "<?xml version=\"1.0\"?>" + body
+            } else if (bodyJs != null) {
+                body = evalJS(bodyJs!!, body).toString()
+            }
+            StrResponse(response.raw, body).also {
+                it.putCallTime((System.currentTimeMillis() - startedAt).toInt())
+            }
+        } catch (error: Exception) {
+            if (error is CancellationException) throw error
+            if (!isTest) throw error
+            StrResponse(url, error.message).also { it.putCallTime(testErrorCode(error)) }
+        }
+    }
+
+    fun getStrResponse(
+        jsStr: String? = null,
+        sourceRegex: String? = null,
+        useWebView: Boolean = true,
+    ): StrResponse = runBlocking(coroutineContext) {
+        getStrResponseAwait(jsStr, sourceRegex, useWebView)
+    }
+
+    suspend fun getResponseAwait(): Response {
+        AnalyzeUrlHttpRuntime.rateLimiter().acquire(engineSource().id, engineSource().concurrentRate)
+        return http().newCallResponse(request(), retry)
+    }
+
+    fun getResponse(): Response = runBlocking(coroutineContext) { getResponseAwait() }
+
+    private fun dataUriBytes(): ByteArray? {
+        if (!urlNoQuery.startsWith("data:")) return null
+        val match = Regex("^data:.*?;base64,(.*)").find(
+            if (requestMethod == "POST") urlNoQuery else urlNoQuery.substringBefore('?'),
+        ) ?: return null
+        return Base64.decode(match.groupValues[1], Base64.DEFAULT)
+    }
+
+    suspend fun getByteArrayAwait(): ByteArray {
+        dataUriBytes()?.let { return it }
+        AnalyzeUrlHttpRuntime.rateLimiter().acquire(engineSource().id, engineSource().concurrentRate)
+        return http().newCallByteArray(request(), retry)
+    }
+
+    fun getByteArray(): ByteArray = runBlocking(coroutineContext) { getByteArrayAwait() }
+
+    suspend fun getInputStreamAwait(): InputStream {
+        dataUriBytes()?.let { return ByteArrayInputStream(it) }
+        AnalyzeUrlHttpRuntime.rateLimiter().acquire(engineSource().id, engineSource().concurrentRate)
+        return http().newCallInputStream(request(), retry)
+    }
+
+    fun getInputStream(): InputStream = runBlocking(coroutineContext) { getInputStreamAwait() }
+
+    suspend fun upload(fileName: String, file: Any, contentType: String): StrResponse {
+        throw UnsupportedOperationException("AnalyzeUrl multipart upload requires the shared multipart request contract")
+    }
+
+    fun getErrResponse(error: Throwable): Response {
+        val request = runCatching { Request.Builder().url(url).build() }
+            .getOrElse { Request.Builder().url("http://localhost/").build() }
+        return Response.Builder()
+            .request(request)
+            .protocol(Protocol.HTTP_1_1)
+            .code(500)
+            .message(error.message ?: "Error Response")
+            .body(error.stackTraceStr.toResponseBody(null))
+            .build()
+    }
+
+    fun getErrStrResponse(error: Throwable): StrResponse =
+        StrResponse(getErrResponse(error), error.stackTraceStr)
+
+    fun getUserAgent(): String = headerMap[AppConst.UA_NAME] ?: AppConfig.userAgent
+
+    fun isPost(): Boolean = requestMethod == "POST"
+
+    fun getSource(): BaseSource? = source
+
+    fun getTag(): String? = source?.getTag()
+
+    fun evalJS(jsStr: String, result: Any? = null): Any? {
+        val bindings = buildScriptBindings { values ->
+            values["java"] = this
+            values["baseUrl"] = baseUrl
+            values["cookie"] = io.legado.app.help.http.CookieStore
+            values["cache"] = CacheManager
+            values["page"] = page
+            values["key"] = key
+            values["speakText"] = speakText
+            values["speakSpeed"] = speakSpeed
+            values["book"] = ruleData as? Book
+            values["source"] = source
+            values["result"] = result
+            extraParams?.forEach { (name, value) ->
+                values[name] = if (name == "page") value.toIntOrNull() ?: value else value
+            }
+            values["infoMap"] = infoMap
+        }
+        val sharedKey = source?.getSharedGlobalStateKey()
+        val sharedScope = source?.getShareScope(coroutineContext)
+            ?: SharedJsScope.getCryptoScope(source ?: this, coroutineContext)
+        val scope = if (sharedScope == null) {
+            RhinoScriptEngine.getRuntimeScope(bindings)
+        } else {
+            bindings.apply { chainTo(sharedScope, sharedKey) }
+        }
+        return RhinoScriptEngine.eval(jsStr, scope, coroutineContext)
+    }
+
+    fun put(key: String, value: String): String {
+        if (key == "bookName" || key == "title") {
+            Debug.log("≡变量 $key 在特定情况下会被覆盖，建议使用其他键名")
+        }
+        chapter?.putVariable(key, value) ?: ruleData?.putVariable(key, value)
+        return value
+    }
+
+    fun get(key: String): String {
+        extraParams?.get(key)?.let { return it }
+        when (key) {
+            "bookName" -> (ruleData as? Book)?.let { return it.name }
+            "title" -> chapter?.let { return it.title }
+        }
+        return chapter?.getVariable(key)?.takeIf { it.isNotEmpty() }
+            ?: ruleData?.getVariable(key)?.takeIf { it.isNotEmpty() }
+            ?: ""
+    }
+
+    private fun testErrorCode(error: Throwable): Int = when (error) {
+        is java.net.SocketTimeoutException -> -2
+        is java.net.UnknownHostException -> -3
+        is java.net.ConnectException -> -4
+        is java.net.SocketException -> -5
+        is javax.net.ssl.SSLException -> -6
+        is java.io.InterruptedIOException ->
+            if (error.message?.contains("timeout") == true) -1 else -7
+        else -> -7
+    }
+
+    companion object {
+        private val OPTION_PATTERN = Regex("\\s*,\\s*(?=\\{)")
+        private val PAGE_PATTERN = Regex("<(.*?)>")
+
+        fun AnalyzeUrl.getMediaItem(): androidx.media3.common.MediaItem =
+            androidx.media3.common.MediaItem.fromUri(url)
+    }
+
+    @Keep
+    data class ConcurrentRecord(
+        var time: Long,
+        var accessLimit: Int,
+        var interval: Int,
+        var frequency: Int,
+    )
+}
+
+/** The AnalyzeUrl bridge always receives the factory's already-owned transport. */
+object AnalyzeUrlHttpRuntime {
+    @Volatile private var client: SourceRequestClient? = null
+    @Volatile private var limiter: SourceRequestRateLimiter? = null
+
+    fun install(requestClient: SourceRequestClient, requestRateLimiter: SourceRequestRateLimiter) {
+        client = requestClient
+        limiter = requestRateLimiter
+    }
+
+    internal fun requestClient(): SourceRequestClient =
+        checkNotNull(client) { "AnalyzeUrl shared HTTP transport has not been installed" }
+
+    internal fun rateLimiter(): SourceRequestRateLimiter =
+        checkNotNull(limiter) { "AnalyzeUrl shared request limiter has not been installed" }
+}

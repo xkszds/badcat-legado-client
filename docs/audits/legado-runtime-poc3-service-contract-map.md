@@ -907,3 +907,11 @@ Pinned source: `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`.
 - Cronet is installed only on the direct/no-proxy source client. Proxy-scoped clients remain on their own OkHttp proxy path. Requests with explicit `dnsIp` or `connectTimeoutMillis` bypass Cronet because those per-request settings cannot be honored by the current Cronet adapter; explicit call/read timeout and redirect policy are passed through the request/callback contract.
 - Cronet request cookies merge source-key, explicit and domain CookieStore values using the existing `LegadoCookieStoreJar`. Redirects re-read the same jar; response cookies are persisted only when the request's existing CookieJar marker is set.
 - Added provider contract tests for shared executor/jar identity, interceptor ordering and proxy bypass. Static source review only; no test execution, artifact download or Gradle run. AnalyzeUrl call-site closure and runtime validation remain open.
+
+
+## 24.25 — AnalyzeUrl app call-site adapter (1469)
+
+- Added `app/src/main/java/io/legado/app/model/analyzeRule/AnalyzeUrl.kt` under the fixed upstream package. It binds the real app `BaseSource`/Book/BookChapter context and evaluates the pinned URL script order: `@js` / `<js>`, AnalyzeUrl-mode `{{...}}`, URL options and URL-option `js` before request encoding.
+- The adapter uses the shared `SourceRequestFactory` and `SharedHttpHelperAdapter`; the app composition root installs the already-owned `SourceLoginSessionRequestClient` and shared limiter. Existing `JsExtensions.kt` calls no longer point at a missing AnalyzeUrl source file. No second OkHttp client is introduced.
+- Implemented current call-site methods for text response, binary `type`, live Response and live InputStream. WebView requests fail closed; multipart upload remains explicitly unsupported pending the shared multipart RequestBody contract.
+- Regression source covers static URL options, shared client dispatch, query encoding and skipRateLimit. Static review only; no compilation or test execution. Remaining pinned ABI: nested UrlOption public class, mutable headerMap behavior, Glide/media helper parity, multipart, WebView/webJs and full error/timing semantics.

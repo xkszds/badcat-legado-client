@@ -31,6 +31,7 @@ import app.badcat.engine.WebUrlResolver
 import app.badcat.engine.withJsoupConnectionOptions
 import io.legado.app.lib.icu4j.CharsetDetector
 import io.legado.app.lib.cronet.CronetInterceptor
+import io.legado.app.model.analyzeRule.AnalyzeUrlHttpRuntime
 
 /**
  * Builds the deterministic AnalyzeUrl subset used by batch Java helpers.
@@ -125,6 +126,8 @@ class BadcatReadingEngineFactory(
             responseCharsetDetector = responseCharsetDetector,
         )
         val durableRequestClient = SourceLoginSessionRequestClient(transport, loginSessionStore)
+        // Legacy JsExtensions/AnalyzeUrl call sites share this exact transport and limiter.
+        AnalyzeUrlHttpRuntime.install(durableRequestClient, requestRateLimiter)
         val javaAjaxAdapter = LegadoJavaAjaxRequestAdapter(durableRequestClient)
         val activeScriptRuntime: SourceScriptRuntime = scriptRuntime ?: RhinoSourceScriptRuntime(
             webViewUserAgent = SharedPreferencesSourceHttpSettings(context.applicationContext).userAgent(),

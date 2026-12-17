@@ -1,3 +1,9 @@
+## 1469 — AnalyzeUrl call-site adapter source added (not executed)
+
+- Restored the fixed-package AnalyzeUrl entry point used by the existing JsExtensions network/download/archive/font helpers. URL JS/template/options and ordinary/binary/response/stream calls route through the existing installed SourceRequestClient and limiter.
+- BadcatReadingEngineFactory installs the same durable SourceLoginSessionRequestClient used by reading services; no second OkHttp client or CookieStore is created.
+- Added focused regression source; no Gradle/test/CI/APK run. UrlOption ABI, mutable headerMap, Glide/media, multipart, WebView/webJs and full upstream exception/timing parity remain open. First-layer CI remains blocked.
+
 ## 1468 — Cronet engine/callback/interceptor source migrated (not executed)
 
 - Added Cronet engine setup, callback/redirect/body streaming and upload providers, plus the Cronet interceptor adapter into the existing source transport. Proxy clients remain OkHttp-only; CookieStore is shared.
