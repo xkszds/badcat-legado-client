@@ -16,6 +16,8 @@
 
 ## 当前基线
 
+- 当前最新第三类记录：1516。已迁入 pinned DrawableUtils 及 Drawable tint mutation 扩展，作为 TitleBar/PopupAction 共用图标着色基础；TitleBar/PopupAction 本体及其 popup、binding/layout、Context/WindowInsets 依赖仍待闭合。
+
 - 当前最新第三类记录：1515。已迁入 pinned Intent JSON extra 扩展（putJson/getJsonObject/getJsonArray），复用 legado-model-runtime 的 GSON；HandleFileContract/HandleFileActivity 仍待随真实 Activity host 依赖一起闭合。
 
 - 当前最新第三类记录：1514。共享 MenuExtensions 已迁入并接管 FilePickerDialog 原有菜单 tint 调用；补齐 toolbar 文字对比度与透明导航栏 theme accessor。BaseActivity 的 TitleBar、PopupAction、背景图和最终 host wiring 仍未闭合。

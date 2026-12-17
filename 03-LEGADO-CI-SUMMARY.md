@@ -1,3 +1,7 @@
+## Current third-category status — 1516
+
+Pinned DrawableUtils and drawable tint mutation extensions are migrated for shared TitleBar/PopupAction icon tinting. TitleBar/PopupAction still await popup, binding/layout and Context/WindowInsets dependencies. No tests, Gradle, CI or APK were run.
+
 ## Current third-category status — 1515
 
 Pinned Intent JSON extra helpers (putJson/getJsonObject/getJsonArray) are migrated and reuse the shared legado-model-runtime GSON. They are a leaf prerequisite only; HandleFileContract/HandleFileActivity remain open pending BaseActivity, bindings/layout and host registration. No tests, Gradle, CI or APK were run.

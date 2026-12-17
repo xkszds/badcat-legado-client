@@ -1,3 +1,9 @@
+## 1516 — Migrate pinned Drawable tint utilities
+
+- 日期：2026-12-18。
+- Migrated the pinned DrawableUtils implementation and its state-list/single-color tint mutation extensions. This supplies the actual drawable tint primitive consumed by TitleBar and shared menu UI; it does not create a second tint owner.
+- TitleBar/PopupAction still require their remaining popup, binding/layout, Context/WindowInsets and theme dependencies. No tests, Gradle, CI, APK, artifact download or server action.
+
 ## 1515 — Migrate pinned Intent JSON handoff extensions
 
 - 日期：2026-12-18。
