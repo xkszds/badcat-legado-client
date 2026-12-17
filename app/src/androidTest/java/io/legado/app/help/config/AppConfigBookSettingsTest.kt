@@ -1,6 +1,7 @@
 package io.legado.app.help.config
 
 import android.content.Context
+import android.os.Build
 import androidx.preference.PreferenceManager
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -31,6 +32,7 @@ class AppConfigBookSettingsTest {
             PreferKey.enableReadRecord,
             PreferKey.readAloudFollowManualPage,
             PreferKey.paragraphReadMode,
+            PreferKey.optimizeRender,
         )
         val previous = preferences.all.filterKeys { it in keys }
         try {
@@ -53,6 +55,10 @@ class AppConfigBookSettingsTest {
             assertTrue(AppConfig.enableReadRecord)
             assertEquals(false, AppConfig.readAloudFollowManualPage)
             assertEquals(false, AppConfig.paragraphReadMode)
+            assertEquals(false, AppConfig.optimizeRender)
+
+            preferences.edit().putBoolean(PreferKey.optimizeRender, true).commit()
+            assertEquals(Build.VERSION.SDK_INT >= Build.VERSION_CODES.N, AppConfig.optimizeRender)
 
             AppConfig.manualReplaceRule = true
             AppConfig.readBarStyleFollowPage = true

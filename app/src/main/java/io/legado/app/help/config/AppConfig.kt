@@ -1,6 +1,7 @@
 package io.legado.app.help.config
 
 import android.content.Context
+import android.os.Build
 import androidx.preference.PreferenceManager
 import app.badcat.client.runtime.SharedPreferencesSourceHttpSettings
 import io.legado.app.constant.PreferKey
@@ -91,5 +92,9 @@ object AppConfig {
 
     val paragraphReadMode: Boolean
         get() = defaultPreferences().getBoolean(PreferKey.paragraphReadMode, false)
+
+    val optimizeRender: Boolean
+        get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.N &&
+            defaultPreferences().getBoolean(PreferKey.optimizeRender, false)
 
 }

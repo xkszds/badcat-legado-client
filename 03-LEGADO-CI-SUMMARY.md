@@ -10,6 +10,7 @@
 - 第三类 app 单元测试与对应 contract regressions。
 
 ## 当前状态（2026-12-17）
+- 1408 恢复 AppConfig.optimizeRender 的 pinned API 24+ 能力判断与偏好读取，并扩展 Android instrumentation 回归源码；未执行。实际 CanvasRecorder 绘制实现和 ReadBook 状态 owner 仍未迁入。
 - 1407 补齐 pinned ReadBook 使用的六个 AppConfig 偏好属性并扩展 Android instrumentation 回归源码；未执行。optimizeRender 所需 CanvasRecorderFactory 与真实 ReadBook 状态 owner 仍未迁入。
 - 1406 补齐 BookHelp/ContentProcessor 使用的五个 AppConfig default-preference 属性（图片保留数、预下载数、目录字数统计、简繁转换类型、特殊样式适配），扩展 Android instrumentation 回归源码；未执行。真实 ReadBook 状态 owner、Book/BookChapter 和 Room store/DAO 桥接仍未闭合。
 - 1405 补齐 pinned Book 直接依赖的三个 AppConfig default-preference 属性（净化默认开关、音频片头/片尾跳过），并新增 Android instrumentation 回归源码；未执行。

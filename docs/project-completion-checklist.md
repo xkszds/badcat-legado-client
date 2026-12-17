@@ -1,3 +1,9 @@
+## 1408 — Restore pinned optimizeRender capability semantics
+
+- Added AppConfig.optimizeRender using the exact pinned capability predicate (API 24+) and the existing default preference key, defaulting to false. This inlines the factory's `isSupport` predicate without introducing an incomplete CanvasRecorder implementation.
+- Extended Android instrumentation regression source to verify disabled-by-default and API-gated enabled behavior. Test source remains unexecuted.
+- This closes the AppConfig property contract only. Actual CanvasRecorder implementations remain required by reader rendering call sites; the real ReadBook state owner and its remaining dependencies are still open. No Gradle/build/CI/APK/server action.
+
 ## 1407 — Add the pinned ReadBook preference leaves
 
 - Added the six remaining direct AppConfig preference properties used by pinned ReadBook: manualReplaceRule, readBarStyleFollowPage, syncBookProgress, enableReadRecord, readAloudFollowManualPage, and paragraphReadMode, with exact upstream keys/defaults and mutability.
