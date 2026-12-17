@@ -20,7 +20,7 @@
 - 唯一开发分支：main；写入前核对 HEAD，提交使用旧 HEAD 作 expected SHA，提交后重新核对分支和清单。
 - 固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a；不得静默升级。
 - 当前主线：第三阶段上游核心差异闭合。真实上游类型、服务和依赖必须迁移；不得用 DTO、Any?、marker 或空实现冒充闭合。
-- 当前最新第三类记录：1438。1438 迁入 pinned EpubFile/EpubToc/CloseableCache/BaseLocalBookParse 与 epublib ZIP/OPF/NCX parser；BookHelp 新增 SAF/file PFD、EPUB ZipFile 缓存及 EPUB 正文缓存修复/物化，LocalBook 接入 TXT/EPUB 正文和 URI 输入流。新增 minimal EPUB Android instrumentation 回归源码，未执行。1437 已补齐本地 Book URI resolver、SAF 默认目录与导入目录回退。当前明确未闭合：LocalBook archive restore/WebDAV recovery、UMD/PDF/MOBI reader、图片资源下载/原子提交、无效缓存清理；后续按清单顺序继续。
+- 当前最新第三类记录：1439。1439 修正 BookHelp.hasContent() 在 1437 将本地文件判断迁入 BookLocalUriExtensions 后仍调用旧 isLocalTxt(book) 函数名的问题，改用 book.isLocalTxt 并移除失效导入。1438 已迁入 pinned EpubFile/EpubToc/CloseableCache/BaseLocalBookParse 与 epublib ZIP/OPF/NCX parser；BookHelp 新增 SAF/file PFD、EPUB ZipFile 缓存及 EPUB 正文缓存修复/物化，LocalBook 接入 TXT/EPUB 正文和 URI 输入流。minimal EPUB instrumentation 源码未执行。下一步迁移 LocalBook archive restore/WebDAV recovery 与 UMD/PDF/MOBI reader，再做图片资源下载/原子提交和无效缓存清理。
 - 已覆盖：Book/BookChapter/SearchBook/ReadRecord 的 Room projection 与 raw JSON lossless mapping；保持现有 projection entity 为唯一 Room owner。ReadRecord.saveWithCover、时长累计、封面持久化和完整 ReadRecordDao 查询/聚合/元数据 API 已迁入。Book.migrateTo() 的 pinned 章节匹配/进度迁移、Book+TOC 单事务替换与 BookChapter TOC DAO 已迁入；ContentHelp、ContentProcessor 和 BookHelp 的远程章节缓存读写/原子保存/缓存迁移/stale-write fencing/同标题标记已迁入。尚未闭合：BookHelp EPUB/UMD/PDF/MOBI 正文读取、图片资源下载/提交和无效缓存清理，BookSource/AnalyzeUrl 真实 runtime host；活动 ReadBook 状态解除、完整 ReadBook 生命周期 owner 与 CanvasRecorder 绘制实现仍未迁入。
 
 ## 执行约束

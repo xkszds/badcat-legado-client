@@ -6,7 +6,6 @@ import androidx.documentfile.provider.DocumentFile
 import java.io.FileNotFoundException
 import java.util.zip.ZipFile
 import io.legado.app.utils.isContentScheme
-import io.legado.app.constant.BookType
 import io.legado.app.data.entities.Book
 import io.legado.app.data.entities.BookChapter
 import splitties.init.appCtx
@@ -159,7 +158,7 @@ object BookHelp {
     }
 
     fun hasContent(book: Book, chapter: BookChapter): Boolean {
-        if (isLocalTxt(book) || (chapter.isVolume && chapter.url.startsWith(chapter.title))) {
+        if (book.isLocalTxt || (chapter.isVolume && chapter.url.startsWith(chapter.title))) {
             return true
         }
         val fileName = contentSaveFileName(book, chapter) ?: chapter.getFileName()

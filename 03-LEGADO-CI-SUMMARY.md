@@ -1,3 +1,8 @@
+## 1439 — Align BookHelp local-TXT predicate with Book URI extensions
+
+- Corrected BookHelp.hasContent() to use the Book.isLocalTxt extension introduced by 1437; removed the stale BookType import. This prevents a compile-time unresolved reference after the local-file predicate moved into BookLocalUriExtensions.
+- The EPUB/EPUBL runtime implementation remains at 1438; Android instrumentation and builds remain unexecuted. No CI/APK/server action.
+
 ## 1438 — Restore local EPUB parser and BookHelp file-descriptor services
 
 - Migrated the pinned EpubFile/EpubToc/CloseableCache/BaseLocalBookParse runtime and wired the pinned epublib ZIP/OPF/NCX parser source into the app source set.
