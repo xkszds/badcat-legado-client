@@ -503,7 +503,7 @@ class AnalyzeUrl(
 
         fun AnalyzeUrl.getMediaItem(): androidx.media3.common.MediaItem {
             setCookie()
-            return androidx.media3.common.MediaItem.fromUri(url)
+            return io.legado.app.help.exoplayer.ExoPlayerHelper.createMediaItem(url, headerMap)
         }
     }
     @Keep

@@ -1,3 +1,9 @@
+## 1476 — Restore pinned MediaItem URL+headers encoding
+
+- Replaced AnalyzeUrl.getMediaItem()'s URI-only result with the pinned ExoPlayerHelper.createMediaItem(url, headers) contract. The URL is followed by the upstream 🚧 delimiter and Gson JSON Map<String,String>; AnalyzeUrl first applies its existing CookieStore/header merge.
+- Added the original-package ExoPlayerHelper.createMediaItem() adapter and regression tests for ordered headers and empty headers. This is the MediaItem encoding slice only: ResolvingDataSource, shared SourceRequestClient-backed Media3 network DataSource, Range/close cancellation and the 100 MiB cache chain remain open. No independent OkHttp client is created.
+- Static source review only. Tests have not been executed; no Gradle, CI, APK, artifact download or server action.
+
 ## 1475 — Migrate pinned InputStreamDataSource and Media3 dependency baseline
 
 - Migrated the pinned Legado `InputStreamDataSource` implementation under the original package, preserving DataSpec position/length handling, transfer lifecycle callbacks, unknown-length EOF behavior and known-length truncation errors. The DataSource owns only the supplied InputStream; it does not create an HTTP client.
