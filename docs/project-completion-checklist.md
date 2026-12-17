@@ -1,3 +1,10 @@
+## 1418 — Add synchronous Book persistence and the pinned Book DAO host
+
+- Added blocking Room DAO queries/inserts/updates for Book and raw Book snapshots, plus blocking chapter/raw reads required to validate cascade safety. Added synchronous store operations for Book lookup/list/save/delete and chapter snapshots; all use Room runInTransaction with blocking DAO methods, never runBlocking.
+- The synchronous save path mirrors the lossless suspend path: validates typed/raw identity sets, retains local ReadConfig/custom cover state, merges unknown raw fields, checks child TOC raw rows before a name/author REPLACE cascade, and updates same-URL rows without deleting their chapters.
+- Added the pinned appDb.bookDao host for has/get/insert/update/delete and Book.save(). Update preserves Room @Update no-op behavior for missing primary keys; delete validates all parent/child raw snapshots before allowing FK cascade.
+- Added Android instrumentation source for insert/update and unknown-field preservation. Tests are not executed. Book.delete() still waits for the real ReadBook/read-history snapshot owner; Book.migrateTo() still waits for BookHelp/ContentProcessor and TOC migration dependencies. No CI/build/APK/server action.
+
 ## 1417 — Complete pinned JS replacement quoting and nullable-context test compile fixes
 
 - Replaced the remaining Matcher.quoteReplacement call with the pinned quoteReplacementJs helper so JavaScript replacement output escapes backslashes only and keeps dollar capture expansion active.

@@ -12,6 +12,7 @@ import io.legado.app.constant.AppPattern
 import io.legado.app.constant.BookType
 import io.legado.app.constant.PageAnim
 import io.legado.app.help.config.AppConfig
+import io.legado.app.data.appDb
 import io.legado.app.help.config.ReadBookConfig
 import io.legado.app.utils.GSON
 import io.legado.app.utils.MD5Utils
@@ -136,6 +137,11 @@ data class Book(
             type and BookType.local > 0
         }
     val isEpub: Boolean get() = isLocal && originName.endsWith(".epub", true)
+
+    fun save() {
+        if (appDb.bookDao.has(bookUrl)) appDb.bookDao.update(this)
+        else appDb.bookDao.insert(this)
+    }
 
     fun getRealAuthor(): String = author.replace(AppPattern.authorRegex, "")
 

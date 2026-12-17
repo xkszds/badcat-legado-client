@@ -2,6 +2,8 @@ package io.legado.app.data
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.badcat.engine.LegadoUpstreamModelJson
+import app.badcat.client.storage.toRuntimeBook
+import io.legado.app.data.entities.Book
 import app.badcat.client.storage.toRuntimeBookChapter
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -48,6 +50,36 @@ class LegadoAppDatabaseFacadeTest {
             )
         } finally {
             store.deleteBook(bookUrl)
+        }
+    }
+
+    @Test
+    fun bookSaveUsesSynchronousTypedDaoAndPreservesUnknownRawFields() = runBlocking {
+        val store = appDb.coreModelStore
+        val bookUrl = "facade-book-save-" + System.nanoTime()
+        store.importBooksJson(
+            """[{"bookUrl":"$bookUrl","name":"Before","author":"A","futureBookField":{"keep":true}}]"""
+        )
+        try {
+            val runtimeBook = store.bookBlocking(bookUrl)!!.toRuntimeBook()
+            runtimeBook.name = "After"
+            runtimeBook.save()
+
+            val persisted = store.bookBlocking(bookUrl)!!
+            assertEquals("After", persisted.name)
+            assertEquals(
+                true,
+                com.google.gson.JsonParser.parseString(persisted.rawJson)
+                    .asJsonObject.get("futureBookField").asJsonObject.get("keep").asBoolean,
+            )
+
+            val insertedUrl = "$bookUrl-new"
+            val inserted = Book(bookUrl = insertedUrl, name = "Inserted", author = "B")
+            inserted.save()
+            assertEquals("Inserted", store.bookBlocking(insertedUrl)?.name)
+            store.deleteBookBlocking(insertedUrl)
+        } finally {
+            store.deleteBookBlocking(bookUrl)
         }
     }
 }

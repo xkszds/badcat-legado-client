@@ -185,3 +185,12 @@ The replacement engine now uses the pinned quoteReplacementJs semantics: escape 
 ## Replacement quote helper and nullable JS context correction (record 1417)
 
 The existing LegadoLiteralReplacement now invokes the pinned quoteReplacementJs helper rather than Java Matcher.quoteReplacement. This preserves the upstream behavior of escaping backslashes only while allowing dollar capture references to remain active. The integration test now accesses the nullable JS book binding safely. The BookChapter comment was updated to reflect that title replacement and URL resolution are now connected.
+
+
+## Synchronous Book DAO/store bridge (record 1418)
+
+The appDb facade now exposes a pinned Book DAO host for has/get/insert/update/delete. Book.save() follows the pinned has→update/insert branch. All methods use synchronous Room DAO methods inside runInTransaction; no runBlocking bridge is introduced.
+
+The store validates the complete Book typed/raw identity set before lookup/list, merges known edits into the previous raw JSON while retaining unknown fields, preserves local ReadConfig and custom cover values during source refresh, and validates chapter typed/raw snapshots before destructive name/author REPLACE or Book deletion. Same-URL updates use @Update so existing TOC rows are not cascaded away.
+
+Android instrumentation source covers insert/update and unknown-field preservation but has not been run. Book.delete() still requires the real ReadBook/read-history snapshot owner; Book.migrateTo() still requires BookHelp/ContentProcessor and atomic TOC migration.

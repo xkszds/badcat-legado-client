@@ -354,14 +354,21 @@ class LegadoBookSourceCheckStateStore(private val db: LegadoCoreDatabase) {
 }
 @Dao interface LegadoBookDao {
  @Query("SELECT * FROM books ORDER BY `order` ASC") suspend fun all(): List<LegadoBookEntity>
+ @Query("SELECT * FROM books ORDER BY `order` ASC") fun allBlocking(): List<LegadoBookEntity>
  @Query("SELECT * FROM books WHERE bookUrl = :url LIMIT 1") suspend fun get(url: String): LegadoBookEntity?
+ @Query("SELECT * FROM books WHERE bookUrl = :url LIMIT 1") fun getBlocking(url: String): LegadoBookEntity?
  @Query("SELECT * FROM books WHERE name = :name AND author = :author LIMIT 1") suspend fun getByNameAuthor(name: String, author: String): LegadoBookEntity?
+ @Query("SELECT * FROM books WHERE name = :name AND author = :author LIMIT 1") fun getByNameAuthorBlocking(name: String, author: String): LegadoBookEntity?
  @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertAll(items: List<LegadoBookEntity>)
+ @Insert(onConflict = OnConflictStrategy.REPLACE) fun insertAllBlocking(items: List<LegadoBookEntity>)
  @Update suspend fun update(item: LegadoBookEntity)
+ @Update fun updateBlocking(item: LegadoBookEntity)
  @Query("DELETE FROM books WHERE bookUrl = :url") suspend fun delete(url: String): Int
+ @Query("DELETE FROM books WHERE bookUrl = :url") fun deleteBlocking(url: String): Int
 }
 @Dao interface LegadoBookChapterDao {
  @Query("SELECT * FROM chapters WHERE bookUrl = :bookUrl ORDER BY `index` ASC") suspend fun byBook(bookUrl: String): List<LegadoBookChapterEntity>
+ @Query("SELECT * FROM chapters WHERE bookUrl = :bookUrl ORDER BY `index` ASC") fun byBookBlocking(bookUrl: String): List<LegadoBookChapterEntity>
  @Query("SELECT * FROM chapters WHERE bookUrl = :bookUrl AND url = :url LIMIT 1") suspend fun get(bookUrl: String, url: String): LegadoBookChapterEntity?
  @Query("SELECT * FROM chapters WHERE bookUrl = :bookUrl AND url = :url LIMIT 1") fun getBlocking(bookUrl: String, url: String): LegadoBookChapterEntity?
  @Query("SELECT * FROM chapters ORDER BY bookUrl ASC, `index` ASC") suspend fun all(): List<LegadoBookChapterEntity>
@@ -382,14 +389,18 @@ class LegadoBookSourceCheckStateStore(private val db: LegadoCoreDatabase) {
 
 @Dao interface LegadoBookRawDao {
  @Query("SELECT * FROM legado_book_raw WHERE bookUrl = :bookUrl LIMIT 1") suspend fun get(bookUrl: String): LegadoBookRawEntity?
+ @Query("SELECT * FROM legado_book_raw WHERE bookUrl = :bookUrl LIMIT 1") fun getBlocking(bookUrl: String): LegadoBookRawEntity?
  @Query("SELECT * FROM legado_book_raw ORDER BY bookUrl ASC") suspend fun all(): List<LegadoBookRawEntity>
+ @Query("SELECT * FROM legado_book_raw ORDER BY bookUrl ASC") fun allBlocking(): List<LegadoBookRawEntity>
  @Query("DELETE FROM legado_book_raw WHERE bookUrl = :bookUrl") suspend fun delete(bookUrl: String): Int
  @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insert(item: LegadoBookRawEntity)
+ @Insert(onConflict = OnConflictStrategy.REPLACE) fun insertBlocking(item: LegadoBookRawEntity)
 }
 @Dao interface LegadoBookChapterRawDao {
  @Query("SELECT * FROM legado_chapter_raw WHERE bookUrl = :bookUrl AND url = :url LIMIT 1") suspend fun get(bookUrl: String, url: String): LegadoBookChapterRawEntity?
  @Query("SELECT * FROM legado_chapter_raw WHERE bookUrl = :bookUrl AND url = :url LIMIT 1") fun getBlocking(bookUrl: String, url: String): LegadoBookChapterRawEntity?
  @Query("SELECT * FROM legado_chapter_raw WHERE bookUrl = :bookUrl") suspend fun byBook(bookUrl: String): List<LegadoBookChapterRawEntity>
+ @Query("SELECT * FROM legado_chapter_raw WHERE bookUrl = :bookUrl") fun byBookBlocking(bookUrl: String): List<LegadoBookChapterRawEntity>
  @Query("SELECT * FROM legado_chapter_raw ORDER BY bookUrl ASC, url ASC") suspend fun all(): List<LegadoBookChapterRawEntity>
  @Query("DELETE FROM legado_chapter_raw WHERE bookUrl = :bookUrl AND url = :url") suspend fun delete(bookUrl: String, url: String): Int
  @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertAll(items: List<LegadoBookChapterRawEntity>)
@@ -727,6 +738,173 @@ class LegadoCoreModelStore(private val db: LegadoCoreDatabase) {
         return true
     }
 
+
+
+    /**
+     * Pinned synchronous Book DAO backing methods. Every operation uses blocking
+     * Room DAO calls inside one SQLite transaction; no runBlocking bridge is used.
+     */
+    fun saveBookBlocking(input: LegadoBook) {
+        db.runInTransaction { saveBookInTransactionBlocking(input) }
+    }
+
+    fun bookBlocking(bookUrl: String): LegadoBook? =
+        db.runInTransaction(java.util.concurrent.Callable {
+            val rawByUrl = validatedBookRawByUrlBlocking()
+            val entity = db.books().getBlocking(bookUrl)
+            if (entity == null) null else {
+                val raw = rawByUrl[bookUrl]
+                    ?: error("Book raw JSON extension is missing for \${bookUrl}")
+                LegadoRoomEntityMapper.bookProjection(entity, checkedBookEntity(entity, raw))
+            }
+        })
+
+    fun booksBlocking(): List<LegadoBook> =
+        db.runInTransaction(java.util.concurrent.Callable {
+            val rawByUrl = validatedBookRawByUrlBlocking()
+            db.books().allBlocking().map { entity ->
+                val raw = rawByUrl[entity.bookUrl]
+                    ?: error("Book raw JSON extension is missing for \${entity.bookUrl}")
+                LegadoRoomEntityMapper.bookProjection(entity, checkedBookEntity(entity, raw))
+            }
+        })
+
+    fun chaptersBlocking(bookUrl: String): List<LegadoBookChapter> =
+        db.runInTransaction(java.util.concurrent.Callable {
+            val typedRows = db.chapters().byBookBlocking(bookUrl)
+            if (typedRows.isNotEmpty()) {
+                check(db.books().getBlocking(bookUrl) != null) {
+                    "Chapter rows reference missing Book parent \${bookUrl}"
+                }
+            }
+            val rawRows = db.chapterRaw().byBookBlocking(bookUrl)
+            val typedKeys = typedRows.map { it.url to it.bookUrl }.toSet()
+            val rawByKey = rawRows.associateBy { it.url to it.bookUrl }
+            check(typedKeys == rawByKey.keys) {
+                val missing = typedKeys - rawByKey.keys
+                val orphaned = rawByKey.keys - typedKeys
+                "Chapter typed/raw identities differ for \${bookUrl}; missing raw=[\${missing.joinToString()}], orphan raw=[\${orphaned.joinToString()}]"
+            }
+            typedRows.map { entity ->
+                val rawJson = rawByKey.getValue(entity.url to entity.bookUrl).rawJson
+                LegadoRoomEntityMapper.chapterProjection(entity, checkedChapterEntity(entity, rawJson))
+            }
+        })
+
+    fun deleteBookBlocking(bookUrl: String): Boolean =
+        db.runInTransaction(java.util.concurrent.Callable {
+            val entity = db.books().getBlocking(bookUrl)
+            val rawBook = db.bookRaw().getBlocking(bookUrl)
+            if (entity == null) {
+                val orphanChapters = db.chapters().byBookBlocking(bookUrl)
+                val orphanChapterRaw = db.chapterRaw().byBookBlocking(bookUrl)
+                check(rawBook == null && orphanChapters.isEmpty() && orphanChapterRaw.isEmpty()) {
+                    "Book \${bookUrl} has extension or chapter rows without a parent; refusing a destructive no-op"
+                }
+                false
+            } else {
+                val rawJson = rawBook?.rawJson
+                    ?: error("Book raw JSON extension is missing for \${bookUrl}; refusing destructive deletion")
+                checkedBookEntity(entity, rawJson)
+                val chapterRows = db.chapters().byBookBlocking(bookUrl)
+                val rawRows = db.chapterRaw().byBookBlocking(bookUrl)
+                val rawByKey = rawRows.associateBy { it.url to it.bookUrl }
+                val typedKeys = chapterRows.map { it.url to it.bookUrl }.toSet()
+                val rawKeys = rawRows.map { it.url to it.bookUrl }.toSet()
+                check(typedKeys == rawKeys) {
+                    "Chapter typed/raw extension identities differ for \${bookUrl}; refusing destructive deletion"
+                }
+                chapterRows.forEach { chapter ->
+                    val chapterRaw = rawByKey[chapter.url to chapter.bookUrl]
+                        ?: error("Chapter raw JSON extension is missing for \${chapter.bookUrl} / \${chapter.url}")
+                    checkedChapterEntity(chapter, chapterRaw.rawJson)
+                }
+                db.books().deleteBlocking(bookUrl) > 0
+            }
+        })
+
+    private fun validatedBookRawByUrlBlocking(): Map<String, String> {
+        val typedRows = db.books().allBlocking()
+        val rawRows = db.bookRaw().allBlocking()
+        val typedIds = typedRows.map { it.bookUrl }.toSet()
+        val rawByUrl = rawRows.associateBy { it.bookUrl }
+        check(typedIds == rawByUrl.keys) {
+            val missing = typedIds - rawByUrl.keys
+            val orphaned = rawByUrl.keys - typedIds
+            "Book typed/raw identity sets differ; missing raw=[\${missing.joinToString()}], orphan raw=[\${orphaned.joinToString()}]"
+        }
+        typedRows.forEach { entity ->
+            checkedBookEntity(entity, rawByUrl.getValue(entity.bookUrl).rawJson)
+        }
+        return rawByUrl.mapValues { it.value.rawJson }
+    }
+
+    private fun validateChapterSnapshotBeforeCascadeBlocking(bookUrl: String) {
+        val typedRows = db.chapters().byBookBlocking(bookUrl)
+        val rawRows = db.chapterRaw().byBookBlocking(bookUrl)
+        val typedByKey = typedRows.associateBy { it.url to it.bookUrl }
+        val rawByKey = rawRows.associateBy { it.url to it.bookUrl }
+        check(typedByKey.keys == rawByKey.keys) {
+            "Chapter typed/raw extension identities differ for \${bookUrl}; refusing destructive replacement"
+        }
+        typedRows.forEach { chapter ->
+            val raw = rawByKey[chapter.url to chapter.bookUrl]
+                ?: error("Chapter raw JSON extension is missing for \${chapter.bookUrl} / \${chapter.url}")
+            checkedChapterEntity(chapter, raw.rawJson)
+        }
+    }
+
+    private fun saveBookInTransactionBlocking(input: LegadoBook) {
+        val existingByUrl = db.books().getBlocking(input.bookUrl)
+        val rawAtIncomingUrl = db.bookRaw().getBlocking(input.bookUrl)
+        check((existingByUrl == null) == (rawAtIncomingUrl == null)) {
+            "Book typed/raw identity differs for \${input.bookUrl}; refusing a lossy overwrite"
+        }
+        if (existingByUrl == null) {
+            val orphanChapters = db.chapters().byBookBlocking(input.bookUrl)
+            val orphanChapterRaw = db.chapterRaw().byBookBlocking(input.bookUrl)
+            check(orphanChapters.isEmpty() && orphanChapterRaw.isEmpty()) {
+                "New Book \${input.bookUrl} has orphaned Chapter rows; refusing to attach them implicitly"
+            }
+        }
+        val old = existingByUrl ?: db.books().getByNameAuthorBlocking(input.name, input.author)
+        val oldRaw = old?.let { existing ->
+            db.bookRaw().getBlocking(existing.bookUrl)?.rawJson?.let { checkedBookEntity(existing, it) }
+                ?: error("Book raw JSON extension is missing for \${existing.bookUrl}; refusing a lossy overwrite")
+        }.orEmpty()
+        val incomingWire = input.rawJson.takeIf { it.isNotBlank() }?.let {
+            JsonParser.parseString(it).asJsonObject
+        }
+        val retainStoredReadConfig = old != null && (
+            incomingWire?.let { !it.has("readConfig") || it.get("readConfig").isJsonNull }
+                ?: (input.readConfig == null)
+        )
+        val mergedBase = if (old == null) input else input.copy(
+            customCoverUrl = old.customCoverUrl,
+            persistedCoverUrl = old.persistedCoverUrl,
+            readConfig = if (retainStoredReadConfig) old.readConfig else input.readConfig,
+            rawJson = "",
+        )
+        val mergedRawJson = LegadoUpstreamModelJson.mergeUnknownFields(oldRaw, input.rawJson, mergedBase)
+        val mergedReadConfig = mergedBase.readConfig?.let { config ->
+            val nested = runCatching {
+                JsonParser.parseString(mergedRawJson).asJsonObject.get("readConfig")
+            }.getOrNull()
+            if (nested?.isJsonObject == true) {
+                config.copy(rawJson = LegadoUpstreamModelJson.encodeLossless(nested.toString(), config))
+            } else config
+        }
+        val merged = mergedBase.copy(readConfig = mergedReadConfig, rawJson = mergedRawJson)
+        val entity = LegadoRoomEntityMapper.book(merged)
+        val json = LegadoUpstreamModelJson.encodeLossless(merged.rawJson, merged)
+        if (existingByUrl != null) {
+            db.books().updateBlocking(entity)
+        } else {
+            if (old != null) validateChapterSnapshotBeforeCascadeBlocking(old.bookUrl)
+            db.books().insertAllBlocking(listOf(entity))
+        }
+        db.bookRaw().insertBlocking(LegadoBookRawEntity(merged.bookUrl, json))
+    }
 
     /**
      * Import one Book object or an array of Books as one atomic Room operation.
