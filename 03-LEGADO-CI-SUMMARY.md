@@ -1,3 +1,7 @@
+## Current third-category status — 1496
+
+Pinned permission callback contracts, RequestPlugins registry and Permissions constants/groups migrated. Permission API contract test source added but not executed. Permission runtime classes, activity host, file picker UI/viewmodel/resources and upload chain remain open. No Gradle, CI or APK was run.
+
 ## Current third-category status — 1495
 
 Pinned IntentData and ActivityResultContracts (including SelectImageContract) are migrated. IntentData contract source is unexecuted; ActivityResultContracts has no runtime test evidence. HandleFileActivity/HandleFileContract remain open pending the actual activity host, permission APIs, file-picker UI/viewmodel/resources and upload chain. No Gradle, CI or APK was run.

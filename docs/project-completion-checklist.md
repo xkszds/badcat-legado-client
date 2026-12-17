@@ -1,3 +1,10 @@
+## 1496 — Migrate pinned permission contracts and registry
+
+- 日期：2026-12-17。
+- Migrated the pinned permission API leaf contracts: OnErrorCallback, OnPermissionsDeniedCallback, OnPermissionsGrantedCallback, OnPermissionsResultCallback, OnRequestPermissionsResultCallback, RequestPlugins and Permissions (including exact permission strings, group membership/order and Android R storage-permission selection) from LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9.
+- Added JVM contract regression source for exact permission names and stable group membership/order. Not executed. This is only the permission API/registry layer; Request, RequestManager, PermissionActivity and PermissionsCompat remain unmigrated, so HandleFileActivity is not yet closed.
+- No Gradle, CI, APK, artifact download or server action.
+
 ## 1495 — Migrate pinned activity-result contracts
 
 - 日期：2026-12-17。
