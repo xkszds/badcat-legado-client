@@ -1,6 +1,10 @@
-## Current third-category status — 1506
+## Current third-category status — 1507
 
-Pinned AlertBuilder/AndroidAlertBuilder/AndroidDialogs and lifecycle-safe ViewBinding delegates migrated; the AlertDialog E-Ink border branch is deferred because this host has no E-Ink mode setting or matching resources. FilePickerDialog bindings/layouts, VerticalDivider drawable/color, custom text widgets and file chooser menu/icon resources remain open. BaseActivity/VMBaseActivity and HandleFileActivity remain open. No tests, Gradle, CI or APK were run.
+Pinned AlertBuilder/AndroidAlertBuilder/AndroidDialogs and lifecycle-safe ViewBinding delegates migrated. VerticalDivider, its pinned divider drawable/color and AccentBgTextView plus its radius styleable were subsequently migrated. FilePickerDialog bindings/layouts, TextInputLayout/AutoCompleteTextView, file chooser menu/icon, BaseActivity/VMBaseActivity and HandleFileActivity remain open. No tests, Gradle, CI or APK were run.
+
+## Previous dependency snapshot — 1506
+
+Pinned alert DSL and lifecycle-safe ViewBinding delegates migrated; the AlertDialog E-Ink border branch is deferred because this host has no E-Ink mode setting or matching resources. VerticalDivider and AccentBgTextView dependencies were subsequently migrated by record 1507. No tests, Gradle, CI or APK were run.
 
 ## Previous dependency snapshot — 1505
 

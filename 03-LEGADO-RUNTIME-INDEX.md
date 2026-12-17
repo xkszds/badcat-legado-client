@@ -1,3 +1,10 @@
+## 1507 — Migrate pinned file-picker divider and accent action widget
+
+- 日期：2026-12-17。
+- Migrated pinned `VerticalDivider` (`2ea450d4c59f639a34e246babd22cf3db040a3a8`), its exact `ic_divider` drawable (`21a88f21ad4b351cec4385fa17d0dabf7fcd9e54`) and `AccentBgTextView` (`4cdc562dc71b3aa453a4ebf6780a15272d5040bb`).
+- Added the exact upstream `bg_divider_line` and edit-preview accent color values; `accent` resolves to the pinned Material Design `md_pink_800` value (#AD1457). Added the `AccentBgTextView.radius` styleable contract in a dedicated resource file to avoid replacing unrelated host attributes.
+- Reuses existing `Selector`, `ThemeStore`, `ColorUtils`, `dpToPx` and `Context.getCompatColor`; no duplicate conversion/theme implementation added. This closes two concrete FilePickerDialog widget dependencies. The file-picker layouts/bindings, remaining custom text widgets, menu/icon, BaseActivity/VMBaseActivity and HandleFileActivity remain open. No tests, Gradle, CI, APK, artifact download or server action.
+
 ## 1506 — Migrate pinned alert DSL and lifecycle-safe ViewBinding delegates
 
 - 日期：2026-12-17。

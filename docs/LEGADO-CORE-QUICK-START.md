@@ -19,7 +19,7 @@
 - 仓库：xkszds/badcat-legado-client；唯一开发分支：main。
 - 固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a，不得静默升级。
 - 当前主线：第三阶段上游核心差异闭合；真实上游类型、服务和依赖必须迁移，不得用 DTO、Any?、marker 或空实现冒充闭合。
-- 当前最新第三类记录：1506。RssJsExtensions、WebJsExtensions 和 pinned SelectItem<T> 已迁入；JS bridge 名称共用 WebViewJavascriptInterfaceNames，并由 WebViewPool.release() 清理。1491/1493 契约测试源码未执行。
+- 当前最新第三类记录：1507。RssJsExtensions、WebJsExtensions 和 pinned SelectItem<T> 已迁入；JS bridge 名称共用 WebViewJavascriptInterfaceNames，并由 WebViewPool.release() 清理。1491/1493 契约测试源码未执行。
 - WebViewPool、PooledWebView 已存在；WebCacheManager 也已存在，并通过 CacheManager facade 共用 app cache backend。它们不是待迁入文件。
 - BottomWebViewDialog 尚未迁入。已确认 NoStackTraceException 位于 legado-model-runtime，HTTP request/response helpers、ACache、GSON 和 Coroutine 部分能力已有实现，不应重复迁移。仍需核对 DialogWebViewBinding/布局、OnLineImportActivity、HandleFileContract/HandleFileActivity、Download、selector 和 UI 扩展的真实缺口。SelectItem<T> 已迁入。VerificationCodeDialog 另依赖 BaseDialogFragment、DialogVerificationCodeViewBinding/布局、VerificationCodeViewModel、ImageProvider、PhotoDialog、alert/theme/viewbinding 等。
 - VerificationCodeActivity 依赖 BaseActivity 与 ActivityTranslucenceBinding；SourceVerificationUiHost 已有接口，但尚无真实 Activity host 安装。验证码 UI 仍 fail-closed。
@@ -36,4 +36,4 @@
 
 ## 唯一下一步
 
-继续闭合 pinned HandleFileContract 的剩余真实依赖：继续闭合 HandleFileContract/HandleFileActivity/FilePickerDialog 的真实 UI host 依赖：当前缺少 BaseActivity/VMBaseActivity、FilePickerDialog 的 view-binding layouts、VerticalDivider drawable/color、AccentBgTextView/TextInputLayout/AutoCompleteTextView 和 file chooser menu/icon 资源；alert DSL 与 viewbinding delegates 已迁入；Legado E-Ink dialog 边框分支因宿主无对应模式/资源暂缓；继续迁入可复用的基础 UI 依赖，不得造占位 host。HandleFile ViewModels 已迁入但未构建验证；RealPathUtil、externalFiles、URI helpers、SelectItem 和 IntentData 已核对/迁入并复用。不得用占位 UI 伪造可用流程；随后再接入 BottomWebViewDialog。不得另造 HTTP/Cookie/WebView owner。
+继续闭合 pinned HandleFileContract 的剩余真实依赖：继续闭合 HandleFileContract/HandleFileActivity/FilePickerDialog 的真实 UI host 依赖：当前缺少 BaseActivity/VMBaseActivity、FilePickerDialog 的 view-binding layouts、TextInputLayout/AutoCompleteTextView 和 file chooser menu/icon 资源；VerticalDivider 与 AccentBgTextView 已迁入；alert DSL 与 viewbinding delegates 已迁入；Legado E-Ink dialog 边框分支因宿主无对应模式/资源暂缓；继续迁入可复用的基础 UI 依赖，不得造占位 host。HandleFile ViewModels 已迁入但未构建验证；RealPathUtil、externalFiles、URI helpers、SelectItem 和 IntentData 已核对/迁入并复用。不得用占位 UI 伪造可用流程；随后再接入 BottomWebViewDialog。不得另造 HTTP/Cookie/WebView owner。
