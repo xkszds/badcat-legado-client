@@ -3,6 +3,8 @@ package io.legado.app.data.entities
 import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Index
+import io.legado.app.constant.AppConst
+import io.legado.app.data.appDb
 import io.legado.app.utils.GSON
 import io.legado.app.utils.fromJsonArray
 
@@ -99,5 +101,27 @@ internal object ReadRecordAuthors {
             .distinct()
             .sorted()
             .joinToString("、")
+    }
+}
+
+
+/** Copy the current bookshelf state before deleting the Book/TOC rows. */
+fun Book.saveReadRecordSnapshot() {
+    val chapter = if (durChapterIndex >= 0) {
+        appDb.bookChapterDao.getChapter(bookUrl, durChapterIndex)
+    } else null
+    val titleRules = if (getUseReplaceRule()) {
+        appDb.replaceRuleDao.findEnabledByTitleScope(name, origin)
+    } else emptyList()
+    val displayTitle = chapter?.getDisplayTitle(
+        replaceRules = titleRules,
+        useReplace = getUseReplaceRule(),
+        replaceBook = toReplaceBook(),
+    )
+    appDb.coreModelStore.updateReadRecordSnapshotBlocking(AppConst.androidId, name, author) { current ->
+        current.copy().apply {
+            updateSnapshot(this@saveReadRecordSnapshot)
+            if (!displayTitle.isNullOrBlank()) lastChapterTitle = displayTitle
+        }
     }
 }

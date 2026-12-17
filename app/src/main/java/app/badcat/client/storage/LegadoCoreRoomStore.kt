@@ -485,26 +485,26 @@ val LEGADO_MIGRATION_1_2 = object : Migration(1, 2) {
 val LEGADO_MIGRATION_3_4 = object : Migration(3, 4) {
     override fun migrate(db: SupportSQLiteDatabase) {
         db.execSQL(
-            """CREATE TABLE IF NOT EXISTS \`readRecord\` (
-                \`deviceId\` TEXT NOT NULL,
-                \`bookName\` TEXT NOT NULL,
-                \`author\` TEXT NOT NULL DEFAULT '',
-                \`readTime\` INTEGER NOT NULL DEFAULT 0,
-                \`lastRead\` INTEGER NOT NULL DEFAULT 0,
-                \`lastChapterTitle\` TEXT,
-                \`lastChapterIndex\` INTEGER NOT NULL DEFAULT -1,
-                \`lastChapterPos\` INTEGER NOT NULL DEFAULT 0,
-                \`coverUrl\` TEXT,
-                \`resolvedAuthor\` TEXT,
-                \`displayBookName\` TEXT NOT NULL DEFAULT '',
-                \`displayAuthor\` TEXT NOT NULL DEFAULT '',
-                \`metadataEditedAt\` INTEGER NOT NULL DEFAULT 0,
-                \`rawJson\` TEXT NOT NULL DEFAULT '{}',
-                PRIMARY KEY(\`deviceId\`, \`bookName\`, \`author\`)
+            """CREATE TABLE IF NOT EXISTS readRecord (
+                deviceId TEXT NOT NULL,
+                bookName TEXT NOT NULL,
+                author TEXT NOT NULL DEFAULT '',
+                readTime INTEGER NOT NULL DEFAULT 0,
+                lastRead INTEGER NOT NULL DEFAULT 0,
+                lastChapterTitle TEXT,
+                lastChapterIndex INTEGER NOT NULL DEFAULT -1,
+                lastChapterPos INTEGER NOT NULL DEFAULT 0,
+                coverUrl TEXT,
+                resolvedAuthor TEXT,
+                displayBookName TEXT NOT NULL DEFAULT '',
+                displayAuthor TEXT NOT NULL DEFAULT '',
+                metadataEditedAt INTEGER NOT NULL DEFAULT 0,
+                rawJson TEXT NOT NULL DEFAULT '{}',
+                PRIMARY KEY(deviceId, bookName, author)
             )""".trimIndent()
         )
-        db.execSQL("CREATE INDEX IF NOT EXISTS \`index_readRecord_snapshot\` ON \`readRecord\` (\`displayBookName\` ASC, \`displayAuthor\` ASC, \`lastRead\` DESC, \`deviceId\` ASC, \`bookName\` ASC, \`author\` ASC)")
-        db.execSQL("CREATE INDEX IF NOT EXISTS \`index_readRecord_bookName_author\` ON \`readRecord\` (\`bookName\` ASC, \`author\` ASC)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS index_readRecord_snapshot ON readRecord (displayBookName ASC, displayAuthor ASC, lastRead DESC, deviceId ASC, bookName ASC, author ASC)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS index_readRecord_bookName_author ON readRecord (bookName ASC, author ASC)")
     }
 }
 
@@ -514,7 +514,7 @@ val LEGADO_MIGRATION_2_3 = object : Migration(2, 3) {
  }
 }
 
-@Database(entities = [LegadoBookSourceCheckStateEntity::class, LegadoBookSourceEntity::class, LegadoBookEntity::class, LegadoBookChapterEntity::class, LegadoSearchBookEntity::class, LegadoBookSourceRawEntity::class, LegadoBookRawEntity::class, LegadoBookChapterRawEntity::class, LegadoSearchBookRawEntity::class, LegadoMigrationMarkerEntity::class], views = [BookSourcePart::class], version = 4, exportSchema = true)
+@Database(entities = [LegadoBookSourceCheckStateEntity::class, LegadoBookSourceEntity::class, LegadoBookEntity::class, LegadoBookChapterEntity::class, LegadoSearchBookEntity::class, LegadoBookSourceRawEntity::class, LegadoBookRawEntity::class, LegadoBookChapterRawEntity::class, LegadoSearchBookRawEntity::class, LegadoMigrationMarkerEntity::class, LegadoReadRecordEntity::class], views = [BookSourcePart::class], version = 4, exportSchema = true)
 @TypeConverters(LegadoRoomConverters::class)
 abstract class LegadoCoreDatabase : RoomDatabase() {
  abstract fun sourceParts(): LegadoBookSourcePartDao

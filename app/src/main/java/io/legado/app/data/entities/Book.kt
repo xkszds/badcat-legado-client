@@ -31,8 +31,8 @@ import kotlin.math.min
  * parity but it is deliberately not registered in Room: LegadoCoreDatabase's
  * projection entity and raw-JSON companion remain the sole books table owner.
  *
- * Service-bearing migration methods (source refresh, read-history snapshot and
- * reader lifecycle) are added only with their real host dependencies.
+ * Source refresh and reader lifecycle methods are added only with their real host
+ * dependencies; save/delete and the read-history snapshot now use appDb's real owners.
  */
 @Parcelize
 @TypeConverters(Book.Converters::class)
@@ -141,6 +141,11 @@ data class Book(
     fun save() {
         if (appDb.bookDao.has(bookUrl)) appDb.bookDao.update(this)
         else appDb.bookDao.insert(this)
+    }
+
+    fun delete() {
+        saveReadRecordSnapshot()
+        appDb.bookDao.delete(this)
     }
 
     fun getRealAuthor(): String = author.replace(AppPattern.authorRegex, "")

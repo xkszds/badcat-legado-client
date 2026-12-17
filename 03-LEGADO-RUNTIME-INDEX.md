@@ -1,3 +1,10 @@
+## 1421 — Connect ReadRecord DAO and snapshot-before-delete behavior
+
+- Registered LegadoReadRecordEntity in the existing LegadoCoreDatabase and corrected the 3→4 migration SQL to use the exact unescaped table/index identifiers; the table remains in the same single Room database.
+- Added the process-singleton appDb.readRecordDao adapter, BookChapterDao.getChapter(bookUrl,index), and Book.saveReadRecordSnapshot(). Snapshot refresh uses the current chapter's rendered title, existing title replacement rules, chapter index/position and display cover, with one atomic typed/raw ReadRecord update.
+- Restored Book.delete(): save the existing device/book/author ReadRecord snapshot first, then delete the Book and TOC through the validated cascade owner. No history row is fabricated when none exists.
+- Added Android instrumentation source for snapshot-before-cascade and singleton adapter identity. Tests remain unexecuted. ReadRecord.saveWithCover/read-time aggregation/persistent cover cache, full ReadRecordDao metadata/query methods and Book.migrateTo() remain open. No CI/build/APK/server action.
+
 ## 1420 — Add the ReadRecord snapshot persistence owner
 
 - Added the pinned ReadRecord runtime model, display-metadata helpers, combined-author codec and progress/cover snapshot fields. The runtime model retains its pinned Entity metadata but is not registered as a second Room owner.

@@ -206,3 +206,12 @@ The new synchronous Book store and BookChapter.getDisplayTitle() error messages 
 ReadRecord now has its pinned runtime data model, display metadata helpers and combined-author codec. LegadoReadRecordEntity and its DAO were added to the existing LegadoCoreDatabase with a version 3→4 migration; no second Room database or runtime entity registration was added. The readRecord row stores raw JSON alongside typed fields and validates typed/raw parity on reads. Synchronous read/insert/update/delete/unknown-author store operations preserve unknown JSON fields.
 
 This record establishes persistence only. The appDb facade, Book snapshot-before-delete behavior and integration test are the next closure item. ReadRecord.saveWithCover/read-time aggregation and persistent cover caching remain open.
+
+
+## ReadRecord DAO and Book deletion snapshot bridge (record 1421)
+
+LegadoReadRecordEntity is now registered in the single LegadoCoreDatabase. The 3→4 migration creates the exact table and indexes without escaped SQL identifiers. The appDb facade exposes a process-singleton ReadRecord DAO adapter, and BookChapterDao.getChapter(bookUrl,index) is backed by the existing typed/raw chapter store.
+
+Book.saveReadRecordSnapshot() atomically updates an existing device/book/author ReadRecord with the latest chapter index, rendered title, position and display cover. Book.delete() performs that snapshot before the validated Book/TOC FK cascade; it does not fabricate a history row when none exists.
+
+Android instrumentation source covers the snapshot-before-cascade behavior and singleton wiring, but has not been run. ReadRecord.saveWithCover/read-time aggregation/persistent cover caching and the full ReadRecordDao metadata/query API remain open.

@@ -6,17 +6,18 @@ import app.badcat.client.storage.LegadoCoreModelStore
 import app.badcat.client.storage.toLegadoBook
 import app.badcat.client.storage.toLegadoBookChapter
 import app.badcat.client.storage.toRuntimeBook
+import app.badcat.client.storage.toRuntimeBookChapter
 import io.legado.app.data.entities.Book
 import io.legado.app.data.entities.BookChapter
+import io.legado.app.data.entities.ReadRecord
 import splitties.init.appCtx
 
 /**
  * Pinned-package app database facade.
  *
- * The current project has one Room owner for book/source projections and a file-backed
- * replacement-rule catalog. The same process owner also exposes the existing lossless
- * Book/BookChapter projection store. The pinned BookChapter.update() method is wired to
- * that store; remaining typed DAO methods are added only with their real runtime contracts.
+ * The current project has one Room owner for book/source projections and ReadRecord
+ * snapshots, plus the file-backed replacement-rule catalog. Book/BookChapter/ReadRecord
+ * adapters all reuse that single owner; remaining TOC/history query methods stay explicit.
  */
 class LegadoAppDatabaseFacade internal constructor(
     val replaceRuleDao: FileBackedReplaceRuleDao,
@@ -24,6 +25,7 @@ class LegadoAppDatabaseFacade internal constructor(
     val coreModelStore: LegadoCoreModelStore,
     val bookChapterDao: LegadoBookChapterDaoAdapter,
     val bookDao: LegadoBookDaoAdapter,
+    val readRecordDao: LegadoReadRecordDaoAdapter,
 )
 
 
@@ -34,6 +36,9 @@ class LegadoBookChapterDaoAdapter internal constructor(
     fun update(vararg chapters: BookChapter) {
         chapters.forEach { store.updateChapterBlocking(it.toLegadoBookChapter()) }
     }
+
+    fun getChapter(bookUrl: String, index: Int): BookChapter? =
+        store.chaptersBlocking(bookUrl).firstOrNull { it.index == index }?.toRuntimeBookChapter()
 }
 
 
@@ -66,6 +71,32 @@ class LegadoBookDaoAdapter internal constructor(
     }
 }
 
+
+/** Pinned ReadRecord DAO snapshot operations on the same LegadoCoreDatabase owner. */
+class LegadoReadRecordDaoAdapter internal constructor(
+    private val store: LegadoCoreModelStore,
+) {
+    fun getRecord(deviceId: String, bookName: String, author: String): ReadRecord? =
+        store.readRecordBlocking(deviceId, bookName, author)
+
+    fun all(): List<ReadRecord> = store.readRecordsBlocking()
+
+    fun insert(vararg records: ReadRecord) {
+        records.forEach(store::insertReadRecordBlocking)
+    }
+
+    fun update(vararg records: ReadRecord) {
+        records.forEach(store::updateReadRecordBlocking)
+    }
+
+    fun delete(vararg records: ReadRecord) {
+        records.forEach { store.deleteReadRecordBlocking(it.deviceId, it.bookName, it.author) }
+    }
+
+    fun resolveUnknownAuthor(bookName: String, author: String) =
+        store.resolveUnknownAuthorBlocking(bookName, author)
+}
+
 val appDb: LegadoAppDatabaseFacade by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
     val coreDatabase = LegadoCoreDatabase.get(appCtx)
     val coreModelStore = LegadoCoreModelStore(coreDatabase)
@@ -75,5 +106,6 @@ val appDb: LegadoAppDatabaseFacade by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
         coreModelStore = coreModelStore,
         bookChapterDao = LegadoBookChapterDaoAdapter(coreModelStore),
         bookDao = LegadoBookDaoAdapter(coreModelStore),
+        readRecordDao = LegadoReadRecordDaoAdapter(coreModelStore),
     )
 }

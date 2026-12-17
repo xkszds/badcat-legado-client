@@ -2,12 +2,19 @@ package io.legado.app.data
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.badcat.engine.LegadoUpstreamModelJson
+import app.badcat.client.storage.toLegadoBook
+import app.badcat.client.storage.toLegadoBookChapter
+import io.legado.app.constant.AppConst
+import io.legado.app.data.entities.BookChapter
+import io.legado.app.data.entities.ReadRecord
 import app.badcat.client.storage.toRuntimeBook
 import io.legado.app.data.entities.Book
 import app.badcat.client.storage.toRuntimeBookChapter
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -23,6 +30,7 @@ class LegadoAppDatabaseFacadeTest {
         assertSame(first.coreModelStore, second.coreModelStore)
         assertSame(first.bookChapterDao, second.bookChapterDao)
         assertSame(first.bookDao, second.bookDao)
+        assertSame(first.readRecordDao, second.readRecordDao)
         // Room UPDATE semantics: updating an unknown id is a no-op.
         first.replaceRuleDao.enable(Long.MAX_VALUE, false)
     }
@@ -81,6 +89,48 @@ class LegadoAppDatabaseFacadeTest {
             store.deleteBookBlocking(insertedUrl)
         } finally {
             store.deleteBookBlocking(bookUrl)
+        }
+    }
+
+    @Test
+    fun deletingBookPreservesItsReadRecordSnapshotBeforeRoomCascade() = runBlocking {
+        val store = appDb.coreModelStore
+        val bookUrl = "book-delete-snapshot-" + System.nanoTime()
+        val book = Book(
+            bookUrl = bookUrl,
+            name = "Snapshot novel",
+            author = "Snapshot author",
+            coverUrl = "https://example.test/cover.png",
+            durChapterTitle = "Stale title",
+            durChapterIndex = 0,
+            durChapterPos = 37,
+            totalChapterNum = 1,
+        )
+        val chapter = BookChapter(
+            url = "chapter-0",
+            title = "Current chapter title",
+            bookUrl = bookUrl,
+            index = 0,
+        )
+        val record = ReadRecord(
+            deviceId = AppConst.androidId,
+            bookName = book.name,
+            author = book.author,
+            lastChapterIndex = -1,
+        )
+        store.replaceBookAndChapters(book.toLegadoBook(), listOf(chapter.toLegadoBookChapter()))
+        appDb.readRecordDao.insert(record)
+        try {
+            book.delete()
+            val snapshot = appDb.readRecordDao.getRecord(AppConst.androidId, book.name, book.author)
+            assertEquals(0, snapshot?.lastChapterIndex)
+            assertEquals("Current chapter title", snapshot?.lastChapterTitle)
+            assertEquals(37, snapshot?.lastChapterPos)
+            assertEquals("https://example.test/cover.png", snapshot?.coverUrl)
+            assertNull(store.bookBlocking(bookUrl))
+            assertTrue(store.chaptersBlocking(bookUrl).isEmpty())
+        } finally {
+            appDb.readRecordDao.delete(record)
         }
     }
 }
