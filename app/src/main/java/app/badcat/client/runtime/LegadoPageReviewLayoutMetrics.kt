@@ -2,6 +2,70 @@ package app.badcat.client.runtime
 
 import kotlin.math.roundToInt
 
+/** Exact measured bounds owned by one chapter-scoped review column. */
+internal data class LegadoPageReviewColumnBounds(
+    val startPx: Float,
+    val endPx: Float,
+    val count: Int,
+) {
+    init {
+        require(startPx.isFinite() && endPx.isFinite() && endPx >= startPx)
+        require(count >= 0)
+    }
+
+    val widthPx: Float get() = endPx - startPx
+
+    /** Pinned ReviewColumn.isTouch horizontal expansion for non-image lines. */
+    fun isTouch(x: Float, lineHeightPx: Float, isImage: Boolean): Boolean {
+        if (count == 0 || !x.isFinite() || !lineHeightPx.isFinite() || lineHeightPx < 0f) return false
+        val extra = if (isImage) 0f else maxOf(widthPx * 0.35f, lineHeightPx * 0.15f)
+        return x > startPx - extra && x < endPx + extra
+    }
+
+    /** Pinned image-line vertical hit area; non-image columns have no vertical sub-hit test. */
+    fun isImageTouch(
+        x: Float,
+        y: Float,
+        lineTopPx: Float,
+        lineBasePx: Float,
+        relativeOffsetPx: Float,
+        lineHeightPx: Float,
+        metrics: LegadoPageReviewLayoutMetrics,
+    ): Boolean {
+        if (!isTouch(x, lineHeightPx, isImage = true)) return false
+        val touchHeight = metrics.imageTouchHeight(lineHeightPx)
+        val baseLine = lineBasePx - lineTopPx
+        val localY = y - lineTopPx - relativeOffsetPx
+        return touchHeight > 0f && localY.isFinite() && localY in (baseLine - touchHeight)..baseLine
+    }
+
+    /** Geometry used after SVG bitmap creation, matching ReviewColumn.drawToCanvas. */
+    fun bitmapDrawBounds(
+        bitmapWidthPx: Int,
+        bitmapHeightPx: Int,
+        effectiveHeightPx: Float,
+        baselinePx: Float,
+        containerHeightPx: Float? = null,
+    ): LegadoPageReviewBitmapDrawBounds? {
+        if (count == 0 || widthPx <= 0f || bitmapWidthPx <= 0 || bitmapHeightPx <= 0 ||
+            !effectiveHeightPx.isFinite() || effectiveHeightPx <= 0f || !baselinePx.isFinite()
+        ) return null
+        if (containerHeightPx != null && !containerHeightPx.isFinite()) return null
+        val iconHeight = effectiveHeightPx * 0.9f
+        val drawHeight = minOf(iconHeight, widthPx * bitmapHeightPx / bitmapWidthPx.toFloat())
+        if (!drawHeight.isFinite() || drawHeight <= 0f) return null
+        val top = containerHeightPx?.let { (it - drawHeight) / 2f } ?: baselinePx - drawHeight
+        return LegadoPageReviewBitmapDrawBounds(startPx, top, endPx, top + drawHeight)
+    }
+}
+
+internal data class LegadoPageReviewBitmapDrawBounds(
+    val leftPx: Float,
+    val topPx: Float,
+    val rightPx: Float,
+    val bottomPx: Float,
+)
+
 /** Pixel dimensions requested by the pinned ReviewColumn SVG renderer. */
 internal data class LegadoPageReviewIconSize(val widthPx: Int, val heightPx: Int)
 
@@ -66,6 +130,24 @@ internal class LegadoPageReviewLayoutMetrics(
     /** Matches ReviewColumn.isTouch's vertical hit target for image lines. */
     fun imageTouchHeight(lineHeightPx: Float): Float =
         minOf(height(isTitle = false), lineHeightPx) * 0.9f
+
+    /** Build the real chapter-bound ReviewColumn geometry from the measured line end. */
+    fun columnBounds(
+        paragraphNum: Int,
+        textEndPx: Float,
+        isTitle: Boolean,
+        doublePage: Boolean,
+        isLeftLine: Boolean,
+        edgeInsetPx: Float,
+        titleOffset: Int = 1,
+    ): LegadoPageReviewColumnBounds? {
+        val count = count(paragraphNum, isTitle, titleOffset)
+        if (count <= 0 || !textEndPx.isFinite() || !edgeInsetPx.isFinite()) return null
+        val left = start(textEndPx, isTitle, doublePage, isLeftLine, edgeInsetPx)
+        val right = left + width(isTitle)
+        if (!left.isFinite() || !right.isFinite() || right <= left) return null
+        return LegadoPageReviewColumnBounds(left, right, count)
+    }
 
     fun trailingInset(isTitle: Boolean, trailingPadding: Float, edgeInset: Float): Float =
         (width(isTitle) + edgeInset - trailingPadding).coerceAtLeast(0f)

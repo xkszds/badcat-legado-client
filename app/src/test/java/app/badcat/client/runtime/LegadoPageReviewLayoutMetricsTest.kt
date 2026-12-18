@@ -83,6 +83,47 @@ class LegadoPageReviewLayoutMetricsTest {
         assertEquals(18f, layout.iconSize(2, 36f, layout.effectiveDrawHeight(false, true, 20f))!!.heightPx.toFloat(), 0.001f)
     }
 
+    @Test fun reviewColumnBoundsHitTestingAndBitmapPlacementMatchPinnedColumn() {
+        val layout = metrics(aspect = 2f, maxRatio = 1f)
+        val column = layout.columnBounds(
+            paragraphNum = 0,
+            textEndPx = 490f,
+            isTitle = true,
+            doublePage = true,
+            isLeftLine = true,
+            edgeInsetPx = 1f,
+        )!!
+
+        assertEquals(5, column.count)
+        assertEquals(472f, column.startPx, 0.001f)
+        assertEquals(526f, column.endPx, 0.001f)
+        assertEquals(54f, column.widthPx, 0.001f)
+        assertTrue(column.isTouch(453.2f, lineHeightPx = 20f, isImage = false))
+        assertFalse(column.isTouch(453.1f, lineHeightPx = 20f, isImage = false))
+        assertFalse(column.isTouch(471f, lineHeightPx = 20f, isImage = true))
+        assertTrue(column.isTouch(472.1f, lineHeightPx = 20f, isImage = true))
+        assertFalse(LegadoPageReviewColumnBounds(0f, 10f, 0).isTouch(5f, 10f, false))
+
+        assertTrue(column.isImageTouch(
+            x = 500f, y = 102f, lineTopPx = 100f, lineBasePx = 120f,
+            relativeOffsetPx = 0f, lineHeightPx = 20f, metrics = layout,
+        ))
+        assertFalse(column.isImageTouch(
+            x = 500f, y = 101.9f, lineTopPx = 100f, lineBasePx = 120f,
+            relativeOffsetPx = 0f, lineHeightPx = 20f, metrics = layout,
+        ))
+        assertEquals(
+            LegadoPageReviewBitmapDrawBounds(472f, 6.5f, 526f, 33.5f),
+            column.bitmapDrawBounds(108, 54, 30f, baselinePx = 20f, containerHeightPx = 40f),
+        )
+        assertEquals(
+            LegadoPageReviewBitmapDrawBounds(472f, -7f, 526f, 20f),
+            column.bitmapDrawBounds(108, 54, 30f, baselinePx = 20f),
+        )
+        assertNull(column.bitmapDrawBounds(0, 54, 30f, 20f))
+        assertNull(layout.columnBounds(1, 490f, true, true, true, 1f))
+    }
+
     @Test fun trailingInsetAndDoublePageStartUseCapturedViewport() {
         val layout = metrics(aspect = 1f, maxRatio = 1f)
         assertEquals(28f, layout.trailingInset(true, 0f, 1f), 0.001f)
