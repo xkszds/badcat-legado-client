@@ -1,3 +1,11 @@
+## 1594 — Migrate the HTTP TTS streaming DataSource/Downloader owners (PARTIAL)
+
+- 日期：2026-12-18。
+- Added a response-owning `HttpTtsSpeechEngine.openAudioStream`: it uses the same pinned `AnalyzeUrl` request, source headers/CookieStore, loginCheckJs and audio validation, and closes the OkHttp response when Media3 closes the supplied stream.
+- Added `HttpTtsStreamingMediaSourceFactory` with Media3 `SimpleCache` (128 MiB LRU), `CacheDataSource`, `CacheDataSink`, existing `InputStreamDataSource`, `DefaultMediaSourceFactory` and `DefaultDownloaderFactory`. The upstream supplier opens audio only through `HttpTtsSpeechEngine`; no independent HTTP client/cookie owner is created.
+- Added stable media IDs containing session ID, playback generation and paragraph index, plus source-contract tests for stream ownership, cache/downloader construction and ID fencing. Tests NOT EXECUTED.
+- Boundary: streaming DataSource/Downloader factory is source-present but not yet connected to the active ExoPlayer playlist or bounded downloader worker. Do not mark streaming queue or full `HttpReadAloudService` complete. No UI changes. No Gradle, CI, APK or server action.
+
 ## 1593 — Add bounded, cancellable HTTP TTS paragraph-file prefetch (PARTIAL)
 
 - 日期：2026-12-18。

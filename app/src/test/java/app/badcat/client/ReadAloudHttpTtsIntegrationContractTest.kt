@@ -30,6 +30,9 @@ class ReadAloudHttpTtsIntegrationContractTest {
         assertTrue(service.contains("httpTtsPrefetchEndIndex(speechItems.size, startIndex)"))
         assertTrue(service.contains("cancelHttpPrefetch()"))
         assertTrue(service.contains("exoPlayer?.release()"))
+        val streaming = projectFile("src/main/java/io/legado/app/service/HttpTtsStreamingMediaSourceFactory.kt").readText()
+        assertTrue(streaming.contains("speechEngine.openAudioStream"))
+        assertTrue(streaming.contains("DefaultDownloaderFactory("))
         assertTrue(facade.contains("ReadAloudPlaybackService.start"))
     }
 

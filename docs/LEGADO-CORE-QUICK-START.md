@@ -1,3 +1,11 @@
+## 1594 — Migrate the HTTP TTS streaming DataSource/Downloader owners (PARTIAL)
+
+- 日期：2026-12-18。
+- Added a response-owning `HttpTtsSpeechEngine.openAudioStream`: it uses the same pinned `AnalyzeUrl` request, source headers/CookieStore, loginCheckJs and audio validation, and closes the OkHttp response when Media3 closes the supplied stream.
+- Added `HttpTtsStreamingMediaSourceFactory` with Media3 `SimpleCache` (128 MiB LRU), `CacheDataSource`, `CacheDataSink`, existing `InputStreamDataSource`, `DefaultMediaSourceFactory` and `DefaultDownloaderFactory`. The upstream supplier opens audio only through `HttpTtsSpeechEngine`; no independent HTTP client/cookie owner is created.
+- Added stable media IDs containing session ID, playback generation and paragraph index, plus source-contract tests for stream ownership, cache/downloader construction and ID fencing. Tests NOT EXECUTED.
+- Boundary: streaming DataSource/Downloader factory is source-present but not yet connected to the active ExoPlayer playlist or bounded downloader worker. Do not mark streaming queue or full `HttpReadAloudService` complete. No UI changes. No Gradle, CI, APK or server action.
+
 ## 1593 — Add bounded, cancellable HTTP TTS paragraph-file prefetch (PARTIAL)
 
 - 日期：2026-12-18。
@@ -157,7 +165,7 @@
 
 ## 唯一下一步
 
-继续迁入 pinned `HttpReadAloudService` 的真正流式 Media3 队列：使用 `InputStreamDataSource`、`CacheDataSource`、`DefaultDownloaderFactory` 和最多 12 个 media items，按 mediaId/session generation 对齐段落进度、播放列表转换和下载取消；当前 1593 仅完成文件预取，不可记作流式队列闭合。随后补齐上游错误重试/静音回退和 ReadAloud follow/event-bus 控制、播放状态/音频焦点/唤醒锁回归，最后再做 reader UI 入口集成；不复制 Canvas UI、不改变现有阅读器视觉布局。
+把 1594 的 `HttpTtsStreamingMediaSourceFactory` 接入唯一 `ReadAloudPlaybackService`：建立最多 12 个 media items 的真实 ExoPlayer 播放列表和有界 Downloader worker，按 session/generation/mediaId 维护段落进度，处理媒体项转换、暂停恢复、队列耗尽、下一章和下载取消；当前 1593 仍是非流式文件预取，1594 只是 DataSource/Downloader owner。随后补齐上游错误重试/静音回退和 ReadAloud follow/event-bus 控制、播放状态/音频焦点/唤醒锁回归，最后再做 reader UI 入口集成；不复制 Canvas UI、不改变现有阅读器视觉布局。
 
 ## 执行边界
 

@@ -11,6 +11,9 @@ import okhttp3.Response
 import java.io.ByteArrayInputStream
 import java.io.File
 import java.io.IOException
+import java.io.FilterInputStream
+import java.io.InputStream
+import java.util.concurrent.atomic.AtomicBoolean
 import java.net.ConnectException
 import java.net.SocketTimeoutException
 import java.nio.ByteBuffer
@@ -139,6 +142,43 @@ internal class HttpTtsSpeechEngine(private val cacheDirectory: File) {
             }
         }
         throw lastError ?: IOException("HTTP TTS audio request failed")
+    }
+
+
+    suspend fun openAudioStream(
+        httpTts: HttpTTS,
+        speechText: String,
+        speechRate: Int,
+    ): InputStream {
+        val context = currentCoroutineContext()
+        context.ensureActive()
+        val analyzeUrl = AnalyzeUrl(
+            httpTts.url,
+            speakText = speechText,
+            speakSpeed = speechRate,
+            source = httpTts,
+            readTimeout = 300_000L,
+            coroutineContext = context,
+        )
+        val response = requestResponse(analyzeUrl, httpTts.loginCheckJs)
+        try {
+            validateAudioResponse(response, httpTts.contentType)
+            val checked = checkedAudioStream(response.body.byteStream())
+            val closed = AtomicBoolean(false)
+            return object : FilterInputStream(checked) {
+                override fun close() {
+                    if (!closed.compareAndSet(false, true)) return
+                    try {
+                        super.close()
+                    } finally {
+                        response.close()
+                    }
+                }
+            }
+        } catch (error: Throwable) {
+            response.close()
+            throw error
+        }
     }
 
     fun pauseFile(durationMs: Int): File {
