@@ -1,3 +1,9 @@
+## 文档同步记录 — 2026-12-18
+
+- 修正 `docs/LEGADO-CORE-QUICK-START.md` 内部基线与唯一下一步：统一到最新第三类实现记录 1616；清除过期的 1586 基线和 1594 待办。
+- 复核 `03-LEGADO-RUNTIME-INDEX.md`、本清单和 `03-LEGADO-CI-SUMMARY.md`，三者原已正确反映 1616，因此不重复添加实现记录或冗长 CI 历史。
+- 本次仅同步文档；未改生产代码、测试或 workflow，未运行 Gradle/CI、未构建 APK。所有 1616 回归测试仍为 NOT EXECUTED；第三阶段未宣告完成。
+
 ## 1616 — Execute source image click scripts in the pinned reader context (SOURCE UPDATED, TEST NOT RUN)
 
 - 日期：2026-12-18。

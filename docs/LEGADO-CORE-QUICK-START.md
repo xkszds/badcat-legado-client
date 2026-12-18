@@ -337,10 +337,11 @@
 
 - 仓库：xkszds/badcat-legado-client；唯一开发分支：main。
 - 固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9；不得静默升级。
-- 最新第三类记录：1586。已迁入 HTTP TTS 可取消下载/原子文件缓存、MediaHelp/system TTS primitives、ParagraphItem/ParagraphItems、speech chunk queue、event-driven prefetch/follow-state、UTF-16 reader host/session/image anchors，以及基于现有 reader session 的 foreground platform-TTS playback service 和媒体按钮/耳机键路由。
-- 1576 RSS feed/文章分页执行链已接入共享 AnalyzeUrl/AnalyzeRule；1574 AutoTask 模型、双槽 JobScheduler/JobService 与启动恢复已接入；1573 本地 TXT 目录/正文解析器已接入。
-- 1585 的 ReadAloudPlaybackService 已具备基础 MediaSession/通知/音频焦点/系统 TTS/进度回写和 detached session 章节加载，但尚未接入 reader UI；它不是完整 pinned BaseReadAloudService。PhoneStateListener、ChapterStopTimer/sleep timer wiring、显式 MediaButtonReceiver、ReadAloud facade、HttpReadAloudService 和 UI entry point 仍未闭合。
-- 所有新增回归测试源码仍未执行。不得声称编译、单测、模拟器、真实书源 E2E 或 APK 验证通过。
+- 最新第三类实现记录：1616；Runtime Index、完成清单和 CI Summary 均以 1616 为当前状态。Quick Start 顶部的 1616 记录是最新实现事实，不得再沿用旧的 1586 基线或 1594 待办。
+- 1616 已将可选段落阅读器中的图片点击脚本接入现有工厂创建的 RhinoSourceScriptRuntime/BaseSource evaluator：传入原生 book、chapter 和原始 result，复用 source-scoped locks/cache/shared jsLib scope，并以章节/Activity 生命周期 fence 取消过期任务。原始图片 src expression（包括逗号加 JSON options 后缀）被保留；无 click 脚本的图片仍走现有 PhotoView 预览。默认 WebView 阅读 UI 未改变。
+- HTTP TTS 已从 1594–1599 接入 retained-session ExoPlayer 有界播放列表、可取消 Downloader、重试/静音回退策略、同章/下一章预取及基础 follow/EventBus 状态；这些仍是源码接线状态，运行验证未完成。
+- 当前明确未闭合：图片 click 脚本中的 `java` 绑定目前是实现 JsExtensions 的 BaseSource，而固定上游旧版 ReadBookActivity 使用 Activity-backed `SourceLoginJsExtensions` wrapper；Activity-only helper 的精确行为尚未对齐，Rhino 点击执行也未运行验证。可选段落阅读器的精确 page/index mapping 和完整 accessibility/view coordination 仍未闭合。
+- 1616 新增的 parser/reader-host 回归测试源码尚未执行。所有相关测试均为 NOT EXECUTED；不得声称编译、单测、运行时、模拟器、真实书源 E2E 或 APK 验证通过。
 
 ## 六阶段顺序
 
@@ -353,7 +354,7 @@
 
 ## 唯一下一步
 
-把 1594 的 `HttpTtsStreamingMediaSourceFactory` 接入唯一 `ReadAloudPlaybackService`：建立最多 12 个 media items 的真实 ExoPlayer 播放列表和有界 Downloader worker，按 session/generation/mediaId 维护段落进度，处理媒体项转换、暂停恢复、队列耗尽、下一章和下载取消；当前 1593 仍是非流式文件预取，1594 只是 DataSource/Downloader owner。随后补齐上游错误重试/静音回退和 ReadAloud follow/event-bus 控制、播放状态/音频焦点/唤醒锁回归，最后再做 reader UI 入口集成；不复制 Canvas UI、不改变现有阅读器视觉布局。
+先闭合 1616 留下的图片 click-script Java bridge 兼容差异：对照固定上游 `ReadBookActivity.oldClickImg` 使用的 Activity-backed `SourceLoginJsExtensions` 与当前 BaseSource evaluator 的 `java` binding，逐项确认 click 脚本可见的 helper/API 和生命周期语义；只在现有 RhinoSourceScriptRuntime/BaseSource 执行路径内补齐确实缺失的行为，不新建第二套 Rhino engine。为每个确认的差异添加聚焦回归覆盖，并明确标注测试是否实际执行。之后再处理可选段落阅读器的精确 page/index mapping 与完整 accessibility/view coordination。未经单独授权，不启动 CI、构建 APK 或开始八大类第二层验收。
 
 ## 执行边界
 
