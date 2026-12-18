@@ -41,6 +41,7 @@ class ReadAloudReaderSession(
             paragraphs = value.paragraphs.toList(),
             imageAnchors = value.imageAnchors.toList(),
             pageOffsetTable = value.pageOffsetTable?.immutableCopy(),
+            bookContent = value.bookContent?.immutableCopy(),
         )
     }
 
@@ -103,6 +104,7 @@ class ReadAloudReaderSession(
                     imageAnchors = content.value.imageAnchors.toList(),
                     imageAnchorsComplete = content.value.imageAnchorsComplete,
                     progressUtf16 = 0,
+                    bookContent = content.value.bookContent?.immutableCopy(),
                 )
                 val immutable = loaded.copy(
                     paragraphs = loaded.paragraphs.toList(),

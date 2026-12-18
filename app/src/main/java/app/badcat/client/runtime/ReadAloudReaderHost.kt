@@ -1,6 +1,7 @@
 package app.badcat.client.runtime
 
 import app.badcat.engine.ChapterImageAnchor
+import app.badcat.engine.ProcessedBookContent
 import java.lang.ref.WeakReference
 
 /**
@@ -51,6 +52,8 @@ data class ReadAloudReaderSnapshot(
     val progressUtf16: Int = 0,
     /** Null until the reader has actual measured TextPage chapter positions. */
     val pageOffsetTable: ReadAloudPageOffsetTable? = null,
+    /** Exact processed Legado BookContent metadata needed by the isolated page-layout bridge. */
+    val bookContent: ProcessedBookContent? = null,
 )
 
 data class ReadAloudReaderHostState(
@@ -118,6 +121,7 @@ object ReadAloudReaderHostRegistry {
             paragraphs = snapshot.paragraphs.toList(),
             imageAnchors = snapshot.imageAnchors.toList(),
             pageOffsetTable = snapshot.pageOffsetTable?.immutableCopy(),
+            bookContent = snapshot.bookContent?.immutableCopy(),
         )
     }
 
@@ -127,7 +131,7 @@ object ReadAloudReaderHostRegistry {
         val sessionId = activeSessionId
         val snapshot = host.readAloudSnapshot() ?: sessionId?.let(sessions::get)?.currentSnapshot()
         snapshot?.let {
-            lastSnapshot = it.copy(pageOffsetTable = it.pageOffsetTable?.immutableCopy())
+            lastSnapshot = it.copy(pageOffsetTable = it.pageOffsetTable?.immutableCopy(), bookContent = it.bookContent?.immutableCopy())
             sessions[it.sessionId]?.updateSnapshot(it)
         }
         hostReference = null

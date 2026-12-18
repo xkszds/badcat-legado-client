@@ -246,7 +246,12 @@ data class ProcessedBookContent(
     val effectiveReplaceRules: List<EffectiveReplaceRuleSnapshot>?,
     val titleLength: Int = 0,
     val displayTitle: String? = null,
-)
+) {
+    fun immutableCopy(): ProcessedBookContent = copy(
+        textList = textList.toList(),
+        effectiveReplaceRules = effectiveReplaceRules?.toList(),
+    )
+}
 
 fun interface BookContentProcessor {
     suspend fun process(

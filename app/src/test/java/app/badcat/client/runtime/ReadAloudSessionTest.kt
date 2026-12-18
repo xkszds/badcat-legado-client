@@ -9,6 +9,7 @@ import app.badcat.engine.ChapterImageAnchor
 import app.badcat.engine.EngineErrorCode
 import app.badcat.engine.EngineResult
 import app.badcat.engine.ReadingEngine
+import app.badcat.engine.ProcessedBookContent
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertTrue
 import org.junit.Assert.assertEquals
@@ -42,6 +43,13 @@ class ReadAloudReaderSessionTest {
                     "Loaded $chapterUrl",
                     "A😀\nNext paragraph",
                     imageAnchors = listOf(ChapterImageAnchor("cover", "https://example.test/cover.jpg", "Cover", 3)),
+                    bookContent = ProcessedBookContent(
+                        sameTitleRemoved = true,
+                        textList = listOf("A😀", "Next paragraph"),
+                        effectiveReplaceRules = emptyList(),
+                        titleLength = 4,
+                        displayTitle = "Loaded chapter-2",
+                    ),
                 ),
             )
         }
@@ -84,6 +92,10 @@ class ReadAloudReaderSessionTest {
         assertEquals(0, loaded.progressUtf16)
         assertEquals(1, loaded.imageAnchors.size)
         assertEquals(3, loaded.imageAnchors.single().textOffsetUtf16)
+        assertEquals(true, loaded.bookContent?.sameTitleRemoved)
+        assertEquals(listOf("A😀", "Next paragraph"), loaded.bookContent?.textList)
+        assertEquals(4, loaded.bookContent?.titleLength)
+        assertEquals("Loaded chapter-2", loaded.bookContent?.displayTitle)
     }
 
     @Test

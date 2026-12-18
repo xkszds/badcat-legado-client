@@ -1,3 +1,12 @@
+## 1626 — Preserve processed BookContent across retained reader sessions (SOURCE UPDATED, PAGINATION CORE OPEN)
+
+- 日期：2026-12-18。
+- Corrected a handoff gap: `ChapterContent` already carried the complete platform-neutral `ProcessedBookContent` snapshot, but `ReadAloudReaderSession` flattened it to text/paragraphs and discarded same-title state, effective replacement-rule snapshots, title length and display title.
+- Added defensive-copy semantics for `ProcessedBookContent` and carried it into `ReadAloudReaderSnapshot`. Host-registry and retained-session snapshot copies now preserve the nested lists without sharing caller-owned mutable list instances.
+- Added a focused retained-session regression source covering the complete metadata handoff. Test source has NOT BEEN EXECUTED.
+- This closes only the processed-content DTO handoff; it does not synthesize or claim real upstream `Book`/`BookChapter`/`BookSource` model availability in the layout worker. The pinned pagination core, immutable per-layout metrics/review geometry, side-effect-free image sizing and measured `TextPage.chapterPosition` producer remain open. Default WebView UI unchanged.
+- No Gradle, CI, APK, workflow, server, original APK or original-data action. Continue from 1626.
+
 ## 1625 — Persist Legado models and close the single-owner BookContent pipeline (IN PROGRESS; PAGINATION CORE OPEN)
 
 - 日期：2026-12-18。
