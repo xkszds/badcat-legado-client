@@ -1619,7 +1619,7 @@ class SourceChapterActivity : Activity(), ReadAloudReaderHost {
                 pendingViewportItemId = preferences.getString("${positionKey}_viewport_item", null)
                 pendingViewportOffsetPx = preferences.getInt("${positionKey}_viewport_offset", 0)
             }
-            val version = readerDocumentVersion
+            val chapterUrl = currentChapterUrl
             val script = """
                 (function() {
                     var nodes = document.querySelectorAll('.reader-paragraph[data-read-aloud-id]');
@@ -1634,7 +1634,7 @@ class SourceChapterActivity : Activity(), ReadAloudReaderHost {
             """.trimIndent()
             if (::body.isInitialized && currentChapterText.isNotBlank() && body.contentHeight > 0) {
                 body.evaluateJavascript(script) { raw ->
-                    if (version != readerDocumentVersion ||
+                    if (chapterUrl != currentChapterUrl ||
                         !readerUiPrefs.getBoolean(ReaderSettingsActivity.KEY_PARAGRAPH_MODE, false)
                     ) return@evaluateJavascript
                     enterParagraphMode(ReaderViewportSnapshot.parseEvaluationResult(raw))
