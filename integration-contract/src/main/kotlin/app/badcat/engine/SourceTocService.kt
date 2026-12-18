@@ -6,6 +6,7 @@ class SourceTocService(
     private val parser: CssTocParser = CssTocParser(),
     private val maxPages: Int = 20,
     private val scriptRuntime: SourceScriptRuntime? = null,
+    private val tocCountWords: Boolean = true,
 ) {
     suspend fun load(
         source: BookSource,
@@ -54,8 +55,9 @@ class SourceTocService(
             val page = when (val result = scriptRuntime?.let {
                 parser.parseWithScripts(
                     source, response, bookUrl, it, page = pageCount, fallbackChapterUrl = url,
+                    tocCountWords = tocCountWords,
                 )
-            } ?: parser.parse(source, response, bookUrl, fallbackChapterUrl = url)) {
+            } ?: parser.parse(source, response, bookUrl, fallbackChapterUrl = url, tocCountWords = tocCountWords)) {
                 is EngineResult.Failure -> return result
                 is EngineResult.Success -> result.value
             }

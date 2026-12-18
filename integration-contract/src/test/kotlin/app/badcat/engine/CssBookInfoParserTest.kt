@@ -40,6 +40,8 @@ class CssBookInfoParserTest {
             ruleBookInfoJson = """{
                 "name":"h1@text",
                 "author":".author@text",
+                "kind":".kind@text",
+                "wordCount":".words@text",
                 "intro":".intro@text",
                 "coverUrl":"img@src",
                 "lastChapter":".latest@text",
@@ -52,6 +54,8 @@ class CssBookInfoParserTest {
             body = """
                 <h1>Example Novel</h1>
                 <span class="author">Writer</span>
+                <span class="kind">Fantasy</span>
+                <span class="words">120万字</span>
                 <p class="intro">A short introduction.</p>
                 <img src="../covers/7.jpg">
                 <a class="catalog" href="/book/7/catalog">Catalog</a>
@@ -65,6 +69,8 @@ class CssBookInfoParserTest {
 
         assertEquals("Example Novel", detail.name)
         assertEquals("Writer", detail.author)
+        assertEquals("Fantasy", detail.kind)
+        assertEquals("120万字", detail.wordCount)
         assertEquals("A short introduction.", detail.intro)
         assertEquals("https://reader.example/covers/7.jpg", detail.coverUrl)
         assertEquals("https://reader.example/book/7/catalog", detail.tocUrl)
@@ -93,12 +99,12 @@ class CssBookInfoParserTest {
             id = "https://reader.example/",
             name = "Fixture",
             baseUrl = "https://reader.example/",
-            ruleBookInfoJson = """{"name":"@js:extractName(result)","author":"p.author@text"}""",
+            ruleBookInfoJson = """{"name":"@js:extractName(result)","author":"p.author@text","kind":"p.kind@text","wordCount":"p.words@text"}""",
         )
         val response = SourceHttpResponse(
             200,
             "https://reader.example/book/9",
-            body = "<h1>Script title</h1><p class='author'>Writer</p>",
+            body = "<h1>Script title</h1><p class='author'>Writer</p><p class='kind'>Sci-fi</p><p class='words'>80万字</p>",
         )
         val seen = mutableMapOf<String, String>()
         val runtime = object : SourceScriptRuntime {
@@ -117,6 +123,8 @@ class CssBookInfoParserTest {
         val detail = (parsedDetail as EngineResult.Success<BookDetail>).value
         assertEquals("Resolved title", detail.name)
         assertEquals("Writer", detail.author)
+        assertEquals("Sci-fi", detail.kind)
+        assertEquals("80万字", detail.wordCount)
         assertEquals("https://reader.example/", seen["sourceId"])
         assertEquals("https://reader.example/book/9", seen["baseUrl"])
         assertEquals(response.body, seen["result"])

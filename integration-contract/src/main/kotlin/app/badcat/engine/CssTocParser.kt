@@ -2,6 +2,8 @@ package app.badcat.engine
 
 import org.jsoup.Jsoup
 
+private val TOC_WORD_COUNT_REGEX = Regex("(?:^|字数[：:、]?|\\s+)([0-9万千百\\.]{1,6}字)")
+
 data class ParsedTocPage(
     val chapters: List<BookChapter>,
     val nextPageUrls: List<String>,
@@ -23,6 +25,7 @@ class CssTocParser {
         scriptRuntime: SourceScriptRuntime,
         page: Int = 1,
         fallbackChapterUrl: String = response.finalUrl,
+        tocCountWords: Boolean = true,
     ): EngineResult<ParsedTocPage> {
         val rules = when (val result = SourceRuleResolver.resolveObject(source, SourceRuleStage.TOC)) {
             is EngineResult.Failure -> return result
@@ -211,9 +214,17 @@ class CssTocParser {
                 is EngineResult.Failure -> return result
                 is EngineResult.Success -> result.value.isTruthyTocFlag()
             }
-            val tag = when (val result = extract(item, "updateTime")) {
+            val updateInfo = when (val result = extract(item, "updateTime")) {
                 is EngineResult.Failure -> return result
                 is EngineResult.Success -> result.value?.takeIf(String::isNotBlank)
+            }
+            var tag = updateInfo
+            var wordCount: String? = null
+            if (tocCountWords && !isVolume && !updateInfo.isNullOrEmpty()) {
+                TOC_WORD_COUNT_REGEX.find(updateInfo)?.let { match ->
+                    wordCount = match.groupValues[1].trim()
+                    tag = updateInfo.replaceFirst(match.value, "").takeIf(String::isNotBlank)
+                }
             }
             val url = if (rawUrl.isNullOrBlank() && isVolume) {
                 "$title$itemIndex"
@@ -226,7 +237,7 @@ class CssTocParser {
             chapters += BookChapter(
                 index = chapters.size, title = title, url = url,
                 isVolume = isVolume, isVip = isVip, isPay = isPay, tag = tag,
-                bookUrl = bookUrl, baseUrl = response.finalUrl,
+                wordCount = wordCount, bookUrl = bookUrl, baseUrl = response.finalUrl,
             )
         }
 
@@ -318,6 +329,7 @@ class CssTocParser {
         response: SourceHttpResponse,
         bookUrl: String,
         fallbackChapterUrl: String = response.finalUrl,
+        tocCountWords: Boolean = true,
     ): EngineResult<ParsedTocPage> {
         val rules = when (val result = SourceRuleResolver.resolveObject(source, SourceRuleStage.TOC)) {
             is EngineResult.Failure -> return result
@@ -406,9 +418,17 @@ class CssTocParser {
                 is EngineResult.Failure -> return result
                 is EngineResult.Success -> result.value.isTruthyTocFlag()
             }
-            val tag = when (val result = field("updateTime")) {
+            val updateInfo = when (val result = field("updateTime")) {
                 is EngineResult.Failure -> return result
                 is EngineResult.Success -> result.value?.takeIf(String::isNotBlank)
+            }
+            var tag = updateInfo
+            var wordCount: String? = null
+            if (tocCountWords && !isVolume && !updateInfo.isNullOrEmpty()) {
+                TOC_WORD_COUNT_REGEX.find(updateInfo)?.let { match ->
+                    wordCount = match.groupValues[1].trim()
+                    tag = updateInfo.replaceFirst(match.value, "").takeIf(String::isNotBlank)
+                }
             }
             val url = if (rawUrl.isNullOrBlank() && isVolume) {
                 "$title$itemIndex"
@@ -421,6 +441,7 @@ class CssTocParser {
             chapters += BookChapter(
                 index = chapters.size, title = title, url = url,
                 isVolume = isVolume, isVip = isVip, isPay = isPay, tag = tag,
+                wordCount = wordCount, bookUrl = bookUrl, baseUrl = response.finalUrl,
             )
         }
 

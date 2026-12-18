@@ -348,7 +348,7 @@ class CssTocParserTest {
             200, "https://reader.example/catalog",
             body = """<ul class="chapters">
                 <li data-volume="1" data-update="卷一"><a>卷一</a></li>
-                <li data-vip="true" data-pay="1" data-update="昨日更新"><a href="/c1">第一章</a></li>
+                <li data-vip="true" data-pay="1" data-update="字数：1234字 昨日更新"><a href="/c1">第一章</a></li>
             </ul>""",
         )
         val page = assertIs<EngineResult.Success<ParsedTocPage>>(
@@ -359,7 +359,34 @@ class CssTocParserTest {
         assertEquals("卷一", page.chapters[0].tag)
         assertEquals(true, page.chapters[1].isVip)
         assertEquals(true, page.chapters[1].isPay)
-        assertEquals("昨日更新", page.chapters[1].tag)
+        assertEquals(" 昨日更新", page.chapters[1].tag)
+        assertEquals("1234字", page.chapters[1].wordCount)
+        assertEquals("https://reader.example/book", page.chapters[1].bookUrl)
+        assertEquals(response.finalUrl, page.chapters[1].baseUrl)
+    }
+
+    @Test
+    fun disablesTocWordCountExtractionWhenTheUpstreamPreferenceIsOff() {
+        val source = BookSource(
+            id = "fixture", name = "Fixture", baseUrl = "https://reader.example/",
+            ruleTocJson = """{
+                "chapterList":"ul.chapters li",
+                "chapterName":"a@text",
+                "chapterUrl":"a@href",
+                "updateTime":"li@data-update"
+            }""",
+        )
+        val response = SourceHttpResponse(
+            200, "https://reader.example/catalog",
+            body = """<ul class="chapters"><li data-update="字数：1234字 昨日更新"><a href="/c1">第一章</a></li></ul>""",
+        )
+        val page = assertIs<EngineResult.Success<ParsedTocPage>>(
+            CssTocParser().parse(
+                source, response, "https://reader.example/book", tocCountWords = false,
+            ),
+        ).value
+        assertEquals(null, page.chapters.single().wordCount)
+        assertEquals("字数：1234字 昨日更新", page.chapters.single().tag)
     }
 
     @Test
@@ -438,12 +465,13 @@ class CssTocParserTest {
             ruleTocJson = """{
                 "chapterList":"ul.chapters li",
                 "chapterName":"@js:chapterTitle(result)",
-                "chapterUrl":"a@href"
+                "chapterUrl":"a@href",
+                "updateTime":"li@data-update"
             }""",
         )
         val response = SourceHttpResponse(
             200, "https://reader.example/catalog",
-            body = """<ul class="chapters"><li><a href="/chapter/1">One</a></li><li><a href="/chapter/2">Two</a></li></ul>""",
+            body = """<ul class="chapters"><li data-update="字数：88字 更新"><a href="/chapter/1">One</a></li><li data-update="字数：99字 更新"><a href="/chapter/2">Two</a></li></ul>""",
         )
         val seen = mutableListOf<String>()
         val runtime = object : SourceScriptRuntime {
@@ -460,6 +488,10 @@ class CssTocParserTest {
             CssTocParser().parseWithScripts(source, response, "https://reader.example/book", runtime),
         ).value
         assertEquals(listOf("Chapter A", "Chapter B"), page.chapters.map { it.title })
+        assertEquals(listOf("88字", "99字"), page.chapters.map { it.wordCount })
+        assertEquals(listOf(" 更新", " 更新"), page.chapters.map { it.tag })
+        assertEquals("https://reader.example/book", page.chapters.first().bookUrl)
+        assertEquals(response.finalUrl, page.chapters.first().baseUrl)
         assertEquals(2, seen.size)
         assertEquals(true, seen.first().contains("One"))
         assertEquals(true, seen.last().contains("Two"))

@@ -136,7 +136,7 @@ class CssBookInfoParser {
         }
 
         val values = linkedMapOf<String, String?>()
-        for (name in listOf("name", "author", "intro", "coverUrl", "lastChapter", "tocUrl", "bookStatus")) {
+        for (name in listOf("name", "author", "kind", "wordCount", "intro", "coverUrl", "lastChapter", "tocUrl", "bookStatus")) {
             when (val result = field(name)) {
                 is EngineResult.Failure -> return result
                 is EngineResult.Success -> values[name] = result.value
@@ -178,6 +178,8 @@ class CssBookInfoParser {
                 latestChapter = values["lastChapter"],
                 tocUrl = toc,
                 status = values["bookStatus"],
+                kind = values["kind"],
+                wordCount = values["wordCount"],
             ),
         )
     }
@@ -270,6 +272,14 @@ class CssBookInfoParser {
             is EngineResult.Failure -> return value
             is EngineResult.Success -> value.value
         }
+        val kind = when (val value = field("kind")) {
+            is EngineResult.Failure -> return value
+            is EngineResult.Success -> value.value
+        }
+        val wordCount = when (val value = field("wordCount")) {
+            is EngineResult.Failure -> return value
+            is EngineResult.Success -> value.value
+        }
         val intro = when (val value = field("intro")) {
             is EngineResult.Failure -> return value
             is EngineResult.Success -> value.value
@@ -311,6 +321,8 @@ class CssBookInfoParser {
                 latestChapter = latest,
                 tocUrl = resolvedToc,
                 status = bookStatus,
+                kind = kind,
+                wordCount = wordCount,
             ),
         )
     }

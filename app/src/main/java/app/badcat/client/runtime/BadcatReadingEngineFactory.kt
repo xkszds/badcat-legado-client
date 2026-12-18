@@ -303,7 +303,11 @@ class BadcatReadingEngineFactory(
             searchService = SourceSearchService(gateway, scriptRuntime = activeScriptRuntime),
             exploreService = SourceExploreService(gateway, scriptRuntime = activeScriptRuntime),
             detailService = SourceBookDetailService(gateway, scriptRuntime = activeScriptRuntime),
-            tocService = SourceTocService(gateway, scriptRuntime = activeScriptRuntime),
+            tocService = SourceTocService(
+                gateway,
+                scriptRuntime = activeScriptRuntime,
+                tocCountWords = io.legado.app.help.config.AppConfig.tocCountWords,
+            ),
             contentService = SourceChapterContentService(
                 http = gateway,
                 textReplacement = bookTextReplacement,

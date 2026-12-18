@@ -159,6 +159,10 @@ data class BookDetail(
     val tocUrl: String? = null,
     /** Explicit status supplied by the source's bookStatus rule, when available. */
     val status: String? = null,
+    /** Pinned BookInfoRule.kind value. */
+    val kind: String? = null,
+    /** Pinned BookInfoRule.wordCount value. */
+    val wordCount: String? = null,
 )
 
 data class BookChapter(

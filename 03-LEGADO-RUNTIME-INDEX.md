@@ -1,8 +1,9 @@
-## 1625 — Preserve real TOC book and per-response URL identity (IN PROGRESS; PAGINATION CORE OPEN)
+## 1625 — Preserve real TOC book/page identity and upstream detail metadata (IN PROGRESS; PAGINATION CORE OPEN)
 
 - 日期：2026-12-18。
-- Extended the platform-neutral TOC chapter DTO with source-compatible defaulted `bookUrl` and `baseUrl` fields. `CssTocParser` now records the exact requested parent book identity and the current page response's `finalUrl` on each chapter; this preserves different redirect destinations across paginated TOC pages instead of reusing the first page URL.
-- Added focused parser and multi-page redirect regression assertions for parent identity and each chapter's own response URL. Tests NOT EXECUTED; source-only change. No Gradle, CI, APK, workflow, server, UI, original APK or original-data action.
+- The TOC chapter DTO retains source-compatible defaulted `bookUrl` and `baseUrl`; both script and non-script parser paths now set the real parent book URL and that individual response's `finalUrl`. This closes the non-script path that was still dropping identity fields.
+- `BookDetail` and both detail parser paths now retain the upstream `kind` and `wordCount` fields. TOC word-count extraction follows the pinned `AppConfig.tocCountWords` setting and exact upstream `AppPattern.wordCountRegex` behavior; volume headings keep their update tag, while ordinary chapters split count text from the remaining tag. The app factory passes the live preference into the service.
+- Added regression sources for detail metadata (script and non-script), TOC identity, multi-page redirects, word-count extraction and the disabled preference. Tests NOT EXECUTED; static source review only. No Gradle, CI, APK, workflow, server, UI, original APK or original-data action.
 - NOT CLOSED: persist `BookDetail` plus the complete TOC through the existing lossless Room transaction; carry the actual chapter model through the content service instead of a URL-only synthetic chapter; preserve raw body/`BookContent` replacement ownership and cache metadata; port and isolate the pinned pagination core; produce offsets from actual `TextPage.chapterPosition`. No completion claim.
 
 ## 1624 — Audit the concrete headless-layout context and reader-model bridge (AUDIT COMPLETE, CORE PORT REQUIRED)

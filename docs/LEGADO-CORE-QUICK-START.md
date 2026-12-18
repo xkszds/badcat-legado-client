@@ -413,13 +413,13 @@
 
 - 仓库：xkszds/badcat-legado-client；唯一开发分支：main。
 - 固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9；不得静默升级。
-- 最新第三类任务记录：1625（进行中）；Runtime Index、完成清单和 CI Summary 均以 1625 为当前状态。1625 当前只保留 TOC 章节的真实 bookUrl 与逐页 finalUrl，真实模型持久化桥接和分页核心仍未闭合。
+- 最新第三类任务记录：1625（进行中）；Runtime Index、完成清单和 CI Summary 均以 1625 为当前状态。1625 已保留两条解析路径中的真实章节 bookUrl/逐页 finalUrl，并补齐 BookDetail.kind/wordCount 与按 AppConfig.tocCountWords 控制的上游目录字数解析；真实模型持久化桥接、正文章节对象传递和分页核心仍未闭合。
 - 1616–1617 已将可选段落阅读器图片 click 脚本接入现有工厂创建的 RhinoSourceScriptRuntime/BaseSource evaluator，并恢复固定上游 SourceLoginJsExtensions 作为 java 对象；原生 book/chapter 与原始 result 仍由 source.evalJS 绑定，复用 source-scoped locks/cache/shared jsLib scope 和章节/Activity 生命周期 fence。原始图片 src expression（包括逗号加 JSON options 后缀）被保留；无 click 脚本的图片仍走现有 PhotoView 预览。默认 WebView 阅读 UI 未改变。
 - HTTP TTS 已从 1594–1599 接入 retained-session ExoPlayer 有界播放列表、可取消 Downloader、重试/静音回退策略、同章/下一章预取及基础 follow/EventBus 状态；这些仍是源码接线状态，运行验证未完成。
 - 1617 已闭合图片 click 脚本 java 对象与固定上游 SourceLoginJsExtensions 的源码接线差异；真实设备/Rhino runtime 行为尚未验证。1618–1619 已补齐可选列表的 UTF-16 章节位置/行索引映射、进度/seek/bookmark 回退、无障碍滚动动作、阅读操作辅助动作和列表尾部视口空间。1620–1623 已确认非零 pageIndex 必须来自真实 TextPage.chapterPosition，且全局排版状态、图片缓存副作用和书评宽度均不能省略。1624 进一步确认当前 main 尚无 ChapterProvider/TextChapterLayout/TextChapter/TextPage/TextLine/ImageProvider/ReadBook/JsSourceReview；现有阅读会话只持有 Badcat DTO，必须先迁入最小排版核心和真实模型桥接，不能只复制 ReadBookConfig 或添加未使用快照。不能用 WebView/RecyclerView 估算替代。
 - 1616–1619 的 parser/reader-host 回归测试源码尚未执行；1620–1621 为依赖/生命周期审计；1622 新增分页偏移契约测试源码并接入朗读事件消费者，但未提供真实分页结果。所有相关测试均为 NOT EXECUTED；不得声称编译、单测、运行时、模拟器、真实书源 E2E 或 APK 验证通过。
 
-- 1625 已开始保留 TOC 章节的真实父书籍 bookUrl 与每一页响应的 finalUrl；当前只完成 DTO/解析器与回归断言源码，测试 NOT EXECUTED。详情/目录 Room 写入、真实章节正文桥接、BookContent 单次处理、隔离分页核心与真实 page offset 仍未完成。
+- 1625 已补齐 TOC 两条解析路径的真实父书籍 bookUrl/逐页 finalUrl，详情 kind/wordCount，以及受 AppConfig.tocCountWords 控制的上游字数提取；新增解析器回归测试源码。测试 NOT EXECUTED。详情/目录 Room 写入、真实章节正文桥接、BookContent 单次处理、隔离分页核心与真实 page offset 仍未完成。
 - 1622 已接入严格校验的 measured-page-offset 消费契约，但当前没有生产者；1623–1624 完成了图片持久化、书评几何、全局排版状态和当前 main 缺失的上游布局核心/模型桥接审计。所有相关测试仍为 NOT EXECUTED。
 
 ## 六阶段顺序
