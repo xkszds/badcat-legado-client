@@ -1,3 +1,10 @@
+## 1637 — Port pinned chapter-title and hanging-line layout primitives (SOURCE PORTED, TESTS NOT RUN)
+
+- 日期：2026-12-18；固定上游：`gedoor/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- Migrated the exact upstream `ChapterTitleParser` and `HangingLineWidth` implementations plus their matching upstream JUnit tests. These preserve supported chapter-prefix splitting (including full-width spacing and volume/extra chapters) and first-line-only hanging punctuation width, including StaticLayout ceil/right-indent behavior.
+- This is an algorithm-preserving helper slice only, not the full page producer. It is not yet connected to `ZhLayout`/`TextChapterLayout`, does not produce `TextPage.chapterPosition`, and does not enable non-zero page indexes.
+- Test sources are added but NOT EXECUTED. No Gradle, CI, APK, workflow, server, default WebView UI, original APK or original-data action. Continue with the remaining compile-closed upstream layout/entity/column/context closure.
+
 ## 1636 — Add focused regression source for recorder invalidation state (TEST SOURCE ADDED, NOT EXECUTED)
 
 - 日期：2026-12-18；新增 `CanvasRecorderStateTest`，覆盖正常录制后变为 clean、录制期间发生 invalidate 时仍保持 dirty、下一次完整录制后恢复 clean。
