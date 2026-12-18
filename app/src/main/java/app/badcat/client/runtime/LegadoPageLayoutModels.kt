@@ -6,9 +6,16 @@ import io.legado.app.data.entities.Book
 import io.legado.app.data.entities.BookChapter
 import io.legado.app.data.entities.BookSource
 import io.legado.app.help.source.SourceHelp
+import io.legado.app.model.jsSource.JsSourceReview
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+
+/** Immutable chapter-scoped review geometry inputs returned by the pinned source review API. */
+data class LegadoPageLayoutReviewSnapshot(
+    val counts: Map<Int, Int>,
+    val keys: Map<Int, String>,
+)
 
 /**
  * The exact pinned Legado runtime models required by page layout.
@@ -23,6 +30,7 @@ data class LegadoPageLayoutModels(
     val chapter: BookChapter,
     val source: BookSource,
     val content: ProcessedBookContent,
+    val review: LegadoPageLayoutReviewSnapshot?,
 ) {
     companion object {
         suspend fun resolve(
@@ -56,7 +64,13 @@ data class LegadoPageLayoutModels(
                 check(chapter.bookUrl == bookUrl && !chapter.isVolume) {
                     "Resolved BookChapter does not belong to the requested book or is a volume row"
                 }
-                LegadoPageLayoutModels(book, chapter, source, processed)
+                val review = JsSourceReview.getReviewSummaryAwait(source, book, chapter)?.let {
+                    LegadoPageLayoutReviewSnapshot(
+                        counts = it.counts.toMap(),
+                        keys = it.keys.toMap(),
+                    )
+                }
+                LegadoPageLayoutModels(book, chapter, source, processed, review)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             }

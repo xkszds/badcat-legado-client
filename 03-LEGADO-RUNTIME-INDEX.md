@@ -1,3 +1,11 @@
+## 1630 — Snapshot source review counts and keys per real chapter layout (SOURCE UPDATED, TEST NOT RUN)
+
+- 日期：2026-12-18。
+- Extended the real-model resolver to call the pinned `JsSourceReview.getReviewSummaryAwait(source, book, chapter)` using the exact resolved BookSource/Book/BookChapter. The result is copied into an immutable chapter-scoped `LegadoPageLayoutReviewSnapshot` (paragraph counts and stable keys), rather than installed into process-wide `ChapterProvider` review callbacks.
+- Unsupported review returns null according to the pinned source capability path; execution/cancellation errors are not silently converted into an empty review result.
+- Extended the model-bridge source contract to require this exact chapter-scoped review snapshot. Test NOT EXECUTED.
+- This captures the review inputs only; the pinned geometry calculation and rendering columns are not yet migrated or isolated, and measured page offsets remain unavailable. Default WebView UI unchanged. No Gradle, CI, APK, workflow, server or original-app/data action.
+
 ## 1629 — Add an identity-checked bridge to the real pinned pagination models (SOURCE UPDATED, TEST NOT RUN)
 
 - 日期：2026-12-18。
