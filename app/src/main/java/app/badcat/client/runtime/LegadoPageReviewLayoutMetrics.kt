@@ -47,7 +47,9 @@ internal class LegadoPageReviewLayoutMetrics(
         if (count <= 0) return null
         return LegadoPageReviewIconSize(
             widthPx = width(isTitle).roundToInt().coerceAtLeast(1),
-            heightPx = height(isTitle).roundToInt().coerceAtLeast(1),
+            // Pinned ReviewColumn.drawToCanvas requests a bitmap at 90% of the
+            // configured review height, while retaining the full column width.
+            heightPx = (height(isTitle) * 0.9f).roundToInt().coerceAtLeast(1),
         )
     }
 

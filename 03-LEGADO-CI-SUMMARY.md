@@ -1,3 +1,6 @@
+- **1679:** Corrected ReviewColumn SVG bitmap request height to pinned 90% of configured height; regression source updated, NOT EXECUTED. Real page producer remains open; no build/CI/APK/workflow/server action.
+- **Current status — record 1679 (Phase 3):** Immutable review metrics now match SVG count formatting and requested bitmap dimensions; concrete TextLine/TextPage/ReviewColumn integration and measured offsets remain unported. First-/second-layer validation unopened.
+
 - **1678:** Added pinned ReviewColumn SVG count cap and rounded bitmap sizing to immutable per-layout review metrics; regression source NOT EXECUTED. Real TextPage producer remains open; no build/CI/APK/workflow/server action.
 - **Current status — record 1678 (Phase 3):** Immutable review metrics now cover count/key lookup, geometry, SVG count formatting and bitmap request dimensions; concrete TextLine/TextPage/ReviewColumn integration and measured offsets remain unported. First-/second-layer validation unopened.
 

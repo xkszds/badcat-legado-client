@@ -1,3 +1,11 @@
+## 1679 — Correct ReviewColumn bitmap request height to pinned 90% rule (PHASE 3; SOURCE + REGRESSION UPDATED, TEST NOT RUN)
+
+- 日期：2026-12-19；固定上游：`gedoor/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `4ae98e9d2c7f3f8cd06a2e55af452900058a74bb`。
+- Rechecked the actual pinned `ReviewColumn.drawToCanvas`: the SVG bitmap request uses the full column width but only `height * 0.9f` for its requested height. Corrected `LegadoPageReviewLayoutMetrics.iconSize` to round that 90% height (minimum one pixel), instead of incorrectly requesting the full configured height. Updated title/body regression expectations accordingly.
+- Tests NOT EXECUTED; compilation unverified. This fixes a concrete upstream parity mismatch in the immutable review-render input contract; the concrete ReviewColumn/TextLine/TextPage execution closure and page producer remain open.
+- WebView UI, original APK/data, workflows and CI unchanged. No Gradle/build/CI/APK/server action; Phase 3 remains open.
+- Next: migrate the actual review column and text/page entities to consume immutable layout metrics without global ChapterProvider reads in measurement; keep drawing bitmap generation as a renderer-side operation.
+
 ## 1678 — Match pinned ReviewColumn SVG count and bitmap sizing contract (PHASE 3; SOURCE + REGRESSION ADDED, TEST NOT RUN)
 
 - 日期：2026-12-19；固定上游：`gedoor/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `1ef05397b1bbf3ae9fa5811c0b0f967da911ff60`。
