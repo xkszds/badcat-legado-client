@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="auto_task_book_update_disabled">%1$s：已停止更新</string>
+    <string name="auto_task_notify_title">定时任务</string>
+    <string name="auto_task_notify_content">%1$s 已完成</string>
+    <string name="auto_task_book_update_title">%1$s 已更新</string>
+    <string name="auto_task_book_update_content">新增 %1$d 章，最新：%2$s</string>
+    <string name="auto_task_book_update_content_count">新增 %1$d 章</string>
+</resources>

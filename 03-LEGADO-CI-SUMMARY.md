@@ -1,3 +1,10 @@
+## Current status — 1572
+
+- AutoTaskRunner and notify/refreshToc action protocol are now present on main and reuse the registered Rhino runtime, SourceHelp raw-JSON source catalog, existing Book/Chapter DAO facade and BookHelp cache owner.
+- Regression sources are present but unexecuted. First-layer/second-layer validation remains pending; no workflow was changed and no CI, Gradle, APK or server action was started.
+- Remaining: local TXT TOC parser dispatch, then AutoTask JobService/Scheduler/Manifest and task UI integration. Third-stage completion is not claimed.
+
+
 ## 1571 — Add pinned AnalyzeUrl network-option and login-header regressions
 
 - 日期：2026-12-18。

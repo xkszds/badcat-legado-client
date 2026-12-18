@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="auto_task_book_update_disabled">%1$s: updates disabled</string>
+    <string name="auto_task_notify_title">Automatic task</string>
+    <string name="auto_task_notify_content">%1$s completed</string>
+    <string name="auto_task_book_update_title">%1$s updated</string>
+    <string name="auto_task_book_update_content">%1$d new chapters, latest: %2$s</string>
+    <string name="auto_task_book_update_content_count">%1$d new chapters</string>
+</resources>
