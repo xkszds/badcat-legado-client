@@ -193,7 +193,8 @@ class AnalyzeRule(
                 cacheFirst = true,
                 timeout = 10000,
                 result = GSON.toJson(result),
-                isRule = true
+                isRule = true,
+                source = source,
             ).getStrResponse().body.toString()
         }
     }

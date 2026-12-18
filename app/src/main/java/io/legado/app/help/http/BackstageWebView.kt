@@ -14,14 +14,22 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import io.legado.app.data.entities.BaseSource
 import io.legado.app.exception.NoStackTraceException
 import io.legado.app.help.CacheManager
+import io.legado.app.help.WebCacheManager
 import io.legado.app.help.config.AppConfig
 import io.legado.app.help.coroutine.Coroutine
+import io.legado.app.help.source.withSourceNavigationContext
 import io.legado.app.help.webView.PooledWebView
 import io.legado.app.help.webView.WebViewRequestConfig
 import io.legado.app.help.webView.WebViewPool
 import io.legado.app.help.webView.toWebViewRequestConfig
+import io.legado.app.help.webView.WebJsExtensions
+import io.legado.app.help.webView.WebJsExtensions.Companion.getInjectionString
+import io.legado.app.help.webView.WebJsExtensions.Companion.nameCache
+import io.legado.app.help.webView.WebJsExtensions.Companion.nameJava
+import io.legado.app.help.webView.WebJsExtensions.Companion.nameSource
 import io.legado.app.model.Debug
 import io.legado.app.utils.runOnUI
 import kotlinx.coroutines.Dispatchers.IO
@@ -55,18 +63,15 @@ class BackstageWebView(
     private val cacheFirst: Boolean = false,
     private val timeout: Long? = null,
     private val result: String? = null,
-    private val isRule: Boolean = false
+    private val isRule: Boolean = false,
+    private val source: BaseSource? = null,
 ) {
 
     private val mHandler = Handler(Looper.getMainLooper())
     private var callback: Callback? = null
     private var pooledWebView: PooledWebView? = null
 
-    suspend fun getStrResponse(): StrResponse {
-        if (isRule) {
-            throw NoStackTraceException("WebView rule JavaScript bridge is not migrated")
-        }
-        return withTimeout(timeout ?: 60000L) {
+    suspend fun getStrResponse(): StrResponse = withTimeout(timeout ?: 60000L) {
         suspendCancellableCoroutine { block ->
             block.invokeOnCancellation {
                 runOnUI {
@@ -98,7 +103,6 @@ class BackstageWebView(
                 }
             }
         }
-        }
     }
 
     private fun getEncoding(): String {
@@ -112,6 +116,20 @@ class BackstageWebView(
         try {
             when {
                 !html.isNullOrEmpty() -> {
+                    if (isRule) {
+                        webView.addJavascriptInterface(WebCacheManager, nameCache)
+                        source?.let { original ->
+                            val contextualSource = original.withSourceNavigationContext(navigationContext)
+                            webView.addJavascriptInterface(contextualSource, nameSource)
+                            val webJsExtensions = WebJsExtensions(
+                                contextualSource,
+                                null,
+                                webView,
+                                navigationContext = navigationContext,
+                            )
+                            webView.addJavascriptInterface(webJsExtensions, nameJava)
+                        }
+                    }
                     result?.let {
                         CacheManager.put("webview_result", it)
                     }
@@ -244,7 +262,9 @@ class BackstageWebView(
             private var retry = 0
             private val intervals = listOf(200L, 400L, 600L, 800L, 1000L)
             private val mWebView: WeakReference<WebView> = WeakReference(webView)
-            private val jsStr = mJavaScript
+            private val jsStr = if (isRule) {
+                "$getInjectionString\n$mJavaScript"
+            } else mJavaScript
             override fun run() {
                 val webView = mWebView.get() ?: return
                 if (!ownsWebView(webView, navigationContext)) return

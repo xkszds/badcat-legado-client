@@ -28,6 +28,24 @@ class WebJsExtensionsContractTest {
     }
 
     @Test
+    fun ruleWebViewReceivesTheActiveSourceAndPinnedJavaScriptBridge() {
+        val backstage = File("src/main/java/io/legado/app/help/http/BackstageWebView.kt").readText()
+        val analyzeRule = File("src/main/java/io/legado/app/model/analyzeRule/AnalyzeRule.kt").readText()
+        val navigationBridge = File("src/main/java/io/legado/app/help/source/SourceNavigationBridge.kt").readText()
+
+        listOf(
+            "private val source: BaseSource? = null",
+            "webView.addJavascriptInterface(WebCacheManager, nameCache)",
+            "original.withSourceNavigationContext(navigationContext)",
+            "WebJsExtensions(",
+            "if (isRule)",
+            "\\$getInjectionString\\n\\$mJavaScript",
+        ).forEach { assertTrue("Missing BackstageWebView rule bridge contract: $it", backstage.contains(it)) }
+        assertTrue(analyzeRule.contains("source = source,"))
+        assertTrue(navigationBridge.contains("fun BaseSource.withSourceNavigationContext"))
+    }
+
+    @Test
     fun poolCleanupAndRuleBridgeShareTheSameJavascriptInterfaceNames() {
         val registry = File("src/main/java/io/legado/app/help/webView/WebViewJavascriptInterfaceNames.kt").readText()
         val pool = File("src/main/java/io/legado/app/help/webView/WebViewPool.kt").readText()
