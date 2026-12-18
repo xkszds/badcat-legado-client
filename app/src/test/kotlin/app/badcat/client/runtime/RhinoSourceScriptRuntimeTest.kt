@@ -828,34 +828,32 @@ text + re.test('aa}}')"""
     }
 
     @Test
-    fun pinnedJsSourceEngineRunsMainJsOnceInFreshScopeForEachFunctionCall() {
-        RhinoSharedJsScopeRegistry.resetForTests()
-        try {
-            RhinoSharedJsScopeRegistry.install(
-                RhinoSharedJsScopeManager(
-                    cryptoJsTextProvider = { null },
-                    remoteJsLibCacheStore = InMemorySourceScriptFileCacheStore,
-                    compatibilityScript = "",
-                ),
-            )
-            val source = io.legado.app.data.entities.BookSource(
-                bookSourceUrl = "https://pure-js-main-lifecycle.example/",
-                bookSourceName = "Pure JS main lifecycle",
-                mainJs = """
-                    const invocationToken = 'ready';
-                    var invocationCount = (typeof invocationCount === 'undefined' ? 0 : invocationCount) + 1;
-                    function getInvocationState() {
-                        return invocationCount + ':' + invocationToken;
-                    }
-                """.trimIndent(),
-            )
-            val engine = io.legado.app.model.jsSource.JsSourceEngine(source, Dispatchers.IO)
+    fun pinnedJsSourceEngineRunsMainJsOnceInFreshScopeForEachFunctionCall() = runBlocking {
+        val setupRuntime = RhinoSourceScriptRuntime()
+        val setupSource = BookSource(
+            id = "https://js-engine-scope-registry-setup.example/",
+            name = "JsSourceEngine scope registry setup",
+            baseUrl = "https://js-engine-scope-registry-setup.example/",
+        )
+        val setup = setupRuntime.evaluate(setupSource, "'ready'")
+        assertTrue("Could not install the shared-scope manager for JsSourceEngine: $setup", setup is EngineResult.Success)
 
-            assertEquals("1:ready", engine.callFunction("getInvocationState", emptyList()))
-            assertEquals("1:ready", engine.callFunction("getInvocationState", emptyList()))
-        } finally {
-            RhinoSharedJsScopeRegistry.resetForTests()
-        }
+        val source = io.legado.app.data.entities.BookSource(
+            bookSourceUrl = "https://pure-js-main-lifecycle.example/",
+            bookSourceName = "Pure JS main lifecycle",
+            mainJs = """
+                const invocationToken = 'ready';
+                var invocationCount = (typeof invocationCount === 'undefined' ? 0 : invocationCount) + 1;
+                function getInvocationState() {
+                    return invocationCount + ':' + invocationToken;
+                }
+            """.trimIndent(),
+        )
+        val engine = io.legado.app.model.jsSource.JsSourceEngine(source, Dispatchers.IO)
+
+        assertEquals("1:ready", engine.callFunction("getInvocationState", emptyList()))
+        assertEquals("1:ready", engine.callFunction("getInvocationState", emptyList()))
+        setupRuntime.clearSourceState(setupSource.id)
     }
 
     @Test

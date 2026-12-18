@@ -797,14 +797,14 @@
 
 ## 唯一下一步
 
-继续第三阶段剩余缺口。record 1670 已补齐 mainJs 生命周期的重点入口回归源码，但测试未执行，不能宣称运行验证通过；已有 jsLib 刷新、远程缓存失效和跨 runtime source-global 清理覆盖，不重复实现：
+继续第三阶段剩余缺口。record 1670 已补齐 mainJs 生命周期重点入口的回归源码，但测试未执行，不能宣称运行验证通过；已有 jsLib 刷新、远程缓存失效和跨 runtime source-global 清理覆盖，不重复实现：
 1. 继续核对 retained BookSource raw-JSON 快照更新、旧 source/child scope 引用、并发刷新与取消 fence。
-2. 再把 pinned ChapterProvider 的 Review count/key maps、book/source/chapter identity、chapter index 和 request/version fence 作为不可变输入，接入真实 page producer 和消费方；禁止 Activity、ReadBook cursor 或全局单例回退。
-1. 先把 pinned `ChapterProvider` 的 Review `count/key` maps、book/source/chapter identity、chapter index 和 request/version fence 作为不可变输入，接入真实 page producer 和消费方；禁止 Activity、ReadBook cursor 或全局单例回退。
-2. 以 pinned `TextChapterLayout` 为核心，成组迁入 `TextChapter`、`TextPage`、`TextLine`、`TextParagraph`、columns 及其精确依赖；布局与绘制只在调用图证明可分离时拆分，不能使用 DTO、空实现或伪造列替代。
-3. 将有界只读图片尺寸输入接入真实 ImageColumn/layout，保持未解析资源 fail-closed。
-4. 页码和偏移必须由实际生成的 `TextPage.chapterPosition` 得出；连接真实页索引与现有读取会话后，才能声称非零页可用。
-5. 同步相关回归测试与所有清单；Stage 3 完全闭合前不启动第一层 CI/八大类验收，不构建 APK。
+2. 把 pinned ChapterProvider 的 Review count/key maps、book/source/chapter identity、chapter index 和 request/version fence 作为不可变输入，接入真实 page producer 和消费方；禁止 Activity、ReadBook cursor 或全局单例回退。
+3. 以 pinned TextChapterLayout 为核心，成组迁入 TextChapter、TextPage、TextLine、TextParagraph、columns 及其精确依赖；布局与绘制只在调用图证明可分离时拆分，不能使用 DTO、空实现或伪造列替代。
+4. 将有界只读图片尺寸输入接入真实 ImageColumn/layout，保持未解析资源 fail-closed。
+5. 页码和偏移必须由实际生成的 TextPage.chapterPosition 得出；连接真实页索引与现有读取会话后，才能声称非零页可用。
+6. 同步相关回归测试与所有清单；Stage 3 完全闭合前不启动第一层 CI/八大类验收，不构建 APK。
+
 ## 执行边界
 
 - 原始 APK 和原始本地数据只读，不覆盖、不迁移、不修改；不访问服务器、不使用 SSH 服务器。
