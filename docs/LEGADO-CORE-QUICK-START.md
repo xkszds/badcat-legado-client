@@ -1,3 +1,12 @@
+## 1618 — Map paragraph-list indexes to canonical chapter positions and coordinate accessibility scrolling (PARTIAL, TEST NOT RUN)
+
+- 日期：2026-12-18。
+- Added one canonical UTF-16 position/index mapper for text and image rows. Image rows retain their source chapter offset but no longer inflate progress percentages or distort seek-bar targets; bookmark and viewport snapshots also persist a canonical UTF-16 fallback alongside stable item IDs.
+- Paragraph-mode seek now resolves the requested chapter position to the containing text/image row; displayed progress follows the top row's chapter offset instead of the RecyclerView row count.
+- Matched the pinned ParagraphReadView accessibility scroll contract: accessibility scroll-forward/backward/up/down actions detach read-aloud follow and invalidate stale user-scroll state. Switching between the optional list and WebView explicitly hides the inactive view's accessibility descendants.
+- Added pure position-mapping regressions and reader-host source-contract assertions. Tests NOT EXECUTED. No Gradle, CI, APK, workflow, server, UI redesign or original-app/data action.
+- Remaining: the current reader is continuous WebView/RecyclerView content, not the pinned TextChapter paged layout. Non-zero READ_ALOUD_PLAY pageIndex therefore still has no truthful page-offset table; accessibility focus transfer between modes and upstream TextChapter page-based progress remain open. Third-category completion is not claimed.
+
 ## 1617 — Restore the pinned SourceLoginJsExtensions image-click host (SOURCE UPDATED, TEST NOT RUN)
 
 - 日期：2026-12-18。
@@ -346,11 +355,11 @@
 
 - 仓库：xkszds/badcat-legado-client；唯一开发分支：main。
 - 固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9；不得静默升级。
-- 最新第三类实现记录：1617；Runtime Index、完成清单和 CI Summary 均以 1617 为当前状态。Quick Start 顶部的 1617 记录是最新实现事实。
+- 最新第三类实现记录：1618；Runtime Index、完成清单和 CI Summary 均以 1618 为当前状态。Quick Start 顶部的 1618 记录是最新实现事实。
 - 1616–1617 已将可选段落阅读器图片 click 脚本接入现有工厂创建的 RhinoSourceScriptRuntime/BaseSource evaluator，并恢复固定上游 SourceLoginJsExtensions 作为 java 对象；原生 book/chapter 与原始 result 仍由 source.evalJS 绑定，复用 source-scoped locks/cache/shared jsLib scope 和章节/Activity 生命周期 fence。原始图片 src expression（包括逗号加 JSON options 后缀）被保留；无 click 脚本的图片仍走现有 PhotoView 预览。默认 WebView 阅读 UI 未改变。
 - HTTP TTS 已从 1594–1599 接入 retained-session ExoPlayer 有界播放列表、可取消 Downloader、重试/静音回退策略、同章/下一章预取及基础 follow/EventBus 状态；这些仍是源码接线状态，运行验证未完成。
-- 1617 已闭合图片 click 脚本 java 对象与固定上游 SourceLoginJsExtensions 的源码接线差异；真实设备/Rhino runtime 行为尚未验证。可选段落阅读器的精确 page/index mapping 和完整 accessibility/view coordination 仍未闭合。
-- 1616–1617 新增的 parser/reader-host 回归测试源码尚未执行。所有相关测试均为 NOT EXECUTED；不得声称编译、单测、运行时、模拟器、真实书源 E2E 或 APK 验证通过。
+- 1617 已闭合图片 click 脚本 java 对象与固定上游 SourceLoginJsExtensions 的源码接线差异；真实设备/Rhino runtime 行为尚未验证。1618 已补齐可选列表的 UTF-16 章节位置/行索引映射、进度/seek/bookmark 回退和无障碍滚动协调；真实 paged TextChapter pageIndex 映射、跨模式 accessibility focus handoff 仍未闭合。
+- 1616–1618 新增的 parser/reader-host 回归测试源码尚未执行。所有相关测试均为 NOT EXECUTED；不得声称编译、单测、运行时、模拟器、真实书源 E2E 或 APK 验证通过。
 
 ## 六阶段顺序
 
@@ -363,7 +372,7 @@
 
 ## 唯一下一步
 
-继续第三阶段下一项：对照固定上游 ParagraphReadView/ParagraphItems，闭合可选段落阅读器的精确 page/index mapping 与完整 accessibility/view coordination；保持现有 WebView 为默认阅读器，不改变 UI。未经单独授权，不启动 CI、构建 APK 或开始八大类第二层验收。
+继续第三阶段下一项：为当前连续 WebView/RecyclerView 阅读器建立真实、可验证的 page-offset provider，明确映射 READ_ALOUD_PLAY 的非零 pageIndex；不得用固定字符数或估算页长伪造上游分页。随后补齐 WebView 与段落列表切换时的 accessibility focus handoff，并核对 TextChapter 页进度语义。保持现有 WebView 为默认阅读器，不改变 UI。未经单独授权，不启动 CI、构建 APK 或开始八大类第二层验收。
 
 ## 执行边界
 

@@ -10,7 +10,7 @@ class SourceChapterReadAloudHostContractTest {
     @Test
     fun `existing reader exposes typed read aloud state without replacing its WebView UI`() {
         val source = projectFile().readText()
-        assertTrue(source.contains("class SourceChapterActivity : Activity(), ReadAloudReaderHost"))
+        assertTrue(source.contains("class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost"))
         assertTrue(source.contains("private lateinit var body: android.webkit.WebView"))
         assertTrue(source.contains("currentChapterText"))
         assertTrue(source.contains("override fun readAloudSnapshot(): ReadAloudReaderSnapshot?"))
@@ -71,6 +71,11 @@ class SourceChapterReadAloudHostContractTest {
         assertTrue(source.contains("paragraphAdapter.textItemAt(target)"))
         assertTrue(source.contains("paragraphAdapter.textItemForViewport(it)?.id"))
         assertTrue(source.contains("paragraphAdapter.indexForViewport"))
+        assertTrue(source.contains("paragraphAdapter.indexForPosition(targetPosition)"))
+        assertTrue(source.contains("paragraphAdapter.progressPercentAt(first, normalizedLength)"))
+        assertTrue(source.contains("viewport_position_utf16"))
+        assertTrue(source.contains("AccessibilityNodeInfoCompat.ACTION_SCROLL_FORWARD"))
+        assertTrue(source.contains("View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS"))
         assertTrue(source.contains("paragraphList.adapter = null"))
         assertTrue(source.contains("imageAnchors = currentChapterImageAnchors"))
         assertTrue(source.contains("imageSourceId = sourceId"))
@@ -118,7 +123,7 @@ class SourceChapterReadAloudHostContractTest {
     @Test
     fun readerSessionIsInitializedAfterEngineAndBeforeHostRegistration() {
         val source = projectFile().readText()
-        val reader = source.substringAfter("class SourceChapterActivity : Activity(), ReadAloudReaderHost")
+        val reader = source.substringAfter("class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost")
         val engineReady = reader.indexOf("engine = engineFactory.create()")
         val sessionReady = reader.indexOf("readAloudSession = ReadAloudReaderSession(readAloudSessionId, engine, sourceId, bookUrl, bookName)")
         val hostAttached = reader.indexOf("ReadAloudReaderHostRegistry.attach(this, readAloudSession)")

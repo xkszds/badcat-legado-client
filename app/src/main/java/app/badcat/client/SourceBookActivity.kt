@@ -15,7 +15,9 @@ import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
 import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerViewAccessibilityDelegate
 import androidx.recyclerview.widget.RecyclerView
 import androidx.lifecycle.lifecycleScope
 import app.badcat.client.runtime.BadcatReadingEngineFactory
@@ -723,6 +725,23 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             adapter = paragraphAdapter
             visibility = View.GONE
             isVerticalScrollBarEnabled = false
+            setAccessibilityDelegateCompat(object : RecyclerViewAccessibilityDelegate(this) {
+                override fun performAccessibilityAction(
+                    host: View,
+                    action: Int,
+                    args: Bundle?,
+                ): Boolean {
+                    if (action == AccessibilityNodeInfoCompat.ACTION_SCROLL_FORWARD ||
+                        action == AccessibilityNodeInfoCompat.ACTION_SCROLL_BACKWARD ||
+                        action == AccessibilityNodeInfoCompat.AccessibilityActionCompat.ACTION_SCROLL_UP.id ||
+                        action == AccessibilityNodeInfoCompat.AccessibilityActionCompat.ACTION_SCROLL_DOWN.id
+                    ) {
+                        readerScrollState.beginUserScroll()
+                        ReadAloud.detachReadAloudFollow()
+                    }
+                    return super.performAccessibilityAction(host, action, args)
+                }
+            })
             addOnScrollListener(object : RecyclerView.OnScrollListener() {
                 override fun onScrollStateChanged(recyclerView: RecyclerView, newState: Int) {
                     when (newState) {
@@ -797,8 +816,13 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                     readerScrollState.beginUserScroll()
                     ReadAloud.detachReadAloudFollow()
                     if (paragraphModeActive) {
-                        val last = (paragraphAdapter.itemCount - 1).coerceAtLeast(0)
-                        (paragraphList.layoutManager as? LinearLayoutManager)?.scrollToPositionWithOffset(last * target / 100, 0)
+                        val normalizedLength = ReadAloudTextMap.normalizeText(currentChapterText).length
+                        val targetPosition = (normalizedLength.toLong() * target.coerceIn(0, 100) / 100L).toInt()
+                        val targetIndex = paragraphAdapter.indexForPosition(targetPosition)
+                        if (targetIndex >= 0) {
+                            (paragraphList.layoutManager as? LinearLayoutManager)
+                                ?.scrollToPositionWithOffset(targetIndex, 0)
+                        }
                         readerScrollState.onIdle()
                     } else {
                         val maxScroll = (body.contentHeight * body.scale - body.height).toInt().coerceAtLeast(0)
@@ -1195,12 +1219,13 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             val count = paragraphAdapter.itemCount
             val first = (paragraphList.layoutManager as? LinearLayoutManager)?.findFirstVisibleItemPosition()
                 ?.takeIf { it >= 0 } ?: 0
-            val percent = if (count <= 1) 0 else (first * 100 / (count - 1)).coerceIn(0, 100)
+            val normalizedLength = ReadAloudTextMap.normalizeText(currentChapterText).length
+            val percent = paragraphAdapter.progressPercentAt(first, normalizedLength)
             chapterProgress.progress = percent
             if (::readerInfo.isInitialized) {
                 val pieces = mutableListOf<String>()
                 if (readerUiPrefs.getBoolean(ReaderSettingsActivity.KEY_SHOW_PROGRESS, true)) {
-                    pieces.add("$percent% · 段落 ${(first + 1).coerceAtMost(count)}/$count")
+                    pieces.add("$percent% · 条目 ${(first + 1).coerceAtMost(count)}/$count")
                 }
                 if (readerUiPrefs.getBoolean(ReaderSettingsActivity.KEY_SHOW_TIME, true)) {
                     pieces.add(java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault()).format(java.util.Date()))
@@ -1539,6 +1564,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                 preferences.edit()
                     .putString("${bookmarkKey}_viewport_item", item.id)
                     .putInt("${bookmarkKey}_viewport_offset", offset)
+                    .putInt("${bookmarkKey}_position_utf16", paragraphAdapter.positionAt(index))
                     .apply()
             }
             offset
@@ -1563,8 +1589,11 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         val position = preferences.getInt(key, 0).coerceAtLeast(0)
         if (paragraphModeActive) {
             val itemId = preferences.getString("${key}_viewport_item", null)
-            val index = itemId?.let(paragraphAdapter::indexForViewport) ?: -1
-            if (index >= 0) {
+            val savedPosition = preferences.getInt("${key}_position_utf16", -1)
+            val index = itemId?.let(paragraphAdapter::indexForViewport)?.takeIf { it >= 0 }
+                ?: savedPosition.takeIf { it >= 0 }?.let(paragraphAdapter::indexForPosition)
+                    ?.takeIf { it >= 0 }
+            if (index != null) {
                 val offset = preferences.getInt("${key}_viewport_offset", 0)
                 (paragraphList.layoutManager as? LinearLayoutManager)?.scrollToPositionWithOffset(index, offset)
             } else {
@@ -1699,7 +1728,9 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
     private fun enterParagraphMode(snapshot: ReaderViewportSnapshot?) {
         paragraphModeActive = true
         body.visibility = View.GONE
+        body.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
         paragraphList.visibility = View.VISIBLE
+        paragraphList.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
         submitParagraphRows()
         snapshot?.let {
             pendingViewportItemId = it.itemId
@@ -1717,7 +1748,9 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         persistParagraphViewport()
         paragraphModeActive = false
         paragraphList.visibility = View.GONE
+        paragraphList.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
         body.visibility = View.VISIBLE
+        body.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
         val id = pendingViewportItemId?.let { paragraphAdapter.textItemForViewport(it)?.id }
         pendingViewportItemId = id
         if (id != null && currentChapterText.isNotBlank()) {
@@ -1745,7 +1778,11 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         if (!paragraphModeActive || !::paragraphList.isInitialized) return
         val key = chapterScrollPositionKey(sourceId, bookUrl, currentChapterUrl)
         val id = pendingViewportItemId ?: preferences.getString("${key}_viewport_item", null)
-        val index = id?.let(paragraphAdapter::indexForViewport)?.takeIf { it >= 0 } ?: 0
+        val savedPosition = preferences.getInt("${key}_viewport_position_utf16", -1)
+        val index = id?.let(paragraphAdapter::indexForViewport)?.takeIf { it >= 0 }
+            ?: savedPosition.takeIf { it >= 0 }?.let(paragraphAdapter::indexForPosition)
+                ?.takeIf { it >= 0 }
+            ?: 0
         val offset = if (pendingViewportItemId != null) pendingViewportOffsetPx
             else preferences.getInt("${key}_viewport_offset", 0)
         paragraphList.post {
@@ -1767,6 +1804,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         preferences.edit()
             .putString("${key}_viewport_item", item.id)
             .putInt("${key}_viewport_offset", offset)
+            .putInt("${key}_viewport_position_utf16", paragraphAdapter.positionAt(index))
             .apply()
     }
 

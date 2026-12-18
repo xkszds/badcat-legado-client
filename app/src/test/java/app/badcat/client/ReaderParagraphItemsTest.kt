@@ -39,6 +39,20 @@ class ReaderParagraphItemsTest {
     }
 
     @Test
+    fun rowIndexAndProgressMapToCanonicalUtf16PositionsInsteadOfCountingImages() {
+        val rows = ReaderParagraphItems.build(
+            ReadAloudTextMap.paragraphs("A😀BC\n\nZ"),
+            listOf(ChapterImageAnchor("img-1", "https://img.test/1.jpg", null, 3)),
+        )
+
+        assertEquals(3, ReaderParagraphPosition.positionAt(rows, 1))
+        assertEquals(3, ReaderParagraphPosition.indexForPosition(rows, 4))
+        assertEquals(3, ReaderParagraphPosition.indexForPosition(rows, 6))
+        assertEquals(60, ReaderParagraphPosition.progressPercent(rows, 2, 5))
+        assertEquals(0, ReaderParagraphPosition.progressPercent(rows, 2, 0))
+    }
+
+    @Test
     fun imageAtParagraphStartPrecedesTextAndTrailingImagesAreRetained() {
         val rows = ReaderParagraphItems.build(
             ReadAloudTextMap.paragraphs("one\ntwo"),

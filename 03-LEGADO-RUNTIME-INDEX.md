@@ -1,3 +1,12 @@
+## 1618 — Map paragraph-list indexes to canonical chapter positions and coordinate accessibility scrolling (PARTIAL, TEST NOT RUN)
+
+- 日期：2026-12-18。
+- Added one canonical UTF-16 position/index mapper for text and image rows. Image rows retain their source chapter offset but no longer inflate progress percentages or distort seek-bar targets; bookmark and viewport snapshots also persist a canonical UTF-16 fallback alongside stable item IDs.
+- Paragraph-mode seek now resolves the requested chapter position to the containing text/image row; displayed progress follows the top row's chapter offset instead of the RecyclerView row count.
+- Matched the pinned ParagraphReadView accessibility scroll contract: accessibility scroll-forward/backward/up/down actions detach read-aloud follow and invalidate stale user-scroll state. Switching between the optional list and WebView explicitly hides the inactive view's accessibility descendants.
+- Added pure position-mapping regressions and reader-host source-contract assertions. Tests NOT EXECUTED. No Gradle, CI, APK, workflow, server, UI redesign or original-app/data action.
+- Remaining: the current reader is continuous WebView/RecyclerView content, not the pinned TextChapter paged layout. Non-zero READ_ALOUD_PLAY pageIndex therefore still has no truthful page-offset table; accessibility focus transfer between modes and upstream TextChapter page-based progress remain open. Third-category completion is not claimed.
+
 ## 1617 — Restore the pinned SourceLoginJsExtensions image-click host (SOURCE UPDATED, TEST NOT RUN)
 
 - 日期：2026-12-18。

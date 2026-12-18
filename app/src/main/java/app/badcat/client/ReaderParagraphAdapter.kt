@@ -52,6 +52,14 @@ internal class ReaderParagraphAdapter(
 
     fun itemAt(position: Int): ReaderParagraphRow? = items.getOrNull(position)
 
+    fun positionAt(index: Int): Int = ReaderParagraphPosition.positionAt(items, index)
+
+    fun indexForPosition(positionUtf16: Int): Int =
+        ReaderParagraphPosition.indexForPosition(items, positionUtf16)
+
+    fun progressPercentAt(index: Int, chapterLength: Int): Int =
+        ReaderParagraphPosition.progressPercent(items, index, chapterLength)
+
     fun textItemAt(positionUtf16: Int): ReaderParagraphRow.Text? {
         val textItems = items.filterIsInstance<ReaderParagraphRow.Text>()
         return textItems.firstOrNull {
