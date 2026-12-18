@@ -25,6 +25,8 @@ class ReadAloudHttpTtsIntegrationContractTest {
         assertTrue(service.contains("MediaItem.fromUri(Uri.fromFile(file))"))
         assertTrue(service.contains("onHttpAudioEnded()"))
         assertTrue(service.contains("private fun startHttpStreamingQueue()"))
+        assertTrue(service.contains("var enqueuedAnyMediaItem = false"))
+        assertTrue(service.contains("if (!enqueuedAnyMediaItem ||"))
         assertTrue(service.contains("Channel<androidx.media3.exoplayer.offline.Downloader>(capacity = MAX_HTTP_TTS_PLAYER_QUEUE_SIZE)"))
         assertTrue(service.contains("hasHttpTtsQueueCapacity(activePlayer.mediaItemCount, required)"))
         assertTrue(service.contains("activePlayer.addMediaSource(item.mediaSource)"))

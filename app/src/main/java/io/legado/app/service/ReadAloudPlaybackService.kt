@@ -744,6 +744,7 @@ class ReadAloudPlaybackService : BaseService(), AudioManager.OnAudioFocusChangeL
         }
         val startIndex = speechIndex
         val rate = httpSpeechRate()
+        var enqueuedAnyMediaItem = false
         httpStreamingJob = lifecycleScope.launch(Dispatchers.IO) {
             try {
                 for (index in startIndex until speechItems.size) {
@@ -793,6 +794,7 @@ class ReadAloudPlaybackService : BaseService(), AudioManager.OnAudioFocusChangeL
                         }
                         activePlayer.addMediaSource(item.mediaSource)
                         if (pauseSource != null) activePlayer.addMediaSource(pauseSource)
+                        enqueuedAnyMediaItem = true
                         if (!httpMediaPrepared || restartEndedQueue) {
                             activePlayer.prepare()
                             httpMediaPrepared = true
@@ -814,7 +816,10 @@ class ReadAloudPlaybackService : BaseService(), AudioManager.OnAudioFocusChangeL
                 withContext(Dispatchers.Main) {
                     if (generation == httpStreamingGeneration.get()) {
                         httpStreamingProducerDone = true
-                        if (httpStreamingEndedWhileProducing || exoPlayer?.playbackState == Player.STATE_ENDED) {
+                        if (!enqueuedAnyMediaItem ||
+                            httpStreamingEndedWhileProducing ||
+                            exoPlayer?.playbackState == Player.STATE_ENDED
+                        ) {
                             finishHttpStreamingQueue()
                         }
                     }

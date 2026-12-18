@@ -1,5 +1,7 @@
 package io.legado.app.service
 
+import com.script.ScriptException
+import io.legado.app.R
 import io.legado.app.data.entities.HttpTTS
 import io.legado.app.exception.NoStackTraceException
 import io.legado.app.model.analyzeRule.AnalyzeUrl
@@ -8,12 +10,15 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import okhttp3.Response
+import org.htmlunit.corejs.javascript.WrappedException
+import splitties.init.appCtx
 import java.io.ByteArrayInputStream
 import java.io.File
 import java.io.IOException
 import java.io.FilterInputStream
 import java.io.InputStream
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 import java.net.ConnectException
 import java.net.SocketTimeoutException
 import java.nio.ByteBuffer
@@ -21,6 +26,32 @@ import java.nio.ByteOrder
 
 internal const val MAX_HTTP_TTS_PAUSE_MS = 10_000
 internal const val MAX_HTTP_TTS_PLAYER_QUEUE_SIZE = 12
+internal const val MAX_HTTP_TTS_CONSECUTIVE_ERRORS = 5
+
+internal enum class HttpTtsFailureAction { RETRY, SILENT_FALLBACK, THROW }
+
+/** Mirrors the pinned service's shared consecutive-download-error counter. */
+internal class HttpTtsFailurePolicy(
+    private val maxConsecutiveErrors: Int = MAX_HTTP_TTS_CONSECUTIVE_ERRORS,
+) {
+    private val consecutiveErrors = AtomicInteger(0)
+
+    fun onSuccess() {
+        consecutiveErrors.set(0)
+    }
+
+    fun onFailure(isNetworkFailure: Boolean): HttpTtsFailureAction {
+        val count = consecutiveErrors.incrementAndGet()
+        if (count > maxConsecutiveErrors) return HttpTtsFailureAction.THROW
+        return if (isNetworkFailure) {
+            HttpTtsFailureAction.RETRY
+        } else {
+            HttpTtsFailureAction.SILENT_FALLBACK
+        }
+    }
+
+    fun errorCount(): Int = consecutiveErrors.get()
+}
 
 internal fun httpTtsPrefetchEndIndex(totalItems: Int, startIndex: Int): Int {
     if (totalItems <= 0 || startIndex < 0) return 0
@@ -85,6 +116,8 @@ internal fun generateSilentWavBytes(durationMs: Int): ByteArray {
  */
 internal class HttpTtsSpeechEngine(private val cacheDirectory: File) {
 
+    private val failurePolicy = HttpTtsFailurePolicy()
+
     suspend fun prepareAudio(
         httpTts: HttpTTS,
         chapterTitle: String,
@@ -104,9 +137,30 @@ internal class HttpTtsSpeechEngine(private val cacheDirectory: File) {
         val target = File(cacheDirectory, cacheName)
         if (HttpTtsFileCache.isReusable(target)) return target
 
-        var lastError: Exception? = null
-        repeat(5) { attempt ->
+        val input = openAudioStream(httpTts, speechText, speechRate)
+        input.use { stream ->
+            var writtenFile: File? = null
+            downloadCancellable(
+                download = {
+                    writtenFile = HttpTtsFileCache.write(target, stream) { context.ensureActive() }
+                },
+                cancel = stream::close,
+            )
+            writtenFile ?: throw IOException("HTTP TTS cache publication did not complete")
+        }
+        context.ensureActive()
+        return target
+    }
+
+    suspend fun openAudioStream(
+        httpTts: HttpTTS,
+        speechText: String,
+        speechRate: Int,
+    ): InputStream {
+        val context = currentCoroutineContext()
+        while (true) {
             context.ensureActive()
+            var response: Response? = null
             try {
                 val analyzeUrl = AnalyzeUrl(
                     httpTts.url,
@@ -116,68 +170,36 @@ internal class HttpTtsSpeechEngine(private val cacheDirectory: File) {
                     readTimeout = 300_000L,
                     coroutineContext = context,
                 )
-                val response = requestResponse(analyzeUrl, httpTts.loginCheckJs)
-                response.use { result ->
-                    validateAudioResponse(result, httpTts.contentType)
-                    val input = checkedAudioStream(result.body.byteStream())
-                    input.use { stream ->
-                        var writtenFile: File? = null
-                        downloadCancellable(
-                            download = {
-                                writtenFile = HttpTtsFileCache.write(target, stream) { context.ensureActive() }
-                            },
-                            cancel = stream::close,
-                        )
-                        writtenFile ?: throw IOException("HTTP TTS cache publication did not complete")
+                response = requestResponse(analyzeUrl, httpTts.loginCheckJs)
+                validateAudioResponse(response, httpTts.contentType)
+                val checked = checkedAudioStream(response.body.byteStream())
+                val ownedResponse = response
+                val closed = AtomicBoolean(false)
+                failurePolicy.onSuccess()
+                return object : FilterInputStream(checked) {
+                    override fun close() {
+                        if (!closed.compareAndSet(false, true)) return
+                        try {
+                            super.close()
+                        } finally {
+                            ownedResponse.close()
+                        }
                     }
                 }
-                context.ensureActive()
-                return target
-            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            } catch (cancelled: CancellationException) {
+                response?.close()
                 throw cancelled
             } catch (error: Exception) {
-                lastError = error
-                if (error !is ConnectException && error !is SocketTimeoutException) throw error
-                if (attempt == 4) throw error
-            }
-        }
-        throw lastError ?: IOException("HTTP TTS audio request failed")
-    }
-
-
-    suspend fun openAudioStream(
-        httpTts: HttpTTS,
-        speechText: String,
-        speechRate: Int,
-    ): InputStream {
-        val context = currentCoroutineContext()
-        context.ensureActive()
-        val analyzeUrl = AnalyzeUrl(
-            httpTts.url,
-            speakText = speechText,
-            speakSpeed = speechRate,
-            source = httpTts,
-            readTimeout = 300_000L,
-            coroutineContext = context,
-        )
-        val response = requestResponse(analyzeUrl, httpTts.loginCheckJs)
-        try {
-            validateAudioResponse(response, httpTts.contentType)
-            val checked = checkedAudioStream(response.body.byteStream())
-            val closed = AtomicBoolean(false)
-            return object : FilterInputStream(checked) {
-                override fun close() {
-                    if (!closed.compareAndSet(false, true)) return
-                    try {
-                        super.close()
-                    } finally {
-                        response.close()
-                    }
+                response?.close()
+                if (error is ScriptException || error is WrappedException) throw error
+                context.ensureActive()
+                when (failurePolicy.onFailure(error is ConnectException || error is SocketTimeoutException)) {
+                    HttpTtsFailureAction.RETRY -> continue
+                    HttpTtsFailureAction.SILENT_FALLBACK ->
+                        return appCtx.resources.openRawResource(R.raw.silent_sound)
+                    HttpTtsFailureAction.THROW -> throw error
                 }
             }
-        } catch (error: Throwable) {
-            response.close()
-            throw error
         }
     }
 
@@ -198,6 +220,7 @@ internal class HttpTtsSpeechEngine(private val cacheDirectory: File) {
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (error: Exception) {
+            if (error is ScriptException || error is WrappedException) throw error
             if (loginCheckJs.isNullOrBlank()) throw error
             val errorResponse = analyzeUrl.getErrResponse(error)
             val checked = runCatching { analyzeUrl.evalJS(loginCheckJs, errorResponse) as? Response }

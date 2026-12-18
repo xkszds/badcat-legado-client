@@ -2,6 +2,9 @@ package app.badcat.client
 
 import io.legado.app.service.buildHttpTtsCacheFileName
 import io.legado.app.service.generateSilentWavBytes
+import io.legado.app.service.HttpTtsFailureAction
+import io.legado.app.service.HttpTtsFailurePolicy
+import io.legado.app.service.MAX_HTTP_TTS_CONSECUTIVE_ERRORS
 import io.legado.app.service.hasHttpTtsQueueCapacity
 import io.legado.app.service.httpTtsPrefetchEndIndex
 import io.legado.app.service.normalizeHttpTtsPauseDuration
@@ -32,6 +35,25 @@ class HttpTtsSpeechEngineTest {
         assertEquals(5, httpTtsPrefetchEndIndex(5, 1))
         assertEquals(12, httpTtsPrefetchEndIndex(12, 12))
         assertEquals(0, httpTtsPrefetchEndIndex(12, -1))
+    }
+
+    @Test
+    fun failurePolicyRetriesNetworkErrorsAndFallsBackForOtherErrorsUntilLimit() {
+        val networkPolicy = HttpTtsFailurePolicy()
+        repeat(MAX_HTTP_TTS_CONSECUTIVE_ERRORS) {
+            assertEquals(HttpTtsFailureAction.RETRY, networkPolicy.onFailure(isNetworkFailure = true))
+        }
+        assertEquals(HttpTtsFailureAction.THROW, networkPolicy.onFailure(isNetworkFailure = true))
+
+        val providerPolicy = HttpTtsFailurePolicy()
+        repeat(MAX_HTTP_TTS_CONSECUTIVE_ERRORS) {
+            assertEquals(HttpTtsFailureAction.SILENT_FALLBACK, providerPolicy.onFailure(isNetworkFailure = false))
+        }
+        assertEquals(HttpTtsFailureAction.THROW, providerPolicy.onFailure(isNetworkFailure = false))
+
+        providerPolicy.onSuccess()
+        assertEquals(0, providerPolicy.errorCount())
+        assertEquals(HttpTtsFailureAction.SILENT_FALLBACK, providerPolicy.onFailure(isNetworkFailure = false))
     }
 
     @Test
@@ -67,6 +89,11 @@ class HttpTtsSpeechEngineTest {
         assertTrue(source.contains("downloadCancellable("))
         assertTrue(source.contains("cancel = stream::close"))
         assertTrue(source.contains("suspend fun openAudioStream("))
+        assertTrue(source.contains("failurePolicy.onSuccess()"))
+        assertTrue(source.contains("HttpTtsFailureAction.RETRY"))
+        assertTrue(source.contains("HttpTtsFailureAction.SILENT_FALLBACK"))
+        assertTrue(source.contains("appCtx.resources.openRawResource(R.raw.silent_sound)"))
+        assertTrue(source.contains("error is ScriptException || error is WrappedException"))
         assertTrue(source.contains("response.close()"))
         assertTrue(source.contains("HttpTtsFileCache.write("))
         assertTrue(source.contains("httpTts.loginCheckJs"))

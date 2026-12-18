@@ -1,3 +1,12 @@
+## 1596 — Match HTTP TTS retry, silent fallback and empty streaming-queue completion (PARTIAL)
+
+- 日期：2026-12-18。
+- Matched pinned HttpReadAloudService.getSpeakStream: consecutive network timeout/connection errors retry until the shared counter exceeds five; other download/provider errors use the upstream silent MP3 fallback until that same threshold; a successful audio response resets the counter.
+- ScriptException and Rhino WrappedException propagate instead of being converted to silence. Both cached-file preparation and Media3 streaming use the same response-owning stream/error policy; cancellation still closes the active response. The fallback uses the repository's existing R.raw.silent_sound.
+- Closed the 1595 empty-playlist edge: if a streaming producer finishes without adding any speech/pause media item (for example, all speech chunks are blank), the retained session advances instead of waiting forever for STATE_ENDED.
+- Added focused policy regression cases for network retry limit, non-network silent fallback, threshold failure and success reset, plus service contract assertions. Tests NOT EXECUTED. No Gradle, CI, APK or server action; reader UI/layout unchanged.
+- Boundary: actual provider playback, streaming body-read failures after a stream is handed to Media3, cross-chapter speculative prefetch and full upstream ReadAloud follow/EventBus parity remain unverified. This is not full HttpReadAloudService parity.
+
 ## 1595 — Connect HTTP TTS streaming to the retained-session ExoPlayer queue (PARTIAL)
 
 - 日期：2026-12-18。
