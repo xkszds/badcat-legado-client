@@ -1,3 +1,5 @@
+- **1657 (current):** Connected pinned ZhLayout breaks to ParagraphTextMetrics, preserving original UTF-16 offsets and applying line-end compression to non-final lines. Chinese-line instrumentation sources added; NOT EXECUTED. This is not a full TextChapterLayout or page producer. No build/CI/APK/workflow/server action.
+
 - **1656 (current):** Corrected the measured-line compression flag/member dispatch and calculate glyph offsets once. Existing line-metrics instrumentation regressions remain NOT EXECUTED. Page producer still open; no build/CI/APK/workflow/server action.
 
 - **1655 (current):** ParagraphTextMetrics.measureLine now packages source-aligned UTF-16 start/end offsets, post-compression widths and glyph offsets for a line range selected by the line breaker. Instrumentation regression sources added; tests NOT EXECUTED. This is line-metrics plumbing, not a line breaker/page producer. No build/CI/APK/workflow/server action.

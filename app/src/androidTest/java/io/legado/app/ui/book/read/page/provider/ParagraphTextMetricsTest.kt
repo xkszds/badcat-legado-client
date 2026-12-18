@@ -42,6 +42,49 @@ class ParagraphTextMetricsTest {
     }
 
 
+
+    @Test
+    fun zhLineBreakerProducesContiguousUtf16AlignedMeasuredLines() {
+        val text = "春眠不觉晓，处处闻啼鸟。"
+        val metrics = ParagraphTextMetrics.measure(
+            paint(), text, PunctuationCompressMode.LineEnd
+        )
+
+        val lines = metrics.breakIntoZhLines(
+            paint = paint(),
+            lineWidth = 78,
+            indentSize = 2,
+        )
+
+        assertTrue(lines.size > 1)
+        assertEquals(text, lines.joinToString(separator = "") { it.text })
+        assertEquals(0, lines.first().chapterStartUtf16)
+        assertEquals(text.length, lines.last().chapterEndUtf16)
+        lines.zipWithNext().forEach { (left, right) ->
+            assertEquals(left.chapterEndUtf16, right.chapterStartUtf16)
+        }
+        assertTrue(lines.dropLast(1).all { it.compressedPunctuation })
+    }
+
+    @Test
+    fun zhLineBreakerKeepsSupplementaryCharactersOnCodePointBoundaries() {
+        val text = "甲😀乙，丙丁。"
+        val metrics = ParagraphTextMetrics.measure(
+            paint(), text, PunctuationCompressMode.None
+        )
+
+        val lines = metrics.breakIntoZhLines(
+            paint = paint(),
+            lineWidth = 48,
+            indentSize = 0,
+        )
+
+        assertEquals(text, lines.joinToString(separator = "") { it.text })
+        assertTrue(lines.all { line ->
+            line.chapterStartUtf16 !in 2 until 3 && line.chapterEndUtf16 !in 2 until 3
+        })
+    }
+
     @Test
     fun measuredLineRetainsChapterUtf16OffsetsAndCompressedGlyphMetrics() {
         val metrics = ParagraphTextMetrics.measure(

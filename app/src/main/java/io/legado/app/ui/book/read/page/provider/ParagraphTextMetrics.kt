@@ -55,6 +55,68 @@ internal class ParagraphTextMetrics private constructor(
         )
     }
 
+    /**
+     * Runs the pinned Chinese line breaker and turns its UTF-16 line boundaries into
+     * measured source-aligned line records. The breaker is fed the same paragraph
+     * widths that punctuation compression initialized; non-final lines then receive
+     * the upstream line-end compression in reading order.
+     */
+    fun breakIntoZhLines(
+        paint: TextPaint,
+        lineWidth: Int,
+        indentSize: Int,
+        firstLineExtra: Float = 0f,
+    ): List<ParagraphLineMetrics> {
+        require(lineWidth > 0)
+        require(indentSize >= 0)
+        if (words.isEmpty()) return emptyList()
+
+        val text = words.joinToString(separator = "")
+        val layout = ZhLayout(
+            text = text,
+            textPaint = paint,
+            width = lineWidth,
+            words = words,
+            widths = widths,
+            indentSize = indentSize,
+            firstLineExtra = firstLineExtra,
+        )
+        val lineCount = layout.lineCount
+        if (lineCount == 0) return emptyList()
+
+        fun wordBoundary(utf16Offset: Int): Int {
+            var low = 0
+            var high = words.size
+            while (low <= high) {
+                val middle = (low + high) ushr 1
+                val candidate = utf16OffsetAt(middle)
+                when {
+                    candidate < utf16Offset -> low = middle + 1
+                    candidate > utf16Offset -> high = middle - 1
+                    else -> return middle
+                }
+            }
+            error("ZhLayout returned a boundary inside a Unicode code point: $utf16Offset")
+        }
+
+        return List(lineCount) { lineIndex ->
+            val startOffset = layout.getLineStart(lineIndex)
+            val endOffset = if (lineIndex + 1 < lineCount) {
+                layout.getLineStart(lineIndex + 1)
+            } else {
+                text.length
+            }
+            require(startOffset < endOffset) { "ZhLayout returned an empty or reversed line" }
+            val startWord = wordBoundary(startOffset)
+            val endWord = wordBoundary(endOffset)
+            measureLine(
+                wordStart = startWord,
+                wordEnd = endWord,
+                compressAtLineEnd = lineIndex < lineCount - 1,
+            )
+        }
+    }
+
     /** Applies pinned line-end compression to a half-open range of code-point indexes. */
     fun compressLineEnd(wordStart: Int, wordEnd: Int): Boolean {
         require(wordStart in 0..words.size && wordEnd in wordStart..words.size)

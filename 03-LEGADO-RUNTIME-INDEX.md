@@ -1,3 +1,10 @@
+## 1657 — Connect pinned ZhLayout line breaking to measured source offsets (CHINESE LINE PATH CONNECTED; PAGE PRODUCER OPEN)
+
+- 日期：2026-12-18；固定上游：`gedoor/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `a949551a72a3fee18451445b85e1894beebb976d`。
+- Added `ParagraphTextMetrics.breakIntoZhLines`, which invokes the existing pinned-compatible `ZhLayout` using the paragraph's punctuation-adjusted widths, translates its UTF-16 boundaries back to exact code-point ranges, and emits contiguous `ParagraphLineMetrics` with original chapter offsets. Non-final lines apply the pinned line-end compressor in order; malformed boundaries inside surrogate pairs fail closed.
+- Added Android instrumentation regressions for contiguous Chinese lines, line-end compression, and supplementary-character boundary preservation. Tests NOT EXECUTED.
+- This connects only the Chinese `ZhLayout` branch. StaticLayout/hanging-punctuation branches, title/paragraph/image/Review geometry, TextLine/TextPage construction and measured page offsets remain open. No Gradle/test/build/CI/APK/workflow/server action; default WebView UI and original APK/data untouched.
+
 ## 1656 — Correct paragraph line-metrics compression dispatch (SOURCE FIXED; PAGE PRODUCER OPEN)
 
 - 日期：2026-12-18；固定上游：`gedoor/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `837b76b7c30317d094cc701f7f06dc8f352563b8`。
