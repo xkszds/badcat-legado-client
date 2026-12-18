@@ -21,6 +21,7 @@ import app.badcat.client.runtime.ReadAloudReaderSnapshot
 import app.badcat.client.runtime.ReadAloudReaderSession
 import app.badcat.client.runtime.ReadAloudTextMap
 import app.badcat.engine.BookChapter
+import app.badcat.engine.ChapterImageAnchor
 import app.badcat.engine.ChapterCatalogQuery
 import app.badcat.engine.EngineResult
 import app.badcat.engine.ReadingEngine
@@ -542,6 +543,8 @@ class SourceChapterActivity : Activity(), ReadAloudReaderHost {
     private var readerTheme: Int = 0
     @Volatile private var currentChapterText: String = ""
     @Volatile private var currentChapterTitle: String = ""
+    @Volatile private var currentChapterImageAnchors: List<ChapterImageAnchor> = emptyList()
+    @Volatile private var currentChapterImageAnchorsComplete: Boolean = true
     private var currentHighlightMarkup: ReaderHighlightMarkup.Markup? = null
     private var highlightRefreshGeneration: Long = 0L
     private var pendingScrollY: Int? = null
@@ -739,6 +742,8 @@ class SourceChapterActivity : Activity(), ReadAloudReaderHost {
             chapterCount = chapters.size,
             text = ReadAloudTextMap.normalizeText(currentChapterText),
             paragraphs = ReadAloudTextMap.paragraphs(currentChapterText),
+            imageAnchors = currentChapterImageAnchors,
+            imageAnchorsComplete = currentChapterImageAnchorsComplete,
             progressUtf16 = readAloudSession.currentSnapshot()
                 ?.takeIf { it.chapterUrl == currentChapterUrl }?.progressUtf16 ?: 0,
         )
@@ -1174,6 +1179,8 @@ class SourceChapterActivity : Activity(), ReadAloudReaderHost {
                 status.text = "阅读中 · ${currentIndex + 1}/${chapters.size.coerceAtLeast(1)} 章"
                 chapterTitleView.text = currentChapterTitle
                 currentChapterText = result.value.text
+                currentChapterImageAnchors = result.value.imageAnchors.toList()
+                currentChapterImageAnchorsComplete = result.value.imageAnchorsComplete
                 readAloudSession.updateSnapshot(readAloudSnapshot())
                 if (currentChapterText.isBlank()) {
                     status.text = "正文解析结果为空，请检查该书源的正文规则"

@@ -175,11 +175,22 @@ data class BookChapter(
     val wordCount: String? = null,
 )
 
+data class ChapterImageAnchor(
+    val id: String,
+    val sourceUrl: String?,
+    val altText: String?,
+    /** UTF-16 offset into ChapterContent.text; image nodes do not add visible text. */
+    val textOffsetUtf16: Int,
+)
+
 data class ChapterContent(
     val title: String,
     val text: String,
     val nextPageUrl: String? = null,
     val previousChapterUrl: String? = null,
+    val imageAnchors: List<ChapterImageAnchor> = emptyList(),
+    /** False when a source image URL is missing or text replacement invalidated offsets. */
+    val imageAnchorsComplete: Boolean = true,
 )
 
 /** Typed result keeps engine failures out of UI-specific exception handling. */

@@ -1,3 +1,8 @@
+## 1582 — ChapterContent image-anchor extension
+
+- Added defaulted `imageAnchors` and `imageAnchorsComplete` fields to `ChapterContent`; legacy constructors and cached JSON remain readable. Missing image URLs or text-changing replacement explicitly mark the mapping incomplete.
+- The parser resolves image URLs against the final response URL and computes offsets in UTF-16 units. Pagination composes offsets; text replacement invalidates them. The reader UI is unchanged and does not yet render image nodes.
+
 ## 1577 — Migrate cancellable HTTP TTS download and atomic audio-file cache
 
 - 日期：2026-12-18。

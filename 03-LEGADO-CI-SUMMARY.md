@@ -1,3 +1,10 @@
+## Current status — 1582
+
+- ChapterContent now carries typed image anchors with resolved URL/alt text/UTF-16 offsets and an explicit completeness flag. HTML parser preserves DOM order without injecting visible markers; pagination offsets are composed; text replacement invalidates stale anchors.
+- ReadAloudReaderSession and reader snapshots carry image anchors. Parser, pagination, replacement-invalidation and session regression sources are present but unexecuted.
+- Reader UI remains unchanged and does not render images. BaseReadAloudService/HttpReadAloudService remain open. No Gradle, CI, APK, artifact download or server action.
+
+
 ## Current status — 1581
 
 - Added a process-scoped ReadAloudReaderSession retaining the existing ReadingEngine, TOC BookChapter list, current text/paragraph snapshot and UTF-16 progress. The registry exposes retain/release so a foreground service can continue chapter loads after Activity destruction.

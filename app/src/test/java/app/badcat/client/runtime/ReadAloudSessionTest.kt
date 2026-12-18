@@ -5,12 +5,14 @@ import app.badcat.engine.BookChapter
 import app.badcat.engine.BookDetail
 import app.badcat.engine.BookSource
 import app.badcat.engine.ChapterContent
+import app.badcat.engine.ChapterImageAnchor
 import app.badcat.engine.EngineErrorCode
 import app.badcat.engine.EngineResult
 import app.badcat.engine.ReadingEngine
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertTrue
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertIs
 import org.junit.Test
 
 class ReadAloudReaderSessionTest {
@@ -36,7 +38,11 @@ class ReadAloudReaderSessionTest {
                 chapterUrl: String,
                 bookName: String?,
             ): EngineResult<ChapterContent> = EngineResult.Success(
-                ChapterContent("Loaded $chapterUrl", "A😀\nNext paragraph"),
+                ChapterContent(
+                    "Loaded $chapterUrl",
+                    "A😀\nNext paragraph",
+                    imageAnchors = listOf(ChapterImageAnchor("cover", "https://example.test/cover.jpg", "Cover", 3)),
+                ),
             )
         }
         val session = ReadAloudReaderSession(
@@ -76,6 +82,8 @@ class ReadAloudReaderSessionTest {
         assertEquals("Loaded chapter-2", loaded.chapterTitle)
         assertEquals(3, loaded.paragraphs.first().endUtf16)
         assertEquals(0, loaded.progressUtf16)
+        assertEquals(1, loaded.imageAnchors.size)
+        assertEquals(3, loaded.imageAnchors.single().textOffsetUtf16)
     }
 
     @Test

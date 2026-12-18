@@ -3,6 +3,7 @@ package app.badcat.engine
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
 
 class CssChapterContentParserTest {
@@ -306,4 +307,95 @@ class CssChapterContentParserTest {
         ).value
         assertEquals("Readable  chapter.", result.text)
     }
+    @Test
+    fun mapsHtmlImageAnchorsToTextUtf16OffsetsWithoutAddingVisibleMarkers() {
+        val source = BookSource(
+            id = "https://reader.example/",
+            name = "Image anchors",
+            baseUrl = "https://reader.example/",
+            ruleContentJson = """{"content":"article@html"}""",
+        )
+        val response = SourceHttpResponse(
+            200,
+            "https://reader.example/chapter/1",
+            body = """<article><p>Before</p><img src="/assets/cover.jpg" alt="Cover"><p>After</p></article>""",
+        )
+
+        val result = assertIs<EngineResult.Success<ChapterContent>>(
+            CssChapterContentParser().parse(
+                source,
+                response,
+                BookChapter(0, "One", response.finalUrl),
+            ),
+        ).value
+
+        assertEquals("Before\nAfter", result.text)
+        assertEquals(1, result.imageAnchors.size)
+        assertEquals("https://reader.example/assets/cover.jpg", result.imageAnchors.single().sourceUrl)
+        assertEquals("Cover", result.imageAnchors.single().altText)
+        assertEquals(7, result.imageAnchors.single().textOffsetUtf16)
+        kotlin.test.assertTrue(result.imageAnchorsComplete)
+    }
+
+    @Test
+    fun marksImageAnchorsIncompleteWhenTheSourceHasNoResolvableImageUrl() {
+        val source = BookSource(
+            id = "https://reader.example/",
+            name = "Missing image URL",
+            baseUrl = "https://reader.example/",
+            ruleContentJson = """{"content":"article@html"}""",
+        )
+        val response = SourceHttpResponse(
+            200,
+            "https://reader.example/chapter/1",
+            body = """<article><img alt="No URL"><p>Readable text</p></article>""",
+        )
+
+        val result = assertIs<EngineResult.Success<ChapterContent>>(
+            CssChapterContentParser().parse(source, response, BookChapter(0, "One", response.finalUrl)),
+        ).value
+
+        assertEquals("Readable text", result.text)
+        assertEquals(1, result.imageAnchors.size)
+        assertEquals(null, result.imageAnchors.single().sourceUrl)
+        kotlin.test.assertFalse(result.imageAnchorsComplete)
+    }
+
+    @Test
+    fun invalidatesImageOffsetsWhenJavaScriptTextReplacementChangesTheBody() = runBlocking {
+        val source = BookSource(
+            id = "https://reader.example/",
+            name = "Image anchor replacement",
+            baseUrl = "https://reader.example/",
+            ruleContentJson = """{"content":"article@html","replaceRegex":"@js:result.replace('Before', 'Changed')"}""",
+        )
+        val response = SourceHttpResponse(
+            200,
+            "https://reader.example/chapter/1",
+            body = """<article><p>Before</p><img src="/cover.jpg" alt="Cover"><p>After</p></article>""",
+        )
+        val runtime = object : SourceScriptRuntime {
+            override suspend fun evaluate(
+                source: BookSource,
+                script: String,
+                bindings: Map<String, String>,
+            ): EngineResult<String> = EngineResult.Success(
+                bindings.getValue("result").replace("Before", "Changed"),
+            )
+        }
+
+        val result = assertIs<EngineResult.Success<ChapterContent>>(
+            CssChapterContentParser().parseWithScripts(
+                source,
+                response,
+                BookChapter(0, "One", response.finalUrl),
+                runtime,
+            ),
+        ).value
+
+        assertEquals("Changed\nAfter", result.text)
+        assertTrue(result.imageAnchors.isEmpty())
+        kotlin.test.assertFalse(result.imageAnchorsComplete)
+    }
+
 }

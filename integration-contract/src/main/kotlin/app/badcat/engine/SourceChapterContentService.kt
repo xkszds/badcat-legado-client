@@ -45,6 +45,9 @@ class SourceChapterContentService(
         var currentUrl = chapter.url
         val visited = HashSet<String>()
         val pageTexts = ArrayList<String>()
+        val pageImageAnchors = ArrayList<ChapterImageAnchor>()
+        var imageAnchorsComplete = true
+        var combinedTextOffset = 0
         var title = chapter.title
         var pageCount = 0
 
@@ -83,6 +86,15 @@ class SourceChapterContentService(
                 is EngineResult.Success -> result.value
             }
             if (pageCount == 0) title = parsed.title
+            if (pageTexts.isNotEmpty()) combinedTextOffset += 2
+            pageImageAnchors += parsed.imageAnchors.map { anchor ->
+                anchor.copy(
+                    id = "page:$pageCount:${anchor.id}",
+                    textOffsetUtf16 = anchor.textOffsetUtf16 + combinedTextOffset,
+                )
+            }
+            imageAnchorsComplete = imageAnchorsComplete && parsed.imageAnchorsComplete
+            combinedTextOffset += parsed.text.length
             pageTexts += parsed.text
             pageCount++
             currentUrl = parsed.nextPageUrl.orEmpty()
@@ -123,9 +135,13 @@ class SourceChapterContentService(
                 chapterText = combinedText,
                 context = replacementContext,
             )
+            val finalText = replaced?.text ?: textReplacement.replace(combinedText)
+            val textPreserved = finalText == combinedText
             ChapterContent(
                 title = replaced?.title ?: title,
-                text = replaced?.text ?: textReplacement.replace(combinedText),
+                text = finalText,
+                imageAnchors = if (textPreserved) pageImageAnchors else emptyList(),
+                imageAnchorsComplete = imageAnchorsComplete && textPreserved,
             )
         } catch (error: Exception) {
             // Preserve structured coroutine cancellation instead of converting it

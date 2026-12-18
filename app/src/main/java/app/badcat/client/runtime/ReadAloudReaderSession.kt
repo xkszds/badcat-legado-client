@@ -37,7 +37,10 @@ class ReadAloudReaderSession(
             return
         }
         if (value.sessionId != sessionId) return
-        snapshot = value.copy(paragraphs = value.paragraphs.toList())
+        snapshot = value.copy(
+            paragraphs = value.paragraphs.toList(),
+            imageAnchors = value.imageAnchors.toList(),
+        )
     }
 
     @Synchronized
@@ -87,10 +90,16 @@ class ReadAloudReaderSession(
                         chapterCount = synchronized(this) { chapters.size },
                         text = text,
                         paragraphs = ReadAloudTextMap.paragraphs(text),
+                        imageAnchors = content.value.imageAnchors.toList(),
+                        imageAnchorsComplete = content.value.imageAnchorsComplete,
                         progressUtf16 = 0,
                     )
-                    synchronized(this) { snapshot = loaded }
-                    EngineResult.Success(loaded)
+                    val immutable = loaded.copy(
+                        paragraphs = loaded.paragraphs.toList(),
+                        imageAnchors = loaded.imageAnchors.toList(),
+                    )
+                    synchronized(this) { snapshot = immutable }
+                    EngineResult.Success(immutable)
                 }
             }
         }

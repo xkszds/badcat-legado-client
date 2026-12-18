@@ -1,3 +1,12 @@
+## 1582 — Add typed chapter image anchors with UTF-16 offsets
+
+- 日期：2026-12-18。
+- Extended `ChapterContent` with typed `ChapterImageAnchor` entries (resolved source URL, alt text, stable ID and UTF-16 text offset) plus an explicit `imageAnchorsComplete` flag. Existing constructors remain source-compatible through default fields; cached ChapterContent now carries the additional metadata.
+- Replaced text-only HTML cleanup with ordered image-node extraction. Image nodes do not inject visible placeholder characters; offsets point into the exact normalized text. Relative image URLs resolve against the final response URL; missing/unresolvable URLs mark the mapping incomplete.
+- Preserved image offsets across content fragments and paginated pages. If JavaScript `replaceRegex` or book text purification changes the body text, anchors are dropped and completeness is set false rather than retaining stale offsets.
+- Propagated image anchors through the process-scoped ReadAloudReaderSession and active reader snapshot. Added parser, pagination, replacement-invalidation and session propagation regression sources; not executed.
+- The existing reader still does not render images; this change only preserves image positions for read-aloud synchronization and does not alter UI. BaseReadAloudService/HttpReadAloudService remain open. No Gradle, CI, APK or server action.
+
 ## 1581 — Add process-scoped read-aloud session with retained ReadingEngine/TOC
 
 - 日期：2026-12-18。
@@ -59,7 +68,7 @@
 
 ## 唯一下一步
 
-为当前 `ChapterContent` 增加真实、可缓存的 typed image anchors 和 UTF-16 position mapping：从上游 content HTML 中提取图片节点及相对正文偏移，跨分页与正文替换保持或明确失效这些偏移；不要凭空生成图片 URL/位置。完成后迁入 `BaseReadAloudService` 的 MediaSession、音频焦点、通知、前台服务和耳机键生命周期，并让服务在启动时 `retainSession`、停止时 `releaseSession`；随后接入 `HttpReadAloudService` 使用 1577 的可取消下载器和原子音频缓存。复用现有 ReadingEngine/BookChapter/BookHelp/AnalyzeUrl/CookieStore/Media3 owners，不复制上游 Canvas UI，不改变现有阅读器视觉布局。
+迁入 pinned `BaseReadAloudService` 的真实媒体会话生命周期：MediaSession、音频焦点、媒体按钮/耳机键、通知、前台服务、播放状态和销毁清理。服务启动时从当前 reader host 获取并 `retainSession`，停止时 `releaseSession`；Activity 不可用时通过保留的 `ReadAloudReaderSession` 加载下一章，并在 session 丢失时安全停止。随后迁入 `HttpReadAloudService`，复用 1577 的可取消 HTTP TTS 下载器、原子音频缓存、现有 AnalyzeUrl/shared transport、CookieStore 和 Media3 owners。不要复制上游 Canvas UI，不改变现有阅读器视觉布局。
 
 ## 执行边界
 

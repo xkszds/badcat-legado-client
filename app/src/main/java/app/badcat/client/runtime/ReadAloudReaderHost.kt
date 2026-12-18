@@ -1,5 +1,6 @@
 package app.badcat.client.runtime
 
+import app.badcat.engine.ChapterImageAnchor
 import java.lang.ref.WeakReference
 
 /**
@@ -17,6 +18,8 @@ data class ReadAloudReaderSnapshot(
     val chapterCount: Int,
     val text: String,
     val paragraphs: List<ReadAloudParagraphRange>,
+    val imageAnchors: List<ChapterImageAnchor> = emptyList(),
+    val imageAnchorsComplete: Boolean = true,
     val progressUtf16: Int = 0,
 )
 
@@ -74,7 +77,11 @@ object ReadAloudReaderHostRegistry {
         sessions[session.sessionId] = session
         activeSessionId = session.sessionId
         hostReference = WeakReference(host)
-        lastSnapshot = host.readAloudSnapshot() ?: session.currentSnapshot()
+        val snapshot = host.readAloudSnapshot() ?: session.currentSnapshot()
+        lastSnapshot = snapshot?.copy(
+            paragraphs = snapshot.paragraphs.toList(),
+            imageAnchors = snapshot.imageAnchors.toList(),
+        )
     }
 
     @Synchronized

@@ -139,7 +139,10 @@ class CssChapterContentParser {
             }
         }
 
-        var text = htmlToReadableText(contentValue).orEmpty()
+        val readableContent = htmlToReadableContent(contentValue, response.finalUrl)
+        var text = readableContent?.text.orEmpty()
+        var imageAnchors = readableContent?.imageAnchors.orEmpty()
+        var imageAnchorsComplete = readableContent?.imageAnchorsComplete ?: false
         val replaceRule = rules["replaceRegex"]?.takeIf(String::isNotBlank)
         if (replaceRule != null) {
             val replacementDocument = SourceDocument(response.finalUrl, text, "text/plain", page = page)
@@ -193,9 +196,14 @@ class CssChapterContentParser {
                     ).orEmpty()
                 }
             }
+            val beforeReplacement = text
             text = when (val applied = parsedReplacement.apply(listOf(replacementValue))) {
                 is EngineResult.Failure -> return applied
                 is EngineResult.Success -> applied.value.firstOrNull().orEmpty()
+            }
+            if (text != beforeReplacement) {
+                imageAnchors = emptyList()
+                imageAnchorsComplete = false
             }
         }
         if (text.isBlank()) {
@@ -204,7 +212,15 @@ class CssChapterContentParser {
                 "Chapter content is empty after HTML cleanup for source '${source.id}'",
             )
         }
-        return EngineResult.Success(ChapterContent(title, text, nextUrl))
+        return EngineResult.Success(
+            ChapterContent(
+                title = title,
+                text = text,
+                nextPageUrl = nextUrl,
+                imageAnchors = imageAnchors,
+                imageAnchorsComplete = imageAnchorsComplete,
+            ),
+        )
     }
 
     fun parse(
@@ -278,16 +294,40 @@ class CssChapterContentParser {
             }
         }
 
-        val text = contentValues.mapNotNull(::htmlToReadableText)
-            .filter(String::isNotBlank)
-            .joinToString("\n\n")
+        val readableContents = contentValues.mapNotNull {
+            htmlToReadableContent(it, response.finalUrl)
+        }.filter { it.text.isNotBlank() || it.imageAnchors.isNotEmpty() }
+        val textBuilder = StringBuilder()
+        val imageAnchors = ArrayList<ChapterImageAnchor>()
+        var imageAnchorsComplete = true
+        readableContents.forEachIndexed { index, readable ->
+            if (readable.text.isNotBlank() && textBuilder.isNotEmpty()) textBuilder.append("\n\n")
+            val textOffset = textBuilder.length
+            imageAnchors += readable.imageAnchors.map { anchor ->
+                anchor.copy(
+                    id = "fragment:$index:${anchor.id}",
+                    textOffsetUtf16 = anchor.textOffsetUtf16 + textOffset,
+                )
+            }
+            imageAnchorsComplete = imageAnchorsComplete && readable.imageAnchorsComplete
+            textBuilder.append(readable.text)
+        }
+        val text = textBuilder.toString()
         if (text.isBlank()) {
             return EngineResult.Failure(
                 EngineErrorCode.NOT_FOUND,
                 "Chapter content is empty after HTML cleanup for source '${source.id}'",
             )
         }
-        return EngineResult.Success(ChapterContent(title, text, nextUrl))
+        return EngineResult.Success(
+            ChapterContent(
+                title = title,
+                text = text,
+                nextPageUrl = nextUrl,
+                imageAnchors = imageAnchors,
+                imageAnchorsComplete = imageAnchorsComplete,
+            ),
+        )
     }
 
     private fun evaluateOptional(
@@ -311,19 +351,68 @@ class CssChapterContentParser {
         }
     }
 
-    private fun htmlToReadableText(html: String): String? = runCatching {
+    private data class ReadableChapterContent(
+        val text: String,
+        val imageAnchors: List<ChapterImageAnchor>,
+        val imageAnchorsComplete: Boolean,
+    )
+
+    private fun htmlToReadableContent(html: String, baseUrl: String): ReadableChapterContent? = runCatching {
         val body = Jsoup.parseBodyFragment(html).body()
         body.select("script,style,noscript,iframe").remove()
         body.select("br").forEach { it.replaceWith(TextNode("\n")) }
         body.select("p,div,section,article,li,h1,h2,h3,h4,h5,h6,blockquote").forEach {
             it.appendChild(TextNode("\n"))
         }
-        body.wholeText()
-            .replace('\u00a0', ' ')
-            .lineSequence()
-            .map(String::trim)
-            .filter(String::isNotEmpty)
-            .joinToString("\n")
+        data class RawImage(val url: String?, val alt: String?)
+        val rawImages = ArrayList<RawImage>()
+        body.select("img").forEach { image ->
+            val rawUrl = sequenceOf("src", "data-src", "data-original", "data-url")
+                .map { image.attr(it).trim() }
+                .firstOrNull(String::isNotBlank)
+            val resolvedUrl = rawUrl?.let { value ->
+                if (value.startsWith("data:", ignoreCase = true)) value
+                else runCatching { WebUrlResolver.resolve(baseUrl, value) }.getOrNull()
+            }
+            rawImages += RawImage(resolvedUrl, image.attr("alt").takeIf(String::isNotBlank))
+            image.replaceWith(TextNode("\uFFFC"))
+        }
+
+        val output = StringBuilder()
+        val anchors = ArrayList<ChapterImageAnchor>()
+        var imageIndex = 0
+        var textLineCount = 0
+        var complete = true
+        body.wholeText().replace('\u00a0', ' ').lineSequence().forEach { line ->
+            val leading = line.indexOfFirst { !it.isWhitespace() }
+                .let { if (it < 0) line.length else it }
+            val trailing = line.indexOfLast { !it.isWhitespace() } + 1
+            if (trailing > leading) {
+                val segment = line.substring(leading, trailing)
+                val hasText = segment.any { it != '\uFFFC' }
+                if (hasText && textLineCount > 0) output.append('\n')
+                segment.forEach { character ->
+                    if (character == '\uFFFC') {
+                        val raw = rawImages.getOrNull(imageIndex)
+                        val offset = output.length
+                        val url = raw?.url
+                        anchors += ChapterImageAnchor(
+                            id = "image:$imageIndex:$offset",
+                            sourceUrl = url,
+                            altText = raw?.alt,
+                            textOffsetUtf16 = offset,
+                        )
+                        if (url.isNullOrBlank()) complete = false
+                        imageIndex++
+                    } else {
+                        output.append(character)
+                    }
+                }
+                if (hasText) textLineCount++
+            }
+        }
+        if (imageIndex != rawImages.size) complete = false
+        ReadableChapterContent(output.toString(), anchors, complete)
     }.getOrNull()
 
     private fun unsupported(source: BookSource, reason: String) =

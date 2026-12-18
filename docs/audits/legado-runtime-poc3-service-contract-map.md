@@ -1,3 +1,9 @@
+## 1582 — Typed chapter image-anchor mapping
+
+- `ChapterContent` now carries ordered image anchors with source URL, alt text and UTF-16 text offsets. HTML extraction uses zero-width metadata markers internally and does not insert visible characters into chapter text.
+- Fragment/page offsets are composed; text-changing replaceRegex or book purification invalidates anchors and sets `imageAnchorsComplete=false`. ReadAloudReaderSession and reader snapshots carry the same metadata.
+- Current reader remains text-only; image metadata is for read-aloud position synchronization. Playback services remain open.
+
 ## 1581 — Process-scoped read-aloud session
 
 - `ReadAloudReaderSession` retains the current ReadingEngine instance, source/book identity, BookChapter TOC, current immutable chapter snapshot and UTF-16 progress without retaining an Activity. Chapter loads are serialized and can continue after the reader is destroyed.

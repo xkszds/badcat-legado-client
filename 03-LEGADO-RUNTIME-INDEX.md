@@ -1,3 +1,12 @@
+## 1582 — Add typed chapter image anchors with UTF-16 offsets
+
+- 日期：2026-12-18。
+- Extended `ChapterContent` with typed `ChapterImageAnchor` entries (resolved source URL, alt text, stable ID and UTF-16 text offset) plus an explicit `imageAnchorsComplete` flag. Existing constructors remain source-compatible through default fields; cached ChapterContent now carries the additional metadata.
+- Replaced text-only HTML cleanup with ordered image-node extraction. Image nodes do not inject visible placeholder characters; offsets point into the exact normalized text. Relative image URLs resolve against the final response URL; missing/unresolvable URLs mark the mapping incomplete.
+- Preserved image offsets across content fragments and paginated pages. If JavaScript `replaceRegex` or book text purification changes the body text, anchors are dropped and completeness is set false rather than retaining stale offsets.
+- Propagated image anchors through the process-scoped ReadAloudReaderSession and active reader snapshot. Added parser, pagination, replacement-invalidation and session propagation regression sources; not executed.
+- The existing reader still does not render images; this change only preserves image positions for read-aloud synchronization and does not alter UI. BaseReadAloudService/HttpReadAloudService remain open. No Gradle, CI, APK or server action.
+
 ## 1581 — Add process-scoped read-aloud session with retained ReadingEngine/TOC
 
 - 日期：2026-12-18。
