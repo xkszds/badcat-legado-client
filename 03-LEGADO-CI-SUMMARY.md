@@ -1,3 +1,10 @@
+## Current third-category status — 1549 — Establish the pinned AutoTask BaseSource Rhino execution bridge
+
+- Added a real pinned `BookSource` → `BaseSource.evalJS()` execution entry point on the existing factory-created Rhino runtime. It reuses the runtime's cache stores, restores the previous process CacheManager backend, and serializes CacheManager backend switching with ordinary source Rhino execution.
+- Factory cold-start setup installs a default backend only when none exists, allowing AutoTask legacy-rule migration to access CacheManager before the first script runs. A runtime registry exposes this exact runtime for the upcoming Runner.
+- Focused regression test source covers BaseSource cache access, backend restoration and install-if-absent; not executed. No Gradle, CI, APK, artifact download or server action.
+- Boundary: AutoTaskRunner/action protocol, full refreshToc dependencies, JobService/Scheduler/Manifest, service preference and management UI are still not connected. Imported tasks still do not execute.
+
 ## Current third-category status — 1548 — Migrate pinned AutoTask schedule policy
 
 - Migrated `AutoTaskSchedulePolicy` and its focused regression tests from `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`. Preserves the five-field CronSchedule next-occurrence semantics, first-run five-minute grace window, disabled/invalid-rule filtering, next-batch scheduling and alternating persisted JobScheduler slots.

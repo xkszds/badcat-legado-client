@@ -1,3 +1,12 @@
+## 1549 — Establish the pinned AutoTask BaseSource Rhino execution bridge
+
+- 日期：2026-12-18。
+- Added a task execution entry point that accepts the real pinned `io.legado.app.data.entities.BookSource` and calls its `BaseSource.evalJS()`; it does not pass the app engine DTO or a substitute JS facade as `source`.
+- The task entry point reuses the existing runtime's `RhinoSourceCacheExtensions` for the task source key, the existing process CookieStore through BaseSource, and restores the previously installed CacheManager backend in `finally`.
+- Ordinary `RhinoSourceScriptRuntime.evaluateInternal()` and the BaseSource task entry point now share one process-wide coroutine Mutex around CacheManager backend switching, with a consistent global-gate-then-source-lock order. The factory installs a default backend once at cold start so AutoTask legacy-rule migration can read CacheManager before the first source evaluation.
+- Added a runtime registry seam for the exact factory-created Rhino runtime and focused regression test source for cache access/backend restoration and cold-start install-if-absent. Tests have not been executed.
+- Boundary: this closes only the real BaseSource execution/cache-lifecycle foundation. AutoTaskRunner orchestration, action protocol, Book/TOC/content execution dependencies, JobService/Scheduler, Manifest persisted-job wiring, preference controls and management UI remain open. No Gradle, CI, APK, artifact download or server action.
+
 ## 1548 — Migrate pinned AutoTask schedule policy
 
 - 日期：2026-12-18。
