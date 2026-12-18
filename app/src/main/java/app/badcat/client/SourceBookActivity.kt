@@ -603,6 +603,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
     @Volatile private var currentChapterTitle: String = ""
     @Volatile private var currentChapterImageAnchors: List<ChapterImageAnchor> = emptyList()
     @Volatile private var currentChapterImageAnchorsComplete: Boolean = true
+    @Volatile private var currentChapterParagraphIndentApplied: Boolean = false
     private var currentHighlightMarkup: ReaderHighlightMarkup.Markup? = null
     private val readAloudEventSubscriptions = mutableListOf<AutoCloseable>()
     private var highlightRefreshGeneration: Long = 0L
@@ -1599,6 +1600,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                 currentChapterText = result.value.text
                 currentChapterImageAnchors = result.value.imageAnchors.toList()
                 currentChapterImageAnchorsComplete = result.value.imageAnchorsComplete
+                currentChapterParagraphIndentApplied = result.value.bookContent != null
                 submitParagraphRows()
                 readAloudSession.updateSnapshot(readAloudSnapshot())
                 if (currentChapterText.isBlank()) {
@@ -1983,6 +1985,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             chapterTitle = currentChapterTitle,
             bodyMarkup = currentHighlightMarkup?.bodyHtml,
             chapterTitleMarkup = currentHighlightMarkup?.titleHtml,
+            paragraphIndentHandled = currentChapterParagraphIndentApplied,
         )
         latestReaderBaseUrl = "https://reader.invalid/${++readerDocumentVersion}/"
         body.loadDataWithBaseURL(latestReaderBaseUrl, html, "text/html", "UTF-8", null)

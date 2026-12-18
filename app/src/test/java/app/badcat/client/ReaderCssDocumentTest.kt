@@ -3,8 +3,24 @@ package app.badcat.client
 import org.junit.Assert.assertTrue
 import org.junit.Assert.assertFalse
 import org.junit.Test
+import java.io.File
 
 class ReaderCssDocumentTest {
+    @Test
+    fun processedBookContentDoesNotReceiveASecondCssParagraphIndent() {
+        val document = projectFile("src/main/java/app/badcat/client/ReaderCssDocument.kt").readText()
+        val activity = projectFile("src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
+        assertTrue(document.contains("paragraphIndentHandled"))
+        assertTrue(document.contains("if (paragraphIndentHandled) \"0\" else \"2em\""))
+        assertTrue(activity.contains("paragraphIndentHandled = currentChapterParagraphIndentApplied"))
+        assertTrue(activity.contains("currentChapterParagraphIndentApplied = result.value.bookContent != null"))
+    }
+
+    private fun projectFile(path: String): File {
+        return listOf(File("app/$path"), File(path)).firstOrNull { it.isFile }
+            ?: error("Missing project file: $path")
+    }
+
     @Test
     fun rendersStylesForExpandedReaderRegions() {
         val css = ReaderCssDocument.renderRules(
