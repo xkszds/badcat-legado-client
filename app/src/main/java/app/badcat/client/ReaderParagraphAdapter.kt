@@ -9,6 +9,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.TextView
+import androidx.core.view.ViewCompat
 import androidx.recyclerview.widget.RecyclerView
 import com.bumptech.glide.Glide
 import com.bumptech.glide.request.RequestOptions
@@ -22,6 +23,7 @@ internal class ReaderParagraphAdapter(
     private val context: Context,
 ) : RecyclerView.Adapter<ReaderParagraphAdapter.Holder>() {
     var onImageClick: ((app.badcat.engine.ChapterImageAnchor) -> Unit)? = null
+    var onParagraphMenu: (() -> Unit)? = null
     private var items: List<ReaderParagraphRow> = emptyList()
     private var activeId: String? = null
     private var sourceId: String = ""
@@ -138,6 +140,10 @@ internal class ReaderParagraphAdapter(
                 setPadding(dp(18), dp(8), dp(18), dp(8))
                 textIsSelectable = true
                 importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+                ViewCompat.addAccessibilityAction(this, "阅读操作") { _, _ ->
+                    onParagraphMenu?.invoke()
+                    true
+                }
             }
         }
         return Holder(view)

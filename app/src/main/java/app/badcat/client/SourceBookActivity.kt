@@ -719,6 +719,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                     }
                 }
             }
+            onParagraphMenu = { showReaderTools() }
         }
         paragraphList = RecyclerView(this).apply {
             layoutManager = LinearLayoutManager(this@SourceChapterActivity)
@@ -742,6 +743,24 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                     return super.performAccessibilityAction(host, action, args)
                 }
             })
+            addItemDecoration(object : RecyclerView.ItemDecoration() {
+                override fun getItemOffsets(
+                    outRect: android.graphics.Rect,
+                    view: View,
+                    parent: RecyclerView,
+                    state: RecyclerView.State,
+                ) {
+                    if (parent.getChildAdapterPosition(view) == paragraphAdapter.itemCount - 1) {
+                        outRect.bottom = (parent.height - parent.paddingTop - parent.paddingBottom - view.height)
+                            .coerceAtLeast(0)
+                    }
+                }
+            })
+            addOnLayoutChangeListener { _, _, top, _, bottom, _, oldTop, _, oldBottom ->
+                if (bottom - top != oldBottom - oldTop) {
+                    post { invalidateItemDecorations() }
+                }
+            }
             addOnScrollListener(object : RecyclerView.OnScrollListener() {
                 override fun onScrollStateChanged(recyclerView: RecyclerView, newState: Int) {
                     when (newState) {

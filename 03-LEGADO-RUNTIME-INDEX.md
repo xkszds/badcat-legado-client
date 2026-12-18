@@ -1,3 +1,12 @@
+## 1619 — Complete paragraph-list accessibility actions and end-of-list coordination (SOURCE UPDATED, TEST NOT RUN)
+
+- 日期：2026-12-18。
+- Added the pinned paragraph text accessibility action as a separate “阅读操作” action routed to the existing reader-tools menu; normal text selection remains available and is not intercepted. Image rows retain their accessible descriptions and click behavior.
+- Added the upstream trailing-space behavior to the optional RecyclerView: the final row can be positioned at the top of the viewport, and item decorations are recalculated when the list viewport changes size.
+- Together with 1618, accessibility scroll actions detach speech follow and inactive WebView/list descendants are hidden while switching modes. The default WebView reader and its UI remain unchanged.
+- Added reader-host and adapter source-contract assertions. Tests NOT EXECUTED. No Gradle, CI, APK, workflow, server, UI redesign or original-app/data action.
+- Remaining: a truthful page-offset table for non-zero READ_ALOUD_PLAY pageIndex and upstream TextChapter page-based progress; current WebView/RecyclerView reader has no pinned paged TextChapter layout. Third-category completion is not claimed.
+
 ## 1618 — Map paragraph-list indexes to canonical chapter positions and coordinate accessibility scrolling (PARTIAL, TEST NOT RUN)
 
 - 日期：2026-12-18。
