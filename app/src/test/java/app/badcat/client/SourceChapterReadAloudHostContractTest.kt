@@ -54,6 +54,26 @@ class SourceChapterReadAloudHostContractTest {
 
 
     @Test
+    fun experimentalParagraphModeIsOptionalAndContainedInTheExistingReader() {
+        val source = projectFile().readText()
+        val settings = File("src/main/java/app/badcat/client/ReaderSettingsActivity.kt")
+            .takeIf { it.isFile } ?: File("app/src/main/java/app/badcat/client/ReaderSettingsActivity.kt")
+        assertTrue(settings.readText().contains("KEY_PARAGRAPH_MODE = \"experimental_paragraph_read_mode\""))
+        assertTrue(settings.readText().contains("段落阅读模式（实验）"))
+        assertTrue(settings.readText().contains("KEY_PARAGRAPH_MODE, false"))
+        assertTrue(source.contains("private lateinit var paragraphList: RecyclerView"))
+        assertTrue(source.contains("ReaderParagraphAdapter(this)"))
+        assertTrue(source.contains("applyParagraphModePreference()"))
+        assertTrue(source.contains("private fun enterParagraphMode("))
+        assertTrue(source.contains("private fun exitParagraphMode()"))
+        assertTrue(source.contains("addView(paragraphList, LinearLayout.LayoutParams("))
+        assertTrue(source.contains("paragraphAdapter.setActive(item?.id)"))
+        assertTrue(source.contains("private fun restoreParagraphViewport()"))
+        assertTrue(source.contains("ReaderSettingsActivity.KEY_PARAGRAPH_MODE"))
+        assertFalse(source.contains("class ParagraphReadActivity"))
+    }
+
+    @Test
     fun bookDetailActivityDoesNotReferenceReaderSessionState() {
         val source = projectFile().readText()
         val detailActivity = source.substringBefore("/** Development reader with TOC-based chapter navigation and saved progress. */")

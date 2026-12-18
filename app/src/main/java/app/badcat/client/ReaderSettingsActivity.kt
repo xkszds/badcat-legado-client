@@ -77,6 +77,8 @@ class ReaderSettingsActivity : Activity() {
         addSwitch(group, "手机状态栏常驻展示", "阅读时保留系统顶部时间、信号和电量状态栏", KEY_STATUS_BAR, true, fg, secondary)
         divider(group)
         addCoverWifiSwitch(group, fg, secondary)
+        divider(group)
+        addSwitch(group, "段落阅读模式（实验）", "临时功能，可随时关闭并恢复原阅读界面", KEY_PARAGRAPH_MODE, false, fg, secondary)
         content.addView(group)
 
         val css = LinearLayout(this).apply {
@@ -205,6 +207,7 @@ class ReaderSettingsActivity : Activity() {
     companion object {
         const val PREFS = "badcat_reader_ui"
         const val KEY_VOLUME_PAGE = "volume_page_turn"
+        const val KEY_PARAGRAPH_MODE = "experimental_paragraph_read_mode"
         const val KEY_LOCK_MINUTES = "reading_lock_minutes"
         const val KEY_SHOW_PROGRESS = "show_reading_progress"
         const val KEY_PROGRESS_MODE = "reading_progress_mode"

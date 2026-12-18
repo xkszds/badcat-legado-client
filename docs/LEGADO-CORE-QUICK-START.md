@@ -1,3 +1,13 @@
+## 1609 — Add removable experimental paragraph reading mode (PARTIAL, TEST NOT RUN)
+
+- 日期：2026-12-18。
+- Added an opt-in `experimental_paragraph_read_mode` switch to the existing Reader Settings page. It defaults OFF. The same SourceChapterActivity now hosts a RecyclerView paragraph list beside the retained WebView and switches visibility in place; no separate Activity or default reader UI change.
+- The experimental list is built from the existing stable UTF-16 `ReadAloudTextMap` ranges. It carries item-ID/viewport-offset restoration across WebView/list entry and exit, chapter changes and pause/resume; manual list scrolling detaches speech follow; paragraph-start events highlight and optionally follow the active item. Volume paging, seek progress and chapter bookmarks have list-mode paths.
+- The feature is deliberately isolated behind one preference key and `ReaderParagraphAdapter.kt`, so it can be removed later without changing the Legado engine, retained read-aloud service/session or default WebView reader. The regression contract checks that the optional mode remains inside the existing Activity.
+- This is an experimental text-only vertical list, not a claim of full pinned `ParagraphReadView` parity: embedded chapter images, upstream native page/index mapping, and the complete upstream view-coordination/accessibility contract remain open. Existing WebView remains the default and fallback.
+- Added a focused source-contract regression. Tests NOT EXECUTED. No Gradle, CI, APK, workflow, server or original-app/data action.
+- Boundary: optional in-Activity paragraph presentation is source-connected; full upstream paragraph item/image/page semantics and third-category completion are not claimed.
+
 ## 1608 — Persist reader viewport by stable paragraph identity (PARTIAL, TEST NOT RUN)
 
 - 日期：2026-12-18。
