@@ -130,6 +130,46 @@ class ParagraphTextMetricsTest {
         assertNotNull(line.drawOffsets)
     }
 
+
+    @Test
+    fun measuredLineAddsAbsoluteChapterBaseWithoutChangingParagraphLocalCompressionOffsets() {
+        val text = "甲😀乙。"
+        val metrics = ParagraphTextMetrics.measure(
+            paint(), text, PunctuationCompressMode.LineEnd, chapterStartUtf16 = 41
+        )
+
+        val line = metrics.measureLine(wordStart = 1, wordEnd = 4, compressAtLineEnd = true)
+
+        assertEquals("😀乙。", line.text)
+        assertEquals(42, line.chapterStartUtf16)
+        assertEquals(46, line.chapterEndUtf16)
+        assertEquals(1, metrics.utf16OffsetAt(1))
+        assertTrue(line.compressedPunctuation)
+    }
+
+    @Test
+    fun staticLayoutAdapterAddsChapterBaseToEveryWrappedLineBoundary() {
+        val text = "A later paragraph with 😀 text that wraps."
+        val paint = paint()
+        val metrics = ParagraphTextMetrics.measure(
+            paint, text, PunctuationCompressMode.None, chapterStartUtf16 = 120
+        )
+        val layout = android.text.StaticLayout.Builder
+            .obtain(text, 0, text.length, paint, 72)
+            .setIncludePad(true)
+            .setLineSpacing(0f, 1f)
+            .build()
+
+        val lines = metrics.measureLayoutLines(layout)
+
+        assertTrue(lines.size > 1)
+        assertEquals(120, lines.first().chapterStartUtf16)
+        assertEquals(120 + text.length, lines.last().chapterEndUtf16)
+        lines.zipWithNext().forEach { (left, right) ->
+            assertEquals(left.chapterEndUtf16, right.chapterStartUtf16)
+        }
+    }
+
     @Test(expected = IllegalArgumentException::class)
     fun measuredLineRejectsEmptyRange() {
         val metrics = ParagraphTextMetrics.measure(

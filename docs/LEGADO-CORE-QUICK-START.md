@@ -1,3 +1,9 @@
+## 1660 — Add paragraph chapter base to measured line positions (ABSOLUTE UTF-16 HANDOFF CORRECTED; PAGE PRODUCER OPEN)
+
+- 日期：2026-12-18；固定上游：`gedoor/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `7e1fc3e68ad22c6923ff0a8906815561b36217ee`。
+- Source review found that ParagraphTextMetrics emitted paragraph-local UTF-16 offsets in fields named `chapterStartUtf16/chapterEndUtf16`. Pinned TextChapterLayout assigns `TextLine.chapterPosition = chapterStart + layout.getLineStart(lineIndex)`; later paragraphs therefore require their absolute chapter base. Added a validated `chapterStartUtf16` input to the paragraph metrics factory and apply it only when emitting line records. Line breaking, compressor indexes, excluded-position arrays and glyph-offset lookups remain paragraph-local, avoiding a coordinate-system change inside the compressor.
+- Added instrumentation regression sources for supplementary-code-point line records at a non-zero chapter base and wrapped StaticLayout ranges. Tests NOT EXECUTED. This corrects the line-to-chapter coordinate handoff only; it does not create TextLine/TextPage, page splitting, title/Review/image geometry or a measured page-offset table. No Gradle/test/build/CI/APK/workflow/server action; default WebView UI and original APK/data untouched.
+
 ## 1659 — Restore the measured-line result model declaration (SOURCE CLOSURE FIXED; PAGINATION OPEN)
 
 - 日期：2026-12-18；固定上游：`gedoor/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `66dde4de8f452fbdaec5fe5a81453fd0d88a0e5f`。

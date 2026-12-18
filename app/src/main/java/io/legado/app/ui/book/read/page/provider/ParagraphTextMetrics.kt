@@ -19,9 +19,10 @@ internal class ParagraphTextMetrics private constructor(
     private val compressor: PunctuationCompressor,
     private val mode: PunctuationCompressMode,
     private val textLength: Int,
+    private val chapterStartUtf16Base: Int,
 ) {
 
-    /** Original chapter-text UTF-16 offset for a code-point boundary; size maps to text end. */
+    /** Paragraph-local UTF-16 offset for a code-point boundary; size maps to paragraph end. */
     fun utf16OffsetAt(wordIndex: Int): Int {
         require(wordIndex in 0..words.size)
         return if (wordIndex == words.size) textLength else utf16Starts[wordIndex]
@@ -46,8 +47,8 @@ internal class ParagraphTextMetrics private constructor(
         val drawOffsets = lineDrawOffsets(wordStart, wordEnd)
         return ParagraphLineMetrics(
             text = words.subList(wordStart, wordEnd).joinToString(separator = ""),
-            chapterStartUtf16 = utf16OffsetAt(wordStart),
-            chapterEndUtf16 = utf16OffsetAt(wordEnd),
+            chapterStartUtf16 = chapterStartUtf16Base + utf16OffsetAt(wordStart),
+            chapterEndUtf16 = chapterStartUtf16Base + utf16OffsetAt(wordEnd),
             wordWidths = lineWidths,
             measuredWidth = lineWidths.sum(),
             drawOffsets = drawOffsets,
@@ -156,7 +157,11 @@ internal class ParagraphTextMetrics private constructor(
             text: String,
             mode: PunctuationCompressMode,
             excludedPositions: BooleanArray? = null,
+            chapterStartUtf16: Int = 0,
         ): ParagraphTextMetrics {
+            require(chapterStartUtf16 >= 0 && chapterStartUtf16 <= Int.MAX_VALUE - text.length) {
+                "Paragraph chapter start must fit the absolute UTF-16 chapter range"
+            }
             require(excludedPositions == null || excludedPositions.size == text.length) {
                 "Excluded punctuation positions must use UTF-16 chapter-text offsets"
             }
@@ -182,7 +187,9 @@ internal class ParagraphTextMetrics private constructor(
                 excludedPositions = excludedPositions?.copyOf(),
             )
             val widths = words.indices.map { utf16Widths[utf16Starts[it]] }.toMutableList()
-            return ParagraphTextMetrics(words, widths, utf16Starts, compressor, mode, text.length)
+            return ParagraphTextMetrics(
+                words, widths, utf16Starts, compressor, mode, text.length, chapterStartUtf16
+            )
         }
     }
 }
