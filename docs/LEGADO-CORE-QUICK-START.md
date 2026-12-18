@@ -636,7 +636,7 @@
 
 ## 唯一下一步
 
-继续第三阶段分页核心：先核实 EPUB synthetic `cover.jpeg` 的 OPF 映射能否在不构造封面写入型 `EpubFile` 的前提下准确读取；无法证明则继续 fail-closed。MOBI 继续禁止调用会解压全部文本记录的 `MobiReader.readMobi`，只有在有界 PDB record 读取和 KF6/KF8 resource URI 映射均得到证明后才接入。随后将 pinned `ChapterProvider` 的 count/key map、book/source/chapter identity、chapter index 和 request/version fence 作为不可变输入，直接接入真实 page producer，禁止 Activity/ReadBook/单例回退。最终与 TextChapterLayout/entities/columns 闭合，并以真实 `TextPage.chapterPosition` 生成偏移。缓存文件与 PDF metadata 路径保留；未解析资源继续返回 null；默认 WebView UI 不变。
+继续第三阶段分页核心：MOBI 继续 fail-closed，不调用会解压全部文本记录的 `MobiReader.readMobi`；先证明有界 PDB record 读取和 KF6/KF8 resource URI 映射，再决定是否接入。随后将 pinned `ChapterProvider` 的 count/key map、book/source/chapter identity、chapter index 和 request/version fence 作为不可变输入，直接接入真实 page producer，禁止 Activity/ReadBook/单例回退。最终与 TextChapterLayout/entities/columns 闭合，并以真实 `TextPage.chapterPosition` 生成偏移。缓存文件、PDF metadata 和 EPUB 只读尺寸路径保留；未解析资源继续返回 null；默认 WebView UI 不变。
 
 ## 执行边界
 

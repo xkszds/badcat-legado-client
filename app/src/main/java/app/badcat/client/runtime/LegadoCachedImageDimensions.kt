@@ -80,6 +80,7 @@ object LegadoCachedImageDimensions {
         }
 
         try {
+            if (zip.size() > MAX_EPUB_ENTRY_COUNT) return null
             if (source == "cover.jpeg") return readEpubCoverImageSize(zip)
             val entry = zip.getEntry(href) ?: return null
             if (entry.size > MAX_EPUB_IMAGE_BYTES) return null
@@ -100,8 +101,6 @@ object LegadoCachedImageDimensions {
      * other archive resources remain lazy until the selected cover stream is read.
      */
     private fun readEpubCoverImageSize(zip: AndroidZipFile): Size? {
-        if (zip.size() > MAX_EPUB_ENTRY_COUNT) return null
-
         val containerEntry = zip.getEntry("META-INF/container.xml")
         val packageHref = if (containerEntry == null) {
             DEFAULT_EPUB_PACKAGE_PATH

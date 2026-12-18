@@ -67,6 +67,7 @@ class LegadoCachedImageDimensionsContractTest {
         assertTrue(source.contains("LazyResource(provider, entry.size, entry.name)"))
         assertTrue(source.contains("MAX_EPUB_METADATA_BYTES"))
         assertTrue(source.contains("MAX_EPUB_ENTRY_COUNT"))
+        assertTrue(source.contains("if (zip.size() > MAX_EPUB_ENTRY_COUNT) return null"))
         assertTrue(source.contains("coverResource.inputStream.use"))
         assertFalse(source.contains("EpubFile.getImage"))
         assertFalse(source.contains("upBookCover"))
