@@ -1,3 +1,12 @@
+## 1621 — Prove the pinned page-layout path cannot run against shared reader globals (AUDIT COMPLETE, ISOLATION OPEN)
+
+- 日期：2026-12-18。
+- Inspected the exact pinned implementations rather than introducing a speculative adapter. `TextChapterLayout` is 1,827 lines and directly reads `ChapterProvider` global layout metrics/paints in 36 places and `ReadBookConfig` in 12 places; it also reaches `AppConfig`, `ReadBook`, `ImageProvider`, `JsSourceReview`, `appDb` and `BookHelp`. `TextPage` and `TextLine` also read the same global provider/config and allocate/use canvas-recording and drawing objects.
+- `ChapterProvider` is a process-wide mutable object. Its style/layout/size paths replace shared paints, dimensions, metrics and review-provider state; `upViewSize` can post `EventBus.UP_CONFIG`. `TextChapterLayout` starts asynchronous IO work, may save source images, resolves image dimensions, refreshes global review columns, and owns a cancellable page channel. A background call would therefore share state and side effects with other readers, not merely calculate offsets.
+- A synchronized wrapper is insufficient: ordinary reader code does not acquire that wrapper, and the upstream singleton exposes shared mutable fields. Calling `upStyle`/`upViewSize` or constructing the pinned layout in the current WebView reader could alter live reader state. Do not do so.
+- No production code or test source changed. The page-zero path remains valid; non-zero page indexes remain rejected until an isolated, real page layout exists. Static source review only; tests NOT EXECUTED. No Gradle, CI, APK, workflow, server, UI redesign or original-app/data action.
+- Next: extract a per-layout immutable configuration/metrics context from `ChapterProvider`, then decouple page/line construction from canvas recording and live review/UI side effects while preserving the pinned pagination algorithm. Only after source-aware image dimensions, title/review widths, cancellation and exact page-start fixtures are covered may measured offsets be connected to the retained read-aloud service.
+
 ## 1620 — Audit the pinned TextChapter page-offset dependency closure (AUDIT COMPLETE, MIGRATION OPEN)
 
 - 日期：2026-12-18。
@@ -373,10 +382,10 @@
 
 - 仓库：xkszds/badcat-legado-client；唯一开发分支：main。
 - 固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9；不得静默升级。
-- 最新第三类实现记录：1620；Runtime Index、完成清单和 CI Summary 均以 1620 为当前状态。Quick Start 顶部的 1620 记录是最新实现事实。
+- 最新第三类实现记录：1621；Runtime Index、完成清单和 CI Summary 均以 1620 为当前状态。Quick Start 顶部的 1620 记录是最新实现事实。
 - 1616–1617 已将可选段落阅读器图片 click 脚本接入现有工厂创建的 RhinoSourceScriptRuntime/BaseSource evaluator，并恢复固定上游 SourceLoginJsExtensions 作为 java 对象；原生 book/chapter 与原始 result 仍由 source.evalJS 绑定，复用 source-scoped locks/cache/shared jsLib scope 和章节/Activity 生命周期 fence。原始图片 src expression（包括逗号加 JSON options 后缀）被保留；无 click 脚本的图片仍走现有 PhotoView 预览。默认 WebView 阅读 UI 未改变。
 - HTTP TTS 已从 1594–1599 接入 retained-session ExoPlayer 有界播放列表、可取消 Downloader、重试/静音回退策略、同章/下一章预取及基础 follow/EventBus 状态；这些仍是源码接线状态，运行验证未完成。
-- 1617 已闭合图片 click 脚本 java 对象与固定上游 SourceLoginJsExtensions 的源码接线差异；真实设备/Rhino runtime 行为尚未验证。1618–1619 已补齐可选列表的 UTF-16 章节位置/行索引映射、进度/seek/bookmark 回退、无障碍滚动动作、阅读操作辅助动作和列表尾部视口空间。1620 已确认非零 pageIndex 必须来自固定上游 TextChapterLayout 的 TextPage.chapterPosition；当前仍缺少 47 个分页/段落上游文件及其配置、图片、文本测量和绘制依赖，不能用 WebView/RecyclerView 估算替代。
+- 1617 已闭合图片 click 脚本 java 对象与固定上游 SourceLoginJsExtensions 的源码接线差异；真实设备/Rhino runtime 行为尚未验证。1618–1619 已补齐可选列表的 UTF-16 章节位置/行索引映射、进度/seek/bookmark 回退、无障碍滚动动作、阅读操作辅助动作和列表尾部视口空间。1620 已确认非零 pageIndex 必须来自固定上游 TextChapterLayout 的 TextPage.chapterPosition；1621 进一步确认该排版链直接依赖进程级 ChapterProvider、ReadBookConfig、ReadBook、ImageProvider、JsSourceReview 和 CanvasRecorder，不能在后台直接调用全局排版状态，否则会污染活动阅读器。不能用 WebView/RecyclerView 估算替代。
 - 1616–1619 新增的 parser/reader-host 回归测试源码尚未执行。1620 为只读依赖审计，无测试新增。所有相关测试均为 NOT EXECUTED；不得声称编译、单测、运行时、模拟器、真实书源 E2E 或 APK 验证通过。
 
 ## 六阶段顺序
@@ -390,7 +399,7 @@
 
 ## 唯一下一步
 
-继续第三阶段下一项：迁入最小、非可视的固定上游分页坐标链 `BookContent -> TextChapterLayout -> TextChapter/TextPage.chapterPosition`，先闭合精确配置、图片、文本测量和绘制依赖，并隔离全局 `ChapterProvider` 状态及生命周期；随后将实测 page-start offsets 接入 retained read-aloud service。不能用 WebView/RecyclerView 估算或伪造页长，也不替换默认 WebView UI。未经单独授权，不启动 CI、构建 APK 或开始八大类第二层验收。
+继续第三阶段下一项：先把固定上游 `ChapterProvider` 的全局布局状态抽取为每次布局独立的配置/度量上下文，并拆开 `TextPage`/`TextLine` 的绘制与 CanvasRecorder 副作用；保留真实 `BookContent -> TextChapterLayout -> TextChapter/TextPage.chapterPosition` 分页算法，再闭合图片尺寸、标题/评论宽度和取消生命周期，最后才将实测 page-start offsets 接入 retained read-aloud service。不能用 WebView/RecyclerView 估算或伪造页长，也不替换默认 WebView UI。未经单独授权，不启动 CI、构建 APK 或开始八大类第二层验收。
 
 ## 执行边界
 

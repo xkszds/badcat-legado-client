@@ -1,3 +1,12 @@
+## 1621 — Prove the pinned page-layout path cannot run against shared reader globals (AUDIT COMPLETE, ISOLATION OPEN)
+
+- 日期：2026-12-18。
+- Inspected the exact pinned implementations rather than introducing a speculative adapter. `TextChapterLayout` is 1,827 lines and directly reads `ChapterProvider` global layout metrics/paints in 36 places and `ReadBookConfig` in 12 places; it also reaches `AppConfig`, `ReadBook`, `ImageProvider`, `JsSourceReview`, `appDb` and `BookHelp`. `TextPage` and `TextLine` also read the same global provider/config and allocate/use canvas-recording and drawing objects.
+- `ChapterProvider` is a process-wide mutable object. Its style/layout/size paths replace shared paints, dimensions, metrics and review-provider state; `upViewSize` can post `EventBus.UP_CONFIG`. `TextChapterLayout` starts asynchronous IO work, may save source images, resolves image dimensions, refreshes global review columns, and owns a cancellable page channel. A background call would therefore share state and side effects with other readers, not merely calculate offsets.
+- A synchronized wrapper is insufficient: ordinary reader code does not acquire that wrapper, and the upstream singleton exposes shared mutable fields. Calling `upStyle`/`upViewSize` or constructing the pinned layout in the current WebView reader could alter live reader state. Do not do so.
+- No production code or test source changed. The page-zero path remains valid; non-zero page indexes remain rejected until an isolated, real page layout exists. Static source review only; tests NOT EXECUTED. No Gradle, CI, APK, workflow, server, UI redesign or original-app/data action.
+- Next: extract a per-layout immutable configuration/metrics context from `ChapterProvider`, then decouple page/line construction from canvas recording and live review/UI side effects while preserving the pinned pagination algorithm. Only after source-aware image dimensions, title/review widths, cancellation and exact page-start fixtures are covered may measured offsets be connected to the retained read-aloud service.
+
 ## 1620 — Audit the pinned TextChapter page-offset dependency closure (AUDIT COMPLETE, MIGRATION OPEN)
 
 - 日期：2026-12-18。
