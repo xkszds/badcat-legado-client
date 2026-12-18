@@ -37,6 +37,41 @@ object StringUtils {
             result + tmp + billion
         }.getOrDefault(-1)
     }
+    private val wordCountFormatter by lazy { java.text.DecimalFormat("#.#") }
+
+    private fun isNumeric(value: String): Boolean =
+        value.matches("-?[0-9]+".toRegex())
+
+    fun wordCountFormat(words: Int): String {
+        var formatted = ""
+        if (words > 0) {
+            formatted = if (words > 10000) {
+                wordCountFormatter.format(words * 1.0f / 10000f.toDouble()) + "万字"
+            } else {
+                words.toString() + "字"
+            }
+        }
+        return formatted
+    }
+
+    fun wordCountFormat(value: String?): String {
+        if (value == null) return ""
+        var formatted = ""
+        if (isNumeric(value)) {
+            val words = value.toInt()
+            if (words > 0) {
+                formatted = if (words > 10000) {
+                    wordCountFormatter.format(words * 1.0f / 10000f.toDouble()) + "万字"
+                } else {
+                    words.toString() + "字"
+                }
+            }
+        } else {
+            formatted = value
+        }
+        return formatted
+    }
+
     fun stringToInt(value: String?): Int {
         if (value == null) return -1
         val normalized = fullToHalf(value).replace("\\s+".toRegex(), "")

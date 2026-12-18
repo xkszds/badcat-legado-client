@@ -1,3 +1,10 @@
+## 1552 — Restore pinned StringUtils word-count formatting required by BookInfo
+
+- 日期：2026-12-18。
+- Migrated both pinned `StringUtils.wordCountFormat(Int)` and `wordCountFormat(String?)` overloads, including the strict `> 10000` threshold, one-decimal `DecimalFormat("#.#")`, non-numeric passthrough, null/zero/negative handling and upstream numeric parsing behavior.
+- Added focused regression test source for integer/string inputs and threshold boundaries; not executed.
+- Boundary: this closes a shared BookInfo metadata leaf dependency only. It does not claim BookInfo/WebBook/BookChapterList/BookContent or AutoTask refreshToc execution is connected. No Gradle, CI, APK, artifact download or server action.
+
 ## 1551 — Restore pinned BookHelp metadata formatting needed by BookInfo
 
 - 日期：2026-12-18。
