@@ -1,3 +1,11 @@
+## 1614 — Add zoomable preview for paragraph image rows (SOURCE UPDATED, TEST NOT RUN)
+
+- 日期：2026-12-18。
+- Compared the pinned upstream ParagraphReadView image-row callback and PhotoView behavior. The optional paragraph adapter now exposes an image-row click callback; SourceChapterActivity opens the existing Legado PhotoView in a full-screen dialog. PhotoView retains its pinch/double-tap zoom and single-tap close interaction.
+- Preview image requests reuse the existing Glide loader with OkHttpModelLoader.sourceOriginOption set to the current source ID; dismissing the dialog clears the image request. The feature remains inside the opt-in paragraph reader and does not change the default WebView UI.
+- Added a source-contract regression for adapter click routing, PhotoView use, source-origin propagation and request cleanup. Tests NOT EXECUTED. No Gradle, CI, APK, workflow, server, UI redesign or original-app/data action.
+- Boundary: ChapterImageAnchor currently carries source URL and alt text but not upstream imageClick JS metadata; source-defined image click scripts are therefore still not executed in this optional list. Exact page/index mapping and complete accessibility/view coordination also remain open. Third-category completion is not claimed.
+
 ## 1613 — Preserve viewport handoff across mixed text/image rows (SOURCE UPDATED, TEST NOT RUN)
 
 - 日期：2026-12-18。

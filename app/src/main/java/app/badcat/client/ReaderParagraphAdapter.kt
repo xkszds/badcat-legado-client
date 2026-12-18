@@ -21,6 +21,7 @@ import io.legado.app.help.glide.OkHttpModelLoader
 internal class ReaderParagraphAdapter(
     private val context: Context,
 ) : RecyclerView.Adapter<ReaderParagraphAdapter.Holder>() {
+    var onImageClick: ((app.badcat.engine.ChapterImageAnchor) -> Unit)? = null
     private var items: List<ReaderParagraphRow> = emptyList()
     private var activeId: String? = null
     private var sourceId: String = ""
@@ -157,8 +158,10 @@ internal class ReaderParagraphAdapter(
             }
             is ReaderParagraphRow.Image -> (holder.itemView as ImageView).apply {
                 setBackgroundColor(background)
-                contentDescription = item.anchor.altText?.let { "章节图片：$it" } ?: "章节图片"
+                contentDescription = item.anchor.altText?.let { "章节图片：$it，点击查看大图" } ?: "章节图片，点击查看大图"
                 tag = item.id
+                isClickable = !item.anchor.sourceUrl.isNullOrBlank()
+                setOnClickListener { onImageClick?.invoke(item.anchor) }
                 val url = item.anchor.sourceUrl
                 if (!url.isNullOrBlank()) {
                     Glide.with(context)

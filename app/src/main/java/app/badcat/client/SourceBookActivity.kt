@@ -695,7 +695,13 @@ class SourceChapterActivity : Activity(), ReadAloudReaderHost {
                 }
             }
         }
-        paragraphAdapter = ReaderParagraphAdapter(this)
+        paragraphAdapter = ReaderParagraphAdapter(this).apply {
+            onImageClick = { anchor ->
+                anchor.sourceUrl?.takeIf(String::isNotBlank)?.let { url ->
+                    ReaderImagePreview.show(this@SourceChapterActivity, url, sourceId)
+                }
+            }
+        }
         paragraphList = RecyclerView(this).apply {
             layoutManager = LinearLayoutManager(this@SourceChapterActivity)
             adapter = paragraphAdapter

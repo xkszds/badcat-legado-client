@@ -74,6 +74,8 @@ class SourceChapterReadAloudHostContractTest {
         assertTrue(source.contains("paragraphList.adapter = null"))
         assertTrue(source.contains("imageAnchors = currentChapterImageAnchors"))
         assertTrue(source.contains("imageSourceId = sourceId"))
+        assertTrue(source.contains("onImageClick = { anchor ->"))
+        assertTrue(source.contains("ReaderImagePreview.show(this@SourceChapterActivity, url, sourceId)"))
         assertTrue(source.contains("submitParagraphRows()"))
         assertTrue(source.contains("private fun restoreParagraphViewport()"))
         assertTrue(source.contains("ReaderSettingsActivity.KEY_PARAGRAPH_MODE"))
@@ -82,6 +84,18 @@ class SourceChapterReadAloudHostContractTest {
         assertTrue(source.contains("applyParagraphModePreference()"))
         assertTrue(source.contains("已保留原阅读页面"))
         assertFalse(source.contains("class ParagraphReadActivity"))
+    }
+
+    @Test
+    fun paragraphImageRowsOpenTheExistingZoomableSourceAwarePreview() {
+        val adapter = File("src/main/java/app/badcat/client/ReaderParagraphAdapter.kt")
+            .takeIf { it.isFile } ?: File("app/src/main/java/app/badcat/client/ReaderParagraphAdapter.kt")
+        val preview = File("src/main/java/app/badcat/client/ReaderImagePreview.kt")
+            .takeIf { it.isFile } ?: File("app/src/main/java/app/badcat/client/ReaderImagePreview.kt")
+        assertTrue(adapter.readText().contains("onImageClick?.invoke(item.anchor)"))
+        assertTrue(preview.readText().contains("PhotoView(activity)"))
+        assertTrue(preview.readText().contains("OkHttpModelLoader.sourceOriginOption"))
+        assertTrue(preview.readText().contains("Glide.with(activity).clear(photoView)"))
     }
 
     @Test
