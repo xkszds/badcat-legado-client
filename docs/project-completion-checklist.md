@@ -1,3 +1,12 @@
+## 1633 — Map the full pinned per-layout global-state dependency surface (AUDIT RECORDED, PORT NOT YET STARTED)
+
+- 日期：2026-12-18；固定上游：`gedoor/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- The pinned `TextChapterLayout` reads `ChapterProvider` geometry/paints/FontMetrics, spacing, double-page and review providers; it also reads `ReadBookConfig` directly, uses `ReadBook.bookSource`, and calls the side-effecting upstream `ImageProvider.getImageSize/cacheImage` paths. Replacing only the ChapterProvider singleton with a captured metrics object would therefore still leave cross-chapter/global reads and image-cache writes.
+- The dependency is wider than the layout class: pinned `TextPage` reads ChapterProvider padding, visible dimensions, content Paint and line spacing plus ReadBookConfig bottom-justify; pinned `TextLine` reads ChapterProvider Paints/FontMetrics/padding/visible bounds and directly reads ReadBook/ReadBookConfig for book-image and underline behavior. These three classes must share one explicit layout context, including drawing-time line state, not just a constructor-time geometry snapshot.
+- `ChapterProvider` itself combines (a) pure geometry/paint inputs, (b) chapter-scoped review count/key providers and mutable review-column refresh, and (c) UI/global lifecycle, event posting, delayed size updates and shared bitmap cache. Only the first two categories belong in an isolated page-layout instance; UI/event lifecycle and shared caches must not be invoked by a headless pagination worker. Review callbacks must be attached to the exact chapter/context and must never be installed in the global singleton.
+- Next implementation boundary: port the pinned TextLine/TextPage/TextChapter and TextChapterLayout dependency closure together with an explicit per-layout context; convert direct ReadBook/ReadBookConfig/ImageProvider calls into captured real model/config values and read-only image dimensions; preserve all line/page algorithms. Do not create a standalone metrics snapshot that no real layout consumes. Only after the context is wired through all three classes can measured `TextPage.chapterPosition` be emitted.
+- No production source or tests changed in 1633. Tests/Gradle/CI/APK not run; default WebView UI and original APK/data untouched. Non-zero page indexes remain unavailable.
+
 ## 1632 — Remove the unconsumed review-summary shortcut; retain the pinned geometry contract (SOURCE UPDATED, TEST NOT RUN)
 
 - 日期：2026-12-18。
