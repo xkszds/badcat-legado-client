@@ -1,3 +1,11 @@
+## 1607 — Coordinate manual reader viewport scrolling with speech follow (PARTIAL, TEST NOT RUN)
+
+- 日期：2026-12-18。
+- Compared the pinned Legado `ParagraphScrollState` / `ParagraphReadView` behavior with the existing WebView reader. The upstream contract distinguishes manual user scrolling from programmatic viewport restoration, invalidates stale speech-follow requests when the user navigates, and rejects delayed positioning callbacks from superseded generations.
+- Added the same scroll-state coordinator to the existing WebView host. Touch-drag, seek-bar and volume-page navigation detach speech follow; user scroll invalidates pending speech/restore work. Chapter/document replacement fences delayed highlight callbacks by document version and chapter URL. Speech progress still uses the existing UTF-16 WebView paragraph mapping; no native paragraph screen or UI/layout change was introduced.
+- Added focused state-machine unit tests and source-contract assertions. Tests NOT EXECUTED. No Gradle, CI, APK, workflow, server or original-app/data action.
+- Boundary: closes manual-scroll/programmatic-scroll/speech-follow arbitration only. Stable paragraph-item viewport persistence by item ID plus pixel offset, entry/exit switching, and non-zero page-index mapping remain open; third-category completion is not claimed.
+
 ## 1606 — Initialize the retained reader session in the reader Activity (FIXED, TEST NOT RUN)
 
 - 日期：2026-12-18。

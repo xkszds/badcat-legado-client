@@ -553,6 +553,9 @@ class SourceChapterActivity : Activity(), ReadAloudReaderHost {
     private var currentHighlightMarkup: ReaderHighlightMarkup.Markup? = null
     private val readAloudEventSubscriptions = mutableListOf<AutoCloseable>()
     private var highlightRefreshGeneration: Long = 0L
+    private val readerScrollState = ReadAloudReaderScrollState()
+    private var readerTouchStartY = 0f
+    private var readerTouchDragging = false
     private var pendingScrollY: Int? = null
     private var pendingBookmarkY: Int? = null
     private var lastScrollPositionPersistedAt: Long = 0L
@@ -585,8 +588,33 @@ class SourceChapterActivity : Activity(), ReadAloudReaderHost {
 
         status = TextView(this).apply { text = "正在加载目录…" }
         body = object : android.webkit.WebView(this) {
+            override fun onTouchEvent(event: android.view.MotionEvent): Boolean {
+                when (event.actionMasked) {
+                    android.view.MotionEvent.ACTION_DOWN -> {
+                        readerTouchStartY = event.y
+                        readerTouchDragging = false
+                    }
+                    android.view.MotionEvent.ACTION_MOVE -> {
+                        if (!readerTouchDragging &&
+                            kotlin.math.abs(event.y - readerTouchStartY) >=
+                            android.view.ViewConfiguration.get(context).scaledTouchSlop
+                        ) {
+                            readerTouchDragging = true
+                            readerScrollState.beginUserScroll()
+                        }
+                    }
+                    android.view.MotionEvent.ACTION_UP,
+                    android.view.MotionEvent.ACTION_CANCEL -> {
+                        readerTouchDragging = false
+                        readerScrollState.onIdle()
+                    }
+                }
+                return super.onTouchEvent(event)
+            }
+
             override fun onScrollChanged(l: Int, t: Int, oldl: Int, oldt: Int) {
                 super.onScrollChanged(l, t, oldl, oldt)
+                if (readerScrollState.onScrolled()) ReadAloud.detachReadAloudFollow()
                 updateReaderProgress()
                 persistScrollPositionIfNeeded()
             }
@@ -608,7 +636,15 @@ class SourceChapterActivity : Activity(), ReadAloudReaderHost {
                     val target = pendingBookmarkY ?: pendingScrollY
                     pendingBookmarkY = null
                     pendingScrollY = null
-                    if (target != null) view.post { view.scrollTo(0, target) }
+                    if (target != null) {
+                        val documentVersion = readerDocumentVersion
+                        val scrollGeneration = readerScrollState.beginProgrammaticScroll()
+                        view.post {
+                            if (documentVersion == readerDocumentVersion &&
+                                readerScrollState.completeProgrammaticScroll(scrollGeneration)
+                            ) view.scrollTo(0, target)
+                        }
+                    }
                     view.post { updateReaderProgress() }
                 }
             }
@@ -668,7 +704,12 @@ class SourceChapterActivity : Activity(), ReadAloudReaderHost {
                 override fun onStopTrackingTouch(seekBar: android.widget.SeekBar?) {
                     val target = seekBar?.progress ?: return
                     val maxScroll = (body.contentHeight * body.scale - body.height).toInt().coerceAtLeast(0)
-                    body.post { body.scrollTo(0, (maxScroll * target / 100).coerceAtLeast(0)) }
+                    readerScrollState.beginUserScroll()
+                    ReadAloud.detachReadAloudFollow()
+                    body.post {
+                        body.scrollTo(0, (maxScroll * target / 100).coerceAtLeast(0))
+                        readerScrollState.onIdle()
+                    }
                 }
             })
         }
@@ -796,7 +837,8 @@ class SourceChapterActivity : Activity(), ReadAloudReaderHost {
     ): Boolean = requestReadAloudChapter(currentIndex + 1, onLoaded)
 
     override fun syncReadAloudProgress(positionUtf16: Int) {
-        applyReadAloudHighlight(positionUtf16, scrollIntoView = true)
+        val speechGeneration = readerScrollState.requestSpeechFollow()
+        applyReadAloudHighlight(positionUtf16, scrollIntoView = true, speechGeneration = speechGeneration)
     }
 
     private fun registerReadAloudEvents() {
@@ -805,7 +847,11 @@ class SourceChapterActivity : Activity(), ReadAloudReaderHost {
             if (event != null && event.bookUrl == bookUrl &&
                 event.chapterIndex == currentIndex && ReadAloud.followReadAloudPosition
             ) {
-                applyReadAloudHighlight(event.chapterPosition, scrollIntoView = false)
+                applyReadAloudHighlight(
+                    event.chapterPosition,
+                    scrollIntoView = false,
+                    speechGeneration = readerScrollState.requestSpeechFollow(),
+                )
             }
         }
         readAloudEventSubscriptions += EventBus.register(EventBus.PARAGRAPH_TTS_STOP) { payload ->
@@ -822,12 +868,24 @@ class SourceChapterActivity : Activity(), ReadAloudReaderHost {
         }
     }
 
-    private fun applyReadAloudHighlight(positionUtf16: Int, scrollIntoView: Boolean) {
+    private fun applyReadAloudHighlight(
+        positionUtf16: Int,
+        scrollIntoView: Boolean,
+        speechGeneration: Long? = null,
+    ) {
         if (!readAloudHostActive) return
+        val documentVersion = readerDocumentVersion
+        val chapterUrl = currentChapterUrl
         mainHandler.post {
-            if (!readAloudHostActive || !::body.isInitialized || currentChapterText.isEmpty()) return@post
+            if (!readAloudHostActive || !::body.isInitialized || currentChapterText.isEmpty() ||
+                documentVersion != readerDocumentVersion || chapterUrl != currentChapterUrl ||
+                (speechGeneration != null && !readerScrollState.isSpeechRequestCurrent(speechGeneration))
+            ) return@post
             val normalized = ReadAloudTextMap.normalizeText(currentChapterText)
             val target = positionUtf16.coerceIn(0, normalized.length)
+            val scrollGeneration = if (scrollIntoView) {
+                readerScrollState.beginProgrammaticScroll()
+            } else null
             val script = """
                 (function(target, shouldScroll) {
                     var paragraphs = Array.prototype.slice.call(
@@ -869,7 +927,11 @@ class SourceChapterActivity : Activity(), ReadAloudReaderHost {
                 })($target, $scrollIntoView);
             """.trimIndent()
             body.evaluateJavascript(script) {
-                if (scrollIntoView) saveCurrentScrollPosition()
+                if (scrollGeneration != null &&
+                    documentVersion == readerDocumentVersion &&
+                    chapterUrl == currentChapterUrl &&
+                    readerScrollState.completeProgrammaticScroll(scrollGeneration)
+                ) saveCurrentScrollPosition()
             }
         }
     }
@@ -1069,8 +1131,11 @@ class SourceChapterActivity : Activity(), ReadAloudReaderHost {
             val direction = if (keyCode == android.view.KeyEvent.KEYCODE_VOLUME_DOWN) 1 else -1
             if (::body.isInitialized) {
                 body.post {
+                    readerScrollState.beginUserScroll()
+                    ReadAloud.detachReadAloudFollow()
                     val distance = (body.height * 0.88f).toInt().coerceAtLeast(1)
                     body.scrollBy(0, distance * direction)
+                    readerScrollState.onIdle()
                 }
             }
             scheduleReadingLock()
@@ -1246,6 +1311,7 @@ class SourceChapterActivity : Activity(), ReadAloudReaderHost {
     ) {
         when (result) {
             is EngineResult.Success -> {
+                readerScrollState.invalidate()
                 currentChapterTitle = result.value.title.ifBlank { chapter.title }
                 currentChapterUrl = chapter.url
                 currentHighlightMarkup = highlightMarkup
@@ -1371,6 +1437,7 @@ class SourceChapterActivity : Activity(), ReadAloudReaderHost {
 
     private fun renderReaderDocument() {
         if (!::body.isInitialized || currentChapterText.isEmpty()) return
+        readerScrollState.invalidate()
         // Keep the current reading position when changing font, spacing, theme or CSS.
         // A saved chapter position/bookmark already queued for restoration takes priority.
         if (currentChapterUrl.isNotBlank() && pendingBookmarkY == null && pendingScrollY == null &&
@@ -1449,6 +1516,7 @@ class SourceChapterActivity : Activity(), ReadAloudReaderHost {
     }
 
     override fun onDestroy() {
+        readerScrollState.invalidate()
         readAloudChapterRequestGeneration++
         readAloudEventSubscriptions.forEach { subscription -> runCatching { subscription.close() } }
         readAloudEventSubscriptions.clear()
