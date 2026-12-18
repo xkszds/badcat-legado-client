@@ -9,6 +9,9 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import android.util.Size
+import app.badcat.client.runtime.LegadoPageImageSize
+import app.badcat.client.runtime.LegadoPageLayoutInputResolver
 import org.junit.Test
 
 class LegadoPageLayoutInputContractTest {
@@ -126,6 +129,17 @@ class LegadoPageLayoutInputContractTest {
 
         assertEquals(0, snapshot.countForParagraph(0, isTitle = true))
         assertNull(snapshot.keyForParagraph(0, isTitle = true))
+    }
+
+    @Test
+    fun imageSizeSnapshotRejectsMissingAndInvalidDimensions() {
+        assertNull(LegadoPageLayoutInputResolver.snapshotImageSize(null))
+        assertNull(LegadoPageLayoutInputResolver.snapshotImageSize(Size(0, 20)))
+        assertNull(LegadoPageLayoutInputResolver.snapshotImageSize(Size(20, -1)))
+        assertEquals(
+            LegadoPageImageSize(640, 480),
+            LegadoPageLayoutInputResolver.snapshotImageSize(Size(640, 480)),
+        )
     }
 
 }

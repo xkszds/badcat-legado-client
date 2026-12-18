@@ -1,3 +1,12 @@
+## 1676 — Assemble request-fenced immutable pagination inputs from real chapter resources (PHASE 3; SOURCE + REGRESSION ADDED, TEST NOT RUN)
+
+- 日期：2026-12-19；固定上游：`gedoor/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `5747ef515b17bfd9b026103872bd6a4c14480615`。
+- Added `LegadoPageLayoutInputResolver`, which validates the source/book/chapter/index fence against resolved pinned models, captures review summaries only when review layout is enabled, and rechecks request currency before and after suspending resource reads.
+- The resolver snapshots only already-available image dimensions through `LegadoCachedImageDimensions.readExisting`; it does not call ImageProvider, download/cache images, or invent dimensions. Missing/unreadable resources remain unresolved. Duplicate/blank image source references are excluded.
+- Added focused regression coverage for nullable/invalid/valid image-size conversion. Test NOT EXECUTED; compilation unverified.
+- Corrected the runtime index to include record 1675, which was present in quick-start/checklist/CI summary but missing from the index. This adds immutable-input assembly; it still does not generate TextPage instances or measured offsets. WebView UI, original APK/data, workflows and CI unchanged. No Gradle/build/CI/APK/server action.
+- Next: port and wire the pinned page entities/column/layout closure; derive offsets only from generated TextPage.chapterPosition.
+
 ## 1674 — Add immutable request-scoped pagination input contract (PHASE 3; SOURCE + REGRESSION ADDED, TEST NOT RUN)
 
 - 日期：2026-12-19；固定上游：`gedoor/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `61009bb8fec77048375376f9b8662b1ea4daa8f0`。

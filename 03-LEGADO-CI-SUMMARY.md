@@ -1,4 +1,5 @@
-- **Current status — record 1675 (Phase 3):** Added pinned chapter-bound review-summary resolution with source/book/chapter/index and request-generation fencing; snapshot lookups mirror ChapterProvider paragraph/title IDs without global callbacks. Regression source NOT EXECUTED; pagination producer and TextPage offsets remain unimplemented. First-/second-layer validation unopened.
+- **1676:** Added the real-model immutable page-input assembler with generation checks, review capture and read-only image-size resolution; unresolved images remain unresolved. Regression source NOT EXECUTED. No page producer/build/CI/APK/workflow/server action.
+- **Current status — record 1676 (Phase 3):** Added a request-fenced input resolver combining pinned chapter models, immutable review values and read-only cached image dimensions. Regression source NOT EXECUTED; TextChapterLayout/TextPage producer remains open. First-/second-layer validation unopened.
 
 - **1661 (current):** Clarified punctuation exclusion arrays remain paragraph-local while emitted line ranges are absolute chapter UTF-16 positions; added one non-zero-base regression source. NOT EXECUTED. No page producer/build/CI/APK/workflow/server action.
 
