@@ -13,6 +13,9 @@ import app.badcat.engine.SourceRequestClient
 import app.badcat.engine.LegadoConcurrentRateLimiter
 import app.badcat.engine.LegadoLoginUiV2
 import io.legado.app.model.BatchContentContext
+import io.legado.app.data.entities.BaseSource
+import io.legado.app.data.entities.BookSource as LegadoBookSource
+import io.legado.app.help.source.withSourceNavigationContext
 import java.util.Base64
 import kotlin.coroutines.CoroutineContext
 import kotlin.coroutines.EmptyCoroutineContext
@@ -146,6 +149,16 @@ class SharedPreferencesSourceLoginSessionStore(context: Context) : SourceLoginSe
     private companion object { const val PREFS = "badcat_legado_source_login_session" }
 }
 
+private fun materializePinnedSource(sourceId: String, rawJson: String?): LegadoBookSource? {
+    val json = rawJson?.takeIf(String::isNotBlank) ?: return null
+    val decoded = GSON.fromJson(json, LegadoBookSource::class.java)
+        ?: throw IllegalStateException("BookSource raw JSON decoded to null")
+    check(decoded.getKey() == sourceId) {
+        "BookSource identity mismatch: requested=" + sourceId + " decoded=" + decoded.getKey()
+    }
+    return decoded
+}
+
 /** Narrow Rhino bridge for the documented source login/session methods. */
 class RhinoSourceLoginExtensions(
     private val sourceId: String,
@@ -179,10 +192,28 @@ class RhinoSourceLoginExtensions(
     private val batchContextProvider: () -> BatchContentContext? = { batchContext },
 ) {
     @Volatile private var activeSourceModel: BookSource? = sourceModel
+    @Volatile private var activePinnedSourceRawJson: String? = sourceModel?.rawJson?.takeIf(String::isNotBlank)
+    @Volatile private var activePinnedSourceModel: LegadoBookSource? = sourceModel?.let {
+        materializePinnedSource(sourceId, it.rawJson)
+    }
+    @Volatile private var activePinnedSourceBinding: BaseSource? = activePinnedSourceModel?.withSourceNavigationContext(
+        sourceNavigationContext ?: EmptyCoroutineContext,
+    )
 
     @JvmSynthetic
+    @Synchronized
     internal fun updateSourceModel(model: BookSource) {
+        check(model.id == sourceId) { "BookSource source ID does not match its Rhino session" }
         activeSourceModel = model
+        val rawJson = model.rawJson?.takeIf(String::isNotBlank)
+        if (rawJson != activePinnedSourceRawJson) {
+            val nextPinnedSource = materializePinnedSource(sourceId, rawJson)
+            activePinnedSourceModel = nextPinnedSource
+            activePinnedSourceRawJson = rawJson
+        }
+        activePinnedSourceBinding = activePinnedSourceModel?.withSourceNavigationContext(
+            activeSourceNavigationContext ?: EmptyCoroutineContext,
+        )
         concurrentRate = model.concurrentRate
         loginUrl = model.loginUrl
         loginUi = model.loginUi
@@ -224,9 +255,16 @@ class RhinoSourceLoginExtensions(
     @Volatile private var activeSourceNavigationContext: CoroutineContext? = sourceNavigationContext
 
     @JvmSynthetic
+    @Synchronized
     internal fun updateSourceNavigationContext(context: CoroutineContext?) {
         activeSourceNavigationContext = context
+        activePinnedSourceBinding = activePinnedSourceModel?.withSourceNavigationContext(
+            context ?: EmptyCoroutineContext,
+        )
     }
+
+    /** The real pinned BaseSource snapshot for this source key and current evaluation context. */
+    fun getPinnedSource(): BaseSource? = activePinnedSourceBinding
 
     /** In this engine contract, BookSource.id carries bookSourceUrl; baseUrl is only the request base. */
     /** Pinned BookSource.getKey() is bookSourceUrl, not the request baseUrl. */

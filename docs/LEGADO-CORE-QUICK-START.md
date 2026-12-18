@@ -1,3 +1,12 @@
+## 1664 — Bind one retained pinned BaseSource object to source/sourceApi (PHASE 3; SOURCE UPDATED, TEST NOT RUN)
+
+- 日期：2026-12-18；固定上游：`gedoor/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `15625614d39f5d9a4fb5545e48bcc8cdb9f78992`。
+- `RhinoSourceLoginExtensions` now materializes the actual `io.legado.app.data.entities.BookSource` from the current engine descriptor's retained `rawJson`, validates `getKey() == source.id`, and retains that concrete model while the raw-JSON snapshot is unchanged. A changed snapshot replaces the model; `clearSourceState` already evicts the per-source bridge and therefore releases this retained identity.
+- Root, nested AnalyzeUrl and BaseSource-login scopes now bind `source` and `sourceApi` to the same context-bound upstream `BaseSource` object. `java.getSource()` returns that same object instead of the custom helper bridge. Missing raw JSON does not fabricate a reduced model: source/sourceApi and getSource remain null, while the existing java helper bridge remains available.
+- Replaced the anonymous navigation delegate with named `SourceNavigationBoundBaseSource`; its `getSource()` returns itself and it retains the active navigation context while preserving the pinned navigation suppression callbacks. Registered `NativeBaseSource` wrapping for both concrete BookSource and the navigation-bound proxy, preserving hidden `setX` methods and writable `variable`.
+- This closes the retained BaseSource identity seam for `source`/`sourceApi` and `java.getSource()`; it does **not** claim the custom `java` object is already the complete upstream `JsExtensions` implementation or the pure-JS `JsSourceEngine`. Those ABI/lifecycle differences remain open. Search/detail/TOC/content order and the default WebView reader UI are unchanged.
+- Added regression sources for snapshot identity reuse/invalidation, navigation-proxy self identity, and runtime source/sourceApi/getSource handoff. Tests NOT EXECUTED. No Gradle/test/build/CI/APK/workflow/server action; original APK/data untouched.
+
 ## 1663 — Apply pinned NativeBaseSource property semantics to the Rhino source bridge (PHASE 3; SOURCE UPDATED, TEST NOT RUN)
 
 - 日期：2026-12-18；固定上游：`gedoor/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `ea309713fb6afa5c6347f0f52c93fbf5c32b05a3`。
@@ -716,7 +725,7 @@
 
 - 仓库：xkszds/badcat-legado-client；唯一开发分支：main。
 - 固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9；不得静默升级。
-- 最新第三类任务记录：1649（进行中）；PFD EOF/ZIP 短读已修正；普通 EPUB 图片和 synthetic `cover.jpeg` 均接入只读 ZIP/OPF 资源读取，含 16 MiB 解压上限、1 MiB 元数据上限及流关闭顺序。MOBI、真实分页生产者和章节审阅输入仍未闭合。回归测试 NOT EXECUTED。
+- 最新第三类任务记录：1664（进行中）；已将保留 rawJson 的真实 BaseSource 对象接入 source/sourceApi 与 java.getSource()；完整 JsExtensions/java ABI 仍未闭合。nthetic `cover.jpeg` 均接入只读 ZIP/OPF 资源读取，含 16 MiB 解压上限、1 MiB 元数据上限及流关闭顺序。MOBI、真实分页生产者和章节审阅输入仍未闭合。回归测试 NOT EXECUTED。
 - 1616–1617 已将可选段落阅读器图片 click 脚本接入现有工厂创建的 RhinoSourceScriptRuntime/BaseSource evaluator，并恢复固定上游 SourceLoginJsExtensions 作为 java 对象；原生 book/chapter 与原始 result 仍由 source.evalJS 绑定，复用 source-scoped locks/cache/shared jsLib scope 和章节/Activity 生命周期 fence。原始图片 src expression（包括逗号加 JSON options 后缀）被保留；无 click 脚本的图片仍走现有 PhotoView 预览。默认 WebView 阅读 UI 未改变。
 - HTTP TTS 已从 1594–1599 接入 retained-session ExoPlayer 有界播放列表、可取消 Downloader、重试/静音回退策略、同章/下一章预取及基础 follow/EventBus 状态；这些仍是源码接线状态，运行验证未完成。
 - 1617 已闭合图片 click 脚本 java 对象与固定上游 SourceLoginJsExtensions 的源码接线差异；真实设备/Rhino runtime 行为尚未验证。1618–1619 已补齐可选列表的 UTF-16 章节位置/行索引映射、进度/seek/bookmark 回退、无障碍滚动动作、阅读操作辅助动作和列表尾部视口空间。1620–1623 已确认非零 pageIndex 必须来自真实 TextPage.chapterPosition，且全局排版状态、图片缓存副作用和书评宽度均不能省略。1624 进一步确认当前 main 尚无 ChapterProvider/TextChapterLayout/TextChapter/TextPage/TextLine/ImageProvider/ReadBook/JsSourceReview；现有阅读会话只持有 Badcat DTO，必须先迁入最小排版核心和真实模型桥接，不能只复制 ReadBookConfig 或添加未使用快照。不能用 WebView/RecyclerView 估算替代。

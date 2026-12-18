@@ -42,6 +42,29 @@ import javax.crypto.spec.SecretKeySpec
 
 class RhinoSourceScriptRuntimeTest {
 
+
+    @Test
+    fun sourceAndSourceApiUseTheRetainedPinnedBaseSourceSnapshot() = runBlocking {
+        val sourceId = "https://source-identity.example/"
+        val rawJson = """{"bookSourceUrl":"$sourceId","bookSourceName":"Pinned source identity","enabledCookieJar":false}"""
+        val source = BookSource(
+            id = sourceId,
+            name = "Pinned source identity",
+            baseUrl = sourceId,
+            rawJson = rawJson,
+        )
+        val runtime = RhinoSourceScriptRuntime()
+
+        val result = runtime.evaluate(
+            source,
+            "source.getKey() + '|' + sourceApi.getKey() + '|' + java.getSource().getKey()",
+        )
+
+        assertTrue("Expected pinned BaseSource bindings, got $result", result is EngineResult.Success)
+        assertEquals("$sourceId|$sourceId|$sourceId", (result as EngineResult.Success).value)
+        runtime.clearSourceState(sourceId)
+    }
+
     @Test
     fun sourceSharedGlobalStateKeyMatchesPinnedBaseSourceExtensionFormula() {
         val jsLib = "{\"common\":\"https://cdn.example/shared.js\"}"

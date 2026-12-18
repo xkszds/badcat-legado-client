@@ -26,8 +26,11 @@ import com.google.gson.JsonParser
 import io.legado.app.help.CacheManager
 import io.legado.app.utils.GSON
 import io.legado.app.utils.fromJsonObject
+import io.legado.app.help.rhino.NativeBaseSource
+import io.legado.app.help.source.SourceNavigationBoundBaseSource
 import com.script.ScriptBindings
 import com.script.rhino.RhinoScriptEngine
+import com.script.rhino.RhinoWrapFactory
 import com.script.rhino.runScriptWithContext
 import org.htmlunit.corejs.javascript.Context
 import org.htmlunit.corejs.javascript.NativeArray
@@ -264,6 +267,11 @@ class RhinoSourceScriptRuntime(
     private val cacheExtensions = ConcurrentHashMap<String, RhinoSourceCacheExtensions>()
     private val sourceIdentities = ConcurrentHashMap<String, RhinoSourceIdentity>()
 
+    init {
+        RhinoWrapFactory.register(io.legado.app.data.entities.BookSource::class.java, NativeBaseSource.factory)
+        RhinoWrapFactory.register(SourceNavigationBoundBaseSource::class.java, NativeBaseSource.factory)
+    }
+
     override suspend fun evaluate(
         source: BookSource,
         script: String,
@@ -468,8 +476,9 @@ class RhinoSourceScriptRuntime(
                                 childScope["book"] = null
                                 childScope["infoMap"] = emptyMap<String, Any?>()
                                 childScope["java"] = connectJavaBridge
-                                childScope["source"] = connectJavaBridge
-                                childScope["sourceApi"] = connectJavaBridge
+                                val sourceBinding = connectSourceBridge.getPinnedSource()
+                                childScope["source"] = sourceBinding
+                                childScope["sourceApi"] = sourceBinding
                                 childScope["cookie"] = connectCookieBridge
                                 childScope["cache"] = connectCacheBridge
                                 childScope["baseUrl"] = baseUrl
@@ -534,8 +543,9 @@ class RhinoSourceScriptRuntime(
                             ScriptBindings().apply {
                                 chainTo(sharedScope, sourceSharedGlobal)
                                 this["java"] = connectJavaBridge
-                                this["source"] = connectJavaBridge
-                                this["sourceApi"] = connectJavaBridge
+                                val sourceBinding = connectSourceBridge.getPinnedSource()
+                                this["source"] = sourceBinding
+                                this["sourceApi"] = sourceBinding
                                 this["baseUrl"] = source.baseUrl
                                 this["cookie"] = connectCookieBridge
                                 this["cache"] = connectCacheBridge
@@ -1080,9 +1090,12 @@ class RhinoSourceScriptRuntime(
                     sourceBridge.updateSourceModel(source)
                     sourceBridge.updateSourceNavigationContext(activeSourceNavigationContext)
                     connectSourceBridge = sourceBridge
-                    // Pinned BaseSource implements JsExtensions; expose the unified helper facade.
-                    scope["source"] = javaBridge
-                    scope["sourceApi"] = javaBridge
+                    val sourceBinding = sourceBridge.getPinnedSource()
+                    sourceBinding?.let { RhinoWrapFactory.register(it.javaClass, NativeBaseSource.factory) }
+                    // source/sourceApi share the same retained upstream BaseSource object.
+                    // java remains the current helper host until the complete JsExtensions ABI is closed.
+                    scope["source"] = sourceBinding
+                    scope["sourceApi"] = sourceBinding
                     connectCacheBridge = cacheExtensions.computeIfAbsent(source.id) { RhinoSourceCacheExtensions(sourceKeyValueStore, sourceFileCacheStore) }
                     io.legado.app.help.CacheManager.install(connectCacheBridge)
                     scope["cache"] = connectCacheBridge

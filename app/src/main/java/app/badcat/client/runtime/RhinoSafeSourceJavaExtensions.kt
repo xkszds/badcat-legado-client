@@ -412,7 +412,7 @@ class RhinoSafeSourceJavaExtensions(
 
     private fun effectiveSourceKey(): String = sourceContextProvider()?.getKey() ?: sourceKey
     fun getKey(): String = effectiveSourceKey()
-    fun getSource(): RhinoSafeSourceJavaExtensions = this
+    fun getSource(): io.legado.app.data.entities.BaseSource? = sourceContextProvider()?.getPinnedSource()
     fun getTag(): String = sourceContextProvider()?.getTag() ?: sourceId
 
     var concurrentRate: String?

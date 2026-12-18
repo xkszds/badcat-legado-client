@@ -396,3 +396,10 @@ The real app-side `io.legado.app.model.BatchContentContext` already exists and i
 ## 1663 — NativeBaseSource property-access wrapper
 
 The pinned `NativeBaseSource` wrapper is now present in its original package and registered for the runtime's `RhinoSafeSourceJavaExtensions` object through `RhinoWrapFactory`. It preserves the upstream JavaScript property contract: generated `setX` methods for ordinary source properties are hidden; `put` accepts only the special `variable` property; getters remain available. This is a compatibility wrapper around the current bridge, not proof that `java`/`source`/`sourceApi` are already the same concrete upstream `BaseSource` instance. A focused Rhino regression source was added but not executed. Full BaseSource/JsExtensions ABI and concrete object identity remain open.
+
+
+## Retained BaseSource object identity (record 1664)
+
+The active Rhino runtime now materializes the real pinned `io.legado.app.data.entities.BookSource` from the source descriptor's retained raw JSON, validates the pinned source key, and caches that model in the source-scoped login/context bridge until the raw snapshot changes or `clearSourceState` removes the bridge. Root and nested source scopes bind `source` and `sourceApi` to the same context-bound `BaseSource` instance; `RhinoSafeSourceJavaExtensions.getSource()` returns that same instance. Missing raw JSON is fail-closed for source/sourceApi rather than converted into a reduced DTO.
+
+The named `SourceNavigationBoundBaseSource` proxy returns itself from `getSource()` and carries the current navigation policy/context. NativeBaseSource wrapping is registered for both the concrete BookSource and this proxy. This closes only source/sourceApi/getSource identity. The custom `java` helper still is not the complete pinned `JsExtensions` ABI, and the pure-JS `JsSourceEngine` java-object lifecycle remains open. Regression sources are present but NOT EXECUTED; no build or runtime verification is claimed.

@@ -8,6 +8,8 @@ import java.io.File
 import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
+import org.junit.Assert.assertNotSame
+import org.junit.Assert.assertTrue
 import org.junit.Assert.assertThrows
 import org.junit.Test
 
@@ -19,11 +21,18 @@ class RhinoSourceContextCompatibilityTest {
             io.legado.app.data.entities.Book(),
             emptyList(),
         )
+        val sourceModel = BookSource(
+            id = "source-context",
+            name = "context-tag",
+            baseUrl = "https://context.example/",
+            rawJson = """{"bookSourceUrl":"source-context","bookSourceName":"context-tag","enabledCookieJar":false}""",
+        )
         val source = RhinoSourceLoginExtensions(
             sourceId = "source-context",
             store = InMemorySourceLoginSessionStore,
             sourceNavigationContext = Dispatchers.IO,
             sourceTag = "context-tag",
+            sourceModel = sourceModel,
             batchContext = batchContext,
         )
         val java = RhinoSafeSourceJavaExtensions(
@@ -32,7 +41,8 @@ class RhinoSourceContextCompatibilityTest {
             sourceContextProvider = { source },
         )
 
-        assertSame(java, java.getSource())
+        assertNotSame(java, java.getSource())
+        assertSame(source.getPinnedSource(), java.getSource())
         assertSame(source, source.getSource())
         assertEquals("context-tag", java.getTag())
         assertEquals(Dispatchers.IO, java.getSourceNavigationContext())
@@ -40,6 +50,49 @@ class RhinoSourceContextCompatibilityTest {
 
         source.updateSourceNavigationContext(Dispatchers.Default)
         assertEquals(Dispatchers.Default, java.getSourceNavigationContext())
+    }
+
+
+
+    @Test
+    fun pinnedSourceInstanceIsReusedUntilItsRawJsonSnapshotChanges() {
+        val sourceId = "source-snapshot-identity"
+        val rawJson = """{"bookSourceUrl":"source-snapshot-identity","bookSourceName":"Before"}"""
+        val model = BookSource(
+            id = sourceId,
+            name = "Before",
+            baseUrl = "https://snapshot.example/",
+            rawJson = rawJson,
+        )
+        val source = RhinoSourceLoginExtensions(
+            sourceId = sourceId,
+            store = InMemorySourceLoginSessionStore,
+            sourceModel = model,
+        )
+
+        val first = source.getPinnedSource()
+        assertTrue(first != null)
+        source.updateSourceModel(model.copy())
+        assertSame(first, source.getPinnedSource())
+
+        val updatedRawJson = rawJson.replace("Before", "After")
+        source.updateSourceModel(model.copy(name = "After", rawJson = updatedRawJson))
+        assertNotSame(first, source.getPinnedSource())
+        assertEquals("After", source.getPinnedSource()?.getTag())
+    }
+
+    @Test
+    fun navigationBoundBaseSourceReturnsItsOwnContextBoundIdentity() {
+        val source = io.legado.app.data.entities.BookSource(
+            bookSourceUrl = "https://navigation.example/",
+            bookSourceName = "Navigation source",
+        )
+        val context = Dispatchers.IO + io.legado.app.help.source.SuppressSourceNavigation
+        val bound = source.withSourceNavigationContext(context)
+
+        assertTrue(bound is io.legado.app.help.source.SourceNavigationBoundBaseSource)
+        assertSame(bound, bound.getSource())
+        assertEquals(context, bound.getSourceNavigationContext())
     }
 
     @Test
