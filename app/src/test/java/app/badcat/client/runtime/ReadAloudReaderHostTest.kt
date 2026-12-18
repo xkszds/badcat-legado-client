@@ -74,6 +74,32 @@ class ReadAloudReaderHostTest {
     }
 
     @Test
+    fun hostSnapshotsWithoutMeasuredOffsetsRetainOffsetsOnlyForTheSameChapter() {
+        val measuredOffsets = ReadAloudPageOffsetTable.fromMeasuredPageStarts(
+            chapterLength = 10,
+            pageStarts = listOf(0, 4, 8),
+            complete = true,
+        )!!
+        val measured = snapshot().copy(pageOffsetTable = measuredOffsets)
+        val retainedSession = session(measured)
+        val host = FakeHost(snapshot())
+
+        ReadAloudReaderHostRegistry.attach(host, retainedSession)
+        val attached = ReadAloudReaderHostRegistry.currentState().snapshot
+        assertEquals(listOf(0, 4, 8), attached?.pageOffsetTable?.pageStarts)
+        assertEquals(listOf(0, 4, 8), retainedSession.currentSnapshot()?.pageOffsetTable?.pageStarts)
+
+        val nextChapter = snapshot().copy(
+            chapterUrl = "chapter-2",
+            chapterTitle = "Chapter 2",
+            chapterIndex = 1,
+        )
+        retainedSession.updateSnapshot(nextChapter)
+        assertNull(retainedSession.currentSnapshot()?.pageOffsetTable)
+        ReadAloudReaderHostRegistry.detach(host)
+    }
+
+    @Test
     fun currentSnapshotComesFromTheAttachedReader() {
         val value = snapshot()
         val host = FakeHost(value)

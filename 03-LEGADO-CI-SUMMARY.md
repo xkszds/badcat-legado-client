@@ -1,4 +1,4 @@
-- **Current status — record 1671 (Phase 3):** Refreshed retained Rhino source-bridge callbacks on each evaluation while preserving pinned BookSource identity; added same-source-ID host/header freshness regression source. NOT EXECUTED. No Gradle/test/CI/APK/workflow/server action; first-layer and second-layer validation remain unopened.
+- **Current status — record 1672 (Phase 3):** Same-chapter reader snapshot refresh now preserves a valid measured page-offset table and invalidates it on chapter/text change; regression source added. NOT EXECUTED. No Gradle/test/CI/APK/workflow/server action; the actual TextChapterLayout page producer remains unimplemented and first-/second-layer validation remain unopened.
 
 - **1661 (current):** Clarified punctuation exclusion arrays remain paragraph-local while emitted line ranges are absolute chapter UTF-16 positions; added one non-zero-base regression source. NOT EXECUTED. No page producer/build/CI/APK/workflow/server action.
 

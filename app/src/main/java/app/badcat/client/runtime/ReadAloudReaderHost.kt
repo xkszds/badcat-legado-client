@@ -124,7 +124,12 @@ object ReadAloudReaderHostRegistry {
         activeSessionId = session.sessionId
         hostReference = WeakReference(host)
         val snapshot = host.readAloudSnapshot() ?: session.currentSnapshot()
-        lastSnapshot = snapshot?.immutableCopy()
+        if (snapshot == null) {
+            lastSnapshot = null
+        } else {
+            session.updateSnapshot(snapshot)
+            lastSnapshot = session.currentSnapshot() ?: snapshot.immutableCopy()
+        }
     }
 
     @Synchronized
@@ -133,8 +138,9 @@ object ReadAloudReaderHostRegistry {
         val sessionId = activeSessionId
         val snapshot = host.readAloudSnapshot() ?: sessionId?.let(sessions::get)?.currentSnapshot()
         snapshot?.let {
-            lastSnapshot = it.immutableCopy()
-            sessions[it.sessionId]?.updateSnapshot(it)
+            val session = sessions[it.sessionId]
+            session?.updateSnapshot(it)
+            lastSnapshot = session?.currentSnapshot() ?: it.immutableCopy()
         }
         hostReference = null
         activeSessionId = null
@@ -156,11 +162,12 @@ object ReadAloudReaderHostRegistry {
         val host = hostReference?.get()
         if (host != null) {
             val session = activeSessionId?.let(sessions::get)
-            val snapshot = (host.readAloudSnapshot() ?: session?.currentSnapshot())?.immutableCopy()
-            if (snapshot != null) {
-                lastSnapshot = snapshot
-                session?.updateSnapshot(snapshot)
+            val hostSnapshot = host.readAloudSnapshot() ?: session?.currentSnapshot()
+            val snapshot = hostSnapshot?.let { candidate ->
+                session?.updateSnapshot(candidate)
+                session?.currentSnapshot() ?: candidate.immutableCopy()
             }
+            if (snapshot != null) lastSnapshot = snapshot
             return ReadAloudReaderHostState(snapshot ?: lastSnapshot?.immutableCopy(), hostAvailable = true)
         }
         hostReference = null

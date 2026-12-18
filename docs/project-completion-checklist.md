@@ -1,3 +1,11 @@
+## 1672 — Preserve measured page offsets when reader host refreshes the same chapter snapshot (PHASE 3; SOURCE UPDATED, REGRESSION ADDED, TEST NOT RUN)
+
+- 日期：2026-12-19；固定上游：`gedoor/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `bd54db9abad79536f90032fa510dd7ef33e60eb9`。
+- The reader host currently reconstructs its snapshot from Activity fields and leaves `pageOffsetTable` null. The process-scoped session can hold a measured table independently; blindly replacing its snapshot with the host copy would discard those offsets. Session refresh now retains an existing table only when session/source/book/chapter URL/index and exact chapter text all still match and the table length matches the UTF-16 text length. A changed chapter or changed text drops the table.
+- Registry attach/current-state/detach now publish the session's merged immutable snapshot after applying a host refresh, so the host's null table cannot temporarily hide or overwrite a same-chapter measured table. Added a regression source for preservation and chapter-change invalidation.
+- Regression source NOT EXECUTED. No Gradle/test/build/CI/APK/workflow/server action. This is lifecycle protection for the future real page producer, not a page producer: no TextChapterLayout has been migrated or connected, no offsets are yet generated, and Phase 3 remains open. Reader UI and original APK/data remain untouched.
+- Next: continue the pinned TextChapterLayout dependency closure and integrate the actual producer into the chapter-load generation fence; derive page starts exclusively from generated TextPage.chapterPosition. Keep review count/key maps chapter-bound and immutable, inject bounded read-only image dimensions, and do not revive unused review-summary DTOs or fake columns.
+
 ## 1671 — Refresh retained Rhino source-bridge callbacks on every invocation (PHASE 3; SOURCE UPDATED, REGRESSION ADDED, TEST NOT RUN)
 
 - 日期：2026-12-19；固定上游：`gedoor/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `69e23bdaaa182af3dc17b800a075c36917e17584`。

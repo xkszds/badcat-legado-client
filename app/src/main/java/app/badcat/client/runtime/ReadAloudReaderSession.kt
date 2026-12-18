@@ -37,7 +37,17 @@ class ReadAloudReaderSession(
             return
         }
         if (value.sessionId != sessionId) return
-        snapshot = value.immutableCopy()
+        val previous = snapshot
+        val retainedPageOffsets = value.pageOffsetTable ?: previous?.pageOffsetTable?.takeIf { table ->
+            previous.sessionId == value.sessionId &&
+                previous.sourceId == value.sourceId &&
+                previous.bookUrl == value.bookUrl &&
+                previous.chapterUrl == value.chapterUrl &&
+                previous.chapterIndex == value.chapterIndex &&
+                previous.text == value.text &&
+                table.chapterLength == value.text.length
+        }
+        snapshot = value.copy(pageOffsetTable = retainedPageOffsets).immutableCopy()
     }
 
     @Synchronized
