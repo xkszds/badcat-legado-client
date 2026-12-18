@@ -1,6 +1,7 @@
 package app.badcat.client.runtime
 
 import app.badcat.engine.BookSource
+import io.legado.app.model.BatchContentContext
 import com.script.ScriptBindings
 import java.io.File
 import kotlinx.coroutines.Dispatchers
@@ -12,7 +13,11 @@ import org.junit.Test
 class RhinoSourceContextCompatibilityTest {
     @Test
     fun javaHelpersExposeTheCurrentBaseSourceContext() {
-        val batchContext = Any()
+        val batchContext = BatchContentContext(
+            io.legado.app.data.entities.BookSource(),
+            io.legado.app.data.entities.Book(),
+            emptyList(),
+        )
         val source = RhinoSourceLoginExtensions(
             sourceId = "source-context",
             store = InMemorySourceLoginSessionStore,

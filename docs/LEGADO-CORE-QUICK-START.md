@@ -1,3 +1,11 @@
+## 1662 — Preserve the real BatchContentContext type across the Rhino host bridge (PHASE 3; SOURCE UPDATED, TEST NOT RUN)
+
+- 日期：2026-12-18；固定上游：`gedoor/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `1b504f243ebf5f2380e650dd54efd8d17c0221ad`。
+- Replaced the Phase-3 Rhino host bridge's erased `Any?` batch-context contract with the existing real `io.legado.app.model.BatchContentContext?` type across `RhinoSourceHostCapabilities`, `RhinoSourceLoginExtensions` and `RhinoSafeSourceJavaExtensions`. The typed value now crosses the complete context-provider chain without casts or marker objects.
+- Updated source-contract regressions to construct and return a real BatchContentContext instance. `cacheContent(chapter: Any?, content)` remains intentionally unchanged because the pinned public JS ABI accepts a wrapped chapter object or URL-like identifier; batch cache/save semantics remain Phase 5.
+- This closes only the erased batch-context type seam. It does not migrate the complete `BaseSource`/`JsExtensions` ABI, change the current `java`/`source` object identity, or wire a new production batch-context owner into the Rhino host. The existing WebView reader UI and search/detail/TOC/content operation order are unchanged.
+- Regression sources are present but NOT EXECUTED. No Gradle/test/build/CI/APK/workflow/server action; original APK/data untouched.
+
 ## 1661 — Keep punctuation exclusions paragraph-local after chapter-base support (COORDINATE CONTRACT CLARIFIED)
 
 - 日期：2026-12-18；固定上游：`gedoor/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `9930d31b0e7c2ee5003b05fbd81c8e83a89b405d`。

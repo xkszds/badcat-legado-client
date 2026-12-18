@@ -48,6 +48,7 @@ import com.github.liuyueyi.quick.transfer.ChineseUtils as QuickChineseUtils
 import com.github.liuyueyi.quick.transfer.constants.TransType
 import app.badcat.engine.LegadoSourceElement
 import app.badcat.engine.LegadoSourceElementList
+import io.legado.app.model.BatchContentContext
 import io.legado.app.model.analyzeRule.QueryTTF
 import io.legado.app.help.crypto.AsymmetricCrypto
 import io.legado.app.help.crypto.Sign
@@ -467,7 +468,7 @@ class RhinoSafeSourceJavaExtensions(
 
     fun getSourceNavigationContext(): CoroutineContext =
         sourceContextProvider()?.getSourceNavigationContext() ?: EmptyCoroutineContext
-    fun getBatchContext(): Any? = sourceContextProvider()?.getBatchContext()
+    fun getBatchContext(): BatchContentContext? = sourceContextProvider()?.getBatchContext()
 
     /** Expose the same app-private FileDoc path resolution used by Legado's file helpers. */
     fun getFile(path: String): File = localFileStore.resolveFile(path)

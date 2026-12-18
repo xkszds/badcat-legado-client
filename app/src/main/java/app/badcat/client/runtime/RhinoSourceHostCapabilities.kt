@@ -1,5 +1,6 @@
 package app.badcat.client.runtime
 
+import io.legado.app.model.BatchContentContext
 import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
@@ -35,7 +36,7 @@ interface RhinoSourceHostCapabilities {
     fun connect(url: String, header: String?, callTimeout: Long?): RhinoSourceHttpResponse =
         throw UnsupportedOperationException("java.connect timeout/header host is not connected")
 
-    fun currentBatchContext(): Any? = null
+    fun currentBatchContext(): BatchContentContext? = null
 
     fun refreshExplore(): Unit =
         throw UnsupportedOperationException("Explore-kind cache invalidation host is not connected")

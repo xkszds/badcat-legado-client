@@ -79,3 +79,5 @@
 - Only after the entire first layer is complete may the separate eight-category second-layer acceptance begin.
 - Do not modify workflows, start/cancel CI, build APKs or use a server without explicit authorization. Current commits use [skip ci].
 - Never report tests as passed unless they were actually executed and results inspected.
+
+- Phase-3 record 1662 tightens the Rhino host's batch-context bridge to the existing `BatchContentContext?` type. This is a source-contract correction only; it does not change third-category pagination status or authorize/run validation. Regression sources remain NOT EXECUTED.

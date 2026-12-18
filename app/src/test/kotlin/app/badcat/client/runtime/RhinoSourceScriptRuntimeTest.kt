@@ -1,6 +1,7 @@
 package app.badcat.client.runtime
 
 import app.badcat.engine.BookSource
+import io.legado.app.model.BatchContentContext
 import app.badcat.engine.BookChapter
 import app.badcat.engine.CssTocParser
 import app.badcat.engine.EngineResult
@@ -715,7 +716,11 @@ text + re.test('aa}}')"""
         var exploreRefreshes = 0
         var cachedChapter: Any? = null
         val capabilities = object : RhinoSourceHostCapabilities {
-            override fun currentBatchContext(): Any = Any()
+            override fun currentBatchContext(): BatchContentContext = BatchContentContext(
+                io.legado.app.data.entities.BookSource(),
+                io.legado.app.data.entities.Book(),
+                emptyList(),
+            )
 
             override fun cacheContent(chapter: Any?, content: String): Boolean {
                 cachedChapter = chapter

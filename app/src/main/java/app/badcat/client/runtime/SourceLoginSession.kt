@@ -12,6 +12,7 @@ import app.badcat.engine.SourceHttpResponse
 import app.badcat.engine.SourceRequestClient
 import app.badcat.engine.LegadoConcurrentRateLimiter
 import app.badcat.engine.LegadoLoginUiV2
+import io.legado.app.model.BatchContentContext
 import java.util.Base64
 import kotlin.coroutines.CoroutineContext
 import kotlin.coroutines.EmptyCoroutineContext
@@ -173,9 +174,9 @@ class RhinoSourceLoginExtensions(
     private val refreshExploreAction: (() -> Unit)? = null,
     private val refreshJSLibAction: (() -> Unit)? = null,
     sourceNavigationContext: CoroutineContext? = null,
-    private val batchContext: Any? = null,
+    private val batchContext: BatchContentContext? = null,
     private val isMainThreadProvider: () -> Boolean = { false },
-    private val batchContextProvider: () -> Any? = { batchContext },
+    private val batchContextProvider: () -> BatchContentContext? = { batchContext },
 ) {
     @Volatile private var activeSourceModel: BookSource? = sourceModel
 
@@ -266,7 +267,7 @@ class RhinoSourceLoginExtensions(
             .invoke(action, stateJson, formJson, book, chapter)
 
     fun getSourceNavigationContext(): CoroutineContext = activeSourceNavigationContext ?: EmptyCoroutineContext
-    fun getBatchContext(): Any? = batchContextProvider()
+    fun getBatchContext(): BatchContentContext? = batchContextProvider()
 
     fun refreshExplore() {
         if (isMainThreadProvider()) error("refreshExplore must be called on a background thread")
