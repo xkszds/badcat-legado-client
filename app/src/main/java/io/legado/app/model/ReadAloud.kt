@@ -1,6 +1,8 @@
 package io.legado.app.model
 
 import android.content.Context
+import android.os.Bundle
+import io.legado.app.constant.EventBus
 import io.legado.app.service.ReadAloudPlaybackService
 
 /**
@@ -23,7 +25,24 @@ data class ParagraphTtsStopped(
     val readerSession: Long,
 )
 
+internal fun resolveReadAloudEventStartPosition(pageIndex: Int, startPos: Int, chapterLength: Int): Int? =
+    if (pageIndex == 0) startPos.coerceIn(0, chapterLength.coerceAtLeast(0)) else null
+
 object ReadAloud {
+
+    /**
+     * Delivers the pinned READ_ALOUD_PLAY Bundle contract to an active playback service.
+     * The current reader exposes whole-chapter UTF-16 coordinates, so only page zero is
+     * representable until a real page-offset map is supplied by the reader host.
+     */
+    fun playByEventBus(play: Boolean = true, pageIndex: Int = 0, startPos: Int = 0) {
+        val bundle = Bundle().apply {
+            putBoolean("play", play)
+            putInt("pageIndex", pageIndex)
+            putInt("startPos", startPos)
+        }
+        EventBus.post(EventBus.READ_ALOUD_PLAY, bundle)
+    }
 
     val isRun: Boolean
         get() = ReadAloudPlaybackService.isRunning

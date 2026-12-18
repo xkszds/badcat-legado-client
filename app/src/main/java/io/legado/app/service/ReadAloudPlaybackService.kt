@@ -40,6 +40,7 @@ import app.badcat.engine.EngineResult
 import io.legado.app.data.appDb
 import io.legado.app.data.entities.HttpTTS
 import io.legado.app.lib.dialogs.SelectItem
+import io.legado.app.model.resolveReadAloudEventStartPosition
 import io.legado.app.base.BaseService
 import io.legado.app.constant.AppConst
 import io.legado.app.constant.NotificationId
@@ -161,6 +162,7 @@ class ReadAloudPlaybackService : BaseService(), AudioManager.OnAudioFocusChangeL
     }
 
     private val mainHandler = Handler(Looper.getMainLooper())
+    private var readAloudPlaySubscription: AutoCloseable? = null
     private val playbackGeneration = AtomicLong()
     private val ttsInitGeneration = AtomicLong()
     private val engineConfigGeneration = AtomicLong()
@@ -260,6 +262,31 @@ class ReadAloudPlaybackService : BaseService(), AudioManager.OnAudioFocusChangeL
     override fun onCreate() {
         super.onCreate()
         activeService = this
+        readAloudPlaySubscription = EventBus.register(EventBus.READ_ALOUD_PLAY) { payload ->
+            val bundle = payload as? Bundle
+            if (bundle != null) {
+                mainHandler.post {
+                    if (activeService !== this) return@post
+                    val sessionId = retainedSessionId
+                        ?: ReadAloudReaderHostRegistry.currentSession()?.sessionId
+                        ?: return@post
+                    val current = ReadAloudReaderHostRegistry.session(sessionId)?.currentSnapshot()
+                        ?: ReadAloudReaderHostRegistry.currentSnapshot()
+                    if (current == null || current.sessionId != sessionId) return@post
+                    val pageIndex = bundle.getInt("pageIndex", 0)
+                    val position = resolveReadAloudEventStartPosition(
+                        pageIndex,
+                        bundle.getInt("startPos", 0),
+                        current.text.length,
+                    )
+                    if (position == null) {
+                        showStatus("当前阅读器尚未提供分页坐标，暂不支持从第 ${pageIndex + 1} 页定位朗读")
+                    } else {
+                        startSession(sessionId, position, bundle.getBoolean("play", false))
+                    }
+                }
+            }
+        }
         defaultSharedPreferences.registerOnSharedPreferenceChangeListener(phonePreferenceListener)
         updatePhoneStateListener()
         mediaSession = MediaSessionCompat(this, "BadcatReadAloud").apply {
@@ -382,6 +409,7 @@ class ReadAloudPlaybackService : BaseService(), AudioManager.OnAudioFocusChangeL
             ACTION_START -> startSession(
                 intent.getLongExtra(EXTRA_SESSION_ID, -1L),
                 intent.getIntExtra(EXTRA_POSITION, 0),
+                play = true,
             )
             ACTION_PAUSE -> pausePlayback()
             ACTION_RESUME -> resumePlayback()
@@ -459,9 +487,9 @@ class ReadAloudPlaybackService : BaseService(), AudioManager.OnAudioFocusChangeL
         phoneStateListenerRegistered = false
     }
 
-    private fun startSession(sessionId: Long, positionUtf16: Int) {
+    private fun startSession(sessionId: Long, positionUtf16: Int, play: Boolean = true) {
         engineConfigReady = false
-        pendingPlaybackStart = true
+        pendingPlaybackStart = play
         playing = false
         timerShouldRun = false
         httpAudioJob?.cancel()
@@ -1453,6 +1481,8 @@ class ReadAloudPlaybackService : BaseService(), AudioManager.OnAudioFocusChangeL
         EventBus.post(EventBus.READ_ALOUD_DS, 0)
         EventBus.post(EventBus.READ_ALOUD_CHAPTER_STOP, 0)
         if (wasCurrentService) activeService = null
+        runCatching { readAloudPlaySubscription?.close() }
+        readAloudPlaySubscription = null
         httpAudioJob?.cancel()
         httpAudioJob = null
         cancelHttpPrefetch()

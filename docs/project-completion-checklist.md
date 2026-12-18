@@ -1,3 +1,12 @@
+## 1599 — Connect READ_ALOUD_PLAY EventBus entry to retained-session playback (PARTIAL)
+
+- 日期：2026-12-18。
+- Added the pinned READ_ALOUD_PLAY Bundle producer (play, pageIndex, startPos) to ReadAloud.playByEventBus.
+- The active playback service now subscribes once per service instance, dispatches events on its main thread, routes valid requests through the retained reader session, and closes the AutoCloseable subscription during teardown. play=false prepares the selected position without automatically resuming playback.
+- The current Badcat reader stores whole-chapter UTF-16 offsets but has no page-offset table. Page zero is mapped directly to the chapter offset; non-zero page indexes are explicitly rejected rather than silently producing a wrong location. The event path is available only while the playback service is active, matching the upstream observer lifecycle.
+- Added regression source for page-zero clamping and unsupported page rejection, plus facade contract assertions. Tests NOT EXECUTED. No Gradle, CI, APK, server action or UI/layout change.
+- Boundary: non-zero page mapping, reader-side progress/highlight subscribers, paragraph-reader entry/exit and full page-level follow remain open. Third-category ReadAloud work remains PARTIAL.
+
 ## 1598 — Restore read-aloud playback/progress and paragraph lifecycle EventBus signals (PARTIAL)
 
 - 日期：2026-12-18。
