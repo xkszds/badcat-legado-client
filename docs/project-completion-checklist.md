@@ -1,3 +1,10 @@
+## 1567 — Strengthen AnalyzeUrl initialization and WebView contract regressions
+
+- 日期：2026-12-18。
+- Added a direct JVM regression source that constructs AnalyzeUrl, calls the restored public `initUrl()` method again, and checks the normalized URL remains stable without issuing a request.
+- Corrected Kotlin escaping in the WebView bridge source-contract assertion so the expected literal matches the injected JavaScript prelude without accidentally interpolating test-scope variables.
+- Test sources only; not executed. No production behavior, Gradle, CI, APK, artifact download or server action.
+
 ## 1566 — Route AnalyzeUrl WebView options through the shared WebView host
 
 - 日期：2026-12-18。

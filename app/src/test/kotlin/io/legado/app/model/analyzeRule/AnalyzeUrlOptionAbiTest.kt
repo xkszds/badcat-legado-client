@@ -9,6 +9,16 @@ import java.io.File
 
 class AnalyzeUrlOptionAbiTest {
     @Test
+    fun initUrlCanBeCalledExplicitlyAfterConstruction() {
+        val analyze = AnalyzeUrl("https://reader.example/path")
+        val initialUrl = analyze.url
+
+        analyze.initUrl()
+
+        assertEquals(initialUrl, analyze.url)
+    }
+
+    @Test
     fun explicitInitUrlAndWebViewRuleOptionsUseTheSharedBackstageHost() {
         val source = File("src/main/java/io/legado/app/model/analyzeRule/AnalyzeUrl.kt").readText()
         assertTrue(source.contains("fun initUrl()"))

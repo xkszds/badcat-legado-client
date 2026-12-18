@@ -39,7 +39,7 @@ class WebJsExtensionsContractTest {
             "original.withSourceNavigationContext(navigationContext)",
             "WebJsExtensions(",
             "if (isRule)",
-            "\\$getInjectionString\\n\\$mJavaScript",
+            "\$getInjectionString\\n\$mJavaScript",
         ).forEach { assertTrue("Missing BackstageWebView rule bridge contract: $it", backstage.contains(it)) }
         assertTrue(analyzeRule.contains("source = source,"))
         assertTrue(navigationBridge.contains("fun BaseSource.withSourceNavigationContext"))
