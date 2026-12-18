@@ -1,3 +1,9 @@
+## 1659 — Restore the measured-line result model declaration (SOURCE CLOSURE FIXED; PAGINATION OPEN)
+
+- 日期：2026-12-18；固定上游：`gedoor/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `66dde4de8f452fbdaec5fe5a81453fd0d88a0e5f`。
+- Source review of the 1658 adapter exposed a missing `ParagraphLineMetrics` declaration: the adapter referenced the result shape but no production Kotlin source declared it. Added the explicit internal immutable result model with source UTF-16 range, measured widths, aggregate width, draw offsets and compression state, including basic range/width invariants.
+- Existing line-metric instrumentation sources cover the constructed fields; NOT EXECUTED. This closes a source-level type omission only; no claim of compilation or pagination. TextLine/TextPage production and measured page offsets remain open. No Gradle/test/build/CI/APK/workflow/server action; default WebView UI and original APK/data untouched.
+
 ## 1658 — Unify StaticLayout and ZhLayout measured-line adaptation (BOTH LINE-BREAKER PATHS CONNECTED; PAGE PRODUCER OPEN)
 
 - 日期：2026-12-18；固定上游：`gedoor/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `3f4837790000ec29bde32cf7efefc4520c5716a6`。

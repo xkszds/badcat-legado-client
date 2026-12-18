@@ -1,3 +1,5 @@
+- **1659 (current):** Added the missing ParagraphLineMetrics production result type required by the measured-line adapter. Source review only; tests NOT EXECUTED and compilation unverified. TextPage/page-offset producer remains open. No build/CI/APK/workflow/server action.
+
 - **1658 (current):** Unified StaticLayout and ZhLayout UTF-16 line ranges through ParagraphTextMetrics; focused StaticLayout instrumentation source added, NOT EXECUTED. TextPage/page-offset producer remains open. No build/CI/APK/workflow/server action.
 
 - **1657 (current):** Connected pinned ZhLayout breaks to ParagraphTextMetrics, preserving original UTF-16 offsets and applying line-end compression to non-final lines. Chinese-line instrumentation sources added; NOT EXECUTED. This is not a full TextChapterLayout or page producer. No build/CI/APK/workflow/server action.

@@ -186,3 +186,22 @@ internal class ParagraphTextMetrics private constructor(
         }
     }
 }
+
+
+/** One source-aligned measured line emitted by the pinned paragraph line breaker. */
+internal data class ParagraphLineMetrics(
+    val text: String,
+    val chapterStartUtf16: Int,
+    val chapterEndUtf16: Int,
+    val wordWidths: List<Float>,
+    val measuredWidth: Float,
+    val drawOffsets: FloatArray?,
+    val compressedPunctuation: Boolean,
+) {
+    init {
+        require(chapterStartUtf16 >= 0)
+        require(chapterEndUtf16 > chapterStartUtf16)
+        require(wordWidths.isNotEmpty())
+        require(measuredWidth >= 0f)
+    }
+}
