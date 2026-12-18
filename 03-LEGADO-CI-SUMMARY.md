@@ -1,3 +1,6 @@
+- **1686:** Added chapter/page/paragraph state and concrete measured text/HTML/image/button column contracts with focused regression sources; NOT EXECUTED. Real TextChapterLayout producer and measured page-offset publication remain open; no test/build/CI/APK/workflow/server action.
+- **Current status — record 1686 (Phase 3):** Page/chapter state and column model contracts are present, but no production pagination producer is connected. Validation unopened.
+
 - **1685:** Added measured TextLine geometry/column ownership and connected immutable ReviewColumn through the column contract; focused regression source added; NOT EXECUTED. Full TextLine drawing, TextPage/TextChapter and real TextChapterLayout producer remain open; no test/build/CI/APK/workflow/server action.
 - **Current status — record 1685 (Phase 3):** A measured-line geometry/column seam now owns the immutable ReviewColumn renderer. No real TextPage production or page-offset publication exists yet. Validation unopened.
 

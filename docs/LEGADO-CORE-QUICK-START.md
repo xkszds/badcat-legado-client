@@ -1,11 +1,11 @@
-## 1685 — Port measured TextLine geometry and attach immutable review columns (PHASE 3; SOURCE + REGRESSION UPDATED, TEST NOT RUN)
+## 1686 — Port chapter/page state and concrete measured column contracts (PHASE 3; SOURCE + REGRESSION ADDED, TEST NOT RUN)
 
-- 日期：2026-12-19；固定上游：`gedoor/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `19ca26a065fc6c594f5679c4631d9d4705ce4252`。
-- Added a chapter-scoped measured-line owner for UTF-16 chapter ranges, line bounds, column ownership/order, touch and visibility semantics. It ports the geometry/ownership portion of pinned TextLine without importing its global ChapterProvider/ReadBook paint and ContentTextView drawing dependencies.
-- Made the existing immutable-input ReviewColumn implement the measured-column contract, so its real bounds and two-axis hit test can be attached to a measured line rather than remaining an isolated renderer helper.
-- Added regression source for column ownership, reverse lookup, touch boundaries, 60% partial visibility and image visibility; static review corrected the partial-visibility sample to exceed the strict 60% threshold. Tests NOT EXECUTED; compilation unverified. This is not yet the pinned full TextLine drawing implementation, TextPage/TextChapter or TextChapterLayout producer; no page offsets are published.
-- WebView UI, original APK/data, workflows and CI unchanged. No Gradle/test/build/CI/APK/server action. Phase 3 remains open.
-- Next: migrate TextPage/TextChapter and the remaining concrete column types as a compile-closed group, then wire measured line creation into the real layout producer.
+- 日期：2026-12-19；固定上游：`gedoor/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `0d906c7935b25abe01b68ae6e207f635c278b1dc`。
+- Added immutable chapter/page/paragraph entities whose page read lengths come from the first measured line's actual UTF-16 `chapterPosition`, not summed text lengths. Added bounded page lookup, previous/next page positions, content/unread extraction and paragraph reconstruction.
+- Added distinct measured text, HTML, image and button column contracts. Text ranges are UTF-16; image placeholders consume one layout position; hit-testing preserves the pinned BaseColumn x-range behavior and allows the density-converted image touch extension to be supplied explicitly.
+- Added regression sources for measured page offsets, paragraph reconstruction, UTF-16 surrogate-pair ranges and concrete column hit contracts. Static review completed; tests NOT EXECUTED and compilation unverified.
+- This closes the page/chapter state and concrete-column model slice only. It does NOT claim a real TextChapterLayout producer, generated TextPage offsets, full pinned TextLine drawing, or end-to-end pagination. WebView UI, original APK/data, workflows and CI unchanged; no Gradle/test/build/CI/APK/server action.
+- Next: migrate the pinned TextChapterLayout producer against the immutable layout input, create measured lines/pages using the already-ported measurement helpers, and publish page offsets only from those measured pages.
 
 ## 1684 — Migrate ReviewColumn Canvas renderer with immutable inputs (PHASE 3; SOURCE + REGRESSION UPDATED, TEST NOT RUN)
 
