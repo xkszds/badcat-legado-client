@@ -553,6 +553,21 @@ Freeze the exposed Rhino surface as a deterministic manifest, not a hand-maintai
 
 ### 21.6 Deterministic gate before production changes
 
+### 21.6.1 Current source mapping (2026-12-18; no execution evidence)
+
+The six gate labels above map to existing test sources; do not create duplicate classes merely to reproduce the prose names:
+
+| Gate | Current source coverage |
+|---|---|
+| 1 — nested evaluation context | `RhinoNestedEvaluationContextTest`; `RhinoSourceScriptRuntimeTest.nestedAjaxChildBindingsShadowVarLetAndConstResultWithoutLeakingCallerLexicals` |
+| 2 — nested AJAX URL/body stages | `LegadoJavaAjaxRequestAdapterTest` (prepare/execute/complete order, 0-request URL-js failure, one-request bodyJs failure); `AnalyzeUrlSharedTransportTest` (production nested-host guard request counts) |
+| 3 — typed host errors and cancellation | `RhinoSourceScriptRuntimeTest.preservesAllTypedHostFailureCodesThroughRhinoAjaxWrapper`, `parentCancellationThroughNestedAjaxBridgeCancelsActiveTransport`; `RhinoSyncHttpBridgeTest.parentOperationCancellationUnblocksHostAndCancelsRequest` |
+| 4 — request policy parity | `SourceRequestPolicyParityTest` |
+| 5 — Java helper ABI | `LegadoJavaHelperAbiInventoryTest.exposedHelperMethodsMatchFrozenJvmManifest` |
+| 6 — timeout/cancellation precedence | `RhinoSourceScriptRuntimeTest.nestedHostTimeoutWrappedByRhinoBecomesRuleTimeout` and `parentJobCancellationWinsOverNestedTimeoutInRhinoCauseChain` |
+
+The prose labels `LegadoNestedAjaxOptionParityTest`, `LegadoRhinoHostTypedErrorTest`, and `RhinoCancellationCausePrecedenceTest` are not separate current class names; the table identifies the existing equivalent coverage. All listed sources remain **unexecuted**. Gate status is NOT VERIFIED, and PoC-3 remains NOT APPROVED. The 1568 nested-host guard preserves the production boundary; it does not count as a passed gate.
+
 | Gate test | Exact proof required |
 |---|---|
 | `RhinoNestedEvaluationContextTest` | nested sync evaluation preserves outer `allowScriptRun`, coroutine context, recursion accounting, lexical/source globals and current thread; no second source Mutex acquisition |

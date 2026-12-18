@@ -1,3 +1,10 @@
+## 1570 — Reconcile the six PoC-3 gate labels with existing tests
+
+- 日期：2026-12-18。
+- Mapped all six deterministic gates to the existing Rhino runtime, AJAX adapter, shared transport, HTTP bridge, request-policy and helper-ABI test sources. The three prose-only test labels are not separate classes; equivalent coverage already exists under the mapped names, so no duplicate test suites were added.
+- All mapped tests remain unexecuted. Gate status remains NOT VERIFIED and PoC-3 remains NOT APPROVED; the 1568 static-only nested-AJAX guard does not count as a passed gate.
+- Documentation only. No Gradle, CI, APK, artifact download or server action.
+
 ## 1569 — Complete nested-AJAX regression test imports
 
 - 日期：2026-12-18。
