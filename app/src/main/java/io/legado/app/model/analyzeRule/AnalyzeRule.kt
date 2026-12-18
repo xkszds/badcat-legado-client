@@ -967,7 +967,8 @@ class AnalyzeRule(
             urlStr,
             source = source,
             ruleData = book,
-            coroutineContext = coroutineContext
+            coroutineContext = coroutineContext,
+            nestedAjaxHostCall = true,
         )
         return kotlin.runCatching {
             analyzeUrl.getStrResponse().body

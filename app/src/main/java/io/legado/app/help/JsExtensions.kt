@@ -183,7 +183,7 @@ interface JsExtensions : JsEncodeUtils {
         } else {
             url.toString()
         }
-        val analyzeUrl = AnalyzeUrl(urlStr, source = getSource(), callTimeout = callTimeout, coroutineContext = context)
+        val analyzeUrl = AnalyzeUrl(urlStr, source = getSource(), callTimeout = callTimeout, coroutineContext = context, nestedAjaxHostCall = true)
         return kotlin.runCatching {
             analyzeUrl.getStrResponse().body
         }.onFailure {
@@ -206,7 +206,8 @@ interface JsExtensions : JsEncodeUtils {
                 val analyzeUrl = AnalyzeUrl(
                     url,
                     source = getSource(),
-                    coroutineContext = coroutineContext
+                    coroutineContext = coroutineContext,
+                    nestedAjaxHostCall = true,
                 )
                 analyzeUrl.getStrResponseAwait(skipRateLimit = skipRateLimit)
             }.flowOn(IO).toList().toTypedArray()
@@ -226,7 +227,8 @@ interface JsExtensions : JsEncodeUtils {
                     url,
                     source = getSource(),
                     coroutineContext = coroutineContext,
-                    callTimeout = timeout.toLong()
+                    callTimeout = timeout.toLong(),
+                    nestedAjaxHostCall = true,
                 )
                 analyzeUrl.getStrResponseAwait(isTest = true, skipRateLimit = skipRateLimit)
             }.flowOn(IO).toList().toTypedArray()

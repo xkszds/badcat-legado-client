@@ -25,6 +25,7 @@ import io.legado.app.utils.isJsonObject
 import io.legado.app.utils.isJsonArray
 import io.legado.app.constant.AppConst
 import io.legado.app.data.entities.BaseSource
+import io.legado.app.exception.NoStackTraceException
 import io.legado.app.data.entities.Book
 import io.legado.app.data.entities.BookChapter
 import io.legado.app.data.entities.BookSource as LegadoBookSource
@@ -93,6 +94,7 @@ class AnalyzeUrl(
     hasLoginHeader: Boolean = true,
     private val infoMap: MutableMap<String, String>? = null,
     private val extraParams: Map<String, String>? = null,
+    private val nestedAjaxHostCall: Boolean = false,
 ) : JsExtensions {
     constructor(mUrl: String) : this(mUrl, null)
 
@@ -311,6 +313,11 @@ class AnalyzeUrl(
             val bytes = getByteArrayAwait()
             return StrResponse(url, HexUtil.encodeHexStr(bytes))
         }
+        if (nestedAjaxHostCall && webView && useWebView) {
+            throw NoStackTraceException(
+                "Nested java.ajax WebView execution is gated until the Rhino nested-execution checks pass"
+            )
+        }
         val startedAt = System.currentTimeMillis()
         return try {
             if (!skipRateLimit) {
@@ -468,6 +475,11 @@ class AnalyzeUrl(
     fun getTag(): String? = source?.getTag()
 
     fun evalJS(jsStr: String, result: Any? = null): Any? {
+        if (nestedAjaxHostCall) {
+            throw NoStackTraceException(
+                "Nested java.ajax URL-js/bodyJs evaluation is gated until the Rhino nested-execution checks pass"
+            )
+        }
         val bindings = buildScriptBindings { values ->
             values["java"] = this
             values["baseUrl"] = baseUrl

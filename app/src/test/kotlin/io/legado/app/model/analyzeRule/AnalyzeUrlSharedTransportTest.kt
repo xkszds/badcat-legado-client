@@ -16,6 +16,8 @@ import okhttp3.Request
 import okhttp3.Response
 import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.After
 import org.junit.Test
@@ -56,6 +58,7 @@ class AnalyzeUrlSharedTransportTest {
 
         val analyze = AnalyzeUrl(
             "https://reader.example/search?q=hello world, {\"method\":\"GET\",\"retry\":2}",
+            nestedAjaxHostCall = true,
         )
         val response = analyze.getStrResponseAwait()
 
@@ -139,8 +142,84 @@ class AnalyzeUrlSharedTransportTest {
         assertEquals("avatar", upload.name)
         assertEquals("cover.bin", upload.fileName)
         assertEquals("application/octet-stream", upload.contentType)
-        assertContentEquals(byteArrayOf(1, 2, 3), upload.bytes)
+        assertArrayEquals(byteArrayOf(1, 2, 3), upload.bytes)
         assertEquals("hello", request.multipartParts.last().value)
+    }
+
+
+    private fun recordingClient(
+        captured: MutableList<SourceHttpRequest>,
+        responseBody: String = "fixture response",
+    ): SourceRequestClient = object : SourceRequestClient {
+        override suspend fun execute(request: SourceHttpRequest): EngineResult<SourceHttpResponse> {
+            captured += request
+            val rawRequest = Request.Builder().url(request.url).build()
+            val raw = Response.Builder()
+                .request(rawRequest)
+                .protocol(Protocol.HTTP_1_1)
+                .code(200)
+                .message("OK")
+                .body(responseBody.toResponseBody("text/plain".toMediaType()))
+                .build()
+            return EngineResult.Success(
+                SourceHttpResponse(
+                    statusCode = 200,
+                    finalUrl = request.url,
+                    body = responseBody,
+                    statusMessage = "OK",
+                    rawResponse = raw,
+                ),
+            )
+        }
+    }
+
+    @Test
+    fun nestedAjaxUrlJsFailsBeforeTransport() {
+        val captured = mutableListOf<SourceHttpRequest>()
+        installEmptyCookieStore()
+        AnalyzeUrlHttpRuntime.install(recordingClient(captured), SourceRequestRateLimiter { _, _ -> })
+
+        val result = runCatching {
+            AnalyzeUrl(
+                """https://reader.example/path, {"js":"result + '/rewritten'"}""",
+                nestedAjaxHostCall = true,
+            )
+        }
+
+        assertTrue(result.isFailure)
+        assertEquals(0, captured.size)
+    }
+
+    @Test
+    fun nestedAjaxBodyJsFailsAfterExactlyOneTransportRequest() = runBlocking {
+        val captured = mutableListOf<SourceHttpRequest>()
+        installEmptyCookieStore()
+        AnalyzeUrlHttpRuntime.install(recordingClient(captured), SourceRequestRateLimiter { _, _ -> })
+        val analyze = AnalyzeUrl(
+            """https://reader.example/path, {"bodyJs":"result.toUpperCase()"}""",
+            nestedAjaxHostCall = true,
+        )
+
+        val result = runCatching { analyze.getStrResponseAwait() }
+
+        assertTrue(result.isFailure)
+        assertEquals(1, captured.size)
+    }
+
+    @Test
+    fun nestedAjaxWebViewFailsBeforeTransport() = runBlocking {
+        val captured = mutableListOf<SourceHttpRequest>()
+        installEmptyCookieStore()
+        AnalyzeUrlHttpRuntime.install(recordingClient(captured), SourceRequestRateLimiter { _, _ -> })
+        val analyze = AnalyzeUrl(
+            """https://reader.example/path, {"webView":true}""",
+            nestedAjaxHostCall = true,
+        )
+
+        val result = runCatching { analyze.getStrResponseAwait() }
+
+        assertTrue(result.isFailure)
+        assertEquals(0, captured.size)
     }
 
     private fun installEmptyCookieStore() {

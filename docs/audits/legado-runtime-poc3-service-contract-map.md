@@ -686,6 +686,12 @@ The application-level `RhinoNestedEvaluationContextTest` must additionally prove
 - 未运行 Gradle/单测/CI，未使用服务器，未改 workflow，未构建 APK。Gate #2 未通过，PoC-3 NOT APPROVED。
 
 
+#### 24.8 amendment — preserve the nested-AJAX production gate after AnalyzeRule migration (2026-12-18; 1568)
+
+- The full pinned `AnalyzeRule` migration exposes `java.ajax`; its upstream implementation constructs `AnalyzeUrl` directly. To keep §21.6 / §24.9 gates authoritative, the application host now marks `AnalyzeRule.ajax`, `JsExtensions.ajax`, `ajaxAll`, and `ajaxTestAll` as nested-AJAX callers.
+- Marked nested callers may still use static URL options through the existing shared transport. URL-option `js`/embedded scripts fail before transport; `bodyJs` fails after exactly one transport request; `webView=true` fails before transport. This is an explicit fail-closed boundary, not production nested-evaluation wiring.
+- Focused regression source asserts request counts for all three dynamic cases and that static nested-AJAX options remain allowed. Tests remain unexecuted. No production `sourceAjaxHostCall` callback is installed; PoC-3 remains NOT APPROVED until all six §21.6 gates execute and pass.
+
 ### 24.9 Gate #1/#2 application runtime integration fixture (第三类 0702；registered, not implemented)
 
 - **Task ID:** `R3-LEGADO-NESTED-AJAX-RUNTIME-INTEGRATION-20261210-0702`.
