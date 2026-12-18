@@ -42,7 +42,7 @@ import kotlin.math.min
  * derived from PdfRenderer metadata. Uncached EPUB resources are read directly
  * from a read-only ZIP entry with a strict decompressed-byte cap; no EpubFile
  * owner is created, so cover initialization and image-cache writes are avoided.
- * MOBI and other unsupported or missing images remain unresolved.
+ * MOBI resources use a bounded read-only PDB probe; unsupported or missing images remain unresolved.
  */
 private const val MAX_EPUB_IMAGE_BYTES = 16 * 1024 * 1024
 private const val MAX_EPUB_METADATA_BYTES = 1024 * 1024

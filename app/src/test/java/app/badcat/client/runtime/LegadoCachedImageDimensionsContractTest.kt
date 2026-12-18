@@ -21,7 +21,7 @@ class LegadoCachedImageDimensionsContractTest {
         assertFalse(source.contains("ImageProvider.cacheImage"))
         assertFalse(source.contains("BookHelp.saveImage"))
         assertFalse(source.contains("FileOutputStream"))
-        assertTrue(source.contains("other missing images remain unresolved"))
+        assertTrue(source.contains("else -> null"))
     }
 
     @Test

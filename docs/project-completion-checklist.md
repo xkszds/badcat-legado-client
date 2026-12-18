@@ -1,3 +1,12 @@
+## 1650 — Add bounded read-only MOBI image-resource lookup (SOURCE COMPLETE; NOT VERIFIED)
+
+- 日期：2026-12-18；固定上游：`gedoor/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `c454ef1256baeb35f0754c8b8d93eb5d8146beca`。
+- Added an image-only PDB reader wired into `LegadoCachedImageDimensions` for local MOBI/AZW3 books. It reads the 78-byte PDB header, a bounded 16-bit record-offset table, record 0 (max 1 MiB), an optional KF8 boundary header, and only the requested image record (max 16 MiB). Unsigned offsets stay Long, offsets must be monotonic and inside the file, and positional reads loop until complete.
+- Mirrors pinned KF6 `recindex:N` and KF8 `kindle:embed:ID` base-32 mapping; `flow`, malformed IDs, invalid boundaries, unsupported URIs and out-of-range records fail closed. Hybrid KF6/KF8 selection follows the pinned boundary-record check while retaining the initial MOBI header resourceStart.
+- Does not construct `MobiReader`, `MobiBook` or `MobiFile`; therefore it does not decompress text records, create full-book offsets, or invoke cover initialization/cache writes. Only image bounds are decoded; SVG fallback remains bounded to the already-capped record bytes.
+- Added locator contract tests and source-contract coverage. Fixed a stale EPUB test assertion that did not match the production fallback branch. Tests NOT EXECUTED; static review only.
+- Real `TextChapterLayout` page producer, measured `TextPage.chapterPosition` offsets and immutable chapter-bound ChapterProvider review inputs remain open. No Gradle/test/build/CI/APK/workflow/server action. Default WebView UI and original APK/data untouched.
+
 ## 1649 — Complete bounded read-only EPUB image-resource lookup (PARTIAL)
 
 - 日期：2026-12-18；固定上游：`gedoor/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `12fedc317ef650d8f1612a9349309078e376a2c7`。
@@ -1501,3 +1510,13 @@
 - Added adapter regression source for byte and streaming consumption through `executeOwned()`, proving these paths do not fall back to decoded snapshots. Test source is not executed; no Gradle/CI/APK/server action.
 - Remaining: compare and complete the full pinned byte/stream/ResponseBody helper ABI and AnalyzeUrl call sites; migrate Cronet runtime artifacts/loader/init. Stage 3 remains open.
 
+
+
+## 唯一下一步
+
+继续第三阶段真实分页生产链，不再回头重复已闭合的 EPUB/PDF/MOBI 只读图片探针：
+1. 先把 pinned `ChapterProvider` 的 Review `count/key` maps、book/source/chapter identity、chapter index 和 request/version fence 作为不可变输入，接入真实 page producer 和消费方；禁止 Activity、ReadBook cursor 或全局单例回退。
+2. 以 pinned `TextChapterLayout` 为核心，成组迁入 `TextChapter`、`TextPage`、`TextLine`、`TextParagraph`、columns 及其精确依赖；布局与绘制只在调用图证明可分离时拆分，不能使用 DTO、空实现或伪造列替代。
+3. 将有界只读图片尺寸输入接入真实 ImageColumn/layout，保持未解析资源 fail-closed。
+4. 页码和偏移必须由实际生成的 `TextPage.chapterPosition` 得出；连接真实页索引与现有读取会话后，才能声称非零页可用。
+5. 同步相关回归测试与所有清单；Stage 3 完全闭合前不启动第一层 CI/八大类验收，不构建 APK。
