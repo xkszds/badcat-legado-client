@@ -1,3 +1,10 @@
+## Current status — 1579 (PARTIAL)
+
+- Added a typed reader-host adapter and connected SourceChapterActivity to expose its current source/book/chapter/text snapshot, main-thread chapter-load callback and status reporting. Existing WebView layout is unchanged.
+- Missing: paragraph/image UTF-16 mapping, previous/next chapter helpers, read-aloud progress synchronization, process-scoped session continuity after Activity destruction and host-loss recovery. Do not claim the reader-host contract or read-aloud playback closed.
+- Registry/Activity source-contract tests are present but unexecuted. No Gradle, CI, APK, artifact download or server action.
+
+
 # Third-category CI summary
 
 ## Purpose

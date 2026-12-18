@@ -1,3 +1,8 @@
+## 1579 — Partial read-aloud reader host
+
+- `ReadAloudReaderHost` is the typed bridge from the current Badcat `SourceChapterActivity` to a future read-aloud service. It exposes the real source/book/chapter/text snapshot, callback-based chapter loading and status reporting; the registry weakly references the Activity and identity-checks detach.
+- The current chapter content model remains text-only. Stable paragraph/image UTF-16 mapping, progress synchronization, previous/next semantics and a process-scoped background session/lost-host policy are still open. Do not treat this as upstream `ReadBook`/Canvas parity or playback service closure.
+
 ## 1489 — Verification attempt/result lifecycle update
 
 - The pinned `VerificationFlightRegistry` and `SourceVerificationHelp` attempt state are now present: source/host flight key, owner/waiter coalescing, timeout, cancellation, retry after abandoned owner, error propagation, result-key wakeup and cleanup.

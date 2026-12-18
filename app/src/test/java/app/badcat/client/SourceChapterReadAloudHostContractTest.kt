@@ -1,0 +1,29 @@
+package app.badcat.client
+
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.File
+
+class SourceChapterReadAloudHostContractTest {
+
+    @Test
+    fun `existing reader exposes typed read aloud state without replacing its WebView UI`() {
+        val source = projectFile().readText()
+        assertTrue(source.contains("class SourceChapterActivity : Activity(), ReadAloudReaderHost"))
+        assertTrue(source.contains("private lateinit var body: android.webkit.WebView"))
+        assertTrue(source.contains("currentChapterText"))
+        assertTrue(source.contains("override fun readAloudSnapshot(): ReadAloudReaderSnapshot?"))
+        assertTrue(source.contains("ReadAloudReaderHostRegistry.attach(this)"))
+        assertTrue(source.contains("ReadAloudReaderHostRegistry.detach(this)"))
+        assertTrue(source.contains("override fun requestReadAloudChapter("))
+        assertTrue(source.contains("loadChapterAt(index, onLoaded)"))
+        assertTrue(source.contains("override fun showReadAloudStatus(message: String)"))
+    }
+
+    private fun projectFile(): File {
+        return listOf(
+            File("src/main/java/app/badcat/client/SourceBookActivity.kt"),
+            File("app/src/main/java/app/badcat/client/SourceBookActivity.kt")
+        ).firstOrNull { it.isFile } ?: error("Missing SourceBookActivity.kt")
+    }
+}

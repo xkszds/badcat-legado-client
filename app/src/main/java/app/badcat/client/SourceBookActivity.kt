@@ -15,6 +15,9 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import app.badcat.client.runtime.BadcatReadingEngineFactory
+import app.badcat.client.runtime.ReadAloudReaderHost
+import app.badcat.client.runtime.ReadAloudReaderHostRegistry
+import app.badcat.client.runtime.ReadAloudReaderSnapshot
 import app.badcat.engine.BookChapter
 import app.badcat.engine.ChapterCatalogQuery
 import app.badcat.engine.EngineResult
@@ -498,7 +501,7 @@ class SourceBookActivity : Activity() {
 }
 
 /** Development reader with TOC-based chapter navigation and saved progress. */
-class SourceChapterActivity : Activity() {
+class SourceChapterActivity : Activity(), ReadAloudReaderHost {
     private val worker = Executors.newSingleThreadExecutor()
     private val mainHandler = Handler(Looper.getMainLooper())
     private lateinit var engine: ReadingEngine
@@ -525,14 +528,16 @@ class SourceChapterActivity : Activity() {
     private lateinit var sourceId: String
     private lateinit var bookUrl: String
     private lateinit var bookName: String
-    private var chapters: List<BookChapter> = emptyList()
-    private var currentIndex: Int = -1
-    private var currentChapterUrl: String = ""
+    @Volatile private var chapters: List<BookChapter> = emptyList()
+    @Volatile private var currentIndex: Int = -1
+    @Volatile private var currentChapterUrl: String = ""
+    private val readAloudSessionId = System.nanoTime()
+    @Volatile private var readAloudHostActive = true
     private var textSizeSp: Float = 18f
     private var lineSpacingMultiplier: Float = 1.15f
     private var readerTheme: Int = 0
-    private var currentChapterText: String = ""
-    private var currentChapterTitle: String = ""
+    @Volatile private var currentChapterText: String = ""
+    @Volatile private var currentChapterTitle: String = ""
     private var currentHighlightMarkup: ReaderHighlightMarkup.Markup? = null
     private var highlightRefreshGeneration: Long = 0L
     private var pendingScrollY: Int? = null
@@ -711,7 +716,45 @@ class SourceChapterActivity : Activity() {
             status.text = "缺少书源、书籍地址或章节地址"
             return
         }
+        ReadAloudReaderHostRegistry.attach(this)
         loadInitial(chapterTitle)
+    }
+
+    override fun readAloudSnapshot(): ReadAloudReaderSnapshot? {
+        if (!readAloudHostActive || sourceId.isBlank() || bookUrl.isBlank() ||
+            currentChapterUrl.isBlank() || currentChapterText.isBlank()
+        ) return null
+        return ReadAloudReaderSnapshot(
+            sessionId = readAloudSessionId,
+            sourceId = sourceId,
+            bookUrl = bookUrl,
+            bookName = bookName,
+            chapterUrl = currentChapterUrl,
+            chapterTitle = currentChapterTitle,
+            chapterIndex = currentIndex.coerceAtLeast(0),
+            chapterCount = chapters.size,
+            text = currentChapterText,
+        )
+    }
+
+    override fun requestReadAloudChapter(
+        index: Int,
+        onLoaded: (ReadAloudReaderSnapshot?) -> Unit,
+    ): Boolean {
+        if (!readAloudHostActive) return false
+        return mainHandler.post {
+            if (!readAloudHostActive) {
+                onLoaded(null)
+            } else {
+                loadChapterAt(index, onLoaded)
+            }
+        }
+    }
+
+    override fun showReadAloudStatus(message: String) {
+        mainHandler.post {
+            if (readAloudHostActive && ::status.isInitialized) status.text = message
+        }
     }
 
     private fun loadInitial(fallbackTitle: String) {
@@ -977,8 +1020,18 @@ class SourceChapterActivity : Activity() {
         }
     }
 
-    private fun loadChapterAt(target: Int) {
-        if (target !in chapters.indices || target == currentIndex) return
+    private fun loadChapterAt(
+        target: Int,
+        onLoaded: ((ReadAloudReaderSnapshot?) -> Unit)? = null,
+    ) {
+        if (target !in chapters.indices) {
+            onLoaded?.invoke(null)
+            return
+        }
+        if (target == currentIndex) {
+            onLoaded?.invoke(readAloudSnapshot())
+            return
+        }
         saveCurrentScrollPosition()
         val chapter = chapters[target]
         previousButton.isEnabled = false
@@ -993,8 +1046,13 @@ class SourceChapterActivity : Activity() {
                 )
             }
             mainHandler.post {
+                if (isFinishing || isDestroyed) {
+                    onLoaded?.invoke(null)
+                    return@post
+                }
                 if (result is EngineResult.Success) currentIndex = target
                 renderChapter(chapter, result, EngineResult.Success(chapters), highlightMarkup)
+                onLoaded?.invoke(if (result is EngineResult.Success) readAloudSnapshot() else null)
             }
         }
     }
@@ -1245,6 +1303,8 @@ class SourceChapterActivity : Activity() {
     }
 
     override fun onDestroy() {
+        readAloudHostActive = false
+        ReadAloudReaderHostRegistry.detach(this)
         lockScreenRunnable?.let { mainHandler.removeCallbacks(it) }
         mainHandler.removeCallbacks(infoRefreshRunnable)
         highlightRefreshGeneration++

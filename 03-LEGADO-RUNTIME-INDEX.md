@@ -1,3 +1,11 @@
+## 1579 — Introduce a typed read-aloud reader-host adapter (PARTIAL)
+
+- 日期：2026-12-18。
+- Added `ReadAloudReaderSnapshot`, `ReadAloudReaderHost` and a weak-reference `ReadAloudReaderHostRegistry`; the bridge exposes the actual source/book/chapter/text snapshot, callback-based chapter loading and status reporting without retaining an Activity or using `Any?`.
+- Connected the existing `SourceChapterActivity` to the host contract. Snapshot fields are safely published across service threads; chapter requests/status changes are marshalled to the main thread; chapter callbacks return after rendering; registry detach is identity-checked.
+- Existing WebView reader layout and controls are unchanged. Added registry and reader-host source-contract tests; not executed.
+- NOT CLOSED: stable paragraph/image UTF-16 position mapping, explicit previous/next helpers, read-aloud progress-to-reader synchronization, process-scoped session continuity after Activity destruction, and service-lost-host recovery. This is a host-adapter foundation only, not BaseReadAloudService/HttpReadAloudService playback. No Gradle, CI, APK, server or UI redesign.
+
 ## 1579 — Migrate paragraph speech items, chunk queue and event-driven prefetch state
 
 - 日期：2026-12-18。

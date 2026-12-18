@@ -1,3 +1,11 @@
+## 1579 — Introduce a typed read-aloud reader-host adapter (PARTIAL)
+
+- 日期：2026-12-18。
+- Added `ReadAloudReaderSnapshot`, `ReadAloudReaderHost` and a weak-reference `ReadAloudReaderHostRegistry`; the bridge exposes the actual source/book/chapter/text snapshot, callback-based chapter loading and status reporting without retaining an Activity or using `Any?`.
+- Connected the existing `SourceChapterActivity` to the host contract. Snapshot fields are safely published across service threads; chapter requests/status changes are marshalled to the main thread; chapter callbacks return after rendering; registry detach is identity-checked.
+- Existing WebView reader layout and controls are unchanged. Added registry and reader-host source-contract tests; not executed.
+- NOT CLOSED: stable paragraph/image UTF-16 position mapping, explicit previous/next helpers, read-aloud progress-to-reader synchronization, process-scoped session continuity after Activity destruction, and service-lost-host recovery. This is a host-adapter foundation only, not BaseReadAloudService/HttpReadAloudService playback. No Gradle, CI, APK, server or UI redesign.
+
 # Legado core quick start
 
 > **【历史术语警告｜防止任务跑偏】** 旧分支/历史审计中的 Stage-0、Stage-1、Runtime-3.0 Stage 0/1、Task 026/027 等，只是旧架构审计或旧验证工作流标签，不是当前开发阶段编号，也不是当前数字任务记录号。不得因看到这些词就切换阶段、恢复旧门禁或暂停当前主线。当前开发顺序只按 AGENTS.md 的六阶段；第三类任务只按 03-LEGADO-RUNTIME-INDEX.md 的数字记录顺序推进。数字编号（例如 1051）是任务记录，不得改称 Stage-0。历史条目的待办/阻断状态不得覆盖 main 后续记录。
@@ -34,7 +42,9 @@
 
 ## 唯一下一步
 
-定义并验证真实的 SourceBookActivity reader-host contract：提供当前书籍/章节/正文快照、稳定段落/图片 UTF-16 位置映射、前后章加载、朗读进度同步、生命周期和后台服务失联策略；复用现有 ReadingEngine、BookSource/BookChapter、BookHelp、AnalyzeUrl、CookieStore 与 ExoPlayer owners。之后才能迁入并接线 BaseReadAloudService/HttpReadAloudService。不要复制上游 ReadBookActivity/Canvas 页面，也不要造空 ReadBook/ChapterProvider 适配器；不改变现有阅读器视觉布局。
+继续闭合 1579 的 reader-host contract，当前仅完成 typed snapshot、单章加载回调、状态回传和弱引用生命周期登记。尚缺：稳定段落/图片 UTF-16 位置映射；明确的上一章/下一章请求；朗读 UTF-16 进度回写到现有 WebView 段落；Activity 销毁后仍可由进程级 session 持有 ReadingEngine、BookChapter 列表和最后正文快照；session/host 丢失时的继续/停止策略。当前 `ChapterContent` 仅有纯文本，没有图片节点；不得伪造图片偏移，需先决定并实现有类型的内容段/图片锚点来源。
+
+复用现有 ReadingEngine、BookSource/BookChapter、BookHelp、AnalyzeUrl、CookieStore 与 ExoPlayer owners。上述 host contract 闭合后，才迁入并接线 BaseReadAloudService/HttpReadAloudService。不要复制上游 ReadBookActivity/Canvas 页面，也不要造空 ReadBook/ChapterProvider 适配器；不改变现有阅读器视觉布局。
 
 ## 执行边界
 
