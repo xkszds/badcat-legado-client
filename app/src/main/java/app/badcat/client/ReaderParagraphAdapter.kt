@@ -24,6 +24,7 @@ internal class ReaderParagraphAdapter(
 ) : RecyclerView.Adapter<ReaderParagraphAdapter.Holder>() {
     var onImageClick: ((app.badcat.engine.ChapterImageAnchor) -> Unit)? = null
     var onParagraphMenu: (() -> Unit)? = null
+    var onLastItemSizeChanged: (() -> Unit)? = null
     private var items: List<ReaderParagraphRow> = emptyList()
     private var activeId: String? = null
     private var sourceId: String = ""
@@ -146,7 +147,11 @@ internal class ReaderParagraphAdapter(
                 }
             }
         }
-        return Holder(view)
+        val holder = Holder(view)
+        view.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+            if (holder.bindingAdapterPosition == itemCount - 1) onLastItemSizeChanged?.invoke()
+        }
+        return holder
     }
 
     override fun onBindViewHolder(holder: Holder, position: Int) {

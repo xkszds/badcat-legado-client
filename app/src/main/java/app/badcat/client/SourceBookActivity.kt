@@ -720,6 +720,9 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                 }
             }
             onParagraphMenu = { showReaderTools() }
+            onLastItemSizeChanged = {
+                if (::paragraphList.isInitialized) paragraphList.post { paragraphList.invalidateItemDecorations() }
+            }
         }
         paragraphList = RecyclerView(this).apply {
             layoutManager = LinearLayoutManager(this@SourceChapterActivity)
