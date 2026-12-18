@@ -1,3 +1,11 @@
+## 1652 — Migrate pinned punctuation compression engine primitive (SOURCE ADDED; PRODUCER NOT YET CONNECTED)
+
+- 日期：2026-12-18；固定上游：`gedoor/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `05afd9d56200d1eea518d28f1e88a1240b46a06b`。
+- Migrated pinned `PunctuationCompressRule` and `PunctuationCompressor` verbatim into the Legado page-provider package, together with the upstream `PunctuationCompressRuleTest` regression suite. The target already contains the exact pinned `PunctuationCompressMode` enum; it is reused without duplication.
+- Covers punctuation classes, adjacent-pair decisions, variation-selector/multi-codepoint exclusion, glyph-bearing-aware trim width and draw offsets; compressor retains per-paint glyph metrics, paragraph exclusions, zero-width grouping, line-end compression and per-position state.
+- This is a real upstream layout primitive migration, **not** a functioning pagination path: `TextChapterLayout` does not yet call it, and this change produces no measured `TextPage.chapterPosition`. The page producer, immutable chapter layout context, Review inputs and read-only image injection remain open.
+- Regression tests added but NOT EXECUTED. No Gradle/test/build/CI/APK/workflow/server action. Default Badcat WebView UI and original APK/data untouched.
+
 ## 1651 — Connect bounded MOBI dimensions to the image resolver (SOURCE COMPLETE; NOT VERIFIED)
 
 - 日期：2026-12-18；固定上游：`gedoor/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `7efe12721f220e0a648a57fad8f610306affb91a`。
