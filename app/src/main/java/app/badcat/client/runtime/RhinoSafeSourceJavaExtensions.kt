@@ -60,6 +60,8 @@ import org.htmlunit.corejs.javascript.Function
 import org.htmlunit.corejs.javascript.Undefined
 import org.htmlunit.corejs.javascript.ScriptableObject
 import org.htmlunit.corejs.javascript.Wrapper
+import com.script.rhino.RhinoWrapFactory
+import io.legado.app.help.rhino.NativeBaseSource
 
 private fun isHutoolBlankHexCharacter(character: Char): Boolean =
     Character.isWhitespace(character) ||
@@ -1403,6 +1405,10 @@ class RhinoSafeSourceJavaExtensions(
     }
 
     companion object {
+        init {
+            RhinoWrapFactory.register(RhinoSafeSourceJavaExtensions::class.java, NativeBaseSource.factory)
+        }
+
         private val LEGADO_URL_OPTION_PATTERN = Regex("\\s*,\\s*(?=\\{)")
         private val LEGADO_FILE_SUFFIX_PATTERN = Regex("[a-z\\d]+", RegexOption.IGNORE_CASE)
         const val DEFAULT_WEBVIEW_USER_AGENT = "Mozilla/5.0 (Linux; Android 12) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/120.0.0.0 Mobile Safari/537.36"

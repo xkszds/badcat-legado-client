@@ -3,6 +3,7 @@ package app.badcat.client.runtime
 import app.badcat.engine.BookSource
 import io.legado.app.model.BatchContentContext
 import com.script.ScriptBindings
+import com.script.rhino.RhinoScriptEngine
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.assertEquals
@@ -39,6 +40,39 @@ class RhinoSourceContextCompatibilityTest {
 
         source.updateSourceNavigationContext(Dispatchers.Default)
         assertEquals(Dispatchers.Default, java.getSourceNavigationContext())
+    }
+
+    @Test
+    fun javaBridgeUsesPinnedBaseSourcePropertyWriteRules() {
+        val model = BookSource(
+            id = "base-source-property-contract",
+            name = "Property contract",
+            baseUrl = "https://property.example/",
+            loginUrl = "https://property.example/login",
+        )
+        val source = RhinoSourceLoginExtensions(
+            sourceId = model.id,
+            store = InMemorySourceLoginSessionStore,
+            loginUrl = model.loginUrl,
+            sourceModel = model,
+        )
+        val java = RhinoSafeSourceJavaExtensions(
+            sourceId = model.id,
+            store = InMemorySourceScriptKeyValueStore,
+            sourceContextProvider = { source },
+        )
+        val scope = ScriptBindings().apply { this["java"] = java }
+
+        val result = RhinoScriptEngine.eval(
+            "java.loginUrl = 'https://changed.example/login'; " +
+                "java.variable = 'source-variable'; " +
+                "[java.loginUrl, java.variable, typeof java.setLoginUrl].join('|')",
+            scope,
+        )
+
+        assertEquals("https://property.example/login|source-variable|undefined", result)
+        assertEquals("https://property.example/login", source.loginUrl)
+        assertEquals("source-variable", source.getVariable())
     }
 
     @Test

@@ -81,3 +81,5 @@
 - Never report tests as passed unless they were actually executed and results inspected.
 
 - Phase-3 record 1662 tightens the Rhino host's batch-context bridge to the existing `BatchContentContext?` type. This is a source-contract correction only; it does not change third-category pagination status or authorize/run validation. Regression sources remain NOT EXECUTED.
+
+- **1663:** Ported and registered pinned `NativeBaseSource` property-access semantics for the active Rhino source bridge. Regression source covers read-only source properties, hidden `setX`, and writable `variable`. NOT EXECUTED; no build/CI/APK/workflow/server action. Full concrete BaseSource/JsExtensions identity remains open.

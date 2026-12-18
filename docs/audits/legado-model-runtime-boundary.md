@@ -391,3 +391,8 @@ LocalTextBookReader now uses Book.getLocalUri(), so TXT byte-range reads share t
 ## BatchContentContext typed bridge correction (record 1662)
 
 The real app-side `io.legado.app.model.BatchContentContext` already exists and is used by `AnalyzeRule`, `BookContent` and `JsSourceEngine`. Record 1662 removes the stale `Any?` erasure from the separate Rhino host-capability/login-context bridge: `currentBatchContext()`, the login bridge's stored/provider context and `RhinoSafeSourceJavaExtensions.getBatchContext()` now all expose `BatchContentContext?`. The public `cacheContent(chapter: Any?, content: String)` parameter remains `Any?` by design because the pinned JS ABI accepts a wrapped chapter object or URL string. This does not complete the full BaseSource/JsExtensions dependency closure, change the root source/sourceApi identity, or connect a production batch owner to this Rhino host. Batch save/cache execution remains Phase 5.
+
+
+## 1663 — NativeBaseSource property-access wrapper
+
+The pinned `NativeBaseSource` wrapper is now present in its original package and registered for the runtime's `RhinoSafeSourceJavaExtensions` object through `RhinoWrapFactory`. It preserves the upstream JavaScript property contract: generated `setX` methods for ordinary source properties are hidden; `put` accepts only the special `variable` property; getters remain available. This is a compatibility wrapper around the current bridge, not proof that `java`/`source`/`sourceApi` are already the same concrete upstream `BaseSource` instance. A focused Rhino regression source was added but not executed. Full BaseSource/JsExtensions ABI and concrete object identity remain open.

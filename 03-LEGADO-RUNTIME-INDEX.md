@@ -1,3 +1,11 @@
+## 1663 — Apply pinned NativeBaseSource property semantics to the Rhino source bridge (PHASE 3; SOURCE UPDATED, TEST NOT RUN)
+
+- 日期：2026-12-18；固定上游：`gedoor/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `ea309713fb6afa5c6347f0f52c93fbf5c32b05a3`。
+- Ported the pinned `io.legado.app.help.rhino.NativeBaseSource` wrapper and registered its factory for the active `RhinoSafeSourceJavaExtensions` bridge in `RhinoWrapFactory`. Source properties remain readable, ordinary `setX` methods are hidden, arbitrary property writes are ignored, and the special `variable` property still routes through `setVariable`.
+- Added a Rhino regression source proving that assigning `java.loginUrl` does not mutate the source context, `java.setLoginUrl` is hidden, and `java.variable` remains writable.
+- This closes the BaseSource JavaScript property-access wrapper seam only. It does not claim the custom bridge is now the concrete upstream `BaseSource`/BookSource object, does not close the complete `JsExtensions` ABI or source object identity, and does not change search/detail/TOC/content execution order or the default WebView reader UI.
+- Regression source NOT EXECUTED. No Gradle/test/build/CI/APK/workflow/server action; original APK/data untouched.
+
 ## 1662 — Preserve the real BatchContentContext type across the Rhino host bridge (PHASE 3; SOURCE UPDATED, TEST NOT RUN)
 
 - 日期：2026-12-18；固定上游：`gedoor/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `1b504f243ebf5f2380e650dd54efd8d17c0221ad`。
