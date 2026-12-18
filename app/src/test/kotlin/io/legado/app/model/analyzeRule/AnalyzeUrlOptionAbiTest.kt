@@ -5,8 +5,20 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 
 class AnalyzeUrlOptionAbiTest {
+    @Test
+    fun explicitInitUrlAndWebViewRuleOptionsUseTheSharedBackstageHost() {
+        val source = File("src/main/java/io/legado/app/model/analyzeRule/AnalyzeUrl.kt").readText()
+        assertTrue(source.contains("fun initUrl()"))
+        assertTrue(source.contains("if (webView && useWebView)"))
+        assertTrue(source.contains("BackstageWebView("))
+        assertTrue(source.contains("javaScript = webJs ?: jsStr"))
+        assertTrue(source.contains("sourceRegex = sourceRegex"))
+        assertFalse(source.contains("AnalyzeUrl WebView host is not installed"))
+    }
+
     @Test
     fun urlOptionPreservesPinnedTimeoutRedirectDnsAndBodyCoercion() {
         val option = AnalyzeUrl.UrlOption()

@@ -32,6 +32,7 @@ import io.legado.app.help.CacheManager
 import io.legado.app.help.JsExtensions
 import io.legado.app.help.config.AppConfig
 import io.legado.app.help.http.SharedHttpHelperAdapter
+import io.legado.app.help.http.BackstageWebView
 import io.legado.app.help.http.CookieStore
 import io.legado.app.help.http.CookieManager
 import app.badcat.client.runtime.cookieStoreKeyForUrl
@@ -128,7 +129,7 @@ class AnalyzeUrl(
         headerMap.putAll(selectedHeaders)
         // The lowercase source-level proxy key is transport metadata, not an HTTP header.
         headerMap.remove("proxy")
-        initializeUrl()
+        initUrl()
         initialHeaderMap.putAll(headerMap)
     }
 
@@ -142,7 +143,7 @@ class AnalyzeUrl(
         return targetDomain.equals(sourceDomain, ignoreCase = true)
     }
 
-    private fun initializeUrl() {
+    fun initUrl() {
         val evaluator = object : LegadoEmbeddedScriptEvaluator {
             override suspend fun evaluate(script: String, key: String?, page: Int?): EngineResult<Any?> =
                 EngineResult.Success(evalJS(script))
@@ -312,23 +313,51 @@ class AnalyzeUrl(
         }
         val startedAt = System.currentTimeMillis()
         return try {
-            if (webView && useWebView) {
-                throw UnsupportedOperationException("AnalyzeUrl WebView host is not installed")
+            if (!skipRateLimit) {
+                AnalyzeUrlHttpRuntime.rateLimiter().acquire(engineSource().id, engineSource().concurrentRate)
             }
-            if (!skipRateLimit) AnalyzeUrlHttpRuntime.rateLimiter().acquire(engineSource().id, engineSource().concurrentRate)
-            val response = http().newCallStrResponse(request(), retry)
-            var body = response.body.orEmpty()
-            val contentType = response.raw.body?.contentType()?.toString()
-            if (contentType?.matches(Regex("(application|text)/\\w*\\+?xml.*")) == true &&
-                !body.trim().startsWith("<?xml", ignoreCase = true)
-            ) {
-                body = "<?xml version=\"1.0\"?>" + body
-            } else if (bodyJs != null) {
-                body = evalJS(bodyJs!!, body).toString()
+            val response = if (webView && useWebView) {
+                if (requestMethod == "POST") {
+                    val postResponse = http().newCallStrResponse(request(), retry)
+                    if (shouldReturnRedirectBeforeWebView(resolved?.followRedirects, postResponse.raw.code)) {
+                        postResponse
+                    } else {
+                        BackstageWebView(
+                            url = postResponse.url,
+                            html = postResponse.body.orEmpty(),
+                            tag = source?.getKey(),
+                            javaScript = webJs ?: jsStr,
+                            sourceRegex = sourceRegex,
+                            headerMap = headerMap,
+                            delayTime = resolved?.webViewDelayTimeMillis ?: 0L,
+                            source = source,
+                        ).getStrResponse()
+                    }
+                } else {
+                    setCookie()
+                    BackstageWebView(
+                        url = url,
+                        tag = source?.getKey(),
+                        javaScript = webJs ?: jsStr,
+                        sourceRegex = sourceRegex,
+                        headerMap = headerMap,
+                        delayTime = resolved?.webViewDelayTimeMillis ?: 0L,
+                        source = source,
+                    ).getStrResponse()
+                }
+            } else {
+                val rawResponse = http().newCallStrResponse(request(), retry)
+                val body = rawResponse.body.orEmpty()
+                val contentType = rawResponse.raw.body?.contentType()?.toString()
+                when {
+                    contentType?.matches(Regex("(application|text)/\\w*\\+?xml.*")) == true &&
+                        !body.trim().startsWith("<?xml", ignoreCase = true) ->
+                        StrResponse(rawResponse.raw, "<?xml version=\"1.0\"?>" + body)
+                    bodyJs != null -> StrResponse(rawResponse.raw, evalJS(bodyJs!!, body).toString())
+                    else -> rawResponse
+                }
             }
-            StrResponse(response.raw, body).also {
-                it.putCallTime((System.currentTimeMillis() - startedAt).toInt())
-            }
+            response.also { it.putCallTime((System.currentTimeMillis() - startedAt).toInt()) }
         } catch (error: Exception) {
             if (error is CancellationException) throw error
             if (!isTest) throw error
