@@ -1,3 +1,12 @@
+## 1580 — Add UTF-16 paragraph mapping and read-aloud progress synchronization (PARTIAL)
+
+- 日期：2026-12-18。
+- Added `ReadAloudTextMap` to normalize CRLF/CR and produce stable paragraph ranges in UTF-16 coordinates, matching Kotlin String and WebView JavaScript offsets (including supplementary-plane emoji).
+- Reader paragraph DOM now carries invisible `data-read-aloud-start/end` attributes; the fallback document path does the same. The host snapshot exposes paragraph ranges, supports previous/next chapter requests, and can scroll the existing WebView to a spoken UTF-16 position without changing reader styling/layout.
+- The weak registry now retains the last immutable snapshot after Activity detach and exposes `hostAvailable=false`; a future service can finish the current chapter and stop safely at the boundary if the Activity host disappears. Session clear does not detach an active reader.
+- Added UTF-16 map, registry, reader host and markup regression sources; not executed.
+- NOT CLOSED: current `ChapterContent` is text-only and has no typed image anchors; Activity destruction still loses the live ReadingEngine/TOC session, so background playback cannot yet load the next chapter without a process-scoped session. BaseReadAloudService/HttpReadAloudService remain open. No Gradle, CI, APK, server or UI redesign.
+
 ## 1579 — Introduce a typed read-aloud reader-host adapter (PARTIAL)
 
 - 日期：2026-12-18。

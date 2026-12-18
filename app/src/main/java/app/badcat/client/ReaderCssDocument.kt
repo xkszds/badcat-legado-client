@@ -2,6 +2,7 @@ package app.badcat.client
 
 import android.content.Context
 import org.json.JSONArray
+import app.badcat.client.runtime.ReadAloudTextMap
 
 /** Builds a local, script-free reader document and applies bounded user CSS profiles. */
 internal object ReaderCssDocument {
@@ -41,11 +42,11 @@ internal object ReaderCssDocument {
         chapterTitleMarkup: String? = null,
     ): String {
         val css = activeCss(context)
-        val paragraphs = bodyMarkup ?: text.replace("\r\n", "\n").replace('\r', '\n')
-            .lineSequence()
-            .map(String::trim)
-            .filter(String::isNotBlank)
-            .joinToString("") { "<p class=\"reader-paragraph\">${escape(it)}</p>" }
+        val paragraphs = bodyMarkup ?: ReadAloudTextMap.paragraphs(text)
+            .joinToString("") { paragraph ->
+                "<p class=\"reader-paragraph\" data-read-aloud-start=\"${paragraph.startUtf16}\" " +
+                    "data-read-aloud-end=\"${paragraph.endUtf16}\">${escape(paragraph.text)}</p>"
+            }
         val bg = String.format("#%06X", 0xFFFFFF and background)
         val fg = String.format("#%06X", 0xFFFFFF and foreground)
         val bookTitleMarkup = bookTitle.takeIf(String::isNotBlank)?.let {

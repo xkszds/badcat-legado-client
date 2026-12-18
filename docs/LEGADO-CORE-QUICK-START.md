@@ -1,3 +1,12 @@
+## 1580 — Add UTF-16 paragraph mapping and read-aloud progress synchronization (PARTIAL)
+
+- 日期：2026-12-18。
+- Added `ReadAloudTextMap` to normalize CRLF/CR and produce stable paragraph ranges in UTF-16 coordinates, matching Kotlin String and WebView JavaScript offsets (including supplementary-plane emoji).
+- Reader paragraph DOM now carries invisible `data-read-aloud-start/end` attributes; the fallback document path does the same. The host snapshot exposes paragraph ranges, supports previous/next chapter requests, and can scroll the existing WebView to a spoken UTF-16 position without changing reader styling/layout.
+- The weak registry now retains the last immutable snapshot after Activity detach and exposes `hostAvailable=false`; a future service can finish the current chapter and stop safely at the boundary if the Activity host disappears. Session clear does not detach an active reader.
+- Added UTF-16 map, registry, reader host and markup regression sources; not executed.
+- NOT CLOSED: current `ChapterContent` is text-only and has no typed image anchors; Activity destruction still loses the live ReadingEngine/TOC session, so background playback cannot yet load the next chapter without a process-scoped session. BaseReadAloudService/HttpReadAloudService remain open. No Gradle, CI, APK, server or UI redesign.
+
 ## 1579 — Introduce a typed read-aloud reader-host adapter (PARTIAL)
 
 - 日期：2026-12-18。
@@ -42,9 +51,7 @@
 
 ## 唯一下一步
 
-继续闭合 1579 的 reader-host contract，当前仅完成 typed snapshot、单章加载回调、状态回传和弱引用生命周期登记。尚缺：稳定段落/图片 UTF-16 位置映射；明确的上一章/下一章请求；朗读 UTF-16 进度回写到现有 WebView 段落；Activity 销毁后仍可由进程级 session 持有 ReadingEngine、BookChapter 列表和最后正文快照；session/host 丢失时的继续/停止策略。当前 `ChapterContent` 仅有纯文本，没有图片节点；不得伪造图片偏移，需先决定并实现有类型的内容段/图片锚点来源。
-
-复用现有 ReadingEngine、BookSource/BookChapter、BookHelp、AnalyzeUrl、CookieStore 与 ExoPlayer owners。上述 host contract 闭合后，才迁入并接线 BaseReadAloudService/HttpReadAloudService。不要复制上游 ReadBookActivity/Canvas 页面，也不要造空 ReadBook/ChapterProvider 适配器；不改变现有阅读器视觉布局。
+继续闭合 read-aloud session：为 Activity 销毁后的后台播放建立进程级 `ReadAloudReaderSession`，保留现有 `ReadingEngine` 实例、TOC `BookChapter` 列表、最后正文快照和进度；让服务在 Activity 不可用时仍能请求下一章，session 释放后再清理。其次为当前纯文本 `ChapterContent` 增加有类型的图片锚点来源和 UTF-16 位置映射；目前解析器剥离图片，不能伪造图片偏移。复用现有 ReadingEngine、BookSource/BookChapter、BookHelp、AnalyzeUrl、CookieStore 与 ExoPlayer owners。上述 session/image contract 闭合后，才迁入并接线 BaseReadAloudService/HttpReadAloudService。不要复制上游 ReadBookActivity/Canvas 页面，也不要造空 ReadBook/ChapterProvider 适配器；不改变现有阅读器视觉布局。
 
 ## 执行边界
 

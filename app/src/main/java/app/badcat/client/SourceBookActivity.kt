@@ -18,6 +18,7 @@ import app.badcat.client.runtime.BadcatReadingEngineFactory
 import app.badcat.client.runtime.ReadAloudReaderHost
 import app.badcat.client.runtime.ReadAloudReaderHostRegistry
 import app.badcat.client.runtime.ReadAloudReaderSnapshot
+import app.badcat.client.runtime.ReadAloudTextMap
 import app.badcat.engine.BookChapter
 import app.badcat.engine.ChapterCatalogQuery
 import app.badcat.engine.EngineResult
@@ -733,7 +734,8 @@ class SourceChapterActivity : Activity(), ReadAloudReaderHost {
             chapterTitle = currentChapterTitle,
             chapterIndex = currentIndex.coerceAtLeast(0),
             chapterCount = chapters.size,
-            text = currentChapterText,
+            text = ReadAloudTextMap.normalizeText(currentChapterText),
+            paragraphs = ReadAloudTextMap.paragraphs(currentChapterText),
         )
     }
 
@@ -748,6 +750,61 @@ class SourceChapterActivity : Activity(), ReadAloudReaderHost {
             } else {
                 loadChapterAt(index, onLoaded)
             }
+        }
+    }
+
+    override fun requestPreviousReadAloudChapter(
+        onLoaded: (ReadAloudReaderSnapshot?) -> Unit,
+    ): Boolean = requestReadAloudChapter(currentIndex - 1, onLoaded)
+
+    override fun requestNextReadAloudChapter(
+        onLoaded: (ReadAloudReaderSnapshot?) -> Unit,
+    ): Boolean = requestReadAloudChapter(currentIndex + 1, onLoaded)
+
+    override fun syncReadAloudProgress(positionUtf16: Int) {
+        if (!readAloudHostActive) return
+        mainHandler.post {
+            if (!readAloudHostActive || !::body.isInitialized || currentChapterText.isEmpty()) return@post
+            val normalized = ReadAloudTextMap.normalizeText(currentChapterText)
+            val target = positionUtf16.coerceIn(0, normalized.length)
+            val script = """
+                (function(target) {
+                    var paragraphs = Array.prototype.slice.call(
+                        document.querySelectorAll('.reader-paragraph[data-read-aloud-start]')
+                    );
+                    if (!paragraphs.length) return false;
+                    var paragraph = paragraphs.find(function(item) {
+                        var start = Number(item.getAttribute('data-read-aloud-start'));
+                        var end = Number(item.getAttribute('data-read-aloud-end'));
+                        return target >= start && target <= end;
+                    }) || paragraphs.find(function(item) {
+                        return Number(item.getAttribute('data-read-aloud-start')) >= target;
+                    }) || paragraphs[paragraphs.length - 1];
+                    var start = Number(paragraph.getAttribute('data-read-aloud-start')) || 0;
+                    var remaining = Math.max(0, target - start);
+                    var walker = document.createTreeWalker(paragraph, NodeFilter.SHOW_TEXT);
+                    var node;
+                    while ((node = walker.nextNode())) {
+                        var length = (node.nodeValue || '').length;
+                        if (remaining <= length) {
+                            var range = document.createRange();
+                            range.setStart(node, Math.min(remaining, length));
+                            range.setEnd(node, Math.min(remaining + 1, length));
+                            var rect = range.getBoundingClientRect();
+                            if (rect.height > 0) {
+                                window.scrollTo(0, window.scrollY + rect.top - window.innerHeight * 0.35);
+                            } else {
+                                paragraph.scrollIntoView({block: 'center'});
+                            }
+                            return true;
+                        }
+                        remaining -= length;
+                    }
+                    paragraph.scrollIntoView({block: 'center'});
+                    return true;
+                })($target);
+            """.trimIndent()
+            body.evaluateJavascript(script) { saveCurrentScrollPosition() }
         }
     }
 
@@ -1303,8 +1360,8 @@ class SourceChapterActivity : Activity(), ReadAloudReaderHost {
     }
 
     override fun onDestroy() {
-        readAloudHostActive = false
         ReadAloudReaderHostRegistry.detach(this)
+        readAloudHostActive = false
         lockScreenRunnable?.let { mainHandler.removeCallbacks(it) }
         mainHandler.removeCallbacks(infoRefreshRunnable)
         highlightRefreshGeneration++

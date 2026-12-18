@@ -41,4 +41,12 @@ class ReaderHighlightMarkupTest {
         assertFalse(markup.completed)
         assertFalse(markup.bodyHtml.contains("<span"))
     }
+    @Test
+    fun paragraphMarkupExposesStableUtf16OffsetsForReadAloudProgress() {
+        val markup = ReaderHighlightMarkup.build("Chapter", "A😀\n\nB", emptyList())
+
+        assertTrue(markup.bodyHtml.contains("data-read-aloud-start=\"0\" data-read-aloud-end=\"3\""))
+        assertTrue(markup.bodyHtml.contains("data-read-aloud-start=\"5\" data-read-aloud-end=\"6\""))
+    }
+
 }

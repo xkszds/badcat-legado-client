@@ -3,6 +3,7 @@ package app.badcat.client
 import io.legado.app.data.entities.HighlightRule
 import io.legado.app.help.HighlightRuleMatcher
 import io.legado.app.help.HighlightStyle
+import app.badcat.client.runtime.ReadAloudTextMap
 import java.util.Locale
 
 /** Converts pinned highlight matches into escaped inline markup for the existing WebView reader. */
@@ -22,7 +23,7 @@ internal object ReaderHighlightMarkup {
         shouldContinue: () -> Boolean = { true }
     ): Markup {
         val title = chapterTitle
-        val body = bodyText.replace("\r\n", "\n").replace('\r', '\n')
+        val body = ReadAloudTextMap.normalizeText(bodyText)
         val bodyStart = title.length + 1
         val matcherRules = rules.map { rule ->
             HighlightRuleMatcher.Rule(
@@ -48,17 +49,14 @@ internal object ReaderHighlightMarkup {
         } else emptyList()
         val titleHtml = if (title.isBlank()) "" else renderStyled(title, 0, ranges)
         val bodyHtml = buildString {
-            var offset = 0
-            body.lineSequence().forEach { line ->
-                val leading = line.indexOfFirst { !it.isWhitespace() }.let { if (it < 0) line.length else it }
-                val trailing = line.indexOfLast { !it.isWhitespace() } + 1
-                if (trailing > leading) {
-                    val paragraph = line.substring(leading, trailing)
-                    append("<p class=\"reader-paragraph\">")
-                    append(renderStyled(paragraph, bodyStart + offset + leading, ranges))
-                    append("</p>")
-                }
-                offset += line.length + 1
+            ReadAloudTextMap.paragraphs(body).forEach { paragraph ->
+                append("<p class=\"reader-paragraph\" data-read-aloud-start=\"")
+                    .append(paragraph.startUtf16)
+                    .append("\" data-read-aloud-end=\"")
+                    .append(paragraph.endUtf16)
+                    .append("\">")
+                append(renderStyled(paragraph.text, bodyStart + paragraph.startUtf16, ranges))
+                append("</p>")
             }
         }
         return Markup(titleHtml, bodyHtml, result.completed)

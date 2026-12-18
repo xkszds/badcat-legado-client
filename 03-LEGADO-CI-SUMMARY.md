@@ -1,3 +1,10 @@
+## Current status — 1580 (PARTIAL)
+
+- Added stable UTF-16 paragraph ranges, matching data attributes in the existing WebView DOM, spoken-offset scroll synchronization, previous/next chapter host methods and a last-snapshot/hostAvailable registry state.
+- Regression sources cover emoji/UTF-16 offsets, registry detach/host-loss state and paragraph markup; not executed.
+- Image anchors remain unavailable because current ChapterContent is text-only. Activity destruction also loses the live ReadingEngine/TOC session, so background playback cannot yet continue into the next chapter. BaseReadAloudService/HttpReadAloudService remain open. No Gradle, CI, APK, artifact download or server action.
+
+
 ## Current status — 1579 (PARTIAL)
 
 - Added a typed reader-host adapter and connected SourceChapterActivity to expose its current source/book/chapter/text snapshot, main-thread chapter-load callback and status reporting. Existing WebView layout is unchanged.

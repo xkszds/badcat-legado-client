@@ -1,3 +1,9 @@
+## 1580 — Read-aloud text-position and host-loss boundary
+
+- The current reader now publishes normalized UTF-16 paragraph ranges and invisible paragraph DOM attributes; `syncReadAloudProgress` scrolls the existing WebView to a spoken offset. Previous/next chapter callbacks are exposed.
+- The weak registry retains the last immutable snapshot after Activity detach and reports host availability. This only permits finishing the current chapter; no process-scoped engine/TOC session exists yet.
+- Image anchors remain unsupported: `ChapterContent` is plain text and the current parser strips image nodes. Do not claim image-position parity until typed image anchors are added to the parser/content contract.
+
 ## 1579 — Partial read-aloud reader host
 
 - `ReadAloudReaderHost` is the typed bridge from the current Badcat `SourceChapterActivity` to a future read-aloud service. It exposes the real source/book/chapter/text snapshot, callback-based chapter loading and status reporting; the registry weakly references the Activity and identity-checks detach.

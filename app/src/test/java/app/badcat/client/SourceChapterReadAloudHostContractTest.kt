@@ -17,6 +17,11 @@ class SourceChapterReadAloudHostContractTest {
         assertTrue(source.contains("ReadAloudReaderHostRegistry.detach(this)"))
         assertTrue(source.contains("override fun requestReadAloudChapter("))
         assertTrue(source.contains("loadChapterAt(index, onLoaded)"))
+        assertTrue(source.contains("override fun requestPreviousReadAloudChapter("))
+        assertTrue(source.contains("override fun requestNextReadAloudChapter("))
+        assertTrue(source.contains("override fun syncReadAloudProgress(positionUtf16: Int)"))
+        assertTrue(source.contains("paragraphs = ReadAloudTextMap.paragraphs(currentChapterText)"))
+        assertTrue(source.contains("data-read-aloud-start"))
         assertTrue(source.contains("override fun showReadAloudStatus(message: String)"))
     }
 
