@@ -1,3 +1,10 @@
+## 1550 — Connect AutoTask rule configuration to the factory-owned Rhino BaseSource runtime
+
+- 日期：2026-12-18。
+- Added AutoTaskScriptExecutor, matching pinned AutoTask.buildSource() source identity (auto_task:{id}) and forwarding login URL/UI/check script, header, jsLib, concurrency and cookie-jar settings into the real pinned BookSource.
+- Added pinned script wrapper normalization (@js: and complete <js>…</js>) and an execution method that resolves the already factory-registered RhinoSourceScriptRuntime and calls its real BaseSource.evalJS() bridge. No parallel runtime, CookieStore or cache owner is created.
+- Added regression sources for source construction and script normalization; not executed.
+- Boundary: this is the concrete script-execution seam for the Runner, not the Runner itself. Action protocol, full refreshToc detail/TOC/content execution, JobService/Scheduler/Manifest and preference/UI wiring remain open; imported tasks still do not run end-to-end. No Gradle, CI, APK, artifact download or server action.
 ## Current third-category status — 1549 — Establish the pinned AutoTask BaseSource Rhino execution bridge
 
 - Added a real pinned `BookSource` → `BaseSource.evalJS()` execution entry point on the existing factory-created Rhino runtime. It reuses the runtime's cache stores, restores the previous process CacheManager backend, and serializes CacheManager backend switching with ordinary source Rhino execution.
