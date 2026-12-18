@@ -6,6 +6,7 @@ import app.badcat.engine.ChapterContent
 import app.badcat.engine.EngineErrorCode
 import app.badcat.engine.EngineResult
 import app.badcat.engine.ReadingEngine
+import app.badcat.engine.ProcessedBookContent
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -26,6 +27,13 @@ class ReadAloudReaderHostTest {
         chapterCount = 3,
         text = "A😀\nSecond",
         paragraphs = ReadAloudTextMap.paragraphs("A😀\nSecond"),
+        bookContent = ProcessedBookContent(
+            sameTitleRemoved = true,
+            textList = listOf("A😀", "Second"),
+            effectiveReplaceRules = emptyList(),
+            titleLength = 3,
+            displayTitle = "Chapter 1",
+        ),
     )
 
     private fun session(value: ReadAloudReaderSnapshot): ReadAloudReaderSession =
@@ -75,7 +83,9 @@ class ReadAloudReaderHostTest {
 
         assertSame(host, ReadAloudReaderHostRegistry.current())
         assertEquals(value, ReadAloudReaderHostRegistry.currentSnapshot())
-        assertTrue(ReadAloudReaderHostRegistry.currentState().hostAvailable)
+        val attachedState = ReadAloudReaderHostRegistry.currentState()
+        assertTrue(attachedState.hostAvailable)
+        assertEquals(value.bookContent, attachedState.snapshot?.bookContent)
         ReadAloudReaderHostRegistry.detach(host)
     }
 
@@ -91,6 +101,7 @@ class ReadAloudReaderHostTest {
 
         val state = ReadAloudReaderHostRegistry.currentState()
         assertEquals(value, state.snapshot)
+        assertEquals(value.bookContent, state.snapshot?.bookContent)
         assertFalse(state.hostAvailable)
         assertSame(session, ReadAloudReaderHostRegistry.session(value.sessionId))
         ReadAloudReaderHostRegistry.releaseSession(value.sessionId)

@@ -1,3 +1,11 @@
+## 1627 — Close deep-copy propagation for processed reader snapshots (SOURCE UPDATED, TEST NOT RUN)
+
+- 日期：2026-12-18。
+- Post-1626 review found one missed registry branch: `currentState()` stored a shallow snapshot copy and returned the host snapshot directly, so processed BookContent metadata could escape the defensive-copy boundary. The same issue applied to retained-session snapshot reads.
+- Added one `ReadAloudReaderSnapshot.immutableCopy()` boundary covering paragraph/image lists, measured-page offsets and nested `ProcessedBookContent` lists. Host attach/detach/current-state/progress paths and session update/read/load paths now use it consistently.
+- Extended host-registry regression sources to assert BookContent survives both attached and detached snapshot paths. Tests NOT EXECUTED.
+- This is a defensive handoff correction only; no upstream pagination classes or measured page offsets have been migrated. Default WebView UI unchanged. No Gradle, CI, APK, workflow, server or original-app/data action. Continue with the pinned layout/model bridge.
+
 ## 1626 — Preserve processed BookContent across retained reader sessions (SOURCE UPDATED, PAGINATION CORE OPEN)
 
 - 日期：2026-12-18。

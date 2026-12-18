@@ -54,7 +54,14 @@ data class ReadAloudReaderSnapshot(
     val pageOffsetTable: ReadAloudPageOffsetTable? = null,
     /** Exact processed Legado BookContent metadata needed by the isolated page-layout bridge. */
     val bookContent: ProcessedBookContent? = null,
-)
+) {
+    fun immutableCopy(): ReadAloudReaderSnapshot = copy(
+        paragraphs = paragraphs.toList(),
+        imageAnchors = imageAnchors.toList(),
+        pageOffsetTable = pageOffsetTable?.immutableCopy(),
+        bookContent = bookContent?.immutableCopy(),
+    )
+}
 
 data class ReadAloudReaderHostState(
     val snapshot: ReadAloudReaderSnapshot?,
@@ -117,12 +124,7 @@ object ReadAloudReaderHostRegistry {
         activeSessionId = session.sessionId
         hostReference = WeakReference(host)
         val snapshot = host.readAloudSnapshot() ?: session.currentSnapshot()
-        lastSnapshot = snapshot?.copy(
-            paragraphs = snapshot.paragraphs.toList(),
-            imageAnchors = snapshot.imageAnchors.toList(),
-            pageOffsetTable = snapshot.pageOffsetTable?.immutableCopy(),
-            bookContent = snapshot.bookContent?.immutableCopy(),
-        )
+        lastSnapshot = snapshot?.immutableCopy()
     }
 
     @Synchronized
@@ -131,7 +133,7 @@ object ReadAloudReaderHostRegistry {
         val sessionId = activeSessionId
         val snapshot = host.readAloudSnapshot() ?: sessionId?.let(sessions::get)?.currentSnapshot()
         snapshot?.let {
-            lastSnapshot = it.copy(pageOffsetTable = it.pageOffsetTable?.immutableCopy(), bookContent = it.bookContent?.immutableCopy())
+            lastSnapshot = it.immutableCopy()
             sessions[it.sessionId]?.updateSnapshot(it)
         }
         hostReference = null
@@ -154,18 +156,18 @@ object ReadAloudReaderHostRegistry {
         val host = hostReference?.get()
         if (host != null) {
             val session = activeSessionId?.let(sessions::get)
-            val snapshot = host.readAloudSnapshot() ?: session?.currentSnapshot()
+            val snapshot = (host.readAloudSnapshot() ?: session?.currentSnapshot())?.immutableCopy()
             if (snapshot != null) {
-                lastSnapshot = snapshot.copy(pageOffsetTable = snapshot.pageOffsetTable?.immutableCopy())
+                lastSnapshot = snapshot
                 session?.updateSnapshot(snapshot)
             }
-            return ReadAloudReaderHostState(snapshot ?: lastSnapshot, hostAvailable = true)
+            return ReadAloudReaderHostState(snapshot ?: lastSnapshot?.immutableCopy(), hostAvailable = true)
         }
         hostReference = null
         val sessionId = activeSessionId ?: retainedSessionIds.lastOrNull()
-        val sessionSnapshot = sessionId?.let(sessions::get)?.currentSnapshot()
+        val sessionSnapshot = sessionId?.let(sessions::get)?.currentSnapshot()?.immutableCopy()
         if (sessionSnapshot != null) lastSnapshot = sessionSnapshot
-        return ReadAloudReaderHostState(sessionSnapshot ?: lastSnapshot, hostAvailable = false)
+        return ReadAloudReaderHostState(sessionSnapshot ?: lastSnapshot?.immutableCopy(), hostAvailable = false)
     }
 
     fun currentSnapshot(): ReadAloudReaderSnapshot? = currentState().snapshot
@@ -200,7 +202,7 @@ object ReadAloudReaderHostRegistry {
     ) {
         val session = sessions[sessionId] ?: return
         val position = session.updateProgress(positionUtf16)
-        session.currentSnapshot()?.let { lastSnapshot = it }
+        session.currentSnapshot()?.let { lastSnapshot = it.immutableCopy() }
         if (syncVisibleReader && activeSessionId == sessionId) {
             hostReference?.get()?.syncReadAloudProgress(position)
         }

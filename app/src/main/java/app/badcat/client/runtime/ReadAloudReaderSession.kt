@@ -37,16 +37,11 @@ class ReadAloudReaderSession(
             return
         }
         if (value.sessionId != sessionId) return
-        snapshot = value.copy(
-            paragraphs = value.paragraphs.toList(),
-            imageAnchors = value.imageAnchors.toList(),
-            pageOffsetTable = value.pageOffsetTable?.immutableCopy(),
-            bookContent = value.bookContent?.immutableCopy(),
-        )
+        snapshot = value.immutableCopy()
     }
 
     @Synchronized
-    fun currentSnapshot(): ReadAloudReaderSnapshot? = snapshot
+    fun currentSnapshot(): ReadAloudReaderSnapshot? = snapshot?.immutableCopy()
 
     @Synchronized
     fun chapterCount(): Int = chapters.size
@@ -106,10 +101,7 @@ class ReadAloudReaderSession(
                     progressUtf16 = 0,
                     bookContent = content.value.bookContent?.immutableCopy(),
                 )
-                val immutable = loaded.copy(
-                    paragraphs = loaded.paragraphs.toList(),
-                    imageAnchors = loaded.imageAnchors.toList(),
-                )
+                val immutable = loaded.immutableCopy()
                 if (updateCurrent) synchronized(this) { snapshot = immutable }
                 EngineResult.Success(immutable)
             }
