@@ -45,6 +45,7 @@ import io.legado.app.constant.AppConst
 import io.legado.app.constant.NotificationId
 import io.legado.app.constant.EventBus
 import io.legado.app.constant.PreferKey
+import io.legado.app.constant.Status
 import io.legado.app.help.MediaHelp
 import io.legado.app.lib.permission.Permissions
 import io.legado.app.lib.permission.PermissionsCompat
@@ -83,6 +84,14 @@ class ReadAloudPlaybackService : BaseService(), AudioManager.OnAudioFocusChangeL
 
     companion object {
         @Volatile private var activeService: ReadAloudPlaybackService? = null
+        @Volatile private var readAloudChapterIndexValue: Int = -1
+        @Volatile private var readAloudChapterStartValue: Int = -1
+
+        val readAloudChapterIndex: Int
+            get() = readAloudChapterIndexValue
+
+        val readAloudChapterStart: Int
+            get() = readAloudChapterStartValue
 
         internal fun dispatchMediaKey(command: ReadAloudMediaKey): Boolean {
             val service = activeService ?: return false
@@ -162,6 +171,7 @@ class ReadAloudPlaybackService : BaseService(), AudioManager.OnAudioFocusChangeL
     private var speechIndex = 0
     private var speechTextOffset = 0
     private var utteranceTextStart = 0
+    private var announcedParagraphId: String? = null
     private var tts: TextToSpeech? = null
     private var httpTts: HttpTTS? = null
     private var exoPlayer: ExoPlayer? = null
@@ -553,6 +563,9 @@ class ReadAloudPlaybackService : BaseService(), AudioManager.OnAudioFocusChangeL
         exoPlayer?.clearMediaItems()
         tts?.stop()
         snapshot = value
+        announcedParagraphId = null
+        readAloudChapterIndexValue = value.chapterIndex
+        readAloudChapterStartValue = value.progressUtf16
         val displayItems = ReadAloudParagraphMapper.map(value)
         speechItems = ParagraphSpeechQueue.build(
             displayItems,
@@ -587,6 +600,7 @@ class ReadAloudPlaybackService : BaseService(), AudioManager.OnAudioFocusChangeL
         playing = true
         timerShouldRun = true
         resumeOnFocusGain = false
+        EventBus.post(EventBus.ALOUD_STATE, Status.PLAY)
         runCatching { wakeLock?.acquire() }
         updatePlaybackState(PlaybackStateCompat.STATE_PLAYING)
         if (httpTts != null) {
@@ -605,6 +619,7 @@ class ReadAloudPlaybackService : BaseService(), AudioManager.OnAudioFocusChangeL
         pendingPlaybackStart = false
         playing = false
         timerShouldRun = false
+        EventBus.post(EventBus.ALOUD_STATE, Status.PAUSE)
         resumeOnFocusGain = false
         playbackGeneration.incrementAndGet()
         if (httpAudioJob?.isActive == true) {
@@ -1069,11 +1084,32 @@ class ReadAloudPlaybackService : BaseService(), AudioManager.OnAudioFocusChangeL
     private fun updateProgress(position: Int) {
         val current = snapshot
         val bounded = position.coerceIn(0, current?.text?.length ?: 0)
+        readAloudChapterIndexValue = current?.chapterIndex ?: -1
+        readAloudChapterStartValue = bounded
+        EventBus.post(EventBus.TTS_PROGRESS, bounded)
+        announceParagraphStart()
         val id = retainedSessionId
         if (id != null && speechFollowState.followReadAloudPosition) {
             ReadAloudReaderHostRegistry.updateProgress(id, bounded, syncVisibleReader = true)
         }
         snapshot = current?.copy(progressUtf16 = bounded)
+    }
+
+    private fun announceParagraphStart() {
+        if (!playing) return
+        val current = snapshot ?: return
+        val item = speechItems.getOrNull(speechIndex) ?: return
+        if (announcedParagraphId == item.item.id) return
+        announcedParagraphId = item.item.id
+        EventBus.post(
+            EventBus.PARAGRAPH_TTS_START,
+            io.legado.app.model.ParagraphTtsStart(
+                current.bookUrl,
+                current.chapterIndex,
+                item.item.id,
+                item.item.chapterPosition,
+            ),
+        )
     }
 
     private fun setFollowReadAloudPosition(following: Boolean) {
@@ -1397,10 +1433,26 @@ class ReadAloudPlaybackService : BaseService(), AudioManager.OnAudioFocusChangeL
         chapterStopTimer.clear()
         timeMinute = 0
         chapterToStop = 0
-        if (activeService === this) setFollowReadAloudPosition(true)
+        val wasCurrentService = activeService === this
+        if (wasCurrentService) {
+            setFollowReadAloudPosition(true)
+            readAloudChapterIndexValue = -1
+            readAloudChapterStartValue = -1
+            EventBus.post(EventBus.ALOUD_STATE, Status.STOP)
+            snapshot?.let { current ->
+                EventBus.post(
+                    EventBus.PARAGRAPH_TTS_STOP,
+                    io.legado.app.model.ParagraphTtsStopped(
+                        current.bookUrl,
+                        current.chapterIndex,
+                        current.sessionId,
+                    ),
+                )
+            }
+        }
         EventBus.post(EventBus.READ_ALOUD_DS, 0)
         EventBus.post(EventBus.READ_ALOUD_CHAPTER_STOP, 0)
-        if (activeService === this) activeService = null
+        if (wasCurrentService) activeService = null
         httpAudioJob?.cancel()
         httpAudioJob = null
         cancelHttpPrefetch()

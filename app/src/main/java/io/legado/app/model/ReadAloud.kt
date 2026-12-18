@@ -10,6 +10,19 @@ import io.legado.app.service.ReadAloudPlaybackService
  * ReadAloudReaderSession and ReadAloudPlaybackService. This facade never creates a second
  * reader/session or changes the reader UI.
  */
+data class ParagraphTtsStart(
+    val bookUrl: String,
+    val chapterIndex: Int,
+    val itemId: String,
+    val chapterPosition: Int,
+)
+
+data class ParagraphTtsStopped(
+    val bookUrl: String,
+    val chapterIndex: Int,
+    val readerSession: Long,
+)
+
 object ReadAloud {
 
     val isRun: Boolean
@@ -17,6 +30,12 @@ object ReadAloud {
 
     val followReadAloudPosition: Boolean
         get() = ReadAloudPlaybackService.followReadAloudPosition
+
+    val readAloudChapterIndex: Int
+        get() = ReadAloudPlaybackService.readAloudChapterIndex
+
+    val readAloudChapterStart: Int
+        get() = ReadAloudPlaybackService.readAloudChapterStart
 
     fun detachReadAloudFollow(): Boolean = ReadAloudPlaybackService.dispatchDetachFollow()
 

@@ -1,3 +1,12 @@
+## 1598 — Restore read-aloud playback/progress and paragraph lifecycle EventBus signals (PARTIAL)
+
+- 日期：2026-12-18。
+- Matched pinned BaseReadAloudService event contracts: ALOUD_STATE now emits Status.PLAY, Status.PAUSE, and Status.STOP; TTS_PROGRESS emits the bounded UTF-16 speech offset; paragraph start/stop events carry the upstream ParagraphTtsStart and ParagraphTtsStopped payload shapes.
+- Exposed the current speech chapter index and chapter UTF-16 start through the ReadAloud facade; values track snapshot changes and progress, and reset when the active service stops.
+- Corrected the existing playback-service contract test to assert the exact-index chapter load introduced in 1597 rather than the superseded loadNext/loadPrevious calls.
+- Added source-contract assertions for playback state, progress, paragraph lifecycle events, and facade cursor fields. Tests NOT EXECUTED. No Gradle, CI, APK or server action; reader UI/layout unchanged.
+- Boundary: event producers and payload contracts are source-connected, but no reader-side subscriber/highlight renderer is wired to these events yet; full upstream playByEventBus, paragraph-reader entry/exit and page-level follow/highlight behavior remain open.
+
 ## 1597 — Add next-chapter HTTP TTS prefetch and ReadAloud follow-state parity (PARTIAL)
 
 - 日期：2026-12-18。
