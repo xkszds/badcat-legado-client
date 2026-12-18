@@ -28,6 +28,7 @@ import io.legado.app.utils.GSON
 import io.legado.app.utils.fromJsonObject
 import com.script.ScriptBindings
 import com.script.rhino.RhinoScriptEngine
+import com.script.rhino.runScriptWithContext
 import org.htmlunit.corejs.javascript.Context
 import org.htmlunit.corejs.javascript.NativeArray
 import org.htmlunit.corejs.javascript.NativeJSON
@@ -366,7 +367,7 @@ class RhinoSourceScriptRuntime(
                 }
                 CacheManager.install(taskBackend)
                 try {
-                    source.evalJS(script)
+                    runScriptWithContext { source.evalJS(script) }
                 } finally {
                     CacheManager.install(previousBackend)
                 }

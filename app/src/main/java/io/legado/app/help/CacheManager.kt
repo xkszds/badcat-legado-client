@@ -26,7 +26,7 @@ interface CacheManagerBackend {
 @Suppress("unused")
 object CacheManager {
     @Volatile private var backend: CacheManagerBackend? = null
-    internal fun install(value: CacheManagerBackend?) { backend = value }
+    internal fun install(value: CacheManagerBackend?) { synchronized(this) { backend = value } }
     internal fun currentBackend(): CacheManagerBackend? = backend
     internal fun installIfAbsent(value: CacheManagerBackend) {
         synchronized(this) {
