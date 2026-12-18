@@ -1538,7 +1538,7 @@ class SourceChapterActivity : Activity(), ReadAloudReaderHost {
         val position = preferences.getInt(key, 0).coerceAtLeast(0)
         if (paragraphModeActive) {
             val itemId = preferences.getString("${key}_viewport_item", null)
-            val index = itemId?.let(paragraphAdapter::indexOf) ?: -1
+            val index = itemId?.let(paragraphAdapter::indexForViewport) ?: -1
             if (index >= 0) {
                 val offset = preferences.getInt("${key}_viewport_offset", 0)
                 (paragraphList.layoutManager as? LinearLayoutManager)?.scrollToPositionWithOffset(index, offset)
@@ -1681,7 +1681,7 @@ class SourceChapterActivity : Activity(), ReadAloudReaderHost {
             pendingViewportOffsetPx = it.offsetPx
         }
         val savedId = snapshot?.itemId ?: pendingViewportItemId
-        val index = savedId?.let(paragraphAdapter::indexOf)?.takeIf { it >= 0 } ?: 0
+        val index = savedId?.let(paragraphAdapter::indexForViewport)?.takeIf { it >= 0 } ?: 0
         val offset = snapshot?.offsetPx ?: pendingViewportOffsetPx
         (paragraphList.layoutManager as? LinearLayoutManager)?.scrollToPositionWithOffset(index, offset)
         paragraphAdapter.setActive(null)
@@ -1720,7 +1720,7 @@ class SourceChapterActivity : Activity(), ReadAloudReaderHost {
         if (!paragraphModeActive || !::paragraphList.isInitialized) return
         val key = chapterScrollPositionKey(sourceId, bookUrl, currentChapterUrl)
         val id = pendingViewportItemId ?: preferences.getString("${key}_viewport_item", null)
-        val index = id?.let(paragraphAdapter::indexOf)?.takeIf { it >= 0 } ?: 0
+        val index = id?.let(paragraphAdapter::indexForViewport)?.takeIf { it >= 0 } ?: 0
         val offset = if (pendingViewportItemId != null) pendingViewportOffsetPx
             else preferences.getInt("${key}_viewport_offset", 0)
         paragraphList.post {

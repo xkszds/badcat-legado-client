@@ -70,6 +70,7 @@ class SourceChapterReadAloudHostContractTest {
         assertTrue(source.contains("paragraphAdapter.setActive(item?.id)"))
         assertTrue(source.contains("paragraphAdapter.textItemAt(target)"))
         assertTrue(source.contains("paragraphAdapter.textItemForViewport(it)?.id"))
+        assertTrue(source.contains("paragraphAdapter.indexForViewport"))
         assertTrue(source.contains("paragraphList.adapter = null"))
         assertTrue(source.contains("imageAnchors = currentChapterImageAnchors"))
         assertTrue(source.contains("imageSourceId = sourceId"))

@@ -61,6 +61,19 @@ internal class ReaderParagraphAdapter(
 
     fun indexOf(id: String): Int = items.indexOfFirst { it.id == id }
 
+    /** Resolves legacy WebView paragraph IDs after an image splits that paragraph into rows. */
+    fun indexForViewport(id: String): Int {
+        val exact = indexOf(id)
+        if (exact >= 0) return exact
+        val match = Regex("""p:(\d+):(\d+)""").matchEntire(id) ?: return -1
+        val start = match.groupValues[1].toIntOrNull() ?: return -1
+        val end = match.groupValues[2].toIntOrNull() ?: return -1
+        return items.indexOfFirst { row ->
+            row is ReaderParagraphRow.Text &&
+                row.range.startUtf16 < end && row.range.endUtf16 > start
+        }
+    }
+
     /** Maps an image-row viewport back to the nearest text node when returning to WebView. */
     fun textItemForViewport(id: String): ReaderParagraphRow.Text? {
         val index = indexOf(id)

@@ -1,3 +1,11 @@
+## 1613 — Preserve viewport handoff across mixed text/image rows (SOURCE UPDATED, TEST NOT RUN)
+
+- 日期：2026-12-18。
+- Mixed image rows can split one legacy WebView paragraph ID into multiple UTF-16 text rows. The paragraph adapter now resolves the legacy `p:start:end` viewport ID to the first overlapping text row, preserving the existing entry/bookmark restoration path.
+- When the first visible list row is an image, leaving paragraph mode now maps its viewport to the nearest adjacent text row before restoring the WebView. Reader teardown detaches the adapter so its attached Glide image requests are cleared. This avoids leaving stale image requests or losing the viewport solely because the anchor row has no matching WebView paragraph node.
+- Added source-contract assertions for viewport ID resolution and adapter teardown. Tests NOT EXECUTED. No Gradle, CI, APK, workflow, server, UI redesign or original-app/data action.
+- Boundary: this closes the mixed-row viewport handoff and request teardown source paths; exact upstream page/index mapping, image zoom/click behavior and full accessibility coordination remain open. Third-category completion is not claimed.
+
 ## 1612 — Render source-aware image rows in the optional paragraph reader (SOURCE UPDATED, TEST NOT RUN)
 
 - 日期：2026-12-18。
