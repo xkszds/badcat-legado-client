@@ -1,3 +1,11 @@
+## 1587 — Migrate incoming-call pause/resume policy and live preference wiring
+
+- 日期：2026-12-18。
+- Matched the pinned `BaseReadAloudService` condition: phone-state monitoring is enabled only when both `ignoreAudioFocus` and `pauseReadAloudWhilePhoneCalls` are true. Changes to either default SharedPreferences key register/unregister the listener while the service is alive.
+- Added runtime `READ_PHONE_STATE` permission handling and manifest declaration. The listener pauses only if playback was active when ringing began, resumes on `CALL_STATE_IDLE` only for that service-paused session, and leaves `CALL_STATE_OFFHOOK` unchanged. Permission denial or revocation fails closed; teardown unregisters listener/preferences and clears pending resume state.
+- Extracted `ReadAloudCallPausePolicy` and added regression sources for ringing/idle, already-paused playback, OFFHOOK and reset; extended service/manifest contract assertions. Tests NOT EXECUTED.
+- This closes the incoming-call preference/listener edge for the adapted playback service; it does not claim full `BaseReadAloudService` parity. ChapterStopTimer/sleep-timer lifecycle and notification/event wiring, upstream ReadAloud facade, HttpReadAloudService and reader UI entry point remain open. No UI layout changes. No Gradle, CI, APK or server action.
+
 ## 1586 — Migrate active-session headset and media-button routing
 
 - 日期：2026-12-18。

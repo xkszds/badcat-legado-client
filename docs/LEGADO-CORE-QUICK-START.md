@@ -1,3 +1,11 @@
+## 1587 — Migrate incoming-call pause/resume policy and live preference wiring
+
+- 日期：2026-12-18。
+- Matched the pinned `BaseReadAloudService` condition: phone-state monitoring is enabled only when both `ignoreAudioFocus` and `pauseReadAloudWhilePhoneCalls` are true. Changes to either default SharedPreferences key register/unregister the listener while the service is alive.
+- Added runtime `READ_PHONE_STATE` permission handling and manifest declaration. The listener pauses only if playback was active when ringing began, resumes on `CALL_STATE_IDLE` only for that service-paused session, and leaves `CALL_STATE_OFFHOOK` unchanged. Permission denial or revocation fails closed; teardown unregisters listener/preferences and clears pending resume state.
+- Extracted `ReadAloudCallPausePolicy` and added regression sources for ringing/idle, already-paused playback, OFFHOOK and reset; extended service/manifest contract assertions. Tests NOT EXECUTED.
+- This closes the incoming-call preference/listener edge for the adapted playback service; it does not claim full `BaseReadAloudService` parity. ChapterStopTimer/sleep-timer lifecycle and notification/event wiring, upstream ReadAloud facade, HttpReadAloudService and reader UI entry point remain open. No UI layout changes. No Gradle, CI, APK or server action.
+
 ## 1586 — Migrate active-session headset and media-button routing
 
 - 日期：2026-12-18。
@@ -102,7 +110,7 @@
 
 ## 唯一下一步
 
-继续按 pinned `BaseReadAloudService` 逐项闭合 1585 尚缺的行为：电话状态监听及偏好语义、ChapterStopTimer 与 sleep timer 实际状态/通知事件接线、上游 ReadAloud 控制 facade，以及播放状态/焦点/唤醒锁边界的回归覆盖；不得把 1585–1586 的适配服务误记为 BaseReadAloudService 已完整迁入。随后迁入 pinned `HttpReadAloudService`，复用 1577 的可取消 HTTP TTS 下载器、原子音频缓存、现有 AnalyzeUrl/shared transport、CookieStore 和 Media3 owners。最后再做 reader UI 入口集成；不要复制上游 Canvas UI，不改变现有阅读器视觉布局。
+继续按 pinned `BaseReadAloudService` 闭合 ChapterStopTimer 与 sleep timer 的真实服务状态、倒计时、通知动作和事件广播，并补齐播放状态/音频焦点/唤醒锁边界回归；1587 已迁入来电暂停/恢复和双偏好监听，但不代表完整服务 parity。随后迁入上游 `ReadAloud` 控制 facade 与 pinned `HttpReadAloudService`，复用 1577 的可取消 HTTP TTS 下载器、原子音频缓存、现有 AnalyzeUrl/shared transport、CookieStore 和 Media3 owners。最后再做 reader UI 入口集成；不要复制上游 Canvas UI，不改变现有阅读器视觉布局。
 
 ## 执行边界
 

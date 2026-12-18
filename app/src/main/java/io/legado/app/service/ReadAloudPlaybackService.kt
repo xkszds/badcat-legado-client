@@ -7,6 +7,8 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.SharedPreferences
+import android.content.pm.PackageManager
 import android.media.AudioManager
 import android.os.Build
 import android.os.Bundle
@@ -15,6 +17,8 @@ import android.os.Looper
 import android.os.PowerManager
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
+import android.telephony.PhoneStateListener
+import android.telephony.TelephonyManager
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
@@ -31,7 +35,11 @@ import app.badcat.engine.EngineResult
 import io.legado.app.base.BaseService
 import io.legado.app.constant.AppConst
 import io.legado.app.constant.NotificationId
+import io.legado.app.constant.PreferKey
 import io.legado.app.help.MediaHelp
+import io.legado.app.lib.permission.Permissions
+import io.legado.app.lib.permission.PermissionsCompat
+import io.legado.app.utils.defaultSharedPreferences
 import io.legado.app.utils.getPrefBoolean
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -95,6 +103,25 @@ class ReadAloudPlaybackService : BaseService(), AudioManager.OnAudioFocusChangeL
     private var focusRequest: AudioFocusRequestCompat? = null
     private var wakeLock: PowerManager.WakeLock? = null
 
+    private var phoneStateListenerRegistered = false
+    private var phonePermissionRequestPending = false
+    private val callPausePolicy = ReadAloudCallPausePolicy()
+    private val phoneStateListener = @Suppress("OVERRIDE_DEPRECATION") object : PhoneStateListener() {
+        override fun onCallStateChanged(state: Int, phoneNumber: String?) {
+            super.onCallStateChanged(state, phoneNumber)
+            when (callPausePolicy.onCallState(state, playing)) {
+                ReadAloudCallAction.PAUSE -> pausePlayback()
+                ReadAloudCallAction.RESUME -> resumePlayback()
+                ReadAloudCallAction.NONE -> Unit
+            }
+        }
+    }
+    private val phonePreferenceListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        if (key == PreferKey.ignoreAudioFocus || key == PreferKey.pauseReadAloudWhilePhoneCalls) {
+            mainHandler.post { updatePhoneStateListener() }
+        }
+    }
+
     private val noisyReceiver = object : android.content.BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             if (intent.action == AudioManager.ACTION_AUDIO_BECOMING_NOISY) pausePlayback()
@@ -104,6 +131,8 @@ class ReadAloudPlaybackService : BaseService(), AudioManager.OnAudioFocusChangeL
     override fun onCreate() {
         super.onCreate()
         activeService = this
+        defaultSharedPreferences.registerOnSharedPreferenceChangeListener(phonePreferenceListener)
+        updatePhoneStateListener()
         mediaSession = MediaSessionCompat(this, "BadcatReadAloud").apply {
             setFlags(
                 MediaSessionCompat.FLAG_HANDLES_MEDIA_BUTTONS or
@@ -214,6 +243,58 @@ class ReadAloudPlaybackService : BaseService(), AudioManager.OnAudioFocusChangeL
             ReadAloudMediaKey.NEXT -> navigateMediaButton(next = true)
             ReadAloudMediaKey.STOP -> stopSelf()
         }
+    }
+
+
+    private fun updatePhoneStateListener() {
+        val enabled = getPrefBoolean(PreferKey.ignoreAudioFocus, false) &&
+            getPrefBoolean(PreferKey.pauseReadAloudWhilePhoneCalls, false)
+        if (!enabled) {
+            unregisterPhoneStateListener()
+            callPausePolicy.reset()
+            return
+        }
+        if (phoneStateListenerRegistered || phonePermissionRequestPending) return
+        if (ContextCompat.checkSelfPermission(this, Permissions.READ_PHONE_STATE) == PackageManager.PERMISSION_GRANTED) {
+            registerPhoneStateListener()
+            return
+        }
+        phonePermissionRequestPending = true
+        PermissionsCompat.Builder()
+            .addPermissions(Permissions.READ_PHONE_STATE)
+            .rationale("允许读取电话状态后，可在来电响铃时自动暂停朗读并在通话结束后恢复。")
+            .onGranted {
+                mainHandler.post {
+                    phonePermissionRequestPending = false
+                    updatePhoneStateListener()
+                }
+            }
+            .onDenied { mainHandler.post { phonePermissionRequestPending = false } }
+            .onError { mainHandler.post { phonePermissionRequestPending = false } }
+            .request()
+    }
+
+    @Suppress("OVERRIDE_DEPRECATION")
+    private fun registerPhoneStateListener() {
+        val manager = getSystemService(TelephonyManager::class.java) ?: return
+        try {
+            manager.listen(phoneStateListener, PhoneStateListener.LISTEN_CALL_STATE)
+            phoneStateListenerRegistered = true
+        } catch (_: SecurityException) {
+            phoneStateListenerRegistered = false
+        }
+    }
+
+    @Suppress("OVERRIDE_DEPRECATION")
+    private fun unregisterPhoneStateListener() {
+        if (!phoneStateListenerRegistered) return
+        try {
+            getSystemService(TelephonyManager::class.java)
+                ?.listen(phoneStateListener, PhoneStateListener.LISTEN_NONE)
+        } catch (_: SecurityException) {
+            // Permission may have been revoked while playback was active.
+        }
+        phoneStateListenerRegistered = false
     }
 
     private fun startSession(sessionId: Long, positionUtf16: Int) {
@@ -564,6 +645,9 @@ class ReadAloudPlaybackService : BaseService(), AudioManager.OnAudioFocusChangeL
         runCatching { wakeLock?.takeIf { it.isHeld }?.release() }
         runCatching { abandonAudioFocus() }
         runCatching { unregisterReceiver(noisyReceiver) }
+        defaultSharedPreferences.unregisterOnSharedPreferenceChangeListener(phonePreferenceListener)
+        unregisterPhoneStateListener()
+        callPausePolicy.reset()
         stopForeground(true)
         mediaSession?.isActive = false
         mediaSession?.release()
