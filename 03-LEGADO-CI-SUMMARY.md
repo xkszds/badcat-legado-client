@@ -1,3 +1,9 @@
+## 1645 — Read-only image-dimension parity audit
+
+- Pinned ImageProvider caches remote and local EPUB/PDF/MOBI image streams before measuring; target readExisting is safe but only handles already-cached files, so uncached embedded local-book images remain unsupported. Remote misses must remain unresolved until normal content loading fills the cache; no fake dimensions.
+- Confirmed Task 1630 review summary was removed in Task 1632 as unconsumed; current model bridge has no review snapshot. Actual ChapterProvider review inputs still need migration.
+- No source changed; tests NOT EXECUTED; no build/CI/APK/workflow/server action. Page producer and measured offsets remain open.
+
 ## 1644 — Native BookContent handoff connected
 
 - Added a lossless adapter from the cached ProcessedBookContent snapshot to pinned Android BookContent/ReplaceRule models and exposed it through LegadoPageLayoutModels.nativeContent. All persisted ReplaceRule fields are preserved; the separately resolved chapter heading remains separate from BookContent.displayTitle.
@@ -19,8 +25,9 @@
 - This file records only the third-category validation scope, authorization boundaries and current status. It is not a per-run ledger; inspect GitHub Actions history only when a specific historical fact is necessary.
 - Detailed implementation history belongs in 03-LEGADO-RUNTIME-INDEX.md and docs/project-completion-checklist.md.
 
-## Current status — 1644 (in progress)
+## Current status — 1645 (in progress)
 
+- Task 1645 audited pinned image cache/dimension semantics and corrected the review-state inventory: cached-file-only resolver is safe but partial for uncached EPUB/PDF/MOBI resources; remote misses remain unresolved; Task 1630's unconsumed summary snapshot was removed by 1632 and is not present. No source changed; tests NOT EXECUTED; no build/CI/APK/workflow/server action. Next: implement bounded read-only local archive stream dimension decoding, then inject it into the real page producer and migrate the actual ChapterProvider review provider contract.
 - Task 1644 connects a lossless ProcessedBookContent → native BookContent/ReplaceRule adapter and exposes it on the real LegadoPageLayoutModels bridge. Regression sources added, NOT EXECUTED. This closes only the model handoff; image cache side effects, global reader state and the pinned page producer remain open. No build/CI/APK/workflow/server action.
 - Task 1643 traces pinned TextChapterLayout execution and content handoff. `saveChapterData=false` avoids its initial saveImages branch but not ImageProvider.getImageSize/cacheImage writes or global ReadBook.bookSource/review reads. Target real-model bridge holds ProcessedBookContent while pinned layout requires native BookContent and native ReplaceRule identity; no verified lossless conversion exists. TextChapter page offsets must come from actual TextPage.chapterPosition. No source changed; tests NOT EXECUTED; no build/CI/APK/workflow/server action. Next: establish lossless native BookContent/ReplaceRule handoff and explicit read-only image/review inputs before porting the real producer closure. Third-stage remains open.
 - Task 1642 extends the pinned call-graph audit across ChapterProvider, TextChapterLayout, TextLine, TextPage and ReadBookActivity. It enumerates the captured geometry/style inputs, remaining live global reads/writes, singleton style/size lifecycle and chapter-scoped review callback installation/cleanup. A valid layout context must own independent Paint/FontMetrics copies, config values, chapter review inputs and read-only image dimensions; no standalone context or provider copy is compile-closed. No source changed; tests NOT EXECUTED; no build/CI/APK/workflow/server action. Next is to thread this context through the real pinned producer/entities and close their exact dependencies as one unit. Third-stage completion remains open.
