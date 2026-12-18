@@ -1,3 +1,11 @@
+## 1632 — Remove the unconsumed review-summary shortcut; retain the pinned geometry contract (SOURCE UPDATED, TEST NOT RUN)
+
+- 日期：2026-12-18。
+- Rechecked the pinned call graph after 1630: `TextChapterLayout` obtains review counts and title/paragraph width reservations through `ChapterProvider.getReviewCount`, `hasReviewCountProvider` and the provider's review-column geometry. Calling `JsSourceReview.getReviewSummaryAwait` directly in the model resolver did not populate that provider and was not consumed by the pinned layout algorithm.
+- Removed that unconnected summary fetch/property rather than retaining duplicate, unused review state. The real Book/BookChapter/BookSource/ProcessedBookContent bridge remains unchanged. Review geometry must be migrated with the actual ChapterProvider per-layout provider contract, not approximated from a side API.
+- Updated the model bridge contract test accordingly. Test NOT EXECUTED.
+- No page producer or measured offsets are claimed. Default WebView UI unchanged. No Gradle, CI, APK, workflow, server or original-app/data action.
+
 ## 1631 — Add a side-effect-free cached image-dimension resolver (SOURCE UPDATED, TEST NOT RUN)
 
 - 日期：2026-12-18。

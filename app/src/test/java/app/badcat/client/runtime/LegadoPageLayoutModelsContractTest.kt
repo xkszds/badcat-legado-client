@@ -24,10 +24,6 @@ class LegadoPageLayoutModelsContractTest {
         assertTrue(source.contains("val chapter: BookChapter"))
         assertTrue(source.contains("val source: BookSource"))
         assertTrue(source.contains("val content: ProcessedBookContent"))
-        assertTrue(source.contains("JsSourceReview.getReviewSummaryAwait(source, book, chapter)"))
-        assertTrue(source.contains("counts = it.counts.toMap()"))
-        assertTrue(source.contains("keys = it.keys.toMap()"))
-        assertTrue(source.contains("val review: LegadoPageLayoutReviewSnapshot?"))
     }
 
     private fun projectFile(path: String): File {
