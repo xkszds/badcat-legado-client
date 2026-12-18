@@ -50,7 +50,9 @@ internal object ReaderHighlightMarkup {
         val titleHtml = if (title.isBlank()) "" else renderStyled(title, 0, ranges)
         val bodyHtml = buildString {
             ReadAloudTextMap.paragraphs(body).forEach { paragraph ->
-                append("<p class=\"reader-paragraph\" data-read-aloud-start=\"")
+                append("<p class=\"reader-paragraph\" data-read-aloud-id=\"")
+                    .append(paragraph.id)
+                    .append("\" data-read-aloud-start=\"")
                     .append(paragraph.startUtf16)
                     .append("\" data-read-aloud-end=\"")
                     .append(paragraph.endUtf16)

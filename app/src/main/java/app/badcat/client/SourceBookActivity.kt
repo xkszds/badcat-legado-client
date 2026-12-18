@@ -558,6 +558,8 @@ class SourceChapterActivity : Activity(), ReadAloudReaderHost {
     private var readerTouchDragging = false
     private var pendingScrollY: Int? = null
     private var pendingBookmarkY: Int? = null
+    private var pendingViewportItemId: String? = null
+    private var pendingViewportOffsetPx: Int = 0
     private var lastScrollPositionPersistedAt: Long = 0L
     private var readerDocumentVersion: Long = 0L
     private var latestReaderBaseUrl: String = "https://reader.invalid/"
@@ -633,16 +635,49 @@ class SourceChapterActivity : Activity(), ReadAloudReaderHost {
                     // may consume the pending bookmark/scroll restoration position.
                     if (url != latestReaderBaseUrl) return
                     webViewPurificationAdapter.onPageFinished(view, url.orEmpty())
-                    val target = pendingBookmarkY ?: pendingScrollY
+                    val bookmarkTarget = pendingBookmarkY
+                    val fallbackTarget = pendingScrollY
+                    val viewportItemId = pendingViewportItemId
+                    val viewportOffsetPx = pendingViewportOffsetPx
                     pendingBookmarkY = null
                     pendingScrollY = null
-                    if (target != null) {
-                        val documentVersion = readerDocumentVersion
+                    pendingViewportItemId = null
+                    pendingViewportOffsetPx = 0
+                    val documentVersion = readerDocumentVersion
+                    if (bookmarkTarget != null || viewportItemId == null) {
+                        val target = bookmarkTarget ?: fallbackTarget
+                        if (target != null) {
+                            val scrollGeneration = readerScrollState.beginProgrammaticScroll()
+                            view.post {
+                                if (documentVersion == readerDocumentVersion &&
+                                    readerScrollState.completeProgrammaticScroll(scrollGeneration)
+                                ) view.scrollTo(0, target)
+                            }
+                        }
+                    } else {
                         val scrollGeneration = readerScrollState.beginProgrammaticScroll()
-                        view.post {
-                            if (documentVersion == readerDocumentVersion &&
-                                readerScrollState.completeProgrammaticScroll(scrollGeneration)
-                            ) view.scrollTo(0, target)
+                        val safeItemId = org.json.JSONObject.quote(viewportItemId)
+                        val restoreScript = """
+                            (function(id, offset) {
+                                var item = Array.prototype.find.call(
+                                    document.querySelectorAll('.reader-paragraph[data-read-aloud-id]'),
+                                    function(node) { return node.getAttribute('data-read-aloud-id') === id; }
+                                );
+                                if (!item) return false;
+                                var rect = item.getBoundingClientRect();
+                                window.scrollTo(0, window.scrollY + rect.top - offset);
+                                return true;
+                            })($safeItemId, $viewportOffsetPx);
+                        """.trimIndent()
+                        view.evaluateJavascript(restoreScript) { result ->
+                            if (documentVersion != readerDocumentVersion ||
+                                !readerScrollState.completeProgrammaticScroll(scrollGeneration)
+                            ) return@evaluateJavascript
+                            if (result == "true") {
+                                saveCurrentScrollPosition()
+                            } else if (fallbackTarget != null) {
+                                view.scrollTo(0, fallbackTarget)
+                            }
                         }
                     }
                     view.post { updateReaderProgress() }
@@ -1013,13 +1048,42 @@ class SourceChapterActivity : Activity(), ReadAloudReaderHost {
 
     private fun saveCurrentScrollPosition() {
         if (!::readerScroll.isInitialized || currentChapterUrl.isBlank()) return
-        preferences.edit()
-            .putInt(
-                chapterScrollPositionKey(sourceId, bookUrl, currentChapterUrl),
-                readerScroll.scrollY.coerceAtLeast(0),
-            )
-            .apply()
+        val key = chapterScrollPositionKey(sourceId, bookUrl, currentChapterUrl)
+        preferences.edit().putInt(key, readerScroll.scrollY.coerceAtLeast(0)).apply()
+        persistReaderViewport(key, currentChapterUrl, readerDocumentVersion)
         lastScrollPositionPersistedAt = android.os.SystemClock.elapsedRealtime()
+    }
+
+    /** Save the first visible paragraph identity and its viewport-relative pixel offset. */
+    private fun persistReaderViewport(
+        positionKey: String = chapterScrollPositionKey(sourceId, bookUrl, currentChapterUrl),
+        chapterUrl: String = currentChapterUrl,
+        documentVersion: Long = readerDocumentVersion,
+    ) {
+        if (!::body.isInitialized || chapterUrl.isBlank() || readerScrollState.isProgrammatic) return
+        val script = """
+            (function() {
+                var paragraphs = document.querySelectorAll('.reader-paragraph[data-read-aloud-id]');
+                for (var i = 0; i < paragraphs.length; i++) {
+                    var rect = paragraphs[i].getBoundingClientRect();
+                    if (rect.height > 0 && rect.bottom > 0 && rect.top < window.innerHeight) {
+                        return {
+                            id: paragraphs[i].getAttribute('data-read-aloud-id'),
+                            offset: Math.round(rect.top)
+                        };
+                    }
+                }
+                return null;
+            })();
+        """.trimIndent()
+        body.evaluateJavascript(script) { result ->
+            if (documentVersion != readerDocumentVersion || chapterUrl != currentChapterUrl) return@evaluateJavascript
+            val snapshot = ReaderViewportSnapshot.parseEvaluationResult(result) ?: return@evaluateJavascript
+            preferences.edit()
+                .putString("${positionKey}_viewport_item", snapshot.itemId)
+                .putInt("${positionKey}_viewport_offset", snapshot.offsetPx)
+                .apply()
+        }
     }
 
     /**
@@ -1031,21 +1095,18 @@ class SourceChapterActivity : Activity(), ReadAloudReaderHost {
         if (currentChapterUrl.isBlank()) return
         val now = android.os.SystemClock.elapsedRealtime()
         if (now - lastScrollPositionPersistedAt < SCROLL_POSITION_SAVE_INTERVAL_MS) return
-        preferences.edit()
-            .putInt(
-                chapterScrollPositionKey(sourceId, bookUrl, currentChapterUrl),
-                body.scrollY.coerceAtLeast(0),
-            )
-            .apply()
+        val positionKey = chapterScrollPositionKey(sourceId, bookUrl, currentChapterUrl)
+        preferences.edit().putInt(positionKey, body.scrollY.coerceAtLeast(0)).apply()
+        persistReaderViewport(positionKey, currentChapterUrl, readerDocumentVersion)
         lastScrollPositionPersistedAt = now
     }
 
     private fun restoreCurrentScrollPosition() {
-        val savedY = preferences.getInt(
-            chapterScrollPositionKey(sourceId, bookUrl, currentChapterUrl),
-            0,
-        ).coerceAtLeast(0)
-        pendingScrollY = savedY
+        val positionKey = chapterScrollPositionKey(sourceId, bookUrl, currentChapterUrl)
+        pendingScrollY = preferences.getInt(positionKey, 0).coerceAtLeast(0)
+        pendingViewportItemId = preferences.getString("${positionKey}_viewport_item", null)
+            ?.takeIf { it.matches(Regex("""p:\d+:\d+""")) }
+        pendingViewportOffsetPx = preferences.getInt("${positionKey}_viewport_offset", 0)
     }
 
     private fun updateReaderProgress() {

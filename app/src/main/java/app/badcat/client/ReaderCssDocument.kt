@@ -44,7 +44,8 @@ internal object ReaderCssDocument {
         val css = activeCss(context)
         val paragraphs = bodyMarkup ?: ReadAloudTextMap.paragraphs(text)
             .joinToString("") { paragraph ->
-                "<p class=\"reader-paragraph\" data-read-aloud-start=\"${paragraph.startUtf16}\" " +
+                "<p class=\"reader-paragraph\" data-read-aloud-id=\"${paragraph.id}\" " +
+                    "data-read-aloud-start=\"${paragraph.startUtf16}\" " +
                     "data-read-aloud-end=\"${paragraph.endUtf16}\">${escape(paragraph.text)}</p>"
             }
         val bg = String.format("#%06X", 0xFFFFFF and background)
