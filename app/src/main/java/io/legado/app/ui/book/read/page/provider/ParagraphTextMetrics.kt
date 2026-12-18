@@ -1,0 +1,79 @@
+package io.legado.app.ui.book.read.page.provider
+
+import android.text.TextPaint
+import io.legado.app.constant.PunctuationCompressMode
+
+/**
+ * Immutable paragraph tokenization plus the mutable width/position state used while
+ * placing its lines. Word indexes are Unicode code points; compressor positions are
+ * UTF-16 offsets, matching Legado's BookContent and TextPage position contract.
+ *
+ * This is the narrow adapter between TextMeasure and the pinned punctuation compressor.
+ * The page producer can retain one instance for a paragraph and ask it for line-end
+ * compression and glyph offsets without reconstructing positions from rendered widths.
+ */
+internal class ParagraphTextMetrics private constructor(
+    val words: List<String>,
+    val widths: MutableList<Float>,
+    private val utf16Starts: IntArray,
+    private val compressor: PunctuationCompressor,
+    private val mode: PunctuationCompressMode,
+) {
+
+    /** Applies pinned line-end compression to a half-open range of code-point indexes. */
+    fun compressLineEnd(wordStart: Int, wordEnd: Int): Boolean {
+        require(wordStart in 0..words.size && wordEnd in wordStart..words.size)
+        if (!mode.compressLineEnd || wordStart == wordEnd) return false
+        return compressor.compressLineEnd(
+            words.subList(wordStart, wordEnd),
+            widths.subList(wordStart, wordEnd),
+            utf16Starts[wordStart],
+        )
+    }
+
+    /** Returns glyph offsets for a half-open line range after paragraph/line compression. */
+    fun lineDrawOffsets(wordStart: Int, wordEnd: Int): FloatArray? {
+        require(wordStart in 0..words.size && wordEnd in wordStart..words.size)
+        if (wordStart == wordEnd) return null
+        return compressor.lineDrawOffsets(
+            words.subList(wordStart, wordEnd),
+            utf16Starts[wordStart],
+        )
+    }
+
+    companion object {
+        fun measure(
+            paint: TextPaint,
+            text: String,
+            mode: PunctuationCompressMode,
+            excludedPositions: BooleanArray? = null,
+        ): ParagraphTextMetrics {
+            require(excludedPositions == null || excludedPositions.size == text.length) {
+                "Excluded punctuation positions must use UTF-16 chapter-text offsets"
+            }
+            val (measuredWords, measuredWidths) = TextMeasure(paint).measureTextSplit(text)
+            val words = measuredWords.toList()
+            val utf16Starts = IntArray(words.size)
+            val utf16Widths = FloatArray(text.length)
+            var utf16Offset = 0
+            for (index in words.indices) {
+                utf16Starts[index] = utf16Offset
+                // TextMeasure returns one width per code point. A supplementary code
+                // point occupies two UTF-16 slots; only its leading slot is measurable.
+                utf16Widths[utf16Offset] = measuredWidths[index]
+                utf16Offset += words[index].length
+            }
+            check(utf16Offset == text.length) { "TextMeasure tokenization lost UTF-16 positions" }
+
+            val compressor = PunctuationCompressor(paint)
+            compressor.beginParagraph(
+                text = text,
+                widths = utf16Widths,
+                mode = mode,
+                excludedPositions = excludedPositions?.copyOf(),
+            )
+            val widths = words.indices.map { utf16Widths[utf16Starts[it]] }.toMutableList()
+            return ParagraphTextMetrics(words, widths, utf16Starts, compressor, mode)
+        }
+    }
+}

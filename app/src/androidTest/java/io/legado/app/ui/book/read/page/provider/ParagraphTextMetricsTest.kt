@@ -1,0 +1,62 @@
+package io.legado.app.ui.book.read.page.provider
+
+import android.text.TextPaint
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.legado.app.constant.PunctuationCompressMode
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class ParagraphTextMetricsTest {
+
+    private fun paint() = TextPaint().apply { textSize = 24f }
+
+    @Test
+    fun codePointWidthsStayAlignedWithUtf16CompressorPositions() {
+        val metrics = ParagraphTextMetrics.measure(
+            paint(), "甲😀」「乙", PunctuationCompressMode.Adjacent
+        )
+
+        assertEquals(listOf("甲", "😀", "」", "「", "乙"), metrics.words)
+        assertEquals(metrics.words.size, metrics.widths.size)
+        assertTrue(metrics.widths[2] < 24f)
+        assertTrue(metrics.widths[3] < 24f)
+        assertNotNull(metrics.lineDrawOffsets(2, 4))
+    }
+
+    @Test
+    fun lineEndCompressionUsesTheOriginalParagraphOffsetAfterSupplementaryCharacters() {
+        val metrics = ParagraphTextMetrics.measure(
+            paint(), "甲😀乙。", PunctuationCompressMode.LineEnd
+        )
+        val before = metrics.widths.last()
+
+        assertTrue(metrics.compressLineEnd(0, metrics.words.size))
+        assertTrue(metrics.widths.last() < before)
+        assertNotNull(metrics.lineDrawOffsets(3, 4))
+    }
+
+    @Test
+    fun excludedUtf16PositionsAreNotCompressed() {
+        val text = "甲😀」「乙"
+        val excluded = BooleanArray(text.length).apply { this[3] = true }
+        val metrics = ParagraphTextMetrics.measure(
+            paint(), text, PunctuationCompressMode.All, excluded
+        )
+
+        assertTrue(metrics.widths[2] < 24f)
+        assertEquals(24f, metrics.widths[3], 0.01f)
+        assertFalse(metrics.compressLineEnd(0, metrics.words.size))
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun excludedPositionsMustUseChapterUtf16Offsets() {
+        ParagraphTextMetrics.measure(
+            paint(), "😀。", PunctuationCompressMode.All, booleanArrayOf(false, false)
+        )
+    }
+}

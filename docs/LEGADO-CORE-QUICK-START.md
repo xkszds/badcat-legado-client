@@ -1,3 +1,10 @@
+## 1653 — Connect paragraph code-point measurement to UTF-16 punctuation compression (ADAPTER ADDED; PAGE PRODUCER OPEN)
+
+- 日期：2026-12-18；固定上游：`gedoor/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `73856e3e700ef0bb099d34ea6179bbda39f2297e`。
+- Added `ParagraphTextMetrics` as the real paragraph-level adapter between existing `TextMeasure.measureTextSplit` code-point tokens and the pinned `PunctuationCompressor` UTF-16 position contract. It maps each code point to its original UTF-16 start, keeps supplementary characters as one layout word, carries paragraph compression state across line ranges, and exposes line-end width mutation plus glyph draw offsets.
+- Added Android instrumentation regression sources for supplementary-character position alignment, adjacent punctuation, line-end compression and excluded UTF-16 positions. Tests NOT EXECUTED.
+- This closes only the paragraph-metrics adapter; it does not create `TextPage`, `TextLine`, measured `chapterPosition`, or connect `TextChapterLayout`. Immutable chapter layout context, chapter-scoped Review input, read-only image injection and the actual page producer remain open. No Gradle/test/build/CI/APK/workflow/server action. Default Badcat WebView UI and original APK/data untouched.
+
 ## 1652 — Migrate pinned punctuation compression engine primitive (SOURCE ADDED; PRODUCER NOT YET CONNECTED)
 
 - 日期：2026-12-18；固定上游：`gedoor/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `05afd9d56200d1eea518d28f1e88a1240b46a06b`。

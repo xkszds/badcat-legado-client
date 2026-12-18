@@ -27,9 +27,9 @@
 - This file records only the third-category validation scope, authorization boundaries and current status. It is not a per-run ledger; inspect GitHub Actions history only when a specific historical fact is necessary.
 - Detailed implementation history belongs in 03-LEGADO-RUNTIME-INDEX.md and docs/project-completion-checklist.md.
 
-## Current status — 1652 (in progress)
+## Current status — 1653 (in progress)
 
-- Task 1652 migrates the pinned punctuation compression rule and compressor plus upstream rule regression suite. The target's existing PunctuationCompressMode matches pinned upstream and is reused. Tests NOT EXECUTED. This primitive is not yet connected to TextChapterLayout; the real page producer, chapter-scoped Review inputs and measured page offsets remain open. No Gradle/build/CI/APK/workflow/server action.
+- Task 1652 migrates the pinned punctuation compression rule and compressor. Task 1653 connects it to code-point paragraph measurement through an explicit UTF-16 offset map and line-range adapter; Android instrumentation regression sources are NOT EXECUTED. The adapter is not yet called by TextChapterLayout and does not produce pages or measured offsets. The real page producer, immutable layout context, chapter-scoped Review inputs and read-only image injection remain open. No Gradle/build/CI/APK/workflow/server action.
 - Task 1649 already closed ordinary EPUB and synthetic OPF cover lookup with bounded ZIP reads; its earlier MOBI-unresolved statement is historical, not current. EPUB/PDF/MOBI image resolvers still do not constitute a real page producer.
 
 - Task 1649–1650 now provide bounded read-only local PDF, EPUB and MOBI image dimensions. The MOBI path reads only bounded PDB metadata and the requested image record; it does not call the full parser or decompress text records. Remote misses and malformed/over-limit resources remain unresolved. All focused regression sources are NOT EXECUTED. ChapterProvider review count/key callbacks and the actual page producer remain open; no build/CI/APK/workflow/server action.
