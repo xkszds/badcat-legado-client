@@ -126,6 +126,28 @@ class LegadoPageReviewLayoutMetricsTest {
         assertNull(layout.columnBounds(1, 490f, true, true, true, 1f))
     }
 
+    @Test fun reviewColumnCapturesImageAndTextLineTouchSemantics() {
+        val layout = metrics(aspect = 2f, maxRatio = 1f)
+        val textBounds = layout.columnBounds(0, 490f, true, true, true, 1f)!!
+        val textColumn = LegadoPageReviewColumn(
+            bounds = textBounds, metrics = layout, isTitle = true, isImage = false,
+            lineTopPx = 100f, lineBasePx = 120f, lineHeightPx = 20f,
+        )
+        assertEquals(5, textColumn.count)
+        assertEquals("5", textColumn.countText)
+        assertTrue(textColumn.isTouch(453.2f, -1000f, 0f))
+        assertFalse(textColumn.isTouch(453.1f, 110f, 0f))
+
+        val imageBounds = layout.columnBounds(0, 490f, true, true, true, 1f)!!
+        val imageColumn = LegadoPageReviewColumn(
+            bounds = imageBounds, metrics = layout, isTitle = false, isImage = true,
+            lineTopPx = 100f, lineBasePx = 120f, lineHeightPx = 12f,
+        )
+        assertTrue(imageColumn.isTouch(500f, 102f, 0f))
+        assertFalse(imageColumn.isTouch(500f, 101.9f, 0f))
+        assertFalse(imageColumn.isTouch(471f, 102f, 0f))
+    }
+
     @Test fun trailingInsetAndDoublePageStartUseCapturedViewport() {
         val layout = metrics(aspect = 1f, maxRatio = 1f)
         assertEquals(28f, layout.trailingInset(true, 0f, 1f), 0.001f)

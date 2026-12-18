@@ -1,3 +1,12 @@
+## 1684 — Migrate ReviewColumn Canvas renderer with immutable inputs (PHASE 3; SOURCE + REGRESSION UPDATED, TEST NOT RUN)
+
+- 日期：2026-12-19；固定上游：`gedoor/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `fd64d648c1a7eaad81fd2c303f563bf87088f44c`。
+- Added a concrete chapter-scoped ReviewColumn renderer using the immutable review metrics and measured column bounds. It ports upstream SVG bitmap destination sizing/placement, image-vs-text effective height, vector/path fallback and count text rendering, plus image-specific two-axis hit testing.
+- SVG bitmap generation remains an explicit caller-supplied input from the captured style template; the renderer does not read ChapterProvider/ReadBook, global config, image caches, network, or database. Fallback drawing restores the caller's Paint style.
+- Added regression coverage for immutable column count/text and text/image touch behavior. Tests NOT EXECUTED; compilation unverified. The renderer is not yet attached to upstream TextLine/TextPage construction; full page production remains open.
+- WebView UI, original APK/data, workflows and CI unchanged. No Gradle/test/build/CI/APK/server action. Phase 3 remains open.
+- Next: migrate TextLine's measured geometry/column ownership and connect this renderer without restoring global reader cursor dependencies.
+
 ## 1683 — Port chapter-bound ReviewColumn geometry and hit testing (PHASE 3; SOURCE + REGRESSION UPDATED, TEST NOT RUN)
 
 - 日期：2026-12-19；固定上游：`gedoor/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `501771349db792720fc0709c4e6057d18cd13f71`。
