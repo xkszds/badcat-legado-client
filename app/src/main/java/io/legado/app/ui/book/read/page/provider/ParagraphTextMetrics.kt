@@ -70,7 +70,6 @@ internal class ParagraphTextMetrics private constructor(
         require(lineWidth > 0)
         require(indentSize >= 0)
         if (words.isEmpty()) return emptyList()
-
         val text = words.joinToString(separator = "")
         val layout = ZhLayout(
             text = text,
@@ -81,8 +80,20 @@ internal class ParagraphTextMetrics private constructor(
             indentSize = indentSize,
             firstLineExtra = firstLineExtra,
         )
-        val lineCount = layout.lineCount
-        if (lineCount == 0) return emptyList()
+        return measureLayoutLines(layout)
+    }
+
+    /**
+     * Adapts the exact UTF-16 line ranges emitted by Android Layout or ZhLayout.
+     * This keeps StaticLayout and Chinese punctuation-aware wrapping on one measured
+     * line path, including the original non-final-line compression rule.
+     */
+    fun measureLayoutLines(layout: android.text.Layout): List<ParagraphLineMetrics> {
+        val text = words.joinToString(separator = "")
+        require(layout.text.toString() == text) {
+            "Layout text must match the measured paragraph exactly"
+        }
+        if (layout.lineCount == 0) return emptyList()
 
         fun wordBoundary(utf16Offset: Int): Int {
             var low = 0
@@ -96,25 +107,26 @@ internal class ParagraphTextMetrics private constructor(
                     else -> return middle
                 }
             }
-            error("ZhLayout returned a boundary inside a Unicode code point: $utf16Offset")
+            error("Layout returned a boundary inside a Unicode code point: $utf16Offset")
         }
 
-        return List(lineCount) { lineIndex ->
+        val measuredLines = ArrayList<ParagraphLineMetrics>(layout.lineCount)
+        for (lineIndex in 0 until layout.lineCount) {
             val startOffset = layout.getLineStart(lineIndex)
-            val endOffset = if (lineIndex + 1 < lineCount) {
-                layout.getLineStart(lineIndex + 1)
-            } else {
-                text.length
+            val endOffset = layout.getLineEnd(lineIndex)
+            require(startOffset in 0..text.length && endOffset in startOffset..text.length) {
+                "Layout returned an invalid UTF-16 line range: $startOffset..$endOffset"
             }
-            require(startOffset < endOffset) { "ZhLayout returned an empty or reversed line" }
+            if (startOffset == endOffset) continue
             val startWord = wordBoundary(startOffset)
             val endWord = wordBoundary(endOffset)
-            measureLine(
+            measuredLines += measureLine(
                 wordStart = startWord,
                 wordEnd = endWord,
-                compressAtLineEnd = lineIndex < lineCount - 1,
+                compressAtLineEnd = lineIndex < layout.lineCount - 1,
             )
         }
+        return measuredLines
     }
 
     /** Applies pinned line-end compression to a half-open range of code-point indexes. */

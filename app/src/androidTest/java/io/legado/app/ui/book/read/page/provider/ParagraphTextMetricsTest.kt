@@ -85,6 +85,34 @@ class ParagraphTextMetricsTest {
         })
     }
 
+
+    @Test
+    fun staticLayoutLinesUseTheSameMeasuredUtf16Adapter() {
+        val text = "A paragraph with 😀 supplementary text that wraps."
+        val paint = paint()
+        val metrics = ParagraphTextMetrics.measure(
+            paint, text, PunctuationCompressMode.None
+        )
+        val layout = android.text.StaticLayout.Builder
+            .obtain(text, 0, text.length, paint, 72)
+            .setIncludePad(true)
+            .setLineSpacing(0f, 1f)
+            .build()
+
+        val lines = metrics.measureLayoutLines(layout)
+
+        assertTrue(lines.size > 1)
+        assertEquals(text, lines.joinToString(separator = "") { it.text })
+        assertEquals(0, lines.first().chapterStartUtf16)
+        assertEquals(text.length, lines.last().chapterEndUtf16)
+        lines.zipWithNext().forEach { (left, right) ->
+            assertEquals(left.chapterEndUtf16, right.chapterStartUtf16)
+        }
+        assertTrue(lines.all { line ->
+            line.chapterStartUtf16 !in 35 until 36 && line.chapterEndUtf16 !in 35 until 36
+        })
+    }
+
     @Test
     fun measuredLineRetainsChapterUtf16OffsetsAndCompressedGlyphMetrics() {
         val metrics = ParagraphTextMetrics.measure(

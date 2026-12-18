@@ -1,3 +1,10 @@
+## 1658 — Unify StaticLayout and ZhLayout measured-line adaptation (BOTH LINE-BREAKER PATHS CONNECTED; PAGE PRODUCER OPEN)
+
+- 日期：2026-12-18；固定上游：`gedoor/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `3f4837790000ec29bde32cf7efefc4520c5716a6`。
+- Added one `measureLayoutLines(Layout)` adapter that consumes exact `getLineStart/getLineEnd` UTF-16 ranges from either Android `StaticLayout` or pinned `ZhLayout`, validates paragraph identity and code-point boundaries, skips empty ranges, and applies line-end punctuation compression only to non-final layout lines. The ZhLayout entry point now delegates to this shared path.
+- Added an Android instrumentation regression for wrapped StaticLayout text with a supplementary character and contiguous source offsets. Tests NOT EXECUTED.
+- This connects both line-breaker-to-measured-line branches, but still does not port paragraph/title/image/Review geometry, create upstream TextLine/TextPage, split measured pages or populate the measured page-offset table. No Gradle/test/build/CI/APK/workflow/server action; default WebView UI and original APK/data untouched.
+
 ## 1657 — Connect pinned ZhLayout line breaking to measured source offsets (CHINESE LINE PATH CONNECTED; PAGE PRODUCER OPEN)
 
 - 日期：2026-12-18；固定上游：`gedoor/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `a949551a72a3fee18451445b85e1894beebb976d`。
