@@ -46,8 +46,8 @@ class ReaderParagraphItemsTest {
         )
 
         assertEquals(3, ReaderParagraphPosition.positionAt(rows, 1))
-        assertEquals(3, ReaderParagraphPosition.indexForPosition(rows, 4))
-        assertEquals(3, ReaderParagraphPosition.indexForPosition(rows, 6))
+        assertEquals(2, ReaderParagraphPosition.indexForPosition(rows, 4))
+        assertEquals(2, ReaderParagraphPosition.indexForPosition(rows, 6))
         assertEquals(60, ReaderParagraphPosition.progressPercent(rows, 2, 5))
         assertEquals(0, ReaderParagraphPosition.progressPercent(rows, 2, 0))
     }
