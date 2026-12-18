@@ -1,4 +1,4 @@
-- **1649 (current):** Corrected PFD/ZIP short-read and EOF semantics; focused source-contract regression added, NOT EXECUTED. This is only the stream-foundation subtask: bounded direct EPUB image-resource lookup, decompressed-byte cap, exact href normalization and stream/PFD ownership remain open. MOBI remains unresolved; page producer and chapter-bound review inputs remain open. No build/CI/APK/workflow/server action.
+- **1649 (current):** Corrected PFD/ZIP short-read and EOF semantics, then added a direct read-only EPUB ZIP-entry dimension resolver with pinned href decoding, 16 MiB decompressed-byte cap, bounded raster/SVG dimension parsing, and explicit entry-stream → ZIP/PFD closure. Synthetic `cover.jpeg` and MOBI remain unresolved; real page producer and chapter-bound review inputs remain open. Focused regression sources added, NOT EXECUTED; no build/CI/APK/workflow/server action.
 
 ## 1645 — Read-only image-dimension parity audit
 

@@ -1,8 +1,11 @@
 package app.badcat.client.runtime
 
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.ByteArrayInputStream
 import java.io.File
 
 class LegadoCachedImageDimensionsContractTest {
@@ -34,6 +37,48 @@ class LegadoCachedImageDimensionsContractTest {
         assertFalse(source.contains("page.render("))
         assertFalse(source.contains("createBitmap("))
         assertFalse(source.contains("FileOutputStream"))
+    }
+
+
+    @Test
+    fun uncachedEpubDimensionsUseReadOnlyBoundedZipResources() {
+        val source = projectFile("src/main/java/app/badcat/client/runtime/LegadoCachedImageDimensions.kt").readText()
+
+        assertTrue(source.contains("book.isEpub -> readEpubImageSize(book, source)"))
+        assertTrue(source.contains("URLDecoder.decode(source, \"UTF-8\")"))
+        assertTrue(source.contains("BookHelp.getBookPFD(book)"))
+        assertTrue(source.contains("AndroidZipFile(descriptor, book.originName)"))
+        assertTrue(source.contains("entry.size > MAX_EPUB_IMAGE_BYTES"))
+        assertTrue(source.contains("readBoundedImageBytes(input, MAX_EPUB_IMAGE_BYTES)"))
+        assertTrue(source.contains("if (source == \"cover.jpeg\") return null"))
+        assertTrue(source.contains("zip.close()"))
+        assertFalse(source.contains("EpubFile.getImage"))
+        assertFalse(source.contains("ImageProvider.cacheImage"))
+        assertFalse(source.contains("FileOutputStream"))
+    }
+
+    @Test
+    fun boundedEpubReaderPreservesShortReadsAndRejectsOversizedResources() {
+        val bytes = byteArrayOf(1, 2, 3, 4, 5, 6)
+        val shortReader = object : ByteArrayInputStream(bytes) {
+            override fun read(target: ByteArray, offset: Int, length: Int): Int {
+                return super.read(target, offset, minOf(length, 2))
+            }
+        }
+        assertArrayEquals(bytes, LegadoCachedImageDimensions.readBoundedImageBytes(shortReader, bytes.size))
+        assertNull(LegadoCachedImageDimensions.readBoundedImageBytes(ByteArrayInputStream(bytes), bytes.size - 1))
+
+        val zeroThenData = object : ByteArrayInputStream(bytes) {
+            private var returnZero = true
+            override fun read(target: ByteArray, offset: Int, length: Int): Int {
+                if (returnZero) {
+                    returnZero = false
+                    return 0
+                }
+                return super.read(target, offset, length)
+            }
+        }
+        assertArrayEquals(bytes, LegadoCachedImageDimensions.readBoundedImageBytes(zeroThenData, bytes.size))
     }
 
     private fun projectFile(path: String): File {

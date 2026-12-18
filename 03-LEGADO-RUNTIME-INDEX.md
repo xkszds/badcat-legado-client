@@ -1,11 +1,11 @@
-## 1649 — Correct PFD-backed ZIP short-read and EOF semantics (PARTIAL)
+## 1649 — Add bounded, read-only EPUB image-resource dimension lookup (PARTIAL)
 
-- 日期：2026-12-18；固定上游：`gedoor/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `c3eb87ccb3eb8c00a14981b236747ac35a68b32c`。
-- Fixed `PfdHelper` so a zero-byte OS read on a non-empty request is exposed as EOF (`-1`), while zero-length reads still return `0`. The single-byte helper now returns EOF correctly and synchronizes access to its shared scratch buffer.
-- Fixed `AndroidZipFile.PartialInputStream`: validates read arguments, handles zero-length/EOF correctly, advances by the actual positive `count` rather than requested `len`, and does not advance its cursor when a single-byte read reaches EOF.
-- Added focused source-contract regression coverage for EOF normalization, zero-length semantics and short-read cursor advancement. This guards the discovered source contract but is not a runtime simulation of a short-reading file descriptor.
-- This is the first 1649 foundation only. Direct EPUB entry resolution, decompressed-byte cap, href normalization, stream/PFD ownership and bounded image dimension decoding are NOT implemented yet. Synthetic `cover.jpeg` and MOBI remain unresolved; the real page producer/review input migration remains open.
-- Tests NOT EXECUTED. No Gradle/build/CI/APK/workflow/server action. Default WebView UI and original APK/data untouched.
+- 日期：2026-12-18；固定上游：`gedoor/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `d154f909625dcae6c71fa0fc85abd03426838f4c`。
+- Corrected the PFD-backed ZIP stream's short-read and EOF semantics in the preceding 1649 commit. This follow-up adds a direct EPUB image-resource path to `LegadoCachedImageDimensions` without constructing the cover-writing `EpubFile` owner.
+- The resolver uses the read-only `BookHelp.getBookPFD(book)`, looks up the archive entry with the exact pinned `URLDecoder.decode(href, "UTF-8")` behavior, rejects declared entries above 16 MiB, and enforces the same 16 MiB cap against actual decompressed bytes (reading at most one probe byte beyond the cap). It closes each entry stream before closing `AndroidZipFile`, which owns/closes the descriptor.
+- Raster dimensions use `BitmapFactory.Options.inJustDecodeBounds`; SVG falls back to the existing `SvgUtils.getSize(InputStream)`. No image cache write, cover write or bitmap allocation is performed. Synthetic `cover.jpeg` remains unresolved because it is an OPF-derived virtual resource, not a literal ZIP entry; unsupported formats and malformed resources remain null. MOBI remains unresolved.
+- Added source-contract coverage for the no-side-effect ZIP path plus executable bounded-reader unit cases for exact-limit, over-limit, short reads and zero-length bulk-read fallback. Tests NOT EXECUTED.
+- Pagination is still not complete: the real TextChapterLayout/page producer and immutable chapter-bound ChapterProvider review inputs remain open. No Gradle/build/CI/APK/workflow/server action. Default WebView UI and original APK/data untouched.
 
 ## 1648 — Audit lower-level EPUB/MOBI archive access and bounded stream constraints
 
