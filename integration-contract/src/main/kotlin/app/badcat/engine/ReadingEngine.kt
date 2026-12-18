@@ -181,6 +181,8 @@ data class ChapterImageAnchor(
     val altText: String?,
     /** UTF-16 offset into ChapterContent.text; image nodes do not add visible text. */
     val textOffsetUtf16: Int,
+    /** Pinned Legado URL-option click script; retained for the reader host lifecycle. */
+    val imageClickScript: String? = null,
 )
 
 data class ChapterContent(

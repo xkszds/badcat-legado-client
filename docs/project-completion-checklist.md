@@ -1,10 +1,18 @@
+## 1615 — Preserve pinned image URL options and click-script metadata (SOURCE UPDATED, TEST NOT RUN)
+
+- 日期：2026-12-18。
+- Compared the pinned `ReadBookActivity.oldClickImg` and `AnalyzeUrl.paramPattern` behavior. Chapter image parsing now separates the URL from the upstream comma-plus-JSON option suffix, resolves only the actual image URL, and retains the optional `click` script on `ChapterImageAnchor`.
+- In the opt-in paragraph reader, images without a click script continue to open the existing zoomable preview. Images with a source click script no longer incorrectly open the preview; the UI reports that the script execution bridge is not yet connected. This is an explicit partial compatibility boundary, not a claim that the script executes. Default WebView reading UI is unchanged.
+- Added a parser regression for URL-option separation and click-script retention. Tests NOT EXECUTED. No Gradle, CI, APK, workflow, server, UI redesign or original-app/data action.
+- Remaining: connect the pinned source.evalJS lifecycle with the exact `java`/`book`/`chapter`/`result` bindings and cancellation/lifecycle fencing before claiming click-script execution. Exact page/index mapping and complete accessibility/view coordination also remain open.
+
 ## 1614 — Add zoomable preview for paragraph image rows (SOURCE UPDATED, TEST NOT RUN)
 
 - 日期：2026-12-18。
 - Compared the pinned upstream ParagraphReadView image-row callback and PhotoView behavior. The optional paragraph adapter now exposes an image-row click callback; SourceChapterActivity opens the existing Legado PhotoView in a full-screen dialog. PhotoView retains its pinch/double-tap zoom and single-tap close interaction.
 - Preview image requests reuse the existing Glide loader with OkHttpModelLoader.sourceOriginOption set to the current source ID; dismissing the dialog clears the image request. The feature remains inside the opt-in paragraph reader and does not change the default WebView UI.
 - Added a source-contract regression for adapter click routing, PhotoView use, source-origin propagation and request cleanup. Tests NOT EXECUTED. No Gradle, CI, APK, workflow, server, UI redesign or original-app/data action.
-- Boundary: ChapterImageAnchor currently carries source URL and alt text but not upstream imageClick JS metadata; source-defined image click scripts are therefore still not executed in this optional list. Exact page/index mapping and complete accessibility/view coordination also remain open. Third-category completion is not claimed.
+- Boundary: ChapterImageAnchor now retains upstream imageClick JS metadata, but source-defined click scripts are not yet executed in this optional list; the pinned source.evalJS context bridge remains open. Exact page/index mapping and complete accessibility/view coordination also remain open. Third-category completion is not claimed.
 
 ## 1613 — Preserve viewport handoff across mixed text/image rows (SOURCE UPDATED, TEST NOT RUN)
 

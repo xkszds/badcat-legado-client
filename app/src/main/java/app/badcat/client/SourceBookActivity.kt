@@ -697,8 +697,14 @@ class SourceChapterActivity : Activity(), ReadAloudReaderHost {
         }
         paragraphAdapter = ReaderParagraphAdapter(this).apply {
             onImageClick = { anchor ->
-                anchor.sourceUrl?.takeIf(String::isNotBlank)?.let { url ->
-                    ReaderImagePreview.show(this@SourceChapterActivity, url, sourceId)
+                if (!anchor.imageClickScript.isNullOrBlank()) {
+                    android.widget.Toast.makeText(this@SourceChapterActivity,
+                        "该图片包含书源点击脚本，当前段落阅读器尚未接入脚本执行",
+                        android.widget.Toast.LENGTH_SHORT).show()
+                } else {
+                    anchor.sourceUrl?.takeIf(String::isNotBlank)?.let { url ->
+                        ReaderImagePreview.show(this@SourceChapterActivity, url, sourceId)
+                    }
                 }
             }
         }

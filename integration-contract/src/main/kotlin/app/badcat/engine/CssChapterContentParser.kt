@@ -1,5 +1,6 @@
 package app.badcat.engine
 
+import com.google.gson.JsonParser
 import org.jsoup.Jsoup
 import org.jsoup.nodes.TextNode
 
@@ -364,17 +365,18 @@ class CssChapterContentParser {
         body.select("p,div,section,article,li,h1,h2,h3,h4,h5,h6,blockquote").forEach {
             it.appendChild(TextNode("\n"))
         }
-        data class RawImage(val url: String?, val alt: String?)
+        data class RawImage(val url: String?, val alt: String?, val clickScript: String?)
         val rawImages = ArrayList<RawImage>()
         body.select("img").forEach { image ->
             val rawUrl = sequenceOf("src", "data-src", "data-original", "data-url")
                 .map { image.attr(it).trim() }
                 .firstOrNull(String::isNotBlank)
-            val resolvedUrl = rawUrl?.let { value ->
+            val (urlWithoutOptions, clickScript) = splitImageUrlOptions(rawUrl.orEmpty())
+            val resolvedUrl = urlWithoutOptions.takeIf(String::isNotBlank)?.let { value ->
                 if (value.startsWith("data:", ignoreCase = true)) value
                 else runCatching { WebUrlResolver.resolve(baseUrl, value) }.getOrNull()
             }
-            rawImages += RawImage(resolvedUrl, image.attr("alt").takeIf(String::isNotBlank))
+            rawImages += RawImage(resolvedUrl, image.attr("alt").takeIf(String::isNotBlank), clickScript)
             image.replaceWith(TextNode("\uFFFC"))
         }
 
@@ -401,6 +403,7 @@ class CssChapterContentParser {
                             sourceUrl = url,
                             altText = raw?.alt,
                             textOffsetUtf16 = offset,
+                            imageClickScript = raw?.clickScript,
                         )
                         if (url.isNullOrBlank()) complete = false
                         imageIndex++
@@ -414,6 +417,23 @@ class CssChapterContentParser {
         if (imageIndex != rawImages.size) complete = false
         ReadableChapterContent(output.toString(), anchors, complete)
     }.getOrNull()
+
+    /** Matches AnalyzeUrl.paramPattern from the pinned upstream Legado commit. */
+    private fun splitImageUrlOptions(rawUrl: String): Pair<String, String?> {
+        val match = IMAGE_URL_OPTION_PATTERN.find(rawUrl) ?: return rawUrl to null
+        val url = rawUrl.substring(0, match.range.first)
+        val optionsJson = rawUrl.substring(match.range.last + 1)
+        val clickScript = runCatching {
+            JsonParser.parseString(optionsJson).asJsonObject
+                .get("click")?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isString }
+                ?.asString?.takeIf(String::isNotBlank)
+        }.getOrNull()
+        return url to clickScript
+    }
+
+    private companion object {
+        val IMAGE_URL_OPTION_PATTERN = Regex("""\s*,\s*(?=\{)""")
+    }
 
     private fun unsupported(source: BookSource, reason: String) =
         EngineResult.Failure(

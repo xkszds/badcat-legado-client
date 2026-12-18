@@ -338,6 +338,25 @@ class CssChapterContentParserTest {
     }
 
     @Test
+    fun separatesPinnedUrlOptionsAndRetainsImageClickScript() {
+        val source = BookSource(
+            id = "https://reader.example/", name = "Image click options", baseUrl = "https://reader.example/",
+            ruleContentJson = """{"content":"article@html"}""",
+        )
+        val response = SourceHttpResponse(
+            200, "https://reader.example/chapter/1",
+            body = """<article><img src='/assets/cover.jpg, {"click":"java.toast(\"image tapped\")"}' alt="Cover"></article>""",
+        )
+        val result = assertIs<EngineResult.Success<ChapterContent>>(
+            CssChapterContentParser().parse(source, response, BookChapter(0, "One", response.finalUrl)),
+        ).value
+        assertEquals("https://reader.example/assets/cover.jpg", result.imageAnchors.single().sourceUrl)
+        assertEquals("java.toast(\"image tapped\")", result.imageAnchors.single().imageClickScript)
+        assertEquals("Cover", result.imageAnchors.single().altText)
+        kotlin.test.assertTrue(result.imageAnchorsComplete)
+    }
+
+    @Test
     fun marksImageAnchorsIncompleteWhenTheSourceHasNoResolvableImageUrl() {
         val source = BookSource(
             id = "https://reader.example/",
