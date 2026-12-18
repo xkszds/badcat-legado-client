@@ -1,3 +1,12 @@
+## 1640 — Audit exact column/entity closure after 1639 (AUDIT ONLY; NO SOURCE CHANGE)
+
+- 日期：2026-12-18；固定上游：`gedoor/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- Re-read the pinned column/entity sources and compared their package paths with the current target tree. All seven column files are absent: `BaseColumn`, `TextBaseColumn`, `TextColumn`, `TextHtmlColumn`, `ImageColumn`, `ReviewColumn`, and `ButtonColumn`; `TextParagraph` and `TextPos` are also absent.
+- This is not a standalone pure-column slice: `BaseColumn.draw` requires the missing `ContentTextView` and every column stores a `TextLine`; text columns additionally require highlight/config/render helpers; HTML columns read `ChapterProvider`; image columns directly call `ImageProvider`/ReadBook and UI toast/cache helpers; review columns read `ChapterProvider` geometry. `TextParagraph` requires the missing `TextLine` entity. Porting these files individually would not compile or preserve pinned behavior.
+- `TextPos` is locally self-contained apart from AndroidX `@Keep`, but copying it alone would be unused scaffolding and would not close a real pagination call path; it was deliberately not migrated. `PageDirection` likewise does not close the page producer.
+- The exact next closure must include the real `ContentTextView`/drawing contract and `TextLine` dependency graph, while separating drawing-time UI effects from measured layout only where the pinned call graph proves this safe. In particular, image dimension reads must remain side-effect-free and review geometry must remain chapter-scoped. Do not replace any upstream column with a DTO/no-op implementation.
+- No production source or test source changed. No tests/Gradle/build/CI/APK/workflow/server action; default WebView UI and original APK/data untouched. No page producer, measured `TextPage.chapterPosition`, or non-zero page indexes are claimed. Third-stage completion is not claimed.
+
 # Third-category CI summary
 
 ## Purpose
