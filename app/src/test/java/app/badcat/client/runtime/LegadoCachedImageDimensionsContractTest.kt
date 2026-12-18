@@ -58,6 +58,22 @@ class LegadoCachedImageDimensionsContractTest {
     }
 
     @Test
+    fun syntheticEpubCoverUsesPinnedOpfCoverResourceWithoutEpubFileOwner() {
+        val source = projectFile("src/main/java/app/badcat/client/runtime/LegadoCachedImageDimensions.kt").readText()
+
+        assertTrue(source.contains("if (source == \"cover.jpeg\") return readEpubCoverImageSize(zip)"))
+        assertTrue(source.contains("PackageDocumentReader.read(Resource(packageBytes, packageHref)"))
+        assertTrue(source.contains("EpubResourceProvider(ZipFileWrapper(zip))"))
+        assertTrue(source.contains("LazyResource(provider, entry.size, entry.name)"))
+        assertTrue(source.contains("MAX_EPUB_METADATA_BYTES"))
+        assertTrue(source.contains("MAX_EPUB_ENTRY_COUNT"))
+        assertTrue(source.contains("coverResource.inputStream.use"))
+        assertFalse(source.contains("EpubFile.getImage"))
+        assertFalse(source.contains("upBookCover"))
+        assertFalse(source.contains("FileOutputStream"))
+    }
+
+    @Test
     fun boundedEpubReaderPreservesShortReadsAndRejectsOversizedResources() {
         val bytes = byteArrayOf(1, 2, 3, 4, 5, 6)
         val shortReader = object : ByteArrayInputStream(bytes) {

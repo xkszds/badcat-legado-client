@@ -8,7 +8,16 @@ import io.legado.app.data.entities.Book
 import io.legado.app.help.book.BookHelp
 import io.legado.app.help.book.getLocalUri
 import io.legado.app.help.book.isPdf
+import me.ag2s.epublib.domain.EpubBook
+import me.ag2s.epublib.domain.EpubResourceProvider
+import me.ag2s.epublib.domain.LazyResource
+import me.ag2s.epublib.domain.Resource
+import me.ag2s.epublib.domain.Resources
+import me.ag2s.epublib.epub.EpubReader
+import me.ag2s.epublib.epub.PackageDocumentReader
+import me.ag2s.epublib.util.ResourceUtil
 import me.ag2s.epublib.util.zip.AndroidZipFile
+import me.ag2s.epublib.util.zip.ZipFileWrapper
 import io.legado.app.utils.BitmapUtils
 import io.legado.app.utils.SvgUtils
 import io.legado.app.utils.SystemUtils
@@ -21,6 +30,7 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.InputStream
 import java.net.URLDecoder
+import org.w3c.dom.Element
 import kotlin.math.min
 
 /**
@@ -35,6 +45,9 @@ import kotlin.math.min
  * Synthetic cover.jpeg, MOBI and other missing images remain unresolved.
  */
 private const val MAX_EPUB_IMAGE_BYTES = 16 * 1024 * 1024
+private const val MAX_EPUB_METADATA_BYTES = 1024 * 1024
+private const val MAX_EPUB_ENTRY_COUNT = 20_000
+private const val DEFAULT_EPUB_PACKAGE_PATH = "OEBPS/content.opf"
 
 object LegadoCachedImageDimensions {
     suspend fun readExisting(book: Book, source: String): Size? = withContext(Dispatchers.IO) {
@@ -57,7 +70,6 @@ object LegadoCachedImageDimensions {
      * "cover.jpeg" is synthetic in the pinned EpubFile API and is not a ZIP entry.
      */
     private fun readEpubImageSize(book: Book, source: String): Size? = runCatching {
-        if (source == "cover.jpeg") return null
         val href = URLDecoder.decode(source, "UTF-8")
         val descriptor = BookHelp.getBookPFD(book) ?: return null
         val zip = try {
@@ -68,24 +80,85 @@ object LegadoCachedImageDimensions {
         }
 
         try {
+            if (source == "cover.jpeg") return readEpubCoverImageSize(zip)
             val entry = zip.getEntry(href) ?: return null
             if (entry.size > MAX_EPUB_IMAGE_BYTES) return null
             val bytes = zip.getInputStream(entry).use { input ->
                 readBoundedImageBytes(input, MAX_EPUB_IMAGE_BYTES)
             } ?: return null
 
-            val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-            BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
-            if (options.outWidth > 0 && options.outHeight > 0) {
-                Size(options.outWidth, options.outHeight)
-            } else {
-                SvgUtils.getSize(ByteArrayInputStream(bytes))
-            }
+            decodeImageSize(bytes)
         } finally {
             // Entry stream is closed by use{} before AndroidZipFile closes its PFD.
             zip.close()
         }
     }.getOrNull()
+
+    /**
+     * Reproduce the pinned EpubBook.coverImage selection without constructing EpubFile.
+     * Only container.xml and the OPF are materialized, each under a metadata cap; all
+     * other archive resources remain lazy until the selected cover stream is read.
+     */
+    private fun readEpubCoverImageSize(zip: AndroidZipFile): Size? {
+        if (zip.size() > MAX_EPUB_ENTRY_COUNT) return null
+
+        val containerEntry = zip.getEntry("META-INF/container.xml")
+        val packageHref = if (containerEntry == null) {
+            DEFAULT_EPUB_PACKAGE_PATH
+        } else {
+            if (containerEntry.size > MAX_EPUB_METADATA_BYTES) return null
+            val containerBytes = zip.getInputStream(containerEntry).use { input ->
+                readBoundedImageBytes(input, MAX_EPUB_METADATA_BYTES)
+            } ?: return null
+            parseContainerPackageHref(containerBytes) ?: DEFAULT_EPUB_PACKAGE_PATH
+        }
+
+        val packageEntry = zip.getEntry(packageHref) ?: return null
+        if (packageEntry.size > MAX_EPUB_METADATA_BYTES) return null
+        val packageBytes = zip.getInputStream(packageEntry).use { input ->
+            readBoundedImageBytes(input, MAX_EPUB_METADATA_BYTES)
+        } ?: return null
+
+        val provider = EpubResourceProvider(ZipFileWrapper(zip))
+        val resources = Resources()
+        val entries = zip.entries()
+        while (entries.hasMoreElements()) {
+            val entry = entries.nextElement()
+            if (entry.isDirectory || entry.name == packageHref ||
+                entry.name == "META-INF/container.xml"
+            ) continue
+            resources.add(LazyResource(provider, entry.size, entry.name))
+        }
+
+        val epubBook = EpubBook()
+        PackageDocumentReader.read(Resource(packageBytes, packageHref), EpubReader(), epubBook, resources)
+        val coverResource = epubBook.coverImage ?: return null
+        if (coverResource.size > MAX_EPUB_IMAGE_BYTES) return null
+        val coverBytes = coverResource.inputStream.use { input ->
+            readBoundedImageBytes(input, MAX_EPUB_IMAGE_BYTES)
+        } ?: return null
+        return decodeImageSize(coverBytes)
+    }
+
+    private fun parseContainerPackageHref(bytes: ByteArray): String? = runCatching {
+        val document = ResourceUtil.getAsDocument(Resource(bytes, "META-INF/container.xml"))
+        val rootFiles = document.documentElement
+            .getElementsByTagName("rootfiles")
+            .item(0) as? Element ?: return null
+        val rootFile = rootFiles.getElementsByTagName("rootfile").item(0) as? Element
+            ?: return null
+        rootFile.getAttribute("full-path").takeIf { it.isNotBlank() }
+    }.getOrNull()
+
+    private fun decodeImageSize(bytes: ByteArray): Size? {
+        val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
+        return if (options.outWidth > 0 && options.outHeight > 0) {
+            Size(options.outWidth, options.outHeight)
+        } else {
+            SvgUtils.getSize(ByteArrayInputStream(bytes))
+        }
+    }
 
     /**
      * Read at most maxBytes + 1 decompressed bytes. The extra byte distinguishes
