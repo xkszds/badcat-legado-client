@@ -1,8 +1,8 @@
-## Current status — 1574
+## Current status — 1575
 
-- AutoTask model, dual-slot persisted JobScheduler, JobService and Manifest binding/boot permission are present. BadcatApplication initializes the shared factory runtime before legacy task migration or cold JobService dispatch; the web notification channel is created.
-- AutoTask management/edit/debug UI and the autoTaskService preference control are still absent. Regression sources are present but unexecuted; third-stage completion is not claimed.
-- No Gradle, CI, APK, artifact download or server action. Next: integrate task management/edit/debug UI and the service preference using the existing Badcat UI and DAO owners.
+- AutoTask model, dual-slot persisted JobScheduler, JobService, Manifest binding and startup bootstrap are present. AutoTask import now routes through the model owner and refreshes scheduling after its transaction; duplicate web_service resource declaration removed.
+- Regression sources are present but unexecuted. Task management/edit/debug UI and the visible autoTaskService preference remain absent; third-stage completion is not claimed.
+- No Gradle, CI, APK, artifact download or server action. Next: finish remaining core/runtime differences before final task UI integration.
 
 
 ## Current status — 1573

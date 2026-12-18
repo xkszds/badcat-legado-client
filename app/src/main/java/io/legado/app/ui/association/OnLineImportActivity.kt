@@ -16,6 +16,7 @@ import app.badcat.client.FileReplaceRuleCatalog
 import app.badcat.client.ReplaceRuleActivity
 import app.badcat.client.SourceCatalogActivity
 import io.legado.app.data.appDb
+import io.legado.app.model.AutoTask
 import io.legado.app.data.entities.RssSource
 import io.legado.app.data.entities.HttpTTS
 import io.legado.app.data.entities.TxtTocRule
@@ -645,15 +646,11 @@ class OnLineImportActivity : AppCompatActivity() {
                         }
                         lifecycleScope.launch {
                             try {
-                                withContext(Dispatchers.IO) {
+                                val saved = withContext(Dispatchers.IO) {
                                     val validated = chosen.map(::validateImportedAutoTask)
-                                    val local = appDb.autoTaskRuleDao.all()
-                                    val prepared = prepareImportedAutoTasks(local, validated)
-                                    appDb.runInTransaction {
-                                        appDb.autoTaskRuleDao.upsert(*prepared.toTypedArray())
-                                    }
+                                    AutoTask.importRules(validated, applicationContext)
                                 }
-                                showMessage("自动任务导入完成", "已保存 ${chosen.size} 条任务配置；当前自动任务调度/执行服务尚未接入。")
+                                showMessage("自动任务导入完成", "已保存并刷新调度 ${saved.size} 条任务配置；自动任务服务关闭时不会执行。")
                             } catch (error: Exception) {
                                 showMessage("自动任务导入失败", error.localizedMessage ?: "数据库写入失败")
                             }

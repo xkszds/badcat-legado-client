@@ -1,3 +1,10 @@
+## 1575 — Route AutoTask imports through the model owner and remove a duplicate resource
+
+- 日期：2026-12-18。
+- Changed the existing online AutoTask import flow to call AutoTask.importRules instead of writing auto_task_rules directly. The model owner now performs the merge/upsert transaction and refreshes the scheduler only after the transaction completes; import validation and visible dialog layout are unchanged.
+- Removed the duplicate web_service string resource from auto_task_strings.xml. Added a regression assertion that the AutoTask import flow uses the model owner and that resource names in this file are unique. The duplicate existed before 1574; this record closes the resource-build risk rather than attributing it to the scheduler commit.
+- Source review only; tests are not executed. No Gradle, CI, APK, server or visual UI change. Automatic execution still depends on the persisted autoTaskService preference, whose visible control and task management/edit/debug screens remain deferred to final UI integration.
+
 ## 1574 — Close AutoTask model, dual-slot scheduler and JobService lifecycle
 
 - 日期：2026-12-18。

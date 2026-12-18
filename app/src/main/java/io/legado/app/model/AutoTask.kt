@@ -170,8 +170,11 @@ object AutoTask {
     ): List<AutoTaskRule> {
         if (rules.isEmpty()) return emptyList()
         val saved = synchronized(this) {
-            val imported = prepareImportedAutoTasks(all(), rules)
-            appDb.autoTaskRuleDao.upsert(*imported.toTypedArray())
+            var imported = emptyList<AutoTaskRule>()
+            appDb.runInTransaction {
+                imported = prepareImportedAutoTasks(all(), rules)
+                appDb.autoTaskRuleDao.upsert(*imported.toTypedArray())
+            }
             imported
         }
         AutoTaskScheduler.refresh(context)

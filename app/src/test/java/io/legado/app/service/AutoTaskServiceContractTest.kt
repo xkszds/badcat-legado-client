@@ -1,5 +1,7 @@
 package io.legado.app.service
 
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -35,5 +37,18 @@ class AutoTaskServiceContractTest {
         assertTrue(application.indexOf("AutoTask.all()") < application.indexOf("AutoTaskScheduler.refresh(applicationContext)"))
         assertTrue(application.contains("createAutoTaskNotificationChannel"))
         assertTrue(application.contains("AppConst.channelIdWeb"))
+    }
+
+    @Test
+    fun autoTaskImportUsesTheModelOwnerAndAllResourceNamesAreUnique() {
+        val activity = source("app/src/main/java/io/legado/app/ui/association/OnLineImportActivity.kt")
+        val importBlock = activity.substringAfter("private fun showAutoTaskImportDialog")
+            .substringBefore("private fun importBookshelf")
+        assertTrue(importBlock.contains("AutoTask.importRules(validated, applicationContext)"))
+        assertFalse(importBlock.contains("autoTaskRuleDao.upsert"))
+        val resources = source("app/src/main/res/values/auto_task_strings.xml")
+        val names = Regex("<string\\\\s+name=\\\"([^\\\"]+)\\\"")
+            .findAll(resources).map { it.groupValues[1] }.toList()
+        assertEquals(names.size, names.toSet().size)
     }
 }

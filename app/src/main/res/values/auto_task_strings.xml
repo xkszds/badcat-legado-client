@@ -7,5 +7,4 @@
     <string name="auto_task_book_update_content">%1$d new chapters, latest: %2$s</string>
     <string name="auto_task_book_update_content_count">%1$d new chapters</string>
     <string name="web_service">Web service</string>
-    <string name="web_service">Web service</string>
 </resources>
