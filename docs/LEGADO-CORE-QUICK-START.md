@@ -1,3 +1,10 @@
+## 1589 — Add a typed ReadAloud control facade over the retained session (PARTIAL)
+
+- 日期：2026-12-18。
+- Added `io.legado.app.model.ReadAloud` as the single public control facade for the current Badcat playback session. Play requires an explicit retained session ID and UTF-16 start position; pause/resume/stop, previous/next paragraph, previous/next chapter and sleep-timer commands route to the existing `ReadAloudPlaybackService`.
+- Added service-side main-thread dispatch methods and an `isRun` state view. Commands are rejected when no playback service is active; no orphan service or second reader/session is created.
+- Added facade contract regression source. Tests NOT EXECUTED. This is the current-session control subset, not full pinned upstream facade parity: upstream engine selection/HTTP-TTS ownership, ReadBook follow-state, event-bus play entry and HttpReadAloudService integration remain open. No reader UI changes. No Gradle, CI, APK or server action.
+
 ## 1588 — Wire chapter-stop and sleep-timer state into foreground playback
 
 - 日期：2026-12-18。
@@ -119,7 +126,7 @@
 
 ## 唯一下一步
 
-继续迁入 pinned 上游 `ReadAloud` 控制 facade：把 play/pause/resume/stop、章节与段落导航、setTimer/setChapterStop/addTimer 等公开控制映射到唯一的 ReadAloudReaderSession/ReadAloudPlaybackService，不复制第二套播放状态或 reader model。随后迁入 pinned `HttpReadAloudService`，复用 1577 的可取消 HTTP TTS 下载器、原子音频缓存、现有 AnalyzeUrl/shared transport、CookieStore 和 Media3 owners；再补齐播放状态/音频焦点/唤醒锁边界回归。最后再做 reader UI 入口集成；不要复制上游 Canvas UI，不改变现有阅读器视觉布局。
+继续迁入 pinned `HttpReadAloudService` 与 HTTP TTS 引擎选择/生命周期：复用 1577 的可取消 HTTP TTS 下载器、原子音频缓存、现有 AnalyzeUrl/shared transport、CookieStore 和 Media3 owners，并让 `ReadAloud` facade 根据当前书籍配置选择系统 TTS 或 HTTP TTS；不得保留双播放服务或第二套 session。随后补齐 pinned ReadAloud 的 follow/event-bus 控制边界与播放状态/音频焦点/唤醒锁回归。最后再做 reader UI 入口集成；不要复制上游 Canvas UI，不改变现有阅读器视觉布局。
 
 ## 执行边界
 

@@ -73,6 +73,25 @@ class ReadAloudPlaybackService : BaseService(), AudioManager.OnAudioFocusChangeL
             return true
         }
 
+        val isRunning: Boolean
+            get() = activeService != null
+
+        fun dispatchPause(): Boolean = dispatchActiveService { it.pausePlayback() }
+        fun dispatchResume(): Boolean = dispatchActiveService { it.resumePlayback() }
+        fun dispatchStop(): Boolean = dispatchActiveService { it.stopSelf() }
+        fun dispatchPreviousChapter(): Boolean = dispatchActiveService { it.loadAdjacentChapter(next = false) }
+        fun dispatchNextChapter(): Boolean = dispatchActiveService { it.loadAdjacentChapter(next = true) }
+        fun dispatchPreviousParagraph(): Boolean = dispatchActiveService { it.seekSpeechItem(next = false) }
+        fun dispatchNextParagraph(): Boolean = dispatchActiveService { it.seekSpeechItem(next = true) }
+
+        private inline fun dispatchActiveService(crossinline command: (ReadAloudPlaybackService) -> Unit): Boolean {
+            val service = activeService ?: return false
+            service.mainHandler.post {
+                if (activeService === service) command(service)
+            }
+            return true
+        }
+
         const val ACTION_START = "io.legado.app.read_aloud.START"
         private const val ACTION_PAUSE = "io.legado.app.read_aloud.PAUSE"
         private const val ACTION_RESUME = "io.legado.app.read_aloud.RESUME"

@@ -1,0 +1,30 @@
+package app.badcat.client
+
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.File
+
+class ReadAloudFacadeContractTest {
+    @Test
+    fun facadeRoutesEveryControlToTheSinglePlaybackService() {
+        val facade = projectFile("src/main/java/io/legado/app/model/ReadAloud.kt").readText()
+        assertTrue(facade.contains("ReadAloudPlaybackService.start"))
+        assertTrue(facade.contains("ReadAloudPlaybackService.dispatchPause()"))
+        assertTrue(facade.contains("ReadAloudPlaybackService.dispatchResume()"))
+        assertTrue(facade.contains("ReadAloudPlaybackService.dispatchStop()"))
+        assertTrue(facade.contains("ReadAloudPlaybackService.dispatchPreviousParagraph()"))
+        assertTrue(facade.contains("ReadAloudPlaybackService.dispatchNextParagraph()"))
+        assertTrue(facade.contains("ReadAloudPlaybackService.dispatchPreviousChapter()"))
+        assertTrue(facade.contains("ReadAloudPlaybackService.dispatchNextChapter()"))
+        assertTrue(facade.contains("ReadAloudPlaybackService.dispatchAddTimer()"))
+        assertTrue(facade.contains("ReadAloudPlaybackService.dispatchSetTimer(minute)"))
+        assertTrue(facade.contains("ReadAloudPlaybackService.dispatchSetChapterStop(count)"))
+        assertTrue(facade.contains("ReadAloudPlaybackService.isRunning"))
+        assertTrue(facade.contains("ReadAloudReaderSession"))
+    }
+
+    private fun projectFile(path: String): File {
+        return listOf(File("app/$path"), File(path)).firstOrNull { it.isFile }
+            ?: error("Missing project file: $path")
+    }
+}

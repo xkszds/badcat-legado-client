@@ -1,3 +1,10 @@
+## 1589 — Add a typed ReadAloud control facade over the retained session (PARTIAL)
+
+- 日期：2026-12-18。
+- Added `io.legado.app.model.ReadAloud` as the single public control facade for the current Badcat playback session. Play requires an explicit retained session ID and UTF-16 start position; pause/resume/stop, previous/next paragraph, previous/next chapter and sleep-timer commands route to the existing `ReadAloudPlaybackService`.
+- Added service-side main-thread dispatch methods and an `isRun` state view. Commands are rejected when no playback service is active; no orphan service or second reader/session is created.
+- Added facade contract regression source. Tests NOT EXECUTED. This is the current-session control subset, not full pinned upstream facade parity: upstream engine selection/HTTP-TTS ownership, ReadBook follow-state, event-bus play entry and HttpReadAloudService integration remain open. No reader UI changes. No Gradle, CI, APK or server action.
+
 ## 1588 — Wire chapter-stop and sleep-timer state into foreground playback
 
 - 日期：2026-12-18。
