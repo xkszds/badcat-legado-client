@@ -1,3 +1,14 @@
+## 1623 — Audit the non-visual page-layout dependency boundary (AUDIT COMPLETE, CONTEXT EXTRACTION OPEN)
+
+- 日期：2026-12-18。
+- Confirmed that a no-op `CanvasRecorder` is technically possible because the pinned recorder contract is a small interface, but this alone does not isolate pagination: `TextPage` and `TextLine` still read global `ChapterProvider` paints, dimensions and `ReadBookConfig` fields while constructing lines and measuring text.
+- `TextChapterLayout` directly reads global state for padding, paints/font metrics, view dimensions, double-page mode, indent width, title/paragraph spacing, punctuation mode, title alignment, review widths and source context. It also calls global review-column mutation helpers when pages complete.
+- Image sizing is not read-only in the pinned implementation: `ImageProvider.getImageSize()` calls `cacheImage()`, which may call `BookHelp.saveImage()` and persist a downloaded image. Passing `saveChapterData=false` to `TextChapterLayout` suppresses the separate chapter-image save job, but does not suppress these per-image cache writes. Therefore it is not a safe read-only page-offset mode.
+- Review support is layout-affecting, not merely decorative: source review capability and chapter-scoped review counts reserve title/paragraph widths and can add review columns. Dropping review widths would change line breaks and therefore page-start offsets.
+- The current `BookContent` model carries only title-removal state, text list, replacement rules and title metadata. The current reader host is an engine-backed WebView/RecyclerView snapshot, not an upstream `Book`/`BookChapter`/source-aware layout context. A correct producer must explicitly bridge the current chapter/source into the pinned model and preserve image dimensions and review geometry.
+- No production code or test source changed in this audit. 1622's measured-offset contract is wired to the consumer, but no producer exists; non-zero page playback remains unavailable. Tests NOT EXECUTED. No Gradle, CI, APK, workflow, server, UI redesign or original-app/data action.
+- Next: extract an immutable per-layout style/geometry snapshot from `ChapterProvider` and `ReadBookConfig`; introduce a source-aware image-dimension resolver that can distinguish existing cached dimensions from required network fetches without silently changing pagination; snapshot chapter review widths before layout; then inject a no-op recorder into the layout-only path. Preserve the pinned line-breaking algorithm exactly.
+
 ## 1622 — Add a typed measured-page-offset contract to the retained read-aloud path (SOURCE UPDATED, PRODUCER OPEN)
 
 - 日期：2026-12-18。
@@ -391,11 +402,14 @@
 
 - 仓库：xkszds/badcat-legado-client；唯一开发分支：main。
 - 固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9；不得静默升级。
-- 最新第三类实现记录：1622；Runtime Index、完成清单和 CI Summary 均以 1622 为当前状态。Quick Start 顶部的 1622 记录是最新实现事实。
+- 最新第三类实现记录：1623；Runtime Index、完成清单和 CI Summary 均以 1623 为当前状态。Quick Start 顶部的 1623 记录是最新实现事实。
 - 1616–1617 已将可选段落阅读器图片 click 脚本接入现有工厂创建的 RhinoSourceScriptRuntime/BaseSource evaluator，并恢复固定上游 SourceLoginJsExtensions 作为 java 对象；原生 book/chapter 与原始 result 仍由 source.evalJS 绑定，复用 source-scoped locks/cache/shared jsLib scope 和章节/Activity 生命周期 fence。原始图片 src expression（包括逗号加 JSON options 后缀）被保留；无 click 脚本的图片仍走现有 PhotoView 预览。默认 WebView 阅读 UI 未改变。
 - HTTP TTS 已从 1594–1599 接入 retained-session ExoPlayer 有界播放列表、可取消 Downloader、重试/静音回退策略、同章/下一章预取及基础 follow/EventBus 状态；这些仍是源码接线状态，运行验证未完成。
 - 1617 已闭合图片 click 脚本 java 对象与固定上游 SourceLoginJsExtensions 的源码接线差异；真实设备/Rhino runtime 行为尚未验证。1618–1619 已补齐可选列表的 UTF-16 章节位置/行索引映射、进度/seek/bookmark 回退、无障碍滚动动作、阅读操作辅助动作和列表尾部视口空间。1620 已确认非零 pageIndex 必须来自固定上游 TextChapterLayout 的 TextPage.chapterPosition；1621 进一步确认该排版链直接依赖进程级 ChapterProvider、ReadBookConfig、ReadBook、ImageProvider、JsSourceReview 和 CanvasRecorder，不能在后台直接调用全局排版状态，否则会污染活动阅读器。不能用 WebView/RecyclerView 估算替代。
 - 1616–1619 的 parser/reader-host 回归测试源码尚未执行；1620–1621 为依赖/生命周期审计；1622 新增分页偏移契约测试源码并接入朗读事件消费者，但未提供真实分页结果。所有相关测试均为 NOT EXECUTED；不得声称编译、单测、运行时、模拟器、真实书源 E2E 或 APK 验证通过。
+
+- 1620 确认非零 pageIndex 必须来自固定上游 TextPage.chapterPosition；1621 确认分页链依赖进程级 ChapterProvider/ReadBookConfig/ReadBook/ImageProvider/JsSourceReview/CanvasRecorder；1622 接入严格校验的 measured-page-offset 消费契约但当前没有生产者；1623 确认 saveChapterData=false 仍可能经 ImageProvider 缓存图片，且评论宽度会改变分页。不能用 WebView/RecyclerView 估算替代。
+- 1622 新增分页偏移契约测试源码，1623 为依赖边界审计；所有相关测试仍为 NOT EXECUTED。
 
 ## 六阶段顺序
 

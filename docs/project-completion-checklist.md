@@ -1,3 +1,14 @@
+## 1623 — Audit the non-visual page-layout dependency boundary (AUDIT COMPLETE, CONTEXT EXTRACTION OPEN)
+
+- 日期：2026-12-18。
+- Confirmed that a no-op `CanvasRecorder` is technically possible because the pinned recorder contract is a small interface, but this alone does not isolate pagination: `TextPage` and `TextLine` still read global `ChapterProvider` paints, dimensions and `ReadBookConfig` fields while constructing lines and measuring text.
+- `TextChapterLayout` directly reads global state for padding, paints/font metrics, view dimensions, double-page mode, indent width, title/paragraph spacing, punctuation mode, title alignment, review widths and source context. It also calls global review-column mutation helpers when pages complete.
+- Image sizing is not read-only in the pinned implementation: `ImageProvider.getImageSize()` calls `cacheImage()`, which may call `BookHelp.saveImage()` and persist a downloaded image. Passing `saveChapterData=false` to `TextChapterLayout` suppresses the separate chapter-image save job, but does not suppress these per-image cache writes. Therefore it is not a safe read-only page-offset mode.
+- Review support is layout-affecting, not merely decorative: source review capability and chapter-scoped review counts reserve title/paragraph widths and can add review columns. Dropping review widths would change line breaks and therefore page-start offsets.
+- The current `BookContent` model carries only title-removal state, text list, replacement rules and title metadata. The current reader host is an engine-backed WebView/RecyclerView snapshot, not an upstream `Book`/`BookChapter`/source-aware layout context. A correct producer must explicitly bridge the current chapter/source into the pinned model and preserve image dimensions and review geometry.
+- No production code or test source changed in this audit. 1622's measured-offset contract is wired to the consumer, but no producer exists; non-zero page playback remains unavailable. Tests NOT EXECUTED. No Gradle, CI, APK, workflow, server, UI redesign or original-app/data action.
+- Next: extract an immutable per-layout style/geometry snapshot from `ChapterProvider` and `ReadBookConfig`; introduce a source-aware image-dimension resolver that can distinguish existing cached dimensions from required network fetches without silently changing pagination; snapshot chapter review widths before layout; then inject a no-op recorder into the layout-only path. Preserve the pinned line-breaking algorithm exactly.
+
 ## 1622 — Add a typed measured-page-offset contract to the retained read-aloud path (SOURCE UPDATED, PRODUCER OPEN)
 
 - 日期：2026-12-18。
