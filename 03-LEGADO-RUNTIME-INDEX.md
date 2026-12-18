@@ -1,3 +1,11 @@
+## 1634 — Establish the compile-closed upstream pagination port boundary (AUDIT RECORDED, NO SOURCE PORT YET)
+
+- 日期：2026-12-18；固定上游：`gedoor/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- Rechecked the pinned import closure against the current `main` tree before attempting a source copy. The five mutually coupled core files are all absent: `TextChapterLayout` (about 1,800 lines), `ChapterProvider` (about 800), `TextLine` (760), `TextPage` (403), and `TextChapter` (391). Copying any one or the layout class alone cannot compile or execute the upstream algorithm.
+- Direct internal import scan reports 30 unresolved references in TextChapterLayout, 12 in ChapterProvider, 22 in TextLine, 10 in TextPage, and 5 in TextChapter (the counts include nested symbols/companions as well as top-level types). Critical absent closure includes BaseColumn/TextBaseColumn/TextColumn/TextHtmlColumn/ImageColumn/ReviewColumn, ContentTextView/HighlightDraw, CanvasRecorderFactory, ReadBook, ImageProvider, ChapterProvider and the three page entities. Some other imports resolve through nested/generated symbols and must be validated by exact source paths, not blindly copied.
+- Therefore the next source port must be a compile-closed, algorithm-preserving slice, not a partial file drop: migrate the five core files together with the exact column/entity/recording dependencies they actually use; split UI-only drawing and lifecycle adapters only where static call-graph proof shows they are not required for pagination. The per-layout context must be threaded into the real TextLine/TextPage/TextChapterLayout path and replace their direct global reads; no parallel simplified pager or unused metrics DTO.
+- This record adds the exact implementation boundary and missing closure to prevent repeated partial-port attempts. No production/test source changed in 1634. Tests/Gradle/CI/APK not run; default WebView UI and original APK/data untouched. Non-zero page indexes remain unavailable.
+
 ## 1633 — Map the full pinned per-layout global-state dependency surface (AUDIT RECORDED, PORT NOT YET STARTED)
 
 - 日期：2026-12-18；固定上游：`gedoor/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
