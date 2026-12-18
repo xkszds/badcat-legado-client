@@ -41,7 +41,9 @@
 - This file records only the third-category validation scope, authorization boundaries and current status. It is not a per-run ledger; inspect GitHub Actions history only when a specific historical fact is necessary.
 - Detailed implementation history belongs in 03-LEGADO-RUNTIME-INDEX.md and docs/project-completion-checklist.md.
 
-## Current status — 1668 (in progress)
+## Current status — 1669 (in progress)
+
+- Record 1669 selects the no-jsLib CryptoScope after resolving the retained upstream BookSource, so the identity-keyed crypto scope uses the pinned model rather than the transport DTO. Regression source NOT EXECUTED; no Gradle/test/build/CI/APK/workflow/server action.
 
 - Record 1668 removes runtime-instance-local source identity from global cleanup; source shared-global generations are invalidated directly using the pinned BookSource class and source-key hash. Cross-runtime regression source NOT EXECUTED; no Gradle/test/build/CI/APK/workflow/server action.
 

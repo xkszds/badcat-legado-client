@@ -744,6 +744,39 @@ text + re.test('aa}}')"""
         runtime.clearSourceState(source.id)
     }
 
+
+    @Test
+    fun cryptoScopeUsesRetainedPinnedBookSourceOwnerAcrossRuntimeModelSnapshots() {
+        val cryptoJs = """
+            var CryptoJS = {
+                lib: {
+                    WordArray: {
+                        create: function(words, sigBytes) {
+                            return { words: words, sigBytes: sigBytes };
+                        }
+                    }
+                }
+            };
+        """.trimIndent()
+        val manager = RhinoSharedJsScopeManager(
+            cryptoJsTextProvider = { cryptoJs },
+            remoteJsLibCacheStore = InMemorySourceScriptFileCacheStore,
+            compatibilityScript = "",
+        )
+        val retainedPinnedBookSource = Any()
+        val firstRuntimeModelSnapshot = Any()
+        val secondRuntimeModelSnapshot = Any()
+
+        val first = pinnedSourceSharedScope(
+            manager, null, retainedPinnedBookSource, firstRuntimeModelSnapshot, null,
+        )
+        val second = pinnedSourceSharedScope(
+            manager, null, retainedPinnedBookSource, secondRuntimeModelSnapshot, null,
+        )
+
+        assertSame(first, second)
+    }
+
     @Test
     fun mainJsRunsForEachFreshJsSourceInvocationAndAnalyzeUrlSkipsIt() = runBlocking {
         val source = BookSource(

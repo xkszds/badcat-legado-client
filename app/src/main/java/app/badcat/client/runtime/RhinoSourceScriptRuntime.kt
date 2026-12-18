@@ -76,6 +76,17 @@ internal const val PINNED_BOOK_SOURCE_RUNTIME_CLASS = "io.legado.app.data.entiti
 internal fun pinnedBaseSourceSharedGlobalStateKey(jsLib: String, sourceKey: String): String =
     "${remoteJsLibCacheKey(jsLib)}:$PINNED_BOOK_SOURCE_RUNTIME_CLASS:${remoteJsLibCacheKey(sourceKey)}"
 
+internal fun pinnedSourceSharedScope(
+    manager: RhinoSharedJsScopeManager,
+    jsLib: String?,
+    pinnedSourceOwner: Any?,
+    fallbackSourceOwner: Any,
+    coroutineContext: CoroutineContext?,
+): ScriptBindings =
+    manager.getScope(jsLib, coroutineContext)
+        ?: manager.getCryptoScope(pinnedSourceOwner ?: fallbackSourceOwner, coroutineContext)
+        ?: manager.createFallbackScope(coroutineContext)
+
 private data class CompletedRhinoEvaluation(val value: Any?)
 private object RhinoEvaluationTimedOut
 
@@ -420,22 +431,13 @@ class RhinoSourceScriptRuntime(
                 val jsLib = source.jsLib.orEmpty()
                 val mainJs = source.mainJs.orEmpty()
                 val evaluationContext = currentCoroutineContext()
-                val sharedScope = sharedJsScopeManager.getScope(jsLib, evaluationContext)
-                    ?: sharedJsScopeManager.getCryptoScope(source, evaluationContext)
-                    ?: sharedJsScopeManager.createFallbackScope(evaluationContext)
+                // Select the shared/crypto scope only after resolving the retained upstream
+                // BookSource; CryptoScopeKey is identity-based on that owner and thread.
+                lateinit var sharedScope: ScriptBindings
+                lateinit var scope: ScriptBindings
                 val sourceSharedGlobal = jsLib.takeIf(String::isNotBlank)?.let { library ->
                     val sharedKey = pinnedBaseSourceSharedGlobalStateKey(library, source.id)
                     ScriptBindings.getSharedGlobalStateHandle(sharedKey)
-                }
-                // Every BaseSource/JsSource invocation receives a fresh child scope.
-                // Shared library globals live in SharedJsScope and the keyed global-state handle.
-                val scope = ScriptBindings().apply {
-                    chainTo(sharedScope, sourceSharedGlobal)
-                }
-                bindings.forEach { (name, value) ->
-                    // Legado AnalyzeUrl binds page as an integer, not a string.
-                    // Keep arithmetic such as page + 1 numeric in embedded URL scripts.
-                    scope[name] = if (name == "page" && value is String) value.toIntOrNull() ?: value else value
                 }
                 // Common, low-risk Legado helpers are exposed through a narrow
                 // source-scoped bridge. This shadows Rhino's package namespace;
@@ -1041,8 +1043,7 @@ class RhinoSourceScriptRuntime(
                     )
                     connectJavaBridge = javaBridge
                     javaExtensions[source.id] = javaBridge
-                    // Keep the source-specific java binding on this invocation's child scope only.
-                    scope["java"] = javaBridge
+                    // The source-specific java binding is installed after the pinned source scope is selected.
                     connectCookieBridge = RhinoSourceCookieExtensions(
                         cookieReader = { url -> sourceCookieReader(source.id, url) },
                         cookieRemover = { url -> sourceCookieRemover(source.id, url) },
@@ -1054,7 +1055,6 @@ class RhinoSourceScriptRuntime(
                     } else {
                         connectCookieBridge
                     }
-                    scope["cookie"] = activeCookieBinding
                     val activeSourceNavigationContext = currentCoroutineContext()
                     val sourceBridge = sourceExtensions.computeIfAbsent(source.id) {
                         RhinoSourceLoginExtensions(
@@ -1096,6 +1096,19 @@ class RhinoSourceScriptRuntime(
                     connectSourceBridge = sourceBridge
                     activeBaseSourceBinding = sourceBridge.getPinnedSource()
                     val pinnedBookSource = sourceBridge.getPinnedBookSource()
+                    sharedScope = pinnedSourceSharedScope(
+                        sharedJsScopeManager,
+                        jsLib,
+                        pinnedBookSource,
+                        source,
+                        evaluationContext,
+                    )
+                    // Keep each invocation isolated in a fresh child scope while the pinned
+                    // source owner controls the identity-keyed CryptoJS parent scope.
+                    scope = ScriptBindings().apply { chainTo(sharedScope, sourceSharedGlobal) }
+                    bindings.forEach { (name, value) ->
+                        scope[name] = if (name == "page" && value is String) value.toIntOrNull() ?: value else value
+                    }
                     activeSourceBinding = activeBaseSourceBinding
                     activeJavaBinding = when {
                         pinnedBookSource == null -> javaBridge
@@ -1113,6 +1126,7 @@ class RhinoSourceScriptRuntime(
                     scope["java"] = activeJavaBinding
                     scope["source"] = activeSourceBinding
                     scope["sourceApi"] = activeSourceBinding
+                    scope["cookie"] = activeCookieBinding
                     connectCacheBridge = cacheExtensions.computeIfAbsent(source.id) { RhinoSourceCacheExtensions(sourceKeyValueStore, sourceFileCacheStore) }
                     io.legado.app.help.CacheManager.install(connectCacheBridge)
                     scope["cache"] = io.legado.app.help.CacheManager

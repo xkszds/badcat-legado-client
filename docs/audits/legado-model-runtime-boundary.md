@@ -423,3 +423,8 @@ The Rhino root, nested AnalyzeUrl, and BaseSource-login scopes now bind the proc
 ## Cross-runtime source shared-global cleanup (record 1668)
 
 `clearSourceState(sourceId)` now derives the pinned `io.legado.app.data.entities.BookSource` identity and source-key hash directly when calling `ScriptBindings.removeSharedGlobalStatesBySource`. It no longer depends on a runtime-instance-local identity map, because the shared scope and shared-global generation registries are process-global. The existing source mutex remains process-wide. A cross-runtime regression source covers runtime A creating a global and runtime B invalidating it; this test has NOT been executed.
+
+
+## CryptoScope owner identity (record 1669)
+
+The no-jsLib shared-scope selection now occurs after the source session resolves its retained upstream `io.legado.app.data.entities.BookSource`. The CryptoScope cache is identity-keyed by owner and thread in pinned upstream `SharedJsScope`; using the app transport DTO could therefore create distinct CryptoJS scopes for separate DTO snapshots of the same source. The runtime now passes the retained pinned model as owner, falling back only when no pinned model exists. Each evaluation still gets a fresh child scope. A selector-level regression source covers reuse across transport snapshots; it has NOT been executed.

@@ -1,3 +1,11 @@
+## 1669 — Key CryptoJS shared scope by the retained upstream BookSource identity (PHASE 3; SOURCE UPDATED, TEST NOT RUN)
+
+- 日期：2026-12-19；固定上游：`gedoor/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `950c0df2833f185db687ab687dcd9eea8809540f`。
+- The source runtime previously selected its no-jsLib CryptoJS scope before resolving the retained upstream `BookSource`, using the app transport DTO as the identity owner. Pinned `SharedJsScope.getCryptoScope` keys by object identity plus thread, and upstream `BaseSource.evalJS`/`JsSourceEngine` pass the retained upstream source object.
+- Scope selection now occurs after `RhinoSourceLoginExtensions` resolves the retained concrete `BookSource`; the shared-scope selector uses that model as the CryptoScope owner, falling back to the transport model only when no pinned model can be materialized. Each invocation still receives a fresh child scope; jsLib and per-source global-state chaining are unchanged.
+- Added a focused manager/selector regression source proving two distinct transport snapshots for one retained source reuse the same identity-keyed CryptoJS scope. Tests NOT EXECUTED; no Gradle/test/build/CI/APK/workflow/server action. Reader UI and original APK/data untouched.
+- Next: verify mainJs runs once per pure-JS invocation and remains absent from AnalyzeUrl/BaseSource helper scopes, including nested login UI calls, then close remaining source scope invalidation boundaries.
+
 ## 1668 — Invalidate source globals across runtime instances (PHASE 3; SOURCE UPDATED, TEST NOT RUN)
 
 - 日期：2026-12-19；固定上游：`gedoor/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `7971a3a8cbd812f6404b93a856c0abfc1d40de05`。
@@ -760,7 +768,7 @@
 
 - 仓库：xkszds/badcat-legado-client；唯一开发分支：main。
 - 固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9；不得静默升级。
-- 最新第三类任务记录：1668（进行中）；clearSourceState 已按 pinned BookSource 身份跨 runtime 失效共享全局状态；mainJs 各入口执行次数与 scope 生命周期仍待核对。
+- 最新第三类任务记录：1669（进行中）；无 jsLib 时 CryptoScope 已使用 retained pinned BookSource 作为身份 owner；mainJs 嵌套 scope 与 jsLib 变更边界仍待审查。
 - 1616–1617 已将可选段落阅读器图片 click 脚本接入现有工厂创建的 RhinoSourceScriptRuntime/BaseSource evaluator，并恢复固定上游 SourceLoginJsExtensions 作为 java 对象；原生 book/chapter 与原始 result 仍由 source.evalJS 绑定，复用 source-scoped locks/cache/shared jsLib scope 和章节/Activity 生命周期 fence。原始图片 src expression（包括逗号加 JSON options 后缀）被保留；无 click 脚本的图片仍走现有 PhotoView 预览。默认 WebView 阅读 UI 未改变。
 - HTTP TTS 已从 1594–1599 接入 retained-session ExoPlayer 有界播放列表、可取消 Downloader、重试/静音回退策略、同章/下一章预取及基础 follow/EventBus 状态；这些仍是源码接线状态，运行验证未完成。
 - 1617 已闭合图片 click 脚本 java 对象与固定上游 SourceLoginJsExtensions 的源码接线差异；真实设备/Rhino runtime 行为尚未验证。1618–1619 已补齐可选列表的 UTF-16 章节位置/行索引映射、进度/seek/bookmark 回退、无障碍滚动动作、阅读操作辅助动作和列表尾部视口空间。1620–1623 已确认非零 pageIndex 必须来自真实 TextPage.chapterPosition，且全局排版状态、图片缓存副作用和书评宽度均不能省略。1624 进一步确认当前 main 尚无 ChapterProvider/TextChapterLayout/TextChapter/TextPage/TextLine/ImageProvider/ReadBook/JsSourceReview；现有阅读会话只持有 Badcat DTO，必须先迁入最小排版核心和真实模型桥接，不能只复制 ReadBookConfig 或添加未使用快照。不能用 WebView/RecyclerView 估算替代。
