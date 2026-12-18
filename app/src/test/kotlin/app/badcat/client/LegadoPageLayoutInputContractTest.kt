@@ -11,6 +11,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import app.badcat.client.runtime.LegadoPageImageSize
 import app.badcat.client.runtime.LegadoPageLayoutInputResolver
+import app.badcat.client.runtime.captureReviewIconAspectRatio
 import org.junit.Test
 
 class LegadoPageLayoutInputContractTest {

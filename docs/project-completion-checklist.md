@@ -2,7 +2,7 @@
 
 - 日期：2026-12-19；固定上游：`gedoor/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `43f6de6003b91be8ab7ed06610d41164083bfddd`。
 - Extended `LegadoPageLayoutInputResolver.resolve` with an optional explicit review SVG template snapshot. When supplied, it parses the exact pinned template after replacing `{{count}}` with `88`, matching `ChapterProvider.getReviewIconAspectRatio`, and stores only the finite positive ratio in the immutable style snapshot. SVG parsing runs off the caller thread; pagination does not read mutable `ReadBookConfig`.
-- Added focused regression source for placeholder substitution, whitespace normalization, invalid/NaN/zero ratios and parser failure. Tests NOT EXECUTED; compilation unverified. Existing callers must pass the captured `ReadBookConfig.reviewIconSvg` value when wiring the real producer; no caller or TextPage producer is claimed complete here.
+- Added focused regression source for placeholder substitution, whitespace normalization, invalid/NaN/zero ratios and parser failure; the test explicitly imports the internal capture helper. Tests NOT EXECUTED; compilation unverified. Existing callers must pass the captured `ReadBookConfig.reviewIconSvg` value when wiring the real producer; no caller or TextPage producer is claimed complete here.
 - WebView UI, original APK/data, workflows and CI unchanged. No Gradle/test/build/CI/APK/server action. Phase 3 remains open.
 - Next: pass the captured SVG template at the future real layout-input call site, then migrate and wire the concrete TextLine/ReviewColumn/TextPage production closure.
 
