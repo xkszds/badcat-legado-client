@@ -23,6 +23,7 @@ import com.google.gson.JsonNull
 import com.google.gson.JsonObject
 import com.google.gson.JsonPrimitive
 import com.google.gson.JsonParser
+import io.legado.app.help.CacheManager
 import io.legado.app.utils.GSON
 import io.legado.app.utils.fromJsonObject
 import com.script.ScriptBindings
@@ -346,6 +347,44 @@ class RhinoSourceScriptRuntime(
         freshScriptBindings = true,
     )
 
+    /**
+     * Run pinned BaseSource.evalJS for an AutoTask using this runtime's cache stores.
+     * The process-global CacheManager backend is restored even when the script fails.
+     */
+    suspend fun evaluateBaseSourceScript(
+        source: io.legado.app.data.entities.BookSource,
+        script: String,
+    ): Any? = withContext(Dispatchers.IO) {
+        val sourceId = source.getKey()
+        require(sourceId.isNotBlank()) { "AutoTask source key must not be blank" }
+        onSourceEvaluationLockRequested(sourceId)
+        cacheManagerExecutionLock.withLock {
+            sourceLocks.computeIfAbsent(sourceId) { Mutex() }.withLock {
+                val previousBackend = CacheManager.currentBackend()
+                val taskBackend = cacheExtensions.computeIfAbsent(sourceId) {
+                    RhinoSourceCacheExtensions(sourceKeyValueStore, sourceFileCacheStore)
+                }
+                CacheManager.install(taskBackend)
+                try {
+                    source.evalJS(script)
+                } finally {
+                    CacheManager.install(previousBackend)
+                }
+            }
+        }
+    }
+
+    /**
+     * Initialize the pinned process-global cache facade before AutoTask's legacy
+     * rule migration reads it during cold start.
+     */
+    fun installDefaultCacheManagerBackend() {
+        val backend = cacheExtensions.computeIfAbsent("__legado_global__") {
+            RhinoSourceCacheExtensions(sourceKeyValueStore, sourceFileCacheStore)
+        }
+        CacheManager.installIfAbsent(backend)
+    }
+
     private suspend fun evaluateInternal(
         source: BookSource,
         script: String,
@@ -355,7 +394,8 @@ class RhinoSourceScriptRuntime(
         freshScriptBindings: Boolean = false,
     ): EngineResult<String> = withContext(Dispatchers.IO) {
         onSourceEvaluationLockRequested(source.id)
-        sourceLocks.computeIfAbsent(source.id) { Mutex() }.withLock {
+        cacheManagerExecutionLock.withLock {
+            sourceLocks.computeIfAbsent(source.id) { Mutex() }.withLock {
             try {
                 require(bindings.keys.all(BINDING_NAME::matches)) { "Invalid source JavaScript binding name" }
                 require(bindings.values.all { value ->
@@ -1130,6 +1170,7 @@ class RhinoSourceScriptRuntime(
                     )
                 }
             }
+            }
         }
     }
 
@@ -1183,6 +1224,9 @@ class RhinoSourceScriptRuntime(
     }
 
     private companion object {
+        /** CacheManager.install mutates process-global state; all Rhino entry points share this gate. */
+        val cacheManagerExecutionLock = Mutex()
+
         fun arrayResultToHtml(value: Any?): String? {
             val values = when (value) {
                 is Iterable<*> -> value.toList()

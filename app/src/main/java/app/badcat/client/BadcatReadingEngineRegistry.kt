@@ -15,6 +15,16 @@ internal object BadcatReadingEngineRegistry {
     @Volatile
     private var currentEngine: ReadingEngine? = null
 
+    @Volatile
+    private var currentTaskScriptRuntime: app.badcat.client.runtime.RhinoSourceScriptRuntime? = null
+
+    fun installTaskScriptRuntime(runtime: app.badcat.client.runtime.RhinoSourceScriptRuntime) {
+        currentTaskScriptRuntime = runtime
+    }
+
+    fun taskScriptRuntime(): app.badcat.client.runtime.RhinoSourceScriptRuntime? =
+        currentTaskScriptRuntime
+
     fun install(engine: ReadingEngine) {
         currentEngine = engine
     }

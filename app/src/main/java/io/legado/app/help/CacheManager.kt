@@ -27,6 +27,12 @@ interface CacheManagerBackend {
 object CacheManager {
     @Volatile private var backend: CacheManagerBackend? = null
     internal fun install(value: CacheManagerBackend?) { backend = value }
+    internal fun currentBackend(): CacheManagerBackend? = backend
+    internal fun installIfAbsent(value: CacheManagerBackend) {
+        synchronized(this) {
+            if (backend == null) backend = value
+        }
+    }
     private fun backend(): CacheManagerBackend =
         checkNotNull(backend) { "Legado CacheManager host is not initialized" }
 
