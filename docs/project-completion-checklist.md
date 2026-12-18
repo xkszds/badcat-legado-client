@@ -1,3 +1,10 @@
+## 1655 — Produce source-aligned measured paragraph-line records (LINE METRICS API ADDED; PAGE PRODUCER OPEN)
+
+- 日期：2026-12-18；固定上游：`gedoor/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `eaec15a7acb831b4d110b5a66c6cd50a4ae44d02`。
+- Added `ParagraphTextMetrics.measureLine`: consumes the exact code-point range chosen by the upstream-compatible line breaker, applies optional non-final-line punctuation compression in paragraph order, and returns line text, original UTF-16 chapter start/end, post-compression per-code-point widths, measured width and glyph draw offsets as one record.
+- Added instrumentation regressions for supplementary-code-point line boundaries, compressed glyph metrics and empty-line rejection. Tests NOT EXECUTED.
+- This is now a usable measured-line boundary for the future producer, but it does not choose line breaks, create TextLine/TextPage, apply Review/image geometry, or generate measured page offsets. The pinned TextChapterLayout producer and immutable layout context remain open. No Gradle/test/build/CI/APK/workflow/server action; default WebView UI and original APK/data untouched.
+
 ## 1654 — Expose exact paragraph-to-chapter UTF-16 boundaries (OFFSET API ADDED; PAGE PRODUCER OPEN)
 
 - 日期：2026-12-18；固定上游：`gedoor/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `c57f3f4c235983de09a03c3c7f5e2b54bd537655`。

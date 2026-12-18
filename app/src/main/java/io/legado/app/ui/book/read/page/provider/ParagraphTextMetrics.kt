@@ -27,6 +27,33 @@ internal class ParagraphTextMetrics private constructor(
         return if (wordIndex == words.size) textLength else utf16Starts[wordIndex]
     }
 
+    /**
+     * Builds the measured data for one line selected by the paragraph line breaker.
+     *
+     * Line ranges are half-open code-point indexes. The returned chapter offsets are
+     * original UTF-16 positions, not rendered-width sums. Call this in source line
+     * order because line-end compression updates the paragraph's shared width state.
+     */
+    fun measureLine(
+        wordStart: Int,
+        wordEnd: Int,
+        compressLineEnd: Boolean = false,
+    ): ParagraphLineMetrics {
+        require(wordStart in 0..words.size && wordEnd in wordStart..words.size)
+        require(wordStart < wordEnd) { "A measured text line must contain at least one code point" }
+        val compressed = compressLineEnd && compressLineEnd(wordStart, wordEnd)
+        val lineWidths = widths.subList(wordStart, wordEnd).toList()
+        return ParagraphLineMetrics(
+            text = words.subList(wordStart, wordEnd).joinToString(separator = ""),
+            chapterStartUtf16 = utf16OffsetAt(wordStart),
+            chapterEndUtf16 = utf16OffsetAt(wordEnd),
+            wordWidths = lineWidths,
+            measuredWidth = lineWidths.sum(),
+            drawOffsets = lineDrawOffsets(wordStart, wordEnd),
+            compressedPunctuation = compressed || lineDrawOffsets(wordStart, wordEnd) != null,
+        )
+    }
+
     /** Applies pinned line-end compression to a half-open range of code-point indexes. */
     fun compressLineEnd(wordStart: Int, wordEnd: Int): Boolean {
         require(wordStart in 0..words.size && wordEnd in wordStart..words.size)

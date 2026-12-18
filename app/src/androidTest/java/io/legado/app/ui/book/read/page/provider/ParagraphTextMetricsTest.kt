@@ -41,6 +41,32 @@ class ParagraphTextMetricsTest {
         assertNotNull(metrics.lineDrawOffsets(3, 4))
     }
 
+
+    @Test
+    fun measuredLineRetainsChapterUtf16OffsetsAndCompressedGlyphMetrics() {
+        val metrics = ParagraphTextMetrics.measure(
+            paint(), "甲😀乙。", PunctuationCompressMode.LineEnd
+        )
+
+        val line = metrics.measureLine(wordStart = 1, wordEnd = 4, compressLineEnd = true)
+
+        assertEquals("😀乙。", line.text)
+        assertEquals(1, line.chapterStartUtf16)
+        assertEquals(5, line.chapterEndUtf16)
+        assertEquals(3, line.wordWidths.size)
+        assertEquals(line.wordWidths.sum(), line.measuredWidth, 0.001f)
+        assertTrue(line.compressedPunctuation)
+        assertNotNull(line.drawOffsets)
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun measuredLineRejectsEmptyRange() {
+        val metrics = ParagraphTextMetrics.measure(
+            paint(), "正文", PunctuationCompressMode.None
+        )
+        metrics.measureLine(1, 1)
+    }
+
     @Test
     fun excludedUtf16PositionsAreNotCompressed() {
         val text = "甲😀」「乙"
