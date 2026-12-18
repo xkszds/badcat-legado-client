@@ -1,3 +1,12 @@
+## 1635 — Port the pinned canvas-recorder and object-pool dependency slice (SOURCE PORTED, TEST NOT RUN)
+
+- 日期：2026-12-18；固定上游：`gedoor/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- Migrated the exact upstream `utils/canvasrecorder` implementation and its `utils/objectpool` support: recorder interfaces/base, API 23 Picture recorder, API 29 RenderNode recorder, bitmap fallback, locking wrapper, factory, drawing extensions, Canvas/Picture/RenderNode pools and synchronized object-pool adapters (16 Kotlin files total).
+- Verified the current app already supplies the required AppConfig.optimizeRender, Glide bitmap pool, appCtx, AndroidX Pools/annotations and core graphics extensions; no duplicate target paths existed before migration.
+- Small isolation seam: retained the upstream `create(locked)` behavior, and added `create(locked, optimizeRender)` so a future per-layout caller can pass its captured render preference without rereading global AppConfig. The default overload remains source-compatible and preserves the upstream setting.
+- This is a real dependency slice required by pinned TextLine/TextPage rendering, not a pagination producer. It does not claim measured page offsets or non-zero page indexes. The remaining page entities/columns, drawing host and layout/provider closure still need migration and per-layout context wiring.
+- Source-only review completed for the imported package and its internal imports. No test source added; tests/Gradle/CI/APK not run. No workflow change, default WebView UI change, server use, or original APK/data access.
+
 ## 1634 — Establish the compile-closed upstream pagination port boundary (AUDIT RECORDED, NO SOURCE PORT YET)
 
 - 日期：2026-12-18；固定上游：`gedoor/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
