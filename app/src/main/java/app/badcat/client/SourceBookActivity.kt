@@ -16,6 +16,7 @@ import android.widget.ScrollView
 import android.widget.TextView
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import androidx.lifecycle.lifecycleScope
 import app.badcat.client.runtime.BadcatReadingEngineFactory
 import app.badcat.client.runtime.ReadAloudReaderHost
 import app.badcat.client.runtime.ReadAloudReaderHostRegistry
@@ -34,8 +35,14 @@ import app.badcat.engine.ChapterCatalogQuery
 import app.badcat.engine.EngineResult
 import app.badcat.engine.ReadingEngine
 import io.legado.app.data.appDb
+import io.legado.app.help.source.SourceHelp
 import java.util.concurrent.Executors
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.runBlocking
@@ -560,6 +567,8 @@ class SourceChapterActivity : Activity(), ReadAloudReaderHost {
     private val readAloudEventSubscriptions = mutableListOf<AutoCloseable>()
     private var highlightRefreshGeneration: Long = 0L
     private val readerScrollState = ReadAloudReaderScrollState()
+    private var imageClickJob: Job? = null
+    @Volatile private var imageClickGeneration: Long = 0L
     private var readerTouchStartY = 0f
     private var readerTouchDragging = false
     private var pendingScrollY: Int? = null
@@ -698,9 +707,7 @@ class SourceChapterActivity : Activity(), ReadAloudReaderHost {
         paragraphAdapter = ReaderParagraphAdapter(this).apply {
             onImageClick = { anchor ->
                 if (!anchor.imageClickScript.isNullOrBlank()) {
-                    android.widget.Toast.makeText(this@SourceChapterActivity,
-                        "该图片包含书源点击脚本，当前段落阅读器尚未接入脚本执行",
-                        android.widget.Toast.LENGTH_SHORT).show()
+                    executeImageClickScript(anchor)
                 } else {
                     anchor.sourceUrl?.takeIf(String::isNotBlank)?.let { url ->
                         ReaderImagePreview.show(this@SourceChapterActivity, url, sourceId)
@@ -1468,6 +1475,9 @@ class SourceChapterActivity : Activity(), ReadAloudReaderHost {
         when (result) {
             is EngineResult.Success -> {
                 readerScrollState.invalidate()
+                imageClickGeneration++
+                imageClickJob?.cancel()
+                imageClickJob = null
                 currentChapterTitle = result.value.title.ifBlank { chapter.title }
                 currentChapterUrl = chapter.url
                 currentHighlightMarkup = highlightMarkup
@@ -1765,6 +1775,53 @@ class SourceChapterActivity : Activity(), ReadAloudReaderHost {
         lastScrollPositionPersistedAt = now
     }
 
+    /** Execute the pinned image click rule through the factory-installed source Rhino runtime. */
+    private fun executeImageClickScript(anchor: ChapterImageAnchor) {
+        val script = anchor.imageClickScript?.takeIf(String::isNotBlank) ?: return
+        val sourceExpression = anchor.sourceExpression ?: return
+        val expectedChapterUrl = currentChapterUrl
+        val expectedChapterIndex = currentIndex
+        if (expectedChapterUrl.isBlank() || expectedChapterIndex < 0) return
+
+        imageClickJob?.cancel()
+        val generation = ++imageClickGeneration
+        imageClickJob = lifecycleScope.launch(Dispatchers.IO) {
+            try {
+                val source = SourceHelp.getSource(sourceId) as? io.legado.app.data.entities.BookSource
+                    ?: error("未找到当前书源")
+                val book = appDb.bookDao.getBook(bookUrl) ?: error("未找到当前书籍")
+                if (book.origin != sourceId) error("当前书籍与书源不匹配")
+                val chapter = appDb.bookChapterDao.getChapter(bookUrl, expectedChapterIndex)
+                    ?: error("未找到当前章节")
+                if (chapter.url != expectedChapterUrl) return@launch
+                currentCoroutineContext().ensureActive()
+                if (generation != imageClickGeneration || isFinishing || isDestroyed ||
+                    currentIndex != expectedChapterIndex || currentChapterUrl != expectedChapterUrl
+                ) return@launch
+                val runtime = BadcatReadingEngineRegistry.taskScriptRuntime()
+                    ?: error("书源 Rhino 执行环境尚未初始化")
+                runtime.evaluateBaseSourceScript(source, script) {
+                    put("book", book)
+                    put("chapter", chapter)
+                    put("result", sourceExpression)
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                android.util.Log.e("SourceChapterActivity", "执行书源图片 click 脚本失败", error)
+                mainHandler.post {
+                    if (generation == imageClickGeneration && !isFinishing && !isDestroyed) {
+                        android.widget.Toast.makeText(
+                            this@SourceChapterActivity,
+                            "图片点击脚本执行失败：" + (error.message ?: "未知错误"),
+                            android.widget.Toast.LENGTH_SHORT,
+                        ).show()
+                    }
+                }
+            }
+        }
+    }
+
     private fun renderReaderDocument() {
         if (!::body.isInitialized || currentChapterText.isEmpty()) return
         if (::paragraphAdapter.isInitialized) {
@@ -1854,6 +1911,9 @@ class SourceChapterActivity : Activity(), ReadAloudReaderHost {
     }
 
     override fun onDestroy() {
+        imageClickGeneration++
+        imageClickJob?.cancel()
+        imageClickJob = null
         readerScrollState.invalidate()
         readAloudChapterRequestGeneration++
         readAloudEventSubscriptions.forEach { subscription -> runCatching { subscription.close() } }

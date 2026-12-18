@@ -365,7 +365,7 @@ class CssChapterContentParser {
         body.select("p,div,section,article,li,h1,h2,h3,h4,h5,h6,blockquote").forEach {
             it.appendChild(TextNode("\n"))
         }
-        data class RawImage(val url: String?, val alt: String?, val clickScript: String?)
+        data class RawImage(val url: String?, val alt: String?, val expression: String?, val clickScript: String?)
         val rawImages = ArrayList<RawImage>()
         body.select("img").forEach { image ->
             val rawUrl = sequenceOf("src", "data-src", "data-original", "data-url")
@@ -376,7 +376,7 @@ class CssChapterContentParser {
                 if (value.startsWith("data:", ignoreCase = true)) value
                 else runCatching { WebUrlResolver.resolve(baseUrl, value) }.getOrNull()
             }
-            rawImages += RawImage(resolvedUrl, image.attr("alt").takeIf(String::isNotBlank), clickScript)
+            rawImages += RawImage(resolvedUrl, image.attr("alt").takeIf(String::isNotBlank), rawUrl, clickScript)
             image.replaceWith(TextNode("\uFFFC"))
         }
 
@@ -403,6 +403,7 @@ class CssChapterContentParser {
                             sourceUrl = url,
                             altText = raw?.alt,
                             textOffsetUtf16 = offset,
+                            sourceExpression = raw?.expression,
                             imageClickScript = raw?.clickScript,
                         )
                         if (url.isNullOrBlank()) complete = false

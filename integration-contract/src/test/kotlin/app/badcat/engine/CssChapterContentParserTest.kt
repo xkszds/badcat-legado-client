@@ -352,6 +352,7 @@ class CssChapterContentParserTest {
         ).value
         assertEquals("https://reader.example/assets/cover.jpg", result.imageAnchors.single().sourceUrl)
         assertEquals("java.toast(\"image tapped\")", result.imageAnchors.single().imageClickScript)
+        assertEquals("""/assets/cover.jpg, {"click":"java.toast(\"image tapped\")"}""", result.imageAnchors.single().sourceExpression)
         assertEquals("Cover", result.imageAnchors.single().altText)
         kotlin.test.assertTrue(result.imageAnchorsComplete)
     }

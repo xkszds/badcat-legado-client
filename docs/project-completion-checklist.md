@@ -1,3 +1,12 @@
+## 1616 — Execute source image click scripts in the pinned reader context (SOURCE UPDATED, TEST NOT RUN)
+
+- 日期：2026-12-18。
+- Retained the original image `src` expression, including its comma-plus-JSON options suffix, separately from the resolved display URL. This preserves the upstream `result` binding without reconstructing or normalizing source text.
+- Optional paragraph image taps with a `click` option now load the persisted BookSource, Book and current BookChapter, then invoke the already factory-installed `RhinoSourceScriptRuntime` BaseSource evaluator with native `book`, `chapter` and original `result` bindings. It reuses the existing source-scoped execution/cache locks and shared jsLib scope; no parallel Rhino engine is created. Taps without a click script still open the zoomable image preview.
+- Reader lifecycle fences reject stale chapter/source context, cancel a previous click job when superseded, and cancel on Activity teardown. The default WebView UI is unchanged.
+- Added parser metadata and reader-host contract assertions. Tests NOT EXECUTED. No Gradle, CI, APK, workflow, server, UI redesign or original-app/data action.
+- Compatibility boundary: the current app's BaseSource evaluator binds `java` to the actual BaseSource object (which implements the JsExtensions contract); pinned legacy ReadBookActivity used its Activity-backed `SourceLoginJsExtensions` wrapper. Activity-only helper behavior is therefore not claimed as exact parity and must be closed separately. Runtime execution has not been validated.
+
 ## 1615 — Preserve pinned image URL options and click-script metadata (SOURCE UPDATED, TEST NOT RUN)
 
 - 日期：2026-12-18。

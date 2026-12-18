@@ -355,6 +355,7 @@ class RhinoSourceScriptRuntime(
     suspend fun evaluateBaseSourceScript(
         source: io.legado.app.data.entities.BookSource,
         script: String,
+        bindingsConfig: ScriptBindings.() -> Unit = {},
     ): Any? = withContext(Dispatchers.IO) {
         val sourceId = source.getKey()
         require(sourceId.isNotBlank()) { "AutoTask source key must not be blank" }
@@ -372,7 +373,7 @@ class RhinoSourceScriptRuntime(
                     // registry. Warm that same manager with this source/context first.
                     sharedJsScopeManager.getScope(source.jsLib, coroutineContext)
                         ?: sharedJsScopeManager.getCryptoScope(source, coroutineContext)
-                    runScriptWithContext { source.evalJS(script) }
+                    runScriptWithContext { source.evalJS(script, bindingsConfig) }
                 } finally {
                     CacheManager.install(previousBackend)
                 }
