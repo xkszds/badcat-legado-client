@@ -1,3 +1,6 @@
+- **1677:** Added immutable per-layout review geometry matching pinned ChapterProvider scale/width/edge calculations; regression source NOT EXECUTED. Real TextPage producer remains open; no build/CI/APK/workflow/server action.
+- **Current status — record 1677 (Phase 3):** Immutable pagination input now includes review counts/keys and a per-layout geometry provider; TextChapterLayout/TextPage/TextLine/columns and measured offsets remain unported. First-/second-layer validation unopened.
+
 - **1676:** Added the real-model immutable page-input assembler with generation checks, review capture and read-only image-size resolution; unresolved images remain unresolved. Regression source NOT EXECUTED. No page producer/build/CI/APK/workflow/server action.
 - **Current status — record 1676 (Phase 3):** Added a request-fenced input resolver combining pinned chapter models, immutable review values and read-only cached image dimensions. Regression source NOT EXECUTED; TextChapterLayout/TextPage producer remains open. First-/second-layer validation unopened.
 

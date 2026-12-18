@@ -113,6 +113,8 @@ data class LegadoPageStyleSnapshot(
     val imageScalePercent: Int,
     val reviewIconScalePercent: Int,
     val reviewIconMaxPageWidthRatio: Float,
+    /** SVG template aspect ratio captured for this layout; invalid upstream ratios fall back to 1:1. */
+    val reviewIconAspectRatio: Float? = null,
 ) {
     init {
         require(imageScalePercent > 0 && reviewIconScalePercent > 0) {
@@ -120,6 +122,9 @@ data class LegadoPageStyleSnapshot(
         }
         require(reviewIconMaxPageWidthRatio.isFinite() && reviewIconMaxPageWidthRatio >= 0f) {
             "Review width ratio must be finite and non-negative"
+        }
+        require(reviewIconAspectRatio == null || reviewIconAspectRatio.isFinite()) {
+            "Review icon aspect ratio must be finite when captured"
         }
     }
 }

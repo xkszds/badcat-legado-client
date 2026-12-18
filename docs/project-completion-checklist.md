@@ -1,3 +1,11 @@
+## 1677 — Replace global review geometry reads with immutable per-layout metrics (PHASE 3; SOURCE + REGRESSION ADDED, TEST NOT RUN)
+
+- 日期：2026-12-19；固定上游：`gedoor/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `d3cd959571cc356869a0d57c626c4f25efaa73b0`。
+- Extended the immutable style snapshot with the optional SVG review-icon aspect ratio captured for the layout. Added `LegadoPageReviewLayoutMetrics` to resolve chapter-bound review counts/keys and reproduce pinned `ChapterProvider` review height scaling (50–200 clamp), SVG aspect fallback/cap, visible-width cap, trailing inset and single/double-page start geometry using only the captured review snapshot, paint metrics and viewport.
+- This is the immutable review-geometry provider slice for the upcoming real TextChapterLayout/ReviewColumn port; it does not install or read global ChapterProvider callbacks and does not fabricate TextPage positions. Regression sources cover count/key mapping, scale clamping, SVG ratio fallback, width cap and page-edge geometry. Tests NOT EXECUTED; compilation unverified.
+- Default WebView UI, original APK/data, workflows and CI unchanged. No Gradle/build/CI/APK/server action. Phase 3 remains open.
+- Next: use this per-layout provider while porting the real pinned TextLine/TextPage/ReviewColumn closure; keep rendering-only bitmap/cache calls outside measurement and wire only generated TextPage.chapterPosition into the page-offset table.
+
 ## 1676 — Assemble request-fenced immutable pagination inputs from real chapter resources (PHASE 3; SOURCE + REGRESSION ADDED, TEST NOT RUN)
 
 - 日期：2026-12-19；固定上游：`gedoor/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `5747ef515b17bfd9b026103872bd6a4c14480615`。
