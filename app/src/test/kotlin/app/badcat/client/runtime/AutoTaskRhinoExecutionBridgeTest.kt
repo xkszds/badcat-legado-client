@@ -22,14 +22,16 @@ class AutoTaskRhinoExecutionBridgeTest {
         val source = LegadoBookSource(
             bookSourceUrl = "auto_task:cache-restore-fixture",
             bookSourceName = "AutoTask cache restore fixture",
+            jsLib = "function autoTaskSharedHelper() { return 'shared-helper-ready'; }",
         )
         try {
             val result = runtime.evaluateBaseSourceScript(
                 source,
-                "cache.put('auto-task-cache-fixture', 'task-value'); cache.get('auto-task-cache-fixture')",
+                "cache.put('auto-task-cache-fixture', 'task-value'); " +
+                    "cache.get('auto-task-cache-fixture') + ':' + autoTaskSharedHelper()",
             )
 
-            assertEquals("task-value", result)
+            assertEquals("task-value:shared-helper-ready", result)
             assertSame("The prior process backend must be restored", previous, CacheManager.currentBackend())
         } finally {
             CacheManager.install(null)

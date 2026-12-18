@@ -367,6 +367,11 @@ class RhinoSourceScriptRuntime(
                 }
                 CacheManager.install(taskBackend)
                 try {
+                    val coroutineContext = currentCoroutineContext()
+                    // BaseSource.evalJS resolves SharedJsScope through the fixed-package
+                    // registry. Warm that same manager with this source/context first.
+                    sharedJsScopeManager.getScope(source.jsLib, coroutineContext)
+                        ?: sharedJsScopeManager.getCryptoScope(source, coroutineContext)
                     runScriptWithContext { source.evalJS(script) }
                 } finally {
                     CacheManager.install(previousBackend)
