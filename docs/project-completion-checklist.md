@@ -1,3 +1,12 @@
+## 1612 — Render source-aware image rows in the optional paragraph reader (SOURCE UPDATED, TEST NOT RUN)
+
+- 日期：2026-12-18。
+- Compared the pinned upstream ParagraphReadView/ParagraphItems image-row contract with the current chapter image-anchor model. The optional paragraph adapter now builds one ordered text/image row sequence from UTF-16 image offsets, splitting text rows around inline images and retaining image order at shared offsets and paragraph boundaries.
+- Image rows use the existing shared Glide URL loader with the current source ID as sourceOrigin, so requests retain the app's source-aware HTTP/header/cookie path instead of issuing raw independent image requests. Recycled/detached image rows clear Glide requests. Speech highlighting continues to target only text rows using their canonical UTF-16 ranges; viewport/bookmark identity also accepts stable image anchor IDs.
+- Complete image-anchor chapters may now use the opt-in paragraph list; incomplete image metadata still falls back to the original WebView. The default WebView reader and its UI remain unchanged.
+- Added focused builder regressions for inline UTF-16 splitting, same-offset image order, paragraph-start and trailing images, plus activation-predicate coverage. Tests NOT EXECUTED. No Gradle, CI, APK, workflow, server, UI redesign or original-app/data action.
+- Boundary: image rows and source-aware loading are source-connected but not runtime-verified; full-screen image zoom/click behavior, exact upstream page/index mapping and full accessibility/view coordination remain open. Third-category completion is not claimed.
+
 ## 1611 — Defer paragraph-mode activation until chapter content is ready (FIXED IN SOURCE, TEST NOT RUN)
 
 - 日期：2026-12-18。

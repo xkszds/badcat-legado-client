@@ -963,9 +963,7 @@ class SourceChapterActivity : Activity(), ReadAloudReaderHost {
             val normalized = ReadAloudTextMap.normalizeText(currentChapterText)
             val target = positionUtf16.coerceIn(0, normalized.length)
             if (paragraphModeActive) {
-                val item = ReadAloudTextMap.paragraphs(currentChapterText)
-                    .firstOrNull { target >= it.startUtf16 && target <= it.endUtf16 }
-                    ?: ReadAloudTextMap.paragraphs(currentChapterText).firstOrNull { it.startUtf16 >= target }
+                val item = paragraphAdapter.textItemAt(target)
                 paragraphAdapter.setActive(item?.id)
                 if (scrollIntoView && item != null) {
                     val index = paragraphAdapter.indexOf(item.id)
@@ -1465,9 +1463,9 @@ class SourceChapterActivity : Activity(), ReadAloudReaderHost {
                 status.text = "阅读中 · ${currentIndex + 1}/${chapters.size.coerceAtLeast(1)} 章"
                 chapterTitleView.text = currentChapterTitle
                 currentChapterText = result.value.text
-                paragraphAdapter.submit(ReadAloudTextMap.paragraphs(currentChapterText), textSizeSp, lineSpacingMultiplier, readerColors())
                 currentChapterImageAnchors = result.value.imageAnchors.toList()
                 currentChapterImageAnchorsComplete = result.value.imageAnchorsComplete
+                submitParagraphRows()
                 readAloudSession.updateSnapshot(readAloudSnapshot())
                 if (currentChapterText.isBlank()) {
                     status.text = "正文解析结果为空，请检查该书源的正文规则"
@@ -1587,6 +1585,18 @@ class SourceChapterActivity : Activity(), ReadAloudReaderHost {
             .apply()
         applyReaderTheme()
     }
+    private fun submitParagraphRows() {
+        if (!::paragraphAdapter.isInitialized) return
+        paragraphAdapter.submit(
+            paragraphs = ReadAloudTextMap.paragraphs(currentChapterText),
+            imageAnchors = currentChapterImageAnchors,
+            imageSourceId = sourceId,
+            sizeSp = textSizeSp,
+            spacing = lineSpacingMultiplier,
+            colors = readerColors(),
+        )
+    }
+
     private fun dpReader(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
     private fun changeTextSize(delta: Float) {
@@ -1625,7 +1635,7 @@ class SourceChapterActivity : Activity(), ReadAloudReaderHost {
             )
         ) {
             if (paragraphModeActive) exitParagraphMode()
-            status.text = "本章包含图片或图片位置不完整，已保留原阅读页面"
+            status.text = "本章图片位置不完整，已保留原阅读页面"
             return
         }
         if (enabled == paragraphModeActive) return
@@ -1665,8 +1675,7 @@ class SourceChapterActivity : Activity(), ReadAloudReaderHost {
         paragraphModeActive = true
         body.visibility = View.GONE
         paragraphList.visibility = View.VISIBLE
-        val ranges = ReadAloudTextMap.paragraphs(currentChapterText)
-        paragraphAdapter.submit(ranges, textSizeSp, lineSpacingMultiplier, readerColors())
+        submitParagraphRows()
         snapshot?.let {
             pendingViewportItemId = it.itemId
             pendingViewportOffsetPx = it.offsetPx
@@ -1684,7 +1693,8 @@ class SourceChapterActivity : Activity(), ReadAloudReaderHost {
         paragraphModeActive = false
         paragraphList.visibility = View.GONE
         body.visibility = View.VISIBLE
-        val id = pendingViewportItemId
+        val id = pendingViewportItemId?.let { paragraphAdapter.textItemForViewport(it)?.id }
+        pendingViewportItemId = id
         if (id != null && currentChapterText.isNotBlank()) {
             val safeId = org.json.JSONObject.quote(id)
             val offset = pendingViewportOffsetPx
@@ -1746,7 +1756,7 @@ class SourceChapterActivity : Activity(), ReadAloudReaderHost {
     private fun renderReaderDocument() {
         if (!::body.isInitialized || currentChapterText.isEmpty()) return
         if (::paragraphAdapter.isInitialized) {
-            paragraphAdapter.submit(ReadAloudTextMap.paragraphs(currentChapterText), textSizeSp, lineSpacingMultiplier, readerColors())
+            submitParagraphRows()
         }
         readerScrollState.invalidate()
         // Keep the current reading position when changing font, spacing, theme or CSS.
@@ -1788,9 +1798,7 @@ class SourceChapterActivity : Activity(), ReadAloudReaderHost {
         body.setBackgroundColor(background)
         if (::paragraphList.isInitialized) {
             paragraphList.setBackgroundColor(background)
-            if (::paragraphAdapter.isInitialized) paragraphAdapter.submit(
-                ReadAloudTextMap.paragraphs(currentChapterText), textSizeSp, lineSpacingMultiplier, readerColors()
-            )
+            if (::paragraphAdapter.isInitialized) submitParagraphRows()
         }
         window.statusBarColor = background
         window.navigationBarColor = background
@@ -1844,6 +1852,7 @@ class SourceChapterActivity : Activity(), ReadAloudReaderHost {
         mainHandler.removeCallbacks(infoRefreshRunnable)
         highlightRefreshGeneration++
         window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        if (::paragraphList.isInitialized) paragraphList.adapter = null
         worker.shutdownNow()
         super.onDestroy()
     }

@@ -7,9 +7,12 @@ import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.widget.ImageView
 import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
-import app.badcat.client.runtime.ReadAloudParagraphRange
+import com.bumptech.glide.Glide
+import com.bumptech.glide.request.RequestOptions
+import io.legado.app.help.glide.OkHttpModelLoader
 
 /**
  * Temporary in-Activity paragraph list. Kept isolated behind KEY_PARAGRAPH_MODE so it can
@@ -18,24 +21,26 @@ import app.badcat.client.runtime.ReadAloudParagraphRange
 internal class ReaderParagraphAdapter(
     private val context: Context,
 ) : RecyclerView.Adapter<ReaderParagraphAdapter.Holder>() {
-    private var items: List<ReadAloudParagraphRange> = emptyList()
+    private var items: List<ReaderParagraphRow> = emptyList()
     private var activeId: String? = null
+    private var sourceId: String = ""
     private var textSizeSp = 18f
     private var lineSpacing = 1.15f
     private var background = Color.WHITE
     private var foreground = Color.rgb(35, 35, 35)
 
-    init {
-        setHasStableIds(true)
-    }
+    init { setHasStableIds(true) }
 
     fun submit(
-        paragraphs: List<ReadAloudParagraphRange>,
+        paragraphs: List<app.badcat.client.runtime.ReadAloudParagraphRange>,
+        imageAnchors: List<app.badcat.engine.ChapterImageAnchor>,
+        imageSourceId: String,
         sizeSp: Float,
         spacing: Float,
         colors: Pair<Int, Int>,
     ) {
-        items = paragraphs
+        sourceId = imageSourceId
+        items = ReaderParagraphItems.build(paragraphs, imageAnchors)
         textSizeSp = sizeSp
         lineSpacing = spacing
         background = colors.first
@@ -44,9 +49,26 @@ internal class ReaderParagraphAdapter(
         notifyDataSetChanged()
     }
 
-    fun itemAt(position: Int): ReadAloudParagraphRange? = items.getOrNull(position)
+    fun itemAt(position: Int): ReaderParagraphRow? = items.getOrNull(position)
+
+    fun textItemAt(positionUtf16: Int): ReaderParagraphRow.Text? {
+        val textItems = items.filterIsInstance<ReaderParagraphRow.Text>()
+        return textItems.firstOrNull {
+            positionUtf16 >= it.range.startUtf16 && positionUtf16 < it.range.endUtf16
+        } ?: textItems.firstOrNull { it.range.startUtf16 >= positionUtf16 }
+            ?: textItems.lastOrNull()
+    }
 
     fun indexOf(id: String): Int = items.indexOfFirst { it.id == id }
+
+    /** Maps an image-row viewport back to the nearest text node when returning to WebView. */
+    fun textItemForViewport(id: String): ReaderParagraphRow.Text? {
+        val index = indexOf(id)
+        if (index < 0) return null
+        (items.getOrNull(index) as? ReaderParagraphRow.Text)?.let { return it }
+        return items.drop(index + 1).filterIsInstance<ReaderParagraphRow.Text>().firstOrNull()
+            ?: items.take(index).filterIsInstance<ReaderParagraphRow.Text>().lastOrNull()
+    }
 
     fun setActive(id: String?) {
         if (activeId == id) return
@@ -60,48 +82,105 @@ internal class ReaderParagraphAdapter(
     override fun getItemCount(): Int = items.size
 
     override fun getItemId(position: Int): Long {
-        val item = items[position]
-        return (item.startUtf16.toLong() shl 32) or (item.endUtf16.toLong() and 0xffffffffL)
+        var hash = -3750763034362895579L
+        for (character in items[position].id) {
+            hash = (hash xor character.code.toLong()) * 1099511628211L
+        }
+        return hash
     }
 
+    override fun getItemViewType(position: Int): Int =
+        if (items[position] is ReaderParagraphRow.Image) VIEW_IMAGE else VIEW_TEXT
+
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder {
-        val view = TextView(context).apply {
-            layoutParams = RecyclerView.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-            )
-            gravity = Gravity.START
-            setPadding(dp(18), dp(8), dp(18), dp(8))
-            textIsSelectable = true
-            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+        val view: View = if (viewType == VIEW_IMAGE) {
+            ImageView(context).apply {
+                layoutParams = RecyclerView.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                )
+                scaleType = ImageView.ScaleType.FIT_CENTER
+                adjustViewBounds = true
+                minimumHeight = dp(64)
+                maxHeight = dp(520)
+                setPadding(dp(8), dp(8), dp(8), dp(12))
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+            }
+        } else {
+            TextView(context).apply {
+                layoutParams = RecyclerView.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                )
+                gravity = Gravity.START
+                setPadding(dp(18), dp(8), dp(18), dp(8))
+                textIsSelectable = true
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+            }
         }
         return Holder(view)
     }
 
     override fun onBindViewHolder(holder: Holder, position: Int) {
         val item = items[position]
-        (holder.itemView as TextView).apply {
-            text = item.text
-            textSize = textSizeSp
-            setTextColor(foreground)
-            setLineSpacing(0f, lineSpacing)
-            if (item.id == activeId) {
-                background = GradientDrawable().apply {
-                    setColor(Color.argb(48, 55, 137, 222))
-                    cornerRadius = dp(5).toFloat()
+        holder.boundId = item.id
+        when (item) {
+            is ReaderParagraphRow.Text -> (holder.itemView as TextView).apply {
+                text = item.range.text
+                textSize = textSizeSp
+                setTextColor(foreground)
+                setLineSpacing(0f, lineSpacing)
+                if (item.id == activeId) {
+                    background = GradientDrawable().apply {
+                        setColor(Color.argb(48, 55, 137, 222))
+                        cornerRadius = dp(5).toFloat()
+                    }
+                } else {
+                    setBackgroundColor(this@ReaderParagraphAdapter.background)
                 }
-            } else {
-                setBackgroundColor(this@ReaderParagraphAdapter.background)
+                contentDescription = "段落 ${position + 1}：${item.range.text}"
+                tag = item.id
+                setTypeface(typeface, if (item.id == activeId) Typeface.BOLD else Typeface.NORMAL)
             }
-            contentDescription = "段落 ${position + 1}：${item.text}"
-            tag = item.id
-            setTypeface(typeface, if (item.id == activeId) Typeface.BOLD else Typeface.NORMAL)
+            is ReaderParagraphRow.Image -> (holder.itemView as ImageView).apply {
+                setBackgroundColor(background)
+                contentDescription = item.anchor.altText?.let { "章节图片：$it" } ?: "章节图片"
+                tag = item.id
+                val url = item.anchor.sourceUrl
+                if (!url.isNullOrBlank()) {
+                    Glide.with(context)
+                        .load(url)
+                        .apply(RequestOptions().set(OkHttpModelLoader.sourceOriginOption, sourceId))
+                        .placeholder(android.R.drawable.ic_menu_gallery)
+                        .error(android.R.drawable.ic_menu_report_image)
+                        .into(this)
+                } else {
+                    setImageResource(android.R.drawable.ic_menu_report_image)
+                }
+            }
         }
     }
 
+    override fun onViewRecycled(holder: Holder) {
+        holder.boundId = null
+        if (holder.itemView is ImageView) Glide.with(context).clear(holder.itemView as ImageView)
+    }
+
+    override fun onDetachedFromRecyclerView(recyclerView: RecyclerView) {
+        for (index in 0 until recyclerView.childCount) {
+            val child = recyclerView.getChildAt(index)
+            if (child is ImageView) Glide.with(context).clear(child)
+        }
+        super.onDetachedFromRecyclerView(recyclerView)
+    }
 
     private fun dp(value: Int): Int =
         (value * context.resources.displayMetrics.density).toInt()
 
     class Holder(view: View) : RecyclerView.ViewHolder(view)
+
+    private companion object {
+        const val VIEW_TEXT = 0
+        const val VIEW_IMAGE = 1
+    }
 }
