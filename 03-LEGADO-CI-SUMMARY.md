@@ -25,7 +25,9 @@
 - This file records only the third-category validation scope, authorization boundaries and current status. It is not a per-run ledger; inspect GitHub Actions history only when a specific historical fact is necessary.
 - Detailed implementation history belongs in 03-LEGADO-RUNTIME-INDEX.md and docs/project-completion-checklist.md.
 
-## Current status — 1645 (in progress)
+## Current status — 1646 (in progress)
+
+- Task 1646 confirmed the pinned EPUB/MOBI/PDF image accessors are not safe for a read-only resolver: local parser construction may write missing cover files, and PDF getImage renders a complete page bitmap before returning a stream. No production change is safe yet. Keep cached-file-only resolver; archive/remote misses unresolved. ChapterProvider review count/key callbacks still require chapter-bound layout-context migration. Tests NOT EXECUTED; no build/CI/APK/workflow/server action.
 
 - Task 1645 audited pinned image cache/dimension semantics and corrected the review-state inventory: cached-file-only resolver is safe but partial for uncached EPUB/PDF/MOBI resources; remote misses remain unresolved; Task 1630's unconsumed summary snapshot was removed by 1632 and is not present. No source changed; tests NOT EXECUTED; no build/CI/APK/workflow/server action. Next: implement bounded read-only local archive stream dimension decoding, then inject it into the real page producer and migrate the actual ChapterProvider review provider contract.
 - Task 1644 connects a lossless ProcessedBookContent → native BookContent/ReplaceRule adapter and exposes it on the real LegadoPageLayoutModels bridge. Regression sources added, NOT EXECUTED. This closes only the model handoff; image cache side effects, global reader state and the pinned page producer remain open. No build/CI/APK/workflow/server action.
