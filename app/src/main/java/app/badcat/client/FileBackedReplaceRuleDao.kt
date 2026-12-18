@@ -25,6 +25,9 @@ class FileBackedReplaceRuleDao(context: Context) {
     fun findEnabledByContentScope(bookName: String, bookOrigin: String): List<ReplaceRule> =
         select { scopes -> LegadoReplaceRuleSelector.forContent(scopes, bookName, bookOrigin) }
 
+    fun findEnabledBySourceScope(): List<ReplaceRule> =
+        select { scopes -> LegadoReplaceRuleSelector.forSource(scopes) }
+
     /** Mirrors Room UPDATE: a missing ID is a no-op, not an error. */
     fun enable(ruleId: Long, enabled: Boolean) {
         when (val result = runBlocking { catalog.setEnabled(ruleId, enabled) }) {

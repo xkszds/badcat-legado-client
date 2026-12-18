@@ -2,6 +2,7 @@ package io.legado.app.ui.association
 
 import io.legado.app.data.entities.RssSource
 import io.legado.app.exception.NoStackTraceException
+import io.legado.app.data.entities.ReplaceRule
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
@@ -39,6 +40,38 @@ class RssSourceImportContractTest {
         assertTrue(facade.contains("rssStarDao = coreDatabase.rssStars()"))
         assertTrue(facade.contains("rssReadRecordDao = coreDatabase.rssReadRecords()"))
         assertTrue(dao.contains("fun getRssSources(vararg sourceUrls: String)"))
+    }
+
+
+    @Test
+    fun sourceReplacementUsesOnlyMatchingSourceRulesAndKeepsOriginal() {
+        val source = RssSource(sourceUrl = "https://example.test/feed", sourceName = "Old feed")
+        val rule = ReplaceRule(
+            name = "source-name",
+            pattern = "Old feed",
+            replacement = "New feed",
+            isRegex = false,
+            scopeSource = true,
+        )
+        val candidate = prepareRssSourceImportCandidate(source, listOf(rule))
+        assertEquals("Old feed", candidate.original.sourceName)
+        assertEquals("New feed", candidate.replaced?.sourceName)
+        assertTrue(candidate.canImport(true))
+    }
+
+    @Test
+    fun invalidOrUnsupportedSourceReplacementFailsClosed() {
+        val source = RssSource(sourceUrl = "https://example.test/feed", sourceName = "Feed")
+        val jsRule = ReplaceRule(
+            name = "js-source-rule",
+            pattern = "Feed",
+            replacement = "@js:result",
+            isRegex = false,
+            scopeSource = true,
+        )
+        val candidate = prepareRssSourceImportCandidate(source, listOf(jsRule))
+        assertTrue(!candidate.canImport(true))
+        assertTrue(candidate.canImport(false))
     }
 
     @Test

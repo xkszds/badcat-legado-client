@@ -162,6 +162,47 @@ object AppConfig {
             }
         }
 
+    var importKeepName: Boolean
+        get() = defaultPreferences().getBoolean(PreferKey.importKeepName, false)
+        set(value) { defaultPreferences().edit().putBoolean(PreferKey.importKeepName, value).apply() }
+
+    var importKeepGroup: Boolean
+        get() = defaultPreferences().getBoolean(PreferKey.importKeepGroup, false)
+        set(value) { defaultPreferences().edit().putBoolean(PreferKey.importKeepGroup, value).apply() }
+
+    var importKeepEnable: Boolean
+        get() = defaultPreferences().getBoolean(PreferKey.importKeepEnable, false)
+        set(value) { defaultPreferences().edit().putBoolean(PreferKey.importKeepEnable, value).apply() }
+
+    var importShowComment: Boolean
+        get() = defaultPreferences().getBoolean(PreferKey.importShowComment, false)
+        set(value) { defaultPreferences().edit().putBoolean(PreferKey.importShowComment, value).apply() }
+
+    var importReplaceSource: Boolean
+        get() = defaultPreferences().getBoolean(PreferKey.importReplaceSource, false)
+        set(value) { defaultPreferences().edit().putBoolean(PreferKey.importReplaceSource, value).apply() }
+
+    var importRememberGroup: Boolean
+        get() = defaultPreferences().getBoolean(PreferKey.importRememberGroup, false)
+        set(value) {
+            defaultPreferences().edit().putBoolean(PreferKey.importRememberGroup, value).apply()
+            if (!value) {
+                importLastGroup = null
+                importLastGroupAdd = false
+            }
+        }
+
+    var importLastGroup: String?
+        get() = defaultPreferences().getString(PreferKey.importLastGroup, null)
+        set(value) {
+            if (value.isNullOrBlank()) defaultPreferences().edit().remove(PreferKey.importLastGroup).apply()
+            else defaultPreferences().edit().putString(PreferKey.importLastGroup, value).apply()
+        }
+
+    var importLastGroupAdd: Boolean
+        get() = defaultPreferences().getBoolean(PreferKey.importLastGroupAdd, false)
+        set(value) { defaultPreferences().edit().putBoolean(PreferKey.importLastGroupAdd, value).apply() }
+
     /** Last directory explicitly selected while importing local books. */
     var importBookPath: String?
         get() = defaultPreferences().getString("importBookPath", null)

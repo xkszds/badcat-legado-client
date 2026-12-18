@@ -16,8 +16,8 @@
 
 ## 当前基线
 
-- 当前最新第三类记录：1541。1540 已把 HighlightRule DAO/matcher 接入当前 WebView reader，并在 onResume 异步刷新；测试源码未执行。1541 迁入 pinned RssSourceDao 完整查询/分组/启停 API；将已存在且与 pinned 完全一致的 RssSource/RssArticle entities、迁入的 RssStar/RssReadRecord entities 注册到唯一 LegadoCoreDatabase（schema v7、6→7 migration，四张 RSS 表），四个 DAO 经 appDb 暴露；新增 RSS source JSON/URL-wrapper 解析、existing/newer 比较和 OnLineImportActivity 多选确认导入，网络请求复用共享 HTTP owner；解析/选择/Room DAO 契约测试源码已添加但未执行。
-- 明确限制：HTTP TTS、TXT TOC、字典、自动任务导入类型仍暂不支持并 fail-closed；RSS source import 尚未迁入 source-replacement rules/导入偏好，也没有 RSS 管理/文章阅读 UI 与 feed-fetch orchestration。主题导入仅保存预设，不自动应用。高亮现已接入当前 WebView reader，但 fontPath/Canvas 专属排版语义仍未迁入。
+- 当前最新第三类记录：1542。1541 已迁入 RSS 四张表的 pinned entities/DAOs（LegadoCoreDatabase schema v7、6→7 migration）并接入 appDb；RSS source JSON/URL-wrapper 通过共享 HTTP owner 读取，在 OnLineImportActivity 多选确认后事务写入。1542 补齐 importKeepName/Group/Enable、showComment、replaceSource、rememberGroup/groupAdd 等 AppConfig 偏好；FileBackedReplaceRuleDao 通过现有 selector 读取 source-scope 规则，按上游顺序用 bounded LegadoLiteralReplacement 替换 source JSON；选项对话框保留用户已选源，超时/无效/@js 缺少 host context 时 fail-closed。测试源码已添加但未执行。
+- 明确限制：RSS source import 的手动逐条 replacement-rule 选择与 source-import 专用 @js context 尚未迁入；RSS 管理/文章阅读 UI 与 feed-fetch orchestration 仍缺。HTTP TTS、TXT TOC、字典、自动任务导入类型仍暂不支持并 fail-closed。主题导入仅保存预设，不自动应用。高亮现已接入当前 WebView reader，但 fontPath/Canvas 专属排版语义仍未迁入。
 
 - 当前最新第三类记录：1534。已迁入 OnLineImportViewModel 的远程文本、readConfig 与自动类型识别；通过 SharedHttpHelperAdapter.newCallResponseHandle 复用 AnalyzeUrlHttpRuntime 的现有 SourceRequestClient，并在读取后关闭真实 response owner。非 2xx 状态转为可见错误；#requestWithoutUA 转成 User-Agent: null，CookieJar 保持启用。冷启动仅在 runtime 未安装时调用正常 BadcatReadingEngineFactory 初始化。请求契约测试源码已添加但未执行。OnLineImportActivity 与真实导入 Dialog/数据 owner 尚未完成。
 
@@ -93,6 +93,6 @@
 
 ## 唯一下一步
 
-下一步闭合 RSS source import 的上游 source-replacement/偏好语义，再迁入 HTTP TTS、TXT TOC、字典、自动任务各自真实 storage/runtime owners；逐项核对上游模型、DAO/持久化、运行时入口和导入 UI host，缺真实 owner 时继续 fail-closed。随后接入 BottomWebViewDialog，复用现有 DownloadService、WebViewPool/PooledWebView/WebJsExtensions/WebCacheManager、共享 HTTP/Cookie owner 与 HandleFileContract。不得造空壳或第二套数据库/网络客户端。
+下一步补齐 RSS source import 的手动 replacement-rule 选择与 source-import @js context（必须复用受限 Rhino/runtime owner，不造空上下文），随后迁入 HTTP TTS、TXT TOC、字典、自动任务各自真实 storage/runtime owners；逐项核对模型、DAO/持久化、运行时入口和导入 UI host，缺真实 owner 时继续 fail-closed。之后接入 BottomWebViewDialog，复用现有 DownloadService、WebViewPool/PooledWebView/WebJsExtensions/WebCacheManager、共享 HTTP/Cookie owner 与 HandleFileContract。不得造空壳或第二套数据库/网络客户端。
 
 此前状态：先核对 pinned OnLineImportViewModel、导入对话框和 readConfig/theme/highlight/book-shelf owner 在当前 main 的覆盖情况，只迁入实际缺失且与现有 owner 可整合的实现；不造空壳 Activity/ViewModel/导入 Dialog。随后接入 BottomWebViewDialog，复用现有 WebViewPool、PooledWebView、WebJsExtensions、WebCacheManager/CacheManager、HTTP transport、Cookie owner 与 HandleFileContract，不得创建第二套网络或浏览器生命周期 owner。

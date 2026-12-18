@@ -17,6 +17,12 @@ import app.badcat.client.ReplaceRuleActivity
 import app.badcat.client.SourceCatalogActivity
 import io.legado.app.data.appDb
 import io.legado.app.data.entities.RssSource
+import io.legado.app.constant.AppPattern
+import io.legado.app.help.config.AppConfig
+import io.legado.app.utils.splitNotBlank
+import android.widget.CheckBox
+import android.widget.EditText
+import android.widget.LinearLayout
 import app.badcat.engine.EngineResult
 import com.google.gson.JsonParser
 import kotlinx.coroutines.Dispatchers
@@ -29,6 +35,10 @@ import kotlinx.coroutines.withContext
  * categories fail visibly rather than opening an empty dialog or dropping data.
  */
 class OnLineImportActivity : AppCompatActivity() {
+
+    private var rssImportGroupName: String? = null
+    private var rssImportGroupAdd: Boolean = false
+    private var rssImportSelectionOverride: Set<String>? = null
 
     private val viewModel by viewModels<OnLineImportViewModel>()
 
@@ -131,32 +141,82 @@ class OnLineImportActivity : AppCompatActivity() {
         }
         lifecycleScope.launch {
             try {
+                val useReplacement = AppConfig.importReplaceSource
+                val candidates = withContext(Dispatchers.IO) {
+                    val rules = if (useReplacement) appDb.replaceRuleDao.findEnabledBySourceScope() else emptyList()
+                    sources.map { prepareRssSourceImportCandidate(it, rules) }
+                }
+                val effectiveSources = candidates.map { it.source(useReplacement) }
                 val comparison = withContext(Dispatchers.IO) {
                     appDb.runInTransaction {
-                        compareImportedRssSources(sources) { urls ->
+                        compareImportedRssSources(effectiveSources) { urls ->
                             appDb.rssSourceDao.getRssSources(*urls.toTypedArray())
                         }
                     }
                 }
-                val selected = comparison.selectStatus.toBooleanArray()
-                val labels = sources.map { item ->
-                    item.sourceName.ifBlank { item.sourceUrl } + "\n" + item.sourceUrl
+                val selected = comparison.selectStatus.mapIndexed { index, shouldSelect ->
+                    shouldSelect && candidates[index].canImport(useReplacement)
+                }.toBooleanArray()
+                rssImportSelectionOverride?.let { selectedOriginalUrls ->
+                    candidates.forEachIndexed { index, candidate ->
+                        selected[index] = candidate.original.sourceUrl in selectedOriginalUrls &&
+                            candidate.canImport(useReplacement)
+                    }
+                    rssImportSelectionOverride = null
+                }
+                val labels = effectiveSources.mapIndexed { index, item ->
+                    val comment = if (AppConfig.importShowComment) item.sourceComment?.takeIf(String::isNotBlank) else null
+                    val replacementError = candidates[index].replacementError
+                    buildString {
+                        append(item.sourceName.ifBlank { item.sourceUrl })
+                        if (comment != null) append(" · ").append(comment)
+                        append("\n").append(item.sourceUrl)
+                        if (useReplacement && replacementError != null) {
+                            append("\n替换失败：").append(replacementError)
+                        }
+                    }
                 }.toTypedArray()
                 AlertDialog.Builder(this@OnLineImportActivity)
-                    .setTitle("导入 RSS 订阅源（${sources.size}）")
+                    .setTitle("导入 RSS 订阅源（${effectiveSources.size}）")
                     .setMultiChoiceItems(labels, selected) { _, which, checked ->
-                        selected[which] = checked
+                        if (checked && !candidates[which].canImport(useReplacement)) {
+                            selected[which] = false
+                        } else {
+                            selected[which] = checked
+                        }
+                    }
+                    .setNeutralButton("导入选项") { _, _ ->
+                        rssImportSelectionOverride = candidates.indices
+                            .filter { selected[it] }
+                            .map { candidates[it].original.sourceUrl }
+                            .toSet()
+                        showRssImportOptions(sources)
                     }
                     .setPositiveButton("导入") { _, _ ->
-                        val chosen = sources.mapIndexedNotNull { index, item ->
-                            if (!selected[index]) return@mapIndexedNotNull null
+                        val chosen = effectiveSources.mapIndexedNotNull { index, item ->
+                            if (!selected[index] || !candidates[index].canImport(useReplacement)) {
+                                return@mapIndexedNotNull null
+                            }
                             comparison.existingSources[index]?.let { existing ->
+                                if (AppConfig.importKeepName) item.sourceName = existing.sourceName
+                                if (AppConfig.importKeepGroup) item.sourceGroup = existing.sourceGroup
+                                if (AppConfig.importKeepEnable) item.enabled = existing.enabled
                                 item.customOrder = existing.customOrder
+                            }
+                            rssImportGroupName?.trim()?.takeIf(String::isNotEmpty)?.let { group ->
+                                if (rssImportGroupAdd) {
+                                    val groups = linkedSetOf<String>()
+                                    item.sourceGroup?.splitNotBlank(AppPattern.splitGroupRegex)?.let { groups.addAll(it) }
+                                    groups.add(group)
+                                    item.sourceGroup = groups.joinToString(",")
+                                } else {
+                                    item.sourceGroup = group
+                                }
                             }
                             item
                         }
                         if (chosen.isEmpty()) {
-                            showMessage("未导入 RSS 订阅源", "没有选择任何订阅源。")
+                            showMessage("未导入 RSS 订阅源", "没有选择可导入的订阅源。")
                             return@setPositiveButton
                         }
                         lifecycleScope.launch {
@@ -179,6 +239,53 @@ class OnLineImportActivity : AppCompatActivity() {
                 showMessage("RSS 订阅源导入失败", error.localizedMessage ?: "无法读取现有订阅源")
             }
         }
+    }
+
+    private fun showRssImportOptions(sources: List<RssSource>) {
+        val density = resources.displayMetrics.density
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding((20 * density).toInt(), (8 * density).toInt(), (20 * density).toInt(), 0)
+        }
+        fun option(label: String, checked: Boolean) = CheckBox(this).apply {
+            text = label
+            isChecked = checked
+            content.addView(this)
+        }
+        val keepName = option("保留已有订阅源名称", AppConfig.importKeepName)
+        val keepGroup = option("保留已有订阅源分组", AppConfig.importKeepGroup)
+        val keepEnable = option("保留已有启用状态", AppConfig.importKeepEnable)
+        val showComment = option("显示订阅源备注", AppConfig.importShowComment)
+        val replaceSource = option("应用书源替换规则", AppConfig.importReplaceSource)
+        val rememberGroup = option("记住本次分组", AppConfig.importRememberGroup)
+        val addGroup = option("追加分组（不覆盖原分组）", AppConfig.importLastGroupAdd)
+        val group = EditText(this).apply {
+            hint = "导入分组（留空则不修改）"
+            setSingleLine(true)
+            setText(AppConfig.importLastGroup.orEmpty())
+        }
+        content.addView(group)
+        AlertDialog.Builder(this)
+            .setTitle("RSS 导入选项")
+            .setView(content)
+            .setPositiveButton("确定") { _, _ ->
+                AppConfig.importKeepName = keepName.isChecked
+                AppConfig.importKeepGroup = keepGroup.isChecked
+                AppConfig.importKeepEnable = keepEnable.isChecked
+                AppConfig.importShowComment = showComment.isChecked
+                AppConfig.importReplaceSource = replaceSource.isChecked
+                AppConfig.importRememberGroup = rememberGroup.isChecked
+                rssImportGroupName = group.text.toString().trim().takeIf(String::isNotEmpty)
+                rssImportGroupAdd = addGroup.isChecked
+                if (AppConfig.importRememberGroup) {
+                    AppConfig.importLastGroup = rssImportGroupName
+                    AppConfig.importLastGroupAdd = rssImportGroupAdd
+                }
+                showRssSourceImportDialog(sources)
+            }
+            .setNegativeButton("返回") { _, _ -> showRssSourceImportDialog(sources) }
+            .setOnCancelListener { showRssSourceImportDialog(sources) }
+            .show()
     }
 
     private fun importBookshelf(source: String) {
