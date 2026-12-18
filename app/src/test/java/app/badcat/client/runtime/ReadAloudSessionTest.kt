@@ -1,0 +1,122 @@
+package app.badcat.client.runtime
+
+import app.badcat.engine.BookCandidate
+import app.badcat.engine.BookChapter
+import app.badcat.engine.BookDetail
+import app.badcat.engine.BookSource
+import app.badcat.engine.ChapterContent
+import app.badcat.engine.EngineErrorCode
+import app.badcat.engine.EngineResult
+import app.badcat.engine.ReadingEngine
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertTrue
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class ReadAloudReaderSessionTest {
+
+    @Test
+    fun retainedSessionLoadsNextChapterUsingTheExistingReadingEngine() = runBlocking {
+        val engine = object : ReadingEngine {
+            override suspend fun sources(): EngineResult<List<BookSource>> =
+                EngineResult.Success(emptyList())
+
+            override suspend fun search(sourceId: String, keyword: String): EngineResult<List<BookCandidate>> =
+                EngineResult.Success(emptyList())
+
+            override suspend fun bookDetail(sourceId: String, bookUrl: String): EngineResult<BookDetail> =
+                EngineResult.Failure(EngineErrorCode.NOT_FOUND, "unused")
+
+            override suspend fun chapters(sourceId: String, bookUrl: String): EngineResult<List<BookChapter>> =
+                EngineResult.Success(emptyList())
+
+            override suspend fun chapterContent(
+                sourceId: String,
+                bookUrl: String,
+                chapterUrl: String,
+                bookName: String?,
+            ): EngineResult<ChapterContent> = EngineResult.Success(
+                ChapterContent("Loaded $chapterUrl", "A😀\nNext paragraph"),
+            )
+        }
+        val session = ReadAloudReaderSession(
+            sessionId = 71L,
+            engine = engine,
+            sourceId = "source",
+            bookUrl = "book",
+            bookName = "Novel",
+        )
+        session.updateChapters(
+            listOf(
+                BookChapter(0, "One", "chapter-1"),
+                BookChapter(1, "Two", "chapter-2"),
+            ),
+        )
+        session.updateSnapshot(
+            ReadAloudReaderSnapshot(
+                sessionId = 71L,
+                sourceId = "source",
+                bookUrl = "book",
+                bookName = "Novel",
+                chapterUrl = "chapter-1",
+                chapterTitle = "One",
+                chapterIndex = 0,
+                chapterCount = 2,
+                text = "Current",
+                paragraphs = ReadAloudTextMap.paragraphs("Current"),
+            ),
+        )
+
+        val result = session.loadNext()
+        assertTrue(result is EngineResult.Success)
+        val loaded = (result as EngineResult.Success<ReadAloudReaderSnapshot>).value
+
+        assertEquals("chapter-2", loaded.chapterUrl)
+        assertEquals(1, loaded.chapterIndex)
+        assertEquals("Loaded chapter-2", loaded.chapterTitle)
+        assertEquals(3, loaded.paragraphs.first().endUtf16)
+        assertEquals(0, loaded.progressUtf16)
+    }
+
+    @Test
+    fun progressIsClampedToTheCurrentChapterUtf16Length() {
+        val session = ReadAloudReaderSession(
+            sessionId = 72L,
+            engine = object : ReadingEngine {
+                override suspend fun sources(): EngineResult<List<BookSource>> = EngineResult.Success(emptyList<BookSource>())
+                override suspend fun search(sourceId: String, keyword: String): EngineResult<List<BookCandidate>> =
+                    EngineResult.Success(emptyList<BookCandidate>())
+                override suspend fun bookDetail(sourceId: String, bookUrl: String): EngineResult<BookDetail> =
+                    EngineResult.Failure(EngineErrorCode.NOT_FOUND, "unused")
+                override suspend fun chapters(sourceId: String, bookUrl: String): EngineResult<List<BookChapter>> =
+                    EngineResult.Success(emptyList<BookChapter>())
+                override suspend fun chapterContent(
+                    sourceId: String,
+                    bookUrl: String,
+                    chapterUrl: String,
+                    bookName: String?,
+                ): EngineResult<ChapterContent> = EngineResult.Success(ChapterContent("Title", "A😀"))
+            },
+            sourceId = "source",
+            bookUrl = "book",
+            bookName = "Novel",
+        )
+        session.updateSnapshot(
+            ReadAloudReaderSnapshot(
+                sessionId = 72L,
+                sourceId = "source",
+                bookUrl = "book",
+                bookName = "Novel",
+                chapterUrl = "chapter",
+                chapterTitle = "Title",
+                chapterIndex = 0,
+                chapterCount = 1,
+                text = "A😀",
+                paragraphs = ReadAloudTextMap.paragraphs("A😀"),
+            ),
+        )
+
+        assertEquals(3, session.updateProgress(100))
+        assertEquals(3, session.currentSnapshot()?.progressUtf16)
+    }
+}

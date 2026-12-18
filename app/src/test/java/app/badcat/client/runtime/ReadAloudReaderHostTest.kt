@@ -1,5 +1,11 @@
 package app.badcat.client.runtime
 
+import app.badcat.engine.BookChapter
+import app.badcat.engine.BookDetail
+import app.badcat.engine.ChapterContent
+import app.badcat.engine.EngineErrorCode
+import app.badcat.engine.EngineResult
+import app.badcat.engine.ReadingEngine
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -22,41 +28,85 @@ class ReadAloudReaderHostTest {
         paragraphs = ReadAloudTextMap.paragraphs("A😀\nSecond"),
     )
 
+    private fun session(value: ReadAloudReaderSnapshot): ReadAloudReaderSession =
+        ReadAloudReaderSession(value.sessionId, fakeEngine(), value.sourceId, value.bookUrl, value.bookName)
+            .apply {
+                updateChapters(
+                    (0 until value.chapterCount).map { BookChapter(it, "Chapter $it", "chapter-$it") },
+                )
+                updateSnapshot(value)
+            }
+
+    private fun fakeEngine() = object : ReadingEngine {
+        override suspend fun sources(): EngineResult<List<app.badcat.engine.BookSource>> =
+            EngineResult.Success(emptyList())
+
+        override suspend fun search(
+            sourceId: String,
+            keyword: String,
+        ): EngineResult<List<app.badcat.engine.BookCandidate>> = EngineResult.Success(emptyList())
+
+        override suspend fun bookDetail(
+            sourceId: String,
+            bookUrl: String,
+        ): EngineResult<BookDetail> = EngineResult.Failure(EngineErrorCode.NOT_FOUND, "unused")
+
+        override suspend fun chapters(
+            sourceId: String,
+            bookUrl: String,
+        ): EngineResult<List<BookChapter>> = EngineResult.Success(emptyList())
+
+        override suspend fun chapterContent(
+            sourceId: String,
+            bookUrl: String,
+            chapterUrl: String,
+            bookName: String?,
+        ): EngineResult<ChapterContent> =
+            EngineResult.Success(ChapterContent("Chapter", "body"))
+    }
+
     @Test
     fun currentSnapshotComesFromTheAttachedReader() {
         val value = snapshot()
         val host = FakeHost(value)
+        val session = session(value)
 
-        ReadAloudReaderHostRegistry.attach(host)
+        ReadAloudReaderHostRegistry.attach(host, session)
 
         assertSame(host, ReadAloudReaderHostRegistry.current())
         assertEquals(value, ReadAloudReaderHostRegistry.currentSnapshot())
         assertTrue(ReadAloudReaderHostRegistry.currentState().hostAvailable)
         ReadAloudReaderHostRegistry.detach(host)
-        assertNull(ReadAloudReaderHostRegistry.current())
     }
 
     @Test
-    fun lastImmutableSnapshotSurvivesActivityDetachAsHostUnavailableState() {
+    fun retainedSessionAndLastSnapshotSurviveActivityDetach() {
         val value = snapshot()
         val host = FakeHost(value)
-        ReadAloudReaderHostRegistry.attach(host)
+        val session = session(value)
+        ReadAloudReaderHostRegistry.attach(host, session)
+        assertSame(session, ReadAloudReaderHostRegistry.retainSession(value.sessionId))
+
         ReadAloudReaderHostRegistry.detach(host)
 
         val state = ReadAloudReaderHostRegistry.currentState()
         assertEquals(value, state.snapshot)
         assertFalse(state.hostAvailable)
-        ReadAloudReaderHostRegistry.clearSession(value.sessionId)
+        assertSame(session, ReadAloudReaderHostRegistry.session(value.sessionId))
+        ReadAloudReaderHostRegistry.releaseSession(value.sessionId)
+        assertNull(ReadAloudReaderHostRegistry.session(value.sessionId))
         assertNull(ReadAloudReaderHostRegistry.currentSnapshot())
     }
 
     @Test
     fun detachingAnOlderReaderCannotClearTheNewerReader() {
-        val first = FakeHost(snapshot(1L))
-        val second = FakeHost(snapshot(2L))
+        val firstValue = snapshot(1L)
+        val secondValue = snapshot(2L)
+        val first = FakeHost(firstValue)
+        val second = FakeHost(secondValue)
 
-        ReadAloudReaderHostRegistry.attach(first)
-        ReadAloudReaderHostRegistry.attach(second)
+        ReadAloudReaderHostRegistry.attach(first, session(firstValue))
+        ReadAloudReaderHostRegistry.attach(second, session(secondValue))
         ReadAloudReaderHostRegistry.detach(first)
 
         assertSame(second, ReadAloudReaderHostRegistry.current())

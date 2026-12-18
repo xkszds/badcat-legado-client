@@ -1,3 +1,9 @@
+## 1581 — Process-scoped read-aloud session
+
+- `ReadAloudReaderSession` retains the current ReadingEngine instance, source/book identity, BookChapter TOC, current immutable chapter snapshot and UTF-16 progress without retaining an Activity. Chapter loads are serialized and can continue after the reader is destroyed.
+- The host registry has explicit `retainSession`/`releaseSession` semantics. The future foreground read-aloud service must retain on start and release on stop; Activity detach alone removes an unretained session.
+- Image anchors are still missing from ChapterContent; BaseReadAloudService/HttpReadAloudService are not yet migrated.
+
 ## 1580 — Read-aloud text-position and host-loss boundary
 
 - The current reader now publishes normalized UTF-16 paragraph ranges and invisible paragraph DOM attributes; `syncReadAloudProgress` scrolls the existing WebView to a spoken offset. Previous/next chapter callbacks are exposed.

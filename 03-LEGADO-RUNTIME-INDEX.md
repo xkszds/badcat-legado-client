@@ -1,3 +1,11 @@
+## 1581 — Add process-scoped read-aloud session with retained ReadingEngine/TOC
+
+- 日期：2026-12-18。
+- Added `ReadAloudReaderSession`, which owns the existing `ReadingEngine` instance, source/book identity, immutable `BookChapter` TOC, current text/paragraph snapshot and UTF-16 progress. It serializes chapter loads and can load previous/next chapters without an Activity.
+- Connected `SourceChapterActivity` to create one session, publish TOC updates and chapter snapshots, and attach the host plus session to the registry. The registry now supports explicit service retain/release, preserves a session after Activity destruction only while retained, and clears it when the service releases it.
+- Added regression sources for loading the next chapter through the existing engine after retention and clamping UTF-16 progress. Test sources are present but unexecuted.
+- NOT CLOSED: no typed image anchors yet because `ChapterContent` is text-only; BaseReadAloudService/HttpReadAloudService still need to retain/release and consume this session. No Gradle, CI, APK, server or UI redesign.
+
 ## 1580 — Add UTF-16 paragraph mapping and read-aloud progress synchronization (PARTIAL)
 
 - 日期：2026-12-18。

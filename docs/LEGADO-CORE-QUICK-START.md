@@ -1,3 +1,11 @@
+## 1581 — Add process-scoped read-aloud session with retained ReadingEngine/TOC
+
+- 日期：2026-12-18。
+- Added `ReadAloudReaderSession`, which owns the existing `ReadingEngine` instance, source/book identity, immutable `BookChapter` TOC, current text/paragraph snapshot and UTF-16 progress. It serializes chapter loads and can load previous/next chapters without an Activity.
+- Connected `SourceChapterActivity` to create one session, publish TOC updates and chapter snapshots, and attach the host plus session to the registry. The registry now supports explicit service retain/release, preserves a session after Activity destruction only while retained, and clears it when the service releases it.
+- Added regression sources for loading the next chapter through the existing engine after retention and clamping UTF-16 progress. Test sources are present but unexecuted.
+- NOT CLOSED: no typed image anchors yet because `ChapterContent` is text-only; BaseReadAloudService/HttpReadAloudService still need to retain/release and consume this session. No Gradle, CI, APK, server or UI redesign.
+
 ## 1580 — Add UTF-16 paragraph mapping and read-aloud progress synchronization (PARTIAL)
 
 - 日期：2026-12-18。
@@ -51,7 +59,7 @@
 
 ## 唯一下一步
 
-继续闭合 read-aloud session：为 Activity 销毁后的后台播放建立进程级 `ReadAloudReaderSession`，保留现有 `ReadingEngine` 实例、TOC `BookChapter` 列表、最后正文快照和进度；让服务在 Activity 不可用时仍能请求下一章，session 释放后再清理。其次为当前纯文本 `ChapterContent` 增加有类型的图片锚点来源和 UTF-16 位置映射；目前解析器剥离图片，不能伪造图片偏移。复用现有 ReadingEngine、BookSource/BookChapter、BookHelp、AnalyzeUrl、CookieStore 与 ExoPlayer owners。上述 session/image contract 闭合后，才迁入并接线 BaseReadAloudService/HttpReadAloudService。不要复制上游 ReadBookActivity/Canvas 页面，也不要造空 ReadBook/ChapterProvider 适配器；不改变现有阅读器视觉布局。
+为当前 `ChapterContent` 增加真实、可缓存的 typed image anchors 和 UTF-16 position mapping：从上游 content HTML 中提取图片节点及相对正文偏移，跨分页与正文替换保持或明确失效这些偏移；不要凭空生成图片 URL/位置。完成后迁入 `BaseReadAloudService` 的 MediaSession、音频焦点、通知、前台服务和耳机键生命周期，并让服务在启动时 `retainSession`、停止时 `releaseSession`；随后接入 `HttpReadAloudService` 使用 1577 的可取消下载器和原子音频缓存。复用现有 ReadingEngine/BookChapter/BookHelp/AnalyzeUrl/CookieStore/Media3 owners，不复制上游 Canvas UI，不改变现有阅读器视觉布局。
 
 ## 执行边界
 

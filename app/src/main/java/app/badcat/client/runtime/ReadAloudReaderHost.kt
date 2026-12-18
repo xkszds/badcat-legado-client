@@ -17,6 +17,7 @@ data class ReadAloudReaderSnapshot(
     val chapterCount: Int,
     val text: String,
     val paragraphs: List<ReadAloudParagraphRange>,
+    val progressUtf16: Int = 0,
 )
 
 data class ReadAloudReaderHostState(
@@ -51,24 +52,45 @@ interface ReadAloudReaderHost {
 }
 
 /**
- * Weakly owns only the currently attached Activity. The last immutable snapshot survives
- * Activity destruction so a foreground service can finish the current chapter safely.
+ * Holds a weak UI host plus process-scoped sessions. A retained session owns the existing
+ * ReadingEngine/TOC, never an Activity, and remains usable after the reader is destroyed.
  */
 object ReadAloudReaderHostRegistry {
     private var hostReference: WeakReference<ReadAloudReaderHost>? = null
     private var lastSnapshot: ReadAloudReaderSnapshot? = null
+    private var activeSessionId: Long? = null
+    private val sessions = linkedMapOf<Long, ReadAloudReaderSession>()
+    private val retainedSessionIds = linkedSetOf<Long>()
 
     @Synchronized
-    fun attach(host: ReadAloudReaderHost) {
+    fun attach(host: ReadAloudReaderHost, session: ReadAloudReaderSession) {
+        val previousId = activeSessionId
+        if (previousId != null && previousId != session.sessionId &&
+            previousId !in retainedSessionIds
+        ) {
+            sessions.remove(previousId)
+            if (lastSnapshot?.sessionId == previousId) lastSnapshot = null
+        }
+        sessions[session.sessionId] = session
+        activeSessionId = session.sessionId
         hostReference = WeakReference(host)
-        lastSnapshot = host.readAloudSnapshot()
+        lastSnapshot = host.readAloudSnapshot() ?: session.currentSnapshot()
     }
 
     @Synchronized
     fun detach(host: ReadAloudReaderHost) {
-        if (hostReference?.get() === host) {
-            host.readAloudSnapshot()?.let { lastSnapshot = it }
-            hostReference = null
+        if (hostReference?.get() !== host) return
+        val sessionId = activeSessionId
+        val snapshot = host.readAloudSnapshot() ?: sessionId?.let(sessions::get)?.currentSnapshot()
+        snapshot?.let {
+            lastSnapshot = it
+            sessions[it.sessionId]?.updateSnapshot(it)
+        }
+        hostReference = null
+        activeSessionId = null
+        if (sessionId != null && sessionId !in retainedSessionIds) {
+            sessions.remove(sessionId)
+            if (lastSnapshot?.sessionId == sessionId) lastSnapshot = null
         }
     }
 
@@ -82,19 +104,53 @@ object ReadAloudReaderHostRegistry {
     @Synchronized
     fun currentState(): ReadAloudReaderHostState {
         val host = hostReference?.get()
-        if (host == null) {
-            hostReference = null
-            return ReadAloudReaderHostState(lastSnapshot, hostAvailable = false)
+        if (host != null) {
+            val session = activeSessionId?.let(sessions::get)
+            val snapshot = host.readAloudSnapshot() ?: session?.currentSnapshot()
+            if (snapshot != null) {
+                lastSnapshot = snapshot
+                session?.updateSnapshot(snapshot)
+            }
+            return ReadAloudReaderHostState(snapshot ?: lastSnapshot, hostAvailable = true)
         }
-        val snapshot = host.readAloudSnapshot()
-        if (snapshot != null) lastSnapshot = snapshot
-        return ReadAloudReaderHostState(snapshot ?: lastSnapshot, hostAvailable = true)
+        hostReference = null
+        val sessionId = activeSessionId ?: retainedSessionIds.lastOrNull()
+        val sessionSnapshot = sessionId?.let(sessions::get)?.currentSnapshot()
+        if (sessionSnapshot != null) lastSnapshot = sessionSnapshot
+        return ReadAloudReaderHostState(sessionSnapshot ?: lastSnapshot, hostAvailable = false)
     }
 
     fun currentSnapshot(): ReadAloudReaderSnapshot? = currentState().snapshot
 
     @Synchronized
-    fun clearSession(sessionId: Long) {
-        if (lastSnapshot?.sessionId == sessionId) lastSnapshot = null
+    fun currentSession(): ReadAloudReaderSession? = (activeSessionId ?: retainedSessionIds.lastOrNull())?.let(sessions::get)
+
+    @Synchronized
+    fun session(sessionId: Long): ReadAloudReaderSession? = sessions[sessionId]
+
+    @Synchronized
+    fun retainSession(sessionId: Long): ReadAloudReaderSession? {
+        val session = sessions[sessionId] ?: return null
+        retainedSessionIds += sessionId
+        return session
+    }
+
+    @Synchronized
+    fun releaseSession(sessionId: Long) {
+        retainedSessionIds -= sessionId
+        if (activeSessionId != sessionId) {
+            sessions.remove(sessionId)
+            if (lastSnapshot?.sessionId == sessionId) lastSnapshot = null
+        }
+    }
+
+    @Synchronized
+    fun updateProgress(sessionId: Long, positionUtf16: Int) {
+        val session = sessions[sessionId] ?: return
+        val position = session.updateProgress(positionUtf16)
+        session.currentSnapshot()?.let { lastSnapshot = it }
+        if (activeSessionId == sessionId) {
+            hostReference?.get()?.syncReadAloudProgress(position)
+        }
     }
 }

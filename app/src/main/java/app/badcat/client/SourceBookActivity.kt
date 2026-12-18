@@ -18,6 +18,7 @@ import app.badcat.client.runtime.BadcatReadingEngineFactory
 import app.badcat.client.runtime.ReadAloudReaderHost
 import app.badcat.client.runtime.ReadAloudReaderHostRegistry
 import app.badcat.client.runtime.ReadAloudReaderSnapshot
+import app.badcat.client.runtime.ReadAloudReaderSession
 import app.badcat.client.runtime.ReadAloudTextMap
 import app.badcat.engine.BookChapter
 import app.badcat.engine.ChapterCatalogQuery
@@ -66,6 +67,7 @@ class SourceBookActivity : Activity() {
         sourceId = intent.getStringExtra(EXTRA_SOURCE_ID).orEmpty()
         bookUrl = intent.getStringExtra(EXTRA_BOOK_URL).orEmpty()
         bookName = intent.getStringExtra(EXTRA_BOOK_NAME).orEmpty()
+        readAloudSession = ReadAloudReaderSession(readAloudSessionId, engine, sourceId, bookUrl, bookName)
         currentCoverUrl = intent.getStringExtra(EXTRA_BOOK_COVER_URL)
         currentBookStatus = intent.getStringExtra(EXTRA_BOOK_STATUS)
         candidateAuthor = intent.getStringExtra(EXTRA_BOOK_AUTHOR)
@@ -533,6 +535,7 @@ class SourceChapterActivity : Activity(), ReadAloudReaderHost {
     @Volatile private var currentIndex: Int = -1
     @Volatile private var currentChapterUrl: String = ""
     private val readAloudSessionId = System.nanoTime()
+    private lateinit var readAloudSession: ReadAloudReaderSession
     @Volatile private var readAloudHostActive = true
     private var textSizeSp: Float = 18f
     private var lineSpacingMultiplier: Float = 1.15f
@@ -717,7 +720,7 @@ class SourceChapterActivity : Activity(), ReadAloudReaderHost {
             status.text = "缺少书源、书籍地址或章节地址"
             return
         }
-        ReadAloudReaderHostRegistry.attach(this)
+        ReadAloudReaderHostRegistry.attach(this, readAloudSession)
         loadInitial(chapterTitle)
     }
 
@@ -732,10 +735,12 @@ class SourceChapterActivity : Activity(), ReadAloudReaderHost {
             bookName = bookName,
             chapterUrl = currentChapterUrl,
             chapterTitle = currentChapterTitle,
-            chapterIndex = currentIndex.coerceAtLeast(0),
+            chapterIndex = currentIndex,
             chapterCount = chapters.size,
             text = ReadAloudTextMap.normalizeText(currentChapterText),
             paragraphs = ReadAloudTextMap.paragraphs(currentChapterText),
+            progressUtf16 = readAloudSession.currentSnapshot()
+                ?.takeIf { it.chapterUrl == currentChapterUrl }?.progressUtf16 ?: 0,
         )
     }
 
@@ -857,7 +862,9 @@ class SourceChapterActivity : Activity(), ReadAloudReaderHost {
                     val selected = chapterList.indexOfFirst { it.url == currentChapterUrl }
                     mainHandler.post {
                         chapters = chapterList
+                        readAloudSession.updateChapters(chapterList)
                         currentIndex = selected
+                        readAloudSession.updateSnapshot(readAloudSnapshot())
                         previousButton.isEnabled = selected > 0
                         nextButton.isEnabled = selected >= 0 && selected < chapterList.lastIndex
                         if (toc is EngineResult.Failure) {
@@ -1167,6 +1174,7 @@ class SourceChapterActivity : Activity(), ReadAloudReaderHost {
                 status.text = "阅读中 · ${currentIndex + 1}/${chapters.size.coerceAtLeast(1)} 章"
                 chapterTitleView.text = currentChapterTitle
                 currentChapterText = result.value.text
+                readAloudSession.updateSnapshot(readAloudSnapshot())
                 if (currentChapterText.isBlank()) {
                     status.text = "正文解析结果为空，请检查该书源的正文规则"
                 }

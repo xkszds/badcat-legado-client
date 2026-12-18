@@ -1,3 +1,10 @@
+## Current status — 1581
+
+- Added a process-scoped ReadAloudReaderSession retaining the existing ReadingEngine, TOC BookChapter list, current text/paragraph snapshot and UTF-16 progress. The registry exposes retain/release so a foreground service can continue chapter loads after Activity destruction.
+- SourceChapterActivity publishes TOC and chapter updates. Regression sources cover session next-chapter loading and progress clamping; not executed.
+- Image anchors remain open; BaseReadAloudService/HttpReadAloudService do not yet consume/retain the session. No Gradle, CI, APK, artifact download or server action.
+
+
 ## Current status — 1580 (PARTIAL)
 
 - Added stable UTF-16 paragraph ranges, matching data attributes in the existing WebView DOM, spoken-offset scroll synchronization, previous/next chapter host methods and a last-snapshot/hostAvailable registry state.
