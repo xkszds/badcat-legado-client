@@ -1,3 +1,12 @@
+## 1610 — Keep image-bearing chapters in the original WebView reader (PARTIAL, TEST NOT RUN)
+
+- 日期：2026-12-18。
+- Audited the 1609 experimental text-only paragraph list against the existing ChapterContent image-anchor contract. The adapter has no image-row renderer or source-aware image loading lifecycle, so entering it for an image-bearing chapter silently omitted chapter images.
+- Added a fail-closed compatibility predicate: paragraph-list mode is allowed only when image anchors are complete and the chapter has zero image anchors. Chapters with images or incomplete image metadata remain in the original WebView reader, with a concise status explanation; if the current experimental list was active, it is exited before hiding the WebView.
+- The preference remains opt-in/default-off and is not rewritten. No Legado engine, image transport, default UI, layout, chapter data or original app/data behavior changed.
+- Added focused predicate unit coverage and a SourceChapterActivity source-contract assertion. Tests NOT EXECUTED. No Gradle, CI, APK, workflow, server or artifact action.
+- Boundary: prevents silent image loss; full paragraph-mode image rows, image loading/zoom/accessibility and upstream page/index parity remain open. Third-category completion is not claimed.
+
 ## 1609 — Add removable experimental paragraph reading mode (PARTIAL, TEST NOT RUN)
 
 - 日期：2026-12-18。

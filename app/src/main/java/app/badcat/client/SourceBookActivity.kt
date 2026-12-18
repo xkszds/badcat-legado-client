@@ -22,6 +22,7 @@ import app.badcat.client.runtime.ReadAloudReaderHostRegistry
 import app.badcat.client.runtime.ReadAloudReaderSnapshot
 import app.badcat.client.runtime.ReadAloudReaderSession
 import app.badcat.client.runtime.ReadAloudTextMap
+import app.badcat.client.runtime.ParagraphModeCompatibility
 import io.legado.app.model.ReadAloud
 import io.legado.app.model.ParagraphTtsStart
 import io.legado.app.model.ParagraphTtsStopped
@@ -1612,6 +1613,15 @@ class SourceChapterActivity : Activity(), ReadAloudReaderHost {
     private fun applyParagraphModePreference() {
         if (!::paragraphList.isInitialized) return
         val enabled = readerUiPrefs.getBoolean(ReaderSettingsActivity.KEY_PARAGRAPH_MODE, false)
+        if (enabled && !ParagraphModeCompatibility.supportsTextOnly(
+                imageAnchorsComplete = currentChapterImageAnchorsComplete,
+                imageAnchorCount = currentChapterImageAnchors.size,
+            )
+        ) {
+            if (paragraphModeActive) exitParagraphMode()
+            status.text = "本章包含图片或图片位置不完整，已保留原阅读页面"
+            return
+        }
         if (enabled == paragraphModeActive) return
         if (enabled) {
             val positionKey = chapterScrollPositionKey(sourceId, bookUrl, currentChapterUrl)

@@ -70,6 +70,8 @@ class SourceChapterReadAloudHostContractTest {
         assertTrue(source.contains("paragraphAdapter.setActive(item?.id)"))
         assertTrue(source.contains("private fun restoreParagraphViewport()"))
         assertTrue(source.contains("ReaderSettingsActivity.KEY_PARAGRAPH_MODE"))
+        assertTrue(source.contains("ParagraphModeCompatibility.supportsTextOnly("))
+        assertTrue(source.contains("已保留原阅读页面"))
         assertFalse(source.contains("class ParagraphReadActivity"))
     }
 
