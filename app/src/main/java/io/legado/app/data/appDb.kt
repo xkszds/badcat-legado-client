@@ -9,6 +9,7 @@ import io.legado.app.data.dao.RssArticleDao
 import io.legado.app.data.dao.RssStarDao
 import io.legado.app.data.dao.RssReadRecordDao
 import io.legado.app.data.dao.HttpTTSDao
+import io.legado.app.data.dao.TxtTocRuleDao
 import app.badcat.client.storage.toLegadoBook
 import app.badcat.client.storage.toLegadoBookChapter
 import app.badcat.client.storage.toRuntimeBook
@@ -40,6 +41,7 @@ class LegadoAppDatabaseFacade internal constructor(
     val rssStarDao: RssStarDao,
     val rssReadRecordDao: RssReadRecordDao,
     val httpTTSDao: HttpTTSDao,
+    val txtTocRuleDao: TxtTocRuleDao,
 ) {
     fun <T> runInTransaction(block: () -> T): T = coreDatabase.runInTransaction(java.util.concurrent.Callable { block() })
 }
@@ -292,5 +294,6 @@ val appDb: LegadoAppDatabaseFacade by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
         rssStarDao = coreDatabase.rssStars(),
         rssReadRecordDao = coreDatabase.rssReadRecords(),
         httpTTSDao = coreDatabase.httpTTS(),
+        txtTocRuleDao = coreDatabase.txtTocRules(),
     )
 }

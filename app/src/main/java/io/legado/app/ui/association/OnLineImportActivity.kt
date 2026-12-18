@@ -18,6 +18,7 @@ import app.badcat.client.SourceCatalogActivity
 import io.legado.app.data.appDb
 import io.legado.app.data.entities.RssSource
 import io.legado.app.data.entities.HttpTTS
+import io.legado.app.data.entities.TxtTocRule
 import io.legado.app.constant.AppPattern
 import io.legado.app.help.config.AppConfig
 import io.legado.app.utils.splitNotBlank
@@ -58,6 +59,7 @@ class OnLineImportActivity : AppCompatActivity() {
                 "highlightRule" -> showHighlightRule(source)
                 "rssSource" -> importRssSources(source)
                 "httpTts" -> importHttpTts(source)
+                "txtRule" -> importTxtTocRules(source)
                 "theme" -> showTheme(source)
                 "bookshelf" -> importBookshelf(source)
                 "readConfig" -> showMessage("导入成功", source)
@@ -85,6 +87,7 @@ class OnLineImportActivity : AppCompatActivity() {
             "/highlightRule" -> showHighlightRule(source)
             "/rssSource" -> importRssSources(source)
             "/httpTts" -> importHttpTts(source)
+            "/txtRule", "/txtTocRule" -> importTxtTocRules(source)
             "/theme" -> showTheme(source)
             "/addToBookshelf" -> showAddToBookshelf(source)
             "/readConfig" -> viewModel.getReadConfig(source)
@@ -401,6 +404,93 @@ class OnLineImportActivity : AppCompatActivity() {
                     .show()
             } catch (error: Exception) {
                 showMessage("HTTP TTS 导入失败", error.localizedMessage ?: "无法读取已有朗读引擎")
+            }
+        }
+    }
+
+    private fun importTxtTocRules(source: String) {
+        lifecycleScope.launch {
+            try {
+                val rules = withContext(Dispatchers.IO) {
+                    val visited = linkedSetOf<String>()
+                    suspend fun collect(location: String, depth: Int): List<TxtTocRule> {
+                        require(depth <= 8) { "TXT 目录规则链接嵌套层级过深" }
+                        if (!visited.add(location)) return emptyList()
+                        val uri = Uri.parse(location)
+                        val text = if (uri.scheme.equals("http", true) || uri.scheme.equals("https", true)) {
+                            fetchOnlineImportText(location)
+                        } else {
+                            contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
+                                ?: error("无法打开 TXT 目录规则文件：$location")
+                        }
+                        return if (text.trim().isAbsUrl() || text.trim().isUri()) {
+                            collect(text.trim(), depth + 1)
+                        } else {
+                            parseTxtTocRuleImportJson(text)
+                        }
+                    }
+                    collect(source, 0)
+                }
+                showTxtTocRuleImportDialog(rules)
+            } catch (error: Exception) {
+                showMessage("TXT 目录规则导入失败", error.localizedMessage ?: "无法读取规则文件")
+            }
+        }
+    }
+
+    private fun showTxtTocRuleImportDialog(rules: List<TxtTocRule>) {
+        if (rules.isEmpty()) {
+            showMessage("无法导入 TXT 目录规则", "文件中没有可导入的目录规则。")
+            return
+        }
+        lifecycleScope.launch {
+            try {
+                val existing = withContext(Dispatchers.IO) {
+                    rules.map { appDb.txtTocRuleDao.get(it.id) }
+                }
+                val selected = rules.mapIndexed { index, rule ->
+                    !rule.hasSameImportContent(existing[index])
+                }.toBooleanArray()
+                val labels = rules.mapIndexed { index, rule ->
+                    val state = when {
+                        existing[index] == null -> "新增"
+                        !rule.hasSameImportContent(existing[index]) -> "更新"
+                        else -> "已存在"
+                    }
+                    buildString {
+                        append(rule.name).append(" · ").append(state)
+                        rule.example?.takeIf(String::isNotBlank)?.let { append("\n").append(it) }
+                    }
+                }.toTypedArray()
+                AlertDialog.Builder(this@OnLineImportActivity)
+                    .setTitle("导入 TXT 目录规则（${rules.size}）")
+                    .setMultiChoiceItems(labels, selected) { _, which, checked ->
+                        selected[which] = checked
+                    }
+                    .setPositiveButton("导入") { _, _ ->
+                        val chosen = rules.filterIndexed { index, _ -> selected[index] }
+                        if (chosen.isEmpty()) {
+                            showMessage("未导入 TXT 目录规则", "没有选择任何目录规则。")
+                            return@setPositiveButton
+                        }
+                        lifecycleScope.launch {
+                            try {
+                                withContext(Dispatchers.IO) {
+                                    appDb.runInTransaction {
+                                        appDb.txtTocRuleDao.insert(*chosen.toTypedArray())
+                                    }
+                                }
+                                showMessage("TXT 目录规则导入完成", "已导入 ${chosen.size} 条目录规则。")
+                            } catch (error: Exception) {
+                                showMessage("TXT 目录规则导入失败", error.localizedMessage ?: "数据库写入失败")
+                            }
+                        }
+                    }
+                    .setNegativeButton("取消") { _, _ -> finish() }
+                    .setOnCancelListener { finish() }
+                    .show()
+            } catch (error: Exception) {
+                showMessage("TXT 目录规则导入失败", error.localizedMessage ?: "无法读取已有目录规则")
             }
         }
     }
