@@ -40,6 +40,8 @@ class ReadAloudPlaybackServiceContractTest {
         assertTrue(service.contains("paragraphChapterLoadJob?.cancel()"))
         assertTrue(service.contains("private fun cancelParagraphChapterPlaybackInternal()"))
         assertTrue(service.contains("dispatchCancelParagraphChapterPlayback()"))
+        assertTrue(service.contains("pendingHostChapterLoad?.cancelReadAloudChapterRequest()"))
+        assertTrue(service.contains("cancelPendingHostChapterLoad()"))
         assertTrue(service.contains("shouldAcceptParagraphChapterResult("))
         assertTrue(service.contains("paragraphWaitingForChapter = true"))
         assertTrue(service.contains("paragraphItemId = intent.getStringExtra(EXTRA_PARAGRAPH_ITEM_ID)"))

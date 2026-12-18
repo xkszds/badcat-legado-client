@@ -1,3 +1,11 @@
+## 1603 — Make attached reader-host chapter requests cancellable (PARTIAL)
+
+- 日期：2026-12-18。
+- Extended the retained reader-host contract with a cancellation hook. SourceChapterActivity now assigns a generation to each read-aloud chapter request, checks it before starting and before rendering worker results, and invalidates it on cancellation/teardown. A stale completion can no longer overwrite a newer chapter or deliver an obsolete callback.
+- ReadAloudPlaybackService retains the active host request owner and cancels it when a paragraph chapter transition is superseded, explicitly cancelled, a new session starts, or the service is destroyed. Detached session loads continue to use the cancellable Job path added in 1602. Existing reader controls/layout are unchanged.
+- Added reader-host and service contract assertions plus a host cancellation regression. Tests NOT EXECUTED. No Gradle, CI, APK, server action or UI/layout change.
+- Boundary: cancellation invalidates host completion/rendering but does not interrupt an already-running synchronous engine call on the Activity's single-thread executor; upstream paragraph-reader viewport and detached manual-navigation fallback remain open.
+
 ## 1602 — Fence and cancel paragraph chapter transitions (PARTIAL)
 
 - 日期：2026-12-18。

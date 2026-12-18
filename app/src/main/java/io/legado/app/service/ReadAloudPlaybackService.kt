@@ -201,6 +201,7 @@ class ReadAloudPlaybackService : BaseService(), AudioManager.OnAudioFocusChangeL
     private var paragraphMode = false
     private var paragraphWaitingForChapter = false
     private var paragraphChapterLoadJob: Job? = null
+    private var pendingHostChapterLoad: ReadAloudReaderHost? = null
     private var tts: TextToSpeech? = null
     private var httpTts: HttpTTS? = null
     private var exoPlayer: ExoPlayer? = null
@@ -530,6 +531,7 @@ class ReadAloudPlaybackService : BaseService(), AudioManager.OnAudioFocusChangeL
     }
 
     private fun startSession(sessionId: Long, positionUtf16: Int, play: Boolean = true, paragraphItemId: String? = null, paragraph: Boolean = false) {
+        cancelPendingHostChapterLoad()
         paragraphChapterLoadJob?.cancel()
         paragraphChapterLoadJob = null
         paragraphWaitingForChapter = false
@@ -1224,6 +1226,7 @@ class ReadAloudPlaybackService : BaseService(), AudioManager.OnAudioFocusChangeL
     }
 
     private fun loadAdjacentChapter(next: Boolean, auto: Boolean = false) {
+        cancelPendingHostChapterLoad()
         paragraphChapterLoadJob?.cancel()
         paragraphChapterLoadJob = null
         if (paragraphMode) {
@@ -1269,6 +1272,7 @@ class ReadAloudPlaybackService : BaseService(), AudioManager.OnAudioFocusChangeL
         val callback: (ReadAloudReaderSnapshot?) -> Unit = { loaded ->
             mainHandler.post {
                 if (!shouldAcceptParagraphChapterResult(paragraphMode, paragraphWaitingForChapter, requestGeneration, playbackGeneration.get())) return@post
+                if (pendingHostChapterLoad === host) pendingHostChapterLoad = null
                 if (paragraphMode) paragraphChapterLoadJob = null
                 if (loaded == null) {
                     if (next) {
@@ -1285,7 +1289,10 @@ class ReadAloudPlaybackService : BaseService(), AudioManager.OnAudioFocusChangeL
             }
         }
         val accepted = host?.requestReadAloudChapter(targetChapterIndex, callback) ?: false
-        if (accepted) return
+        if (accepted) {
+            pendingHostChapterLoad = host
+            return
+        }
 
         val session = readerSession ?: ReadAloudReaderHostRegistry.session(id) ?: run {
             stopSelf()
@@ -1308,6 +1315,7 @@ class ReadAloudPlaybackService : BaseService(), AudioManager.OnAudioFocusChangeL
     private fun cancelParagraphChapterPlaybackInternal() {
         if (!paragraphMode) return
         playbackGeneration.incrementAndGet()
+        cancelPendingHostChapterLoad()
         paragraphChapterLoadJob?.cancel()
         paragraphChapterLoadJob = null
         paragraphWaitingForChapter = true
@@ -1330,6 +1338,11 @@ class ReadAloudPlaybackService : BaseService(), AudioManager.OnAudioFocusChangeL
         runCatching { wakeLock?.takeIf { it.isHeld }?.release() }
         abandonAudioFocus()
         updatePlaybackState(PlaybackStateCompat.STATE_PAUSED)
+    }
+
+    private fun cancelPendingHostChapterLoad() {
+        pendingHostChapterLoad?.cancelReadAloudChapterRequest()
+        pendingHostChapterLoad = null
     }
 
     private fun setTimerInternal(minute: Int) {
@@ -1531,6 +1544,7 @@ class ReadAloudPlaybackService : BaseService(), AudioManager.OnAudioFocusChangeL
 
     override fun onDestroy() {
         playbackGeneration.incrementAndGet()
+        cancelPendingHostChapterLoad()
         paragraphChapterLoadJob?.cancel()
         paragraphChapterLoadJob = null
         paragraphWaitingForChapter = true

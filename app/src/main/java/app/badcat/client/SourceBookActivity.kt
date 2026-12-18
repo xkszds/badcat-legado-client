@@ -543,6 +543,7 @@ class SourceChapterActivity : Activity(), ReadAloudReaderHost {
     private val readAloudSessionId = System.nanoTime()
     private lateinit var readAloudSession: ReadAloudReaderSession
     @Volatile private var readAloudHostActive = true
+    @Volatile private var readAloudChapterRequestGeneration = 0L
     private var textSizeSp: Float = 18f
     private var lineSpacingMultiplier: Float = 1.15f
     private var readerTheme: Int = 0
@@ -761,12 +762,21 @@ class SourceChapterActivity : Activity(), ReadAloudReaderHost {
         onLoaded: (ReadAloudReaderSnapshot?) -> Unit,
     ): Boolean {
         if (!readAloudHostActive) return false
+        val requestGeneration = ++readAloudChapterRequestGeneration
         return mainHandler.post {
-            if (!readAloudHostActive) {
-                onLoaded(null)
-            } else {
-                loadChapterAt(index, onLoaded)
-            }
+            if (requestGeneration != readAloudChapterRequestGeneration) return@post
+            if (!readAloudHostActive) onLoaded(null)
+            else loadChapterAt(index, onLoaded, requestGeneration)
+        }
+    }
+
+    override fun cancelReadAloudChapterRequest() {
+        ++readAloudChapterRequestGeneration
+        mainHandler.post {
+            if (!readAloudHostActive || isFinishing || isDestroyed) return@post
+            if (::previousButton.isInitialized) previousButton.isEnabled = currentIndex > 0
+            if (::nextButton.isInitialized) nextButton.isEnabled = currentIndex >= 0 && currentIndex < chapters.lastIndex
+            if (::status.isInitialized && currentIndex >= 0) status.text = "阅读中 · ${currentIndex + 1}/${chapters.size.coerceAtLeast(1)} 章"
         }
     }
 
@@ -1146,7 +1156,9 @@ class SourceChapterActivity : Activity(), ReadAloudReaderHost {
     private fun loadChapterAt(
         target: Int,
         onLoaded: ((ReadAloudReaderSnapshot?) -> Unit)? = null,
+        readAloudRequestGeneration: Long? = null,
     ) {
+        if (readAloudRequestGeneration != null && readAloudRequestGeneration != this.readAloudChapterRequestGeneration) return
         if (target !in chapters.indices) {
             onLoaded?.invoke(null)
             return
@@ -1173,6 +1185,7 @@ class SourceChapterActivity : Activity(), ReadAloudReaderHost {
                     onLoaded?.invoke(null)
                     return@post
                 }
+                if (readAloudRequestGeneration != null && readAloudRequestGeneration != this.readAloudChapterRequestGeneration) return@post
                 if (result is EngineResult.Success) currentIndex = target
                 renderChapter(chapter, result, EngineResult.Success(chapters), highlightMarkup)
                 onLoaded?.invoke(if (result is EngineResult.Success) readAloudSnapshot() else null)
@@ -1429,6 +1442,7 @@ class SourceChapterActivity : Activity(), ReadAloudReaderHost {
     }
 
     override fun onDestroy() {
+        readAloudChapterRequestGeneration++
         readAloudEventSubscriptions.forEach { subscription -> runCatching { subscription.close() } }
         readAloudEventSubscriptions.clear()
         ReadAloudReaderHostRegistry.detach(this)

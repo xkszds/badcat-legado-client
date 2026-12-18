@@ -48,6 +48,9 @@ interface ReadAloudReaderHost {
         onLoaded: (ReadAloudReaderSnapshot?) -> Unit,
     ): Boolean
 
+    /** Cancels the most recently accepted reader-host chapter request, if one is pending. */
+    fun cancelReadAloudChapterRequest() {}
+
     /** Synchronizes the spoken UTF-16 text offset to the existing reader's scroll position. */
     fun syncReadAloudProgress(positionUtf16: Int)
 
