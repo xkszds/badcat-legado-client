@@ -6,6 +6,22 @@ import io.legado.app.data.entities.ReplaceRule
 import app.badcat.engine.LegadoLiteralReplacement
 import app.badcat.engine.LegadoReplaceRule
 import app.badcat.engine.LegadoReplaceRuleScope
+import app.badcat.engine.LegadoJsReplacementContext
+import app.badcat.engine.LegadoJsReplacementEvaluator
+import app.badcat.engine.LegadoJsReplacementSession
+import app.badcat.engine.LegadoReplacementBookContext
+import app.badcat.engine.LegadoReplacementChapterContext
+import app.badcat.engine.LegadoReplacementContext
+import app.badcat.client.runtime.LegadoRegexJsExtensions
+import com.script.ScriptBindings
+import com.script.rhino.RhinoInterruptError
+import com.script.rhino.RhinoScriptEngine
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import io.legado.app.exception.NoStackTraceException
 import io.legado.app.utils.GSON
 import io.legado.app.utils.fromJsonArray
@@ -74,9 +90,6 @@ internal fun ReplaceRule.matchesSourceImport(name: String, url: String): Boolean
 
 /** Uses the existing bounded Legado regex engine; @js source rules fail closed without a source-import JS context. */
 internal fun applySourceImportReplacement(sourceJson: String, rule: ReplaceRule): String {
-    if (rule.replacement.startsWith("@js:")) {
-        throw UnsupportedOperationException("RSS source-import @js replacement has no pinned source-import context")
-    }
     val executable = LegadoReplaceRule(
         scopeRule = LegadoReplaceRuleScope(
             id = rule.id,
@@ -98,6 +111,8 @@ internal fun applySourceImportReplacement(sourceJson: String, rule: ReplaceRule)
         rules = listOf(executable),
         bookName = "",
         bookOrigin = "",
+        replacementContext = RSS_SOURCE_IMPORT_CONTEXT,
+        jsEvaluator = RssSourceImportJsEvaluator,
     ).replace(sourceJson)
 }
 
@@ -132,3 +147,42 @@ internal fun prepareRssSourceImportCandidate(
         )
     }
 }
+
+private val RSS_SOURCE_IMPORT_CONTEXT = LegadoReplacementContext(
+    book = LegadoReplacementBookContext(bookUrl = "", origin = "", originName = "", name = ""),
+    chapter = LegadoReplacementChapterContext(url = "", title = "", bookUrl = "", index = 0, baseUrl = ""),
+    jsBookIsNull = true,
+)
+
+/** Pinned source-import JS binding shape: result + restricted RegexJsExtensions helper only. */
+private object RssSourceImportJsEvaluator : LegadoJsReplacementEvaluator {
+    override fun createSession(ruleName: String): LegadoJsReplacementSession =
+        Session(ruleName)
+
+    private class Session(private val ruleName: String) : LegadoJsReplacementSession {
+        override suspend fun evaluate(script: String, context: LegadoJsReplacementContext): String {
+            return try {
+                val result = withTimeoutOrNull(context.timeoutMillisecond.coerceAtLeast(1L)) {
+                    withContext(Dispatchers.Default) {
+                        val coroutineContext = currentCoroutineContext()
+                        val bindings = ScriptBindings().apply {
+                            this["result"] = context.result
+                            this["java"] = LegadoRegexJsExtensions(ruleName)
+                        }
+                        RhinoScriptEngine.eval(script, bindings, coroutineContext).toString()
+                    }
+                }
+                result ?: throw IllegalStateException("RSS source-import @js replacement timed out")
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: RhinoInterruptError) {
+                currentCoroutineContext().ensureActive()
+                throw IllegalStateException(
+                    "RSS source-import @js replacement failed: ${error.message ?: error.javaClass.simpleName}",
+                    error,
+                )
+            }
+        }
+    }
+}
+

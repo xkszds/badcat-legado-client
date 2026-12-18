@@ -16,8 +16,8 @@
 
 ## 当前基线
 
-- 当前最新第三类记录：1542。1541 已迁入 RSS 四张表的 pinned entities/DAOs（LegadoCoreDatabase schema v7、6→7 migration）并接入 appDb；RSS source JSON/URL-wrapper 通过共享 HTTP owner 读取，在 OnLineImportActivity 多选确认后事务写入。1542 补齐 importKeepName/Group/Enable、showComment、replaceSource、rememberGroup/groupAdd 等 AppConfig 偏好；FileBackedReplaceRuleDao 通过现有 selector 读取 source-scope 规则，按上游顺序用 bounded LegadoLiteralReplacement 替换 source JSON；选项对话框保留用户已选源，超时/无效/@js 缺少 host context 时 fail-closed。测试源码已添加但未执行。
-- 明确限制：RSS source import 的手动逐条 replacement-rule 选择与 source-import 专用 @js context 尚未迁入；RSS 管理/文章阅读 UI 与 feed-fetch orchestration 仍缺。HTTP TTS、TXT TOC、字典、自动任务导入类型仍暂不支持并 fail-closed。主题导入仅保存预设，不自动应用。高亮现已接入当前 WebView reader，但 fontPath/Canvas 专属排版语义仍未迁入。
+- 当前最新第三类记录：1543。1541 已迁入 RSS 四张表的 pinned entities/DAOs（LegadoCoreDatabase schema v7、6→7 migration）并接入 appDb；RSS source JSON/URL-wrapper 通过共享 HTTP owner 读取，在 OnLineImportActivity 多选确认后事务写入。1542 补齐导入偏好和 bounded source replacement；1543 加入 source-scope 规则勾选、规则顺序执行及受限 Rhino source-import evaluator，JS bindings 仅含 result/java，不暴露 book/chapter/Android/network。正则/JS 超时与失败的候选均 fail-closed；当前规则选择是整批全局选择，不是上游逐条 source 的独立选择。测试源码已添加但未执行。
+- 明确限制：RSS source replacement rule selection 当前为整批全局勾选，尚未做到上游逐个 source 独立选择；RSS 管理/文章阅读 UI 与 feed-fetch orchestration 仍缺。HTTP TTS、TXT TOC、字典、自动任务导入类型仍暂不支持并 fail-closed。主题导入仅保存预设，不自动应用。高亮现已接入当前 WebView reader，但 fontPath/Canvas 专属排版语义仍未迁入。
 
 - 当前最新第三类记录：1534。已迁入 OnLineImportViewModel 的远程文本、readConfig 与自动类型识别；通过 SharedHttpHelperAdapter.newCallResponseHandle 复用 AnalyzeUrlHttpRuntime 的现有 SourceRequestClient，并在读取后关闭真实 response owner。非 2xx 状态转为可见错误；#requestWithoutUA 转成 User-Agent: null，CookieJar 保持启用。冷启动仅在 runtime 未安装时调用正常 BadcatReadingEngineFactory 初始化。请求契约测试源码已添加但未执行。OnLineImportActivity 与真实导入 Dialog/数据 owner 尚未完成。
 
@@ -93,6 +93,6 @@
 
 ## 唯一下一步
 
-下一步补齐 RSS source import 的手动 replacement-rule 选择与 source-import @js context（必须复用受限 Rhino/runtime owner，不造空上下文），随后迁入 HTTP TTS、TXT TOC、字典、自动任务各自真实 storage/runtime owners；逐项核对模型、DAO/持久化、运行时入口和导入 UI host，缺真实 owner 时继续 fail-closed。之后接入 BottomWebViewDialog，复用现有 DownloadService、WebViewPool/PooledWebView/WebJsExtensions/WebCacheManager、共享 HTTP/Cookie owner 与 HandleFileContract。不得造空壳或第二套数据库/网络客户端。
+下一步迁入 HTTP TTS、TXT TOC、字典、自动任务各自真实 storage/runtime owners；逐项核对 pinned 模型、DAO/持久化、运行时入口和导入 UI host，缺真实 owner 时继续 fail-closed。随后再闭合 RSS 管理/文章阅读 UI 与 feed-fetch orchestration，并接入 BottomWebViewDialog，复用现有 DownloadService、WebViewPool/PooledWebView/WebJsExtensions/WebCacheManager、共享 HTTP/Cookie owner 与 HandleFileContract。不得造空壳或第二套数据库/网络客户端。
 
 此前状态：先核对 pinned OnLineImportViewModel、导入对话框和 readConfig/theme/highlight/book-shelf owner 在当前 main 的覆盖情况，只迁入实际缺失且与现有 owner 可整合的实现；不造空壳 Activity/ViewModel/导入 Dialog。随后接入 BottomWebViewDialog，复用现有 WebViewPool、PooledWebView、WebJsExtensions、WebCacheManager/CacheManager、HTTP transport、Cookie owner 与 HandleFileContract，不得创建第二套网络或浏览器生命周期 owner。

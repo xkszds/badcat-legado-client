@@ -59,6 +59,22 @@ class RssSourceImportContractTest {
         assertTrue(candidate.canImport(true))
     }
 
+
+    @Test
+    fun jsSourceReplacementReceivesOnlyMatchAndRestrictedJavaHelper() {
+        val source = RssSource(sourceUrl = "https://example.test/feed", sourceName = "Feed")
+        val rule = ReplaceRule(
+            name = "js-source-rule",
+            pattern = "Feed",
+            replacement = "@js:result + '-updated'",
+            isRegex = true,
+            scopeSource = true,
+        )
+        val candidate = prepareRssSourceImportCandidate(source, listOf(rule))
+        assertEquals("Feed-updated", candidate.replaced?.sourceName)
+        assertTrue(candidate.canImport(true))
+    }
+
     @Test
     fun invalidOrUnsupportedSourceReplacementFailsClosed() {
         val source = RssSource(sourceUrl = "https://example.test/feed", sourceName = "Feed")

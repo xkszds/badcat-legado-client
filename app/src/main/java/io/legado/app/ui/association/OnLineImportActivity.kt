@@ -23,6 +23,7 @@ import io.legado.app.utils.splitNotBlank
 import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.LinearLayout
+import android.widget.TextView
 import app.badcat.engine.EngineResult
 import com.google.gson.JsonParser
 import kotlinx.coroutines.Dispatchers
@@ -39,6 +40,7 @@ class OnLineImportActivity : AppCompatActivity() {
     private var rssImportGroupName: String? = null
     private var rssImportGroupAdd: Boolean = false
     private var rssImportSelectionOverride: Set<String>? = null
+    private var rssImportSelectedRuleIds: Set<Long>? = null
 
     private val viewModel by viewModels<OnLineImportViewModel>()
 
@@ -143,7 +145,10 @@ class OnLineImportActivity : AppCompatActivity() {
             try {
                 val useReplacement = AppConfig.importReplaceSource
                 val candidates = withContext(Dispatchers.IO) {
-                    val rules = if (useReplacement) appDb.replaceRuleDao.findEnabledBySourceScope() else emptyList()
+                    val sourceRules = if (useReplacement) appDb.replaceRuleDao.findEnabledBySourceScope() else emptyList()
+                    val selectedRuleIds = rssImportSelectedRuleIds
+                    val rules = if (selectedRuleIds == null) sourceRules
+                        else sourceRules.filter { it.id in selectedRuleIds }
                     sources.map { prepareRssSourceImportCandidate(it, rules) }
                 }
                 val effectiveSources = candidates.map { it.source(useReplacement) }
@@ -242,50 +247,74 @@ class OnLineImportActivity : AppCompatActivity() {
     }
 
     private fun showRssImportOptions(sources: List<RssSource>) {
-        val density = resources.displayMetrics.density
-        val content = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding((20 * density).toInt(), (8 * density).toInt(), (20 * density).toInt(), 0)
-        }
-        fun option(label: String, checked: Boolean) = CheckBox(this).apply {
-            text = label
-            isChecked = checked
-            content.addView(this)
-        }
-        val keepName = option("保留已有订阅源名称", AppConfig.importKeepName)
-        val keepGroup = option("保留已有订阅源分组", AppConfig.importKeepGroup)
-        val keepEnable = option("保留已有启用状态", AppConfig.importKeepEnable)
-        val showComment = option("显示订阅源备注", AppConfig.importShowComment)
-        val replaceSource = option("应用书源替换规则", AppConfig.importReplaceSource)
-        val rememberGroup = option("记住本次分组", AppConfig.importRememberGroup)
-        val addGroup = option("追加分组（不覆盖原分组）", AppConfig.importLastGroupAdd)
-        val group = EditText(this).apply {
-            hint = "导入分组（留空则不修改）"
-            setSingleLine(true)
-            setText(AppConfig.importLastGroup.orEmpty())
-        }
-        content.addView(group)
-        AlertDialog.Builder(this)
-            .setTitle("RSS 导入选项")
-            .setView(content)
-            .setPositiveButton("确定") { _, _ ->
-                AppConfig.importKeepName = keepName.isChecked
-                AppConfig.importKeepGroup = keepGroup.isChecked
-                AppConfig.importKeepEnable = keepEnable.isChecked
-                AppConfig.importShowComment = showComment.isChecked
-                AppConfig.importReplaceSource = replaceSource.isChecked
-                AppConfig.importRememberGroup = rememberGroup.isChecked
-                rssImportGroupName = group.text.toString().trim().takeIf(String::isNotEmpty)
-                rssImportGroupAdd = addGroup.isChecked
-                if (AppConfig.importRememberGroup) {
-                    AppConfig.importLastGroup = rssImportGroupName
-                    AppConfig.importLastGroupAdd = rssImportGroupAdd
+        lifecycleScope.launch {
+            try {
+                val rules = withContext(Dispatchers.IO) {
+                    appDb.replaceRuleDao.findEnabledBySourceScope()
                 }
-                showRssSourceImportDialog(sources)
+                val density = resources.displayMetrics.density
+                val content = LinearLayout(this@OnLineImportActivity).apply {
+                    orientation = LinearLayout.VERTICAL
+                    setPadding((20 * density).toInt(), (8 * density).toInt(), (20 * density).toInt(), 0)
+                }
+                fun option(label: String, checked: Boolean) = CheckBox(this@OnLineImportActivity).apply {
+                    text = label
+                    isChecked = checked
+                    content.addView(this)
+                }
+                val keepName = option("保留已有订阅源名称", AppConfig.importKeepName)
+                val keepGroup = option("保留已有订阅源分组", AppConfig.importKeepGroup)
+                val keepEnable = option("保留已有启用状态", AppConfig.importKeepEnable)
+                val showComment = option("显示订阅源备注", AppConfig.importShowComment)
+                val replaceSource = option("应用所选书源替换规则", AppConfig.importReplaceSource)
+                val rememberGroup = option("记住本次分组", AppConfig.importRememberGroup)
+                val addGroup = option("追加分组（不覆盖原分组）", AppConfig.importLastGroupAdd)
+                val group = EditText(this@OnLineImportActivity).apply {
+                    hint = "导入分组（留空则不修改）"
+                    setSingleLine(true)
+                    setText(rssImportGroupName ?: AppConfig.importLastGroup.orEmpty())
+                }
+                content.addView(group)
+                content.addView(TextView(this@OnLineImportActivity).apply {
+                    text = if (rules.isEmpty()) "没有启用的书源替换规则" else "选择要应用的书源替换规则（按规则顺序执行）"
+                    setPadding(0, (12 * density).toInt(), 0, (4 * density).toInt())
+                })
+                val selectedRuleIds = rssImportSelectedRuleIds
+                val ruleChecks = rules.map { rule ->
+                    CheckBox(this@OnLineImportActivity).apply {
+                        text = rule.name.ifBlank { rule.pattern }
+                        isChecked = selectedRuleIds == null || rule.id in selectedRuleIds
+                        content.addView(this)
+                    }
+                }
+                AlertDialog.Builder(this@OnLineImportActivity)
+                    .setTitle("RSS 导入选项")
+                    .setView(content)
+                    .setPositiveButton("确定") { _, _ ->
+                        AppConfig.importKeepName = keepName.isChecked
+                        AppConfig.importKeepGroup = keepGroup.isChecked
+                        AppConfig.importKeepEnable = keepEnable.isChecked
+                        AppConfig.importShowComment = showComment.isChecked
+                        AppConfig.importReplaceSource = replaceSource.isChecked
+                        AppConfig.importRememberGroup = rememberGroup.isChecked
+                        rssImportGroupName = group.text.toString().trim().takeIf(String::isNotEmpty)
+                        rssImportGroupAdd = addGroup.isChecked
+                        rssImportSelectedRuleIds = ruleChecks.mapIndexedNotNull { index, check ->
+                            rules[index].id.takeIf { check.isChecked }
+                        }.toSet()
+                        if (AppConfig.importRememberGroup) {
+                            AppConfig.importLastGroup = rssImportGroupName
+                            AppConfig.importLastGroupAdd = rssImportGroupAdd
+                        }
+                        showRssSourceImportDialog(sources)
+                    }
+                    .setNegativeButton("返回") { _, _ -> showRssSourceImportDialog(sources) }
+                    .setOnCancelListener { showRssSourceImportDialog(sources) }
+                    .show()
+            } catch (error: Exception) {
+                showMessage("RSS 导入选项加载失败", error.localizedMessage ?: "无法读取书源替换规则")
             }
-            .setNegativeButton("返回") { _, _ -> showRssSourceImportDialog(sources) }
-            .setOnCancelListener { showRssSourceImportDialog(sources) }
-            .show()
+        }
     }
 
     private fun importBookshelf(source: String) {
