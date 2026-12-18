@@ -1,3 +1,11 @@
+## 1579 — Migrate paragraph speech items, chunk queue and event-driven prefetch state
+
+- 日期：2026-12-18。
+- Migrated the pinned ParagraphItem/ParagraphPositionRange data model and ParagraphItems collector. It preserves stable display-item identity, UTF-16 canonical chapter offsets across split/reflowed text, source-order HTML text/images, title identity and image progress positions without changing rendered layout.
+- Migrated ParagraphSpeechQueue, ParagraphPrefetchState and SpeechFollowState. Speech chunks honor engine input limits, sentence boundaries and surrogate pairs; prefetch counts complete readable display items, is event-driven with one attempt/load per target, and discards stale session results; manual detachment can continue speech without moving the visible reader.
+- Added pinned ParagraphItems, speech-queue, prefetch-state and follow-state regression sources. These are pure model/service helpers; no ReadAloud/MediaSession/reader UI was added or changed. Tests are present but unexecuted; no Gradle, CI, APK or server action.
+- Remaining playback dependency graph: BaseReadAloudService, HttpReadAloudService, ReadAloud/TTSReadAloudService and notification/MediaSession lifecycle still depend on the pinned ReadBookActivity, TextChapter, ChapterProvider, ParagraphAloudHighlight/ParagraphPosition and reader state owners absent from this WebView-based host. Map and adapt real reader contracts; do not add empty placeholders or claim playback works.
+
 ## 1578 — Migrate media focus and system TTS support primitives
 
 - 日期：2026-12-18。
