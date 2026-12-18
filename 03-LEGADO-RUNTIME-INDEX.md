@@ -1,3 +1,12 @@
+## 1617 — Restore the pinned SourceLoginJsExtensions image-click host (SOURCE UPDATED, TEST NOT RUN)
+
+- 日期：2026-12-18。
+- Added the pinned SourceLoginJsExtensions Java host over the existing RssJsExtensions; image-click scripts now receive this host as java, while the real persisted BookSource, Book, BookChapter and original result remain bound by source.evalJS.
+- The reader now uses FragmentActivity so the existing lifecycle and support-Dialog APIs are available without switching to an AppCompat theme or changing the reader layout. RssJsExtensions accepts an explicit current-reader Book/BookChapter provider and retains its original global ReadBook/AudioPlay/VideoPlay fallback for existing callers.
+- Migrated the pinned login callbacks, copy, browser and HTTP-TTS cache helpers. Cache clearing stops the current Badcat playback service before deleting its existing cacheDir/httpTTS files; it does not call the upstream-only upReadAloudClass() API.
+- Added focused source-contract regression coverage for the host binding and reader-context provider. Tests NOT EXECUTED. No Gradle, CI, APK, workflow, server, UI redesign or original-app/data action.
+- Remaining: optional paragraph reader exact page/index mapping and full accessibility/view coordination. Third-category completion is not claimed.
+
 ## 1616 — Execute source image click scripts in the pinned reader context (SOURCE UPDATED, TEST NOT RUN)
 
 - 日期：2026-12-18。

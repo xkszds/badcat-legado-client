@@ -14,14 +14,14 @@ import android.view.WindowManager
 import android.view.WindowMetrics
 import android.widget.FrameLayout
 import androidx.annotation.ColorInt
-import androidx.appcompat.app.AppCompatActivity
+import androidx.fragment.app.FragmentActivity
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
 import androidx.fragment.app.DialogFragment
 import io.legado.app.R
 
-fun <T : DialogFragment> AppCompatActivity.showDialogFragment(dialogFragment: T) {
+fun <T : DialogFragment> FragmentActivity.showDialogFragment(dialogFragment: T) {
     dialogFragment.show(supportFragmentManager, dialogFragment::class.simpleName)
 }
 

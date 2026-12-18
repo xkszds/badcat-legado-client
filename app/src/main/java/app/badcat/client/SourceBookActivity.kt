@@ -1,6 +1,7 @@
 package app.badcat.client
 
 import android.app.Activity
+import androidx.fragment.app.FragmentActivity
 import android.graphics.Color
 import android.widget.ImageView
 import android.content.Intent
@@ -27,6 +28,7 @@ import app.badcat.client.runtime.ParagraphModeCompatibility
 import io.legado.app.model.ReadAloud
 import io.legado.app.model.ParagraphTtsStart
 import io.legado.app.model.ParagraphTtsStopped
+import io.legado.app.constant.BookType
 import io.legado.app.constant.EventBus
 import io.legado.app.constant.Status
 import app.badcat.engine.BookChapter
@@ -36,6 +38,7 @@ import app.badcat.engine.EngineResult
 import app.badcat.engine.ReadingEngine
 import io.legado.app.data.appDb
 import io.legado.app.help.source.SourceHelp
+import io.legado.app.ui.login.SourceLoginJsExtensions
 import java.util.concurrent.Executors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -519,7 +522,7 @@ class SourceBookActivity : Activity() {
 }
 
 /** Development reader with TOC-based chapter navigation and saved progress. */
-class SourceChapterActivity : Activity(), ReadAloudReaderHost {
+class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
     private val worker = Executors.newSingleThreadExecutor()
     private val mainHandler = Handler(Looper.getMainLooper())
     private lateinit var engine: ReadingEngine
@@ -1800,7 +1803,14 @@ class SourceChapterActivity : Activity(), ReadAloudReaderHost {
                 ) return@launch
                 val runtime = BadcatReadingEngineRegistry.taskScriptRuntime()
                     ?: error("书源 Rhino 执行环境尚未初始化")
+                val java = SourceLoginJsExtensions(
+                    activity = this@SourceChapterActivity,
+                    source = source,
+                    bookType = BookType.text,
+                    readerContextProvider = { book to chapter },
+                )
                 runtime.evaluateBaseSourceScript(source, script) {
+                    put("java", java)
                     put("book", book)
                     put("chapter", chapter)
                     put("result", sourceExpression)

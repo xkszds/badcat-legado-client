@@ -1,7 +1,7 @@
 package io.legado.app.ui.rss.read
 
 import android.webkit.JavascriptInterface
-import androidx.appcompat.app.AppCompatActivity
+import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.lifecycleScope
 import com.script.rhino.runScriptWithContext
 import io.legado.app.constant.BookType
@@ -43,12 +43,13 @@ import java.net.URL
 
 @Suppress("unused")
 open class RssJsExtensions(
-    activity: AppCompatActivity?,
+    activity: FragmentActivity?,
     source: BaseSource?,
-    val bookType: Int = 0
+    val bookType: Int = 0,
+    private val readerContextProvider: (() -> Pair<Book?, BookChapter?>)? = null,
 ) : JsExtensions {
 
-    val activityRef: WeakReference<AppCompatActivity> = WeakReference(activity)
+    val activityRef: WeakReference<FragmentActivity> = WeakReference(activity)
     val sourceRef: WeakReference<BaseSource?> = WeakReference(source)
 
     override fun getSource(): BaseSource? {
@@ -250,29 +251,31 @@ open class RssJsExtensions(
 
     /** AnalyzeRule实现 **/
     private val bookAndChapter by lazy {
-        var book: Book? = null
-        var chapter: BookChapter? = null
-        when (bookType) {
-            BookType.text -> {
-                book = ReadBook.book?.also {
-                    chapter = appDb.bookChapterDao.getChapter(
-                        it.bookUrl,
-                        ReadBook.durChapterIndex
-                    )
+        readerContextProvider?.invoke() ?: run {
+            var book: Book? = null
+            var chapter: BookChapter? = null
+            when (bookType) {
+                BookType.text -> {
+                    book = ReadBook.book?.also {
+                        chapter = appDb.bookChapterDao.getChapter(
+                            it.bookUrl,
+                            ReadBook.durChapterIndex
+                        )
+                    }
+                }
+
+                BookType.audio -> {
+                    book = AudioPlay.book
+                    chapter = AudioPlay.durChapter
+                }
+
+                BookType.video -> {
+                    book = VideoPlay.book
+                    chapter = VideoPlay.chapter
                 }
             }
-
-            BookType.audio -> {
-                book = AudioPlay.book
-                chapter = AudioPlay.durChapter
-            }
-
-            BookType.video -> {
-                book = VideoPlay.book
-                chapter = VideoPlay.chapter
-            }
+            Pair(book, chapter)
         }
-        Pair(book, chapter)
     }
     private val book: Book? get() = bookAndChapter.first
     private val chapter: BookChapter? get() = bookAndChapter.second

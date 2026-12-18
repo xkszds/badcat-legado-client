@@ -21,3 +21,12 @@ class RssJsExtensionsContractTest {
         ).forEach { assertTrue("Missing pinned RssJsExtensions contract: $it", source.contains(it)) }
     }
 }
+
+
+    @Test
+    fun readerHostUsesItsCurrentPersistedBookAndChapterContext() {
+        val source = File("src/main/java/io/legado/app/ui/rss/read/RssJsExtensions.kt").readText()
+        assertTrue(source.contains("activity: FragmentActivity?"))
+        assertTrue(source.contains("readerContextProvider: (() -> Pair<Book?, BookChapter?>)? = null"))
+        assertTrue(source.contains("readerContextProvider?.invoke() ?: run"))
+    }
