@@ -3,6 +3,7 @@ package app.badcat.client
 import io.legado.app.service.buildHttpTtsCacheFileName
 import io.legado.app.service.generateSilentWavBytes
 import io.legado.app.service.hasHttpTtsQueueCapacity
+import io.legado.app.service.httpTtsPrefetchEndIndex
 import io.legado.app.service.normalizeHttpTtsPauseDuration
 import io.legado.app.service.shouldInsertHttpTtsPause
 import io.legado.app.service.shouldInsertParagraphPause
@@ -27,6 +28,10 @@ class HttpTtsSpeechEngineTest {
         assertTrue(hasHttpTtsQueueCapacity(0, 12))
         assertFalse(hasHttpTtsQueueCapacity(1, 12))
         assertFalse(hasHttpTtsQueueCapacity(0, 13))
+        assertEquals(12, httpTtsPrefetchEndIndex(100, 1))
+        assertEquals(5, httpTtsPrefetchEndIndex(5, 1))
+        assertEquals(12, httpTtsPrefetchEndIndex(12, 12))
+        assertEquals(0, httpTtsPrefetchEndIndex(12, -1))
     }
 
     @Test

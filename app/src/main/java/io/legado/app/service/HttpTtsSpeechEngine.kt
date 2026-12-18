@@ -19,6 +19,11 @@ import java.nio.ByteOrder
 internal const val MAX_HTTP_TTS_PAUSE_MS = 10_000
 internal const val MAX_HTTP_TTS_PLAYER_QUEUE_SIZE = 12
 
+internal fun httpTtsPrefetchEndIndex(totalItems: Int, startIndex: Int): Int {
+    if (totalItems <= 0 || startIndex < 0) return 0
+    return minOf(totalItems, startIndex + MAX_HTTP_TTS_PLAYER_QUEUE_SIZE - 1)
+}
+
 internal fun normalizeHttpTtsPauseDuration(durationMs: Int): Int =
     durationMs.coerceIn(0, MAX_HTTP_TTS_PAUSE_MS)
 

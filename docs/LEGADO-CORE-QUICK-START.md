@@ -1,3 +1,11 @@
+## 1593 — Add bounded, cancellable HTTP TTS paragraph-file prefetch (PARTIAL)
+
+- 日期：2026-12-18。
+- While the current HTTP TTS paragraph plays, the retained-session service now prefetches up to the next eleven paragraph audio files through the existing `HttpTtsSpeechEngine` and atomic cache (current item + at most eleven prefetched = 12-item bound).
+- Added a pure prefetch-end calculation and regression cases for empty, short, full and out-of-range windows. Prefetch is opportunistic: errors do not interrupt the current paragraph; foreground playback retries a missing file on demand.
+- Prefetch is generation-fenced and cancelled on pause, seek, chapter change, engine replacement and service teardown; stream cancellation closes the active response through the existing cancellable downloader. Added service integration contract assertions. Tests NOT EXECUTED.
+- Boundary: this is bounded file prefetch, not the pinned Media3 streaming playlist/12-item player queue. Streaming DataSource/Downloader queue and full retry/fallback parity remain open. No reader UI changes. No Gradle, CI, APK or server action.
+
 ## 1592 — Migrate per-book/global HTTP and named system TTS engine selection
 
 - 日期：2026-12-18。
@@ -149,7 +157,7 @@
 
 ## 唯一下一步
 
-继续按 pinned `HttpReadAloudService` 补齐流式播放与有界预取队列（12 项容量）、下载器并发/会话 fencing、播放进度与媒体项状态、错误重试/回退语义；当前 1591–1592 已闭合非流式播放及引擎选择，但不代表完整 HTTP TTS 服务 parity。随后补齐 ReadAloud 的 follow/event-bus 控制、播放状态/音频焦点/唤醒锁回归，最后再做 reader UI 入口集成；不复制 Canvas UI、不改变现有阅读器视觉布局。
+继续迁入 pinned `HttpReadAloudService` 的真正流式 Media3 队列：使用 `InputStreamDataSource`、`CacheDataSource`、`DefaultDownloaderFactory` 和最多 12 个 media items，按 mediaId/session generation 对齐段落进度、播放列表转换和下载取消；当前 1593 仅完成文件预取，不可记作流式队列闭合。随后补齐上游错误重试/静音回退和 ReadAloud follow/event-bus 控制、播放状态/音频焦点/唤醒锁回归，最后再做 reader UI 入口集成；不复制 Canvas UI、不改变现有阅读器视觉布局。
 
 ## 执行边界
 

@@ -1,3 +1,11 @@
+## 1593 — Add bounded, cancellable HTTP TTS paragraph-file prefetch (PARTIAL)
+
+- 日期：2026-12-18。
+- While the current HTTP TTS paragraph plays, the retained-session service now prefetches up to the next eleven paragraph audio files through the existing `HttpTtsSpeechEngine` and atomic cache (current item + at most eleven prefetched = 12-item bound).
+- Added a pure prefetch-end calculation and regression cases for empty, short, full and out-of-range windows. Prefetch is opportunistic: errors do not interrupt the current paragraph; foreground playback retries a missing file on demand.
+- Prefetch is generation-fenced and cancelled on pause, seek, chapter change, engine replacement and service teardown; stream cancellation closes the active response through the existing cancellable downloader. Added service integration contract assertions. Tests NOT EXECUTED.
+- Boundary: this is bounded file prefetch, not the pinned Media3 streaming playlist/12-item player queue. Streaming DataSource/Downloader queue and full retry/fallback parity remain open. No reader UI changes. No Gradle, CI, APK or server action.
+
 ## 1592 — Migrate per-book/global HTTP and named system TTS engine selection
 
 - 日期：2026-12-18。

@@ -26,6 +26,9 @@ class ReadAloudHttpTtsIntegrationContractTest {
         assertTrue(service.contains("onHttpAudioEnded()"))
         assertTrue(service.contains("shouldInsertParagraphPause(current.item.id, next?.item?.id, duration)"))
         assertTrue(service.contains("httpAudioJob?.cancel()"))
+        assertTrue(service.contains("private fun startHttpPrefetch("))
+        assertTrue(service.contains("httpTtsPrefetchEndIndex(speechItems.size, startIndex)"))
+        assertTrue(service.contains("cancelHttpPrefetch()"))
         assertTrue(service.contains("exoPlayer?.release()"))
         assertTrue(facade.contains("ReadAloudPlaybackService.start"))
     }

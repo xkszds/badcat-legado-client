@@ -156,6 +156,9 @@ class ReadAloudPlaybackService : BaseService(), AudioManager.OnAudioFocusChangeL
     private var exoPlayer: ExoPlayer? = null
     private val httpTtsSpeechEngine by lazy { HttpTtsSpeechEngine(File(cacheDir, "httpTTS")) }
     private var httpAudioJob: Job? = null
+    private var httpPrefetchJob: Job? = null
+    private var httpPrefetchGeneration = -1L
+    private var httpPrefetchThroughIndex = -1
     private var httpMediaPrepared = false
     private var httpPlayingPause = false
     private var engineConfigReady = false
@@ -423,6 +426,7 @@ class ReadAloudPlaybackService : BaseService(), AudioManager.OnAudioFocusChangeL
         timerShouldRun = false
         httpAudioJob?.cancel()
         httpAudioJob = null
+        cancelHttpPrefetch()
         tts?.stop()
         exoPlayer?.stop()
         exoPlayer?.clearMediaItems()
@@ -482,6 +486,7 @@ class ReadAloudPlaybackService : BaseService(), AudioManager.OnAudioFocusChangeL
     private fun configureSpeechEngine(selection: ResolvedReadAloudEngine) {
         httpAudioJob?.cancel()
         httpAudioJob = null
+        cancelHttpPrefetch()
         httpMediaPrepared = false
         httpPlayingPause = false
         httpTts = selection.httpTts
@@ -508,6 +513,7 @@ class ReadAloudPlaybackService : BaseService(), AudioManager.OnAudioFocusChangeL
         playbackGeneration.incrementAndGet()
         httpAudioJob?.cancel()
         httpAudioJob = null
+        cancelHttpPrefetch()
         httpMediaPrepared = false
         httpPlayingPause = false
         exoPlayer?.stop()
@@ -551,7 +557,10 @@ class ReadAloudPlaybackService : BaseService(), AudioManager.OnAudioFocusChangeL
         runCatching { wakeLock?.acquire() }
         updatePlaybackState(PlaybackStateCompat.STATE_PLAYING)
         if (httpTts != null) {
-            if (httpMediaPrepared) exoPlayer?.play() else playHttpSpeechCurrent()
+            if (httpMediaPrepared) {
+                exoPlayer?.play()
+                snapshot?.let { current -> httpTts?.let { startHttpPrefetch(playbackGeneration.get(), current, it, speechIndex + 1) } }
+            } else playHttpSpeechCurrent()
         } else if (ttsReady) {
             speakCurrent()
         }
@@ -567,6 +576,7 @@ class ReadAloudPlaybackService : BaseService(), AudioManager.OnAudioFocusChangeL
             httpAudioJob?.cancel()
             httpAudioJob = null
         }
+        cancelHttpPrefetch()
         exoPlayer?.pause()
         tts?.stop()
         runCatching { wakeLock?.takeIf { it.isHeld }?.release() }
@@ -635,8 +645,7 @@ class ReadAloudPlaybackService : BaseService(), AudioManager.OnAudioFocusChangeL
             return
         }
         val generation = playbackGeneration.get()
-        val rate = (if (getPrefBoolean(PreferKey.ttsFollowSys, true)) 5 else
-            getPrefInt(PreferKey.ttsSpeechRate, 5)) + 5
+        val rate = httpSpeechRate()
         httpAudioJob = lifecycleScope.launch(Dispatchers.IO) {
             try {
                 val file = httpTtsSpeechEngine.prepareAudio(
@@ -652,6 +661,7 @@ class ReadAloudPlaybackService : BaseService(), AudioManager.OnAudioFocusChangeL
                     player.prepare()
                     httpMediaPrepared = true
                     player.playWhenReady = true
+                    startHttpPrefetch(generation, current, engine, speechIndex + 1)
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -662,6 +672,54 @@ class ReadAloudPlaybackService : BaseService(), AudioManager.OnAudioFocusChangeL
                         pausePlayback()
                         showStatus("在线语音引擎请求失败：${error.localizedMessage ?: "未知错误"}")
                     }
+                }
+            }
+        }
+    }
+
+
+    private fun httpSpeechRate(): Int =
+        (if (getPrefBoolean(PreferKey.ttsFollowSys, true)) 5 else
+            getPrefInt(PreferKey.ttsSpeechRate, 5)) + 5
+
+    private fun cancelHttpPrefetch() {
+        httpPrefetchJob?.cancel()
+        httpPrefetchJob = null
+        httpPrefetchGeneration = -1L
+        httpPrefetchThroughIndex = -1
+    }
+
+    /** Bounded file prefetch for the next eleven paragraph items while the current item plays. */
+    private fun startHttpPrefetch(
+        generation: Long,
+        chapter: ReadAloudReaderSnapshot,
+        engine: HttpTTS,
+        startIndex: Int,
+    ) {
+        if (startIndex >= speechItems.size) return
+        if (httpPrefetchGeneration == generation && httpPrefetchThroughIndex >= startIndex) return
+        cancelHttpPrefetch()
+        val endIndex = httpTtsPrefetchEndIndex(speechItems.size, startIndex)
+        val pending = speechItems.subList(startIndex, endIndex).toList()
+        if (pending.isEmpty()) return
+        httpPrefetchGeneration = generation
+        httpPrefetchThroughIndex = endIndex - 1
+        val rate = httpSpeechRate()
+        httpPrefetchJob = lifecycleScope.launch(Dispatchers.IO) {
+            for (item in pending) {
+                if (generation != playbackGeneration.get()) return@launch
+                try {
+                    httpTtsSpeechEngine.prepareAudio(
+                        httpTts = engine,
+                        chapterTitle = chapter.chapterTitle,
+                        speechText = item.text,
+                        speechRate = rate,
+                    )
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    // Prefetch is opportunistic; foreground playback retries this item on demand.
+                    break
                 }
             }
         }
@@ -734,6 +792,7 @@ class ReadAloudPlaybackService : BaseService(), AudioManager.OnAudioFocusChangeL
         playbackGeneration.incrementAndGet()
         httpAudioJob?.cancel()
         httpAudioJob = null
+        cancelHttpPrefetch()
         httpMediaPrepared = false
         httpPlayingPause = false
         exoPlayer?.stop()
@@ -764,6 +823,7 @@ class ReadAloudPlaybackService : BaseService(), AudioManager.OnAudioFocusChangeL
         playbackGeneration.incrementAndGet()
         httpAudioJob?.cancel()
         httpAudioJob = null
+        cancelHttpPrefetch()
         httpMediaPrepared = false
         httpPlayingPause = false
         exoPlayer?.stop()
@@ -1027,6 +1087,7 @@ class ReadAloudPlaybackService : BaseService(), AudioManager.OnAudioFocusChangeL
         if (activeService === this) activeService = null
         httpAudioJob?.cancel()
         httpAudioJob = null
+        cancelHttpPrefetch()
         runCatching { exoPlayer?.stop(); exoPlayer?.release() }
         exoPlayer = null
         httpTts = null
