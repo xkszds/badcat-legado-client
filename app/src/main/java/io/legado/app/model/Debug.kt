@@ -17,5 +17,10 @@ object Debug {
         log(sourceUrl, msg)
     }
 
+    /** Match pinned Debug.log(sourceUrl, msg, print) for call sites that gate detail logs. */
+    fun log(sourceUrl: String?, msg: String, print: Boolean) {
+        if (print) log(sourceUrl, msg)
+    }
+
     fun log(msg: String?) { AppLog.putDebug(msg) }
 }

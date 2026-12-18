@@ -1,3 +1,11 @@
+## 1554 — Migrate pinned BookChapterList TOC parsing and ordering
+
+- 日期：2026-12-18。
+- Migrated pinned `BookChapterList.analyzeChapterList` and `updateBookTocInfo` from `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`: source TOC rules, paginated next-TOC requests, concurrent page fetches, reverse markers, volume/VIP/pay/update-time/word-count metadata, title-format JS, cancellation checkpoints, title replacement and preserved chapter metadata.
+- Added pinned `TocEmptyException` and exact default/Chinese `chapter_list_empty` resources. Added `Debug.log(sourceUrl, msg, print)` compatibility so upstream's print gate is honored; the absent source-debug callback/state UI remains explicitly out of scope.
+- Extracted the pinned source-order/dedup/index operation into a pure helper and added focused regression test source. Test source is not executed.
+- Boundary: BookChapterList parser is now present but WebBook request orchestration and its JS-source branch remain open; BookContent, BookList, JsSourceBook/Engine/Marshaller and AutoTask refreshToc are not closed. No Gradle, CI, APK, artifact download or server action.
+
 ## 1553 — Migrate pinned BookInfo metadata extraction
 
 - 日期：2026-12-18。
