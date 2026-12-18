@@ -1,3 +1,13 @@
+## 1644 — Restore the native pinned BookContent from the lossless engine snapshot
+
+- 日期：2026-12-18；固定上游：`gedoor/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `fcb0a745f0762243a39d910c00ab51c19803254d`。
+- Compared the complete pinned `ReplaceRule` model with `EffectiveReplaceRuleSnapshot`: every persisted field is represented (id, name, group, pattern, replacement, scope, scopeTitle, scopeSource, scopeContent, excludeScope, isEnabled, isRegex, timeoutMillisecond, order). The only omitted member is editor-only transient `previewText`; `regex` is derived from pattern. These do not alter the `ContentProcessor.getContent` output contract.
+- Added `ProcessedBookContent.toPinnedBookContentWithoutEmbeddedTitle()`, restoring native Android `BookContent` and native `ReplaceRule` instances. It preserves same-title flag, paragraph list, nullable-vs-empty effective-rule list, all persisted rule fields and titleLength. It intentionally keeps native `BookContent.displayTitle=null`: production always calls pinned `getContent(includeTitle=false)`, while `ProcessedBookContent.displayTitle` is the separately resolved chapter heading and must not be confused with the embedded content title.
+- Connected the restored native value as `LegadoPageLayoutModels.nativeContent`; the bridge now contains both the immutable platform-neutral cache snapshot and the native pinned content value derived from it. No Room owner or source model is mutated.
+- Added focused regression source covering every ReplaceRule persisted field, chapter-title separation, defensive text-list copy and null-vs-empty effective rules; extended the real-model bridge contract source to require the native content property.
+- Tests NOT EXECUTED. No Gradle/build/CI/APK/workflow/server action. Default WebView UI and original APK/data untouched. This closes only the DTO→native BookContent handoff; it does NOT migrate TextChapterLayout, remove ImageProvider writes/global cursor reads, or produce real TextPage.chapterPosition offsets.
+- Next: trace and isolate the pinned image dimension path so pagination can resolve dimensions without ImageProvider cache/download writes; then bind the already-present per-chapter review snapshot into an actual per-layout context. Continue with the producer/entities/columns as one compile-closed unit. Third-stage completion remains open.
+
 ## 1643 — Trace TextChapterLayout execution inputs, content conversion and write paths (SOURCE-CALL-GRAPH AUDIT)
 
 - 日期：2026-12-18；固定上游：`gedoor/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `296490cd62e6b9ce9ad45b85ffff7714ce96b4c0`。

@@ -1,3 +1,8 @@
+## 1644 — Native BookContent handoff connected
+
+- Added a lossless adapter from the cached ProcessedBookContent snapshot to pinned Android BookContent/ReplaceRule models and exposed it through LegadoPageLayoutModels.nativeContent. All persisted ReplaceRule fields are preserved; the separately resolved chapter heading remains separate from BookContent.displayTitle.
+- Added focused regression sources for the field mapping and nullable rule-list semantics; NOT EXECUTED. No build/CI/APK/workflow/server action. This is a model handoff only; the isolated page producer and measured offsets remain open.
+
 ## 1641 — TextLine/TextPage layout-vs-drawing call-graph audit
 
 - 日期：2026-12-18；固定上游：`gedoor/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
@@ -14,8 +19,9 @@
 - This file records only the third-category validation scope, authorization boundaries and current status. It is not a per-run ledger; inspect GitHub Actions history only when a specific historical fact is necessary.
 - Detailed implementation history belongs in 03-LEGADO-RUNTIME-INDEX.md and docs/project-completion-checklist.md.
 
-## Current status — 1643 (in progress)
+## Current status — 1644 (in progress)
 
+- Task 1644 connects a lossless ProcessedBookContent → native BookContent/ReplaceRule adapter and exposes it on the real LegadoPageLayoutModels bridge. Regression sources added, NOT EXECUTED. This closes only the model handoff; image cache side effects, global reader state and the pinned page producer remain open. No build/CI/APK/workflow/server action.
 - Task 1643 traces pinned TextChapterLayout execution and content handoff. `saveChapterData=false` avoids its initial saveImages branch but not ImageProvider.getImageSize/cacheImage writes or global ReadBook.bookSource/review reads. Target real-model bridge holds ProcessedBookContent while pinned layout requires native BookContent and native ReplaceRule identity; no verified lossless conversion exists. TextChapter page offsets must come from actual TextPage.chapterPosition. No source changed; tests NOT EXECUTED; no build/CI/APK/workflow/server action. Next: establish lossless native BookContent/ReplaceRule handoff and explicit read-only image/review inputs before porting the real producer closure. Third-stage remains open.
 - Task 1642 extends the pinned call-graph audit across ChapterProvider, TextChapterLayout, TextLine, TextPage and ReadBookActivity. It enumerates the captured geometry/style inputs, remaining live global reads/writes, singleton style/size lifecycle and chapter-scoped review callback installation/cleanup. A valid layout context must own independent Paint/FontMetrics copies, config values, chapter review inputs and read-only image dimensions; no standalone context or provider copy is compile-closed. No source changed; tests NOT EXECUTED; no build/CI/APK/workflow/server action. Next is to thread this context through the real pinned producer/entities and close their exact dependencies as one unit. Third-stage completion remains open.
 - Task 1641 mapped pinned TextLine/TextPage layout-vs-drawing state: both read mutable global ChapterProvider/config during layout, while drawing/recording requires the absent view/column host. A per-layout context must be threaded through every layout-affecting read; a draw-interface-only split is insufficient. Corrected inventory: PaintPool, HighlightGeometry and CanvasRecorderFactory/recorders already exist in target; do not duplicate them. No source changed; tests NOT EXECUTED.

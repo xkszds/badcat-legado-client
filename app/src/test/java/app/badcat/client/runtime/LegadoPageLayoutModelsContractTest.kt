@@ -24,6 +24,8 @@ class LegadoPageLayoutModelsContractTest {
         assertTrue(source.contains("val chapter: BookChapter"))
         assertTrue(source.contains("val source: BookSource"))
         assertTrue(source.contains("val content: ProcessedBookContent"))
+        assertTrue(source.contains("val nativeContent: BookContent"))
+        assertTrue(source.contains("content.toPinnedBookContentWithoutEmbeddedTitle()"))
     }
 
     private fun projectFile(path: String): File {

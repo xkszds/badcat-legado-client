@@ -5,6 +5,7 @@ import io.legado.app.data.appDb
 import io.legado.app.data.entities.Book
 import io.legado.app.data.entities.BookChapter
 import io.legado.app.data.entities.BookSource
+import io.legado.app.help.book.BookContent
 import io.legado.app.help.source.SourceHelp
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -24,6 +25,9 @@ data class LegadoPageLayoutModels(
     val source: BookSource,
     val content: ProcessedBookContent,
 ) {
+    /** Native pinned BookContent, restored losslessly from the immutable engine snapshot. */
+    val nativeContent: BookContent = content.toPinnedBookContentWithoutEmbeddedTitle()
+
     companion object {
         suspend fun resolve(
             sourceId: String,
@@ -54,7 +58,7 @@ data class LegadoPageLayoutModels(
                     .singleOrNull { it.url == chapterUrl }
                     ?: error("Persisted Legado BookChapter is unavailable or ambiguous for page layout")
                 check(chapter.bookUrl == bookUrl && !chapter.isVolume) {
-                    "Resolved BookChapter does not belong to the requested book or is a volume row"
+                    "Resolved Legado BookChapter does not belong to the requested book or is a volume row"
                 }
                 LegadoPageLayoutModels(book, chapter, source, processed)
             } catch (cancelled: CancellationException) {
