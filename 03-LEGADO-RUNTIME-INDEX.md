@@ -1,3 +1,10 @@
+## 1571 — Add pinned AnalyzeUrl network-option and login-header regressions
+
+- 日期：2026-12-18。
+- Migrated the pinned `AnalyzeUrlNetworkOptionsTest` coverage for cookie-domain selection, synthetic source namespaces, timeout/redirect parsing, DNS IP validation/scoping, proxy incompatibility, redirect-before-WebView, bounded client timeouts and interceptor removal. Adapted the private-field assertion to the current `cookieDomain` property name.
+- Migrated the pinned `AnalyzeUrlLoginHeaderContractTest` source-site restriction contract. These tests complement the existing URL-option, mutable-header and shared-transport regressions.
+- Test sources only; not executed. No Gradle, CI, APK, artifact download or server action.
+
 ## 1570 — Reconcile the six PoC-3 gate labels with existing tests
 
 - 日期：2026-12-18。
