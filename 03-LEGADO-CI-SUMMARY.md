@@ -1,4 +1,4 @@
-## 1640 — Audit exact column/entity closure after 1639 (AUDIT ONLY; NO SOURCE CHANGE)
+## 1641 — TextLine/TextPage layout-vs-drawing call-graph audit
 
 - 日期：2026-12-18；固定上游：`gedoor/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
 - Re-read the pinned column/entity sources and compared their package paths with the current target tree. All seven column files are absent: `BaseColumn`, `TextBaseColumn`, `TextColumn`, `TextHtmlColumn`, `ImageColumn`, `ReviewColumn`, and `ButtonColumn`; `TextParagraph` and `TextPos` are also absent.
