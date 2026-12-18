@@ -127,4 +127,40 @@ class ReadAloudReaderSessionTest {
         assertEquals(3, session.updateProgress(100))
         assertEquals(3, session.currentSnapshot()?.progressUtf16)
     }
+
+    @Test
+    fun speculativeNextChapterPrefetchDoesNotMoveTheCurrentSessionSnapshot() = runBlocking {
+        val engine = object : ReadingEngine {
+            override suspend fun sources(): EngineResult<List<BookSource>> = EngineResult.Success(emptyList())
+            override suspend fun search(sourceId: String, keyword: String): EngineResult<List<BookCandidate>> =
+                EngineResult.Success(emptyList())
+            override suspend fun bookDetail(sourceId: String, bookUrl: String): EngineResult<BookDetail> =
+                EngineResult.Failure(EngineErrorCode.NOT_FOUND, "unused")
+            override suspend fun chapters(sourceId: String, bookUrl: String): EngineResult<List<BookChapter>> =
+                EngineResult.Success(emptyList())
+            override suspend fun chapterContent(
+                sourceId: String,
+                bookUrl: String,
+                chapterUrl: String,
+                bookName: String?,
+            ): EngineResult<ChapterContent> = EngineResult.Success(ChapterContent("Loaded $chapterUrl", "next body"))
+        }
+        val current = ReadAloudReaderSnapshot(
+            sessionId = 73L, sourceId = "source", bookUrl = "book", bookName = "Novel",
+            chapterUrl = "chapter-1", chapterTitle = "One", chapterIndex = 0, chapterCount = 2,
+            text = "current body", paragraphs = ReadAloudTextMap.paragraphs("current body"),
+        )
+        val session = ReadAloudReaderSession(73L, engine, "source", "book", "Novel").apply {
+            updateChapters(listOf(BookChapter(0, "One", "chapter-1"), BookChapter(1, "Two", "chapter-2")))
+            updateSnapshot(current)
+        }
+
+        val prefetched = session.prefetchChapter(1)
+
+        assertTrue(prefetched is EngineResult.Success)
+        assertEquals("chapter-2", (prefetched as EngineResult.Success<ReadAloudReaderSnapshot>).value.chapterUrl)
+        assertEquals("chapter-1", session.currentSnapshot()?.chapterUrl)
+        assertEquals("current body", session.currentSnapshot()?.text)
+    }
+
 }

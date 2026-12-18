@@ -20,6 +20,7 @@ import app.badcat.client.runtime.ReadAloudReaderHostRegistry
 import app.badcat.client.runtime.ReadAloudReaderSnapshot
 import app.badcat.client.runtime.ReadAloudReaderSession
 import app.badcat.client.runtime.ReadAloudTextMap
+import io.legado.app.model.ReadAloud
 import app.badcat.engine.BookChapter
 import app.badcat.engine.ChapterImageAnchor
 import app.badcat.engine.ChapterCatalogQuery
@@ -1013,6 +1014,7 @@ class SourceChapterActivity : Activity(), ReadAloudReaderHost {
     }
 
     private fun moveChapter(delta: Int) {
+        ReadAloud.detachReadAloudFollow()
         loadChapterAt(currentIndex + delta)
     }
 
@@ -1026,7 +1028,10 @@ class SourceChapterActivity : Activity(), ReadAloudReaderHost {
         }.toTypedArray()
         BadcatTheme.alertBuilder(this)
             .setTitle("章节目录（${chapters.size} 章）")
-            .setItems(labels) { _, index -> loadChapterAt(index) }
+            .setItems(labels) { _, index ->
+                ReadAloud.detachReadAloudFollow()
+                loadChapterAt(index)
+            }
             .setNegativeButton("关闭", null)
             .show()
     }

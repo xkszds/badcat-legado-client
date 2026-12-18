@@ -123,6 +123,7 @@ internal class HttpTtsSpeechEngine(private val cacheDirectory: File) {
         chapterTitle: String,
         speechText: String,
         speechRate: Int,
+        prefetch: Boolean = false,
     ): File {
         val context = currentCoroutineContext()
         context.ensureActive()
@@ -137,7 +138,7 @@ internal class HttpTtsSpeechEngine(private val cacheDirectory: File) {
         val target = File(cacheDirectory, cacheName)
         if (HttpTtsFileCache.isReusable(target)) return target
 
-        val input = openAudioStream(httpTts, speechText, speechRate)
+        val input = openAudioStream(httpTts, speechText, speechRate, prefetch)
         input.use { stream ->
             var writtenFile: File? = null
             downloadCancellable(
@@ -156,6 +157,7 @@ internal class HttpTtsSpeechEngine(private val cacheDirectory: File) {
         httpTts: HttpTTS,
         speechText: String,
         speechRate: Int,
+        prefetch: Boolean = false,
     ): InputStream {
         val context = currentCoroutineContext()
         while (true) {
@@ -175,7 +177,7 @@ internal class HttpTtsSpeechEngine(private val cacheDirectory: File) {
                 val checked = checkedAudioStream(response.body.byteStream())
                 val ownedResponse = response
                 val closed = AtomicBoolean(false)
-                failurePolicy.onSuccess()
+                if (!prefetch) failurePolicy.onSuccess()
                 return object : FilterInputStream(checked) {
                     override fun close() {
                         if (!closed.compareAndSet(false, true)) return
@@ -193,6 +195,7 @@ internal class HttpTtsSpeechEngine(private val cacheDirectory: File) {
                 response?.close()
                 if (error is ScriptException || error is WrappedException) throw error
                 context.ensureActive()
+                if (prefetch) throw error
                 when (failurePolicy.onFailure(error is ConnectException || error is SocketTimeoutException)) {
                     HttpTtsFailureAction.RETRY -> continue
                     HttpTtsFailureAction.SILENT_FALLBACK ->

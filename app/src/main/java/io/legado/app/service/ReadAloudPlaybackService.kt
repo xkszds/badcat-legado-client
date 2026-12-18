@@ -95,6 +95,12 @@ class ReadAloudPlaybackService : BaseService(), AudioManager.OnAudioFocusChangeL
         val isRunning: Boolean
             get() = activeService != null
 
+        val followReadAloudPosition: Boolean
+            get() = activeService?.speechFollowState?.followReadAloudPosition ?: true
+
+        fun dispatchDetachFollow(): Boolean = dispatchActiveService { it.setFollowReadAloudPosition(false) }
+        fun dispatchRestoreFollow(): Boolean = dispatchActiveService { it.setFollowReadAloudPosition(true) }
+
         fun dispatchPause(): Boolean = dispatchActiveService { it.pausePlayback() }
         fun dispatchResume(): Boolean = dispatchActiveService { it.resumePlayback() }
         fun dispatchStop(): Boolean = dispatchActiveService { it.stopSelf() }
@@ -183,6 +189,9 @@ class ReadAloudPlaybackService : BaseService(), AudioManager.OnAudioFocusChangeL
     private var timerInitialized = false
     private var chapterToStop = 0
     private val chapterStopTimer = ChapterStopTimer()
+    private val speechFollowState = SpeechFollowState()
+    private var httpNextChapterPrefetchJob: Job? = null
+    private var httpNextChapterPrefetchGeneration = -1L
     private var sleepTimerJob: Job? = null
     private var resumeOnFocusGain = false
     private var mediaSession: MediaSessionCompat? = null
@@ -473,8 +482,9 @@ class ReadAloudPlaybackService : BaseService(), AudioManager.OnAudioFocusChangeL
             stopSelf()
             return
         }
+        setFollowReadAloudPosition(true)
         val startPosition = positionUtf16.coerceIn(0, current.text.length)
-        ReadAloudReaderHostRegistry.updateProgress(sessionId, startPosition)
+        ReadAloudReaderHostRegistry.updateProgress(sessionId, startPosition, syncVisibleReader = true)
         val requestGeneration = engineConfigGeneration.incrementAndGet()
         lifecycleScope.launch(Dispatchers.IO) {
             val selectedEngine = runCatching { resolveSpeechEngine(current.bookUrl) }
@@ -648,6 +658,11 @@ class ReadAloudPlaybackService : BaseService(), AudioManager.OnAudioFocusChangeL
 
     private fun playHttpSpeechCurrent() {
         if (!playing || httpTts == null) return
+        snapshot?.let { current ->
+            httpTts?.let { engine ->
+                startHttpNextChapterPrefetch(playbackGeneration.get(), current, engine)
+            }
+        }
         if (getPrefBoolean(PreferKey.streamReadAloudAudio, false)) {
             if (httpStreamingFactory == null) startHttpStreamingQueue()
             else exoPlayer?.play()
@@ -905,11 +920,67 @@ class ReadAloudPlaybackService : BaseService(), AudioManager.OnAudioFocusChangeL
         (if (getPrefBoolean(PreferKey.ttsFollowSys, true)) 5 else
             getPrefInt(PreferKey.ttsSpeechRate, 5)) + 5
 
-    private fun cancelHttpPrefetch() {
+    private fun cancelHttpParagraphPrefetch() {
         httpPrefetchJob?.cancel()
         httpPrefetchJob = null
         httpPrefetchGeneration = -1L
         httpPrefetchThroughIndex = -1
+    }
+
+    private fun cancelHttpPrefetch() {
+        cancelHttpParagraphPrefetch()
+        httpNextChapterPrefetchJob?.cancel()
+        httpNextChapterPrefetchJob = null
+        httpNextChapterPrefetchGeneration = -1L
+    }
+
+    /** Prefetches the first ten readable items of the next chapter into the existing audio cache. */
+    private fun startHttpNextChapterPrefetch(
+        generation: Long,
+        chapter: ReadAloudReaderSnapshot,
+        engine: HttpTTS,
+    ) {
+        if (httpNextChapterPrefetchGeneration == generation) return
+        val session = readerSession ?: return
+        val nextIndex = chapter.chapterIndex + 1
+        if (nextIndex !in 0 until chapter.chapterCount) return
+        httpNextChapterPrefetchJob?.cancel()
+        httpNextChapterPrefetchGeneration = generation
+        val rate = httpSpeechRate()
+        httpNextChapterPrefetchJob = lifecycleScope.launch(Dispatchers.IO) {
+            try {
+                val result = session.prefetchChapter(nextIndex)
+                currentCoroutineContext().ensureActive()
+                if (generation != playbackGeneration.get()) return@launch
+                val nextChapter = (result as? EngineResult.Success)?.value ?: return@launch
+                val pending = ParagraphSpeechQueue.buildPrefetch(
+                    ReadAloudParagraphMapper.map(nextChapter),
+                    TextToSpeech.getMaxSpeechInputLength(),
+                    NEXT_CHAPTER_TTS_PREFETCH_ITEM_LIMIT,
+                )
+                for (item in pending) {
+                    currentCoroutineContext().ensureActive()
+                    if (generation != playbackGeneration.get()) return@launch
+                    try {
+                        httpTtsSpeechEngine.prepareAudio(
+                            httpTts = engine,
+                            chapterTitle = nextChapter.chapterTitle,
+                            speechText = item.text,
+                            speechRate = rate,
+                            prefetch = true,
+                        )
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (_: Exception) {
+                        return@launch
+                    }
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                // Speculative prefetch never interrupts foreground speech.
+            }
+        }
     }
 
     /** Bounded file prefetch for the next eleven paragraph items while the current item plays. */
@@ -921,7 +992,7 @@ class ReadAloudPlaybackService : BaseService(), AudioManager.OnAudioFocusChangeL
     ) {
         if (startIndex >= speechItems.size) return
         if (httpPrefetchGeneration == generation && httpPrefetchThroughIndex >= startIndex) return
-        cancelHttpPrefetch()
+        cancelHttpParagraphPrefetch()
         val endIndex = (startIndex + MAX_HTTP_TTS_PLAYER_QUEUE_SIZE - 1).coerceAtMost(speechItems.size)
         val pending = speechItems.subList(startIndex, endIndex).toList()
         if (pending.isEmpty()) return
@@ -937,6 +1008,7 @@ class ReadAloudPlaybackService : BaseService(), AudioManager.OnAudioFocusChangeL
                         chapterTitle = chapter.chapterTitle,
                         speechText = item.text,
                         speechRate = rate,
+                        prefetch = true,
                     )
                     if (generation == playbackGeneration.get()) {
                         httpPrefetchThroughIndex = startIndex + offset
@@ -995,9 +1067,19 @@ class ReadAloudPlaybackService : BaseService(), AudioManager.OnAudioFocusChangeL
     }
 
     private fun updateProgress(position: Int) {
-        val id = retainedSessionId ?: return
-        ReadAloudReaderHostRegistry.updateProgress(id, position)
-        snapshot = snapshot?.copy(progressUtf16 = position.coerceIn(0, snapshot?.text?.length ?: 0))
+        val current = snapshot
+        val bounded = position.coerceIn(0, current?.text?.length ?: 0)
+        val id = retainedSessionId
+        if (id != null && speechFollowState.followReadAloudPosition) {
+            ReadAloudReaderHostRegistry.updateProgress(id, bounded, syncVisibleReader = true)
+        }
+        snapshot = current?.copy(progressUtf16 = bounded)
+    }
+
+    private fun setFollowReadAloudPosition(following: Boolean) {
+        if (following) speechFollowState.restoreForNewSpeechSession()
+        else speechFollowState.detachForManualNavigation()
+        EventBus.post(EventBus.READ_ALOUD_FOLLOW, speechFollowState.followReadAloudPosition)
     }
 
     private fun navigateMediaButton(next: Boolean) {
@@ -1045,6 +1127,11 @@ class ReadAloudPlaybackService : BaseService(), AudioManager.OnAudioFocusChangeL
             }
         }
         val id = retainedSessionId ?: return
+        val speechChapterIndex = snapshot?.chapterIndex ?: run {
+            stopSelf()
+            return
+        }
+        val targetChapterIndex = speechChapterIndex + if (next) 1 else -1
         val continuePlayback = playing
         playing = false
         playbackGeneration.incrementAndGet()
@@ -1058,9 +1145,11 @@ class ReadAloudPlaybackService : BaseService(), AudioManager.OnAudioFocusChangeL
         tts?.stop()
         cancelHttpStreamingQueue(clearPlayer = false)
         val requestGeneration = playbackGeneration.get()
-        val host = ReadAloudReaderHostRegistry.current()?.takeIf {
-            it.readAloudSnapshot()?.sessionId == id
-        }
+        val host = if (speechFollowState.followReadAloudPosition) {
+            ReadAloudReaderHostRegistry.current()?.takeIf {
+                it.readAloudSnapshot()?.sessionId == id
+            }
+        } else null
         val callback: (ReadAloudReaderSnapshot?) -> Unit = { loaded ->
             mainHandler.post {
                 if (requestGeneration != playbackGeneration.get()) return@post
@@ -1078,10 +1167,7 @@ class ReadAloudPlaybackService : BaseService(), AudioManager.OnAudioFocusChangeL
                 }
             }
         }
-        val accepted = host?.let {
-            if (next) it.requestNextReadAloudChapter(callback)
-            else it.requestPreviousReadAloudChapter(callback)
-        } ?: false
+        val accepted = host?.requestReadAloudChapter(targetChapterIndex, callback) ?: false
         if (accepted) return
 
         val session = readerSession ?: ReadAloudReaderHostRegistry.session(id) ?: run {
@@ -1090,7 +1176,7 @@ class ReadAloudPlaybackService : BaseService(), AudioManager.OnAudioFocusChangeL
         }
         lifecycleScope.launch(Dispatchers.IO) {
             val result = try {
-                if (next) session.loadNext() else session.loadPrevious()
+                session.loadChapter(targetChapterIndex)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             }
@@ -1311,6 +1397,7 @@ class ReadAloudPlaybackService : BaseService(), AudioManager.OnAudioFocusChangeL
         chapterStopTimer.clear()
         timeMinute = 0
         chapterToStop = 0
+        if (activeService === this) setFollowReadAloudPosition(true)
         EventBus.post(EventBus.READ_ALOUD_DS, 0)
         EventBus.post(EventBus.READ_ALOUD_CHAPTER_STOP, 0)
         if (activeService === this) activeService = null

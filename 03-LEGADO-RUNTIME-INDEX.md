@@ -1,3 +1,13 @@
+## 1597 — Add next-chapter HTTP TTS prefetch and ReadAloud follow-state parity (PARTIAL)
+
+- 日期：2026-12-18。
+- Added a serialized, non-mutating ReadAloudReaderSession.prefetchChapter(index) path. It reuses the retained ReadingEngine and TOC, shares the chapter-load mutex, and returns an immutable next-chapter snapshot without replacing the current speech/reader cursor.
+- HTTP TTS now speculatively prepares the first ten readable speech items of the next chapter into the existing atomic cache. The job is generation-fenced, cancellable with the existing prefetch lifecycle, opportunistic on failure, and runs for streaming and non-streaming HTTP TTS playback.
+- Connected upstream follow semantics to the existing SpeechFollowState: start/stop restores follow; manual chapter navigation detaches it; READ_ALOUD_FOLLOW is posted on state changes; the typed ReadAloud facade exposes follow state and detach/restore controls. Detached speech progress no longer scrolls the visible reader.
+- Chapter advancement now uses the speech snapshot's exact chapter index. When follow is detached, it loads the next speech chapter through the retained session rather than incorrectly advancing from the manually navigated visible chapter. When following, it requests that exact chapter index through the active reader host.
+- Added regression sources for non-mutating chapter prefetch, detached progress, follow facade and host/service wiring. Tests NOT EXECUTED. No Gradle, CI, APK or server action; reader UI/layout unchanged.
+- Boundary: prefetch timing/benefit and TTS provider concurrency are not runtime-verified; upstream page-level follow/highlight and paragraph-mode lifecycle/EventBus events are not fully reproduced. This does not claim full ReadAloud/HttpReadAloudService parity.
+
 ## 1596 — Match HTTP TTS retry, silent fallback and empty streaming-queue completion (PARTIAL)
 
 - 日期：2026-12-18。

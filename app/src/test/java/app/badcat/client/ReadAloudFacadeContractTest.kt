@@ -20,6 +20,9 @@ class ReadAloudFacadeContractTest {
         assertTrue(facade.contains("ReadAloudPlaybackService.dispatchSetTimer(minute)"))
         assertTrue(facade.contains("ReadAloudPlaybackService.dispatchSetChapterStop(count)"))
         assertTrue(facade.contains("ReadAloudPlaybackService.isRunning"))
+        assertTrue(facade.contains("ReadAloudPlaybackService.followReadAloudPosition"))
+        assertTrue(facade.contains("dispatchDetachFollow()"))
+        assertTrue(facade.contains("dispatchRestoreFollow()"))
         assertTrue(facade.contains("ReadAloudReaderSession"))
     }
 

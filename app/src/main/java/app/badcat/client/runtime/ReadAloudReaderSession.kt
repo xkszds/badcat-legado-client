@@ -58,51 +58,60 @@ class ReadAloudReaderSession(
     }
 
     suspend fun loadChapter(index: Int): EngineResult<ReadAloudReaderSnapshot> =
-        loadMutex.withLock {
-            val chapter = synchronized(this) { chapters.getOrNull(index) }
-                ?: return@withLock EngineResult.Failure(
-                    EngineErrorCode.NOT_FOUND,
-                    "Read-aloud chapter index is outside the current TOC",
+        loadChapterInternal(index, updateCurrent = true)
+
+    /** Loads a chapter for speculative prefetch without moving the live reader/speech cursor. */
+    suspend fun prefetchChapter(index: Int): EngineResult<ReadAloudReaderSnapshot> =
+        loadChapterInternal(index, updateCurrent = false)
+
+    private suspend fun loadChapterInternal(
+        index: Int,
+        updateCurrent: Boolean,
+    ): EngineResult<ReadAloudReaderSnapshot> = loadMutex.withLock {
+        val chapter = synchronized(this) { chapters.getOrNull(index) }
+            ?: return@withLock EngineResult.Failure(
+                EngineErrorCode.NOT_FOUND,
+                "Read-aloud chapter index is outside the current TOC",
+            )
+        val content = try {
+            engine.chapterContent(sourceId, bookUrl, chapter.url, bookName)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            return@withLock EngineResult.Failure(
+                EngineErrorCode.UNKNOWN,
+                "Unable to load chapter for read-aloud session",
+                error,
+            )
+        }
+        when (content) {
+            is EngineResult.Failure -> content
+            is EngineResult.Success -> {
+                val text = ReadAloudTextMap.normalizeText(content.value.text)
+                val loaded = ReadAloudReaderSnapshot(
+                    sessionId = sessionId,
+                    sourceId = sourceId,
+                    bookUrl = bookUrl,
+                    bookName = bookName,
+                    chapterUrl = chapter.url,
+                    chapterTitle = content.value.title.ifBlank { chapter.title },
+                    chapterIndex = index,
+                    chapterCount = synchronized(this) { chapters.size },
+                    text = text,
+                    paragraphs = ReadAloudTextMap.paragraphs(text),
+                    imageAnchors = content.value.imageAnchors.toList(),
+                    imageAnchorsComplete = content.value.imageAnchorsComplete,
+                    progressUtf16 = 0,
                 )
-            val content = try {
-                engine.chapterContent(sourceId, bookUrl, chapter.url, bookName)
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (error: Exception) {
-                return@withLock EngineResult.Failure(
-                    EngineErrorCode.UNKNOWN,
-                    "Unable to load chapter for read-aloud session",
-                    error,
+                val immutable = loaded.copy(
+                    paragraphs = loaded.paragraphs.toList(),
+                    imageAnchors = loaded.imageAnchors.toList(),
                 )
-            }
-            when (content) {
-                is EngineResult.Failure -> content
-                is EngineResult.Success -> {
-                    val text = ReadAloudTextMap.normalizeText(content.value.text)
-                    val loaded = ReadAloudReaderSnapshot(
-                        sessionId = sessionId,
-                        sourceId = sourceId,
-                        bookUrl = bookUrl,
-                        bookName = bookName,
-                        chapterUrl = chapter.url,
-                        chapterTitle = content.value.title.ifBlank { chapter.title },
-                        chapterIndex = index,
-                        chapterCount = synchronized(this) { chapters.size },
-                        text = text,
-                        paragraphs = ReadAloudTextMap.paragraphs(text),
-                        imageAnchors = content.value.imageAnchors.toList(),
-                        imageAnchorsComplete = content.value.imageAnchorsComplete,
-                        progressUtf16 = 0,
-                    )
-                    val immutable = loaded.copy(
-                        paragraphs = loaded.paragraphs.toList(),
-                        imageAnchors = loaded.imageAnchors.toList(),
-                    )
-                    synchronized(this) { snapshot = immutable }
-                    EngineResult.Success(immutable)
-                }
+                if (updateCurrent) synchronized(this) { snapshot = immutable }
+                EngineResult.Success(immutable)
             }
         }
+    }
 
     suspend fun loadPrevious(): EngineResult<ReadAloudReaderSnapshot> {
         val current = currentSnapshot() ?: return EngineResult.Failure(

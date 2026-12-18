@@ -118,6 +118,8 @@ class ReadAloudReaderHostTest {
     fun readerHostDelegatesChapterAndProgressCommands() {
         val value = snapshot()
         val host = FakeHost(value)
+        val retainedSession = session(value)
+        ReadAloudReaderHostRegistry.attach(host, retainedSession)
         var loaded: ReadAloudReaderSnapshot? = null
 
         assertTrue(host.requestReadAloudChapter(2) { loaded = it })
@@ -128,7 +130,11 @@ class ReadAloudReaderHostTest {
         host.showReadAloudStatus("朗读中")
 
         assertEquals(3, host.lastProgress)
+        ReadAloudReaderHostRegistry.updateProgress(value.sessionId, 2, syncVisibleReader = false)
+        assertEquals(3, host.lastProgress)
+        assertEquals(2, retainedSession.currentSnapshot()?.progressUtf16)
         assertEquals("朗读中", host.lastStatus)
+        ReadAloudReaderHostRegistry.detach(host)
     }
 
     private class FakeHost(

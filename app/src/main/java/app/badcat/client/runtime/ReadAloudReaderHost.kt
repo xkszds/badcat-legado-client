@@ -152,11 +152,15 @@ object ReadAloudReaderHostRegistry {
     }
 
     @Synchronized
-    fun updateProgress(sessionId: Long, positionUtf16: Int) {
+    fun updateProgress(
+        sessionId: Long,
+        positionUtf16: Int,
+        syncVisibleReader: Boolean = true,
+    ) {
         val session = sessions[sessionId] ?: return
         val position = session.updateProgress(positionUtf16)
         session.currentSnapshot()?.let { lastSnapshot = it }
-        if (activeSessionId == sessionId) {
+        if (syncVisibleReader && activeSessionId == sessionId) {
             hostReference?.get()?.syncReadAloudProgress(position)
         }
     }

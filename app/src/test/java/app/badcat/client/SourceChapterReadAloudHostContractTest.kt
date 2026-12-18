@@ -26,6 +26,7 @@ class SourceChapterReadAloudHostContractTest {
         assertTrue(source.contains("override fun requestPreviousReadAloudChapter("))
         assertTrue(source.contains("override fun requestNextReadAloudChapter("))
         assertTrue(source.contains("override fun syncReadAloudProgress(positionUtf16: Int)"))
+        assertTrue(source.contains("ReadAloud.detachReadAloudFollow()"))
         assertTrue(source.contains("paragraphs = ReadAloudTextMap.paragraphs(currentChapterText)"))
         assertTrue(source.contains("data-read-aloud-start"))
         assertTrue(source.contains("override fun showReadAloudStatus(message: String)"))

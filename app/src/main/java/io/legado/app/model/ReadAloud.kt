@@ -15,6 +15,13 @@ object ReadAloud {
     val isRun: Boolean
         get() = ReadAloudPlaybackService.isRunning
 
+    val followReadAloudPosition: Boolean
+        get() = ReadAloudPlaybackService.followReadAloudPosition
+
+    fun detachReadAloudFollow(): Boolean = ReadAloudPlaybackService.dispatchDetachFollow()
+
+    fun restoreReadAloudFollow(): Boolean = ReadAloudPlaybackService.dispatchRestoreFollow()
+
     fun play(context: Context, sessionId: Long, positionUtf16: Int = 0) {
         ReadAloudPlaybackService.start(context.applicationContext, sessionId, positionUtf16)
     }

@@ -89,6 +89,8 @@ class HttpTtsSpeechEngineTest {
         assertTrue(source.contains("downloadCancellable("))
         assertTrue(source.contains("cancel = stream::close"))
         assertTrue(source.contains("suspend fun openAudioStream("))
+        assertTrue(source.contains("prefetch: Boolean = false"))
+        assertTrue(source.contains("if (prefetch) throw error"))
         assertTrue(source.contains("failurePolicy.onSuccess()"))
         assertTrue(source.contains("HttpTtsFailureAction.RETRY"))
         assertTrue(source.contains("HttpTtsFailureAction.SILENT_FALLBACK"))
