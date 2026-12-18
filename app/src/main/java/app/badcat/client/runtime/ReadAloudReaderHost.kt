@@ -4,6 +4,34 @@ import app.badcat.engine.ChapterImageAnchor
 import java.lang.ref.WeakReference
 
 /**
+ * Immutable page-start coordinates measured from the pinned TextPage.chapterPosition values.
+ * Offsets use UTF-16 chapter coordinates, the same coordinate system as the chapter text.
+ */
+class ReadAloudPageOffsetTable private constructor(
+    val chapterLength: Int,
+    pageStarts: List<Int>,
+    val complete: Boolean,
+) {
+    val pageStarts: List<Int> = pageStarts.toList()
+
+    fun immutableCopy(): ReadAloudPageOffsetTable =
+        ReadAloudPageOffsetTable(chapterLength, pageStarts, complete)
+
+    companion object {
+        fun fromMeasuredPageStarts(
+            chapterLength: Int,
+            pageStarts: List<Int>,
+            complete: Boolean,
+        ): ReadAloudPageOffsetTable? {
+            if (chapterLength < 0 || pageStarts.isEmpty() || pageStarts.first() != 0) return null
+            if (pageStarts.any { it < 0 || it > chapterLength }) return null
+            if (pageStarts.zipWithNext().any { (previous, next) -> next <= previous }) return null
+            return ReadAloudPageOffsetTable(chapterLength, pageStarts, complete)
+        }
+    }
+}
+
+/**
  * Immutable snapshot of the active Badcat reader state consumed by read-aloud services.
  * Paragraph offsets are UTF-16 coordinates into [text], matching WebView/JavaScript.
  */
@@ -21,6 +49,8 @@ data class ReadAloudReaderSnapshot(
     val imageAnchors: List<ChapterImageAnchor> = emptyList(),
     val imageAnchorsComplete: Boolean = true,
     val progressUtf16: Int = 0,
+    /** Null until the reader has actual measured TextPage chapter positions. */
+    val pageOffsetTable: ReadAloudPageOffsetTable? = null,
 )
 
 data class ReadAloudReaderHostState(
@@ -87,6 +117,7 @@ object ReadAloudReaderHostRegistry {
         lastSnapshot = snapshot?.copy(
             paragraphs = snapshot.paragraphs.toList(),
             imageAnchors = snapshot.imageAnchors.toList(),
+            pageOffsetTable = snapshot.pageOffsetTable?.immutableCopy(),
         )
     }
 
@@ -96,7 +127,7 @@ object ReadAloudReaderHostRegistry {
         val sessionId = activeSessionId
         val snapshot = host.readAloudSnapshot() ?: sessionId?.let(sessions::get)?.currentSnapshot()
         snapshot?.let {
-            lastSnapshot = it
+            lastSnapshot = it.copy(pageOffsetTable = it.pageOffsetTable?.immutableCopy())
             sessions[it.sessionId]?.updateSnapshot(it)
         }
         hostReference = null
@@ -121,7 +152,7 @@ object ReadAloudReaderHostRegistry {
             val session = activeSessionId?.let(sessions::get)
             val snapshot = host.readAloudSnapshot() ?: session?.currentSnapshot()
             if (snapshot != null) {
-                lastSnapshot = snapshot
+                lastSnapshot = snapshot.copy(pageOffsetTable = snapshot.pageOffsetTable?.immutableCopy())
                 session?.updateSnapshot(snapshot)
             }
             return ReadAloudReaderHostState(snapshot ?: lastSnapshot, hostAvailable = true)

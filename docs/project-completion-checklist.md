@@ -1,3 +1,12 @@
+## 1622 — Add a typed measured-page-offset contract to the retained read-aloud path (SOURCE UPDATED, PRODUCER OPEN)
+
+- 日期：2026-12-18。
+- Added immutable `ReadAloudPageOffsetTable` to the reader snapshot contract. It accepts only non-empty measured chapter UTF-16 offsets beginning at zero, strictly increasing and bounded by the exact chapter length; it defensively copies the supplied list and records whether layout is complete.
+- The READ_ALOUD_PLAY resolver now follows pinned `TextPage.chapterPosition + startPos` semantics for non-zero page indexes only when the supplied table is complete and matches the current chapter length. Negative indexes, incomplete/mismatched tables and out-of-range pages fail closed; page zero retains the existing whole-chapter UTF-16 behavior.
+- The retained session and weak-host snapshot copies preserve a defensive copy of the offset table. The current WebView/RecyclerView host still supplies no measured table, so it cannot unlock non-zero page playback. No page lengths are estimated and no UI changes.
+- Added focused test source for valid page starts, page-local startPos, incomplete/mismatched tables, invalid measurements, negative indexes and chapter-bound clamping. Tests NOT EXECUTED; no Gradle, CI, APK, workflow, server or original-app/data action.
+- Remaining: produce this table from the pinned TextChapterLayout's actual TextPage.chapterPosition values using isolated per-layout metrics and no shared ChapterProvider/rendering side effects. This is a contract/consumer step only; page-layout migration remains OPEN.
+
 ## 1621 — Prove the pinned page-layout path cannot run against shared reader globals (AUDIT COMPLETE, ISOLATION OPEN)
 
 - 日期：2026-12-18。

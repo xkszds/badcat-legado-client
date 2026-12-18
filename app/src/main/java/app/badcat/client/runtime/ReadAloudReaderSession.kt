@@ -40,6 +40,7 @@ class ReadAloudReaderSession(
         snapshot = value.copy(
             paragraphs = value.paragraphs.toList(),
             imageAnchors = value.imageAnchors.toList(),
+            pageOffsetTable = value.pageOffsetTable?.immutableCopy(),
         )
     }
 

@@ -315,6 +315,7 @@ class ReadAloudPlaybackService : BaseService(), AudioManager.OnAudioFocusChangeL
                         pageIndex,
                         bundle.getInt("startPos", 0),
                         current.text.length,
+                        current.pageOffsetTable,
                     )
                     if (position == null) {
                         showStatus("当前阅读器尚未提供分页坐标，暂不支持从第 ${pageIndex + 1} 页定位朗读")
