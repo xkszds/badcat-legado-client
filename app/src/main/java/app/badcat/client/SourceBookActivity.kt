@@ -678,6 +678,7 @@ class SourceChapterActivity : Activity(), ReadAloudReaderHost {
                             } else if (fallbackTarget != null) {
                                 view.scrollTo(0, fallbackTarget)
                             }
+                            updateReaderProgress()
                         }
                     }
                     view.post { updateReaderProgress() }

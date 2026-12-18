@@ -3,6 +3,7 @@
 - 日期：2026-12-18。
 - The pinned ParagraphReadView viewport contract stores book URL, chapter URL, top paragraph item ID and pixel offset. The WebView reader previously persisted only absolute scrollY. The existing ReadAloudTextMap already generated stable `p:start:end` IDs, but neither HTML renderer exposed them as DOM attributes.
 - Both normal and highlight-markup paragraph renderers now emit `data-read-aloud-id`. The existing reader captures the first visible paragraph plus its viewport-relative top offset, persists it alongside legacy scrollY, and restores by paragraph ID/offset after document load. Bookmarks retain their existing absolute-pixel behavior; missing/changed IDs fall back to legacy scrollY. No reader UI/layout or separate paragraph screen was added.
+- The asynchronous item-ID restoration callback also refreshes the existing progress indicator after the final viewport position is known.
 - Added focused viewport-snapshot parsing tests and source-contract assertions. Tests NOT EXECUTED. No Gradle, CI, APK, workflow, server or original-app/data action.
 - Boundary: stable viewport persistence is source-connected; native paragraph-mode entry/exit, accessibility list behavior and page-index mapping remain open. Third-category completion is not claimed.
 
