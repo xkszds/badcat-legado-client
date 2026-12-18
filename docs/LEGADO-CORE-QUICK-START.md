@@ -413,7 +413,7 @@
 
 - 仓库：xkszds/badcat-legado-client；唯一开发分支：main。
 - 固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9；不得静默升级。
-- 最新第三类任务记录：1625（进行中）；Runtime Index、完成清单和 CI Summary 均以 1625 为当前状态。详情/完整目录已无损持久化；真实 TOC BookChapter 贯穿正文服务、阅读导航和朗读会话；生产正文现由唯一的上游 ContentProcessor 处理，raw body、BookContent 元数据和原始图片锚点进入有界缓存，图片偏移经标记恢复。隔离分页核心仍未闭合。
+- 最新第三类任务记录：1625（进行中）；Runtime Index、完成清单和 CI Summary 均以 1625 为当前状态。详情/完整目录已无损持久化；真实 TOC BookChapter 贯穿正文服务、阅读导航和朗读会话；生产正文现由唯一的上游 ContentProcessor 处理，raw body、BookContent 元数据和原始图片锚点进入有界缓存，图片偏移经标记恢复。ReviewRuleParser/JsSourceReview 已按固定上游迁入并带回归测试源码，但尚未接入每章不可变 review snapshot；隔离分页核心仍未闭合。
 - 1616–1617 已将可选段落阅读器图片 click 脚本接入现有工厂创建的 RhinoSourceScriptRuntime/BaseSource evaluator，并恢复固定上游 SourceLoginJsExtensions 作为 java 对象；原生 book/chapter 与原始 result 仍由 source.evalJS 绑定，复用 source-scoped locks/cache/shared jsLib scope 和章节/Activity 生命周期 fence。原始图片 src expression（包括逗号加 JSON options 后缀）被保留；无 click 脚本的图片仍走现有 PhotoView 预览。默认 WebView 阅读 UI 未改变。
 - HTTP TTS 已从 1594–1599 接入 retained-session ExoPlayer 有界播放列表、可取消 Downloader、重试/静音回退策略、同章/下一章预取及基础 follow/EventBus 状态；这些仍是源码接线状态，运行验证未完成。
 - 1617 已闭合图片 click 脚本 java 对象与固定上游 SourceLoginJsExtensions 的源码接线差异；真实设备/Rhino runtime 行为尚未验证。1618–1619 已补齐可选列表的 UTF-16 章节位置/行索引映射、进度/seek/bookmark 回退、无障碍滚动动作、阅读操作辅助动作和列表尾部视口空间。1620–1623 已确认非零 pageIndex 必须来自真实 TextPage.chapterPosition，且全局排版状态、图片缓存副作用和书评宽度均不能省略。1624 进一步确认当前 main 尚无 ChapterProvider/TextChapterLayout/TextChapter/TextPage/TextLine/ImageProvider/ReadBook/JsSourceReview；现有阅读会话只持有 Badcat DTO，必须先迁入最小排版核心和真实模型桥接，不能只复制 ReadBookConfig 或添加未使用快照。不能用 WebView/RecyclerView 估算替代。
