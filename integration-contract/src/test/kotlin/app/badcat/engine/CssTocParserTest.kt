@@ -30,6 +30,8 @@ class CssTocParserTest {
         ).value
         assertEquals(listOf("Chapter 42"), page.chapters.map { it.title })
         assertEquals(listOf("https://reader.example/api/42"), page.chapters.map { it.url })
+        assertEquals("https://reader.example/book/7", page.chapters.single().bookUrl)
+        assertEquals(response.finalUrl, page.chapters.single().baseUrl)
     }
 
     @Test

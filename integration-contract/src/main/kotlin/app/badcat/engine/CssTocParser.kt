@@ -226,6 +226,7 @@ class CssTocParser {
             chapters += BookChapter(
                 index = chapters.size, title = title, url = url,
                 isVolume = isVolume, isVip = isVip, isPay = isPay, tag = tag,
+                bookUrl = bookUrl, baseUrl = response.finalUrl,
             )
         }
 

@@ -173,6 +173,10 @@ data class BookChapter(
     /** Source-provided chapter metadata, normally the TOC update-time text. */
     val tag: String? = null,
     val wordCount: String? = null,
+    /** Parent Book identity required by the pinned BookChapter model and DAO. */
+    val bookUrl: String = "",
+    /** Final URL of the specific TOC response that produced this chapter. */
+    val baseUrl: String = "",
 )
 
 data class ChapterImageAnchor(

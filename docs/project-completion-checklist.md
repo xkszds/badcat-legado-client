@@ -1,3 +1,10 @@
+## 1625 — Preserve real TOC book and per-response URL identity (IN PROGRESS; PAGINATION CORE OPEN)
+
+- 日期：2026-12-18。
+- Extended the platform-neutral TOC chapter DTO with source-compatible defaulted `bookUrl` and `baseUrl` fields. `CssTocParser` now records the exact requested parent book identity and the current page response's `finalUrl` on each chapter; this preserves different redirect destinations across paginated TOC pages instead of reusing the first page URL.
+- Added focused parser and multi-page redirect regression assertions for parent identity and each chapter's own response URL. Tests NOT EXECUTED; source-only change. No Gradle, CI, APK, workflow, server, UI, original APK or original-data action.
+- NOT CLOSED: persist `BookDetail` plus the complete TOC through the existing lossless Room transaction; carry the actual chapter model through the content service instead of a URL-only synthetic chapter; preserve raw body/`BookContent` replacement ownership and cache metadata; port and isolate the pinned pagination core; produce offsets from actual `TextPage.chapterPosition`. No completion claim.
+
 ## 1624 — Audit the concrete headless-layout context and reader-model bridge (AUDIT COMPLETE, CORE PORT REQUIRED)
 
 - 日期：2026-12-18。

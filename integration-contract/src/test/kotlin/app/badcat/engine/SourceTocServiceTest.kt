@@ -143,6 +143,14 @@ class SourceTocServiceTest {
             requests,
         )
         assertEquals(listOf("Chapter One", "Chapter Two"), result.value.map { it.title })
+        assertEquals(
+            listOf("https://reader.example/canonical-1", "https://reader.example/canonical-2"),
+            result.value.map { it.baseUrl },
+        )
+        assertEquals(
+            listOf("https://reader.example/book/1", "https://reader.example/book/1"),
+            result.value.map { it.bookUrl },
+        )
     }
 
     @Test
