@@ -1,3 +1,11 @@
+## 1611 — Defer paragraph-mode activation until chapter content is ready (FIXED IN SOURCE, TEST NOT RUN)
+
+- 日期：2026-12-18。
+- Review of task 1610 found an ordering defect: the reader called applyParagraphModePreference during Activity creation, before the initial chapter was loaded. Empty image-anchor state could therefore activate the text-only list prematurely; a later image-bearing chapter might remain hidden because paragraphModeActive was already true.
+- Paragraph mode now refuses activation while chapter text is empty. The current chapter's optional mode is reevaluated after the matching WebView document finishes loading, when ChapterContent text and image-anchor completeness are available. Existing image-bearing/incomplete-image fallback remains fail-closed.
+- Added regression coverage for content-readiness gating and source-contract assertions for the early-return and post-document reevaluation. Tests NOT EXECUTED. No Gradle, CI, APK, workflow, server, UI redesign or original-app/data action.
+- Boundary: closes activation-order regression; image rows/loading in the experimental list and full upstream page/index parity remain open. Third-category completion is not claimed.
+
 ## 1610 — Keep image-bearing chapters in the original WebView reader (PARTIAL, TEST NOT RUN)
 
 - 日期：2026-12-18。

@@ -7,9 +7,10 @@ import org.junit.Test
 class ParagraphModeCompatibilityTest {
     @Test
     fun textOnlyModeAcceptsOnlyCompleteImageFreeChapters() {
-        assertTrue(ParagraphModeCompatibility.supportsTextOnly(true, 0))
-        assertFalse(ParagraphModeCompatibility.supportsTextOnly(true, 1))
-        assertFalse(ParagraphModeCompatibility.supportsTextOnly(false, 0))
-        assertFalse(ParagraphModeCompatibility.supportsTextOnly(false, 2))
+        assertTrue(ParagraphModeCompatibility.supportsActivation(true, true, 0))
+        assertFalse(ParagraphModeCompatibility.supportsActivation(false, true, 0))
+        assertFalse(ParagraphModeCompatibility.supportsActivation(true, true, 1))
+        assertFalse(ParagraphModeCompatibility.supportsActivation(true, false, 0))
+        assertFalse(ParagraphModeCompatibility.supportsActivation(true, false, 2))
     }
 }

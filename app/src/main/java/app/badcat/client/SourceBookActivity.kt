@@ -687,7 +687,11 @@ class SourceChapterActivity : Activity(), ReadAloudReaderHost {
                             updateReaderProgress()
                         }
                     }
-                    view.post { updateReaderProgress() }
+                    view.post {
+                        updateReaderProgress()
+                        // Re-evaluate only after the matching document and its chapter metadata are ready.
+                        applyParagraphModePreference()
+                    }
                 }
             }
         }
@@ -1613,7 +1617,9 @@ class SourceChapterActivity : Activity(), ReadAloudReaderHost {
     private fun applyParagraphModePreference() {
         if (!::paragraphList.isInitialized) return
         val enabled = readerUiPrefs.getBoolean(ReaderSettingsActivity.KEY_PARAGRAPH_MODE, false)
-        if (enabled && !ParagraphModeCompatibility.supportsTextOnly(
+        if (currentChapterText.isBlank()) return
+        if (enabled && !ParagraphModeCompatibility.supportsActivation(
+                chapterTextAvailable = true,
                 imageAnchorsComplete = currentChapterImageAnchorsComplete,
                 imageAnchorCount = currentChapterImageAnchors.size,
             )

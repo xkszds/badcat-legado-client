@@ -6,6 +6,9 @@ package app.badcat.client.runtime
  * and their source-aware loading lifecycle are implemented.
  */
 object ParagraphModeCompatibility {
-    fun supportsTextOnly(imageAnchorsComplete: Boolean, imageAnchorCount: Int): Boolean =
-        imageAnchorsComplete && imageAnchorCount == 0
+    fun supportsActivation(
+        chapterTextAvailable: Boolean,
+        imageAnchorsComplete: Boolean,
+        imageAnchorCount: Int,
+    ): Boolean = chapterTextAvailable && imageAnchorsComplete && imageAnchorCount == 0
 }
