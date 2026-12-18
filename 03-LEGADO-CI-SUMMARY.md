@@ -1,4 +1,4 @@
-- **1646 (current):** Pinned EPUB/MOBI/PDF image accessors are not proven read-only: local parser construction may write missing cover files, while PDF image lookup renders a full page bitmap. Keep cached-file-only measurement; archive/remote misses unresolved. ChapterProvider review callbacks still need chapter-bound context migration. Tests NOT EXECUTED; no build/CI/APK/workflow/server action.
+- **1647 (current):** Added uncached local-PDF dimension lookup through read-only PdfRenderer page metadata, matching pinned screen-width output dimensions without rendering or caching a bitmap. EPUB/MOBI archive resource access and chapter-bound review inputs remain open. Regression sources added, NOT EXECUTED; no build/CI/APK/workflow/server action.
 
 ## 1645 — Read-only image-dimension parity audit
 
@@ -27,7 +27,7 @@
 - This file records only the third-category validation scope, authorization boundaries and current status. It is not a per-run ledger; inspect GitHub Actions history only when a specific historical fact is necessary.
 - Detailed implementation history belongs in 03-LEGADO-RUNTIME-INDEX.md and docs/project-completion-checklist.md.
 
-## Current status — 1646 (in progress)
+## Current status — 1647 (in progress)
 
 - Task 1646 confirmed the pinned EPUB/MOBI/PDF image accessors are not safe for a read-only resolver: local parser construction may write missing cover files, and PDF getImage renders a complete page bitmap before returning a stream. No production change is safe yet. Keep cached-file-only resolver; archive/remote misses unresolved. ChapterProvider review count/key callbacks still require chapter-bound layout-context migration. Tests NOT EXECUTED; no build/CI/APK/workflow/server action.
 

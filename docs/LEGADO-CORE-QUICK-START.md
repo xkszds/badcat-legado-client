@@ -1,3 +1,14 @@
+## 1647 — Resolve uncached PDF page dimensions from read-only page metadata
+
+- 日期：2026-12-18；固定上游：`gedoor/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `bf83f29f4605920e99fce47a24a5ec28ba928b89`。
+- Extended `LegadoCachedImageDimensions`: existing cached raster/SVG behavior is unchanged; when the cache file is absent and the book is a local PDF, parse the numeric page href and open the document through the same `Book.getLocalUri()`/read-only `ParcelFileDescriptor` pattern as pinned `PdfFile.readPdf()`.
+- The resolver opens only the requested `PdfRenderer.Page`, reads page width/height, and calculates the output `Size` using pinned `SystemUtils.screenWidthPx` scaling. This exactly mirrors the dimensions of pinned `openPdfPage()` output without calling `Page.render`, allocating a bitmap, or writing the image cache. Invalid page indexes, missing descriptors, invalid dimensions and decode/open failures remain unresolved (`null`); cached-but-undecodable files do not silently fall back to another dimension source.
+- Added source-contract regression coverage for the PDF metadata path and the no-render/no-write boundary. Tests NOT EXECUTED.
+- Review callback audit: pinned `ReadBookActivity.applyReviewSummary` captures immutable `SummaryResult.counts/keys` and a chapter index in closures, installs both via `ChapterProvider.setReviewProviders`, then calls `readView.upContent(resetPageOffset=false)`. Request tokens and a composite book/source/rule/chapter key fence async completion; stale chapter results are rejected. Clear paths invalidate the request token and call `clearReviewProviders`; `ChapterProvider` refreshes current/previous/next chapter columns when the provider changes. A real headless input therefore needs immutable count/key maps, chapter identity/index and a version/key fence; applying it must not touch the Activity or global singleton. No unused snapshot was added.
+- EPUB/MOBI still require a lower-level read-only resource lookup: `EpubFile` and `MobiFile` constructors invoke `upBookCover(true)`; although `EpubReader.readEpubLazy(AndroidZipFile,...)` and `MobiReader.readMobi(PFD)` appear to expose lower-level parser entry points, their ownership, close behavior and bounded resource-stream behavior need dedicated proof before use. PDF metadata is now closed without that risk.
+- No Gradle/test/build/CI/APK/workflow/server action. Default WebView UI and original APK/data untouched; no real TextPage offsets or non-zero page indexes are claimed. Third-stage pagination remains open.
+- Next: prove a bounded, independently owned EPUB/MOBI archive reader that avoids cover initialization and preserves parser synchronization/stream lifetime; then migrate the actual review count/key maps into the page producer's immutable chapter-bound context and connect both inputs to the compile-closed TextChapterLayout/entity/column unit.
+
 ## 1646 — Block unsafe local-archive image probing; define read-only boundary
 
 - 日期：2026-12-18；固定上游：`gedoor/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `8dddfe76ce48451ffe7b19ea64f44834f1a99c66`。
@@ -586,7 +597,7 @@
 
 - 仓库：xkszds/badcat-legado-client；唯一开发分支：main。
 - 固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9；不得静默升级。
-- 最新第三类任务记录：1646（进行中）；1644 已闭合 ProcessedBookContent 到原生 BookContent/ReplaceRule 的无损桥接；1645/1646 明确图片测量必须只读，当前缓存文件解析可用但本地归档 accessor 会触发封面初始化写入，PDF accessor 会整页渲染，故尚无安全的未缓存归档尺寸解析器。Review count/key 仍是 ChapterProvider 的可变单例回调，尚未迁入真实 chapter-bound layout input。
+- 最新第三类任务记录：1647（进行中）；1647 已为未缓存 PDF 页增加只读 PdfRenderer 元数据尺寸解析，保持 pinned screen-width 输出尺寸且不渲染/缓存位图；EPUB/MOBI 归档资源读取和真实 ChapterProvider review 输入仍未闭合。
 - 1616–1617 已将可选段落阅读器图片 click 脚本接入现有工厂创建的 RhinoSourceScriptRuntime/BaseSource evaluator，并恢复固定上游 SourceLoginJsExtensions 作为 java 对象；原生 book/chapter 与原始 result 仍由 source.evalJS 绑定，复用 source-scoped locks/cache/shared jsLib scope 和章节/Activity 生命周期 fence。原始图片 src expression（包括逗号加 JSON options 后缀）被保留；无 click 脚本的图片仍走现有 PhotoView 预览。默认 WebView 阅读 UI 未改变。
 - HTTP TTS 已从 1594–1599 接入 retained-session ExoPlayer 有界播放列表、可取消 Downloader、重试/静音回退策略、同章/下一章预取及基础 follow/EventBus 状态；这些仍是源码接线状态，运行验证未完成。
 - 1617 已闭合图片 click 脚本 java 对象与固定上游 SourceLoginJsExtensions 的源码接线差异；真实设备/Rhino runtime 行为尚未验证。1618–1619 已补齐可选列表的 UTF-16 章节位置/行索引映射、进度/seek/bookmark 回退、无障碍滚动动作、阅读操作辅助动作和列表尾部视口空间。1620–1623 已确认非零 pageIndex 必须来自真实 TextPage.chapterPosition，且全局排版状态、图片缓存副作用和书评宽度均不能省略。1624 进一步确认当前 main 尚无 ChapterProvider/TextChapterLayout/TextChapter/TextPage/TextLine/ImageProvider/ReadBook/JsSourceReview；现有阅读会话只持有 Badcat DTO，必须先迁入最小排版核心和真实模型桥接，不能只复制 ReadBookConfig 或添加未使用快照。不能用 WebView/RecyclerView 估算替代。
@@ -606,7 +617,7 @@
 
 ## 唯一下一步
 
-继续第三阶段分页核心：先找到不构造带封面写入副作用的 EPUB/MOBI 归档读取路径，以及不整页渲染的 PDF 页面尺寸路径；证明 bounded、只读和流生命周期后再扩展 `LegadoCachedImageDimensions`。同时把 pinned ChapterProvider 的 review count/key callback、chapter index fence 和 refresh 依赖迁入真正被 page producer 消费的布局上下文。当前缓存文件尺寸读取保留；远程/未缓存归档资源继续返回 null，不伪造尺寸。随后才将 resolver/context 注入真正的 TextChapterLayout/实体/列模型闭合单元，并以真实 TextPage.chapterPosition 生成偏移。不得使用未消费快照、全局单例回退或改变默认 WebView UI。
+继续第三阶段分页核心：证明独立、只读、有界的 EPUB/MOBI 归档读取方式，避免构造会初始化封面的 `EpubFile`/`MobiFile` owner；明确 parser close 和资源流生命周期。随后把 pinned ChapterProvider 的 immutable review count/key maps、chapter identity/index 和异步版本 fence 迁入真实 page producer 的布局上下文，禁止依赖 Activity/全局单例。将两类输入接入 compile-closed 的 TextChapterLayout/entities/columns，再由真实 TextPage.chapterPosition 产生偏移。缓存文件路径和 PDF metadata path 保留；远程及未解析归档 miss 继续返回 null。默认 WebView UI 不变。
 
 ## 执行边界
 
