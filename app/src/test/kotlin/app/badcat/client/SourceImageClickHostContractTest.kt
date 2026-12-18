@@ -25,6 +25,8 @@ class SourceImageClickHostContractTest {
         assertTrue(bridge.contains("fun reLoginView(deltaUp: Boolean = false)"))
         assertTrue(bridge.contains("fun refreshExplore()"))
         assertTrue(bridge.contains("fun copyText(text: String)"))
+        assertTrue(bridge.contains("ClipboardManager::class.java"))
+        assertTrue(bridge.contains("ClipData.newPlainText(\"text\", text)"))
         assertTrue(bridge.contains("fun clearTtsCache()"))
         assertTrue(bridge.contains("ReadAloud.stop(activity)"))
         assertTrue(bridge.contains("override fun showBrowser("))

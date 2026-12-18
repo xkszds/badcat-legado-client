@@ -11,7 +11,8 @@ import io.legado.app.model.ReadAloud
 import io.legado.app.ui.rss.read.RssJsExtensions
 import io.legado.app.ui.widget.dialog.BottomWebViewDialog
 import io.legado.app.utils.FileUtils
-import io.legado.app.utils.sendToClip
+import android.content.ClipData
+import android.content.ClipboardManager
 import io.legado.app.utils.showDialogFragment
 import io.legado.app.utils.toastOnUi
 import kotlinx.coroutines.Dispatchers.IO
@@ -53,7 +54,9 @@ class SourceLoginJsExtensions(
     }
 
     fun copyText(text: String) {
-        activityRef.get()?.sendToClip(text)
+        val activity = activityRef.get() ?: return
+        val clipboard = activity.getSystemService(ClipboardManager::class.java) ?: return
+        clipboard.setPrimaryClip(ClipData.newPlainText("text", text))
     }
 
     fun clearTtsCache() {
