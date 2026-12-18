@@ -14,8 +14,9 @@
 - This file records only the third-category validation scope, authorization boundaries and current status. It is not a per-run ledger; inspect GitHub Actions history only when a specific historical fact is necessary.
 - Detailed implementation history belongs in 03-LEGADO-RUNTIME-INDEX.md and docs/project-completion-checklist.md.
 
-## Current status — 1641 (in progress)
+## Current status — 1642 (in progress)
 
+- Task 1642 extends the pinned call-graph audit across ChapterProvider, TextChapterLayout, TextLine, TextPage and ReadBookActivity. It enumerates the captured geometry/style inputs, remaining live global reads/writes, singleton style/size lifecycle and chapter-scoped review callback installation/cleanup. A valid layout context must own independent Paint/FontMetrics copies, config values, chapter review inputs and read-only image dimensions; no standalone context or provider copy is compile-closed. No source changed; tests NOT EXECUTED; no build/CI/APK/workflow/server action. Next is to thread this context through the real pinned producer/entities and close their exact dependencies as one unit. Third-stage completion remains open.
 - Task 1641 mapped pinned TextLine/TextPage layout-vs-drawing state: both read mutable global ChapterProvider/config during layout, while drawing/recording requires the absent view/column host. A per-layout context must be threaded through every layout-affecting read; a draw-interface-only split is insufficient. Corrected inventory: PaintPool, HighlightGeometry and CanvasRecorderFactory/recorders already exist in target; do not duplicate them. No source changed; tests NOT EXECUTED.
 - Task 1640 confirmed the seven pinned column classes and TextParagraph/TextPos are absent, but cannot be safely copied as isolated files because their TextLine, ContentTextView, ChapterProvider, image/review and rendering dependencies are coupled. No source changed; tests NOT EXECUTED.
 - Task 1639 audited TextLine/TextPage/TextChapter imports and found substantial missing page drawing/provider dependencies. Blind copying or DTO/empty stubs would not compile or preserve upstream behavior. No source changed; tests NOT EXECUTED.
