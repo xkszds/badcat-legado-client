@@ -29,6 +29,15 @@ class HttpTtsStreamingMediaSourceFactoryTest {
         assertTrue(source.contains("DownloadRequest.Builder(cacheKey, uri)"))
         assertTrue(source.contains("setMediaId(mediaId)"))
         assertTrue(source.contains("cache.release()"))
+        assertTrue(source.contains("createPauseMediaSource("))
+        assertTrue(source.contains("read-aloud-pause:"))
+    }
+
+    @Test
+    fun streamingQueueUsesStablePauseAndSpeechMediaIds() {
+        val source = projectFile("src/main/java/io/legado/app/service/HttpTtsStreamingMediaSourceFactory.kt").readText()
+        assertTrue(source.contains("read-aloud-pause:\$sessionId:\$generation:\$afterSpeechIndex"))
+        assertTrue(source.contains("setMediaId(mediaId)"))
     }
 
     private fun projectFile(path: String): File {

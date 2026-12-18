@@ -55,6 +55,11 @@ import io.legado.app.utils.getPrefBoolean
 import io.legado.app.utils.getPrefInt
 import io.legado.app.utils.getPrefString
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.runInterruptible
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -157,6 +162,14 @@ class ReadAloudPlaybackService : BaseService(), AudioManager.OnAudioFocusChangeL
     private val httpTtsSpeechEngine by lazy { HttpTtsSpeechEngine(File(cacheDir, "httpTTS")) }
     private var httpAudioJob: Job? = null
     private var httpPrefetchJob: Job? = null
+    private val httpStreamingGeneration = AtomicLong()
+    private var httpStreamingFactory: HttpTtsStreamingMediaSourceFactory? = null
+    private var httpStreamingJob: Job? = null
+    private var httpStreamingDownloaderJob: Job? = null
+    private var httpStreamingDownloaderChannel: Channel<androidx.media3.exoplayer.offline.Downloader>? = null
+    private var httpStreamingProducerDone = false
+    private var httpStreamingEndedWhileProducing = false
+    private val activeHttpStreamingDownloader = java.util.concurrent.atomic.AtomicReference<androidx.media3.exoplayer.offline.Downloader?>()
     private var httpPrefetchGeneration = -1L
     @Volatile private var httpPrefetchThroughIndex = -1
     private var httpMediaPrepared = false
@@ -199,12 +212,20 @@ class ReadAloudPlaybackService : BaseService(), AudioManager.OnAudioFocusChangeL
     private val httpPlayerListener = object : Player.Listener {
         override fun onPlaybackStateChanged(playbackState: Int) {
             if (playbackState == Player.STATE_ENDED && playing && httpTts != null) {
-                onHttpAudioEnded()
+                if (httpStreamingFactory != null) onHttpStreamingQueueEnded()
+                else onHttpAudioEnded()
+            }
+        }
+
+        override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+            if (reason != Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED && httpStreamingFactory != null) {
+                onHttpStreamingMediaTransition(mediaItem)
             }
         }
 
         override fun onPlayerError(error: PlaybackException) {
             if (httpTts == null) return
+            if (httpStreamingFactory != null) cancelHttpStreamingQueue(clearPlayer = true)
             httpMediaPrepared = false
             pausePlayback()
             showStatus("在线语音引擎播放失败：${error.localizedMessage ?: "未知错误"}")
@@ -484,6 +505,7 @@ class ReadAloudPlaybackService : BaseService(), AudioManager.OnAudioFocusChangeL
     }
 
     private fun configureSpeechEngine(selection: ResolvedReadAloudEngine) {
+        cancelHttpStreamingQueue(clearPlayer = false)
         httpAudioJob?.cancel()
         httpAudioJob = null
         cancelHttpPrefetch()
@@ -511,6 +533,7 @@ class ReadAloudPlaybackService : BaseService(), AudioManager.OnAudioFocusChangeL
 
     private fun prepareSnapshot(value: ReadAloudReaderSnapshot) {
         playbackGeneration.incrementAndGet()
+        cancelHttpStreamingQueue(clearPlayer = false)
         httpAudioJob?.cancel()
         httpAudioJob = null
         cancelHttpPrefetch()
@@ -557,7 +580,9 @@ class ReadAloudPlaybackService : BaseService(), AudioManager.OnAudioFocusChangeL
         runCatching { wakeLock?.acquire() }
         updatePlaybackState(PlaybackStateCompat.STATE_PLAYING)
         if (httpTts != null) {
-            if (httpMediaPrepared) {
+            if (httpStreamingFactory != null) {
+                exoPlayer?.play()
+            } else if (httpMediaPrepared) {
                 exoPlayer?.play()
                 snapshot?.let { current -> httpTts?.let { startHttpPrefetch(playbackGeneration.get(), current, it, speechIndex + 1) } }
             } else playHttpSpeechCurrent()
@@ -623,6 +648,12 @@ class ReadAloudPlaybackService : BaseService(), AudioManager.OnAudioFocusChangeL
 
     private fun playHttpSpeechCurrent() {
         if (!playing || httpTts == null) return
+        if (getPrefBoolean(PreferKey.streamReadAloudAudio, false)) {
+            if (httpStreamingFactory == null) startHttpStreamingQueue()
+            else exoPlayer?.play()
+            return
+        }
+        if (httpStreamingFactory != null) cancelHttpStreamingQueue(clearPlayer = true)
         val player = exoPlayer ?: return
         if (httpMediaPrepared) {
             player.play()
@@ -677,6 +708,193 @@ class ReadAloudPlaybackService : BaseService(), AudioManager.OnAudioFocusChangeL
         }
     }
 
+
+
+    /**
+     * Streams the pinned HTTP TTS source into a bounded Media3 playlist.
+     * The player queue (including inserted pause items) never exceeds twelve items.
+     */
+    private fun startHttpStreamingQueue() {
+        val engine = httpTts ?: return
+        val chapter = snapshot ?: return
+        val sessionId = retainedSessionId ?: return
+        val player = exoPlayer ?: return
+        cancelHttpStreamingQueue(clearPlayer = false)
+        val generation = httpStreamingGeneration.incrementAndGet()
+        val factory = HttpTtsStreamingMediaSourceFactory(this, httpTtsSpeechEngine)
+        val channel = Channel<androidx.media3.exoplayer.offline.Downloader>(capacity = MAX_HTTP_TTS_PLAYER_QUEUE_SIZE)
+        httpStreamingFactory = factory
+        httpStreamingDownloaderChannel = channel
+        httpStreamingProducerDone = false
+        httpStreamingEndedWhileProducing = false
+        httpMediaPrepared = false
+        httpStreamingDownloaderJob = lifecycleScope.launch(Dispatchers.IO) {
+            for (downloader in channel) {
+                if (generation != httpStreamingGeneration.get()) {
+                    downloader.cancel()
+                    break
+                }
+                activeHttpStreamingDownloader.set(downloader)
+                try {
+                    runInterruptible { downloader.download(null) }
+                } finally {
+                    activeHttpStreamingDownloader.compareAndSet(downloader, null)
+                }
+            }
+        }
+        val startIndex = speechIndex
+        val rate = httpSpeechRate()
+        httpStreamingJob = lifecycleScope.launch(Dispatchers.IO) {
+            try {
+                for (index in startIndex until speechItems.size) {
+                    currentCoroutineContext().ensureActive()
+                    if (generation != httpStreamingGeneration.get()) break
+                    val speech = speechItems[index]
+                    val text = speech.text.substring(
+                        if (index == startIndex) speechTextOffset.coerceIn(0, speech.text.length) else 0
+                    )
+                    if (text.isBlank()) continue
+                    val item = factory.createItem(
+                        engine, chapter.chapterTitle, text, rate, sessionId, generation, index,
+                    )
+                    val next = speechItems.getOrNull(index + 1)
+                    val pauseDuration = normalizeHttpTtsPauseDuration(engine.pauseDuration)
+                    val addPause = shouldInsertParagraphPause(speech.item.id, next?.item?.id, pauseDuration)
+                    val pauseSource = if (addPause) {
+                        factory.createPauseMediaSource(
+                            pauseDuration, sessionId, generation, index,
+                            httpTtsSpeechEngine.pauseFile(pauseDuration),
+                        )
+                    } else null
+                    val required = if (pauseSource == null) 1 else 2
+                    while (true) {
+                        currentCoroutineContext().ensureActive()
+                        if (generation != httpStreamingGeneration.get()) return@launch
+                        val hasSlots = withContext(Dispatchers.Main) {
+                            val activePlayer = exoPlayer
+                            if (!playing || activePlayer == null || generation != httpStreamingGeneration.get()) {
+                                false
+                            } else {
+                                trimHttpStreamingQueue(activePlayer)
+                                hasHttpTtsQueueCapacity(activePlayer.mediaItemCount, required)
+                            }
+                        }
+                        if (hasSlots) break
+                        delay(80L)
+                    }
+                    channel.send(item.downloader)
+                    withContext(Dispatchers.Main) {
+                        val activePlayer = exoPlayer ?: return@withContext
+                        if (!playing || generation != httpStreamingGeneration.get()) return@withContext
+                        val restartEndedQueue = activePlayer.playbackState == Player.STATE_ENDED
+                        if (restartEndedQueue) {
+                            activePlayer.clearMediaItems()
+                            httpStreamingEndedWhileProducing = false
+                        }
+                        activePlayer.addMediaSource(item.mediaSource)
+                        if (pauseSource != null) activePlayer.addMediaSource(pauseSource)
+                        if (!httpMediaPrepared || restartEndedQueue) {
+                            activePlayer.prepare()
+                            httpMediaPrepared = true
+                            activePlayer.playWhenReady = true
+                        }
+                    }
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                withContext(Dispatchers.Main) {
+                    if (generation == httpStreamingGeneration.get()) {
+                        showStatus("在线语音引擎请求失败：${error.localizedMessage ?: "未知错误"}")
+                        pausePlayback()
+                    }
+                }
+            } finally {
+                channel.close()
+                withContext(Dispatchers.Main) {
+                    if (generation == httpStreamingGeneration.get()) {
+                        httpStreamingProducerDone = true
+                        if (httpStreamingEndedWhileProducing || exoPlayer?.playbackState == Player.STATE_ENDED) {
+                            finishHttpStreamingQueue()
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private fun trimHttpStreamingQueue(player: ExoPlayer) {
+        val currentIndex = player.currentMediaItemIndex
+        if (currentIndex > 0) player.removeMediaItems(0, currentIndex)
+    }
+
+    private fun onHttpStreamingMediaTransition(mediaItem: MediaItem?) {
+        val mediaId = mediaItem?.mediaId ?: return
+        val isPause = mediaId.startsWith("read-aloud-pause:")
+        val prefix = if (isPause) "read-aloud-pause:" else "read-aloud:"
+        if (!mediaId.startsWith(prefix)) return
+        val parts = mediaId.removePrefix(prefix).split(':')
+        if (parts.size != 3) return
+        val session = parts[0].toLongOrNull() ?: return
+        val generation = parts[1].toLongOrNull() ?: return
+        val index = parts[2].toIntOrNull() ?: return
+        if (session != retainedSessionId || generation != httpStreamingGeneration.get()) return
+        if (isPause) {
+            httpPlayingPause = true
+        } else {
+            httpPlayingPause = false
+            speechIndex = index
+            speechTextOffset = 0
+            speechItems.getOrNull(index)?.let { item ->
+                updateProgress(item.item.canonicalPositionAt(item.textStart))
+            }
+        }
+        exoPlayer?.let(::trimHttpStreamingQueue)
+    }
+
+    private fun onHttpStreamingQueueEnded() {
+        if (!playing || httpStreamingFactory == null) return
+        if (!httpStreamingProducerDone) {
+            httpStreamingEndedWhileProducing = true
+            return
+        }
+        finishHttpStreamingQueue()
+    }
+
+    private fun finishHttpStreamingQueue() {
+        if (!playing || httpStreamingFactory == null) return
+        speechIndex = speechItems.size
+        speechTextOffset = 0
+        cancelHttpStreamingQueue(clearPlayer = true)
+        loadAdjacentChapter(next = true, auto = true)
+    }
+
+    private fun cancelHttpStreamingQueue(clearPlayer: Boolean) {
+        httpStreamingGeneration.incrementAndGet()
+        val hadStreamingPlayerItems = httpStreamingFactory != null
+        if (clearPlayer || hadStreamingPlayerItems) {
+            exoPlayer?.stop()
+            exoPlayer?.clearMediaItems()
+        }
+        activeHttpStreamingDownloader.getAndSet(null)?.cancel()
+        httpStreamingDownloaderChannel?.let { channel ->
+            channel.close()
+            while (true) {
+                val pending = channel.tryReceive().getOrNull() ?: break
+                pending.cancel()
+            }
+        }
+        httpStreamingDownloaderChannel = null
+        httpStreamingJob?.cancel()
+        httpStreamingJob = null
+        httpStreamingDownloaderJob?.cancel()
+        httpStreamingDownloaderJob = null
+        httpStreamingFactory?.close()
+        httpStreamingFactory = null
+        httpStreamingProducerDone = false
+        httpStreamingEndedWhileProducing = false
+        httpMediaPrepared = false
+    }
 
     private fun httpSpeechRate(): Int =
         (if (getPrefBoolean(PreferKey.ttsFollowSys, true)) 5 else
@@ -793,6 +1011,7 @@ class ReadAloudPlaybackService : BaseService(), AudioManager.OnAudioFocusChangeL
         }
         val continuePlayback = playing
         playbackGeneration.incrementAndGet()
+        cancelHttpStreamingQueue(clearPlayer = false)
         httpAudioJob?.cancel()
         httpAudioJob = null
         cancelHttpPrefetch()
@@ -832,6 +1051,7 @@ class ReadAloudPlaybackService : BaseService(), AudioManager.OnAudioFocusChangeL
         exoPlayer?.stop()
         exoPlayer?.clearMediaItems()
         tts?.stop()
+        cancelHttpStreamingQueue(clearPlayer = false)
         val requestGeneration = playbackGeneration.get()
         val host = ReadAloudReaderHostRegistry.current()?.takeIf {
             it.readAloudSnapshot()?.sessionId == id
@@ -1076,6 +1296,7 @@ class ReadAloudPlaybackService : BaseService(), AudioManager.OnAudioFocusChangeL
 
     override fun onDestroy() {
         playbackGeneration.incrementAndGet()
+        cancelHttpStreamingQueue(clearPlayer = false)
         engineConfigGeneration.incrementAndGet()
         pendingPlaybackStart = false
         playing = false

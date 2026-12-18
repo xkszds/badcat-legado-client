@@ -102,6 +102,24 @@ internal class HttpTtsStreamingMediaSourceFactory(
         return HttpTtsStreamingItem(mediaSource, downloader, mediaId, cacheKey)
     }
 
+
+    fun createPauseMediaSource(
+        durationMs: Int,
+        sessionId: Long,
+        generation: Long,
+        afterSpeechIndex: Int,
+        pauseFile: File,
+    ): MediaSource {
+        check(!closed.get()) { "HTTP TTS streaming cache is closed" }
+        val mediaItem = MediaItem.Builder()
+            .setUri(Uri.fromFile(pauseFile))
+            .setMediaId("read-aloud-pause:$sessionId:$generation:$afterSpeechIndex")
+            .build()
+        return DefaultMediaSourceFactory(appContext)
+            .setDataSourceFactory(DataSource.Factory { FileDataSource() })
+            .createMediaSource(mediaItem)
+    }
+
     override fun close() {
         if (closed.compareAndSet(false, true)) cache.release()
     }

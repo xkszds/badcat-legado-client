@@ -1,3 +1,12 @@
+## 1595 — Connect HTTP TTS streaming to the retained-session ExoPlayer queue (PARTIAL)
+
+- 日期：2026-12-18。
+- Connected `HttpTtsStreamingMediaSourceFactory` to `ReadAloudPlaybackService` when `PreferKey.streamReadAloudAudio` is enabled; the existing non-streaming cached-file path remains the fallback when disabled.
+- Added a bounded Media3 playlist producer and bounded Downloader channel. Player queue capacity includes speech and inserted pause items and is capped at 12; the producer waits for slots, the worker is cancellable, and completed playlist items are trimmed on media transitions.
+- Added session/generation/index-fenced speech and pause media IDs. Media transitions synchronize speech index, pause state and UTF-16 paragraph-start progress. Queue completion advances the retained reader session to the next chapter; pause/resume retains the streaming playlist. Seek, chapter replacement, engine replacement and service teardown invalidate the queue and close the active downloader/cache owner.
+- Added source-contract assertions for service connection, bounded queue, media transitions and cancellation. Tests NOT EXECUTED. No Gradle, CI, APK or server action; existing reader UI/layout unchanged.
+- Boundary: runtime playback, real TTS provider behavior, retry/silent fallback parity, cross-chapter speculative prefetch and full upstream ReadAloud follow/EventBus parity remain unverified/open. This is not full `HttpReadAloudService` parity.
+
 ## 1594 — Migrate the HTTP TTS streaming DataSource/Downloader owners (PARTIAL)
 
 - 日期：2026-12-18。
