@@ -1,3 +1,6 @@
+- **1685:** Added measured TextLine geometry/column ownership and connected immutable ReviewColumn through the column contract; focused regression source added; NOT EXECUTED. Full TextLine drawing, TextPage/TextChapter and real TextChapterLayout producer remain open; no test/build/CI/APK/workflow/server action.
+- **Current status — record 1685 (Phase 3):** A measured-line geometry/column seam now owns the immutable ReviewColumn renderer. No real TextPage production or page-offset publication exists yet. Validation unopened.
+
 - **1684:** Added a concrete ReviewColumn Canvas renderer with immutable geometry, SVG bitmap placement, vector fallback and image/text hit testing; focused regression source statically corrected for the baseline-relative image hit band; NOT EXECUTED. It is not yet connected to TextLine/TextPage construction; no test/build/CI/APK/workflow/server action.
 - **Current status — record 1684 (Phase 3):** ReviewColumn drawing behavior is now ported behind immutable inputs; actual measured TextLine/TextPage producer remains open. Validation unopened.
 

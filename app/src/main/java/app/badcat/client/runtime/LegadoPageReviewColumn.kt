@@ -19,7 +19,9 @@ internal class LegadoPageReviewColumn(
     private val lineTopPx: Float,
     private val lineBasePx: Float,
     private val lineHeightPx: Float,
-) {
+) : LegadoPageMeasuredColumn {
+    override val startPx: Float get() = bounds.startPx
+    override val endPx: Float get() = bounds.endPx
     val count: Int get() = bounds.count
     val countText: String get() = metrics.countText(count)
 
@@ -29,7 +31,7 @@ internal class LegadoPageReviewColumn(
     }
 
     /** Mirrors the pinned ReviewColumn two-axis touch contract. */
-    fun isTouch(xPx: Float, yPx: Float, relativeOffsetPx: Float): Boolean {
+    override fun isTouch(xPx: Float, yPx: Float, relativeOffsetPx: Float): Boolean {
         if (!bounds.isTouch(xPx, lineHeightPx, isImage)) return false
         if (!isImage) return true
         if (!relativeOffsetPx.isFinite()) return false

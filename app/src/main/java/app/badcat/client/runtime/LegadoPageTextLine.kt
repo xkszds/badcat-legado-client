@@ -1,0 +1,107 @@
+package app.badcat.client.runtime
+
+/**
+ * Measured column contract owned by one chapter-scoped text line.
+ *
+ * Coordinates are physical pixels. Implementations must use only the immutable
+ * inputs captured for that layout; they must not consult the active reader cursor.
+ */
+internal interface LegadoPageMeasuredColumn {
+    val startPx: Float
+    val endPx: Float
+
+    fun isTouch(xPx: Float, yPx: Float, relativeOffsetPx: Float): Boolean
+}
+
+/**
+ * Chapter-scoped measured TextLine geometry and column ownership.
+ *
+ * This ports the geometry/ownership portion of the pinned TextLine contract.
+ * Canvas text/highlight rendering is deliberately kept out until its Paint,
+ * ContentTextView and highlight dependency closure can be migrated together.
+ */
+internal class LegadoPageTextLine(
+    val text: String,
+    val chapterPosition: Int,
+    val paragraphNumber: Int,
+    val lineTopPx: Float,
+    val lineBasePx: Float,
+    val lineBottomPx: Float,
+    val isImage: Boolean = false,
+    val isTitle: Boolean = false,
+    private val touchExtensionPx: Float,
+) {
+    private val measuredColumns = ArrayList<LegadoPageMeasuredColumn>()
+
+    init {
+        require(chapterPosition >= 0 && paragraphNumber >= 0)
+        require(chapterPosition <= Int.MAX_VALUE - text.length)
+        require(
+            listOf(lineTopPx, lineBasePx, lineBottomPx, touchExtensionPx).all { it.isFinite() } &&
+                lineBottomPx >= lineTopPx && lineBasePx in lineTopPx..lineBottomPx &&
+                touchExtensionPx >= 0f
+        ) { "Invalid measured text-line geometry" }
+    }
+
+    val columns: List<LegadoPageMeasuredColumn> get() = measuredColumns.toList()
+    val charSize: Int get() = text.length
+    val chapterIndices: IntRange get() = chapterPosition..(chapterPosition + charSize)
+    val heightPx: Float get() = lineBottomPx - lineTopPx
+    val lineStartPx: Float get() = measuredColumns.firstOrNull()?.startPx ?: 0f
+    val lineEndPx: Float get() = measuredColumns.lastOrNull()?.endPx ?: 0f
+
+    fun addColumn(column: LegadoPageMeasuredColumn) {
+        require(column.startPx.isFinite() && column.endPx.isFinite() && column.endPx >= column.startPx) {
+            "Measured column bounds must be finite and ordered"
+        }
+        measuredColumns.add(column)
+    }
+
+    fun addColumns(columns: Collection<LegadoPageMeasuredColumn>) {
+        columns.forEach(::addColumn)
+    }
+
+    fun removeColumns(predicate: (LegadoPageMeasuredColumn) -> Boolean): Boolean =
+        measuredColumns.removeAll(predicate)
+
+    fun getColumn(index: Int): LegadoPageMeasuredColumn =
+        measuredColumns.getOrElse(index) { measuredColumns.last() }
+
+    fun getColumnReverseAt(index: Int, offset: Int = 0): LegadoPageMeasuredColumn =
+        measuredColumns[measuredColumns.lastIndex - offset - index]
+
+    fun isTouch(xPx: Float, yPx: Float, relativeOffsetPx: Float): Boolean {
+        if (measuredColumns.isEmpty() || !relativeOffsetPx.isFinite()) return false
+        val y = yPx - relativeOffsetPx
+        return y > lineTopPx && y < lineBottomPx &&
+            xPx >= lineStartPx && xPx <= lineEndPx + touchExtensionPx
+    }
+
+    fun isTouchY(yPx: Float, relativeOffsetPx: Float): Boolean {
+        if (!relativeOffsetPx.isFinite()) return false
+        val y = yPx - relativeOffsetPx
+        return y > lineTopPx && y < lineBottomPx
+    }
+
+    fun isVisible(visibleTopPx: Float, visibleBottomPx: Float, relativeOffsetPx: Float): Boolean {
+        if (!visibleTopPx.isFinite() || !visibleBottomPx.isFinite() ||
+            !relativeOffsetPx.isFinite() || visibleBottomPx <= visibleTopPx
+        ) return false
+        val top = lineTopPx + relativeOffsetPx
+        val bottom = lineBottomPx + relativeOffsetPx
+        val visibleHeight = bottom - top
+        if (visibleHeight <= 0f) return false
+        return when {
+            top >= visibleTopPx && bottom <= visibleBottomPx -> true
+            top <= visibleTopPx && bottom >= visibleBottomPx -> true
+            top < visibleTopPx && bottom > visibleTopPx && bottom < visibleBottomPx ->
+                isImage || (bottom - visibleTopPx) / visibleHeight > 0.6f
+            top > visibleTopPx && top < visibleBottomPx && bottom > visibleBottomPx ->
+                isImage || (visibleBottomPx - top) / visibleHeight > 0.6f
+            else -> false
+        }
+    }
+
+    fun touchedColumn(xPx: Float, yPx: Float, relativeOffsetPx: Float): LegadoPageMeasuredColumn? =
+        measuredColumns.asReversed().firstOrNull { it.isTouch(xPx, yPx, relativeOffsetPx) }
+}
