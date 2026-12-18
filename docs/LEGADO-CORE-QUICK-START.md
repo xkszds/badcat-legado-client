@@ -2,7 +2,7 @@
 
 - 日期：2026-12-19；固定上游：`gedoor/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `501771349db792720fc0709c4e6057d18cd13f71`。
 - Extended the immutable review metrics with a chapter-bound column-bounds result, matching pinned ReviewColumn horizontal hit expansion (including image-line behavior), image vertical hit region, and SVG bitmap draw rectangle placement/centering. Column creation now uses the captured paragraph count, actual measured text end, page side, viewport and review width; absent/zero-count reviews produce no column.
-- Added regression cases for double-page bounds, strict horizontal touch edges, image touch bounds, centered/non-centered bitmap placement, invalid bitmap dimensions and no-review omission. Tests NOT EXECUTED; compilation unverified.
+- Added regression cases for double-page bounds, strict horizontal touch edges, image touch bounds, centered/non-centered bitmap placement, invalid bitmap dimensions and no-review omission. A missing pair of JUnit assertion imports was caught by static review and corrected; tests remain NOT EXECUTED and compilation unverified.
 - This is the real ReviewColumn geometry/hit-test port only; Canvas drawing and the TextLine/TextPage/TextChapterLayout producer are not yet integrated. No global ChapterProvider, ReadBook cursor, image cache, database or UI access was introduced.
 - WebView UI, original APK/data, workflows and CI unchanged. No Gradle/test/build/CI/APK/server action. Phase 3 remains open.
 - Next: migrate the pinned TextLine and column interfaces as a compile-closed group, then wire these bounds into measured line construction.
