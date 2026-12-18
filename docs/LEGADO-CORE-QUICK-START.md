@@ -1,3 +1,11 @@
+## 1577 — Migrate cancellable HTTP TTS download and atomic audio-file cache
+
+- 日期：2026-12-18。
+- Migrated pinned `downloadCancellable` and `checkedAudioStream`: blocking downloader work runs interruptibly on IO, cancellation invokes the underlying downloader's cancel callback, completion joins the cancellation watcher, and the first-byte probe rejects empty audio without consuming the byte or closing a valid stream.
+- Migrated pinned `HttpTtsFileCache`: audio is copied to a sibling temporary file, cancellation is checked around reads and before publication, empty/failed streams leave no final file, and the completed file is atomically exposed under a publication lock without replacing another concurrent completed download.
+- Added the pinned downloader and file-cache regression sources for empty audio, cancellation, blocked reads, interrupted transfers, partial-file cleanup, cache reuse and concurrent publication. Tests are present but unexecuted.
+- This closes only the standalone HTTP TTS download/cache leaf dependencies. `HttpReadAloudService`, `BaseReadAloudService`, `ReadAloud`, system TTS, MediaSession/notification lifecycle and reader integration remain open. No Gradle, CI, APK, server or UI action.
+
 ## 1576 — Migrate RSS feed fetching, rule parsing and paginated article content
 
 - 日期：2026-12-18。
@@ -241,6 +249,6 @@
 
 ## 唯一下一步
 
-下一步继续闭合非 UI 核心服务差异，优先盘点并迁入 HTTP TTS 下载/文件缓存/ReadAloud service 的真实依赖链；RSS、AutoTask、DictRule 等管理与阅读 UI 统一留到 Phase 6。保持现有坏坏猫 UI 不变，不创建第二套 HTTP/Cookie/cache owner；已迁入的 RSS/AutoTask/TXT 执行链继续复用共享 AnalyzeUrl/Rhino/DAO/BookHelp owners。之后把 TXT TOC DAO 接入真实本地 TXT 目录解析器、接通 DictRule 搜索 UI/调用链，再闭合 HTTP TTS read-aloud 服务/设置、RSS 管理/文章阅读 UI 与 feed-fetch orchestration，最后接入 BottomWebViewDialog。
+继续迁入 pinned `HttpReadAloudService` 与 `BaseReadAloudService` 的真实播放执行链。先闭合服务所需的 BaseService、MediaSession/通知、ExoPlayer/DataSource、ReadBook/TextChapter、EventBus、音频焦点/前台服务权限等宿主依赖；复用现有 AnalyzeUrl/shared HTTP transport、CookieStore、`appDb.httpTTSDao`、BookHelp 和已迁入的 BaseService，不创建第二套 HTTP client、CookieStore 或音频缓存 owner。随后接入 `ReadAloud` facade 与系统 TTS 服务；只有服务链闭合后才迁入朗读控制/设置 UI。RSS、AutoTask、DictRule 管理与阅读 UI 统一留到 Phase 6，保持现有坏坏猫 UI 不变。
 
 此前状态：先核对 pinned OnLineImportViewModel、导入对话框和 readConfig/theme/highlight/book-shelf owner 在当前 main 的覆盖情况，只迁入实际缺失且与现有 owner 可整合的实现；不造空壳 Activity/ViewModel/导入 Dialog。随后接入 BottomWebViewDialog，复用现有 WebViewPool、PooledWebView、WebJsExtensions、WebCacheManager/CacheManager、HTTP transport、Cookie owner 与 HandleFileContract，不得创建第二套网络或浏览器生命周期 owner。

@@ -1,3 +1,10 @@
+## Current status — 1577
+
+- Pinned cancellable HTTP TTS downloader and atomic temporary-file cache are present with regression sources for empty streams, cancellation, partial-file cleanup and concurrent publication.
+- Tests are unexecuted. This is only the download/cache leaf slice; the HttpReadAloudService/BaseReadAloudService/ReadAloud execution and reader integration remain open.
+- No Gradle, CI, APK, artifact download or server action. Next: close the pinned playback service dependency graph using existing HTTP, CookieStore, BaseService, ExoPlayer and reader owners.
+
+
 ## Current status — 1576
 
 - RSS feed/article-content execution and both default/rule parsers are migrated onto the shared AnalyzeUrl, AnalyzeRule, StrResponse and existing FlowExtensions.mapAsync path. Sequential pagination loop protection and concurrent multi-page content are retained.
