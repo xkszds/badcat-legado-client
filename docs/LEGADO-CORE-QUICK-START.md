@@ -1,3 +1,13 @@
+## 1648 — Audit lower-level EPUB/MOBI archive access and bounded stream constraints
+
+- 日期：2026-12-18；固定上游：`gedoor/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `9dbc780667434a94c99528c6be585b9ed7e004e6`。
+- EPUB finding: `BookHelp.getBookPFD(book)` opens the resolved local document read-only. `AndroidZipFile(ParcelFileDescriptor, originName)` itself only retains that descriptor; `getEntry/getInputStream` reads the ZIP central directory and returns a bounded-to-compressed-entry `PartialInputStream`, optionally wrapped in `InflaterInputStream`. This lower-level route can avoid constructing `EpubFile`, whose init calls `upBookCover(true)`. The lazy `EpubReader.readEpubLazy` route is less suitable for a measurement probe because `ResourcesLoader` still materializes non-lazy resources and the EpubBook owns a live ZIP provider.
+- Before implementing the direct EPUB path, cap *decompressed* bytes (compressed entry size alone does not prevent a ZIP bomb), normalize href exactly as pinned `EpubFile.getImage` does (`URLDecoder.decode(..., UTF-8)`), close each entry stream before closing `AndroidZipFile` (its close also closes the PFD), and handle synthetic `cover.jpeg` separately because it resolves through OPF cover metadata rather than a literal ZIP entry. If a resource exceeds the cap or is unsupported, return null and keep geometry incomplete.
+- MOBI finding: calling `MobiReader.readMobi(PFD)` is not a bounded image-only lookup. It constructs KF6/KF8 models; `MobiBook.init` builds offsets by decompressing every text record, and KF6/KF8 constructors parse sections/NCX. `PDBFile.getRecordData(index)` allocates the entire record into a ByteBuffer. Do not invoke this full parser or allocate untrusted record sizes for image measurement. A safe MOBI resolver needs a dedicated bounded PDB record reader and exact KF6 `recindex:` / KF8 resource URI mapping, or must remain unresolved.
+- Review provider contract confirmed: `ReadBookActivity.applyReviewSummary` supplies immutable-summary-backed count/key callbacks plus chapter index to `ChapterProvider.setReviewProviders`, then refreshes existing current/adjacent page columns. The callback data is `SummaryResult.counts` and `SummaryResult.keys`; callbacks are chapter-index fenced. Async results are fenced by request token and a composite book/source/rule/chapter key; clear paths invalidate the token and clear the singleton providers. The headless equivalent must snapshot both maps and carry book/source/chapter identity, chapter index and the request/version key, then be consumed directly by each layout; it must not call Activity, ReadBook cursor or singleton providers.
+- No production/test source changed in this audit. The 1647 PDF metadata resolver and source-contract regression remain in main; tests NOT EXECUTED. No Gradle/build/CI/APK/workflow/server action; default WebView UI and original APK/data untouched.
+- Next: implement the direct EPUB ZIP-entry stream path with a strict decompressed-byte limit and explicit stream/descriptor ownership; keep synthetic cover and MOBI misses unresolved until exact safe mapping is proven. In parallel, define the immutable chapter-bound review input at the actual page producer boundary and migrate it together with its consumer, not as an unused snapshot.
+
 ## 1647 — Resolve uncached PDF page dimensions from read-only page metadata
 
 - 日期：2026-12-18；固定上游：`gedoor/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `bf83f29f4605920e99fce47a24a5ec28ba928b89`。
@@ -597,7 +607,7 @@
 
 - 仓库：xkszds/badcat-legado-client；唯一开发分支：main。
 - 固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9；不得静默升级。
-- 最新第三类任务记录：1647（进行中）；1647 已为未缓存 PDF 页增加只读 PdfRenderer 元数据尺寸解析，保持 pinned screen-width 输出尺寸且不渲染/缓存位图；EPUB/MOBI 归档资源读取和真实 ChapterProvider review 输入仍未闭合。
+- 最新第三类任务记录：1648（进行中）；1647 已为未缓存 PDF 页增加只读 PdfRenderer 元数据尺寸解析；1648 确认 EPUB 可绕过封面初始化直接访问 ZIP entry，但必须限制解压字节并正确关闭 stream/PFD，synthetic cover 另行处理；MOBI 完整 parser 会解压全部文本记录，不可用于图片尺寸探测。真实 ChapterProvider review 输入仍待接入页面生产者。
 - 1616–1617 已将可选段落阅读器图片 click 脚本接入现有工厂创建的 RhinoSourceScriptRuntime/BaseSource evaluator，并恢复固定上游 SourceLoginJsExtensions 作为 java 对象；原生 book/chapter 与原始 result 仍由 source.evalJS 绑定，复用 source-scoped locks/cache/shared jsLib scope 和章节/Activity 生命周期 fence。原始图片 src expression（包括逗号加 JSON options 后缀）被保留；无 click 脚本的图片仍走现有 PhotoView 预览。默认 WebView 阅读 UI 未改变。
 - HTTP TTS 已从 1594–1599 接入 retained-session ExoPlayer 有界播放列表、可取消 Downloader、重试/静音回退策略、同章/下一章预取及基础 follow/EventBus 状态；这些仍是源码接线状态，运行验证未完成。
 - 1617 已闭合图片 click 脚本 java 对象与固定上游 SourceLoginJsExtensions 的源码接线差异；真实设备/Rhino runtime 行为尚未验证。1618–1619 已补齐可选列表的 UTF-16 章节位置/行索引映射、进度/seek/bookmark 回退、无障碍滚动动作、阅读操作辅助动作和列表尾部视口空间。1620–1623 已确认非零 pageIndex 必须来自真实 TextPage.chapterPosition，且全局排版状态、图片缓存副作用和书评宽度均不能省略。1624 进一步确认当前 main 尚无 ChapterProvider/TextChapterLayout/TextChapter/TextPage/TextLine/ImageProvider/ReadBook/JsSourceReview；现有阅读会话只持有 Badcat DTO，必须先迁入最小排版核心和真实模型桥接，不能只复制 ReadBookConfig 或添加未使用快照。不能用 WebView/RecyclerView 估算替代。
@@ -617,7 +627,7 @@
 
 ## 唯一下一步
 
-继续第三阶段分页核心：证明独立、只读、有界的 EPUB/MOBI 归档读取方式，避免构造会初始化封面的 `EpubFile`/`MobiFile` owner；明确 parser close 和资源流生命周期。随后把 pinned ChapterProvider 的 immutable review count/key maps、chapter identity/index 和异步版本 fence 迁入真实 page producer 的布局上下文，禁止依赖 Activity/全局单例。将两类输入接入 compile-closed 的 TextChapterLayout/entities/columns，再由真实 TextPage.chapterPosition 产生偏移。缓存文件路径和 PDF metadata path 保留；远程及未解析归档 miss 继续返回 null。默认 WebView UI 不变。
+继续第三阶段分页核心：实现不构造 `EpubFile` 的直接 EPUB ZIP-entry 只读路径，严格限制解压后字节数、遵循 pinned href URLDecoder 语义，并明确 InputStream/AndroidZipFile/PFD 的关闭顺序；synthetic `cover.jpeg` 暂不猜测。MOBI 不得调用会解压所有文本记录的 `MobiReader.readMobi`，须先实现/证明有界 PDB record 和 KF6/KF8 href 映射。随后将 pinned ChapterProvider 的 count/key map、book/source/chapter identity、chapter index 和 request/version fence 作为不可变输入，直接由真实 page producer 消费，禁止 Activity/ReadBook/单例回退。最终与 TextChapterLayout/entities/columns 闭合并以真实 TextPage.chapterPosition 生成偏移。缓存文件和 PDF metadata 路径保留；未解析资源继续返回 null；默认 WebView UI 不变。
 
 ## 执行边界
 
