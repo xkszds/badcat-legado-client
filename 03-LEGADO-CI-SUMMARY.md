@@ -1,3 +1,5 @@
+- **1646 (current):** Pinned EPUB/MOBI/PDF image accessors are not proven read-only: local parser construction may write missing cover files, while PDF image lookup renders a full page bitmap. Keep cached-file-only measurement; archive/remote misses unresolved. ChapterProvider review callbacks still need chapter-bound context migration. Tests NOT EXECUTED; no build/CI/APK/workflow/server action.
+
 ## 1645 — Read-only image-dimension parity audit
 
 - Pinned ImageProvider caches remote and local EPUB/PDF/MOBI image streams before measuring; target readExisting is safe but only handles already-cached files, so uncached embedded local-book images remain unsupported. Remote misses must remain unresolved until normal content loading fills the cache; no fake dimensions.
