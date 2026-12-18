@@ -39,6 +39,7 @@ import app.badcat.client.runtime.ReadAloudReaderSnapshot
 import app.badcat.engine.EngineResult
 import io.legado.app.data.appDb
 import io.legado.app.data.entities.HttpTTS
+import io.legado.app.lib.dialogs.SelectItem
 import io.legado.app.base.BaseService
 import io.legado.app.constant.AppConst
 import io.legado.app.constant.NotificationId
@@ -47,7 +48,9 @@ import io.legado.app.constant.PreferKey
 import io.legado.app.help.MediaHelp
 import io.legado.app.lib.permission.Permissions
 import io.legado.app.lib.permission.PermissionsCompat
+import io.legado.app.utils.GSON
 import io.legado.app.utils.defaultSharedPreferences
+import io.legado.app.utils.fromJsonObject
 import io.legado.app.utils.getPrefBoolean
 import io.legado.app.utils.getPrefInt
 import io.legado.app.utils.getPrefString
@@ -70,6 +73,8 @@ internal enum class ReadAloudMediaKey { PLAY, PAUSE, TOGGLE, PREVIOUS, NEXT, STO
  * existing ReadingEngine and ReadAloudReaderSession; it never retains an Activity.
  */
 class ReadAloudPlaybackService : BaseService(), AudioManager.OnAudioFocusChangeListener {
+
+    private data class ResolvedReadAloudEngine(val httpTts: HttpTTS?, val systemEngineName: String?)
 
     companion object {
         @Volatile private var activeService: ReadAloudPlaybackService? = null
@@ -137,6 +142,8 @@ class ReadAloudPlaybackService : BaseService(), AudioManager.OnAudioFocusChangeL
 
     private val mainHandler = Handler(Looper.getMainLooper())
     private val playbackGeneration = AtomicLong()
+    private val ttsInitGeneration = AtomicLong()
+    private val engineConfigGeneration = AtomicLong()
     private var retainedSessionId: Long? = null
     private var readerSession: ReadAloudReaderSession? = null
     private var snapshot: ReadAloudReaderSnapshot? = null
@@ -152,6 +159,7 @@ class ReadAloudPlaybackService : BaseService(), AudioManager.OnAudioFocusChangeL
     private var httpMediaPrepared = false
     private var httpPlayingPause = false
     private var engineConfigReady = false
+    private var pendingPlaybackStart = false
     private var ttsReady = false
     private var playing = false
     private var timerShouldRun = false
@@ -245,13 +253,23 @@ class ReadAloudPlaybackService : BaseService(), AudioManager.OnAudioFocusChangeL
             IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY),
             ContextCompat.RECEIVER_NOT_EXPORTED,
         )
-        tts = TextToSpeech(this) { status ->
+
+    }
+
+
+    private fun initializeSystemTts(engineName: String?, allowDefaultFallback: Boolean = true) {
+        val generation = ttsInitGeneration.incrementAndGet()
+        ttsReady = false
+        runCatching { tts?.stop(); tts?.shutdown() }
+        tts = null
+        val listener = TextToSpeech.OnInitListener { status ->
             mainHandler.post {
-                if (httpTts != null) return@post
-                if (status == TextToSpeech.SUCCESS && tts != null) {
+                if (generation != ttsInitGeneration.get() || httpTts != null) return@post
+                val engine = tts ?: return@post
+                if (status == TextToSpeech.SUCCESS) {
                     ttsReady = true
-                    tts?.setLanguage(Locale.getDefault())
-                    tts?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+                    engine.setLanguage(Locale.getDefault())
+                    engine.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
                         override fun onStart(utteranceId: String?) {
                             dispatchUtterance(utteranceId) { item ->
                                 updateProgress(item.item.canonicalPositionAt(item.textStart + utteranceTextStart))
@@ -287,12 +305,27 @@ class ReadAloudPlaybackService : BaseService(), AudioManager.OnAudioFocusChangeL
                             }
                         }
                     })
-                    if (snapshot != null && engineConfigReady) resumePlayback()
+                    if (snapshot != null && engineConfigReady && playing) resumePlayback()
+                } else if (!engineName.isNullOrBlank() && allowDefaultFallback) {
+                    showStatus("指定系统语音引擎不可用，已切换默认引擎")
+                    initializeSystemTts(null, allowDefaultFallback = false)
                 } else {
                     showStatus("系统语音引擎初始化失败")
-                    stopSelf()
+                    pausePlayback()
                 }
             }
+        }
+        tts = try {
+            if (engineName.isNullOrBlank()) TextToSpeech(this, listener)
+            else TextToSpeech(this, listener, engineName)
+        } catch (error: Exception) {
+            if (!engineName.isNullOrBlank() && allowDefaultFallback) {
+                initializeSystemTts(null, allowDefaultFallback = false)
+                return
+            }
+            showStatus("系统语音引擎初始化失败：${error.localizedMessage ?: "未知错误"}")
+            stopSelf()
+            return
         }
     }
 
@@ -385,6 +418,7 @@ class ReadAloudPlaybackService : BaseService(), AudioManager.OnAudioFocusChangeL
 
     private fun startSession(sessionId: Long, positionUtf16: Int) {
         engineConfigReady = false
+        pendingPlaybackStart = true
         playing = false
         timerShouldRun = false
         httpAudioJob?.cancel()
@@ -416,40 +450,52 @@ class ReadAloudPlaybackService : BaseService(), AudioManager.OnAudioFocusChangeL
         }
         val startPosition = positionUtf16.coerceIn(0, current.text.length)
         ReadAloudReaderHostRegistry.updateProgress(sessionId, startPosition)
-        val requestGeneration = playbackGeneration.incrementAndGet()
+        val requestGeneration = engineConfigGeneration.incrementAndGet()
         lifecycleScope.launch(Dispatchers.IO) {
-            val selectedHttpTts = resolveHttpTts(current.bookUrl)
+            val selectedEngine = runCatching { resolveSpeechEngine(current.bookUrl) }
+                .getOrDefault(ResolvedReadAloudEngine(null, null))
             mainHandler.post {
-                if (requestGeneration != playbackGeneration.get() || retainedSessionId != sessionId) return@post
-                configureHttpTts(selectedHttpTts)
+                if (requestGeneration != engineConfigGeneration.get() || retainedSessionId != sessionId) return@post
+                configureSpeechEngine(selectedEngine)
                 engineConfigReady = true
                 prepareSnapshot(current.copy(progressUtf16 = startPosition))
-                resumePlayback()
+                if (pendingPlaybackStart) resumePlayback()
+                else updatePlaybackState(PlaybackStateCompat.STATE_PAUSED)
             }
         }
     }
 
-    private fun resolveHttpTts(bookUrl: String): HttpTTS? {
+    private fun resolveSpeechEngine(bookUrl: String): ResolvedReadAloudEngine {
         val bookSetting = runCatching { appDb.bookDao.getBook(bookUrl)?.getTtsEngine() }
             .getOrNull()?.takeIf { it.isNotBlank() }
         val configured = bookSetting ?: getPrefString(PreferKey.ttsEngine)
-        val id = configured?.toLongOrNull() ?: return null
-        return runCatching { appDb.httpTTSDao.get(id) }.getOrNull()
+        val selection = parseReadAloudEngineSelection(configured) { json ->
+            GSON.fromJsonObject<SelectItem<String>>(json).getOrNull()?.value
+        }
+        val http = selection.httpTtsId?.let { id ->
+            runCatching { appDb.httpTTSDao.get(id) }.getOrNull()
+        }
+        return if (http != null) ResolvedReadAloudEngine(http, null)
+        else ResolvedReadAloudEngine(null, selection.systemEngineName)
     }
 
-    private fun configureHttpTts(selected: HttpTTS?) {
+    private fun configureSpeechEngine(selection: ResolvedReadAloudEngine) {
         httpAudioJob?.cancel()
         httpAudioJob = null
         httpMediaPrepared = false
         httpPlayingPause = false
-        httpTts = selected
-        if (selected == null) {
+        httpTts = selection.httpTts
+        if (selection.httpTts == null) {
             exoPlayer?.release()
             exoPlayer = null
-            httpMediaPrepared = false
-            httpPlayingPause = false
+            ttsInitGeneration.incrementAndGet()
+            initializeSystemTts(selection.systemEngineName)
             return
         }
+        ttsInitGeneration.incrementAndGet()
+        runCatching { tts?.stop(); tts?.shutdown() }
+        tts = null
+        ttsReady = false
         if (exoPlayer == null) {
             exoPlayer = ExoPlayer.Builder(this).build().also { it.addListener(httpPlayerListener) }
         } else {
@@ -485,7 +531,11 @@ class ReadAloudPlaybackService : BaseService(), AudioManager.OnAudioFocusChangeL
     }
 
     private fun resumePlayback() {
-        if (!engineConfigReady) return
+        if (!engineConfigReady) {
+            pendingPlaybackStart = true
+            return
+        }
+        pendingPlaybackStart = false
         val current = snapshot ?: readerSession?.currentSnapshot()
         if (current == null) {
             showStatus("没有可朗读的章节")
@@ -508,6 +558,7 @@ class ReadAloudPlaybackService : BaseService(), AudioManager.OnAudioFocusChangeL
     }
 
     private fun pausePlayback(abandonFocus: Boolean = true) {
+        pendingPlaybackStart = false
         playing = false
         timerShouldRun = false
         resumeOnFocusGain = false
@@ -962,6 +1013,8 @@ class ReadAloudPlaybackService : BaseService(), AudioManager.OnAudioFocusChangeL
 
     override fun onDestroy() {
         playbackGeneration.incrementAndGet()
+        engineConfigGeneration.incrementAndGet()
+        pendingPlaybackStart = false
         playing = false
         timerShouldRun = false
         sleepTimerJob?.cancel()
@@ -981,6 +1034,7 @@ class ReadAloudPlaybackService : BaseService(), AudioManager.OnAudioFocusChangeL
         httpMediaPrepared = false
         httpPlayingPause = false
         runCatching { tts?.stop(); tts?.shutdown() }
+        ttsInitGeneration.incrementAndGet()
         tts = null
         ttsReady = false
         runCatching { wakeLock?.takeIf { it.isHeld }?.release() }

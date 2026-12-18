@@ -1,3 +1,10 @@
+## 1592 — Migrate per-book/global HTTP and named system TTS engine selection
+
+- 日期：2026-12-18。
+- Reproduced pinned `ReadAloud.ttsEngine` precedence: a nonblank per-book `Book.ReadConfig.ttsEngine` overrides global `appTtsEngine`. Numeric values resolve through the existing `HttpTTSDao`; JSON `SelectItem<String>` values select the named Android system TTS engine; blank/invalid/missing HTTP IDs fall back to the default system engine.
+- Deferred TextToSpeech construction until the reader session and engine choice are known. Added initialization-generation fencing so stale async callbacks from a replaced engine/session cannot start playback; switching to HTTP TTS shuts down system TTS, switching back releases ExoPlayer, and an unavailable named system engine falls back once to the platform default. Engine lookup failure safely falls back to default system TTS.
+- Added pure engine-selection regression tests and expanded service integration contract coverage. Tests NOT EXECUTED. No Gradle, CI, APK or server action. Reader UI/layout unchanged.
+
 ## 1591 — Connect HTTP TTS audio preparation to the retained-session player (PARTIAL)
 
 - 日期：2026-12-18。

@@ -5,10 +5,10 @@
 - This file records only the third-category validation scope, authorization boundaries and current status. It is not a per-run ledger; inspect GitHub Actions history only when a specific historical fact is necessary.
 - Detailed implementation history belongs in 03-LEGADO-RUNTIME-INDEX.md and docs/project-completion-checklist.md.
 
-## Current status — 1591
+## Current status — 1592
 
 - HTTP TTS cancellable download/cache, system TTS primitives, reader host/session, image/UTF-16 mapping, paragraph speech queue a foreground platform-TTS service and active-session media-button/headset routing are source-connected.
-- Incoming-call pause/resume now follows both pinned preferences and live preference changes; READ_PHONE_STATE permission handling and teardown are source-connected. Regression sources are present but NOT EXECUTED. The chapter-stop and pause-aware minute timer are now connected to service lifecycle, notification and EventBus; tests remain NOT EXECUTED. A typed ReadAloud control facade now routes the current-session command subset to the single playback service. HTTP TTS is connected to the retained-session ExoPlayer path using per-book then global numeric HttpTTS selection. Non-streaming sequential playback only; pinned streaming/prefetch, full retry/fallback parity, named system-engine selection, follow/event-bus control and reader UI entry remain open. Regression sources NOT EXECUTED.
+- Incoming-call pause/resume now follows both pinned preferences and live preference changes; READ_PHONE_STATE permission handling and teardown are source-connected. Regression sources are present but NOT EXECUTED. The chapter-stop and pause-aware minute timer are now connected to service lifecycle, notification and EventBus; tests remain NOT EXECUTED. A typed ReadAloud control facade now routes the current-session command subset to the single playback service. HTTP TTS is connected to the retained-session ExoPlayer path using per-book then global numeric HttpTTS selection. Non-streaming sequential playback only; pinned streaming/prefetch, full retry/fallback parity, follow/event-bus control and reader UI entry remain open. Named Android system TTS engine selection now follows per-book/global settings with generation-fenced initialization. Regression sources NOT EXECUTED.
 - No Gradle, CI, APK, artifact download or server action was started. Third-stage completion is not claimed.
 
 ## Validation contract

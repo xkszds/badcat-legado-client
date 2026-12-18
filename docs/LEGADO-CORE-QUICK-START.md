@@ -1,3 +1,10 @@
+## 1592 — Migrate per-book/global HTTP and named system TTS engine selection
+
+- 日期：2026-12-18。
+- Reproduced pinned `ReadAloud.ttsEngine` precedence: a nonblank per-book `Book.ReadConfig.ttsEngine` overrides global `appTtsEngine`. Numeric values resolve through the existing `HttpTTSDao`; JSON `SelectItem<String>` values select the named Android system TTS engine; blank/invalid/missing HTTP IDs fall back to the default system engine.
+- Deferred TextToSpeech construction until the reader session and engine choice are known. Added initialization-generation fencing so stale async callbacks from a replaced engine/session cannot start playback; switching to HTTP TTS shuts down system TTS, switching back releases ExoPlayer, and an unavailable named system engine falls back once to the platform default. Engine lookup failure safely falls back to default system TTS.
+- Added pure engine-selection regression tests and expanded service integration contract coverage. Tests NOT EXECUTED. No Gradle, CI, APK or server action. Reader UI/layout unchanged.
+
 ## 1591 — Connect HTTP TTS audio preparation to the retained-session player (PARTIAL)
 
 - 日期：2026-12-18。
@@ -142,7 +149,7 @@
 
 ## 唯一下一步
 
-继续按 pinned `HttpReadAloudService` 补齐流式播放与有界预取队列（12 项容量）、下载器并发/会话 fencing、播放进度与媒体项状态、错误重试/回退语义；当前 1591 仅闭合非流式逐段 ExoPlayer 播放。随后补齐 ReadAloud 的命名系统 TTS 引擎选择、follow/event-bus 控制和完整状态/焦点/唤醒锁回归；最后再做 reader UI 入口集成，不复制 Canvas UI、不改变现有阅读器视觉布局。
+继续按 pinned `HttpReadAloudService` 补齐流式播放与有界预取队列（12 项容量）、下载器并发/会话 fencing、播放进度与媒体项状态、错误重试/回退语义；当前 1591–1592 已闭合非流式播放及引擎选择，但不代表完整 HTTP TTS 服务 parity。随后补齐 ReadAloud 的 follow/event-bus 控制、播放状态/音频焦点/唤醒锁回归，最后再做 reader UI 入口集成；不复制 Canvas UI、不改变现有阅读器视觉布局。
 
 ## 执行边界
 
