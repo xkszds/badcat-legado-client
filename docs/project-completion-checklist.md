@@ -1,3 +1,9 @@
+## 1558 — Correct JS-source marshaller regression expectations
+
+- 日期：2026-12-18。
+- Static review caught two fixture expectation errors before validation: pinned search marshalling preserves the supplied `bookUrl` (it does not resolve relative search-result URLs at this layer), and the volume chapter fixture must assert its explicit `isVolume=true` flag. Corrected those assertions; production migration unchanged.
+- Regression source remains unexecuted. No Gradle, CI, APK, artifact download or server action.
+
 ## 1557 — Migrate pinned JS-source result marshalling and debug formatting
 
 - 日期：2026-12-18。

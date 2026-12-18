@@ -5,7 +5,6 @@ import io.legado.app.data.entities.Book
 import io.legado.app.data.entities.BookChapter
 import io.legado.app.data.entities.BookSource
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -29,7 +28,7 @@ class JsSourceMarshallerTest {
         )
 
         assertEquals(listOf("A", "B"), books.map { it.name })
-        assertEquals(listOf("https://source.example/a", "https://source.example/b"), books.map { it.bookUrl })
+        assertEquals(listOf("/a", "/b"), books.map { it.bookUrl })
         assertEquals(listOf("https://source.example/", "https://source.example/"), books.map { it.origin })
         assertEquals(listOf(7, 7), books.map { it.originOrder })
         assertEquals(BookType.text, books[1].type)
@@ -89,7 +88,7 @@ class JsSourceMarshallerTest {
         )
         assertEquals(listOf(0, 1, 2), chapters.map { it.index })
         assertTrue(chapters.all { it.bookUrl == book.bookUrl && it.baseUrl == book.tocUrl })
-        assertFalse(chapters[2].isVolume)
+        assertTrue(chapters[2].isVolume)
     }
 
     @Test(expected = Exception::class)
