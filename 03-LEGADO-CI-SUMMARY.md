@@ -1,3 +1,10 @@
+## Current status — 1576
+
+- RSS feed/article-content execution and both default/rule parsers are migrated onto the shared AnalyzeUrl, AnalyzeRule, StrResponse and existing FlowExtensions.mapAsync path. Sequential pagination loop protection and concurrent multi-page content are retained.
+- Pagination and default XML parser regression sources are present but unexecuted. RSS management/article UI is deferred to Phase 6; existing Badcat UI is unchanged.
+- No Gradle, CI, APK, artifact download or server action. Next: continue non-UI core service closure, beginning with the HTTP TTS download/cache/read-aloud service dependency graph.
+
+
 ## Current status — 1575
 
 - AutoTask model, dual-slot persisted JobScheduler, JobService, Manifest binding and startup bootstrap are present. AutoTask import now routes through the model owner and refreshes scheduling after its transaction; duplicate web_service resource declaration removed.
