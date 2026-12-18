@@ -95,7 +95,6 @@ internal data class LegadoPageTextParagraph(
 ) {
     init {
         require(paragraphNumber > 0 && lines.isNotEmpty())
-        require(lines.all { it.paragraphNumber == paragraphNumber })
     }
     val text: String get() = lines.joinToString(separator = "") { it.text }
     val chapterStart: Int get() = lines.first().chapterPosition
@@ -156,7 +155,11 @@ internal class LegadoPageTextChapter(
         buildParagraphsFromLines(pages.flatMap { it.lines })
     }
     val pageParagraphs: List<LegadoPageTextParagraph> by lazy(LazyThreadSafetyMode.PUBLICATION) {
-        buildParagraphsFromParagraphs(pages.flatMap { it.paragraphs })
+        // Pinned TextChapter.pageParagraphsInternal keeps one paragraph segment
+        // per page and renumbers those segments for page-list navigation.
+        pages.flatMap { it.paragraphs }.mapIndexed { index, paragraph ->
+            LegadoPageTextParagraph(index + 1, paragraph.lines)
+        }
     }
 
     init {
@@ -223,18 +226,6 @@ private fun buildParagraphsFromLines(lines: List<LegadoPageTextLine>): List<Lega
     val grouped = LinkedHashMap<Int, MutableList<LegadoPageTextLine>>()
     lines.filter { it.paragraphNumber > 0 }.forEach { line ->
         grouped.getOrPut(line.paragraphNumber) { ArrayList() }.add(line)
-    }
-    return grouped.map { (number, paragraphLines) ->
-        LegadoPageTextParagraph(number, Collections.unmodifiableList(paragraphLines.toList()))
-    }
-}
-
-private fun buildParagraphsFromParagraphs(
-    paragraphs: List<LegadoPageTextParagraph>,
-): List<LegadoPageTextParagraph> {
-    val grouped = LinkedHashMap<Int, MutableList<LegadoPageTextLine>>()
-    paragraphs.forEach { paragraph ->
-        grouped.getOrPut(paragraph.paragraphNumber) { ArrayList() }.addAll(paragraph.lines)
     }
     return grouped.map { (number, paragraphLines) ->
         LegadoPageTextParagraph(number, Collections.unmodifiableList(paragraphLines.toList()))

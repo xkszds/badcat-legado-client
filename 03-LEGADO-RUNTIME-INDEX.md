@@ -1,3 +1,11 @@
+## 1687 — Preserve page-local paragraph segmentation (PHASE 3; SOURCE + REGRESSION UPDATED, TEST NOT RUN)
+
+- 日期：2026-12-19；固定上游：`gedoor/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `615a2669ca25fcc0f1ac3e71deb626967b39dcae`。
+- Static review found that chapter-level paragraphs must merge wrapped lines across pages, while pinned `TextChapter.pageParagraphsInternal` must preserve each page's paragraph segment and renumber those segments independently. Corrected the model to keep both views distinct.
+- Added regression coverage for one source paragraph spanning two pages: chapter paragraphs merge it, page paragraphs remain two page-local segments with sequential display numbers.
+- Tests NOT EXECUTED; compilation unverified. No UI, original APK/data, workflow, CI, Gradle/build/APK/server action.
+- Next: migrate the real pinned TextChapterLayout producer to generate measured lines/pages from immutable inputs; do not treat the page models as proof that production pagination is connected.
+
 ## 1686 — Port chapter/page state and concrete measured column contracts (PHASE 3; SOURCE + REGRESSION ADDED, TEST NOT RUN)
 
 - 日期：2026-12-19；固定上游：`gedoor/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `0d906c7935b25abe01b68ae6e207f635c278b1dc`。

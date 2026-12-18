@@ -1,3 +1,6 @@
+- **1687:** Corrected the distinction between chapter-wide paragraph reconstruction and page-local paragraph segments; added a cross-page regression. NOT EXECUTED; real TextChapterLayout producer remains open.
+- **Current status — record 1687 (Phase 3):** Page/chapter models now preserve both paragraph views; production pagination is still not connected. Validation unopened.
+
 - **1686:** Added chapter/page/paragraph state and concrete measured text/HTML/image/button column contracts with focused regression sources; NOT EXECUTED. Real TextChapterLayout producer and measured page-offset publication remain open; no test/build/CI/APK/workflow/server action.
 - **Current status — record 1686 (Phase 3):** Page/chapter state and column model contracts are present, but no production pagination producer is connected. Validation unopened.
 

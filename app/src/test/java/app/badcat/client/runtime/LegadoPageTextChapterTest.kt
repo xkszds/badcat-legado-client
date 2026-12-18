@@ -71,4 +71,21 @@ class LegadoPageTextChapterTest {
         assertTrue(button.isTouch(70f, 0f, 0f))
         assertFalse(button.isTouch(80f, 0f, 0f))
     }
+
+    @Test
+    fun pageParagraphsKeepPageSegmentsSeparateAndRenumberThem() {
+        val chapter = LegadoPageTextChapter(
+            chapterIndex = 0, chapterUrl = "chapter", title = "",
+            chapterTextLength = 8, titleLayoutLength = 0,
+            pages = listOf(
+                LegadoPageTextPage(0, listOf(line("abcd", 0, 1)), 20f),
+                LegadoPageTextPage(1, listOf(line("efgh", 4, 1)), 20f),
+            ),
+            isCompleted = true,
+        )
+        assertEquals(listOf(1, 2), chapter.pageParagraphs.map { it.paragraphNumber })
+        assertEquals(listOf("abcd", "efgh"), chapter.pageParagraphs.map { it.text })
+        assertEquals(1, chapter.paragraphs.size)
+        assertEquals("abcdefgh", chapter.paragraphs.single { it.paragraphNumber == 1 }.text)
+    }
 }
