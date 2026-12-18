@@ -1,3 +1,9 @@
+## 1661 — Keep punctuation exclusions paragraph-local after chapter-base support (COORDINATE CONTRACT CLARIFIED)
+
+- 日期：2026-12-18；固定上游：`gedoor/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `9930d31b0e7c2ee5003b05fbd81c8e83a89b405d`。
+- Follow-up source review clarified that `excludedPositions` is sized and consumed against the paragraph's own UTF-16 string, not the full chapter. Corrected the API contract/error text to say paragraph-local and added a non-zero chapter-base regression source proving exclusions still target the original paragraph-local code unit while emitted line positions are absolute chapter offsets.
+- Tests NOT EXECUTED. This is a coordinate-contract clarification only; no TextLine/TextPage producer or page-offset table was added. No Gradle/test/build/CI/APK/workflow/server action; default WebView UI and original APK/data untouched.
+
 ## 1660 — Add paragraph chapter base to measured line positions (ABSOLUTE UTF-16 HANDOFF CORRECTED; PAGE PRODUCER OPEN)
 
 - 日期：2026-12-18；固定上游：`gedoor/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `7e1fc3e68ad22c6923ff0a8906815561b36217ee`。

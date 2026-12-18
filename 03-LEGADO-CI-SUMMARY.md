@@ -1,4 +1,6 @@
-- **1660 (current):** ParagraphTextMetrics now accepts the paragraph's absolute chapter UTF-16 base and emits absolute chapter ranges while keeping breaker/compressor indexes local. Two instrumentation regression sources added; NOT EXECUTED. This is offset handoff only, not a page producer. No build/CI/APK/workflow/server action.
+- **1661 (current):** Clarified punctuation exclusion arrays remain paragraph-local while emitted line ranges are absolute chapter UTF-16 positions; added one non-zero-base regression source. NOT EXECUTED. No page producer/build/CI/APK/workflow/server action.
+
+- **1660:** ParagraphTextMetrics now accepts the paragraph's absolute chapter UTF-16 base and emits absolute chapter ranges while keeping breaker/compressor indexes local. Two instrumentation regression sources added; NOT EXECUTED. This is offset handoff only, not a page producer. No build/CI/APK/workflow/server action.
 
 - **1659:** Added the missing ParagraphLineMetrics production result type required by the measured-line adapter. Source review only; tests NOT EXECUTED and compilation unverified. TextPage/page-offset producer remains open. No build/CI/APK/workflow/server action.
 
@@ -39,7 +41,7 @@
 - This file records only the third-category validation scope, authorization boundaries and current status. It is not a per-run ledger; inspect GitHub Actions history only when a specific historical fact is necessary.
 - Detailed implementation history belongs in 03-LEGADO-RUNTIME-INDEX.md and docs/project-completion-checklist.md.
 
-## Current status — 1660 (in progress)
+## Current status — 1661 (in progress)
 
 - Task 1652 migrates the pinned punctuation compression rule and compressor. Task 1653 connects it to code-point paragraph measurement through an explicit UTF-16 offset map and line-range adapter; Android instrumentation regression sources are NOT EXECUTED. The adapter is not yet called by TextChapterLayout and does not produce pages or measured offsets. The real page producer, immutable layout context, chapter-scoped Review inputs and read-only image injection remain open. No Gradle/build/CI/APK/workflow/server action.
 - Task 1649 already closed ordinary EPUB and synthetic OPF cover lookup with bounded ZIP reads; its earlier MOBI-unresolved statement is historical, not current. EPUB/PDF/MOBI image resolvers still do not constitute a real page producer.

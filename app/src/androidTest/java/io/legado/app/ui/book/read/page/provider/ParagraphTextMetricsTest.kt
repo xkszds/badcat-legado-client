@@ -191,6 +191,23 @@ class ParagraphTextMetricsTest {
         assertFalse(metrics.compressLineEnd(0, metrics.words.size))
     }
 
+
+    @Test
+    fun excludedPunctuationPositionsStayParagraphLocalWhenChapterBaseIsNonZero() {
+        val text = "甲😀」「乙"
+        val excluded = BooleanArray(text.length).apply { this[3] = true }
+        val metrics = ParagraphTextMetrics.measure(
+            paint(), text, PunctuationCompressMode.All, excluded,
+            chapterStartUtf16 = 100
+        )
+
+        assertTrue(metrics.widths[2] < 24f)
+        assertEquals(24f, metrics.widths[3], 0.01f)
+        val line = metrics.measureLine(0, metrics.words.size)
+        assertEquals(100, line.chapterStartUtf16)
+        assertEquals(106, line.chapterEndUtf16)
+    }
+
     @Test(expected = IllegalArgumentException::class)
     fun excludedPositionsMustUseChapterUtf16Offsets() {
         ParagraphTextMetrics.measure(

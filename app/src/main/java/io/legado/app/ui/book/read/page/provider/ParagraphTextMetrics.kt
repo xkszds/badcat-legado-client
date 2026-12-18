@@ -163,7 +163,7 @@ internal class ParagraphTextMetrics private constructor(
                 "Paragraph chapter start must fit the absolute UTF-16 chapter range"
             }
             require(excludedPositions == null || excludedPositions.size == text.length) {
-                "Excluded punctuation positions must use UTF-16 chapter-text offsets"
+                "Excluded punctuation positions must use paragraph-local UTF-16 offsets"
             }
             val (measuredWords, measuredWidths) = TextMeasure(paint).measureTextSplit(text)
             val words = measuredWords.toList()
