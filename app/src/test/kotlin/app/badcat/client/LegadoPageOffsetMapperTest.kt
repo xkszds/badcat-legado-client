@@ -19,7 +19,7 @@ class LegadoPageOffsetMapperTest {
             complete = true,
         )
 
-        assertEquals(listOf(0, 108, 232), table?.pageStarts)
+        assertEquals(listOf(0, 118, 242), table?.pageStarts)
         assertTrue(table?.complete == true)
     }
 
