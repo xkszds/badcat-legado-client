@@ -616,7 +616,7 @@
 
 - 仓库：xkszds/badcat-legado-client；唯一开发分支：main。
 - 固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9；不得静默升级。
-- 最新第三类任务记录：1649（进行中）；1649 已修正 PFD EOF 与 ZIP PartialInputStream 短读位置推进，并新增源码契约回归测试（NOT EXECUTED）；直接 EPUB 有界资源读取器仍未实现；1647 已为未缓存 PDF 页增加只读 PdfRenderer 元数据尺寸解析；1648 确认 EPUB 可绕过封面初始化直接访问 ZIP entry，但必须限制解压字节并正确关闭 stream/PFD，synthetic cover 另行处理；MOBI 完整 parser 会解压全部文本记录，不可用于图片尺寸探测。真实 ChapterProvider review 输入仍待接入页面生产者。
+- 最新第三类任务记录：1649（进行中）；已修正 PFD EOF/ZIP 短读，并接入只读 EPUB ZIP-entry 图片尺寸探测：16 MiB 解压上限、pinned href 解码、entry stream 先于 ZIP/PFD 关闭；synthetic cover、MOBI 和真实分页生产者仍未闭合。回归测试 NOT EXECUTED；1647 PDF metadata 路径保留，1648 已确认 MOBI 完整 parser 不适合有界图片读取。真实 ChapterProvider review 输入仍待接入页面生产者。
 - 1616–1617 已将可选段落阅读器图片 click 脚本接入现有工厂创建的 RhinoSourceScriptRuntime/BaseSource evaluator，并恢复固定上游 SourceLoginJsExtensions 作为 java 对象；原生 book/chapter 与原始 result 仍由 source.evalJS 绑定，复用 source-scoped locks/cache/shared jsLib scope 和章节/Activity 生命周期 fence。原始图片 src expression（包括逗号加 JSON options 后缀）被保留；无 click 脚本的图片仍走现有 PhotoView 预览。默认 WebView 阅读 UI 未改变。
 - HTTP TTS 已从 1594–1599 接入 retained-session ExoPlayer 有界播放列表、可取消 Downloader、重试/静音回退策略、同章/下一章预取及基础 follow/EventBus 状态；这些仍是源码接线状态，运行验证未完成。
 - 1617 已闭合图片 click 脚本 java 对象与固定上游 SourceLoginJsExtensions 的源码接线差异；真实设备/Rhino runtime 行为尚未验证。1618–1619 已补齐可选列表的 UTF-16 章节位置/行索引映射、进度/seek/bookmark 回退、无障碍滚动动作、阅读操作辅助动作和列表尾部视口空间。1620–1623 已确认非零 pageIndex 必须来自真实 TextPage.chapterPosition，且全局排版状态、图片缓存副作用和书评宽度均不能省略。1624 进一步确认当前 main 尚无 ChapterProvider/TextChapterLayout/TextChapter/TextPage/TextLine/ImageProvider/ReadBook/JsSourceReview；现有阅读会话只持有 Badcat DTO，必须先迁入最小排版核心和真实模型桥接，不能只复制 ReadBookConfig 或添加未使用快照。不能用 WebView/RecyclerView 估算替代。
