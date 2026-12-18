@@ -1,3 +1,12 @@
+## 1667 — Bind upstream CookieStore and CacheManager globals in Rhino scopes (PHASE 3; SOURCE UPDATED, TEST NOT RUN)
+
+- 日期：2026-12-18；固定上游：`gedoor/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `620d579e07a83ead9c6af7f42dff0d5fa5f8260c`。
+- Root, nested AnalyzeUrl and BaseSource-login scopes now bind `cache` to the process-global pinned `CacheManager` object after installing the app-owned `RhinoSourceCacheExtensions` backend. The global object identity and overload surface now match BaseSource.evalJS/JsSourceEngine; the backend remains serialized by the existing CacheManager execution lock and backed by the shared app-global stores.
+- When the app factory has installed the stable `SharedPreferencesSourceCookieJar` backend, Rhino scopes bind `cookie` to the pinned process-global `CookieStore` object. Direct runtime/test construction without an installed global backend retains the explicit `RhinoSourceCookieExtensions` fallback. The new `isInstalled/currentBackend` accessors are internal lifecycle probes; they do not expand the JS API.
+- This restores the full CookieStore helper surface and cross-source registrable-domain cookie semantics without creating a second cookie owner. The cookie jar remains installed by the single factory-owned backend; CacheManager continues to use the app-global key/value and file stores.
+- Added a regression source proving the installed CookieStore and CacheManager globals are the objects exposed to JS. Tests NOT EXECUTED. No Gradle/test/build/CI/APK/workflow/server action; original APK/data and reader UI untouched.
+- Next: close `jsLib/mainJs/shared scope` lifecycle and source isolation without changing the established source execution order.
+
 ## 1666 — Bind java to pinned BaseSource/JsSourceEngine with shared source identity (PHASE 3; SOURCE UPDATED, TEST NOT RUN)
 
 - 日期：2026-12-18；固定上游：`gedoor/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `1bdecf335db504435d6f3f13d8356963147998de`。

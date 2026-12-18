@@ -461,6 +461,7 @@ class RhinoSourceScriptRuntime(
                         var activeBaseSourceBinding: BaseSource? = null
                         var activeSourceBinding: BaseSource? = null
                         var activeJavaBinding: Any? = null
+                        var activeCookieBinding: Any? = null
 
                         fun evaluateAnalyzeUrlNested(
                             nestedScript: String,
@@ -483,8 +484,8 @@ class RhinoSourceScriptRuntime(
                                 childScope["java"] = activeJavaBinding ?: connectJavaBridge
                                 childScope["source"] = activeSourceBinding
                                 childScope["sourceApi"] = activeSourceBinding
-                                childScope["cookie"] = connectCookieBridge
-                                childScope["cache"] = connectCacheBridge
+                                childScope["cookie"] = activeCookieBinding ?: connectCookieBridge
+                                childScope["cache"] = io.legado.app.help.CacheManager
                                 childScope["baseUrl"] = baseUrl
                                 childScope["key"] = key
                                 childScope["page"] = page
@@ -551,8 +552,8 @@ class RhinoSourceScriptRuntime(
                                 this["source"] = baseSourceBinding
                                 this["sourceApi"] = baseSourceBinding
                                 this["baseUrl"] = source.baseUrl
-                                this["cookie"] = connectCookieBridge
-                                this["cache"] = connectCacheBridge
+                                this["cookie"] = activeCookieBinding ?: connectCookieBridge
+                                this["cache"] = io.legado.app.help.CacheManager
                                 if (includeLoginDefaults) {
                                     this["result"] = linkedMapOf<String, String>()
                                     this["book"] = null
@@ -1054,7 +1055,12 @@ class RhinoSourceScriptRuntime(
                         cookieWriter = { url, value -> sourceCookieWriter(source.id, url, value) },
                         cookieReplacer = { url, value -> sourceCookieReplacer(source.id, url, value) },
                     )
-                    scope["cookie"] = connectCookieBridge
+                    activeCookieBinding = if (io.legado.app.help.http.CookieStore.isInstalled()) {
+                        io.legado.app.help.http.CookieStore
+                    } else {
+                        connectCookieBridge
+                    }
+                    scope["cookie"] = activeCookieBinding
                     val activeSourceNavigationContext = currentCoroutineContext()
                     val sourceBridge = sourceExtensions.computeIfAbsent(source.id) {
                         RhinoSourceLoginExtensions(
@@ -1115,7 +1121,7 @@ class RhinoSourceScriptRuntime(
                     scope["sourceApi"] = activeSourceBinding
                     connectCacheBridge = cacheExtensions.computeIfAbsent(source.id) { RhinoSourceCacheExtensions(sourceKeyValueStore, sourceFileCacheStore) }
                     io.legado.app.help.CacheManager.install(connectCacheBridge)
-                    scope["cache"] = connectCacheBridge
+                    scope["cache"] = io.legado.app.help.CacheManager
     
                         // jsLib is installed in the separate shared scope used by
                         // JsSourceEngine creates a fresh scope and evaluates mainJs before each

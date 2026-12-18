@@ -111,6 +111,48 @@ class RhinoSourceScriptRuntimeTest {
         assertSame(source, engine.getSource())
     }
 
+
+    @Test
+    fun runtimeUsesTheInstalledPinnedCookieStoreAndCacheManagerGlobals() = runBlocking {
+        val previousCookieBackend = io.legado.app.help.http.CookieStore.currentBackend()
+        val previousCacheBackend = io.legado.app.help.CacheManager.currentBackend()
+        val cookieBackend = object : io.legado.app.help.http.CookieStoreBackend {
+            override fun getCookie(url: String): String = "global-cookie"
+            override fun getPersistentCookie(url: String): String = ""
+            override fun getSessionCookie(url: String): String = ""
+            override fun saveResponseCookies(url: String, cookies: List<okhttp3.Cookie>) = Unit
+            override fun removeCookieKey(url: String, key: String) = Unit
+            override fun setCookie(url: String, cookie: String) = Unit
+            override fun replaceCookie(url: String, cookie: String) = Unit
+            override fun removeForUrl(url: String) = Unit
+            override fun clearPersistentCookies() = Unit
+        }
+        io.legado.app.help.http.CookieStore.install(cookieBackend)
+        try {
+            val sourceId = "https://global-hosts.example/"
+            val source = BookSource(
+                id = sourceId,
+                name = "Global host objects",
+                baseUrl = sourceId,
+                rawJson = """{"bookSourceUrl":"$sourceId","bookSourceName":"Global host objects"}""",
+            )
+            val runtime = RhinoSourceScriptRuntime(
+                sourceCookieReader = { _, _ -> "wrong-fallback-cookie" },
+            )
+            val result = runtime.evaluate(
+                source,
+                "cache.put('global-cache-key', 'cache-value'); cookie.getCookie('https://cookie.example/') + '|' + cache.get('global-cache-key')",
+            )
+
+            assertTrue("Expected pinned global host objects, got $result", result is EngineResult.Success)
+            assertEquals("global-cookie|cache-value", (result as EngineResult.Success).value)
+            runtime.clearSourceState(sourceId)
+        } finally {
+            io.legado.app.help.http.CookieStore.install(previousCookieBackend)
+            io.legado.app.help.CacheManager.install(previousCacheBackend)
+        }
+    }
+
     @Test
     fun sourceSharedGlobalStateKeyMatchesPinnedBaseSourceExtensionFormula() {
         val jsLib = "{\"common\":\"https://cdn.example/shared.js\"}"

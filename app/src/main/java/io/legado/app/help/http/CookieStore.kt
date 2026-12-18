@@ -36,6 +36,11 @@ object CookieStore {
         backend = value
     }
 
+    /** True when the app factory has installed the process-wide upstream cookie backend. */
+    internal fun isInstalled(): Boolean = backend != null
+
+    internal fun currentBackend(): CookieStoreBackend? = backend
+
     private fun backend(): CookieStoreBackend =
         checkNotNull(backend) { "Legado CookieStore host is not initialized" }
 

@@ -413,3 +413,8 @@ The source-scoped BaseSource proxy now delegates `getBatchContext()` to the exis
 ## Pinned java object binding (record 1666)
 
 Ordinary source execution now exposes the same context-bound BaseSource view as `java`, `source`, and `sourceApi`. Pure-JS execution exposes a pinned `JsSourceEngine` as `java`, configured with that same BaseSource view and the existing typed BatchContentContext provider; `source` and `sourceApi` share the view and `JsSourceEngine.getSource()` returns it. The engine's optional provider preserves the per-call batch context before falling back to the host capability provider. The custom Rhino helper bridge remains internal/fallback for descriptors without retained raw JSON. Cookie/cache global bindings remain a separate, unfinished lifecycle seam. No runtime verification is claimed.
+
+
+## CookieStore and CacheManager global bindings (record 1667)
+
+The Rhino root, nested AnalyzeUrl, and BaseSource-login scopes now bind the process-global pinned `CacheManager` object after the runtime installs its app-owned backend. When the app factory has installed the stable `SharedPreferencesSourceCookieJar`, scopes bind the process-global pinned `CookieStore`; direct runtime construction without an installed global backend retains the explicit `RhinoSourceCookieExtensions` fallback. The cache backend remains app-global and serialized; the cookie backend remains the single factory-owned domain-scoped jar. This restores the upstream JS global object identity without adding another persistence owner. Regression source is present but NOT EXECUTED.
