@@ -37,20 +37,21 @@ internal class ParagraphTextMetrics private constructor(
     fun measureLine(
         wordStart: Int,
         wordEnd: Int,
-        compressLineEnd: Boolean = false,
+        compressAtLineEnd: Boolean = false,
     ): ParagraphLineMetrics {
         require(wordStart in 0..words.size && wordEnd in wordStart..words.size)
         require(wordStart < wordEnd) { "A measured text line must contain at least one code point" }
-        val compressed = compressLineEnd && compressLineEnd(wordStart, wordEnd)
+        val compressed = compressAtLineEnd && this.compressLineEnd(wordStart, wordEnd)
         val lineWidths = widths.subList(wordStart, wordEnd).toList()
+        val drawOffsets = lineDrawOffsets(wordStart, wordEnd)
         return ParagraphLineMetrics(
             text = words.subList(wordStart, wordEnd).joinToString(separator = ""),
             chapterStartUtf16 = utf16OffsetAt(wordStart),
             chapterEndUtf16 = utf16OffsetAt(wordEnd),
             wordWidths = lineWidths,
             measuredWidth = lineWidths.sum(),
-            drawOffsets = lineDrawOffsets(wordStart, wordEnd),
-            compressedPunctuation = compressed || lineDrawOffsets(wordStart, wordEnd) != null,
+            drawOffsets = drawOffsets,
+            compressedPunctuation = compressed || drawOffsets != null,
         )
     }
 

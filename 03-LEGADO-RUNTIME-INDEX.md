@@ -1,3 +1,9 @@
+## 1656 — Correct paragraph line-metrics compression dispatch (SOURCE FIXED; PAGE PRODUCER OPEN)
+
+- 日期：2026-12-18；固定上游：`gedoor/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `837b76b7c30317d094cc701f7f06dc8f352563b8`。
+- Corrected the line-metrics flag name so it cannot shadow the `compressLineEnd` member call, and compute glyph offsets once per measured line. This removes an ambiguous Kotlin call and avoids repeating the compressor offset lookup.
+- No new test run; the existing Task 1655 instrumentation cases cover the behavior but remain NOT EXECUTED. This correction does not create a line breaker or page producer. No Gradle/test/build/CI/APK/workflow/server action.
+
 ## 1655 — Produce source-aligned measured paragraph-line records (LINE METRICS API ADDED; PAGE PRODUCER OPEN)
 
 - 日期：2026-12-18；固定上游：`gedoor/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `eaec15a7acb831b4d110b5a66c6cd50a4ae44d02`。

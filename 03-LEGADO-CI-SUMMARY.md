@@ -1,3 +1,5 @@
+- **1656 (current):** Corrected the measured-line compression flag/member dispatch and calculate glyph offsets once. Existing line-metrics instrumentation regressions remain NOT EXECUTED. Page producer still open; no build/CI/APK/workflow/server action.
+
 - **1655 (current):** ParagraphTextMetrics.measureLine now packages source-aligned UTF-16 start/end offsets, post-compression widths and glyph offsets for a line range selected by the line breaker. Instrumentation regression sources added; tests NOT EXECUTED. This is line-metrics plumbing, not a line breaker/page producer. No build/CI/APK/workflow/server action.
 
 - **1654 (current):** ParagraphTextMetrics now exposes the exact UTF-16 boundary for each code-point index, including paragraph end, with instrumentation coverage for supplementary-character offsets. Tests NOT EXECUTED. Paragraph adapter only; no TextChapterLayout/page producer or measured page offsets. No build/CI/APK/workflow/server action.
