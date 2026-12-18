@@ -17,4 +17,23 @@ class BookMediaTypeExtensionsTest {
         assertFalse(Book(type = BookType.text).isAudio)
         assertFalse(Book(type = BookType.text).isVideo)
     }
+
+    @Test
+    fun typeMutationHelpersPreserveCombinedBitsAndClearOnlyBookTypeFlags() {
+        val book = Book(type = BookType.local or BookType.text)
+
+        book.addType(BookType.audio, BookType.video)
+        assertTrue(book.isType(BookType.audio))
+        assertTrue(book.isType(BookType.video))
+        assertTrue(book.isType(BookType.local))
+
+        book.removeType(BookType.audio)
+        assertFalse(book.isType(BookType.audio))
+        assertTrue(book.isType(BookType.video))
+
+        book.removeAllBookType()
+        assertFalse(book.isType(BookType.video))
+        assertFalse(book.isType(BookType.text))
+        assertTrue(book.isType(BookType.local))
+    }
 }
