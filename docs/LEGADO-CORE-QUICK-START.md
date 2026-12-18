@@ -1,3 +1,11 @@
+## 1638 — Port pinned Chinese line-breaking and text-measure primitives (SOURCE PORTED, TESTS NOT RUN)
+
+- 日期：2026-12-18；固定上游：`gedoor/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- Migrated the exact upstream `ZhLayout`, `TextMeasure` and `LineColumnLayout` implementations into the matching Legado package. `ZhLayout` consumes the previously ported `HangingLineWidth`; the line-column primitive preserves the pinned natural/justified placement and hanging-punctuation coordinate rules.
+- Added `LineColumnLayoutTest` for indent bounds, hanging punctuation geometry, natural placement, glyph-gap justification, word-spacing justification and the distinct hanging-column kind.
+- This is a utility/dependency slice, not a connected page producer: `TextChapterLayout` is not yet present/wired to these classes, no real `TextPage.chapterPosition` values are produced, and non-zero page indexes remain unavailable. No UI or default WebView reader changes.
+- Test source is added but NOT EXECUTED. No Gradle, CI, APK, workflow, server, original APK or original-data action. Continue with the real page-entity/column and per-layout context closure; do not add unused snapshots or a parallel pager.
+
 ## 1637 — Port pinned chapter-title and hanging-line layout primitives (SOURCE PORTED, TESTS NOT RUN)
 
 - 日期：2026-12-18；固定上游：`gedoor/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
@@ -518,7 +526,7 @@
 
 ## 唯一下一步
 
-详情/目录持久化、真实章节对象传递和单一 BookContent/缓存链路已完成源码接线。唯一下一步是迁入并隔离固定上游最小分页核心：逐项闭合 ChapterProvider、TextChapterLayout、TextChapter、TextPage、TextLine 及其必要模型依赖；把全局 ChapterProvider 状态改为每次布局独立的 paints、font metrics、geometry 和 chapter-review snapshot；隔离图片尺寸读取的持久化副作用；最后由真实 TextPage.chapterPosition 产生 1622 offset table。不得用 WebView/RecyclerView 估算页长、添加未使用快照或伪造模型字段；默认 WebView UI 保持不变。未经单独授权，不启动 CI、构建 APK 或开始八大类第二层验收。
+详情/目录持久化、真实章节对象传递和单一 BookContent/缓存链路已完成源码接线。分页工具层已迁入 `ZhLayout`、`TextMeasure`、`LineColumnLayout`，但仍未连接页面生产链。下一步是按固定上游闭合 `TextLine`、`TextPage`、`TextChapter` 及其必要列模型，再将 `ChapterProvider` 的绘制/全局生命周期与真正的每次布局上下文分离，最后迁入 `TextChapterLayout` 并由真实 `TextPage.chapterPosition` 产生 1622 offset table。不得用 WebView/RecyclerView 估算页长、添加未消费快照或伪造模型字段；默认 WebView UI 保持不变。未经单独授权，不启动 CI、构建 APK 或开始八大类第二层验收。
 
 ## 执行边界
 

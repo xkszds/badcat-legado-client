@@ -1,3 +1,11 @@
+## 1638 — Port pinned Chinese line-breaking and text-measure primitives (SOURCE PORTED, TESTS NOT RUN)
+
+- 日期：2026-12-18；固定上游：`gedoor/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- Migrated the exact upstream `ZhLayout`, `TextMeasure` and `LineColumnLayout` implementations into the matching Legado package. `ZhLayout` consumes the previously ported `HangingLineWidth`; the line-column primitive preserves the pinned natural/justified placement and hanging-punctuation coordinate rules.
+- Added `LineColumnLayoutTest` for indent bounds, hanging punctuation geometry, natural placement, glyph-gap justification, word-spacing justification and the distinct hanging-column kind.
+- This is a utility/dependency slice, not a connected page producer: `TextChapterLayout` is not yet present/wired to these classes, no real `TextPage.chapterPosition` values are produced, and non-zero page indexes remain unavailable. No UI or default WebView reader changes.
+- Test source is added but NOT EXECUTED. No Gradle, CI, APK, workflow, server, original APK or original-data action. Continue with the real page-entity/column and per-layout context closure; do not add unused snapshots or a parallel pager.
+
 ## 1637 — Port pinned chapter-title and hanging-line layout primitives (SOURCE PORTED, TESTS NOT RUN)
 
 - 日期：2026-12-18；固定上游：`gedoor/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
