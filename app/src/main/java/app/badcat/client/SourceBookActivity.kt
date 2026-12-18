@@ -19,6 +19,7 @@ import app.badcat.engine.BookChapter
 import app.badcat.engine.ChapterCatalogQuery
 import app.badcat.engine.EngineResult
 import app.badcat.engine.ReadingEngine
+import io.legado.app.data.appDb
 import java.util.concurrent.Executors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -532,6 +533,8 @@ class SourceChapterActivity : Activity() {
     private var readerTheme: Int = 0
     private var currentChapterText: String = ""
     private var currentChapterTitle: String = ""
+    private var currentHighlightMarkup: ReaderHighlightMarkup.Markup? = null
+    private var highlightRefreshGeneration: Long = 0L
     private var pendingScrollY: Int? = null
     private var pendingBookmarkY: Int? = null
     private var lastScrollPositionPersistedAt: Long = 0L
@@ -732,12 +735,19 @@ class SourceChapterActivity : Activity() {
                         title = fallbackTitle.ifBlank { bookName },
                         url = currentChapterUrl,
                     )
+                    val highlightMarkup = (content as? EngineResult.Success)?.let { loaded ->
+                        loadHighlightMarkup(
+                            loaded.value.title.ifBlank { fallbackChapter.title },
+                            loaded.value.text
+                        )
+                    }
                     mainHandler.post {
                         currentIndex = 0
                         renderChapter(
                             fallbackChapter,
                             content,
                             EngineResult.Success(emptyList()),
+                            highlightMarkup
                         )
                     }
 
@@ -976,9 +986,53 @@ class SourceChapterActivity : Activity() {
         status.text = "正在加载：${chapter.title}"
         worker.execute {
             val result = runBlocking { safeEngineCall { engine.chapterContent(sourceId, bookUrl, chapter.url, bookName) } }
+            val highlightMarkup = (result as? EngineResult.Success)?.let { loaded ->
+                loadHighlightMarkup(
+                    loaded.value.title.ifBlank { chapter.title },
+                    loaded.value.text
+                )
+            }
             mainHandler.post {
                 if (result is EngineResult.Success) currentIndex = target
-                renderChapter(chapter, result, EngineResult.Success(chapters))
+                renderChapter(chapter, result, EngineResult.Success(chapters), highlightMarkup)
+            }
+        }
+    }
+
+
+    private fun loadHighlightMarkup(title: String, text: String): ReaderHighlightMarkup.Markup {
+        val rules = appDb.highlightRuleDao.findEnabledByBook(bookName, sourceId)
+        return ReaderHighlightMarkup.build(title, text, rules) {
+            !Thread.currentThread().isInterrupted
+        }
+    }
+
+    /** Re-read the sole Room owner after returning from an import/editor screen. */
+    private fun refreshHighlightMarkup() {
+        if (currentChapterText.isEmpty() || currentChapterUrl.isBlank()) return
+        val chapterUrl = currentChapterUrl
+        val chapterTitle = currentChapterTitle
+        val chapterText = currentChapterText
+        val requestGeneration = ++highlightRefreshGeneration
+        worker.execute {
+            val result = runCatching { loadHighlightMarkup(chapterTitle, chapterText) }
+            mainHandler.post {
+                if (isFinishing || isDestroyed ||
+                    requestGeneration != highlightRefreshGeneration ||
+                    currentChapterUrl != chapterUrl ||
+                    currentChapterTitle != chapterTitle ||
+                    currentChapterText != chapterText
+                ) return@post
+                val markup = result.getOrNull()
+                if (markup == null) {
+                    status.text = "阅读中 · 高亮规则暂不可用"
+                    return@post
+                }
+                if (currentHighlightMarkup != markup) {
+                    currentHighlightMarkup = markup
+                    pendingScrollY = body.scrollY.coerceAtLeast(0)
+                    renderReaderDocument()
+                }
             }
         }
     }
@@ -987,10 +1041,14 @@ class SourceChapterActivity : Activity() {
         chapter: BookChapter,
         result: EngineResult<app.badcat.engine.ChapterContent>,
         tocResult: EngineResult<List<BookChapter>>,
+        highlightMarkup: ReaderHighlightMarkup.Markup? = null,
     ) {
         when (result) {
             is EngineResult.Success -> {
                 currentChapterTitle = result.value.title.ifBlank { chapter.title }
+                currentChapterUrl = chapter.url
+                currentHighlightMarkup = highlightMarkup
+                highlightRefreshGeneration++
                 status.text = "阅读中 · ${currentIndex + 1}/${chapters.size.coerceAtLeast(1)} 章"
                 chapterTitleView.text = currentChapterTitle
                 currentChapterText = result.value.text
@@ -999,7 +1057,6 @@ class SourceChapterActivity : Activity() {
                 }
                 if (readingSessionStartedAt == 0L) readingSessionStartedAt = android.os.SystemClock.elapsedRealtime()
                 renderReaderDocument()
-                currentChapterUrl = chapter.url
                 preferences.edit().putString(readingProgressKey(sourceId, bookUrl), chapter.url).apply()
                 ReadingHistoryActivity.save(this, sourceId, bookUrl, bookName.ifBlank { "未命名书籍" }, chapter.url, result.value.title.ifBlank { chapter.title })
             }
@@ -1131,6 +1188,8 @@ class SourceChapterActivity : Activity() {
             foreground = foreground,
             bookTitle = bookName,
             chapterTitle = currentChapterTitle,
+            bodyMarkup = currentHighlightMarkup?.bodyHtml,
+            chapterTitleMarkup = currentHighlightMarkup?.titleHtml,
         )
         latestReaderBaseUrl = "https://reader.invalid/${++readerDocumentVersion}/"
         body.loadDataWithBaseURL(latestReaderBaseUrl, html, "text/html", "UTF-8", null)
@@ -1168,6 +1227,7 @@ class SourceChapterActivity : Activity() {
         if (::body.isInitialized && currentChapterText.isNotEmpty()) {
             pendingScrollY = body.scrollY
             renderReaderDocument()
+            refreshHighlightMarkup()
             if (readingSessionStartedAt == 0L) readingSessionStartedAt = android.os.SystemClock.elapsedRealtime()
         }
     }
@@ -1187,6 +1247,7 @@ class SourceChapterActivity : Activity() {
     override fun onDestroy() {
         lockScreenRunnable?.let { mainHandler.removeCallbacks(it) }
         mainHandler.removeCallbacks(infoRefreshRunnable)
+        highlightRefreshGeneration++
         window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         worker.shutdownNow()
         super.onDestroy()

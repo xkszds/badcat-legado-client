@@ -1,0 +1,44 @@
+package app.badcat.client
+
+import io.legado.app.data.entities.HighlightRule
+import io.legado.app.help.HighlightStyle
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class ReaderHighlightMarkupTest {
+    @Test
+    fun bodyMatchesAreEscapedAndStyled() {
+        val rule = HighlightRule(pattern = "secret").apply {
+            applyStyle(HighlightStyle(fill = 0xFFFFCC00.toInt(), bold = true))
+        }
+        val markup = ReaderHighlightMarkup.build("Chapter", "A secret & <word>", listOf(rule))
+        assertTrue(markup.completed)
+        assertTrue(markup.bodyHtml.contains("<span style=\"background-color:rgba("))
+        assertTrue(markup.bodyHtml.contains("font-weight:700"))
+        assertTrue(markup.bodyHtml.contains("secret</span>"))
+        assertTrue(markup.bodyHtml.contains("&amp; &lt;word&gt;"))
+    }
+
+    @Test
+    fun titleOnlyRuleDoesNotMarkBody() {
+        val rule = HighlightRule(pattern = "Chapter").apply {
+            applyToTitle = true
+            applyToBody = false
+            applyStyle(HighlightStyle(textColor = 0xFF123456.toInt()))
+        }
+        val markup = ReaderHighlightMarkup.build("Chapter 1", "Chapter body", listOf(rule))
+        assertTrue(markup.titleHtml.contains("<span style=\"color:rgba("))
+        assertFalse(markup.bodyHtml.contains("<span"))
+    }
+
+    @Test
+    fun cancellationDiscardsPartialMatches() {
+        val rule = HighlightRule(pattern = "x").apply {
+            applyStyle(HighlightStyle(fill = 0xFFFF0000.toInt()))
+        }
+        val markup = ReaderHighlightMarkup.build("Chapter", "x".repeat(100), listOf(rule)) { false }
+        assertFalse(markup.completed)
+        assertFalse(markup.bodyHtml.contains("<span"))
+    }
+}

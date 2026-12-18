@@ -37,9 +37,11 @@ internal object ReaderCssDocument {
         foreground: Int,
         bookTitle: String = "",
         chapterTitle: String = "",
+        bodyMarkup: String? = null,
+        chapterTitleMarkup: String? = null,
     ): String {
         val css = activeCss(context)
-        val paragraphs = text.replace("\r\n", "\n").replace('\r', '\n')
+        val paragraphs = bodyMarkup ?: text.replace("\r\n", "\n").replace('\r', '\n')
             .lineSequence()
             .map(String::trim)
             .filter(String::isNotBlank)
@@ -49,8 +51,9 @@ internal object ReaderCssDocument {
         val bookTitleMarkup = bookTitle.takeIf(String::isNotBlank)?.let {
             """<div class="reader-book-title">${escape(it)}</div>"""
         }.orEmpty()
-        val chapterTitleMarkup = chapterTitle.takeIf(String::isNotBlank)?.let {
-            """<h1 class="reader-chapter-title">${escape(it)}</h1>"""
+        val chapterTitleContent = chapterTitleMarkup ?: chapterTitle.takeIf(String::isNotBlank)?.let(::escape).orEmpty()
+        val chapterHeadingMarkup = chapterTitleContent.takeIf { chapterTitle.isNotBlank() }?.let {
+            """<h1 class="reader-chapter-title">$it</h1>"""
         }.orEmpty()
         return """
             <!doctype html><html><head><meta charset="utf-8">
@@ -67,7 +70,7 @@ internal object ReaderCssDocument {
             .reader-footer{margin-top:2em;padding:1em 0;text-align:center;font-size:.8em;opacity:.6}
             $css
             </style></head><body><main class="reader-root">
-            <header class="reader-header">$bookTitleMarkup$chapterTitleMarkup</header>
+            <header class="reader-header">$bookTitleMarkup$chapterHeadingMarkup</header>
             <article class="reader-content">$paragraphs</article>
             <footer class="reader-footer">本章结束</footer>
             </main></body></html>

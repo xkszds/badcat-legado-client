@@ -1,3 +1,9 @@
+## 1540 — Connect persisted highlight rules to the WebView reader
+
+- 日期：2026-12-18。
+- Connected the current `SourceChapterActivity` to the existing `appDb.highlightRuleDao`: chapter content is matched off the UI thread using the pinned `HighlightRuleMatcher`; the current reader's script-free HTML document receives escaped, bounded inline spans for title/body ranges. Navigation loads compute rules with the chapter; returning from import/editor triggers an asynchronous DAO refresh in `onResume`, fenced by chapter identity and refresh generation while preserving scroll position.
+- Added a focused `ReaderHighlightMarkupTest` source for escaped HTML, body/title scope and cancellation. It is source-only and has not been executed.
+- Host boundary: this WebView renderer maps supported style fields to CSS; `fontPath`/reserved text geometry are not reproduced by the upstream Canvas renderer, and are not claimed. This does not replace upstream ReadBook/Canvas. No Gradle, CI, APK, artifact download or server action.
 ## 1539 — Migrate pinned highlight matching and text-anchor helpers
 
 - 日期：2026-12-18。
