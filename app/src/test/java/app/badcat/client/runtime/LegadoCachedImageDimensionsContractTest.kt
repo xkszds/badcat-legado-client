@@ -50,7 +50,7 @@ class LegadoCachedImageDimensionsContractTest {
         assertTrue(source.contains("AndroidZipFile(descriptor, book.originName)"))
         assertTrue(source.contains("entry.size > MAX_EPUB_IMAGE_BYTES"))
         assertTrue(source.contains("readBoundedImageBytes(input, MAX_EPUB_IMAGE_BYTES)"))
-        assertTrue(source.contains("if (source == \"cover.jpeg\") return null"))
+        assertTrue(source.contains("if (source == \"cover.jpeg\") return readEpubCoverImageSize(zip)"))
         assertTrue(source.contains("zip.close()"))
         assertFalse(source.contains("EpubFile.getImage"))
         assertFalse(source.contains("ImageProvider.cacheImage"))

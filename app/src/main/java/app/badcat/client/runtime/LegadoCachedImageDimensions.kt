@@ -42,7 +42,7 @@ import kotlin.math.min
  * derived from PdfRenderer metadata. Uncached EPUB resources are read directly
  * from a read-only ZIP entry with a strict decompressed-byte cap; no EpubFile
  * owner is created, so cover initialization and image-cache writes are avoided.
- * Synthetic cover.jpeg, MOBI and other missing images remain unresolved.
+ * MOBI and other unsupported or missing images remain unresolved.
  */
 private const val MAX_EPUB_IMAGE_BYTES = 16 * 1024 * 1024
 private const val MAX_EPUB_METADATA_BYTES = 1024 * 1024
@@ -65,9 +65,9 @@ object LegadoCachedImageDimensions {
     }
 
     /**
-     * Read a normal EPUB resource directly from the archive. This deliberately
-     * does not construct EpubFile: its initializer may write a missing cover.
-     * "cover.jpeg" is synthetic in the pinned EpubFile API and is not a ZIP entry.
+     * Read an EPUB image directly from the archive. This deliberately does not
+     * construct EpubFile: its initializer may write a missing cover. The pinned
+     * synthetic "cover.jpeg" name is resolved separately through OPF metadata.
      */
     private fun readEpubImageSize(book: Book, source: String): Size? = runCatching {
         val href = URLDecoder.decode(source, "UTF-8")
