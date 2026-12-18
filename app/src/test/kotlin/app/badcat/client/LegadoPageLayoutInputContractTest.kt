@@ -12,6 +12,7 @@ import org.junit.Assert.assertTrue
 import app.badcat.client.runtime.LegadoPageImageSize
 import app.badcat.client.runtime.LegadoPageLayoutInputResolver
 import app.badcat.client.runtime.captureReviewIconAspectRatio
+import app.badcat.client.runtime.snapshotReviewIconSvgTemplate
 import org.junit.Test
 
 class LegadoPageLayoutInputContractTest {
@@ -154,6 +155,9 @@ class LegadoPageLayoutInputContractTest {
         assertEquals("<svg width=\"88px\" height=\"20px\"></svg>", parsed)
         assertEquals(2.5f, ratio!!, 0.001f)
 
+        assertEquals("<svg/>\", snapshotReviewIconSvgTemplate("  <svg/>  "))
+        assertNull(snapshotReviewIconSvgTemplate("x".repeat(512 * 1024 + 1)))
+        assertNull(snapshotReviewIconSvgTemplate("  "))
         assertNull(captureReviewIconAspectRatio("  ") { 1f })
         assertNull(captureReviewIconAspectRatio("<svg/>") { Float.NaN })
         assertNull(captureReviewIconAspectRatio("<svg/>") { 0f })

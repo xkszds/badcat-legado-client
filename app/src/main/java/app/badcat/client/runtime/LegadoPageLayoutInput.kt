@@ -115,6 +115,8 @@ data class LegadoPageStyleSnapshot(
     val reviewIconMaxPageWidthRatio: Float,
     /** SVG template aspect ratio captured for this layout; invalid upstream ratios fall back to 1:1. */
     val reviewIconAspectRatio: Float? = null,
+    /** Bounded immutable SVG template for renderer-side review icon generation. */
+    val reviewIconSvgTemplate: String? = null,
 ) {
     init {
         require(imageScalePercent > 0 && reviewIconScalePercent > 0) {
@@ -125,6 +127,9 @@ data class LegadoPageStyleSnapshot(
         }
         require(reviewIconAspectRatio == null || reviewIconAspectRatio.isFinite()) {
             "Review icon aspect ratio must be finite when captured"
+        }
+        require(reviewIconSvgTemplate == null || reviewIconSvgTemplate.length <= MAX_REVIEW_ICON_SVG_LENGTH) {
+            "Review icon SVG template exceeds the pinned parser limit"
         }
     }
 }
@@ -226,3 +231,6 @@ class LegadoPageLayoutInput(
 
 private fun <K, V> immutableMap(source: Map<K, V>): Map<K, V> =
     Collections.unmodifiableMap(LinkedHashMap(source))
+
+
+private const val MAX_REVIEW_ICON_SVG_LENGTH = 512 * 1024

@@ -39,10 +39,14 @@ internal object LegadoPageLayoutInputResolver {
         // the template with the count placeholder replaced by "88". Capture that
         // value at the immutable input boundary; pagination itself never reads config.
         val resolvedStyle = if (reviewIconSvgTemplate != null) {
+            val templateSnapshot = snapshotReviewIconSvgTemplate(reviewIconSvgTemplate)
             val aspectRatio = withContext(Dispatchers.Default) {
-                captureReviewIconAspectRatio(reviewIconSvgTemplate, SvgUtils::getAspectRatioFromSvgText)
+                captureReviewIconAspectRatio(templateSnapshot, SvgUtils::getAspectRatioFromSvgText)
             }
-            style.copy(reviewIconAspectRatio = aspectRatio)
+            style.copy(
+                reviewIconAspectRatio = aspectRatio,
+                reviewIconSvgTemplate = templateSnapshot,
+            )
         } else {
             style
         }
@@ -95,11 +99,14 @@ internal object LegadoPageLayoutInputResolver {
  * ReadBookConfig dependency in the page-layout snapshot. The upstream placeholder
  * is replaced with the same representative count used by ChapterProvider.
  */
+internal fun snapshotReviewIconSvgTemplate(template: String?): String? =
+    template?.trim()?.takeIf { it.isNotEmpty() && it.length <= 512 * 1024 }
+
 internal fun captureReviewIconAspectRatio(
     template: String?,
     parseAspectRatio: (String) -> Float?,
 ): Float? {
-    val normalized = template?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+    val normalized = snapshotReviewIconSvgTemplate(template) ?: return null
     val measured = runCatching {
         parseAspectRatio(normalized.replace("{{count}}", "88"))
     }.getOrNull()
