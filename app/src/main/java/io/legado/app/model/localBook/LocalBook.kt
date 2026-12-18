@@ -1,6 +1,8 @@
 package io.legado.app.model.localBook
 
 import java.util.concurrent.CancellationException
+import io.legado.app.R
+import io.legado.app.exception.TocEmptyException
 import java.io.IOException
 import java.io.FileOutputStream
 import java.io.FileNotFoundException
@@ -21,9 +23,7 @@ import android.net.Uri
 import io.legado.app.constant.AppLog
 import io.legado.app.data.entities.Book
 import io.legado.app.data.entities.BookChapter
-import io.legado.app.help.book.LocalTextBookReader
 import io.legado.app.help.book.getLocalUri
-import io.legado.app.help.book.isLocalTxt
 import io.legado.app.help.book.isPdf
 import io.legado.app.help.book.isMobi
 import io.legado.app.help.book.isUmd
@@ -79,12 +79,24 @@ object LocalBook {
         }
     }
 
+    fun getLastModified(book: Book): Result<Long> = runCatching {
+        val uri = book.getLocalUri()
+        val fileDoc = FileDoc.fromUri(uri, false)
+        if (fileDoc.exists()) fileDoc.lastModified
+        else throw FileNotFoundException("${uri.path} 文件不存在")
+    }
+
     fun getChapterList(book: Book): ArrayList<BookChapter> = when {
         book.isEpub -> EpubFile.getChapterList(book)
         book.isUmd -> UmdFile.getChapterList(book)
         book.isPdf -> PdfFile.getChapterList(book)
         book.isMobi -> MobiFile.getChapterList(book)
-        else -> throw IllegalArgumentException("Unsupported local book format: ${book.originName}")
+        else -> TextFile.getChapterList(book).also { chapters ->
+            if (chapters.isEmpty()) {
+                throw TocEmptyException(appCtx.getString(R.string.chapter_list_empty))
+            }
+            book.latestChapterTime = System.currentTimeMillis()
+        }
     }
 
     fun getContent(book: Book, chapter: BookChapter): String? = try {
@@ -93,8 +105,7 @@ object LocalBook {
             book.isUmd -> UmdFile.getContent(book, chapter)
             book.isPdf -> PdfFile.getContent(book, chapter)
             book.isMobi -> MobiFile.getContent(book, chapter)
-            book.isLocalTxt -> LocalTextBookReader.getContent(book, chapter)
-            else -> null
+            else -> TextFile.getContent(book, chapter)
         }
     } catch (error: Exception) {
         AppLog.put("获取本地书籍内容失败\n${error.localizedMessage}", error)
@@ -123,6 +134,7 @@ object LocalBook {
         UmdFile.clear(bookUrl)
         PdfFile.clear(bookUrl)
         MobiFile.clear(bookUrl)
+        TextFile.clear()
     }
 
     fun getCoverPath(book: Book): String {

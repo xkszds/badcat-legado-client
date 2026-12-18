@@ -1,3 +1,10 @@
+## Current status — 1573
+
+- Pinned TXT chapter parsing/default TOC rules are connected to LocalBook and the existing txtTocRuleDao; an empty-TOC guard prevents refreshToc from replacing stored chapters with an empty list.
+- Source-contract regression source is present but unexecuted. No Gradle, CI, APK or server action. Third-stage completion remains open.
+- Next: migrate AutoTask dual-slot JobScheduler/JobService and persisted Manifest lifecycle, then task management/debug UI and the service preference.
+
+
 ## Current status — 1572
 
 - AutoTaskRunner and notify/refreshToc action protocol are now present on main and reuse the registered Rhino runtime, SourceHelp raw-JSON source catalog, existing Book/Chapter DAO facade and BookHelp cache owner.

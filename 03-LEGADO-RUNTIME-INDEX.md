@@ -1,3 +1,11 @@
+## 1573 — Connect the pinned TXT chapter parser and TOC-rule defaults
+
+- 日期：2026-12-18。
+- Migrated the pinned `TextFile` parser and `defaultData/txtTocRule.json`. TXT TOC detection, encoding detection, byte-offset chapter ranges, long-chapter splitting, title replacement JS, per-chapter word counts and content reads now use the real parser rather than the previous content-only byte-range reader.
+- Connected `LocalBook.getChapterList/getContent/clear` to the parser and its cache. The parser reads/writes the existing `appDb.txtTocRuleDao`; when the table is empty it imports the pinned default rules asset into that same DAO. Added the local-file modified-time check through the existing `FileDoc` API.
+- Added an empty-TOC guard that throws the existing `TocEmptyException` before refreshToc can replace persisted chapters with an empty list. Added a focused source-contract regression.
+- Static source review only; tests are not executed. No Gradle, CI, APK, server or UI change.
+
 ## 1572 — Migrate AutoTask runner and action protocol onto the shared Rhino/reading owners
 
 - 日期：2026-12-18。
