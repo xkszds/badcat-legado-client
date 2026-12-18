@@ -17,9 +17,12 @@ import app.badcat.client.ReplaceRuleActivity
 import app.badcat.client.SourceCatalogActivity
 import io.legado.app.data.appDb
 import io.legado.app.data.entities.RssSource
+import io.legado.app.data.entities.HttpTTS
 import io.legado.app.constant.AppPattern
 import io.legado.app.help.config.AppConfig
 import io.legado.app.utils.splitNotBlank
+import io.legado.app.utils.isAbsUrl
+import io.legado.app.utils.isUri
 import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.LinearLayout
@@ -54,6 +57,7 @@ class OnLineImportActivity : AppCompatActivity() {
                 "bookSource", "replaceRule" -> importCatalog(type, source)
                 "highlightRule" -> showHighlightRule(source)
                 "rssSource" -> importRssSources(source)
+                "httpTts" -> importHttpTts(source)
                 "theme" -> showTheme(source)
                 "bookshelf" -> importBookshelf(source)
                 "readConfig" -> showMessage("导入成功", source)
@@ -80,6 +84,7 @@ class OnLineImportActivity : AppCompatActivity() {
             "/replaceRule" -> importCatalog("replaceRule", source)
             "/highlightRule" -> showHighlightRule(source)
             "/rssSource" -> importRssSources(source)
+            "/httpTts" -> importHttpTts(source)
             "/theme" -> showTheme(source)
             "/addToBookshelf" -> showAddToBookshelf(source)
             "/readConfig" -> viewModel.getReadConfig(source)
@@ -313,6 +318,89 @@ class OnLineImportActivity : AppCompatActivity() {
                     .show()
             } catch (error: Exception) {
                 showMessage("RSS 导入选项加载失败", error.localizedMessage ?: "无法读取书源替换规则")
+            }
+        }
+    }
+
+    private fun importHttpTts(source: String) {
+        lifecycleScope.launch {
+            try {
+                val sources = withContext(Dispatchers.IO) {
+                    val visited = linkedSetOf<String>()
+                    suspend fun collect(location: String, depth: Int): List<HttpTTS> {
+                        require(depth <= 8) { "HTTP TTS 链接嵌套层级过深" }
+                        if (!visited.add(location)) return emptyList()
+                        val uri = Uri.parse(location)
+                        val text = if (uri.scheme.equals("http", true) || uri.scheme.equals("https", true)) {
+                            fetchOnlineImportText(location)
+                        } else {
+                            contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
+                                ?: error("无法打开 HTTP TTS 文件：$location")
+                        }
+                        return if (text.trim().isAbsUrl() || text.trim().isUri()) {
+                            collect(text.trim(), depth + 1)
+                        } else {
+                            parseHttpTtsImportJson(text)
+                        }
+                    }
+                    collect(source, 0)
+                }
+                showHttpTtsImportDialog(sources)
+            } catch (error: Exception) {
+                showMessage("HTTP TTS 导入失败", error.localizedMessage ?: "无法读取 HTTP TTS 文件")
+            }
+        }
+    }
+
+    private fun showHttpTtsImportDialog(sources: List<HttpTTS>) {
+        if (sources.isEmpty()) {
+            showMessage("无法导入 HTTP TTS", "文件中没有可导入的朗读引擎。")
+            return
+        }
+        lifecycleScope.launch {
+            try {
+                val comparison = withContext(Dispatchers.IO) {
+                    compareHttpTtsImport(sources) { id -> appDb.httpTTSDao.get(id) }
+                }
+                val selected = comparison.selectStatus.toBooleanArray()
+                val labels = sources.mapIndexed { index, item ->
+                    val existing = comparison.existingSources[index]
+                    val state = when {
+                        existing == null -> "新增"
+                        item.lastUpdateTime > existing.lastUpdateTime -> "更新"
+                        else -> "已存在"
+                    }
+                    "${item.name} · $state\n${item.url}"
+                }.toTypedArray()
+                AlertDialog.Builder(this@OnLineImportActivity)
+                    .setTitle("导入 HTTP TTS（${sources.size}）")
+                    .setMultiChoiceItems(labels, selected) { _, which, checked ->
+                        selected[which] = checked
+                    }
+                    .setPositiveButton("导入") { _, _ ->
+                        val chosen = sources.filterIndexed { index, _ -> selected[index] }
+                        if (chosen.isEmpty()) {
+                            showMessage("未导入 HTTP TTS", "没有选择任何朗读引擎。")
+                            return@setPositiveButton
+                        }
+                        lifecycleScope.launch {
+                            try {
+                                withContext(Dispatchers.IO) {
+                                    appDb.runInTransaction {
+                                        appDb.httpTTSDao.insert(*chosen.toTypedArray())
+                                    }
+                                }
+                                showMessage("HTTP TTS 导入完成", "已导入 ${chosen.size} 个朗读引擎配置。当前阅读器尚未接入 HTTP TTS 播放。")
+                            } catch (error: Exception) {
+                                showMessage("HTTP TTS 导入失败", error.localizedMessage ?: "数据库写入失败")
+                            }
+                        }
+                    }
+                    .setNegativeButton("取消") { _, _ -> finish() }
+                    .setOnCancelListener { finish() }
+                    .show()
+            } catch (error: Exception) {
+                showMessage("HTTP TTS 导入失败", error.localizedMessage ?: "无法读取已有朗读引擎")
             }
         }
     }
