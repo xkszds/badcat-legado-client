@@ -1,3 +1,9 @@
+## 1636 — Add focused regression source for recorder invalidation state (TEST SOURCE ADDED, NOT EXECUTED)
+
+- 日期：2026-12-18；新增 `CanvasRecorderStateTest`，覆盖正常录制后变为 clean、录制期间发生 invalidate 时仍保持 dirty、下一次完整录制后恢复 clean。
+- Test follows the pinned upstream state regression and targets the actual `CanvasRecorderState` implementation introduced in 1635; no source-only grep assertion or mock pager is used.
+- Test source has not been executed. No Gradle, CI, APK, workflow or server activity. The recorder dependency remains a supporting rendering component, not a pagination producer; measured page offsets remain unavailable.
+
 ## 1635 — Port the pinned canvas-recorder and object-pool dependency slice (SOURCE PORTED, TEST NOT RUN)
 
 - 日期：2026-12-18；固定上游：`gedoor/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
