@@ -37,6 +37,7 @@ class LegadoMobiImageDimensionsContractTest {
         assertTrue(source.contains("MAX_MOBI_IMAGE_BYTES"))
         assertTrue(source.contains("channel.read(buffer, cursor)"))
         assertTrue(source.contains("Integer.toUnsignedLong"))
+        assertTrue(source.contains("recordIndex = LegadoMobiResourceLocator.recordIndex"))
         assertFalse(source.contains("MobiReader.readMobi"))
         assertFalse(source.contains("MobiFile("))
         assertFalse(source.contains("getTextRecord("))

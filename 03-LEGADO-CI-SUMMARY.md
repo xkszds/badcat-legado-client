@@ -1,4 +1,4 @@
-- **1650 (current):** Added bounded read-only MOBI/PDB image lookup for local MOBI/AZW3 and connected it to the image-dimension resolver. KF6/KF8 resource mapping, 1 MiB metadata cap, 16 MiB target-record cap, unsigned/monotonic PDB offsets and fail-closed bounds are implemented without full MobiReader/MobiFile construction. Added locator/source-contract tests and corrected one stale EPUB assertion; tests NOT EXECUTED. EPUB/PDF/MOBI probes are source-connected; actual TextChapterLayout page producer and chapter-bound review inputs remain open. No build/CI/APK/workflow/server action.
+- **1651 (current):** Follow-up found 1650's bounded MOBI PDB reader was not actually called by the existing image-dimension dispatcher. Added the missing `book.isMobi` dispatch and a resolver-wiring contract test. The 1650 KF6/KF8 bounded reader remains; tests NOT EXECUTED. PDF/EPUB/MOBI resolvers are now source-connected, but none is yet injected into the real TextChapterLayout/ImageColumn page producer; chapter-bound Review inputs and measured page offsets remain open. No build/CI/APK/workflow/server action.
 
 ## 1645 — Read-only image-dimension parity audit
 

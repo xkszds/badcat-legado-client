@@ -8,6 +8,7 @@ import io.legado.app.data.entities.Book
 import io.legado.app.help.book.BookHelp
 import io.legado.app.help.book.getLocalUri
 import io.legado.app.help.book.isPdf
+import io.legado.app.help.book.isMobi
 import me.ag2s.epublib.domain.EpubBook
 import me.ag2s.epublib.domain.EpubResourceProvider
 import me.ag2s.epublib.domain.LazyResource
@@ -60,6 +61,7 @@ object LegadoCachedImageDimensions {
         when {
             book.isPdf -> readPdfPageSize(book, source)
             book.isEpub -> readEpubImageSize(book, source)
+            book.isMobi -> LegadoMobiImageDimensions.read(book, source)
             else -> null
         }
     }

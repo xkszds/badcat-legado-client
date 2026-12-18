@@ -1,10 +1,18 @@
-## 1650 — Add bounded read-only MOBI image-resource lookup (SOURCE COMPLETE; NOT VERIFIED)
+## 1651 — Connect bounded MOBI dimensions to the image resolver (SOURCE COMPLETE; NOT VERIFIED)
+
+- 日期：2026-12-18；固定上游：`gedoor/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `7efe12721f220e0a648a57fad8f610306affb91a`。
+- Follow-up audit found Task 1650's PDB reader existed but `LegadoCachedImageDimensions.readExisting()` still dispatched only PDF and EPUB. The earlier Task 1650 statement that MOBI was connected was inaccurate; no MOBI image request could reach that reader.
+- Added the missing `Book.isMobi` dispatch branch to the existing read-only image-dimension entry point. MOBI now follows the same cache-first behavior as other local books, then the bounded PDB reader for uncached local MOBI/AZW3 images; unsupported/remote/malformed/oversized resources remain unresolved.
+- Added a resolver-dispatch contract test so a future refactor cannot silently leave the PDB reader orphaned. Existing KF6/KF8 locator tests remain. Tests NOT EXECUTED; source review only.
+- This closes only the resolver dispatch. The page producer still does not call `readExisting`; actual `TextChapterLayout`/ImageColumn injection, immutable chapter-scoped Review input and measured `TextPage.chapterPosition` remain open. No Gradle/test/build/CI/APK/workflow/server action. Default WebView UI and original APK/data untouched.
+
+## 1650 — Add bounded read-only MOBI image-resource lookup (PARSER ADDED; DISPATCH FIXED IN 1651)
 
 - 日期：2026-12-18；固定上游：`gedoor/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `c454ef1256baeb35f0754c8b8d93eb5d8146beca`。
-- Added an image-only PDB reader wired into `LegadoCachedImageDimensions` for local MOBI/AZW3 books. It reads the 78-byte PDB header, a bounded 16-bit record-offset table, record 0 (max 1 MiB), an optional KF8 boundary header, and only the requested image record (max 16 MiB). Unsigned offsets stay Long, offsets must be monotonic and inside the file, and positional reads loop until complete.
+- Added an image-only bounded PDB reader for local MOBI/AZW3 books. It was initially not dispatched by `LegadoCachedImageDimensions`; Task 1651 connects it. It reads the 78-byte PDB header, a bounded 16-bit record-offset table, record 0 (max 1 MiB), an optional KF8 boundary header, and only the requested image record (max 16 MiB). Unsigned offsets stay Long, offsets must be monotonic and inside the file, and positional reads loop until complete.
 - Mirrors pinned KF6 `recindex:N` and KF8 `kindle:embed:ID` base-32 mapping; `flow`, malformed IDs, invalid boundaries, unsupported URIs and out-of-range records fail closed. Hybrid KF6/KF8 selection follows the pinned boundary-record check while retaining the initial MOBI header resourceStart.
 - Does not construct `MobiReader`, `MobiBook` or `MobiFile`; therefore it does not decompress text records, create full-book offsets, or invoke cover initialization/cache writes. Only image bounds are decoded; SVG fallback remains bounded to the already-capped record bytes.
-- Added locator contract tests and source-contract coverage. Fixed a stale EPUB test assertion that did not match the production fallback branch. Tests NOT EXECUTED; static review only.
+- Added locator contract tests and source-contract coverage. Fixed a stale EPUB test assertion that did not match the production fallback branch. The missing resolver dispatch is recorded and fixed in Task 1651. Tests NOT EXECUTED; static review only.
 - Real `TextChapterLayout` page producer, measured `TextPage.chapterPosition` offsets and immutable chapter-bound ChapterProvider review inputs remain open. No Gradle/test/build/CI/APK/workflow/server action. Default WebView UI and original APK/data untouched.
 
 ## 1649 — Complete bounded read-only EPUB image-resource lookup (PARTIAL)

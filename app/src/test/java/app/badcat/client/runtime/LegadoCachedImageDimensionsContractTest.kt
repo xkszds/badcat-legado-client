@@ -25,6 +25,14 @@ class LegadoCachedImageDimensionsContractTest {
     }
 
     @Test
+    fun uncachedMobiImagesDispatchToBoundedReadOnlyPdbResolver() {
+        val source = projectFile("src/main/java/app/badcat/client/runtime/LegadoCachedImageDimensions.kt").readText()
+        assertTrue(source.contains("import io.legado.app.help.book.isMobi"))
+        assertTrue(source.contains("book.isMobi -> LegadoMobiImageDimensions.read(book, source)"))
+        assertTrue(source.indexOf("book.isEpub ->") < source.indexOf("book.isMobi ->"))
+    }
+
+    @Test
     fun uncachedPdfDimensionsUsePageMetadataWithoutRenderingOrCaching() {
         val source = projectFile("src/main/java/app/badcat/client/runtime/LegadoCachedImageDimensions.kt").readText()
 
