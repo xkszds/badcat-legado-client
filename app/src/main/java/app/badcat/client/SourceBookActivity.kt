@@ -1614,6 +1614,11 @@ class SourceChapterActivity : Activity(), ReadAloudReaderHost {
         val enabled = readerUiPrefs.getBoolean(ReaderSettingsActivity.KEY_PARAGRAPH_MODE, false)
         if (enabled == paragraphModeActive) return
         if (enabled) {
+            val positionKey = chapterScrollPositionKey(sourceId, bookUrl, currentChapterUrl)
+            if (pendingViewportItemId == null && currentChapterUrl.isNotBlank()) {
+                pendingViewportItemId = preferences.getString("${positionKey}_viewport_item", null)
+                pendingViewportOffsetPx = preferences.getInt("${positionKey}_viewport_offset", 0)
+            }
             val version = readerDocumentVersion
             val script = """
                 (function() {
@@ -1788,13 +1793,13 @@ class SourceChapterActivity : Activity(), ReadAloudReaderHost {
         super.onResume()
         if (::body.isInitialized) {
             applyReaderUiSettings()
-            applyParagraphModePreference()
             mainHandler.removeCallbacks(infoRefreshRunnable)
             mainHandler.postDelayed(infoRefreshRunnable, 60_000L)
         }
         if (::body.isInitialized && currentChapterText.isNotEmpty()) {
             pendingScrollY = body.scrollY
             renderReaderDocument()
+            applyParagraphModePreference()
             refreshHighlightMarkup()
             if (readingSessionStartedAt == 0L) readingSessionStartedAt = android.os.SystemClock.elapsedRealtime()
         }
