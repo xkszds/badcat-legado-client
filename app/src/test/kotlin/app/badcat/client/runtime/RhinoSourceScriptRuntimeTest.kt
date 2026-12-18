@@ -828,6 +828,149 @@ text + re.test('aa}}')"""
     }
 
     @Test
+    fun pinnedJsSourceEngineRunsMainJsOnceInFreshScopeForEachFunctionCall() {
+        RhinoSharedJsScopeRegistry.resetForTests()
+        try {
+            RhinoSharedJsScopeRegistry.install(
+                RhinoSharedJsScopeManager(
+                    cryptoJsTextProvider = { null },
+                    remoteJsLibCacheStore = InMemorySourceScriptFileCacheStore,
+                    compatibilityScript = "",
+                ),
+            )
+            val source = io.legado.app.data.entities.BookSource(
+                bookSourceUrl = "https://pure-js-main-lifecycle.example/",
+                bookSourceName = "Pure JS main lifecycle",
+                mainJs = """
+                    const invocationToken = 'ready';
+                    var invocationCount = (typeof invocationCount === 'undefined' ? 0 : invocationCount) + 1;
+                    function getInvocationState() {
+                        return invocationCount + ':' + invocationToken;
+                    }
+                """.trimIndent(),
+            )
+            val engine = io.legado.app.model.jsSource.JsSourceEngine(source, Dispatchers.IO)
+
+            assertEquals("1:ready", engine.callFunction("getInvocationState", emptyList()))
+            assertEquals("1:ready", engine.callFunction("getInvocationState", emptyList()))
+        } finally {
+            RhinoSharedJsScopeRegistry.resetForTests()
+        }
+    }
+
+    @Test
+    fun baseSourceHelpersAndHeaderScriptsDoNotAutoRunMainJs() = runBlocking {
+        val sourceId = "https://base-source-main-js-scope.example/"
+        val mainJs = "function mainJsOnly() { return 'main'; }"
+        val header = "<js>JSON.stringify({'X-MainJs': typeof mainJsOnly})</js>"
+        val rawJson = com.google.gson.Gson().toJson(
+            mapOf(
+                "bookSourceUrl" to sourceId,
+                "bookSourceName" to "BaseSource mainJs scope",
+                "mainJs" to mainJs,
+                "header" to header,
+            ),
+        )
+        val source = BookSource(
+            id = sourceId,
+            name = "BaseSource mainJs scope",
+            baseUrl = sourceId,
+            mainJs = mainJs,
+            header = header,
+            rawJson = rawJson,
+        )
+        val runtime = RhinoSourceScriptRuntime()
+
+        val helperResult = runtime.evaluate(
+            source,
+            "source.evalJS('typeof mainJsOnly') + '|' + source.getHeaderMap(false).get('X-MainJs')",
+        )
+        assertTrue("BaseSource helper scope unexpectedly inherited mainJs: $helperResult", helperResult is EngineResult.Success)
+        assertEquals("undefined|undefined", (helperResult as EngineResult.Success).value)
+
+        val headerScriptResult = runtime.evaluateSourceHeaderScript(source, "typeof mainJsOnly")
+        assertTrue("Header-script scope unexpectedly executed mainJs: $headerScriptResult", headerScriptResult is EngineResult.Success)
+        assertEquals("undefined", (headerScriptResult as EngineResult.Success).value)
+        runtime.clearSourceState(sourceId)
+    }
+
+    @Test
+    fun legacyLoginUiDefaultsExecutePureJsMainJsOnceInNestedBaseSourceScope() = runBlocking {
+        val sourceId = "https://legacy-login-main-js.example/"
+        val mainJs = "const legacyLoginDefault = 'from-main-js';"
+        val loginUi = "<js>JSON.stringify([{type:'text',name:'username',default:legacyLoginDefault}])</js>"
+        val rawJson = com.google.gson.Gson().toJson(
+            mapOf(
+                "bookSourceUrl" to sourceId,
+                "bookSourceName" to "Legacy login mainJs",
+                "mainJs" to mainJs,
+                "loginUi" to loginUi,
+            ),
+        )
+        val source = BookSource(
+            id = sourceId,
+            name = "Legacy login mainJs",
+            baseUrl = sourceId,
+            mainJs = mainJs,
+            loginUi = loginUi,
+            rawJson = rawJson,
+        )
+        val runtime = RhinoSourceScriptRuntime(sourceLoginSessionStore = InMemorySourceLoginSessionStore)
+
+        val result = runtime.evaluate(source, "source.getLoginInfoMap().get('username')")
+
+        assertTrue("Legacy Login UI did not evaluate its embedded mainJs: $result", result is EngineResult.Success)
+        assertEquals("from-main-js", (result as EngineResult.Success).value)
+        runtime.clearSourceState(sourceId)
+    }
+
+    @Test
+    fun loginUiV2ActionExecutesEmbeddedMainJsOnlyOnce() = runBlocking {
+        val sourceId = "https://main-js-login-action.example/"
+        val mainJs = """
+            const actionToken = 'main-js-action';
+            function loginAction(action, state, form) {
+                return JSON.stringify({
+                    state: { token: actionToken + ':' + action },
+                    close: false
+                });
+            }
+        """.trimIndent()
+        val loginUi = """{"version":2,"rows":[]}"""
+        val rawJson = com.google.gson.Gson().toJson(
+            mapOf(
+                "bookSourceUrl" to sourceId,
+                "bookSourceName" to "Main JS Login UI action",
+                "mainJs" to mainJs,
+                "loginUi" to loginUi,
+            ),
+        )
+        val source = BookSource(
+            id = sourceId,
+            name = "Main JS Login UI action",
+            baseUrl = sourceId,
+            mainJs = mainJs,
+            loginUi = loginUi,
+            rawJson = rawJson,
+        )
+        val runtime = RhinoSourceScriptRuntime()
+
+        val result = LegadoSourceLoginUiV2Service(runtime).dispatchAction(
+            source = source,
+            action = "submit",
+            stateJson = "{}",
+            formJson = "{}",
+        )
+
+        assertTrue("Login UI v2 action did not execute the embedded mainJs once: $result", result is EngineResult.Success)
+        assertEquals(
+            """{"token":"main-js-action:submit"}""",
+            (result as EngineResult.Success).value.stateJson,
+        )
+        runtime.clearSourceState(sourceId)
+    }
+
+    @Test
     fun sharedJsLibGlobalStateIsNamespacedBySourceClassAndBaseUrl() = runBlocking {
         val jsLib = "var sharedLibraryReady = true;"
         val source = BookSource(

@@ -1,3 +1,5 @@
+- **Current status — record 1670 (Phase 3):** Added focused Rhino mainJs lifecycle regression sources for direct JsSourceEngine invocation, BaseSource helper/header isolation, legacy login defaults and Login UI v2 action. NOT EXECUTED. No Gradle/test/CI/APK/workflow/server action; first-layer and second-layer validation remain unopened.
+
 - **1661 (current):** Clarified punctuation exclusion arrays remain paragraph-local while emitted line ranges are absolute chapter UTF-16 positions; added one non-zero-base regression source. NOT EXECUTED. No page producer/build/CI/APK/workflow/server action.
 
 - **1660:** ParagraphTextMetrics now accepts the paragraph's absolute chapter UTF-16 base and emits absolute chapter ranges while keeping breaker/compressor indexes local. Two instrumentation regression sources added; NOT EXECUTED. This is offset handoff only, not a page producer. No build/CI/APK/workflow/server action.

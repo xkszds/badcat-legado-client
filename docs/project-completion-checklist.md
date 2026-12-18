@@ -1,3 +1,12 @@
+## 1670 — Verify pinned mainJs lifecycle across pure-JS and BaseSource entry points (PHASE 3; REGRESSION SOURCES ADDED, TEST NOT RUN)
+
+- 日期：2026-12-19；固定上游：gedoor/legado@330e606c4d57e08adc056ff8ab7a4132c784da9；基于 main 6df134ea1d37bbf105f732d0ac0a085aa7214bc2。
+- Compared pinned JsSourceEngine, BaseSource.evalJS, AnalyzeUrl and login paths against current main. Pure-JS function calls create a fresh scope and execute mainJs once; ordinary BaseSource helper/header and AnalyzeUrl scopes do not auto-run mainJs; Login UI v2 composes the raw mainJs prefix with its render/action call; legacy dynamic login defaults evaluate getLoginJs() and the inline UI script in one scope.
+- Added focused regression sources for direct pinned JsSourceEngine fresh-scope behavior, BaseSource evalJS/header isolation, legacy dynamic login defaults using pure-JS mainJs, and Login UI v2 action single execution. Existing coverage already exercises root invocation count, AnalyzeUrl isolation, Login UI v2 render, source-global cleanup, jsLib refresh and remote-library cache invalidation.
+- No confirmed production execution-order defect was found, so production runtime code was not changed. The startsWith(mainJs) guard is retained because the Login UI v2 service composes the exact raw mainJs string at the start of its script; changing the execution order would risk duplicate top-level lexical declarations.
+- Regression sources NOT EXECUTED. No Gradle/test/build/CI/APK/workflow/server action. Existing reader UI and original APK/data remain untouched.
+- Next: continue the remaining Phase-3 source snapshot, scope invalidation and concurrency/cancellation boundaries, then resume the real pinned pagination producer. Phase 3 is not complete and no validation gate is claimed.
+
 ## 1669 — Key CryptoJS shared scope by the retained upstream BookSource identity (PHASE 3; SOURCE UPDATED, TEST NOT RUN)
 
 - 日期：2026-12-19；固定上游：`gedoor/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `950c0df2833f185db687ab687dcd9eea8809540f`。

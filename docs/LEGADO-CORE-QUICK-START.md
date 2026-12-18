@@ -1,3 +1,12 @@
+## 1670 — Verify pinned mainJs lifecycle across pure-JS and BaseSource entry points (PHASE 3; REGRESSION SOURCES ADDED, TEST NOT RUN)
+
+- 日期：2026-12-19；固定上游：gedoor/legado@330e606c4d57e08adc056ff8ab7a4132c784da9；基于 main 6df134ea1d37bbf105f732d0ac0a085aa7214bc2。
+- Compared pinned JsSourceEngine, BaseSource.evalJS, AnalyzeUrl and login paths against current main. Pure-JS function calls create a fresh scope and execute mainJs once; ordinary BaseSource helper/header and AnalyzeUrl scopes do not auto-run mainJs; Login UI v2 composes the raw mainJs prefix with its render/action call; legacy dynamic login defaults evaluate getLoginJs() and the inline UI script in one scope.
+- Added focused regression sources for direct pinned JsSourceEngine fresh-scope behavior, BaseSource evalJS/header isolation, legacy dynamic login defaults using pure-JS mainJs, and Login UI v2 action single execution. Existing coverage already exercises root invocation count, AnalyzeUrl isolation, Login UI v2 render, source-global cleanup, jsLib refresh and remote-library cache invalidation.
+- No confirmed production execution-order defect was found, so production runtime code was not changed. The startsWith(mainJs) guard is retained because the Login UI v2 service composes the exact raw mainJs string at the start of its script; changing the execution order would risk duplicate top-level lexical declarations.
+- Regression sources NOT EXECUTED. No Gradle/test/build/CI/APK/workflow/server action. Existing reader UI and original APK/data remain untouched.
+- Next: continue the remaining Phase-3 source snapshot, scope invalidation and concurrency/cancellation boundaries, then resume the real pinned pagination producer. Phase 3 is not complete and no validation gate is claimed.
+
 ## 1669 — Key CryptoJS shared scope by the retained upstream BookSource identity (PHASE 3; SOURCE UPDATED, TEST NOT RUN)
 
 - 日期：2026-12-19；固定上游：`gedoor/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `950c0df2833f185db687ab687dcd9eea8809540f`。
@@ -768,7 +777,7 @@
 
 - 仓库：xkszds/badcat-legado-client；唯一开发分支：main。
 - 固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9；不得静默升级。
-- 最新第三类任务记录：1669（进行中）；无 jsLib 时 CryptoScope 已使用 retained pinned BookSource 作为身份 owner；mainJs 嵌套 scope 与 jsLib 变更边界仍待审查。
+- 最新第三类任务记录：1670（进行中）；已对照 pinned JsSourceEngine、BaseSource、AnalyzeUrl 与登录路径；补充纯 JS fresh scope、BaseSource helper/header 隔离、legacy login defaults 和 Login UI v2 action 回归源码。NOT EXECUTED；未发现需要改变生产执行顺序的已确认差异。
 - 1616–1617 已将可选段落阅读器图片 click 脚本接入现有工厂创建的 RhinoSourceScriptRuntime/BaseSource evaluator，并恢复固定上游 SourceLoginJsExtensions 作为 java 对象；原生 book/chapter 与原始 result 仍由 source.evalJS 绑定，复用 source-scoped locks/cache/shared jsLib scope 和章节/Activity 生命周期 fence。原始图片 src expression（包括逗号加 JSON options 后缀）被保留；无 click 脚本的图片仍走现有 PhotoView 预览。默认 WebView 阅读 UI 未改变。
 - HTTP TTS 已从 1594–1599 接入 retained-session ExoPlayer 有界播放列表、可取消 Downloader、重试/静音回退策略、同章/下一章预取及基础 follow/EventBus 状态；这些仍是源码接线状态，运行验证未完成。
 - 1617 已闭合图片 click 脚本 java 对象与固定上游 SourceLoginJsExtensions 的源码接线差异；真实设备/Rhino runtime 行为尚未验证。1618–1619 已补齐可选列表的 UTF-16 章节位置/行索引映射、进度/seek/bookmark 回退、无障碍滚动动作、阅读操作辅助动作和列表尾部视口空间。1620–1623 已确认非零 pageIndex 必须来自真实 TextPage.chapterPosition，且全局排版状态、图片缓存副作用和书评宽度均不能省略。1624 进一步确认当前 main 尚无 ChapterProvider/TextChapterLayout/TextChapter/TextPage/TextLine/ImageProvider/ReadBook/JsSourceReview；现有阅读会话只持有 Badcat DTO，必须先迁入最小排版核心和真实模型桥接，不能只复制 ReadBookConfig 或添加未使用快照。不能用 WebView/RecyclerView 估算替代。
@@ -788,7 +797,9 @@
 
 ## 唯一下一步
 
-继续第三阶段真实分页生产链，不再回头重复已闭合的 EPUB/PDF/MOBI 只读图片探针：
+继续第三阶段剩余缺口。record 1670 已补齐 mainJs 生命周期的重点入口回归源码，但测试未执行，不能宣称运行验证通过；已有 jsLib 刷新、远程缓存失效和跨 runtime source-global 清理覆盖，不重复实现：
+1. 继续核对 retained BookSource raw-JSON 快照更新、旧 source/child scope 引用、并发刷新与取消 fence。
+2. 再把 pinned ChapterProvider 的 Review count/key maps、book/source/chapter identity、chapter index 和 request/version fence 作为不可变输入，接入真实 page producer 和消费方；禁止 Activity、ReadBook cursor 或全局单例回退。
 1. 先把 pinned `ChapterProvider` 的 Review `count/key` maps、book/source/chapter identity、chapter index 和 request/version fence 作为不可变输入，接入真实 page producer 和消费方；禁止 Activity、ReadBook cursor 或全局单例回退。
 2. 以 pinned `TextChapterLayout` 为核心，成组迁入 `TextChapter`、`TextPage`、`TextLine`、`TextParagraph`、columns 及其精确依赖；布局与绘制只在调用图证明可分离时拆分，不能使用 DTO、空实现或伪造列替代。
 3. 将有界只读图片尺寸输入接入真实 ImageColumn/layout，保持未解析资源 fail-closed。
