@@ -167,8 +167,17 @@ class ReadAloudPlaybackService : BaseService(), AudioManager.OnAudioFocusChangeL
             ContextCompat.startForegroundService(context, intent)
         }
 
-        fun dispatchParagraphChapter(next: Boolean): Boolean = dispatchActiveService {
-            if (it.paragraphMode && it.speechFollowState.followReadAloudPosition) it.loadAdjacentChapter(next)
+        fun dispatchParagraphChapter(next: Boolean): Boolean {
+            val service = activeService
+            if (service != null && service.paragraphMode && service.speechFollowState.followReadAloudPosition) {
+                service.mainHandler.post {
+                    if (activeService === service && service.paragraphMode && service.speechFollowState.followReadAloudPosition) {
+                        service.loadAdjacentChapter(next)
+                    }
+                }
+                return true
+            }
+            return ReadAloudReaderHostRegistry.current()?.requestVisibleChapter(next) ?: false
         }
 
         fun dispatchAddTimer(): Boolean = dispatchTimerCommand { it.addTimerInternal() }

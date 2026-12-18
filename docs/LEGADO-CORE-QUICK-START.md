@@ -1,3 +1,10 @@
+## 1604 — Preserve detached paragraph chapter navigation semantics (PARTIAL)
+
+- 日期：2026-12-18。
+- Added a visible-reader chapter navigation request to the retained host contract. When paragraph playback is active and follow is attached, changeParagraphChapter continues moving the speech chapter through the retained service/session. When the service is absent, not in paragraph mode, or follow is detached, the command now falls back to the existing SourceChapterActivity chapter navigation path, which detaches speech follow and moves only the visible reader.
+- Added host and facade/service contract regression assertions. Existing reader buttons, layout and WebView document remain unchanged. Tests NOT EXECUTED; no Gradle, CI, APK or server action.
+- Boundary: original Legado paragraph-reader viewport and paragraph-mode preference/UI entry remain unsupported; this only closes the chapter-navigation fallback contract for the existing WebView reader.
+
 ## 1603 — Make attached reader-host chapter requests cancellable (PARTIAL)
 
 - 日期：2026-12-18。

@@ -770,6 +770,13 @@ class SourceChapterActivity : Activity(), ReadAloudReaderHost {
         }
     }
 
+    override fun requestVisibleChapter(next: Boolean): Boolean {
+        if (!readAloudHostActive) return false
+        return mainHandler.post {
+            if (readAloudHostActive) moveChapter(if (next) 1 else -1)
+        }
+    }
+
     override fun cancelReadAloudChapterRequest() {
         ++readAloudChapterRequestGeneration
         mainHandler.post {

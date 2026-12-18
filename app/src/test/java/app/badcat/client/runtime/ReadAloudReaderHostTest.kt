@@ -129,6 +129,8 @@ class ReadAloudReaderHostTest {
         host.syncReadAloudProgress(3)
         host.showReadAloudStatus("朗读中")
         host.cancelReadAloudChapterRequest()
+        assertTrue(host.requestVisibleChapter(next = true))
+        assertEquals(1, host.visibleChapterDelta)
 
         assertEquals(1, host.cancelReadAloudRequestCount)
         assertEquals(3, host.lastProgress)
@@ -145,6 +147,7 @@ class ReadAloudReaderHostTest {
         var lastStatus: String = ""
         var lastProgress: Int = -1
         var cancelReadAloudRequestCount: Int = 0
+        var visibleChapterDelta: Int = 0
 
         override fun readAloudSnapshot(): ReadAloudReaderSnapshot? = value
 
@@ -172,6 +175,11 @@ class ReadAloudReaderHostTest {
 
         override fun cancelReadAloudChapterRequest() {
             cancelReadAloudRequestCount++
+        }
+
+        override fun requestVisibleChapter(next: Boolean): Boolean {
+            visibleChapterDelta += if (next) 1 else -1
+            return true
         }
 
         override fun syncReadAloudProgress(positionUtf16: Int) {

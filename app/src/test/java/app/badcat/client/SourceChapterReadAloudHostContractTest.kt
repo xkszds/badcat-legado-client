@@ -24,6 +24,8 @@ class SourceChapterReadAloudHostContractTest {
         assertTrue(source.contains("override fun requestReadAloudChapter("))
         assertTrue(source.contains("loadChapterAt(index, onLoaded, requestGeneration)"))
         assertTrue(source.contains("override fun cancelReadAloudChapterRequest()"))
+        assertTrue(source.contains("override fun requestVisibleChapter(next: Boolean)"))
+        assertTrue(source.contains("moveChapter(if (next) 1 else -1)"))
         assertTrue(source.contains("readAloudChapterRequestGeneration"))
         assertTrue(source.contains("override fun requestPreviousReadAloudChapter("))
         assertTrue(source.contains("override fun requestNextReadAloudChapter("))
