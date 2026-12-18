@@ -217,7 +217,46 @@ data class ChapterContent(
     val imageAnchors: List<ChapterImageAnchor> = emptyList(),
     /** False when a source image URL is missing or text replacement invalidated offsets. */
     val imageAnchorsComplete: Boolean = true,
+    /** Full upstream BookContent result when the Android ContentProcessor is connected. */
+    val bookContent: ProcessedBookContent? = null,
 )
+
+/** A serializable snapshot of the ReplaceRule rows that actually changed BookContent. */
+data class EffectiveReplaceRuleSnapshot(
+    val id: Long,
+    val name: String,
+    val group: String? = null,
+    val pattern: String,
+    val replacement: String,
+    val scope: String? = null,
+    val scopeTitle: Boolean = false,
+    val scopeSource: Boolean = false,
+    val scopeContent: Boolean = true,
+    val excludeScope: String? = null,
+    val isEnabled: Boolean = true,
+    val isRegex: Boolean = true,
+    val timeoutMillisecond: Long = 3000L,
+    val order: Int = Int.MIN_VALUE,
+)
+
+/** Platform-neutral preservation of every field returned by Legado's BookContent. */
+data class ProcessedBookContent(
+    val sameTitleRemoved: Boolean,
+    val textList: List<String>,
+    val effectiveReplaceRules: List<EffectiveReplaceRuleSnapshot>?,
+    val titleLength: Int = 0,
+    val displayTitle: String? = null,
+)
+
+fun interface BookContentProcessor {
+    suspend fun process(
+        source: BookSource,
+        bookUrl: String,
+        chapter: BookChapter,
+        bookName: String,
+        rawContent: String,
+    ): EngineResult<ProcessedBookContent>
+}
 
 /** Typed result keeps engine failures out of UI-specific exception handling. */
 sealed interface EngineResult<out T> {

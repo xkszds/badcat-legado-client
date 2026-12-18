@@ -53,6 +53,159 @@ class SourceChapterContentServiceTest {
     }
 
     @Test
+    fun freshCacheReprocessesTheStoredRawBodyWithCurrentBookContentRules() =
+        kotlinx.coroutines.runBlocking {
+            val source = BookSource(
+                id = "https://reader.example/",
+                name = "Cache processor",
+                baseUrl = "https://reader.example/",
+            )
+            val chapter = BookChapter(
+                index = 3,
+                title = "Chapter",
+                url = "https://reader.example/chapter/3",
+                bookUrl = "https://reader.example/book",
+            )
+            val cached = CachedChapterContent(
+                content = ChapterContent(title = "Old title", text = "Old processed text"),
+                savedAtEpochMillis = System.currentTimeMillis(),
+                rawContent = "cached raw body",
+            )
+            val cache = object : ChapterContentCache {
+                override suspend fun get(
+                    sourceId: String,
+                    bookUrl: String,
+                    chapterUrl: String,
+                ): CachedChapterContent = cached
+
+                override suspend fun put(
+                    sourceId: String,
+                    bookUrl: String,
+                    chapterUrl: String,
+                    value: CachedChapterContent,
+                ) = Unit
+            }
+            var networkRequests = 0
+            val gateway = SourceHttpGateway(
+                client = object : SourceRequestClient {
+                    override suspend fun execute(request: SourceHttpRequest): EngineResult<SourceHttpResponse> {
+                        networkRequests++
+                        return EngineResult.Failure(EngineErrorCode.NETWORK, "Cache should avoid network")
+                    }
+                },
+            )
+            val processor = BookContentProcessor { _, _, _, _, raw ->
+                assertEquals("cached raw body", raw)
+                EngineResult.Success(
+                    ProcessedBookContent(
+                        sameTitleRemoved = false,
+                        textList = listOf("Reprocessed: $raw"),
+                        effectiveReplaceRules = emptyList(),
+                        displayTitle = "Current title",
+                    ),
+                )
+            }
+
+            val result = assertIs<EngineResult.Success<ChapterContent>>(
+                SourceChapterContentService(
+                    http = gateway,
+                    cache = cache,
+                    bookContentProcessor = processor,
+                ).load(source, chapter.bookUrl, chapter, "Novel"),
+            ).value
+
+            assertEquals(0, networkRequests)
+            assertEquals("Current title", result.title)
+            assertEquals("Reprocessed: cached raw body", result.text)
+        }
+
+    @Test
+    fun bookContentProcessorPreservesMetadataRawBodyAndRemapsImageOffsets() =
+        kotlinx.coroutines.runBlocking {
+            val source = BookSource(
+                id = "https://reader.example/",
+                name = "BookContent fixture",
+                baseUrl = "https://reader.example/",
+                ruleContentJson = """{"content":"article@html"}""",
+            )
+            val response = SourceHttpResponse(
+                200,
+                "https://reader.example/chapter/1",
+                body = """<article>ab<img src="/inline.jpg" alt="Inline">cd</article>""",
+            )
+            val gateway = SourceHttpGateway(
+                client = object : SourceRequestClient {
+                    override suspend fun execute(request: SourceHttpRequest): EngineResult<SourceHttpResponse> =
+                        EngineResult.Success(response)
+                },
+            )
+            var cached: CachedChapterContent? = null
+            val cache = object : ChapterContentCache {
+                override suspend fun get(
+                    sourceId: String,
+                    bookUrl: String,
+                    chapterUrl: String,
+                ): CachedChapterContent? = cached
+
+                override suspend fun put(
+                    sourceId: String,
+                    bookUrl: String,
+                    chapterUrl: String,
+                    value: CachedChapterContent,
+                ) {
+                    cached = value
+                }
+            }
+            var receivedRaw: String? = null
+            val processor = BookContentProcessor { _, _, _, _, raw ->
+                receivedRaw = raw
+                EngineResult.Success(
+                    ProcessedBookContent(
+                        sameTitleRemoved = true,
+                        textList = listOf("Display title", "  $raw"),
+                        effectiveReplaceRules = listOf(
+                            EffectiveReplaceRuleSnapshot(
+                                id = 42L,
+                                name = "fixture rule",
+                                pattern = "x",
+                                replacement = "y",
+                                isRegex = false,
+                            ),
+                        ),
+                        titleLength = "Display title".length + 1,
+                        displayTitle = "Display title",
+                    ),
+                )
+            }
+            val chapter = BookChapter(
+                index = 0,
+                title = "Chapter",
+                url = response.finalUrl,
+                bookUrl = "https://reader.example/book",
+                baseUrl = response.finalUrl,
+            )
+
+            val result = assertIs<EngineResult.Success<ChapterContent>>(
+                SourceChapterContentService(
+                    http = gateway,
+                    cache = cache,
+                    bookContentProcessor = processor,
+                ).load(source, chapter.bookUrl, chapter, "Novel"),
+            ).value
+
+            assertTrue(receivedRaw?.contains("ab") == true && receivedRaw?.contains("cd") == true)
+            assertEquals("Display title\n  abcd", result.text)
+            assertEquals("Display title", result.title)
+            assertEquals(true, result.bookContent?.sameTitleRemoved)
+            assertEquals(42L, result.bookContent?.effectiveReplaceRules?.single()?.id)
+            assertEquals(18, result.imageAnchors.single().textOffsetUtf16)
+            assertTrue(result.imageAnchorsComplete)
+            assertEquals("abcd", cached?.rawContent)
+            assertEquals(2, cached?.rawImageAnchors?.single()?.textOffsetUtf16)
+            assertEquals(42L, cached?.content?.bookContent?.effectiveReplaceRules?.single()?.id)
+        }
+
+    @Test
     fun replacementContextUsesTheRealChapterPageBaseUrlAndIndex() = kotlinx.coroutines.runBlocking {
         val source = BookSource(
             id = "https://reader.example/",

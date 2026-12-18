@@ -1,0 +1,36 @@
+package app.badcat.client.runtime
+
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.File
+
+class LegadoBookContentProcessorContractTest {
+    @Test
+    fun productionEngineUsesOnePersistedLegadoContentProcessor() {
+        val processor = projectFile("src/main/java/app/badcat/client/runtime/LegadoBookContentProcessor.kt").readText()
+        val factory = projectFile("src/main/java/app/badcat/client/runtime/BadcatReadingEngineFactory.kt").readText()
+        val cache = projectFile("src/main/java/app/badcat/client/runtime/FileChapterContentCache.kt").readText()
+
+        assertTrue(processor.contains("appDb.bookDao.getBook(bookUrl)"))
+        assertTrue(processor.contains("book.origin != source.id"))
+        assertTrue(processor.contains("appDb.bookChapterDao.getChapterList(bookUrl)"))
+        assertTrue(processor.contains("ContentProcessor.get(book)"))
+        assertTrue(processor.contains("processor.upReplaceRules()"))
+        assertTrue(processor.contains("includeTitle = false"))
+        assertTrue(processor.contains("storedChapter.getDisplayTitle("))
+
+        assertTrue(factory.contains("bookContentProcessor = LegadoBookContentProcessor()"))
+        assertFalse(factory.contains("scopedTextReplacement = CatalogLegadoBookTextReplacement("))
+
+        assertTrue(cache.contains("rawContent"))
+        assertTrue(cache.contains("rawImageAnchors"))
+        assertTrue(cache.contains("bookContent"))
+        assertTrue(cache.contains("effectiveReplaceRules"))
+    }
+
+    private fun projectFile(path: String): File {
+        return listOf(File("app/$path"), File(path)).firstOrNull { it.isFile }
+            ?: error("Missing project file: $path")
+    }
+}

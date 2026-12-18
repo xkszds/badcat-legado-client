@@ -1155,9 +1155,14 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                     }
                     val contentTask = async(Dispatchers.IO) {
                         val savedChapter = runCatching {
-                            appDb.bookChapterDao.getChapterList(bookUrl)
-                                .firstOrNull { it.url == currentChapterUrl }
-                                ?.toEngineBookChapter()
+                            val savedBook = appDb.bookDao.getBook(bookUrl)
+                            if (savedBook?.origin != sourceId) {
+                                null
+                            } else {
+                                appDb.bookChapterDao.getChapterList(bookUrl)
+                                    .firstOrNull { it.url == currentChapterUrl }
+                                    ?.toEngineBookChapter()
+                            }
                         }.getOrNull()
                         val chapter = savedChapter ?: when (val toc = tocTask.await()) {
                             is EngineResult.Failure -> null

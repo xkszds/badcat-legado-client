@@ -9,7 +9,6 @@ import app.badcat.client.BadcatPurificationSettingsStore
 import app.badcat.engine.BookTextReplacement
 import app.badcat.engine.EngineErrorCode
 import app.badcat.engine.EngineResult
-import app.badcat.engine.CatalogLegadoBookTextReplacement
 import app.badcat.engine.BookSourceSearchUrlResolver
 import app.badcat.engine.OkHttpSourceRequestClient
 import app.badcat.client.runtime.createSharedJsLibFetcher
@@ -82,8 +81,8 @@ internal fun createBatchAnalyzeUrlRequest(
  *
  * All four source services share one gateway whose embedded evaluator is
  * selected from the BookSource supplied to each request. The source catalog
- * remains app-private and durable. Legado title/content replacement is part of
- * the chapter pipeline; original Badcat WebView injection and AdMark state are
+ * remains app-private and durable. The pinned Android ContentProcessor is the
+ * single title/content transformation owner; original Badcat WebView injection and AdMark state are
  * exposed through a separate coordinator created by this same factory.
  */
 class BadcatReadingEngineFactory(
@@ -311,11 +310,7 @@ class BadcatReadingEngineFactory(
             contentService = SourceChapterContentService(
                 http = gateway,
                 textReplacement = bookTextReplacement,
-                scopedTextReplacement = CatalogLegadoBookTextReplacement(
-                    catalog = replaceRuleCatalog,
-                    fallback = bookTextReplacement,
-                    jsEvaluator = RhinoLegadoJsReplacementEvaluator(),
-                ),
+                bookContentProcessor = LegadoBookContentProcessor(),
                 cache = FileChapterContentCache(context.applicationContext),
                 scriptRuntime = activeScriptRuntime,
             ),
