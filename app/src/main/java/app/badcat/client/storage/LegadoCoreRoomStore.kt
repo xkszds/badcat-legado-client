@@ -520,6 +520,23 @@ val LEGADO_MIGRATION_1_2 = object : Migration(1, 2) {
 }
 
 
+val LEGADO_MIGRATION_10_11 = object : Migration(10, 11) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("""
+            CREATE TABLE IF NOT EXISTS `auto_task_rules` (
+                `id` TEXT NOT NULL, `name` TEXT NOT NULL, `enable` INTEGER NOT NULL,
+                `cron` TEXT, `loginUrl` TEXT, `loginUi` TEXT, `loginCheckJs` TEXT,
+                `comment` TEXT, `script` TEXT NOT NULL, `header` TEXT, `jsLib` TEXT,
+                `concurrentRate` TEXT, `enabledCookieJar` INTEGER NOT NULL,
+                `customOrder` INTEGER NOT NULL, `lastRunAt` INTEGER NOT NULL,
+                `lastResult` TEXT, `lastError` TEXT, `lastLog` TEXT,
+                PRIMARY KEY(`id`)
+            )
+        """.trimIndent())
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_auto_task_rules_enable_customOrder` ON `auto_task_rules` (`enable`, `customOrder`)")
+    }
+}
+
 val LEGADO_MIGRATION_9_10 = object : Migration(9, 10) {
     override fun migrate(db: SupportSQLiteDatabase) {
         db.execSQL("""
@@ -689,7 +706,7 @@ val LEGADO_MIGRATION_2_3 = object : Migration(2, 3) {
  }
 }
 
-@Database(entities = [LegadoBookSourceCheckStateEntity::class, LegadoBookSourceEntity::class, LegadoBookEntity::class, LegadoBookChapterEntity::class, LegadoSearchBookEntity::class, LegadoBookSourceRawEntity::class, LegadoBookRawEntity::class, LegadoBookChapterRawEntity::class, LegadoSearchBookRawEntity::class, LegadoMigrationMarkerEntity::class, LegadoReadRecordEntity::class, Server::class, io.legado.app.data.entities.HighlightRule::class, io.legado.app.data.entities.RssSource::class, io.legado.app.data.entities.RssArticle::class, io.legado.app.data.entities.RssStar::class, io.legado.app.data.entities.RssReadRecord::class, io.legado.app.data.entities.HttpTTS::class, io.legado.app.data.entities.TxtTocRule::class, io.legado.app.data.entities.DictRule::class], views = [BookSourcePart::class], version = 10, exportSchema = true)
+@Database(entities = [LegadoBookSourceCheckStateEntity::class, LegadoBookSourceEntity::class, LegadoBookEntity::class, LegadoBookChapterEntity::class, LegadoSearchBookEntity::class, LegadoBookSourceRawEntity::class, LegadoBookRawEntity::class, LegadoBookChapterRawEntity::class, LegadoSearchBookRawEntity::class, LegadoMigrationMarkerEntity::class, LegadoReadRecordEntity::class, Server::class, io.legado.app.data.entities.HighlightRule::class, io.legado.app.data.entities.RssSource::class, io.legado.app.data.entities.RssArticle::class, io.legado.app.data.entities.RssStar::class, io.legado.app.data.entities.RssReadRecord::class, io.legado.app.data.entities.HttpTTS::class, io.legado.app.data.entities.TxtTocRule::class, io.legado.app.data.entities.DictRule::class, io.legado.app.data.entities.AutoTaskRule::class], views = [BookSourcePart::class], version = 11, exportSchema = true)
 @TypeConverters(LegadoRoomConverters::class)
 abstract class LegadoCoreDatabase : RoomDatabase() {
  abstract fun sourceParts(): LegadoBookSourcePartDao
@@ -713,10 +730,11 @@ abstract class LegadoCoreDatabase : RoomDatabase() {
  abstract fun httpTTS(): io.legado.app.data.dao.HttpTTSDao
  abstract fun txtTocRules(): io.legado.app.data.dao.TxtTocRuleDao
  abstract fun dictRules(): io.legado.app.data.dao.DictRuleDao
+ abstract fun autoTaskRules(): io.legado.app.data.dao.AutoTaskRuleDao
  companion object {
   @Volatile private var instance: LegadoCoreDatabase? = null
   fun get(context: Context): LegadoCoreDatabase = instance ?: synchronized(this) {
-   instance ?: Room.databaseBuilder(context.applicationContext, LegadoCoreDatabase::class.java, "legado-core-v1.db").addMigrations(LEGADO_MIGRATION_1_2, LEGADO_MIGRATION_2_3, LEGADO_MIGRATION_3_4, LEGADO_MIGRATION_4_5, LEGADO_MIGRATION_5_6, LEGADO_MIGRATION_6_7, LEGADO_MIGRATION_7_8, LEGADO_MIGRATION_8_9, LEGADO_MIGRATION_9_10).allowMainThreadQueries().build().also { instance = it }
+   instance ?: Room.databaseBuilder(context.applicationContext, LegadoCoreDatabase::class.java, "legado-core-v1.db").addMigrations(LEGADO_MIGRATION_1_2, LEGADO_MIGRATION_2_3, LEGADO_MIGRATION_3_4, LEGADO_MIGRATION_4_5, LEGADO_MIGRATION_5_6, LEGADO_MIGRATION_6_7, LEGADO_MIGRATION_7_8, LEGADO_MIGRATION_8_9, LEGADO_MIGRATION_9_10, LEGADO_MIGRATION_10_11).allowMainThreadQueries().build().also { instance = it }
   }
  }
 }

@@ -20,6 +20,7 @@ import io.legado.app.data.entities.RssSource
 import io.legado.app.data.entities.HttpTTS
 import io.legado.app.data.entities.TxtTocRule
 import io.legado.app.data.entities.DictRule
+import io.legado.app.data.entities.AutoTaskRule
 import io.legado.app.constant.AppPattern
 import io.legado.app.help.config.AppConfig
 import io.legado.app.utils.splitNotBlank
@@ -62,6 +63,7 @@ class OnLineImportActivity : AppCompatActivity() {
                 "httpTts" -> importHttpTts(source)
                 "txtRule" -> importTxtTocRules(source)
                 "dictRule" -> importDictRules(source)
+                "autoTask" -> importAutoTasks(source)
                 "theme" -> showTheme(source)
                 "bookshelf" -> importBookshelf(source)
                 "readConfig" -> showMessage("导入成功", source)
@@ -91,6 +93,7 @@ class OnLineImportActivity : AppCompatActivity() {
             "/httpTts" -> importHttpTts(source)
             "/txtRule", "/txtTocRule" -> importTxtTocRules(source)
             "/dictRule" -> importDictRules(source)
+            "/autoTask" -> importAutoTasks(source)
             "/theme" -> showTheme(source)
             "/addToBookshelf" -> showAddToBookshelf(source)
             "/readConfig" -> viewModel.getReadConfig(source)
@@ -572,6 +575,95 @@ class OnLineImportActivity : AppCompatActivity() {
                     .show()
             } catch (error: Exception) {
                 showMessage("字典规则导入失败", error.localizedMessage ?: "无法读取已有字典规则")
+            }
+        }
+    }
+
+    private fun importAutoTasks(source: String) {
+        lifecycleScope.launch {
+            try {
+                val tasks = withContext(Dispatchers.IO) {
+                    val visited = linkedSetOf<String>()
+                    suspend fun collect(location: String, depth: Int): List<AutoTaskRule> {
+                        require(depth <= 8) { "自动任务链接嵌套层级过深" }
+                        if (!visited.add(location)) return emptyList()
+                        val uri = Uri.parse(location)
+                        val text = if (uri.scheme.equals("http", true) || uri.scheme.equals("https", true)) {
+                            fetchOnlineImportText(location)
+                        } else {
+                            contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
+                                ?: error("无法打开自动任务文件：$location")
+                        }
+                        return if (text.trim().isAbsUrl() || text.trim().isUri()) {
+                            collect(text.trim(), depth + 1)
+                        } else {
+                            parseAutoTaskImportJson(text)
+                        }
+                    }
+                    collect(source, 0)
+                }
+                showAutoTaskImportDialog(tasks)
+            } catch (error: Exception) {
+                showMessage("自动任务导入失败", error.localizedMessage ?: "无法读取自动任务文件")
+            }
+        }
+    }
+
+    private fun showAutoTaskImportDialog(tasks: List<AutoTaskRule>) {
+        if (tasks.isEmpty()) {
+            showMessage("无法导入自动任务", "文件中没有可导入的自动任务。")
+            return
+        }
+        lifecycleScope.launch {
+            try {
+                val comparison = withContext(Dispatchers.IO) {
+                    compareAutoTaskImport(tasks) { id -> appDb.autoTaskRuleDao.getById(id) }
+                }
+                val selected = comparison.selectStatus.toBooleanArray()
+                val labels = tasks.mapIndexed { index, task ->
+                    val state = when {
+                        comparison.existingTasks[index] == null -> "新增"
+                        !sameAutoTaskForImport(task, comparison.existingTasks[index]!!) -> "更新"
+                        else -> "已存在"
+                    }
+                    buildString {
+                        append(task.name).append(" · ").append(state)
+                        task.cron?.takeIf(String::isNotBlank)?.let { append("\n").append(it) }
+                        task.comment?.takeIf(String::isNotBlank)?.let { append("\n").append(it) }
+                    }
+                }.toTypedArray()
+                AlertDialog.Builder(this@OnLineImportActivity)
+                    .setTitle("导入自动任务（${tasks.size}）")
+                    .setMultiChoiceItems(labels, selected) { _, which, checked ->
+                        selected[which] = checked
+                    }
+                    .setPositiveButton("导入") { _, _ ->
+                        val chosen = tasks.filterIndexed { index, _ -> selected[index] }
+                        if (chosen.isEmpty()) {
+                            showMessage("未导入自动任务", "没有选择任何自动任务。")
+                            return@setPositiveButton
+                        }
+                        lifecycleScope.launch {
+                            try {
+                                withContext(Dispatchers.IO) {
+                                    val validated = chosen.map(::validateImportedAutoTask)
+                                    val local = appDb.autoTaskRuleDao.all()
+                                    val prepared = prepareImportedAutoTasks(local, validated)
+                                    appDb.runInTransaction {
+                                        appDb.autoTaskRuleDao.upsert(*prepared.toTypedArray())
+                                    }
+                                }
+                                showMessage("自动任务导入完成", "已保存 ${chosen.size} 条任务配置；当前自动任务调度/执行服务尚未接入。")
+                            } catch (error: Exception) {
+                                showMessage("自动任务导入失败", error.localizedMessage ?: "数据库写入失败")
+                            }
+                        }
+                    }
+                    .setNegativeButton("取消") { _, _ -> finish() }
+                    .setOnCancelListener { finish() }
+                    .show()
+            } catch (error: Exception) {
+                showMessage("自动任务导入失败", error.localizedMessage ?: "无法读取已有自动任务")
             }
         }
     }

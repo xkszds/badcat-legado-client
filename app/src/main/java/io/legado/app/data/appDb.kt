@@ -11,6 +11,7 @@ import io.legado.app.data.dao.RssReadRecordDao
 import io.legado.app.data.dao.HttpTTSDao
 import io.legado.app.data.dao.TxtTocRuleDao
 import io.legado.app.data.dao.DictRuleDao
+import io.legado.app.data.dao.AutoTaskRuleDao
 import app.badcat.client.storage.toLegadoBook
 import app.badcat.client.storage.toLegadoBookChapter
 import app.badcat.client.storage.toRuntimeBook
@@ -44,6 +45,7 @@ class LegadoAppDatabaseFacade internal constructor(
     val httpTTSDao: HttpTTSDao,
     val txtTocRuleDao: TxtTocRuleDao,
     val dictRuleDao: DictRuleDao,
+    val autoTaskRuleDao: AutoTaskRuleDao,
 ) {
     fun <T> runInTransaction(block: () -> T): T = coreDatabase.runInTransaction(java.util.concurrent.Callable { block() })
 }
@@ -298,5 +300,6 @@ val appDb: LegadoAppDatabaseFacade by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
         httpTTSDao = coreDatabase.httpTTS(),
         txtTocRuleDao = coreDatabase.txtTocRules(),
         dictRuleDao = coreDatabase.dictRules(),
+        autoTaskRuleDao = coreDatabase.autoTaskRules(),
     )
 }

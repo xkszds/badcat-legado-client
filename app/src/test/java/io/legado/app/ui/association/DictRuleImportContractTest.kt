@@ -22,9 +22,12 @@ class DictRuleImportContractTest {
         val dao = projectFile("src/main/java/io/legado/app/data/dao/DictRuleDao.kt").readText()
         assertTrue(room.contains("Migration(9, 10)"))
         assertTrue(room.contains("CREATE TABLE IF NOT EXISTS `dictRules`"))
-        assertTrue(room.contains("version = 10"))
+        assertTrue(room.contains("version = 11"))
+        assertTrue(room.contains("Migration(10, 11)"))
+        assertTrue(room.contains("auto_task_rules"))
         assertTrue(room.contains("DictRule::class"))
         assertTrue(facade.contains("dictRuleDao = coreDatabase.dictRules()"))
+        assertTrue(facade.contains("autoTaskRuleDao = coreDatabase.autoTaskRules()"))
         assertTrue(dao.contains("fun getByName(name: String): DictRule?"))
     }
 

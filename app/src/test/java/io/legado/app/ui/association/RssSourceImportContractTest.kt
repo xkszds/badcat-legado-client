@@ -27,7 +27,9 @@ class RssSourceImportContractTest {
         val dao = projectFile("src/main/java/io/legado/app/data/dao/RssSourceDao.kt").readText()
         assertTrue(room.contains("Migration(6, 7)"))
         assertTrue(room.contains("CREATE TABLE IF NOT EXISTS `rssSources`"))
-        assertTrue(room.contains("version = 10"))
+        assertTrue(room.contains("version = 11"))
+        assertTrue(room.contains("Migration(10, 11)"))
+        assertTrue(room.contains("auto_task_rules"))
         assertTrue(room.contains("Migration(9, 10)"))
         assertTrue(room.contains("CREATE TABLE IF NOT EXISTS `dictRules`"))
         assertTrue(room.contains("Migration(8, 9)"))
@@ -48,6 +50,7 @@ class RssSourceImportContractTest {
         assertTrue(facade.contains("httpTTSDao = coreDatabase.httpTTS()"))
         assertTrue(facade.contains("txtTocRuleDao = coreDatabase.txtTocRules()"))
         assertTrue(facade.contains("dictRuleDao = coreDatabase.dictRules()"))
+        assertTrue(facade.contains("autoTaskRuleDao = coreDatabase.autoTaskRules()"))
         assertTrue(dao.contains("fun getRssSources(vararg sourceUrls: String)"))
     }
 
