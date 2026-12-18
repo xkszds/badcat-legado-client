@@ -1,3 +1,11 @@
+## 1629 — Add an identity-checked bridge to the real pinned pagination models (SOURCE UPDATED, TEST NOT RUN)
+
+- 日期：2026-12-18。
+- Added `LegadoPageLayoutModels.resolve`, which loads the real `BookSource` through the single `SourceHelp` source owner and the real persisted `Book`/`BookChapter` through the existing Room model store. It carries the exact immutable `ProcessedBookContent` snapshot; it does not reconstruct models from UI strings or config DTOs.
+- Resolution fails closed on missing/ambiguous chapters, volume rows, missing models, and source/book/chapter identity mismatches; work runs on IO and coroutine cancellation propagates.
+- Added a source-contract regression for the four-model bridge. Test NOT EXECUTED.
+- Boundary: this creates the verified real-model input bundle only. It is not yet called by a page-layout producer, does not snapshot geometry/review widths, does not isolate ChapterProvider, and does not produce measured TextPage offsets. Default WebView UI unchanged. No Gradle, CI, APK, workflow, server or original-app/data action.
+
 ## 1628 — Preserve BookContent in the live SourceChapterActivity snapshot producer (SOURCE UPDATED, TEST NOT RUN)
 
 - 日期：2026-12-18。
