@@ -32,11 +32,14 @@ import io.legado.app.base.BaseService
 import io.legado.app.constant.AppConst
 import io.legado.app.constant.NotificationId
 import io.legado.app.help.MediaHelp
+import io.legado.app.utils.getPrefBoolean
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import java.util.Locale
 import java.util.concurrent.atomic.AtomicLong
+
+internal enum class ReadAloudMediaKey { PLAY, PAUSE, TOGGLE, PREVIOUS, NEXT, STOP }
 
 /**
  * Foreground Android TTS playback over the existing Badcat reader session.
@@ -47,6 +50,16 @@ import java.util.concurrent.atomic.AtomicLong
 class ReadAloudPlaybackService : BaseService(), AudioManager.OnAudioFocusChangeListener {
 
     companion object {
+        @Volatile private var activeService: ReadAloudPlaybackService? = null
+
+        internal fun dispatchMediaKey(command: ReadAloudMediaKey): Boolean {
+            val service = activeService ?: return false
+            service.mainHandler.post {
+                if (activeService === service) service.handleMediaKey(command)
+            }
+            return true
+        }
+
         const val ACTION_START = "io.legado.app.read_aloud.START"
         private const val ACTION_PAUSE = "io.legado.app.read_aloud.PAUSE"
         private const val ACTION_RESUME = "io.legado.app.read_aloud.RESUME"
@@ -90,16 +103,27 @@ class ReadAloudPlaybackService : BaseService(), AudioManager.OnAudioFocusChangeL
 
     override fun onCreate() {
         super.onCreate()
+        activeService = this
         mediaSession = MediaSessionCompat(this, "BadcatReadAloud").apply {
             setFlags(
                 MediaSessionCompat.FLAG_HANDLES_MEDIA_BUTTONS or
                     MediaSessionCompat.FLAG_HANDLES_TRANSPORT_CONTROLS,
             )
+            val mediaButtonIntent = Intent(Intent.ACTION_MEDIA_BUTTON)
+                .setClass(this@ReadAloudPlaybackService, ReadAloudMediaButtonReceiver::class.java)
+            setMediaButtonReceiver(
+                PendingIntent.getBroadcast(
+                    this@ReadAloudPlaybackService,
+                    0,
+                    mediaButtonIntent,
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE,
+                ),
+            )
             setCallback(object : MediaSessionCompat.Callback() {
                 override fun onPlay() = resumePlayback()
                 override fun onPause() = pausePlayback()
-                override fun onSkipToNext() = loadAdjacentChapter(next = true)
-                override fun onSkipToPrevious() = loadAdjacentChapter(next = false)
+                override fun onSkipToNext() = navigateMediaButton(next = true)
+                override fun onSkipToPrevious() = navigateMediaButton(next = false)
                 override fun onStop() = stopSelf()
             })
             isActive = true
@@ -179,6 +203,17 @@ class ReadAloudPlaybackService : BaseService(), AudioManager.OnAudioFocusChangeL
             else -> if (intent == null) stopSelfResult(startId)
         }
         return START_NOT_STICKY
+    }
+
+    private fun handleMediaKey(command: ReadAloudMediaKey) {
+        when (command) {
+            ReadAloudMediaKey.PLAY -> resumePlayback()
+            ReadAloudMediaKey.PAUSE -> pausePlayback()
+            ReadAloudMediaKey.TOGGLE -> if (playing) pausePlayback() else resumePlayback()
+            ReadAloudMediaKey.PREVIOUS -> navigateMediaButton(next = false)
+            ReadAloudMediaKey.NEXT -> navigateMediaButton(next = true)
+            ReadAloudMediaKey.STOP -> stopSelf()
+        }
     }
 
     private fun startSession(sessionId: Long, positionUtf16: Int) {
@@ -308,6 +343,29 @@ class ReadAloudPlaybackService : BaseService(), AudioManager.OnAudioFocusChangeL
         val id = retainedSessionId ?: return
         ReadAloudReaderHostRegistry.updateProgress(id, position)
         snapshot = snapshot?.copy(progressUtf16 = position.coerceIn(0, snapshot?.text?.length ?: 0))
+    }
+
+    private fun navigateMediaButton(next: Boolean) {
+        if (getPrefBoolean("mediaButtonPerNext", false)) {
+            loadAdjacentChapter(next)
+        } else {
+            seekSpeechItem(next)
+        }
+    }
+
+    private fun seekSpeechItem(next: Boolean) {
+        val target = ParagraphSpeechQueue.adjacentItemStart(speechItems, speechIndex, next)
+        if (target == null) {
+            loadAdjacentChapter(next)
+            return
+        }
+        val continuePlayback = playing
+        playbackGeneration.incrementAndGet()
+        tts?.stop()
+        speechIndex = target
+        speechTextOffset = 0
+        if (continuePlayback) resumePlayback()
+        else updatePlaybackState(PlaybackStateCompat.STATE_PAUSED)
     }
 
     private fun loadAdjacentChapter(next: Boolean) {
@@ -499,6 +557,7 @@ class ReadAloudPlaybackService : BaseService(), AudioManager.OnAudioFocusChangeL
     override fun onDestroy() {
         playbackGeneration.incrementAndGet()
         playing = false
+        if (activeService === this) activeService = null
         runCatching { tts?.stop(); tts?.shutdown() }
         tts = null
         ttsReady = false

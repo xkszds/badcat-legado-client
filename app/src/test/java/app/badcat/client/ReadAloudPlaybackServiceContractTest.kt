@@ -16,6 +16,10 @@ class ReadAloudPlaybackServiceContractTest {
         assertTrue(service.contains("session.loadPrevious()"))
         assertTrue(service.contains("it.readAloudSnapshot()?.sessionId == id"))
         assertTrue(service.contains("MediaSessionCompat"))
+        assertTrue(service.contains("setMediaButtonReceiver("))
+        assertTrue(service.contains("getPrefBoolean(\"mediaButtonPerNext\", false)"))
+        assertTrue(service.contains("ParagraphSpeechQueue.adjacentItemStart(speechItems, speechIndex, next)"))
+        assertTrue(service.contains("ReadAloudPlaybackService.dispatchMediaKey(command)"))
         assertTrue(service.contains("MediaHelp.buildAudioFocusRequestCompat(this)"))
         assertTrue(service.contains("AudioManager.ACTION_AUDIO_BECOMING_NOISY"))
         assertTrue(service.contains("TextToSpeech"))
@@ -26,6 +30,12 @@ class ReadAloudPlaybackServiceContractTest {
         assertTrue(manifest.contains("android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"))
         assertTrue(manifest.contains("android:name=\"io.legado.app.service.ReadAloudPlaybackService\""))
         assertTrue(manifest.contains("android:foregroundServiceType=\"mediaPlayback\""))
+        assertTrue(manifest.contains("android:name=\"io.legado.app.service.ReadAloudMediaButtonReceiver\""))
+        val receiver = projectFile("src/main/java/io/legado/app/service/ReadAloudMediaButtonReceiver.kt").readText()
+        assertTrue(receiver.contains("KEYCODE_MEDIA_PLAY_PAUSE"))
+        assertTrue(receiver.contains("KEYCODE_HEADSETHOOK"))
+        assertTrue(receiver.contains("KEYCODE_MEDIA_NEXT"))
+        assertTrue(receiver.contains("KEYCODE_MEDIA_PREVIOUS"))
         assertTrue(constants.contains("channelIdReadAloud"))
     }
 

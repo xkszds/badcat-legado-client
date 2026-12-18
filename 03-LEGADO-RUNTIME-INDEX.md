@@ -1,3 +1,12 @@
+## 1586 — Migrate active-session headset and media-button routing
+
+- 日期：2026-12-18。
+- Added a dedicated `ReadAloudMediaButtonReceiver` and registered it for `ACTION_MEDIA_BUTTON`. The active playback service supplies the explicit mutable broadcast PendingIntent required for the system to attach the KeyEvent.
+- Routes PLAY/PAUSE/PLAY_PAUSE/HEADSETHOOK/NEXT/PREVIOUS/STOP only to an already-running playback service; the receiver never starts an orphan foreground service when no read-aloud session exists.
+- Honors the pinned `mediaButtonPerNext` preference: previous/next keys navigate chapters when enabled, otherwise they skip to the adjacent complete speech item using `ParagraphSpeechQueue.adjacentItemStart`, preserving multi-chunk paragraph identity. Chapter-boundary fallback uses the retained reader session.
+- Added receiver/manifest/service contract assertions. Tests not executed; no Gradle, CI, APK or server action. No reader UI changes.
+- Remaining BaseReadAloudService gaps include phone-call state handling/preferences, ChapterStopTimer and sleep-timer state/event/notification wiring, upstream ReadAloud facade and HTTP TTS service integration.
+
 ## 1585 — Add foreground TTS playback service over the retained reader session
 
 - 日期：2026-12-18。
