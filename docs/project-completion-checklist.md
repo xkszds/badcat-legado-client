@@ -1,3 +1,10 @@
+## 1562 — Migrate bounded map helpers required by AnalyzeRule
+
+- 日期：2026-12-18。
+- Migrated pinned `MapExtensions.kt` from `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`. This supplies the exact bounded `getOrPutLimit` cache behavior imported by the pending full `AnalyzeRule`, plus pinned case-insensitive `HashMap.has/get` helpers. The helper computes but does not retain new entries once the configured map size is reached; existing entries remain reusable.
+- Added focused regression source for case-insensitive lookup and cache-cap behavior. Test source is not executed.
+- This closes a concrete AnalyzeRule leaf dependency only; AnalyzeRule itself, WebBook and JS-source execution remain open. No Gradle, CI, APK, artifact download or server action.
+
 ## 1561 — Migrate typed batch chapter-content context
 
 - 日期：2026-12-18。
