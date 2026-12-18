@@ -15,6 +15,8 @@ import app.badcat.client.FileBookSourceCatalog
 import app.badcat.client.FileReplaceRuleCatalog
 import app.badcat.client.ReplaceRuleActivity
 import app.badcat.client.SourceCatalogActivity
+import io.legado.app.data.appDb
+import io.legado.app.data.entities.RssSource
 import app.badcat.engine.EngineResult
 import com.google.gson.JsonParser
 import kotlinx.coroutines.Dispatchers
@@ -39,6 +41,7 @@ class OnLineImportActivity : AppCompatActivity() {
             when (type) {
                 "bookSource", "replaceRule" -> importCatalog(type, source)
                 "highlightRule" -> showHighlightRule(source)
+                "rssSource" -> importRssSources(source)
                 "theme" -> showTheme(source)
                 "bookshelf" -> importBookshelf(source)
                 "readConfig" -> showMessage("导入成功", source)
@@ -64,6 +67,7 @@ class OnLineImportActivity : AppCompatActivity() {
             "/bookSource" -> importCatalog("bookSource", source)
             "/replaceRule" -> importCatalog("replaceRule", source)
             "/highlightRule" -> showHighlightRule(source)
+            "/rssSource" -> importRssSources(source)
             "/theme" -> showTheme(source)
             "/addToBookshelf" -> showAddToBookshelf(source)
             "/readConfig" -> viewModel.getReadConfig(source)
@@ -88,6 +92,92 @@ class OnLineImportActivity : AppCompatActivity() {
         if (supportFragmentManager.findFragmentByTag("ImportThemeDialog") == null) {
             ImportThemeDialog(source, true)
                 .show(supportFragmentManager, "ImportThemeDialog")
+        }
+    }
+
+    private fun importRssSources(source: String) {
+        lifecycleScope.launch {
+            try {
+                val sources = withContext(Dispatchers.IO) {
+                    val visited = linkedSetOf<String>()
+                    suspend fun collect(location: String, depth: Int): List<RssSource> {
+                        require(depth <= 8) { "订阅源链接嵌套层级过深" }
+                        if (!visited.add(location)) return emptyList()
+                        val uri = Uri.parse(location)
+                        val text = if (uri.scheme.equals("http", true) || uri.scheme.equals("https", true)) {
+                            fetchOnlineImportText(location)
+                        } else {
+                            contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
+                                ?: error("无法打开订阅源文件：$location")
+                        }
+                        return when (val parsed = parseRssSourceJson(text)) {
+                            is RssSourceImportJson.Sources -> parsed.items
+                            is RssSourceImportJson.SourceUrls -> parsed.items.flatMap { collect(it, depth + 1) }
+                        }
+                    }
+                    collect(source, 0)
+                }
+                showRssSourceImportDialog(sources)
+            } catch (error: Exception) {
+                showMessage("RSS 订阅源导入失败", error.localizedMessage ?: "无法读取订阅源文件")
+            }
+        }
+    }
+
+    private fun showRssSourceImportDialog(sources: List<RssSource>) {
+        if (sources.isEmpty()) {
+            showMessage("无法导入 RSS 订阅源", "文件中没有可导入的订阅源。")
+            return
+        }
+        lifecycleScope.launch {
+            try {
+                val comparison = withContext(Dispatchers.IO) {
+                    appDb.runInTransaction {
+                        compareImportedRssSources(sources) { urls ->
+                            appDb.rssSourceDao.getRssSources(*urls.toTypedArray())
+                        }
+                    }
+                }
+                val selected = comparison.selectStatus.toBooleanArray()
+                val labels = sources.map { item ->
+                    item.sourceName.ifBlank { item.sourceUrl } + "\n" + item.sourceUrl
+                }.toTypedArray()
+                AlertDialog.Builder(this@OnLineImportActivity)
+                    .setTitle("导入 RSS 订阅源（${sources.size}）")
+                    .setMultiChoiceItems(labels, selected) { _, which, checked ->
+                        selected[which] = checked
+                    }
+                    .setPositiveButton("导入") { _, _ ->
+                        val chosen = sources.mapIndexedNotNull { index, item ->
+                            if (!selected[index]) return@mapIndexedNotNull null
+                            comparison.existingSources[index]?.let { existing ->
+                                item.customOrder = existing.customOrder
+                            }
+                            item
+                        }
+                        if (chosen.isEmpty()) {
+                            showMessage("未导入 RSS 订阅源", "没有选择任何订阅源。")
+                            return@setPositiveButton
+                        }
+                        lifecycleScope.launch {
+                            try {
+                                withContext(Dispatchers.IO) {
+                                    appDb.runInTransaction {
+                                        appDb.rssSourceDao.insert(*chosen.toTypedArray())
+                                    }
+                                }
+                                showMessage("RSS 订阅源导入完成", "已导入 ${chosen.size} 个订阅源。")
+                            } catch (error: Exception) {
+                                showMessage("RSS 订阅源导入失败", error.localizedMessage ?: "数据库写入失败")
+                            }
+                        }
+                    }
+                    .setNegativeButton("取消") { _, _ -> finish() }
+                    .setOnCancelListener { finish() }
+                    .show()
+            } catch (error: Exception) {
+                showMessage("RSS 订阅源导入失败", error.localizedMessage ?: "无法读取现有订阅源")
+            }
         }
     }
 

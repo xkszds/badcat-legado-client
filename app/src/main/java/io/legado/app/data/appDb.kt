@@ -4,6 +4,10 @@ import app.badcat.client.FileBackedReplaceRuleDao
 import app.badcat.client.storage.LegadoCoreDatabase
 import app.badcat.client.storage.LegadoCoreModelStore
 import io.legado.app.data.dao.HighlightRuleDao
+import io.legado.app.data.dao.RssSourceDao
+import io.legado.app.data.dao.RssArticleDao
+import io.legado.app.data.dao.RssStarDao
+import io.legado.app.data.dao.RssReadRecordDao
 import app.badcat.client.storage.toLegadoBook
 import app.badcat.client.storage.toLegadoBookChapter
 import app.badcat.client.storage.toRuntimeBook
@@ -30,6 +34,10 @@ class LegadoAppDatabaseFacade internal constructor(
     val readRecordDao: LegadoReadRecordDaoAdapter,
     val serverDao: app.badcat.client.storage.LegadoServerDao,
     val highlightRuleDao: HighlightRuleDao,
+    val rssSourceDao: RssSourceDao,
+    val rssArticleDao: RssArticleDao,
+    val rssStarDao: RssStarDao,
+    val rssReadRecordDao: RssReadRecordDao,
 ) {
     fun <T> runInTransaction(block: () -> T): T = coreDatabase.runInTransaction(java.util.concurrent.Callable { block() })
 }
@@ -277,5 +285,9 @@ val appDb: LegadoAppDatabaseFacade by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
         readRecordDao = LegadoReadRecordDaoAdapter(coreModelStore),
         serverDao = coreDatabase.serverDao(),
         highlightRuleDao = coreDatabase.highlightRules(),
+        rssSourceDao = coreDatabase.rssSources(),
+        rssArticleDao = coreDatabase.rssArticles(),
+        rssStarDao = coreDatabase.rssStars(),
+        rssReadRecordDao = coreDatabase.rssReadRecords(),
     )
 }

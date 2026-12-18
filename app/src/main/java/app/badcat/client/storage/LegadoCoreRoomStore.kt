@@ -520,6 +520,65 @@ val LEGADO_MIGRATION_1_2 = object : Migration(1, 2) {
 }
 
 
+val LEGADO_MIGRATION_6_7 = object : Migration(6, 7) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("""
+            CREATE TABLE IF NOT EXISTS `rssSources` (
+                `sourceUrl` TEXT NOT NULL, `sourceName` TEXT NOT NULL, `sourceIcon` TEXT NOT NULL,
+                `sourceGroup` TEXT, `sourceComment` TEXT, `enabled` INTEGER NOT NULL,
+                `enableReadRecord` INTEGER NOT NULL DEFAULT 1, `variableComment` TEXT,
+                `jsLib` TEXT, `enabledCookieJar` INTEGER DEFAULT 0, `concurrentRate` TEXT,
+                `header` TEXT, `loginUrl` TEXT, `loginUi` TEXT, `loginCheckJs` TEXT,
+                `coverDecodeJs` TEXT, `sortUrl` TEXT, `singleUrl` INTEGER NOT NULL,
+                `articleStyle` INTEGER NOT NULL DEFAULT 0, `ruleArticles` TEXT,
+                `ruleNextPage` TEXT, `ruleTitle` TEXT, `rulePubDate` TEXT,
+                `ruleDescription` TEXT, `ruleImage` TEXT, `ruleLink` TEXT,
+                `ruleContent` TEXT, `nextContentUrl` TEXT, `contentWhitelist` TEXT,
+                `contentBlacklist` TEXT, `shouldOverrideUrlLoading` TEXT, `style` TEXT,
+                `enableJs` INTEGER NOT NULL DEFAULT 1, `loadWithBaseUrl` INTEGER NOT NULL DEFAULT 1,
+                `injectJs` TEXT, `preloadJs` TEXT, `startHtml` TEXT, `startStyle` TEXT,
+                `startJs` TEXT, `showWebLog` INTEGER NOT NULL DEFAULT 0,
+                `lastUpdateTime` INTEGER NOT NULL DEFAULT 0, `customOrder` INTEGER NOT NULL DEFAULT 0,
+                `type` INTEGER NOT NULL DEFAULT 0, `preload` INTEGER NOT NULL DEFAULT 0,
+                `cacheFirst` INTEGER NOT NULL DEFAULT 0, `searchUrl` TEXT,
+                PRIMARY KEY(`sourceUrl`)
+            )
+        """.trimIndent())
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_rssSources_sourceUrl` ON `rssSources` (`sourceUrl`)")
+        db.execSQL("""
+            CREATE TABLE IF NOT EXISTS `rssArticles` (
+                `origin` TEXT NOT NULL, `sort` TEXT NOT NULL, `title` TEXT NOT NULL,
+                `order` INTEGER NOT NULL, `link` TEXT NOT NULL, `pubDate` TEXT,
+                `description` TEXT, `content` TEXT, `image` TEXT,
+                `group` TEXT NOT NULL DEFAULT '默认分组', `read` INTEGER NOT NULL,
+                `variable` TEXT, `type` INTEGER NOT NULL DEFAULT 0,
+                `durPos` INTEGER NOT NULL DEFAULT 0,
+                PRIMARY KEY(`origin`, `link`, `sort`)
+            )
+        """.trimIndent())
+        db.execSQL("""
+            CREATE TABLE IF NOT EXISTS `rssStars` (
+                `origin` TEXT NOT NULL, `sort` TEXT NOT NULL, `title` TEXT NOT NULL,
+                `starTime` INTEGER NOT NULL, `link` TEXT NOT NULL, `pubDate` TEXT,
+                `description` TEXT, `content` TEXT, `image` TEXT,
+                `group` TEXT NOT NULL DEFAULT '默认分组', `variable` TEXT,
+                `type` INTEGER NOT NULL DEFAULT 0, `durPos` INTEGER NOT NULL DEFAULT 0,
+                PRIMARY KEY(`origin`, `link`)
+            )
+        """.trimIndent())
+        db.execSQL("""
+            CREATE TABLE IF NOT EXISTS `rssReadRecords` (
+                `record` TEXT NOT NULL, `title` TEXT, `readTime` INTEGER,
+                `read` INTEGER NOT NULL, `origin` TEXT NOT NULL DEFAULT '',
+                `sort` TEXT NOT NULL DEFAULT '', `image` TEXT,
+                `type` INTEGER NOT NULL DEFAULT 0, `durPos` INTEGER NOT NULL DEFAULT 0,
+                `pubDate` TEXT, PRIMARY KEY(`record`)
+            )
+        """.trimIndent())
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_rssReadRecords_origin` ON `rssReadRecords` (`origin`)")
+    }
+}
+
 val LEGADO_MIGRATION_5_6 = object : Migration(5, 6) {
     override fun migrate(db: SupportSQLiteDatabase) {
         db.execSQL("""
@@ -590,7 +649,7 @@ val LEGADO_MIGRATION_2_3 = object : Migration(2, 3) {
  }
 }
 
-@Database(entities = [LegadoBookSourceCheckStateEntity::class, LegadoBookSourceEntity::class, LegadoBookEntity::class, LegadoBookChapterEntity::class, LegadoSearchBookEntity::class, LegadoBookSourceRawEntity::class, LegadoBookRawEntity::class, LegadoBookChapterRawEntity::class, LegadoSearchBookRawEntity::class, LegadoMigrationMarkerEntity::class, LegadoReadRecordEntity::class, Server::class, io.legado.app.data.entities.HighlightRule::class], views = [BookSourcePart::class], version = 6, exportSchema = true)
+@Database(entities = [LegadoBookSourceCheckStateEntity::class, LegadoBookSourceEntity::class, LegadoBookEntity::class, LegadoBookChapterEntity::class, LegadoSearchBookEntity::class, LegadoBookSourceRawEntity::class, LegadoBookRawEntity::class, LegadoBookChapterRawEntity::class, LegadoSearchBookRawEntity::class, LegadoMigrationMarkerEntity::class, LegadoReadRecordEntity::class, Server::class, io.legado.app.data.entities.HighlightRule::class, io.legado.app.data.entities.RssSource::class, io.legado.app.data.entities.RssArticle::class, io.legado.app.data.entities.RssStar::class, io.legado.app.data.entities.RssReadRecord::class], views = [BookSourcePart::class], version = 7, exportSchema = true)
 @TypeConverters(LegadoRoomConverters::class)
 abstract class LegadoCoreDatabase : RoomDatabase() {
  abstract fun sourceParts(): LegadoBookSourcePartDao
@@ -607,10 +666,14 @@ abstract class LegadoCoreDatabase : RoomDatabase() {
  abstract fun readRecords(): LegadoReadRecordDao
  abstract fun serverDao(): LegadoServerDao
  abstract fun highlightRules(): io.legado.app.data.dao.HighlightRuleDao
+ abstract fun rssSources(): io.legado.app.data.dao.RssSourceDao
+ abstract fun rssArticles(): io.legado.app.data.dao.RssArticleDao
+ abstract fun rssStars(): io.legado.app.data.dao.RssStarDao
+ abstract fun rssReadRecords(): io.legado.app.data.dao.RssReadRecordDao
  companion object {
   @Volatile private var instance: LegadoCoreDatabase? = null
   fun get(context: Context): LegadoCoreDatabase = instance ?: synchronized(this) {
-   instance ?: Room.databaseBuilder(context.applicationContext, LegadoCoreDatabase::class.java, "legado-core-v1.db").addMigrations(LEGADO_MIGRATION_1_2, LEGADO_MIGRATION_2_3, LEGADO_MIGRATION_3_4, LEGADO_MIGRATION_4_5, LEGADO_MIGRATION_5_6).allowMainThreadQueries().build().also { instance = it }
+   instance ?: Room.databaseBuilder(context.applicationContext, LegadoCoreDatabase::class.java, "legado-core-v1.db").addMigrations(LEGADO_MIGRATION_1_2, LEGADO_MIGRATION_2_3, LEGADO_MIGRATION_3_4, LEGADO_MIGRATION_4_5, LEGADO_MIGRATION_5_6, LEGADO_MIGRATION_6_7).allowMainThreadQueries().build().also { instance = it }
   }
  }
 }
