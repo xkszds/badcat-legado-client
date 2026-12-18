@@ -1,0 +1,36 @@
+package app.badcat.client
+
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.File
+
+class ReadAloudPlaybackServiceContractTest {
+    @Test
+    fun `foreground TTS service retains reader session and releases all media resources`() {
+        val service = projectFile("src/main/java/io/legado/app/service/ReadAloudPlaybackService.kt").readText()
+        val manifest = projectFile("src/main/AndroidManifest.xml").readText()
+        val constants = projectFile("src/main/java/io/legado/app/constant/AppConst.kt").readText()
+        assertTrue(service.contains("ReadAloudReaderHostRegistry.retainSession(sessionId)"))
+        assertTrue(service.contains("ReadAloudReaderHostRegistry::releaseSession"))
+        assertTrue(service.contains("session.loadNext()"))
+        assertTrue(service.contains("session.loadPrevious()"))
+        assertTrue(service.contains("it.readAloudSnapshot()?.sessionId == id"))
+        assertTrue(service.contains("MediaSessionCompat"))
+        assertTrue(service.contains("MediaHelp.buildAudioFocusRequestCompat(this)"))
+        assertTrue(service.contains("AudioManager.ACTION_AUDIO_BECOMING_NOISY"))
+        assertTrue(service.contains("TextToSpeech"))
+        assertTrue(service.contains("ReadAloudParagraphMapper.map(value)"))
+        assertTrue(service.contains("ReadAloudReaderHostRegistry.updateProgress"))
+        assertTrue(service.contains("mediaSession?.release()"))
+        assertTrue(service.contains("tts?.shutdown()"))
+        assertTrue(manifest.contains("android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"))
+        assertTrue(manifest.contains("android:name=\"io.legado.app.service.ReadAloudPlaybackService\""))
+        assertTrue(manifest.contains("android:foregroundServiceType=\"mediaPlayback\""))
+        assertTrue(constants.contains("channelIdReadAloud"))
+    }
+
+    private fun projectFile(path: String): File {
+        return listOf(File("app/$path"), File(path)).firstOrNull { it.isFile }
+            ?: error("Missing project file: $path")
+    }
+}

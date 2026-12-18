@@ -1,3 +1,13 @@
+## 1585 — Add foreground TTS playback service over the retained reader session
+
+- 日期：2026-12-18。
+- Added `ReadAloudPlaybackService`, an Android foreground service that retains/releases the existing `ReadAloudReaderSession`, consumes `ReadAloudParagraphMapper` + `ParagraphSpeechQueue`, and speaks the current chapter through the platform `TextToSpeech` engine.
+- Added MediaSession transport controls and media metadata, audio-focus handling (including transient-focus resume), noisy-audio pause, a non-reference-counted partial wake lock, foreground media-playback notification/channel, and explicit teardown of TTS, MediaSession, focus, wake lock, notification and retained session.
+- Playback progress is mapped back to UTF-16 chapter offsets and synchronized through `ReadAloudReaderHostRegistry`. Previous/next chapter requests use the active reader host when available and the retained `ReadingEngine` session after Activity detach. Stale utterance/chapter callbacks are fenced by a generation counter; pause/resume retains the current speech offset.
+- Registered the service with `mediaPlayback` foreground type and added the required foreground-service/wake-lock permissions. Added a source-contract regression test.
+- This is an adapted playback-service foundation, **not full pinned BaseReadAloudService parity**: phone-call listener/preferences, chapter-stop/sleep-timer wiring, upstream ReadAloud facade, explicit MediaButtonReceiver integration, HTTP TTS service and reader UI entry point remain open. The existing reader UI/layout is unchanged; service start is exposed as an API but not wired into a menu.
+- Tests not executed. No Gradle, CI, APK, artifact download or server action.
+
 ## 1584 — Bridge reader snapshots into the existing paragraph speech queue
 
 - 日期：2026-12-18。

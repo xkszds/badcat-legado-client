@@ -1,3 +1,13 @@
+## 1585 — Add foreground TTS playback service over the retained reader session
+
+- 日期：2026-12-18。
+- Added `ReadAloudPlaybackService`, an Android foreground service that retains/releases the existing `ReadAloudReaderSession`, consumes `ReadAloudParagraphMapper` + `ParagraphSpeechQueue`, and speaks the current chapter through the platform `TextToSpeech` engine.
+- Added MediaSession transport controls and media metadata, audio-focus handling (including transient-focus resume), noisy-audio pause, a non-reference-counted partial wake lock, foreground media-playback notification/channel, and explicit teardown of TTS, MediaSession, focus, wake lock, notification and retained session.
+- Playback progress is mapped back to UTF-16 chapter offsets and synchronized through `ReadAloudReaderHostRegistry`. Previous/next chapter requests use the active reader host when available and the retained `ReadingEngine` session after Activity detach. Stale utterance/chapter callbacks are fenced by a generation counter; pause/resume retains the current speech offset.
+- Registered the service with `mediaPlayback` foreground type and added the required foreground-service/wake-lock permissions. Added a source-contract regression test.
+- This is an adapted playback-service foundation, **not full pinned BaseReadAloudService parity**: phone-call listener/preferences, chapter-stop/sleep-timer wiring, upstream ReadAloud facade, explicit MediaButtonReceiver integration, HTTP TTS service and reader UI entry point remain open. The existing reader UI/layout is unchanged; service start is exposed as an API but not wired into a menu.
+- Tests not executed. No Gradle, CI, APK, artifact download or server action.
+
 ## 1584 — Bridge reader snapshots into the existing paragraph speech queue
 
 - 日期：2026-12-18。
@@ -67,9 +77,9 @@
 
 - 仓库：xkszds/badcat-legado-client；唯一开发分支：main。
 - 固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9；不得静默升级。
-- 最新第三类记录：1579。HTTP TTS 可取消下载/原子文件缓存、MediaHelp/system TTS primitives、ParagraphItem/ParagraphItems、speech chunk queue、event-driven prefetch 与 follow-state 纯逻辑已迁入。
+- 最新第三类记录：1585。已迁入 HTTP TTS 可取消下载/原子文件缓存、MediaHelp/system TTS primitives、ParagraphItem/ParagraphItems、speech chunk queue、event-driven prefetch/follow-state、UTF-16 reader host/session/image anchors，以及基于现有 reader session 的 foreground platform-TTS playback service。
 - 1576 RSS feed/文章分页执行链已接入共享 AnalyzeUrl/AnalyzeRule；1574 AutoTask 模型、双槽 JobScheduler/JobService 与启动恢复已接入；1573 本地 TXT 目录/正文解析器已接入。
-- TTS 播放服务尚未闭合：BaseReadAloudService、HttpReadAloudService、ReadAloud/TTSReadAloudService、MediaSession/通知生命周期和阅读器接线仍缺真实宿主。
+- 1585 的 ReadAloudPlaybackService 已具备基础 MediaSession/通知/音频焦点/系统 TTS/进度回写和 detached session 章节加载，但尚未接入 reader UI；它不是完整 pinned BaseReadAloudService。PhoneStateListener、ChapterStopTimer/sleep timer wiring、显式 MediaButtonReceiver、ReadAloud facade、HttpReadAloudService 和 UI entry point 仍未闭合。
 - 所有新增回归测试源码仍未执行。不得声称编译、单测、模拟器、真实书源 E2E 或 APK 验证通过。
 
 ## 六阶段顺序
@@ -83,7 +93,7 @@
 
 ## 唯一下一步
 
-迁入 pinned `BaseReadAloudService` 的真实媒体会话生命周期：MediaSession、音频焦点、媒体按钮/耳机键、通知、前台服务、播放状态和销毁清理。服务启动时从当前 reader host 获取并 `retainSession`，停止时 `releaseSession`；Activity 不可用时通过保留的 `ReadAloudReaderSession` 加载下一章，并在 session 丢失时安全停止。随后迁入 `HttpReadAloudService`，复用 1577 的可取消 HTTP TTS 下载器、原子音频缓存、现有 AnalyzeUrl/shared transport、CookieStore 和 Media3 owners。不要复制上游 Canvas UI，不改变现有阅读器视觉布局。
+继续按 pinned `BaseReadAloudService` 逐项闭合 1585 尚缺的行为：显式媒体按钮/耳机键接收、电话状态监听及偏好语义、ChapterStopTimer 与 sleep timer 实际状态/通知事件接线、上游 ReadAloud 控制 facade，以及播放状态/焦点/唤醒锁边界的回归覆盖；不得把 1585 的适配服务误记为 BaseReadAloudService 已完整迁入。随后迁入 pinned `HttpReadAloudService`，复用 1577 的可取消 HTTP TTS 下载器、原子音频缓存、现有 AnalyzeUrl/shared transport、CookieStore 和 Media3 owners。最后再做 reader UI 入口集成；不要复制上游 Canvas UI，不改变现有阅读器视觉布局。
 
 ## 执行边界
 
