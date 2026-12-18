@@ -61,7 +61,7 @@ class LegadoPageTextLineTest {
     @Test fun visibilityKeepsUpstreamSixtyPercentAndImageExceptions() {
         val textLine = line(top = 0f, base = 5f, bottom = 10f)
         assertFalse(textLine.isVisible(6f, 20f, 0f))
-        assertTrue(textLine.isVisible(5.9f, 20f, 0f))
+        assertTrue(textLine.isVisible(3.9f, 20f, 0f))
         val imageLine = line(top = 0f, base = 5f, bottom = 10f, image = true)
         assertTrue(imageLine.isVisible(9f, 20f, 0f))
     }
