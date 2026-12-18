@@ -1,3 +1,11 @@
+## 1584 — Bridge reader snapshots into the existing paragraph speech queue
+
+- 日期：2026-12-18。
+- Added `ReadAloudParagraphMapper`: converts typed reader paragraph/image anchors into the existing `ParagraphItem`/`ParagraphPositionRange` model consumed by `ParagraphSpeechQueue`.
+- Text paragraphs are split at image offsets so speech chunks retain exact UTF-16 chapter positions; image items remain zero-width, ordered display items and are excluded from spoken text by the existing queue. Unresolved image URLs are not fabricated; surrounding text remains speakable.
+- Added regression sources for image/text ordering, supplementary-character offsets, unresolved images and speech-queue continuity. Tests not executed.
+- This prepares BaseReadAloudService integration but does not yet start playback or alter reader UI. No Gradle, CI, APK or server action.
+
 ## 1583 — Migrate ChapterStopTimer policy helper
 
 - 日期：2026-12-18。

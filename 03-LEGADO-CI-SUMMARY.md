@@ -1,3 +1,10 @@
+## Current status — 1584
+
+- Added ReadAloudParagraphMapper to convert reader UTF-16 text/image anchors into existing ParagraphItem/ParagraphPositionRange data for ParagraphSpeechQueue.
+- Mapper regression sources cover image ordering, emoji offsets, unresolved image URLs and speech text continuity; not executed.
+- BaseReadAloudService/HttpReadAloudService still not migrated. No Gradle, CI, APK, artifact download or server action.
+
+
 ## Current status — 1583
 
 - Migrated ChapterStopTimer count bounds, natural chapter completion and sleep-timer increment policy. Focused unit test source added but unexecuted.

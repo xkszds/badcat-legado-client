@@ -1,3 +1,8 @@
+## 1584 — Reader snapshot to paragraph speech queue adapter
+
+- `ReadAloudParagraphMapper` converts reader text ranges and typed image anchors into the existing `ParagraphItem` and `ParagraphPositionRange` contracts. Text is split around zero-width image items so canonical UTF-16 offsets remain accurate.
+- The existing `ParagraphSpeechQueue` remains the sole chunking/silent-text filter. This is a service adapter only; no playback service is wired yet.
+
 ## 1583 — Chapter stop timer policy
 
 - Added the pinned pure ChapterStopTimer helper and focused tests. It is not yet wired to a playback service or notification controls.
