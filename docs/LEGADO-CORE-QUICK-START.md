@@ -1,3 +1,11 @@
+## 1602 — Fence and cancel paragraph chapter transitions (PARTIAL)
+
+- 日期：2026-12-18。
+- Added explicit paragraph-chapter waiting state and a retained Job for detached-session chapter loading. Starting a new chapter transition cancels the previous detached load; results are accepted only for the current playback generation, and paragraph-mode results additionally require the service to still be waiting for that chapter. Preparing the accepted snapshot clears the waiting state.
+- Added a facade/service cancellation entry matching the pinned cancelParagraphChapterPlayback lifecycle: it invalidates the generation, cancels the retained detached load, stops current TTS/HTTP playback, clears transient paragraph announcement state and leaves playback paused. Service teardown also cancels the chapter job. Existing follow-attached host callbacks remain generation-fenced even though the Activity host does not expose a cancellable request handle.
+- Added focused generation/wait-state unit regression sources and service/facade contract assertions. Tests NOT EXECUTED. No Gradle, CI, APK, server action or UI/layout change.
+- Boundary: upstream's ReadBook-owned paragraph viewport, detached manual-navigation fallback and complete page/session transition behavior remain unsupported by the WebView host; no UI was added and third-category completion is not claimed.
+
 ## 1601 — Connect paragraph-item playback commands to the retained reader session (PARTIAL)
 
 - 日期：2026-12-18。

@@ -71,6 +71,9 @@ import java.io.File
 import java.util.Locale
 import java.util.concurrent.atomic.AtomicLong
 
+internal fun shouldAcceptParagraphChapterResult(paragraphMode: Boolean, waitingForChapter: Boolean, requestedGeneration: Long, activeGeneration: Long): Boolean =
+    requestedGeneration == activeGeneration && (!paragraphMode || waitingForChapter)
+
 internal enum class ReadAloudMediaKey { PLAY, PAUSE, TOGGLE, PREVIOUS, NEXT, STOP }
 
 /**
@@ -118,6 +121,9 @@ class ReadAloudPlaybackService : BaseService(), AudioManager.OnAudioFocusChangeL
         fun dispatchNextChapter(): Boolean = dispatchActiveService { it.loadAdjacentChapter(next = true) }
         fun dispatchPreviousParagraph(): Boolean = dispatchActiveService { it.seekSpeechItem(next = false) }
         fun dispatchNextParagraph(): Boolean = dispatchActiveService { it.seekSpeechItem(next = true) }
+        fun dispatchCancelParagraphChapterPlayback(): Boolean = dispatchActiveService {
+            it.cancelParagraphChapterPlaybackInternal()
+        }
 
         private inline fun dispatchActiveService(crossinline command: (ReadAloudPlaybackService) -> Unit): Boolean {
             val service = activeService ?: return false
@@ -193,6 +199,8 @@ class ReadAloudPlaybackService : BaseService(), AudioManager.OnAudioFocusChangeL
     private var utteranceTextStart = 0
     private var announcedParagraphId: String? = null
     private var paragraphMode = false
+    private var paragraphWaitingForChapter = false
+    private var paragraphChapterLoadJob: Job? = null
     private var tts: TextToSpeech? = null
     private var httpTts: HttpTTS? = null
     private var exoPlayer: ExoPlayer? = null
@@ -522,6 +530,9 @@ class ReadAloudPlaybackService : BaseService(), AudioManager.OnAudioFocusChangeL
     }
 
     private fun startSession(sessionId: Long, positionUtf16: Int, play: Boolean = true, paragraphItemId: String? = null, paragraph: Boolean = false) {
+        paragraphChapterLoadJob?.cancel()
+        paragraphChapterLoadJob = null
+        paragraphWaitingForChapter = false
         paragraphMode = paragraph
         engineConfigReady = false
         pendingPlaybackStart = play
@@ -615,6 +626,8 @@ class ReadAloudPlaybackService : BaseService(), AudioManager.OnAudioFocusChangeL
     }
 
     private fun prepareSnapshot(value: ReadAloudReaderSnapshot, paragraphItemId: String? = null) {
+        paragraphWaitingForChapter = false
+        paragraphChapterLoadJob = null
         playbackGeneration.incrementAndGet()
         cancelHttpStreamingQueue(clearPlayer = false)
         httpAudioJob?.cancel()
@@ -1211,6 +1224,12 @@ class ReadAloudPlaybackService : BaseService(), AudioManager.OnAudioFocusChangeL
     }
 
     private fun loadAdjacentChapter(next: Boolean, auto: Boolean = false) {
+        paragraphChapterLoadJob?.cancel()
+        paragraphChapterLoadJob = null
+        if (paragraphMode) {
+            paragraphWaitingForChapter = true
+            announcedParagraphId = null
+        }
         if (next && auto) {
             chapterStopTimer.onChapterCompleted()?.let { result ->
                 chapterToStop = result.remaining
@@ -1249,7 +1268,8 @@ class ReadAloudPlaybackService : BaseService(), AudioManager.OnAudioFocusChangeL
         } else null
         val callback: (ReadAloudReaderSnapshot?) -> Unit = { loaded ->
             mainHandler.post {
-                if (requestGeneration != playbackGeneration.get()) return@post
+                if (!shouldAcceptParagraphChapterResult(paragraphMode, paragraphWaitingForChapter, requestGeneration, playbackGeneration.get())) return@post
+                if (paragraphMode) paragraphChapterLoadJob = null
                 if (loaded == null) {
                     if (next) {
                         showStatus("已到最后一章")
@@ -1271,7 +1291,7 @@ class ReadAloudPlaybackService : BaseService(), AudioManager.OnAudioFocusChangeL
             stopSelf()
             return
         }
-        lifecycleScope.launch(Dispatchers.IO) {
+        val chapterLoad = lifecycleScope.launch(Dispatchers.IO) {
             val result = try {
                 session.loadChapter(targetChapterIndex)
             } catch (cancelled: CancellationException) {
@@ -1282,8 +1302,35 @@ class ReadAloudPlaybackService : BaseService(), AudioManager.OnAudioFocusChangeL
                 is EngineResult.Failure -> callback(null)
             }
         }
+        if (paragraphMode) paragraphChapterLoadJob = chapterLoad
     }
 
+    private fun cancelParagraphChapterPlaybackInternal() {
+        if (!paragraphMode) return
+        playbackGeneration.incrementAndGet()
+        paragraphChapterLoadJob?.cancel()
+        paragraphChapterLoadJob = null
+        paragraphWaitingForChapter = true
+        announcedParagraphId = null
+        pendingPlaybackStart = false
+        playing = false
+        timerShouldRun = false
+        httpAudioJob?.cancel()
+        httpAudioJob = null
+        cancelHttpPrefetch()
+        cancelHttpStreamingQueue(clearPlayer = false)
+        httpMediaPrepared = false
+        httpPlayingPause = false
+        exoPlayer?.pause()
+        tts?.stop()
+        snapshot?.let { current ->
+            EventBus.post(EventBus.PARAGRAPH_TTS_STOP, io.legado.app.model.ParagraphTtsStopped(current.bookUrl, current.chapterIndex, current.sessionId))
+        }
+        EventBus.post(EventBus.ALOUD_STATE, Status.PAUSE)
+        runCatching { wakeLock?.takeIf { it.isHeld }?.release() }
+        abandonAudioFocus()
+        updatePlaybackState(PlaybackStateCompat.STATE_PAUSED)
+    }
 
     private fun setTimerInternal(minute: Int) {
         timeMinute = minute.coerceIn(0, 180)
@@ -1484,6 +1531,9 @@ class ReadAloudPlaybackService : BaseService(), AudioManager.OnAudioFocusChangeL
 
     override fun onDestroy() {
         playbackGeneration.incrementAndGet()
+        paragraphChapterLoadJob?.cancel()
+        paragraphChapterLoadJob = null
+        paragraphWaitingForChapter = true
         cancelHttpStreamingQueue(clearPlayer = false)
         engineConfigGeneration.incrementAndGet()
         pendingPlaybackStart = false

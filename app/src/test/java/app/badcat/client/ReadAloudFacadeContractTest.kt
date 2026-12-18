@@ -13,6 +13,8 @@ class ReadAloudFacadeContractTest {
         assertTrue(facade.contains("dispatchParagraphChapter(next)"))
         assertTrue(facade.contains("fun playParagraph("))
         assertTrue(facade.contains("fun changeParagraphChapter(next: Boolean)"))
+        assertTrue(facade.contains("fun cancelParagraphChapterPlayback()"))
+        assertTrue(facade.contains("dispatchCancelParagraphChapterPlayback()"))
         assertTrue(facade.contains("ReadAloudPlaybackService.dispatchPause()"))
         assertTrue(facade.contains("ReadAloudPlaybackService.dispatchResume()"))
         assertTrue(facade.contains("ReadAloudPlaybackService.dispatchStop()"))

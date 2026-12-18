@@ -70,6 +70,8 @@ object ReadAloud {
 
     fun changeParagraphChapter(next: Boolean): Boolean = ReadAloudPlaybackService.dispatchParagraphChapter(next)
 
+    fun cancelParagraphChapterPlayback(): Boolean = ReadAloudPlaybackService.dispatchCancelParagraphChapterPlayback()
+
     fun pause(context: Context): Boolean = ReadAloudPlaybackService.dispatchPause()
 
     fun resume(context: Context): Boolean = ReadAloudPlaybackService.dispatchResume()
