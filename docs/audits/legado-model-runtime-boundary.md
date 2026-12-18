@@ -408,3 +408,8 @@ The named `SourceNavigationBoundBaseSource` proxy returns itself from `getSource
 ## Typed BatchContentContext on the retained BaseSource view (record 1665)
 
 The source-scoped BaseSource proxy now delegates `getBatchContext()` to the existing typed provider supplied by `RhinoSourceLoginExtensions`. The provider remains the host capability callback and can legitimately return null; this change does not create a production batch owner or complete Phase 5 cache/save semantics. Ordinary WebView use without a suppression marker and without a batch provider still returns the original BaseSource unchanged. Rhino runtime scopes retain one BaseSource view across `source`, `sourceApi`, and `java.getSource()`, including its navigation context and typed batch context.
+
+
+## Pinned java object binding (record 1666)
+
+Ordinary source execution now exposes the same context-bound BaseSource view as `java`, `source`, and `sourceApi`. Pure-JS execution exposes a pinned `JsSourceEngine` as `java`, configured with that same BaseSource view and the existing typed BatchContentContext provider; `source` and `sourceApi` share the view and `JsSourceEngine.getSource()` returns it. The engine's optional provider preserves the per-call batch context before falling back to the host capability provider. The custom Rhino helper bridge remains internal/fallback for descriptors without retained raw JSON. Cookie/cache global bindings remain a separate, unfinished lifecycle seam. No runtime verification is claimed.

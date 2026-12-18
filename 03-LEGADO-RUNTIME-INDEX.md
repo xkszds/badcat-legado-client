@@ -1,3 +1,12 @@
+## 1666 — Bind java to pinned BaseSource/JsSourceEngine with shared source identity (PHASE 3; SOURCE UPDATED, TEST NOT RUN)
+
+- 日期：2026-12-18；固定上游：`gedoor/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `1bdecf335db504435d6f3f13d8356963147998de`。
+- Ordinary BookSource rules now bind `java`, `source`, and `sourceApi` to the same retained, context-bound upstream BaseSource view. Pure-JS sources bind `java` to the pinned `JsSourceEngine` and bind `source`/`sourceApi` to that same BaseSource view; `JsSourceEngine.getSource()` returns the view.
+- `JsSourceEngine` now accepts an optional BaseSource binding and typed batch-context provider. Its function scope uses the shared source binding, propagates its navigation context, and returns its active per-call batch context before falling back to the host provider. Existing two-argument constructors retain their previous defaults.
+- The custom `RhinoSafeSourceJavaExtensions` remains an internal host/fallback bridge only when no retained raw-JSON source model is available; it is no longer the normal JS `java` object. The current cookie/cache global variables remain separate host bridges and are the next lifecycle gap.
+- Typed `BatchContentContext`, navigation suppression, NativeBaseSource property restrictions, and source snapshot invalidation are preserved. No production batch owner or Phase 5 cache/save semantics are claimed. UI, search/detail/catalog/content order, and the default WebView reader are unchanged.
+- Added regression sources for pure-JS engine binding and typed batch-context propagation. Tests NOT EXECUTED. No Gradle/test/build/CI/APK/workflow/server action; original APK/data untouched.
+
 ## 1665 — Preserve typed BatchContentContext on the retained BaseSource view (PHASE 3; SOURCE UPDATED, TEST NOT RUN)
 
 - 日期：2026-12-18；固定上游：`gedoor/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `88bac8cd47fcb43e70c1f574d25e3bba31e3810c`。
@@ -1618,7 +1627,7 @@
 
 ## 唯一下一步
 
-下一步将 `java` 绑定到固定上游的 BaseSource/JsSourceEngine 实现，同时保留 record 1665 接通的 typed BatchContentContext provider、source navigation context 与 NativeBaseSource 属性规则；随后再闭合 cookie/cache 全局对象生命周期，最后继续真实分页生产链。不要用自定义 DTO 或 no-op 代替上游对象：
+继续闭合 cookie/cache 全局对象身份与生命周期，使其与固定上游 CookieStore/CacheManager 行为一致；保留 record 1666 已接通的 BaseSource/JsSourceEngine、typed BatchContentContext provider、source navigation context 与 NativeBaseSource 属性规则。之后继续真实分页生产链。不要用自定义 DTO 或 no-op 代替上游对象：
 1. 先把 pinned `ChapterProvider` 的 Review `count/key` maps、book/source/chapter identity、chapter index 和 request/version fence 作为不可变输入，接入真实 page producer 和消费方；禁止 Activity、ReadBook cursor 或全局单例回退。
 2. 以 pinned `TextChapterLayout` 为核心，成组迁入 `TextChapter`、`TextPage`、`TextLine`、`TextParagraph`、columns 及其精确依赖；布局与绘制只在调用图证明可分离时拆分，不能使用 DTO、空实现或伪造列替代。
 3. 将有界只读图片尺寸输入接入真实 ImageColumn/layout，保持未解析资源 fail-closed。

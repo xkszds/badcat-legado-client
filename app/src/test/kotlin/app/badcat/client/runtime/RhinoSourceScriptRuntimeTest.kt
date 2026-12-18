@@ -65,6 +65,52 @@ class RhinoSourceScriptRuntimeTest {
         runtime.clearSourceState(sourceId)
     }
 
+
+    @Test
+    fun pureJsSourceUsesPinnedJsSourceEngineForJavaBinding() = runBlocking {
+        val sourceId = "https://pure-js-identity.example/"
+        val mainJs = "function getSourceKey() { return java.getSource().getKey(); }"
+        val rawJson = """{"bookSourceUrl":"$sourceId","bookSourceName":"Pure JS identity","mainJs":"$mainJs"}"""
+        val source = BookSource(
+            id = sourceId,
+            name = "Pure JS identity",
+            baseUrl = sourceId,
+            mainJs = mainJs,
+            rawJson = rawJson,
+        )
+        val runtime = RhinoSourceScriptRuntime()
+
+        val result = runtime.evaluate(
+            source,
+            "typeof java.callFunction + '|' + java.getSource().getKey() + '|' + source.getKey() + '|' + sourceApi.getKey()",
+        )
+
+        assertTrue("Expected pinned JsSourceEngine binding, got $result", result is EngineResult.Success)
+        assertEquals("function|$sourceId|$sourceId|$sourceId", (result as EngineResult.Success).value)
+        runtime.clearSourceState(sourceId)
+    }
+
+    @Test
+    fun jsSourceEnginePreservesTheTypedBatchContextProvider() {
+        val source = io.legado.app.data.entities.BookSource(
+            bookSourceUrl = "https://batch-js.example/",
+            bookSourceName = "Batch JS source",
+        )
+        val batchContext = io.legado.app.model.BatchContentContext(
+            source,
+            io.legado.app.data.entities.Book(),
+            emptyList(),
+        )
+        val engine = io.legado.app.model.jsSource.JsSourceEngine(
+            source,
+            Dispatchers.IO,
+            source,
+        ) { batchContext }
+
+        assertSame(batchContext, engine.getBatchContext())
+        assertSame(source, engine.getSource())
+    }
+
     @Test
     fun sourceSharedGlobalStateKeyMatchesPinnedBaseSourceExtensionFormula() {
         val jsLib = "{\"common\":\"https://cdn.example/shared.js\"}"

@@ -37,16 +37,20 @@ import kotlin.coroutines.CoroutineContext
 class JsSourceEngine(
     private val source: BookSource,
     private val coroutineContext: CoroutineContext? = null,
+    private val sourceBinding: BaseSource = source,
+    private val batchContextProvider: () -> BatchContentContext? = { null },
 ) : JsExtensions {
 
     /** 批量正文上下文,只在 getContentBatch 调用期间设置,供 java.cacheContent 回存 */
     private var batchContext: BatchContentContext? = null
 
-    override fun getSource(): BaseSource = source
+    override fun getSource(): BaseSource = sourceBinding
 
-    override fun getTag(): String = source.getTag()
+    override fun getTag(): String = sourceBinding.getTag() ?: source.getTag()
 
-    override fun getBatchContext(): BatchContentContext? = batchContext
+    override fun getSourceNavigationContext(): CoroutineContext = sourceBinding.getSourceNavigationContext()
+
+    override fun getBatchContext(): BatchContentContext? = batchContext ?: batchContextProvider()
 
     /**
      * 在批量正文上下文中调用 getContentBatch。
@@ -106,8 +110,8 @@ class JsSourceEngine(
         if (mainJs.isNullOrBlank()) throw NoStackTraceException("mainJs 为空,不是JS源")
         val bindings = buildScriptBindings { b ->
             b["java"] = this
-            b["source"] = source
-            b["sourceApi"] = source
+            b["source"] = sourceBinding
+            b["sourceApi"] = sourceBinding
             b["baseUrl"] = source.getKey()
             b["cookie"] = CookieStore
             b["cache"] = CacheManager
