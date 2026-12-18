@@ -1,4 +1,4 @@
-- **Current status — record 1672 (Phase 3):** Same-chapter reader snapshot refresh now preserves a valid measured page-offset table and invalidates it on chapter/text change; regression source added. NOT EXECUTED. No Gradle/test/CI/APK/workflow/server action; the actual TextChapterLayout page producer remains unimplemented and first-/second-layer validation remain unopened.
+- **Current status — record 1673 (Phase 3):** Pinned pagination producer dependency map refreshed: upstream page package has 43 Kotlin files vs 7 in target; TextChapterLayout remains coupled to global reader state and write-side effects, so entity/column/layout migration must be closed as a real group. Audit only; no source/test change or validation. Actual page producer remains unimplemented; first-/second-layer validation unopened.
 
 - **1661 (current):** Clarified punctuation exclusion arrays remain paragraph-local while emitted line ranges are absolute chapter UTF-16 positions; added one non-zero-base regression source. NOT EXECUTED. No page producer/build/CI/APK/workflow/server action.
 
