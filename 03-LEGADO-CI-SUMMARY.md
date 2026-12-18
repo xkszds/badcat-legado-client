@@ -1,3 +1,6 @@
+- **1678:** Added pinned ReviewColumn SVG count cap and rounded bitmap sizing to immutable per-layout review metrics; regression source NOT EXECUTED. Real TextPage producer remains open; no build/CI/APK/workflow/server action.
+- **Current status — record 1678 (Phase 3):** Immutable review metrics now cover count/key lookup, geometry, SVG count formatting and bitmap request dimensions; concrete TextLine/TextPage/ReviewColumn integration and measured offsets remain unported. First-/second-layer validation unopened.
+
 - **1677:** Added immutable per-layout review geometry matching pinned ChapterProvider scale/width/edge calculations; regression source NOT EXECUTED. Real TextPage producer remains open; no build/CI/APK/workflow/server action.
 - **Current status — record 1677 (Phase 3):** Immutable pagination input now includes review counts/keys and a per-layout geometry provider; TextChapterLayout/TextPage/TextLine/columns and measured offsets remain unported. First-/second-layer validation unopened.
 

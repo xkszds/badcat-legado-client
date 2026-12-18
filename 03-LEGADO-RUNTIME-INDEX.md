@@ -1,3 +1,11 @@
+## 1678 — Match pinned ReviewColumn SVG count and bitmap sizing contract (PHASE 3; SOURCE + REGRESSION ADDED, TEST NOT RUN)
+
+- 日期：2026-12-19；固定上游：`gedoor/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `1ef05397b1bbf3ae9fa5811c0b0f967da911ff60`。
+- Extended the immutable per-layout review geometry adapter with the exact pinned `ChapterProvider.getReviewCountText` 999 display cap and `ReviewColumn` rounded positive SVG bitmap request dimensions. Non-positive counts produce no icon request; geometry continues to use captured chapter review values, paint sizes, viewport and SVG aspect ratio only.
+- Added regression coverage for count formatting, title/body bitmap dimensions and no-icon cases. Tests NOT EXECUTED; compilation unverified. This closes the SVG sizing contract needed by the upcoming concrete ReviewColumn port, not the actual column/layout producer or page offsets.
+- WebView UI, original APK/data, workflows and CI unchanged. No Gradle/build/CI/APK/server action; Phase 3 remains open.
+- Next: migrate the real TextLine/TextPage and concrete ReviewColumn path to consume the immutable per-layout metrics, preserving drawing behavior while excluding global ChapterProvider and cache/config reads from layout measurement.
+
 ## 1677 — Replace global review geometry reads with immutable per-layout metrics (PHASE 3; SOURCE + REGRESSION ADDED, TEST NOT RUN)
 
 - 日期：2026-12-19；固定上游：`gedoor/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `d3cd959571cc356869a0d57c626c4f25efaa73b0`。

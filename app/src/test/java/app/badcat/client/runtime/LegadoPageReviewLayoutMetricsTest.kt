@@ -63,6 +63,17 @@ class LegadoPageReviewLayoutMetricsTest {
         assertEquals(27f, metrics(aspect = 9f, maxRatio = 1f).width(isTitle = true), 0.001f)
     }
 
+    @Test fun svgCountTextAndBitmapDimensionsMatchPinnedReviewColumnRequests() {
+        val layout = metrics(aspect = 2f, maxRatio = 1f)
+        assertEquals("999", layout.countText(1000))
+        assertEquals("999", layout.countText(999))
+        assertEquals("0", layout.countText(0))
+        assertEquals(LegadoPageReviewIconSize(54, 30), layout.iconSize(1000, isTitle = true))
+        assertEquals(LegadoPageReviewIconSize(36, 20), layout.iconSize(1, isTitle = false))
+        assertNull(layout.iconSize(0, isTitle = true))
+        assertNull(layout.iconSize(-1, isTitle = false))
+    }
+
     @Test fun trailingInsetAndDoublePageStartUseCapturedViewport() {
         val layout = metrics(aspect = 1f, maxRatio = 1f)
         assertEquals(28f, layout.trailingInset(true, 0f, 1f), 0.001f)
