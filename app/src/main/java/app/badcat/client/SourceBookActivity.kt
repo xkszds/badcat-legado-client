@@ -35,6 +35,8 @@ import io.legado.app.constant.EventBus
 import io.legado.app.constant.Status
 import app.badcat.engine.BookChapter
 import app.badcat.engine.ChapterImageAnchor
+import io.legado.app.data.entities.BookSource as LegadoBookSource
+import app.badcat.client.storage.buildLegadoBookCatalogSnapshot
 import app.badcat.engine.ChapterCatalogQuery
 import app.badcat.engine.EngineResult
 import app.badcat.engine.ReadingEngine
@@ -283,7 +285,7 @@ class SourceBookActivity : Activity() {
         startReadingButton.isEnabled = false
         startReadingButton.text = "正在加载目录…"
         worker.execute {
-            val (detail, toc) = runBlocking {
+            val (detail, toc, persistenceFailure) = runBlocking {
                 // Fetch detail once, then reuse its TOC URL/name. The old parallel path
                 // fetched the same detail page again inside chaptersIncrementalWithFallback.
                 val loadedDetail = safeEngineCall {
@@ -302,7 +304,36 @@ class SourceBookActivity : Activity() {
                         }
                     }
                 }
-                loadedDetail to tocResult
+                val saveFailure = if (detailValue != null && tocResult is EngineResult.Success) {
+                    runCatching {
+                        val source = SourceHelp.getSource(sourceId) as? LegadoBookSource
+                            ?: error("未找到当前书源，无法保存书籍目录")
+                        val previousBook = appDb.coreModelStore.bookBlocking(bookUrl)
+                        check(previousBook == null || previousBook.origin == sourceId) {
+                            "当前书籍已关联其他书源，拒绝覆盖"
+                        }
+                        val previousChapters = appDb.coreModelStore.chaptersBlocking(bookUrl)
+                        val snapshot = buildLegadoBookCatalogSnapshot(
+                            sourceId = sourceId,
+                            sourceName = source.bookSourceName,
+                            bookUrl = bookUrl,
+                            fallbackBookName = bookName,
+                            detail = detailValue,
+                            chapters = tocResult.value,
+                            previousBook = previousBook,
+                            previousChapters = previousChapters,
+                            tocCountWords = io.legado.app.help.config.AppConfig.tocCountWords,
+                            checkedAt = System.currentTimeMillis(),
+                        )
+                        appDb.coreModelStore.replaceBookAndChaptersBlocking(
+                            snapshot.first,
+                            snapshot.second,
+                        )
+                    }.exceptionOrNull()?.message
+                } else {
+                    null
+                }
+                Triple(loadedDetail, tocResult, saveFailure)
             }
             mainHandler.post {
                 if (isFinishing || isDestroyed) return@post
@@ -336,6 +367,9 @@ class SourceBookActivity : Activity() {
                         status.maxLines = 4
                         introExpanded = false
                     }
+                }
+                persistenceFailure?.let { message ->
+                    status.append("\n\n目录已加载，但保存书籍记录失败：$message")
                 }
                 when (toc) {
                     is EngineResult.Success -> showChapters(toc.value)

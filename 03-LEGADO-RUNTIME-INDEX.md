@@ -1,11 +1,10 @@
-## 1625 — Preserve real TOC book/page identity and upstream detail metadata (IN PROGRESS; PAGINATION CORE OPEN)
+## 1625 — Preserve real TOC identity and persist the full Legado catalog snapshot (IN PROGRESS; READER CHAPTER HANDOFF AND PAGINATION CORE OPEN)
 
 - 日期：2026-12-18。
-- The TOC chapter DTO retains source-compatible defaulted `bookUrl` and `baseUrl`; both script and non-script parser paths now set the real parent book URL and that individual response's `finalUrl`. This closes the non-script path that was still dropping identity fields.
-- `BookDetail` and both detail parser paths now retain the upstream `kind` and `wordCount` fields. TOC word-count extraction follows the pinned `AppConfig.tocCountWords` setting and exact upstream `AppPattern.wordCountRegex` behavior; volume headings keep their update tag, while ordinary chapters split count text from the remaining tag. The app factory passes the live preference into the service.
-- Added regression sources for detail metadata (script and non-script), TOC identity, multi-page redirects, word-count extraction and the disabled preference. Tests NOT EXECUTED; static source review only. No Gradle, CI, APK, workflow, server, UI, original APK or original-data action.
-- NOT CLOSED: persist `BookDetail` plus the complete TOC through the existing lossless Room transaction; carry the actual chapter model through the content service instead of a URL-only synthetic chapter; preserve raw body/`BookContent` replacement ownership and cache metadata; port and isolate the pinned pagination core; produce offsets from actual `TextPage.chapterPosition`. No completion claim.
-
+- Both TOC parser paths retain the real parent `bookUrl` and each page's `finalUrl`; `BookDetail.kind/wordCount` and the pinned `AppConfig.tocCountWords` behavior are retained.
+- After a successful detail load and complete non-empty TOC, `SourceBookActivity` now builds the actual `LegadoBook`/`LegadoBookChapter` snapshot and commits it through the existing lossless `replaceBookAndChaptersBlocking` transaction. Existing read progress/configuration, group/custom cover, matching chapter word-count/variable/image metadata and raw unknown JSON are retained. The pinned `upChapterInfo` preservation gate follows `tocCountWords`; failed detail/TOC loads never replace persisted data. No parallel database, schema change or reader UI redesign.
+- Added parser and pure snapshot-mapping regression sources, including empty/cross-book rejection and the word-count preference gate. Tests NOT EXECUTED; static source review only. No Gradle, CI, APK, workflow, server, original APK or original-data action.
+- NOT CLOSED: the content service still fabricates a URL-only chapter DTO; pass the real chapter model through `ReadingEngine`, the detail/reader host and read-aloud session. Preserve raw body/`BookContent` processing ownership and cache metadata; then port/isolate the pinned pagination core and produce offsets from actual `TextPage.chapterPosition`. No completion claim.
 ## 1624 — Audit the concrete headless-layout context and reader-model bridge (AUDIT COMPLETE, CORE PORT REQUIRED)
 
 - 日期：2026-12-18。
