@@ -51,6 +51,19 @@ class SourceChapterReadAloudHostContractTest {
         assertFalse(detailActivity.contains("readAloudSessionId"))
     }
 
+
+    @Test
+    fun readerSessionIsInitializedAfterEngineAndBeforeHostRegistration() {
+        val source = projectFile().readText()
+        val reader = source.substringAfter("class SourceChapterActivity : Activity(), ReadAloudReaderHost")
+        val engineReady = reader.indexOf("engine = engineFactory.create()")
+        val sessionReady = reader.indexOf("readAloudSession = ReadAloudReaderSession(readAloudSessionId, engine, sourceId, bookUrl, bookName)")
+        val hostAttached = reader.indexOf("ReadAloudReaderHostRegistry.attach(this, readAloudSession)")
+        assertTrue(engineReady >= 0)
+        assertTrue(sessionReady > engineReady)
+        assertTrue(hostAttached > sessionReady)
+    }
+
     private fun projectFile(): File {
         return listOf(
             File("src/main/java/app/badcat/client/SourceBookActivity.kt"),

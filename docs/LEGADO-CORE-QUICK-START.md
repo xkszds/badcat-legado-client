@@ -1,3 +1,11 @@
+## 1606 — Initialize the retained reader session in the reader Activity (FIXED, TEST NOT RUN)
+
+- 日期：2026-12-18。
+- Corrected the 1605 relocation: SourceChapterActivity now initializes its ReadAloudReaderSession immediately after creating the ReadingEngine and reading source/book identifiers, before ReadAloudReaderHostRegistry.attach. The misplaced detail-Activity reference remains removed. This prevents the reader's lateinit session from being accessed before initialization when the host registers.
+- Added a source-contract regression checking the required order: engine creation < session initialization < host registration. The existing regression also ensures SourceBookActivity has no reader-session references. No UI/layout, WebView, book data, engine semantics, or original app/data changed.
+- Tests NOT EXECUTED. No Gradle, CI, APK, workflow, or server action.
+- Boundary: fixes reader-session initialization ordering only; the original paragraph-reader viewport/session, entry/exit controls and page-level paging semantics remain open.
+
 ## 1605 — Remove misplaced reader-session initialization from book detail (FIXED, TEST NOT RUN)
 
 - 日期：2026-12-18。
