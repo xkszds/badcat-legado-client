@@ -153,6 +153,36 @@ class LegadoPageReviewSnapshot(
     fun countFor(reviewId: Int): Int? = counts[reviewId]
     fun keyFor(reviewId: Int): String? = keys[reviewId]
 
+    /**
+     * Mirrors ChapterProvider.getReviewCount without consulting its mutable
+     * process-wide provider or ReadBook.durChapterIndex.
+     */
+    fun countForParagraph(
+        paragraphNum: Int,
+        isTitle: Boolean = false,
+        titleOffset: Int = 1,
+    ): Int {
+        if (!providerAvailable) return 0
+        if (isTitle) {
+            countFor(TITLE_REVIEW_ID)?.takeIf { it > 0 }?.let { return it }
+        }
+        val reviewId = paragraphNum - titleOffset
+        if (reviewId <= 0) return 0
+        return countFor(reviewId) ?: 0
+    }
+
+    /** Returns the chapter-bound paragraph key using the same review ID mapping. */
+    fun keyForParagraph(
+        paragraphNum: Int,
+        isTitle: Boolean = false,
+        titleOffset: Int = 1,
+    ): String? {
+        if (!providerAvailable) return null
+        val reviewId = if (isTitle) TITLE_REVIEW_ID else paragraphNum - titleOffset
+        if (!isTitle && reviewId <= 0) return null
+        return keyFor(reviewId)
+    }
+
     companion object {
         const val TITLE_REVIEW_ID = -1
         val EMPTY = LegadoPageReviewSnapshot(emptyMap(), emptyMap(), false)

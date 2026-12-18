@@ -1,4 +1,4 @@
-- **Current status — record 1674 (Phase 3):** Added the immutable request-scoped pagination input envelope and focused regression source; test NOT EXECUTED and compilation unverified. This is the input boundary only; the pinned page producer and TextPage offsets remain unimplemented. First-/second-layer validation unopened.
+- **Current status — record 1675 (Phase 3):** Added pinned chapter-bound review-summary resolution with source/book/chapter/index and request-generation fencing; snapshot lookups mirror ChapterProvider paragraph/title IDs without global callbacks. Regression source NOT EXECUTED; pagination producer and TextPage offsets remain unimplemented. First-/second-layer validation unopened.
 
 - **1661 (current):** Clarified punctuation exclusion arrays remain paragraph-local while emitted line ranges are absolute chapter UTF-16 positions; added one non-zero-base regression source. NOT EXECUTED. No page producer/build/CI/APK/workflow/server action.
 
@@ -37,6 +37,8 @@
 - No production source or test source changed. No tests/Gradle/build/CI/APK/workflow/server action; default WebView UI and original APK/data untouched. No page producer, measured `TextPage.chapterPosition`, or non-zero page indexes are claimed. Third-stage completion is not claimed.
 
 # Third-category CI summary
+
+- **1675:** Added immutable review-summary capture from pinned JsSourceReview, exact model/fence identity checks, stale-request discard and ChapterProvider-compatible count/key lookup. Regression source NOT EXECUTED; no page producer/build/CI/APK/workflow/server action.
 
 - **1674:** Added immutable pagination input/fence, viewport, scalar paint/style snapshots, chapter-bound review maps and read-only image-size values. Regression source NOT EXECUTED; no page producer, build or CI.
 

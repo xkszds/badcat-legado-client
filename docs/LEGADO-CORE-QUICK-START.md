@@ -1,3 +1,12 @@
+## 1675 — Resolve immutable chapter-bound review snapshots for pagination (PHASE 3; SOURCE + REGRESSION ADDED, TEST NOT RUN)
+
+- 日期：2026-12-19；固定上游：`gedoor/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `f0edda8ff88621d0394385b90753f1962e62404d`。
+- Added `LegadoPageReviewSnapshotResolver`: it resolves the pinned `JsSourceReview.getReviewSummaryAwait(source, book, chapter)` against the exact `LegadoPageLayoutModels`, validates source/book/chapter/index identity against the layout fence, and rechecks the caller's request-generation predicate after the suspending JS call. A stale result is discarded; a missing upstream provider remains distinct from an available provider with an empty summary.
+- Added immutable snapshot lookup helpers matching the pinned `ChapterProvider.getReviewCount` paragraph/title ID mapping and key lookup, without installing or reading mutable global ChapterProvider callbacks or `ReadBook.durChapterIndex`.
+- Added focused regression sources for title ID `-1`, paragraph ID offset, missing/zero counts, key mapping and unavailable-provider behavior. Tests NOT EXECUTED; compilation unverified.
+- This is the review-input capture slice consumed by the upcoming isolated layout port; it does not yet create TextChapterLayout/TextPage or measured offsets. Existing WebView UI, original APK/data, workflows and CI remain unchanged. No Gradle/build/CI/APK/server action.
+- Next: migrate the real pinned TextChapter/TextPage/TextLine/column closure and make the layout consume this snapshot plus read-only image dimensions. Do not route through global ChapterProvider or synthesize page offsets.
+
 ## 1674 — Add immutable request-scoped pagination input contract (PHASE 3; SOURCE + REGRESSION ADDED, TEST NOT RUN)
 
 - 日期：2026-12-19；固定上游：`gedoor/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `61009bb8fec77048375376f9b8662b1ea4daa8f0`。

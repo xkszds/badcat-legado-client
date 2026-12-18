@@ -99,4 +99,33 @@ class LegadoPageLayoutInputContractTest {
         val snapshot = LegadoPageReviewSnapshot(mapOf(1 to 1), emptyMap(), true)
         (snapshot.counts as MutableMap<Int, Int>)[1] = 2
     }
+    @Test
+    fun reviewSnapshotUsesPinnedChapterProviderParagraphIdMapping() {
+        val snapshot = LegadoPageReviewSnapshot(
+            counts = mapOf(-1 to 3, 2 to 7, 4 to 0),
+            keys = mapOf(-1 to "title", 2 to "paragraph-two"),
+            providerAvailable = true,
+        )
+
+        assertEquals(3, snapshot.countForParagraph(0, isTitle = true))
+        assertEquals(7, snapshot.countForParagraph(paragraphNum = 3, titleOffset = 1))
+        assertEquals(0, snapshot.countForParagraph(paragraphNum = 5, titleOffset = 1))
+        assertEquals(0, snapshot.countForParagraph(paragraphNum = 1, titleOffset = 1))
+        assertEquals("title", snapshot.keyForParagraph(0, isTitle = true))
+        assertEquals("paragraph-two", snapshot.keyForParagraph(paragraphNum = 3, titleOffset = 1))
+        assertNull(snapshot.keyForParagraph(paragraphNum = 1, titleOffset = 1))
+    }
+
+    @Test
+    fun absentReviewProviderDoesNotExposeCountsOrKeys() {
+        val snapshot = LegadoPageReviewSnapshot(
+            counts = mapOf(-1 to 9, 1 to 4),
+            keys = mapOf(-1 to "title", 1 to "body"),
+            providerAvailable = false,
+        )
+
+        assertEquals(0, snapshot.countForParagraph(0, isTitle = true))
+        assertNull(snapshot.keyForParagraph(0, isTitle = true))
+    }
+
 }
