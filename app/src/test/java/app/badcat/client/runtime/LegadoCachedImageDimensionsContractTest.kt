@@ -21,14 +21,14 @@ class LegadoCachedImageDimensionsContractTest {
         assertFalse(source.contains("ImageProvider.cacheImage"))
         assertFalse(source.contains("BookHelp.saveImage"))
         assertFalse(source.contains("FileOutputStream"))
-        assertTrue(source.contains("Other missing images remain unresolved"))
+        assertTrue(source.contains("other missing images remain unresolved"))
     }
 
     @Test
     fun uncachedPdfDimensionsUsePageMetadataWithoutRenderingOrCaching() {
         val source = projectFile("src/main/java/app/badcat/client/runtime/LegadoCachedImageDimensions.kt").readText()
 
-        assertTrue(source.contains("if (book.isPdf) readPdfPageSize(book, source) else null"))
+        assertTrue(source.contains("book.isPdf -> readPdfPageSize(book, source)"))
         assertTrue(source.contains("PdfRenderer(fileDescriptor)"))
         assertTrue(source.contains("renderer.openPage(pageIndex).use"))
         assertTrue(source.contains("page.width"))
