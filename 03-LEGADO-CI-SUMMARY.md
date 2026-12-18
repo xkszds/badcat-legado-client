@@ -41,7 +41,9 @@
 - This file records only the third-category validation scope, authorization boundaries and current status. It is not a per-run ledger; inspect GitHub Actions history only when a specific historical fact is necessary.
 - Detailed implementation history belongs in 03-LEGADO-RUNTIME-INDEX.md and docs/project-completion-checklist.md.
 
-## Current status — 1667 (in progress)
+## Current status — 1668 (in progress)
+
+- Record 1668 removes runtime-instance-local source identity from global cleanup; source shared-global generations are invalidated directly using the pinned BookSource class and source-key hash. Cross-runtime regression source NOT EXECUTED; no Gradle/test/build/CI/APK/workflow/server action.
 
 - Record 1667 binds the pinned process-global CookieStore and CacheManager objects into Rhino scopes, retaining the app-owned cookie backend and serialized cache backend. Direct runtime fallback remains explicit when no global cookie backend is installed. Regression source NOT EXECUTED; no Gradle/test/build/CI/APK/workflow/server action.
 

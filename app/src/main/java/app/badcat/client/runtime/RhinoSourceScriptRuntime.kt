@@ -78,7 +78,6 @@ internal fun pinnedBaseSourceSharedGlobalStateKey(jsLib: String, sourceKey: Stri
 
 private data class CompletedRhinoEvaluation(val value: Any?)
 private object RhinoEvaluationTimedOut
-private data class RhinoSourceIdentity(val sourceClassName: String, val sourceKeyHash: String)
 
 private fun findCancellationCause(error: Throwable): CancellationException? {
     val seen = java.util.Collections.newSetFromMap(
@@ -267,7 +266,6 @@ class RhinoSourceScriptRuntime(
 
     private val sourceExtensions = ConcurrentHashMap<String, RhinoSourceLoginExtensions>()
     private val cacheExtensions = ConcurrentHashMap<String, RhinoSourceCacheExtensions>()
-    private val sourceIdentities = ConcurrentHashMap<String, RhinoSourceIdentity>()
 
     init {
         RhinoWrapFactory.register(io.legado.app.data.entities.BookSource::class.java, NativeBaseSource.factory)
@@ -429,10 +427,6 @@ class RhinoSourceScriptRuntime(
                     val sharedKey = pinnedBaseSourceSharedGlobalStateKey(library, source.id)
                     ScriptBindings.getSharedGlobalStateHandle(sharedKey)
                 }
-                sourceIdentities[source.id] = RhinoSourceIdentity(
-                    sourceClassName = PINNED_BOOK_SOURCE_RUNTIME_CLASS,
-                    sourceKeyHash = remoteJsLibCacheKey(source.id),
-                )
                 // Every BaseSource/JsSource invocation receives a fresh child scope.
                 // Shared library globals live in SharedJsScope and the keyed global-state handle.
                 val scope = ScriptBindings().apply {
@@ -1250,12 +1244,13 @@ class RhinoSourceScriptRuntime(
     suspend fun clearSourceState(sourceId: String) {
         if (sourceId.isBlank()) return
         sourceLocks.computeIfAbsent(sourceId) { Mutex() }.withLock {
-            sourceIdentities.remove(sourceId)?.let { identity ->
-                ScriptBindings.removeSharedGlobalStatesBySource(
-                    identity.sourceClassName,
-                    identity.sourceKeyHash,
-                )
-            }
+            // SharedJsScope and ScriptBindings global-state generations are process-global.
+            // Derive the pinned source identity instead of relying on this runtime instance
+            // having evaluated the source first; another runtime may own the live scope.
+            ScriptBindings.removeSharedGlobalStatesBySource(
+                PINNED_BOOK_SOURCE_RUNTIME_CLASS,
+                remoteJsLibCacheKey(sourceId),
+            )
             javaExtensions.remove(sourceId)
             sourceExtensions.remove(sourceId)
             // Legado CacheManager/ACache entries are app-global, not source-owned.

@@ -1,3 +1,11 @@
+## 1668 — Invalidate source globals across runtime instances (PHASE 3; SOURCE UPDATED, TEST NOT RUN)
+
+- 日期：2026-12-19；固定上游：`gedoor/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `7971a3a8cbd812f6404b93a856c0abfc1d40de05`。
+- Removed the per-`RhinoSourceScriptRuntime` source-identity registry from shared-global cleanup. `clearSourceState(sourceId)` now derives the pinned `BookSource` class identity and MD5 source-key hash directly, then calls `ScriptBindings.removeSharedGlobalStatesBySource`. This matches the process-global `SharedJsScope`/shared-generation ownership and does not depend on which runtime instance originally evaluated the source.
+- Added a regression source where runtime A creates and reads a source global, runtime B clears that source, and runtime A must then observe `undefined`. Existing process-wide per-source mutex fencing remains unchanged.
+- This closes cross-runtime cleanup visibility only; it does not claim the full jsLib/mainJs lifecycle or source-isolation workstream complete. Tests NOT EXECUTED; no Gradle/test/build/CI/APK/workflow/server action. UI and original APK/data untouched.
+- Next: audit mainJs execution and nested scope reuse against the pinned `JsSourceEngine`/BaseSource paths, preserving one source identity and the pinned execution order.
+
 ## 1667 — Bind upstream CookieStore and CacheManager globals in Rhino scopes (PHASE 3; SOURCE UPDATED, TEST NOT RUN)
 
 - 日期：2026-12-18；固定上游：`gedoor/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `620d579e07a83ead9c6af7f42dff0d5fa5f8260c`。
@@ -1636,7 +1644,7 @@
 
 ## 唯一下一步
 
-继续闭合 jsLib/mainJs/shared scope 生命周期与来源隔离，核对主脚本执行次数、共享原型/全局状态键、child scope 释放和并发边界；保留 record 1667 已接通的全局 CookieStore/CacheManager、BaseSource/JsSourceEngine、typed BatchContentContext 与导航上下文。之后继续真实分页生产链。不要用自定义 DTO 或 no-op 代替上游对象：
+继续审查并闭合 mainJs 在普通 BaseSource、纯 JS JsSourceEngine、AnalyzeUrl 与 login UI 的执行次数和 scope 生命周期；保留 record 1668 已修复的跨 runtime 来源全局状态清理，以及 record 1667 的全局 CookieStore/CacheManager。之后再处理 jsLib 变更/共享 scope 的隔离边界，最后继续真实分页生产链。不要用自定义 DTO 或 no-op 代替上游对象：
 1. 先把 pinned `ChapterProvider` 的 Review `count/key` maps、book/source/chapter identity、chapter index 和 request/version fence 作为不可变输入，接入真实 page producer 和消费方；禁止 Activity、ReadBook cursor 或全局单例回退。
 2. 以 pinned `TextChapterLayout` 为核心，成组迁入 `TextChapter`、`TextPage`、`TextLine`、`TextParagraph`、columns 及其精确依赖；布局与绘制只在调用图证明可分离时拆分，不能使用 DTO、空实现或伪造列替代。
 3. 将有界只读图片尺寸输入接入真实 ImageColumn/layout，保持未解析资源 fail-closed。

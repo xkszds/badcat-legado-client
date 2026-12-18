@@ -171,16 +171,18 @@ class RhinoSourceScriptRuntimeTest {
             baseUrl = "https://shared-global-cleanup.example/",
             jsLib = "var sharedLibraryReady = true;",
         )
-        val runtime = RhinoSourceScriptRuntime()
-        val write = runtime.evaluate(source, "globalThis.__sourceState = 41")
+        val scopeOwnerRuntime = RhinoSourceScriptRuntime()
+        val cleanupRuntime = RhinoSourceScriptRuntime()
+        val write = scopeOwnerRuntime.evaluate(source, "globalThis.__sourceState = 41")
         assertTrue("Expected shared global write, got $write", write is EngineResult.Success)
-        val read = runtime.evaluate(source, "globalThis.__sourceState")
+        val read = scopeOwnerRuntime.evaluate(source, "globalThis.__sourceState")
         assertEquals("41", (read as EngineResult.Success).value)
 
-        runtime.clearSourceState(source.id)
-        val afterClear = runtime.evaluate(source, "typeof globalThis.__sourceState")
+        // A different runtime instance must invalidate the process-global source namespace.
+        cleanupRuntime.clearSourceState(source.id)
+        val afterClear = scopeOwnerRuntime.evaluate(source, "typeof globalThis.__sourceState")
         assertEquals("undefined", (afterClear as EngineResult.Success).value)
-        runtime.clearSourceState(source.id)
+        cleanupRuntime.clearSourceState(source.id)
     }
 
     @Test

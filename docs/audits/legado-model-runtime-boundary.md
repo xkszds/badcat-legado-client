@@ -418,3 +418,8 @@ Ordinary source execution now exposes the same context-bound BaseSource view as 
 ## CookieStore and CacheManager global bindings (record 1667)
 
 The Rhino root, nested AnalyzeUrl, and BaseSource-login scopes now bind the process-global pinned `CacheManager` object after the runtime installs its app-owned backend. When the app factory has installed the stable `SharedPreferencesSourceCookieJar`, scopes bind the process-global pinned `CookieStore`; direct runtime construction without an installed global backend retains the explicit `RhinoSourceCookieExtensions` fallback. The cache backend remains app-global and serialized; the cookie backend remains the single factory-owned domain-scoped jar. This restores the upstream JS global object identity without adding another persistence owner. Regression source is present but NOT EXECUTED.
+
+
+## Cross-runtime source shared-global cleanup (record 1668)
+
+`clearSourceState(sourceId)` now derives the pinned `io.legado.app.data.entities.BookSource` identity and source-key hash directly when calling `ScriptBindings.removeSharedGlobalStatesBySource`. It no longer depends on a runtime-instance-local identity map, because the shared scope and shared-global generation registries are process-global. The existing source mutex remains process-wide. A cross-runtime regression source covers runtime A creating a global and runtime B invalidating it; this test has NOT been executed.
