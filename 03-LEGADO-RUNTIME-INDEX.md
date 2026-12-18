@@ -1,3 +1,12 @@
+## 1600 — Connect reader-side paragraph speech events and transient WebView highlight (PARTIAL)
+
+- 日期：2026-12-18。
+- The existing SourceChapterActivity now subscribes to paragraph-start, paragraph-stop, playback-stop and follow-detached events. Each subscription is closed during Activity teardown; callbacks are book/session/chapter filtered before touching the current reader.
+- Paragraph start events select the matching WebView paragraph by its canonical UTF-16 chapter offset. The existing syncReadAloudProgress path now applies the same active paragraph marker while scrolling to speech progress. Playback stop, matching paragraph stop and follow detach clear the marker.
+- Added a subtle transient CSS state to the existing reader paragraph style; it does not add controls, alter layout or replace user CSS profiles. No pagination or paragraph-reader screen was introduced.
+- Extended reader-host contract assertions. Tests NOT EXECUTED. No Gradle, CI, APK, server action or UI-layout redesign.
+- Boundary: reader-side TTS_PROGRESS still uses the existing host progress bridge rather than a separate EventBus observer; paragraph-reader entry/exit and page-level paging/follow semantics remain open.
+
 ## 1599 — Connect READ_ALOUD_PLAY EventBus entry to retained-session playback (PARTIAL)
 
 - 日期：2026-12-18。

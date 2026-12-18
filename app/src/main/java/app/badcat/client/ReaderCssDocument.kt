@@ -68,6 +68,7 @@ internal object ReaderCssDocument {
             .reader-chapter-title{font-size:1.25em;line-height:1.4;font-weight:600;margin:0 0 1em;text-indent:0}
             .reader-content{min-width:0}
             .reader-paragraph{margin:0 0 1.15em 0;text-indent:2em;white-space:normal}
+            .reader-paragraph.read-aloud-active{background-color:rgba(255,196,64,.18);border-radius:4px}
             .reader-footer{margin-top:2em;padding:1em 0;text-align:center;font-size:.8em;opacity:.6}
             $css
             </style></head><body><main class="reader-root">

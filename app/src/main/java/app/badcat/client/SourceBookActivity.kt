@@ -21,6 +21,10 @@ import app.badcat.client.runtime.ReadAloudReaderSnapshot
 import app.badcat.client.runtime.ReadAloudReaderSession
 import app.badcat.client.runtime.ReadAloudTextMap
 import io.legado.app.model.ReadAloud
+import io.legado.app.model.ParagraphTtsStart
+import io.legado.app.model.ParagraphTtsStopped
+import io.legado.app.constant.EventBus
+import io.legado.app.constant.Status
 import app.badcat.engine.BookChapter
 import app.badcat.engine.ChapterImageAnchor
 import app.badcat.engine.ChapterCatalogQuery
@@ -547,6 +551,7 @@ class SourceChapterActivity : Activity(), ReadAloudReaderHost {
     @Volatile private var currentChapterImageAnchors: List<ChapterImageAnchor> = emptyList()
     @Volatile private var currentChapterImageAnchorsComplete: Boolean = true
     private var currentHighlightMarkup: ReaderHighlightMarkup.Markup? = null
+    private val readAloudEventSubscriptions = mutableListOf<AutoCloseable>()
     private var highlightRefreshGeneration: Long = 0L
     private var pendingScrollY: Int? = null
     private var pendingBookmarkY: Int? = null
@@ -725,6 +730,7 @@ class SourceChapterActivity : Activity(), ReadAloudReaderHost {
             return
         }
         ReadAloudReaderHostRegistry.attach(this, readAloudSession)
+        registerReadAloudEvents()
         loadInitial(chapterTitle)
     }
 
@@ -773,16 +779,44 @@ class SourceChapterActivity : Activity(), ReadAloudReaderHost {
     ): Boolean = requestReadAloudChapter(currentIndex + 1, onLoaded)
 
     override fun syncReadAloudProgress(positionUtf16: Int) {
+        applyReadAloudHighlight(positionUtf16, scrollIntoView = true)
+    }
+
+    private fun registerReadAloudEvents() {
+        readAloudEventSubscriptions += EventBus.register(EventBus.PARAGRAPH_TTS_START) { payload ->
+            val event = payload as? ParagraphTtsStart
+            if (event != null && event.bookUrl == bookUrl &&
+                event.chapterIndex == currentIndex && ReadAloud.followReadAloudPosition
+            ) {
+                applyReadAloudHighlight(event.chapterPosition, scrollIntoView = false)
+            }
+        }
+        readAloudEventSubscriptions += EventBus.register(EventBus.PARAGRAPH_TTS_STOP) { payload ->
+            val event = payload as? ParagraphTtsStopped
+            if (event != null && event.bookUrl == bookUrl &&
+                event.readerSession == readAloudSessionId
+            ) clearReadAloudHighlight()
+        }
+        readAloudEventSubscriptions += EventBus.register(EventBus.ALOUD_STATE) { payload ->
+            if (payload == Status.STOP) clearReadAloudHighlight()
+        }
+        readAloudEventSubscriptions += EventBus.register(EventBus.READ_ALOUD_FOLLOW) { payload ->
+            if (payload == false) clearReadAloudHighlight()
+        }
+    }
+
+    private fun applyReadAloudHighlight(positionUtf16: Int, scrollIntoView: Boolean) {
         if (!readAloudHostActive) return
         mainHandler.post {
             if (!readAloudHostActive || !::body.isInitialized || currentChapterText.isEmpty()) return@post
             val normalized = ReadAloudTextMap.normalizeText(currentChapterText)
             val target = positionUtf16.coerceIn(0, normalized.length)
             val script = """
-                (function(target) {
+                (function(target, shouldScroll) {
                     var paragraphs = Array.prototype.slice.call(
                         document.querySelectorAll('.reader-paragraph[data-read-aloud-start]')
                     );
+                    paragraphs.forEach(function(item) { item.classList.remove('read-aloud-active'); });
                     if (!paragraphs.length) return false;
                     var paragraph = paragraphs.find(function(item) {
                         var start = Number(item.getAttribute('data-read-aloud-start'));
@@ -791,6 +825,8 @@ class SourceChapterActivity : Activity(), ReadAloudReaderHost {
                     }) || paragraphs.find(function(item) {
                         return Number(item.getAttribute('data-read-aloud-start')) >= target;
                     }) || paragraphs[paragraphs.length - 1];
+                    paragraph.classList.add('read-aloud-active');
+                    if (!shouldScroll) return true;
                     var start = Number(paragraph.getAttribute('data-read-aloud-start')) || 0;
                     var remaining = Math.max(0, target - start);
                     var walker = document.createTreeWalker(paragraph, NodeFilter.SHOW_TEXT);
@@ -813,9 +849,22 @@ class SourceChapterActivity : Activity(), ReadAloudReaderHost {
                     }
                     paragraph.scrollIntoView({block: 'center'});
                     return true;
-                })($target);
+                })($target, $scrollIntoView);
             """.trimIndent()
-            body.evaluateJavascript(script) { saveCurrentScrollPosition() }
+            body.evaluateJavascript(script) {
+                if (scrollIntoView) saveCurrentScrollPosition()
+            }
+        }
+    }
+
+    private fun clearReadAloudHighlight() {
+        if (!readAloudHostActive) return
+        mainHandler.post {
+            if (!readAloudHostActive || !::body.isInitialized) return@post
+            body.evaluateJavascript(
+                "(function(){document.querySelectorAll('.reader-paragraph.read-aloud-active').forEach(function(item){item.classList.remove('read-aloud-active');});return true;})();",
+                null,
+            )
         }
     }
 
@@ -1380,6 +1429,8 @@ class SourceChapterActivity : Activity(), ReadAloudReaderHost {
     }
 
     override fun onDestroy() {
+        readAloudEventSubscriptions.forEach { subscription -> runCatching { subscription.close() } }
+        readAloudEventSubscriptions.clear()
         ReadAloudReaderHostRegistry.detach(this)
         readAloudHostActive = false
         lockScreenRunnable?.let { mainHandler.removeCallbacks(it) }
