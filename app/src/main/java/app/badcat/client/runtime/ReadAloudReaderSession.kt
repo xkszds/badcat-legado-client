@@ -75,7 +75,7 @@ class ReadAloudReaderSession(
                 "Read-aloud chapter index is outside the current TOC",
             )
         val content = try {
-            engine.chapterContent(sourceId, bookUrl, chapter.url, bookName)
+            engine.chapterContent(sourceId, bookUrl, chapter, bookName)
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (error: Exception) {

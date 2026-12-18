@@ -88,6 +88,20 @@ interface ReadingEngine {
     ): EngineResult<List<BookChapter>> =
         chaptersIncrementalWithFallback(sourceId, bookUrl, bookName, onChapters)
 
+    /**
+     * Loads content for the actual chapter model produced by the TOC parser.
+     * Legacy engine adapters may delegate to the URL method, but production
+     * adapters must preserve this complete chapter context.
+     */
+    suspend fun chapterContent(
+        sourceId: String,
+        bookUrl: String,
+        chapter: BookChapter,
+        bookName: String? = null,
+    ): EngineResult<ChapterContent> =
+        chapterContent(sourceId, bookUrl, chapter.url, bookName)
+
+    /** URL-only compatibility seam; production source engines must fail closed. */
     suspend fun chapterContent(
         sourceId: String,
         bookUrl: String,

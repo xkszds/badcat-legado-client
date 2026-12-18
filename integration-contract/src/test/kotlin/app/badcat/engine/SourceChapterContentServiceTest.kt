@@ -53,6 +53,51 @@ class SourceChapterContentServiceTest {
     }
 
     @Test
+    fun replacementContextUsesTheRealChapterPageBaseUrlAndIndex() = kotlinx.coroutines.runBlocking {
+        val source = BookSource(
+            id = "https://reader.example/",
+            name = "Redirected catalog",
+            baseUrl = "https://reader.example/",
+            ruleContentJson = """{"content":"article@text"}""",
+        )
+        val response = SourceHttpResponse(
+            200,
+            "https://cdn.example/catalog/page-3",
+            body = "<article>Chapter body</article>",
+        )
+        val gateway = SourceHttpGateway(
+            client = object : SourceRequestClient {
+                override suspend fun execute(request: SourceHttpRequest): EngineResult<SourceHttpResponse> =
+                    EngineResult.Success(response)
+            },
+        )
+        var observed: LegadoReplacementContext? = null
+        val service = SourceChapterContentService(
+            http = gateway,
+            scopedTextReplacement = ScopedBookTextReplacement { title, text, context ->
+                observed = context
+                ReplacedChapterContent(title, text)
+            },
+        )
+        val chapter = BookChapter(
+            index = 17,
+            title = "Chapter",
+            url = "https://reader.example/chapter/17",
+            bookUrl = "https://reader.example/book",
+            baseUrl = response.finalUrl,
+        )
+
+        val result = assertIs<EngineResult.Success<ChapterContent>>(
+            service.load(source, chapter.bookUrl, chapter, "Novel"),
+        ).value
+
+        assertEquals("Chapter body", result.text)
+        assertEquals(response.finalUrl, observed?.chapter?.baseUrl)
+        assertEquals(17, observed?.chapter?.index)
+        assertEquals(chapter.url, observed?.chapter?.url)
+    }
+
+    @Test
     fun invalidatesPaginatedImageOffsetsWhenBookTextReplacementChangesTheText() =
         kotlinx.coroutines.runBlocking {
             val source = BookSource(

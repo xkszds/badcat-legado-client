@@ -1,5 +1,6 @@
 package app.badcat.client.storage
 
+import app.badcat.engine.BookChapter as EngineBookChapter
 import app.badcat.engine.LegadoBook
 import app.badcat.engine.LegadoBookChapter
 import app.badcat.engine.LegadoParagraphAnchor
@@ -50,6 +51,19 @@ fun BookChapter.toLegadoBookChapter(rawJson: String = ""): LegadoBookChapter =
         end = end, startFragmentId = startFragmentId, endFragmentId = endFragmentId,
         variable = variable, imgUrl = imgUrl, rawJson = rawJson,
     )
+
+fun BookChapter.toEngineBookChapter(): EngineBookChapter = EngineBookChapter(
+    index = index,
+    title = title,
+    url = url,
+    isVolume = isVolume,
+    isVip = isVip,
+    isPay = isPay,
+    tag = tag,
+    wordCount = wordCount,
+    bookUrl = bookUrl,
+    baseUrl = baseUrl,
+)
 
 fun LegadoBookChapter.toRuntimeBookChapter(): BookChapter = BookChapter(
     url = url, title = title, isVolume = isVolume, baseUrl = baseUrl,

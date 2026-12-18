@@ -316,6 +316,47 @@ class SourceReadingEngineTest {
     }
 
     @Test
+    fun rejectsChapterModelsWithTheWrongParentBookOrVolumeRows() = runBlocking {
+        val source = BookSource("fixture", "Fixture", "https://reader.example/")
+        val gateway = SourceHttpGateway(NoNetworkClient())
+        val engine = SourceReadingEngine(
+            catalog = BookSourceCatalog { EngineResult.Success(listOf(source)) },
+            searchUrlResolver = SearchUrlResolver { _, _ -> EngineResult.Success("") },
+            searchService = SourceSearchService(gateway),
+            detailService = SourceBookDetailService(gateway),
+            tocService = SourceTocService(gateway),
+            contentService = SourceChapterContentService(gateway),
+        )
+        val wrongParent = assertIs<EngineResult.Failure>(
+            engine.chapterContent(
+                "fixture",
+                "https://reader.example/book",
+                BookChapter(
+                    index = 0,
+                    title = "Chapter",
+                    url = "https://reader.example/chapter/1",
+                    bookUrl = "https://reader.example/another-book",
+                ),
+            ),
+        )
+        val volume = assertIs<EngineResult.Failure>(
+            engine.chapterContent(
+                "fixture",
+                "https://reader.example/book",
+                BookChapter(
+                    index = 0,
+                    title = "Volume",
+                    url = "Volume0",
+                    isVolume = true,
+                    bookUrl = "https://reader.example/book",
+                ),
+            ),
+        )
+        assertEquals(EngineErrorCode.INVALID_SOURCE, wrongParent.code)
+        assertEquals(EngineErrorCode.INVALID_SOURCE, volume.code)
+    }
+
+    @Test
     fun completesBookDetailTocAndChapterContentFlowWithOneImportedSource() = runBlocking {
         val source = BookSource(
             id = "fixture",

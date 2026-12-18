@@ -37,6 +37,7 @@ import app.badcat.engine.BookChapter
 import app.badcat.engine.ChapterImageAnchor
 import io.legado.app.data.entities.BookSource as LegadoBookSource
 import app.badcat.client.storage.buildLegadoBookCatalogSnapshot
+import app.badcat.client.storage.toEngineBookChapter
 import app.badcat.engine.ChapterCatalogQuery
 import app.badcat.engine.EngineResult
 import app.badcat.engine.ReadingEngine
@@ -1153,37 +1154,59 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                         safeEngineCall { engine.chapters(sourceId, bookUrl) }
                     }
                     val contentTask = async(Dispatchers.IO) {
-                        safeEngineCall {
-                            engine.chapterContent(sourceId, bookUrl, currentChapterUrl, bookName)
+                        val savedChapter = runCatching {
+                            appDb.bookChapterDao.getChapterList(bookUrl)
+                                .firstOrNull { it.url == currentChapterUrl }
+                                ?.toEngineBookChapter()
+                        }.getOrNull()
+                        val chapter = savedChapter ?: when (val toc = tocTask.await()) {
+                            is EngineResult.Failure -> null
+                            is EngineResult.Success -> toc.value.firstOrNull { it.url == currentChapterUrl }
+                        }
+                        if (chapter == null) {
+                            null to null
+                        } else {
+                            chapter to safeEngineCall {
+                                engine.chapterContent(sourceId, bookUrl, chapter, bookName)
+                            }
                         }
                     }
-                    // Do not make the reader wait for a slow table of contents.
-                    // Render the requested chapter as soon as its content is ready.
-                    val content = contentTask.await()
-                    val fallbackChapter = BookChapter(
-                        index = 0,
-                        title = fallbackTitle.ifBlank { bookName },
-                        url = currentChapterUrl,
-                    )
+                    // Prefer the persisted real BookChapter for a fast initial render.
+                    // If it is absent (e.g. an early click before the full TOC was saved),
+                    // resolve the exact chapter from the live TOC instead of fabricating one.
+                    val (chapter, content) = contentTask.await()
+                    if (chapter == null || content == null) {
+                        val toc = tocTask.await()
+                        val reason = (toc as? EngineResult.Failure)?.message
+                            ?: "目录中没有找到“${fallbackTitle.ifBlank { bookName }}”对应的真实章节"
+                        mainHandler.post { status.text = "无法加载当前章节：$reason" }
+                        return@coroutineScope
+                    }
                     val highlightMarkup = (content as? EngineResult.Success)?.let { loaded ->
                         loadHighlightMarkup(
-                            loaded.value.title.ifBlank { fallbackChapter.title },
+                            loaded.value.title.ifBlank { chapter.title },
                             loaded.value.text
                         )
                     }
                     mainHandler.post {
-                        currentIndex = 0
+                        currentIndex = chapter.index
                         renderChapter(
-                            fallbackChapter,
+                            chapter,
                             content,
                             EngineResult.Success(emptyList()),
-                            highlightMarkup
+                            highlightMarkup,
                         )
                     }
 
-                    // Navigation metadata can arrive later without blocking the text.
+                    // Navigation metadata can arrive later without blocking the text
+                    // when the persisted chapter identity was already available.
                     val toc = tocTask.await()
-                    val chapterList = (toc as? EngineResult.Success)?.value.orEmpty()
+                    val loadedCatalog = (toc as? EngineResult.Success)?.value.orEmpty()
+                    val chapterList = if (loadedCatalog.any { it.url == currentChapterUrl }) {
+                        loadedCatalog
+                    } else {
+                        listOf(chapter)
+                    }
                     val selected = chapterList.indexOfFirst { it.url == currentChapterUrl }
                     mainHandler.post {
                         chapters = chapterList
@@ -1492,7 +1515,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         nextButton.isEnabled = false
         status.text = "正在加载：${chapter.title}"
         worker.execute {
-            val result = runBlocking { safeEngineCall { engine.chapterContent(sourceId, bookUrl, chapter.url, bookName) } }
+            val result = runBlocking { safeEngineCall { engine.chapterContent(sourceId, bookUrl, chapter, bookName) } }
             val highlightMarkup = (result as? EngineResult.Success)?.let { loaded ->
                 loadHighlightMarkup(
                     loaded.value.title.ifBlank { chapter.title },

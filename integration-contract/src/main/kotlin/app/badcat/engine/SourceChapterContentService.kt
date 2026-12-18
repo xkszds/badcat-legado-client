@@ -127,7 +127,7 @@ class SourceChapterContentService(
                     title = title,
                     bookUrl = bookUrl,
                     index = chapter.index,
-                    baseUrl = source.baseUrl,
+                    baseUrl = chapter.baseUrl.ifBlank { source.baseUrl },
                 ),
             )
             val replaced = scopedTextReplacement?.replace(

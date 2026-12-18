@@ -168,14 +168,36 @@ class SourceReadingEngine(
         chapterUrl: String,
         bookName: String?,
     ): EngineResult<ChapterContent> {
+        when (val result = findSource(sourceId)) {
+            is EngineResult.Failure -> return result
+            is EngineResult.Success -> Unit
+        }
+        return EngineResult.Failure(
+            EngineErrorCode.UNSUPPORTED_RULE,
+            "Chapter metadata is required; URL-only content requests are not supported",
+        )
+    }
+
+    override suspend fun chapterContent(
+        sourceId: String,
+        bookUrl: String,
+        chapter: BookChapter,
+        bookName: String?,
+    ): EngineResult<ChapterContent> {
         val source = when (val result = findSource(sourceId)) {
             is EngineResult.Failure -> return result
             is EngineResult.Success -> result.value
         }
+        if (chapter.bookUrl != bookUrl || chapter.url.isBlank() || chapter.title.isBlank() || chapter.isVolume) {
+            return EngineResult.Failure(
+                EngineErrorCode.INVALID_SOURCE,
+                "A real non-volume chapter belonging to the requested book is required",
+            )
+        }
         return contentService.load(
             source,
             bookUrl,
-            BookChapter(index = 0, title = "", url = chapterUrl),
+            chapter,
             bookName = bookName.orEmpty(),
         )
     }

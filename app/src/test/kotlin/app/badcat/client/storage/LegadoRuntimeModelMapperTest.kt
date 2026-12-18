@@ -158,6 +158,35 @@ class LegadoRuntimeModelMapperTest {
     }
 
     @Test
+    fun persistedBookChapterMapsBackToTheRealEngineChapterDescriptor() {
+        val original = BookChapter(
+            url = "https://example.test/chapter",
+            title = "Chapter",
+            isVolume = false,
+            baseUrl = "https://example.test/catalog?page=2",
+            bookUrl = "https://example.test/book",
+            index = 7,
+            isVip = true,
+            isPay = true,
+            tag = "updated",
+            wordCount = "1234字",
+            variable = """{"chapter":"state"}""",
+            imgUrl = "https://example.test/image",
+        )
+        val engineChapter = original.toEngineBookChapter()
+        assertEquals(original.url, engineChapter.url)
+        assertEquals(original.title, engineChapter.title)
+        assertEquals(original.isVolume, engineChapter.isVolume)
+        assertEquals(original.baseUrl, engineChapter.baseUrl)
+        assertEquals(original.bookUrl, engineChapter.bookUrl)
+        assertEquals(original.index, engineChapter.index)
+        assertEquals(original.isVip, engineChapter.isVip)
+        assertEquals(original.isPay, engineChapter.isPay)
+        assertEquals(original.tag, engineChapter.tag)
+        assertEquals(original.wordCount, engineChapter.wordCount)
+    }
+
+    @Test
     fun bookChapterAbsoluteUrlUsesPinnedOptionSuffixBoundary() {
         val chapter = BookChapter(
             url = """relative/chapter , {"headers":{"X-Test":"1"}}""",
