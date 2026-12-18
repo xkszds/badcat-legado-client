@@ -14,6 +14,8 @@ import java.io.FileNotFoundException
 import java.util.zip.ZipFile
 import io.legado.app.utils.isContentScheme
 import io.legado.app.data.entities.Book
+import io.legado.app.data.entities.BookSource
+import io.legado.app.data.appDb
 import io.legado.app.data.entities.BookChapter
 import splitties.init.appCtx
 import java.io.File
@@ -238,6 +240,7 @@ object BookHelp {
         chapter: BookChapter,
         content: String,
         token: ContentSaveToken = contentSaveToken(book, chapter),
+        saveChapterMetadata: Boolean = false,
     ): Boolean {
         if (token.key.bookUrl != book.bookUrl ||
             token.key.chapterIndex != chapter.index ||
@@ -247,9 +250,27 @@ object BookHelp {
             val fileName = chapter.getFileName()
             contentSaveFence.writeIfCurrent(token.key, token.version, fileName) {
                 if (content.isNotEmpty()) writeText(token.folderName, fileName, content)
+                if (saveChapterMetadata) {
+                    appDb.bookChapterDao.updateContentMetadata(
+                        chapter.bookUrl,
+                        chapter.index,
+                        chapter.title,
+                        chapter.imgUrl,
+                    )
+                }
             }
         }.getOrDefault(false)
     }
+
+    @Suppress("UNUSED_PARAMETER")
+    fun saveContent(
+        bookSource: BookSource,
+        book: Book,
+        chapter: BookChapter,
+        content: String,
+        token: ContentSaveToken = contentSaveToken(book, chapter),
+        saveChapterMetadata: Boolean = false,
+    ): Boolean = saveContent(book, chapter, content, token, saveChapterMetadata)
 
     fun saveText(book: Book, chapter: BookChapter, content: String) {
         if (content.isEmpty()) return

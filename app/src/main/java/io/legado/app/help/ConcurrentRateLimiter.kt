@@ -21,8 +21,13 @@ class ConcurrentRateLimiter(source: BaseSource?) {
         }
     }
 
-    suspend fun <T> withLimit(block: suspend () -> T): T {
+    /** Reserve one pinned source-concurrency slot (used once before a batch rule). */
+    suspend fun getConcurrentRecord() {
         delegate.acquire(sourceKey, concurrentRate)
+    }
+
+    suspend fun <T> withLimit(block: suspend () -> T): T {
+        getConcurrentRecord()
         return block()
     }
 
