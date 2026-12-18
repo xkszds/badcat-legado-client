@@ -1,4 +1,4 @@
-- **Current status — record 1670 (Phase 3):** Added focused Rhino mainJs lifecycle regression sources for direct JsSourceEngine invocation, BaseSource helper/header isolation, legacy login defaults and Login UI v2 action. NOT EXECUTED. No Gradle/test/CI/APK/workflow/server action; first-layer and second-layer validation remain unopened.
+- **Current status — record 1671 (Phase 3):** Refreshed retained Rhino source-bridge callbacks on each evaluation while preserving pinned BookSource identity; added same-source-ID host/header freshness regression source. NOT EXECUTED. No Gradle/test/CI/APK/workflow/server action; first-layer and second-layer validation remain unopened.
 
 - **1661 (current):** Clarified punctuation exclusion arrays remain paragraph-local while emitted line ranges are absolute chapter UTF-16 positions; added one non-zero-base regression source. NOT EXECUTED. No page producer/build/CI/APK/workflow/server action.
 
@@ -43,7 +43,10 @@
 - This file records only the third-category validation scope, authorization boundaries and current status. It is not a per-run ledger; inspect GitHub Actions history only when a specific historical fact is necessary.
 - Detailed implementation history belongs in 03-LEGADO-RUNTIME-INDEX.md and docs/project-completion-checklist.md.
 
-## Current status — 1669 (in progress)
+## Current status — 1671 (in progress)
+
+- Record 1671 fixes stale per-invocation callbacks on the retained Rhino source bridge and adds a focused host/header freshness regression source. Tests NOT EXECUTED; no build/CI/APK/workflow/server action.
+
 
 - Record 1669 selects the no-jsLib CryptoScope after resolving the retained upstream BookSource, so the identity-keyed crypto scope uses the pinned model rather than the transport DTO. Regression source NOT EXECUTED; no Gradle/test/build/CI/APK/workflow/server action.
 

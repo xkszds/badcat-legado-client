@@ -1,3 +1,11 @@
+## 1671 — Refresh retained Rhino source-bridge callbacks on every invocation (PHASE 3; SOURCE UPDATED, REGRESSION ADDED, TEST NOT RUN)
+
+- 日期：2026-12-19；固定上游：`gedoor/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `69e23bdaaa182af3dc17b800a075c36917e17584`。
+- Confirmed `sourceExtensions.computeIfAbsent(source.id)` intentionally retains the source bridge so the concrete pinned BookSource identity and source session survive repeated evaluations. However, the bridge's header, login-default, login-runner, evalJS, Login UI v2/action, refresh and batch-context callbacks were closures created inside the first `evaluateInternal` call. Later calls refreshed the source model and navigation context but left those invocation-local callbacks attached, so a repeated source ID could reuse stale scope/host capabilities.
+- Added one immutable, volatile evaluation-callback bundle and replace it on every source invocation while retaining the same source bridge and unchanged raw-JSON BookSource identity. The retained BaseSource view now uses a stable batch-context provider that resolves through the latest callback bundle. Added a regression source that reuses one source ID across calls while changing host capabilities and the dynamic header rule; it asserts the second invocation uses its own host and header callback.
+- Regression source NOT EXECUTED. No Gradle/test/build/CI/APK/workflow/server action. Default reader UI and original APK/data remain untouched. This closes callback freshness only; Phase 3 remains open.
+- Next: continue the real pinned pagination producer. Keep ChapterProvider review count/key inputs bound to the exact book/source/chapter and request version; thread a complete immutable layout context through the pinned TextChapterLayout/entity/column closure; inject bounded read-only image dimensions; derive offsets only from generated TextPage.chapterPosition. Do not revive the removed unconsumed review-summary shortcut or use empty/DTO columns. Preserve the default WebView UI.
+
 ## 1670 — Verify pinned mainJs lifecycle across pure-JS and BaseSource entry points (PHASE 3; REGRESSION SOURCES ADDED, TEST NOT RUN)
 
 - 日期：2026-12-19；固定上游：gedoor/legado@330e606c4d57e08adc056ff8ab7a4132c784da9；基于 main 6df134ea1d37bbf105f732d0ac0a085aa7214bc2。
@@ -797,13 +805,13 @@
 
 ## 唯一下一步
 
-继续第三阶段剩余缺口。record 1670 已补齐 mainJs 生命周期重点入口的回归源码，但测试未执行，不能宣称运行验证通过；已有 jsLib 刷新、远程缓存失效和跨 runtime source-global 清理覆盖，不重复实现：
-1. 继续核对 retained BookSource raw-JSON 快照更新、旧 source/child scope 引用、并发刷新与取消 fence。
-2. 把 pinned ChapterProvider 的 Review count/key maps、book/source/chapter identity、chapter index 和 request/version fence 作为不可变输入，接入真实 page producer 和消费方；禁止 Activity、ReadBook cursor 或全局单例回退。
+继续第三阶段真实分页生产链。record 1671 已修复 retained source bridge 在重复调用间保留旧 evaluation-local callbacks 的问题，并补充了同一 source ID 跨调用切换 host/header 的回归源码；测试 NOT EXECUTED，不代表运行验证通过。
+1. 继续核对 source raw-JSON 快照更新、旧 child scope 引用、jsLib 刷新与并发取消边界；已有跨 runtime source-global 清理和远程 jsLib 缓存失效覆盖，不重复实现。
+2. 将 pinned ChapterProvider 的 Review count/key maps、book/source/chapter identity、chapter index 和 request/version fence 作为不可变输入，直接接入真实 page producer 和消费方；禁止 Activity、ReadBook cursor 或全局单例回退，也不恢复已删除的未消费 JsSourceReview summary shortcut。
 3. 以 pinned TextChapterLayout 为核心，成组迁入 TextChapter、TextPage、TextLine、TextParagraph、columns 及其精确依赖；布局与绘制只在调用图证明可分离时拆分，不能使用 DTO、空实现或伪造列替代。
-4. 将有界只读图片尺寸输入接入真实 ImageColumn/layout，保持未解析资源 fail-closed。
+4. 将已完成的有界只读本地图片尺寸输入接入真实 ImageColumn/layout，未解析资源继续 fail-closed。
 5. 页码和偏移必须由实际生成的 TextPage.chapterPosition 得出；连接真实页索引与现有读取会话后，才能声称非零页可用。
-6. 同步相关回归测试与所有清单；Stage 3 完全闭合前不启动第一层 CI/八大类验收，不构建 APK。
+6. 同步相关回归测试与所有清单；Phase 3 完全闭合前不启动第一层 CI/八大类验收，不构建 APK。
 
 ## 执行边界
 
