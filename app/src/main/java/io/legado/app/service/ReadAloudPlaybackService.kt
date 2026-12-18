@@ -158,7 +158,7 @@ class ReadAloudPlaybackService : BaseService(), AudioManager.OnAudioFocusChangeL
     private var httpAudioJob: Job? = null
     private var httpPrefetchJob: Job? = null
     private var httpPrefetchGeneration = -1L
-    private var httpPrefetchThroughIndex = -1
+    @Volatile private var httpPrefetchThroughIndex = -1
     private var httpMediaPrepared = false
     private var httpPlayingPause = false
     private var engineConfigReady = false
@@ -699,14 +699,14 @@ class ReadAloudPlaybackService : BaseService(), AudioManager.OnAudioFocusChangeL
         if (startIndex >= speechItems.size) return
         if (httpPrefetchGeneration == generation && httpPrefetchThroughIndex >= startIndex) return
         cancelHttpPrefetch()
-        val endIndex = httpTtsPrefetchEndIndex(speechItems.size, startIndex)
+        val endIndex = (startIndex + MAX_HTTP_TTS_PLAYER_QUEUE_SIZE - 1).coerceAtMost(speechItems.size)
         val pending = speechItems.subList(startIndex, endIndex).toList()
         if (pending.isEmpty()) return
         httpPrefetchGeneration = generation
-        httpPrefetchThroughIndex = endIndex - 1
+        httpPrefetchThroughIndex = startIndex - 1
         val rate = httpSpeechRate()
         httpPrefetchJob = lifecycleScope.launch(Dispatchers.IO) {
-            for (item in pending) {
+            pending.forEachIndexed { offset, item ->
                 if (generation != playbackGeneration.get()) return@launch
                 try {
                     httpTtsSpeechEngine.prepareAudio(
@@ -715,11 +715,14 @@ class ReadAloudPlaybackService : BaseService(), AudioManager.OnAudioFocusChangeL
                         speechText = item.text,
                         speechRate = rate,
                     )
+                    if (generation == playbackGeneration.get()) {
+                        httpPrefetchThroughIndex = startIndex + offset
+                    }
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (_: Exception) {
                     // Prefetch is opportunistic; foreground playback retries this item on demand.
-                    break
+                    return@launch
                 }
             }
         }
