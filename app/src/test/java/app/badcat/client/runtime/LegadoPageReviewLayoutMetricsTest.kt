@@ -143,8 +143,8 @@ class LegadoPageReviewLayoutMetricsTest {
             bounds = imageBounds, metrics = layout, isTitle = false, isImage = true,
             lineTopPx = 100f, lineBasePx = 120f, lineHeightPx = 12f,
         )
-        assertTrue(imageColumn.isTouch(500f, 102f, 0f))
-        assertFalse(imageColumn.isTouch(500f, 101.9f, 0f))
+        assertTrue(imageColumn.isTouch(500f, 110f, 0f))
+        assertFalse(imageColumn.isTouch(500f, 109.1f, 0f))
         assertFalse(imageColumn.isTouch(471f, 102f, 0f))
     }
 
