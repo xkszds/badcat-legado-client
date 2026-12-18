@@ -5,8 +5,9 @@
 - This file records only the third-category validation scope, authorization boundaries and current status. It is not a per-run ledger; inspect GitHub Actions history only when a specific historical fact is necessary.
 - Detailed implementation history belongs in 03-LEGADO-RUNTIME-INDEX.md and docs/project-completion-checklist.md.
 
-## Current status — 1638 (in progress)
+## Current status — 1639 (in progress)
 
+- Task 1639 audited the pinned TextLine/TextPage/TextChapter import closure against the target tree. These entities have substantial missing page drawing/provider dependencies; blind copying or DTO/empty stubs would not compile or preserve upstream behavior. No source changed in 1639; tests NOT EXECUTED.
 - Task 1638 ports pinned ZhLayout, TextMeasure and LineColumnLayout, with focused LineColumnLayout regression sources. Tests are NOT EXECUTED. These remain disconnected utility/dependency primitives: no TextChapterLayout page producer, measured TextPage.chapterPosition offsets or non-zero page indexes exist. The page-entity/column and per-layout context closure remains open.
 - Task 1637 ports pinned chapter-title and hanging-line width helpers with their upstream regression sources. Tests are NOT EXECUTED; no measured page offsets/non-zero indexes are available.
 - HTTP TTS cancellable download/cache, system TTS primitives, reader host/session, image/UTF-16 mapping, paragraph speech queue a foreground platform-TTS service and active-session media-button/headset routing are source-connected. The existing reader also has an opt-in, default-off experimental paragraph list in the same Activity; it is removable via the isolated preference/adapter boundary and does not replace the WebView default.

@@ -1,3 +1,11 @@
+## 1639 — Audit the upstream page-entity import closure before porting (AUDIT ONLY, NO SOURCE CHANGE)
+
+- 日期：2026-12-18；固定上游：`gedoor/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- Re-read pinned `TextLine`, `TextPage`, and `TextChapter` against the actual target tree. Their apparent entity names are not self-contained model files: `TextLine` has 21 unresolved app imports including `ContentTextView`, `HighlightDraw`, `ChapterProvider`, `ReadBook`, paint/highlight helpers and column implementations; `TextPage` has 9 unresolved imports including `ContentTextView`, `ChapterProvider`, `TextChapter`, columns and resource `R`; `TextChapter` has 5 unresolved imports including `TextChapterLayout`, `LayoutProgressListener`, `HighlightSpacing`, `BookHighlight` and a binary-search helper.
+- The target already contains the official `Book`, `BookChapter`, `BookContent`, and `HighlightStyle` sources, but not the page drawing host, provider, paragraph entity or several rendering helpers. A blind copy of any one page entity would leave the source tree uncompilable; replacing missing behavior with DTO/empty stubs would violate the checklist.
+- No production source or test source changed in this audit. Do not alter the default WebView UI to fake closure. Next: map the exact upstream page drawing/provider support closure, separate reusable pagination state from the existing UI host only where the pinned call graph permits, then migrate the smallest genuinely compile-closed slice before taking the page entities.
+- No tests/build/CI/APK/workflow/server/original APK/original data action. Third-stage completion is not claimed.
+
 ## 1638 — Port pinned Chinese line-breaking and text-measure primitives (SOURCE PORTED, TESTS NOT RUN)
 
 - 日期：2026-12-18；固定上游：`gedoor/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
