@@ -1,0 +1,273 @@
+package app.badcat.client.runtime
+
+import app.badcat.engine.BookSource
+import app.badcat.engine.EngineErrorCode
+import app.badcat.engine.EngineResult
+import app.badcat.engine.SourceHttpRequest
+import app.badcat.engine.SourceHttpResponse
+import app.badcat.engine.SourceRequestClient
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class LegadoJavaAjaxRequestAdapterTest {
+    private class RecordingClient(
+        private val response: SourceHttpResponse = SourceHttpResponse(
+            statusCode = 200,
+            finalUrl = "https://ajax.example/search",
+            body = "ok",
+        ),
+    ) : SourceRequestClient {
+        val requests = mutableListOf<SourceHttpRequest>()
+
+        override suspend fun execute(request: SourceHttpRequest): EngineResult<SourceHttpResponse> {
+            requests += request
+            return EngineResult.Success(response.copy(finalUrl = request.url))
+        }
+    }
+
+    private fun source() = BookSource(
+        id = "https://ajax.example/source.json",
+        name = "Ajax fixture",
+        baseUrl = "https://ajax.example/",
+    )
+
+    @Test
+    fun defaultOptionsProduceTheSameLegadoGetPolicyForEveryHost() = runBlocking {
+        val client = RecordingClient()
+        val adapter = LegadoJavaAjaxRequestAdapter(client)
+
+        assertEquals("ok", adapter.execute(source(), source().baseUrl, "/search?q=cat"))
+
+        val request = client.requests.single()
+        assertEquals("GET", request.method)
+        assertEquals(0, request.retryCount)
+        assertEquals(null, request.timeoutMillis)
+        assertEquals(null, request.followRedirects)
+    }
+
+    @Test
+    fun explicitOptionsArePassedThroughWithoutHostSpecificOverrides() = runBlocking {
+        val client = RecordingClient()
+        val adapter = LegadoJavaAjaxRequestAdapter(client)
+
+        adapter.execute(
+            source(),
+            source().baseUrl,
+            """/api,{"method":"POST","timeout":7200,"followRedirects":false,"retry":4,"body":"q=cat","headers":{"X-Request":"yes"}}""",
+        )
+
+        val request = client.requests.single()
+        assertEquals("POST", request.method)
+        assertEquals("q=cat", request.body)
+        assertEquals("yes", request.headers["X-Request"])
+        assertEquals(7_200L, request.timeoutMillis)
+        assertEquals(false, request.followRedirects)
+        assertEquals(4, request.retryCount)
+    }
+
+    @Test
+    fun nonSuccessHttpStatusIsRejectedConsistently() = runBlocking {
+        val client = RecordingClient(
+            SourceHttpResponse(503, "https://ajax.example/search", body = "unavailable"),
+        )
+        val adapter = LegadoJavaAjaxRequestAdapter(client)
+        val error = runCatching {
+            adapter.execute(source(), source().baseUrl, "/search")
+        }.exceptionOrNull()
+
+        assertTrue(error is RhinoHostFailure)
+        assertEquals(EngineErrorCode.NETWORK, (error as RhinoHostFailure).code)
+        assertTrue(error.message.orEmpty().contains("HTTP 503"))
+    }
+
+    @Test
+    fun oversizedResponseIsRejectedBeforeReturningToRhino() = runBlocking {
+        val client = RecordingClient(
+            SourceHttpResponse(
+                200,
+                "https://ajax.example/search",
+                body = "x".repeat(LegadoJavaAjaxRequestAdapter.MAX_RESPONSE_CHARS + 1),
+            ),
+        )
+        val adapter = LegadoJavaAjaxRequestAdapter(client)
+        val error = runCatching {
+            adapter.execute(source(), source().baseUrl, "/search")
+        }.exceptionOrNull()
+
+        assertTrue(error is RhinoHostFailure)
+        assertEquals(EngineErrorCode.UNSUPPORTED_RULE, (error as RhinoHostFailure).code)
+        assertTrue(error.message.orEmpty().contains("size limit"))
+    }
+    @Test
+    fun javaAjaxFailsClosedForUnwiredUrlAndBodyScriptsBeforeTransport() = runBlocking {
+        val rules = listOf(
+            """/search,{"js":"return result + '/v2'"}""",
+            """/search,{"bodyJs":"return result.trim()"}""",
+        )
+
+        rules.forEach { rule ->
+            val client = RecordingClient()
+            val error = runCatching {
+                LegadoJavaAjaxRequestAdapter(client).execute(source(), source().baseUrl, rule)
+            }.exceptionOrNull()
+
+            assertTrue("Expected typed unsupported-rule failure for $rule, got $error", error is RhinoHostFailure)
+            assertEquals(EngineErrorCode.UNSUPPORTED_RULE, (error as RhinoHostFailure).code)
+            assertTrue("Unsupported script option must not issue a request: $rule", client.requests.isEmpty())
+        }
+    }
+
+
+    @Test
+    fun javaAjaxFailsClosedForUnwiredWebViewBeforeTransport() = runBlocking {
+        val client = RecordingClient()
+        val adapter = LegadoJavaAjaxRequestAdapter(client)
+        val error = runCatching {
+            adapter.execute(
+                source(),
+                source().baseUrl,
+                """/search,{"webView":true,"webJs":"document.title = 'fixture'"}""",
+            )
+        }.exceptionOrNull()
+
+        assertTrue(error is RhinoHostFailure)
+        assertEquals(EngineErrorCode.UNSUPPORTED_RULE, (error as RhinoHostFailure).code)
+        assertTrue("Unsupported WebView options must not issue a request", client.requests.isEmpty())
+    }
+
+    @Test
+    fun urlJsIsEvaluatedDuringPrepareBeforeTransportDispatch() = runBlocking {
+        val client = RecordingClient()
+        val adapter = LegadoJavaAjaxRequestAdapter(client)
+        val events = mutableListOf<String>()
+
+        val prepared = adapter.prepare(
+            source(),
+            source().baseUrl,
+            """/search,{"js":"return result + '&v=2'"}""",
+            evaluateUrlJs = { script, result ->
+                events += "url-js:$script:$result"
+                result + "&v=2"
+            },
+        )
+        events += "transport"
+        val response = adapter.executeTransport(prepared)
+        val body = adapter.complete(prepared, response)
+
+        assertEquals(listOf("url-js:return result + '&v=2':https://ajax.example/search", "transport"), events)
+        assertEquals("https://ajax.example/search&v=2", client.requests.single().url)
+        assertEquals("ok", body)
+    }
+
+    @Test
+    fun bodyJsIsEvaluatedOnlyAfterTransportResponse() = runBlocking {
+        val client = RecordingClient(response = SourceHttpResponse(
+            statusCode = 200,
+            finalUrl = "https://ajax.example/search",
+            body = " raw body ",
+        ))
+        val adapter = LegadoJavaAjaxRequestAdapter(client)
+        val events = mutableListOf<String>()
+        val prepared = adapter.prepare(
+            source(),
+            source().baseUrl,
+            """/search,{"bodyJs":"return result.trim()"}""",
+            evaluateBodyJs = { _, _ -> "evaluator-availability-probe" },
+        )
+
+        assertTrue(client.requests.isEmpty())
+        val response = adapter.executeTransport(prepared)
+        assertEquals(1, client.requests.size)
+        val body = adapter.complete(prepared, response) { _, result ->
+            events += "body-js:$result"
+            result.trim()
+        }
+
+        assertEquals(listOf("body-js: raw body "), events)
+        assertEquals("raw body", body)
+        assertEquals(1, client.requests.size)
+    }
+
+    @Test
+    fun urlJsFailureStopsBeforeTransport() = runBlocking {
+        val client = RecordingClient()
+        val adapter = LegadoJavaAjaxRequestAdapter(client)
+        val error = runCatching {
+            val prepared = adapter.prepare(
+                source(),
+                source().baseUrl,
+                """/search,{"js":"throw new Error('bad url')"}""",
+                evaluateUrlJs = { _, _ ->
+                    throw RhinoHostFailure(EngineErrorCode.UNSUPPORTED_RULE, "url js failed")
+                },
+            )
+            adapter.executeTransport(prepared)
+        }.exceptionOrNull()
+
+        assertTrue(error is RhinoHostFailure)
+        assertEquals(EngineErrorCode.UNSUPPORTED_RULE, (error as RhinoHostFailure).code)
+        assertTrue(client.requests.isEmpty())
+    }
+
+    @Test
+    fun bodyJsFailureOccursAfterExactlyOneTransport() = runBlocking {
+        val client = RecordingClient()
+        val adapter = LegadoJavaAjaxRequestAdapter(client)
+        val prepared = adapter.prepare(
+            source(),
+            source().baseUrl,
+            """/search,{"bodyJs":"throw new Error('bad body')"}""",
+            evaluateBodyJs = { _, _ -> "evaluator-availability-probe" },
+        )
+        val response = adapter.executeTransport(prepared)
+        val error = runCatching {
+            adapter.complete(prepared, response) { _, _ ->
+                throw RhinoHostFailure(EngineErrorCode.UNSUPPORTED_RULE, "body js failed")
+            }
+        }.exceptionOrNull()
+
+        assertTrue(error is RhinoHostFailure)
+        assertEquals(EngineErrorCode.UNSUPPORTED_RULE, (error as RhinoHostFailure).code)
+        assertEquals(1, client.requests.size)
+    }
+
+    @Test
+    fun transportFailureRetainsItsEngineCodeAndOriginalCause() = runBlocking {
+        val cause = java.io.IOException("socket closed")
+        val client = object : SourceRequestClient {
+            override suspend fun execute(request: SourceHttpRequest): EngineResult<SourceHttpResponse> =
+                EngineResult.Failure(EngineErrorCode.NETWORK, "transport failed", cause)
+        }
+        val error = runCatching {
+            LegadoJavaAjaxRequestAdapter(client).execute(source(), source().baseUrl, "/search")
+        }.exceptionOrNull()
+        assertTrue(error is RhinoHostFailure)
+        assertEquals(EngineErrorCode.NETWORK, (error as RhinoHostFailure).code)
+        assertEquals(cause, error.cause)
+    }
+
+    @Test
+    fun readingAndGatewayAdapterInstancesProduceIdenticalRequestsForSameOptions() = runBlocking {
+        // Reading root wraps its transport with durable login-session handling;
+        // gateway root uses its injected client. Both roots instantiate this same
+        // adapter, so request construction must not depend on the client wrapper.
+        val readingRootClient = RecordingClient()
+        val gatewayRootClient = RecordingClient()
+        val source = source()
+        val raw = """/chapter,{"method":"POST","body":"chapter=7","headers":{"X-Source":"fixture"},"timeout":6400,"followRedirects":false,"retry":2}"""
+
+        val readingResult = LegadoJavaAjaxRequestAdapter(readingRootClient)
+            .execute(source, source.baseUrl, raw)
+        val gatewayResult = LegadoJavaAjaxRequestAdapter(gatewayRootClient)
+            .execute(source, source.baseUrl, raw)
+
+        assertEquals("ok", readingResult)
+        assertEquals("ok", gatewayResult)
+        assertEquals(readingRootClient.requests.single(), gatewayRootClient.requests.single())
+        assertEquals("POST", readingRootClient.requests.single().method)
+    }
+
+
+}
