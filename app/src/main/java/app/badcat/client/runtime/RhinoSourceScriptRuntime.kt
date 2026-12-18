@@ -1069,28 +1069,30 @@ class RhinoSourceScriptRuntime(
                             loginUrl = source.loginUrl,
                             loginUi = source.loginUi,
                             sourceModel = source,
-                            loginInfoMapInitializer = { evaluateLegacyLoginUiDefaults() },
-                            loginRunner = { runBaseSourceLogin() },
                             concurrentRateUpdater = sourceConcurrentRateUpdater,
-                            refreshExploreAction = { activeSourceHostCapabilities.refreshExplore() },
-                            refreshJSLibAction = {
-                                invalidateSourceScriptScopes(source)
-                            },
                             sourceNavigationContext = activeSourceNavigationContext,
                             isMainThreadProvider = isMainThreadProvider,
-                            batchContextProvider = { activeSourceHostCapabilities.currentBatchContext() },
                             sourceTag = source.name,
-                            headerMapProvider = { hasLoginHeader -> evaluateBaseSourceHeaderMap(hasLoginHeader) },
-                            sourceScriptEvaluator = { script -> evaluateBaseSourceScript(script).first },
-                            sourceScriptEvaluatorWithBindings = { script, bindingsConfig ->
-                                evaluateBaseSourceScript(script, bindingsConfig = bindingsConfig).first
-                            },
-                            loginUiV2Evaluator = { stateJson, book, chapter -> evaluateLoginUiV2(stateJson, book, chapter) },
-                            loginActionV2Evaluator = { action, stateJson, formJson, book, chapter ->
-                                evaluateLoginActionV2(action, stateJson, formJson, book, chapter)
-                            },
                         )
                     }
+                    sourceBridge.updateEvaluationCallbacks(
+                        loginInfoMapInitializer = { evaluateLegacyLoginUiDefaults() },
+                        loginRunner = { runBaseSourceLogin() },
+                        headerMapProvider = { hasLoginHeader -> evaluateBaseSourceHeaderMap(hasLoginHeader) },
+                        sourceScriptEvaluator = { script -> evaluateBaseSourceScript(script).first },
+                        sourceScriptEvaluatorWithBindings = { script, bindingsConfig ->
+                            evaluateBaseSourceScript(script, bindingsConfig = bindingsConfig).first
+                        },
+                        loginUiV2Evaluator = { stateJson, book, chapter ->
+                            evaluateLoginUiV2(stateJson, book, chapter)
+                        },
+                        loginActionV2Evaluator = { action, stateJson, formJson, book, chapter ->
+                            evaluateLoginActionV2(action, stateJson, formJson, book, chapter)
+                        },
+                        refreshExploreAction = { activeSourceHostCapabilities.refreshExplore() },
+                        refreshJSLibAction = { invalidateSourceScriptScopes(source) },
+                        batchContextProvider = { activeSourceHostCapabilities.currentBatchContext() },
+                    )
                     sourceBridge.updateSourceModel(source)
                     sourceBridge.updateSourceNavigationContext(activeSourceNavigationContext)
                     connectSourceBridge = sourceBridge

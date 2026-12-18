@@ -173,24 +173,60 @@ class RhinoSourceLoginExtensions(
     },
     loginUrl: String? = null,
     loginUi: String? = null,
-    private val loginInfoMapInitializer: (() -> MutableMap<String, String?>)? = null,
-    private val loginRunner: (() -> Unit)? = null,
+    loginInfoMapInitializer: (() -> MutableMap<String, String?>)? = null,
+    loginRunner: (() -> Unit)? = null,
     private val concurrentRateUpdater: (sourceKey: String, concurrentRate: String) -> Unit =
         { key, rate -> LegadoConcurrentRateLimiter.updateConcurrentRate(key, rate) },
     private val sourceTag: String = sourceId,
     sourceModel: BookSource? = null,
-    private val headerMapProvider: ((Boolean) -> Map<String, String?>)? = null,
-    private val sourceScriptEvaluator: ((String) -> Any?)? = null,
-    private val sourceScriptEvaluatorWithBindings: ((String, ScriptBindings.() -> Unit) -> Any?)? = null,
-    private val loginUiV2Evaluator: ((String, Any?, Any?) -> String?)? = null,
-    private val loginActionV2Evaluator: ((String, String, String, Any?, Any?) -> String?)? = null,
-    private val refreshExploreAction: (() -> Unit)? = null,
-    private val refreshJSLibAction: (() -> Unit)? = null,
+    headerMapProvider: ((Boolean) -> Map<String, String?>)? = null,
+    sourceScriptEvaluator: ((String) -> Any?)? = null,
+    sourceScriptEvaluatorWithBindings: ((String, ScriptBindings.() -> Unit) -> Any?)? = null,
+    loginUiV2Evaluator: ((String, Any?, Any?) -> String?)? = null,
+    loginActionV2Evaluator: ((String, String, String, Any?, Any?) -> String?)? = null,
+    refreshExploreAction: (() -> Unit)? = null,
+    refreshJSLibAction: (() -> Unit)? = null,
     sourceNavigationContext: CoroutineContext? = null,
     private val batchContext: BatchContentContext? = null,
     private val isMainThreadProvider: () -> Boolean = { false },
-    private val batchContextProvider: () -> BatchContentContext? = { batchContext },
+    batchContextProvider: () -> BatchContentContext? = { batchContext },
 ) {
+    /**
+     * Per-invocation callbacks must not be frozen in the retained source bridge.
+     * The pinned BookSource identity is reused for an unchanged raw-JSON snapshot,
+     * while these callbacks must follow the current Rhino scope and host context.
+     */
+    private data class EvaluationCallbacks(
+        val loginInfoMapInitializer: (() -> MutableMap<String, String?>)?,
+        val loginRunner: (() -> Unit)?,
+        val headerMapProvider: ((Boolean) -> Map<String, String?>)?,
+        val sourceScriptEvaluator: ((String) -> Any?)?,
+        val sourceScriptEvaluatorWithBindings: ((String, ScriptBindings.() -> Unit) -> Any?)?,
+        val loginUiV2Evaluator: ((String, Any?, Any?) -> String?)?,
+        val loginActionV2Evaluator: ((String, String, String, Any?, Any?) -> String?)?,
+        val refreshExploreAction: (() -> Unit)?,
+        val refreshJSLibAction: (() -> Unit)?,
+        val batchContextProvider: () -> BatchContentContext?,
+    )
+
+    @Volatile
+    private var evaluationCallbacks = EvaluationCallbacks(
+        loginInfoMapInitializer = loginInfoMapInitializer,
+        loginRunner = loginRunner,
+        headerMapProvider = headerMapProvider,
+        sourceScriptEvaluator = sourceScriptEvaluator,
+        sourceScriptEvaluatorWithBindings = sourceScriptEvaluatorWithBindings,
+        loginUiV2Evaluator = loginUiV2Evaluator,
+        loginActionV2Evaluator = loginActionV2Evaluator,
+        refreshExploreAction = refreshExploreAction,
+        refreshJSLibAction = refreshJSLibAction,
+        batchContextProvider = batchContextProvider,
+    )
+
+    private val currentBatchContextProvider: () -> BatchContentContext? = {
+        evaluationCallbacks.batchContextProvider()
+    }
+
     @Volatile private var activeSourceModel: BookSource? = sourceModel
     @Volatile private var activePinnedSourceRawJson: String? = sourceModel?.rawJson?.takeIf(String::isNotBlank)
     @Volatile private var activePinnedSourceModel: LegadoBookSource? = sourceModel?.let {
@@ -198,8 +234,36 @@ class RhinoSourceLoginExtensions(
     }
     @Volatile private var activePinnedSourceBinding: BaseSource? = activePinnedSourceModel?.withSourceNavigationContext(
         sourceNavigationContext ?: EmptyCoroutineContext,
-        batchContextProvider,
+        currentBatchContextProvider,
     )
+
+    @JvmSynthetic
+    @Synchronized
+    internal fun updateEvaluationCallbacks(
+        loginInfoMapInitializer: (() -> MutableMap<String, String?>)?,
+        loginRunner: (() -> Unit)?,
+        headerMapProvider: ((Boolean) -> Map<String, String?>)?,
+        sourceScriptEvaluator: ((String) -> Any?)?,
+        sourceScriptEvaluatorWithBindings: ((String, ScriptBindings.() -> Unit) -> Any?)?,
+        loginUiV2Evaluator: ((String, Any?, Any?) -> String?)?,
+        loginActionV2Evaluator: ((String, String, String, Any?, Any?) -> String?)?,
+        refreshExploreAction: (() -> Unit)?,
+        refreshJSLibAction: (() -> Unit)?,
+        batchContextProvider: () -> BatchContentContext?,
+    ) {
+        evaluationCallbacks = EvaluationCallbacks(
+            loginInfoMapInitializer = loginInfoMapInitializer,
+            loginRunner = loginRunner,
+            headerMapProvider = headerMapProvider,
+            sourceScriptEvaluator = sourceScriptEvaluator,
+            sourceScriptEvaluatorWithBindings = sourceScriptEvaluatorWithBindings,
+            loginUiV2Evaluator = loginUiV2Evaluator,
+            loginActionV2Evaluator = loginActionV2Evaluator,
+            refreshExploreAction = refreshExploreAction,
+            refreshJSLibAction = refreshJSLibAction,
+            batchContextProvider = batchContextProvider,
+        )
+    }
 
     @JvmSynthetic
     @Synchronized
@@ -213,7 +277,7 @@ class RhinoSourceLoginExtensions(
             activePinnedSourceRawJson = rawJson
             activePinnedSourceBinding = activePinnedSourceModel?.withSourceNavigationContext(
                 activeSourceNavigationContext ?: EmptyCoroutineContext,
-                batchContextProvider,
+                currentBatchContextProvider,
             )
         }
         concurrentRate = model.concurrentRate
@@ -262,7 +326,7 @@ class RhinoSourceLoginExtensions(
         activeSourceNavigationContext = context
         activePinnedSourceBinding = activePinnedSourceModel?.withSourceNavigationContext(
             context ?: EmptyCoroutineContext,
-            batchContextProvider,
+            currentBatchContextProvider,
         )
     }
 
@@ -280,22 +344,22 @@ class RhinoSourceLoginExtensions(
 
     fun getHeaderMap(hasLoginHeader: Boolean): HashMap<String, String?> =
         HashMap<String, String?>().apply {
-            putAll(headerMapProvider?.invoke(hasLoginHeader).orEmpty())
+            putAll(evaluationCallbacks.headerMapProvider?.invoke(hasLoginHeader).orEmpty())
         }
     fun getHeaderMap(): HashMap<String, String?> = getHeaderMap(false)
 
     fun evalJS(script: String): Any? {
-        sourceScriptEvaluatorWithBindings?.let { return it(script) {} }
-        return (sourceScriptEvaluator ?: throw UnsupportedOperationException("BaseSource evalJS runtime is not connected")).invoke(script)
+        evaluationCallbacks.sourceScriptEvaluatorWithBindings?.let { return it(script) {} }
+        return (evaluationCallbacks.sourceScriptEvaluator ?: throw UnsupportedOperationException("BaseSource evalJS runtime is not connected")).invoke(script)
     }
     fun evalJS(script: String, bindingsConfig: ScriptBindings.() -> Unit): Any? {
-        sourceScriptEvaluatorWithBindings?.let { return it(script, bindingsConfig) }
-        return (sourceScriptEvaluator ?: throw UnsupportedOperationException("BaseSource evalJS runtime is not connected")).invoke(script)
+        evaluationCallbacks.sourceScriptEvaluatorWithBindings?.let { return it(script, bindingsConfig) }
+        return (evaluationCallbacks.sourceScriptEvaluator ?: throw UnsupportedOperationException("BaseSource evalJS runtime is not connected")).invoke(script)
     }
 
     fun evalLoginUiV2(stateJson: String): String? = evalLoginUiV2(stateJson, null, null)
     fun evalLoginUiV2(stateJson: String, book: Any?, chapter: Any?): String? =
-        (loginUiV2Evaluator ?: throw UnsupportedOperationException("Login UI v2 evaluator is not connected"))
+        (evaluationCallbacks.loginUiV2Evaluator ?: throw UnsupportedOperationException("Login UI v2 evaluator is not connected"))
             .invoke(stateJson, book, chapter)
 
     fun evalLoginActionV2(action: String, stateJson: String, formJson: String): String? =
@@ -307,19 +371,19 @@ class RhinoSourceLoginExtensions(
         book: Any?,
         chapter: Any?,
     ): String? =
-        (loginActionV2Evaluator ?: throw UnsupportedOperationException("Login UI v2 action evaluator is not connected"))
+        (evaluationCallbacks.loginActionV2Evaluator ?: throw UnsupportedOperationException("Login UI v2 action evaluator is not connected"))
             .invoke(action, stateJson, formJson, book, chapter)
 
     fun getSourceNavigationContext(): CoroutineContext = activeSourceNavigationContext ?: EmptyCoroutineContext
-    fun getBatchContext(): BatchContentContext? = batchContextProvider()
+    fun getBatchContext(): BatchContentContext? = evaluationCallbacks.batchContextProvider()
 
     fun refreshExplore() {
         if (isMainThreadProvider()) error("refreshExplore must be called on a background thread")
-        (refreshExploreAction ?: throw UnsupportedOperationException("Explore cache refresh is not connected")).invoke()
+        (evaluationCallbacks.refreshExploreAction ?: throw UnsupportedOperationException("Explore cache refresh is not connected")).invoke()
     }
     fun refreshJSLib() {
         if (isMainThreadProvider()) error("refreshJSLib must be called on a background thread")
-        (refreshJSLibAction ?: throw UnsupportedOperationException("jsLib invalidation is not connected")).invoke()
+        (evaluationCallbacks.refreshJSLibAction ?: throw UnsupportedOperationException("jsLib invalidation is not connected")).invoke()
     }
 
     /** Updates the shared per-source AnalyzeUrl admission policy without mutating the source model. */
@@ -358,7 +422,7 @@ class RhinoSourceLoginExtensions(
     /** Execute the source's legacy login() function in its owning Rhino scope. */
     fun login() {
         if (getLoginJs().isNullOrBlank()) return
-        (loginRunner ?: throw UnsupportedOperationException("BaseSource login runtime is not connected")).invoke()
+        (evaluationCallbacks.loginRunner ?: throw UnsupportedOperationException("BaseSource login runtime is not connected")).invoke()
     }
     fun getLoginHeader(): String? = store.getLoginHeader(sourceId)
     fun getLoginHeaderMap(): Map<String, String?>? = parseLoginHeaderMap(getLoginHeader())
@@ -394,7 +458,7 @@ class RhinoSourceLoginExtensions(
             return runCatching { parseStringMap(raw) }.getOrElse { sortedMapOf() }
         }
         if (isLoginUiV2() || loginUi.isNullOrBlank()) return sortedMapOf()
-        val initializer = loginInfoMapInitializer ?: return sortedMapOf()
+        val initializer = evaluationCallbacks.loginInfoMapInitializer ?: return sortedMapOf()
         return LoginInfoMapInitialization.run(
             sourceKey = getKey(),
             onReentry = { sortedMapOf() },

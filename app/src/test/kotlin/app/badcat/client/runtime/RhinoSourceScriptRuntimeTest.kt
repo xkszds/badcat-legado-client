@@ -3702,6 +3702,50 @@ class BadcatSourceHttpGatewayFactoryAjaxTest {
     }
 
     @Test
+    fun retainedSourceBridgeUsesCurrentInvocationHostCallbacks() = runBlocking {
+        var firstHostRefreshes = 0
+        var secondHostRefreshes = 0
+        val firstHost = object : RhinoSourceHostCapabilities {
+            override fun refreshExplore() { firstHostRefreshes++ }
+        }
+        val secondHost = object : RhinoSourceHostCapabilities {
+            override fun refreshExplore() { secondHostRefreshes++ }
+        }
+        var activeHost: RhinoSourceHostCapabilities = firstHost
+        val runtime = RhinoSourceScriptRuntime(
+            sourceHostCapabilitiesProvider = { activeHost },
+        )
+        val source = BookSource(
+            id = "https://source-callback-generation.example/",
+            name = "Source callback generation",
+            baseUrl = "https://source-callback-generation.example/",
+            header = "<js>JSON.stringify({'X-Invocation':'first'})</js>",
+        )
+
+        val first = runtime.evaluate(
+            source,
+            "java.refreshExplore(); java.getHeaderMap(false).get('X-Invocation')",
+        )
+        assertTrue("Initial source callback invocation failed: $first", first is EngineResult.Success)
+
+        activeHost = secondHost
+        val second = runtime.evaluate(
+            source.copy(
+                name = "Updated source callback generation",
+                header = "<js>JSON.stringify({'X-Invocation':'second'})</js>",
+            ),
+            "java.refreshExplore(); java.getHeaderMap(false).get('X-Invocation')",
+        )
+
+        assertTrue("Updated source callback invocation failed: $second", second is EngineResult.Success)
+        assertEquals("first", (first as EngineResult.Success).value)
+        assertEquals("second", (second as EngineResult.Success).value)
+        assertEquals("The first host callback must not be retained", 1, firstHostRefreshes)
+        assertEquals("The second invocation must use its current host", 1, secondHostRefreshes)
+        runtime.clearSourceState(source.id)
+    }
+
+    @Test
     fun baseSourceNormalizesJavaMapResultsAsJsonAcrossHeaderAndLoginUi() = runBlocking {
         val source = BookSource(
             id = "https://java-map-normalization.example/",
