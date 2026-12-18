@@ -9,6 +9,10 @@ class ReadAloudFacadeContractTest {
     fun facadeRoutesEveryControlToTheSinglePlaybackService() {
         val facade = projectFile("src/main/java/io/legado/app/model/ReadAloud.kt").readText()
         assertTrue(facade.contains("ReadAloudPlaybackService.start"))
+        assertTrue(facade.contains("ReadAloudPlaybackService.startParagraph"))
+        assertTrue(facade.contains("dispatchParagraphChapter(next)"))
+        assertTrue(facade.contains("fun playParagraph("))
+        assertTrue(facade.contains("fun changeParagraphChapter(next: Boolean)"))
         assertTrue(facade.contains("ReadAloudPlaybackService.dispatchPause()"))
         assertTrue(facade.contains("ReadAloudPlaybackService.dispatchResume()"))
         assertTrue(facade.contains("ReadAloudPlaybackService.dispatchStop()"))

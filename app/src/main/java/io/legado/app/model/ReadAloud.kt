@@ -64,6 +64,12 @@ object ReadAloud {
         ReadAloudPlaybackService.start(context.applicationContext, sessionId, positionUtf16)
     }
 
+    fun playParagraph(context: Context, sessionId: Long, positionUtf16: Int, itemId: String? = null, play: Boolean = true, preservePlaybackState: Boolean = false) {
+        ReadAloudPlaybackService.startParagraph(context.applicationContext, sessionId, positionUtf16, itemId, play, preservePlaybackState)
+    }
+
+    fun changeParagraphChapter(next: Boolean): Boolean = ReadAloudPlaybackService.dispatchParagraphChapter(next)
+
     fun pause(context: Context): Boolean = ReadAloudPlaybackService.dispatchPause()
 
     fun resume(context: Context): Boolean = ReadAloudPlaybackService.dispatchResume()

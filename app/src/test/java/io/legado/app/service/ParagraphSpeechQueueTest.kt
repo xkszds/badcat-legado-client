@@ -115,6 +115,16 @@ class ParagraphSpeechQueueTest {
     }
 
     @Test
+    fun paragraphStartPrefersStableItemIdAndFallsBackToCanonicalOffset() {
+        val queue = ParagraphSpeechQueue.build(listOf(text("first", "第一段正文", 0), text("second", "第二段正文", 10)), 4)
+        val second = queue.indexOfFirst { it.item.id == "second" }
+        assertEquals(second, ParagraphSpeechQueue.resolveStartIndex(queue, 0, "second"))
+        assertEquals(second, ParagraphSpeechQueue.resolveStartIndex(queue, 12))
+        assertEquals(queue.size, ParagraphSpeechQueue.resolveStartIndex(queue, 100))
+        assertEquals(0, ParagraphSpeechQueue.resolveStartIndex(queue, 0, "missing"))
+    }
+
+    @Test
     fun adjacentNavigationSkipsChunksAndStartsTheCompleteDisplayItem() {
         val items = listOf(
             text("first", "甲段正文".repeat(4), 0),

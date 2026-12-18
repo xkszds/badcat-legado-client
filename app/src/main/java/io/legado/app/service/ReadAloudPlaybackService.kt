@@ -136,8 +136,11 @@ class ReadAloudPlaybackService : BaseService(), AudioManager.OnAudioFocusChangeL
         private const val ACTION_ADD_TIMER = "io.legado.app.read_aloud.ADD_TIMER"
         private const val ACTION_SET_TIMER = "io.legado.app.read_aloud.SET_TIMER"
         private const val ACTION_SET_CHAPTER_STOP = "io.legado.app.read_aloud.SET_CHAPTER_STOP"
+        private const val ACTION_PARAGRAPH_PLAY = "io.legado.app.read_aloud.PARAGRAPH_PLAY"
+        private const val ACTION_PARAGRAPH_CHAPTER = "io.legado.app.read_aloud.PARAGRAPH_CHAPTER"
         private const val EXTRA_SESSION_ID = "read_aloud_session_id"
         private const val EXTRA_POSITION = "read_aloud_position"
+        private const val EXTRA_PARAGRAPH_ITEM_ID = "read_aloud_paragraph_item_id"
 
         fun start(context: Context, sessionId: Long, positionUtf16: Int = 0) {
             val intent = Intent(context, ReadAloudPlaybackService::class.java)
@@ -145,6 +148,21 @@ class ReadAloudPlaybackService : BaseService(), AudioManager.OnAudioFocusChangeL
                 .putExtra(EXTRA_SESSION_ID, sessionId)
                 .putExtra(EXTRA_POSITION, positionUtf16)
             ContextCompat.startForegroundService(context, intent)
+        }
+
+        fun startParagraph(context: Context, sessionId: Long, positionUtf16: Int, itemId: String? = null, play: Boolean = true, preservePlaybackState: Boolean = false) {
+            val intent = Intent(context, ReadAloudPlaybackService::class.java)
+                .setAction(ACTION_PARAGRAPH_PLAY)
+                .putExtra(EXTRA_SESSION_ID, sessionId)
+                .putExtra(EXTRA_POSITION, positionUtf16)
+                .putExtra(EXTRA_PARAGRAPH_ITEM_ID, itemId)
+                .putExtra("play", play)
+                .putExtra("preservePlaybackState", preservePlaybackState)
+            ContextCompat.startForegroundService(context, intent)
+        }
+
+        fun dispatchParagraphChapter(next: Boolean): Boolean = dispatchActiveService {
+            if (it.paragraphMode && it.speechFollowState.followReadAloudPosition) it.loadAdjacentChapter(next)
         }
 
         fun dispatchAddTimer(): Boolean = dispatchTimerCommand { it.addTimerInternal() }
@@ -174,6 +192,7 @@ class ReadAloudPlaybackService : BaseService(), AudioManager.OnAudioFocusChangeL
     private var speechTextOffset = 0
     private var utteranceTextStart = 0
     private var announcedParagraphId: String? = null
+    private var paragraphMode = false
     private var tts: TextToSpeech? = null
     private var httpTts: HttpTTS? = null
     private var exoPlayer: ExoPlayer? = null
@@ -411,6 +430,21 @@ class ReadAloudPlaybackService : BaseService(), AudioManager.OnAudioFocusChangeL
                 intent.getIntExtra(EXTRA_POSITION, 0),
                 play = true,
             )
+            ACTION_PARAGRAPH_PLAY -> {
+                val sessionId = intent.getLongExtra(EXTRA_SESSION_ID, -1L)
+                val current = ReadAloudReaderHostRegistry.session(sessionId)?.currentSnapshot() ?: return START_NOT_STICKY
+                if (current.sessionId != sessionId) return START_NOT_STICKY
+                val preserve = intent.getBooleanExtra("preservePlaybackState", false) && paragraphMode
+                if (preserve && !speechFollowState.followReadAloudPosition) return START_NOT_STICKY
+                val requestedPlay = intent.getBooleanExtra("play", true)
+                startSession(sessionId, intent.getIntExtra(EXTRA_POSITION, 0),
+                    play = requestedPlay && (!preserve || playing),
+                    paragraphItemId = intent.getStringExtra(EXTRA_PARAGRAPH_ITEM_ID), paragraph = true)
+            }
+            ACTION_PARAGRAPH_CHAPTER -> {
+                val next = intent.getBooleanExtra("next", true)
+                if (paragraphMode && speechFollowState.followReadAloudPosition) loadAdjacentChapter(next)
+            }
             ACTION_PAUSE -> pausePlayback()
             ACTION_RESUME -> resumePlayback()
             ACTION_PREVIOUS -> loadAdjacentChapter(next = false)
@@ -487,7 +521,8 @@ class ReadAloudPlaybackService : BaseService(), AudioManager.OnAudioFocusChangeL
         phoneStateListenerRegistered = false
     }
 
-    private fun startSession(sessionId: Long, positionUtf16: Int, play: Boolean = true) {
+    private fun startSession(sessionId: Long, positionUtf16: Int, play: Boolean = true, paragraphItemId: String? = null, paragraph: Boolean = false) {
+        paragraphMode = paragraph
         engineConfigReady = false
         pendingPlaybackStart = play
         playing = false
@@ -531,7 +566,7 @@ class ReadAloudPlaybackService : BaseService(), AudioManager.OnAudioFocusChangeL
                 if (requestGeneration != engineConfigGeneration.get() || retainedSessionId != sessionId) return@post
                 configureSpeechEngine(selectedEngine)
                 engineConfigReady = true
-                prepareSnapshot(current.copy(progressUtf16 = startPosition))
+                prepareSnapshot(current.copy(progressUtf16 = startPosition), paragraphItemId)
                 if (pendingPlaybackStart) resumePlayback()
                 else updatePlaybackState(PlaybackStateCompat.STATE_PAUSED)
             }
@@ -579,7 +614,7 @@ class ReadAloudPlaybackService : BaseService(), AudioManager.OnAudioFocusChangeL
         }
     }
 
-    private fun prepareSnapshot(value: ReadAloudReaderSnapshot) {
+    private fun prepareSnapshot(value: ReadAloudReaderSnapshot, paragraphItemId: String? = null) {
         playbackGeneration.incrementAndGet()
         cancelHttpStreamingQueue(clearPlayer = false)
         httpAudioJob?.cancel()
@@ -599,10 +634,8 @@ class ReadAloudPlaybackService : BaseService(), AudioManager.OnAudioFocusChangeL
             displayItems,
             TextToSpeech.getMaxSpeechInputLength(),
         )
-        speechIndex = speechItems.indexOfFirst { item ->
-            item.item.canonicalPositionAt(item.textStart + item.text.length) > value.progressUtf16
-        }.let { if (it >= 0) it else speechItems.size }
-        speechTextOffset = speechItems.getOrNull(speechIndex)?.let { item ->
+        speechIndex = ParagraphSpeechQueue.resolveStartIndex(speechItems, value.progressUtf16, paragraphItemId)
+        speechTextOffset = if (!paragraphItemId.isNullOrBlank() && speechItems.getOrNull(speechIndex)?.item?.id == paragraphItemId) 0 else speechItems.getOrNull(speechIndex)?.let { item ->
             (value.progressUtf16 - item.item.canonicalPositionAt(item.textStart))
                 .coerceIn(0, item.text.length)
         } ?: 0

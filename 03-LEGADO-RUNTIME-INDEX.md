@@ -1,3 +1,11 @@
+## 1601 — Connect paragraph-item playback commands to the retained reader session (PARTIAL)
+
+- 日期：2026-12-18。
+- Added the pinned paragraph-play and paragraph-chapter command entry points to the existing typed ReadAloud facade and the single foreground playback service. Commands carry the retained session ID, canonical UTF-16 position, optional stable paragraph item ID, requested play state and preserve-playback-state flag; stale/mismatched session commands are rejected.
+- Paragraph start resolves the requested stable item ID before falling back to the canonical chapter offset, then enters the same existing TTS/HTTP-TTS queue, cache, progress and EventBus lifecycle. Paragraph chapter navigation is accepted only while paragraph mode is active and follow is attached. No second service, reader screen, UI control or layout change was introduced.
+- Added focused queue-index and facade/service contract regression sources. Tests NOT EXECUTED. No Gradle, CI, APK, server action or UI-layout redesign.
+- Boundary: the original Legado paragraph-reader viewport/session, visible paragraph-mode preference switching, paused viewport restore, and non-zero paginated page mapping remain unsupported by the current WebView host; this entry point does not claim full paragraph-reader UI parity.
+
 ## 1600 — Connect reader-side paragraph speech events and transient WebView highlight (PARTIAL)
 
 - 日期：2026-12-18。

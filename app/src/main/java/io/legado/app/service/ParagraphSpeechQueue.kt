@@ -13,6 +13,12 @@ internal data class ParagraphSpeechItem(
 internal object ParagraphSpeechQueue {
     private val silentChunk = Regex("^(\\s|\\p{C}|\\p{P}|\\p{Z})+$")
 
+    fun resolveStartIndex(items: List<ParagraphSpeechItem>, positionUtf16: Int, itemId: String? = null): Int {
+        if (!itemId.isNullOrBlank()) items.indexOfFirst { it.item.id == itemId }.takeIf { it >= 0 }?.let { return it }
+        return items.indexOfFirst { it.item.canonicalPositionAt(it.textStart + it.text.length) > positionUtf16 }
+            .let { if (it >= 0) it else items.size }
+    }
+
     fun adjacentItemStart(items: List<ParagraphSpeechItem>, currentIndex: Int, next: Boolean): Int? {
         val currentId = items.getOrNull(currentIndex)?.item?.id ?: return null
         val indices = if (next) currentIndex + 1..items.lastIndex else currentIndex - 1 downTo 0
