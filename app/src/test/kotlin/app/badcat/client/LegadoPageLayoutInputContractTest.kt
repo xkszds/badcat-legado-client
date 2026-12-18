@@ -141,4 +141,22 @@ class LegadoPageLayoutInputContractTest {
         )
     }
 
+    @Test
+    fun reviewSvgAspectRatioCaptureUsesPinnedCountPlaceholderAndRejectsInvalidRatios() {
+        var parsed: String? = null
+        val ratio = captureReviewIconAspectRatio(
+            template = "  <svg width=\"{{count}}px\" height=\"20px\"></svg>  ",
+        ) { svg ->
+            parsed = svg
+            2.5f
+        }
+        assertEquals("<svg width=\"88px\" height=\"20px\"></svg>", parsed)
+        assertEquals(2.5f, ratio!!, 0.001f)
+
+        assertNull(captureReviewIconAspectRatio("  ") { 1f })
+        assertNull(captureReviewIconAspectRatio("<svg/>") { Float.NaN })
+        assertNull(captureReviewIconAspectRatio("<svg/>") { 0f })
+        assertNull(captureReviewIconAspectRatio("<svg/>") { throw IllegalArgumentException("bad svg") })
+    }
+
 }
