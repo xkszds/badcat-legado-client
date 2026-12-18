@@ -1,3 +1,12 @@
+## 1588 — Wire chapter-stop and sleep-timer state into foreground playback
+
+- 日期：2026-12-18。
+- Connected the pinned `ChapterStopTimer` policy to real playback lifecycle: natural chapter completion decrements the chapter-stop count; reaching zero stops the service before loading another chapter. Manual chapter navigation does not consume the count.
+- Added minute timer initialization from the existing `ttsTimer` preference, bounded set/add timer operations, chapter-stop configuration, a cancellable minute loop, and pause-aware countdown (paused playback does not consume minutes; chapter-loading transitions do not accidentally pause the timer).
+- Published `READ_ALOUD_DS` and `READ_ALOUD_CHAPTER_STOP` updates through the existing EventBus, reflected remaining time/count in the playback notification, and added an “延长定时” notification action plus service dispatch APIs for the upcoming ReadAloud facade.
+- Timer job and ChapterStopTimer state are cleared on service teardown. Extended service contract regression assertions. Tests NOT EXECUTED; no Gradle, CI, APK or server action. Existing reader UI/layout unchanged.
+- Remaining: migrate the upstream `ReadAloud` control facade, pinned `HttpReadAloudService`, playback lifecycle edge coverage, and reader UI entry point.
+
 ## 1587 — Migrate incoming-call pause/resume policy and live preference wiring
 
 - 日期：2026-12-18。

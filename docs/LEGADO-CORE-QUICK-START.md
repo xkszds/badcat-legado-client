@@ -1,3 +1,12 @@
+## 1588 — Wire chapter-stop and sleep-timer state into foreground playback
+
+- 日期：2026-12-18。
+- Connected the pinned `ChapterStopTimer` policy to real playback lifecycle: natural chapter completion decrements the chapter-stop count; reaching zero stops the service before loading another chapter. Manual chapter navigation does not consume the count.
+- Added minute timer initialization from the existing `ttsTimer` preference, bounded set/add timer operations, chapter-stop configuration, a cancellable minute loop, and pause-aware countdown (paused playback does not consume minutes; chapter-loading transitions do not accidentally pause the timer).
+- Published `READ_ALOUD_DS` and `READ_ALOUD_CHAPTER_STOP` updates through the existing EventBus, reflected remaining time/count in the playback notification, and added an “延长定时” notification action plus service dispatch APIs for the upcoming ReadAloud facade.
+- Timer job and ChapterStopTimer state are cleared on service teardown. Extended service contract regression assertions. Tests NOT EXECUTED; no Gradle, CI, APK or server action. Existing reader UI/layout unchanged.
+- Remaining: migrate the upstream `ReadAloud` control facade, pinned `HttpReadAloudService`, playback lifecycle edge coverage, and reader UI entry point.
+
 ## 1587 — Migrate incoming-call pause/resume policy and live preference wiring
 
 - 日期：2026-12-18。
@@ -110,7 +119,7 @@
 
 ## 唯一下一步
 
-继续按 pinned `BaseReadAloudService` 闭合 ChapterStopTimer 与 sleep timer 的真实服务状态、倒计时、通知动作和事件广播，并补齐播放状态/音频焦点/唤醒锁边界回归；1587 已迁入来电暂停/恢复和双偏好监听，但不代表完整服务 parity。随后迁入上游 `ReadAloud` 控制 facade 与 pinned `HttpReadAloudService`，复用 1577 的可取消 HTTP TTS 下载器、原子音频缓存、现有 AnalyzeUrl/shared transport、CookieStore 和 Media3 owners。最后再做 reader UI 入口集成；不要复制上游 Canvas UI，不改变现有阅读器视觉布局。
+继续迁入 pinned 上游 `ReadAloud` 控制 facade：把 play/pause/resume/stop、章节与段落导航、setTimer/setChapterStop/addTimer 等公开控制映射到唯一的 ReadAloudReaderSession/ReadAloudPlaybackService，不复制第二套播放状态或 reader model。随后迁入 pinned `HttpReadAloudService`，复用 1577 的可取消 HTTP TTS 下载器、原子音频缓存、现有 AnalyzeUrl/shared transport、CookieStore 和 Media3 owners；再补齐播放状态/音频焦点/唤醒锁边界回归。最后再做 reader UI 入口集成；不要复制上游 Canvas UI，不改变现有阅读器视觉布局。
 
 ## 执行边界
 

@@ -35,14 +35,19 @@ import app.badcat.engine.EngineResult
 import io.legado.app.base.BaseService
 import io.legado.app.constant.AppConst
 import io.legado.app.constant.NotificationId
+import io.legado.app.constant.EventBus
 import io.legado.app.constant.PreferKey
 import io.legado.app.help.MediaHelp
 import io.legado.app.lib.permission.Permissions
 import io.legado.app.lib.permission.PermissionsCompat
 import io.legado.app.utils.defaultSharedPreferences
 import io.legado.app.utils.getPrefBoolean
+import io.legado.app.utils.getPrefInt
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import java.util.Locale
 import java.util.concurrent.atomic.AtomicLong
@@ -74,6 +79,9 @@ class ReadAloudPlaybackService : BaseService(), AudioManager.OnAudioFocusChangeL
         private const val ACTION_PREVIOUS = "io.legado.app.read_aloud.PREVIOUS"
         private const val ACTION_NEXT = "io.legado.app.read_aloud.NEXT"
         private const val ACTION_STOP = "io.legado.app.read_aloud.STOP"
+        private const val ACTION_ADD_TIMER = "io.legado.app.read_aloud.ADD_TIMER"
+        private const val ACTION_SET_TIMER = "io.legado.app.read_aloud.SET_TIMER"
+        private const val ACTION_SET_CHAPTER_STOP = "io.legado.app.read_aloud.SET_CHAPTER_STOP"
         private const val EXTRA_SESSION_ID = "read_aloud_session_id"
         private const val EXTRA_POSITION = "read_aloud_position"
 
@@ -84,6 +92,19 @@ class ReadAloudPlaybackService : BaseService(), AudioManager.OnAudioFocusChangeL
                 .putExtra(EXTRA_POSITION, positionUtf16)
             ContextCompat.startForegroundService(context, intent)
         }
+
+        fun dispatchAddTimer(): Boolean = dispatchTimerCommand { it.addTimerInternal() }
+        fun dispatchSetTimer(minute: Int): Boolean = dispatchTimerCommand { it.setTimerInternal(minute) }
+        fun dispatchSetChapterStop(count: Int): Boolean = dispatchTimerCommand { it.setChapterStopInternal(count) }
+
+        private inline fun dispatchTimerCommand(crossinline command: (ReadAloudPlaybackService) -> Unit): Boolean {
+            val service = activeService ?: return false
+            service.mainHandler.post {
+                if (activeService === service) command(service)
+            }
+            return true
+        }
+
     }
 
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -98,6 +119,12 @@ class ReadAloudPlaybackService : BaseService(), AudioManager.OnAudioFocusChangeL
     private var tts: TextToSpeech? = null
     private var ttsReady = false
     private var playing = false
+    private var timerShouldRun = false
+    private var timeMinute = 0
+    private var timerInitialized = false
+    private var chapterToStop = 0
+    private val chapterStopTimer = ChapterStopTimer()
+    private var sleepTimerJob: Job? = null
     private var resumeOnFocusGain = false
     private var mediaSession: MediaSessionCompat? = null
     private var focusRequest: AudioFocusRequestCompat? = null
@@ -219,6 +246,10 @@ class ReadAloudPlaybackService : BaseService(), AudioManager.OnAudioFocusChangeL
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         super.onStartCommand(intent, flags, startId)
+        if (!timerInitialized) {
+            timerInitialized = true
+            setTimerInternal(getPrefInt(PreferKey.ttsTimer, 0))
+        }
         when (intent?.action) {
             ACTION_START -> startSession(
                 intent.getLongExtra(EXTRA_SESSION_ID, -1L),
@@ -229,6 +260,9 @@ class ReadAloudPlaybackService : BaseService(), AudioManager.OnAudioFocusChangeL
             ACTION_PREVIOUS -> loadAdjacentChapter(next = false)
             ACTION_NEXT -> loadAdjacentChapter(next = true)
             ACTION_STOP -> stopSelf()
+            ACTION_ADD_TIMER -> addTimerInternal()
+            ACTION_SET_TIMER -> setTimerInternal(intent.getIntExtra("minute", 0))
+            ACTION_SET_CHAPTER_STOP -> setChapterStopInternal(intent.getIntExtra("count", 0))
             else -> if (intent == null) stopSelfResult(startId)
         }
         return START_NOT_STICKY
@@ -357,6 +391,7 @@ class ReadAloudPlaybackService : BaseService(), AudioManager.OnAudioFocusChangeL
             return
         }
         playing = true
+        timerShouldRun = true
         resumeOnFocusGain = false
         runCatching { wakeLock?.acquire() }
         updatePlaybackState(PlaybackStateCompat.STATE_PLAYING)
@@ -365,6 +400,7 @@ class ReadAloudPlaybackService : BaseService(), AudioManager.OnAudioFocusChangeL
 
     private fun pausePlayback(abandonFocus: Boolean = true) {
         playing = false
+        timerShouldRun = false
         resumeOnFocusGain = false
         playbackGeneration.incrementAndGet()
         tts?.stop()
@@ -379,7 +415,7 @@ class ReadAloudPlaybackService : BaseService(), AudioManager.OnAudioFocusChangeL
         if (!playing || !ttsReady) return
         val item = speechItems.getOrNull(speechIndex)
         if (item == null) {
-            loadAdjacentChapter(next = true)
+            loadAdjacentChapter(next = true, auto = true)
             return
         }
         val generation = playbackGeneration.get()
@@ -449,7 +485,19 @@ class ReadAloudPlaybackService : BaseService(), AudioManager.OnAudioFocusChangeL
         else updatePlaybackState(PlaybackStateCompat.STATE_PAUSED)
     }
 
-    private fun loadAdjacentChapter(next: Boolean) {
+    private fun loadAdjacentChapter(next: Boolean, auto: Boolean = false) {
+        if (next && auto) {
+            chapterStopTimer.onChapterCompleted()?.let { result ->
+                chapterToStop = result.remaining
+                EventBus.post(EventBus.READ_ALOUD_CHAPTER_STOP, chapterToStop)
+                if (result.shouldStop) {
+                    updateNotification()
+                    stopSelf()
+                    return
+                }
+                updateNotification()
+            }
+        }
         val id = retainedSessionId ?: return
         val continuePlayback = playing
         playing = false
@@ -499,6 +547,62 @@ class ReadAloudPlaybackService : BaseService(), AudioManager.OnAudioFocusChangeL
         }
     }
 
+
+    private fun setTimerInternal(minute: Int) {
+        timeMinute = minute.coerceIn(0, 180)
+        chapterStopTimer.clear()
+        chapterToStop = 0
+        sleepTimerJob?.cancel()
+        EventBus.post(EventBus.READ_ALOUD_CHAPTER_STOP, 0)
+        runSleepTimer()
+    }
+
+    private fun setChapterStopInternal(count: Int) {
+        chapterToStop = chapterStopTimer.set(count)
+        timeMinute = 0
+        sleepTimerJob?.cancel()
+        EventBus.post(EventBus.READ_ALOUD_DS, 0)
+        EventBus.post(EventBus.READ_ALOUD_CHAPTER_STOP, chapterToStop)
+        updateNotification()
+    }
+
+    private fun addTimerInternal() {
+        val next = nextSleepTimerIncrement(
+            timeMinute,
+            chapterToStop,
+            getPrefBoolean(PreferKey.sleepTimerPreferChapter, false),
+        )
+        if (next.chapter > 0) setChapterStopInternal(next.chapter)
+        else setTimerInternal(next.minute)
+    }
+
+    @Synchronized
+    private fun runSleepTimer() {
+        EventBus.post(EventBus.READ_ALOUD_DS, timeMinute)
+        updateNotification()
+        sleepTimerJob?.cancel()
+        if (timeMinute <= 0) return
+        sleepTimerJob = lifecycleScope.launch {
+            while (isActive && timeMinute > 0) {
+                delay(60_000)
+                if (!timerShouldRun) continue
+                timeMinute = (timeMinute - 1).coerceAtLeast(0)
+                EventBus.post(EventBus.READ_ALOUD_DS, timeMinute)
+                updateNotification()
+                if (timeMinute == 0) {
+                    stopSelf()
+                    break
+                }
+            }
+        }
+    }
+
+    private fun timerStatusText(): String = when {
+        chapterToStop > 0 -> "剩余 $chapterToStop 章后停止"
+        timeMinute > 0 -> "剩余 $timeMinute 分钟"
+        else -> "未设置定时"
+    }
+
     private fun updateMediaMetadata() {
         val value = snapshot ?: return
         mediaSession?.setMetadata(
@@ -537,6 +641,7 @@ class ReadAloudPlaybackService : BaseService(), AudioManager.OnAudioFocusChangeL
             .setOnlyAlertOnce(true)
             .setContentTitle(value?.bookName ?: "坏坏猫朗读")
             .setContentText(value?.chapterTitle ?: "正在准备朗读")
+            .setSubText(timerStatusText())
             .addAction(
                 android.R.drawable.ic_media_previous,
                 "上一章",
@@ -551,6 +656,11 @@ class ReadAloudPlaybackService : BaseService(), AudioManager.OnAudioFocusChangeL
                 android.R.drawable.ic_media_next,
                 "下一章",
                 servicePendingIntent(ACTION_NEXT, 3),
+            )
+            .addAction(
+                android.R.drawable.ic_menu_recent_history,
+                "延长定时",
+                servicePendingIntent(ACTION_ADD_TIMER, 5),
             )
             .addAction(
                 android.R.drawable.ic_menu_close_clear_cancel,
@@ -638,6 +748,14 @@ class ReadAloudPlaybackService : BaseService(), AudioManager.OnAudioFocusChangeL
     override fun onDestroy() {
         playbackGeneration.incrementAndGet()
         playing = false
+        timerShouldRun = false
+        sleepTimerJob?.cancel()
+        sleepTimerJob = null
+        chapterStopTimer.clear()
+        timeMinute = 0
+        chapterToStop = 0
+        EventBus.post(EventBus.READ_ALOUD_DS, 0)
+        EventBus.post(EventBus.READ_ALOUD_CHAPTER_STOP, 0)
         if (activeService === this) activeService = null
         runCatching { tts?.stop(); tts?.shutdown() }
         tts = null
