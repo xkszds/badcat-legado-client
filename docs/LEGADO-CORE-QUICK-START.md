@@ -1,3 +1,12 @@
+## 1665 — Preserve typed BatchContentContext on the retained BaseSource view (PHASE 3; SOURCE UPDATED, TEST NOT RUN)
+
+- 日期：2026-12-18；固定上游：`gedoor/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `88bac8cd47fcb43e70c1f574d25e3bba31e3810c`。
+- `SourceNavigationBoundBaseSource` now carries an optional typed `BatchContentContext` provider and overrides `getBatchContext()`; `RhinoSourceLoginExtensions` passes its existing provider into the retained BaseSource view. This preserves the 1662 typed boundary on the real object returned by `source`, `sourceApi`, and `java.getSource()`.
+- `withSourceNavigationContext` still returns the original source unchanged for ordinary WebView calls with no suppression marker and no batch provider. The Rhino source session supplies its provider, so its BaseSource view is context-bound even when the current provider returns null.
+- Unchanged raw JSON keeps the concrete BookSource model and current binding stable until the navigation context is refreshed; a changed raw snapshot replaces the concrete model. `clearSourceState` remains the eviction boundary.
+- This does **not** create a production batch owner or claim Phase 5 cache/save semantics are complete; the provider remains the existing host capability callback and may return null. The next step is to bind `java` to the pinned BaseSource/JsSourceEngine implementation without dropping this typed context or source navigation behavior. Reader UI and feature order are unchanged.
+- Added a regression source proving the retained BaseSource view exposes the same typed batch context. Tests NOT EXECUTED; no Gradle/test/build/CI/APK/workflow/server action; original APK/data untouched.
+
 ## 1664 — Bind one retained pinned BaseSource object to source/sourceApi (PHASE 3; SOURCE UPDATED, TEST NOT RUN)
 
 - 日期：2026-12-18；固定上游：`gedoor/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `15625614d39f5d9a4fb5545e48bcc8cdb9f78992`。
@@ -725,7 +734,7 @@
 
 - 仓库：xkszds/badcat-legado-client；唯一开发分支：main。
 - 固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9；不得静默升级。
-- 最新第三类任务记录：1664（进行中）；已将保留 rawJson 的真实 BaseSource 对象接入 source/sourceApi 与 java.getSource()；完整 JsExtensions/java ABI 仍未闭合。nthetic `cover.jpeg` 均接入只读 ZIP/OPF 资源读取，含 16 MiB 解压上限、1 MiB 元数据上限及流关闭顺序。MOBI、真实分页生产者和章节审阅输入仍未闭合。回归测试 NOT EXECUTED。
+- 最新第三类任务记录：1665（进行中）；真实 BaseSource view 已保留 typed BatchContentContext provider；生产 batch owner 与完整 java/JsSourceEngine 绑定仍未闭合。n 的真实 BaseSource 对象接入 source/sourceApi 与 java.getSource()；完整 JsExtensions/java ABI 仍未闭合。nthetic `cover.jpeg` 均接入只读 ZIP/OPF 资源读取，含 16 MiB 解压上限、1 MiB 元数据上限及流关闭顺序。MOBI、真实分页生产者和章节审阅输入仍未闭合。回归测试 NOT EXECUTED。
 - 1616–1617 已将可选段落阅读器图片 click 脚本接入现有工厂创建的 RhinoSourceScriptRuntime/BaseSource evaluator，并恢复固定上游 SourceLoginJsExtensions 作为 java 对象；原生 book/chapter 与原始 result 仍由 source.evalJS 绑定，复用 source-scoped locks/cache/shared jsLib scope 和章节/Activity 生命周期 fence。原始图片 src expression（包括逗号加 JSON options 后缀）被保留；无 click 脚本的图片仍走现有 PhotoView 预览。默认 WebView 阅读 UI 未改变。
 - HTTP TTS 已从 1594–1599 接入 retained-session ExoPlayer 有界播放列表、可取消 Downloader、重试/静音回退策略、同章/下一章预取及基础 follow/EventBus 状态；这些仍是源码接线状态，运行验证未完成。
 - 1617 已闭合图片 click 脚本 java 对象与固定上游 SourceLoginJsExtensions 的源码接线差异；真实设备/Rhino runtime 行为尚未验证。1618–1619 已补齐可选列表的 UTF-16 章节位置/行索引映射、进度/seek/bookmark 回退、无障碍滚动动作、阅读操作辅助动作和列表尾部视口空间。1620–1623 已确认非零 pageIndex 必须来自真实 TextPage.chapterPosition，且全局排版状态、图片缓存副作用和书评宽度均不能省略。1624 进一步确认当前 main 尚无 ChapterProvider/TextChapterLayout/TextChapter/TextPage/TextLine/ImageProvider/ReadBook/JsSourceReview；现有阅读会话只持有 Badcat DTO，必须先迁入最小排版核心和真实模型桥接，不能只复制 ReadBookConfig 或添加未使用快照。不能用 WebView/RecyclerView 估算替代。

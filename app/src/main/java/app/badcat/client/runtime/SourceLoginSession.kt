@@ -198,6 +198,7 @@ class RhinoSourceLoginExtensions(
     }
     @Volatile private var activePinnedSourceBinding: BaseSource? = activePinnedSourceModel?.withSourceNavigationContext(
         sourceNavigationContext ?: EmptyCoroutineContext,
+        batchContextProvider,
     )
 
     @JvmSynthetic
@@ -210,10 +211,11 @@ class RhinoSourceLoginExtensions(
             val nextPinnedSource = materializePinnedSource(sourceId, rawJson)
             activePinnedSourceModel = nextPinnedSource
             activePinnedSourceRawJson = rawJson
+            activePinnedSourceBinding = activePinnedSourceModel?.withSourceNavigationContext(
+                activeSourceNavigationContext ?: EmptyCoroutineContext,
+                batchContextProvider,
+            )
         }
-        activePinnedSourceBinding = activePinnedSourceModel?.withSourceNavigationContext(
-            activeSourceNavigationContext ?: EmptyCoroutineContext,
-        )
         concurrentRate = model.concurrentRate
         loginUrl = model.loginUrl
         loginUi = model.loginUi
@@ -260,8 +262,12 @@ class RhinoSourceLoginExtensions(
         activeSourceNavigationContext = context
         activePinnedSourceBinding = activePinnedSourceModel?.withSourceNavigationContext(
             context ?: EmptyCoroutineContext,
+            batchContextProvider,
         )
     }
+
+    /** The real pinned BookSource model retained for this source key and raw-JSON snapshot. */
+    fun getPinnedBookSource(): LegadoBookSource? = activePinnedSourceModel
 
     /** The real pinned BaseSource snapshot for this source key and current evaluation context. */
     fun getPinnedSource(): BaseSource? = activePinnedSourceBinding

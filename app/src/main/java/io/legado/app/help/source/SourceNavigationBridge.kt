@@ -3,6 +3,7 @@ package io.legado.app.help.source
 import android.webkit.JavascriptInterface
 import com.script.rhino.runScriptWithContext
 import io.legado.app.data.entities.BaseSource
+import io.legado.app.model.BatchContentContext
 import io.legado.app.help.config.AppConfig
 import io.legado.app.model.VideoPlay
 import kotlin.coroutines.CoroutineContext
@@ -14,6 +15,7 @@ import kotlin.coroutines.CoroutineContext
 internal class SourceNavigationBoundBaseSource(
     private val original: BaseSource,
     private val navigationContext: CoroutineContext,
+    private val batchContextProvider: (() -> BatchContentContext?)? = null,
 ) : BaseSource by original {
 
     private fun allowed(): Boolean =
@@ -22,6 +24,9 @@ internal class SourceNavigationBoundBaseSource(
     override fun getSource(): BaseSource = this
 
     override fun getSourceNavigationContext(): CoroutineContext = navigationContext
+
+    override fun getBatchContext(): BatchContentContext? =
+        batchContextProvider?.invoke() ?: original.getBatchContext()
 
     @JavascriptInterface
     override fun login() = runScriptWithContext(navigationContext) { original.login() }
@@ -45,7 +50,10 @@ internal class SourceNavigationBoundBaseSource(
 }
 
 /** WebView calls its Java bridge on a different thread from the rule's Rhino context. */
-internal fun BaseSource.withSourceNavigationContext(context: CoroutineContext): BaseSource {
-    if (context[SuppressSourceNavigation] == null) return this
-    return SourceNavigationBoundBaseSource(this, context)
+internal fun BaseSource.withSourceNavigationContext(
+    context: CoroutineContext,
+    batchContextProvider: (() -> BatchContentContext?)? = null,
+): BaseSource {
+    if (context[SuppressSourceNavigation] == null && batchContextProvider == null) return this
+    return SourceNavigationBoundBaseSource(this, context, batchContextProvider)
 }

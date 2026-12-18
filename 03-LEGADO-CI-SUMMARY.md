@@ -41,7 +41,9 @@
 - This file records only the third-category validation scope, authorization boundaries and current status. It is not a per-run ledger; inspect GitHub Actions history only when a specific historical fact is necessary.
 - Detailed implementation history belongs in 03-LEGADO-RUNTIME-INDEX.md and docs/project-completion-checklist.md.
 
-## Current status — 1664 (in progress)
+## Current status — 1665 (in progress)
+
+- Record 1665 carries the existing typed BatchContentContext provider through the retained BaseSource view. This preserves the 1662 type boundary but does not add a production batch owner or Phase 5 cache/save semantics. Regression source NOT EXECUTED; no Gradle/test/build/CI/APK/workflow/server action.
 
 - Record 1664 retains the real pinned BookSource object per unchanged raw-JSON snapshot and binds source/sourceApi to one context-bound BaseSource instance; java.getSource() returns that same source. Navigation suppression and NativeBaseSource property semantics remain active. Full java/JsExtensions and pure-JS JsSourceEngine identity remain open. Regression sources NOT EXECUTED; no Gradle/test/build/CI/APK/workflow/server action.
 

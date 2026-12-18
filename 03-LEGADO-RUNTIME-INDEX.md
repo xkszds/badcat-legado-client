@@ -1,3 +1,12 @@
+## 1665 — Preserve typed BatchContentContext on the retained BaseSource view (PHASE 3; SOURCE UPDATED, TEST NOT RUN)
+
+- 日期：2026-12-18；固定上游：`gedoor/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `88bac8cd47fcb43e70c1f574d25e3bba31e3810c`。
+- `SourceNavigationBoundBaseSource` now carries an optional typed `BatchContentContext` provider and overrides `getBatchContext()`; `RhinoSourceLoginExtensions` passes its existing provider into the retained BaseSource view. This preserves the 1662 typed boundary on the real object returned by `source`, `sourceApi`, and `java.getSource()`.
+- `withSourceNavigationContext` still returns the original source unchanged for ordinary WebView calls with no suppression marker and no batch provider. The Rhino source session supplies its provider, so its BaseSource view is context-bound even when the current provider returns null.
+- Unchanged raw JSON keeps the concrete BookSource model and current binding stable until the navigation context is refreshed; a changed raw snapshot replaces the concrete model. `clearSourceState` remains the eviction boundary.
+- This does **not** create a production batch owner or claim Phase 5 cache/save semantics are complete; the provider remains the existing host capability callback and may return null. The next step is to bind `java` to the pinned BaseSource/JsSourceEngine implementation without dropping this typed context or source navigation behavior. Reader UI and feature order are unchanged.
+- Added a regression source proving the retained BaseSource view exposes the same typed batch context. Tests NOT EXECUTED; no Gradle/test/build/CI/APK/workflow/server action; original APK/data untouched.
+
 ## 1664 — Bind one retained pinned BaseSource object to source/sourceApi (PHASE 3; SOURCE UPDATED, TEST NOT RUN)
 
 - 日期：2026-12-18；固定上游：`gedoor/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `15625614d39f5d9a4fb5545e48bcc8cdb9f78992`。
@@ -1609,7 +1618,7 @@
 
 ## 唯一下一步
 
-先继续闭合第三阶段剩余的真实 BaseSource/JsExtensions 与纯 JS source-engine 生命周期差异；record 1664 只闭合 retained BaseSource identity、source/sourceApi 和 java.getSource()。完成这部分后，再继续真实分页生产链，不再回头重复已闭合的 EPUB/PDF/MOBI 只读图片探针：
+下一步将 `java` 绑定到固定上游的 BaseSource/JsSourceEngine 实现，同时保留 record 1665 接通的 typed BatchContentContext provider、source navigation context 与 NativeBaseSource 属性规则；随后再闭合 cookie/cache 全局对象生命周期，最后继续真实分页生产链。不要用自定义 DTO 或 no-op 代替上游对象：
 1. 先把 pinned `ChapterProvider` 的 Review `count/key` maps、book/source/chapter identity、chapter index 和 request/version fence 作为不可变输入，接入真实 page producer 和消费方；禁止 Activity、ReadBook cursor 或全局单例回退。
 2. 以 pinned `TextChapterLayout` 为核心，成组迁入 `TextChapter`、`TextPage`、`TextLine`、`TextParagraph`、columns 及其精确依赖；布局与绘制只在调用图证明可分离时拆分，不能使用 DTO、空实现或伪造列替代。
 3. 将有界只读图片尺寸输入接入真实 ImageColumn/layout，保持未解析资源 fail-closed。

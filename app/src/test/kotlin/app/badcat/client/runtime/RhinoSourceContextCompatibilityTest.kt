@@ -95,6 +95,31 @@ class RhinoSourceContextCompatibilityTest {
         assertEquals(context, bound.getSourceNavigationContext())
     }
 
+
+    @Test
+    fun retainedBaseSourceViewPreservesTheTypedBatchContextProvider() {
+        val sourceId = "source-batch-context"
+        val batchContext = BatchContentContext(
+            io.legado.app.data.entities.BookSource(),
+            io.legado.app.data.entities.Book(),
+            emptyList(),
+        )
+        val model = BookSource(
+            id = sourceId,
+            name = "Batch context source",
+            baseUrl = "https://batch-context.example/",
+            rawJson = """{"bookSourceUrl":"source-batch-context","bookSourceName":"Batch context source"}""",
+        )
+        val source = RhinoSourceLoginExtensions(
+            sourceId = sourceId,
+            store = InMemorySourceLoginSessionStore,
+            sourceModel = model,
+            batchContextProvider = { batchContext },
+        )
+
+        assertSame(batchContext, source.getPinnedSource()?.getBatchContext())
+    }
+
     @Test
     fun javaBridgeUsesPinnedBaseSourcePropertyWriteRules() {
         val model = BookSource(
