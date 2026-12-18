@@ -1,3 +1,12 @@
+## 1649 — Correct PFD-backed ZIP short-read and EOF semantics (PARTIAL)
+
+- 日期：2026-12-18；固定上游：`gedoor/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `c3eb87ccb3eb8c00a14981b236747ac35a68b32c`。
+- Fixed `PfdHelper` so a zero-byte OS read on a non-empty request is exposed as EOF (`-1`), while zero-length reads still return `0`. The single-byte helper now returns EOF correctly and synchronizes access to its shared scratch buffer.
+- Fixed `AndroidZipFile.PartialInputStream`: validates read arguments, handles zero-length/EOF correctly, advances by the actual positive `count` rather than requested `len`, and does not advance its cursor when a single-byte read reaches EOF.
+- Added focused source-contract regression coverage for EOF normalization, zero-length semantics and short-read cursor advancement. This guards the discovered source contract but is not a runtime simulation of a short-reading file descriptor.
+- This is the first 1649 foundation only. Direct EPUB entry resolution, decompressed-byte cap, href normalization, stream/PFD ownership and bounded image dimension decoding are NOT implemented yet. Synthetic `cover.jpeg` and MOBI remain unresolved; the real page producer/review input migration remains open.
+- Tests NOT EXECUTED. No Gradle/build/CI/APK/workflow/server action. Default WebView UI and original APK/data untouched.
+
 ## 1648 — Audit lower-level EPUB/MOBI archive access and bounded stream constraints
 
 - 日期：2026-12-18；固定上游：`gedoor/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `9dbc780667434a94c99528c6be585b9ed7e004e6`。

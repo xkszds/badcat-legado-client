@@ -46,15 +46,20 @@ public final class PfdHelper {
     }
 
     private static int readBytes(ParcelFileDescriptor pfd, byte[] b, int off, int len) throws IOException {
+        if (len == 0) return 0;
         try {
-            return android.system.Os.read(pfd.getFileDescriptor(), b, off, len);
+            int count = android.system.Os.read(pfd.getFileDescriptor(), b, off, len);
+            // Os.read() returns 0 at EOF for a non-empty buffer; InputStream callers
+            // require -1 so readFully() cannot spin forever on a truncated file.
+            return count == 0 ? -1 : count;
         } catch (ErrnoException e) {
             throw rethrowAsIOException(e);
         }
     }
 
-    public static int read(ParcelFileDescriptor pfd) throws IOException {
-        return (read(pfd, readBuffer, 0, 1) != -1) ? readBuffer[0] & 0xff : -1;
+    public static synchronized int read(ParcelFileDescriptor pfd) throws IOException {
+        int count = read(pfd, readBuffer, 0, 1);
+        return count > 0 ? readBuffer[0] & 0xff : -1;
     }
 
     public static int read(ParcelFileDescriptor pfd, byte[] b, int off, int len) throws IOException {

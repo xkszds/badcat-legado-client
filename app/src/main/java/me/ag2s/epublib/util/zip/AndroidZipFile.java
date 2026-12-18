@@ -453,25 +453,35 @@ public class AndroidZipFile implements ZipConstants {
         }
 
         public int read() throws IOException {
-            if (filepos == end)
+            if (filepos >= end)
                 return -1;
             synchronized (pfd) {
-                seek(pfd, filepos++);
-                return PfdHelper.read(pfd);
+                seek(pfd, filepos);
+                int value = PfdHelper.read(pfd);
+                if (value >= 0)
+                    filepos++;
+                return value;
             }
         }
 
         public int read(byte[] b, int off, int len) throws IOException {
-            if (len > end - filepos) {
-                len = (int) (end - filepos);
-                if (len == 0)
-                    return -1;
-            }
+            if (b == null)
+                throw new NullPointerException();
+            if (off < 0 || len < 0 || len > b.length - off)
+                throw new IndexOutOfBoundsException();
+            if (len == 0)
+                return 0;
+
+            long remaining = end - filepos;
+            if (remaining <= 0)
+                return -1;
+            int readLength = (int) Math.min((long) len, remaining);
             synchronized (pfd) {
                 seek(pfd, filepos);
-                int count = PfdHelper.read(pfd, b, off, len);
+                int count = PfdHelper.read(pfd, b, off, readLength);
+                // A short read advances only by the bytes actually returned.
                 if (count > 0)
-                    filepos += len;
+                    filepos += count;
                 return count;
             }
         }
