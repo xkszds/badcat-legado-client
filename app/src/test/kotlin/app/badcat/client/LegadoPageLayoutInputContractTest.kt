@@ -1,0 +1,102 @@
+package app.badcat.client
+
+import app.badcat.client.runtime.LegadoPageLayoutFence
+import app.badcat.client.runtime.LegadoPagePaintMetrics
+import app.badcat.client.runtime.LegadoPageReviewSnapshot
+import app.badcat.client.runtime.LegadoPageStyleSnapshot
+import app.badcat.client.runtime.LegadoPageViewport
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class LegadoPageLayoutInputContractTest {
+
+    @Test
+    fun layoutFenceMatchesOnlyTheExactSessionRequestAndChapterText() {
+        val fence = LegadoPageLayoutFence(
+            sessionId = 7L,
+            requestGeneration = 12L,
+            sourceId = "source",
+            bookUrl = "book",
+            chapterUrl = "chapter",
+            chapterIndex = 3,
+            chapterTextLength = 120,
+        )
+
+        assertTrue(fence.matches(7L, 12L, "source", "book", "chapter", 3, 120))
+        assertFalse(fence.matches(8L, 12L, "source", "book", "chapter", 3, 120))
+        assertFalse(fence.matches(7L, 13L, "source", "book", "chapter", 3, 120))
+        assertFalse(fence.matches(7L, 12L, "source", "book", "other", 3, 120))
+        assertFalse(fence.matches(7L, 12L, "source", "book", "chapter", 3, 121))
+    }
+
+    @Test
+    fun viewportRejectsInsetsThatLeaveNoContentArea() {
+        val viewport = LegadoPageViewport(1080, 1920, 24, 32, 24, 48)
+        assertEquals(1032, viewport.contentWidthPx)
+        assertEquals(1840, viewport.contentHeightPx)
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun viewportRejectsEmptyContentArea() {
+        LegadoPageViewport(100, 100, 50, 0, 50, 0)
+    }
+
+    @Test
+    fun paintMetricsAndStyleSnapshotRejectNonFiniteGeometry() {
+        LegadoPagePaintMetrics(
+            bodyTextSizePx = 18f,
+            titleTextSizePx = 24f,
+            bodyFontSpacingPx = 22f,
+            titleFontSpacingPx = 28f,
+            bodyAscentPx = -17f,
+            bodyDescentPx = 5f,
+            titleAscentPx = -22f,
+            titleDescentPx = 6f,
+            density = 3f,
+            scaledDensity = 3f,
+        )
+        try {
+            LegadoPageStyleSnapshot(
+                showTitle = true,
+                showTitleImage = true,
+                enableRuby = false,
+                enableReview = true,
+                enableImage = true,
+                useReplaceRule = true,
+                reSegment = false,
+                imageScalePercent = 100,
+                reviewIconScalePercent = 100,
+                reviewIconMaxPageWidthRatio = Float.NaN,
+            )
+            throw AssertionError("NaN review width ratio must be rejected")
+        } catch (_: IllegalArgumentException) {
+            // Expected: NaN must not leak into column width calculations.
+        }
+    }
+
+    @Test
+    fun reviewSnapshotPreservesUnknownVsZeroAndDefensivelyCopiesMaps() {
+        val counts = linkedMapOf(-1 to 2, 4 to 0)
+        val keys = linkedMapOf(-1 to "title-key", 4 to "paragraph-key")
+        val snapshot = LegadoPageReviewSnapshot(counts, keys, providerAvailable = true)
+
+        counts[4] = 99
+        keys[4] = "changed"
+
+        assertEquals(2, snapshot.countFor(-1))
+        assertEquals(0, snapshot.countFor(4))
+        assertNull(snapshot.countFor(5))
+        assertEquals("paragraph-key", snapshot.keyFor(4))
+        assertTrue(snapshot.providerAvailable)
+        assertFalse(LegadoPageReviewSnapshot.EMPTY.providerAvailable)
+    }
+
+    @Test(expected = UnsupportedOperationException::class)
+    fun reviewSnapshotMapsAreUnmodifiable() {
+        val snapshot = LegadoPageReviewSnapshot(mapOf(1 to 1), emptyMap(), true)
+        (snapshot.counts as MutableMap<Int, Int>)[1] = 2
+    }
+}

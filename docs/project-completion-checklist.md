@@ -1,3 +1,12 @@
+## 1674 — Add immutable request-scoped pagination input contract (PHASE 3; SOURCE + REGRESSION ADDED, TEST NOT RUN)
+
+- 日期：2026-12-19；固定上游：`gedoor/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `61009bb8fec77048375376f9b8662b1ea4daa8f0`。
+- Added `LegadoPageLayoutInput.kt`: a request-scoped envelope retaining the exact resolved pinned Book/BookChapter/BookSource/BookContent models while snapshotting the session/request/chapter identity fence, viewport insets, scalar paint metrics, layout style flags, chapter-bound review count/key maps, and already-available image dimensions.
+- The contract rejects incomplete/mismatched model identity, invalid viewport geometry, non-finite paint/style metrics, invalid review IDs/counts, and invalid image dimensions. Review maps are defensive unmodifiable copies; unknown review counts remain distinct from zero. No global ReadBook/ChapterProvider lookup, image fetch/cache write, Room write, or fabricated geometry is introduced.
+- Added focused contract regression sources for exact generation/chapter fencing, viewport geometry, finite metrics, review snapshot defensive copying and unknown-vs-zero behavior. Tests NOT EXECUTED; compilation unverified.
+- This is the first immutable-input boundary required by 1673, not a page producer: no upstream TextChapterLayout/entities/columns have been migrated, no TextPage.chapterPosition offsets are generated, and Phase 3 remains open. Default WebView UI, original APK/data, workflows and CI state are unchanged. No Gradle/build/CI/APK/server action.
+- Next: thread this input through the real pinned TextChapterLayout and its actual TextLine/TextPage/column closure; replace global ChapterProvider reads with chapter-bound snapshot access and use the bounded read-only image-size resolver at every measurement site. Do not introduce no-op renderers or DTO columns.
+
 ## 1673 — Close the pinned pagination producer dependency map before porting entities (PHASE 3; SOURCE AUDIT ONLY)
 
 - 日期：2026-12-19；固定上游：`gedoor/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `525d6c5c984a28ee57068c03c1c3e39c5734b445`。

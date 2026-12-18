@@ -1,4 +1,4 @@
-- **Current status — record 1673 (Phase 3):** Pinned pagination producer dependency map refreshed: upstream page package has 43 Kotlin files vs 7 in target; TextChapterLayout remains coupled to global reader state and write-side effects, so entity/column/layout migration must be closed as a real group. Audit only; no source/test change or validation. Actual page producer remains unimplemented; first-/second-layer validation unopened.
+- **Current status — record 1674 (Phase 3):** Added the immutable request-scoped pagination input envelope and focused regression source; test NOT EXECUTED and compilation unverified. This is the input boundary only; the pinned page producer and TextPage offsets remain unimplemented. First-/second-layer validation unopened.
 
 - **1661 (current):** Clarified punctuation exclusion arrays remain paragraph-local while emitted line ranges are absolute chapter UTF-16 positions; added one non-zero-base regression source. NOT EXECUTED. No page producer/build/CI/APK/workflow/server action.
 
@@ -37,6 +37,8 @@
 - No production source or test source changed. No tests/Gradle/build/CI/APK/workflow/server action; default WebView UI and original APK/data untouched. No page producer, measured `TextPage.chapterPosition`, or non-zero page indexes are claimed. Third-stage completion is not claimed.
 
 # Third-category CI summary
+
+- **1674:** Added immutable pagination input/fence, viewport, scalar paint/style snapshots, chapter-bound review maps and read-only image-size values. Regression source NOT EXECUTED; no page producer, build or CI.
 
 ## Purpose
 
