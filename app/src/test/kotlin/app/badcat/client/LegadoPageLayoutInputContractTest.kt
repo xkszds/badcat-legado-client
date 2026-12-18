@@ -155,7 +155,7 @@ class LegadoPageLayoutInputContractTest {
         assertEquals("<svg width=\"88px\" height=\"20px\"></svg>", parsed)
         assertEquals(2.5f, ratio!!, 0.001f)
 
-        assertEquals("<svg/>\", snapshotReviewIconSvgTemplate("  <svg/>  "))
+        assertEquals("<svg/>", snapshotReviewIconSvgTemplate("  <svg/>  "))
         assertNull(snapshotReviewIconSvgTemplate("x".repeat(512 * 1024 + 1)))
         assertNull(snapshotReviewIconSvgTemplate("  "))
         assertNull(captureReviewIconAspectRatio("  ") { 1f })

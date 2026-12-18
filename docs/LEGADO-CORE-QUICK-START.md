@@ -2,7 +2,7 @@
 
 - 日期：2026-12-19；固定上游：`gedoor/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `efc2d755e2612ad2c4333106ee2e4ee6eea26570`。
 - Extended `LegadoPageStyleSnapshot` to retain the normalized review SVG template as immutable renderer input, alongside its captured aspect ratio. The snapshot enforces the pinned SvgUtils 512 KiB parser bound; blank/oversized templates fail closed to null. Resolver captures the normalized template and parses its `{{count}}` → `88` aspect ratio off-thread.
-- Added regression source for whitespace normalization and the 512 KiB boundary. Tests NOT EXECUTED; compilation unverified. No real ReviewColumn renderer consumes this template yet, and no production caller supplies the template.
+- Added regression source for whitespace normalization and the 512 KiB boundary; a malformed assertion found during post-commit static review was corrected before validation. Tests NOT EXECUTED; compilation unverified. No real ReviewColumn renderer consumes this template yet, and no production caller supplies the template.
 - WebView UI, original APK/data, workflows and CI unchanged. No Gradle/test/build/CI/APK/server action. Phase 3 remains open.
 - Next: migrate the real ReviewColumn/TextLine dependency closure to consume this immutable SVG template and review snapshot; do not introduce a parallel fake column model.
 
