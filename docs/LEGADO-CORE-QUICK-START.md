@@ -1,3 +1,10 @@
+## 1654 — Expose exact paragraph-to-chapter UTF-16 boundaries (OFFSET API ADDED; PAGE PRODUCER OPEN)
+
+- 日期：2026-12-18；固定上游：`gedoor/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `c57f3f4c235983de09a03c3c7f5e2b54bd537655`。
+- Exposed `ParagraphTextMetrics.utf16OffsetAt` for every code-point boundary, including the exclusive paragraph end. The page producer can now create line/chapter positions from original source-text offsets without summing rendered widths or splitting supplementary characters.
+- Extended the Android instrumentation regression to assert the complete UTF-16 boundary sequence across a supplementary character. Tests NOT EXECUTED.
+- This is still paragraph input/position plumbing only: no `TextLine`, `TextPage`, `TextChapterLayout` producer or measured `chapterPosition` is present. Immutable layout context, chapter-scoped Review, read-only image injection and the real producer closure remain open. No Gradle/test/build/CI/APK/workflow/server action; default WebView UI and original APK/data untouched.
+
 ## 1653 — Connect paragraph code-point measurement to UTF-16 punctuation compression (ADAPTER ADDED; PAGE PRODUCER OPEN)
 
 - 日期：2026-12-18；固定上游：`gedoor/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `73856e3e700ef0bb099d34ea6179bbda39f2297e`。

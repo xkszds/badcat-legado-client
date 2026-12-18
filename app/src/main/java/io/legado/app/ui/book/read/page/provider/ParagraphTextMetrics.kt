@@ -18,7 +18,14 @@ internal class ParagraphTextMetrics private constructor(
     private val utf16Starts: IntArray,
     private val compressor: PunctuationCompressor,
     private val mode: PunctuationCompressMode,
+    private val textLength: Int,
 ) {
+
+    /** Original chapter-text UTF-16 offset for a code-point boundary; size maps to text end. */
+    fun utf16OffsetAt(wordIndex: Int): Int {
+        require(wordIndex in 0..words.size)
+        return if (wordIndex == words.size) textLength else utf16Starts[wordIndex]
+    }
 
     /** Applies pinned line-end compression to a half-open range of code-point indexes. */
     fun compressLineEnd(wordStart: Int, wordEnd: Int): Boolean {
@@ -73,7 +80,7 @@ internal class ParagraphTextMetrics private constructor(
                 excludedPositions = excludedPositions?.copyOf(),
             )
             val widths = words.indices.map { utf16Widths[utf16Starts[it]] }.toMutableList()
-            return ParagraphTextMetrics(words, widths, utf16Starts, compressor, mode)
+            return ParagraphTextMetrics(words, widths, utf16Starts, compressor, mode, text.length)
         }
     }
 }

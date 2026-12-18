@@ -23,6 +23,7 @@ class ParagraphTextMetricsTest {
 
         assertEquals(listOf("甲", "😀", "」", "「", "乙"), metrics.words)
         assertEquals(metrics.words.size, metrics.widths.size)
+        assertEquals(listOf(0, 1, 3, 4, 5, 6), (0..metrics.words.size).map(metrics::utf16OffsetAt))
         assertTrue(metrics.widths[2] < 24f)
         assertTrue(metrics.widths[3] < 24f)
         assertNotNull(metrics.lineDrawOffsets(2, 4))

@@ -1,4 +1,4 @@
-- **1651 (current):** Follow-up found 1650's bounded MOBI PDB reader was not actually called by the existing image-dimension dispatcher. Added the missing `book.isMobi` dispatch and a resolver-wiring contract test. The 1650 KF6/KF8 bounded reader remains; tests NOT EXECUTED. PDF/EPUB/MOBI resolvers are now source-connected, but none is yet injected into the real TextChapterLayout/ImageColumn page producer; chapter-bound Review inputs and measured page offsets remain open. No build/CI/APK/workflow/server action.
+- **1654 (current):** ParagraphTextMetrics now exposes the exact UTF-16 boundary for each code-point index, including paragraph end, with instrumentation coverage for supplementary-character offsets. Tests NOT EXECUTED. Paragraph adapter only; no TextChapterLayout/page producer or measured page offsets. No build/CI/APK/workflow/server action.
 
 ## 1645 — Read-only image-dimension parity audit
 
@@ -27,7 +27,7 @@
 - This file records only the third-category validation scope, authorization boundaries and current status. It is not a per-run ledger; inspect GitHub Actions history only when a specific historical fact is necessary.
 - Detailed implementation history belongs in 03-LEGADO-RUNTIME-INDEX.md and docs/project-completion-checklist.md.
 
-## Current status — 1653 (in progress)
+## Current status — 1654 (in progress)
 
 - Task 1652 migrates the pinned punctuation compression rule and compressor. Task 1653 connects it to code-point paragraph measurement through an explicit UTF-16 offset map and line-range adapter; Android instrumentation regression sources are NOT EXECUTED. The adapter is not yet called by TextChapterLayout and does not produce pages or measured offsets. The real page producer, immutable layout context, chapter-scoped Review inputs and read-only image injection remain open. No Gradle/build/CI/APK/workflow/server action.
 - Task 1649 already closed ordinary EPUB and synthetic OPF cover lookup with bounded ZIP reads; its earlier MOBI-unresolved statement is historical, not current. EPUB/PDF/MOBI image resolvers still do not constitute a real page producer.
