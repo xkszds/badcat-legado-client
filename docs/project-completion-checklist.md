@@ -1,3 +1,11 @@
+## 1631 — Add a side-effect-free cached image-dimension resolver (SOURCE UPDATED, TEST NOT RUN)
+
+- 日期：2026-12-18。
+- Pinned upstream `ImageProvider.getImageSize` calls `cacheImage`, which can invoke `BookHelp.saveImage` and persist a downloaded image during layout. Added `LegadoCachedImageDimensions.readExisting`: it measures only an already-existing book image file using the upstream bitmap/SVG dimension readers; missing files return null without downloading or writing.
+- The future page producer must treat a missing dimension as unresolved and keep its measured-offset table incomplete; it must not substitute a guessed image size or silently trigger the content cache.
+- Added a source-contract regression that rejects the upstream cache/download/write path. Test NOT EXECUTED.
+- This supplies only the read-only dimension primitive. It is not yet connected to TextChapterLayout, does not handle uncached remote/local-archive images, and does not produce page offsets. Default WebView UI unchanged. No Gradle, CI, APK, workflow, server or original-app/data action.
+
 ## 1630 — Snapshot source review counts and keys per real chapter layout (SOURCE UPDATED, TEST NOT RUN)
 
 - 日期：2026-12-18。
