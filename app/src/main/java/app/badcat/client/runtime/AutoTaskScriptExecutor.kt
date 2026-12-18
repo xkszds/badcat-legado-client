@@ -13,20 +13,7 @@ import io.legado.app.data.entities.BookSource
  */
 internal object AutoTaskScriptExecutor {
 
-    fun buildSource(task: AutoTaskRule): BookSource {
-        return BookSource(
-            bookSourceUrl = "auto_task:" + task.id,
-            bookSourceName = task.name,
-        ).apply {
-            loginUrl = task.loginUrl
-            loginUi = task.loginUi
-            loginCheckJs = task.loginCheckJs
-            header = task.header
-            jsLib = task.jsLib
-            concurrentRate = task.concurrentRate
-            enabledCookieJar = task.enabledCookieJar
-        }
-    }
+    fun buildSource(task: AutoTaskRule): BookSource = io.legado.app.model.AutoTask.buildSource(task)
 
     internal fun normalizeScript(script: String): String {
         val trimmed = script.trim()

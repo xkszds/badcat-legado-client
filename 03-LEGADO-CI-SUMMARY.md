@@ -1,3 +1,10 @@
+## Current status — 1574
+
+- AutoTask model, dual-slot persisted JobScheduler, JobService and Manifest binding/boot permission are present. BadcatApplication initializes the shared factory runtime before legacy task migration or cold JobService dispatch; the web notification channel is created.
+- AutoTask management/edit/debug UI and the autoTaskService preference control are still absent. Regression sources are present but unexecuted; third-stage completion is not claimed.
+- No Gradle, CI, APK, artifact download or server action. Next: integrate task management/edit/debug UI and the service preference using the existing Badcat UI and DAO owners.
+
+
 ## Current status — 1573
 
 - Pinned TXT chapter parsing/default TOC rules are connected to LocalBook and the existing txtTocRuleDao; an empty-TOC guard prevents refreshToc from replacing stored chapters with an empty list.

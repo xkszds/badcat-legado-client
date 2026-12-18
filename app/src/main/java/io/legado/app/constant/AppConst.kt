@@ -18,6 +18,7 @@ object AppConst {
     )
     const val UA_NAME = "User-Agent"
     const val channelIdDownload = "channel_download"
+    const val channelIdWeb = "channel_web"
     const val authority = BuildConfig.APPLICATION_ID + ".fileProvider"
     @Volatile private var appContext: Context? = null
     @Volatile private var cachedAndroidId: String? = null
