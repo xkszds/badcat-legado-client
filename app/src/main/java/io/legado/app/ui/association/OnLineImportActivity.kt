@@ -19,6 +19,7 @@ import io.legado.app.data.appDb
 import io.legado.app.data.entities.RssSource
 import io.legado.app.data.entities.HttpTTS
 import io.legado.app.data.entities.TxtTocRule
+import io.legado.app.data.entities.DictRule
 import io.legado.app.constant.AppPattern
 import io.legado.app.help.config.AppConfig
 import io.legado.app.utils.splitNotBlank
@@ -60,6 +61,7 @@ class OnLineImportActivity : AppCompatActivity() {
                 "rssSource" -> importRssSources(source)
                 "httpTts" -> importHttpTts(source)
                 "txtRule" -> importTxtTocRules(source)
+                "dictRule" -> importDictRules(source)
                 "theme" -> showTheme(source)
                 "bookshelf" -> importBookshelf(source)
                 "readConfig" -> showMessage("导入成功", source)
@@ -88,6 +90,7 @@ class OnLineImportActivity : AppCompatActivity() {
             "/rssSource" -> importRssSources(source)
             "/httpTts" -> importHttpTts(source)
             "/txtRule", "/txtTocRule" -> importTxtTocRules(source)
+            "/dictRule" -> importDictRules(source)
             "/theme" -> showTheme(source)
             "/addToBookshelf" -> showAddToBookshelf(source)
             "/readConfig" -> viewModel.getReadConfig(source)
@@ -491,6 +494,84 @@ class OnLineImportActivity : AppCompatActivity() {
                     .show()
             } catch (error: Exception) {
                 showMessage("TXT 目录规则导入失败", error.localizedMessage ?: "无法读取已有目录规则")
+            }
+        }
+    }
+
+    private fun importDictRules(source: String) {
+        lifecycleScope.launch {
+            try {
+                val rules = withContext(Dispatchers.IO) {
+                    val visited = linkedSetOf<String>()
+                    suspend fun collect(location: String, depth: Int): List<DictRule> {
+                        require(depth <= 8) { "字典规则链接嵌套层级过深" }
+                        if (!visited.add(location)) return emptyList()
+                        val uri = Uri.parse(location)
+                        val text = if (uri.scheme.equals("http", true) || uri.scheme.equals("https", true)) {
+                            fetchOnlineImportText(location)
+                        } else {
+                            contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
+                                ?: error("无法打开字典规则文件：$location")
+                        }
+                        return if (text.trim().isAbsUrl() || text.trim().isUri()) {
+                            collect(text.trim(), depth + 1)
+                        } else {
+                            parseDictRuleImportJson(text)
+                        }
+                    }
+                    collect(source, 0)
+                }
+                showDictRuleImportDialog(rules)
+            } catch (error: Exception) {
+                showMessage("字典规则导入失败", error.localizedMessage ?: "无法读取字典规则文件")
+            }
+        }
+    }
+
+    private fun showDictRuleImportDialog(rules: List<DictRule>) {
+        if (rules.isEmpty()) {
+            showMessage("无法导入字典规则", "文件中没有可导入的字典规则。")
+            return
+        }
+        lifecycleScope.launch {
+            try {
+                val comparison = withContext(Dispatchers.IO) {
+                    compareDictRuleImport(rules) { name -> appDb.dictRuleDao.getByName(name) }
+                }
+                val selected = comparison.selectStatus.toBooleanArray()
+                val labels = rules.mapIndexed { index, rule ->
+                    val state = if (comparison.existingRules[index] == null) "新增" else "已存在"
+                    "${rule.name} · $state\n${rule.urlRule}"
+                }.toTypedArray()
+                AlertDialog.Builder(this@OnLineImportActivity)
+                    .setTitle("导入字典规则（${rules.size}）")
+                    .setMultiChoiceItems(labels, selected) { _, which, checked ->
+                        selected[which] = checked
+                    }
+                    .setPositiveButton("导入") { _, _ ->
+                        val chosen = rules.filterIndexed { index, _ -> selected[index] }
+                        if (chosen.isEmpty()) {
+                            showMessage("未导入字典规则", "没有选择任何字典规则。")
+                            return@setPositiveButton
+                        }
+                        lifecycleScope.launch {
+                            try {
+                                withContext(Dispatchers.IO) {
+                                    appDb.runInTransaction {
+                                        appDb.dictRuleDao.insert(*chosen.toTypedArray())
+                                    }
+                                }
+                                showMessage("字典规则导入完成", "已导入 ${chosen.size} 条字典规则。字典查询界面尚未接入。")
+                            } catch (error: Exception) {
+                                showMessage("字典规则导入失败", error.localizedMessage ?: "数据库写入失败")
+                            }
+                        }
+                    }
+                    .setNegativeButton("取消") { _, _ -> finish() }
+                    .setOnCancelListener { finish() }
+                    .show()
+            } catch (error: Exception) {
+                showMessage("字典规则导入失败", error.localizedMessage ?: "无法读取已有字典规则")
             }
         }
     }

@@ -520,6 +520,18 @@ val LEGADO_MIGRATION_1_2 = object : Migration(1, 2) {
 }
 
 
+val LEGADO_MIGRATION_9_10 = object : Migration(9, 10) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("""
+            CREATE TABLE IF NOT EXISTS `dictRules` (
+                `name` TEXT NOT NULL, `urlRule` TEXT NOT NULL, `showRule` TEXT NOT NULL,
+                `enabled` INTEGER NOT NULL DEFAULT 1, `sortNumber` INTEGER NOT NULL DEFAULT 0,
+                PRIMARY KEY(`name`)
+            )
+        """.trimIndent())
+    }
+}
+
 val LEGADO_MIGRATION_8_9 = object : Migration(8, 9) {
     override fun migrate(db: SupportSQLiteDatabase) {
         db.execSQL("""
@@ -677,7 +689,7 @@ val LEGADO_MIGRATION_2_3 = object : Migration(2, 3) {
  }
 }
 
-@Database(entities = [LegadoBookSourceCheckStateEntity::class, LegadoBookSourceEntity::class, LegadoBookEntity::class, LegadoBookChapterEntity::class, LegadoSearchBookEntity::class, LegadoBookSourceRawEntity::class, LegadoBookRawEntity::class, LegadoBookChapterRawEntity::class, LegadoSearchBookRawEntity::class, LegadoMigrationMarkerEntity::class, LegadoReadRecordEntity::class, Server::class, io.legado.app.data.entities.HighlightRule::class, io.legado.app.data.entities.RssSource::class, io.legado.app.data.entities.RssArticle::class, io.legado.app.data.entities.RssStar::class, io.legado.app.data.entities.RssReadRecord::class, io.legado.app.data.entities.HttpTTS::class, io.legado.app.data.entities.TxtTocRule::class], views = [BookSourcePart::class], version = 9, exportSchema = true)
+@Database(entities = [LegadoBookSourceCheckStateEntity::class, LegadoBookSourceEntity::class, LegadoBookEntity::class, LegadoBookChapterEntity::class, LegadoSearchBookEntity::class, LegadoBookSourceRawEntity::class, LegadoBookRawEntity::class, LegadoBookChapterRawEntity::class, LegadoSearchBookRawEntity::class, LegadoMigrationMarkerEntity::class, LegadoReadRecordEntity::class, Server::class, io.legado.app.data.entities.HighlightRule::class, io.legado.app.data.entities.RssSource::class, io.legado.app.data.entities.RssArticle::class, io.legado.app.data.entities.RssStar::class, io.legado.app.data.entities.RssReadRecord::class, io.legado.app.data.entities.HttpTTS::class, io.legado.app.data.entities.TxtTocRule::class, io.legado.app.data.entities.DictRule::class], views = [BookSourcePart::class], version = 10, exportSchema = true)
 @TypeConverters(LegadoRoomConverters::class)
 abstract class LegadoCoreDatabase : RoomDatabase() {
  abstract fun sourceParts(): LegadoBookSourcePartDao
@@ -700,10 +712,11 @@ abstract class LegadoCoreDatabase : RoomDatabase() {
  abstract fun rssReadRecords(): io.legado.app.data.dao.RssReadRecordDao
  abstract fun httpTTS(): io.legado.app.data.dao.HttpTTSDao
  abstract fun txtTocRules(): io.legado.app.data.dao.TxtTocRuleDao
+ abstract fun dictRules(): io.legado.app.data.dao.DictRuleDao
  companion object {
   @Volatile private var instance: LegadoCoreDatabase? = null
   fun get(context: Context): LegadoCoreDatabase = instance ?: synchronized(this) {
-   instance ?: Room.databaseBuilder(context.applicationContext, LegadoCoreDatabase::class.java, "legado-core-v1.db").addMigrations(LEGADO_MIGRATION_1_2, LEGADO_MIGRATION_2_3, LEGADO_MIGRATION_3_4, LEGADO_MIGRATION_4_5, LEGADO_MIGRATION_5_6, LEGADO_MIGRATION_6_7, LEGADO_MIGRATION_7_8, LEGADO_MIGRATION_8_9).allowMainThreadQueries().build().also { instance = it }
+   instance ?: Room.databaseBuilder(context.applicationContext, LegadoCoreDatabase::class.java, "legado-core-v1.db").addMigrations(LEGADO_MIGRATION_1_2, LEGADO_MIGRATION_2_3, LEGADO_MIGRATION_3_4, LEGADO_MIGRATION_4_5, LEGADO_MIGRATION_5_6, LEGADO_MIGRATION_6_7, LEGADO_MIGRATION_7_8, LEGADO_MIGRATION_8_9, LEGADO_MIGRATION_9_10).allowMainThreadQueries().build().also { instance = it }
   }
  }
 }

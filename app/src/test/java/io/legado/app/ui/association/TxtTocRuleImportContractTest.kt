@@ -23,9 +23,12 @@ class TxtTocRuleImportContractTest {
         val dao = projectFile("src/main/java/io/legado/app/data/dao/TxtTocRuleDao.kt").readText()
         assertTrue(room.contains("Migration(8, 9)"))
         assertTrue(room.contains("CREATE TABLE IF NOT EXISTS `txtTocRules`"))
-        assertTrue(room.contains("version = 9"))
+        assertTrue(room.contains("version = 10"))
+        assertTrue(room.contains("Migration(9, 10)"))
+        assertTrue(room.contains("CREATE TABLE IF NOT EXISTS `dictRules`"))
         assertTrue(room.contains("TxtTocRule::class"))
         assertTrue(facade.contains("txtTocRuleDao = coreDatabase.txtTocRules()"))
+        assertTrue(facade.contains("dictRuleDao = coreDatabase.dictRules()"))
         assertTrue(dao.contains("fun observeAll(): Flow<List<TxtTocRule>>"))
     }
 
