@@ -1,3 +1,11 @@
+## 1590 — Migrate pinned HTTP TTS request, validation and atomic audio preparation (PARTIAL)
+
+- 日期：2026-12-18。
+- Added `HttpTtsSpeechEngine`: resolves speech text/rate through the existing `AnalyzeUrl` shared transport and `HttpTTS` source context, including source headers/CookieStore, source variable, login header and `loginCheckJs` response transformation.
+- Validates returned content type, rejects text/JSON and empty audio, checks cancellation through the existing `checkedAudioStream` + `downloadCancellable` path, and publishes completed files through `HttpTtsFileCache`. Cache identity includes chapter, URL, rate, source variable, login header and exact speech text.
+- Migrated pinned pause-duration normalization, paragraph/chapter pause predicates, 12-item queue capacity, and PCM silent-WAV generation. Added focused helper/provider contract regression sources. Tests NOT EXECUTED.
+- Boundary: provider and cache preparation are implemented but not yet connected to ExoPlayer playback or per-book/global TTS engine selection. No claim of `HttpReadAloudService` completion; no reader UI changes. No Gradle, CI, APK or server action.
+
 ## 1589 — Add a typed ReadAloud control facade over the retained session (PARTIAL)
 
 - 日期：2026-12-18。
@@ -126,7 +134,7 @@
 
 ## 唯一下一步
 
-继续迁入 pinned `HttpReadAloudService` 与 HTTP TTS 引擎选择/生命周期：复用 1577 的可取消 HTTP TTS 下载器、原子音频缓存、现有 AnalyzeUrl/shared transport、CookieStore 和 Media3 owners，并让 `ReadAloud` facade 根据当前书籍配置选择系统 TTS 或 HTTP TTS；不得保留双播放服务或第二套 session。随后补齐 pinned ReadAloud 的 follow/event-bus 控制边界与播放状态/音频焦点/唤醒锁回归。最后再做 reader UI 入口集成；不要复制上游 Canvas UI，不改变现有阅读器视觉布局。
+把 1590 的 `HttpTtsSpeechEngine` 接入唯一 `ReadAloudPlaybackService`：从当前书籍 `Book.ReadConfig.ttsEngine` 优先、再回退全局 `appTtsEngine` 解析 HTTP TTS ID；通过 Media3 ExoPlayer 播放已缓存/刚下载的音频，处理暂停恢复、章节/段落切换、音频焦点和服务取消。保持同一个 ReadAloudReaderSession 与 MediaSession，不新增第二个播放服务。随后补齐上游流式播放/预取队列和 ReadAloud follow/event-bus 控制边界；最后再做 reader UI 入口集成，不复制 Canvas UI、不改变现有阅读器视觉布局。
 
 ## 执行边界
 

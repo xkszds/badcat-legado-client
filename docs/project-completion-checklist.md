@@ -1,3 +1,11 @@
+## 1590 — Migrate pinned HTTP TTS request, validation and atomic audio preparation (PARTIAL)
+
+- 日期：2026-12-18。
+- Added `HttpTtsSpeechEngine`: resolves speech text/rate through the existing `AnalyzeUrl` shared transport and `HttpTTS` source context, including source headers/CookieStore, source variable, login header and `loginCheckJs` response transformation.
+- Validates returned content type, rejects text/JSON and empty audio, checks cancellation through the existing `checkedAudioStream` + `downloadCancellable` path, and publishes completed files through `HttpTtsFileCache`. Cache identity includes chapter, URL, rate, source variable, login header and exact speech text.
+- Migrated pinned pause-duration normalization, paragraph/chapter pause predicates, 12-item queue capacity, and PCM silent-WAV generation. Added focused helper/provider contract regression sources. Tests NOT EXECUTED.
+- Boundary: provider and cache preparation are implemented but not yet connected to ExoPlayer playback or per-book/global TTS engine selection. No claim of `HttpReadAloudService` completion; no reader UI changes. No Gradle, CI, APK or server action.
+
 ## 1589 — Add a typed ReadAloud control facade over the retained session (PARTIAL)
 
 - 日期：2026-12-18。
