@@ -35,6 +35,7 @@ import io.legado.app.constant.EventBus
 import io.legado.app.constant.Status
 import app.badcat.engine.BookChapter
 import app.badcat.engine.ChapterImageAnchor
+import app.badcat.engine.ProcessedBookContent
 import io.legado.app.data.entities.BookSource as LegadoBookSource
 import app.badcat.client.storage.buildLegadoBookCatalogSnapshot
 import app.badcat.client.storage.toEngineBookChapter
@@ -602,6 +603,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
     @Volatile private var currentChapterText: String = ""
     @Volatile private var currentChapterTitle: String = ""
     @Volatile private var currentChapterImageAnchors: List<ChapterImageAnchor> = emptyList()
+    @Volatile private var currentChapterBookContent: ProcessedBookContent? = null
     @Volatile private var currentChapterImageAnchorsComplete: Boolean = true
     @Volatile private var currentChapterParagraphIndentApplied: Boolean = false
     private var currentHighlightMarkup: ReaderHighlightMarkup.Markup? = null
@@ -975,6 +977,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             text = ReadAloudTextMap.normalizeText(currentChapterText),
             paragraphs = ReadAloudTextMap.paragraphs(currentChapterText),
             imageAnchors = currentChapterImageAnchors,
+            bookContent = currentChapterBookContent?.immutableCopy(),
             imageAnchorsComplete = currentChapterImageAnchorsComplete,
             progressUtf16 = readAloudSession.currentSnapshot()
                 ?.takeIf { it.chapterUrl == currentChapterUrl }?.progressUtf16 ?: 0,
@@ -1599,6 +1602,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                 chapterTitleView.text = currentChapterTitle
                 currentChapterText = result.value.text
                 currentChapterImageAnchors = result.value.imageAnchors.toList()
+                currentChapterBookContent = result.value.bookContent?.immutableCopy()
                 currentChapterImageAnchorsComplete = result.value.imageAnchorsComplete
                 currentChapterParagraphIndentApplied = result.value.bookContent != null
                 submitParagraphRows()

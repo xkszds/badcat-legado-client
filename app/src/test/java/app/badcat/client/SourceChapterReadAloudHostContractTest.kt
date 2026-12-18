@@ -19,6 +19,8 @@ class SourceChapterReadAloudHostContractTest {
         assertTrue(source.contains("readAloudSession.updateChapters(chapterList)"))
         assertTrue(source.contains("readAloudSession.updateSnapshot(readAloudSnapshot())"))
         assertTrue(source.contains("currentChapterImageAnchors = result.value.imageAnchors.toList()"))
+        assertTrue(source.contains("currentChapterBookContent = result.value.bookContent?.immutableCopy()"))
+        assertTrue(source.contains("bookContent = currentChapterBookContent?.immutableCopy()"))
         assertTrue(source.contains("currentChapterImageAnchorsComplete = result.value.imageAnchorsComplete"))
         assertTrue(source.contains("imageAnchors = currentChapterImageAnchors"))
         assertTrue(source.contains("ReadAloudReaderHostRegistry.detach(this)"))

@@ -1,3 +1,11 @@
+## 1628 — Preserve BookContent in the live SourceChapterActivity snapshot producer (SOURCE UPDATED, TEST NOT RUN)
+
+- 日期：2026-12-18。
+- Follow-up inspection found the active Activity's `readAloudSnapshot()` reconstructs a new snapshot from its own fields and had not copied the session's processed BookContent. The host registry therefore preferred this incomplete Activity snapshot over the complete retained-session snapshot and could overwrite the 1626 metadata.
+- Added an Activity-owned immutable `currentChapterBookContent` field, populated from each successful `ChapterContent` render and copied into the live reader snapshot. Failed chapter loads leave the currently displayed chapter metadata intact.
+- Extended the existing SourceChapterActivity host contract test to require both the render assignment and snapshot handoff. Test NOT EXECUTED.
+- This closes the live WebView host's BookContent handoff only. It does not introduce upstream page layout, change default WebView UI, or enable non-zero page indexes. No Gradle, CI, APK, workflow, server or original-app/data action.
+
 ## 1627 — Close deep-copy propagation for processed reader snapshots (SOURCE UPDATED, TEST NOT RUN)
 
 - 日期：2026-12-18。
