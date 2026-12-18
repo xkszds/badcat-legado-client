@@ -67,6 +67,8 @@ internal object LegadoPageLayoutInputResolver {
     }
 
     internal fun snapshotImageSize(size: Size?): LegadoPageImageSize? =
-        size?.takeIf { it.width > 0 && it.height > 0 }
-            ?.let { LegadoPageImageSize(it.width, it.height) }
+        size?.let { snapshotImageSize(it.width, it.height) }
+
+    internal fun snapshotImageSize(widthPx: Int, heightPx: Int): LegadoPageImageSize? =
+        if (widthPx > 0 && heightPx > 0) LegadoPageImageSize(widthPx, heightPx) else null
 }
