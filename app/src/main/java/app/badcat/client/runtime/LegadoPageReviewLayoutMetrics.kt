@@ -40,18 +40,32 @@ internal class LegadoPageReviewLayoutMetrics(
     fun countText(count: Int): String = if (count > 999) "999" else count.toString()
 
     /**
-     * Matches ReviewColumn's rounded SVG bitmap request dimensions. A missing review
-     * or non-positive count has no icon and must not allocate a bitmap.
+     * Matches ReviewColumn's drawToCanvas inputs exactly: width comes from the
+     * actual column bounds (which may include a highlight gap), while height is
+     * the effective draw height selected by ReviewColumn.draw.
      */
-    fun iconSize(count: Int, isTitle: Boolean): LegadoPageReviewIconSize? {
-        if (count <= 0) return null
+    fun iconSize(
+        count: Int,
+        columnWidthPx: Float,
+        effectiveHeightPx: Float,
+    ): LegadoPageReviewIconSize? {
+        if (count <= 0 || columnWidthPx <= 0f || effectiveHeightPx <= 0f) return null
         return LegadoPageReviewIconSize(
-            widthPx = width(isTitle).roundToInt().coerceAtLeast(1),
-            // Pinned ReviewColumn.drawToCanvas requests a bitmap at 90% of the
-            // configured review height, while retaining the full column width.
-            heightPx = (height(isTitle) * 0.9f).roundToInt().coerceAtLeast(1),
+            widthPx = columnWidthPx.roundToInt().coerceAtLeast(1),
+            // Pinned ReviewColumn.drawToCanvas requests 90% of effective height.
+            heightPx = (effectiveHeightPx * 0.9f).roundToInt().coerceAtLeast(1),
         )
     }
+
+    /** Matches ReviewColumn.draw: image lines cap the configured icon height. */
+    fun effectiveDrawHeight(isTitle: Boolean, isImage: Boolean, lineHeightPx: Float): Float {
+        val configured = height(isTitle)
+        return if (isImage) minOf(configured, lineHeightPx) else configured
+    }
+
+    /** Matches ReviewColumn.isTouch's vertical hit target for image lines. */
+    fun imageTouchHeight(lineHeightPx: Float): Float =
+        minOf(height(isTitle = false), lineHeightPx) * 0.9f
 
     fun trailingInset(isTitle: Boolean, trailingPadding: Float, edgeInset: Float): Float =
         (width(isTitle) + edgeInset - trailingPadding).coerceAtLeast(0f)

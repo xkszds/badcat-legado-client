@@ -1,3 +1,11 @@
+## 1680 — Match ReviewColumn effective image-line draw geometry (PHASE 3; SOURCE + REGRESSION UPDATED, TEST NOT RUN)
+
+- 日期：2026-12-19；固定上游：`gedoor/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `4bf837fa1fc9202d21a3747f39097750e0a24252`。
+- Corrected the review SVG sizing adapter to accept the actual ReviewColumn bounds and effective draw height, rather than recomputing a nominal width from the default review geometry. This preserves custom/highlight-gap column widths. Added the pinned image-line height clamp used by `ReviewColumn.draw` and the separate 90%-height image touch target used by `ReviewColumn.isTouch`.
+- Regression sources cover actual column-bound dimensions, zero/invalid geometry, image-line draw-height clamping and image touch height. Tests NOT EXECUTED; compilation unverified. This is still a renderer-input contract slice; the actual ReviewColumn/TextLine/TextPage execution closure and page producer remain open.
+- WebView UI, original APK/data, workflows and CI unchanged. No Gradle/build/CI/APK/server action; Phase 3 remains open.
+- Next: migrate real TextLine/ReviewColumn with the captured per-layout review provider, preserving draw/touch behavior without global ChapterProvider access; then close TextPage/page production.
+
 ## 1679 — Correct ReviewColumn bitmap request height to pinned 90% rule (PHASE 3; SOURCE + REGRESSION UPDATED, TEST NOT RUN)
 
 - 日期：2026-12-19；固定上游：`gedoor/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `4ae98e9d2c7f3f8cd06a2e55af452900058a74bb`。

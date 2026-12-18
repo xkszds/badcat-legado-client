@@ -68,10 +68,19 @@ class LegadoPageReviewLayoutMetricsTest {
         assertEquals("999", layout.countText(1000))
         assertEquals("999", layout.countText(999))
         assertEquals("0", layout.countText(0))
-        assertEquals(LegadoPageReviewIconSize(54, 27), layout.iconSize(1000, isTitle = true))
-        assertEquals(LegadoPageReviewIconSize(36, 18), layout.iconSize(1, isTitle = false))
-        assertNull(layout.iconSize(0, isTitle = true))
-        assertNull(layout.iconSize(-1, isTitle = false))
+        assertEquals(LegadoPageReviewIconSize(54, 27), layout.iconSize(1000, 54f, 30f))
+        assertEquals(LegadoPageReviewIconSize(36, 18), layout.iconSize(1, 36f, 20f))
+        assertNull(layout.iconSize(0, 54f, 30f))
+        assertNull(layout.iconSize(1, 0f, 30f))
+        assertNull(layout.iconSize(1, 54f, 0f))
+    }
+
+    @Test fun imageReviewColumnUsesEffectiveLineHeightForDrawingAndTouch() {
+        val layout = metrics()
+        assertEquals(12f, layout.effectiveDrawHeight(isTitle = false, isImage = true, lineHeightPx = 12f), 0.001f)
+        assertEquals(20f, layout.effectiveDrawHeight(isTitle = false, isImage = false, lineHeightPx = 12f), 0.001f)
+        assertEquals(10.8f, layout.imageTouchHeight(lineHeightPx = 12f), 0.001f)
+        assertEquals(18f, layout.iconSize(2, 36f, layout.effectiveDrawHeight(false, true, 20f))!!.heightPx.toFloat(), 0.001f)
     }
 
     @Test fun trailingInsetAndDoublePageStartUseCapturedViewport() {

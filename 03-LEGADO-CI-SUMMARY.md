@@ -1,3 +1,6 @@
+- **1680:** Review SVG sizing now consumes actual column bounds/effective height and matches pinned image-line draw/touch clamping; regression source NOT EXECUTED. Real page producer remains open; no build/CI/APK/workflow/server action.
+- **Current status — record 1680 (Phase 3):** Immutable review metrics cover chapter counts/keys, geometry, SVG count formatting, actual column-bound bitmap sizing and image-line draw/touch height. Concrete TextLine/ReviewColumn/TextPage integration and measured offsets remain unported. First-/second-layer validation unopened.
+
 - **1679:** Corrected ReviewColumn SVG bitmap request height to pinned 90% of configured height; regression source updated, NOT EXECUTED. Real page producer remains open; no build/CI/APK/workflow/server action.
 - **Current status — record 1679 (Phase 3):** Immutable review metrics now match SVG count formatting and requested bitmap dimensions; concrete TextLine/TextPage/ReviewColumn integration and measured offsets remain unported. First-/second-layer validation unopened.
 
