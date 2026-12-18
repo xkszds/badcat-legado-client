@@ -59,6 +59,8 @@ class HttpTtsSpeechEngineTest {
         assertTrue(source.contains("source = httpTts"))
         assertTrue(source.contains("coroutineContext = context"))
         assertTrue(source.contains("checkedAudioStream("))
+        assertTrue(source.contains("downloadCancellable("))
+        assertTrue(source.contains("cancel = stream::close"))
         assertTrue(source.contains("HttpTtsFileCache.write("))
         assertTrue(source.contains("httpTts.loginCheckJs"))
         assertTrue(source.contains("httpTts.getVariable()"))

@@ -1,3 +1,11 @@
+## 1591 — Connect HTTP TTS audio preparation to the retained-session player (PARTIAL)
+
+- 日期：2026-12-18。
+- `ReadAloudPlaybackService` resolves HTTP TTS selection from persisted book `ReadConfig.ttsEngine` first, then global `appTtsEngine`; numeric IDs resolve through the existing `appDb.httpTTSDao`. Missing/invalid selection falls back to platform TextToSpeech.
+- Connected `HttpTtsSpeechEngine.prepareAudio` to Media3 ExoPlayer within the same foreground service, MediaSession and retained `ReadAloudReaderSession`. It plays atomic cached/downloaded paragraph audio, maps paragraph-start progress to UTF-16 offsets, inserts pinned pause audio only between distinct paragraph items, and continues across chapters using the existing reader session.
+- Pause/resume preserves a prepared ExoPlayer item; cancellation during download closes the active response stream, fences stale callbacks and restarts through the atomic cache path. Chapter/paragraph navigation clears the prior media item and request. ExoPlayer is released with the service. Added service integration contract regression source. Tests NOT EXECUTED.
+- Boundary: this is non-streaming sequential HTTP TTS playback. Pinned streaming queue/prefetch, full retry/fallback/error parity, named system-TTS engine selection, complete ReadAloud follow/event-bus facade and reader UI entry point remain open. No UI layout changes. No Gradle, CI, APK or server action.
+
 ## 1590 — Migrate pinned HTTP TTS request, validation and atomic audio preparation (PARTIAL)
 
 - 日期：2026-12-18。

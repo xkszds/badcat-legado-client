@@ -4,10 +4,9 @@ import io.legado.app.data.entities.HttpTTS
 import io.legado.app.exception.NoStackTraceException
 import io.legado.app.model.analyzeRule.AnalyzeUrl
 import io.legado.app.utils.MD5Utils
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.withContext
 import okhttp3.Response
 import java.io.ByteArrayInputStream
 import java.io.File
@@ -114,9 +113,14 @@ internal class HttpTtsSpeechEngine(private val cacheDirectory: File) {
                     validateAudioResponse(result, httpTts.contentType)
                     val input = checkedAudioStream(result.body.byteStream())
                     input.use { stream ->
-                        withContext(Dispatchers.IO) {
-                            HttpTtsFileCache.write(target, stream) { context.ensureActive() }
-                        }
+                        var writtenFile: File? = null
+                        downloadCancellable(
+                            download = {
+                                writtenFile = HttpTtsFileCache.write(target, stream) { context.ensureActive() }
+                            },
+                            cancel = stream::close,
+                        )
+                        writtenFile ?: throw IOException("HTTP TTS cache publication did not complete")
                     }
                 }
                 context.ensureActive()
@@ -146,6 +150,8 @@ internal class HttpTtsSpeechEngine(private val cacheDirectory: File) {
             val response = analyzeUrl.getResponseAwait()
             if (loginCheckJs.isNullOrBlank()) response
             else (analyzeUrl.evalJS(loginCheckJs, response) as? Response ?: response)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (error: Exception) {
             if (loginCheckJs.isNullOrBlank()) throw error
             val errorResponse = analyzeUrl.getErrResponse(error)

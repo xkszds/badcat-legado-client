@@ -1,3 +1,11 @@
+## 1591 — Connect HTTP TTS audio preparation to the retained-session player (PARTIAL)
+
+- 日期：2026-12-18。
+- `ReadAloudPlaybackService` resolves HTTP TTS selection from persisted book `ReadConfig.ttsEngine` first, then global `appTtsEngine`; numeric IDs resolve through the existing `appDb.httpTTSDao`. Missing/invalid selection falls back to platform TextToSpeech.
+- Connected `HttpTtsSpeechEngine.prepareAudio` to Media3 ExoPlayer within the same foreground service, MediaSession and retained `ReadAloudReaderSession`. It plays atomic cached/downloaded paragraph audio, maps paragraph-start progress to UTF-16 offsets, inserts pinned pause audio only between distinct paragraph items, and continues across chapters using the existing reader session.
+- Pause/resume preserves a prepared ExoPlayer item; cancellation during download closes the active response stream, fences stale callbacks and restarts through the atomic cache path. Chapter/paragraph navigation clears the prior media item and request. ExoPlayer is released with the service. Added service integration contract regression source. Tests NOT EXECUTED.
+- Boundary: this is non-streaming sequential HTTP TTS playback. Pinned streaming queue/prefetch, full retry/fallback/error parity, named system-TTS engine selection, complete ReadAloud follow/event-bus facade and reader UI entry point remain open. No UI layout changes. No Gradle, CI, APK or server action.
+
 ## 1590 — Migrate pinned HTTP TTS request, validation and atomic audio preparation (PARTIAL)
 
 - 日期：2026-12-18。
@@ -134,7 +142,7 @@
 
 ## 唯一下一步
 
-把 1590 的 `HttpTtsSpeechEngine` 接入唯一 `ReadAloudPlaybackService`：从当前书籍 `Book.ReadConfig.ttsEngine` 优先、再回退全局 `appTtsEngine` 解析 HTTP TTS ID；通过 Media3 ExoPlayer 播放已缓存/刚下载的音频，处理暂停恢复、章节/段落切换、音频焦点和服务取消。保持同一个 ReadAloudReaderSession 与 MediaSession，不新增第二个播放服务。随后补齐上游流式播放/预取队列和 ReadAloud follow/event-bus 控制边界；最后再做 reader UI 入口集成，不复制 Canvas UI、不改变现有阅读器视觉布局。
+继续按 pinned `HttpReadAloudService` 补齐流式播放与有界预取队列（12 项容量）、下载器并发/会话 fencing、播放进度与媒体项状态、错误重试/回退语义；当前 1591 仅闭合非流式逐段 ExoPlayer 播放。随后补齐 ReadAloud 的命名系统 TTS 引擎选择、follow/event-bus 控制和完整状态/焦点/唤醒锁回归；最后再做 reader UI 入口集成，不复制 Canvas UI、不改变现有阅读器视觉布局。
 
 ## 执行边界
 
