@@ -16,8 +16,8 @@
 
 ## 当前基线
 
-- 当前最新第三类记录：1547。1541–1543 已迁入 RSS 四张表的 pinned entities/DAOs、RSS source import、偏好、source-scope 替换和受限 Rhino evaluator；规则选择为整批全局勾选。1544 迁入 HttpTTS entity/DAO（Room v8、7→8 migration）及 JSON/URL/URI 导入；1545 迁入 TxtTocRule entity/DAO（Room v9、8→9 migration）及 JSON/URL/URI 导入；1546 迁入 DictRule model/DAO（Room v10、9→10 migration）及 dictRule import；1547 迁入 AutoTaskRule entity/DAO 和 pinned CronSchedule（Room v11、10→11 migration），接入 autoTask classifier，支持校验、比较、共享 HTTP 导入及事务 upsert，并保留本地任务运行状态/排序。相关测试源码已添加但未执行。
-- 明确限制：RSS source replacement rule selection 当前为整批全局勾选，尚未做到上游逐个 source 独立选择；RSS 管理/文章阅读 UI 与 feed-fetch orchestration 仍缺。HTTP TTS 目前仅完成配置导入/持久化，reader read-aloud 播放服务和设置 UI 尚未接入。TXT TOC 规则已持久化并可导入，但本地 TXT 目录解析器尚未接入该 DAO。字典规则可导入且模型搜索方法已迁入，但字典查询 UI/调用链尚未连接。AutoTask 目前仅完成配置导入/持久化，scheduler/job service/runner 和管理 UI 尚未接入，导入任务不会执行。主题导入仅保存预设，不自动应用。高亮现已接入当前 WebView reader，但 fontPath/Canvas 专属排版语义仍未迁入。
+- 当前最新第三类记录：1548。1541–1543 已迁入 RSS 四张表的 pinned entities/DAOs、RSS source import、偏好、source-scope 替换和受限 Rhino evaluator；规则选择为整批全局勾选。1544 迁入 HttpTTS entity/DAO（Room v8、7→8 migration）及 JSON/URL/URI 导入；1545 迁入 TxtTocRule entity/DAO（Room v9、8→9 migration）及 JSON/URL/URI 导入；1546 迁入 DictRule model/DAO（Room v10、9→10 migration）；1547 迁入 AutoTaskRule entity/DAO、CronSchedule 和 autoTask import；1548 迁入 pinned AutoTaskSchedulePolicy 与测试源码，覆盖首次运行宽限、due 任务筛选、批次后下次触发和双 JobScheduler slot 轮换。测试未执行。
+- 明确限制：RSS source replacement rule selection 当前为整批全局勾选，尚未做到上游逐个 source 独立选择；RSS 管理/文章阅读 UI 与 feed-fetch orchestration 仍缺。HTTP TTS 目前仅完成配置导入/持久化，reader read-aloud 播放服务和设置 UI 尚未接入。TXT TOC 规则已持久化并可导入，但本地 TXT 目录解析器尚未接入该 DAO。字典规则可导入且模型搜索方法已迁入，但字典查询 UI/调用链尚未连接。AutoTask 已迁入规则持久化/导入和纯调度策略，但 Runner/协议执行、JobService/Scheduler、Manifest、设置开关与管理 UI 均未接入，导入任务不会执行。主题导入仅保存预设，不自动应用。高亮现已接入当前 WebView reader，但 fontPath/Canvas 专属排版语义仍未迁入。
 
 - 当前最新第三类记录：1534。已迁入 OnLineImportViewModel 的远程文本、readConfig 与自动类型识别；通过 SharedHttpHelperAdapter.newCallResponseHandle 复用 AnalyzeUrlHttpRuntime 的现有 SourceRequestClient，并在读取后关闭真实 response owner。非 2xx 状态转为可见错误；#requestWithoutUA 转成 User-Agent: null，CookieJar 保持启用。冷启动仅在 runtime 未安装时调用正常 BadcatReadingEngineFactory 初始化。请求契约测试源码已添加但未执行。OnLineImportActivity 与真实导入 Dialog/数据 owner 尚未完成。
 
@@ -93,6 +93,6 @@
 
 ## 唯一下一步
 
-下一步迁入 AutoTask scheduler/job service/runner 的真实执行链并接通管理 UI；随后把 TXT TOC DAO 接入真实本地 TXT 目录解析器、接通 DictRule 搜索 UI/调用链，再闭合 HTTP TTS read-aloud 服务/设置、RSS 管理/文章阅读 UI 与 feed-fetch orchestration，最后接入 BottomWebViewDialog。复用现有 DownloadService、WebViewPool/PooledWebView/WebJsExtensions/WebCacheManager、共享 HTTP/Cookie owner 与 HandleFileContract；不得造空壳或第二套数据库/网络客户端。
+下一步先迁入 AutoTaskRunner 与完整 action protocol：保留 Rhino 结果 JSON 归一化、取消传播、notify 与 refreshToc 行为；refreshToc 必须复用现有 ReadingEngine、唯一 Book/Chapter DAO 和 BookHelp 内容缓存，不创建第二套 HTTP 或数据 owner。随后迁入双槽 JobScheduler/JobService 与持久化 Manifest 生命周期，再迁入任务管理/编辑/调试 UI 和 autoTaskService 设置开关。之后把 TXT TOC DAO 接入真实本地 TXT 目录解析器、接通 DictRule 搜索 UI/调用链，再闭合 HTTP TTS read-aloud 服务/设置、RSS 管理/文章阅读 UI 与 feed-fetch orchestration，最后接入 BottomWebViewDialog。
 
 此前状态：先核对 pinned OnLineImportViewModel、导入对话框和 readConfig/theme/highlight/book-shelf owner 在当前 main 的覆盖情况，只迁入实际缺失且与现有 owner 可整合的实现；不造空壳 Activity/ViewModel/导入 Dialog。随后接入 BottomWebViewDialog，复用现有 WebViewPool、PooledWebView、WebJsExtensions、WebCacheManager/CacheManager、HTTP transport、Cookie owner 与 HandleFileContract，不得创建第二套网络或浏览器生命周期 owner。
