@@ -1,3 +1,9 @@
+## 1569 — Complete nested-AJAX regression test imports
+
+- 日期：2026-12-18。
+- Corrected the shared AnalyzeUrl transport test's missing OkHttp `toRequestBody` import used by its multipart fixture. This keeps the newly added static/dynamic nested-AJAX request-count cases alongside the existing upload contract in one compilable test source.
+- Test source only; not executed. No production behavior, Gradle, CI, APK, artifact download or server action.
+
 ## 1568 — Keep nested java.ajax JS/WebView behind the PoC-3 gate
 
 - 日期：2026-12-18。
