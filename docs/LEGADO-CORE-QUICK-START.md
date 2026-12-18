@@ -1,3 +1,10 @@
+## 1583 — Migrate ChapterStopTimer policy helper
+
+- 日期：2026-12-18。
+- Migrated the pinned pure `ChapterStopTimer` policy helper: bounded chapter-stop count, natural chapter-completion countdown, and sleep-timer increment policy.
+- Added focused unit tests for bounds, completion, disabled state and timer increment behavior. Upstream static tests that assume unrelated AudioPlayService/SleepTimerDialog files were intentionally not copied.
+- This is a BaseReadAloudService dependency only; it does not yet wire notifications, service lifecycle or playback. Tests not executed; no Gradle, CI, APK or server action.
+
 ## 1582 — Add typed chapter image anchors with UTF-16 offsets
 
 - 日期：2026-12-18。

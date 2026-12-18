@@ -1,3 +1,7 @@
+## 1583 — Chapter stop timer policy
+
+- Added the pinned pure ChapterStopTimer helper and focused tests. It is not yet wired to a playback service or notification controls.
+
 ## 1582 — Typed chapter image-anchor mapping
 
 - `ChapterContent` now carries ordered image anchors with source URL, alt text and UTF-16 text offsets. HTML extraction uses zero-width metadata markers internally and does not insert visible characters into chapter text.

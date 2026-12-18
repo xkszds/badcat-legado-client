@@ -1,3 +1,9 @@
+## Current status — 1583
+
+- Migrated ChapterStopTimer count bounds, natural chapter completion and sleep-timer increment policy. Focused unit test source added but unexecuted.
+- BaseReadAloudService media/session lifecycle and playback are still open. No Gradle, CI, APK, artifact download or server action.
+
+
 ## Current status — 1582
 
 - ChapterContent now carries typed image anchors with resolved URL/alt text/UTF-16 offsets and an explicit completeness flag. HTML parser preserves DOM order without injecting visible markers; pagination offsets are composed; text replacement invalidates stale anchors.
