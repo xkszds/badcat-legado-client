@@ -73,7 +73,6 @@ class SourceBookActivity : Activity() {
         sourceId = intent.getStringExtra(EXTRA_SOURCE_ID).orEmpty()
         bookUrl = intent.getStringExtra(EXTRA_BOOK_URL).orEmpty()
         bookName = intent.getStringExtra(EXTRA_BOOK_NAME).orEmpty()
-        readAloudSession = ReadAloudReaderSession(readAloudSessionId, engine, sourceId, bookUrl, bookName)
         currentCoverUrl = intent.getStringExtra(EXTRA_BOOK_COVER_URL)
         currentBookStatus = intent.getStringExtra(EXTRA_BOOK_STATUS)
         candidateAuthor = intent.getStringExtra(EXTRA_BOOK_AUTHOR)

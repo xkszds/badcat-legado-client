@@ -1,6 +1,7 @@
 package app.badcat.client
 
 import org.junit.Assert.assertTrue
+import org.junit.Assert.assertFalse
 import org.junit.Test
 import java.io.File
 
@@ -39,6 +40,15 @@ class SourceChapterReadAloudHostContractTest {
         assertTrue(source.contains("paragraphs = ReadAloudTextMap.paragraphs(currentChapterText)"))
         assertTrue(source.contains("data-read-aloud-start"))
         assertTrue(source.contains("override fun showReadAloudStatus(message: String)"))
+    }
+
+
+    @Test
+    fun bookDetailActivityDoesNotReferenceReaderSessionState() {
+        val source = projectFile().readText()
+        val detailActivity = source.substringBefore("/** Development reader with TOC-based chapter navigation and saved progress. */")
+        assertFalse(detailActivity.contains("readAloudSession"))
+        assertFalse(detailActivity.contains("readAloudSessionId"))
     }
 
     private fun projectFile(): File {

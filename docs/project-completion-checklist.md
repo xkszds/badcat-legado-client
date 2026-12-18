@@ -1,3 +1,11 @@
+## 1605 — Remove misplaced reader-session initialization from book detail (FIXED, TEST NOT RUN)
+
+- 日期：2026-12-18。
+- Removed an invalid paragraph read-aloud session assignment from the SourceBookActivity setup. The assignment referenced readAloudSessionId and readAloudSession, which are members of the later SourceChapterActivity class, and accessed the lateinit engine before its initialization. The actual reader-session initialization remains in SourceChapterActivity after its engine is created.
+- Added a source-contract regression asserting that the book-detail Activity section does not reference reader-session state. No reader controls, layout, WebView document, UI, data, or upstream engine behavior changed.
+- Tests NOT EXECUTED. No Gradle, CI, APK, workflow, server, or original-app/data action.
+- Boundary: this closes only the misplaced initialization defect; it does not claim completion of the original paragraph-reader viewport/session or full ReadAloud parity.
+
 ## 1604 — Preserve detached paragraph chapter navigation semantics (PARTIAL)
 
 - 日期：2026-12-18。
