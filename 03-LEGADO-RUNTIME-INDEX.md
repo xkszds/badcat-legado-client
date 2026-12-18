@@ -1,3 +1,9 @@
+## 1551 — Restore pinned BookHelp metadata formatting needed by BookInfo
+
+- 日期：2026-12-18。
+- Added the exact pinned `BookHelp.formatBookName` and `formatBookAuthor` transformations: `AppPattern.nameRegex` / `authorRegex`, followed by the upstream `trim { it <= ' ' }` behavior. These are shared metadata helpers required by the real `BookInfo.analyzeBookInfo` path, not a CSS-service substitute.
+- Added focused metadata-format regression test source; not executed.
+- Boundary: this closes only two BookInfo leaf helpers. `BookInfo`, `BookChapterList`, `BookContent`, `WebBook`, `JsSourceBook` and the full AutoTask `refreshToc` path remain unconnected. No Gradle, CI, APK, artifact download or server action.
 ## 1550 — Connect AutoTask rule configuration to the factory-owned Rhino BaseSource runtime
 
 - 日期：2026-12-18。

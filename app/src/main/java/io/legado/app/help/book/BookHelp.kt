@@ -89,6 +89,16 @@ internal class ContentSaveFence {
 /** Book/chapter cache owner used by the reader and ContentProcessor. */
 @Suppress("unused")
 object BookHelp {
+
+    /** Match the pinned Legado book-name cleanup used after detail extraction. */
+    fun formatBookName(name: String): String = name
+        .replace(AppPattern.nameRegex, "")
+        .trim { it <= ' ' }
+
+    /** Match the pinned Legado author cleanup used after detail extraction. */
+    fun formatBookAuthor(author: String): String = author
+        .replace(AppPattern.authorRegex, "")
+        .trim { it <= ' ' }
     private val downloadDir: File
         get() = appCtx.getExternalFilesDir(null) ?: appCtx.filesDir
     private const val cacheFolderName = "book_cache"
