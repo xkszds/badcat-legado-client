@@ -1,3 +1,10 @@
+## Current status — 1578
+
+- MediaHelp, pinned media-session actions/audio-focus request, silent-audio asset, system TTS helper and playback Status constants are present; androidx.media 1.8.0 and the TTS failure string are registered.
+- Source-contract test is present but unexecuted. Active reader state/text/paragraph host, BaseReadAloudService and HttpReadAloudService remain open; no read-aloud UI was changed.
+- No Gradle, CI, APK, artifact download or server action. Next: close the real reader-host contract before migrating the read-aloud services.
+
+
 ## Current status — 1577
 
 - Pinned cancellable HTTP TTS downloader and atomic temporary-file cache are present with regression sources for empty streams, cancellation, partial-file cleanup and concurrent publication.

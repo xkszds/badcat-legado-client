@@ -1,3 +1,11 @@
+## 1578 — Migrate media focus and system TTS support primitives
+
+- 日期：2026-12-18。
+- Migrated pinned `MediaHelp` media-session action flags, AudioFocusRequestCompat creation/request, and the silent-audio MediaPlayer workaround. Added the exact upstream silent audio asset and pinned `androidx.media:media:1.8.0` compatibility dependency.
+- Migrated the pinned `TTS` system TextToSpeech helper with queue-flush/add behavior, utterance callbacks, stop/shutdown lifecycle and delayed idle cleanup; added the pinned `Status` playback constants and the missing TTS initialization-failure string.
+- Added a source-contract regression for media focus, system TTS queue/lifecycle, dependency and resource registration. Test source is present but unexecuted.
+- This closes only media/system-TTS support primitives. The real active-reader state owner, chapter/text/paragraph position bridge, BaseReadAloudService, HttpReadAloudService, ReadAloud facade and reader integration remain open. No Gradle, CI, APK, server or UI action.
+
 ## 1577 — Migrate cancellable HTTP TTS download and atomic audio-file cache
 
 - 日期：2026-12-18。
