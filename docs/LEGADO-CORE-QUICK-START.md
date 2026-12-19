@@ -1,3 +1,13 @@
+## 1692 — Derive paragraph line roles from measured output (PHASE 3; SOURCE + INSTRUMENTATION REGRESSION UPDATED, NOT RUN)
+
+- 日期：2026-12-19；固定上游：`gedoor/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `8a5a4465182dafe57d6f57b7f764a0a5045bde84`。
+- Removed the caller-wide `isParagraphFinalLine` switch. A single complete-paragraph measurement now identifies its actual final measured line: with full justification enabled, the first and middle lines use the pinned justified-first/justified algorithms and only the final line remains natural. This removes the previous ambiguity where one boolean incorrectly classified every line in the paragraph.
+- Clamp first-line indentation to the number of measured code points on that line before calling the pinned column helper, preventing a short first line from indexing beyond its measured words. Natural text columns, UTF-16 source ranges and draw offsets remain unchanged.
+- Updated the instrumentation regression to assert first-line justification, middle-line justification and final-line natural fallback in one paragraph production call.
+- Tests NOT EXECUTED; compilation unverified. No Gradle/build/CI/APK/workflow/UI/original APK/data/server action.
+- Remaining: highlight spacing lookup and renderer application, HTML/image/review columns and metadata, variable per-line font metrics, title/body/chapter orchestration, actual page assembly invocation and reader page-offset publication. Third-stage pagination remains incomplete.
+- Next: migrate the pinned chapter-level paragraph segmentation and HTML/source/image substitution path, then connect the complete measured line stream to page assembly.
+
 ## 1691 — Port pinned full-justification line-column branches (PHASE 3; SOURCE + INSTRUMENTATION REGRESSION ADDED, NOT RUN)
 
 - 日期：2026-12-19；固定上游：`gedoor/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `20fa159ff133047e1a7a3b75f9b91eb88d37fa41`。

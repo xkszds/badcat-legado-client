@@ -1,3 +1,7 @@
+- **1692:** Paragraph line roles now derive from the complete measured paragraph: first/middle lines are justified and only the actual final line is natural. Short first-line indentation is bounded by measured code points. Instrumentation regression UPDATED, NOT EXECUTED.
+- **Current status — record 1692 (Phase 3):** Paragraph-local line-role ambiguity is closed, but chapter orchestration, HTML/image/review columns, page assembly invocation and reader offset publication remain unconnected. Validation unopened.
+
+
 - **1691:** Paragraph producer adds pinned first-line/middle-line full-justification branches and stores justification spacing metadata; final lines remain natural. Hanging-width inputs supported. Instrumentation sources ADDED, NOT EXECUTED. Renderer application and chapter-level line-role orchestration remain open.
 - **Current status — record 1691 (Phase 3):** Text lines can carry upstream-style justification geometry metadata, but production chapter orchestration, substitutions, HTML/image columns and reader publication remain unconnected. Validation unopened.
 

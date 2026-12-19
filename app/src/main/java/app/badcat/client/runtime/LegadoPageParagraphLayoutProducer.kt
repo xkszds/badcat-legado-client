@@ -33,7 +33,6 @@ internal object LegadoPageParagraphLayoutProducer {
         isTitle: Boolean = false,
         excludedPunctuationPositions: BooleanArray? = null,
         fullJustify: Boolean = false,
-        isParagraphFinalLine: Boolean = true,
         indentCharWidthPx: Float = paint.textSize,
         hangingWidthPx: Float = 0f,
         hangingPaddingPx: Float = 0f,
@@ -98,7 +97,10 @@ internal object LegadoPageParagraphLayoutProducer {
             var justifyWordSpacing = false
             var indentWidth = 0f
             val hasIndent = index == 0 && indentCodePoints > 0 && !isTitle
-            val shouldJustify = fullJustify && !isParagraphFinalLine
+            // A producer invocation measures one complete paragraph. The final
+            // measured line alone is natural; all preceding lines are justified.
+            val shouldJustify = fullJustify && index < measured.lastIndex
+            val lineIndentLength = if (hasIndent) minOf(indentCodePoints, words.size) else 0
             val emitColumn: (Int, Float, Float, Int) -> Unit = { wordIndex, xStart, xEnd, _ ->
                 val word = words[wordIndex]
                 val wordStart = line.chapterStartUtf16 + metrics.utf16OffsetAt(firstWord + wordIndex) - localStart
@@ -117,7 +119,7 @@ internal object LegadoPageParagraphLayoutProducer {
                     widths = line.wordWidths,
                     visibleWidth = lineWidthPx.toFloat(),
                     desiredWidth = line.measuredWidth,
-                    indentLength = indentCodePoints,
+                    indentLength = lineIndentLength,
                     indentCharWidth = indentCharWidthPx,
                     hangingWidth = hangingWidthPx,
                     hangingPadding = hangingPaddingPx,
@@ -144,7 +146,7 @@ internal object LegadoPageParagraphLayoutProducer {
                     widths = line.wordWidths,
                     startX = 0f,
                     hasIndent = hasIndent,
-                    indentLength = indentCodePoints,
+                    indentLength = lineIndentLength,
                     hangingWidth = hangingWidthPx,
                     hangingPadding = hangingPaddingPx,
                     onIndentWidth = { indentWidth = it },
@@ -164,7 +166,7 @@ internal object LegadoPageParagraphLayoutProducer {
                 justifyGapPx = justifyGap,
                 justifyUsesWordSpacing = justifyWordSpacing,
                 indentWidthPx = indentWidth,
-                hangingPunctuation = hangingWidthPx > 0f && hasIndent,
+                hangingPunctuation = hangingWidthPx > 0f && hasIndent && words.size > lineIndentLength,
             )
         }
     }
