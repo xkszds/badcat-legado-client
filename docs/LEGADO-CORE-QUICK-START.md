@@ -1,3 +1,10 @@
+## 1742 — Match SINGLE-image page ownership to pinned setTypeImage (SOURCE + REGRESSION UPDATED, NOT RUN)
+
+- 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `af293d9d8bf32e438486953f607eae6b17b9d0d1`。
+- Rechecked the pinned `TextChapterLayout.setTypeImage()`: SINGLE image layout calls `prepareNextPageIfNeed()` only when the current page Y (`durY`) is greater than zero. The local producer had regressed to setting `startsNewPage=true` even for a first image at Y=0.
+- Corrected the SINGLE branch to start a new page only when `currentTopPx > 0f`, while preserving vertical centering and the existing non-empty-page transition. Updated the first-image regression to require no page break at Y=0; the existing Y=80 case continues to require a page break.
+- This repairs the image geometry/page-ownership contract only; the independent page model is still not wired to the active WebView/RecyclerView reader. Regression source NOT EXECUTED; compilation unverified. No CI/workflow/build/APK/server/original APK/data action.
+
 ## 1741 — Trace independent pagination into the active reader and identify the renderer boundary (CALL-CHAIN AUDIT; MIGRATION STILL OPEN)
 
 - 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `cedee715405c79eadd067bce7bf30092954aef0a`。

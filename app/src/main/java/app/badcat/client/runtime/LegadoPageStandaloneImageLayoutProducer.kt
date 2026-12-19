@@ -68,10 +68,9 @@ internal object LegadoPageStandaloneImageLayoutProducer {
                     width = (width.toLong() * visibleHeightPx / height).toInt()
                     height = visibleHeightPx
                 }
-                // Marks a fresh page-local origin for the centered image. The assembler
-                // finishes a page only when it already has lines, so this does not create an
-                // empty leading page when the SINGLE image is the chapter's first item.
-                startsNewPage = true
+                // Pinned setTypeImage() calls prepareNextPageIfNeed() only when durY > 0.
+                // A first SINGLE image is centered on page zero, not treated as a page break.
+                startsNewPage = currentTopPx > 0f
             }
             else -> {
                 if (width > visibleWidthPx) {

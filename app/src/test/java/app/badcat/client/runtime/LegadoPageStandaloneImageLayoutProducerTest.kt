@@ -78,9 +78,9 @@ class LegadoPageStandaloneImageLayoutProducerTest {
 
 
     @Test
-    fun singleStyleMarksPageOriginForFirstImageWhileCenteringIt() {
+    fun singleStyleKeepsFirstImageOnPageZeroWhileCenteringIt() {
         val result = produce("SINGLE", top = 0f, imageSize = landscape)
-        assertTrue(result.startsNewPage)
+        assertFalse(result.startsNewPage)
         assertEquals(200f, result.line.lineTopPx)
         assertEquals(400f, result.line.lineBottomPx)
         assertEquals(400, result.imageWidthPx)
