@@ -1,3 +1,10 @@
+## 1814 — Preserve upstream review-column gap after highlighted paragraph edges (SOURCE + REGRESSION SOURCES ADDED; NOT RUN)
+
+- 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `b3ba896577ca0f00b846cc5ecf95992fd2f4f028`。
+- Pinned `HighlightSpacing.resolve` adds the residual highlight padding to the paragraph's trailing `Insets.after` when a PILL/explicit-padding run reaches a paragraph end with a review column. The native pipeline previously computed `ParagraphEdge` and `ReviewColumn` independently, so the review icon could touch or overlap the highlight capsule.
+- Extended the immutable paragraph edge with its paragraph number and residual review gap, calculated from the same measured trailing-cell advances (including record 1813 punctuation compression). Passed the edge snapshot through the coordinator and chapter assembler; the review producer applies the gap only to a paragraph-ending line with an actual review count. No global ChapterProvider/ReadBookConfig reads were added.
+- Added Android spacing and JVM review-column regressions plus a coordinator/assembler handoff contract. Tests NOT EXECUTED; compilation/device verification pending. No CI/workflow/APK/server/original APK/data action.
+
 ## 1813 — Match pinned punctuation-compressed paragraph advances in native highlight/image clearance (SOURCE + ANDROID REGRESSION ADDED; NOT RUN)
 
 - 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `32bee4c5f12b13e9c174bda683868275c1f56817`。
@@ -99,9 +106,9 @@
 - The title orchestrator shifts title-text-relative highlight ranges by the exact one-unit UTF-16 prefix consumed by a standalone title image; inline images remain appended to title text and receive no shift. This keeps partial ranges attached to the same text glyphs and preserves the title/image chapter anchors.
 - Added a regression using an emoji title and a one-code-unit highlight at the first title glyph after a standalone image; it checks image/title positions, measured font-size height and stable total title length. Tests NOT EXECUTED; compilation unverified. No CI/workflow/build/APK/server/original APK/data action.
 
-## 当前下一步（record 1813 后）
+## 当前下一步（record 1814 后）
 
-继续补齐 HTML/CSS 与 font-provider、图片/标题图片/ZhLayout 的 metric/padding、image-placeholder 高亮绘制/间距、双页布局和原生翻页动画，再完成 API 28/35 与真实章节端到端验收。1812 已将书籍级 `scrollPageAnim` 传入正文/标题图片测量请求；1813 将 request.punctuationMode 贯通 HighlightSpacing 段落 advance 计算，补入 pinned punctuation compression，但这两项都不等于原生翻页动画已实现或整套 HighlightSpacing 已闭合。1799 已移除跨图片占位符时整章回退的限制，图片前后文字仍由独立测量段完成 reflow；1796 已接入 ZhLayout 正文/标题文字逐行字体度量。不得把源代码存在视为验证通过。
+继续补齐 HTML/CSS 与 font-provider、图片/标题图片/ZhLayout 的 metric/padding、image-placeholder 高亮绘制/间距、双页布局和原生翻页动画，再完成 API 28/35 与真实章节端到端验收。1812 已将书籍级 `scrollPageAnim` 传入正文/标题图片测量请求；1813 将 request.punctuationMode 贯通 HighlightSpacing 段落 advance 计算；1814 将 ParagraphEdge 的残余 review gap 贯通 coordinator → assembler → ReviewColumnProducer。上述记录仍不等于原生翻页动画已实现或整套 HighlightSpacing 已闭合。1799 已移除跨图片占位符时整章回退的限制，图片前后文字仍由独立测量段完成 reflow；1796 已接入 ZhLayout 正文/标题文字逐行字体度量。不得把源代码存在视为验证通过。
 
 ## 1797 — Reflow title text metrics beside inline title-image placeholders (SOURCE + ANDROID/CONTRACT REGRESSIONS ADDED; NOT RUN)
 

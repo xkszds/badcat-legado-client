@@ -58,6 +58,7 @@ internal object LegadoPageReviewColumnProducer {
     fun attach(
         measuredLines: List<LegadoPageMeasuredLineInput>,
         inputs: LegadoPageReviewColumnInputs,
+        paragraphEdges: List<LegadoPageHighlightSpacing.ParagraphEdge> = emptyList(),
     ): List<LegadoPageMeasuredLineInput> {
         if (!inputs.style.enableReview || !inputs.reviews.providerAvailable) return measuredLines
         if (inputs.doublePage) {
@@ -74,9 +75,14 @@ internal object LegadoPageReviewColumnProducer {
         return measuredLines.mapIndexed { index, line ->
             if (line.isTitle && !inputs.style.isRightTitle) return@mapIndexed line
             val textEnd = line.columns.maxOfOrNull { it.endPx } ?: 0f
+            val reviewGapPx = if (line.isParagraphEnd) {
+                paragraphEdges.asSequence()
+                    .filter { it.paragraphNumber == line.paragraphNumber }
+                    .maxOfOrNull { it.reviewGapPx } ?: 0f
+            } else 0f
             val bounds = metrics.columnBounds(
                 paragraphNum = line.paragraphNumber,
-                textEndPx = textEnd,
+                textEndPx = textEnd + reviewGapPx,
                 isTitle = line.isTitle,
                 doublePage = inputs.doublePage,
                 isLeftLine = inputs.doublePage && inputs.leftLineFlags[index],

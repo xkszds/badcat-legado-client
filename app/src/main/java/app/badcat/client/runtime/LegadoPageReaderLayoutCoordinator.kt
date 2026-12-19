@@ -286,10 +286,12 @@ internal object LegadoPageReaderLayoutCoordinator {
             mappedBodyHighlights = secondBodyHighlights
         }
 
+        var paragraphEdges = emptyList<LegadoPageHighlightSpacing.ParagraphEdge>()
         if (mappedBodyHighlights.isNotEmpty()) {
             checkCurrent()
             val spaced = LegadoPageHighlightSpacing.resolve(body.measuredLines, mappedBodyHighlights, request.punctuationMode)
             body = body.copy(measuredLines = spaced.measuredLines)
+            paragraphEdges = spaced.paragraphEdges
         }
         checkCurrent()
         val reviewInputs = if (input.style.enableReview) {
@@ -308,6 +310,7 @@ internal object LegadoPageReaderLayoutCoordinator {
             titleResult = title,
             bodyResult = body,
             reviewInputs = reviewInputs,
+            paragraphEdges = paragraphEdges,
         )
         checkCurrent()
         Result(

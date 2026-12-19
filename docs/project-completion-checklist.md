@@ -1,3 +1,10 @@
+## 1814 — Preserve upstream review-column gap after highlighted paragraph edges (SOURCE + REGRESSION SOURCES ADDED; NOT RUN)
+
+- 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `b3ba896577ca0f00b846cc5ecf95992fd2f4f028`。
+- Pinned `HighlightSpacing.resolve` adds the residual highlight padding to the paragraph's trailing `Insets.after` when a PILL/explicit-padding run reaches a paragraph end with a review column. The native pipeline previously computed `ParagraphEdge` and `ReviewColumn` independently, so the review icon could touch or overlap the highlight capsule.
+- Extended the immutable paragraph edge with its paragraph number and residual review gap, calculated from the same measured trailing-cell advances (including record 1813 punctuation compression). Passed the edge snapshot through the coordinator and chapter assembler; the review producer applies the gap only to a paragraph-ending line with an actual review count. No global ChapterProvider/ReadBookConfig reads were added.
+- Added Android spacing and JVM review-column regressions plus a coordinator/assembler handoff contract. Tests NOT EXECUTED; compilation/device verification pending. No CI/workflow/APK/server/original APK/data action.
+
 ## 1813 — Match pinned punctuation-compressed paragraph advances in native highlight/image clearance (SOURCE + ANDROID REGRESSION ADDED; NOT RUN)
 
 - 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `32bee4c5f12b13e9c174bda683868275c1f56817`。

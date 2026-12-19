@@ -157,4 +157,22 @@ class LegadoPageReviewColumnProducerTest {
     }
 
 
+
+    @Test fun paragraphEndReviewColumnReceivesResidualHighlightGap() {
+        val body = lines().last().copy(isParagraphEnd = true)
+        val edge = LegadoPageHighlightSpacing.ParagraphEdge(
+            startUtf16 = 5,
+            endUtf16 = 9,
+            paddingPx = 12f,
+            explicit = false,
+            paragraphNumber = 3,
+            reviewGapPx = 8f,
+        )
+        val attached = LegadoPageReviewColumnProducer.attach(
+            listOf(body), inputs(), listOf(edge),
+        )
+        val review = attached.single().columns.filterIsInstance<LegadoPageReviewColumn>().single()
+        assertEquals(108f, review.startPx, 0.001f)
+        assertEquals(126f, review.endPx, 0.001f)
+    }
 }

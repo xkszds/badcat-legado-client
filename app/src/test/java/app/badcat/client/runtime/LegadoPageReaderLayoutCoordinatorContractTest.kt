@@ -121,4 +121,11 @@ class LegadoPageReaderLayoutCoordinatorContractTest {
         assertTrue(paragraph.contains("measuredWidthPx"))
         assertTrue(paragraph.contains("paint.set(styled)"))
     }
+
+    @Test fun finalParagraphEdgesReachReviewColumnAssembler() {
+        val coordinator = File("app/src/main/java/app/badcat/client/runtime/LegadoPageReaderLayoutCoordinator.kt").readText()
+        val assembler = File("app/src/main/java/app/badcat/client/runtime/LegadoPageTextLayoutAssembler.kt").readText()
+        assertTrue(coordinator.contains("paragraphEdges = paragraphEdges"))
+        assertTrue(assembler.contains("attach(measuredLines, inputs, paragraphEdges)"))
+    }
 }

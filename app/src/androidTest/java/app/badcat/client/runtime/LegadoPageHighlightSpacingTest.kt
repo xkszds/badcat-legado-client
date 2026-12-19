@@ -309,4 +309,34 @@ class LegadoPageHighlightSpacingTest {
         assertEquals(listOf(0, 1, 3, 4), compressed.measuredLines.map { it.chapterPosition })
         assertEquals(4, compressedImage.chapterStart)
     }
+
+    @Test
+    fun paragraphEdgeCarriesResidualReviewGapForTrailingText() {
+        val paint = TextPaint().apply { textSize = 20f; density = 1f }
+        val line = LegadoPageMeasuredLineInput(
+            text = "AB", chapterPosition = 5, paragraphNumber = 3,
+            lineTopPx = 0f, lineBasePx = 20f, lineBottomPx = 24f,
+            isParagraphEnd = true,
+            paintMetrics = LegadoPageTextPaintMetrics.capture(paint),
+            columns = listOf(
+                LegadoPageTextColumn(0f, 10f, 5, 6, "A"),
+                LegadoPageTextColumn(10f, 20f, 6, 7, "B"),
+            ),
+        )
+        val style = HighlightStyle(
+            fill = Color.RED,
+            fillShape = HighlightStyle.FillShape.PILL,
+            horizontalPadding = 40f,
+            reserveTextSpace = true,
+        )
+        val edge = LegadoPageHighlightSpacing.resolve(
+            listOf(line),
+            listOf(LegadoPageHighlightRange(5, 6, style)),
+            PunctuationCompressMode.None,
+        ).paragraphEdges.single()
+
+        assertEquals(3, edge.paragraphNumber)
+        assertTrue(edge.reviewGapPx > 0f)
+        assertTrue(edge.reviewGapPx < edge.paddingPx)
+    }
 }

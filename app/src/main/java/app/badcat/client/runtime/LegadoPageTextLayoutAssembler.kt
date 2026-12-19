@@ -100,6 +100,7 @@ internal object LegadoPageTextLayoutAssembler {
         bodyResult: LegadoPageChapterBodyLayoutProducer.Result,
         reviewInputs: LegadoPageReviewColumnInputs? = null,
         titleComplete: Boolean = true,
+        paragraphEdges: List<LegadoPageHighlightSpacing.ParagraphEdge> = emptyList(),
     ): LegadoPageTextChapterLayoutResult {
         val sourceMap = bodyResult.sourceLayoutMap?.takeIf {
             it.sourceLengthUtf16 == context.chapterTextLength
@@ -110,6 +111,7 @@ internal object LegadoPageTextLayoutAssembler {
             isCompleted = titleComplete && bodyResult.isComplete && sourceMap != null,
             reviewInputs = reviewInputs,
             pageBreakOffsets = bodyResult.pageBreakOffsets,
+            paragraphEdges = paragraphEdges,
         )
         val pageOffsets = sourceMap?.let { map ->
             LegadoPageOffsetMapper.fromMeasuredPages(
@@ -133,6 +135,7 @@ internal object LegadoPageTextLayoutAssembler {
         titleResult: LegadoPageChapterTitleLayoutProducer.Result,
         bodyResult: LegadoPageChapterBodyLayoutProducer.Result,
         reviewInputs: LegadoPageReviewColumnInputs? = null,
+        paragraphEdges: List<LegadoPageHighlightSpacing.ParagraphEdge> = emptyList(),
     ): LegadoPageTextChapterLayoutResult {
         require(bodyResult.chapterLayoutStartUtf16 == titleResult.titleLayoutLengthUtf16) {
             "Body measurement must begin immediately after the measured title layout"
@@ -155,6 +158,7 @@ internal object LegadoPageTextLayoutAssembler {
             bodyResult = bodyResult,
             reviewInputs = reviewInputs,
             titleComplete = titleResult.isComplete,
+            paragraphEdges = paragraphEdges,
         )
     }
 
@@ -165,6 +169,7 @@ internal object LegadoPageTextLayoutAssembler {
         reviewInputs: LegadoPageReviewColumnInputs? = null,
         /** Absolute UTF-16 layout positions emitted for pinned [newpage] directives. */
         pageBreakOffsets: List<Int> = emptyList(),
+        paragraphEdges: List<LegadoPageHighlightSpacing.ParagraphEdge> = emptyList(),
     ): LegadoPageTextChapter {
         val linesWithReviews = reviewInputs?.let { inputs ->
             require(
@@ -172,7 +177,7 @@ internal object LegadoPageTextLayoutAssembler {
                     inputs.fence.chapterUrl == context.chapterUrl &&
                     inputs.fence.chapterTextLength == context.chapterTextLength
             ) { "Review snapshot does not belong to this measured chapter" }
-            LegadoPageReviewColumnProducer.attach(measuredLines, inputs)
+            LegadoPageReviewColumnProducer.attach(measuredLines, inputs, paragraphEdges)
         } ?: measuredLines
         require(linesWithReviews.zipWithNext().all { (a, b) ->
             b.chapterPosition >= a.chapterPosition && (b.startsNewPage || b.lineTopPx >= a.lineTopPx)

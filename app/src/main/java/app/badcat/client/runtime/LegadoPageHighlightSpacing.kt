@@ -23,6 +23,8 @@ internal object LegadoPageHighlightSpacing {
         val endUtf16: Int,
         val paddingPx: Float,
         val explicit: Boolean,
+        val paragraphNumber: Int = -1,
+        val reviewGapPx: Float = 0f,
     )
 
     data class Result(
@@ -56,7 +58,7 @@ internal object LegadoPageHighlightSpacing {
         }
 
         val edges = ArrayList<ParagraphEdge>()
-        paragraphs.values.forEach { cells ->
+        paragraphs.forEach { (paragraphNumber, cells) ->
             measureNativeAdvances(cells, measuredLines, punctuationMode)
             var index = 0
             while (index < cells.size) {
@@ -95,11 +97,22 @@ internal object LegadoPageHighlightSpacing {
                         reserveAdjacentImage(cells, index - 1, -1, padding, mutableColumns, measuredLines)
                         reserveAdjacentImage(cells, end, 1, padding, mutableColumns, measuredLines)
                     }
+                    val trailingCells = cells.subList(end, cells.size)
+                    val tail = cells.last()
+                    val reviewEligible = lines[tail.lineIndex].isParagraphEnd &&
+                        trailingCells.all { isText(it.column) }
+                    val trailingAdvance = if (reviewEligible) {
+                        trailingCells.sumOf { cell ->
+                            advance(cell, cell.column, lines).toDouble()
+                        }.toFloat()
+                    } else 0f
                     edges += ParagraphEdge(
                         startUtf16 = first.column.chapterStart,
                         endUtf16 = run.last().column.chapterEnd,
                         paddingPx = padding,
                         explicit = explicit,
+                        paragraphNumber = paragraphNumber,
+                        reviewGapPx = if (reviewEligible) (padding - trailingAdvance).coerceAtLeast(0f) else 0f,
                     )
                 }
                 index = end
@@ -182,17 +195,10 @@ internal object LegadoPageHighlightSpacing {
             cell.nativeAdvancePx?.let { return minOf(measuredWidth, it) }
         }
         val measurePaint = lines[cell.lineIndex].paintMetrics?.createTextPaint() ?: TextPaint()
-        if (column is LegadoPageHtmlColumn) applyHtmlPaint(measurePaint, column)
         // Pinned Cell.advance measures at the effective (possibly highlighted)
         // font size, not the paragraph's unstyled base size.
         measurePaint.textSize = textSize(cell, lines)
-        return when (column) {
-            // StaticLayout's HTML cell bounds already contain native span/letter-spacing
-            // advances. Paint.measureText omits some Layout-only advances (notably
-            // API 35 letter spacing), so use the measured HTML cell width directly.
-            is LegadoPageHtmlColumn -> measuredWidth
-            else -> minOf(measuredWidth, measurePaint.measureText(text))
-        }
+        return minOf(measuredWidth, measurePaint.measureText(text))
     }
 
     /**
@@ -216,7 +222,7 @@ internal object LegadoPageHighlightSpacing {
         }
         val paragraphText = cellTexts.joinToString("")
         val firstLine = lines[cells.first().lineIndex]
-        val baseSizes = cells.map { baseTextSize(it, lines) }.distinct()
+        val baseSizes = cells.map { baseFontSize(it, lines) }.distinct()
         baseSizes.forEach { size ->
             val paint = firstLine.paintMetrics?.createTextPaint() ?: TextPaint()
             paint.textSize = size
@@ -239,7 +245,7 @@ internal object LegadoPageHighlightSpacing {
         }
     }
 
-    private fun baseTextSize(cell: Cell, lines: List<LegadoPageMeasuredLineInput>): Float =
+    private fun baseFontSize(cell: Cell, lines: List<LegadoPageMeasuredLineInput>): Float =
         (cell.column as? LegadoPageHtmlColumn)?.textSizePx
             ?: lines[cell.lineIndex].paintMetrics?.textSizePx
             ?: 16f
@@ -320,7 +326,7 @@ internal object LegadoPageHighlightSpacing {
         column is LegadoPageTextColumn || column is LegadoPageHtmlColumn
 
     private fun textSize(cell: Cell, lines: List<LegadoPageMeasuredLineInput>): Float {
-        val baseTextSize = baseTextSize(cell, lines)
+        val baseTextSize = baseFontSize(cell, lines)
         // Upstream Cell.textSize includes the active highlight font size; both
         // PILL radius and neighbour advance must use the same measured metrics.
         return HighlightDraw.textSize(baseTextSize, cell.style)
