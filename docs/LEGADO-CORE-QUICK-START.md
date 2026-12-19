@@ -1,5 +1,14 @@
 
 
+## 1712 — Preserve case-sensitive per-image TEXT dispatch (PHASE 3; SOURCE + ANDROID REGRESSION UPDATED, NOT RUN)
+
+- 日期：2026-12-19；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9；基于 main 1ca6964de8a662fb59495ee68e05a82b4190839b.
+- Compared the pinned TextChapterLayout per-image `when(style)` dispatch: only exact lowercase `text` and uppercase `TEXT` are inline placeholders; mixed-case values fall through to standalone image layout. The local parser incorrectly used equals(ignoreCase=true), treating mixed-case `Text` as an inline placeholder and assigning the wrong placeholder semantics.
+- Changed per-image dispatch to exact case-sensitive matching while preserving the separate global image-style TEXT check (which is case-insensitive upstream). Added an Android regression requiring mixed-case `Text` to produce standalone image geometry and preserve click/size metadata.
+- Source + Android regression UPDATED, NOT EXECUTED; compilation unverified. No Gradle/build/CI/APK/workflow/server/original-app/data action. UI unchanged; HTML Spanned and title-image production remain open.
+
+
+
 ## 1711 — Reset measured page-local Y after explicit [newpage] (PHASE 3; SOURCE + ANDROID REGRESSION UPDATED, NOT RUN)
 
 - 日期：2026-12-19；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9；基于 main d37de80ab4f49079769f6d3911161a0450425d31.

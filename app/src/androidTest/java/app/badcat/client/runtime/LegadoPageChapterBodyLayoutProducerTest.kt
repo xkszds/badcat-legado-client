@@ -190,6 +190,39 @@ class LegadoPageChapterBodyLayoutProducerTest {
         assertEquals(null, imageColumn.imageSize)
     }
 
+
+    @Test
+    fun mixedCasePerImageTextStyleFallsThroughToStandaloneImageLayout() {
+        val source = "cover.png,{\"style\":\"Text\",\"click\":\"open\"}"
+        val body = "before <img src=\"$source\"> after"
+        val size = LegadoPageImageSize(80, 40)
+        val plan = LegadoPageChapterContentPlan.create(listOf(body), adaptSpecialStyle = true)
+        val result = LegadoPageChapterBodyLayoutProducer.produce(
+            plan = plan,
+            paint = TextPaint().apply { textSize = 20f },
+            chapterLayoutStartUtf16 = 0,
+            firstParagraphNumber = 1,
+            topPx = 0f,
+            lineWidthPx = 240,
+            lineHeightPx = 28f,
+            lineSpacingMultiplier = 1f,
+            punctuationMode = PunctuationCompressMode.None,
+            useZhLayout = false,
+            imageStyle = "FULL",
+            imageSizes = mapOf(source to size),
+            visibleWidthPx = 240,
+            visibleHeightPx = 600,
+        )
+
+        val imageLine = result.measuredLines.single { it.isImage }
+        val imageColumn = imageLine.columns.filterIsInstance<LegadoPageImageColumn>().single()
+        assertTrue(result.isComplete)
+        assertEquals("open", imageColumn.click)
+        assertEquals(size, imageColumn.imageSize)
+        assertEquals(0f, imageLine.lineTopPx)
+        assertEquals(80f, imageColumn.endPx - imageColumn.startPx)
+    }
+
     @Test
     fun multipleStandaloneImagesUseTransformedUtf16PositionsAfterEachReplacement() {
         val firstSource = "first.png,{\"style\":\"FULL\",\"click\":\"open-first\"}"

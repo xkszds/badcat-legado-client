@@ -56,9 +56,17 @@ internal object LegadoPageImageOptionsParser {
             globalImageStyle
         }) ?: return null
 
-        if (resolvedStyle.equals("TEXT", ignoreCase = true)) {
-            val placeholder = if (resolvedStyle == "text") SRC_REPLACE_CHAR else REVIEW_CHAR
-            return LegadoPageResolvedImage(image, resolvedStyle, options.click, scaledSize, placeholder)
+        // Pinned per-image dispatch is case-sensitive: only exact "text" and "TEXT"
+        // select inline placeholders. Mixed-case values fall through to standalone layout.
+        val inlinePlaceholder = when (resolvedStyle) {
+            "text" -> SRC_REPLACE_CHAR
+            "TEXT" -> REVIEW_CHAR
+            else -> null
+        }
+        if (inlinePlaceholder != null) {
+            return LegadoPageResolvedImage(
+                image, resolvedStyle, options.click, scaledSize, inlinePlaceholder
+            )
         }
 
         // Standalone image layout requires dimensions already captured by the resolver.
