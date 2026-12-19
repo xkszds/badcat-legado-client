@@ -1,3 +1,12 @@
+## 1694 — Retain the full request fence in review-column inputs (PHASE 3; SOURCE REGRESSION UPDATED, NOT RUN)
+
+- 日期：2026-12-19；固定上游：`gedoor/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `1f886061399209184cb01a4c992f45015618c254`。
+- Review-column layout inputs now retain the complete `LegadoPageLayoutFence` (session, request generation, source, book, chapter identity/index and chapter text length), rather than reducing it to chapter-only scalar fields. The normal constructor path derives the snapshot from the same `LegadoPageLayoutInput`; assembler still rejects chapter mismatch before attaching columns.
+- Removed an unnecessary style/provider precondition that could reject a valid immutable snapshot constructed by tests or callers when review display is disabled; the producer itself remains responsible for returning no columns when disabled/unavailable.
+- Regression source now builds the complete fence and explicitly asserts malformed double-page side flags are rejected.
+- Tests NOT EXECUTED; compilation unverified. No Gradle/build/CI/APK/workflow/UI/original APK/data/server action.
+- Remaining pagination gaps unchanged: chapter text orchestration, HTML/image/source substitutions, highlight spacing, variable per-line metrics, actual reader invocation and page-offset publication. Third-stage remains incomplete.
+
 ## 1693 — Attach chapter review columns during measured page assembly (PHASE 3; SOURCE + UNIT REGRESSION ADDED, NOT RUN)
 
 - 日期：2026-12-19；固定上游：`gedoor/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `cbbddb68dfbe5b8c9ca0a62c7a67cd0f6fe07b1e`。

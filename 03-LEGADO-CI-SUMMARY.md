@@ -1,3 +1,7 @@
+- **1694:** Review-column inputs now retain the full session/request/source/book/chapter fence; assembler validates chapter identity before attachment. Regression source updated, NOT EXECUTED.
+- **Current status — record 1694 (Phase 3):** Review columns are attached to assembled TextLine models under chapter-fenced snapshots. Remaining production pagination wiring is unchanged; validation unopened.
+
+
 - **1693:** Chapter-bound review count/key snapshots are now consumed by the measured-line page assembler, which attaches concrete ReviewColumn instances before TextLine ownership is finalized. Double-page placement requires explicit per-line side flags. Regression sources ADDED, NOT EXECUTED.
 - **Current status — record 1693 (Phase 3):** Review columns now reach assembled TextLine models, but chapter text orchestration, HTML/image/source substitutions, highlight spacing, production reader invocation and page-offset publication remain open. Validation unopened.
 

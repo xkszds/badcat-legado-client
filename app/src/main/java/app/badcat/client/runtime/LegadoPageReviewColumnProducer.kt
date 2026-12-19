@@ -6,9 +6,8 @@ package app.badcat.client.runtime
  * same request-fenced LegadoPageLayoutInput; no global ChapterProvider cursor is read.
  */
 internal class LegadoPageReviewColumnInputs(
-    val chapterIndex: Int,
-    val chapterUrl: String,
-    val chapterTextLength: Int,
+    val fence: LegadoPageLayoutFence,
+
     val reviews: LegadoPageReviewSnapshot,
     val viewport: LegadoPageViewport,
     val paints: LegadoPagePaintMetrics,
@@ -17,9 +16,12 @@ internal class LegadoPageReviewColumnInputs(
     leftLineFlags: List<Boolean>,
 ) {
     val leftLineFlags: List<Boolean> = leftLineFlags.toList()
+    val chapterIndex: Int get() = fence.chapterIndex
+    val chapterUrl: String get() = fence.chapterUrl
+    val chapterTextLength: Int get() = fence.chapterTextLength
 
     init {
-        require(chapterIndex >= 0 && chapterUrl.isNotBlank() && chapterTextLength >= 0)
+        require(fence.sessionId > 0 && fence.requestGeneration >= 0)
         require(!doublePage || this.leftLineFlags.isNotEmpty()) {
             "Double-page review placement requires the measured left/right line flags"
         }
@@ -31,12 +33,8 @@ internal class LegadoPageReviewColumnInputs(
             doublePage: Boolean,
             leftLineFlags: List<Boolean>,
         ): LegadoPageReviewColumnInputs {
-            require(input.style.enableReview || input.reviews === LegadoPageReviewSnapshot.EMPTY ||
-                input.reviews.providerAvailable || input.reviews.counts.isEmpty())
             return LegadoPageReviewColumnInputs(
-                chapterIndex = input.fence.chapterIndex,
-                chapterUrl = input.fence.chapterUrl,
-                chapterTextLength = input.fence.chapterTextLength,
+                fence = input.fence,
                 reviews = input.reviews,
                 viewport = input.viewport,
                 paints = input.paints,

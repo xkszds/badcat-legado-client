@@ -75,9 +75,9 @@ internal object LegadoPageTextLayoutAssembler {
     ): LegadoPageTextChapter {
         val linesWithReviews = reviewInputs?.let { inputs ->
             require(
-                inputs.chapterIndex == context.chapterIndex &&
-                    inputs.chapterUrl == context.chapterUrl &&
-                    inputs.chapterTextLength == context.chapterTextLength
+                inputs.fence.chapterIndex == context.chapterIndex &&
+                    inputs.fence.chapterUrl == context.chapterUrl &&
+                    inputs.fence.chapterTextLength == context.chapterTextLength
             ) { "Review snapshot does not belong to this measured chapter" }
             LegadoPageReviewColumnProducer.attach(measuredLines, inputs)
         } ?: measuredLines

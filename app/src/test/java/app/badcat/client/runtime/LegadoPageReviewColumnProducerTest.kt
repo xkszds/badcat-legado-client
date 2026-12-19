@@ -1,7 +1,6 @@
 package app.badcat.client.runtime
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -12,9 +11,15 @@ class LegadoPageReviewColumnProducerTest {
         doublePage: Boolean = false,
         leftFlags: List<Boolean> = emptyList(),
     ) = LegadoPageReviewColumnInputs(
-        chapterIndex = 7,
-        chapterUrl = "chapter-7",
-        chapterTextLength = 4,
+        fence = LegadoPageLayoutFence(
+            sessionId = 21,
+            requestGeneration = 9,
+            sourceId = "source",
+            bookUrl = "book",
+            chapterUrl = "chapter-7",
+            chapterIndex = 7,
+            chapterTextLength = 4,
+        ),
         reviews = LegadoPageReviewSnapshot(
             counts = mapOf(-1 to 5, 2 to 3),
             keys = mapOf(-1 to "title-review", 2 to "body-review"),
@@ -88,9 +93,15 @@ class LegadoPageReviewColumnProducerTest {
 
         val source = inputs()
         val unavailable = LegadoPageReviewColumnInputs(
-            chapterIndex = source.chapterIndex,
-            chapterUrl = source.chapterUrl,
-            chapterTextLength = source.chapterTextLength,
+            fence = LegadoPageLayoutFence(
+                sessionId = source.fence.sessionId,
+                requestGeneration = source.fence.requestGeneration,
+                sourceId = source.fence.sourceId,
+                bookUrl = source.fence.bookUrl,
+                chapterUrl = source.fence.chapterUrl,
+                chapterIndex = source.fence.chapterIndex,
+                chapterTextLength = source.fence.chapterTextLength,
+            ),
             reviews = LegadoPageReviewSnapshot.EMPTY,
             viewport = source.viewport,
             paints = source.paints,
@@ -115,14 +126,15 @@ class LegadoPageReviewColumnProducerTest {
         assertTrue(title.startPx < 250f)
         assertTrue(body.startPx >= 40f)
 
+        var rejected = false
         try {
             LegadoPageReviewColumnProducer.attach(
                 sourceLines,
                 inputs(doublePage = true, leftFlags = listOf(true)),
             )
-            throw AssertionError("Expected mismatched side flags to be rejected")
         } catch (_: IllegalArgumentException) {
-            assertFalse(false)
+            rejected = true
         }
+        assertTrue(rejected)
     }
 }
