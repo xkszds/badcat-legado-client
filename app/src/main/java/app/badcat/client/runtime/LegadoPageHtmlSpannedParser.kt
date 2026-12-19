@@ -184,6 +184,25 @@ internal object LegadoPageHtmlSpannedParser {
         val attributes: List<CssAttribute>,
         val pseudos: List<CssPseudo>,
     ) {
+        /**
+         * CSS :not() contributes the specificity of its most specific argument,
+         * not the fixed specificity of an ordinary pseudo-class.
+         */
+        val specificity: Int
+            get() = (if (id != null) 100 else 0) +
+                classes.size * 10 +
+                attributes.size * 10 +
+                pseudos.sumOf { pseudo ->
+                    if (pseudo.name == "not") {
+                        pseudo.argument?.let { argument ->
+                            splitCssTopLevel(argument, ',')
+                                .mapNotNull(::parseCssCompound)
+                                .maxOfOrNull { it.specificity }
+                        } ?: 0
+                    } else 10
+                } +
+                if (tag != null) 1 else 0
+
         fun matches(element: CssElement, ancestors: List<CssElement>): Boolean {
             if (tag != null && !tag.equals(element.tag, ignoreCase = true)) return false
             if (id != null && id != element.id) return false
@@ -553,9 +572,7 @@ internal object LegadoPageHtmlSpannedParser {
             !flushToken() || compounds.isEmpty() || pendingCombinator == '>' ||
             combinators.size != compounds.size - 1
         ) return null
-        val specificity = compounds.sumOf { (if (it.id != null) 100 else 0) +
-            it.classes.size * 10 + it.attributes.size * 10 +
-            it.pseudos.size * 10 + if (it.tag != null) 1 else 0 }
+        val specificity = compounds.sumOf { it.specificity }
         return CssSelector(compounds, combinators, specificity)
     }
 

@@ -1,3 +1,10 @@
+## 1833 — Apply CSS :not() argument specificity during embedded stylesheet cascade (SOURCE + ANDROID REGRESSION ADDED; NOT RUN)
+
+- 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `3ea2876fb3ec49f78f85a71f9567a88fffdb58f8`。
+- Follow-up review of record 1832 found a real cascade defect: `:not(#id)` was counted as a single pseudo-class (10) instead of inheriting its argument specificity (100). This could let a competing ID selector incorrectly override a higher-specificity negation selector.
+- Added per-compound specificity calculation; `:not(...)` now contributes the maximum supported argument specificity, while other supported pseudo-classes retain pseudo-class specificity. The computed value feeds the existing source-order/specificity cascade used by the live HTML parser.
+- Added an Android parser regression where `p:not(#excluded)` must override `#headline`. Source/test added; Android/JUnit tests NOT EXECUTED. External stylesheets, @font-face/font provider, unsupported sibling/pseudo-element selectors and API 28/35 rendering remain open. No CI/workflow/APK/server/original APK/data action; UI unchanged.
+
 ## 1832 — Extend embedded CSS matching to common structural and attribute selectors (SOURCE + REGRESSION ADDED; NOT RUN)
 
 - 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `4c8b417f5fcc771063d12db73ed142d705585d23`。

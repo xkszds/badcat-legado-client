@@ -73,6 +73,22 @@ class LegadoPageHtmlSpannedParserTest {
     }
 
     @Test
+    fun notPseudoUsesItsArgumentSpecificityDuringCascade() {
+        val parsed = LegadoPageHtmlSpannedParser.parse(
+            "<style>#headline { color: #ff0000; } p:not(#excluded) { color: #0000ff; }</style>" +
+                "<p id='headline'>Specificity</p>",
+            density = 1f,
+        )
+        val start = parsed.toString().indexOf("Specificity")
+        val colors = parsed.getSpans(
+            start, start + "Specificity".length,
+            android.text.style.ForegroundColorSpan::class.java,
+        )
+        assertTrue(colors.any { it.foregroundColor == android.graphics.Color.BLUE })
+        assertFalse(colors.any { it.foregroundColor == android.graphics.Color.RED })
+    }
+
+    @Test
     fun buttonWithoutActionDelimiterRemainsPlainText() {
         val parsed = LegadoPageHtmlSpannedParser.parse("<button>普通文本</button>", density = 1f)
         assertEquals("普通文本", parsed.toString())
