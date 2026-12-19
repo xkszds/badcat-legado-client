@@ -1,3 +1,10 @@
+## 1808 — Render the captured Legado review SVG in the native Canvas reader (SOURCE + ANDROID REGRESSION ADDED; NOT RUN)
+
+- 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `c91b2d2023d537cf06ed64dfbd533ac4217b917a`。
+- Completed the review-icon rendering path that had remained a fallback-only port: the immutable layout input already captured the review SVG template and aspect ratio, but the native view passed `null` to every ReviewColumn draw. The Activity now publishes those captured values with the measured chapter.
+- Added a bounded 1 MiB bitmap LRU keyed by count and requested dimensions, uses the pinned `{{count}}` replacement and rejects unsupported aspect ratios / invalid SVG just as upstream does. Both ordinary chapter ReviewColumns and image-option reviewCount badges use the cache; the existing vector/text fallback remains when SVG is absent or invalid. No global ReadBookConfig or ChapterProvider reads were introduced.
+- Added Android SVG cache/render regressions and updated reader/Activity contract tests for the live snapshot-to-Canvas call chain. Tests NOT EXECUTED; compilation and device rendering unverified. No CI/workflow/APK/server/original APK/data action.
+
 ## 1807 — Restrict image reviewCount to the explicit upstream URL style option (SOURCE + JVM REGRESSION ADDED; NOT RUN)
 
 - 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `fb609932d88253287b5c5a7de628ddbfc198a70a`。

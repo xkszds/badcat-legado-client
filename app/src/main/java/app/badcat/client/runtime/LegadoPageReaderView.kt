@@ -7,6 +7,7 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
+import android.util.LruCache
 import android.util.AttributeSet
 import android.view.MotionEvent
 import android.view.View
@@ -17,6 +18,8 @@ import com.bumptech.glide.request.transition.Transition
 import io.legado.app.help.config.AppConfig
 import io.legado.app.help.glide.OkHttpModelLoader
 import io.legado.app.model.analyzeRule.AnalyzeUrl
+import io.legado.app.utils.SvgUtils
+import kotlin.math.roundToInt
 
 /**
  * Native single-page renderer for the independent Legado page model.
@@ -62,6 +65,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         isAntiAlias = AppConfig.useAntiAlias
     }
     private val imageReviewPath = Path()
+    private val reviewIconBitmapCache = LegadoPageReviewIconBitmapCache()
     private val rulePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.LTGRAY
         strokeWidth = resources.displayMetrics.density
@@ -85,10 +89,13 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         value: LegadoPageTextChapter,
         imageSourceId: String,
         ranges: List<LegadoPageHighlightRange> = emptyList(),
+        reviewIconSvgTemplate: String? = null,
+        reviewIconAspectRatio: Float? = null,
     ) {
         clearImageRequests()
         chapter = value
         sourceId = imageSourceId
+        reviewIconBitmapCache.setTemplate(reviewIconSvgTemplate, reviewIconAspectRatio)
         pageIndex = 0
         activeLayoutPosition = null
         highlightRanges = ranges.toList()
@@ -104,6 +111,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         pageIndex = 0
         activeLayoutPosition = null
         highlightRanges = emptyList()
+        reviewIconBitmapCache.clear()
         invalidate()
         updateAccessibilityDescription()
     }
@@ -240,7 +248,16 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                         }
                     }
                     is LegadoPageImageColumn -> drawImage(canvas, line, column)
-                    is LegadoPageReviewColumn -> column.draw(canvas, null, defaultTextPaint)
+                    is LegadoPageReviewColumn -> {
+                        val iconSize = column.iconSize()
+                        val bitmap = iconSize?.let {
+                            reviewIconBitmapCache.get(column.count, it.widthPx, it.heightPx)
+                        }
+                        val reviewPaint = line.paintMetrics?.createTextPaint() ?: Paint(defaultTextPaint)
+                        reviewPaint.textSize = (line.paintMetrics?.textSizePx ?: defaultTextPaint.textSize) * 0.45f
+                        reviewPaint.textAlign = Paint.Align.CENTER
+                        column.draw(canvas, bitmap, reviewPaint)
+                    }
                     is LegadoPageButtonColumn -> {
                         column.action?.takeIf(String::isNotBlank)?.let {
                             canvas.drawText(it, column.startPx, baseline, defaultTextPaint)
@@ -283,6 +300,30 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         val height = minOf(column.reviewIconHeightPx ?: line.heightPx, line.heightPx)
         if (height <= 0f || column.endPx <= column.startPx) return
         val baseline = line.lineBasePx - line.lineTopPx
+        val bitmap = reviewIconBitmapCache.get(
+            count,
+            (column.endPx - column.startPx).roundToInt().coerceAtLeast(1),
+            (height * 0.9f).roundToInt().coerceAtLeast(1),
+        )
+        if (bitmap != null && !bitmap.isRecycled) {
+            val drawBounds = LegadoPageReviewColumnBounds(
+                column.startPx, column.endPx, count,
+            ).bitmapDrawBounds(
+                bitmapWidthPx = bitmap.width,
+                bitmapHeightPx = bitmap.height,
+                effectiveHeightPx = height,
+                baselinePx = baseline,
+                containerHeightPx = line.heightPx,
+            )
+            if (drawBounds != null) {
+                canvas.drawBitmap(
+                    bitmap, null,
+                    RectF(drawBounds.leftPx, drawBounds.topPx, drawBounds.rightPx, drawBounds.bottomPx),
+                    null,
+                )
+                return
+            }
+        }
         imageReviewPath.reset()
         imageReviewPath.moveTo(column.startPx + 1f, baseline - height * 2f / 5f)
         imageReviewPath.lineTo(column.startPx + height / 6f, baseline - height * 0.55f)
@@ -295,11 +336,15 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         val reviewPaint = line.paintMetrics?.createTextPaint() ?: Paint(defaultTextPaint)
         val originalStyle = reviewPaint.style
         val originalStrokeWidth = reviewPaint.strokeWidth
+        val originalTextSize = reviewPaint.textSize
+        val originalTextAlign = reviewPaint.textAlign
         try {
             reviewPaint.style = Paint.Style.STROKE
             reviewPaint.strokeWidth = resources.displayMetrics.density
             canvas.drawPath(imageReviewPath, reviewPaint)
             reviewPaint.style = Paint.Style.FILL
+            reviewPaint.textSize = (line.paintMetrics?.textSizePx ?: defaultTextPaint.textSize) * 0.45f
+            reviewPaint.textAlign = Paint.Align.CENTER
             canvas.drawText(
                 if (count > 999) "999" else count.toString(),
                 (column.startPx + height / 9f + column.endPx) / 2f,
@@ -309,6 +354,8 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         } finally {
             reviewPaint.style = originalStyle
             reviewPaint.strokeWidth = originalStrokeWidth
+            reviewPaint.textSize = originalTextSize
+            reviewPaint.textAlign = originalTextAlign
         }
     }
 
@@ -440,6 +487,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
 
     override fun onDetachedFromWindow() {
         clearImageRequests()
+        reviewIconBitmapCache.clearBitmaps()
         super.onDetachedFromWindow()
     }
 

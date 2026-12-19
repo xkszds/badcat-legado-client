@@ -23,6 +23,9 @@ class LegadoPageReaderViewContractTest {
         assertTrue(source.contains("clearImageRequests()"))
         assertTrue(source.contains("onPageChanged"))
         assertTrue(source.contains("line.touchedColumn"))
+        assertTrue(source.contains("LegadoPageReviewIconBitmapCache"))
+        assertTrue(source.contains("reviewIconBitmapCache.get(column.count"))
+        assertTrue(source.contains("reviewIconBitmapCache.get(\n            count,"))
         assertTrue(source.contains("LegadoPageHighlightRenderer.drawFills("))
         assertTrue(source.contains("LegadoPageHighlightRenderer.drawText("))
         assertTrue(source.contains("LegadoPageHighlightRenderer.drawDecorations("))
@@ -59,7 +62,8 @@ class LegadoPageReaderViewContractTest {
         assertTrue(activity.contains("width == pageReaderView.width && height == pageReaderView.height"))
         assertTrue(activity.contains("val sourceHighlightRanges = expectedHighlightRanges"))
         assertTrue(activity.contains("titleLengthUtf16 = expectedTitle.length"))
-        assertTrue(activity.contains("pageReaderView.submitChapter(layout.layout.chapter, expectedSourceId, mappedHighlightRanges)"))
+        assertTrue(activity.contains("reviewIconSvgTemplate = input.style.reviewIconSvgTemplate"))
+        assertTrue(activity.contains("reviewIconAspectRatio = input.style.reviewIconAspectRatio"))
         assertTrue(activity.contains("nativePagePositionKey(expectedSourceId, expectedBookUrl, expectedChapter)"))
 
     }

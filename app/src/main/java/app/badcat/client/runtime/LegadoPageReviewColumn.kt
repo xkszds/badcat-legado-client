@@ -27,6 +27,11 @@ internal class LegadoPageReviewColumn(
     val count: Int get() = bounds.count
     val countText: String get() = metrics.countText(count)
 
+    fun iconSize(): LegadoPageReviewIconSize? {
+        val effectiveHeight = metrics.effectiveDrawHeight(isTitle, isImage, lineHeightPx)
+        return metrics.iconSize(count, bounds.widthPx, effectiveHeight)
+    }
+
     init {
         require(lineTopPx.isFinite() && lineBasePx.isFinite() && lineHeightPx.isFinite())
         require(lineHeightPx >= 0f)

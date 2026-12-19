@@ -2414,7 +2414,13 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                     nativePageOffsetTable = pageTable
                     nativePageLayoutResult = layout.layout
                     pageReaderView.setBackgroundColor(background)
-                    pageReaderView.submitChapter(layout.layout.chapter, expectedSourceId, mappedHighlightRanges)
+                    pageReaderView.submitChapter(
+                        layout.layout.chapter,
+                        expectedSourceId,
+                        mappedHighlightRanges,
+                        reviewIconSvgTemplate = input.style.reviewIconSvgTemplate,
+                        reviewIconAspectRatio = input.style.reviewIconAspectRatio,
+                    )
                     nativePageReady = true
                     if (!readerUiPrefs.getBoolean(ReaderSettingsActivity.KEY_PARAGRAPH_MODE, false)) {
                         nativePageReaderActive = true
