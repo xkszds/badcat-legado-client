@@ -1,3 +1,10 @@
+## 1832 — Extend embedded CSS matching to common structural and attribute selectors (SOURCE + REGRESSION ADDED; NOT RUN)
+
+- 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `4c8b417f5fcc771063d12db73ed142d705585d23`。
+- Extended the native embedded-CSS matcher with `:first-child`, `:nth-child(an+b)`, `:first-of-type`, `:nth-of-type(an+b)`, `:root`, simple `:not(...)`, and attribute existence/equality/token/prefix/suffix/substring selectors. Sibling indices are tracked per parent/type; style/script elements remain as empty DOM nodes for selector indexing while their original source ranges are excluded from visible text/source maps. Common malformed adjacent paragraphs auto-close for correct sibling matching.
+- Added parser regressions for `:nth-child`, `:not`, `[data-kind=...]`, `[class~=...]`, inline CSS and source-map preservation. The selector/pseudo/attribute helper subset compiled and passed a local Kotlin smoke sweep; Android parser tests NOT EXECUTED.
+- Still unsupported: adjacent/general sibling combinators, last/only/empty-child and pseudo-element selectors, advanced attribute flags, external stylesheet fetching and @font-face resolution. No CI/workflow/APK/server/original APK/data action.
+
 ## 1831 — Match simulation shadow gradient direction for all four fold corners (SOURCE + JVM REGRESSION ADDED; NOT RUN)
 
 - 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `5e7fa5f57dbf13e666220d4b24f1a4afcf192b31`。

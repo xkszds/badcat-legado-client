@@ -37,25 +37,34 @@ class LegadoPageHtmlSpannedParserTest {
 
     @Test
     fun simpleStyleSheetSelectorsAndInlineCssApplyWithoutChangingSourceAnchors() {
-        val html = "<style>.notice { color: #ff0000; font-size: 24px; } p#headline { font-weight: bold; } div.article > p#headline { background-color: #00ff00; }</style>" +
-            "<div class='article'><p id='headline' class='notice'>Hello</p></div><span style='text-decoration: underline; color: #0000ff'>World</span><script>window.foo = 1;</script>"
+        val html = "<style>.notice { color: #ff0000; font-size: 24px; } p#headline { font-weight: bold; } div.article > p#headline { background-color: #00ff00; } p[data-kind='chapter'] { text-decoration: line-through; } div.article > p:nth-child(2) { color: #0000ff; } p:not(.ad) { font-style: italic; } p[class~=notice] { text-decoration: underline; }</style>" +
+            "<div class='article'><p id='headline' class='notice' data-kind='chapter'>Hello</p><p class='notice'>Second</p></div><span style='text-decoration: underline; color: #0000ff'>World</span><script>window.foo = 1;</script>"
         val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(html, density = 1f)
         val map = requireNotNull(parsed.sourceLayoutMap)
         val text = parsed.spanned.toString()
         val hello = text.indexOf("Hello")
         val world = text.indexOf("World")
+        val second = text.indexOf("Second")
         val red = parsed.spanned.getSpans(hello, hello + 5, android.text.style.ForegroundColorSpan::class.java)
         val size = parsed.spanned.getSpans(hello, hello + 5, android.text.style.AbsoluteSizeSpan::class.java)
         val bold = parsed.spanned.getSpans(hello, hello + 5, android.text.style.StyleSpan::class.java)
         val green = parsed.spanned.getSpans(hello, hello + 5, android.text.style.BackgroundColorSpan::class.java)
         val blue = parsed.spanned.getSpans(world, world + 5, android.text.style.ForegroundColorSpan::class.java)
         val underline = parsed.spanned.getSpans(world, world + 5, android.text.style.UnderlineSpan::class.java)
+        val secondBlue = parsed.spanned.getSpans(second, second + 6, android.text.style.ForegroundColorSpan::class.java)
+        val lineThrough = parsed.spanned.getSpans(hello, hello + 5, android.text.style.StrikethroughSpan::class.java)
+        val italic = parsed.spanned.getSpans(hello, hello + 5, android.text.style.StyleSpan::class.java)
+        val secondUnderline = parsed.spanned.getSpans(second, second + 6, android.text.style.UnderlineSpan::class.java)
         assertTrue("Hello" in text && "World" in text)
         assertFalse(text.contains("window.foo"))
         assertTrue(red.any { it.foregroundColor == android.graphics.Color.RED })
         assertTrue(size.any { it.size == 24 })
         assertTrue(bold.any { it.style and android.graphics.Typeface.BOLD != 0 })
         assertTrue(green.any { it.backgroundColor == android.graphics.Color.GREEN })
+        assertTrue(lineThrough.isNotEmpty())
+        assertTrue(italic.any { it.style and android.graphics.Typeface.ITALIC != 0 })
+        assertTrue(secondUnderline.isNotEmpty())
+        assertTrue(secondBlue.any { it.foregroundColor == android.graphics.Color.BLUE })
         assertTrue(blue.any { it.foregroundColor == android.graphics.Color.BLUE })
         assertTrue(underline.isNotEmpty())
         assertEquals(hello, map.sourceToLayout(html.indexOf("Hello")))
