@@ -240,6 +240,7 @@ internal object LegadoPageHtmlLayoutProducer {
                         endPx = maxOf(left, right),
                         chapterStart = chapterStartUtf16 + index,
                         action = button.click,
+                        label = button.name,
                     )
                     index = next
                     continue

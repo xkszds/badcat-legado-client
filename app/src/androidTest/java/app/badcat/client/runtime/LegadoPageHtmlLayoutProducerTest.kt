@@ -56,7 +56,7 @@ class LegadoPageHtmlLayoutProducerTest {
         assertTrue(columns.filterIsInstance<LegadoPageHtmlColumn>()
             .any { it.linkUrl == "https://example.test" })
         assertTrue(columns.filterIsInstance<LegadoPageButtonColumn>()
-            .any { it.action == "open()" })
+            .any { it.action == "open()" && it.label.isNotBlank() })
         assertTrue(columns.filterIsInstance<LegadoPageHtmlColumn>()
             .any { it.isHorizontalRule })
     }

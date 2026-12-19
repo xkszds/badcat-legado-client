@@ -103,6 +103,7 @@ internal data class LegadoPageButtonColumn(
     override val endPx: Float,
     override val chapterStart: Int,
     val action: String? = null,
+    val label: String = "",
 ) : LegadoPageTypedColumn {
     override val chapterEnd: Int get() = chapterStart
     init { requireValidColumnRange(startPx, endPx, chapterStart, chapterEnd) }

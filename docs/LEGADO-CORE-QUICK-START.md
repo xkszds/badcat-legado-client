@@ -1,3 +1,12 @@
+## 1822 — Port upstream simulation-curl geometry and close HTML button/link rendering (SOURCE + VIEW + REGRESSION ADDED; NOT RUN)
+
+- 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `132ada7cf1b2da6c8c7a31c8458cade4257dcdab`。
+- Simulation curl now uses the pinned `SimulationPageDelegate` Bezier control/start/end/intersection construction, four-corner selection, fold-back reflection matrix, separate front/back clipping paths, drag corner tracking and settle/cancel touch trajectories. Current/target snapshots remain lifecycle-fenced and are invalidated on page, image, size and detach changes. Gradient shadows are a Canvas approximation and are not yet claimed pixel-identical.
+- Closed a real HTML button rendering defect: the native view previously painted the `@onclick:` action string as the visible button. The measured button column now retains its label separately from its action, paints the upstream rounded accent button and label, and keeps the action on the existing click callback. HTML links and the active read-aloud HTML span now use the upstream accent text color.
+- Added four-corner Bezier geometry regressions, exact-corner stability coverage, button-label producer assertions and view contract assertions. The pure geometry Kotlin source was compiled locally and its sweep executed; Android/JUnit tests NOT EXECUTED.
+- Clarification to record 1821: double-page mode `1` is always-on; modes `2` and `3` require non-scroll animation. No CI/workflow/APK/server/original APK/data action.
+- Remaining third-category parity still requires the remaining HTML/CSS and custom-font edge cases, full image/title-image/ZhLayout metric and padding comparison, complete highlight placeholder/spacing parity, and API 28/35 plus real-chapter device acceptance.
+
 ## 1821 — Port the pinned horizontal double-page setting into the live Canvas chapter pipeline (SOURCE + COMPOSER + REGRESSION ADDED; NOT RUN)
 
 - 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `fc010b1af0e1f36ab69d01172138358eb06b6184`。

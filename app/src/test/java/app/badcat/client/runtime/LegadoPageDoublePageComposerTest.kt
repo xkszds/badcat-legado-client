@@ -24,7 +24,7 @@ class LegadoPageDoublePageComposerTest {
     )
     private fun page(index: Int, text: String, position: Int): LegadoPageTextPage {
         val line = LegadoPageTextLine(
-            text = text, chapterPosition = position, paragraphNumber = index + 1,
+            text = text, chapterPosition = position, paragraphNumber = index + 2,
             lineTopPx = 0f, lineBasePx = 12f, lineBottomPx = 16f, touchExtensionPx = 0f,
         )
         line.addColumn(LegadoPageTextColumn(10f, 30f, position, position + text.length, text))

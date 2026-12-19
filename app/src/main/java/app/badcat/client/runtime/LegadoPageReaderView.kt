@@ -27,10 +27,14 @@ import com.bumptech.glide.request.target.CustomTarget
 import com.bumptech.glide.request.transition.Transition
 import io.legado.app.constant.PageAnim
 import io.legado.app.help.config.AppConfig
+import io.legado.app.help.config.ReadBookConfig
+import io.legado.app.lib.theme.ThemeStore
+import io.legado.app.utils.ColorUtils
 import io.legado.app.help.glide.OkHttpModelLoader
 import io.legado.app.model.analyzeRule.AnalyzeUrl
 import io.legado.app.utils.SvgUtils
 import kotlin.math.abs
+import kotlin.math.hypot
 import kotlin.math.roundToInt
 
 /**
@@ -67,7 +71,13 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
     private var pageTurnOffsetPx: Float = 0f
     private var pageTurnAnimator: ValueAnimator? = null
     private var pageDragging: Boolean = false
+    private var simulationTouchX: Float = 0f
     private var simulationTouchY: Float = 0f
+    private var simulationCorner: LegadoPageSimulationCorner =
+        LegadoPageSimulationCorner(0, 0, false)
+    private var simulationAnimationStartY: Float = 0f
+    private var simulationAnimationEndY: Float = 0f
+    private val simulationBackPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private var simulationCurrentBitmap: Bitmap? = null
     private var simulationTargetBitmap: Bitmap? = null
     private var simulationCurrentPageIndex: Int = -1
@@ -352,6 +362,15 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         pageTurnTargetIndex = index
         pageTurnDirection = if (index > pageIndex) 1 else -1
         pageTurnOffsetPx = 0f
+        if (pageAnimMode == PageAnim.simulationPageAnim && width > 1 && height > 1) {
+            simulationTouchX = width - 1f
+            simulationTouchY = height - 1f
+            simulationCorner = LegadoPageSimulationGeometry.corner(
+                width, height, simulationTouchX, simulationTouchY,
+            )
+            downX = simulationTouchX
+            downY = simulationTouchY
+        }
         requestPageImages(index)
         animatePageTurn(commit = true)
         return true
@@ -440,8 +459,29 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
             finishPageTurn(commit)
             return
         }
-        val endOffset = if (!commit) 0f else if (pageTurnDirection > 0) -pageWidth else pageWidth
         val startOffset = pageTurnOffsetPx
+        val simulationTurn = pageAnimMode == PageAnim.simulationPageAnim
+        val simulationEndX = if (simulationTurn) {
+            when {
+                !commit && pageTurnDirection != 1 -> -width.toFloat()
+                !commit && simulationCorner.x > 0 && pageTurnDirection > 0 -> width.toFloat()
+                !commit -> 0f
+                pageTurnDirection > 0 && simulationCorner.x > 0 -> -width.toFloat()
+                pageTurnDirection > 0 -> width.toFloat()
+                else -> width.toFloat()
+            }
+        } else 0f
+        val endOffset = if (simulationTurn) simulationEndX - downX
+            else if (!commit) 0f else if (pageTurnDirection > 0) -pageWidth else pageWidth
+        if (simulationTurn) {
+            simulationAnimationStartY = simulationTouchY
+            simulationAnimationEndY = when {
+                commit && simulationCorner.y > 0 -> height.toFloat()
+                commit -> 1f
+                simulationCorner.y > 0 -> height.toFloat()
+                else -> 0.1f
+            }
+        }
         if (kotlin.math.abs(endOffset - startOffset) < 0.5f) {
             finishPageTurn(commit)
             return
@@ -453,6 +493,12 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         animator.interpolator = DecelerateInterpolator()
         animator.addUpdateListener {
             pageTurnOffsetPx = it.animatedValue as Float
+            if (simulationTurn) {
+                val fraction = it.animatedFraction.coerceIn(0f, 1f)
+                simulationTouchX = downX + pageTurnOffsetPx
+                simulationTouchY = simulationAnimationStartY +
+                    (simulationAnimationEndY - simulationAnimationStartY) * fraction
+            }
             invalidate()
         }
         animator.addListener(object : AnimatorListenerAdapter() {
@@ -645,7 +691,13 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                             column.fontFeatureSettings?.let { paint.fontFeatureSettings = it }
                             column.fontVariationSettings?.let { paint.fontVariationSettings = it }
                             column.textLocales?.let { paint.textLocales = it }
-                            column.textColor?.let { paint.color = it }
+                            if (column.linkUrl != null ||
+                                (activePosition != null && activePosition in column.chapterStart until column.chapterEnd)
+                            ) {
+                                paint.color = ReadBookConfig.textAccentColor
+                            } else {
+                                column.textColor?.let { paint.color = it }
+                            }
                             paint.isFakeBoldText = paint.isFakeBoldText || column.isFakeBoldText || column.isBold
                             val columnBaseline = baseline + column.baselineShiftPx
                             column.backgroundColor?.let { color ->
@@ -683,11 +735,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                         reviewPaint.textAlign = Paint.Align.CENTER
                         column.draw(canvas, bitmap, reviewPaint)
                     }
-                    is LegadoPageButtonColumn -> {
-                        column.action?.takeIf(String::isNotBlank)?.let {
-                            canvas.drawText(it, column.startPx, baseline, defaultTextPaint)
-                        }
-                    }
+                    is LegadoPageButtonColumn -> drawButton(canvas, line, column)
                     else -> Unit
                 }
             }
@@ -734,55 +782,209 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
     private fun drawSimulationPageCurl(canvas: Canvas, targetIndex: Int) {
         val current = simulationPageBitmap(pageIndex, current = true) ?: return
         val target = simulationPageBitmap(targetIndex, current = false) ?: return
-        val pageWidth = contentWidthPx()
-        if (pageWidth <= 0f) return
-        val top = paddingTop.toFloat()
-        val bottom = (height - paddingBottom).toFloat()
-        val left = paddingLeft.toFloat()
-        val right = (width - paddingRight).toFloat()
-        val progress = LegadoPageSimulationGeometry.progress(pageTurnDirection, pageTurnOffsetPx, pageWidth)
-        val foldX = paddingLeft + LegadoPageSimulationGeometry.foldX(pageWidth, pageTurnDirection, progress)
-        val touchY = simulationTouchY.takeIf { it.isFinite() && it in top..bottom } ?: (top + bottom) / 2f
-        val controlX = if (pageTurnDirection > 0) foldX + (right - foldX) * 0.38f else foldX - (foldX - left) * 0.38f
-        canvas.drawBitmap(target, 0f, 0f, null)
-        val visiblePath = Path().apply {
-            if (pageTurnDirection > 0) {
-                moveTo(left, top); lineTo(foldX, top); quadTo(controlX, touchY, foldX, bottom); lineTo(left, bottom)
-            } else {
-                moveTo(right, top); lineTo(foldX, top); quadTo(controlX, touchY, foldX, bottom); lineTo(right, bottom)
-            }
+        val frame = LegadoPageSimulationGeometry.frame(
+            width, height, simulationTouchX, simulationTouchY, simulationCorner,
+        ) ?: run {
+            drawPage(canvas, pageIndex, 0f)
+            return
+        }
+        val path0 = Path().apply {
+            moveTo(frame.start1.x, frame.start1.y)
+            quadTo(frame.control1.x, frame.control1.y, frame.end1.x, frame.end1.y)
+            lineTo(frame.touch.x, frame.touch.y)
+            lineTo(frame.end2.x, frame.end2.y)
+            quadTo(frame.control2.x, frame.control2.y, frame.start2.x, frame.start2.y)
+            lineTo(frame.corner.x.toFloat(), frame.corner.y.toFloat())
             close()
         }
-        canvas.save()
-        canvas.clipPath(visiblePath)
-        canvas.drawBitmap(current, 0f, 0f, null)
-        canvas.restore()
-        val foldedPath = Path().apply {
-            if (pageTurnDirection > 0) {
-                moveTo(foldX, top); lineTo(right, top); lineTo(right, bottom); lineTo(foldX, bottom); quadTo(controlX, touchY, foldX, top)
-            } else {
-                moveTo(foldX, top); lineTo(left, top); lineTo(left, bottom); lineTo(foldX, bottom); quadTo(controlX, touchY, foldX, top)
-            }
+        val nextPath = Path().apply {
+            moveTo(frame.start1.x, frame.start1.y)
+            lineTo(frame.vertex1.x, frame.vertex1.y)
+            lineTo(frame.vertex2.x, frame.vertex2.y)
+            lineTo(frame.start2.x, frame.start2.y)
+            lineTo(frame.corner.x.toFloat(), frame.corner.y.toFloat())
             close()
         }
+        val backPath = Path().apply {
+            moveTo(frame.vertex2.x, frame.vertex2.y)
+            lineTo(frame.vertex1.x, frame.vertex1.y)
+            lineTo(frame.end1.x, frame.end1.y)
+            lineTo(frame.touch.x, frame.touch.y)
+            lineTo(frame.end2.x, frame.end2.y)
+            close()
+        }
+        val visibleBitmap = if (pageTurnDirection > 0) current else target
+        val nextBitmap = if (pageTurnDirection > 0) target else current
+        val backBitmap = if (pageTurnDirection > 0) current else target
+
         canvas.save()
-        canvas.clipPath(foldedPath)
-        canvas.scale(-1f, 1f, foldX, (top + bottom) / 2f)
-        canvas.drawBitmap(current, 0f, 0f, null)
+        canvas.clipOutPath(path0)
+        canvas.drawBitmap(visibleBitmap, 0f, 0f, null)
         canvas.restore()
-        val shadowWidth = (28f * resources.displayMetrics.density).coerceAtLeast(1f)
-        val shadowLeft = (foldX - shadowWidth / 2f).coerceAtLeast(left)
-        val shadowRight = (foldX + shadowWidth / 2f).coerceAtMost(right)
+
+        canvas.save()
+        canvas.clipPath(path0)
+        canvas.clipPath(nextPath)
+        canvas.drawBitmap(nextBitmap, 0f, 0f, null)
+        val backShadowWidth = (frame.touchToCornerDistance / 4f).coerceAtLeast(1f)
+        val backShadowLeft = if (frame.corner.isRightTopOrLeftBottom) {
+            frame.start1.x
+        } else frame.start1.x - backShadowWidth
+        val backShadowRight = if (frame.corner.isRightTopOrLeftBottom) {
+            frame.start1.x + backShadowWidth
+        } else frame.start1.x
         pageTurnShadowPaint.shader = LinearGradient(
-            shadowLeft, 0f, shadowRight, 0f,
-            intArrayOf(0x00000000, 0x66000000, 0x00000000),
-            floatArrayOf(0f, 0.5f, 1f), Shader.TileMode.CLAMP,
+            backShadowLeft, 0f, backShadowRight, 0f,
+            intArrayOf(0xFF111111.toInt(), 0x11111111),
+            null, Shader.TileMode.CLAMP,
         )
-        pageTurnShadowPaint.style = Paint.Style.STROKE
-        pageTurnShadowPaint.strokeWidth = shadowWidth
-        canvas.drawLine(foldX, top, foldX, bottom, pageTurnShadowPaint)
+        canvas.rotate(frame.degrees, frame.start1.x, frame.start1.y)
+        canvas.drawRect(
+            backShadowLeft, frame.start1.y,
+            backShadowRight, frame.start1.y + hypot(width.toDouble(), height.toDouble()).toFloat(),
+            pageTurnShadowPaint,
+        )
         pageTurnShadowPaint.shader = null
-        pageTurnShadowPaint.style = Paint.Style.FILL
+        canvas.restore()
+
+        canvas.save()
+        canvas.clipPath(path0)
+        canvas.clipPath(backPath)
+        val dis = hypot(
+            (frame.corner.x - frame.control1.x).toDouble(),
+            (frame.control2.y - frame.corner.y).toDouble(),
+        ).toFloat().coerceAtLeast(0.1f)
+        val f8 = (frame.corner.x - frame.control1.x) / dis
+        val f9 = (frame.control2.y - frame.corner.y) / dis
+        val values = floatArrayOf(
+            1f - 2f * f9 * f9, 2f * f8 * f9, 0f,
+            2f * f8 * f9, 1f - 2f * f8 * f8, 0f,
+            0f, 0f, 1f,
+        )
+        val matrix = android.graphics.Matrix().apply {
+            setValues(values)
+            preTranslate(-frame.control1.x, -frame.control1.y)
+            postTranslate(frame.control1.x, frame.control1.y)
+        }
+        canvas.drawColor((background as? ColorDrawable)?.color ?: Color.WHITE)
+        simulationBackPaint.colorFilter = android.graphics.ColorMatrixColorFilter(
+            android.graphics.ColorMatrix(floatArrayOf(
+                1f, 0f, 0f, 0f, 0f,
+                0f, 1f, 0f, 0f, 0f,
+                0f, 0f, 1f, 0f, 0f,
+                0f, 0f, 0f, 1f, 0f,
+            )),
+        )
+        canvas.drawBitmap(backBitmap, matrix, simulationBackPaint)
+        simulationBackPaint.colorFilter = null
+        val folderWidth = (abs(frame.start1.x - frame.control1.x) / 2f)
+            .coerceAtLeast(1f)
+        val folderLeft = if (frame.corner.isRightTopOrLeftBottom) {
+            frame.start1.x - 1f
+        } else frame.start1.x - folderWidth - 1f
+        val folderRight = if (frame.corner.isRightTopOrLeftBottom) {
+            frame.start1.x + folderWidth + 1f
+        } else frame.start1.x + 1f
+        pageTurnShadowPaint.shader = LinearGradient(
+            folderLeft, 0f, folderRight, 0f,
+            intArrayOf(0x00333333, 0xB0333333.toInt()),
+            null, Shader.TileMode.CLAMP,
+        )
+        canvas.rotate(frame.degrees, frame.start1.x, frame.start1.y)
+        canvas.drawRect(
+            folderLeft, frame.start1.y, folderRight,
+            frame.start1.y + hypot(width.toDouble(), height.toDouble()).toFloat(),
+            pageTurnShadowPaint,
+        )
+        pageTurnShadowPaint.shader = null
+        canvas.restore()
+
+        drawSimulationFrontShadows(canvas, frame, path0)
+    }
+
+    private fun drawSimulationFrontShadows(
+        canvas: Canvas,
+        frame: LegadoPageSimulationFrame,
+        foldedPath: Path,
+    ) {
+        val degree = if (frame.corner.isRightTopOrLeftBottom) {
+            Math.PI / 4 - kotlin.math.atan2(
+                (frame.control1.y - frame.touch.y).toDouble(),
+                (frame.touch.x - frame.control1.x).toDouble(),
+            )
+        } else {
+            Math.PI / 4 - kotlin.math.atan2(
+                (frame.touch.y - frame.control1.y).toDouble(),
+                (frame.touch.x - frame.control1.x).toDouble(),
+            )
+        }
+        val shadowDistance = 25f * 1.414f
+        val verticalDirection = if (frame.corner.isRightTopOrLeftBottom) 1.0 else -1.0
+        val shadowX = frame.touch.x + (shadowDistance.toDouble() * kotlin.math.cos(degree)).toFloat()
+        val shadowY = frame.touch.y + (
+            shadowDistance.toDouble() * kotlin.math.sin(degree) * verticalDirection
+            ).toFloat()
+        val firstShadowPath = Path().apply {
+            moveTo(shadowX, shadowY)
+            lineTo(frame.touch.x, frame.touch.y)
+            lineTo(frame.control1.x, frame.control1.y)
+            lineTo(frame.start1.x, frame.start1.y)
+            close()
+        }
+        canvas.save()
+        canvas.clipOutPath(foldedPath)
+        canvas.clipPath(firstShadowPath)
+        val firstLeft = if (frame.corner.isRightTopOrLeftBottom) frame.control1.x else frame.control1.x - 25f
+        val firstRight = if (frame.corner.isRightTopOrLeftBottom) frame.control1.x + 25f else frame.control1.x + 1f
+        pageTurnShadowPaint.shader = LinearGradient(
+            firstLeft, 0f, firstRight, 0f,
+            intArrayOf(0x80111111.toInt(), 0x11111111),
+            null, Shader.TileMode.CLAMP,
+        )
+        val firstAngle = Math.toDegrees(
+            kotlin.math.atan2(
+                (frame.touch.x - frame.control1.x).toDouble(),
+                (frame.control1.y - frame.touch.y).toDouble(),
+            ),
+        ).toFloat()
+        canvas.rotate(firstAngle, frame.control1.x, frame.control1.y)
+        canvas.drawRect(
+            firstLeft, frame.control1.y - hypot(width.toDouble(), height.toDouble()).toFloat(),
+            firstRight, frame.control1.y, pageTurnShadowPaint,
+        )
+        pageTurnShadowPaint.shader = null
+        canvas.restore()
+
+        val secondShadowPath = Path().apply {
+            moveTo(shadowX, shadowY)
+            lineTo(frame.touch.x, frame.touch.y)
+            lineTo(frame.control2.x, frame.control2.y)
+            lineTo(frame.start2.x, frame.start2.y)
+            close()
+        }
+        canvas.save()
+        canvas.clipOutPath(foldedPath)
+        canvas.clipPath(secondShadowPath)
+        val secondLeft = if (frame.corner.isRightTopOrLeftBottom) frame.control2.y else frame.control2.y - 25f
+        val secondRight = if (frame.corner.isRightTopOrLeftBottom) frame.control2.y + 25f else frame.control2.y + 1f
+        pageTurnShadowPaint.shader = LinearGradient(
+            0f, secondLeft, 0f, secondRight,
+            intArrayOf(0x80111111.toInt(), 0x11111111),
+            null, Shader.TileMode.CLAMP,
+        )
+        val secondAngle = Math.toDegrees(
+            kotlin.math.atan2(
+                (frame.control2.y - frame.touch.y).toDouble(),
+                (frame.control2.x - frame.touch.x).toDouble(),
+            ),
+        ).toFloat()
+        canvas.rotate(secondAngle, frame.control2.x, frame.control2.y)
+        canvas.drawRect(
+            frame.control2.x - hypot(width.toDouble(), height.toDouble()).toFloat(),
+            secondLeft, frame.control2.x, secondRight, pageTurnShadowPaint,
+        )
+        pageTurnShadowPaint.shader = null
+        canvas.restore()
     }
 
     private fun drawPageTurnShadow(canvas: Canvas, targetOffsetPx: Float, direction: Int) {
@@ -802,6 +1004,34 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
             (height - paddingBottom).toFloat(), pageTurnShadowPaint,
         )
         pageTurnShadowPaint.shader = null
+    }
+
+    private fun drawButton(canvas: Canvas, line: LegadoPageTextLine, column: LegadoPageButtonColumn) {
+        val label = column.label.takeIf(String::isNotBlank) ?: return
+        val density = resources.displayMetrics.density
+        val accent = ThemeStore.accentColor(context)
+        val textColor = if (ColorUtils.isColorLight(accent)) Color.BLACK else Color.WHITE
+        val horizontalMargin = 8f * density
+        val verticalMargin = 8f * density
+        val verticalPadding = 4f * density
+        val left = column.startPx + horizontalMargin
+        val right = column.endPx - horizontalMargin
+        val top = line.lineTopPx + verticalMargin - verticalPadding
+        val bottom = line.lineBottomPx - verticalMargin + verticalPadding
+        if (right <= left || bottom <= top) return
+        val backgroundPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = accent
+            style = Paint.Style.FILL
+        }
+        val radius = 8f * density
+        canvas.drawRoundRect(left, top, right, bottom, radius, radius, backgroundPaint)
+        val textPaint = line.paintMetrics?.createTextPaint() ?: Paint(defaultTextPaint)
+        textPaint.color = textColor
+        textPaint.textSize = (line.paintMetrics?.textSizePx ?: defaultTextPaint.textSize) * 0.9f
+        textPaint.isFakeBoldText = true
+        textPaint.isUnderlineText = false
+        textPaint.textAlign = Paint.Align.CENTER
+        canvas.drawText(label, (left + right) / 2f, line.lineBasePx, textPaint)
     }
 
     private fun drawImage(canvas: Canvas, line: LegadoPageTextLine, column: LegadoPageImageColumn) {
@@ -1014,6 +1244,11 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                 cancelPageTurn()
                 downX = event.x
                 downY = event.y
+                if (pageAnimMode == PageAnim.simulationPageAnim && width > 1 && height > 1) {
+                    simulationTouchX = event.x.coerceIn(0.1f, width - 0.1f)
+                    simulationTouchY = event.y.coerceIn(0.1f, height - 0.1f)
+                    simulationCorner = LegadoPageSimulationGeometry.corner(width, height, event.x, event.y)
+                }
                 downAt = event.eventTime
                 if (pageAnimMode == PageAnim.scrollPageAnim) {
                     activeScrollPointerId = event.getPointerId(0)
@@ -1090,11 +1325,32 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                             pageDragging = true
                             pageTurnTargetIndex = target
                             pageTurnDirection = if (dx < 0f) 1 else -1
+                            if (pageAnimMode == PageAnim.simulationPageAnim) {
+                                simulationCorner = when (pageTurnDirection) {
+                                    1 -> if (width / 2f > downX) {
+                                        LegadoPageSimulationGeometry.corner(width, height, width - downX, downY)
+                                    } else LegadoPageSimulationGeometry.corner(width, height, downX, downY)
+                                    else -> if (downX > width / 2f) {
+                                        LegadoPageSimulationGeometry.corner(width, height, downX, height.toFloat())
+                                    } else LegadoPageSimulationGeometry.corner(width, height, width - downX, height.toFloat())
+                                }
+                                simulationAnimationStartY = simulationTouchY
+                            }
                             requestPageImages(target)
                         }
                     }
                     if (pageDragging) {
-                        simulationTouchY = event.y.coerceIn(paddingTop.toFloat(), (height - paddingBottom).toFloat())
+                        if (pageAnimMode == PageAnim.simulationPageAnim) {
+                            simulationTouchX = event.x.coerceIn(0.1f, (width - 0.1f).coerceAtLeast(0.1f))
+                            var touchY = event.y
+                            if ((downY > height / 3f && downY < height * 2f / 3f) || pageTurnDirection < 0) {
+                                touchY = height.toFloat()
+                            }
+                            if (downY > height / 3f && downY < height / 2f && pageTurnDirection > 0) {
+                                touchY = 1f
+                            }
+                            simulationTouchY = touchY.coerceIn(0.1f, (height - 0.1f).coerceAtLeast(0.1f))
+                        }
                         val pageWidth = contentWidthPx()
                         pageTurnOffsetPx = if (pageTurnDirection > 0) {
                             dx.coerceIn(-pageWidth, 0f)
@@ -1145,6 +1401,10 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                     return true
                 }
                 if (pageDragging) {
+                    if (pageAnimMode == PageAnim.simulationPageAnim) {
+                        simulationTouchX = event.x.coerceIn(0.1f, (width - 0.1f).coerceAtLeast(0.1f))
+                        simulationTouchY = simulationTouchY.coerceIn(0.1f, (height - 0.1f).coerceAtLeast(0.1f))
+                    }
                     val commit = abs(pageTurnOffsetPx) >= contentWidthPx() * 0.25f
                     if (commit) onUserPageNavigation?.invoke()
                     animatePageTurn(commit)
