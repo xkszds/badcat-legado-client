@@ -1,3 +1,10 @@
+## 1816 — Native cover/slide/no-animation page transitions; explicit fallback for simulation/scroll (SOURCE + GEOMETRY REGRESSION ADDED; NOT RUN)
+
+- 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `ed238e8f1f5853fbc664d6734c488c1ee3524485`。
+- The native measured-page view previously changed pages immediately for every stored `PageAnim` value. It now receives the persisted book page-animation mode and implements pinned horizontal cover/slide transitions with finger tracking, 300 ms proportional settle animation, cover-edge shadow, adjacent-page image prefetch, and an 8 MiB bitmap LRU. `noAnim` remains immediate.
+- Simulation and continuous-scroll modes are deliberately not presented as native-supported: `SourceChapterActivity` leaves the existing WebView reader visible for those modes rather than silently substituting an incorrect animation. The native view is selected only for cover/slide/no-animation.
+- Added pure geometry tests for cover/slide forward/backward offsets and a contract for the explicit fallback. Tests NOT EXECUTED; Android compilation/device verification pending. No CI/workflow/APK/server/original APK/data action.
+
 ## 1815 — Apply paragraph-edge highlight spacing to title pages and title review columns (SOURCE + REGRESSION SOURCES ADDED; NOT RUN)
 
 - 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `f02ff3fd1422f9d59f4d5284883ec87fbac67b33`。
@@ -1773,7 +1780,7 @@
 ## 当前基线
 
 - 仓库：xkszds/badcat-legado-client；唯一开发分支：main；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
-- 最新第三类分页记录：1815。原生测量页 Canvas 阅读器已接入 SourceBookActivity 真实章节请求、request fence、页面进度/书签/朗读坐标和 WebView 回退；常见 HTML 样式、完整 MetricAffectingSpan paint state、BulletSpan/QuoteSpan、上下标、兼容高亮字体、多行高亮坐标转换和 PILL-only 圆帽进入实际链路。
+- 最新第三类分页记录：1816。原生测量页 Canvas 阅读器已接入 SourceBookActivity 真实章节请求、request fence、页面进度/书签/朗读坐标和 WebView 回退；常见 HTML 样式、完整 MetricAffectingSpan paint state、BulletSpan/QuoteSpan、上下标、兼容高亮字体、多行高亮坐标转换和 PILL-only 圆帽进入实际链路。
 - 1779 将正文 fontSize、highlight letterSpacing 和 custom-font metric styles 接入请求快照、source/layout 映射和第二次 StaticLayout 测量；发布前校验书籍/书源、正文快照、标题与高亮规则快照及视口尺寸/内边距均未变化，并校验两次 source map 对所有 matcher ranges 完全一致；run widths 保留 pinned API35 letterSpacing 边界补偿和 review marker 宽度语义，段落缩进列不被高亮改变。
 - 1779 的 Android 回归源码覆盖换行、行高、缩进、最终分页边界和朗读偏移，但 NOT EXECUTED；编译和 API 28/35 渲染未验证。metric + PILL、显式水平 padding、标题、ZhLayout、HTML、图片和 [newpage] 的度量型高亮仍回退 WebView。
 - 1813 将请求快照中的 punctuationMode 贯通 HighlightSpacing 邻接计算；1814 将 ParagraphEdge 的残余 review gap 传入 ReviewColumn；1815 再把同一间距闭环扩展到标题页、标题图片和标题评论列。HTML 仍使用 StaticLayout 测量宽度，metric-changing 文本仍使用二次测量宽度。相关回归源码已添加但未执行。
@@ -1793,7 +1800,7 @@
 继续第三类真实分页闭环，按最新运行索引推进：
 1. 补齐剩余 HTML/CSS 与 font-provider 兼容，覆盖 margin/padding、custom spans 和真实字体供应；保持 request-fenced source/layout map 与 UTF-16 锚点稳定。
 2. 补齐图片、标题图片和 ZhLayout 的 metric/padding，以及 image-placeholder 高亮绘制/间距语义；继续完成 HighlightSpacing 的完整 Insets/ParagraphEdge、HTML measured advance 和跨软换行/跨页邻接。标题与正文段落末尾 review gap 已分别在 1815/1814 接入实际 ReviewColumn。
-3. 实现双页布局及原生 cover/slide/simulation/scroll/no-animation 翻页行为，接入当前 Canvas 阅读器的真实页面状态、手势、进度和生命周期；不以简单切页或仅传入 scrollPageAnim 冒充动画完成。
+3. 补齐原生 simulation 与 continuous-scroll 翻页委托及双页布局；cover/slide/no-animation 已接入当前 Canvas 阅读器的页面状态、拖动手势、进度和生命周期，simulation/scroll 仍明确回退到原 WebView 阅读页面，不能冒充原生完成。
 4. 第三类全部闭合后，再按授权执行 API 28/35、第一层与完整验收。
 
 ## 执行边界

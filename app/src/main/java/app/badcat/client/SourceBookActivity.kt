@@ -2419,23 +2419,35 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                     if (!current()) return@launch
                     nativePageOffsetTable = pageTable
                     nativePageLayoutResult = layout.layout
+                    val pageAnimMode = models.book.getPageAnim()
+                    val nativePageAnimationSupported = pageAnimMode == io.legado.app.constant.PageAnim.coverPageAnim ||
+                        pageAnimMode == io.legado.app.constant.PageAnim.slidePageAnim ||
+                        pageAnimMode == io.legado.app.constant.PageAnim.noAnim
                     pageReaderView.setBackgroundColor(background)
-                    pageReaderView.submitChapter(
+                    if (nativePageAnimationSupported) pageReaderView.submitChapter(
                         layout.layout.chapter,
                         expectedSourceId,
                         mappedHighlightRanges,
                         reviewIconSvgTemplate = input.style.reviewIconSvgTemplate,
                         reviewIconAspectRatio = input.style.reviewIconAspectRatio,
                         reviewIconColor = input.style.reviewIconColor,
+                        pageAnimMode = pageAnimMode,
                     )
+                    if (!nativePageAnimationSupported) pageReaderView.clearChapter()
                     nativePageReady = true
-                    if (!readerUiPrefs.getBoolean(ReaderSettingsActivity.KEY_PARAGRAPH_MODE, false)) {
+                    if (!readerUiPrefs.getBoolean(ReaderSettingsActivity.KEY_PARAGRAPH_MODE, false) && nativePageAnimationSupported) {
                         nativePageReaderActive = true
                         readerContent.visibility = View.VISIBLE
                         body.visibility = View.GONE
                         pageReaderView.visibility = View.VISIBLE
                         val savedPage = preferences.getInt(nativePagePositionKey(expectedSourceId, expectedBookUrl, expectedChapter), 0)
                         pageReaderView.showPage(savedPage.coerceIn(0, (pageReaderView.pageCount - 1).coerceAtLeast(0)))
+                    } else if (!nativePageAnimationSupported) {
+                        nativePageReaderActive = false
+                        readerContent.visibility = View.GONE
+                        pageReaderView.visibility = View.GONE
+                        body.visibility = View.VISIBLE
+                        status.text = "当前翻页方式暂由原阅读页面承载；原生阅读视图支持封面、滑动和无动画模式。"
                     }
                     readAloudSession.updateSnapshot(readAloudSnapshot())
                     updateReaderProgress()

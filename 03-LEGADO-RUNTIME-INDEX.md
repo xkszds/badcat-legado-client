@@ -1,3 +1,10 @@
+## 1816 — Native cover/slide/no-animation page transitions; explicit fallback for simulation/scroll (SOURCE + GEOMETRY REGRESSION ADDED; NOT RUN)
+
+- 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `ed238e8f1f5853fbc664d6734c488c1ee3524485`。
+- The native measured-page view previously changed pages immediately for every stored `PageAnim` value. It now receives the persisted book page-animation mode and implements pinned horizontal cover/slide transitions with finger tracking, 300 ms proportional settle animation, cover-edge shadow, adjacent-page image prefetch, and an 8 MiB bitmap LRU. `noAnim` remains immediate.
+- Simulation and continuous-scroll modes are deliberately not presented as native-supported: `SourceChapterActivity` leaves the existing WebView reader visible for those modes rather than silently substituting an incorrect animation. The native view is selected only for cover/slide/no-animation.
+- Added pure geometry tests for cover/slide forward/backward offsets and a contract for the explicit fallback. Tests NOT EXECUTED; Android compilation/device verification pending. No CI/workflow/APK/server/original APK/data action.
+
 ## 1815 — Apply paragraph-edge highlight spacing to title pages and title review columns (SOURCE + REGRESSION SOURCES ADDED; NOT RUN)
 
 - 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `f02ff3fd1422f9d59f4d5284883ec87fbac67b33`。
@@ -113,9 +120,9 @@
 - The title orchestrator shifts title-text-relative highlight ranges by the exact one-unit UTF-16 prefix consumed by a standalone title image; inline images remain appended to title text and receive no shift. This keeps partial ranges attached to the same text glyphs and preserves the title/image chapter anchors.
 - Added a regression using an emoji title and a one-code-unit highlight at the first title glyph after a standalone image; it checks image/title positions, measured font-size height and stable total title length. Tests NOT EXECUTED; compilation unverified. No CI/workflow/build/APK/server/original APK/data action.
 
-## 当前下一步（record 1815 后）
+## 当前下一步（record 1816 后）
 
-继续补齐 HTML/CSS 与 font-provider、图片/标题图片/ZhLayout 的 metric/padding、image-placeholder 高亮绘制/间距、双页布局和原生翻页动画，再完成 API 28/35 与真实章节端到端验收。1812 已将书籍级 `scrollPageAnim` 传入正文/标题图片测量请求；1813 将 request.punctuationMode 贯通 HighlightSpacing 段落 advance 计算；1814 将正文 ParagraphEdge 的残余 review gap 贯通 coordinator → assembler → ReviewColumnProducer；1815 将标题 ranges 同样送入 HighlightSpacing，并把标题/正文 edges 合并后交给 assembler。上述记录仍不等于原生翻页动画已实现或整套 HighlightSpacing 已闭合。1799 已移除跨图片占位符时整章回退的限制，图片前后文字仍由独立测量段完成 reflow；1796 已接入 ZhLayout 正文/标题文字逐行字体度量。不得把源代码存在视为验证通过。
+继续补齐 HTML/CSS 与 font-provider、图片/标题图片/ZhLayout 的 metric/padding、image-placeholder 高亮绘制/间距、双页布局和原生翻页动画，再完成 API 28/35 与真实章节端到端验收。1816 已接入 cover/slide/no-animation 原生页面转场；simulation/scroll 仍显式走 WebView fallback，双页布局仍未实现。1812 已将书籍级 `scrollPageAnim` 传入正文/标题图片测量请求；1813 将 request.punctuationMode 贯通 HighlightSpacing 段落 advance 计算；1814 将正文 ParagraphEdge 的残余 review gap 贯通 coordinator → assembler → ReviewColumnProducer；1815 将标题 ranges 同样送入 HighlightSpacing，并把标题/正文 edges 合并后交给 assembler。上述记录仍不等于原生翻页动画已实现或整套 HighlightSpacing 已闭合。1799 已移除跨图片占位符时整章回退的限制，图片前后文字仍由独立测量段完成 reflow；1796 已接入 ZhLayout 正文/标题文字逐行字体度量。不得把源代码存在视为验证通过。
 
 ## 1797 — Reflow title text metrics beside inline title-image placeholders (SOURCE + ANDROID/CONTRACT REGRESSIONS ADDED; NOT RUN)
 

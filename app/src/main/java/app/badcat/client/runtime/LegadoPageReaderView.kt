@@ -1,28 +1,36 @@
 package app.badcat.client.runtime
 
+import android.animation.Animator
+import android.animation.AnimatorListenerAdapter
+import android.animation.ValueAnimator
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
+import android.graphics.Shader
 import android.util.LruCache
 import android.util.AttributeSet
 import android.view.MotionEvent
 import android.view.View
+import android.view.animation.DecelerateInterpolator
 import com.bumptech.glide.Glide
 import com.bumptech.glide.request.RequestOptions
 import com.bumptech.glide.request.target.CustomTarget
 import com.bumptech.glide.request.transition.Transition
+import io.legado.app.constant.PageAnim
 import io.legado.app.help.config.AppConfig
 import io.legado.app.help.glide.OkHttpModelLoader
 import io.legado.app.model.analyzeRule.AnalyzeUrl
 import io.legado.app.utils.SvgUtils
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /**
- * Native single-page renderer for the independent Legado page model.
+ * Native measured-page renderer for the independent Legado page model, with cover/slide transitions.
  *
  * It consumes only an immutable measured chapter. It never measures text, reads
  * the active chapter cursor, or derives page offsets from WebView scroll pixels.
@@ -46,10 +54,18 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
     private var sourceId: String = ""
     private var reviewPaintColor: Int = Color.DKGRAY
     private var pageIndex: Int = 0
+    private var pageAnimMode: Int = PageAnim.noAnim
+    private var pageTurnTargetIndex: Int? = null
+    private var pageTurnDirection: Int = 0
+    private var pageTurnOffsetPx: Float = 0f
+    private var pageTurnAnimator: ValueAnimator? = null
+    private var pageDragging: Boolean = false
     private var downX = 0f
     private var downY = 0f
     private var downAt = 0L
-    private val bitmaps = LinkedHashMap<String, Bitmap>()
+    private val bitmaps = object : LruCache<String, Bitmap>(8 * 1024) {
+        override fun sizeOf(key: String, value: Bitmap): Int = (value.byteCount / 1024).coerceAtLeast(1)
+    }
     private val targets = LinkedHashMap<String, CustomTarget<Bitmap>>()
     private var imageRequestGeneration = 0L
     private var activeLayoutPosition: Int? = null
@@ -66,6 +82,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         isAntiAlias = AppConfig.useAntiAlias
     }
     private val imageReviewPath = Path()
+    private val pageTurnShadowPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val reviewIconBitmapCache = LegadoPageReviewIconBitmapCache()
     private val rulePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.LTGRAY
@@ -93,10 +110,13 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         reviewIconSvgTemplate: String? = null,
         reviewIconAspectRatio: Float? = null,
         reviewIconColor: Int? = null,
+        pageAnimMode: Int = PageAnim.noAnim,
     ) {
+        cancelPageTurn()
         clearImageRequests()
         chapter = value
         sourceId = imageSourceId
+        this.pageAnimMode = pageAnimMode
         reviewIconBitmapCache.setTemplate(reviewIconSvgTemplate, reviewIconAspectRatio)
         reviewPaintColor = reviewIconColor ?: defaultTextPaint.color
         pageIndex = 0
@@ -109,6 +129,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
     }
 
     fun clearChapter() {
+        cancelPageTurn()
         clearImageRequests()
         chapter = null
         pageIndex = 0
@@ -120,13 +141,17 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         updateAccessibilityDescription()
     }
 
-    fun showPage(index: Int): Boolean = setPage(index, notifyHost = true)
+    fun showPage(index: Int): Boolean {
+        cancelPageTurn()
+        return setPage(index, notifyHost = true)
+    }
 
-    private fun setPage(index: Int, notifyHost: Boolean): Boolean {
+    private fun setPage(index: Int, notifyHost: Boolean, clearImages: Boolean = true): Boolean {
         val pages = chapter?.pages ?: return false
+        if (pageTurnAnimator != null || pageDragging) return false
         if (index !in pages.indices || index == pageIndex) return false
         pageIndex = index
-        clearImageRequests()
+        if (clearImages) clearImageRequests()
         requestVisiblePageImages()
         updateAccessibilityDescription()
         invalidate()
@@ -145,7 +170,10 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         ) ?: return
         activeLayoutPosition = Math.addExact(titleLayoutLengthUtf16, bodyPosition)
         pageOffsetTable.pageIndexForPosition(sourcePositionUtf16)
-            .takeIf { it >= 0 }?.let { setPage(it, notifyHost = false) }
+            .takeIf { it >= 0 && it != pageIndex }?.let {
+                cancelPageTurn()
+                setPage(it, notifyHost = false)
+            }
         invalidate()
     }
 
@@ -155,14 +183,116 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         invalidate()
     }
 
-    fun nextPage(): Boolean = showPage(pageIndex + 1)
-    fun previousPage(): Boolean = showPage(pageIndex - 1)
+    fun nextPage(): Boolean = navigateToPage(pageIndex + 1)
+    fun previousPage(): Boolean = navigateToPage(pageIndex - 1)
+
+    private fun navigateToPage(index: Int): Boolean {
+        val pages = chapter?.pages ?: return false
+        if (index !in pages.indices || index == pageIndex) return false
+        if (pageAnimMode == PageAnim.noAnim ||
+            (pageAnimMode != PageAnim.coverPageAnim && pageAnimMode != PageAnim.slidePageAnim)
+        ) return setPage(index, notifyHost = true)
+        pageTurnTargetIndex = index
+        pageTurnDirection = if (index > pageIndex) 1 else -1
+        pageTurnOffsetPx = 0f
+        requestPageImages(index)
+        animatePageTurn(commit = true)
+        return true
+    }
+
+    private fun animatePageTurn(commit: Boolean) {
+        val targetIndex = pageTurnTargetIndex ?: return
+        val pageWidth = contentWidthPx()
+        if (pageWidth <= 0f) {
+            finishPageTurn(commit)
+            return
+        }
+        val endOffset = if (!commit) 0f else if (pageTurnDirection > 0) -pageWidth else pageWidth
+        val startOffset = pageTurnOffsetPx
+        if (kotlin.math.abs(endOffset - startOffset) < 0.5f) {
+            finishPageTurn(commit)
+            return
+        }
+        val animator = ValueAnimator.ofFloat(startOffset, endOffset)
+        pageTurnAnimator = animator
+        animator.duration = (300f * abs(endOffset - startOffset) / pageWidth)
+            .toLong().coerceIn(60L, 300L)
+        animator.interpolator = DecelerateInterpolator()
+        animator.addUpdateListener {
+            pageTurnOffsetPx = it.animatedValue as Float
+            invalidate()
+        }
+        animator.addListener(object : AnimatorListenerAdapter() {
+            override fun onAnimationEnd(animation: Animator) {
+                if (pageTurnAnimator !== animator) return
+                pageTurnAnimator = null
+                finishPageTurn(commit)
+            }
+        })
+        animator.start()
+    }
+
+    private fun finishPageTurn(commit: Boolean) {
+        val target = pageTurnTargetIndex.takeIf { commit }
+        pageTurnTargetIndex = null
+        pageTurnDirection = 0
+        pageTurnOffsetPx = 0f
+        pageDragging = false
+        if (target != null) {
+            setPage(target, notifyHost = true, clearImages = false)
+        } else {
+            requestVisiblePageImages()
+            invalidate()
+        }
+    }
+
+    private fun cancelPageTurn() {
+        val animator = pageTurnAnimator
+        pageTurnAnimator = null
+        animator?.cancel()
+        pageTurnTargetIndex = null
+        pageTurnDirection = 0
+        pageTurnOffsetPx = 0f
+        pageDragging = false
+        invalidate()
+    }
+
+    private fun contentWidthPx(): Float =
+        (width - paddingLeft - paddingRight).coerceAtLeast(0).toFloat()
+
+    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+        super.onSizeChanged(w, h, oldw, oldh)
+        if ((w != oldw || h != oldh) && pageTurnAnimator != null) cancelPageTurn()
+    }
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
+        if (chapter?.getPage(pageIndex) == null) return
+        val save = canvas.save()
+        canvas.clipRect(
+            paddingLeft.toFloat(), paddingTop.toFloat(),
+            (width - paddingRight).toFloat(), (height - paddingBottom).toFloat(),
+        )
+        val targetIndex = pageTurnTargetIndex
+        if (targetIndex != null && chapter?.getPage(targetIndex) != null && contentWidthPx() > 0f) {
+            val frame = LegadoPageTurnGeometry.offsets(
+                pageAnimMode, pageTurnDirection, pageTurnOffsetPx, contentWidthPx(),
+            )
+            drawPage(canvas, pageIndex, frame.currentOffsetPx)
+            drawPage(canvas, targetIndex, frame.targetOffsetPx)
+            if (pageAnimMode == PageAnim.coverPageAnim) {
+                drawPageTurnShadow(canvas, frame.targetOffsetPx, pageTurnDirection)
+            }
+        } else {
+            drawPage(canvas, pageIndex, 0f)
+        }
+        canvas.restoreToCount(save)
+    }
+
+    private fun drawPage(canvas: Canvas, pageIndex: Int, offsetPx: Float) {
         val page = chapter?.getPage(pageIndex) ?: return
         val save = canvas.save()
-        canvas.translate(paddingLeft.toFloat(), paddingTop.toFloat())
+        canvas.translate(paddingLeft + offsetPx, paddingTop.toFloat())
         page.lines.forEach { line ->
             line.paragraphDecorations.forEach { decoration ->
                 val decorationPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -278,6 +408,25 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         canvas.restoreToCount(save)
     }
 
+    private fun drawPageTurnShadow(canvas: Canvas, targetOffsetPx: Float, direction: Int) {
+        val shadowWidth = (24f * resources.displayMetrics.density).coerceAtLeast(1f)
+        val edgeX = paddingLeft.toFloat() + (if (direction > 0) targetOffsetPx else targetOffsetPx + contentWidthPx())
+        val left = if (direction > 0) edgeX else edgeX - shadowWidth
+        val colors = if (direction > 0) {
+            intArrayOf(0x66000000, 0x00000000)
+        } else {
+            intArrayOf(0x00000000, 0x66000000)
+        }
+        pageTurnShadowPaint.shader = LinearGradient(
+            left, 0f, left + shadowWidth, 0f, colors, null, Shader.TileMode.CLAMP,
+        )
+        canvas.drawRect(
+            left, paddingTop.toFloat(), left + shadowWidth,
+            (height - paddingBottom).toFloat(), pageTurnShadowPaint,
+        )
+        pageTurnShadowPaint.shader = null
+    }
+
     private fun drawImage(canvas: Canvas, line: LegadoPageTextLine, column: LegadoPageImageColumn) {
         if (column.reviewCount != null) {
             drawImageReviewBadge(canvas, line, column)
@@ -365,8 +514,10 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         }
     }
 
-    private fun requestVisiblePageImages() {
-        val page = chapter?.getPage(pageIndex) ?: return
+    private fun requestVisiblePageImages() = requestPageImages(pageIndex)
+
+    private fun requestPageImages(index: Int) {
+        val page = chapter?.getPage(index) ?: return
         page.lines.asSequence()
             .flatMap { it.columns.asSequence() }
             .filterIsInstance<LegadoPageImageColumn>()
@@ -378,14 +529,14 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
     }
 
     private fun requestImage(url: String) {
-        if (url in targets || url in bitmaps || sourceId.isBlank()) return
+        if (url in targets || bitmaps[url] != null || sourceId.isBlank()) return
         val requestGeneration = imageRequestGeneration
         val target = object : CustomTarget<Bitmap>() {
             override fun onResourceReady(resource: Bitmap, transition: Transition<in Bitmap>?) {
                 if (requestGeneration != imageRequestGeneration) return
                 if (targets[url] === this) targets.remove(url)
                 if (chapter == null || sourceId.isBlank()) return
-                bitmaps[url] = resource
+                bitmaps.put(url, resource)
                 invalidate()
             }
 
@@ -409,7 +560,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         imageRequestGeneration++
         targets.values.toList().forEach { Glide.with(this).clear(it) }
         targets.clear()
-        bitmaps.clear()
+        bitmaps.evictAll()
     }
 
     override fun onAttachedToWindow() {
@@ -449,16 +600,49 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
     override fun onTouchEvent(event: MotionEvent): Boolean {
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
+                cancelPageTurn()
                 downX = event.x
                 downY = event.y
                 downAt = event.eventTime
                 return true
             }
+            MotionEvent.ACTION_MOVE -> {
+                if (pageAnimMode == PageAnim.coverPageAnim || pageAnimMode == PageAnim.slidePageAnim) {
+                    val dx = event.x - downX
+                    val dy = event.y - downY
+                    val slop = resources.displayMetrics.density * 48f
+                    if (!pageDragging && abs(dx) > slop && abs(dx) > abs(dy) * 1.2f) {
+                        val target = if (dx < 0f) pageIndex + 1 else pageIndex - 1
+                        if (chapter?.pages?.indices?.contains(target) == true) {
+                            pageDragging = true
+                            pageTurnTargetIndex = target
+                            pageTurnDirection = if (dx < 0f) 1 else -1
+                            requestPageImages(target)
+                        }
+                    }
+                    if (pageDragging) {
+                        val pageWidth = contentWidthPx()
+                        pageTurnOffsetPx = if (pageTurnDirection > 0) {
+                            dx.coerceIn(-pageWidth, 0f)
+                        } else {
+                            dx.coerceIn(0f, pageWidth)
+                        }
+                        invalidate()
+                    }
+                }
+                return true
+            }
             MotionEvent.ACTION_UP -> {
+                if (pageDragging) {
+                    val commit = abs(pageTurnOffsetPx) >= contentWidthPx() * 0.25f
+                    if (commit) onUserPageNavigation?.invoke()
+                    animatePageTurn(commit)
+                    return true
+                }
                 val dx = event.x - downX
                 val dy = event.y - downY
-                if (kotlin.math.abs(dx) > resources.displayMetrics.density * 48f &&
-                    kotlin.math.abs(dx) > kotlin.math.abs(dy) * 1.2f
+                if (abs(dx) > resources.displayMetrics.density * 48f &&
+                    abs(dx) > abs(dy) * 1.2f
                 ) {
                     onUserPageNavigation?.invoke()
                     if (dx < 0f) nextPage() else previousPage()
@@ -481,7 +665,10 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                 }
                 return true
             }
-            MotionEvent.ACTION_CANCEL -> return true
+            MotionEvent.ACTION_CANCEL -> {
+                if (pageDragging) animatePageTurn(commit = false)
+                return true
+            }
         }
         return true
     }
@@ -492,6 +679,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
     }
 
     override fun onDetachedFromWindow() {
+        cancelPageTurn()
         clearImageRequests()
         reviewIconBitmapCache.clearBitmaps()
         super.onDetachedFromWindow()

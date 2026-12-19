@@ -177,4 +177,15 @@ class LegadoPageReaderViewContractTest {
             LegadoPageHighlightRange(6, 10, HighlightStyle(fill = 1, fillShape = HighlightStyle.FillShape.PILL)),
         )))
     }
+
+    @Test
+    fun unsupportedNativePageAnimationsFailBackToOriginalReader() {
+        val activity = File("app/src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
+        val view = File("app/src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
+        assertTrue(activity.contains("nativePageAnimationSupported"))
+        assertTrue(activity.contains("原生阅读视图支持封面、滑动和无动画模式"))
+        assertTrue(view.contains("PageAnim.coverPageAnim"))
+        assertTrue(view.contains("PageAnim.slidePageAnim"))
+        assertTrue(view.contains("PageAnim.noAnim"))
+    }
 }
