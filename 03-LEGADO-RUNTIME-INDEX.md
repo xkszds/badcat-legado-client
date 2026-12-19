@@ -1,3 +1,9 @@
+## 1855 — Measure inline body images inside the surrounding text paragraph (SOURCE + ANDROID REGRESSION ADDED; NOT RUN)
+
+- 日期：2026-12-20；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9；基于 main c2f8104bcd2bf38d9965e36f4969f0fa8ca843fb。
+- The body producer previously flushed text before each inline image, measured the one-character image placeholder as a standalone paragraph line, then measured the suffix separately. This split an upstream TextChapterLayout/ImageSpan inline run into multiple vertical lines even when the text and image fit together.
+- Inline image placeholders now stay in the same measured paragraph invocation as surrounding prefix/suffix text, with per-offset width overrides and a source-position-preserving replacement to ImageColumn after layout. Only true standalone image styles split the paragraph. Added a regression requiring “before + inline image + after” to share a measured line and retain source-map mapping. Tests NOT EXECUTED; Android/JUnit compilation, mixed-image wrapping and real chapter rendering remain unverified. No CI/workflow/APK/server/original-app/data action.
+
 ## 1854 — Measure metric-highlight advances with the complete styled TextPaint (SOURCE + ANDROID REGRESSION ADDED; NOT RUN)
 
 - 日期：2026-12-20；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9；基于 main 9e76ae8de66ab858911e64c53e0ae6194f1bbcb3。

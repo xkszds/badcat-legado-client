@@ -370,4 +370,37 @@ class LegadoPageChapterBodyLayoutProducerTest {
         assertTrue(styled.measuredLines.first { it.chapterPosition == imageStart + 1 }.lineBottomPx >
             base.measuredLines.first { it.chapterPosition == imageStart + 1 }.lineBottomPx)
     }
+    @Test
+    fun inlineTextImagesShareTheMeasuredLineWithSurroundingText() {
+        val body = "before <img src=\"inline.png\"> after"
+        val tag = "<img src=\"inline.png\">"
+        val plan = LegadoPageChapterContentPlan.create(listOf(body), adaptSpecialStyle = true)
+        val result = LegadoPageChapterBodyLayoutProducer.produce(
+            plan = plan,
+            paint = TextPaint().apply { textSize = 20f },
+            chapterLayoutStartUtf16 = 0,
+            firstParagraphNumber = 1,
+            topPx = 0f,
+            lineWidthPx = 260,
+            lineHeightPx = 28f,
+            lineSpacingMultiplier = 1f,
+            punctuationMode = PunctuationCompressMode.None,
+            useZhLayout = false,
+            imageStyle = "TEXT",
+        )
+        assertTrue(result.isComplete)
+        val image = result.measuredLines.flatMap { it.columns }
+            .filterIsInstance<LegadoPageImageColumn>().single()
+        val line = result.measuredLines.single { candidate -> candidate.columns.any { it === image } }
+        val imageIndex = line.columns.indexOf(image)
+        val before = line.columns.take(imageIndex).filterIsInstance<LegadoPageTextColumn>().joinToString("") { it.text }
+        val after = line.columns.drop(imageIndex + 1).filterIsInstance<LegadoPageTextColumn>().joinToString("") { it.text }
+        assertTrue("The image placeholder must share the text paragraph line", imageIndex > 0 && imageIndex < line.columns.lastIndex)
+        assertTrue(before.contains("before"))
+        assertTrue(after.contains("after"))
+        val imageStart = body.indexOf(tag)
+        assertEquals(imageStart, image.chapterStart)
+        assertEquals(imageStart, result.sourceLayoutMap?.sourceToLayout(imageStart + 3))
+    }
+
 }

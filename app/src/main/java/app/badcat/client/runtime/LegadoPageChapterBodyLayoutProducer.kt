@@ -71,7 +71,11 @@ internal object LegadoPageChapterBodyLayoutProducer {
         var unsupported: Int? = null
         val reviewCharWidth = paint.measureText(IMAGE_PLACEHOLDER.toString()) * REVIEW_CHAR_WIDTH_SCALE
 
-        fun appendTextSegment(text: String, chapterStart: Int) {
+        fun appendTextSegment(
+            text: String,
+            chapterStart: Int,
+            inlineImages: Map<Int, LegadoPageResolvedImage> = emptyMap(),
+        ) {
             if (text.isBlank()) return
             val measured = LegadoPageParagraphLayoutProducer.produce(
                 text = text,
@@ -88,9 +92,36 @@ internal object LegadoPageChapterBodyLayoutProducer {
                 fullJustify = fullJustify,
                 indentCharWidthPx = indentCharWidthPx,
                 highlightRanges = highlightRanges,
+                widthOverrides = inlineImages.keys.associateWith { reviewCharWidth },
             )
-            lines += measured
-            top = measured.lastOrNull()?.lineBottomPx ?: top
+            val mapped = if (inlineImages.isEmpty()) measured else measured.map { line ->
+                line.copy(columns = line.columns.map { column ->
+                    val textColumn = column as? LegadoPageTextColumn
+                    val localOffset = textColumn?.chapterStart?.minus(chapterStart)
+                    val image = localOffset?.let(inlineImages::get)
+                    if (textColumn != null && image != null &&
+                        textColumn.chapterEnd == textColumn.chapterStart + 1
+                    ) {
+                        LegadoPageImageColumn(
+                            startPx = textColumn.startPx,
+                            endPx = textColumn.endPx,
+                            chapterStart = textColumn.chapterStart,
+                            source = image.reference.source,
+                            imageSize = image.imageSize,
+                            touchExtensionPx = imageTouchExtensionPx,
+                            click = image.click,
+                            reviewCount = image.reviewCount,
+                            reviewIconHeightPx = image.reviewCount?.let {
+                                paint.textSize * reviewIconScalePercent.coerceIn(50, 200) / 100f
+                            },
+                        )
+                    } else {
+                        column
+                    }
+                })
+            }
+            lines += mapped
+            top = mapped.lastOrNull()?.lineBottomPx ?: top
         }
 
         for (block in plan.blocks) {
@@ -156,66 +187,38 @@ internal object LegadoPageChapterBodyLayoutProducer {
                     if (unsupported == block.index) break
 
                     var sourceCursor = 0
-                    // Source positions address original <img> markup; chapter positions address
-                    // measured text where every complete image tag is one UTF-16 placeholder.
+                    // Source positions address original <img> markup; measured chapter text
+                    // contains exactly one UTF-16 placeholder at each image's original position.
                     var layoutCursor = 0
                     var hasMeasuredContent = false
+                    val segmentText = StringBuilder()
+                    val segmentImages = LinkedHashMap<Int, LegadoPageResolvedImage>()
+
+                    fun flushTextSegment() {
+                        if (segmentText.isEmpty()) return
+                        val value = segmentText.toString()
+                        appendTextSegment(value, layoutPosition + layoutCursor, segmentImages.toMap())
+                        layoutCursor = Math.addExact(layoutCursor, value.length)
+                        if (value.isNotBlank()) hasMeasuredContent = true
+                        segmentText.clear()
+                        segmentImages.clear()
+                    }
+
                     for (resolved in resolvedImages) {
                         val image = resolved.reference
                         if (image.startUtf16 < sourceCursor || image.endUtf16 > normalizedSource.length) {
                             unsupported = block.index
                             break
                         }
-                        val prefix = normalizedSource.substring(sourceCursor, image.startUtf16)
-                        appendTextSegment(prefix, layoutPosition + layoutCursor)
-                        layoutCursor = Math.addExact(layoutCursor, prefix.length)
-                        if (prefix.isNotBlank()) hasMeasuredContent = true
-
+                        segmentText.append(normalizedSource, sourceCursor, image.startUtf16)
                         if (resolved.isInline) {
-                            val placeholder = requireNotNull(resolved.placeholderChar).toString()
-                            val measured = LegadoPageParagraphLayoutProducer.produce(
-                                text = placeholder,
-                                paint = paint,
-                                chapterStartUtf16 = layoutPosition + layoutCursor,
-                                paragraphNumber = paragraphNumber,
-                                topPx = top,
-                                lineWidthPx = lineWidthPx,
-                                lineHeightPx = lineHeightPx,
-                                        punctuationMode = punctuationMode,
-                                useZhLayout = useZhLayout,
-                                indentCodePoints = 0,
-                                fullJustify = false,
-                                indentCharWidthPx = indentCharWidthPx,
-                                widthOverrides = mapOf(0 to reviewCharWidth),
-                            )
-                            val measuredLine = measured.singleOrNull()
-                            val textColumn = measuredLine?.columns
-                                ?.filterIsInstance<LegadoPageTextColumn>()
-                                ?.singleOrNull()
-                            if (measuredLine == null || textColumn == null) {
-                                unsupported = block.index
-                                break
-                            }
-                            val imageColumn = LegadoPageImageColumn(
-                                startPx = textColumn.startPx,
-                                endPx = textColumn.endPx,
-                                chapterStart = layoutPosition + layoutCursor,
-                                source = image.source,
-                                imageSize = resolved.imageSize,
-                                touchExtensionPx = imageTouchExtensionPx,
-                                click = resolved.click,
-                                reviewCount = resolved.reviewCount,
-                                reviewIconHeightPx = resolved.reviewCount?.let {
-                                    paint.textSize * reviewIconScalePercent.coerceIn(50, 200) / 100f
-                                },
-                            )
-                            lines += measuredLine.copy(
-                                columns = measuredLine.columns.map { column ->
-                                    if (column === textColumn) imageColumn else column
-                                },
-                            )
-                            top = measuredLine.lineBottomPx
+                            val localOffset = segmentText.length
+                            segmentText.append(requireNotNull(resolved.placeholderChar))
+                            segmentImages[localOffset] = resolved
                         } else {
+                            // Standalone images split the paragraph; inline placeholders remain
+                            // in the same StaticLayout run as their surrounding text.
+                            flushTextSegment()
                             val geometry = LegadoPageStandaloneImageLayoutProducer.produce(
                                 source = image.source,
                                 click = resolved.click,
@@ -233,17 +236,14 @@ internal object LegadoPageChapterBodyLayoutProducer {
                             )
                             lines += geometry.line.copy(startsNewPage = geometry.startsNewPage)
                             top = geometry.nextTopPx
+                            layoutCursor = Math.addExact(layoutCursor, 1)
+                            hasMeasuredContent = true
                         }
-                        hasMeasuredContent = true
-                        // The complete source tag is represented by one UTF-16 placeholder in layout.
-                        layoutCursor = Math.addExact(layoutCursor, 1)
                         sourceCursor = image.endUtf16
                     }
                     if (unsupported == block.index) break
-                    val suffix = normalizedSource.substring(sourceCursor)
-                    appendTextSegment(suffix, layoutPosition + layoutCursor)
-                    layoutCursor = Math.addExact(layoutCursor, suffix.length)
-                    if (suffix.isNotBlank()) hasMeasuredContent = true
+                    segmentText.append(normalizedSource, sourceCursor, normalizedSource.length)
+                    flushTextSegment()
 
                     // TextChapterLayout appends one synthetic newline after every ordinary body block.
                     layoutPosition = Math.addExact(layoutPosition, layoutCursor + 1)
