@@ -1,3 +1,9 @@
+## 1731 — Repair HTML image-parser call formatting found during source review (SOURCE CORRECTION, NOT RUN)
+
+- 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `6d82357468079ffc8ace7c68df36819013a6b50e`。
+- Follow-up review caught a literal escaped-newline sequence in the new HTML producer's ImageGetter call. Replaced it with valid Kotlin multiline syntax; the call now passes captured image dimensions and visible width to the parser.
+- Source corrected; regression sources remain NOT EXECUTED and compilation unverified. HTML source mapping, standalone image page dispatch and live reader publication remain open. No build/CI/APK/workflow/server/original-app/data action; UI unchanged.
+
 ## 1730 — Measure HTML inline images before Spanned shaping (SOURCE + ANDROID REGRESSION ADDED, NOT RUN)
 
 - 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `44bb8a4a8e08ac8b33b45dec8fa6b00e5fd6204b`。

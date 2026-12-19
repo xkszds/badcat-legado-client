@@ -38,7 +38,9 @@ internal object LegadoPageHtmlLayoutProducer {
         require(topPx.isFinite() && topPx >= 0f)
         require(lineWidthPx > 0 && visibleWidthPx > 0)
 
-        val spanned = LegadoPageHtmlSpannedParser.parse(\n            html, paint.density.coerceAtLeast(0.1f), imageSizes, visibleWidthPx,\n        )
+        val spanned = LegadoPageHtmlSpannedParser.parse(
+            html, paint.density.coerceAtLeast(0.1f), imageSizes, visibleWidthPx,
+        )
         if (spanned.isEmpty()) return Result(emptyList(), chapterStartUtf16 + 1, topPx, true)
         val layout = StaticLayout.Builder
             .obtain(spanned, 0, spanned.length, paint, lineWidthPx)
