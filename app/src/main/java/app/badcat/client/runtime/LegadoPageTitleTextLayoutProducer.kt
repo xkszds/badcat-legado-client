@@ -73,7 +73,7 @@ internal object LegadoPageTitleTextLayoutProducer {
             useZhLayout = useZhLayout,
             isTitle = true,
             highlightRanges = highlightRanges,
-            widthOverrides = inlineWidth?.let { mapOf(text.codePointCount(0, text.length) to it) } ?: emptyMap(),
+            widthOverrides = inlineWidth?.let { mapOf(text.length to it) } ?: emptyMap(),
         )
         val layoutHeight = (raw.last().lineBottomPx - raw.first().lineTopPx).coerceAtLeast(0f)
         val initialTop = when {

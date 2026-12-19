@@ -1,3 +1,10 @@
+## 1797 — Reflow title text metrics beside inline title-image placeholders (SOURCE + ANDROID/CONTRACT REGRESSIONS ADDED; NOT RUN)
+
+- 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `5275fc2f4c792470ba97105ab7565cb268614798`。
+- The coordinator now admits title metric ranges when the pinned title-image resolver confirms the image uses an inline `text`/`TEXT` placeholder; standalone title images remain on WebView for metric-highlight requests. The title orchestrator also passes the pinned global SINGLE-image centering mode into title-text layout so reflow is measured before vertical placement.
+- Fixed inline title-image width override indexing to use the UTF-16 text length (the placeholder's actual layout position), not Unicode code-point count. This preserves correct image anchors after supplementary characters such as emoji.
+- Added a regression for font-size reflow on title text with an inline image, stable placeholder/source/click metadata and unchanged title layout length; added coordinator contract coverage. Tests NOT EXECUTED; compilation unverified. Standalone title-image metric/padding parity remains open. No CI/workflow/build/APK/server/original APK/data action.
+
 ## 1796 — Port pinned per-line font metrics into ZhLayout highlight reflow (SOURCE + ANDROID/CONTRACT REGRESSIONS ADDED; NOT RUN)
 
 - 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `33bd7c754c628e9db0942ba4cc4e5d7e33069335`。
@@ -382,7 +389,7 @@
 - Added an immutable per-line TextPaint snapshot (font metrics, typeface, size/scale/skew, letter spacing, density, color/flags and supported font/word-spacing settings) with private-paint reconstruction. Ordinary paragraph and HTML StaticLayout producers capture it once per layout; the page assembler preserves it on the owned TextLine.
 - Propagated the pinned paragraph-end boundary through measured lines and retained HTML line identity. Ordinary paragraph producers mark only the final measured line as paragraph end; HTML producers mark StaticLayout paragraph-ending segments. Text columns now retain the upstream paragraph-indent role emitted by LineColumnLayout, rather than losing the kind in the callback.
 - Added an assembler regression for paint snapshot, HTML/paragraph-end flags and indent-column retention. This is a prerequisite contract only: HighlightSpacing calculation/drawing is not yet ported or connected to a live page renderer. Tests NOT EXECUTED; compilation unverified. No CI/workflow/build/APK/server/original-app/data action; WebView UI unchanged.
-- Remaining pagination closure: image-placeholder highlight geometry (ranges touching image placeholders still fall back); full image/title-image metric and padding parity plus ZhLayout image/decorations parity; custom CSS and remaining HTML span/font-provider parity; double-page/remaining animations; API 28/35 rendering; executed focused and end-to-end regressions. ZhLayout body/title text fontSize now uses per-line ascent/descent metrics in the measured path; source and regression presence are not validation evidence.
+- Remaining pagination closure: image-placeholder highlight geometry (ranges touching image placeholders still fall back); standalone title-image metric/padding parity; full body-image metric/padding and ZhLayout image/decorations parity; custom CSS and remaining HTML span/font-provider parity; double-page/remaining animations; API 28/35 rendering; executed focused and end-to-end regressions. ZhLayout body/title text fontSize now uses per-line ascent/descent metrics in the measured path; source and regression presence are not validation evidence.
 
 ## 1737 — Integrate right-title review inset and pinned review-column edge geometry (SOURCE + REGRESSION SOURCES ADDED, NOT RUN)
 

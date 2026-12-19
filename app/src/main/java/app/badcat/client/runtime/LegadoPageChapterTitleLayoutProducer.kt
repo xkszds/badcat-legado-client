@@ -116,6 +116,7 @@ internal object LegadoPageChapterTitleLayoutProducer {
                 alignment = alignment,
                 trailingInsetPx = effectiveTrailingInsetPx,
                 centerVertically = centerVertically,
+                singleImageStyle = globalImageStyle.equals("SINGLE", ignoreCase = true),
                 inlineImage = inlineTitleImage,
                 imageTouchExtensionPx = imageTouchExtensionPx,
                 highlightRanges = highlightRanges,

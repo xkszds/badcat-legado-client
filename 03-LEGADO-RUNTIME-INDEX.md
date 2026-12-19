@@ -1,3 +1,10 @@
+## 1797 — Reflow title text metrics beside inline title-image placeholders (SOURCE + ANDROID/CONTRACT REGRESSIONS ADDED; NOT RUN)
+
+- 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `5275fc2f4c792470ba97105ab7565cb268614798`。
+- The coordinator now admits title metric ranges when the pinned title-image resolver confirms the image uses an inline `text`/`TEXT` placeholder; standalone title images remain on WebView for metric-highlight requests. The title orchestrator also passes the pinned global SINGLE-image centering mode into title-text layout so reflow is measured before vertical placement.
+- Fixed inline title-image width override indexing to use the UTF-16 text length (the placeholder's actual layout position), not Unicode code-point count. This preserves correct image anchors after supplementary characters such as emoji.
+- Added a regression for font-size reflow on title text with an inline image, stable placeholder/source/click metadata and unchanged title layout length; added coordinator contract coverage. Tests NOT EXECUTED; compilation unverified. Standalone title-image metric/padding parity remains open. No CI/workflow/build/APK/server/original APK/data action.
+
 ## 1796 — Port pinned per-line font metrics into ZhLayout highlight reflow (SOURCE + ANDROID/CONTRACT REGRESSIONS ADDED; NOT RUN)
 
 - 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `33bd7c754c628e9db0942ba4cc4e5d7e33069335`。
@@ -7,7 +14,7 @@
 
 ## 当前下一步（record 1796 后）
 
-继续补齐图片占位符本身的高亮几何、图片与 title-image metric/padding parity、ZhLayout 图片/装饰度量、custom CSS/HTML span/font-provider、双页与剩余动画，最后执行 API 28/35 与端到端验证。ZhLayout 正文/标题文字 fontSize 已由 1796 接入逐行 ascent/descent；触及图片占位符的 metric ranges 仍保留 WebView fallback。不得把源代码存在视为验证通过。
+继续补齐图片占位符本身的高亮几何、standalone title-image metric/padding、body-image metric/padding、ZhLayout 图片/装饰度量、custom CSS/HTML span/font-provider、双页与剩余动画，最后执行 API 28/35 与端到端验证。1797 仅允许已解析为 inline text/TEXT 的 title image 与标题文字 metric reflow；standalone title image 仍回退。ZhLayout 正文/标题文字 fontSize 已由 1796 接入逐行 ascent/descent；触及图片占位符的 metric ranges 仍保留 WebView fallback。不得把源代码存在视为验证通过。
 
 ## 1795 — Allow text metric reflow around measured inline/standalone images (SOURCE + ANDROID/CONTRACT REGRESSIONS ADDED; NOT RUN)
 

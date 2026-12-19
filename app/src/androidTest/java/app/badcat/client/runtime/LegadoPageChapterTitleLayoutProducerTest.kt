@@ -93,6 +93,69 @@ class LegadoPageChapterTitleLayoutProducerTest {
     }
 
     @Test
+    fun inlineTitleImageKeepsMetricReflowOnTitleTextAndStableImageAnchor() {
+        val titleText = "Title 😀"
+        val titleImage = """cover,{"style":"TEXT","click":"open"}"""
+        fun produce(highlightRanges: List<LegadoPageHighlightRange>) =
+            LegadoPageChapterTitleLayoutProducer.produce(
+                titleText = titleText,
+                titleImageSource = titleImage,
+                paint = paint(),
+                globalImageStyle = "FULL",
+                imageSizes = emptyMap(),
+                topPx = 0f,
+                lineWidthPx = 300,
+                lineHeightPx = 28f,
+                lineSpacingMultiplier = 1f,
+                titleTopSpacingPx = 8f,
+                titleParagraphSpacingTenths = 0f,
+                imageParagraphSpacingPx = 0f,
+                visibleWidthPx = 300,
+                visibleHeightPx = 500,
+                punctuationMode = PunctuationCompressMode.None,
+                useZhLayout = false,
+                highlightRanges = highlightRanges,
+            )
+        val base = produce(emptyList())
+        val styled = produce(listOf(
+            LegadoPageHighlightRange(0, titleText.length, io.legado.app.help.HighlightStyle(fontSize = 32f)),
+        ))
+        val image = styled.measuredLines.flatMap { it.columns }
+            .filterIsInstance<LegadoPageImageColumn>().single()
+        assertTrue(base.isComplete && styled.isComplete)
+        assertEquals(base.titleLayoutLengthUtf16, styled.titleLayoutLengthUtf16)
+        assertTrue(styled.measuredLines.first().lineBottomPx - styled.measuredLines.first().lineTopPx >
+            base.measuredLines.first().lineBottomPx - base.measuredLines.first().lineTopPx)
+        assertEquals(titleText.length, image.chapterStart)
+        assertEquals("open", image.click)
+        assertEquals(titleImage, image.source)
+    }
+
+    @Test
+    fun globalSingleImageStyleCentersTitleTextUsingMeasuredHeight() {
+        val result = LegadoPageChapterTitleLayoutProducer.produce(
+            titleText = "Title",
+            titleImageSource = null,
+            paint = paint(),
+            globalImageStyle = "SINGLE",
+            imageSizes = emptyMap(),
+            topPx = 0f,
+            lineWidthPx = 300,
+            lineHeightPx = 28f,
+            lineSpacingMultiplier = 1f,
+            titleTopSpacingPx = 8f,
+            titleParagraphSpacingTenths = 0f,
+            imageParagraphSpacingPx = 0f,
+            visibleWidthPx = 300,
+            visibleHeightPx = 500,
+            punctuationMode = PunctuationCompressMode.None,
+            useZhLayout = false,
+        )
+        assertTrue(result.isComplete)
+        assertEquals(236f, result.measuredLines.single().lineTopPx, 0.5f)
+    }
+
+    @Test
     fun inlineTitleImageIsMeasuredAsAPlaceholderColumnWithSourceAndClick() {
         val result = LegadoPageChapterTitleLayoutProducer.produce(
             titleText = "Title 😀",

@@ -119,8 +119,18 @@ internal object LegadoPageReaderLayoutCoordinator {
                 it.startUtf16 < request.highlightTitleSourceLengthUtf16 &&
                     it.endUtf16 > request.highlightTitleSourceLengthUtf16
             } || metricSourceRanges.any { it.startUtf16 == request.highlightTitleSourceLengthUtf16 }
+            val titleImageMetricSupported = titleMetricRanges.isEmpty() ||
+                request.titleImageSource.isNullOrBlank() ||
+                request.titleImageSource?.let { source ->
+                    LegadoPageImageOptionsParser.resolveTitle(
+                        source = source,
+                        globalImageStyle = request.globalImageStyle,
+                        imageSizes = input.imageSizes,
+                        visibleWidthPx = viewport.contentWidthPx,
+                    )?.isInline
+                } == true
             val titleUnsupported = titleMetricRanges.isNotEmpty() && (
-                request.titleImageSource != null ||
+                !titleImageMetricSupported ||
                     request.titleText.length != request.highlightTitleSourceLengthUtf16 ||
                     request.centerTitleVertically
             )

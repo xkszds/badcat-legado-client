@@ -45,6 +45,17 @@ class LegadoPageReaderLayoutCoordinatorContractTest {
     }
 
     @Test
+    fun inlineTitleImageCanUseFencedTitleMetricRemeasurement() {
+        val coordinator = File("app/src/main/java/app/badcat/client/runtime/LegadoPageReaderLayoutCoordinator.kt").readText()
+        val titleProducer = File("app/src/main/java/app/badcat/client/runtime/LegadoPageChapterTitleLayoutProducer.kt").readText()
+        assertTrue(coordinator.contains("titleImageMetricSupported"))
+        assertTrue(coordinator.contains("LegadoPageImageOptionsParser.resolveTitle("))
+        assertTrue(coordinator.contains("?.isInline"))
+        assertFalse(coordinator.contains("request.titleImageSource != null"))
+        assertTrue(titleProducer.contains("singleImageStyle = globalImageStyle.equals(\"SINGLE\", ignoreCase = true)"))
+    }
+
+    @Test
     fun zhLayoutFontSizeMetricHighlightsUsePerLineMetricsForTitleAndBody() {
         val coordinator = File("app/src/main/java/app/badcat/client/runtime/LegadoPageReaderLayoutCoordinator.kt").readText()
         val producer = File("app/src/main/java/app/badcat/client/runtime/LegadoPageParagraphLayoutProducer.kt").readText()
