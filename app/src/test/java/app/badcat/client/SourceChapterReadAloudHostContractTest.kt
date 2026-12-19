@@ -166,7 +166,8 @@ class SourceChapterReadAloudHostContractTest {
         assertTrue(source.contains("body.visibility = View.GONE"))
         assertTrue(source.contains("body.visibility = View.VISIBLE"))
         assertTrue(source.contains("nativePagePositionKey"))
-        assertTrue(source.contains("pageIndexForPosition(positionUtf16)"))
+        assertTrue(source.contains("nativePageLayoutResult?.sourceLayoutMap"))
+        assertTrue(source.contains("pageReaderView.setReadAloudPosition("))
     }
 
     private fun projectFile(): File {

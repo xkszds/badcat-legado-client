@@ -1,3 +1,9 @@
+## 1758 — Align live-reader contract test with source-to-layout speech mapping (TEST SOURCE UPDATED, NOT RUN)
+
+- 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `6d9e8effe7e95dd5dbd7ba39c0258230f70aaf4d`。
+- Updated the Activity contract test to assert the actual retained source-layout map and native view speech-position handoff, rather than an obsolete direct page-index call that was replaced by the source-to-layout highlight bridge.
+- Tests NOT EXECUTED; compilation/runtime unverified. No CI/workflow/build/APK/server/original APK/data action.
+
 ## 1757 — Keep the Canvas column renderer exhaustive for future typed column variants (SOURCE REVIEW UPDATED)
 
 - 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `5a45cc53af1276729d4d17a40cd977189cd07d27`。
