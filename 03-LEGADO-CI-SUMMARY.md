@@ -1,4 +1,4 @@
-- **1705:** Global TEXT-style inline images now use one pinned placeholder width and typed image columns with captured dimensions; missing dimensions/non-TEXT styles fail closed. Instrumentation tests ADDED, NOT EXECUTED.
+- **1705:** Global TEXT-style inline images now use one pinned placeholder width and typed image columns with captured dimensions; non-TEXT styles fail closed; the global TEXT branch performs no image-size lookup. Instrumentation tests ADDED, NOT EXECUTED.
 - **Current status — record 1705 (Phase 3):** Per-image URL options/style/click, standalone FULL/SINGLE/LEFT/RIGHT image geometry, HTML/HTML-image columns, title image and live reader publication remain open.
 - **1704:** Fixed forced [newpage] page-local Y reset; regression UPDATED, NOT EXECUTED.
 - **1703:** Added body-result → measured page assembler → source-layout page-offset path. Unsupported HTML/image results do not publish complete offsets. Tests ADDED, NOT EXECUTED.
