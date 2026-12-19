@@ -194,11 +194,6 @@ class LegadoPageHighlightSpacingTest {
 
     @Test
     fun pillClearanceUsesHighlightedFontSizeForNeighbourAdvanceAndRadius() {
-        val paint = TextPaint().apply {
-            textSize = 20f
-            density = 1f
-            textScaleX = 1.19f
-        }
         val style = HighlightStyle(
             fill = Color.RED,
             fillShape = HighlightStyle.FillShape.PILL,
@@ -207,6 +202,12 @@ class LegadoPageHighlightSpacingTest {
         val effectiveSize = io.legado.app.ui.book.read.page.HighlightDraw.textSize(20f, style)
         val baseCap = (20f * 1.06f + 4f) / 2f + 1f
         val styledCap = (effectiveSize * 1.06f + 4f) / 2f + 1f
+        val paint = TextPaint().apply { textSize = 20f; density = 1f }
+        val unscaledWidth = paint.measureText("a")
+        val minimumScale = styledCap / (unscaledWidth * effectiveSize / 20f)
+        val maximumScale = baseCap / unscaledWidth
+        assertTrue(minimumScale < maximumScale)
+        paint.textScaleX = (minimumScale + maximumScale) / 2f
         val styledPaint = TextPaint(paint).apply { textSize = effectiveSize }
         assertTrue(paint.measureText("a") < baseCap)
         assertTrue(styledPaint.measureText("a") > styledCap)

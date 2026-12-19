@@ -1,3 +1,9 @@
+## 1804 — Make the styled-font clearance regression device-independent (TEST REFINED; NOT RUN)
+
+- 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `ccee9ea5ea85b954ce5b0448e831ec0ea75a669f`。
+- Refined the 1802/1803 regression to derive a textScaleX between the base-font and highlighted-font PILL thresholds from the runtime's actual font metrics. This keeps the test discriminating without depending on a hard-coded Roboto glyph width or assuming a fixed scaled-density value.
+- Test NOT EXECUTED; compilation unverified. No CI/workflow/build/APK/server/original APK/data action.
+
 ## 1803 — Make the styled-font image-clearance regression discriminating (TEST FIXED; NOT RUN)
 
 - 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `2cc5a41e50fb2a8060691e99640d1ddcc9c24c36`。
