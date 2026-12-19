@@ -890,7 +890,6 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         canvas.drawBitmap(backBitmap, matrix, simulationBackPaint)
         simulationBackPaint.colorFilter = null
         val folderWidth = LegadoPageSimulationGeometry.folderShadowHalfWidth(frame)
-            .coerceAtLeast(1f)
         val folderLeft = (if (frame.corner.isRightTopOrLeftBottom) {
             frame.start1.x - 1f
         } else frame.start1.x - folderWidth - 1f).toInt().toFloat()
@@ -989,7 +988,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         pageTurnShadowPaint.shader = LinearGradient(
             0f, secondBounds.top.toFloat(), 0f, secondBounds.bottom.toFloat(),
             LegadoPageSimulationGeometry.orientGradientColors(
-                intArrayOf(0x80111111.toInt(), 0x11111111),
+                LegadoPageSimulationGeometry.frontPageShadowColors(),
                 reverse = LegadoPageSimulationGeometry.reverseShadowGradient(frame.corner),
             ),
             null, Shader.TileMode.CLAMP,

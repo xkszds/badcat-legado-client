@@ -72,7 +72,7 @@ class LegadoPageSimulationGeometryTest {
     }
 
     @Test
-    fun shadowPalettesRetainPinnedTransparentAlpha() {
+    fun shadowPalettesRetainPinnedTransparentAlphaForBothFrontShadows() {
         assertEquals(0xFF111111.toInt(), LegadoPageSimulationGeometry.backPageShadowColors()[0])
         assertEquals(0x00111111, LegadoPageSimulationGeometry.backPageShadowColors()[1])
         assertEquals(0x80111111.toInt(), LegadoPageSimulationGeometry.frontPageShadowColors()[0])

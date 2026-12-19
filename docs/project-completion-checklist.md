@@ -1,3 +1,10 @@
+## 1839 — Route both front-shadow draw sites through the pinned transparent palette (SOURCE + JVM REGRESSION UPDATED; NOT RUN)
+
+- 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `11b0d1d40cdc14f10c1324e1905ff8a8ec3be713`。
+- Final call-site audit after 1838 found the second front-shadow draw still carried the old translucent `0x11111111` literal even though the first front shadow and back shadow had been corrected. Replaced the remaining literal with the shared pinned `0x80111111, 0x00111111` palette provider.
+- Removed the extra one-pixel minimum clamp from folder-shadow width; upstream uses the computed Bezier width directly, including zero-width degenerate bounds.
+- Tightened the palette regression name to explicitly cover both front-shadow drawable color stops. Local helper smoke remains PASS; Android/JUnit tests NOT EXECUTED. No CI/workflow/APK/server/original APK/data action; UI unchanged.
+
 ## 1838 — Match simulation shadow alpha, integer bounds and upstream second-front extent (SOURCE + JVM REGRESSION ADDED; NOT RUN)
 
 - 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `fc1831923808c2bef8b4c3f226eb3efa55010268`。
