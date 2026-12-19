@@ -162,7 +162,7 @@ class LegadoPageChapterBodyLayoutProducerTest {
 
     @Test
     fun lowercasePerImageTextStylePreservesClickWithoutImageDimensions() {
-        val source = "cover.png,{\"style\":\"text\",\"click\":\"open\\"}"
+        val source = "cover.png,{\"style\":\"text\",\"click\":\"open\"}"
         val body = "before <img src=\"$source\"> after"
         val plan = LegadoPageChapterContentPlan.create(listOf(body), adaptSpecialStyle = true)
         val result = LegadoPageChapterBodyLayoutProducer.produce(
