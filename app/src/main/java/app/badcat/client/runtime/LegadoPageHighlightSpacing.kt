@@ -171,15 +171,17 @@ internal object LegadoPageHighlightSpacing {
             else -> return (column.endPx - column.startPx).coerceAtLeast(0f)
         }
         val measuredWidth = (column.endPx - column.startPx).coerceAtLeast(0f)
-        val basePaint = lines[cell.lineIndex].paintMetrics?.createTextPaint() ?: TextPaint()
-        if (column is LegadoPageHtmlColumn) applyHtmlPaint(basePaint, column)
+        val measurePaint = lines[cell.lineIndex].paintMetrics?.createTextPaint() ?: TextPaint()
+        if (column is LegadoPageHtmlColumn) applyHtmlPaint(measurePaint, column)
+        // Pinned Cell.advance measures at the effective (possibly highlighted)
+        // font size, not the paragraph's unstyled base size.
+        measurePaint.textSize = textSize(cell, lines)
         return when (column) {
             // StaticLayout's HTML cell bounds already contain native span/letter-spacing
             // advances. Paint.measureText omits some Layout-only advances (notably
-            // API 35 letter spacing), so using it as an upper bound undercounts the
-            // neighbour distance and needlessly insets the adjacent image.
+            // API 35 letter spacing), so use the measured HTML cell width directly.
             is LegadoPageHtmlColumn -> measuredWidth
-            else -> minOf(measuredWidth, basePaint.measureText(text))
+            else -> minOf(measuredWidth, measurePaint.measureText(text))
         }
     }
 
@@ -258,8 +260,12 @@ internal object LegadoPageHighlightSpacing {
     private fun isText(column: LegadoPageTypedColumn): Boolean =
         column is LegadoPageTextColumn || column is LegadoPageHtmlColumn
 
-    private fun textSize(cell: Cell, lines: List<LegadoPageMeasuredLineInput>): Float =
-        (cell.column as? LegadoPageHtmlColumn)?.textSizePx
+    private fun textSize(cell: Cell, lines: List<LegadoPageMeasuredLineInput>): Float {
+        val baseTextSize = (cell.column as? LegadoPageHtmlColumn)?.textSizePx
             ?: lines[cell.lineIndex].paintMetrics?.textSizePx
             ?: 16f
+        // Upstream Cell.textSize includes the active highlight font size; both
+        // PILL radius and neighbour advance must use the same measured metrics.
+        return HighlightDraw.textSize(baseTextSize, cell.style)
+    }
 }

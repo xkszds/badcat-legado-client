@@ -1,3 +1,9 @@
+## 1802 — Measure highlight neighbour clearance at the effective font size (SOURCE + ANDROID REGRESSION ADDED; NOT RUN)
+
+- 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `7089cf016a40e3423637daece0517e46052349d8`。
+- Corrected a pinned Cell metric mismatch: local PILL radius and text-neighbour advance previously used the unstyled paragraph text size, while the upstream cell uses `HighlightDraw.textSize(baseTextSize, style)`. The resolver now uses the effective highlighted font size for both the cap radius and ordinary-text advance; HTML continues to use its StaticLayout measured advance. This prevents a font-size + PILL highlight from reserving incorrect clearance against adjacent images.
+- Added an Android regression combining a larger highlighted font size, PILL geometry and an adjacent image. Test NOT EXECUTED; compilation unverified. No CI/workflow/build/APK/server/original APK/data action.
+
 ## 1801 — Use measured HTML advance for adjacent image clearance (SOURCE + ANDROID REGRESSION ADDED; NOT RUN)
 
 - 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `3dee9bd1368fba62cbe5093d0ba8a8529a3b58c2`。

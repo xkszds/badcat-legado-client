@@ -193,6 +193,37 @@ class LegadoPageHighlightSpacingTest {
     }
 
     @Test
+    fun pillClearanceUsesHighlightedFontSizeForNeighbourAdvanceAndRadius() {
+        val paint = TextPaint().apply { textSize = 20f; density = 1f }
+        val text = LegadoPageMeasuredLineInput(
+            text = "iiii", chapterPosition = 0, paragraphNumber = 1,
+            lineTopPx = 0f, lineBasePx = 20f, lineBottomPx = 24f,
+            paintMetrics = LegadoPageTextPaintMetrics.capture(paint),
+            columns = listOf(LegadoPageTextColumn(0f, 45f, 0, 4, "iiii")),
+        )
+        val image = LegadoPageMeasuredLineInput(
+            text = " ", chapterPosition = 4, paragraphNumber = 1,
+            lineTopPx = 24f, lineBasePx = 54f, lineBottomPx = 54f, isImage = true,
+            columns = listOf(
+                LegadoPageImageColumn(45f, 105f, 4, "cover.png", LegadoPageImageSize(60, 30), 0f),
+            ),
+        )
+        val result = LegadoPageHighlightSpacing.resolve(
+            listOf(text, image),
+            listOf(LegadoPageHighlightRange(
+                0, 4, HighlightStyle(
+                    fill = Color.RED,
+                    fillShape = HighlightStyle.FillShape.PILL,
+                    fontSize = 40f,
+                ),
+            )),
+        )
+        val adjusted = result.measuredLines[1].columns.single() as LegadoPageImageColumn
+        assertEquals(45f, adjusted.startPx, 0f)
+        assertEquals(105f, adjusted.endPx, 0f)
+    }
+
+    @Test
     fun noHighlightLeavesMeasuredImageGeometryUnchanged() {
         val image = LegadoPageMeasuredLineInput(
             text = " ",
