@@ -53,6 +53,57 @@ class LegadoPageSimulationGeometryTest {
     }
 
     @Test
+    fun folderShadowWidthUsesUpstreamIntegerMidpoints() {
+        val frame = LegadoPageSimulationFrame(
+            touch = LegadoPageSimulationPoint(200f, 300f),
+            corner = LegadoPageSimulationCorner(400, 800, false),
+            start1 = LegadoPageSimulationPoint(100.1f, 800f),
+            control1 = LegadoPageSimulationPoint(300.8f, 800f),
+            end1 = LegadoPageSimulationPoint(150f, 700f),
+            start2 = LegadoPageSimulationPoint(400f, 150.9f),
+            control2 = LegadoPageSimulationPoint(400f, 50.2f),
+            end2 = LegadoPageSimulationPoint(350f, 100f),
+            vertex1 = LegadoPageSimulationPoint(200f, 700f),
+            vertex2 = LegadoPageSimulationPoint(350f, 200f),
+            touchToCornerDistance = 500f,
+            degrees = 0f,
+        )
+        assertEquals(49.8f, LegadoPageSimulationGeometry.folderShadowHalfWidth(frame), 0.001f)
+    }
+
+    @Test
+    fun shadowPalettesRetainPinnedTransparentAlpha() {
+        assertEquals(0xFF111111.toInt(), LegadoPageSimulationGeometry.backPageShadowColors()[0])
+        assertEquals(0x00111111, LegadoPageSimulationGeometry.backPageShadowColors()[1])
+        assertEquals(0x80111111.toInt(), LegadoPageSimulationGeometry.frontPageShadowColors()[0])
+        assertEquals(0x00111111, LegadoPageSimulationGeometry.frontPageShadowColors()[1])
+    }
+
+    @Test
+    fun secondFrontShadowUsesUpstreamDistanceAdjustedIntegerBounds() {
+        val frame = LegadoPageSimulationFrame(
+            touch = LegadoPageSimulationPoint(200f, 300f),
+            corner = LegadoPageSimulationCorner(400, 800, false),
+            start1 = LegadoPageSimulationPoint(100f, 800f),
+            control1 = LegadoPageSimulationPoint(300f, 800f),
+            end1 = LegadoPageSimulationPoint(150f, 700f),
+            start2 = LegadoPageSimulationPoint(400f, -100f),
+            control2 = LegadoPageSimulationPoint(400f, -200f),
+            end2 = LegadoPageSimulationPoint(350f, -150f),
+            vertex1 = LegadoPageSimulationPoint(200f, 700f),
+            vertex2 = LegadoPageSimulationPoint(350f, 200f),
+            touchToCornerDistance = 500f,
+            degrees = 0f,
+        )
+        val bounds = LegadoPageSimulationGeometry.secondFrontShadowBounds(frame, 894.4272f, 800)
+        assertEquals(400, bounds.top)
+        assertEquals(401, bounds.bottom)
+        val distance = kotlin.math.hypot(400.0, -1000.0)
+        assertEquals((400f - 25f - distance).toInt(), bounds.left)
+        assertEquals((400f + 894.4272f - distance).toInt(), bounds.right)
+    }
+
+    @Test
     fun simulationShadowPalettesFollowPinnedGradientOrientation() {
         val pinnedPalette = intArrayOf(0x11, 0x22, 0x33)
         assertEquals(

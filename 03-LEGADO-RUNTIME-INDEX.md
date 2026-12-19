@@ -1,3 +1,10 @@
+## 1838 — Match simulation shadow alpha, integer bounds and upstream second-front extent (SOURCE + JVM REGRESSION ADDED; NOT RUN)
+
+- 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `fc1831923808c2bef8b4c3f226eb3efa55010268`。
+- Compared each local Canvas shadow with the pinned `GradientDrawable.setBounds` calls. Fixed three additional raster mismatches: upstream shadow terminal colors are transparent `0x00111111` (not translucent `0x11111111`); bounds are integer-truncated before drawing; and the second front shadow shifts its horizontal extent when its control-point distance exceeds the page diagonal.
+- Corrected folder-width calculation to truncate each Bezier midpoint before measuring its control-point distance, matching upstream's `.toInt()` semantics. Added pure geometry for exact second-front integer bounds and palette constants, all consumed by the live Canvas renderer.
+- Added JVM regressions for fractional midpoint rounding, transparent alpha and distance-adjusted second-front bounds. Raster/device verification and Android/JUnit execution remain pending. No CI/workflow/APK/server/original APK/data action; UI unchanged.
+
 ## 1837 — Correct simulation back/front shadow gradient orientation against pinned drawable axes (SOURCE + JVM REGRESSION ADDED; NOT RUN)
 
 - 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `6e7676433e61847b89535e1bbb2b190b0fc22f7b`。

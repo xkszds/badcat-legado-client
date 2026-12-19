@@ -6,6 +6,7 @@ import kotlin.math.hypot
 
 internal data class LegadoPageSimulationPoint(val x: Float, val y: Float)
 internal data class LegadoPageSimulationCorner(val x: Int, val y: Int, val isRightTopOrLeftBottom: Boolean)
+internal data class LegadoPageSimulationShadowBounds(val left: Int, val top: Int, val right: Int, val bottom: Int)
 internal data class LegadoPageSimulationFrame(
     val touch: LegadoPageSimulationPoint,
     val corner: LegadoPageSimulationCorner,
@@ -43,9 +44,50 @@ internal object LegadoPageSimulationGeometry {
      * midpoint-to-control distances for the folded-back page shadow.
      */
     fun folderShadowHalfWidth(frame: LegadoPageSimulationFrame): Float {
-        val horizontal = abs(frame.start1.x - frame.control1.x) / 2f
-        val vertical = abs(frame.start2.y - frame.control2.y) / 2f
+        // Upstream truncates each Bezier midpoint to Int before measuring the half-width.
+        val horizontalMidpoint = ((frame.start1.x + frame.control1.x) / 2f).toInt()
+        val verticalMidpoint = ((frame.start2.y + frame.control2.y) / 2f).toInt()
+        val horizontal = abs(horizontalMidpoint - frame.control1.x)
+        val vertical = abs(verticalMidpoint - frame.control2.y)
         return minOf(horizontal, vertical)
+    }
+
+    fun backPageShadowColors(): IntArray =
+        intArrayOf(0xFF111111.toInt(), 0x00111111)
+
+    fun frontPageShadowColors(): IntArray =
+        intArrayOf(0x80111111.toInt(), 0x00111111)
+
+    /** Exact integer bounds passed to the second upstream front-shadow GradientDrawable. */
+    fun secondFrontShadowBounds(
+        frame: LegadoPageSimulationFrame,
+        maxLength: Float,
+        viewHeight: Int,
+    ): LegadoPageSimulationShadowBounds {
+        require(maxLength.isFinite() && maxLength > 0f && viewHeight > 0)
+        val control = frame.control2
+        val top = if (frame.corner.isRightTopOrLeftBottom) {
+            control.y.toInt()
+        } else {
+            (control.y - 25f).toInt()
+        }
+        val bottom = if (frame.corner.isRightTopOrLeftBottom) {
+            (control.y + 25f).toInt()
+        } else {
+            (control.y + 1f).toInt()
+        }
+        val adjustedY = if (control.y < 0f) control.y - viewHeight else control.y
+        val distance = hypot(control.x.toDouble(), adjustedY.toDouble())
+        val left: Int
+        val right: Int
+        if (distance > maxLength) {
+            left = (control.x - 25f - distance).toInt()
+            right = (control.x + maxLength - distance).toInt()
+        } else {
+            left = (control.x - maxLength).toInt()
+            right = control.x.toInt()
+        }
+        return LegadoPageSimulationShadowBounds(left, top, right, bottom)
     }
 
     /**

@@ -1,3 +1,10 @@
+## 1838 — Match simulation shadow alpha, integer bounds and upstream second-front extent (SOURCE + JVM REGRESSION ADDED; NOT RUN)
+
+- 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `fc1831923808c2bef8b4c3f226eb3efa55010268`。
+- Compared each local Canvas shadow with the pinned `GradientDrawable.setBounds` calls. Fixed three additional raster mismatches: upstream shadow terminal colors are transparent `0x00111111` (not translucent `0x11111111`); bounds are integer-truncated before drawing; and the second front shadow shifts its horizontal extent when its control-point distance exceeds the page diagonal.
+- Corrected folder-width calculation to truncate each Bezier midpoint before measuring its control-point distance, matching upstream's `.toInt()` semantics. Added pure geometry for exact second-front integer bounds and palette constants, all consumed by the live Canvas renderer.
+- Added JVM regressions for fractional midpoint rounding, transparent alpha and distance-adjusted second-front bounds. Raster/device verification and Android/JUnit execution remain pending. No CI/workflow/APK/server/original APK/data action; UI unchanged.
+
 ## 1837 — Correct simulation back/front shadow gradient orientation against pinned drawable axes (SOURCE + JVM REGRESSION ADDED; NOT RUN)
 
 - 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `6e7676433e61847b89535e1bbb2b190b0fc22f7b`。
@@ -1903,7 +1910,7 @@
 ## 当前基线
 
 - 仓库：xkszds/badcat-legado-client；唯一开发分支：main；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
-- 最新第三类分页记录：1837（其间 1835、1836 已分别优化 sibling selector 内存和隔离 HTML/原生标点度量）。Native Canvas reader 已接入真实章节请求、request fence、UTF-16 source/layout map、阅读进度/书签/朗读、图片/链接/按钮回调、连续滚动、仿真卷页和双页合页；不再沿用 1818 时“仿真/滚动回退 WebView”的旧状态。
+- 最新第三类分页记录：1838（其间 1835、1836 已分别优化 sibling selector 内存和隔离 HTML/原生标点度量）。Native Canvas reader 已接入真实章节请求、request fence、UTF-16 source/layout map、阅读进度/书签/朗读、图片/链接/按钮回调、连续滚动、仿真卷页和双页合页；不再沿用 1818 时“仿真/滚动回退 WebView”的旧状态。
 - 1820–1823 已接入仿真卷页 Bezier 几何、四角拖拽、背面镜像、前后阴影路径及程序翻页起点；1824 补齐双页偏好、半宽布局、窗口尺寸重测和左右栏触摸；1828 接通 HTML 按钮的真实 Rhino 执行与生命周期取消。
 - 1825–1829 已补充内嵌/行内 CSS、段落边界与 review gap、HTML 原生文字 advance；但外部样式表、@font-face/本地字体供应、复杂 CSS、部分图片/标题图片/ZhLayout 高亮度量仍未完整闭合。
 - 1830 对照 pinned `SimulationPageDelegate.drawCurrentBackArea`，修正折页背面阴影宽度：必须取两个 Bezier 轴向中点到控制点距离的较小值；1831 的方向实现经逐个核对上游 GradientDrawable 构造后发现两处方向错误，已由 1837 统一纠正。1832 扩展嵌入 CSS 结构/属性选择器；1833 修正 `:not()` 参数特异性参与级联；1834 接入相邻/一般兄弟选择器。相关 Android 回归源码尚未运行。
@@ -1925,7 +1932,7 @@
 2. 字体：补齐 @font-face 与本地/网络字体供应、缓存和请求生命周期，确认字体替换后重新测量不会破坏 UTF-16 source/layout map 与 request fence。
 3. 图片/标题图片/ZhLayout：闭合 metric/padding、image-placeholder 高亮绘制/间距和点击/朗读映射。
 4. HighlightSpacing：按 pinned 上游继续核对完整 Insets/ParagraphEdge、显式水平 padding、metric+PILL、HTML/image/title 跨软换行/跨页邻接与 review gap。
-5. 仿真卷页：逐项验证 GradientDrawable 的颜色、边界、旋转/裁剪和 Canvas raster parity；1837 已纠正上游方向映射，但 1830/1831/1837 回归仍待执行。
+5. 仿真卷页：逐项验证 GradientDrawable 的颜色、边界、旋转/裁剪和 Canvas raster parity；1837 纠正阴影方向；1838 进一步对齐透明 alpha、整数边界、Bezier 中点截断和第二条前页阴影范围。1830/1831/1837/1838 回归仍待执行。
 6. 第三类全部闭合后，再按授权执行 API 28/35、第一层与完整验收；现有 Android/JUnit 未运行项目继续标注 NOT EXECUTED。
 
 ## 执行边界
