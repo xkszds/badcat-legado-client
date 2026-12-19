@@ -1,3 +1,12 @@
+## 1706 — Preserve per-image inline style, width and click URL options (PHASE 3; SOURCE + INSTRUMENTATION REGRESSION ADDED, NOT RUN)
+
+- 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `c3753d107ea96932398418de3d8991bb9f63ef92`。
+- Ported the pinned `AnalyzeUrl.paramPattern` + JSON option handling for per-image inline `style`, `width` and `click`. Lowercase `text` maps to `袮`, uppercase `TEXT` maps to `꧁`; both use the pinned review-character width. Width options scale only from a captured image size and the captured visible width; click actions are retained on `LegadoPageImageColumn`.
+- The pinned global TEXT style continues to bypass per-image options and does not require image-size lookup. Non-inline styles remain fail-closed until their separate page-image geometry is implemented; a width option without a captured size is also fail-closed.
+- Added instrumentation regressions for JSON option parsing, width scaling, click retention and non-inline stop behavior. Tests NOT EXECUTED; compilation unverified.
+- This closes only inline per-image `text`/`TEXT` options. Standalone FULL/SINGLE/LEFT/RIGHT image geometry, HTML images/Spanned columns, title image, full highlight-spacing geometry and live reader publication remain open. No Gradle/build/CI/APK/workflow/UI/original APK/data/server action.
+- Next: migrate standalone image page geometry with exact page-height/centering rules, then HTML spans and request-fenced reader publication.
+
 ## 1705 — Measure pinned global TEXT-style inline images as placeholder columns (PHASE 3; SOURCE + INSTRUMENTATION REGRESSION ADDED, NOT RUN)
 
 - 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `f636c2fdb6fd1a735907beca67a1cd1e5c67d0be`。

@@ -1,10 +1,11 @@
-- **1705:** Global TEXT-style inline images now use one pinned placeholder width and typed image columns with captured dimensions; non-TEXT styles fail closed; the global TEXT branch performs no image-size lookup. Instrumentation tests ADDED, NOT EXECUTED.
-- **Current status — record 1705 (Phase 3):** Per-image URL options/style/click, standalone FULL/SINGLE/LEFT/RIGHT image geometry, HTML/HTML-image columns, title image and live reader publication remain open.
+- **1706:** Per-image inline text/TEXT URL options now parse style/width/click; width uses captured dimensions, click is retained, and non-inline styles fail closed. Instrumentation tests ADDED, NOT EXECUTED.
+- **Current status — record 1706 (Phase 3):** Standalone FULL/SINGLE/LEFT/RIGHT image geometry, HTML images/Spanned columns, title image, full highlight-spacing geometry and live reader publication remain open.
+- **1705:** Global TEXT-style inline images use one pinned placeholder width; image-size lookup is not required. Instrumentation tests ADDED, NOT EXECUTED.
 - **1704:** Fixed forced [newpage] page-local Y reset; regression UPDATED, NOT EXECUTED.
 - **1703:** Added body-result → measured page assembler → source-layout page-offset path. Unsupported HTML/image results do not publish complete offsets. Tests ADDED, NOT EXECUTED.
 - **1702:** Page-offset mapping rejects measured page lists whose first TextPage position is not zero.
 - **1701:** Added exact source-layout-map conversion from measured TextPage positions to native BookContent UTF-16 offsets.
-- **1700:** The chapter body producer returns a complete source/layout map for plain-text and [newpage]-only plans; global TEXT inline images now also have a one-placeholder map when sizes are captured.
+- **1700:** The chapter body producer returns a complete source/layout map for plain-text and [newpage]-only plans; inline image placeholders are mapped one-to-one.
 - **1699:** Corrected source length to match native `BookContent.toString()` (inter-block newlines only, no trailing source newline).
 - **1698:** Measured page assembler consumes ordered UTF-16 [newpage] offsets.
 - **1697:** Added bidirectional UTF-16 source/layout mapping primitives and exact source coordinates for extracted HTML bodies.
