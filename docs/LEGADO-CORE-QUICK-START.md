@@ -1,3 +1,10 @@
+## 1717 — Connect title-image options to measured standalone geometry (PHASE 3; SOURCE + JVM REGRESSION ADDED, NOT RUN)
+
+- 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `7cfd6410df679ba39cd188d15f3878f76516d9b6`。
+- Added `LegadoPageTitleImageLayoutProducer`: title-specific URL options feed the shared pinned standalone-image geometry producer, retaining title ownership, chapter position, click action, width scaling, page-origin/centering and scroll-page behavior. Inline `text`/`TEXT` images are handed back to the title text caller without creating standalone image lines; missing standalone dimensions fail closed.
+- Added JVM regressions for title FULL geometry with percentage width/click, inline review-placeholder handoff and missing-dimension failure.
+- This closes the title-image option-to-geometry adapter only. It does NOT yet measure title text, merge inline placeholders into title text, calculate title spacing/title offsets, or orchestrate title/body pagination. Tests NOT EXECUTED; compilation unverified. No Gradle/build/CI/APK/workflow/server/original-app/data action; UI unchanged.
+
 ## 1716 — Match exact pinned HTML span measurement metrics (PHASE 3; SOURCE CORRECTION, REGRESSION SOURCE RETAINED, NOT RUN)
 
 - 日期：2026-12-19；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9；基于 main acfdb069f090a4d7fc4ac2e9f1730658db9f8819.

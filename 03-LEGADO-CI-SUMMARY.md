@@ -1,3 +1,5 @@
+- **1717:** Title-image option resolution now feeds standalone measured image geometry; inline title placeholders are returned without creating image lines. JVM regression ADDED, NOT EXECUTED. Title text and title/body orchestration remain open.
+- **Current status — record 1717 (Phase 3):** Title-image option-to-geometry adapter is implemented; HTML Spanned layout/columns/source mapping, title text/inline-image orchestration, complete highlight-spacing geometry, and request-fenced production reader publication remain open.
 ## 1716 — Match exact pinned HTML span measurement metrics (PHASE 3; SOURCE CORRECTION, REGRESSION SOURCE RETAINED, NOT RUN)
 
 - 日期：2026-12-19；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9；基于 main acfdb069f090a4d7fc4ac2e9f1730658db9f8819.
