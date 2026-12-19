@@ -1,3 +1,9 @@
+## 1767 — Preserve HTML MetricAffectingSpan typeface in native columns (SOURCE + ANDROID REGRESSION ADDED; NOT RUN)
+
+- 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `b77b49d67928e1aab07fa16db4bf0b328321f9bf`。
+- Continued tracing the native HTML conversion: StaticLayout measured Android MetricAffectingSpan runs, but Canvas columns previously retained only size/color/bold/italic and baseline shift. This caused HTML `<font face>`/TypefaceSpan runs to be measured with one family and drawn with the base reader family. The producer now applies the actual MetricAffectingSpan draw-state updates to a private TextPaint snapshot, stores a differing resolved Typeface on the immutable HTML column, and the Canvas renderer uses it for that run. Superscript/subscript baseline shift now comes from the same complete span pass, avoiding a separate incomplete span dispatch.
+- Added a `<font face='monospace'>` regression asserting that the resolved run typeface is retained. Android tests NOT EXECUTED; API 28/35 rendering and compilation remain unverified. This covers standard typeface spans, not custom font-provider loading, full CSS font fallback, or the HighlightSpacing second-pass reflow. No CI/workflow/build/APK/server/original APK/data action.
+
 ## 1766 — Preserve superscript and subscript baseline shifts in native HTML columns (SOURCE + ANDROID REGRESSION ADDED; NOT RUN)
 
 - 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `12d4f58ccf50add8331d585e78d964477ec8c925`。

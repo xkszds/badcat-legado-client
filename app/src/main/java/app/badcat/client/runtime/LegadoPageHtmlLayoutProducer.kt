@@ -13,6 +13,7 @@ import android.text.style.StrikethroughSpan
 import android.text.style.BackgroundColorSpan
 import android.text.style.SuperscriptSpan
 import android.text.style.SubscriptSpan
+import android.text.style.MetricAffectingSpan
 import android.graphics.Typeface
 import android.text.style.URLSpan
 
@@ -206,11 +207,15 @@ internal object LegadoPageHtmlLayoutProducer {
                     backgroundColor = spanned.getSpans(index, next, BackgroundColorSpan::class.java).firstOrNull()?.backgroundColor,
                     baselineShiftPx = run {
                         val styledPaint = TextPaint(paint)
-                        spanned.getSpans(index, next, SuperscriptSpan::class.java)
-                            .firstOrNull()?.updateDrawState(styledPaint)
-                        spanned.getSpans(index, next, SubscriptSpan::class.java)
-                            .firstOrNull()?.updateDrawState(styledPaint)
+                        spanned.getSpans(index, next, MetricAffectingSpan::class.java)
+                            .forEach { it.updateDrawState(styledPaint) }
                         styledPaint.baselineShift.toFloat()
+                    },
+                    typeface = run {
+                        val styledPaint = TextPaint(paint)
+                        spanned.getSpans(index, next, MetricAffectingSpan::class.java)
+                            .forEach { it.updateDrawState(styledPaint) }
+                        styledPaint.typeface?.takeIf { it != paint.typeface }
                     },
                 )
                 index = next

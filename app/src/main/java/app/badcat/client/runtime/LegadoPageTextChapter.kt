@@ -1,6 +1,7 @@
 package app.badcat.client.runtime
 
 import java.util.Collections
+import android.graphics.Typeface
 
 /**
  * Measured page-column contracts for the isolated Legado pagination model.
@@ -50,6 +51,8 @@ internal data class LegadoPageHtmlColumn(
     val backgroundColor: Int? = null,
     /** Android SuperscriptSpan/SubscriptSpan baseline shift captured during StaticLayout measurement. */
     val baselineShiftPx: Float = 0f,
+    /** Typeface resolved by Android MetricAffectingSpan (e.g. HTML font face). */
+    val typeface: Typeface? = null,
 ) : LegadoPageTypedColumn {
     init {
         requireValidColumnRange(startPx, endPx, chapterStart, chapterEnd)
