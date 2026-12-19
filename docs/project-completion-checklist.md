@@ -1,3 +1,14 @@
+## 1741 — Trace independent pagination into the active reader and identify the renderer boundary (CALL-CHAIN AUDIT; MIGRATION STILL OPEN)
+
+- 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `cedee715405c79eadd067bce7bf30092954aef0a`。
+- Re-read the required project instructions, quick-start, completion status, third-category index and CI summary. Compared the pinned `HighlightSpacing` / `HighlightDraw` sources with the current independent column/line model.
+- Production call-site search confirms the independent `LegadoPageChapterTitleLayoutProducer`, `LegadoPageChapterBodyLayoutProducer`, `LegadoPageTextLayoutAssembler` and `LegadoPageLayoutInputResolver` currently have no live reader invocation. Their references are declarations and regression sources, not the active reader flow.
+- Traced `SourceChapterActivity`: `renderReaderDocument()` feeds `ReaderCssDocument.build()` into `WebView.loadDataWithBaseURL()`; optional paragraph mode uses `ReaderParagraphAdapter` / `RecyclerView`. `readAloudSnapshot()` omits `pageOffsetTable`, leaving its default null. No production assignment currently publishes an independently measured page table.
+- Pinned `HighlightSpacing` is coupled to the old `TextChapter`, `TextLine`, `BaseColumn` / `TextBaseColumn` / `TextHtmlColumn`, `ChapterProvider`, `ReadBookConfig`, `PaintPool`, `HighlightDraw` and native page renderer. Those old page entities/renderer are absent from the current tree; the independent model has different typed columns and no Canvas text renderer. Copying the old file unchanged would not compile or satisfy request-scoped isolation.
+- **Safety decision:** do not attach native measured page offsets to the WebView/RecyclerView reader. Those are different layout coordinate systems; doing so would misreport page numbers and speech jumps. Do not claim highlight geometry is complete from the geometry helper alone.
+- No production source changed in this record. No CI, workflow, build/APK, server, original APK or original data action. All pagination closure groups remain open where not explicitly completed by records 1736–1740.
+- Required next implementation boundary: provide a real request-fenced page-rendering host that consumes the independent chapter model while preserving the existing reader appearance/behavior; then connect measured layout, HighlightSpacing/HighlightDraw, cancellation/publication and page-offset consumers to that same renderer. Until that host exists, native page-offset publication and end-to-end page validation must remain disabled.
+
 ## 1740 — Migrate pinned highlight geometry primitives and upstream regression fixtures (SOURCE + TEST ADDED, NOT RUN)
 
 - 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `4e57358c969b7b530fd6dc914a30e425ba62eae9`。
