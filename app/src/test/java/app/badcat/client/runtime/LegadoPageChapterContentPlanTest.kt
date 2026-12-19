@@ -36,7 +36,7 @@ class LegadoPageChapterContentPlanTest {
         val contents = listOf("first", "[newpage]", "last")
         val plan = LegadoPageChapterContentPlan.create(contents, adaptSpecialStyle = true)
 
-        assertEquals(contents.joinToString("\\n").length, plan.sourceLengthUtf16)
+        assertEquals(contents.joinToString("\n").length, plan.sourceLengthUtf16)
         assertEquals(
             plan.sourceLengthUtf16,
             plan.blocks.last().sourceStartUtf16 + plan.blocks.last().sourceLengthUtf16,
