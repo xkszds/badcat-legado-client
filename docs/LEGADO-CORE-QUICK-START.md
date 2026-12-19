@@ -1,3 +1,10 @@
+## 1724 — Preserve UTF-16/code-point distinction for inline title-image width (SOURCE + REGRESSION UPDATED, NOT RUN)
+
+- 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `eeadd4c78c9082dd427064279000077ef0f9b496`。
+- Follow-up review found the inline title placeholder width override is indexed by code points in `ParagraphTextMetrics`, while the title's absolute chapter coordinates remain UTF-16. Corrected the override key to `String.codePointCount(0, length)`; expanded the title regression with a supplementary emoji before the inline placeholder so the code-point/UTF-16 distinction is exercised.
+- Source and Android regression source UPDATED; NOT EXECUTED, compilation unverified.
+- This only strengthens the inline-title-image closure. HTML Spanned production/source mapping, title-review insets, full review/highlight geometry, live reader producer invocation/page-offset publication, request-generation lifecycle and executed regression closure remain open. No build/CI/APK/workflow/server/original-app/data action; UI unchanged.
+
 ## 1723 — Inline title-image columns and pagination Phase 3 naming (SOURCE + REGRESSION SOURCE ADDED, NOT RUN)
 
 - Fixed inline title-image handling: the pinned one-character `text`/`TEXT` placeholder is now measured in the title text stream and replaced by a typed image column retaining source/click metadata. Standalone title-image ordering and UTF-16 title/body boundary remain intact.
