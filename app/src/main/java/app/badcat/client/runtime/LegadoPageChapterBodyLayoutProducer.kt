@@ -42,8 +42,10 @@ internal object LegadoPageChapterBodyLayoutProducer {
         indentCharWidthPx: Float = paint.textSize,
         imageStyle: String? = null,
         imageSizes: Map<String, LegadoPageImageSize> = emptyMap(),
+        visibleWidthPx: Int = lineWidthPx,
     ): Result {
         require(chapterLayoutStartUtf16 >= 0 && firstParagraphNumber >= 0)
+        require(visibleWidthPx > 0)
         val capturedImageSizes = imageSizes.toMap()
         var layoutPosition = chapterLayoutStartUtf16
         var paragraphNumber = firstParagraphNumber
@@ -66,24 +68,33 @@ internal object LegadoPageChapterBodyLayoutProducer {
                     val inlineImages = if (block.images.isEmpty()) {
                         emptyList()
                     } else {
-                        if (!imageStyle.equals("TEXT", ignoreCase = true)) {
-                            unsupported = block.index
-                            break
-                        }
-                        block.images
+                        block.images.map { image ->
+                            LegadoPageImageOptionsParser.resolveInline(
+                                image = image,
+                                globalImageStyle = imageStyle,
+                                imageSizes = capturedImageSizes,
+                                visibleWidthPx = visibleWidthPx,
+                            )
+                        }.takeIf { resolved -> resolved.all { it != null } }
+                            ?.filterNotNull()
+                            ?: run {
+                                unsupported = block.index
+                                break
+                            }
                     }
                     val normalizedSource = block.sourceText.replace(IMAGE_PLACEHOLDER, IMAGE_REPLACEMENT)
                     val textBuilder = StringBuilder(normalizedSource.length)
-                    val placeholderOffsets = ArrayList<Pair<Int, LegadoPageChapterContentPlan.ImageReference>>()
+                    val placeholderOffsets = ArrayList<Pair<Int, LegadoPageInlineImage>>()
                     var sourceCursor = 0
-                    for (image in inlineImages) {
+                    for (inlineImage in inlineImages) {
+                        val image = inlineImage.reference
                         if (image.startUtf16 < sourceCursor || image.endUtf16 > normalizedSource.length) {
                             unsupported = block.index
                             break
                         }
                         textBuilder.append(normalizedSource, sourceCursor, image.startUtf16)
-                        placeholderOffsets += textBuilder.length to image
-                        textBuilder.append(IMAGE_PLACEHOLDER)
+                        placeholderOffsets += textBuilder.length to inlineImage
+                        textBuilder.append(inlineImage.placeholderChar)
                         sourceCursor = image.endUtf16
                     }
                     if (unsupported == block.index) break
@@ -108,7 +119,7 @@ internal object LegadoPageChapterBodyLayoutProducer {
                             indentCharWidthPx = indentCharWidthPx,
                             widthOverrides = widthOverrides,
                         ).map { line ->
-                            val imageColumns = placeholderOffsets.mapNotNull { (localOffset, image) ->
+                            val imageColumns = placeholderOffsets.mapNotNull { (localOffset, inlineImage) ->
                                 val absoluteOffset = layoutPosition + localOffset
                                 val textColumn = line.columns.filterIsInstance<LegadoPageTextColumn>()
                                     .firstOrNull { it.chapterStart == absoluteOffset }
@@ -117,9 +128,10 @@ internal object LegadoPageChapterBodyLayoutProducer {
                                     startPx = textColumn.startPx,
                                     endPx = textColumn.endPx,
                                     chapterStart = absoluteOffset,
-                                    source = image.source,
-                                    imageSize = capturedImageSizes[image.source],
+                                    source = inlineImage.reference.source,
+                                    imageSize = inlineImage.imageSize,
                                     touchExtensionPx = 0f,
+                                    click = inlineImage.click,
                                 )
                             }.associateBy { it.chapterStart }
                             if (imageColumns.isEmpty()) line else line.copy(
@@ -131,6 +143,16 @@ internal object LegadoPageChapterBodyLayoutProducer {
                                     }
                                 },
                             )
+                        }
+                        if (placeholderOffsets.isNotEmpty()) {
+                            val emittedImageOffsets = measured.flatMap { it.columns }
+                                .filterIsInstance<LegadoPageImageColumn>()
+                                .map { it.chapterStart }
+                                .toSet()
+                            if (emittedImageOffsets.size != placeholderOffsets.size) {
+                                unsupported = block.index
+                                break
+                            }
                         }
                         lines += measured
                         top = measured.lastOrNull()?.lineBottomPx ?: top
@@ -145,7 +167,7 @@ internal object LegadoPageChapterBodyLayoutProducer {
         val sourceLayoutMap = if (unsupported == null) {
             LegadoPageChapterSourceLayoutMapper.create(
                 plan,
-                inlineImagesSupported = imageStyle.equals("TEXT", ignoreCase = true),
+                inlineImagesSupported = true,
             )
         } else {
             null

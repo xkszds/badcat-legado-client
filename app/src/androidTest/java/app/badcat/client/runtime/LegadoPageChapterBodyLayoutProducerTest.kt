@@ -129,6 +129,64 @@ class LegadoPageChapterBodyLayoutProducerTest {
     }
 
     @Test
+    fun perImageTextStyleOptionsPreserveClickAndScaleCapturedDimensions() {
+        val source = "cover.png,{\"style\":\"TEXT\",\"width\":\"50%\",\"click\":\"open"}"
+        val tag = "<img src=\"$source\">"
+        val body = "before $tag after"
+        val size = LegadoPageImageSize(80, 40)
+        val plan = LegadoPageChapterContentPlan.create(listOf(body), adaptSpecialStyle = true)
+        val result = LegadoPageChapterBodyLayoutProducer.produce(
+            plan = plan,
+            paint = TextPaint().apply { textSize = 20f },
+            chapterLayoutStartUtf16 = 0,
+            firstParagraphNumber = 1,
+            topPx = 0f,
+            lineWidthPx = 240,
+            lineHeightPx = 28f,
+            lineSpacingMultiplier = 1f,
+            punctuationMode = PunctuationCompressMode.None,
+            useZhLayout = false,
+            imageStyle = "FULL",
+            imageSizes = mapOf(source to size),
+            visibleWidthPx = 240,
+        )
+
+        val imageColumn = result.measuredLines.flatMap { it.columns }
+            .filterIsInstance<LegadoPageImageColumn>()
+            .single()
+        assertTrue(result.isComplete)
+        assertEquals(source, imageColumn.source)
+        assertEquals("open", imageColumn.click)
+        assertEquals(LegadoPageImageSize(120, 60), imageColumn.imageSize)
+    }
+
+    @Test
+    fun nonInlinePerImageStylesRemainExplicitStopPoints() {
+        val source = "cover.png,{\"style\":\"FULL\"}"
+        val body = "before <img src=\"$source\"> after"
+        val plan = LegadoPageChapterContentPlan.create(listOf(body), adaptSpecialStyle = true)
+        val result = LegadoPageChapterBodyLayoutProducer.produce(
+            plan = plan,
+            paint = TextPaint().apply { textSize = 20f },
+            chapterLayoutStartUtf16 = 0,
+            firstParagraphNumber = 1,
+            topPx = 0f,
+            lineWidthPx = 240,
+            lineHeightPx = 28f,
+            lineSpacingMultiplier = 1f,
+            punctuationMode = PunctuationCompressMode.None,
+            useZhLayout = false,
+            imageStyle = "FULL",
+            imageSizes = mapOf(source to LegadoPageImageSize(800, 600)),
+        )
+
+        assertFalse(result.isComplete)
+        assertEquals(0, result.unsupportedBlockIndex)
+        assertTrue(result.measuredLines.isEmpty())
+        assertEquals(null, result.sourceLayoutMap)
+    }
+
+    @Test
     fun stopsBeforeInlineImageUntilImageColumnsCanBeMeasured() {
         val plan = LegadoPageChapterContentPlan.create(
             listOf("before <img src=\"cover.png\"> after", "later"),
