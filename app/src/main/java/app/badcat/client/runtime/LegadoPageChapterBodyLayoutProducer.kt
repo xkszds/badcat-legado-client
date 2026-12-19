@@ -5,10 +5,9 @@ import io.legado.app.constant.PunctuationCompressMode
 import java.util.Collections
 
 /**
- * Connects the immutable chapter-body dispatch plan to the existing paragraph
- * measurement producer. Ordinary text blocks and pinned global/per-image inline
- * image styles are measurable here; HTML and non-inline image styles remain explicit
- * stop points rather than being flattened or assigned guessed offsets.
+ * Connects the immutable chapter-body dispatch plan to paragraph and image
+ * measurement. Every emitted image occupies exactly one UTF-16 layout position.
+ * HTML remains a separate producer because its Spanned offsets cannot be flattened.
  */
 internal object LegadoPageChapterBodyLayoutProducer {
 
@@ -20,7 +19,7 @@ internal object LegadoPageChapterBodyLayoutProducer {
         val unsupportedBlockIndex: Int?,
         val nextLayoutPositionUtf16: Int,
         val nextParagraphNumber: Int,
-        /** Complete body-local source/layout map; null when HTML or a non-inline image style is unsupported. */
+        /** Complete body-local source/layout map; null when HTML or image inputs are unresolved. */
         val sourceLayoutMap: LegadoPageSourceLayoutMap?,
     ) {
         val isComplete: Boolean get() = unsupportedBlockIndex == null
@@ -43,9 +42,17 @@ internal object LegadoPageChapterBodyLayoutProducer {
         imageStyle: String? = null,
         imageSizes: Map<String, LegadoPageImageSize> = emptyMap(),
         visibleWidthPx: Int = lineWidthPx,
+        visibleHeightPx: Int = 0,
+        isScrollPageAnimation: Boolean = false,
+        imageParagraphSpacingPx: Float = 0f,
+        imageTouchExtensionPx: Float = 0f,
     ): Result {
         require(chapterLayoutStartUtf16 >= 0 && firstParagraphNumber >= 0)
         require(visibleWidthPx > 0)
+        require(topPx.isFinite() && topPx >= 0f)
+        require(imageParagraphSpacingPx.isFinite() && imageParagraphSpacingPx >= 0f)
+        require(imageTouchExtensionPx.isFinite() && imageTouchExtensionPx >= 0f)
+
         val capturedImageSizes = imageSizes.toMap()
         var layoutPosition = chapterLayoutStartUtf16
         var paragraphNumber = firstParagraphNumber
@@ -53,6 +60,28 @@ internal object LegadoPageChapterBodyLayoutProducer {
         val lines = ArrayList<LegadoPageMeasuredLineInput>()
         val pageBreaks = ArrayList<Int>()
         var unsupported: Int? = null
+        val reviewCharWidth = paint.measureText(IMAGE_PLACEHOLDER.toString()) * REVIEW_CHAR_WIDTH_SCALE
+
+        fun appendTextSegment(text: String, chapterStart: Int) {
+            if (text.isBlank()) return
+            val measured = LegadoPageParagraphLayoutProducer.produce(
+                text = text,
+                paint = paint,
+                chapterStartUtf16 = chapterStart,
+                paragraphNumber = paragraphNumber,
+                topPx = top,
+                lineWidthPx = lineWidthPx,
+                lineHeightPx = lineHeightPx,
+                lineSpacingMultiplier = lineSpacingMultiplier,
+                punctuationMode = punctuationMode,
+                useZhLayout = useZhLayout,
+                indentCodePoints = indentCodePoints,
+                fullJustify = fullJustify,
+                indentCharWidthPx = indentCharWidthPx,
+            )
+            lines += measured
+            top = measured.lastOrNull()?.lineBottomPx ?: top
+        }
 
         for (block in plan.blocks) {
             when (block.kind) {
@@ -65,110 +94,111 @@ internal object LegadoPageChapterBodyLayoutProducer {
                     break
                 }
                 LegadoPageChapterContentPlan.Kind.TEXT -> {
-                    val inlineImages: List<LegadoPageInlineImage> = if (block.images.isEmpty()) {
-                        emptyList()
-                    } else {
-                        val resolved = block.images.map { image ->
-                            LegadoPageImageOptionsParser.resolveInline(
-                                image = image,
-                                globalImageStyle = imageStyle,
-                                imageSizes = capturedImageSizes,
-                                visibleWidthPx = visibleWidthPx,
-                            )
-                        }
-                        if (resolved.any { it == null }) {
+                    val normalizedSource = block.sourceText.replace(IMAGE_PLACEHOLDER, IMAGE_REPLACEMENT)
+                    val resolvedImages = ArrayList<LegadoPageResolvedImage>(block.images.size)
+                    for (image in block.images) {
+                        val resolved = LegadoPageImageOptionsParser.resolve(
+                            image = image,
+                            globalImageStyle = imageStyle,
+                            imageSizes = capturedImageSizes,
+                            visibleWidthPx = visibleWidthPx,
+                        )
+                        if (resolved == null || (!resolved.isInline && visibleHeightPx <= 0)) {
                             unsupported = block.index
                             break
                         }
-                        resolved.filterNotNull()
+                        resolvedImages += resolved
                     }
-                    val normalizedSource = block.sourceText.replace(IMAGE_PLACEHOLDER, IMAGE_REPLACEMENT)
-                    val textBuilder = StringBuilder(normalizedSource.length)
-                    val placeholderOffsets = ArrayList<Pair<Int, LegadoPageInlineImage>>()
+                    if (unsupported == block.index) break
+
                     var sourceCursor = 0
-                    for (inlineImage in inlineImages) {
-                        val image = inlineImage.reference
+                    var hasMeasuredContent = false
+                    for (resolved in resolvedImages) {
+                        val image = resolved.reference
                         if (image.startUtf16 < sourceCursor || image.endUtf16 > normalizedSource.length) {
                             unsupported = block.index
                             break
                         }
-                        textBuilder.append(normalizedSource, sourceCursor, image.startUtf16)
-                        placeholderOffsets += textBuilder.length to inlineImage
-                        textBuilder.append(inlineImage.placeholderChar)
-                        sourceCursor = image.endUtf16
-                    }
-                    if (unsupported == block.index) break
-                    textBuilder.append(normalizedSource, sourceCursor, normalizedSource.length)
-                    val text = textBuilder.toString()
-                    val reviewCharWidth = paint.measureText(IMAGE_PLACEHOLDER.toString()) * REVIEW_CHAR_WIDTH_SCALE
-                    val widthOverrides = placeholderOffsets.associate { it.first to reviewCharWidth }
-                    if (text.isNotBlank()) {
-                        val measured = LegadoPageParagraphLayoutProducer.produce(
-                            text = text,
-                            paint = paint,
-                            chapterStartUtf16 = layoutPosition,
-                            paragraphNumber = paragraphNumber,
-                            topPx = top,
-                            lineWidthPx = lineWidthPx,
-                            lineHeightPx = lineHeightPx,
-                            lineSpacingMultiplier = lineSpacingMultiplier,
-                            punctuationMode = punctuationMode,
-                            useZhLayout = useZhLayout,
-                            indentCodePoints = indentCodePoints,
-                            fullJustify = fullJustify,
-                            indentCharWidthPx = indentCharWidthPx,
-                            widthOverrides = widthOverrides,
-                        ).map { line ->
-                            val imageColumns = placeholderOffsets.mapNotNull { (localOffset, inlineImage) ->
-                                val absoluteOffset = layoutPosition + localOffset
-                                val textColumn = line.columns.filterIsInstance<LegadoPageTextColumn>()
-                                    .firstOrNull { it.chapterStart == absoluteOffset }
-                                    ?: return@mapNotNull null
-                                LegadoPageImageColumn(
-                                    startPx = textColumn.startPx,
-                                    endPx = textColumn.endPx,
-                                    chapterStart = absoluteOffset,
-                                    source = inlineImage.reference.source,
-                                    imageSize = inlineImage.imageSize,
-                                    touchExtensionPx = 0f,
-                                    click = inlineImage.click,
-                                )
-                            }.associateBy { it.chapterStart }
-                            if (imageColumns.isEmpty()) line else line.copy(
-                                columns = line.columns.map { column ->
-                                    if (column is LegadoPageTextColumn) {
-                                        imageColumns[column.chapterStart] ?: column
-                                    } else {
-                                        column
-                                    }
-                                },
+                        val prefix = normalizedSource.substring(sourceCursor, image.startUtf16)
+                        appendTextSegment(prefix, layoutPosition + sourceCursor)
+                        if (prefix.isNotBlank()) hasMeasuredContent = true
+
+                        if (resolved.isInline) {
+                            val placeholder = requireNotNull(resolved.placeholderChar).toString()
+                            val measured = LegadoPageParagraphLayoutProducer.produce(
+                                text = placeholder,
+                                paint = paint,
+                                chapterStartUtf16 = layoutPosition + image.startUtf16,
+                                paragraphNumber = paragraphNumber,
+                                topPx = top,
+                                lineWidthPx = lineWidthPx,
+                                lineHeightPx = lineHeightPx,
+                                lineSpacingMultiplier = lineSpacingMultiplier,
+                                punctuationMode = punctuationMode,
+                                useZhLayout = useZhLayout,
+                                indentCodePoints = 0,
+                                fullJustify = false,
+                                indentCharWidthPx = indentCharWidthPx,
+                                widthOverrides = mapOf(0 to reviewCharWidth),
                             )
-                        }
-                        if (placeholderOffsets.isNotEmpty()) {
-                            val emittedImageOffsets = measured.flatMap { it.columns }
-                                .filterIsInstance<LegadoPageImageColumn>()
-                                .map { it.chapterStart }
-                                .toSet()
-                            if (emittedImageOffsets.size != placeholderOffsets.size) {
+                            val measuredLine = measured.singleOrNull()
+                            val textColumn = measuredLine?.columns
+                                ?.filterIsInstance<LegadoPageTextColumn>()
+                                ?.singleOrNull()
+                            if (measuredLine == null || textColumn == null) {
                                 unsupported = block.index
                                 break
                             }
+                            val imageColumn = LegadoPageImageColumn(
+                                startPx = textColumn.startPx,
+                                endPx = textColumn.endPx,
+                                chapterStart = layoutPosition + image.startUtf16,
+                                source = image.source,
+                                imageSize = resolved.imageSize,
+                                touchExtensionPx = imageTouchExtensionPx,
+                                click = resolved.click,
+                            )
+                            lines += measuredLine.copy(
+                                columns = measuredLine.columns.map { column ->
+                                    if (column === textColumn) imageColumn else column
+                                },
+                            )
+                            top = measuredLine.lineBottomPx
+                        } else {
+                            val geometry = LegadoPageStandaloneImageLayoutProducer.produce(
+                                source = image.source,
+                                click = resolved.click,
+                                imageSize = requireNotNull(resolved.imageSize),
+                                imageStyle = resolved.style,
+                                chapterPosition = layoutPosition + image.startUtf16,
+                                paragraphNumber = paragraphNumber,
+                                currentTopPx = top,
+                                visibleWidthPx = visibleWidthPx,
+                                visibleHeightPx = visibleHeightPx,
+                                paragraphSpacingPx = imageParagraphSpacingPx,
+                                isScrollPageAnimation = isScrollPageAnimation,
+                                touchExtensionPx = imageTouchExtensionPx,
+                            )
+                            lines += geometry.line.copy(startsNewPage = geometry.startsNewPage)
+                            top = geometry.nextTopPx
                         }
-                        lines += measured
-                        top = measured.lastOrNull()?.lineBottomPx ?: top
-                        paragraphNumber++
+                        hasMeasuredContent = true
+                        sourceCursor = image.endUtf16
                     }
-                    // TextChapterLayout appends one newline after every ordinary body block,
-                    // including an empty/whitespace-only block.
-                    layoutPosition = Math.addExact(layoutPosition, text.length + 1)
+                    if (unsupported == block.index) break
+                    val suffix = normalizedSource.substring(sourceCursor)
+                    appendTextSegment(suffix, layoutPosition + sourceCursor)
+                    if (suffix.isNotBlank()) hasMeasuredContent = true
+
+                    // TextChapterLayout appends one synthetic newline after every ordinary body block.
+                    layoutPosition = Math.addExact(layoutPosition, normalizedSource.length + 1)
+                    if (hasMeasuredContent) paragraphNumber++
                 }
             }
         }
+
         val sourceLayoutMap = if (unsupported == null) {
-            LegadoPageChapterSourceLayoutMapper.create(
-                plan,
-                inlineImagesSupported = true,
-            )
+            LegadoPageChapterSourceLayoutMapper.create(plan, inlineImagesSupported = true)
         } else {
             null
         }

@@ -1,3 +1,13 @@
+## 1707 — Port standalone image placement into chapter measurement and page assembly (PHASE 3; SOURCE + REGRESSION ADDED, NOT RUN)
+
+- 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `461921b71a5e51f2147762122acb718e1d6a1a21`。
+- Added request-input-only standalone image geometry for the pinned FULL/SINGLE/LEFT/RIGHT/default branches. FULL uses visible width and pinned overflow behavior (including scroll-page overflow); SINGLE reserves a page and preserves vertical centering; ordinary images are bounded by the viewport and LEFT/RIGHT preserve horizontal alignment. URL-option width/click and the one-character UTF-16 image placeholder are retained.
+- Connected non-inline image matches in the chapter-body producer to the standalone geometry result and measured page assembler. Image-owned page starts now reset page origin without erasing SINGLE centering; scroll FULL images may exceed the viewport without an unintended page split. Source/layout mapping still consumes the complete image tag as one layout placeholder.
+- Standalone dimensions are read only from the immutable captured image-size map. No image download/cache write, database mutation, original APK/data access, or UI change was introduced.
+- Added JVM geometry/assembler regressions and Android instrumentation coverage for standalone image placement, source offsets and click retention. Tests NOT EXECUTED; compilation unverified.
+- This closes standalone image geometry for the current ordinary-text image path only. HTML Spanned/image/button columns, title/title-image orchestration, complete highlight-spacing geometry and request-fenced production reader publication remain open. No Gradle/build/CI/APK/workflow/server action.
+- Next: implement HTML Spanned line/column measurement with exact image/button span offsets and source mapping, then title/title-image orchestration, highlight geometry and live request-fenced publication.
+
 ## 1706 — Preserve per-image inline style, width and click URL options (PHASE 3; SOURCE + INSTRUMENTATION REGRESSION ADDED, NOT RUN)
 
 - 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `c3753d107ea96932398418de3d8991bb9f63ef92`。

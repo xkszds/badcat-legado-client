@@ -188,8 +188,8 @@ class LegadoPageChapterBodyLayoutProducerTest {
     }
 
     @Test
-    fun nonInlinePerImageStylesRemainExplicitStopPoints() {
-        val source = "cover.png,{\"style\":\"FULL\"}"
+    fun nonInlinePerImageStylesProduceStandaloneImageLinesAndPageGeometry() {
+        val source = "cover.png,{\"style\":\"FULL\",\"click\":\"open\"}"
         val body = "before <img src=\"$source\"> after"
         val plan = LegadoPageChapterContentPlan.create(listOf(body), adaptSpecialStyle = true)
         val result = LegadoPageChapterBodyLayoutProducer.produce(
@@ -197,7 +197,7 @@ class LegadoPageChapterBodyLayoutProducerTest {
             paint = TextPaint().apply { textSize = 20f },
             chapterLayoutStartUtf16 = 0,
             firstParagraphNumber = 1,
-            topPx = 0f,
+            topPx = 500f,
             lineWidthPx = 240,
             lineHeightPx = 28f,
             lineSpacingMultiplier = 1f,
@@ -205,12 +205,22 @@ class LegadoPageChapterBodyLayoutProducerTest {
             useZhLayout = false,
             imageStyle = "FULL",
             imageSizes = mapOf(source to LegadoPageImageSize(800, 600)),
+            visibleWidthPx = 240,
+            visibleHeightPx = 600,
         )
 
-        assertFalse(result.isComplete)
-        assertEquals(0, result.unsupportedBlockIndex)
-        assertTrue(result.measuredLines.isEmpty())
-        assertEquals(null, result.sourceLayoutMap)
+        val imageLine = result.measuredLines.single { it.isImage }
+        val imageColumn = imageLine.columns.filterIsInstance<LegadoPageImageColumn>().single()
+        assertTrue(result.isComplete)
+        assertEquals(null, result.unsupportedBlockIndex)
+        assertTrue(imageLine.startsNewPage)
+        assertEquals(0f, imageLine.lineTopPx)
+        assertEquals(body.indexOf(tag), imageColumn.chapterStart)
+        assertEquals(source, imageColumn.source)
+        assertEquals("open", imageColumn.click)
+        assertEquals(1, imageLine.text.length)
+        assertEquals(plan.sourceLengthUtf16, result.sourceLayoutMap?.sourceLengthUtf16)
+        assertEquals(plan.sourceLengthUtf16 - tag.length + 2, result.sourceLayoutMap?.layoutLengthUtf16)
     }
 
     @Test

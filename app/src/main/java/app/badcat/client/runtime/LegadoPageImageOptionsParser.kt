@@ -4,7 +4,7 @@ import io.legado.app.model.analyzeRule.AnalyzeUrl
 import io.legado.app.utils.GSON
 import io.legado.app.utils.fromJsonObject
 
-/** One inline image that has been resolved without performing image/cache I/O. */
+/** Compatibility view for callers that consume only an inline placeholder. */
 internal data class LegadoPageInlineImage(
     val reference: LegadoPageChapterContentPlan.ImageReference,
     val placeholderChar: Char,
@@ -12,10 +12,18 @@ internal data class LegadoPageInlineImage(
     val imageSize: LegadoPageImageSize?,
 )
 
-/**
- * Parses the pinned AnalyzeUrl URL-option suffix and resolves only inline styles.
- * Non-inline styles are left to the dedicated page-image producer.
- */
+/** One image resolved only from immutable request inputs; no image/cache I/O occurs here. */
+internal data class LegadoPageResolvedImage(
+    val reference: LegadoPageChapterContentPlan.ImageReference,
+    val style: String,
+    val click: String?,
+    val imageSize: LegadoPageImageSize?,
+    val placeholderChar: Char?,
+) {
+    val isInline: Boolean get() = placeholderChar != null
+}
+
+/** Parses the pinned AnalyzeUrl URL-option suffix and resolves image placement semantics. */
 internal object LegadoPageImageOptionsParser {
 
     private data class Options(
@@ -24,47 +32,53 @@ internal object LegadoPageImageOptionsParser {
         val click: String?,
     )
 
-    fun resolveInline(
+    fun resolve(
         image: LegadoPageChapterContentPlan.ImageReference,
         globalImageStyle: String?,
         imageSizes: Map<String, LegadoPageImageSize>,
         visibleWidthPx: Int,
-    ): LegadoPageInlineImage? {
+    ): LegadoPageResolvedImage? {
         require(visibleWidthPx > 0)
         val capturedSize = imageSizes[image.source]
         if (globalImageStyle.equals("TEXT", ignoreCase = true)) {
-            // Pinned global TEXT mode bypasses per-image URL options and uses srcReplaceChar.
-            return LegadoPageInlineImage(
-                reference = image,
-                placeholderChar = SRC_REPLACE_CHAR,
-                click = null,
-                imageSize = capturedSize,
-            )
+            // Pinned global TEXT mode bypasses per-image URL options and image sizing.
+            return LegadoPageResolvedImage(image, "TEXT", null, capturedSize, SRC_REPLACE_CHAR)
         }
 
         val options = parseOptions(image.source)
-        if (!options.width.isNullOrBlank() && capturedSize == null) return null
         val scaledSize = applyWidth(capturedSize, options.width, visibleWidthPx)
-        if (!options.width.isNullOrBlank() && scaledSize == null) return null
-        val resolvedStyle = options.style ?: if (
+        val resolvedStyle = (options.style ?: if (
             scaledSize != null && scaledSize.widthPx < SMALL_IMAGE_LIMIT_PX &&
             scaledSize.heightPx < SMALL_IMAGE_LIMIT_PX
         ) {
             "text"
         } else {
             globalImageStyle
+        }) ?: return null
+
+        if (resolvedStyle.equals("TEXT", ignoreCase = true)) {
+            val placeholder = if (resolvedStyle == "text") SRC_REPLACE_CHAR else REVIEW_CHAR
+            return LegadoPageResolvedImage(image, resolvedStyle, options.click, scaledSize, placeholder)
         }
 
-        val placeholder = when (resolvedStyle) {
-            "text" -> SRC_REPLACE_CHAR
-            "TEXT" -> REVIEW_CHAR
-            else -> return null
-        }
+        // Standalone image layout requires dimensions already captured by the resolver.
+        val size = scaledSize ?: return null
+        return LegadoPageResolvedImage(image, resolvedStyle, options.click, size, null)
+    }
+
+    fun resolveInline(
+        image: LegadoPageChapterContentPlan.ImageReference,
+        globalImageStyle: String?,
+        imageSizes: Map<String, LegadoPageImageSize>,
+        visibleWidthPx: Int,
+    ): LegadoPageInlineImage? {
+        val resolved = resolve(image, globalImageStyle, imageSizes, visibleWidthPx)
+            ?.takeIf { it.isInline } ?: return null
         return LegadoPageInlineImage(
-            reference = image,
-            placeholderChar = placeholder,
-            click = options.click,
-            imageSize = scaledSize,
+            reference = resolved.reference,
+            placeholderChar = requireNotNull(resolved.placeholderChar),
+            click = resolved.click,
+            imageSize = resolved.imageSize,
         )
     }
 
@@ -87,6 +101,8 @@ internal object LegadoPageImageOptionsParser {
         visibleWidthPx: Int,
     ): LegadoPageImageSize? {
         if (size == null || widthValue.isNullOrBlank()) return size
+        // Pinned upstream leaves the original dimensions unchanged when the option
+        // cannot be parsed; valid values are scaled with integer arithmetic.
         val widthPx = if (widthValue.endsWith("%")) {
             widthValue.dropLast(1).toIntOrNull()?.let { visibleWidthPx * it / 100 }
         } else {
@@ -96,7 +112,7 @@ internal object LegadoPageImageOptionsParser {
         return if (widthPx > 0 && heightPx > 0) {
             LegadoPageImageSize(widthPx, heightPx)
         } else {
-            null
+            size
         }
     }
 

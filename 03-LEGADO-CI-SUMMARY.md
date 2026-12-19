@@ -1,5 +1,6 @@
-- **1706:** Per-image inline text/TEXT URL options now parse style/width/click; width uses captured dimensions, click is retained, and non-inline styles fail closed. Instrumentation tests ADDED, NOT EXECUTED.
-- **Current status — record 1706 (Phase 3):** Standalone FULL/SINGLE/LEFT/RIGHT image geometry, HTML images/Spanned columns, title image, full highlight-spacing geometry and live reader publication remain open.
+- **1707:** Standalone FULL/SINGLE/LEFT/RIGHT/default image geometry is connected to the ordinary-text chapter producer and measured page assembler. Regression sources ADDED, NOT EXECUTED.
+- **Current status — record 1707 (Phase 3):** HTML Spanned/image/button columns, title/title-image orchestration, complete highlight-spacing geometry and request-fenced production reader publication remain open.
+- **1706:** Per-image inline text/TEXT URL options now parse style/width/click; width uses captured dimensions, click is retained. Instrumentation tests ADDED, NOT EXECUTED.
 - **1705:** Global TEXT-style inline images use one pinned placeholder width; image-size lookup is not required. Instrumentation tests ADDED, NOT EXECUTED.
 - **1704:** Fixed forced [newpage] page-local Y reset; regression UPDATED, NOT EXECUTED.
 - **1703:** Added body-result → measured page assembler → source-layout page-offset path. Unsupported HTML/image results do not publish complete offsets. Tests ADDED, NOT EXECUTED.

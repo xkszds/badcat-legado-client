@@ -42,6 +42,10 @@ internal data class LegadoPageMeasuredLineInput(
     val justifyUsesWordSpacing: Boolean = false,
     val indentWidthPx: Float = 0f,
     val hangingPunctuation: Boolean = false,
+    /** True when this measured item begins a pinned image-owned page. */
+    val startsNewPage: Boolean = false,
+    /** Pinned FULL images may exceed the viewport during scroll-page animation. */
+    val allowPageOverflow: Boolean = false,
 ) {
     init {
         require(chapterPosition >= 0 && paragraphNumber >= 0)
@@ -123,7 +127,7 @@ internal object LegadoPageTextLayoutAssembler {
             LegadoPageReviewColumnProducer.attach(measuredLines, inputs)
         } ?: measuredLines
         require(linesWithReviews.zipWithNext().all { (a, b) ->
-            b.chapterPosition >= a.chapterPosition && b.lineTopPx >= a.lineTopPx
+            b.chapterPosition >= a.chapterPosition && (b.startsNewPage || b.lineTopPx >= a.lineTopPx)
         }) { "Measured lines must be ordered by chapter position and vertical position" }
 
         val layoutLength = context.titleLayoutLength.toLong() + context.chapterTextLength.toLong()
@@ -163,6 +167,11 @@ internal object LegadoPageTextLayoutAssembler {
         }
 
         linesWithReviews.forEach { measured ->
+            if (measured.startsNewPage) {
+                if (pageLines.isNotEmpty()) finishPage()
+                pageTop = 0f
+                pageBottom = 0f
+            }
             while (nextPageBreakIndex < pageBreakOffsets.size &&
                 pageBreakOffsets[nextPageBreakIndex] <= measured.chapterPosition
             ) {
@@ -174,7 +183,7 @@ internal object LegadoPageTextLayoutAssembler {
                 nextPageBreakIndex++
             }
             val lineHeight = measured.lineBottomPx - measured.lineTopPx
-            val wouldOverflow = pageLines.isNotEmpty() &&
+            val wouldOverflow = pageLines.isNotEmpty() && !measured.allowPageOverflow &&
                 measured.lineBottomPx - pageTop > context.pageHeightPx
             if (wouldOverflow) {
                 finishPage()

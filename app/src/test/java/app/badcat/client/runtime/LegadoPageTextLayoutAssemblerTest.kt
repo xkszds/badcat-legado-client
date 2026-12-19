@@ -16,6 +16,7 @@ class LegadoPageTextLayoutAssemblerTest {
         bottom: Float,
         paragraph: Int = 1,
         columns: List<LegadoPageMeasuredColumn> = emptyList(),
+        startsNewPage: Boolean = false,
     ) = LegadoPageMeasuredLineInput(
         text = text,
         chapterPosition = position,
@@ -24,6 +25,7 @@ class LegadoPageTextLayoutAssemblerTest {
         lineBasePx = base,
         lineBottomPx = bottom,
         columns = columns,
+        startsNewPage = startsNewPage,
     )
 
     private val context = LegadoPageTextLayoutContext(
@@ -191,6 +193,72 @@ class LegadoPageTextLayoutAssemblerTest {
         assertTrue(chapter.pages.single().lines.single().isTouch(6f, 5f, 0f))
         assertFalse(chapter.isLastIndex(0))
         assertTrue(chapter.isLastIndexCurrent(0))
+    }
+
+
+    @Test
+    fun imageOwnedPageKeepsSingleStyleVerticalCenteringAtPageOrigin() {
+        val image = LegadoPageImageColumn(
+            startPx = 0f,
+            endPx = 400f,
+            chapterStart = 0,
+            source = "cover.png",
+            imageSize = LegadoPageImageSize(400, 200),
+            touchExtensionPx = 0f,
+        )
+        val chapter = LegadoPageTextLayoutAssembler.assemble(
+            context.copy(chapterTextLength = 1, pageHeightPx = 600f),
+            listOf(
+                measured(
+                    text = " ",
+                    position = 0,
+                    top = 200f,
+                    base = 400f,
+                    bottom = 400f,
+                    columns = listOf(image),
+                    startsNewPage = true,
+                ),
+            ),
+            isCompleted = true,
+        )
+
+        val line = chapter.pages.single().lines.single()
+        assertEquals(200f, line.lineTopPx)
+        assertEquals(400f, line.lineBottomPx)
+        assertSame(image, line.columns.single())
+    }
+
+
+    @Test
+    fun scrollAnimationFullImageMayExceedThePageHeightWithoutSplitting() {
+        val image = LegadoPageImageColumn(
+            startPx = 0f,
+            endPx = 400f,
+            chapterStart = 0,
+            source = "cover.png",
+            imageSize = LegadoPageImageSize(400, 800),
+            touchExtensionPx = 0f,
+        )
+        val chapter = LegadoPageTextLayoutAssembler.assemble(
+            context.copy(chapterTextLength = 1, pageHeightPx = 600f),
+            listOf(
+                LegadoPageMeasuredLineInput(
+                    text = " ",
+                    chapterPosition = 0,
+                    paragraphNumber = 1,
+                    lineTopPx = 0f,
+                    lineBasePx = 800f,
+                    lineBottomPx = 800f,
+                    isImage = true,
+                    columns = listOf(image),
+                    allowPageOverflow = true,
+                ),
+            ),
+            isCompleted = true,
+        )
+
+        assertEquals(1, chapter.pageSize)
+        assertEquals(800f, chapter.pages.single().heightPx)
     }
 
     @Test
