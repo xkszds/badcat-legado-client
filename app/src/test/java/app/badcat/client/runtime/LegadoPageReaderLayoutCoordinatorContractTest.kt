@@ -7,6 +7,17 @@ import java.io.File
 
 class LegadoPageReaderLayoutCoordinatorContractTest {
     @Test
+    fun uncachedImagesFallBackToPinnedImageProviderBeforeNativeMeasurement() {
+        val resolver = File("app/src/main/java/app/badcat/client/runtime/LegadoPageLayoutInputResolver.kt").readText()
+        val upstream = File("app/src/main/java/app/badcat/client/runtime/LegadoPageLayoutModels.kt").readText()
+        assertTrue(resolver.contains("LegadoCachedImageDimensions.readExisting(models.book, source)"))
+        assertTrue(resolver.contains("?: ImageProvider.getImageSize(models.book, source, models.source)"))
+        assertTrue(resolver.contains("if (!isRequestCurrent()) return null"))
+        assertTrue(resolver.contains("catch (cancelled: CancellationException)"))
+        assertTrue(upstream.contains("val source: BookSource"))
+    }
+
+    @Test
     fun doublePageSettingFlowsIntoHalfWidthLayoutAndSpreadComposition() {
         val activity = File("app/src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
         val viewport = File("app/src/main/java/app/badcat/client/runtime/LegadoPageLayoutInput.kt").readText()

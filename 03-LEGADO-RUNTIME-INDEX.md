@@ -1,3 +1,10 @@
+## 1842 — Resolve uncached chapter images with the pinned ImageProvider before native measurement (SOURCE + CONTRACT REGRESSION ADDED; NOT RUN)
+
+- 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `2b0b08511ca4db66f814f90107dee3346a742a53`。
+- Traced title/body image positions through `SourceBookActivity` → `LegadoPageLayoutInputResolver` → title/body producers. The resolver only read existing cached/local dimensions; uncached remote images were silently omitted from `imageSizes`, making the native producer reject otherwise valid chapters as `title-image-unresolved` / `unsupported-body-block`. The pinned `TextChapterLayout` instead calls `ImageProvider.getImageSize(book, src, bookSource)`, which caches the image and returns its intrinsic dimensions (including the upstream error-image fallback).
+- Kept the bounded read-only EPUB/PDF/MOBI/cache metadata readers as the first path; when they cannot resolve dimensions, now call the pinned `ImageProvider.getImageSize` with the exact resolved Book and BookSource. Request-fence checks remain before and after each image, and cancellation is rethrown. This is scoped to the new app's own Legado image cache; it does not access the original app package/data.
+- Added a source-contract regression proving the live resolver falls back through the real pinned model/source pair. Tests NOT EXECUTED; network-backed image success/failure and chapter E2E remain unverified. No CI/workflow/APK/server/original-app/data action; UI unchanged.
+
 ## 1841 — Preserve the pinned first-line paragraph gate for HighlightSpacing punctuation compression (SOURCE + INSTRUMENTATION REGRESSION UPDATED; NOT RUN)
 
 - 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `3d4eabd6f253d8f80fcf437dde50f26aff402c95`。

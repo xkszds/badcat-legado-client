@@ -1,6 +1,7 @@
 package app.badcat.client.runtime
 
 import android.util.Size
+import io.legado.app.model.ImageProvider
 import io.legado.app.utils.SvgUtils
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -63,7 +64,12 @@ internal object LegadoPageLayoutInputResolver {
             for (source in imageSources.asSequence().filter { it.isNotBlank() }.distinct()) {
                 if (!isRequestCurrent()) return null
                 val measured = try {
+                    // Prefer the bounded, read-only metadata paths for existing local images.
+                    // For uncached remote/unsupported local images, fall back to the pinned
+                    // ImageProvider contract: cacheImage() then getImageSize(). This is required
+                    // before pagination because TextChapterLayout measures using that size.
                     LegadoCachedImageDimensions.readExisting(models.book, source)
+                        ?: ImageProvider.getImageSize(models.book, source, models.source)
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (_: Exception) {

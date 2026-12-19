@@ -1,3 +1,10 @@
+## 1842 — Resolve uncached chapter images with the pinned ImageProvider before native measurement (SOURCE + CONTRACT REGRESSION ADDED; NOT RUN)
+
+- 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `2b0b08511ca4db66f814f90107dee3346a742a53`。
+- Traced title/body image positions through `SourceBookActivity` → `LegadoPageLayoutInputResolver` → title/body producers. The resolver only read existing cached/local dimensions; uncached remote images were silently omitted from `imageSizes`, making the native producer reject otherwise valid chapters as `title-image-unresolved` / `unsupported-body-block`. The pinned `TextChapterLayout` instead calls `ImageProvider.getImageSize(book, src, bookSource)`, which caches the image and returns its intrinsic dimensions (including the upstream error-image fallback).
+- Kept the bounded read-only EPUB/PDF/MOBI/cache metadata readers as the first path; when they cannot resolve dimensions, now call the pinned `ImageProvider.getImageSize` with the exact resolved Book and BookSource. Request-fence checks remain before and after each image, and cancellation is rethrown. This is scoped to the new app's own Legado image cache; it does not access the original app package/data.
+- Added a source-contract regression proving the live resolver falls back through the real pinned model/source pair. Tests NOT EXECUTED; network-backed image success/failure and chapter E2E remain unverified. No CI/workflow/APK/server/original-app/data action; UI unchanged.
+
 ## 1841 — Preserve the pinned first-line paragraph gate for HighlightSpacing punctuation compression (SOURCE + INSTRUMENTATION REGRESSION UPDATED; NOT RUN)
 
 - 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `3d4eabd6f253d8f80fcf437dde50f26aff402c95`。
@@ -1931,7 +1938,7 @@
 ## 当前基线
 
 - 仓库：xkszds/badcat-legado-client；唯一开发分支：main；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
-- 最新第三类分页记录：1841（其间 1835、1836 已分别优化 sibling selector 内存和隔离 HTML/原生标点度量）。Native Canvas reader 已接入真实章节请求、request fence、UTF-16 source/layout map、阅读进度/书签/朗读、图片/链接/按钮回调、连续滚动、仿真卷页和双页合页；不再沿用 1818 时“仿真/滚动回退 WebView”的旧状态。
+- 最新第三类分页记录：1842（其间 1835、1836 已分别优化 sibling selector 内存和隔离 HTML/原生标点度量）。Native Canvas reader 已接入真实章节请求、request fence、UTF-16 source/layout map、阅读进度/书签/朗读、图片/链接/按钮回调、连续滚动、仿真卷页和双页合页；不再沿用 1818 时“仿真/滚动回退 WebView”的旧状态。
 - 1820–1823 已接入仿真卷页 Bezier 几何、四角拖拽、背面镜像、前后阴影路径及程序翻页起点；1824 补齐双页偏好、半宽布局、窗口尺寸重测和左右栏触摸；1828 接通 HTML 按钮的真实 Rhino 执行与生命周期取消。
 - 1825–1829 已补充内嵌/行内 CSS、段落边界与 review gap、HTML 原生文字 advance；但外部样式表、@font-face/本地字体供应、复杂 CSS、部分图片/标题图片/ZhLayout 高亮度量仍未完整闭合。
 - 1830 对照 pinned `SimulationPageDelegate.drawCurrentBackArea`，修正折页背面阴影宽度：必须取两个 Bezier 轴向中点到控制点距离的较小值；1831 的方向实现经逐个核对上游 GradientDrawable 构造后发现两处方向错误，已由 1837 统一纠正。1832 扩展嵌入 CSS 结构/属性选择器；1833 修正 `:not()` 参数特异性参与级联；1834 接入相邻/一般兄弟选择器。相关 Android 回归源码尚未运行。
