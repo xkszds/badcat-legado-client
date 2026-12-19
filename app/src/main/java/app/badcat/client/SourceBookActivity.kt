@@ -2176,7 +2176,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         if (!::pageReaderView.isInitialized || currentChapterText.isBlank() ||
             currentChapterUrl.isBlank() || currentIndex < 0 || paragraphModeActive ||
             ReaderCssDocument.hasActiveCss(this) ||
-            currentHighlightMarkup?.let { it.bodyHtml.isNotBlank() || it.titleHtml.isNotBlank() } == true
+            currentHighlightMarkup?.hasHighlights == true
         ) return
         val generation = ++nativePageLayoutGeneration
         nativePageLayoutJob?.cancel()

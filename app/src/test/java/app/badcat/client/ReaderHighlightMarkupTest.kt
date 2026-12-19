@@ -14,6 +14,7 @@ class ReaderHighlightMarkupTest {
         }
         val markup = ReaderHighlightMarkup.build("Chapter", "A secret & <word>", listOf(rule))
         assertTrue(markup.completed)
+        assertTrue(markup.hasHighlights)
         assertTrue(markup.bodyHtml.contains("<span style=\"background-color:rgba("))
         assertTrue(markup.bodyHtml.contains("font-weight:700"))
         assertTrue(markup.bodyHtml.contains("secret</span>"))
@@ -30,6 +31,7 @@ class ReaderHighlightMarkupTest {
         val markup = ReaderHighlightMarkup.build("Chapter 1", "Chapter body", listOf(rule))
         assertTrue(markup.titleHtml.contains("<span style=\"color:rgba("))
         assertFalse(markup.bodyHtml.contains("<span"))
+        assertTrue(markup.hasHighlights)
     }
 
     @Test
@@ -40,10 +42,12 @@ class ReaderHighlightMarkupTest {
         val markup = ReaderHighlightMarkup.build("Chapter", "x".repeat(100), listOf(rule)) { false }
         assertFalse(markup.completed)
         assertFalse(markup.bodyHtml.contains("<span"))
+        assertFalse(markup.hasHighlights)
     }
     @Test
     fun paragraphMarkupExposesStableUtf16OffsetsForReadAloudProgress() {
         val markup = ReaderHighlightMarkup.build("Chapter", "A😀\n\nB", emptyList())
+        assertFalse(markup.hasHighlights)
 
         assertTrue(markup.bodyHtml.contains("data-read-aloud-start=\"0\" data-read-aloud-end=\"3\""))
         assertTrue(markup.bodyHtml.contains("data-read-aloud-start=\"5\" data-read-aloud-end=\"6\""))

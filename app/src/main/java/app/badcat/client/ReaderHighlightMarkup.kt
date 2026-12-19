@@ -11,7 +11,8 @@ internal object ReaderHighlightMarkup {
     data class Markup(
         val titleHtml: String,
         val bodyHtml: String,
-        val completed: Boolean
+        val completed: Boolean,
+        val hasHighlights: Boolean = false,
     )
 
     private data class StyledRange(val start: Int, val end: Int, val style: HighlightStyle)
@@ -61,7 +62,7 @@ internal object ReaderHighlightMarkup {
                 append("</p>")
             }
         }
-        return Markup(titleHtml, bodyHtml, result.completed)
+        return Markup(titleHtml, bodyHtml, result.completed, ranges.isNotEmpty())
     }
 
     private fun renderStyled(text: String, absoluteStart: Int, ranges: List<StyledRange>): String {

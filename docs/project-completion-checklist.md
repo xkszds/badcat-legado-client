@@ -1,3 +1,10 @@
+## 1754 — Allow native pagination when highlight markup has no active matches (SOURCE + REGRESSION UPDATED)
+
+- 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `fd1daa399ca8b37c6a8948de9105238105ac8c2c`。
+- The chapter loader always builds paragraph HTML, even when no highlight rule matched. The previous fallback gate treated any non-empty paragraph markup as styled highlights and therefore prevented native pagination from activating. Added an explicit `hasHighlights` bit to the markup result and now retain WebView only when there are actual matched highlight ranges.
+- Custom CSS remains a WebView fallback; actual highlight matches remain a WebView fallback until native persistent highlight drawing is implemented.
+- Tests NOT EXECUTED; compilation/runtime unverified. No CI/workflow/build/APK/server/original APK/data action.
+
 ## 1753 — Keep custom CSS and highlighted HTML on the compatible WebView path (SOURCE + FALLBACK POLICY UPDATED)
 
 - 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `b845add59ff0cf2e7a7ee4b3557264c555f28b20`。
