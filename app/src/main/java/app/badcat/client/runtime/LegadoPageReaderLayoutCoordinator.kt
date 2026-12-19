@@ -67,7 +67,11 @@ internal object LegadoPageReaderLayoutCoordinator {
     ) {
         val isPublishable: Boolean
             get() = layout.chapter.isCompleted &&
-                layout.pageOffsetTable?.let { it.complete && it.chapterLength == fence.chapterTextLength } == true
+                layout.pageOffsetTable?.let {
+                    it.complete &&
+                        it.chapterLength == fence.chapterTextLength &&
+                        it.pageStarts.size == layout.chapter.pageSize
+                } == true
     }
 
     suspend fun layout(

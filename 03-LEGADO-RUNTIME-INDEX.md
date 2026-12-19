@@ -1,3 +1,10 @@
+## 1748 — Enforce one-to-one page-table publication and normalize image request URLs (SOURCE REVIEW UPDATED, NOT RUN)
+
+- 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `c2d49d4cb299e0f734ec7c9b0d0c2dcd5c369172`。
+- Tightened native layout publishability: the measured page-offset table must contain exactly one source-coordinate page start per rendered page, in addition to matching chapter length and completion. This prevents page-index consumers from indexing a deduplicated/incomplete source map as though it were one-to-one with the renderer.
+- The native page image loader now strips the pinned AnalyzeUrl comma/JSON option suffix before passing the URL to Glide, while retaining the original expression for option/click semantics. A new layout request clears the prior chapter's image targets and page snapshot before measurement.
+- The Activity continues to fall back to WebView whenever layout/model/image/page-map requirements fail. Tests NOT EXECUTED; compilation/runtime unverified. No CI/workflow/build/APK/server/original APK/data action.
+
 ## 1747 — Tighten native reader page lifecycle and coordinate handoff (SOURCE + REGRESSION ADDED, NOT RUN)
 
 - 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `bc143f682fd66b48f32d5742eb1509a425fd0bc2`。

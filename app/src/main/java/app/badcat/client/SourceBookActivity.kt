@@ -799,7 +799,11 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                 if (!column.click.isNullOrBlank() && anchor != null) {
                     executeImageClickScript(anchor.copy(imageClickScript = column.click))
                 } else {
-                    ReaderImagePreview.show(this@SourceChapterActivity, column.source, sourceId)
+                    ReaderImagePreview.show(
+                        this@SourceChapterActivity,
+                        anchor?.sourceUrl ?: column.source.substringBefore(Regex(",\\s*\\{").find(column.source)?.range?.first ?: column.source.length),
+                        sourceId,
+                    )
                 }
             }
             onLinkClick = { column ->
@@ -2145,7 +2149,9 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         val generation = ++nativePageLayoutGeneration
         nativePageLayoutJob?.cancel()
         nativePageReady = false
+        nativePageReaderActive = false
         nativePageOffsetTable = null
+        pageReaderView.clearChapter()
         pageReaderView.visibility = View.INVISIBLE
         pageReaderView.post {
             if (generation != nativePageLayoutGeneration || isFinishing || isDestroyed) return@post

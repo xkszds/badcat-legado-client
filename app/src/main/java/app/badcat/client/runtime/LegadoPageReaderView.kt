@@ -14,6 +14,7 @@ import com.bumptech.glide.request.RequestOptions
 import com.bumptech.glide.request.target.CustomTarget
 import com.bumptech.glide.request.transition.Transition
 import io.legado.app.help.glide.OkHttpModelLoader
+import io.legado.app.model.analyzeRule.AnalyzeUrl
 
 /**
  * Native single-page renderer for the independent Legado page model.
@@ -177,9 +178,11 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
             }
         }
         targets[url] = target
+        val matcher = AnalyzeUrl.paramPattern.matcher(url)
+        val requestUrl = if (matcher.find()) url.substring(0, matcher.start()) else url
         Glide.with(this)
             .asBitmap()
-            .load(url)
+            .load(requestUrl)
             .apply(RequestOptions().set(OkHttpModelLoader.sourceOriginOption, sourceId))
             .into(target)
     }
