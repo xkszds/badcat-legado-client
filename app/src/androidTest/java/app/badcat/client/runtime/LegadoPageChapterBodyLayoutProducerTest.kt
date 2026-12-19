@@ -286,6 +286,24 @@ class LegadoPageChapterBodyLayoutProducerTest {
         assertEquals(secondLayoutStart, result.sourceLayoutMap?.sourceToLayout(body.indexOf(secondTag) + 5))
     }
     @Test
+    fun htmlParagraphNumbersContinueIntoFollowingBodyBlocks() {
+        val plan = LegadoPageChapterContentPlan.create(
+            listOf("<usehtml>first paragraph" + '\n' + "second paragraph</usehtml>", "after html"),
+            adaptSpecialStyle = true,
+        )
+        val result = LegadoPageChapterBodyLayoutProducer.produce(
+            plan, TextPaint().apply { textSize = 20f }, 0, 3, 0f, 240, 28f, 1f,
+            PunctuationCompressMode.None, false,
+        )
+        val first = result.measuredLines.first { it.text.contains("first") }
+        val second = result.measuredLines.first { it.text.contains("second") }
+        val after = result.measuredLines.first { it.text.contains("after html") }
+        assertTrue(result.isComplete)
+        assertTrue(second.paragraphNumber > first.paragraphNumber)
+        assertTrue(after.paragraphNumber > second.paragraphNumber)
+    }
+
+    @Test
     fun stopsBeforeInlineImageUntilImageColumnsCanBeMeasured() {
         val plan = LegadoPageChapterContentPlan.create(
             listOf("before <img src=\"cover.png\"> after", "later"),

@@ -50,6 +50,7 @@ internal object LegadoPageChapterBodyLayoutProducer {
         imageTouchExtensionPx: Float = 0f,
         imageHorizontalOriginPx: Float = 0f,
         highlightRanges: List<LegadoPageHighlightRange> = emptyList(),
+        paragraphEdges: List<LegadoPageHighlightSpacing.ParagraphEdge> = emptyList(),
     ): Result {
         require(chapterLayoutStartUtf16 >= 0 && firstParagraphNumber >= 0)
         require(visibleWidthPx > 0)
@@ -115,6 +116,7 @@ internal object LegadoPageChapterBodyLayoutProducer {
                         imageParagraphSpacingPx = imageParagraphSpacingPx,
                         imageTouchExtensionPx = imageTouchExtensionPx,
                         imageHorizontalOriginPx = imageHorizontalOriginPx,
+                        paragraphEdges = paragraphEdges,
                     )
                     if (!html.isComplete) {
                         unsupported = block.index
@@ -129,7 +131,7 @@ internal object LegadoPageChapterBodyLayoutProducer {
                     htmlSourceMaps[block.index] = htmlMap
                     layoutPosition = html.nextLayoutPositionUtf16
                     top = html.nextTopPx
-                    if (html.measuredLines.isNotEmpty()) paragraphNumber++
+                    paragraphNumber = html.nextParagraphNumber ?: (paragraphNumber + if (html.measuredLines.isNotEmpty()) 1 else 0)
                 }
                 LegadoPageChapterContentPlan.Kind.TEXT -> {
                     val normalizedSource = block.sourceText.replace(IMAGE_PLACEHOLDER, IMAGE_REPLACEMENT)

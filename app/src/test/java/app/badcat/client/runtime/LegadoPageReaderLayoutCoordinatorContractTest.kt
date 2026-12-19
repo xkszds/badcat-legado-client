@@ -32,6 +32,17 @@ class LegadoPageReaderLayoutCoordinatorContractTest {
     }
 
     @Test
+    fun htmlParagraphEdgesTriggerASecondMappedBodyMeasurement() {
+        val source = File("app/src/main/java/app/badcat/client/runtime/LegadoPageReaderLayoutCoordinator.kt").readText()
+        val html = File("app/src/main/java/app/badcat/client/runtime/LegadoPageHtmlLayoutProducer.kt").readText()
+        assertTrue(source.contains("needsHtmlParagraphRemeasure"))
+        assertTrue(source.contains("produceBody(bodyLayoutRanges, htmlParagraphEdges)"))
+        assertTrue(source.contains("secondMapped != mappedHighlights"))
+        assertTrue(html.contains("applyParagraphEdges(spanned, chapterStartUtf16, paragraphEdges, lineWidthPx)"))
+        assertTrue(html.contains("Spanned.SPAN_PARAGRAPH"))
+    }
+
+    @Test
     fun coordinatorRunsTheRealTitleBodyAssemblerChainAndRejectsStaleRequests() {
         val source = File("app/src/main/java/app/badcat/client/runtime/LegadoPageReaderLayoutCoordinator.kt").readText()
         assertTrue(source.contains("LegadoPageChapterContentPlan.create"))

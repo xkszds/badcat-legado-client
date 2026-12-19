@@ -162,21 +162,18 @@ internal object LegadoPageReaderLayoutCoordinator {
             highlightRanges = highlightRanges,
         )
         val unstyledTitle = produceTitle()
-        // The current native HTML producer does not yet feed HighlightSpacing.ParagraphEdge
-        // into its StaticLayout paragraph insets. Keep every HTML chapter on WebView when
-        // a PILL or horizontal-padding range could require that missing reflow.
-        val hasBodyEdgeSpacing = request.highlightSourceRanges.any { range ->
+        // Explicit per-glyph horizontal padding still needs the HTML ReplacementSpan
+        // port. PILL-only paragraph-edge clearance is handled by the measured second pass.
+        val hasHtmlHorizontalPadding = request.highlightSourceRanges.any { range ->
             range.startUtf16 >= request.highlightTitleSourceLengthUtf16 + 1 &&
-                (range.style.resolvedHorizontalPadding != null ||
-                    (range.style.fill != 0 &&
-                        range.style.resolvedFillShape == HighlightStyle.FillShape.PILL))
+                range.style.resolvedHorizontalPadding != null
         }
-        if (hasBodyEdgeSpacing && plan.blocks.any {
+        if (hasHtmlHorizontalPadding && plan.blocks.any {
                 it.kind == LegadoPageChapterContentPlan.Kind.HTML
             }
         ) {
             return@withContext incompleteResult(
-                fence, unstyledTitle, null, "html-highlight-paragraph-edge-spacing-unsupported",
+                fence, unstyledTitle, null, "html-highlight-horizontal-padding-unsupported",
             )
         }
 
@@ -199,6 +196,7 @@ internal object LegadoPageReaderLayoutCoordinator {
         }
         fun produceBody(
             ranges: List<LegadoPageHighlightRange> = emptyList(),
+            paragraphEdges: List<LegadoPageHighlightSpacing.ParagraphEdge> = emptyList(),
         ) = LegadoPageChapterBodyLayoutProducer.produce(
             plan = plan, paint = bodyPaint, chapterLayoutStartUtf16 = title.titleLayoutLengthUtf16,
             firstParagraphNumber = 1, topPx = title.nextTopPx + request.titleBottomSpacingPx,
@@ -212,53 +210,84 @@ internal object LegadoPageReaderLayoutCoordinator {
             imageParagraphSpacingPx = request.imageParagraphSpacingPx,
             imageTouchExtensionPx = request.imageTouchExtensionPx, imageHorizontalOriginPx = 0f,
             highlightRanges = ranges,
+            paragraphEdges = paragraphEdges,
         )
         var body = produceBody()
-        if (bodyMetricSourceRanges.isNotEmpty()) {
-            checkCurrent()
-            val sourceMap = body.sourceLayoutMap ?: return@withContext null
-            val mapped = LegadoPageHighlightRangeMapper.map(
-                ranges = request.highlightSourceRanges,
-                titleLengthUtf16 = request.highlightTitleSourceLengthUtf16,
-                titleLayoutLengthUtf16 = title.titleLayoutLengthUtf16,
-                chapterLengthUtf16 = fence.chapterTextLength, sourceLayoutMap = sourceMap,
-            ) ?: return@withContext null
-            val bodyMetricRanges = mapped.filter {
-                (it.style.changesTextMetrics ||
-                    (it.style.reserveTextSpace && it.style.resolvedHorizontalPadding != null)) &&
-                    it.startUtf16 >= title.titleLayoutLengthUtf16
-            }
-            if (bodyMetricRanges.any { it.startUtf16 < title.titleLayoutLengthUtf16 }) return@withContext null
-            val bodyLayoutRanges = mapped.filter { candidate ->
-                bodyMetricRanges.any { metric ->
-                    candidate.startUtf16 < metric.endUtf16 && candidate.endUtf16 > metric.startUtf16
-                }
-            }
-            val secondBody = produceBody(bodyLayoutRanges)
-            val secondMap = secondBody.sourceLayoutMap ?: return@withContext null
-            val secondMapped = LegadoPageHighlightRangeMapper.map(
-                ranges = request.highlightSourceRanges,
-                titleLengthUtf16 = request.highlightTitleSourceLengthUtf16,
-                titleLayoutLengthUtf16 = title.titleLayoutLengthUtf16,
-                chapterLengthUtf16 = fence.chapterTextLength, sourceLayoutMap = secondMap,
-            ) ?: return@withContext null
-            if (secondMapped != mapped) return@withContext null
-            body = secondBody
-        }
+        var mappedBodyHighlights = emptyList<LegadoPageHighlightRange>()
+        var mappedHighlights = emptyList<LegadoPageHighlightRange>()
+        var initialSpacing: LegadoPageHighlightSpacing.Result? = null
         if (request.highlightSourceRanges.isNotEmpty()) {
             checkCurrent()
             val sourceMap = body.sourceLayoutMap ?: return@withContext null
-            val mappedHighlights = LegadoPageHighlightRangeMapper.map(
+            mappedHighlights = LegadoPageHighlightRangeMapper.map(
                 ranges = request.highlightSourceRanges,
                 titleLengthUtf16 = request.highlightTitleSourceLengthUtf16,
                 titleLayoutLengthUtf16 = title.titleLayoutLengthUtf16,
                 chapterLengthUtf16 = fence.chapterTextLength,
                 sourceLayoutMap = sourceMap,
             ) ?: return@withContext null
-            val bodyHighlights = mappedHighlights.filter {
+            mappedBodyHighlights = mappedHighlights.filter {
                 it.startUtf16 >= title.titleLayoutLengthUtf16
             }
-            val spaced = LegadoPageHighlightSpacing.resolve(body.measuredLines, bodyHighlights)
+            initialSpacing = LegadoPageHighlightSpacing.resolve(body.measuredLines, mappedBodyHighlights)
+        }
+
+        var bodyLayoutRanges = emptyList<LegadoPageHighlightRange>()
+        if (bodyMetricSourceRanges.isNotEmpty()) {
+            checkCurrent()
+            val bodyMetricRanges = mappedHighlights.filter {
+                (it.style.changesTextMetrics ||
+                    (it.style.reserveTextSpace && it.style.resolvedHorizontalPadding != null)) &&
+                    it.startUtf16 >= title.titleLayoutLengthUtf16
+            }
+            if (bodyMetricRanges.any { it.startUtf16 < title.titleLayoutLengthUtf16 }) return@withContext null
+            bodyLayoutRanges = mappedHighlights.filter { candidate ->
+                bodyMetricRanges.any { metric ->
+                    candidate.startUtf16 < metric.endUtf16 && candidate.endUtf16 > metric.startUtf16
+                }
+            }
+        }
+
+        // Resolve edges from the first request-fenced measurement, then feed them
+        // into HTML StaticLayout before page/column coordinates are finalized.
+        val htmlParagraphEdges = initialSpacing?.paragraphEdges.orEmpty().filter { edge ->
+            body.measuredLines.any { line ->
+                line.isHtml &&
+                    edge.startUtf16 < line.chapterPosition + line.charSize &&
+                    edge.endUtf16 > line.chapterPosition
+            }
+        }
+        val needsHtmlParagraphRemeasure = htmlParagraphEdges.isNotEmpty()
+        if (bodyMetricSourceRanges.isNotEmpty() || needsHtmlParagraphRemeasure) {
+            checkCurrent()
+            val secondBody = produceBody(bodyLayoutRanges, htmlParagraphEdges)
+            val secondMap = secondBody.sourceLayoutMap ?: return@withContext null
+            val secondMapped = if (request.highlightSourceRanges.isNotEmpty()) {
+                LegadoPageHighlightRangeMapper.map(
+                    ranges = request.highlightSourceRanges,
+                    titleLengthUtf16 = request.highlightTitleSourceLengthUtf16,
+                    titleLayoutLengthUtf16 = title.titleLayoutLengthUtf16,
+                    chapterLengthUtf16 = fence.chapterTextLength,
+                    sourceLayoutMap = secondMap,
+                ) ?: return@withContext null
+            } else emptyList()
+            if (secondMapped != mappedHighlights) return@withContext null
+            val secondBodyHighlights = secondMapped.filter {
+                it.startUtf16 >= title.titleLayoutLengthUtf16
+            }
+            if (needsHtmlParagraphRemeasure) {
+                val secondSpacing = LegadoPageHighlightSpacing.resolve(
+                    secondBody.measuredLines, secondBodyHighlights,
+                )
+                if (secondSpacing.paragraphEdges != initialSpacing?.paragraphEdges) return@withContext null
+            }
+            body = secondBody
+            mappedBodyHighlights = secondBodyHighlights
+        }
+
+        if (mappedBodyHighlights.isNotEmpty()) {
+            checkCurrent()
+            val spaced = LegadoPageHighlightSpacing.resolve(body.measuredLines, mappedBodyHighlights)
             body = body.copy(measuredLines = spaced.measuredLines)
         }
         checkCurrent()

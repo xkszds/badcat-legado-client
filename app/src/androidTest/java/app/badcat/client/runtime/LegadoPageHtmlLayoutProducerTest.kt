@@ -92,6 +92,46 @@ class LegadoPageHtmlLayoutProducerTest {
     }
 
     @Test
+    fun paragraphEdgeInsetIsAppliedBeforeStaticLayoutWithoutChangingUtf16Offsets() {
+        val html = "A paragraph whose wrapping must respect highlight clearance"
+        val paint = TextPaint().apply { textSize = 20f }
+        val base = LegadoPageHtmlLayoutProducer.produce(
+            html, paint, 31, 4, 0f, 90, null, emptyMap(), 90,
+        )
+        val spaced = LegadoPageHtmlLayoutProducer.produce(
+            html, paint, 31, 4, 0f, 90, null, emptyMap(), 90,
+            paragraphEdges = listOf(
+                LegadoPageHighlightSpacing.ParagraphEdge(
+                    startUtf16 = 31,
+                    endUtf16 = 31 + html.length,
+                    paddingPx = 8f,
+                    explicit = false,
+                ),
+            ),
+        )
+        val baseFirst = base.measuredLines.first().columns.filterIsInstance<LegadoPageHtmlColumn>().first()
+        val spacedFirst = spaced.measuredLines.first().columns.filterIsInstance<LegadoPageHtmlColumn>().first()
+        assertTrue(base.isComplete && spaced.isComplete)
+        assertEquals(16f, spacedFirst.startPx - baseFirst.startPx, 1f)
+        assertEquals(base.nextLayoutPositionUtf16, spaced.nextLayoutPositionUtf16)
+        assertEquals(base.sourceLayoutMap?.layoutLengthUtf16, spaced.sourceLayoutMap?.layoutLengthUtf16)
+        assertTrue(spaced.measuredLines.size >= base.measuredLines.size)
+    }
+
+    @Test
+    fun htmlParagraphsAdvanceParagraphIdentityAtActualNewlines() {
+        val result = LegadoPageHtmlLayoutProducer.produce(
+            "first paragraph" + '\n' + "second paragraph",
+            TextPaint().apply { textSize = 20f },
+            0, 7, 0f, 300, null, emptyMap(), 300,
+        )
+        val first = result.measuredLines.first { it.text.contains("first") }
+        val second = result.measuredLines.first { it.text.contains("second") }
+        assertTrue(result.isComplete)
+        assertTrue(second.paragraphNumber > first.paragraphNumber)
+    }
+
+    @Test
     fun metricSpanWithDifferentMeasureAndDrawStateFailsClosed() {
         val html = "Mismatched"
         val paint = TextPaint().apply { textSize = 20f }

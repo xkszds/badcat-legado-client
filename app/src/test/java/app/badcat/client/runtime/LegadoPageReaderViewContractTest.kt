@@ -74,16 +74,22 @@ class LegadoPageReaderViewContractTest {
     }
 
     @Test
-    fun htmlParagraphEdgeHighlightSpacingFallsBackBeforeNativeMeasurement() {
+    fun htmlPillParagraphEdgesAreFedIntoTheRequestFencedSecondMeasurement() {
         val coordinator = File(
             "app/src/main/java/app/badcat/client/runtime/LegadoPageReaderLayoutCoordinator.kt"
         ).readText()
-        val guard = coordinator.indexOf("html-highlight-paragraph-edge-spacing-unsupported")
-        val bodyMeasurement = coordinator.indexOf("fun produceBody(")
-        assertTrue(guard >= 0)
-        assertTrue(bodyMeasurement > guard)
-        assertTrue(coordinator.contains("LegadoPageChapterContentPlan.Kind.HTML"))
-        assertTrue(coordinator.contains("HighlightStyle.FillShape.PILL"))
+        val bodyProducer = File(
+            "app/src/main/java/app/badcat/client/runtime/LegadoPageChapterBodyLayoutProducer.kt"
+        ).readText()
+        val htmlProducer = File(
+            "app/src/main/java/app/badcat/client/runtime/LegadoPageHtmlLayoutProducer.kt"
+        ).readText()
+        assertTrue(coordinator.contains("val htmlParagraphEdges = initialSpacing"))
+        assertTrue(coordinator.contains("produceBody(bodyLayoutRanges, htmlParagraphEdges)"))
+        assertTrue(coordinator.contains("secondSpacing.paragraphEdges != initialSpacing?.paragraphEdges"))
+        assertTrue(bodyProducer.contains("paragraphEdges = paragraphEdges"))
+        assertTrue(htmlProducer.contains("LeadingMarginSpan.Standard(inset)"))
+        assertFalse(coordinator.contains("html-highlight-paragraph-edge-spacing-unsupported"))
     }
 
     @Test

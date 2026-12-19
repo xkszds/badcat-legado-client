@@ -19,6 +19,7 @@ import android.text.style.SubscriptSpan
 import android.text.style.MetricAffectingSpan
 import android.graphics.Typeface
 import android.text.style.URLSpan
+import kotlin.math.ceil
 
 /**
  * Measures one pinned <usehtml> block without flattening Spanned styles. The parser
@@ -33,6 +34,7 @@ internal object LegadoPageHtmlLayoutProducer {
         val isComplete: Boolean,
         val unsupportedReason: String? = null,
         val sourceLayoutMap: LegadoPageSourceLayoutMap? = null,
+        val nextParagraphNumber: Int? = null,
     )
 
     fun produce(
@@ -52,6 +54,7 @@ internal object LegadoPageHtmlLayoutProducer {
         imageHorizontalOriginPx: Float = 0f,
         /** Source-map-preserving Spanned snapshot with additional MetricAffectingSpans. */
         parsedOverride: LegadoPageHtmlSpannedParser.Parsed? = null,
+        paragraphEdges: List<LegadoPageHighlightSpacing.ParagraphEdge> = emptyList(),
     ): Result {
         require(chapterStartUtf16 >= 0 && paragraphNumber >= 0)
         require(topPx.isFinite() && topPx >= 0f)
@@ -64,11 +67,12 @@ internal object LegadoPageHtmlLayoutProducer {
             html, paint.density.coerceAtLeast(0.1f), imageSizes, visibleWidthPx,
         )
         val spanned = parsed.spanned
+        val measuredSpanned = applyParagraphEdges(spanned, chapterStartUtf16, paragraphEdges, lineWidthPx)
         val sourceMap = parsed.sourceLayoutMap ?: return incomplete(emptyList(), chapterStartUtf16, topPx, "html-source-map-unavailable")
         if (sourceMap.layoutLengthUtf16 != spanned.length) {
             return incomplete(emptyList(), chapterStartUtf16, topPx, "html-span-offset-mismatch")
         }
-        if (spanned.isEmpty()) return Result(emptyList(), chapterStartUtf16, topPx, true, sourceLayoutMap = sourceMap)
+        if (spanned.isEmpty()) return Result(emptyList(), chapterStartUtf16, topPx, true, sourceLayoutMap = sourceMap, nextParagraphNumber = paragraphNumber)
         val unsupportedLeadingMargin = spanned.getSpans(
             0, spanned.length, LeadingMarginSpan::class.java,
         ).any { it !is LeadingMarginSpan.Standard && it !is BulletSpan && it !is QuoteSpan }
@@ -92,7 +96,7 @@ internal object LegadoPageHtmlLayoutProducer {
                 "html-replacement-span-unsupported")
         }
         val layout = StaticLayout.Builder
-            .obtain(spanned, 0, spanned.length, paint, lineWidthPx)
+            .obtain(measuredSpanned, 0, measuredSpanned.length, paint, lineWidthPx)
             .setAlignment(Layout.Alignment.ALIGN_NORMAL)
             .setIncludePad(true)
             .setUseLineSpacingFromFallbacks(true)
@@ -100,6 +104,7 @@ internal object LegadoPageHtmlLayoutProducer {
         val lines = ArrayList<LegadoPageMeasuredLineInput>(layout.lineCount)
         val paintSnapshot = LegadoPageTextPaintMetrics.capture(paint)
         var durY = topPx
+        var currentParagraphNumber = paragraphNumber
 
         for (lineIndex in 0 until layout.lineCount) {
             val start = layout.getLineStart(lineIndex)
@@ -117,9 +122,9 @@ internal object LegadoPageHtmlLayoutProducer {
                 val segmentTop = durY
                 val segmentBottom = segmentTop + lineHeight
                 lines += LegadoPageMeasuredLineInput(
-                    text = spanned.subSequence(segmentStart, segmentEnd).toString(),
+                    text = measuredSpanned.subSequence(segmentStart, segmentEnd).toString(),
                     chapterPosition = chapterStartUtf16 + segmentStart,
-                    paragraphNumber = paragraphNumber,
+                    paragraphNumber = currentParagraphNumber,
                     lineTopPx = segmentTop,
                     lineBasePx = (segmentTop + baselineOffset).coerceIn(segmentTop, segmentBottom),
                     lineBottomPx = segmentBottom,
@@ -128,12 +133,13 @@ internal object LegadoPageHtmlLayoutProducer {
                     paintMetrics = paintSnapshot,
                     columns = segmentColumns.toList(),
                     paragraphDecorations = paragraphDecorationsFor(
-                        spanned, layout, lineIndex, segmentStart, segmentEnd,
+                        measuredSpanned, layout, lineIndex, segmentStart, segmentEnd,
                         segmentTop, lineHeight, baselineOffset.toFloat(), paint,
                     ),
                 )
                 durY += lineHeight
                 segmentColumns = ArrayList()
+                if (paragraphEnd) currentParagraphNumber++
             }
 
             while (index < end) {
@@ -144,7 +150,7 @@ internal object LegadoPageHtmlLayoutProducer {
                     continue
                 }
 
-                val image = spanned.getSpans(index, next, ImageSpan::class.java).firstOrNull()
+                val image = measuredSpanned.getSpans(index, next, ImageSpan::class.java).firstOrNull()
                 if (image != null) {
                     val source = image.source
                     if (source.isNullOrBlank()) {
@@ -183,7 +189,7 @@ internal object LegadoPageHtmlLayoutProducer {
                             imageSize = resolvedSize,
                             imageStyle = resolved.style,
                             chapterPosition = chapterStartUtf16 + index,
-                            paragraphNumber = paragraphNumber,
+                            paragraphNumber = currentParagraphNumber,
                             currentTopPx = durY,
                             visibleWidthPx = visibleWidthPx,
                             visibleHeightPx = visibleHeightPx,
@@ -195,7 +201,7 @@ internal object LegadoPageHtmlLayoutProducer {
                         lines += imageLine.line.copy(
                             startsNewPage = imageLine.startsNewPage,
                             paragraphDecorations = paragraphDecorationsFor(
-                                spanned, layout, lineIndex, index, next,
+                                measuredSpanned, layout, lineIndex, index, next,
                                 durY, lineHeight, baselineOffset.toFloat(), paint,
                             ),
                         )
@@ -206,7 +212,7 @@ internal object LegadoPageHtmlLayoutProducer {
                     continue
                 }
 
-                val button = spanned.getSpans(index, next, LegadoPageHtmlSpannedParser.ButtonSpan::class.java).firstOrNull()
+                val button = measuredSpanned.getSpans(index, next, LegadoPageHtmlSpannedParser.ButtonSpan::class.java).firstOrNull()
                 if (button != null) {
                     val left = layout.getPrimaryHorizontal(index)
                     val right = layout.getPrimaryHorizontal(next)
@@ -220,10 +226,10 @@ internal object LegadoPageHtmlLayoutProducer {
                     continue
                 }
 
-                val isRule = spanned.getSpans(
+                val isRule = measuredSpanned.getSpans(
                     index, next, LegadoPageHtmlSpannedParser.HorizontalRuleSpan::class.java,
                 ).isNotEmpty()
-                val metricSpans = spanned.getSpans(index, next, MetricAffectingSpan::class.java)
+                val metricSpans = measuredSpanned.getSpans(index, next, MetricAffectingSpan::class.java)
                 val measurePaint = TextPaint(paint)
                 val metricPaint = TextPaint(paint)
                 metricSpans.forEach { it.updateMeasureState(measurePaint) }
@@ -233,10 +239,10 @@ internal object LegadoPageHtmlLayoutProducer {
                         "html-metric-span-measure-draw-mismatch")
                 }
                 val size = metricPaint.textSize.coerceAtLeast(1f)
-                val color = spanned.getSpans(index, next, ForegroundColorSpan::class.java)
+                val color = measuredSpanned.getSpans(index, next, ForegroundColorSpan::class.java)
                     .firstOrNull()?.foregroundColor
                     ?: metricPaint.color.takeIf { it != paint.color }
-                val link = spanned.getSpans(index, next, URLSpan::class.java).firstOrNull()?.url
+                val link = measuredSpanned.getSpans(index, next, URLSpan::class.java).firstOrNull()?.url
                 val left = layout.getPrimaryHorizontal(index)
                 val right = layout.getPrimaryHorizontal(next)
                 segmentColumns += LegadoPageHtmlColumn(
@@ -249,11 +255,11 @@ internal object LegadoPageHtmlLayoutProducer {
                     textColor = color,
                     linkUrl = link,
                     isHorizontalRule = isRule,
-                    isBold = spanned.getSpans(index, next, StyleSpan::class.java).any { it.style and Typeface.BOLD != 0 },
+                    isBold = measuredSpanned.getSpans(index, next, StyleSpan::class.java).any { it.style and Typeface.BOLD != 0 },
                     isItalic = spanned.getSpans(index, next, StyleSpan::class.java).any { it.style and Typeface.ITALIC != 0 },
-                    isUnderline = spanned.getSpans(index, next, UnderlineSpan::class.java).isNotEmpty(),
-                    isStrikeThrough = spanned.getSpans(index, next, StrikethroughSpan::class.java).isNotEmpty(),
-                    backgroundColor = spanned.getSpans(index, next, BackgroundColorSpan::class.java).firstOrNull()?.backgroundColor,
+                    isUnderline = measuredSpanned.getSpans(index, next, UnderlineSpan::class.java).isNotEmpty(),
+                    isStrikeThrough = measuredSpanned.getSpans(index, next, StrikethroughSpan::class.java).isNotEmpty(),
+                    backgroundColor = measuredSpanned.getSpans(index, next, BackgroundColorSpan::class.java).firstOrNull()?.backgroundColor,
                     baselineShiftPx = metricPaint.baselineShift.toFloat(),
                     typeface = metricPaint.typeface?.takeIf { it != paint.typeface },
                     textScaleX = metricPaint.textScaleX,
@@ -269,7 +275,7 @@ internal object LegadoPageHtmlLayoutProducer {
 
             appendSegment(
                 end,
-                paragraphEnd = end == spanned.length || (end > 0 && spanned[end - 1] == '\n'),
+                paragraphEnd = end == measuredSpanned.length || (end > 0 && (measuredSpanned[end - 1] == '\n' || measuredSpanned[end - 1] == '\r')),
             )
         }
 
@@ -279,7 +285,42 @@ internal object LegadoPageHtmlLayoutProducer {
             nextTopPx = durY,
             isComplete = true,
             sourceLayoutMap = sourceMap,
+            nextParagraphNumber = currentParagraphNumber,
         )
+    }
+
+    /**
+     * Pinned TextChapterLayout.setTypeHtml applies paragraph-edge clearance before
+     * StaticLayout. The HTML/source UTF-16 stream is unchanged; only paragraph
+     * leading margins are added to the Spanned snapshot used for measurement.
+     */
+    private fun applyParagraphEdges(
+        source: Spanned,
+        chapterStartUtf16: Int,
+        paragraphEdges: List<LegadoPageHighlightSpacing.ParagraphEdge>,
+        lineWidthPx: Int,
+    ): Spanned {
+        if (paragraphEdges.isEmpty() || source.isEmpty()) return source
+        val padded = SpannableString(source)
+        var start = 0
+        while (start < source.length) {
+            val newline = source.indexOf('\n', start)
+            val end = if (newline < 0) source.length else newline + 1
+            val globalStart = chapterStartUtf16 + start
+            val globalEnd = chapterStartUtf16 + end
+            val padding = paragraphEdges.asSequence()
+                .filter { it.startUtf16 < globalEnd && it.endUtf16 > globalStart }
+                .maxOfOrNull { it.paddingPx } ?: 0f
+            // The page viewport has already removed its outer left/right padding.
+            // Match upstream's LeadingMarginSpan.Standard(leftInset + rightInset).
+            val sideInset = ceil(padding).toInt()
+            val inset = (sideInset * 2).coerceAtMost(lineWidthPx - 1)
+            if (inset > 0) {
+                padded.setSpan(LeadingMarginSpan.Standard(inset), start, end, Spanned.SPAN_PARAGRAPH)
+            }
+            start = end
+        }
+        return padded
     }
 
     private fun sameMetricPaintState(measured: TextPaint, drawn: TextPaint): Boolean =
