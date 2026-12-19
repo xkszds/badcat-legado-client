@@ -46,6 +46,9 @@ internal data class LegadoPageMeasuredLineInput(
     val startsNewPage: Boolean = false,
     /** Pinned FULL images may exceed the viewport during scroll-page animation. */
     val allowPageOverflow: Boolean = false,
+    val reviewTrailingInsetPx: Float = 0f,
+    val reviewTrailingPaddingPx: Float? = null,
+    val isReviewTrailingInsetApplied: Boolean = false,
 ) {
     init {
         require(chapterPosition >= 0 && paragraphNumber >= 0)
@@ -53,7 +56,8 @@ internal data class LegadoPageMeasuredLineInput(
         require(
             listOf(lineTopPx, lineBasePx, lineBottomPx, touchExtensionPx).all { it.isFinite() } &&
                 lineBottomPx >= lineTopPx && lineBasePx in lineTopPx..lineBottomPx &&
-                touchExtensionPx >= 0f
+                touchExtensionPx >= 0f && reviewTrailingInsetPx.isFinite() && reviewTrailingInsetPx >= 0f &&
+                (reviewTrailingPaddingPx == null || (reviewTrailingPaddingPx.isFinite() && reviewTrailingPaddingPx >= 0f))
         )
         require(columns.all { it.startPx.isFinite() && it.endPx.isFinite() && it.endPx >= it.startPx })
         require(listOf(justifyStartXPx, justifyGapPx, indentWidthPx).all { it.isFinite() })
@@ -235,6 +239,9 @@ internal object LegadoPageTextLayoutAssembler {
                 lineTopPx = localTop,
                 lineBasePx = localTop + (measured.lineBasePx - measured.lineTopPx),
                 lineBottomPx = localTop + lineHeight,
+                reviewTrailingInsetPx = measured.reviewTrailingInsetPx,
+                reviewTrailingPaddingPx = measured.reviewTrailingPaddingPx,
+                isReviewTrailingInsetApplied = measured.isReviewTrailingInsetApplied,
                 isImage = measured.isImage,
                 isTitle = measured.isTitle,
                 touchExtensionPx = measured.touchExtensionPx,

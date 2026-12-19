@@ -46,6 +46,8 @@ internal object LegadoPageChapterTitleLayoutProducer {
         isScrollPageAnimation: Boolean = false,
         imageHorizontalOriginPx: Float = 0f,
         imageTouchExtensionPx: Float = 0f,
+        layoutInput: LegadoPageLayoutInput? = null,
+        hasBodyContent: Boolean = false,
     ): Result {
         require(chapterStartUtf16 >= 0)
         require(topPx.isFinite() && topPx >= 0f)
@@ -54,6 +56,18 @@ internal object LegadoPageChapterTitleLayoutProducer {
         val lines = ArrayList<LegadoPageMeasuredLineInput>()
         var cursor = chapterStartUtf16
         var nextTop = topPx
+        val titleReviewInset = layoutInput?.let { input ->
+            LegadoPageTitleReviewInsetResolver.resolve(
+                reviews = input.reviews,
+                viewport = input.viewport,
+                paints = input.paints,
+                style = input.style,
+                isVolumeTitle = input.models.chapter.isVolume,
+                hasBodyContent = hasBodyContent,
+                imageStyle = globalImageStyle,
+            )
+        }
+        val effectiveTrailingInsetPx = titleReviewInset?.trailingInsetPx ?: trailingInsetPx
 
         var inlineTitleImage: LegadoPageResolvedTitleImage? = null
         if (!titleImageSource.isNullOrBlank()) {
@@ -99,12 +113,20 @@ internal object LegadoPageChapterTitleLayoutProducer {
                 punctuationMode = punctuationMode,
                 useZhLayout = useZhLayout,
                 alignment = alignment,
-                trailingInsetPx = trailingInsetPx,
+                trailingInsetPx = effectiveTrailingInsetPx,
                 centerVertically = centerVertically,
                 inlineImage = inlineTitleImage,
                 imageTouchExtensionPx = imageTouchExtensionPx,
             )
-            lines += title.measuredLines
+            lines += title.measuredLines.map { line ->
+                if (titleReviewInset?.isReserved == true && layoutInput != null) {
+                    line.copy(
+                        reviewTrailingInsetPx = titleReviewInset.trailingInsetPx,
+                        reviewTrailingPaddingPx = layoutInput.viewport.paddingRightPx.toFloat(),
+                        isReviewTrailingInsetApplied = titleReviewInset.isApplied,
+                    )
+                } else line
+            }
             cursor = Math.addExact(cursor, title.titleLayoutLengthUtf16)
             nextTop = title.nextTopPx
             // Pinned getTextChapter appends a newline after each title line.

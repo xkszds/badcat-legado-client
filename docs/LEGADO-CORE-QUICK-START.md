@@ -1,3 +1,10 @@
+## 1737 — Integrate right-title review inset and pinned review-column edge geometry (SOURCE + REGRESSION SOURCES ADDED, NOT RUN)
+
+- 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `d72475472bad67fc1efe0351e9e0f6f8268d0136`。
+- Captured right-title mode and source review capability in the immutable layout snapshot. When no summary provider exists, JS review-function capability or configured rule-review summary URL can reserve title space; when a provider exists, the actual title count decides. The chapter-title producer now applies the pinned trailing inset only for right-aligned review-capable titles with body content, non-volume chapters and non-SINGLE image style, and carries inset/padding/applied metadata through measured lines into assembled TextLines.
+- Review columns are now suppressed for non-right-aligned title lines. Corrected review-column placement to use the pinned 1.dp page-edge inset rather than reader right padding. Added resolver, title-producer, assembly-retention, left-title gating and exact edge-position regression sources.
+- Tests NOT EXECUTED; compilation unverified. No CI/workflow/build/APK/server/original-app/data action; UI unchanged.
+
 ## 1736 — Add fail-closed HTML raw-to-Spanned UTF-16 mapping and compose it into chapter offsets (SOURCE + REGRESSION SOURCES ADDED, NOT RUN)
 
 - 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `ee908cb0c257484f2991d5712bae1095cb26bf0a`。

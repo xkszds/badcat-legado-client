@@ -117,6 +117,7 @@ data class LegadoPageStyleSnapshot(
     val reviewIconAspectRatio: Float? = null,
     /** Bounded immutable SVG template for renderer-side review icon generation. */
     val reviewIconSvgTemplate: String? = null,
+    val isRightTitle: Boolean = false,
 ) {
     init {
         require(imageScalePercent > 0 && reviewIconScalePercent > 0) {
@@ -149,6 +150,7 @@ class LegadoPageReviewSnapshot(
     counts: Map<Int, Int>,
     keys: Map<Int, String>,
     val providerAvailable: Boolean,
+    val sourceMayHaveReview: Boolean = false,
 ) {
     val counts: Map<Int, Int> = immutableMap(counts)
     val keys: Map<Int, String> = immutableMap(keys)

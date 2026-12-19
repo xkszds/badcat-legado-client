@@ -39,12 +39,23 @@ internal object LegadoPageReviewSnapshotResolver {
 
         // The JS call may suspend. Never publish values for a superseded chapter request.
         if (!isRequestCurrent()) return null
-        return summary?.let {
-            LegadoPageReviewSnapshot(
-                counts = it.counts,
-                keys = it.keys,
+        if (summary != null) {
+            return LegadoPageReviewSnapshot(
+                counts = summary.counts,
+                keys = summary.keys,
                 providerAvailable = true,
             )
-        } ?: LegadoPageReviewSnapshot.EMPTY
+        }
+        val sourceMayHaveReview = if (models.source.isJsSource()) {
+            JsSourceReview.hasReviewCapability(models.source)
+        } else {
+            models.source.ruleReview?.configuredSummaryUrl() != null
+        }
+        LegadoPageReviewSnapshot(
+            counts = emptyMap(),
+            keys = emptyMap(),
+            providerAvailable = false,
+            sourceMayHaveReview = sourceMayHaveReview,
+        )
     }
 }

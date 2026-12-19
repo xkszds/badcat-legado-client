@@ -10,6 +10,7 @@ class LegadoPageReviewColumnProducerTest {
         enabled: Boolean = true,
         doublePage: Boolean = false,
         leftFlags: List<Boolean> = emptyList(),
+        rightTitle: Boolean = true,
     ) = LegadoPageReviewColumnInputs(
         fence = LegadoPageLayoutFence(
             sessionId = 21,
@@ -49,6 +50,7 @@ class LegadoPageReviewColumnProducerTest {
             imageScalePercent = 100,
             reviewIconScalePercent = 100,
             reviewIconMaxPageWidthRatio = 0.5f,
+            isRightTitle = rightTitle,
         ),
         doublePage = doublePage,
         leftLineFlags = leftFlags,
@@ -137,4 +139,22 @@ class LegadoPageReviewColumnProducerTest {
         }
         assertTrue(rejected)
     }
+    @Test fun leftAlignedTitleDoesNotReceiveTitleReviewColumnButBodyStillDoes() {
+        val attached = LegadoPageReviewColumnProducer.attach(lines(), inputs(rightTitle = false))
+        assertTrue(attached.first().columns.none { it is LegadoPageReviewColumn })
+        assertEquals(1, attached.last().columns.count { it is LegadoPageReviewColumn })
+    }
+
+
+    @Test fun reviewColumnUsesPinnedOneDpEdgeInsetNotReaderPadding() {
+        val measured = lines().first().copy(
+            columns = listOf(LegadoPageTextColumn(40f, 490f, 0, 5, "Title")),
+        )
+        val attached = LegadoPageReviewColumnProducer.attach(listOf(measured), inputs())
+        val column = attached.single().columns.filterIsInstance<LegadoPageReviewColumn>().single()
+        assertEquals(472f, column.startPx, 0.001f)
+        assertEquals(499f, column.endPx, 0.001f)
+    }
+
+
 }

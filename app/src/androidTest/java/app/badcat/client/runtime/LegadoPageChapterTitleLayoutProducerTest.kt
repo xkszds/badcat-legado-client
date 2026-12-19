@@ -1,9 +1,14 @@
 package app.badcat.client.runtime
 
 import android.text.TextPaint
+import app.badcat.engine.ProcessedBookContent
+import io.legado.app.data.entities.Book
+import io.legado.app.data.entities.BookChapter
+import io.legado.app.data.entities.BookSource
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.legado.app.constant.PunctuationCompressMode
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -77,4 +82,120 @@ class LegadoPageChapterTitleLayoutProducerTest {
             image.chapterEnd - titleLine.chapterPosition,
         ))
     }
+    private fun reviewLayoutInput(providerAvailable: Boolean = true) : LegadoPageLayoutInput {
+        val models = LegadoPageLayoutModels(
+            book = Book(bookUrl = "book", origin = "source"),
+            chapter = BookChapter(url = "chapter", bookUrl = "book", index = 7),
+            source = BookSource(bookSourceUrl = "source"),
+            content = ProcessedBookContent(
+                sameTitleRemoved = false,
+                textList = listOf("body"),
+                effectiveReplaceRules = null,
+            ),
+        )
+        return LegadoPageLayoutInput(
+            models = models,
+            fence = LegadoPageLayoutFence(
+                sessionId = 21,
+                requestGeneration = 4,
+                sourceId = "source",
+                bookUrl = "book",
+                chapterUrl = "chapter",
+                chapterIndex = 7,
+                chapterTextLength = 4,
+            ),
+            viewport = LegadoPageViewport(500, 800, 12, 20, 16, 20),
+            paints = LegadoPagePaintMetrics(
+                bodyTextSizePx = 20f,
+                titleTextSizePx = 30f,
+                bodyFontSpacingPx = 24f,
+                titleFontSpacingPx = 34f,
+                bodyAscentPx = -18f,
+                bodyDescentPx = 5f,
+                titleAscentPx = -27f,
+                titleDescentPx = 7f,
+                density = 1f,
+                scaledDensity = 1f,
+            ),
+            style = LegadoPageStyleSnapshot(
+                showTitle = true,
+                showTitleImage = false,
+                enableRuby = false,
+                enableReview = true,
+                enableImage = true,
+                useReplaceRule = true,
+                reSegment = false,
+                imageScalePercent = 100,
+                reviewIconScalePercent = 100,
+                reviewIconMaxPageWidthRatio = 0.5f,
+                isRightTitle = true,
+            ),
+            reviews = if (providerAvailable) {
+                LegadoPageReviewSnapshot(mapOf(-1 to 3), mapOf(-1 to "title-review"), true)
+            } else {
+                LegadoPageReviewSnapshot(
+                    emptyMap(), emptyMap(), providerAvailable = false, sourceMayHaveReview = true,
+                )
+            },
+            imageSizes = emptyMap(),
+        )
+    }
+
+    @Test
+    fun chapterTitleProducerUsesRequestScopedReviewSnapshotForTrailingInset() {
+        val result = LegadoPageChapterTitleLayoutProducer.produce(
+            titleText = "Right title",
+            titleImageSource = null,
+            paint = paint(),
+            globalImageStyle = "FULL",
+            imageSizes = emptyMap(),
+            topPx = 0f,
+            lineWidthPx = 300,
+            lineHeightPx = 28f,
+            lineSpacingMultiplier = 1f,
+            titleTopSpacingPx = 8f,
+            titleParagraphSpacingTenths = 0f,
+            imageParagraphSpacingPx = 0f,
+            visibleWidthPx = 300,
+            visibleHeightPx = 500,
+            punctuationMode = PunctuationCompressMode.None,
+            useZhLayout = false,
+            layoutInput = reviewLayoutInput(),
+            hasBodyContent = true,
+        )
+
+        val titleLine = result.measuredLines.single()
+        assertEquals(12f, titleLine.reviewTrailingInsetPx, 0.001f)
+        assertEquals(16f, titleLine.reviewTrailingPaddingPx!!, 0.001f)
+        assertTrue(titleLine.isReviewTrailingInsetApplied)
+    }
+
+    @Test
+    fun chapterTitleProducerReservesBeforeSummaryButDoesNotClaimReviewColumn() {
+        val result = LegadoPageChapterTitleLayoutProducer.produce(
+            titleText = "Right title",
+            titleImageSource = null,
+            paint = paint(),
+            globalImageStyle = "FULL",
+            imageSizes = emptyMap(),
+            topPx = 0f,
+            lineWidthPx = 300,
+            lineHeightPx = 28f,
+            lineSpacingMultiplier = 1f,
+            titleTopSpacingPx = 8f,
+            titleParagraphSpacingTenths = 0f,
+            imageParagraphSpacingPx = 0f,
+            visibleWidthPx = 300,
+            visibleHeightPx = 500,
+            punctuationMode = PunctuationCompressMode.None,
+            useZhLayout = false,
+            layoutInput = reviewLayoutInput(providerAvailable = false),
+            hasBodyContent = true,
+        )
+
+        val titleLine = result.measuredLines.single()
+        assertEquals(12f, titleLine.reviewTrailingInsetPx, 0.001f)
+        assertFalse(titleLine.isReviewTrailingInsetApplied)
+    }
+
 }

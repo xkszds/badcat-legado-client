@@ -1,5 +1,7 @@
 package app.badcat.client.runtime
 
+import kotlin.math.roundToInt
+
 /**
  * Chapter-scoped immutable inputs for attaching the pinned ReviewColumn geometry
  * to already measured lines. The snapshot and layout scalars are copied from the
@@ -70,6 +72,7 @@ internal object LegadoPageReviewColumnProducer {
             style = inputs.style,
         )
         return measuredLines.mapIndexed { index, line ->
+            if (line.isTitle && !inputs.style.isRightTitle) return@mapIndexed line
             val textEnd = line.columns.maxOfOrNull { it.endPx } ?: 0f
             val bounds = metrics.columnBounds(
                 paragraphNum = line.paragraphNumber,
@@ -77,7 +80,7 @@ internal object LegadoPageReviewColumnProducer {
                 isTitle = line.isTitle,
                 doublePage = inputs.doublePage,
                 isLeftLine = inputs.doublePage && inputs.leftLineFlags[index],
-                edgeInsetPx = inputs.viewport.paddingRightPx.toFloat(),
+                edgeInsetPx = inputs.paints.density.roundToInt().coerceAtLeast(0).toFloat(),
             ) ?: return@mapIndexed line
             val reviewKey = metrics.key(
                 paragraphNum = line.paragraphNumber,

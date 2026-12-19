@@ -321,4 +321,26 @@ class LegadoPageTextLayoutAssemblerTest {
         assertEquals(-1, chapter.lastIndex)
         assertFalse(chapter.isLastIndex(0))
     }
+    @Test
+    fun titleReviewInsetMetadataSurvivesMeasuredPageAssembly() {
+        val title = measured("Title", 0, 0f, 8f, 10f, paragraph = 0).copy(
+            isTitle = true,
+            reviewTrailingInsetPx = 8f,
+            reviewTrailingPaddingPx = 16f,
+            isReviewTrailingInsetApplied = true,
+        )
+        val context = LegadoPageTextLayoutContext(
+            chapterIndex = 7, chapterUrl = "chapter-7", title = "Title",
+            chapterTextLength = 4, titleLayoutLength = 5, pageHeightPx = 100f,
+        )
+        val chapter = LegadoPageTextLayoutAssembler.assemble(
+            context = context, measuredLines = listOf(title), isCompleted = true,
+        )
+        val line = chapter.pages.single().lines.single()
+        assertEquals(8f, line.reviewTrailingInsetPx, 0.001f)
+        assertEquals(16f, line.reviewTrailingPaddingPx!!, 0.001f)
+        assertTrue(line.isReviewTrailingInsetApplied)
+    }
+
+
 }
