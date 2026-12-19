@@ -1,3 +1,10 @@
+## 1846 — Resolve user-selected TTF/OTF and content-URI fonts in the native Canvas reader (SOURCE + CONTRACT REGRESSION ADDED; NOT RUN)
+
+- 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `3c77601302cbe6658fec62fd3ec23e0f9743a380`。
+- Pinned `ChapterProvider.getTypeface/loadTypeface/getPaints` was compared with the live native Activity. The native path used `Typeface.create(fontPath, style)`, which treats a selected file path or `content://` URI as a family name and silently falls back instead of loading the user's chosen TTF/OTF.
+- Added a shared native typeface resolver matching upstream file-path and content-URI loading (FileDescriptor/Typeface.Builder on API 26+, RealPathUtil below API 26), system fallback selection, invalid-path reset/save, and upstream body/title weight rules including API 28 light/900 weights. Wired it before TextPaint snapshots are captured.
+- Added a source-contract regression. Tests NOT EXECUTED; API 28 content-URI permission/path behavior, custom-font raster parity and Android compilation remain unverified. No CI/workflow/APK/server/original-app/data action; UI unchanged.
+
 ## 1845 — Close native image request lifecycle on reader detach (SOURCE + CONTRACT REGRESSION ADDED; NOT RUN)
 
 - 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `a459ce17b1afb50f1c06d01153768e1fd5d128c1`。
@@ -146,7 +153,7 @@
 - Read pinned `ChapterProvider.upLayout`, `TextChapterLayout.prepareNextPageIfNeed`, `TextLine.isLeftLine`, `TextPage.leftLineSize/doublePage`, `ContentTextView.touch` and `ChapterProvider.getReviewWidth`. Captured mode semantics: off/always/landscape/landscape-or-tablet, with double-page disabled for scroll-page animation.
 - The live Activity captures double-page mode in the immutable viewport; the real title/body producers measure at half-page content width. The coordinator joins consecutive measured pages into left/right spread pages, translates typed-column and paragraph-decoration X geometry, preserves UTF-16 positions and leftLineSize, recomputes review-column placement against the correct half-page edge, and rebuilds the read-aloud page-offset table from spread starts. Touch dispatch explicitly respects left/right ownership.
 - Added composer regressions for spread pairing, odd final pages, translated right-column bounds, left/right ownership and review-column edges, plus Activity/coordinator/view contract coverage. NOT EXECUTED. Android compilation, instrumentation, API 28/35 and real-chapter gesture/hit-test verification remain pending.
-- No CI/workflow/APK/server/original APK/data action. Remaining third-category parity: exact upstream SimulationPageDelegate fold geometry/drag edges; remaining HTML/CSS/font-provider and image/title-image/ZhLayout metric/padding differences; complete image-placeholder highlight drawing/spacing; final API 28/35 and real-chapter acceptance.
+- No CI/workflow/APK/server/original APK/data action. Remaining third-category parity: exact upstream SimulationPageDelegate fold geometry/drag edges; remaining HTML/CSS/font-provider and image/title-image/custom-font raster parity/ZhLayout metric/padding differences; complete image-placeholder highlight drawing/spacing; final API 28/35 and real-chapter acceptance.
 
 ## 1820 — Connect native Canvas simulation page curl to the live reader (SOURCE + ACTIVITY + GEOMETRY REGRESSION ADDED; NOT RUN)
 
@@ -1958,7 +1965,7 @@
 ## 当前基线
 
 - 仓库：xkszds/badcat-legado-client；唯一开发分支：main；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
-- 最新第三类分页记录：1845（其间 1835、1836 已分别优化 sibling selector 内存和隔离 HTML/原生标点度量）。Native Canvas reader 已接入真实章节请求、request fence、UTF-16 source/layout map、阅读进度/书签/朗读、图片/链接/按钮回调、连续滚动、仿真卷页和双页合页；不再沿用 1818 时“仿真/滚动回退 WebView”的旧状态。
+- 最新第三类分页记录：1846（其间 1835、1836 已分别优化 sibling selector 内存和隔离 HTML/原生标点度量）。Native Canvas reader 已接入真实章节请求、request fence、UTF-16 source/layout map、阅读进度/书签/朗读、图片/链接/按钮回调、连续滚动、仿真卷页和双页合页；不再沿用 1818 时“仿真/滚动回退 WebView”的旧状态。
 - 1820–1823 已接入仿真卷页 Bezier 几何、四角拖拽、背面镜像、前后阴影路径及程序翻页起点；1824 补齐双页偏好、半宽布局、窗口尺寸重测和左右栏触摸；1828 接通 HTML 按钮的真实 Rhino 执行与生命周期取消。
 - 1825–1829 已补充内嵌/行内 CSS、段落边界与 review gap、HTML 原生文字 advance；但外部样式表、@font-face/本地字体供应、复杂 CSS、部分图片/标题图片/ZhLayout 高亮度量仍未完整闭合。
 - 1830 对照 pinned `SimulationPageDelegate.drawCurrentBackArea`，修正折页背面阴影宽度：必须取两个 Bezier 轴向中点到控制点距离的较小值；1831 的方向实现经逐个核对上游 GradientDrawable 构造后发现两处方向错误，已由 1837 统一纠正。1832 扩展嵌入 CSS 结构/属性选择器；1833 修正 `:not()` 参数特异性参与级联；1834 接入相邻/一般兄弟选择器。相关 Android 回归源码尚未运行。

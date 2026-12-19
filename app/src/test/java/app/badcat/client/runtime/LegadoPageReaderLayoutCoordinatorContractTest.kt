@@ -7,6 +7,21 @@ import java.io.File
 
 class LegadoPageReaderLayoutCoordinatorContractTest {
     @Test
+    fun nativeReaderLoadsSelectedFontFilesAndContentUrisLikePinnedChapterProvider() {
+        val resolver = File("app/src/main/java/app/badcat/client/runtime/LegadoPageTypefaceResolver.kt").readText()
+        val activity = File("app/src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
+        assertTrue(resolver.contains("Typeface.createFromFile(fontPath)"))
+        assertTrue(resolver.contains("openFileDescriptor(uri, \"r\")"))
+        assertTrue(resolver.contains("Typeface.Builder(it.fileDescriptor).build()"))
+        assertTrue(resolver.contains("RealPathUtil.getPath(context, uri)"))
+        assertTrue(resolver.contains("Typeface.create(base, 300, false)"))
+        assertTrue(activity.contains("LegadoPageTypefaceResolver.resolve("))
+        assertTrue(activity.contains("LegadoPageTypefaceResolver.bodyWeight("))
+        assertTrue(activity.contains("LegadoPageTypefaceResolver.titleWeight("))
+        assertFalse(activity.contains("ReadBookConfig.textFont.ifBlank { \"sans-serif\" }"))
+    }
+
+    @Test
     fun detachedReaderCancelsImageRequestsAndSvgFallbackJobs() {
         val view = File("app/src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
         assertTrue(view.contains("override fun onDetachedFromWindow()"))

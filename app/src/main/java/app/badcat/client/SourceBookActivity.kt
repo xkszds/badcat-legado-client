@@ -2338,16 +2338,31 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                     val bodyPaint = TextPaint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply {
                         textSize = textSizeSp * scaledDensity
                         color = foreground
-                        val bodyFontStyle = when (ReadBookConfig.textBold) {
-                            1 -> Typeface.BOLD
-                            else -> Typeface.NORMAL
+                        val systemTypeface = app.badcat.client.runtime.LegadoPageTypefaceResolver.systemFallback(
+                            AppConfig.systemTypefaces,
+                        )
+                        val bodyBaseTypeface = app.badcat.client.runtime.LegadoPageTypefaceResolver.resolve(
+                            this@SourceChapterActivity,
+                            ReadBookConfig.textFont,
+                            systemTypeface,
+                        ) {
+                            ReadBookConfig.textFont = ""
+                            ReadBookConfig.save()
                         }
-                        typeface = Typeface.create(
-                            ReadBookConfig.textFont.ifBlank { "sans-serif" },
-                            bodyFontStyle,
+                        val titleBaseTypeface = if (
+                            ReadBookConfig.resolvedTitleFont == ReadBookConfig.textFont
+                        ) bodyBaseTypeface else app.badcat.client.runtime.LegadoPageTypefaceResolver.resolve(
+                            this@SourceChapterActivity,
+                            ReadBookConfig.resolvedTitleFont,
+                            bodyBaseTypeface,
+                        ) {
+                            ReadBookConfig.titleFont = ""
+                            ReadBookConfig.save()
+                        }
+                        typeface = app.badcat.client.runtime.LegadoPageTypefaceResolver.bodyWeight(
+                            bodyBaseTypeface, ReadBookConfig.textBold,
                         )
                         letterSpacing = ReadBookConfig.letterSpacing
-                        isFakeBoldText = ReadBookConfig.textBold == 1
                     }
                     val titlePaint = TextPaint(bodyPaint).apply {
                         val configuredTitleSize = ReadBookConfig.titleSize
@@ -2355,17 +2370,11 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                         textSize = bodyPaint.textSize *
                             configuredTitleSize.toFloat() / ReadBookConfig.textSize.coerceAtLeast(1)
                         color = ReadBookConfig.titleColor.takeIf { it != 0 } ?: foreground
-                        val titleFontStyle = when (ReadBookConfig.titleBold) {
-                            1 -> Typeface.BOLD
-                            2 -> Typeface.NORMAL
-                            0 -> Typeface.NORMAL
-                            else -> if (ReadBookConfig.textBold == 1) Typeface.BOLD else Typeface.NORMAL
-                        }
-                        typeface = Typeface.create(
-                            ReadBookConfig.resolvedTitleFont.ifBlank { "sans-serif" },
-                            titleFontStyle,
+                        typeface = app.badcat.client.runtime.LegadoPageTypefaceResolver.titleWeight(
+                            titleBaseTypeface,
+                            ReadBookConfig.titleBold,
+                            ReadBookConfig.textBold,
                         )
-                        isFakeBoldText = ReadBookConfig.titleBold == 1
                     }
                     val bodyMetrics = bodyPaint.fontMetrics
                     val titleMetrics = titlePaint.fontMetrics

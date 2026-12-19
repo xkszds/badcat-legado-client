@@ -1,3 +1,10 @@
+## 1846 — Resolve user-selected TTF/OTF and content-URI fonts in the native Canvas reader (SOURCE + CONTRACT REGRESSION ADDED; NOT RUN)
+
+- 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `3c77601302cbe6658fec62fd3ec23e0f9743a380`。
+- Pinned `ChapterProvider.getTypeface/loadTypeface/getPaints` was compared with the live native Activity. The native path used `Typeface.create(fontPath, style)`, which treats a selected file path or `content://` URI as a family name and silently falls back instead of loading the user's chosen TTF/OTF.
+- Added a shared native typeface resolver matching upstream file-path and content-URI loading (FileDescriptor/Typeface.Builder on API 26+, RealPathUtil below API 26), system fallback selection, invalid-path reset/save, and upstream body/title weight rules including API 28 light/900 weights. Wired it before TextPaint snapshots are captured.
+- Added a source-contract regression. Tests NOT EXECUTED; API 28 content-URI permission/path behavior, custom-font raster parity and Android compilation remain unverified. No CI/workflow/APK/server/original-app/data action; UI unchanged.
+
 ## 1845 — Close native image request lifecycle on reader detach (SOURCE + CONTRACT REGRESSION ADDED; NOT RUN)
 
 - 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `a459ce17b1afb50f1c06d01153768e1fd5d128c1`。
