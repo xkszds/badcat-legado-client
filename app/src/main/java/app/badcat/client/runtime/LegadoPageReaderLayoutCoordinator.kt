@@ -125,9 +125,13 @@ internal object LegadoPageReaderLayoutCoordinator {
                     request.useZhLayout || request.centerTitleVertically
                 )
             val bodySupported = bodyMetricSourceRanges.isEmpty() || (
-                !request.useZhLayout && plan.blocks.all {
-                    it.kind == LegadoPageChapterContentPlan.Kind.TEXT && it.images.isEmpty()
-                }
+                !request.useZhLayout &&
+                    bodyMetricSourceRanges.none { it.style.changesTextMetrics } &&
+                    plan.blocks.all { block ->
+                        block.kind == LegadoPageChapterContentPlan.Kind.HTML ||
+                            block.kind == LegadoPageChapterContentPlan.Kind.PAGE_BREAK ||
+                            (block.kind == LegadoPageChapterContentPlan.Kind.TEXT && block.images.isEmpty())
+                    }
             )
             val supported = !crossesTitleBoundary && !titleUnsupported && bodySupported
             if (!supported) return@withContext null
@@ -162,21 +166,6 @@ internal object LegadoPageReaderLayoutCoordinator {
             highlightRanges = highlightRanges,
         )
         val unstyledTitle = produceTitle()
-        // Explicit per-glyph horizontal padding still needs the HTML ReplacementSpan
-        // port. PILL-only paragraph-edge clearance is handled by the measured second pass.
-        val hasHtmlHorizontalPadding = request.highlightSourceRanges.any { range ->
-            range.startUtf16 >= request.highlightTitleSourceLengthUtf16 + 1 &&
-                range.style.resolvedHorizontalPadding != null
-        }
-        if (hasHtmlHorizontalPadding && plan.blocks.any {
-                it.kind == LegadoPageChapterContentPlan.Kind.HTML
-            }
-        ) {
-            return@withContext incompleteResult(
-                fence, unstyledTitle, null, "html-highlight-horizontal-padding-unsupported",
-            )
-        }
-
         var title = unstyledTitle
         if (titleMetricRanges.isNotEmpty()) {
             checkCurrent()

@@ -1,3 +1,10 @@
+## 1791 — Port HTML reserveTextSpace padding through per-codepoint ReplacementSpan measurement (SOURCE + ANDROID/CONTRACT REGRESSIONS ADDED; NOT RUN)
+
+- 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `88be183be57b35811fe1e422a3db62aff35a0158`。
+- Native HTML now consumes mapped highlight ranges for padding-only `reserveTextSpace` rules. It applies breakable per-codepoint ReplacementSpans with copied font metrics, pinned API 35 half-letter-spacing edge compensation and ink-aware run clearance from the first-pass ParagraphEdge; measured Canvas columns exclude the reserved before/after advance so glyph drawing stays on the actual ink position. Paragraph-edge spans are still applied before StaticLayout, and the request-fenced second pass verifies the unchanged UTF-16 source map and edge geometry.
+- The coordinator admits HTML only when the body metric ranges are padding-only (no metric-changing style and no ZhLayout); HTML explicit padding no longer falls back. The post-layout resolver avoids double-reserving adjacent images for HTML spans already measured into the layout, while retaining the existing plain-text image-clearance path.
+- HTML metric-changing highlight styles, CSS, remaining HTML span/font-provider gaps, image/ZhLayout/title-image metric parity, double-page/animations and API 28/35 rendering remain open. Added HTML glyph-position/source-map, spacing and coordinator contract regressions. Tests NOT EXECUTED; compilation unverified. No CI/workflow/build/APK/server/original APK/data action.
+
 ## 1790 — Feed PILL paragraph-edge clearance into HTML StaticLayout reflow (SOURCE + ANDROID/CONTRACT REGRESSIONS ADDED; NOT RUN)
 
 - 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `fae9421572a87acfa0904cf67bdbdfba79551422`。
@@ -22,12 +29,12 @@
 
 Concise status for the third-category pagination migration and its first-layer validation boundary; not a per-run CI ledger.
 
-## Current status — record 1790
+## Current status — record 1791
 
 - Native measured-page Canvas reader is live-wired with request fencing, page progress/bookmark/read-aloud mapping and WebView fallback.
 - Common HTML inline and complete MetricAffectingSpan paint state, BulletSpan/QuoteSpan decorations, superscript/subscript baselines, compatible non-metric custom-font highlights, line-local-to-page-local highlight drawing, and PILL-only rounded caps are retained.
 - Body font-size, highlight letter-spacing and custom-font metric styles on plain StaticLayout text use a request-fenced second measurement pass; plain StaticLayout chapter titles now receive their own fenced metric-highlight remeasurement, with UTF-16 title-anchor equality checked before body measurement. Body source-map stability and source/book/body/title/highlight-markup and viewport lifecycle fences remain checked. Run widths preserve pinned API 35 letter-spacing edge compensation and review-marker semantics. Android regressions include title width/line height, body wrapping, indent, final page boundaries, read-aloud offsets and metric+PILL renderer support. Unit expectations cover combined/overlapping/separate metric+PILL ranges. NOT EXECUTED.
-- Metric + PILL and explicit horizontal-padding highlights are admitted for supported plain StaticLayout text; PILL-only HTML paragraph edges now use a request-fenced second StaticLayout measurement with source-map/edge equality checks; explicit HTML horizontal-padding remains on WebView; reserveTextSpace uses per-glyph measured advances on a fenced second pass, while overlay-only padding expands ink-aware fill/decoration bounds without reflow. HTML/image/ZhLayout/title-image metric/padding, custom CSS, remaining HTML spans, double-page/animations and API 28/35 rendering remain open. Regression sources NOT EXECUTED; no CI/workflow/build/APK/server action.
+- Metric + PILL and explicit horizontal-padding highlights are admitted for supported plain StaticLayout text; PILL-only HTML paragraph edges use a request-fenced second StaticLayout measurement; explicit HTML reserveTextSpace padding now uses breakable per-codepoint ReplacementSpans with ink-aware clearance and source-map/edge equality checks; HTML metric-changing highlight styles remain on WebView; reserveTextSpace uses per-glyph measured advances on a fenced second pass, while overlay-only padding expands ink-aware fill/decoration bounds without reflow. HTML/image/ZhLayout/title-image metric/padding, custom CSS, remaining HTML spans, double-page/animations and API 28/35 rendering remain open. Regression sources NOT EXECUTED; no CI/workflow/build/APK/server action.
 
 ## Record 1787
 
@@ -36,4 +43,4 @@ Concise status for the third-category pagination migration and its first-layer v
 
 ## Remaining pagination closure
 
-Remaining explicit HTML horizontal-padding ReplacementSpan parity, HTML/image/ZhLayout/title-image metric and padding parity, custom CSS and remaining HTML span/font-provider parity, double-page layout, remaining page animations, API 28/35 rendering and authorized end-to-end validation. PILL-only HTML paragraph-edge reflow is implemented in record 1790 but remains unexecuted. Source presence is not validation evidence.
+Remaining HTML metric-changing highlight parity, HTML/image/ZhLayout/title-image metric and padding parity, custom CSS and remaining HTML span/font-provider parity, double-page layout, remaining page animations, API 28/35 rendering and authorized end-to-end validation. PILL-only HTML paragraph-edge reflow and padding-only HTML ReplacementSpan reflow are implemented in records 1790–1791 but remain unexecuted. Source presence is not validation evidence.

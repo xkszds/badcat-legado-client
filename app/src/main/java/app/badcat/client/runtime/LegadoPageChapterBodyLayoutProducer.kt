@@ -117,6 +117,7 @@ internal object LegadoPageChapterBodyLayoutProducer {
                         imageTouchExtensionPx = imageTouchExtensionPx,
                         imageHorizontalOriginPx = imageHorizontalOriginPx,
                         paragraphEdges = paragraphEdges,
+                        highlightRanges = highlightRanges,
                     )
                     if (!html.isComplete) {
                         unsupported = block.index

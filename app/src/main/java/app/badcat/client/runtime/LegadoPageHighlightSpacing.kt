@@ -81,8 +81,14 @@ internal object LegadoPageHighlightSpacing {
                     .takeIf { it > 0f }?.plus(1f) ?: 0f
 
                 if (padding > 0f) {
-                    reserveAdjacentImage(cells, index - 1, -1, padding, mutableColumns, measuredLines)
-                    reserveAdjacentImage(cells, end, 1, padding, mutableColumns, measuredLines)
+                    // Explicit reserveTextSpace is already included by the producer's
+                    // ReplacementSpan advances; only overlay/PILL geometry needs a
+                    // post-measurement residual image clearance.
+                    val htmlPaddingAlreadyMeasured = explicit && cells.any { it.column is LegadoPageHtmlColumn }
+                    if (!htmlPaddingAlreadyMeasured) {
+                        reserveAdjacentImage(cells, index - 1, -1, padding, mutableColumns, measuredLines)
+                        reserveAdjacentImage(cells, end, 1, padding, mutableColumns, measuredLines)
+                    }
                     edges += ParagraphEdge(
                         startUtf16 = first.column.chapterStart,
                         endUtf16 = run.last().column.chapterEnd,

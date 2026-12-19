@@ -1,6 +1,7 @@
 package app.badcat.client.runtime
 
 import android.text.TextPaint
+import io.legado.app.help.HighlightStyle
 import android.os.LocaleList
 import org.junit.Assert.assertFalse
 import android.text.SpannableString
@@ -129,6 +130,36 @@ class LegadoPageHtmlLayoutProducerTest {
         val second = result.measuredLines.first { it.text.contains("second") }
         assertTrue(result.isComplete)
         assertTrue(second.paragraphNumber > first.paragraphNumber)
+    }
+
+    @Test
+    fun reservedHorizontalPaddingUsesBreakableHtmlGlyphSpansAndPreservesSourceOffsets() {
+        val html = "ABCD"
+        val paint = TextPaint().apply { textSize = 20f; density = 1f }
+        val style = HighlightStyle(horizontalPadding = 6f, reserveTextSpace = true)
+        val edge = LegadoPageHighlightSpacing.ParagraphEdge(
+            startUtf16 = 11, endUtf16 = 13, paddingPx = 9f, explicit = true,
+        )
+        val base = LegadoPageHtmlLayoutProducer.produce(
+            html, paint, 10, 1, 0f, 300, null, emptyMap(), 300,
+            paragraphEdges = listOf(edge),
+        )
+        val spaced = LegadoPageHtmlLayoutProducer.produce(
+            html, paint, 10, 1, 0f, 300, null, emptyMap(), 300,
+            paragraphEdges = listOf(edge),
+            highlightRanges = listOf(LegadoPageHighlightRange(11, 13, style)),
+        )
+        val baseColumns = base.measuredLines.flatMap { it.columns }.filterIsInstance<LegadoPageHtmlColumn>()
+        val spacedColumns = spaced.measuredLines.flatMap { it.columns }.filterIsInstance<LegadoPageHtmlColumn>()
+        val baseB = baseColumns.single { it.chapterStart == 11 }
+        val spacedB = spacedColumns.single { it.chapterStart == 11 }
+        val baseD = baseColumns.single { it.chapterStart == 13 }
+        val spacedD = spacedColumns.single { it.chapterStart == 13 }
+        assertTrue(base.isComplete && spaced.isComplete)
+        assertEquals(baseB.startPx + 8f, spacedB.startPx, 1f)
+        assertEquals(baseD.startPx + 16f, spacedD.startPx, 1f)
+        assertEquals(base.nextLayoutPositionUtf16, spaced.nextLayoutPositionUtf16)
+        assertEquals(base.sourceLayoutMap?.layoutLengthUtf16, spaced.sourceLayoutMap?.layoutLengthUtf16)
     }
 
     @Test

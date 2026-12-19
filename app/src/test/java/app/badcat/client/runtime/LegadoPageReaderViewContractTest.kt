@@ -88,8 +88,14 @@ class LegadoPageReaderViewContractTest {
         assertTrue(coordinator.contains("produceBody(bodyLayoutRanges, htmlParagraphEdges)"))
         assertTrue(coordinator.contains("secondSpacing.paragraphEdges != initialSpacing?.paragraphEdges"))
         assertTrue(bodyProducer.contains("paragraphEdges = paragraphEdges"))
+        assertTrue(bodyProducer.contains("highlightRanges = highlightRanges"))
         assertTrue(htmlProducer.contains("LeadingMarginSpan.Standard(inset)"))
+        assertTrue(htmlProducer.contains("HtmlHighlightPaddingSpan"))
+        assertTrue(htmlProducer.contains("val measuredClearance = paragraphEdges.asSequence"))
+        assertTrue(coordinator.contains("bodyMetricSourceRanges.none { it.style.changesTextMetrics }"))
+        assertTrue(htmlProducer.contains("applyHighlightPadding(edgeSpanned, chapterStartUtf16, highlightRanges, paragraphEdges, paint)"))
         assertFalse(coordinator.contains("html-highlight-paragraph-edge-spacing-unsupported"))
+        assertFalse(coordinator.contains("html-highlight-horizontal-padding-unsupported"))
     }
 
     @Test
@@ -134,7 +140,7 @@ class LegadoPageReaderViewContractTest {
         assertTrue(LegadoPageHighlightRenderer.supports(listOf(LegadoPageHighlightRange(0, 1, HighlightStyle(letterSpacing = 0.1f)))))
         assertTrue(LegadoPageHighlightRenderer.supports(listOf(LegadoPageHighlightRange(0, 1, HighlightStyle(fontSize = 22f, fontPath = "reader-fonts/custom.ttf")))))
         assertTrue(LegadoPageHighlightRenderer.supports(listOf(LegadoPageHighlightRange(0, 1, HighlightStyle(fill = 1, fillShape = HighlightStyle.FillShape.PILL)))))
-        assertFalse(LegadoPageHighlightRenderer.supports(listOf(LegadoPageHighlightRange(0, 1, HighlightStyle(horizontalPadding = 3f)))))
+        assertTrue(LegadoPageHighlightRenderer.supports(listOf(LegadoPageHighlightRange(0, 1, HighlightStyle(horizontalPadding = 3f)))))
         assertFalse(LegadoPageHighlightRenderer.supports(listOf(LegadoPageHighlightRange(0, 1, HighlightStyle(fontSize = 22f, fill = 1, fillShape = HighlightStyle.FillShape.PILL)))))
         assertTrue(LegadoPageHighlightRenderer.supports(listOf(
             LegadoPageHighlightRange(0, 4, HighlightStyle(fontSize = 22f)),

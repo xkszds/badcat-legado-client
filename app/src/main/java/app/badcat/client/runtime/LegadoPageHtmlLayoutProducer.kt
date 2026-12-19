@@ -1,6 +1,9 @@
 package app.badcat.client.runtime
 
 import android.text.Layout
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.os.Build
 import android.text.StaticLayout
 import android.text.SpannableString
 import android.text.TextPaint
@@ -20,6 +23,8 @@ import android.text.style.SubscriptSpan
 import android.text.style.MetricAffectingSpan
 import android.graphics.Typeface
 import android.text.style.URLSpan
+import io.legado.app.help.HighlightStyle
+import io.legado.app.ui.book.read.page.HighlightDraw
 import kotlin.math.ceil
 
 /**
@@ -56,6 +61,7 @@ internal object LegadoPageHtmlLayoutProducer {
         /** Source-map-preserving Spanned snapshot with additional MetricAffectingSpans. */
         parsedOverride: LegadoPageHtmlSpannedParser.Parsed? = null,
         paragraphEdges: List<LegadoPageHighlightSpacing.ParagraphEdge> = emptyList(),
+        highlightRanges: List<LegadoPageHighlightRange> = emptyList(),
     ): Result {
         require(chapterStartUtf16 >= 0 && paragraphNumber >= 0)
         require(topPx.isFinite() && topPx >= 0f)
@@ -68,7 +74,6 @@ internal object LegadoPageHtmlLayoutProducer {
             html, paint.density.coerceAtLeast(0.1f), imageSizes, visibleWidthPx,
         )
         val spanned = parsed.spanned
-        val measuredSpanned = applyParagraphEdges(spanned, chapterStartUtf16, paragraphEdges, lineWidthPx)
         val sourceMap = parsed.sourceLayoutMap ?: return incomplete(emptyList(), chapterStartUtf16, topPx, "html-source-map-unavailable")
         if (sourceMap.layoutLengthUtf16 != spanned.length) {
             return incomplete(emptyList(), chapterStartUtf16, topPx, "html-span-offset-mismatch")
@@ -96,6 +101,12 @@ internal object LegadoPageHtmlLayoutProducer {
             return incomplete(emptyList(), chapterStartUtf16 + spanned.length, topPx,
                 "html-replacement-span-unsupported")
         }
+        val edgeSpanned = applyParagraphEdges(spanned, chapterStartUtf16, paragraphEdges, lineWidthPx)
+        val paddingResult = applyHighlightPadding(edgeSpanned, chapterStartUtf16, highlightRanges, paragraphEdges, paint)
+            ?: return incomplete(emptyList(), chapterStartUtf16 + spanned.length, topPx,
+                "html-highlight-metric-style-unsupported")
+        val measuredSpanned = paddingResult.first
+        val paddingInsets = paddingResult.second
         val layout = StaticLayout.Builder
             .obtain(measuredSpanned, 0, measuredSpanned.length, paint, lineWidthPx)
             .setAlignment(Layout.Alignment.ALIGN_NORMAL)
@@ -247,11 +258,19 @@ internal object LegadoPageHtmlLayoutProducer {
                     .firstOrNull()?.foregroundColor
                     ?: metricPaint.color.takeIf { it != paint.color }
                 val link = measuredSpanned.getSpans(index, next, URLSpan::class.java).firstOrNull()?.url
-                val left = layout.getPrimaryHorizontal(index)
-                val right = layout.getPrimaryHorizontal(next)
+                val rawLeft = layout.getPrimaryHorizontal(index)
+                val rawRight = layout.getPrimaryHorizontal(next)
+                val glyphPadding = paddingInsets[index]
+                val paragraphDirection = layout.getParagraphDirection(lineIndex)
+                val leftInset = if (paragraphDirection >= 0) glyphPadding?.beforePx ?: 0f
+                    else glyphPadding?.afterPx ?: 0f
+                val rightInset = if (paragraphDirection >= 0) glyphPadding?.afterPx ?: 0f
+                    else glyphPadding?.beforePx ?: 0f
+                val left = minOf(rawLeft, rawRight) + leftInset
+                val right = maxOf(rawLeft, rawRight) - rightInset
                 segmentColumns += LegadoPageHtmlColumn(
-                    startPx = if (isRule) 0f else minOf(left, right),
-                    endPx = if (isRule) lineWidthPx.toFloat() else maxOf(left, right),
+                    startPx = if (isRule) 0f else left,
+                    endPx = if (isRule) lineWidthPx.toFloat() else right,
                     chapterStart = chapterStartUtf16 + index,
                     chapterEnd = chapterStartUtf16 + next,
                     text = value,
@@ -325,6 +344,167 @@ internal object LegadoPageHtmlLayoutProducer {
             start = end
         }
         return padded
+    }
+
+    private data class PaddingInsets(val beforePx: Float = 0f, val afterPx: Float = 0f)
+
+    private class HtmlHighlightPaddingSpan(
+        private val measuredWidthPx: Int,
+        private val fontMetrics: Paint.FontMetricsInt,
+    ) : ReplacementSpan() {
+        override fun getSize(
+            paint: Paint,
+            text: CharSequence,
+            start: Int,
+            end: Int,
+            fm: Paint.FontMetricsInt?,
+        ): Int {
+            fm?.let {
+                it.top = fontMetrics.top
+                it.ascent = fontMetrics.ascent
+                it.descent = fontMetrics.descent
+                it.bottom = fontMetrics.bottom
+                it.leading = fontMetrics.leading
+            }
+            return measuredWidthPx
+        }
+
+        override fun draw(
+            canvas: Canvas,
+            text: CharSequence,
+            start: Int,
+            end: Int,
+            x: Float,
+            top: Int,
+            y: Int,
+            bottom: Int,
+            paint: Paint,
+        ) = Unit
+    }
+
+    /**
+     * HTML uses ReplacementSpan advances just like the pinned plain-text producer.
+     * Each UTF-16 code point remains independently breakable; only the outer glyphs
+     * of a contiguous highlighted run receive leading/trailing reserved space.
+     */
+    private fun applyHighlightPadding(
+        source: Spanned,
+        chapterStartUtf16: Int,
+        ranges: List<LegadoPageHighlightRange>,
+        paragraphEdges: List<LegadoPageHighlightSpacing.ParagraphEdge>,
+        basePaint: TextPaint,
+    ): Pair<Spanned, Map<Int, PaddingInsets>>? {
+        if (ranges.isEmpty()) return source to emptyMap()
+        val padded = SpannableString(source)
+        val insets = HashMap<Int, PaddingInsets>()
+
+        fun styleAt(start: Int, end: Int): HighlightStyle? {
+            val globalStart = chapterStartUtf16 + start
+            val globalEnd = chapterStartUtf16 + end
+            var merged: HighlightStyle? = null
+            ranges.forEach { range ->
+                if (range.startUtf16 < globalEnd && range.endUtf16 > globalStart) {
+                    merged = HighlightStyle.merge(merged, range.style)
+                }
+            }
+            return merged?.takeUnless { it.isEmpty }
+        }
+
+        var offset = 0
+        while (offset < source.length) {
+            val next = offset + Character.charCount(Character.codePointAt(source, offset))
+            if (source[offset] == '\n' || source[offset] == '\r') {
+                offset = next
+                continue
+            }
+            if (source.getSpans(offset, next, ReplacementSpan::class.java).isNotEmpty()) {
+                offset = next
+                continue
+            }
+            val style = styleAt(offset, next)
+            if (style?.changesTextMetrics == true) return null
+            val runMetricSpans = source.getSpans(offset, next, MetricAffectingSpan::class.java).toList()
+            if (style?.reserveTextSpace != true || style.resolvedHorizontalPadding == null) {
+                offset = next
+                continue
+            }
+
+            val runStart = offset
+            var runEnd = next
+            while (runEnd < source.length) {
+                val candidateEnd = runEnd +
+                    Character.charCount(Character.codePointAt(source, runEnd))
+                if (source[runEnd] == '\n' || source[runEnd] == '\r' ||
+                    source.getSpans(runEnd, candidateEnd, ReplacementSpan::class.java).isNotEmpty()
+                ) break
+                val candidateStyle = styleAt(runEnd, candidateEnd)
+                val candidateMetricSpans = source.getSpans(
+                    runEnd, candidateEnd, MetricAffectingSpan::class.java,
+                ).toList()
+                if (candidateStyle != style || candidateMetricSpans != runMetricSpans) break
+                runEnd = candidateEnd
+            }
+
+            val runText = source.subSequence(runStart, runEnd).toString()
+            val htmlMeasurePaint = TextPaint(basePaint)
+            runMetricSpans.forEach { it.updateMeasureState(htmlMeasurePaint) }
+            val styledPaint = HighlightDraw.obtainTextPaint(
+                htmlMeasurePaint,
+                style,
+                style.textColor.takeIf { it != 0 } ?: basePaint.color,
+                runText,
+            )
+            try {
+                val widths = FloatArray(runText.length)
+                styledPaint.getTextWidths(runText, widths)
+                if (Build.VERSION.SDK_INT >= 35 && widths.isNotEmpty()) {
+                    val halfSpacing = styledPaint.letterSpacing * styledPaint.textSize * 0.5f
+                    val first = widths.indexOfFirst { it > 0f }
+                    val last = widths.indexOfLast { it > 0f }
+                    if (first >= 0) widths[first] += halfSpacing
+                    if (last >= 0) widths[last] += halfSpacing
+                }
+                val requestedPadding = style.resolvedHorizontalPadding?.times(basePaint.density) ?: 0f
+                val globalRunStart = chapterStartUtf16 + runStart
+                val globalRunEnd = chapterStartUtf16 + runEnd
+                val measuredClearance = paragraphEdges.asSequence()
+                    .filter { it.explicit && it.startUtf16 < globalRunEnd && it.endUtf16 > globalRunStart }
+                    .maxOfOrNull { (it.paddingPx - 1f).coerceAtLeast(0f) } ?: 0f
+                val runPadding = maxOf(requestedPadding, measuredClearance)
+                val metrics = styledPaint.fontMetricsInt
+                var local = 0
+                while (local < runText.length) {
+                    val localEnd = local +
+                        Character.charCount(Character.codePointAt(runText, local))
+                    var glyphWidth = 0f
+                    for (index in local until localEnd) glyphWidth += widths[index]
+                    val before = if (local == 0) runPadding else 0f
+                    val after = if (localEnd == runText.length) runPadding else 0f
+                    val measuredWidth = ceil(glyphWidth + before + after).toInt().coerceAtLeast(0)
+                    padded.setSpan(
+                        HtmlHighlightPaddingSpan(
+                            measuredWidth,
+                            Paint.FontMetricsInt().apply {
+                                top = metrics.top
+                                ascent = metrics.ascent
+                                descent = metrics.descent
+                                bottom = metrics.bottom
+                                leading = metrics.leading
+                            },
+                        ),
+                        runStart + local,
+                        runStart + localEnd,
+                        Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
+                    )
+                    insets[runStart + local] = PaddingInsets(before, after)
+                    local = localEnd
+                }
+            } finally {
+                HighlightDraw.recycleTextPaint(styledPaint)
+            }
+            offset = runEnd
+        }
+        return padded to insets
     }
 
     private fun sameMetricPaintState(measured: TextPaint, drawn: TextPaint): Boolean =
