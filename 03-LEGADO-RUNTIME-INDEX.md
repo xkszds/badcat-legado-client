@@ -1,3 +1,9 @@
+## 1812 — Propagate per-book scroll-page animation semantics into native image layout (SOURCE + ACTIVITY CONTRACT UPDATED; NOT RUN)
+
+- 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `0223c08d338a3352b6b338345f5413b0c3cd18bc`。
+- Pinned `TextChapterLayout` captures `book.getPageAnim()` and checks `PageAnim.scrollPageAnim` when laying out FULL images: scroll-page mode must not force the page break/clipping used by other page-turn modes. The native title/body producers already accept this immutable request flag, but `SourceBookActivity` omitted it, so every book silently used the default `false`. The live Activity now passes the resolved book's own page-animation setting into the same request-fenced layout pipeline.
+- Added a reader Activity contract assertion for the real call-site handoff. This closes the image-layout semantic mismatch only; native animated page-turn rendering (cover/slide/simulation/scroll) and double-page presentation remain separate open reader work. Tests NOT EXECUTED; no Gradle/CI/APK/device verification.
+
 ## 1811 — Clamp inline review-badge scale to the pinned 50–200% range (SOURCE + ANDROID REGRESSION UPDATED; NOT RUN)
 
 - 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `784c5b61c015ca2ce076c43a4a22522c950c5aa5`。

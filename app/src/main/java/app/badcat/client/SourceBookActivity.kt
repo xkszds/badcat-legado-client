@@ -2390,6 +2390,8 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                                 else -> app.badcat.client.runtime.LegadoPageTitleTextLayoutProducer.Alignment.START
                             },
                             centerTitleVertically = imageStyle.equals("SINGLE", true),
+                            // Match pinned TextChapterLayout's book-specific PageAnim check for FULL images.
+                            isScrollPageAnimation = models.book.getPageAnim() == io.legado.app.constant.PageAnim.scrollPageAnim,
                             imageTouchExtensionPx = dpReader(24).toFloat(),
                             highlightSourceRanges = expectedHighlightRanges,
                             highlightTitleSourceLengthUtf16 = expectedTitle.length,

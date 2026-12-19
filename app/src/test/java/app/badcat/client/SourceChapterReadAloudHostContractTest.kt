@@ -160,6 +160,7 @@ class SourceChapterReadAloudHostContractTest {
         assertTrue(source.contains("LegadoPageLayoutModels.resolve("))
         assertTrue(source.contains("LegadoPageLayoutInputResolver.resolve("))
         assertTrue(source.contains("pageReaderView.submitChapter("))
+        assertTrue(source.contains("isScrollPageAnimation = models.book.getPageAnim() == io.legado.app.constant.PageAnim.scrollPageAnim"))
         assertTrue(source.contains("reviewIconSvgTemplate = input.style.reviewIconSvgTemplate"))
         assertTrue(source.contains("nativePageOffsetTable = pageTable"))
         assertTrue(source.contains("pageOffsetTable = nativePageOffsetTable"))
