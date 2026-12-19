@@ -792,6 +792,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             onUserPageNavigation = {
                 readerScrollState.beginUserScroll()
                 ReadAloud.detachReadAloudFollow()
+                pageReaderView.clearReadAloudPosition()
                 readerScrollState.onIdle()
             }
             onImageClick = { column ->
@@ -1252,7 +1253,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         mainHandler.post {
             if (!readAloudHostActive || !::body.isInitialized) return@post
             if (paragraphModeActive && ::paragraphAdapter.isInitialized) paragraphAdapter.setActive(null)
-            if (nativePageReaderActive && ::pageReaderView.isInitialized) pageReaderView.clearReadAloudPosition()
+            if (nativePageReady && ::pageReaderView.isInitialized) pageReaderView.clearReadAloudPosition()
             body.evaluateJavascript(
                 "(function(){document.querySelectorAll('.reader-paragraph.read-aloud-active').forEach(function(item){item.classList.remove('read-aloud-active');});return true;})();",
                 null,
@@ -1958,6 +1959,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             body.visibility = View.VISIBLE
         } else if (!enabled && !paragraphModeActive && nativePageReady) {
             nativePageReaderActive = true
+            readerContent.visibility = View.VISIBLE
             body.visibility = View.GONE
             pageReaderView.visibility = View.VISIBLE
             updateReaderProgress()
@@ -2009,6 +2011,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
     private fun enterParagraphMode(snapshot: ReaderViewportSnapshot?) {
         paragraphModeActive = true
         nativePageReaderActive = false
+        readerContent.visibility = View.GONE
         pageReaderView.visibility = View.GONE
         body.visibility = View.GONE
         body.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
@@ -2030,6 +2033,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
     private fun exitParagraphMode() {
         persistParagraphViewport()
         paragraphModeActive = false
+        readerContent.visibility = View.VISIBLE
         paragraphList.visibility = View.GONE
         paragraphList.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
         body.visibility = View.VISIBLE
@@ -2060,6 +2064,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             } ?: 0
             nativePageOffsetTable?.pageIndexForPosition(savedUtf16)?.let(pageReaderView::showPage)
             nativePageReaderActive = true
+            readerContent.visibility = View.VISIBLE
             body.visibility = View.GONE
             pageReaderView.visibility = View.VISIBLE
         }
@@ -2330,6 +2335,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                     nativePageReady = true
                     if (!readerUiPrefs.getBoolean(ReaderSettingsActivity.KEY_PARAGRAPH_MODE, false)) {
                         nativePageReaderActive = true
+                        readerContent.visibility = View.VISIBLE
                         body.visibility = View.GONE
                         pageReaderView.visibility = View.VISIBLE
                         val savedPage = preferences.getInt(nativePagePositionKey(sourceId, bookUrl, expectedChapter), 0)

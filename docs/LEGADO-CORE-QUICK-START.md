@@ -1,3 +1,10 @@
+## 1750 — Preserve full-height reader layout across native and paragraph mode handoff (SOURCE + CONTRACT UPDATED, NOT RUN)
+
+- 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `d6b254cfcdb561f10660ed66a5f2c1a19bb5782c`。
+- Corrected the new layered reader container's visibility arbitration: when the experimental paragraph list is active, the entire native/WebView content frame is hidden so the list retains the full reading viewport; returning restores the frame and chooses the complete native page host or the WebView fallback.
+- Manual native page swipes now detach speech follow and clear the transient speech highlight. Stop/clear events also clear hidden native highlights while paragraph mode is active, preventing stale highlighting when switching back.
+- Extended the existing Activity contract regression for the full-height container handoff. Tests NOT EXECUTED; compilation/runtime unverified. No CI/workflow/build/APK/server/original APK/data action.
+
 ## 1749 — Connect source-to-layout offsets to native read-aloud highlighting (SOURCE PATH ADDED, NOT RUN)
 
 - 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `0d4150104cff9da2d2ce2b096792b9e8f9e3efc4`。
