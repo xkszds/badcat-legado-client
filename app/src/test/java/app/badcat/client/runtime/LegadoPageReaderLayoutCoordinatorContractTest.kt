@@ -47,12 +47,14 @@ class LegadoPageReaderLayoutCoordinatorContractTest {
         assertTrue(source.contains("body = secondBody"))
         assertTrue(source.contains("if (secondMapped != mapped) return@withContext null"))
         assertTrue(source.contains("val bodyLayoutRanges = mapped.filter"))
-        assertTrue(source.contains("if (metricUnsupportedGeometry) return@withContext null"))
+        assertTrue(source.contains("it.style.reserveTextSpace && it.style.resolvedHorizontalPadding != null"))
         val paragraph = File("app/src/main/java/app/badcat/client/runtime/LegadoPageParagraphLayoutProducer.kt").readText()
         assertTrue(paragraph.contains("getTextWidthsCompat(runText)"))
         assertTrue(paragraph.contains("letterSpacing * textSize * 0.5f"))
         assertTrue(paragraph.contains("private const val REVIEW_CHAR = '꧁'"))
         assertTrue(paragraph.contains("HighlightMetricsSpan"))
+        assertTrue(paragraph.contains("PaddingGlyphSpan"))
+        assertTrue(paragraph.contains("measuredWidthPx"))
         assertTrue(paragraph.contains("paint.set(styled)"))
     }
 }

@@ -1,3 +1,11 @@
+## 1784 — Measure reserved highlight padding in the live StaticLayout reader path (SOURCE + REGRESSION ADDED; NOT RUN)
+
+- 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `e99d1283dd0d24f7c174c021839451fe24b6ea02`。
+- Native markup/renderer no longer blanket-reject horizontal-padding highlights. For `reserveTextSpace=true`, the coordinator includes padding ranges in the request-fenced second measurement, and the paragraph producer applies per-codepoint ReplacementSpan advances only at the highlighted run's outer glyphs. The spans preserve measured font metrics, remain breakable between code points, and the immutable Canvas columns retain the leading glyph draw offset. For `reserveTextSpace=false`, layout advances remain unchanged; fill/decoration geometry derives ink-aware requested padding from measured columns. Unsupported HTML/image/ZhLayout/title-image cases remain on WebView.
+- Added Android regressions for reserved-space wrapping/origin, overlay-only no-reflow, ink-edge fill bounds, markup gate and coordinator contract. Tests NOT EXECUTED; no Gradle, API 28/35, CI, workflow, APK or server action.
+
+- 当前闭环边界：显式水平 padding 的 reserveTextSpace 已接入纯文本 StaticLayout 第二次测量；非保留空间的 padding 已接入 Canvas ink bounds。段落邻接/Insets/ParagraphEdge、PILL 邻接、复杂 HTML/图片/ZhLayout 与设备渲染仍未闭合。
+
 ## 1783 — Align metric/PILL compatibility regression expectations with the measured path (TEST SOURCE CORRECTED; NOT RUN)
 
 - 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`；基于 main `8c4d146cd4ddab378b778df79a4a35e2546ec9dc`。

@@ -259,6 +259,42 @@ class LegadoPageParagraphLayoutProducerTest {
     }
 
     @Test
+    fun reservedHorizontalPaddingChangesStaticLayoutWrappingAndGlyphOrigin() {
+        val text = "MMMMMMMM"
+        val base = LegadoPageParagraphLayoutProducer.produce(
+            text, paint(), 40, 1, 0f, 78, 28f, 1f, PunctuationCompressMode.None, false,
+        )
+        val padded = LegadoPageParagraphLayoutProducer.produce(
+            text, paint().apply { density = 1f }, 40, 1, 0f, 78, 28f, 1f,
+            PunctuationCompressMode.None, false,
+            highlightRanges = listOf(
+                LegadoPageHighlightRange(40, 44, HighlightStyle(horizontalPadding = 10f, reserveTextSpace = true)),
+            ),
+        )
+        assertEquals(text, padded.joinToString("") { it.text })
+        assertTrue(padded.size >= base.size)
+        val first = padded.first().columns.filterIsInstance<LegadoPageTextColumn>().first()
+        assertTrue(first.drawOffsetPx >= 10f)
+        val baseFirst = base.first().columns.filterIsInstance<LegadoPageTextColumn>().first()
+        assertTrue(first.endPx - first.startPx > baseFirst.endPx - baseFirst.startPx)
+    }
+
+    @Test
+    fun horizontalPaddingWithoutReservedSpaceDoesNotChangeLineBreaking() {
+        val text = "MMMMMMMM"
+        val base = LegadoPageParagraphLayoutProducer.produce(
+            text, paint(), 0, 1, 0f, 78, 28f, 1f, PunctuationCompressMode.None, false,
+        )
+        val overlayOnly = LegadoPageParagraphLayoutProducer.produce(
+            text, paint(), 0, 1, 0f, 78, 28f, 1f, PunctuationCompressMode.None, false,
+            highlightRanges = listOf(
+                LegadoPageHighlightRange(0, 4, HighlightStyle(horizontalPadding = 10f, reserveTextSpace = false)),
+            ),
+        )
+        assertEquals(base.map { it.text }, overlayOnly.map { it.text })
+    }
+
+    @Test
     fun unmatchedMetricRangesDoNotChangeParagraphLineMetrics() {
         val text = "ABCD"
         val base = LegadoPageParagraphLayoutProducer.produce(

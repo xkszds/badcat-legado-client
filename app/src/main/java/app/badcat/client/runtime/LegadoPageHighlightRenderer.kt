@@ -11,14 +11,13 @@ import io.legado.app.ui.book.read.page.HighlightDraw
 /** Native drawing for highlight styles whose geometry is measured or explicitly supported. */
 internal object LegadoPageHighlightRenderer {
     fun supports(ranges: List<LegadoPageHighlightRange>): Boolean {
-        if (ranges.any { it.style.resolvedHorizontalPadding != null }) return false
         return ranges.indices.all { index ->
             ((index + 1) until ranges.size).all { nextIndex ->
                 val first = ranges[index]
                 val next = ranges[nextIndex]
                 val overlaps = first.startUtf16 < next.endUtf16 && next.startUtf16 < first.endUtf16
                 val merged = if (overlaps) HighlightStyle.merge(first.style, next.style) else null
-                merged?.let { it.resolvedHorizontalPadding == null } ?: true
+                merged != null || !overlaps
             }
         }
     }
@@ -54,8 +53,9 @@ internal object LegadoPageHighlightRenderer {
             val padding = if (shape == HighlightStyle.FillShape.PILL) {
                 (band.bottom - band.top) / 2f * style.resolvedPillPaddingScale
             } else 0f
-            var left = first.startPx - padding
-            var right = last.endPx + padding
+            val explicitEdges = explicitPaddingBounds(line, index, next, style, density, band, padding)
+            var left = explicitEdges?.first ?: (first.startPx - padding)
+            var right = explicitEdges?.second ?: (last.endPx + padding)
             var leftRadius = padding
             var rightRadius = padding
             if (padding > 0f) {
@@ -215,8 +215,12 @@ internal object LegadoPageHighlightRenderer {
                 canvas.save()
                 canvas.translate(0f, line.lineTopPx)
                 try {
+                    val explicitEdges = explicitPaddingBounds(
+                        line, index, next, style, line.paintMetrics?.density ?: 1f, null, 0f,
+                    )
                     HighlightDraw.drawRun(
-                        canvas, first.startPx, last.endPx, baseline, line.heightPx,
+                        canvas, explicitEdges?.first ?: first.startPx, explicitEdges?.second ?: last.endPx,
+                        baseline, line.heightPx,
                         metrics.ascent, metrics.descent, style.underline, style.strike, style.box,
                         fallbackColor,
                     )
@@ -228,6 +232,65 @@ internal object LegadoPageHighlightRenderer {
             }
             index = next
         }
+    }
+
+    private fun explicitPaddingBounds(
+        line: LegadoPageTextLine,
+        start: Int,
+        end: Int,
+        style: HighlightStyle,
+        density: Float,
+        band: HighlightGeometry.Band?,
+        pillRadius: Float,
+    ): Pair<Float, Float>? {
+        val requested = style.resolvedHorizontalPadding?.times(density) ?: return null
+        var left = Float.POSITIVE_INFINITY
+        var right = Float.NEGATIVE_INFINITY
+        val ink = Rect()
+        for (index in start until end) {
+            val column = line.columns[index] as? LegadoPageTypedColumn ?: continue
+            val text = when (column) {
+                is LegadoPageTextColumn -> column.text
+                is LegadoPageHtmlColumn -> column.text
+                else -> continue
+            }
+            val baseSize = if (column is LegadoPageHtmlColumn) column.textSizePx
+                else line.paintMetrics?.textSizePx ?: 16f
+            val basePaint = line.paintMetrics?.createTextPaint() ?: Paint().apply { textSize = baseSize }
+            if (column is LegadoPageHtmlColumn) {
+                basePaint.textSize = column.textSizePx
+                column.typeface?.let { basePaint.typeface = it }
+                basePaint.textScaleX = column.textScaleX
+                basePaint.textSkewX = column.textSkewX
+                basePaint.letterSpacing = column.letterSpacing
+                column.fontFeatureSettings?.let { basePaint.fontFeatureSettings = it }
+                column.fontVariationSettings?.let { basePaint.fontVariationSettings = it }
+                column.textLocales?.let { basePaint.textLocales = it }
+                basePaint.isFakeBoldText = basePaint.isFakeBoldText || column.isFakeBoldText || column.isBold
+            }
+            val paint = HighlightDraw.obtainTextPaint(basePaint, style, 0, text)
+            try {
+                paint.getTextBounds(text, 0, text.length, ink)
+                val minimum = if (band != null && pillRadius > 0f) {
+                    HighlightGeometry.pillClearance(
+                        pillRadius, line.lineBasePx - line.lineTopPx + ink.top,
+                        line.lineBasePx - line.lineTopPx + ink.bottom,
+                        band.top, band.bottom, density.coerceAtLeast(0.1f),
+                    )
+                } else if (style.box != null) density.coerceAtLeast(0.1f) else 0f
+                val clearance = maxOf(requested, minimum)
+                val drawOffset = (column as? LegadoPageTextColumn)?.drawOffsetPx ?: 0f
+                val api35Offset = if (Build.VERSION.SDK_INT >= 35) paint.letterSpacing * paint.textSize * 0.5f else 0f
+                val origin = column.startPx + drawOffset + api35Offset
+                left = minOf(left, if (ink.isEmpty) column.startPx - clearance else origin + ink.left - clearance)
+                right = maxOf(right, if (ink.isEmpty) column.endPx + clearance else origin + ink.right + clearance)
+            } finally {
+                HighlightDraw.recycleTextPaint(paint)
+            }
+        }
+        if (!left.isFinite() || !right.isFinite()) return null
+        val extra = (pillRadius * 2f - (right - left)).coerceAtLeast(0f) / 2f
+        return (left - extra) to (right + extra)
     }
 
     private fun sameBaseTextMetrics(first: LegadoPageTypedColumn, next: LegadoPageTypedColumn): Boolean =

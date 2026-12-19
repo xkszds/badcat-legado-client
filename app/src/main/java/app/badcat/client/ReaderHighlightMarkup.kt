@@ -19,18 +19,7 @@ internal object ReaderHighlightMarkup {
         val hasNativeCompatibleHighlights: Boolean
             get() {
                 if (!hasHighlights) return true
-                if (highlightRanges.isEmpty() || !highlightRanges.all {
-                    it.style.resolvedHorizontalPadding == null
-                }) return false
-                return highlightRanges.indices.all { index ->
-                    ((index + 1) until highlightRanges.size).all { nextIndex ->
-                        val first = highlightRanges[index]
-                        val next = highlightRanges[nextIndex]
-                        val overlaps = first.startUtf16 < next.endUtf16 && next.startUtf16 < first.endUtf16
-                        val merged = if (overlaps) HighlightStyle.merge(first.style, next.style) else null
-                        merged?.let { it.resolvedHorizontalPadding == null } ?: true
-                    }
-                }
+                true
             }
     }
 

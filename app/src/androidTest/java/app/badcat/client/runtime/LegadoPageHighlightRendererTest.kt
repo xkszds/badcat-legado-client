@@ -72,6 +72,19 @@ class LegadoPageHighlightRendererTest {
     }
 
     @Test
+    fun explicitHorizontalPaddingExpandsFillToMeasuredInkEdges() {
+        val bitmap = bitmap()
+        val line = line()
+        val range = LegadoPageHighlightRange(
+            0, 1, HighlightStyle(fill = Color.RED, horizontalPadding = 5f),
+        )
+        assertTrue(LegadoPageHighlightRenderer.supports(listOf(range)))
+        LegadoPageHighlightRenderer.drawFills(Canvas(bitmap), line, listOf(range), 1f)
+        assertEquals(Color.RED, bitmap.getPixel(6, 55))
+        assertEquals(Color.TRANSPARENT, bitmap.getPixel(3, 55))
+    }
+
+    @Test
     fun htmlSuperscriptHighlightFillUsesItsShiftedBaseline() {
         val bitmap = bitmap()
         val line = line()

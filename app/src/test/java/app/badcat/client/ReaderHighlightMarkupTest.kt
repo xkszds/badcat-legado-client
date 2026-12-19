@@ -67,6 +67,18 @@ class ReaderHighlightMarkupTest {
     }
 
     @Test
+    fun explicitHorizontalPaddingCanUseNativeMeasuredRenderer() {
+        val overlay = HighlightRule(pattern = "secret").apply {
+            applyStyle(HighlightStyle(horizontalPadding = 6f, reserveTextSpace = false))
+        }
+        val reserved = HighlightRule(pattern = "secret").apply {
+            applyStyle(HighlightStyle(horizontalPadding = 6f, reserveTextSpace = true))
+        }
+        assertTrue(ReaderHighlightMarkup.build("Chapter", "A secret body", listOf(overlay)).hasNativeCompatibleHighlights)
+        assertTrue(ReaderHighlightMarkup.build("Chapter", "A secret body", listOf(reserved)).hasNativeCompatibleHighlights)
+    }
+
+    @Test
     fun overlappingMetricAndCustomFontRemainNativeMeasured() {
         val metricRule = HighlightRule(pattern = "secret").apply { applyStyle(HighlightStyle(fontSize = 22f)) }
         val fontRule = HighlightRule(pattern = "secret").apply { applyStyle(HighlightStyle(fontPath = "reader-fonts/custom.ttf")) }

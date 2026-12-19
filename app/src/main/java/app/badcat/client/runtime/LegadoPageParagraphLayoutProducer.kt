@@ -5,10 +5,14 @@ import android.text.StaticLayout
 import android.text.SpannableString
 import android.text.Spanned
 import android.text.TextPaint
+import android.graphics.Canvas
+import android.graphics.Paint
 import android.text.style.MetricAffectingSpan
+import android.text.style.ReplacementSpan
 import android.os.Build
 import io.legado.app.constant.PunctuationCompressMode
 import io.legado.app.help.HighlightStyle
+import kotlin.math.ceil
 import io.legado.app.ui.book.read.page.HighlightDraw
 import io.legado.app.ui.book.read.page.provider.ParagraphTextMetrics
 import io.legado.app.ui.book.read.page.provider.ZhLayout
@@ -133,7 +137,8 @@ internal object LegadoPageParagraphLayoutProducer {
                     chapterStart = wordStart,
                     chapterEnd = wordStart + word.length,
                     text = word,
-                    drawOffsetPx = offsets?.getOrNull(wordIndex) ?: 0f,
+                    drawOffsetPx = (offsets?.getOrNull(wordIndex) ?: 0f) +
+                        (highlighted.drawOffsets[metrics.utf16OffsetAt(firstWord + wordIndex)] ?: 0f),
                     isParagraphIndent = kind == LineColumnLayout.kindIndent,
                 )
             }
@@ -230,7 +235,32 @@ internal object LegadoPageParagraphLayoutProducer {
     private data class HighlightedParagraph(
         val text: CharSequence,
         val widthOverrides: Map<Int, Float>,
+        val drawOffsets: Map<Int, Float> = emptyMap(),
     )
+
+    private class PaddingGlyphSpan(
+        private val measuredWidthPx: Int,
+        private val fontMetrics: Paint.FontMetricsInt,
+    ) : ReplacementSpan() {
+        override fun getSize(
+            paint: Paint, text: CharSequence, start: Int, end: Int,
+            fm: Paint.FontMetricsInt?,
+        ): Int {
+            fm?.let {
+                it.top = fontMetrics.top
+                it.ascent = fontMetrics.ascent
+                it.descent = fontMetrics.descent
+                it.bottom = fontMetrics.bottom
+                it.leading = fontMetrics.leading
+            }
+            return measuredWidthPx
+        }
+
+        override fun draw(
+            canvas: Canvas, text: CharSequence, start: Int, end: Int, x: Float,
+            top: Int, y: Int, bottom: Int, paint: Paint,
+        ) = Unit
+    }
 
     private class HighlightMetricsSpan(
         private val style: HighlightStyle,
@@ -259,6 +289,7 @@ internal object LegadoPageParagraphLayoutProducer {
     ): HighlightedParagraph {
         val spannable = SpannableString(text)
         val widths = LinkedHashMap<Int, Float>()
+        val drawOffsets = LinkedHashMap<Int, Float>()
         var runStart = -1
         var runStyle: HighlightStyle? = null
         var offset = 0
@@ -283,14 +314,31 @@ internal object LegadoPageParagraphLayoutProducer {
             )
             try {
                 val charWidths = TextPaint(styledPaint).getTextWidthsCompat(runText)
+                val requestedPaddingPx = if (style.reserveTextSpace) {
+                    style.resolvedHorizontalPadding?.times(basePaint.density) ?: 0f
+                } else 0f
                 var local = 0
                 while (local < runText.length) {
                     val next = local + Character.charCount(runText.codePointAt(local))
                     var width = 0f
-                    for (index in local until next) {
-                        width += charWidths[index]
+                    for (index in local until next) width += charWidths[index]
+                    val before = if (local == 0) requestedPaddingPx else 0f
+                    val after = if (next == runText.length) requestedPaddingPx else 0f
+                    if (requestedPaddingPx > 0f) {
+                        val measuredWidth = ceil(width + before + after).toInt().coerceAtLeast(0)
+                        widths[runStart + local] = measuredWidth.toFloat()
+                        if (before > 0f) drawOffsets[runStart + local] = before
+                        val fm = styledPaint.fontMetricsInt
+                        spannable.setSpan(
+                            PaddingGlyphSpan(measuredWidth, Paint.FontMetricsInt().apply {
+                                top = fm.top; ascent = fm.ascent; descent = fm.descent
+                                bottom = fm.bottom; leading = fm.leading
+                            }),
+                            runStart + local, runStart + next, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
+                        )
+                    } else {
+                        widths[runStart + local] = width
                     }
-                    widths[runStart + local] = width
                     local = next
                 }
             } finally {
@@ -309,7 +357,9 @@ internal object LegadoPageParagraphLayoutProducer {
                 }
             }
             val isParagraphIndent = !isTitle && codePointIndex < indentCodePoints
-            val metricStyle = if (isParagraphIndent) null else merged?.takeIf { it.changesTextMetrics }
+            val metricStyle = if (isParagraphIndent) null else merged?.takeIf {
+                it.changesTextMetrics || (it.reserveTextSpace && it.resolvedHorizontalPadding != null)
+            }
             if (metricStyle != runStyle) {
                 finishRun(offset)
                 runStyle = metricStyle
@@ -319,6 +369,6 @@ internal object LegadoPageParagraphLayoutProducer {
             codePointIndex++
         }
         finishRun(text.length)
-        return HighlightedParagraph(spannable, widths)
+        return HighlightedParagraph(spannable, widths, drawOffsets)
     }
 }

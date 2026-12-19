@@ -109,7 +109,9 @@ internal object LegadoPageReaderLayoutCoordinator {
             request.bodyTextList.toList(),
             request.adaptSpecialStyle,
         )
-        val metricSourceRanges = request.highlightSourceRanges.filter { it.style.changesTextMetrics }
+        val metricSourceRanges = request.highlightSourceRanges.filter {
+            it.style.changesTextMetrics || (it.style.reserveTextSpace && it.style.resolvedHorizontalPadding != null)
+        }
         val titleMetricRanges = metricSourceRanges.filter { it.startUtf16 < request.highlightTitleSourceLengthUtf16 }
         val bodyMetricSourceRanges = metricSourceRanges.filter { it.startUtf16 >= request.highlightTitleSourceLengthUtf16 + 1 }
         if (metricSourceRanges.isNotEmpty()) {
@@ -127,8 +129,7 @@ internal object LegadoPageReaderLayoutCoordinator {
                     it.kind == LegadoPageChapterContentPlan.Kind.TEXT && it.images.isEmpty()
                 }
             )
-            val supported = !crossesTitleBoundary && !titleUnsupported &&
-                metricSourceRanges.all { it.style.resolvedHorizontalPadding == null } && bodySupported
+            val supported = !crossesTitleBoundary && !titleUnsupported && bodySupported
             if (!supported) return@withContext null
         }
         checkCurrent()
@@ -205,13 +206,11 @@ internal object LegadoPageReaderLayoutCoordinator {
                 chapterLengthUtf16 = fence.chapterTextLength, sourceLayoutMap = sourceMap,
             ) ?: return@withContext null
             val bodyMetricRanges = mapped.filter {
-                it.style.changesTextMetrics && it.startUtf16 >= title.titleLayoutLengthUtf16
+                (it.style.changesTextMetrics ||
+                    (it.style.reserveTextSpace && it.style.resolvedHorizontalPadding != null)) &&
+                    it.startUtf16 >= title.titleLayoutLengthUtf16
             }
             if (bodyMetricRanges.any { it.startUtf16 < title.titleLayoutLengthUtf16 }) return@withContext null
-            val metricUnsupportedGeometry = mapped.any { range ->
-                range.style.resolvedHorizontalPadding != null
-            }
-            if (metricUnsupportedGeometry) return@withContext null
             val bodyLayoutRanges = mapped.filter { candidate ->
                 bodyMetricRanges.any { metric ->
                     candidate.startUtf16 < metric.endUtf16 && candidate.endUtf16 > metric.startUtf16
