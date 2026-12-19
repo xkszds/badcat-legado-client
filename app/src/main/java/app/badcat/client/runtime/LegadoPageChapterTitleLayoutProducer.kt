@@ -8,9 +8,8 @@ import io.legado.app.constant.PunctuationCompressMode
  * standalone title image first, then title text. The standalone image owns
  * one UTF-16 placeholder (" ") before the title text; each title line owns
  * its trailing synthetic newline in titleLayoutLengthUtf16.
- *
- * Inline title-image placeholders are deliberately reported incomplete until
- * their source/click column mapping is supplied by the title text producer.
+ * Inline title-image placeholders are merged into the title text's measured
+ * UTF-16 column stream and retain their original source/click metadata.
  */
 internal object LegadoPageChapterTitleLayoutProducer {
 
@@ -56,6 +55,7 @@ internal object LegadoPageChapterTitleLayoutProducer {
         var cursor = chapterStartUtf16
         var nextTop = topPx
 
+        var inlineTitleImage: LegadoPageResolvedTitleImage? = null
         if (!titleImageSource.isNullOrBlank()) {
             val image = LegadoPageTitleImageLayoutProducer.produce(
                 source = titleImageSource,
@@ -73,18 +73,18 @@ internal object LegadoPageChapterTitleLayoutProducer {
             ) ?: return incomplete(lines, cursor - chapterStartUtf16, nextTop, "title-image-unresolved")
 
             if (image.resolved.isInline) {
-                return incomplete(lines, cursor - chapterStartUtf16, nextTop, "inline-title-image-column-unmapped")
+                inlineTitleImage = image.resolved
+            } else {
+                val standalone = image.standalone
+                    ?: return incomplete(lines, cursor - chapterStartUtf16, nextTop, "title-image-geometry-unavailable")
+                lines += standalone.line.copy(startsNewPage = standalone.startsNewPage)
+                // Pinned setTypeImage appends one space to stringBuilder after its image line.
+                cursor = Math.addExact(cursor, 1)
+                nextTop = standalone.nextTopPx
             }
-
-            val standalone = image.standalone
-                ?: return incomplete(lines, cursor - chapterStartUtf16, nextTop, "title-image-geometry-unavailable")
-            lines += standalone.line.copy(startsNewPage = standalone.startsNewPage)
-            // Pinned setTypeImage appends one space to stringBuilder after its image line.
-            cursor = Math.addExact(cursor, 1)
-            nextTop = standalone.nextTopPx
         }
 
-        if (titleText.isNotEmpty()) {
+        if (titleText.isNotEmpty() || inlineTitleImage != null) {
             val title = LegadoPageTitleTextLayoutProducer.produce(
                 text = titleText,
                 paint = paint,
@@ -101,6 +101,8 @@ internal object LegadoPageChapterTitleLayoutProducer {
                 alignment = alignment,
                 trailingInsetPx = trailingInsetPx,
                 centerVertically = centerVertically,
+                inlineImage = inlineTitleImage,
+                imageTouchExtensionPx = imageTouchExtensionPx,
             )
             lines += title.measuredLines
             cursor = Math.addExact(cursor, title.titleLayoutLengthUtf16)

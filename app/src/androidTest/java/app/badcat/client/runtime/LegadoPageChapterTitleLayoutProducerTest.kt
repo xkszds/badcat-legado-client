@@ -4,7 +4,6 @@ import android.text.TextPaint
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.legado.app.constant.PunctuationCompressMode
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -46,7 +45,7 @@ class LegadoPageChapterTitleLayoutProducerTest {
     }
 
     @Test
-    fun inlineTitleImageDoesNotPublishAnUnmappedPartialTitle() {
+    fun inlineTitleImageIsMeasuredAsAPlaceholderColumnWithSourceAndClick() {
         val result = LegadoPageChapterTitleLayoutProducer.produce(
             titleText = "Title",
             titleImageSource = "cover,{\"style\":\"TEXT\",\"click\":\"open\"}",
@@ -66,9 +65,16 @@ class LegadoPageChapterTitleLayoutProducerTest {
             useZhLayout = false,
         )
 
-        assertFalse(result.isComplete)
-        assertEquals("inline-title-image-column-unmapped", result.unsupportedReason)
-        assertTrue(result.measuredLines.isEmpty())
-        assertEquals(0, result.titleLayoutLengthUtf16)
+        assertTrue(result.isComplete)
+        assertEquals("Title꧁".length + 1, result.titleLayoutLengthUtf16)
+        val titleLine = result.measuredLines.single()
+        assertEquals("Title꧁", titleLine.text)
+        val image = titleLine.columns.filterIsInstance<LegadoPageImageColumn>().single()
+        assertEquals("""cover,{"style":"TEXT","click":"open"}""", image.source)
+        assertEquals("open", image.click)
+        assertEquals("꧁", titleLine.text.substring(
+            image.chapterStart - titleLine.chapterPosition,
+            image.chapterEnd - titleLine.chapterPosition,
+        ))
     }
 }

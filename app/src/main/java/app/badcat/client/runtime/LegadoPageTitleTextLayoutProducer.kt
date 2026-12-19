@@ -9,8 +9,8 @@ import kotlin.math.max
  *
  * It reuses the pinned StaticLayout/ZhLayout and UTF-16 column producer, while
  * applying title-only spacing, vertical placement and horizontal alignment.
- * Inline title-image placeholders and review insets are intentionally supplied
- * by later title-column orchestration; this producer never invents them.
+ * Inline title-image placeholders are measured as one UTF-16 column and retain
+ * their source/click metadata without consulting image providers or reader globals.
  */
 internal object LegadoPageTitleTextLayoutProducer {
 
@@ -40,6 +40,8 @@ internal object LegadoPageTitleTextLayoutProducer {
         trailingInsetPx: Float = 0f,
         centerVertically: Boolean = false,
         singleImageStyle: Boolean = false,
+        inlineImage: LegadoPageResolvedTitleImage? = null,
+        imageTouchExtensionPx: Float = 0f,
     ): Result {
         require(chapterStartUtf16 >= 0)
         require(topPx.isFinite() && topPx >= 0f)
@@ -47,11 +49,18 @@ internal object LegadoPageTitleTextLayoutProducer {
         require(paragraphSpacingTenths.isFinite() && paragraphSpacingTenths >= 0f)
         require(visibleHeightPx > 0 && lineWidthPx > 0)
         require(trailingInsetPx.isFinite() && trailingInsetPx >= 0f)
+        require(imageTouchExtensionPx.isFinite() && imageTouchExtensionPx >= 0f)
+        require(inlineImage == null || inlineImage.isInline)
 
-        if (text.isEmpty()) return Result(emptyList(), 0, topPx, 0f)
+        val measuredText = text + (inlineImage?.placeholderChar ?: "")
+        if (measuredText.isEmpty()) return Result(emptyList(), 0, topPx, 0f)
+        val inlinePosition = chapterStartUtf16 + text.length
+        val inlineWidth = inlineImage?.placeholderChar?.let {
+            paint.measureText(it.toString()) * 1.5556f
+        }
 
         val raw = LegadoPageParagraphLayoutProducer.produce(
-            text = text,
+            text = measuredText,
             paint = paint,
             chapterStartUtf16 = chapterStartUtf16,
             paragraphNumber = 0,
@@ -62,6 +71,7 @@ internal object LegadoPageTitleTextLayoutProducer {
             punctuationMode = punctuationMode,
             useZhLayout = useZhLayout,
             isTitle = true,
+            widthOverrides = inlineWidth?.let { mapOf(text.length to it) } ?: emptyMap(),
         )
         val layoutHeight = lineHeightPx *
             (1f + (raw.size - 1).coerceAtLeast(0) * lineSpacingMultiplier)
@@ -85,12 +95,22 @@ internal object LegadoPageTitleTextLayoutProducer {
                 lineTopPx = line.lineTopPx + dy,
                 lineBasePx = line.lineBasePx + dy,
                 lineBottomPx = line.lineBottomPx + dy,
-                columns = line.columns.map { shiftColumn(it, dx) },
+                columns = line.columns.map { column ->
+                    val shifted = shiftColumn(column, dx)
+                    if (inlineImage != null && shifted is LegadoPageTextColumn &&
+                        shifted.chapterStart == inlinePosition && shifted.chapterEnd == inlinePosition + 1
+                    ) LegadoPageImageColumn(
+                        startPx = shifted.startPx, endPx = shifted.endPx,
+                        chapterStart = inlinePosition, source = inlineImage.source,
+                        imageSize = inlineImage.imageSize, touchExtensionPx = imageTouchExtensionPx,
+                        click = inlineImage.click,
+                    ) else shifted
+                },
             )
         }
         val nextTop = positioned.last().lineBottomPx +
             lineHeightPx * paragraphSpacingTenths / 10f
-        return Result(positioned, text.length, nextTop, layoutHeight)
+        return Result(positioned, measuredText.length, nextTop, layoutHeight)
     }
 
     private fun shiftColumn(
