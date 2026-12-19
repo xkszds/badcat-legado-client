@@ -119,6 +119,48 @@ class LegadoPageHighlightSpacingTest {
     }
 
     @Test
+    fun htmlExplicitPaddingDoesNotSuppressAdjacentPlainTextImageClearance() {
+        val paint = TextPaint().apply { textSize = 20f; density = 1f }
+        val html = LegadoPageMeasuredLineInput(
+            text = "A", chapterPosition = 0, paragraphNumber = 1,
+            lineTopPx = 0f, lineBasePx = 20f, lineBottomPx = 24f, isHtml = true,
+            paintMetrics = LegadoPageTextPaintMetrics.capture(paint),
+            columns = listOf(
+                LegadoPageHtmlColumn(
+                    startPx = 0f, endPx = 10f, chapterStart = 0, chapterEnd = 1,
+                    text = "A", textSizePx = 20f, textColor = null, linkUrl = null,
+                ),
+            ),
+        )
+        val plain = LegadoPageMeasuredLineInput(
+            text = "B", chapterPosition = 1, paragraphNumber = 1,
+            lineTopPx = 24f, lineBasePx = 44f, lineBottomPx = 48f,
+            paintMetrics = LegadoPageTextPaintMetrics.capture(paint),
+            columns = listOf(LegadoPageTextColumn(0f, 10f, 1, 2, "B")),
+        )
+        val image = LegadoPageMeasuredLineInput(
+            text = " ", chapterPosition = 2, paragraphNumber = 1,
+            lineTopPx = 48f, lineBasePx = 78f, lineBottomPx = 78f, isImage = true,
+            columns = listOf(
+                LegadoPageImageColumn(10f, 70f, 2, "cover.png", LegadoPageImageSize(60, 30), 0f),
+            ),
+        )
+        val result = LegadoPageHighlightSpacing.resolve(
+            listOf(html, plain, image),
+            listOf(
+                LegadoPageHighlightRange(
+                    0, 1, HighlightStyle(horizontalPadding = 4f, reserveTextSpace = true),
+                ),
+                LegadoPageHighlightRange(
+                    1, 2, HighlightStyle(horizontalPadding = 12f, reserveTextSpace = true),
+                ),
+            ),
+        )
+        val adjusted = result.measuredLines[2].columns.single() as LegadoPageImageColumn
+        assertTrue(adjusted.startPx > 10f)
+    }
+
+    @Test
     fun noHighlightLeavesMeasuredImageGeometryUnchanged() {
         val image = LegadoPageMeasuredLineInput(
             text = " ",
