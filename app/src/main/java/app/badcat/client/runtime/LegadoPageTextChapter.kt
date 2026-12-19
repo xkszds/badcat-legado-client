@@ -58,6 +58,7 @@ internal data class LegadoPageImageColumn(
     val source: String,
     val imageSize: LegadoPageImageSize?,
     val touchExtensionPx: Float,
+    val click: String? = null,
 ) : LegadoPageTypedColumn {
     override val chapterEnd: Int get() = chapterStart + 1
     init {

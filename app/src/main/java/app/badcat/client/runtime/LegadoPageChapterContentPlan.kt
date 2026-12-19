@@ -53,7 +53,7 @@ internal object LegadoPageChapterContentPlan {
                 sourceStartUtf16.toLong() + sourceLengthUtf16)
             require(sourceText.length == sourceTextLengthUtf16)
             require(kind != Kind.PAGE_BREAK || sourceText.trim() == "[newpage]")
-            require(images.zipWithNext().all { (a, b) -> a.startUtf16 <= b.startUtf16 })
+            require(images.zipWithNext().all { (a, b) -> a.endUtf16 <= b.startUtf16 })
             require(images.all { it.endUtf16 <= sourceLengthUtf16 })
         }
     }

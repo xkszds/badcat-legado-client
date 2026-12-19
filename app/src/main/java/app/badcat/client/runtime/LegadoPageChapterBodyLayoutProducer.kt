@@ -6,9 +6,9 @@ import java.util.Collections
 
 /**
  * Connects the immutable chapter-body dispatch plan to the existing paragraph
- * measurement producer. Only ordinary text blocks without inline images are
- * measurable here; HTML and image blocks are returned as explicit stop points
- * rather than silently flattened or assigned guessed layout offsets.
+ * measurement producer. Ordinary text blocks and the pinned global TEXT-image
+ * branch are measurable here; HTML and non-inline image styles remain explicit
+ * stop points rather than being flattened or assigned guessed offsets.
  */
 internal object LegadoPageChapterBodyLayoutProducer {
 
@@ -40,6 +40,8 @@ internal object LegadoPageChapterBodyLayoutProducer {
         indentCodePoints: Int = 0,
         fullJustify: Boolean = false,
         indentCharWidthPx: Float = paint.textSize,
+        imageStyle: String? = null,
+        imageSizes: Map<String, LegadoPageImageSize> = emptyMap(),
     ): Result {
         require(chapterLayoutStartUtf16 >= 0 && firstParagraphNumber >= 0)
         var layoutPosition = chapterLayoutStartUtf16
@@ -60,12 +62,36 @@ internal object LegadoPageChapterBodyLayoutProducer {
                     break
                 }
                 LegadoPageChapterContentPlan.Kind.TEXT -> {
-                    // Inline images require source replacement, image-size policy and ImageColumn production.
-                    if (block.images.isNotEmpty()) {
-                        unsupported = block.index
-                        break
+                    val inlineImages = if (block.images.isEmpty()) {
+                        emptyList()
+                    } else {
+                        if (!imageStyle.equals("TEXT", ignoreCase = true) ||
+                            block.images.any { imageSizes[it.source] == null }
+                        ) {
+                            unsupported = block.index
+                            break
+                        }
+                        block.images
                     }
-                    val text = block.sourceText
+                    val normalizedSource = block.sourceText.replace(IMAGE_PLACEHOLDER, IMAGE_REPLACEMENT)
+                    val textBuilder = StringBuilder(normalizedSource.length)
+                    val placeholderOffsets = ArrayList<Pair<Int, LegadoPageChapterContentPlan.ImageReference>>()
+                    var sourceCursor = 0
+                    for (image in inlineImages) {
+                        if (image.startUtf16 < sourceCursor || image.endUtf16 > normalizedSource.length) {
+                            unsupported = block.index
+                            break
+                        }
+                        textBuilder.append(normalizedSource, sourceCursor, image.startUtf16)
+                        placeholderOffsets += textBuilder.length to image
+                        textBuilder.append(IMAGE_PLACEHOLDER)
+                        sourceCursor = image.endUtf16
+                    }
+                    if (unsupported == block.index) break
+                    textBuilder.append(normalizedSource, sourceCursor, normalizedSource.length)
+                    val text = textBuilder.toString()
+                    val reviewCharWidth = paint.measureText(IMAGE_PLACEHOLDER.toString()) * REVIEW_CHAR_WIDTH_SCALE
+                    val widthOverrides = placeholderOffsets.associate { it.first to reviewCharWidth }
                     if (text.isNotBlank()) {
                         val measured = LegadoPageParagraphLayoutProducer.produce(
                             text = text,
@@ -81,7 +107,32 @@ internal object LegadoPageChapterBodyLayoutProducer {
                             indentCodePoints = indentCodePoints,
                             fullJustify = fullJustify,
                             indentCharWidthPx = indentCharWidthPx,
-                        )
+                            widthOverrides = widthOverrides,
+                        ).map { line ->
+                            val imageColumns = placeholderOffsets.mapNotNull { (localOffset, image) ->
+                                val absoluteOffset = layoutPosition + localOffset
+                                val textColumn = line.columns.filterIsInstance<LegadoPageTextColumn>()
+                                    .firstOrNull { it.chapterStart == absoluteOffset }
+                                    ?: return@mapNotNull null
+                                LegadoPageImageColumn(
+                                    startPx = textColumn.startPx,
+                                    endPx = textColumn.endPx,
+                                    chapterStart = absoluteOffset,
+                                    source = image.source,
+                                    imageSize = imageSizes[image.source],
+                                    touchExtensionPx = 0f,
+                                )
+                            }.associateBy { it.chapterStart }
+                            if (imageColumns.isEmpty()) line else line.copy(
+                                columns = line.columns.map { column ->
+                                    if (column is LegadoPageTextColumn) {
+                                        imageColumns[column.chapterStart] ?: column
+                                    } else {
+                                        column
+                                    }
+                                },
+                            )
+                        }
                         lines += measured
                         top = measured.lastOrNull()?.lineBottomPx ?: top
                         paragraphNumber++
@@ -92,7 +143,14 @@ internal object LegadoPageChapterBodyLayoutProducer {
                 }
             }
         }
-        val sourceLayoutMap = LegadoPageChapterSourceLayoutMapper.create(plan)
+        val sourceLayoutMap = if (unsupported == null) {
+            LegadoPageChapterSourceLayoutMapper.create(
+                plan,
+                inlineImagesSupported = imageStyle.equals("TEXT", ignoreCase = true),
+            )
+        } else {
+            null
+        }
         if (sourceLayoutMap != null) {
             check(sourceLayoutMap.layoutLengthUtf16 == layoutPosition - chapterLayoutStartUtf16) {
                 "Source/layout map does not match the chapter producer's measured cursor"
@@ -107,4 +165,8 @@ internal object LegadoPageChapterBodyLayoutProducer {
             sourceLayoutMap = sourceLayoutMap,
         )
     }
+
+    private const val IMAGE_PLACEHOLDER = '袮'
+    private const val IMAGE_REPLACEMENT = '祢'
+    private const val REVIEW_CHAR_WIDTH_SCALE = 1.5556f
 }

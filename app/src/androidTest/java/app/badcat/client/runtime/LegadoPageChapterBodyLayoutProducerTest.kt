@@ -62,6 +62,70 @@ class LegadoPageChapterBodyLayoutProducerTest {
     }
 
     @Test
+    fun measuresGlobalTextStyleImagesAsOnePlaceholderColumnAndMapsTheirSourceRange() {
+        val body = "before <img src=\"cover.png\"> after"
+        val tag = "<img src=\"cover.png\">"
+        val paint = TextPaint().apply { textSize = 20f }
+        val imageSize = LegadoPageImageSize(40, 30)
+        val plan = LegadoPageChapterContentPlan.create(listOf(body), adaptSpecialStyle = true)
+        val result = LegadoPageChapterBodyLayoutProducer.produce(
+            plan = plan,
+            paint = paint,
+            chapterLayoutStartUtf16 = 0,
+            firstParagraphNumber = 1,
+            topPx = 0f,
+            lineWidthPx = 240,
+            lineHeightPx = 28f,
+            lineSpacingMultiplier = 1f,
+            punctuationMode = PunctuationCompressMode.None,
+            useZhLayout = false,
+            imageStyle = "TEXT",
+            imageSizes = mapOf("cover.png" to imageSize),
+        )
+
+        val imageColumn = result.measuredLines.flatMap { it.columns }
+            .filterIsInstance<LegadoPageImageColumn>()
+            .single()
+        val imageStart = body.indexOf(tag)
+        assertTrue(result.isComplete)
+        assertEquals("cover.png", imageColumn.source)
+        assertEquals(imageSize, imageColumn.imageSize)
+        assertEquals(imageStart, imageColumn.chapterStart)
+        assertEquals(
+            paint.measureText("袮") * 1.5556f,
+            imageColumn.endPx - imageColumn.startPx,
+            0.02f,
+        )
+        assertEquals(imageStart, result.sourceLayoutMap?.sourceToLayout(imageStart + 4))
+        assertEquals(imageStart, result.sourceLayoutMap?.layoutToSource(imageStart))
+        assertEquals(body.length - tag.length + 2, result.sourceLayoutMap?.layoutLengthUtf16)
+    }
+
+    @Test
+    fun inlineImageStyleFailsClosedWhenItsImageSizeIsUnavailable() {
+        val body = "before <img src=\"missing.png\"> after"
+        val plan = LegadoPageChapterContentPlan.create(listOf(body), adaptSpecialStyle = true)
+        val result = LegadoPageChapterBodyLayoutProducer.produce(
+            plan = plan,
+            paint = TextPaint().apply { textSize = 20f },
+            chapterLayoutStartUtf16 = 0,
+            firstParagraphNumber = 1,
+            topPx = 0f,
+            lineWidthPx = 240,
+            lineHeightPx = 28f,
+            lineSpacingMultiplier = 1f,
+            punctuationMode = PunctuationCompressMode.None,
+            useZhLayout = false,
+            imageStyle = "TEXT",
+        )
+
+        assertFalse(result.isComplete)
+        assertEquals(0, result.unsupportedBlockIndex)
+        assertTrue(result.measuredLines.isEmpty())
+        assertEquals(null, result.sourceLayoutMap)
+    }
+
+    @Test
     fun stopsBeforeInlineImageUntilImageColumnsCanBeMeasured() {
         val plan = LegadoPageChapterContentPlan.create(
             listOf("before <img src=\"cover.png\"> after", "later"),

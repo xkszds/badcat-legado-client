@@ -158,6 +158,7 @@ internal class ParagraphTextMetrics private constructor(
             mode: PunctuationCompressMode,
             excludedPositions: BooleanArray? = null,
             chapterStartUtf16: Int = 0,
+            widthOverrides: Map<Int, Float> = emptyMap(),
         ): ParagraphTextMetrics {
             require(chapterStartUtf16 >= 0 && chapterStartUtf16 <= Int.MAX_VALUE - text.length) {
                 "Paragraph chapter start must fit the absolute UTF-16 chapter range"
@@ -165,19 +166,27 @@ internal class ParagraphTextMetrics private constructor(
             require(excludedPositions == null || excludedPositions.size == text.length) {
                 "Excluded punctuation positions must use paragraph-local UTF-16 offsets"
             }
+            require(widthOverrides.all { (offset, width) ->
+                offset in 0 until text.length && width.isFinite() && width >= 0f
+            }) { "Width overrides must target valid UTF-16 offsets and finite non-negative widths" }
             val (measuredWords, measuredWidths) = TextMeasure(paint).measureTextSplit(text)
             val words = measuredWords.toList()
+            val adjustedWidths = measuredWidths.toMutableList()
             val utf16Starts = IntArray(words.size)
             val utf16Widths = FloatArray(text.length)
             var utf16Offset = 0
             for (index in words.indices) {
                 utf16Starts[index] = utf16Offset
+                widthOverrides[utf16Offset]?.let { adjustedWidths[index] = it }
                 // TextMeasure returns one width per code point. A supplementary code
                 // point occupies two UTF-16 slots; only its leading slot is measurable.
-                utf16Widths[utf16Offset] = measuredWidths[index]
+                utf16Widths[utf16Offset] = adjustedWidths[index]
                 utf16Offset += words[index].length
             }
             check(utf16Offset == text.length) { "TextMeasure tokenization lost UTF-16 positions" }
+            require(widthOverrides.keys.all { it in utf16Starts }) {
+                "Width overrides must target the start of a Unicode code point"
+            }
 
             val compressor = PunctuationCompressor(paint)
             compressor.beginParagraph(

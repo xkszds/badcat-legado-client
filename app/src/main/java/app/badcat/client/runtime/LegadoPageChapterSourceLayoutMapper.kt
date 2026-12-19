@@ -11,16 +11,27 @@ package app.badcat.client.runtime
  */
 internal object LegadoPageChapterSourceLayoutMapper {
 
-    fun create(plan: LegadoPageChapterContentPlan.Plan): LegadoPageSourceLayoutMap? {
+    fun create(
+        plan: LegadoPageChapterContentPlan.Plan,
+        inlineImagesSupported: Boolean = false,
+    ): LegadoPageSourceLayoutMap? {
         val builder = LegadoPageSourceLayoutMap.Builder(plan.sourceLengthUtf16)
         plan.blocks.forEach { block ->
             val isLastBlock = block.index == plan.blocks.lastIndex
             when (block.kind) {
                 LegadoPageChapterContentPlan.Kind.TEXT -> {
-                    if (block.images.isNotEmpty()) return null
-                    if (block.sourceLengthUtf16 > 0) {
-                        builder.appendSource(block.sourceLengthUtf16)
+                    if (block.images.isNotEmpty() && !inlineImagesSupported) return null
+                    var blockSourceCursor = 0
+                    block.images.forEach { image ->
+                        val prefixLength = image.startUtf16 - blockSourceCursor
+                        if (prefixLength < 0) return null
+                        if (prefixLength > 0) builder.appendSource(prefixLength)
+                        builder.appendReplacement(image.endUtf16 - image.startUtf16)
+                        blockSourceCursor = image.endUtf16
                     }
+                    val remainingLength = block.sourceLengthUtf16 - blockSourceCursor
+                    if (remainingLength < 0) return null
+                    if (remainingLength > 0) builder.appendSource(remainingLength)
                     if (!isLastBlock) builder.skipSource(1)
                     builder.appendSynthetic(
                         layoutLengthUtf16 = 1,

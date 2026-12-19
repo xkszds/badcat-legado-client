@@ -36,6 +36,7 @@ internal object LegadoPageParagraphLayoutProducer {
         indentCharWidthPx: Float = paint.textSize,
         hangingWidthPx: Float = 0f,
         hangingPaddingPx: Float = 0f,
+        widthOverrides: Map<Int, Float> = emptyMap(),
     ): List<LegadoPageMeasuredLineInput> {
         require(paragraphNumber >= 0)
         require(topPx.isFinite() && lineWidthPx > 0)
@@ -59,6 +60,7 @@ internal object LegadoPageParagraphLayoutProducer {
             mode = effectivePunctuationMode,
             excludedPositions = excludedPunctuationPositions,
             chapterStartUtf16 = chapterStartUtf16,
+            widthOverrides = widthOverrides,
         )
         val layout: Layout = if (useZhLayout) {
             ZhLayout(
