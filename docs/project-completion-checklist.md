@@ -2000,3 +2000,11 @@
 - Added a separate transformed layoutCursor: ordinary text advances by its measured UTF-16 length, every inline or standalone image advances by one, and the synthetic block newline advances by one. Source matching still uses the original sourceCursor; image click/source metadata remains unchanged.
 - Replaced the standalone-image regression with a two-image case asserting both measured chapter positions, click metadata, source-to-layout conversion, total layout length and producer cursor. Test source UPDATED, NOT EXECUTED; compilation unverified. No Gradle/build/CI/APK/workflow/server/original-app/data action. Existing UI is unchanged.
 - Remaining independent-image work is not declared complete: HTML Spanned image spans, title-image orchestration and request-fenced live reader publication remain open.
+
+
+## 1710 — Match pinned SINGLE image page ownership on an empty page (PHASE 3; SOURCE + JVM REGRESSION UPDATED, NOT RUN)
+
+- 日期：2026-12-19；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9；基于 main f328448e6557b5365e33fcc87d1d014455ad8dae.
+- Compared the actual pinned TextChapterLayout.setTypeImage branch: SINGLE calls prepareNextPageIfNeed() only when durY > 0f. The local standalone-image producer incorrectly set startsNewPage=true unconditionally, so the first SINGLE image on an empty chapter/page was treated as a page transition. This could manufacture an empty leading page and shift the image's page index.
+- Corrected the branch to start a new page only when currentTopPx > 0f; vertical centering remains applied after the page-origin decision. Added a regression proving a first landscape SINGLE image remains on page zero and is centered, while the existing non-empty-page case still advances.
+- Source + JVM regression UPDATED, NOT EXECUTED; compilation unverified. No Gradle/build/CI/APK/workflow/server/original-app/data action. UI unchanged. Remaining HTML Spanned/image, title-image, highlight geometry and live reader publication work is not claimed complete.

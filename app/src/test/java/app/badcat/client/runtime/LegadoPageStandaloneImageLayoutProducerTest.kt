@@ -76,6 +76,17 @@ class LegadoPageStandaloneImageLayoutProducerTest {
         assertEquals(200, result.imageHeightPx)
     }
 
+
+    @Test
+    fun singleStyleKeepsFirstImageOnEmptyPageWhileCenteringIt() {
+        val result = produce("SINGLE", top = 0f, imageSize = landscape)
+        assertFalse(result.startsNewPage)
+        assertEquals(200f, result.line.lineTopPx)
+        assertEquals(400f, result.line.lineBottomPx)
+        assertEquals(400, result.imageWidthPx)
+        assertEquals(200, result.imageHeightPx)
+    }
+
     @Test
     fun leftAndRightStylesRetainTheirHorizontalAlignment() {
         val left = produce("LEFT", pageWidth = 500, pageHeight = 900)

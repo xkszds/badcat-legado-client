@@ -68,9 +68,9 @@ internal object LegadoPageStandaloneImageLayoutProducer {
                     width = (width.toLong() * visibleHeightPx / height).toInt()
                     height = visibleHeightPx
                 }
-                // Also establishes page origin when this is the first item; the assembler
-                // must not normalize the vertical-centering offset away.
-                startsNewPage = true
+                // Pinned TextChapterLayout advances only when durY > 0. A first SINGLE
+                // image on an empty page must remain on that page and only be vertically centered.
+                startsNewPage = currentTopPx > 0f
             }
             else -> {
                 if (width > visibleWidthPx) {

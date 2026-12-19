@@ -1,3 +1,12 @@
+
+
+## 1710 — Match pinned SINGLE image page ownership on an empty page (PHASE 3; SOURCE + JVM REGRESSION UPDATED, NOT RUN)
+
+- 日期：2026-12-19；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9；基于 main f328448e6557b5365e33fcc87d1d014455ad8dae.
+- Compared the actual pinned TextChapterLayout.setTypeImage branch: SINGLE calls prepareNextPageIfNeed() only when durY > 0f. The local standalone-image producer incorrectly set startsNewPage=true unconditionally, so the first SINGLE image on an empty chapter/page was treated as a page transition. This could manufacture an empty leading page and shift the image's page index.
+- Corrected the branch to start a new page only when currentTopPx > 0f; vertical centering remains applied after the page-origin decision. Added a regression proving a first landscape SINGLE image remains on page zero and is centered, while the existing non-empty-page case still advances.
+- Source + JVM regression UPDATED, NOT EXECUTED; compilation unverified. No Gradle/build/CI/APK/workflow/server/original-app/data action. UI unchanged. Remaining HTML Spanned/image, title-image, highlight geometry and live reader publication work is not claimed complete.
+
 ## 强制执行要求：发现缺口必须继续修复，不得只汇报
 
 - 发现缺口、失败或阻塞后，继续追到实际源码、调用链、数据/状态流及固定上游契约；当前授权范围内能修的，直接修复并补回归测试、同步文档、复查闭环。
@@ -5,6 +14,12 @@
 - 若确有客观阻塞或超出授权边界，必须先完成所有可执行排查与替代路径，并给出具体证据及唯一所需条件；不得因此越权启动 CI、构建/APK、修改工作流或使用服务器。
 
 ---
+
+## 1709 — Map standalone and inline image tags to one measured UTF-16 placeholder (PHASE 3; SOURCE + ANDROID REGRESSION UPDATED, NOT RUN)
+
+- 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `4146ff74705fbf393368820f18300adf019a7aff`。
+- Fixed the source/layout cursor mismatch: complete image markup consumes one measured UTF-16 placeholder, not the full HTML tag length. Text/image positions after multiple images and the final producer cursor now use transformed layout coordinates. A two-image Android regression was added; NOT EXECUTED.
+- HTML Spanned image columns, title-image orchestration, highlight geometry and request-fenced production reader publication remain open.
 
 ## 1708 — Preserve horizontal page origin for standalone image columns (PHASE 3; SOURCE + INSTRUMENTATION REGRESSION UPDATED, NOT RUN)
 
