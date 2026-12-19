@@ -34,6 +34,9 @@ class LegadoPageParagraphLayoutProducerTest {
         assertEquals(73, lines.first().chapterPosition)
         assertEquals(73 + text.length, lines.last().chapterPosition + lines.last().text.length)
         assertTrue(lines.all { it.paragraphNumber == 4 })
+        assertTrue(lines.dropLast(1).none { it.isParagraphEnd })
+        assertTrue(lines.last().isParagraphEnd)
+        assertTrue(lines.all { it.paintMetrics != null })
         assertTrue(lines.all { it.lineBasePx in it.lineTopPx..it.lineBottomPx })
         lines.zipWithNext().forEach { (left, right) ->
             assertTrue(right.lineTopPx > left.lineTopPx)
@@ -96,6 +99,7 @@ class LegadoPageParagraphLayoutProducerTest {
         )
         val columns = lines.single().columns.filterIsInstance<LegadoPageTextColumn>()
         assertEquals(4, columns.size)
+        assertEquals(listOf(true, true, false, false), columns.map { it.isParagraphIndent })
         assertTrue(columns[1].startPx > columns[0].startPx)
         assertEquals(columns[1].endPx, columns[2].startPx, 0.01f)
     }
@@ -136,4 +140,42 @@ class LegadoPageParagraphLayoutProducerTest {
             PunctuationCompressMode.None, false,
         )
     }
+
+    @Test
+    fun linePaintSnapshotReconstructsTheMeasuredPaintAndFontMetrics() {
+        val original = paint().apply {
+            textScaleX = 1.1f
+            textSkewX = 0.04f
+            letterSpacing = 0.025f
+            density = 2f
+            color = android.graphics.Color.BLUE
+            typeface = android.graphics.Typeface.DEFAULT_BOLD
+            if (android.os.Build.VERSION.SDK_INT >= 29) wordSpacing = 2f
+        }
+        val lines = LegadoPageParagraphLayoutProducer.produce(
+            text = "A measured paragraph that wraps over multiple lines.",
+            paint = original,
+            chapterStartUtf16 = 9,
+            paragraphNumber = 2,
+            topPx = 0f,
+            lineWidthPx = 72,
+            lineHeightPx = 28f,
+            lineSpacingMultiplier = 1f,
+            punctuationMode = PunctuationCompressMode.None,
+            useZhLayout = false,
+        )
+        val snapshot = lines.first().paintMetrics!!
+        val rebuilt = snapshot.createTextPaint()
+        assertEquals(original.textSize, rebuilt.textSize, 0f)
+        assertEquals(original.textScaleX, rebuilt.textScaleX, 0f)
+        assertEquals(original.textSkewX, rebuilt.textSkewX, 0f)
+        assertEquals(original.letterSpacing, rebuilt.letterSpacing, 0f)
+        assertEquals(original.density, rebuilt.density, 0f)
+        assertEquals(original.color, rebuilt.color)
+        assertEquals(original.typeface, rebuilt.typeface)
+        assertEquals(original.fontMetrics.ascent, snapshot.ascentPx, 0f)
+        assertEquals(original.fontMetrics.descent, snapshot.descentPx, 0f)
+        assertTrue(lines.all { it.paintMetrics == snapshot })
+    }
+
 }

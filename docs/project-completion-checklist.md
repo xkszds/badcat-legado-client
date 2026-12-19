@@ -1,3 +1,10 @@
+## 1739 — Exercise paragraph metadata and reconstructed paint in Android layout regressions (ANDROID REGRESSION UPDATED, NOT RUN)
+
+- 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `ae7682b35f543c4f7a389b8227bd00dfb24267a3`。
+- Extended the Android paragraph-producer regressions to assert that only the final wrapped line carries the paragraph-end flag, indent columns retain the upstream indent role, and every emitted text line captures paint metrics.
+- Added a TextPaint round-trip regression for size, scale, skew, letter spacing, density, color, typeface and font ascent/descent, using a reconstructed private paint from the immutable snapshot.
+- Test source updated; NOT EXECUTED. This validates the producer contract only and does not close native HighlightSpacing drawing or live reader publication. No CI/workflow/build/APK/server/original-app/data action.
+
 ## 1738 — Preserve line-local paint metrics and paragraph boundaries for highlight layout (SOURCE + REGRESSION SOURCE ADDED, NOT RUN)
 
 - 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `9cf7dc76bee94f7d64365872931a08249a69da31`。
