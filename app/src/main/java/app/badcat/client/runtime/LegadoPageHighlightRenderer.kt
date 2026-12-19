@@ -12,7 +12,8 @@ internal object LegadoPageHighlightRenderer {
     fun supports(ranges: List<LegadoPageHighlightRange>): Boolean = ranges.all { range ->
         !range.style.changesTextMetrics &&
             range.style.resolvedHorizontalPadding == null &&
-            range.style.resolvedFontPath.isEmpty()
+            range.style.resolvedFontPath.isEmpty() &&
+            !(range.style.fill != 0 && range.style.resolvedFillShape == HighlightStyle.FillShape.PILL)
     }
 
     fun drawFills(canvas: Canvas, line: LegadoPageTextLine, ranges: List<LegadoPageHighlightRange>, density: Float) {

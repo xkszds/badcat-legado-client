@@ -2,7 +2,7 @@
 
 Concise status for the third-category pagination migration and its first-layer validation boundary; this is not a per-run CI ledger.
 
-## Current status — record 1761
+## Current status — record 1762
 
 - Native measured-page Canvas reader is live-wired with request fencing and WebView fallback.
 - Compatible persistent highlights render in Canvas. PILL fills, text-metric/horizontal-padding/custom-font styles and custom CSS remain on WebView until their exact geometry/layout support is complete.

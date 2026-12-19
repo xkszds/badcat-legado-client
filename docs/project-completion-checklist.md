@@ -1,3 +1,9 @@
+## 1762 — Make native highlight support gate independently reject unsupported PILL geometry (SOURCE + EXISTING REGRESSION ALIGNED; NOT RUN)
+
+- 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `3195ffbb420eed1ba845b5da1f9d557e410b057f`。
+- Call-chain review found that Activity's markup gate rejected PILL fills, and the existing renderer contract test also required `LegadoPageHighlightRenderer.supports()` to reject them, but the renderer-level predicate omitted the PILL condition. Added the same fail-closed geometry condition to the renderer predicate so direct callers cannot bypass the WebView fallback policy.
+- Existing PILL regression assertion now matches the implementation. Tests NOT EXECUTED; compilation/runtime unverified. No CI/workflow/build/APK/server/original APK/data action. Full HighlightSpacing geometry, metric/padding layout support, custom font-provider parity, complete HTML span styling, double-page layout and remaining page animations remain open.
+
 ## 1761 — Fail closed on pill-cap and mixed HTML text-metric highlight geometry (SOURCE + REGRESSION SOURCES UPDATED; NOT RUN)
 
 - 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `1f2dcc215e06334852832af331819304e609be96`。
