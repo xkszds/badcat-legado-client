@@ -1,3 +1,9 @@
+## 1729 — Replace obsolete HTML fail-stop regression with measured-dispatch coverage (REGRESSION SOURCE CORRECTED, NOT RUN)
+
+- 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `22e3946a819e89cf26e1e690d8d2adb65f38a5a4`。
+- Follow-up review found the body test still asserted the old HTML fail-stop contract even though the new producer is now dispatched. Replaced it with assertions for measured HTML line positions, styled text/link columns, and the deliberate null source map.
+- Test source corrected but NOT EXECUTED; compilation unverified. HTML source mapping, standalone HTML image page dispatch, live reader publication, title-review/highlight completion and page-layout lifecycle remain open. No build/CI/APK/workflow/server/original-app/data action; UI unchanged.
+
 ## 1728 — Correct HTML rule column source range and preserve pinned StaticLayout spacing (SOURCE REVIEW CORRECTION, NOT RUN)
 
 - 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `f2b2e4993bc218d6f02b669a43bd1372de90f66f`。

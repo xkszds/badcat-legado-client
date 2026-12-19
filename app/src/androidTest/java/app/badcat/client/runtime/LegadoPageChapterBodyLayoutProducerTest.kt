@@ -46,9 +46,9 @@ class LegadoPageChapterBodyLayoutProducerTest {
     }
 
     @Test
-    fun stopsBeforeHtmlInsteadOfFlatteningItIntoPlainText() {
+    fun measuresHtmlSpannedBlockWithoutFlatteningItsStyledColumns() {
         val plan = LegadoPageChapterContentPlan.create(
-            listOf("plain", "<usehtml><b>rich</b></usehtml>", "later"),
+            listOf("plain", "<usehtml><b>rich</b><a href='https://example.test'> link</a></usehtml>", "later"),
             adaptSpecialStyle = true,
         )
         val result = LegadoPageChapterBodyLayoutProducer.produce(
@@ -56,10 +56,17 @@ class LegadoPageChapterBodyLayoutProducerTest {
             PunctuationCompressMode.None, false,
         )
 
-        assertFalse(result.isComplete)
-        assertEquals(1, result.unsupportedBlockIndex)
-        assertEquals(6, result.nextLayoutPositionUtf16)
-        assertEquals(listOf(0), result.measuredLines.map { it.chapterPosition })
+        assertTrue(result.isComplete)
+        assertEquals(null, result.unsupportedBlockIndex)
+        assertEquals(listOf(0, 6, 16), result.measuredLines.map { it.chapterPosition })
+        assertTrue(result.measuredLines.any { line ->
+            line.columns.any { it is LegadoPageHtmlColumn && it.text == "r" }
+        })
+        assertTrue(result.measuredLines.flatMap { it.columns }
+            .filterIsInstance<LegadoPageHtmlColumn>()
+            .any { it.linkUrl == "https://example.test" })
+        // HTML is measured, but exact original-markup-to-Spanned mapping is still
+        // deliberately fail-closed, so it cannot publish a complete page-offset table.
         assertEquals(null, result.sourceLayoutMap)
     }
 
