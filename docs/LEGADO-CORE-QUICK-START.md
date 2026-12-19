@@ -1,3 +1,10 @@
+## 1787 — Wire PILL and horizontal-padding paragraph clearance to adjacent image columns (SOURCE + ANDROID REGRESSION ADDED; NOT RUN)
+
+- 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `157effe221d7aa4914650582804a6b7283298d6f`。
+- Added a request-local HighlightSpacing resolver and connected it after the coordinator's final measured body pass. It resolves the mapped chapter highlight ranges against immutable measured columns, computes PILL/horizontal-padding clearance, and reserves residual horizontal space on adjacent image columns without changing chapter text, UTF-16 positions, source/layout mapping, or page-offset inputs.
+- Added Android instrumentation regressions for PILL-to-image clearance and unchanged geometry without highlights.
+- This closes only the measured adjacent-image clearance slice. Full upstream paragraph-edge/HTML inset parity, HTML/image/ZhLayout/title-image metric and padding parity, custom CSS/remaining HTML spans, double-page layout, remaining page animations, API 28/35 rendering and authorized end-to-end validation remain open. Tests NOT EXECUTED; compilation unverified. No CI/workflow/build/APK/server/original APK/data action.
+
 ## 1786 — Keep native highlight gate getter valid after coordinator-owned fallback (SOURCE CORRECTED; NOT RUN)
 
 - 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `dc8201a2382c968bcb44b00dad2046b40fdeabe2`。

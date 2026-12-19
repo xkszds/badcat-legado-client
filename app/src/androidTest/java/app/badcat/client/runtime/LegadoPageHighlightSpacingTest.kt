@@ -1,0 +1,75 @@
+package app.badcat.client.runtime
+
+import android.graphics.Color
+import android.text.TextPaint
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.legado.app.help.HighlightStyle
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class LegadoPageHighlightSpacingTest {
+
+    @Test
+    fun pillHighlightReservesRemainingClearanceBeforeAdjacentImage() {
+        val paint = TextPaint().apply { textSize = 20f; density = 1f }
+        val metrics = LegadoPageTextPaintMetrics.capture(paint)
+        val text = LegadoPageMeasuredLineInput(
+            text = "A",
+            chapterPosition = 0,
+            paragraphNumber = 1,
+            lineTopPx = 0f,
+            lineBasePx = 20f,
+            lineBottomPx = 24f,
+            paintMetrics = metrics,
+            columns = listOf(LegadoPageTextColumn(0f, 10f, 0, 1, "A")),
+        )
+        val image = LegadoPageMeasuredLineInput(
+            text = " ",
+            chapterPosition = 1,
+            paragraphNumber = 1,
+            lineTopPx = 24f,
+            lineBasePx = 54f,
+            lineBottomPx = 54f,
+            isImage = true,
+            columns = listOf(
+                LegadoPageImageColumn(10f, 70f, 1, "cover.png", LegadoPageImageSize(60, 30), 0f),
+            ),
+        )
+        val style = HighlightStyle(fill = Color.RED, fillShape = HighlightStyle.FillShape.PILL)
+
+        val result = LegadoPageHighlightSpacing.resolve(
+            listOf(text, image),
+            listOf(LegadoPageHighlightRange(0, 1, style)),
+        )
+        val adjusted = result.measuredLines[1].columns.single() as LegadoPageImageColumn
+
+        assertTrue(adjusted.startPx > 10f)
+        assertEquals(70f, adjusted.endPx, 0f)
+        assertEquals(1, result.paragraphEdges.size)
+        assertEquals(1, result.paragraphEdges.single().endUtf16)
+    }
+
+    @Test
+    fun noHighlightLeavesMeasuredImageGeometryUnchanged() {
+        val image = LegadoPageMeasuredLineInput(
+            text = " ",
+            chapterPosition = 0,
+            paragraphNumber = 1,
+            lineTopPx = 0f,
+            lineBasePx = 20f,
+            lineBottomPx = 20f,
+            isImage = true,
+            columns = listOf(
+                LegadoPageImageColumn(4f, 44f, 0, "cover.png", LegadoPageImageSize(40, 20), 0f),
+            ),
+        )
+        val result = LegadoPageHighlightSpacing.resolve(listOf(image), emptyList())
+        val column = result.measuredLines.single().columns.single() as LegadoPageImageColumn
+        assertEquals(4f, column.startPx, 0f)
+        assertEquals(44f, column.endPx, 0f)
+        assertTrue(result.paragraphEdges.isEmpty())
+    }
+}

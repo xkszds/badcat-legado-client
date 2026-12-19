@@ -227,6 +227,22 @@ internal object LegadoPageReaderLayoutCoordinator {
             if (secondMapped != mapped) return@withContext null
             body = secondBody
         }
+        if (request.highlightSourceRanges.isNotEmpty()) {
+            checkCurrent()
+            val sourceMap = body.sourceLayoutMap ?: return@withContext null
+            val mappedHighlights = LegadoPageHighlightRangeMapper.map(
+                ranges = request.highlightSourceRanges,
+                titleLengthUtf16 = request.highlightTitleSourceLengthUtf16,
+                titleLayoutLengthUtf16 = title.titleLayoutLengthUtf16,
+                chapterLengthUtf16 = fence.chapterTextLength,
+                sourceLayoutMap = sourceMap,
+            ) ?: return@withContext null
+            val bodyHighlights = mappedHighlights.filter {
+                it.startUtf16 >= title.titleLayoutLengthUtf16
+            }
+            val spaced = LegadoPageHighlightSpacing.resolve(body.measuredLines, bodyHighlights)
+            body = body.copy(measuredLines = spaced.measuredLines)
+        }
         checkCurrent()
         val reviewInputs = if (input.style.enableReview) {
             LegadoPageReviewColumnInputs.from(input, doublePage = false, leftLineFlags = emptyList())
