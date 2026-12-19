@@ -1,3 +1,9 @@
+## 1770 — Preserve complete MetricAffectingSpan paint state in native HTML columns (SOURCE + ANDROID REGRESSION ADDED; NOT RUN)
+
+- 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `41c58981de8ed639f4ab224fcb9cddd52d1ff8d8`。
+- The native HTML producer previously retained only text size, typeface and baseline shift from MetricAffectingSpan, while StaticLayout measured the complete styled paint. Canvas therefore lost textScaleX, textSkewX, letterSpacing, fake-bold, font-feature and font-variation state for custom/extended metric spans. The producer now applies each run's MetricAffectingSpan set once to a private TextPaint snapshot, stores all shaping/draw properties on the immutable HTML column, and the Canvas glyph/highlight-decoration paths consume and compare those exact values. The follow-up source audit also found the renderer's sameBaseTextMetrics call had no definition; added the metric-aware implementation rather than leaving a latent compile failure.
+- Added an Android regression that injects a custom MetricAffectingSpan and asserts the complete paint state survives into measured columns, plus reader contract guards. Tests NOT EXECUTED; compilation and API 28/35 visual verification remain unverified. This does not close HighlightSpacing second-pass reflow, PILL/horizontal-padding geometry, metric-changing persistent highlights, custom CSS, unsupported HTML spans, double-page layout or page animations. No CI/workflow/build/APK/server/original APK/data action.
+
 ## 1769 — Route compatible custom-font highlights through the pinned native font provider (SOURCE + CONTRACT REGRESSION ADDED; NOT RUN)
 
 - 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `c869835c749213828fa7924d3ff8b3e504cd8d2a`。
@@ -1480,9 +1486,9 @@
 
 - 仓库：xkszds/badcat-legado-client；唯一开发分支：main。
 - 固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9；不得静默升级。
-- 最新第三类任务记录：1769（进行中）。原生测量页 Canvas 阅读器已接入真实章节请求、请求 fence、页面进度/书签/朗读坐标和 WebView 回退；标准 HTML 常见行内样式、上下标、TypefaceSpan 与高亮装饰字体指标已迁入。1769 进一步打通兼容的高亮自定义 fontPath 与 pinned HighlightDraw/ChapterProvider 字体提供器，回归源码已补但 NOT EXECUTED。
-- 当前仍未闭合：HighlightSpacing 二次测量与重排、PILL 端帽/墨迹几何、显式横向 padding、改变文本指标的高亮样式、自定义 CSS 和剩余 HTML span/字体提供器行为、双页、翻页动画及 API 28/35 实际渲染。原生路径对未支持样式继续 fail-closed 回退 WebView。
-- 1769 未运行测试、编译、设备验证或 CI；不得将源码存在视为通过。
+- 最新第三类任务记录：1770（进行中）。原生测量页 Canvas 阅读器已接入真实章节请求、请求 fence、页面进度/书签/朗读坐标和 WebView 回退；标准 HTML 常见行内样式、上下标、TypefaceSpan、自定义 MetricAffectingSpan 完整 paint state，以及兼容高亮自定义 fontPath 已接入实际绘制链。
+- 1770 增加完整 MetricAffectingSpan paint-state 快照、修复 renderer 中缺失的 sameBaseTextMetrics 实现，并添加 Android 回归源码；NOT EXECUTED。当前仍未闭合：HighlightSpacing 二次测量与重排、PILL 端帽/墨迹几何、显式横向 padding、改变文本指标的高亮样式、自定义 CSS、未被 paint snapshot 表达的 HTML span、双页、翻页动画和 API 28/35 实际渲染。
+- 未支持的原生样式继续 fail-closed 回退 WebView；1770 未运行测试、编译、设备验证或 CI，不得将源码存在视为通过。
 
 ## 六阶段顺序
 

@@ -53,11 +53,19 @@ internal data class LegadoPageHtmlColumn(
     val baselineShiftPx: Float = 0f,
     /** Typeface resolved by Android MetricAffectingSpan (e.g. HTML font face). */
     val typeface: Typeface? = null,
+    /** Complete shaping state captured from the same MetricAffectingSpan pass as StaticLayout. */
+    val textScaleX: Float = 1f,
+    val textSkewX: Float = 0f,
+    val letterSpacing: Float = 0f,
+    val isFakeBoldText: Boolean = false,
+    val fontFeatureSettings: String? = null,
+    val fontVariationSettings: String? = null,
 ) : LegadoPageTypedColumn {
     init {
         requireValidColumnRange(startPx, endPx, chapterStart, chapterEnd)
         require(text.length == chapterEnd - chapterStart)
         require(textSizePx.isFinite() && textSizePx > 0f && baselineShiftPx.isFinite())
+        require(textScaleX.isFinite() && textScaleX > 0f && textSkewX.isFinite() && letterSpacing.isFinite())
     }
     override fun isTouch(xPx: Float, yPx: Float, relativeOffsetPx: Float): Boolean =
         xPx.isFinite() && xPx > startPx && xPx < endPx

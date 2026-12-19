@@ -183,9 +183,13 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                             val paint = line.paintMetrics?.createTextPaint() ?: defaultTextPaint
                             paint.textSize = column.textSizePx
                             column.typeface?.let { paint.typeface = it }
+                            paint.textScaleX = column.textScaleX
+                            paint.textSkewX = column.textSkewX
+                            paint.letterSpacing = column.letterSpacing
+                            column.fontFeatureSettings?.let { paint.fontFeatureSettings = it }
+                            column.fontVariationSettings?.let { paint.fontVariationSettings = it }
                             column.textColor?.let { paint.color = it }
-                            paint.isFakeBoldText = paint.isFakeBoldText || column.isBold
-                            if (column.isItalic) paint.textSkewX = -0.25f
+                            paint.isFakeBoldText = paint.isFakeBoldText || column.isFakeBoldText || column.isBold
                             val columnBaseline = baseline + column.baselineShiftPx
                             column.backgroundColor?.let { color ->
                                 val metrics = paint.fontMetrics

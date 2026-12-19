@@ -98,8 +98,12 @@ internal object LegadoPageHighlightRenderer {
             if (first is LegadoPageHtmlColumn) {
                 paint.textSize = first.textSizePx
                 first.typeface?.let { paint.typeface = it }
-                paint.isFakeBoldText = paint.isFakeBoldText || first.isBold
-                if (first.isItalic) paint.textSkewX = -0.25f
+                paint.textScaleX = first.textScaleX
+                paint.textSkewX = first.textSkewX
+                paint.letterSpacing = first.letterSpacing
+                first.fontFeatureSettings?.let { paint.fontFeatureSettings = it }
+                first.fontVariationSettings?.let { paint.fontVariationSettings = it }
+                paint.isFakeBoldText = paint.isFakeBoldText || first.isFakeBoldText || first.isBold
                 first.textColor?.let { paint.color = it }
             }
             val runText = columns.subList(index, next).joinToString("") { column ->
@@ -126,6 +130,24 @@ internal object LegadoPageHighlightRenderer {
         }
     }
 
+    private fun sameBaseTextMetrics(first: LegadoPageTypedColumn, next: LegadoPageTypedColumn): Boolean =
+        when {
+            first is LegadoPageHtmlColumn && next is LegadoPageHtmlColumn ->
+                first.textSizePx == next.textSizePx &&
+                    first.typeface == next.typeface &&
+                    first.isBold == next.isBold &&
+                    first.isItalic == next.isItalic &&
+                    first.baselineShiftPx == next.baselineShiftPx &&
+                    first.textScaleX == next.textScaleX &&
+                    first.textSkewX == next.textSkewX &&
+                    first.letterSpacing == next.letterSpacing &&
+                    first.isFakeBoldText == next.isFakeBoldText &&
+                    first.fontFeatureSettings == next.fontFeatureSettings &&
+                    first.fontVariationSettings == next.fontVariationSettings
+            first is LegadoPageTextColumn && next is LegadoPageTextColumn -> true
+            else -> false
+        }
+
     private fun sameDecorationMetrics(first: LegadoPageTypedColumn, next: LegadoPageTypedColumn): Boolean =
         when {
             first is LegadoPageHtmlColumn && next is LegadoPageHtmlColumn ->
@@ -133,7 +155,13 @@ internal object LegadoPageHighlightRenderer {
                     first.typeface == next.typeface &&
                     first.isBold == next.isBold &&
                     first.isItalic == next.isItalic &&
-                    first.baselineShiftPx == next.baselineShiftPx
+                    first.baselineShiftPx == next.baselineShiftPx &&
+                    first.textScaleX == next.textScaleX &&
+                    first.textSkewX == next.textSkewX &&
+                    first.letterSpacing == next.letterSpacing &&
+                    first.isFakeBoldText == next.isFakeBoldText &&
+                    first.fontFeatureSettings == next.fontFeatureSettings &&
+                    first.fontVariationSettings == next.fontVariationSettings
             first is LegadoPageTextColumn && next is LegadoPageTextColumn -> true
             else -> false
         }

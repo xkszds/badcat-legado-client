@@ -1,6 +1,9 @@
 package app.badcat.client.runtime
 
 import android.text.TextPaint
+import android.text.SpannableString
+import android.text.Spanned
+import android.text.style.MetricAffectingSpan
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -9,6 +12,17 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class LegadoPageHtmlLayoutProducerTest {
+    private class ExtendedMetricSpan : MetricAffectingSpan() {
+        override fun updateMeasureState(paint: TextPaint) {
+            paint.textScaleX = 1.25f
+            paint.textSkewX = -0.12f
+            paint.letterSpacing = 0.08f
+            paint.isFakeBoldText = true
+            paint.fontFeatureSettings = "kern"
+            paint.fontVariationSettings = "'wght' 650"
+        }
+        override fun updateDrawState(paint: TextPaint) = updateMeasureState(paint)
+    }
     @Test
     fun measuresStyledTextLinksButtonsAndHorizontalRulesAsTypedColumns() {
         val result = LegadoPageHtmlLayoutProducer.produce(
@@ -37,6 +51,37 @@ class LegadoPageHtmlLayoutProducerTest {
         assertTrue(columns.filterIsInstance<LegadoPageHtmlColumn>()
             .any { it.isHorizontalRule })
     }
+    @Test
+    fun customMetricAffectingSpanPaintStateSurvivesIntoCanvasColumns() {
+        val html = "<span>Wide</span>"
+        val paint = TextPaint().apply { textSize = 20f }
+        val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(html, 1f, emptyMap(), 300)
+        val styled = SpannableString(parsed.spanned)
+        val start = styled.toString().indexOf("Wide")
+        styled.setSpan(ExtendedMetricSpan(), start, start + 4, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        val result = LegadoPageHtmlLayoutProducer.produce(
+            html = html,
+            paint = paint,
+            chapterStartUtf16 = 0,
+            paragraphNumber = 1,
+            topPx = 0f,
+            lineWidthPx = 300,
+            imageStyle = null,
+            imageSizes = emptyMap(),
+            visibleWidthPx = 300,
+            parsedOverride = parsed.copy(spanned = styled),
+        )
+        assertTrue(result.isComplete)
+        val wide = result.measuredLines.flatMap { it.columns }
+            .filterIsInstance<LegadoPageHtmlColumn>().first { it.text == "W" }
+        assertEquals(1.25f, wide.textScaleX, 0.001f)
+        assertEquals(-0.12f, wide.textSkewX, 0.001f)
+        assertEquals(0.08f, wide.letterSpacing, 0.001f)
+        assertTrue(wide.isFakeBoldText)
+        assertEquals("kern", wide.fontFeatureSettings)
+        assertEquals("'wght' 650", wide.fontVariationSettings)
+    }
+
     @Test
     fun htmlInlineImageUsesCapturedDimensionsDuringStaticLayoutMeasurement() {
         val source = """cover.png,{"style":"text","width":"50%","click":"open"}"""

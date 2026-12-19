@@ -3,10 +3,8 @@ package app.badcat.client.runtime
 import android.text.Layout
 import android.text.StaticLayout
 import android.text.TextPaint
-import android.text.style.AbsoluteSizeSpan
 import android.text.style.ForegroundColorSpan
 import android.text.style.ImageSpan
-import android.text.style.RelativeSizeSpan
 import android.text.style.StyleSpan
 import android.text.style.UnderlineSpan
 import android.text.style.StrikethroughSpan
@@ -47,14 +45,21 @@ internal object LegadoPageHtmlLayoutProducer {
         imageParagraphSpacingPx: Float = 0f,
         imageTouchExtensionPx: Float = 0f,
         imageHorizontalOriginPx: Float = 0f,
+        /** Source-map-preserving Spanned snapshot with additional MetricAffectingSpans. */
+        parsedOverride: LegadoPageHtmlSpannedParser.Parsed? = null,
     ): Result {
         require(chapterStartUtf16 >= 0 && paragraphNumber >= 0)
         require(topPx.isFinite() && topPx >= 0f)
         require(lineWidthPx > 0 && visibleWidthPx > 0)
 
-        val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(html, paint.density.coerceAtLeast(0.1f), imageSizes, visibleWidthPx)
+        val parsed = parsedOverride ?: LegadoPageHtmlSpannedParser.parseWithSourceMap(
+            html, paint.density.coerceAtLeast(0.1f), imageSizes, visibleWidthPx,
+        )
         val spanned = parsed.spanned
         val sourceMap = parsed.sourceLayoutMap ?: return incomplete(emptyList(), chapterStartUtf16, topPx, "html-source-map-unavailable")
+        if (sourceMap.layoutLengthUtf16 != spanned.length) {
+            return incomplete(emptyList(), chapterStartUtf16, topPx, "html-span-offset-mismatch")
+        }
         if (spanned.isEmpty()) return Result(emptyList(), chapterStartUtf16, topPx, true, sourceLayoutMap = sourceMap)
         val layout = StaticLayout.Builder
             .obtain(spanned, 0, spanned.length, paint, lineWidthPx)
@@ -178,15 +183,13 @@ internal object LegadoPageHtmlLayoutProducer {
                 val isRule = spanned.getSpans(
                     index, next, LegadoPageHtmlSpannedParser.HorizontalRuleSpan::class.java,
                 ).isNotEmpty()
-                val absoluteSize = spanned.getSpans(index, next, AbsoluteSizeSpan::class.java).firstOrNull()
-                val relativeSize = spanned.getSpans(index, next, RelativeSizeSpan::class.java).firstOrNull()
-                val size = when {
-                    absoluteSize != null -> if (absoluteSize.dip) absoluteSize.size * paint.density else absoluteSize.size.toFloat()
-                    relativeSize != null -> paint.textSize * relativeSize.sizeChange
-                    else -> paint.textSize
-                }.coerceAtLeast(1f)
+                val metricPaint = TextPaint(paint)
+                spanned.getSpans(index, next, MetricAffectingSpan::class.java)
+                    .forEach { it.updateDrawState(metricPaint) }
+                val size = metricPaint.textSize.coerceAtLeast(1f)
                 val color = spanned.getSpans(index, next, ForegroundColorSpan::class.java)
                     .firstOrNull()?.foregroundColor
+                    ?: metricPaint.color.takeIf { it != paint.color }
                 val link = spanned.getSpans(index, next, URLSpan::class.java).firstOrNull()?.url
                 val left = layout.getPrimaryHorizontal(index)
                 val right = layout.getPrimaryHorizontal(next)
@@ -205,18 +208,14 @@ internal object LegadoPageHtmlLayoutProducer {
                     isUnderline = spanned.getSpans(index, next, UnderlineSpan::class.java).isNotEmpty(),
                     isStrikeThrough = spanned.getSpans(index, next, StrikethroughSpan::class.java).isNotEmpty(),
                     backgroundColor = spanned.getSpans(index, next, BackgroundColorSpan::class.java).firstOrNull()?.backgroundColor,
-                    baselineShiftPx = run {
-                        val styledPaint = TextPaint(paint)
-                        spanned.getSpans(index, next, MetricAffectingSpan::class.java)
-                            .forEach { it.updateDrawState(styledPaint) }
-                        styledPaint.baselineShift.toFloat()
-                    },
-                    typeface = run {
-                        val styledPaint = TextPaint(paint)
-                        spanned.getSpans(index, next, MetricAffectingSpan::class.java)
-                            .forEach { it.updateDrawState(styledPaint) }
-                        styledPaint.typeface?.takeIf { it != paint.typeface }
-                    },
+                    baselineShiftPx = metricPaint.baselineShift.toFloat(),
+                    typeface = metricPaint.typeface?.takeIf { it != paint.typeface },
+                    textScaleX = metricPaint.textScaleX,
+                    textSkewX = metricPaint.textSkewX,
+                    letterSpacing = metricPaint.letterSpacing,
+                    isFakeBoldText = metricPaint.isFakeBoldText,
+                    fontFeatureSettings = metricPaint.fontFeatureSettings,
+                    fontVariationSettings = metricPaint.fontVariationSettings,
                 )
                 index = next
             }
