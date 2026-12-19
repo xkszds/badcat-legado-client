@@ -835,28 +835,26 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         canvas.clipPath(path0)
         canvas.clipPath(nextPath)
         canvas.drawBitmap(nextBitmap, 0f, 0f, null)
-        val backShadowWidth = frame.touchToCornerDistance / 4f
-        val backShadowLeft = (if (frame.corner.isRightTopOrLeftBottom) {
-            frame.start1.x
-        } else frame.start1.x - backShadowWidth).toInt().toFloat()
-        val backShadowRight = (if (frame.corner.isRightTopOrLeftBottom) {
-            frame.start1.x + backShadowWidth
-        } else frame.start1.x).toInt().toFloat()
-        pageTurnShadowPaint.shader = LinearGradient(
-            backShadowLeft, 0f, backShadowRight, 0f,
-            LegadoPageSimulationGeometry.orientGradientColors(
-                LegadoPageSimulationGeometry.backPageShadowColors(),
-                reverse = LegadoPageSimulationGeometry.reverseShadowGradient(frame.corner),
-            ),
-            null, Shader.TileMode.CLAMP,
-        )
-        canvas.rotate(frame.degrees, frame.start1.x, frame.start1.y)
-        canvas.drawRect(
-            backShadowLeft, frame.start1.y.toInt().toFloat(),
-            backShadowRight, (frame.start1.y + hypot(width.toDouble(), height.toDouble()).toFloat()).toInt().toFloat(),
-            pageTurnShadowPaint,
-        )
-        pageTurnShadowPaint.shader = null
+        val backShadowBounds = LegadoPageSimulationGeometry.backPageShadowBounds(frame)
+        val backShadowLeft = backShadowBounds.left.toFloat()
+        val backShadowRight = backShadowBounds.right.toFloat()
+        if (backShadowBounds.right > backShadowBounds.left) {
+            pageTurnShadowPaint.shader = LinearGradient(
+                backShadowLeft, 0f, backShadowRight, 0f,
+                LegadoPageSimulationGeometry.orientGradientColors(
+                    LegadoPageSimulationGeometry.backPageShadowColors(),
+                    reverse = LegadoPageSimulationGeometry.reverseShadowGradient(frame.corner),
+                ),
+                null, Shader.TileMode.CLAMP,
+            )
+            canvas.rotate(frame.degrees, frame.start1.x, frame.start1.y)
+            canvas.drawRect(
+                backShadowLeft, frame.start1.y.toInt().toFloat(),
+                backShadowRight, (frame.start1.y + hypot(width.toDouble(), height.toDouble()).toFloat()).toInt().toFloat(),
+                pageTurnShadowPaint,
+            )
+            pageTurnShadowPaint.shader = null
+        }
         canvas.restore()
 
         canvas.save()

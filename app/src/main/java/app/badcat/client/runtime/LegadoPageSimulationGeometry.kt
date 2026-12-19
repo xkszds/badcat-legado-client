@@ -6,6 +6,7 @@ import kotlin.math.hypot
 
 internal data class LegadoPageSimulationPoint(val x: Float, val y: Float)
 internal data class LegadoPageSimulationCorner(val x: Int, val y: Int, val isRightTopOrLeftBottom: Boolean)
+internal data class LegadoPageSimulationHorizontalShadowBounds(val left: Int, val right: Int)
 internal data class LegadoPageSimulationShadowBounds(val left: Int, val top: Int, val right: Int, val bottom: Int)
 internal data class LegadoPageSimulationFrame(
     val touch: LegadoPageSimulationPoint,
@@ -50,6 +51,20 @@ internal object LegadoPageSimulationGeometry {
         val horizontal = abs(horizontalMidpoint - frame.control1.x)
         val vertical = abs(verticalMidpoint - frame.control2.y)
         return minOf(horizontal, vertical)
+    }
+
+    /** Integer bounds used by the upstream back-page GradientDrawable. */
+    fun backPageShadowBounds(
+        frame: LegadoPageSimulationFrame,
+    ): LegadoPageSimulationHorizontalShadowBounds {
+        val width = frame.touchToCornerDistance / 4f
+        val left = if (frame.corner.isRightTopOrLeftBottom) {
+            frame.start1.x
+        } else frame.start1.x - width
+        val right = if (frame.corner.isRightTopOrLeftBottom) {
+            frame.start1.x + width
+        } else frame.start1.x
+        return LegadoPageSimulationHorizontalShadowBounds(left.toInt(), right.toInt())
     }
 
     fun backPageShadowColors(): IntArray =

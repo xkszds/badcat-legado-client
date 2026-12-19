@@ -1,3 +1,10 @@
+## 1840 — Guard zero-width back-page shadow after upstream integer bound truncation (SOURCE + JVM REGRESSION ADDED; NOT RUN)
+
+- 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `44d1d7224dddfa05171c45babf9a90519d87469b`。
+- Integer `GradientDrawable.setBounds` parity exposed an edge case: a very narrow back-shadow width can truncate to equal left/right coordinates. Upstream drawable safely paints no pixels for that empty bound, while constructing a native `LinearGradient` with equal endpoints can throw.
+- Added the exact integer back-shadow bound calculation and skipped shader construction/drawing when its width is zero. Added a regression for the collapsed-bound case; local Kotlin helper smoke is separate from the Android/JUnit test, which remains NOT EXECUTED.
+- No CI/workflow/APK/server/original APK/data action; UI unchanged.
+
 ## 1839 — Route both front-shadow draw sites through the pinned transparent palette (SOURCE + JVM REGRESSION UPDATED; NOT RUN)
 
 - 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `11b0d1d40cdc14f10c1324e1905ff8a8ec3be713`。

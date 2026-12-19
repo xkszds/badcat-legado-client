@@ -72,6 +72,26 @@ class LegadoPageSimulationGeometryTest {
     }
 
     @Test
+    fun backShadowBoundsCanCollapseWithoutConstructingAnInvalidGradient() {
+        val frame = LegadoPageSimulationFrame(
+            touch = LegadoPageSimulationPoint(100f, 100f),
+            corner = LegadoPageSimulationCorner(400, 800, true),
+            start1 = LegadoPageSimulationPoint(100.2f, 800f),
+            control1 = LegadoPageSimulationPoint(100.3f, 800f),
+            end1 = LegadoPageSimulationPoint(100f, 700f),
+            start2 = LegadoPageSimulationPoint(400f, 150f),
+            control2 = LegadoPageSimulationPoint(400f, 50f),
+            end2 = LegadoPageSimulationPoint(350f, 100f),
+            vertex1 = LegadoPageSimulationPoint(200f, 700f),
+            vertex2 = LegadoPageSimulationPoint(350f, 200f),
+            touchToCornerDistance = 1f,
+            degrees = 0f,
+        )
+        val bounds = LegadoPageSimulationGeometry.backPageShadowBounds(frame)
+        assertEquals(bounds.left, bounds.right)
+    }
+
+    @Test
     fun shadowPalettesRetainPinnedTransparentAlphaForBothFrontShadows() {
         assertEquals(0xFF111111.toInt(), LegadoPageSimulationGeometry.backPageShadowColors()[0])
         assertEquals(0x00111111, LegadoPageSimulationGeometry.backPageShadowColors()[1])
