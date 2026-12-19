@@ -1,3 +1,9 @@
+## 1803 — Make the styled-font image-clearance regression discriminating (TEST FIXED; NOT RUN)
+
+- 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `2cc5a41e50fb2a8060691e99640d1ddcc9c24c36`。
+- Tightened the 1802 Android regression so the chosen glyph width is explicitly asserted to fall below the base-font PILL cap but above the highlighted-font cap. This ensures the test fails with the old base-font advance/radius behavior and passes only when both use the effective highlighted size.
+- Test NOT EXECUTED; compilation unverified. No CI/workflow/build/APK/server/original APK/data action.
+
 ## 1802 — Measure highlight neighbour clearance at the effective font size (SOURCE + ANDROID REGRESSION ADDED; NOT RUN)
 
 - 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `7089cf016a40e3423637daece0517e46052349d8`。
