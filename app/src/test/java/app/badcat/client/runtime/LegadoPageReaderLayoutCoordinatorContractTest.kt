@@ -7,6 +7,24 @@ import java.io.File
 
 class LegadoPageReaderLayoutCoordinatorContractTest {
     @Test
+    fun titleNumberAndBottomSpacingConfigReachTheNativeTitlePipeline() {
+        val activity = File("app/src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
+        val coordinator = File("app/src/main/java/app/badcat/client/runtime/LegadoPageReaderLayoutCoordinator.kt").readText()
+        val producer = File("app/src/main/java/app/badcat/client/runtime/LegadoPageChapterTitleLayoutProducer.kt").readText()
+        assertTrue(activity.contains("titleNumberPaint = titleNumberPaint"))
+        assertTrue(activity.contains("titleNumberSpacingPx = ReadBookConfig.titleNumberSpacing * density"))
+        assertTrue(activity.contains("splitChapterTitle = ReadBookConfig.splitChapterTitle"))
+        assertTrue(activity.contains("isVolumeTitle = models.chapter.isVolume"))
+        assertTrue(coordinator.contains("titleBottomSpacingPx = request.titleBottomSpacingPx"))
+        assertTrue(coordinator.contains("titleNumberPaint = request.titleNumberPaint"))
+        assertTrue(coordinator.contains("titleNumberSpacingPx = request.titleNumberSpacingPx"))
+        assertTrue(coordinator.contains("splitChapterTitle = request.splitChapterTitle"))
+        assertTrue(producer.contains("ChapterTitleParser.split"))
+        assertTrue(producer.contains("titleNumberSpacingPx"))
+        assertTrue(producer.contains("titleBottomSpacingPx"))
+    }
+
+    @Test
     fun nativeTitlePaintUsesPinnedAdditiveTitleSizeAndResolverWeightSemantics() {
         val activity = File("app/src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
         val resolver = File("app/src/main/java/app/badcat/client/runtime/LegadoPageTypefaceResolver.kt").readText()

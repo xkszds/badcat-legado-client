@@ -1,3 +1,10 @@
+## 1849 — Match upstream split-title, title-number and title-image layout ordering (SOURCE + REGRESSION ADDED; NOT RUN)
+
+- 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `ff3101ee97a7f2a10358d561fde48a6c906d705d`。
+- Native title layout now uses the pinned `ChapterTitleParser.split` behavior for chapter-number/title pairs and newline-separated title paragraphs. Number lines copy the already-resolved title paint (including selected custom typeface), override upstream title-number color/size, and apply title-number spacing after the number paragraph.
+- Fixed title top spacing to precede standalone title images (not be inserted after them), applied title bottom spacing only when the title block is visible, and attached inline title images to the first non-number line. Highlight ranges are remapped from original title UTF-16 offsets to emitted per-line layout offsets; review-column application is limited to the final visual line of each title paragraph.
+- Added split-title paint/spacing, visible-empty/hidden-title spacing, standalone image top spacing, inline image placement after a number line, and coordinator/Activity wiring regressions. Local Kotlin smoke confirmed the pinned title split and source offsets; Android/JUnit tests NOT EXECUTED. No CI/workflow/APK/server/original APK/data action.
+
 ## 1848 — Match pinned title-size offsets and legacy title/body weight semantics (SOURCE + JVM/CONTRACT REGRESSION ADDED; NOT RUN)
 
 - 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `3373e2c02facd4ccf7ddb48720663c334bd5e6c9`。

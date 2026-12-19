@@ -2375,6 +2375,10 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                             ReadBookConfig.textBold,
                         )
                     }
+                    val titleNumberPaint = TextPaint(titlePaint).apply {
+                        color = ReadBookConfig.titleNumberTextColor
+                        textSize = (ReadBookConfig.textSize + ReadBookConfig.titleNumberSize) * scaledDensity
+                    }
                     val bodyMetrics = bodyPaint.fontMetrics
                     val titleMetrics = titlePaint.fontMetrics
                     val pageAnimMode = models.book.getPageAnim()
@@ -2467,6 +2471,11 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                             input = input,
                             titleText = if (style.showTitle) expectedTitle else "",
                             titleImageSource = if (style.showTitle) titleImage else null,
+                            showTitle = style.showTitle,
+                            titleNumberPaint = titleNumberPaint,
+                            titleNumberSpacingPx = ReadBookConfig.titleNumberSpacing * density,
+                            splitChapterTitle = ReadBookConfig.splitChapterTitle,
+                            isVolumeTitle = models.chapter.isVolume,
                             bodyTextList = bodyBlocks,
                             adaptSpecialStyle = AppConfig.adaptSpecialStyle,
                             bodyPaint = bodyPaint,

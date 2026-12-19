@@ -48,14 +48,22 @@ internal object LegadoPageReaderLayoutCoordinator {
         val imageTouchExtensionPx: Float = 0f,
         highlightSourceRanges: List<LegadoPageHighlightSourceRange> = emptyList(),
         val highlightTitleSourceLengthUtf16: Int = titleText.length,
+        val showTitle: Boolean = titleText.isNotEmpty() || !titleImageSource.isNullOrBlank(),
+        titleNumberPaint: TextPaint? = null,
+        val titleNumberSpacingPx: Float = 0f,
+        val splitChapterTitle: Boolean = false,
+        val isVolumeTitle: Boolean = false,
     ) {
         val bodyTextList: List<String> = Collections.unmodifiableList(ArrayList(bodyTextList))
         val highlightSourceRanges: List<LegadoPageHighlightSourceRange> =
             Collections.unmodifiableList(ArrayList(highlightSourceRanges))
         private val bodyPaintSnapshot = TextPaint(bodyPaint)
         private val titlePaintSnapshot = TextPaint(titlePaint)
+        private val titleNumberPaintSnapshot = titleNumberPaint?.let(::TextPaint)
         val bodyPaint: TextPaint get() = TextPaint(bodyPaintSnapshot)
         val titlePaint: TextPaint get() = TextPaint(titlePaintSnapshot)
+        val titleNumberPaint: TextPaint get() =
+            titleNumberPaintSnapshot?.let(::TextPaint) ?: titlePaint
 
         init {
             require(bodyTextList.size <= MAX_BODY_BLOCKS)
@@ -63,11 +71,13 @@ internal object LegadoPageReaderLayoutCoordinator {
             require(listOf(
                 bodyLineHeightPx, titleLineHeightPx, lineSpacingMultiplier,
                 titleTopSpacingPx, titleBottomSpacingPx, titleParagraphSpacingTenths, imageParagraphSpacingPx,
+                titleNumberSpacingPx,
                 indentCharWidthPx, titleTrailingInsetPx, imageHorizontalOriginPx,
                 imageTouchExtensionPx,
             ).all { it.isFinite() })
             require(bodyLineHeightPx > 0f && titleLineHeightPx > 0f && lineSpacingMultiplier > 0f)
-            require(titleTopSpacingPx >= 0f && titleBottomSpacingPx >= 0f && titleParagraphSpacingTenths >= 0f)
+            require(titleTopSpacingPx >= 0f && titleBottomSpacingPx >= 0f &&
+                titleParagraphSpacingTenths >= 0f && titleNumberSpacingPx >= 0f)
             require(imageParagraphSpacingPx >= 0f && indentCodePoints >= 0 && indentCharWidthPx >= 0f)
             require(titleTrailingInsetPx >= 0f && imageTouchExtensionPx >= 0f)
         }
@@ -155,6 +165,12 @@ internal object LegadoPageReaderLayoutCoordinator {
             lineHeightPx = request.titleLineHeightPx,
             lineSpacingMultiplier = request.lineSpacingMultiplier,
             titleTopSpacingPx = request.titleTopSpacingPx,
+            titleBottomSpacingPx = request.titleBottomSpacingPx,
+            showTitle = request.showTitle,
+            titleNumberPaint = request.titleNumberPaint,
+            titleNumberSpacingPx = request.titleNumberSpacingPx,
+            splitChapterTitle = request.splitChapterTitle,
+            isVolumeTitle = request.isVolumeTitle,
             titleParagraphSpacingTenths = request.titleParagraphSpacingTenths,
             imageParagraphSpacingPx = request.imageParagraphSpacingPx,
             visibleWidthPx = viewport.contentWidthPx,

@@ -42,11 +42,116 @@ class LegadoPageChapterTitleLayoutProducerTest {
         assertTrue(result.isComplete)
         assertEquals(1 + "Title 😀".length + 1, result.titleLayoutLengthUtf16)
         assertTrue(result.measuredLines.first().isImage)
+        assertEquals(8f, result.measuredLines.first().lineTopPx, 0.001f)
         val titleLine = result.measuredLines.first { !it.isImage }
         assertEquals(1, titleLine.chapterPosition)
         assertEquals("Title 😀", titleLine.text)
         assertEquals("cover", result.measuredLines.first().columns
             .filterIsInstance<LegadoPageImageColumn>().single().source)
+    }
+
+    @Test
+    fun splitChapterTitleUsesNumberPaintAndPinnedNumberAndBottomSpacing() {
+        val numberPaint = TextPaint().apply {
+            textSize = 12f
+            color = android.graphics.Color.RED
+        }
+        val title = "第十二章 标题正文"
+        val result = LegadoPageChapterTitleLayoutProducer.produce(
+            titleText = title,
+            titleImageSource = null,
+            paint = paint(),
+            globalImageStyle = null,
+            imageSizes = emptyMap(),
+            topPx = 0f,
+            lineWidthPx = 300,
+            lineHeightPx = 28f,
+            lineSpacingMultiplier = 1f,
+            titleTopSpacingPx = 4f,
+            titleParagraphSpacingTenths = 0f,
+            imageParagraphSpacingPx = 0f,
+            visibleWidthPx = 300,
+            visibleHeightPx = 500,
+            punctuationMode = PunctuationCompressMode.None,
+            useZhLayout = false,
+            titleNumberPaint = numberPaint,
+            titleNumberSpacingPx = 6f,
+            titleBottomSpacingPx = 9f,
+            splitChapterTitle = true,
+        )
+        val titleLines = result.measuredLines.filterNot { it.isImage }
+        assertTrue(result.isComplete)
+        assertEquals(2, titleLines.size)
+        assertEquals("第十二章", titleLines[0].text)
+        assertEquals("标题正文", titleLines[1].text)
+        assertEquals(12f, titleLines[0].paintMetrics?.textSizePx ?: 0f, 0.001f)
+        assertEquals(20f, titleLines[1].paintMetrics?.textSizePx ?: 0f, 0.001f)
+        assertEquals(4f, titleLines[0].lineTopPx, 0.001f)
+        assertEquals(
+            titleLines[0].lineBottomPx + 6f,
+            titleLines[1].lineTopPx,
+            0.001f,
+        )
+        assertEquals(titleLines[1].lineBottomPx + 9f, result.nextTopPx, 0.001f)
+        assertEquals("第十二章".length + 1 + "标题正文".length + 1, result.titleLayoutLengthUtf16)
+    }
+
+    @Test
+    fun emptyVisibleTitleKeepsPinnedTopAndBottomSpacingButHiddenTitleDoesNot() {
+        fun produce(showTitle: Boolean) =
+            LegadoPageChapterTitleLayoutProducer.produce(
+                titleText = "",
+                titleImageSource = null,
+                paint = paint(),
+                globalImageStyle = null,
+                imageSizes = emptyMap(),
+                topPx = 0f,
+                lineWidthPx = 300,
+                lineHeightPx = 28f,
+                lineSpacingMultiplier = 1f,
+                titleTopSpacingPx = 8f,
+                titleParagraphSpacingTenths = 0f,
+                imageParagraphSpacingPx = 0f,
+                visibleWidthPx = 300,
+                visibleHeightPx = 500,
+                punctuationMode = PunctuationCompressMode.None,
+                useZhLayout = false,
+                titleBottomSpacingPx = 11f,
+                showTitle = showTitle,
+            )
+        assertEquals(19f, produce(showTitle = true).nextTopPx, 0.001f)
+        assertEquals(0f, produce(showTitle = false).nextTopPx, 0.001f)
+    }
+
+    @Test
+    fun inlineTitleImageAttachesToFirstNonNumberLineAfterSplitTitle() {
+        val imageSource = """cover,{"style":"TEXT","click":"open"}"""
+        val result = LegadoPageChapterTitleLayoutProducer.produce(
+            titleText = "第十二章 标题正文",
+            titleImageSource = imageSource,
+            paint = paint(),
+            globalImageStyle = "FULL",
+            imageSizes = emptyMap(),
+            topPx = 0f,
+            lineWidthPx = 300,
+            lineHeightPx = 28f,
+            lineSpacingMultiplier = 1f,
+            titleTopSpacingPx = 8f,
+            titleParagraphSpacingTenths = 0f,
+            imageParagraphSpacingPx = 0f,
+            visibleWidthPx = 300,
+            visibleHeightPx = 500,
+            punctuationMode = PunctuationCompressMode.None,
+            useZhLayout = false,
+            splitChapterTitle = true,
+        )
+        val titleLines = result.measuredLines.filterNot { it.isImage }
+        assertEquals(2, titleLines.size)
+        assertTrue(titleLines[0].columns.none { it is LegadoPageImageColumn })
+        val image = titleLines[1].columns.filterIsInstance<LegadoPageImageColumn>().single()
+        assertEquals(imageSource, image.source)
+        assertEquals("open", image.click)
+        assertEquals(titleLines[1].chapterPosition + "标题正文".length, image.chapterStart)
     }
 
     @Test
