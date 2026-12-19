@@ -102,6 +102,14 @@ class LegadoPageReaderViewContractTest {
     }
 
     @Test
+    fun metricHighlightImageFallbackIsLimitedToRangesTouchingImagePlaceholders() {
+        val coordinator = File("app/src/main/java/app/badcat/client/runtime/LegadoPageReaderLayoutCoordinator.kt").readText()
+        assertTrue(coordinator.contains("block.kind == LegadoPageChapterContentPlan.Kind.TEXT"))
+        assertTrue(coordinator.contains("bodyImagePositions.any { imageStart ->"))
+        assertTrue(coordinator.contains("range.startUtf16 < imageStart + 1 && range.endUtf16 > imageStart"))
+    }
+
+    @Test
     fun compatibleCustomFontHighlightsUsePinnedStyledPaintForGlyphsAndDecorations() {
         val range = LegadoPageHighlightRange(
             0, 6, HighlightStyle(fontPath = "reader-fonts/custom.ttf", underline = HighlightStyle.Underline()),

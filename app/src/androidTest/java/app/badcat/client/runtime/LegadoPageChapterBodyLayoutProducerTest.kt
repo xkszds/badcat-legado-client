@@ -1,6 +1,7 @@
 package app.badcat.client.runtime
 
 import android.text.TextPaint
+import io.legado.app.help.HighlightStyle
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.legado.app.constant.PunctuationCompressMode
 import org.junit.Assert.assertEquals
@@ -304,19 +305,38 @@ class LegadoPageChapterBodyLayoutProducerTest {
     }
 
     @Test
-    fun stopsBeforeInlineImageUntilImageColumnsCanBeMeasured() {
-        val plan = LegadoPageChapterContentPlan.create(
-            listOf("before <img src=\"cover.png\"> after", "later"),
-            adaptSpecialStyle = true,
+    fun metricHighlightsRemeasureTextSegmentsAroundMeasuredInlineImage() {
+        val body = "before <img src=\"cover.png\"> after"
+        val tag = "<img src=\"cover.png\">"
+        val plan = LegadoPageChapterContentPlan.create(listOf(body), adaptSpecialStyle = true)
+        val paint = TextPaint().apply { textSize = 20f; density = 1f }
+        val base = LegadoPageChapterBodyLayoutProducer.produce(
+            plan, paint, 0, 0, 0f, 240, 28f, 1f,
+            PunctuationCompressMode.None, false, imageStyle = "TEXT",
         )
-        val result = LegadoPageChapterBodyLayoutProducer.produce(
-            plan, TextPaint().apply { textSize = 20f }, 0, 0, 0f, 240, 28f, 1f,
-            PunctuationCompressMode.None, false,
+        val styled = LegadoPageChapterBodyLayoutProducer.produce(
+            plan, paint, 0, 0, 0f, 240, 28f, 1f,
+            PunctuationCompressMode.None, false, imageStyle = "TEXT",
+            highlightRanges = listOf(
+                LegadoPageHighlightRange(0, 6, HighlightStyle(fontSize = 30f)),
+                LegadoPageHighlightRange(body.indexOf(tag) + 1, body.indexOf(tag) + 6,
+                    HighlightStyle(fontSize = 30f)),
+            ),
         )
-
-        assertEquals(0, result.unsupportedBlockIndex)
-        assertTrue(result.measuredLines.isEmpty())
-        assertEquals(0, result.nextLayoutPositionUtf16)
-        assertEquals(null, result.sourceLayoutMap)
+        val baseImage = base.measuredLines.flatMap { it.columns }
+            .filterIsInstance<LegadoPageImageColumn>().single()
+        val styledImage = styled.measuredLines.flatMap { it.columns }
+            .filterIsInstance<LegadoPageImageColumn>().single()
+        val imageStart = body.indexOf(tag)
+        assertTrue(base.isComplete && styled.isComplete)
+        assertEquals(imageStart, baseImage.chapterStart)
+        assertEquals(baseImage.chapterStart, styledImage.chapterStart)
+        assertEquals(base.sourceLayoutMap?.layoutLengthUtf16, styled.sourceLayoutMap?.layoutLengthUtf16)
+        assertEquals(base.nextLayoutPositionUtf16, styled.nextLayoutPositionUtf16)
+        assertEquals(imageStart + 1, styled.sourceLayoutMap?.sourceToLayout(body.indexOf("after")))
+        assertTrue(styled.measuredLines.first { it.chapterPosition == 0 }.lineBottomPx >
+            base.measuredLines.first { it.chapterPosition == 0 }.lineBottomPx)
+        assertTrue(styled.measuredLines.first { it.chapterPosition == imageStart + 1 }.lineBottomPx >
+            base.measuredLines.first { it.chapterPosition == imageStart + 1 }.lineBottomPx)
     }
 }

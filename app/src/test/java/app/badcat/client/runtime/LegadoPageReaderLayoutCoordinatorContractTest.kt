@@ -60,6 +60,15 @@ class LegadoPageReaderLayoutCoordinatorContractTest {
     }
 
     @Test
+    fun bodyMetricHighlightsMayReflowTextAroundImagesButRejectImagePlaceholderRanges() {
+        val source = File("app/src/main/java/app/badcat/client/runtime/LegadoPageReaderLayoutCoordinator.kt").readText()
+        assertTrue(source.contains("block.kind == LegadoPageChapterContentPlan.Kind.TEXT"))
+        assertTrue(source.contains("val bodyImagePositions = body.measuredLines.asSequence()"))
+        assertTrue(source.contains("filterIsInstance<LegadoPageImageColumn>()"))
+        assertTrue(source.contains("range.startUtf16 < imageStart + 1 && range.endUtf16 > imageStart"))
+    }
+
+    @Test
     fun htmlMetricHighlightsUseTheRequestFencedSecondBodyMeasurement() {
         val source = File("app/src/main/java/app/badcat/client/runtime/LegadoPageReaderLayoutCoordinator.kt").readText()
         val html = File("app/src/main/java/app/badcat/client/runtime/LegadoPageHtmlLayoutProducer.kt").readText()

@@ -1,3 +1,10 @@
+## 1795 — Allow text metric reflow around measured inline/standalone images (SOURCE + ANDROID/CONTRACT REGRESSIONS ADDED; NOT RUN)
+
+- 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `fc76ade9777d46d6c04d5445ccb5a138ca89563e`。
+- Removed the coordinator's blanket rejection of metric-highlight chapters containing image-bearing text blocks. The existing body producer already measures each image as one UTF-16 placeholder and continues measuring surrounding text segments; the request-fenced second pass now uses that path when mapped metric ranges stay outside image placeholders.
+- Added an explicit overlap guard: any metric/reserved-padding range intersecting an inline, standalone or HTML image column remains on WebView because the image placeholder itself is not a text MetricAffectingSpan target. Source/layout length and image chapter positions are unchanged.
+- Replaced the stale “stop before inline image” Android test with a regression proving font-size reflow on both neighbouring text segments while image position and source/layout map remain stable. Added coordinator and reader contract coverage. Tests NOT EXECUTED; compilation unverified. This is not full image metric/padding parity. No CI/workflow/build/APK/server/original APK/data action.
+
 ## 1794 — Admit safe ZhLayout title letter-spacing and reserved-padding reflow (SOURCE + ANDROID/CONTRACT REGRESSIONS ADDED; NOT RUN)
 
 - 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `62c6818f387c9aca186839277eb9499d22f7eaeb`。
@@ -368,7 +375,7 @@
 - Added an immutable per-line TextPaint snapshot (font metrics, typeface, size/scale/skew, letter spacing, density, color/flags and supported font/word-spacing settings) with private-paint reconstruction. Ordinary paragraph and HTML StaticLayout producers capture it once per layout; the page assembler preserves it on the owned TextLine.
 - Propagated the pinned paragraph-end boundary through measured lines and retained HTML line identity. Ordinary paragraph producers mark only the final measured line as paragraph end; HTML producers mark StaticLayout paragraph-ending segments. Text columns now retain the upstream paragraph-indent role emitted by LineColumnLayout, rather than losing the kind in the callback.
 - Added an assembler regression for paint snapshot, HTML/paragraph-end flags and indent-column retention. This is a prerequisite contract only: HighlightSpacing calculation/drawing is not yet ported or connected to a live page renderer. Tests NOT EXECUTED; compilation unverified. No CI/workflow/build/APK/server/original-app/data action; WebView UI unchanged.
-- Remaining pagination closure: complete HighlightSpacing lookup/rendering; real reader producer invocation/publication; measured page-offset consumption by the active reader; page-layout request generation/cancellation/resource release; executed focused and end-to-end regressions.
+- Remaining pagination closure: complete HighlightSpacing lookup/rendering; image-placeholder highlight parity (ranges touching an image still fall back); full image/ZhLayout/title-image metric and padding parity; custom CSS and remaining HTML span/font-provider parity; double-page/remaining animations; API 28/35 rendering; executed focused and end-to-end regressions. Metric reflow now passes through text segments around measured images when ranges do not touch their one-unit placeholders.
 
 ## 1737 — Integrate right-title review inset and pinned review-column edge geometry (SOURCE + REGRESSION SOURCES ADDED, NOT RUN)
 

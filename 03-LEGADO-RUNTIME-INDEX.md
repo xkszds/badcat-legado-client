@@ -1,3 +1,14 @@
+## 1795 — Allow text metric reflow around measured inline/standalone images (SOURCE + ANDROID/CONTRACT REGRESSIONS ADDED; NOT RUN)
+
+- 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `fc76ade9777d46d6c04d5445ccb5a138ca89563e`。
+- Removed the coordinator's blanket rejection of metric-highlight chapters containing image-bearing text blocks. The existing body producer already measures each image as one UTF-16 placeholder and continues measuring surrounding text segments; the request-fenced second pass now uses that path when mapped metric ranges stay outside image placeholders.
+- Added an explicit overlap guard: any metric/reserved-padding range intersecting an inline, standalone or HTML image column remains on WebView because the image placeholder itself is not a text MetricAffectingSpan target. Source/layout length and image chapter positions are unchanged.
+- Replaced the stale “stop before inline image” Android test with a regression proving font-size reflow on both neighbouring text segments while image position and source/layout map remain stable. Added coordinator and reader contract coverage. Tests NOT EXECUTED; compilation unverified. This is not full image metric/padding parity. No CI/workflow/build/APK/server/original APK/data action.
+
+## 当前下一步（record 1795 后）
+
+继续补齐图片占位符本身的高亮几何与图片/ZhLayout/title-image metric/padding parity；1795 只允许高亮重排穿过图片前后的普通文本段，触及图片占位符仍保留 WebView fallback。随后继续 custom CSS/HTML span/font-provider、双页与剩余动画，最后执行 API 28/35 与端到端验证。不得把源代码存在视为验证通过。
+
 ## 1794 — Admit safe ZhLayout title letter-spacing and reserved-padding reflow (SOURCE + ANDROID/CONTRACT REGRESSIONS ADDED; NOT RUN)
 
 - 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `62c6818f387c9aca186839277eb9499d22f7eaeb`。
@@ -2494,7 +2505,7 @@
 - This is the review-input capture slice consumed by the upcoming isolated layout port; it does not yet create TextChapterLayout/TextPage or measured offsets. Existing WebView UI, original APK/data, workflows and CI remain unchanged. No Gradle/build/CI/APK/server action.
 - Next: migrate the real pinned TextChapter/TextPage/TextLine/column closure and make the layout consume this snapshot plus read-only image dimensions. Do not route through global ChapterProvider or synthesize page offsets.
 
-## 唯一下一步
+## 历史下一步（record 1675，当时的任务状态）
 
 继续第三阶段剩余缺口。record 1670 已补齐 mainJs 生命周期重点入口的回归源码，但测试未执行，不能宣称运行验证通过；已有 jsLib 刷新、远程缓存失效和跨 runtime source-global 清理覆盖，不重复实现：
 1. 继续核对 retained BookSource raw-JSON 快照更新、旧 source/child scope 引用、并发刷新与取消 fence。

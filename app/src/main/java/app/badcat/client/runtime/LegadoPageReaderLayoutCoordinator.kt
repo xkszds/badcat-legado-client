@@ -133,7 +133,7 @@ internal object LegadoPageReaderLayoutCoordinator {
                     plan.blocks.all { block ->
                         block.kind == LegadoPageChapterContentPlan.Kind.HTML ||
                             block.kind == LegadoPageChapterContentPlan.Kind.PAGE_BREAK ||
-                            (block.kind == LegadoPageChapterContentPlan.Kind.TEXT && block.images.isEmpty())
+                            block.kind == LegadoPageChapterContentPlan.Kind.TEXT
                     }
             )
             val supported = !crossesTitleBoundary && !titleUnsupported && bodySupported
@@ -233,6 +233,19 @@ internal object LegadoPageReaderLayoutCoordinator {
                     it.startUtf16 >= title.titleLayoutLengthUtf16
             }
             if (bodyMetricRanges.any { it.startUtf16 < title.titleLayoutLengthUtf16 }) return@withContext null
+            // Inline and standalone images already occupy one measured UTF-16 position.
+            // Metric reflow is safe in neighbouring text segments, but a range touching
+            // the image placeholder itself cannot be represented by a text MetricSpan.
+            val bodyImagePositions = body.measuredLines.asSequence()
+                .flatMap { it.columns.asSequence() }
+                .filterIsInstance<LegadoPageImageColumn>()
+                .map { it.chapterStart }
+                .toSet()
+            if (bodyMetricRanges.any { range ->
+                bodyImagePositions.any { imageStart ->
+                    range.startUtf16 < imageStart + 1 && range.endUtf16 > imageStart
+                }
+            }) return@withContext null
             bodyLayoutRanges = mappedHighlights.filter { candidate ->
                 bodyMetricRanges.any { metric ->
                     candidate.startUtf16 < metric.endUtf16 && candidate.endUtf16 > metric.startUtf16
