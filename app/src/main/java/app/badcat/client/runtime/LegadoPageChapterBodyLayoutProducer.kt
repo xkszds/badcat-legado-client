@@ -20,7 +20,7 @@ internal object LegadoPageChapterBodyLayoutProducer {
         val unsupportedBlockIndex: Int?,
         val nextLayoutPositionUtf16: Int,
         val nextParagraphNumber: Int,
-        /** Complete body-local source/layout map; null when HTML or image layout is unsupported. */
+        /** Complete body-local source/layout map; null when HTML or a non-inline image style is unsupported. */
         val sourceLayoutMap: LegadoPageSourceLayoutMap?,
     ) {
         val isComplete: Boolean get() = unsupportedBlockIndex == null

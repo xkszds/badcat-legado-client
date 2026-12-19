@@ -1,3 +1,12 @@
+## 1705 — Measure pinned global TEXT-style inline images as placeholder columns (PHASE 3; SOURCE + INSTRUMENTATION REGRESSION ADDED, NOT RUN)
+
+- 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `f636c2fdb6fd1a735907beca67a1cd1e5c67d0be`。
+- Migrated the pinned global `imageStyle=TEXT` branch: each exact `AppPattern.imgPattern` image tag becomes one `袮` layout placeholder; the placeholder width uses upstream `measureText("袮") * 1.5556f`; the measured text column is replaced by a typed `LegadoPageImageColumn` using only the already-captured image size. No download/cache lookup is performed.
+- Extended the source/layout mapper so each image tag maps to its one-character placeholder. Missing image dimensions and non-TEXT image styles still stop the chapter before the image block; no guessed image size or fallback style.
+- Added instrumentation regressions for inline placeholder width/source mapping and missing-size fail-closed behavior. Tests NOT EXECUTED; compilation unverified.
+- This closes only the pinned global TEXT inline-image branch. Per-image URL options/style/click handling, FULL/SINGLE/LEFT/RIGHT standalone image geometry, HTML images, HTML Spanned columns, title image and actual reader publication remain open. No Gradle/build/CI/APK/workflow/UI/original APK/data/server action.
+- Next: port per-image URL options and non-inline image placement using captured dimensions, then HTML spans and request-fenced page publication.
+
 ## 1704 — Reset page-local Y after explicit [newpage] splits (PHASE 3; SOURCE + UNIT REGRESSION UPDATED, NOT RUN)
 
 - 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `7d827b14bed02b6c93343cbd12385eb1be30258a`。
