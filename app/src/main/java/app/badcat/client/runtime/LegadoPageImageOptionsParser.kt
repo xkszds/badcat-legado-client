@@ -81,7 +81,7 @@ internal object LegadoPageImageOptionsParser {
         if (inlinePlaceholder != null) {
             return LegadoPageResolvedImage(
                 image, resolvedStyle, options.click, scaledSize, inlinePlaceholder,
-                reviewCount = resolveReviewCount(resolvedStyle, options),
+                reviewCount = resolveReviewCount(options.style ?: "", options),
             )
         }
 
@@ -110,7 +110,7 @@ internal object LegadoPageImageOptionsParser {
         return if (effectiveStyle.equals("TEXT", ignoreCase = true)) {
             LegadoPageResolvedImage(
                 image, effectiveStyle, options.click, scaledSize, SRC_REPLACE_CHAR,
-                reviewCount = resolveReviewCount(effectiveStyle, options),
+                reviewCount = resolveReviewCount(options.style ?: "", options),
             )
         } else {
             val size = scaledSize ?: return null
@@ -156,7 +156,7 @@ internal object LegadoPageImageOptionsParser {
             click = options.click,
             imageSize = size,
             placeholderChar = placeholder,
-            reviewCount = resolveReviewCount(resolvedStyle ?: "", options),
+            reviewCount = resolveReviewCount(options.style ?: "", options),
         )
     }
 

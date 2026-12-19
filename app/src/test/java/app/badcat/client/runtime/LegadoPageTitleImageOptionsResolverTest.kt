@@ -95,6 +95,11 @@ class LegadoPageTitleImageOptionsResolverTest {
         assertNull(resolve("""cover.png,{"style":"text","reviewCount":"17"}""")!!.reviewCount)
         assertNull(resolve("""cover.png,{"style":"Text","reviewCount":"17","click":"review"}""")!!.reviewCount)
         assertNull(resolve("""cover.png,{"style":"text","reviewCount":"0","click":"review"}""")!!.reviewCount)
+        val implicitSmall = """cover.png,{"reviewCount":"17","click":"review"}"""
+        val implicitImage = LegadoPageChapterContentPlan.ImageReference(implicitSmall, 0, 1, "x")
+        assertNull(LegadoPageImageOptionsParser.resolve(
+            implicitImage, "FULL", mapOf(implicitSmall to LegadoPageImageSize(64, 48)), 480,
+        )!!.reviewCount)
     }
 
     @Test

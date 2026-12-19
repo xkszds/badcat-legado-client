@@ -1,3 +1,9 @@
+## 1807 — Restrict image reviewCount to the explicit upstream URL style option (SOURCE + JVM REGRESSION ADDED; NOT RUN)
+
+- 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `fb609932d88253287b5c5a7de628ddbfc198a70a`。
+- A second pass over pinned `parseImageReviewOption(src, click)` found that it inspects the literal URL-option `style`, not the effective style inferred from global settings or small-image defaults. Tightened body, HTML and title parsing so only explicit exact `text`/`TEXT` options can activate `reviewCount`; inferred inline style and mixed-case style cannot.
+- Extended the JVM regression for a small image whose effective style defaults to `text` but whose URL options omit `style`; it must remain an ordinary image. Tests NOT EXECUTED; compilation unverified. No CI/workflow/APK/server/original APK/data action.
+
 ## 1806 — Port image reviewCount badges through the native reader image-column pipeline (SOURCE + REGRESSIONS ADDED; NOT RUN)
 
 - 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `bcf836e9c69b12125c0534d69a0f0435e23d8368`。
