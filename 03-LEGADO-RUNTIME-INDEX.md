@@ -1,3 +1,9 @@
+## 1845 — Close native image request lifecycle on reader detach (SOURCE + CONTRACT REGRESSION ADDED; NOT RUN)
+
+- 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `a459ce17b1afb50f1c06d01153768e1fd5d128c1`。
+- Lifecycle review found that request-generation fencing handled chapter/page replacement but the native View did not release in-flight Glide targets or SVG fallback jobs when detached. Added detach cleanup through the existing single `clearImageRequests()` owner; attach already re-requests the visible page, so reattachment restores images without retaining stale targets.
+- Replaced a potentially ambiguous Job method reference with an explicit cancellation lambda. Added a contract regression for detach/reattach behavior. Tests NOT EXECUTED; device lifecycle and bitmap recycling behavior remain unverified. No CI/workflow/APK/server/original-app/data action; UI unchanged.
+
 ## 1844 — Add request-fenced SVG bitmap fallback and release failed image targets (SOURCE + CONTRACT REGRESSION ADDED; NOT RUN)
 
 - 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `5f88d280ed9eb2c42a443c14556dede510d49679`。

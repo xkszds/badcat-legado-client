@@ -1,3 +1,9 @@
+## 1845 — Close native image request lifecycle on reader detach (SOURCE + CONTRACT REGRESSION ADDED; NOT RUN)
+
+- 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `a459ce17b1afb50f1c06d01153768e1fd5d128c1`。
+- Lifecycle review found that request-generation fencing handled chapter/page replacement but the native View did not release in-flight Glide targets or SVG fallback jobs when detached. Added detach cleanup through the existing single `clearImageRequests()` owner; attach already re-requests the visible page, so reattachment restores images without retaining stale targets.
+- Replaced a potentially ambiguous Job method reference with an explicit cancellation lambda. Added a contract regression for detach/reattach behavior. Tests NOT EXECUTED; device lifecycle and bitmap recycling behavior remain unverified. No CI/workflow/APK/server/original-app/data action; UI unchanged.
+
 ## 1844 — Add request-fenced SVG bitmap fallback and release failed image targets (SOURCE + CONTRACT REGRESSION ADDED; NOT RUN)
 
 - 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `5f88d280ed9eb2c42a443c14556dede510d49679`。
@@ -1952,7 +1958,7 @@
 ## 当前基线
 
 - 仓库：xkszds/badcat-legado-client；唯一开发分支：main；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
-- 最新第三类分页记录：1844（其间 1835、1836 已分别优化 sibling selector 内存和隔离 HTML/原生标点度量）。Native Canvas reader 已接入真实章节请求、request fence、UTF-16 source/layout map、阅读进度/书签/朗读、图片/链接/按钮回调、连续滚动、仿真卷页和双页合页；不再沿用 1818 时“仿真/滚动回退 WebView”的旧状态。
+- 最新第三类分页记录：1845（其间 1835、1836 已分别优化 sibling selector 内存和隔离 HTML/原生标点度量）。Native Canvas reader 已接入真实章节请求、request fence、UTF-16 source/layout map、阅读进度/书签/朗读、图片/链接/按钮回调、连续滚动、仿真卷页和双页合页；不再沿用 1818 时“仿真/滚动回退 WebView”的旧状态。
 - 1820–1823 已接入仿真卷页 Bezier 几何、四角拖拽、背面镜像、前后阴影路径及程序翻页起点；1824 补齐双页偏好、半宽布局、窗口尺寸重测和左右栏触摸；1828 接通 HTML 按钮的真实 Rhino 执行与生命周期取消。
 - 1825–1829 已补充内嵌/行内 CSS、段落边界与 review gap、HTML 原生文字 advance；但外部样式表、@font-face/本地字体供应、复杂 CSS、部分图片/标题图片/ZhLayout 高亮度量仍未完整闭合。
 - 1830 对照 pinned `SimulationPageDelegate.drawCurrentBackArea`，修正折页背面阴影宽度：必须取两个 Bezier 轴向中点到控制点距离的较小值；1831 的方向实现经逐个核对上游 GradientDrawable 构造后发现两处方向错误，已由 1837 统一纠正。1832 扩展嵌入 CSS 结构/属性选择器；1833 修正 `:not()` 参数特异性参与级联；1834 接入相邻/一般兄弟选择器。相关 Android 回归源码尚未运行。

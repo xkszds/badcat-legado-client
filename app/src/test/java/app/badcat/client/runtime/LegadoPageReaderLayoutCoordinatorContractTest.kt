@@ -7,6 +7,16 @@ import java.io.File
 
 class LegadoPageReaderLayoutCoordinatorContractTest {
     @Test
+    fun detachedReaderCancelsImageRequestsAndSvgFallbackJobs() {
+        val view = File("app/src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
+        assertTrue(view.contains("override fun onDetachedFromWindow()"))
+        assertTrue(view.contains("clearImageRequests()"))
+        assertTrue(view.contains("imageFallbackJobs.values.toList().forEach { it.cancel() }"))
+        assertTrue(view.contains("override fun onAttachedToWindow()"))
+        assertTrue(view.contains("requestVisiblePageImages()"))
+    }
+
+    @Test
     fun svgBitmapFallbackAndFailedTargetCleanupAreRequestFenced() {
         val view = File("app/src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
         assertTrue(view.contains("override fun onLoadFailed(errorDrawable: android.graphics.drawable.Drawable?)"))

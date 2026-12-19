@@ -29,7 +29,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -1248,7 +1247,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         imageRequestGeneration++
         targets.values.toList().forEach { Glide.with(this).clear(it) }
         targets.clear()
-        imageFallbackJobs.values.toList().forEach(Job::cancel)
+        imageFallbackJobs.values.toList().forEach { it.cancel() }
         imageFallbackJobs.clear()
         bitmaps.evictAll()
     }
@@ -1256,6 +1255,12 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
         requestVisiblePageImages()
+    }
+
+    override fun onDetachedFromWindow() {
+        // Do not retain network targets or SVG decode jobs while this reader is detached.
+        clearImageRequests()
+        super.onDetachedFromWindow()
     }
 
     private fun hitTest(x: Float, y: Float): Boolean {
