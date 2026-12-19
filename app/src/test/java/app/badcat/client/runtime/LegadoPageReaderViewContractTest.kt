@@ -26,6 +26,7 @@ class LegadoPageReaderViewContractTest {
         assertTrue(source.contains("LegadoPageHighlightRenderer.drawFills("))
         assertTrue(source.contains("LegadoPageHighlightRenderer.drawText("))
         assertTrue(source.contains("LegadoPageHighlightRenderer.drawDecorations("))
+        assertTrue(source.contains("sameBaseTextMetrics"))
         assertTrue(source.contains("highlightRanges = ranges.toList()"))
         val activity = File("app/src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
         assertTrue(activity.contains("LegadoPageHighlightRangeMapper.map("))
@@ -67,6 +68,11 @@ class LegadoPageReaderViewContractTest {
         )))
         assertFalse(LegadoPageHighlightRenderer.supports(listOf(
             LegadoPageHighlightRange(0, 1, HighlightStyle(horizontalPadding = 3f)),
+        )))
+        assertFalse(LegadoPageHighlightRenderer.supports(listOf(
+            LegadoPageHighlightRange(
+                0, 1, HighlightStyle(fill = 1, fillShape = HighlightStyle.FillShape.PILL),
+            ),
         )))
     }
 }

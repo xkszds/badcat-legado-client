@@ -1,3 +1,10 @@
+## 1761 — Fail closed on pill-cap and mixed HTML text-metric highlight geometry (SOURCE + REGRESSION SOURCES UPDATED; NOT RUN)
+
+- 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `1f2dcc215e06334852832af331819304e609be96`。
+- Source comparison against pinned `TextLine.drawHighlightFills()` found that PILL fills need measured ink clearance, horizontal cap padding, and independently resolved left/right radii. The native renderer does not yet carry those geometry inputs, so PILL fill matches now remain on WebView rather than rendering an inaccurate capsule.
+- Fill runs now split when measured text size or HTML base metrics differ; underline/strike/box runs also split across incompatible text/HTML metrics. This prevents one HTML span's font metrics from being reused for adjacent differently-sized spans.
+- Added PILL fallback and metric-run contract regressions. Tests NOT EXECUTED; compilation/runtime unverified. No CI/workflow/build/APK/server/original APK/data action. Remaining: full HighlightSpacing/pill-cap geometry, text-metric and horizontal-padding support, custom font-provider parity, complete HTML span styling, double-page layout, remaining page animations and authorized end-to-end validation.
+
 ## 1760 — Render supported persistent Legado highlights in the native Canvas reader (SOURCE + REGRESSION SOURCES ADDED; NOT RUN)
 
 - 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `0443c22cca64aae2b93600c6ac490e630f40fa7b`。

@@ -20,7 +20,8 @@ internal object ReaderHighlightMarkup {
             get() = !hasHighlights || highlightRanges.isNotEmpty() && highlightRanges.all { range ->
                 !range.style.changesTextMetrics &&
                     range.style.resolvedHorizontalPadding == null &&
-                    range.style.resolvedFontPath.isEmpty()
+                    range.style.resolvedFontPath.isEmpty() &&
+                    !(range.style.fill != 0 && range.style.resolvedFillShape == HighlightStyle.FillShape.PILL)
             }
     }
 

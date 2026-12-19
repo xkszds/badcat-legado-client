@@ -22,20 +22,25 @@ internal object LegadoPageHighlightRenderer {
             val first = columns[index] as? LegadoPageTypedColumn
             val style = first?.takeIf(::isTextColumn)?.let { styleFor(it, ranges) }
             if (first == null || style == null || style.fill == 0) { index++; continue }
+            val baseSize = if (first is LegadoPageHtmlColumn) first.textSizePx
+                else line.paintMetrics?.textSizePx ?: 16f
+            val textSize = HighlightDraw.textSize(baseSize, style)
             var last = first
             var next = index + 1
             while (next < columns.size) {
                 val candidate = columns[next] as? LegadoPageTypedColumn ?: break
-                if (!isTextColumn(candidate)) break
+                if (!isTextColumn(candidate) || !sameBaseTextMetrics(first, candidate)) break
                 val candidateStyle = styleFor(candidate, ranges) ?: break
-                if (!style.hasSameFillGeometry(candidateStyle)) break
+                val candidateBaseSize = if (candidate is LegadoPageHtmlColumn) candidate.textSizePx
+                    else line.paintMetrics?.textSizePx ?: 16f
+                if (!style.hasSameFillGeometry(candidateStyle) ||
+                    HighlightDraw.textSize(candidateBaseSize, candidateStyle) != textSize
+                ) break
                 last = candidate
                 next++
             }
-            val size = if (first is LegadoPageHtmlColumn) first.textSizePx else line.paintMetrics?.textSizePx ?: 16f
             val band = HighlightGeometry.fillBand(
-                line.lineBasePx, HighlightDraw.textSize(size, style), line.heightPx,
-                style.resolvedFillShape, density,
+                line.lineBasePx, textSize, line.heightPx, style.resolvedFillShape, density,
             )
             HighlightDraw.drawFillRun(canvas, first.startPx, last.endPx, band.top, band.bottom, style.fill, style.resolvedFillShape)
             index = next
