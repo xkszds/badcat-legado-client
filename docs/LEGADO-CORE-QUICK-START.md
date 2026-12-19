@@ -1,3 +1,9 @@
+## 1794 — Admit safe ZhLayout title letter-spacing and reserved-padding reflow (SOURCE + ANDROID/CONTRACT REGRESSIONS ADDED; NOT RUN)
+
+- 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `62c6818f387c9aca186839277eb9499d22f7eaeb`。
+- Chapter-title metric highlights now share the safe ZhLayout subset: letter-spacing and reserved horizontal padding can reflow title lines when there is no title image and vertical-centering mode is off. UTF-16 title-anchor length is still compared between unstyled and measured title passes before body offsets are published. ZhLayout font-size title highlights remain on WebView until variable per-run line-height metrics are implemented.
+- Added chapter-title ZhLayout letter-spacing reflow/anchor-length regression and coordinator gate coverage. Tests NOT EXECUTED; compilation unverified. No CI/workflow/build/APK/server/original APK/data action.
+
 ## 1793 — Admit safe ZhLayout letter-spacing and reserved-padding reflow (SOURCE + ANDROID/CONTRACT REGRESSIONS ADDED; NOT RUN)
 
 - 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `5e93c94a1416c79c8615ef78d06d956199a8af8a`。

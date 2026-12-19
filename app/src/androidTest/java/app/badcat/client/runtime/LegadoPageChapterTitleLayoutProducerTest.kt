@@ -50,6 +50,41 @@ class LegadoPageChapterTitleLayoutProducerTest {
     }
 
     @Test
+    fun zhLayoutTitleLetterSpacingHighlightReflowsWithoutChangingTitleAnchorLength() {
+        val titleText = "天地玄黄宇宙洪荒日月盈昃"
+        fun produce(highlightRanges: List<LegadoPageHighlightRange>) =
+            LegadoPageChapterTitleLayoutProducer.produce(
+                titleText = titleText,
+                titleImageSource = null,
+                paint = paint(),
+                globalImageStyle = null,
+                imageSizes = emptyMap(),
+                topPx = 0f,
+                lineWidthPx = 70,
+                lineHeightPx = 26f,
+                lineSpacingMultiplier = 1f,
+                titleTopSpacingPx = 0f,
+                titleParagraphSpacingTenths = 0f,
+                imageParagraphSpacingPx = 0f,
+                visibleWidthPx = 70,
+                visibleHeightPx = 500,
+                punctuationMode = PunctuationCompressMode.None,
+                useZhLayout = true,
+                highlightRanges = highlightRanges,
+            )
+        val base = produce(emptyList())
+        val highlighted = produce(listOf(
+            LegadoPageHighlightRange(
+                0, titleText.length, io.legado.app.help.HighlightStyle(letterSpacing = 0.3f),
+            ),
+        ))
+        assertTrue(base.isComplete && highlighted.isComplete)
+        assertTrue(highlighted.measuredLines.size > base.measuredLines.size)
+        assertEquals(titleText, highlighted.measuredLines.joinToString("") { it.text })
+        assertEquals(base.titleLayoutLengthUtf16, highlighted.titleLayoutLengthUtf16)
+    }
+
+    @Test
     fun inlineTitleImageIsMeasuredAsAPlaceholderColumnWithSourceAndClick() {
         val result = LegadoPageChapterTitleLayoutProducer.produce(
             titleText = "Title 😀",

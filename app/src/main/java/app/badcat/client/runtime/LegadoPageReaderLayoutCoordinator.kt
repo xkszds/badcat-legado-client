@@ -119,11 +119,13 @@ internal object LegadoPageReaderLayoutCoordinator {
                 it.startUtf16 < request.highlightTitleSourceLengthUtf16 &&
                     it.endUtf16 > request.highlightTitleSourceLengthUtf16
             } || metricSourceRanges.any { it.startUtf16 == request.highlightTitleSourceLengthUtf16 }
+            val titleZhMetricsSupported = !request.useZhLayout ||
+                titleMetricRanges.none { it.style.fontSize != null }
             val titleUnsupported = titleMetricRanges.isNotEmpty() && (
                 request.titleImageSource != null ||
                     request.titleText.length != request.highlightTitleSourceLengthUtf16 ||
-                    request.useZhLayout || request.centerTitleVertically
-                )
+                    !titleZhMetricsSupported || request.centerTitleVertically
+            )
             val zhBodyMetricsSupported = !request.useZhLayout ||
                 bodyMetricSourceRanges.none { it.style.fontSize != null }
             val bodySupported = bodyMetricSourceRanges.isEmpty() || (

@@ -44,6 +44,13 @@ class LegadoPageReaderLayoutCoordinatorContractTest {
     }
 
     @Test
+    fun zhLayoutTitleMetricGateAllowsLetterSpacingButRejectsFontSize() {
+        val source = File("app/src/main/java/app/badcat/client/runtime/LegadoPageReaderLayoutCoordinator.kt").readText()
+        assertTrue(source.contains("val titleZhMetricsSupported = !request.useZhLayout ||"))
+        assertTrue(source.contains("!titleZhMetricsSupported"))
+    }
+
+    @Test
     fun zhLayoutBodyMetricGateAllowsLetterSpacingAndPaddingButRejectsFontSize() {
         val coordinator = File("app/src/main/java/app/badcat/client/runtime/LegadoPageReaderLayoutCoordinator.kt").readText()
         val producer = File("app/src/main/java/app/badcat/client/runtime/LegadoPageParagraphLayoutProducer.kt").readText()
