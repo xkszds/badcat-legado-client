@@ -40,9 +40,13 @@ internal object LegadoPageHighlightRenderer {
                 next++
             }
             val band = HighlightGeometry.fillBand(
-                line.lineBasePx, textSize, line.heightPx, style.resolvedFillShape, density,
+                line.lineBasePx - line.lineTopPx, textSize, line.heightPx, style.resolvedFillShape, density,
             )
-            HighlightDraw.drawFillRun(canvas, first.startPx, last.endPx, band.top, band.bottom, style.fill, style.resolvedFillShape)
+            HighlightDraw.drawFillRun(
+                canvas, first.startPx, last.endPx,
+                line.lineTopPx + band.top, line.lineTopPx + band.bottom,
+                style.fill, style.resolvedFillShape,
+            )
             index = next
         }
     }
@@ -61,10 +65,16 @@ internal object LegadoPageHighlightRenderer {
         if (style != null && styledPaint != null) {
             try {
                 if (style.emphasis != null && style.underline == null) {
-                    HighlightDraw.drawEmphasis(
-                        canvas, column.startPx, column.endPx, line.heightPx,
-                        style.emphasis.color.takeIf { it != 0 } ?: styledPaint.color,
-                    )
+                    canvas.save()
+                    canvas.translate(0f, line.lineTopPx)
+                    try {
+                        HighlightDraw.drawEmphasis(
+                            canvas, column.startPx, column.endPx, line.heightPx,
+                            style.emphasis.color.takeIf { it != 0 } ?: styledPaint.color,
+                        )
+                    } finally {
+                        canvas.restore()
+                    }
                 }
             } finally { HighlightDraw.recycleTextPaint(styledPaint) }
         }
@@ -117,12 +127,19 @@ internal object LegadoPageHighlightRenderer {
             val styledPaint = HighlightDraw.obtainTextPaint(paint, style, fallbackColor, runText)
             try {
                 val metrics = styledPaint.fontMetrics
-                val baseline = line.lineBasePx + (first as? LegadoPageHtmlColumn)?.baselineShiftPx.orZero()
-                HighlightDraw.drawRun(
-                    canvas, first.startPx, last.endPx, baseline, line.heightPx,
-                    metrics.ascent, metrics.descent, style.underline, style.strike, style.box,
-                    fallbackColor,
-                )
+                val baseline = line.lineBasePx - line.lineTopPx +
+                    (first as? LegadoPageHtmlColumn)?.baselineShiftPx.orZero()
+                canvas.save()
+                canvas.translate(0f, line.lineTopPx)
+                try {
+                    HighlightDraw.drawRun(
+                        canvas, first.startPx, last.endPx, baseline, line.heightPx,
+                        metrics.ascent, metrics.descent, style.underline, style.strike, style.box,
+                        fallbackColor,
+                    )
+                } finally {
+                    canvas.restore()
+                }
             } finally {
                 HighlightDraw.recycleTextPaint(styledPaint)
             }

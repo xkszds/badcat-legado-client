@@ -1,3 +1,9 @@
+## 1773 — Translate native highlight geometry from line-local to page-local coordinates (SOURCE + ANDROID PIXEL REGRESSION ADDED; NOT RUN)
+
+- 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `a6bb08d525da04c0e3595df7ddeac1d390b46f21`。
+- A renderer coordinate audit found `HighlightGeometry.fillBand`, `drawEmphasis` and `drawRun` consume line-local Y coordinates, while the Canvas host draws directly in page-local coordinates. The old code therefore placed fill bands, emphasis marks and box bounds at the wrong vertical position on every non-first line. Fill bands now compute against baseline minus line top and add the page offset; emphasis and underline/strike/box drawing translate the Canvas to the measured line origin and use local baseline/height.
+- Added Android pixel regressions for fill, box and emphasis placement on a line starting below page origin. Tests NOT EXECUTED; compilation and visual/API 28/35 verification remain unverified. HighlightSpacing second-pass reflow, PILL/horizontal-padding geometry, metric-changing highlight styles, custom CSS, remaining HTML spans, double-page layout and page animations remain open. No CI/workflow/build/APK/server/original APK/data action.
+
 ## 1772 — Render HTML BulletSpan and QuoteSpan through immutable page-line decorations (SOURCE + ANDROID/UNIT REGRESSIONS ADDED; NOT RUN)
 
 - 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `d5e74772d18a447106142a23fbf5448aca028287`。
@@ -1498,9 +1504,9 @@
 
 - 仓库：xkszds/badcat-legado-client；唯一开发分支：main。
 - 固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9；不得静默升级。
-- 最新第三类任务记录：1772（进行中）。原生测量页 Canvas 阅读器已接入真实章节请求、请求 fence、页面进度/书签/朗读坐标和 WebView 回退；标准 HTML 行内样式、上下标、TypefaceSpan、完整 MetricAffectingSpan paint state、兼容高亮自定义 fontPath，以及 HTML BulletSpan/QuoteSpan 页面装饰已接入实际绘制链。
-- 1772 将 bullet 圆点与 quote 色带从 HTML spans 测量到不可变行装饰，并贯通页面坐标变换和 Canvas 绘制；Android/单元回归源码 NOT EXECUTED。当前仍未闭合：HighlightSpacing 二次测量与重排、PILL 端帽/墨迹几何、显式横向 padding、改变文本指标的高亮样式、自定义 CSS、其他 HTML span、双页、翻页动画和 API 28/35 实际渲染。
-- 未支持的原生样式继续回退 WebView；1772 未运行测试、编译、设备验证或 CI，不得将源码存在视为通过。
+- 最新第三类任务记录：1773（进行中）。原生测量页 Canvas 阅读器已接入真实章节请求、请求 fence、页面进度/书签/朗读坐标和 WebView 回退；标准 HTML 行内样式、上下标、完整 MetricAffectingSpan paint state、兼容高亮自定义 fontPath、BulletSpan/QuoteSpan 页面装饰，以及多行高亮几何坐标转换已接入实际绘制链。
+- 1773 修复非首行高亮背景、强调点、边框/下划线/删除线仍按页面原点绘制的问题，并增加 Android 像素回归源码；NOT EXECUTED。当前仍未闭合：HighlightSpacing 二次测量与重排、PILL 端帽/墨迹几何、显式横向 padding、改变文本指标的高亮样式、自定义 CSS、其他 HTML span、双页、翻页动画和 API 28/35 实际渲染。
+- 未支持的原生样式继续回退 WebView；1773 未运行测试、编译、设备验证或 CI，不得将源码存在视为通过。
 
 ## 六阶段顺序
 

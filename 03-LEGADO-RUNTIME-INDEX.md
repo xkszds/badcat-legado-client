@@ -1,3 +1,9 @@
+## 1773 — Translate native highlight geometry from line-local to page-local coordinates (SOURCE + ANDROID PIXEL REGRESSION ADDED; NOT RUN)
+
+- 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `a6bb08d525da04c0e3595df7ddeac1d390b46f21`。
+- A renderer coordinate audit found `HighlightGeometry.fillBand`, `drawEmphasis` and `drawRun` consume line-local Y coordinates, while the Canvas host draws directly in page-local coordinates. The old code therefore placed fill bands, emphasis marks and box bounds at the wrong vertical position on every non-first line. Fill bands now compute against baseline minus line top and add the page offset; emphasis and underline/strike/box drawing translate the Canvas to the measured line origin and use local baseline/height.
+- Added Android pixel regressions for fill, box and emphasis placement on a line starting below page origin. Tests NOT EXECUTED; compilation and visual/API 28/35 verification remain unverified. HighlightSpacing second-pass reflow, PILL/horizontal-padding geometry, metric-changing highlight styles, custom CSS, remaining HTML spans, double-page layout and page animations remain open. No CI/workflow/build/APK/server/original APK/data action.
+
 ## 1772 — Render HTML BulletSpan and QuoteSpan through immutable page-line decorations (SOURCE + ANDROID/UNIT REGRESSIONS ADDED; NOT RUN)
 
 - 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `d5e74772d18a447106142a23fbf5448aca028287`。
