@@ -23,6 +23,17 @@ internal data class LegadoPageResolvedImage(
     val isInline: Boolean get() = placeholderChar != null
 }
 
+/** Pinned title-image option result; title dispatch differs from ordinary body-image dispatch. */
+internal data class LegadoPageResolvedTitleImage(
+    val source: String,
+    val style: String?,
+    val click: String?,
+    val imageSize: LegadoPageImageSize?,
+    val placeholderChar: Char?,
+) {
+    val isInline: Boolean get() = placeholderChar != null
+}
+
 /** Parses the pinned AnalyzeUrl URL-option suffix and resolves image placement semantics. */
 internal object LegadoPageImageOptionsParser {
 
@@ -72,6 +83,47 @@ internal object LegadoPageImageOptionsParser {
         // Standalone image layout requires dimensions already captured by the resolver.
         val size = scaledSize ?: return null
         return LegadoPageResolvedImage(image, resolvedStyle, options.click, size, null)
+    }
+
+    /**
+     * Resolves a chapter title image using TextChapterLayout's distinct title branch.
+     *
+     * Unlike ordinary body images, title images always parse URL options (including
+     * click) before applying the global style. Only exact "text"/"TEXT" values become
+     * inline title placeholders; a missing default style remains the upstream null
+     * style and is consumed by the standalone image producer's default branch.
+     */
+    fun resolveTitle(
+        source: String,
+        globalImageStyle: String?,
+        imageSizes: Map<String, LegadoPageImageSize>,
+        visibleWidthPx: Int,
+    ): LegadoPageResolvedTitleImage? {
+        require(source.isNotBlank())
+        require(visibleWidthPx > 0)
+        val options = parseOptions(source)
+        val size = applyWidth(imageSizes[source], options.width, visibleWidthPx)
+        val resolvedStyle = options.style ?: if (
+            size != null && size.widthPx < SMALL_IMAGE_LIMIT_PX &&
+            size.heightPx < SMALL_IMAGE_LIMIT_PX
+        ) {
+            "text"
+        } else {
+            globalImageStyle
+        }
+        val placeholder = when (resolvedStyle) {
+            "text" -> SRC_REPLACE_CHAR
+            "TEXT" -> REVIEW_CHAR
+            else -> null
+        }
+        if (placeholder == null && size == null) return null
+        return LegadoPageResolvedTitleImage(
+            source = source,
+            style = resolvedStyle,
+            click = options.click,
+            imageSize = size,
+            placeholderChar = placeholder,
+        )
     }
 
     fun resolveInline(

@@ -1,5 +1,14 @@
 
 
+## 1714 — Resolve title-image URL options with the pinned title-specific dispatch (PHASE 3; SOURCE + JVM REGRESSION ADDED, NOT RUN)
+
+- 日期：2026-12-19；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9；基于 main 10827230ddc28c7f8abd2106bbae704feaeb9d60.
+- Compared `TextChapterLayout.getTextChapter()` title-image handling with the ordinary body-image path. Title images always parse per-image `style`, `width` and `click` options before falling back to the global style; exact `text` and `TEXT` become different inline placeholders, while mixed-case styles remain standalone. This differs from the body producer's global-TEXT fast path, which intentionally bypasses per-image options.
+- Added `resolveTitle()` to the existing image-options parser and a distinct immutable title-image result. It applies the pinned integer width scaling and small-image default, preserves click even for global TEXT mode, allows explicit inline styles without cached dimensions, and fails closed when standalone dimensions are unavailable. No image I/O/cache mutation is performed.
+- Added JVM regressions for title `text`/`TEXT`, click retention, percentage width, small-image default, mixed-case fallback and missing-dimension fail-closed behavior. Tests NOT EXECUTED; compilation unverified. This closes title-image option resolution only; title text/image measurement and title-page orchestration remain open. No Gradle/build/CI/APK/workflow/server/original-app/data action; UI unchanged.
+
+
+
 ## 1713 — Preserve SINGLE centering without creating an empty leading page (PHASE 3; SOURCE + JVM REGRESSION CORRECTED, NOT RUN)
 
 - 日期：2026-12-19；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9；基于 main 1f07a3ba94d6bb1566e507e7a8edcd6a7e6e477b.

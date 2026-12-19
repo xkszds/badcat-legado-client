@@ -1,0 +1,73 @@
+package app.badcat.client.runtime
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class LegadoPageTitleImageOptionsResolverTest {
+
+    @Test
+    fun titleTextAndReviewStylesKeepTheirOwnPlaceholderAndClickOption() {
+        val textSource = """cover.png,{"style":"text","click":"open-text"}"""
+        val reviewSource = """cover.png,{"style":"TEXT","width":"50%","click":"open-review"}"""
+
+        val text = LegadoPageImageOptionsParser.resolveTitle(
+            textSource, "FULL", emptyMap(), visibleWidthPx = 480,
+        )!!
+        val review = LegadoPageImageOptionsParser.resolveTitle(
+            reviewSource, "FULL",
+            mapOf(reviewSource to LegadoPageImageSize(480, 240)),
+            visibleWidthPx = 480,
+        )!!
+
+        assertTrue(text.isInline)
+        assertEquals('袮', text.placeholderChar)
+        assertEquals("open-text", text.click)
+        assertNull(text.imageSize)
+        assertTrue(review.isInline)
+        assertEquals('꧁', review.placeholderChar)
+        assertEquals("open-review", review.click)
+        assertEquals(LegadoPageImageSize(240, 120), review.imageSize)
+    }
+
+    @Test
+    fun titleDefaultStyleUsesCapturedSmallImageDimensionsBeforeGlobalStyle() {
+        val small = "small.png"
+        val large = "large.png"
+        val sizes = mapOf(
+            small to LegadoPageImageSize(64, 48),
+            large to LegadoPageImageSize(320, 180),
+        )
+
+        val smallResult = LegadoPageImageOptionsParser.resolveTitle(
+            small, "FULL", sizes, visibleWidthPx = 480,
+        )!!
+        val largeResult = LegadoPageImageOptionsParser.resolveTitle(
+            large, "FULL", sizes, visibleWidthPx = 480,
+        )!!
+
+        assertEquals("text", smallResult.style)
+        assertEquals('袮', smallResult.placeholderChar)
+        assertEquals("FULL", largeResult.style)
+        assertFalse(largeResult.isInline)
+        assertEquals(sizes[large], largeResult.imageSize)
+    }
+
+    @Test
+    fun titleImageMixedCaseStyleRemainsStandaloneAndMissingDimensionsFailClosed() {
+        val mixed = """cover.png,{"style":"Text","click":"open"}"""
+        val mixedResult = LegadoPageImageOptionsParser.resolveTitle(
+            mixed, "FULL", mapOf(mixed to LegadoPageImageSize(120, 80)), 480,
+        )!!
+        val unresolved = LegadoPageImageOptionsParser.resolveTitle(
+            "uncached.png", "FULL", emptyMap(), 480,
+        )
+
+        assertEquals("Text", mixedResult.style)
+        assertFalse(mixedResult.isInline)
+        assertEquals("open", mixedResult.click)
+        assertNull(unresolved)
+    }
+}
