@@ -7,6 +7,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import kotlin.coroutines.coroutineContext
+import java.util.Collections
 
 /**
  * Request-fenced orchestration for the native page reader.
@@ -17,14 +18,14 @@ import kotlin.coroutines.coroutineContext
  */
 internal object LegadoPageReaderLayoutCoordinator {
 
-    data class Request(
+    class Request(
         val input: LegadoPageLayoutInput,
         val titleText: String,
         val titleImageSource: String? = null,
-        val bodyTextList: List<String>,
+        bodyTextList: List<String>,
         val adaptSpecialStyle: Boolean,
-        val bodyPaint: TextPaint,
-        val titlePaint: TextPaint,
+        bodyPaint: TextPaint,
+        titlePaint: TextPaint,
         val bodyLineHeightPx: Float,
         val titleLineHeightPx: Float,
         val lineSpacingMultiplier: Float,
@@ -45,6 +46,12 @@ internal object LegadoPageReaderLayoutCoordinator {
         val imageHorizontalOriginPx: Float = 0f,
         val imageTouchExtensionPx: Float = 0f,
     ) {
+        val bodyTextList: List<String> = Collections.unmodifiableList(ArrayList(bodyTextList))
+        private val bodyPaintSnapshot = TextPaint(bodyPaint)
+        private val titlePaintSnapshot = TextPaint(titlePaint)
+        val bodyPaint: TextPaint get() = TextPaint(bodyPaintSnapshot)
+        val titlePaint: TextPaint get() = TextPaint(titlePaintSnapshot)
+
         init {
             require(bodyTextList.size <= MAX_BODY_BLOCKS)
             require(listOf(

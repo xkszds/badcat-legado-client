@@ -1,3 +1,9 @@
+## 1764 — Freeze native reader layout request inputs at submission time (SOURCE + CONTRACT REGRESSION ADDED; NOT RUN)
+
+- 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `eed3abe6c939778b279396e857e2a53c43aea078`。
+- The coordinator executes on `Dispatchers.Default`, but its Request previously retained the caller's List and mutable TextPaint references until the coroutine copied them. A caller/config update between submission and worker execution could therefore change the chapter text or measured font metrics under an unchanged request fence. Request now copies the body blocks into an unmodifiable snapshot and privately snapshots both paints at construction; paint access returns fresh copies. The layout worker continues using isolated paints.
+- Added a source contract regression for the immutable list and paint snapshots. Tests NOT EXECUTED; compilation/runtime unverified. No CI/workflow/build/APK/server/original APK/data action. Exact HighlightSpacing second-pass reflow remains open.
+
 ## 1763 — Route unsupported highlight geometry to WebView before native chapter measurement (SOURCE + CONTRACT REGRESSION ADDED; NOT RUN)
 
 - 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `7035e90aa291903dda78cbabcbb52489a37a567a`。
