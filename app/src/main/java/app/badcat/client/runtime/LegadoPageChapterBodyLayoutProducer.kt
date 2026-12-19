@@ -52,6 +52,7 @@ internal object LegadoPageChapterBodyLayoutProducer {
         reviewIconScalePercent: Int = 100,
         highlightRanges: List<LegadoPageHighlightRange> = emptyList(),
         paragraphEdges: List<LegadoPageHighlightSpacing.ParagraphEdge> = emptyList(),
+        externalStylesheets: Map<String, String> = emptyMap(),
     ): Result {
         require(chapterLayoutStartUtf16 >= 0 && firstParagraphNumber >= 0)
         require(visibleWidthPx > 0)
@@ -152,6 +153,7 @@ internal object LegadoPageChapterBodyLayoutProducer {
                         reviewIconScalePercent = reviewIconScalePercent,
                         paragraphEdges = paragraphEdges,
                         highlightRanges = highlightRanges,
+                        externalStylesheets = externalStylesheets,
                     )
                     if (!html.isComplete) {
                         unsupported = block.index

@@ -100,4 +100,23 @@ class LegadoPageHtmlCssNativeTest {
         assertEquals(android.graphics.Typeface.BOLD, paint.typeface.style)
     }
 
+
+    @Test
+    fun externalStylesheetIsAppliedBeforeNativeColumnMeasurementWithOriginalSourceOffsets() {
+        val html = """<link rel="stylesheet" href="theme.css"><p class="headline">External</p>"""
+        val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+            html = html,
+            density = 1f,
+            externalStylesheets = mapOf("theme.css" to ".headline { color: #ff0000; font-weight: bold; }"),
+        )
+        val start = parsed.spanned.toString().indexOf("External")
+        val colors = parsed.spanned.getSpans(
+            start, start + "External".length,
+            android.text.style.ForegroundColorSpan::class.java,
+        )
+        assertEquals(null, parsed.unsupportedReason)
+        assertTrue(colors.any { it.foregroundColor == android.graphics.Color.RED })
+        assertEquals(html.indexOf("External"), parsed.sourceLayoutMap?.layoutToSource(start))
+    }
+
 }

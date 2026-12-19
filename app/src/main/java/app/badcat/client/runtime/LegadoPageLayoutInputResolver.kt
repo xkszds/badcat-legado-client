@@ -59,6 +59,14 @@ internal object LegadoPageLayoutInputResolver {
             LegadoPageReviewSnapshot.EMPTY
         }
 
+        // Use the real Legado source/book/chapter request context. If a linked
+        // stylesheet cannot be resolved, keep the existing WebView path visible.
+        val externalStylesheets = LegadoPageExternalStylesheetResolver.resolve(
+            models = models,
+            htmlDocuments = models.content.textList,
+            isRequestCurrent = isRequestCurrent,
+        ) ?: return null
+
         val sizes = LinkedHashMap<String, LegadoPageImageSize>()
         if (resolvedStyle.enableImage || resolvedStyle.showTitleImage) {
             for (source in imageSources.asSequence().filter { it.isNotBlank() }.distinct()) {
@@ -89,6 +97,7 @@ internal object LegadoPageLayoutInputResolver {
             style = resolvedStyle,
             reviews = reviews,
             imageSizes = sizes,
+            externalStylesheets = externalStylesheets,
         )
     }
 

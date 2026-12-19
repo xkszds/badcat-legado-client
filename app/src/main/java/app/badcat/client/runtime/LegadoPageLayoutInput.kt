@@ -220,8 +220,10 @@ class LegadoPageLayoutInput(
     val style: LegadoPageStyleSnapshot,
     val reviews: LegadoPageReviewSnapshot,
     imageSizes: Map<String, LegadoPageImageSize>,
+    externalStylesheets: Map<String, String> = emptyMap(),
 ) {
     val imageSizes: Map<String, LegadoPageImageSize> = immutableMap(imageSizes)
+    val externalStylesheets: Map<String, String> = immutableMap(externalStylesheets)
 
     init {
         require(fence.sourceId == models.source.bookSourceUrl)
@@ -230,6 +232,10 @@ class LegadoPageLayoutInput(
         require(fence.chapterIndex == models.chapter.index)
         require(models.chapter.bookUrl == models.book.bookUrl && !models.chapter.isVolume)
         require(this.imageSizes.keys.none { it.isBlank() }) { "Image-size keys cannot be blank" }
+        require(this.externalStylesheets.keys.none { it.isBlank() }) { "Stylesheet keys cannot be blank" }
+        require(this.externalStylesheets.values.all { it.length <= 512 * 1024 }) {
+            "External stylesheet exceeds the page-layout resource limit"
+        }
     }
 
     fun imageSizeFor(source: String): LegadoPageImageSize? = imageSizes[source]

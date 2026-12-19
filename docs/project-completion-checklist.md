@@ -1,3 +1,9 @@
+## 1861 — Load linked chapter stylesheets through the pinned Legado source request context (SOURCE + TESTS ADDED; NOT RUN)
+
+- 日期：2026-12-20；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9；基于 main bf0bf3011dac7330db3d463f69eb7c05e179674d。
+- Native HTML layout previously ignored `<link rel="stylesheet">` resources. Added a bounded resolver that fetches them through pinned `AnalyzeUrl` using the actual `BookSource`, `Book`, `BookChapter` and chapter base URL, with shared source headers/cookies and `useWebView=false`; stylesheet order is preserved relative to embedded `<style>` blocks.
+- Active screen/all stylesheets are capped at 8 files, 512 KiB each and 2 MiB total, with a 15-second per-request timeout. Missing/failed/unsupported media or resources fail closed to the existing WebView reader; print/alternate/disabled stylesheets are skipped. Added extraction/order/bounds and external-CSS source-map regressions. Tests NOT EXECUTED; authenticated real-source CSS fixtures and API 28/35 rendering remain unverified. No CI/workflow/APK/server/original-app/data action.
+
 ## 1860 — Close CSS pseudo-element selector scope and resolver context (SOURCE + ANDROID REGRESSION ADDED; NOT RUN)
 
 - 日期：2026-12-20；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9；基于 main 69d4863d69df672c79e692af09951acbdc3f8585。

@@ -217,6 +217,7 @@ internal object LegadoPageReaderLayoutCoordinator {
             useZhLayout = request.useZhLayout, indentCodePoints = request.indentCodePoints,
             fullJustify = request.fullJustify, indentCharWidthPx = request.indentCharWidthPx,
             imageStyle = request.globalImageStyle, imageSizes = input.imageSizes,
+            externalStylesheets = input.externalStylesheets,
             visibleWidthPx = viewport.contentWidthPx, visibleHeightPx = viewport.contentHeightPx,
             isScrollPageAnimation = request.isScrollPageAnimation,
             imageParagraphSpacingPx = request.imageParagraphSpacingPx,

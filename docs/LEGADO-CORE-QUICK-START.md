@@ -1,3 +1,9 @@
+## 1861 — Load linked chapter stylesheets through the pinned Legado source request context (SOURCE + TESTS ADDED; NOT RUN)
+
+- 日期：2026-12-20；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9；基于 main bf0bf3011dac7330db3d463f69eb7c05e179674d。
+- Native HTML layout previously ignored `<link rel="stylesheet">` resources. Added a bounded resolver that fetches them through pinned `AnalyzeUrl` using the actual `BookSource`, `Book`, `BookChapter` and chapter base URL, with shared source headers/cookies and `useWebView=false`; stylesheet order is preserved relative to embedded `<style>` blocks.
+- Active screen/all stylesheets are capped at 8 files, 512 KiB each and 2 MiB total, with a 15-second per-request timeout. Missing/failed/unsupported media or resources fail closed to the existing WebView reader; print/alternate/disabled stylesheets are skipped. Added extraction/order/bounds and external-CSS source-map regressions. Tests NOT EXECUTED; authenticated real-source CSS fixtures and API 28/35 rendering remain unverified. No CI/workflow/APK/server/original-app/data action.
+
 ## 1860 — Close CSS pseudo-element selector scope and resolver context (SOURCE + ANDROID REGRESSION ADDED; NOT RUN)
 
 - 日期：2026-12-20；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9；基于 main 69d4863d69df672c79e692af09951acbdc3f8585。
@@ -2052,11 +2058,11 @@
 ## 当前基线
 
 - 仓库：xkszds/badcat-legado-client；唯一开发分支：main；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
-- 最新第三类分页记录：1860（1848 对齐标题字号偏移/字重；1850 接入受支持的行内/嵌入 CSS Spanned 样式；1851 补齐 CSS 字重列元数据；1852 完成反向/only/empty 结构选择器；1853–1854 对齐 HighlightSpacing 的真实 glyph advance 与完整 metric paint；1857 加固 CSS 规则扫描；1858 加入正文内容精确一致性门禁；1859 接入基础 ::before/::after 生成文本与合成 source-map）。Native Canvas reader 已接入真实章节请求、request fence、UTF-16 source/layout map、阅读进度/书签/朗读、图片/链接/按钮回调、连续滚动、仿真卷页和双页合页；不再沿用 1818 时“仿真/滚动回退 WebView”的旧状态。
+- 最新第三类分页记录：1861（1848 对齐标题字号偏移/字重；1850 接入受支持的行内/嵌入 CSS Spanned 样式；1851 补齐 CSS 字重列元数据；1852 完成反向/only/empty 结构选择器；1853–1854 对齐 HighlightSpacing 的真实 glyph advance 与完整 metric paint；1857 加固 CSS 规则扫描；1858 加入正文内容精确一致性门禁；1859 接入基础 ::before/::after 生成文本与合成 source-map）。Native Canvas reader 已接入真实章节请求、request fence、UTF-16 source/layout map、阅读进度/书签/朗读、图片/链接/按钮回调、连续滚动、仿真卷页和双页合页；不再沿用 1818 时“仿真/滚动回退 WebView”的旧状态。
 - 1820–1823 已接入仿真卷页 Bezier 几何、四角拖拽、背面镜像、前后阴影路径及程序翻页起点；1824 补齐双页偏好、半宽布局、窗口尺寸重测和左右栏触摸；1828 接通 HTML 按钮的真实 Rhino 执行与生命周期取消。
-- 1825–1829 已补充内嵌/行内 CSS、段落边界与 review gap、HTML 原生文字 advance；1850–1852 已将支持的文本 CSS 转为 Spanned 样式并补齐反向结构选择器，但外部样式表、@font-face CSS 字体供应、复杂/布局 CSS 仍未完整闭合；高级 counter/quotes 伪元素内容仍 fail-closed。
+- 1825–1829 已补充内嵌/行内 CSS、段落边界与 review gap、HTML 原生文字 advance；1850–1852 已将支持的文本 CSS 转为 Spanned 样式并补齐反向结构选择器，但外部样式表已接入真实书源请求上下文；@import、@font-face CSS 字体供应、复杂/布局 CSS 仍未完整闭合；高级 counter/quotes 伪元素内容仍 fail-closed。
 - 1830 对照 pinned `SimulationPageDelegate.drawCurrentBackArea`，修正折页背面阴影宽度：必须取两个 Bezier 轴向中点到控制点距离的较小值；1831 的方向实现经逐个核对上游 GradientDrawable 构造后发现两处方向错误，已由 1837 统一纠正。1832 扩展嵌入 CSS 结构/属性选择器；1833 修正 `:not()` 参数特异性参与级联；1834 接入相邻/一般兄弟选择器。相关 Android 回归源码尚未运行。
-- 当前不能宣称第三类完成：外部 CSS 与 @font-face CSS 字体供应、高级 counter/quotes 伪元素内容及更广布局属性、图片占位符高亮（1855 已将正文 inline image 合入同一测量段）、剩余 HighlightSpacing Insets/ParagraphEdge 组合、Canvas 阴影像素级一致性、API 28/35 和真实章节端到端验收仍待完成。
+- 当前不能宣称第三类完成：CSS @import 与 @font-face 字体供应、高级 counter/quotes 伪元素内容及更广布局属性、图片占位符高亮（1855 已将正文 inline image 合入同一测量段）、剩余 HighlightSpacing Insets/ParagraphEdge 组合、Canvas 阴影像素级一致性、API 28/35 和真实章节端到端验收仍待完成。
 
 ## 六阶段顺序
 
@@ -2070,7 +2076,7 @@
 ## 唯一下一步（record 1859 后）
 
 继续第三类真实分页闭环，按依赖顺序推进：
-1. HTML/CSS：1832 已支持常用结构/属性选择器，1833 修复 `:not()` 特异性，1834 接入 `+`/`~` 兄弟组合器；1850 接入支持的行内/嵌入文本 CSS，1852 补齐 last/only/nth-last/empty 结构选择器；1857 已补齐带引号/转义的 CSS 规则边界扫描，1859 已接入基础 ::before/::after 字符串与 attr() 内容；下一步通过真实书源/正文资源请求上下文接入外部样式表，并保持不支持的 at-rule/布局属性 fail-closed。
+1. HTML/CSS：1832 已支持常用结构/属性选择器，1833 修复 `:not()` 特异性，1834 接入 `+`/`~` 兄弟组合器；1850 接入支持的行内/嵌入文本 CSS，1852 补齐 last/only/nth-last/empty 结构选择器；1857 已补齐带引号/转义的 CSS 规则边界扫描，1859 已接入基础 ::before/::after 字符串与 attr() 内容；1861 已通过 AnalyzeUrl 的真实书源/正文请求上下文接入外部样式表。下一步补齐 @import、@font-face 与字体/资源缓存生命周期，不支持的 at-rule/布局属性继续 fail-closed。
 2. 字体：补齐 @font-face 与本地/网络字体供应、缓存和请求生命周期；record 1846 已接入用户选定 TTF/OTF/content URI 字体，1848 对齐标题字号偏移和字重，仍需验证字体替换重测与 request fence。
 3. 图片/标题图片/ZhLayout：闭合 metric/padding、image-placeholder 高亮绘制/间距和点击/朗读映射。
 4. HighlightSpacing：1841 已恢复 pinned 的 paragraph-first-line 标点压缩门控，1853 对齐 justified column 的真实 glyph advance，1854 补齐 metric-changing highlight 的完整 paint advance，1856 修正 explicit reserveTextSpace 与 adjacent-image 双重预留；继续核对完整 Insets/ParagraphEdge、显式水平 padding、metric+PILL、HTML/image/title 跨软换行/跨页邻接与 review gap。

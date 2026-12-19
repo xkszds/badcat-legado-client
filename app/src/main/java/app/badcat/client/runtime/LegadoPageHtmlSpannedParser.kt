@@ -36,8 +36,14 @@ internal object LegadoPageHtmlSpannedParser {
 
     private data class NormalizedHtml(val html: String, val unsupportedReason: String?)
 
-    fun parseWithSourceMap(html: String, density: Float, imageSizes: Map<String, LegadoPageImageSize> = emptyMap(), visibleWidthPx: Int = 1): Parsed {
-        val normalized = normalizeHtmlCss(html, density)
+    fun parseWithSourceMap(
+        html: String,
+        density: Float,
+        imageSizes: Map<String, LegadoPageImageSize> = emptyMap(),
+        visibleWidthPx: Int = 1,
+        externalStylesheets: Map<String, String> = emptyMap(),
+    ): Parsed {
+        val normalized = normalizeHtmlCss(html, density, externalStylesheets)
         val spanned = parseNormalized(normalized.html, density, imageSizes, visibleWidthPx)
         return Parsed(spanned, createSourceLayoutMap(html, spanned), normalized.unsupportedReason)
     }
@@ -47,7 +53,10 @@ internal object LegadoPageHtmlSpannedParser {
         density: Float,
         imageSizes: Map<String, LegadoPageImageSize> = emptyMap(),
         visibleWidthPx: Int = 1,
-    ): Spanned = parseNormalized(normalizeHtmlCss(html, density).html, density, imageSizes, visibleWidthPx)
+        externalStylesheets: Map<String, String> = emptyMap(),
+    ): Spanned = parseNormalized(
+        normalizeHtmlCss(html, density, externalStylesheets).html, density, imageSizes, visibleWidthPx,
+    )
 
     private fun parseNormalized(
         html: String,
@@ -542,11 +551,30 @@ internal object LegadoPageHtmlSpannedParser {
     }
 
     /** Resolve supported inline/embedded e-book CSS without changing visible UTF-16 anchors. */
-    private fun normalizeHtmlCss(html: String, density: Float): NormalizedHtml {
+    private fun normalizeHtmlCss(
+        html: String,
+        density: Float,
+        externalStylesheets: Map<String, String>,
+    ): NormalizedHtml {
         val styleBlocks = Regex("""(?is)<style\b[^>]*>(.*?)</style\s*>""")
-        val rawCssText = styleBlocks.findAll(html).joinToString("\n") { it.groupValues[1] }
+        var unsupportedReason: String? = null
+        val cssParts = ArrayList<String>()
+        val cssResourcePattern = Regex("""(?is)<style\b[^>]*>.*?</style\s*>|<link\b[^>]*>""")
+        cssResourcePattern.findAll(html).forEach { match ->
+            val block = match.value
+            if (block.startsWith("<style", ignoreCase = true)) {
+                Regex("""(?is)^<style\b[^>]*>(.*?)</style\s*>$""")
+                    .find(block)?.groupValues?.get(1)?.let(cssParts::add)
+            } else if (LegadoPageExternalStylesheetResolver.isStylesheetLink(block)) {
+                val href = LegadoPageExternalStylesheetResolver.stylesheetHref(block)
+                val css = href?.let(externalStylesheets::get)
+                if (css == null) unsupportedReason = unsupportedReason ?: "html-external-stylesheet-unavailable"
+                else cssParts += css
+            }
+        }
+        val rawCssText = cssParts.joinToString("\n")
         val (cssText, commentsComplete) = stripCssComments(rawCssText)
-        var unsupportedReason: String? = if (commentsComplete) null else "html-css-comment-syntax-unsupported"
+        if (!commentsComplete) unsupportedReason = unsupportedReason ?: "html-css-comment-syntax-unsupported"
         val linksStylesheet = Regex("""(?is)<link\b[^>]*>""").findAll(html).any { match ->
             attribute(match.value, "rel")?.split(Regex("""\s+"""))?.any { it.equals("stylesheet", true) } == true
         }
