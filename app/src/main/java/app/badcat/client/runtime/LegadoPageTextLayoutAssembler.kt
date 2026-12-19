@@ -166,7 +166,11 @@ internal object LegadoPageTextLayoutAssembler {
             while (nextPageBreakIndex < pageBreakOffsets.size &&
                 pageBreakOffsets[nextPageBreakIndex] <= measured.chapterPosition
             ) {
-                if (pageLines.isNotEmpty()) finishPage()
+                if (pageLines.isNotEmpty()) {
+                    finishPage()
+                    pageTop = measured.lineTopPx
+                    pageBottom = pageTop
+                }
                 nextPageBreakIndex++
             }
             val lineHeight = measured.lineBottomPx - measured.lineTopPx

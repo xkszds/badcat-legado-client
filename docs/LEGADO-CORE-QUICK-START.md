@@ -1,3 +1,10 @@
+## 1704 — Reset page-local Y after explicit [newpage] splits (PHASE 3; SOURCE + UNIT REGRESSION UPDATED, NOT RUN)
+
+- 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `7d827b14bed02b6c93343cbd12385eb1be30258a`。
+- Static review found that the new forced-break branch finished the previous page but retained its old pageTop, leaving the next page's first line at a non-zero page-local Y. The assembler now resets pageTop/pageBottom to the next measured line's actual top immediately after a forced split.
+- Extended the producer-to-assembler regression to assert the first line on the new page starts at local Y=0. Tests NOT EXECUTED; compilation unverified.
+- This is a correctness fix within the plain-text/[newpage] assembly path. HTML/image/title production and request-fenced live reader publication remain open. No Gradle/build/CI/APK/workflow/UI/original APK/data/server action.
+
 ## 1703 — Connect chapter body output to page assembly and measured source offsets (PHASE 3; SOURCE + UNIT REGRESSION ADDED, NOT RUN)
 
 - 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `88ee2c1752719cddc1c10b2ab8bf6d684bcd31fb`。
@@ -1008,7 +1015,7 @@
 
 - 仓库：xkszds/badcat-legado-client；唯一开发分支：main。
 - 固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9；不得静默升级。
-- 最新第三类任务记录：1703（进行中）；已将普通文本和 [newpage] 的 source/layout map 接入章节正文 producer，并让分页组装器消费分页边界；HTML/图片分支仍 fail-closed；同时修正 `<usehtml>` 抽取正文的原始 source range。映射已接入正文 producer，并通过纯分页组装入口传入页组装器；尚未接入 SourceChapterActivity / ReadAloudReaderSession 的实时发布链；回归源码 NOT EXECUTED。
+- 最新第三类任务记录：1704（进行中）；已将普通文本和 [newpage] 的 source/layout map 接入章节正文 producer，并让分页组装器消费分页边界；HTML/图片分支仍 fail-closed；同时修正 `<usehtml>` 抽取正文的原始 source range。映射已接入正文 producer，并通过纯分页组装入口传入页组装器；尚未接入 SourceChapterActivity / ReadAloudReaderSession 的实时发布链；回归源码 NOT EXECUTED。
 - 1695–1696 已建立不可变正文分块计划与普通文本测量过渡接线；HTML 和图片分支仍明确停止，未伪装成普通文本。
 - 1693–1694 已将章节 review count/key 与完整 request fence 接入测量页组装模型；但这仍是模型接线，不是生产阅读器分页。
 - 1697 之前的分页基础包括真实段落测量列、行几何、ReviewColumn 和测量行分页组装；所有相关测试仍 NOT EXECUTED，编译未确认。

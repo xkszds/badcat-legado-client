@@ -1,3 +1,10 @@
+## 1704 — Reset page-local Y after explicit [newpage] splits (PHASE 3; SOURCE + UNIT REGRESSION UPDATED, NOT RUN)
+
+- 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `7d827b14bed02b6c93343cbd12385eb1be30258a`。
+- Static review found that the new forced-break branch finished the previous page but retained its old pageTop, leaving the next page's first line at a non-zero page-local Y. The assembler now resets pageTop/pageBottom to the next measured line's actual top immediately after a forced split.
+- Extended the producer-to-assembler regression to assert the first line on the new page starts at local Y=0. Tests NOT EXECUTED; compilation unverified.
+- This is a correctness fix within the plain-text/[newpage] assembly path. HTML/image/title production and request-fenced live reader publication remain open. No Gradle/build/CI/APK/workflow/UI/original APK/data/server action.
+
 ## 1703 — Connect chapter body output to page assembly and measured source offsets (PHASE 3; SOURCE + UNIT REGRESSION ADDED, NOT RUN)
 
 - 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `88ee2c1752719cddc1c10b2ab8bf6d684bcd31fb`。

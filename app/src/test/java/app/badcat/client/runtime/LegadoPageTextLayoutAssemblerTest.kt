@@ -149,6 +149,7 @@ class LegadoPageTextLayoutAssemblerTest {
 
         assertEquals(2, result.chapter.pageSize)
         assertEquals(listOf(0, 10), result.chapter.pages.map { it.chapterPosition })
+        assertEquals(0f, result.chapter.pages[1].lines.first().lineTopPx)
         assertEquals(listOf(0, 16), result.pageOffsetTable?.pageStarts)
         assertTrue(result.pageOffsetTable?.complete == true)
     }
