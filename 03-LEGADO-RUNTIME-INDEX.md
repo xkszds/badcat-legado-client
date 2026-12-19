@@ -1971,3 +1971,12 @@
 4. 将有界只读图片尺寸输入接入真实 ImageColumn/layout，保持未解析资源 fail-closed。
 5. 页码和偏移必须由实际生成的 TextPage.chapterPosition 得出；连接真实页索引与现有读取会话后，才能声称非零页可用。
 6. 同步相关回归测试与所有清单；Stage 3 完全闭合前不启动第一层 CI/八大类验收，不构建 APK。
+
+
+## 1709 — Map standalone and inline image tags to one measured UTF-16 placeholder (PHASE 3; SOURCE + ANDROID REGRESSION UPDATED, NOT RUN)
+
+- 日期：2026-12-19；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9；基于 main 4146ff74705fbf393368820f18300adf019a7aff.
+- Fixed a concrete coordinate-space defect in LegadoPageChapterBodyLayoutProducer: image matches are located in the original source string, but the pinned layout replaces each complete <img> tag with exactly one UTF-16 placeholder. The producer previously reused raw-source cursors as measured chapter offsets and advanced the layout cursor by the full HTML tag length. This made text/image positions after an image incorrect and caused the producer cursor to disagree with the source/layout map for image-bearing blocks.
+- Added a separate transformed layoutCursor: ordinary text advances by its measured UTF-16 length, every inline or standalone image advances by one, and the synthetic block newline advances by one. Source matching still uses the original sourceCursor; image click/source metadata remains unchanged.
+- Replaced the standalone-image regression with a two-image case asserting both measured chapter positions, click metadata, source-to-layout conversion, total layout length and producer cursor. Test source UPDATED, NOT EXECUTED; compilation unverified. No Gradle/build/CI/APK/workflow/server/original-app/data action. Existing UI is unchanged.
+- Remaining independent-image work is not declared complete: HTML Spanned image spans, title-image orchestration and request-fenced live reader publication remain open.

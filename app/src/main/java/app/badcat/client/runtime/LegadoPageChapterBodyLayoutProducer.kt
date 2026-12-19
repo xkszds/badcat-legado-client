@@ -114,6 +114,9 @@ internal object LegadoPageChapterBodyLayoutProducer {
                     if (unsupported == block.index) break
 
                     var sourceCursor = 0
+                    // Source positions address original <img> markup; chapter positions address
+                    // measured text where every complete image tag is one UTF-16 placeholder.
+                    var layoutCursor = 0
                     var hasMeasuredContent = false
                     for (resolved in resolvedImages) {
                         val image = resolved.reference
@@ -122,7 +125,8 @@ internal object LegadoPageChapterBodyLayoutProducer {
                             break
                         }
                         val prefix = normalizedSource.substring(sourceCursor, image.startUtf16)
-                        appendTextSegment(prefix, layoutPosition + sourceCursor)
+                        appendTextSegment(prefix, layoutPosition + layoutCursor)
+                        layoutCursor = Math.addExact(layoutCursor, prefix.length)
                         if (prefix.isNotBlank()) hasMeasuredContent = true
 
                         if (resolved.isInline) {
@@ -130,7 +134,7 @@ internal object LegadoPageChapterBodyLayoutProducer {
                             val measured = LegadoPageParagraphLayoutProducer.produce(
                                 text = placeholder,
                                 paint = paint,
-                                chapterStartUtf16 = layoutPosition + image.startUtf16,
+                                chapterStartUtf16 = layoutPosition + layoutCursor,
                                 paragraphNumber = paragraphNumber,
                                 topPx = top,
                                 lineWidthPx = lineWidthPx,
@@ -154,7 +158,7 @@ internal object LegadoPageChapterBodyLayoutProducer {
                             val imageColumn = LegadoPageImageColumn(
                                 startPx = textColumn.startPx,
                                 endPx = textColumn.endPx,
-                                chapterStart = layoutPosition + image.startUtf16,
+                                chapterStart = layoutPosition + layoutCursor,
                                 source = image.source,
                                 imageSize = resolved.imageSize,
                                 touchExtensionPx = imageTouchExtensionPx,
@@ -172,7 +176,7 @@ internal object LegadoPageChapterBodyLayoutProducer {
                                 click = resolved.click,
                                 imageSize = requireNotNull(resolved.imageSize),
                                 imageStyle = resolved.style,
-                                chapterPosition = layoutPosition + image.startUtf16,
+                                chapterPosition = layoutPosition + layoutCursor,
                                 paragraphNumber = paragraphNumber,
                                 currentTopPx = top,
                                 visibleWidthPx = visibleWidthPx,
@@ -186,15 +190,18 @@ internal object LegadoPageChapterBodyLayoutProducer {
                             top = geometry.nextTopPx
                         }
                         hasMeasuredContent = true
+                        // The complete source tag is represented by one UTF-16 placeholder in layout.
+                        layoutCursor = Math.addExact(layoutCursor, 1)
                         sourceCursor = image.endUtf16
                     }
                     if (unsupported == block.index) break
                     val suffix = normalizedSource.substring(sourceCursor)
-                    appendTextSegment(suffix, layoutPosition + sourceCursor)
+                    appendTextSegment(suffix, layoutPosition + layoutCursor)
+                    layoutCursor = Math.addExact(layoutCursor, suffix.length)
                     if (suffix.isNotBlank()) hasMeasuredContent = true
 
                     // TextChapterLayout appends one synthetic newline after every ordinary body block.
-                    layoutPosition = Math.addExact(layoutPosition, normalizedSource.length + 1)
+                    layoutPosition = Math.addExact(layoutPosition, layoutCursor + 1)
                     if (hasMeasuredContent) paragraphNumber++
                 }
             }

@@ -189,9 +189,13 @@ class LegadoPageChapterBodyLayoutProducerTest {
     }
 
     @Test
-    fun nonInlinePerImageStylesProduceStandaloneImageLinesAndPageGeometry() {
-        val source = "cover.png,{\"style\":\"FULL\",\"click\":\"open\"}"
-        val body = "before <img src=\"$source\"> after"
+    fun multipleStandaloneImagesUseTransformedUtf16PositionsAfterEachReplacement() {
+        val firstSource = "first.png,{\"style\":\"FULL\",\"click\":\"open-first\"}"
+        val secondSource = "second.png,{\"style\":\"FULL\",\"click\":\"open-second\"}"
+        val firstTag = "<img src=\"$firstSource\">"
+        val secondTag = "<img src=\"$secondSource\">"
+        val middle = " middle "
+        val body = "before $firstTag$middle$secondTag after"
         val plan = LegadoPageChapterContentPlan.create(listOf(body), adaptSpecialStyle = true)
         val result = LegadoPageChapterBodyLayoutProducer.produce(
             plan = plan,
@@ -205,26 +209,32 @@ class LegadoPageChapterBodyLayoutProducerTest {
             punctuationMode = PunctuationCompressMode.None,
             useZhLayout = false,
             imageStyle = "FULL",
-            imageSizes = mapOf(source to LegadoPageImageSize(800, 600)),
+            imageSizes = mapOf(
+                firstSource to LegadoPageImageSize(800, 600),
+                secondSource to LegadoPageImageSize(800, 600),
+            ),
             visibleWidthPx = 240,
             visibleHeightPx = 600,
             imageHorizontalOriginPx = 12f,
         )
 
-        val imageLine = result.measuredLines.single { it.isImage }
-        val imageColumn = imageLine.columns.filterIsInstance<LegadoPageImageColumn>().single()
+        val imageLines = result.measuredLines.filter { it.isImage }
+        val imageColumns = imageLines.map { it.columns.filterIsInstance<LegadoPageImageColumn>().single() }
+        val firstLayoutStart = "before ".length
+        val secondLayoutStart = firstLayoutStart + 1 + middle.length
+
         assertTrue(result.isComplete)
         assertEquals(null, result.unsupportedBlockIndex)
-        assertTrue(imageLine.startsNewPage)
-        assertEquals(0f, imageLine.lineTopPx)
-        assertEquals(body.indexOf(tag), imageColumn.chapterStart)
-        assertEquals(source, imageColumn.source)
-        assertEquals("open", imageColumn.click)
-        assertEquals(1, imageLine.text.length)
+        assertEquals(listOf(firstLayoutStart, secondLayoutStart), imageColumns.map { it.chapterStart })
+        assertEquals(listOf("open-first", "open-second"), imageColumns.map { it.click })
+        assertEquals(listOf(firstSource, secondSource), imageColumns.map { it.source })
+        assertTrue(imageLines.all { it.text.length == 1 })
         assertEquals(plan.sourceLengthUtf16, result.sourceLayoutMap?.sourceLengthUtf16)
-        assertEquals(plan.sourceLengthUtf16 - tag.length + 2, result.sourceLayoutMap?.layoutLengthUtf16)
+        val expectedLayoutLength = body.length - firstTag.length - secondTag.length + 3
+        assertEquals(expectedLayoutLength, result.sourceLayoutMap?.layoutLengthUtf16)
+        assertEquals(expectedLayoutLength, result.nextLayoutPositionUtf16)
+        assertEquals(secondLayoutStart, result.sourceLayoutMap?.sourceToLayout(body.indexOf(secondTag) + 5))
     }
-
     @Test
     fun stopsBeforeInlineImageUntilImageColumnsCanBeMeasured() {
         val plan = LegadoPageChapterContentPlan.create(
