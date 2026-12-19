@@ -45,13 +45,17 @@ class LegadoPageReaderLayoutCoordinatorContractTest {
     }
 
     @Test
-    fun inlineTitleImageCanUseFencedTitleMetricRemeasurement() {
+    fun resolvedTitleImagesCanUseFencedTitleMetricRemeasurement() {
         val coordinator = File("app/src/main/java/app/badcat/client/runtime/LegadoPageReaderLayoutCoordinator.kt").readText()
         val titleProducer = File("app/src/main/java/app/badcat/client/runtime/LegadoPageChapterTitleLayoutProducer.kt").readText()
         assertTrue(coordinator.contains("titleImageMetricSupported"))
         assertTrue(coordinator.contains("LegadoPageImageOptionsParser.resolveTitle("))
-        assertTrue(coordinator.contains("?.isInline"))
+        assertTrue(coordinator.contains("request.titleImageSource?.let { source ->"))
+        assertTrue(coordinator.contains("} != null"))
         assertFalse(coordinator.contains("request.titleImageSource != null"))
+        assertTrue(titleProducer.contains("val titleTextHighlightOffset = cursor - chapterStartUtf16"))
+        assertTrue(titleProducer.contains("Math.addExact(range.startUtf16, titleTextHighlightOffset)"))
+        assertTrue(titleProducer.contains("highlightRanges = titleTextHighlightRanges"))
         assertTrue(titleProducer.contains("singleImageStyle = globalImageStyle.equals(\"SINGLE\", ignoreCase = true)"))
     }
 

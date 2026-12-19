@@ -1,13 +1,20 @@
+## 1798 — Keep title metric reflow aligned after standalone title-image placeholder (SOURCE + ANDROID/CONTRACT REGRESSIONS ADDED; NOT RUN)
+
+- 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `3a835c715baca32345f841646eb27fc10f5c7c6b`。
+- Title metric requests now remain on the measured path when the pinned title-image resolver can produce either an inline placeholder or a standalone image with captured dimensions. Unresolved standalone images still fail closed.
+- The title orchestrator shifts title-text-relative highlight ranges by the exact one-unit UTF-16 prefix consumed by a standalone title image; inline images remain appended to title text and receive no shift. This keeps partial ranges attached to the same text glyphs and preserves the title/image chapter anchors.
+- Added a regression using an emoji title and a one-code-unit highlight at the first title glyph after a standalone image; it checks image/title positions, measured font-size height and stable total title length. Tests NOT EXECUTED; compilation unverified. No CI/workflow/build/APK/server/original APK/data action.
+
+## 当前下一步（record 1798 后）
+
+继续补齐图片占位符本身的高亮几何、body-image metric/padding、ZhLayout 图片/装饰度量、custom CSS/HTML span/font-provider、双页与剩余动画，最后执行 API 28/35 与端到端验证。1797–1798 已允许可解析的 inline/standalone title image 与标题文字 metric reflow；standalone image 需有捕获尺寸，未解析时仍回退。ZhLayout 正文/标题文字 fontSize 已由 1796 接入逐行 ascent/descent；触及图片占位符的 metric ranges 仍保留 WebView fallback。不得把源代码存在视为验证通过。
+
 ## 1797 — Reflow title text metrics beside inline title-image placeholders (SOURCE + ANDROID/CONTRACT REGRESSIONS ADDED; NOT RUN)
 
 - 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `5275fc2f4c792470ba97105ab7565cb268614798`。
 - The coordinator now admits title metric ranges when the pinned title-image resolver confirms the image uses an inline `text`/`TEXT` placeholder; standalone title images remain on WebView for metric-highlight requests. The title orchestrator also passes the pinned global SINGLE-image centering mode into title-text layout so reflow is measured before vertical placement.
 - Fixed inline title-image width override indexing to use the UTF-16 text length (the placeholder's actual layout position), not Unicode code-point count. This preserves correct image anchors after supplementary characters such as emoji.
 - Added a regression for font-size reflow on title text with an inline image, stable placeholder/source/click metadata and unchanged title layout length; added coordinator contract coverage. Tests NOT EXECUTED; compilation unverified. Standalone title-image metric/padding parity remains open. No CI/workflow/build/APK/server/original APK/data action.
-
-## 当前下一步（record 1797 后）
-
-继续补齐图片占位符本身的高亮几何、standalone title-image metric/padding、body-image metric/padding、ZhLayout 图片/装饰度量、custom CSS/HTML span/font-provider、双页与剩余动画，最后执行 API 28/35 与端到端验证。1797 仅允许已解析为 inline text/TEXT 的 title image 与标题文字 metric reflow；standalone title image 仍回退。ZhLayout 正文/标题文字 fontSize 已由 1796 接入逐行 ascent/descent；触及图片占位符的 metric ranges 仍保留 WebView fallback。不得把源代码存在视为验证通过。
 
 ## 1796 — Port pinned per-line font metrics into ZhLayout highlight reflow (SOURCE + ANDROID/CONTRACT REGRESSIONS ADDED; NOT RUN)
 

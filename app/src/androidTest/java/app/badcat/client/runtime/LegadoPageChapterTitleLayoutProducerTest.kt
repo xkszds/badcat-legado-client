@@ -93,6 +93,45 @@ class LegadoPageChapterTitleLayoutProducerTest {
     }
 
     @Test
+    fun standaloneTitleImageShiftsTitleMetricRangesPastItsUtf16Placeholder() {
+        val titleText = "Title 😀"
+        fun produce(highlightRanges: List<LegadoPageHighlightRange>) =
+            LegadoPageChapterTitleLayoutProducer.produce(
+                titleText = titleText,
+                titleImageSource = "cover",
+                paint = paint(),
+                globalImageStyle = null,
+                imageSizes = mapOf("cover" to LegadoPageImageSize(200, 100)),
+                topPx = 0f,
+                lineWidthPx = 300,
+                lineHeightPx = 28f,
+                lineSpacingMultiplier = 1f,
+                titleTopSpacingPx = 8f,
+                titleParagraphSpacingTenths = 0f,
+                imageParagraphSpacingPx = 0f,
+                visibleWidthPx = 300,
+                visibleHeightPx = 500,
+                punctuationMode = PunctuationCompressMode.None,
+                useZhLayout = false,
+                highlightRanges = highlightRanges,
+            )
+        val base = produce(emptyList())
+        val styled = produce(listOf(
+            LegadoPageHighlightRange(0, 1, io.legado.app.help.HighlightStyle(fontSize = 32f)),
+        ))
+        val image = styled.measuredLines.first().columns.filterIsInstance<LegadoPageImageColumn>().single()
+        val titleLine = styled.measuredLines.first { !it.isImage }
+        val baseTitleLine = base.measuredLines.first { !it.isImage }
+        assertTrue(base.isComplete && styled.isComplete)
+        assertEquals(0, image.chapterStart)
+        assertEquals(1, titleLine.chapterPosition)
+        assertEquals(titleText, titleLine.text)
+        assertTrue(titleLine.lineBottomPx - titleLine.lineTopPx >
+            baseTitleLine.lineBottomPx - baseTitleLine.lineTopPx)
+        assertEquals(base.titleLayoutLengthUtf16, styled.titleLayoutLengthUtf16)
+    }
+
+    @Test
     fun inlineTitleImageKeepsMetricReflowOnTitleTextAndStableImageAnchor() {
         val titleText = "Title 😀"
         val titleImage = """cover,{"style":"TEXT","click":"open"}"""

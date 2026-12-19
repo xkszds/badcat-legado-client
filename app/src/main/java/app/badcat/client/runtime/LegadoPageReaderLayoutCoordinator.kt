@@ -127,8 +127,8 @@ internal object LegadoPageReaderLayoutCoordinator {
                         globalImageStyle = request.globalImageStyle,
                         imageSizes = input.imageSizes,
                         visibleWidthPx = viewport.contentWidthPx,
-                    )?.isInline
-                } == true
+                    )
+                } != null
             val titleUnsupported = titleMetricRanges.isNotEmpty() && (
                 !titleImageMetricSupported ||
                     request.titleText.length != request.highlightTitleSourceLengthUtf16 ||

@@ -100,6 +100,17 @@ internal object LegadoPageChapterTitleLayoutProducer {
         }
 
         if (titleText.isNotEmpty() || inlineTitleImage != null) {
+            // A standalone title image consumes one UTF-16 placeholder before title text.
+            // Source highlight ranges are title-text-relative, so shift them only after
+            // that measured prefix; inline title images remain appended to the text.
+            val titleTextHighlightOffset = cursor - chapterStartUtf16
+            val titleTextHighlightRanges = if (titleTextHighlightOffset == 0) highlightRanges
+                else highlightRanges.map { range ->
+                    range.copy(
+                        startUtf16 = Math.addExact(range.startUtf16, titleTextHighlightOffset),
+                        endUtf16 = Math.addExact(range.endUtf16, titleTextHighlightOffset),
+                    )
+                }
             val title = LegadoPageTitleTextLayoutProducer.produce(
                 text = titleText,
                 paint = paint,
@@ -119,7 +130,7 @@ internal object LegadoPageChapterTitleLayoutProducer {
                 singleImageStyle = globalImageStyle.equals("SINGLE", ignoreCase = true),
                 inlineImage = inlineTitleImage,
                 imageTouchExtensionPx = imageTouchExtensionPx,
-                highlightRanges = highlightRanges,
+                highlightRanges = titleTextHighlightRanges,
             )
             lines += title.measuredLines.map { line ->
                 if (titleReviewInset?.isReserved == true && layoutInput != null) {
