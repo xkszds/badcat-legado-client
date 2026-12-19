@@ -3,6 +3,7 @@ package app.badcat.client.runtime
 import android.text.TextPaint
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.legado.app.constant.PunctuationCompressMode
+import io.legado.app.help.HighlightStyle
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -35,6 +36,28 @@ class LegadoPageTitleTextLayoutProducerTest {
         assertEquals(18f, result.measuredLines.first().lineTopPx)
         assertTrue(result.measuredLines.all { it.isTitle })
         assertTrue(result.measuredLines.all { it.paragraphNumber == 0 })
+    }
+
+    @Test
+    fun titleMetricHighlightIsMeasuredBeforeNativeTitleColumnsArePublished() {
+        val plain = LegadoPageTitleTextLayoutProducer.produce(
+            text = "W", paint = paint(), chapterStartUtf16 = 0, topPx = 0f,
+            lineWidthPx = 300, lineHeightPx = 28f, lineSpacingMultiplier = 1f,
+            titleTopSpacingPx = 0f, paragraphSpacingTenths = 0f, visibleHeightPx = 600,
+            punctuationMode = PunctuationCompressMode.None, useZhLayout = false,
+        )
+        val highlighted = LegadoPageTitleTextLayoutProducer.produce(
+            text = "W", paint = paint(), chapterStartUtf16 = 0, topPx = 0f,
+            lineWidthPx = 300, lineHeightPx = 28f, lineSpacingMultiplier = 1f,
+            titleTopSpacingPx = 0f, paragraphSpacingTenths = 0f, visibleHeightPx = 600,
+            punctuationMode = PunctuationCompressMode.None, useZhLayout = false,
+            highlightRanges = listOf(LegadoPageHighlightRange(0, 1, HighlightStyle(fontSize = 40f))),
+        )
+        val plainColumn = plain.measuredLines.single().columns.filterIsInstance<LegadoPageTextColumn>().single()
+        val highlightedColumn = highlighted.measuredLines.single().columns.filterIsInstance<LegadoPageTextColumn>().single()
+        assertTrue(highlightedColumn.endPx - highlightedColumn.startPx > plainColumn.endPx - plainColumn.startPx)
+        assertTrue(highlighted.measuredLines.single().lineBottomPx > plain.measuredLines.single().lineBottomPx)
+        assertEquals(1, highlighted.titleLayoutLengthUtf16)
     }
 
     @Test

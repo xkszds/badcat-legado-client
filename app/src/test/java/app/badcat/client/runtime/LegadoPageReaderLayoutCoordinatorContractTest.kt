@@ -18,6 +18,19 @@ class LegadoPageReaderLayoutCoordinatorContractTest {
     }
 
     @Test
+    fun titleMetricHighlightsUseARequestFencedSecondTitleMeasurement() {
+        val source = File("app/src/main/java/app/badcat/client/runtime/LegadoPageReaderLayoutCoordinator.kt").readText()
+        val titleProducer = File("app/src/main/java/app/badcat/client/runtime/LegadoPageChapterTitleLayoutProducer.kt").readText()
+        val titleTextProducer = File("app/src/main/java/app/badcat/client/runtime/LegadoPageTitleTextLayoutProducer.kt").readText()
+        assertTrue(source.contains("val titleMetricRanges"))
+        assertTrue(source.contains("if (titleMetricRanges.isNotEmpty())"))
+        assertTrue(source.contains("title = produceTitle(titleMetricRanges.map"))
+        assertTrue(source.contains("if (bodyMetricSourceRanges.isNotEmpty())"))
+        assertTrue(titleProducer.contains("highlightRanges = highlightRanges"))
+        assertTrue(titleTextProducer.contains("highlightRanges = highlightRanges"))
+    }
+
+    @Test
     fun coordinatorRunsTheRealTitleBodyAssemblerChainAndRejectsStaleRequests() {
         val source = File("app/src/main/java/app/badcat/client/runtime/LegadoPageReaderLayoutCoordinator.kt").readText()
         assertTrue(source.contains("LegadoPageChapterContentPlan.create"))

@@ -110,21 +110,33 @@ internal object LegadoPageReaderLayoutCoordinator {
             request.adaptSpecialStyle,
         )
         val metricSourceRanges = request.highlightSourceRanges.filter { it.style.changesTextMetrics }
+        val titleMetricRanges = metricSourceRanges.filter { it.startUtf16 < request.highlightTitleSourceLengthUtf16 }
+        val bodyMetricSourceRanges = metricSourceRanges.filter { it.startUtf16 >= request.highlightTitleSourceLengthUtf16 + 1 }
         if (metricSourceRanges.isNotEmpty()) {
             val hasPillRange = request.highlightSourceRanges.any {
                 it.style.fill != 0 && it.style.resolvedFillShape == HighlightStyle.FillShape.PILL
             }
-            val supported = !hasPillRange && metricSourceRanges.all {
-                it.style.resolvedHorizontalPadding == null &&
-                    it.startUtf16 >= request.highlightTitleSourceLengthUtf16 + 1
-            }
-            val plainTextOnly = !request.useZhLayout && plan.blocks.all {
-                it.kind == LegadoPageChapterContentPlan.Kind.TEXT && it.images.isEmpty()
-            }
-            if (!supported || !plainTextOnly) return@withContext null
+            val crossesTitleBoundary = metricSourceRanges.any {
+                it.startUtf16 < request.highlightTitleSourceLengthUtf16 &&
+                    it.endUtf16 > request.highlightTitleSourceLengthUtf16
+            } || metricSourceRanges.any { it.startUtf16 == request.highlightTitleSourceLengthUtf16 }
+            val titleUnsupported = titleMetricRanges.isNotEmpty() && (
+                request.titleImageSource != null ||
+                    request.titleText.length != request.highlightTitleSourceLengthUtf16 ||
+                    request.useZhLayout || request.centerTitleVertically
+                )
+            val bodySupported = bodyMetricSourceRanges.isEmpty() || (
+                !request.useZhLayout && plan.blocks.all {
+                    it.kind == LegadoPageChapterContentPlan.Kind.TEXT && it.images.isEmpty()
+                }
+            )
+            val supported = !hasPillRange && !crossesTitleBoundary && !titleUnsupported &&
+                metricSourceRanges.all { it.style.resolvedHorizontalPadding == null } && bodySupported
+            if (!supported) return@withContext null
         }
         checkCurrent()
-        val title = LegadoPageChapterTitleLayoutProducer.produce(
+        fun produceTitle(highlightRanges: List<LegadoPageHighlightRange> = emptyList()) =
+            LegadoPageChapterTitleLayoutProducer.produce(
             titleText = request.titleText,
             titleImageSource = request.titleImageSource,
             paint = titlePaint,
@@ -149,7 +161,15 @@ internal object LegadoPageReaderLayoutCoordinator {
             imageTouchExtensionPx = request.imageTouchExtensionPx,
             layoutInput = input,
             hasBodyContent = request.bodyTextList.any(String::isNotBlank),
+            highlightRanges = highlightRanges,
         )
+        var title = produceTitle()
+        if (titleMetricRanges.isNotEmpty()) {
+            checkCurrent()
+            title = produceTitle(titleMetricRanges.map {
+                LegadoPageHighlightRange(it.startUtf16, it.endUtf16, it.style)
+            })
+        }
         checkCurrent()
         if (!title.isComplete) {
             return@withContext incompleteResult(fence, title, null, title.unsupportedReason)
@@ -171,7 +191,7 @@ internal object LegadoPageReaderLayoutCoordinator {
             highlightRanges = ranges,
         )
         var body = produceBody()
-        if (metricSourceRanges.isNotEmpty()) {
+        if (bodyMetricSourceRanges.isNotEmpty()) {
             checkCurrent()
             val sourceMap = body.sourceLayoutMap ?: return@withContext null
             val mapped = LegadoPageHighlightRangeMapper.map(
@@ -180,7 +200,9 @@ internal object LegadoPageReaderLayoutCoordinator {
                 titleLayoutLengthUtf16 = title.titleLayoutLengthUtf16,
                 chapterLengthUtf16 = fence.chapterTextLength, sourceLayoutMap = sourceMap,
             ) ?: return@withContext null
-            val bodyMetricRanges = mapped.filter { it.style.changesTextMetrics }
+            val bodyMetricRanges = mapped.filter {
+                it.style.changesTextMetrics && it.startUtf16 >= title.titleLayoutLengthUtf16
+            }
             if (bodyMetricRanges.any { it.startUtf16 < title.titleLayoutLengthUtf16 }) return@withContext null
             val metricUnsupportedGeometry = mapped.any { range ->
                 range.style.resolvedHorizontalPadding != null ||

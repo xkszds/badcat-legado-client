@@ -48,6 +48,7 @@ internal object LegadoPageChapterTitleLayoutProducer {
         imageTouchExtensionPx: Float = 0f,
         layoutInput: LegadoPageLayoutInput? = null,
         hasBodyContent: Boolean = false,
+        highlightRanges: List<LegadoPageHighlightRange> = emptyList(),
     ): Result {
         require(chapterStartUtf16 >= 0)
         require(topPx.isFinite() && topPx >= 0f)
@@ -117,6 +118,7 @@ internal object LegadoPageChapterTitleLayoutProducer {
                 centerVertically = centerVertically,
                 inlineImage = inlineTitleImage,
                 imageTouchExtensionPx = imageTouchExtensionPx,
+                highlightRanges = highlightRanges,
             )
             lines += title.measuredLines.map { line ->
                 if (titleReviewInset?.isReserved == true && layoutInput != null) {

@@ -1,3 +1,10 @@
+## 1780 — Add request-fenced metric-highlight measurement for plain chapter titles (SOURCE + REGRESSION ADDED; NOT RUN)
+
+- 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `15802eda2d186c36ffef0e7df17bc8cb12b778a2`。
+- Closed the title-side gap left by 1779: title orchestration and paragraph production now accept immutable highlight ranges. The coordinator performs an initial title pass, then remeasures supported title metric ranges with the pinned MetricAffectingSpan path before body measurement; body metric ranges retain their separate source-map-checked second pass.
+- Support is bounded to plain StaticLayout titles whose displayed UTF-16 text exactly matches the captured title source, with no title image, ZhLayout, vertical-centering special mode, horizontal padding, PILL geometry, or range crossing the title/body separator. Unsupported cases remain on WebView. Title vertical extent now comes from measured line bounds.
+- Added Android title-width/line-height and coordinator contract regressions. NOT EXECUTED; compilation and API 28/35 rendering remain unverified. No CI/workflow/build/APK/server/original APK/data action.
+
 ## 1779 — Add request-fenced second-pass measurement for native metric highlights (SOURCE + REGRESSION ADDED; NOT RUN)
 
 - 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `744608af284506a14bc3c2d9f65f0b3e199c1249`。
