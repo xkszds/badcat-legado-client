@@ -1,3 +1,10 @@
+## 1719 — Add title text measurement and title-page placement producer (PHASE 3; SOURCE + ANDROID REGRESSION ADDED, NOT RUN)
+
+- 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `16201536c541fc28b9a2b1b183971cd28ceb7bf1`。
+- Added `LegadoPageTitleTextLayoutProducer`, reusing the chapter's pinned StaticLayout/ZhLayout paragraph shaper with title punctuation-compression opt-out. It preserves UTF-16 title offsets, marks paragraph 0/title lines, applies title top spacing, title line/paragraph spacing, optional empty-content/SINGLE vertical centering, and START/CENTER/END column positioning. It returns the exact title layout length and next body Y.
+- Added Android regressions for title UTF-16 measurement/top spacing, centered-column translation without offset mutation, and vertical-centering/top-spacing floor.
+- Scope is deliberately bounded: this producer does not yet merge inline title-image placeholders, apply asynchronous title-review insets/spacing, or coordinate a standalone title image with body layout. It must be wired by the chapter orchestrator before claiming end-to-end title support. Regression source NOT EXECUTED; compilation unverified. No Gradle/build/CI/APK/workflow/server/original-app/data action; UI unchanged.
+
 ## 1718 — Correct title FULL image regression to pinned viewport scaling (PHASE 3; REGRESSION SOURCE CORRECTED, NOT RUN)
 
 - 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `b39a4104313d9f3ce7e4f7c8f5e607232a4bcdc0`。
