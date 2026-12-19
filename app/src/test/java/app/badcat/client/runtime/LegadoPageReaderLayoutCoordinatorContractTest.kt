@@ -7,6 +7,18 @@ import java.io.File
 
 class LegadoPageReaderLayoutCoordinatorContractTest {
     @Test
+    fun nativeTitlePaintUsesPinnedAdditiveTitleSizeAndResolverWeightSemantics() {
+        val activity = File("app/src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
+        val resolver = File("app/src/main/java/app/badcat/client/runtime/LegadoPageTypefaceResolver.kt").readText()
+        assertTrue(activity.contains("titleTextSizeSp(\n                            textSizeSp, ReadBookConfig.titleSize,"))
+        assertFalse(activity.contains("configuredTitleSize"))
+        assertTrue(resolver.contains("fun titleWeightValue(titleBold: Int, textBold: Int)"))
+        assertTrue(resolver.contains("else -> if (textBold == 2) Typeface.NORMAL else Typeface.BOLD"))
+        assertTrue(resolver.contains("fun bodyWeightValue(textBold: Int)"))
+        assertTrue(resolver.contains("1 -> Typeface.BOLD"))
+    }
+
+    @Test
     fun titleTypefaceSnapshotIsResolvedOutsideTheBodyPaintInitializer() {
         val activity = File("app/src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
         val bodyStart = activity.indexOf("val bodyBaseTypeface =")

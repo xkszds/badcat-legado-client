@@ -47,27 +47,39 @@ internal object LegadoPageTypefaceResolver {
         }
     }
 
-    fun bodyWeight(base: Typeface, textBold: Int): Typeface = when (textBold) {
-        1 -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            Typeface.create(base, 900, false)
-        } else Typeface.create(base, Typeface.BOLD)
-        2 -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            Typeface.create(base, 300, false)
-        } else Typeface.create(base, Typeface.NORMAL)
-        else -> Typeface.create(base, Typeface.NORMAL)
+    /** Pinned ChapterProvider uses additive titleSize and legacy titleBold fallback semantics. */
+    fun titleTextSizeSp(bodySizeSp: Float, titleSizeOffsetSp: Int): Float =
+        bodySizeSp + titleSizeOffsetSp
+
+    internal fun bodyWeightValue(textBold: Int): Int = when (textBold) {
+        1 -> Typeface.BOLD
+        2 -> LIGHT_WEIGHT
+        else -> Typeface.NORMAL
     }
 
-    fun titleWeight(base: Typeface, titleBold: Int, textBold: Int): Typeface = when (titleBold) {
-        0 -> Typeface.create(base, Typeface.NORMAL)
-        1 -> Typeface.create(base, Typeface.BOLD)
-        2 -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            Typeface.create(base, 300, false)
-        } else Typeface.create(base, Typeface.NORMAL)
-        else -> when (textBold) {
-            1 -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                Typeface.create(base, 900, false)
-            } else Typeface.create(base, Typeface.BOLD)
-            else -> Typeface.create(base, Typeface.NORMAL)
-        }
+    internal fun titleWeightValue(titleBold: Int, textBold: Int): Int = when (titleBold) {
+        0 -> Typeface.NORMAL
+        1 -> Typeface.BOLD
+        2 -> LIGHT_WEIGHT
+        else -> if (textBold == 2) Typeface.NORMAL else Typeface.BOLD
     }
+
+    fun bodyWeight(base: Typeface, textBold: Int): Typeface =
+        applyWeight(base, bodyWeightValue(textBold))
+
+    fun titleWeight(base: Typeface, titleBold: Int, textBold: Int): Typeface =
+        applyWeight(base, titleWeightValue(titleBold, textBold))
+
+    private fun applyWeight(base: Typeface, weight: Int): Typeface =
+        if (weight == LIGHT_WEIGHT) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                Typeface.create(base, LIGHT_WEIGHT, false)
+            } else {
+                Typeface.create(base, Typeface.NORMAL)
+            }
+        } else {
+            Typeface.create(base, weight)
+        }
+
+    private const val LIGHT_WEIGHT = 300
 }

@@ -1,3 +1,10 @@
+## 1848 — Match pinned title-size offsets and legacy title/body weight semantics (SOURCE + JVM/CONTRACT REGRESSION ADDED; NOT RUN)
+
+- 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `3373e2c02facd4ccf7ddb48720663c334bd5e6c9`。
+- Re-read pinned `ChapterProvider.getPaints` and `ReadBookConfig`: `titleSize` is an additive SP offset (`textSize + titleSize`), not an absolute size ratio. The native reader had treated it as an absolute multiplier, shrinking titles when a positive offset was configured.
+- Corrected native title sizing to add the configured offset to the active reader body size. Corrected weight dispatch: upstream body bold uses `Typeface.BOLD` (not synthetic weight 900); unset titleBold (`-1`) inherits the pinned legacy bold/normal title choice from `textBold`, while light weight remains API-28-gated.
+- Added JVM regressions for additive/negative title offsets and all title/body weight branches, plus a live Activity contract assertion. This explicitly corrects record 1846's inaccurate “900” parity claim. Tests NOT EXECUTED; Android/JUnit compilation and API 28/35 font raster checks remain unverified. No CI/workflow/APK/server/original-app/data action; UI unchanged.
+
 ## 1847 — Keep resolved custom typefaces in the shared request scope for both paints (SOURCE + CONTRACT REGRESSION ADDED; NOT RUN)
 
 - 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `5b8be5c0b65db758c0b352bc730932a3b7c0a322`。

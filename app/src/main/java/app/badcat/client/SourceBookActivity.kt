@@ -2365,10 +2365,9 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                         letterSpacing = ReadBookConfig.letterSpacing
                     }
                     val titlePaint = TextPaint(bodyPaint).apply {
-                        val configuredTitleSize = ReadBookConfig.titleSize
-                            .takeIf { it > 0 } ?: ReadBookConfig.textSize
-                        textSize = bodyPaint.textSize *
-                            configuredTitleSize.toFloat() / ReadBookConfig.textSize.coerceAtLeast(1)
+                        textSize = app.badcat.client.runtime.LegadoPageTypefaceResolver.titleTextSizeSp(
+                            textSizeSp, ReadBookConfig.titleSize,
+                        ) * scaledDensity
                         color = ReadBookConfig.titleColor.takeIf { it != 0 } ?: foreground
                         typeface = app.badcat.client.runtime.LegadoPageTypefaceResolver.titleWeight(
                             titleBaseTypeface,
