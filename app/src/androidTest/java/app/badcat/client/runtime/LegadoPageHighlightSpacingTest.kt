@@ -4,6 +4,7 @@ import android.graphics.Color
 import android.text.TextPaint
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.legado.app.help.HighlightStyle
+import io.legado.app.constant.PunctuationCompressMode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -252,5 +253,60 @@ class LegadoPageHighlightSpacingTest {
         assertEquals(4f, column.startPx, 0f)
         assertEquals(44f, column.endPx, 0f)
         assertTrue(result.paragraphEdges.isEmpty())
+    }
+
+    @Test
+    fun punctuationCompressionIsIncludedInCrossLineNeighbourAdvance() {
+        val paint = TextPaint().apply { textSize = 20f; density = 1f }
+        val metrics = LegadoPageTextPaintMetrics.capture(paint)
+        val highlighted = LegadoPageMeasuredLineInput(
+            text = "A", chapterPosition = 0, paragraphNumber = 1,
+            lineTopPx = 0f, lineBasePx = 20f, lineBottomPx = 24f,
+            paintMetrics = metrics,
+            columns = listOf(LegadoPageTextColumn(0f, 10f, 0, 1, "A")),
+        )
+        val punctuation = LegadoPageMeasuredLineInput(
+            text = "，。", chapterPosition = 1, paragraphNumber = 1,
+            lineTopPx = 24f, lineBasePx = 44f, lineBottomPx = 48f,
+            paintMetrics = metrics,
+            columns = listOf(LegadoPageTextColumn(10f, 50f, 1, 3, "，。")),
+        )
+        val trailingText = LegadoPageMeasuredLineInput(
+            text = "B", chapterPosition = 3, paragraphNumber = 1,
+            lineTopPx = 48f, lineBasePx = 68f, lineBottomPx = 72f,
+            paintMetrics = metrics,
+            columns = listOf(LegadoPageTextColumn(0f, 10f, 3, 4, "B")),
+        )
+        val image = LegadoPageMeasuredLineInput(
+            text = " ", chapterPosition = 4, paragraphNumber = 1,
+            lineTopPx = 72f, lineBasePx = 102f, lineBottomPx = 102f, isImage = true,
+            columns = listOf(LegadoPageImageColumn(
+                0f, 60f, 4, "cover.png", LegadoPageImageSize(60, 30), 0f,
+            )),
+        )
+        val style = HighlightStyle(
+            fill = Color.RED,
+            fillShape = HighlightStyle.FillShape.PILL,
+            horizontalPadding = 42f,
+            reserveTextSpace = true,
+        )
+        val ranges = listOf(LegadoPageHighlightRange(0, 1, style))
+        val uncompressed = LegadoPageHighlightSpacing.resolve(
+            listOf(highlighted, punctuation, trailingText, image),
+            ranges,
+            PunctuationCompressMode.None,
+        )
+        val compressed = LegadoPageHighlightSpacing.resolve(
+            listOf(highlighted, punctuation, trailingText, image),
+            ranges,
+            PunctuationCompressMode.Adjacent,
+        )
+        val uncompressedImage = uncompressed.measuredLines[3].columns.single() as LegadoPageImageColumn
+        val compressedImage = compressed.measuredLines[3].columns.single() as LegadoPageImageColumn
+
+        assertTrue(compressedImage.startPx > uncompressedImage.startPx)
+        assertEquals(60f, compressedImage.endPx, 0f)
+        assertEquals(listOf(0, 1, 3, 4), compressed.measuredLines.map { it.chapterPosition })
+        assertEquals(4, compressedImage.chapterStart)
     }
 }

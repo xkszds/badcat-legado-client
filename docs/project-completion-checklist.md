@@ -1,3 +1,10 @@
+## 1813 — Match pinned punctuation-compressed paragraph advances in native highlight/image clearance (SOURCE + ANDROID REGRESSION ADDED; NOT RUN)
+
+- 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `32bee4c5f12b13e9c174bda683868275c1f56817`。
+- Pinned `HighlightSpacing.resolve` measures paragraph-native advances with `getTextWidthsCompat` and `PunctuationCompressor` under the active punctuation mode before traversing neighbours. The native resolver previously relied only on measured column bounds / `Paint.measureText`, which could overestimate the residual distance across compressed full-width punctuation and leave an adjacent image without the required highlight clearance.
+- Passed the immutable request's `punctuationMode` into all spacing passes; native text advances are now measured per paragraph/base font size with the pinned punctuation compressor. HTML continues to use its measured StaticLayout advance, and metric-changing text continues to use its second-pass measured width. No global `ReadBookConfig` or `ChapterProvider` reads were added.
+- Added an Android regression proving adjacent punctuation compression changes the remaining image inset without changing chapter UTF-16 positions. Test NOT EXECUTED; compilation/device verification pending. No CI/workflow/APK/server/original APK/data action.
+
 ## 1812 — Propagate per-book scroll-page animation semantics into native image layout (SOURCE + ACTIVITY CONTRACT UPDATED; NOT RUN)
 
 - 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `0223c08d338a3352b6b338345f5413b0c3cd18bc`。

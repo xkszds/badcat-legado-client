@@ -226,7 +226,7 @@ internal object LegadoPageReaderLayoutCoordinator {
             mappedBodyHighlights = mappedHighlights.filter {
                 it.startUtf16 >= title.titleLayoutLengthUtf16
             }
-            initialSpacing = LegadoPageHighlightSpacing.resolve(body.measuredLines, mappedBodyHighlights)
+            initialSpacing = LegadoPageHighlightSpacing.resolve(body.measuredLines, mappedBodyHighlights, request.punctuationMode)
         }
 
         var bodyLayoutRanges = emptyList<LegadoPageHighlightRange>()
@@ -278,7 +278,7 @@ internal object LegadoPageReaderLayoutCoordinator {
             }
             if (needsHtmlParagraphRemeasure) {
                 val secondSpacing = LegadoPageHighlightSpacing.resolve(
-                    secondBody.measuredLines, secondBodyHighlights,
+                    secondBody.measuredLines, secondBodyHighlights, request.punctuationMode,
                 )
                 if (secondSpacing.paragraphEdges != initialSpacing?.paragraphEdges) return@withContext null
             }
@@ -288,7 +288,7 @@ internal object LegadoPageReaderLayoutCoordinator {
 
         if (mappedBodyHighlights.isNotEmpty()) {
             checkCurrent()
-            val spaced = LegadoPageHighlightSpacing.resolve(body.measuredLines, mappedBodyHighlights)
+            val spaced = LegadoPageHighlightSpacing.resolve(body.measuredLines, mappedBodyHighlights, request.punctuationMode)
             body = body.copy(measuredLines = spaced.measuredLines)
         }
         checkCurrent()

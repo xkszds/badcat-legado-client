@@ -1,3 +1,10 @@
+## 1813 — Match pinned punctuation-compressed paragraph advances in native highlight/image clearance (SOURCE + ANDROID REGRESSION ADDED; NOT RUN)
+
+- 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `32bee4c5f12b13e9c174bda683868275c1f56817`。
+- Pinned `HighlightSpacing.resolve` measures paragraph-native advances with `getTextWidthsCompat` and `PunctuationCompressor` under the active punctuation mode before traversing neighbours. The native resolver previously relied only on measured column bounds / `Paint.measureText`, which could overestimate the residual distance across compressed full-width punctuation and leave an adjacent image without the required highlight clearance.
+- Passed the immutable request's `punctuationMode` into all spacing passes; native text advances are now measured per paragraph/base font size with the pinned punctuation compressor. HTML continues to use its measured StaticLayout advance, and metric-changing text continues to use its second-pass measured width. No global `ReadBookConfig` or `ChapterProvider` reads were added.
+- Added an Android regression proving adjacent punctuation compression changes the remaining image inset without changing chapter UTF-16 positions. Test NOT EXECUTED; compilation/device verification pending. No CI/workflow/APK/server/original APK/data action.
+
 ## 1812 — Propagate per-book scroll-page animation semantics into native image layout (SOURCE + ACTIVITY CONTRACT UPDATED; NOT RUN)
 
 - 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `0223c08d338a3352b6b338345f5413b0c3cd18bc`。
@@ -1737,7 +1744,7 @@
 
 > **【历史术语警告｜防止任务跑偏】** 旧分支/历史审计中的 Stage-0、Stage-1、Runtime-3.0 Stage 0/1、Task 026/027 等，只是旧架构审计或旧验证工作流标签，不是当前开发阶段编号，也不是当前数字任务记录号。不得因看到这些词就切换阶段、恢复旧门禁或暂停当前主线。当前开发顺序只按 AGENTS.md 的六阶段；第三类任务只按 03-LEGADO-RUNTIME-INDEX.md 的数字记录顺序推进。数字编号（例如 1051）是任务记录，不得改称 Stage-0。历史条目的待办/阻断状态不得覆盖 main 后续记录。
 
-> 最近更新：2026-12-19。每次开始和写入前都从 GitHub 实时读取 main HEAD；本文件不固定分支 SHA。
+> 最近更新：2026-12-20。每次开始和写入前都从 GitHub 实时读取 main HEAD；本文件不固定分支 SHA。
 
 ## 每次必读顺序
 
@@ -1752,10 +1759,11 @@
 ## 当前基线
 
 - 仓库：xkszds/badcat-legado-client；唯一开发分支：main；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
-- 最新第三类分页记录：1779。原生测量页 Canvas 阅读器已接入 SourceBookActivity 真实章节请求、request fence、页面进度/书签/朗读坐标和 WebView 回退；常见 HTML 样式、完整 MetricAffectingSpan paint state、BulletSpan/QuoteSpan、上下标、兼容高亮字体、多行高亮坐标转换和 PILL-only 圆帽进入实际链路。
+- 最新第三类分页记录：1813。原生测量页 Canvas 阅读器已接入 SourceBookActivity 真实章节请求、request fence、页面进度/书签/朗读坐标和 WebView 回退；常见 HTML 样式、完整 MetricAffectingSpan paint state、BulletSpan/QuoteSpan、上下标、兼容高亮字体、多行高亮坐标转换和 PILL-only 圆帽进入实际链路。
 - 1779 将正文 fontSize、highlight letterSpacing 和 custom-font metric styles 接入请求快照、source/layout 映射和第二次 StaticLayout 测量；发布前校验书籍/书源、正文快照、标题与高亮规则快照及视口尺寸/内边距均未变化，并校验两次 source map 对所有 matcher ranges 完全一致；run widths 保留 pinned API35 letterSpacing 边界补偿和 review marker 宽度语义，段落缩进列不被高亮改变。
 - 1779 的 Android 回归源码覆盖换行、行高、缩进、最终分页边界和朗读偏移，但 NOT EXECUTED；编译和 API 28/35 渲染未验证。metric + PILL、显式水平 padding、标题、ZhLayout、HTML、图片和 [newpage] 的度量型高亮仍回退 WebView。
-- 仍未闭合：完整 HighlightSpacing 邻接/Insets/ParagraphEdge、显式水平 padding、metric+PILL 几何、其余 HTML span/字体供应、自定义 CSS、双页和剩余翻页动画。
+- 1813 将请求快照中的 punctuationMode 贯通 HighlightSpacing 邻接计算，按 pinned getTextWidthsCompat + PunctuationCompressor 计算显式 padding 段落的原生 advance；HTML 仍使用 StaticLayout 测量宽度，metric-changing 文本仍使用二次测量宽度。Android 回归源码已添加但未执行。
+- 仍未闭合：完整 HighlightSpacing Insets/ParagraphEdge 与全部 HTML/image/title/ZhLayout 组合、图片占位符高亮绘制/间距、显式水平 padding/metric+PILL 的剩余几何、自定义 CSS 与 HTML span/字体供应、双页和翻页动画，以及 API 28/35 与端到端验证。
 
 ## 六阶段顺序
 
@@ -1768,11 +1776,11 @@
 
 ## 唯一下一步
 
-继续第三类真实分页闭环，按依赖顺序推进：
-1. 将 pinned HighlightSpacing 的不可变计算输入迁入请求快照，补齐完整 Insets、ParagraphEdge、native HTML advance 和跨软换行/跨页的段落邻接计算；不得读取全局 ChapterProvider/ReadBookConfig 单例。
-2. 扩展 1779 的二次测量到 HTML、标题、ZhLayout、图片与 [newpage] 的可支持组合；同步处理 metric spans 与 PILL/显式 padding 的重叠、字体度量和行高，保持 source/layout map 稳定。
-3. 接入 reserveTextSpace、显式水平 padding、metric+PILL cap/ink clearance，以及相邻图片/ReviewColumn gap 的真实行内/段落边界几何。
-4. 补齐剩余 HTML margin/padding/custom spans、字体供应、自定义 CSS、双页和翻页动画；第三类全部闭合后再按授权执行 API 28/35、第一层与完整验收。
+继续第三类真实分页闭环，按最新运行索引推进：
+1. 补齐剩余 HTML/CSS 与 font-provider 兼容，覆盖 margin/padding、custom spans 和真实字体供应；保持 request-fenced source/layout map 与 UTF-16 锚点稳定。
+2. 补齐图片、标题图片和 ZhLayout 的 metric/padding，以及 image-placeholder 高亮绘制/间距语义；继续完成 HighlightSpacing 的完整 Insets/ParagraphEdge、HTML measured advance 和跨软换行/跨页邻接。
+3. 实现双页布局及原生 cover/slide/simulation/scroll/no-animation 翻页行为，接入当前 Canvas 阅读器的真实页面状态、手势、进度和生命周期；不以简单切页或仅传入 scrollPageAnim 冒充动画完成。
+4. 第三类全部闭合后，再按授权执行 API 28/35、第一层与完整验收。
 
 ## 执行边界
 
