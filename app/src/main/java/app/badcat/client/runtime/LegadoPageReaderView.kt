@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.RectF
 import android.util.AttributeSet
 import android.view.MotionEvent
@@ -60,6 +61,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
     private val imagePaint = Paint().apply {
         isAntiAlias = AppConfig.useAntiAlias
     }
+    private val imageReviewPath = Path()
     private val rulePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.LTGRAY
         strokeWidth = resources.displayMetrics.density
@@ -255,6 +257,10 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
     }
 
     private fun drawImage(canvas: Canvas, line: LegadoPageTextLine, column: LegadoPageImageColumn) {
+        if (column.reviewCount != null) {
+            drawImageReviewBadge(canvas, line, column)
+            return
+        }
         val bitmap = bitmaps[column.source]?.takeUnless(Bitmap::isRecycled) ?: return
         val destination = LegadoPageImageGeometry.destinationRect(
             leftPx = column.startPx,
@@ -268,11 +274,50 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         canvas.drawBitmap(bitmap, null, destination, imagePaint)
     }
 
+    private fun drawImageReviewBadge(
+        canvas: Canvas,
+        line: LegadoPageTextLine,
+        column: LegadoPageImageColumn,
+    ) {
+        val count = column.reviewCount ?: return
+        val height = minOf(column.reviewIconHeightPx ?: line.heightPx, line.heightPx)
+        if (height <= 0f || column.endPx <= column.startPx) return
+        val baseline = line.lineBasePx - line.lineTopPx
+        imageReviewPath.reset()
+        imageReviewPath.moveTo(column.startPx + 1f, baseline - height * 2f / 5f)
+        imageReviewPath.lineTo(column.startPx + height / 6f, baseline - height * 0.55f)
+        imageReviewPath.lineTo(column.startPx + height / 6f, baseline - height * 0.8f)
+        imageReviewPath.lineTo(column.endPx - 1f, baseline - height * 0.8f)
+        imageReviewPath.lineTo(column.endPx - 1f, baseline)
+        imageReviewPath.lineTo(column.startPx + height / 6f, baseline)
+        imageReviewPath.lineTo(column.startPx + height / 6f, baseline - height / 4f)
+        imageReviewPath.close()
+        val reviewPaint = line.paintMetrics?.createTextPaint() ?: Paint(defaultTextPaint)
+        val originalStyle = reviewPaint.style
+        val originalStrokeWidth = reviewPaint.strokeWidth
+        try {
+            reviewPaint.style = Paint.Style.STROKE
+            reviewPaint.strokeWidth = resources.displayMetrics.density
+            canvas.drawPath(imageReviewPath, reviewPaint)
+            reviewPaint.style = Paint.Style.FILL
+            canvas.drawText(
+                if (count > 999) "999" else count.toString(),
+                (column.startPx + height / 9f + column.endPx) / 2f,
+                baseline - height * 0.23f,
+                reviewPaint,
+            )
+        } finally {
+            reviewPaint.style = originalStyle
+            reviewPaint.strokeWidth = originalStrokeWidth
+        }
+    }
+
     private fun requestVisiblePageImages() {
         val page = chapter?.getPage(pageIndex) ?: return
         page.lines.asSequence()
             .flatMap { it.columns.asSequence() }
             .filterIsInstance<LegadoPageImageColumn>()
+            .filter { it.reviewCount == null }
             .map { it.source }
             .filter(String::isNotBlank)
             .distinct()

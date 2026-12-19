@@ -42,6 +42,7 @@ internal object LegadoPageTitleTextLayoutProducer {
         singleImageStyle: Boolean = false,
         inlineImage: LegadoPageResolvedTitleImage? = null,
         imageTouchExtensionPx: Float = 0f,
+        reviewIconScalePercent: Int = 100,
         highlightRanges: List<LegadoPageHighlightRange> = emptyList(),
     ): Result {
         require(chapterStartUtf16 >= 0)
@@ -51,6 +52,7 @@ internal object LegadoPageTitleTextLayoutProducer {
         require(visibleHeightPx > 0 && lineWidthPx > 0)
         require(trailingInsetPx.isFinite() && trailingInsetPx >= 0f)
         require(imageTouchExtensionPx.isFinite() && imageTouchExtensionPx >= 0f)
+        require(reviewIconScalePercent > 0)
         require(inlineImage == null || inlineImage.isInline)
 
         val measuredText = text + (inlineImage?.placeholderChar ?: "")
@@ -105,6 +107,10 @@ internal object LegadoPageTitleTextLayoutProducer {
                         chapterStart = inlinePosition, source = inlineImage.source,
                         imageSize = inlineImage.imageSize, touchExtensionPx = imageTouchExtensionPx,
                         click = inlineImage.click,
+                        reviewCount = inlineImage.reviewCount,
+                        reviewIconHeightPx = inlineImage.reviewCount?.let {
+                            paint.textSize * reviewIconScalePercent / 100f
+                        },
                     ) else shifted
                 },
             )

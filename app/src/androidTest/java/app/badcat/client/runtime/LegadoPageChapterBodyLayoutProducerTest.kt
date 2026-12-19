@@ -180,6 +180,37 @@ class LegadoPageChapterBodyLayoutProducerTest {
     }
 
     @Test
+    fun imageReviewCountUsesReviewBadgeInsteadOfLoadingTheImageAndKeepsClickAction() {
+        val source = """cover.png,{"style":"TEXT","reviewCount":"23","click":"open-review"}"""
+        val body = """before <img src="$source"> after"""
+        val plan = LegadoPageChapterContentPlan.create(listOf(body), adaptSpecialStyle = true)
+        val paint = TextPaint().apply { textSize = 20f }
+        val result = LegadoPageChapterBodyLayoutProducer.produce(
+            plan = plan,
+            paint = paint,
+            chapterLayoutStartUtf16 = 0,
+            firstParagraphNumber = 1,
+            topPx = 0f,
+            lineWidthPx = 240,
+            lineHeightPx = 28f,
+            lineSpacingMultiplier = 1f,
+            punctuationMode = PunctuationCompressMode.None,
+            useZhLayout = false,
+            imageStyle = "FULL",
+            reviewIconScalePercent = 125,
+        )
+
+        val imageColumn = result.measuredLines.flatMap { it.columns }
+            .filterIsInstance<LegadoPageImageColumn>()
+            .single()
+        assertTrue(result.isComplete)
+        assertEquals(23, requireNotNull(imageColumn.reviewCount))
+        assertEquals("open-review", imageColumn.click)
+        assertEquals(25f, requireNotNull(imageColumn.reviewIconHeightPx), 0f)
+        assertEquals(null, imageColumn.imageSize)
+    }
+
+    @Test
     fun lowercasePerImageTextStylePreservesClickWithoutImageDimensions() {
         val source = "cover.png,{\"style\":\"text\",\"click\":\"open\"}"
         val body = "before <img src=\"$source\"> after"

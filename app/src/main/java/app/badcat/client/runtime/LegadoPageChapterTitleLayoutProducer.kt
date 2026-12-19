@@ -46,6 +46,7 @@ internal object LegadoPageChapterTitleLayoutProducer {
         isScrollPageAnimation: Boolean = false,
         imageHorizontalOriginPx: Float = 0f,
         imageTouchExtensionPx: Float = 0f,
+        reviewIconScalePercent: Int = 100,
         layoutInput: LegadoPageLayoutInput? = null,
         hasBodyContent: Boolean = false,
         highlightRanges: List<LegadoPageHighlightRange> = emptyList(),
@@ -130,6 +131,7 @@ internal object LegadoPageChapterTitleLayoutProducer {
                 singleImageStyle = globalImageStyle.equals("SINGLE", ignoreCase = true),
                 inlineImage = inlineTitleImage,
                 imageTouchExtensionPx = imageTouchExtensionPx,
+                reviewIconScalePercent = reviewIconScalePercent,
                 highlightRanges = titleTextHighlightRanges,
             )
             lines += title.measuredLines.map { line ->

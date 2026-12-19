@@ -30,6 +30,14 @@ class LegadoPageTitleImageOptionsResolverTest {
         assertEquals('꧁', review.placeholderChar)
         assertEquals("open-review", review.click)
         assertEquals(LegadoPageImageSize(240, 120), review.imageSize)
+        assertNull(review.reviewCount)
+
+        val reviewCountSource = """cover.png,{"style":"TEXT","reviewCount":"23","click":"open-review"}"""
+        val reviewCountImage = LegadoPageImageOptionsParser.resolveTitle(
+            reviewCountSource, "FULL", emptyMap(), visibleWidthPx = 480,
+        )!!
+        assertEquals(23, requireNotNull(reviewCountImage.reviewCount))
+        assertEquals("open-review", reviewCountImage.click)
     }
 
     @Test
@@ -70,6 +78,25 @@ class LegadoPageTitleImageOptionsResolverTest {
         assertEquals("open", mixedResult.click)
         assertNull(unresolved)
     }
+    @Test
+    fun imageReviewCountRequiresAnInlineStylePositiveCountAndClickAction() {
+        fun resolve(source: String): LegadoPageResolvedImage? {
+            val image = LegadoPageChapterContentPlan.ImageReference(source, 0, 1, "x")
+            return LegadoPageImageOptionsParser.resolve(image, "FULL", emptyMap(), 480)
+        }
+
+        assertEquals(17, requireNotNull(resolve("""cover.png,{"style":"text","reviewCount":"17","click":"review"}""")!!.reviewCount))
+        assertEquals(9, LegadoPageImageOptionsParser.resolveHtml(
+            LegadoPageChapterContentPlan.ImageReference(
+                """cover.png,{"style":"TEXT","reviewCount":"9","click":"review"}""",
+                0, 1, "x",
+            ), "FULL", emptyMap(), 480,
+        )!!.reviewCount!!)
+        assertNull(resolve("""cover.png,{"style":"text","reviewCount":"17"}""")!!.reviewCount)
+        assertNull(resolve("""cover.png,{"style":"Text","reviewCount":"17","click":"review"}""")!!.reviewCount)
+        assertNull(resolve("""cover.png,{"style":"text","reviewCount":"0","click":"review"}""")!!.reviewCount)
+    }
+
     @Test
     fun bodyImageWithoutGlobalStyleUsesPinnedDefaultStandaloneBranch() {
         val source = """https://example.test/large.png,{"click":"open-image"}"""

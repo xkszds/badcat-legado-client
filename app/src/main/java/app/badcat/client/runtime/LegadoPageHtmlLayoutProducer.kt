@@ -58,6 +58,7 @@ internal object LegadoPageHtmlLayoutProducer {
         imageParagraphSpacingPx: Float = 0f,
         imageTouchExtensionPx: Float = 0f,
         imageHorizontalOriginPx: Float = 0f,
+        reviewIconScalePercent: Int = 100,
         /** Source-map-preserving Spanned snapshot with additional MetricAffectingSpans. */
         parsedOverride: LegadoPageHtmlSpannedParser.Parsed? = null,
         paragraphEdges: List<LegadoPageHighlightSpacing.ParagraphEdge> = emptyList(),
@@ -66,6 +67,7 @@ internal object LegadoPageHtmlLayoutProducer {
         require(chapterStartUtf16 >= 0 && paragraphNumber >= 0)
         require(topPx.isFinite() && topPx >= 0f)
         require(lineWidthPx > 0 && visibleWidthPx > 0)
+        require(reviewIconScalePercent > 0)
         if (containsUnsupportedHtmlCss(html)) {
             return incomplete(emptyList(), chapterStartUtf16, topPx, "html-css-not-supported")
         }
@@ -188,6 +190,10 @@ internal object LegadoPageHtmlLayoutProducer {
                             imageSize = resolvedSize,
                             touchExtensionPx = imageTouchExtensionPx,
                             click = resolved.click,
+                            reviewCount = resolved.reviewCount,
+                            reviewIconHeightPx = resolved.reviewCount?.let {
+                                paint.textSize * reviewIconScalePercent / 100f
+                            },
                         )
                     } else {
                         if (visibleHeightPx <= 0) {

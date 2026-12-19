@@ -1,3 +1,10 @@
+## 1806 — Port image reviewCount badges through the native reader image-column pipeline (SOURCE + REGRESSIONS ADDED; NOT RUN)
+
+- 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `bcf836e9c69b12125c0534d69a0f0435e23d8368`。
+- Compared pinned `ImageColumn.parseImageReviewOption` and `ImageColumn.draw`: only exact per-image `text`/`TEXT` options with a positive `reviewCount` and a nonblank click action replace the inline bitmap with the review badge. Previously the native parser discarded `reviewCount`, so the Canvas reader downloaded/drew the image and never exposed the review action.
+- Carried the validated count through body, HTML and title image resolution into the real `LegadoPageImageColumn`; the production Canvas renderer now draws the count badge instead of requesting/drawing the bitmap, keeps the existing image click callback, and derives icon height from the captured review scale. Global TEXT mode retains its separate upstream fast path.
+- Added JVM option-resolution regressions and an Android body-producer integration regression covering count, click, scale and no-image-size inline behavior. Tests NOT EXECUTED; compilation and device rendering unverified. No CI/workflow/APK/server/original APK/data action.
+
 ## 1805 — Preserve upstream inline-image aspect ratio in the native Canvas reader (SOURCE + ANDROID REGRESSION ADDED; NOT RUN)
 
 - 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `39d6c0713c84aac90799990f0cb0e9ee01f7e29b`。

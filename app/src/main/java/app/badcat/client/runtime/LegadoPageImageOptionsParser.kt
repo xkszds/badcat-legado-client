@@ -10,6 +10,7 @@ internal data class LegadoPageInlineImage(
     val placeholderChar: Char,
     val click: String?,
     val imageSize: LegadoPageImageSize?,
+    val reviewCount: Int? = null,
 )
 
 /** One image resolved only from immutable request inputs; no image/cache I/O occurs here. */
@@ -19,6 +20,7 @@ internal data class LegadoPageResolvedImage(
     val click: String?,
     val imageSize: LegadoPageImageSize?,
     val placeholderChar: Char?,
+    val reviewCount: Int? = null,
 ) {
     val isInline: Boolean get() = placeholderChar != null
 }
@@ -30,6 +32,7 @@ internal data class LegadoPageResolvedTitleImage(
     val click: String?,
     val imageSize: LegadoPageImageSize?,
     val placeholderChar: Char?,
+    val reviewCount: Int? = null,
 ) {
     val isInline: Boolean get() = placeholderChar != null
 }
@@ -41,6 +44,7 @@ internal object LegadoPageImageOptionsParser {
         val style: String?,
         val width: String?,
         val click: String?,
+        val reviewCount: String?,
     )
 
     fun resolve(
@@ -76,7 +80,8 @@ internal object LegadoPageImageOptionsParser {
         }
         if (inlinePlaceholder != null) {
             return LegadoPageResolvedImage(
-                image, resolvedStyle, options.click, scaledSize, inlinePlaceholder
+                image, resolvedStyle, options.click, scaledSize, inlinePlaceholder,
+                reviewCount = resolveReviewCount(resolvedStyle, options),
             )
         }
 
@@ -103,7 +108,10 @@ internal object LegadoPageImageOptionsParser {
         // A missing global style is the upstream default standalone-image style.
         val effectiveStyle = style ?: "DEFAULT"
         return if (effectiveStyle.equals("TEXT", ignoreCase = true)) {
-            LegadoPageResolvedImage(image, effectiveStyle, options.click, scaledSize, SRC_REPLACE_CHAR)
+            LegadoPageResolvedImage(
+                image, effectiveStyle, options.click, scaledSize, SRC_REPLACE_CHAR,
+                reviewCount = resolveReviewCount(effectiveStyle, options),
+            )
         } else {
             val size = scaledSize ?: return null
             LegadoPageResolvedImage(image, effectiveStyle, options.click, size, null)
@@ -148,6 +156,7 @@ internal object LegadoPageImageOptionsParser {
             click = options.click,
             imageSize = size,
             placeholderChar = placeholder,
+            reviewCount = resolveReviewCount(resolvedStyle ?: "", options),
         )
     }
 
@@ -174,12 +183,13 @@ internal object LegadoPageImageOptionsParser {
             placeholderChar = requireNotNull(resolved.placeholderChar),
             click = resolved.click,
             imageSize = resolved.imageSize,
+            reviewCount = resolved.reviewCount,
         )
     }
 
     private fun parseOptions(source: String): Options {
         val matcher = AnalyzeUrl.paramPattern.matcher(source)
-        if (!matcher.find()) return Options(null, null, null)
+        if (!matcher.find()) return Options(null, null, null, null)
         val optionMap = runCatching {
             GSON.fromJsonObject<Map<String, String>>(source.substring(matcher.end())).getOrNull()
         }.getOrNull()
@@ -187,7 +197,14 @@ internal object LegadoPageImageOptionsParser {
             style = optionMap?.get("style"),
             width = optionMap?.get("width"),
             click = optionMap?.get("click"),
+            reviewCount = optionMap?.get("reviewCount"),
         )
+    }
+
+    private fun resolveReviewCount(style: String, options: Options): Int? {
+        if (style != "text" && style != "TEXT") return null
+        if (options.click.isNullOrBlank()) return null
+        return options.reviewCount?.toIntOrNull()?.takeIf { it > 0 }
     }
 
     private fun applyWidth(

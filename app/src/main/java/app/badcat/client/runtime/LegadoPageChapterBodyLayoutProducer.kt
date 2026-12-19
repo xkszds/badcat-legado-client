@@ -49,6 +49,7 @@ internal object LegadoPageChapterBodyLayoutProducer {
         imageParagraphSpacingPx: Float = 0f,
         imageTouchExtensionPx: Float = 0f,
         imageHorizontalOriginPx: Float = 0f,
+        reviewIconScalePercent: Int = 100,
         highlightRanges: List<LegadoPageHighlightRange> = emptyList(),
         paragraphEdges: List<LegadoPageHighlightSpacing.ParagraphEdge> = emptyList(),
     ): Result {
@@ -58,6 +59,7 @@ internal object LegadoPageChapterBodyLayoutProducer {
         require(imageParagraphSpacingPx.isFinite() && imageParagraphSpacingPx >= 0f)
         require(imageTouchExtensionPx.isFinite() && imageTouchExtensionPx >= 0f)
         require(imageHorizontalOriginPx.isFinite())
+        require(reviewIconScalePercent > 0)
 
         val capturedImageSizes = imageSizes.toMap()
         var layoutPosition = chapterLayoutStartUtf16
@@ -116,6 +118,7 @@ internal object LegadoPageChapterBodyLayoutProducer {
                         imageParagraphSpacingPx = imageParagraphSpacingPx,
                         imageTouchExtensionPx = imageTouchExtensionPx,
                         imageHorizontalOriginPx = imageHorizontalOriginPx,
+                        reviewIconScalePercent = reviewIconScalePercent,
                         paragraphEdges = paragraphEdges,
                         highlightRanges = highlightRanges,
                     )
@@ -201,6 +204,10 @@ internal object LegadoPageChapterBodyLayoutProducer {
                                 imageSize = resolved.imageSize,
                                 touchExtensionPx = imageTouchExtensionPx,
                                 click = resolved.click,
+                                reviewCount = resolved.reviewCount,
+                                reviewIconHeightPx = resolved.reviewCount?.let {
+                                    paint.textSize * reviewIconScalePercent / 100f
+                                },
                             )
                             lines += measuredLine.copy(
                                 columns = measuredLine.columns.map { column ->

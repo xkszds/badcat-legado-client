@@ -167,6 +167,7 @@ internal object LegadoPageReaderLayoutCoordinator {
             isScrollPageAnimation = request.isScrollPageAnimation,
             imageHorizontalOriginPx = 0f,
             imageTouchExtensionPx = request.imageTouchExtensionPx,
+            reviewIconScalePercent = input.style.reviewIconScalePercent,
             layoutInput = input,
             hasBodyContent = request.bodyTextList.any(String::isNotBlank),
             highlightRanges = highlightRanges,
@@ -204,6 +205,7 @@ internal object LegadoPageReaderLayoutCoordinator {
             isScrollPageAnimation = request.isScrollPageAnimation,
             imageParagraphSpacingPx = request.imageParagraphSpacingPx,
             imageTouchExtensionPx = request.imageTouchExtensionPx, imageHorizontalOriginPx = 0f,
+            reviewIconScalePercent = input.style.reviewIconScalePercent,
             highlightRanges = ranges,
             paragraphEdges = paragraphEdges,
         )

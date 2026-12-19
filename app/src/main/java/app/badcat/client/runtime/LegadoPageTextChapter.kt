@@ -82,12 +82,16 @@ internal data class LegadoPageImageColumn(
     val imageSize: LegadoPageImageSize?,
     val touchExtensionPx: Float,
     val click: String? = null,
+    val reviewCount: Int? = null,
+    val reviewIconHeightPx: Float? = null,
 ) : LegadoPageTypedColumn {
     override val chapterEnd: Int get() = chapterStart + 1
     init {
         requireValidColumnRange(startPx, endPx, chapterStart, chapterEnd)
         require(source.isNotBlank())
         require(touchExtensionPx.isFinite() && touchExtensionPx >= 0f)
+        require(reviewCount == null || reviewCount > 0)
+        require(reviewIconHeightPx == null || (reviewIconHeightPx.isFinite() && reviewIconHeightPx > 0f))
     }
     override fun isTouch(xPx: Float, yPx: Float, relativeOffsetPx: Float): Boolean =
         xPx.isFinite() && xPx > startPx && xPx < endPx + touchExtensionPx
