@@ -92,7 +92,7 @@ class LegadoPageHtmlLayoutProducerTest {
     @Test
     fun htmlInlineStyleSpansSurviveMeasurementAsNativeColumnMetadata() {
         val result = LegadoPageHtmlLayoutProducer.produce(
-            html = "<b>Bold</b><i>Italic</i><u>Under</u><s>Strike</s><span style='background-color:#ffeeaa'>Mark</span>",
+            html = "<b>Bold</b><i>Italic</i><u>Under</u><strike>Strike</strike><font bgcolor='#ffeeaa'>Mark</font>",
             paint = TextPaint().apply { textSize = 20f },
             chapterStartUtf16 = 5,
             paragraphNumber = 2,
