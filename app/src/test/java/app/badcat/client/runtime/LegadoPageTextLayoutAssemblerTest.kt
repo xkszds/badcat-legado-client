@@ -58,6 +58,66 @@ class LegadoPageTextLayoutAssemblerTest {
     }
 
     @Test
+    fun explicitNewpageBoundarySplitsPagesEvenWhenHeightWouldFit() {
+        val chapter = LegadoPageTextLayoutAssembler.assemble(
+            context.copy(pageHeightPx = 100f),
+            listOf(
+                measured("abcd", 0, 0f, 8f, 10f),
+                measured("efgh", 4, 12f, 20f, 22f),
+            ),
+            isCompleted = true,
+            pageBreakOffsets = listOf(4),
+        )
+
+        assertEquals(2, chapter.pageSize)
+        assertEquals(listOf(0, 4), chapter.pages.map { it.chapterPosition })
+        assertEquals("abcd", chapter.pages[0].text)
+        assertEquals("efgh", chapter.pages[1].text)
+        assertEquals(0f, chapter.pages[1].lines.single().lineTopPx)
+    }
+
+    @Test
+    fun leadingAndTrailingPageBreaksDoNotCreateEmptyPages() {
+        val chapter = LegadoPageTextLayoutAssembler.assemble(
+            context.copy(pageHeightPx = 100f),
+            listOf(
+                measured("abcd", 0, 0f, 8f, 10f),
+                measured("efgh", 4, 12f, 20f, 22f),
+            ),
+            isCompleted = true,
+            pageBreakOffsets = listOf(0, 4, 8),
+        )
+
+        assertEquals(2, chapter.pageSize)
+        assertEquals(listOf("abcd", "efgh"), chapter.pages.map { it.text })
+    }
+
+    @Test
+    fun rejectsPageBreaksInsideMeasuredLinesOrOutsideChapterLayout() {
+        val lines = listOf(measured("abcd", 0, 0f, 8f, 10f))
+        try {
+            LegadoPageTextLayoutAssembler.assemble(
+                context,
+                lines,
+                isCompleted = true,
+                pageBreakOffsets = listOf(2),
+            )
+            throw AssertionError("Mid-line page break was accepted")
+        } catch (_: IllegalArgumentException) {
+        }
+        try {
+            LegadoPageTextLayoutAssembler.assemble(
+                context,
+                lines,
+                isCompleted = true,
+                pageBreakOffsets = listOf(99),
+            )
+            throw AssertionError("Out-of-range page break was accepted")
+        } catch (_: IllegalArgumentException) {
+        }
+    }
+
+    @Test
     fun linesAndTheirMeasuredColumnsAreRetainedOnTheOwningPage() {
         val column = LegadoPageTextColumn(2f, 12f, 0, 4, "word")
         val chapter = LegadoPageTextLayoutAssembler.assemble(

@@ -1,11 +1,20 @@
-## 1697 — Add explicit UTF-16 source-to-layout mapping primitives (PHASE 3; SOURCE + UNIT REGRESSION ADDED, NOT RUN)
+## 1698 — Make measured page assembly consume explicit [newpage] boundaries (PHASE 3; SOURCE + UNIT REGRESSION ADDED, NOT RUN)
 
-- 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `4b0249acb65dc8ed61de9de7e0e24f7a52a6ae0b`。
-- Added a bidirectional immutable UTF-16 map with distinct source-backed, replacement, removed and synthetic spans. It models image-tag placeholders, removed `[newpage]` markup and synthetic paragraph newlines without guessing offsets; removed spans map to the following visible layout boundary, and synthetic spans retain an explicit source anchor.
-- Extended the chapter content plan to retain the exact original source range of extracted `<usehtml>` bodies, including leading whitespace and supplementary characters. This fixes the prior ambiguity where extracted HTML text length differed from its original source range.
-- Added focused JVM regression sources for supplementary-plane UTF-16 text, image replacement, removed page-break markup, synthetic newlines, invalid/incomplete maps and HTML body source ranges.
-- This is a mapping contract and planner correction only: it is not yet consumed by the production chapter producer; HTML entity decoding/Spanned offsets, image sizing/columns, title orchestration, page-break-aware assembly and reader publication remain open. Tests NOT EXECUTED; compilation unverified. No Gradle/build/CI/APK/workflow/UI/original APK/data/server action.
-- Next: make the chapter producer emit this map from its exact upstream transformations, then use the mapped measured positions to build HTML/image columns and page-break-aware pages.
+- 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `cbf7ede7e6075a15c541c58e429830440cf3a011`。
+- Extended the measured-line assembler to consume ordered absolute UTF-16 page-break offsets. A break now finishes the current non-empty page before the first measured line at/after that boundary, even when the page-height limit would otherwise fit both lines; leading/trailing breaks do not create empty pages.
+- Rejects out-of-range, unordered and mid-line break offsets rather than silently splitting text or manufacturing positions. Existing measured line geometry, columns, review attachment and actual first-line chapter positions remain authoritative.
+- Added JVM regression sources for explicit page splitting, empty-page suppression and invalid break offsets. Tests NOT EXECUTED; compilation unverified.
+- This closes only the assembler's page-break consumer contract. The chapter-body producer's emitted offsets are not yet connected to this assembler; source/layout mapping consumption, HTML/image/title orchestration and production reader/page-offset publication remain open. No Gradle/build/CI/APK/workflow/UI/original APK/data/server action.
+- Next: wire the chapter producer's page-break offsets and source/layout map into one request-fenced chapter layout producer, then add real HTML/image column paths.
+
+## 1698 — Make measured page assembly consume explicit [newpage] boundaries (PHASE 3; SOURCE + UNIT REGRESSION ADDED, NOT RUN)
+
+- 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `cbf7ede7e6075a15c541c58e429830440cf3a011`。
+- Extended the measured-line assembler to consume ordered absolute UTF-16 page-break offsets. A break now finishes the current non-empty page before the first measured line at/after that boundary, even when the page-height limit would otherwise fit both lines; leading/trailing breaks do not create empty pages.
+- Rejects out-of-range, unordered and mid-line break offsets rather than silently splitting text or manufacturing positions. Existing measured line geometry, columns, review attachment and actual first-line chapter positions remain authoritative.
+- Added JVM regression sources for explicit page splitting, empty-page suppression and invalid break offsets. Tests NOT EXECUTED; compilation unverified.
+- This closes only the assembler's page-break consumer contract. The chapter-body producer's emitted offsets are not yet connected to this assembler; source/layout mapping consumption, HTML/image/title orchestration and production reader/page-offset publication remain open. No Gradle/build/CI/APK/workflow/UI/original APK/data/server action.
+- Next: wire the chapter producer's page-break offsets and source/layout map into one request-fenced chapter layout producer, then add real HTML/image column paths.
 
 ## 1694 — Retain the full request fence in review-column inputs (PHASE 3; SOURCE REGRESSION UPDATED, NOT RUN)
 
@@ -995,13 +1004,12 @@
 
 ## 唯一下一步
 
-继续第三阶段真实分页生产链，按依赖顺序闭合：
-1. 让章节 producer 根据固定上游实际转换过程构建并消费 1697 source-to-layout map；明确普通文本、图片标签替换、HTML body、[newpage] 删除和合成换行的 UTF-16 对应关系。
-2. 迁入 pinned TextChapterLayout 的 HTML Spanned/HTML 列、图片替换与 ImageColumn 生成；只使用已捕获的本地图片尺寸，未解析尺寸保持 fail-closed，不调用 ImageProvider 的下载/缓存副作用。
-3. 迁入标题/标题图片/标题编号、段落分段、Ruby、替换规则与 highlight-spacing 的完整测量几何，保留上游段落编号和每行真实 FontMetrics。
-4. 将 [newpage] 作为实际 page assembler 的分页边界，而不只是记录 offset；跨页段落和图片位置必须由真实测量列决定。
-5. 将完整 producer 接入现有阅读请求链，使用 session/request/source/book/chapter/version fence 拒绝过期结果；只从实际 TextPage.chapterPosition 生成页偏移并发布到 reader/read-aloud。
-6. 每次同步回归源码与四份必读状态文档；所有第三阶段差异闭合前不启动第一层验证、八大类验收或 APK 构建。
+继续第三阶段真实分页生产链：
+1. 将 1695–1698 的分块计划、source/layout map、普通文本测量和 [newpage] 边界消费接成单一 request-fenced chapter producer；不能仅有彼此独立的 helper。
+2. 迁入 pinned TextChapterLayout 的 HTML Spanned/HTML 列、图片标签替换、ImageColumn 和图片点击区域；仅消费已捕获的本地图片尺寸，缺失资源 fail-closed。
+3. 闭合标题/标题图片/标题编号、段落分段、Ruby、替换规则、highlight-spacing 与 per-line FontMetrics。
+4. 将实际测量列和页面组装结果接入阅读请求链，拒绝过期 session/request/source/book/chapter/version；页偏移只从真实 TextPage.chapterPosition 生成并发布。
+5. 所有第三阶段差异闭合并同步必读文档后，才进入第一层验证；八大类验收、APK 和 CI 均不在本轮自动启动。
 
 ## 执行边界
 

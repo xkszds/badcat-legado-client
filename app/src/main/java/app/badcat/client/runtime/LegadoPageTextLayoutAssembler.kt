@@ -72,6 +72,8 @@ internal object LegadoPageTextLayoutAssembler {
         measuredLines: List<LegadoPageMeasuredLineInput>,
         isCompleted: Boolean,
         reviewInputs: LegadoPageReviewColumnInputs? = null,
+        /** Absolute UTF-16 layout positions emitted for pinned [newpage] directives. */
+        pageBreakOffsets: List<Int> = emptyList(),
     ): LegadoPageTextChapter {
         val linesWithReviews = reviewInputs?.let { inputs ->
             require(
@@ -86,6 +88,17 @@ internal object LegadoPageTextLayoutAssembler {
         }) { "Measured lines must be ordered by chapter position and vertical position" }
 
         val layoutLength = context.titleLayoutLength.toLong() + context.chapterTextLength.toLong()
+        require(pageBreakOffsets.all { it >= 0 && it.toLong() <= layoutLength }) {
+            "Page-break offsets exceed the chapter's UTF-16 layout range"
+        }
+        require(pageBreakOffsets.zipWithNext().all { (left, right) -> right >= left }) {
+            "Page-break offsets must be ordered"
+        }
+        require(pageBreakOffsets.none { offset ->
+            linesWithReviews.any { line ->
+                offset > line.chapterPosition && offset < line.chapterPosition + line.text.length
+            }
+        }) { "A page-break offset cannot split a measured text line" }
         require(linesWithReviews.all { line ->
             line.chapterPosition.toLong() + line.text.length.toLong() <= layoutLength
         }) { "Measured lines exceed the chapter's UTF-16 layout range" }
@@ -94,6 +107,7 @@ internal object LegadoPageTextLayoutAssembler {
         var pageLines = ArrayList<LegadoPageTextLine>()
         var pageTop = measuredLines.firstOrNull()?.lineTopPx ?: 0f
         var pageBottom = pageTop
+        var nextPageBreakIndex = 0
 
         fun finishPage() {
             if (pageLines.isEmpty()) return
@@ -110,6 +124,12 @@ internal object LegadoPageTextLayoutAssembler {
         }
 
         linesWithReviews.forEach { measured ->
+            while (nextPageBreakIndex < pageBreakOffsets.size &&
+                pageBreakOffsets[nextPageBreakIndex] <= measured.chapterPosition
+            ) {
+                if (pageLines.isNotEmpty()) finishPage()
+                nextPageBreakIndex++
+            }
             val lineHeight = measured.lineBottomPx - measured.lineTopPx
             val wouldOverflow = pageLines.isNotEmpty() &&
                 measured.lineBottomPx - pageTop > context.pageHeightPx

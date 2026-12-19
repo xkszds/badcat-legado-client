@@ -1,3 +1,12 @@
+## 1698 — Make measured page assembly consume explicit [newpage] boundaries (PHASE 3; SOURCE + UNIT REGRESSION ADDED, NOT RUN)
+
+- 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `cbf7ede7e6075a15c541c58e429830440cf3a011`。
+- Extended the measured-line assembler to consume ordered absolute UTF-16 page-break offsets. A break now finishes the current non-empty page before the first measured line at/after that boundary, even when the page-height limit would otherwise fit both lines; leading/trailing breaks do not create empty pages.
+- Rejects out-of-range, unordered and mid-line break offsets rather than silently splitting text or manufacturing positions. Existing measured line geometry, columns, review attachment and actual first-line chapter positions remain authoritative.
+- Added JVM regression sources for explicit page splitting, empty-page suppression and invalid break offsets. Tests NOT EXECUTED; compilation unverified.
+- This closes only the assembler's page-break consumer contract. The chapter-body producer's emitted offsets are not yet connected to this assembler; source/layout mapping consumption, HTML/image/title orchestration and production reader/page-offset publication remain open. No Gradle/build/CI/APK/workflow/UI/original APK/data/server action.
+- Next: wire the chapter producer's page-break offsets and source/layout map into one request-fenced chapter layout producer, then add real HTML/image column paths.
+
 ## 1697 — Add explicit UTF-16 source-to-layout mapping primitives (PHASE 3; SOURCE + UNIT REGRESSION ADDED, NOT RUN)
 
 - 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `4b0249acb65dc8ed61de9de7e0e24f7a52a6ae0b`。
