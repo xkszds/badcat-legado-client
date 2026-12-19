@@ -7,6 +7,7 @@ import android.text.TextPaint
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.legado.app.help.HighlightStyle
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -54,7 +55,7 @@ class LegadoPageHighlightRendererTest {
         val range = LegadoPageHighlightRange(
             0, 1, HighlightStyle(fill = Color.RED, fillShape = HighlightStyle.FillShape.PILL),
         )
-        assertEquals(true, LegadoPageHighlightRenderer.supports(listOf(range)))
+        assertTrue(LegadoPageHighlightRenderer.supports(listOf(range)))
         LegadoPageHighlightRenderer.drawFills(Canvas(bitmap), line(), listOf(range), 1f)
         assertEquals(Color.RED, bitmap.getPixel(15, 54))
         assertEquals(Color.TRANSPARENT, bitmap.getPixel(5, 49))
@@ -64,6 +65,7 @@ class LegadoPageHighlightRendererTest {
     fun htmlSuperscriptHighlightFillUsesItsShiftedBaseline() {
         val bitmap = bitmap()
         val line = line()
+        line.removeColumns { true }
         line.addColumn(
             LegadoPageHtmlColumn(
                 startPx = 10f,

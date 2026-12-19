@@ -1,3 +1,9 @@
+## 1778 — Fence MetricAffectingSpan measure/draw divergence and correct locale run grouping (SOURCE + ANDROID REGRESSION ADDED; NOT RUN)
+
+- 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `ba01705959d72e67518e401d50fe84c953faabad`。
+- Final source review found two issues: the native HTML producer captured only MetricAffectingSpan draw state without checking that StaticLayout's measure state matched it, and LocaleList was duplicated in one run comparator but omitted from decoration-run grouping. The producer now captures measure and draw TextPaint independently and fails closed to WebView when any retained metric/shaping property differs; locale is compared exactly once in both run-grouping paths. The superscript fill regression fixture was also corrected to avoid overlapping duplicate columns.
+- Added an Android regression for deliberately divergent measure/draw spans and strengthened reader contract assertions. Tests NOT EXECUTED; compilation and API 28/35 verification remain unverified. HighlightSpacing second-pass reflow, explicit horizontal padding, metric-changing highlight styles, custom CSS, remaining HTML spans, double-page layout and page animations remain open. No CI/workflow/build/APK/server/original APK/data action.
+
 ## 1777 — Preserve LocaleSpan/TextPaint textLocales through native HTML measurement and drawing (SOURCE + ANDROID REGRESSION ADDED; NOT RUN)
 
 - 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `937404e6690eb9a20843c6adf019c8a8300122f4`。

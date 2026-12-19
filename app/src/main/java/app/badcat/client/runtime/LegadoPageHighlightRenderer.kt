@@ -234,7 +234,6 @@ internal object LegadoPageHighlightRenderer {
                     first.isFakeBoldText == next.isFakeBoldText &&
                     first.fontFeatureSettings == next.fontFeatureSettings &&
                     first.fontVariationSettings == next.fontVariationSettings &&
-                    first.textLocales == next.textLocales &&
                     first.textLocales == next.textLocales
             first is LegadoPageTextColumn && next is LegadoPageTextColumn -> true
             else -> false
@@ -253,7 +252,8 @@ internal object LegadoPageHighlightRenderer {
                     first.letterSpacing == next.letterSpacing &&
                     first.isFakeBoldText == next.isFakeBoldText &&
                     first.fontFeatureSettings == next.fontFeatureSettings &&
-                    first.fontVariationSettings == next.fontVariationSettings
+                    first.fontVariationSettings == next.fontVariationSettings &&
+                    first.textLocales == next.textLocales
             first is LegadoPageTextColumn && next is LegadoPageTextColumn -> true
             else -> false
         }

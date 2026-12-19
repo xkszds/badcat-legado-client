@@ -14,6 +14,11 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class LegadoPageHtmlLayoutProducerTest {
+    private class MismatchedMetricSpan : MetricAffectingSpan() {
+        override fun updateMeasureState(paint: TextPaint) { paint.textScaleX = 1.1f }
+        override fun updateDrawState(paint: TextPaint) { paint.textScaleX = 1.3f }
+    }
+
     private class ExtendedMetricSpan : MetricAffectingSpan() {
         override fun updateMeasureState(paint: TextPaint) {
             paint.textScaleX = 1.25f
@@ -84,6 +89,29 @@ class LegadoPageHtmlLayoutProducerTest {
         assertEquals("kern", wide.fontFeatureSettings)
         assertEquals("'wght' 650", wide.fontVariationSettings)
         assertEquals("ja", wide.textLocales?.toLanguageTags())
+    }
+
+    @Test
+    fun metricSpanWithDifferentMeasureAndDrawStateFailsClosed() {
+        val html = "Mismatched"
+        val paint = TextPaint().apply { textSize = 20f }
+        val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(html, 1f, emptyMap(), 300)
+        val styled = SpannableString(parsed.spanned)
+        styled.setSpan(MismatchedMetricSpan(), 0, styled.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        val result = LegadoPageHtmlLayoutProducer.produce(
+            html = html,
+            paint = paint,
+            chapterStartUtf16 = 0,
+            paragraphNumber = 1,
+            topPx = 0f,
+            lineWidthPx = 300,
+            imageStyle = null,
+            imageSizes = emptyMap(),
+            visibleWidthPx = 300,
+            parsedOverride = parsed.copy(spanned = styled),
+        )
+        assertFalse(result.isComplete)
+        assertEquals("html-metric-span-measure-draw-mismatch", result.unsupportedReason)
     }
 
     @Test

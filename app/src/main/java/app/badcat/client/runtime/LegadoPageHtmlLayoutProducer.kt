@@ -223,9 +223,15 @@ internal object LegadoPageHtmlLayoutProducer {
                 val isRule = spanned.getSpans(
                     index, next, LegadoPageHtmlSpannedParser.HorizontalRuleSpan::class.java,
                 ).isNotEmpty()
+                val metricSpans = spanned.getSpans(index, next, MetricAffectingSpan::class.java)
+                val measurePaint = TextPaint(paint)
                 val metricPaint = TextPaint(paint)
-                spanned.getSpans(index, next, MetricAffectingSpan::class.java)
-                    .forEach { it.updateDrawState(metricPaint) }
+                metricSpans.forEach { it.updateMeasureState(measurePaint) }
+                metricSpans.forEach { it.updateDrawState(metricPaint) }
+                if (!sameMetricPaintState(measurePaint, metricPaint)) {
+                    return incomplete(lines, chapterStartUtf16 + index, durY,
+                        "html-metric-span-measure-draw-mismatch")
+                }
                 val size = metricPaint.textSize.coerceAtLeast(1f)
                 val color = spanned.getSpans(index, next, ForegroundColorSpan::class.java)
                     .firstOrNull()?.foregroundColor
@@ -275,6 +281,18 @@ internal object LegadoPageHtmlLayoutProducer {
             sourceLayoutMap = sourceMap,
         )
     }
+
+    private fun sameMetricPaintState(measured: TextPaint, drawn: TextPaint): Boolean =
+        measured.textSize == drawn.textSize &&
+            measured.textScaleX == drawn.textScaleX &&
+            measured.textSkewX == drawn.textSkewX &&
+            measured.letterSpacing == drawn.letterSpacing &&
+            measured.typeface == drawn.typeface &&
+            measured.baselineShift == drawn.baselineShift &&
+            measured.isFakeBoldText == drawn.isFakeBoldText &&
+            measured.fontFeatureSettings == drawn.fontFeatureSettings &&
+            measured.fontVariationSettings == drawn.fontVariationSettings &&
+            measured.textLocales == drawn.textLocales
 
     private val unsupportedCssMarker = Regex(
         """(?is)<style\b|<link\b[^>]*\brel\s*=\s*["']?stylesheet|(?:\sstyle|\sclass|\sid)\s*="""
