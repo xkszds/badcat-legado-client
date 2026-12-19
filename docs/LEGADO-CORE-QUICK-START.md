@@ -1,3 +1,10 @@
+## 1749 — Connect source-to-layout offsets to native read-aloud highlighting (SOURCE PATH ADDED, NOT RUN)
+
+- 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `0d4150104cff9da2d2ce2b096792b9e8f9e3efc4`。
+- Extended the assembled chapter result to retain its verified source/layout map. The native page view now maps the read-aloud UTF-16 source position through that map and the measured title prefix into the exact typed text/HTML/image column, draws a transient active-column background, and follows the corresponding measured page without feeding a layout offset back into the source-coordinate progress store.
+- Connected the native Activity's speech-follow and clear-highlight paths to the new source-to-layout bridge. The page table remains publishable only when page starts and rendered page count are one-to-one.
+- This is the transient read-aloud highlight path, not the full pinned HighlightSpacing/HighlightDraw style system or persistent/manual highlight decoration. Tests NOT EXECUTED; compilation/runtime unverified. No CI/workflow/build/APK/server/original APK/data action.
+
 ## 1748 — Enforce one-to-one page-table publication and normalize image request URLs (SOURCE REVIEW UPDATED, NOT RUN)
 
 - 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `c2d49d4cb299e0f734ec7c9b0d0c2dcd5c369172`。

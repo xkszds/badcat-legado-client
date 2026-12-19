@@ -79,6 +79,7 @@ internal data class LegadoPageMeasuredLineInput(
 internal data class LegadoPageTextChapterLayoutResult(
     val chapter: LegadoPageTextChapter,
     val pageOffsetTable: ReadAloudPageOffsetTable?,
+    val sourceLayoutMap: LegadoPageSourceLayoutMap? = null,
 )
 
 internal object LegadoPageTextLayoutAssembler {
@@ -115,7 +116,7 @@ internal object LegadoPageTextLayoutAssembler {
                 complete = titleComplete && bodyResult.isComplete,
             )
         }
-        return LegadoPageTextChapterLayoutResult(chapter, pageOffsets)
+        return LegadoPageTextChapterLayoutResult(chapter, pageOffsets, sourceMap)
     }
 
     /**

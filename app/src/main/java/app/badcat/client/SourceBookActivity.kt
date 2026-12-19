@@ -47,6 +47,7 @@ import io.legado.app.model.ParagraphTtsStopped
 import io.legado.app.constant.BookType
 import io.legado.app.constant.PunctuationCompressMode
 import io.legado.app.help.config.ReadBookConfig
+import io.legado.app.model.analyzeRule.AnalyzeUrl
 import io.legado.app.help.config.AppConfig
 import io.legado.app.constant.EventBus
 import io.legado.app.constant.Status
@@ -589,6 +590,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
     private var nativePageLayoutJob: Job? = null
     @Volatile private var nativePageLayoutGeneration: Long = 0L
     @Volatile private var nativePageOffsetTable: ReadAloudPageOffsetTable? = null
+    private var nativePageLayoutResult: app.badcat.client.runtime.LegadoPageTextChapterLayoutResult? = null
     @Volatile private var nativePageReady: Boolean = false
     private var nativePageReaderActive: Boolean = false
     private lateinit var previousButton: android.widget.Button
@@ -801,7 +803,10 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                 } else {
                     ReaderImagePreview.show(
                         this@SourceChapterActivity,
-                        anchor?.sourceUrl ?: column.source.substringBefore(Regex(",\\s*\\{").find(column.source)?.range?.first ?: column.source.length),
+                        anchor?.sourceUrl ?: run {
+                            val matcher = AnalyzeUrl.paramPattern.matcher(column.source)
+                            if (matcher.find()) column.source.substring(0, matcher.start()) else column.source
+                        },
                         sourceId,
                     )
                 }
@@ -1113,7 +1118,14 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
 
     override fun syncReadAloudProgress(positionUtf16: Int) {
         if (nativePageReaderActive) {
-            nativePageOffsetTable?.pageIndexForPosition(positionUtf16)?.let(pageReaderView::showPage)
+            nativePageOffsetTable?.let { table ->
+                nativePageLayoutResult?.sourceLayoutMap?.let { map ->
+                    pageReaderView.setReadAloudPosition(
+                        positionUtf16, map, nativePageLayoutResult?.chapter?.titleLayoutLength ?: 0, table,
+                    )
+                }
+            }
+            updateReaderProgress()
             return
         }
         val speechGeneration = readerScrollState.requestSpeechFollow()
@@ -1163,7 +1175,14 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             val normalized = ReadAloudTextMap.normalizeText(currentChapterText)
             val target = positionUtf16.coerceIn(0, normalized.length)
             if (nativePageReaderActive) {
-                nativePageOffsetTable?.pageIndexForPosition(target)?.let(pageReaderView::showPage)
+                nativePageOffsetTable?.let { table ->
+                    nativePageLayoutResult?.sourceLayoutMap?.let { map ->
+                        pageReaderView.setReadAloudPosition(
+                            target, map, nativePageLayoutResult?.chapter?.titleLayoutLength ?: 0, table,
+                        )
+                    }
+                }
+                updateReaderProgress()
                 return@post
             }
             if (paragraphModeActive) {
@@ -1233,6 +1252,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         mainHandler.post {
             if (!readAloudHostActive || !::body.isInitialized) return@post
             if (paragraphModeActive && ::paragraphAdapter.isInitialized) paragraphAdapter.setActive(null)
+            if (nativePageReaderActive && ::pageReaderView.isInitialized) pageReaderView.clearReadAloudPosition()
             body.evaluateJavascript(
                 "(function(){document.querySelectorAll('.reader-paragraph.read-aloud-active').forEach(function(item){item.classList.remove('read-aloud-active');});return true;})();",
                 null,
@@ -2151,6 +2171,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         nativePageReady = false
         nativePageReaderActive = false
         nativePageOffsetTable = null
+        nativePageLayoutResult = null
         pageReaderView.clearChapter()
         pageReaderView.visibility = View.INVISIBLE
         pageReaderView.post {
@@ -2303,6 +2324,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                         return@launch
                     }
                     nativePageOffsetTable = pageTable
+                    nativePageLayoutResult = layout.layout
                     pageReaderView.setBackgroundColor(background)
                     pageReaderView.submitChapter(layout.layout.chapter, sourceId)
                     nativePageReady = true
@@ -2321,6 +2343,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                     if (current()) {
                         nativePageReady = false
                         nativePageOffsetTable = null
+                        nativePageLayoutResult = null
                         nativePageReaderActive = false
                         pageReaderView.visibility = View.GONE
                         body.visibility = View.VISIBLE
@@ -2441,6 +2464,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         nativePageLayoutJob = null
         nativePageReady = false
         nativePageOffsetTable = null
+        nativePageLayoutResult = null
         if (::pageReaderView.isInitialized) pageReaderView.clearChapter()
         imageClickGeneration++
         imageClickJob?.cancel()

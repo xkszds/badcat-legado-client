@@ -45,8 +45,13 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
     private val bitmaps = LinkedHashMap<String, Bitmap>()
     private val targets = LinkedHashMap<String, CustomTarget<Bitmap>>()
     private var imageRequestGeneration = 0L
+    private var activeLayoutPosition: Int? = null
     private val defaultTextPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply {
         color = Color.DKGRAY
+        style = Paint.Style.FILL
+    }
+    private val activeReadAloudPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.argb(72, 45, 125, 210)
         style = Paint.Style.FILL
     }
     private val rulePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -73,6 +78,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         chapter = value
         sourceId = imageSourceId
         pageIndex = 0
+        activeLayoutPosition = null
         requestVisiblePageImages()
         updateAccessibilityDescription()
         invalidate()
@@ -87,7 +93,9 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         updateAccessibilityDescription()
     }
 
-    fun showPage(index: Int): Boolean {
+    fun showPage(index: Int): Boolean = setPage(index, notifyHost = true)
+
+    private fun setPage(index: Int, notifyHost: Boolean): Boolean {
         val pages = chapter?.pages ?: return false
         if (index !in pages.indices || index == pageIndex) return false
         pageIndex = index
@@ -95,8 +103,29 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         requestVisiblePageImages()
         updateAccessibilityDescription()
         invalidate()
-        dispatchPageChanged()
+        if (notifyHost) dispatchPageChanged()
         return true
+    }
+
+    fun setReadAloudPosition(
+        sourcePositionUtf16: Int,
+        sourceLayoutMap: LegadoPageSourceLayoutMap,
+        titleLayoutLengthUtf16: Int,
+        pageOffsetTable: ReadAloudPageOffsetTable,
+    ) {
+        val bodyPosition = sourceLayoutMap.sourceToLayout(
+            sourcePositionUtf16.coerceIn(0, sourceLayoutMap.sourceLengthUtf16),
+        ) ?: return
+        activeLayoutPosition = Math.addExact(titleLayoutLengthUtf16, bodyPosition)
+        pageOffsetTable.pageIndexForPosition(sourcePositionUtf16)
+            .takeIf { it >= 0 }?.let { setPage(it, notifyHost = false) }
+        invalidate()
+    }
+
+    fun clearReadAloudPosition() {
+        if (activeLayoutPosition == null) return
+        activeLayoutPosition = null
+        invalidate()
     }
 
     fun nextPage(): Boolean = showPage(pageIndex + 1)
@@ -109,6 +138,24 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         canvas.translate(paddingLeft.toFloat(), paddingTop.toFloat())
         page.lines.forEach { line ->
             val baseline = line.lineBasePx
+            val activePosition = activeLayoutPosition
+            if (activePosition != null) {
+                val activeColumn = line.columns.firstOrNull { column ->
+                    when (column) {
+                        is LegadoPageTextColumn -> activePosition in column.chapterStart until column.chapterEnd
+                        is LegadoPageHtmlColumn -> activePosition in column.chapterStart until column.chapterEnd
+                        is LegadoPageImageColumn -> activePosition == column.chapterStart
+                        else -> false
+                    }
+                }
+                if (activeColumn != null) {
+                    canvas.drawRect(
+                        activeColumn.startPx, line.lineTopPx,
+                        activeColumn.endPx, line.lineBottomPx,
+                        activeReadAloudPaint,
+                    )
+                }
+            }
             line.columns.forEach { column ->
                 when (column) {
                     is LegadoPageTextColumn -> {
