@@ -62,8 +62,12 @@ internal object LegadoPageParagraphLayoutProducer {
             "Line height cannot be smaller than the captured paint metrics"
         }
         if (text.isEmpty()) return emptyList()
-        require(highlightRanges.isEmpty() || !useZhLayout) {
-            "Metric highlight reflow requires the measured StaticLayout path"
+        val hasZhLayoutFontSizeHighlight = useZhLayout && highlightRanges.any { range ->
+            range.startUtf16 < chapterStartUtf16 + text.length &&
+                range.endUtf16 > chapterStartUtf16 && range.style.fontSize != null
+        }
+        require(!hasZhLayoutFontSizeHighlight) {
+            "Font-size highlight reflow requires the measured StaticLayout path"
         }
 
         val effectivePunctuationMode =

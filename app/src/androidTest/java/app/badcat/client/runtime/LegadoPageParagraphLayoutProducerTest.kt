@@ -295,6 +295,52 @@ class LegadoPageParagraphLayoutProducerTest {
     }
 
     @Test
+    fun zhLayoutLetterSpacingHighlightChangesMeasuredWrappingAndKeepsUtf16Positions() {
+        val text = "天地玄黄宇宙洪荒日月盈昃"
+        val base = LegadoPageParagraphLayoutProducer.produce(
+            text, paint(), 10, 2, 0f, 70, 26f, 1f,
+            PunctuationCompressMode.None, true,
+        )
+        val highlighted = LegadoPageParagraphLayoutProducer.produce(
+            text, paint(), 10, 2, 0f, 70, 26f, 1f,
+            PunctuationCompressMode.None, true,
+            highlightRanges = listOf(
+                LegadoPageHighlightRange(10, 10 + text.length, HighlightStyle(letterSpacing = 0.3f)),
+            ),
+        )
+        assertTrue(highlighted.size > base.size)
+        assertEquals(text, highlighted.joinToString("") { it.text })
+        assertEquals(10, highlighted.first().chapterPosition)
+        assertTrue(highlighted.zipWithNext().all { (left, right) ->
+            left.chapterPosition + left.text.length == right.chapterPosition
+        })
+    }
+
+    @Test
+    fun zhLayoutReservedPaddingKeepsGlyphDrawOffsetAndSourceText() {
+        val text = "天地玄黄宇宙洪荒"
+        val highlighted = LegadoPageParagraphLayoutProducer.produce(
+            text, paint().apply { density = 1f }, 20, 3, 0f, 70, 26f, 1f,
+            PunctuationCompressMode.None, true,
+            highlightRanges = listOf(
+                LegadoPageHighlightRange(20, 24, HighlightStyle(horizontalPadding = 8f, reserveTextSpace = true)),
+            ),
+        )
+        val first = highlighted.first().columns.filterIsInstance<LegadoPageTextColumn>().first()
+        assertEquals(text, highlighted.joinToString("") { it.text })
+        assertTrue(first.drawOffsetPx >= 8f)
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun zhLayoutFontSizeHighlightFailsClosedUntilVariableLineMetricsAreSupported() {
+        LegadoPageParagraphLayoutProducer.produce(
+            "天地玄黄", paint(), 0, 1, 0f, 70, 26f, 1f,
+            PunctuationCompressMode.None, true,
+            highlightRanges = listOf(LegadoPageHighlightRange(0, 4, HighlightStyle(fontSize = 32f))),
+        )
+    }
+
+    @Test
     fun unmatchedMetricRangesDoNotChangeParagraphLineMetrics() {
         val text = "ABCD"
         val base = LegadoPageParagraphLayoutProducer.produce(

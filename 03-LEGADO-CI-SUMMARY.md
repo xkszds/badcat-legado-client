@@ -1,3 +1,9 @@
+## 1793 — Admit safe ZhLayout letter-spacing and reserved-padding reflow (SOURCE + ANDROID/CONTRACT REGRESSIONS ADDED; NOT RUN)
+
+- 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `5e93c94a1416c79c8615ef78d06d956199a8af8a`。
+- The native paragraph producer now uses its existing per-codepoint width-override and draw-offset path for ZhLayout letter-spacing and reserved horizontal padding. The coordinator admits these safe body metric ranges when block types are native-supported, but keeps ZhLayout font-size highlights on WebView because the current ZhLayout line-height model cannot yet represent variable per-run font metrics. StaticLayout HTML/text font-size highlights remain supported.
+- Added ZhLayout letter-spacing wrap, reserved-padding draw-offset and font-size fail-closed regressions plus coordinator contract coverage. Tests NOT EXECUTED; compilation unverified. No CI/workflow/build/APK/server/original APK/data action.
+
 ## 1792 — Reflow native HTML font-size and letter-spacing highlight runs (SOURCE + ANDROID/CONTRACT REGRESSIONS ADDED; NOT RUN)
 
 - 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `0a7b25e016358d6827d257d50694f9a6f86804ae`。
@@ -36,12 +42,12 @@
 
 Concise status for the third-category pagination migration and its first-layer validation boundary; not a per-run CI ledger.
 
-## Current status — record 1792
+## Current status — record 1793
 
 - Native measured-page Canvas reader is live-wired with request fencing, page progress/bookmark/read-aloud mapping and WebView fallback.
 - Common HTML inline and complete MetricAffectingSpan paint state, BulletSpan/QuoteSpan decorations, superscript/subscript baselines, compatible non-metric custom-font highlights, line-local-to-page-local highlight drawing, and PILL-only rounded caps are retained.
 - Body font-size, highlight letter-spacing and custom-font metric styles on plain StaticLayout text use a request-fenced second measurement pass; plain StaticLayout chapter titles now receive their own fenced metric-highlight remeasurement, with UTF-16 title-anchor equality checked before body measurement. Body source-map stability and source/book/body/title/highlight-markup and viewport lifecycle fences remain checked. Run widths preserve pinned API 35 letter-spacing edge compensation and review-marker semantics. Android regressions include title width/line height, body wrapping, indent, final page boundaries, read-aloud offsets and metric+PILL renderer support. Unit expectations cover combined/overlapping/separate metric+PILL ranges. NOT EXECUTED.
-- Metric + PILL and explicit horizontal-padding highlights are admitted for supported plain StaticLayout text; PILL-only HTML paragraph edges use a request-fenced second StaticLayout measurement; explicit HTML reserveTextSpace padding uses breakable per-codepoint ReplacementSpans; HTML fontSize/letterSpacing highlights now use a request-fenced HtmlHighlightMetricsSpan while retaining base HTML paint metadata for single-pass Canvas drawing; reserveTextSpace uses per-glyph measured advances on a fenced second pass, while overlay-only padding expands ink-aware fill/decoration bounds without reflow. HTML/image/ZhLayout/title-image metric/padding, custom CSS, remaining HTML spans, double-page/animations and API 28/35 rendering remain open. Regression sources NOT EXECUTED; no CI/workflow/build/APK/server action.
+- Metric + PILL and explicit horizontal-padding highlights are admitted for supported plain StaticLayout text; PILL-only HTML paragraph edges use a request-fenced second StaticLayout measurement; explicit HTML reserveTextSpace padding uses breakable per-codepoint ReplacementSpans; HTML fontSize/letterSpacing highlights use a request-fenced HtmlHighlightMetricsSpan while retaining base HTML paint metadata for single-pass Canvas drawing; ZhLayout body letter-spacing and reserved-padding ranges now use per-codepoint width overrides and draw offsets, while ZhLayout font-size remains fail-closed; reserveTextSpace uses per-glyph measured advances on a fenced second pass, while overlay-only padding expands ink-aware fill/decoration bounds without reflow. HTML/image/ZhLayout/title-image metric/padding, custom CSS, remaining HTML spans, double-page/animations and API 28/35 rendering remain open. Regression sources NOT EXECUTED; no CI/workflow/build/APK/server action.
 
 ## Record 1787
 

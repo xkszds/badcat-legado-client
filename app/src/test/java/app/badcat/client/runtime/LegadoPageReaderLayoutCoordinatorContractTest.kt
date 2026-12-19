@@ -44,6 +44,15 @@ class LegadoPageReaderLayoutCoordinatorContractTest {
     }
 
     @Test
+    fun zhLayoutBodyMetricGateAllowsLetterSpacingAndPaddingButRejectsFontSize() {
+        val coordinator = File("app/src/main/java/app/badcat/client/runtime/LegadoPageReaderLayoutCoordinator.kt").readText()
+        val producer = File("app/src/main/java/app/badcat/client/runtime/LegadoPageParagraphLayoutProducer.kt").readText()
+        assertTrue(coordinator.contains("val zhBodyMetricsSupported = !request.useZhLayout ||"))
+        assertTrue(coordinator.contains("bodyMetricSourceRanges.none { it.style.fontSize != null }"))
+        assertTrue(producer.contains("!hasZhLayoutFontSizeHighlight"))
+    }
+
+    @Test
     fun htmlMetricHighlightsUseTheRequestFencedSecondBodyMeasurement() {
         val source = File("app/src/main/java/app/badcat/client/runtime/LegadoPageReaderLayoutCoordinator.kt").readText()
         val html = File("app/src/main/java/app/badcat/client/runtime/LegadoPageHtmlLayoutProducer.kt").readText()

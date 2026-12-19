@@ -124,8 +124,10 @@ internal object LegadoPageReaderLayoutCoordinator {
                     request.titleText.length != request.highlightTitleSourceLengthUtf16 ||
                     request.useZhLayout || request.centerTitleVertically
                 )
+            val zhBodyMetricsSupported = !request.useZhLayout ||
+                bodyMetricSourceRanges.none { it.style.fontSize != null }
             val bodySupported = bodyMetricSourceRanges.isEmpty() || (
-                !request.useZhLayout &&
+                zhBodyMetricsSupported &&
                     plan.blocks.all { block ->
                         block.kind == LegadoPageChapterContentPlan.Kind.HTML ||
                             block.kind == LegadoPageChapterContentPlan.Kind.PAGE_BREAK ||
