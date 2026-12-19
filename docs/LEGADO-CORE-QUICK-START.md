@@ -1,3 +1,10 @@
+## 1788 — Match pinned per-cell highlight ink clearance and measured neighbour advances (SOURCE + ANDROID REGRESSION ADDED; NOT RUN)
+
+- 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `1a73ac5ccf5a29675675e6329d8b82d6c0a071f6`。
+- Follow-up source review replaced the initial radius-only estimate with the pinned per-cell ink-bound clearance calculation, including styled HTML paint state, PILL clearance, box minimums and Android 15 letter-spacing edge compensation. Neighbour traversal now uses the smaller of measured column advance and the matching paint-measured text width.
+- Added Android instrumentation coverage distinguishing overlay-only padding (no layout/image inset) from reserveTextSpace padding (residual image clearance is applied), alongside the PILL and unchanged-geometry regressions.
+- Source and tests are committed; tests NOT EXECUTED and compilation remains unverified. Full HTML paragraph insets/ParagraphEdge consumption and the other open pagination closure groups remain outstanding. No CI/workflow/build/APK/server/original APK/data action.
+
 ## 1787 — Wire PILL and horizontal-padding paragraph clearance to adjacent image columns (SOURCE + ANDROID REGRESSION ADDED; NOT RUN)
 
 - 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `157effe221d7aa4914650582804a6b7283298d6f`。

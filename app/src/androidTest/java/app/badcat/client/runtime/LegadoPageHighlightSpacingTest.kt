@@ -53,6 +53,39 @@ class LegadoPageHighlightSpacingTest {
     }
 
     @Test
+    fun overlayPaddingDoesNotReserveLayoutSpaceButExplicitPaddingDoes() {
+        val paint = TextPaint().apply { textSize = 20f; density = 1f }
+        val text = LegadoPageMeasuredLineInput(
+            text = "A", chapterPosition = 0, paragraphNumber = 1,
+            lineTopPx = 0f, lineBasePx = 20f, lineBottomPx = 24f,
+            paintMetrics = LegadoPageTextPaintMetrics.capture(paint),
+            columns = listOf(LegadoPageTextColumn(0f, 10f, 0, 1, "A")),
+        )
+        val image = LegadoPageMeasuredLineInput(
+            text = " ", chapterPosition = 1, paragraphNumber = 1,
+            lineTopPx = 24f, lineBasePx = 54f, lineBottomPx = 54f, isImage = true,
+            columns = listOf(LegadoPageImageColumn(
+                10f, 70f, 1, "cover.png", LegadoPageImageSize(60, 30), 0f,
+            )),
+        )
+        val overlay = LegadoPageHighlightSpacing.resolve(
+            listOf(text, image),
+            listOf(LegadoPageHighlightRange(0, 1, HighlightStyle(horizontalPadding = 8f))),
+        )
+        val reserved = LegadoPageHighlightSpacing.resolve(
+            listOf(text, image),
+            listOf(LegadoPageHighlightRange(
+                0, 1, HighlightStyle(horizontalPadding = 8f, reserveTextSpace = true),
+            )),
+        )
+        val overlayImage = overlay.measuredLines[1].columns.single() as LegadoPageImageColumn
+        val reservedImage = reserved.measuredLines[1].columns.single() as LegadoPageImageColumn
+
+        assertEquals(10f, overlayImage.startPx, 0f)
+        assertTrue(reservedImage.startPx > 10f)
+    }
+
+    @Test
     fun noHighlightLeavesMeasuredImageGeometryUnchanged() {
         val image = LegadoPageMeasuredLineInput(
             text = " ",
