@@ -43,6 +43,11 @@ internal data class LegadoPageHtmlColumn(
     val textColor: Int?,
     val linkUrl: String?,
     val isHorizontalRule: Boolean = false,
+    val isBold: Boolean = false,
+    val isItalic: Boolean = false,
+    val isUnderline: Boolean = false,
+    val isStrikeThrough: Boolean = false,
+    val backgroundColor: Int? = null,
 ) : LegadoPageTypedColumn {
     init {
         requireValidColumnRange(startPx, endPx, chapterStart, chapterEnd)

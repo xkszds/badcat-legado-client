@@ -1,3 +1,9 @@
+## 1765 — Preserve common HTML inline style spans in native measured columns (SOURCE + ANDROID REGRESSION ADDED; NOT RUN)
+
+- 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `755cdbc4bfa0dac5242a94b6f9d3c7825ae0531e`。
+- The native HTML producer already measured Spanned text and retained font size, foreground color and links, but dropped standard bold/italic, underline, strike-through and background-color spans when converting each UTF-16 character into a typed HTML column. Added immutable style metadata to `LegadoPageHtmlColumn`, extracted the exact Android spans from the parsed Spanned ranges, and applied those styles during Canvas drawing without changing the StaticLayout-measured positions.
+- Added an Android regression covering all five inline style forms. Tests NOT EXECUTED; compilation and device rendering remain unverified. This closes only these common inline spans, not the complete HTML span contract (font family/typeface, superscript/subscript, relative baseline, margins/padding and other custom spans remain open). No CI/workflow/build/APK/server/original APK/data action.
+
 ## 1764 — Freeze native reader layout request inputs at submission time (SOURCE + CONTRACT REGRESSION ADDED; NOT RUN)
 
 - 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `eed3abe6c939778b279396e857e2a53c43aea078`。

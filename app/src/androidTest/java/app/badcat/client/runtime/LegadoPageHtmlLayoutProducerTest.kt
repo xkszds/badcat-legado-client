@@ -88,4 +88,27 @@ class LegadoPageHtmlLayoutProducerTest {
         assertTrue(result.measuredLines.zipWithNext().all { (a, b) -> b.chapterPosition >= a.chapterPosition })
     }
 
+
+    @Test
+    fun htmlInlineStyleSpansSurviveMeasurementAsNativeColumnMetadata() {
+        val result = LegadoPageHtmlLayoutProducer.produce(
+            html = "<b>Bold</b><i>Italic</i><u>Under</u><s>Strike</s><span style='background-color:#ffeeaa'>Mark</span>",
+            paint = TextPaint().apply { textSize = 20f },
+            chapterStartUtf16 = 5,
+            paragraphNumber = 2,
+            topPx = 0f,
+            lineWidthPx = 500,
+            imageStyle = null,
+            imageSizes = emptyMap(),
+            visibleWidthPx = 500,
+        )
+        assertTrue(result.isComplete)
+        val columns = result.measuredLines.flatMap { it.columns }.filterIsInstance<LegadoPageHtmlColumn>()
+        assertTrue(columns.any { it.text == "B" && it.isBold })
+        assertTrue(columns.any { it.text == "I" && it.isItalic })
+        assertTrue(columns.any { it.text == "U" && it.isUnderline })
+        assertTrue(columns.any { it.text == "S" && it.isStrikeThrough })
+        assertTrue(columns.any { it.text == "M" && it.backgroundColor != null })
+    }
+
 }

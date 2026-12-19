@@ -1456,7 +1456,7 @@
 
 - 仓库：xkszds/badcat-legado-client；唯一开发分支：main。
 - 固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9；不得静默升级。
-- 最新第三类任务记录：1709（进行中）；普通文本、[newpage]、inline/standalone 图片已接入正文测量与 source/layout map；1709 修正图片标签从原始源码长度映射为一个 UTF-16 布局占位符时，正文 producer 错用源码游标的问题。Android 回归源码已更新但 NOT EXECUTED；HTML Spanned、标题图片和 SourceChapterActivity / ReadAloudReaderSession 实时发布链仍未闭合。
+- 最新第三类任务记录：1765（进行中）；普通文本、[newpage]、inline/standalone 图片、HTML Spanned 列与常见粗体/斜体/下划线/删除线/背景色样式已接入原生测量与 Canvas；1765 新增 HTML 样式回归源码但 NOT EXECUTED。完整 HTML span 合同、HighlightSpacing 二次排版、字体供应、双页和动画仍未闭合。
 - 1695–1696 已建立不可变正文分块计划与普通文本测量过渡接线；HTML 和图片分支仍明确停止，未伪装成普通文本。
 - 1693–1694 已将章节 review count/key 与完整 request fence 接入测量页组装模型；但这仍是模型接线，不是生产阅读器分页。
 - 1697 之前的分页基础包括真实段落测量列、行几何、ReviewColumn 和测量行分页组装；所有相关测试仍 NOT EXECUTED，编译未确认。
@@ -1476,7 +1476,7 @@
 继续第三阶段真实分页生产链：
 1. 将 1703 的组装结果接入 SourceChapterActivity 的真实请求生命周期，使用完整 session/request/source/book/chapter fence；只有请求仍有效时才更新 ReadAloudReaderSession。
 2. 不以 WebView/RecyclerView 滚动估算冒充 TextPage.chapterPosition；当前 WebView CSS 自定义规则与 StaticLayout 字体/布局并不等价，必须先确定可复现的上游排版输入边界。
-3. 迁入 pinned HTML Spanned/HTML 列、图片占位符与 ImageColumn、URL options/点击区域、标题/标题图片/标题编号、Ruby、替换规则、highlight-spacing 和逐行 FontMetrics。
+3. 继续补齐 pinned HTML Spanned 剩余 span/字体/基线/边距、图片占位符与 ImageColumn、URL options/点击区域、标题/标题图片/标题编号、Ruby、替换规则、HighlightSpacing 二次排版和逐行 FontMetrics。
 4. 真实页面数据接入现有读者/朗读调用后，统一核对上游差异并完成第三阶段回归；此前不启动第一层验证、八大类验收、CI 或 APK 构建。
 
 ## 执行边界

@@ -183,9 +183,26 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                             val paint = line.paintMetrics?.createTextPaint() ?: defaultTextPaint
                             paint.textSize = column.textSizePx
                             column.textColor?.let { paint.color = it }
+                            paint.isFakeBoldText = paint.isFakeBoldText || column.isBold
+                            if (column.isItalic) paint.textSkewX = -0.25f
+                            column.backgroundColor?.let { color ->
+                                val metrics = paint.fontMetrics
+                                val background = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color; style = Paint.Style.FILL }
+                                canvas.drawRect(column.startPx, baseline + metrics.ascent, column.endPx, baseline + metrics.descent, background)
+                            }
                             LegadoPageHighlightRenderer.drawText(
                                 canvas, line, column, column.text, paint, 0f, highlightRanges,
                             )
+                            if (column.isUnderline || column.isStrikeThrough) {
+                                val metrics = paint.fontMetrics
+                                val decoration = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                                    color = paint.color
+                                    strokeWidth = resources.displayMetrics.density
+                                    style = Paint.Style.STROKE
+                                }
+                                if (column.isUnderline) canvas.drawLine(column.startPx, baseline + metrics.descent, column.endPx, baseline + metrics.descent, decoration)
+                                if (column.isStrikeThrough) canvas.drawLine(column.startPx, baseline + (metrics.ascent + metrics.descent) / 2f, column.endPx, baseline + (metrics.ascent + metrics.descent) / 2f, decoration)
+                            }
                         }
                     }
                     is LegadoPageImageColumn -> drawImage(canvas, line, column)

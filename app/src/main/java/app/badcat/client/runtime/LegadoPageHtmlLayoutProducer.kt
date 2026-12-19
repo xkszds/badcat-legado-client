@@ -7,6 +7,11 @@ import android.text.style.AbsoluteSizeSpan
 import android.text.style.ForegroundColorSpan
 import android.text.style.ImageSpan
 import android.text.style.RelativeSizeSpan
+import android.text.style.StyleSpan
+import android.text.style.UnderlineSpan
+import android.text.style.StrikethroughSpan
+import android.text.style.BackgroundColorSpan
+import android.graphics.Typeface
 import android.text.style.URLSpan
 
 /**
@@ -192,6 +197,11 @@ internal object LegadoPageHtmlLayoutProducer {
                     textColor = color,
                     linkUrl = link,
                     isHorizontalRule = isRule,
+                    isBold = spanned.getSpans(index, next, StyleSpan::class.java).any { it.style and Typeface.BOLD != 0 },
+                    isItalic = spanned.getSpans(index, next, StyleSpan::class.java).any { it.style and Typeface.ITALIC != 0 },
+                    isUnderline = spanned.getSpans(index, next, UnderlineSpan::class.java).isNotEmpty(),
+                    isStrikeThrough = spanned.getSpans(index, next, StrikethroughSpan::class.java).isNotEmpty(),
+                    backgroundColor = spanned.getSpans(index, next, BackgroundColorSpan::class.java).firstOrNull()?.backgroundColor,
                 )
                 index = next
             }
