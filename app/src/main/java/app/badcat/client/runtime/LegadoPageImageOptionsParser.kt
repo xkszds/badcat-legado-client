@@ -43,7 +43,9 @@ internal object LegadoPageImageOptionsParser {
         }
 
         val options = parseOptions(image.source)
+        if (!options.width.isNullOrBlank() && capturedSize == null) return null
         val scaledSize = applyWidth(capturedSize, options.width, visibleWidthPx)
+        if (!options.width.isNullOrBlank() && scaledSize == null) return null
         val resolvedStyle = options.style ?: if (
             scaledSize != null && scaledSize.widthPx < SMALL_IMAGE_LIMIT_PX &&
             scaledSize.heightPx < SMALL_IMAGE_LIMIT_PX

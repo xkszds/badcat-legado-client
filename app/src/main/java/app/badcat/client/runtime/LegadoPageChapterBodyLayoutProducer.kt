@@ -6,8 +6,8 @@ import java.util.Collections
 
 /**
  * Connects the immutable chapter-body dispatch plan to the existing paragraph
- * measurement producer. Ordinary text blocks and the pinned global TEXT-image
- * branch are measurable here; HTML and non-inline image styles remain explicit
+ * measurement producer. Ordinary text blocks and pinned global/per-image inline
+ * image styles are measurable here; HTML and non-inline image styles remain explicit
  * stop points rather than being flattened or assigned guessed offsets.
  */
 internal object LegadoPageChapterBodyLayoutProducer {
@@ -65,22 +65,22 @@ internal object LegadoPageChapterBodyLayoutProducer {
                     break
                 }
                 LegadoPageChapterContentPlan.Kind.TEXT -> {
-                    val inlineImages = if (block.images.isEmpty()) {
+                    val inlineImages: List<LegadoPageInlineImage> = if (block.images.isEmpty()) {
                         emptyList()
                     } else {
-                        block.images.map { image ->
+                        val resolved = block.images.map { image ->
                             LegadoPageImageOptionsParser.resolveInline(
                                 image = image,
                                 globalImageStyle = imageStyle,
                                 imageSizes = capturedImageSizes,
                                 visibleWidthPx = visibleWidthPx,
                             )
-                        }.takeIf { resolved -> resolved.all { it != null } }
-                            ?.filterNotNull()
-                            ?: run {
-                                unsupported = block.index
-                                break
-                            }
+                        }
+                        if (resolved.any { it == null }) {
+                            unsupported = block.index
+                            break
+                        }
+                        resolved.filterNotNull()
                     }
                     val normalizedSource = block.sourceText.replace(IMAGE_PLACEHOLDER, IMAGE_REPLACEMENT)
                     val textBuilder = StringBuilder(normalizedSource.length)

@@ -130,7 +130,7 @@ class LegadoPageChapterBodyLayoutProducerTest {
 
     @Test
     fun perImageTextStyleOptionsPreserveClickAndScaleCapturedDimensions() {
-        val source = "cover.png,{\"style\":\"TEXT\",\"width\":\"50%\",\"click\":\"open"}"
+        val source = "cover.png,{\"style\":\"TEXT\",\"width\":\"50%\",\"click\":\"open\"}"
         val tag = "<img src=\"$source\">"
         val body = "before $tag after"
         val size = LegadoPageImageSize(80, 40)
@@ -158,6 +158,33 @@ class LegadoPageChapterBodyLayoutProducerTest {
         assertEquals(source, imageColumn.source)
         assertEquals("open", imageColumn.click)
         assertEquals(LegadoPageImageSize(120, 60), imageColumn.imageSize)
+    }
+
+    @Test
+    fun lowercasePerImageTextStylePreservesClickWithoutImageDimensions() {
+        val source = "cover.png,{\"style\":\"text\",\"click\":\"open\\"}"
+        val body = "before <img src=\"$source\"> after"
+        val plan = LegadoPageChapterContentPlan.create(listOf(body), adaptSpecialStyle = true)
+        val result = LegadoPageChapterBodyLayoutProducer.produce(
+            plan = plan,
+            paint = TextPaint().apply { textSize = 20f },
+            chapterLayoutStartUtf16 = 0,
+            firstParagraphNumber = 1,
+            topPx = 0f,
+            lineWidthPx = 240,
+            lineHeightPx = 28f,
+            lineSpacingMultiplier = 1f,
+            punctuationMode = PunctuationCompressMode.None,
+            useZhLayout = false,
+            imageStyle = "FULL",
+        )
+
+        val imageColumn = result.measuredLines.flatMap { it.columns }
+            .filterIsInstance<LegadoPageImageColumn>()
+            .single()
+        assertTrue(result.isComplete)
+        assertEquals("open", imageColumn.click)
+        assertEquals(null, imageColumn.imageSize)
     }
 
     @Test
