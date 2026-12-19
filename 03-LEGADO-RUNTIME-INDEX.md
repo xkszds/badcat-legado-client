@@ -1,4 +1,10 @@
-## 1800 — Scope HTML padding suppression to its measured run (SOURCE + ANDROID REGRESSION ADDED; NOT RUN)
+## 1801 — Use measured HTML advance for adjacent image clearance (SOURCE + ANDROID REGRESSION ADDED; NOT RUN)
+
+- 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `3dee9bd1368fba62cbe5093d0ba8a8529a3b58c2`。
+- Corrected neighbour traversal for HTML columns: their `startPx/endPx` are taken from StaticLayout and already include Layout-only advances such as letter spacing. Capping that measured advance with `Paint.measureText` (which omits some Layout-only spacing) undercounted the HTML run and could unnecessarily inset an adjacent image for a PILL highlight. HTML now uses its measured column advance; ordinary text retains the upstream conservative measured/paint-width minimum.
+- Added an Android regression where the HTML measured advance exceeds its paint width and verifies the adjacent image geometry remains unchanged. Test NOT EXECUTED; compilation unverified. No CI/workflow/build/APK/server/original APK/data action.
+
+## 1801 — Use measured HTML advance to its measured run (SOURCE + ANDROID REGRESSION ADDED; NOT RUN)
 
 - 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `4a4cb2f5c2932f7b60adc50d3c8bce38736ee47d`。
 - Fixed a mixed-content paragraph spacing leak: an HTML explicit-padding run no longer suppresses residual image clearance for a separate plain-text explicit-padding run elsewhere in the same paragraph. The previous paragraph-wide HTML check incorrectly treated unrelated runs as already measured by HTML ReplacementSpans; the decision is now scoped to the current contiguous run, preserving the existing no-double-reservation behavior for HTML runs.
@@ -17,7 +23,7 @@
 - The title orchestrator shifts title-text-relative highlight ranges by the exact one-unit UTF-16 prefix consumed by a standalone title image; inline images remain appended to title text and receive no shift. This keeps partial ranges attached to the same text glyphs and preserves the title/image chapter anchors.
 - Added a regression using an emoji title and a one-code-unit highlight at the first title glyph after a standalone image; it checks image/title positions, measured font-size height and stable total title length. Tests NOT EXECUTED; compilation unverified. No CI/workflow/build/APK/server/original APK/data action.
 
-## 当前下一步（record 1800 后）
+## 当前下一步（record 1801 后）
 
 继续核对图片本身的高亮绘制/间距语义（图片列不应用文字 MetricSpan）、body-image metric/padding、ZhLayout 图片/装饰度量、custom CSS/HTML span/font-provider、双页与剩余动画，最后执行 API 28/35 与端到端验证。1799 已移除跨图片占位符时整章回退的限制，图片前后文字仍由独立测量段完成 reflow。1797–1798 已允许可解析的 inline/standalone title image 与标题文字 metric reflow；standalone image 需有捕获尺寸，未解析时仍回退。ZhLayout 正文/标题文字 fontSize 已由 1796 接入逐行 ascent/descent；图片占位符本身不作为文字 MetricSpan 度量目标；跨越图片的范围仍可驱动相邻文字重新排版。不得把源代码存在视为验证通过。
 

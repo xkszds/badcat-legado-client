@@ -161,6 +161,38 @@ class LegadoPageHighlightSpacingTest {
     }
 
     @Test
+    fun htmlNativeAdvanceIsUsedWhenResolvingPillClearanceBesideImage() {
+        val paint = TextPaint().apply { textSize = 20f; density = 1f }
+        val html = LegadoPageMeasuredLineInput(
+            text = "i", chapterPosition = 0, paragraphNumber = 1,
+            lineTopPx = 0f, lineBasePx = 20f, lineBottomPx = 24f, isHtml = true,
+            paintMetrics = LegadoPageTextPaintMetrics.capture(paint),
+            columns = listOf(
+                LegadoPageHtmlColumn(
+                    startPx = 0f, endPx = 20f, chapterStart = 0, chapterEnd = 1,
+                    text = "i", textSizePx = 20f, textColor = null, linkUrl = null,
+                ),
+            ),
+        )
+        val image = LegadoPageMeasuredLineInput(
+            text = " ", chapterPosition = 1, paragraphNumber = 1,
+            lineTopPx = 24f, lineBasePx = 54f, lineBottomPx = 54f, isImage = true,
+            columns = listOf(
+                LegadoPageImageColumn(20f, 80f, 1, "cover.png", LegadoPageImageSize(60, 30), 0f),
+            ),
+        )
+        val result = LegadoPageHighlightSpacing.resolve(
+            listOf(html, image),
+            listOf(LegadoPageHighlightRange(
+                0, 1, HighlightStyle(fill = Color.RED, fillShape = HighlightStyle.FillShape.PILL),
+            )),
+        )
+        val adjusted = result.measuredLines[1].columns.single() as LegadoPageImageColumn
+        assertEquals(20f, adjusted.startPx, 0f)
+        assertEquals(80f, adjusted.endPx, 0f)
+    }
+
+    @Test
     fun noHighlightLeavesMeasuredImageGeometryUnchanged() {
         val image = LegadoPageMeasuredLineInput(
             text = " ",

@@ -1,3 +1,9 @@
+## 1801 — Use measured HTML advance for adjacent image clearance (SOURCE + ANDROID REGRESSION ADDED; NOT RUN)
+
+- 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `3dee9bd1368fba62cbe5093d0ba8a8529a3b58c2`。
+- Corrected neighbour traversal for HTML columns: their `startPx/endPx` are taken from StaticLayout and already include Layout-only advances such as letter spacing. Capping that measured advance with `Paint.measureText` (which omits some Layout-only spacing) undercounted the HTML run and could unnecessarily inset an adjacent image for a PILL highlight. HTML now uses its measured column advance; ordinary text retains the upstream conservative measured/paint-width minimum.
+- Added an Android regression where the HTML measured advance exceeds its paint width and verifies the adjacent image geometry remains unchanged. Test NOT EXECUTED; compilation unverified. No CI/workflow/build/APK/server/original APK/data action.
+
 ## 1800 — Scope HTML padding suppression to its measured run (SOURCE + ANDROID REGRESSION ADDED; NOT RUN)
 
 - 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `4a4cb2f5c2932f7b60adc50d3c8bce38736ee47d`。

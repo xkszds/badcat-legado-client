@@ -173,7 +173,14 @@ internal object LegadoPageHighlightSpacing {
         val measuredWidth = (column.endPx - column.startPx).coerceAtLeast(0f)
         val basePaint = lines[cell.lineIndex].paintMetrics?.createTextPaint() ?: TextPaint()
         if (column is LegadoPageHtmlColumn) applyHtmlPaint(basePaint, column)
-        return minOf(measuredWidth, basePaint.measureText(text))
+        return when (column) {
+            // StaticLayout's HTML cell bounds already contain native span/letter-spacing
+            // advances. Paint.measureText omits some Layout-only advances (notably
+            // API 35 letter spacing), so using it as an upper bound undercounts the
+            // neighbour distance and needlessly insets the adjacent image.
+            is LegadoPageHtmlColumn -> measuredWidth
+            else -> minOf(measuredWidth, basePaint.measureText(text))
+        }
     }
 
     /** Mirrors the pinned per-cell ink/cap clearance, including API 35 edge spacing. */
