@@ -1,0 +1,134 @@
+package app.badcat.client.runtime
+
+import kotlin.math.ceil
+
+/**
+ * Scalar chapter identity and geometry captured for one layout pass.
+ *
+ * The upstream TextChapterLayout producer is responsible for measuring text,
+ * constructing columns and assigning chapter UTF-16 positions. This assembler
+ * performs only the subsequent measured-line -> page transition.
+ */
+internal data class LegadoPageTextLayoutContext(
+    val chapterIndex: Int,
+    val chapterUrl: String,
+    val title: String,
+    val chapterTextLength: Int,
+    val titleLayoutLength: Int,
+    val pageHeightPx: Float,
+) {
+    init {
+        require(chapterIndex >= 0 && chapterUrl.isNotBlank())
+        require(chapterTextLength >= 0 && titleLayoutLength >= 0)
+        require(pageHeightPx.isFinite() && pageHeightPx > 0f)
+        require(titleLayoutLength.toLong() + chapterTextLength.toLong() <= Int.MAX_VALUE)
+    }
+}
+
+/** One already-measured upstream-compatible line, before page-local Y translation. */
+internal data class LegadoPageMeasuredLineInput(
+    val text: String,
+    val chapterPosition: Int,
+    val paragraphNumber: Int,
+    val lineTopPx: Float,
+    val lineBasePx: Float,
+    val lineBottomPx: Float,
+    val isImage: Boolean = false,
+    val isTitle: Boolean = false,
+    val touchExtensionPx: Float = 0f,
+    val columns: List<LegadoPageMeasuredColumn> = emptyList(),
+) {
+    init {
+        require(chapterPosition >= 0 && paragraphNumber >= 0)
+        require(chapterPosition <= Int.MAX_VALUE - text.length)
+        require(
+            listOf(lineTopPx, lineBasePx, lineBottomPx, touchExtensionPx).all { it.isFinite() } &&
+                lineBottomPx >= lineTopPx && lineBasePx in lineTopPx..lineBottomPx &&
+                touchExtensionPx >= 0f
+        )
+        require(columns.all { it.startPx.isFinite() && it.endPx.isFinite() && it.endPx >= it.startPx })
+    }
+}
+
+/**
+ * Builds immutable TextPage/TextChapter snapshots from actual measured lines.
+ *
+ * Page boundaries are chosen from measured vertical bounds, never character
+ * counts. The first line's chapterPosition becomes the page's read offset.
+ * This is deliberately downstream of text shaping: it does not approximate
+ * StaticLayout, punctuation compression, HTML spans, or image measurement.
+ */
+internal object LegadoPageTextLayoutAssembler {
+
+    fun assemble(
+        context: LegadoPageTextLayoutContext,
+        measuredLines: List<LegadoPageMeasuredLineInput>,
+        isCompleted: Boolean,
+    ): LegadoPageTextChapter {
+        require(measuredLines.zipWithNext().all { (a, b) ->
+            b.chapterPosition >= a.chapterPosition && b.lineTopPx >= a.lineTopPx
+        }) { "Measured lines must be ordered by chapter position and vertical position" }
+
+        val layoutLength = context.titleLayoutLength.toLong() + context.chapterTextLength.toLong()
+        require(measuredLines.all { line ->
+            line.chapterPosition.toLong() + line.text.length.toLong() <= layoutLength
+        }) { "Measured lines exceed the chapter's UTF-16 layout range" }
+
+        val pages = ArrayList<LegadoPageTextPage>()
+        var pageLines = ArrayList<LegadoPageTextLine>()
+        var pageTop = measuredLines.firstOrNull()?.lineTopPx ?: 0f
+        var pageBottom = pageTop
+
+        fun finishPage() {
+            if (pageLines.isEmpty()) return
+            val pageHeight = (pageBottom - pageTop).coerceAtLeast(0f)
+            pages += LegadoPageTextPage(
+                index = pages.size,
+                lines = pageLines,
+                heightPx = pageHeight,
+                renderHeightPx = ceil(pageHeight).toInt(),
+                leftLineSize = pageLines.size,
+                isComplete = true,
+            )
+            pageLines = ArrayList()
+        }
+
+        measuredLines.forEach { measured ->
+            val lineHeight = measured.lineBottomPx - measured.lineTopPx
+            val wouldOverflow = pageLines.isNotEmpty() &&
+                measured.lineBottomPx - pageTop > context.pageHeightPx
+            if (wouldOverflow) {
+                finishPage()
+                pageTop = measured.lineTopPx
+                pageBottom = pageTop
+            }
+
+            val localTop = measured.lineTopPx - pageTop
+            val line = LegadoPageTextLine(
+                text = measured.text,
+                chapterPosition = measured.chapterPosition,
+                paragraphNumber = measured.paragraphNumber,
+                lineTopPx = localTop,
+                lineBasePx = localTop + (measured.lineBasePx - measured.lineTopPx),
+                lineBottomPx = localTop + lineHeight,
+                isImage = measured.isImage,
+                isTitle = measured.isTitle,
+                touchExtensionPx = measured.touchExtensionPx,
+            )
+            line.addColumns(measured.columns)
+            pageLines += line
+            pageBottom = maxOf(pageBottom, measured.lineBottomPx)
+        }
+        finishPage()
+
+        return LegadoPageTextChapter(
+            chapterIndex = context.chapterIndex,
+            chapterUrl = context.chapterUrl,
+            title = context.title,
+            chapterTextLength = context.chapterTextLength,
+            titleLayoutLength = context.titleLayoutLength,
+            pages = pages,
+            isCompleted = isCompleted,
+        )
+    }
+}

@@ -1,3 +1,6 @@
+- **1688:** Added measured-line -> immutable page/chapter assembly, page-height splitting, page-local Y translation and focused regression sources. NOT EXECUTED; upstream TextChapterLayout text measurement/column producer and production invocation remain open.
+- **Current status — record 1688 (Phase 3):** Measured-line page assembly is available as a pure seam, but no upstream-compatible text-layout producer calls it and reader page offsets remain unpublished. Validation unopened.
+
 - **1687:** Corrected the distinction between chapter-wide paragraph reconstruction and page-local paragraph segments; added a cross-page regression. NOT EXECUTED; real TextChapterLayout producer remains open.
 - **Current status — record 1687 (Phase 3):** Page/chapter models now preserve both paragraph views; production pagination is still not connected. Validation unopened.
 

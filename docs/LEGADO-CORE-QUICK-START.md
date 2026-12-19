@@ -1,10 +1,11 @@
-## 1687 — Preserve page-local paragraph segmentation (PHASE 3; SOURCE + REGRESSION UPDATED, TEST NOT RUN)
+## 1688 — Assemble measured TextLine snapshots into immutable TextPage groups (PHASE 3; SOURCE + REGRESSION ADDED, TEST NOT RUN)
 
-- 日期：2026-12-19；固定上游：`gedoor/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `615a2669ca25fcc0f1ac3e71deb626967b39dcae`。
-- Static review found that chapter-level paragraphs must merge wrapped lines across pages, while pinned `TextChapter.pageParagraphsInternal` must preserve each page's paragraph segment and renumber those segments independently. Corrected the model to keep both views distinct.
-- Added regression coverage for one source paragraph spanning two pages: chapter paragraphs merge it, page paragraphs remain two page-local segments with sequential display numbers.
+- 日期：2026-12-19；固定上游：`gedoor/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `17a314ff3872081cd0cc83cf0d47e740127cf918`。
+- Added a pure measured-line page assembler. It groups already-measured lines by the captured page-height boundary, translates line Y geometry into page-local coordinates, retains each line's measured columns and UTF-16 chapter offset, and creates immutable TextPage/TextChapter snapshots.
+- Added regression sources for vertical-boundary page splitting, page-local geometry translation, measured column ownership, incomplete-page state and empty input.
+- Scope is intentionally limited to the measured-line -> page transition. It does NOT yet port upstream TextChapterLayout text shaping/StaticLayout, title/body construction, HTML/image parsing, punctuation/justification, or production invocation. No page offsets are published to the reader yet.
 - Tests NOT EXECUTED; compilation unverified. No UI, original APK/data, workflow, CI, Gradle/build/APK/server action.
-- Next: migrate the real pinned TextChapterLayout producer to generate measured lines/pages from immutable inputs; do not treat the page models as proof that production pagination is connected.
+- Next: port the pinned TextChapterLayout measurement and column-production path against captured paints and immutable inputs; then call this assembler from that producer and publish measured page offsets.
 
 ## 1686 — Port chapter/page state and concrete measured column contracts (PHASE 3; SOURCE + REGRESSION ADDED, TEST NOT RUN)
 
