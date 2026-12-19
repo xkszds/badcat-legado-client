@@ -49,6 +49,18 @@ class LegadoPageHighlightRendererTest {
     }
 
     @Test
+    fun pillFillDrawsMeasuredRoundedCapsAndUsesNativePath() {
+        val bitmap = bitmap()
+        val range = LegadoPageHighlightRange(
+            0, 1, HighlightStyle(fill = Color.RED, fillShape = HighlightStyle.FillShape.PILL),
+        )
+        assertEquals(true, LegadoPageHighlightRenderer.supports(listOf(range)))
+        LegadoPageHighlightRenderer.drawFills(Canvas(bitmap), line(), listOf(range), 1f)
+        assertEquals(Color.RED, bitmap.getPixel(15, 54))
+        assertEquals(Color.TRANSPARENT, bitmap.getPixel(5, 49))
+    }
+
+    @Test
     fun emphasisAndBoxDecorationsAreTranslatedWithTheirMeasuredLine() {
         val bitmap = bitmap()
         val line = line()

@@ -46,13 +46,13 @@ class ReaderHighlightMarkupTest {
     }
 
     @Test
-    fun pillFillUsesWebViewUntilExactCapGeometryIsPorted() {
+    fun pillFillUsesNativeRoundedCapGeometry() {
         val rule = HighlightRule(pattern = "secret").apply {
             applyStyle(HighlightStyle(fill = 0xFFFF0000.toInt(), fillShape = HighlightStyle.FillShape.PILL))
         }
         val markup = ReaderHighlightMarkup.build("Chapter", "A secret body", listOf(rule))
         assertTrue(markup.hasHighlights)
-        assertFalse(markup.hasNativeCompatibleHighlights)
+        assertTrue(markup.hasNativeCompatibleHighlights)
     }
 
     @Test
