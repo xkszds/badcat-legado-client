@@ -2429,6 +2429,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                     nativePageAnimationMode = pageAnimMode
                     val nativePageAnimationSupported = pageAnimMode == io.legado.app.constant.PageAnim.coverPageAnim ||
                         pageAnimMode == io.legado.app.constant.PageAnim.slidePageAnim ||
+                        pageAnimMode == io.legado.app.constant.PageAnim.simulationPageAnim ||
                         pageAnimMode == io.legado.app.constant.PageAnim.scrollPageAnim ||
                         pageAnimMode == io.legado.app.constant.PageAnim.noAnim
                     pageReaderView.setBackgroundColor(background)
@@ -2478,7 +2479,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                         readerContent.visibility = View.GONE
                         pageReaderView.visibility = View.GONE
                         body.visibility = View.VISIBLE
-                        status.text = "当前翻页方式暂由原阅读页面承载；原生阅读视图支持封面、滑动、连续滚动和无动画模式。"
+                        status.text = "当前翻页方式暂由原阅读页面承载；原生阅读视图支持封面、滑动、仿真卷页、连续滚动和无动画模式。"
                     }
                     readAloudSession.updateSnapshot(readAloudSnapshot())
                     updateReaderProgress()

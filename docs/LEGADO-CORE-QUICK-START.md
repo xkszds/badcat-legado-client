@@ -1,3 +1,11 @@
+## 1820 — Connect native Canvas simulation page curl to the live reader (SOURCE + ACTIVITY + GEOMETRY REGRESSION ADDED; NOT RUN)
+
+- 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `a142d4eb07882896c19280f45e32c134a9804a73`。
+- Added a native Canvas simulation-curl path to the measured-page reader: it snapshots only the current/adjacent immutable measured pages, clips the visible leaf and mirrored folded face along a quadratic fold, renders a moving soft fold shadow, tracks horizontal finger drag, settles through the existing guarded page-turn animator, and prefetches target-page images. Snapshot bitmaps are invalidated on page publication/turn, image arrival, size changes, cancellation and detach.
+- Enabled `PageAnim.simulationPageAnim` in the request-fenced live Activity pipeline. Simulation no longer falls back to the WebView solely because of the animation mode; chapter/source-map/progress/read-aloud/image/link callbacks continue through the existing native reader host.
+- Added pure JVM fold-progress/fold-edge geometry regressions and Activity/Canvas contract assertions. Tests NOT EXECUTED; Android compilation, API 28/35 rendering and real-chapter gesture/device verification remain pending. No CI/workflow/APK/server/original APK/data action.
+- This is a native simulation-curl implementation, not a claim of pixel-identical parity with every upstream shadow/drag edge. Double-page layout, full HTML/CSS/font-provider, remaining image/title-image/ZhLayout metric/padding and complete HighlightSpacing parity remain open.
+
 ## 1819 — Wire pinned continuous-scroll delegate into the native Canvas reader (SOURCE + ACTIVITY + GEOMETRY/CONTRACT REGRESSION ADDED; PURE GEOMETRY ASSERTIONS RUN; ANDROID/JUNIT NOT RUN)
 
 - 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `307bba316fe7df27edac4f8d6b32b2a66c89999c`。

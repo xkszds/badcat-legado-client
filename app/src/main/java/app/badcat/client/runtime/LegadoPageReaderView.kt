@@ -6,6 +6,7 @@ import android.animation.ValueAnimator
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.drawable.ColorDrawable
 import android.graphics.Color
 import android.graphics.LinearGradient
 import android.graphics.Paint
@@ -66,6 +67,11 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
     private var pageTurnOffsetPx: Float = 0f
     private var pageTurnAnimator: ValueAnimator? = null
     private var pageDragging: Boolean = false
+    private var simulationTouchY: Float = 0f
+    private var simulationCurrentBitmap: Bitmap? = null
+    private var simulationTargetBitmap: Bitmap? = null
+    private var simulationCurrentPageIndex: Int = -1
+    private var simulationTargetPageIndex: Int = -1
     private val scrollScroller = Scroller(context, LinearInterpolator())
     private var scrollOffsetPx: Float = 0f
     private var scrollDownOffsetPx: Float = 0f
@@ -150,6 +156,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         cancelPageTurn()
         clearImageRequests()
         chapter = value
+        invalidateSimulationBitmaps()
         sourceId = imageSourceId
         this.pageAnimMode = pageAnimMode
         this.isImageBook = isImageBook
@@ -173,6 +180,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         cancelPageTurn()
         clearImageRequests()
         chapter = null
+        invalidateSimulationBitmaps()
         pageIndex = 0
         scrollOffsetPx = 0f
         activeLayoutPosition = null
@@ -216,6 +224,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         if (pageTurnAnimator != null || pageDragging) return false
         if (index !in pages.indices || index == pageIndex) return false
         pageIndex = index
+        invalidateSimulationBitmaps()
         if (pageAnimMode == PageAnim.scrollPageAnim) {
             val pageHeight = scrollPageHeightPx()
             if (pageHeight > 0f) scrollOffsetPx = LegadoPageScrollGeometry.pageOffset(index, scrollPageHeights())
@@ -336,7 +345,9 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         if (index !in pages.indices || index == pageIndex) return false
         if (pageAnimMode == PageAnim.scrollPageAnim) return animateScrollToPage(index)
         if (pageAnimMode == PageAnim.noAnim ||
-            (pageAnimMode != PageAnim.coverPageAnim && pageAnimMode != PageAnim.slidePageAnim)
+            (pageAnimMode != PageAnim.coverPageAnim &&
+                pageAnimMode != PageAnim.slidePageAnim &&
+                pageAnimMode != PageAnim.simulationPageAnim)
         ) return setPage(index, notifyHost = true)
         pageTurnTargetIndex = index
         pageTurnDirection = if (index > pageIndex) 1 else -1
@@ -460,6 +471,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         pageTurnDirection = 0
         pageTurnOffsetPx = 0f
         pageDragging = false
+        invalidateSimulationBitmaps()
         if (target != null) {
             setPage(target, notifyHost = true, clearImages = false)
         } else {
@@ -481,6 +493,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         pageTurnDirection = 0
         pageTurnOffsetPx = 0f
         pageDragging = false
+        invalidateSimulationBitmaps()
         invalidate()
     }
 
@@ -490,6 +503,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
         if (w != oldw || h != oldh) {
+            invalidateSimulationBitmaps()
             if (pageTurnAnimator != null || !scrollScroller.isFinished) cancelPageTurn()
             if (pageAnimMode == PageAnim.scrollPageAnim) {
                 val pageHeight = scrollPageHeightPx()
@@ -530,14 +544,18 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         } else {
             val targetIndex = pageTurnTargetIndex
             if (targetIndex != null && chapter?.getPage(targetIndex) != null && contentWidthPx() > 0f) {
-            val frame = LegadoPageTurnGeometry.offsets(
-                pageAnimMode, pageTurnDirection, pageTurnOffsetPx, contentWidthPx(),
-            )
-            drawPage(canvas, pageIndex, frame.currentOffsetPx)
-            drawPage(canvas, targetIndex, frame.targetOffsetPx)
-            if (pageAnimMode == PageAnim.coverPageAnim) {
-                drawPageTurnShadow(canvas, frame.targetOffsetPx, pageTurnDirection)
-            }
+                if (pageAnimMode == PageAnim.simulationPageAnim) {
+                    drawSimulationPageCurl(canvas, targetIndex)
+                } else {
+                    val frame = LegadoPageTurnGeometry.offsets(
+                        pageAnimMode, pageTurnDirection, pageTurnOffsetPx, contentWidthPx(),
+                    )
+                    drawPage(canvas, pageIndex, frame.currentOffsetPx)
+                    drawPage(canvas, targetIndex, frame.targetOffsetPx)
+                    if (pageAnimMode == PageAnim.coverPageAnim) {
+                        drawPageTurnShadow(canvas, frame.targetOffsetPx, pageTurnDirection)
+                    }
+                }
             } else {
                 drawPage(canvas, pageIndex, 0f)
             }
@@ -678,6 +696,93 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
             )
         }
         canvas.restoreToCount(save)
+    }
+
+    private fun invalidateSimulationBitmaps() {
+        simulationCurrentBitmap?.takeUnless(Bitmap::isRecycled)?.recycle()
+        simulationTargetBitmap?.takeUnless(Bitmap::isRecycled)?.recycle()
+        simulationCurrentBitmap = null
+        simulationTargetBitmap = null
+        simulationCurrentPageIndex = -1
+        simulationTargetPageIndex = -1
+    }
+
+    private fun simulationPageBitmap(index: Int, current: Boolean): Bitmap? {
+        val existing = if (current) simulationCurrentBitmap else simulationTargetBitmap
+        val existingIndex = if (current) simulationCurrentPageIndex else simulationTargetPageIndex
+        if (existing != null && !existing.isRecycled && existing.width == width &&
+            existing.height == height && existingIndex == index
+        ) return existing
+        if (width <= 0 || height <= 0 || chapter?.getPage(index) == null) return null
+        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        val bitmapCanvas = Canvas(bitmap)
+        bitmapCanvas.drawColor((background as? ColorDrawable)?.color ?: Color.WHITE)
+        drawPage(bitmapCanvas, index, 0f)
+        if (current) {
+            simulationCurrentBitmap?.takeUnless(Bitmap::isRecycled)?.recycle()
+            simulationCurrentBitmap = bitmap
+            simulationCurrentPageIndex = index
+        } else {
+            simulationTargetBitmap?.takeUnless(Bitmap::isRecycled)?.recycle()
+            simulationTargetBitmap = bitmap
+            simulationTargetPageIndex = index
+        }
+        return bitmap
+    }
+
+    /** Native Canvas curl over two immutable measured pages; no WebView animation substitute. */
+    private fun drawSimulationPageCurl(canvas: Canvas, targetIndex: Int) {
+        val current = simulationPageBitmap(pageIndex, current = true) ?: return
+        val target = simulationPageBitmap(targetIndex, current = false) ?: return
+        val pageWidth = contentWidthPx()
+        if (pageWidth <= 0f) return
+        val top = paddingTop.toFloat()
+        val bottom = (height - paddingBottom).toFloat()
+        val left = paddingLeft.toFloat()
+        val right = (width - paddingRight).toFloat()
+        val progress = LegadoPageSimulationGeometry.progress(pageTurnDirection, pageTurnOffsetPx, pageWidth)
+        val foldX = paddingLeft + LegadoPageSimulationGeometry.foldX(pageWidth, pageTurnDirection, progress)
+        val touchY = simulationTouchY.takeIf { it.isFinite() && it in top..bottom } ?: (top + bottom) / 2f
+        val controlX = if (pageTurnDirection > 0) foldX + (right - foldX) * 0.38f else foldX - (foldX - left) * 0.38f
+        canvas.drawBitmap(target, 0f, 0f, null)
+        val visiblePath = Path().apply {
+            if (pageTurnDirection > 0) {
+                moveTo(left, top); lineTo(foldX, top); quadTo(controlX, touchY, foldX, bottom); lineTo(left, bottom)
+            } else {
+                moveTo(right, top); lineTo(foldX, top); quadTo(controlX, touchY, foldX, bottom); lineTo(right, bottom)
+            }
+            close()
+        }
+        canvas.save()
+        canvas.clipPath(visiblePath)
+        canvas.drawBitmap(current, 0f, 0f, null)
+        canvas.restore()
+        val foldedPath = Path().apply {
+            if (pageTurnDirection > 0) {
+                moveTo(foldX, top); lineTo(right, top); lineTo(right, bottom); lineTo(foldX, bottom); quadTo(controlX, touchY, foldX, top)
+            } else {
+                moveTo(foldX, top); lineTo(left, top); lineTo(left, bottom); lineTo(foldX, bottom); quadTo(controlX, touchY, foldX, top)
+            }
+            close()
+        }
+        canvas.save()
+        canvas.clipPath(foldedPath)
+        canvas.scale(-1f, 1f, foldX, (top + bottom) / 2f)
+        canvas.drawBitmap(current, 0f, 0f, null)
+        canvas.restore()
+        val shadowWidth = (28f * resources.displayMetrics.density).coerceAtLeast(1f)
+        val shadowLeft = (foldX - shadowWidth / 2f).coerceAtLeast(left)
+        val shadowRight = (foldX + shadowWidth / 2f).coerceAtMost(right)
+        pageTurnShadowPaint.shader = LinearGradient(
+            shadowLeft, 0f, shadowRight, 0f,
+            intArrayOf(0x00000000, 0x66000000, 0x00000000),
+            floatArrayOf(0f, 0.5f, 1f), Shader.TileMode.CLAMP,
+        )
+        pageTurnShadowPaint.style = Paint.Style.STROKE
+        pageTurnShadowPaint.strokeWidth = shadowWidth
+        canvas.drawLine(foldX, top, foldX, bottom, pageTurnShadowPaint)
+        pageTurnShadowPaint.shader = null
+        pageTurnShadowPaint.style = Paint.Style.FILL
     }
 
     private fun drawPageTurnShadow(canvas: Canvas, targetOffsetPx: Float, direction: Int) {
@@ -825,6 +930,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                 if (targets[url] === this) targets.remove(url)
                 if (chapter == null || sourceId.isBlank()) return
                 bitmaps.put(url, resource)
+                invalidateSimulationBitmaps()
                 invalidate()
             }
 
@@ -968,10 +1074,13 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                     }
                     return true
                 }
-                if (pageAnimMode == PageAnim.coverPageAnim || pageAnimMode == PageAnim.slidePageAnim) {
+                if (pageAnimMode == PageAnim.coverPageAnim || pageAnimMode == PageAnim.slidePageAnim ||
+            pageAnimMode == PageAnim.simulationPageAnim
+        ) {
                     val dx = event.x - downX
                     val dy = event.y - downY
-                    val slop = resources.displayMetrics.density * 48f
+                    val slop = resources.displayMetrics.density *
+                        if (pageAnimMode == PageAnim.simulationPageAnim) 24f else 48f
                     if (!pageDragging && abs(dx) > slop && abs(dx) > abs(dy) * 1.2f) {
                         val target = if (dx < 0f) pageIndex + 1 else pageIndex - 1
                         if (chapter?.pages?.indices?.contains(target) == true) {
@@ -982,6 +1091,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                         }
                     }
                     if (pageDragging) {
+                        simulationTouchY = event.y.coerceIn(paddingTop.toFloat(), (height - paddingBottom).toFloat())
                         val pageWidth = contentWidthPx()
                         pageTurnOffsetPx = if (pageTurnDirection > 0) {
                             dx.coerceIn(-pageWidth, 0f)
@@ -1091,6 +1201,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
     override fun onDetachedFromWindow() {
         cancelPageTurn()
         clearImageRequests()
+        invalidateSimulationBitmaps()
         reviewIconBitmapCache.clearBitmaps()
         super.onDetachedFromWindow()
     }
