@@ -114,6 +114,51 @@ internal object LegadoPageReaderLayoutCoordinator {
         }
         val titleMetricRanges = metricSourceRanges.filter { it.startUtf16 < request.highlightTitleSourceLengthUtf16 }
         val bodyMetricSourceRanges = metricSourceRanges.filter { it.startUtf16 >= request.highlightTitleSourceLengthUtf16 + 1 }
+        // The current native HTML producer does not yet feed HighlightSpacing.ParagraphEdge
+        // into its StaticLayout paragraph insets. Keep every HTML chapter on WebView when
+        // a PILL or horizontal-padding range could require that missing reflow.
+        val hasBodyEdgeSpacing = request.highlightSourceRanges.any { range ->
+            range.startUtf16 >= request.highlightTitleSourceLengthUtf16 + 1 &&
+                (range.style.resolvedHorizontalPadding != null ||
+                    (range.style.fill != 0 &&
+                        range.style.resolvedFillShape == HighlightStyle.FillShape.PILL))
+        }
+        if (hasBodyEdgeSpacing && plan.blocks.any {
+                it.kind == LegadoPageChapterContentPlan.Kind.HTML
+            }
+        ) {
+            return@withContext incompleteResult(
+                fence, LegadoPageChapterTitleLayoutProducer.produce(
+                    titleText = request.titleText,
+                    titleImageSource = request.titleImageSource,
+                    paint = titlePaint,
+                    globalImageStyle = request.globalImageStyle,
+                    imageSizes = input.imageSizes,
+                    topPx = 0f,
+                    lineWidthPx = viewport.contentWidthPx,
+                    lineHeightPx = request.titleLineHeightPx,
+                    lineSpacingMultiplier = request.lineSpacingMultiplier,
+                    titleTopSpacingPx = request.titleTopSpacingPx,
+                    titleParagraphSpacingTenths = request.titleParagraphSpacingTenths,
+                    imageParagraphSpacingPx = request.imageParagraphSpacingPx,
+                    visibleWidthPx = viewport.contentWidthPx,
+                    visibleHeightPx = viewport.contentHeightPx,
+                    punctuationMode = request.punctuationMode,
+                    useZhLayout = request.useZhLayout,
+                    alignment = request.titleAlignment,
+                    trailingInsetPx = request.titleTrailingInsetPx,
+                    centerVertically = request.centerTitleVertically,
+                    isScrollPageAnimation = request.isScrollPageAnimation,
+                    imageHorizontalOriginPx = 0f,
+                    imageTouchExtensionPx = request.imageTouchExtensionPx,
+                    layoutInput = input,
+                    hasBodyContent = request.bodyTextList.any(String::isNotBlank),
+                ),
+                null,
+                "html-highlight-paragraph-edge-spacing-unsupported",
+            )
+        }
+
         if (metricSourceRanges.isNotEmpty()) {
             val crossesTitleBoundary = metricSourceRanges.any {
                 it.startUtf16 < request.highlightTitleSourceLengthUtf16 &&

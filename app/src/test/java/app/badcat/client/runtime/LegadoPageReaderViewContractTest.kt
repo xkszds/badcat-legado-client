@@ -74,6 +74,19 @@ class LegadoPageReaderViewContractTest {
     }
 
     @Test
+    fun htmlParagraphEdgeHighlightSpacingFallsBackBeforeNativeMeasurement() {
+        val coordinator = File(
+            "app/src/main/java/app/badcat/client/runtime/LegadoPageReaderLayoutCoordinator.kt"
+        ).readText()
+        val guard = coordinator.indexOf("html-highlight-paragraph-edge-spacing-unsupported")
+        val bodyMeasurement = coordinator.indexOf("fun produceBody(")
+        assertTrue(guard >= 0)
+        assertTrue(bodyMeasurement > guard)
+        assertTrue(coordinator.contains("LegadoPageChapterContentPlan.Kind.HTML"))
+        assertTrue(coordinator.contains("HighlightStyle.FillShape.PILL"))
+    }
+
+    @Test
     fun compatibleCustomFontHighlightsUsePinnedStyledPaintForGlyphsAndDecorations() {
         val range = LegadoPageHighlightRange(
             0, 6, HighlightStyle(fontPath = "reader-fonts/custom.ttf", underline = HighlightStyle.Underline()),
