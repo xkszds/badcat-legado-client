@@ -44,6 +44,7 @@ internal object LegadoPageChapterBodyLayoutProducer {
         imageSizes: Map<String, LegadoPageImageSize> = emptyMap(),
     ): Result {
         require(chapterLayoutStartUtf16 >= 0 && firstParagraphNumber >= 0)
+        val capturedImageSizes = imageSizes.toMap()
         var layoutPosition = chapterLayoutStartUtf16
         var paragraphNumber = firstParagraphNumber
         var top = topPx
@@ -65,9 +66,7 @@ internal object LegadoPageChapterBodyLayoutProducer {
                     val inlineImages = if (block.images.isEmpty()) {
                         emptyList()
                     } else {
-                        if (!imageStyle.equals("TEXT", ignoreCase = true) ||
-                            block.images.any { imageSizes[it.source] == null }
-                        ) {
+                        if (!imageStyle.equals("TEXT", ignoreCase = true)) {
                             unsupported = block.index
                             break
                         }
@@ -119,7 +118,7 @@ internal object LegadoPageChapterBodyLayoutProducer {
                                     endPx = textColumn.endPx,
                                     chapterStart = absoluteOffset,
                                     source = image.source,
-                                    imageSize = imageSizes[image.source],
+                                    imageSize = capturedImageSizes[image.source],
                                     touchExtensionPx = 0f,
                                 )
                             }.associateBy { it.chapterStart }

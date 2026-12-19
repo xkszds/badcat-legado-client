@@ -102,7 +102,7 @@ class LegadoPageChapterBodyLayoutProducerTest {
     }
 
     @Test
-    fun inlineImageStyleFailsClosedWhenItsImageSizeIsUnavailable() {
+    fun globalTextStyleImageDoesNotRequireImageSizeLookup() {
         val body = "before <img src=\"missing.png\"> after"
         val plan = LegadoPageChapterContentPlan.create(listOf(body), adaptSpecialStyle = true)
         val result = LegadoPageChapterBodyLayoutProducer.produce(
@@ -119,10 +119,13 @@ class LegadoPageChapterBodyLayoutProducerTest {
             imageStyle = "TEXT",
         )
 
-        assertFalse(result.isComplete)
-        assertEquals(0, result.unsupportedBlockIndex)
-        assertTrue(result.measuredLines.isEmpty())
-        assertEquals(null, result.sourceLayoutMap)
+        val imageColumn = result.measuredLines.flatMap { it.columns }
+            .filterIsInstance<LegadoPageImageColumn>()
+            .single()
+        assertTrue(result.isComplete)
+        assertEquals("missing.png", imageColumn.source)
+        assertEquals(null, imageColumn.imageSize)
+        assertTrue(result.sourceLayoutMap != null)
     }
 
     @Test
