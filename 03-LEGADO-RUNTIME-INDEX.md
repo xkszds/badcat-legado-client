@@ -5,16 +5,16 @@
 - Fixed inline title-image width override indexing to use the UTF-16 text length (the placeholder's actual layout position), not Unicode code-point count. This preserves correct image anchors after supplementary characters such as emoji.
 - Added a regression for font-size reflow on title text with an inline image, stable placeholder/source/click metadata and unchanged title layout length; added coordinator contract coverage. Tests NOT EXECUTED; compilation unverified. Standalone title-image metric/padding parity remains open. No CI/workflow/build/APK/server/original APK/data action.
 
+## 当前下一步（record 1797 后）
+
+继续补齐图片占位符本身的高亮几何、standalone title-image metric/padding、body-image metric/padding、ZhLayout 图片/装饰度量、custom CSS/HTML span/font-provider、双页与剩余动画，最后执行 API 28/35 与端到端验证。1797 仅允许已解析为 inline text/TEXT 的 title image 与标题文字 metric reflow；standalone title image 仍回退。ZhLayout 正文/标题文字 fontSize 已由 1796 接入逐行 ascent/descent；触及图片占位符的 metric ranges 仍保留 WebView fallback。不得把源代码存在视为验证通过。
+
 ## 1796 — Port pinned per-line font metrics into ZhLayout highlight reflow (SOURCE + ANDROID/CONTRACT REGRESSIONS ADDED; NOT RUN)
 
 - 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `33bd7c754c628e9db0942ba4cc4e5d7e33069335`。
 - Fixed the ZhLayout metric path against the pinned `TextChapterLayout` line-metric algorithm. ZhLayout returns zero for Layout line-top/baseline/bottom APIs, so the previous generic “measured metric run” branch collapsed vertical geometry whenever letter-spacing or reserved-padding width overrides were present. ZhLayout now advances each line using its measured base line height and per-line ascent/descent; font-size runs capture styled-paint font/ink bounds per UTF-16 code point and expand only the lines they touch.
 - Removed the coordinator's ZhLayout font-size fallback for supported text/title ranges. The existing title-anchor UTF-16 equality fence, request-fenced second pass, image/title-image/centering restrictions and image-placeholder overlap guard remain in force.
 - Added regressions for non-zero ZhLayout line progression under letter-spacing, per-line font-size height changes in body and title, and stable UTF-16 positions/anchors. Tests NOT EXECUTED; compilation unverified. No CI/workflow/build/APK/server/original APK/data action.
-
-## 当前下一步（record 1796 后）
-
-继续补齐图片占位符本身的高亮几何、standalone title-image metric/padding、body-image metric/padding、ZhLayout 图片/装饰度量、custom CSS/HTML span/font-provider、双页与剩余动画，最后执行 API 28/35 与端到端验证。1797 仅允许已解析为 inline text/TEXT 的 title image 与标题文字 metric reflow；standalone title image 仍回退。ZhLayout 正文/标题文字 fontSize 已由 1796 接入逐行 ascent/descent；触及图片占位符的 metric ranges 仍保留 WebView fallback。不得把源代码存在视为验证通过。
 
 ## 1795 — Allow text metric reflow around measured inline/standalone images (SOURCE + ANDROID/CONTRACT REGRESSIONS ADDED; NOT RUN)
 
