@@ -1,3 +1,9 @@
+## 1786 — Keep native highlight gate getter valid after coordinator-owned fallback (SOURCE CORRECTED; NOT RUN)
+
+- 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `dc8201a2382c968bcb44b00dad2046b40fdeabe2`。
+- Final source review corrected the compatibility property to an expression-bodied getter. Native eligibility is no longer prematurely rejected by the markup adapter; the request-fenced coordinator remains responsible for rejecting unsupported title/body/HTML/image/ZhLayout measured combinations and retaining WebView fallback.
+- Source corrected; tests NOT EXECUTED. No CI/workflow/build/APK/server action.
+
 ## 1785 — Keep per-range padding geometry split and strengthen reflow regression (SOURCE REVIEW CORRECTED; NOT RUN)
 
 - 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`；基于 main `cd0b96e7baf80b75ec85ee0e875b4285e8577b6b`。

@@ -17,10 +17,7 @@ internal object ReaderHighlightMarkup {
         val highlightRanges: List<LegadoPageHighlightSourceRange> = emptyList(),
     ) {
         val hasNativeCompatibleHighlights: Boolean
-            get() {
-                if (!hasHighlights) return true
-                true
-            }
+            get() = true
     }
 
     private data class StyledRange(val start: Int, val end: Int, val style: HighlightStyle)
