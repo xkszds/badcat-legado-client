@@ -1,3 +1,10 @@
+## 1727 — Measure HTML Spanned blocks and connect body dispatch (SOURCE + ANDROID REGRESSION ADDED, NOT RUN)
+
+- 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `638e4ba8157ef8bcef0a15cd04ed5e1087ddf40f`。
+- Added a dedicated Spanned/StaticLayout producer and connected it to chapter-body dispatch. It emits typed HTML text/link columns, button hit columns, horizontal-rule columns and inline image columns when the pinned image-option resolver can resolve them. Unsupported or unresolved standalone HTML images fail closed rather than being flattened into text.
+- HTML markup-to-Spanned source mapping is still not exact: body sourceLayoutMap remains null for HTML, so the assembler must not mark the chapter complete or publish read-aloud page offsets. This record closes only the first HTML measurement/dispatch slice, not full HTML support or live reader publication.
+- Updated the body regression and added Android HTML layout regression sources. NOT EXECUTED; compilation unverified. No Gradle/build/CI/APK/workflow/server/original-app/data action; existing reader UI unchanged.
+
 ## 1726 — Fence initial-load failure UI and complete stale navigation callbacks (SOURCE + REGRESSION UPDATED, NOT RUN)
 
 - 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `fb6dfa3e36e8bc95c66171ceeeed752d3517844d`。

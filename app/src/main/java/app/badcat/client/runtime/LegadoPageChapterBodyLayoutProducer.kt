@@ -97,8 +97,25 @@ internal object LegadoPageChapterBodyLayoutProducer {
                     top = 0f
                 }
                 LegadoPageChapterContentPlan.Kind.HTML -> {
-                    unsupported = block.index
-                    break
+                    val html = LegadoPageHtmlLayoutProducer.produce(
+                        html = block.sourceText,
+                        paint = paint,
+                        chapterStartUtf16 = layoutPosition,
+                        paragraphNumber = paragraphNumber,
+                        topPx = top,
+                        lineWidthPx = lineWidthPx,
+                        imageStyle = imageStyle,
+                        imageSizes = capturedImageSizes,
+                        visibleWidthPx = visibleWidthPx,
+                    )
+                    if (!html.isComplete) {
+                        unsupported = block.index
+                        break
+                    }
+                    lines += html.measuredLines
+                    layoutPosition = html.nextLayoutPositionUtf16
+                    top = html.nextTopPx
+                    if (html.measuredLines.isNotEmpty()) paragraphNumber++
                 }
                 LegadoPageChapterContentPlan.Kind.TEXT -> {
                     val normalizedSource = block.sourceText.replace(IMAGE_PLACEHOLDER, IMAGE_REPLACEMENT)
@@ -144,8 +161,7 @@ internal object LegadoPageChapterBodyLayoutProducer {
                                 topPx = top,
                                 lineWidthPx = lineWidthPx,
                                 lineHeightPx = lineHeightPx,
-                                lineSpacingMultiplier = lineSpacingMultiplier,
-                                punctuationMode = punctuationMode,
+                                        punctuationMode = punctuationMode,
                                 useZhLayout = useZhLayout,
                                 indentCodePoints = 0,
                                 fullJustify = false,
