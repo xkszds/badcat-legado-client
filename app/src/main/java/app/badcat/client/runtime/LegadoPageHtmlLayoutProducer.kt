@@ -2,6 +2,7 @@ package app.badcat.client.runtime
 
 import android.text.Layout
 import android.text.StaticLayout
+import android.text.SpannableString
 import android.text.TextPaint
 import android.text.style.ForegroundColorSpan
 import android.text.style.ImageSpan
@@ -118,27 +119,30 @@ internal object LegadoPageHtmlLayoutProducer {
             var index = start
 
             fun appendSegment(segmentEnd: Int, paragraphEnd: Boolean = false) {
-                if (segmentEnd <= segmentStart) return
-                val segmentTop = durY
-                val segmentBottom = segmentTop + lineHeight
-                lines += LegadoPageMeasuredLineInput(
-                    text = measuredSpanned.subSequence(segmentStart, segmentEnd).toString(),
-                    chapterPosition = chapterStartUtf16 + segmentStart,
-                    paragraphNumber = currentParagraphNumber,
-                    lineTopPx = segmentTop,
-                    lineBasePx = (segmentTop + baselineOffset).coerceIn(segmentTop, segmentBottom),
-                    lineBottomPx = segmentBottom,
-                    isHtml = true,
-                    isParagraphEnd = paragraphEnd,
-                    paintMetrics = paintSnapshot,
-                    columns = segmentColumns.toList(),
-                    paragraphDecorations = paragraphDecorationsFor(
-                        measuredSpanned, layout, lineIndex, segmentStart, segmentEnd,
-                        segmentTop, lineHeight, baselineOffset.toFloat(), paint,
-                    ),
-                )
-                durY += lineHeight
-                segmentColumns = ArrayList()
+                if (segmentEnd > segmentStart) {
+                    val segmentTop = durY
+                    val segmentBottom = segmentTop + lineHeight
+                    lines += LegadoPageMeasuredLineInput(
+                        text = measuredSpanned.subSequence(segmentStart, segmentEnd).toString(),
+                        chapterPosition = chapterStartUtf16 + segmentStart,
+                        paragraphNumber = currentParagraphNumber,
+                        lineTopPx = segmentTop,
+                        lineBasePx = (segmentTop + baselineOffset).coerceIn(segmentTop, segmentBottom),
+                        lineBottomPx = segmentBottom,
+                        isHtml = true,
+                        isParagraphEnd = paragraphEnd,
+                        paintMetrics = paintSnapshot,
+                        columns = segmentColumns.toList(),
+                        paragraphDecorations = paragraphDecorationsFor(
+                            measuredSpanned, layout, lineIndex, segmentStart, segmentEnd,
+                            segmentTop, lineHeight, baselineOffset.toFloat(), paint,
+                        ),
+                    )
+                    durY += lineHeight
+                    segmentColumns = ArrayList()
+                }
+                // A trailing standalone image can consume the complete line, leaving
+                // no text segment to emit; paragraph identity must still advance.
                 if (paragraphEnd) currentParagraphNumber++
             }
 
@@ -256,7 +260,7 @@ internal object LegadoPageHtmlLayoutProducer {
                     linkUrl = link,
                     isHorizontalRule = isRule,
                     isBold = measuredSpanned.getSpans(index, next, StyleSpan::class.java).any { it.style and Typeface.BOLD != 0 },
-                    isItalic = spanned.getSpans(index, next, StyleSpan::class.java).any { it.style and Typeface.ITALIC != 0 },
+                    isItalic = measuredSpanned.getSpans(index, next, StyleSpan::class.java).any { it.style and Typeface.ITALIC != 0 },
                     isUnderline = measuredSpanned.getSpans(index, next, UnderlineSpan::class.java).isNotEmpty(),
                     isStrikeThrough = measuredSpanned.getSpans(index, next, StrikethroughSpan::class.java).isNotEmpty(),
                     backgroundColor = measuredSpanned.getSpans(index, next, BackgroundColorSpan::class.java).firstOrNull()?.backgroundColor,

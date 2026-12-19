@@ -36,4 +36,4 @@ Concise status for the third-category pagination migration and its first-layer v
 
 ## Remaining pagination closure
 
-Full HighlightSpacing paragraph-edge/HTML inset parity, HTML/image/ZhLayout/title-image metric and padding parity, custom CSS and remaining HTML span/font-provider parity, double-page layout, remaining page animations, API 28/35 rendering and authorized end-to-end validation. Source presence is not validation evidence.
+Remaining explicit HTML horizontal-padding ReplacementSpan parity, HTML/image/ZhLayout/title-image metric and padding parity, custom CSS and remaining HTML span/font-provider parity, double-page layout, remaining page animations, API 28/35 rendering and authorized end-to-end validation. PILL-only HTML paragraph-edge reflow is implemented in record 1790 but remains unexecuted. Source presence is not validation evidence.
