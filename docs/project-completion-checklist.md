@@ -1,3 +1,10 @@
+## 1740 — Migrate pinned highlight geometry primitives and upstream regression fixtures (SOURCE + TEST ADDED, NOT RUN)
+
+- 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `4e57358c969b7b530fd6dc914a30e425ba62eae9`。
+- Ported the pinned pure `HighlightGeometry` contract unchanged: pill clearance/radius, fill bands, strike/glyph positions, underline render bounds and wave point generation.
+- Added the pinned geometry regression fixture covering pill clipping/clearance, glyph metrics, wave bounds, underline extents and fill-band clamping. This closes the geometry utility dependency only; it does not claim HighlightSpacing calculation or Canvas drawing is wired into the independent page renderer.
+- Tests NOT EXECUTED; compilation unverified. No CI/workflow/build/APK/server/original-app/data action.
+
 ## 1739 — Exercise paragraph metadata and reconstructed paint in Android layout regressions (ANDROID REGRESSION UPDATED, NOT RUN)
 
 - 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `ae7682b35f543c4f7a389b8227bd00dfb24267a3`。
