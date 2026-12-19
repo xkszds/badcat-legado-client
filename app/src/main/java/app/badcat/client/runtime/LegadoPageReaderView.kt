@@ -43,6 +43,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
     private var downAt = 0L
     private val bitmaps = LinkedHashMap<String, Bitmap>()
     private val targets = LinkedHashMap<String, CustomTarget<Bitmap>>()
+    private var imageRequestGeneration = 0L
     private val defaultTextPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply {
         color = Color.DKGRAY
         style = Paint.Style.FILL
@@ -71,13 +72,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         chapter = value
         sourceId = imageSourceId
         pageIndex = 0
-        value.pages.forEach { page ->
-            page.lines.forEach { line ->
-                line.columns.filterIsInstance<LegadoPageImageColumn>()
-                    .map { it.source }.filter(String::isNotBlank).distinct()
-                    .forEach(::requestImage)
-            }
-        }
+        requestVisiblePageImages()
         updateAccessibilityDescription()
         invalidate()
         dispatchPageChanged()
@@ -95,6 +90,8 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         val pages = chapter?.pages ?: return false
         if (index !in pages.indices || index == pageIndex) return false
         pageIndex = index
+        clearImageRequests()
+        requestVisiblePageImages()
         updateAccessibilityDescription()
         invalidate()
         dispatchPageChanged()
@@ -142,27 +139,41 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
 
     private fun drawImage(canvas: Canvas, line: LegadoPageTextLine, column: LegadoPageImageColumn) {
         val bitmap = bitmaps[column.source]?.takeUnless(Bitmap::isRecycled) ?: return
-        val left = column.startPx + paddingLeft
-        val right = column.endPx + paddingLeft
-        val top = line.lineTopPx + paddingTop
-        val bottom = line.lineBottomPx + paddingTop
+        val left = column.startPx
+        val right = column.endPx
+        val top = line.lineTopPx
+        val bottom = line.lineBottomPx
         if (right <= left || bottom <= top) return
         canvas.drawBitmap(bitmap, null, RectF(left, top, right, bottom), null)
     }
 
+    private fun requestVisiblePageImages() {
+        val page = chapter?.getPage(pageIndex) ?: return
+        page.lines.asSequence()
+            .flatMap { it.columns.asSequence() }
+            .filterIsInstance<LegadoPageImageColumn>()
+            .map { it.source }
+            .filter(String::isNotBlank)
+            .distinct()
+            .forEach(::requestImage)
+    }
+
     private fun requestImage(url: String) {
         if (url in targets || url in bitmaps || sourceId.isBlank()) return
+        val requestGeneration = imageRequestGeneration
         val target = object : CustomTarget<Bitmap>() {
             override fun onResourceReady(resource: Bitmap, transition: Transition<in Bitmap>?) {
-                targets.remove(url)
+                if (requestGeneration != imageRequestGeneration) return
+                if (targets[url] === this) targets.remove(url)
                 if (chapter == null || sourceId.isBlank()) return
                 bitmaps[url] = resource
                 invalidate()
             }
 
             override fun onLoadCleared(placeholder: android.graphics.drawable.Drawable?) {
+                if (requestGeneration != imageRequestGeneration) return
                 bitmaps.remove(url)
-                targets.remove(url)
+                if (targets[url] === this) targets.remove(url)
             }
         }
         targets[url] = target
@@ -174,9 +185,15 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
     }
 
     private fun clearImageRequests() {
+        imageRequestGeneration++
         targets.values.toList().forEach { Glide.with(this).clear(it) }
         targets.clear()
         bitmaps.clear()
+    }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        requestVisiblePageImages()
     }
 
     private fun hitTest(x: Float, y: Float) {

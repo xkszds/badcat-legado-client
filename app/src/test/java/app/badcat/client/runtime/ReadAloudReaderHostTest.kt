@@ -227,4 +227,19 @@ class ReadAloudReaderHostTest {
             lastStatus = message
         }
     }
+    @Test
+    fun pageOffsetTableFindsTheGreatestStartNotExceedingThePosition() {
+        val table = ReadAloudPageOffsetTable.fromMeasuredPageStarts(
+            chapterLength = 100,
+            pageStarts = listOf(0, 20, 55, 80),
+            complete = true,
+        )!!
+        assertEquals(0, table.pageIndexForPosition(0))
+        assertEquals(0, table.pageIndexForPosition(19))
+        assertEquals(1, table.pageIndexForPosition(20))
+        assertEquals(2, table.pageIndexForPosition(79))
+        assertEquals(3, table.pageIndexForPosition(100))
+        assertEquals(-1, table.pageIndexForPosition(-1))
+    }
+
 }

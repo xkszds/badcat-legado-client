@@ -82,9 +82,7 @@ internal object LegadoPageReaderLayoutCoordinator {
         checkCurrent()
         val input = request.input
         val fence = input.fence
-        require(fence.chapterTextLength == input.models.content.textList
-            .joinToString(separator = "\n").length ||
-            fence.chapterTextLength == request.bodyTextList.joinToString(separator = "\n").length) {
+        require(fence.chapterTextLength == request.bodyTextList.joinToString(separator = "\n").length) {
             "Page-layout request text length does not match its captured chapter"
         }
         val viewport = input.viewport

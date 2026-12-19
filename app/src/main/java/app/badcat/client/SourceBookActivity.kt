@@ -776,12 +776,21 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             setPadding(dpReader(20), dpReader(16), dpReader(20), dpReader(28))
             visibility = View.INVISIBLE
             setBackgroundColor(readerColors().first)
-            onPageChanged = { _, _ ->
+            onPageChanged = { pageIndex, _ ->
                 if (nativePageReaderActive) {
+                    val sourcePosition = nativePageOffsetTable?.pageStarts?.getOrNull(pageIndex) ?: 0
+                    ReadAloudReaderHostRegistry.updateProgress(
+                        readAloudSessionId, sourcePosition, syncVisibleReader = false,
+                    )
                     updateReaderProgress()
                     persistNativePagePosition()
                     readAloudSession.updateSnapshot(readAloudSnapshot())
                 }
+            }
+            onUserPageNavigation = {
+                readerScrollState.beginUserScroll()
+                ReadAloud.detachReadAloudFollow()
+                readerScrollState.onIdle()
             }
             onImageClick = { column ->
                 val anchor = currentChapterImageAnchors.firstOrNull {
@@ -1800,11 +1809,12 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             }
             offset
         } else if (nativePageReaderActive) {
-            pageReaderView.currentPageIndex
+            0
         } else readerScroll.scrollY.coerceAtLeast(0)
         val encoded = bookmarkKey.removePrefix("chapter_bookmark_")
         preferences.edit()
             .putInt(bookmarkKey, position)
+            .putInt("${bookmarkKey}_native_page", if (nativePageReaderActive) pageReaderView.currentPageIndex else -1)
             .putString("chapter_bookmark_title_" + encoded, currentChapterTitle.ifBlank { "章节书签" })
             .putString("chapter_bookmark_book_" + encoded, bookName.ifBlank { "未命名小说" })
             .putLong("chapter_bookmark_time_" + encoded, System.currentTimeMillis())
@@ -1821,7 +1831,8 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         }
         val position = preferences.getInt(key, 0).coerceAtLeast(0)
         if (nativePageReaderActive) {
-            pageReaderView.showPage(position.coerceIn(0, (pageReaderView.pageCount - 1).coerceAtLeast(0)))
+            val savedPage = preferences.getInt("${key}_native_page", position)
+            pageReaderView.showPage(savedPage.coerceIn(0, (pageReaderView.pageCount - 1).coerceAtLeast(0)))
         } else if (paragraphModeActive) {
             val itemId = preferences.getString("${key}_viewport_item", null)
             val savedPosition = preferences.getInt("${key}_position_utf16", -1)
@@ -2135,14 +2146,14 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         nativePageLayoutJob?.cancel()
         nativePageReady = false
         nativePageOffsetTable = null
-        pageReaderView.visibility = View.GONE
+        pageReaderView.visibility = View.INVISIBLE
         pageReaderView.post {
             if (generation != nativePageLayoutGeneration || isFinishing || isDestroyed) return@post
             val width = pageReaderView.width
             val height = pageReaderView.height
             val bodyContent = currentChapterBookContent?.immutableCopy() ?: return@post
             val bodyBlocks = bodyContent.textList.toList()
-            val sourceText = bodyBlocks.joinToString("\\n")
+            val sourceText = bodyBlocks.joinToString("\n")
             if (width <= pageReaderView.paddingLeft + pageReaderView.paddingRight ||
                 height <= pageReaderView.paddingTop + pageReaderView.paddingBottom ||
                 sourceText.length != currentChapterText.length ||

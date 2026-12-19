@@ -1,3 +1,11 @@
+## 1747 — Tighten native reader page lifecycle and coordinate handoff (SOURCE + REGRESSION ADDED, NOT RUN)
+
+- 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `bc143f682fd66b48f32d5742eb1509a425fd0bc2`。
+- Corrected the live body-text join to use the same single UTF-16 newline separator as the pinned chapter-content plan; without this, multi-block chapter lengths could not match and the page map would fail closed.
+- Native image requests are now limited to the visible page, cancelled/fenced on page changes and view detachment, and re-requested on attachment. Corrected image Canvas coordinates so view padding is applied once, not twice.
+- Added user-page-navigation detachment from speech follow; manual page changes now persist their source UTF-16 start to the retained read-aloud session. Native bookmarks store page index separately from the legacy WebView pixel bookmark to avoid cross-mode coordinate corruption. Coordinator input length now validates only against the actual requested body blocks.
+- Added focused page-offset lookup regression source. Remaining parity gaps are still open: complete highlight drawing, HTML style fidelity, font-provider parity, double-page and animation, and fully executed validation. Tests NOT EXECUTED; compilation unverified. No CI/workflow/build/APK/server/original APK/data action.
+
 ## 1746 — Wire measured native pages into SourceChapterActivity with WebView fallback (LIVE READER PATH ADDED; NOT VALIDATED)
 
 - 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `d3a16dcd5f13e241fc39d5dff76dbb19838c486f`。
