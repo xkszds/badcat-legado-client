@@ -597,6 +597,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
     private lateinit var readAloudSession: ReadAloudReaderSession
     @Volatile private var readAloudHostActive = true
     @Volatile private var readAloudChapterRequestGeneration = 0L
+    @Volatile private var chapterLoadGeneration = 0L
     private var textSizeSp: Float = 18f
     private var lineSpacingMultiplier: Float = 1.15f
     private var readerTheme: Int = 0
@@ -1150,6 +1151,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
     }
 
     private fun loadInitial(fallbackTitle: String) {
+        val requestGeneration = ++chapterLoadGeneration
         status.text = "正在加载正文和目录…"
         worker.execute {
             runBlocking {
@@ -1198,6 +1200,9 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                         )
                     }
                     mainHandler.post {
+                        if (requestGeneration != chapterLoadGeneration || isFinishing || isDestroyed) {
+                            return@post
+                        }
                         currentIndex = chapter.index
                         renderChapter(
                             chapter,
@@ -1218,6 +1223,9 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                     }
                     val selected = chapterList.indexOfFirst { it.url == currentChapterUrl }
                     mainHandler.post {
+                        if (requestGeneration != chapterLoadGeneration || isFinishing || isDestroyed) {
+                            return@post
+                        }
                         chapters = chapterList
                         readAloudSession.updateChapters(chapterList)
                         currentIndex = selected
@@ -1514,6 +1522,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             onLoaded?.invoke(null)
             return
         }
+        val chapterRequestGeneration = ++chapterLoadGeneration
         if (target == currentIndex) {
             onLoaded?.invoke(readAloudSnapshot())
             return
@@ -1525,6 +1534,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         status.text = "正在加载：${chapter.title}"
         worker.execute {
             val result = runBlocking { safeEngineCall { engine.chapterContent(sourceId, bookUrl, chapter, bookName) } }
+            if (chapterRequestGeneration != chapterLoadGeneration) return@execute
             val highlightMarkup = (result as? EngineResult.Success)?.let { loaded ->
                 loadHighlightMarkup(
                     loaded.value.title.ifBlank { chapter.title },
@@ -1533,6 +1543,10 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             }
             mainHandler.post {
                 if (isFinishing || isDestroyed) {
+                    onLoaded?.invoke(null)
+                    return@post
+                }
+                if (chapterRequestGeneration != this.chapterLoadGeneration) {
                     onLoaded?.invoke(null)
                     return@post
                 }
@@ -2050,6 +2064,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
     }
 
     override fun onDestroy() {
+        chapterLoadGeneration++
         imageClickGeneration++
         imageClickJob?.cancel()
         imageClickJob = null

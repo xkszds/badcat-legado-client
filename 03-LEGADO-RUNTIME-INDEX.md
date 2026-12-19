@@ -1,3 +1,11 @@
+## 1725 — Fence every reader chapter load against newer navigation (SOURCE + REGRESSION ADDED, NOT RUN)
+
+- 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `616eb58c994e9f34c77a3d48de12d3133a241e58`。
+- Added a reader-wide chapter-load generation independent of the read-aloud callback generation. Initial content and delayed TOC publication both check the captured generation; chapter navigation checks it after content fetch and again before rendering, so a stale queued result cannot overwrite the latest chapter. Activity teardown invalidates the chapter generation.
+- Extended the existing reader host contract regression to require the generation field, capture/check points and teardown invalidation. Regression source ADDED, NOT EXECUTED; compilation unverified.
+- This closes stale chapter-result fencing for the existing reader load path. It does not forcibly interrupt an already-running synchronous engine request, nor does it replace the separate pending page-layout generation/job cancellation still required by pagination Phase 3.
+- HTML Spanned StaticLayout/image/link/button columns and exact source mapping, title-review integration, complete highlight geometry, real measured-page producer publication, page-layout cancellation/resource release, and executed end-to-end regression remain open. No Gradle/build/CI/APK/workflow/server/original-app/data action; existing UI unchanged.
+
 ## 1724 — Preserve UTF-16/code-point distinction for inline title-image width (SOURCE + REGRESSION UPDATED, NOT RUN)
 
 - 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `eeadd4c78c9082dd427064279000077ef0f9b496`。
