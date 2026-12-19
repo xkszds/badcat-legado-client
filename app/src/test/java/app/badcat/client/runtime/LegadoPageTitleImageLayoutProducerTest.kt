@@ -25,13 +25,19 @@ class LegadoPageTitleImageLayoutProducerTest {
 
         assertFalse(result.resolved.isInline)
         assertEquals("open-cover", result.resolved.click)
+        // URL width first scales the source dimensions to 240x120; pinned FULL
+        // then stretches to the full visible width, preserving that ratio.
         assertEquals(LegadoPageImageSize(240, 120), result.resolved.imageSize)
         val image = requireNotNull(result.standalone).line
         assertTrue(image.isTitle)
         assertTrue(image.isImage)
         assertEquals(3, image.chapterPosition)
         assertEquals(12f, image.columns.single().startPx)
-        assertEquals(252f, image.columns.single().endPx)
+        assertEquals(492f, image.columns.single().endPx)
+        assertEquals(
+            LegadoPageImageSize(480, 240),
+            (image.columns.single() as LegadoPageImageColumn).imageSize,
+        )
         assertEquals("open-cover", (image.columns.single() as LegadoPageImageColumn).click)
     }
 

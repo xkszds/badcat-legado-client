@@ -1,3 +1,5 @@
+- **1718:** Corrected the title FULL-image regression to assert pinned full-viewport scaling after URL-width aspect-ratio adjustment. Regression source UPDATED, NOT EXECUTED.
+- **Current status — record 1718 (Phase 3):** Title-image option-to-geometry adapter and its corrected static regression are present; title text/inline-image orchestration, HTML StaticLayout/image columns/source mapping, complete highlight-spacing geometry, and request-fenced production reader publication remain open.
 - **1717:** Title-image option resolution now feeds standalone measured image geometry; inline title placeholders are returned without creating image lines. JVM regression ADDED, NOT EXECUTED. Title text and title/body orchestration remain open.
 - **Current status — record 1717 (Phase 3):** Title-image option-to-geometry adapter is implemented; HTML Spanned layout/columns/source mapping, title text/inline-image orchestration, complete highlight-spacing geometry, and request-fenced production reader publication remain open.
 ## 1716 — Match exact pinned HTML span measurement metrics (PHASE 3; SOURCE CORRECTION, REGRESSION SOURCE RETAINED, NOT RUN)

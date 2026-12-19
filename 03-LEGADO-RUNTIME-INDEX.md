@@ -1,3 +1,9 @@
+## 1718 — Correct title FULL image regression to pinned viewport scaling (PHASE 3; REGRESSION SOURCE CORRECTED, NOT RUN)
+
+- 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `b39a4104313d9f3ce7e4f7c8f5e607232a4bcdc0`。
+- Static review caught an incorrect expectation in record 1717's new test: the URL width option first scales the captured source dimensions, but pinned `setTypeImage(FULL)` then expands the image to the full visible width while preserving the scaled aspect ratio. Corrected the expected measured bounds and final geometry from 240×120 to 480×240 at the 480 px viewport, retaining the 12 px horizontal origin and click action.
+- Regression source CORRECTED, NOT EXECUTED; compilation unverified. No Gradle/build/CI/APK/workflow/server/original-app/data action; UI unchanged.
+
 ## 1717 — Connect title-image options to measured standalone geometry (PHASE 3; SOURCE + JVM REGRESSION ADDED, NOT RUN)
 
 - 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `7cfd6410df679ba39cd188d15f3878f76516d9b6`。
