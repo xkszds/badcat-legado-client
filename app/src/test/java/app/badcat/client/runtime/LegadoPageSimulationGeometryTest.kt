@@ -96,11 +96,23 @@ class LegadoPageSimulationGeometryTest {
             degrees = 0f,
         )
         val bounds = LegadoPageSimulationGeometry.secondFrontShadowBounds(frame, 894.4272f, 800)
-        assertEquals(400, bounds.top)
-        assertEquals(401, bounds.bottom)
+        assertEquals(-225, bounds.top)
+        assertEquals(-199, bounds.bottom)
         val distance = kotlin.math.hypot(400.0, -1000.0)
         assertEquals((400f - 25f - distance).toInt(), bounds.left)
         assertEquals((400f + 894.4272f - distance).toInt(), bounds.right)
+
+        val insideDiagonal = frame.copy(
+            corner = LegadoPageSimulationCorner(400, 0, true),
+            control2 = LegadoPageSimulationPoint(400f, 300f),
+        )
+        val ordinaryBounds = LegadoPageSimulationGeometry.secondFrontShadowBounds(
+            insideDiagonal, 894.4272f, 800,
+        )
+        assertEquals(300, ordinaryBounds.top)
+        assertEquals(325, ordinaryBounds.bottom)
+        assertEquals((400f - 894.4272f).toInt(), ordinaryBounds.left)
+        assertEquals(400, ordinaryBounds.right)
     }
 
     @Test
