@@ -1,4 +1,6 @@
-- **1702:** Page-offset mapping now rejects measured page lists whose first TextPage position is not zero. Regression sources UPDATED, NOT EXECUTED.
+- **1703:** Added a pure body-result → measured page assembler → source-layout page-offset path. Unsupported HTML/image results do not publish complete offsets. Tests ADDED, NOT EXECUTED.
+- **Current status — record 1703 (Phase 3):** This path is not yet invoked by SourceChapterActivity or published into ReadAloudReaderSession. HTML/image/title branches and request-fenced reader integration remain open.
+- **1702:** Page-offset mapping rejects measured page lists whose first TextPage position is not zero. Regression sources UPDATED, NOT EXECUTED.
 - **1701:** Added exact source-layout-map conversion from measured TextPage positions to native BookContent UTF-16 offsets. Tests ADDED, NOT EXECUTED.
 - **1700:** The chapter body producer returns a complete source/layout map for plain-text and [newpage]-only plans; HTML/image plans fail closed. Tests UPDATED, NOT EXECUTED.
 - **1699:** Corrected source length to match native `BookContent.toString()` (inter-block newlines only, no trailing source newline).

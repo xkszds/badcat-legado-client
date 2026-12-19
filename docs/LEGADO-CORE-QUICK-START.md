@@ -1,3 +1,12 @@
+## 1703 — Connect chapter body output to page assembly and measured source offsets (PHASE 3; SOURCE + UNIT REGRESSION ADDED, NOT RUN)
+
+- 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `88ee2c1752719cddc1c10b2ab8bf6d684bcd31fb`。
+- Added one assembler entry point that consumes the body producer result, combines caller-supplied measured title lines, passes the producer's [newpage] offsets into the measured page assembler, and derives the read-aloud page table from the resulting pages' actual chapter positions through the complete source/layout map.
+- The page table is withheld when the body map is absent/inconsistent or the producer is incomplete; HTML/image stop paths cannot publish guessed page coordinates.
+- Added JVM regressions for the plain-text + [newpage] producer → page assembly → source offset path and for refusing a complete table on unsupported HTML. Tests NOT EXECUTED; compilation unverified.
+- This closes the pure producer-to-assembler-to-offset path for plain-text/page-break-only chapters. It is not yet invoked by SourceChapterActivity or published into ReadAloudReaderSession; HTML/image/title production, full request-fenced reader invocation and rendering parity remain open. No Gradle/build/CI/APK/workflow/UI/original APK/data/server action.
+- Next: connect the assembled result to a request-fenced live reader update without substituting WebView scroll estimates for measured TextPage positions; then migrate HTML/image/title branches.
+
 ## 1702 — Require measured pagination to begin at chapter offset zero (PHASE 3; SOURCE + UNIT REGRESSION UPDATED, NOT RUN)
 
 - 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
@@ -999,7 +1008,7 @@
 
 - 仓库：xkszds/badcat-legado-client；唯一开发分支：main。
 - 固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9；不得静默升级。
-- 最新第三类任务记录：1702（进行中）；已将普通文本和 [newpage] 的 source/layout map 接入章节正文 producer，并让分页组装器消费分页边界；HTML/图片分支仍 fail-closed；同时修正 `<usehtml>` 抽取正文的原始 source range。映射尚未接入真实章节 producer；回归源码 NOT EXECUTED。
+- 最新第三类任务记录：1703（进行中）；已将普通文本和 [newpage] 的 source/layout map 接入章节正文 producer，并让分页组装器消费分页边界；HTML/图片分支仍 fail-closed；同时修正 `<usehtml>` 抽取正文的原始 source range。映射已接入正文 producer，并通过纯分页组装入口传入页组装器；尚未接入 SourceChapterActivity / ReadAloudReaderSession 的实时发布链；回归源码 NOT EXECUTED。
 - 1695–1696 已建立不可变正文分块计划与普通文本测量过渡接线；HTML 和图片分支仍明确停止，未伪装成普通文本。
 - 1693–1694 已将章节 review count/key 与完整 request fence 接入测量页组装模型；但这仍是模型接线，不是生产阅读器分页。
 - 1697 之前的分页基础包括真实段落测量列、行几何、ReviewColumn 和测量行分页组装；所有相关测试仍 NOT EXECUTED，编译未确认。
@@ -1017,10 +1026,10 @@
 ## 唯一下一步
 
 继续第三阶段真实分页生产链：
-1. 将 request-fenced 真实章节布局 producer 接到测量行与 page assembler，使用 1700 的完整 source/layout map 和 1698 的分页边界；HTML/image 仍不得降级为普通文字。
-2. 将真实 TextPage.chapterPosition 经 source/layout map 映射后发布到 ReadAloudReaderSnapshot；保持 chapter/session/request/source/book 身份校验，拒绝旧请求覆盖。
-3. 迁入 pinned HTML Spanned/HTML 列、ImageColumn、URL options/点击区域、标题/标题图片/标题编号、Ruby、替换规则、highlight-spacing 与 per-line FontMetrics。
-4. 完成实际阅读链调用和针对性回归后，统一审查第三阶段上游差异；此前不启动第一层验证、八大类验收、CI 或 APK 构建。
+1. 将 1703 的组装结果接入 SourceChapterActivity 的真实请求生命周期，使用完整 session/request/source/book/chapter fence；只有请求仍有效时才更新 ReadAloudReaderSession。
+2. 不以 WebView/RecyclerView 滚动估算冒充 TextPage.chapterPosition；当前 WebView CSS 自定义规则与 StaticLayout 字体/布局并不等价，必须先确定可复现的上游排版输入边界。
+3. 迁入 pinned HTML Spanned/HTML 列、图片占位符与 ImageColumn、URL options/点击区域、标题/标题图片/标题编号、Ruby、替换规则、highlight-spacing 和逐行 FontMetrics。
+4. 真实页面数据接入现有读者/朗读调用后，统一核对上游差异并完成第三阶段回归；此前不启动第一层验证、八大类验收、CI 或 APK 构建。
 
 ## 执行边界
 

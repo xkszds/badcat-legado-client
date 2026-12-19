@@ -118,6 +118,66 @@ class LegadoPageTextLayoutAssemblerTest {
     }
 
     @Test
+    fun bodyProducerOutputFlowsThroughPageBreakAssemblyAndSourceOffsetMapping() {
+        val plan = LegadoPageChapterContentPlan.create(
+            listOf("first", "[newpage]", "second"),
+            adaptSpecialStyle = true,
+        )
+        val map = LegadoPageChapterSourceLayoutMapper.create(plan)!!
+        val body = LegadoPageChapterBodyLayoutProducer.Result(
+            measuredLines = listOf(
+                measured("first", 4, 12f, 18f, 22f, paragraph = 1),
+                measured("second", 10, 24f, 30f, 34f, paragraph = 2),
+            ),
+            pageBreakOffsets = listOf(10),
+            unsupportedBlockIndex = null,
+            nextLayoutPositionUtf16 = 17,
+            nextParagraphNumber = 3,
+            sourceLayoutMap = map,
+        )
+        val result = LegadoPageTextLayoutAssembler.assembleBodyResult(
+            context = context.copy(
+                chapterTextLength = plan.sourceLengthUtf16,
+                titleLayoutLength = 4,
+                pageHeightPx = 100f,
+            ),
+            titleLines = listOf(
+                measured("T", 0, 0f, 8f, 10f, paragraph = 1).copy(isTitle = true),
+            ),
+            bodyResult = body,
+        )
+
+        assertEquals(2, result.chapter.pageSize)
+        assertEquals(listOf(0, 10), result.chapter.pages.map { it.chapterPosition })
+        assertEquals(listOf(0, 16), result.pageOffsetTable?.pageStarts)
+        assertTrue(result.pageOffsetTable?.complete == true)
+    }
+
+    @Test
+    fun unsupportedBodyMappingNeverPublishesACompletePageOffsetTable() {
+        val plan = LegadoPageChapterContentPlan.create(
+            listOf("<usehtml><b>rich</b></usehtml>"),
+            adaptSpecialStyle = true,
+        )
+        val body = LegadoPageChapterBodyLayoutProducer.Result(
+            measuredLines = emptyList(),
+            pageBreakOffsets = emptyList(),
+            unsupportedBlockIndex = 0,
+            nextLayoutPositionUtf16 = 0,
+            nextParagraphNumber = 1,
+            sourceLayoutMap = null,
+        )
+        val result = LegadoPageTextLayoutAssembler.assembleBodyResult(
+            context.copy(chapterTextLength = plan.sourceLengthUtf16),
+            emptyList(),
+            body,
+        )
+
+        assertFalse(result.chapter.isCompleted)
+        assertEquals(null, result.pageOffsetTable)
+    }
+
+    @Test
     fun linesAndTheirMeasuredColumnsAreRetainedOnTheOwningPage() {
         val column = LegadoPageTextColumn(2f, 12f, 0, 4, "word")
         val chapter = LegadoPageTextLayoutAssembler.assemble(

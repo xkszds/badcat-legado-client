@@ -65,7 +65,46 @@ internal data class LegadoPageMeasuredLineInput(
  * This is deliberately downstream of text shaping: it does not approximate
  * StaticLayout, punctuation compression, HTML spans, or image measurement.
  */
+internal data class LegadoPageTextChapterLayoutResult(
+    val chapter: LegadoPageTextChapter,
+    val pageOffsetTable: ReadAloudPageOffsetTable?,
+)
+
 internal object LegadoPageTextLayoutAssembler {
+
+
+    /**
+     * Connects the chapter-body producer output to measured page assembly and,
+     * when the body map is complete, derives read-aloud page starts from the
+     * assembled pages' actual chapterPosition values.
+     */
+    fun assembleBodyResult(
+        context: LegadoPageTextLayoutContext,
+        titleLines: List<LegadoPageMeasuredLineInput>,
+        bodyResult: LegadoPageChapterBodyLayoutProducer.Result,
+        reviewInputs: LegadoPageReviewColumnInputs? = null,
+    ): LegadoPageTextChapterLayoutResult {
+        val sourceMap = bodyResult.sourceLayoutMap?.takeIf {
+            it.sourceLengthUtf16 == context.chapterTextLength
+        }
+        val chapter = assemble(
+            context = context,
+            measuredLines = titleLines + bodyResult.measuredLines,
+            isCompleted = bodyResult.isComplete && sourceMap != null,
+            reviewInputs = reviewInputs,
+            pageBreakOffsets = bodyResult.pageBreakOffsets,
+        )
+        val pageOffsets = sourceMap?.let { map ->
+            LegadoPageOffsetMapper.fromMeasuredPages(
+                chapterLength = context.chapterTextLength,
+                pageChapterPositions = chapter.pages.map { it.chapterPosition },
+                titleLayoutLength = context.titleLayoutLength,
+                sourceLayoutMap = map,
+                complete = bodyResult.isComplete,
+            )
+        }
+        return LegadoPageTextChapterLayoutResult(chapter, pageOffsets)
+    }
 
     fun assemble(
         context: LegadoPageTextLayoutContext,

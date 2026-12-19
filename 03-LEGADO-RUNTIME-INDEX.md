@@ -1,3 +1,12 @@
+## 1703 — Connect chapter body output to page assembly and measured source offsets (PHASE 3; SOURCE + UNIT REGRESSION ADDED, NOT RUN)
+
+- 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `88ee2c1752719cddc1c10b2ab8bf6d684bcd31fb`。
+- Added one assembler entry point that consumes the body producer result, combines caller-supplied measured title lines, passes the producer's [newpage] offsets into the measured page assembler, and derives the read-aloud page table from the resulting pages' actual chapter positions through the complete source/layout map.
+- The page table is withheld when the body map is absent/inconsistent or the producer is incomplete; HTML/image stop paths cannot publish guessed page coordinates.
+- Added JVM regressions for the plain-text + [newpage] producer → page assembly → source offset path and for refusing a complete table on unsupported HTML. Tests NOT EXECUTED; compilation unverified.
+- This closes the pure producer-to-assembler-to-offset path for plain-text/page-break-only chapters. It is not yet invoked by SourceChapterActivity or published into ReadAloudReaderSession; HTML/image/title production, full request-fenced reader invocation and rendering parity remain open. No Gradle/build/CI/APK/workflow/UI/original APK/data/server action.
+- Next: connect the assembled result to a request-fenced live reader update without substituting WebView scroll estimates for measured TextPage positions; then migrate HTML/image/title branches.
+
 ## 1702 — Require measured pagination to begin at chapter offset zero (PHASE 3; SOURCE + UNIT REGRESSION UPDATED, NOT RUN)
 
 - 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `f7b33cadae90a7f498314a268489ba47634500a5`。
