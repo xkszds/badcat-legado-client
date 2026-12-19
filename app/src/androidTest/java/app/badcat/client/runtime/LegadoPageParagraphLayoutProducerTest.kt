@@ -100,6 +100,48 @@ class LegadoPageParagraphLayoutProducerTest {
         assertEquals(columns[1].endPx, columns[2].startPx, 0.01f)
     }
 
+
+    @Test
+    fun fullJustificationUsesPinnedFirstAndMiddleLineAlgorithmsButLeavesFinalLineNatural() {
+        val text = "天地玄黄宇宙洪荒日月盈昃"
+        val lines = LegadoPageParagraphLayoutProducer.produce(
+            text = text,
+            paint = paint(),
+            chapterStartUtf16 = 0,
+            paragraphNumber = 1,
+            topPx = 0f,
+            lineWidthPx = 75,
+            lineHeightPx = 28f,
+            lineSpacingMultiplier = 1f,
+            punctuationMode = PunctuationCompressMode.None,
+            useZhLayout = true,
+            indentCodePoints = 2,
+            fullJustify = true,
+            isParagraphFinalLine = false,
+        )
+        assertTrue(lines.size > 1)
+        assertTrue(lines.first().indentWidthPx > 0f)
+        assertTrue(lines.first().columns.isNotEmpty())
+        assertTrue(lines.first().justifyGapPx >= 0f)
+
+        val finalLine = LegadoPageParagraphLayoutProducer.produce(
+            text = "天地玄黄",
+            paint = paint(),
+            chapterStartUtf16 = 0,
+            paragraphNumber = 1,
+            topPx = 0f,
+            lineWidthPx = 200,
+            lineHeightPx = 28f,
+            lineSpacingMultiplier = 1f,
+            punctuationMode = PunctuationCompressMode.None,
+            useZhLayout = false,
+            fullJustify = true,
+            isParagraphFinalLine = true,
+        ).single()
+        assertEquals(0f, finalLine.justifyGapPx, 0f)
+        assertEquals(false, finalLine.justifyUsesWordSpacing)
+    }
+
     @Test(expected = IllegalArgumentException::class)
     fun rejectsPaintMetricsThatCannotFitTheRequestedLineHeight() {
         LegadoPageParagraphLayoutProducer.produce(

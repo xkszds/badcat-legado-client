@@ -1,3 +1,12 @@
+## 1691 — Port pinned full-justification line-column branches (PHASE 3; SOURCE + INSTRUMENTATION REGRESSION ADDED, NOT RUN)
+
+- 日期：2026-12-19；固定上游：`gedoor/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `20fa159ff133047e1a7a3b75f9b91eb88d37fa41`。
+- Paragraph producer now routes configured non-final lines through pinned `LineColumnLayout.justifiedFirst` (indented first line) or `LineColumnLayout.justified` (middle line); final paragraph lines remain natural. It preserves computed indent width, justification start/gap, word-spacing-vs-letter-spacing choice, and hanging state in measured line snapshots. Natural layout also accepts the pinned hanging-width/padding inputs.
+- Added instrumentation regression source for first-line full justification and final-line natural fallback.
+- Remaining: exact upstream paragraph line-role orchestration (caller must identify final lines correctly), highlight spacing lookup, renderer application of spacing metadata, source/image/review columns, variable per-line font metrics, HTML spans and chapter/page production wiring. This does not complete full TextChapterLayout.
+- Tests NOT EXECUTED; compilation unverified. No Gradle/build/CI/APK/workflow/UI/original APK/data/server action.
+- Next: migrate chapter paragraph segmentation and source substitution/HTML/image column production, then bind line roles and page assembly in a real chapter producer.
+
 ## 1690 — Emit pinned natural text columns from measured paragraph lines (PHASE 3; SOURCE + INSTRUMENTATION REGRESSION ADDED, NOT RUN)
 
 - 日期：2026-12-19；固定上游：`gedoor/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `17986e11b02a3bb2469506b43eed62c81508f423`。

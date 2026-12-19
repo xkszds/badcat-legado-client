@@ -1,3 +1,6 @@
+- **1691:** Paragraph producer adds pinned first-line/middle-line full-justification branches and stores justification spacing metadata; final lines remain natural. Hanging-width inputs supported. Instrumentation sources ADDED, NOT EXECUTED. Renderer application and chapter-level line-role orchestration remain open.
+- **Current status — record 1691 (Phase 3):** Text lines can carry upstream-style justification geometry metadata, but production chapter orchestration, substitutions, HTML/image columns and reader publication remain unconnected. Validation unopened.
+
 - **1690:** Paragraph producer emits concrete natural text columns using pinned `LineColumnLayout.natural`; columns retain UTF-16 source ranges and punctuation draw offsets. Android instrumentation regression sources ADDED, NOT EXECUTED. Justification, HTML/image substitutions and production reader wiring remain open.
 - **Current status — record 1690 (Phase 3):** Paragraph measurement now feeds actual text columns into the measured-line/page model seam; full upstream line-layout branches and chapter/reader production integration remain open. Validation unopened.
 

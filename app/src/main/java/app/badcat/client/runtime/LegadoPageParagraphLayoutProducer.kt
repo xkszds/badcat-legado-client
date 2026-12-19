@@ -32,12 +32,21 @@ internal object LegadoPageParagraphLayoutProducer {
         firstLineExtraPx: Float = 0f,
         isTitle: Boolean = false,
         excludedPunctuationPositions: BooleanArray? = null,
+        fullJustify: Boolean = false,
+        isParagraphFinalLine: Boolean = true,
+        indentCharWidthPx: Float = paint.textSize,
+        hangingWidthPx: Float = 0f,
+        hangingPaddingPx: Float = 0f,
     ): List<LegadoPageMeasuredLineInput> {
         require(paragraphNumber >= 0)
         require(topPx.isFinite() && lineWidthPx > 0)
         require(lineHeightPx.isFinite() && lineHeightPx > 0f)
         require(lineSpacingMultiplier.isFinite() && lineSpacingMultiplier > 0f)
         require(indentCodePoints >= 0 && firstLineExtraPx.isFinite() && firstLineExtraPx >= 0f)
+        require(indentCharWidthPx.isFinite() && indentCharWidthPx >= 0f)
+        require(hangingWidthPx.isFinite() && hangingWidthPx >= 0f)
+        require(hangingPaddingPx.isFinite() && hangingPaddingPx >= 0f)
+        require(hangingWidthPx == 0f || (indentCodePoints > 0 && !isTitle))
         require(paint.fontMetrics.let { lineHeightPx >= it.descent - it.ascent }) {
             "Line height cannot be smaller than the captured paint metrics"
         }
@@ -84,14 +93,13 @@ internal object LegadoPageParagraphLayoutProducer {
             val words = metrics.words.subList(firstWord, lastWord)
             val offsets = line.drawOffsets
             val columns = ArrayList<LegadoPageMeasuredColumn>(words.size)
-            LineColumnLayout.natural(
-                widths = line.wordWidths,
-                startX = 0f,
-                hasIndent = index == 0 && indentCodePoints > 0 && !isTitle,
-                indentLength = indentCodePoints,
-                hangingWidth = 0f,
-                onIndentWidth = {},
-            ) { wordIndex, xStart, xEnd, _ ->
+            var justifyStart = 0f
+            var justifyGap = 0f
+            var justifyWordSpacing = false
+            var indentWidth = 0f
+            val hasIndent = index == 0 && indentCodePoints > 0 && !isTitle
+            val shouldJustify = fullJustify && !isParagraphFinalLine
+            val emitColumn: (Int, Float, Float, Int) -> Unit = { wordIndex, xStart, xEnd, _ ->
                 val word = words[wordIndex]
                 val wordStart = line.chapterStartUtf16 + metrics.utf16OffsetAt(firstWord + wordIndex) - localStart
                 columns += LegadoPageTextColumn(
@@ -103,6 +111,46 @@ internal object LegadoPageParagraphLayoutProducer {
                     drawOffsetPx = offsets?.getOrNull(wordIndex) ?: 0f,
                 )
             }
+            if (shouldJustify && hasIndent) {
+                LineColumnLayout.justifiedFirst(
+                    words = words,
+                    widths = line.wordWidths,
+                    visibleWidth = lineWidthPx.toFloat(),
+                    desiredWidth = line.measuredWidth,
+                    indentLength = indentCodePoints,
+                    indentCharWidth = indentCharWidthPx,
+                    hangingWidth = hangingWidthPx,
+                    hangingPadding = hangingPaddingPx,
+                    onIndentWidth = { indentWidth = it },
+                    onJustify = { x, gap, wordSpacing ->
+                        justifyStart = x; justifyGap = gap; justifyWordSpacing = wordSpacing
+                    },
+                    emit = emitColumn,
+                )
+            } else if (shouldJustify) {
+                LineColumnLayout.justified(
+                    words = words,
+                    widths = line.wordWidths,
+                    visibleWidth = lineWidthPx.toFloat(),
+                    desiredWidth = line.measuredWidth,
+                    startX = 0f,
+                    onJustify = { x, gap, wordSpacing ->
+                        justifyStart = x; justifyGap = gap; justifyWordSpacing = wordSpacing
+                    },
+                    emit = emitColumn,
+                )
+            } else {
+                LineColumnLayout.natural(
+                    widths = line.wordWidths,
+                    startX = 0f,
+                    hasIndent = hasIndent,
+                    indentLength = indentCodePoints,
+                    hangingWidth = hangingWidthPx,
+                    hangingPadding = hangingPaddingPx,
+                    onIndentWidth = { indentWidth = it },
+                    emit = emitColumn,
+                )
+            }
             LegadoPageMeasuredLineInput(
                 text = line.text,
                 chapterPosition = line.chapterStartUtf16,
@@ -112,6 +160,11 @@ internal object LegadoPageParagraphLayoutProducer {
                 lineBottomPx = lineTop + lineHeightPx,
                 isTitle = isTitle,
                 columns = columns,
+                justifyStartXPx = justifyStart,
+                justifyGapPx = justifyGap,
+                justifyUsesWordSpacing = justifyWordSpacing,
+                indentWidthPx = indentWidth,
+                hangingPunctuation = hangingWidthPx > 0f && hasIndent,
             )
         }
     }

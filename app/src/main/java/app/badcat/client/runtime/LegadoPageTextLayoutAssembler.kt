@@ -37,6 +37,11 @@ internal data class LegadoPageMeasuredLineInput(
     val isTitle: Boolean = false,
     val touchExtensionPx: Float = 0f,
     val columns: List<LegadoPageMeasuredColumn> = emptyList(),
+    val justifyStartXPx: Float = 0f,
+    val justifyGapPx: Float = 0f,
+    val justifyUsesWordSpacing: Boolean = false,
+    val indentWidthPx: Float = 0f,
+    val hangingPunctuation: Boolean = false,
 ) {
     init {
         require(chapterPosition >= 0 && paragraphNumber >= 0)
@@ -47,6 +52,8 @@ internal data class LegadoPageMeasuredLineInput(
                 touchExtensionPx >= 0f
         )
         require(columns.all { it.startPx.isFinite() && it.endPx.isFinite() && it.endPx >= it.startPx })
+        require(listOf(justifyStartXPx, justifyGapPx, indentWidthPx).all { it.isFinite() })
+        require(justifyGapPx >= 0f && indentWidthPx >= 0f)
     }
 }
 
@@ -114,6 +121,11 @@ internal object LegadoPageTextLayoutAssembler {
                 isImage = measured.isImage,
                 isTitle = measured.isTitle,
                 touchExtensionPx = measured.touchExtensionPx,
+                justifyStartXPx = measured.justifyStartXPx,
+                justifyGapPx = measured.justifyGapPx,
+                justifyUsesWordSpacing = measured.justifyUsesWordSpacing,
+                indentWidthPx = measured.indentWidthPx,
+                hangingPunctuation = measured.hangingPunctuation,
             )
             line.addColumns(measured.columns)
             pageLines += line

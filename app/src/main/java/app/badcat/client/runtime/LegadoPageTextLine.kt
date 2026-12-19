@@ -30,6 +30,11 @@ internal class LegadoPageTextLine(
     val isImage: Boolean = false,
     val isTitle: Boolean = false,
     private val touchExtensionPx: Float,
+    val justifyStartXPx: Float = 0f,
+    val justifyGapPx: Float = 0f,
+    val justifyUsesWordSpacing: Boolean = false,
+    val indentWidthPx: Float = 0f,
+    val hangingPunctuation: Boolean = false,
 ) {
     private val measuredColumns = ArrayList<LegadoPageMeasuredColumn>()
 
@@ -37,7 +42,8 @@ internal class LegadoPageTextLine(
         require(chapterPosition >= 0 && paragraphNumber >= 0)
         require(chapterPosition <= Int.MAX_VALUE - text.length)
         require(
-            listOf(lineTopPx, lineBasePx, lineBottomPx, touchExtensionPx).all { it.isFinite() } &&
+            listOf(lineTopPx, lineBasePx, lineBottomPx, touchExtensionPx, justifyStartXPx, justifyGapPx, indentWidthPx).all { it.isFinite() } &&
+                justifyGapPx >= 0f && indentWidthPx >= 0f &&
                 lineBottomPx >= lineTopPx && lineBasePx in lineTopPx..lineBottomPx &&
                 touchExtensionPx >= 0f
         ) { "Invalid measured text-line geometry" }
