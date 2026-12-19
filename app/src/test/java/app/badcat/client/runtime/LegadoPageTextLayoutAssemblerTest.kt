@@ -157,6 +157,44 @@ class LegadoPageTextLayoutAssemblerTest {
     }
 
     @Test
+    fun chapterAssemblyUsesMeasuredTitleLengthAndRejectsStaleBodyStart() {
+        val plan = LegadoPageChapterContentPlan.create(listOf("body"), adaptSpecialStyle = true)
+        val sourceMap = LegadoPageChapterSourceLayoutMapper.create(plan)!!
+        val title = LegadoPageChapterTitleLayoutProducer.Result(
+            measuredLines = listOf(measured("Head", 0, 0f, 8f, 10f, paragraph = 0).copy(isTitle = true)),
+            titleLayoutLengthUtf16 = 4,
+            nextTopPx = 10f,
+            isComplete = true,
+        )
+        val body = LegadoPageChapterBodyLayoutProducer.Result(
+            measuredLines = listOf(measured("body", 4, 12f, 18f, 22f, paragraph = 1)),
+            pageBreakOffsets = emptyList(),
+            unsupportedBlockIndex = null,
+            nextLayoutPositionUtf16 = 9,
+            nextParagraphNumber = 2,
+            chapterLayoutStartUtf16 = 4,
+            sourceLayoutMap = sourceMap,
+        )
+        val result = LegadoPageTextLayoutAssembler.assembleChapterResult(
+            context = context.copy(chapterTextLength = plan.sourceLengthUtf16, pageHeightPx = 100f),
+            titleResult = title,
+            bodyResult = body,
+        )
+        assertEquals(4, result.chapter.titleLayoutLength)
+        assertEquals(listOf(0, 4), result.chapter.pages.single().lines.map { it.chapterPosition })
+        assertTrue(result.chapter.isCompleted)
+        try {
+            LegadoPageTextLayoutAssembler.assembleChapterResult(
+                context = context.copy(chapterTextLength = plan.sourceLengthUtf16),
+                titleResult = title,
+                bodyResult = body.copy(chapterLayoutStartUtf16 = 3),
+            )
+            throw AssertionError("Stale body start was accepted")
+        } catch (_: IllegalArgumentException) {
+        }
+    }
+
+    @Test
     fun unsupportedBodyMappingNeverPublishesACompletePageOffsetTable() {
         val plan = LegadoPageChapterContentPlan.create(
             listOf("<usehtml><b>rich</b></usehtml>"),

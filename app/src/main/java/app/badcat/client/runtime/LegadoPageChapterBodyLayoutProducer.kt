@@ -19,6 +19,8 @@ internal object LegadoPageChapterBodyLayoutProducer {
         val unsupportedBlockIndex: Int?,
         val nextLayoutPositionUtf16: Int,
         val nextParagraphNumber: Int,
+        /** Absolute UTF-16 layout position at which this body measurement began. */
+        val chapterLayoutStartUtf16: Int = 0,
         /** Complete body-local source/layout map; null when HTML or image inputs are unresolved. */
         val sourceLayoutMap: LegadoPageSourceLayoutMap?,
     ) {
@@ -226,6 +228,7 @@ internal object LegadoPageChapterBodyLayoutProducer {
             unsupportedBlockIndex = unsupported,
             nextLayoutPositionUtf16 = layoutPosition,
             nextParagraphNumber = paragraphNumber,
+            chapterLayoutStartUtf16 = chapterLayoutStartUtf16,
             sourceLayoutMap = sourceLayoutMap,
         )
     }

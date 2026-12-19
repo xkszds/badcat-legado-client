@@ -87,6 +87,7 @@ internal object LegadoPageTextLayoutAssembler {
         titleLines: List<LegadoPageMeasuredLineInput>,
         bodyResult: LegadoPageChapterBodyLayoutProducer.Result,
         reviewInputs: LegadoPageReviewColumnInputs? = null,
+        titleComplete: Boolean = true,
     ): LegadoPageTextChapterLayoutResult {
         val sourceMap = bodyResult.sourceLayoutMap?.takeIf {
             it.sourceLengthUtf16 == context.chapterTextLength
@@ -94,7 +95,7 @@ internal object LegadoPageTextLayoutAssembler {
         val chapter = assemble(
             context = context,
             measuredLines = titleLines + bodyResult.measuredLines,
-            isCompleted = bodyResult.isComplete && sourceMap != null,
+            isCompleted = titleComplete && bodyResult.isComplete && sourceMap != null,
             reviewInputs = reviewInputs,
             pageBreakOffsets = bodyResult.pageBreakOffsets,
         )
@@ -104,10 +105,37 @@ internal object LegadoPageTextLayoutAssembler {
                 pageChapterPositions = chapter.pages.map { it.chapterPosition },
                 titleLayoutLength = context.titleLayoutLength,
                 sourceLayoutMap = map,
-                complete = bodyResult.isComplete,
+                complete = titleComplete && bodyResult.isComplete,
             )
         }
         return LegadoPageTextChapterLayoutResult(chapter, pageOffsets)
+    }
+
+    /**
+     * Joins measured title and body output at one verified UTF-16 boundary.
+     * The title producer is authoritative for titleLayoutLength; callers cannot
+     * accidentally pair its lines with a stale context offset.
+     */
+    fun assembleChapterResult(
+        context: LegadoPageTextLayoutContext,
+        titleResult: LegadoPageChapterTitleLayoutProducer.Result,
+        bodyResult: LegadoPageChapterBodyLayoutProducer.Result,
+        reviewInputs: LegadoPageReviewColumnInputs? = null,
+    ): LegadoPageTextChapterLayoutResult {
+        require(bodyResult.chapterLayoutStartUtf16 == titleResult.titleLayoutLengthUtf16) {
+            "Body measurement must begin immediately after the measured title layout"
+        }
+        require(titleResult.measuredLines.all { line ->
+            line.chapterPosition.toLong() + line.text.length.toLong() <=
+                titleResult.titleLayoutLengthUtf16.toLong()
+        }) { "Title lines exceed the measured title UTF-16 range" }
+        return assembleBodyResult(
+            context = context.copy(titleLayoutLength = titleResult.titleLayoutLengthUtf16),
+            titleLines = titleResult.measuredLines,
+            bodyResult = bodyResult,
+            reviewInputs = reviewInputs,
+            titleComplete = titleResult.isComplete,
+        )
     }
 
     fun assemble(

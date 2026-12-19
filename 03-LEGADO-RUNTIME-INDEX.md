@@ -1,3 +1,9 @@
+## 1721 — Bind measured title output to body start and final chapter assembly (PHASE 3; SOURCE + JVM REGRESSION ADDED, NOT RUN)
+
+- 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `361e228bd5ab3c1eac9b1d4472c5dade2b74cfc5`。
+- Added the body's absolute UTF-16 start to its result and a chapter-level assembler entry point that derives the context title length from the measured title, checks that body measurement starts exactly at the title boundary, and prevents an incomplete title from publishing a complete chapter/page-offset table.
+- Added JVM regression coverage for title/body offset continuity, derived title length and stale-offset rejection. This closes the title-result → body-result → measured assembler contract only; production reader wiring, inline title-image mapping, review insets, HTML Spanned layout and full highlight geometry remain open. Tests NOT RUN; compilation unverified. No build/CI/APK/workflow/server/original-app/data action; UI unchanged.
+
 ## 1720 — Orchestrate standalone title image before title text (PHASE 3; SOURCE + ANDROID REGRESSION ADDED, NOT RUN)
 
 - 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `d51b55a40293db11ce0d8fa7d3b1408ba0d94dee`。
