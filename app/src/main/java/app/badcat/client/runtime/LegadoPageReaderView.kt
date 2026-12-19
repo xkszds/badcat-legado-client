@@ -44,6 +44,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
 
     private var chapter: LegadoPageTextChapter? = null
     private var sourceId: String = ""
+    private var reviewPaintColor: Int = Color.DKGRAY
     private var pageIndex: Int = 0
     private var downX = 0f
     private var downY = 0f
@@ -91,11 +92,13 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         ranges: List<LegadoPageHighlightRange> = emptyList(),
         reviewIconSvgTemplate: String? = null,
         reviewIconAspectRatio: Float? = null,
+        reviewIconColor: Int? = null,
     ) {
         clearImageRequests()
         chapter = value
         sourceId = imageSourceId
         reviewIconBitmapCache.setTemplate(reviewIconSvgTemplate, reviewIconAspectRatio)
+        reviewPaintColor = reviewIconColor ?: defaultTextPaint.color
         pageIndex = 0
         activeLayoutPosition = null
         highlightRanges = ranges.toList()
@@ -112,6 +115,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         activeLayoutPosition = null
         highlightRanges = emptyList()
         reviewIconBitmapCache.clear()
+        reviewPaintColor = defaultTextPaint.color
         invalidate()
         updateAccessibilityDescription()
     }
@@ -254,6 +258,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                             reviewIconBitmapCache.get(column.count, it.widthPx, it.heightPx)
                         }
                         val reviewPaint = line.paintMetrics?.createTextPaint() ?: Paint(defaultTextPaint)
+                        reviewPaint.color = reviewPaintColor
                         reviewPaint.textSize = (line.paintMetrics?.textSizePx ?: defaultTextPaint.textSize) * 0.45f
                         reviewPaint.textAlign = Paint.Align.CENTER
                         column.draw(canvas, bitmap, reviewPaint)
@@ -334,6 +339,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         imageReviewPath.lineTo(column.startPx + height / 6f, baseline - height / 4f)
         imageReviewPath.close()
         val reviewPaint = line.paintMetrics?.createTextPaint() ?: Paint(defaultTextPaint)
+        reviewPaint.color = reviewPaintColor
         val originalStyle = reviewPaint.style
         val originalStrokeWidth = reviewPaint.strokeWidth
         val originalTextSize = reviewPaint.textSize

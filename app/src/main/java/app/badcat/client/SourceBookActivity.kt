@@ -51,6 +51,7 @@ import io.legado.app.constant.PunctuationCompressMode
 import io.legado.app.help.config.ReadBookConfig
 import io.legado.app.model.analyzeRule.AnalyzeUrl
 import io.legado.app.help.config.AppConfig
+import io.legado.app.utils.ColorUtils
 import io.legado.app.constant.EventBus
 import io.legado.app.constant.Status
 import app.badcat.engine.BookChapter
@@ -2309,6 +2310,9 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                         reviewIconScalePercent = ReadBookConfig.reviewIconScale,
                         reviewIconMaxPageWidthRatio = 0.5f,
                         isRightTitle = ReadBookConfig.isRightTitle,
+                        reviewIconColor = ReadBookConfig.reviewIconColor.takeIf { it != 0 }
+                            ?: if (AppConfig.isNightTheme) ColorUtils.lightenColor(bodyPaint.color)
+                            else ColorUtils.darkenColor(bodyPaint.color),
                     )
                     val paints = LegadoPagePaintMetrics(
                         bodyTextSizePx = bodyPaint.textSize,
@@ -2420,6 +2424,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                         mappedHighlightRanges,
                         reviewIconSvgTemplate = input.style.reviewIconSvgTemplate,
                         reviewIconAspectRatio = input.style.reviewIconAspectRatio,
+                        reviewIconColor = input.style.reviewIconColor,
                     )
                     nativePageReady = true
                     if (!readerUiPrefs.getBoolean(ReaderSettingsActivity.KEY_PARAGRAPH_MODE, false)) {

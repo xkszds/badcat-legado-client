@@ -1,3 +1,9 @@
+## 1810 — Capture and apply upstream review-icon paint color (SOURCE + CONTRACT REGRESSION ADDED; NOT RUN)
+
+- 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `5815977b303d43d48a8cf9959812921e70e97ab2`。
+- Pinned `ChapterProvider.upStyle` applies `ReadBookConfig.reviewIconColor`, otherwise lightens the content color in night mode or darkens it in day mode; fallback review text is 45% of body text size and centered. The native renderer previously used its generic text color. Captured the resolved review color in the immutable style snapshot and applies it to both normal and inline-image fallback badges.
+- Added a reader Activity contract assertion for the snapshot-to-view color handoff. Tests NOT EXECUTED; compilation/device verification remains pending.
+
 ## 1809 — Match upstream review-icon maximum page-width ratio (SOURCE + CONTRACT REGRESSION ADDED; NOT RUN)
 
 - 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `0b4f1092df04d2864cb1d258184f042a12a894cd`。

@@ -65,6 +65,7 @@ class LegadoPageReaderViewContractTest {
         assertTrue(activity.contains("reviewIconSvgTemplate = input.style.reviewIconSvgTemplate"))
         assertTrue(activity.contains("reviewIconAspectRatio = input.style.reviewIconAspectRatio"))
         assertTrue(activity.contains("reviewIconMaxPageWidthRatio = 0.5f"))
+        assertTrue(activity.contains("reviewIconColor = input.style.reviewIconColor"))
         assertTrue(activity.contains("nativePagePositionKey(expectedSourceId, expectedBookUrl, expectedChapter)"))
 
     }

@@ -118,6 +118,8 @@ data class LegadoPageStyleSnapshot(
     /** Bounded immutable SVG template for renderer-side review icon generation. */
     val reviewIconSvgTemplate: String? = null,
     val isRightTitle: Boolean = false,
+    /** Upstream reviewPaint color captured with the chapter style. */
+    val reviewIconColor: Int? = null,
 ) {
     init {
         require(imageScalePercent > 0 && reviewIconScalePercent > 0) {
