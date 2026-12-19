@@ -11,6 +11,8 @@ import android.text.style.StyleSpan
 import android.text.style.UnderlineSpan
 import android.text.style.StrikethroughSpan
 import android.text.style.BackgroundColorSpan
+import android.text.style.SuperscriptSpan
+import android.text.style.SubscriptSpan
 import android.graphics.Typeface
 import android.text.style.URLSpan
 
@@ -202,6 +204,14 @@ internal object LegadoPageHtmlLayoutProducer {
                     isUnderline = spanned.getSpans(index, next, UnderlineSpan::class.java).isNotEmpty(),
                     isStrikeThrough = spanned.getSpans(index, next, StrikethroughSpan::class.java).isNotEmpty(),
                     backgroundColor = spanned.getSpans(index, next, BackgroundColorSpan::class.java).firstOrNull()?.backgroundColor,
+                    baselineShiftPx = run {
+                        val styledPaint = TextPaint(paint)
+                        spanned.getSpans(index, next, SuperscriptSpan::class.java)
+                            .firstOrNull()?.updateDrawState(styledPaint)
+                        spanned.getSpans(index, next, SubscriptSpan::class.java)
+                            .firstOrNull()?.updateDrawState(styledPaint)
+                        styledPaint.baselineShift.toFloat()
+                    },
                 )
                 index = next
             }

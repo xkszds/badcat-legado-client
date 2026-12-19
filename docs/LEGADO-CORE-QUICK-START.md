@@ -1,3 +1,9 @@
+## 1766 — Preserve superscript and subscript baseline shifts in native HTML columns (SOURCE + ANDROID REGRESSION ADDED; NOT RUN)
+
+- 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `12d4f58ccf50add8331d585e78d964477ec8c925`。
+- The measured HTML producer already retained font size, color, links and common inline decorations, but dropped Android's `SuperscriptSpan`/`SubscriptSpan` baseline displacement when converting Spanned characters to typed Canvas columns. It now captures the actual span-adjusted TextPaint baselineShift, stores it as immutable column metadata, and applies it consistently to glyphs, background fills and inline underline/strike geometry. StaticLayout remains the source of line wrapping and vertical metrics.
+- Extended the HTML Android regression with `<sup>` and `<sub>` cases asserting opposite baseline-shift directions. Tests NOT EXECUTED; compilation and device rendering remain unverified. This closes only superscript/subscript baseline drawing, not all HTML typography (font-family resolution, custom spans, and spacing/reflow remain open). No CI/workflow/build/APK/server/original APK/data action.
+
 ## 1764 — Freeze native reader layout request inputs at submission time (SOURCE + CONTRACT REGRESSION ADDED; NOT RUN)
 
 - 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `eed3abe6c939778b279396e857e2a53c43aea078`。

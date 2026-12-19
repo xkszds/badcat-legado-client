@@ -48,11 +48,13 @@ internal data class LegadoPageHtmlColumn(
     val isUnderline: Boolean = false,
     val isStrikeThrough: Boolean = false,
     val backgroundColor: Int? = null,
+    /** Android SuperscriptSpan/SubscriptSpan baseline shift captured during StaticLayout measurement. */
+    val baselineShiftPx: Float = 0f,
 ) : LegadoPageTypedColumn {
     init {
         requireValidColumnRange(startPx, endPx, chapterStart, chapterEnd)
         require(text.length == chapterEnd - chapterStart)
-        require(textSizePx.isFinite() && textSizePx > 0f)
+        require(textSizePx.isFinite() && textSizePx > 0f && baselineShiftPx.isFinite())
     }
     override fun isTouch(xPx: Float, yPx: Float, relativeOffsetPx: Float): Boolean =
         xPx.isFinite() && xPx > startPx && xPx < endPx

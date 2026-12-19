@@ -185,14 +185,18 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                             column.textColor?.let { paint.color = it }
                             paint.isFakeBoldText = paint.isFakeBoldText || column.isBold
                             if (column.isItalic) paint.textSkewX = -0.25f
+                            val columnBaseline = baseline + column.baselineShiftPx
                             column.backgroundColor?.let { color ->
                                 val metrics = paint.fontMetrics
                                 val background = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color; style = Paint.Style.FILL }
-                                canvas.drawRect(column.startPx, baseline + metrics.ascent, column.endPx, baseline + metrics.descent, background)
+                                canvas.drawRect(column.startPx, columnBaseline + metrics.ascent, column.endPx, columnBaseline + metrics.descent, background)
                             }
+                            canvas.save()
+                            canvas.translate(0f, column.baselineShiftPx)
                             LegadoPageHighlightRenderer.drawText(
                                 canvas, line, column, column.text, paint, 0f, highlightRanges,
                             )
+                            canvas.restore()
                             if (column.isUnderline || column.isStrikeThrough) {
                                 val metrics = paint.fontMetrics
                                 val decoration = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -200,8 +204,8 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                                     strokeWidth = resources.displayMetrics.density
                                     style = Paint.Style.STROKE
                                 }
-                                if (column.isUnderline) canvas.drawLine(column.startPx, baseline + metrics.descent, column.endPx, baseline + metrics.descent, decoration)
-                                if (column.isStrikeThrough) canvas.drawLine(column.startPx, baseline + (metrics.ascent + metrics.descent) / 2f, column.endPx, baseline + (metrics.ascent + metrics.descent) / 2f, decoration)
+                                if (column.isUnderline) canvas.drawLine(column.startPx, columnBaseline + metrics.descent, column.endPx, columnBaseline + metrics.descent, decoration)
+                                if (column.isStrikeThrough) canvas.drawLine(column.startPx, columnBaseline + (metrics.ascent + metrics.descent) / 2f, column.endPx, columnBaseline + (metrics.ascent + metrics.descent) / 2f, decoration)
                             }
                         }
                     }
