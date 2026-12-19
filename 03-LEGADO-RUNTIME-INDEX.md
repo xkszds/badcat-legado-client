@@ -1,3 +1,10 @@
+## 1745 — Connect real title/body producers into one request-fenced layout coordinator (SOURCE + CONTRACT REGRESSION ADDED, NOT RUN)
+
+- 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `63cb94735ed336e39643f4de7e73f59e8b2b1264`。
+- Added `LegadoPageReaderLayoutCoordinator`: clones caller paints, creates the pinned chapter-content plan, runs title-image/title-text and body text/HTML/image producers in the same request, attaches request-scoped review columns, assembles measured pages, and exposes a publishability predicate requiring a complete chapter and complete source-mapped page-offset table.
+- Cancellation and generation freshness are checked before/after every producer stage; stale requests throw cancellation rather than returning a publishable chapter. Missing body blocks or page-offset maps remain explicit incomplete results.
+- This coordinator is not yet invoked by `SourceChapterActivity`; model/config capture and Activity-to-native-view handoff remain the next live integration step. The renderer and coordinator are now real production components, not yet the active screen. Regression sources NOT EXECUTED; compilation unverified. No CI/workflow/build/APK/server/original APK/data action.
+
 ## 1744 — Begin the native measured-page reader host (RENDERER ADDED; LIVE ACTIVITY WIRING OPEN)
 
 - 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `738850397c7d26b26aa6e286b4ec7b4c20bb5040`。

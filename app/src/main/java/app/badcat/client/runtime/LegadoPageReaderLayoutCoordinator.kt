@@ -1,0 +1,207 @@
+package app.badcat.client.runtime
+
+import android.text.TextPaint
+import io.legado.app.constant.PunctuationCompressMode
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withContext
+import kotlin.coroutines.coroutineContext
+
+/**
+ * Request-fenced orchestration for the native page reader.
+ *
+ * This is the production bridge between the immutable real-model input snapshot
+ * and the measured title/body producers. It returns a publishable result only
+ * when the entire chapter, source/layout map and read-aloud page table agree.
+ */
+internal object LegadoPageReaderLayoutCoordinator {
+
+    data class Request(
+        val input: LegadoPageLayoutInput,
+        val titleText: String,
+        val titleImageSource: String? = null,
+        val bodyTextList: List<String>,
+        val adaptSpecialStyle: Boolean,
+        val bodyPaint: TextPaint,
+        val titlePaint: TextPaint,
+        val bodyLineHeightPx: Float,
+        val titleLineHeightPx: Float,
+        val lineSpacingMultiplier: Float,
+        val titleTopSpacingPx: Float,
+        val titleParagraphSpacingTenths: Float,
+        val imageParagraphSpacingPx: Float,
+        val punctuationMode: PunctuationCompressMode,
+        val useZhLayout: Boolean,
+        val indentCodePoints: Int,
+        val fullJustify: Boolean,
+        val indentCharWidthPx: Float,
+        val globalImageStyle: String?,
+        val titleAlignment: LegadoPageTitleTextLayoutProducer.Alignment,
+        val titleTrailingInsetPx: Float = 0f,
+        val centerTitleVertically: Boolean = false,
+        val isScrollPageAnimation: Boolean = false,
+        val imageHorizontalOriginPx: Float = 0f,
+        val imageTouchExtensionPx: Float = 0f,
+    ) {
+        init {
+            require(bodyTextList.size <= MAX_BODY_BLOCKS)
+            require(listOf(
+                bodyLineHeightPx, titleLineHeightPx, lineSpacingMultiplier,
+                titleTopSpacingPx, titleParagraphSpacingTenths, imageParagraphSpacingPx,
+                indentCharWidthPx, titleTrailingInsetPx, imageHorizontalOriginPx,
+                imageTouchExtensionPx,
+            ).all { it.isFinite() })
+            require(bodyLineHeightPx > 0f && titleLineHeightPx > 0f && lineSpacingMultiplier > 0f)
+            require(titleTopSpacingPx >= 0f && titleParagraphSpacingTenths >= 0f)
+            require(imageParagraphSpacingPx >= 0f && indentCodePoints >= 0 && indentCharWidthPx >= 0f)
+            require(titleTrailingInsetPx >= 0f && imageTouchExtensionPx >= 0f)
+        }
+    }
+
+    data class Result(
+        val fence: LegadoPageLayoutFence,
+        val layout: LegadoPageTextChapterLayoutResult,
+        val unsupportedReason: String? = null,
+    ) {
+        val isPublishable: Boolean
+            get() = layout.chapter.isCompleted &&
+                layout.pageOffsetTable?.complete == true &&
+                layout.pageOffsetTable.chapterLength == fence.chapterTextLength
+    }
+
+    suspend fun layout(
+        request: Request,
+        isRequestCurrent: () -> Boolean,
+    ): Result? = withContext(Dispatchers.Default) {
+        val active = coroutineContext
+        fun checkCurrent() {
+            active.ensureActive()
+            if (!isRequestCurrent()) throw StalePageLayoutRequest()
+        }
+        checkCurrent()
+        val input = request.input
+        val fence = input.fence
+        require(fence.chapterTextLength == input.models.content.textList
+            .joinToString(separator = "\n").length ||
+            fence.chapterTextLength == request.bodyTextList.joinToString(separator = "\n").length) {
+            "Page-layout request text length does not match its captured chapter"
+        }
+        val viewport = input.viewport
+        val bodyPaint = TextPaint(request.bodyPaint)
+        val titlePaint = TextPaint(request.titlePaint)
+        val plan = LegadoPageChapterContentPlan.create(
+            request.bodyTextList.toList(),
+            request.adaptSpecialStyle,
+        )
+        checkCurrent()
+        val title = LegadoPageChapterTitleLayoutProducer.produce(
+            titleText = request.titleText,
+            titleImageSource = request.titleImageSource,
+            paint = titlePaint,
+            globalImageStyle = request.globalImageStyle,
+            imageSizes = input.imageSizes,
+            topPx = 0f,
+            lineWidthPx = viewport.contentWidthPx,
+            lineHeightPx = request.titleLineHeightPx,
+            lineSpacingMultiplier = request.lineSpacingMultiplier,
+            titleTopSpacingPx = request.titleTopSpacingPx,
+            titleParagraphSpacingTenths = request.titleParagraphSpacingTenths,
+            imageParagraphSpacingPx = request.imageParagraphSpacingPx,
+            visibleWidthPx = viewport.contentWidthPx,
+            visibleHeightPx = viewport.contentHeightPx,
+            punctuationMode = request.punctuationMode,
+            useZhLayout = request.useZhLayout,
+            alignment = request.titleAlignment,
+            trailingInsetPx = request.titleTrailingInsetPx,
+            centerVertically = request.centerTitleVertically,
+            isScrollPageAnimation = request.isScrollPageAnimation,
+            imageHorizontalOriginPx = 0f,
+            imageTouchExtensionPx = request.imageTouchExtensionPx,
+            layoutInput = input,
+            hasBodyContent = request.bodyTextList.any(String::isNotBlank),
+        )
+        checkCurrent()
+        if (!title.isComplete) {
+            return@withContext incompleteResult(fence, title, null, title.unsupportedReason)
+        }
+        val body = LegadoPageChapterBodyLayoutProducer.produce(
+            plan = plan,
+            paint = bodyPaint,
+            chapterLayoutStartUtf16 = title.titleLayoutLengthUtf16,
+            firstParagraphNumber = 1,
+            topPx = title.nextTopPx,
+            lineWidthPx = viewport.contentWidthPx,
+            lineHeightPx = request.bodyLineHeightPx,
+            lineSpacingMultiplier = request.lineSpacingMultiplier,
+            punctuationMode = request.punctuationMode,
+            useZhLayout = request.useZhLayout,
+            indentCodePoints = request.indentCodePoints,
+            fullJustify = request.fullJustify,
+            indentCharWidthPx = request.indentCharWidthPx,
+            imageStyle = request.globalImageStyle,
+            imageSizes = input.imageSizes,
+            visibleWidthPx = viewport.contentWidthPx,
+            visibleHeightPx = viewport.contentHeightPx,
+            isScrollPageAnimation = request.isScrollPageAnimation,
+            imageParagraphSpacingPx = request.imageParagraphSpacingPx,
+            imageTouchExtensionPx = request.imageTouchExtensionPx,
+            imageHorizontalOriginPx = 0f,
+        )
+        checkCurrent()
+        val reviewInputs = if (input.style.enableReview) {
+            LegadoPageReviewColumnInputs.from(input, doublePage = false, leftLineFlags = emptyList())
+        } else null
+        val context = LegadoPageTextLayoutContext(
+            chapterIndex = fence.chapterIndex,
+            chapterUrl = fence.chapterUrl,
+            title = request.titleText,
+            chapterTextLength = fence.chapterTextLength,
+            titleLayoutLength = title.titleLayoutLengthUtf16,
+            pageHeightPx = viewport.contentHeightPx.toFloat(),
+        )
+        val assembled = LegadoPageTextLayoutAssembler.assembleChapterResult(
+            context = context,
+            titleResult = title,
+            bodyResult = body,
+            reviewInputs = reviewInputs,
+        )
+        checkCurrent()
+        Result(
+            fence = fence,
+            layout = assembled,
+            unsupportedReason = body.unsupportedBlockIndex?.let { "unsupported-body-block-$it" }
+                ?: if (assembled.pageOffsetTable == null) "page-offset-map-incomplete" else null,
+        )
+    }
+
+    private fun incompleteResult(
+        fence: LegadoPageLayoutFence,
+        title: LegadoPageChapterTitleLayoutProducer.Result,
+        body: LegadoPageChapterBodyLayoutProducer.Result?,
+        reason: String?,
+    ): Result {
+        val emptyChapter = LegadoPageTextLayoutAssembler.assemble(
+            context = LegadoPageTextLayoutContext(
+                chapterIndex = fence.chapterIndex,
+                chapterUrl = fence.chapterUrl,
+                title = title.measuredLines.firstOrNull()?.text.orEmpty(),
+                chapterTextLength = fence.chapterTextLength,
+                titleLayoutLength = title.titleLayoutLengthUtf16,
+                pageHeightPx = 1f,
+            ),
+            measuredLines = title.measuredLines,
+            isCompleted = false,
+            pageBreakOffsets = body?.pageBreakOffsets.orEmpty(),
+        )
+        return Result(
+            fence,
+            LegadoPageTextChapterLayoutResult(emptyChapter, null),
+            reason ?: title.unsupportedReason,
+        )
+    }
+
+    private class StalePageLayoutRequest : CancellationException("Stale page-layout request")
+
+    private const val MAX_BODY_BLOCKS = 20_000
+}
