@@ -1,3 +1,9 @@
+## 1853 — Use native glyph advance for HighlightSpacing clearance on justified lines (SOURCE + ANDROID REGRESSION ADDED; NOT RUN)
+
+- 日期：2026-12-20；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9；基于 main 9cd958d4d40c4df517fe8452434c46dc5cdca076。
+- Compared local HighlightSpacing.cellPadding with pinned HighlightSpacing.Cell.padding: upstream subtracts Cell.advance, which prefers metric content width/native paragraph advance and only falls back to measured text. The native port instead subtracted the full column bounds, which can include justification stretch and therefore under-reserve the gap before an adjacent image.
+- Changed the clearance calculation to use the same request-scoped native advance helper already used by neighbour traversal. Added a regression with a 100px justified text cell containing a short glyph followed by an image; expected clearance must follow glyph width, not the stretched column. Tests NOT EXECUTED; Android/JUnit and API 35 rendering remain unverified. No CI/workflow/APK/server/original-app/data action.
+
 ## 1852 — Complete reverse sibling and empty-element CSS structural selectors (SOURCE + ANDROID REGRESSION ADDED; NOT RUN)
 
 - 日期：2026-12-20；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9；基于 main e4d03e58b4c743ee437bb634011710c07598d8a6。
@@ -2019,13 +2025,13 @@
 5. 批量正文、缓存 token 与持久化。
 6. 只有前五阶段闭合后才做坏坏猫 UI 集成和完整验收；保留现有 UI，不以 UI 遮盖引擎缺口。
 
-## 唯一下一步（record 1852 后）
+## 唯一下一步（record 1853 后）
 
 继续第三类真实分页闭环，按依赖顺序推进：
 1. HTML/CSS：1832 已支持常用结构/属性选择器，1833 修复 `:not()` 特异性，1834 接入 `+`/`~` 兄弟组合器；record 1852 已补齐 last/only/nth-last/empty 结构选择器；下一步继续补齐伪元素和 CSS 规则解析边界，外部样式表仍须通过真实书源/正文资源请求上下文解析。
 2. 字体：补齐 @font-face 与本地/网络字体供应、缓存和请求生命周期；record 1846 已接入用户选定 TTF/OTF/content URI 字体，1848 对齐标题字号偏移和字重，仍需验证字体替换重测与 request fence。
 3. 图片/标题图片/ZhLayout：闭合 metric/padding、image-placeholder 高亮绘制/间距和点击/朗读映射。
-4. HighlightSpacing：1841 已恢复 pinned 的 paragraph-first-line 标点压缩门控；继续核对完整 Insets/ParagraphEdge、显式水平 padding、metric+PILL、HTML/image/title 跨软换行/跨页邻接与 review gap。
+4. HighlightSpacing：1841 已恢复 pinned 的 paragraph-first-line 标点压缩门控，1853 对齐 justified column 的真实 glyph advance；继续核对完整 Insets/ParagraphEdge、显式水平 padding、metric+PILL、HTML/image/title 跨软换行/跨页邻接与 review gap。
 5. 仿真卷页：逐项验证 GradientDrawable 的颜色、边界、旋转/裁剪和 Canvas raster parity；1837 纠正阴影方向；1838 进一步对齐透明 alpha、整数边界、Bezier 中点截断和第二条前页阴影范围。1830/1831/1837/1838/1839/1840/1841 回归仍待执行。
 6. 第三类全部闭合后，再按授权执行 API 28/35、第一层与完整验收；现有 Android/JUnit 未运行项目继续标注 NOT EXECUTED。
 

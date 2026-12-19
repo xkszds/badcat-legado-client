@@ -348,7 +348,9 @@ internal object LegadoPageHighlightSpacing {
             val clearance = maxOf(requested * density, minimum, radius - ink.width() / 2f)
             val drawOffset = (column as? LegadoPageTextColumn)?.drawOffsetPx.orZero() +
                 if (Build.VERSION.SDK_INT >= 35) paint.letterSpacing * paint.textSize * 0.5f else 0f
-            val advance = (column.endPx - column.startPx).coerceAtLeast(0f)
+            // Use the pinned Cell.advance contract, not justified column bounds: a line may
+            // be stretched wider than its glyph run, but highlight clearance follows real ink advance.
+            val advance = advance(cell, column, lines)
             val measuredPadding = if (ink.isEmpty) clearance else maxOf(
                 0f,
                 clearance - drawOffset - ink.left,

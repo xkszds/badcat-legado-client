@@ -1,3 +1,9 @@
+## 1853 — Use native glyph advance for HighlightSpacing clearance on justified lines (SOURCE + ANDROID REGRESSION ADDED; NOT RUN)
+
+- 日期：2026-12-20；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9；基于 main 9cd958d4d40c4df517fe8452434c46dc5cdca076。
+- Compared local HighlightSpacing.cellPadding with pinned HighlightSpacing.Cell.padding: upstream subtracts Cell.advance, which prefers metric content width/native paragraph advance and only falls back to measured text. The native port instead subtracted the full column bounds, which can include justification stretch and therefore under-reserve the gap before an adjacent image.
+- Changed the clearance calculation to use the same request-scoped native advance helper already used by neighbour traversal. Added a regression with a 100px justified text cell containing a short glyph followed by an image; expected clearance must follow glyph width, not the stretched column. Tests NOT EXECUTED; Android/JUnit and API 35 rendering remain unverified. No CI/workflow/APK/server/original-app/data action.
+
 ## 1852 — Complete reverse sibling and empty-element CSS structural selectors (SOURCE + ANDROID REGRESSION ADDED; NOT RUN)
 
 - 日期：2026-12-20；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9；基于 main e4d03e58b4c743ee437bb634011710c07598d8a6。

@@ -544,4 +544,37 @@ class LegadoPageHighlightSpacingTest {
 
         assertTrue(compressedImage.startPx > uncompressedImage.startPx)
     }
+    @Test
+    fun highlightClearanceUsesNativeGlyphAdvanceInsteadOfJustifiedColumnWidth() {
+        val paint = TextPaint().apply { textSize = 20f; density = 1f }
+        val line = LegadoPageMeasuredLineInput(
+            text = "A ",
+            chapterPosition = 0,
+            paragraphNumber = 1,
+            lineTopPx = 0f,
+            lineBasePx = 20f,
+            lineBottomPx = 24f,
+            isParagraphEnd = true,
+            paintMetrics = LegadoPageTextPaintMetrics.capture(paint),
+            columns = listOf(
+                LegadoPageTextColumn(0f, 100f, 0, 1, "A"),
+                LegadoPageImageColumn(100f, 160f, 1, "cover.png", LegadoPageImageSize(60, 30), 0f),
+            ),
+        )
+        val style = HighlightStyle(
+            fill = Color.RED,
+            fillShape = HighlightStyle.FillShape.PILL,
+            horizontalPadding = 8f,
+            reserveTextSpace = true,
+        )
+        val result = LegadoPageHighlightSpacing.resolve(
+            listOf(line),
+            listOf(LegadoPageHighlightRange(0, 1, style)),
+            PunctuationCompressMode.None,
+        )
+        val image = result.measuredLines.single().columns.filterIsInstance<LegadoPageImageColumn>().single()
+        assertTrue("Clearance must use glyph advance, not the 100px justified cell", image.startPx > 105f)
+        assertTrue(result.paragraphEdges.single().paddingPx > 5f)
+    }
+
 }
