@@ -1,5 +1,14 @@
 
 
+## 1711 — Reset measured page-local Y after explicit [newpage] (PHASE 3; SOURCE + ANDROID REGRESSION UPDATED, NOT RUN)
+
+- 日期：2026-12-19；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9；基于 main d37de80ab4f49079769f6d3911161a0450425d31.
+- Traced the explicit PAGE_BREAK path against pinned TextChapterLayout: `[newpage]` calls `prepareNextPageIfNeed()`, which completes the current page and resets `durY = 0f`. The body producer previously emitted only the chapter offset and left its local `top` unchanged, so all following measured lines retained the previous page's Y coordinate even though the assembler split the page.
+- Reset the producer's page-local Y to zero at the same boundary while preserving the source/layout chapter offset and no-synthetic-newline rule. Extended the existing Android regression to assert that the first measured line after [newpage] starts at Y=0.
+- Source + Android regression UPDATED, NOT EXECUTED; compilation unverified. No Gradle/build/CI/APK/workflow/server/original-app/data action. UI unchanged. HTML Spanned/image columns, title-image orchestration, highlight geometry and live reader publication remain open.
+
+
+
 ## 1710 — Match pinned SINGLE image page ownership on an empty page (PHASE 3; SOURCE + JVM REGRESSION UPDATED, NOT RUN)
 
 - 日期：2026-12-19；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9；基于 main f328448e6557b5365e33fcc87d1d014455ad8dae.

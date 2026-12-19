@@ -33,6 +33,8 @@ class LegadoPageChapterBodyLayoutProducerTest {
 
         assertTrue(result.isComplete)
         assertEquals(listOf(37, 41), result.measuredLines.map { it.chapterPosition })
+        assertEquals(0f, result.measuredLines.first().lineTopPx)
+        assertEquals(0f, result.measuredLines.last().lineTopPx)
         assertEquals(listOf(41), result.pageBreakOffsets)
         assertEquals(58, result.nextLayoutPositionUtf16)
         assertEquals(7, result.nextParagraphNumber)

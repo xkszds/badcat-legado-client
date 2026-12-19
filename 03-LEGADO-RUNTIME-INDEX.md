@@ -1988,3 +1988,10 @@
 - Compared the actual pinned TextChapterLayout.setTypeImage branch: SINGLE calls prepareNextPageIfNeed() only when durY > 0f. The local standalone-image producer incorrectly set startsNewPage=true unconditionally, so the first SINGLE image on an empty chapter/page was treated as a page transition. This could manufacture an empty leading page and shift the image's page index.
 - Corrected the branch to start a new page only when currentTopPx > 0f; vertical centering remains applied after the page-origin decision. Added a regression proving a first landscape SINGLE image remains on page zero and is centered, while the existing non-empty-page case still advances.
 - Source + JVM regression UPDATED, NOT EXECUTED; compilation unverified. No Gradle/build/CI/APK/workflow/server/original-app/data action. UI unchanged. Remaining HTML Spanned/image, title-image, highlight geometry and live reader publication work is not claimed complete.
+
+## 1711 — Reset measured page-local Y after explicit [newpage] (PHASE 3; SOURCE + ANDROID REGRESSION UPDATED, NOT RUN)
+
+- 日期：2026-12-19；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9；基于 main d37de80ab4f49079769f6d3911161a0450425d31.
+- Traced the explicit PAGE_BREAK path against pinned TextChapterLayout: `[newpage]` calls `prepareNextPageIfNeed()`, which completes the current page and resets `durY = 0f`. The body producer previously emitted only the chapter offset and left its local `top` unchanged, so all following measured lines retained the previous page's Y coordinate even though the assembler split the page.
+- Reset the producer's page-local Y to zero at the same boundary while preserving the source/layout chapter offset and no-synthetic-newline rule. Extended the existing Android regression to assert that the first measured line after [newpage] starts at Y=0.
+- Source + Android regression UPDATED, NOT EXECUTED; compilation unverified. No Gradle/build/CI/APK/workflow/server/original-app/data action. UI unchanged. HTML Spanned/image columns, title-image orchestration, highlight geometry and live reader publication remain open.

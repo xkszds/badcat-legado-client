@@ -88,8 +88,11 @@ internal object LegadoPageChapterBodyLayoutProducer {
         for (block in plan.blocks) {
             when (block.kind) {
                 LegadoPageChapterContentPlan.Kind.PAGE_BREAK -> {
-                    // Upstream returns from this block before appending the normal paragraph newline.
+                    // Pinned prepareNextPageIfNeed() closes the current page and resets durY.
+                    // The assembler consumes the explicit offset; subsequent measurement must
+                    // also restart at page-local Y=0 rather than carrying the previous page's Y.
                     pageBreaks += layoutPosition
+                    top = 0f
                 }
                 LegadoPageChapterContentPlan.Kind.HTML -> {
                     unsupported = block.index
