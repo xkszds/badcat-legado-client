@@ -176,6 +176,9 @@ internal object LegadoPageHtmlSpannedParser {
         val attributes: Map<String, String>,
         val childIndex: Int,
         val typeIndex: Int,
+        val siblingCount: Int,
+        val typeSiblingCount: Int,
+        val isEmpty: Boolean,
         val previousSibling: CssElement?,
     )
 
@@ -236,9 +239,20 @@ internal object LegadoPageHtmlSpannedParser {
             return pseudos.all { pseudo ->
                 when (pseudo.name) {
                     "first-child" -> element.childIndex == 1
+                    "last-child" -> element.childIndex == element.siblingCount
+                    "only-child" -> element.siblingCount == 1
                     "nth-child" -> pseudo.argument?.let { matchesNth(element.childIndex, it) } == true
+                    "nth-last-child" -> pseudo.argument?.let {
+                        matchesNth(element.siblingCount - element.childIndex + 1, it)
+                    } == true
                     "first-of-type" -> element.typeIndex == 1
+                    "last-of-type" -> element.typeIndex == element.typeSiblingCount
+                    "only-of-type" -> element.typeSiblingCount == 1
                     "nth-of-type" -> pseudo.argument?.let { matchesNth(element.typeIndex, it) } == true
+                    "nth-last-of-type" -> pseudo.argument?.let {
+                        matchesNth(element.typeSiblingCount - element.typeIndex + 1, it)
+                    } == true
+                    "empty" -> element.isEmpty
                     "root" -> ancestors.isEmpty() && element.tag.equals("html", true)
                     "not" -> {
                         val excluded = pseudo.argument?.let { splitCssTopLevel(it, ',') }
@@ -319,6 +333,75 @@ internal object LegadoPageHtmlSpannedParser {
         }
     }
 
+    private data class CssElementFacts(
+        val siblingCount: Int,
+        val typeSiblingCount: Int,
+        val isEmpty: Boolean,
+    )
+
+    private class CssPrepassNode(
+        val sourceStart: Int,
+        val tag: String,
+        val parent: CssPrepassNode?,
+    ) {
+        val children = ArrayList<CssPrepassNode>()
+        var hasText = false
+    }
+
+    /**
+     * Structural selectors need the complete sibling set. Build lightweight source-tag facts
+     * before the style pass; visible text and UTF-16 source positions are never rewritten here.
+     */
+    private fun buildCssElementFacts(html: String): Map<Int, CssElementFacts> {
+        val roots = ArrayList<CssPrepassNode>()
+        val stack = ArrayList<CssPrepassNode>()
+        val nodes = ArrayList<CssPrepassNode>()
+        val voidTags = setOf("area", "base", "br", "col", "embed", "hr", "img", "input",
+            "link", "meta", "param", "source", "track", "wbr")
+        fun closeThrough(tagName: String) {
+            val index = stack.indexOfLast { it.tag.equals(tagName, ignoreCase = true) }
+            if (index >= 0) while (stack.size > index) stack.removeAt(stack.lastIndex)
+        }
+        var cursor = 0
+        while (cursor < html.length) {
+            val open = html.indexOf('<', cursor)
+            if (open < 0) {
+                if (cursor < html.length) stack.lastOrNull()?.hasText = true
+                break
+            }
+            if (open > cursor) stack.lastOrNull()?.hasText = true
+            val end = findTagEnd(html, open)
+            if (end == null) {
+                stack.lastOrNull()?.hasText = true
+                cursor = open + 1
+                continue
+            }
+            val tag = html.substring(open, end)
+            val name = tagName(tag)
+            when {
+                tag.startsWith("</") -> closeThrough(name)
+                tag.startsWith("<!") || tag.startsWith("<?") || name.isEmpty() -> Unit
+                else -> {
+                    if (name.equals("p", ignoreCase = true)) closeThrough("p")
+                    val parent = stack.lastOrNull()
+                    val node = CssPrepassNode(open, name, parent)
+                    (parent?.children ?: roots).add(node)
+                    nodes += node
+                    if (name.lowercase() !in voidTags && !tag.endsWith("/>")) stack += node
+                }
+            }
+            cursor = end
+        }
+        return nodes.associate { node ->
+            val siblings = node.parent?.children ?: roots
+            node.sourceStart to CssElementFacts(
+                siblingCount = siblings.size,
+                typeSiblingCount = siblings.count { it.tag.equals(node.tag, ignoreCase = true) },
+                isEmpty = node.children.isEmpty() && !node.hasText,
+            )
+        }
+    }
+
     private data class CssDeclaration(val value: String, val important: Boolean)
 
     private data class CssRule(
@@ -360,6 +443,7 @@ internal object LegadoPageHtmlSpannedParser {
         val normalizedHtml = scriptBlocks.replace(withoutStyleBlocks) { keepEmptyElement(it, "script") }
         val hasInlineStyle = Regex("""(?is)\sstyle\s*=""").containsMatchIn(normalizedHtml)
         val hasClassOrId = Regex("""(?is)\s(?:class|id)\s*=""").containsMatchIn(normalizedHtml)
+        val elementFacts = buildCssElementFacts(normalizedHtml)
         if (rules.isEmpty() && !hasInlineStyle) {
             if (hasClassOrId && cssText.isBlank()) unsupportedReason = unsupportedReason ?: "html-class-without-embedded-css"
             return NormalizedHtml(normalizedHtml, unsupportedReason)
@@ -422,10 +506,14 @@ internal object LegadoPageHtmlSpannedParser {
                 val attributes = parseCssAttributes(tag)
                 val parentCounter = siblingCounters.lastOrNull() ?: rootCounter
                 val (childIndex, typeIndex) = parentCounter.next(name)
+                val facts = elementFacts[open]
                 val element = CssElement(
                     tag = name, id = attributes["id"],
                     classes = attributes["class"]?.split(Regex("""\s+"""))?.filter(String::isNotBlank)?.toSet().orEmpty(),
                     attributes = attributes, childIndex = childIndex, typeIndex = typeIndex,
+                    siblingCount = facts?.siblingCount ?: childIndex,
+                    typeSiblingCount = facts?.typeSiblingCount ?: typeIndex,
+                    isEmpty = facts?.isEmpty ?: false,
                     previousSibling = parentCounter.previousSibling(),
                 )
                 parentCounter.add(element)
@@ -713,10 +801,17 @@ internal object LegadoPageHtmlSpannedParser {
                         val close = findBalancedEnd(value, index, '(', ')') ?: return null
                         value.substring(index + 1, close).trim().also { index = close + 1 }
                     } else null
-                    if (name !in setOf("first-child", "nth-child", "first-of-type", "nth-of-type", "root", "not")) {
+                    if (name !in setOf(
+                            "first-child", "last-child", "only-child", "nth-child", "nth-last-child",
+                            "first-of-type", "last-of-type", "only-of-type", "nth-of-type",
+                            "nth-last-of-type", "empty", "root", "not",
+                        )
+                    ) {
                         return null
                     }
-                    if ((name == "nth-child" || name == "nth-of-type" || name == "not") && argument.isNullOrBlank()) {
+                    if ((name in setOf("nth-child", "nth-last-child", "nth-of-type", "nth-last-of-type", "not")) &&
+                        argument.isNullOrBlank()
+                    ) {
                         return null
                     }
                     pseudos += CssPseudo(name, argument)

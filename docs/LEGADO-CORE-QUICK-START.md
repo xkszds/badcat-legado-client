@@ -1,3 +1,9 @@
+## 1852 — Complete reverse sibling and empty-element CSS structural selectors (SOURCE + ANDROID REGRESSION ADDED; NOT RUN)
+
+- 日期：2026-12-20；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9；基于 main e4d03e58b4c743ee437bb634011710c07598d8a6。
+- Added a lightweight prepass over normalized HTML tags to compute each element's total sibling count, same-type sibling count and empty-content state before the cascade runs. This keeps the existing linked previous-sibling chain and avoids quadratic sibling copies.
+- Native embedded CSS now matches :last-child, :only-child, :nth-last-child(an+b), :last-of-type, :only-of-type, :nth-last-of-type(an+b) and :empty in addition to the previously supported first/nth selectors. Added regressions for last-child, nth-last-child and only-of-type cascade application. Tests NOT EXECUTED; malformed-HTML edge cases and Android/JUnit compilation remain unverified. Pseudo-elements, external stylesheets and broader CSS properties remain fail-closed. No CI/workflow/APK/server/original-app/data action.
+
 ## 1851 — Preserve CSS typeface weight in published native HTML columns (SOURCE + REGRESSION ADDED; NOT RUN)
 
 - 日期：2026-12-20；基于 main 13a283c5e6d996aa650b3403965846bddc90f191。
@@ -2013,10 +2019,10 @@
 5. 批量正文、缓存 token 与持久化。
 6. 只有前五阶段闭合后才做坏坏猫 UI 集成和完整验收；保留现有 UI，不以 UI 遮盖引擎缺口。
 
-## 唯一下一步（record 1850 后）
+## 唯一下一步（record 1852 后）
 
 继续第三类真实分页闭环，按依赖顺序推进：
-1. HTML/CSS：1832 已支持常用结构/属性选择器，1833 修复 `:not()` 特异性，1834 接入 `+`/`~` 兄弟组合器；继续补齐 last/only/empty-child、伪元素和 CSS 规则解析边界；record 1850 已把支持的行内/嵌入文本 CSS 转成真实 Spanned 样式，外部样式表仍须通过真实书源/正文资源请求上下文解析。
+1. HTML/CSS：1832 已支持常用结构/属性选择器，1833 修复 `:not()` 特异性，1834 接入 `+`/`~` 兄弟组合器；record 1852 已补齐 last/only/nth-last/empty 结构选择器；下一步继续补齐伪元素和 CSS 规则解析边界，外部样式表仍须通过真实书源/正文资源请求上下文解析。
 2. 字体：补齐 @font-face 与本地/网络字体供应、缓存和请求生命周期；record 1846 已接入用户选定 TTF/OTF/content URI 字体，1848 对齐标题字号偏移和字重，仍需验证字体替换重测与 request fence。
 3. 图片/标题图片/ZhLayout：闭合 metric/padding、image-placeholder 高亮绘制/间距和点击/朗读映射。
 4. HighlightSpacing：1841 已恢复 pinned 的 paragraph-first-line 标点压缩门控；继续核对完整 Insets/ParagraphEdge、显式水平 padding、metric+PILL、HTML/image/title 跨软换行/跨页邻接与 review gap。

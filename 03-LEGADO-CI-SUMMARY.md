@@ -2,7 +2,7 @@
 
 第三类原生分页迁移的简明状态与第一层验证边界。此文件只保留当前基线、范围和验证状态，不作为逐次 CI/提交流水账。
 
-## Current status — record 1851
+## Current status — record 1852
 
 - 固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
 - Native Canvas reader: request-fenced measured layout, source-map/read-aloud/progress wiring, cover/slide/simulation/no-animation transitions, and continuous scroll are connected to the live reader Activity.

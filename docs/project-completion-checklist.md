@@ -1,3 +1,9 @@
+## 1852 — Complete reverse sibling and empty-element CSS structural selectors (SOURCE + ANDROID REGRESSION ADDED; NOT RUN)
+
+- 日期：2026-12-20；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9；基于 main e4d03e58b4c743ee437bb634011710c07598d8a6。
+- Added a lightweight prepass over normalized HTML tags to compute each element's total sibling count, same-type sibling count and empty-content state before the cascade runs. This keeps the existing linked previous-sibling chain and avoids quadratic sibling copies.
+- Native embedded CSS now matches :last-child, :only-child, :nth-last-child(an+b), :last-of-type, :only-of-type, :nth-last-of-type(an+b) and :empty in addition to the previously supported first/nth selectors. Added regressions for last-child, nth-last-child and only-of-type cascade application. Tests NOT EXECUTED; malformed-HTML edge cases and Android/JUnit compilation remain unverified. Pseudo-elements, external stylesheets and broader CSS properties remain fail-closed. No CI/workflow/APK/server/original-app/data action.
+
 ## 1851 — Preserve CSS typeface weight in published native HTML columns (SOURCE + REGRESSION ADDED; NOT RUN)
 
 - 日期：2026-12-20；基于 main 13a283c5e6d996aa650b3403965846bddc90f191。

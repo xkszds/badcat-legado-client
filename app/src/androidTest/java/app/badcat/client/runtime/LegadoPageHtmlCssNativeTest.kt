@@ -78,4 +78,26 @@ class LegadoPageHtmlCssNativeTest {
         assertEquals(24f, column.textSizePx, 0.5f)
         assertTrue(column.isBold)
     }
+    @Test
+    fun lastAndNthLastStructuralSelectorsMatchTheCompleteSiblingSet() {
+        val html = "<style>.item:last-child { color: red; } .item:nth-last-child(2) { background-color: #00ff00; } .item:only-of-type { font-weight: bold; }</style>" +
+            "<div><span class='item'>first</span><span class='item'>second</span><span class='item'>last</span></div>" +
+            "<section><span class='item'>only</span></section>"
+        val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(html, density = 1f)
+        assertEquals(null, parsed.unsupportedReason)
+        val text = parsed.spanned
+        val red = text.getSpans(0, text.length, android.text.style.ForegroundColorSpan::class.java)
+            .single { text.subSequence(text.getSpanStart(it), text.getSpanEnd(it)).toString() == "last" }
+        assertEquals(android.graphics.Color.RED, red.foregroundColor)
+        val green = text.getSpans(0, text.length, android.text.style.BackgroundColorSpan::class.java)
+            .single { text.subSequence(text.getSpanStart(it), text.getSpanEnd(it)).toString() == "second" }
+        assertEquals(android.graphics.Color.GREEN, green.backgroundColor)
+        val paint = TextPaint()
+        val onlyStart = text.indexOf("only")
+        text.getSpans(onlyStart, onlyStart + 4, MetricAffectingSpan::class.java).forEach {
+            it.updateMeasureState(paint)
+        }
+        assertEquals(android.graphics.Typeface.BOLD, paint.typeface.style)
+    }
+
 }
