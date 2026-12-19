@@ -1,7 +1,6 @@
 package app.badcat.client.runtime
 
 import android.text.Layout
-import android.text.Spanned
 import android.text.StaticLayout
 import android.text.TextPaint
 import android.text.style.AbsoluteSizeSpan
@@ -9,14 +8,10 @@ import android.text.style.ForegroundColorSpan
 import android.text.style.ImageSpan
 import android.text.style.RelativeSizeSpan
 import android.text.style.URLSpan
-import io.legado.app.model.analyzeRule.AnalyzeUrl
 
 /**
  * Measures one pinned <usehtml> block without flattening its Spanned styles.
- *
- * The returned lines preserve HTML text columns, links, button hit regions,
- * horizontal rules and inline images. Unsupported standalone HTML images are
- * rejected instead of silently being rendered as text.
+ * Source mapping remains incomplete until the HTML-to-Spanned map is exact.
  */
 internal object LegadoPageHtmlLayoutProducer {
 
@@ -44,9 +39,7 @@ internal object LegadoPageHtmlLayoutProducer {
         require(lineWidthPx > 0 && visibleWidthPx > 0)
 
         val spanned = LegadoPageHtmlSpannedParser.parse(html, paint.density.coerceAtLeast(0.1f))
-        if (spanned.isEmpty()) {
-            return Result(emptyList(), chapterStartUtf16 + 1, topPx, true)
-        }
+        if (spanned.isEmpty()) return Result(emptyList(), chapterStartUtf16 + 1, topPx, true)
         val layout = StaticLayout.Builder
             .obtain(spanned, 0, spanned.length, paint, lineWidthPx)
             .setAlignment(Layout.Alignment.ALIGN_NORMAL)
@@ -54,14 +47,11 @@ internal object LegadoPageHtmlLayoutProducer {
             .setUseLineSpacingFromFallbacks(true)
             .build()
         val lines = ArrayList<LegadoPageMeasuredLineInput>(layout.lineCount)
-        val metrics = paint.fontMetrics
-        val baselineOffset = -metrics.ascent
 
         for (lineIndex in 0 until layout.lineCount) {
             val start = layout.getLineStart(lineIndex)
             val end = layout.getLineEnd(lineIndex)
             if (start == end) continue
-            val visibleEnd = layout.getLineVisibleEnd(lineIndex)
             val lineText = spanned.subSequence(start, end).toString()
             val lineTop = topPx + layout.getLineTop(lineIndex)
             val lineBottom = topPx + layout.getLineBottom(lineIndex)
@@ -76,6 +66,7 @@ internal object LegadoPageHtmlLayoutProducer {
                     index = next
                     continue
                 }
+
                 val image = spanned.getSpans(index, next, ImageSpan::class.java).firstOrNull()
                 if (image != null) {
                     val source = image.source
@@ -83,12 +74,7 @@ internal object LegadoPageHtmlLayoutProducer {
                         return incomplete(lines, chapterStartUtf16 + spanned.length + 1, lineTop, "html-image-source-missing")
                     }
                     val resolved = LegadoPageImageOptionsParser.resolve(
-                        image = LegadoPageChapterContentPlan.ImageReference(
-                            source = source,
-                            startUtf16 = index,
-                            endUtf16 = next,
-                            tag = value,
-                        ),
+                        image = LegadoPageChapterContentPlan.ImageReference(source, index, next, value),
                         globalImageStyle = imageStyle,
                         imageSizes = imageSizes,
                         visibleWidthPx = visibleWidthPx,
@@ -96,9 +82,11 @@ internal object LegadoPageHtmlLayoutProducer {
                     if (!resolved.isInline) {
                         return incomplete(lines, chapterStartUtf16 + spanned.length + 1, lineTop, "html-standalone-image-requires-page-dispatch")
                     }
+                    val left = layout.getPrimaryHorizontal(index)
+                    val right = layout.getPrimaryHorizontal(next)
                     columns += LegadoPageImageColumn(
-                        startPx = layout.getPrimaryHorizontal(index),
-                        endPx = layout.getPrimaryHorizontal(next).coerceAtLeast(layout.getPrimaryHorizontal(index)),
+                        startPx = minOf(left, right),
+                        endPx = maxOf(left, right),
                         chapterStart = chapterStartUtf16 + index,
                         source = source,
                         imageSize = resolved.imageSize,
@@ -111,9 +99,11 @@ internal object LegadoPageHtmlLayoutProducer {
 
                 val button = spanned.getSpans(index, next, LegadoPageHtmlSpannedParser.ButtonSpan::class.java).firstOrNull()
                 if (button != null) {
+                    val left = layout.getPrimaryHorizontal(index)
+                    val right = layout.getPrimaryHorizontal(next)
                     columns += LegadoPageButtonColumn(
-                        startPx = layout.getPrimaryHorizontal(index),
-                        endPx = layout.getPrimaryHorizontal(next).coerceAtLeast(layout.getPrimaryHorizontal(index)),
+                        startPx = minOf(left, right),
+                        endPx = maxOf(left, right),
                         chapterStart = chapterStartUtf16 + index,
                         action = button.click,
                     )
@@ -121,7 +111,9 @@ internal object LegadoPageHtmlLayoutProducer {
                     continue
                 }
 
-                val hr = spanned.getSpans(index, next, LegadoPageHtmlSpannedParser.HorizontalRuleSpan::class.java).isNotEmpty()
+                val isRule = spanned.getSpans(
+                    index, next, LegadoPageHtmlSpannedParser.HorizontalRuleSpan::class.java,
+                ).isNotEmpty()
                 val absoluteSize = spanned.getSpans(index, next, AbsoluteSizeSpan::class.java).firstOrNull()
                 val relativeSize = spanned.getSpans(index, next, RelativeSizeSpan::class.java).firstOrNull()
                 val size = when {
@@ -135,14 +127,15 @@ internal object LegadoPageHtmlLayoutProducer {
                 val left = layout.getPrimaryHorizontal(index)
                 val right = layout.getPrimaryHorizontal(next)
                 columns += LegadoPageHtmlColumn(
-                    startPx = if (hr) 0f else minOf(left, right),
-                    endPx = if (hr) lineWidthPx.toFloat() else maxOf(left, right),
+                    startPx = if (isRule) 0f else minOf(left, right),
+                    endPx = if (isRule) lineWidthPx.toFloat() else maxOf(left, right),
                     chapterStart = chapterStartUtf16 + index,
                     chapterEnd = chapterStartUtf16 + next,
-                    text = if (hr) LegadoPageHtmlSpannedParser.HR_PLACE_STR else value,
+                    text = value,
                     textSizePx = size,
                     textColor = color,
                     linkUrl = link,
+                    isHorizontalRule = isRule,
                 )
                 index = next
             }

@@ -1,3 +1,9 @@
+## 1728 — Correct HTML rule column source range and preserve pinned StaticLayout spacing (SOURCE REVIEW CORRECTION, NOT RUN)
+
+- 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `f2b2e4993bc218d6f02b669a43bd1372de90f66f`。
+- Static review of record 1727 corrected two HTML producer details before validation: horizontal-rule display metadata is now separate from its one-character UTF-16 source range, and HTML StaticLayout no longer inherits the ordinary paragraph line-spacing multiplier (the pinned HTML path uses StaticLayout defaults).
+- HTML source mapping remains null for <usehtml>, and standalone HTML images remain fail-closed until their page-break/image dispatch is integrated. Regression sources remain NOT EXECUTED; compilation unverified. No build/CI/APK/workflow/server/original-app/data action; UI unchanged.
+
 ## 1727 — Measure HTML Spanned blocks and connect body dispatch (SOURCE + ANDROID REGRESSION ADDED, NOT RUN)
 
 - 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `638e4ba8157ef8bcef0a15cd04ed5e1087ddf40f`。
