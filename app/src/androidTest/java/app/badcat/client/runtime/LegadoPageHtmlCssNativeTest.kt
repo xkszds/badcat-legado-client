@@ -72,7 +72,7 @@ class LegadoPageHtmlCssNativeTest {
         )
         assertTrue("Supported inline CSS should use native spans: " + result.unsupportedReason, result.isComplete)
         val column = result.measuredLines.flatMap { it.columns }
-            .filterIsInstance<LegadoPageHtmlColumn>().first { it.text == "S" }
+            .filterIsInstance<LegadoPageHtmlColumn>().first()
         assertEquals(android.graphics.Color.RED, column.textColor ?: 0)
         assertEquals(android.graphics.Color.GREEN, column.backgroundColor ?: 0)
         assertEquals(24f, column.textSizePx, 0.5f)

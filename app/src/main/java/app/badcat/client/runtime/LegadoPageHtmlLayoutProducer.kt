@@ -284,8 +284,10 @@ internal object LegadoPageHtmlLayoutProducer {
                     textColor = color,
                     linkUrl = link,
                     isHorizontalRule = isRule,
-                    isBold = measuredSpanned.getSpans(index, next, StyleSpan::class.java).any { it.style and Typeface.BOLD != 0 },
-                    isItalic = measuredSpanned.getSpans(index, next, StyleSpan::class.java).any { it.style and Typeface.ITALIC != 0 },
+                    isBold = ((metricPaint.typeface?.style ?: Typeface.NORMAL) and Typeface.BOLD) != 0 ||
+                        measuredSpanned.getSpans(index, next, StyleSpan::class.java).any { it.style and Typeface.BOLD != 0 },
+                    isItalic = ((metricPaint.typeface?.style ?: Typeface.NORMAL) and Typeface.ITALIC) != 0 ||
+                        measuredSpanned.getSpans(index, next, StyleSpan::class.java).any { it.style and Typeface.ITALIC != 0 },
                     isUnderline = measuredSpanned.getSpans(index, next, UnderlineSpan::class.java).isNotEmpty(),
                     isStrikeThrough = measuredSpanned.getSpans(index, next, StrikethroughSpan::class.java).isNotEmpty(),
                     backgroundColor = measuredSpanned.getSpans(index, next, BackgroundColorSpan::class.java).firstOrNull()?.backgroundColor,

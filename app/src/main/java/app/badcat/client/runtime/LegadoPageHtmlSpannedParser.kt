@@ -126,13 +126,13 @@ internal object LegadoPageHtmlSpannedParser {
             opening: Boolean, tag: String?, output: Editable?, xmlReader: XMLReader?,
         ) {
             if (output == null || tag == null) return
-            if (tag.startsWith(CSS_SPAN_TAG_PREFIX)) {
+            if (tag.startsWith(LegadoPageHtmlSpannedParser.CSS_SPAN_TAG_PREFIX)) {
                 val starts = cssStarts.getOrPut(tag) { ArrayDeque() }
                 if (opening) starts.addLast(output.length)
                 else if (starts.isNotEmpty()) {
                     val start = starts.removeLast()
-                    val spec = decodeCssSpanTag(tag)?.let { parseCssSpanSpec(it, density) }
-                    if (spec != null && output.length > start) applyCssSpanSpec(output, start, output.length, spec)
+                    val spec = LegadoPageHtmlSpannedParser.decodeCssSpanTag(tag)?.let { LegadoPageHtmlSpannedParser.parseCssSpanSpec(it, density) }
+                    if (spec != null && output.length > start) LegadoPageHtmlSpannedParser.applyCssSpanSpec(output, start, output.length, spec)
                     if (starts.isEmpty()) cssStarts.remove(tag)
                 }
                 return

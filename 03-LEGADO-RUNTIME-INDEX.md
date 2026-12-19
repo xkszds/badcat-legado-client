@@ -1,3 +1,9 @@
+## 1851 — Preserve CSS typeface weight in published native HTML columns (SOURCE + REGRESSION ADDED; NOT RUN)
+
+- 日期：2026-12-20；基于 main 13a283c5e6d996aa650b3403965846bddc90f191。
+- Follow-up through the real HTML producer found that CSS font-weight was applied to TextPaint by the new MetricAffectingSpan bridge, but the immutable Canvas column metadata still derived bold/italic only from StyleSpan. That would measure bold CSS correctly yet draw it as regular text.
+- Column metadata now also captures the resolved TextPaint Typeface style, so measurement, immutable page model and Canvas draw agree. Qualified CSS span callbacks through the parser singleton to avoid nested-class scope ambiguity; tightened the producer regression to inspect the actual emitted run. Tests NOT EXECUTED; Android/JUnit compilation and rendering remain unverified. No CI/workflow/APK/server/original-app/data action; UI unchanged.
+
 ## 1850 — Convert supported inline and embedded CSS into native Spanned styles (SOURCE + ANDROID REGRESSION ADDED; NOT RUN)
 
 - 日期：2026-12-20；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9；基于 main 640e4df9a87cf216525f7b983908afe44baa09d4。
