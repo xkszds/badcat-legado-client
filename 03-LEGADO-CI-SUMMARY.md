@@ -2,7 +2,7 @@
 
 Concise status for the third-category pagination migration and its first-layer validation boundary; not a per-run CI ledger.
 
-## Current status — record 1784
+## Current status — record 1785
 
 - Native measured-page Canvas reader is live-wired with request fencing, page progress/bookmark/read-aloud mapping and WebView fallback.
 - Common HTML inline and complete MetricAffectingSpan paint state, BulletSpan/QuoteSpan decorations, superscript/subscript baselines, compatible non-metric custom-font highlights, line-local-to-page-local highlight drawing, and PILL-only rounded caps are retained.

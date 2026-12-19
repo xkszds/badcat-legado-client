@@ -1,3 +1,9 @@
+## 1785 — Keep per-range padding geometry split and strengthen reflow regression (SOURCE REVIEW CORRECTED; NOT RUN)
+
+- 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`；基于 main `cd0b96e7baf80b75ec85ee0e875b4285e8577b6b`。
+- Follow-up review keeps underline/strike/box runs split when adjacent highlight ranges request different horizontal padding, so each ink-edge calculation uses its own geometry. Tightened the reserved-padding paragraph regression to require an actual additional StaticLayout line at the chosen narrow width.
+- Regression sources only; NOT EXECUTED. No CI/workflow/build/APK/server action.
+
 ## 1784 — Measure reserved highlight padding in the live StaticLayout reader path (SOURCE + REGRESSION ADDED; NOT RUN)
 
 - 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `e99d1283dd0d24f7c174c021839451fe24b6ea02`。

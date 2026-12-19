@@ -53,7 +53,7 @@ internal object LegadoPageHighlightRenderer {
             val padding = if (shape == HighlightStyle.FillShape.PILL) {
                 (band.bottom - band.top) / 2f * style.resolvedPillPaddingScale
             } else 0f
-            val explicitEdges = explicitPaddingBounds(line, index, next, style, density, band, padding)
+            val explicitEdges = explicitPaddingBounds(line, index, next, style, density, band, padding, ranges)
             var left = explicitEdges?.first ?: (first.startPx - padding)
             var right = explicitEdges?.second ?: (last.endPx + padding)
             var leftRadius = padding
@@ -178,6 +178,7 @@ internal object LegadoPageHighlightRenderer {
                 val nextStyle = styleFor(candidate, ranges) ?: break
                 if (nextStyle.underline != style.underline || nextStyle.strike != style.strike ||
                     nextStyle.box != style.box || nextStyle.textColor != style.textColor ||
+                    nextStyle.resolvedHorizontalPadding != style.resolvedHorizontalPadding ||
                     nextStyle.bold != style.bold || nextStyle.italic != style.italic ||
                     nextStyle.resolvedFontPath != style.resolvedFontPath ||
                     nextStyle.resolvedFontSize != style.resolvedFontSize ||
@@ -216,7 +217,7 @@ internal object LegadoPageHighlightRenderer {
                 canvas.translate(0f, line.lineTopPx)
                 try {
                     val explicitEdges = explicitPaddingBounds(
-                        line, index, next, style, line.paintMetrics?.density ?: 1f, null, 0f,
+                        line, index, next, style, line.paintMetrics?.density ?: 1f, null, 0f, ranges,
                     )
                     HighlightDraw.drawRun(
                         canvas, explicitEdges?.first ?: first.startPx, explicitEdges?.second ?: last.endPx,
@@ -242,6 +243,7 @@ internal object LegadoPageHighlightRenderer {
         density: Float,
         band: HighlightGeometry.Band?,
         pillRadius: Float,
+        ranges: List<LegadoPageHighlightRange>,
     ): Pair<Float, Float>? {
         val requested = style.resolvedHorizontalPadding?.times(density) ?: return null
         var left = Float.POSITIVE_INFINITY
@@ -268,7 +270,8 @@ internal object LegadoPageHighlightRenderer {
                 column.textLocales?.let { basePaint.textLocales = it }
                 basePaint.isFakeBoldText = basePaint.isFakeBoldText || column.isFakeBoldText || column.isBold
             }
-            val paint = HighlightDraw.obtainTextPaint(basePaint, style, 0, text)
+            val columnStyle = styleFor(column, ranges) ?: style
+            val paint = HighlightDraw.obtainTextPaint(basePaint, columnStyle, 0, text)
             try {
                 paint.getTextBounds(text, 0, text.length, ink)
                 val minimum = if (band != null && pillRadius > 0f) {

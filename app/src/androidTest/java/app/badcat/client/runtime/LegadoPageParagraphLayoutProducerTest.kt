@@ -272,7 +272,7 @@ class LegadoPageParagraphLayoutProducerTest {
             ),
         )
         assertEquals(text, padded.joinToString("") { it.text })
-        assertTrue(padded.size >= base.size)
+        assertTrue(padded.size > base.size)
         val first = padded.first().columns.filterIsInstance<LegadoPageTextColumn>().first()
         assertTrue(first.drawOffsetPx >= 10f)
         val baseFirst = base.first().columns.filterIsInstance<LegadoPageTextColumn>().first()
