@@ -2443,6 +2443,9 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                         val savedPage = preferences.getInt(nativePagePositionKey(expectedSourceId, expectedBookUrl, expectedChapter), 0)
                         pageReaderView.showPage(savedPage.coerceIn(0, (pageReaderView.pageCount - 1).coerceAtLeast(0)))
                     } else if (!nativePageAnimationSupported) {
+                        nativePageReady = false
+                        nativePageOffsetTable = null
+                        nativePageLayoutResult = null
                         nativePageReaderActive = false
                         readerContent.visibility = View.GONE
                         pageReaderView.visibility = View.GONE

@@ -188,6 +188,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
 
     private fun navigateToPage(index: Int): Boolean {
         val pages = chapter?.pages ?: return false
+        if (pageTurnAnimator != null || pageDragging) return false
         if (index !in pages.indices || index == pageIndex) return false
         if (pageAnimMode == PageAnim.noAnim ||
             (pageAnimMode != PageAnim.coverPageAnim && pageAnimMode != PageAnim.slidePageAnim)

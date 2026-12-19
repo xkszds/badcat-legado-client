@@ -1,3 +1,9 @@
+## 1817 — Guard concurrent page turns and clear native readiness on unsupported animation fallback (SOURCE + CONTRACT REGRESSION ADDED; NOT RUN)
+
+- 日期：2026-12-20；基于 main `1d48579e96078bdfd9bbea8b04cc23c25ff7b4c0`。
+- Follow-up review found two lifecycle hazards in 1816: a second programmatic page request could overlap an active animator, and the WebView fallback left `nativePageReady` true, allowing paragraph-mode exit to reactivate a native view for unsupported simulation/scroll modes.
+- Navigation now rejects overlapping transitions; unsupported-mode fallback clears native readiness, offset table and native layout result before exposing WebView. Added a contract assertion for this state reset. Test NOT EXECUTED; no CI/workflow/APK/server/original APK/data action.
+
 ## 1816 — Native cover/slide/no-animation page transitions; explicit fallback for simulation/scroll (SOURCE + GEOMETRY REGRESSION ADDED; NOT RUN)
 
 - 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `ed238e8f1f5853fbc664d6734c488c1ee3524485`。
@@ -1780,7 +1786,7 @@
 ## 当前基线
 
 - 仓库：xkszds/badcat-legado-client；唯一开发分支：main；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
-- 最新第三类分页记录：1816。原生测量页 Canvas 阅读器已接入 SourceBookActivity 真实章节请求、request fence、页面进度/书签/朗读坐标和 WebView 回退；常见 HTML 样式、完整 MetricAffectingSpan paint state、BulletSpan/QuoteSpan、上下标、兼容高亮字体、多行高亮坐标转换和 PILL-only 圆帽进入实际链路。
+- 最新第三类分页记录：1817。原生测量页 Canvas 阅读器已接入 SourceBookActivity 真实章节请求、request fence、页面进度/书签/朗读坐标和 WebView 回退；常见 HTML 样式、完整 MetricAffectingSpan paint state、BulletSpan/QuoteSpan、上下标、兼容高亮字体、多行高亮坐标转换和 PILL-only 圆帽进入实际链路。
 - 1779 将正文 fontSize、highlight letterSpacing 和 custom-font metric styles 接入请求快照、source/layout 映射和第二次 StaticLayout 测量；发布前校验书籍/书源、正文快照、标题与高亮规则快照及视口尺寸/内边距均未变化，并校验两次 source map 对所有 matcher ranges 完全一致；run widths 保留 pinned API35 letterSpacing 边界补偿和 review marker 宽度语义，段落缩进列不被高亮改变。
 - 1779 的 Android 回归源码覆盖换行、行高、缩进、最终分页边界和朗读偏移，但 NOT EXECUTED；编译和 API 28/35 渲染未验证。metric + PILL、显式水平 padding、标题、ZhLayout、HTML、图片和 [newpage] 的度量型高亮仍回退 WebView。
 - 1813 将请求快照中的 punctuationMode 贯通 HighlightSpacing 邻接计算；1814 将 ParagraphEdge 的残余 review gap 传入 ReviewColumn；1815 再把同一间距闭环扩展到标题页、标题图片和标题评论列。HTML 仍使用 StaticLayout 测量宽度，metric-changing 文本仍使用二次测量宽度。相关回归源码已添加但未执行。

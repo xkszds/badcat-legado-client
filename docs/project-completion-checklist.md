@@ -1,3 +1,9 @@
+## 1817 — Guard concurrent page turns and clear native readiness on unsupported animation fallback (SOURCE + CONTRACT REGRESSION ADDED; NOT RUN)
+
+- 日期：2026-12-20；基于 main `1d48579e96078bdfd9bbea8b04cc23c25ff7b4c0`。
+- Follow-up review found two lifecycle hazards in 1816: a second programmatic page request could overlap an active animator, and the WebView fallback left `nativePageReady` true, allowing paragraph-mode exit to reactivate a native view for unsupported simulation/scroll modes.
+- Navigation now rejects overlapping transitions; unsupported-mode fallback clears native readiness, offset table and native layout result before exposing WebView. Added a contract assertion for this state reset. Test NOT EXECUTED; no CI/workflow/APK/server/original APK/data action.
+
 ## 1816 — Native cover/slide/no-animation page transitions; explicit fallback for simulation/scroll (SOURCE + GEOMETRY REGRESSION ADDED; NOT RUN)
 
 - 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `ed238e8f1f5853fbc664d6734c488c1ee3524485`。
