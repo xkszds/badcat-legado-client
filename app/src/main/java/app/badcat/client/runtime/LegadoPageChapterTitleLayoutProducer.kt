@@ -1,0 +1,132 @@
+package app.badcat.client.runtime
+
+import android.text.TextPaint
+import io.legado.app.constant.PunctuationCompressMode
+
+/**
+ * Chapter-title orchestration in the pinned getTextChapter order:
+ * standalone title image first, then title text. The standalone image owns
+ * one UTF-16 placeholder (" ") before the title text; each title line owns
+ * its trailing synthetic newline in titleLayoutLengthUtf16.
+ *
+ * Inline title-image placeholders are deliberately reported incomplete until
+ * their source/click column mapping is supplied by the title text producer.
+ */
+internal object LegadoPageChapterTitleLayoutProducer {
+
+    data class Result(
+        val measuredLines: List<LegadoPageMeasuredLineInput>,
+        val titleLayoutLengthUtf16: Int,
+        val nextTopPx: Float,
+        val isComplete: Boolean,
+        val unsupportedReason: String? = null,
+    )
+
+    fun produce(
+        titleText: String,
+        titleImageSource: String?,
+        paint: TextPaint,
+        globalImageStyle: String?,
+        imageSizes: Map<String, LegadoPageImageSize>,
+        chapterStartUtf16: Int = 0,
+        topPx: Float,
+        lineWidthPx: Int,
+        lineHeightPx: Float,
+        lineSpacingMultiplier: Float,
+        titleTopSpacingPx: Float,
+        titleParagraphSpacingTenths: Float,
+        imageParagraphSpacingPx: Float,
+        visibleWidthPx: Int,
+        visibleHeightPx: Int,
+        punctuationMode: PunctuationCompressMode,
+        useZhLayout: Boolean,
+        alignment: LegadoPageTitleTextLayoutProducer.Alignment =
+            LegadoPageTitleTextLayoutProducer.Alignment.START,
+        trailingInsetPx: Float = 0f,
+        centerVertically: Boolean = false,
+        isScrollPageAnimation: Boolean = false,
+        imageHorizontalOriginPx: Float = 0f,
+        imageTouchExtensionPx: Float = 0f,
+    ): Result {
+        require(chapterStartUtf16 >= 0)
+        require(topPx.isFinite() && topPx >= 0f)
+        require(lineWidthPx > 0 && visibleWidthPx > 0 && visibleHeightPx > 0)
+
+        val lines = ArrayList<LegadoPageMeasuredLineInput>()
+        var cursor = chapterStartUtf16
+        var nextTop = topPx
+
+        if (!titleImageSource.isNullOrBlank()) {
+            val image = LegadoPageTitleImageLayoutProducer.produce(
+                source = titleImageSource,
+                globalImageStyle = globalImageStyle,
+                imageSizes = imageSizes.toMap(),
+                visibleWidthPx = visibleWidthPx,
+                visibleHeightPx = visibleHeightPx,
+                chapterPosition = cursor,
+                paragraphNumber = 0,
+                currentTopPx = nextTop,
+                horizontalOriginPx = imageHorizontalOriginPx,
+                paragraphSpacingPx = imageParagraphSpacingPx,
+                touchExtensionPx = imageTouchExtensionPx,
+                isScrollPageAnimation = isScrollPageAnimation,
+            ) ?: return incomplete(lines, cursor - chapterStartUtf16, nextTop, "title-image-unresolved")
+
+            if (image.resolved.isInline) {
+                return incomplete(lines, cursor - chapterStartUtf16, nextTop, "inline-title-image-column-unmapped")
+            }
+
+            val standalone = image.standalone
+                ?: return incomplete(lines, cursor - chapterStartUtf16, nextTop, "title-image-geometry-unavailable")
+            lines += standalone.line.copy(startsNewPage = standalone.startsNewPage)
+            // Pinned setTypeImage appends one space to stringBuilder after its image line.
+            cursor = Math.addExact(cursor, 1)
+            nextTop = standalone.nextTopPx
+        }
+
+        if (titleText.isNotEmpty()) {
+            val title = LegadoPageTitleTextLayoutProducer.produce(
+                text = titleText,
+                paint = paint,
+                chapterStartUtf16 = cursor,
+                topPx = nextTop,
+                lineWidthPx = lineWidthPx,
+                lineHeightPx = lineHeightPx,
+                lineSpacingMultiplier = lineSpacingMultiplier,
+                titleTopSpacingPx = titleTopSpacingPx,
+                paragraphSpacingTenths = titleParagraphSpacingTenths,
+                visibleHeightPx = visibleHeightPx,
+                punctuationMode = punctuationMode,
+                useZhLayout = useZhLayout,
+                alignment = alignment,
+                trailingInsetPx = trailingInsetPx,
+                centerVertically = centerVertically,
+            )
+            lines += title.measuredLines
+            cursor = Math.addExact(cursor, title.titleLayoutLengthUtf16)
+            nextTop = title.nextTopPx
+            // Pinned getTextChapter appends a newline after each title line.
+            cursor = Math.addExact(cursor, 1)
+        }
+
+        return Result(
+            measuredLines = lines.toList(),
+            titleLayoutLengthUtf16 = cursor - chapterStartUtf16,
+            nextTopPx = nextTop,
+            isComplete = true,
+        )
+    }
+
+    private fun incomplete(
+        lines: List<LegadoPageMeasuredLineInput>,
+        titleLength: Int,
+        nextTop: Float,
+        reason: String,
+    ) = Result(
+        measuredLines = lines.toList(),
+        titleLayoutLengthUtf16 = titleLength,
+        nextTopPx = nextTop,
+        isComplete = false,
+        unsupportedReason = reason,
+    )
+}

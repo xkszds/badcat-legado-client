@@ -1,3 +1,10 @@
+## 1720 — Orchestrate standalone title image before title text (PHASE 3; SOURCE + ANDROID REGRESSION ADDED, NOT RUN)
+
+- 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `d51b55a40293db11ce0d8fa7d3b1408ba0d94dee`。
+- Added `LegadoPageChapterTitleLayoutProducer` to connect the existing title-image and title-text producers in the pinned `getTextChapter()` order. A standalone title image contributes its one-character UTF-16 placeholder before title text; title text retains its UTF-16 start, and its trailing synthetic newline is included in `titleLayoutLengthUtf16`.
+- Added Android regressions for image-before-text ordering, image click/source column retention, emoji UTF-16 title length and inline-image fail-closed behavior.
+- Inline title-image placeholders are still explicitly incomplete because their image-column mapping is not yet merged into title text. Asynchronous title-review insets/spacing, HTML Spanned layout, highlight geometry and live reader publication remain open. Regression source NOT EXECUTED; compilation unverified. No Gradle/build/CI/APK/workflow/server/original-app/data action; UI unchanged.
+
 ## 1719 — Add title text measurement and title-page placement producer (PHASE 3; SOURCE + ANDROID REGRESSION ADDED, NOT RUN)
 
 - 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `16201536c541fc28b9a2b1b183971cd28ceb7bf1`。
