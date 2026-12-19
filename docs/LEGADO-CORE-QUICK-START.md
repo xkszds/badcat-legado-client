@@ -1,3 +1,10 @@
+## 1736 — Add fail-closed HTML raw-to-Spanned UTF-16 mapping and compose it into chapter offsets (SOURCE + REGRESSION SOURCES ADDED, NOT RUN)
+
+- 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `ee908cb0c257484f2991d5712bae1095cb26bf0a`。
+- Added a parser side-channel aligning raw HTML UTF-16 ranges with the actual Android `Html.fromHtml(FROM_HTML_MODE_COMPACT)` Spanned output. Ordinary text is source-backed; decoded entities and image tags are replacement segments; removed tags and button action suffixes are skipped; generated BR/block newlines and HR output are synthetic/tag replacements. Supplementary Unicode is processed by code point while preserving UTF-16 boundaries. Unmatched visible characters/spans and non-newline output gaps fail closed.
+- Composed the HTML-local map into the chapter-wide map, including extracted `<usehtml>` wrapper ranges and inter-block separators. Corrected HTML cursor accounting to match pinned `setTypeHtml()`: HTML contributes its parsed Spanned length only; it does not receive the ordinary-text block's additional synthetic newline.
+- Added Android regressions for entity decoding, BR-generated newline, numeric supplementary entity, image-tag replacement, and full HTML block composition; added a JVM regression for preserving replacement/synthetic segments when composing maps. All tests NOT EXECUTED; compilation unverified. No CI/workflow/build/APK/server/original-app/data action; UI unchanged.
+
 ## 1735 — Keep HTML standalone-image lines in monotonic chapter order (SOURCE + ANDROID REGRESSION UPDATED, NOT RUN)
 
 - 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `df3f31d266b4c1213996accd7f2a1755181db1d7`。

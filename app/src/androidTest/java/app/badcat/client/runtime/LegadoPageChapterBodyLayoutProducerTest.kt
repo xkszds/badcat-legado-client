@@ -58,16 +58,24 @@ class LegadoPageChapterBodyLayoutProducerTest {
 
         assertTrue(result.isComplete)
         assertEquals(null, result.unsupportedBlockIndex)
-        assertEquals(listOf(0, 6, 16), result.measuredLines.map { it.chapterPosition })
+        assertEquals(listOf(0, 6, 15), result.measuredLines.map { it.chapterPosition })
         assertTrue(result.measuredLines.any { line ->
             line.columns.any { it is LegadoPageHtmlColumn && it.text == "r" }
         })
         assertTrue(result.measuredLines.flatMap { it.columns }
             .filterIsInstance<LegadoPageHtmlColumn>()
             .any { it.linkUrl == "https://example.test" })
-        // HTML is measured, but exact original-markup-to-Spanned mapping is still
-        // deliberately fail-closed, so it cannot publish a complete page-offset table.
-        assertEquals(null, result.sourceLayoutMap)
+        assertTrue(result.sourceLayoutMap != null)
+        assertEquals(
+            result.nextLayoutPositionUtf16 - result.chapterLayoutStartUtf16,
+            result.sourceLayoutMap?.layoutLengthUtf16,
+        )
+        val htmlBlock = plan.blocks[1]
+        val openingTag = htmlBlock.sourceText.indexOf("<b>")
+        assertEquals(
+            6,
+            result.sourceLayoutMap?.sourceToLayout(htmlBlock.sourceTextStartUtf16 + openingTag),
+        )
     }
 
     @Test

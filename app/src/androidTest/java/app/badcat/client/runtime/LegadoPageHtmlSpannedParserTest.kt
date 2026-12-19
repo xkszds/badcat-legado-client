@@ -1,5 +1,6 @@
 package app.badcat.client.runtime
 
+import android.text.style.ImageSpan
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -56,6 +57,44 @@ class LegadoPageHtmlSpannedParserTest {
         assertEquals(source, span.source)
         assertEquals(150, span.drawable.bounds.width())
         assertEquals(75, span.drawable.bounds.height())
+    }
+
+    @Test
+    fun sourceMapTracksEntitiesGeneratedBreaksAndSupplementaryUnicodeInUtf16() {
+        val html = "A &amp; B<br>C&#x1F600;"
+        val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(html, density = 1f)
+        val map = requireNotNull(parsed.sourceLayoutMap)
+        val entityStart = html.indexOf("&amp;")
+        val emojiStart = html.indexOf("&#x1F600;")
+        val entityLayout = parsed.spanned.toString().indexOf('&')
+        val emojiLayout = parsed.spanned.toString().indexOf("😀")
+
+        assertEquals("A & B\nC😀", parsed.spanned.toString())
+        assertEquals(entityLayout, map.sourceToLayout(entityStart))
+        assertEquals(entityStart, map.layoutToSource(entityLayout))
+        assertEquals(emojiLayout, map.sourceToLayout(emojiStart))
+        assertEquals(emojiLayout, map.sourceToLayout(emojiStart + 4))
+        assertEquals(emojiStart, map.layoutToSource(emojiLayout))
+        assertEquals(parsed.spanned.length, map.layoutLengthUtf16)
+    }
+
+    @Test
+    fun sourceMapReplacesImageTagAndMarksBreakAsSynthetic() {
+        val html = "left<img src='cover.png'>right<br>end"
+        val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+            html, density = 1f, imageSizes = mapOf("cover.png" to LegadoPageImageSize(40, 30)),
+        )
+        val map = requireNotNull(parsed.sourceLayoutMap)
+        val imageStart = html.indexOf("<img")
+        val image = parsed.spanned.getSpans(0, parsed.spanned.length, ImageSpan::class.java).single()
+        val imageLayout = parsed.spanned.getSpanStart(image)
+        val breakLayout = parsed.spanned.toString().indexOf('\n')
+
+        assertEquals(imageLayout, map.sourceToLayout(imageStart + 5))
+        assertEquals(imageStart, map.layoutToSource(imageLayout))
+        assertEquals("left\uFFFCright\nend", parsed.spanned.toString())
+        assertEquals(imageLayout, map.sourceToLayout(imageStart))
+        assertEquals(html.indexOf("end"), map.layoutToSource(breakLayout))
     }
 
 }

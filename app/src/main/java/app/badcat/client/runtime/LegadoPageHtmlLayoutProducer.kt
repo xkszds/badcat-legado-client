@@ -10,8 +10,8 @@ import android.text.style.RelativeSizeSpan
 import android.text.style.URLSpan
 
 /**
- * Measures one pinned <usehtml> block without flattening its Spanned styles.
- * Source mapping remains incomplete until the HTML-to-Spanned map is exact.
+ * Measures one pinned <usehtml> block without flattening Spanned styles. The parser
+ * side-channel maps raw markup and decoded text to the same measured UTF-16 stream.
  */
 internal object LegadoPageHtmlLayoutProducer {
 
@@ -21,6 +21,7 @@ internal object LegadoPageHtmlLayoutProducer {
         val nextTopPx: Float,
         val isComplete: Boolean,
         val unsupportedReason: String? = null,
+        val sourceLayoutMap: LegadoPageSourceLayoutMap? = null,
     )
 
     fun produce(
@@ -43,10 +44,10 @@ internal object LegadoPageHtmlLayoutProducer {
         require(topPx.isFinite() && topPx >= 0f)
         require(lineWidthPx > 0 && visibleWidthPx > 0)
 
-        val spanned = LegadoPageHtmlSpannedParser.parse(
-            html, paint.density.coerceAtLeast(0.1f), imageSizes, visibleWidthPx,
-        )
-        if (spanned.isEmpty()) return Result(emptyList(), chapterStartUtf16 + 1, topPx, true)
+        val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(html, paint.density.coerceAtLeast(0.1f), imageSizes, visibleWidthPx)
+        val spanned = parsed.spanned
+        val sourceMap = parsed.sourceLayoutMap ?: return incomplete(emptyList(), chapterStartUtf16, topPx, "html-source-map-unavailable")
+        if (spanned.isEmpty()) return Result(emptyList(), chapterStartUtf16, topPx, true, sourceLayoutMap = sourceMap)
         val layout = StaticLayout.Builder
             .obtain(spanned, 0, spanned.length, paint, lineWidthPx)
             .setAlignment(Layout.Alignment.ALIGN_NORMAL)
@@ -96,16 +97,16 @@ internal object LegadoPageHtmlLayoutProducer {
                 if (image != null) {
                     val source = image.source
                     if (source.isNullOrBlank()) {
-                        return incomplete(lines, chapterStartUtf16 + spanned.length + 1, durY, "html-image-source-missing")
+                        return incomplete(lines, chapterStartUtf16 + spanned.length, durY, "html-image-source-missing")
                     }
                     val resolved = LegadoPageImageOptionsParser.resolveHtml(
                         image = LegadoPageChapterContentPlan.ImageReference(source, index, next, value),
                         globalImageStyle = imageStyle,
                         imageSizes = imageSizes,
                         visibleWidthPx = visibleWidthPx,
-                    ) ?: return incomplete(lines, chapterStartUtf16 + spanned.length + 1, durY, "html-image-unresolved")
+                    ) ?: return incomplete(lines, chapterStartUtf16 + spanned.length, durY, "html-image-unresolved")
                     val resolvedSize = resolved.imageSize
-                        ?: return incomplete(lines, chapterStartUtf16 + spanned.length + 1, durY, "html-image-size-unavailable")
+                        ?: return incomplete(lines, chapterStartUtf16 + spanned.length, durY, "html-image-size-unavailable")
                     if (resolved.isInline) {
                         val left = layout.getPrimaryHorizontal(index)
                         val right = layout.getPrimaryHorizontal(next)
@@ -120,7 +121,7 @@ internal object LegadoPageHtmlLayoutProducer {
                         )
                     } else {
                         if (visibleHeightPx <= 0) {
-                            return incomplete(lines, chapterStartUtf16 + spanned.length + 1, durY, "html-standalone-image-viewport-unavailable")
+                            return incomplete(lines, chapterStartUtf16 + spanned.length, durY, "html-standalone-image-viewport-unavailable")
                         }
                         // Keep measured chapter positions monotonic: flush preceding text,
                         // emit the one-character image line, then continue after its placeholder.
@@ -196,9 +197,10 @@ internal object LegadoPageHtmlLayoutProducer {
 
         return Result(
             measuredLines = lines.toList(),
-            nextLayoutPositionUtf16 = Math.addExact(chapterStartUtf16, spanned.length + 1),
+            nextLayoutPositionUtf16 = Math.addExact(chapterStartUtf16, spanned.length),
             nextTopPx = durY,
             isComplete = true,
+            sourceLayoutMap = sourceMap,
         )
     }
 

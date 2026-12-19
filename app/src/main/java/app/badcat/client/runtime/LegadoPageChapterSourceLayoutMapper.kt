@@ -5,15 +5,15 @@ package app.badcat.client.runtime
  * pinned transformation is currently represented exactly by the body producer.
  *
  * Ordinary text preserves its source span and receives TextChapterLayout's
- * synthetic trailing newline. [newpage] consumes source markup and its inter-block
- * separator but contributes no layout characters. HTML and image blocks return
- * null until their actual parsed spans / image placeholders are measured.
+ * synthetic trailing newline. HTML composes its parser-produced raw-markup map and
+ * has no extra body-item newline. [newpage] consumes source markup and its separator.
  */
 internal object LegadoPageChapterSourceLayoutMapper {
 
     fun create(
         plan: LegadoPageChapterContentPlan.Plan,
         inlineImagesSupported: Boolean = false,
+        htmlSourceMaps: Map<Int, LegadoPageSourceLayoutMap> = emptyMap(),
     ): LegadoPageSourceLayoutMap? {
         val builder = LegadoPageSourceLayoutMap.Builder(plan.sourceLengthUtf16)
         plan.blocks.forEach { block ->
@@ -42,7 +42,17 @@ internal object LegadoPageChapterSourceLayoutMapper {
                     if (block.sourceLengthUtf16 > 0) builder.skipSource(block.sourceLengthUtf16)
                     if (!isLastBlock) builder.skipSource(1)
                 }
-                LegadoPageChapterContentPlan.Kind.HTML -> return null
+                LegadoPageChapterContentPlan.Kind.HTML -> {
+                    val htmlMap = htmlSourceMaps[block.index] ?: return null
+                    if (htmlMap.sourceLengthUtf16 != block.sourceTextLengthUtf16) return null
+                    val prefixLength = block.sourceTextStartUtf16 - block.sourceStartUtf16
+                    val suffixLength = block.sourceLengthUtf16 - prefixLength - block.sourceTextLengthUtf16
+                    if (prefixLength < 0 || suffixLength < 0) return null
+                    if (prefixLength > 0) builder.skipSource(prefixLength)
+                    builder.appendMap(htmlMap)
+                    if (suffixLength > 0) builder.skipSource(suffixLength)
+                    if (!isLastBlock) builder.skipSource(1)
+                }
             }
         }
         return builder.build()

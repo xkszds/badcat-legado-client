@@ -126,6 +126,19 @@ internal class LegadoPageSourceLayoutMap private constructor(
             return this
         }
 
+        fun appendMap(map: LegadoPageSourceLayoutMap): Builder {
+            val sourceBase = sourceCursor
+            map.segments.forEach { segment ->
+                when (segment.kind) {
+                    Kind.SOURCE -> appendSource(segment.sourceEnd - segment.sourceStart)
+                    Kind.REPLACEMENT -> appendReplacement(segment.sourceEnd - segment.sourceStart, segment.layoutEnd - segment.layoutStart)
+                    Kind.REMOVED -> skipSource(segment.sourceEnd - segment.sourceStart)
+                    Kind.SYNTHETIC -> appendSynthetic(segment.layoutEnd - segment.layoutStart, sourceBase + segment.sourceStart)
+                }
+            }
+            return this
+        }
+
         fun build(): LegadoPageSourceLayoutMap {
             require(sourceCursor == sourceLengthUtf16) {
                 "Source map is incomplete: consumed $sourceCursor of $sourceLengthUtf16 UTF-16 units"

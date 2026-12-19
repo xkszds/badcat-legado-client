@@ -90,4 +90,24 @@ class LegadoPageSourceLayoutMapTest {
                 .layoutToSource(2),
         )
     }
+    @Test
+    fun appendsHtmlLocalMapWithoutLosingReplacementOrSyntheticSegments() {
+        val htmlMap = LegadoPageSourceLayoutMap.Builder(9)
+            .appendSource(1)
+            .skipSource(3)
+            .appendReplacement(5, 1)
+            .appendSynthetic(1, sourceAnchorUtf16 = 9)
+            .build()
+        val chapterMap = LegadoPageSourceLayoutMap.Builder(11)
+            .appendSource(2)
+            .appendMap(htmlMap)
+            .build()
+
+        assertEquals(11, chapterMap.sourceLengthUtf16)
+        assertEquals(5, chapterMap.layoutLengthUtf16)
+        assertEquals(3, chapterMap.sourceToLayout(5))
+        assertEquals(6, chapterMap.layoutToSource(3))
+        assertEquals(11, chapterMap.layoutToSource(4))
+    }
+
 }

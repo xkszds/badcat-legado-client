@@ -63,6 +63,7 @@ internal object LegadoPageChapterBodyLayoutProducer {
         var top = topPx
         val lines = ArrayList<LegadoPageMeasuredLineInput>()
         val pageBreaks = ArrayList<Int>()
+        val htmlSourceMaps = HashMap<Int, LegadoPageSourceLayoutMap>()
         var unsupported: Int? = null
         val reviewCharWidth = paint.measureText(IMAGE_PLACEHOLDER.toString()) * REVIEW_CHAR_WIDTH_SCALE
 
@@ -118,6 +119,12 @@ internal object LegadoPageChapterBodyLayoutProducer {
                         break
                     }
                     lines += html.measuredLines
+                    val htmlMap = html.sourceLayoutMap
+                    if (htmlMap == null) {
+                        unsupported = block.index
+                        break
+                    }
+                    htmlSourceMaps[block.index] = htmlMap
                     layoutPosition = html.nextLayoutPositionUtf16
                     top = html.nextTopPx
                     if (html.measuredLines.isNotEmpty()) paragraphNumber++
@@ -234,7 +241,9 @@ internal object LegadoPageChapterBodyLayoutProducer {
         }
 
         val sourceLayoutMap = if (unsupported == null) {
-            LegadoPageChapterSourceLayoutMapper.create(plan, inlineImagesSupported = true)
+            LegadoPageChapterSourceLayoutMapper.create(
+                plan, inlineImagesSupported = true, htmlSourceMaps = htmlSourceMaps,
+            )
         } else {
             null
         }
