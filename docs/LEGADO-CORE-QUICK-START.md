@@ -1,3 +1,9 @@
+## 1859 — Support CSS ::before/::after generated text with synthetic source mapping (SOURCE + ANDROID REGRESSIONS ADDED; NOT RUN)
+
+- 日期：2026-12-20；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9；基于 main 820decc5a5886a99a99588c30927f9406b85b541。
+- Embedded CSS pseudo-element selectors were previously rejected. The native parser now supports simple `::before`/`::after` content strings and `attr(name)`, applies supported color/font spans, and marks generated text as synthetic in the UTF-16 source/layout map. Unsupported counters, quotes, void-element pseudo content and unsupported pseudo styles fail closed to WebView.
+- Added before/after rendering, attribute-content, style-span and source-map regressions. Tests NOT EXECUTED; Android/JUnit compilation, real book-source fixtures and API 28/35 rendering remain unverified. No CI/workflow/APK/server/original-app/data action.
+
 ## 1858 — Fence native pagination against same-length chapter-content divergence (SOURCE + CONTRACT REGRESSION ADDED; NOT RUN)
 
 - 日期：2026-12-20；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9；基于 main 68b01b09e5b542645e09da2dffddec73690cf3ec。
@@ -2040,11 +2046,11 @@
 ## 当前基线
 
 - 仓库：xkszds/badcat-legado-client；唯一开发分支：main；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
-- 最新第三类分页记录：1856（1848 对齐标题字号偏移/字重；1850 接入受支持的行内/嵌入 CSS Spanned 样式；1851 补齐 CSS 字重列元数据；1852 完成反向/only/empty 结构选择器；1853–1854 对齐 HighlightSpacing 的真实 glyph advance 与完整 metric paint）。Native Canvas reader 已接入真实章节请求、request fence、UTF-16 source/layout map、阅读进度/书签/朗读、图片/链接/按钮回调、连续滚动、仿真卷页和双页合页；不再沿用 1818 时“仿真/滚动回退 WebView”的旧状态。
+- 最新第三类分页记录：1859（1848 对齐标题字号偏移/字重；1850 接入受支持的行内/嵌入 CSS Spanned 样式；1851 补齐 CSS 字重列元数据；1852 完成反向/only/empty 结构选择器；1853–1854 对齐 HighlightSpacing 的真实 glyph advance 与完整 metric paint；1857 加固 CSS 规则扫描；1858 加入正文内容精确一致性门禁；1859 接入基础 ::before/::after 生成文本与合成 source-map）。Native Canvas reader 已接入真实章节请求、request fence、UTF-16 source/layout map、阅读进度/书签/朗读、图片/链接/按钮回调、连续滚动、仿真卷页和双页合页；不再沿用 1818 时“仿真/滚动回退 WebView”的旧状态。
 - 1820–1823 已接入仿真卷页 Bezier 几何、四角拖拽、背面镜像、前后阴影路径及程序翻页起点；1824 补齐双页偏好、半宽布局、窗口尺寸重测和左右栏触摸；1828 接通 HTML 按钮的真实 Rhino 执行与生命周期取消。
-- 1825–1829 已补充内嵌/行内 CSS、段落边界与 review gap、HTML 原生文字 advance；1850–1852 已将支持的文本 CSS 转为 Spanned 样式并补齐反向结构选择器，但外部样式表、@font-face CSS 字体供应、伪元素及复杂/布局 CSS 仍未完整闭合。
+- 1825–1829 已补充内嵌/行内 CSS、段落边界与 review gap、HTML 原生文字 advance；1850–1852 已将支持的文本 CSS 转为 Spanned 样式并补齐反向结构选择器，但外部样式表、@font-face CSS 字体供应、复杂/布局 CSS 仍未完整闭合；高级 counter/quotes 伪元素内容仍 fail-closed。
 - 1830 对照 pinned `SimulationPageDelegate.drawCurrentBackArea`，修正折页背面阴影宽度：必须取两个 Bezier 轴向中点到控制点距离的较小值；1831 的方向实现经逐个核对上游 GradientDrawable 构造后发现两处方向错误，已由 1837 统一纠正。1832 扩展嵌入 CSS 结构/属性选择器；1833 修正 `:not()` 参数特异性参与级联；1834 接入相邻/一般兄弟选择器。相关 Android 回归源码尚未运行。
-- 当前不能宣称第三类完成：外部 CSS 与 @font-face CSS 字体供应、CSS 伪元素及更广布局属性、图片占位符高亮（1855 已将正文 inline image 合入同一测量段）、剩余 HighlightSpacing Insets/ParagraphEdge 组合、Canvas 阴影像素级一致性、API 28/35 和真实章节端到端验收仍待完成。
+- 当前不能宣称第三类完成：外部 CSS 与 @font-face CSS 字体供应、高级 counter/quotes 伪元素内容及更广布局属性、图片占位符高亮（1855 已将正文 inline image 合入同一测量段）、剩余 HighlightSpacing Insets/ParagraphEdge 组合、Canvas 阴影像素级一致性、API 28/35 和真实章节端到端验收仍待完成。
 
 ## 六阶段顺序
 
@@ -2055,10 +2061,10 @@
 5. 批量正文、缓存 token 与持久化。
 6. 只有前五阶段闭合后才做坏坏猫 UI 集成和完整验收；保留现有 UI，不以 UI 遮盖引擎缺口。
 
-## 唯一下一步（record 1856 后）
+## 唯一下一步（record 1859 后）
 
 继续第三类真实分页闭环，按依赖顺序推进：
-1. HTML/CSS：1832 已支持常用结构/属性选择器，1833 修复 `:not()` 特异性，1834 接入 `+`/`~` 兄弟组合器；1850 接入支持的行内/嵌入文本 CSS，1852 补齐 last/only/nth-last/empty 结构选择器；下一步继续补齐伪元素和 CSS 规则解析边界，外部样式表仍须通过真实书源/正文资源请求上下文解析。
+1. HTML/CSS：1832 已支持常用结构/属性选择器，1833 修复 `:not()` 特异性，1834 接入 `+`/`~` 兄弟组合器；1850 接入支持的行内/嵌入文本 CSS，1852 补齐 last/only/nth-last/empty 结构选择器；1857 已补齐带引号/转义的 CSS 规则边界扫描，1859 已接入基础 ::before/::after 字符串与 attr() 内容；下一步通过真实书源/正文资源请求上下文接入外部样式表，并保持不支持的 at-rule/布局属性 fail-closed。
 2. 字体：补齐 @font-face 与本地/网络字体供应、缓存和请求生命周期；record 1846 已接入用户选定 TTF/OTF/content URI 字体，1848 对齐标题字号偏移和字重，仍需验证字体替换重测与 request fence。
 3. 图片/标题图片/ZhLayout：闭合 metric/padding、image-placeholder 高亮绘制/间距和点击/朗读映射。
 4. HighlightSpacing：1841 已恢复 pinned 的 paragraph-first-line 标点压缩门控，1853 对齐 justified column 的真实 glyph advance，1854 补齐 metric-changing highlight 的完整 paint advance，1856 修正 explicit reserveTextSpace 与 adjacent-image 双重预留；继续核对完整 Insets/ParagraphEdge、显式水平 padding、metric+PILL、HTML/image/title 跨软换行/跨页邻接与 review gap。

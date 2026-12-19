@@ -1,3 +1,9 @@
+## 1859 — Support CSS ::before/::after generated text with synthetic source mapping (SOURCE + ANDROID REGRESSIONS ADDED; NOT RUN)
+
+- 日期：2026-12-20；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9；基于 main 820decc5a5886a99a99588c30927f9406b85b541。
+- Embedded CSS pseudo-element selectors were previously rejected. The native parser now supports simple `::before`/`::after` content strings and `attr(name)`, applies supported color/font spans, and marks generated text as synthetic in the UTF-16 source/layout map. Unsupported counters, quotes, void-element pseudo content and unsupported pseudo styles fail closed to WebView.
+- Added before/after rendering, attribute-content, style-span and source-map regressions. Tests NOT EXECUTED; Android/JUnit compilation, real book-source fixtures and API 28/35 rendering remain unverified. No CI/workflow/APK/server/original-app/data action.
+
 ## 1858 — Fence native pagination against same-length chapter-content divergence (SOURCE + CONTRACT REGRESSION ADDED; NOT RUN)
 
 - 日期：2026-12-20；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9；基于 main 68b01b09e5b542645e09da2dffddec73690cf3ec。

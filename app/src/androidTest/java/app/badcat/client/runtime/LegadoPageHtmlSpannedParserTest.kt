@@ -144,6 +144,54 @@ class LegadoPageHtmlSpannedParserTest {
     }
 
     @Test
+    fun beforeAndAfterPseudoElementsGenerateStyledSyntheticTextWithStableSourceOffsets() {
+        val html = """<style>p::before { content: "["; color: #ff0000; } p::after { content: "]"; }</style><p>Body</p>"""
+        val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(html, density = 1f)
+        val text = parsed.spanned.toString()
+        val bodyStart = text.indexOf("Body")
+        val beforeStart = text.indexOf('[')
+        val afterStart = text.indexOf(']')
+        val map = requireNotNull(parsed.sourceLayoutMap)
+        val synthetic = parsed.spanned.getSpans(
+            0, parsed.spanned.length,
+            LegadoPageHtmlSpannedParser.SyntheticSourceSpan::class.java,
+        )
+        val before = synthetic.single { !it.after }
+        val after = synthetic.single { it.after }
+        val colors = parsed.spanned.getSpans(
+            beforeStart, beforeStart + 1,
+            android.text.style.ForegroundColorSpan::class.java,
+        )
+        assertEquals(null, parsed.unsupportedReason)
+        assertTrue(text.contains("[Body]"))
+        assertEquals(2, before.elementIndex)
+        assertEquals(2, after.elementIndex)
+        assertTrue(colors.any { it.foregroundColor == android.graphics.Color.RED })
+        assertEquals(html.indexOf("<p>") + "<p>".length, map.layoutToSource(beforeStart))
+        assertEquals(html.indexOf("</p>"), map.layoutToSource(afterStart))
+        assertEquals(bodyStart, map.sourceToLayout(html.indexOf("Body")))
+        assertEquals(html.indexOf("Body"), map.layoutToSource(bodyStart))
+    }
+
+    @Test
+    fun pseudoElementAttributeContentResolvesAgainstTheMatchedElement() {
+        val parsed = LegadoPageHtmlSpannedParser.parse(
+            """<style>p::before { content: "[" attr(data-label) "]"; }</style><p data-label="Chapter">Body</p>""",
+            density = 1f,
+        )
+        assertTrue(parsed.toString().contains("[Chapter]Body"))
+    }
+
+    @Test
+    fun unsupportedPseudoElementContentFailsClosed() {
+        val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+            """<style>p::before { content: counter(item); }</style><p>Body</p>""",
+            density = 1f,
+        )
+        assertEquals("html-css-pseudo-content-unsupported", parsed.unsupportedReason)
+    }
+
+    @Test
     fun buttonWithoutActionDelimiterRemainsPlainText() {
         val parsed = LegadoPageHtmlSpannedParser.parse("<button>普通文本</button>", density = 1f)
         assertEquals("普通文本", parsed.toString())

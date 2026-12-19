@@ -7,6 +7,7 @@ import android.graphics.Paint
 import android.text.Editable
 import android.text.Html
 import android.text.Spanned
+import android.text.style.CharacterStyle
 import android.text.Layout
 import android.text.TextPaint
 import android.graphics.Typeface
@@ -121,11 +122,32 @@ internal object LegadoPageHtmlSpannedParser {
     private class TagHandler(private val density: Float) : Html.TagHandler {
         private val buttonStarts = ArrayList<Int>()
         private val cssStarts = HashMap<String, ArrayDeque<Int>>()
+        private val syntheticStarts = HashMap<String, ArrayDeque<Int>>()
 
         override fun handleTag(
             opening: Boolean, tag: String?, output: Editable?, xmlReader: XMLReader?,
         ) {
             if (output == null || tag == null) return
+            if (tag.startsWith(LegadoPageHtmlSpannedParser.SYNTHETIC_TAG_PREFIX)) {
+                val token = tag.removePrefix(LegadoPageHtmlSpannedParser.SYNTHETIC_TAG_PREFIX).split('-')
+                val elementIndex = token.getOrNull(0)?.toIntOrNull() ?: return
+                val after = when (token.getOrNull(1)) {
+                    "before" -> false
+                    "after" -> true
+                    else -> return
+                }
+                val starts = syntheticStarts.getOrPut(tag) { ArrayDeque() }
+                if (opening) starts.addLast(output.length)
+                else if (starts.isNotEmpty()) {
+                    val start = starts.removeLast()
+                    if (output.length > start) output.setSpan(
+                        SyntheticSourceSpan(elementIndex, after), start, output.length,
+                        Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
+                    )
+                    if (starts.isEmpty()) syntheticStarts.remove(tag)
+                }
+                return
+            }
             if (tag.startsWith(LegadoPageHtmlSpannedParser.CSS_SPAN_TAG_PREFIX)) {
                 val starts = cssStarts.getOrPut(tag) { ArrayDeque() }
                 if (opening) starts.addLast(output.length)
@@ -211,6 +233,7 @@ internal object LegadoPageHtmlSpannedParser {
         val classes: Set<String>,
         val attributes: List<CssAttribute>,
         val pseudos: List<CssPseudo>,
+        val pseudoElement: String? = null,
     ) {
         /**
          * CSS :not() contributes the specificity of its most specific argument,
@@ -229,6 +252,7 @@ internal object LegadoPageHtmlSpannedParser {
                         } ?: 0
                     } else 10
                 } +
+                (if (pseudoElement != null) 1 else 0) +
                 if (tag != null) 1 else 0
 
         fun matches(element: CssElement, ancestors: List<CssElement>): Boolean {
@@ -270,6 +294,9 @@ internal object LegadoPageHtmlSpannedParser {
         val combinators: List<Char>,
         val specificity: Int,
     ) {
+        val pseudoElement: String?
+            get() = compounds.lastOrNull()?.pseudoElement
+
         fun matches(ancestors: List<CssElement>, current: CssElement): Boolean {
             fun matchesAt(
                 compoundIndex: Int,
@@ -562,8 +589,42 @@ internal object LegadoPageHtmlSpannedParser {
             if (hasClassOrId && cssText.isBlank()) unsupportedReason = unsupportedReason ?: "html-class-without-embedded-css"
             return NormalizedHtml(normalizedHtml, unsupportedReason)
         }
-        data class StyledFrame(val tag: String, val wrapper: String?)
+        data class StyledFrame(val tag: String, val wrapper: String?, val afterMarkup: String?)
         val frames = ArrayList<StyledFrame>()
+        var elementIndex = 0
+        fun pseudoMarkup(element: CssElement, pseudo: String, index: Int): String? {
+            val matching = rules.asSequence()
+                .filter { it.selector.pseudoElement == pseudo && it.selector.matches(ancestors, element) }
+                .sortedWith(compareBy<CssRule> { it.selector.specificity }.thenBy { it.order })
+                .toList()
+            if (matching.isEmpty()) return null
+            val merged = linkedMapOf<String, CssDeclaration>()
+            matching.forEach { rule ->
+                rule.declarations.forEach { (property, declaration) ->
+                    val old = merged[property]
+                    if (old == null || !old.important || declaration.important) merged[property] = declaration
+                }
+            }
+            val content = merged["content"]?.value ?: return null
+            val generated = parseCssContent(content, element.attributes)
+            if (generated == null) {
+                unsupportedReason = unsupportedReason ?: "html-css-pseudo-content-unsupported"
+                return null
+            }
+            if (generated.isEmpty()) return null
+            val styleValue = merged.filterKeys { it != "content" }.entries.joinToString("; ") { (property, declaration) ->
+                property + ": " + declaration.value + if (declaration.important) " !important" else ""
+            }
+            val wrapper = styleValue.takeIf { it.isNotBlank() }?.let { cssSpanTag(it, density) }
+            if (styleValue.isNotBlank() && wrapper == null) {
+                unsupportedReason = unsupportedReason ?: "html-css-pseudo-style-unsupported"
+                return null
+            }
+            val escaped = escapeHtmlText(generated)
+            val inner = if (wrapper == null) escaped else "<$wrapper>$escaped</$wrapper>"
+            val syntheticTag = syntheticTagName(index, pseudo)
+            return "<$syntheticTag>$inner</$syntheticTag>"
+        }
         val output = StringBuilder(normalizedHtml.length + 160)
         val ancestors = ArrayList<CssElement>()
         val siblingCounters = ArrayList<CssSiblingCounter>()
@@ -573,6 +634,7 @@ internal object LegadoPageHtmlSpannedParser {
         fun closeFramesThrough(index: Int) {
             while (frames.size > index) {
                 val frame = frames.removeAt(frames.lastIndex)
+                frame.afterMarkup?.let(output::append)
                 frame.wrapper?.let { output.append("</").append(it).append('>') }
             }
         }
@@ -618,6 +680,7 @@ internal object LegadoPageHtmlSpannedParser {
                     }
                 }
                 val attributes = parseCssAttributes(tag)
+                val currentElementIndex = ++elementIndex
                 val parentCounter = siblingCounters.lastOrNull() ?: rootCounter
                 val (childIndex, typeIndex) = parentCounter.next(name)
                 val facts = elementFacts[open]
@@ -638,18 +701,25 @@ internal object LegadoPageHtmlSpannedParser {
                     unsupportedReason = unsupportedReason ?: "html-css-property-unsupported"
                 }
                 val isVoid = name.lowercase() in voidTags || tag.endsWith("/>")
+                val beforeMarkup = pseudoMarkup(element, "before", currentElementIndex)
+                val afterMarkup = pseudoMarkup(element, "after", currentElementIndex)
                 if (wrapper != null && isVoid) unsupportedReason = unsupportedReason ?: "html-css-void-element-unsupported"
+                if (isVoid && (beforeMarkup != null || afterMarkup != null)) {
+                    unsupportedReason = unsupportedReason ?: "html-css-pseudo-void-element-unsupported"
+                }
                 val outputTag = if (wrapper != null && !isVoid) removeStyleAttribute(styledTag) else styledTag
                 output.append(outputTag)
                 if (wrapper != null && !isVoid) output.append('<').append(wrapper).append('>')
                 if (!isVoid) {
-                    frames += StyledFrame(name, wrapper)
+                    beforeMarkup?.let(output::append)
+                    frames += StyledFrame(name, wrapper, afterMarkup)
                     ancestors += element
                     siblingCounters += CssSiblingCounter()
                 }
             }
             cursor = end
         }
+        closeFramesThrough(0)
         return NormalizedHtml(output.toString(), unsupportedReason)
     }
 
@@ -775,6 +845,76 @@ internal object LegadoPageHtmlSpannedParser {
         return runCatching { Color.parseColor(value) }.getOrNull()
     }
 
+    private fun parseCssContent(value: String, attributes: Map<String, String>): String? {
+        val source = value.trim()
+        if (source.equals("none", true) || source.equals("normal", true)) return ""
+        val output = StringBuilder()
+        var index = 0
+        while (index < source.length) {
+            while (index < source.length && source[index].isWhitespace()) index++
+            if (index >= source.length) break
+            when {
+                source[index] == '"' || source[index] == '\'' -> {
+                    val parsed = parseCssQuotedString(source, index) ?: return null
+                    output.append(parsed.first)
+                    index = parsed.second
+                }
+                source.regionMatches(index, "attr(", 0, 5, ignoreCase = true) -> {
+                    val open = index + 4
+                    val close = findBalancedEnd(source, open, '(', ')') ?: return null
+                    val name = source.substring(open + 1, close).trim().lowercase()
+                    if (!name.matches(Regex("""[a-z_:][a-z0-9_:.-]*"""))) return null
+                    output.append(attributes[name].orEmpty())
+                    index = close + 1
+                }
+                else -> return null
+            }
+        }
+        return output.toString()
+    }
+
+    private fun parseCssQuotedString(source: String, start: Int): Pair<String, Int>? {
+        val quote = source.getOrNull(start)?.takeIf { it == '"' || it == '\'' } ?: return null
+        val output = StringBuilder()
+        var index = start + 1
+        while (index < source.length) {
+            val char = source[index]
+            if (char == quote) return output.toString() to (index + 1)
+            if (char != '\\') {
+                output.append(char)
+                index++
+                continue
+            }
+            index++
+            if (index >= source.length) return null
+            if (source[index] == '\n' || source[index] == '\r') {
+                if (source[index] == '\r' && source.getOrNull(index + 1) == '\n') index++
+                index++
+                continue
+            }
+            val hexStart = index
+            while (index < source.length && index - hexStart < 6 &&
+                source[index].digitToIntOrNull(16) != null
+            ) index++
+            if (index > hexStart) {
+                val codePoint = source.substring(hexStart, index).toIntOrNull(16) ?: return null
+                val safe = if (codePoint in 0..0x10ffff && codePoint !in 0xd800..0xdfff) codePoint else 0xfffd
+                output.appendCodePoint(safe)
+                if (index < source.length && source[index].isWhitespace()) index++
+            } else {
+                output.append(source[index])
+                index++
+            }
+        }
+        return null
+    }
+
+    private fun escapeHtmlText(value: String): String =
+        value.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+
+    private fun syntheticTagName(elementIndex: Int, pseudoElement: String): String =
+        "$SYNTHETIC_TAG_PREFIX$elementIndex-$pseudoElement"
+
     private fun cssSpanTag(style: String, density: Float): String? {
         if (parseCssSpanSpec(style, density) == null) return null
         val hex = style.toByteArray(Charsets.UTF_8).joinToString("") { "%02x".format(it.toInt() and 0xff) }
@@ -809,7 +949,15 @@ internal object LegadoPageHtmlSpannedParser {
         spec.alignment?.let { output.setSpan(AlignmentSpan.Standard(it), start, end, flags) }
     }
 
+    internal class SyntheticSourceSpan(
+        val elementIndex: Int,
+        val after: Boolean,
+    ) : CharacterStyle() {
+        override fun updateDrawState(textPaint: TextPaint) = Unit
+    }
+
     private const val CSS_SPAN_TAG_PREFIX = "badcatcss_"
+    private const val SYNTHETIC_TAG_PREFIX = "badcatgen-"
 
     private fun parseCssAttributes(tag: String): Map<String, String> {
         val pattern = Regex(
@@ -881,6 +1029,7 @@ internal object LegadoPageHtmlSpannedParser {
         val classes = linkedSetOf<String>()
         val attributes = ArrayList<CssAttribute>()
         val pseudos = ArrayList<CssPseudo>()
+        var pseudoElement: String? = null
         while (index < value.length) {
             when (value[index]) {
                 '.', '#' -> {
@@ -903,8 +1052,8 @@ internal object LegadoPageHtmlSpannedParser {
                     index = close + 1
                 }
                 ':' -> {
-                    if (index + 1 < value.length && value[index + 1] == ':') return null
-                    index++
+                    val doubleColon = index + 1 < value.length && value[index + 1] == ':'
+                    index += if (doubleColon) 2 else 1
                     val start = index
                     while (index < value.length &&
                         (value[index].isLetterOrDigit() || value[index] == '-' || value[index] == '_')
@@ -915,28 +1064,31 @@ internal object LegadoPageHtmlSpannedParser {
                         val close = findBalancedEnd(value, index, '(', ')') ?: return null
                         value.substring(index + 1, close).trim().also { index = close + 1 }
                     } else null
-                    if (name !in setOf(
-                            "first-child", "last-child", "only-child", "nth-child", "nth-last-child",
-                            "first-of-type", "last-of-type", "only-of-type", "nth-of-type",
-                            "nth-last-of-type", "empty", "root", "not",
-                        )
-                    ) {
-                        return null
+                    if (doubleColon || name == "before" || name == "after") {
+                        if (pseudoElement != null || name !in setOf("before", "after") || argument != null) return null
+                        pseudoElement = name
+                    } else {
+                        if (pseudoElement != null || name !in setOf(
+                                "first-child", "last-child", "only-child", "nth-child", "nth-last-child",
+                                "first-of-type", "last-of-type", "only-of-type", "nth-of-type",
+                                "nth-last-of-type", "empty", "root", "not",
+                            )
+                        ) return null
+                        if ((name in setOf("nth-child", "nth-last-child", "nth-of-type", "nth-last-of-type", "not")) &&
+                            argument.isNullOrBlank()
+                        ) return null
+                        pseudos += CssPseudo(name, argument)
                     }
-                    if ((name in setOf("nth-child", "nth-last-child", "nth-of-type", "nth-last-of-type", "not")) &&
-                        argument.isNullOrBlank()
-                    ) {
-                        return null
-                    }
-                    pseudos += CssPseudo(name, argument)
                 }
                 else -> return null
             }
         }
-        if (tag == null && id == null && classes.isEmpty() && attributes.isEmpty() && pseudos.isEmpty()) {
+        if (tag == null && id == null && classes.isEmpty() && attributes.isEmpty() &&
+            pseudos.isEmpty() && pseudoElement == null
+        ) {
             return CssCompound(null, null, emptySet(), emptyList(), emptyList())
         }
-        return CssCompound(tag, id, classes, attributes, pseudos)
+        return CssCompound(tag, id, classes, attributes, pseudos, pseudoElement)
     }
 
     private fun parseCssSelector(raw: String): CssSelector? {
@@ -1020,7 +1172,9 @@ internal object LegadoPageHtmlSpannedParser {
         }
         if (quote != null || bracketDepth != 0 || parenDepth != 0 ||
             !flushToken() || compounds.isEmpty() || pendingCombinator in setOf('>', '+', '~') ||
-            combinators.size != compounds.size - 1
+            combinators.size != compounds.size - 1 ||
+            compounds.dropLast(1).any { it.pseudoElement != null } ||
+            compounds.count { it.pseudoElement != null } > 1
         ) return null
         val specificity = compounds.sumOf { it.specificity }
         return CssSelector(compounds, combinators, specificity)
@@ -1098,7 +1252,7 @@ internal object LegadoPageHtmlSpannedParser {
     ): String {
         if (tag.startsWith("</") || tag.startsWith("<!") || tag.startsWith("<?") || element.tag.isEmpty()) return tag
         val matching = rules.asSequence()
-            .filter { it.selector.matches(ancestors, element) }
+            .filter { it.selector.pseudoElement == null && it.selector.matches(ancestors, element) }
             .sortedWith(compareBy<CssRule> { it.selector.specificity }.thenBy { it.order })
             .toList()
         val merged = linkedMapOf<String, CssDeclaration>()
@@ -1127,8 +1281,13 @@ internal object LegadoPageHtmlSpannedParser {
             val builder = LegadoPageSourceLayoutMap.Builder(html.length)
             val imageSpans = spanned.getSpans(0, spanned.length, ImageSpan::class.java).filter { it.source != null }.sortedBy { spanned.getSpanStart(it) }
             val ruleSpans = spanned.getSpans(0, spanned.length, HorizontalRuleSpan::class.java).sortedBy { spanned.getSpanStart(it) }
+            val syntheticSpans = spanned.getSpans(0, spanned.length, SyntheticSourceSpan::class.java).toList()
+            val syntheticByElement = syntheticSpans.groupBy { it.elementIndex }
+            val consumedSynthetic = HashSet<SyntheticSourceSpan>()
+            val sourceElements = ArrayList<Pair<String, Int>>()
             val consumedImages = HashSet<ImageSpan>()
             val consumedRules = HashSet<HorizontalRuleSpan>()
+            var elementIndex = 0
             var sourceCursor = 0
             var layoutCursor = 0
             var buttonDepth = 0
@@ -1140,6 +1299,26 @@ internal object LegadoPageHtmlSpannedParser {
                     require(plain.substring(layoutCursor, target).all { it == '\n' })
                     builder.appendSynthetic(target - layoutCursor)
                     layoutCursor = target
+                }
+            }
+            fun appendSyntheticFor(index: Int, after: Boolean) {
+                syntheticByElement[index].orEmpty()
+                    .filter { it.after == after && it !in consumedSynthetic }
+                    .sortedBy { spanned.getSpanStart(it) }
+                    .forEach { span ->
+                        val start = spanned.getSpanStart(span).coerceAtLeast(0)
+                        val end = spanned.getSpanEnd(span).coerceAtLeast(start)
+                        require(end > start && start >= layoutCursor)
+                        appendOutputGap(start)
+                        builder.appendSynthetic(end - start, sourceAnchorUtf16 = sourceCursor)
+                        layoutCursor = end
+                        consumedSynthetic += span
+                    }
+            }
+            fun closeSourceElementsThrough(index: Int) {
+                while (sourceElements.size > index) {
+                    val (_, closedIndex) = sourceElements.removeAt(sourceElements.lastIndex)
+                    appendSyntheticFor(closedIndex, after = true)
                 }
             }
             fun appendTextRange(start: Int, end: Int): Boolean {
@@ -1167,6 +1346,13 @@ internal object LegadoPageHtmlSpannedParser {
                     }
                     val tag = html.substring(sourceCursor, tagEnd)
                     val name = tagName(tag)
+                    if (!tag.startsWith("</") && !tag.startsWith("<!") && !tag.startsWith("<?") && name.isNotEmpty()) {
+                        if (name.equals("p", true)) {
+                            val openParagraph = sourceElements.indexOfLast { it.first.equals("p", true) }
+                            if (openParagraph >= 0) closeSourceElementsThrough(openParagraph)
+                        }
+                        elementIndex++
+                    }
                     if (name.isEmpty() && !tag.startsWith("<!--") && !tag.startsWith("<!")) {
                         if (!appendTextRange(sourceCursor, sourceCursor + 1)) return null
                         sourceCursor++
@@ -1182,6 +1368,10 @@ internal object LegadoPageHtmlSpannedParser {
                             sourceCursor = afterBlock
                             continue
                         }
+                    }
+                    if (tag.startsWith("</")) {
+                        val closeIndex = sourceElements.indexOfLast { it.first.equals(name, true) }
+                        if (closeIndex >= 0) closeSourceElementsThrough(closeIndex)
                     }
                     if (name.equals("button", true)) {
                         if (tag.startsWith("</")) {
@@ -1223,14 +1413,25 @@ internal object LegadoPageHtmlSpannedParser {
                         }
                         else -> builder.skipSource(tagEnd - sourceCursor)
                     }
+                    if (!tag.startsWith("</") && !tag.startsWith("<!") && !tag.startsWith("<?") &&
+                        name.isNotEmpty() && !tag.endsWith("/>") &&
+                        name.lowercase() !in setOf("area", "base", "br", "col", "embed", "hr", "img", "input",
+                            "link", "meta", "param", "source", "track", "wbr", "style", "script")
+                    ) sourceElements += name to elementIndex
                     sourceCursor = tagEnd
+                    if (!tag.startsWith("</") && !tag.startsWith("<!") && !tag.startsWith("<?") &&
+                        name.isNotEmpty() && name.lowercase() !in setOf("area", "base", "br", "col", "embed",
+                            "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr", "style", "script")
+                    ) appendSyntheticFor(elementIndex, after = false)
                     continue
                 }
                 val nextTag = html.indexOf('<', sourceCursor).let { if (it < 0) html.length else it }
                 if (!appendTextRange(sourceCursor, nextTag)) return null
                 sourceCursor = nextTag
             }
+            closeSourceElementsThrough(0)
             require(consumedImages.size == imageSpans.size && consumedRules.size == ruleSpans.size)
+            require(consumedSynthetic.size == syntheticSpans.size)
             appendOutputGap(plain.length)
             builder.build().also { require(it.layoutLengthUtf16 == spanned.length) }
         }.getOrNull()
