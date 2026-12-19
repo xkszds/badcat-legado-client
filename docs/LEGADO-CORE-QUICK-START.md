@@ -1,3 +1,9 @@
+## 1775 — Fail closed for HTML CSS that the native parser cannot reproduce (SOURCE + ANDROID REGRESSION ADDED; NOT RUN)
+
+- 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `c4979e5d8d932dd686c90cf8dd0a04344e2b7e7d`。
+- The native HTML path uses Android Spanned/StaticLayout but does not implement arbitrary inline CSS, embedded stylesheets or class/id selector resolution. It previously could publish a native page after silently dropping these CSS declarations. The producer now detects style blocks, linked stylesheets and class/id/style attributes before measurement and returns a non-publishable result so the live reader retains the WebView rendering for that chapter.
+- Added Android regressions for inline style, class selector and linked stylesheet cases. Tests NOT EXECUTED; compilation and API 28/35 visual verification remain unverified. This is a fail-closed correctness guard, not native CSS support. HighlightSpacing second-pass reflow, explicit horizontal padding, metric-changing highlights, full CSS, remaining HTML spans, double-page layout and page animations remain open. No CI/workflow/build/APK/server/original APK/data action.
+
 ## 1774 — Port upstream rounded PILL fill caps into the native highlight renderer (SOURCE + ANDROID/UNIT REGRESSIONS ADDED; NOT RUN)
 
 - 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `a64181e19d85ace497ce43d2484844df5af3abaa`。
@@ -1510,9 +1516,9 @@
 
 - 仓库：xkszds/badcat-legado-client；唯一开发分支：main。
 - 固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9；不得静默升级。
-- 最新第三类任务记录：1774（进行中）。原生测量页 Canvas 阅读器已接入真实章节请求、请求 fence、页面进度/书签/朗读坐标和 WebView 回退；标准 HTML 行内样式、完整 MetricAffectingSpan paint state、兼容高亮自定义 fontPath、BulletSpan/QuoteSpan 页面装饰、多行高亮坐标转换及默认 PILL 圆帽已接入绘制链。
-- 1774 迁入上游 PILL cap padding/ink clearance 与相邻非文本列裁剪；Android 像素/兼容性回归源码 NOT EXECUTED。当前仍未闭合：HighlightSpacing 二次测量与重排、显式横向 padding、改变文本指标的高亮样式、自定义 CSS、其他 HTML span、双页、翻页动画和 API 28/35 实际渲染。
-- 未支持的原生样式继续回退 WebView；1774 未运行测试、编译、设备验证或 CI，不得将源码存在视为通过。
+- 最新第三类任务记录：1775（进行中）。原生测量页 Canvas 阅读器已接入真实章节请求、请求 fence、页面进度/书签/朗读坐标和 WebView 回退；标准 HTML 行内样式、完整 MetricAffectingSpan paint state、兼容高亮自定义 fontPath、BulletSpan/QuoteSpan、正确多行高亮几何和默认 PILL 圆帽已接入绘制链。
+- 1775 对未实现的 inline CSS、stylesheet、class/id selector 增加 fail-closed，避免原生页静默丢失样式；Android 回归源码 NOT EXECUTED。当前仍未闭合：HighlightSpacing 二次测量与重排、显式横向 padding、改变文本指标的高亮样式、完整 CSS、其他 HTML span、双页、翻页动画和 API 28/35 实际渲染。
+- 未支持的原生样式继续回退 WebView；1775 未运行测试、编译、设备验证或 CI，不得将源码存在视为通过。
 
 ## 六阶段顺序
 

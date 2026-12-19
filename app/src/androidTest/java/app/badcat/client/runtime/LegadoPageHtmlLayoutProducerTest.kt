@@ -84,6 +84,29 @@ class LegadoPageHtmlLayoutProducerTest {
     }
 
     @Test
+    fun htmlWithInlineOrLinkedCssFailsClosedToWebView() {
+        val inputs = listOf(
+            "<p style='margin-left:12px;color:red'>styled</p>",
+            "<div class='poem'>line one</div>",
+            "<link rel='stylesheet' href='reader.css'><p>styled</p>",
+        )
+        inputs.forEach { html ->
+            val result = LegadoPageHtmlLayoutProducer.produce(
+                html = html,
+                paint = TextPaint().apply { textSize = 20f },
+                chapterStartUtf16 = 0,
+                paragraphNumber = 1,
+                topPx = 0f,
+                lineWidthPx = 300,
+                imageStyle = null,
+                imageSizes = emptyMap(),
+                visibleWidthPx = 300,
+            )
+            assertFalse("HTML CSS must not be silently dropped by the native parser: $html", result.isComplete)
+        }
+    }
+
+    @Test
     fun bulletAndQuoteSpansProduceNativeParagraphDecorations() {
         val cases = listOf(
             "<ul><li>bullet item</li></ul>" to LegadoPageParagraphDecoration.Kind.BULLET,

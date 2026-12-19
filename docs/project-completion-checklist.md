@@ -1,3 +1,9 @@
+## 1775 — Fail closed for HTML CSS that the native parser cannot reproduce (SOURCE + ANDROID REGRESSION ADDED; NOT RUN)
+
+- 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `c4979e5d8d932dd686c90cf8dd0a04344e2b7e7d`。
+- The native HTML path uses Android Spanned/StaticLayout but does not implement arbitrary inline CSS, embedded stylesheets or class/id selector resolution. It previously could publish a native page after silently dropping these CSS declarations. The producer now detects style blocks, linked stylesheets and class/id/style attributes before measurement and returns a non-publishable result so the live reader retains the WebView rendering for that chapter.
+- Added Android regressions for inline style, class selector and linked stylesheet cases. Tests NOT EXECUTED; compilation and API 28/35 visual verification remain unverified. This is a fail-closed correctness guard, not native CSS support. HighlightSpacing second-pass reflow, explicit horizontal padding, metric-changing highlights, full CSS, remaining HTML spans, double-page layout and page animations remain open. No CI/workflow/build/APK/server/original APK/data action.
+
 ## 1774 — Port upstream rounded PILL fill caps into the native highlight renderer (SOURCE + ANDROID/UNIT REGRESSIONS ADDED; NOT RUN)
 
 - 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `a64181e19d85ace497ce43d2484844df5af3abaa`。
