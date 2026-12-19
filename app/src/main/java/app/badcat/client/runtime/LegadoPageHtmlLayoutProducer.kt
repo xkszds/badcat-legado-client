@@ -71,6 +71,9 @@ internal object LegadoPageHtmlLayoutProducer {
         val parsed = parsedOverride ?: LegadoPageHtmlSpannedParser.parseWithSourceMap(
             html, paint.density.coerceAtLeast(0.1f), imageSizes, visibleWidthPx,
         )
+        parsed.unsupportedReason?.let { reason ->
+            return incomplete(emptyList(), chapterStartUtf16, topPx, reason)
+        }
         val spanned = parsed.spanned
         val sourceMap = parsed.sourceLayoutMap ?: return incomplete(emptyList(), chapterStartUtf16, topPx, "html-source-map-unavailable")
         if (sourceMap.layoutLengthUtf16 != spanned.length) {

@@ -7,8 +7,18 @@ import android.graphics.Paint
 import android.text.Editable
 import android.text.Html
 import android.text.Spanned
+import android.text.Layout
+import android.text.TextPaint
+import android.graphics.Typeface
+import android.text.style.AlignmentSpan
+import android.text.style.BackgroundColorSpan
+import android.text.style.ForegroundColorSpan
+import android.text.style.MetricAffectingSpan
+import android.text.style.StrikethroughSpan
+import android.text.style.UnderlineSpan
 import android.text.style.ImageSpan
 import android.text.style.ReplacementSpan
+import java.util.ArrayDeque
 import org.xml.sax.XMLReader
 import kotlin.math.roundToInt
 
@@ -21,12 +31,14 @@ internal object LegadoPageHtmlSpannedParser {
     const val HR_PLACE_STR = "———"
     private const val BUTTON_SPLIT = "@onclick:"
 
-    data class Parsed(val spanned: Spanned, val sourceLayoutMap: LegadoPageSourceLayoutMap?)
+    data class Parsed(val spanned: Spanned, val sourceLayoutMap: LegadoPageSourceLayoutMap?, val unsupportedReason: String? = null)
+
+    private data class NormalizedHtml(val html: String, val unsupportedReason: String?)
 
     fun parseWithSourceMap(html: String, density: Float, imageSizes: Map<String, LegadoPageImageSize> = emptyMap(), visibleWidthPx: Int = 1): Parsed {
-        val normalized = normalizeHtmlCss(html)
-        val spanned = parseNormalized(normalized, density, imageSizes, visibleWidthPx)
-        return Parsed(spanned, createSourceLayoutMap(html, spanned))
+        val normalized = normalizeHtmlCss(html, density)
+        val spanned = parseNormalized(normalized.html, density, imageSizes, visibleWidthPx)
+        return Parsed(spanned, createSourceLayoutMap(html, spanned), normalized.unsupportedReason)
     }
 
     fun parse(
@@ -34,7 +46,7 @@ internal object LegadoPageHtmlSpannedParser {
         density: Float,
         imageSizes: Map<String, LegadoPageImageSize> = emptyMap(),
         visibleWidthPx: Int = 1,
-    ): Spanned = parseNormalized(normalizeHtmlCss(html), density, imageSizes, visibleWidthPx)
+    ): Spanned = parseNormalized(normalizeHtmlCss(html, density).html, density, imageSizes, visibleWidthPx)
 
     private fun parseNormalized(
         html: String,
@@ -108,11 +120,23 @@ internal object LegadoPageHtmlSpannedParser {
 
     private class TagHandler(private val density: Float) : Html.TagHandler {
         private val buttonStarts = ArrayList<Int>()
+        private val cssStarts = HashMap<String, ArrayDeque<Int>>()
 
         override fun handleTag(
             opening: Boolean, tag: String?, output: Editable?, xmlReader: XMLReader?,
         ) {
             if (output == null || tag == null) return
+            if (tag.startsWith(CSS_SPAN_TAG_PREFIX)) {
+                val starts = cssStarts.getOrPut(tag) { ArrayDeque() }
+                if (opening) starts.addLast(output.length)
+                else if (starts.isNotEmpty()) {
+                    val start = starts.removeLast()
+                    val spec = decodeCssSpanTag(tag)?.let { parseCssSpanSpec(it, density) }
+                    if (spec != null && output.length > start) applyCssSpanSpec(output, start, output.length, spec)
+                    if (starts.isEmpty()) cssStarts.remove(tag)
+                }
+                return
+            }
             when {
                 tag.equals("button", ignoreCase = true) -> {
                     if (opening) {
@@ -303,19 +327,28 @@ internal object LegadoPageHtmlSpannedParser {
         val order: Int,
     )
 
-    /** Resolve simple e-book stylesheet selectors without changing visible text anchors. */
-    private fun normalizeHtmlCss(html: String): String {
+    /** Resolve supported inline/embedded e-book CSS without changing visible UTF-16 anchors. */
+    private fun normalizeHtmlCss(html: String, density: Float): NormalizedHtml {
         val styleBlocks = Regex("""(?is)<style\b[^>]*>(.*?)</style\s*>""")
         val cssText = styleBlocks.findAll(html).joinToString("\n") { it.groupValues[1] }
             .replace(Regex("""(?s)/\*.*?\*/"""), "")
+        var unsupportedReason: String? = null
+        val linksStylesheet = Regex("""(?is)<link\b[^>]*>""").findAll(html).any { match ->
+            attribute(match.value, "rel")?.split(Regex("""\s+"""))?.any { it.equals("stylesheet", true) } == true
+        }
+        if (linksStylesheet) unsupportedReason = "html-external-stylesheet-unsupported"
+        if (Regex("""(?is)@(?:font-face|import|media|supports)\b""").containsMatchIn(cssText)) {
+            unsupportedReason = unsupportedReason ?: "html-css-at-rule-unsupported"
+        }
         val rules = ArrayList<CssRule>()
         var order = 0
         Regex("""(?s)([^{}]+)\{([^{}]*)\}""").findAll(cssText).forEach { match ->
             val declarations = parseCssDeclarations(match.groupValues[2])
             splitCssTopLevel(match.groupValues[1], ',').forEach { rawSelector ->
-                parseCssSelector(rawSelector)?.let { selector ->
-                    if (declarations.isNotEmpty()) rules += CssRule(selector, declarations, order++)
-                }
+                val selector = parseCssSelector(rawSelector)
+                if (selector == null) {
+                    if (rawSelector.isNotBlank()) unsupportedReason = unsupportedReason ?: "html-css-selector-unsupported"
+                } else if (declarations.isNotEmpty()) rules += CssRule(selector, declarations, order++)
             }
         }
         fun keepEmptyElement(match: MatchResult, name: String): String {
@@ -325,13 +358,26 @@ internal object LegadoPageHtmlSpannedParser {
         val withoutStyleBlocks = styleBlocks.replace(html) { keepEmptyElement(it, "style") }
         val scriptBlocks = Regex("""(?is)<script\b[^>]*>.*?</script\s*>""")
         val normalizedHtml = scriptBlocks.replace(withoutStyleBlocks) { keepEmptyElement(it, "script") }
-        if (rules.isEmpty()) return normalizedHtml
-        val output = StringBuilder(normalizedHtml.length + 128)
+        val hasInlineStyle = Regex("""(?is)\sstyle\s*=""").containsMatchIn(normalizedHtml)
+        val hasClassOrId = Regex("""(?is)\s(?:class|id)\s*=""").containsMatchIn(normalizedHtml)
+        if (rules.isEmpty() && !hasInlineStyle) {
+            if (hasClassOrId && cssText.isBlank()) unsupportedReason = unsupportedReason ?: "html-class-without-embedded-css"
+            return NormalizedHtml(normalizedHtml, unsupportedReason)
+        }
+        data class StyledFrame(val tag: String, val wrapper: String?)
+        val frames = ArrayList<StyledFrame>()
+        val output = StringBuilder(normalizedHtml.length + 160)
         val ancestors = ArrayList<CssElement>()
         val siblingCounters = ArrayList<CssSiblingCounter>()
         val rootCounter = CssSiblingCounter()
         val voidTags = setOf("area", "base", "br", "col", "embed", "hr", "img", "input",
             "link", "meta", "param", "source", "track", "wbr")
+        fun closeFramesThrough(index: Int) {
+            while (frames.size > index) {
+                val frame = frames.removeAt(frames.lastIndex)
+                frame.wrapper?.let { output.append("</").append(it).append('>') }
+            }
+        }
         var cursor = 0
         while (cursor < normalizedHtml.length) {
             val open = normalizedHtml.indexOf('<', cursor)
@@ -351,6 +397,8 @@ internal object LegadoPageHtmlSpannedParser {
             if (tag.startsWith("<!") || tag.startsWith("<?") || name.isEmpty()) {
                 output.append(tag)
             } else if (tag.startsWith("</")) {
+                val frameIndex = frames.indexOfLast { it.tag.equals(name, ignoreCase = true) }
+                if (frameIndex >= 0) closeFramesThrough(frameIndex)
                 output.append(tag)
                 val ancestorIndex = ancestors.indexOfLast { it.tag.equals(name, ignoreCase = true) }
                 if (ancestorIndex >= 0) {
@@ -363,6 +411,8 @@ internal object LegadoPageHtmlSpannedParser {
                 if (name.equals("p", ignoreCase = true)) {
                     val openParagraph = ancestors.indexOfLast { it.tag.equals("p", ignoreCase = true) }
                     if (openParagraph >= 0) {
+                        val frameIndex = frames.indexOfLast { it.tag.equals("p", ignoreCase = true) }
+                        if (frameIndex >= 0) closeFramesThrough(frameIndex)
                         while (ancestors.size > openParagraph) {
                             ancestors.removeAt(ancestors.lastIndex)
                             siblingCounters.removeAt(siblingCounters.lastIndex)
@@ -373,26 +423,191 @@ internal object LegadoPageHtmlSpannedParser {
                 val parentCounter = siblingCounters.lastOrNull() ?: rootCounter
                 val (childIndex, typeIndex) = parentCounter.next(name)
                 val element = CssElement(
-                    tag = name,
-                    id = attributes["id"],
-                    classes = attributes["class"]?.split(Regex("""\s+"""))
-                        ?.filter(String::isNotBlank)?.toSet().orEmpty(),
-                    attributes = attributes,
-                    childIndex = childIndex,
-                    typeIndex = typeIndex,
+                    tag = name, id = attributes["id"],
+                    classes = attributes["class"]?.split(Regex("""\s+"""))?.filter(String::isNotBlank)?.toSet().orEmpty(),
+                    attributes = attributes, childIndex = childIndex, typeIndex = typeIndex,
                     previousSibling = parentCounter.previousSibling(),
                 )
                 parentCounter.add(element)
-                output.append(applyCssRulesToTag(tag, rules, ancestors, element))
-                if (name.isNotEmpty() && name.lowercase() !in voidTags && !tag.endsWith("/>")) {
+                val styledTag = applyCssRulesToTag(tag, rules, ancestors, element)
+                val styleValue = attribute(styledTag, "style")?.let(::decodeEntities)
+                val wrapper = styleValue?.takeIf { it.isNotBlank() }?.let { cssSpanTag(it, density) }
+                if (styleValue != null && styleValue.isNotBlank() && wrapper == null) {
+                    unsupportedReason = unsupportedReason ?: "html-css-property-unsupported"
+                }
+                val isVoid = name.lowercase() in voidTags || tag.endsWith("/>")
+                if (wrapper != null && isVoid) unsupportedReason = unsupportedReason ?: "html-css-void-element-unsupported"
+                val outputTag = if (wrapper != null && !isVoid) removeStyleAttribute(styledTag) else styledTag
+                output.append(outputTag)
+                if (wrapper != null && !isVoid) output.append('<').append(wrapper).append('>')
+                if (!isVoid) {
+                    frames += StyledFrame(name, wrapper)
                     ancestors += element
                     siblingCounters += CssSiblingCounter()
                 }
             }
             cursor = end
         }
-        return output.toString()
+        return NormalizedHtml(output.toString(), unsupportedReason)
     }
+
+    private data class CssSpanSpec(
+        val color: Int? = null, val backgroundColor: Int? = null, val fontFamily: String? = null,
+        val bold: Boolean? = null, val italic: Boolean? = null, val absoluteSizePx: Int? = null,
+        val relativeSize: Float? = null, val underline: Boolean = false, val strikeThrough: Boolean = false,
+        val hasDecoration: Boolean = false, val alignment: Layout.Alignment? = null,
+    )
+
+    private class CssTypefaceSpan(
+        private val family: String?, private val bold: Boolean?, private val italic: Boolean?,
+    ) : MetricAffectingSpan() {
+        private fun apply(paint: TextPaint) {
+            val base = family?.let { Typeface.create(it, Typeface.NORMAL) } ?: paint.typeface ?: Typeface.DEFAULT
+            val existing = base.style
+            val isBold = bold ?: (existing and Typeface.BOLD != 0)
+            val isItalic = italic ?: (existing and Typeface.ITALIC != 0)
+            val style = when {
+                isBold && isItalic -> Typeface.BOLD_ITALIC
+                isBold -> Typeface.BOLD
+                isItalic -> Typeface.ITALIC
+                else -> Typeface.NORMAL
+            }
+            paint.typeface = Typeface.create(base, style)
+        }
+        override fun updateMeasureState(textPaint: TextPaint) = apply(textPaint)
+        override fun updateDrawState(textPaint: TextPaint) = apply(textPaint)
+    }
+
+    private class CssFontSizeSpan(
+        private val absoluteSizePx: Int?, private val relativeSize: Float?,
+    ) : MetricAffectingSpan() {
+        private fun apply(paint: TextPaint) {
+            if (absoluteSizePx != null) paint.textSize = absoluteSizePx.toFloat()
+            else relativeSize?.let { paint.textSize *= it }
+        }
+        override fun updateMeasureState(textPaint: TextPaint) = apply(textPaint)
+        override fun updateDrawState(textPaint: TextPaint) = apply(textPaint)
+    }
+
+    private fun parseCssSpanSpec(source: String, density: Float): CssSpanSpec? {
+        var color: Int? = null
+        var background: Int? = null
+        var family: String? = null
+        var bold: Boolean? = null
+        var italic: Boolean? = null
+        var absoluteSize: Int? = null
+        var relativeSize: Float? = null
+        var underline = false
+        var strike = false
+        var hasDecoration = false
+        var alignment: Layout.Alignment? = null
+        for ((property, declaration) in parseCssDeclarations(source)) {
+            val value = declaration.value.trim()
+            when (property) {
+                "color" -> color = parseCssColor(value) ?: return null
+                "background-color" -> background = parseCssColor(value) ?: return null
+                "font-family" -> {
+                    val candidate = value.split(',').firstOrNull()?.trim()?.trim('"', '\'')?.lowercase() ?: return null
+                    family = when (candidate) {
+                        "sans-serif", "serif", "monospace", "cursive", "fantasy",
+                        "sans-serif-condensed", "sans-serif-light", "sans-serif-medium",
+                        "sans-serif-black", "casual", "serif-monospace" -> candidate
+                        "system-ui" -> "sans-serif"
+                        else -> return null
+                    }
+                }
+                "font-weight" -> bold = when (value.lowercase()) {
+                    "normal", "400" -> false
+                    "bold", "700" -> true
+                    else -> return null
+                }
+                "font-style" -> italic = when (value.lowercase()) {
+                    "normal" -> false
+                    "italic", "oblique" -> true
+                    else -> return null
+                }
+                "font-size" -> {
+                    val match = Regex("""^([0-9]+(?:\.[0-9]+)?)(px|pt|em|%)$""", RegexOption.IGNORE_CASE)
+                        .matchEntire(value) ?: return null
+                    val number = match.groupValues[1].toFloatOrNull()?.takeIf { it > 0f && it.isFinite() } ?: return null
+                    when (match.groupValues[2].lowercase()) {
+                        "px" -> absoluteSize = (number * density).roundToInt().coerceAtLeast(1)
+                        "pt" -> absoluteSize = (number * 96f / 72f * density).roundToInt().coerceAtLeast(1)
+                        "em" -> relativeSize = number
+                        "%" -> relativeSize = number / 100f
+                    }
+                }
+                "text-decoration" -> {
+                    val tokens = value.lowercase().split(Regex("""\s+""")).toSet()
+                    if (tokens.isEmpty() || tokens.any { it !in setOf("underline", "line-through") }) return null
+                    hasDecoration = true
+                    underline = "underline" in tokens
+                    strike = "line-through" in tokens
+                }
+                "text-align" -> alignment = when (value.lowercase()) {
+                    "left", "start" -> Layout.Alignment.ALIGN_NORMAL
+                    "right", "end" -> Layout.Alignment.ALIGN_OPPOSITE
+                    "center" -> Layout.Alignment.ALIGN_CENTER
+                    else -> return null
+                }
+                else -> return null
+            }
+        }
+        if (color == null && background == null && family == null && bold == null && italic == null &&
+            absoluteSize == null && relativeSize == null && !hasDecoration && alignment == null) return null
+        return CssSpanSpec(color, background, family, bold, italic, absoluteSize, relativeSize,
+            underline, strike, hasDecoration, alignment)
+    }
+
+    private fun parseCssColor(value: String): Int? {
+        val rgb = Regex("""(?i)^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)(?:\s*,\s*([0-9.]+))?\s*\)$""")
+            .matchEntire(value)
+        if (rgb != null) {
+            val red = rgb.groupValues[1].toIntOrNull()?.coerceIn(0, 255) ?: return null
+            val green = rgb.groupValues[2].toIntOrNull()?.coerceIn(0, 255) ?: return null
+            val blue = rgb.groupValues[3].toIntOrNull()?.coerceIn(0, 255) ?: return null
+            val alpha = rgb.groupValues[4].takeIf { it.isNotBlank() }?.toFloatOrNull()
+                ?.let { (it.coerceIn(0f, 1f) * 255f).roundToInt() } ?: 255
+            return Color.argb(alpha, red, green, blue)
+        }
+        return runCatching { Color.parseColor(value) }.getOrNull()
+    }
+
+    private fun cssSpanTag(style: String, density: Float): String? {
+        if (parseCssSpanSpec(style, density) == null) return null
+        val hex = style.toByteArray(Charsets.UTF_8).joinToString("") { "%02x".format(it.toInt() and 0xff) }
+        return CSS_SPAN_TAG_PREFIX + hex
+    }
+
+    private fun decodeCssSpanTag(tag: String): String? {
+        val hex = tag.removePrefix(CSS_SPAN_TAG_PREFIX)
+        if (hex.isEmpty() || hex.length % 2 != 0) return null
+        val bytes = ByteArray(hex.length / 2)
+        for (index in bytes.indices) {
+            bytes[index] = hex.substring(index * 2, index * 2 + 2).toIntOrNull(16)?.toByte() ?: return null
+        }
+        return String(bytes, Charsets.UTF_8)
+    }
+
+    private fun removeStyleAttribute(tag: String): String =
+        Regex("""(?is)\sstyle\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)""").replaceFirst(tag, "")
+
+    private fun applyCssSpanSpec(output: Editable, start: Int, end: Int, spec: CssSpanSpec) {
+        val flags = Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+        spec.color?.let { output.setSpan(ForegroundColorSpan(it), start, end, flags) }
+        spec.backgroundColor?.let { output.setSpan(BackgroundColorSpan(it), start, end, flags) }
+        if (spec.fontFamily != null || spec.bold != null || spec.italic != null) {
+            output.setSpan(CssTypefaceSpan(spec.fontFamily, spec.bold, spec.italic), start, end, flags)
+        }
+        if (spec.absoluteSizePx != null || spec.relativeSize != null) {
+            output.setSpan(CssFontSizeSpan(spec.absoluteSizePx, spec.relativeSize), start, end, flags)
+        }
+        if (spec.hasDecoration && spec.underline) output.setSpan(UnderlineSpan(), start, end, flags)
+        if (spec.hasDecoration && spec.strikeThrough) output.setSpan(StrikethroughSpan(), start, end, flags)
+        spec.alignment?.let { output.setSpan(AlignmentSpan.Standard(it), start, end, flags) }
+    }
+
+    private const val CSS_SPAN_TAG_PREFIX = "badcatcss_"
 
     private fun parseCssAttributes(tag: String): Map<String, String> {
         val pattern = Regex(
@@ -677,7 +892,6 @@ internal object LegadoPageHtmlSpannedParser {
             .filter { it.selector.matches(ancestors, element) }
             .sortedWith(compareBy<CssRule> { it.selector.specificity }.thenBy { it.order })
             .toList()
-        if (matching.isEmpty()) return tag
         val merged = linkedMapOf<String, CssDeclaration>()
         fun merge(declarations: List<Pair<String, CssDeclaration>>) {
             declarations.forEach { (property, declaration) ->

@@ -1,3 +1,10 @@
+## 1850 — Convert supported inline and embedded CSS into native Spanned styles (SOURCE + ANDROID REGRESSION ADDED; NOT RUN)
+
+- 日期：2026-12-20；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9；基于 main 640e4df9a87cf216525f7b983908afe44baa09d4。
+- The CSS cascade previously wrote merged declarations back to style attributes, but Android Html.fromHtml does not translate arbitrary CSS style attributes into spans. Inline CSS without a matching embedded rule was also bypassed by the normalizer early return, silently losing font/color styles.
+- Added a CSS wrapper-span bridge on the actual HTML parser path for supported color/background, generic font-family, bold/normal, italic/normal, px/pt/em/% font sizes, underline/line-through and text alignment. Embedded class rules and inline declarations now share the same specificity/important cascade; source-map offsets remain based on original HTML.
+- Unsupported layout-affecting declarations, custom @font-face families, pseudo/unsupported selectors and external linked stylesheets fail closed to the existing WebView instead of publishing a visually incorrect native page. Added parser and producer regressions for inline and embedded styles, source-map preservation and native column metadata. Tests NOT EXECUTED; Android/JUnit compilation and API 28/35 rendering remain unverified. No CI/workflow/APK/server/original-app/data action; UI unchanged.
+
 ## 1849 — Match upstream split-title, title-number and title-image layout ordering (SOURCE + REGRESSION ADDED; NOT RUN)
 
 - 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `ff3101ee97a7f2a10358d561fde48a6c906d705d`。
@@ -2000,11 +2007,11 @@
 5. 批量正文、缓存 token 与持久化。
 6. 只有前五阶段闭合后才做坏坏猫 UI 集成和完整验收；保留现有 UI，不以 UI 遮盖引擎缺口。
 
-## 唯一下一步（record 1834 后）
+## 唯一下一步（record 1850 后）
 
 继续第三类真实分页闭环，按依赖顺序推进：
-1. HTML/CSS：1832 已支持常用结构/属性选择器，1833 修复 `:not()` 特异性，1834 接入 `+`/`~` 兄弟组合器；继续补齐 last/only/empty-child、伪元素、CSS 规则解析边界与属性/文本/布局相关样式属性。外部样式表必须通过真实书源/正文资源请求上下文解析。
-2. 字体：补齐 @font-face 与本地/网络字体供应、缓存和请求生命周期，确认字体替换后重新测量不会破坏 UTF-16 source/layout map 与 request fence。
+1. HTML/CSS：1832 已支持常用结构/属性选择器，1833 修复 `:not()` 特异性，1834 接入 `+`/`~` 兄弟组合器；继续补齐 last/only/empty-child、伪元素和 CSS 规则解析边界；record 1850 已把支持的行内/嵌入文本 CSS 转成真实 Spanned 样式，外部样式表仍须通过真实书源/正文资源请求上下文解析。
+2. 字体：补齐 @font-face 与本地/网络字体供应、缓存和请求生命周期；record 1846 已接入用户选定 TTF/OTF/content URI 字体，1848 对齐标题字号偏移和字重，仍需验证字体替换重测与 request fence。
 3. 图片/标题图片/ZhLayout：闭合 metric/padding、image-placeholder 高亮绘制/间距和点击/朗读映射。
 4. HighlightSpacing：1841 已恢复 pinned 的 paragraph-first-line 标点压缩门控；继续核对完整 Insets/ParagraphEdge、显式水平 padding、metric+PILL、HTML/image/title 跨软换行/跨页邻接与 review gap。
 5. 仿真卷页：逐项验证 GradientDrawable 的颜色、边界、旋转/裁剪和 Canvas raster parity；1837 纠正阴影方向；1838 进一步对齐透明 alpha、整数边界、Bezier 中点截断和第二条前页阴影范围。1830/1831/1837/1838/1839/1840/1841 回归仍待执行。

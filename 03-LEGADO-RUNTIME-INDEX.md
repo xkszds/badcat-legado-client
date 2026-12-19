@@ -1,3 +1,10 @@
+## 1850 — Convert supported inline and embedded CSS into native Spanned styles (SOURCE + ANDROID REGRESSION ADDED; NOT RUN)
+
+- 日期：2026-12-20；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9；基于 main 640e4df9a87cf216525f7b983908afe44baa09d4。
+- The CSS cascade previously wrote merged declarations back to style attributes, but Android Html.fromHtml does not translate arbitrary CSS style attributes into spans. Inline CSS without a matching embedded rule was also bypassed by the normalizer early return, silently losing font/color styles.
+- Added a CSS wrapper-span bridge on the actual HTML parser path for supported color/background, generic font-family, bold/normal, italic/normal, px/pt/em/% font sizes, underline/line-through and text alignment. Embedded class rules and inline declarations now share the same specificity/important cascade; source-map offsets remain based on original HTML.
+- Unsupported layout-affecting declarations, custom @font-face families, pseudo/unsupported selectors and external linked stylesheets fail closed to the existing WebView instead of publishing a visually incorrect native page. Added parser and producer regressions for inline and embedded styles, source-map preservation and native column metadata. Tests NOT EXECUTED; Android/JUnit compilation and API 28/35 rendering remain unverified. No CI/workflow/APK/server/original-app/data action; UI unchanged.
+
 ## 1849 — Match upstream split-title, title-number and title-image layout ordering (SOURCE + REGRESSION ADDED; NOT RUN)
 
 - 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `ff3101ee97a7f2a10358d561fde48a6c906d705d`。

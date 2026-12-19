@@ -1,0 +1,81 @@
+package app.badcat.client.runtime
+
+import android.text.TextPaint
+import android.text.style.MetricAffectingSpan
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class LegadoPageHtmlCssNativeTest {
+    @Test
+    fun inlineCssBecomesNativeSpansAndKeepsOriginalSourceOffsets() {
+        val html = "<span style='color:#ff0000;background-color:#00ff00;font-size:24px;font-family:monospace;font-weight:bold;text-decoration:underline'>Styled</span>"
+        val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(html, density = 1f)
+        val text = parsed.spanned
+        assertEquals("Styled", text.toString())
+        assertEquals(null, parsed.unsupportedReason)
+        assertEquals(android.graphics.Color.RED, text.getSpans(0, text.length, android.text.style.ForegroundColorSpan::class.java).single().foregroundColor)
+        assertEquals(android.graphics.Color.GREEN, text.getSpans(0, text.length, android.text.style.BackgroundColorSpan::class.java).single().backgroundColor)
+        val paint = TextPaint().apply { textSize = 20f }
+        text.getSpans(0, text.length, MetricAffectingSpan::class.java).forEach { it.updateMeasureState(paint) }
+        assertEquals(24f, paint.textSize, 0.01f)
+        assertEquals(android.graphics.Typeface.BOLD, paint.typeface.style)
+        assertTrue(text.getSpans(0, text.length, android.text.style.UnderlineSpan::class.java).isNotEmpty())
+        val map = requireNotNull(parsed.sourceLayoutMap)
+        val sourceStart = html.indexOf("Styled")
+        assertEquals(0, map.sourceToLayout(sourceStart))
+        assertEquals(sourceStart, map.layoutToSource(0))
+    }
+
+    @Test
+    fun embeddedClassCssProducesNativeColorAndWeightSpans() {
+        val html = "<style>.poem { color: red; font-weight: bold; }</style><span class='poem'>Verse</span>"
+        val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(html, density = 1f)
+        assertEquals("Verse", parsed.spanned.toString())
+        assertEquals(null, parsed.unsupportedReason)
+        assertEquals(android.graphics.Color.RED, parsed.spanned.getSpans(0, parsed.spanned.length,
+            android.text.style.ForegroundColorSpan::class.java).single().foregroundColor)
+        val paint = TextPaint()
+        parsed.spanned.getSpans(0, parsed.spanned.length, MetricAffectingSpan::class.java)
+            .forEach { it.updateMeasureState(paint) }
+        assertEquals(android.graphics.Typeface.BOLD, paint.typeface.style)
+    }
+
+    @Test
+    fun unsupportedLayoutCssAndExternalStylesheetsFailClosed() {
+        val unsupported = listOf(
+            "<p style='margin-left:12px;color:red'>styled</p>",
+            "<link rel='stylesheet' href='reader.css'><p>styled</p>",
+            "<span class='poem'>unstyled class</span>",
+        )
+        unsupported.forEach { html ->
+            val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(html, density = 1f)
+            assertTrue("Unsupported CSS must remain fail-closed: " + html, parsed.unsupportedReason != null)
+        }
+    }
+
+    @Test
+    fun supportedCssPublishesNativeStyledColumns() {
+        val result = LegadoPageHtmlLayoutProducer.produce(
+            html = "<span style='color:#ff0000;background-color:#00ff00;font-size:24px;font-weight:bold'>Styled</span>",
+            paint = TextPaint().apply { textSize = 20f; density = 1f },
+            chapterStartUtf16 = 0,
+            paragraphNumber = 1,
+            topPx = 0f,
+            lineWidthPx = 300,
+            imageStyle = null,
+            imageSizes = emptyMap(),
+            visibleWidthPx = 300,
+        )
+        assertTrue("Supported inline CSS should use native spans: " + result.unsupportedReason, result.isComplete)
+        val column = result.measuredLines.flatMap { it.columns }
+            .filterIsInstance<LegadoPageHtmlColumn>().first { it.text == "S" }
+        assertEquals(android.graphics.Color.RED, column.textColor ?: 0)
+        assertEquals(android.graphics.Color.GREEN, column.backgroundColor ?: 0)
+        assertEquals(24f, column.textSizePx, 0.5f)
+        assertTrue(column.isBold)
+    }
+}
