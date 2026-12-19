@@ -47,7 +47,7 @@ class LegadoPageChapterTitleLayoutProducerTest {
     @Test
     fun inlineTitleImageIsMeasuredAsAPlaceholderColumnWithSourceAndClick() {
         val result = LegadoPageChapterTitleLayoutProducer.produce(
-            titleText = "Title",
+            titleText = "Title 😀",
             titleImageSource = "cover,{\"style\":\"TEXT\",\"click\":\"open\"}",
             paint = paint(),
             globalImageStyle = "FULL",
@@ -66,9 +66,9 @@ class LegadoPageChapterTitleLayoutProducerTest {
         )
 
         assertTrue(result.isComplete)
-        assertEquals("Title꧁".length + 1, result.titleLayoutLengthUtf16)
+        assertEquals("Title 😀꧁".length + 1, result.titleLayoutLengthUtf16)
         val titleLine = result.measuredLines.single()
-        assertEquals("Title꧁", titleLine.text)
+        assertEquals("Title 😀꧁", titleLine.text)
         val image = titleLine.columns.filterIsInstance<LegadoPageImageColumn>().single()
         assertEquals("""cover,{"style":"TEXT","click":"open"}""", image.source)
         assertEquals("open", image.click)

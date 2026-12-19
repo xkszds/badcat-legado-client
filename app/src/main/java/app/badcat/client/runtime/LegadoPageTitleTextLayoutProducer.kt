@@ -71,7 +71,7 @@ internal object LegadoPageTitleTextLayoutProducer {
             punctuationMode = punctuationMode,
             useZhLayout = useZhLayout,
             isTitle = true,
-            widthOverrides = inlineWidth?.let { mapOf(text.length to it) } ?: emptyMap(),
+            widthOverrides = inlineWidth?.let { mapOf(text.codePointCount(0, text.length) to it) } ?: emptyMap(),
         )
         val layoutHeight = lineHeightPx *
             (1f + (raw.size - 1).coerceAtLeast(0) * lineSpacingMultiplier)
