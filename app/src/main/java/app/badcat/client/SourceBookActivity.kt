@@ -2319,6 +2319,9 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                         chapterIndex = expectedIndex,
                         chapterTextLength = sourceText.length,
                     )
+                    // Unsupported metric/padding/font/PILL highlight geometry must stay on the
+                    // established WebView path. Decide before expensive native chapter measurement.
+                    if (currentHighlightMarkup?.hasNativeCompatibleHighlights == false) return@launch
                     val input = LegadoPageLayoutInputResolver.resolve(
                         models = models,
                         fence = fence,

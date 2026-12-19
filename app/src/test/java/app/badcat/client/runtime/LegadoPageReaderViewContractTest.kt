@@ -34,6 +34,15 @@ class LegadoPageReaderViewContractTest {
     }
 
     @Test
+    fun unsupportedHighlightGeometryFallsBackBeforeNativeChapterMeasurement() {
+        val activity = File("app/src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
+        val guard = activity.indexOf("currentHighlightMarkup?.hasNativeCompatibleHighlights == false")
+        val measurement = activity.indexOf("LegadoPageReaderLayoutCoordinator.layout(")
+        assertTrue(guard >= 0)
+        assertTrue(measurement > guard)
+    }
+
+    @Test
     fun mapsPersistentHighlightRangesThroughMeasuredSourceOffsets() {
         val plan = LegadoPageChapterContentPlan.create(listOf("abc", "def"), adaptSpecialStyle = true)
         val sourceMap = LegadoPageChapterSourceLayoutMapper.create(plan)!!

@@ -1,3 +1,9 @@
+## 1763 — Route unsupported highlight geometry to WebView before native chapter measurement (SOURCE + CONTRACT REGRESSION ADDED; NOT RUN)
+
+- 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `7035e90aa291903dda78cbabcbb52489a37a567a`。
+- The live Activity previously built the complete native chapter before checking whether the mapped highlight ranges were supported. Metric-changing, horizontal-padding, custom-font and PILL styles therefore paid the full native layout cost only to fall back to WebView afterward. Added an early check against the already captured matcher snapshot before resolving native layout inputs or measuring the chapter; the later renderer support check remains as defense in depth.
+- Added an Activity contract regression asserting the fallback gate precedes the native layout coordinator. This does not claim HighlightSpacing support: exact second-pass reflow remains open. Tests NOT EXECUTED; compilation/runtime unverified. No CI/workflow/build/APK/server/original APK/data action.
+
 ## 1762 — Make native highlight support gate independently reject unsupported PILL geometry (SOURCE + EXISTING REGRESSION ALIGNED; NOT RUN)
 
 - 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `3195ffbb420eed1ba845b5da1f9d557e410b057f`。
