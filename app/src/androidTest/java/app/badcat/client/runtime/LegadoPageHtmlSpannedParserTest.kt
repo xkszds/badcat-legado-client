@@ -89,6 +89,38 @@ class LegadoPageHtmlSpannedParserTest {
     }
 
     @Test
+    fun adjacentAndGeneralSiblingSelectorsMatchTheLiveHtmlTree() {
+        val parsed = LegadoPageHtmlSpannedParser.parse(
+            "<style>.lead + p { color: #ff0000; } .lead ~ p { font-style: italic; }</style>" +
+                "<div><p class='lead'>Lead</p><p>Adjacent</p><p>Later</p></div>",
+            density = 1f,
+        )
+        val text = parsed.toString()
+        val adjacent = text.indexOf("Adjacent")
+        val later = text.indexOf("Later")
+        val adjacentColors = parsed.getSpans(
+            adjacent, adjacent + "Adjacent".length,
+            android.text.style.ForegroundColorSpan::class.java,
+        )
+        val adjacentStyles = parsed.getSpans(
+            adjacent, adjacent + "Adjacent".length,
+            android.text.style.StyleSpan::class.java,
+        )
+        val laterColors = parsed.getSpans(
+            later, later + "Later".length,
+            android.text.style.ForegroundColorSpan::class.java,
+        )
+        val laterStyles = parsed.getSpans(
+            later, later + "Later".length,
+            android.text.style.StyleSpan::class.java,
+        )
+        assertTrue(adjacentColors.any { it.foregroundColor == android.graphics.Color.RED })
+        assertTrue(adjacentStyles.any { it.style and android.graphics.Typeface.ITALIC != 0 })
+        assertFalse(laterColors.any { it.foregroundColor == android.graphics.Color.RED })
+        assertTrue(laterStyles.any { it.style and android.graphics.Typeface.ITALIC != 0 })
+    }
+
+    @Test
     fun buttonWithoutActionDelimiterRemainsPlainText() {
         val parsed = LegadoPageHtmlSpannedParser.parse("<button>普通文本</button>", density = 1f)
         assertEquals("普通文本", parsed.toString())

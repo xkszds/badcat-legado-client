@@ -1,3 +1,10 @@
+## 1834 — Support adjacent and general sibling combinators in native embedded CSS (SOURCE + ANDROID REGRESSION ADDED; NOT RUN)
+
+- 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `3d9452617b27ff10bf2db1b34a8440e4811da348`。
+- Extended the live embedded-CSS DOM matcher with adjacent-sibling (`+`) and general-sibling (`~`) combinators. Each parsed element retains its preceding siblings; matching now walks the actual preceding-sibling and ancestor paths, including chained selectors, instead of rejecting both combinators.
+- Added an Android parser regression proving `.lead + p` affects only the adjacent paragraph while `.lead ~ p` affects all following sibling paragraphs. Existing child/descendant matching and source-map generation remain on the same parser path.
+- Source/test added; Android/JUnit tests NOT EXECUTED. External stylesheets, @font-face/font provider, pseudo-elements/last-child family, broader CSS properties and API 28/35 rendering remain open. No CI/workflow/APK/server/original APK/data action; UI unchanged.
+
 ## 1833 — Apply CSS :not() argument specificity during embedded stylesheet cascade (SOURCE + ANDROID REGRESSION ADDED; NOT RUN)
 
 - 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `3ea2876fb3ec49f78f85a71f9567a88fffdb58f8`。

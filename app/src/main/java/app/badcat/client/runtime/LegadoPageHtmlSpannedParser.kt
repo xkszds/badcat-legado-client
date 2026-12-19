@@ -152,6 +152,7 @@ internal object LegadoPageHtmlSpannedParser {
         val attributes: Map<String, String>,
         val childIndex: Int,
         val typeIndex: Int,
+        val previousSiblings: List<CssElement>,
     )
 
     private data class CssAttribute(
@@ -232,34 +233,46 @@ internal object LegadoPageHtmlSpannedParser {
         val specificity: Int,
     ) {
         fun matches(ancestors: List<CssElement>, current: CssElement): Boolean {
-            val path = ancestors + current
-            var pathIndex = path.lastIndex
-            if (!compounds.last().matches(path[pathIndex], path.take(pathIndex))) return false
-            for (compoundIndex in compounds.lastIndex - 1 downTo 0) {
-                if (combinators[compoundIndex] == '>') {
-                    pathIndex--
-                    if (pathIndex < 0 ||
-                        !compounds[compoundIndex].matches(path[pathIndex], path.take(pathIndex))
-                    ) return false
-                } else {
-                    var found = -1
-                    for (candidate in pathIndex - 1 downTo 0) {
-                        if (compounds[compoundIndex].matches(path[candidate], path.take(candidate))) {
-                            found = candidate
-                            break
-                        }
+            fun matchesAt(
+                compoundIndex: Int,
+                element: CssElement,
+                elementAncestors: List<CssElement>,
+            ): Boolean {
+                if (!compounds[compoundIndex].matches(element, elementAncestors)) return false
+                if (compoundIndex == 0) return true
+                return when (combinators[compoundIndex - 1]) {
+                    '>' -> {
+                        val parentIndex = elementAncestors.lastIndex
+                        parentIndex >= 0 && matchesAt(
+                            compoundIndex - 1,
+                            elementAncestors[parentIndex],
+                            elementAncestors.take(parentIndex),
+                        )
                     }
-                    if (found < 0) return false
-                    pathIndex = found
+                    ' ' -> elementAncestors.indices.reversed().any { candidate ->
+                        matchesAt(
+                            compoundIndex - 1,
+                            elementAncestors[candidate],
+                            elementAncestors.take(candidate),
+                        )
+                    }
+                    '+' -> element.previousSiblings.lastOrNull()?.let { previous ->
+                        matchesAt(compoundIndex - 1, previous, elementAncestors)
+                    } == true
+                    '~' -> element.previousSiblings.asReversed().any { previous ->
+                        matchesAt(compoundIndex - 1, previous, elementAncestors)
+                    }
+                    else -> false
                 }
             }
-            return true
+            return matchesAt(compounds.lastIndex, current, ancestors)
         }
     }
 
     private class CssSiblingCounter {
         private var childCount = 0
         private val typeCounts = HashMap<String, Int>()
+        private val siblings = ArrayList<CssElement>()
 
         fun next(tag: String): Pair<Int, Int> {
             childCount++
@@ -267,6 +280,12 @@ internal object LegadoPageHtmlSpannedParser {
             val typeCount = (typeCounts[typeKey] ?: 0) + 1
             typeCounts[typeKey] = typeCount
             return childCount to typeCount
+        }
+
+        fun previousSiblings(): List<CssElement> = siblings.toList()
+
+        fun add(element: CssElement) {
+            siblings += element
         }
     }
 
@@ -355,7 +374,9 @@ internal object LegadoPageHtmlSpannedParser {
                     attributes = attributes,
                     childIndex = childIndex,
                     typeIndex = typeIndex,
+                    previousSiblings = parentCounter.previousSiblings(),
                 )
+                parentCounter.add(element)
                 output.append(applyCssRulesToTag(tag, rules, ancestors, element))
                 if (name.isNotEmpty() && name.lowercase() !in voidTags && !tag.endsWith("/>")) {
                     ancestors += element
@@ -557,19 +578,18 @@ internal object LegadoPageHtmlSpannedParser {
                     parenDepth++
                     token.append(char)
                 }
-                '>' -> {
-                    if (!flushToken() || compounds.isEmpty() || pendingCombinator == '>') return null
-                    pendingCombinator = '>'
+                '>', '+', '~' -> {
+                    if (!flushToken() || compounds.isEmpty() || pendingCombinator in setOf('>', '+', '~')) return null
+                    pendingCombinator = char
                 }
-                '+', '~' -> return null
                 else -> if (char.isWhitespace()) {
                     if (!flushToken()) return null
-                    if (compounds.isNotEmpty() && pendingCombinator != '>') pendingCombinator = ' '
+                    if (compounds.isNotEmpty() && pendingCombinator !in setOf('>', '+', '~')) pendingCombinator = ' '
                 } else token.append(char)
             }
         }
         if (quote != null || bracketDepth != 0 || parenDepth != 0 ||
-            !flushToken() || compounds.isEmpty() || pendingCombinator == '>' ||
+            !flushToken() || compounds.isEmpty() || pendingCombinator in setOf('>', '+', '~') ||
             combinators.size != compounds.size - 1
         ) return null
         val specificity = compounds.sumOf { it.specificity }

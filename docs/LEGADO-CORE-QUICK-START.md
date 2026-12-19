@@ -1884,11 +1884,11 @@
 ## 当前基线
 
 - 仓库：xkszds/badcat-legado-client；唯一开发分支：main；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
-- 最新第三类分页记录：1833。Native Canvas reader 已接入真实章节请求、request fence、UTF-16 source/layout map、阅读进度/书签/朗读、图片/链接/按钮回调、连续滚动、仿真卷页和双页合页；不再沿用 1818 时“仿真/滚动回退 WebView”的旧状态。
+- 最新第三类分页记录：1834。Native Canvas reader 已接入真实章节请求、request fence、UTF-16 source/layout map、阅读进度/书签/朗读、图片/链接/按钮回调、连续滚动、仿真卷页和双页合页；不再沿用 1818 时“仿真/滚动回退 WebView”的旧状态。
 - 1820–1823 已接入仿真卷页 Bezier 几何、四角拖拽、背面镜像、前后阴影路径及程序翻页起点；1824 补齐双页偏好、半宽布局、窗口尺寸重测和左右栏触摸；1828 接通 HTML 按钮的真实 Rhino 执行与生命周期取消。
 - 1825–1829 已补充内嵌/行内 CSS、段落边界与 review gap、HTML 原生文字 advance；但外部样式表、@font-face/本地字体供应、复杂 CSS、部分图片/标题图片/ZhLayout 高亮度量仍未完整闭合。
-- 1830 对照 pinned `SimulationPageDelegate.drawCurrentBackArea`，修正折页背面阴影宽度：必须取两个 Bezier 轴向中点到控制点距离的较小值；1831 再按四角方向修正背面、折页和前页阴影渐变方向。1832 扩展嵌入 CSS 结构/属性选择器；1833 修正 `:not()` 参数特异性参与级联。相关 Android 回归源码尚未运行。
-- 当前不能宣称第三类完成：外部 CSS 与 @font-face/本地字体供应、未支持的 CSS sibling/pseudo-element 选择器及更广属性、图片占位符高亮、剩余 HighlightSpacing Insets/ParagraphEdge 组合、Canvas 阴影像素级一致性、API 28/35 和真实章节端到端验收仍待完成。
+- 1830 对照 pinned `SimulationPageDelegate.drawCurrentBackArea`，修正折页背面阴影宽度：必须取两个 Bezier 轴向中点到控制点距离的较小值；1831 再按四角方向修正背面、折页和前页阴影渐变方向。1832 扩展嵌入 CSS 结构/属性选择器；1833 修正 `:not()` 参数特异性参与级联；1834 接入相邻/一般兄弟选择器。相关 Android 回归源码尚未运行。
+- 当前不能宣称第三类完成：外部 CSS 与 @font-face/本地字体供应、CSS 伪元素/last-child 系列及更广属性、图片占位符高亮、剩余 HighlightSpacing Insets/ParagraphEdge 组合、Canvas 阴影像素级一致性、API 28/35 和真实章节端到端验收仍待完成。
 
 ## 六阶段顺序
 
@@ -1899,10 +1899,10 @@
 5. 批量正文、缓存 token 与持久化。
 6. 只有前五阶段闭合后才做坏坏猫 UI 集成和完整验收；保留现有 UI，不以 UI 遮盖引擎缺口。
 
-## 唯一下一步（record 1833 后）
+## 唯一下一步（record 1834 后）
 
 继续第三类真实分页闭环，按依赖顺序推进：
-1. HTML/CSS：1832 已支持常用结构/属性选择器，1833 修复 `:not()` 特异性；继续补齐同级/相邻兄弟选择器、伪元素、CSS 规则解析边界与真实样式级联测试。外部样式表必须通过真实书源/正文资源请求上下文解析，不能伪造同步网络读取。
+1. HTML/CSS：1832 已支持常用结构/属性选择器，1833 修复 `:not()` 特异性，1834 接入 `+`/`~` 兄弟组合器；继续补齐 last/only/empty-child、伪元素、CSS 规则解析边界与属性/文本/布局相关样式属性。外部样式表必须通过真实书源/正文资源请求上下文解析。
 2. 字体：补齐 @font-face 与本地/网络字体供应、缓存和请求生命周期，确认字体替换后重新测量不会破坏 UTF-16 source/layout map 与 request fence。
 3. 图片/标题图片/ZhLayout：闭合 metric/padding、image-placeholder 高亮绘制/间距和点击/朗读映射。
 4. HighlightSpacing：按 pinned 上游继续核对完整 Insets/ParagraphEdge、显式水平 padding、metric+PILL、HTML/image/title 跨软换行/跨页邻接与 review gap。
