@@ -1,3 +1,11 @@
+## 1738 — Preserve line-local paint metrics and paragraph boundaries for highlight layout (SOURCE + REGRESSION SOURCE ADDED, NOT RUN)
+
+- 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `9cf7dc76bee94f7d64365872931a08249a69da31`。
+- Added an immutable per-line TextPaint snapshot (font metrics, typeface, size/scale/skew, letter spacing, density, color/flags and supported font/word-spacing settings) with private-paint reconstruction. Ordinary paragraph and HTML StaticLayout producers capture it once per layout; the page assembler preserves it on the owned TextLine.
+- Propagated the pinned paragraph-end boundary through measured lines and retained HTML line identity. Ordinary paragraph producers mark only the final measured line as paragraph end; HTML producers mark StaticLayout paragraph-ending segments. Text columns now retain the upstream paragraph-indent role emitted by LineColumnLayout, rather than losing the kind in the callback.
+- Added an assembler regression for paint snapshot, HTML/paragraph-end flags and indent-column retention. This is a prerequisite contract only: HighlightSpacing calculation/drawing is not yet ported or connected to a live page renderer. Tests NOT EXECUTED; compilation unverified. No CI/workflow/build/APK/server/original-app/data action; WebView UI unchanged.
+- Remaining pagination closure: complete HighlightSpacing lookup/rendering; real reader producer invocation/publication; measured page-offset consumption by the active reader; page-layout request generation/cancellation/resource release; executed focused and end-to-end regressions.
+
 ## 1737 — Integrate right-title review inset and pinned review-column edge geometry (SOURCE + REGRESSION SOURCES ADDED, NOT RUN)
 
 - 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `d72475472bad67fc1efe0351e9e0f6f8268d0136`。

@@ -343,4 +343,38 @@ class LegadoPageTextLayoutAssemblerTest {
     }
 
 
+    @Test
+    fun paragraphAndPaintMetadataSurviveMeasuredLineAssembly() {
+        val paint = LegadoPageTextPaintMetrics(
+            textSizePx = 16f, textScaleX = 1f, textSkewX = 0f,
+            letterSpacing = 0.02f, density = 2f,
+            ascentPx = -15f, descentPx = 4f, topPx = -17f, bottomPx = 5f,
+            color = 0xff123456.toInt(), alpha = 255, flags = 3,
+            typeface = null, fontFeatureSettings = null,
+            fontVariationSettings = null, wordSpacingPx = null,
+        )
+        val indentColumn = LegadoPageTextColumn(
+            0f, 8f, 0, 1, " ", isParagraphIndent = true,
+        )
+        val chapter = LegadoPageTextLayoutAssembler.assemble(
+            context.copy(chapterTextLength = 11, pageHeightPx = 100f),
+            listOf(
+                measured("first", 0, 0f, 12f, 20f, columns = listOf(indentColumn)).copy(
+                    isParagraphEnd = false, paintMetrics = paint,
+                ),
+                measured("second", 5, 20f, 32f, 40f).copy(
+                    isHtml = true, isParagraphEnd = true, paintMetrics = paint,
+                ),
+            ),
+            isCompleted = true,
+        )
+        val first = chapter.pages.single().lines[0]
+        val second = chapter.pages.single().lines[1]
+        assertFalse(first.isParagraphEnd)
+        assertTrue(second.isParagraphEnd)
+        assertTrue(second.isHtml)
+        assertEquals(paint, first.paintMetrics)
+        assertEquals(paint, second.paintMetrics)
+        assertTrue((first.columns.single() as LegadoPageTextColumn).isParagraphIndent)
+    }
 }

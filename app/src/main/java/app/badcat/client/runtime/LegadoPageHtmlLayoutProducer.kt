@@ -55,6 +55,7 @@ internal object LegadoPageHtmlLayoutProducer {
             .setUseLineSpacingFromFallbacks(true)
             .build()
         val lines = ArrayList<LegadoPageMeasuredLineInput>(layout.lineCount)
+        val paintSnapshot = LegadoPageTextPaintMetrics.capture(paint)
         var durY = topPx
 
         for (lineIndex in 0 until layout.lineCount) {
@@ -68,7 +69,7 @@ internal object LegadoPageHtmlLayoutProducer {
             var segmentColumns = ArrayList<LegadoPageMeasuredColumn>()
             var index = start
 
-            fun appendSegment(segmentEnd: Int) {
+            fun appendSegment(segmentEnd: Int, paragraphEnd: Boolean = false) {
                 if (segmentEnd <= segmentStart) return
                 val segmentTop = durY
                 val segmentBottom = segmentTop + lineHeight
@@ -79,6 +80,9 @@ internal object LegadoPageHtmlLayoutProducer {
                     lineTopPx = segmentTop,
                     lineBasePx = (segmentTop + baselineOffset).coerceIn(segmentTop, segmentBottom),
                     lineBottomPx = segmentBottom,
+                    isHtml = true,
+                    isParagraphEnd = paragraphEnd,
+                    paintMetrics = paintSnapshot,
                     columns = segmentColumns.toList(),
                 )
                 durY += lineHeight
@@ -192,7 +196,10 @@ internal object LegadoPageHtmlLayoutProducer {
                 index = next
             }
 
-            appendSegment(end)
+            appendSegment(
+                end,
+                paragraphEnd = end == spanned.length || (end > 0 && spanned[end - 1] == '\n'),
+            )
         }
 
         return Result(

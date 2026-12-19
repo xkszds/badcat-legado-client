@@ -17,8 +17,8 @@ internal interface LegadoPageMeasuredColumn {
  * Chapter-scoped measured TextLine geometry and column ownership.
  *
  * This ports the geometry/ownership portion of the pinned TextLine contract.
- * Canvas text/highlight rendering is deliberately kept out until its Paint,
- * ContentTextView and highlight dependency closure can be migrated together.
+ * Paint metrics and paragraph boundaries are retained per line so later
+ * highlight-spacing and drawing stages never need mutable global reader paints.
  */
 internal class LegadoPageTextLine(
     val text: String,
@@ -29,6 +29,9 @@ internal class LegadoPageTextLine(
     val lineBottomPx: Float,
     val isImage: Boolean = false,
     val isTitle: Boolean = false,
+    val isHtml: Boolean = false,
+    val isParagraphEnd: Boolean = false,
+    val paintMetrics: LegadoPageTextPaintMetrics? = null,
     private val touchExtensionPx: Float,
     val justifyStartXPx: Float = 0f,
     val justifyGapPx: Float = 0f,

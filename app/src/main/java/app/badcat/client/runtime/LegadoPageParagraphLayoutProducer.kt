@@ -81,6 +81,7 @@ internal object LegadoPageParagraphLayoutProducer {
                 .build()
         }
         val measured = metrics.measureLayoutLines(layout)
+        val paintSnapshot = LegadoPageTextPaintMetrics.capture(paint)
         val fontMetrics = paint.fontMetrics
         val baselineOffset = -fontMetrics.ascent
         return measured.mapIndexed { index, line ->
@@ -103,7 +104,7 @@ internal object LegadoPageParagraphLayoutProducer {
             // measured line alone is natural; all preceding lines are justified.
             val shouldJustify = fullJustify && index < measured.lastIndex
             val lineIndentLength = if (hasIndent) minOf(indentCodePoints, words.size) else 0
-            val emitColumn: (Int, Float, Float, Int) -> Unit = { wordIndex, xStart, xEnd, _ ->
+            val emitColumn: (Int, Float, Float, Int) -> Unit = { wordIndex, xStart, xEnd, kind ->
                 val word = words[wordIndex]
                 val wordStart = line.chapterStartUtf16 + metrics.utf16OffsetAt(firstWord + wordIndex) - localStart
                 columns += LegadoPageTextColumn(
@@ -113,6 +114,7 @@ internal object LegadoPageParagraphLayoutProducer {
                     chapterEnd = wordStart + word.length,
                     text = word,
                     drawOffsetPx = offsets?.getOrNull(wordIndex) ?: 0f,
+                    isParagraphIndent = kind == LineColumnLayout.kindIndent,
                 )
             }
             if (shouldJustify && hasIndent) {
@@ -163,6 +165,8 @@ internal object LegadoPageParagraphLayoutProducer {
                 lineBasePx = lineTop + baselineOffset,
                 lineBottomPx = lineTop + lineHeightPx,
                 isTitle = isTitle,
+                isParagraphEnd = index == measured.lastIndex,
+                paintMetrics = paintSnapshot,
                 columns = columns,
                 justifyStartXPx = justifyStart,
                 justifyGapPx = justifyGap,

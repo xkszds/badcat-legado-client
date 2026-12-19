@@ -20,6 +20,8 @@ internal data class LegadoPageTextColumn(
     val text: String,
     /** Per-glyph punctuation compression offset supplied by the pinned compressor. */
     val drawOffsetPx: Float = 0f,
+    /** Mirrors pinned TextColumn.isParagraphIndent for highlight-range exclusion. */
+    val isParagraphIndent: Boolean = false,
 ) : LegadoPageTypedColumn {
     init {
         requireValidColumnRange(startPx, endPx, chapterStart, chapterEnd)
