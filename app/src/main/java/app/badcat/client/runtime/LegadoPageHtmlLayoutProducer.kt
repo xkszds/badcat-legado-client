@@ -33,6 +33,11 @@ internal object LegadoPageHtmlLayoutProducer {
         imageStyle: String?,
         imageSizes: Map<String, LegadoPageImageSize>,
         visibleWidthPx: Int,
+        visibleHeightPx: Int = 0,
+        isScrollPageAnimation: Boolean = false,
+        imageParagraphSpacingPx: Float = 0f,
+        imageTouchExtensionPx: Float = 0f,
+        imageHorizontalOriginPx: Float = 0f,
     ): Result {
         require(chapterStartUtf16 >= 0 && paragraphNumber >= 0)
         require(topPx.isFinite() && topPx >= 0f)
@@ -49,15 +54,19 @@ internal object LegadoPageHtmlLayoutProducer {
             .setUseLineSpacingFromFallbacks(true)
             .build()
         val lines = ArrayList<LegadoPageMeasuredLineInput>(layout.lineCount)
+        // Pinned setTypeHtml dispatches standalone ImageSpans immediately via setTypeImage().
+        var durY = topPx
 
         for (lineIndex in 0 until layout.lineCount) {
             val start = layout.getLineStart(lineIndex)
             val end = layout.getLineEnd(lineIndex)
             if (start == end) continue
             val lineText = spanned.subSequence(start, end).toString()
-            val lineTop = topPx + layout.getLineTop(lineIndex)
-            val lineBottom = topPx + layout.getLineBottom(lineIndex)
-            val baseline = topPx + layout.getLineBaseline(lineIndex)
+            val staticLineTop = layout.getLineTop(lineIndex)
+            val lineHeight = (layout.getLineBottom(lineIndex) - staticLineTop).toFloat()
+            val lineTop = durY
+            val lineBottom = lineTop + lineHeight
+            val baseline = lineTop + layout.getLineBaseline(lineIndex) - staticLineTop
             val columns = ArrayList<LegadoPageMeasuredColumn>()
             var index = start
 
@@ -81,22 +90,42 @@ internal object LegadoPageHtmlLayoutProducer {
                         imageSizes = imageSizes,
                         visibleWidthPx = visibleWidthPx,
                     ) ?: return incomplete(lines, chapterStartUtf16 + spanned.length + 1, lineTop, "html-image-unresolved")
-                    if (!resolved.isInline) {
-                        return incomplete(lines, chapterStartUtf16 + spanned.length + 1, lineTop, "html-standalone-image-requires-page-dispatch")
-                    }
                     val resolvedSize = resolved.imageSize
-                        ?: return incomplete(lines, chapterStartUtf16 + spanned.length + 1, lineTop, "html-image-size-unavailable")
-                    val left = layout.getPrimaryHorizontal(index)
-                    val right = layout.getPrimaryHorizontal(next)
-                    columns += LegadoPageImageColumn(
-                        startPx = minOf(left, right),
-                        endPx = maxOf(left, right),
-                        chapterStart = chapterStartUtf16 + index,
-                        source = source,
-                        imageSize = resolvedSize,
-                        touchExtensionPx = 0f,
-                        click = resolved.click,
-                    )
+                        ?: return incomplete(lines, chapterStartUtf16 + spanned.length + 1, durY, "html-image-size-unavailable")
+                    if (resolved.isInline) {
+                        val left = layout.getPrimaryHorizontal(index)
+                        val right = layout.getPrimaryHorizontal(next)
+                        columns += LegadoPageImageColumn(
+                            startPx = minOf(left, right),
+                            endPx = maxOf(left, right),
+                            chapterStart = chapterStartUtf16 + index,
+                            source = source,
+                            imageSize = resolvedSize,
+                            touchExtensionPx = imageTouchExtensionPx,
+                            click = resolved.click,
+                        )
+                    } else {
+                        if (visibleHeightPx <= 0) {
+                            return incomplete(lines, chapterStartUtf16 + spanned.length + 1, durY, "html-standalone-image-viewport-unavailable")
+                        }
+                        val imageLine = LegadoPageStandaloneImageLayoutProducer.produce(
+                            source = source,
+                            click = resolved.click,
+                            imageSize = resolvedSize,
+                            imageStyle = resolved.style,
+                            chapterPosition = chapterStartUtf16 + index,
+                            paragraphNumber = paragraphNumber,
+                            currentTopPx = durY,
+                            visibleWidthPx = visibleWidthPx,
+                            visibleHeightPx = visibleHeightPx,
+                            horizontalOriginPx = imageHorizontalOriginPx,
+                            paragraphSpacingPx = imageParagraphSpacingPx,
+                            isScrollPageAnimation = isScrollPageAnimation,
+                            touchExtensionPx = imageTouchExtensionPx,
+                        )
+                        lines += imageLine.line.copy(startsNewPage = imageLine.startsNewPage)
+                        durY = imageLine.nextTopPx
+                    }
                     index = next
                     continue
                 }
@@ -153,12 +182,13 @@ internal object LegadoPageHtmlLayoutProducer {
                 lineBottomPx = lineBottom,
                 columns = columns,
             )
+            durY += lineHeight
         }
 
         return Result(
             measuredLines = lines.toList(),
             nextLayoutPositionUtf16 = Math.addExact(chapterStartUtf16, spanned.length + 1),
-            nextTopPx = topPx + layout.height.toFloat(),
+            nextTopPx = durY,
             isComplete = true,
         )
     }

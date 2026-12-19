@@ -1,3 +1,10 @@
+## 1734 — Dispatch standalone HTML ImageSpans through pinned image-page geometry (SOURCE + ANDROID REGRESSION ADDED, NOT RUN)
+
+- 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `ee93da4d26b7acafaa848fb80fda27933e89c570`。
+- HTML ImageSpan handling now resolves both inline and standalone styles. Inline images remain columns on the HTML line; non-TEXT images call the existing standalone image geometry producer with the HTML UTF-16 placeholder position, resolved width/style/click, viewport geometry, page animation mode, paragraph spacing and touch extension. The standalone image line is emitted at the same point in the line walk as pinned `setTypeImage()`, before the containing HTML text line is appended.
+- The chapter-body producer now passes its captured viewport/image-layout parameters into the HTML producer. HTML image resolution also preserves the upstream default standalone style when no global style is configured. Added an Android regression for a SINGLE-style HTML image, including source position, page ownership, geometry and click retention.
+- **This closes standalone HTML image geometry dispatch only.** Raw-markup-to-Spanned source mapping remains unimplemented; HTML body sourceLayoutMap remains null, so chapter completion and page-offset publication remain fail-closed. Tests NOT EXECUTED; compilation unverified. No CI/workflow/build/APK/server/original-app/data action; UI unchanged.
+
 ## 1733 — Trace pinned HTML image layout and source-mapping contract (UPSTREAM REVIEW; IMPLEMENTATION OPEN)
 
 - 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `e886071f514739be4b1f4599d964f5a4fd2a65e8`。

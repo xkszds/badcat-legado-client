@@ -107,6 +107,11 @@ internal object LegadoPageChapterBodyLayoutProducer {
                         imageStyle = imageStyle,
                         imageSizes = capturedImageSizes,
                         visibleWidthPx = visibleWidthPx,
+                        visibleHeightPx = visibleHeightPx,
+                        isScrollPageAnimation = isScrollPageAnimation,
+                        imageParagraphSpacingPx = imageParagraphSpacingPx,
+                        imageTouchExtensionPx = imageTouchExtensionPx,
+                        imageHorizontalOriginPx = imageHorizontalOriginPx,
                     )
                     if (!html.isComplete) {
                         unsupported = block.index

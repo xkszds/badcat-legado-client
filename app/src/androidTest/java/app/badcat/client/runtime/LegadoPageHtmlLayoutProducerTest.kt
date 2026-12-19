@@ -60,4 +60,31 @@ class LegadoPageHtmlLayoutProducerTest {
         assertEquals(150f, image.endPx - image.startPx, 1f)
     }
 
+    @Test
+    fun htmlStandaloneImageUsesPinnedImagePageGeometryAndRetainsClick() {
+        val source = """diagram.png,{"style":"SINGLE","click":"open-diagram"}"""
+        val encodedSource = source.replace('"', "&quot;")
+        val result = LegadoPageHtmlLayoutProducer.produce(
+            html = """before<img src="$encodedSource">after""",
+            paint = TextPaint().apply { textSize = 20f },
+            chapterStartUtf16 = 7,
+            paragraphNumber = 4,
+            topPx = 12f,
+            lineWidthPx = 300,
+            imageStyle = "FULL",
+            imageSizes = mapOf(source to LegadoPageImageSize(120, 60)),
+            visibleWidthPx = 300,
+            visibleHeightPx = 200,
+        )
+        assertTrue(result.isComplete)
+        val imageLine = result.measuredLines.filter { it.isImage }.single()
+        val imageColumn = imageLine.columns.filterIsInstance<LegadoPageImageColumn>().single()
+        assertEquals(7 + "before".length, imageLine.chapterPosition)
+        assertEquals("open-diagram", imageColumn.click)
+        assertEquals(150f, imageLine.lineBottomPx - imageLine.lineTopPx, 1f)
+        assertTrue(imageLine.startsNewPage)
+        assertTrue(result.measuredLines.any { it.text.contains("before") })
+        assertTrue(result.measuredLines.any { it.text.contains("after") })
+    }
+
 }

@@ -100,12 +100,13 @@ internal object LegadoPageImageOptionsParser {
             scaledSize != null && scaledSize.widthPx < SMALL_IMAGE_LIMIT_PX &&
             scaledSize.heightPx < SMALL_IMAGE_LIMIT_PX
         ) "text" else globalImageStyle
-        if (style.isNullOrBlank()) return null
-        return if (style.equals("TEXT", ignoreCase = true)) {
-            LegadoPageResolvedImage(image, style, options.click, scaledSize, SRC_REPLACE_CHAR)
+        // A missing global style is the upstream default standalone-image style.
+        val effectiveStyle = style ?: "DEFAULT"
+        return if (effectiveStyle.equals("TEXT", ignoreCase = true)) {
+            LegadoPageResolvedImage(image, effectiveStyle, options.click, scaledSize, SRC_REPLACE_CHAR)
         } else {
             val size = scaledSize ?: return null
-            LegadoPageResolvedImage(image, style, options.click, size, null)
+            LegadoPageResolvedImage(image, effectiveStyle, options.click, size, null)
         }
     }
 
