@@ -1,5 +1,6 @@
 package app.badcat.client.runtime
 
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -44,19 +45,14 @@ class LegadoPageReaderLayoutCoordinatorContractTest {
     }
 
     @Test
-    fun zhLayoutTitleMetricGateAllowsLetterSpacingButRejectsFontSize() {
-        val source = File("app/src/main/java/app/badcat/client/runtime/LegadoPageReaderLayoutCoordinator.kt").readText()
-        assertTrue(source.contains("val titleZhMetricsSupported = !request.useZhLayout ||"))
-        assertTrue(source.contains("!titleZhMetricsSupported"))
-    }
-
-    @Test
-    fun zhLayoutBodyMetricGateAllowsLetterSpacingAndPaddingButRejectsFontSize() {
+    fun zhLayoutFontSizeMetricHighlightsUsePerLineMetricsForTitleAndBody() {
         val coordinator = File("app/src/main/java/app/badcat/client/runtime/LegadoPageReaderLayoutCoordinator.kt").readText()
         val producer = File("app/src/main/java/app/badcat/client/runtime/LegadoPageParagraphLayoutProducer.kt").readText()
-        assertTrue(coordinator.contains("val zhBodyMetricsSupported = !request.useZhLayout ||"))
-        assertTrue(coordinator.contains("bodyMetricSourceRanges.none { it.style.fontSize != null }"))
-        assertTrue(producer.contains("!hasZhLayoutFontSizeHighlight"))
+        assertFalse(coordinator.contains("titleZhMetricsSupported"))
+        assertFalse(coordinator.contains("zhBodyMetricsSupported"))
+        assertTrue(producer.contains("fontMetricsByUtf16"))
+        assertTrue(producer.contains("lineDescent - fontMetrics.descent"))
+        assertFalse(producer.contains("hasZhLayoutFontSizeHighlight"))
     }
 
     @Test

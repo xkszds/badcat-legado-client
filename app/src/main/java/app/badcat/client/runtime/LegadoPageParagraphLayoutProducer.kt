@@ -7,6 +7,7 @@ import android.text.Spanned
 import android.text.TextPaint
 import android.graphics.Canvas
 import android.graphics.Paint
+import android.graphics.Rect
 import android.text.style.MetricAffectingSpan
 import android.text.style.ReplacementSpan
 import android.os.Build
@@ -62,14 +63,6 @@ internal object LegadoPageParagraphLayoutProducer {
             "Line height cannot be smaller than the captured paint metrics"
         }
         if (text.isEmpty()) return emptyList()
-        val hasZhLayoutFontSizeHighlight = useZhLayout && highlightRanges.any { range ->
-            range.startUtf16 < chapterStartUtf16 + text.length &&
-                range.endUtf16 > chapterStartUtf16 && range.style.fontSize != null
-        }
-        require(!hasZhLayoutFontSizeHighlight) {
-            "Font-size highlight reflow requires the measured StaticLayout path"
-        }
-
         val effectivePunctuationMode =
             if (isTitle) PunctuationCompressMode.None else punctuationMode
         val highlighted = if (highlightRanges.isEmpty()) HighlightedParagraph(text, emptyMap())
@@ -106,18 +99,44 @@ internal object LegadoPageParagraphLayoutProducer {
         val fontMetrics = paint.fontMetrics
         val baselineOffset = -fontMetrics.ascent
         val hasMeasuredMetricRuns = highlighted.widthOverrides.isNotEmpty()
+        var zhLayoutTopPx = topPx
         return measured.mapIndexed { index, line ->
-            val measuredLineTop = if (hasMeasuredMetricRuns) layout.getLineTop(index) else 0
-            val lineTop = if (!hasMeasuredMetricRuns) topPx + index * lineHeightPx * lineSpacingMultiplier
-                else topPx + measuredLineTop * lineSpacingMultiplier
-            val lineBase = if (!hasMeasuredMetricRuns) lineTop + baselineOffset
-                else lineTop + layout.getLineBaseline(index) - measuredLineTop
-            val lineBottom = if (!hasMeasuredMetricRuns) lineTop + lineHeightPx
-                else lineTop + layout.getLineBottom(index) - measuredLineTop
             val localStart = line.chapterStartUtf16 - chapterStartUtf16
+            val localEnd = line.chapterEndUtf16 - chapterStartUtf16
+            val lineGlyphMetrics = highlighted.fontMetricsByUtf16.asSequence()
+                .filter { (offset, _) -> offset >= localStart && offset < localEnd }
+                .map { it.value }
+                .toList()
+            val lineAscent = minOf(
+                fontMetrics.ascent,
+                lineGlyphMetrics.minOfOrNull { it.ascentPx } ?: fontMetrics.ascent,
+            )
+            val lineDescent = maxOf(
+                fontMetrics.descent,
+                lineGlyphMetrics.maxOfOrNull { it.descentPx } ?: fontMetrics.descent,
+            )
+            val zhLineHeight = lineHeightPx +
+                (fontMetrics.ascent - lineAscent) +
+                (lineDescent - fontMetrics.descent)
+            val lineTop: Float
+            val lineBase: Float
+            val lineBottom: Float
+            if (useZhLayout) {
+                lineTop = zhLayoutTopPx
+                lineBottom = lineTop + zhLineHeight
+                lineBase = lineBottom - lineDescent
+                zhLayoutTopPx += zhLineHeight * lineSpacingMultiplier
+            } else {
+                val measuredLineTop = if (hasMeasuredMetricRuns) layout.getLineTop(index) else 0
+                lineTop = if (!hasMeasuredMetricRuns) topPx + index * lineHeightPx * lineSpacingMultiplier
+                    else topPx + measuredLineTop * lineSpacingMultiplier
+                lineBase = if (!hasMeasuredMetricRuns) lineTop + baselineOffset
+                    else lineTop + layout.getLineBaseline(index) - measuredLineTop
+                lineBottom = if (!hasMeasuredMetricRuns) lineTop + lineHeightPx
+                    else lineTop + layout.getLineBottom(index) - measuredLineTop
+            }
             val firstWord = (0..metrics.words.size).firstOrNull { metrics.utf16OffsetAt(it) == localStart }
                 ?: error("Measured line start is not a paragraph code-point boundary")
-            val localEnd = line.chapterEndUtf16 - chapterStartUtf16
             val lastWord = (firstWord..metrics.words.size).firstOrNull { metrics.utf16OffsetAt(it) == localEnd }
                 ?: error("Measured line end is not a paragraph code-point boundary")
             val words = metrics.words.subList(firstWord, lastWord)
@@ -236,10 +255,16 @@ internal object LegadoPageParagraphLayoutProducer {
         return widths
     }
 
+    private data class GlyphFontMetrics(
+        val ascentPx: Float,
+        val descentPx: Float,
+    )
+
     private data class HighlightedParagraph(
         val text: CharSequence,
         val widthOverrides: Map<Int, Float>,
         val drawOffsets: Map<Int, Float> = emptyMap(),
+        val fontMetricsByUtf16: Map<Int, GlyphFontMetrics> = emptyMap(),
     )
 
     private class PaddingGlyphSpan(
@@ -294,6 +319,7 @@ internal object LegadoPageParagraphLayoutProducer {
         val spannable = SpannableString(text)
         val widths = LinkedHashMap<Int, Float>()
         val drawOffsets = LinkedHashMap<Int, Float>()
+        val fontMetricsByUtf16 = LinkedHashMap<Int, GlyphFontMetrics>()
         var runStart = -1
         var runStyle: HighlightStyle? = null
         var offset = 0
@@ -318,6 +344,20 @@ internal object LegadoPageParagraphLayoutProducer {
             )
             try {
                 val charWidths = TextPaint(styledPaint).getTextWidthsCompat(runText)
+                if (style.resolvedFontSize != null) {
+                    val fm = styledPaint.fontMetrics
+                    val ink = Rect()
+                    styledPaint.getTextBounds(runText, 0, runText.length, ink)
+                    val glyphMetrics = GlyphFontMetrics(
+                        ascentPx = minOf(fm.top, fm.ascent, ink.top.toFloat()),
+                        descentPx = maxOf(fm.bottom, fm.descent, ink.bottom.toFloat()),
+                    )
+                    var metricOffset = 0
+                    while (metricOffset < runText.length) {
+                        fontMetricsByUtf16[runStart + metricOffset] = glyphMetrics
+                        metricOffset += Character.charCount(runText.codePointAt(metricOffset))
+                    }
+                }
                 val requestedPaddingPx = if (style.reserveTextSpace) {
                     style.resolvedHorizontalPadding?.times(basePaint.density) ?: 0f
                 } else 0f
@@ -373,6 +413,6 @@ internal object LegadoPageParagraphLayoutProducer {
             codePointIndex++
         }
         finishRun(text.length)
-        return HighlightedParagraph(spannable, widths, drawOffsets)
+        return HighlightedParagraph(spannable, widths, drawOffsets, fontMetricsByUtf16)
     }
 }

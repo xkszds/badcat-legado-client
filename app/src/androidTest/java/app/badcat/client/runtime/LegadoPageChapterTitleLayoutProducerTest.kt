@@ -50,7 +50,7 @@ class LegadoPageChapterTitleLayoutProducerTest {
     }
 
     @Test
-    fun zhLayoutTitleLetterSpacingHighlightReflowsWithoutChangingTitleAnchorLength() {
+    fun zhLayoutTitleMetricHighlightsReflowWithVariableLineMetricsAndStableAnchor() {
         val titleText = "天地玄黄宇宙洪荒日月盈昃"
         fun produce(highlightRanges: List<LegadoPageHighlightRange>) =
             LegadoPageChapterTitleLayoutProducer.produce(
@@ -78,10 +78,18 @@ class LegadoPageChapterTitleLayoutProducerTest {
                 0, titleText.length, io.legado.app.help.HighlightStyle(letterSpacing = 0.3f),
             ),
         ))
-        assertTrue(base.isComplete && highlighted.isComplete)
+        val fontSized = produce(listOf(
+            LegadoPageHighlightRange(0, 4, io.legado.app.help.HighlightStyle(fontSize = 32f)),
+        ))
+        assertTrue(base.isComplete && highlighted.isComplete && fontSized.isComplete)
         assertTrue(highlighted.measuredLines.size > base.measuredLines.size)
+        assertTrue(fontSized.measuredLines.first().lineBottomPx - fontSized.measuredLines.first().lineTopPx >
+            base.measuredLines.first().lineBottomPx - base.measuredLines.first().lineTopPx)
+        assertTrue(fontSized.measuredLines.all { it.lineBottomPx > it.lineTopPx })
         assertEquals(titleText, highlighted.measuredLines.joinToString("") { it.text })
+        assertEquals(titleText, fontSized.measuredLines.joinToString("") { it.text })
         assertEquals(base.titleLayoutLengthUtf16, highlighted.titleLayoutLengthUtf16)
+        assertEquals(base.titleLayoutLengthUtf16, fontSized.titleLayoutLengthUtf16)
     }
 
     @Test

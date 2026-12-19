@@ -119,23 +119,16 @@ internal object LegadoPageReaderLayoutCoordinator {
                 it.startUtf16 < request.highlightTitleSourceLengthUtf16 &&
                     it.endUtf16 > request.highlightTitleSourceLengthUtf16
             } || metricSourceRanges.any { it.startUtf16 == request.highlightTitleSourceLengthUtf16 }
-            val titleZhMetricsSupported = !request.useZhLayout ||
-                titleMetricRanges.none { it.style.fontSize != null }
             val titleUnsupported = titleMetricRanges.isNotEmpty() && (
                 request.titleImageSource != null ||
                     request.titleText.length != request.highlightTitleSourceLengthUtf16 ||
-                    !titleZhMetricsSupported || request.centerTitleVertically
+                    request.centerTitleVertically
             )
-            val zhBodyMetricsSupported = !request.useZhLayout ||
-                bodyMetricSourceRanges.none { it.style.fontSize != null }
-            val bodySupported = bodyMetricSourceRanges.isEmpty() || (
-                zhBodyMetricsSupported &&
-                    plan.blocks.all { block ->
-                        block.kind == LegadoPageChapterContentPlan.Kind.HTML ||
-                            block.kind == LegadoPageChapterContentPlan.Kind.PAGE_BREAK ||
-                            block.kind == LegadoPageChapterContentPlan.Kind.TEXT
-                    }
-            )
+            val bodySupported = bodyMetricSourceRanges.isEmpty() || plan.blocks.all { block ->
+                block.kind == LegadoPageChapterContentPlan.Kind.HTML ||
+                    block.kind == LegadoPageChapterContentPlan.Kind.PAGE_BREAK ||
+                    block.kind == LegadoPageChapterContentPlan.Kind.TEXT
+            }
             val supported = !crossesTitleBoundary && !titleUnsupported && bodySupported
             if (!supported) return@withContext null
         }

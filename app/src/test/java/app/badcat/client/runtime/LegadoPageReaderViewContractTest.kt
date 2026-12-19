@@ -93,9 +93,14 @@ class LegadoPageReaderViewContractTest {
         assertTrue(htmlProducer.contains("HtmlHighlightPaddingSpan"))
         assertTrue(htmlProducer.contains("HtmlHighlightMetricsSpan"))
         assertTrue(htmlProducer.contains("val measuredClearance = paragraphEdges.asSequence"))
+        val paragraphProducer = File(
+            "app/src/main/java/app/badcat/client/runtime/LegadoPageParagraphLayoutProducer.kt"
+        ).readText()
         assertTrue(coordinator.contains("plan.blocks.all { block ->"))
-        assertTrue(coordinator.contains("zhBodyMetricsSupported"))
-        assertTrue(coordinator.contains("titleZhMetricsSupported"))
+        assertTrue(paragraphProducer.contains("fontMetricsByUtf16"))
+        assertTrue(paragraphProducer.contains("if (useZhLayout)"))
+        assertFalse(coordinator.contains("zhBodyMetricsSupported"))
+        assertFalse(coordinator.contains("titleZhMetricsSupported"))
         assertTrue(htmlProducer.contains("applyHighlightStyles(edgeSpanned, chapterStartUtf16, highlightRanges, paragraphEdges, paint)"))
         assertFalse(coordinator.contains("html-highlight-paragraph-edge-spacing-unsupported"))
         assertFalse(coordinator.contains("html-highlight-horizontal-padding-unsupported"))

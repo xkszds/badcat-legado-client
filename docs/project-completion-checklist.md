@@ -1,3 +1,10 @@
+## 1796 — Port pinned per-line font metrics into ZhLayout highlight reflow (SOURCE + ANDROID/CONTRACT REGRESSIONS ADDED; NOT RUN)
+
+- 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `33bd7c754c628e9db0942ba4cc4e5d7e33069335`。
+- Fixed the ZhLayout metric path against the pinned `TextChapterLayout` line-metric algorithm. ZhLayout returns zero for Layout line-top/baseline/bottom APIs, so the previous generic “measured metric run” branch collapsed vertical geometry whenever letter-spacing or reserved-padding width overrides were present. ZhLayout now advances each line using its measured base line height and per-line ascent/descent; font-size runs capture styled-paint font/ink bounds per UTF-16 code point and expand only the lines they touch.
+- Removed the coordinator's ZhLayout font-size fallback for supported text/title ranges. The existing title-anchor UTF-16 equality fence, request-fenced second pass, image/title-image/centering restrictions and image-placeholder overlap guard remain in force.
+- Added regressions for non-zero ZhLayout line progression under letter-spacing, per-line font-size height changes in body and title, and stable UTF-16 positions/anchors. Tests NOT EXECUTED; compilation unverified. No CI/workflow/build/APK/server/original APK/data action.
+
 ## 1795 — Allow text metric reflow around measured inline/standalone images (SOURCE + ANDROID/CONTRACT REGRESSIONS ADDED; NOT RUN)
 
 - 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `fc76ade9777d46d6c04d5445ccb5a138ca89563e`。
