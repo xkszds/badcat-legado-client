@@ -38,7 +38,7 @@ internal object LegadoPageHtmlLayoutProducer {
         require(topPx.isFinite() && topPx >= 0f)
         require(lineWidthPx > 0 && visibleWidthPx > 0)
 
-        val spanned = LegadoPageHtmlSpannedParser.parse(html, paint.density.coerceAtLeast(0.1f))
+        val spanned = LegadoPageHtmlSpannedParser.parse(\n            html, paint.density.coerceAtLeast(0.1f), imageSizes, visibleWidthPx,\n        )
         if (spanned.isEmpty()) return Result(emptyList(), chapterStartUtf16 + 1, topPx, true)
         val layout = StaticLayout.Builder
             .obtain(spanned, 0, spanned.length, paint, lineWidthPx)
@@ -82,6 +82,8 @@ internal object LegadoPageHtmlLayoutProducer {
                     if (!resolved.isInline) {
                         return incomplete(lines, chapterStartUtf16 + spanned.length + 1, lineTop, "html-standalone-image-requires-page-dispatch")
                     }
+                    val resolvedSize = resolved.imageSize
+                        ?: return incomplete(lines, chapterStartUtf16 + spanned.length + 1, lineTop, "html-image-size-unavailable")
                     val left = layout.getPrimaryHorizontal(index)
                     val right = layout.getPrimaryHorizontal(next)
                     columns += LegadoPageImageColumn(
@@ -89,7 +91,7 @@ internal object LegadoPageHtmlLayoutProducer {
                         endPx = maxOf(left, right),
                         chapterStart = chapterStartUtf16 + index,
                         source = source,
-                        imageSize = resolved.imageSize,
+                        imageSize = resolvedSize,
                         touchExtensionPx = 0f,
                         click = resolved.click,
                     )

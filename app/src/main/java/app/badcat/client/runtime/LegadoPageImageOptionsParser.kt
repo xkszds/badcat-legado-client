@@ -126,6 +126,16 @@ internal object LegadoPageImageOptionsParser {
         )
     }
 
+    /** Intrinsic dimensions supplied to Html.ImageGetter before StaticLayout shaping. */
+    fun resolveHtmlImageSize(
+        source: String,
+        imageSizes: Map<String, LegadoPageImageSize>,
+        visibleWidthPx: Int,
+    ): LegadoPageImageSize? {
+        require(visibleWidthPx > 0)
+        return applyWidth(imageSizes[source], parseOptions(source).width, visibleWidthPx)
+    }
+
     fun resolveInline(
         image: LegadoPageChapterContentPlan.ImageReference,
         globalImageStyle: String?,

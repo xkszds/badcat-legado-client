@@ -1,3 +1,10 @@
+## 1730 — Measure HTML inline images before Spanned shaping (SOURCE + ANDROID REGRESSION ADDED, NOT RUN)
+
+- 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `44bb8a4a8e08ac8b33b45dec8fa6b00e5fd6204b`。
+- HTML ImageGetter now receives the immutable cached image-size snapshot and visible width, applies the pinned per-image width option before StaticLayout shaping, and sets the placeholder drawable bounds. The HTML producer uses the same option resolver and rejects an image when its actual dimensions are unavailable instead of accepting a collapsed zero-width span.
+- Added Android regression sources for ImageGetter dimensions and the measured inline HTML image column. NOT EXECUTED; compilation unverified.
+- HTML original-markup/Spanned source mapping remains null; standalone HTML image page dispatch, live reader measured-page publication, title-review/highlight completion and page-layout lifecycle remain open. No build/CI/APK/workflow/server/original-app/data action; UI unchanged.
+
 ## 1729 — Replace obsolete HTML fail-stop regression with measured-dispatch coverage (REGRESSION SOURCE CORRECTED, NOT RUN)
 
 - 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `22e3946a819e89cf26e1e690d8d2adb65f38a5a4`。

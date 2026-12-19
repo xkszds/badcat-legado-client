@@ -1,6 +1,8 @@
 package app.badcat.client.runtime
 
 import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
 import android.graphics.Paint
 import android.text.Editable
 import android.text.Html
@@ -18,9 +20,27 @@ internal object LegadoPageHtmlSpannedParser {
     const val HR_PLACE_STR = "———"
     private const val BUTTON_SPLIT = "@onclick:"
 
-    fun parse(html: String, density: Float): Spanned {
+    fun parse(
+        html: String,
+        density: Float,
+        imageSizes: Map<String, LegadoPageImageSize> = emptyMap(),
+        visibleWidthPx: Int = 1,
+    ): Spanned {
         require(density.isFinite() && density > 0f)
-        return Html.fromHtml(html, Html.FROM_HTML_MODE_COMPACT, null, TagHandler(density))
+        require(visibleWidthPx > 0)
+        val imageGetter = Html.ImageGetter { source ->
+            val size = LegadoPageImageOptionsParser.resolveHtmlImageSize(
+                source, imageSizes, visibleWidthPx,
+            )
+            ColorDrawable(Color.TRANSPARENT).apply {
+                setBounds(
+                    0, 0,
+                    size?.widthPx ?: dp(1, density),
+                    size?.heightPx ?: dp(1, density),
+                )
+            }
+        }
+        return Html.fromHtml(html, Html.FROM_HTML_MODE_COMPACT, imageGetter, TagHandler(density))
     }
 
     internal class ButtonSpan(

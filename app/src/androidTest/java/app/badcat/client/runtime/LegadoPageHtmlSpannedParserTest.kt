@@ -42,4 +42,20 @@ class LegadoPageHtmlSpannedParserTest {
             parsed.getSpans(0, parsed.length, LegadoPageHtmlSpannedParser.ButtonSpan::class.java).size,
         )
     }
+    @Test
+    fun imageGetterAppliesCapturedAndPerUrlScaledDimensionsBeforeLayout() {
+        val source = """cover.png,{"style":"TEXT","width":"50%"}"""
+        val encodedSource = source.replace('"', "&quot;")
+        val parsed = LegadoPageHtmlSpannedParser.parse(
+            """<img src="$encodedSource">""",
+            density = 1f,
+            imageSizes = mapOf(source to LegadoPageImageSize(80, 40)),
+            visibleWidthPx = 300,
+        )
+        val span = parsed.getSpans(0, parsed.length, android.text.style.ImageSpan::class.java).single()
+        assertEquals(source, span.source)
+        assertEquals(150, span.drawable.bounds.width())
+        assertEquals(75, span.drawable.bounds.height())
+    }
+
 }

@@ -37,4 +37,26 @@ class LegadoPageHtmlLayoutProducerTest {
         assertTrue(columns.filterIsInstance<LegadoPageHtmlColumn>()
             .any { it.isHorizontalRule })
     }
+    @Test
+    fun htmlInlineImageUsesCapturedDimensionsDuringStaticLayoutMeasurement() {
+        val source = """cover.png,{"style":"TEXT","width":"50%"}"""
+        val encodedSource = source.replace('"', "&quot;")
+        val result = LegadoPageHtmlLayoutProducer.produce(
+            html = """<img src="$encodedSource">""",
+            paint = TextPaint().apply { textSize = 20f },
+            chapterStartUtf16 = 0,
+            paragraphNumber = 1,
+            topPx = 0f,
+            lineWidthPx = 300,
+            imageStyle = "FULL",
+            imageSizes = mapOf(source to LegadoPageImageSize(80, 40)),
+            visibleWidthPx = 300,
+        )
+        val image = result.measuredLines.flatMap { it.columns }
+            .filterIsInstance<LegadoPageImageColumn>().single()
+        assertTrue(result.isComplete)
+        assertEquals(LegadoPageImageSize(150, 75), image.imageSize)
+        assertEquals(150f, image.endPx - image.startPx, 1f)
+    }
+
 }
