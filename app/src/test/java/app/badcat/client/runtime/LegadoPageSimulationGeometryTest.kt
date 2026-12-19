@@ -53,6 +53,21 @@ class LegadoPageSimulationGeometryTest {
     }
 
     @Test
+    fun simulationShadowPalettesFollowPinnedGradientOrientation() {
+        val pinnedPalette = intArrayOf(0x11, 0x22, 0x33)
+        assertEquals(
+            listOf(0x11, 0x22, 0x33),
+            LegadoPageSimulationGeometry.orientGradientColors(pinnedPalette, reverse = false).toList(),
+        )
+        assertEquals(
+            listOf(0x33, 0x22, 0x11),
+            LegadoPageSimulationGeometry.orientGradientColors(pinnedPalette, reverse = true).toList(),
+        )
+        // The helper must not mutate the caller-owned palette.
+        assertEquals(listOf(0x11, 0x22, 0x33), pinnedPalette.toList())
+    }
+
+    @Test
     fun foldProgressAndEdgeRemainBounded() {
         assertEquals(1f, LegadoPageSimulationGeometry.progress(1, -900f, 300f), 0.001f)
         assertEquals(0f, LegadoPageSimulationGeometry.foldX(300f, 1, 2f), 0.001f)

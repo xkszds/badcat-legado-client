@@ -1,3 +1,10 @@
+## 1831 — Match simulation shadow gradient direction for all four fold corners (SOURCE + JVM REGRESSION ADDED; NOT RUN)
+
+- 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `5e7fa5f57dbf13e666220d4b24f1a4afcf192b31`。
+- Compared the pinned `SimulationPageDelegate` GradientDrawable orientations with the native Canvas LinearGradient coordinates. The native renderer previously kept all palettes left-to-right/top-to-bottom, while upstream reverses folder/back/front shadow orientation for the opposite corner family.
+- Added a copy-safe palette orientation helper and applied the pinned direction to folded-back, folder and both front-shadow gradients. The previous record 1830 two-axis folder-shadow width correction remains intact. Added a JVM regression for forward/reversed palettes and caller-array immutability.
+- Source and regression added; JVM/Android tests NOT EXECUTED and compilation unverified. GradientDrawable raster parity, API 28/35 rendering and real-chapter gesture verification remain open. No CI/workflow/APK/server/original APK/data action; existing UI unchanged.
+
 ## 1830 — Match upstream simulation fold-back shadow width on both Bezier axes (SOURCE + JVM REGRESSION ADDED; NOT RUN)
 
 - 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `d26145f5d33a0070a7e9f67f0383fe8f76a33561`。

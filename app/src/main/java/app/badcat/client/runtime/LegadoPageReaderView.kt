@@ -844,7 +844,10 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         } else frame.start1.x
         pageTurnShadowPaint.shader = LinearGradient(
             backShadowLeft, 0f, backShadowRight, 0f,
-            intArrayOf(0xFF111111.toInt(), 0x11111111),
+            LegadoPageSimulationGeometry.orientGradientColors(
+                intArrayOf(0xFF111111.toInt(), 0x11111111),
+                reverse = frame.corner.isRightTopOrLeftBottom,
+            ),
             null, Shader.TileMode.CLAMP,
         )
         canvas.rotate(frame.degrees, frame.start1.x, frame.start1.y)
@@ -896,7 +899,10 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         } else frame.start1.x + 1f
         pageTurnShadowPaint.shader = LinearGradient(
             folderLeft, 0f, folderRight, 0f,
-            intArrayOf(0x00333333, 0xB0333333.toInt()),
+            LegadoPageSimulationGeometry.orientGradientColors(
+                intArrayOf(0x00333333, 0xB0333333.toInt()),
+                reverse = !frame.corner.isRightTopOrLeftBottom,
+            ),
             null, Shader.TileMode.CLAMP,
         )
         canvas.rotate(frame.degrees, frame.start1.x, frame.start1.y)
@@ -947,7 +953,10 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         val firstRight = if (frame.corner.isRightTopOrLeftBottom) frame.control1.x + 25f else frame.control1.x + 1f
         pageTurnShadowPaint.shader = LinearGradient(
             firstLeft, 0f, firstRight, 0f,
-            intArrayOf(0x80111111.toInt(), 0x11111111),
+            LegadoPageSimulationGeometry.orientGradientColors(
+                intArrayOf(0x80111111.toInt(), 0x11111111),
+                reverse = !frame.corner.isRightTopOrLeftBottom,
+            ),
             null, Shader.TileMode.CLAMP,
         )
         val firstAngle = Math.toDegrees(

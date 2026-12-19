@@ -48,6 +48,10 @@ internal object LegadoPageSimulationGeometry {
         return minOf(horizontal, vertical)
     }
 
+    /** Returns a fresh gradient palette in the requested draw direction. */
+    fun orientGradientColors(colors: IntArray, reverse: Boolean): IntArray =
+        if (reverse) colors.reversedArray() else colors.copyOf()
+
     fun corner(width: Int, height: Int, x: Float, y: Float): LegadoPageSimulationCorner {
         require(width > 0 && height > 0 && x.isFinite() && y.isFinite())
         val cornerX = if (x <= width / 2f) 0 else width
