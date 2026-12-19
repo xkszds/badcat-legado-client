@@ -1,3 +1,9 @@
+## 1716 — Match exact pinned HTML span measurement metrics (PHASE 3; SOURCE CORRECTION, REGRESSION SOURCE RETAINED, NOT RUN)
+
+- 日期：2026-12-19；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9；基于 main acfdb069f090a4d7fc4ac2e9f1730658db9f8819.
+- Follow-up source comparison corrected the new parser's span metrics to the pinned TagHandler exactly: button width truncates measured text plus horizontal padding before adding margins; HR width truncates the measured placeholder; both spans update only the upstream ascent/descent fields and leave top/bottom untouched.
+- No new test execution or build. Existing 1715 Android regression source remains NOT EXECUTED. Full HTML StaticLayout/image columns/source mapping remain open; no CI/APK/workflow/server/original-app/data action; UI unchanged.
+
 ## 1715 — Preserve pinned HTML button/HR spans during <usehtml> parsing (PHASE 3; PARSER + ANDROID REGRESSION ADDED, NOT RUN)
 
 - 日期：2026-12-19；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9；基于 main d24aba74bede9147a28c840d0d5cbb2a93c0586e.

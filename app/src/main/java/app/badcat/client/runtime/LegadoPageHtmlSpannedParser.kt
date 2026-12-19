@@ -7,7 +7,6 @@ import android.text.Html
 import android.text.Spanned
 import android.text.style.ReplacementSpan
 import org.xml.sax.XMLReader
-import kotlin.math.ceil
 import kotlin.math.roundToInt
 
 /**
@@ -39,10 +38,9 @@ internal object LegadoPageHtmlSpannedParser {
                 val metrics = paint.fontMetricsInt
                 it.ascent = metrics.ascent - margin
                 it.descent = metrics.descent + margin
-                it.top = minOf(metrics.top, it.ascent)
-                it.bottom = maxOf(metrics.bottom, it.descent)
             }
-            return ceil(paint.measureText(text, start, end)).toInt() + 2 * (margin + padding)
+            val textWidth = (paint.measureText(text, start, end) + 2 * padding).toInt()
+            return textWidth + 2 * margin
         }
 
         // The HTML column renderer paints the button from this span's metadata.
@@ -61,10 +59,8 @@ internal object LegadoPageHtmlSpannedParser {
             fm?.let {
                 it.ascent = -margin
                 it.descent = margin
-                it.top = -margin
-                it.bottom = margin
             }
-            return text?.let { ceil(paint.measureText(it, start, end)).toInt() } ?: 0
+            return text?.let { paint.measureText(it, start, end).toInt() } ?: 0
         }
 
         // The HTML column renderer draws the rule across the measured line.
