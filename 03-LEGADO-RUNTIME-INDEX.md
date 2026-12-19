@@ -1,3 +1,15 @@
+## 1836 — Isolate native punctuation advances from HTML cells in HighlightSpacing (SOURCE + INSTRUMENTATION REGRESSION ADDED; LOCAL SMOKE PASSED)
+
+- 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `3e7b6d4f1019e2d10d48fd21be2be8d99da611d6`。
+- Reworked native neighbour-advance measurement into contiguous homogeneous runs: plain-text runs use their own captured paint metrics and punctuation compression; HTML columns use their own captured HTML paint and native measured text advance; images/other columns break runs. A first HTML line can no longer disable punctuation compression for following plain-text lines or lend its paint metrics to unrelated text.
+- Added a regression where an HTML first line precedes highlighted plain text, adjacent punctuation and an image; adjacent punctuation compression must affect remaining image clearance. Local Kotlin smoke compilation passed for the run-isolation logic. Android/JUnit tests NOT EXECUTED; no CI/workflow/APK/server/original APK/data action.
+
+## 1835 — Bound CSS sibling-selector memory to a linked previous-sibling chain (SOURCE OPTIMIZATION; LOCAL SMOKE PASSED)
+
+- 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `3e7b6d4f1019e2d10d48fd21be2be8d99da611d6`。
+- Replaced per-element copies of the full previous-sibling list with one linked `previousSibling` reference. Adjacent `+` checks the immediate previous element; general sibling `~` walks the linked chain. This keeps retained sibling history linear in the number of elements instead of quadratic for long chapters.
+- Local Kotlin smoke compilation passed for the linked adjacent/general sibling matching logic. Android parser/JUnit tests NOT EXECUTED; no CI/workflow/APK/server/original APK/data action.
+
 ## 1834 — Support adjacent and general sibling combinators in native embedded CSS (SOURCE + ANDROID REGRESSION ADDED; NOT RUN)
 
 - 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `3d9452617b27ff10bf2db1b34a8440e4811da348`。

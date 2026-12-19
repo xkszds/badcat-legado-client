@@ -451,6 +451,56 @@ class LegadoPageHighlightSpacingTest {
     }
 
     @Test
+    fun htmlFirstLineDoesNotDisablePunctuationCompressionForFollowingPlainTextRun() {
+        val paint = TextPaint().apply { textSize = 8f; density = 1f }
+        val metrics = LegadoPageTextPaintMetrics.capture(paint)
+        val html = LegadoPageMeasuredLineInput(
+            text = "H", chapterPosition = 0, paragraphNumber = 1,
+            lineTopPx = 0f, lineBasePx = 8f, lineBottomPx = 10f,
+            isHtml = true, paintMetrics = metrics,
+            columns = listOf(LegadoPageHtmlColumn(
+                startPx = 0f, endPx = 8f, chapterStart = 0, chapterEnd = 1,
+                text = "H", textSizePx = 8f, textColor = null, linkUrl = null,
+            )),
+        )
+        val highlighted = LegadoPageMeasuredLineInput(
+            text = "A", chapterPosition = 1, paragraphNumber = 1,
+            lineTopPx = 10f, lineBasePx = 18f, lineBottomPx = 20f,
+            paintMetrics = metrics,
+            columns = listOf(LegadoPageTextColumn(8f, 12f, 1, 2, "A")),
+        )
+        val punctuation = LegadoPageMeasuredLineInput(
+            text = "，。", chapterPosition = 2, paragraphNumber = 1,
+            lineTopPx = 20f, lineBasePx = 28f, lineBottomPx = 30f,
+            paintMetrics = metrics,
+            columns = listOf(LegadoPageTextColumn(12f, 28f, 2, 4, "，。")),
+        )
+        val image = LegadoPageMeasuredLineInput(
+            text = " ", chapterPosition = 4, paragraphNumber = 1,
+            lineTopPx = 30f, lineBasePx = 50f, lineBottomPx = 50f,
+            isImage = true, isParagraphEnd = true,
+            columns = listOf(LegadoPageImageColumn(
+                0f, 60f, 4, "next.png", LegadoPageImageSize(60, 30), 0f,
+            )),
+        )
+        val style = HighlightStyle(
+            fill = Color.RED,
+            fillShape = HighlightStyle.FillShape.PILL,
+            pillPaddingScale = 2f,
+        )
+        val ranges = listOf(LegadoPageHighlightRange(1, 2, style))
+        val uncompressed = LegadoPageHighlightSpacing.resolve(
+            listOf(html, highlighted, punctuation, image), ranges, PunctuationCompressMode.None,
+        )
+        val compressed = LegadoPageHighlightSpacing.resolve(
+            listOf(html, highlighted, punctuation, image), ranges, PunctuationCompressMode.Adjacent,
+        )
+        val uncompressedImage = uncompressed.measuredLines.last().columns.single() as LegadoPageImageColumn
+        val compressedImage = compressed.measuredLines.last().columns.single() as LegadoPageImageColumn
+        assertTrue(compressedImage.startPx > uncompressedImage.startPx)
+    }
+
+    @Test
     fun pillOnlyNeighbourAdvanceIncludesPunctuationCompression() {
         val paint = TextPaint().apply { textSize = 8f; density = 1f }
         val metrics = LegadoPageTextPaintMetrics.capture(paint)

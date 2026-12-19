@@ -145,14 +145,14 @@ internal object LegadoPageHtmlSpannedParser {
     }
 
 
-    private data class CssElement(
+    private class CssElement(
         val tag: String,
         val id: String?,
         val classes: Set<String>,
         val attributes: Map<String, String>,
         val childIndex: Int,
         val typeIndex: Int,
-        val previousSiblings: List<CssElement>,
+        val previousSibling: CssElement?,
     )
 
     private data class CssAttribute(
@@ -256,11 +256,17 @@ internal object LegadoPageHtmlSpannedParser {
                             elementAncestors.take(candidate),
                         )
                     }
-                    '+' -> element.previousSiblings.lastOrNull()?.let { previous ->
+                    '+' -> element.previousSibling?.let { previous ->
                         matchesAt(compoundIndex - 1, previous, elementAncestors)
                     } == true
-                    '~' -> element.previousSiblings.asReversed().any { previous ->
-                        matchesAt(compoundIndex - 1, previous, elementAncestors)
+                    '~' -> {
+                        var previous = element.previousSibling
+                        var matched = false
+                        while (previous != null && !matched) {
+                            matched = matchesAt(compoundIndex - 1, previous, elementAncestors)
+                            previous = previous.previousSibling
+                        }
+                        matched
                     }
                     else -> false
                 }
@@ -272,7 +278,7 @@ internal object LegadoPageHtmlSpannedParser {
     private class CssSiblingCounter {
         private var childCount = 0
         private val typeCounts = HashMap<String, Int>()
-        private val siblings = ArrayList<CssElement>()
+        private var lastSibling: CssElement? = null
 
         fun next(tag: String): Pair<Int, Int> {
             childCount++
@@ -282,10 +288,10 @@ internal object LegadoPageHtmlSpannedParser {
             return childCount to typeCount
         }
 
-        fun previousSiblings(): List<CssElement> = siblings.toList()
+        fun previousSibling(): CssElement? = lastSibling
 
         fun add(element: CssElement) {
-            siblings += element
+            lastSibling = element
         }
     }
 
@@ -374,7 +380,7 @@ internal object LegadoPageHtmlSpannedParser {
                     attributes = attributes,
                     childIndex = childIndex,
                     typeIndex = typeIndex,
-                    previousSiblings = parentCounter.previousSiblings(),
+                    previousSibling = parentCounter.previousSibling(),
                 )
                 parentCounter.add(element)
                 output.append(applyCssRulesToTag(tag, rules, ancestors, element))

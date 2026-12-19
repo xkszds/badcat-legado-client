@@ -237,48 +237,65 @@ internal object LegadoPageHighlightSpacing {
         punctuationMode: PunctuationCompressMode,
     ) {
         if (cells.isEmpty() || cells.none { cell -> cell.style?.let { needsSpacing(it) } == true }) return
-        val cellTexts = cells.map { cell ->
+        var index = 0
+        while (index < cells.size) {
+            val cell = cells[index]
             when (val column = cell.column) {
-                is LegadoPageTextColumn -> column.text
-                is LegadoPageHtmlColumn -> column.text
-                else -> "\uFFFC".repeat((column.chapterEnd - column.chapterStart).coerceAtLeast(0))
-            }
-        }
-        val paragraphText = cellTexts.joinToString("")
-        val firstLine = lines[cells.first().lineIndex]
-        val baseSizes = cells.map { baseFontSize(it, lines) }.distinct()
-        baseSizes.forEach { size ->
-            val paint = firstLine.paintMetrics?.createTextPaint() ?: TextPaint()
-            paint.textSize = size
-            val widths = FloatArray(paragraphText.length)
-            paint.getTextWidthsCompat(paragraphText, widths, 0f)
-            if (!firstLine.isHtml && !firstLine.isTitle) {
-                PunctuationCompressor(paint).beginParagraph(paragraphText, widths, punctuationMode)
-            }
-            var offset = 0
-            cells.forEachIndexed { index, cell ->
-                val cellText = cellTexts[index]
-                val end = offset + cellText.length
-                if (baseTextSize(cell, lines) == size) {
-                    when (val column = cell.column) {
-                        is LegadoPageTextColumn -> {
-                            var advance = 0f
-                            for (position in offset until end) advance += widths[position]
-                            cell.nativeAdvancePx = advance
-                        }
-                        is LegadoPageHtmlColumn -> {
-                            val htmlPaint = lines[cell.lineIndex].paintMetrics?.createTextPaint()
-                                ?: TextPaint()
-                            applyHtmlPaint(htmlPaint, column)
-                            cell.nativeAdvancePx = minOf(
-                                (column.endPx - column.startPx).coerceAtLeast(0f),
-                                htmlPaint.measureText(column.text),
-                            )
-                        }
-                        else -> Unit
+                is LegadoPageTextColumn -> {
+                    val line = lines[cell.lineIndex]
+                    val baseSize = baseFontSize(cell, lines)
+                    if (line.isHtml || line.isTitle) {
+                        val paint = line.paintMetrics?.createTextPaint() ?: TextPaint()
+                        paint.textSize = baseSize
+                        cell.nativeAdvancePx = minOf(
+                            (column.endPx - column.startPx).coerceAtLeast(0f),
+                            paint.measureText(column.text),
+                        )
+                        index++
+                        continue
                     }
+                    val run = ArrayList<Cell>()
+                    var cursor = index
+                    while (cursor < cells.size) {
+                        val candidate = cells[cursor]
+                        if (candidate.column !is LegadoPageTextColumn) break
+                        val candidateLine = lines[candidate.lineIndex]
+                        if (candidateLine.isHtml || candidateLine.isTitle ||
+                            baseFontSize(candidate, lines) != baseSize ||
+                            candidateLine.paintMetrics != line.paintMetrics
+                        ) break
+                        run += candidate
+                        cursor++
+                    }
+                    val runText = run.joinToString("") { (it.column as LegadoPageTextColumn).text }
+                    if (runText.isNotEmpty()) {
+                        val paint = line.paintMetrics?.createTextPaint() ?: TextPaint()
+                        paint.textSize = baseSize
+                        val widths = FloatArray(runText.length)
+                        paint.getTextWidthsCompat(runText, widths, 0f)
+                        PunctuationCompressor(paint).beginParagraph(runText, widths, punctuationMode)
+                        var offset = 0
+                        run.forEach { runCell ->
+                            val text = (runCell.column as LegadoPageTextColumn).text
+                            val endOffset = offset + text.length
+                            var advance = 0f
+                            for (position in offset until endOffset) advance += widths[position]
+                            runCell.nativeAdvancePx = advance
+                            offset = endOffset
+                        }
+                    }
+                    index = cursor
                 }
-                offset = end
+                is LegadoPageHtmlColumn -> {
+                    val htmlPaint = lines[cell.lineIndex].paintMetrics?.createTextPaint() ?: TextPaint()
+                    applyHtmlPaint(htmlPaint, column)
+                    cell.nativeAdvancePx = minOf(
+                        (column.endPx - column.startPx).coerceAtLeast(0f),
+                        htmlPaint.measureText(column.text),
+                    )
+                    index++
+                }
+                else -> index++
             }
         }
     }
