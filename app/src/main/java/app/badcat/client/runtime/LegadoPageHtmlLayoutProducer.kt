@@ -54,21 +54,35 @@ internal object LegadoPageHtmlLayoutProducer {
             .setUseLineSpacingFromFallbacks(true)
             .build()
         val lines = ArrayList<LegadoPageMeasuredLineInput>(layout.lineCount)
-        // Pinned setTypeHtml dispatches standalone ImageSpans immediately via setTypeImage().
         var durY = topPx
 
         for (lineIndex in 0 until layout.lineCount) {
             val start = layout.getLineStart(lineIndex)
             val end = layout.getLineEnd(lineIndex)
             if (start == end) continue
-            val lineText = spanned.subSequence(start, end).toString()
             val staticLineTop = layout.getLineTop(lineIndex)
             val lineHeight = (layout.getLineBottom(lineIndex) - staticLineTop).toFloat()
-            val lineTop = durY
-            val lineBottom = lineTop + lineHeight
-            val baseline = lineTop + layout.getLineBaseline(lineIndex) - staticLineTop
-            val columns = ArrayList<LegadoPageMeasuredColumn>()
+            val baselineOffset = layout.getLineBaseline(lineIndex) - staticLineTop
+            var segmentStart = start
+            var segmentColumns = ArrayList<LegadoPageMeasuredColumn>()
             var index = start
+
+            fun appendSegment(segmentEnd: Int) {
+                if (segmentEnd <= segmentStart) return
+                val segmentTop = durY
+                val segmentBottom = segmentTop + lineHeight
+                lines += LegadoPageMeasuredLineInput(
+                    text = spanned.subSequence(segmentStart, segmentEnd).toString(),
+                    chapterPosition = chapterStartUtf16 + segmentStart,
+                    paragraphNumber = paragraphNumber,
+                    lineTopPx = segmentTop,
+                    lineBasePx = (segmentTop + baselineOffset).coerceIn(segmentTop, segmentBottom),
+                    lineBottomPx = segmentBottom,
+                    columns = segmentColumns.toList(),
+                )
+                durY += lineHeight
+                segmentColumns = ArrayList()
+            }
 
             while (index < end) {
                 val next = (index + Character.charCount(Character.codePointAt(spanned, index))).coerceAtMost(end)
@@ -82,20 +96,20 @@ internal object LegadoPageHtmlLayoutProducer {
                 if (image != null) {
                     val source = image.source
                     if (source.isNullOrBlank()) {
-                        return incomplete(lines, chapterStartUtf16 + spanned.length + 1, lineTop, "html-image-source-missing")
+                        return incomplete(lines, chapterStartUtf16 + spanned.length + 1, durY, "html-image-source-missing")
                     }
                     val resolved = LegadoPageImageOptionsParser.resolveHtml(
                         image = LegadoPageChapterContentPlan.ImageReference(source, index, next, value),
                         globalImageStyle = imageStyle,
                         imageSizes = imageSizes,
                         visibleWidthPx = visibleWidthPx,
-                    ) ?: return incomplete(lines, chapterStartUtf16 + spanned.length + 1, lineTop, "html-image-unresolved")
+                    ) ?: return incomplete(lines, chapterStartUtf16 + spanned.length + 1, durY, "html-image-unresolved")
                     val resolvedSize = resolved.imageSize
                         ?: return incomplete(lines, chapterStartUtf16 + spanned.length + 1, durY, "html-image-size-unavailable")
                     if (resolved.isInline) {
                         val left = layout.getPrimaryHorizontal(index)
                         val right = layout.getPrimaryHorizontal(next)
-                        columns += LegadoPageImageColumn(
+                        segmentColumns += LegadoPageImageColumn(
                             startPx = minOf(left, right),
                             endPx = maxOf(left, right),
                             chapterStart = chapterStartUtf16 + index,
@@ -108,6 +122,9 @@ internal object LegadoPageHtmlLayoutProducer {
                         if (visibleHeightPx <= 0) {
                             return incomplete(lines, chapterStartUtf16 + spanned.length + 1, durY, "html-standalone-image-viewport-unavailable")
                         }
+                        // Keep measured chapter positions monotonic: flush preceding text,
+                        // emit the one-character image line, then continue after its placeholder.
+                        appendSegment(index)
                         val imageLine = LegadoPageStandaloneImageLayoutProducer.produce(
                             source = source,
                             click = resolved.click,
@@ -125,6 +142,7 @@ internal object LegadoPageHtmlLayoutProducer {
                         )
                         lines += imageLine.line.copy(startsNewPage = imageLine.startsNewPage)
                         durY = imageLine.nextTopPx
+                        segmentStart = next
                     }
                     index = next
                     continue
@@ -134,7 +152,7 @@ internal object LegadoPageHtmlLayoutProducer {
                 if (button != null) {
                     val left = layout.getPrimaryHorizontal(index)
                     val right = layout.getPrimaryHorizontal(next)
-                    columns += LegadoPageButtonColumn(
+                    segmentColumns += LegadoPageButtonColumn(
                         startPx = minOf(left, right),
                         endPx = maxOf(left, right),
                         chapterStart = chapterStartUtf16 + index,
@@ -159,7 +177,7 @@ internal object LegadoPageHtmlLayoutProducer {
                 val link = spanned.getSpans(index, next, URLSpan::class.java).firstOrNull()?.url
                 val left = layout.getPrimaryHorizontal(index)
                 val right = layout.getPrimaryHorizontal(next)
-                columns += LegadoPageHtmlColumn(
+                segmentColumns += LegadoPageHtmlColumn(
                     startPx = if (isRule) 0f else minOf(left, right),
                     endPx = if (isRule) lineWidthPx.toFloat() else maxOf(left, right),
                     chapterStart = chapterStartUtf16 + index,
@@ -173,16 +191,7 @@ internal object LegadoPageHtmlLayoutProducer {
                 index = next
             }
 
-            lines += LegadoPageMeasuredLineInput(
-                text = lineText,
-                chapterPosition = chapterStartUtf16 + start,
-                paragraphNumber = paragraphNumber,
-                lineTopPx = lineTop,
-                lineBasePx = baseline.coerceIn(lineTop, lineBottom),
-                lineBottomPx = lineBottom,
-                columns = columns,
-            )
-            durY += lineHeight
+            appendSegment(end)
         }
 
         return Result(

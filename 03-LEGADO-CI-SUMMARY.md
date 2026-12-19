@@ -1,3 +1,10 @@
+## 1735 — Keep HTML standalone-image lines in monotonic chapter order (SOURCE + ANDROID REGRESSION UPDATED, NOT RUN)
+
+- 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `df3f31d266b4c1213996accd7f2a1755181db1d7`。
+- Follow-up assembler-contract review found that emitting a standalone image before its containing HTML line left measured chapter positions out of order (the image placeholder can occur after the line's initial text). The HTML producer now flushes the preceding text segment, emits the one-UTF-16-unit standalone image line at its exact placeholder position, and continues with the following segment. This preserves monotonic source positions and keeps text before/after the image on the correct sides of the image-owned page transition.
+- Extended the HTML standalone-image regression to assert nondecreasing measured chapter positions.
+- Raw-markup-to-Spanned mapping remains open and HTML sourceLayoutMap remains null. Regression sources NOT EXECUTED; compilation unverified. No CI/workflow/build/APK/server/original-app/data action; UI unchanged.
+
 ## 1734 — Dispatch standalone HTML ImageSpans through pinned image-page geometry (SOURCE + ANDROID REGRESSION ADDED, NOT RUN)
 
 - 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `ee93da4d26b7acafaa848fb80fda27933e89c570`。

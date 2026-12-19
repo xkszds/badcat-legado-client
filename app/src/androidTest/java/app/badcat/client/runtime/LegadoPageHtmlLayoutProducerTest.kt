@@ -85,6 +85,7 @@ class LegadoPageHtmlLayoutProducerTest {
         assertTrue(imageLine.startsNewPage)
         assertTrue(result.measuredLines.any { it.text.contains("before") })
         assertTrue(result.measuredLines.any { it.text.contains("after") })
+        assertTrue(result.measuredLines.zipWithNext().all { (a, b) -> b.chapterPosition >= a.chapterPosition })
     }
 
 }
