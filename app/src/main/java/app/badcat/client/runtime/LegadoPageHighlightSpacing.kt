@@ -237,6 +237,10 @@ internal object LegadoPageHighlightSpacing {
         punctuationMode: PunctuationCompressMode,
     ) {
         if (cells.isEmpty() || cells.none { cell -> cell.style?.let { needsSpacing(it) } == true }) return
+        // Pinned HighlightSpacing gates punctuation compression for the entire paragraph
+        // using its first line, even when later lines are native text after an HTML line.
+        val paragraphFirstLine = lines[cells.first().lineIndex]
+        val compressParagraph = !paragraphFirstLine.isHtml && !paragraphFirstLine.isTitle
         var index = 0
         while (index < cells.size) {
             val cell = cells[index]
@@ -273,7 +277,9 @@ internal object LegadoPageHighlightSpacing {
                         paint.textSize = baseSize
                         val widths = FloatArray(runText.length)
                         paint.getTextWidthsCompat(runText, widths, 0f)
-                        PunctuationCompressor(paint).beginParagraph(runText, widths, punctuationMode)
+                        if (compressParagraph) {
+                            PunctuationCompressor(paint).beginParagraph(runText, widths, punctuationMode)
+                        }
                         var offset = 0
                         run.forEach { runCell ->
                             val text = (runCell.column as LegadoPageTextColumn).text

@@ -342,7 +342,7 @@ class LegadoPageHighlightSpacingTest {
         val uncompressedImage = uncompressed.measuredLines[3].columns.single() as LegadoPageImageColumn
         val compressedImage = compressed.measuredLines[3].columns.single() as LegadoPageImageColumn
 
-        assertTrue(compressedImage.startPx > uncompressedImage.startPx)
+        assertEquals(uncompressedImage.startPx, compressedImage.startPx, 0f)
         assertEquals(60f, compressedImage.endPx, 0f)
         assertEquals(listOf(0, 1, 3, 4), compressed.measuredLines.map { it.chapterPosition })
         assertEquals(4, compressedImage.chapterStart)
@@ -451,7 +451,7 @@ class LegadoPageHighlightSpacingTest {
     }
 
     @Test
-    fun htmlFirstLineDoesNotDisablePunctuationCompressionForFollowingPlainTextRun() {
+    fun htmlFirstLineRetainsPinnedParagraphWidePunctuationGate() {
         val paint = TextPaint().apply { textSize = 8f; density = 1f }
         val metrics = LegadoPageTextPaintMetrics.capture(paint)
         val html = LegadoPageMeasuredLineInput(

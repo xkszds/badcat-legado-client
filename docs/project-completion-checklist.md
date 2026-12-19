@@ -1,3 +1,10 @@
+## 1841 — Preserve the pinned first-line paragraph gate for HighlightSpacing punctuation compression (SOURCE + INSTRUMENTATION REGRESSION UPDATED; NOT RUN)
+
+- 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `3d4eabd6f253d8f80fcf437dde50f26aff402c95`。
+- A pinned-source recheck found record 1836 had changed an upstream semantic: `HighlightSpacing.resolve` gates punctuation compression for the whole paragraph using `paragraph.first().line.isHtml/isTitle`. It does not re-enable compression on later plain-text runs when the first line is HTML/title.
+- Restored the paragraph-wide first-line gate while retaining separate captured paint/advance measurement for native-text and HTML runs. Updated the instrumentation regression to assert that an HTML first line keeps subsequent plain-text punctuation uncompressed, as pinned upstream specifies.
+- This corrects the contrary claim in record 1836; no CI/workflow/APK/server/original APK/data action. Android/JUnit test NOT EXECUTED.
+
 ## 1840 — Guard zero-width back-page shadow after upstream integer bound truncation (SOURCE + JVM REGRESSION ADDED; NOT RUN)
 
 - 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `44d1d7224dddfa05171c45babf9a90519d87469b`。
