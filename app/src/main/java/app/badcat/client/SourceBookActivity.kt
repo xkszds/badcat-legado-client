@@ -3,6 +3,7 @@ package app.badcat.client
 import android.app.Activity
 import androidx.fragment.app.FragmentActivity
 import android.graphics.Color
+import android.graphics.Paint
 import android.graphics.Typeface
 import android.text.TextPaint
 import android.net.Uri
@@ -773,7 +774,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         }
         pageReaderView = LegadoPageReaderView(this).apply {
             setPadding(dpReader(20), dpReader(16), dpReader(20), dpReader(28))
-            visibility = View.GONE
+            visibility = View.INVISIBLE
             setBackgroundColor(readerColors().first)
             onPageChanged = { _, _ ->
                 if (nativePageReaderActive) {
@@ -949,6 +950,11 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                             (paragraphList.layoutManager as? LinearLayoutManager)
                                 ?.scrollToPositionWithOffset(targetIndex, 0)
                         }
+                        readerScrollState.onIdle()
+                    } else if (nativePageReaderActive) {
+                        val table = nativePageOffsetTable
+                        val position = (table?.chapterLength?.toLong()?.times(target)?.div(100L))?.toInt() ?: 0
+                        table?.pageIndexForPosition(position)?.let(pageReaderView::showPage)
                         readerScrollState.onIdle()
                     } else {
                         val maxScroll = (body.contentHeight * body.scale - body.height).toInt().coerceAtLeast(0)

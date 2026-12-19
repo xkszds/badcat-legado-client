@@ -18,6 +18,24 @@ class ReadAloudPageOffsetTable private constructor(
     fun immutableCopy(): ReadAloudPageOffsetTable =
         ReadAloudPageOffsetTable(chapterLength, pageStarts, complete)
 
+    /** Returns the greatest measured page start not exceeding the chapter UTF-16 position. */
+    fun pageIndexForPosition(positionUtf16: Int): Int {
+        if (pageStarts.isEmpty() || positionUtf16 < 0) return -1
+        var low = 0
+        var high = pageStarts.lastIndex
+        var result = 0
+        while (low <= high) {
+            val middle = (low + high) ushr 1
+            if (pageStarts[middle] <= positionUtf16) {
+                result = middle
+                low = middle + 1
+            } else {
+                high = middle - 1
+            }
+        }
+        return result
+    }
+
     companion object {
         fun fromMeasuredPageStarts(
             chapterLength: Int,

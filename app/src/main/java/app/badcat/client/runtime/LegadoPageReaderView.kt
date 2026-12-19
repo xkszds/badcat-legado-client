@@ -29,6 +29,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
 ) : View(context, attrs) {
 
     var onPageChanged: ((pageIndex: Int, chapterPositionUtf16: Int) -> Unit)? = null
+    var onUserPageNavigation: (() -> Unit)? = null
     var onImageClick: ((LegadoPageImageColumn) -> Unit)? = null
     var onLinkClick: ((LegadoPageHtmlColumn) -> Unit)? = null
     var onButtonClick: ((LegadoPageButtonColumn) -> Unit)? = null
@@ -205,6 +206,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                 if (kotlin.math.abs(dx) > resources.displayMetrics.density * 48f &&
                     kotlin.math.abs(dx) > kotlin.math.abs(dy) * 1.2f
                 ) {
+                    onUserPageNavigation?.invoke()
                     if (dx < 0f) nextPage() else previousPage()
                 } else if (event.eventTime - downAt < 600L) {
                     performClick()

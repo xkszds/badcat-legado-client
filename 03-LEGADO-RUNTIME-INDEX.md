@@ -1,3 +1,11 @@
+## 1746 — Wire measured native pages into SourceChapterActivity with WebView fallback (LIVE READER PATH ADDED; NOT VALIDATED)
+
+- 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `d3a16dcd5f13e241fc39d5dff76dbb19838c486f`。
+- Connected the actual `SourceChapterActivity` chapter result to the real Legado model bridge, request-fenced image/review input resolver, title/body layout coordinator and native Canvas page view. Layout is attempted only when the persisted Book/BookChapter/BookSource identities resolve and the processed body text exactly matches the reader's UTF-16 text; unresolved images, incomplete source maps, stale requests or mismatched read-aloud coordinates retain the existing WebView.
+- Native pages are now an alternate live reader surface in the existing reader container. Added chapter-scoped source-aware image click/preview handling, HTML link opening, button/review feedback, page swipe navigation, native page-index persistence/bookmarks, seek/progress mapping and measured page-table publication to read-aloud snapshots. The experimental paragraph-list mode still takes precedence and falls back to WebView.
+- Added page-offset lookup by UTF-16 position and a live Activity source-contract regression. The renderer still does not yet reproduce the full pinned HighlightSpacing/HighlightDraw style system, all HTML span decorations, font-provider behavior, double-page layout, or every page-turn animation. Native display must remain fail-closed to WebView when required inputs are absent.
+- Tests NOT EXECUTED; compilation/runtime unverified. No CI/workflow/build/APK/server/original APK/data action.
+
 ## 1745 — Connect real title/body producers into one request-fenced layout coordinator (SOURCE + CONTRACT REGRESSION ADDED, NOT RUN)
 
 - 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `63cb94735ed336e39643f4de7e73f59e8b2b1264`。

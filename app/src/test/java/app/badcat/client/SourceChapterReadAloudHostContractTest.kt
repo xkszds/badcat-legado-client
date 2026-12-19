@@ -149,6 +149,23 @@ class SourceChapterReadAloudHostContractTest {
         assertTrue(hostAttached > sessionReady)
     }
 
+    @Test
+    fun nativeMeasuredPageReaderIsWiredToTheActivityWithWebViewFallback() {
+        val source = projectFile().readText()
+        assertTrue(source.contains("private lateinit var pageReaderView: LegadoPageReaderView"))
+        assertTrue(source.contains("LegadoPageReaderLayoutCoordinator.layout("))
+        assertTrue(source.contains("LegadoPageLayoutModels.resolve("))
+        assertTrue(source.contains("LegadoPageLayoutInputResolver.resolve("))
+        assertTrue(source.contains("pageReaderView.submitChapter(layout.layout.chapter, sourceId)"))
+        assertTrue(source.contains("nativePageOffsetTable = pageTable"))
+        assertTrue(source.contains("pageOffsetTable = nativePageOffsetTable"))
+        assertTrue(source.contains("pageReaderView.visibility = View.VISIBLE"))
+        assertTrue(source.contains("body.visibility = View.GONE"))
+        assertTrue(source.contains("body.visibility = View.VISIBLE"))
+        assertTrue(source.contains("nativePagePositionKey"))
+        assertTrue(source.contains("pageIndexForPosition(positionUtf16)"))
+    }
+
     private fun projectFile(): File {
         return listOf(
             File("src/main/java/app/badcat/client/SourceBookActivity.kt"),
