@@ -1,3 +1,23 @@
+## 1702 — Require measured pagination to begin at chapter offset zero (PHASE 3; SOURCE + UNIT REGRESSION UPDATED, NOT RUN)
+
+- 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- Page-offset mapping rejects a measured page list whose first `TextPage.chapterPosition` is not zero. Regression source UPDATED, NOT EXECUTED; production page assembly and reader publication remain open.
+
+## 1701 — Map measured page starts back through the chapter source/layout map (PHASE 3; SOURCE + UNIT REGRESSION ADDED, NOT RUN)
+
+- 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- Added a source-layout-map overload that translates actual measured page positions back to native `BookContent.toString()` UTF-16 offsets after removing the title prefix. Mismatched chapter lengths and invalid/unmapped positions fail closed. Tests NOT EXECUTED; no production publisher yet.
+
+## 1700 — Connect complete plain-text source mapping to the chapter body producer (PHASE 3; SOURCE + INSTRUMENTATION REGRESSION UPDATED, NOT RUN)
+
+- 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- Plain-text and [newpage]-only plans now produce a complete body-local source/layout map; the producer checks it against the measured cursor. HTML/image plans return no complete map and stop explicitly. Tests NOT EXECUTED.
+
+## 1699 — Align chapter source coordinates with native BookContent text (PHASE 3; SOURCE + UNIT REGRESSION UPDATED, NOT RUN)
+
+- 日期：2026-12-19；fixed upstream: `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`.
+- Source length now matches `BookContent.toString()`: only inter-block newlines are source characters; the final producer newline is synthetic. Regression sources NOT EXECUTED.
+
 ## 1698 — Make measured page assembly consume explicit [newpage] boundaries (PHASE 3; SOURCE + UNIT REGRESSION ADDED, NOT RUN)
 
 - 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
