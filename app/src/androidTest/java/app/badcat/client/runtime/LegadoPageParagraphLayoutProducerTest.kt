@@ -62,6 +62,44 @@ class LegadoPageParagraphLayoutProducerTest {
         assertTrue(title.all { it.isTitle })
     }
 
+    @Test
+    fun naturalMeasuredColumnsRetainUtf16RangesAndPunctuationDrawOffsets() {
+        val text = "甲😀乙。"
+        val lines = LegadoPageParagraphLayoutProducer.produce(
+            text = text,
+            paint = paint(),
+            chapterStartUtf16 = 51,
+            paragraphNumber = 3,
+            topPx = 0f,
+            lineWidthPx = 240,
+            lineHeightPx = 28f,
+            lineSpacingMultiplier = 1f,
+            punctuationMode = PunctuationCompressMode.All,
+            useZhLayout = false,
+        )
+
+        val line = lines.single()
+        val columns = line.columns.filterIsInstance<LegadoPageTextColumn>()
+        assertEquals(listOf("甲", "😀", "乙", "。"), columns.map { it.text })
+        assertEquals(listOf(51, 52, 54, 55), columns.map { it.chapterStart })
+        assertEquals(listOf(52, 54, 55, 56), columns.map { it.chapterEnd })
+        assertTrue(columns.all { it.endPx >= it.startPx })
+        assertTrue(columns.last().drawOffsetPx != 0f)
+    }
+
+    @Test
+    fun firstBodyLineUsesUpstreamNaturalIndentColumnCoordinates() {
+        val text = "甲乙丙丁"
+        val lines = LegadoPageParagraphLayoutProducer.produce(
+            text, paint(), 0, 1, 0f, 200, 28f, 1f,
+            PunctuationCompressMode.None, false, indentCodePoints = 2,
+        )
+        val columns = lines.single().columns.filterIsInstance<LegadoPageTextColumn>()
+        assertEquals(4, columns.size)
+        assertTrue(columns[1].startPx > columns[0].startPx)
+        assertEquals(columns[1].endPx, columns[2].startPx, 0.01f)
+    }
+
     @Test(expected = IllegalArgumentException::class)
     fun rejectsPaintMetricsThatCannotFitTheRequestedLineHeight() {
         LegadoPageParagraphLayoutProducer.produce(

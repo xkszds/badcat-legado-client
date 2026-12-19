@@ -1,3 +1,12 @@
+## 1690 — Emit pinned natural text columns from measured paragraph lines (PHASE 3; SOURCE + INSTRUMENTATION REGRESSION ADDED, NOT RUN)
+
+- 日期：2026-12-19；固定上游：`gedoor/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `17986e11b02a3bb2469506b43eed62c81508f423`。
+- Paragraph producer now maps measured code-point widths and punctuation draw offsets into concrete chapter-scoped `LegadoPageTextColumn` values using the pinned `LineColumnLayout.natural` coordinate algorithm. Each column retains exact UTF-16 chapter start/end and per-glyph draw offset; first body line indentation is represented as measured column geometry. Assembler now receives real columns rather than empty column lists from this producer.
+- Added Android instrumentation regression sources for supplementary-character UTF-16 ranges, punctuation draw offsets, ordered natural column geometry and first-line indentation.
+- Still incomplete: upstream first-line/middle-line full justification, hanging punctuation, highlight spacing, HTML spans, image/review placeholder substitution and click metadata, title/body orchestration, upstream variable line-height metrics, full chapter pagination orchestration and reader publication. No claim of complete TextChapterLayout parity.
+- Tests NOT EXECUTED; compilation unverified. No Gradle/build/CI/APK/workflow/UI/original APK/data/server action.
+- Next: port pinned TextChapterLayout first/middle/final line selection and justification inputs/columns, then HTML/image source substitution and chapter-level orchestration.
+
 ## 1689 — Add a pinned paragraph-to-measured-line producer (PHASE 3; SOURCE + INSTRUMENTATION REGRESSION ADDED, NOT RUN)
 
 - 日期：2026-12-19；固定上游：`gedoor/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `b022f59cb46d3c7109dc62aa2fd8d52a7e901db7`。

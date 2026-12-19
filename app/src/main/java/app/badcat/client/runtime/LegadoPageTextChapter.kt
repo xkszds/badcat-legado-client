@@ -18,10 +18,13 @@ internal data class LegadoPageTextColumn(
     override val chapterStart: Int,
     override val chapterEnd: Int,
     val text: String,
+    /** Per-glyph punctuation compression offset supplied by the pinned compressor. */
+    val drawOffsetPx: Float = 0f,
 ) : LegadoPageTypedColumn {
     init {
         requireValidColumnRange(startPx, endPx, chapterStart, chapterEnd)
         require(text.length == chapterEnd - chapterStart)
+        require(drawOffsetPx.isFinite())
     }
     override fun isTouch(xPx: Float, yPx: Float, relativeOffsetPx: Float): Boolean =
         xPx.isFinite() && xPx > startPx && xPx < endPx

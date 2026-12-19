@@ -75,6 +75,34 @@ internal object LegadoPageParagraphLayoutProducer {
         val baselineOffset = -fontMetrics.ascent
         return measured.mapIndexed { index, line ->
             val lineTop = topPx + index * lineHeightPx * lineSpacingMultiplier
+            val localStart = line.chapterStartUtf16 - chapterStartUtf16
+            val firstWord = (0..metrics.words.size).firstOrNull { metrics.utf16OffsetAt(it) == localStart }
+                ?: error("Measured line start is not a paragraph code-point boundary")
+            val localEnd = line.chapterEndUtf16 - chapterStartUtf16
+            val lastWord = (firstWord..metrics.words.size).firstOrNull { metrics.utf16OffsetAt(it) == localEnd }
+                ?: error("Measured line end is not a paragraph code-point boundary")
+            val words = metrics.words.subList(firstWord, lastWord)
+            val offsets = line.drawOffsets
+            val columns = ArrayList<LegadoPageMeasuredColumn>(words.size)
+            LineColumnLayout.natural(
+                widths = line.wordWidths,
+                startX = 0f,
+                hasIndent = index == 0 && indentCodePoints > 0 && !isTitle,
+                indentLength = indentCodePoints,
+                hangingWidth = 0f,
+                onIndentWidth = {},
+            ) { wordIndex, xStart, xEnd, _ ->
+                val word = words[wordIndex]
+                val wordStart = line.chapterStartUtf16 + metrics.utf16OffsetAt(firstWord + wordIndex) - localStart
+                columns += LegadoPageTextColumn(
+                    startPx = xStart,
+                    endPx = xEnd,
+                    chapterStart = wordStart,
+                    chapterEnd = wordStart + word.length,
+                    text = word,
+                    drawOffsetPx = offsets?.getOrNull(wordIndex) ?: 0f,
+                )
+            }
             LegadoPageMeasuredLineInput(
                 text = line.text,
                 chapterPosition = line.chapterStartUtf16,
@@ -83,6 +111,7 @@ internal object LegadoPageParagraphLayoutProducer {
                 lineBasePx = lineTop + baselineOffset,
                 lineBottomPx = lineTop + lineHeightPx,
                 isTitle = isTitle,
+                columns = columns,
             )
         }
     }

@@ -1,3 +1,6 @@
+- **1690:** Paragraph producer emits concrete natural text columns using pinned `LineColumnLayout.natural`; columns retain UTF-16 source ranges and punctuation draw offsets. Android instrumentation regression sources ADDED, NOT EXECUTED. Justification, HTML/image substitutions and production reader wiring remain open.
+- **Current status — record 1690 (Phase 3):** Paragraph measurement now feeds actual text columns into the measured-line/page model seam; full upstream line-layout branches and chapter/reader production integration remain open. Validation unopened.
+
 - **1689:** Added a paragraph-scoped StaticLayout/ZhLayout producer over pinned ParagraphTextMetrics; UTF-16 offsets, punctuation compression and measured vertical geometry are carried into page-line inputs. Android instrumentation sources ADDED, NOT EXECUTED; no columns or reader/page production wiring yet.
 - **Current status — record 1689 (Phase 3):** Paragraph line measurement now has a producer seam. Complete title/body orchestration, HTML/image/column production, page assembly invocation and reader offset publication remain open. Validation unopened.
 
