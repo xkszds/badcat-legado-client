@@ -363,13 +363,22 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         pageTurnDirection = if (index > pageIndex) 1 else -1
         pageTurnOffsetPx = 0f
         if (pageAnimMode == PageAnim.simulationPageAnim && width > 1 && height > 1) {
-            simulationTouchX = width - 1f
-            simulationTouchY = height - 1f
-            simulationCorner = LegadoPageSimulationGeometry.corner(
-                width, height, simulationTouchX, simulationTouchY,
-            )
-            downX = simulationTouchX
-            downY = simulationTouchY
+            if (pageTurnDirection > 0) {
+                downX = width * 0.9f
+                downY = if (downY > height / 2f) height * 0.9f else 1f
+                simulationTouchX = downX
+                simulationTouchY = downY
+                simulationCorner = LegadoPageSimulationGeometry.corner(width, height, downX, downY)
+            } else {
+                // Pinned HorizontalPageDelegate.prevPageByAnim starts from the left/bottom edge.
+                downX = 0f
+                downY = height.toFloat()
+                simulationTouchX = 0.1f
+                simulationTouchY = height - 0.1f
+                simulationCorner = LegadoPageSimulationGeometry.corner(
+                    width, height, width.toFloat(), height.toFloat(),
+                )
+            }
         }
         requestPageImages(index)
         animatePageTurn(commit = true)

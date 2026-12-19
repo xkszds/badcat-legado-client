@@ -2,12 +2,12 @@
 
 第三类原生分页迁移的简明状态与第一层验证边界。此文件只保留当前基线、范围和验证状态，不作为逐次 CI/提交流水账。
 
-## Current status — record 1822
+## Current status — record 1823
 
 - 固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
 - Native Canvas reader: request-fenced measured layout, source-map/read-aloud/progress wiring, cover/slide/simulation/no-animation transitions, and continuous scroll are connected to the live reader Activity.
 - Record 1819 follows pinned `ScrollPageDelegate` / `ContentTextView.scroll`: variable measured page heights, viewport composition, pointer-aware vertical drag/Scroller fling, line-aware next/previous movement, `noAnimScrollPage`, image prefetch/hit testing, source-position progress and scroll-position persistence/restore.
-- Native Canvas simulation page curl is connected to the live Activity through record 1820; JVM geometry and Activity contract sources are added but not run. Double-page mode is wired through half-width layout, spread composition, left/right hit geometry and read-aloud offset rebuilding. Record 1822 adds upstream Bezier fold geometry and fixes HTML button labels/link accent rendering; pure geometry compilation/sweep passed, Android/JUnit tests remain NOT RUN. HTML/CSS/font-provider, remaining image/title-image/ZhLayout metric/padding, full HighlightSpacing parity, API 28/35 rendering and real-chapter E2E remain open.
+- Native Canvas simulation curl now uses pinned Bezier geometry, separate fold/back paths, mirrored back-face rendering and programmatic next/previous start points aligned with HorizontalPageDelegate. Double-page mode is wired through half-width layout, spread composition, left/right hit geometry and read-aloud offset rebuilding. Record 1822 fixes HTML button labels and link/read-aloud accent rendering. Pure geometry compilation/sweep passed; Android/JUnit tests remain NOT RUN. HTML/CSS/font-provider, remaining image/title-image/ZhLayout metric/padding, full HighlightSpacing parity, API 28/35 rendering and real-chapter E2E remain open.
 - Pure variable-height scroll geometry assertions executed with `kotlinc`: PASS. Added JUnit/Android contract regression sources: NOT RUN. Android compilation, API 28/35 emulator and device rendering: NOT RUN. No CI/workflow/APK/server/original APK/data action.
 
 ## First-layer validation boundary

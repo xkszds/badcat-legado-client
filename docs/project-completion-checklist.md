@@ -1,3 +1,10 @@
+## 1823 — Align non-gesture simulation turns with upstream horizontal delegate start points (SOURCE + CONTRACT ADDED; NOT RUN)
+
+- 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `68d9cc6e255f5fdc96c74221e97aa24f5b0730ed`。
+- Corrected programmatic simulation turns to match `HorizontalPageDelegate.nextPageByAnim/prevPageByAnim`: next starts from the right edge at 90% width with upstream top/bottom start-Y choice; previous starts from the left/bottom edge and travels off the left side. Previously the native previous-turn path initialized at the right edge and could animate only a one-pixel distance.
+- Extended the reader-view contract to pin the Bezier path and both programmatic start positions. Pure geometry Kotlin compilation/sweep remains PASS; Android/JUnit tests NOT RUN. No CI/workflow/APK/server/original APK/data action.
+- Third-category work remains open; this is a targeted lifecycle/animation correction, not a claim that the complete reader migration is finished.
+
 ## 1822 — Port upstream simulation-curl geometry and close HTML button/link rendering (SOURCE + VIEW + REGRESSION ADDED; NOT RUN)
 
 - 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `132ada7cf1b2da6c8c7a31c8458cade4257dcdab`。
