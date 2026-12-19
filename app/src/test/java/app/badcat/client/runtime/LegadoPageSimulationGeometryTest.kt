@@ -68,6 +68,30 @@ class LegadoPageSimulationGeometryTest {
     }
 
     @Test
+    fun shadowGradientDirectionsMatchPinnedDrawableOrientationsForAllCorners() {
+        val corners = listOf(
+            20f to 20f, 380f to 20f, 20f to 780f, 380f to 780f,
+        ).map { (x, y) -> LegadoPageSimulationGeometry.corner(400, 800, x, y) }
+        assertEquals(
+            listOf(true, false, false, true),
+            corners.map(LegadoPageSimulationGeometry::reverseShadowGradient),
+        )
+        val palette = intArrayOf(0x80111111.toInt(), 0x11111111)
+        assertEquals(
+            listOf(palette[1], palette[0]),
+            LegadoPageSimulationGeometry.orientGradientColors(
+                palette, LegadoPageSimulationGeometry.reverseShadowGradient(corners[0]),
+            ).toList(),
+        )
+        assertEquals(
+            listOf(palette[0], palette[1]),
+            LegadoPageSimulationGeometry.orientGradientColors(
+                palette, LegadoPageSimulationGeometry.reverseShadowGradient(corners[1]),
+            ).toList(),
+        )
+    }
+
+    @Test
     fun foldProgressAndEdgeRemainBounded() {
         assertEquals(1f, LegadoPageSimulationGeometry.progress(1, -900f, 300f), 0.001f)
         assertEquals(0f, LegadoPageSimulationGeometry.foldX(300f, 1, 2f), 0.001f)

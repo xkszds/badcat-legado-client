@@ -1,3 +1,10 @@
+## 1837 — Correct simulation back/front shadow gradient orientation against pinned drawable axes (SOURCE + JVM REGRESSION ADDED; NOT RUN)
+
+- 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `6e7676433e61847b89535e1bbb2b190b0fc22f7b`。
+- Re-opened the exact `SimulationPageDelegate` shadow constructors and found two direction defects still present after record 1831: the back-page palette was reversed for right-top/left-bottom although upstream uses LEFT_RIGHT there, and the second front shadow did not reverse for the opposite BOTTOM_TOP corner family.
+- Added one corner-to-gradient direction contract: right-top/left-bottom use LEFT_RIGHT/TOP_BOTTOM (no palette reversal); top-left/bottom-right use RIGHT_LEFT/BOTTOM_TOP (reverse). Applied it to the back-page and both front-shadow gradients; the folder shadow already followed the same mapping.
+- Added a four-corner JVM regression. This corrects the earlier record 1831 direction claim; full raster parity (GradientDrawable edge interpolation, rotated bounds/clipping and pixel comparison) remains open. Tests NOT EXECUTED. No CI/workflow/APK/server/original APK/data action; UI unchanged.
+
 ## 1836 — Isolate native punctuation advances from HTML cells in HighlightSpacing (SOURCE + INSTRUMENTATION REGRESSION ADDED; LOCAL SMOKE PASSED)
 
 - 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `3e7b6d4f1019e2d10d48fd21be2be8d99da611d6`。
@@ -1896,10 +1903,10 @@
 ## 当前基线
 
 - 仓库：xkszds/badcat-legado-client；唯一开发分支：main；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
-- 最新第三类分页记录：1834。Native Canvas reader 已接入真实章节请求、request fence、UTF-16 source/layout map、阅读进度/书签/朗读、图片/链接/按钮回调、连续滚动、仿真卷页和双页合页；不再沿用 1818 时“仿真/滚动回退 WebView”的旧状态。
+- 最新第三类分页记录：1837（其间 1835、1836 已分别优化 sibling selector 内存和隔离 HTML/原生标点度量）。Native Canvas reader 已接入真实章节请求、request fence、UTF-16 source/layout map、阅读进度/书签/朗读、图片/链接/按钮回调、连续滚动、仿真卷页和双页合页；不再沿用 1818 时“仿真/滚动回退 WebView”的旧状态。
 - 1820–1823 已接入仿真卷页 Bezier 几何、四角拖拽、背面镜像、前后阴影路径及程序翻页起点；1824 补齐双页偏好、半宽布局、窗口尺寸重测和左右栏触摸；1828 接通 HTML 按钮的真实 Rhino 执行与生命周期取消。
 - 1825–1829 已补充内嵌/行内 CSS、段落边界与 review gap、HTML 原生文字 advance；但外部样式表、@font-face/本地字体供应、复杂 CSS、部分图片/标题图片/ZhLayout 高亮度量仍未完整闭合。
-- 1830 对照 pinned `SimulationPageDelegate.drawCurrentBackArea`，修正折页背面阴影宽度：必须取两个 Bezier 轴向中点到控制点距离的较小值；1831 再按四角方向修正背面、折页和前页阴影渐变方向。1832 扩展嵌入 CSS 结构/属性选择器；1833 修正 `:not()` 参数特异性参与级联；1834 接入相邻/一般兄弟选择器。相关 Android 回归源码尚未运行。
+- 1830 对照 pinned `SimulationPageDelegate.drawCurrentBackArea`，修正折页背面阴影宽度：必须取两个 Bezier 轴向中点到控制点距离的较小值；1831 的方向实现经逐个核对上游 GradientDrawable 构造后发现两处方向错误，已由 1837 统一纠正。1832 扩展嵌入 CSS 结构/属性选择器；1833 修正 `:not()` 参数特异性参与级联；1834 接入相邻/一般兄弟选择器。相关 Android 回归源码尚未运行。
 - 当前不能宣称第三类完成：外部 CSS 与 @font-face/本地字体供应、CSS 伪元素/last-child 系列及更广属性、图片占位符高亮、剩余 HighlightSpacing Insets/ParagraphEdge 组合、Canvas 阴影像素级一致性、API 28/35 和真实章节端到端验收仍待完成。
 
 ## 六阶段顺序
@@ -1918,7 +1925,7 @@
 2. 字体：补齐 @font-face 与本地/网络字体供应、缓存和请求生命周期，确认字体替换后重新测量不会破坏 UTF-16 source/layout map 与 request fence。
 3. 图片/标题图片/ZhLayout：闭合 metric/padding、image-placeholder 高亮绘制/间距和点击/朗读映射。
 4. HighlightSpacing：按 pinned 上游继续核对完整 Insets/ParagraphEdge、显式水平 padding、metric+PILL、HTML/image/title 跨软换行/跨页邻接与 review gap。
-5. 仿真卷页：逐项验证 GradientDrawable 的颜色、边界、旋转/裁剪和 Canvas raster parity；1830/1831 的几何和渐变方向修复仍待执行回归。
+5. 仿真卷页：逐项验证 GradientDrawable 的颜色、边界、旋转/裁剪和 Canvas raster parity；1837 已纠正上游方向映射，但 1830/1831/1837 回归仍待执行。
 6. 第三类全部闭合后，再按授权执行 API 28/35、第一层与完整验收；现有 Android/JUnit 未运行项目继续标注 NOT EXECUTED。
 
 ## 执行边界

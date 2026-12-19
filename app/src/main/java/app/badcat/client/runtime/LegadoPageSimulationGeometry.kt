@@ -48,6 +48,13 @@ internal object LegadoPageSimulationGeometry {
         return minOf(horizontal, vertical)
     }
 
+    /**
+     * Pinned SimulationPageDelegate uses LEFT_RIGHT/TOP_BOTTOM for right-top
+     * and left-bottom corners, and RIGHT_LEFT/BOTTOM_TOP for the opposite pair.
+     */
+    fun reverseShadowGradient(corner: LegadoPageSimulationCorner): Boolean =
+        !corner.isRightTopOrLeftBottom
+
     /** Returns a fresh gradient palette in the requested draw direction. */
     fun orientGradientColors(colors: IntArray, reverse: Boolean): IntArray =
         if (reverse) colors.reversedArray() else colors.copyOf()

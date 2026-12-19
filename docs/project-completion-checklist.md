@@ -1,3 +1,10 @@
+## 1837 — Correct simulation back/front shadow gradient orientation against pinned drawable axes (SOURCE + JVM REGRESSION ADDED; NOT RUN)
+
+- 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `6e7676433e61847b89535e1bbb2b190b0fc22f7b`。
+- Re-opened the exact `SimulationPageDelegate` shadow constructors and found two direction defects still present after record 1831: the back-page palette was reversed for right-top/left-bottom although upstream uses LEFT_RIGHT there, and the second front shadow did not reverse for the opposite BOTTOM_TOP corner family.
+- Added one corner-to-gradient direction contract: right-top/left-bottom use LEFT_RIGHT/TOP_BOTTOM (no palette reversal); top-left/bottom-right use RIGHT_LEFT/BOTTOM_TOP (reverse). Applied it to the back-page and both front-shadow gradients; the folder shadow already followed the same mapping.
+- Added a four-corner JVM regression. This corrects the earlier record 1831 direction claim; full raster parity (GradientDrawable edge interpolation, rotated bounds/clipping and pixel comparison) remains open. Tests NOT EXECUTED. No CI/workflow/APK/server/original APK/data action; UI unchanged.
+
 ## 1836 — Isolate native punctuation advances from HTML cells in HighlightSpacing (SOURCE + INSTRUMENTATION REGRESSION ADDED; LOCAL SMOKE PASSED)
 
 - 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `3e7b6d4f1019e2d10d48fd21be2be8d99da611d6`。
