@@ -1,3 +1,10 @@
+## 1715 — Preserve pinned HTML button/HR spans during <usehtml> parsing (PHASE 3; PARSER + ANDROID REGRESSION ADDED, NOT RUN)
+
+- 日期：2026-12-19；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9；基于 main d24aba74bede9147a28c840d0d5cbb2a93c0586e.
+- Added an isolated Spanned parser for the pinned custom <button> and <hr> TagHandler behavior. Button markup is replaced by its visible name while retaining the exact @onclick: action and measured ReplacementSpan range; HR retains the upstream em-dash plus newline placeholder and vertical metrics. Android Spanned UTF-16 offsets are preserved; no reader/global-state or image-cache access occurs.
+- Added Android regressions for button text/action/span range, HR placeholder/range, and the no-delimiter plain-text fallback. Tests NOT EXECUTED; compilation unverified.
+- This closes only HTML custom-tag parsing; StaticLayout HTML lines, image spans, HTML source mapping and final HTML columns are not yet connected to the chapter producer. No Gradle/build/CI/APK/workflow/server/original-app/data action; UI unchanged.
+
 ## 永久执行要求（用户明确要求）
 
 发现任何缺口、失败或阻塞，必须继续追到实际源码、调用链、数据/状态流和固定上游契约；在当前授权范围内能修的，直接完成最小完整修复、回归测试和必要文档同步，并复查闭环。不得仅发现、列出、解释后就汇报，也不得把可修问题留给用户催促或下一轮。只有当前可修范围全部处理并复核后才能汇报。确有客观阻塞或超出授权边界时，先穷尽可执行排查与替代路径，提供具体证据和唯一所需条件；不得越权执行 CI、构建/APK、工作流或服务器操作。

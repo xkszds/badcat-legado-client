@@ -1,3 +1,10 @@
+## 1715 — Preserve pinned HTML button/HR spans during <usehtml> parsing (PHASE 3; PARSER + ANDROID REGRESSION ADDED, NOT RUN)
+
+- 日期：2026-12-19；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9；基于 main d24aba74bede9147a28c840d0d5cbb2a93c0586e.
+- Added an isolated Spanned parser for the pinned custom <button> and <hr> TagHandler behavior. Button markup is replaced by its visible name while retaining the exact @onclick: action and measured ReplacementSpan range; HR retains the upstream em-dash plus newline placeholder and vertical metrics. Android Spanned UTF-16 offsets are preserved; no reader/global-state or image-cache access occurs.
+- Added Android regressions for button text/action/span range, HR placeholder/range, and the no-delimiter plain-text fallback. Tests NOT EXECUTED; compilation unverified.
+- This closes only HTML custom-tag parsing; StaticLayout HTML lines, image spans, HTML source mapping and final HTML columns are not yet connected to the chapter producer. No Gradle/build/CI/APK/workflow/server/original-app/data action; UI unchanged.
+
 ## 1708 — Preserve horizontal page origin for standalone image columns (PHASE 3; SOURCE + INSTRUMENTATION REGRESSION UPDATED, NOT RUN)
 
 - 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `9da3b27c40d9de69edc1e3a98d4c39cba838e657`。

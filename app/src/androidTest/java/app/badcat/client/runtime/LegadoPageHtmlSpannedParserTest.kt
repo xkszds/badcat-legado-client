@@ -1,0 +1,45 @@
+package app.badcat.client.runtime
+
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class LegadoPageHtmlSpannedParserTest {
+    @Test
+    fun buttonTagReplacesMarkupAndRetainsClickActionAndRange() {
+        val parsed = LegadoPageHtmlSpannedParser.parse(
+            "<button>打开目录@onclick:openToc()</button>", density = 1f,
+        )
+        val spans = parsed.getSpans(0, parsed.length, LegadoPageHtmlSpannedParser.ButtonSpan::class.java)
+        assertEquals("打开目录", parsed.toString())
+        assertEquals(1, spans.size)
+        assertEquals("打开目录", spans.single().name)
+        assertEquals("openToc()", spans.single().click)
+        assertEquals(0, parsed.getSpanStart(spans.single()))
+        assertEquals(parsed.length, parsed.getSpanEnd(spans.single()))
+    }
+
+    @Test
+    fun horizontalRuleRetainsPlaceholderAndTrailingNewlineSpanRange() {
+        val parsed = LegadoPageHtmlSpannedParser.parse("<hr>", density = 1f)
+        val spans = parsed.getSpans(0, parsed.length, LegadoPageHtmlSpannedParser.HorizontalRuleSpan::class.java)
+        assertTrue(parsed.startsWith(LegadoPageHtmlSpannedParser.HR_PLACE_CHAR))
+        assertTrue(parsed.endsWith("\n"))
+        assertEquals(1, spans.size)
+        assertEquals(0, parsed.getSpanStart(spans.single()))
+        assertEquals(parsed.length, parsed.getSpanEnd(spans.single()))
+    }
+
+    @Test
+    fun buttonWithoutActionDelimiterRemainsPlainText() {
+        val parsed = LegadoPageHtmlSpannedParser.parse("<button>普通文本</button>", density = 1f)
+        assertEquals("普通文本", parsed.toString())
+        assertEquals(
+            0,
+            parsed.getSpans(0, parsed.length, LegadoPageHtmlSpannedParser.ButtonSpan::class.java).size,
+        )
+    }
+}
