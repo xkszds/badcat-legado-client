@@ -410,12 +410,116 @@ internal object LegadoPageHtmlSpannedParser {
         val order: Int,
     )
 
+    private data class CssRuleBlock(val selectorText: String, val declarationsText: String)
+
+    /** Remove comments only outside strings; comment markers inside quoted values are literal. */
+    private fun stripCssComments(source: String): Pair<String, Boolean> {
+        val output = StringBuilder(source.length)
+        var quote: Char? = null
+        var escaped = false
+        var complete = true
+        var index = 0
+        while (index < source.length) {
+            val char = source[index]
+            if (quote != null) {
+                output.append(char)
+                if (escaped) escaped = false
+                else when (char) {
+                    '\\' -> escaped = true
+                    quote -> quote = null
+                }
+                index++
+                continue
+            }
+            if (char == '"' || char == '\'') {
+                quote = char
+                output.append(char)
+                index++
+                continue
+            }
+            if (char == '/' && source.getOrNull(index + 1) == '*') {
+                val close = source.indexOf("*/", index + 2)
+                if (close < 0) {
+                    complete = false
+                    break
+                }
+                output.append(' ')
+                index = close + 2
+                continue
+            }
+            output.append(char)
+            index++
+        }
+        if (quote != null) complete = false
+        return output.toString() to complete
+    }
+
+    /** Scan rule blocks while respecting quoted/escaped delimiters and selector nesting. */
+    private fun parseCssRuleBlocks(source: String): Pair<List<CssRuleBlock>, Boolean> {
+        val blocks = ArrayList<CssRuleBlock>()
+        var ruleStart = 0
+        var blockStart = -1
+        var braceDepth = 0
+        var parenthesisDepth = 0
+        var bracketDepth = 0
+        var quote: Char? = null
+        var escaped = false
+        var complete = true
+        for (index in source.indices) {
+            val char = source[index]
+            if (quote != null) {
+                if (escaped) escaped = false
+                else when (char) {
+                    '\\' -> escaped = true
+                    quote -> quote = null
+                }
+                continue
+            }
+            if (escaped) {
+                escaped = false
+                continue
+            }
+            when (char) {
+                '\\' -> escaped = true
+                '"', '\'' -> quote = char
+                '(' -> parenthesisDepth++
+                ')' -> if (parenthesisDepth > 0) parenthesisDepth-- else complete = false
+                '[' -> bracketDepth++
+                ']' -> if (bracketDepth > 0) bracketDepth-- else complete = false
+                '{' -> if (parenthesisDepth == 0 && bracketDepth == 0) {
+                    if (blockStart < 0) {
+                        blockStart = index
+                        braceDepth = 1
+                    } else braceDepth++
+                }
+                '}' -> if (parenthesisDepth == 0 && bracketDepth == 0) {
+                    if (blockStart < 0) {
+                        if (source.substring(ruleStart, index).isNotBlank()) complete = false
+                    } else {
+                        braceDepth--
+                        if (braceDepth == 0) {
+                            val selector = source.substring(ruleStart, blockStart).trim()
+                            if (selector.isEmpty()) complete = false
+                            else blocks += CssRuleBlock(selector, source.substring(blockStart + 1, index))
+                            ruleStart = index + 1
+                            blockStart = -1
+                        }
+                    }
+                }
+            }
+        }
+        if (quote != null || parenthesisDepth != 0 || bracketDepth != 0 ||
+            blockStart >= 0 || source.substring(ruleStart).isNotBlank()
+        ) complete = false
+        return blocks to complete
+    }
+
     /** Resolve supported inline/embedded e-book CSS without changing visible UTF-16 anchors. */
     private fun normalizeHtmlCss(html: String, density: Float): NormalizedHtml {
         val styleBlocks = Regex("""(?is)<style\b[^>]*>(.*?)</style\s*>""")
-        val cssText = styleBlocks.findAll(html).joinToString("\n") { it.groupValues[1] }
-            .replace(Regex("""(?s)/\*.*?\*/"""), "")
-        var unsupportedReason: String? = null
+        val rawCssText = styleBlocks.findAll(html).joinToString("\n") { it.groupValues[1] }
+        val (cssText, commentsComplete) = stripCssComments(rawCssText)
+        var unsupportedReason: String? = if (commentsComplete) null else "html-css-comment-syntax-unsupported"
         val linksStylesheet = Regex("""(?is)<link\b[^>]*>""").findAll(html).any { match ->
             attribute(match.value, "rel")?.split(Regex("""\s+"""))?.any { it.equals("stylesheet", true) } == true
         }
@@ -425,9 +529,19 @@ internal object LegadoPageHtmlSpannedParser {
         }
         val rules = ArrayList<CssRule>()
         var order = 0
-        Regex("""(?s)([^{}]+)\{([^{}]*)\}""").findAll(cssText).forEach { match ->
-            val declarations = parseCssDeclarations(match.groupValues[2])
-            splitCssTopLevel(match.groupValues[1], ',').forEach { rawSelector ->
+        val (ruleBlocks, rulesComplete) = parseCssRuleBlocks(cssText)
+        if (!rulesComplete) unsupportedReason = unsupportedReason ?: "html-css-rule-syntax-unsupported"
+        ruleBlocks.forEach { block ->
+            if (block.selectorText.startsWith("@")) {
+                unsupportedReason = unsupportedReason ?: "html-css-at-rule-unsupported"
+                return@forEach
+            }
+            val declarations = parseCssDeclarations(block.declarationsText)
+            val declarationCount = splitCssTopLevel(block.declarationsText, ';').count { it.isNotBlank() }
+            if (declarationCount != declarations.size) {
+                unsupportedReason = unsupportedReason ?: "html-css-declaration-syntax-unsupported"
+            }
+            splitCssTopLevel(block.selectorText, ',').forEach { rawSelector ->
                 val selector = parseCssSelector(rawSelector)
                 if (selector == null) {
                     if (rawSelector.isNotBlank()) unsupportedReason = unsupportedReason ?: "html-css-selector-unsupported"

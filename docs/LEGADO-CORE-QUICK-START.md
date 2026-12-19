@@ -1,3 +1,15 @@
+## 1858 — Fence native pagination against same-length chapter-content divergence (SOURCE + CONTRACT REGRESSION ADDED; NOT RUN)
+
+- 日期：2026-12-20；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9；基于 main 68b01b09e5b542645e09da2dffddec73690cf3ec。
+- The live Activity previously checked only UTF-16 length between `ProcessedBookContent.textList.joinToString("\\n")` and `ChapterContent.text` before publishing native source/layout offsets. A same-length but different string could pass and make visible page content disagree with read-aloud, progress and source-map anchors.
+- Native publication now requires exact equality after the CRLF/CR normalization used by `ReadAloudTextMap`, while retaining the UTF-16 length checks. Added a source-contract regression proving the content fence runs before Legado model resolution/layout. Tests NOT EXECUTED; no Gradle/CI/APK/device action.
+
+## 1857 — Parse embedded CSS rule boundaries without breaking quoted delimiters (SOURCE + ANDROID REGRESSIONS ADDED; NOT RUN)
+
+- 日期：2026-12-20；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9；基于 main 68b01b09e5b542645e09da2dffddec73690cf3ec。
+- The embedded CSS rule regex treated every brace as a rule delimiter and stripped comment markers even inside quoted strings. A valid attribute selector such as `[data-token="a{b}"]` could therefore be split into a malformed selector and lose its style.
+- Replaced regex splitting with quote/escape/parenthesis/bracket-aware comment and rule scanning. Malformed/unclosed rule blocks and malformed declarations now fail closed to the existing WebView path instead of publishing a partial native style cascade. Added quoted-brace and malformed-block regressions. Tests NOT EXECUTED; Android/JUnit compilation and real-source CSS fixtures remain unverified.
+
 ## 1856 — Avoid double-reserving explicit highlight padding beside images (SOURCE + ANDROID REGRESSION UPDATED; NOT RUN)
 
 - 日期：2026-12-20；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9；基于 main 9f6b8a203a72691b89704850b034c0f20489888a。

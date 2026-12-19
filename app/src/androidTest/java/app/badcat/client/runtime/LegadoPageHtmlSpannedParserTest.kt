@@ -73,6 +73,29 @@ class LegadoPageHtmlSpannedParserTest {
     }
 
     @Test
+    fun quotedBracesInsideAttributeSelectorsDoNotTerminateCssRules() {
+        val html = """<style>p[data-token="a{b}"] { color: #ff0000; }</style><p data-token="a{b}">Quoted</p>"""
+        val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(html, density = 1f)
+        val start = parsed.spanned.toString().indexOf("Quoted")
+        val colors = parsed.spanned.getSpans(
+            start, start + "Quoted".length,
+            android.text.style.ForegroundColorSpan::class.java,
+        )
+        assertEquals(null, parsed.unsupportedReason)
+        assertTrue(colors.any { it.foregroundColor == android.graphics.Color.RED })
+        assertEquals(html.indexOf("Quoted"), parsed.sourceLayoutMap?.layoutToSource(start))
+    }
+
+    @Test
+    fun malformedEmbeddedCssRuleFailsClosedInsteadOfPublishingPartialStyles() {
+        val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+            "<style>p { color: #ff0000; </style><p>Visible</p>",
+            density = 1f,
+        )
+        assertEquals("html-css-rule-syntax-unsupported", parsed.unsupportedReason)
+    }
+
+    @Test
     fun notPseudoUsesItsArgumentSpecificityDuringCascade() {
         val parsed = LegadoPageHtmlSpannedParser.parse(
             "<style>#headline { color: #ff0000; } p:not(#excluded) { color: #0000ff; }</style>" +

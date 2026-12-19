@@ -2305,6 +2305,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             if (width <= expectedPaddingLeft + expectedPaddingRight ||
                 height <= expectedPaddingTop + expectedPaddingBottom ||
                 sourceText.length != expectedText.length ||
+                sourceText != ReadAloudTextMap.normalizeText(expectedText) ||
                 ReadAloudTextMap.normalizeText(expectedText).length != expectedText.length
             ) return@post
 

@@ -153,6 +153,19 @@ class SourceChapterReadAloudHostContractTest {
     }
 
     @Test
+    fun nativePageLayoutRequiresExactChapterTextBeforePublishingOffsets() {
+        val source = projectFile().readText()
+        val reader = source.substringAfter("private fun scheduleNativePageLayout()")
+            .substringBefore("private fun persistNativePagePosition()")
+        val lengthFence = reader.indexOf("sourceText.length != expectedText.length")
+        val contentFence = reader.indexOf("sourceText != ReadAloudTextMap.normalizeText(expectedText)")
+        val modelResolution = reader.indexOf("LegadoPageLayoutModels.resolve(")
+        assertTrue(lengthFence >= 0)
+        assertTrue(contentFence > lengthFence)
+        assertTrue(modelResolution > contentFence)
+    }
+
+    @Test
     fun nativeMeasuredPageReaderIsWiredToTheActivityWithWebViewFallback() {
         val source = projectFile().readText()
         assertTrue(source.contains("private lateinit var pageReaderView: LegadoPageReaderView"))
