@@ -1,3 +1,9 @@
+## 1811 — Clamp inline review-badge scale to the pinned 50–200% range (SOURCE + ANDROID REGRESSION UPDATED; NOT RUN)
+
+- 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `784c5b61c015ca2ce076c43a4a22522c950c5aa5`。
+- `ChapterProvider.getReviewHeight` clamps the configured review scale to 50–200%. Applied the same clamp when producing inline image review-badge geometry for body, HTML and title images; previously those paths multiplied by the raw setting while ordinary ReviewColumns used the clamped value.
+- Updated the Android producer regression to verify a 250% input is rendered at the upstream 200% cap. Tests NOT EXECUTED; compilation/device verification remains pending.
+
 ## 1810 — Capture and apply upstream review-icon paint color (SOURCE + CONTRACT REGRESSION ADDED; NOT RUN)
 
 - 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `5815977b303d43d48a8cf9959812921e70e97ab2`。

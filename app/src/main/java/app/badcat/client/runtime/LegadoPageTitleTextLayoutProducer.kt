@@ -109,7 +109,7 @@ internal object LegadoPageTitleTextLayoutProducer {
                         click = inlineImage.click,
                         reviewCount = inlineImage.reviewCount,
                         reviewIconHeightPx = inlineImage.reviewCount?.let {
-                            paint.textSize * reviewIconScalePercent / 100f
+                            paint.textSize * reviewIconScalePercent.coerceIn(50, 200) / 100f
                         },
                     ) else shifted
                 },

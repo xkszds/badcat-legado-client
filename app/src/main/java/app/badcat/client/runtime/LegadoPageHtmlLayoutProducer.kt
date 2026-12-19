@@ -192,7 +192,7 @@ internal object LegadoPageHtmlLayoutProducer {
                             click = resolved.click,
                             reviewCount = resolved.reviewCount,
                             reviewIconHeightPx = resolved.reviewCount?.let {
-                                paint.textSize * reviewIconScalePercent / 100f
+                                paint.textSize * reviewIconScalePercent.coerceIn(50, 200) / 100f
                             },
                         )
                     } else {

@@ -197,7 +197,7 @@ class LegadoPageChapterBodyLayoutProducerTest {
             punctuationMode = PunctuationCompressMode.None,
             useZhLayout = false,
             imageStyle = "FULL",
-            reviewIconScalePercent = 125,
+            reviewIconScalePercent = 250,
         )
 
         val imageColumn = result.measuredLines.flatMap { it.columns }
@@ -206,7 +206,7 @@ class LegadoPageChapterBodyLayoutProducerTest {
         assertTrue(result.isComplete)
         assertEquals(23, requireNotNull(imageColumn.reviewCount))
         assertEquals("open-review", imageColumn.click)
-        assertEquals(25f, requireNotNull(imageColumn.reviewIconHeightPx), 0f)
+        assertEquals(40f, requireNotNull(imageColumn.reviewIconHeightPx), 0f)
         assertEquals(null, imageColumn.imageSize)
     }
 
