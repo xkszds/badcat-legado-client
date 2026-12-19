@@ -7,6 +7,22 @@ import java.io.File
 
 class LegadoPageReaderLayoutCoordinatorContractTest {
     @Test
+    fun doublePageSettingFlowsIntoHalfWidthLayoutAndSpreadComposition() {
+        val activity = File("app/src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
+        val viewport = File("app/src/main/java/app/badcat/client/runtime/LegadoPageLayoutInput.kt").readText()
+        val coordinator = File("app/src/main/java/app/badcat/client/runtime/LegadoPageReaderLayoutCoordinator.kt").readText()
+        val composer = File("app/src/main/java/app/badcat/client/runtime/LegadoPageDoublePageComposer.kt").readText()
+        assertTrue(activity.contains("AppConfig.doublePageHorizontal"))
+        assertTrue(activity.contains("doublePage = doublePageEnabled"))
+        assertTrue(viewport.contains("if (doublePage) widthPx / 2 else widthPx"))
+        assertTrue(coordinator.contains("LegadoPageDoublePageComposer.compose"))
+        assertTrue(composer.contains("chapter.pages.chunked(2)"))
+        assertTrue(composer.contains("source.translated(halfWidth, leftColumn = false)"))
+        assertTrue(composer.contains("isLeftLine = line.isLeftLine"))
+        assertTrue(composer.contains("pageChapterPositions = spreadChapter.pages.map { it.chapterPosition }"))
+    }
+
+    @Test
     fun requestDefensivelySnapshotsMutableTextAndPaintInputs() {
         val source = File("app/src/main/java/app/badcat/client/runtime/LegadoPageReaderLayoutCoordinator.kt").readText()
         assertTrue(source.contains("Collections.unmodifiableList(ArrayList(bodyTextList))"))

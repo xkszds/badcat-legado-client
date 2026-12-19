@@ -215,6 +215,7 @@ class LegadoPageReaderViewContractTest {
         assertTrue(view.contains("PageAnim.slidePageAnim"))
         assertTrue(view.contains("PageAnim.simulationPageAnim"))
         assertTrue(view.contains("drawSimulationPageCurl"))
+        assertTrue(view.contains("it.isLeftLine == leftSide"))
         assertTrue(view.contains("simulationPageBitmap"))
         assertTrue(view.contains("LegadoPageSimulationGeometry.foldX"))
         assertTrue(view.contains("PageAnim.noAnim"))

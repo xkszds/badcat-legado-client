@@ -2296,6 +2296,17 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                     }
                     val bodyMetrics = bodyPaint.fontMetrics
                     val titleMetrics = titlePaint.fontMetrics
+                    val pageAnimMode = models.book.getPageAnim()
+                    val isLandscape = width > height
+                    val isTablet = resources.configuration.smallestScreenWidthDp >= 600
+                    val doublePageEnabled = when (AppConfig.doublePageHorizontal) {
+                        "0" -> false
+                        "1" -> true
+                        "2" -> isLandscape && pageAnimMode != io.legado.app.constant.PageAnim.scrollPageAnim
+                        "3" -> (isLandscape || isTablet) &&
+                            pageAnimMode != io.legado.app.constant.PageAnim.scrollPageAnim
+                        else -> false
+                    }
                     val viewport = LegadoPageViewport(
                         widthPx = width,
                         heightPx = height,
@@ -2303,6 +2314,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                         paddingTopPx = expectedPaddingTop,
                         paddingRightPx = expectedPaddingRight,
                         paddingBottomPx = expectedPaddingBottom,
+                        doublePage = doublePageEnabled,
                     )
                     val style = LegadoPageStyleSnapshot(
                         showTitle = ReadBookConfig.titleMode != 2 || models.chapter.isVolume || bodyBlocks.isEmpty(),
@@ -2425,7 +2437,6 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                     if (!current()) return@launch
                     nativePageOffsetTable = pageTable
                     nativePageLayoutResult = layout.layout
-                    val pageAnimMode = models.book.getPageAnim()
                     nativePageAnimationMode = pageAnimMode
                     val nativePageAnimationSupported = pageAnimMode == io.legado.app.constant.PageAnim.coverPageAnim ||
                         pageAnimMode == io.legado.app.constant.PageAnim.slidePageAnim ||

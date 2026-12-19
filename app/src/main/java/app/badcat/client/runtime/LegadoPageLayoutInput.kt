@@ -55,6 +55,7 @@ data class LegadoPageViewport(
     val paddingTopPx: Int,
     val paddingRightPx: Int,
     val paddingBottomPx: Int,
+    val doublePage: Boolean = false,
 ) {
     init {
         require(widthPx > 0 && heightPx > 0) { "Page viewport must be non-empty" }
@@ -66,7 +67,8 @@ data class LegadoPageViewport(
         }
     }
 
-    val contentWidthPx: Int get() = widthPx - paddingLeftPx - paddingRightPx
+    val contentWidthPx: Int get() =
+        (if (doublePage) widthPx / 2 else widthPx) - paddingLeftPx - paddingRightPx
     val contentHeightPx: Int get() = heightPx - paddingTopPx - paddingBottomPx
 }
 

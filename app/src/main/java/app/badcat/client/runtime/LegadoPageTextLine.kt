@@ -59,6 +59,7 @@ internal class LegadoPageTextLine(
     val reviewTrailingPaddingPx: Float? = null,
     val isReviewTrailingInsetApplied: Boolean = false,
     paragraphDecorations: List<LegadoPageParagraphDecoration> = emptyList(),
+    var isLeftLine: Boolean = true,
 ) {
     val paragraphDecorations: List<LegadoPageParagraphDecoration> =
         java.util.Collections.unmodifiableList(paragraphDecorations.toList())
@@ -137,4 +138,28 @@ internal class LegadoPageTextLine(
 
     fun touchedColumn(xPx: Float, yPx: Float, relativeOffsetPx: Float): LegadoPageMeasuredColumn? =
         measuredColumns.asReversed().firstOrNull { it.isTouch(xPx, yPx, relativeOffsetPx) }
+
+    fun translated(horizontalOffsetPx: Float, leftColumn: Boolean): LegadoPageTextLine {
+        require(horizontalOffsetPx.isFinite() && horizontalOffsetPx >= 0f)
+        val copy = LegadoPageTextLine(
+            text, chapterPosition, paragraphNumber, lineTopPx, lineBasePx, lineBottomPx,
+            isImage, isTitle, isHtml, isParagraphEnd, paintMetrics, touchExtensionPx,
+            justifyStartXPx + horizontalOffsetPx, justifyGapPx, justifyUsesWordSpacing,
+            indentWidthPx, hangingPunctuation, reviewTrailingInsetPx, reviewTrailingPaddingPx,
+            isReviewTrailingInsetApplied,
+            paragraphDecorations.map { it.copy(leftPx = it.leftPx + horizontalOffsetPx, rightPx = it.rightPx + horizontalOffsetPx) },
+            leftColumn,
+        )
+        measuredColumns.forEach { column ->
+            when (column) {
+                is LegadoPageTextColumn -> copy.addColumn(column.copy(startPx = column.startPx + horizontalOffsetPx, endPx = column.endPx + horizontalOffsetPx))
+                is LegadoPageHtmlColumn -> copy.addColumn(column.copy(startPx = column.startPx + horizontalOffsetPx, endPx = column.endPx + horizontalOffsetPx))
+                is LegadoPageImageColumn -> copy.addColumn(column.copy(startPx = column.startPx + horizontalOffsetPx, endPx = column.endPx + horizontalOffsetPx))
+                is LegadoPageButtonColumn -> copy.addColumn(column.copy(startPx = column.startPx + horizontalOffsetPx, endPx = column.endPx + horizontalOffsetPx))
+                is LegadoPageReviewColumn -> Unit
+                else -> error("Unsupported measured column in double-page layout: ${column::class.java.name}")
+            }
+        }
+        return copy
+    }
 }

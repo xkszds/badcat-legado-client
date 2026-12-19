@@ -980,7 +980,10 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         }
         val page = value.getPage(pageAndY.first) ?: return false
         val localY = pageAndY.second
-        val line = page.lines.asReversed().firstOrNull { it.isTouch(localX, localY, 0f) } ?: return false
+        val leftSide = localX < width / 2f
+        val line = page.lines.asReversed().firstOrNull {
+            (!page.doublePage || it.isLeftLine == leftSide) && it.isTouch(localX, localY, 0f)
+        } ?: return false
         return when (val column = line.touchedColumn(localX, localY, 0f)) {
             is LegadoPageImageColumn -> {
                 onImageClick?.invoke(column)

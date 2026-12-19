@@ -327,11 +327,27 @@ internal object LegadoPageReaderLayoutCoordinator {
             paragraphEdges = paragraphEdges,
         )
         checkCurrent()
+        val publishedLayout = if (viewport.doublePage) {
+            val spreadChapter = LegadoPageDoublePageComposer.compose(
+                chapter = assembled.chapter, viewport = viewport, reviews = input.reviews,
+                paints = input.paints, style = input.style, paragraphEdges = paragraphEdges,
+            )
+            val spreadOffsets = assembled.sourceLayoutMap?.let { sourceMap ->
+                LegadoPageOffsetMapper.fromMeasuredPages(
+                    chapterLength = fence.chapterTextLength,
+                    pageChapterPositions = spreadChapter.pages.map { it.chapterPosition },
+                    titleLayoutLength = spreadChapter.titleLayoutLength,
+                    sourceLayoutMap = sourceMap,
+                    complete = spreadChapter.isCompleted,
+                )
+            }
+            assembled.copy(chapter = spreadChapter, pageOffsetTable = spreadOffsets)
+        } else assembled
         Result(
             fence = fence,
-            layout = assembled,
+            layout = publishedLayout,
             unsupportedReason = body.unsupportedBlockIndex?.let { "unsupported-body-block-$it" }
-                ?: if (assembled.pageOffsetTable == null) "page-offset-map-incomplete" else null,
+                ?: if (publishedLayout.pageOffsetTable == null) "page-offset-map-incomplete" else null,
         )
     }
 

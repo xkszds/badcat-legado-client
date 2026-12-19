@@ -143,6 +143,7 @@ internal class LegadoPageTextPage(
     val renderHeightPx: Int = 0,
     val leftLineSize: Int = 0,
     val isComplete: Boolean = false,
+    val doublePage: Boolean = false,
 ) {
     val lines: List<LegadoPageTextLine> = Collections.unmodifiableList(lines.toList())
     val text: String = this.lines.joinToString(separator = "") { it.text }

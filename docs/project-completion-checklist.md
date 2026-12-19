@@ -1,3 +1,11 @@
+## 1821 — Port the pinned horizontal double-page setting into the live Canvas chapter pipeline (SOURCE + COMPOSER + REGRESSION ADDED; NOT RUN)
+
+- 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `fc010b1af0e1f36ab69d01172138358eb06b6184`。
+- Read pinned `ChapterProvider.upLayout`, `TextChapterLayout.prepareNextPageIfNeed`, `TextLine.isLeftLine`, `TextPage.leftLineSize/doublePage`, `ContentTextView.touch` and `ChapterProvider.getReviewWidth`. Captured mode semantics: off/always/landscape/landscape-or-tablet, with double-page disabled for scroll-page animation.
+- The live Activity captures double-page mode in the immutable viewport; the real title/body producers measure at half-page content width. The coordinator joins consecutive measured pages into left/right spread pages, translates typed-column and paragraph-decoration X geometry, preserves UTF-16 positions and leftLineSize, recomputes review-column placement against the correct half-page edge, and rebuilds the read-aloud page-offset table from spread starts. Touch dispatch explicitly respects left/right ownership.
+- Added composer regressions for spread pairing, odd final pages, translated right-column bounds, left/right ownership and review-column edges, plus Activity/coordinator/view contract coverage. NOT EXECUTED. Android compilation, instrumentation, API 28/35 and real-chapter gesture/hit-test verification remain pending.
+- No CI/workflow/APK/server/original APK/data action. Remaining third-category parity: exact upstream SimulationPageDelegate fold geometry/drag edges; remaining HTML/CSS/font-provider and image/title-image/ZhLayout metric/padding differences; complete image-placeholder highlight drawing/spacing; final API 28/35 and real-chapter acceptance.
+
 ## 1820 — Connect native Canvas simulation page curl to the live reader (SOURCE + ACTIVITY + GEOMETRY REGRESSION ADDED; NOT RUN)
 
 - 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `a142d4eb07882896c19280f45e32c134a9804a73`。
