@@ -4,8 +4,6 @@
 - **Current status — record 1697 (Phase 3):** Source mapping contract exists; HTML Spanned/entity mapping, image columns, page-break-aware production orchestration and reader publication remain open. Validation unopened.
 - **Previous unintended Actions:** Runs #502 and #6010 completed with failure on old commit `44d43194bea4c09c904468be96d12c9d55a9ae1f`; #502 failed at “Run integration contract tests” and #6010 at “Run contract unit tests”. Neither run validates current main. Do not cancel or rerun them.
 
-- **1697:** Added bidirectional UTF-16 source/layout mapping primitives for source-backed, replaced, removed and synthetic spans; extracted HTML now retains its exact original source range. Regression sources ADDED, NOT EXECUTED. The map is not yet consumed by the production chapter producer.
-- **Current status — record 1697 (Phase 3):** Mapping contract is available, but HTML entity/Spanned mapping, image columns, title/body orchestration, page-break-aware assembly, real reader invocation and page-offset publication remain open. Validation unopened. The unintended old runs #502 and #6010 both completed with failure on commit `44d43194`; #502 failed at “Run integration contract tests” and #6010 at “Run contract unit tests”. They do not validate current main `4b0249a`; do not cancel or rerun them.
 - **1694:** Review-column inputs now retain the full session/request/source/book/chapter fence; assembler validates chapter identity before attachment. Regression source updated, NOT EXECUTED.
 - **Current status — record 1694 (Phase 3):** Review columns are attached to assembled TextLine models under chapter-fenced snapshots. Remaining production pagination wiring is unchanged; validation unopened.
 
