@@ -39,10 +39,19 @@ internal object LegadoPageChapterContentPlan {
         val sourceText: String,
         val sourceStartUtf16: Int,
         val sourceLengthUtf16: Int,
+        /** Absolute source offset of sourceText; differs from sourceStart for extracted <usehtml> bodies. */
+        val sourceTextStartUtf16: Int,
+        /** UTF-16 length of sourceText in the original, untransformed block. */
+        val sourceTextLengthUtf16: Int,
         val images: List<ImageReference>,
     ) {
         init {
             require(index >= 0 && sourceStartUtf16 >= 0 && sourceLengthUtf16 >= 0)
+            require(sourceTextStartUtf16 >= sourceStartUtf16)
+            require(sourceTextLengthUtf16 >= 0)
+            require(sourceTextStartUtf16.toLong() + sourceTextLengthUtf16 <=
+                sourceStartUtf16.toLong() + sourceLengthUtf16)
+            require(sourceText.length == sourceTextLengthUtf16)
             require(kind != Kind.PAGE_BREAK || sourceText.trim() == "[newpage]")
             require(images.zipWithNext().all { (a, b) -> a.startUtf16 <= b.startUtf16 })
             require(images.all { it.endUtf16 <= sourceLengthUtf16 })
@@ -63,13 +72,16 @@ internal object LegadoPageChapterContentPlan {
         val blocks = ArrayList<Block>(contents.size)
         var sourceOffset = 0
         contents.forEachIndexed { index, source ->
+            val trimStartUtf16 = source.length - source.trimStart().length
             val trimmed = source.trim()
             val kind = when {
                 adaptSpecialStyle && trimmed == "[newpage]" -> Kind.PAGE_BREAK
                 adaptSpecialStyle && trimmed.startsWith("<usehtml>") -> Kind.HTML
                 else -> Kind.TEXT
             }
-            val html = if (kind == Kind.HTML) extractUseHtmlBody(trimmed) else null
+            val html = if (kind == Kind.HTML) extractUseHtmlBody(trimmed, trimStartUtf16) else null
+            val sourceText = html?.text ?: source
+            val sourceTextStart = html?.sourceStartUtf16 ?: sourceOffset
             val images = if (kind == Kind.TEXT) {
                 imagePattern.findAll(source).mapNotNull { match ->
                     val imageSource = match.groupValues.getOrNull(1)?.takeIf { it.isNotBlank() }
@@ -87,9 +99,11 @@ internal object LegadoPageChapterContentPlan {
             blocks += Block(
                 index = index,
                 kind = kind,
-                sourceText = html ?: source,
+                sourceText = sourceText,
                 sourceStartUtf16 = sourceOffset,
                 sourceLengthUtf16 = source.length,
+                sourceTextStartUtf16 = sourceTextStart,
+                sourceTextLengthUtf16 = sourceText.length,
                 images = Collections.unmodifiableList(images),
             )
             // TextChapterLayout appends one layout newline after each body item.
@@ -98,12 +112,24 @@ internal object LegadoPageChapterContentPlan {
         return Plan(Collections.unmodifiableList(blocks), sourceOffset)
     }
 
-    private fun extractUseHtmlBody(value: String): String {
+    private data class ExtractedHtmlBody(
+        val text: String,
+        val sourceStartUtf16: Int,
+    )
+
+    private fun extractUseHtmlBody(value: String, trimmedSourceStartUtf16: Int): ExtractedHtmlBody {
         val closingTagStart = value.lastIndexOf('<')
         return if (closingTagStart > "<usehtml>".length) {
-            value.substring("<usehtml>".length, closingTagStart)
+            val bodyStart = "<usehtml>".length
+            ExtractedHtmlBody(
+                text = value.substring(bodyStart, closingTagStart),
+                sourceStartUtf16 = trimmedSourceStartUtf16 + bodyStart,
+            )
         } else {
-            value
+            ExtractedHtmlBody(
+                text = value,
+                sourceStartUtf16 = trimmedSourceStartUtf16,
+            )
         }
     }
 }

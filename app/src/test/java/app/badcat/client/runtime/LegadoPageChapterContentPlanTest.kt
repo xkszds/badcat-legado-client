@@ -23,10 +23,30 @@ class LegadoPageChapterContentPlanTest {
             plan.blocks.map { it.kind },
         )
         assertEquals("<b>rich</b>", plan.blocks[2].sourceText)
+        assertEquals(25, plan.blocks[2].sourceTextStartUtf16)
+        assertEquals("<b>rich</b>".length, plan.blocks[2].sourceTextLengthUtf16)
         assertEquals(6, plan.blocks[1].sourceStartUtf16)
         assertEquals(16, plan.blocks[2].sourceStartUtf16)
         assertEquals(47, plan.blocks[3].sourceStartUtf16)
         assertEquals(52, plan.sourceLengthUtf16)
+    }
+
+    @Test
+    fun extractedHtmlBodyRetainsItsExactOriginalUtf16SourceRange() {
+        val source = "  <usehtml><b>😀rich</b></usehtml>  "
+        val block = LegadoPageChapterContentPlan.create(
+            listOf(source),
+            adaptSpecialStyle = true,
+        ).blocks.single()
+
+        val expectedBody = "<b>😀rich</b>"
+        assertEquals(expectedBody, block.sourceText)
+        assertEquals(source.indexOf(expectedBody), block.sourceTextStartUtf16)
+        assertEquals(expectedBody.length, block.sourceTextLengthUtf16)
+        assertEquals(source.substring(
+            block.sourceTextStartUtf16,
+            block.sourceTextStartUtf16 + block.sourceTextLengthUtf16,
+        ), block.sourceText)
     }
 
     @Test

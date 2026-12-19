@@ -1,3 +1,12 @@
+## 1697 — Add explicit UTF-16 source-to-layout mapping primitives (PHASE 3; SOURCE + UNIT REGRESSION ADDED, NOT RUN)
+
+- 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `4b0249acb65dc8ed61de9de7e0e24f7a52a6ae0b`。
+- Added a bidirectional immutable UTF-16 map with distinct source-backed, replacement, removed and synthetic spans. It models image-tag placeholders, removed `[newpage]` markup and synthetic paragraph newlines without guessing offsets; removed spans map to the following visible layout boundary, and synthetic spans retain an explicit source anchor.
+- Extended the chapter content plan to retain the exact original source range of extracted `<usehtml>` bodies, including leading whitespace and supplementary characters. This fixes the prior ambiguity where extracted HTML text length differed from its original source range.
+- Added focused JVM regression sources for supplementary-plane UTF-16 text, image replacement, removed page-break markup, synthetic newlines, invalid/incomplete maps and HTML body source ranges.
+- This is a mapping contract and planner correction only: it is not yet consumed by the production chapter producer; HTML entity decoding/Spanned offsets, image sizing/columns, title orchestration, page-break-aware assembly and reader publication remain open. Tests NOT EXECUTED; compilation unverified. No Gradle/build/CI/APK/workflow/UI/original APK/data/server action.
+- Next: make the chapter producer emit this map from its exact upstream transformations, then use the mapped measured positions to build HTML/image columns and page-break-aware pages.
+
 ## 1696 — Connect plain chapter blocks to paragraph measurement (PHASE 3; SOURCE + INSTRUMENTATION REGRESSION ADDED, NOT RUN)
 
 - 日期：2026-12-19；固定上游：`gedoor/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `44d43194bea4c09c904468be96d12c9d55a9ae1f`。

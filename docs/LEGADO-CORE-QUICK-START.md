@@ -1,10 +1,11 @@
-## 1696 — Connect plain chapter blocks to paragraph measurement (PHASE 3; SOURCE + INSTRUMENTATION REGRESSION ADDED, NOT RUN)
+## 1697 — Add explicit UTF-16 source-to-layout mapping primitives (PHASE 3; SOURCE + UNIT REGRESSION ADDED, NOT RUN)
 
-- 日期：2026-12-19；固定上游：`gedoor/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `44d43194bea4c09c904468be96d12c9d55a9ae1f`。
-- Added a chapter-body producer that consumes record 1695's immutable dispatch plan and invokes the existing pinned paragraph measurement producer for ordinary text blocks. It carries the running chapter-layout UTF-16 position and paragraph number, emits explicit page-break offsets, and follows upstream's no-extra-newline behavior for `[newpage]`.
-- HTML and inline-image blocks stop the producer explicitly; they are not flattened into plain text and no guessed layout offsets are emitted. Image-size resolution, image replacement/columns, HTML spans, highlight spacing and page-break-aware assembly remain separate open work.
-- Added Android instrumentation regression sources for ordinary text measurement, page-break position accounting, HTML stop behavior and inline-image stop behavior. Tests NOT EXECUTED; compilation unverified. No Gradle/build/CI/APK/workflow/UI/original APK/data/server action.
-- Next: implement HTML span measurement and image/source replacement with immutable inputs, then add page-break-aware page assembly and chapter-level title/body orchestration. Third-stage remains incomplete.
+- 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `4b0249acb65dc8ed61de9de7e0e24f7a52a6ae0b`。
+- Added a bidirectional immutable UTF-16 map with distinct source-backed, replacement, removed and synthetic spans. It models image-tag placeholders, removed `[newpage]` markup and synthetic paragraph newlines without guessing offsets; removed spans map to the following visible layout boundary, and synthetic spans retain an explicit source anchor.
+- Extended the chapter content plan to retain the exact original source range of extracted `<usehtml>` bodies, including leading whitespace and supplementary characters. This fixes the prior ambiguity where extracted HTML text length differed from its original source range.
+- Added focused JVM regression sources for supplementary-plane UTF-16 text, image replacement, removed page-break markup, synthetic newlines, invalid/incomplete maps and HTML body source ranges.
+- This is a mapping contract and planner correction only: it is not yet consumed by the production chapter producer; HTML entity decoding/Spanned offsets, image sizing/columns, title orchestration, page-break-aware assembly and reader publication remain open. Tests NOT EXECUTED; compilation unverified. No Gradle/build/CI/APK/workflow/UI/original APK/data/server action.
+- Next: make the chapter producer emit this map from its exact upstream transformations, then use the mapped measured positions to build HTML/image columns and page-break-aware pages.
 
 ## 1694 — Retain the full request fence in review-column inputs (PHASE 3; SOURCE REGRESSION UPDATED, NOT RUN)
 
@@ -961,7 +962,7 @@
 
 > **【历史术语警告｜防止任务跑偏】** 旧分支/历史审计中的 Stage-0、Stage-1、Runtime-3.0 Stage 0/1、Task 026/027 等，只是旧架构审计或旧验证工作流标签，不是当前开发阶段编号，也不是当前数字任务记录号。不得因看到这些词就切换阶段、恢复旧门禁或暂停当前主线。当前开发顺序只按 AGENTS.md 的六阶段；第三类任务只按 03-LEGADO-RUNTIME-INDEX.md 的数字记录顺序推进。数字编号（例如 1051）是任务记录，不得改称 Stage-0。历史条目的待办/阻断状态不得覆盖 main 后续记录。
 
-> 最近更新：2026-12-18。每次开始和写入前都从 GitHub 实时读取 main HEAD；本文件不固定分支 SHA。
+> 最近更新：2026-12-19。每次开始和写入前都从 GitHub 实时读取 main HEAD；本文件不固定分支 SHA。
 
 ## 每次必读顺序
 
@@ -977,14 +978,11 @@
 
 - 仓库：xkszds/badcat-legado-client；唯一开发分支：main。
 - 固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9；不得静默升级。
-- 最新第三类任务记录：1670（进行中）；已对照 pinned JsSourceEngine、BaseSource、AnalyzeUrl 与登录路径；补充纯 JS fresh scope、BaseSource helper/header 隔离、legacy login defaults 和 Login UI v2 action 回归源码。NOT EXECUTED；未发现需要改变生产执行顺序的已确认差异。
-- 1616–1617 已将可选段落阅读器图片 click 脚本接入现有工厂创建的 RhinoSourceScriptRuntime/BaseSource evaluator，并恢复固定上游 SourceLoginJsExtensions 作为 java 对象；原生 book/chapter 与原始 result 仍由 source.evalJS 绑定，复用 source-scoped locks/cache/shared jsLib scope 和章节/Activity 生命周期 fence。原始图片 src expression（包括逗号加 JSON options 后缀）被保留；无 click 脚本的图片仍走现有 PhotoView 预览。默认 WebView 阅读 UI 未改变。
-- HTTP TTS 已从 1594–1599 接入 retained-session ExoPlayer 有界播放列表、可取消 Downloader、重试/静音回退策略、同章/下一章预取及基础 follow/EventBus 状态；这些仍是源码接线状态，运行验证未完成。
-- 1617 已闭合图片 click 脚本 java 对象与固定上游 SourceLoginJsExtensions 的源码接线差异；真实设备/Rhino runtime 行为尚未验证。1618–1619 已补齐可选列表的 UTF-16 章节位置/行索引映射、进度/seek/bookmark 回退、无障碍滚动动作、阅读操作辅助动作和列表尾部视口空间。1620–1623 已确认非零 pageIndex 必须来自真实 TextPage.chapterPosition，且全局排版状态、图片缓存副作用和书评宽度均不能省略。1624 进一步确认当前 main 尚无 ChapterProvider/TextChapterLayout/TextChapter/TextPage/TextLine/ImageProvider/ReadBook/JsSourceReview；现有阅读会话只持有 Badcat DTO，必须先迁入最小排版核心和真实模型桥接，不能只复制 ReadBookConfig 或添加未使用快照。不能用 WebView/RecyclerView 估算替代。
-- 1616–1619 的 parser/reader-host 回归测试源码尚未执行；1620–1621 为依赖/生命周期审计；1622 新增分页偏移契约测试源码并接入朗读事件消费者，但未提供真实分页结果。所有相关测试均为 NOT EXECUTED；不得声称编译、单测、运行时、模拟器、真实书源 E2E 或 APK 验证通过。
-
-- 1625 已补齐目录身份/详情字段和上游字数规则；成功详情+完整 TOC 通过无损 Room 事务写入真实 LegadoBook/BookChapter，保留阅读状态、匹配章节元数据和未知 raw JSON。真实 BookChapter 已贯穿正文服务/阅读导航/朗读会话，URL-only 生产请求失败关闭。生产正文由唯一 ContentProcessor 处理，BookContent 元数据和 raw body/原始图片锚点写入有界缓存，图片偏移通过不可见标记恢复。回归源码已添加但 NOT EXECUTED；隔离分页核心和真实 page offset 仍未完成。
-- 1622 已接入严格校验的 measured-page-offset 消费契约，但当前没有生产者；1623–1624 完成了图片持久化、书评几何、全局排版状态和当前 main 缺失的上游布局核心/模型桥接审计。所有相关测试仍为 NOT EXECUTED。
+- 最新第三类任务记录：1697（进行中）；已建立原始章节 UTF-16 坐标与测量布局坐标之间的显式映射原语，并修正 `<usehtml>` 抽取正文的原始 source range。映射尚未接入真实章节 producer；回归源码 NOT EXECUTED。
+- 1695–1696 已建立不可变正文分块计划与普通文本测量过渡接线；HTML 和图片分支仍明确停止，未伪装成普通文本。
+- 1693–1694 已将章节 review count/key 与完整 request fence 接入测量页组装模型；但这仍是模型接线，不是生产阅读器分页。
+- 1697 之前的分页基础包括真实段落测量列、行几何、ReviewColumn 和测量行分页组装；所有相关测试仍 NOT EXECUTED，编译未确认。
+- 固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；`main` 是唯一开发分支。当前 HEAD 以每次任务实时读取为准。
 
 ## 六阶段顺序
 
@@ -997,13 +995,13 @@
 
 ## 唯一下一步
 
-继续第三阶段真实分页生产链。record 1671 已修复 retained source bridge 在重复调用间保留旧 evaluation-local callbacks 的问题，并补充了同一 source ID 跨调用切换 host/header 的回归源码；测试 NOT EXECUTED，不代表运行验证通过。
-1. 继续核对 source raw-JSON 快照更新、旧 child scope 引用、jsLib 刷新与并发取消边界；已有跨 runtime source-global 清理和远程 jsLib 缓存失效覆盖，不重复实现。
-2. 将 pinned ChapterProvider 的 Review count/key maps、book/source/chapter identity、chapter index 和 request/version fence 作为不可变输入，直接接入真实 page producer 和消费方；禁止 Activity、ReadBook cursor 或全局单例回退，也不恢复已删除的未消费 JsSourceReview summary shortcut。
-3. 以 pinned TextChapterLayout 为核心，成组迁入 TextChapter、TextPage、TextLine、TextParagraph、columns 及其精确依赖；布局与绘制只在调用图证明可分离时拆分，不能使用 DTO、空实现或伪造列替代。
-4. 将已完成的有界只读本地图片尺寸输入接入真实 ImageColumn/layout，未解析资源继续 fail-closed。
-5. 页码和偏移必须由实际生成的 TextPage.chapterPosition 得出；连接真实页索引与现有读取会话后，才能声称非零页可用。
-6. 同步相关回归测试与所有清单；Phase 3 完全闭合前不启动第一层 CI/八大类验收，不构建 APK。
+继续第三阶段真实分页生产链，按依赖顺序闭合：
+1. 让章节 producer 根据固定上游实际转换过程构建并消费 1697 source-to-layout map；明确普通文本、图片标签替换、HTML body、[newpage] 删除和合成换行的 UTF-16 对应关系。
+2. 迁入 pinned TextChapterLayout 的 HTML Spanned/HTML 列、图片替换与 ImageColumn 生成；只使用已捕获的本地图片尺寸，未解析尺寸保持 fail-closed，不调用 ImageProvider 的下载/缓存副作用。
+3. 迁入标题/标题图片/标题编号、段落分段、Ruby、替换规则与 highlight-spacing 的完整测量几何，保留上游段落编号和每行真实 FontMetrics。
+4. 将 [newpage] 作为实际 page assembler 的分页边界，而不只是记录 offset；跨页段落和图片位置必须由真实测量列决定。
+5. 将完整 producer 接入现有阅读请求链，使用 session/request/source/book/chapter/version fence 拒绝过期结果；只从实际 TextPage.chapterPosition 生成页偏移并发布到 reader/read-aloud。
+6. 每次同步回归源码与四份必读状态文档；所有第三阶段差异闭合前不启动第一层验证、八大类验收或 APK 构建。
 
 ## 执行边界
 
