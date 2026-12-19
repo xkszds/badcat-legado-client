@@ -1,3 +1,9 @@
+## 1854 — Measure metric-highlight advances with the complete styled TextPaint (SOURCE + ANDROID REGRESSION ADDED; NOT RUN)
+
+- 日期：2026-12-20；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9；基于 main 9e76ae8de66ab858911e64c53e0ae6194f1bbcb3。
+- Follow-up against pinned HighlightSpacing.Cell.advance found that metric-changing highlights (font size/letter spacing) were measured with only a changed textSize. The native path omitted the active highlight letterSpacing/font paint and used measureText rather than the pinned getTextWidthsCompat per-codepoint advance.
+- The metric branch now builds the complete HighlightDraw paint, measures per-codepoint widths, sums the actual run advance and recycles the paint. Added a negative-letter-spacing regression proving the adjacent image receives the larger required clearance. Tests NOT EXECUTED; Android/JUnit and API 35 rendering remain unverified. No CI/workflow/APK/server/original-app/data action.
+
 ## 1853 — Use native glyph advance for HighlightSpacing clearance on justified lines (SOURCE + ANDROID REGRESSION ADDED; NOT RUN)
 
 - 日期：2026-12-20；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9；基于 main 9cd958d4d40c4df517fe8452434c46dc5cdca076。

@@ -218,11 +218,19 @@ internal object LegadoPageHighlightSpacing {
         if (cell.style?.changesTextMetrics != true) {
             cell.nativeAdvancePx?.let { return minOf(measuredWidth, it) }
         }
-        val measurePaint = lines[cell.lineIndex].paintMetrics?.createTextPaint() ?: TextPaint()
-        // Pinned Cell.advance measures at the effective (possibly highlighted)
-        // font size, not the paragraph's unstyled base size.
-        measurePaint.textSize = textSize(cell, lines)
-        return minOf(measuredWidth, measurePaint.measureText(text))
+        val basePaint = lines[cell.lineIndex].paintMetrics?.createTextPaint() ?: TextPaint()
+        basePaint.textSize = baseFontSize(cell, lines)
+        val style = cell.style ?: return measuredWidth
+        // Match pinned metric Insets: apply the complete highlight paint (font size,
+        // letter spacing and font face) before measuring per-codepoint advances.
+        val measurePaint = HighlightDraw.obtainTextPaint(basePaint, style, basePaint.color, text)
+        try {
+            val widths = FloatArray(text.length)
+            measurePaint.getTextWidthsCompat(text, widths, 0f)
+            return minOf(measuredWidth, widths.sum())
+        } finally {
+            HighlightDraw.recycleTextPaint(measurePaint)
+        }
     }
 
     /**

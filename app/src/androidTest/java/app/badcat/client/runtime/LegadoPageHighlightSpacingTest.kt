@@ -577,4 +577,42 @@ class LegadoPageHighlightSpacingTest {
         assertTrue(result.paragraphEdges.single().paddingPx > 5f)
     }
 
+    @Test
+    fun metricHighlightAdvanceIncludesNegativeLetterSpacingBeforeAdjacentImage() {
+        val paint = TextPaint().apply { textSize = 20f; density = 1f }
+        val line = LegadoPageMeasuredLineInput(
+            text = "AAAA ",
+            chapterPosition = 0,
+            paragraphNumber = 1,
+            lineTopPx = 0f,
+            lineBasePx = 20f,
+            lineBottomPx = 24f,
+            isParagraphEnd = true,
+            paintMetrics = LegadoPageTextPaintMetrics.capture(paint),
+            columns = listOf(
+                LegadoPageTextColumn(0f, 100f, 0, 4, "AAAA"),
+                LegadoPageImageColumn(100f, 160f, 4, "cover.png", LegadoPageImageSize(60, 30), 0f),
+            ),
+        )
+        val base = HighlightStyle(
+            fill = Color.RED,
+            fillShape = HighlightStyle.FillShape.PILL,
+            horizontalPadding = 8f,
+            reserveTextSpace = true,
+        )
+        val negativeSpacing = base.copy(letterSpacing = -0.5f)
+        val baseResult = LegadoPageHighlightSpacing.resolve(
+            listOf(line), listOf(LegadoPageHighlightRange(0, 4, base)), PunctuationCompressMode.None,
+        )
+        val spacedResult = LegadoPageHighlightSpacing.resolve(
+            listOf(line), listOf(LegadoPageHighlightRange(0, 4, negativeSpacing)), PunctuationCompressMode.None,
+        )
+        assertTrue(
+            spacedResult.paragraphEdges.single().paddingPx > baseResult.paragraphEdges.single().paddingPx,
+        )
+        val baseImage = baseResult.measuredLines.single().columns.filterIsInstance<LegadoPageImageColumn>().single()
+        val spacedImage = spacedResult.measuredLines.single().columns.filterIsInstance<LegadoPageImageColumn>().single()
+        assertTrue(spacedImage.startPx > baseImage.startPx)
+    }
+
 }
