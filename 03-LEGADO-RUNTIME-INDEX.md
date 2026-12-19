@@ -1,3 +1,10 @@
+## 1733 — Trace pinned HTML image layout and source-mapping contract (UPSTREAM REVIEW; IMPLEMENTATION OPEN)
+
+- 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `e886071f514739be4b1f4599d964f5a4fd2a65e8`。
+- Compared the complete pinned `TextChapterLayout.setTypeHtml()` image branch with the local HTML producer. Upstream first parses HTML to Spanned and records source segments; while shaping each line, an `ImageSpan` with URL options resolves per-image style/width/click. A style whose uppercase value is `TEXT` becomes an inline image column; every other style dispatches to `setTypeImage(..., htmlSourcePosition = charIndex)`, which owns standalone image geometry/page transitions and source-image mapping. An ImageSpan without URL options also dispatches through the global image style.
+- Local `resolveHtml()` currently handles only the inline TEXT branch; `LegadoPageHtmlLayoutProducer` returns incomplete with `html-standalone-image-requires-page-dispatch` for other styles. The local `Html.fromHtml()` result also has no exact raw-markup-to-Spanned source map, so arithmetic offsets are unsafe for entities, removed tags, generated newlines and image spans. The pinned `recordHtmlSource()` / `ParagraphItems` mapping semantics must be ported or equivalently reproduced before a complete source-layout map can be published.
+- This record corrects the implementation target; it does not claim the gap fixed. No production source or regression was changed in this review; tests remain NOT EXECUTED and compilation unverified. Next: implement standalone HTML image dispatch with page ownership and exact source mapping together, then add mixed inline/standalone/entity/newline/click/page-boundary regressions. No build/CI/APK/workflow/server/original-app/data action; UI unchanged.
+
 ## 1732 — Match HTML image-option dispatch and retain click actions (SOURCE + ANDROID REGRESSION UPDATED, NOT RUN)
 
 - 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `90ba18b1c99e58f56f858a8a7965db95647ce367`。
