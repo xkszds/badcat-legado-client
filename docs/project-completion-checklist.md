@@ -1,3 +1,10 @@
+## 1815 — Apply paragraph-edge highlight spacing to title pages and title review columns (SOURCE + REGRESSION SOURCES ADDED; NOT RUN)
+
+- 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `f02ff3fd1422f9d59f4d5284883ec87fbac67b33`。
+- The coordinator previously resolved `HighlightSpacing` only for `mappedBodyHighlights`; title highlights were drawn but title-image adjacency and paragraph-end title ReviewColumn gaps were not passed through the same measured spacing path.
+- Resolve title ranges from the same request-fenced source/layout map after the final title metric pass, apply the measured title columns, and merge title paragraph edges with body edges before the assembler. The existing assembler → ReviewColumnProducer handoff now covers both title and body paragraphs, including title image placeholders and title review counts. No global reader cursor/config reads.
+- Added title paragraph-end review geometry and coordinator handoff regressions. Tests NOT EXECUTED; compilation/device verification pending. No CI/workflow/APK/server/original APK/data action.
+
 ## 1814 — Preserve upstream review-column gap after highlighted paragraph edges (SOURCE + REGRESSION SOURCES ADDED; NOT RUN)
 
 - 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `b3ba896577ca0f00b846cc5ecf95992fd2f4f028`。

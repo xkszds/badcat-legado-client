@@ -127,5 +127,7 @@ class LegadoPageReaderLayoutCoordinatorContractTest {
         val assembler = File("app/src/main/java/app/badcat/client/runtime/LegadoPageTextLayoutAssembler.kt").readText()
         assertTrue(coordinator.contains("paragraphEdges = paragraphEdges"))
         assertTrue(assembler.contains("attach(measuredLines, inputs, paragraphEdges)"))
+        assertTrue(coordinator.contains("titleHighlights = mappedHighlights.filter"))
+        assertTrue(coordinator.contains("titleParagraphEdges + bodyParagraphEdges"))
     }
 }

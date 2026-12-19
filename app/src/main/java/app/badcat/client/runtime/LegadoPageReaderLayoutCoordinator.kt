@@ -229,6 +229,19 @@ internal object LegadoPageReaderLayoutCoordinator {
             initialSpacing = LegadoPageHighlightSpacing.resolve(body.measuredLines, mappedBodyHighlights, request.punctuationMode)
         }
 
+        // Title highlights use the same measured-column spacing rules as body highlights.
+        // Keep title edges separate until the final assembler so title ReviewColumns and
+        // title-image placeholders receive their paragraph-end residual gap as well.
+        val titleHighlights = mappedHighlights.filter { it.startUtf16 < title.titleLayoutLengthUtf16 }
+        var titleParagraphEdges = emptyList<LegadoPageHighlightSpacing.ParagraphEdge>()
+        if (titleHighlights.isNotEmpty()) {
+            val titleSpacing = LegadoPageHighlightSpacing.resolve(
+                title.measuredLines, titleHighlights, request.punctuationMode,
+            )
+            title = title.copy(measuredLines = titleSpacing.measuredLines)
+            titleParagraphEdges = titleSpacing.paragraphEdges
+        }
+
         var bodyLayoutRanges = emptyList<LegadoPageHighlightRange>()
         if (bodyMetricSourceRanges.isNotEmpty()) {
             checkCurrent()
@@ -286,13 +299,14 @@ internal object LegadoPageReaderLayoutCoordinator {
             mappedBodyHighlights = secondBodyHighlights
         }
 
-        var paragraphEdges = emptyList<LegadoPageHighlightSpacing.ParagraphEdge>()
+        var bodyParagraphEdges = emptyList<LegadoPageHighlightSpacing.ParagraphEdge>()
         if (mappedBodyHighlights.isNotEmpty()) {
             checkCurrent()
             val spaced = LegadoPageHighlightSpacing.resolve(body.measuredLines, mappedBodyHighlights, request.punctuationMode)
             body = body.copy(measuredLines = spaced.measuredLines)
-            paragraphEdges = spaced.paragraphEdges
+            bodyParagraphEdges = spaced.paragraphEdges
         }
+        val paragraphEdges = titleParagraphEdges + bodyParagraphEdges
         checkCurrent()
         val reviewInputs = if (input.style.enableReview) {
             LegadoPageReviewColumnInputs.from(input, doublePage = false, leftLineFlags = emptyList())
