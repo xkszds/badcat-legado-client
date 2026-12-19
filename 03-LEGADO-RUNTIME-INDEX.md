@@ -1,3 +1,9 @@
+## 1782 — Enable metric-changing highlights with PILL geometry on the measured native path (SOURCE + REGRESSION ADDED; NOT RUN)
+
+- 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`；基于 main `c0c90d82d3e0aadb9976d21930787f2f127b4be1`。
+- Removed the blanket metric+PILL fallback from the early markup gate, native renderer support predicate and coordinator. Metric spans already trigger the request-fenced StaticLayout remeasurement; PILL fill geometry is derived from the resulting measured font size/ink band and does not itself change text advances. The coordinator still rejects explicit horizontal padding, title/body boundary-crossing ranges, and unsupported HTML/image/ZhLayout metric cases.
+- Updated unit expectations for combined/overlapping/separate metric and PILL rules, and added a renderer support regression. Tests NOT EXECUTED; compilation and API 28/35 pixel verification remain unverified. No CI/workflow/build/APK/server/original APK/data action.
+
 ## 1781 — Fence title metric remeasurement against chapter-offset drift (SOURCE + CONTRACT REGRESSION ADDED; NOT RUN)
 
 - 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `00d085ffbd2953af334cc8c939192fb6aab475bf`。

@@ -12,11 +12,6 @@ import io.legado.app.ui.book.read.page.HighlightDraw
 internal object LegadoPageHighlightRenderer {
     fun supports(ranges: List<LegadoPageHighlightRange>): Boolean {
         if (ranges.any { it.style.resolvedHorizontalPadding != null }) return false
-        val hasMetric = ranges.any { it.style.changesTextMetrics }
-        val hasPill = ranges.any {
-            it.style.fill != 0 && it.style.resolvedFillShape == HighlightStyle.FillShape.PILL
-        }
-        if (hasMetric && hasPill) return false
         return ranges.indices.all { index ->
             ((index + 1) until ranges.size).all { nextIndex ->
                 val first = ranges[index]

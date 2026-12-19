@@ -62,6 +62,16 @@ class LegadoPageHighlightRendererTest {
     }
 
     @Test
+    fun metricPillCombinationUsesNativePillGeometryAfterMetricMeasurement() {
+        val range = LegadoPageHighlightRange(
+            0, 1, HighlightStyle(
+                fontSize = 22f, fill = Color.RED, fillShape = HighlightStyle.FillShape.PILL,
+            ),
+        )
+        assertTrue(LegadoPageHighlightRenderer.supports(listOf(range)))
+    }
+
+    @Test
     fun htmlSuperscriptHighlightFillUsesItsShiftedBaseline() {
         val bitmap = bitmap()
         val line = line()

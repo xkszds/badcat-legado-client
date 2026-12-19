@@ -113,9 +113,6 @@ internal object LegadoPageReaderLayoutCoordinator {
         val titleMetricRanges = metricSourceRanges.filter { it.startUtf16 < request.highlightTitleSourceLengthUtf16 }
         val bodyMetricSourceRanges = metricSourceRanges.filter { it.startUtf16 >= request.highlightTitleSourceLengthUtf16 + 1 }
         if (metricSourceRanges.isNotEmpty()) {
-            val hasPillRange = request.highlightSourceRanges.any {
-                it.style.fill != 0 && it.style.resolvedFillShape == HighlightStyle.FillShape.PILL
-            }
             val crossesTitleBoundary = metricSourceRanges.any {
                 it.startUtf16 < request.highlightTitleSourceLengthUtf16 &&
                     it.endUtf16 > request.highlightTitleSourceLengthUtf16
@@ -130,7 +127,7 @@ internal object LegadoPageReaderLayoutCoordinator {
                     it.kind == LegadoPageChapterContentPlan.Kind.TEXT && it.images.isEmpty()
                 }
             )
-            val supported = !hasPillRange && !crossesTitleBoundary && !titleUnsupported &&
+            val supported = !crossesTitleBoundary && !titleUnsupported &&
                 metricSourceRanges.all { it.style.resolvedHorizontalPadding == null } && bodySupported
             if (!supported) return@withContext null
         }
@@ -212,8 +209,7 @@ internal object LegadoPageReaderLayoutCoordinator {
             }
             if (bodyMetricRanges.any { it.startUtf16 < title.titleLayoutLengthUtf16 }) return@withContext null
             val metricUnsupportedGeometry = mapped.any { range ->
-                range.style.resolvedHorizontalPadding != null ||
-                    range.style.fill != 0 && range.style.resolvedFillShape == HighlightStyle.FillShape.PILL
+                range.style.resolvedHorizontalPadding != null
             }
             if (metricUnsupportedGeometry) return@withContext null
             val bodyLayoutRanges = mapped.filter { candidate ->

@@ -19,11 +19,6 @@ internal object ReaderHighlightMarkup {
         val hasNativeCompatibleHighlights: Boolean
             get() {
                 if (!hasHighlights) return true
-                val hasMetric = highlightRanges.any { it.style.changesTextMetrics }
-                val hasPill = highlightRanges.any {
-                    it.style.fill != 0 && it.style.resolvedFillShape == HighlightStyle.FillShape.PILL
-                }
-                if (hasMetric && hasPill) return false
                 if (highlightRanges.isEmpty() || !highlightRanges.all {
                     it.style.resolvedHorizontalPadding == null
                 }) return false

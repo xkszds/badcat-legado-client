@@ -50,7 +50,7 @@ class ReaderHighlightMarkupTest {
     }
 
     @Test
-    fun metricPillAndOverlappingMetricPillKeepWebViewFallback() {
+    fun metricPillAndOverlappingMetricPillUseMeasuredNativePath() {
         val metricRule = HighlightRule(pattern = "secret").apply { applyStyle(HighlightStyle(fontSize = 22f)) }
         val pillRule = HighlightRule(pattern = "secret").apply {
             applyStyle(HighlightStyle(fill = 0xFFFF0000.toInt(), fillShape = HighlightStyle.FillShape.PILL))
