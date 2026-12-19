@@ -87,7 +87,8 @@ internal object LegadoPageHighlightRenderer {
                 if (!isTextColumn(candidate)) break
                 val nextStyle = styleFor(candidate, ranges) ?: break
                 if (nextStyle.underline != style.underline || nextStyle.strike != style.strike ||
-                    nextStyle.box != style.box || nextStyle.textColor != style.textColor
+                    nextStyle.box != style.box || nextStyle.textColor != style.textColor ||
+                    !sameDecorationMetrics(first, candidate)
                 ) break
                 last = candidate
                 next++
@@ -95,17 +96,35 @@ internal object LegadoPageHighlightRenderer {
             val paint = line.paintMetrics?.createTextPaint() ?: Paint(defaultPaint)
             if (first is LegadoPageHtmlColumn) {
                 paint.textSize = first.textSizePx
+                first.typeface?.let { paint.typeface = it }
+                paint.isFakeBoldText = paint.isFakeBoldText || first.isBold
+                if (first.isItalic) paint.textSkewX = -0.25f
                 first.textColor?.let { paint.color = it }
             }
             val metrics = paint.fontMetrics
+            val baseline = line.lineBasePx + (first as? LegadoPageHtmlColumn)?.baselineShiftPx.orZero()
             HighlightDraw.drawRun(
-                canvas, first.startPx, last.endPx, line.lineBasePx, line.heightPx,
+                canvas, first.startPx, last.endPx, baseline, line.heightPx,
                 metrics.ascent, metrics.descent, style.underline, style.strike, style.box,
                 style.textColor.takeIf { it != 0 } ?: paint.color,
             )
             index = next
         }
     }
+
+    private fun sameDecorationMetrics(first: LegadoPageTypedColumn, next: LegadoPageTypedColumn): Boolean =
+        when {
+            first is LegadoPageHtmlColumn && next is LegadoPageHtmlColumn ->
+                first.textSizePx == next.textSizePx &&
+                    first.typeface == next.typeface &&
+                    first.isBold == next.isBold &&
+                    first.isItalic == next.isItalic &&
+                    first.baselineShiftPx == next.baselineShiftPx
+            first is LegadoPageTextColumn && next is LegadoPageTextColumn -> true
+            else -> false
+        }
+
+    private fun Float?.orZero(): Float = this ?: 0f
 
     private fun styleFor(column: LegadoPageTypedColumn, ranges: List<LegadoPageHighlightRange>): HighlightStyle? {
         if (column is LegadoPageTextColumn && column.isParagraphIndent) return null

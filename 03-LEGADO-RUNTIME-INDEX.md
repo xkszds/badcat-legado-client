@@ -1,3 +1,9 @@
+## 1768 — Keep native highlight decorations aligned with HTML font metrics (SOURCE + CONTRACT REGRESSION ADDED; NOT RUN)
+
+- 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `c11eb4ba2e4fd75380828a6f591383923a88b5fa`。
+- Follow-up call-chain review after 1767 found a real downstream omission: the HTML glyph renderer applied the retained Typeface and superscript/subscript baseline shift, but the persistent-highlight decoration renderer still measured/drew underline, strike and box runs with the base line paint. It also merged adjacent HTML columns with incompatible font metrics into one decoration run. Decoration drawing now uses the HTML run's Typeface/bold/italic state and shifted baseline; adjacent runs split when text size, typeface, bold/italic or baseline shift differ, and HTML/plain runs cannot be merged as if they shared metrics.
+- Extended the native reader contract regression to guard the exact decoration paint and run-splitting path. Test NOT EXECUTED; compilation and visual verification remain unverified. This closes decoration parity for retained standard HTML run metrics only; full HighlightSpacing second-pass reflow, horizontal padding/PILL geometry and custom font-provider parity remain open. No CI/workflow/build/APK/server/original APK/data action.
+
 ## 1767 — Preserve HTML MetricAffectingSpan typeface in native columns (SOURCE + ANDROID REGRESSION ADDED; NOT RUN)
 
 - 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `b77b49d67928e1aab07fa16db4bf0b328321f9bf`。
