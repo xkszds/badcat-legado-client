@@ -1,3 +1,12 @@
+## 1689 — Add a pinned paragraph-to-measured-line producer (PHASE 3; SOURCE + INSTRUMENTATION REGRESSION ADDED, NOT RUN)
+
+- 日期：2026-12-19；固定上游：`gedoor/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `b022f59cb46d3c7109dc62aa2fd8d52a7e901db7`。
+- Added a paragraph-scoped producer that invokes the existing pinned `ParagraphTextMetrics` adapter with either `StaticLayout` or `ZhLayout`, preserving absolute UTF-16 chapter offsets, punctuation line-end compression, title compression opt-out, measured paint baseline and explicit vertical line spacing.
+- Added Android instrumentation regression sources for wrapped Latin/supplementary text, Chinese ZhLayout, contiguous source offsets, title handling and invalid paint/line-height geometry.
+- This is a real paragraph line-measurement producer, but it is NOT yet the complete TextChapterLayout producer: title/body orchestration, image/HTML parsing, inline image spans, concrete per-glyph TextColumn/ImageColumn construction, justification/highlight spacing, page-boundary decisions and production reader invocation remain open. The output lines currently carry no drawing columns.
+- Tests NOT EXECUTED; compilation unverified. No UI, original APK/data, workflow, CI, Gradle/build/APK/server action.
+- Next: migrate TextChapterLayout's paragraph orchestration and column-placement helpers, then connect measured columns and page assembly without approximating unsupported branches.
+
 ## 1688 — Assemble measured TextLine snapshots into immutable TextPage groups (PHASE 3; SOURCE + REGRESSION ADDED, TEST NOT RUN)
 
 - 日期：2026-12-19；固定上游：`gedoor/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `17a314ff3872081cd0cc83cf0d47e740127cf918`。

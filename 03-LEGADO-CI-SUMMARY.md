@@ -1,3 +1,6 @@
+- **1689:** Added a paragraph-scoped StaticLayout/ZhLayout producer over pinned ParagraphTextMetrics; UTF-16 offsets, punctuation compression and measured vertical geometry are carried into page-line inputs. Android instrumentation sources ADDED, NOT EXECUTED; no columns or reader/page production wiring yet.
+- **Current status — record 1689 (Phase 3):** Paragraph line measurement now has a producer seam. Complete title/body orchestration, HTML/image/column production, page assembly invocation and reader offset publication remain open. Validation unopened.
+
 - **1688:** Added measured-line -> immutable page/chapter assembly, page-height splitting, page-local Y translation and focused regression sources. NOT EXECUTED; upstream TextChapterLayout text measurement/column producer and production invocation remain open.
 - **Current status — record 1688 (Phase 3):** Measured-line page assembly is available as a pure seam, but no upstream-compatible text-layout producer calls it and reader page offsets remain unpublished. Validation unopened.
 
