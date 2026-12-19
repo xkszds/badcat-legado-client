@@ -235,6 +235,44 @@ class LegadoPageHighlightSpacingTest {
         assertEquals(90f, adjusted.endPx, 0f)
     }
     @Test
+    fun nativeHtmlAdvanceIsUsedWhenPillClearanceCrossesHtmlTextBeforeImage() {
+        val paint = TextPaint().apply { textSize = 20f; density = 1f }
+        val metrics = LegadoPageTextPaintMetrics.capture(paint)
+        val highlighted = LegadoPageMeasuredLineInput(
+            text = "A", chapterPosition = 0, paragraphNumber = 9,
+            lineTopPx = 0f, lineBasePx = 20f, lineBottomPx = 24f,
+            paintMetrics = metrics,
+            columns = listOf(LegadoPageTextColumn(0f, 10f, 0, 1, "A")),
+        )
+        val html = LegadoPageMeasuredLineInput(
+            text = "i", chapterPosition = 1, paragraphNumber = 9,
+            lineTopPx = 24f, lineBasePx = 44f, lineBottomPx = 48f,
+            isHtml = true, paintMetrics = metrics,
+            columns = listOf(LegadoPageHtmlColumn(
+                startPx = 10f, endPx = 30f, chapterStart = 1, chapterEnd = 2,
+                text = "i", textSizePx = 20f, textColor = null, linkUrl = null,
+            )),
+        )
+        val image = LegadoPageMeasuredLineInput(
+            text = " ", chapterPosition = 2, paragraphNumber = 9,
+            lineTopPx = 48f, lineBasePx = 78f, lineBottomPx = 78f,
+            isImage = true, isParagraphEnd = true,
+            columns = listOf(LegadoPageImageColumn(
+                30f, 90f, 2, "next.png", LegadoPageImageSize(60, 30), 0f,
+            )),
+        )
+        val result = LegadoPageHighlightSpacing.resolve(
+            listOf(highlighted, html, image),
+            listOf(LegadoPageHighlightRange(
+                0, 1, HighlightStyle(fill = Color.RED, fillShape = HighlightStyle.FillShape.PILL),
+            )),
+        )
+        val adjusted = result.measuredLines.last().columns.single() as LegadoPageImageColumn
+        assertTrue(adjusted.startPx > 30f)
+        assertTrue(adjusted.startPx < 43f)
+    }
+
+    @Test
     fun noHighlightLeavesMeasuredImageGeometryUnchanged() {
         val image = LegadoPageMeasuredLineInput(
             text = " ",

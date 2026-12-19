@@ -212,7 +212,9 @@ internal object LegadoPageHighlightSpacing {
             else -> return (column.endPx - column.startPx).coerceAtLeast(0f)
         }
         val measuredWidth = (column.endPx - column.startPx).coerceAtLeast(0f)
-        if (column is LegadoPageHtmlColumn) return measuredWidth
+        if (column is LegadoPageHtmlColumn) {
+            return cell.nativeAdvancePx?.let { minOf(measuredWidth, it) } ?: measuredWidth
+        }
         if (cell.style?.changesTextMetrics != true) {
             cell.nativeAdvancePx?.let { return minOf(measuredWidth, it) }
         }
@@ -257,10 +259,24 @@ internal object LegadoPageHighlightSpacing {
             cells.forEachIndexed { index, cell ->
                 val cellText = cellTexts[index]
                 val end = offset + cellText.length
-                if (baseTextSize(cell, lines) == size && cell.column is LegadoPageTextColumn) {
-                    var advance = 0f
-                    for (position in offset until end) advance += widths[position]
-                    cell.nativeAdvancePx = advance
+                if (baseTextSize(cell, lines) == size) {
+                    when (val column = cell.column) {
+                        is LegadoPageTextColumn -> {
+                            var advance = 0f
+                            for (position in offset until end) advance += widths[position]
+                            cell.nativeAdvancePx = advance
+                        }
+                        is LegadoPageHtmlColumn -> {
+                            val htmlPaint = lines[cell.lineIndex].paintMetrics?.createTextPaint()
+                                ?: TextPaint()
+                            applyHtmlPaint(htmlPaint, column)
+                            cell.nativeAdvancePx = minOf(
+                                (column.endPx - column.startPx).coerceAtLeast(0f),
+                                htmlPaint.measureText(column.text),
+                            )
+                        }
+                        else -> Unit
+                    }
                 }
                 offset = end
             }

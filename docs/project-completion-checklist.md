@@ -1,3 +1,10 @@
+## 1829 — Measure native HTML advances for highlight/image neighbour spacing (SOURCE + INSTRUMENTATION REGRESSION ADDED; NOT RUN)
+
+- 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `c492df9e821d9326fe3167835d8a6ec480c6eda0`。
+- Closed the remaining native HTML neighbour-width gap in `HighlightSpacing`: HTML text cells now measure their native advance with the captured line paint and the HTML column's own typeface, size, scale, skew, letter spacing, font features, variation settings and locales. Adjacent-image clearance consumes this native advance instead of the full StaticLayout column box.
+- Text/HTML producers continue to apply their own padding and metric spans; paragraph-edge aggregation, `isParagraphEnd` segmentation and UTF-16-scoped review gaps remain connected to the same live layout coordinator.
+- Added an Android instrumentation regression for a pill-highlighted text cell followed by a narrower native HTML cell and an image. Static source assertions PASS; instrumentation/JUnit tests NOT EXECUTED. API 28/35 visual and real-chapter verification remain pending. No CI/workflow/APK/server/original APK/data action.
+
 ## 1828 — Execute native HTML button actions through the live source Rhino runtime (SOURCE + CALLBACK + LIFECYCLE CONTRACT ADDED; NOT RUN)
 
 - 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `990bde05029dc41f404266a5cc07b941cfa7d1cb`。
