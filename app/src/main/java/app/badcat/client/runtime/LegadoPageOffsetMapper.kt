@@ -24,7 +24,8 @@ internal object LegadoPageOffsetMapper {
     ): ReadAloudPageOffsetTable? {
         if (chapterLength < 0 || titleLayoutLength < 0 ||
             sourceLayoutMap.sourceLengthUtf16 != chapterLength ||
-            pageChapterPositions.isEmpty()
+            pageChapterPositions.isEmpty() ||
+            pageChapterPositions.first() != 0
         ) return null
         if (pageChapterPositions.any { it < 0 } ||
             pageChapterPositions.zipWithNext().any { (left, right) -> right < left }

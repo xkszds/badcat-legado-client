@@ -69,6 +69,21 @@ class LegadoPageOffsetMapperTest {
     }
 
     @Test
+    fun rejectsMeasuredPagesThatDoNotStartAtChapterOffsetZero() {
+        val plan = LegadoPageChapterContentPlan.create(listOf("first"), adaptSpecialStyle = true)
+        val sourceLayoutMap = LegadoPageChapterSourceLayoutMapper.create(plan)!!
+        assertNull(
+            LegadoPageOffsetMapper.fromMeasuredPages(
+                chapterLength = plan.sourceLengthUtf16,
+                pageChapterPositions = listOf(1, 6),
+                titleLayoutLength = 0,
+                sourceLayoutMap = sourceLayoutMap,
+                complete = true,
+            ),
+        )
+    }
+
+    @Test
     fun keepsPageStartAtAnImageAnchorBeforeThatImageIsConsumed() {
         val table = LegadoPageOffsetMapper.fromMeasuredPages(
             chapterLength = 100,

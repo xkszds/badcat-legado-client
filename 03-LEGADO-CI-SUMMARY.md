@@ -1,9 +1,9 @@
-- **1701:** Added an exact source-layout-map overload for converting measured TextPage positions back to native BookContent UTF-16 offsets. Tests ADDED, NOT EXECUTED.
-- **Current status — record 1701 (Phase 3):** Exact page-start conversion exists, but no production page producer publishes it into the live reader/read-aloud snapshot; HTML/image maps and actual reader integration remain open.
-- **1700:** The chapter body producer now returns a complete body-local source/layout map for plain-text and [newpage]-only plans, verifies its layout length against the measured cursor, and fails closed for HTML/image plans. Tests UPDATED, NOT EXECUTED.
-- **1699:** Corrected source length to match native `BookContent.toString()` (inter-block newlines only, no trailing source newline); regression sources UPDATED, NOT EXECUTED.
+- **1702:** Page-offset mapping now rejects measured page lists whose first TextPage position is not zero. Regression sources UPDATED, NOT EXECUTED.
+- **1701:** Added exact source-layout-map conversion from measured TextPage positions to native BookContent UTF-16 offsets. Tests ADDED, NOT EXECUTED.
+- **1700:** The chapter body producer returns a complete source/layout map for plain-text and [newpage]-only plans; HTML/image plans fail closed. Tests UPDATED, NOT EXECUTED.
+- **1699:** Corrected source length to match native `BookContent.toString()` (inter-block newlines only, no trailing source newline).
 - **1698:** Measured page assembler consumes ordered UTF-16 [newpage] offsets; tests NOT EXECUTED.
-- **1697:** Added bidirectional UTF-16 source/layout mapping primitives and exact source coordinates for extracted HTML bodies; tests NOT EXECUTED.
+- **1697:** Added bidirectional UTF-16 source/layout mapping primitives and exact source coordinates for extracted HTML bodies.
 - **Previous unintended Actions:** Runs #502 and #6010 completed with failure on old commit `44d43194bea4c09c904468be96d12c9d55a9ae1f`; #502 failed at “Run integration contract tests” and #6010 at “Run contract unit tests”. Neither run validates current main. Do not cancel or rerun them.
 
 

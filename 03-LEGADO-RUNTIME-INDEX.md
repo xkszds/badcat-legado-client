@@ -1,3 +1,10 @@
+## 1702 — Require measured pagination to begin at chapter offset zero (PHASE 3; SOURCE + UNIT REGRESSION UPDATED, NOT RUN)
+
+- 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `f7b33cadae90a7f498314a268489ba47634500a5`。
+- Tightened the source-layout page-offset overload to reject a measured page list whose first `TextPage.chapterPosition` is not zero. The mapper no longer silently manufactures a zero source offset for a truncated/non-origin page sequence.
+- Added a regression for non-zero first measured page positions. Tests NOT EXECUTED; compilation unverified.
+- This is a validation correction to the page-offset contract; production page assembly and reader publication remain open. No Gradle/build/CI/APK/workflow/UI/original APK/data/server action.
+
 ## 1701 — Map measured page starts back through the chapter source/layout map (PHASE 3; SOURCE + UNIT REGRESSION ADDED, NOT RUN)
 
 - 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `2fe02d8d83e81e15c58cf67793999232d4781918`。

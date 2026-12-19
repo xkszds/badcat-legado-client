@@ -979,7 +979,7 @@
 
 - 仓库：xkszds/badcat-legado-client；唯一开发分支：main。
 - 固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9；不得静默升级。
-- 最新第三类任务记录：1701（进行中）；已将普通文本和 [newpage] 的 source/layout map 接入章节正文 producer，并让分页组装器消费分页边界；HTML/图片分支仍 fail-closed；同时修正 `<usehtml>` 抽取正文的原始 source range。映射尚未接入真实章节 producer；回归源码 NOT EXECUTED。
+- 最新第三类任务记录：1702（进行中）；已将普通文本和 [newpage] 的 source/layout map 接入章节正文 producer，并让分页组装器消费分页边界；HTML/图片分支仍 fail-closed；同时修正 `<usehtml>` 抽取正文的原始 source range。映射尚未接入真实章节 producer；回归源码 NOT EXECUTED。
 - 1695–1696 已建立不可变正文分块计划与普通文本测量过渡接线；HTML 和图片分支仍明确停止，未伪装成普通文本。
 - 1693–1694 已将章节 review count/key 与完整 request fence 接入测量页组装模型；但这仍是模型接线，不是生产阅读器分页。
 - 1697 之前的分页基础包括真实段落测量列、行几何、ReviewColumn 和测量行分页组装；所有相关测试仍 NOT EXECUTED，编译未确认。
