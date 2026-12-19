@@ -1,5 +1,6 @@
-- **1700:** The chapter body producer now returns a complete body-local source/layout map for plain-text and [newpage]-only plans, verifies its layout length against the measured cursor, and fails closed for HTML/image plans. Regression sources UPDATED, NOT EXECUTED.
-- **Current status — record 1700 (Phase 3):** Mapping is connected for supported text/page-break blocks, but the producer is not yet connected to page assembly/reader publication; HTML/image/title orchestration and request-fenced production invocation remain open.
+- **1701:** Added an exact source-layout-map overload for converting measured TextPage positions back to native BookContent UTF-16 offsets. Tests ADDED, NOT EXECUTED.
+- **Current status — record 1701 (Phase 3):** Exact page-start conversion exists, but no production page producer publishes it into the live reader/read-aloud snapshot; HTML/image maps and actual reader integration remain open.
+- **1700:** The chapter body producer now returns a complete body-local source/layout map for plain-text and [newpage]-only plans, verifies its layout length against the measured cursor, and fails closed for HTML/image plans. Tests UPDATED, NOT EXECUTED.
 - **1699:** Corrected source length to match native `BookContent.toString()` (inter-block newlines only, no trailing source newline); regression sources UPDATED, NOT EXECUTED.
 - **1698:** Measured page assembler consumes ordered UTF-16 [newpage] offsets; tests NOT EXECUTED.
 - **1697:** Added bidirectional UTF-16 source/layout mapping primitives and exact source coordinates for extracted HTML bodies; tests NOT EXECUTED.

@@ -979,7 +979,7 @@
 
 - 仓库：xkszds/badcat-legado-client；唯一开发分支：main。
 - 固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9；不得静默升级。
-- 最新第三类任务记录：1700（进行中）；已将普通文本和 [newpage] 的 source/layout map 接入章节正文 producer，并让分页组装器消费分页边界；HTML/图片分支仍 fail-closed；同时修正 `<usehtml>` 抽取正文的原始 source range。映射尚未接入真实章节 producer；回归源码 NOT EXECUTED。
+- 最新第三类任务记录：1701（进行中）；已将普通文本和 [newpage] 的 source/layout map 接入章节正文 producer，并让分页组装器消费分页边界；HTML/图片分支仍 fail-closed；同时修正 `<usehtml>` 抽取正文的原始 source range。映射尚未接入真实章节 producer；回归源码 NOT EXECUTED。
 - 1695–1696 已建立不可变正文分块计划与普通文本测量过渡接线；HTML 和图片分支仍明确停止，未伪装成普通文本。
 - 1693–1694 已将章节 review count/key 与完整 request fence 接入测量页组装模型；但这仍是模型接线，不是生产阅读器分页。
 - 1697 之前的分页基础包括真实段落测量列、行几何、ReviewColumn 和测量行分页组装；所有相关测试仍 NOT EXECUTED，编译未确认。
@@ -997,11 +997,10 @@
 ## 唯一下一步
 
 继续第三阶段真实分页生产链：
-1. 把 1700 的 producer 输出、页组装器和完整 session/request/source/book/chapter fence 接成同一个生产调用；拒绝旧请求覆盖新章节。
-2. 迁入 pinned TextChapterLayout 的 HTML Spanned/HTML 列和 ImageColumn，准确处理 URL options、图片占位符、点击区域与源位置；只读已捕获图片尺寸，未解析资源 fail-closed。
-3. 闭合标题/标题图片/标题编号、Ruby、替换规则、段落编号、highlight-spacing 与每行真实 FontMetrics。
-4. 将测量结果转换为真实 TextPage，页偏移通过 source/layout map 映射回 BookContent 原文坐标，再发布到 reader/read-aloud。
-5. 完成上述调用链与回归覆盖后，统一审查第三阶段上游差异；在此之前不启动第一层验证、八大类验收、CI 或 APK 构建。
+1. 将 request-fenced 真实章节布局 producer 接到测量行与 page assembler，使用 1700 的完整 source/layout map 和 1698 的分页边界；HTML/image 仍不得降级为普通文字。
+2. 将真实 TextPage.chapterPosition 经 source/layout map 映射后发布到 ReadAloudReaderSnapshot；保持 chapter/session/request/source/book 身份校验，拒绝旧请求覆盖。
+3. 迁入 pinned HTML Spanned/HTML 列、ImageColumn、URL options/点击区域、标题/标题图片/标题编号、Ruby、替换规则、highlight-spacing 与 per-line FontMetrics。
+4. 完成实际阅读链调用和针对性回归后，统一审查第三阶段上游差异；此前不启动第一层验证、八大类验收、CI 或 APK 构建。
 
 ## 执行边界
 

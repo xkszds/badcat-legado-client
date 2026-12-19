@@ -1,3 +1,12 @@
+## 1701 — Map measured page starts back through the chapter source/layout map (PHASE 3; SOURCE + UNIT REGRESSION ADDED, NOT RUN)
+
+- 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `2fe02d8d83e81e15c58cf67793999232d4781918`。
+- Added a preferred page-offset mapping overload that consumes the exact body-local source/layout map. It keeps page starts sourced from measured `TextPage.chapterPosition`, removes only the title layout prefix, and translates the remaining measured position back to native `BookContent.toString()` UTF-16 coordinates.
+- Rejects chapter-length mismatches, invalid measured positions and non-monotonic mapped page starts; no character-count or image-offset guessing is used.
+- Added JVM regressions for [newpage] removal, synthetic newline mapping, source-length mismatch and unmapped page positions. Tests NOT EXECUTED; compilation unverified.
+- This supplies the exact source-coordinate conversion contract but does not yet publish the resulting table from a production page producer into the live reader/read-aloud snapshot. HTML/image chapters still fail closed until their source maps exist. No Gradle/build/CI/APK/workflow/UI/original APK/data/server action.
+- Next: connect the request-fenced page producer to the measured page assembler and publish only the resulting measured/mapped table through the existing reader-host snapshot contract.
+
 ## 1700 — Connect complete plain-text source mapping to the chapter body producer (PHASE 3; SOURCE + INSTRUMENTATION REGRESSION UPDATED, NOT RUN)
 
 - 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `c7603c9f121f35cc8db2d239a9fe6952d7d1c517`。

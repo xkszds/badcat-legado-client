@@ -24,6 +24,51 @@ class LegadoPageOffsetMapperTest {
     }
 
     @Test
+    fun mapsMeasuredPagePositionsThroughExactRemovedMarkupAndSyntheticNewlines() {
+        val plan = LegadoPageChapterContentPlan.create(
+            listOf("first", "[newpage]", "second"),
+            adaptSpecialStyle = true,
+        )
+        val sourceLayoutMap = LegadoPageChapterSourceLayoutMapper.create(plan)!!
+        val table = LegadoPageOffsetMapper.fromMeasuredPages(
+            chapterLength = plan.sourceLengthUtf16,
+            pageChapterPositions = listOf(0, 10),
+            titleLayoutLength = 4,
+            sourceLayoutMap = sourceLayoutMap,
+            complete = true,
+        )
+
+        assertEquals(22, plan.sourceLengthUtf16)
+        assertEquals(13, sourceLayoutMap.layoutLengthUtf16)
+        assertEquals(listOf(0, 16), table?.pageStarts)
+        assertTrue(table?.complete == true)
+    }
+
+    @Test
+    fun rejectsSourceLayoutMapsForAnotherChapterOrUnmappedPagePositions() {
+        val plan = LegadoPageChapterContentPlan.create(listOf("first", "second"), adaptSpecialStyle = true)
+        val sourceLayoutMap = LegadoPageChapterSourceLayoutMapper.create(plan)!!
+        assertNull(
+            LegadoPageOffsetMapper.fromMeasuredPages(
+                chapterLength = plan.sourceLengthUtf16 + 1,
+                pageChapterPositions = listOf(0, 8),
+                titleLayoutLength = 0,
+                sourceLayoutMap = sourceLayoutMap,
+                complete = true,
+            ),
+        )
+        assertNull(
+            LegadoPageOffsetMapper.fromMeasuredPages(
+                chapterLength = plan.sourceLengthUtf16,
+                pageChapterPositions = listOf(0, 999),
+                titleLayoutLength = 0,
+                sourceLayoutMap = sourceLayoutMap,
+                complete = true,
+            ),
+        )
+    }
+
+    @Test
     fun keepsPageStartAtAnImageAnchorBeforeThatImageIsConsumed() {
         val table = LegadoPageOffsetMapper.fromMeasuredPages(
             chapterLength = 100,
