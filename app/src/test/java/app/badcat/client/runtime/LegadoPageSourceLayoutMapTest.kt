@@ -57,6 +57,19 @@ class LegadoPageSourceLayoutMapTest {
     }
 
     @Test
+    fun finalSyntheticNewlineAnchorsAtTheEndOfNativeBookContent() {
+        val map = LegadoPageSourceLayoutMap.Builder(2)
+            .appendSource(2)
+            .appendSynthetic(1, sourceAnchorUtf16 = 2)
+            .build()
+
+        assertEquals(2, map.sourceLengthUtf16)
+        assertEquals(3, map.layoutLengthUtf16)
+        assertEquals(3, map.sourceToLayout(2))
+        assertEquals(2, map.layoutToSource(3))
+    }
+
+    @Test
     fun rejectsIncompleteAndOutOfRangeMaps() {
         try {
             LegadoPageSourceLayoutMap.Builder(2).appendSource(1).build()

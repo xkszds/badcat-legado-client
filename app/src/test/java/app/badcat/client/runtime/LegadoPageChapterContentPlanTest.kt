@@ -28,7 +28,19 @@ class LegadoPageChapterContentPlanTest {
         assertEquals(6, plan.blocks[1].sourceStartUtf16)
         assertEquals(16, plan.blocks[2].sourceStartUtf16)
         assertEquals(47, plan.blocks[3].sourceStartUtf16)
-        assertEquals(52, plan.sourceLengthUtf16)
+        assertEquals(51, plan.sourceLengthUtf16)
+    }
+
+    @Test
+    fun sourceLengthMatchesNativeBookContentJoinWithoutATrailingSeparator() {
+        val contents = listOf("first", "[newpage]", "last")
+        val plan = LegadoPageChapterContentPlan.create(contents, adaptSpecialStyle = true)
+
+        assertEquals(contents.joinToString("\\n").length, plan.sourceLengthUtf16)
+        assertEquals(
+            plan.sourceLengthUtf16,
+            plan.blocks.last().sourceStartUtf16 + plan.blocks.last().sourceLengthUtf16,
+        )
     }
 
     @Test

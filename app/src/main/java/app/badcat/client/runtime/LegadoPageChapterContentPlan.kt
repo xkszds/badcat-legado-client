@@ -107,7 +107,8 @@ internal object LegadoPageChapterContentPlan {
                 images = Collections.unmodifiableList(images),
             )
             // TextChapterLayout appends one layout newline after each body item.
-            sourceOffset += source.length + 1
+            sourceOffset += source.length
+            if (index < contents.lastIndex) sourceOffset += 1
         }
         return Plan(Collections.unmodifiableList(blocks), sourceOffset)
     }

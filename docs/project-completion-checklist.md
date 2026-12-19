@@ -1,3 +1,11 @@
+## 1699 — Align chapter source coordinates with native BookContent text (PHASE 3; SOURCE + UNIT REGRESSION UPDATED, NOT RUN)
+
+- 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `f54f8f094a2c1d3cb9d5a7d645499b2f264f5ebd`。
+- Corrected the chapter plan's original-source coordinate length to match pinned `BookContent.toString()` / `textList.joinToString("\\n")`: separators exist only between body blocks, not after the final block. Block starts remain unchanged; the final block now ends exactly at the native source length.
+- Added a regression for the native joined-text length and a map regression proving that TextChapterLayout's final synthetic layout newline maps to the end boundary of the source rather than inventing an original source character.
+- This fixes a one-UTF-16-unit-per-chapter trailing-coordinate drift in the planner/map contract. The full producer still must construct and consume the map for actual transformations. Tests NOT EXECUTED; compilation unverified. No Gradle/build/CI/APK/workflow/UI/original APK/data/server action.
+- Next: build the source/layout map from every pinned body transformation and pass its mapped positions through measured columns, HTML/image handling and actual page assembly.
+
 ## 1698 — Make measured page assembly consume explicit [newpage] boundaries (PHASE 3; SOURCE + UNIT REGRESSION ADDED, NOT RUN)
 
 - 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `cbf7ede7e6075a15c541c58e429830440cf3a011`。

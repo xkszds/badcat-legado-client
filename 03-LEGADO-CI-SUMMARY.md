@@ -1,8 +1,11 @@
-- **1698:** The measured-line assembler now consumes ordered UTF-16 [newpage] offsets, splitting pages without creating empty leading/trailing pages. Regression sources ADDED, NOT EXECUTED.
-- **Current status — record 1698 (Phase 3):** The page-break consumer exists, but producer offsets are not yet connected; source/layout mapping, HTML/image/title orchestration, production reader invocation and measured page-offset publication remain open. Validation unopened.
-- **1697:** Added immutable UTF-16 source/layout mapping primitives and exact source coordinates for extracted HTML bodies. Regression sources ADDED, NOT EXECUTED; map not yet consumed by the production chapter producer.
-- **Current status — record 1697 (Phase 3):** Source mapping contract exists; HTML Spanned/entity mapping, image columns, page-break-aware production orchestration and reader publication remain open. Validation unopened.
+- **1699:** Corrected source coordinate length to match `BookContent.toString()` (inter-block newlines only, no trailing source newline); added final synthetic-newline mapping coverage. Regression sources UPDATED, NOT EXECUTED.
+- **Current status — record 1699 (Phase 3):** Source/layout map now has a correct native source-length boundary, but the production producer does not yet construct/consume the map; HTML/image columns, title orchestration, page-break wiring and reader publication remain open.
+- **1698:** Measured page assembly now consumes ordered UTF-16 [newpage] offsets; leading/trailing breaks do not create empty pages. Regression sources ADDED, NOT EXECUTED.
+- **Current status — record 1698 (Phase 3):** Page-break consumer exists but chapter producer offsets are not yet connected. Validation unopened.
+- **1697:** Added immutable UTF-16 source/layout mapping primitives and exact source coordinates for extracted HTML bodies. Regression sources ADDED, NOT EXECUTED; map not yet consumed by production chapter producer.
+- **Current status — record 1697 (Phase 3):** Mapping contract exists; HTML Spanned/entity mapping, image columns, title/body orchestration and reader publication remain open. Validation unopened.
 - **Previous unintended Actions:** Runs #502 and #6010 completed with failure on old commit `44d43194bea4c09c904468be96d12c9d55a9ae1f`; #502 failed at “Run integration contract tests” and #6010 at “Run contract unit tests”. Neither run validates current main. Do not cancel or rerun them.
+
 
 - **1694:** Review-column inputs now retain the full session/request/source/book/chapter fence; assembler validates chapter identity before attachment. Regression source updated, NOT EXECUTED.
 - **Current status — record 1694 (Phase 3):** Review columns are attached to assembled TextLine models under chapter-fenced snapshots. Remaining production pagination wiring is unchanged; validation unopened.
