@@ -1,3 +1,9 @@
+## 1818 — Include PILL-only ranges in punctuation-aware native neighbour advances (SOURCE + ANDROID REGRESSION ADDED; NOT RUN)
+
+- 日期：2026-12-20；基于 main `2f923a30661b6e2913affe7c82a19e601ae355e6`。
+- Final review found record 1813's native paragraph advance prepass was gated only by explicit `resolvedHorizontalPadding`. Pinned `needsSpacing` also includes overlay-only PILL ranges, so those ranges still used `Paint.measureText` and could miss punctuation-compressed residual image clearance.
+- The prepass now runs for every paragraph containing any `needsSpacing` style, including PILL-only overlays. Added a PILL-only regression with adjacent full-width punctuation and an image placeholder. Test NOT EXECUTED; no CI/workflow/APK/server/original APK/data action.
+
 ## 1817 — Guard concurrent page turns and clear native readiness on unsupported animation fallback (SOURCE + CONTRACT REGRESSION ADDED; NOT RUN)
 
 - 日期：2026-12-20；基于 main `1d48579e96078bdfd9bbea8b04cc23c25ff7b4c0`。

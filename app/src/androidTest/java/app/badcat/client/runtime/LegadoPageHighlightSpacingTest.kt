@@ -339,4 +339,49 @@ class LegadoPageHighlightSpacingTest {
         assertTrue(edge.reviewGapPx > 0f)
         assertTrue(edge.reviewGapPx < edge.paddingPx)
     }
+
+    @Test
+    fun pillOnlyNeighbourAdvanceIncludesPunctuationCompression() {
+        val paint = TextPaint().apply { textSize = 8f; density = 1f }
+        val metrics = LegadoPageTextPaintMetrics.capture(paint)
+        val highlighted = LegadoPageMeasuredLineInput(
+            text = "A", chapterPosition = 0, paragraphNumber = 1,
+            lineTopPx = 0f, lineBasePx = 8f, lineBottomPx = 10f,
+            paintMetrics = metrics,
+            columns = listOf(LegadoPageTextColumn(0f, 4f, 0, 1, "A")),
+        )
+        val punctuation = LegadoPageMeasuredLineInput(
+            text = "，。", chapterPosition = 1, paragraphNumber = 1,
+            lineTopPx = 10f, lineBasePx = 18f, lineBottomPx = 20f,
+            paintMetrics = metrics,
+            columns = listOf(LegadoPageTextColumn(0f, 16f, 1, 3, "，。")),
+        )
+        val image = LegadoPageMeasuredLineInput(
+            text = " ", chapterPosition = 3, paragraphNumber = 1,
+            lineTopPx = 20f, lineBasePx = 50f, lineBottomPx = 50f, isImage = true,
+            columns = listOf(LegadoPageImageColumn(
+                0f, 60f, 3, "cover.png", LegadoPageImageSize(60, 30), 0f,
+            )),
+        )
+        val pillOnly = HighlightStyle(
+            fill = Color.RED,
+            fillShape = HighlightStyle.FillShape.PILL,
+            pillPaddingScale = 2f,
+        )
+        val ranges = listOf(LegadoPageHighlightRange(0, 1, pillOnly))
+        val uncompressed = LegadoPageHighlightSpacing.resolve(
+            listOf(highlighted, punctuation, image),
+            ranges,
+            PunctuationCompressMode.None,
+        )
+        val compressed = LegadoPageHighlightSpacing.resolve(
+            listOf(highlighted, punctuation, image),
+            ranges,
+            PunctuationCompressMode.Adjacent,
+        )
+        val uncompressedImage = uncompressed.measuredLines[2].columns.single() as LegadoPageImageColumn
+        val compressedImage = compressed.measuredLines[2].columns.single() as LegadoPageImageColumn
+
+        assertTrue(compressedImage.startPx > uncompressedImage.startPx)
+    }
 }

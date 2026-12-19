@@ -212,7 +212,7 @@ internal object LegadoPageHighlightSpacing {
         lines: List<LegadoPageMeasuredLineInput>,
         punctuationMode: PunctuationCompressMode,
     ) {
-        if (cells.isEmpty() || cells.none { it.style?.resolvedHorizontalPadding != null }) return
+        if (cells.isEmpty() || cells.none { cell -> cell.style?.let { needsSpacing(it) } == true }) return
         val cellTexts = cells.map { cell ->
             when (val column = cell.column) {
                 is LegadoPageTextColumn -> column.text
