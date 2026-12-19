@@ -1,3 +1,10 @@
+## 1751 — Rebuild native pages after reader-style changes and preserve title-image click scripts (SOURCE UPDATED, NOT RUN)
+
+- 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `73cb7fc4ff346003a10953a57ba48b282e78a051`。
+- Style/font/spacing/theme document rebuilds now invalidate and clear the previous measured page result before rendering. If the user was in paragraph-list mode, leaving it schedules a fresh native layout rather than reusing pages measured with stale settings; WebView remains visible until the new result is complete.
+- Title images and other page images without a matching body anchor now still retain their original AnalyzeUrl expression and click script through a chapter-scoped synthetic anchor. Image preview uses the stripped URL, while the source runtime receives the original expression.
+- Tests NOT EXECUTED; compilation/runtime unverified. No CI/workflow/build/APK/server/original APK/data action.
+
 ## 1750 — Preserve full-height reader layout across native and paragraph mode handoff (SOURCE + CONTRACT UPDATED, NOT RUN)
 
 - 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `d6b254cfcdb561f10660ed66a5f2c1a19bb5782c`。

@@ -799,17 +799,21 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                 val anchor = currentChapterImageAnchors.firstOrNull {
                     it.sourceExpression == column.source || it.sourceUrl == column.source
                 }
-                if (!column.click.isNullOrBlank() && anchor != null) {
-                    executeImageClickScript(anchor.copy(imageClickScript = column.click))
+                val matcher = AnalyzeUrl.paramPattern.matcher(column.source)
+                val imageUrl = anchor?.sourceUrl
+                    ?: if (matcher.find()) column.source.substring(0, matcher.start()) else column.source
+                val clickAnchor = anchor ?: ChapterImageAnchor(
+                    id = "native-image:$currentIndex:${column.source.hashCode()}",
+                    sourceUrl = imageUrl,
+                    altText = null,
+                    textOffsetUtf16 = 0,
+                    sourceExpression = column.source,
+                    imageClickScript = column.click,
+                )
+                if (!column.click.isNullOrBlank()) {
+                    executeImageClickScript(clickAnchor.copy(imageClickScript = column.click))
                 } else {
-                    ReaderImagePreview.show(
-                        this@SourceChapterActivity,
-                        anchor?.sourceUrl ?: run {
-                            val matcher = AnalyzeUrl.paramPattern.matcher(column.source)
-                            if (matcher.find()) column.source.substring(0, matcher.start()) else column.source
-                        },
-                        sourceId,
-                    )
+                    ReaderImagePreview.show(this@SourceChapterActivity, imageUrl, sourceId)
                 }
             }
             onLinkClick = { column ->
@@ -2068,6 +2072,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             body.visibility = View.GONE
             pageReaderView.visibility = View.VISIBLE
         }
+        if (!nativePageReady) scheduleNativePageLayout()
         updateReaderProgress()
     }
 
@@ -2371,6 +2376,16 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
 
     private fun renderReaderDocument() {
         if (!::body.isInitialized || currentChapterText.isEmpty()) return
+        nativePageLayoutJob?.cancel()
+        nativePageLayoutGeneration++
+        nativePageReady = false
+        nativePageReaderActive = false
+        nativePageOffsetTable = null
+        nativePageLayoutResult = null
+        if (::pageReaderView.isInitialized) {
+            pageReaderView.clearChapter()
+            pageReaderView.visibility = View.INVISIBLE
+        }
         if (::paragraphAdapter.isInitialized) {
             submitParagraphRows()
         }
