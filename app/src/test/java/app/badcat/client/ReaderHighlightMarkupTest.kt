@@ -58,12 +58,12 @@ class ReaderHighlightMarkupTest {
         val combined = HighlightRule(pattern = "secret").apply {
             applyStyle(HighlightStyle(fontSize = 22f, fill = 0xFFFF0000.toInt(), fillShape = HighlightStyle.FillShape.PILL))
         }
-        assertFalse(ReaderHighlightMarkup.build("Chapter", "A secret body", listOf(combined)).hasNativeCompatibleHighlights)
-        assertFalse(ReaderHighlightMarkup.build("Chapter", "A secret body", listOf(metricRule, pillRule)).hasNativeCompatibleHighlights)
+        assertTrue(ReaderHighlightMarkup.build("Chapter", "A secret body", listOf(combined)).hasNativeCompatibleHighlights)
+        assertTrue(ReaderHighlightMarkup.build("Chapter", "A secret body", listOf(metricRule, pillRule)).hasNativeCompatibleHighlights)
         val separatePillRule = HighlightRule(pattern = "body").apply {
             applyStyle(HighlightStyle(fill = 0xFFFF0000.toInt(), fillShape = HighlightStyle.FillShape.PILL))
         }
-        assertFalse(ReaderHighlightMarkup.build("Chapter", "A secret body", listOf(metricRule, separatePillRule)).hasNativeCompatibleHighlights)
+        assertTrue(ReaderHighlightMarkup.build("Chapter", "A secret body", listOf(metricRule, separatePillRule)).hasNativeCompatibleHighlights)
     }
 
     @Test

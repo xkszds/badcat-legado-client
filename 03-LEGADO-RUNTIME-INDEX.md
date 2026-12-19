@@ -1,3 +1,9 @@
+## 1783 — Align metric/PILL compatibility regression expectations with the measured path (TEST SOURCE CORRECTED; NOT RUN)
+
+- 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`；基于 main `8c4d146cd4ddab378b778df79a4a35e2546ec9dc`。
+- Corrected the focused markup regression to assert native compatibility for a single combined metric+PILL rule, overlapping metric/PILL rules, and separate metric and PILL ranges. The renderer support regression added in 1782 remains in place.
+- Source assertions are present; tests NOT EXECUTED and API 28/35 pixel output remains unverified. No CI/workflow/build/APK/server action.
+
 ## 1782 — Enable metric-changing highlights with PILL geometry on the measured native path (SOURCE + REGRESSION ADDED; NOT RUN)
 
 - 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`；基于 main `c0c90d82d3e0aadb9976d21930787f2f127b4be1`。
