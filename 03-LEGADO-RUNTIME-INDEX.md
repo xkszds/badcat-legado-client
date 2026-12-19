@@ -1,3 +1,11 @@
+## 1819 — Wire pinned continuous-scroll delegate into the native Canvas reader (SOURCE + ACTIVITY + GEOMETRY/CONTRACT REGRESSION ADDED; PURE GEOMETRY ASSERTIONS RUN; ANDROID/JUNIT NOT RUN)
+
+- 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `307bba316fe7df27edac4f8d6b32b2a66c89999c`。
+- Compared pinned `ScrollPageDelegate` and `ContentTextView.scroll`: the native view now stacks measured TextPages by their actual variable heights (not fixed full-screen strides), draws every page intersecting the viewport, supports vertical drag and bounded velocity fling, maps hit tests back to the visible measured page/line, and prefetches adjacent visible-page images. Next/previous taps advance from the last/first visible line to preserve upstream line overlap; image-book pages and non-TEXT visible pages containing image/empty content use a viewport-sized step.
+- The live Activity now admits `PageAnim.scrollPageAnim` into the native Canvas reader and captures the pinned `AppConfig.noAnimScrollPage` plus image-book/TEXT-image-style settings as an immutable view snapshot. Visible layout UTF-16 positions map through the request-fenced source map for progress/read-aloud updates. Scroll source position is persisted per source/book/chapter only in scroll mode and restored through the inverse source map; changing to another animation mode no longer overwrites that saved scroll position.
+- Added variable-height/oversized-last-page scroll geometry and reader/Activity contract regressions. Pure geometry assertions were executed with `kotlinc` and passed. JUnit/Gradle, Android compilation, API 28/35 emulator and device rendering were NOT run; no CI/workflow/APK/server/original APK/data action.
+- Native simulation page-curl and double-page layout remain open. HTML/CSS/font-provider, remaining image/title-image/ZhLayout metric/padding and complete HighlightSpacing parity also remain open. Do not treat this narrow scroll closure as completion of the third category.
+
 ## 1818 — Include PILL-only ranges in punctuation-aware native neighbour advances (SOURCE + ANDROID REGRESSION ADDED; NOT RUN)
 
 - 日期：2026-12-20；基于 main `2f923a30661b6e2913affe7c82a19e601ae355e6`。
@@ -132,9 +140,13 @@
 - The title orchestrator shifts title-text-relative highlight ranges by the exact one-unit UTF-16 prefix consumed by a standalone title image; inline images remain appended to title text and receive no shift. This keeps partial ranges attached to the same text glyphs and preserves the title/image chapter anchors.
 - Added a regression using an emoji title and a one-code-unit highlight at the first title glyph after a standalone image; it checks image/title positions, measured font-size height and stable total title length. Tests NOT EXECUTED; compilation unverified. No CI/workflow/build/APK/server/original APK/data action.
 
-## 当前下一步（record 1818 后）
+## 当前下一步（record 1819 后）
 
-继续补齐 HTML/CSS 与 font-provider、图片/标题图片/ZhLayout 的 metric/padding、image-placeholder 高亮绘制/间距、双页布局和原生翻页动画，再完成 API 28/35 与真实章节端到端验收。1816 已接入 cover/slide/no-animation 原生页面转场；simulation/scroll 仍显式走 WebView fallback；1817 清空 fallback 下的 nativePageReady/offsetTable/layoutResult，避免切换段落模式后误激活不支持的原生视图。双页布局仍未实现。1812 已将书籍级 `scrollPageAnim` 传入正文/标题图片测量请求；1813 将 request.punctuationMode 贯通 HighlightSpacing 段落 advance 计算；1814 将正文 ParagraphEdge 的残余 review gap 贯通 coordinator → assembler → ReviewColumnProducer；1815 将标题 ranges 同样送入 HighlightSpacing，并把标题/正文 edges 合并后交给 assembler。上述记录仍不等于原生翻页动画已实现或整套 HighlightSpacing 已闭合。1799 已移除跨图片占位符时整章回退的限制，图片前后文字仍由独立测量段完成 reflow；1796 已接入 ZhLayout 正文/标题文字逐行字体度量。不得把源代码存在视为验证通过。
+1. 对照固定上游 `SimulationPageDelegate` 实现真正的原生 Canvas 页面卷曲；Simulation 当前仍保留 WebView fallback。
+2. 完成 `doublePageHorizontal` 配置、半宽测量、左右栏合页、leftLineSize/ReviewColumn 归属、双栏绘制/触摸/图片点击与 UTF-16 进度映射；双页尚未实现。
+3. 补齐 HTML/CSS 与 font-provider、图片/标题图片/ZhLayout 的 metric/padding、image-placeholder 高亮绘制/间距与完整 HighlightSpacing。
+4. record 1819 已把 pinned ScrollPageDelegate/ContentTextView.scroll 的变量页高连续滚动接入真实 Canvas 调用链，并接入滚动进度、source-map、朗读定位、章节位置保存/恢复；纯几何断言已通过，JUnit/Gradle/Android/API28/35 尚未执行。
+5. 第三类全部闭合后再执行 API 28/35、第一层与真实章节端到端验收；不得把源码存在视为验证通过。
 
 ## 1797 — Reflow title text metrics beside inline title-image placeholders (SOURCE + ANDROID/CONTRACT REGRESSIONS ADDED; NOT RUN)
 

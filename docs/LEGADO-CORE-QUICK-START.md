@@ -1,3 +1,11 @@
+## 1819 — Wire pinned continuous-scroll delegate into the native Canvas reader (SOURCE + ACTIVITY + GEOMETRY/CONTRACT REGRESSION ADDED; PURE GEOMETRY ASSERTIONS RUN; ANDROID/JUNIT NOT RUN)
+
+- 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `307bba316fe7df27edac4f8d6b32b2a66c89999c`。
+- Compared pinned `ScrollPageDelegate` and `ContentTextView.scroll`: the native view now stacks measured TextPages by their actual variable heights (not fixed full-screen strides), draws every page intersecting the viewport, supports vertical drag and bounded velocity fling, maps hit tests back to the visible measured page/line, and prefetches adjacent visible-page images. Next/previous taps advance from the last/first visible line to preserve upstream line overlap; image-book pages and non-TEXT visible pages containing image/empty content use a viewport-sized step.
+- The live Activity now admits `PageAnim.scrollPageAnim` into the native Canvas reader and captures the pinned `AppConfig.noAnimScrollPage` plus image-book/TEXT-image-style settings as an immutable view snapshot. Visible layout UTF-16 positions map through the request-fenced source map for progress/read-aloud updates. Scroll source position is persisted per source/book/chapter only in scroll mode and restored through the inverse source map; changing to another animation mode no longer overwrites that saved scroll position.
+- Added variable-height/oversized-last-page scroll geometry and reader/Activity contract regressions. Pure geometry assertions were executed with `kotlinc` and passed. JUnit/Gradle, Android compilation, API 28/35 emulator and device rendering were NOT run; no CI/workflow/APK/server/original APK/data action.
+- Native simulation page-curl and double-page layout remain open. HTML/CSS/font-provider, remaining image/title-image/ZhLayout metric/padding and complete HighlightSpacing parity also remain open. Do not treat this narrow scroll closure as completion of the third category.
+
 ## 1818 — Include PILL-only ranges in punctuation-aware native neighbour advances (SOURCE + ANDROID REGRESSION ADDED; NOT RUN)
 
 - 日期：2026-12-20；基于 main `2f923a30661b6e2913affe7c82a19e601ae355e6`。
@@ -1807,13 +1815,14 @@
 5. 批量正文、缓存 token 与持久化。
 6. 只有前五阶段闭合后才做坏坏猫 UI 集成和完整验收；保留现有 UI，不以 UI 遮盖引擎缺口。
 
-## 唯一下一步
+## 唯一下一步（record 1819 后）
 
-继续第三类真实分页闭环，按最新运行索引推进：
-1. 补齐剩余 HTML/CSS 与 font-provider 兼容，覆盖 margin/padding、custom spans 和真实字体供应；保持 request-fenced source/layout map 与 UTF-16 锚点稳定。
-2. 补齐图片、标题图片和 ZhLayout 的 metric/padding，以及 image-placeholder 高亮绘制/间距语义；继续完成 HighlightSpacing 的完整 Insets/ParagraphEdge、HTML measured advance 和跨软换行/跨页邻接。标题与正文段落末尾 review gap 已分别在 1815/1814 接入实际 ReviewColumn。
-3. 补齐原生 simulation 与 continuous-scroll 翻页委托及双页布局；cover/slide/no-animation 已接入当前 Canvas 阅读器的页面状态、拖动手势、进度和生命周期，simulation/scroll 仍明确回退到原 WebView 阅读页面，不能冒充原生完成。
-4. 第三类全部闭合后，再按授权执行 API 28/35、第一层与完整验收。
+继续第三类真实分页闭环，按依赖顺序推进：
+1. 对照固定上游 `SimulationPageDelegate` 完成原生 Canvas 页面卷曲：当前仅 Cover/Slide/Scroll/NoAnim 原生接入，Simulation 仍明确回退 WebView；不得用简单翻转或伪动画冒充上游卷曲。
+2. 完成 `doublePageHorizontal` 手动/自动配置、半宽测量、左右栏合页、`leftLineSize`/ReviewColumn 左右归属、双栏绘制/触摸/图片点击与 UTF-16 进度映射；不得用两张全宽页面缩放代替。
+3. 补齐剩余 HTML/CSS 与 font-provider 兼容，覆盖 margin/padding、custom spans 和真实字体供应；保持 request-fenced source/layout map 与 UTF-16 锚点稳定。
+4. 补齐图片、标题图片和 ZhLayout 的 metric/padding，以及 image-placeholder 高亮绘制/间距语义；继续完成 HighlightSpacing 的完整 Insets/ParagraphEdge、HTML measured advance 和跨软换行/跨页邻接。标题与正文段落末尾 review gap 已分别在 1815/1814 接入实际 ReviewColumn。
+5. 第三类全部闭合后，再按授权执行 API 28/35、第一层与完整验收。record 1819 已接入原生 ScrollPageDelegate 连续滚动，但 JUnit/Android/设备验证未执行。
 
 ## 执行边界
 

@@ -74,6 +74,10 @@ object AppConfig {
 
     val recordLog: Boolean get() = appPreferences().getBoolean("recordLog", false)
 
+    /** Pinned ScrollPageDelegate option: skip animated next/previous settling in scroll mode. */
+    val noAnimScrollPage: Boolean
+        get() = defaultPreferences().getBoolean(PreferKey.noAnimScrollPage, false)
+
     // Exact pinned Book model settings; these live in the app default preference store.
     val replaceEnableDefault: Boolean
         get() = defaultPreferences().getBoolean(PreferKey.replaceEnableDefault, true)

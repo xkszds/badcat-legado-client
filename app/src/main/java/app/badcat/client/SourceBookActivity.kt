@@ -596,6 +596,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
     private var nativePageLayoutResult: app.badcat.client.runtime.LegadoPageTextChapterLayoutResult? = null
     @Volatile private var nativePageReady: Boolean = false
     private var nativePageReaderActive: Boolean = false
+    private var nativePageAnimationMode: Int = io.legado.app.constant.PageAnim.noAnim
     private lateinit var previousButton: android.widget.Button
     private lateinit var nextButton: android.widget.Button
     private lateinit var readerScroll: android.webkit.WebView
@@ -781,9 +782,14 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             setPadding(dpReader(20), dpReader(16), dpReader(20), dpReader(28))
             visibility = View.INVISIBLE
             setBackgroundColor(readerColors().first)
-            onPageChanged = { pageIndex, _ ->
+            onPageChanged = { pageIndex, chapterPosition ->
                 if (nativePageReaderActive) {
-                    val sourcePosition = nativePageOffsetTable?.pageStarts?.getOrNull(pageIndex) ?: 0
+                    val sourcePosition = nativePageLayoutResult?.let { result ->
+                        val sourceMap = result.sourceLayoutMap ?: return@let null
+                        val bodyLayoutPosition = (chapterPosition - result.chapter.titleLayoutLength)
+                            .coerceIn(0, sourceMap.layoutLengthUtf16)
+                        sourceMap.layoutToSource(bodyLayoutPosition)
+                    } ?: nativePageOffsetTable?.pageStarts?.getOrNull(pageIndex) ?: 0
                     ReadAloudReaderHostRegistry.updateProgress(
                         readAloudSessionId, sourcePosition, syncVisibleReader = false,
                     )
@@ -2420,8 +2426,10 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                     nativePageOffsetTable = pageTable
                     nativePageLayoutResult = layout.layout
                     val pageAnimMode = models.book.getPageAnim()
+                    nativePageAnimationMode = pageAnimMode
                     val nativePageAnimationSupported = pageAnimMode == io.legado.app.constant.PageAnim.coverPageAnim ||
                         pageAnimMode == io.legado.app.constant.PageAnim.slidePageAnim ||
+                        pageAnimMode == io.legado.app.constant.PageAnim.scrollPageAnim ||
                         pageAnimMode == io.legado.app.constant.PageAnim.noAnim
                     pageReaderView.setBackgroundColor(background)
                     if (nativePageAnimationSupported) pageReaderView.submitChapter(
@@ -2432,6 +2440,9 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                         reviewIconAspectRatio = input.style.reviewIconAspectRatio,
                         reviewIconColor = input.style.reviewIconColor,
                         pageAnimMode = pageAnimMode,
+                        isImageBook = models.book.isImage,
+                        isTextImageStyle = imageStyle?.equals("TEXT", ignoreCase = true) == true,
+                        noAnimScrollPage = io.legado.app.help.config.AppConfig.noAnimScrollPage,
                     )
                     if (!nativePageAnimationSupported) pageReaderView.clearChapter()
                     nativePageReady = true
@@ -2440,8 +2451,25 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                         readerContent.visibility = View.VISIBLE
                         body.visibility = View.GONE
                         pageReaderView.visibility = View.VISIBLE
+                        val savedScrollSourcePosition = if (
+                            pageAnimMode == io.legado.app.constant.PageAnim.scrollPageAnim
+                        ) {
+                            preferences.getInt(
+                                nativeScrollPositionKey(expectedSourceId, expectedBookUrl, expectedChapter), 0,
+                            )
+                        } else null
                         val savedPage = preferences.getInt(nativePagePositionKey(expectedSourceId, expectedBookUrl, expectedChapter), 0)
                         pageReaderView.showPage(savedPage.coerceIn(0, (pageReaderView.pageCount - 1).coerceAtLeast(0)))
+                        if (savedScrollSourcePosition != null) {
+                            val sourceMap = layout.layout.sourceLayoutMap
+                            val savedBodyLayoutPosition = sourceMap?.sourceToLayout(savedScrollSourcePosition)
+                            if (savedBodyLayoutPosition != null) {
+                                pageReaderView.showLayoutPosition(
+                                    layout.layout.chapter.titleLayoutLength + savedBodyLayoutPosition,
+                                )
+                            }
+                        }
+                        pageReaderView.publishCurrentPosition()
                     } else if (!nativePageAnimationSupported) {
                         nativePageReady = false
                         nativePageOffsetTable = null
@@ -2450,7 +2478,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                         readerContent.visibility = View.GONE
                         pageReaderView.visibility = View.GONE
                         body.visibility = View.VISIBLE
-                        status.text = "当前翻页方式暂由原阅读页面承载；原生阅读视图支持封面、滑动和无动画模式。"
+                        status.text = "当前翻页方式暂由原阅读页面承载；原生阅读视图支持封面、滑动、连续滚动和无动画模式。"
                     }
                     readAloudSession.updateSnapshot(readAloudSnapshot())
                     updateReaderProgress()
@@ -2473,10 +2501,27 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
 
     private fun persistNativePagePosition() {
         if (!nativePageReaderActive || currentChapterUrl.isBlank()) return
-        preferences.edit().putInt(
+        val editor = preferences.edit().putInt(
             nativePagePositionKey(sourceId, bookUrl, currentChapterUrl),
             pageReaderView.currentPageIndex,
-        ).apply()
+        )
+        if (nativePageAnimationMode == io.legado.app.constant.PageAnim.scrollPageAnim) {
+            nativePageLayoutResult?.let { result ->
+                result.sourceLayoutMap?.let { sourceMap ->
+                    val bodyLayoutPosition = (pageReaderView.currentChapterPositionUtf16 - result.chapter.titleLayoutLength)
+                        .coerceIn(0, sourceMap.layoutLengthUtf16)
+                    val sourcePosition = sourceMap.layoutToSource(bodyLayoutPosition)
+                        ?: nativePageOffsetTable?.pageStarts?.getOrNull(pageReaderView.currentPageIndex)
+                    if (sourcePosition != null) {
+                        editor.putInt(
+                            nativeScrollPositionKey(sourceId, bookUrl, currentChapterUrl),
+                            sourcePosition,
+                        )
+                    }
+                }
+            }
+        }
+        editor.apply()
         lastScrollPositionPersistedAt = android.os.SystemClock.elapsedRealtime()
     }
 
@@ -2615,6 +2660,12 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         private const val SCROLL_POSITION_SAVE_INTERVAL_MS = 1_000L
         private fun nativePagePositionKey(sourceId: String, bookUrl: String, chapterUrl: String): String =
             "native_page_" + Base64.encodeToString(
+                "$sourceId|$bookUrl|$chapterUrl".toByteArray(Charsets.UTF_8),
+                Base64.URL_SAFE or Base64.NO_WRAP,
+            )
+
+        private fun nativeScrollPositionKey(sourceId: String, bookUrl: String, chapterUrl: String): String =
+            "native_scroll_" + Base64.encodeToString(
                 "$sourceId|$bookUrl|$chapterUrl".toByteArray(Charsets.UTF_8),
                 Base64.URL_SAFE or Base64.NO_WRAP,
             )

@@ -67,6 +67,28 @@ class LegadoPageReaderViewContractTest {
         assertTrue(activity.contains("reviewIconMaxPageWidthRatio = 0.5f"))
         assertTrue(activity.contains("reviewIconColor = input.style.reviewIconColor"))
         assertTrue(activity.contains("nativePagePositionKey(expectedSourceId, expectedBookUrl, expectedChapter)"))
+        assertTrue(activity.contains("sourceMap.layoutToSource(bodyLayoutPosition)"))
+        assertTrue(activity.contains("sourceMap.sourceToLayout(savedScrollSourcePosition)"))
+        assertTrue(activity.contains("nativeScrollPositionKey"))
+        assertTrue(activity.contains("nativePageAnimationMode == io.legado.app.constant.PageAnim.scrollPageAnim"))
+        assertTrue(activity.indexOf("val savedScrollSourcePosition") < activity.lastIndexOf("pageReaderView.showPage(savedPage"))
+        assertTrue(activity.contains("pageReaderView.showLayoutPosition("))
+        assertTrue(activity.contains("pageReaderView.publishCurrentPosition()"))
+        assertTrue(source.contains("fun publishCurrentPosition()"))
+        assertTrue(activity.contains("isImageBook = models.book.isImage"))
+        assertTrue(activity.contains("isTextImageStyle = imageStyle?.equals"))
+        assertTrue(activity.contains("noAnimScrollPage = io.legado.app.help.config.AppConfig.noAnimScrollPage"))
+        val appConfig = File("app/src/main/java/io/legado/app/help/config/AppConfig.kt").readText()
+        assertTrue(appConfig.contains("val noAnimScrollPage: Boolean"))
+        assertTrue(appConfig.contains("defaultPreferences().getBoolean(PreferKey.noAnimScrollPage, false)"))
+        assertTrue(source.contains("noAnimScrollPage: Boolean = false"))
+        assertTrue(source.contains("if (noAnimScrollPage) {"))
+        assertTrue(source.contains("val useViewportStep = isImageBook || visibleLines.isEmpty() ||"))
+        assertTrue(source.contains("!isTextImageStyle && visibleLines.any { it.second.isImage }"))
+        assertTrue(source.contains("currentChapterPositionUtf16"))
+        assertTrue(source.contains("scrollByPageDirection"))
+        assertTrue(source.contains("fun showLayoutPosition("))
+        assertTrue(source.contains("scrollToLayoutPosition(activeLayoutPosition!!"))
 
     }
 
@@ -179,16 +201,24 @@ class LegadoPageReaderViewContractTest {
     }
 
     @Test
-    fun unsupportedNativePageAnimationsFailBackToOriginalReader() {
+    fun simulationFallsBackWhileContinuousScrollUsesTheNativeCanvasReader() {
         val activity = File("app/src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
         val view = File("app/src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
         assertTrue(activity.contains("nativePageAnimationSupported"))
-        assertTrue(activity.contains("原生阅读视图支持封面、滑动和无动画模式"))
+        assertTrue(activity.contains("pageAnimMode == io.legado.app.constant.PageAnim.scrollPageAnim"))
+        assertFalse(activity.contains("pageAnimMode == io.legado.app.constant.PageAnim.simulationPageAnim"))
+        assertTrue(activity.contains("原生阅读视图支持封面、滑动、连续滚动和无动画模式"))
         val fallback = activity.substringAfter("} else if (!nativePageAnimationSupported) {").substringBefore("readAloudSession.updateSnapshot")
         assertTrue(fallback.contains("nativePageReady = false"))
         assertTrue(fallback.contains("nativePageOffsetTable = null"))
         assertTrue(view.contains("PageAnim.coverPageAnim"))
         assertTrue(view.contains("PageAnim.slidePageAnim"))
         assertTrue(view.contains("PageAnim.noAnim"))
+        assertTrue(view.contains("PageAnim.scrollPageAnim"))
+        assertTrue(view.contains("drawVisibleScrollPages"))
+        assertTrue(view.contains("scrollScroller.fling("))
+        assertTrue(view.contains("override fun computeScroll()"))
+        assertTrue(view.contains("MotionEvent.ACTION_POINTER_DOWN"))
+        assertTrue(view.contains("event.findPointerIndex(activeScrollPointerId)"))
     }
 }
