@@ -1,3 +1,11 @@
+## 1726 — Fence initial-load failure UI and complete stale navigation callbacks (SOURCE + REGRESSION UPDATED, NOT RUN)
+
+- 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `fb6dfa3e36e8bc95c66171ceeeed752d3517844d`。
+- Follow-up review found two remaining edges in the new chapter generation fence: an obsolete initial-load failure could still replace the current status message, and a superseded chapter worker could exit without completing its still-current read-aloud callback. Both now check the generation; stale callback completion is suppressed if the read-aloud request itself has already been superseded.
+- Extended reader host source-contract assertions for both edges. Regression source UPDATED, NOT EXECUTED; compilation unverified.
+- This closes the remaining callback/status edges for chapter-load generation fencing. It still does not forcibly interrupt synchronous engine work or implement the independent page-layout job/generation lifecycle.
+- HTML Spanned StaticLayout/image/link/button columns and exact source mapping, title-review integration, complete highlight geometry, real measured-page producer publication, page-layout cancellation/resource release, and executed end-to-end regression remain open. No Gradle/build/CI/APK/workflow/server/original-app/data action; existing UI unchanged.
+
 ## 1725 — Fence every reader chapter load against newer navigation (SOURCE + REGRESSION ADDED, NOT RUN)
 
 - 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `616eb58c994e9f34c77a3d48de12d3133a241e58`。

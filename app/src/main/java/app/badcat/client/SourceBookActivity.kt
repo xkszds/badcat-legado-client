@@ -1190,7 +1190,12 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                         val toc = tocTask.await()
                         val reason = (toc as? EngineResult.Failure)?.message
                             ?: "目录中没有找到“${fallbackTitle.ifBlank { bookName }}”对应的真实章节"
-                        mainHandler.post { status.text = "无法加载当前章节：$reason" }
+                        mainHandler.post {
+                            if (requestGeneration != chapterLoadGeneration || isFinishing || isDestroyed) {
+                                return@post
+                            }
+                            status.text = "无法加载当前章节：$reason"
+                        }
                         return@coroutineScope
                     }
                     val highlightMarkup = (content as? EngineResult.Success)?.let { loaded ->
@@ -1534,7 +1539,14 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         status.text = "正在加载：${chapter.title}"
         worker.execute {
             val result = runBlocking { safeEngineCall { engine.chapterContent(sourceId, bookUrl, chapter, bookName) } }
-            if (chapterRequestGeneration != chapterLoadGeneration) return@execute
+            if (chapterRequestGeneration != chapterLoadGeneration) {
+                mainHandler.post {
+                    if (readAloudRequestGeneration == null ||
+                        readAloudRequestGeneration == this.readAloudChapterRequestGeneration
+                    ) onLoaded?.invoke(null)
+                }
+                return@execute
+            }
             val highlightMarkup = (result as? EngineResult.Success)?.let { loaded ->
                 loadHighlightMarkup(
                     loaded.value.title.ifBlank { chapter.title },
