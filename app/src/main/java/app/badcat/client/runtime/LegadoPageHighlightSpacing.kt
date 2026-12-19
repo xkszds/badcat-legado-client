@@ -109,11 +109,11 @@ internal object LegadoPageHighlightSpacing {
                     }
                     val trailingCells = cells.subList(end, cells.size)
                     val tail = cells.last()
-                    val reviewEligible = lines[tail.lineIndex].isParagraphEnd &&
+                    val reviewEligible = measuredLines[tail.lineIndex].isParagraphEnd &&
                         trailingCells.all { isText(it.column) }
                     val trailingAdvance = if (reviewEligible) {
                         trailingCells.sumOf { cell ->
-                            advance(cell, cell.column, lines).toDouble()
+                            advance(cell, cell.column, measuredLines).toDouble()
                         }.toFloat()
                     } else 0f
                     paragraphEdgePaddingPx = maxOf(paragraphEdgePaddingPx, padding)
@@ -135,7 +135,7 @@ internal object LegadoPageHighlightSpacing {
                     endUtf16 = tail.column.chapterEnd,
                     paddingPx = paragraphEdgePaddingPx,
                     explicit = paragraphHasExplicitPadding,
-                    paragraphNumber = tail.line.paragraphNumber,
+                    paragraphNumber = measuredLines[tail.lineIndex].paragraphNumber,
                     reviewGapPx = paragraphReviewGapPx,
                 )
             }

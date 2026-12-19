@@ -1,3 +1,16 @@
+## 1828 — Execute native HTML button actions through the live source Rhino runtime (SOURCE + CALLBACK + LIFECYCLE CONTRACT ADDED; NOT RUN)
+
+- 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `990bde05029dc41f404266a5cc07b941cfa7d1cb`。
+- Closed the button action callback gap: native HTML buttons now invoke their retained `@onclick:` script through the factory-installed source Rhino runtime instead of merely printing the action string in the status view. Execution supplies `result = null`, `java`, `book` and `chapter`, matching the pinned upstream button execution context.
+- Added a separate generation-fenced button job; a newer button action, chapter navigation and Activity destruction cancel stale execution. Errors are surfaced as a short Toast and logged.
+- Added reader-view contract assertions for action dispatch, Rhino context, result binding and cancellation. Android/JUnit tests NOT EXECUTED; no CI/workflow/APK/server/original APK/data action.
+
+## 1827 — Repair HighlightSpacing paragraph-edge source compile blockers (SOURCE FIX; NOT RUN)
+
+- 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `990bde05029dc41f404266a5cc07b941cfa7d1cb`。
+- Fixed undefined references introduced by the record 1826 paragraph-edge aggregation: resolve now reads paragraph-end and paragraph-number metadata from `measuredLines[tail.lineIndex]` and passes `measuredLines` to native-advance calculations. The file no longer references nonexistent `lines` or `tail.line` members inside `resolve`.
+- Existing regressions cover repeated paragraph numbers, paragraph-end segmentation, max edge aggregation, trailing-text review gap and punctuation-compressed advances. No Android/JUnit compile or execution; no CI/workflow/APK/server/original APK/data action.
+
 ## 1826 — Match HighlightSpacing paragraph boundaries and paragraph-wide edge aggregation (SOURCE + REGRESSION ADDED; NOT RUN)
 
 - 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `fedad17eccd3b11cb03a8e5d47a526ecbf9c0b2e`。

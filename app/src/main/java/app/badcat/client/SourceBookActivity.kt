@@ -643,6 +643,8 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
     private val readerScrollState = ReadAloudReaderScrollState()
     private var imageClickJob: Job? = null
     @Volatile private var imageClickGeneration: Long = 0L
+    private var buttonClickJob: Job? = null
+    @Volatile private var buttonClickGeneration: Long = 0L
     private var readerTouchStartY = 0f
     private var readerTouchDragging = false
     private var pendingScrollY: Int? = null
@@ -838,7 +840,12 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             }
             onCenterTap = { showReaderTools() }
             onButtonClick = { column ->
-                status.text = column.action?.takeIf(String::isNotBlank) ?: "此按钮暂无可用操作"
+                val action = column.action?.takeIf(String::isNotBlank)
+                if (action == null) {
+                    status.text = "此按钮暂无可用操作"
+                } else {
+                    executeReaderButtonClick(column.label, action)
+                }
             }
             onReviewClick = { column ->
                 status.text = column.reviewKey?.let { "评论：$it" } ?: "评论信息不可用"
@@ -1719,6 +1726,9 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             onLoaded?.invoke(readAloudSnapshot())
             return
         }
+        buttonClickGeneration++
+        buttonClickJob?.cancel()
+        buttonClickJob = null
         saveCurrentScrollPosition()
         val chapter = chapters[target]
         previousButton.isEnabled = false
@@ -2206,6 +2216,57 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         }
     }
 
+    /** Execute an HTML reader button action with the same pinned source Rhino context as upstream. */
+    private fun executeReaderButtonClick(name: String, click: String) {
+        val expectedChapterUrl = currentChapterUrl
+        val expectedChapterIndex = currentIndex
+        if (click.isBlank() || expectedChapterUrl.isBlank() || expectedChapterIndex < 0) return
+        buttonClickJob?.cancel()
+        val generation = ++buttonClickGeneration
+        buttonClickJob = lifecycleScope.launch(Dispatchers.IO) {
+            try {
+                val source = SourceHelp.getSource(sourceId) as? io.legado.app.data.entities.BookSource
+                    ?: error("未找到当前书源")
+                val book = appDb.bookDao.getBook(bookUrl) ?: error("未找到当前书籍")
+                if (book.origin != sourceId) error("当前书籍与书源不匹配")
+                val chapter = appDb.bookChapterDao.getChapter(bookUrl, expectedChapterIndex)
+                    ?: error("未找到当前章节")
+                if (chapter.url != expectedChapterUrl) return@launch
+                currentCoroutineContext().ensureActive()
+                if (generation != buttonClickGeneration || isFinishing || isDestroyed ||
+                    currentIndex != expectedChapterIndex || currentChapterUrl != expectedChapterUrl
+                ) return@launch
+                val runtime = BadcatReadingEngineRegistry.taskScriptRuntime()
+                    ?: error("书源 Rhino 执行环境尚未初始化")
+                val java = SourceLoginJsExtensions(
+                    activity = this@SourceChapterActivity,
+                    source = source,
+                    bookType = BookType.text,
+                    readerContextProvider = { book to chapter },
+                )
+                runtime.evaluateBaseSourceScript(source, click) {
+                    put("result", null)
+                    put("java", java)
+                    put("book", book)
+                    put("chapter", chapter)
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                android.util.Log.e("SourceChapterActivity", "执行阅读器按钮 click 脚本失败", error)
+                mainHandler.post {
+                    if (generation == buttonClickGeneration && !isFinishing && !isDestroyed) {
+                        android.widget.Toast.makeText(
+                            this@SourceChapterActivity,
+                            "$name 点击脚本执行失败：" + (error.message ?: "未知错误"),
+                            android.widget.Toast.LENGTH_SHORT,
+                        ).show()
+                    }
+                }
+            }
+        }
+    }
+
     private fun scheduleNativePageLayout() {
         if (!::pageReaderView.isInitialized || currentChapterText.isBlank() ||
             currentChapterUrl.isBlank() || currentIndex < 0 || paragraphModeActive ||
@@ -2667,6 +2728,9 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         imageClickGeneration++
         imageClickJob?.cancel()
         imageClickJob = null
+        buttonClickGeneration++
+        buttonClickJob?.cancel()
+        buttonClickJob = null
         readerScrollState.invalidate()
         readAloudChapterRequestGeneration++
         readAloudEventSubscriptions.forEach { subscription -> runCatching { subscription.close() } }
