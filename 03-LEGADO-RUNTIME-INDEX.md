@@ -1,3 +1,9 @@
+## 1847 — Keep resolved custom typefaces in the shared request scope for both paints (SOURCE + CONTRACT REGRESSION ADDED; NOT RUN)
+
+- 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `5b8be5c0b65db758c0b352bc730932a3b7c0a322`。
+- Immediate call-chain review after 1846 found the title base Typeface had been declared inside the body TextPaint initializer but was consumed by the following title TextPaint initializer. Moved both resolved base typefaces into the enclosing request scope so body/title paint creation shares the same captured font objects and the code compiles lexically.
+- Added a contract regression that verifies declaration/use scope ordering. Tests NOT EXECUTED; Android compilation remains unverified. No CI/workflow/APK/server/original-app/data action; UI unchanged.
+
 ## 1846 — Resolve user-selected TTF/OTF and content-URI fonts in the native Canvas reader (SOURCE + CONTRACT REGRESSION ADDED; NOT RUN)
 
 - 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `3c77601302cbe6658fec62fd3ec23e0f9743a380`。

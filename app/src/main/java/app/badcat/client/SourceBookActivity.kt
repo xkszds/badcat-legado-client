@@ -2335,30 +2335,30 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                     val density = resources.displayMetrics.density
                     val scaledDensity = resources.displayMetrics.scaledDensity
                     val (background, foreground) = readerColors()
+                    val systemTypeface = app.badcat.client.runtime.LegadoPageTypefaceResolver.systemFallback(
+                        AppConfig.systemTypefaces,
+                    )
+                    val bodyBaseTypeface = app.badcat.client.runtime.LegadoPageTypefaceResolver.resolve(
+                        this@SourceChapterActivity,
+                        ReadBookConfig.textFont,
+                        systemTypeface,
+                    ) {
+                        ReadBookConfig.textFont = ""
+                        ReadBookConfig.save()
+                    }
+                    val titleBaseTypeface = if (
+                        ReadBookConfig.resolvedTitleFont == ReadBookConfig.textFont
+                    ) bodyBaseTypeface else app.badcat.client.runtime.LegadoPageTypefaceResolver.resolve(
+                        this@SourceChapterActivity,
+                        ReadBookConfig.resolvedTitleFont,
+                        bodyBaseTypeface,
+                    ) {
+                        ReadBookConfig.titleFont = ""
+                        ReadBookConfig.save()
+                    }
                     val bodyPaint = TextPaint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply {
                         textSize = textSizeSp * scaledDensity
                         color = foreground
-                        val systemTypeface = app.badcat.client.runtime.LegadoPageTypefaceResolver.systemFallback(
-                            AppConfig.systemTypefaces,
-                        )
-                        val bodyBaseTypeface = app.badcat.client.runtime.LegadoPageTypefaceResolver.resolve(
-                            this@SourceChapterActivity,
-                            ReadBookConfig.textFont,
-                            systemTypeface,
-                        ) {
-                            ReadBookConfig.textFont = ""
-                            ReadBookConfig.save()
-                        }
-                        val titleBaseTypeface = if (
-                            ReadBookConfig.resolvedTitleFont == ReadBookConfig.textFont
-                        ) bodyBaseTypeface else app.badcat.client.runtime.LegadoPageTypefaceResolver.resolve(
-                            this@SourceChapterActivity,
-                            ReadBookConfig.resolvedTitleFont,
-                            bodyBaseTypeface,
-                        ) {
-                            ReadBookConfig.titleFont = ""
-                            ReadBookConfig.save()
-                        }
                         typeface = app.badcat.client.runtime.LegadoPageTypefaceResolver.bodyWeight(
                             bodyBaseTypeface, ReadBookConfig.textBold,
                         )

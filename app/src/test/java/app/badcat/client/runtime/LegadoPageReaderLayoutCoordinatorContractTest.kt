@@ -7,6 +7,19 @@ import java.io.File
 
 class LegadoPageReaderLayoutCoordinatorContractTest {
     @Test
+    fun titleTypefaceSnapshotIsResolvedOutsideTheBodyPaintInitializer() {
+        val activity = File("app/src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
+        val bodyStart = activity.indexOf("val bodyBaseTypeface =")
+        val bodyPaintStart = activity.indexOf("val bodyPaint = TextPaint", bodyStart)
+        val titlePaintStart = activity.indexOf("val titlePaint = TextPaint", bodyPaintStart)
+        val titleUse = activity.indexOf("titleWeight(\n                            titleBaseTypeface", titlePaintStart)
+        assertTrue(bodyStart >= 0 && bodyPaintStart > bodyStart)
+        assertTrue(titlePaintStart > bodyPaintStart && titleUse > titlePaintStart)
+        assertTrue(bodyStart < bodyPaintStart)
+        assertTrue(activity.substring(bodyStart, bodyPaintStart).contains("val titleBaseTypeface"))
+    }
+
+    @Test
     fun nativeReaderLoadsSelectedFontFilesAndContentUrisLikePinnedChapterProvider() {
         val resolver = File("app/src/main/java/app/badcat/client/runtime/LegadoPageTypefaceResolver.kt").readText()
         val activity = File("app/src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
