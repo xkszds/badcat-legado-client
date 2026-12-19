@@ -13,6 +13,7 @@ import com.bumptech.glide.Glide
 import com.bumptech.glide.request.RequestOptions
 import com.bumptech.glide.request.target.CustomTarget
 import com.bumptech.glide.request.transition.Transition
+import io.legado.app.help.config.AppConfig
 import io.legado.app.help.glide.OkHttpModelLoader
 import io.legado.app.model.analyzeRule.AnalyzeUrl
 
@@ -55,6 +56,9 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
     private val activeReadAloudPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.argb(72, 45, 125, 210)
         style = Paint.Style.FILL
+    }
+    private val imagePaint = Paint().apply {
+        isAntiAlias = AppConfig.useAntiAlias
     }
     private val rulePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.LTGRAY
@@ -252,12 +256,16 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
 
     private fun drawImage(canvas: Canvas, line: LegadoPageTextLine, column: LegadoPageImageColumn) {
         val bitmap = bitmaps[column.source]?.takeUnless(Bitmap::isRecycled) ?: return
-        val left = column.startPx
-        val right = column.endPx
-        val top = line.lineTopPx
-        val bottom = line.lineBottomPx
-        if (right <= left || bottom <= top) return
-        canvas.drawBitmap(bitmap, null, RectF(left, top, right, bottom), null)
+        val destination = LegadoPageImageGeometry.destinationRect(
+            leftPx = column.startPx,
+            topPx = line.lineTopPx,
+            rightPx = column.endPx,
+            bottomPx = line.lineBottomPx,
+            bitmapWidth = bitmap.width,
+            bitmapHeight = bitmap.height,
+            isStandaloneLine = line.isImage,
+        ) ?: return
+        canvas.drawBitmap(bitmap, null, destination, imagePaint)
     }
 
     private fun requestVisiblePageImages() {

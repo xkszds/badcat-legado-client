@@ -1,3 +1,10 @@
+## 1805 — Preserve upstream inline-image aspect ratio in the native Canvas reader (SOURCE + ANDROID REGRESSION ADDED; NOT RUN)
+
+- 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `39d6c0713c84aac90799990f0cb0e9ee01f7e29b`。
+- Compared the pinned `ImageColumn.draw`: standalone image lines fill their measured line bounds, but inline images use the measured column width to preserve the decoded bitmap's aspect ratio and center vertically; tall inline images may extend above/below the text line. The native reader previously stretched every bitmap to the full line rectangle.
+- Added `LegadoPageImageGeometry` and routed Canvas image drawing through it. The image paint now follows the upstream `AppConfig.useAntiAlias` setting. Added Android regressions for wide/tall inline images, standalone image bounds and invalid dimensions.
+- Tests NOT EXECUTED; compilation and device rendering unverified. No CI/workflow/build/APK/server/original APK/data action.
+
 ## 1804 — Make the styled-font clearance regression device-independent (TEST REFINED; NOT RUN)
 
 - 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `ccee9ea5ea85b954ce5b0448e831ec0ea75a669f`。
