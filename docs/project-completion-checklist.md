@@ -1,3 +1,9 @@
+## 1759 — Keep coordinator contract regression aligned with stricter page-table validation (TEST SOURCE UPDATED, NOT RUN)
+
+- 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `8641f1369d4f0204d873a616273a3d56a6c38e6b`。
+- Updated the coordinator source-contract regression after publishability was strengthened to require a complete page table with one-to-one page-start/rendered-page cardinality. The test now checks both conditions instead of the superseded simple completion predicate.
+- Tests NOT EXECUTED; compilation/runtime unverified. No CI/workflow/build/APK/server/original APK/data action.
+
 ## 1758 — Align live-reader contract test with source-to-layout speech mapping (TEST SOURCE UPDATED, NOT RUN)
 
 - 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `6d9e8effe7e95dd5dbd7ba39c0258230f70aaf4d`。

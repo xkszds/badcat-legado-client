@@ -14,7 +14,8 @@ class LegadoPageReaderLayoutCoordinatorContractTest {
         assertTrue(source.contains("LegadoPageTextLayoutAssembler.assembleChapterResult"))
         assertTrue(source.contains("active.ensureActive()"))
         assertTrue(source.contains("isRequestCurrent()"))
-        assertTrue(source.contains("pageOffsetTable?.complete == true"))
+        assertTrue(source.contains("it.complete &&"))
+        assertTrue(source.contains("it.pageStarts.size == layout.chapter.pageSize"))
         assertTrue(source.contains("unsupported-body-block"))
     }
 }
