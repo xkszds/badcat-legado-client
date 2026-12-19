@@ -1429,6 +1429,14 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
      */
     private fun persistScrollPositionIfNeeded() {
         if (currentChapterUrl.isBlank()) return
+        if (nativePageReaderActive) {
+            persistNativePagePosition()
+            return
+        }
+        if (paragraphModeActive) {
+            persistParagraphViewport()
+            return
+        }
         val now = android.os.SystemClock.elapsedRealtime()
         if (now - lastScrollPositionPersistedAt < SCROLL_POSITION_SAVE_INTERVAL_MS) return
         val positionKey = chapterScrollPositionKey(sourceId, bookUrl, currentChapterUrl)

@@ -1,3 +1,9 @@
+## 1756 — Persist native page progress through the same periodic lifecycle hook (SOURCE UPDATED)
+
+- 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `030359bb7370ad0a54e55184295e3b971b53c099`。
+- The periodic progress persistence hook now routes to the native page-index key when the Canvas reader is active and to paragraph viewport persistence in paragraph mode, avoiding accidental writes of the hidden WebView's stale scrollY over the active reader position.
+- Tests NOT EXECUTED; compilation/runtime unverified. No CI/workflow/build/APK/server/original APK/data action.
+
 ## 1755 — Add reader tap-zone navigation and restrict native links to HTTP(S) (SOURCE UPDATED, NOT RUN)
 
 - 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `11b36cfc3ff9d195f2a88b950cf6db01e43da74b`。
