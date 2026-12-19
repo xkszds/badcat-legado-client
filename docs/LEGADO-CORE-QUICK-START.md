@@ -1,5 +1,14 @@
 
 
+## 1713 — Preserve SINGLE centering without creating an empty leading page (PHASE 3; SOURCE + JVM REGRESSION CORRECTED, NOT RUN)
+
+- 日期：2026-12-19；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9；基于 main 1f07a3ba94d6bb1566e507e7a8edcd6a7e6e477b.
+- Corrected the interpretation introduced in record 1710. Pinned `setTypeImage(SINGLE)` does not call `prepareNextPageIfNeed()` when `durY == 0`, but the local `startsNewPage` flag also tells the measured assembler to keep the page-local origin at zero. The assembler calls `finishPage()` only when the current page already contains lines; therefore setting this flag for the first image does not create an empty leading page. It is required to preserve the upstream vertical-centering Y coordinate instead of normalizing it to zero.
+- Restored `startsNewPage = true` for SINGLE and corrected the regression expectation. The existing assembler regression `imageOwnedPageKeepsSingleStyleVerticalCenteringAtPageOrigin` verifies one page only and retains the image's centered top/bottom coordinates. Record 1710's claim that false avoids an empty leading page was incorrect and is superseded by this fix.
+- Source + JVM regression UPDATED, NOT EXECUTED; compilation unverified. No Gradle/build/CI/APK/workflow/server/original-app/data action. UI unchanged.
+
+
+
 ## 1712 — Preserve case-sensitive per-image TEXT dispatch (PHASE 3; SOURCE + ANDROID REGRESSION UPDATED, NOT RUN)
 
 - 日期：2026-12-19；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9；基于 main 1ca6964de8a662fb59495ee68e05a82b4190839b.

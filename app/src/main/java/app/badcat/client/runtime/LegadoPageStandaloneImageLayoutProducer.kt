@@ -68,9 +68,10 @@ internal object LegadoPageStandaloneImageLayoutProducer {
                     width = (width.toLong() * visibleHeightPx / height).toInt()
                     height = visibleHeightPx
                 }
-                // Pinned TextChapterLayout advances only when durY > 0. A first SINGLE
-                // image on an empty page must remain on that page and only be vertically centered.
-                startsNewPage = currentTopPx > 0f
+                // Marks a fresh page-local origin for the centered image. The assembler
+                // finishes a page only when it already has lines, so this does not create an
+                // empty leading page when the SINGLE image is the chapter's first item.
+                startsNewPage = true
             }
             else -> {
                 if (width > visibleWidthPx) {
