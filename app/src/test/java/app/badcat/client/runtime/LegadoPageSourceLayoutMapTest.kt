@@ -19,7 +19,7 @@ class LegadoPageSourceLayoutMapTest {
             .appendSynthetic(1, newlineOffset)
             .build()
 
-        assertEquals(source.length - imageTagLength, map.layoutLengthUtf16)
+        assertEquals(source.length - imageTagLength + 1, map.layoutLengthUtf16)
         assertEquals(imageStart, map.sourceToLayout(imageStart + 4))
         assertEquals(imageStart, map.layoutToSource(imageStart))
         assertEquals(imageStart + imageTagLength, map.layoutToSource(imageStart + 1))
