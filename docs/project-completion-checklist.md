@@ -1,3 +1,13 @@
+## 1695 — Add immutable chapter body segmentation plan (PHASE 3; SOURCE + UNIT REGRESSION ADDED, NOT RUN)
+
+- 日期：2026-12-19；固定上游：`gedoor/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `f8e6e51f9ab1b427bd5db0d114c12a159a9bea34`。
+- Added a side-effect-free chapter body planner mirroring pinned `TextChapterLayout` dispatch for opt-in `[newpage]`, `<usehtml>` and ordinary text blocks. It preserves raw source UTF-16 offsets and extracts the pinned quoted-`src` image-tag form with exact tag ranges.
+- Special directives remain ordinary text when special-style adaptation is disabled. Image references are metadata only: no size lookup, cache write, download, BookChapter mutation or reader-global access. Each block separately retains raw source length so HTML extraction cannot corrupt source-range validation.
+- Added unit regression sources for dispatch, HTML extraction, paragraph offsets, exact image ranges, disabled special-style handling and malformed image tags.
+- Tests NOT EXECUTED; compilation unverified. No Gradle/build/CI/APK/workflow/UI/original APK/data/server action.
+- Remaining: feed the plan into paragraph measurement; immutable image width/size policy; HTML span measurement and HTML/image columns; source-to-layout mapping, highlight spacing, variable per-line metrics, production reader invocation and page-offset publication. Third-stage remains incomplete.
+- Next: consume this plan in the chapter producer and connect plain-text blocks to the existing paragraph measurement pipeline; keep HTML/image handling unresolved until their pinned metrics and image-size inputs are available.
+
 ## 1694 — Retain the full request fence in review-column inputs (PHASE 3; SOURCE REGRESSION UPDATED, NOT RUN)
 
 - 日期：2026-12-19；固定上游：`gedoor/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `1f886061399209184cb01a4c992f45015618c254`。
