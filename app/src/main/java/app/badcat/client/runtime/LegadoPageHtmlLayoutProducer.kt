@@ -102,9 +102,7 @@ internal object LegadoPageHtmlLayoutProducer {
                 "html-replacement-span-unsupported")
         }
         val edgeSpanned = applyParagraphEdges(spanned, chapterStartUtf16, paragraphEdges, lineWidthPx)
-        val paddingResult = applyHighlightPadding(edgeSpanned, chapterStartUtf16, highlightRanges, paragraphEdges, paint)
-            ?: return incomplete(emptyList(), chapterStartUtf16 + spanned.length, topPx,
-                "html-highlight-metric-style-unsupported")
+        val paddingResult = applyHighlightStyles(edgeSpanned, chapterStartUtf16, highlightRanges, paragraphEdges, paint)
         val measuredSpanned = paddingResult.first
         val paddingInsets = paddingResult.second
         val layout = StaticLayout.Builder
@@ -244,11 +242,13 @@ internal object LegadoPageHtmlLayoutProducer {
                 val isRule = measuredSpanned.getSpans(
                     index, next, LegadoPageHtmlSpannedParser.HorizontalRuleSpan::class.java,
                 ).isNotEmpty()
-                val metricSpans = measuredSpanned.getSpans(index, next, MetricAffectingSpan::class.java)
+                // Highlight metric spans affect StaticLayout, but column metadata must
+                // retain the base HTML paint so the Canvas renderer applies the highlight once.
+                val htmlMetricSpans = edgeSpanned.getSpans(index, next, MetricAffectingSpan::class.java)
                 val measurePaint = TextPaint(paint)
                 val metricPaint = TextPaint(paint)
-                metricSpans.forEach { it.updateMeasureState(measurePaint) }
-                metricSpans.forEach { it.updateDrawState(metricPaint) }
+                htmlMetricSpans.forEach { it.updateMeasureState(measurePaint) }
+                htmlMetricSpans.forEach { it.updateDrawState(metricPaint) }
                 if (!sameMetricPaintState(measurePaint, metricPaint)) {
                     return incomplete(lines, chapterStartUtf16 + index, durY,
                         "html-metric-span-measure-draw-mismatch")
@@ -348,6 +348,25 @@ internal object LegadoPageHtmlLayoutProducer {
 
     private data class PaddingInsets(val beforePx: Float = 0f, val afterPx: Float = 0f)
 
+    private class HtmlHighlightMetricsSpan(
+        private val style: HighlightStyle,
+        private val text: String,
+    ) : MetricAffectingSpan() {
+        private fun apply(paint: TextPaint) {
+            val styled = HighlightDraw.obtainTextPaint(
+                paint, style, style.textColor.takeIf { it != 0 } ?: paint.color, text,
+            )
+            try {
+                paint.set(styled)
+            } finally {
+                HighlightDraw.recycleTextPaint(styled)
+            }
+        }
+
+        override fun updateMeasureState(textPaint: TextPaint) = apply(textPaint)
+        override fun updateDrawState(textPaint: TextPaint) = apply(textPaint)
+    }
+
     private class HtmlHighlightPaddingSpan(
         private val measuredWidthPx: Int,
         private val fontMetrics: Paint.FontMetricsInt,
@@ -383,17 +402,17 @@ internal object LegadoPageHtmlLayoutProducer {
     }
 
     /**
-     * HTML uses ReplacementSpan advances just like the pinned plain-text producer.
-     * Each UTF-16 code point remains independently breakable; only the outer glyphs
-     * of a contiguous highlighted run receive leading/trailing reserved space.
+     * HTML font-size/letter-spacing runs use the pinned MetricAffectingSpan path.
+     * Explicit reserveTextSpace padding uses breakable per-codepoint ReplacementSpans;
+     * source UTF-16 positions remain unchanged for the Canvas/source-map pipeline.
      */
-    private fun applyHighlightPadding(
+    private fun applyHighlightStyles(
         source: Spanned,
         chapterStartUtf16: Int,
         ranges: List<LegadoPageHighlightRange>,
         paragraphEdges: List<LegadoPageHighlightSpacing.ParagraphEdge>,
         basePaint: TextPaint,
-    ): Pair<Spanned, Map<Int, PaddingInsets>>? {
+    ): Pair<Spanned, Map<Int, PaddingInsets>> {
         if (ranges.isEmpty()) return source to emptyMap()
         val padded = SpannableString(source)
         val insets = HashMap<Int, PaddingInsets>()
@@ -422,12 +441,12 @@ internal object LegadoPageHtmlLayoutProducer {
                 continue
             }
             val style = styleAt(offset, next)
-            if (style?.changesTextMetrics == true) return null
-            val runMetricSpans = source.getSpans(offset, next, MetricAffectingSpan::class.java).toList()
-            if (style?.reserveTextSpace != true || style.resolvedHorizontalPadding == null) {
+            val needsPadding = style?.reserveTextSpace == true && style.resolvedHorizontalPadding != null
+            if (style == null || (!style.changesTextMetrics && !needsPadding)) {
                 offset = next
                 continue
             }
+            val runMetricSpans = source.getSpans(offset, next, MetricAffectingSpan::class.java).toList()
 
             val runStart = offset
             var runEnd = next
@@ -446,6 +465,18 @@ internal object LegadoPageHtmlLayoutProducer {
             }
 
             val runText = source.subSequence(runStart, runEnd).toString()
+            if (style.changesTextMetrics) {
+                padded.setSpan(
+                    HtmlHighlightMetricsSpan(style, runText),
+                    runStart,
+                    runEnd,
+                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
+                )
+            }
+            if (!needsPadding) {
+                offset = runEnd
+                continue
+            }
             val htmlMeasurePaint = TextPaint(basePaint)
             runMetricSpans.forEach { it.updateMeasureState(htmlMeasurePaint) }
             val styledPaint = HighlightDraw.obtainTextPaint(

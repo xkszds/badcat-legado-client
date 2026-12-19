@@ -122,7 +122,7 @@ class LegadoPageHtmlLayoutProducerTest {
     @Test
     fun htmlParagraphsAdvanceParagraphIdentityAtActualNewlines() {
         val result = LegadoPageHtmlLayoutProducer.produce(
-            "first paragraph" + '\n' + "second paragraph",
+            "<p>first paragraph</p><p>second paragraph</p>",
             TextPaint().apply { textSize = 20f },
             0, 7, 0f, 300, null, emptyMap(), 300,
         )
@@ -160,6 +160,27 @@ class LegadoPageHtmlLayoutProducerTest {
         assertEquals(baseD.startPx + 16f, spacedD.startPx, 1f)
         assertEquals(base.nextLayoutPositionUtf16, spaced.nextLayoutPositionUtf16)
         assertEquals(base.sourceLayoutMap?.layoutLengthUtf16, spaced.sourceLayoutMap?.layoutLengthUtf16)
+    }
+
+    @Test
+    fun fontSizeHighlightReflowsHtmlStaticLayoutWithoutChangingUtf16Offsets() {
+        val html = "MMMMMMMM"
+        val paint = TextPaint().apply { textSize = 16f; density = 1f }
+        val base = LegadoPageHtmlLayoutProducer.produce(
+            html, paint, 0, 1, 0f, 140, null, emptyMap(), 140,
+        )
+        val styled = LegadoPageHtmlLayoutProducer.produce(
+            html, paint, 0, 1, 0f, 140, null, emptyMap(), 140,
+            highlightRanges = listOf(
+                LegadoPageHighlightRange(0, html.length, HighlightStyle(fontSize = 32f)),
+            ),
+        )
+        val firstColumn = styled.measuredLines.first().columns.filterIsInstance<LegadoPageHtmlColumn>().first()
+        assertTrue(base.isComplete && styled.isComplete)
+        assertTrue(styled.measuredLines.size > base.measuredLines.size)
+        assertEquals(16f, firstColumn.textSizePx, 0.01f)
+        assertEquals(base.nextLayoutPositionUtf16, styled.nextLayoutPositionUtf16)
+        assertEquals(base.sourceLayoutMap?.layoutLengthUtf16, styled.sourceLayoutMap?.layoutLengthUtf16)
     }
 
     @Test

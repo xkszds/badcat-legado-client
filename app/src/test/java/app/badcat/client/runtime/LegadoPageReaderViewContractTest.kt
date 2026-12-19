@@ -91,9 +91,10 @@ class LegadoPageReaderViewContractTest {
         assertTrue(bodyProducer.contains("highlightRanges = highlightRanges"))
         assertTrue(htmlProducer.contains("LeadingMarginSpan.Standard(inset)"))
         assertTrue(htmlProducer.contains("HtmlHighlightPaddingSpan"))
+        assertTrue(htmlProducer.contains("HtmlHighlightMetricsSpan"))
         assertTrue(htmlProducer.contains("val measuredClearance = paragraphEdges.asSequence"))
-        assertTrue(coordinator.contains("bodyMetricSourceRanges.none { it.style.changesTextMetrics }"))
-        assertTrue(htmlProducer.contains("applyHighlightPadding(edgeSpanned, chapterStartUtf16, highlightRanges, paragraphEdges, paint)"))
+        assertTrue(coordinator.contains("plan.blocks.all { block ->"))
+        assertTrue(htmlProducer.contains("applyHighlightStyles(edgeSpanned, chapterStartUtf16, highlightRanges, paragraphEdges, paint)"))
         assertFalse(coordinator.contains("html-highlight-paragraph-edge-spacing-unsupported"))
         assertFalse(coordinator.contains("html-highlight-horizontal-padding-unsupported"))
     }

@@ -1,3 +1,10 @@
+## 1792 — Reflow native HTML font-size and letter-spacing highlight runs (SOURCE + ANDROID/CONTRACT REGRESSIONS ADDED; NOT RUN)
+
+- 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `0a7b25e016358d6827d257d50694f9a6f86804ae`。
+- HTML highlight `fontSize`/`letterSpacing` now use a dedicated `HtmlHighlightMetricsSpan` in the request-fenced second body measurement. The measured Spanned stream drives StaticLayout reflow, while HTML column metadata retains the base HTML paint so the Canvas renderer applies highlight metrics exactly once. Existing HTML MetricAffectingSpan measure/draw parity checks remain in place; reserved padding and PILL paragraph-edge handling compose with the metric span path.
+- Coordinator now admits body metric highlights for non-ZhLayout chapters whose blocks are supported native HTML, page-break, or text-without-inline-image blocks. Unsupported CSS, unsupported HTML spans, image-bearing ordinary text blocks, and ZhLayout combinations still fail closed to WebView.
+- Added font-size HTML reflow/source-map regression and coordinator contract coverage. Tests NOT EXECUTED; compilation unverified. No CI/workflow/build/APK/server/original APK/data action.
+
 ## 1791 — Port HTML reserveTextSpace padding through per-codepoint ReplacementSpan measurement (SOURCE + ANDROID/CONTRACT REGRESSIONS ADDED; NOT RUN)
 
 - 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `88be183be57b35811fe1e422a3db62aff35a0158`。

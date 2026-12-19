@@ -27,7 +27,7 @@ class LegadoPageReaderLayoutCoordinatorContractTest {
         assertTrue(source.contains("title = produceTitle(titleMetricRanges.map"))
         assertTrue(source.contains("measuredTitle.titleLayoutLengthUtf16 != unstyledTitle.titleLayoutLengthUtf16"))
         assertTrue(source.contains("if (bodyMetricSourceRanges.isNotEmpty())"))
-        assertTrue(source.contains("bodyMetricSourceRanges.none { it.style.changesTextMetrics }"))
+        assertTrue(source.contains("plan.blocks.all { block ->"))
         assertTrue(titleProducer.contains("highlightRanges = highlightRanges"))
         assertTrue(titleTextProducer.contains("highlightRanges = highlightRanges"))
     }
@@ -41,6 +41,17 @@ class LegadoPageReaderLayoutCoordinatorContractTest {
         assertTrue(source.contains("secondMapped != mappedHighlights"))
         assertTrue(html.contains("applyParagraphEdges(spanned, chapterStartUtf16, paragraphEdges, lineWidthPx)"))
         assertTrue(html.contains("Spanned.SPAN_PARAGRAPH"))
+    }
+
+    @Test
+    fun htmlMetricHighlightsUseTheRequestFencedSecondBodyMeasurement() {
+        val source = File("app/src/main/java/app/badcat/client/runtime/LegadoPageReaderLayoutCoordinator.kt").readText()
+        val html = File("app/src/main/java/app/badcat/client/runtime/LegadoPageHtmlLayoutProducer.kt").readText()
+        assertTrue(source.contains("if (bodyMetricSourceRanges.isNotEmpty())"))
+        assertTrue(source.contains("!request.useZhLayout"))
+        assertTrue(html.contains("HtmlHighlightMetricsSpan"))
+        assertTrue(html.contains("if (style.changesTextMetrics)"))
+        assertTrue(html.contains("edgeSpanned.getSpans(index, next, MetricAffectingSpan::class.java)"))
     }
 
     @Test
@@ -59,7 +70,7 @@ class LegadoPageReaderLayoutCoordinatorContractTest {
         assertTrue(source.contains("body = secondBody"))
         assertTrue(source.contains("if (secondMapped != mappedHighlights) return@withContext null"))
         assertTrue(source.contains("bodyLayoutRanges = mappedHighlights.filter"))
-        assertTrue(source.contains("bodyMetricSourceRanges.none { it.style.changesTextMetrics }"))
+        assertTrue(source.contains("!request.useZhLayout"))
         assertTrue(source.contains("it.style.reserveTextSpace && it.style.resolvedHorizontalPadding != null"))
         val paragraph = File("app/src/main/java/app/badcat/client/runtime/LegadoPageParagraphLayoutProducer.kt").readText()
         assertTrue(paragraph.contains("getTextWidthsCompat(runText)"))

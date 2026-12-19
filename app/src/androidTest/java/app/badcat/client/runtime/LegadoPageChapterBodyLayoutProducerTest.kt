@@ -288,7 +288,7 @@ class LegadoPageChapterBodyLayoutProducerTest {
     @Test
     fun htmlParagraphNumbersContinueIntoFollowingBodyBlocks() {
         val plan = LegadoPageChapterContentPlan.create(
-            listOf("<usehtml>first paragraph" + '\n' + "second paragraph</usehtml>", "after html"),
+            listOf("<usehtml><p>first paragraph</p><p>second paragraph</p></usehtml>", "after html"),
             adaptSpecialStyle = true,
         )
         val result = LegadoPageChapterBodyLayoutProducer.produce(

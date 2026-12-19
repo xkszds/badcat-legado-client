@@ -126,7 +126,6 @@ internal object LegadoPageReaderLayoutCoordinator {
                 )
             val bodySupported = bodyMetricSourceRanges.isEmpty() || (
                 !request.useZhLayout &&
-                    bodyMetricSourceRanges.none { it.style.changesTextMetrics } &&
                     plan.blocks.all { block ->
                         block.kind == LegadoPageChapterContentPlan.Kind.HTML ||
                             block.kind == LegadoPageChapterContentPlan.Kind.PAGE_BREAK ||
