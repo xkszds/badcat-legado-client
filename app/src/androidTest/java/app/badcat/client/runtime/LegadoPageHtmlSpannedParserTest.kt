@@ -183,6 +183,15 @@ class LegadoPageHtmlSpannedParserTest {
     }
 
     @Test
+    fun pseudoElementMustBeTerminalInItsSelectorCompound() {
+        val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+            """<style>p::before.extra { content: "x"; }</style><p class="extra">Body</p>""",
+            density = 1f,
+        )
+        assertEquals("html-css-selector-unsupported", parsed.unsupportedReason)
+    }
+
+    @Test
     fun unsupportedPseudoElementContentFailsClosed() {
         val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(
             """<style>p::before { content: counter(item); }</style><p>Body</p>""",

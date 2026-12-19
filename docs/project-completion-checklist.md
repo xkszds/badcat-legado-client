@@ -1,3 +1,9 @@
+## 1860 — Close CSS pseudo-element selector scope and resolver context (SOURCE + ANDROID REGRESSION ADDED; NOT RUN)
+
+- 日期：2026-12-20；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9；基于 main 69d4863d69df672c79e692af09951acbdc3f8585。
+- Follow-up review found the pseudo resolver referenced the ancestor chain before its local declaration and the selector parser could accept class suffixes after a pseudo-element. Moved the captured ancestor context before the resolver and made pseudo-elements terminal in their compound; unsupported suffixes continue to fail closed.
+- Added a regression for invalid `p::before.extra` selectors. Tests NOT EXECUTED; Android/JUnit compilation and API 28/35 rendering remain unverified. No CI/workflow/APK/server/original-app/data action.
+
 ## 1859 — Support CSS ::before/::after generated text with synthetic source mapping (SOURCE + ANDROID REGRESSIONS ADDED; NOT RUN)
 
 - 日期：2026-12-20；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9；基于 main 820decc5a5886a99a99588c30927f9406b85b541。

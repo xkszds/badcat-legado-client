@@ -591,6 +591,7 @@ internal object LegadoPageHtmlSpannedParser {
         }
         data class StyledFrame(val tag: String, val wrapper: String?, val afterMarkup: String?)
         val frames = ArrayList<StyledFrame>()
+        val ancestors = ArrayList<CssElement>()
         var elementIndex = 0
         fun pseudoMarkup(element: CssElement, pseudo: String, index: Int): String? {
             val matching = rules.asSequence()
@@ -626,7 +627,6 @@ internal object LegadoPageHtmlSpannedParser {
             return "<$syntheticTag>$inner</$syntheticTag>"
         }
         val output = StringBuilder(normalizedHtml.length + 160)
-        val ancestors = ArrayList<CssElement>()
         val siblingCounters = ArrayList<CssSiblingCounter>()
         val rootCounter = CssSiblingCounter()
         val voidTags = setOf("area", "base", "br", "col", "embed", "hr", "img", "input",
@@ -1031,6 +1031,7 @@ internal object LegadoPageHtmlSpannedParser {
         val pseudos = ArrayList<CssPseudo>()
         var pseudoElement: String? = null
         while (index < value.length) {
+            if (pseudoElement != null) return null
             when (value[index]) {
                 '.', '#' -> {
                     val marker = value[index++]
