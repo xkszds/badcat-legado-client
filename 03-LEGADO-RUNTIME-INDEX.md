@@ -1,3 +1,10 @@
+## 1844 — Add request-fenced SVG bitmap fallback and release failed image targets (SOURCE + CONTRACT REGRESSION ADDED; NOT RUN)
+
+- 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `5f88d280ed9eb2c42a443c14556dede510d49679`。
+- Rechecked the native bitmap decoder against pinned `ImageProvider.getImage`: upstream explicitly falls back from BitmapUtils to `SvgUtils.createBitmap`, while the Canvas view's Glide `asBitmap()` path had no SVG decoder registered. A failed Glide target also remained in the target map, suppressing later requests for that URL.
+- Added a request-generation-fenced SVG file fallback using the measured target dimensions and `SvgUtils.createBitmap` on `Dispatchers.IO`; stale results are discarded, successful Glide loads cancel fallback work, and page/chapter image clearing cancels all fallback jobs. Failed targets are removed so later visible-page requests can retry.
+- Added a source-contract regression. Tests NOT EXECUTED; SVG raster comparison, actual image retry and device E2E remain unverified. No CI/workflow/APK/server/original-app/data action; UI unchanged.
+
 ## 1843 — Load native reader images from the exact book-scoped cache used during measurement (SOURCE + CONTRACT REGRESSION ADDED; NOT RUN)
 
 - 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `526f684a7c6f829a2dfc601a74f26e0cfc902382`。

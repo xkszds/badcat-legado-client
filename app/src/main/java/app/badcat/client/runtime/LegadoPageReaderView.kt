@@ -25,6 +25,13 @@ import com.bumptech.glide.Glide
 import com.bumptech.glide.request.RequestOptions
 import com.bumptech.glide.request.target.CustomTarget
 import com.bumptech.glide.request.transition.Transition
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 import io.legado.app.constant.PageAnim
 import io.legado.app.help.config.AppConfig
@@ -97,6 +104,8 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         override fun sizeOf(key: String, value: Bitmap): Int = (value.byteCount / 1024).coerceAtLeast(1)
     }
     private val targets = LinkedHashMap<String, CustomTarget<Bitmap>>()
+    private val imageDecodeScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val imageFallbackJobs = LinkedHashMap<String, Job>()
     private var imageRequestGeneration = 0L
     private var activeLayoutPosition: Int? = null
     private var lastDispatchedPageIndex: Int? = null
@@ -1185,10 +1194,35 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
             override fun onResourceReady(resource: Bitmap, transition: Transition<in Bitmap>?) {
                 if (requestGeneration != imageRequestGeneration) return
                 if (targets[url] === this) targets.remove(url)
+                imageFallbackJobs.remove(url)?.cancel()
                 if (chapter == null || sourceId.isBlank()) return
                 bitmaps.put(url, resource)
                 invalidateSimulationBitmaps()
                 invalidate()
+            }
+
+            override fun onLoadFailed(errorDrawable: android.graphics.drawable.Drawable?) {
+                if (requestGeneration != imageRequestGeneration) return
+                if (targets[url] === this) targets.remove(url)
+                val svgFile = cachedFile?.takeIf { it.isFile && it.extension.equals("svg", true) }
+                    ?: return
+                val fallback = imageDecodeScope.launch {
+                    val bitmap = withContext(Dispatchers.IO) {
+                        SvgUtils.createBitmap(
+                            svgFile.absolutePath,
+                            column.imageSize.widthPx,
+                            column.imageSize.heightPx,
+                        )
+                    }
+                    if (requestGeneration != imageRequestGeneration || chapter == null) return@launch
+                    if (bitmap != null) {
+                        bitmaps.put(url, bitmap)
+                        invalidateSimulationBitmaps()
+                        invalidate()
+                    }
+                    imageFallbackJobs.remove(url)
+                }
+                imageFallbackJobs[url] = fallback
             }
 
             override fun onLoadCleared(placeholder: android.graphics.drawable.Drawable?) {
@@ -1214,6 +1248,8 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         imageRequestGeneration++
         targets.values.toList().forEach { Glide.with(this).clear(it) }
         targets.clear()
+        imageFallbackJobs.values.toList().forEach(Job::cancel)
+        imageFallbackJobs.clear()
         bitmaps.evictAll()
     }
 

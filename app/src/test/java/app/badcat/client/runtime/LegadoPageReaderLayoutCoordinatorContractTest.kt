@@ -7,6 +7,17 @@ import java.io.File
 
 class LegadoPageReaderLayoutCoordinatorContractTest {
     @Test
+    fun svgBitmapFallbackAndFailedTargetCleanupAreRequestFenced() {
+        val view = File("app/src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
+        assertTrue(view.contains("override fun onLoadFailed(errorDrawable: android.graphics.drawable.Drawable?)"))
+        assertTrue(view.contains("cachedFile?.takeIf { it.isFile && it.extension.equals(\"svg\", true) }"))
+        assertTrue(view.contains("SvgUtils.createBitmap("))
+        assertTrue(view.contains("requestGeneration != imageRequestGeneration"))
+        assertTrue(view.contains("imageFallbackJobs.values.toList().forEach(Job::cancel)"))
+        assertTrue(view.contains("imageFallbackJobs.remove(url)?.cancel()"))
+    }
+
+    @Test
     fun nativeImageRendererLoadsBookScopedCachedFilesAfterMeasuredImageResolution() {
         val activity = File("app/src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
         val view = File("app/src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
