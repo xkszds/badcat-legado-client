@@ -2307,7 +2307,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                         reSegment = true,
                         imageScalePercent = 100,
                         reviewIconScalePercent = ReadBookConfig.reviewIconScale,
-                        reviewIconMaxPageWidthRatio = 0.2f,
+                        reviewIconMaxPageWidthRatio = 0.5f,
                         isRightTitle = ReadBookConfig.isRightTitle,
                     )
                     val paints = LegadoPagePaintMetrics(

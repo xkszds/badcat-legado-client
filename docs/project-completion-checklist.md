@@ -1,3 +1,9 @@
+## 1809 — Match upstream review-icon maximum page-width ratio (SOURCE + CONTRACT REGRESSION ADDED; NOT RUN)
+
+- 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `0b4f1092df04d2864cb1d258184f042a12a894cd`。
+- The final comparison of `ChapterProvider.getReviewWidth` showed the native Activity snapshot used a 0.2 page-width cap while pinned upstream uses `reviewIconMaxPageWidthRatio = 0.5f`. Corrected the captured style input so both normal ReviewColumns and inline image review badges receive upstream-sized geometry.
+- Added an Activity contract assertion for the pinned 0.5 ratio. Tests NOT EXECUTED; compilation/device verification remains pending.
+
 ## 1808 — Render the captured Legado review SVG in the native Canvas reader (SOURCE + ANDROID REGRESSION ADDED; NOT RUN)
 
 - 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `c91b2d2023d537cf06ed64dfbd533ac4217b917a`。
