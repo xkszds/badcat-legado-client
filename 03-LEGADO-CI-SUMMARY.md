@@ -183,4 +183,4 @@ Concise status for the third-category pagination migration and its first-layer v
 
 ## Remaining pagination closure
 
-Remaining HTML metric-changing highlight parity, HTML/image/ZhLayout/title-image metric and padding parity, custom CSS and remaining HTML span/font-provider parity, double-page layout, remaining page animations, API 28/35 rendering and authorized end-to-end validation. PILL-only HTML paragraph-edge reflow and padding-only HTML ReplacementSpan reflow are implemented in records 1790–1791 but remain unexecuted. Source presence is not validation evidence.
+Remaining HTML metric-changing highlight parity, HTML/image/ZhLayout/title-image metric and padding parity, custom CSS and remaining HTML span/font-provider parity, double-page layout, native page-turn animations, API 28/35 rendering and authorized end-to-end validation. Record 1812 wires per-book scrollPageAnim into image measurement only; it does not implement page-turn animation. PILL-only HTML paragraph-edge reflow and padding-only HTML ReplacementSpan reflow are implemented in records 1790–1791 but remain unexecuted. Source presence is not validation evidence.
