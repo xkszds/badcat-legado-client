@@ -36,6 +36,10 @@ class LegadoPageChapterBodyLayoutProducerTest {
         assertEquals(listOf(41), result.pageBreakOffsets)
         assertEquals(58, result.nextLayoutPositionUtf16)
         assertEquals(7, result.nextParagraphNumber)
+        assertEquals(plan.sourceLengthUtf16, result.sourceLayoutMap?.sourceLengthUtf16)
+        assertEquals(21, result.sourceLayoutMap?.layoutLengthUtf16)
+        assertEquals(14, result.sourceLayoutMap?.layoutToSource(4))
+        assertEquals(4, result.sourceLayoutMap?.sourceToLayout(8))
         assertEquals("第一段Second paragraph", result.measuredLines.joinToString("") { it.text })
     }
 
@@ -54,6 +58,7 @@ class LegadoPageChapterBodyLayoutProducerTest {
         assertEquals(1, result.unsupportedBlockIndex)
         assertEquals(6, result.nextLayoutPositionUtf16)
         assertEquals(listOf(0), result.measuredLines.map { it.chapterPosition })
+        assertEquals(null, result.sourceLayoutMap)
     }
 
     @Test
@@ -70,5 +75,6 @@ class LegadoPageChapterBodyLayoutProducerTest {
         assertEquals(0, result.unsupportedBlockIndex)
         assertTrue(result.measuredLines.isEmpty())
         assertEquals(0, result.nextLayoutPositionUtf16)
+        assertEquals(null, result.sourceLayoutMap)
     }
 }

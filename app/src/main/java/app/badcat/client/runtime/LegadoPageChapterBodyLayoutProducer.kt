@@ -20,6 +20,8 @@ internal object LegadoPageChapterBodyLayoutProducer {
         val unsupportedBlockIndex: Int?,
         val nextLayoutPositionUtf16: Int,
         val nextParagraphNumber: Int,
+        /** Complete body-local source/layout map; null when HTML or image layout is unsupported. */
+        val sourceLayoutMap: LegadoPageSourceLayoutMap?,
     ) {
         val isComplete: Boolean get() = unsupportedBlockIndex == null
     }
@@ -90,12 +92,19 @@ internal object LegadoPageChapterBodyLayoutProducer {
                 }
             }
         }
+        val sourceLayoutMap = LegadoPageChapterSourceLayoutMapper.create(plan)
+        if (sourceLayoutMap != null) {
+            check(sourceLayoutMap.layoutLengthUtf16 == layoutPosition - chapterLayoutStartUtf16) {
+                "Source/layout map does not match the chapter producer's measured cursor"
+            }
+        }
         return Result(
             measuredLines = Collections.unmodifiableList(lines),
             pageBreakOffsets = Collections.unmodifiableList(pageBreaks),
             unsupportedBlockIndex = unsupported,
             nextLayoutPositionUtf16 = layoutPosition,
             nextParagraphNumber = paragraphNumber,
+            sourceLayoutMap = sourceLayoutMap,
         )
     }
 }

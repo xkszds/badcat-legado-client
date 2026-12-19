@@ -1,3 +1,12 @@
+## 1700 — Connect complete plain-text source mapping to the chapter body producer (PHASE 3; SOURCE + INSTRUMENTATION REGRESSION UPDATED, NOT RUN)
+
+- 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `c7603c9f121f35cc8db2d239a9fe6952d7d1c517`。
+- Added a chapter-plan mapper that builds a complete body-local source/layout map for the currently supported exact branches: ordinary text keeps its source span and receives the upstream synthetic newline; [newpage] markup and its inter-block separator are removed without advancing layout coordinates.
+- The body producer now returns that map and asserts its layout length matches the actual measured cursor. HTML and image blocks remain explicit stop points and return no complete map rather than fabricating parsed/image offsets.
+- Extended instrumentation regressions to verify map lengths, source positions across a removed [newpage] block and fail-closed behavior for HTML/image chapters. Tests NOT EXECUTED; compilation unverified.
+- This connects mapping to the producer only for ordinary text/page-break-only chapters. HTML Spanned/entity mapping, image replacement/columns, title offsets, assembler invocation and production reader publication remain open. No Gradle/build/CI/APK/workflow/UI/original APK/data/server action.
+- Next: pass complete producer output into the page assembler with the same request fence, then publish only mapped measured page starts to the reader/read-aloud session.
+
 ## 1699 — Align chapter source coordinates with native BookContent text (PHASE 3; SOURCE + UNIT REGRESSION UPDATED, NOT RUN)
 
 - 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `f54f8f094a2c1d3cb9d5a7d645499b2f264f5ebd`。

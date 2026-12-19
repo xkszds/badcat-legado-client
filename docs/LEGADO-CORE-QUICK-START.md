@@ -1,17 +1,13 @@
 ## 1698 — Make measured page assembly consume explicit [newpage] boundaries (PHASE 3; SOURCE + UNIT REGRESSION ADDED, NOT RUN)
 
-- 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `cbf7ede7e6075a15c541c58e429830440cf3a011`。
-- The measured-line assembler consumes ordered absolute UTF-16 page-break offsets and splits before the first measured line at/after a boundary, even if the page-height limit would otherwise fit both lines. Leading/trailing breaks do not create empty pages; unordered, out-of-range and mid-line offsets are rejected.
-- Added JVM regression sources for explicit page splitting, empty-page suppression and invalid boundaries. Tests NOT EXECUTED; compilation unverified.
-- Producer offsets are not yet connected to the assembler; source/layout map consumption, HTML/image/title orchestration and production reader/page-offset publication remain open.
+- 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- The measured-line assembler consumes ordered absolute UTF-16 page-break offsets, splits before the first line at/after each boundary, and rejects unordered/out-of-range/mid-line boundaries. Leading/trailing breaks do not create empty pages.
+- Tests NOT EXECUTED; producer offsets are not yet connected to the assembler.
 ## 1697 — Add explicit UTF-16 source-to-layout mapping primitives (PHASE 3; SOURCE + UNIT REGRESSION ADDED, NOT RUN)
 
-- 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `4b0249acb65dc8ed61de9de7e0e24f7a52a6ae0b`。
-- Added a bidirectional immutable UTF-16 map with distinct source-backed, replacement, removed and synthetic spans. It models image-tag placeholders, removed `[newpage]` markup and synthetic paragraph newlines without guessing offsets; removed spans map to the following visible layout boundary, and synthetic spans retain an explicit source anchor.
-- Extended the chapter content plan to retain the exact original source range of extracted `<usehtml>` bodies, including leading whitespace and supplementary characters.
-- Added focused JVM regression sources for supplementary-plane UTF-16 text, image replacement, removed page-break markup, synthetic newlines, invalid/incomplete maps and HTML body source ranges.
-- Mapping is not yet consumed by the production chapter producer; HTML entity decoding/Spanned offsets, image sizing/columns, title orchestration, page-break-aware assembly and reader publication remain open. Tests NOT EXECUTED; compilation unverified. No Gradle/build/CI/APK/workflow/UI/original APK/data/server action.
-
+- 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- Added bidirectional immutable UTF-16 mapping for source-backed, replacement, removed and synthetic spans; extracted `<usehtml>` body text retains its exact original source range.
+- Tests NOT EXECUTED; mapping was not yet connected to the chapter producer at this record.
 ## 1694 — Retain the full request fence in review-column inputs (PHASE 3; SOURCE REGRESSION UPDATED, NOT RUN)
 
 - 日期：2026-12-19；固定上游：`gedoor/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `1f886061399209184cb01a4c992f45015618c254`。
@@ -983,7 +979,7 @@
 
 - 仓库：xkszds/badcat-legado-client；唯一开发分支：main。
 - 固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9；不得静默升级。
-- 最新第三类任务记录：1699（进行中）；已建立原始章节 UTF-16 坐标与测量布局坐标之间的显式映射原语，让页面组装器消费 [newpage] 分页边界，并修正原始正文长度与 BookContent.toString() 的尾部分隔符差异；同时修正 `<usehtml>` 抽取正文的原始 source range。映射尚未接入真实章节 producer；回归源码 NOT EXECUTED。
+- 最新第三类任务记录：1700（进行中）；已将普通文本和 [newpage] 的 source/layout map 接入章节正文 producer，并让分页组装器消费分页边界；HTML/图片分支仍 fail-closed；同时修正 `<usehtml>` 抽取正文的原始 source range。映射尚未接入真实章节 producer；回归源码 NOT EXECUTED。
 - 1695–1696 已建立不可变正文分块计划与普通文本测量过渡接线；HTML 和图片分支仍明确停止，未伪装成普通文本。
 - 1693–1694 已将章节 review count/key 与完整 request fence 接入测量页组装模型；但这仍是模型接线，不是生产阅读器分页。
 - 1697 之前的分页基础包括真实段落测量列、行几何、ReviewColumn 和测量行分页组装；所有相关测试仍 NOT EXECUTED，编译未确认。
@@ -1001,11 +997,11 @@
 ## 唯一下一步
 
 继续第三阶段真实分页生产链：
-1. 将 1695–1698 的分块计划、source/layout map、普通文本测量和 [newpage] 边界消费接成单一 request-fenced chapter producer；不能仅有彼此独立的 helper。
-2. 迁入 pinned TextChapterLayout 的 HTML Spanned/HTML 列、图片标签替换、ImageColumn 和图片点击区域；仅消费已捕获的本地图片尺寸，缺失资源 fail-closed。
-3. 闭合标题/标题图片/标题编号、段落分段、Ruby、替换规则、highlight-spacing 与 per-line FontMetrics。
-4. 将实际测量列和页面组装结果接入阅读请求链，拒绝过期 session/request/source/book/chapter/version；页偏移只从真实 TextPage.chapterPosition 生成并发布。
-5. 所有第三阶段差异闭合并同步必读文档后，才进入第一层验证；八大类验收、APK 和 CI 均不在本轮自动启动。
+1. 把 1700 的 producer 输出、页组装器和完整 session/request/source/book/chapter fence 接成同一个生产调用；拒绝旧请求覆盖新章节。
+2. 迁入 pinned TextChapterLayout 的 HTML Spanned/HTML 列和 ImageColumn，准确处理 URL options、图片占位符、点击区域与源位置；只读已捕获图片尺寸，未解析资源 fail-closed。
+3. 闭合标题/标题图片/标题编号、Ruby、替换规则、段落编号、highlight-spacing 与每行真实 FontMetrics。
+4. 将测量结果转换为真实 TextPage，页偏移通过 source/layout map 映射回 BookContent 原文坐标，再发布到 reader/read-aloud。
+5. 完成上述调用链与回归覆盖后，统一审查第三阶段上游差异；在此之前不启动第一层验证、八大类验收、CI 或 APK 构建。
 
 ## 执行边界
 

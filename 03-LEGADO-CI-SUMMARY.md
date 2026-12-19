@@ -1,9 +1,8 @@
-- **1699:** Corrected source coordinate length to match `BookContent.toString()` (inter-block newlines only, no trailing source newline); added final synthetic-newline mapping coverage. Regression sources UPDATED, NOT EXECUTED.
-- **Current status — record 1699 (Phase 3):** Source/layout map now has a correct native source-length boundary, but the production producer does not yet construct/consume the map; HTML/image columns, title orchestration, page-break wiring and reader publication remain open.
-- **1698:** Measured page assembly now consumes ordered UTF-16 [newpage] offsets; leading/trailing breaks do not create empty pages. Regression sources ADDED, NOT EXECUTED.
-- **Current status — record 1698 (Phase 3):** Page-break consumer exists but chapter producer offsets are not yet connected. Validation unopened.
-- **1697:** Added immutable UTF-16 source/layout mapping primitives and exact source coordinates for extracted HTML bodies. Regression sources ADDED, NOT EXECUTED; map not yet consumed by production chapter producer.
-- **Current status — record 1697 (Phase 3):** Mapping contract exists; HTML Spanned/entity mapping, image columns, title/body orchestration and reader publication remain open. Validation unopened.
+- **1700:** The chapter body producer now returns a complete body-local source/layout map for plain-text and [newpage]-only plans, verifies its layout length against the measured cursor, and fails closed for HTML/image plans. Regression sources UPDATED, NOT EXECUTED.
+- **Current status — record 1700 (Phase 3):** Mapping is connected for supported text/page-break blocks, but the producer is not yet connected to page assembly/reader publication; HTML/image/title orchestration and request-fenced production invocation remain open.
+- **1699:** Corrected source length to match native `BookContent.toString()` (inter-block newlines only, no trailing source newline); regression sources UPDATED, NOT EXECUTED.
+- **1698:** Measured page assembler consumes ordered UTF-16 [newpage] offsets; tests NOT EXECUTED.
+- **1697:** Added bidirectional UTF-16 source/layout mapping primitives and exact source coordinates for extracted HTML bodies; tests NOT EXECUTED.
 - **Previous unintended Actions:** Runs #502 and #6010 completed with failure on old commit `44d43194bea4c09c904468be96d12c9d55a9ae1f`; #502 failed at “Run integration contract tests” and #6010 at “Run contract unit tests”. Neither run validates current main. Do not cancel or rerun them.
 
 
