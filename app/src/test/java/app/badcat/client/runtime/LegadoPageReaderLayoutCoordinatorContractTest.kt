@@ -25,6 +25,7 @@ class LegadoPageReaderLayoutCoordinatorContractTest {
         assertTrue(source.contains("val titleMetricRanges"))
         assertTrue(source.contains("if (titleMetricRanges.isNotEmpty())"))
         assertTrue(source.contains("title = produceTitle(titleMetricRanges.map"))
+        assertTrue(source.contains("measuredTitle.titleLayoutLengthUtf16 != unstyledTitle.titleLayoutLengthUtf16"))
         assertTrue(source.contains("if (bodyMetricSourceRanges.isNotEmpty())"))
         assertTrue(titleProducer.contains("highlightRanges = highlightRanges"))
         assertTrue(titleTextProducer.contains("highlightRanges = highlightRanges"))

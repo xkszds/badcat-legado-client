@@ -1,3 +1,9 @@
+## 1781 — Fence title metric remeasurement against chapter-offset drift (SOURCE + CONTRACT REGRESSION ADDED; NOT RUN)
+
+- 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `00d085ffbd2953af334cc8c939192fb6aab475bf`。
+- Tightened record 1780: the unstyled and metric-styled title passes must retain exactly the same UTF-16 title layout length before the styled result can feed body measurement. A changed anchor length now rejects publication rather than allowing body/page/read-aloud offsets to drift.
+- Corrected the concise CI summary to state the supported plain-title second pass explicitly. Added a coordinator contract assertion for the offset fence. NOT EXECUTED; no CI/workflow/build/APK/server action.
+
 ## 1780 — Add request-fenced metric-highlight measurement for plain chapter titles (SOURCE + REGRESSION ADDED; NOT RUN)
 
 - 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `15802eda2d186c36ffef0e7df17bc8cb12b778a2`。

@@ -163,12 +163,19 @@ internal object LegadoPageReaderLayoutCoordinator {
             hasBodyContent = request.bodyTextList.any(String::isNotBlank),
             highlightRanges = highlightRanges,
         )
-        var title = produceTitle()
+        val unstyledTitle = produceTitle()
+        var title = unstyledTitle
         if (titleMetricRanges.isNotEmpty()) {
             checkCurrent()
-            title = produceTitle(titleMetricRanges.map {
+            val measuredTitle = produceTitle(titleMetricRanges.map {
                 LegadoPageHighlightRange(it.startUtf16, it.endUtf16, it.style)
             })
+            // Metric spans may change wrapping and vertical metrics, but must never
+            // change the title's UTF-16 anchor length used by every body/page offset.
+            if (measuredTitle.titleLayoutLengthUtf16 != unstyledTitle.titleLayoutLengthUtf16) {
+                return@withContext null
+            }
+            title = measuredTitle
         }
         checkCurrent()
         if (!title.isComplete) {
