@@ -1,3 +1,9 @@
+## 1856 — Avoid double-reserving explicit highlight padding beside images (SOURCE + ANDROID REGRESSION UPDATED; NOT RUN)
+
+- 日期：2026-12-20；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9；基于 main 9f6b8a203a72691b89704850b034c0f20489888a。
+- Re-reading the pinned HighlightSpacing explicit branch exposed that explicit reserveTextSpace is already carried by text-column Insets/ReplacementSpan advances; upstream does not run the overlay-only adjacent-image shrink path for that branch. The local port incorrectly skipped this only for HTML cells and could double-reserve plain-text image spacing.
+- The adjacent-image residual clearance now runs only for non-explicit overlay/PILL styles. Updated the 1853/1854 regressions to assert native glyph/metric advance through paragraph-edge padding while explicit text padding does not move the image a second time. Tests NOT EXECUTED; Android/JUnit and API 28/35 rendering remain unverified. No CI/workflow/APK/server/original-app/data action.
+
 ## 1855 — Measure inline body images inside the surrounding text paragraph (SOURCE + ANDROID REGRESSION ADDED; NOT RUN)
 
 - 日期：2026-12-20；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9；基于 main c2f8104bcd2bf38d9965e36f4969f0fa8ca843fb。

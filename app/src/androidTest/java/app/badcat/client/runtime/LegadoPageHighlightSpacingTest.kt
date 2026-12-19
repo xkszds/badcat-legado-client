@@ -573,12 +573,13 @@ class LegadoPageHighlightSpacingTest {
             PunctuationCompressMode.None,
         )
         val image = result.measuredLines.single().columns.filterIsInstance<LegadoPageImageColumn>().single()
-        assertTrue("Clearance must use glyph advance, not the 100px justified cell", image.startPx > 105f)
-        assertTrue(result.paragraphEdges.single().paddingPx > 5f)
+        assertEquals("Explicit text padding is already measured and must not shift the image twice", 100f, image.startPx, 0.01f)
+        assertTrue("Paragraph edge padding must use glyph advance, not the 100px justified cell",
+            result.paragraphEdges.single().paddingPx > 5f)
     }
 
     @Test
-    fun metricHighlightAdvanceIncludesNegativeLetterSpacingBeforeAdjacentImage() {
+    fun metricHighlightAdvanceIncludesNegativeLetterSpacingInParagraphEdgePadding() {
         val paint = TextPaint().apply { textSize = 20f; density = 1f }
         val line = LegadoPageMeasuredLineInput(
             text = "AAAA ",
@@ -612,7 +613,8 @@ class LegadoPageHighlightSpacingTest {
         )
         val baseImage = baseResult.measuredLines.single().columns.filterIsInstance<LegadoPageImageColumn>().single()
         val spacedImage = spacedResult.measuredLines.single().columns.filterIsInstance<LegadoPageImageColumn>().single()
-        assertTrue(spacedImage.startPx > baseImage.startPx)
+        assertEquals(100f, baseImage.startPx, 0.01f)
+        assertEquals(100f, spacedImage.startPx, 0.01f)
     }
 
 }

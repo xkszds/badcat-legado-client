@@ -99,11 +99,10 @@ internal object LegadoPageHighlightSpacing {
                     .takeIf { it > 0f }?.plus(1f) ?: 0f
 
                 if (padding > 0f) {
-                    // Explicit reserveTextSpace is already included by the producer's
-                    // ReplacementSpan advances; only overlay/PILL geometry needs a
-                    // post-measurement residual image clearance.
-                    val htmlPaddingAlreadyMeasured = explicit && run.any { it.column is LegadoPageHtmlColumn }
-                    if (!htmlPaddingAlreadyMeasured) {
+                    // Explicit reserveTextSpace is already included in the measured text
+                    // advances (native ReplacementSpan or HTML metric spans). Re-applying it
+                    // to neighbouring images would double-reserve the same horizontal padding.
+                    if (!explicit) {
                         reserveAdjacentImage(cells, index - 1, -1, padding, mutableColumns, measuredLines)
                         reserveAdjacentImage(cells, end, 1, padding, mutableColumns, measuredLines)
                     }
