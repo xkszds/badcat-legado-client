@@ -2,6 +2,7 @@ package app.badcat.client
 
 import io.legado.app.data.entities.HighlightRule
 import io.legado.app.help.HighlightStyle
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -15,10 +16,23 @@ class ReaderHighlightMarkupTest {
         val markup = ReaderHighlightMarkup.build("Chapter", "A secret & <word>", listOf(rule))
         assertTrue(markup.completed)
         assertTrue(markup.hasHighlights)
+        assertEquals(10, markup.highlightRanges.single().startUtf16)
+        assertEquals(16, markup.highlightRanges.single().endUtf16)
+        assertTrue(markup.hasNativeCompatibleHighlights)
         assertTrue(markup.bodyHtml.contains("<span style=\"background-color:rgba("))
         assertTrue(markup.bodyHtml.contains("font-weight:700"))
         assertTrue(markup.bodyHtml.contains("secret</span>"))
         assertTrue(markup.bodyHtml.contains("&amp; &lt;word&gt;"))
+    }
+
+    @Test
+    fun metricChangingHighlightStyleRequiresWebViewFallback() {
+        val rule = HighlightRule(pattern = "secret").apply {
+            applyStyle(HighlightStyle(fontSize = 22f))
+        }
+        val markup = ReaderHighlightMarkup.build("Chapter", "A secret body", listOf(rule))
+        assertTrue(markup.hasHighlights)
+        assertFalse(markup.hasNativeCompatibleHighlights)
     }
 
     @Test

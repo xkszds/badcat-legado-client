@@ -1,0 +1,117 @@
+package app.badcat.client.runtime
+
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.os.Build
+import io.legado.app.help.HighlightGeometry
+import io.legado.app.help.HighlightStyle
+import io.legado.app.ui.book.read.page.HighlightDraw
+
+/** Native drawing for highlight styles that do not alter measured text geometry. */
+internal object LegadoPageHighlightRenderer {
+    fun supports(ranges: List<LegadoPageHighlightRange>): Boolean = ranges.all { range ->
+        !range.style.changesTextMetrics &&
+            range.style.resolvedHorizontalPadding == null &&
+            range.style.resolvedFontPath.isEmpty()
+    }
+
+    fun drawFills(canvas: Canvas, line: LegadoPageTextLine, ranges: List<LegadoPageHighlightRange>, density: Float) {
+        val columns = line.columns
+        var index = 0
+        while (index < columns.size) {
+            val first = columns[index] as? LegadoPageTypedColumn
+            val style = first?.takeIf(::isTextColumn)?.let { styleFor(it, ranges) }
+            if (first == null || style == null || style.fill == 0) { index++; continue }
+            var last = first
+            var next = index + 1
+            while (next < columns.size) {
+                val candidate = columns[next] as? LegadoPageTypedColumn ?: break
+                if (!isTextColumn(candidate)) break
+                val candidateStyle = styleFor(candidate, ranges) ?: break
+                if (!style.hasSameFillGeometry(candidateStyle)) break
+                last = candidate
+                next++
+            }
+            val size = if (first is LegadoPageHtmlColumn) first.textSizePx else line.paintMetrics?.textSizePx ?: 16f
+            val band = HighlightGeometry.fillBand(
+                line.lineBasePx, HighlightDraw.textSize(size, style), line.heightPx,
+                style.resolvedFillShape, density,
+            )
+            HighlightDraw.drawFillRun(canvas, first.startPx, last.endPx, band.top, band.bottom, style.fill, style.resolvedFillShape)
+            index = next
+        }
+    }
+
+    fun drawText(
+        canvas: Canvas, line: LegadoPageTextLine, column: LegadoPageTypedColumn, text: String,
+        basePaint: Paint, drawOffsetPx: Float, ranges: List<LegadoPageHighlightRange>,
+    ) {
+        val style = styleFor(column, ranges)
+        val styledPaint = style?.let {
+            HighlightDraw.obtainTextPaint(basePaint, it, it.textColor.takeIf { c -> c != 0 } ?: basePaint.color, text)
+        }
+        val paint = styledPaint ?: basePaint
+        val api35Offset = if (Build.VERSION.SDK_INT >= 35) paint.letterSpacing * paint.textSize * 0.5f else 0f
+        canvas.drawText(text, column.startPx + drawOffsetPx + api35Offset, line.lineBasePx, paint)
+        if (style != null && styledPaint != null) {
+            try {
+                if (style.emphasis != null && style.underline == null) {
+                    HighlightDraw.drawEmphasis(
+                        canvas, column.startPx, column.endPx, line.heightPx,
+                        style.emphasis.color.takeIf { it != 0 } ?: styledPaint.color,
+                    )
+                }
+            } finally { HighlightDraw.recycleTextPaint(styledPaint) }
+        }
+    }
+
+    fun drawDecorations(canvas: Canvas, line: LegadoPageTextLine, ranges: List<LegadoPageHighlightRange>, defaultPaint: Paint) {
+        val columns = line.columns
+        var index = 0
+        while (index < columns.size) {
+            val first = columns[index] as? LegadoPageTypedColumn
+            val style = first?.takeIf(::isTextColumn)?.let { styleFor(it, ranges) }
+            if (first == null || style == null || (style.underline == null && style.strike == null && style.box == null)) {
+                index++; continue
+            }
+            var last = first
+            var next = index + 1
+            while (next < columns.size) {
+                val candidate = columns[next] as? LegadoPageTypedColumn ?: break
+                if (!isTextColumn(candidate)) break
+                val nextStyle = styleFor(candidate, ranges) ?: break
+                if (nextStyle.underline != style.underline || nextStyle.strike != style.strike ||
+                    nextStyle.box != style.box || nextStyle.textColor != style.textColor
+                ) break
+                last = candidate
+                next++
+            }
+            val paint = line.paintMetrics?.createTextPaint() ?: Paint(defaultPaint)
+            if (first is LegadoPageHtmlColumn) {
+                paint.textSize = first.textSizePx
+                first.textColor?.let { paint.color = it }
+            }
+            val metrics = paint.fontMetrics
+            HighlightDraw.drawRun(
+                canvas, first.startPx, last.endPx, line.lineBasePx, line.heightPx,
+                metrics.ascent, metrics.descent, style.underline, style.strike, style.box,
+                style.textColor.takeIf { it != 0 } ?: paint.color,
+            )
+            index = next
+        }
+    }
+
+    private fun styleFor(column: LegadoPageTypedColumn, ranges: List<LegadoPageHighlightRange>): HighlightStyle? {
+        if (column is LegadoPageTextColumn && column.isParagraphIndent) return null
+        var style: HighlightStyle? = null
+        ranges.forEach { range ->
+            if (range.startUtf16 < column.chapterEnd && range.endUtf16 > column.chapterStart) {
+                style = HighlightStyle.merge(style, range.style)
+            }
+        }
+        return style?.takeUnless { it.isEmpty }
+    }
+
+    private fun isTextColumn(column: LegadoPageTypedColumn): Boolean =
+        column is LegadoPageTextColumn || column is LegadoPageHtmlColumn
+}

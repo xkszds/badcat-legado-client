@@ -4,6 +4,7 @@ import io.legado.app.data.entities.HighlightRule
 import io.legado.app.help.HighlightRuleMatcher
 import io.legado.app.help.HighlightStyle
 import app.badcat.client.runtime.ReadAloudTextMap
+import app.badcat.client.runtime.LegadoPageHighlightSourceRange
 import java.util.Locale
 
 /** Converts pinned highlight matches into escaped inline markup for the existing WebView reader. */
@@ -13,7 +14,15 @@ internal object ReaderHighlightMarkup {
         val bodyHtml: String,
         val completed: Boolean,
         val hasHighlights: Boolean = false,
-    )
+        val highlightRanges: List<LegadoPageHighlightSourceRange> = emptyList(),
+    ) {
+        val hasNativeCompatibleHighlights: Boolean
+            get() = !hasHighlights || highlightRanges.isNotEmpty() && highlightRanges.all { range ->
+                !range.style.changesTextMetrics &&
+                    range.style.resolvedHorizontalPadding == null &&
+                    range.style.resolvedFontPath.isEmpty()
+            }
+    }
 
     private data class StyledRange(val start: Int, val end: Int, val style: HighlightStyle)
 
@@ -62,7 +71,13 @@ internal object ReaderHighlightMarkup {
                 append("</p>")
             }
         }
-        return Markup(titleHtml, bodyHtml, result.completed, ranges.isNotEmpty())
+        return Markup(
+            titleHtml = titleHtml,
+            bodyHtml = bodyHtml,
+            completed = result.completed,
+            hasHighlights = ranges.isNotEmpty(),
+            highlightRanges = ranges.map { LegadoPageHighlightSourceRange(it.start, it.end, it.style) },
+        )
     }
 
     private fun renderStyled(text: String, absoluteStart: Int, ranges: List<StyledRange>): String {

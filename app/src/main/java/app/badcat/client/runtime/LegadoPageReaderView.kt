@@ -47,6 +47,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
     private val targets = LinkedHashMap<String, CustomTarget<Bitmap>>()
     private var imageRequestGeneration = 0L
     private var activeLayoutPosition: Int? = null
+    private var highlightRanges: List<LegadoPageHighlightRange> = emptyList()
     private val defaultTextPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply {
         color = Color.DKGRAY
         style = Paint.Style.FILL
@@ -74,12 +75,17 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         get() = chapter?.getPage(pageIndex)?.chapterPosition ?: 0
 
     /** Publishes a completed immutable chapter; stale-request checks belong to the caller. */
-    fun submitChapter(value: LegadoPageTextChapter, imageSourceId: String) {
+    fun submitChapter(
+        value: LegadoPageTextChapter,
+        imageSourceId: String,
+        ranges: List<LegadoPageHighlightRange> = emptyList(),
+    ) {
         clearImageRequests()
         chapter = value
         sourceId = imageSourceId
         pageIndex = 0
         activeLayoutPosition = null
+        highlightRanges = ranges.toList()
         requestVisiblePageImages()
         updateAccessibilityDescription()
         invalidate()
@@ -90,6 +96,8 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         clearImageRequests()
         chapter = null
         pageIndex = 0
+        activeLayoutPosition = null
+        highlightRanges = emptyList()
         invalidate()
         updateAccessibilityDescription()
     }
@@ -139,6 +147,9 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         canvas.translate(paddingLeft.toFloat(), paddingTop.toFloat())
         page.lines.forEach { line ->
             val baseline = line.lineBasePx
+            LegadoPageHighlightRenderer.drawFills(
+                canvas, line, highlightRanges, resources.displayMetrics.density,
+            )
             val activePosition = activeLayoutPosition
             if (activePosition != null) {
                 val activeColumn = line.columns.firstOrNull { column ->
@@ -161,7 +172,9 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                 when (column) {
                     is LegadoPageTextColumn -> {
                         val paint = line.paintMetrics?.createTextPaint() ?: defaultTextPaint
-                        canvas.drawText(column.text, column.startPx + column.drawOffsetPx, baseline, paint)
+                        LegadoPageHighlightRenderer.drawText(
+                            canvas, line, column, column.text, paint, column.drawOffsetPx, highlightRanges,
+                        )
                     }
                     is LegadoPageHtmlColumn -> {
                         if (column.isHorizontalRule) {
@@ -170,7 +183,9 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                             val paint = line.paintMetrics?.createTextPaint() ?: defaultTextPaint
                             paint.textSize = column.textSizePx
                             column.textColor?.let { paint.color = it }
-                            canvas.drawText(column.text, column.startPx, baseline, paint)
+                            LegadoPageHighlightRenderer.drawText(
+                                canvas, line, column, column.text, paint, 0f, highlightRanges,
+                            )
                         }
                     }
                     is LegadoPageImageColumn -> drawImage(canvas, line, column)
@@ -183,6 +198,9 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                     else -> Unit
                 }
             }
+            LegadoPageHighlightRenderer.drawDecorations(
+                canvas, line, highlightRanges, line.paintMetrics?.createTextPaint() ?: defaultTextPaint,
+            )
         }
         canvas.restoreToCount(save)
     }

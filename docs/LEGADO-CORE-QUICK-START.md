@@ -1,3 +1,11 @@
+## 1760 — Render supported persistent Legado highlights in the native Canvas reader (SOURCE + REGRESSION SOURCES ADDED; NOT RUN)
+
+- 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `0443c22cca64aae2b93600c6ac490e630f40fa7b`。
+- Extended the shared highlight markup snapshot to retain exact matcher-produced UTF-16 ranges. The native Activity maps title/body matches through the assembled chapter source/layout map before publishing the immutable page model.
+- Added Canvas rendering for compatible highlight fills, text color/weight/italic/shadow, underline, strike, box and emphasis. Continuous fill/decor runs are grouped across adjacent measured columns; paragraph-indent columns remain excluded.
+- Styles that change measured text metrics, reserve horizontal padding, or require custom font loading still use WebView fallback; custom CSS remains WebView-only. Added matcher-offset, source/layout mapping, unsupported-style gating and Activity/renderer contract regressions.
+- Tests NOT EXECUTED; compilation/runtime unverified. No CI/workflow/build/APK/server/original APK/data action. Remaining: full HighlightSpacing metrics/padding, custom font-provider parity, complete HTML span styles, double-page layout, remaining page animations and authorized end-to-end validation.
+
 ## 1759 — Keep coordinator contract regression aligned with stricter page-table validation (TEST SOURCE UPDATED, NOT RUN)
 
 - 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `8641f1369d4f0204d873a616273a3d56a6c38e6b`。

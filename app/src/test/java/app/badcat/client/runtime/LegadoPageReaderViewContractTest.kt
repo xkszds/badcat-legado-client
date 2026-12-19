@@ -1,5 +1,9 @@
 package app.badcat.client.runtime
 
+import io.legado.app.help.HighlightStyle
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -19,5 +23,50 @@ class LegadoPageReaderViewContractTest {
         assertTrue(source.contains("clearImageRequests()"))
         assertTrue(source.contains("onPageChanged"))
         assertTrue(source.contains("line.touchedColumn"))
+        assertTrue(source.contains("LegadoPageHighlightRenderer.drawFills("))
+        assertTrue(source.contains("LegadoPageHighlightRenderer.drawText("))
+        assertTrue(source.contains("LegadoPageHighlightRenderer.drawDecorations("))
+        assertTrue(source.contains("highlightRanges = ranges.toList()"))
+        val activity = File("app/src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
+        assertTrue(activity.contains("LegadoPageHighlightRangeMapper.map("))
+        assertTrue(activity.contains("pageReaderView.submitChapter(layout.layout.chapter, sourceId, mappedHighlightRanges)"))
+    }
+
+    @Test
+    fun mapsPersistentHighlightRangesThroughMeasuredSourceOffsets() {
+        val plan = LegadoPageChapterContentPlan.create(listOf("abc", "def"), adaptSpecialStyle = true)
+        val sourceMap = LegadoPageChapterSourceLayoutMapper.create(plan)!!
+        val style = HighlightStyle(fill = 0xFFFFCC00.toInt(), bold = true)
+        val mapped = LegadoPageHighlightRangeMapper.map(
+            listOf(LegadoPageHighlightSourceRange(4, 6, style)),
+            titleLengthUtf16 = 2,
+            titleLayoutLengthUtf16 = 3,
+            chapterLengthUtf16 = plan.sourceLengthUtf16,
+            sourceLayoutMap = sourceMap,
+        )!!
+        assertEquals(4, mapped.single().startUtf16)
+        assertEquals(6, mapped.single().endUtf16)
+        assertEquals(style, mapped.single().style)
+    }
+
+    @Test
+    fun rejectsOutOfRangeRangesAndMetricChangingStyles() {
+        val plan = LegadoPageChapterContentPlan.create(listOf("abc"), adaptSpecialStyle = true)
+        val sourceMap = LegadoPageChapterSourceLayoutMapper.create(plan)!!
+        assertNull(
+            LegadoPageHighlightRangeMapper.map(
+                listOf(LegadoPageHighlightSourceRange(4, 11, HighlightStyle(fill = 1))),
+                titleLengthUtf16 = 2,
+                titleLayoutLengthUtf16 = 3,
+                chapterLengthUtf16 = plan.sourceLengthUtf16,
+                sourceLayoutMap = sourceMap,
+            ),
+        )
+        assertFalse(LegadoPageHighlightRenderer.supports(listOf(
+            LegadoPageHighlightRange(0, 1, HighlightStyle(fontSize = 22f)),
+        )))
+        assertFalse(LegadoPageHighlightRenderer.supports(listOf(
+            LegadoPageHighlightRange(0, 1, HighlightStyle(horizontalPadding = 3f)),
+        )))
     }
 }

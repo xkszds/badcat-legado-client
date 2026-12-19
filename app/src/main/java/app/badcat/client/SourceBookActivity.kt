@@ -32,6 +32,8 @@ import app.badcat.client.runtime.ReadAloudReaderSnapshot
 import app.badcat.client.runtime.ReadAloudReaderSession
 import app.badcat.client.runtime.ReadAloudTextMap
 import app.badcat.client.runtime.LegadoPageReaderView
+import app.badcat.client.runtime.LegadoPageHighlightRangeMapper
+import app.badcat.client.runtime.LegadoPageHighlightRenderer
 import app.badcat.client.runtime.ReadAloudPageOffsetTable
 import app.badcat.client.runtime.LegadoPageLayoutModels
 import app.badcat.client.runtime.LegadoPageLayoutFence
@@ -2190,7 +2192,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         if (!::pageReaderView.isInitialized || currentChapterText.isBlank() ||
             currentChapterUrl.isBlank() || currentIndex < 0 || paragraphModeActive ||
             ReaderCssDocument.hasActiveCss(this) ||
-            currentHighlightMarkup?.hasHighlights == true
+            currentHighlightMarkup?.let { it.hasHighlights && !it.hasNativeCompatibleHighlights } == true
         ) return
         val generation = ++nativePageLayoutGeneration
         nativePageLayoutJob?.cancel()
@@ -2369,10 +2371,23 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                     if (pageTable.chapterLength != ReadAloudTextMap.normalizeText(currentChapterText).length) {
                         return@launch
                     }
+                    val sourceHighlightRanges = currentHighlightMarkup?.highlightRanges.orEmpty()
+                    val mappedHighlightRanges = if (sourceHighlightRanges.isEmpty()) {
+                        emptyList()
+                    } else {
+                        LegadoPageHighlightRangeMapper.map(
+                            ranges = sourceHighlightRanges,
+                            titleLengthUtf16 = currentChapterTitle.length,
+                            titleLayoutLengthUtf16 = layout.layout.chapter.titleLayoutLength,
+                            chapterLengthUtf16 = sourceText.length,
+                            sourceLayoutMap = layout.layout.sourceLayoutMap ?: return@launch,
+                        ) ?: return@launch
+                    }
+                    if (!LegadoPageHighlightRenderer.supports(mappedHighlightRanges)) return@launch
                     nativePageOffsetTable = pageTable
                     nativePageLayoutResult = layout.layout
                     pageReaderView.setBackgroundColor(background)
-                    pageReaderView.submitChapter(layout.layout.chapter, sourceId)
+                    pageReaderView.submitChapter(layout.layout.chapter, sourceId, mappedHighlightRanges)
                     nativePageReady = true
                     if (!readerUiPrefs.getBoolean(ReaderSettingsActivity.KEY_PARAGRAPH_MODE, false)) {
                         nativePageReaderActive = true
