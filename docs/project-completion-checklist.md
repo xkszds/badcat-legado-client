@@ -1,3 +1,11 @@
+## 1724 — Preserve UTF-16/code-point distinction for inline title-image width (SOURCE + REGRESSION UPDATED, NOT RUN)
+
+- 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `80b08b32d75f262fd573fbfdcca95f7dd63aba1e`。
+- Corrected the title inline-image width override index to use Unicode code-point count, while retaining UTF-16 chapter positions. The Android regression now places a supplementary emoji before the inline placeholder to exercise both coordinate systems.
+- Regression source UPDATED, NOT EXECUTED; compilation unverified.
+- The six pagination closure groups remain open except for the implemented inline-title-image column slice: full HTML Spanned/source mapping; title-review inset integration; full review/highlight geometry; live reader invocation and page-offset publication; request-generation lifecycle/cancellation; executed regression and end-to-end validation. Do not claim pagination Phase 3 complete.
+- Pagination Phase 3 is the independent third-category page-layout migration workstream, not core roadmap Phase 3 (Rhino/BaseSource/JS lifecycle). No build/CI/APK/workflow/server/original-app/data action; UI unchanged.
+
 ## 1722 — Reject body lines and page breaks before the measured title boundary (PHASE 3; SOURCE + JVM REGRESSION ADDED, NOT RUN)
 
 - 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `cd53b0b0bd97586934c17d7529ea59d02b9bb1b3`。
