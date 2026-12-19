@@ -1,3 +1,9 @@
+## 1776 — Apply HTML superscript/subscript baseline shift to native highlight fill geometry (SOURCE + ANDROID PIXEL REGRESSION ADDED; NOT RUN)
+
+- 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `8e797276e44d8618e2806ddccfe7b208b7899b66`。
+- Follow-up rendering audit found HTML columns already moved glyphs and underline/box decorations by `baselineShiftPx`, but fill bands still used the unshifted line baseline. Superscript/subscript highlights therefore painted at the wrong vertical position. Fill-band measurement now includes the first run column's captured baseline shift, which also feeds PILL ink/cap clearance.
+- Added an Android pixel regression for a superscript-like HTML column using BASELINE fill. Test NOT EXECUTED; compilation and API 28/35 visual verification remain unverified. Full HighlightSpacing second-pass reflow, explicit horizontal padding, metric-changing highlight styles, custom CSS, remaining HTML spans, double-page layout and page animations remain open. No CI/workflow/build/APK/server/original APK/data action.
+
 ## 1775 — Fail closed for HTML CSS that the native parser cannot reproduce (SOURCE + ANDROID REGRESSION ADDED; NOT RUN)
 
 - 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `c4979e5d8d932dd686c90cf8dd0a04344e2b7e7d`。

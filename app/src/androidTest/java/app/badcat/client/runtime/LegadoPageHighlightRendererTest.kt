@@ -61,6 +61,29 @@ class LegadoPageHighlightRendererTest {
     }
 
     @Test
+    fun htmlSuperscriptHighlightFillUsesItsShiftedBaseline() {
+        val bitmap = bitmap()
+        val line = line()
+        line.addColumn(
+            LegadoPageHtmlColumn(
+                startPx = 10f,
+                endPx = 20f,
+                chapterStart = 0,
+                chapterEnd = 1,
+                text = "x",
+                textSizePx = 12f,
+                baselineShiftPx = -5f,
+            ),
+        )
+        val range = LegadoPageHighlightRange(
+            0, 1, HighlightStyle(fill = Color.RED, fillShape = HighlightStyle.FillShape.BASELINE),
+        )
+        LegadoPageHighlightRenderer.drawFills(Canvas(bitmap), line, listOf(range), 1f)
+        assertEquals(Color.RED, bitmap.getPixel(15, 52))
+        assertEquals(Color.TRANSPARENT, bitmap.getPixel(15, 57))
+    }
+
+    @Test
     fun emphasisAndBoxDecorationsAreTranslatedWithTheirMeasuredLine() {
         val bitmap = bitmap()
         val line = line()

@@ -39,7 +39,8 @@ internal object LegadoPageHighlightRenderer {
                 last = candidate
                 next++
             }
-            val baseline = line.lineBasePx - line.lineTopPx
+            val baseline = line.lineBasePx - line.lineTopPx +
+                (first as? LegadoPageHtmlColumn)?.baselineShiftPx.orZero()
             val shape = style.resolvedFillShape
             val band = HighlightGeometry.fillBand(baseline, textSize, line.heightPx, shape, density)
             val padding = if (shape == HighlightStyle.FillShape.PILL) {

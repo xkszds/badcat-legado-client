@@ -1,3 +1,9 @@
+## 1776 — Apply HTML superscript/subscript baseline shift to native highlight fill geometry (SOURCE + ANDROID PIXEL REGRESSION ADDED; NOT RUN)
+
+- 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `8e797276e44d8618e2806ddccfe7b208b7899b66`。
+- Follow-up rendering audit found HTML columns already moved glyphs and underline/box decorations by `baselineShiftPx`, but fill bands still used the unshifted line baseline. Superscript/subscript highlights therefore painted at the wrong vertical position. Fill-band measurement now includes the first run column's captured baseline shift, which also feeds PILL ink/cap clearance.
+- Added an Android pixel regression for a superscript-like HTML column using BASELINE fill. Test NOT EXECUTED; compilation and API 28/35 visual verification remain unverified. Full HighlightSpacing second-pass reflow, explicit horizontal padding, metric-changing highlight styles, custom CSS, remaining HTML spans, double-page layout and page animations remain open. No CI/workflow/build/APK/server/original APK/data action.
+
 ## 1775 — Fail closed for HTML CSS that the native parser cannot reproduce (SOURCE + ANDROID REGRESSION ADDED; NOT RUN)
 
 - 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `c4979e5d8d932dd686c90cf8dd0a04344e2b7e7d`。
@@ -1516,9 +1522,9 @@
 
 - 仓库：xkszds/badcat-legado-client；唯一开发分支：main。
 - 固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9；不得静默升级。
-- 最新第三类任务记录：1775（进行中）。原生测量页 Canvas 阅读器已接入真实章节请求、请求 fence、页面进度/书签/朗读坐标和 WebView 回退；标准 HTML 行内样式、完整 MetricAffectingSpan paint state、兼容高亮自定义 fontPath、BulletSpan/QuoteSpan、正确多行高亮几何和默认 PILL 圆帽已接入绘制链。
-- 1775 对未实现的 inline CSS、stylesheet、class/id selector 增加 fail-closed，避免原生页静默丢失样式；Android 回归源码 NOT EXECUTED。当前仍未闭合：HighlightSpacing 二次测量与重排、显式横向 padding、改变文本指标的高亮样式、完整 CSS、其他 HTML span、双页、翻页动画和 API 28/35 实际渲染。
-- 未支持的原生样式继续回退 WebView；1775 未运行测试、编译、设备验证或 CI，不得将源码存在视为通过。
+- 最新第三类任务记录：1776（进行中）。原生测量页 Canvas 阅读器已接入真实章节请求、请求 fence、页面进度/书签/朗读坐标和 WebView 回退；标准 HTML 行内样式、完整 MetricAffectingSpan paint state、兼容高亮自定义 fontPath、BulletSpan/QuoteSpan、正确多行高亮坐标、默认 PILL 圆帽及 HTML baseline-shift 高亮填充已接入绘制链。
+- 1776 修复上标/下标 HTML 列的 fill band 未随 baselineShiftPx 移动的问题，并增加 Android 像素回归源码；NOT EXECUTED。当前仍未闭合：HighlightSpacing 二次测量与重排、显式横向 padding、改变文本指标的高亮样式、自定义 CSS、其他 HTML span、双页、翻页动画和 API 28/35 实际渲染。
+- 未支持的原生样式继续回退 WebView；1776 未运行测试、编译、设备验证或 CI，不得将源码存在视为通过。
 
 ## 六阶段顺序
 
@@ -1533,7 +1539,7 @@
 
 继续第三类真实分页闭环，按依赖顺序推进：
 1. 迁移 pinned HighlightSpacing 的不可变计算输入与完整 Insets/ParagraphEdge/native HTML advance 语义；不读取全局 ChapterProvider/ReadBookConfig 单例。
-2. 将 metric-style spans、pill cap/ink clearance、explicit horizontal padding 和相邻 image/review gap 接入同一请求 fence 下的第二次测量与真实分页重排；保留 canonical UTF-16 文本、source-layout map、书签/朗读页偏移一致性。
+2. 将 metric-style spans、默认 PILL cap/ink clearance、explicit horizontal padding 和相邻 image/review gap 接入同一请求 fence 下的第二次测量与真实分页重排；保留 canonical UTF-16 文本、source-layout map、书签/朗读页偏移一致性。
 3. 处理 HTML 剩余 span/自定义字体与段落边距；每个不支持分支在精确实现完成前继续 WebView 回退。
 4. 在上述排版闭环后补齐双页与翻页动画，再统一执行 API 28/35、第一层和完整验收；此前不触发 CI 或 APK 构建。
 
