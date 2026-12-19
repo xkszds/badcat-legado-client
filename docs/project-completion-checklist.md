@@ -1,3 +1,9 @@
+## 1799 — Preserve metric-highlight reflow across body image placeholders (SOURCE + ANDROID/CONTRACT REGRESSIONS ADDED; NOT RUN)
+
+- 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `dc52e81f735ccf8d8436bf38eb61fd2c7f72fb25`。
+- Removed the coordinator's chapter-wide WebView fallback when a body metric-highlight range intersects an inline/standalone image placeholder. The pinned model assigns ImageColumn one UTF-16 position, but ImageColumn is not a TextBaseColumn/MetricAffectingSpan target; the native body producer already splits source text around each image and measures the prefix/suffix independently. Keeping the original mapped range therefore applies metrics to neighbouring text while leaving image geometry and its one-unit anchor unchanged.
+- Updated the Android body-layout regression to use one font-size range spanning text + image placeholder + following text, asserting both text segments reflow while the image anchor, source/layout length and producer cursor remain stable. Updated coordinator contract coverage for the split-measurement path. Tests NOT EXECUTED; compilation unverified. No CI/workflow/build/APK/server/original APK/data action.
+
 ## 1798 — Keep title metric reflow aligned after standalone title-image placeholder (SOURCE + ANDROID/CONTRACT REGRESSIONS ADDED; NOT RUN)
 
 - 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `3a835c715baca32345f841646eb27fc10f5c7c6b`。

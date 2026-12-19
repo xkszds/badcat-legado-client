@@ -317,10 +317,10 @@ class LegadoPageChapterBodyLayoutProducerTest {
         val styled = LegadoPageChapterBodyLayoutProducer.produce(
             plan, paint, 0, 0, 0f, 240, 28f, 1f,
             PunctuationCompressMode.None, false, imageStyle = "TEXT",
+            // One range deliberately spans the image's single UTF-16 placeholder.
+            // The image keeps its own column/anchor while both text segments reflow.
             highlightRanges = listOf(
-                LegadoPageHighlightRange(0, 6, HighlightStyle(fontSize = 30f)),
-                LegadoPageHighlightRange(body.indexOf(tag) + 1, body.indexOf(tag) + 6,
-                    HighlightStyle(fontSize = 30f)),
+                LegadoPageHighlightRange(0, body.length, HighlightStyle(fontSize = 30f)),
             ),
         )
         val baseImage = base.measuredLines.flatMap { it.columns }

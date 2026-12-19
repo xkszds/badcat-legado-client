@@ -71,12 +71,16 @@ class LegadoPageReaderLayoutCoordinatorContractTest {
     }
 
     @Test
-    fun bodyMetricHighlightsMayReflowTextAroundImagesButRejectImagePlaceholderRanges() {
+    fun bodyMetricHighlightsMaySpanImagePlaceholdersAndRemeasureTextSegments() {
         val source = File("app/src/main/java/app/badcat/client/runtime/LegadoPageReaderLayoutCoordinator.kt").readText()
+        val producer = File("app/src/main/java/app/badcat/client/runtime/LegadoPageChapterBodyLayoutProducer.kt").readText()
         assertTrue(source.contains("block.kind == LegadoPageChapterContentPlan.Kind.TEXT"))
-        assertTrue(source.contains("val bodyImagePositions = body.measuredLines.asSequence()"))
-        assertTrue(source.contains("filterIsInstance<LegadoPageImageColumn>()"))
-        assertTrue(source.contains("range.startUtf16 < imageStart + 1 && range.endUtf16 > imageStart"))
+        assertTrue(source.contains("ImageColumn owns one UTF-16 placeholder"))
+        assertFalse(source.contains("bodyImagePositions"))
+        assertTrue(source.contains("bodyLayoutRanges = mappedHighlights.filter"))
+        assertTrue(producer.contains("layoutCursor = Math.addExact(layoutCursor, 1)"))
+        assertTrue(producer.contains("appendTextSegment(prefix"))
+        assertTrue(producer.contains("appendTextSegment(suffix"))
     }
 
     @Test
