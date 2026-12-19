@@ -1,3 +1,6 @@
+- **1696:** Plain chapter text blocks now feed the paragraph measurement producer; [newpage] positions are emitted without adding a layout newline. HTML and image blocks stop explicitly. Regression sources ADDED, NOT EXECUTED.
+- **Current status — record 1696 (Phase 3):** Ordinary text measurement is connected to the chapter dispatch plan, but HTML/image production, page-break-aware assembly, title/body orchestration, reader invocation and page-offset publication remain open. Validation unopened. Run #502 remains an active unintended push-triggered run; do not cancel it.
+
 - **1694:** Review-column inputs now retain the full session/request/source/book/chapter fence; assembler validates chapter identity before attachment. Regression source updated, NOT EXECUTED.
 - **Current status — record 1694 (Phase 3):** Review columns are attached to assembled TextLine models under chapter-fenced snapshots. Remaining production pagination wiring is unchanged; validation unopened.
 

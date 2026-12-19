@@ -1,3 +1,11 @@
+## 1696 — Connect plain chapter blocks to paragraph measurement (PHASE 3; SOURCE + INSTRUMENTATION REGRESSION ADDED, NOT RUN)
+
+- 日期：2026-12-19；固定上游：`gedoor/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `44d43194bea4c09c904468be96d12c9d55a9ae1f`。
+- Added a chapter-body producer that consumes record 1695's immutable dispatch plan and invokes the existing pinned paragraph measurement producer for ordinary text blocks. It carries the running chapter-layout UTF-16 position and paragraph number, emits explicit page-break offsets, and follows upstream's no-extra-newline behavior for `[newpage]`.
+- HTML and inline-image blocks stop the producer explicitly; they are not flattened into plain text and no guessed layout offsets are emitted. Image-size resolution, image replacement/columns, HTML spans, highlight spacing and page-break-aware assembly remain separate open work.
+- Added Android instrumentation regression sources for ordinary text measurement, page-break position accounting, HTML stop behavior and inline-image stop behavior. Tests NOT EXECUTED; compilation unverified. No Gradle/build/CI/APK/workflow/UI/original APK/data/server action.
+- Next: implement HTML span measurement and image/source replacement with immutable inputs, then add page-break-aware page assembly and chapter-level title/body orchestration. Third-stage remains incomplete.
+
 ## 1694 — Retain the full request fence in review-column inputs (PHASE 3; SOURCE REGRESSION UPDATED, NOT RUN)
 
 - 日期：2026-12-19；固定上游：`gedoor/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `1f886061399209184cb01a4c992f45015618c254`。
