@@ -68,10 +68,6 @@ internal object LegadoPageHtmlLayoutProducer {
         require(topPx.isFinite() && topPx >= 0f)
         require(lineWidthPx > 0 && visibleWidthPx > 0)
         require(reviewIconScalePercent > 0)
-        if (containsUnsupportedHtmlCss(html)) {
-            return incomplete(emptyList(), chapterStartUtf16, topPx, "html-css-not-supported")
-        }
-
         val parsed = parsedOverride ?: LegadoPageHtmlSpannedParser.parseWithSourceMap(
             html, paint.density.coerceAtLeast(0.1f), imageSizes, visibleWidthPx,
         )
@@ -556,13 +552,6 @@ internal object LegadoPageHtmlLayoutProducer {
             measured.fontFeatureSettings == drawn.fontFeatureSettings &&
             measured.fontVariationSettings == drawn.fontVariationSettings &&
             measured.textLocales == drawn.textLocales
-
-    private val unsupportedCssMarker = Regex(
-        """(?is)<style\b|<link\b[^>]*\brel\s*=\s*["']?stylesheet|(?:\sstyle|\sclass|\sid)\s*="""
-    )
-
-    private fun containsUnsupportedHtmlCss(html: String): Boolean =
-        unsupportedCssMarker.containsMatchIn(html)
 
     private fun paragraphDecorationsFor(
         spanned: Spanned,

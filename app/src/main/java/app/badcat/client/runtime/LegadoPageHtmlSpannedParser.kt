@@ -24,7 +24,8 @@ internal object LegadoPageHtmlSpannedParser {
     data class Parsed(val spanned: Spanned, val sourceLayoutMap: LegadoPageSourceLayoutMap?)
 
     fun parseWithSourceMap(html: String, density: Float, imageSizes: Map<String, LegadoPageImageSize> = emptyMap(), visibleWidthPx: Int = 1): Parsed {
-        val spanned = parse(html, density, imageSizes, visibleWidthPx)
+        val normalized = normalizeHtmlCss(html)
+        val spanned = parseNormalized(normalized, density, imageSizes, visibleWidthPx)
         return Parsed(spanned, createSourceLayoutMap(html, spanned))
     }
 
@@ -33,6 +34,13 @@ internal object LegadoPageHtmlSpannedParser {
         density: Float,
         imageSizes: Map<String, LegadoPageImageSize> = emptyMap(),
         visibleWidthPx: Int = 1,
+    ): Spanned = parseNormalized(normalizeHtmlCss(html), density, imageSizes, visibleWidthPx)
+
+    private fun parseNormalized(
+        html: String,
+        density: Float,
+        imageSizes: Map<String, LegadoPageImageSize>,
+        visibleWidthPx: Int,
     ): Spanned {
         require(density.isFinite() && density > 0f)
         require(visibleWidthPx > 0)
@@ -137,6 +145,239 @@ internal object LegadoPageHtmlSpannedParser {
     }
 
 
+    private data class CssElement(
+        val tag: String,
+        val id: String?,
+        val classes: Set<String>,
+    )
+
+    private data class CssCompound(
+        val tag: String?,
+        val id: String?,
+        val classes: Set<String>,
+    ) {
+        fun matches(element: CssElement): Boolean =
+            (tag == null || tag.equals(element.tag, ignoreCase = true)) &&
+                (id == null || id == element.id) && classes.all(element.classes::contains)
+    }
+
+    private data class CssSelector(
+        val compounds: List<CssCompound>,
+        val combinators: List<Char>,
+        val specificity: Int,
+    ) {
+        fun matches(ancestors: List<CssElement>, current: CssElement): Boolean {
+            val path = ancestors + current
+            var pathIndex = path.lastIndex
+            if (!compounds.last().matches(path[pathIndex])) return false
+            for (compoundIndex in compounds.lastIndex - 1 downTo 0) {
+                if (combinators[compoundIndex] == '>') {
+                    pathIndex--
+                    if (pathIndex < 0 || !compounds[compoundIndex].matches(path[pathIndex])) return false
+                } else {
+                    var found = -1
+                    for (candidate in pathIndex - 1 downTo 0) {
+                        if (compounds[compoundIndex].matches(path[candidate])) {
+                            found = candidate
+                            break
+                        }
+                    }
+                    if (found < 0) return false
+                    pathIndex = found
+                }
+            }
+            return true
+        }
+    }
+
+    private data class CssDeclaration(val value: String, val important: Boolean)
+
+    private data class CssRule(
+        val selector: CssSelector,
+        val declarations: List<Pair<String, CssDeclaration>>,
+        val order: Int,
+    )
+
+    /** Resolve simple e-book stylesheet selectors without changing visible text anchors. */
+    private fun normalizeHtmlCss(html: String): String {
+        val styleBlocks = Regex("""(?is)<style\b[^>]*>(.*?)</style\s*>""")
+        val cssText = styleBlocks.findAll(html).joinToString("\n") { it.groupValues[1] }
+            .replace(Regex("""(?s)/\*.*?\*/"""), "")
+        val rules = ArrayList<CssRule>()
+        var order = 0
+        Regex("""(?s)([^{}]+)\{([^{}]*)\}""").findAll(cssText).forEach { match ->
+            val declarations = parseCssDeclarations(match.groupValues[2])
+            splitCssTopLevel(match.groupValues[1], ',').forEach { rawSelector ->
+                parseCssSelector(rawSelector)?.let { selector ->
+                    if (declarations.isNotEmpty()) rules += CssRule(selector, declarations, order++)
+                }
+            }
+        }
+        val withoutStyleBlocks = Regex("""(?is)<script\b[^>]*>.*?</script\s*>""")
+            .replace(styleBlocks.replace(html, ""), "")
+        if (rules.isEmpty()) return withoutStyleBlocks
+        val output = StringBuilder(withoutStyleBlocks.length + 128)
+        val ancestors = ArrayList<CssElement>()
+        val voidTags = setOf("area", "base", "br", "col", "embed", "hr", "img", "input",
+            "link", "meta", "param", "source", "track", "wbr")
+        var cursor = 0
+        while (cursor < withoutStyleBlocks.length) {
+            val open = withoutStyleBlocks.indexOf('<', cursor)
+            if (open < 0) {
+                output.append(withoutStyleBlocks, cursor, withoutStyleBlocks.length)
+                break
+            }
+            output.append(withoutStyleBlocks, cursor, open)
+            val end = findTagEnd(withoutStyleBlocks, open)
+            if (end == null) {
+                output.append(withoutStyleBlocks[open])
+                cursor = open + 1
+                continue
+            }
+            val tag = withoutStyleBlocks.substring(open, end)
+            val name = tagName(tag)
+            if (tag.startsWith("</")) {
+                output.append(tag)
+                val ancestorIndex = ancestors.indexOfLast { it.tag.equals(name, ignoreCase = true) }
+                if (ancestorIndex >= 0) while (ancestors.size > ancestorIndex) ancestors.removeAt(ancestors.lastIndex)
+            } else {
+                val element = CssElement(
+                    tag = name,
+                    id = attribute(tag, "id")?.let(::decodeEntities),
+                    classes = attribute(tag, "class")?.let(::decodeEntities)
+                        ?.split(Regex("""\s+"""))?.filter(String::isNotBlank)?.toSet().orEmpty(),
+                )
+                output.append(applyCssRulesToTag(tag, rules, ancestors, element))
+                if (name.isNotEmpty() && name.lowercase() !in voidTags && !tag.endsWith("/>")) {
+                    ancestors += element
+                }
+            }
+            cursor = end
+        }
+        return output.toString()
+    }
+
+    private fun parseCssSelector(raw: String): CssSelector? {
+        val selector = raw.trim()
+        if (selector.isEmpty() || selector.any { it in "+~:[" || it == ':' }) return null
+        val compounds = ArrayList<CssCompound>()
+        val combinators = ArrayList<Char>()
+        var pendingCombinator = ' '
+        var index = 0
+        while (index < selector.length) {
+            while (index < selector.length && selector[index].isWhitespace()) index++
+            if (index >= selector.length) break
+            if (selector[index] == '>') {
+                pendingCombinator = '>'
+                index++
+                continue
+            }
+            val start = index
+            while (index < selector.length && !selector[index].isWhitespace() && selector[index] != '>') index++
+            val value = selector.substring(start, index)
+            if (value == "*") {
+                if (compounds.isNotEmpty()) combinators += pendingCombinator
+                compounds += CssCompound(null, null, emptySet())
+                pendingCombinator = ' '
+                continue
+            }
+            val tag = value.takeWhile { it != '.' && it != '#' }.takeIf { it.isNotEmpty() && it != "*" }
+            val ids = Regex("""#([A-Za-z_][A-Za-z0-9_-]*)""").findAll(value)
+                .map { it.groupValues[1] }.toList()
+            if (ids.size > 1) return null
+            val classes = Regex("""\.([A-Za-z_][A-Za-z0-9_-]*)""").findAll(value)
+                .map { it.groupValues[1] }.toSet()
+            val consumed = (tag?.length ?: 0) + ids.sumOf { it.length + 1 } + classes.sumOf { it.length + 1 }
+            if (consumed != value.length) return null
+            if (compounds.isNotEmpty()) combinators += pendingCombinator
+            compounds += CssCompound(tag, ids.singleOrNull(), classes)
+            pendingCombinator = ' '
+        }
+        if (compounds.isEmpty() || combinators.size != compounds.size - 1) return null
+        val specificity = compounds.sumOf { (if (it.id != null) 100 else 0) +
+            it.classes.size * 10 + if (it.tag != null) 1 else 0 }
+        return CssSelector(compounds, combinators, specificity)
+    }
+
+    private fun parseCssDeclarations(source: String): List<Pair<String, CssDeclaration>> =
+        splitCssTopLevel(source, ';').mapNotNull { raw ->
+            val colon = raw.indexOf(':')
+            if (colon <= 0) return@mapNotNull null
+            val property = raw.substring(0, colon).trim().lowercase()
+            if (property.isEmpty()) return@mapNotNull null
+            var value = raw.substring(colon + 1).trim()
+            if (value.isEmpty()) return@mapNotNull null
+            val important = value.endsWith("!important", ignoreCase = true)
+            if (important) value = value.dropLast("!important".length).trim()
+            property to CssDeclaration(value, important)
+        }
+
+    private fun splitCssTopLevel(source: String, delimiter: Char): List<String> {
+        val result = ArrayList<String>()
+        var quote: Char? = null
+        var depth = 0
+        var escaped = false
+        var start = 0
+        source.forEachIndexed { index, char ->
+            if (escaped) {
+                escaped = false
+                return@forEachIndexed
+            }
+            if (char == '\\') {
+                escaped = true
+                return@forEachIndexed
+            }
+            if (quote != null) {
+                if (char == quote) quote = null
+                return@forEachIndexed
+            }
+            when (char) {
+                '\'', '"' -> quote = char
+                '(' -> depth++
+                ')' -> if (depth > 0) depth--
+                delimiter -> if (depth == 0) {
+                    result += source.substring(start, index)
+                    start = index + 1
+                }
+            }
+        }
+        result += source.substring(start)
+        return result
+    }
+
+    private fun applyCssRulesToTag(
+        tag: String,
+        rules: List<CssRule>,
+        ancestors: List<CssElement>,
+        element: CssElement,
+    ): String {
+        if (tag.startsWith("</") || tag.startsWith("<!") || tag.startsWith("<?") || element.tag.isEmpty()) return tag
+        val matching = rules.asSequence()
+            .filter { it.selector.matches(ancestors, element) }
+            .sortedWith(compareBy<CssRule> { it.selector.specificity }.thenBy { it.order })
+            .toList()
+        if (matching.isEmpty()) return tag
+        val merged = linkedMapOf<String, CssDeclaration>()
+        fun merge(declarations: List<Pair<String, CssDeclaration>>) {
+            declarations.forEach { (property, declaration) ->
+                val old = merged[property]
+                if (old == null || !old.important || declaration.important) merged[property] = declaration
+            }
+        }
+        matching.forEach { merge(it.declarations) }
+        attribute(tag, "style")?.let { merge(parseCssDeclarations(decodeEntities(it))) }
+        if (merged.isEmpty()) return tag
+        val styleValue = merged.entries.joinToString("; ") { (property, declaration) ->
+            property + ": " + declaration.value + if (declaration.important) " !important" else ""
+        }
+        val escaped = styleValue.replace("&", "&amp;").replace("\"", "&quot;")
+        val styleAttribute = " style=\"$escaped\""
+        val existing = Regex("""(?is)\sstyle\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)""")
+        if (existing.containsMatchIn(tag)) return existing.replaceFirst(tag, styleAttribute)
+        val insertion = if (tag.endsWith("/>")) tag.length - 2 else tag.length - 1
+        return tag.substring(0, insertion) + styleAttribute + tag.substring(insertion)
+    }
+
     private fun createSourceLayoutMap(html: String, spanned: Spanned): LegadoPageSourceLayoutMap? {
         return runCatching {
             val builder = LegadoPageSourceLayoutMap.Builder(html.length)
@@ -186,6 +427,17 @@ internal object LegadoPageHtmlSpannedParser {
                         if (!appendTextRange(sourceCursor, sourceCursor + 1)) return null
                         sourceCursor++
                         continue
+                    }
+                    if ((name.equals("style", true) || name.equals("script", true)) &&
+                        !tag.startsWith("</") && !tag.endsWith("/>")) {
+                        val closingPattern = Regex("(?is)</\\s*" + Regex.escape(name) + "\\s*>")
+                        val closing = closingPattern.find(html, tagEnd)
+                        if (closing != null) {
+                            val afterBlock = closing.range.last + 1
+                            builder.skipSource(afterBlock - sourceCursor)
+                            sourceCursor = afterBlock
+                            continue
+                        }
                     }
                     if (name.equals("button", true)) {
                         if (tag.startsWith("</")) {
@@ -337,8 +589,9 @@ internal object LegadoPageHtmlSpannedParser {
     }
 
     private fun attribute(tag: String, name: String): String? {
-        if (!name.equals("src", true)) return null
-        val match = Regex("""(?is)\bsrc\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))""").find(tag) ?: return null
+        val pattern = Regex("(?is)(?:^|\\s)" + Regex.escape(name) +
+            "\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)'|([^\\s>]+))")
+        val match = pattern.find(tag) ?: return null
         return match.groups[1]?.value ?: match.groups[2]?.value ?: match.groups[3]?.value
     }
 

@@ -3,6 +3,7 @@ package app.badcat.client.runtime
 import android.text.style.ImageSpan
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -32,6 +33,34 @@ class LegadoPageHtmlSpannedParserTest {
         assertEquals(1, spans.size)
         assertEquals(0, parsed.getSpanStart(spans.single()))
         assertEquals(parsed.length, parsed.getSpanEnd(spans.single()))
+    }
+
+    @Test
+    fun simpleStyleSheetSelectorsAndInlineCssApplyWithoutChangingSourceAnchors() {
+        val html = "<style>.notice { color: #ff0000; font-size: 24px; } p#headline { font-weight: bold; } div.article > p#headline { background-color: #00ff00; }</style>" +
+            "<div class='article'><p id='headline' class='notice'>Hello</p></div><span style='text-decoration: underline; color: #0000ff'>World</span><script>window.foo = 1;</script>"
+        val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(html, density = 1f)
+        val map = requireNotNull(parsed.sourceLayoutMap)
+        val text = parsed.spanned.toString()
+        val hello = text.indexOf("Hello")
+        val world = text.indexOf("World")
+        val red = parsed.spanned.getSpans(hello, hello + 5, android.text.style.ForegroundColorSpan::class.java)
+        val size = parsed.spanned.getSpans(hello, hello + 5, android.text.style.AbsoluteSizeSpan::class.java)
+        val bold = parsed.spanned.getSpans(hello, hello + 5, android.text.style.StyleSpan::class.java)
+        val green = parsed.spanned.getSpans(hello, hello + 5, android.text.style.BackgroundColorSpan::class.java)
+        val blue = parsed.spanned.getSpans(world, world + 5, android.text.style.ForegroundColorSpan::class.java)
+        val underline = parsed.spanned.getSpans(world, world + 5, android.text.style.UnderlineSpan::class.java)
+        assertTrue("Hello" in text && "World" in text)
+        assertFalse(text.contains("window.foo"))
+        assertTrue(red.any { it.foregroundColor == android.graphics.Color.RED })
+        assertTrue(size.any { it.size == 24 })
+        assertTrue(bold.any { it.style and android.graphics.Typeface.BOLD != 0 })
+        assertTrue(green.any { it.backgroundColor == android.graphics.Color.GREEN })
+        assertTrue(blue.any { it.foregroundColor == android.graphics.Color.BLUE })
+        assertTrue(underline.isNotEmpty())
+        assertEquals(hello, map.sourceToLayout(html.indexOf("Hello")))
+        assertEquals(html.indexOf("Hello"), map.layoutToSource(hello))
+        assertEquals(text.length, map.layoutLengthUtf16)
     }
 
     @Test

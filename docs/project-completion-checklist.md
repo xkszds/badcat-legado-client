@@ -1,3 +1,11 @@
+## 1825 — Parse inline and embedded e-book CSS without forcing WebView fallback (SOURCE + SOURCE-MAP + REGRESSION ADDED; NOT RUN)
+
+- 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `869373d8efafa8a5b954d1bccd6097ff85230123`。
+- Removed the blanket native HTML rejection of every `style`, `class` and `id` attribute. Embedded `<style>` blocks are now parsed and inlined onto matching elements before Android Html parsing; supports tag, class, ID, compound, descendant and child selectors, selector lists, source-order/specificity cascade and `!important`. Existing inline CSS is merged last. Common text CSS (color/background, font size/weight/family/style, underline and alignment) then flows through the same Android Spanned pipeline used by upstream.
+- Style/script blocks are removed from rendered text and skipped by the original-markup source-map scanner, preserving visible UTF-16 source anchors. External linked stylesheets, @font-face downloads and pseudo/attribute selectors are not fetched/resolved; they remain explicit CSS parity gaps rather than triggering a blanket WebView fallback.
+- Added Android parser regressions for stylesheet class/ID/child selectors, inline CSS spans, script removal and source-map round-tripping. CSS selector/cascade helper syntax and matching were smoke-compiled locally; Android parser tests NOT EXECUTED.
+- No CI/workflow/APK/server/original APK/data action. Remaining HTML work: broader CSS selector/property parity, custom @font-face/local font-provider resolution, API 28/35 rendering verification and complex malformed-HTML cases.
+
 ## 1824 — Close double-page preference/config and viewport lifecycle gaps (SOURCE + CONTRACT ADDED; NOT RUN)
 
 - 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `57307e6538e37689f1943911310b929c2d76a65e`。
