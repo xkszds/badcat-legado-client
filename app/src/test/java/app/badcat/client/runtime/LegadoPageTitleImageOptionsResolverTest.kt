@@ -70,4 +70,50 @@ class LegadoPageTitleImageOptionsResolverTest {
         assertEquals("open", mixedResult.click)
         assertNull(unresolved)
     }
+    @Test
+    fun bodyImageWithoutGlobalStyleUsesPinnedDefaultStandaloneBranch() {
+        val source = """https://example.test/large.png,{"click":"open-image"}"""
+        val size = LegadoPageImageSize(320, 180)
+        val image = LegadoPageChapterContentPlan.ImageReference(
+            source = source,
+            startUtf16 = 0,
+            endUtf16 = 1,
+            tag = "x",
+        )
+
+        val result = LegadoPageImageOptionsParser.resolve(
+            image = image,
+            globalImageStyle = null,
+            imageSizes = mapOf(source to size),
+            visibleWidthPx = 480,
+        )!!
+
+        assertEquals("DEFAULT", result.style)
+        assertFalse(result.isInline)
+        assertEquals(size, result.imageSize)
+        assertEquals("open-image", result.click)
+    }
+
+    @Test
+    fun bodySmallImageWithoutGlobalStyleStillUsesInlineTextPlaceholder() {
+        val source = "https://example.test/small.png"
+        val image = LegadoPageChapterContentPlan.ImageReference(
+            source = source,
+            startUtf16 = 0,
+            endUtf16 = 1,
+            tag = "x",
+        )
+
+        val result = LegadoPageImageOptionsParser.resolve(
+            image = image,
+            globalImageStyle = null,
+            imageSizes = mapOf(source to LegadoPageImageSize(64, 48)),
+            visibleWidthPx = 480,
+        )!!
+
+        assertEquals("text", result.style)
+        assertTrue(result.isInline)
+        assertEquals('袮', result.placeholderChar)
+    }
+
 }

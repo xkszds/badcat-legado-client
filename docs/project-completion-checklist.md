@@ -1,3 +1,10 @@
+## 1743 — Preserve upstream default standalone dispatch for body images (SOURCE + REGRESSION ADDED, NOT RUN)
+
+- 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `b1b5bfc9ed52a998f1c1c328f3aa2c8e4b6d37e3`。
+- Compared the pinned body-image branch: when no per-image style is supplied, small images use the inline `text` placeholder, while a larger image with no global style falls through to the ordinary standalone `setTypeImage()` branch. The local resolver instead returned null for the latter, marking an otherwise measurable chapter incomplete.
+- Added the explicit `DEFAULT` standalone dispatch sentinel for body images when both per-image and global styles are absent. Added regressions for large-image standalone fallback (including click retention) and the unchanged small-image inline placeholder.
+- This closes the missing-style dispatch gap only; missing cached dimensions still fail closed, and no image is downloaded or cached by the resolver. Tests NOT EXECUTED; compilation unverified. No CI/workflow/build/APK/server/original APK/data action.
+
 ## 1742 — Match SINGLE-image page ownership to pinned setTypeImage (SOURCE + REGRESSION UPDATED, NOT RUN)
 
 - 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `af293d9d8bf32e438486953f607eae6b17b9d0d1`。

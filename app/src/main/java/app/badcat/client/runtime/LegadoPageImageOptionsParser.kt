@@ -65,7 +65,7 @@ internal object LegadoPageImageOptionsParser {
             "text"
         } else {
             globalImageStyle
-        }) ?: return null
+        }) ?: "DEFAULT"
 
         // Pinned per-image dispatch is case-sensitive: only exact "text" and "TEXT"
         // select inline placeholders. Mixed-case values fall through to standalone layout.
