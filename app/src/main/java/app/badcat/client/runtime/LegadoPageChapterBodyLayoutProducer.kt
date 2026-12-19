@@ -46,12 +46,14 @@ internal object LegadoPageChapterBodyLayoutProducer {
         isScrollPageAnimation: Boolean = false,
         imageParagraphSpacingPx: Float = 0f,
         imageTouchExtensionPx: Float = 0f,
+        imageHorizontalOriginPx: Float = 0f,
     ): Result {
         require(chapterLayoutStartUtf16 >= 0 && firstParagraphNumber >= 0)
         require(visibleWidthPx > 0)
         require(topPx.isFinite() && topPx >= 0f)
         require(imageParagraphSpacingPx.isFinite() && imageParagraphSpacingPx >= 0f)
         require(imageTouchExtensionPx.isFinite() && imageTouchExtensionPx >= 0f)
+        require(imageHorizontalOriginPx.isFinite())
 
         val capturedImageSizes = imageSizes.toMap()
         var layoutPosition = chapterLayoutStartUtf16
@@ -175,6 +177,7 @@ internal object LegadoPageChapterBodyLayoutProducer {
                                 currentTopPx = top,
                                 visibleWidthPx = visibleWidthPx,
                                 visibleHeightPx = visibleHeightPx,
+                                horizontalOriginPx = imageHorizontalOriginPx,
                                 paragraphSpacingPx = imageParagraphSpacingPx,
                                 isScrollPageAnimation = isScrollPageAnimation,
                                 touchExtensionPx = imageTouchExtensionPx,

@@ -1,5 +1,6 @@
+- **1708:** Standalone image columns now retain the captured horizontal page origin through the body producer; instrumentation regression UPDATED, NOT EXECUTED.
+- **Current status — record 1708 (Phase 3):** HTML Spanned/image/button columns, title/title-image orchestration, complete highlight-spacing geometry and request-fenced production reader publication remain open.
 - **1707:** Standalone FULL/SINGLE/LEFT/RIGHT/default image geometry is connected to the ordinary-text chapter producer and measured page assembler. Regression sources ADDED, NOT EXECUTED.
-- **Current status — record 1707 (Phase 3):** HTML Spanned/image/button columns, title/title-image orchestration, complete highlight-spacing geometry and request-fenced production reader publication remain open.
 - **1706:** Per-image inline text/TEXT URL options now parse style/width/click; width uses captured dimensions, click is retained. Instrumentation tests ADDED, NOT EXECUTED.
 - **1705:** Global TEXT-style inline images use one pinned placeholder width; image-size lookup is not required. Instrumentation tests ADDED, NOT EXECUTED.
 - **1704:** Fixed forced [newpage] page-local Y reset; regression UPDATED, NOT EXECUTED.

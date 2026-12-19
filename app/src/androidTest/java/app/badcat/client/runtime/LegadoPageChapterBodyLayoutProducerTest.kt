@@ -156,6 +156,7 @@ class LegadoPageChapterBodyLayoutProducerTest {
             .single()
         assertTrue(result.isComplete)
         assertEquals(source, imageColumn.source)
+        assertEquals(12f, imageColumn.startPx)
         assertEquals("open", imageColumn.click)
         assertEquals(LegadoPageImageSize(120, 60), imageColumn.imageSize)
     }
@@ -207,6 +208,7 @@ class LegadoPageChapterBodyLayoutProducerTest {
             imageSizes = mapOf(source to LegadoPageImageSize(800, 600)),
             visibleWidthPx = 240,
             visibleHeightPx = 600,
+            imageHorizontalOriginPx = 12f,
         )
 
         val imageLine = result.measuredLines.single { it.isImage }

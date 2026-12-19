@@ -1,3 +1,11 @@
+## 1708 — Preserve horizontal page origin for standalone image columns (PHASE 3; SOURCE + INSTRUMENTATION REGRESSION UPDATED, NOT RUN)
+
+- 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `9da3b27c40d9de69edc1e3a98d4c39cba838e657`。
+- Static review of the newly connected image path found that standalone geometry supported an absolute horizontal origin, but the chapter-body producer always left it at zero. Added an immutable scalar input for the origin and passed it through to the image column; the regression now asserts that the page inset is preserved.
+- This prevents images from being shifted left when the content viewport begins after reader padding or a double-page column origin. It does not introduce a new renderer or alter the Badcat UI.
+- Regression source UPDATED, NOT EXECUTED; compilation unverified. No Gradle/build/CI/APK/workflow/server action.
+- Next remains HTML Spanned/image/button column production and exact source mapping; title/title-image, complete highlight-spacing geometry and request-fenced live reader publication remain open.
+
 ## 1707 — Port standalone image placement into chapter measurement and page assembly (PHASE 3; SOURCE + REGRESSION ADDED, NOT RUN)
 
 - 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `461921b71a5e51f2147762122acb718e1d6a1a21`。
