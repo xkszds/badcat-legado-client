@@ -1,3 +1,13 @@
+## 1693 — Attach chapter review columns during measured page assembly (PHASE 3; SOURCE + UNIT REGRESSION ADDED, NOT RUN)
+
+- 日期：2026-12-19；固定上游：`gedoor/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `cbbddb68dfbe5b8c9ca0a62c7a67cd0f6fe07b1e`。
+- Connected the existing immutable ChapterProvider review count/key snapshot to the measured-line -> page assembly seam. The assembler now attaches concrete ReviewColumn instances before TextLine ownership is finalized; title and paragraph IDs use the captured count/key mapping, and double-page placement requires explicit per-line left/right flags.
+- Review columns retain the chapter review key alongside count, bounds, image/text touch semantics and captured line geometry. Disabled or unavailable review providers add no columns. Chapter identity and text length are checked against the assembler context to prevent cross-chapter reuse.
+- Added unit regression sources for title/body review keys, assembly ownership, disabled/unavailable providers and double-page side placement.
+- Tests NOT EXECUTED; compilation unverified. No Gradle/build/CI/APK/workflow/UI/original APK/data/server action.
+- Remaining: highlight-spacing lookup/geometry, HTML/image/source substitution into measured columns, title/body/paragraph chapter orchestration, variable per-line metrics, actual reader invocation and page-offset publication. Third-stage remains incomplete.
+- Next: connect source/image placeholder substitution and chapter paragraph segmentation to the same measured-line pipeline without invoking upstream cache writes or mutable reader globals.
+
 ## 1692 — Derive paragraph line roles from measured output (PHASE 3; SOURCE + INSTRUMENTATION REGRESSION UPDATED, NOT RUN)
 
 - 日期：2026-12-19；固定上游：`gedoor/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `8a5a4465182dafe57d6f57b7f764a0a5045bde84`。

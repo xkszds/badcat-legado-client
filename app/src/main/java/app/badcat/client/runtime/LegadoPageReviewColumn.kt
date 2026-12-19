@@ -19,6 +19,8 @@ internal class LegadoPageReviewColumn(
     private val lineTopPx: Float,
     private val lineBasePx: Float,
     private val lineHeightPx: Float,
+    /** ChapterProvider review key captured with the same count snapshot. */
+    val reviewKey: String? = null,
 ) : LegadoPageMeasuredColumn {
     override val startPx: Float get() = bounds.startPx
     override val endPx: Float get() = bounds.endPx

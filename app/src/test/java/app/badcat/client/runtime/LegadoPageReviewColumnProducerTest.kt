@@ -1,0 +1,128 @@
+package app.badcat.client.runtime
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class LegadoPageReviewColumnProducerTest {
+
+    private fun inputs(
+        enabled: Boolean = true,
+        doublePage: Boolean = false,
+        leftFlags: List<Boolean> = emptyList(),
+    ) = LegadoPageReviewColumnInputs(
+        chapterIndex = 7,
+        chapterUrl = "chapter-7",
+        chapterTextLength = 4,
+        reviews = LegadoPageReviewSnapshot(
+            counts = mapOf(-1 to 5, 2 to 3),
+            keys = mapOf(-1 to "title-review", 2 to "body-review"),
+            providerAvailable = true,
+        ),
+        viewport = LegadoPageViewport(500, 800, 12, 20, 16, 20),
+        paints = LegadoPagePaintMetrics(
+            bodyTextSizePx = 20f,
+            titleTextSizePx = 30f,
+            bodyFontSpacingPx = 24f,
+            titleFontSpacingPx = 34f,
+            bodyAscentPx = -18f,
+            bodyDescentPx = 5f,
+            titleAscentPx = -27f,
+            titleDescentPx = 7f,
+            density = 1f,
+            scaledDensity = 1f,
+        ),
+        style = LegadoPageStyleSnapshot(
+            showTitle = true,
+            showTitleImage = false,
+            enableRuby = false,
+            enableReview = enabled,
+            enableImage = true,
+            useReplaceRule = true,
+            reSegment = false,
+            imageScalePercent = 100,
+            reviewIconScalePercent = 100,
+            reviewIconMaxPageWidthRatio = 0.5f,
+        ),
+        doublePage = doublePage,
+        leftLineFlags = leftFlags,
+    )
+
+    private fun lines() = listOf(
+        LegadoPageMeasuredLineInput(
+            text = "Title", chapterPosition = 0, paragraphNumber = 0,
+            lineTopPx = 0f, lineBasePx = 24f, lineBottomPx = 30f,
+            isTitle = true,
+            columns = listOf(LegadoPageTextColumn(40f, 100f, 0, 5, "Title")),
+        ),
+        LegadoPageMeasuredLineInput(
+            text = "Body", chapterPosition = 5, paragraphNumber = 3,
+            lineTopPx = 40f, lineBasePx = 58f, lineBottomPx = 64f,
+            columns = listOf(LegadoPageTextColumn(40f, 100f, 5, 9, "Body")),
+        ),
+    )
+
+    @Test fun assemblerAttachesTitleAndParagraphReviewColumnsWithKeys() {
+        val context = LegadoPageTextLayoutContext(
+            chapterIndex = 7, chapterUrl = "chapter-7", title = "Title",
+            chapterTextLength = 4, titleLayoutLength = 5, pageHeightPx = 100f,
+        )
+        val chapter = LegadoPageTextLayoutAssembler.assemble(
+            context = context,
+            measuredLines = lines(),
+            isCompleted = true,
+            reviewInputs = inputs(),
+        )
+        val columns = chapter.pages.single().lines.map { line ->
+            line.columns.filterIsInstance<LegadoPageReviewColumn>().single()
+        }
+        assertEquals(listOf(5, 3), columns.map { it.count })
+        assertEquals(listOf("title-review", "body-review"), columns.map { it.reviewKey })
+        assertTrue(columns.all { it.endPx > it.startPx })
+    }
+
+    @Test fun disabledOrUnavailableReviewProviderDoesNotCreateColumns() {
+        val disabled = LegadoPageReviewColumnProducer.attach(lines(), inputs(enabled = false))
+        assertTrue(disabled.all { line -> line.columns.none { it is LegadoPageReviewColumn } })
+
+        val source = inputs()
+        val unavailable = LegadoPageReviewColumnInputs(
+            chapterIndex = source.chapterIndex,
+            chapterUrl = source.chapterUrl,
+            chapterTextLength = source.chapterTextLength,
+            reviews = LegadoPageReviewSnapshot.EMPTY,
+            viewport = source.viewport,
+            paints = source.paints,
+            style = source.style,
+            doublePage = false,
+            leftLineFlags = emptyList(),
+        )
+        assertTrue(
+            LegadoPageReviewColumnProducer.attach(lines(), unavailable)
+                .all { line -> line.columns.none { it is LegadoPageReviewColumn } }
+        )
+    }
+
+    @Test fun doublePagePlacementRequiresAndUsesPerLineSideFlags() {
+        val sourceLines = lines()
+        val attached = LegadoPageReviewColumnProducer.attach(
+            sourceLines,
+            inputs(doublePage = true, leftFlags = listOf(true, false)),
+        )
+        val title = attached.first().columns.filterIsInstance<LegadoPageReviewColumn>().single()
+        val body = attached.last().columns.filterIsInstance<LegadoPageReviewColumn>().single()
+        assertTrue(title.startPx < 250f)
+        assertTrue(body.startPx >= 40f)
+
+        try {
+            LegadoPageReviewColumnProducer.attach(
+                sourceLines,
+                inputs(doublePage = true, leftFlags = listOf(true)),
+            )
+            throw AssertionError("Expected mismatched side flags to be rejected")
+        } catch (_: IllegalArgumentException) {
+            assertFalse(false)
+        }
+    }
+}

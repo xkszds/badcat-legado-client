@@ -1,3 +1,7 @@
+- **1693:** Chapter-bound review count/key snapshots are now consumed by the measured-line page assembler, which attaches concrete ReviewColumn instances before TextLine ownership is finalized. Double-page placement requires explicit per-line side flags. Regression sources ADDED, NOT EXECUTED.
+- **Current status — record 1693 (Phase 3):** Review columns now reach assembled TextLine models, but chapter text orchestration, HTML/image/source substitutions, highlight spacing, production reader invocation and page-offset publication remain open. Validation unopened.
+
+
 - **1692:** Paragraph line roles now derive from the complete measured paragraph: first/middle lines are justified and only the actual final line is natural. Short first-line indentation is bounded by measured code points. Instrumentation regression UPDATED, NOT EXECUTED.
 - **Current status — record 1692 (Phase 3):** Paragraph-local line-role ambiguity is closed, but chapter orchestration, HTML/image/review columns, page assembly invocation and reader offset publication remain unconnected. Validation unopened.
 

@@ -71,13 +71,22 @@ internal object LegadoPageTextLayoutAssembler {
         context: LegadoPageTextLayoutContext,
         measuredLines: List<LegadoPageMeasuredLineInput>,
         isCompleted: Boolean,
+        reviewInputs: LegadoPageReviewColumnInputs? = null,
     ): LegadoPageTextChapter {
-        require(measuredLines.zipWithNext().all { (a, b) ->
+        val linesWithReviews = reviewInputs?.let { inputs ->
+            require(
+                inputs.chapterIndex == context.chapterIndex &&
+                    inputs.chapterUrl == context.chapterUrl &&
+                    inputs.chapterTextLength == context.chapterTextLength
+            ) { "Review snapshot does not belong to this measured chapter" }
+            LegadoPageReviewColumnProducer.attach(measuredLines, inputs)
+        } ?: measuredLines
+        require(linesWithReviews.zipWithNext().all { (a, b) ->
             b.chapterPosition >= a.chapterPosition && b.lineTopPx >= a.lineTopPx
         }) { "Measured lines must be ordered by chapter position and vertical position" }
 
         val layoutLength = context.titleLayoutLength.toLong() + context.chapterTextLength.toLong()
-        require(measuredLines.all { line ->
+        require(linesWithReviews.all { line ->
             line.chapterPosition.toLong() + line.text.length.toLong() <= layoutLength
         }) { "Measured lines exceed the chapter's UTF-16 layout range" }
 
@@ -100,7 +109,7 @@ internal object LegadoPageTextLayoutAssembler {
             pageLines = ArrayList()
         }
 
-        measuredLines.forEach { measured ->
+        linesWithReviews.forEach { measured ->
             val lineHeight = measured.lineBottomPx - measured.lineTopPx
             val wouldOverflow = pageLines.isNotEmpty() &&
                 measured.lineBottomPx - pageTop > context.pageHeightPx
