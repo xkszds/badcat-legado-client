@@ -75,7 +75,7 @@ internal object LegadoPageHtmlLayoutProducer {
                     if (source.isNullOrBlank()) {
                         return incomplete(lines, chapterStartUtf16 + spanned.length + 1, lineTop, "html-image-source-missing")
                     }
-                    val resolved = LegadoPageImageOptionsParser.resolve(
+                    val resolved = LegadoPageImageOptionsParser.resolveHtml(
                         image = LegadoPageChapterContentPlan.ImageReference(source, index, next, value),
                         globalImageStyle = imageStyle,
                         imageSizes = imageSizes,

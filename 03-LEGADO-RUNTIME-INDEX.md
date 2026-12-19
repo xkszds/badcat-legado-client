@@ -1,3 +1,9 @@
+## 1732 — Match HTML image-option dispatch and retain click actions (SOURCE + ANDROID REGRESSION UPDATED, NOT RUN)
+
+- 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `90ba18b1c99e58f56f858a8a7965db95647ce367`。
+- HTML now uses a dedicated image-option resolver matching the pinned HTML branch: per-image style overrides global style, text/TEXT matching is case-insensitive for HTML, and URL click actions survive inline image-column creation. This intentionally remains separate from ordinary body-image case-sensitive dispatch.
+- Updated the HTML image regression to cover scaled dimensions and click retention. NOT EXECUTED; compilation unverified. Standalone HTML image page dispatch and exact HTML source mapping remain open, so HTML chapters cannot yet publish complete page-offset tables. No build/CI/APK/workflow/server/original-app/data action; UI unchanged.
+
 ## 1731 — Repair HTML image-parser call formatting found during source review (SOURCE CORRECTION, NOT RUN)
 
 - 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `6d82357468079ffc8ace7c68df36819013a6b50e`。

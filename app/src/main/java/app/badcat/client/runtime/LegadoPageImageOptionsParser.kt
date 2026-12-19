@@ -85,6 +85,30 @@ internal object LegadoPageImageOptionsParser {
         return LegadoPageResolvedImage(image, resolvedStyle, options.click, size, null)
     }
 
+    /** HTML image dispatch uses the pinned case-insensitive TEXT branch and retains click options. */
+    fun resolveHtml(
+        image: LegadoPageChapterContentPlan.ImageReference,
+        globalImageStyle: String?,
+        imageSizes: Map<String, LegadoPageImageSize>,
+        visibleWidthPx: Int,
+    ): LegadoPageResolvedImage? {
+        require(visibleWidthPx > 0)
+        val capturedSize = imageSizes[image.source]
+        val options = parseOptions(image.source)
+        val scaledSize = applyWidth(capturedSize, options.width, visibleWidthPx)
+        val style = options.style ?: if (
+            scaledSize != null && scaledSize.widthPx < SMALL_IMAGE_LIMIT_PX &&
+            scaledSize.heightPx < SMALL_IMAGE_LIMIT_PX
+        ) "text" else globalImageStyle
+        if (style.isNullOrBlank()) return null
+        return if (style.equals("TEXT", ignoreCase = true)) {
+            LegadoPageResolvedImage(image, style, options.click, scaledSize, SRC_REPLACE_CHAR)
+        } else {
+            val size = scaledSize ?: return null
+            LegadoPageResolvedImage(image, style, options.click, size, null)
+        }
+    }
+
     /**
      * Resolves a chapter title image using TextChapterLayout's distinct title branch.
      *
