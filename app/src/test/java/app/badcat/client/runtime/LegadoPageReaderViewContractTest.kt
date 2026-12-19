@@ -47,6 +47,17 @@ class LegadoPageReaderViewContractTest {
     }
 
     @Test
+    fun compatibleCustomFontHighlightsUsePinnedStyledPaintForGlyphsAndDecorations() {
+        val range = LegadoPageHighlightRange(
+            0, 6, HighlightStyle(fontPath = "reader-fonts/custom.ttf", underline = HighlightStyle.Underline()),
+        )
+        assertTrue(LegadoPageHighlightRenderer.supports(listOf(range)))
+        val renderer = File("app/src/main/java/app/badcat/client/runtime/LegadoPageHighlightRenderer.kt").readText()
+        assertTrue(renderer.contains("HighlightDraw.obtainTextPaint(paint, style, fallbackColor, runText)"))
+        assertTrue(renderer.contains("nextStyle.resolvedFontPath != style.resolvedFontPath"))
+    }
+
+    @Test
     fun mapsPersistentHighlightRangesThroughMeasuredSourceOffsets() {
         val plan = LegadoPageChapterContentPlan.create(listOf("abc", "def"), adaptSpecialStyle = true)
         val sourceMap = LegadoPageChapterSourceLayoutMapper.create(plan)!!

@@ -26,6 +26,16 @@ class ReaderHighlightMarkupTest {
     }
 
     @Test
+    fun compatibleCustomFontHighlightUsesNativeFontProviderPath() {
+        val rule = HighlightRule(pattern = "secret").apply {
+            applyStyle(HighlightStyle(fontPath = "reader-fonts/custom.ttf", underline = HighlightStyle.Underline()))
+        }
+        val markup = ReaderHighlightMarkup.build("Chapter", "A secret body", listOf(rule))
+        assertTrue(markup.hasHighlights)
+        assertTrue(markup.hasNativeCompatibleHighlights)
+    }
+
+    @Test
     fun metricChangingHighlightStyleRequiresWebViewFallback() {
         val rule = HighlightRule(pattern = "secret").apply {
             applyStyle(HighlightStyle(fontSize = 22f))

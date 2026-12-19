@@ -12,7 +12,6 @@ internal object LegadoPageHighlightRenderer {
     fun supports(ranges: List<LegadoPageHighlightRange>): Boolean = ranges.all { range ->
         !range.style.changesTextMetrics &&
             range.style.resolvedHorizontalPadding == null &&
-            range.style.resolvedFontPath.isEmpty() &&
             !(range.style.fill != 0 && range.style.resolvedFillShape == HighlightStyle.FillShape.PILL)
     }
 
@@ -88,6 +87,8 @@ internal object LegadoPageHighlightRenderer {
                 val nextStyle = styleFor(candidate, ranges) ?: break
                 if (nextStyle.underline != style.underline || nextStyle.strike != style.strike ||
                     nextStyle.box != style.box || nextStyle.textColor != style.textColor ||
+                    nextStyle.bold != style.bold || nextStyle.italic != style.italic ||
+                    nextStyle.resolvedFontPath != style.resolvedFontPath ||
                     !sameDecorationMetrics(first, candidate)
                 ) break
                 last = candidate
@@ -101,13 +102,26 @@ internal object LegadoPageHighlightRenderer {
                 if (first.isItalic) paint.textSkewX = -0.25f
                 first.textColor?.let { paint.color = it }
             }
-            val metrics = paint.fontMetrics
-            val baseline = line.lineBasePx + (first as? LegadoPageHtmlColumn)?.baselineShiftPx.orZero()
-            HighlightDraw.drawRun(
-                canvas, first.startPx, last.endPx, baseline, line.heightPx,
-                metrics.ascent, metrics.descent, style.underline, style.strike, style.box,
-                style.textColor.takeIf { it != 0 } ?: paint.color,
-            )
+            val runText = columns.subList(index, next).joinToString("") { column ->
+                when (column) {
+                    is LegadoPageTextColumn -> column.text
+                    is LegadoPageHtmlColumn -> column.text
+                    else -> ""
+                }
+            }
+            val fallbackColor = style.textColor.takeIf { it != 0 } ?: paint.color
+            val styledPaint = HighlightDraw.obtainTextPaint(paint, style, fallbackColor, runText)
+            try {
+                val metrics = styledPaint.fontMetrics
+                val baseline = line.lineBasePx + (first as? LegadoPageHtmlColumn)?.baselineShiftPx.orZero()
+                HighlightDraw.drawRun(
+                    canvas, first.startPx, last.endPx, baseline, line.heightPx,
+                    metrics.ascent, metrics.descent, style.underline, style.strike, style.box,
+                    fallbackColor,
+                )
+            } finally {
+                HighlightDraw.recycleTextPaint(styledPaint)
+            }
             index = next
         }
     }

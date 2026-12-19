@@ -1,3 +1,9 @@
+## 1769 — Route compatible custom-font highlights through the pinned native font provider (SOURCE + CONTRACT REGRESSION ADDED; NOT RUN)
+
+- 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `c869835c749213828fa7924d3ff8b3e504cd8d2a`。
+- Call-chain review found both the early Activity markup gate and renderer support predicate rejected every non-empty `resolvedFontPath`, despite the pinned `HighlightDraw.obtainTextPaint()` path resolving `ChapterProvider.getHighlightTypeface()` and preserving the original text advance when the font does not change layout metrics. Compatible custom-font persistent highlights therefore never reached the native path. The gates now allow non-metric custom-font styles; decoration runs use the same pinned styled-paint helper for font metrics and split when font path/bold/italic differs.
+- Added markup and native-renderer contract regressions for custom-font compatibility and decoration paint reuse. Tests NOT EXECUTED; compilation and visual/API 28/35 verification remain unverified. This closes only compatible persistent-highlight fontPath rendering; HighlightSpacing reflow, PILL/horizontal-padding geometry, metric-changing styles, custom CSS and remaining HTML custom-font behavior remain open. No CI/workflow/build/APK/server/original APK/data action.
+
 ## 1768 — Keep native highlight decorations aligned with HTML font metrics (SOURCE + CONTRACT REGRESSION ADDED; NOT RUN)
 
 - 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `c11eb4ba2e4fd75380828a6f591383923a88b5fa`。

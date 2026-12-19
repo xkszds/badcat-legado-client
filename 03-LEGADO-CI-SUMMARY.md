@@ -1,3 +1,9 @@
+## 1769 — Route compatible custom-font highlights through the pinned native font provider (SOURCE + CONTRACT REGRESSION ADDED; NOT RUN)
+
+- 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `c869835c749213828fa7924d3ff8b3e504cd8d2a`。
+- Call-chain review found both the early Activity markup gate and renderer support predicate rejected every non-empty `resolvedFontPath`, despite the pinned `HighlightDraw.obtainTextPaint()` path resolving `ChapterProvider.getHighlightTypeface()` and preserving the original text advance when the font does not change layout metrics. Compatible custom-font persistent highlights therefore never reached the native path. The gates now allow non-metric custom-font styles; decoration runs use the same pinned styled-paint helper for font metrics and split when font path/bold/italic differs.
+- Added markup and native-renderer contract regressions for custom-font compatibility and decoration paint reuse. Tests NOT EXECUTED; compilation and visual/API 28/35 verification remain unverified. This closes only compatible persistent-highlight fontPath rendering; HighlightSpacing reflow, PILL/horizontal-padding geometry, metric-changing styles, custom CSS and remaining HTML custom-font behavior remain open. No CI/workflow/build/APK/server/original APK/data action.
+
 ## 1768 — Keep native highlight decorations aligned with HTML font metrics (SOURCE + CONTRACT REGRESSION ADDED; NOT RUN)
 
 - 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `c11eb4ba2e4fd75380828a6f591383923a88b5fa`。
@@ -8,12 +14,12 @@
 
 Concise status for the third-category pagination migration and its first-layer validation boundary; this is not a per-run CI ledger.
 
-## Current status — record 1767
+## Current status — record 1769
 
 - Native measured-page Canvas reader is live-wired with request fencing and WebView fallback.
-- Common HTML bold/italic/underline/strike-through/background-color, superscript/subscript baseline shift, and standard MetricAffectingSpan typeface runs now retain metadata through native measurement and Canvas drawing, including highlight decoration metrics; regression sources added, NOT EXECUTED. Compatible persistent highlights render in Canvas. PILL fills, text-metric/horizontal-padding/custom-font styles and custom CSS remain on WebView until their exact geometry/layout support is complete.
+- Common HTML bold/italic/underline/strike-through/background-color, superscript/subscript baseline shift, and standard MetricAffectingSpan typeface runs retain their measured metrics in Canvas. Compatible persistent highlights now also use the pinned font provider for non-metric custom-font paths, including decoration metrics; regression sources added, NOT EXECUTED. PILL fills, text-metric/horizontal-padding styles and custom CSS remain on WebView.
 - Unsupported highlight geometry falls back before native chapter measurement; renderer-level checks remain in place. Native layout requests now snapshot chapter blocks and paints before asynchronous execution. Regression sources NOT EXECUTED; compilation/runtime unverified. No CI/workflow/build/APK/server action.
 
 ## Remaining pagination closure
 
-Full HighlightSpacing second-pass geometry/reflow, pill-cap metrics, text metrics and horizontal padding, custom font-provider parity, remaining HTML span styling (custom font-provider parity, relative baseline cases, margins/padding and custom spans), double-page layout, remaining page animations and authorized end-to-end validation. Source presence is not validation evidence.
+Full HighlightSpacing second-pass geometry/reflow, PILL cap/ink metrics, explicit horizontal padding, metric-changing highlight styles, custom CSS and remaining HTML span/font-provider parity, double-page layout, remaining page animations, API 28/35 rendering and authorized end-to-end validation. Source presence is not validation evidence.

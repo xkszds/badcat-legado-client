@@ -1,3 +1,9 @@
+## 1769 — Route compatible custom-font highlights through the pinned native font provider (SOURCE + CONTRACT REGRESSION ADDED; NOT RUN)
+
+- 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `c869835c749213828fa7924d3ff8b3e504cd8d2a`。
+- Call-chain review found both the early Activity markup gate and renderer support predicate rejected every non-empty `resolvedFontPath`, despite the pinned `HighlightDraw.obtainTextPaint()` path resolving `ChapterProvider.getHighlightTypeface()` and preserving the original text advance when the font does not change layout metrics. Compatible custom-font persistent highlights therefore never reached the native path. The gates now allow non-metric custom-font styles; decoration runs use the same pinned styled-paint helper for font metrics and split when font path/bold/italic differs.
+- Added markup and native-renderer contract regressions for custom-font compatibility and decoration paint reuse. Tests NOT EXECUTED; compilation and visual/API 28/35 verification remain unverified. This closes only compatible persistent-highlight fontPath rendering; HighlightSpacing reflow, PILL/horizontal-padding geometry, metric-changing styles, custom CSS and remaining HTML custom-font behavior remain open. No CI/workflow/build/APK/server/original APK/data action.
+
 ## 1768 — Keep native highlight decorations aligned with HTML font metrics (SOURCE + CONTRACT REGRESSION ADDED; NOT RUN)
 
 - 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `c11eb4ba2e4fd75380828a6f591383923a88b5fa`。
@@ -1474,11 +1480,9 @@
 
 - 仓库：xkszds/badcat-legado-client；唯一开发分支：main。
 - 固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9；不得静默升级。
-- 最新第三类任务记录：1765（进行中）；普通文本、[newpage]、inline/standalone 图片、HTML Spanned 列与常见粗体/斜体/下划线/删除线/背景色样式已接入原生测量与 Canvas；1765 新增 HTML 样式回归源码但 NOT EXECUTED。完整 HTML span 合同、HighlightSpacing 二次排版、字体供应、双页和动画仍未闭合。
-- 1695–1696 已建立不可变正文分块计划与普通文本测量过渡接线；HTML 和图片分支仍明确停止，未伪装成普通文本。
-- 1693–1694 已将章节 review count/key 与完整 request fence 接入测量页组装模型；但这仍是模型接线，不是生产阅读器分页。
-- 1697 之前的分页基础包括真实段落测量列、行几何、ReviewColumn 和测量行分页组装；所有相关测试仍 NOT EXECUTED，编译未确认。
-- 固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；`main` 是唯一开发分支。当前 HEAD 以每次任务实时读取为准。
+- 最新第三类任务记录：1769（进行中）。原生测量页 Canvas 阅读器已接入真实章节请求、请求 fence、页面进度/书签/朗读坐标和 WebView 回退；标准 HTML 常见行内样式、上下标、TypefaceSpan 与高亮装饰字体指标已迁入。1769 进一步打通兼容的高亮自定义 fontPath 与 pinned HighlightDraw/ChapterProvider 字体提供器，回归源码已补但 NOT EXECUTED。
+- 当前仍未闭合：HighlightSpacing 二次测量与重排、PILL 端帽/墨迹几何、显式横向 padding、改变文本指标的高亮样式、自定义 CSS 和剩余 HTML span/字体提供器行为、双页、翻页动画及 API 28/35 实际渲染。原生路径对未支持样式继续 fail-closed 回退 WebView。
+- 1769 未运行测试、编译、设备验证或 CI；不得将源码存在视为通过。
 
 ## 六阶段顺序
 
@@ -1491,11 +1495,11 @@
 
 ## 唯一下一步
 
-继续第三阶段真实分页生产链：
-1. 将 1703 的组装结果接入 SourceChapterActivity 的真实请求生命周期，使用完整 session/request/source/book/chapter fence；只有请求仍有效时才更新 ReadAloudReaderSession。
-2. 不以 WebView/RecyclerView 滚动估算冒充 TextPage.chapterPosition；当前 WebView CSS 自定义规则与 StaticLayout 字体/布局并不等价，必须先确定可复现的上游排版输入边界。
-3. 继续补齐 pinned HTML Spanned 剩余 span/字体/基线/边距、图片占位符与 ImageColumn、URL options/点击区域、标题/标题图片/标题编号、Ruby、替换规则、HighlightSpacing 二次排版和逐行 FontMetrics。
-4. 真实页面数据接入现有读者/朗读调用后，统一核对上游差异并完成第三阶段回归；此前不启动第一层验证、八大类验收、CI 或 APK 构建。
+继续第三类真实分页闭环，按依赖顺序推进：
+1. 迁移 pinned HighlightSpacing 的不可变计算输入与完整 Insets/ParagraphEdge/native HTML advance 语义；不读取全局 ChapterProvider/ReadBookConfig 单例。
+2. 将 metric-style spans、pill cap/ink clearance、explicit horizontal padding 和相邻 image/review gap 接入同一请求 fence 下的第二次测量与真实分页重排；保留 canonical UTF-16 文本、source-layout map、书签/朗读页偏移一致性。
+3. 处理 HTML 剩余 span/自定义字体与段落边距；每个不支持分支在精确实现完成前继续 WebView 回退。
+4. 在上述排版闭环后补齐双页与翻页动画，再统一执行 API 28/35、第一层和完整验收；此前不触发 CI 或 APK 构建。
 
 ## 执行边界
 
