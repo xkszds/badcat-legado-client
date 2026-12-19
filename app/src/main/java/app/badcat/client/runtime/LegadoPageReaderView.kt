@@ -180,6 +180,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                             canvas.drawText(it, column.startPx, baseline, defaultTextPaint)
                         }
                     }
+                    else -> Unit
                 }
             }
         }
