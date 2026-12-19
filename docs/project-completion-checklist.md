@@ -1,3 +1,11 @@
+## 1744 — Begin the native measured-page reader host (RENDERER ADDED; LIVE ACTIVITY WIRING OPEN)
+
+- 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `738850397c7d26b26aa6e286b4ec7b4c20bb5040`。
+- Added `LegadoPageReaderView`, a native single-page Canvas host that consumes the immutable measured `LegadoPageTextChapter` directly. It draws captured TextPaint columns, HTML text/rules, measured image columns, review-column fallback and button actions; it owns horizontal page navigation, page-start UTF-16 publication, column hit testing and source-aware Glide image requests with detach cleanup.
+- Corrected the prior 1742 regression: pinned SINGLE image behavior must retain `startsNewPage=true` even for the first image. The assembler's empty-page finish is a no-op, while the page-origin reset is necessary to preserve the vertically centered line coordinates. Restored that contract and corrected its first-image regression. Record 1742's opposite claim is superseded.
+- Added a source-contract regression for the native view. This is a real renderer component, but it is NOT YET wired into `SourceChapterActivity`: live model/config snapshot creation, request-fenced producer orchestration, UI handoff/fallback, progress/bookmark/read-aloud synchronization and full HTML/review style drawing remain open. No claim of active-reader integration.
+- Tests NOT EXECUTED; compilation unverified. No CI/workflow/build/APK/server/original APK/data action.
+
 ## 1743 — Preserve upstream default standalone dispatch for body images (SOURCE + REGRESSION ADDED, NOT RUN)
 
 - 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `b1b5bfc9ed52a998f1c1c328f3aa2c8e4b6d37e3`。

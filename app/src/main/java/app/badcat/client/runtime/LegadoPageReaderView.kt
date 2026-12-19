@@ -1,0 +1,243 @@
+package app.badcat.client.runtime
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.RectF
+import android.util.AttributeSet
+import android.view.MotionEvent
+import android.view.View
+import com.bumptech.glide.Glide
+import com.bumptech.glide.request.RequestOptions
+import com.bumptech.glide.request.target.CustomTarget
+import com.bumptech.glide.request.transition.Transition
+import io.legado.app.help.glide.OkHttpModelLoader
+
+/**
+ * Native single-page renderer for the independent Legado page model.
+ *
+ * It consumes only an immutable measured chapter. It never measures text, reads
+ * the active chapter cursor, or derives page offsets from WebView scroll pixels.
+ * The owning Activity supplies chapter-scoped click handlers and controls the
+ * request generation before publishing a chapter into this view.
+ */
+internal class LegadoPageReaderView @JvmOverloads constructor(
+    context: Context,
+    attrs: AttributeSet? = null,
+) : View(context, attrs) {
+
+    var onPageChanged: ((pageIndex: Int, chapterPositionUtf16: Int) -> Unit)? = null
+    var onImageClick: ((LegadoPageImageColumn) -> Unit)? = null
+    var onLinkClick: ((LegadoPageHtmlColumn) -> Unit)? = null
+    var onButtonClick: ((LegadoPageButtonColumn) -> Unit)? = null
+    var onReviewClick: ((LegadoPageReviewColumn) -> Unit)? = null
+
+    private var chapter: LegadoPageTextChapter? = null
+    private var sourceId: String = ""
+    private var pageIndex: Int = 0
+    private var downX = 0f
+    private var downY = 0f
+    private var downAt = 0L
+    private val bitmaps = LinkedHashMap<String, Bitmap>()
+    private val targets = LinkedHashMap<String, CustomTarget<Bitmap>>()
+    private val defaultTextPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply {
+        color = Color.DKGRAY
+        style = Paint.Style.FILL
+    }
+    private val rulePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.LTGRAY
+        strokeWidth = resources.displayMetrics.density
+        style = Paint.Style.STROKE
+    }
+
+    init {
+        setBackgroundColor(Color.WHITE)
+        isClickable = true
+        isFocusable = true
+        contentDescription = "分页阅读器"
+    }
+
+    val currentPageIndex: Int get() = pageIndex
+    val pageCount: Int get() = chapter?.pageSize ?: 0
+    val currentChapterPositionUtf16: Int
+        get() = chapter?.getPage(pageIndex)?.chapterPosition ?: 0
+
+    /** Publishes a completed immutable chapter; stale-request checks belong to the caller. */
+    fun submitChapter(value: LegadoPageTextChapter, imageSourceId: String) {
+        clearImageRequests()
+        chapter = value
+        sourceId = imageSourceId
+        pageIndex = 0
+        value.pages.forEach { page ->
+            page.lines.forEach { line ->
+                line.columns.filterIsInstance<LegadoPageImageColumn>()
+                    .map { it.source }.filter(String::isNotBlank).distinct()
+                    .forEach(::requestImage)
+            }
+        }
+        updateAccessibilityDescription()
+        invalidate()
+        dispatchPageChanged()
+    }
+
+    fun clearChapter() {
+        clearImageRequests()
+        chapter = null
+        pageIndex = 0
+        invalidate()
+        updateAccessibilityDescription()
+    }
+
+    fun showPage(index: Int): Boolean {
+        val pages = chapter?.pages ?: return false
+        if (index !in pages.indices || index == pageIndex) return false
+        pageIndex = index
+        updateAccessibilityDescription()
+        invalidate()
+        dispatchPageChanged()
+        return true
+    }
+
+    fun nextPage(): Boolean = showPage(pageIndex + 1)
+    fun previousPage(): Boolean = showPage(pageIndex - 1)
+
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        val page = chapter?.getPage(pageIndex) ?: return
+        val save = canvas.save()
+        canvas.translate(paddingLeft.toFloat(), paddingTop.toFloat())
+        page.lines.forEach { line ->
+            val baseline = line.lineBasePx
+            line.columns.forEach { column ->
+                when (column) {
+                    is LegadoPageTextColumn -> {
+                        val paint = line.paintMetrics?.createTextPaint() ?: defaultTextPaint
+                        canvas.drawText(column.text, column.startPx + column.drawOffsetPx, baseline, paint)
+                    }
+                    is LegadoPageHtmlColumn -> {
+                        if (column.isHorizontalRule) {
+                            canvas.drawLine(column.startPx, line.lineTopPx, column.endPx, line.lineTopPx, rulePaint)
+                        } else {
+                            val paint = line.paintMetrics?.createTextPaint() ?: defaultTextPaint
+                            paint.textSize = column.textSizePx
+                            column.textColor?.let { paint.color = it }
+                            canvas.drawText(column.text, column.startPx, baseline, paint)
+                        }
+                    }
+                    is LegadoPageImageColumn -> drawImage(canvas, line, column)
+                    is LegadoPageReviewColumn -> column.draw(canvas, null, defaultTextPaint)
+                    is LegadoPageButtonColumn -> {
+                        column.action?.takeIf(String::isNotBlank)?.let {
+                            canvas.drawText(it, column.startPx, baseline, defaultTextPaint)
+                        }
+                    }
+                }
+            }
+        }
+        canvas.restoreToCount(save)
+    }
+
+    private fun drawImage(canvas: Canvas, line: LegadoPageTextLine, column: LegadoPageImageColumn) {
+        val bitmap = bitmaps[column.source]?.takeUnless(Bitmap::isRecycled) ?: return
+        val left = column.startPx + paddingLeft
+        val right = column.endPx + paddingLeft
+        val top = line.lineTopPx + paddingTop
+        val bottom = line.lineBottomPx + paddingTop
+        if (right <= left || bottom <= top) return
+        canvas.drawBitmap(bitmap, null, RectF(left, top, right, bottom), null)
+    }
+
+    private fun requestImage(url: String) {
+        if (url in targets || url in bitmaps || sourceId.isBlank()) return
+        val target = object : CustomTarget<Bitmap>() {
+            override fun onResourceReady(resource: Bitmap, transition: Transition<in Bitmap>?) {
+                targets.remove(url)
+                if (chapter == null || sourceId.isBlank()) return
+                bitmaps[url] = resource
+                invalidate()
+            }
+
+            override fun onLoadCleared(placeholder: android.graphics.drawable.Drawable?) {
+                bitmaps.remove(url)
+                targets.remove(url)
+            }
+        }
+        targets[url] = target
+        Glide.with(this)
+            .asBitmap()
+            .load(url)
+            .apply(RequestOptions().set(OkHttpModelLoader.sourceOriginOption, sourceId))
+            .into(target)
+    }
+
+    private fun clearImageRequests() {
+        targets.values.toList().forEach { Glide.with(this).clear(it) }
+        targets.clear()
+        bitmaps.clear()
+    }
+
+    private fun hitTest(x: Float, y: Float) {
+        val page = chapter?.getPage(pageIndex) ?: return
+        val localX = x - paddingLeft
+        val localY = y - paddingTop
+        val line = page.lines.asReversed().firstOrNull { it.isTouch(localX, localY, 0f) } ?: return
+        when (val column = line.touchedColumn(localX, localY, 0f)) {
+            is LegadoPageImageColumn -> onImageClick?.invoke(column)
+            is LegadoPageHtmlColumn -> if (!column.linkUrl.isNullOrBlank()) onLinkClick?.invoke(column)
+            is LegadoPageButtonColumn -> onButtonClick?.invoke(column)
+            is LegadoPageReviewColumn -> onReviewClick?.invoke(column)
+        }
+    }
+
+    override fun onTouchEvent(event: MotionEvent): Boolean {
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                downX = event.x
+                downY = event.y
+                downAt = event.eventTime
+                return true
+            }
+            MotionEvent.ACTION_UP -> {
+                val dx = event.x - downX
+                val dy = event.y - downY
+                if (kotlin.math.abs(dx) > resources.displayMetrics.density * 48f &&
+                    kotlin.math.abs(dx) > kotlin.math.abs(dy) * 1.2f
+                ) {
+                    if (dx < 0f) nextPage() else previousPage()
+                } else if (event.eventTime - downAt < 600L) {
+                    performClick()
+                    hitTest(event.x, event.y)
+                }
+                return true
+            }
+            MotionEvent.ACTION_CANCEL -> return true
+        }
+        return true
+    }
+
+    override fun performClick(): Boolean {
+        super.performClick()
+        return true
+    }
+
+    override fun onDetachedFromWindow() {
+        clearImageRequests()
+        super.onDetachedFromWindow()
+    }
+
+    private fun dispatchPageChanged() {
+        val page = chapter?.getPage(pageIndex) ?: return
+        onPageChanged?.invoke(pageIndex, page.chapterPosition)
+    }
+
+    private fun updateAccessibilityDescription() {
+        val value = chapter
+        contentDescription = if (value == null || value.pageSize == 0) {
+            "分页阅读器，暂无内容"
+        } else {
+            "第 ${pageIndex + 1} 页，共 ${value.pageSize} 页"
+        }
+    }
+}
