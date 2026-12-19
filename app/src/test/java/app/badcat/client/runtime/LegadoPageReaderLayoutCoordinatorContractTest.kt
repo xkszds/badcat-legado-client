@@ -7,6 +7,17 @@ import java.io.File
 
 class LegadoPageReaderLayoutCoordinatorContractTest {
     @Test
+    fun nativeImageRendererLoadsBookScopedCachedFilesAfterMeasuredImageResolution() {
+        val activity = File("app/src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
+        val view = File("app/src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
+        assertTrue(activity.contains("pageReaderView.setImageFileResolver"))
+        assertTrue(activity.contains("BookHelp.getImage(models.book, source).takeIf { it.isFile }"))
+        assertTrue(view.contains("imageFileResolver?.invoke(url)?.takeIf { it.isFile }"))
+        assertTrue(view.contains(".load(cachedFile ?: requestUrl)"))
+        assertTrue(view.contains("imageFileResolver = null"))
+    }
+
+    @Test
     fun uncachedImagesFallBackToPinnedImageProviderBeforeNativeMeasurement() {
         val resolver = File("app/src/main/java/app/badcat/client/runtime/LegadoPageLayoutInputResolver.kt").readText()
         val upstream = File("app/src/main/java/app/badcat/client/runtime/LegadoPageLayoutModels.kt").readText()

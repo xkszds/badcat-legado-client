@@ -25,6 +25,7 @@ import com.bumptech.glide.Glide
 import com.bumptech.glide.request.RequestOptions
 import com.bumptech.glide.request.target.CustomTarget
 import com.bumptech.glide.request.transition.Transition
+import java.io.File
 import io.legado.app.constant.PageAnim
 import io.legado.app.help.config.AppConfig
 import io.legado.app.help.config.ReadBookConfig
@@ -60,6 +61,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
 
     private var chapter: LegadoPageTextChapter? = null
     private var sourceId: String = ""
+    @Volatile private var imageFileResolver: ((String) -> File?)? = null
     private var reviewPaintColor: Int = Color.DKGRAY
     private var pageIndex: Int = 0
     private var pageAnimMode: Int = PageAnim.noAnim
@@ -127,6 +129,11 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         contentDescription = "分页阅读器"
     }
 
+    /** Resolves the request-fenced Book image cache path for local EPUB/PDF/MOBI and downloaded images. */
+    fun setImageFileResolver(resolver: ((String) -> File?)?) {
+        imageFileResolver = resolver
+    }
+
     val currentPageIndex: Int get() = pageIndex
     val pageCount: Int get() = chapter?.pageSize ?: 0
     val currentChapterPositionUtf16: Int
@@ -190,6 +197,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         cancelPageTurn()
         clearImageRequests()
         chapter = null
+        imageFileResolver = null
         invalidateSimulationBitmaps()
         pageIndex = 0
         scrollOffsetPx = 0f
@@ -1192,9 +1200,12 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         targets[url] = target
         val matcher = AnalyzeUrl.paramPattern.matcher(url)
         val requestUrl = if (matcher.find()) url.substring(0, matcher.start()) else url
+        val cachedFile = runCatching { imageFileResolver?.invoke(url)?.takeIf { it.isFile } }.getOrNull()
         Glide.with(this)
             .asBitmap()
-            .load(requestUrl)
+            // Local book resources are stored under BookHelp's book-scoped image cache.
+            // Network/data URLs continue through the existing source-aware Glide loader.
+            .load(cachedFile ?: requestUrl)
             .apply(RequestOptions().set(OkHttpModelLoader.sourceOriginOption, sourceId))
             .into(target)
     }

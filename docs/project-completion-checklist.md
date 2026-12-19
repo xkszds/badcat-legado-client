@@ -1,3 +1,10 @@
+## 1843 — Load native reader images from the exact book-scoped cache used during measurement (SOURCE + CONTRACT REGRESSION ADDED; NOT RUN)
+
+- 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `526f684a7c6f829a2dfc601a74f26e0cfc902382`。
+- Followed the image lifecycle after 1842: the resolver now uses pinned `ImageProvider.getImageSize` to cache remote/EPUB/PDF/MOBI assets, but the Canvas view still passed every source string to Glide as a URL. Relative local-book hrefs and PDF/MOBI resource identifiers therefore had valid measured dimensions but no decodable file path at draw time.
+- Added a request-scoped `BookHelp.getImage(models.book, source)` file resolver to the live Activity → Canvas view publication path. The view now prefers an existing book-scoped cached file for bitmap decoding, while data/network URLs retain the existing source-aware Glide path. Clearing a chapter clears the resolver to avoid retaining a previous Book.
+- Added a contract regression for the measured-cache → file-decoder path and lifecycle clearing. Tests NOT EXECUTED; real EPUB/PDF/MOBI bitmap decode and chapter E2E remain unverified. No CI/workflow/APK/server/original-app/data action; UI unchanged.
+
 ## 1842 — Resolve uncached chapter images with the pinned ImageProvider before native measurement (SOURCE + CONTRACT REGRESSION ADDED; NOT RUN)
 
 - 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `2b0b08511ca4db66f814f90107dee3346a742a53`。

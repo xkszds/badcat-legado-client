@@ -64,6 +64,7 @@ import app.badcat.engine.ChapterCatalogQuery
 import app.badcat.engine.EngineResult
 import app.badcat.engine.ReadingEngine
 import io.legado.app.data.appDb
+import io.legado.app.help.book.BookHelp
 import io.legado.app.help.source.SourceHelp
 import io.legado.app.ui.login.SourceLoginJsExtensions
 import java.util.concurrent.Executors
@@ -2519,6 +2520,11 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                         pageAnimMode == io.legado.app.constant.PageAnim.scrollPageAnim ||
                         pageAnimMode == io.legado.app.constant.PageAnim.noAnim
                     pageReaderView.setBackgroundColor(background)
+                    if (nativePageAnimationSupported) {
+                        pageReaderView.setImageFileResolver { source ->
+                            BookHelp.getImage(models.book, source).takeIf { it.isFile }
+                        }
+                    }
                     if (nativePageAnimationSupported) pageReaderView.submitChapter(
                         layout.layout.chapter,
                         expectedSourceId,
