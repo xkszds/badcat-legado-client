@@ -1,3 +1,9 @@
+## 1722 — Reject body lines and page breaks before the measured title boundary (PHASE 3; SOURCE + JVM REGRESSION ADDED, NOT RUN)
+
+- 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `cd53b0b0bd97586934c17d7529ea59d02b9bb1b3`。
+- Tightened chapter assembly beyond checking the producer's declared body start: every measured body line and page-break offset must also be at or after the title's measured UTF-16 boundary, and the body's final cursor cannot move backwards. Added a regression for a stale body line even when the declared start is correct.
+- This closes the title/body boundary validation gap in the isolated assembler. Regression source NOT RUN; compilation unverified. Production reader wiring, inline title-image mapping, review insets, HTML Spanned layout and full highlight geometry remain open. No build/CI/APK/workflow/server/original-app/data action; UI unchanged.
+
 ## 1721 — Bind measured title output to body start and final chapter assembly (PHASE 3; SOURCE + JVM REGRESSION ADDED, NOT RUN)
 
 - 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `361e228bd5ab3c1eac9b1d4472c5dade2b74cfc5`。

@@ -126,9 +126,17 @@ internal object LegadoPageTextLayoutAssembler {
             "Body measurement must begin immediately after the measured title layout"
         }
         require(titleResult.measuredLines.all { line ->
-            line.chapterPosition.toLong() + line.text.length.toLong() <=
+            line.chapterPosition >= 0 &&
+                line.chapterPosition.toLong() + line.text.length.toLong() <=
                 titleResult.titleLayoutLengthUtf16.toLong()
         }) { "Title lines exceed the measured title UTF-16 range" }
+        require(bodyResult.nextLayoutPositionUtf16 >= titleResult.titleLayoutLengthUtf16)
+        require(bodyResult.measuredLines.all { it.chapterPosition >= titleResult.titleLayoutLengthUtf16 }) {
+            "Body lines precede the measured title boundary"
+        }
+        require(bodyResult.pageBreakOffsets.all { it >= titleResult.titleLayoutLengthUtf16 }) {
+            "Body page-break offsets precede the measured title boundary"
+        }
         return assembleBodyResult(
             context = context.copy(titleLayoutLength = titleResult.titleLayoutLengthUtf16),
             titleLines = titleResult.measuredLines,

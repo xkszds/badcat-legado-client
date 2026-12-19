@@ -192,6 +192,17 @@ class LegadoPageTextLayoutAssemblerTest {
             throw AssertionError("Stale body start was accepted")
         } catch (_: IllegalArgumentException) {
         }
+        try {
+            LegadoPageTextLayoutAssembler.assembleChapterResult(
+                context = context.copy(chapterTextLength = plan.sourceLengthUtf16),
+                titleResult = title,
+                bodyResult = body.copy(
+                    measuredLines = listOf(measured("body", 3, 12f, 18f, 22f, paragraph = 1)),
+                ),
+            )
+            throw AssertionError("Body line before title boundary was accepted")
+        } catch (_: IllegalArgumentException) {
+        }
     }
 
     @Test
