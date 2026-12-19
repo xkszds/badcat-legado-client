@@ -52,6 +52,7 @@ internal data class LegadoPageMeasuredLineInput(
     val reviewTrailingInsetPx: Float = 0f,
     val reviewTrailingPaddingPx: Float? = null,
     val isReviewTrailingInsetApplied: Boolean = false,
+    val paragraphDecorations: List<LegadoPageParagraphDecoration> = emptyList(),
 ) {
     init {
         require(chapterPosition >= 0 && paragraphNumber >= 0)
@@ -63,6 +64,9 @@ internal data class LegadoPageMeasuredLineInput(
                 (reviewTrailingPaddingPx == null || (reviewTrailingPaddingPx.isFinite() && reviewTrailingPaddingPx >= 0f))
         )
         require(columns.all { it.startPx.isFinite() && it.endPx.isFinite() && it.endPx >= it.startPx })
+        require(paragraphDecorations.all {
+            listOf(it.leftPx, it.topPx, it.rightPx, it.bottomPx, it.radiusPx).all { value -> value.isFinite() }
+        })
         require(listOf(justifyStartXPx, justifyGapPx, indentWidthPx).all { it.isFinite() })
         require(justifyGapPx >= 0f && indentWidthPx >= 0f)
     }
@@ -257,6 +261,12 @@ internal object LegadoPageTextLayoutAssembler {
                 justifyUsesWordSpacing = measured.justifyUsesWordSpacing,
                 indentWidthPx = measured.indentWidthPx,
                 hangingPunctuation = measured.hangingPunctuation,
+                paragraphDecorations = measured.paragraphDecorations.map { decoration ->
+                    decoration.copy(
+                        topPx = localTop + (decoration.topPx - measured.lineTopPx),
+                        bottomPx = localTop + (decoration.bottomPx - measured.lineTopPx),
+                    )
+                },
             )
             line.addColumns(measured.columns)
             pageLines += line

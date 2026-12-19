@@ -84,12 +84,12 @@ class LegadoPageHtmlLayoutProducerTest {
     }
 
     @Test
-    fun unsupportedParagraphDrawingSpansFailClosedToWebView() {
-        val inputs = listOf(
-            "<ul><li>bullet item</li></ul>",
-            "<blockquote>quoted paragraph</blockquote>",
+    fun bulletAndQuoteSpansProduceNativeParagraphDecorations() {
+        val cases = listOf(
+            "<ul><li>bullet item</li></ul>" to LegadoPageParagraphDecoration.Kind.BULLET,
+            "<blockquote>quoted paragraph</blockquote>" to LegadoPageParagraphDecoration.Kind.QUOTE,
         )
-        inputs.forEach { html ->
+        cases.forEach { (html, expectedKind) ->
             val result = LegadoPageHtmlLayoutProducer.produce(
                 html = html,
                 paint = TextPaint().apply { textSize = 20f },
@@ -101,7 +101,8 @@ class LegadoPageHtmlLayoutProducerTest {
                 imageSizes = emptyMap(),
                 visibleWidthPx = 300,
             )
-            assertFalse("Unsupported paragraph drawing span must not publish native columns: $html", result.isComplete)
+            assertTrue("Supported paragraph span should publish native lines: $html (${result.unsupportedReason})", result.isComplete)
+            assertTrue(result.measuredLines.flatMap { it.paragraphDecorations }.any { it.kind == expectedKind })
         }
     }
 

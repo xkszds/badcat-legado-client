@@ -1,3 +1,9 @@
+## 1772 — Render HTML BulletSpan and QuoteSpan through immutable page-line decorations (SOURCE + ANDROID/UNIT REGRESSIONS ADDED; NOT RUN)
+
+- 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `d5e74772d18a447106142a23fbf5448aca028287`。
+- Replaced the temporary 1771 fallback for standard HTML list/blockquote spans with actual measured decorations: the HTML producer derives bullet center/radius and quote stripe bounds from StaticLayout line geometry and pinned Android span metrics; immutable decorations travel through measured-line input, page-local assembly and the live Canvas reader. Unknown LeadingMarginSpan, LineBackgroundSpan and ReplacementSpan types still fail closed, so unsupported decorations cannot silently vanish.
+- Added Android list/blockquote production regressions, page-local coordinate assembly regression and reader draw-contract assertions. Tests NOT EXECUTED; compilation and visual/API 28/35 verification remain unverified. HighlightSpacing second-pass reflow, PILL/horizontal-padding geometry, metric-changing highlight styles, custom CSS, other unsupported HTML spans, double-page layout and page animations remain open. No CI/workflow/build/APK/server/original APK/data action.
+
 ## 1771 — Fail closed for HTML paragraph spans not drawn by the native Canvas host (SOURCE + ANDROID REGRESSION ADDED; NOT RUN)
 
 - 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `b1abd7ebfa226b5b726efc462d8bd754e7fb3e21`。
@@ -26,10 +32,10 @@
 
 Concise status for the third-category pagination migration and its first-layer validation boundary; this is not a per-run CI ledger.
 
-## Current status — record 1771
+## Current status — record 1772
 
 - Native measured-page Canvas reader is live-wired with request fencing and WebView fallback.
-- Common HTML inline and MetricAffectingSpan paint state now flow into Canvas; compatible persistent-highlight custom fontPath uses the pinned provider. Unsupported HTML paragraph drawing spans (e.g. bullets/quotes) now fail closed to WebView instead of silently disappearing. Regression sources added, NOT EXECUTED. HighlightSpacing-dependent styles and custom CSS remain on WebView.
+- Common HTML inline and MetricAffectingSpan paint state now flow into Canvas; compatible persistent-highlight custom fontPath uses the pinned provider. Standard BulletSpan/QuoteSpan now render as immutable page-line decorations; unknown paragraph drawing spans fail closed to WebView. Regression sources added, NOT EXECUTED. HighlightSpacing-dependent styles and custom CSS remain on WebView.
 - Unsupported highlight geometry falls back before native chapter measurement; renderer-level checks remain in place. Native layout requests now snapshot chapter blocks and paints before asynchronous execution. Regression sources NOT EXECUTED; compilation/runtime unverified. No CI/workflow/build/APK/server action.
 
 ## Remaining pagination closure

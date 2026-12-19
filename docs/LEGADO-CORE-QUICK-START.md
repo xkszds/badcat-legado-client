@@ -1,3 +1,9 @@
+## 1772 — Render HTML BulletSpan and QuoteSpan through immutable page-line decorations (SOURCE + ANDROID/UNIT REGRESSIONS ADDED; NOT RUN)
+
+- 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `d5e74772d18a447106142a23fbf5448aca028287`。
+- Replaced the temporary 1771 fallback for standard HTML list/blockquote spans with actual measured decorations: the HTML producer derives bullet center/radius and quote stripe bounds from StaticLayout line geometry and pinned Android span metrics; immutable decorations travel through measured-line input, page-local assembly and the live Canvas reader. Unknown LeadingMarginSpan, LineBackgroundSpan and ReplacementSpan types still fail closed, so unsupported decorations cannot silently vanish.
+- Added Android list/blockquote production regressions, page-local coordinate assembly regression and reader draw-contract assertions. Tests NOT EXECUTED; compilation and visual/API 28/35 verification remain unverified. HighlightSpacing second-pass reflow, PILL/horizontal-padding geometry, metric-changing highlight styles, custom CSS, other unsupported HTML spans, double-page layout and page animations remain open. No CI/workflow/build/APK/server/original APK/data action.
+
 ## 1771 — Fail closed for HTML paragraph spans not drawn by the native Canvas host (SOURCE + ANDROID REGRESSION ADDED; NOT RUN)
 
 - 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `b1abd7ebfa226b5b726efc462d8bd754e7fb3e21`。
@@ -1492,9 +1498,9 @@
 
 - 仓库：xkszds/badcat-legado-client；唯一开发分支：main。
 - 固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9；不得静默升级。
-- 最新第三类任务记录：1771（进行中）。原生测量页 Canvas 阅读器已接入真实章节请求、请求 fence、页面进度/书签/朗读坐标和 WebView 回退；标准 HTML 行内样式、上下标、TypefaceSpan、完整 MetricAffectingSpan paint state，以及兼容高亮自定义 fontPath 已接入绘制链。
-- 1771 为 HTML 列表/引用等未实现绘制的段落 span 增加 fail-closed 检查，避免 StaticLayout 已测量但 Canvas 漏画 bullet/quote 后仍发布原生页；Android 回归源码 NOT EXECUTED。当前仍未闭合：HighlightSpacing 二次测量与重排、PILL 端帽/墨迹几何、显式横向 padding、改变文本指标的高亮样式、自定义 CSS、其余 HTML span 绘制、双页、翻页动画和 API 28/35 实际渲染。
-- 未支持的原生样式继续回退 WebView；1771 未运行测试、编译、设备验证或 CI，不得将源码存在视为通过。
+- 最新第三类任务记录：1772（进行中）。原生测量页 Canvas 阅读器已接入真实章节请求、请求 fence、页面进度/书签/朗读坐标和 WebView 回退；标准 HTML 行内样式、上下标、TypefaceSpan、完整 MetricAffectingSpan paint state、兼容高亮自定义 fontPath，以及 HTML BulletSpan/QuoteSpan 页面装饰已接入实际绘制链。
+- 1772 将 bullet 圆点与 quote 色带从 HTML spans 测量到不可变行装饰，并贯通页面坐标变换和 Canvas 绘制；Android/单元回归源码 NOT EXECUTED。当前仍未闭合：HighlightSpacing 二次测量与重排、PILL 端帽/墨迹几何、显式横向 padding、改变文本指标的高亮样式、自定义 CSS、其他 HTML span、双页、翻页动画和 API 28/35 实际渲染。
+- 未支持的原生样式继续回退 WebView；1772 未运行测试、编译、设备验证或 CI，不得将源码存在视为通过。
 
 ## 六阶段顺序
 

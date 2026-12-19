@@ -6,6 +6,8 @@ import android.text.TextPaint
 import android.text.style.ForegroundColorSpan
 import android.text.style.ImageSpan
 import android.text.style.LeadingMarginSpan
+import android.text.style.BulletSpan
+import android.text.style.QuoteSpan
 import android.text.style.LineBackgroundSpan
 import android.text.style.ReplacementSpan
 import android.text.style.StyleSpan
@@ -66,7 +68,7 @@ internal object LegadoPageHtmlLayoutProducer {
         if (spanned.isEmpty()) return Result(emptyList(), chapterStartUtf16, topPx, true, sourceLayoutMap = sourceMap)
         val unsupportedLeadingMargin = spanned.getSpans(
             0, spanned.length, LeadingMarginSpan::class.java,
-        ).any { it !is LeadingMarginSpan.Standard }
+        ).any { it !is LeadingMarginSpan.Standard && it !is BulletSpan && it !is QuoteSpan }
         if (unsupportedLeadingMargin) {
             return incomplete(emptyList(), chapterStartUtf16 + spanned.length, topPx,
                 "html-leading-margin-decoration-unsupported")
@@ -122,6 +124,10 @@ internal object LegadoPageHtmlLayoutProducer {
                     isParagraphEnd = paragraphEnd,
                     paintMetrics = paintSnapshot,
                     columns = segmentColumns.toList(),
+                    paragraphDecorations = paragraphDecorationsFor(
+                        spanned, layout, lineIndex, segmentStart, segmentEnd,
+                        segmentTop, lineHeight, baselineOffset.toFloat(), paint,
+                    ),
                 )
                 durY += lineHeight
                 segmentColumns = ArrayList()
@@ -183,7 +189,13 @@ internal object LegadoPageHtmlLayoutProducer {
                             isScrollPageAnimation = isScrollPageAnimation,
                             touchExtensionPx = imageTouchExtensionPx,
                         )
-                        lines += imageLine.line.copy(startsNewPage = imageLine.startsNewPage)
+                        lines += imageLine.line.copy(
+                            startsNewPage = imageLine.startsNewPage,
+                            paragraphDecorations = paragraphDecorationsFor(
+                                spanned, layout, lineIndex, index, next,
+                                durY, lineHeight, baselineOffset.toFloat(), paint,
+                            ),
+                        )
                         durY = imageLine.nextTopPx
                         segmentStart = next
                     }
@@ -258,6 +270,60 @@ internal object LegadoPageHtmlLayoutProducer {
             isComplete = true,
             sourceLayoutMap = sourceMap,
         )
+    }
+
+    private fun paragraphDecorationsFor(
+        spanned: Spanned,
+        layout: StaticLayout,
+        lineIndex: Int,
+        segmentStart: Int,
+        segmentEnd: Int,
+        topPx: Float,
+        lineHeightPx: Float,
+        baselineOffsetPx: Float,
+        paint: TextPaint,
+    ): List<LegadoPageParagraphDecoration> {
+        if (segmentEnd <= segmentStart) return emptyList()
+        val result = ArrayList<LegadoPageParagraphDecoration>(2)
+        val direction = layout.getParagraphDirection(lineIndex)
+        val lineLeft = layout.getLineLeft(lineIndex)
+        val lineRight = layout.getLineRight(lineIndex)
+        spanned.getSpans(segmentStart, segmentEnd, QuoteSpan::class.java).firstOrNull()?.let { quote ->
+            val stripeWidth = quote.stripeWidth.toFloat().coerceAtLeast(0f)
+            val gapWidth = quote.gapWidth.toFloat().coerceAtLeast(0f)
+            if (stripeWidth > 0f) {
+                val left = if (direction >= 0) lineLeft - gapWidth - stripeWidth else lineRight + gapWidth
+                result += LegadoPageParagraphDecoration(
+                    kind = LegadoPageParagraphDecoration.Kind.QUOTE,
+                    leftPx = left,
+                    topPx = topPx,
+                    rightPx = left + stripeWidth,
+                    bottomPx = topPx + lineHeightPx,
+                    color = quote.color,
+                )
+            }
+        }
+        val bullet = spanned.getSpans(segmentStart, segmentEnd, BulletSpan::class.java)
+            .firstOrNull { span -> spanned.getSpanStart(span) in segmentStart until segmentEnd }
+        if (bullet != null) {
+            val gapWidth = bullet.gapWidth.toFloat().coerceAtLeast(0f)
+            val margin = bullet.getLeadingMargin(true).toFloat()
+            val radius = ((margin - gapWidth) / 2f).takeIf { it.isFinite() && it > 0f }
+                ?: (paint.density.coerceAtLeast(0.1f) * 2f)
+            val centerX = if (direction >= 0) lineLeft - gapWidth - radius else lineRight + gapWidth + radius
+            val metrics = paint.fontMetrics
+            val centerY = topPx + baselineOffsetPx + (metrics.ascent + metrics.descent) / 2f
+            result += LegadoPageParagraphDecoration(
+                kind = LegadoPageParagraphDecoration.Kind.BULLET,
+                leftPx = centerX - radius,
+                topPx = centerY - radius,
+                rightPx = centerX + radius,
+                bottomPx = centerY + radius,
+                color = if (bullet.wantColor) bullet.color else paint.color,
+                radiusPx = radius,
+            )
+        }
+        return result
     }
 
     private fun incomplete(

@@ -38,6 +38,27 @@ class LegadoPageTextLayoutAssemblerTest {
     )
 
     @Test
+    fun paragraphDecorationCoordinatesFollowMeasuredLineIntoPageLocalSpace() {
+        val decoration = LegadoPageParagraphDecoration(
+            kind = LegadoPageParagraphDecoration.Kind.QUOTE,
+            leftPx = 4f, topPx = 14f, rightPx = 8f, bottomPx = 30f, color = 0xff123456.toInt(),
+        )
+        val line = LegadoPageMeasuredLineInput(
+            text = "quote", chapterPosition = 0, paragraphNumber = 1,
+            lineTopPx = 10f, lineBasePx = 25f, lineBottomPx = 30f,
+            paragraphDecorations = listOf(decoration),
+        )
+        val chapter = LegadoPageTextLayoutAssembler.assemble(
+            context.copy(pageHeightPx = 100f), listOf(line), isCompleted = true,
+        )
+        val actual = chapter.getPage(0)!!.lines.single().paragraphDecorations.single()
+        assertEquals(4f, actual.topPx, 0.001f)
+        assertEquals(20f, actual.bottomPx, 0.001f)
+        assertEquals(4f, actual.leftPx, 0.001f)
+        assertEquals(8f, actual.rightPx, 0.001f)
+    }
+
+    @Test
     fun measuredVerticalBoundsCreatePagesAndResetPageLocalCoordinates() {
         val chapter = LegadoPageTextLayoutAssembler.assemble(
             context,

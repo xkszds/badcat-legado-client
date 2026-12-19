@@ -6,6 +6,23 @@ package app.badcat.client.runtime
  * Coordinates are physical pixels. Implementations must use only the immutable
  * inputs captured for that layout; they must not consult the active reader cursor.
  */
+internal data class LegadoPageParagraphDecoration(
+    val kind: Kind,
+    val leftPx: Float,
+    val topPx: Float,
+    val rightPx: Float,
+    val bottomPx: Float,
+    val color: Int,
+    val radiusPx: Float = 0f,
+) {
+    enum class Kind { BULLET, QUOTE }
+    init {
+        require(listOf(leftPx, topPx, rightPx, bottomPx, radiusPx).all { it.isFinite() })
+        require(rightPx >= leftPx && bottomPx >= topPx && radiusPx >= 0f)
+        if (kind == Kind.BULLET) require(radiusPx > 0f)
+    }
+}
+
 internal interface LegadoPageMeasuredColumn {
     val startPx: Float
     val endPx: Float
@@ -41,7 +58,10 @@ internal class LegadoPageTextLine(
     val reviewTrailingInsetPx: Float = 0f,
     val reviewTrailingPaddingPx: Float? = null,
     val isReviewTrailingInsetApplied: Boolean = false,
+    paragraphDecorations: List<LegadoPageParagraphDecoration> = emptyList(),
 ) {
+    val paragraphDecorations: List<LegadoPageParagraphDecoration> =
+        java.util.Collections.unmodifiableList(paragraphDecorations.toList())
     private val measuredColumns = ArrayList<LegadoPageMeasuredColumn>()
 
     init {

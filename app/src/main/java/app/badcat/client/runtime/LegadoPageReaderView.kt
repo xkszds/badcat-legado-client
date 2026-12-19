@@ -146,6 +146,24 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         val save = canvas.save()
         canvas.translate(paddingLeft.toFloat(), paddingTop.toFloat())
         page.lines.forEach { line ->
+            line.paragraphDecorations.forEach { decoration ->
+                val decorationPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    color = decoration.color
+                    style = Paint.Style.FILL
+                }
+                when (decoration.kind) {
+                    LegadoPageParagraphDecoration.Kind.BULLET -> canvas.drawCircle(
+                        (decoration.leftPx + decoration.rightPx) / 2f,
+                        (decoration.topPx + decoration.bottomPx) / 2f,
+                        decoration.radiusPx,
+                        decorationPaint,
+                    )
+                    LegadoPageParagraphDecoration.Kind.QUOTE -> canvas.drawRect(
+                        decoration.leftPx, decoration.topPx, decoration.rightPx, decoration.bottomPx,
+                        decorationPaint,
+                    )
+                }
+            }
             val baseline = line.lineBasePx
             LegadoPageHighlightRenderer.drawFills(
                 canvas, line, highlightRanges, resources.displayMetrics.density,
