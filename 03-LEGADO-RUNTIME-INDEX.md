@@ -1,3 +1,9 @@
+## 1771 — Fail closed for HTML paragraph spans not drawn by the native Canvas host (SOURCE + ANDROID REGRESSION ADDED; NOT RUN)
+
+- 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `b1abd7ebfa226b5b726efc462d8bd754e7fb3e21`。
+- Call-chain audit found StaticLayout honored HTML BulletSpan/QuoteSpan and other paragraph drawing spans, but the native column model retained only glyph columns; publishing those chapters silently omitted bullets, quote stripes and line backgrounds. The HTML producer now rejects unsupported non-standard LeadingMarginSpan, LineBackgroundSpan and unknown ReplacementSpan before creating a publishable native layout. Standard leading-margin geometry remains measured by StaticLayout; known image/button/horizontal-rule replacement spans retain their dedicated producers. The live coordinator therefore keeps these unsupported chapters on the established WebView fallback.
+- Added Android regressions for unordered-list and blockquote HTML. Tests NOT EXECUTED; compilation and API 28/35 rendering remain unverified. This is a correctness guard, not a claim that native list/quote drawing is implemented. HighlightSpacing second-pass reflow, PILL/horizontal-padding geometry, metric-changing highlight styles, custom CSS, remaining HTML span drawing, double-page layout and page animations remain open. No CI/workflow/build/APK/server/original APK/data action.
+
 ## 1770 — Preserve complete MetricAffectingSpan paint state in native HTML columns (SOURCE + ANDROID REGRESSION ADDED; NOT RUN)
 
 - 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `41c58981de8ed639f4ab224fcb9cddd52d1ff8d8`。

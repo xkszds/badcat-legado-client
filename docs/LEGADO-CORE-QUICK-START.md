@@ -1,3 +1,9 @@
+## 1771 — Fail closed for HTML paragraph spans not drawn by the native Canvas host (SOURCE + ANDROID REGRESSION ADDED; NOT RUN)
+
+- 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `b1abd7ebfa226b5b726efc462d8bd754e7fb3e21`。
+- Call-chain audit found StaticLayout honored HTML BulletSpan/QuoteSpan and other paragraph drawing spans, but the native column model retained only glyph columns; publishing those chapters silently omitted bullets, quote stripes and line backgrounds. The HTML producer now rejects unsupported non-standard LeadingMarginSpan, LineBackgroundSpan and unknown ReplacementSpan before creating a publishable native layout. Standard leading-margin geometry remains measured by StaticLayout; known image/button/horizontal-rule replacement spans retain their dedicated producers. The live coordinator therefore keeps these unsupported chapters on the established WebView fallback.
+- Added Android regressions for unordered-list and blockquote HTML. Tests NOT EXECUTED; compilation and API 28/35 rendering remain unverified. This is a correctness guard, not a claim that native list/quote drawing is implemented. HighlightSpacing second-pass reflow, PILL/horizontal-padding geometry, metric-changing highlight styles, custom CSS, remaining HTML span drawing, double-page layout and page animations remain open. No CI/workflow/build/APK/server/original APK/data action.
+
 ## 1770 — Preserve complete MetricAffectingSpan paint state in native HTML columns (SOURCE + ANDROID REGRESSION ADDED; NOT RUN)
 
 - 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `41c58981de8ed639f4ab224fcb9cddd52d1ff8d8`。
@@ -1486,9 +1492,9 @@
 
 - 仓库：xkszds/badcat-legado-client；唯一开发分支：main。
 - 固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9；不得静默升级。
-- 最新第三类任务记录：1770（进行中）。原生测量页 Canvas 阅读器已接入真实章节请求、请求 fence、页面进度/书签/朗读坐标和 WebView 回退；标准 HTML 常见行内样式、上下标、TypefaceSpan、自定义 MetricAffectingSpan 完整 paint state，以及兼容高亮自定义 fontPath 已接入实际绘制链。
-- 1770 增加完整 MetricAffectingSpan paint-state 快照、修复 renderer 中缺失的 sameBaseTextMetrics 实现，并添加 Android 回归源码；NOT EXECUTED。当前仍未闭合：HighlightSpacing 二次测量与重排、PILL 端帽/墨迹几何、显式横向 padding、改变文本指标的高亮样式、自定义 CSS、未被 paint snapshot 表达的 HTML span、双页、翻页动画和 API 28/35 实际渲染。
-- 未支持的原生样式继续 fail-closed 回退 WebView；1770 未运行测试、编译、设备验证或 CI，不得将源码存在视为通过。
+- 最新第三类任务记录：1771（进行中）。原生测量页 Canvas 阅读器已接入真实章节请求、请求 fence、页面进度/书签/朗读坐标和 WebView 回退；标准 HTML 行内样式、上下标、TypefaceSpan、完整 MetricAffectingSpan paint state，以及兼容高亮自定义 fontPath 已接入绘制链。
+- 1771 为 HTML 列表/引用等未实现绘制的段落 span 增加 fail-closed 检查，避免 StaticLayout 已测量但 Canvas 漏画 bullet/quote 后仍发布原生页；Android 回归源码 NOT EXECUTED。当前仍未闭合：HighlightSpacing 二次测量与重排、PILL 端帽/墨迹几何、显式横向 padding、改变文本指标的高亮样式、自定义 CSS、其余 HTML span 绘制、双页、翻页动画和 API 28/35 实际渲染。
+- 未支持的原生样式继续回退 WebView；1771 未运行测试、编译、设备验证或 CI，不得将源码存在视为通过。
 
 ## 六阶段顺序
 

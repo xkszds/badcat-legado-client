@@ -1,6 +1,7 @@
 package app.badcat.client.runtime
 
 import android.text.TextPaint
+import org.junit.Assert.assertFalse
 import android.text.SpannableString
 import android.text.Spanned
 import android.text.style.MetricAffectingSpan
@@ -80,6 +81,28 @@ class LegadoPageHtmlLayoutProducerTest {
         assertTrue(wide.isFakeBoldText)
         assertEquals("kern", wide.fontFeatureSettings)
         assertEquals("'wght' 650", wide.fontVariationSettings)
+    }
+
+    @Test
+    fun unsupportedParagraphDrawingSpansFailClosedToWebView() {
+        val inputs = listOf(
+            "<ul><li>bullet item</li></ul>",
+            "<blockquote>quoted paragraph</blockquote>",
+        )
+        inputs.forEach { html ->
+            val result = LegadoPageHtmlLayoutProducer.produce(
+                html = html,
+                paint = TextPaint().apply { textSize = 20f },
+                chapterStartUtf16 = 0,
+                paragraphNumber = 1,
+                topPx = 0f,
+                lineWidthPx = 300,
+                imageStyle = null,
+                imageSizes = emptyMap(),
+                visibleWidthPx = 300,
+            )
+            assertFalse("Unsupported paragraph drawing span must not publish native columns: $html", result.isComplete)
+        }
     }
 
     @Test

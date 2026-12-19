@@ -5,6 +5,9 @@ import android.text.StaticLayout
 import android.text.TextPaint
 import android.text.style.ForegroundColorSpan
 import android.text.style.ImageSpan
+import android.text.style.LeadingMarginSpan
+import android.text.style.LineBackgroundSpan
+import android.text.style.ReplacementSpan
 import android.text.style.StyleSpan
 import android.text.style.UnderlineSpan
 import android.text.style.StrikethroughSpan
@@ -61,6 +64,28 @@ internal object LegadoPageHtmlLayoutProducer {
             return incomplete(emptyList(), chapterStartUtf16, topPx, "html-span-offset-mismatch")
         }
         if (spanned.isEmpty()) return Result(emptyList(), chapterStartUtf16, topPx, true, sourceLayoutMap = sourceMap)
+        val unsupportedLeadingMargin = spanned.getSpans(
+            0, spanned.length, LeadingMarginSpan::class.java,
+        ).any { it !is LeadingMarginSpan.Standard }
+        if (unsupportedLeadingMargin) {
+            return incomplete(emptyList(), chapterStartUtf16 + spanned.length, topPx,
+                "html-leading-margin-decoration-unsupported")
+        }
+        if (spanned.getSpans(0, spanned.length, LineBackgroundSpan::class.java).isNotEmpty()) {
+            return incomplete(emptyList(), chapterStartUtf16 + spanned.length, topPx,
+                "html-line-background-span-unsupported")
+        }
+        val unsupportedReplacement = spanned.getSpans(
+            0, spanned.length, ReplacementSpan::class.java,
+        ).any { span ->
+            span !is ImageSpan &&
+                span !is LegadoPageHtmlSpannedParser.ButtonSpan &&
+                span !is LegadoPageHtmlSpannedParser.HorizontalRuleSpan
+        }
+        if (unsupportedReplacement) {
+            return incomplete(emptyList(), chapterStartUtf16 + spanned.length, topPx,
+                "html-replacement-span-unsupported")
+        }
         val layout = StaticLayout.Builder
             .obtain(spanned, 0, spanned.length, paint, lineWidthPx)
             .setAlignment(Layout.Alignment.ALIGN_NORMAL)
