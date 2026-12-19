@@ -119,6 +119,8 @@ internal object ReaderCssDocument {
         """.trimIndent()
     }
 
+    internal fun hasActiveCss(context: Context): Boolean = activeCss(context).isNotBlank()
+
     private fun activeCss(context: Context): String = runCatching {
         val prefs = context.getSharedPreferences("reader_css_profiles", Context.MODE_PRIVATE)
         val rawProfiles = prefs.getString("profiles_v1", "[]") ?: "[]"

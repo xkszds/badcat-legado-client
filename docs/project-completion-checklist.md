@@ -1,3 +1,10 @@
+## 1753 — Keep custom CSS and highlighted HTML on the compatible WebView path (SOURCE + FALLBACK POLICY UPDATED)
+
+- 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `b845add59ff0cf2e7a7ee4b3557264c555f28b20`。
+- Exposed a read-only active-CSS check and made native pagination fail closed to the existing WebView whenever an enabled custom CSS profile or non-empty rendered highlight markup is active. This prevents the new Canvas host from silently discarding user CSS/manual highlight styling it does not yet reproduce.
+- Native paragraph indentation now avoids applying a second indent when the processed chapter content already carries the pinned indentation.
+- Native rendering remains an incremental path: unsupported CSS/highlight chapters continue using the existing WebView. Tests NOT EXECUTED; compilation/runtime unverified. No CI/workflow/build/APK/server/original APK/data action.
+
 ## 1752 — Match native title/body paint defaults to the active Legado reader config (SOURCE UPDATED, NOT RUN)
 
 - 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `8c0345580077d1b166d2ece74102a529d2c94d55`。

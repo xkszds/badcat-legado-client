@@ -2174,7 +2174,9 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
 
     private fun scheduleNativePageLayout() {
         if (!::pageReaderView.isInitialized || currentChapterText.isBlank() ||
-            currentChapterUrl.isBlank() || currentIndex < 0 || paragraphModeActive
+            currentChapterUrl.isBlank() || currentIndex < 0 || paragraphModeActive ||
+            ReaderCssDocument.hasActiveCss(this) ||
+            currentHighlightMarkup?.let { it.bodyHtml.isNotBlank() || it.titleHtml.isNotBlank() } == true
         ) return
         val generation = ++nativePageLayoutGeneration
         nativePageLayoutJob?.cancel()
@@ -2311,7 +2313,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                         isRequestCurrent = current,
                         reviewIconSvgTemplate = ReadBookConfig.reviewIconSvg,
                     ) ?: return@launch
-                    val indent = ReadBookConfig.paragraphIndent
+                    val indent = if (currentChapterParagraphIndentApplied) "" else ReadBookConfig.paragraphIndent
                     val indentCount = indent.codePointCount(0, indent.length)
                     val imageSpacing = ReadBookConfig.paragraphSpacing * density
                     val layout = LegadoPageReaderLayoutCoordinator.layout(
