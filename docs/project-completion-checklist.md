@@ -1,3 +1,9 @@
+## 永久执行要求（用户明确要求）
+
+发现任何缺口、失败或阻塞，必须继续追到实际源码、调用链、数据/状态流和固定上游契约；在当前授权范围内能修的，直接完成最小完整修复、回归测试和必要文档同步，并复查闭环。不得仅发现、列出、解释后就汇报，也不得把可修问题留给用户催促或下一轮。只有当前可修范围全部处理并复核后才能汇报。确有客观阻塞或超出授权边界时，先穷尽可执行排查与替代路径，提供具体证据和唯一所需条件；不得越权执行 CI、构建/APK、工作流或服务器操作。
+
+---
+
 ## 1708 — Preserve horizontal page origin for standalone image columns (PHASE 3; SOURCE + INSTRUMENTATION REGRESSION UPDATED, NOT RUN)
 
 - 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `9da3b27c40d9de69edc1e3a98d4c39cba838e657`。

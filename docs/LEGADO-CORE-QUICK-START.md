@@ -1,3 +1,11 @@
+## 强制执行要求：发现缺口必须继续修复，不得只汇报
+
+- 发现缺口、失败或阻塞后，继续追到实际源码、调用链、数据/状态流及固定上游契约；当前授权范围内能修的，直接修复并补回归测试、同步文档、复查闭环。
+- 不得把“发现问题/列出待办/解释原因”当作阶段成果，不得提前把可修问题交给用户或留到下一轮。只有当前可修范围完成并复核后才汇报。
+- 若确有客观阻塞或超出授权边界，必须先完成所有可执行排查与替代路径，并给出具体证据及唯一所需条件；不得因此越权启动 CI、构建/APK、修改工作流或使用服务器。
+
+---
+
 ## 1708 — Preserve horizontal page origin for standalone image columns (PHASE 3; SOURCE + INSTRUMENTATION REGRESSION UPDATED, NOT RUN)
 
 - 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `9da3b27c40d9de69edc1e3a98d4c39cba838e657`。
