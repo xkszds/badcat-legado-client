@@ -50,7 +50,7 @@ class LegadoPageHighlightSpacingTest {
         assertTrue(adjusted.startPx > 10f)
         assertEquals(70f, adjusted.endPx, 0f)
         assertEquals(1, result.paragraphEdges.size)
-        assertEquals(1, result.paragraphEdges.single().endUtf16)
+        assertEquals(2, result.paragraphEdges.single().endUtf16)
     }
 
     @Test
@@ -308,6 +308,78 @@ class LegadoPageHighlightSpacingTest {
         assertEquals(60f, compressedImage.endPx, 0f)
         assertEquals(listOf(0, 1, 3, 4), compressed.measuredLines.map { it.chapterPosition })
         assertEquals(4, compressedImage.chapterStart)
+    }
+
+    @Test
+    fun paragraphEndSeparatesRepeatedParagraphNumbersBeforeImageClearance() {
+        val paint = TextPaint().apply { textSize = 20f; density = 1f }
+        val metrics = LegadoPageTextPaintMetrics.capture(paint)
+        val firstParagraph = LegadoPageMeasuredLineInput(
+            text = "A", chapterPosition = 0, paragraphNumber = 7,
+            lineTopPx = 0f, lineBasePx = 20f, lineBottomPx = 24f,
+            isParagraphEnd = true, paintMetrics = metrics,
+            columns = listOf(LegadoPageTextColumn(0f, 10f, 0, 1, "A")),
+        )
+        val nextParagraphImage = LegadoPageMeasuredLineInput(
+            text = " ", chapterPosition = 1, paragraphNumber = 7,
+            lineTopPx = 24f, lineBasePx = 54f, lineBottomPx = 54f,
+            isImage = true, isParagraphEnd = true,
+            columns = listOf(LegadoPageImageColumn(
+                10f, 70f, 1, "next.png", LegadoPageImageSize(60, 30), 0f,
+            )),
+        )
+        val result = LegadoPageHighlightSpacing.resolve(
+            listOf(firstParagraph, nextParagraphImage),
+            listOf(LegadoPageHighlightRange(
+                0, 1, HighlightStyle(fill = Color.RED, fillShape = HighlightStyle.FillShape.PILL),
+            )),
+        )
+        val image = result.measuredLines.last().columns.single() as LegadoPageImageColumn
+        assertEquals(10f, image.startPx, 0f)
+        assertEquals(1, result.paragraphEdges.size)
+        assertEquals(0, result.paragraphEdges.single().startUtf16)
+        assertEquals(1, result.paragraphEdges.single().endUtf16)
+    }
+
+    @Test
+    fun multipleHighlightRunsProduceOneParagraphWideEdgeWithMaximumPadding() {
+        val paint = TextPaint().apply { textSize = 20f; density = 1f }
+        val metrics = LegadoPageTextPaintMetrics.capture(paint)
+        val lines = listOf(
+            LegadoPageMeasuredLineInput(
+                text = "A", chapterPosition = 0, paragraphNumber = 4,
+                lineTopPx = 0f, lineBasePx = 20f, lineBottomPx = 24f,
+                paintMetrics = metrics, columns = listOf(LegadoPageTextColumn(0f, 10f, 0, 1, "A")),
+            ),
+            LegadoPageMeasuredLineInput(
+                text = "B", chapterPosition = 1, paragraphNumber = 4,
+                lineTopPx = 24f, lineBasePx = 44f, lineBottomPx = 48f,
+                paintMetrics = metrics, columns = listOf(LegadoPageTextColumn(0f, 10f, 1, 2, "B")),
+            ),
+            LegadoPageMeasuredLineInput(
+                text = "C", chapterPosition = 2, paragraphNumber = 4,
+                lineTopPx = 48f, lineBasePx = 68f, lineBottomPx = 72f,
+                isParagraphEnd = true, paintMetrics = metrics,
+                columns = listOf(LegadoPageTextColumn(0f, 10f, 2, 3, "C")),
+            ),
+        )
+        val result = LegadoPageHighlightSpacing.resolve(
+            lines,
+            listOf(
+                LegadoPageHighlightRange(
+                    0, 1, HighlightStyle(horizontalPadding = 4f, reserveTextSpace = true),
+                ),
+                LegadoPageHighlightRange(
+                    2, 3, HighlightStyle(horizontalPadding = 12f, reserveTextSpace = true),
+                ),
+            ),
+        )
+        assertEquals(1, result.paragraphEdges.size)
+        assertEquals(0, result.paragraphEdges.single().startUtf16)
+        assertEquals(3, result.paragraphEdges.single().endUtf16)
+        assertEquals(4, result.paragraphEdges.single().paragraphNumber)
+        assertTrue(result.paragraphEdges.single().paddingPx > 12f)
+        assertTrue(result.paragraphEdges.single().explicit)
     }
 
     @Test

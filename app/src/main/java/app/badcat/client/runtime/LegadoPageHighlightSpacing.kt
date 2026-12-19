@@ -48,18 +48,28 @@ internal object LegadoPageHighlightSpacing {
         if (measuredLines.isEmpty() || ranges.isEmpty()) return Result(measuredLines, emptyList())
 
         val mutableColumns = measuredLines.map { it.columns.toMutableList() }
-        val paragraphs = LinkedHashMap<Int, MutableList<Cell>>()
+        // Match upstream paragraph boundaries, not paragraphNumber identity:
+        // numbers can repeat across HTML/title runs and across reconstructed lines.
+        val paragraphs = ArrayList<MutableList<Cell>>()
+        var paragraphCells = ArrayList<Cell>()
         measuredLines.forEachIndexed { lineIndex, line ->
             line.columns.forEachIndexed { columnIndex, raw ->
                 val column = raw as? LegadoPageTypedColumn ?: return@forEachIndexed
-                paragraphs.getOrPut(line.paragraphNumber) { ArrayList() }
-                    .add(Cell(lineIndex, columnIndex, column, styleFor(column, ranges)))
+                paragraphCells += Cell(lineIndex, columnIndex, column, styleFor(column, ranges))
+            }
+            if (line.isParagraphEnd && paragraphCells.isNotEmpty()) {
+                paragraphs += paragraphCells
+                paragraphCells = ArrayList()
             }
         }
+        if (paragraphCells.isNotEmpty()) paragraphs += paragraphCells
 
         val edges = ArrayList<ParagraphEdge>()
-        paragraphs.forEach { (paragraphNumber, cells) ->
+        paragraphs.forEach { cells ->
             measureNativeAdvances(cells, measuredLines, punctuationMode)
+            var paragraphEdgePaddingPx = 0f
+            var paragraphHasExplicitPadding = false
+            var paragraphReviewGapPx = 0f
             var index = 0
             while (index < cells.size) {
                 val first = cells[index]
@@ -106,16 +116,28 @@ internal object LegadoPageHighlightSpacing {
                             advance(cell, cell.column, lines).toDouble()
                         }.toFloat()
                     } else 0f
-                    edges += ParagraphEdge(
-                        startUtf16 = first.column.chapterStart,
-                        endUtf16 = run.last().column.chapterEnd,
-                        paddingPx = padding,
-                        explicit = explicit,
-                        paragraphNumber = paragraphNumber,
-                        reviewGapPx = if (reviewEligible) (padding - trailingAdvance).coerceAtLeast(0f) else 0f,
-                    )
+                    paragraphEdgePaddingPx = maxOf(paragraphEdgePaddingPx, padding)
+                    paragraphHasExplicitPadding = paragraphHasExplicitPadding || explicit
+                    if (reviewEligible) {
+                        paragraphReviewGapPx = maxOf(
+                            paragraphReviewGapPx,
+                            (padding - trailingAdvance).coerceAtLeast(0f),
+                        )
+                    }
                 }
                 index = end
+            }
+            if (paragraphEdgePaddingPx > 0f) {
+                val first = cells.first()
+                val tail = cells.last()
+                edges += ParagraphEdge(
+                    startUtf16 = first.column.chapterStart,
+                    endUtf16 = tail.column.chapterEnd,
+                    paddingPx = paragraphEdgePaddingPx,
+                    explicit = paragraphHasExplicitPadding,
+                    paragraphNumber = tail.line.paragraphNumber,
+                    reviewGapPx = paragraphReviewGapPx,
+                )
             }
         }
 

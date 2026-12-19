@@ -77,7 +77,11 @@ internal object LegadoPageReviewColumnProducer {
             val textEnd = line.columns.maxOfOrNull { it.endPx } ?: 0f
             val reviewGapPx = if (line.isParagraphEnd) {
                 paragraphEdges.asSequence()
-                    .filter { it.paragraphNumber == line.paragraphNumber }
+                    .filter { edge ->
+                        edge.paragraphNumber == line.paragraphNumber &&
+                            edge.startUtf16 <= line.chapterPosition &&
+                            edge.endUtf16 >= line.chapterPosition + line.text.length
+                    }
                     .maxOfOrNull { it.reviewGapPx } ?: 0f
             } else 0f
             val bounds = metrics.columnBounds(

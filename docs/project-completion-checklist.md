@@ -1,3 +1,11 @@
+## 1826 — Match HighlightSpacing paragraph boundaries and paragraph-wide edge aggregation (SOURCE + REGRESSION ADDED; NOT RUN)
+
+- 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `fedad17eccd3b11cb03a8e5d47a526ecbf9c0b2e`。
+- Replaced paragraph grouping by `paragraphNumber` with the pinned `TextLine.isParagraphEnd` boundary walk. This prevents repeated paragraph numbers from joining separate paragraphs and lets a soft page/line wrap remain inside one paragraph.
+- Highlight edge padding is now aggregated once per paragraph using the maximum run padding and combined explicit-padding state; the residual review gap is retained for the paragraph tail. Review-column placement now matches both paragraph number and the edge's UTF-16 range, preventing a repeated paragraph number from borrowing another paragraph's review gap.
+- Added Android/JVM regression sources for repeated paragraph numbers beside images, multiple highlight runs in one paragraph, paragraph-wide edge range, and range-scoped review gap. Static source/contract checks PASS; Android/JUnit tests NOT EXECUTED. No CI/workflow/APK/server/original APK/data action.
+- Remaining HighlightSpacing parity: complete per-cell inset/metric result parity and native HTML advance behavior still need upstream-level fixtures, followed by API 28/35 and real-chapter verification.
+
 ## 1825 — Parse inline and embedded e-book CSS without forcing WebView fallback (SOURCE + SOURCE-MAP + REGRESSION ADDED; NOT RUN)
 
 - 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `869373d8efafa8a5b954d1bccd6097ff85230123`。

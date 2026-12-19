@@ -70,6 +70,36 @@ class LegadoPageReviewColumnProducerTest {
         ),
     )
 
+    @Test
+    fun reviewGapUsesTheMatchingParagraphRangeWhenNumbersRepeat() {
+        val source = listOf(
+            LegadoPageMeasuredLineInput(
+                text = "A", chapterPosition = 0, paragraphNumber = 3,
+                lineTopPx = 0f, lineBasePx = 18f, lineBottomPx = 22f,
+                isParagraphEnd = true,
+                columns = listOf(LegadoPageTextColumn(40f, 100f, 0, 1, "A")),
+            ),
+            LegadoPageMeasuredLineInput(
+                text = "B", chapterPosition = 1, paragraphNumber = 3,
+                lineTopPx = 30f, lineBasePx = 48f, lineBottomPx = 52f,
+                isParagraphEnd = true,
+                columns = listOf(LegadoPageTextColumn(40f, 100f, 1, 2, "B")),
+            ),
+        )
+        val reviewSnapshot = LegadoPageReviewSnapshot(
+            counts = mapOf(3 to 2), keys = mapOf(3 to "body-review"), providerAvailable = true,
+        )
+        val reviewInputs = inputs().copy(reviews = reviewSnapshot)
+        val edges = listOf(
+            LegadoPageHighlightSpacing.ParagraphEdge(0, 1, 10f, true, 3, 5f),
+            LegadoPageHighlightSpacing.ParagraphEdge(1, 2, 20f, true, 3, 15f),
+        )
+        val attached = LegadoPageReviewColumnProducer.attach(source, reviewInputs, edges)
+        val first = attached[0].columns.filterIsInstance<LegadoPageReviewColumn>().single()
+        val second = attached[1].columns.filterIsInstance<LegadoPageReviewColumn>().single()
+        assertEquals(10f, second.startPx - first.startPx, 0.001f)
+    }
+
     @Test fun assemblerAttachesTitleAndParagraphReviewColumnsWithKeys() {
         val context = LegadoPageTextLayoutContext(
             chapterIndex = 7, chapterUrl = "chapter-7", title = "Title",
