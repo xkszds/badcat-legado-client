@@ -29,6 +29,7 @@ internal object LegadoPageReaderLayoutCoordinator {
         val titleLineHeightPx: Float,
         val lineSpacingMultiplier: Float,
         val titleTopSpacingPx: Float,
+        val titleBottomSpacingPx: Float = 0f,
         val titleParagraphSpacingTenths: Float,
         val imageParagraphSpacingPx: Float,
         val punctuationMode: PunctuationCompressMode,
@@ -48,12 +49,12 @@ internal object LegadoPageReaderLayoutCoordinator {
             require(bodyTextList.size <= MAX_BODY_BLOCKS)
             require(listOf(
                 bodyLineHeightPx, titleLineHeightPx, lineSpacingMultiplier,
-                titleTopSpacingPx, titleParagraphSpacingTenths, imageParagraphSpacingPx,
+                titleTopSpacingPx, titleBottomSpacingPx, titleParagraphSpacingTenths, imageParagraphSpacingPx,
                 indentCharWidthPx, titleTrailingInsetPx, imageHorizontalOriginPx,
                 imageTouchExtensionPx,
             ).all { it.isFinite() })
             require(bodyLineHeightPx > 0f && titleLineHeightPx > 0f && lineSpacingMultiplier > 0f)
-            require(titleTopSpacingPx >= 0f && titleParagraphSpacingTenths >= 0f)
+            require(titleTopSpacingPx >= 0f && titleBottomSpacingPx >= 0f && titleParagraphSpacingTenths >= 0f)
             require(imageParagraphSpacingPx >= 0f && indentCodePoints >= 0 && indentCharWidthPx >= 0f)
             require(titleTrailingInsetPx >= 0f && imageTouchExtensionPx >= 0f)
         }
@@ -66,8 +67,7 @@ internal object LegadoPageReaderLayoutCoordinator {
     ) {
         val isPublishable: Boolean
             get() = layout.chapter.isCompleted &&
-                layout.pageOffsetTable?.complete == true &&
-                layout.pageOffsetTable.chapterLength == fence.chapterTextLength
+                layout.pageOffsetTable?.let { it.complete && it.chapterLength == fence.chapterTextLength } == true
     }
 
     suspend fun layout(
@@ -130,7 +130,7 @@ internal object LegadoPageReaderLayoutCoordinator {
             paint = bodyPaint,
             chapterLayoutStartUtf16 = title.titleLayoutLengthUtf16,
             firstParagraphNumber = 1,
-            topPx = title.nextTopPx,
+            topPx = title.nextTopPx + request.titleBottomSpacingPx,
             lineWidthPx = viewport.contentWidthPx,
             lineHeightPx = request.bodyLineHeightPx,
             lineSpacingMultiplier = request.lineSpacingMultiplier,
