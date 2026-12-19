@@ -3,6 +3,9 @@ package app.badcat.client
 import android.app.Activity
 import androidx.fragment.app.FragmentActivity
 import android.graphics.Color
+import android.graphics.Typeface
+import android.text.TextPaint
+import android.net.Uri
 import android.widget.ImageView
 import android.content.Intent
 import android.os.Bundle
@@ -13,6 +16,7 @@ import android.widget.Button
 import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
+import android.widget.FrameLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
@@ -26,11 +30,23 @@ import app.badcat.client.runtime.ReadAloudReaderHostRegistry
 import app.badcat.client.runtime.ReadAloudReaderSnapshot
 import app.badcat.client.runtime.ReadAloudReaderSession
 import app.badcat.client.runtime.ReadAloudTextMap
+import app.badcat.client.runtime.LegadoPageReaderView
+import app.badcat.client.runtime.ReadAloudPageOffsetTable
+import app.badcat.client.runtime.LegadoPageLayoutModels
+import app.badcat.client.runtime.LegadoPageLayoutFence
+import app.badcat.client.runtime.LegadoPageViewport
+import app.badcat.client.runtime.LegadoPagePaintMetrics
+import app.badcat.client.runtime.LegadoPageStyleSnapshot
+import app.badcat.client.runtime.LegadoPageLayoutInputResolver
+import app.badcat.client.runtime.LegadoPageReaderLayoutCoordinator
 import app.badcat.client.runtime.ParagraphModeCompatibility
 import io.legado.app.model.ReadAloud
 import io.legado.app.model.ParagraphTtsStart
 import io.legado.app.model.ParagraphTtsStopped
 import io.legado.app.constant.BookType
+import io.legado.app.constant.PunctuationCompressMode
+import io.legado.app.help.config.ReadBookConfig
+import io.legado.app.help.config.AppConfig
 import io.legado.app.constant.EventBus
 import io.legado.app.constant.Status
 import app.badcat.engine.BookChapter
@@ -567,6 +583,13 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
     private lateinit var webViewPurificationAdapter: app.badcat.client.runtime.BadcatWebViewPurificationAdapter
     private lateinit var status: TextView
     private lateinit var body: android.webkit.WebView
+    private lateinit var readerContent: FrameLayout
+    private lateinit var pageReaderView: LegadoPageReaderView
+    private var nativePageLayoutJob: Job? = null
+    @Volatile private var nativePageLayoutGeneration: Long = 0L
+    @Volatile private var nativePageOffsetTable: ReadAloudPageOffsetTable? = null
+    @Volatile private var nativePageReady: Boolean = false
+    private var nativePageReaderActive: Boolean = false
     private lateinit var previousButton: android.widget.Button
     private lateinit var nextButton: android.widget.Button
     private lateinit var readerScroll: android.webkit.WebView
@@ -747,6 +770,48 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                     }
                 }
             }
+        }
+        pageReaderView = LegadoPageReaderView(this).apply {
+            setPadding(dpReader(20), dpReader(16), dpReader(20), dpReader(28))
+            visibility = View.GONE
+            setBackgroundColor(readerColors().first)
+            onPageChanged = { _, _ ->
+                if (nativePageReaderActive) {
+                    updateReaderProgress()
+                    persistNativePagePosition()
+                    readAloudSession.updateSnapshot(readAloudSnapshot())
+                }
+            }
+            onImageClick = { column ->
+                val anchor = currentChapterImageAnchors.firstOrNull {
+                    it.sourceExpression == column.source || it.sourceUrl == column.source
+                }
+                if (!column.click.isNullOrBlank() && anchor != null) {
+                    executeImageClickScript(anchor.copy(imageClickScript = column.click))
+                } else {
+                    ReaderImagePreview.show(this@SourceChapterActivity, column.source, sourceId)
+                }
+            }
+            onLinkClick = { column ->
+                column.linkUrl?.takeIf(String::isNotBlank)?.let { target ->
+                    runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(target))) }
+                        .onFailure { status.text = "无法打开链接：${it.message.orEmpty()}" }
+                }
+            }
+            onButtonClick = { column ->
+                status.text = column.action?.takeIf(String::isNotBlank) ?: "此按钮暂无可用操作"
+            }
+            onReviewClick = { column ->
+                status.text = column.reviewKey?.let { "评论：$it" } ?: "评论信息不可用"
+            }
+        }
+        readerContent = FrameLayout(this).apply {
+            addView(body, FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT,
+            ))
+            addView(pageReaderView, FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT,
+            ))
         }
         paragraphAdapter = ReaderParagraphAdapter(this).apply {
             onImageClick = { anchor ->
@@ -938,7 +1003,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             setBackgroundColor(Color.WHITE)
             addView(topBar)
             addView(status)
-            addView(body, LinearLayout.LayoutParams(
+            addView(readerContent, LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f,
             ))
             addView(paragraphList, LinearLayout.LayoutParams(
@@ -977,6 +1042,10 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             chapterCount = chapters.size,
             text = ReadAloudTextMap.normalizeText(currentChapterText),
             paragraphs = ReadAloudTextMap.paragraphs(currentChapterText),
+            pageOffsetTable = nativePageOffsetTable?.takeIf {
+                nativePageReady && it.complete &&
+                    it.chapterLength == ReadAloudTextMap.normalizeText(currentChapterText).length
+            },
             imageAnchors = currentChapterImageAnchors,
             bookContent = currentChapterBookContent?.immutableCopy(),
             imageAnchorsComplete = currentChapterImageAnchorsComplete,
@@ -1024,6 +1093,10 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
     ): Boolean = requestReadAloudChapter(currentIndex + 1, onLoaded)
 
     override fun syncReadAloudProgress(positionUtf16: Int) {
+        if (nativePageReaderActive) {
+            nativePageOffsetTable?.pageIndexForPosition(positionUtf16)?.let(pageReaderView::showPage)
+            return
+        }
         val speechGeneration = readerScrollState.requestSpeechFollow()
         applyReadAloudHighlight(positionUtf16, scrollIntoView = true, speechGeneration = speechGeneration)
     }
@@ -1070,6 +1143,10 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             ) return@post
             val normalized = ReadAloudTextMap.normalizeText(currentChapterText)
             val target = positionUtf16.coerceIn(0, normalized.length)
+            if (nativePageReaderActive) {
+                nativePageOffsetTable?.pageIndexForPosition(target)?.let(pageReaderView::showPage)
+                return@post
+            }
             if (paragraphModeActive) {
                 val item = paragraphAdapter.textItemAt(target)
                 paragraphAdapter.setActive(item?.id)
@@ -1249,6 +1326,10 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
 
     private fun saveCurrentScrollPosition() {
         if (!::readerScroll.isInitialized || currentChapterUrl.isBlank()) return
+        if (nativePageReaderActive) {
+            persistNativePagePosition()
+            return
+        }
         if (paragraphModeActive) {
             persistParagraphViewport()
             return
@@ -1316,6 +1397,32 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
 
     private fun updateReaderProgress() {
         if (!::chapterProgress.isInitialized || !::body.isInitialized) return
+        if (nativePageReaderActive) {
+            val table = nativePageOffsetTable
+            val page = pageReaderView.currentPageIndex
+            val total = pageReaderView.pageCount.coerceAtLeast(1)
+            val position = table?.pageStarts?.getOrNull(page) ?: 0
+            val length = table?.chapterLength?.coerceAtLeast(1) ?: 1
+            val percent = (position.toLong() * 100L / length).toInt().coerceIn(0, 100)
+            chapterProgress.progress = percent
+            if (::readerInfo.isInitialized) {
+                val pieces = mutableListOf<String>()
+                if (readerUiPrefs.getBoolean(ReaderSettingsActivity.KEY_SHOW_PROGRESS, true)) {
+                    if (readerUiPrefs.getString(ReaderSettingsActivity.KEY_PROGRESS_MODE, "percent") == "pages") {
+                        pieces.add("第${page + 1}/$total页 · 第${(currentIndex + 1).coerceAtLeast(1)}/${chapters.size.coerceAtLeast(1)}章")
+                    } else pieces.add("${percent}%")
+                }
+                if (readerUiPrefs.getBoolean(ReaderSettingsActivity.KEY_SHOW_TIME, true)) {
+                    pieces.add(java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault()).format(java.util.Date()))
+                }
+                if (readerUiPrefs.getBoolean(ReaderSettingsActivity.KEY_SHOW_BATTERY, true)) {
+                    cachedBatteryPercent?.let { pieces.add("电量 ${it}%") }
+                }
+                readerInfo.text = pieces.joinToString("   ")
+                readerInfo.visibility = if (pieces.isEmpty()) View.GONE else View.VISIBLE
+            }
+            return
+        }
         if (paragraphModeActive) {
             val count = paragraphAdapter.itemCount
             val first = (paragraphList.layoutManager as? LinearLayoutManager)?.findFirstVisibleItemPosition()
@@ -1423,6 +1530,8 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                     ReadAloud.detachReadAloudFollow()
                     if (paragraphModeActive) {
                         paragraphList.scrollBy(0, (paragraphList.height * 0.88f).toInt().coerceAtLeast(1) * direction)
+                    } else if (nativePageReaderActive) {
+                        if (direction > 0) pageReaderView.nextPage() else pageReaderView.previousPage()
                     } else {
                         val distance = (body.height * 0.88f).toInt().coerceAtLeast(1)
                         body.scrollBy(0, distance * direction)
@@ -1684,6 +1793,8 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                     .apply()
             }
             offset
+        } else if (nativePageReaderActive) {
+            pageReaderView.currentPageIndex
         } else readerScroll.scrollY.coerceAtLeast(0)
         val encoded = bookmarkKey.removePrefix("chapter_bookmark_")
         preferences.edit()
@@ -1703,7 +1814,9 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             return
         }
         val position = preferences.getInt(key, 0).coerceAtLeast(0)
-        if (paragraphModeActive) {
+        if (nativePageReaderActive) {
+            pageReaderView.showPage(position.coerceIn(0, (pageReaderView.pageCount - 1).coerceAtLeast(0)))
+        } else if (paragraphModeActive) {
             val itemId = preferences.getString("${key}_viewport_item", null)
             val savedPosition = preferences.getInt("${key}_position_utf16", -1)
             val index = itemId?.let(paragraphAdapter::indexForViewport)?.takeIf { it >= 0 }
@@ -1798,6 +1911,17 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         if (!::paragraphList.isInitialized) return
         val enabled = readerUiPrefs.getBoolean(ReaderSettingsActivity.KEY_PARAGRAPH_MODE, false)
         if (currentChapterText.isBlank()) return
+        if (enabled && nativePageReaderActive) {
+            nativePageReaderActive = false
+            pageReaderView.visibility = View.GONE
+            body.visibility = View.VISIBLE
+        } else if (!enabled && !paragraphModeActive && nativePageReady) {
+            nativePageReaderActive = true
+            body.visibility = View.GONE
+            pageReaderView.visibility = View.VISIBLE
+            updateReaderProgress()
+            return
+        }
         if (enabled && !ParagraphModeCompatibility.supportsActivation(
                 chapterTextAvailable = true,
                 imageAnchorsComplete = currentChapterImageAnchorsComplete,
@@ -1843,6 +1967,8 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
 
     private fun enterParagraphMode(snapshot: ReaderViewportSnapshot?) {
         paragraphModeActive = true
+        nativePageReaderActive = false
+        pageReaderView.visibility = View.GONE
         body.visibility = View.GONE
         body.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
         paragraphList.visibility = View.VISIBLE
@@ -1886,6 +2012,15 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                     })($safeId, $offset);
                 """.trimIndent(), null)
             }
+        }
+        if (nativePageReady) {
+            val savedUtf16 = pendingViewportItemId?.let { id ->
+                ReadAloudTextMap.paragraphs(currentChapterText).firstOrNull { it.id == id }?.startUtf16
+            } ?: 0
+            nativePageOffsetTable?.pageIndexForPosition(savedUtf16)?.let(pageReaderView::showPage)
+            nativePageReaderActive = true
+            body.visibility = View.GONE
+            pageReaderView.visibility = View.VISIBLE
         }
         updateReaderProgress()
     }
@@ -1986,6 +2121,202 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         }
     }
 
+    private fun scheduleNativePageLayout() {
+        if (!::pageReaderView.isInitialized || currentChapterText.isBlank() ||
+            currentChapterUrl.isBlank() || currentIndex < 0 || paragraphModeActive
+        ) return
+        val generation = ++nativePageLayoutGeneration
+        nativePageLayoutJob?.cancel()
+        nativePageReady = false
+        nativePageOffsetTable = null
+        pageReaderView.visibility = View.GONE
+        pageReaderView.post {
+            if (generation != nativePageLayoutGeneration || isFinishing || isDestroyed) return@post
+            val width = pageReaderView.width
+            val height = pageReaderView.height
+            val bodyContent = currentChapterBookContent?.immutableCopy() ?: return@post
+            val bodyBlocks = bodyContent.textList.toList()
+            val sourceText = bodyBlocks.joinToString("\\n")
+            if (width <= pageReaderView.paddingLeft + pageReaderView.paddingRight ||
+                height <= pageReaderView.paddingTop + pageReaderView.paddingBottom ||
+                sourceText.length != currentChapterText.length ||
+                ReadAloudTextMap.normalizeText(currentChapterText).length != currentChapterText.length
+            ) return@post
+
+            nativePageLayoutJob = lifecycleScope.launch {
+                val expectedChapter = currentChapterUrl
+                val expectedIndex = currentIndex
+                val expectedText = currentChapterText
+                val current = {
+                    generation == nativePageLayoutGeneration &&
+                        expectedChapter == currentChapterUrl &&
+                        expectedIndex == currentIndex &&
+                        expectedText == currentChapterText &&
+                        !isFinishing && !isDestroyed
+                }
+                try {
+                    val models = LegadoPageLayoutModels.resolve(
+                        sourceId, bookUrl, expectedChapter, bodyContent,
+                    )
+                    if (!current()) return@launch
+                    val density = resources.displayMetrics.density
+                    val scaledDensity = resources.displayMetrics.scaledDensity
+                    val (background, foreground) = readerColors()
+                    val bodyPaint = TextPaint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply {
+                        textSize = textSizeSp * scaledDensity
+                        color = foreground
+                        typeface = Typeface.create("sans-serif", Typeface.NORMAL)
+                        letterSpacing = ReadBookConfig.letterSpacing
+                        isFakeBoldText = ReadBookConfig.textBold > 0
+                    }
+                    val titlePaint = TextPaint(bodyPaint).apply {
+                        textSize = bodyPaint.textSize * 1.25f
+                        color = foreground
+                        isFakeBoldText = ReadBookConfig.titleBold > 0 || ReadBookConfig.titleBold == -1
+                    }
+                    val bodyMetrics = bodyPaint.fontMetrics
+                    val titleMetrics = titlePaint.fontMetrics
+                    val viewport = LegadoPageViewport(
+                        widthPx = width,
+                        heightPx = height,
+                        paddingLeftPx = pageReaderView.paddingLeft,
+                        paddingTopPx = pageReaderView.paddingTop,
+                        paddingRightPx = pageReaderView.paddingRight,
+                        paddingBottomPx = pageReaderView.paddingBottom,
+                    )
+                    val style = LegadoPageStyleSnapshot(
+                        showTitle = ReadBookConfig.titleMode != 2 || models.chapter.isVolume || bodyBlocks.isEmpty(),
+                        showTitleImage = true,
+                        enableRuby = true,
+                        enableReview = true,
+                        enableImage = true,
+                        useReplaceRule = true,
+                        reSegment = true,
+                        imageScalePercent = 100,
+                        reviewIconScalePercent = ReadBookConfig.reviewIconScale,
+                        reviewIconMaxPageWidthRatio = 0.2f,
+                        isRightTitle = ReadBookConfig.isRightTitle,
+                    )
+                    val paints = LegadoPagePaintMetrics(
+                        bodyTextSizePx = bodyPaint.textSize,
+                        titleTextSizePx = titlePaint.textSize,
+                        bodyFontSpacingPx = bodyMetrics.bottom - bodyMetrics.top,
+                        titleFontSpacingPx = titleMetrics.bottom - titleMetrics.top,
+                        bodyAscentPx = bodyMetrics.ascent,
+                        bodyDescentPx = bodyMetrics.descent,
+                        titleAscentPx = titleMetrics.ascent,
+                        titleDescentPx = titleMetrics.descent,
+                        density = density,
+                        scaledDensity = scaledDensity,
+                    )
+                    val imageStyle = models.book.getImageStyle()
+                    val titleImage = models.chapter.imgUrl?.takeIf(String::isNotBlank)
+                    val imageSources = buildList {
+                        titleImage?.let(::add)
+                        bodyBlocks.forEach { block ->
+                            Regex("""<img[^>]*src="([^"]+)"[^>]*>""", RegexOption.IGNORE_CASE)
+                                .findAll(block).forEach { match -> add(match.groupValues[1]) }
+                        }
+                    }.distinct()
+                    val fence = LegadoPageLayoutFence(
+                        sessionId = readAloudSessionId,
+                        requestGeneration = generation,
+                        sourceId = sourceId,
+                        bookUrl = bookUrl,
+                        chapterUrl = expectedChapter,
+                        chapterIndex = expectedIndex,
+                        chapterTextLength = sourceText.length,
+                    )
+                    val input = LegadoPageLayoutInputResolver.resolve(
+                        models = models,
+                        fence = fence,
+                        viewport = viewport,
+                        paints = paints,
+                        style = style,
+                        imageSources = imageSources,
+                        isRequestCurrent = current,
+                        reviewIconSvgTemplate = ReadBookConfig.reviewIconSvg,
+                    ) ?: return@launch
+                    val indent = ReadBookConfig.paragraphIndent
+                    val indentCount = indent.codePointCount(0, indent.length)
+                    val imageSpacing = ReadBookConfig.paragraphSpacing * density
+                    val layout = LegadoPageReaderLayoutCoordinator.layout(
+                        request = LegadoPageReaderLayoutCoordinator.Request(
+                            input = input,
+                            titleText = if (style.showTitle) currentChapterTitle else "",
+                            titleImageSource = if (style.showTitle) titleImage else null,
+                            bodyTextList = bodyBlocks,
+                            adaptSpecialStyle = AppConfig.adaptSpecialStyle,
+                            bodyPaint = bodyPaint,
+                            titlePaint = titlePaint,
+                            bodyLineHeightPx = bodyMetrics.bottom - bodyMetrics.top,
+                            titleLineHeightPx = titleMetrics.bottom - titleMetrics.top,
+                            lineSpacingMultiplier = lineSpacingMultiplier,
+                            titleTopSpacingPx = ReadBookConfig.titleTopSpacing * density,
+                            titleBottomSpacingPx = ReadBookConfig.titleBottomSpacing * density,
+                            titleParagraphSpacingTenths = 0f,
+                            imageParagraphSpacingPx = imageSpacing,
+                            punctuationMode = ReadBookConfig.punctuationCompress,
+                            useZhLayout = ReadBookConfig.useZhLayout,
+                            indentCodePoints = indentCount,
+                            fullJustify = ReadBookConfig.textFullJustify,
+                            indentCharWidthPx = if (indentCount > 0) {
+                                bodyPaint.measureText(indent) / indentCount
+                            } else bodyPaint.textSize,
+                            globalImageStyle = imageStyle,
+                            titleAlignment = when (ReadBookConfig.titleMode) {
+                                1 -> app.badcat.client.runtime.LegadoPageTitleTextLayoutProducer.Alignment.CENTER
+                                3 -> app.badcat.client.runtime.LegadoPageTitleTextLayoutProducer.Alignment.END
+                                else -> app.badcat.client.runtime.LegadoPageTitleTextLayoutProducer.Alignment.START
+                            },
+                            centerTitleVertically = imageStyle.equals("SINGLE", true),
+                            imageTouchExtensionPx = dpReader(24).toFloat(),
+                        ),
+                        isRequestCurrent = current,
+                    )
+                    if (!current() || layout?.isPublishable != true) return@launch
+                    val pageTable = layout.layout.pageOffsetTable ?: return@launch
+                    if (pageTable.chapterLength != ReadAloudTextMap.normalizeText(currentChapterText).length) {
+                        return@launch
+                    }
+                    nativePageOffsetTable = pageTable
+                    pageReaderView.setBackgroundColor(background)
+                    pageReaderView.submitChapter(layout.layout.chapter, sourceId)
+                    nativePageReady = true
+                    if (!readerUiPrefs.getBoolean(ReaderSettingsActivity.KEY_PARAGRAPH_MODE, false)) {
+                        nativePageReaderActive = true
+                        body.visibility = View.GONE
+                        pageReaderView.visibility = View.VISIBLE
+                        val savedPage = preferences.getInt(nativePagePositionKey(sourceId, bookUrl, expectedChapter), 0)
+                        pageReaderView.showPage(savedPage.coerceIn(0, (pageReaderView.pageCount - 1).coerceAtLeast(0)))
+                    }
+                    readAloudSession.updateSnapshot(readAloudSnapshot())
+                    updateReaderProgress()
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (error: Exception) {
+                    if (current()) {
+                        nativePageReady = false
+                        nativePageOffsetTable = null
+                        nativePageReaderActive = false
+                        pageReaderView.visibility = View.GONE
+                        body.visibility = View.VISIBLE
+                        status.text = "分页阅读暂不可用，已保留原阅读页面：${error.message.orEmpty()}"
+                    }
+                }
+            }
+        }
+    }
+
+    private fun persistNativePagePosition() {
+        if (!nativePageReaderActive || currentChapterUrl.isBlank()) return
+        preferences.edit().putInt(
+            nativePagePositionKey(sourceId, bookUrl, currentChapterUrl),
+            pageReaderView.currentPageIndex,
+        ).apply()
+        lastScrollPositionPersistedAt = android.os.SystemClock.elapsedRealtime()
+    }
+
     private fun renderReaderDocument() {
         if (!::body.isInitialized || currentChapterText.isEmpty()) return
         if (::paragraphAdapter.isInitialized) {
@@ -2018,7 +2349,11 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             paragraphIndentHandled = currentChapterParagraphIndentApplied,
         )
         latestReaderBaseUrl = "https://reader.invalid/${++readerDocumentVersion}/"
+        body.visibility = View.VISIBLE
+        pageReaderView.visibility = View.GONE
+        nativePageReaderActive = false
         body.loadDataWithBaseURL(latestReaderBaseUrl, html, "text/html", "UTF-8", null)
+        scheduleNativePageLayout()
     }
 
     private fun applyReaderTheme() {
@@ -2030,6 +2365,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         readerRoot.setBackgroundColor(background)
         readerScroll.setBackgroundColor(background)
         body.setBackgroundColor(background)
+        if (::pageReaderView.isInitialized) pageReaderView.setBackgroundColor(background)
         if (::paragraphList.isInitialized) {
             paragraphList.setBackgroundColor(background)
             if (::paragraphAdapter.isInitialized) submitParagraphRows()
@@ -2077,6 +2413,12 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
 
     override fun onDestroy() {
         chapterLoadGeneration++
+        nativePageLayoutGeneration++
+        nativePageLayoutJob?.cancel()
+        nativePageLayoutJob = null
+        nativePageReady = false
+        nativePageOffsetTable = null
+        if (::pageReaderView.isInitialized) pageReaderView.clearChapter()
         imageClickGeneration++
         imageClickJob?.cancel()
         imageClickJob = null
@@ -2097,6 +2439,11 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
 
     companion object {
         private const val SCROLL_POSITION_SAVE_INTERVAL_MS = 1_000L
+        private fun nativePagePositionKey(sourceId: String, bookUrl: String, chapterUrl: String): String =
+            "native_page_" + Base64.encodeToString(
+                "$sourceId|$bookUrl|$chapterUrl".toByteArray(Charsets.UTF_8),
+                Base64.URL_SAFE or Base64.NO_WRAP,
+            )
 
         const val EXTRA_SOURCE_ID = "reader_source_id"
         const val EXTRA_BOOK_URL = "reader_book_url"
