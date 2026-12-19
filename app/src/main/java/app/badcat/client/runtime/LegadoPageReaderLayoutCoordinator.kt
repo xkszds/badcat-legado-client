@@ -308,7 +308,8 @@ internal object LegadoPageReaderLayoutCoordinator {
         }
         val paragraphEdges = titleParagraphEdges + bodyParagraphEdges
         checkCurrent()
-        val reviewInputs = if (input.style.enableReview) {
+        // Double-page spreads attach reviews after adjacent half-width pages are paired.
+        val reviewInputs = if (input.style.enableReview && !viewport.doublePage) {
             LegadoPageReviewColumnInputs.from(input, doublePage = false, leftLineFlags = emptyList())
         } else null
         val context = LegadoPageTextLayoutContext(

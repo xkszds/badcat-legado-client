@@ -58,6 +58,16 @@ class LegadoPageDoublePageComposerTest {
     }
 
     @Test
+    fun oddViewportUsesThePinnedIntegerHalfForRightColumnOrigin() {
+        val oddViewport = viewport.copy(widthPx = 401)
+        val result = LegadoPageDoublePageComposer.compose(
+            chapter(), oddViewport, LegadoPageReviewSnapshot.EMPTY, paints, style, emptyList(),
+        )
+        val rightColumn = result.pages.first().lines[1].columns.single() as LegadoPageTextColumn
+        assertEquals(210f, rightColumn.startPx, 0.001f)
+    }
+
+    @Test
     fun reviewColumnsRespectTheActualHalfPageEdge() {
         val reviewedStyle = style.copy(enableReview = true)
         val reviews = LegadoPageReviewSnapshot(

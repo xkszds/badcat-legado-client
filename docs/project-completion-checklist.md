@@ -1,3 +1,12 @@
+## 1824 — Close double-page preference/config and viewport lifecycle gaps (SOURCE + CONTRACT ADDED; NOT RUN)
+
+- 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `57307e6538e37689f1943911310b929c2d76a65e`。
+- Closed a live compile/API gap: `SourceBookActivity` already read `AppConfig.doublePageHorizontal`, but `AppConfig` had no getter. Added the getter backed by the pinned `PreferKey.doublePageHorizontal`.
+- Matched integer half-screen geometry for odd viewport widths in both spread composition and left/right hit testing. Added a narrow split-screen guard that keeps single-column layout if half-width insets leave no usable content area.
+- Reader viewport size changes now re-run the request-fenced native layout so orientation/multi-window resizing cannot leave stale single/double-page geometry. Double-page review columns are attached once by the spread composer; the coordinator skips the redundant pre-composition single-page review pass.
+- Added regression assertions for AppConfig preference access, all four upstream preference modes, split-screen guard, resize-triggered remeasurement, single review pass, and odd-width right-column offset. Tests NOT EXECUTED; Android compilation, API 28/35 and real-chapter dual-page rendering/touch remain unverified. No CI/workflow/APK/server/original APK/data action.
+- Remaining third-category parity: exact SimulationPageDelegate visual/shadow parity, remaining HTML/CSS/custom-font cases, image/title-image/ZhLayout metric and padding, complete HighlightSpacing behavior, and final device acceptance.
+
 ## 1823 — Align non-gesture simulation turns with upstream horizontal delegate start points (SOURCE + CONTRACT ADDED; NOT RUN)
 
 - 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `68d9cc6e255f5fdc96c74221e97aa24f5b0730ed`。

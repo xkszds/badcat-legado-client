@@ -843,6 +843,17 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             onReviewClick = { column ->
                 status.text = column.reviewKey?.let { "评论：$it" } ?: "评论信息不可用"
             }
+            addOnLayoutChangeListener { _, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom ->
+                val sizeChanged = right - left != oldRight - oldLeft ||
+                    bottom - top != oldBottom - oldTop
+                if (sizeChanged && oldRight > oldLeft && oldBottom > oldTop) {
+                    post {
+                        if (!this@SourceChapterActivity.isFinishing &&
+                            !this@SourceChapterActivity.isDestroyed
+                        ) this@SourceChapterActivity.scheduleNativePageLayout()
+                    }
+                }
+            }
         }
         readerContent = FrameLayout(this).apply {
             addView(body, FrameLayout.LayoutParams(
@@ -2299,7 +2310,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                     val pageAnimMode = models.book.getPageAnim()
                     val isLandscape = width > height
                     val isTablet = resources.configuration.smallestScreenWidthDp >= 600
-                    val doublePageEnabled = when (AppConfig.doublePageHorizontal) {
+                    val requestedDoublePage = when (AppConfig.doublePageHorizontal) {
                         "0" -> false
                         "1" -> true
                         "2" -> isLandscape && pageAnimMode != io.legado.app.constant.PageAnim.scrollPageAnim
@@ -2307,6 +2318,9 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                             pageAnimMode != io.legado.app.constant.PageAnim.scrollPageAnim
                         else -> false
                     }
+                    // Preserve single-page reading when split-screen insets leave no half-page.
+                    val doublePageEnabled = requestedDoublePage &&
+                        width / 2 - expectedPaddingLeft - expectedPaddingRight > 0
                     val viewport = LegadoPageViewport(
                         widthPx = width,
                         heightPx = height,

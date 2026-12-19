@@ -15,7 +15,7 @@ internal object LegadoPageDoublePageComposer {
         paragraphEdges: List<LegadoPageHighlightSpacing.ParagraphEdge>,
     ): LegadoPageTextChapter {
         if (!viewport.doublePage) return chapter
-        val halfWidth = viewport.widthPx / 2f
+        val halfWidth = (viewport.widthPx / 2).toFloat()
         require(halfWidth > 0f && viewport.contentWidthPx > 0)
         val reviewMetrics = if (style.enableReview && reviews.providerAvailable) {
             LegadoPageReviewLayoutMetrics(reviews, viewport, paints, style)

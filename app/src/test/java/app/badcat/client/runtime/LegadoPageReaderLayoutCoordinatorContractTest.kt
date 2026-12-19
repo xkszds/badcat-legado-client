@@ -16,6 +16,7 @@ class LegadoPageReaderLayoutCoordinatorContractTest {
         assertTrue(activity.contains("doublePage = doublePageEnabled"))
         assertTrue(viewport.contains("if (doublePage) widthPx / 2 else widthPx"))
         assertTrue(coordinator.contains("LegadoPageDoublePageComposer.compose"))
+        assertTrue(coordinator.contains("input.style.enableReview && !viewport.doublePage"))
         assertTrue(composer.contains("chapter.pages.chunked(2)"))
         assertTrue(composer.contains("source.translated(halfWidth, leftColumn = false)"))
         assertTrue(composer.contains("isLeftLine = line.isLeftLine"))

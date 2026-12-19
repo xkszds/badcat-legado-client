@@ -1219,7 +1219,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         }
         val page = value.getPage(pageAndY.first) ?: return false
         val localY = pageAndY.second
-        val leftSide = localX < width / 2f
+        val leftSide = localX < (width / 2).toFloat()
         val line = page.lines.asReversed().firstOrNull {
             (!page.doublePage || it.isLeftLine == leftSide) && it.isTouch(localX, localY, 0f)
         } ?: return false
