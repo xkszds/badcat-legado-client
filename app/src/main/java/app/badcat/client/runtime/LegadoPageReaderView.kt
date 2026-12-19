@@ -31,6 +31,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
 
     var onPageChanged: ((pageIndex: Int, chapterPositionUtf16: Int) -> Unit)? = null
     var onUserPageNavigation: (() -> Unit)? = null
+    var onCenterTap: (() -> Unit)? = null
     var onImageClick: ((LegadoPageImageColumn) -> Unit)? = null
     var onLinkClick: ((LegadoPageHtmlColumn) -> Unit)? = null
     var onButtonClick: ((LegadoPageButtonColumn) -> Unit)? = null
@@ -246,16 +247,32 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         requestVisiblePageImages()
     }
 
-    private fun hitTest(x: Float, y: Float) {
-        val page = chapter?.getPage(pageIndex) ?: return
+    private fun hitTest(x: Float, y: Float): Boolean {
+        val page = chapter?.getPage(pageIndex) ?: return false
         val localX = x - paddingLeft
         val localY = y - paddingTop
-        val line = page.lines.asReversed().firstOrNull { it.isTouch(localX, localY, 0f) } ?: return
-        when (val column = line.touchedColumn(localX, localY, 0f)) {
-            is LegadoPageImageColumn -> onImageClick?.invoke(column)
-            is LegadoPageHtmlColumn -> if (!column.linkUrl.isNullOrBlank()) onLinkClick?.invoke(column)
-            is LegadoPageButtonColumn -> onButtonClick?.invoke(column)
-            is LegadoPageReviewColumn -> onReviewClick?.invoke(column)
+        val line = page.lines.asReversed().firstOrNull { it.isTouch(localX, localY, 0f) } ?: return false
+        return when (val column = line.touchedColumn(localX, localY, 0f)) {
+            is LegadoPageImageColumn -> {
+                onImageClick?.invoke(column)
+                true
+            }
+            is LegadoPageHtmlColumn -> {
+                if (column.linkUrl.isNullOrBlank()) false
+                else {
+                    onLinkClick?.invoke(column)
+                    true
+                }
+            }
+            is LegadoPageButtonColumn -> {
+                onButtonClick?.invoke(column)
+                true
+            }
+            is LegadoPageReviewColumn -> {
+                onReviewClick?.invoke(column)
+                true
+            }
+            else -> false
         }
     }
 
@@ -277,7 +294,20 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                     if (dx < 0f) nextPage() else previousPage()
                 } else if (event.eventTime - downAt < 600L) {
                     performClick()
-                    hitTest(event.x, event.y)
+                    if (!hitTest(event.x, event.y)) {
+                        val edgeWidth = width * 0.22f
+                        when {
+                            event.x <= edgeWidth -> {
+                                onUserPageNavigation?.invoke()
+                                previousPage()
+                            }
+                            event.x >= width - edgeWidth -> {
+                                onUserPageNavigation?.invoke()
+                                nextPage()
+                            }
+                            else -> onCenterTap?.invoke()
+                        }
+                    }
                 }
                 return true
             }

@@ -1,3 +1,10 @@
+## 1755 — Add reader tap-zone navigation and restrict native links to HTTP(S) (SOURCE UPDATED, NOT RUN)
+
+- 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `11b36cfc3ff9d195f2a88b950cf6db01e43da74b`。
+- Native reader now supports left/right edge tap page turns, center tap to open the reader tools, and keeps image/link/button/review hit testing ahead of the page zones. User-initiated page turns detach read-aloud follow.
+- HTML link activation is restricted to HTTP/HTTPS; non-web schemes are blocked rather than passed to Android intent resolution.
+- Tests NOT EXECUTED; compilation/runtime unverified. No CI/workflow/build/APK/server/original APK/data action.
+
 ## 1754 — Allow native pagination when highlight markup has no active matches (SOURCE + REGRESSION UPDATED)
 
 - 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `fd1daa399ca8b37c6a8948de9105238105ac8c2c`。

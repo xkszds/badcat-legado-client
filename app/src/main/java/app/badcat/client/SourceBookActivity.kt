@@ -818,10 +818,16 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             }
             onLinkClick = { column ->
                 column.linkUrl?.takeIf(String::isNotBlank)?.let { target ->
-                    runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(target))) }
-                        .onFailure { status.text = "无法打开链接：${it.message.orEmpty()}" }
+                    val uri = Uri.parse(target)
+                    if (uri.scheme.equals("http", true) || uri.scheme.equals("https", true)) {
+                        runCatching { startActivity(Intent(Intent.ACTION_VIEW, uri)) }
+                            .onFailure { status.text = "无法打开链接：${it.message.orEmpty()}" }
+                    } else {
+                        status.text = "已拦截非网页链接"
+                    }
                 }
             }
+            onCenterTap = { showReaderTools() }
             onButtonClick = { column ->
                 status.text = column.action?.takeIf(String::isNotBlank) ?: "此按钮暂无可用操作"
             }
