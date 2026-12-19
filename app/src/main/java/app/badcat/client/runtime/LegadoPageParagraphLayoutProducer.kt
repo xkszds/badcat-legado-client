@@ -2,8 +2,14 @@ package app.badcat.client.runtime
 
 import android.text.Layout
 import android.text.StaticLayout
+import android.text.SpannableString
+import android.text.Spanned
 import android.text.TextPaint
+import android.text.style.MetricAffectingSpan
+import android.os.Build
 import io.legado.app.constant.PunctuationCompressMode
+import io.legado.app.help.HighlightStyle
+import io.legado.app.ui.book.read.page.HighlightDraw
 import io.legado.app.ui.book.read.page.provider.ParagraphTextMetrics
 import io.legado.app.ui.book.read.page.provider.ZhLayout
 
@@ -37,6 +43,7 @@ internal object LegadoPageParagraphLayoutProducer {
         hangingWidthPx: Float = 0f,
         hangingPaddingPx: Float = 0f,
         widthOverrides: Map<Int, Float> = emptyMap(),
+        highlightRanges: List<LegadoPageHighlightRange> = emptyList(),
     ): List<LegadoPageMeasuredLineInput> {
         require(paragraphNumber >= 0)
         require(topPx.isFinite() && lineWidthPx > 0)
@@ -51,16 +58,22 @@ internal object LegadoPageParagraphLayoutProducer {
             "Line height cannot be smaller than the captured paint metrics"
         }
         if (text.isEmpty()) return emptyList()
+        require(highlightRanges.isEmpty() || !useZhLayout) {
+            "Metric highlight reflow requires the measured StaticLayout path"
+        }
 
         val effectivePunctuationMode =
             if (isTitle) PunctuationCompressMode.None else punctuationMode
+        val highlighted = if (highlightRanges.isEmpty()) HighlightedParagraph(text, emptyMap())
+            else prepareHighlightedParagraph(text, chapterStartUtf16, paint, indentCodePoints, isTitle, highlightRanges)
+        val combinedWidthOverrides = widthOverrides + highlighted.widthOverrides
         val metrics = ParagraphTextMetrics.measure(
             paint = paint,
             text = text,
             mode = effectivePunctuationMode,
             excludedPositions = excludedPunctuationPositions,
             chapterStartUtf16 = chapterStartUtf16,
-            widthOverrides = widthOverrides,
+            widthOverrides = combinedWidthOverrides,
         )
         val layout: Layout = if (useZhLayout) {
             ZhLayout(
@@ -74,7 +87,7 @@ internal object LegadoPageParagraphLayoutProducer {
             )
         } else {
             StaticLayout.Builder
-                .obtain(text, 0, text.length, paint, lineWidthPx)
+                .obtain(highlighted.text, 0, text.length, paint, lineWidthPx)
                 .setAlignment(Layout.Alignment.ALIGN_NORMAL)
                 .setLineSpacing(0f, 0f)
                 .setIncludePad(true)
@@ -84,8 +97,15 @@ internal object LegadoPageParagraphLayoutProducer {
         val paintSnapshot = LegadoPageTextPaintMetrics.capture(paint)
         val fontMetrics = paint.fontMetrics
         val baselineOffset = -fontMetrics.ascent
+        val hasMeasuredMetricRuns = highlighted.widthOverrides.isNotEmpty()
         return measured.mapIndexed { index, line ->
-            val lineTop = topPx + index * lineHeightPx * lineSpacingMultiplier
+            val measuredLineTop = if (hasMeasuredMetricRuns) layout.getLineTop(index) else 0
+            val lineTop = if (!hasMeasuredMetricRuns) topPx + index * lineHeightPx * lineSpacingMultiplier
+                else topPx + measuredLineTop * lineSpacingMultiplier
+            val lineBase = if (!hasMeasuredMetricRuns) lineTop + baselineOffset
+                else lineTop + layout.getLineBaseline(index) - measuredLineTop
+            val lineBottom = if (!hasMeasuredMetricRuns) lineTop + lineHeightPx
+                else lineTop + layout.getLineBottom(index) - measuredLineTop
             val localStart = line.chapterStartUtf16 - chapterStartUtf16
             val firstWord = (0..metrics.words.size).firstOrNull { metrics.utf16OffsetAt(it) == localStart }
                 ?: error("Measured line start is not a paragraph code-point boundary")
@@ -162,8 +182,8 @@ internal object LegadoPageParagraphLayoutProducer {
                 chapterPosition = line.chapterStartUtf16,
                 paragraphNumber = paragraphNumber,
                 lineTopPx = lineTop,
-                lineBasePx = lineTop + baselineOffset,
-                lineBottomPx = lineTop + lineHeightPx,
+                lineBasePx = lineBase,
+                lineBottomPx = lineBottom,
                 isTitle = isTitle,
                 isParagraphEnd = index == measured.lastIndex,
                 paintMetrics = paintSnapshot,
@@ -175,5 +195,130 @@ internal object LegadoPageParagraphLayoutProducer {
                 hangingPunctuation = hangingWidthPx > 0f && hasIndent && words.size > lineIndentLength,
             )
         }
+    }
+    private const val REVIEW_CHAR = '꧁'
+
+    private fun TextPaint.getTextWidthsCompat(text: String): FloatArray {
+        val widths = FloatArray(text.length)
+        getTextWidths(text, widths)
+        val lastReview = text.lastOrNull() == REVIEW_CHAR
+        if (Build.VERSION.SDK_INT >= 35 && widths.isNotEmpty()) {
+            val spacing = letterSpacing * textSize
+            val halfSpacing = spacing * 0.5f
+            for (index in widths.indices) {
+                if (widths[index] > 0f) {
+                    widths[index] += halfSpacing
+                    break
+                }
+            }
+            if (lastReview) {
+                widths[text.lastIndex] += spacing
+                return widths
+            }
+            for (index in widths.lastIndex downTo 0) {
+                if (widths[index] > 0f) {
+                    widths[index] += halfSpacing
+                    break
+                }
+            }
+        } else if (lastReview) {
+            widths[text.lastIndex] = 0f
+        }
+        return widths
+    }
+
+    private data class HighlightedParagraph(
+        val text: CharSequence,
+        val widthOverrides: Map<Int, Float>,
+    )
+
+    private class HighlightMetricsSpan(
+        private val style: HighlightStyle,
+    ) : MetricAffectingSpan() {
+        private fun apply(paint: TextPaint) {
+            val styled = HighlightDraw.obtainTextPaint(paint, style, paint.color, "")
+            try {
+                paint.set(styled)
+            } finally {
+                HighlightDraw.recycleTextPaint(styled)
+            }
+        }
+
+        override fun updateMeasureState(textPaint: TextPaint) = apply(textPaint)
+
+        override fun updateDrawState(textPaint: TextPaint) = apply(textPaint)
+    }
+
+    private fun prepareHighlightedParagraph(
+        text: String,
+        chapterStartUtf16: Int,
+        basePaint: TextPaint,
+        indentCodePoints: Int,
+        isTitle: Boolean,
+        ranges: List<LegadoPageHighlightRange>,
+    ): HighlightedParagraph {
+        val spannable = SpannableString(text)
+        val widths = LinkedHashMap<Int, Float>()
+        var runStart = -1
+        var runStyle: HighlightStyle? = null
+        var offset = 0
+        var codePointIndex = 0
+
+        fun finishRun(end: Int) {
+            val style = runStyle ?: return
+            if (runStart < 0 || end <= runStart) return
+
+            spannable.setSpan(
+                HighlightMetricsSpan(style),
+                runStart,
+                end,
+                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
+            )
+            val runText = text.substring(runStart, end)
+            val styledPaint = HighlightDraw.obtainTextPaint(
+                basePaint,
+                style,
+                style.textColor.takeIf { it != 0 } ?: basePaint.color,
+                runText,
+            )
+            try {
+                val charWidths = TextPaint(styledPaint).getTextWidthsCompat(runText)
+                var local = 0
+                while (local < runText.length) {
+                    val next = local + Character.charCount(runText.codePointAt(local))
+                    var width = 0f
+                    for (index in local until next) {
+                        width += charWidths[index]
+                    }
+                    widths[runStart + local] = width
+                    local = next
+                }
+            } finally {
+                HighlightDraw.recycleTextPaint(styledPaint)
+            }
+        }
+
+        while (offset < text.length) {
+            val next = offset + Character.charCount(text.codePointAt(offset))
+            val start = chapterStartUtf16 + offset
+            val end = chapterStartUtf16 + next
+            var merged: HighlightStyle? = null
+            ranges.forEach { range ->
+                if (range.startUtf16 < end && range.endUtf16 > start) {
+                    merged = HighlightStyle.merge(merged, range.style)
+                }
+            }
+            val isParagraphIndent = !isTitle && codePointIndex < indentCodePoints
+            val metricStyle = if (isParagraphIndent) null else merged?.takeIf { it.changesTextMetrics }
+            if (metricStyle != runStyle) {
+                finishRun(offset)
+                runStyle = metricStyle
+                runStart = if (metricStyle == null) -1 else offset
+            }
+            offset = next
+            codePointIndex++
+        }
+        finishRun(text.length)
+        return HighlightedParagraph(spannable, widths)
     }
 }

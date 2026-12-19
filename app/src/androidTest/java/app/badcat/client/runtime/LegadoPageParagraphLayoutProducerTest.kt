@@ -3,6 +3,7 @@ package app.badcat.client.runtime
 import android.text.TextPaint
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.legado.app.constant.PunctuationCompressMode
+import io.legado.app.help.HighlightStyle
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -176,6 +177,100 @@ class LegadoPageParagraphLayoutProducerTest {
         assertEquals(original.fontMetrics.ascent, snapshot.ascentPx, 0f)
         assertEquals(original.fontMetrics.descent, snapshot.descentPx, 0f)
         assertTrue(lines.all { it.paintMetrics == snapshot })
+    }
+
+    @Test
+    fun fontSizeHighlightChangesFinalPageBoundariesAndReadAloudOffsets() {
+        val text = "M M M M"
+        val plan = LegadoPageChapterContentPlan.create(listOf(text), adaptSpecialStyle = true)
+        val baseBody = LegadoPageChapterBodyLayoutProducer.produce(
+            plan = plan, paint = paint(), chapterLayoutStartUtf16 = 0, firstParagraphNumber = 1,
+            topPx = 0f, lineWidthPx = 100, lineHeightPx = 28f, lineSpacingMultiplier = 1f,
+            punctuationMode = PunctuationCompressMode.None, useZhLayout = false,
+        )
+        val highlightedBody = LegadoPageChapterBodyLayoutProducer.produce(
+            plan = plan, paint = paint(), chapterLayoutStartUtf16 = 0, firstParagraphNumber = 1,
+            topPx = 0f, lineWidthPx = 100, lineHeightPx = 28f, lineSpacingMultiplier = 1f,
+            punctuationMode = PunctuationCompressMode.None, useZhLayout = false,
+            highlightRanges = listOf(LegadoPageHighlightRange(0, text.length, HighlightStyle(fontSize = 80f))),
+        )
+        val context = LegadoPageTextLayoutContext(
+            chapterIndex = 0, chapterUrl = "metric-highlight-test", title = "",
+            chapterTextLength = plan.sourceLengthUtf16, titleLayoutLength = 0, pageHeightPx = 100f,
+        )
+        val base = LegadoPageTextLayoutAssembler.assembleBodyResult(
+            context = context, titleLines = emptyList(), bodyResult = baseBody,
+        )
+        val highlighted = LegadoPageTextLayoutAssembler.assembleBodyResult(
+            context = context, titleLines = emptyList(), bodyResult = highlightedBody,
+        )
+        assertTrue(highlighted.chapter.pages.size > base.chapter.pages.size)
+        assertTrue(highlighted.pageOffsetTable != null)
+        assertEquals(plan.sourceLengthUtf16, highlighted.pageOffsetTable?.chapterLength)
+    }
+
+    @Test
+    fun fontSizeHighlightChangesMeasuredWrappingAndLineHeightBeforePageAssembly() {
+        val text = "M M M M"
+        val base = LegadoPageParagraphLayoutProducer.produce(
+            text, paint(), 100, 1, 0f, 100, 28f, 1f, PunctuationCompressMode.None, false,
+        )
+        val highlighted = LegadoPageParagraphLayoutProducer.produce(
+            text, paint(), 100, 1, 0f, 100, 28f, 1f, PunctuationCompressMode.None, false,
+            highlightRanges = listOf(LegadoPageHighlightRange(100, 107, HighlightStyle(fontSize = 80f))),
+        )
+        assertEquals(text, highlighted.joinToString("") { it.text })
+        assertTrue(highlighted.size > base.size)
+        assertTrue(highlighted.first().lineBottomPx - highlighted.first().lineTopPx >
+            base.first().lineBottomPx - base.first().lineTopPx)
+        assertEquals(100, highlighted.first().chapterPosition)
+        assertEquals(107, highlighted.last().chapterPosition + highlighted.last().text.length)
+    }
+
+    @Test
+    fun letterSpacingHighlightChangesMeasuredWrapping() {
+        val text = "M M M M"
+        val base = LegadoPageParagraphLayoutProducer.produce(
+            text, paint(), 100, 1, 0f, 100, 28f, 1f, PunctuationCompressMode.None, false,
+        )
+        val highlighted = LegadoPageParagraphLayoutProducer.produce(
+            text, paint(), 100, 1, 0f, 100, 28f, 1f, PunctuationCompressMode.None, false,
+            highlightRanges = listOf(LegadoPageHighlightRange(100, 107, HighlightStyle(letterSpacing = 0.3f))),
+        )
+        assertTrue(highlighted.size > base.size)
+    }
+
+    @Test
+    fun fontSizeHighlightDoesNotResizeParagraphIndentColumns() {
+        val text = "ABCD"
+        val normal = LegadoPageParagraphLayoutProducer.produce(
+            text, paint(), 100, 1, 0f, 200, 28f, 1f, PunctuationCompressMode.None, false,
+            indentCodePoints = 2,
+        )
+        val highlighted = LegadoPageParagraphLayoutProducer.produce(
+            text, paint(), 100, 1, 0f, 200, 28f, 1f, PunctuationCompressMode.None, false,
+            indentCodePoints = 2,
+            highlightRanges = listOf(LegadoPageHighlightRange(100, 102, HighlightStyle(fontSize = 80f))),
+        )
+        val normalColumns = normal.single().columns.filterIsInstance<LegadoPageTextColumn>()
+        val highlightedColumns = highlighted.single().columns.filterIsInstance<LegadoPageTextColumn>()
+        assertEquals(listOf(true, true, false, false), highlightedColumns.map { it.isParagraphIndent })
+        assertEquals(normalColumns.map { it.startPx to it.endPx }, highlightedColumns.map { it.startPx to it.endPx })
+    }
+
+    @Test
+    fun unmatchedMetricRangesDoNotChangeParagraphLineMetrics() {
+        val text = "ABCD"
+        val base = LegadoPageParagraphLayoutProducer.produce(
+            text, paint(), 0, 1, 0f, 200, 28f, 1f, PunctuationCompressMode.None, false,
+        ).single()
+        val unmatched = LegadoPageParagraphLayoutProducer.produce(
+            text, paint(), 0, 1, 0f, 200, 28f, 1f, PunctuationCompressMode.None, false,
+            highlightRanges = listOf(LegadoPageHighlightRange(100, 102, HighlightStyle(fontSize = 80f))),
+        ).single()
+        assertEquals(base.lineTopPx, unmatched.lineTopPx, 0f)
+        assertEquals(base.lineBasePx, unmatched.lineBasePx, 0f)
+        assertEquals(base.lineBottomPx, unmatched.lineBottomPx, 0f)
     }
 
 }

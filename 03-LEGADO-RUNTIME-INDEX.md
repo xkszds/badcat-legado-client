@@ -1,3 +1,9 @@
+## 1779 — Add request-fenced second-pass measurement for native metric highlights (SOURCE + REGRESSION ADDED; NOT RUN)
+
+- 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `744608af284506a14bc3c2d9f65f0b3e199c1249`。
+- SourceBookActivity snapshots original UTF-16 highlight ranges and title-source length into the request, and fences publication against source/book identity, body snapshot, title/highlight-markup identity or range changes, and viewport size/padding changes. The coordinator performs the first body/source-map pass, maps ranges into layout coordinates, then re-runs supported body paragraphs with pinned MetricAffectingSpan paint state and run-level advances before final chapter assembly. It verifies the second source map maps every matcher range identically; final pages, source map and read-aloud offsets come from the second pass.
+- The measured path supports body font-size, highlight letter-spacing and custom-font metric styles on plain StaticLayout text. Run widths preserve pinned API 35 half-letter-spacing edge compensation and review-marker width semantics; paragraph-indent columns remain excluded. Metric + PILL and explicit horizontal-padding combinations, title metrics, ZhLayout, HTML, images and [newpage] remain on WebView. Existing PILL-only caps and page-coordinate drawing are preserved.
+- Added Android wrapping/line-height, letter-spacing, indent, final page-boundary and read-aloud-offset regressions plus contract/gate tests. NOT EXECUTED; compilation and API 28/35 rendering remain unverified. No CI/workflow/build/APK/server/original APK/data action.
 ## 1778 — Fence MetricAffectingSpan measure/draw divergence and correct locale run grouping (SOURCE + ANDROID REGRESSION ADDED; NOT RUN)
 
 - 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `ba01705959d72e67518e401d50fe84c953faabad`。

@@ -36,13 +36,41 @@ class ReaderHighlightMarkupTest {
     }
 
     @Test
-    fun metricChangingHighlightStyleRequiresWebViewFallback() {
-        val rule = HighlightRule(pattern = "secret").apply {
-            applyStyle(HighlightStyle(fontSize = 22f))
+    fun fontSizeAndLetterSpacingHighlightsUseMeasuredNativePath() {
+        val fontRule = HighlightRule(pattern = "secret").apply { applyStyle(HighlightStyle(fontSize = 22f)) }
+        assertTrue(ReaderHighlightMarkup.build("Chapter", "A secret body", listOf(fontRule)).hasNativeCompatibleHighlights)
+
+        val spacingRule = HighlightRule(pattern = "secret").apply { applyStyle(HighlightStyle(letterSpacing = 0.1f)) }
+        assertTrue(ReaderHighlightMarkup.build("Chapter", "A secret body", listOf(spacingRule)).hasNativeCompatibleHighlights)
+
+        val customMetricRule = HighlightRule(pattern = "secret").apply {
+            applyStyle(HighlightStyle(fontSize = 22f, fontPath = "reader-fonts/custom.ttf"))
         }
-        val markup = ReaderHighlightMarkup.build("Chapter", "A secret body", listOf(rule))
-        assertTrue(markup.hasHighlights)
-        assertFalse(markup.hasNativeCompatibleHighlights)
+        assertTrue(ReaderHighlightMarkup.build("Chapter", "A secret body", listOf(customMetricRule)).hasNativeCompatibleHighlights)
+    }
+
+    @Test
+    fun metricPillAndOverlappingMetricPillKeepWebViewFallback() {
+        val metricRule = HighlightRule(pattern = "secret").apply { applyStyle(HighlightStyle(fontSize = 22f)) }
+        val pillRule = HighlightRule(pattern = "secret").apply {
+            applyStyle(HighlightStyle(fill = 0xFFFF0000.toInt(), fillShape = HighlightStyle.FillShape.PILL))
+        }
+        val combined = HighlightRule(pattern = "secret").apply {
+            applyStyle(HighlightStyle(fontSize = 22f, fill = 0xFFFF0000.toInt(), fillShape = HighlightStyle.FillShape.PILL))
+        }
+        assertFalse(ReaderHighlightMarkup.build("Chapter", "A secret body", listOf(combined)).hasNativeCompatibleHighlights)
+        assertFalse(ReaderHighlightMarkup.build("Chapter", "A secret body", listOf(metricRule, pillRule)).hasNativeCompatibleHighlights)
+        val separatePillRule = HighlightRule(pattern = "body").apply {
+            applyStyle(HighlightStyle(fill = 0xFFFF0000.toInt(), fillShape = HighlightStyle.FillShape.PILL))
+        }
+        assertFalse(ReaderHighlightMarkup.build("Chapter", "A secret body", listOf(metricRule, separatePillRule)).hasNativeCompatibleHighlights)
+    }
+
+    @Test
+    fun overlappingMetricAndCustomFontRemainNativeMeasured() {
+        val metricRule = HighlightRule(pattern = "secret").apply { applyStyle(HighlightStyle(fontSize = 22f)) }
+        val fontRule = HighlightRule(pattern = "secret").apply { applyStyle(HighlightStyle(fontPath = "reader-fonts/custom.ttf")) }
+        assertTrue(ReaderHighlightMarkup.build("Chapter", "A secret body", listOf(metricRule, fontRule)).hasNativeCompatibleHighlights)
     }
 
     @Test

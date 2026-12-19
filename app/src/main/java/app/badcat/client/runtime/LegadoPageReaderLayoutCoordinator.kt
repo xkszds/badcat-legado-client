@@ -2,6 +2,7 @@ package app.badcat.client.runtime
 
 import android.text.TextPaint
 import io.legado.app.constant.PunctuationCompressMode
+import io.legado.app.help.HighlightStyle
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
@@ -45,8 +46,12 @@ internal object LegadoPageReaderLayoutCoordinator {
         val isScrollPageAnimation: Boolean = false,
         val imageHorizontalOriginPx: Float = 0f,
         val imageTouchExtensionPx: Float = 0f,
+        highlightSourceRanges: List<LegadoPageHighlightSourceRange> = emptyList(),
+        val highlightTitleSourceLengthUtf16: Int = titleText.length,
     ) {
         val bodyTextList: List<String> = Collections.unmodifiableList(ArrayList(bodyTextList))
+        val highlightSourceRanges: List<LegadoPageHighlightSourceRange> =
+            Collections.unmodifiableList(ArrayList(highlightSourceRanges))
         private val bodyPaintSnapshot = TextPaint(bodyPaint)
         private val titlePaintSnapshot = TextPaint(titlePaint)
         val bodyPaint: TextPaint get() = TextPaint(bodyPaintSnapshot)
@@ -54,6 +59,7 @@ internal object LegadoPageReaderLayoutCoordinator {
 
         init {
             require(bodyTextList.size <= MAX_BODY_BLOCKS)
+            require(highlightTitleSourceLengthUtf16 >= 0)
             require(listOf(
                 bodyLineHeightPx, titleLineHeightPx, lineSpacingMultiplier,
                 titleTopSpacingPx, titleBottomSpacingPx, titleParagraphSpacingTenths, imageParagraphSpacingPx,
@@ -103,6 +109,20 @@ internal object LegadoPageReaderLayoutCoordinator {
             request.bodyTextList.toList(),
             request.adaptSpecialStyle,
         )
+        val metricSourceRanges = request.highlightSourceRanges.filter { it.style.changesTextMetrics }
+        if (metricSourceRanges.isNotEmpty()) {
+            val hasPillRange = request.highlightSourceRanges.any {
+                it.style.fill != 0 && it.style.resolvedFillShape == HighlightStyle.FillShape.PILL
+            }
+            val supported = !hasPillRange && metricSourceRanges.all {
+                it.style.resolvedHorizontalPadding == null &&
+                    it.startUtf16 >= request.highlightTitleSourceLengthUtf16 + 1
+            }
+            val plainTextOnly = !request.useZhLayout && plan.blocks.all {
+                it.kind == LegadoPageChapterContentPlan.Kind.TEXT && it.images.isEmpty()
+            }
+            if (!supported || !plainTextOnly) return@withContext null
+        }
         checkCurrent()
         val title = LegadoPageChapterTitleLayoutProducer.produce(
             titleText = request.titleText,
@@ -134,29 +154,55 @@ internal object LegadoPageReaderLayoutCoordinator {
         if (!title.isComplete) {
             return@withContext incompleteResult(fence, title, null, title.unsupportedReason)
         }
-        val body = LegadoPageChapterBodyLayoutProducer.produce(
-            plan = plan,
-            paint = bodyPaint,
-            chapterLayoutStartUtf16 = title.titleLayoutLengthUtf16,
-            firstParagraphNumber = 1,
-            topPx = title.nextTopPx + request.titleBottomSpacingPx,
-            lineWidthPx = viewport.contentWidthPx,
-            lineHeightPx = request.bodyLineHeightPx,
-            lineSpacingMultiplier = request.lineSpacingMultiplier,
-            punctuationMode = request.punctuationMode,
-            useZhLayout = request.useZhLayout,
-            indentCodePoints = request.indentCodePoints,
-            fullJustify = request.fullJustify,
-            indentCharWidthPx = request.indentCharWidthPx,
-            imageStyle = request.globalImageStyle,
-            imageSizes = input.imageSizes,
-            visibleWidthPx = viewport.contentWidthPx,
-            visibleHeightPx = viewport.contentHeightPx,
+        fun produceBody(
+            ranges: List<LegadoPageHighlightRange> = emptyList(),
+        ) = LegadoPageChapterBodyLayoutProducer.produce(
+            plan = plan, paint = bodyPaint, chapterLayoutStartUtf16 = title.titleLayoutLengthUtf16,
+            firstParagraphNumber = 1, topPx = title.nextTopPx + request.titleBottomSpacingPx,
+            lineWidthPx = viewport.contentWidthPx, lineHeightPx = request.bodyLineHeightPx,
+            lineSpacingMultiplier = request.lineSpacingMultiplier, punctuationMode = request.punctuationMode,
+            useZhLayout = request.useZhLayout, indentCodePoints = request.indentCodePoints,
+            fullJustify = request.fullJustify, indentCharWidthPx = request.indentCharWidthPx,
+            imageStyle = request.globalImageStyle, imageSizes = input.imageSizes,
+            visibleWidthPx = viewport.contentWidthPx, visibleHeightPx = viewport.contentHeightPx,
             isScrollPageAnimation = request.isScrollPageAnimation,
             imageParagraphSpacingPx = request.imageParagraphSpacingPx,
-            imageTouchExtensionPx = request.imageTouchExtensionPx,
-            imageHorizontalOriginPx = 0f,
+            imageTouchExtensionPx = request.imageTouchExtensionPx, imageHorizontalOriginPx = 0f,
+            highlightRanges = ranges,
         )
+        var body = produceBody()
+        if (metricSourceRanges.isNotEmpty()) {
+            checkCurrent()
+            val sourceMap = body.sourceLayoutMap ?: return@withContext null
+            val mapped = LegadoPageHighlightRangeMapper.map(
+                ranges = request.highlightSourceRanges,
+                titleLengthUtf16 = request.highlightTitleSourceLengthUtf16,
+                titleLayoutLengthUtf16 = title.titleLayoutLengthUtf16,
+                chapterLengthUtf16 = fence.chapterTextLength, sourceLayoutMap = sourceMap,
+            ) ?: return@withContext null
+            val bodyMetricRanges = mapped.filter { it.style.changesTextMetrics }
+            if (bodyMetricRanges.any { it.startUtf16 < title.titleLayoutLengthUtf16 }) return@withContext null
+            val metricUnsupportedGeometry = mapped.any { range ->
+                range.style.resolvedHorizontalPadding != null ||
+                    range.style.fill != 0 && range.style.resolvedFillShape == HighlightStyle.FillShape.PILL
+            }
+            if (metricUnsupportedGeometry) return@withContext null
+            val bodyLayoutRanges = mapped.filter { candidate ->
+                bodyMetricRanges.any { metric ->
+                    candidate.startUtf16 < metric.endUtf16 && candidate.endUtf16 > metric.startUtf16
+                }
+            }
+            val secondBody = produceBody(bodyLayoutRanges)
+            val secondMap = secondBody.sourceLayoutMap ?: return@withContext null
+            val secondMapped = LegadoPageHighlightRangeMapper.map(
+                ranges = request.highlightSourceRanges,
+                titleLengthUtf16 = request.highlightTitleSourceLengthUtf16,
+                titleLayoutLengthUtf16 = title.titleLayoutLengthUtf16,
+                chapterLengthUtf16 = fence.chapterTextLength, sourceLayoutMap = secondMap,
+            ) ?: return@withContext null
+            if (secondMapped != mapped) return@withContext null
+            body = secondBody
+        }
         checkCurrent()
         val reviewInputs = if (input.style.enableReview) {
             LegadoPageReviewColumnInputs.from(input, doublePage = false, leftLineFlags = emptyList())

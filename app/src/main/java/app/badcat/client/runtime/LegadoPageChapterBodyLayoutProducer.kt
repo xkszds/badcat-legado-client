@@ -49,6 +49,7 @@ internal object LegadoPageChapterBodyLayoutProducer {
         imageParagraphSpacingPx: Float = 0f,
         imageTouchExtensionPx: Float = 0f,
         imageHorizontalOriginPx: Float = 0f,
+        highlightRanges: List<LegadoPageHighlightRange> = emptyList(),
     ): Result {
         require(chapterLayoutStartUtf16 >= 0 && firstParagraphNumber >= 0)
         require(visibleWidthPx > 0)
@@ -83,6 +84,7 @@ internal object LegadoPageChapterBodyLayoutProducer {
                 indentCodePoints = indentCodePoints,
                 fullJustify = fullJustify,
                 indentCharWidthPx = indentCharWidthPx,
+                highlightRanges = highlightRanges,
             )
             lines += measured
             top = measured.lastOrNull()?.lineBottomPx ?: top

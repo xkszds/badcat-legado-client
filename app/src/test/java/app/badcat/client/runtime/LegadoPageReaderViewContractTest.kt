@@ -47,7 +47,21 @@ class LegadoPageReaderViewContractTest {
         assertTrue(source.contains("highlightRanges = ranges.toList()"))
         val activity = File("app/src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
         assertTrue(activity.contains("LegadoPageHighlightRangeMapper.map("))
-        assertTrue(activity.contains("pageReaderView.submitChapter(layout.layout.chapter, sourceId, mappedHighlightRanges)"))
+        assertTrue(activity.contains("highlightSourceRanges = expectedHighlightRanges"))
+        assertTrue(activity.contains("highlightTitleSourceLengthUtf16 = expectedTitle.length"))
+        assertTrue(activity.contains("expectedHighlightMarkup === currentHighlightMarkup"))
+        assertTrue(activity.contains("expectedHighlightRanges == currentHighlightMarkup?.highlightRanges.orEmpty()"))
+        assertTrue(activity.contains("expectedTitle == currentChapterTitle"))
+        assertTrue(activity.contains("expectedSourceId == sourceId"))
+        assertTrue(activity.contains("expectedBookUrl == bookUrl"))
+        assertTrue(activity.contains("expectedBodyContent === currentChapterBookContent"))
+        assertTrue(activity.contains("expectedPaddingLeft == pageReaderView.paddingLeft"))
+        assertTrue(activity.contains("width == pageReaderView.width && height == pageReaderView.height"))
+        assertTrue(activity.contains("val sourceHighlightRanges = expectedHighlightRanges"))
+        assertTrue(activity.contains("titleLengthUtf16 = expectedTitle.length"))
+        assertTrue(activity.contains("pageReaderView.submitChapter(layout.layout.chapter, expectedSourceId, mappedHighlightRanges)"))
+        assertTrue(activity.contains("nativePagePositionKey(expectedSourceId, expectedBookUrl, expectedChapter)"))
+
     }
 
     @Test
@@ -68,6 +82,7 @@ class LegadoPageReaderViewContractTest {
         val renderer = File("app/src/main/java/app/badcat/client/runtime/LegadoPageHighlightRenderer.kt").readText()
         assertTrue(renderer.contains("HighlightDraw.obtainTextPaint(paint, style, fallbackColor, runText)"))
         assertTrue(renderer.contains("nextStyle.resolvedFontPath != style.resolvedFontPath"))
+        assertTrue(renderer.contains("nextStyle.resolvedFontSize != style.resolvedFontSize"))
     }
 
     @Test
@@ -88,28 +103,31 @@ class LegadoPageReaderViewContractTest {
     }
 
     @Test
-    fun rejectsOutOfRangeRangesAndMetricChangingStyles() {
+    fun supportsMeasuredMetricStylesAndPillButRejectsUnsupportedGeometry() {
         val plan = LegadoPageChapterContentPlan.create(listOf("abc"), adaptSpecialStyle = true)
         val sourceMap = LegadoPageChapterSourceLayoutMapper.create(plan)!!
-        assertNull(
-            LegadoPageHighlightRangeMapper.map(
-                listOf(LegadoPageHighlightSourceRange(4, 11, HighlightStyle(fill = 1))),
-                titleLengthUtf16 = 2,
-                titleLayoutLengthUtf16 = 3,
-                chapterLengthUtf16 = plan.sourceLengthUtf16,
-                sourceLayoutMap = sourceMap,
-            ),
-        )
-        assertFalse(LegadoPageHighlightRenderer.supports(listOf(
-            LegadoPageHighlightRange(0, 1, HighlightStyle(fontSize = 22f)),
+        assertNull(LegadoPageHighlightRangeMapper.map(
+            listOf(LegadoPageHighlightSourceRange(4, 11, HighlightStyle(fill = 1))),
+            titleLengthUtf16 = 2, titleLayoutLengthUtf16 = 3,
+            chapterLengthUtf16 = plan.sourceLengthUtf16, sourceLayoutMap = sourceMap,
+        ))
+        assertTrue(LegadoPageHighlightRenderer.supports(listOf(LegadoPageHighlightRange(0, 1, HighlightStyle(fontSize = 22f)))))
+        assertTrue(LegadoPageHighlightRenderer.supports(listOf(LegadoPageHighlightRange(0, 1, HighlightStyle(letterSpacing = 0.1f)))))
+        assertTrue(LegadoPageHighlightRenderer.supports(listOf(LegadoPageHighlightRange(0, 1, HighlightStyle(fontSize = 22f, fontPath = "reader-fonts/custom.ttf")))))
+        assertTrue(LegadoPageHighlightRenderer.supports(listOf(LegadoPageHighlightRange(0, 1, HighlightStyle(fill = 1, fillShape = HighlightStyle.FillShape.PILL)))))
+        assertFalse(LegadoPageHighlightRenderer.supports(listOf(LegadoPageHighlightRange(0, 1, HighlightStyle(horizontalPadding = 3f)))))
+        assertFalse(LegadoPageHighlightRenderer.supports(listOf(LegadoPageHighlightRange(0, 1, HighlightStyle(fontSize = 22f, fill = 1, fillShape = HighlightStyle.FillShape.PILL)))))
+        assertTrue(LegadoPageHighlightRenderer.supports(listOf(
+            LegadoPageHighlightRange(0, 4, HighlightStyle(fontSize = 22f)),
+            LegadoPageHighlightRange(2, 6, HighlightStyle(fontPath = "reader-fonts/custom.ttf")),
         )))
         assertFalse(LegadoPageHighlightRenderer.supports(listOf(
-            LegadoPageHighlightRange(0, 1, HighlightStyle(horizontalPadding = 3f)),
+            LegadoPageHighlightRange(0, 4, HighlightStyle(fontSize = 22f)),
+            LegadoPageHighlightRange(2, 6, HighlightStyle(fill = 1, fillShape = HighlightStyle.FillShape.PILL)),
         )))
         assertFalse(LegadoPageHighlightRenderer.supports(listOf(
-            LegadoPageHighlightRange(
-                0, 1, HighlightStyle(fill = 1, fillShape = HighlightStyle.FillShape.PILL),
-            ),
+            LegadoPageHighlightRange(0, 4, HighlightStyle(fontSize = 22f)),
+            LegadoPageHighlightRange(6, 10, HighlightStyle(fill = 1, fillShape = HighlightStyle.FillShape.PILL)),
         )))
     }
 }

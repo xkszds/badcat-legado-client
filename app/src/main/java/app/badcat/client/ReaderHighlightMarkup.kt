@@ -17,9 +17,25 @@ internal object ReaderHighlightMarkup {
         val highlightRanges: List<LegadoPageHighlightSourceRange> = emptyList(),
     ) {
         val hasNativeCompatibleHighlights: Boolean
-            get() = !hasHighlights || highlightRanges.isNotEmpty() && highlightRanges.all { range ->
-                !range.style.changesTextMetrics &&
-                    range.style.resolvedHorizontalPadding == null
+            get() {
+                if (!hasHighlights) return true
+                val hasMetric = highlightRanges.any { it.style.changesTextMetrics }
+                val hasPill = highlightRanges.any {
+                    it.style.fill != 0 && it.style.resolvedFillShape == HighlightStyle.FillShape.PILL
+                }
+                if (hasMetric && hasPill) return false
+                if (highlightRanges.isEmpty() || !highlightRanges.all {
+                    it.style.resolvedHorizontalPadding == null
+                }) return false
+                return highlightRanges.indices.all { index ->
+                    ((index + 1) until highlightRanges.size).all { nextIndex ->
+                        val first = highlightRanges[index]
+                        val next = highlightRanges[nextIndex]
+                        val overlaps = first.startUtf16 < next.endUtf16 && next.startUtf16 < first.endUtf16
+                        val merged = if (overlaps) HighlightStyle.merge(first.style, next.style) else null
+                        merged?.let { it.resolvedHorizontalPadding == null } ?: true
+                    }
+                }
             }
     }
 

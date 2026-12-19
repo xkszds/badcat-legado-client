@@ -8,11 +8,24 @@ import io.legado.app.help.HighlightGeometry
 import io.legado.app.help.HighlightStyle
 import io.legado.app.ui.book.read.page.HighlightDraw
 
-/** Native drawing for highlight styles that do not alter measured text geometry. */
+/** Native drawing for highlight styles whose geometry is measured or explicitly supported. */
 internal object LegadoPageHighlightRenderer {
-    fun supports(ranges: List<LegadoPageHighlightRange>): Boolean = ranges.all { range ->
-        !range.style.changesTextMetrics &&
-            range.style.resolvedHorizontalPadding == null
+    fun supports(ranges: List<LegadoPageHighlightRange>): Boolean {
+        if (ranges.any { it.style.resolvedHorizontalPadding != null }) return false
+        val hasMetric = ranges.any { it.style.changesTextMetrics }
+        val hasPill = ranges.any {
+            it.style.fill != 0 && it.style.resolvedFillShape == HighlightStyle.FillShape.PILL
+        }
+        if (hasMetric && hasPill) return false
+        return ranges.indices.all { index ->
+            ((index + 1) until ranges.size).all { nextIndex ->
+                val first = ranges[index]
+                val next = ranges[nextIndex]
+                val overlaps = first.startUtf16 < next.endUtf16 && next.startUtf16 < first.endUtf16
+                val merged = if (overlaps) HighlightStyle.merge(first.style, next.style) else null
+                merged?.let { it.resolvedHorizontalPadding == null } ?: true
+            }
+        }
     }
 
     fun drawFills(canvas: Canvas, line: LegadoPageTextLine, ranges: List<LegadoPageHighlightRange>, density: Float) {
@@ -172,6 +185,8 @@ internal object LegadoPageHighlightRenderer {
                     nextStyle.box != style.box || nextStyle.textColor != style.textColor ||
                     nextStyle.bold != style.bold || nextStyle.italic != style.italic ||
                     nextStyle.resolvedFontPath != style.resolvedFontPath ||
+                    nextStyle.resolvedFontSize != style.resolvedFontSize ||
+                    nextStyle.resolvedLetterSpacing != style.resolvedLetterSpacing ||
                     !sameDecorationMetrics(first, candidate)
                 ) break
                 last = candidate

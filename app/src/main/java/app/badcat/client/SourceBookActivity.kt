@@ -2206,29 +2206,50 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             if (generation != nativePageLayoutGeneration || isFinishing || isDestroyed) return@post
             val width = pageReaderView.width
             val height = pageReaderView.height
-            val bodyContent = currentChapterBookContent?.immutableCopy() ?: return@post
+            val expectedSourceId = sourceId
+            val expectedBookUrl = bookUrl
+            val expectedChapter = currentChapterUrl
+            val expectedIndex = currentIndex
+            val expectedText = currentChapterText
+            val expectedTitle = currentChapterTitle
+            val expectedHighlightMarkup = currentHighlightMarkup
+            val expectedHighlightRanges = expectedHighlightMarkup?.highlightRanges.orEmpty().toList()
+            val expectedBodyContent = currentChapterBookContent ?: return@post
+            val bodyContent = expectedBodyContent.immutableCopy()
+            val expectedPaddingLeft = pageReaderView.paddingLeft
+            val expectedPaddingTop = pageReaderView.paddingTop
+            val expectedPaddingRight = pageReaderView.paddingRight
+            val expectedPaddingBottom = pageReaderView.paddingBottom
             val bodyBlocks = bodyContent.textList.toList()
             val sourceText = bodyBlocks.joinToString("\n")
-            if (width <= pageReaderView.paddingLeft + pageReaderView.paddingRight ||
-                height <= pageReaderView.paddingTop + pageReaderView.paddingBottom ||
-                sourceText.length != currentChapterText.length ||
-                ReadAloudTextMap.normalizeText(currentChapterText).length != currentChapterText.length
+            if (width <= expectedPaddingLeft + expectedPaddingRight ||
+                height <= expectedPaddingTop + expectedPaddingBottom ||
+                sourceText.length != expectedText.length ||
+                ReadAloudTextMap.normalizeText(expectedText).length != expectedText.length
             ) return@post
 
             nativePageLayoutJob = lifecycleScope.launch {
-                val expectedChapter = currentChapterUrl
-                val expectedIndex = currentIndex
-                val expectedText = currentChapterText
                 val current = {
                     generation == nativePageLayoutGeneration &&
+                        expectedSourceId == sourceId &&
+                        expectedBookUrl == bookUrl &&
                         expectedChapter == currentChapterUrl &&
                         expectedIndex == currentIndex &&
                         expectedText == currentChapterText &&
+                        expectedTitle == currentChapterTitle &&
+                        expectedHighlightMarkup === currentHighlightMarkup &&
+                        expectedHighlightRanges == currentHighlightMarkup?.highlightRanges.orEmpty() &&
+                        expectedBodyContent === currentChapterBookContent &&
+                        width == pageReaderView.width && height == pageReaderView.height &&
+                        expectedPaddingLeft == pageReaderView.paddingLeft &&
+                        expectedPaddingTop == pageReaderView.paddingTop &&
+                        expectedPaddingRight == pageReaderView.paddingRight &&
+                        expectedPaddingBottom == pageReaderView.paddingBottom &&
                         !isFinishing && !isDestroyed
                 }
                 try {
                     val models = LegadoPageLayoutModels.resolve(
-                        sourceId, bookUrl, expectedChapter, bodyContent,
+                        expectedSourceId, expectedBookUrl, expectedChapter, bodyContent,
                     )
                     if (!current()) return@launch
                     val density = resources.displayMetrics.density
@@ -2271,10 +2292,10 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                     val viewport = LegadoPageViewport(
                         widthPx = width,
                         heightPx = height,
-                        paddingLeftPx = pageReaderView.paddingLeft,
-                        paddingTopPx = pageReaderView.paddingTop,
-                        paddingRightPx = pageReaderView.paddingRight,
-                        paddingBottomPx = pageReaderView.paddingBottom,
+                        paddingLeftPx = expectedPaddingLeft,
+                        paddingTopPx = expectedPaddingTop,
+                        paddingRightPx = expectedPaddingRight,
+                        paddingBottomPx = expectedPaddingBottom,
                     )
                     val style = LegadoPageStyleSnapshot(
                         showTitle = ReadBookConfig.titleMode != 2 || models.chapter.isVolume || bodyBlocks.isEmpty(),
@@ -2313,8 +2334,8 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                     val fence = LegadoPageLayoutFence(
                         sessionId = readAloudSessionId,
                         requestGeneration = generation,
-                        sourceId = sourceId,
-                        bookUrl = bookUrl,
+                        sourceId = expectedSourceId,
+                        bookUrl = expectedBookUrl,
                         chapterUrl = expectedChapter,
                         chapterIndex = expectedIndex,
                         chapterTextLength = sourceText.length,
@@ -2338,7 +2359,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                     val layout = LegadoPageReaderLayoutCoordinator.layout(
                         request = LegadoPageReaderLayoutCoordinator.Request(
                             input = input,
-                            titleText = if (style.showTitle) currentChapterTitle else "",
+                            titleText = if (style.showTitle) expectedTitle else "",
                             titleImageSource = if (style.showTitle) titleImage else null,
                             bodyTextList = bodyBlocks,
                             adaptSpecialStyle = AppConfig.adaptSpecialStyle,
@@ -2366,38 +2387,41 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                             },
                             centerTitleVertically = imageStyle.equals("SINGLE", true),
                             imageTouchExtensionPx = dpReader(24).toFloat(),
+                            highlightSourceRanges = expectedHighlightRanges,
+                            highlightTitleSourceLengthUtf16 = expectedTitle.length,
                         ),
                         isRequestCurrent = current,
                     )
                     if (!current() || layout?.isPublishable != true) return@launch
                     val pageTable = layout.layout.pageOffsetTable ?: return@launch
-                    if (pageTable.chapterLength != ReadAloudTextMap.normalizeText(currentChapterText).length) {
+                    if (pageTable.chapterLength != ReadAloudTextMap.normalizeText(expectedText).length) {
                         return@launch
                     }
-                    val sourceHighlightRanges = currentHighlightMarkup?.highlightRanges.orEmpty()
+                    val sourceHighlightRanges = expectedHighlightRanges
                     val mappedHighlightRanges = if (sourceHighlightRanges.isEmpty()) {
                         emptyList()
                     } else {
                         LegadoPageHighlightRangeMapper.map(
                             ranges = sourceHighlightRanges,
-                            titleLengthUtf16 = currentChapterTitle.length,
+                            titleLengthUtf16 = expectedTitle.length,
                             titleLayoutLengthUtf16 = layout.layout.chapter.titleLayoutLength,
                             chapterLengthUtf16 = sourceText.length,
                             sourceLayoutMap = layout.layout.sourceLayoutMap ?: return@launch,
                         ) ?: return@launch
                     }
                     if (!LegadoPageHighlightRenderer.supports(mappedHighlightRanges)) return@launch
+                    if (!current()) return@launch
                     nativePageOffsetTable = pageTable
                     nativePageLayoutResult = layout.layout
                     pageReaderView.setBackgroundColor(background)
-                    pageReaderView.submitChapter(layout.layout.chapter, sourceId, mappedHighlightRanges)
+                    pageReaderView.submitChapter(layout.layout.chapter, expectedSourceId, mappedHighlightRanges)
                     nativePageReady = true
                     if (!readerUiPrefs.getBoolean(ReaderSettingsActivity.KEY_PARAGRAPH_MODE, false)) {
                         nativePageReaderActive = true
                         readerContent.visibility = View.VISIBLE
                         body.visibility = View.GONE
                         pageReaderView.visibility = View.VISIBLE
-                        val savedPage = preferences.getInt(nativePagePositionKey(sourceId, bookUrl, expectedChapter), 0)
+                        val savedPage = preferences.getInt(nativePagePositionKey(expectedSourceId, expectedBookUrl, expectedChapter), 0)
                         pageReaderView.showPage(savedPage.coerceIn(0, (pageReaderView.pageCount - 1).coerceAtLeast(0)))
                     }
                     readAloudSession.updateSnapshot(readAloudSnapshot())

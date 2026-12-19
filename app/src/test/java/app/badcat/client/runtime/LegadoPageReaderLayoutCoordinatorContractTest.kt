@@ -9,6 +9,8 @@ class LegadoPageReaderLayoutCoordinatorContractTest {
     fun requestDefensivelySnapshotsMutableTextAndPaintInputs() {
         val source = File("app/src/main/java/app/badcat/client/runtime/LegadoPageReaderLayoutCoordinator.kt").readText()
         assertTrue(source.contains("Collections.unmodifiableList(ArrayList(bodyTextList))"))
+        assertTrue(source.contains("Collections.unmodifiableList(ArrayList(highlightSourceRanges))"))
+        assertTrue(source.contains("highlightTitleSourceLengthUtf16"))
         assertTrue(source.contains("private val bodyPaintSnapshot = TextPaint(bodyPaint)"))
         assertTrue(source.contains("private val titlePaintSnapshot = TextPaint(titlePaint)"))
         assertTrue(source.contains("val bodyPaint: TextPaint get() = TextPaint(bodyPaintSnapshot)"))
@@ -27,5 +29,16 @@ class LegadoPageReaderLayoutCoordinatorContractTest {
         assertTrue(source.contains("it.complete &&"))
         assertTrue(source.contains("it.pageStarts.size == layout.chapter.pageSize"))
         assertTrue(source.contains("unsupported-body-block"))
+        assertTrue(source.contains("LegadoPageHighlightRangeMapper.map("))
+        assertTrue(source.contains("body = secondBody"))
+        assertTrue(source.contains("if (secondMapped != mapped) return@withContext null"))
+        assertTrue(source.contains("val bodyLayoutRanges = mapped.filter"))
+        assertTrue(source.contains("if (metricUnsupportedGeometry) return@withContext null"))
+        val paragraph = File("app/src/main/java/app/badcat/client/runtime/LegadoPageParagraphLayoutProducer.kt").readText()
+        assertTrue(paragraph.contains("getTextWidthsCompat(runText)"))
+        assertTrue(paragraph.contains("letterSpacing * textSize * 0.5f"))
+        assertTrue(paragraph.contains("private const val REVIEW_CHAR = '꧁'"))
+        assertTrue(paragraph.contains("HighlightMetricsSpan"))
+        assertTrue(paragraph.contains("paint.set(styled)"))
     }
 }

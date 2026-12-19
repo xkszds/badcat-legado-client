@@ -1,3 +1,9 @@
+## 1779 — Add request-fenced second-pass measurement for native metric highlights (SOURCE + REGRESSION ADDED; NOT RUN)
+
+- 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `744608af284506a14bc3c2d9f65f0b3e199c1249`。
+- SourceBookActivity snapshots original UTF-16 highlight ranges and title-source length into the request, and fences publication against source/book identity, body snapshot, title/highlight-markup identity or range changes, and viewport size/padding changes. The coordinator performs the first body/source-map pass, maps ranges into layout coordinates, then re-runs supported body paragraphs with pinned MetricAffectingSpan paint state and run-level advances before final chapter assembly. It verifies the second source map maps every matcher range identically; final pages, source map and read-aloud offsets come from the second pass.
+- The measured path supports body font-size, highlight letter-spacing and custom-font metric styles on plain StaticLayout text. Run widths preserve pinned API 35 half-letter-spacing edge compensation and review-marker width semantics; paragraph-indent columns remain excluded. Metric + PILL and explicit horizontal-padding combinations, title metrics, ZhLayout, HTML, images and [newpage] remain on WebView. Existing PILL-only caps and page-coordinate drawing are preserved.
+- Added Android wrapping/line-height, letter-spacing, indent, final page-boundary and read-aloud-offset regressions plus contract/gate tests. NOT EXECUTED; compilation and API 28/35 rendering remain unverified. No CI/workflow/build/APK/server/original APK/data action.
 ## 1778 — Fence MetricAffectingSpan measure/draw divergence and correct locale run grouping (SOURCE + ANDROID REGRESSION ADDED; NOT RUN)
 
 - 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `ba01705959d72e67518e401d50fe84c953faabad`。
@@ -1532,11 +1538,11 @@
 
 ## 当前基线
 
-- 仓库：xkszds/badcat-legado-client；唯一开发分支：main。
-- 固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9；不得静默升级。
-- 最新第三类任务记录：1778（进行中）。原生测量页 Canvas 阅读器已接入真实章节请求、请求 fence、页面进度/书签/朗读坐标和 WebView 回退；标准 HTML 行内样式、完整 MetricAffectingSpan paint state（含 LocaleList）、测量/绘制状态一致性检查、兼容高亮自定义 fontPath、BulletSpan/QuoteSpan、正确多行高亮坐标和默认 PILL 圆帽已接入绘制链。
-- 1778 对 MetricAffectingSpan 的 measure/draw 指标差异增加 fail-closed，并修正 LocaleList run grouping；Android 回归源码 NOT EXECUTED。当前仍未闭合：HighlightSpacing 二次测量与重排、显式横向 padding、改变文本指标的高亮样式、自定义 CSS、其他 HTML span、双页、翻页动画和 API 28/35 实际渲染。
-- 未支持的原生样式继续回退 WebView；1778 未运行测试、编译、设备验证或 CI，不得将源码存在视为通过。
+- 仓库：xkszds/badcat-legado-client；唯一开发分支：main；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
+- 最新第三类分页记录：1779。原生测量页 Canvas 阅读器已接入 SourceBookActivity 真实章节请求、request fence、页面进度/书签/朗读坐标和 WebView 回退；常见 HTML 样式、完整 MetricAffectingSpan paint state、BulletSpan/QuoteSpan、上下标、兼容高亮字体、多行高亮坐标转换和 PILL-only 圆帽进入实际链路。
+- 1779 将正文 fontSize、highlight letterSpacing 和 custom-font metric styles 接入请求快照、source/layout 映射和第二次 StaticLayout 测量；发布前校验书籍/书源、正文快照、标题与高亮规则快照及视口尺寸/内边距均未变化，并校验两次 source map 对所有 matcher ranges 完全一致；run widths 保留 pinned API35 letterSpacing 边界补偿和 review marker 宽度语义，段落缩进列不被高亮改变。
+- 1779 的 Android 回归源码覆盖换行、行高、缩进、最终分页边界和朗读偏移，但 NOT EXECUTED；编译和 API 28/35 渲染未验证。metric + PILL、显式水平 padding、标题、ZhLayout、HTML、图片和 [newpage] 的度量型高亮仍回退 WebView。
+- 仍未闭合：完整 HighlightSpacing 邻接/Insets/ParagraphEdge、显式水平 padding、metric+PILL 几何、其余 HTML span/字体供应、自定义 CSS、双页和剩余翻页动画。
 
 ## 六阶段顺序
 
@@ -1550,10 +1556,10 @@
 ## 唯一下一步
 
 继续第三类真实分页闭环，按依赖顺序推进：
-1. 迁移 pinned HighlightSpacing 的不可变计算输入与完整 Insets/ParagraphEdge/native HTML advance 语义；不读取全局 ChapterProvider/ReadBookConfig 单例。
-2. 将 metric-style spans、PILL/image/review gap second-pass reservation、explicit horizontal padding 接入同一请求 fence 下的第二次测量与真实分页重排；保留 canonical UTF-16 文本、source-layout map、书签/朗读页偏移一致性。
-3. 处理 HTML 剩余 span/自定义字体与段落边距；每个不支持分支在精确实现完成前继续 WebView 回退。
-4. 在上述排版闭环后补齐双页与翻页动画，再统一执行 API 28/35、第一层和完整验收；此前不触发 CI 或 APK 构建。
+1. 将 pinned HighlightSpacing 的不可变计算输入迁入请求快照，补齐完整 Insets、ParagraphEdge、native HTML advance 和跨软换行/跨页的段落邻接计算；不得读取全局 ChapterProvider/ReadBookConfig 单例。
+2. 扩展 1779 的二次测量到 HTML、标题、ZhLayout、图片与 [newpage] 的可支持组合；同步处理 metric spans 与 PILL/显式 padding 的重叠、字体度量和行高，保持 source/layout map 稳定。
+3. 接入 reserveTextSpace、显式水平 padding、metric+PILL cap/ink clearance，以及相邻图片/ReviewColumn gap 的真实行内/段落边界几何。
+4. 补齐剩余 HTML margin/padding/custom spans、字体供应、自定义 CSS、双页和翻页动画；第三类全部闭合后再按授权执行 API 28/35、第一层与完整验收。
 
 ## 执行边界
 
