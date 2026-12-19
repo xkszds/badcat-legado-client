@@ -1,3 +1,9 @@
+## 1757 — Keep the Canvas column renderer exhaustive for future typed column variants (SOURCE REVIEW UPDATED)
+
+- 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `5a45cc53af1276729d4d17a40cd977189cd07d27`。
+- Added an explicit no-op fallback for unrecognized measured column types so future typed column additions cannot make the native Canvas renderer fail Kotlin exhaustiveness checks or accidentally draw with an unrelated branch.
+- Tests NOT EXECUTED; compilation/runtime unverified. No CI/workflow/build/APK/server/original APK/data action.
+
 ## 1756 — Persist native page progress through the same periodic lifecycle hook (SOURCE UPDATED)
 
 - 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `030359bb7370ad0a54e55184295e3b971b53c099`。
