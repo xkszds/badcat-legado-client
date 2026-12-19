@@ -86,6 +86,7 @@ internal object LegadoPageHighlightRenderer {
                         basePaint.letterSpacing = column.letterSpacing
                         column.fontFeatureSettings?.let { basePaint.fontFeatureSettings = it }
                         column.fontVariationSettings?.let { basePaint.fontVariationSettings = it }
+                        column.textLocales?.let { basePaint.textLocales = it }
                         basePaint.isFakeBoldText = basePaint.isFakeBoldText || column.isFakeBoldText || column.isBold
                         column.textColor?.let { basePaint.color = it }
                     }
@@ -232,7 +233,9 @@ internal object LegadoPageHighlightRenderer {
                     first.letterSpacing == next.letterSpacing &&
                     first.isFakeBoldText == next.isFakeBoldText &&
                     first.fontFeatureSettings == next.fontFeatureSettings &&
-                    first.fontVariationSettings == next.fontVariationSettings
+                    first.fontVariationSettings == next.fontVariationSettings &&
+                    first.textLocales == next.textLocales &&
+                    first.textLocales == next.textLocales
             first is LegadoPageTextColumn && next is LegadoPageTextColumn -> true
             else -> false
         }

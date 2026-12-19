@@ -256,6 +256,7 @@ internal object LegadoPageHtmlLayoutProducer {
                     isFakeBoldText = metricPaint.isFakeBoldText,
                     fontFeatureSettings = metricPaint.fontFeatureSettings,
                     fontVariationSettings = metricPaint.fontVariationSettings,
+                    textLocales = metricPaint.textLocales,
                 )
                 index = next
             }

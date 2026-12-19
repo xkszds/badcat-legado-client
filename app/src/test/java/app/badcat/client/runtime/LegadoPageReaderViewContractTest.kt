@@ -35,6 +35,8 @@ class LegadoPageReaderViewContractTest {
         assertTrue(highlightRenderer.contains("first.baselineShiftPx"))
         assertTrue(highlightRenderer.contains("first.textScaleX"))
         assertTrue(highlightRenderer.contains("first.fontFeatureSettings"))
+        assertTrue(highlightRenderer.contains("first.textLocales"))
+        assertTrue(source.contains("column.textLocales?.let { paint.textLocales = it }"))
         assertTrue(highlightRenderer.contains("private fun sameBaseTextMetrics"))
         assertTrue(highlightRenderer.contains("sameDecorationMetrics(first, candidate)"))
         val htmlColumn = File("app/src/main/java/app/badcat/client/runtime/LegadoPageTextChapter.kt").readText()

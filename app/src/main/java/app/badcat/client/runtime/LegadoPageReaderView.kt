@@ -206,6 +206,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                             paint.letterSpacing = column.letterSpacing
                             column.fontFeatureSettings?.let { paint.fontFeatureSettings = it }
                             column.fontVariationSettings?.let { paint.fontVariationSettings = it }
+                            column.textLocales?.let { paint.textLocales = it }
                             column.textColor?.let { paint.color = it }
                             paint.isFakeBoldText = paint.isFakeBoldText || column.isFakeBoldText || column.isBold
                             val columnBaseline = baseline + column.baselineShiftPx

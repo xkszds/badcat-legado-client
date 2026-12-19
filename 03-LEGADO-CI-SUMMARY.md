@@ -1,3 +1,9 @@
+## 1777 — Preserve LocaleSpan/TextPaint textLocales through native HTML measurement and drawing (SOURCE + ANDROID REGRESSION ADDED; NOT RUN)
+
+- 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `937404e6690eb9a20843c6adf019c8a8300122f4`。
+- HTML MetricAffectingSpan capture previously omitted TextPaint.textLocales. LocaleSpan could therefore measure with one language shaping context and be drawn with the device default locale. The immutable HTML column now retains LocaleList, and both the Canvas reader and highlight ink-measurement path restore it; run grouping also treats locale changes as distinct metrics.
+- Extended the custom MetricAffectingSpan Android regression to set/assert a non-default locale and added reader contract assertions. Tests NOT EXECUTED; compilation and API 28/35 verification remain unverified. HighlightSpacing second-pass reflow, explicit horizontal padding, metric-changing highlight styles, custom CSS, remaining HTML spans, double-page layout and page animations remain open. No CI/workflow/build/APK/server/original APK/data action.
+
 ## 1776 — Apply HTML superscript/subscript baseline shift to native highlight fill geometry (SOURCE + ANDROID PIXEL REGRESSION ADDED; NOT RUN)
 
 - 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `8e797276e44d8618e2806ddccfe7b208b7899b66`。
@@ -56,10 +62,10 @@
 
 Concise status for the third-category pagination migration and its first-layer validation boundary; this is not a per-run CI ledger.
 
-## Current status — record 1776
+## Current status — record 1777
 
 - Native measured-page Canvas reader is live-wired with request fencing and WebView fallback.
-- Common HTML inline and MetricAffectingSpan paint state now flow into Canvas; compatible persistent-highlight custom fontPath uses the pinned provider. Standard BulletSpan/QuoteSpan render as immutable page-line decorations. Highlight geometry uses page-correct coordinates and default PILL fills use ink-aware rounded caps. HTML CSS the native path cannot reproduce now fails closed to WebView. Regression sources added, NOT EXECUTED. Explicit padding/metric-changing styles and custom CSS remain on WebView.
+- Common HTML inline and complete MetricAffectingSpan paint state, including LocaleList, flow into Canvas; compatible persistent-highlight custom fontPath uses the pinned provider. Standard BulletSpan/QuoteSpan render as immutable page-line decorations. Highlight geometry uses page-correct coordinates and default PILL fills use ink-aware rounded caps. Unsupported HTML CSS fails closed to WebView. Regression sources added, NOT EXECUTED. Explicit padding/metric-changing styles and custom CSS remain on WebView.
 - Unsupported highlight geometry falls back before native chapter measurement; renderer-level checks remain in place. Native layout requests now snapshot chapter blocks and paints before asynchronous execution. Regression sources NOT EXECUTED; compilation/runtime unverified. No CI/workflow/build/APK/server action.
 
 ## Remaining pagination closure

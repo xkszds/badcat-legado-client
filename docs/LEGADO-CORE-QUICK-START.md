@@ -1,3 +1,9 @@
+## 1777 — Preserve LocaleSpan/TextPaint textLocales through native HTML measurement and drawing (SOURCE + ANDROID REGRESSION ADDED; NOT RUN)
+
+- 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `937404e6690eb9a20843c6adf019c8a8300122f4`。
+- HTML MetricAffectingSpan capture previously omitted TextPaint.textLocales. LocaleSpan could therefore measure with one language shaping context and be drawn with the device default locale. The immutable HTML column now retains LocaleList, and both the Canvas reader and highlight ink-measurement path restore it; run grouping also treats locale changes as distinct metrics.
+- Extended the custom MetricAffectingSpan Android regression to set/assert a non-default locale and added reader contract assertions. Tests NOT EXECUTED; compilation and API 28/35 verification remain unverified. HighlightSpacing second-pass reflow, explicit horizontal padding, metric-changing highlight styles, custom CSS, remaining HTML spans, double-page layout and page animations remain open. No CI/workflow/build/APK/server/original APK/data action.
+
 ## 1776 — Apply HTML superscript/subscript baseline shift to native highlight fill geometry (SOURCE + ANDROID PIXEL REGRESSION ADDED; NOT RUN)
 
 - 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `8e797276e44d8618e2806ddccfe7b208b7899b66`。
@@ -1522,9 +1528,9 @@
 
 - 仓库：xkszds/badcat-legado-client；唯一开发分支：main。
 - 固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9；不得静默升级。
-- 最新第三类任务记录：1776（进行中）。原生测量页 Canvas 阅读器已接入真实章节请求、请求 fence、页面进度/书签/朗读坐标和 WebView 回退；标准 HTML 行内样式、完整 MetricAffectingSpan paint state、兼容高亮自定义 fontPath、BulletSpan/QuoteSpan、正确多行高亮坐标、默认 PILL 圆帽及 HTML baseline-shift 高亮填充已接入绘制链。
-- 1776 修复上标/下标 HTML 列的 fill band 未随 baselineShiftPx 移动的问题，并增加 Android 像素回归源码；NOT EXECUTED。当前仍未闭合：HighlightSpacing 二次测量与重排、显式横向 padding、改变文本指标的高亮样式、自定义 CSS、其他 HTML span、双页、翻页动画和 API 28/35 实际渲染。
-- 未支持的原生样式继续回退 WebView；1776 未运行测试、编译、设备验证或 CI，不得将源码存在视为通过。
+- 最新第三类任务记录：1777（进行中）。原生测量页 Canvas 阅读器已接入真实章节请求、请求 fence、页面进度/书签/朗读坐标和 WebView 回退；标准 HTML 行内样式、完整 MetricAffectingSpan paint state（含 LocaleList）、兼容高亮自定义 fontPath、BulletSpan/QuoteSpan、正确多行高亮坐标和默认 PILL 圆帽已接入绘制链。
+- 1777 补齐 LocaleSpan/TextPaint.textLocales 的测量、列模型、Canvas 绘制和高亮墨迹测量传递；Android 回归源码 NOT EXECUTED。当前仍未闭合：HighlightSpacing 二次测量与重排、显式横向 padding、改变文本指标的高亮样式、自定义 CSS、其他 HTML span、双页、翻页动画和 API 28/35 实际渲染。
+- 未支持的原生样式继续回退 WebView；1777 未运行测试、编译、设备验证或 CI，不得将源码存在视为通过。
 
 ## 六阶段顺序
 

@@ -1,6 +1,7 @@
 package app.badcat.client.runtime
 
 import android.text.TextPaint
+import android.os.LocaleList
 import org.junit.Assert.assertFalse
 import android.text.SpannableString
 import android.text.Spanned
@@ -21,6 +22,7 @@ class LegadoPageHtmlLayoutProducerTest {
             paint.isFakeBoldText = true
             paint.fontFeatureSettings = "kern"
             paint.fontVariationSettings = "'wght' 650"
+            paint.textLocales = LocaleList.forLanguageTags("ja")
         }
         override fun updateDrawState(paint: TextPaint) = updateMeasureState(paint)
     }
@@ -81,6 +83,7 @@ class LegadoPageHtmlLayoutProducerTest {
         assertTrue(wide.isFakeBoldText)
         assertEquals("kern", wide.fontFeatureSettings)
         assertEquals("'wght' 650", wide.fontVariationSettings)
+        assertEquals("ja", wide.textLocales?.toLanguageTags())
     }
 
     @Test
