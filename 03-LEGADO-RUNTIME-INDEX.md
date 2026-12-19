@@ -1,3 +1,9 @@
+## 1752 — Match native title/body paint defaults to the active Legado reader config (SOURCE UPDATED, NOT RUN)
+
+- 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `8c0345580077d1b166d2ece74102a529d2c94d55`。
+- Native paint capture now follows the configured body font family/weight and letter spacing; title size uses the configured titleSize with the pinned zero-means-body-size fallback, title color uses the explicit title color when present, title font follows the resolved title font, and title weight preserves the `-1` follow-body behavior. Title line spacing uses the configured tenths value.
+- This improves the scalar paint snapshot but does not yet port ChapterProvider's font-file resolution, full Paint state, or every reader paint option. Tests NOT EXECUTED; compilation/runtime unverified. No CI/workflow/build/APK/server/original APK/data action.
+
 ## 1751 — Rebuild native pages after reader-style changes and preserve title-image click scripts (SOURCE UPDATED, NOT RUN)
 
 - 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `73cb7fc4ff346003a10953a57ba48b282e78a051`。

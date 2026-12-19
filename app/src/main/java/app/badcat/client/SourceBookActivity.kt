@@ -2219,14 +2219,34 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                     val bodyPaint = TextPaint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply {
                         textSize = textSizeSp * scaledDensity
                         color = foreground
-                        typeface = Typeface.create("sans-serif", Typeface.NORMAL)
+                        val bodyFontStyle = when (ReadBookConfig.textBold) {
+                            1 -> Typeface.BOLD
+                            else -> Typeface.NORMAL
+                        }
+                        typeface = Typeface.create(
+                            ReadBookConfig.textFont.ifBlank { "sans-serif" },
+                            bodyFontStyle,
+                        )
                         letterSpacing = ReadBookConfig.letterSpacing
-                        isFakeBoldText = ReadBookConfig.textBold > 0
+                        isFakeBoldText = ReadBookConfig.textBold == 1
                     }
                     val titlePaint = TextPaint(bodyPaint).apply {
-                        textSize = bodyPaint.textSize * 1.25f
-                        color = foreground
-                        isFakeBoldText = ReadBookConfig.titleBold > 0 || ReadBookConfig.titleBold == -1
+                        val configuredTitleSize = ReadBookConfig.titleSize
+                            .takeIf { it > 0 } ?: ReadBookConfig.textSize
+                        textSize = bodyPaint.textSize *
+                            configuredTitleSize.toFloat() / ReadBookConfig.textSize.coerceAtLeast(1)
+                        color = ReadBookConfig.titleColor.takeIf { it != 0 } ?: foreground
+                        val titleFontStyle = when (ReadBookConfig.titleBold) {
+                            1 -> Typeface.BOLD
+                            2 -> Typeface.NORMAL
+                            0 -> Typeface.NORMAL
+                            else -> if (ReadBookConfig.textBold == 1) Typeface.BOLD else Typeface.NORMAL
+                        }
+                        typeface = Typeface.create(
+                            ReadBookConfig.resolvedTitleFont.ifBlank { "sans-serif" },
+                            titleFontStyle,
+                        )
+                        isFakeBoldText = ReadBookConfig.titleBold == 1
                     }
                     val bodyMetrics = bodyPaint.fontMetrics
                     val titleMetrics = titlePaint.fontMetrics
@@ -2308,7 +2328,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                             lineSpacingMultiplier = lineSpacingMultiplier,
                             titleTopSpacingPx = ReadBookConfig.titleTopSpacing * density,
                             titleBottomSpacingPx = ReadBookConfig.titleBottomSpacing * density,
-                            titleParagraphSpacingTenths = 0f,
+                            titleParagraphSpacingTenths = ReadBookConfig.titleLineSpacingExtra.coerceAtLeast(0).toFloat(),
                             imageParagraphSpacingPx = imageSpacing,
                             punctuationMode = ReadBookConfig.punctuationCompress,
                             useZhLayout = ReadBookConfig.useZhLayout,
