@@ -38,6 +38,16 @@ internal object LegadoPageSimulationGeometry {
         return if (direction > 0) pageWidthPx * (1f - bounded) else pageWidthPx * bounded
     }
 
+    /**
+     * Pinned SimulationPageDelegate uses the narrower of the two Bezier
+     * midpoint-to-control distances for the folded-back page shadow.
+     */
+    fun folderShadowHalfWidth(frame: LegadoPageSimulationFrame): Float {
+        val horizontal = abs(frame.start1.x - frame.control1.x) / 2f
+        val vertical = abs(frame.start2.y - frame.control2.y) / 2f
+        return minOf(horizontal, vertical)
+    }
+
     fun corner(width: Int, height: Int, x: Float, y: Float): LegadoPageSimulationCorner {
         require(width > 0 && height > 0 && x.isFinite() && y.isFinite())
         val cornerX = if (x <= width / 2f) 0 else width

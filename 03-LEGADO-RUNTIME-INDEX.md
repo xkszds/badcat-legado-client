@@ -1,3 +1,10 @@
+## 1830 — Match upstream simulation fold-back shadow width on both Bezier axes (SOURCE + JVM REGRESSION ADDED; NOT RUN)
+
+- 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `d26145f5d33a0070a7e9f67f0383fe8f76a33561`。
+- Compared the native fold-back shadow in `LegadoPageReaderView.drawSimulationPageCurl` with pinned `SimulationPageDelegate.drawCurrentBackArea`. Upstream derives the folder-shadow width from the minimum of the horizontal and vertical Bezier midpoint-to-control distances; the native renderer previously used only the horizontal distance, making the folded-page shadow too wide for asymmetric curl geometry.
+- Added the pure geometry helper `folderShadowHalfWidth` using both axes and wired the live Canvas renderer to it. Added a JVM regression with deliberately asymmetric horizontal/vertical distances to prevent regression.
+- Source and regression added; JVM/Android tests NOT EXECUTED and compilation unverified. GradientDrawable-vs-Canvas shadow raster parity, API 28/35 rendering and real-chapter gesture verification remain open. No CI/workflow/APK/server/original APK/data action; existing UI unchanged.
+
 ## 1829 — Measure native HTML advances for highlight/image neighbour spacing (SOURCE + INSTRUMENTATION REGRESSION ADDED; NOT RUN)
 
 - 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `c492df9e821d9326fe3167835d8a6ec480c6eda0`。

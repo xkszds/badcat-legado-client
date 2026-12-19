@@ -886,7 +886,7 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         )
         canvas.drawBitmap(backBitmap, matrix, simulationBackPaint)
         simulationBackPaint.colorFilter = null
-        val folderWidth = (abs(frame.start1.x - frame.control1.x) / 2f)
+        val folderWidth = LegadoPageSimulationGeometry.folderShadowHalfWidth(frame)
             .coerceAtLeast(1f)
         val folderLeft = if (frame.corner.isRightTopOrLeftBottom) {
             frame.start1.x - 1f

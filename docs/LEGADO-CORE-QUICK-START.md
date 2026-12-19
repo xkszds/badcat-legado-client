@@ -1877,11 +1877,11 @@
 ## 当前基线
 
 - 仓库：xkszds/badcat-legado-client；唯一开发分支：main；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
-- 最新第三类分页记录：1818。原生测量页 Canvas 阅读器已接入 SourceBookActivity 真实章节请求、request fence、页面进度/书签/朗读坐标和 WebView 回退；常见 HTML 样式、完整 MetricAffectingSpan paint state、BulletSpan/QuoteSpan、上下标、兼容高亮字体、多行高亮坐标转换和 PILL-only 圆帽进入实际链路。
-- 1779 将正文 fontSize、highlight letterSpacing 和 custom-font metric styles 接入请求快照、source/layout 映射和第二次 StaticLayout 测量；发布前校验书籍/书源、正文快照、标题与高亮规则快照及视口尺寸/内边距均未变化，并校验两次 source map 对所有 matcher ranges 完全一致；run widths 保留 pinned API35 letterSpacing 边界补偿和 review marker 宽度语义，段落缩进列不被高亮改变。
-- 1779 的 Android 回归源码覆盖换行、行高、缩进、最终分页边界和朗读偏移，但 NOT EXECUTED；编译和 API 28/35 渲染未验证。metric + PILL、显式水平 padding、标题、ZhLayout、HTML、图片和 [newpage] 的度量型高亮仍回退 WebView。
-- 1813 将请求快照中的 punctuationMode 贯通 HighlightSpacing 邻接计算；1818 补齐 PILL-only overlay 也执行同一 native advance 预计算；1814 将 ParagraphEdge 的残余 review gap 传入 ReviewColumn；1815 再把同一间距闭环扩展到标题页、标题图片和标题评论列。HTML 仍使用 StaticLayout 测量宽度，metric-changing 文本仍使用二次测量宽度。相关回归源码已添加但未执行。
-- 仍未闭合：完整 HighlightSpacing Insets/ParagraphEdge 与全部 HTML/image/title/ZhLayout 组合、图片占位符高亮绘制/间距、显式水平 padding/metric+PILL 的剩余几何、自定义 CSS 与 HTML span/字体供应、双页和翻页动画，以及 API 28/35 与端到端验证。
+- 最新第三类分页记录：1830。Native Canvas reader 已接入真实章节请求、request fence、UTF-16 source/layout map、阅读进度/书签/朗读、图片/链接/按钮回调、连续滚动、仿真卷页和双页合页；不再沿用 1818 时“仿真/滚动回退 WebView”的旧状态。
+- 1820–1823 已接入仿真卷页 Bezier 几何、四角拖拽、背面镜像、前后阴影路径及程序翻页起点；1824 补齐双页偏好、半宽布局、窗口尺寸重测和左右栏触摸；1828 接通 HTML 按钮的真实 Rhino 执行与生命周期取消。
+- 1825–1829 已补充内嵌/行内 CSS、段落边界与 review gap、HTML 原生文字 advance；但外部样式表、@font-face/本地字体供应、复杂 CSS、部分图片/标题图片/ZhLayout 高亮度量仍未完整闭合。
+- 1830 对照 pinned `SimulationPageDelegate.drawCurrentBackArea`，修正折页背面阴影宽度：必须取两个 Bezier 轴向中点到控制点距离的较小值。新增 JVM 回归源码；尚未运行。
+- 当前不能宣称第三类完成：Canvas 阴影像素级一致性、图片占位符高亮、剩余 HighlightSpacing Insets/ParagraphEdge 组合、字体供应、API 28/35 和真实章节端到端验收仍待完成。
 
 ## 六阶段顺序
 
@@ -1892,14 +1892,14 @@
 5. 批量正文、缓存 token 与持久化。
 6. 只有前五阶段闭合后才做坏坏猫 UI 集成和完整验收；保留现有 UI，不以 UI 遮盖引擎缺口。
 
-## 唯一下一步（record 1819 后）
+## 唯一下一步（record 1830 后）
 
 继续第三类真实分页闭环，按依赖顺序推进：
-1. 对照固定上游 `SimulationPageDelegate` 完成原生 Canvas 页面卷曲：当前仅 Cover/Slide/Scroll/NoAnim 原生接入，Simulation 仍明确回退 WebView；不得用简单翻转或伪动画冒充上游卷曲。
-2. 完成 `doublePageHorizontal` 手动/自动配置、半宽测量、左右栏合页、`leftLineSize`/ReviewColumn 左右归属、双栏绘制/触摸/图片点击与 UTF-16 进度映射；不得用两张全宽页面缩放代替。
-3. 补齐剩余 HTML/CSS 与 font-provider 兼容，覆盖 margin/padding、custom spans 和真实字体供应；保持 request-fenced source/layout map 与 UTF-16 锚点稳定。
-4. 补齐图片、标题图片和 ZhLayout 的 metric/padding，以及 image-placeholder 高亮绘制/间距语义；继续完成 HighlightSpacing 的完整 Insets/ParagraphEdge、HTML measured advance 和跨软换行/跨页邻接。标题与正文段落末尾 review gap 已分别在 1815/1814 接入实际 ReviewColumn。
-5. 第三类全部闭合后，再按授权执行 API 28/35、第一层与完整验收。record 1819 已接入原生 ScrollPageDelegate 连续滚动，但 JUnit/Android/设备验证未执行。
+1. 继续对照 pinned `SimulationPageDelegate` 收敛 Canvas 阴影绘制：1830 已修正折页背面阴影宽度的双轴最小值；剩余 GradientDrawable 渐变方向、颜色、边界及前页阴影 raster parity 仍需逐项核对，不能宣称像素级一致。
+2. 补齐外部样式表、@font-face/本地字体供应、剩余 HTML/CSS selector/property 和 malformed HTML 行为；保持 source/layout UTF-16 锚点与 request fence。
+3. 补齐图片、标题图片、ZhLayout 的 metric/padding，以及 image-placeholder 高亮绘制/间距语义。
+4. 继续核对 HighlightSpacing 的完整 Insets/ParagraphEdge、显式水平 padding、metric+PILL、HTML/image/title 跨软换行/跨页邻接和 review gap；已有实现只按实际闭合范围计入，不重复开发。
+5. 第三类全部闭合后，再按授权执行 API 28/35、第一层与完整验收。现有 JVM/Android 回归源码未运行的项目必须继续标注 NOT EXECUTED。
 
 ## 执行边界
 

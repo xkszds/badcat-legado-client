@@ -33,6 +33,26 @@ class LegadoPageSimulationGeometryTest {
     }
 
     @Test
+    fun folderShadowWidthUsesTheNarrowerBezierAxis() {
+        val frame = LegadoPageSimulationFrame(
+            touch = LegadoPageSimulationPoint(200f, 300f),
+            corner = LegadoPageSimulationCorner(400, 800, false),
+            start1 = LegadoPageSimulationPoint(100f, 800f),
+            control1 = LegadoPageSimulationPoint(300f, 800f),
+            end1 = LegadoPageSimulationPoint(150f, 700f),
+            start2 = LegadoPageSimulationPoint(400f, 150f),
+            control2 = LegadoPageSimulationPoint(400f, 50f),
+            end2 = LegadoPageSimulationPoint(350f, 100f),
+            vertex1 = LegadoPageSimulationPoint(200f, 700f),
+            vertex2 = LegadoPageSimulationPoint(350f, 200f),
+            touchToCornerDistance = 500f,
+            degrees = 0f,
+        )
+        // Horizontal half-distance is 100px; vertical half-distance is 50px.
+        assertEquals(50f, LegadoPageSimulationGeometry.folderShadowHalfWidth(frame), 0.001f)
+    }
+
+    @Test
     fun foldProgressAndEdgeRemainBounded() {
         assertEquals(1f, LegadoPageSimulationGeometry.progress(1, -900f, 300f), 0.001f)
         assertEquals(0f, LegadoPageSimulationGeometry.foldX(300f, 1, 2f), 0.001f)
