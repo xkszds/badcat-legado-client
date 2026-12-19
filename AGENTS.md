@@ -50,6 +50,13 @@ The user explicitly set this sequence; it overrides any older suggested ordering
 Do not reorder these phases for convenience. The first five are engine/core completion; the sixth is the final integration and acceptance phase. Existing CI authorization boundaries remain unchanged: do not start/cancel CI, modify workflows, build APKs, or enter the separate second-layer eight-category acceptance without explicit authorization.
 - The user's first-layer scope is limited to implemented-function/contract tests, pinned Rhino dependency verification, restricted Rhino host tests, and third-category app unit tests. The current `.github/workflows/legado-stage1-tests.yml` additionally runs Room KSP/schema export and Android Room instrumentation; do not trigger it as a first-layer-only run unless those extra checks are explicitly authorized or a genuinely scoped execution path is available. Do not modify the workflow to narrow it without authorization.
 
+## Independent third-category pagination Phase 3 naming (user-confirmed)
+
+- The “Phase 3 / third-stage” label used by `03-LEGADO-RUNTIME-INDEX.md` records 1637 onward refers to the **independent Legado page-layout/pagination migration workstream** (TextChapterLayout, HTML/image/title/review columns, measured pages, reader publication and request fencing).
+- It is not core roadmap Phase 3. Core roadmap Phase 3 remains Rhino extension APIs, BaseSource and JS lifecycle as listed in the six-phase order above. Keep the two tracks distinct in plans, records, tests and completion claims.
+- When the user says “全程第三阶段” in the active pagination-migration conversation, continue the pagination workstream in `03-LEGADO-RUNTIME-INDEX.md`; do not switch to Rhino/BaseSource tasks. This naming clarification does not reorder the six core phases or waive CI/build/APK/workflow authorization.
+- Pagination work remains open until all six closure groups recorded in the latest runtime-index entry are implemented, wired into the live reader, and validated; source-only helper presence is not completion.
+
 ## Compatibility workstreams
 Track these as separate workstreams and verify each with fixtures and tests:
 1. Rhino/Legado JavaScript: `java.*` helpers, `java.ajax`, URL scripts, per-card scripts, `jsLib` and `mainJs`, source isolation and execution limits.

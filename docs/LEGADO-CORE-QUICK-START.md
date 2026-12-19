@@ -1,3 +1,11 @@
+## 1723 — Inline title-image columns and pagination Phase 3 naming (SOURCE + REGRESSION SOURCE ADDED, NOT RUN)
+
+- Fixed inline title-image handling: the pinned one-character `text`/`TEXT` placeholder is now measured in the title text stream and replaced by a typed image column retaining source/click metadata. Standalone title-image ordering and UTF-16 title/body boundary remain intact.
+- Android regression source updated; NOT EXECUTED, compilation unverified.
+- Naming is now explicit: this index's “Phase 3” is the independent pagination migration workstream, not core roadmap Phase 3 (Rhino extension APIs/BaseSource/JS lifecycle).
+- Six closure groups remain open as applicable: full HTML Spanned layout/source map; title-review inset integration; full review/highlight geometry; live reader invocation/page-offset publication; request-fenced lifecycle/cancellation; executed regression and end-to-end validation. This record does not claim the six groups complete.
+- No build/CI/APK/workflow/server/original-app/data action; UI unchanged.
+
 ## 1722 — Reject body lines and page breaks before the measured title boundary (PHASE 3; SOURCE + JVM REGRESSION ADDED, NOT RUN)
 
 - 日期：2026-12-19；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `cd53b0b0bd97586934c17d7529ea59d02b9bb1b3`。
