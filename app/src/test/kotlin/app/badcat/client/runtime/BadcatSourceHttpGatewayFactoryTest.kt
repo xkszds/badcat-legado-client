@@ -83,7 +83,7 @@ class BadcatSourceHttpGatewayFactoryTest {
 
         val result = gateway.execute(
             source = source,
-            ruleUrl = """https://nested-ajax.example/search?q=@js:java.ajax("/{{'api'}},{\"js\":\"return result + '/v2'\",\"bodyJs\":\"return result.trim()\"}")""",
+            ruleUrl = """https://nested-ajax.example/search?q=@js:java.ajax("/{{'api'}},{\"js\":\"return result + '/v2'\",\"bodyJs\":\"return result.trim()\"}", 1234)""",
             key = "cat",
         )
 
@@ -95,6 +95,7 @@ class BadcatSourceHttpGatewayFactoryTest {
             ),
             client.requests.map { it.url },
         )
+        assertEquals(1_234L, client.requests.first().callTimeoutMillis)
         assertEquals("outer response", (result as EngineResult.Success).value.body)
     }
 

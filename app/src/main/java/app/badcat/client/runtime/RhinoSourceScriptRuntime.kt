@@ -131,6 +131,7 @@ typealias SourceAjaxHostCall = (
     source: BookSource,
     baseUrl: String,
     urlAndOptions: String,
+    callTimeoutMillis: Long?,
     evaluateNested: (script: String, result: Any?) -> Any?,
     executeTransport: (request: suspend () -> SourceHttpResponse) -> SourceHttpResponse,
 ) -> String

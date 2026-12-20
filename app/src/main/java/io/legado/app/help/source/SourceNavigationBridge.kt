@@ -124,9 +124,7 @@ internal class SourceNavigationBoundBaseSource(
 
     @JavascriptInterface
     override fun openVideoPlayer(url: String, title: String, isFloat: Boolean) {
-        if (allowed()) runScriptWithContext(navigationContext) {
-            SourceHelp.openVideoPlayer(this, url, title, isFloat)
-        }
+        if (allowed()) SourceHelp.openVideoPlayer(this, url, title, isFloat)
     }
 
     @JavascriptInterface

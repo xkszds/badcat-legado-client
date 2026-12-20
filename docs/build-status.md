@@ -384,3 +384,9 @@ Last updated: 2026-11-15
 
 - `JsExtensions.openVideoPlayer()` now reaches a Media3 `PlayerView` Activity using the existing shared `SourceRequestClient` transport, source headers and CookieStore cookies. PiP is used for float mode.
 - This is single-URL playback only. Pinned `VideoPlayService` floating overlay, playlist/episode management, progress persistence, media notification/MediaSession and GSY effects remain incomplete. No test/build/CI/device validation has run.
+
+
+## Third-category record 297 — BaseSource.ajax dual-root closure (unverified)
+
+- Both `BadcatSourceHttpGatewayFactory` and the actual app `BadcatReadingEngineFactory` now inject the same nested `java.ajax` host callback. Explicit callTimeout is forwarded through `SourceAjaxHostCall` and `SourceRequestFactory`.
+- The real BaseSource `JsExtensions.ajax()` entry uses the callback only when installed; absent callback remains fail-closed. Factory regression and composition-root contract test authored, not run.

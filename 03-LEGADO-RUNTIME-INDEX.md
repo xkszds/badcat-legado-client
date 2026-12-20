@@ -1,3 +1,10 @@
+### 第三类专属编号 297｜第三阶段 — 闭合 BaseSource.ajax 实际入口、双 composition root 与 callTimeout
+
+- 日期：2026-12-21；基于 main `e15994317b816a0c4e1c479ad9dfb6c272c234d0`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 纠正 295 的剩余接线缺口：`BadcatSourceHttpGatewayFactory` 默认 runtime 已注入 `createLegadoJavaAjaxHostCall`，但 App 实际使用的 `BadcatReadingEngineFactory` 会预先注入 runtime，导致 gateway factory 跳过默认 runtime 构造；App composition root 此前仍未安装 nested callback。
+- 统一 `SourceAjaxHostCall` 六参数契约，新增 `callTimeoutMillis`，由 `createLegadoJavaAjaxHostCall` 透传到 `LegadoJavaAjaxRequestAdapter.prepare` 和 `SourceRequestFactory`。两套生产 composition root 现在都注入同一 callback；`SourceNavigationBoundBaseSource` 把 callback 接到真实 `BaseSource.ajax()` / `JsExtensions.ajax()`，无 callback 时仍 fail-closed。
+- 回归：真实 factory nested URL/js/bodyJs 测试改为显式 `java.ajax(..., 1234)` 并断言 `SourceHttpRequest.callTimeoutMillis == 1234`；新增双 composition root 注入契约测试。SourceHelp 视频 header 解析也统一在保留的 source navigation CoroutineContext 下执行。
+- 状态：SOURCE + REGRESSIONS ADDED; NOT RUN。Gradle/JUnit/编译/模拟器/CI 未运行；未构建 APK、未访问服务器、未修改 workflow、原始 APK 或原始数据。PoC-3 六项门禁仍 NOT VERIFIED / NOT APPROVED。
 ### 第三类专属编号 296｜第三阶段 — 接通 source-aware Media3 视频播放 UI owner（SOURCE + REGRESSIONS ADDED; NOT RUN）
 
 - 日期：2026-12-21；基于 main `e917a9248ce173a930be8e895432e203f5d85136`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。

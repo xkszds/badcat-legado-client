@@ -1,3 +1,8 @@
+## 2026-12-21 — 第三类第三阶段：BaseSource.ajax 双 composition root 与 timeout 闭环（专属登记 297；未验证）
+
+- `SourceAjaxHostCall` 统一携带 `callTimeoutMillis`；生产 callback 将显式 timeout 传入 `SourceRequestFactory`。
+- `BadcatSourceHttpGatewayFactory` 和实际 App `BadcatReadingEngineFactory` 都注入相同 nested URL/js/bodyJs host callback；BaseSource `java.ajax()` 真实入口已接入该可选 callback，无 callback 继续 fail-closed。
+- Factory E2E regression 覆盖嵌套 URL/js/bodyJs 和 1234ms timeout；新增双 composition root 注入契约测试。SourceHelp 动态 headers 在 source navigation context 下解析。测试/编译/CI 未运行。
 ## 2026-12-21 — 第三类第三阶段：source-aware Media3 视频播放入口（专属登记 296；未验证）
 
 - `JsExtensions.openVideoPlayer()` 实际调用 `SourceHelp` 启动新 Media3 PlayerView Activity；共享 `ExoPlayerHelper` / `SourceRequestClient` 传输，不创建第二 HTTP 客户端。源动态/登录 headers 与 CookieStore cookie 透传。

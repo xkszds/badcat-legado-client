@@ -1070,7 +1070,7 @@ Pinned source: `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`.
 - Factory regression exercises a real @js:java.ajax(...) outer rule containing a nested embedded URL expression, URL-option js rewrite and bodyJs response rewrite, then verifies the outer request URL. Direct adapter calls without the approved host callback still fail closed.
 - HTTP non-2xx behavior is aligned with pinned AnalyzeUrl: the response body remains a StrResponse result rather than being converted to a transport exception. Tests/compile NOT RUN; PoC-3 remains NOT APPROVED until authorized first-layer validation.
 
-### 24.33 Actual BaseSource.ajax host seam (record 295; source + regression added, not run)
+### 24.35 Actual BaseSource.ajax host seam and dual-root parity (record 297; source + regression added, not run)
 
 - `JsExtensions.ajax()` now checks only the internal `SourceNestedAjaxHost` capability on its current `BaseSource` before constructing the existing gated `AnalyzeUrl`. The request-context-bound `SourceNavigationBoundBaseSource` receives that capability only when the runtime was explicitly constructed with `sourceAjaxHostCall`; a null callback preserves the existing AnalyzeUrl fail-closed behavior.
 - `RhinoSourceScriptRuntime` installs the callback on the exact pinned BaseSource view used by ordinary and pure-JS source bindings. URL/body nested evaluation reuses `evaluateAnalyzeUrlNested` and the active Rhino Context/thread; only the suspend request block crosses `RhinoSyncHttpBridge`. The existing runtime regression now enters through the real `java.ajax(url, callTimeout)` method, rather than calling the seam directly.

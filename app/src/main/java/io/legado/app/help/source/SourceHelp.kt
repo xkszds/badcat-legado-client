@@ -22,6 +22,7 @@ import io.legado.app.utils.splitNotBlank
 import io.legado.app.utils.toastOnUi
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
+import com.script.rhino.runScriptWithContext
 import splitties.init.appCtx
 
 /**
@@ -145,7 +146,11 @@ object SourceHelp {
 
     fun openVideoPlayer(source: BaseSource?, url: String, title: String, isFloat: Boolean) {
         require(url.isNotBlank()) { "Video URL must not be blank" }
-        val headers = source?.getHeaderMap(true).orEmpty()
+        val headers = source?.let { activeSource ->
+            runScriptWithContext(activeSource.getSourceNavigationContext()) {
+                activeSource.getHeaderMap(true)
+            }
+        }.orEmpty()
         val cookie = CookieStore.getCookie(cookieStoreKeyForUrl(url))
         val request = SourceVideoPlayerRequest.create(
             url = url,

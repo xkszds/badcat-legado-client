@@ -134,7 +134,7 @@ class LegadoJavaAjaxRequestAdapter(
  */
 internal fun createLegadoJavaAjaxHostCall(
     adapter: LegadoJavaAjaxRequestAdapter,
-): SourceAjaxHostCall = { source, baseUrl, urlAndOptions, evaluateNested, executeTransport ->
+): SourceAjaxHostCall = { source, baseUrl, urlAndOptions, callTimeoutMillis, evaluateNested, executeTransport ->
     val embeddedEvaluator = LegadoEmbeddedScriptEvaluator { script, _, _ ->
         EngineResult.Success(evaluateNested(script, null))
     }
@@ -162,6 +162,7 @@ internal fun createLegadoJavaAjaxHostCall(
         urlAndOptions = expandedUrlAndOptions,
         evaluateUrlJs = evaluateUrlJs,
         evaluateBodyJs = evaluateBodyJs,
+        callTimeoutMillis = callTimeoutMillis,
     )
     val response = executeTransport { adapter.executeTransport(prepared) }
     adapter.complete(prepared, response, evaluateBodyJs)
