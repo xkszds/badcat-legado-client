@@ -87,3 +87,7 @@ The CSS parser treats `line-height:normal` as a supported no-op: it does not add
 
 
 External source CSS now uses the first nonblank HTML `<base href>` (resolved through Legado AnalyzeUrl with the BookSource/Book/BookChapter context) as the base for linked stylesheets, inline `@import`, and inline `@font-face` URLs. Only HTTP(S) base URLs are accepted; invalid schemes preserve the safe WebView fallback.
+
+## Native pagination support for user CSS profiles
+
+Enabled profiles now enter the native `<usehtml>` Spanned pipeline when every active declaration is supported by the Canvas text-span model (color, background, font metrics/family/weight/style, line-height, letter-spacing, text alignment/decoration and vertical alignment). Profile selectors are projected from the WebView `.reader-root` scope to the isolated HTML fragment. CSS is passed as a separate immutable parser input, not injected into source markup, so source-map offsets remain stable. Layout-box rules (margins, padding, width/height, display/flex, etc.) and mixed/plain-text chapters still use WebView until equivalent Canvas layout semantics exist; they are rejected rather than silently ignored.

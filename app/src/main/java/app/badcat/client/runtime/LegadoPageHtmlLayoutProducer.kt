@@ -65,6 +65,7 @@ internal object LegadoPageHtmlLayoutProducer {
         highlightRanges: List<LegadoPageHighlightRange> = emptyList(),
         externalStylesheets: Map<String, String> = emptyMap(),
         cssTypefaces: Map<String, android.graphics.Typeface> = emptyMap(),
+        additionalCss: String = "",
     ): Result {
         require(chapterStartUtf16 >= 0 && paragraphNumber >= 0)
         require(topPx.isFinite() && topPx >= 0f)
@@ -72,6 +73,7 @@ internal object LegadoPageHtmlLayoutProducer {
         require(reviewIconScalePercent > 0)
         val parsed = parsedOverride ?: LegadoPageHtmlSpannedParser.parseWithSourceMap(
             html, paint.density.coerceAtLeast(0.1f), imageSizes, visibleWidthPx, externalStylesheets, cssTypefaces,
+            additionalCss,
         )
         parsed.unsupportedReason?.let { reason ->
             return incomplete(emptyList(), chapterStartUtf16, topPx, reason)

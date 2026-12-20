@@ -121,6 +121,58 @@ internal object ReaderCssDocument {
 
     internal fun hasActiveCss(context: Context): Boolean = activeCss(context).isNotBlank()
 
+    /** Native pagination accepts text spans only; layout-box CSS remains on WebView. */
+    internal fun nativeCss(context: Context): String? = runCatching {
+        val prefs = context.getSharedPreferences("reader_css_profiles", Context.MODE_PRIVATE)
+        val raw = prefs.getString("profiles_v1", "[]") ?: "[]"
+        require(raw.length <= MAX_PROFILE_JSON_CHARS)
+        val profiles = JSONArray(raw)
+        val rules = buildList {
+            for (i in 0 until profiles.length()) {
+                if (size >= MAX_ACTIVE_RULES) break
+                val profile = profiles.optJSONObject(i) ?: continue
+                if (!profile.optBoolean("enabled", false)) continue
+                val entries = profile.optJSONArray("rules") ?: continue
+                for (j in 0 until entries.length()) {
+                    if (size >= MAX_ACTIVE_RULES) break
+                    val rule = entries.optJSONObject(j) ?: continue
+                    add(rule.optString("selector") to rule.optString("css"))
+                }
+            }
+        }
+        renderNativeRules(rules)
+    }.getOrNull()
+
+    internal fun renderNativeRules(rules: List<Pair<String, String>>, maxRules: Int = MAX_ACTIVE_RULES, maxChars: Int = MAX_ACTIVE_CSS_CHARS): String? {
+        if (rules.isEmpty()) return ""
+        if (maxRules <= 0 || maxChars <= 0 || rules.size > maxRules) return null
+        val supported = setOf("color", "background-color", "font-size", "font-weight", "font-style",
+            "font-family", "font-variant", "font-variant-caps", "line-height", "letter-spacing",
+            "text-align", "text-decoration", "vertical-align")
+        return buildString {
+            for ((rawSelector, rawDeclarations) in rules) {
+                val selector = sanitizeSelector(rawSelector) ?: return null
+                val declarations = sanitizeDeclarations(rawDeclarations)
+                if (declarations.isEmpty()) return null
+                if (declarations.split(';').filter(String::isNotBlank).any {
+                    it.substringBefore(':').trim().lowercase() !in supported
+                }) return null
+                val nativeSelectors = splitSelectorGroups(scopeSelector(selector)).map { group ->
+                    val value = group.trim()
+                    when {
+                        value == ".reader-root" -> "*"
+                        value.startsWith(".reader-root ") -> value.removePrefix(".reader-root ")
+                        else -> return null
+                    }
+                }
+                val rendered = "${nativeSelectors.joinToString(", ")}{$declarations}\n"
+                if (length + rendered.length > maxChars) return null
+                append(rendered)
+            }
+        }
+    }
+
+
     private fun activeCss(context: Context): String = runCatching {
         val prefs = context.getSharedPreferences("reader_css_profiles", Context.MODE_PRIVATE)
         val rawProfiles = prefs.getString("profiles_v1", "[]") ?: "[]"

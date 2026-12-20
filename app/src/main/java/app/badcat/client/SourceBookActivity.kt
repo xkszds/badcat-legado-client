@@ -2269,9 +2269,9 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
     }
 
     private fun scheduleNativePageLayout() {
+        val nativeReaderCss = ReaderCssDocument.nativeCss(this) ?: return
         if (!::pageReaderView.isInitialized || currentChapterText.isBlank() ||
             currentChapterUrl.isBlank() || currentIndex < 0 || paragraphModeActive ||
-            ReaderCssDocument.hasActiveCss(this) ||
             currentHighlightMarkup?.let { it.hasHighlights && !it.hasNativeCompatibleHighlights } == true
         ) return
         val generation = ++nativePageLayoutGeneration
@@ -2301,6 +2301,15 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
             val expectedPaddingRight = pageReaderView.paddingRight
             val expectedPaddingBottom = pageReaderView.paddingBottom
             val bodyBlocks = bodyContent.textList.toList()
+            // Mixed/plain chapters keep WebView because Canvas does not yet own paragraph box CSS.
+            if (nativeReaderCss.isNotBlank() && (
+                    !AppConfig.adaptSpecialStyle ||
+                        bodyBlocks.any { block ->
+                            val value = block.trim()
+                            value != "[newpage]" && !value.startsWith("<usehtml>", ignoreCase = true)
+                        }
+                    )
+            ) return@post
             val sourceText = bodyBlocks.joinToString("\n")
             if (width <= expectedPaddingLeft + expectedPaddingRight ||
                 height <= expectedPaddingTop + expectedPaddingBottom ||
@@ -2463,6 +2472,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                         imageSources = imageSources,
                         isRequestCurrent = current,
                         reviewIconSvgTemplate = ReadBookConfig.reviewIconSvg,
+                        additionalCss = nativeReaderCss,
                     ) ?: return@launch
                     val indent = if (currentChapterParagraphIndentApplied) "" else ReadBookConfig.paragraphIndent
                     val indentCount = indent.codePointCount(0, indent.length)

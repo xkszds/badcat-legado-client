@@ -219,6 +219,7 @@ internal object LegadoPageReaderLayoutCoordinator {
             imageStyle = request.globalImageStyle, imageSizes = input.imageSizes,
             externalStylesheets = input.externalStylesheets,
             cssTypefaces = input.cssTypefaces,
+            additionalCss = input.additionalCss,
             visibleWidthPx = viewport.contentWidthPx, visibleHeightPx = viewport.contentHeightPx,
             isScrollPageAnimation = request.isScrollPageAnimation,
             imageParagraphSpacingPx = request.imageParagraphSpacingPx,

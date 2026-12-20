@@ -23,6 +23,7 @@ internal object LegadoPageLayoutInputResolver {
         imageSources: Iterable<String>,
         isRequestCurrent: () -> Boolean,
         reviewIconSvgTemplate: String? = null,
+        additionalCss: String = "",
     ): LegadoPageLayoutInput? {
         require(
             fence.sourceId == models.source.bookSourceUrl &&
@@ -104,6 +105,7 @@ internal object LegadoPageLayoutInputResolver {
             imageSizes = sizes,
             externalStylesheets = externalStylesheets,
             cssTypefaces = cssTypefaces,
+            additionalCss = additionalCss,
         )
     }
 

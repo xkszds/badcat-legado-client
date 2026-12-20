@@ -45,8 +45,9 @@ internal object LegadoPageHtmlSpannedParser {
         visibleWidthPx: Int = 1,
         externalStylesheets: Map<String, String> = emptyMap(),
         cssTypefaces: Map<String, android.graphics.Typeface> = emptyMap(),
+        additionalCss: String = "",
     ): Parsed {
-        val normalized = normalizeHtmlCss(html, density, externalStylesheets, cssTypefaces)
+        val normalized = normalizeHtmlCss(html, density, externalStylesheets, cssTypefaces, additionalCss)
         val spanned = parseNormalized(normalized.html, density, imageSizes, visibleWidthPx, cssTypefaces)
         return Parsed(spanned, createSourceLayoutMap(html, spanned), normalized.unsupportedReason)
     }
@@ -59,7 +60,7 @@ internal object LegadoPageHtmlSpannedParser {
         externalStylesheets: Map<String, String> = emptyMap(),
         cssTypefaces: Map<String, android.graphics.Typeface> = emptyMap(),
     ): Spanned = parseNormalized(
-        normalizeHtmlCss(html, density, externalStylesheets, cssTypefaces).html,
+        normalizeHtmlCss(html, density, externalStylesheets, cssTypefaces, "").html,
         density, imageSizes, visibleWidthPx, cssTypefaces,
     )
 
@@ -565,6 +566,7 @@ internal object LegadoPageHtmlSpannedParser {
         density: Float,
         externalStylesheets: Map<String, String>,
         cssTypefaces: Map<String, android.graphics.Typeface>,
+        additionalCss: String,
     ): NormalizedHtml {
         val styleBlocks = Regex("""(?is)<style\b[^>]*>(.*?)</style\s*>""")
         var unsupportedReason: String? = null
@@ -588,6 +590,7 @@ internal object LegadoPageHtmlSpannedParser {
                 else cssParts += css
             }
         }
+        if (additionalCss.isNotBlank()) cssParts += additionalCss
         val rawCssText = cssParts.joinToString("\n")
         val (cssText, commentsComplete) = stripCssComments(rawCssText)
         if (!commentsComplete) unsupportedReason = unsupportedReason ?: "html-css-comment-syntax-unsupported"

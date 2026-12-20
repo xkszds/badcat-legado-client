@@ -54,6 +54,7 @@ internal object LegadoPageChapterBodyLayoutProducer {
         paragraphEdges: List<LegadoPageHighlightSpacing.ParagraphEdge> = emptyList(),
         externalStylesheets: Map<String, String> = emptyMap(),
         cssTypefaces: Map<String, android.graphics.Typeface> = emptyMap(),
+        additionalCss: String = "",
     ): Result {
         require(chapterLayoutStartUtf16 >= 0 && firstParagraphNumber >= 0)
         require(visibleWidthPx > 0)
@@ -156,6 +157,7 @@ internal object LegadoPageChapterBodyLayoutProducer {
                         highlightRanges = highlightRanges,
                         externalStylesheets = externalStylesheets,
                         cssTypefaces = cssTypefaces,
+                        additionalCss = additionalCss,
                     )
                     if (!html.isComplete) {
                         unsupported = block.index

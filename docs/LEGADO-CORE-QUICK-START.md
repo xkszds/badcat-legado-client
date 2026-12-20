@@ -1,3 +1,10 @@
+## 1877 — Route compatible user reader CSS through the live native HTML pagination pipeline (SOURCE + REGRESSIONS ADDED; NOT RUN)
+
+- 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `0066462f0da6938a9617c842afc58f55b3dafa84`。
+- Enabled user-profile CSS is projected from WebView `.reader-root` selectors to isolated `<usehtml>` fragments and carried immutably through Activity → LayoutInputResolver → LayoutInput → Coordinator → ChapterBodyProducer → HtmlLayoutProducer → Spanned parser. Rules merge after source CSS without injecting markup, preserving original UTF-16 source-map offsets; spans participate in StaticLayout measurement and Canvas draw.
+- Native profile CSS accepts only text paint/metric properties already supported by the Spanned bridge. Unsupported selectors/declarations, layout-box properties, and mixed/plain-text chapters retain WebView rather than silently dropping styles.
+- Added JVM projection/fail-closed tests and Android source-map/style-span regressions. Tests, compilation and API 28/35 rendering NOT RUN. No CI/workflow/APK/server/device/original-app/data action.
+
 ## 1876 — Resolve source CSS against the document's first HTML base URL (SOURCE + UNIT REGRESSION ADDED; NOT RUN)
 
 - 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `26b0907910cec4fffbe8a77644402eb50c2892c4`。

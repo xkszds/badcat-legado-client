@@ -222,10 +222,12 @@ class LegadoPageLayoutInput(
     imageSizes: Map<String, LegadoPageImageSize>,
     externalStylesheets: Map<String, String> = emptyMap(),
     cssTypefaces: Map<String, android.graphics.Typeface> = emptyMap(),
+    additionalCss: String = "",
 ) {
     val imageSizes: Map<String, LegadoPageImageSize> = immutableMap(imageSizes)
     val externalStylesheets: Map<String, String> = immutableMap(externalStylesheets)
     val cssTypefaces: Map<String, android.graphics.Typeface> = immutableMap(cssTypefaces)
+    val additionalCss: String = additionalCss
 
     init {
         require(fence.sourceId == models.source.bookSourceUrl)
@@ -240,6 +242,7 @@ class LegadoPageLayoutInput(
         }
         require(this.cssTypefaces.keys.none { it.isBlank() }) { "CSS typeface keys cannot be blank" }
         require(this.cssTypefaces.size <= 16) { "CSS typeface count exceeds the page-layout resource limit" }
+        require(this.additionalCss.length <= 1_000_000) { "Additional reader CSS exceeds the page-layout resource limit" }
     }
 
     fun imageSizeFor(source: String): LegadoPageImageSize? = imageSizes[source]

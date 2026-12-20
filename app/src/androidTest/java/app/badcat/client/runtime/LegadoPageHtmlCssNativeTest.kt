@@ -31,6 +31,33 @@ class LegadoPageHtmlCssNativeTest {
     }
 
     @Test
+    fun userReaderCssIsAppliedToNativeHtmlSpansWithoutChangingSourceOffsets() {
+        val html = """<p class="reader-paragraph">Profile styled</p>"""
+        val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+            html, 1f,
+            additionalCss = """.reader-paragraph { color: #123456; font-weight: 700; }""",
+        )
+        assertEquals(null, parsed.unsupportedReason)
+        assertEquals("Profile styled", parsed.spanned.toString().trim())
+        val colors = parsed.spanned.getSpans(0, parsed.spanned.length,
+            android.text.style.ForegroundColorSpan::class.java)
+        assertEquals(android.graphics.Color.rgb(18, 52, 86), colors.single().foregroundColor)
+        val map = requireNotNull(parsed.sourceLayoutMap)
+        val sourceStart = html.indexOf("Profile")
+        assertEquals(0, map.sourceToLayout(sourceStart))
+        assertEquals(sourceStart, map.layoutToSource(0))
+    }
+
+    @Test
+    fun unsupportedUserReaderCssKeepsNativeLayoutFailClosed() {
+        val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+            """<p class="reader-paragraph">Profile styled</p>""", 1f,
+            additionalCss = """.reader-paragraph { padding: 8px; }""",
+        )
+        assertTrue(parsed.unsupportedReason != null)
+    }
+
+    @Test
     fun cssFontFamilyFallsThroughQuotedUnavailableFamilyToNextSupportedFamily() {
         val html = """<span style="font-family:'Missing, Custom', monospace">Fallback</span>"""
         val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(html, density = 1f)

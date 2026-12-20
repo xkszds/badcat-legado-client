@@ -22,6 +22,23 @@ class ReaderCssDocumentTest {
     }
 
     @Test
+    fun nativeCssProjectionRemovesWebViewRootScopeForPerBlockHtml() {
+        val css = ReaderCssDocument.renderNativeRules(listOf(
+            ".reader-root .reader-paragraph" to "color: #123456; font-weight: bold;",
+            ".reader-root .reader-paragraph:nth-child(2)" to "text-align: center;",
+        ))
+        assertTrue(css!!.contains(".reader-paragraph{color:#123456;font-weight:bold}"))
+        assertTrue(css.contains(".reader-paragraph:nth-child(2){text-align:center}"))
+        assertFalse(css.contains(".reader-root"))
+    }
+
+    @Test
+    fun nativeCssProjectionRejectsLayoutBoxPropertiesUntilCanvasOwnsThem() {
+        assertEquals(null, ReaderCssDocument.renderNativeRules(
+            listOf(".reader-paragraph" to "padding: 8px; margin-bottom: 12px;")))
+    }
+
+    @Test
     fun rendersStylesForExpandedReaderRegions() {
         val css = ReaderCssDocument.renderRules(
             listOf(
