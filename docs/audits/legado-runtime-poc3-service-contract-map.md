@@ -1137,3 +1137,10 @@ Pinned source: `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`.
 - SourceNestedAjaxRequest now passes the actual source-bound BaseSource wrapper to SourceAjaxHostCall. The callback resolves dynamic source headers under the retained navigation context, acquires the same source rate limiter, and routes text webView requests through pinned BackstageWebView/WebViewPool with URL, headerMap, tag, webJs, delay and timeout. Binary type requests continue through SourceRequestClient because pinned AnalyzeUrl returns bytes before its WebView branch.
 - webJs without webView (or with a binary type that bypasses WebView) remains fail-closed. The normal production composition roots still do not install sourceAjaxHostCall until all six PoC-3 gates pass.
 - Added SourceRequestFactory host-allowance, adapter WebView metadata and BaseSource identity/context bridge regressions. Not run; no Gradle/JUnit/CI/APK/device/live-source validation.
+
+
+### 24.43 SourceHelp RSS service callback closure (record 305; source + regressions added, not run)
+
+- Pinned SourceHelp supports both BookSource and RssSource lookup/mutation. Current main had already migrated BookSource through FileBookSourceCatalog but still threw UnsupportedOperationException for every RSS read/write path, despite the existing single Room owner exposing RssSourceDao and RssArticleDao.
+- SourceHelp now resolves untyped keys as BookSource first then RSS; typed lookup dispatches directly by SourceType. RSS insert uses the same 18+ filter and the existing DAO; enable updates the existing DAO. Delete removes source and all origin articles in one Room transaction, then clears the RssSource-keyed shared JS scope and source-variable cache. Synchronous DAO access runs on Dispatchers.IO.
+- Added executable unit coverage for deduplication, transactional source/article removal, invalidation after transaction failure, and empty-input no-op, plus a SourceHelp-to-existing-DAO call-site contract. Tests/compile/API 28/35/real RSS source E2E NOT RUN. No CI/workflow/APK/server/device/original-app/data action.

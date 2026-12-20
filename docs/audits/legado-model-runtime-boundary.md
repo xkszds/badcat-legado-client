@@ -437,3 +437,10 @@ The Rhino root, nested AnalyzeUrl, and BaseSource-login scopes now bind the proc
 ## CryptoScope owner identity (record 1669)
 
 The no-jsLib shared-scope selection now occurs after the source session resolves its retained upstream `io.legado.app.data.entities.BookSource`. The CryptoScope cache is identity-keyed by owner and thread in pinned upstream `SharedJsScope`; using the app transport DTO could therefore create distinct CryptoJS scopes for separate DTO snapshots of the same source. The runtime now passes the retained pinned model as owner, falling back only when no pinned model exists. Each evaluation still gets a fresh child scope. A selector-level regression source covers reuse across transport snapshots; it has NOT been executed.
+
+
+## 305 — SourceHelp RSS source-service update (2026-12-21)
+
+- The pinned RSS DAO owner already existed in the single Room database. SourceHelp now uses that owner for untyped/type-specific RSS lookup, 18+ filtered insertion, enable, and transactional source/article deletion. Deletion invalidates the RssSource shared JS scope and source-variable state. No second RSS catalog was created.
+- The older 1487 snapshot's statement that RSS mutations were unsupported is historical and superseded by this record. Video remains a Media3 adapter; full pinned VideoPlayService overlay/notification/selection parity remains separate. Active ReadBook/AudioPlay/ReadManga context identity remains open.
+- Regression source added; NOT RUN.

@@ -1,3 +1,9 @@
+## 2026-12-21 — 第三类第三阶段：闭合 SourceHelp RSS catalog service callbacks（专属登记 305；未验证）
+
+- RSS 读取、类型化查询、插入、启用和删除现在接入现有 RssSourceDao/RssArticleDao；未创建第二套 RSS store。
+- RSS 源与文章在 Room transaction 内删除；之后按 RssSource identity 清理 shared JS scope，并清除 source variables。DAO 同步调用统一切换到 IO。
+- 新增 DAO call-site 与事务/异常清理/空输入回归源码。测试、编译、设备、CI 未运行。
+
 ## 2026-12-21 — 第三类第三阶段：opt-in java.ajax BackstageWebView（专属登记 304；未验证）
 
 - SourceRequestFactory 需要显式 allowWebView；普通 adapter 默认 fail-closed。opt-in nested host callback 传入真实 source-bound BaseSource，使用 BackstageWebView/WebViewPool，并透传 source headers、CookieStore tag、webJs、delay、timeout 和 source rate limit。

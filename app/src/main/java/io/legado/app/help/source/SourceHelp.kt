@@ -1,6 +1,7 @@
 package io.legado.app.help.source
 
 import app.badcat.client.FileBookSourceCatalog
+import io.legado.app.data.appDb
 import app.badcat.engine.EngineResult
 import app.badcat.engine.LegadoUpstreamBookSource
 import app.badcat.client.storage.toRuntimeBookSource
@@ -26,10 +27,9 @@ import com.script.rhino.runScriptWithContext
 import splitties.init.appCtx
 
 /**
- * SourceHelp adapter backed by the app's single lossless Room BookSource catalog.
- *
- * RSS catalog mutations remain explicitly unsupported. Video playback uses the
- * shared Media3/SourceRequestClient transport and does not create a second HTTP owner.
+ * SourceHelp adapter backed by the app's single lossless BookSource catalog and the
+ * existing Room RSS source/article DAOs. Video playback uses the shared
+ * Media3/SourceRequestClient transport and does not create a second HTTP owner.
  */
 object SourceHelp {
 
@@ -48,6 +48,10 @@ object SourceHelp {
 
     fun getSource(key: String?): BaseSource? {
         if (key.isNullOrBlank()) return null
+        return getBookSource(key) ?: getRssSource(key)
+    }
+
+    private fun getBookSource(key: String): BaseSource? {
         val rawJson = runCatalog { catalog.rawJson(key) } ?: return null
         val source = LegadoUpstreamBookSource.decode(rawJson).toRuntimeBookSource()
         check(source.bookSourceUrl == key) {
@@ -56,11 +60,14 @@ object SourceHelp {
         return source
     }
 
+    private fun getRssSource(key: String): RssSource? =
+        runRssDatabase { appDb.rssSourceDao.getByKey(key) }
+
     fun getSource(key: String?, type: Int): BaseSource? {
         if (key.isNullOrBlank()) return null
         return when (type) {
-            SourceType.book -> getSource(key)
-            SourceType.rss -> throw UnsupportedOperationException("RSS source catalog is not installed")
+            SourceType.book -> getBookSource(key)
+            SourceType.rss -> getRssSource(key)
             else -> null
         }
     }
@@ -68,7 +75,7 @@ object SourceHelp {
     fun deleteSource(key: String, type: Int) {
         when (type) {
             SourceType.book -> deleteBookSource(key)
-            SourceType.rss -> throw UnsupportedOperationException("RSS source catalog is not installed")
+            SourceType.rss -> deleteRssSource(key)
             else -> throw IllegalArgumentException("Unknown source type: $type")
         }
     }
@@ -98,23 +105,49 @@ object SourceHelp {
     }
 
     fun deleteRssSources(sources: List<RssSource>) {
-        throw UnsupportedOperationException("RSS source catalog and article cascade writer are not installed")
+        deleteRssSourceKeys(sources.map { it.sourceUrl })
+    }
+
+    private fun deleteRssSourceKeys(keys: Collection<String>) {
+        val sourceKeys = keys.filter(String::isNotBlank).distinct()
+        if (sourceKeys.isEmpty()) return
+        runRssDatabase {
+            deleteRssSourceRecords(
+                sourceKeys = sourceKeys,
+                transaction = { block -> appDb.runInTransaction(block) },
+                deleteSource = { key -> appDb.rssSourceDao.delete(key) },
+                deleteArticles = { key -> appDb.rssArticleDao.delete(key) },
+                clearSharedGlobalState = { key ->
+                    clearSharedGlobalStateBySourceKey(RssSource::class.java, key)
+                },
+                clearSourceVariables = AppCacheManager::clearSourceVariables,
+            )
+        }
     }
 
     fun deleteRssSource(key: String) {
-        throw UnsupportedOperationException("RSS source catalog and article cascade writer are not installed")
+        deleteRssSourceKeys(listOf(key))
     }
 
     fun enableSource(key: String, type: Int, enable: Boolean) {
         when (type) {
             SourceType.book -> runCatalog { catalog.setEnabled(key, enable) }
-            SourceType.rss -> throw UnsupportedOperationException("RSS source catalog is not installed")
+            SourceType.rss -> runRssDatabase { appDb.rssSourceDao.enable(key, enable) }
             else -> throw IllegalArgumentException("Unknown source type: $type")
         }
     }
 
     fun insertRssSource(vararg rssSources: RssSource) {
-        throw UnsupportedOperationException("RSS source catalog writer is not installed")
+        val grouped = rssSources.groupBy { is18Plus(it.sourceUrl) }
+        grouped[true]?.forEach {
+            appCtx.toastOnUi("${it.sourceName}是18+网址,禁止导入.")
+        }
+        val accepted = grouped[false].orEmpty()
+        if (accepted.isNotEmpty()) {
+            runRssDatabase {
+                appDb.rssSourceDao.insert(*accepted.toTypedArray())
+            }
+        }
     }
 
     fun insertBookSource(vararg bookSources: BookSource) {
@@ -162,6 +195,39 @@ object SourceHelp {
         )
         SourceVideoPlayerActivity.launch(appCtx, request)
     }
+
+/**
+ * Atomically removes RSS sources and their articles, then invalidates all state
+ * derived from those source identities even if the Room transaction fails.
+ */
+internal fun deleteRssSourceRecords(
+    sourceKeys: Collection<String>,
+    transaction: (() -> Unit) -> Unit,
+    deleteSource: (String) -> Unit,
+    deleteArticles: (String) -> Unit,
+    clearSharedGlobalState: (String) -> Unit,
+    clearSourceVariables: () -> Unit,
+) {
+    val keys = sourceKeys.filter(String::isNotBlank).distinct()
+    if (keys.isEmpty()) return
+    try {
+        transaction {
+            keys.forEach { key ->
+                deleteSource(key)
+                deleteArticles(key)
+            }
+        }
+    } finally {
+        try {
+            keys.forEach(clearSharedGlobalState)
+        } finally {
+            clearSourceVariables()
+        }
+    }
+}
+
+    private fun <T> runRssDatabase(block: () -> T): T =
+        runBlocking(Dispatchers.IO) { block() }
 
     private fun <T> runCatalog(block: suspend () -> EngineResult<T>): T =
         runBlocking(Dispatchers.IO) {

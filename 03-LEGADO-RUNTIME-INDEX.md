@@ -1,3 +1,11 @@
+### 第三类专属编号 305｜第三阶段 — 接通 SourceHelp 的 RSS BaseSource 服务回调与 Room 生命周期
+
+- 日期：2026-12-21；基于 main `c8cce57604471c1c554e3e9fcfc24297c3f4fb41`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 根因：当前 SourceHelp 的 getSource(key,type)、deleteSource、enableSource、insertRssSource、deleteRssSource(s) 对 RSS 全部抛 UnsupportedOperationException；但应用已有唯一 Room owner 的 RssSourceDao/RssArticleDao 和 appDb facade，RSS 源及文章数据已存在。
+- 修复：getSource(key) 在 BookSource 查找后回退现有 RSS DAO；类型化 lookup 直接按 SourceType 分流。RSS 插入复用 18+ 过滤并写入现有 DAO；启用/删除走 DAO；删除源与其文章在同一 Room transaction 中级联，并按 RssSource identity 清理 shared JS scope、清除 source variables。所有同步 DAO 访问统一切到 Dispatchers.IO；不创建第二套 RSS catalog/store。
+- 回归：新增真实 SourceHelp DAO call-site contract；对删除事务的去重、源/文章原子删除、异常后状态失效和空输入 no-op 增加可执行单元测试源码。
+- 状态：SOURCE + REGRESSIONS ADDED; NOT RUN。未运行 Gradle/JUnit/编译/模拟器/CI；未构建 APK、未访问服务器或真实书源，未修改 workflow、原始 APK 或原始数据。
+
 ### 第三类专属编号 304｜第三阶段 — 防止 Application lifecycle host 覆盖 BaseActivity 的 pinned verification host
 
 - 日期：2026-12-21；基于 main `c7fc99868071f7011c1bc05fb408843ac34099f3`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。

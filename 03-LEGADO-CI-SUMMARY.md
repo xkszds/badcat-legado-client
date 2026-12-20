@@ -116,3 +116,8 @@ Do not add unrelated tests, start full acceptance early, change workflow trigger
 ## opt-in BackstageWebView host (2026-12-21)
 
 - Source-bound java.ajax webView/webJs now uses BackstageWebView/WebViewPool in the opt-in nested host callback. Production roots remain disabled until all six PoC-3 gates pass. No validation result claimed.
+
+## Third-category record 305 — SourceHelp RSS service callbacks (unverified)
+
+- SourceHelp now resolves RSS sources through the existing RssSourceDao and supports typed lookup, insert with the pinned 18+ filter, enable, and source/article deletion. Deletion is transactional and invalidates RssSource shared JS state and source variables. No second RSS store is introduced.
+- DAO call-site and deletion transaction regressions added. No validation/CI/build result is claimed.
