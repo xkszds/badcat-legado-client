@@ -8,7 +8,13 @@
 - Third-category item 3 remains active: Rhino Java helper ABI, source-bound BaseSource, nested scope ownership, request lifecycle and cancellation. Record 307 routes `java.ajaxAll/ajaxTestAll` through the installed source-bound nested batch host and retains that host across source/navigation refreshes.
 - Batch URL/body JavaScript is dispatched back to the owning Rhino caller thread while HTTP transport remains concurrent on IO workers. The production `sourceAjaxHostCall` callback remains disabled; all PoC-3 gates must pass before production activation.
 - Source and regression changes are recorded through third-category record 307. Do not infer a test/compile/CI pass from source presence.
-- First-layer validation remains a separate authorized action; no workflow trigger or full acceptance is implied by this summary.
+
+## Unintended push-triggered CI runs — 2026-12-21
+
+- Early sequential GitHub Contents API commits unintentionally triggered 13 push workflow runs: 9 Legado Stage 1 runs and 4 Android debug builds.
+- Three runs completed with failure: `50687480269`, `50687628395`, `50687749383`. Ten runs completed with `cancelled`; none were manually cancelled by the assistant.
+- Failure logs were not inspected. These runs were not authorized validation and are not treated as PoC-3 gate evidence or a pass. Later `[skip ci]` atomic commits produced no workflow runs.
+- No further workflow was started or modified.
 
 ## First-layer validation boundary
 
