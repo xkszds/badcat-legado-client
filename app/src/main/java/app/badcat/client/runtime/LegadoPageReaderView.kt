@@ -1309,12 +1309,6 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         requestVisiblePageImages()
     }
 
-    override fun onDetachedFromWindow() {
-        // Do not retain network targets or SVG decode jobs while this reader is detached.
-        clearImageRequests()
-        super.onDetachedFromWindow()
-    }
-
     private fun hitTest(x: Float, y: Float): Boolean {
         val value = chapter ?: return false
         if (value.pageSize == 0) return false
