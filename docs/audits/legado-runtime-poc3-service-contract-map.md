@@ -1048,3 +1048,10 @@ Pinned source: `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`.
 - The source-verification host now launches the pinned `WebViewActivity` on the Activity UI thread and forwards source origin/name/type, URL/title, HTML preload, save-result flag, refetch policy, and verification attempt key.
 - `WebViewActivity` owns the attempt attachment/finish callback; `WebViewModel` returns either refetched HTML or current WebView DOM through `SourceVerificationHelp.setResult`. Manifest registration is explicit.
 - This is the source-verification browser path only. The independent `BottomWebViewDialog` and generic rule `webView()` UI remain separate.
+
+
+## 24.31 Generic BottomWebViewDialog UI owner restored
+
+- `JsExtensions.showBrowser()` and `SourceLoginJsExtensions` now resolve to the migrated pinned `BottomWebViewDialog` implementation; the existing `dialog_web_view.xml` is reused.
+- The dialog owns its pooled WebView lifecycle and browser callbacks. `ThemeOverlay.Legado.BottomWebViewDialog` is restored. Unit contract coverage includes dialog lifecycle and `BrowserDialogRequest` identity.
+- This is separate from the source-verification `WebViewActivity` integration in §24.30.

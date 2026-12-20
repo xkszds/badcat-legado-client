@@ -1,3 +1,8 @@
+## 2026-12-21 — 第三类第三阶段 BottomWebViewDialog 通用 UI owner 迁移（未验证）
+
+- 恢复 pinned BottomWebViewDialog 类及 ThemeOverlay 样式，接回 JsExtensions.showBrowser / SourceLoginJsExtensions 现有调用点；复用 dialog_web_view 布局和 WebViewPool。
+- 新增/迁移 dialog lifecycle 与 BrowserDialogRequest 单元契约测试。测试/编译 NOT RUN；未触发 CI、未构建 APK、未访问服务器。
+
 ## 2026-12-21 — 第三类第三阶段书源验证浏览器 Activity 接线（未验证）
 
 - 迁移 pinned WebViewActivity/WebViewModel 和布局、菜单、刷新图标；BaseActivity openBrowser 启动 Activity 并透传 source、URL、title、save/refetch/html/attempt key；Manifest 注册。

@@ -1,3 +1,12 @@
+## 第三类专属编号 293｜第三阶段 — 恢复通用 BottomWebViewDialog 实际 UI 调用链
+
+- 日期：2026-12-21；基于 main `3604d8fd3ecc80c894242caa2e49abda7d48afe7`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 差异根因：`JsExtensions.showBrowser()` 与 `SourceLoginJsExtensions` 已调用 `BottomWebViewDialog`，但本地缺失该类，导致通用规则浏览器/登录弹窗调用链没有真实 UI owner；原有 `dialog_web_view.xml` 已存在。
+- 修复：迁移 pinned `BottomWebViewDialog`，恢复 BottomSheet、PooledWebView acquire/release、WebJsExtensions bridge、preload JS、动态 HTML、文件选择/下载/图片保存、登录自定义按钮与 dialog 去重/生命周期；补齐 `ThemeOverlay.Legado.BottomWebViewDialog` 样式。
+- 回归源码：迁移 `BottomWebViewDialogLifecycleContractTest` 与 `BrowserDialogRequestTest`，覆盖 dialog show/lifecycle、池化 WebView 释放、重复请求身份与行为。
+- 这与编号 292 的 source-verification `WebViewActivity` 是两个独立 UI owner：前者用于通用浏览器/登录弹窗，后者用于书源验证流程。
+- 测试/编译未执行；不触发 CI、不构建 APK、不访问服务器，不修改 workflow、原始 APK 或原始数据。
+
 ## 第三类专属编号 292｜第三阶段 — 接通书源验证的真实浏览器 Activity
 
 - 日期：2026-12-21；基于 main `ea2aab291a8805740880bfdd64d9d9ad20dc92ed`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
