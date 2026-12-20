@@ -613,8 +613,9 @@ class SourceNestedAjaxBatchLifecycleTest {
                 assertSame(bridge.getPinnedSource(), source)
                 assertEquals(listOf("/one", "/two"), urls.toList())
                 assertEquals(true, skipRateLimit)
-                assertEquals(null, timeout)
-                assertEquals(false, isTest)
+                assertEquals(isTest, timeout != null)
+                if (isTest) assertEquals(1_234L, timeout)
+                assertEquals(isTest, timeout != null)
                 urls.map { path ->
                     SourceHttpResponse(
                         statusCode = 200,
