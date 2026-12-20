@@ -1,6 +1,7 @@
 package app.badcat.client.runtime
 
 import app.badcat.engine.SourceHttpResponse
+import io.legado.app.exception.NoStackTraceException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Test
@@ -34,7 +35,7 @@ class RhinoSourceHostCapabilitiesTest {
         assertEquals("hello", bridge.log("hello"))
         assertEquals("null: hello", logged)
         assertThrows(UnsupportedOperationException::class.java) { bridge.refreshContent() }
-        assertThrows(IllegalStateException::class.java) { bridge.cacheContent(null, "chapter") }
+        assertThrows(NoStackTraceException::class.java) { bridge.cacheContent(null, "chapter") }
     }
 
     @Test
