@@ -3557,6 +3557,17 @@
 
 
 
+### 第三类专属编号 262｜全局登记 1902
+
+**原始标题：** Add bidirectional lossless mapping for runtime BookSource
+
+- 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `caef5ef567aaed8cc3a0bd42bda6531911ecb100`。
+- 内容：对照上游 BookSource、Book、BookChapter、SearchBook 与六种书源规则模型的构造字段；补齐实际 app-runtime BookSource 与 LegadoUpstreamBookSource 的双向映射，覆盖全部 33 个书源字段及六种嵌套规则。
+- 无损边界：运行时 BookSource 不拥有 raw JSON；调用方必须提供原始 companion-row 快照，统一无损 codec 负责合并已知字段修改并保留未知顶层/嵌套字段。
+- 源码/回归：`LegadoRuntimeModelMapper.kt` 新增映射；`LegadoRuntimeModelMapperTest.kt` 新增全字段、未来字段保留、编辑回读和原始文本精确保留回归。测试与编译 NOT RUN。
+- 类别判断：第三类 Legado 运行时；属于统一六阶段第 1 阶段，不改变第二类阅读器产品任务。
+- 状态：源码与回归已提交；未验证，不得标记阶段完成。
+
 ## 待核对边界
 
 - 601–1003：范围级摘要与审计明确提及的单条登记分开统计；未找到具体登记的编号留空。

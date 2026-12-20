@@ -7,11 +7,25 @@ These instructions are persistent requirements for all future work on this repos
 ## Fast-start / bounded reading (mandatory)
 - At the start of every task, read this file and `docs/LEGADO-CORE-QUICK-START.md`.
 - Read `docs/project-completion-checklist.md` only at its quick status summary and latest dated update; do not load the full historical document by default.
-- Read `03-LEGADO-RUNTIME-INDEX.md` for the third-category scope and `03-LEGADO-CI-SUMMARY.md` for its concise purpose/current status. Do not open old per-CI ledgers; they have been removed from the working tree. Use Git history or native Actions records only when a specific historical fact is necessary.
+- Read `docs/task-registers/README.md` for the five-category classification and dual-number rules, then the relevant category register; read `03-LEGADO-RUNTIME-INDEX.md` for the third-category implementation scope and `03-LEGADO-CI-SUMMARY.md` for its concise purpose/current status. Do not open old per-CI ledgers; they have been removed from the working tree. Use Git history or native Actions records only when a specific historical fact is necessary.
 - For Legado nested AJAX/PoC-3 work, consult only the relevant sections (§21.4–§24) of `docs/audits/legado-runtime-poc3-service-contract-map.md` before touching related code.
 - For Phase 2 compatibility audits, read `docs/audits/legado-core-exclusions.md` and reopen an excluded area only when its recorded reopen condition is met; keep new exclusions in that index rather than duplicating audits.
 - Record each Phase 2 area excluded after upstream comparison in that index with the pinned scope, current implementation, evidence/tests, validation status, and reopen condition; do not repeat an exclusion audit without a recorded reopen trigger.
 - The quick-start document is the compact current-state source; after a task, update it and the full checklist's dated log. Keep only concise third-category scope/purpose/status in `03-LEGADO-CI-SUMMARY.md`; do not recreate verbose per-CI ledgers or duplicate run logs.
+
+## Five-category task classification and dual-number registration (authoritative)
+
+The project task archive has five fixed primary categories. Read `docs/task-registers/README.md` and the matching category register before classifying or extending task history:
+
+1. **Category 1 — Badcat UI:** original UI reconstruction, navigation, shelf, profile and UI interactions.
+2. **Category 2 — Reader:** reader interface and reading experience, pagination, typography, chapter display, images, page turns, reading settings and reading-state interactions.
+3. **Category 3 — Legado Runtime:** Legado models/serialization, rule parsing, AnalyzeRule/AnalyzeUrl, Rhino, HTTP/Cookie, search/detail/TOC/content execution, cache and persistence.
+4. **Category 4 — AdBlock / AdMark:** original ad purification/blocking, ad marking, injection, service and management behavior.
+5. **Category 5 — PPRule:** comic PPRule models, parsing, execution and management.
+
+Every task record keeps its immutable **global original number** and receives a separate **category-local number**. Category-local numbering starts at 1 independently for each category and follows the global number's ascending order. A task belongs to exactly one primary category; cross-category relationships are annotations, not duplicate counts. Never infer category from a phase label, filename, number range or recent commit. Never renumber, fill blank global numbers, invent missing source text, or allocate a category-local number to a range summary that is not a confirmed independent task. Preserve evidence gaps explicitly.
+
+The current register snapshot is maintained in `docs/task-registers/README.md`; do not duplicate a stale count here. The presently recorded scan covers global 601–1901, with 619 identifiable independent records plus 7 range summaries; category 2 has 358 records and category 3 has 261. The available evidence currently has no confirmable independent records for categories 1, 4 and 5. This is not proof that no such historical work ever existed: source-text and source-review gaps remain, including the explicitly recorded 1140–1299 reconciliation range. Do not describe the 1901 scan ceiling as proof that every historical record has been fully source-verified.
 
 ## User requirements
 - Native pagination renderer implementation: a measured-page Canvas host must consume the immutable chapter/page model directly; it must be connected through a request-fenced live Activity pipeline before replacing the existing WebView. Keep WebView fallback until the native chapter is complete and all UI/progress/bookmark/read-aloud/image/link behaviors are wired.
@@ -38,19 +52,28 @@ These instructions are persistent requirements for all future work on this repos
 - Move `refs/heads/main` only with the previously observed expected SHA. Afterward, re-fetch `main` and every changed required-reading file; verify the new HEAD, latest record number, pinned upstream SHA and branch declarations all agree before continuing. If the lease fails or any pointer differs, stop and re-read; never force-reset or silently reconcile.
 - This branch guard does not authorize CI, workflow edits, APK builds, server access, or changes to the original APK/data.
 
-## User-defined large-scale Legado completion order (authoritative)
+## Unified Legado runtime six-phase order (authoritative; development + focused checks are integrated)
 
-The user explicitly set this sequence; it overrides any older suggested ordering that puts UI reconstruction or vertical-slice integration first. Complete each phase with upstream-version-pinned contracts, fixtures, regression tests and evidence before advancing; do not claim completion from source presence or compilation alone.
+The third-category Legado runtime uses one six-phase sequence. The former six core-development items and six Rhino/request/error special checks are merged into the phases below; the special checks are acceptance requirements within the relevant phase, not a second competing six-item roadmap. Keep the five-category classification/numbering independent from this development sequence.
 
-1. Official upstream models and lossless serialization: reproduce pinned upstream data models, defaults, nullable/unknown fields, enum/union behavior, nested objects, and import/export round-trip without dropping or rewriting source data.
-2. Full AnalyzeRule / AnalyzeUrl execution: implement upstream rule dispatch and semantics, selector engines, collection/scalar behavior, variables, URL construction/options, scripts and rule replacement.
-3. Rhino extension APIs, BaseSource and JS lifecycle: complete Java helper ABI and extension APIs, BaseSource-compatible source context, jsLib/mainJs, nested scopes, source isolation, lifecycle, cancellation and bounded execution.
-4. Unified search, detail, TOC and chapter-content execution chain: connect the same source/runtime/request context through search -> detail -> TOC -> content, including pagination and stage-specific errors.
-5. Batch chapter content, cache tokens and persistence: implement batch loading, cache identity/token semantics, invalidation, durable state, recovery and bounded storage.
-6. Only after the core phases: Badcat UI integration and complete acceptance. Preserve the existing UI; UI integration must not be used to mask incomplete engine semantics.
+1. **Official upstream models and lossless serialization.** Reproduce the pinned upstream models, defaults, nullable and unknown fields, enum/union behavior, nested objects, and import/export round-trip without dropping or rewriting source data. Add model-contract and round-trip fixtures.
+2. **Full AnalyzeRule / AnalyzeUrl execution.** Implement pinned upstream rule dispatch and semantics, selector engines (CSS/XPath/JSONPath/regex), collection-versus-scalar behavior, variables, URL construction/options, scripts, replacement and request-option rules. Validate actual parser/execution paths rather than placeholder helpers.
+3. **Rhino extension APIs, BaseSource and JS lifecycle.** Complete Java Helper ABI and extension APIs, BaseSource-compatible source context, jsLib/mainJs, nested Context/Scope execution, source invocation freshness/isolation, lifecycle, cancellation and bounded execution. The former focused checks for the Rhino nested-execution entry, application-level Mutex/deadlock prevention and Java Helper ABI belong here.
+4. **Unified search, detail, TOC and chapter-content execution chain.** Carry one source/runtime/request context through search → detail → TOC → content, including pagination and stage-specific errors. Integrate nested `java.ajax`, typed error propagation, unified request policy and cancellation-reason precedence here; verify caller/callee behavior and real transport boundaries.
+5. **Batch chapter content, cache tokens and persistence.** Implement batch loading, cache identity/token semantics, invalidation, durable state, recovery and bounded storage. Include the required Room entities/database/DAO/repository, Book/Chapter/Search persistence, safe migrations, transaction boundaries and idempotent recovery where they are still missing from current main.
+6. **Badcat application integration and complete acceptance.** Only after phases 1–5 are closed, connect the completed engine to the existing Badcat application/UI without replacing its visual identity or masking incomplete engine behavior. Keep product-reader feature work classified in category 2; integrate only the engine contracts needed by the reader here.
 
-Do not reorder these phases for convenience. The first five are engine/core completion; the sixth is the final integration and acceptance phase. Existing CI authorization boundaries remain unchanged: do not start/cancel CI, modify workflows, build APKs, or enter the separate second-layer eight-category acceptance without explicit authorization.
-- The user's first-layer scope is limited to implemented-function/contract tests, pinned Rhino dependency verification, restricted Rhino host tests, and third-category app unit tests. The current `.github/workflows/legado-stage1-tests.yml` additionally runs Room KSP/schema export and Android Room instrumentation; do not trigger it as a first-layer-only run unless those extra checks are explicitly authorized or a genuinely scoped execution path is available. Do not modify the workflow to narrow it without authorization.
+**Phase completion rule:** each phase requires pinned-upstream comparison, real production call-chain implementation, focused fixtures/regression tests, dependency/lifecycle review and an evidence-based status. Source presence, helper classes, documentation or compilation alone do not establish completion. Fix confirmed cross-phase defects at the smallest complete boundary without silently reordering the roadmap.
+
+**How the former six focused checks are absorbed:** Rhino nested execution, application Mutex and Java Helper ABI → phase 3; nested `java.ajax`, Typed Error, unified request strategy and cancellation-reason priority → phase 4. They are not separate phases and must not be duplicated as another six-step gate.
+
+**Validation after all six phases:** only after the complete third-category source migration and explicit authorization, perform the first layer: (a) current implemented-feature and contract tests; (b) pinned Rhino dependency verification and restricted Rhino host tests; (c) third-category app unit tests. The existing first-layer workflow also runs Room KSP/schema export and Android Room instrumentation; do not start it as a first-layer-only run unless those additional checks are explicitly authorized or a genuinely scoped path exists. Do not edit workflow triggers to bypass this boundary. After the first layer passes, the separate eight-category full acceptance is the next stage and still requires its own explicit authorization.
+
+**Separate workstreams that must not be conflated:**
+- The five task categories and their category-local registration numbers are classification/recording dimensions, not development phases.
+- The independent native pagination migration recorded from global records 1637 onward in `03-LEGADO-RUNTIME-INDEX.md` is a separate workstream. Its “Phase 3 / third-stage” label is not core roadmap phase 3 (Rhino/BaseSource/JS lifecycle); preserve its own six closure groups and open status.
+- Category 2 remains the product-reader feature category. Do not move category-2 reader tasks into category 3 merely because the engine supplies reader data.
+
 
 ## Independent third-category pagination Phase 3 naming (user-confirmed)
 

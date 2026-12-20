@@ -1,10 +1,3 @@
-## Third-category phase 1 progress — runtime BookSource model bridge (source added; tests NOT RUN)
-
-- Static comparison against pinned upstream `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9` found persisted constructor-field inventories aligned for BookSource, Book, BookChapter, SearchBook and all six BookSource rule models.
-- Added bidirectional mapping between the actual app-runtime `io.legado.app.data.entities.BookSource` and the typed `LegadoUpstreamBookSource` lossless projection, including all 33 source fields and all six nested rule models.
-- Runtime BookSource deliberately does not own raw JSON. Persisted edits must pass the exact companion-row snapshot to `toLegadoUpstreamBookSource(rawJson)`; `LegadoUpstreamModelJson.encodeLossless` merges known edits while retaining unknown top-level and nested rule fields.
-- Added app unit regression sources for field mapping, all six nested future-rule fields, top-level unknown fields, edit/redecode and exact no-op wire-text round-trip. Tests and compilation NOT RUN; no CI, workflow, APK, server or original APK/data action. Phase 1 remains open pending the remaining model/serialization closure and authorized validation.
-
 ## Current project structure — 2026-12-20 (governance note; does not consume a task number)
 
 - Task classification uses the five fixed categories and dual numbering (global original number + category-local number). The authoritative category list, counts and reconciliation gaps are in `docs/task-registers/README.md`.

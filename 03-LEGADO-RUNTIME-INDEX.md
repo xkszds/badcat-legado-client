@@ -1,3 +1,11 @@
+## 1902 — Add bidirectional lossless mapping for runtime BookSource (SOURCE + REGRESSION ADDED; NOT RUN)
+
+- 日期：2026-12-20；基于 main `caef5ef567aaed8cc3a0bd42bda6531911ecb100`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 第三类第一阶段：对照固定上游后，BookSource、Book、BookChapter、SearchBook 及六种书源规则模型的持久化构造字段均已逐项匹配；补齐此前缺少的实际 app-runtime `io.legado.app.data.entities.BookSource` ↔ `LegadoUpstreamBookSource` 双向映射。
+- 映射覆盖 33 个书源字段和 Explore/Search/BookInfo/TOC/Content/Review 六种嵌套规则。运行时 BookSource 不持有 raw JSON；编辑既有记录时必须传入原始 companion-row 快照，再由 `LegadoUpstreamModelJson.encodeLossless` 合并已知字段变更并保留未知顶层/嵌套字段。
+- 新增 app 单元回归源码：全字段映射、六类未来规则字段、未知顶层字段、修改后重新解码、无修改时精确保留原始 JSON 文本。测试/编译未运行；未执行验证、CI、工作流修改、APK 构建、服务器访问或原始 APK/数据操作。
+- 状态：第一阶段进行中；本记录只关闭 BookSource 映射缺口，不代表官方模型与无损序列化阶段整体完成。
+
 ## 1901 — 修正 text-indent 原生投影的正则转义（SOURCE REVIEW FIX; REGRESSION ALREADY PRESENT; NOT RUN）
 
 - 日期：2026-12-20；基于 main `50921a85d06b0b7258236aee702465d1eebafda2`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
