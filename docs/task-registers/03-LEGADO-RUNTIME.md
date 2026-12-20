@@ -3623,3 +3623,15 @@
 
 
 
+
+### 第三类专属编号 266｜全局登记暂缓（按用户要求）
+
+**任务：** Restore pinned AnalyzeUrl per-source admission for java.ajax transport
+
+- 日期：2026-12-21；阶段：第三类统一六项第 3 项（Rhino 扩展 API、BaseSource 与 JS 生命周期）；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9；起始 main HEAD：f1e06242b7a3fc629789e00a7c7110e7f777b02b。
+- 根因：固定上游 AnalyzeRule.ajax() 进入 AnalyzeUrl.getStrResponse()；普通文本请求由 getStrResponseAwait() 获取每书源 ConcurrentRateLimiter，非 Base64 二进制 type 请求由 getResponseAwait() 获取限额，只有匹配的 Base64 type Data URI 在进入该请求边界前返回。坏坏猫的 LegadoJavaAjaxRequestAdapter.executeTransport() 此前直接调用 HTTP client，两个生产组合根均因此绕过已有的 per-source admission。
+- 修复：将已有 SourceRequestRateLimiter 注入 LegadoJavaAjaxRequestAdapter，两个生产组合根传入各自共享的同一 limiter；prepare 阶段保留当前书源 concurrentRate，transport 阶段在请求构造完成后、HTTP client 调用前仅 acquire 一次。匹配的 Base64 type Data URI 保留上游绕过行为，其他 binary type 请求仍限流。
+- 回归源码：新增 exactly-once 且先于 transport 的 admission 测试、Base64 type Data URI bypass 测试、非 Base64 binary type admission 测试。请求构造失败发生在限流前；transport/status/bodyJs 失败发生在一次 admission 后。
+- 边界：本条只补齐每次 java.ajax 请求的上游限流语义；batch reservation、ajaxAll skipRateLimit、blocking path 仍是独立缺口。生产 sourceAjaxHostCall 仍保持未接线，六项 PoC-3 门禁仍须全部实际通过后才能启用 nested URL-js/bodyJs/WebView。
+- 状态：SOURCE + REGRESSION ADDED; NOT RUN。未运行 Gradle/JUnit/CI，未构建 APK，未访问服务器，未修改 workflow、原始 APK 或原始数据。
+- 登记边界：仅新增第三类专属编号 266；全局登记暂缓，不修改全局编号与总必读清单。

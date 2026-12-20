@@ -8,11 +8,16 @@ import app.badcat.engine.SourceHttpRequest
 import app.badcat.engine.SourceHttpResponse
 import app.badcat.engine.SourceRequestClient
 import app.badcat.engine.SourceRequestFactory
+import app.badcat.engine.SourceRequestRateLimiter
+import app.badcat.engine.LegadoConcurrentRateLimiter
+import app.badcat.engine.LegadoBase64DataUri
 
 /** Parsed request plan; script stages stay outside suspend HTTP transport. */
 internal data class PreparedLegadoJavaAjaxRequest(
     val request: SourceHttpRequest,
     val bodyJs: String?,
+    val concurrentRate: String?,
+    val shouldAcquireRateLimit: Boolean,
 )
 
 /**
@@ -21,6 +26,7 @@ internal data class PreparedLegadoJavaAjaxRequest(
  */
 class LegadoJavaAjaxRequestAdapter(
     private val client: SourceRequestClient,
+    private val requestRateLimiter: SourceRequestRateLimiter = LegadoConcurrentRateLimiter(),
 ) {
     internal fun prepare(
         source: BookSource,
@@ -51,10 +57,24 @@ class LegadoJavaAjaxRequestAdapter(
             is EngineResult.Failure -> throw RhinoHostFailure(created.code, created.message, created.cause)
             is EngineResult.Success -> created.value
         }
-        return PreparedLegadoJavaAjaxRequest(request, resolved.bodyJs)
+        // AnalyzeUrl.getStrResponseAwait admits ordinary text and non-Base64 binary requests.
+        // Only a matching Base64 type Data URI returns before getResponseAwait() and bypasses it.
+        val bypassRateLimitForDataUri = request.type != null &&
+            LegadoBase64DataUri.isBase64(request.url, request.method)
+        return PreparedLegadoJavaAjaxRequest(
+            request = request,
+            bodyJs = resolved.bodyJs,
+            concurrentRate = source.concurrentRate,
+            shouldAcquireRateLimit = !bypassRateLimitForDataUri,
+        )
     }
 
     internal suspend fun executeTransport(prepared: PreparedLegadoJavaAjaxRequest): SourceHttpResponse {
+        // Match AnalyzeUrl.init() -> getStrResponseAwait(): request construction precedes
+        // admission; acquire exactly once immediately before transport, including failed calls.
+        if (prepared.shouldAcquireRateLimit) {
+            requestRateLimiter.acquire(prepared.request.sourceId, prepared.concurrentRate)
+        }
         val response = when (val result = client.execute(prepared.request)) {
             is EngineResult.Failure -> throw RhinoHostFailure(result.code, result.message, result.cause)
             is EngineResult.Success -> result.value

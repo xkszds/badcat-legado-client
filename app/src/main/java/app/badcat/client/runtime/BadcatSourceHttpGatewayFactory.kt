@@ -26,7 +26,7 @@ class BadcatSourceHttpGatewayFactory(
     private val requestRateLimiter: SourceRequestRateLimiter = LegadoConcurrentRateLimiter(),
     private val sourceHostCapabilities: RhinoSourceHostCapabilities = UnavailableRhinoSourceHostCapabilities,
 ) {
-    private val javaAjaxAdapter = LegadoJavaAjaxRequestAdapter(client)
+    private val javaAjaxAdapter = LegadoJavaAjaxRequestAdapter(client, requestRateLimiter)
     private val scriptRuntime: SourceScriptRuntime = scriptRuntime ?: RhinoSourceScriptRuntime(
         sourceAjax = javaAjaxAdapter::execute,
         sourceHostCapabilities = sourceHostCapabilities,

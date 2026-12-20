@@ -6,6 +6,7 @@ import app.badcat.engine.EngineResult
 import app.badcat.engine.SourceHttpRequest
 import app.badcat.engine.SourceHttpResponse
 import app.badcat.engine.SourceRequestClient
+import app.badcat.engine.SourceRequestRateLimiter
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -306,4 +307,76 @@ class LegadoJavaAjaxRequestAdapterTest {
     }
 
 
+    @Test
+    fun javaAjaxAcquiresTheSourceRateLimitExactlyOnceBeforeTransport() = runBlocking {
+        val events = mutableListOf<String>()
+        val source = source().copy(concurrentRate = "2/100")
+        val limiter = object : SourceRequestRateLimiter {
+            override suspend fun acquire(sourceKey: String, concurrentRate: String?) {
+                events += "limit:$sourceKey:$concurrentRate"
+            }
+        }
+        val client = object : SourceRequestClient {
+            override suspend fun execute(request: SourceHttpRequest): EngineResult<SourceHttpResponse> {
+                events += "transport"
+                return EngineResult.Success(SourceHttpResponse(200, request.url, body = "ok"))
+            }
+        }
+
+        val result = LegadoJavaAjaxRequestAdapter(client, limiter)
+            .execute(source, source.baseUrl, "/search")
+
+        assertEquals("ok", result)
+        assertEquals(listOf("limit:${source.id}:2/100", "transport"), events)
+    }
+
+    @Test
+    fun binaryBase64DataUriKeepsPinnedAnalyzeUrlLimiterBypass() = runBlocking {
+        val events = mutableListOf<String>()
+        val source = source().copy(concurrentRate = "1/100")
+        val limiter = object : SourceRequestRateLimiter {
+            override suspend fun acquire(sourceKey: String, concurrentRate: String?) {
+                events += "limit:$sourceKey:$concurrentRate"
+            }
+        }
+        val client = object : SourceRequestClient {
+            override suspend fun execute(request: SourceHttpRequest): EngineResult<SourceHttpResponse> {
+                events += "transport"
+                return EngineResult.Success(SourceHttpResponse(200, request.url, body = "bytes"))
+            }
+        }
+
+        LegadoJavaAjaxRequestAdapter(client, limiter).execute(
+            source,
+            source.baseUrl,
+            """data:image/png;base64,AAECAw==, {"type":"image"}""",
+        )
+
+        assertEquals(listOf("transport"), events)
+    }
+
+    @Test
+    fun nonBase64BinaryTypeStillAcquiresTheSourceRateLimit() = runBlocking {
+        val events = mutableListOf<String>()
+        val source = source().copy(concurrentRate = "1/100")
+        val limiter = object : SourceRequestRateLimiter {
+            override suspend fun acquire(sourceKey: String, concurrentRate: String?) {
+                events += "limit:$sourceKey:$concurrentRate"
+            }
+        }
+        val client = object : SourceRequestClient {
+            override suspend fun execute(request: SourceHttpRequest): EngineResult<SourceHttpResponse> {
+                events += "transport"
+                return EngineResult.Success(SourceHttpResponse(200, request.url, body = "bytes"))
+            }
+        }
+
+        LegadoJavaAjaxRequestAdapter(client, limiter).execute(
+            source,
+            source.baseUrl,
+            """https://ajax.example/image, {"type":"image"}""",
+        )
+
+        assertEquals(listOf("limit:${source.id}:1/100", "transport"), events)
+    }
 }

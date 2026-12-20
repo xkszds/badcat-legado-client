@@ -128,7 +128,7 @@ class BadcatReadingEngineFactory(
         val durableRequestClient = SourceLoginSessionRequestClient(transport, loginSessionStore)
         // Legacy JsExtensions/AnalyzeUrl call sites share this exact transport and limiter.
         AnalyzeUrlHttpRuntime.install(durableRequestClient, requestRateLimiter)
-        val javaAjaxAdapter = LegadoJavaAjaxRequestAdapter(durableRequestClient)
+        val javaAjaxAdapter = LegadoJavaAjaxRequestAdapter(durableRequestClient, requestRateLimiter)
         val activeScriptRuntime: SourceScriptRuntime = scriptRuntime ?: RhinoSourceScriptRuntime(
             webViewUserAgent = SharedPreferencesSourceHttpSettings(context.applicationContext).userAgent(),
             sourceKeyValueStore = SharedPreferencesSourceScriptKeyValueStore(context.applicationContext),

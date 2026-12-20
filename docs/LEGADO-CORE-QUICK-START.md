@@ -1,3 +1,9 @@
+## Third-category phase 3 — restore AnalyzeUrl per-source admission for java.ajax (SOURCE + REGRESSIONS ADDED; NOT RUN)
+
+- Pinned AnalyzeRule.ajax() calls AnalyzeUrl.getStrResponse(); ordinary text requests acquire ConcurrentRateLimiter before transport, non-Base64 binary type requests also acquire through getResponseAwait(), and matching Base64 type Data URIs return before the limiter.
+- LegadoJavaAjaxRequestAdapter.executeTransport() now uses the same injected SourceRequestRateLimiter as both production composition roots. It acquires once after URL/script/request preparation and immediately before transport, using the source ID and current concurrentRate.
+- Preserved the pinned Base64 type Data URI bypass. Added regressions for exactly-once admission/order, binary Data URI bypass, and non-Base64 binary admission.
+- Source and regression changes only; tests/compile NOT RUN. Production nested sourceAjaxHostCall remains gated; no PoC-3 gate is marked passed and no nested URL-js/bodyJs/WebView path is enabled.
 ## Third-category phase 3 — java.ajax URL-option js return-value parity (SOURCE + REGRESSIONS ADDED; NOT RUN)
 
 - Pinned AnalyzeUrl only replaces the URL when URL-option js returns non-null; it applies toString() without trimming or pre-rejecting blank values.
