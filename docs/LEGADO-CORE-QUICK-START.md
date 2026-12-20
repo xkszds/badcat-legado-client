@@ -1,3 +1,10 @@
+## 1893 — 高亮邻接间距不再压缩图片列宽（SOURCE + ANDROID REGRESSION ADDED; NOT RUN）
+
+- 日期：2026-12-20；基于 main `813d90d6b8e20e3d74e1725033be33f1407f8676`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 根因：本地 `LegadoPageHighlightSpacing.reserveAdjacentImage` 通过缩短 ImageColumn 的 start/end 来腾出高亮间距；固定上游 `HighlightSpacing` 将相邻图片 Insets 合并为最大 before/after，随后以原 contentWidth 保留完整图片列宽，不能把图片横向压扁。多段高亮邻接同一图片时，逐次修改还会累积缩窄。
+- 修复：改为按 (line,column) 聚合最大 before inset，在所有高亮 run 计算完成后整体平移图片列的 start/end，保持原宽度和纵横比；图片位于高亮文字之前时不再错误缩窄图片。UTF-16 位置、点击范围和图片源不变。
+- 新增 Android regression 覆盖图片宽度保留、多个高亮 run 取最大间距而非累加、图片前后两种邻接方向。测试、编译、API 28/35 和真实图片章节 E2E 均 NOT RUN；未启动 CI、未构建 APK、未访问服务器、未修改原始 APK/数据。
+
 ## 1892 — Glide 解码失败时回退到固定上游 ImageProvider（SOURCE + JVM CONTRACT REGRESSION ADDED; NOT RUN）
 
 - 日期：2026-12-20；基于 main `a27681c5c263a161b7d59e07ed6320bb5c8ea4af`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
@@ -2249,7 +2256,8 @@
 ## 当前基线
 
 - 仓库：xkszds/badcat-legado-client；唯一开发分支：main；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a。
-- 最新第三类分页记录：1892。Native Canvas reader 已接入真实章节请求、request fence、UTF-16 source/layout map、阅读进度/书签/朗读、图片/链接/按钮回调、连续滚动、仿真卷页和双页合页；当前仍未完成全部上游渲染等价与验收。
+- 最新第三类分页记录：1893。Native Canvas reader 已接入真实章节请求、request fence、UTF-16 source/layout map、阅读进度/书签/朗读、图片/链接/按钮回调、连续滚动、仿真卷页和双页合页；当前仍未完成全部上游渲染等价与验收。
+- 1893 修复高亮邻接时图片列被横向压缩的问题：相邻 ImageColumn 按最大 before inset 整体平移并保留原始宽度，避免重复高亮累积缩窄；Android regression 已添加，未运行。
 - 1892 修复 Glide 失败后非 SVG 图片直接留白的问题：真实 Activity 注入固定上游 ImageProvider，按测量列宽/行高解码并复制为阅读器独立 bitmap；contract regression 已添加，未运行。
 - 1891 修复正文 HTML 图片尺寸输入收集与真实 HTML parser 不一致的问题：支持单双引号/无引号 src、大小写和实体解码，忽略注释/script/style；Android regression 已添加，未运行。
 - 1890 修复 SVG fallback 重复请求和跨章节同 URL 的 Job 所有权竞态：入口去重、LAZY 先登记后启动、finally 按 Job 身份移除；contract regression 已添加，未运行。
@@ -2269,10 +2277,10 @@
 5. 批量正文、缓存 token 与持久化。
 6. 只有前五阶段闭合后才做坏坏猫 UI 集成和完整验收；保留现有 UI，不以 UI 遮盖引擎缺口。
 
-## 唯一下一步（record 1892 后）
+## 唯一下一步（record 1893 后）
 
 继续第三类原生分页真实闭环，按依赖顺序推进：
-1. 图片/标题图片：1886–1892 已修复异步请求上下文、nullable SVG 尺寸回退、Glide 成功资源生命周期和普通翻页缓存复用；继续核对缓存身份、尺寸变化后的重测、图片占位符高亮/间距、点击和朗读 source-map。
+1. 图片/标题图片：1886–1893 已修复异步请求上下文、nullable SVG 尺寸回退、Glide 成功资源生命周期和普通翻页缓存复用；继续核对缓存身份、尺寸变化后的重测、图片占位符高亮/间距、点击和朗读 source-map。
 2. ZhLayout：逐项对照固定上游标点压缩、中文排版 metric、软换行、段落边界及 padding，保证测量/绘制一致。
 3. HighlightSpacing：完成 Insets/ParagraphEdge、显式水平 padding、metric+PILL、HTML/image/title 跨软换行/跨页邻接和 review gap 组合。
 4. CSS：在 fail-closed 边界内补齐有明确上游语义的伪元素 counters/quotes 与布局属性；mixed/plain-text 用户 CSS 只有在测量/绘制语义完整时才切 native，否则保留 WebView。

@@ -1,3 +1,10 @@
+## 1893 — 高亮邻接间距不再压缩图片列宽（SOURCE + ANDROID REGRESSION ADDED; NOT RUN）
+
+- 日期：2026-12-20；基于 main `813d90d6b8e20e3d74e1725033be33f1407f8676`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 根因：本地 `LegadoPageHighlightSpacing.reserveAdjacentImage` 通过缩短 ImageColumn 的 start/end 来腾出高亮间距；固定上游 `HighlightSpacing` 将相邻图片 Insets 合并为最大 before/after，随后以原 contentWidth 保留完整图片列宽，不能把图片横向压扁。多段高亮邻接同一图片时，逐次修改还会累积缩窄。
+- 修复：改为按 (line,column) 聚合最大 before inset，在所有高亮 run 计算完成后整体平移图片列的 start/end，保持原宽度和纵横比；图片位于高亮文字之前时不再错误缩窄图片。UTF-16 位置、点击范围和图片源不变。
+- 新增 Android regression 覆盖图片宽度保留、多个高亮 run 取最大间距而非累加、图片前后两种邻接方向。测试、编译、API 28/35 和真实图片章节 E2E 均 NOT RUN；未启动 CI、未构建 APK、未访问服务器、未修改原始 APK/数据。
+
 ## 1892 — Glide 解码失败时回退到固定上游 ImageProvider（SOURCE + JVM CONTRACT REGRESSION ADDED; NOT RUN）
 
 - 日期：2026-12-20；基于 main `a27681c5c263a161b7d59e07ed6320bb5c8ea4af`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。

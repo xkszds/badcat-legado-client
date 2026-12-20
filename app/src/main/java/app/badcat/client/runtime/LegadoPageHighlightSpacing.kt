@@ -48,6 +48,9 @@ internal object LegadoPageHighlightSpacing {
         if (measuredLines.isEmpty() || ranges.isEmpty()) return Result(measuredLines, emptyList())
 
         val mutableColumns = measuredLines.map { it.columns.toMutableList() }
+        // Pinned Insets merge repeated neighbours with max(before), then move the
+        // complete image slot. Never cumulatively trim or squash the bitmap column.
+        val imageBeforeInsets = HashMap<Pair<Int, Int>, Float>()
         // Match upstream paragraph boundaries, not paragraphNumber identity:
         // numbers can repeat across HTML/title runs and across reconstructed lines.
         val paragraphs = ArrayList<MutableList<Cell>>()
@@ -103,8 +106,7 @@ internal object LegadoPageHighlightSpacing {
                     // advances (native ReplacementSpan or HTML metric spans). Re-applying it
                     // to neighbouring images would double-reserve the same horizontal padding.
                     if (!explicit) {
-                        reserveAdjacentImage(cells, index - 1, -1, padding, mutableColumns, measuredLines)
-                        reserveAdjacentImage(cells, end, 1, padding, mutableColumns, measuredLines)
+                        reserveFollowingImage(cells, end, padding, imageBeforeInsets, measuredLines)
                     }
                     val trailingCells = cells.subList(end, cells.size)
                     val tail = cells.last()
@@ -140,6 +142,14 @@ internal object LegadoPageHighlightSpacing {
             }
         }
 
+        imageBeforeInsets.forEach { (key, insetPx) ->
+            val columns = mutableColumns[key.first]
+            val image = columns[key.second] as? LegadoPageImageColumn ?: return@forEach
+            columns[key.second] = image.copy(
+                startPx = image.startPx + insetPx,
+                endPx = image.endPx + insetPx,
+            )
+        }
         val output = measuredLines.mapIndexed { lineIndex, line ->
             line.copy(columns = Collections.unmodifiableList(mutableColumns[lineIndex].toList()))
         }
@@ -149,27 +159,21 @@ internal object LegadoPageHighlightSpacing {
         )
     }
 
-    private fun reserveAdjacentImage(
+    private fun reserveFollowingImage(
         cells: List<Cell>,
         startIndex: Int,
-        direction: Int,
         requestedPx: Float,
-        mutableColumns: List<MutableList<LegadoPageMeasuredColumn>>,
+        beforeInsets: MutableMap<Pair<Int, Int>, Float>,
         lines: List<LegadoPageMeasuredLineInput>,
     ) {
         var remaining = requestedPx
         var index = startIndex
         while (index in cells.indices && remaining > 0f) {
             val cell = cells[index]
-            when (val column = mutableColumns[cell.lineIndex][cell.columnIndex]) {
+            when (val column = cell.column) {
                 is LegadoPageImageColumn -> {
-                    val width = (column.endPx - column.startPx).coerceAtLeast(0f)
-                    val inset = minOf(remaining, width)
-                    mutableColumns[cell.lineIndex][cell.columnIndex] = if (direction > 0) {
-                        column.copy(startPx = column.startPx + inset)
-                    } else {
-                        column.copy(endPx = column.endPx - inset)
-                    }
+                    val key = cell.lineIndex to cell.columnIndex
+                    beforeInsets[key] = maxOf(beforeInsets[key] ?: 0f, remaining)
                     return
                 }
                 is LegadoPageTextColumn, is LegadoPageHtmlColumn -> {
@@ -177,7 +181,7 @@ internal object LegadoPageHighlightSpacing {
                 }
                 else -> return
             }
-            index += direction
+            index++
         }
     }
 
