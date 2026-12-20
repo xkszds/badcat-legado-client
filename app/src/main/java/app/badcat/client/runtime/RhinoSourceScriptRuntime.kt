@@ -78,7 +78,7 @@ private fun sourceConnectFailureResponse(baseUrl: String, url: String, error: Ex
 
 private data class RhinoNestedBatchScriptTask(
     val script: String,
-    val scriptResult: String?,
+    val scriptResult: Any?,
     val completion: CompletableFuture<Any?> = CompletableFuture(),
 )
 
@@ -1131,12 +1131,12 @@ class RhinoSourceScriptRuntime(
                     sourceBridge.updateSourceModel(source)
                     sourceBridge.updateSourceNavigationContext(activeSourceNavigationContext)
                     connectSourceBridge = sourceBridge
-                    val nestedEvaluate: (String, String?) -> Any? = { nestedScript, nestedResult ->
+                    val nestedEvaluate: (String, Any?) -> Any? = { nestedScript, nestedResult ->
                         when (val nested = evaluateAnalyzeUrlNested(
                             nestedScript,
                             key = null,
                             page = null,
-                            result = nestedResult,
+                            result = nestedResult?.toString(),
                             baseUrl = currentRuleBaseUrl,
                         )) {
                             is EngineResult.Success -> nested.value
@@ -1168,7 +1168,7 @@ class RhinoSourceScriptRuntime(
                                 val ownerThread = Thread.currentThread()
                                 val pendingScripts = LinkedBlockingQueue<RhinoNestedBatchScriptTask>()
                                 val terminalFailure = AtomicReference<Throwable?>(null)
-                                val dispatchNestedEvaluation: (String, String?) -> Any? = { script, scriptResult ->
+                                val dispatchNestedEvaluation: (String, Any?) -> Any? = { script, scriptResult ->
                                     if (Thread.currentThread() === ownerThread) {
                                         nestedEvaluate(script, scriptResult)
                                     } else {
