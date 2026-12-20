@@ -5,6 +5,7 @@ import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import io.legado.app.help.source.withSourceNavigationContext
+import io.legado.app.help.source.getSourceType
 
 /**
  * Explicit UI/reader capabilities required by the pinned JsExtensions ABI.
@@ -172,6 +173,14 @@ interface RhinoSourceHostCapabilities {
 
     fun openUrl(url: String, mimeType: String?): Unit =
         throw UnsupportedOperationException("Source URL-opening UI host is not connected")
+
+    fun openUrl(
+        sourceId: String,
+        sourceRawJson: String?,
+        navigationContext: CoroutineContext,
+        url: String,
+        mimeType: String?,
+    ): Unit = openUrl(url, mimeType)
 
     fun showBrowser(url: String, html: String?, preloadJs: String?, config: String?): Unit =
         throw UnsupportedOperationException("Source browser UI host is not connected")
@@ -454,7 +463,35 @@ class SharedPreferencesRhinoSourceHostCapabilities(
         android.util.Log.i("LegadoSource", message)
     }
 
-    override fun openUrl(url: String, mimeType: String?) {
+    override fun openUrl(url: String, mimeType: String?) =
+        launchOpenUrl(url, mimeType, null, null, io.legado.app.constant.SourceType.book)
+
+    override fun openUrl(
+        sourceId: String,
+        sourceRawJson: String?,
+        navigationContext: CoroutineContext,
+        url: String,
+        mimeType: String?,
+    ) {
+        val source = runCatching {
+            sourceForWebView(sourceId, sourceRawJson, navigationContext)
+        }.getOrNull()
+        launchOpenUrl(
+            url = url,
+            mimeType = mimeType,
+            sourceOrigin = sourceId,
+            sourceName = source?.getTag(),
+            sourceType = source?.getSourceType() ?: io.legado.app.constant.SourceType.book,
+        )
+    }
+
+    private fun launchOpenUrl(
+        url: String,
+        mimeType: String?,
+        sourceOrigin: String?,
+        sourceName: String?,
+        sourceType: Int,
+    ) {
         if (app.badcat.client.SourceExternalUrlPolicy.isPinnedOnlineImportUri(url)) {
             appContext.startActivity(
                 android.content.Intent(
@@ -470,7 +507,15 @@ class SharedPreferencesRhinoSourceHostCapabilities(
             android.content.Intent(appContext, app.badcat.client.SourceOpenUrlConfirmActivity::class.java)
                 .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
                 .putExtra(app.badcat.client.SourceOpenUrlConfirmActivity.EXTRA_URL, url)
-                .putExtra(app.badcat.client.SourceOpenUrlConfirmActivity.EXTRA_MIME_TYPE, mimeType),
+                .putExtra(app.badcat.client.SourceOpenUrlConfirmActivity.EXTRA_MIME_TYPE, mimeType)
+                .putExtra("uri", url)
+                .putExtra("mimeType", mimeType)
+                .putExtra(app.badcat.client.SourceOpenUrlConfirmActivity.EXTRA_SOURCE_ORIGIN, sourceOrigin)
+                .putExtra(app.badcat.client.SourceOpenUrlConfirmActivity.EXTRA_SOURCE_NAME, sourceName)
+                .putExtra(app.badcat.client.SourceOpenUrlConfirmActivity.EXTRA_SOURCE_TYPE, sourceType)
+                .putExtra("sourceOrigin", sourceOrigin)
+                .putExtra("sourceName", sourceName)
+                .putExtra("sourceType", sourceType),
         )
     }
 

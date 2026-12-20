@@ -466,3 +466,11 @@ The no-jsLib shared-scope selection now occurs after the source session resolves
 - The production SharedPreferencesRhinoSourceHostCapabilities.openUrl now uses the exact case-sensitive startsWith scheme policy and launches the existing OnLineImportActivity for those URIs. All other external URLs retain the confirmation activity and MIME type forwarding.
 - Added policy and host-to-importer source contract regressions. Tests/compile NOT RUN.
 - Category boundary: openVideoPlayer bridge API belongs to third-category item 3; the actual video overlay/GSY/episode rule surface belongs to fifth-category PPRule and is not a third-category blocker.
+
+
+## 309 — Restore source-aware java.openUrl confirmation and source-management lifecycle (2026-12-21)
+
+- Pinned JsExtensions.openUrl passes sourceOrigin/sourceName/sourceType to OpenUrlConfirmActivity. The migrated bridge previously discarded these fields, so the local confirmation UI could not show the source or expose the pinned disable/delete actions.
+- Added a source-aware host overload carrying source ID/raw JSON/navigation context; SharedPreferencesRhinoSourceHostCapabilities resolves the pinned source name/type and forwards the metadata. SourceOpenUrlConfirmActivity now reads both local and pinned extra names, displays the source name, and calls the existing SourceHelp.enableSource/deleteSource for source actions on a worker thread.
+- Corrected URI case handling: only exact lowercase legado:// and yuedu:// prefixes take the import route; uppercase variants retain the pinned ordinary external-link path.
+- Added bridge context forwarding and host/activity/source-management contract regressions. Tests/compile NOT RUN.

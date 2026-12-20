@@ -20,8 +20,8 @@ class SourceExternalUrlPolicyTest {
         assertTrue(SourceExternalUrlPolicy.isSupported("relative/path"))
         assertFalse(SourceExternalUrlPolicy.isSupported("legado://import/rssSource?src=https://example.com/rss.json"))
         assertFalse(SourceExternalUrlPolicy.isSupported("yuedu://import/theme?src=https://example.com/theme.json"))
-        assertFalse(SourceExternalUrlPolicy.isSupported("LEGADO://import/rssSource?src=https://example.com/rss.json"))
-        assertFalse(SourceExternalUrlPolicy.isSupported("YueDu://import/theme?src=https://example.com/theme.json"))
+        assertTrue(SourceExternalUrlPolicy.isSupported("LEGADO://import/rssSource?src=https://example.com/rss.json"))
+        assertTrue(SourceExternalUrlPolicy.isSupported("YueDu://import/theme?src=https://example.com/theme.json"))
         assertFalse(SourceExternalUrlPolicy.isSupported("x".repeat(64 * 1024)))
     }
 
@@ -43,6 +43,7 @@ class SourceExternalUrlPolicyTest {
             SourceExternalUrlPolicy.bookSourceImportUrl("yuedu://import/bookSource?src=$encoded"))
         assertEquals("https://example.com/sources.json",
             SourceExternalUrlPolicy.bookSourceImportUrl("legado://booksource/importonline?src=$encoded"))
+        assertNull(SourceExternalUrlPolicy.bookSourceImportUrl("LEGADO://import/bookSource?src=$encoded"))
     }
 
     @Test

@@ -341,7 +341,13 @@ class RhinoSafeSourceJavaExtensions(
     fun openUrl(url: String, mimeType: String?) {
         require(url.length < 64 * 1024) { "openUrl parameter url too long" }
         if (!canOpenSourceUi()) return
-        hostCapabilities.openUrl(url, mimeType)
+        hostCapabilities.openUrl(
+            sourceKey,
+            sourceRawJson,
+            activeSourceNavigationContext(),
+            url,
+            mimeType,
+        )
     }
 
     fun showBrowser(url: String) = showBrowser(url, null, null, null)

@@ -24,8 +24,7 @@ internal object SourceExternalUrlPolicy {
         legacyHost: String,
     ): String? = runCatching {
         val uri = URI(rawUrl)
-        val scheme = uri.scheme?.lowercase()
-        if (scheme != "legado" && scheme != "yuedu") return@runCatching null
+        if (!isPinnedOnlineImportUri(rawUrl)) return@runCatching null
         if (uri.rawUserInfo != null || uri.rawFragment != null) return@runCatching null
         val isCurrentPath = uri.path == expectedPath
         val isLegacyPath = uri.path == "/importonline" &&
@@ -54,15 +53,10 @@ internal object SourceExternalUrlPolicy {
     /**
      * Pinned JsExtensions.openUrl accepts any URI string after its 64 KiB length
      * check; the confirmation Activity, not a local scheme allowlist, is the
-     * user-consent boundary. Keep legado/yuedu reserved for the import handler.
+     * user-consent boundary. Keep legado/yuedu reserved for the exact lowercase import schemes.
      */
     fun isSupported(rawUrl: String): Boolean {
         if (rawUrl.length >= 64 * 1024) return false
-        val colon = rawUrl.indexOf(':')
-        val scheme = rawUrl.takeIf { colon > 0 }
-            ?.substring(0, colon)
-            ?.takeIf { it.matches(Regex("[A-Za-z][A-Za-z0-9+.-]*")) }
-            ?.lowercase()
-        return scheme != "legado" && scheme != "yuedu"
+        return !isPinnedOnlineImportUri(rawUrl)
     }
 }

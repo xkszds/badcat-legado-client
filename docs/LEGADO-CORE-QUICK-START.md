@@ -1,11 +1,20 @@
 ## 当前执行状态（2026-12-21）
 
 - 当前唯一活动范围：第三类第 3 项——Rhino 扩展 API、BaseSource 与 JS 生命周期；第三类六项顺序不变。用户已明确要求继续第 3 项，不得仅因第 1/2 项验证未执行而倒退重开第 2 项；只有 main 源码审查发现具体缺失依赖或用户明确重开时才处理前置项。
-- 最新第三类专属记录：308（source + regression added；NOT RUN）。本次恢复 `java.openUrl` 对 `legado://` / `yuedu://` 的上游在线导入分发；生产 `sourceAjaxHostCall` 仍保持 fail-closed，PoC-3 六项门禁没有通过证据，不能提前启用。
+- 最新第三类专属记录：309（source + regression added；NOT RUN）。本次恢复 `java.openUrl` 对 `legado://` / `yuedu://` 的上游在线导入分发；生产 `sourceAjaxHostCall` 仍保持 fail-closed，PoC-3 六项门禁没有通过证据，不能提前启用。
 - 第三类第 3 项中的 `java.openVideoPlayer` source-aware host 已接通；完整 `VideoPlayService` 悬浮窗/通知、选集规则和 GSY 手势属于第五类 PPRule，不作为第三类第 3 项的待办或阻塞。
 - 本轮不执行 Gradle/JUnit/编译、CI、APK、模拟器/设备验收或服务器/真实书源访问；验证状态继续如实标记 NOT RUN。
 
 ---
+
+### 第三类专属编号 309｜第三阶段 — 补齐 java.openUrl 来源上下文与书源管理生命周期
+
+- 日期：2026-12-21；基于 main `f53d4bccd3f13ef693cace0eb383e5ef5d2cc278`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 根因：固定上游 `JsExtensions.openUrl` 不仅传递 URL/MIME，还将 sourceOrigin、sourceName、sourceType 交给 OpenUrlConfirmActivity，使确认页可显示来源并执行禁用/删除来源；本地 Java host 原先丢失了 source context，确认页也没有接入 SourceHelp 的来源管理动作。
+- 修复：`RhinoSafeSourceJavaExtensions.openUrl` 现在把 source ID、raw JSON、navigation context、URL/MIME 一起传给 source-aware host overload；真实 host 从同一 pinned BookSource 恢复 name/type 并传入确认 Activity。确认页兼容本地与 pinned extra key，显示来源名称，并通过既有 `SourceHelp.enableSource/deleteSource` 执行禁用/删除；数据库操作放到后台线程，结果回到 UI 线程反馈。
+- URI 边界修正：只有精确小写 `legado://` / `yuedu://` 前缀走在线导入入口；大小写不同的 scheme 按 pinned startsWith 语义进入普通外部链接确认，不再错误拒绝或误识别为在线导入。外部链接继续透传 MIME type。
+- 回归：新增 Rhino bridge source identity/context forwarding 测试；扩展 host→confirm Activity→SourceHelp 管理动作契约；策略测试锁定大小写与导入/外链分支。
+- 状态：SOURCE + REGRESSION ADDED; NOT RUN。未运行 Gradle/JUnit/编译/CI/模拟器；未构建 APK、未访问服务器/真实书源，未修改 workflow、原始 APK 或原始数据。
 
 ### 第三类专属编号 308｜第三阶段 — 恢复 java.openUrl 的 pinned legado/yuedu 在线导入分发
 

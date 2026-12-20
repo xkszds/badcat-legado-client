@@ -124,6 +124,36 @@ class RhinoSourceHostCapabilitiesTest {
         }
     }
     @Test
+    fun openUrlForwardsSourceIdentityAndNavigationContext() {
+        var actual: List<Any?>? = null
+        val rawSource = """{"bookSourceUrl":"https://source-open-url.example/","bookSourceName":"Open URL source"}"""
+        val capabilities = object : RhinoSourceHostCapabilities {
+            override fun openUrl(
+                sourceId: String,
+                sourceRawJson: String?,
+                navigationContext: kotlin.coroutines.CoroutineContext,
+                url: String,
+                mimeType: String?,
+            ) {
+                actual = listOf(sourceId, sourceRawJson, navigationContext, url, mimeType)
+            }
+        }
+        val bridge = RhinoSafeSourceJavaExtensions(
+            sourceId = "source-open-url",
+            sourceRawJson = rawSource,
+            store = InMemorySourceScriptKeyValueStore,
+            hostCapabilities = capabilities,
+        )
+
+        bridge.openUrl("https://external.example/path", "text/html")
+
+        assertEquals(
+            listOf("source-open-url", rawSource, kotlin.coroutines.EmptyCoroutineContext, "https://external.example/path", "text/html"),
+            actual,
+        )
+    }
+
+    @Test
     fun browserAndVerificationUiCallsForwardSourceIdentityAndNavigationContext() {
         var startBrowserArgs: List<Any?>? = null
         var awaitArgs: List<Any?>? = null
