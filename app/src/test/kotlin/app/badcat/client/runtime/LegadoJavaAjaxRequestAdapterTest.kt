@@ -129,6 +129,20 @@ class LegadoJavaAjaxRequestAdapterTest {
 
 
     @Test
+    fun optInWebViewPreparationRetainsWebJsAndDelayForTheBackstageHost() {
+        val prepared = LegadoJavaAjaxRequestAdapter(RecordingClient()).prepare(
+            source(),
+            source().baseUrl,
+            """/search,{"webView":true,"webJs":"return document.body.innerText","webViewDelayTime":250}""",
+            useWebView = true,
+        )
+
+        assertTrue(prepared.request.webView)
+        assertEquals("return document.body.innerText", prepared.webJs)
+        assertEquals(250L, prepared.webViewDelayTimeMillis)
+    }
+
+    @Test
     fun webJsWithoutWebViewFailsClosedBeforeTransport() = runBlocking {
         val client = RecordingClient()
         val error = runCatching {

@@ -39,6 +39,7 @@ object SourceRequestFactory {
         source: BookSource,
         resolved: LegadoResolvedUrl,
         useWebView: Boolean = true,
+        allowWebView: Boolean = false,
         sourceHeaders: Map<String, String>? = null,
         headerMapOverride: Boolean = false,
         headerMap: Map<String, String> = emptyMap(),
@@ -62,6 +63,7 @@ object SourceRequestFactory {
         type = resolved.type,
         dnsIp = resolved.dnsIp,
         webView = resolved.webView && useWebView,
+        allowWebView = allowWebView,
         headerMapOverride = headerMapOverride,
         loginHeaderCheckUrl = resolved.loginHeaderCheckUrl ?: resolved.url,
         baseUrlForLoginCheck = resolved.loginHeaderBaseUrl,
@@ -85,6 +87,7 @@ object SourceRequestFactory {
         type: String? = null,
         dnsIp: String? = null,
         webView: Boolean = false,
+        allowWebView: Boolean = false,
         headerMapOverride: Boolean = false,
         loginHeaderCheckUrl: String? = null,
         baseUrlForLoginCheck: String? = null,
@@ -141,7 +144,7 @@ object SourceRequestFactory {
 
         // AnalyzeUrl returns type/binary responses before considering its WebView branch.
         // Ordinary text requests must not silently fall back to OkHttp when WebView is unavailable.
-        if (type == null && webView) {
+        if (type == null && webView && !allowWebView) {
             return EngineResult.Failure(
                 EngineErrorCode.UNSUPPORTED_RULE,
                 "AnalyzeUrl WebView requests require the Legado WebView host",

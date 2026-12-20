@@ -1086,4 +1086,24 @@ class SourceRequestFactoryTest {
     }
 
 
+    @Test
+    fun webViewRequestsRequireExplicitHostAllowance() {
+        val source = BookSource(
+            id = "https://webview-contract.example/source.json",
+            name = "WebView contract",
+            baseUrl = "https://webview-contract.example/",
+        )
+        val resolved = (LegadoUrlResolver.resolve(
+            source.baseUrl,
+            """/search,{"webView":true}""",
+        ) as EngineResult.Success).value
+
+        val denied = SourceRequestFactory.create(source, resolved)
+        val allowed = SourceRequestFactory.create(source, resolved, allowWebView = true)
+
+        assertTrue(denied is EngineResult.Failure)
+        assertTrue(allowed is EngineResult.Success)
+        assertTrue((allowed as EngineResult.Success).value.webView)
+    }
+
 }

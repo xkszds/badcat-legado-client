@@ -23,7 +23,7 @@ internal typealias SourceJsoupRequest =
 
 /** Synchronous nested java.ajax dispatch while the owning Rhino context is active. */
 internal fun interface SourceNestedAjaxRequest {
-    fun execute(urlAndOptions: String, callTimeoutMillis: Long?): String?
+    fun execute(source: BaseSource, urlAndOptions: String, callTimeoutMillis: Long?): String?
 }
 
 /** Implemented only by the request-context-bound source view when a nested host is installed. */
@@ -48,7 +48,7 @@ internal class SourceNavigationBoundBaseSource(
         get() = sourceNestedAjaxRequest != null
 
     override fun executeNestedAjax(urlAndOptions: String, callTimeoutMillis: Long?): String? =
-        sourceNestedAjaxRequest?.execute(urlAndOptions, callTimeoutMillis)
+        sourceNestedAjaxRequest?.execute(this, urlAndOptions, callTimeoutMillis)
             ?: throw UnsupportedOperationException("Nested java.ajax host is not installed")
 
 

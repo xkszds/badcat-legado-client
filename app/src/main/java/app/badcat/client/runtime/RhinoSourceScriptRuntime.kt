@@ -129,6 +129,7 @@ private fun findRhinoHostFailure(error: Throwable): RhinoHostFailure? {
 
 typealias SourceAjaxHostCall = (
     source: BookSource,
+    sourceBase: BaseSource?,
     baseUrl: String,
     urlAndOptions: String,
     callTimeoutMillis: Long?,
@@ -821,6 +822,7 @@ class RhinoSourceScriptRuntime(
                             if (nestedHostCall != null) {
                                 nestedHostCall(
                                     source,
+                                    null,
                                     currentRuleBaseUrl,
                                     raw,
                                     null,
@@ -1108,9 +1110,10 @@ class RhinoSourceScriptRuntime(
                     sourceBridge.updateSourceNavigationContext(activeSourceNavigationContext)
                     connectSourceBridge = sourceBridge
                     val nestedAjaxRequest = sourceAjaxHostCall?.let { hostCall ->
-                        SourceNestedAjaxRequest { urlAndOptions, callTimeoutMillis ->
+                        SourceNestedAjaxRequest { sourceBase, urlAndOptions, callTimeoutMillis ->
                             hostCall(
                                 source,
+                                sourceBase,
                                 currentRuleBaseUrl,
                                 urlAndOptions,
                                 callTimeoutMillis,
