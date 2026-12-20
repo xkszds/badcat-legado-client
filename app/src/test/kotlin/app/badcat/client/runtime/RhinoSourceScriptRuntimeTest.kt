@@ -1172,18 +1172,13 @@ text + re.test('aa}}')"""
     @Test
     fun sourceHostCapabilitiesProvideBatchContextAndExploreInvalidation() = runBlocking {
         var exploreRefreshes = 0
-        var cachedChapter: Any? = null
+        val batchContext = BatchContentContext(
+            io.legado.app.data.entities.BookSource(),
+            io.legado.app.data.entities.Book(),
+            emptyList(),
+        )
         val capabilities = object : RhinoSourceHostCapabilities {
-            override fun currentBatchContext(): BatchContentContext = BatchContentContext(
-                io.legado.app.data.entities.BookSource(),
-                io.legado.app.data.entities.Book(),
-                emptyList(),
-            )
-
-            override fun cacheContent(chapter: Any?, content: String): Boolean {
-                cachedChapter = chapter
-                return content == "chapter-body"
-            }
+            override fun currentBatchContext(): BatchContentContext = batchContext
 
             override fun refreshExplore() {
                 exploreRefreshes += 1
@@ -1200,11 +1195,11 @@ text + re.test('aa}}')"""
         )
         val result = runtime.evaluate(
             source,
-            "var cached = java.cacheContent('chapter-url', 'chapter-body'); source.refreshExplore(); cached",
+            "var cacheError = ''; try { java.cacheContent('chapter-url', 'chapter-body'); } catch (e) { cacheError = String(e); } source.refreshExplore(); cacheError",
         )
 
-        assertEquals("true", (result as EngineResult.Success).value)
-        assertEquals("chapter-url", cachedChapter)
+        assertTrue(result is EngineResult.Success)
+        assertTrue((result as EngineResult.Success).value.contains("未唯一匹配到本批次章节"))
         assertEquals(1, exploreRefreshes)
         runtime.clearSourceState(source.id)
     }

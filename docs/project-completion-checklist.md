@@ -1,3 +1,12 @@
+### 第三类专属编号 310｜第三阶段 — 修正 java.cacheContent 对活动 BatchContentContext 的真实委派
+
+- 日期：2026-12-21；基于 main `88f0c4fe22056f49ac66737fb5b06a2bf8863d1f`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 根因：pinned `JsExtensions.cacheContent` 在取到当前 BatchContentContext 后直接调用 `saveContent`；本地 bridge 虽然已取得同一个 typed context，却丢弃它并转调 `RhinoSourceHostCapabilities.cacheContent`。生产 host 没有该 override，因此即使未来正确提供 batch context，调用仍会落入默认 UnsupportedOperationException。
+- 修复：`RhinoSafeSourceJavaExtensions.cacheContent` 现在解包 Rhino Wrapper 后直接调用活动 `BatchContentContext.saveContent`；移除无上游依据且无生产 owner 的 host capability 假接口。非批量流程仍在缺少 context 时 fail-closed。
+- 回归：更新 Rhino runtime 测试，不再用 fake host 的 cacheContent 假成功；测试现在提供真实 typed BatchContentContext 并断言调用进入章节身份解析/保存逻辑，同时保留 refreshExplore 回调断言。
+- 阶段边界：实际批量 owner 将 BatchContentContext 注入当前 Rhino runtime 的完整调用链仍属于第三类第 5 项；本记录只修正第 3 项 Java helper 在 context 已存在时的委派语义，不宣称批量正文持久化端到端完成。
+- 状态：SOURCE + REGRESSION ADDED; NOT RUN。未运行 Gradle/JUnit/编译/CI/模拟器；未构建 APK、未访问服务器/真实书源，未修改 workflow、原始 APK 或原始数据。
+
 ### 第三类专属编号 309｜第三阶段 — 补齐 java.openUrl 来源上下文与书源管理生命周期
 
 - 日期：2026-12-21；基于 main `f53d4bccd3f13ef693cace0eb383e5ef5d2cc278`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。

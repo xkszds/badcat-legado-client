@@ -474,3 +474,11 @@ The no-jsLib shared-scope selection now occurs after the source session resolves
 - Added a source-aware host overload carrying source ID/raw JSON/navigation context; SharedPreferencesRhinoSourceHostCapabilities resolves the pinned source name/type and forwards the metadata. SourceOpenUrlConfirmActivity now reads both local and pinned extra names, displays the source name, and calls the existing SourceHelp.enableSource/deleteSource for source actions on a worker thread.
 - Corrected URI case handling: only exact lowercase legado:// and yuedu:// prefixes take the import route; uppercase variants retain the pinned ordinary external-link path.
 - Added bridge context forwarding and host/activity/source-management contract regressions. Tests/compile NOT RUN.
+
+
+## 310 — Route java.cacheContent to the active BatchContentContext (2026-12-21)
+
+- Pinned JsExtensions.cacheContent unwraps the JS chapter identifier and calls the current BatchContentContext.saveContent directly. The local helper previously discarded its typed context and delegated to a host capability whose production implementation did not exist; that would fail even when a context was supplied.
+- RhinoSafeSourceJavaExtensions now calls the active typed context's saveContent directly. The unsupported host capability stub was removed; calls outside a batch remain fail-closed.
+- The runtime regression now uses a real BatchContentContext and asserts the bridge reaches chapter resolution instead of a fake host callback. Actual batch owner/context injection into this runtime remains Phase 5 and is not claimed complete.
+- Tests/compile NOT RUN.

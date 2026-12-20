@@ -191,10 +191,10 @@ class RhinoSafeSourceJavaExtensions(
     }
 
     fun cacheContent(chapter: Any?, content: String): Boolean {
-        sourceContextProvider()?.getBatchContext()
+        val batchContext = sourceContextProvider()?.getBatchContext()
             ?: throw NoStackTraceException("java.cacheContent 只能在批量正文规则中调用")
         val identifier = if (chapter is Wrapper) chapter.unwrap() else chapter
-        return hostCapabilities.cacheContent(identifier, content)
+        return batchContext.saveContent(identifier, content)
     }
 
     fun refreshBookInfo() = hostCapabilities.refreshBookInfo()
