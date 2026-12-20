@@ -1,3 +1,8 @@
+## 2026-12-21 — 第三类第三阶段：java.ajax webJs 与网络选项闭环（专属登记 303；未验证）
+
+- nonblank java.ajax webJs 现在在网络请求前 fail-closed，不再静默丢弃；webView 仍由 SourceRequestFactory 的 WebView-host guard 拒绝。
+- dnsIp/resolveIp alias 与 binary type 已通过 resolver/factory/transport 实际投影；IPv4-mapped IPv6 dnsIp 继续按明确延期项不扩展。
+- 新增 webJs no-network、dnsIp/resolveIp、binary type HEAD→GET 回归源码。测试/编译/CI 未运行。
 ## 2026-12-21 — 第三类第三阶段：Verification UI lifecycle host（专属登记 302；未验证）
 
 - BadcatApplication 注册 Activity lifecycle callbacks；前台 Activity 安装/卸载 SourceVerificationUiHost。新增 SourceVerificationActivity，支持验证码图片、浏览器 WebView、动态 source headers、CookieStore 双向同步、preload JS/config、用户提交/取消。

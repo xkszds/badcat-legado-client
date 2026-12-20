@@ -129,6 +129,45 @@ class LegadoJavaAjaxRequestAdapterTest {
 
 
     @Test
+    fun webJsWithoutWebViewFailsClosedBeforeTransport() = runBlocking {
+        val client = RecordingClient()
+        val error = runCatching {
+            LegadoJavaAjaxRequestAdapter(client).execute(
+                source(),
+                source().baseUrl,
+                """ /search,{"webJs":"return result"} """.trim(),
+            )
+        }.exceptionOrNull()
+
+        assertTrue(error is RhinoHostFailure)
+        assertEquals(EngineErrorCode.UNSUPPORTED_RULE, (error as RhinoHostFailure).code)
+        assertTrue(client.requests.isEmpty())
+    }
+
+    @Test
+    fun dnsIpAndResolveIpAreForwardedToTheSharedRequestFactory() {
+        val adapter = LegadoJavaAjaxRequestAdapter(RecordingClient())
+        val dnsIp = adapter.prepare(source(), source().baseUrl, """/search,{"dnsIp":"1.1.1.1"}""")
+        val resolveIp = adapter.prepare(source(), source().baseUrl, """/search,{"resolveIp":"8.8.8.8"}""")
+
+        assertEquals("1.1.1.1", dnsIp.request.dnsIp)
+        assertEquals("8.8.8.8", resolveIp.request.dnsIp)
+    }
+
+    @Test
+    fun binaryTypeIsForwardedAndUsesUpstreamHeadToGetNormalization() {
+        val adapter = LegadoJavaAjaxRequestAdapter(RecordingClient())
+        val prepared = adapter.prepare(
+            source(),
+            source().baseUrl,
+            """/image,{"method":"HEAD","type":"base64"}""",
+        )
+
+        assertEquals("base64", prepared.request.type)
+        assertEquals("GET", prepared.request.method)
+    }
+
+    @Test
     fun javaAjaxFailsClosedForUnwiredWebViewBeforeTransport() = runBlocking {
         val client = RecordingClient()
         val adapter = LegadoJavaAjaxRequestAdapter(client)

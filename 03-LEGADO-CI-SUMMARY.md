@@ -103,3 +103,7 @@ Do not add unrelated tests, start full acceptance early, change workflow trigger
 ## Verification UI lifecycle host (2026-12-21)
 
 - SourceVerificationUiHost is now installed only while an Activity is resumed; a dedicated WebView/captcha Activity handles source headers, cookie sync and result submission. Cancellation unblocks waiters. No validation/CI result is claimed.
+
+## java.ajax option parity (2026-12-21)
+
+- webJs now fails closed before transport; dnsIp/resolveIp and binary type are wired through the shared request factory. IPv4-mapped IPv6 dnsIp remains deferred. Regression sources authored, no validation result.

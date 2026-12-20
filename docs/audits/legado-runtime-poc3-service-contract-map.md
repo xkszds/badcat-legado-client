@@ -1116,3 +1116,9 @@ Pinned source: `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`.
 - SourceVerificationActivity provides actual WebView browser/image UI, dynamic/login header forwarding, CookieStore→WebView cookie injection, WebView→CookieStore cookie synchronization, preload JS/config, and submit/cancel result UI. The UI host is installed only while a foreground Activity exists; absent host remains fail-closed.
 - cancelVerificationAttempt now publishes an empty cancellation result and unparks the waiting thread before closing the UI; the waiter exits through its existing empty-result error path and finally removes the attempt. This avoids orphaned verification waiters.
 - Added registry replacement/clear and cancel-unpark tests. Not run; no APK/CI/device/live-source verification.
+
+### 24.41 java.ajax webJs fail-closed and network-option parity (record 303; source + regressions added, not run)
+
+- LegadoUrlResolver carries dnsIp/resolveIp aliases and type into LegadoResolvedUrl; SourceRequestFactory already maps them to SourceHttpRequest and the shared transport. LegadoJavaAjaxRequestAdapter uses that factory, so these options are supported by the real adapter path (IPv4-mapped IPv6 dnsIp acceptance remains explicitly deferred by the exclusions register).
+- Adapter now explicitly rejects a nonblank webJs option before request construction, matching the existing webView fail-closed behavior. It no longer silently drops WebView script execution.
+- Added regressions for webJs no-network fail-closed, dnsIp/resolveIp request propagation, and binary type HEAD→GET normalization. Tests/build not run.

@@ -51,6 +51,9 @@ class LegadoJavaAjaxRequestAdapter(
         if (resolved.bodyJs != null && evaluateBodyJs == null) {
             throw unsupportedScriptOption("bodyJs")
         }
+        if (!resolved.webJs.isNullOrBlank()) {
+            throw unsupportedScriptOption("webJs")
+        }
         val urlJs = resolved.js
         if (urlJs != null) {
             val evaluator = evaluateUrlJs ?: throw unsupportedScriptOption("js")

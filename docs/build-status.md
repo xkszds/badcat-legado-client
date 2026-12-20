@@ -415,3 +415,8 @@ Last updated: 2026-11-15
 
 - Application Activity lifecycle now installs/clears a real SourceVerificationUiHost. SourceVerificationActivity hosts WebView/image verification, source headers, CookieStore synchronization and manual result submission/cancel.
 - Cancellation now unparks the waiting thread and lets existing cleanup remove the attempt. Registry/cancel regressions authored, not run.
+
+## Third-category record 303 — java.ajax option parity (unverified)
+
+- java.ajax webJs now fails closed before network rather than being silently ignored. dnsIp/resolveIp and binary type are confirmed to flow through the shared resolver/factory/transport; IPv4-mapped IPv6 dnsIp remains explicitly deferred.
+- Adapter regressions added for webJs no-network, dnsIp/resolveIp propagation and binary type method normalization. Tests/build/CI/device validation not run.

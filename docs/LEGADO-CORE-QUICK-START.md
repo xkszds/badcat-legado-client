@@ -1,3 +1,9 @@
+### 第三类专属编号 303｜第三阶段 — 闭合 java.ajax webJs fail-closed 与 dnsIp/type 真实请求投影
+
+- 日期：2026-12-21；基于 main e7de68ad77a6ca03d1a7f8b3cf901109f6b8ef01；固定上游 LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
+- 发现 adapter 虽然把 LegadoResolvedUrl 交给 SourceRequestFactory，但没有显式拒绝 webJs，存在静默忽略 WebView JS 的兼容性风险。现在 nonblank webJs 在请求构造/网络前返回 UNSUPPORTED_RULE；webView 仍由 SourceRequestFactory 的真实 WebView-host guard fail-closed。
+- 确认 dnsIp/resolveIp alias 与 binary type 已通过 LegadoUrlResolver→SourceRequestFactory→SourceHttpRequest/共享 transport 实际投影，不再错误登记为 unsupported。IPv4-mapped IPv6 dnsIp 仍按 exclusions register 保持用户明确延期，不扩展支持。
+- 新增 webJs no-network、dnsIp/resolveIp 透传、binary type HEAD→GET 规范化回归。测试/编译/CI/设备未运行。
 ### 第三类专属编号 302｜第三阶段 — 接通生命周期验证浏览器与验证码 UI host
 
 - 日期：2026-12-21；基于 main 8a0ed58330bd9d7cd2f0fe2d4b49b114c109b13f；固定上游 LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
