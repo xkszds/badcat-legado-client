@@ -7,7 +7,7 @@
 
 ---
 
-### 第三类专属编号 320｜
+### 第三类专属编号 320｜第三阶段 — 嵌套 AnalyzeUrl URL-option JS 与 bodyJs 的解析后 baseUrl 传递
 
 - 日期：2026-12-21；基于 main `ff5cfa4a649178610aeaa12edcee04727ded64de`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
 - 修复：pinned AnalyzeUrl 在 URL-option JS 前更新 baseUrl；本地 adapter 原先遗漏该上下文，现把解析后 baseUrl 传入 URL-js/bodyJs 并随递归/批量 evaluator 保留。

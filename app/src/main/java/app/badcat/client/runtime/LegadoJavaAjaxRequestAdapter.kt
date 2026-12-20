@@ -132,7 +132,7 @@ class LegadoJavaAjaxRequestAdapter(
     internal fun complete(
         prepared: PreparedLegadoJavaAjaxRequest,
         response: SourceHttpResponse,
-        evaluateBodyJs: ((script: String, result: String) -> String)? = null,
+        evaluateBodyJs: ((script: String, result: String, baseUrl: String?) -> String)? = null,
     ): String {
         val script = prepared.bodyJs ?: return response.body
         val evaluator = evaluateBodyJs ?: throw unsupportedScriptOption("bodyJs")
