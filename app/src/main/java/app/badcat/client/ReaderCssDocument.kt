@@ -161,20 +161,20 @@ internal object ReaderCssDocument {
                     var value = group.trim()
                     if (!value.startsWith(".reader-root")) return null
                     value = value.removePrefix(".reader-root").trimStart()
-                    if (value.startsWith("body ") || value.startsWith("html ")) {
-                        value = value.substringAfter(' ').trimStart()
-                    } else if (value == "body" || value == "html" || value == ":root") {
-                        value = ""
-                    }
+                    if (value == "body" || value == "html" || value == ":root") return null
+                    value = value.replaceFirst(
+                        Regex("""^(?:body|html|:root)(?:\s*[>+~]\s*|\s+)"""), "",
+                    )
+                    if (value == ".reader-content") return null
                     if (value.startsWith(".reader-content")) {
                         value = value.removePrefix(".reader-content")
                             .replaceFirst(Regex("""^\s*[>+~]?\s*"""), "")
                     }
-                    if (value.contains(".reader-content") ||
+                    if (value.isBlank() || value.contains(".reader-content") ||
                         listOf(".reader-header", ".reader-book-title", ".reader-chapter-title", ".reader-footer")
                             .any(value::contains)
                     ) return null
-                    value.ifBlank { "*" }
+                    value
                 }
                 val rendered = "${nativeSelectors.joinToString(", ")}{$declarations}\n"
                 if (length + rendered.length > maxChars) return null

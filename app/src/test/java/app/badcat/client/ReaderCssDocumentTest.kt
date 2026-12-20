@@ -45,6 +45,9 @@ class ReaderCssDocumentTest {
         assertTrue(ReaderCssDocument.renderNativeRules(
             listOf(".reader-header .reader-chapter-title" to "color: #123456;")
         ) == null)
+        assertTrue(ReaderCssDocument.renderNativeRules(
+            listOf(".reader-content" to "color: #123456;")
+        ) == null)
     }
 
     @Test

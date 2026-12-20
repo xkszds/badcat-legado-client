@@ -1,3 +1,9 @@
+## 1881 — Fail closed for reader container rules that cannot be represented without wrapper nodes (SOURCE + REGRESSION UPDATED; NOT RUN)
+
+- 日期：2026-12-20；基于 main `b9189365d6a0d3dd94ecac3dd2b751ba6277fc5f`。
+- Further cascade review found that mapping an exact `.reader-content`/document-root rule to universal `*` would apply inherited container styles directly to every nested element and could override nested author styles. Exact container-only selectors now remain on WebView; descendant selectors such as `.reader-content p` still project to the matching source fragment descendants.
+- Added a regression for container-only fail-closed behavior. Tests/compile NOT RUN; no CI/workflow/APK/server/device action.
+
 ## 1880 — Correct whitespace handling when removing synthetic reader wrapper combinators (SOURCE + REGRESSION UPDATED; NOT RUN)
 
 - 日期：2026-12-20；基于 main `533e8846e969b10cf9d276fc748e54bdfc9d1089`。
