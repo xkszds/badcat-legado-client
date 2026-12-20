@@ -162,6 +162,42 @@ class LegadoJavaAjaxRequestAdapterTest {
     }
 
     @Test
+    fun urlJsNullResultPreservesTheOriginalResolvedUrl() = runBlocking {
+        val client = RecordingClient()
+        val adapter = LegadoJavaAjaxRequestAdapter(client)
+        val prepared = adapter.prepare(
+            source(),
+            source().baseUrl,
+            """/search,{"js":"return null"}""",
+            evaluateUrlJs = { _, result ->
+                assertEquals("https://ajax.example/search", result)
+                null
+            },
+        )
+
+        assertEquals("https://ajax.example/search", prepared.request.url)
+        assertEquals("https://ajax.example/search", prepared.request.urlForScript)
+        assertTrue(client.requests.isEmpty())
+    }
+
+    @Test
+    fun urlJsResultIsNotTrimmedBeforeUrlResolution() = runBlocking {
+        val client = RecordingClient()
+        val adapter = LegadoJavaAjaxRequestAdapter(client)
+        val scriptResult = "https://ajax.example/search?q=%20value%20"
+        val prepared = adapter.prepare(
+            source(),
+            source().baseUrl,
+            """/search,{"js":"return result"}""",
+            evaluateUrlJs = { _, _ -> scriptResult },
+        )
+
+        assertEquals(scriptResult, prepared.request.url)
+        assertEquals(scriptResult, prepared.request.urlForScript)
+        assertTrue(client.requests.isEmpty())
+    }
+
+    @Test
     fun bodyJsIsEvaluatedOnlyAfterTransportResponse() = runBlocking {
         val client = RecordingClient(response = SourceHttpResponse(
             statusCode = 200,

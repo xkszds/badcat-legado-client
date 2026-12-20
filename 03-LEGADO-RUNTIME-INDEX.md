@@ -1,3 +1,10 @@
+## 第三类专属编号 275｜第三阶段 — 修正 java.ajax URL-option js 返回值语义
+
+- 日期：2026-12-21；基于 main `2587da136d39ad4e54638379f0865d3393190b09`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 对照 pinned `AnalyzeUrl`：URL-option `js` 仅在返回非 null 时以 `toString()` 替换 URL；不做 `trim()`，也不在该阶段拒绝空字符串。此前适配器多做了裁剪和空值拦截，改变脚本语义。
+- 修复：回调改为可返回 null；null 保留原解析 URL，非 null 原样传给统一请求构造器，由后续 URL 构造边界报告非法值。
+- 新增回归覆盖 null 保留原 URL、非裁剪结果保持原样。测试/编译 NOT RUN；不代表 PoC-3 gate 通过。生产 nested AJAX 接线继续保持关闭；未启动 CI、未修改 workflow、未构建 APK、未访问服务器或原始 APK/数据。
+
 > **第三类索引边界（权威）**：本索引只登记第三类 Legado 运行时任务。原生分页、Canvas 阅读器、阅读器字体/图片/高亮等记录已按原编号迁入 `02-READER-INDEX.md`，不计入第三类进度。第三类第六项是 Legado 宿主接入与引擎端到端验收，不包含 Badcat UI 或阅读器分页。
 
 ## 第三类专属编号 274｜第三阶段 — 对齐 BaseSource.evalJS 的 baseUrl 绑定语义

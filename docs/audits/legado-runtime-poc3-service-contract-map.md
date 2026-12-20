@@ -1004,3 +1004,11 @@ Pinned source: `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`.
 - The fixed-package adapter now treats `headerMap` as the live JS-facing map: changed/added/removed entries are replayed into SourceRequestFactory before dispatch. The original source-level lowercase `proxy` remains transport metadata; URL-option or script-added `proxy` remains an ordinary request header, matching upstream's separate proxy property.
 - Each request merges the app CookieStore value with the current explicit Cookie header and sets/removes the CookieJar marker from the source's `enabledCookieJar` flag. The facade is the same app-owned persistent/session CookieStore used by the existing source transport.
 - Added mutable-header regression source and fake CookieStore installation/reset in shared transport tests. Not executed. Glide headers/media, multipart and WebView/webJs remain open.
+
+
+### 24.8 Nested java.ajax URL-js return-value parity (2026-12-21; source + regressions added)
+
+- Pinned `AnalyzeUrl` applies `evalJS(jsStr, url)?.toString()?.let { url = it }`: a null result leaves the original URL unchanged; non-null values are converted and used without an adapter-level trim or blank-string rejection.
+- `LegadoJavaAjaxRequestAdapter.prepare()` previously trimmed the callback result and raised a synthetic `INVALID_SOURCE` for blank text. This changed upstream semantics before the shared request builder saw the URL.
+- Updated the callback contract to allow null and only replace `url/urlForScript` for non-null results. Empty/invalid values now continue to the normal URL/request-construction boundary. Added regressions for null preservation and exact non-trimmed URL result propagation.
+- Source and regression files only; tests/compile NOT RUN. This does not wire the adapter into production `sourceAjaxHostCall`, pass the six PoC-3 gates, or approve nested AJAX/WebView activation.

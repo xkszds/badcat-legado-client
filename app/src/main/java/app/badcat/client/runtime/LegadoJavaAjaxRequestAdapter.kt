@@ -26,7 +26,7 @@ class LegadoJavaAjaxRequestAdapter(
         source: BookSource,
         baseUrl: String,
         urlAndOptions: String,
-        evaluateUrlJs: ((script: String, result: String) -> String)? = null,
+        evaluateUrlJs: ((script: String, result: String) -> String?)? = null,
         evaluateBodyJs: ((script: String, result: String) -> String)? = null,
     ): PreparedLegadoJavaAjaxRequest {
         var resolved = when (val parsed = LegadoUrlResolver.resolve(baseUrl, urlAndOptions)) {
@@ -39,14 +39,13 @@ class LegadoJavaAjaxRequestAdapter(
         val urlJs = resolved.js
         if (urlJs != null) {
             val evaluator = evaluateUrlJs ?: throw unsupportedScriptOption("js")
-            val transformed = evaluator(urlJs, resolved.url).trim()
-            if (transformed.isBlank()) {
-                throw RhinoHostFailure(
-                    EngineErrorCode.INVALID_SOURCE,
-                    "java.ajax URL option js returned a blank URL",
-                )
+            // Pinned AnalyzeUrl replaces the URL only when evalJS returns non-null.
+            // It does not trim or reject blank results here; URL construction owns
+            // any subsequent invalid-URL failure.
+            val transformed = evaluator(urlJs, resolved.url)
+            if (transformed != null) {
+                resolved = resolved.copy(url = transformed, urlForScript = transformed)
             }
-            resolved = resolved.copy(url = transformed, urlForScript = transformed)
         }
         val request = when (val created = SourceRequestFactory.create(source, resolved)) {
             is EngineResult.Failure -> throw RhinoHostFailure(created.code, created.message, created.cause)

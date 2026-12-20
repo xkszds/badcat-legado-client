@@ -1,3 +1,9 @@
+## Third-category phase 3 — java.ajax URL-option js return-value parity (SOURCE + REGRESSIONS ADDED; NOT RUN)
+
+- Pinned AnalyzeUrl only replaces the URL when URL-option js returns non-null; it applies toString() without trimming or pre-rejecting blank values.
+- LegadoJavaAjaxRequestAdapter now preserves the original resolved URL for null and passes non-null results unchanged to the shared request-construction boundary. Added focused regressions for both semantics.
+- Tests/compile NOT RUN. Production nested AJAX remains gated; this does not pass the six PoC-3 gates or enable the production host callback.
+
 > **项目分类权威入口**：五大类职责见 `docs/PROJECT-TASK-CATEGORIES.md`。原生阅读器/分页属于第二类，Legado 运行时属于第三类；第三类六项不构成新的项目大类。
 
 ## Third-category core phase 3 — BaseSource.evalJS baseUrl identity parity (SOURCE + REGRESSION ADDED; NOT RUN)

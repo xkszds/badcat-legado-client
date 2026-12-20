@@ -1,3 +1,9 @@
+## 2026-12-21 — 第三类第三阶段 java.ajax URL-option js 返回值上游语义修复（未验证）
+
+- 固定上游 `AnalyzeUrl` 对 URL-option `js` 的返回值仅在非 null 时调用 `toString()` 并替换 URL；不额外 trim，也不在脚本阶段拒绝空字符串。
+- 本地 `LegadoJavaAjaxRequestAdapter.prepare()` 已移除额外裁剪和空字符串拦截；null 保留原解析 URL，非 null 原样进入统一 URL 请求构造。新增两项针对性回归源码。
+- 测试/编译 NOT RUN；不代表 PoC-3 gate 通过或生产 nested AJAX 已启用。未启动 CI、未修改 workflow、未构建 APK、未访问服务器或原始 APK/数据。
+
 ## 2026-12-20 — 五大类任务边界重整（仅分类与文档迁移，不改变完成状态）
 
 - 按唯一职责重新划分五大类：第一类 Badcat UI；第二类原生阅读器/分页/排版；第三类 Legado 运行时；第四类 AdBlock/AdMark；第五类 PPRule（小说、漫画、视频）。权威定义见 `docs/PROJECT-TASK-CATEGORIES.md`。
