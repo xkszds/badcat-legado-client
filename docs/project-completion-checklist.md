@@ -1,3 +1,8 @@
+## 2026-12-21 — 第三类第三阶段 nested java.ajax 应用层门禁回归补充（未验证）
+
+- 新增一项 runtime-level seam regression，将真实 `RhinoSourceScriptRuntime`、`LegadoJavaAjaxRequestAdapter` 与 fake request client 串联，覆盖 URL-js → transport → bodyJs 顺序、同一 Rhino caller thread/Context、source-global 跨阶段状态、外层 lexical/result 隔离和 source Mutex 仅获取一次。
+- 仅增加测试源码；测试/编译 NOT RUN。生产 composition roots 未接入 `sourceAjaxHostCall`，不代表 PoC-3 六项门禁通过或 nested AJAX 已启用。
+
 ## 2026-12-21 — 第三类第三阶段 java.ajax URL-option js 返回值上游语义修复（未验证）
 
 - 固定上游 `AnalyzeUrl` 对 URL-option `js` 的返回值仅在非 null 时调用 `toString()` 并替换 URL；不额外 trim，也不在脚本阶段拒绝空字符串。

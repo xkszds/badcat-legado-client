@@ -5,6 +5,12 @@
 - 修复：回调改为可返回 null；null 保留原解析 URL，非 null 原样传给统一请求构造器，由后续 URL 构造边界报告非法值。
 - 新增回归覆盖 null 保留原 URL、非裁剪结果保持原样。测试/编译 NOT RUN；不代表 PoC-3 gate 通过。生产 nested AJAX 接线继续保持关闭；未启动 CI、未修改 workflow、未构建 APK、未访问服务器或原始 APK/数据。
 
+## 第三类专属编号 276｜第三阶段 — 补齐 nested java.ajax 应用层顺序与锁边界回归
+
+- 日期：2026-12-21；基于 main `57352a860c00099e646866d2c6022007c0d3de81`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 新增 runtime-level seam regression，将真实 `RhinoSourceScriptRuntime` host callback 与 `LegadoJavaAjaxRequestAdapter`、fake request client 组合，验证 URL-js → transport → bodyJs 顺序；两个脚本阶段均回到同一活动 Rhino caller thread/Context；source-global 变更跨阶段可见；外层 lexical/result 不被覆盖；source Mutex 只请求一次。
+- 仅测试源码，NOT RUN；不代表六项 PoC-3 gates 通过。生产 composition roots 仍未接入 `sourceAjaxHostCall`，nested AJAX/WebView 继续保持关闭；未启动 CI、未构建 APK、未访问服务器或原始 APK/数据。
+
 > **第三类索引边界（权威）**：本索引只登记第三类 Legado 运行时任务。原生分页、Canvas 阅读器、阅读器字体/图片/高亮等记录已按原编号迁入 `02-READER-INDEX.md`，不计入第三类进度。第三类第六项是 Legado 宿主接入与引擎端到端验收，不包含 Badcat UI 或阅读器分页。
 
 ## 第三类专属编号 274｜第三阶段 — 对齐 BaseSource.evalJS 的 baseUrl 绑定语义

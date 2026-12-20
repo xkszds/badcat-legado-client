@@ -1012,3 +1012,10 @@ Pinned source: `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`.
 - `LegadoJavaAjaxRequestAdapter.prepare()` previously trimmed the callback result and raised a synthetic `INVALID_SOURCE` for blank text. This changed upstream semantics before the shared request builder saw the URL.
 - Updated the callback contract to allow null and only replace `url/urlForScript` for non-null results. Empty/invalid values now continue to the normal URL/request-construction boundary. Added regressions for null preservation and exact non-trimmed URL result propagation.
 - Source and regression files only; tests/compile NOT RUN. This does not wire the adapter into production `sourceAjaxHostCall`, pass the six PoC-3 gates, or approve nested AJAX/WebView activation.
+
+
+### 24.9 Runtime-level nested java.ajax adapter seam regression (2026-12-21; test source added)
+
+- Added a single app-runtime regression that composes the real `RhinoSourceScriptRuntime` host callback with `LegadoJavaAjaxRequestAdapter` and a fake request client.
+- The fixture asserts URL-js → transport → bodyJs ordering; both script stages execute on the original Rhino caller thread with the same active `Context`; source-global mutations persist between stages; outer lexical/result bindings remain intact; and the source evaluation lock is requested exactly once.
+- This exercises the injected host seam only. Production composition roots still do not pass `sourceAjaxHostCall`; no production nested AJAX/WebView activation is authorized before the complete six-gate set passes. Test/compile NOT RUN.

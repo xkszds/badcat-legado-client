@@ -327,6 +327,92 @@ class RhinoSourceScriptRuntimeTest {
     }
 
     @Test
+    fun nestedAjaxAdapterRunsUrlJsTransportAndBodyJsInPinnedThreadOrder() = runBlocking {
+        val source = BookSource(
+            id = "https://nested-ajax-adapter.example/",
+            name = "Nested ajax adapter fixture",
+            baseUrl = "https://nested-ajax-adapter.example/",
+            jsLib = "function nestedSharedHelper() { return 'shared-helper'; }",
+        )
+        val events = CopyOnWriteArrayList<String>()
+        val lockRequests = AtomicInteger()
+        val client = object : SourceRequestClient {
+            override suspend fun execute(request: SourceHttpRequest): EngineResult<SourceHttpResponse> {
+                events += "transport"
+                return EngineResult.Success(
+                    SourceHttpResponse(
+                        statusCode = 200,
+                        finalUrl = request.url,
+                        body = "body",
+                    ),
+                )
+            }
+        }
+        val adapter = LegadoJavaAjaxRequestAdapter(client)
+        var callbackThreadId = -1L
+        var callbackContext: Context? = null
+        val runtime = RhinoSourceScriptRuntime(
+            sourceAjaxHostCall = { requestedSource, baseUrl, raw, evaluateNested, executeTransport ->
+                assertEquals(source.id, requestedSource.id)
+                assertEquals(source.baseUrl, baseUrl)
+                assertTrue(raw.startsWith("/nested,"))
+                callbackThreadId = Thread.currentThread().id
+                callbackContext = Context.getCurrentContext()
+
+                val prepared = adapter.prepare(
+                    requestedSource,
+                    baseUrl,
+                    raw,
+                    evaluateUrlJs = { script, result ->
+                        events += "url-js"
+                        assertEquals(callbackThreadId, Thread.currentThread().id)
+                        assertSame(callbackContext, Context.getCurrentContext())
+                        evaluateNested(script, result)?.toString()
+                    },
+                    evaluateBodyJs = { script, result ->
+                        events += "body-js"
+                        assertEquals(callbackThreadId, Thread.currentThread().id)
+                        assertSame(callbackContext, Context.getCurrentContext())
+                        evaluateNested(script, result).toString()
+                    },
+                )
+                val response = executeTransport { adapter.executeTransport(prepared) }
+                assertSame(callbackContext, Context.getCurrentContext())
+                adapter.complete(prepared, response) { script, result ->
+                    events += "body-js"
+                    assertEquals(callbackThreadId, Thread.currentThread().id)
+                    assertSame(callbackContext, Context.getCurrentContext())
+                    evaluateNested(script, result).toString()
+                }
+            },
+            onSourceEvaluationLockRequested = { requestedId ->
+                assertEquals(source.id, requestedId)
+                lockRequests.incrementAndGet()
+            },
+        )
+        val rule = """/nested,{"js":"globalThis.ajaxShared = globalThis.ajaxShared + String.fromCharCode(45,117,114,108); return result + 1","bodyJs":"globalThis.ajaxShared = globalThis.ajaxShared + String.fromCharCode(45,98,111,100,121); return result + 2"}"""
+        val escapedRule = rule.replace("\\", "\\\\").replace("'", "\\'")
+        val result = runtime.evaluate(
+            source,
+            "globalThis.ajaxShared = 'outer'; var result = 'outer-result'; " +
+                "let lexicalAjaxValue = 'outer-lexical'; " +
+                "var ajaxResponse = java.ajax('$escapedRule'); " +
+                "lexicalAjaxValue + '|' + ajaxResponse + '|' + result + '|' + globalThis.ajaxShared",
+        )
+
+        assertTrue("Expected nested adapter execution, got $result", result is EngineResult.Success)
+        assertEquals(
+            "outer-lexical|body2|outer-result|outer-url-body",
+            (result as EngineResult.Success).value,
+        )
+        assertEquals(listOf("url-js", "transport", "body-js"), events)
+        assertTrue("Nested host callback must run on an active Rhino thread", callbackThreadId >= 0L)
+        assertTrue("Nested host callback must retain the active Rhino Context", callbackContext != null)
+        assertEquals("Nested AJAX must not reacquire the source Mutex", 1, lockRequests.get())
+        runtime.clearSourceState(source.id)
+    }
+
+    @Test
     fun nestedAjaxChildBindingsShadowVarLetAndConstResultWithoutLeakingCallerLexicals() = runBlocking {
         val declarations = listOf(
             "var result = 'outer-var';",
