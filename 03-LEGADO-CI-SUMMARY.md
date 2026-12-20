@@ -2,7 +2,7 @@
 
 第三类原生分页迁移的简明状态与第一层验证边界。此文件只保留当前基线、范围和验证状态，不作为逐次 CI/提交流水账。
 
-## Current status — record 1887
+## Current status — record 1888
 
 - 固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
 - Native Canvas reader: request-fenced measured layout, source-map/read-aloud/progress wiring, cover/slide/simulation/no-animation transitions, and continuous scroll are connected to the live reader Activity. Records 1857–1858 add quote-aware embedded CSS rule scanning with fail-closed syntax handling and an exact normalized chapter-text fence before native offset publication. Record 1859 adds basic ::before/::after string and attr() content with synthetic source-map spans; record 1860 fixes pseudo resolver scope and rejects pseudo-element compound suffixes. Advanced counters/quotes and unsupported pseudo styles remain fail-closed. Regressions added, NOT RUN.
@@ -28,6 +28,7 @@
 - Record 1883 uses Long arithmetic when summing extreme residual HTML highlight insets before the line-width cap, preventing Int overflow; Float.MAX_VALUE regression added. Tests/compile NOT RUN.
 - Record 1884 reconciles the current open-state summary: external stylesheet and source @font-face/custom font loading are implemented, while authenticated fixtures/API 28/35 remain unverified; remaining open CSS, title-image, ZhLayout, HighlightSpacing and local-format E2E work is now stated accurately.
 - Record 1885 adds `font-variant-caps` to the saved-profile sanitizer allowlist, matching the existing native Spanned small-caps implementation; JVM regression added. Tests/compile NOT RUN.
+- Record 1888 copies successful Glide resources into reader-owned bitmaps and clears CustomTarget immediately; copy failure retains the target in the managed lifecycle set. Contract regression added; tests/compile NOT RUN. No CI/workflow/APK/server/device action.
 - Record 1887 fixes SVG fallback for nullable measured image dimensions by using the cached SVG's intrinsic size when needed; invalid intrinsic dimensions fail closed. Contract regression added; tests/compile NOT RUN. No CI/workflow/APK/server/device action.
 - Record 1886 fixes the native image request scope: the live Glide/SVG fallback now captures the exact image column, book-scoped cache file and measured dimensions before the asynchronous target; request fencing and detach cleanup remain. JVM contract regression updated; tests/compile NOT RUN.
 - Record 1819 follows pinned `ScrollPageDelegate` / `ContentTextView.scroll`: variable measured page heights, viewport composition, pointer-aware vertical drag/Scroller fling, line-aware next/previous movement, `noAnimScrollPage`, image prefetch/hit testing, source-position progress and scroll-position persistence/restore.

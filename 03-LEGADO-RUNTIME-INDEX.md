@@ -1,3 +1,10 @@
+## 1888 — 闭合 Glide 成功图片的资源所有权与 View 生命周期（SOURCE + JVM CONTRACT REGRESSION ADDED; NOT RUN）
+
+- 日期：2026-12-20；基于 main `291fbdb6bd7b1c4ac40a80cd3dfed55bfa5bf590`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 根因：Glide `CustomTarget` 在 `onResourceReady` 后仍持有解码资源，旧实现立即从 `targets` 移除 target，导致后续翻页/切章/Activity detach 时 `clearImageRequests()` 无法清理已成功的请求，资源所有权脱离 View 生命周期。
+- 修复：成功回调先复制为阅读器 LRU 独立持有的 ARGB_8888 bitmap，再从 target 集合移除并显式 Glide.clear；clear 回调发生在 LRU put 前，避免误删新缓存。复制失败时保留 target 在受管集合中，使既有清理路径仍可释放原资源。失败/SVG 回退及请求代次逻辑保持不变。
+- 增加成功资源复制、clear 顺序和失败复制保留受管 target 的 contract regression。测试/编译/API 28/35/真实章节 E2E 均 NOT RUN；未启动 CI、未构建 APK、未访问服务器、未修改原始 APK/数据。
+
 ## 1887 — 修复无测量尺寸 SVG 图片回退的空值调用链（SOURCE + JVM CONTRACT REGRESSION ADDED; NOT RUN）
 
 - 日期：2026-12-20；基于 main `930439c8815082c299567d4070cd1eecbe2538b1`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。

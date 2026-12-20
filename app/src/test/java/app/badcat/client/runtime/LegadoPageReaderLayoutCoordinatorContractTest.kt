@@ -98,6 +98,21 @@ class LegadoPageReaderLayoutCoordinatorContractTest {
     }
 
     @Test
+    fun successfulGlideImageReleasesTargetAfterRetainingAnIndependentBitmap() {
+        val view = File("app/src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()
+        val readyStart = view.indexOf("override fun onResourceReady")
+        val failedStart = view.indexOf("override fun onLoadFailed", readyStart)
+        assertTrue(readyStart >= 0 && failedStart > readyStart)
+        val ready = view.substring(readyStart, failedStart)
+        assertTrue(ready.contains("resource.copy(Bitmap.Config.ARGB_8888, false)"))
+        assertTrue(ready.indexOf("Glide.with(this@LegadoPageReaderView).clear(this)") <
+            ready.indexOf("bitmaps.put(url, retainedBitmap)"))
+        assertTrue(ready.contains("if (retainedBitmap != null)"))
+        assertTrue(ready.contains("bitmaps.put(url, resource)"))
+        assertTrue(ready.contains("clearImageRequests/onDetachedFromWindow"))
+    }
+
+    @Test
     fun nativeImageRendererLoadsBookScopedCachedFilesAfterMeasuredImageResolution() {
         val activity = File("app/src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
         val view = File("app/src/main/java/app/badcat/client/runtime/LegadoPageReaderView.kt").readText()

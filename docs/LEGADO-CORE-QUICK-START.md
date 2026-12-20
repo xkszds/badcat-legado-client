@@ -1,3 +1,10 @@
+## 1888 — 闭合 Glide 成功图片的资源所有权与 View 生命周期（SOURCE + JVM CONTRACT REGRESSION ADDED; NOT RUN）
+
+- 日期：2026-12-20；基于 main `291fbdb6bd7b1c4ac40a80cd3dfed55bfa5bf590`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 根因：Glide `CustomTarget` 在 `onResourceReady` 后仍持有解码资源，旧实现立即从 `targets` 移除 target，导致后续翻页/切章/Activity detach 时 `clearImageRequests()` 无法清理已成功的请求，资源所有权脱离 View 生命周期。
+- 修复：成功回调先复制为阅读器 LRU 独立持有的 ARGB_8888 bitmap，再从 target 集合移除并显式 Glide.clear；clear 回调发生在 LRU put 前，避免误删新缓存。复制失败时保留 target 在受管集合中，使既有清理路径仍可释放原资源。失败/SVG 回退及请求代次逻辑保持不变。
+- 增加成功资源复制、clear 顺序和失败复制保留受管 target 的 contract regression。测试/编译/API 28/35/真实章节 E2E 均 NOT RUN；未启动 CI、未构建 APK、未访问服务器、未修改原始 APK/数据。
+
 ## 1887 — 修复无测量尺寸 SVG 图片回退的空值调用链（SOURCE + JVM CONTRACT REGRESSION ADDED; NOT RUN）
 
 - 日期：2026-12-20；基于 main `930439c8815082c299567d4070cd1eecbe2538b1`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
@@ -2214,8 +2221,9 @@
 ## 当前基线
 
 - 仓库：xkszds/badcat-legado-client；唯一开发分支：main；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a。
-- 最新第三类分页记录：1887。Native Canvas reader 已接入真实章节请求、request fence、UTF-16 source/layout map、阅读进度/书签/朗读、图片/链接/按钮回调、连续滚动、仿真卷页和双页合页；当前仍未完成全部上游渲染等价与验收。
-- 1887 修复 SVG 回退对 nullable imageSize 的错误解引用：尺寸缺失时从同一 BookHelp 缓存 SVG 读取 intrinsic size，按可用测量尺寸保持比例栅格化；无效尺寸 fail-closed。contract regression 已更新，未运行。
+- 最新第三类分页记录：1888。Native Canvas reader 已接入真实章节请求、request fence、UTF-16 source/layout map、阅读进度/书签/朗读、图片/链接/按钮回调、连续滚动、仿真卷页和双页合页；当前仍未完成全部上游渲染等价与验收。
+- 1888 修复 Glide 成功图片的资源所有权：阅读器缓存独立 bitmap 后显式清理 CustomTarget；复制失败时保留受管 target，确保翻页/切章/detach 能释放资源。contract regression 已添加，未运行。
+- 1887 修复 nullable imageSize 的 SVG 回退：尺寸缺失时从同一 BookHelp 缓存 SVG 读取 intrinsic size；无效尺寸 fail-closed。
 - 1886 将不可变图片列、BookHelp 缓存文件和测量尺寸绑定到 Glide 请求，保留请求代次与 View 生命周期清理。
 - 外部样式表、内嵌 @import、来源 @font-face/custom font 请求已接入真实书源上下文；相关 authenticated fixtures/API 28/35 仍未验证。支持的用户 CSS 已接入 all-HTML native Spanned 流程；不支持的布局/容器规则和混合/纯文本章节仍保留 WebView。
 - 尚未闭合：高级 CSS counters/quotes 伪元素与更多布局属性；mixed/plain-text 用户 CSS；本地 EPUB/MOBI/PDF/SVG 实际解码端到端；标题图片/custom-font raster parity；ZhLayout metric/padding；完整 HighlightSpacing 组合；API 28/35 和真实章节端到端验收。
@@ -2229,10 +2237,10 @@
 5. 批量正文、缓存 token 与持久化。
 6. 只有前五阶段闭合后才做坏坏猫 UI 集成和完整验收；保留现有 UI，不以 UI 遮盖引擎缺口。
 
-## 唯一下一步（record 1887 后）
+## 唯一下一步（record 1888 后）
 
 继续第三类原生分页真实闭环，按依赖顺序推进：
-1. 图片/标题图片：1886/1887 已修复异步请求上下文与 nullable SVG 尺寸回退；继续核对缓存身份、尺寸变化后的重测、图片占位符高亮/间距、点击和朗读 source-map。
+1. 图片/标题图片：1886–1888 已修复异步请求上下文、nullable SVG 尺寸回退和 Glide 成功资源生命周期；继续核对缓存身份、尺寸变化后的重测、图片占位符高亮/间距、点击和朗读 source-map。
 2. ZhLayout：逐项对照固定上游标点压缩、中文排版 metric、软换行、段落边界及 padding，保证测量/绘制一致。
 3. HighlightSpacing：完成 Insets/ParagraphEdge、显式水平 padding、metric+PILL、HTML/image/title 跨软换行/跨页邻接和 review gap 组合。
 4. CSS：在 fail-closed 边界内补齐有明确上游语义的伪元素 counters/quotes 与布局属性；mixed/plain-text 用户 CSS 只有在测量/绘制语义完整时才切 native，否则保留 WebView。

@@ -1198,10 +1198,22 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         val target = object : CustomTarget<Bitmap>() {
             override fun onResourceReady(resource: Bitmap, transition: Transition<in Bitmap>?) {
                 if (requestGeneration != imageRequestGeneration) return
-                if (targets[url] === this) targets.remove(url)
                 imageFallbackJobs.remove(url)?.cancel()
                 if (chapter == null || sourceId.isBlank()) return
-                bitmaps.put(url, resource)
+                // CustomTarget retains Glide's resource until clear(). Keep the
+                // reader's LRU bitmap independent, then release the Glide target
+                // immediately; if copying fails, retain the tracked target so
+                // clearImageRequests/onDetachedFromWindow still releases it.
+                val retainedBitmap = runCatching {
+                    resource.copy(Bitmap.Config.ARGB_8888, false)
+                }.getOrNull()
+                if (retainedBitmap != null) {
+                    if (targets[url] === this) targets.remove(url)
+                    Glide.with(this@LegadoPageReaderView).clear(this)
+                    bitmaps.put(url, retainedBitmap)
+                } else {
+                    bitmaps.put(url, resource)
+                }
                 invalidateSimulationBitmaps()
                 invalidate()
             }
