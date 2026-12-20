@@ -1,5 +1,6 @@
 package app.badcat.client.runtime
 
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -12,9 +13,11 @@ class BadcatReadingEngineFactoryNestedAjaxHostContractTest {
         val gateway = projectFile("src/main/java/app/badcat/client/runtime/BadcatSourceHttpGatewayFactory.kt")
             .readText()
 
+        assertTrue(source.contains("createLegadoJavaAjaxRequestAdapter(durableRequestClient, requestRateLimiter)"))
+        assertTrue(gateway.contains("createLegadoJavaAjaxRequestAdapter(client, requestRateLimiter)"))
         assertTrue(source.contains("sourceAjax = javaAjaxAdapter::execute"))
-        assertTrue(source.contains("sourceAjaxHostCall = createLegadoJavaAjaxHostCall(javaAjaxAdapter)"))
-        assertTrue(gateway.contains("sourceAjaxHostCall = createLegadoJavaAjaxHostCall(javaAjaxAdapter)"))
+        assertFalse(source.contains("sourceAjaxHostCall = createLegadoJavaAjaxHostCall(javaAjaxAdapter)"))
+        assertFalse(gateway.contains("sourceAjaxHostCall = createLegadoJavaAjaxHostCall(javaAjaxAdapter)"))
     }
 
     private fun projectFile(path: String): File =

@@ -1096,3 +1096,10 @@ Pinned source: `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`.
 - `ExoPlayerHelper.getMediaSource()` previously built a raw `DefaultDataSource.Factory`, bypassing the `ResolvingDataSource` that strips the `🚧` URL/header payload. The playlist's source headers were therefore not applied even though each `MediaItem` used `createMediaItem()`.
 - The playlist now uses the same `resolvingDataSourceFactory(applicationContext)` as the regular player stack, so every playlist item is decoded, cached and transported through the shared `SourceRequestClient` with its source headers intact.
 - Added a source contract regression tying the playlist method to the resolver and header-bearing MediaItem; existing `resolveDataSpec` tests cover the payload decode. Tests/build not run.
+
+### 24.38 Correction: nested java.ajax remains opt-in until PoC-3 gates pass (record 300)
+
+- Records 295/297 added the actual BaseSource.ajax call-site capability and shared nested host callback. Earlier wording that implied production factories were enabled is superseded: both BadcatSourceHttpGatewayFactory and BadcatReadingEngineFactory now deliberately leave sourceAjaxHostCall unset by default. The actual BaseSource callback is attached only when a test/explicit opt-in runtime supplies it.
+- The gateway integration regression explicitly constructs an opt-in RhinoSourceScriptRuntime to exercise nested URL-js/bodyJs and timeout. A separate default-factory regression asserts nested URL-js/bodyJs fail closed before any transport request. This preserves the project gate: no production activation until all six deterministic PoC-3 gates are run and pass under authorized validation.
+- Both production roots now construct their adapter through createLegadoJavaAjaxRequestAdapter; the source contract regression asserts this shared policy seam and that neither root enables the callback. An app parity regression is added separately with record 301.
+- Source/test/doc changes only; no Gradle/JUnit/CI/APK/device/server validation has run.

@@ -1,6 +1,7 @@
 package app.badcat.client.runtime
 
 import app.badcat.engine.BookSource
+import app.badcat.engine.LegadoConcurrentRateLimiter
 import app.badcat.engine.EngineResult
 import app.badcat.engine.SourceHttpRequest
 import app.badcat.engine.SourceHttpResponse
@@ -79,7 +80,17 @@ class BadcatSourceHttpGatewayFactoryTest {
                 return EngineResult.Success(SourceHttpResponse(200, request.url, body = body))
             }
         }
-        val gateway = BadcatSourceHttpGatewayFactory(client = client).forSource(source)
+        val requestRateLimiter = LegadoConcurrentRateLimiter()
+        val javaAjaxAdapter = createLegadoJavaAjaxRequestAdapter(client, requestRateLimiter)
+        val optInTestRuntime = RhinoSourceScriptRuntime(
+            sourceAjax = javaAjaxAdapter::execute,
+            sourceAjaxHostCall = createLegadoJavaAjaxHostCall(javaAjaxAdapter),
+        )
+        val gateway = BadcatSourceHttpGatewayFactory(
+            client = client,
+            requestRateLimiter = requestRateLimiter,
+            scriptRuntime = optInTestRuntime,
+        ).forSource(source)
 
         val result = gateway.execute(
             source = source,
@@ -132,6 +143,26 @@ class BadcatSourceHttpGatewayFactoryTest {
         withTimeout(2_000) { search.join() }
         assertTrue(search.isCancelled)
         withTimeout(2_000) { cancelled.await() }
+    }
+
+    @Test
+    fun productionDefaultRuntimeKeepsNestedUrlJsAndBodyJsFailClosedUntilPocGatesPass() = runBlocking {
+        val source = BookSource(
+            id = "https://nested-gated.example/source.json",
+            name = "Nested gated fixture",
+            baseUrl = "https://nested-gated.example/",
+        )
+        val client = RecordingClient()
+        val gateway = BadcatSourceHttpGatewayFactory(client = client).forSource(source)
+
+        val result = gateway.execute(
+            source = source,
+            ruleUrl = """https://nested-gated.example/search?q=@js:java.ajax("/api,{\"js\":\"return result\",\"bodyJs\":\"return result\"}")""",
+            key = "cat",
+        )
+
+        assertTrue(result is EngineResult.Failure)
+        assertTrue(client.requests.isEmpty())
     }
 
     @Test

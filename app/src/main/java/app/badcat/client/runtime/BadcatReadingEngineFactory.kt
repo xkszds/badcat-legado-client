@@ -167,7 +167,6 @@ class BadcatReadingEngineFactory(
                 cookieJar.replaceCookie(url, cookie)
             },
             sourceAjax = javaAjaxAdapter::execute,
-            sourceAjaxHostCall = createLegadoJavaAjaxHostCall(javaAjaxAdapter),
             sourceGet = { source, baseUrl, url, headers ->
                 val request = when (val created = SourceRequestFactory.create(
                     source = source,

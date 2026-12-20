@@ -401,3 +401,8 @@ Last updated: 2026-11-15
 ## Third-category record 299 — video playlist headers (unverified)
 
 - JSON playlist items now use the same ResolvingDataSource/cache/shared SourceRequestClient path as single URLs, ensuring encoded source headers are decoded and applied per item. Source contract regression added; tests/build/CI/device validation not run.
+
+## Third-category record 300 — nested AJAX production gate (unverified)
+
+- Both production composition roots deliberately leave sourceAjaxHostCall unset until all six PoC-3 gates pass. The nested BaseSource callback remains available only to explicit opt-in test runtimes. Default factory regression asserts fail-closed/no network request.
+- Both roots use the same Java AJAX adapter factory. No validation/CI/build has run.

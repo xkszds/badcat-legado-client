@@ -1,3 +1,8 @@
+## 2026-12-21 — 第三类第三阶段：恢复 nested AJAX PoC-3 生产启用门禁（专属登记 300；未验证）
+
+- 撤回未经 PoC-3 六项门禁验证的 production callback 注入；两个生产 composition roots 默认保持 sourceAjaxHostCall=null，真实 BaseSource callback 仅由显式 opt-in runtime 测试使用。
+- Nested URL-js/bodyJs integration test 显式 opt-in；default factory test 断言 fail-closed 且不发请求。两个生产根通过同一 createLegadoJavaAjaxRequestAdapter；contract test 锁定双根默认关闭。
+- PoC-3 门禁未运行，生产功能不得启用；未运行 Gradle/JUnit/CI/构建。
 ## 2026-12-21 — 第三类第三阶段：视频 playlist header resolver 调用链（专属登记 299；未验证）
 
 - 修复 JSON playlist 的裸 DataSource 绕过 ResolvingDataSource 问题；每个播放项现在通过共享 cache/resolver/SourceRequestClient，正确解包并应用 source headers。

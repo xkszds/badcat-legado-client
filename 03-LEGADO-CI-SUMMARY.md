@@ -91,3 +91,7 @@ Only after the entire third-category source migration is complete and explicitly
 3. Third-category app unit tests.
 
 Do not add unrelated tests, start full acceptance early, change workflow triggers, or run the first-layer workflow while third-category implementation remains open. After first-layer completion, the separately defined eight-category full acceptance is the next authorized stage.
+
+## PoC-3 nested AJAX production gate (2026-12-21)
+
+- Source changes 295–300 add the opt-in nested BaseSource AJAX seam and test coverage. Production factories remain fail-closed until all six deterministic gates pass; no new validation/CI result is claimed since the last recorded run.

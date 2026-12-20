@@ -1,3 +1,9 @@
+### 第三类专属编号 300｜第三阶段 — 恢复 nested AJAX 的 PoC-3 生产启用门禁并统一双根 request adapter
+
+- 日期：2026-12-21；基于 main 67d565785c5aa171c96bc9efd45019fd11392f49。
+- 撤回未经六项 PoC-3 验证的生产 callback 注入；BadcatSourceHttpGatewayFactory 与 BadcatReadingEngineFactory 默认保持 sourceAjaxHostCall=null，实际 BaseSource callback 仅在显式 opt-in runtime 下可用。
+- nested URL-js/bodyJs 集成回归显式 opt-in；另加默认生产 runtime fail-closed/no-network 回归。两生产根统一通过 createLegadoJavaAjaxRequestAdapter 创建同一 adapter；新增双根 fail-closed contract test。
+- PoC-3 六项门禁未执行/未通过，生产能力不得启用。未运行 Gradle/JUnit/编译/CI、未构建 APK、未访问服务器。
 ### 第三类专属编号 299｜第三阶段 — 修复视频播放列表绕过媒体 URL/header resolver 的调用链
 
 - 日期：2026-12-21；基于 main `eacd6abceaeecd64c05496670deb3d11081d609d`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
@@ -13,6 +19,9 @@
 - 接入 `MediaSessionCompat`，同步 playback state/metadata，支持系统播放、暂停、seek、上一项/下一项控制；PiP 浮动模式保持。
 - 仍未迁移 pinned `VideoPlayService` 的系统 overlay/前台通知、完整选集/播放规则/进度模型与 GSY 手势/特效；当前是 Media3 playlist + PiP + MediaSessionCompat 适配，不声称完整上游 UI 等价。测试/编译/设备/CI 未运行。
 ### 第三类专属编号 297｜第三阶段 — 闭合 BaseSource.ajax 实际入口、双 composition root 与 callTimeout
+
+**状态更正（记录 300）：** 本记录实现的是可选 nested host seam；由于 PoC-3 六项门禁尚未获得实际通过证据，生产 composition roots 不安装 sourceAjaxHostCall。只有显式 opt-in 测试 runtime 会经过该 seam；生产默认路径继续 fail-closed。
+
 
 - 日期：2026-12-21；基于 main `e15994317b816a0c4e1c479ad9dfb6c272c234d0`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
 - 纠正 295 的剩余接线缺口：`BadcatSourceHttpGatewayFactory` 默认 runtime 已注入 `createLegadoJavaAjaxHostCall`，但 App 实际使用的 `BadcatReadingEngineFactory` 会预先注入 runtime，导致 gateway factory 跳过默认 runtime 构造；App composition root 此前仍未安装 nested callback。

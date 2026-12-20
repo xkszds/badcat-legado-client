@@ -27,6 +27,11 @@ internal data class PreparedLegadoJavaAjaxRequest(
  * Shared bounded java.ajax path. prepare/complete are synchronous so a Rhino
  * host can run them on its owning thread; only executeTransport is suspendable.
  */
+internal fun createLegadoJavaAjaxRequestAdapter(
+    client: SourceRequestClient,
+    requestRateLimiter: SourceRequestRateLimiter = LegadoConcurrentRateLimiter(),
+): LegadoJavaAjaxRequestAdapter = LegadoJavaAjaxRequestAdapter(client, requestRateLimiter)
+
 class LegadoJavaAjaxRequestAdapter(
     private val client: SourceRequestClient,
     private val requestRateLimiter: SourceRequestRateLimiter = LegadoConcurrentRateLimiter(),
