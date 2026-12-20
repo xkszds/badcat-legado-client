@@ -15,6 +15,10 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Assert.assertSame
+import io.legado.app.help.source.SourceNestedAjaxBatchRequest
+import io.legado.app.help.source.SourceNestedAjaxHost
+import app.badcat.client.runtime.toStrResponse
 import org.junit.Test
 import kotlin.coroutines.EmptyCoroutineContext
 
@@ -584,3 +588,67 @@ class SourceJsExtensionsLifecycleTest {
         assertTrue(jsLib)
     }
 }
+
+class SourceNestedAjaxBatchLifecycleTest {
+    @Test
+    fun javaBatchCallsUseThePinnedBoundHostAfterNavigationAndModelRefresh() {
+        val sourceId = "https://nested-batch-lifecycle.example/source.json"
+        fun model(name: String) = BookSource(
+            id = sourceId,
+            name = name,
+            baseUrl = "https://nested-batch-lifecycle.example/",
+            rawJson = """{"bookSourceUrl":"$sourceId","bookSourceName":"$name","bookSourceType":0}""",
+        )
+        val bridge = RhinoSourceLoginExtensions(
+            sourceId = sourceId,
+            store = InMemorySourceLoginSessionStore,
+            sourceModel = model("Initial"),
+            sourceNavigationContext = EmptyCoroutineContext,
+        )
+        val bound = bridge.getPinnedSourceForRuntime(
+            sourceJsoupRequest = { _, url, _, _, _ ->
+                SourceHttpResponse(statusCode = 200, finalUrl = url, body = "ok")
+            },
+            sourceNestedAjaxBatchRequest = SourceNestedAjaxBatchRequest { source, urls, skipRateLimit, timeout, isTest ->
+                assertSame(bridge.getPinnedSource(), source)
+                assertEquals(listOf("/one", "/two"), urls.toList())
+                assertEquals(true, skipRateLimit)
+                assertEquals(null, timeout)
+                assertEquals(false, isTest)
+                urls.map { path ->
+                    SourceHttpResponse(
+                        statusCode = 200,
+                        finalUrl = "https://nested-batch-lifecycle.example$path",
+                        body = "batch:$path",
+                    ).toStrResponse()
+                }.toTypedArray()
+            },
+        )
+        assertSame(bound, bridge.getPinnedSource())
+        assertTrue((bound as SourceNestedAjaxHost).hasNestedAjaxBatchHost)
+
+        val java = RhinoSafeSourceJavaExtensions(
+            sourceId = sourceId,
+            store = InMemorySourceScriptKeyValueStore,
+            sourceContextProvider = { bridge },
+            httpRequest = { _, _, _, _ -> throw AssertionError("batch host must own the request") },
+            httpRequestWithTimeout = { _, _, _, _, _ -> throw AssertionError("batch host must own the request") },
+        )
+
+        assertEquals(
+            listOf("batch:/one", "batch:/two"),
+            java.ajaxAll(arrayOf("/one", "/two"), true).map { it.body() },
+        )
+
+        bridge.updateSourceNavigationContext(EmptyCoroutineContext)
+        bridge.updateSourceModel(model("Updated"))
+        val refreshed = bridge.getPinnedSource()
+        assertTrue(refreshed is SourceNestedAjaxHost)
+        assertTrue((refreshed as SourceNestedAjaxHost).hasNestedAjaxBatchHost)
+        assertEquals(
+            listOf("batch:/one", "batch:/two"),
+            java.ajaxTestAll(arrayOf("/one", "/two"), 1_234, true).map { it.body() },
+        )
+    }
+}
+
