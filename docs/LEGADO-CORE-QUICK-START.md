@@ -1,3 +1,9 @@
+## Third-category phase 1 — direct validated BookSource snapshot lookup (SOURCE + REGRESSIONS ADDED; NOT RUN)
+
+- `SourceHelp.getSource(key)` no longer calls `catalog.all()` and scans/decodes every source to materialize one runtime BookSource. It now uses the Room catalog's source-key lookup, under the existing catalog mutex and migration path, validating the selected typed entity against its raw JSON snapshot before mapping.
+- Unrelated corrupt source rows no longer block a valid source lookup; the requested row still fails closed if its typed/raw identity differs. The FileBookSourceCatalog facade remains the only caller-facing path; no second data owner or serializer was added.
+- Added source-contract and Room instrumentation regressions for targeted lookup, unrelated corrupt-row isolation and target typed/raw mismatch. Tests NOT RUN; no Gradle, CI, APK, workflow or server action. Global registration intentionally unchanged; third-category exclusive register only.
+
 ## Third-category phase 1 — runtime BookSource mapper wired to production entry points (SOURCE + CONTRACT REGRESSION ADDED; NOT RUN)
 
 - The bidirectional mapper between pinned `io.legado.app.data.entities.BookSource` and `LegadoUpstreamBookSource` is now used by both production materialization paths: `SourceHelp.getSource()` and `BookSourcePart.getBookSource()`.

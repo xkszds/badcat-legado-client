@@ -2146,6 +2146,19 @@ class LegadoRoomBookSourceCatalog(
  private val legacy=AtomicFile(File(app.filesDir,"legado-book-sources.json"))
  private val backup=AtomicFile(File(app.filesDir,"legado-book-sources.json.pre-room.bak"))
 
+ suspend fun rawJson(sourceId:String):EngineResult<String?> = withContext(Dispatchers.IO) {
+  legadoRoomCatalogMutex.withLock {
+   try {
+    migrateLegacyOnce()
+    val entity=db.bookSources().get(sourceId)
+    val raw=db.bookSourceRaw().get(sourceId)
+    check((entity == null) == (raw == null)) {
+     "BookSource typed/raw identity differs for $sourceId; refusing a partial model"
+    }
+    EngineResult.Success(if(entity == null) null else checkedBookSourceEntity(entity,raw!!.rawJson).rawJson)
+   } catch(e:Exception){ if(e is CancellationException) throw e; EngineResult.Failure(EngineErrorCode.UNKNOWN,"Unable to read book source '$sourceId'",e) }
+  }
+ }
  override suspend fun all():EngineResult<List<BookSource>> = withContext(Dispatchers.IO) {
   legadoRoomCatalogMutex.withLock {
    try { migrateLegacyOnce(); EngineResult.Success(validatedRawSources().map { LegadoBookSourceCodec.decode(it.rawJson).single().toEngineSource() }) }

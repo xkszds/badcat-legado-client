@@ -41,6 +41,36 @@ class LegadoCoreRoomContractTest {
     }
 
     @Test
+    fun sourceHelpLoadsOneValidatedRawSnapshotWithoutScanningWholeCatalog() {
+        val sourceHelp = appSourceFile(
+            "src/main/java/io/legado/app/help/source/SourceHelp.kt",
+        ).readText()
+        val catalog = appSourceFile(
+            "src/main/java/app/badcat/client/FileBookSourceCatalog.kt",
+        ).readText()
+        val roomCatalog = appSourceFile(
+            "src/main/java/app/badcat/client/storage/LegadoCoreRoomStore.kt",
+        ).readText()
+
+        assertTrue(
+            "SourceHelp must use a direct source-key raw snapshot lookup",
+            sourceHelp.contains("catalog.rawJson(key)"),
+        )
+        assertTrue(
+            "SourceHelp must not load and validate every source to resolve one source",
+            !sourceHelp.contains("catalog.all()"),
+        )
+        assertTrue(
+            "The compatibility facade must delegate the direct lookup to Room",
+            catalog.contains("room.rawJson(sourceId)"),
+        )
+        assertTrue(
+            "The Room lookup must validate the selected typed/raw pair",
+            roomCatalog.contains("checkedBookSourceEntity(entity,raw!!.rawJson).rawJson"),
+        )
+    }
+
+    @Test
     fun roomEntityFieldsMatchPinned102ColumnManifest() {
         assertEntityColumns(LegadoBookSourceEntity::class.java, LegadoPinnedRoomSchema.bookSource)
         assertEntityColumns(LegadoBookEntity::class.java, LegadoPinnedRoomSchema.book)

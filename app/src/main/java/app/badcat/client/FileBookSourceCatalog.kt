@@ -9,6 +9,7 @@ import app.badcat.engine.EngineResult
 class FileBookSourceCatalog(context: Context) : BookSourceCatalog {
  private val room=LegadoRoomBookSourceCatalog(context.applicationContext)
  override suspend fun all()=room.all()
+ suspend fun rawJson(sourceId:String):EngineResult<String?> = room.rawJson(sourceId)
  suspend fun importJson(json:String):EngineResult<Int> = room.importJson(json)
  suspend fun setEnabled(sourceId:String,enabled:Boolean):EngineResult<Unit> = room.setEnabled(sourceId,enabled)
  suspend fun remove(sourceId:String):EngineResult<Boolean> = room.remove(sourceId)

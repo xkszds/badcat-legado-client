@@ -80,6 +80,37 @@ class LegadoCoreRoomPersistenceTest {
         }
     }
 
+
+    @Test
+    fun directBookSourceRawLookupIsScopedToRequestedTypedRawPair() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val db = Room.inMemoryDatabaseBuilder(context, LegadoCoreDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            val catalog = LegadoRoomBookSourceCatalog(context, db)
+            val goodRaw = """{"bookSourceUrl":"lookup-good","bookSourceName":"Good","future":{"keep":7}}"""
+            val good = LegadoUpstreamBookSource.decode(goodRaw)
+            db.bookSources().insertAll(listOf(LegadoRoomEntityMapper.bookSource(good)))
+            db.bookSourceRaw().insertAll(listOf(LegadoBookSourceRawEntity("lookup-good", goodRaw)))
+
+            val badRaw = """{"bookSourceUrl":"lookup-bad","bookSourceName":"Raw name"}"""
+            val bad = LegadoUpstreamBookSource.decode(badRaw)
+            val mismatchedTyped = LegadoRoomEntityMapper.bookSource(bad).copy(bookSourceName = "Typed name")
+            db.bookSources().insertAll(listOf(mismatchedTyped))
+            db.bookSourceRaw().insertAll(listOf(LegadoBookSourceRawEntity("lookup-bad", badRaw)))
+
+            val goodResult = catalog.rawJson("lookup-good")
+            assertTrue(goodResult is app.badcat.engine.EngineResult.Success)
+            assertEquals(goodRaw, (goodResult as app.badcat.engine.EngineResult.Success).value)
+
+            val badResult = catalog.rawJson("lookup-bad")
+            assertTrue(badResult is app.badcat.engine.EngineResult.Failure)
+        } finally {
+            db.close()
+        }
+    }
+
     @Test
     fun updateChapterAtomicallyMergesTypedEditsAndPreservesUnknownFields() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()

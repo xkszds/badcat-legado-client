@@ -3569,6 +3569,19 @@
 - 生产接线补齐（本次）：`SourceHelp.getSource()` 与 `BookSourcePart.getBookSource()` 均改为 `LegadoUpstreamBookSource.decode(rawJson).toRuntimeBookSource()`；保留各自原始 raw JSON 来源，并在两个入口验证 `bookSourceUrl` 身份。新增 source-contract regression 锁定两条真实入口不再绕过共享 mapper 直接 Gson 解码。
 - 状态：双向映射、两个真实运行时入口接线及回归源码已提交；测试/编译未运行，不得标记第一阶段完成。
 
+
+### 第三类专属编号 263｜全局登记暂缓（按用户要求）
+
+**原始标题：** Resolve one runtime BookSource from its validated raw snapshot without scanning the entire catalog
+
+- 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `8cca7b3fea0fe4709144ee62e92e868d6f5a7f6e`。
+- 根因：`SourceHelp.getSource(key)` 为读取一个书源调用 `catalog.all()`，导致整个书源表及所有 typed/raw 配对都被扫描、解码和校验；一个无关书源的损坏快照也会阻断当前有效书源的读取，并使每次脚本/规则入口产生 O(N) 读取成本。
+- 修复：在 Room catalog 增加按 sourceId 的单行 raw JSON 查询，复用迁移入口、catalog mutex 和 `checkedBookSourceEntity` typed/raw 一致性检查；经 `FileBookSourceCatalog` facade 暴露给 `SourceHelp.getSource`。只校验请求书源，不绕过该行完整性检查，不创建第二个数据所有者。
+- 回归源码：新增 source-contract 检查，锁定 SourceHelp 不再调用 `catalog.all()`；新增 Room instrumentation 回归，证明目标书源快照可读且同表无关损坏书源不会阻断它，而目标书源 typed/raw 不一致仍返回失败。测试未运行。
+- 阶段：第三类统一六阶段第 1 阶段（官方模型、无损快照与持久化入口）；本条仅关闭单书源运行时读取路径的扫描/隔离缺口，不代表第一阶段完成。
+- 登记边界：只新增第三类专属编号 263；全局编号暂缓，未修改总登记簿/总必读清单。
+- 状态：源码、回归源码和第三类专属登记已提交；未执行 Gradle/JUnit/Android instrumentation、CI、APK 或服务器操作。
+
 ## 待核对边界
 
 - 601–1003：范围级摘要与审计明确提及的单条登记分开统计；未找到具体登记的编号留空。
