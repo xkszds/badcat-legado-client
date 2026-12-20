@@ -217,7 +217,9 @@ object SourceVerificationHelp {
     }
 
     internal fun cancelVerificationAttempt(verificationResultKey: String) {
-        val attempt = verificationAttempts.remove(verificationResultKey) ?: return
+        val attempt = verificationAttempts[verificationResultKey] ?: return
+        attempt.result.compareAndSet(null, "" to "")
+        LockSupport.unpark(attempt.waiter)
         val closeUi = synchronized(attempt) {
             attempt.closeUi.also { attempt.closeUi = null }
         }

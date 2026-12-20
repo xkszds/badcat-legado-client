@@ -1,3 +1,11 @@
+### 第三类专属编号 302｜第三阶段 — 接通生命周期验证浏览器与验证码 UI host
+
+- 日期：2026-12-21；基于 main 8a0ed58330bd9d7cd2f0fe2d4b49b114c109b13f；固定上游 LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
+- 根因：SourceVerificationHelp 已有 verification-flight、attempt、cancel 与 browser/captcha 抽象，但 SourceVerificationUiHostRegistry 没有任何 Application Activity lifecycle installer，真实 BaseSource.startBrowser/startBrowserAwait/getVerificationCode/showBrowser 因无 host 而失败。
+- 修复：新增 Application.ActivityLifecycleCallbacks，在任一 Activity resumed 时安装 ActivitySourceVerificationUiHost，paused/destroyed 时按实例安全清除；新增 SourceVerificationActivity 承载 WebView、动态 source headers、CookieStore→WebView cookie、WebView→CookieStore cookie 同步、preload JS/config、验证码图片与用户提交/取消。
+- 生命周期修复：cancelVerificationAttempt 现在写入空结果并 unpark waiter，再关闭 UI；waitForVerification 能及时退出并在 finally 清理 attempt，不再等待五分钟超时。
+- 回归：新增 registry replacement/clear 与 cancellation-unpark 测试；既有 VerificationFlightRegistry concurrency/abandon/failure tests 保留。测试/编译/API28/35/真实验证码源 E2E 未运行。
+- 状态：SOURCE + REGRESSIONS ADDED; NOT RUN。未运行 Gradle/JUnit/模拟器/CI；未构建 APK、未访问服务器或真实书源。
 ### 第三类专属编号 301｜第三阶段 — 固定双 composition root request adapter parity
 
 - 日期：2026-12-21；基于 main 30a874d645dc6af9e414654aa48123b43e355c64；固定上游 LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。

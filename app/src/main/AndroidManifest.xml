@@ -93,6 +93,11 @@
         <activity android:name=".SourceBookActivity" android:exported="false" />
         <activity android:name=".SourceChapterActivity" android:exported="false" />
         <activity
+            android:name="io.legado.app.help.source.SourceVerificationActivity"
+            android:configChanges="orientation|screenSize|keyboardHidden"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
             android:name="io.legado.app.ui.video.SourceVideoPlayerActivity"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout"
             android:exported="false"

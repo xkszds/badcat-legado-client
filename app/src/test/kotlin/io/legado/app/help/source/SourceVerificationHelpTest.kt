@@ -4,10 +4,59 @@ import io.legado.app.constant.SourceType
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SourceVerificationHelpTest {
+
+    private class TestUiHost : SourceVerificationUiHost {
+        override fun openVerificationCode(source: io.legado.app.data.entities.BaseSource, imageUrl: String, verificationResultKey: String) = Unit
+        override fun openBrowser(
+            source: io.legado.app.data.entities.BaseSource,
+            url: String,
+            title: String,
+            saveResult: Boolean,
+            refetchAfterSuccess: Boolean,
+            html: String?,
+            verificationResultKey: String?,
+        ) = Unit
+        override fun showBrowser(
+            source: io.legado.app.data.entities.BaseSource,
+            url: String,
+            html: String?,
+            preloadJs: String?,
+            config: String?,
+        ) = Unit
+    }
+
+    @Test
+    fun cancellingVerificationUnparksWaiterAndRetainsEmptyResultUntilCleanup() {
+        val key = SourceVerificationHelp.registerVerificationAttempt(Thread.currentThread())
+        var closed = false
+        assertTrue(SourceVerificationHelp.attachVerificationUi(key) { closed = true })
+
+        SourceVerificationHelp.cancelVerificationAttempt(key)
+
+        assertEquals("" to "", SourceVerificationHelp.getResult(key))
+        assertTrue(closed)
+        SourceVerificationHelp.clearResult(key)
+        assertNull(SourceVerificationHelp.getVerificationResultForTest(key))
+    }
+
+    @Test
+    fun lifecycleHostClearCannotRemoveAReplacementHost() {
+        val first = TestUiHost()
+        val second = TestUiHost()
+        SourceVerificationUiHostRegistry.install(first)
+        SourceVerificationUiHostRegistry.install(second)
+
+        SourceVerificationUiHostRegistry.clear(first)
+        assertSame(second, SourceVerificationUiHostRegistry.requireHost())
+
+        SourceVerificationUiHostRegistry.clear(second)
+        assertTrue(runCatching { SourceVerificationUiHostRegistry.requireHost() }.isFailure)
+    }
 
     @Test
     fun concurrentRequestsShareAndReleaseOneFlight() {

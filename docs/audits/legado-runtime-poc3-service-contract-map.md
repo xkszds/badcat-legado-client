@@ -1109,3 +1109,10 @@ Pinned source: `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`.
 - Both production composition roots create the Java AJAX adapter through the same createLegadoJavaAjaxRequestAdapter factory while retaining their intended raw vs login-session-wrapped SourceRequestClient. This keeps request construction independent of transport wrapper and shares the same request-rate limiter.
 - SourceRequestPolicyCompositionParityTest compares the resulting SourceHttpRequest for the same source/options/callTimeout and locks method, body, headers, timeout, redirects and retries. The composition-root contract test also verifies both roots use the helper.
 - Production sourceAjaxHostCall remains unset until all six PoC-3 gates pass. No tests/build/CI/device validation has run.
+
+### 24.40 Verification UI lifecycle host and cookie/result closure (record 302; source + regressions added, not run)
+
+- BadcatApplication now registers SourceVerificationUiHostLifecycle. The registry installs an ActivitySourceVerificationUiHost only while an Activity is resumed and clears only the same host instance, avoiding stale Activity teardown clearing a replacement.
+- SourceVerificationActivity provides actual WebView browser/image UI, dynamic/login header forwarding, CookieStore→WebView cookie injection, WebView→CookieStore cookie synchronization, preload JS/config, and submit/cancel result UI. The UI host is installed only while a foreground Activity exists; absent host remains fail-closed.
+- cancelVerificationAttempt now publishes an empty cancellation result and unparks the waiting thread before closing the UI; the waiter exits through its existing empty-result error path and finally removes the attempt. This avoids orphaned verification waiters.
+- Added registry replacement/clear and cancel-unpark tests. Not run; no APK/CI/device/live-source verification.

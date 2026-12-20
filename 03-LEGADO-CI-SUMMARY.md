@@ -99,3 +99,7 @@ Do not add unrelated tests, start full acceptance early, change workflow trigger
 ## Dual-root request adapter parity (2026-12-21)
 
 - Both production roots now share the same adapter factory; a parity regression was authored for raw vs login-session-wrapped clients. Production nested AJAX callback remains disabled until the six PoC-3 gates pass. No validation/CI result is claimed.
+
+## Verification UI lifecycle host (2026-12-21)
+
+- SourceVerificationUiHost is now installed only while an Activity is resumed; a dedicated WebView/captcha Activity handles source headers, cookie sync and result submission. Cancellation unblocks waiters. No validation/CI result is claimed.

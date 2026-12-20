@@ -410,3 +410,8 @@ Last updated: 2026-11-15
 ## Third-category record 301 — dual-root adapter parity (unverified)
 
 - Both production roots use the same Java AJAX adapter factory. A parity regression compares complete prepared requests across raw and login-session-wrapped clients. Nested host callback remains production-disabled pending PoC-3 gate execution.
+
+## Third-category record 302 — verification UI lifecycle host (unverified)
+
+- Application Activity lifecycle now installs/clears a real SourceVerificationUiHost. SourceVerificationActivity hosts WebView/image verification, source headers, CookieStore synchronization and manual result submission/cancel.
+- Cancellation now unparks the waiting thread and lets existing cleanup remove the attempt. Registry/cancel regressions authored, not run.

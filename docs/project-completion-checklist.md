@@ -1,3 +1,8 @@
+## 2026-12-21 — 第三类第三阶段：Verification UI lifecycle host（专属登记 302；未验证）
+
+- BadcatApplication 注册 Activity lifecycle callbacks；前台 Activity 安装/卸载 SourceVerificationUiHost。新增 SourceVerificationActivity，支持验证码图片、浏览器 WebView、动态 source headers、CookieStore 双向同步、preload JS/config、用户提交/取消。
+- 修复 cancelVerificationAttempt：取消时写空结果并 unpark waiter，避免验证线程遗留至五分钟超时。
+- 新增 registry lifecycle 与 cancellation 回归源码。测试/编译/模拟器/真实书源 E2E 未运行。
 ## 2026-12-21 — 第三类第三阶段：双 composition root request adapter parity（专属登记 301；未验证）
 
 - 两生产根统一通过 createLegadoJavaAjaxRequestAdapter 创建 java.ajax adapter，保留 raw 与 login-session-wrapped transport wrapper 差异，共用 request construction 与 limiter policy。

@@ -9,6 +9,7 @@ import app.badcat.client.runtime.BadcatReadingEngineFactory
 import io.legado.app.constant.AppConst
 import io.legado.app.constant.AppLog
 import io.legado.app.help.config.AppConfig
+import io.legado.app.help.source.SourceVerificationUiHostLifecycle
 import io.legado.app.model.AutoTask
 import io.legado.app.service.AutoTaskScheduler
 import kotlinx.coroutines.CoroutineScope
@@ -49,6 +50,7 @@ class BadcatApplication : Application() {
         super.onCreate()
         AppConst.install(applicationContext)
         AppConfig.install(applicationContext)
+        registerActivityLifecycleCallbacks(SourceVerificationUiHostLifecycle())
         createAutoTaskNotificationChannel()
         startupScope.launch {
             runCatching {
