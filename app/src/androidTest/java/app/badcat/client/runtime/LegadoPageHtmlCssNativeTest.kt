@@ -243,6 +243,10 @@ class LegadoPageHtmlCssNativeTest {
             paddingPx = 80f, lineWidthPx = 100,
             pagePaddingLeftPx = 0, pagePaddingRightPx = 0,
         ))
+        assertEquals(299, LegadoPageHtmlLayoutProducer.paragraphEdgeInsetPx(
+            paddingPx = Float.MAX_VALUE, lineWidthPx = 300,
+            pagePaddingLeftPx = 0, pagePaddingRightPx = 0,
+        ))
     }
 
     @Test

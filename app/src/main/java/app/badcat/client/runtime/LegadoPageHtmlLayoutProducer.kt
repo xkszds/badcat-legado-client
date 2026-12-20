@@ -345,7 +345,8 @@ internal object LegadoPageHtmlLayoutProducer {
         val edge = ceil(paddingPx).toInt()
         val left = (edge - pagePaddingLeftPx).coerceAtLeast(0)
         val right = (edge - pagePaddingRightPx).coerceAtLeast(0)
-        return (left + right).coerceAtMost(lineWidthPx - 1)
+        return (left.toLong() + right.toLong())
+            .coerceAtMost((lineWidthPx - 1).toLong()).toInt()
     }
 
     private fun applyParagraphEdges(
