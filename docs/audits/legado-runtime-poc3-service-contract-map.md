@@ -591,8 +591,8 @@ The six gate labels above map to existing test sources; do not create duplicate 
 
 | Gate | Current source coverage |
 |---|---|
-| 1 — nested evaluation context | `RhinoNestedEvaluationContextTest`; `RhinoSourceScriptRuntimeTest.nestedAjaxEvaluationUsesCurrentRhinoContextWithoutReacquiringSourceMutex`, `nestedAjaxChildBindingsShadowVarLetAndConstResultWithoutLeakingCallerLexicals` |
-| 2 — nested AJAX URL/body stages | `LegadoJavaAjaxRequestAdapterTest` (prepare/execute/complete order, 0-request URL-js failure, one-request bodyJs failure); `AnalyzeUrlSharedTransportTest` (production nested-host guard request counts) |
+| 1 — nested evaluation context | `RhinoNestedEvaluationContextTest`; `RhinoSourceScriptRuntimeTest.nestedAjaxEvaluationUsesCurrentRhinoContextWithoutReacquiringSourceMutex`, `nestedAjaxChildBindingsShadowVarLetAndConstResultWithoutLeakingCallerLexicals`, `nestedAjaxBatchRunsUrlAndBodyScriptsOnTheOwningRhinoThreadWhileTransportRemainsConcurrent` |
+| 2 — nested AJAX URL/body stages | `LegadoJavaAjaxRequestAdapterTest` (prepare/execute/complete order, 0-request URL-js failure, one-request bodyJs failure); `AnalyzeUrlSharedTransportTest` (production nested-host guard request counts); `RhinoSourceScriptRuntimeTest.nestedAjaxBatchRunsUrlAndBodyScriptsOnTheOwningRhinoThreadWhileTransportRemainsConcurrent` |
 | 3 — typed host errors and cancellation | `RhinoSourceScriptRuntimeTest.preservesAllTypedHostFailureCodesThroughRhinoAjaxWrapper`, `parentCancellationThroughNestedAjaxBridgeCancelsActiveTransport`; `RhinoSyncHttpBridgeTest.parentOperationCancellationUnblocksHostAndCancelsRequest` |
 | 4 — request policy parity | `SourceRequestPolicyParityTest` |
 | 5 — Java helper ABI | `LegadoJavaHelperAbiInventoryTest.exposedHelperMethodsMatchFrozenJvmManifest` |
