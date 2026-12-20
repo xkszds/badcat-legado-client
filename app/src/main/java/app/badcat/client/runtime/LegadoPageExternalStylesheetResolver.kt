@@ -35,6 +35,24 @@ internal object LegadoPageExternalStylesheetResolver {
     fun stylesheetHref(tag: String): String? =
         parseAttributes(tag)["href"]?.let(::decodeHtmlAttribute)?.takeIf(String::isNotBlank)
 
+    internal fun extractDocumentBaseHref(htmlDocuments: Iterable<String>): String? {
+        val pattern = Regex("""(?is)<base\b[^>]*>""")
+        for (document in htmlDocuments) {
+            for (match in pattern.findAll(document)) {
+                val href = parseAttributes(match.value)["href"]
+                    ?.let(::decodeHtmlAttribute)?.trim()
+                    ?.takeIf(String::isNotBlank)
+                if (href != null) return href
+            }
+        }
+        return null
+    }
+
+    internal fun isHttpUrl(value: String): Boolean {
+        val scheme = runCatching { java.net.URI(value).scheme }.getOrNull()
+        return scheme.equals("http", ignoreCase = true) || scheme.equals("https", ignoreCase = true)
+    }
+
     fun extractStylesheetHrefs(htmlDocuments: Iterable<String>): List<String>? {
         val hrefs = LinkedHashSet<String>()
         val linkPattern = Regex("""(?is)<link\b[^>]*>""")
@@ -65,7 +83,30 @@ internal object LegadoPageExternalStylesheetResolver {
     ): Map<String, String>? {
         val documents = htmlDocuments.toList()
         val hrefs = extractStylesheetHrefs(documents) ?: return null
-        val baseUrl = models.chapter.baseUrl.ifBlank { models.chapter.url }
+        if (!isRequestCurrent()) return null
+        val chapterBaseUrl = models.chapter.baseUrl.ifBlank { models.chapter.url }
+        val documentBaseHref = extractDocumentBaseHref(documents)
+        val baseUrl = if (documentBaseHref == null) {
+            chapterBaseUrl
+        } else {
+            val baseRequest = try {
+                AnalyzeUrl(
+                    mUrl = documentBaseHref,
+                    baseUrl = chapterBaseUrl,
+                    source = models.source,
+                    ruleData = models.book,
+                    chapter = models.chapter,
+                    readTimeout = REQUEST_TIMEOUT_MILLIS,
+                    callTimeout = REQUEST_TIMEOUT_MILLIS,
+                )
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                return null
+            }
+            if (!isRequestCurrent()) return null
+            baseRequest.url.takeIf(::isHttpUrl) ?: return null
+        }
         val stylesheets = LinkedHashMap<String, String>()
         val cache = LinkedHashMap<String, String>()
         val budget = FetchBudget()

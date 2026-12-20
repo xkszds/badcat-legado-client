@@ -117,4 +117,23 @@ class LegadoPageExternalStylesheetResolverTest {
         assertEquals(listOf(inlineKey, "theme.css", printKey), ordered?.keys?.toList())
     }
 
+    @Test
+    fun documentBaseHrefUsesFirstNonBlankHrefAndDecodesEntities() {
+        val html = listOf(
+            """<head><base target="_blank"><base href="https://cdn.example.test/book/?a=1&amp;b=2">""" +
+                """<base href="https://ignored.example.test/"></head>""",
+        )
+        assertEquals(
+            "https://cdn.example.test/book/?a=1&b=2",
+            LegadoPageExternalStylesheetResolver.extractDocumentBaseHref(html),
+        )
+    }
+
+    @Test
+    fun documentBaseHrefRejectsNonHttpSchemes() {
+        assertEquals(false, LegadoPageExternalStylesheetResolver.isHttpUrl("javascript:alert(1)"))
+        assertEquals(false, LegadoPageExternalStylesheetResolver.isHttpUrl("data:text/css,body{}"))
+        assertEquals(true, LegadoPageExternalStylesheetResolver.isHttpUrl("https://cdn.example.test/"))
+    }
+
 }

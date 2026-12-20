@@ -1,3 +1,9 @@
+## 1876 — Resolve source CSS against the document's first HTML base URL (SOURCE + UNIT REGRESSION ADDED; NOT RUN)
+
+- 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `26b0907910cec4fffbe8a77644402eb50c2892c4`。
+- Found a request-context gap in the real external stylesheet path: linked `<link href>`, inline `@import` and inline `@font-face url()` were resolved against the chapter URL even when the source HTML declared a first `<base href>`. The resolver now reads the first nonblank base href in document order, entity-decodes it, resolves it through the same Legado AnalyzeUrl BookSource/Book/BookChapter context, and uses the resulting HTTP(S) URL for linked stylesheets, imports and inline font-face URLs.
+- Non-HTTP(S) base schemes fail closed; request-generation checks bracket base resolution. Added unit regressions for first-base selection, HTML entity decoding and scheme rejection. Tests NOT RUN; no CI/workflow/APK/device/server/original-app/data action.
+
 ## 1875 — Accept CSS line-height:normal as an explicit native no-op (SOURCE + ANDROID REGRESSION ADDED; NOT RUN)
 
 - 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `4b6b7020c151578755bc2bd0662b2b305a7749cf`。

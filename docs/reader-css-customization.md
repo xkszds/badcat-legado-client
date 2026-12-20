@@ -84,3 +84,6 @@ Native source CSS supports `font-variant:small-caps` and `font-variant-caps:smal
 
 
 The CSS parser treats `line-height:normal` as a supported no-op: it does not add a LineHeightSpan and leaves Android's default line metrics intact.
+
+
+External source CSS now uses the first nonblank HTML `<base href>` (resolved through Legado AnalyzeUrl with the BookSource/Book/BookChapter context) as the base for linked stylesheets, inline `@import`, and inline `@font-face` URLs. Only HTTP(S) base URLs are accepted; invalid schemes preserve the safe WebView fallback.
