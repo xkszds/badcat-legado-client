@@ -46,6 +46,7 @@ class LegadoJavaAjaxRequestAdapterTest {
         assertEquals(1_234L, prepared.request.callTimeoutMillis)
     }
 
+    @Test
     fun defaultOptionsProduceTheSameLegadoGetPolicyForEveryHost() = runBlocking {
         val client = RecordingClient()
         val adapter = LegadoJavaAjaxRequestAdapter(client)
