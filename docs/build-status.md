@@ -5,6 +5,8 @@
 - 这不等于完整 Legado 阅读器逐项等价：不支持的 HTML/CSS/布局盒语义仍必须 fail-closed 到既有 WebView；完整 HighlightSpacing/HTML span/ZhLayout 上游边界及真实 EPUB/PDF/MOBI 文件覆盖仍需继续逐项核对。
 - 记录 1892–1901 对应的测试源码并不代表验证通过。当前未确认本轮 Gradle/JUnit、Android 编译、API 28/35、真实章节 E2E、CI 或 APK 结果；不得据此宣称已验收或可发布。
 
+- Record 1903 ports the missing pinned `HighlightSpacing.Insets.after` behavior for an image before a highlighted run: the following measured columns move without resizing the image, and overflow/unknown column variants fail closed to WebView. Android regressions added; NOT RUN.
+
 ## Chapter redirect destination cycle guard (2026-11-17)
 
 - Integrated the redirect-destination regression into the active implementation without replacing its current cache, script-runtime, or existing chapter tests.

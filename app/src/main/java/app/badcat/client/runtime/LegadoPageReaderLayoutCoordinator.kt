@@ -247,7 +247,7 @@ internal object LegadoPageReaderLayoutCoordinator {
             mappedBodyHighlights = mappedHighlights.filter {
                 it.startUtf16 >= title.titleLayoutLengthUtf16
             }
-            initialSpacing = LegadoPageHighlightSpacing.resolve(body.measuredLines, mappedBodyHighlights, request.punctuationMode, viewport.contentWidthPx)
+            initialSpacing = LegadoPageHighlightSpacing.resolve(body.measuredLines, mappedBodyHighlights, request.punctuationMode, viewport.contentWidthPx.toFloat())
             if (initialSpacing?.unsupportedReason != null) return@withContext null
         }
 
@@ -258,7 +258,7 @@ internal object LegadoPageReaderLayoutCoordinator {
         var titleParagraphEdges = emptyList<LegadoPageHighlightSpacing.ParagraphEdge>()
         if (titleHighlights.isNotEmpty()) {
             val titleSpacing = LegadoPageHighlightSpacing.resolve(
-                title.measuredLines, titleHighlights, request.punctuationMode, viewport.contentWidthPx,
+                title.measuredLines, titleHighlights, request.punctuationMode, viewport.contentWidthPx.toFloat(),
             )
             if (titleSpacing.unsupportedReason != null) return@withContext null
             title = title.copy(measuredLines = titleSpacing.measuredLines)
@@ -314,7 +314,7 @@ internal object LegadoPageReaderLayoutCoordinator {
             }
             if (needsHtmlParagraphRemeasure) {
                 val secondSpacing = LegadoPageHighlightSpacing.resolve(
-                    secondBody.measuredLines, secondBodyHighlights, request.punctuationMode, viewport.contentWidthPx,
+                    secondBody.measuredLines, secondBodyHighlights, request.punctuationMode, viewport.contentWidthPx.toFloat(),
                 )
                 if (secondSpacing.unsupportedReason != null) return@withContext null
                 if (secondSpacing.paragraphEdges != initialSpacing?.paragraphEdges) return@withContext null
@@ -326,7 +326,7 @@ internal object LegadoPageReaderLayoutCoordinator {
         var bodyParagraphEdges = emptyList<LegadoPageHighlightSpacing.ParagraphEdge>()
         if (mappedBodyHighlights.isNotEmpty()) {
             checkCurrent()
-            val spaced = LegadoPageHighlightSpacing.resolve(body.measuredLines, mappedBodyHighlights, request.punctuationMode, viewport.contentWidthPx)
+            val spaced = LegadoPageHighlightSpacing.resolve(body.measuredLines, mappedBodyHighlights, request.punctuationMode, viewport.contentWidthPx.toFloat())
             if (spaced.unsupportedReason != null) return@withContext null
             body = body.copy(measuredLines = spaced.measuredLines)
             bodyParagraphEdges = spaced.paragraphEdges
