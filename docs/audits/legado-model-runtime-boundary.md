@@ -5,7 +5,7 @@ The older findings below are historical snapshots and must not be treated as cur
 - Record 293 restores the pinned BottomWebViewDialog with its existing layout/style/resources and connects its pooled WebView, JS bridge, cookie, custom-button, file chooser and online-import paths. HandleFileContract, HandleFileActivity, IntentData, RealPathUtil and the required URI/file helpers are present in the current tree.
 - Record 294 wires RhinoSafeSourceJavaExtensions to the real SharedPreferencesRhinoSourceHostCapabilities for startBrowser, startBrowserAwait, getVerificationCode, showBrowser and ReadBookConfig/ThemeConfig access. The UI host resolves the source model from retained raw JSON, preserves source navigation context, and uses WebViewActivity/VerificationCodeActivity/BottomWebViewDialog.
 - Record 295 wires the production java.ajax nested host callback: AnalyzeUrl-mode embedded URL expressions and URL-option js/bodyJs execute through the active Rhino scope, with only the HTTP transport crossing the suspend bridge. Direct adapters without the callback remain fail-closed.
-- Remaining unsupported URL-option behavior includes java.ajax webView/webJs; this update does not claim the complete upstream Java/Android host ABI. No build, test, CI, emulator or APK validation is claimed.
+- Remaining unsupported URL-option behavior includes full Java HTTP/cache object parity and complete URL-option parity; java.ajax webView/webJs is now implemented in the opt-in BackstageWebView host but remains disabled in production until PoC-3 gates pass; this update does not claim the complete upstream Java/Android host ABI. No build, test, CI, emulator or APK validation is claimed.
 
 ## 1582 — ChapterContent image-anchor extension
 

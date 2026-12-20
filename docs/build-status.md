@@ -420,3 +420,8 @@ Last updated: 2026-11-15
 
 - java.ajax webJs now fails closed before network rather than being silently ignored. dnsIp/resolveIp and binary type are confirmed to flow through the shared resolver/factory/transport; IPv4-mapped IPv6 dnsIp remains explicitly deferred.
 - Adapter regressions added for webJs no-network, dnsIp/resolveIp propagation and binary type method normalization. Tests/build/CI/device validation not run.
+
+## Third-category record 304 — opt-in BackstageWebView host (unverified)
+
+- java.ajax webView/webJs now routes through pinned BackstageWebView only in an explicit opt-in runtime with a real source-bound BaseSource; source headers, CookieStore tag, delay, timeout and source rate limit are preserved. Binary type remains on the shared HTTP transport.
+- Production roots still keep sourceAjaxHostCall unset until PoC-3 gates pass. Tests/build/CI/device validation not run.

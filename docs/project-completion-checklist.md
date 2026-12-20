@@ -1,3 +1,8 @@
+## 2026-12-21 — 第三类第三阶段：opt-in java.ajax BackstageWebView（专属登记 304；未验证）
+
+- SourceRequestFactory 需要显式 allowWebView；普通 adapter 默认 fail-closed。opt-in nested host callback 传入真实 source-bound BaseSource，使用 BackstageWebView/WebViewPool，并透传 source headers、CookieStore tag、webJs、delay、timeout 和 source rate limit。
+- webJs 只在 webView=true 且非 binary type 时启用；其他情况 fail-closed。生产 roots 仍默认关闭 nested host，等待 PoC-3 六项门禁通过。
+- 新增 factory/adapter/SourceNavigationBridge 回归源码。测试/编译/CI/设备未运行。
 ## 2026-12-21 — 第三类第三阶段：避免验证 UI host lifecycle 互相覆盖（专属登记 304；未验证）
 
 - BaseActivity 已有 pinned host，Application lifecycle callback 现在跳过 BaseActivity，仅为非 BaseActivity AppCompatActivity 安装同一 host 实现。

@@ -1120,7 +1120,7 @@ Pinned source: `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`.
 ### 24.41 java.ajax webJs fail-closed and network-option parity (record 303; source + regressions added, not run)
 
 - LegadoUrlResolver carries dnsIp/resolveIp aliases and type into LegadoResolvedUrl; SourceRequestFactory already maps them to SourceHttpRequest and the shared transport. LegadoJavaAjaxRequestAdapter uses that factory, so these options are supported by the real adapter path (IPv4-mapped IPv6 dnsIp acceptance remains explicitly deferred by the exclusions register).
-- Adapter now explicitly rejects a nonblank webJs option before request construction, matching the existing webView fail-closed behavior. It no longer silently drops WebView script execution.
+- Adapter now explicitly rejects webJs when webView is absent or a binary type takes precedence. Record 304 adds a real opt-in BackstageWebView path for webView + webJs; production remains gated.
 - Added regressions for webJs no-network fail-closed, dnsIp/resolveIp request propagation, and binary type HEAD→GET normalization. Tests/build not run.
 
 
@@ -1129,3 +1129,11 @@ Pinned source: `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`.
 - BaseActivity already installs the complete ActivitySourceVerificationUiHost in onResume and clears that exact host in onPause. Application.ActivityLifecycleCallbacks are dispatched after Activity.onResume; record 302 therefore installed a second host over the BaseActivity host. The duplicate SourceVerificationActivity was also a second, behaviorally incomplete browser/captcha path.
 - The Application callback now skips BaseActivity instances and only supplements non-BaseActivity AppCompatActivity instances using the same ActivitySourceVerificationUiHost implementation. Existing BaseActivity ownership and source/attempt/result forwarding remain authoritative. The duplicate SourceVerificationActivity and Manifest entry are removed.
 - Added a regression source asserting the skip rule, shared host implementation, and removal of the duplicate Activity. Tests/compile/API 28/35/real verification-source E2E NOT RUN. No CI/workflow/APK/server/device/original-app/data action.
+ 
+
+### 24.42 opt-in java.ajax BackstageWebView host (record 304; source + regressions added, not run)
+
+- SourceRequestFactory now requires an explicit allowWebView host flag before constructing a text WebView request. Normal adapter execution keeps the default flag off and fails closed; the opt-in nested host bridge explicitly enables it.
+- SourceNestedAjaxRequest now passes the actual source-bound BaseSource wrapper to SourceAjaxHostCall. The callback resolves dynamic source headers under the retained navigation context, acquires the same source rate limiter, and routes text webView requests through pinned BackstageWebView/WebViewPool with URL, headerMap, tag, webJs, delay and timeout. Binary type requests continue through SourceRequestClient because pinned AnalyzeUrl returns bytes before its WebView branch.
+- webJs without webView (or with a binary type that bypasses WebView) remains fail-closed. The normal production composition roots still do not install sourceAjaxHostCall until all six PoC-3 gates pass.
+- Added SourceRequestFactory host-allowance, adapter WebView metadata and BaseSource identity/context bridge regressions. Not run; no Gradle/JUnit/CI/APK/device/live-source validation.

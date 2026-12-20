@@ -112,3 +112,7 @@ Do not add unrelated tests, start full acceptance early, change workflow trigger
 
 - The Application lifecycle callback now skips BaseActivity, which already installs the full pinned ActivitySourceVerificationUiHost. Other AppCompatActivity instances reuse that same host implementation. The duplicate manual-input SourceVerificationActivity and manifest registration are removed.
 - Lifecycle contract regression added. No validation/CI/build result is claimed.
+
+## opt-in BackstageWebView host (2026-12-21)
+
+- Source-bound java.ajax webView/webJs now uses BackstageWebView/WebViewPool in the opt-in nested host callback. Production roots remain disabled until all six PoC-3 gates pass. No validation result claimed.
