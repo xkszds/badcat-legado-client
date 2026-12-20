@@ -93,7 +93,7 @@ internal object LegadoPageExternalStylesheetResolver {
                 if (budget.chars > MAX_TOTAL_STYLESHEET_CHARS) return null
                 val openingTag = match.value.substringBefore('>')
                 val media = parseAttributes(openingTag)["media"].orEmpty().trim().lowercase()
-                val key = inlineStylesheetKey(rawCss)
+                val key = inlineStylesheetKey(rawCss, media)
                 if (media == "print") {
                     stylesheets[key] = ""
                     continue
@@ -113,13 +113,37 @@ internal object LegadoPageExternalStylesheetResolver {
             }
         }
         if (!isRequestCurrent()) return null
-        return java.util.Collections.unmodifiableMap(LinkedHashMap(stylesheets))
+        return orderedStylesheets(documents, stylesheets)
     }
 
-    internal fun inlineStylesheetKey(css: String): String =
+    internal fun inlineStylesheetKey(css: String, media: String? = null): String =
         "badcat-inline-style:" + java.security.MessageDigest.getInstance("SHA-256")
-            .digest(css.toByteArray(Charsets.UTF_8))
+            .digest(((if (media?.trim().equals("print", ignoreCase = true) == true) "print" else "active") + "\u0000" + css).toByteArray(Charsets.UTF_8))
             .joinToString("") { "%02x".format(it.toInt() and 0xff) }
+
+    internal fun orderedStylesheets(
+        htmlDocuments: Iterable<String>,
+        resolved: Map<String, String>,
+    ): Map<String, String>? {
+        val ordered = LinkedHashMap<String, String>()
+        val resourcePattern = Regex("""(?is)<style\b[^>]*>.*?</style\s*>|<link\b[^>]*>""")
+        for (document in htmlDocuments) {
+            for (match in resourcePattern.findAll(document)) {
+                val tag = match.value
+                if (tag.startsWith("<style", ignoreCase = true)) {
+                    val rawCss = Regex("""(?is)^<style\b[^>]*>(.*?)</style\s*>$""")
+                        .find(tag)?.groupValues?.get(1) ?: return null
+                    val media = parseAttributes(tag.substringBefore('>'))["media"]
+                    val key = inlineStylesheetKey(rawCss, media)
+                    ordered[key] = resolved[key] ?: return null
+                } else if (isStylesheetLink(tag)) {
+                    val href = stylesheetHref(tag) ?: return null
+                    ordered[href] = resolved[href] ?: return null
+                }
+            }
+        }
+        return java.util.Collections.unmodifiableMap(ordered)
+    }
 
     internal data class CssFontFaceBlock(
         val start: Int,

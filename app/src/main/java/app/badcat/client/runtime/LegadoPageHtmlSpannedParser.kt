@@ -574,8 +574,9 @@ internal object LegadoPageHtmlSpannedParser {
                 val rawCss = Regex("""(?is)^<style\b[^>]*>(.*?)</style\s*>$""")
                     .find(block)?.groupValues?.get(1)
                 if (rawCss != null) {
+                    val media = parseCssAttributes(block.substringBefore('>'))["media"]
                     cssParts += externalStylesheets[
-                        LegadoPageExternalStylesheetResolver.inlineStylesheetKey(rawCss)
+                        LegadoPageExternalStylesheetResolver.inlineStylesheetKey(rawCss, media)
                     ] ?: rawCss
                 }
             } else if (LegadoPageExternalStylesheetResolver.isStylesheetLink(block)) {

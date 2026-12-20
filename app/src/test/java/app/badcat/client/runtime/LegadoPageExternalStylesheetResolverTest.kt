@@ -99,4 +99,22 @@ class LegadoPageExternalStylesheetResolverTest {
         assertEquals(true, blocks?.single()?.body?.contains("font-family:"))
     }
 
+
+    @Test
+    fun stylesheetMapPreservesDocumentOrderAndSeparatesPrintStyleKeys() {
+        val inline = ".first { color: red; }"
+        val print = ".print { color: black; }"
+        val inlineKey = LegadoPageExternalStylesheetResolver.inlineStylesheetKey(inline)
+        val printKey = LegadoPageExternalStylesheetResolver.inlineStylesheetKey(print, "print")
+        val activePrintContentKey = LegadoPageExternalStylesheetResolver.inlineStylesheetKey(print, "screen")
+        assertEquals(false, printKey == activePrintContentKey)
+        val ordered = LegadoPageExternalStylesheetResolver.orderedStylesheets(
+            listOf(
+                """<style>$inline</style><link rel="stylesheet" href="theme.css"><style media="print">$print</style>""",
+            ),
+            mapOf(inlineKey to "inline", "theme.css" to "linked", printKey to ""),
+        )
+        assertEquals(listOf(inlineKey, "theme.css", printKey), ordered?.keys?.toList())
+    }
+
 }
