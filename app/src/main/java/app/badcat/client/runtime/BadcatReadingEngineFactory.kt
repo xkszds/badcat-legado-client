@@ -236,12 +236,18 @@ class BadcatReadingEngineFactory(
                     headers = headers,
                     body = body,
                     headerMapOverride = true,
+                    extractProxyHeader = false,
                 )) {
-                    is EngineResult.Failure -> throw IllegalArgumentException(created.message)
+                    is EngineResult.Failure -> throw IllegalArgumentException(created.message, created.cause)
                     is EngineResult.Success -> created.value.withJsoupConnectionOptions(timeoutMillis)
                 }
                 when (val result = durableRequestClient.execute(request)) {
-                    is EngineResult.Failure -> throw IllegalStateException(result.message)
+                    is EngineResult.Failure -> when (val cause = result.cause) {
+                        is java.util.concurrent.CancellationException -> throw cause
+                        is java.io.IOException -> throw cause
+                        is IllegalArgumentException -> throw cause
+                        else -> throw java.io.IOException(result.message, cause)
+                    }
                     is EngineResult.Success -> result.value
                 }
             },

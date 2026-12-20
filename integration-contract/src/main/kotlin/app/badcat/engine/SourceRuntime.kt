@@ -197,6 +197,10 @@ fun SourceHttpRequest.withJsoupConnectionOptions(timeoutMillis: Long): SourceHtt
         preserveExplicitBodyContentType = true,
         isJsoupConnection = true,
         maxResponseBodyBytes = 2 * 1024 * 1024,
+        // Jsoup uses the domain CookieStore only; AnalyzeUrl's synthetic source-key
+        // namespace and proxy-header extraction are not part of JsExtensions.get/head/post.
+        cookieStoreKey = null,
+        proxy = null,
     )
 }
 

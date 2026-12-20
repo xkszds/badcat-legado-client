@@ -1,3 +1,12 @@
+## 第三类专属编号 284｜第三阶段 — 对齐 Jsoup CookieStore 与请求代理边界
+
+- 日期：2026-12-21；基于 main `6950240ef948e993ae14f313c82af188d7a8388d`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 追踪 `SourceRequestFactory.create()` 发现它按 AnalyzeUrl 语义提取精确小写 `proxy` 头作为代理配置，并为非 URL source id 附加 AnalyzeUrl 专用 CookieStore namespace；但 pinned `JsExtensions.get/head/post` 直接把用户 headers 交给 Jsoup，使用域名 CookieStore，不使用 AnalyzeUrl source-key cookie namespace，也不读取 `proxy` 头作为 transport proxy。
+- 修复：请求工厂增加可选 `extractProxyHeader` 策略，Jsoup 路径关闭该提取并保留普通 proxy header；Jsoup 请求选项清空 proxy 与 synthetic source-key cookie tag，仍保留域名 CookieStore 读取及 CookieJar marker 控制的响应保存。
+- 同时保留网络失败的原始 IOException/CancellationException/IllegalArgumentException cause，不再统一丢失 cause 包成无 cause 的 IllegalStateException。
+- 回归源码：新增请求工厂 proxy-header/source-key 清理测试；新增真实本地 HTTP 请求测试，确认 Jsoup 仍加载域名 cookie、但不混入 AnalyzeUrl source-key cookie；既有 AnalyzeUrl source-key 合并测试保持不变。
+- 测试/编译未执行；不触发 CI、不构建 APK、不访问服务器，不修改 workflow、原始 APK 或原始数据。
+
 ## 第三类专属编号 283｜第三阶段 — 隔离 Jsoup 与 AnalyzeUrl 的请求头策略
 
 - 日期：2026-12-21；基于 main `db3ab156f71322aa67b4daddcde5a60bb0920365`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`，Jsoup `1.23.2`。

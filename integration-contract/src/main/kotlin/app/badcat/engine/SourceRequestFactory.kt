@@ -20,6 +20,7 @@ object SourceRequestFactory {
         headerMapOverride: Boolean = false,
         sourceHeaders: Map<String, String>? = null,
         callTimeoutMillis: Long? = null,
+        extractProxyHeader: Boolean = true,
     ): EngineResult<SourceHttpRequest> = createRequest(
         source = source,
         url = url,
@@ -31,6 +32,7 @@ object SourceRequestFactory {
         sourceHeaders = sourceHeaders,
         loginHeaderCheckUrl = url,
         callTimeoutMillis = callTimeoutMillis,
+        extractProxyHeader = extractProxyHeader,
     )
 
     fun create(
@@ -88,6 +90,7 @@ object SourceRequestFactory {
         baseUrlForLoginCheck: String? = null,
         sourceHeaders: Map<String, String>? = null,
         callTimeoutMillis: Long? = null,
+        extractProxyHeader: Boolean = true,
     ): EngineResult<SourceHttpRequest> {
         if (source.id.isBlank() || url.isBlank()) {
             return EngineResult.Failure(
@@ -169,7 +172,7 @@ object SourceRequestFactory {
         // AnalyzeUrl extracts exact lowercase "proxy" from the selected header map
         // before URL-option headers are applied. URL-option "proxy" therefore stays
         // an ordinary HTTP header in both headerMapF and BaseSource-header branches.
-        val sourceProxy = selectedHeaders.remove("proxy")
+        val sourceProxy = if (extractProxyHeader) selectedHeaders.remove("proxy") else null
         val proxyConfig = sourceProxy?.takeIf { it.isNotBlank() }?.let { rawProxy ->
             try {
                 parseLegadoProxyConfig(rawProxy)

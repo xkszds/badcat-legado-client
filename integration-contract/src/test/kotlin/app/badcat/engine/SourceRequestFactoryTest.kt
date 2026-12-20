@@ -44,6 +44,29 @@ class SourceRequestFactoryTest {
     }
 
     @Test
+    fun jsoupHeaderMapKeepsProxyAsAnOrdinaryHeaderAndDropsAnalyzeUrlSourceKey() {
+        val created = assertIs<EngineResult.Success<SourceHttpRequest>>(
+            SourceRequestFactory.create(
+                source(id = "tts:voice-1"),
+                "https://reader.example/redirect",
+                headers = mapOf("proxy" to "opaque-proxy-header"),
+                headerMapOverride = true,
+                extractProxyHeader = false,
+            ),
+        ).value
+
+        assertEquals("opaque-proxy-header", created.headers["proxy"])
+        assertEquals(null, created.proxy)
+        assertEquals("tts:voice-1", created.cookieStoreKey)
+
+        val request = created.withJsoupConnectionOptions(30_000)
+        assertEquals("opaque-proxy-header", request.headers["proxy"])
+        assertEquals(null, request.proxy)
+        assertEquals(null, request.cookieStoreKey)
+        assertEquals(true, request.isJsoupConnection)
+    }
+
+    @Test
     fun differentlyCasedRequestHeaderDoesNotReplaceSourceHeader() {
         val result = SourceRequestFactory.create(
             source = source("""{"User-Agent":"LegadoFixture","Accept":"text/html"}"""),

@@ -1,3 +1,9 @@
+## 2026-12-21 — 第三类第三阶段 Jsoup CookieStore/代理边界修复（未验证）
+
+- Jsoup helper 不再把精确小写 proxy 头解析成 AnalyzeUrl transport proxy；请求保留该普通 header。Jsoup request 取消 AnalyzeUrl synthetic source-key CookieStore namespace，只保留域名 CookieStore load 与 CookieJar marker 控制的保存。
+- SourceRequestFactory 增加默认保持旧行为的 extractProxyHeader 开关，Jsoup 调用显式关闭；网络异常保留 IOException/CancellationException 等原始 cause。
+- 新增 factory 与本地 HTTP CookieStore 回归源码。测试/编译 NOT RUN；未触发 CI、未构建 APK、未访问服务器。
+
 ## 2026-12-21 — 第三类第三阶段隔离 Jsoup 与 AnalyzeUrl 请求头策略（未验证）
 
 - Jsoup 请求不再被共享 client 的 HttpHelper application interceptor 追加 Keep-Alive、Connection、Cache-Control 默认头；普通 AnalyzeUrl 请求维持原有策略。
