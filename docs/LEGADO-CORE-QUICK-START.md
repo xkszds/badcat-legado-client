@@ -1,3 +1,12 @@
+## 当前执行状态（2026-12-21）
+
+- 当前唯一活动范围：第三类第 3 项——Rhino 扩展 API、BaseSource 与 JS 生命周期；第三类六项顺序不变。用户已明确要求继续第 3 项，不得仅因第 1/2 项验证未执行而倒退重开第 2 项；只有 main 源码审查发现具体缺失依赖或用户明确重开时才处理前置项。
+- 最新第三类专属记录：307（source + regression added；NOT RUN）。生产 `sourceAjaxHostCall` 仍保持 fail-closed；PoC-3 六项门禁没有通过证据，不能提前启用。
+- 已知未闭合上游差异：当前 source-aware Media3 视频入口支持播放列表、进度恢复、MediaSession 与 PiP，但尚未迁移 pinned `VideoPlayService` 的系统悬浮窗/前台通知、完整选集/播放规则和 GSY 手势特效；不得宣称视频播放器与上游完全等价。
+- 本轮不执行 Gradle/JUnit/编译、CI、APK、模拟器/设备验收或服务器/真实书源访问；验证状态继续如实标记 NOT RUN。
+
+---
+
 ### 第三类专属编号 307｜第三阶段 — 接通 java.ajaxAll/ajaxTestAll 的 source-bound nested batch host 并保留 pinned host 生命周期
 
 - 日期：2026-12-21；起始 main HEAD：`4c25e7d32fcda254da4a62f3d147a9279284cacc`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
