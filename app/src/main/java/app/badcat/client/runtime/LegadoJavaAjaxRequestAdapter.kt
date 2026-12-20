@@ -273,6 +273,6 @@ private fun analyzeUrlTestErrorCode(error: Throwable): Int = when (error) {
     is java.net.SocketException -> -5
     is javax.net.ssl.SSLException -> -6
     is java.io.InterruptedIOException ->
-        if (error.message?.contains("timeout", ignoreCase = true) == true) -1 else -7
+        if (error.message?.contains("timeout") == true) -1 else -7
     else -> -7
 }
