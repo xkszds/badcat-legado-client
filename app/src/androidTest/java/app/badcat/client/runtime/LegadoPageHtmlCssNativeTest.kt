@@ -224,6 +224,9 @@ class LegadoPageHtmlCssNativeTest {
             "<span style='line-height:999999px'>Too tall</span>",
             "<span style='letter-spacing:999999px'>Too wide</span>",
             "<span style='font-size:999999px'>Too large</span>",
+            "<span style='font-size:4096em'>Relative size too large</span>",
+            "<span style='line-height:100em'>Relative line height too large</span>",
+            "<span style='letter-spacing:100em'>Relative spacing too large</span>",
         )
         invalid.forEach { html ->
             val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(html, density = 1f)

@@ -1,3 +1,9 @@
+## 1869 — Bound relative CSS font and line metrics to prevent runaway page geometry (SOURCE + ANDROID REGRESSION UPDATED; NOT RUN)
+
+- 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `1aa40c6e3e4352bc6d0fb5e4674f512b853a38c7`。
+- Follow-up on record 1868 found that a raw-value ceiling alone still admitted `font-size:4096em`, `line-height:100em` and `letter-spacing:100em`; these are finite but can inflate measured text and page geometry by orders of magnitude. Relative font-size, line-height and letter-spacing scales are now additionally capped at 16× (or ±16em for letter spacing), while absolute px/pt values retain the 4096 authored-value ceiling.
+- Extended the Android fail-closed regression with oversized relative values. Tests, Android compilation and API 28/35 rendering NOT RUN. No CI/workflow/APK/device/server/original-app/data action.
+
 ## 1868 — Bound native CSS metric values before StaticLayout publication (SOURCE + ANDROID REGRESSION ADDED; NOT RUN)
 
 - 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `d7f1abdbc6115b8f6dca81cacad1ad961ab266af`。

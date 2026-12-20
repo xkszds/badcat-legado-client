@@ -62,3 +62,6 @@ The native Spanned pipeline now maps source CSS `letter-spacing` (normal, zero, 
 
 
 Native CSS metric inputs for font-size, letter-spacing and line-height are capped at 4096 (after parsing the authored numeric value); values outside the bound fail closed rather than publishing unsafe TextPaint/StaticLayout measurements.
+
+
+Relative CSS font-size and line-height multipliers are capped at 16×, as is em-based letter spacing (±16em); absolute authored metric values remain bounded by the 4096 CSS metric ceiling. This prevents extreme finite values from creating runaway measured pages.

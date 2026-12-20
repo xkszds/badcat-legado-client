@@ -32,6 +32,7 @@ internal object LegadoPageHtmlSpannedParser {
     const val HR_PLACE_STR = "———"
     private const val BUTTON_SPLIT = "@onclick:"
     private const val MAX_CSS_METRIC_VALUE = 4096f
+    private const val MAX_CSS_RELATIVE_SCALE = 16f
 
     data class Parsed(val spanned: Spanned, val sourceLayoutMap: LegadoPageSourceLayoutMap?, val unsupportedReason: String? = null)
 
@@ -910,9 +911,9 @@ internal object LegadoPageHtmlSpannedParser {
                         when (match.groupValues[2].lowercase()) {
                             "px" -> lineHeightPx = (number * density).roundToInt()
                             "pt" -> lineHeightPx = (number * 96f / 72f * density).roundToInt()
-                            "em" -> lineHeightMultiplier = number
-                            "%" -> lineHeightMultiplier = number / 100f
-                            "" -> lineHeightMultiplier = number
+                            "em" -> lineHeightMultiplier = number.takeIf { it <= MAX_CSS_RELATIVE_SCALE } ?: return null
+                            "%" -> lineHeightMultiplier = (number / 100f).takeIf { it <= MAX_CSS_RELATIVE_SCALE } ?: return null
+                            "" -> lineHeightMultiplier = number.takeIf { it <= MAX_CSS_RELATIVE_SCALE } ?: return null
                             else -> return null
                         }
                     }
@@ -929,7 +930,7 @@ internal object LegadoPageHtmlSpannedParser {
                         when (match.groupValues[2].lowercase()) {
                             "px" -> letterSpacingPx = number * density
                             "pt" -> letterSpacingPx = number * 96f / 72f * density
-                            "em" -> letterSpacingEm = number
+                            "em" -> letterSpacingEm = number.takeIf { it >= -MAX_CSS_RELATIVE_SCALE && it <= MAX_CSS_RELATIVE_SCALE } ?: return null
                             "" -> if (number == 0f) letterSpacingEm = 0f else return null
                             else -> return null
                         }
@@ -944,8 +945,8 @@ internal object LegadoPageHtmlSpannedParser {
                     when (match.groupValues[2].lowercase()) {
                         "px" -> absoluteSize = (number * density).roundToInt().coerceAtLeast(1)
                         "pt" -> absoluteSize = (number * 96f / 72f * density).roundToInt().coerceAtLeast(1)
-                        "em" -> relativeSize = number
-                        "%" -> relativeSize = number / 100f
+                        "em" -> relativeSize = number.takeIf { it <= MAX_CSS_RELATIVE_SCALE } ?: return null
+                        "%" -> relativeSize = (number / 100f).takeIf { it <= MAX_CSS_RELATIVE_SCALE } ?: return null
                     }
                 }
                 "text-decoration" -> {
