@@ -365,7 +365,7 @@ class RhinoSourceScriptRuntimeTest {
         val runtime = RhinoSourceScriptRuntime(
             sourceAjaxHostCall = { requestedSource, sourceBase, baseUrl, raw, callTimeoutMillis, skipRateLimit, isTest, evaluateNested, _ ->
                 assertEquals(source.id, requestedSource.id)
-                assertEquals(null, sourceBase)
+                assertEquals(source.id, sourceBase?.getKey())
                 assertEquals(null, callTimeoutMillis)
                 assertEquals(false, skipRateLimit)
                 assertEquals(false, isTest)
