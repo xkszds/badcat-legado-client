@@ -3610,7 +3610,7 @@
 - 风险与边界：保留未知 JSON 字段、规则 ID、现有 FileReplaceRuleCatalog 单一 AtomicFile 所有者和选择/执行语义；不迁移 Room schema，不改 ReplaceRule 作用域算法或正文处理器，不触碰阅读器 UI。
 - 验收：源码和回归测试完成并静态复核；Gradle/JUnit/Android instrumentation、CI、APK、服务器和设备验证不在本次授权内。未获验证授权前保持 NOT RUN / NOT VERIFIED。
 - 登记边界：只新增第三类专属编号 265；全局登记暂缓，不修改总登记簿、总必读清单或全局编号计数。
-- 状态：REGISTERED / IN PROGRESS。
+- 状态：SOURCE + REGRESSION ADDED; NOT RUN。静态复核通过；测试/编译仍未执行。
 
 ## 待核对边界
 

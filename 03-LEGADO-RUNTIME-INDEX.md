@@ -1,9 +1,9 @@
 ## 第三类专属编号 265｜全局登记暂缓 — ReplaceRule 上游导入兼容
 
-- 日期：2026-12-20；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `847249094601a9309011b98c1e1ce4de34421a19`。
-- 当前 codec 缺少旧版 `regex/replaceSummary/useTo/enable/serialNumber` 回退、缺失 ID 的上游默认值、负 ID 保留、ID=0 的 Room auto-generate 对应行为和 DAO 同 ID 后项覆盖；旧格式 enable 更新还写错字段名。字段解析也比 pinned Gson 更严格。上游数组导入过滤正则无效项，单对象导入保留非空但正则无效的规则；本地未区分两种形态。
-- 已登记闭环：补齐现代/旧版字段映射和默认值；对齐 pinned Gson 字符串/布尔/Long/Int 转换；缺失 ID 写入动态默认，ID=0 在文件存储中分配稳定唯一 ID、负 ID 保留；导入按输入顺序后项覆盖，持久化读取校验唯一 ID；开关更新按原 wire 格式写回；数组导入过滤无效正则、单对象保留非空无效规则、空 pattern 拒绝；新增 codec 与 app catalog 回归。测试 NOT RUN。
-- 第三类第一阶段继续进行；只登记第三类专属任务，不分配全局编号、不修改总登记簿。
+- 日期：2026-12-20；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；起始 main `847249094601a9309011b98c1e1ce4de34421a19`；实现提交基于专属登记提交 `c473dac65f0400d74d82f6e1065332671bca59e8`。
+- 已补齐旧版字段回退、缺失 ID 持久化、ID=0 本地生成、负 ID 保留、pinned Gson 类型转换和旧格式 enable 字段更新；导入数组按上游过滤无效正则，单对象保留非空无效规则。导入重复 ID 按输入顺序后项覆盖，已持久化文件仍校验唯一 ID。
+- 新增 codec 回归覆盖 legacy/default/coercion/duplicate/invalid-array-vs-object/id 语义；新增 Android catalog 回归覆盖旧格式导入、重复 ID last-wins、ID=0 分配及 enable 更新。源码已提交；测试 NOT RUN。
+- 第三类第一阶段继续进行；只更新第三类专属索引，不分配全局编号、不修改总登记簿。
 
 ## 第三类专属编号 264｜全局登记暂缓 — Book/SearchBook 动态默认值快照
 

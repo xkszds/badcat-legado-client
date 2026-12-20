@@ -1,3 +1,8 @@
+## Third-category phase 1 — pinned ReplaceRule import compatibility (SOURCE + REGRESSIONS ADDED; NOT RUN)
+
+- `LegadoReplaceRuleCodec` now matches the pinned `ReplaceAnalyzer` modern/legacy field mapping and defaults, missing-ID generation, Gson primitive coercions, array-only invalid-regex filtering, and single-object behavior. It accepts duplicate imported IDs so `FileReplaceRuleCatalog` preserves Room `INSERT OR REPLACE` last-item-wins semantics, while stored catalog snapshots still require unique IDs.
+- Legacy `enable` updates now write the field actually read by the legacy decoder; zero IDs are assigned stable file-catalog IDs and negative IDs are preserved. Added codec and Android catalog regression sources. Tests/compilation NOT RUN; global registration remains deferred; no CI/workflow/APK/server action.
+
 ## Third-category phase 1 — preserve dynamic-default snapshots in runtime model mapping (SOURCE + REGRESSION ADDED; NOT RUN)
 
 - The app-runtime `Book.toLegadoBook(rawJson)` and `SearchBook.toLegadoSearchBook(rawJson)` adapters now call the existing `withBookProjectionSnapshot` / `withSearchBookProjectionSnapshot` helpers. This keeps the current typed values as the lossless baseline when upstream `System.currentTimeMillis()` defaults are absent from the original JSON.

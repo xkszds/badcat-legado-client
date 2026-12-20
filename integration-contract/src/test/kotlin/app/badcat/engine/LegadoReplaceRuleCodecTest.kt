@@ -149,12 +149,98 @@ class LegadoReplaceRuleCodecTest {
     }
 
     @Test
-    fun rejectsDuplicateIdsAndInvalidKnownFieldTypes() {
+    fun acceptsDuplicateAndNegativeIdsButRejectsInvalidKnownFieldTypes() {
+        val duplicates = LegadoReplaceRuleCodec.decode(
+            """[{"id":-7,"pattern":"first"},{"id":-7,"pattern":"last"}]"""
+        )
+        assertEquals(listOf(-7L, -7L), duplicates.map { it.scopeRule.id })
+
         assertFailsWith<IllegalArgumentException> {
-            LegadoReplaceRuleCodec.decode("""[{"id":1},{"id":1}]""")
-        }
-        assertFailsWith<IllegalArgumentException> {
-            LegadoReplaceRuleCodec.decode("""{"id":1,"isEnabled":"yes"}""")
+            LegadoReplaceRuleCodec.decode("""{"id":1,"isEnabled":1}""")
         }
     }
+    @Test
+    fun decodesLegacyAliasesAndPersistsTheGeneratedUpstreamId() {
+        val legacy = LegadoReplaceRuleCodec.decode(
+            """{"regex":"legacy-pattern","replaceSummary":"legacy name","replacement":"new","useTo":"Novel%","enable":true,"isRegex":true,"serialNumber":7,"futureLegacy":{"keep":true}}"""
+        ).single()
+
+        assertTrue(legacy.scopeRule.id > 0L)
+        assertEquals("legacy name", legacy.name)
+        assertEquals("legacy-pattern", legacy.pattern)
+        assertEquals("Novel%", legacy.scopeRule.scope)
+        assertTrue(legacy.scopeRule.enabled)
+        assertTrue(legacy.isRegex)
+        assertEquals(7, legacy.scopeRule.order)
+        assertTrue(legacy.rawJson.contains("\\\"id\\\":${legacy.scopeRule.id}"))
+
+        val reread = LegadoReplaceRuleCodec.decode(LegadoReplaceRuleCodec.encode(listOf(legacy))).single()
+        assertEquals(legacy.scopeRule.id, reread.scopeRule.id)
+    }
+
+    @Test
+    fun usesLegacyConstructorDefaultsAndUpdatesTheLegacyEnableField() {
+        val legacy = LegadoReplaceRuleCodec.decode(
+            """{"id":41,"regex":"x","replacement":"y"}"""
+        ).single()
+        assertFalse(legacy.scopeRule.enabled)
+        assertFalse(legacy.isRegex)
+        assertTrue(legacy.scopeRule.scopeContent)
+        assertFalse(legacy.scopeRule.scopeTitle)
+        assertFalse(legacy.scopeRule.scopeSource)
+        assertEquals(0, legacy.scopeRule.order)
+
+        val enabled = LegadoReplaceRuleCodec.withEnabled(legacy, true)
+        assertTrue(enabled.scopeRule.enabled)
+        val exported = LegadoReplaceRuleCodec.encode(listOf(enabled))
+        assertTrue(exported.contains("\\\"enable\\\":true"))
+        assertFalse(exported.contains("\\\"isEnabled\\\""))
+    }
+
+    @Test
+    fun filtersInvalidRegexOnlyForArrayImportsLikeReplaceAnalyzer() {
+        val arrayImport = LegadoReplaceRuleCodec.decodeImport(
+            """[{"id":51,"pattern":"valid","isRegex":true},{"id":52,"pattern":"(","isRegex":true}]"""
+        )
+        assertEquals(listOf(51L), arrayImport.map { it.scopeRule.id })
+
+        val singleImport = LegadoReplaceRuleCodec.decodeImport(
+            """{"id":53,"pattern":"(","isRegex":true}"""
+        ).single()
+        assertFalse(singleImport.isValid())
+
+        assertFailsWith<IllegalArgumentException> {
+            LegadoReplaceRuleCodec.decode("""{"id":54,"pattern":""}""")
+        }
+    }
+
+    @Test
+    fun coercesKnownFieldsLikePinnedGsonAdapters() {
+        val rule = LegadoReplaceRuleCodec.decode(
+            """{"id":"12","name":123,"pattern":true,"replacement":{"v":1},"isEnabled":"true","isRegex":"false","timeoutMillisecond":"500","order":3.8}"""
+        ).single()
+
+        assertEquals(12L, rule.scopeRule.id)
+        assertEquals("123", rule.name)
+        assertEquals("true", rule.pattern)
+        assertEquals("{\\\"v\\\":1}", rule.replacement)
+        assertTrue(rule.scopeRule.enabled)
+        assertFalse(rule.isRegex)
+        assertEquals(500L, rule.timeoutMillisecond)
+        assertEquals(3, rule.scopeRule.order)
+    }
+
+    @Test
+    fun decodesIdZeroForTheFileOwnerToAllocateAndPreservesNegativeIds() {
+        val zero = LegadoReplaceRuleCodec.decode(
+            """{"id":0,"pattern":"zero"}"""
+        ).single()
+        assertEquals(0L, zero.scopeRule.id)
+
+        val negative = LegadoReplaceRuleCodec.decode(
+            """{"id":-99,"pattern":"negative"}"""
+        ).single()
+        assertEquals(-99L, negative.scopeRule.id)
+    }
+
 }

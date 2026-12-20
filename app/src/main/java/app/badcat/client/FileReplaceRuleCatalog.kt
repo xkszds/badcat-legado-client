@@ -50,12 +50,7 @@ class FileReplaceRuleCatalog(context: Context) : LegadoReplaceRuleCatalog {
     suspend fun importJson(json: String): EngineResult<Int> = withContext(Dispatchers.IO) {
         mutex.withLock {
             val imported = try {
-                LegadoReplaceRuleCodec.decode(json).also { rules ->
-                    val invalid = rules.firstOrNull { !it.isValid() }
-                    require(invalid == null) {
-                        "Invalid Legado replacement rule '${invalid?.scopeRule?.id}'"
-                    }
-                }
+                LegadoReplaceRuleCodec.decodeImport(json)
             } catch (error: Exception) {
                 if (error is CancellationException) throw error
                 return@withLock EngineResult.Failure(
@@ -68,7 +63,24 @@ class FileReplaceRuleCatalog(context: Context) : LegadoReplaceRuleCatalog {
             try {
                 val merged = LinkedHashMap<Long, LegadoReplaceRuleRecord>()
                 readRules().forEach { rule -> merged[rule.scopeRule.id] = rule }
-                imported.forEach { rule -> merged[rule.scopeRule.id] = rule }
+                var generatedId = System.currentTimeMillis().coerceAtLeast(1L)
+                fun nextGeneratedId(): Long {
+                    while (generatedId == 0L || generatedId in merged) {
+                        generatedId = if (generatedId == Long.MAX_VALUE) 1L else generatedId + 1L
+                    }
+                    val allocated = generatedId
+                    generatedId = if (generatedId == Long.MAX_VALUE) 1L else generatedId + 1L
+                    return allocated
+                }
+                imported.forEach { incoming ->
+                    val rule = if (incoming.scopeRule.id == 0L) {
+                        LegadoReplaceRuleCodec.withId(incoming, nextGeneratedId())
+                    } else {
+                        incoming
+                    }
+                    // Mirrors Room's INSERT OR REPLACE: later imported IDs win.
+                    merged[rule.scopeRule.id] = rule
+                }
                 writeRules(merged.values.toList())
                 EngineResult.Success(imported.size)
             } catch (error: Exception) {
@@ -153,7 +165,15 @@ class FileReplaceRuleCatalog(context: Context) : LegadoReplaceRuleCatalog {
                 "Local replacement-rule catalog exceeds the 5 MiB storage limit"
             }
             val json = input.bufferedReader(Charsets.UTF_8).use { reader -> reader.readText() }
-            if (json.isBlank()) emptyList() else LegadoReplaceRuleCodec.decode(json)
+            if (json.isBlank()) {
+                emptyList()
+            } else {
+                LegadoReplaceRuleCodec.decode(json).also { rules ->
+                    require(rules.map { it.scopeRule.id }.distinct().size == rules.size) {
+                        "Local replacement-rule catalog contains duplicate IDs"
+                    }
+                }
+            }
         }
     }
 
