@@ -1,3 +1,11 @@
+## 1886 — 修复原生阅读器图片请求作用域并闭合 SVG 回退调用链（SOURCE + JVM CONTRACT REGRESSION ADDED; NOT RUN）
+
+- 日期：2026-12-20；基于 main `fb2338f876ec6a7774139c3b1237a82b8ed41ff0`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
+- 根因：`requestImage(url)` 的异步 Glide 回调引用了方法作用域之外的 `cachedFile` 与 `column`，但两者原先在目标对象之后/其他方法上下文中定义，SVG 解码尺寸和缓存文件并未与请求绑定；该实现存在编译级错误。
+- 修复：页面请求保留去重后的不可变 `LegadoPageImageColumn`；请求开始时捕获该列的尺寸与书籍作用域缓存文件，再创建 Glide target；SVG 失败回退只使用同一列尺寸和同一缓存文件；保留 sourceId、request generation、View detach 清理与 Glide source-origin 选项。真实 `SourceBookActivity → BookHelp.getImage → setImageFileResolver → ReaderView` 调用链无需旁路。
+- 更新 reader contract regression，锁定列上下文传递、缓存文件先于异步 target 捕获、尺寸绑定及按 source 去重。
+- 测试、编译、API 28/35 和真实 EPUB/PDF/MOBI/SVG 章节验收均 NOT RUN；未启动 CI、未构建 APK、未访问服务器、未修改原始 APK/数据。
+
 ## 1885 — Preserve supported font-variant-caps in saved reader CSS profiles (SOURCE + JVM REGRESSION ADDED; NOT RUN)
 
 - 日期：2026-12-20；基于 main `af60eef088874c5154d7f5cf03dc44ebfdcf6569`。
@@ -2198,12 +2206,11 @@
 
 ## 当前基线
 
-- 仓库：xkszds/badcat-legado-client；唯一开发分支：main；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
-- 最新第三类分页记录：1863（1848 对齐标题字号偏移/字重；1850 接入受支持的行内/嵌入 CSS Spanned 样式；1851 补齐 CSS 字重列元数据；1852 完成反向/only/empty 结构选择器；1853–1854 对齐 HighlightSpacing 的真实 glyph advance 与完整 metric paint；1857 加固 CSS 规则扫描；1858 加入正文内容精确一致性门禁；1859 接入基础 ::before/::after 生成文本与合成 source-map）。Native Canvas reader 已接入真实章节请求、request fence、UTF-16 source/layout map、阅读进度/书签/朗读、图片/链接/按钮回调、连续滚动、仿真卷页和双页合页；不再沿用 1818 时“仿真/滚动回退 WebView”的旧状态。
-- 1820–1823 已接入仿真卷页 Bezier 几何、四角拖拽、背面镜像、前后阴影路径及程序翻页起点；1824 补齐双页偏好、半宽布局、窗口尺寸重测和左右栏触摸；1828 接通 HTML 按钮的真实 Rhino 执行与生命周期取消。
-- 1825–1829 已补充内嵌/行内 CSS、段落边界与 review gap、HTML 原生文字 advance；1850–1852 已将支持的文本 CSS 转为 Spanned 样式并补齐反向结构选择器，但外部样式表已接入真实书源请求上下文；@import、@font-face CSS 字体供应、复杂/布局 CSS 仍未完整闭合；高级 counter/quotes 伪元素内容仍 fail-closed。
-- 1830 对照 pinned `SimulationPageDelegate.drawCurrentBackArea`，修正折页背面阴影宽度：必须取两个 Bezier 轴向中点到控制点距离的较小值；1831 的方向实现经逐个核对上游 GradientDrawable 构造后发现两处方向错误，已由 1837 统一纠正。1832 扩展嵌入 CSS 结构/属性选择器；1833 修正 `:not()` 参数特异性参与级联；1834 接入相邻/一般兄弟选择器。相关 Android 回归源码尚未运行。
-- 当前不能宣称第三类完成：嵌入式 CSS @import 与 @font-face 字体供应、高级 counter/quotes 伪元素内容及更广布局属性、图片占位符高亮（1855 已将正文 inline image 合入同一测量段）、剩余 HighlightSpacing Insets/ParagraphEdge 组合、Canvas 阴影像素级一致性、API 28/35 和真实章节端到端验收仍待完成。
+- 仓库：xkszds/badcat-legado-client；唯一开发分支：main；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a。
+- 最新第三类分页记录：1886。Native Canvas reader 已接入真实章节请求、request fence、UTF-16 source/layout map、阅读进度/书签/朗读、图片/链接/按钮回调、连续滚动、仿真卷页和双页合页；当前仍未完成全部上游渲染等价与验收。
+- 1886 修复图片异步请求上下文：每个请求绑定不可变图片列、BookHelp 缓存文件和测量尺寸；Glide 失败后的 SVG 回退使用相同尺寸，保留请求代次和 View 生命周期清理。相关 JVM contract regression 已更新，未运行。
+- 外部样式表、内嵌 @import、来源 @font-face/custom font 请求已接入真实书源上下文；相关 authenticated fixtures/API 28/35 仍未验证。支持的用户 CSS 已接入 all-HTML native Spanned 流程；不支持的布局/容器规则和混合/纯文本章节仍保留 WebView。
+- 尚未闭合：高级 CSS counters/quotes 伪元素与更多布局属性；mixed/plain-text 用户 CSS；本地 EPUB/MOBI/PDF/SVG 实际解码端到端；标题图片/custom-font raster parity；ZhLayout metric/padding；完整 HighlightSpacing 组合；API 28/35 和真实章节端到端验收。
 
 ## 六阶段顺序
 
@@ -2214,15 +2221,15 @@
 5. 批量正文、缓存 token 与持久化。
 6. 只有前五阶段闭合后才做坏坏猫 UI 集成和完整验收；保留现有 UI，不以 UI 遮盖引擎缺口。
 
-## 唯一下一步（record 1859 后）
+## 唯一下一步（record 1886 后）
 
-继续第三类真实分页闭环，按依赖顺序推进：
-1. HTML/CSS：1832 已支持常用结构/属性选择器，1833 修复 `:not()` 特异性，1834 接入 `+`/`~` 兄弟组合器；1850 接入支持的行内/嵌入文本 CSS，1852 补齐 last/only/nth-last/empty 结构选择器；1857 已补齐带引号/转义的 CSS 规则边界扫描，1859 已接入基础 ::before/::after 字符串与 attr() 内容；1861 已通过 AnalyzeUrl 的真实书源/正文请求上下文接入外部样式表。下一步补齐 @import、@font-face 与字体/资源缓存生命周期，不支持的 at-rule/布局属性继续 fail-closed。
-2. 字体：补齐 @font-face 与本地/网络字体供应、缓存和请求生命周期；record 1846 已接入用户选定 TTF/OTF/content URI 字体，1848 对齐标题字号偏移和字重，仍需验证字体替换重测与 request fence。
-3. 图片/标题图片/ZhLayout：闭合 metric/padding、image-placeholder 高亮绘制/间距和点击/朗读映射。
-4. HighlightSpacing：1841 已恢复 pinned 的 paragraph-first-line 标点压缩门控，1853 对齐 justified column 的真实 glyph advance，1854 补齐 metric-changing highlight 的完整 paint advance，1856 修正 explicit reserveTextSpace 与 adjacent-image 双重预留；继续核对完整 Insets/ParagraphEdge、显式水平 padding、metric+PILL、HTML/image/title 跨软换行/跨页邻接与 review gap。
-5. 仿真卷页：逐项验证 GradientDrawable 的颜色、边界、旋转/裁剪和 Canvas raster parity；1837 纠正阴影方向；1838 进一步对齐透明 alpha、整数边界、Bezier 中点截断和第二条前页阴影范围。1830/1831/1837/1838/1839/1840/1841 回归仍待执行。
-6. 第三类全部闭合后，再按授权执行 API 28/35、第一层与完整验收；现有 Android/JUnit 未运行项目继续标注 NOT EXECUTED。
+继续第三类原生分页真实闭环，按依赖顺序推进：
+1. 图片/标题图片：以 1886 修复的请求上下文为基线，核对标题图片与正文图片共用的缓存、SVG 解码、图片占位符高亮/间距、点击和朗读 source-map；补齐尺寸变化后的重测与请求代次。
+2. ZhLayout：逐项对照固定上游标点压缩、中文排版 metric、软换行、段落边界及 padding，保证测量/绘制一致。
+3. HighlightSpacing：完成 Insets/ParagraphEdge、显式水平 padding、metric+PILL、HTML/image/title 跨软换行/跨页邻接和 review gap 组合。
+4. CSS：在 fail-closed 边界内补齐有明确上游语义的伪元素 counters/quotes 与布局属性；mixed/plain-text 用户 CSS 只有在测量/绘制语义完整时才切 native，否则保留 WebView。
+5. 本地格式与图像：用真实书籍资源验证 EPUB/MOBI/PDF 图片缓存、SVG 位图解码、标题图片、点击及章节 source-map；修复所有实际调用链缺陷。
+6. 第三类源代码闭合后，再按单独授权执行 API 28/35、第一层与完整验收。所有尚未执行的测试保持 NOT EXECUTED。
 
 ## 执行边界
 

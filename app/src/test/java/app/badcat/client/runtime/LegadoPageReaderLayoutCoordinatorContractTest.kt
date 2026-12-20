@@ -81,8 +81,16 @@ class LegadoPageReaderLayoutCoordinatorContractTest {
         assertTrue(view.contains("cachedFile?.takeIf { it.isFile && it.extension.equals(\"svg\", true) }"))
         assertTrue(view.contains("SvgUtils.createBitmap("))
         assertTrue(view.contains("requestGeneration != imageRequestGeneration"))
-        assertTrue(view.contains("imageFallbackJobs.values.toList().forEach(Job::cancel)"))
+        assertTrue(view.contains("imageFallbackJobs.values.toList().forEach { it.cancel() }"))
         assertTrue(view.contains("imageFallbackJobs.remove(url)?.cancel()"))
+        assertTrue(view.contains(".distinctBy { it.source }"))
+        assertTrue(view.contains("private fun requestImage(column: LegadoPageImageColumn)"))
+        assertTrue(view.contains("val imageSize = column.imageSize"))
+        assertTrue(view.contains("val cachedFile = runCatching"))
+        assertTrue(view.contains("imageSize.widthPx"))
+        assertTrue(view.contains("imageSize.heightPx"))
+        assertTrue(view.indexOf("val cachedFile = runCatching") < view.indexOf("val target = object : CustomTarget<Bitmap>()"))
+        assertFalse(view.contains("private fun requestImage(url: String)"))
     }
 
     @Test

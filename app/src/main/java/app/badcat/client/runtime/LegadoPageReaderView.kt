@@ -1180,14 +1180,20 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
             .flatMap { it.columns.asSequence() }
             .filterIsInstance<LegadoPageImageColumn>()
             .filter { it.reviewCount == null }
-            .map { it.source }
-            .filter(String::isNotBlank)
-            .distinct()
+            .filter { it.source.isNotBlank() }
+            .distinctBy { it.source }
             .forEach(::requestImage)
     }
 
-    private fun requestImage(url: String) {
+    private fun requestImage(column: LegadoPageImageColumn) {
+        val url = column.source
         if (url in targets || bitmaps[url] != null || sourceId.isBlank()) return
+        val imageSize = column.imageSize
+        // Capture the book-scoped file and measured dimensions before creating the
+        // asynchronous target; both belong to this exact immutable image column.
+        val cachedFile = runCatching {
+            imageFileResolver?.invoke(url)?.takeIf { it.isFile }
+        }.getOrNull()
         val requestGeneration = imageRequestGeneration
         val target = object : CustomTarget<Bitmap>() {
             override fun onResourceReady(resource: Bitmap, transition: Transition<in Bitmap>?) {
@@ -1209,8 +1215,8 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                     val bitmap = withContext(Dispatchers.IO) {
                         SvgUtils.createBitmap(
                             svgFile.absolutePath,
-                            column.imageSize.widthPx,
-                            column.imageSize.heightPx,
+                            imageSize.widthPx,
+                            imageSize.heightPx,
                         )
                     }
                     if (requestGeneration != imageRequestGeneration || chapter == null) return@launch
@@ -1233,7 +1239,6 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
         targets[url] = target
         val matcher = AnalyzeUrl.paramPattern.matcher(url)
         val requestUrl = if (matcher.find()) url.substring(0, matcher.start()) else url
-        val cachedFile = runCatching { imageFileResolver?.invoke(url)?.takeIf { it.isFile } }.getOrNull()
         Glide.with(this)
             .asBitmap()
             // Local book resources are stored under BookHelp's book-scoped image cache.

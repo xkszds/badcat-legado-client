@@ -1,3 +1,11 @@
+## 1886 — 修复原生阅读器图片请求作用域并闭合 SVG 回退调用链（SOURCE + JVM CONTRACT REGRESSION ADDED; NOT RUN）
+
+- 日期：2026-12-20；基于 main `fb2338f876ec6a7774139c3b1237a82b8ed41ff0`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
+- 根因：`requestImage(url)` 的异步 Glide 回调引用了方法作用域之外的 `cachedFile` 与 `column`，但两者原先在目标对象之后/其他方法上下文中定义，SVG 解码尺寸和缓存文件并未与请求绑定；该实现存在编译级错误。
+- 修复：页面请求保留去重后的不可变 `LegadoPageImageColumn`；请求开始时捕获该列的尺寸与书籍作用域缓存文件，再创建 Glide target；SVG 失败回退只使用同一列尺寸和同一缓存文件；保留 sourceId、request generation、View detach 清理与 Glide source-origin 选项。真实 `SourceBookActivity → BookHelp.getImage → setImageFileResolver → ReaderView` 调用链无需旁路。
+- 更新 reader contract regression，锁定列上下文传递、缓存文件先于异步 target 捕获、尺寸绑定及按 source 去重。
+- 测试、编译、API 28/35 和真实 EPUB/PDF/MOBI/SVG 章节验收均 NOT RUN；未启动 CI、未构建 APK、未访问服务器、未修改原始 APK/数据。
+
 ## 1885 — Preserve supported font-variant-caps in saved reader CSS profiles (SOURCE + JVM REGRESSION ADDED; NOT RUN)
 
 - 日期：2026-12-20；基于 main `af60eef088874c5154d7f5cf03dc44ebfdcf6569`。
