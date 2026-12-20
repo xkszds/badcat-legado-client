@@ -159,6 +159,7 @@ class LegadoReplaceRuleCodecTest {
             LegadoReplaceRuleCodec.decode("""{"id":1,"isEnabled":1}""")
         }
     }
+
     @Test
     fun decodesLegacyAliasesAndPersistsTheGeneratedUpstreamId() {
         val legacy = LegadoReplaceRuleCodec.decode(
@@ -172,7 +173,7 @@ class LegadoReplaceRuleCodecTest {
         assertTrue(legacy.scopeRule.enabled)
         assertTrue(legacy.isRegex)
         assertEquals(7, legacy.scopeRule.order)
-        assertTrue(legacy.rawJson.contains("\\\"id\\\":${legacy.scopeRule.id}"))
+        assertTrue(legacy.rawJson.contains("\"id\":${legacy.scopeRule.id}"))
 
         val reread = LegadoReplaceRuleCodec.decode(LegadoReplaceRuleCodec.encode(listOf(legacy))).single()
         assertEquals(legacy.scopeRule.id, reread.scopeRule.id)
@@ -193,8 +194,8 @@ class LegadoReplaceRuleCodecTest {
         val enabled = LegadoReplaceRuleCodec.withEnabled(legacy, true)
         assertTrue(enabled.scopeRule.enabled)
         val exported = LegadoReplaceRuleCodec.encode(listOf(enabled))
-        assertTrue(exported.contains("\\\"enable\\\":true"))
-        assertFalse(exported.contains("\\\"isEnabled\\\""))
+        assertTrue(exported.contains("\"enable\":true"))
+        assertFalse(exported.contains("\"isEnabled\""))
     }
 
     @Test
@@ -223,7 +224,7 @@ class LegadoReplaceRuleCodecTest {
         assertEquals(12L, rule.scopeRule.id)
         assertEquals("123", rule.name)
         assertEquals("true", rule.pattern)
-        assertEquals("{\\\"v\\\":1}", rule.replacement)
+        assertEquals("{\"v\":1}", rule.replacement)
         assertTrue(rule.scopeRule.enabled)
         assertFalse(rule.isRegex)
         assertEquals(500L, rule.timeoutMillisecond)

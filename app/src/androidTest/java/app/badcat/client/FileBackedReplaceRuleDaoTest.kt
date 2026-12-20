@@ -56,6 +56,7 @@ class FileBackedReplaceRuleDaoTest {
             }
         }
     }
+
     @Test
     fun legacyImportUsesLastDuplicateAndPersistsEnableAlias() {
         val context = ApplicationProvider.getApplicationContext<Context>()
@@ -94,8 +95,8 @@ class FileBackedReplaceRuleDaoTest {
             val disabled = (runBlocking { catalog.all() } as EngineResult.Success)
                 .value.single { it.scopeRule.id == id }
             assertFalse(disabled.scopeRule.enabled)
-            assertTrue(disabled.rawJson.contains("\\\"enable\\\":false"))
-            assertFalse(disabled.rawJson.contains("\\\"isEnabled\\\""))
+            assertTrue(disabled.rawJson.contains("\"enable\":false"))
+            assertFalse(disabled.rawJson.contains("\"isEnabled\""))
         } finally {
             runBlocking {
                 catalog.remove(id)
