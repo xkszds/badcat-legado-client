@@ -230,6 +230,22 @@ class LegadoPageHtmlCssNativeTest {
     }
 
     @Test
+    fun htmlHighlightParagraphInsetsSubtractExistingPageMarginsLikePinnedUpstream() {
+        assertEquals(10, LegadoPageHtmlLayoutProducer.paragraphEdgeInsetPx(
+            paddingPx = 12f, lineWidthPx = 300,
+            pagePaddingLeftPx = 8, pagePaddingRightPx = 6,
+        ))
+        assertEquals(0, LegadoPageHtmlLayoutProducer.paragraphEdgeInsetPx(
+            paddingPx = 12f, lineWidthPx = 300,
+            pagePaddingLeftPx = 16, pagePaddingRightPx = 18,
+        ))
+        assertEquals(99, LegadoPageHtmlLayoutProducer.paragraphEdgeInsetPx(
+            paddingPx = 80f, lineWidthPx = 100,
+            pagePaddingLeftPx = 0, pagePaddingRightPx = 0,
+        ))
+    }
+
+    @Test
     fun supportedCssPublishesNativeStyledColumns() {
         val result = LegadoPageHtmlLayoutProducer.produce(
             html = "<span style='color:#ff0000;background-color:#00ff00;font-size:24px;font-weight:bold'>Styled</span>",

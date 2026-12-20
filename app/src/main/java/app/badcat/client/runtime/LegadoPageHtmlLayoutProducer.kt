@@ -54,6 +54,8 @@ internal object LegadoPageHtmlLayoutProducer {
         imageSizes: Map<String, LegadoPageImageSize>,
         visibleWidthPx: Int,
         visibleHeightPx: Int = 0,
+        pagePaddingLeftPx: Int = 0,
+        pagePaddingRightPx: Int = 0,
         isScrollPageAnimation: Boolean = false,
         imageParagraphSpacingPx: Float = 0f,
         imageTouchExtensionPx: Float = 0f,
@@ -106,7 +108,10 @@ internal object LegadoPageHtmlLayoutProducer {
             return incomplete(emptyList(), chapterStartUtf16 + spanned.length, topPx,
                 "html-replacement-span-unsupported")
         }
-        val edgeSpanned = applyParagraphEdges(spanned, chapterStartUtf16, paragraphEdges, lineWidthPx)
+        val edgeSpanned = applyParagraphEdges(
+            spanned, chapterStartUtf16, paragraphEdges, lineWidthPx,
+            pagePaddingLeftPx, pagePaddingRightPx,
+        )
         val paddingResult = applyHighlightStyles(edgeSpanned, chapterStartUtf16, highlightRanges, paragraphEdges, paint)
         val measuredSpanned = paddingResult.first
         val paddingInsets = paddingResult.second
@@ -329,11 +334,27 @@ internal object LegadoPageHtmlLayoutProducer {
      * StaticLayout. The HTML/source UTF-16 stream is unchanged; only paragraph
      * leading margins are added to the Spanned snapshot used for measurement.
      */
+    internal fun paragraphEdgeInsetPx(
+        paddingPx: Float,
+        lineWidthPx: Int,
+        pagePaddingLeftPx: Int,
+        pagePaddingRightPx: Int,
+    ): Int {
+        require(paddingPx.isFinite() && paddingPx >= 0f)
+        require(lineWidthPx > 0 && pagePaddingLeftPx >= 0 && pagePaddingRightPx >= 0)
+        val edge = ceil(paddingPx).toInt()
+        val left = (edge - pagePaddingLeftPx).coerceAtLeast(0)
+        val right = (edge - pagePaddingRightPx).coerceAtLeast(0)
+        return (left + right).coerceAtMost(lineWidthPx - 1)
+    }
+
     private fun applyParagraphEdges(
         source: Spanned,
         chapterStartUtf16: Int,
         paragraphEdges: List<LegadoPageHighlightSpacing.ParagraphEdge>,
         lineWidthPx: Int,
+        pagePaddingLeftPx: Int,
+        pagePaddingRightPx: Int,
     ): Spanned {
         if (paragraphEdges.isEmpty() || source.isEmpty()) return source
         val padded = SpannableString(source)
@@ -346,10 +367,11 @@ internal object LegadoPageHtmlLayoutProducer {
             val padding = paragraphEdges.asSequence()
                 .filter { it.startUtf16 < globalEnd && it.endUtf16 > globalStart }
                 .maxOfOrNull { it.paddingPx } ?: 0f
-            // The page viewport has already removed its outer left/right padding.
-            // Match upstream's LeadingMarginSpan.Standard(leftInset + rightInset).
-            val sideInset = ceil(padding).toInt()
-            val inset = (sideInset * 2).coerceAtMost(lineWidthPx - 1)
+            // Match pinned TextChapterLayout.highlightLineInsets: reserve only
+            // the part of highlight padding not already supplied by page margins.
+            val inset = paragraphEdgeInsetPx(
+                padding, lineWidthPx, pagePaddingLeftPx, pagePaddingRightPx,
+            )
             if (inset > 0) {
                 padded.setSpan(LeadingMarginSpan.Standard(inset), start, end, Spanned.SPAN_PARAGRAPH)
             }

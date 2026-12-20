@@ -1,3 +1,9 @@
+## 1882 — Match upstream HTML highlight paragraph insets without double-counting page margins (SOURCE + ANDROID REGRESSION ADDED; NOT RUN)
+
+- 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- Compared pinned `TextChapterLayout.highlightLineInsets()` and `setTypeHtml()`: the upstream LeadingMarginSpan reserves only the deficit beyond existing left/right page padding. The native HTML producer previously reserved twice the full edge padding, over-narrowing lines whenever the configured page margins were nonzero. The measured HTML path now carries both viewport margins through the live coordinator/body producer and computes `max(edge-left,0)+max(edge-right,0)`, capped to the available line width.
+- Added Android regression coverage for asymmetric margins, margins already larger than the highlight edge, and the width cap. Tests/compile/API 28/35 NOT RUN. No CI/workflow/APK/server/device action.
+
 ## 1881 — Fail closed for reader container rules that cannot be represented without wrapper nodes (SOURCE + REGRESSION UPDATED; NOT RUN)
 
 - 日期：2026-12-20；基于 main `b9189365d6a0d3dd94ecac3dd2b751ba6277fc5f`。
