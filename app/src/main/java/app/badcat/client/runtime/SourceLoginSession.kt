@@ -230,6 +230,8 @@ class RhinoSourceLoginExtensions(
         evaluationCallbacks.batchContextProvider()
     }
 
+    @Volatile private var activeSourceNavigationContext: CoroutineContext? = sourceNavigationContext
+
     @Volatile private var activeSourceModel: BookSource? = sourceModel
     @Volatile private var activePinnedSourceRawJson: String? = sourceModel?.rawJson?.takeIf(String::isNotBlank)
     @Volatile private var activePinnedSourceModel: LegadoBookSource? = sourceModel?.let {
@@ -328,7 +330,6 @@ class RhinoSourceLoginExtensions(
             field = value
             activeSourceModel?.jsLib = value
         }
-    @Volatile private var activeSourceNavigationContext: CoroutineContext? = sourceNavigationContext
 
     @JvmSynthetic
     @Synchronized
