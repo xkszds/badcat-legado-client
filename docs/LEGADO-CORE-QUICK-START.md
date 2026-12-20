@@ -1,3 +1,5 @@
+> **项目分类权威入口**：五大类职责见 `docs/PROJECT-TASK-CATEGORIES.md`。原生阅读器/分页属于第二类，Legado 运行时属于第三类；第三类六项不构成新的项目大类。
+
 ## Third-category core phase 3 — BaseSource.evalJS baseUrl identity parity (SOURCE + REGRESSION ADDED; NOT RUN)
 
 - Pinned `BaseSource.evalJS()` binds `baseUrl = getKey()`; pinned BookSource.getKey() returns bookSourceUrl. Badcat's source identity URL is `source.id`, distinct from request-resolution `source.baseUrl`.
@@ -2405,7 +2407,7 @@
 ## 当前基线
 
 - 仓库：xkszds/badcat-legado-client；唯一开发分支：main；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a。
-- 最新第三类总索引记录：1902（第三类第 1 项：官方模型/无损序列化中的 BookSource 双向映射，第一项仍进行中；该记录不代表第一项整体完成）。独立分页迁移的最新记录为 1901（text-indent 正则复核）；分页记录不能替代第三类六项顺序状态。
+- 最新第三类总索引记录：1902（第三类第 1 项：官方模型/无损序列化中的 BookSource 双向映射，第一项仍进行中；该记录不代表第一项整体完成）。第二类阅读器索引中的最新迁移记录包括 1901（text-indent 正则复核）；它不属于第三类编号/阶段状态。
 - 1895 固定漫画 Glide 请求创建时的 Book/BookSource snapshot，并将 bookUrl/source key 纳入磁盘缓存身份；修复重复 onDetachedFromWindow 编译级声明，合并图片/模拟页/review bitmap 清理。回归已添加，未运行。
 - 1894 修复 Glide 磁盘缓存忽略 sourceOrigin/manga 解码身份的问题：将书源身份和解码模式纳入稳定缓存键，避免跨书源错误复用图片；Android regression 已添加，未运行.
 - 1893 修复高亮邻接时图片列被横向压缩的问题：相邻 ImageColumn 按最大 before inset 整体平移并保留原始宽度，避免重复高亮累积缩窄；Android regression 已添加，未运行。
@@ -2434,25 +2436,20 @@
 5. 批量正文、缓存 token 与持久化。
 6. 只有前五阶段闭合后才做坏坏猫 UI 集成和完整验收；保留现有 UI，不以 UI 遮盖引擎缺口。
 
-## 独立原生分页迁移状态（与第三类六项顺序完全分开；不可用于解释“第三类第三阶段”）
+## 第二类：原生阅读器与分页迁移状态（不属于第三类）
 
-继续第三类原生分页真实闭环，按依赖顺序推进：
-1. 图片/标题图片：1886–1895 已修复异步请求上下文、nullable SVG 尺寸回退、Glide 成功资源生命周期、普通翻页缓存复用和书源作用域磁盘缓存身份；继续核对尺寸变化后的重测、图片占位符高亮/间距、点击和朗读 source-map；漫画请求已绑定创建时的 Book/BookSource，仍需真实章节端到端验证。
-2. ZhLayout：逐项对照固定上游标点压缩、中文排版 metric、软换行、段落边界及 padding，保证测量/绘制一致。
-3. HighlightSpacing：完成 Insets/ParagraphEdge、显式水平 padding、metric+PILL、HTML/image/title 跨软换行/跨页邻接和 review gap 组合。
-4. CSS：在 fail-closed 边界内补齐有明确上游语义的伪元素 counters/quotes 与布局属性；mixed/plain-text 用户 CSS 只有在测量/绘制语义完整时才切 native，否则保留 WebView。
-5. 本地格式与图像：用真实书籍资源验证 EPUB/MOBI/PDF 图片缓存、SVG 位图解码、标题图片、点击及章节 source-map；修复所有实际调用链缺陷。
-6. 第三类源代码闭合后，再按单独授权执行 API 28/35、第一层与完整验收。所有尚未执行的测试保持 NOT EXECUTED。
+原生分页、Canvas、章节排版、字体/CSS、阅读器图片、高亮和阅读状态全部归项目第二类，详见 `02-READER-INDEX.md`。第三类只负责产出章节数据、书源资源引用和引擎缓存；第三类第 4 项的“分页”仅指多页搜索/目录/正文数据抓取。
+
+- 当前阅读器工作仍需按第二类索引逐项闭环：图片/标题图片请求与显示生命周期、ZhLayout 测量/绘制一致性、HighlightSpacing 组合、原生 CSS 支持边界、EPUB/MOBI/PDF/SVG 等本地资源 E2E、阅读器交互与状态接线。
+- WebView fallback 保留，不能仅因部分 CSS 或图片功能接入就宣称原生阅读器完成。
+- 记录 1684、1757、1760、1771、1805、1808、1819–1821、1846、1886–1900 等已迁入第二类索引，原编号与 NOT RUN 状态保持不变。
+- 这些工作不改变第三类六项顺序，不得用于解释“第三类第三阶段”，也不得计入第三类阶段完成状态。
 
 ## 执行边界
 
-- 用户说“第三类第三阶段”时必须先映射为六项顺序第 3 项 Rhino/BaseSource/JS 生命周期；不允许因分页迁移记录或聊天上下文切换为原生分页。若前两项未闭合，先完成前置项。
-- 原始 APK 和原始本地数据只读，不覆盖、不迁移、不修改；不访问服务器、不使用 SSH 服务器。
-- 第三阶段全部闭合前，不启动第一层 CI 或八大类完整验收；不修改 workflow、不触发 CI、不构建 APK，除非用户明确授权。
-- 每次写入前重新读取 main HEAD/tree 和目标文件；单一 main、fast-forward、force=false、expected_sha 精确匹配；提交信息使用 [skip ci]。
-- 生产代码、回归测试和相关清单同一原子提交；测试源码未执行时必须标注 NOT EXECUTED。
-- 不用 DTO、Any?、marker、空实现或伪造回调冒充上游闭合；正常使用故障优先，避免大规模兼容性重写。
-- PoC-3 nested AJAX 仍 NOT APPROVED；六项 gate 必须真实执行并全部通过后才可开启。
+- 用户说“第三类第三阶段”时，唯一含义是第三类六项中的第 3 项 Rhino/BaseSource/JS 生命周期。
+- 用户说“原生分页/阅读器分页”时，进入第二类并查阅 `02-READER-INDEX.md`。
+- 原始 APK 和原始本地数据只读；不访问服务器；CI、workflow、APK 构建和验证仍遵守单独授权边界。
 
 
 ## 1709 — Map standalone and inline image tags to one measured UTF-16 placeholder (PHASE 3; SOURCE + ANDROID REGRESSION UPDATED, NOT RUN)

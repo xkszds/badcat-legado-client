@@ -1,3 +1,5 @@
+> Category ownership is defined by `docs/PROJECT-TASK-CATEGORIES.md`. The five categories are Badcat UI, Reader, Legado runtime, AdBlock/AdMark, and PPRule. The Legado six-item order is internal to category three only.
+
 # Integration architecture
 
 ## Product direction
@@ -19,20 +21,20 @@ These are static inspection clues only. They do not prove the exact runtime call
 ### 1. Host UI and compatibility layer
 
 Responsibilities:
-- Preserve existing page hierarchy, navigation, labels, controls, reader gestures and settings behavior.
+- Preserve existing non-reader page hierarchy, navigation, labels, controls and settings behavior. Reader gestures, reading controls, pagination and chapter presentation belong to the reader subsystem (second category), not the general host-UI category.
 - Translate existing UI actions into engine operations.
 - Convert engine data into the host's existing view models.
 - Keep the original APK immutable as a reference.
 
 No UI rewrite should be undertaken merely to make engine integration easier.
 
-### 2. Reading engine port
+### 2. Legado runtime engine port (third category)
 
 The platform-neutral contract lives in `integration-contract/`. It defines the minimum operations the host needs: source listing, search, book detail, chapter listing, chapter content, and replacement-rule application.
 
 A complete Legado adapter is not implemented yet. The build pins upstream revision `330e606c4d57e08adc056ff8ab7a4132c784da9` and retrieves the Rhino JAR plus selected Rhino extension sources during CI, but the host still lacks the full AnalyzeUrl / AnalyzeRule app-level runtime and host objects. The Legado Android app's HTTP API is not an embedded SDK, and its ContentProvider is not an in-process engine.
 
-### 3. Legado implementation adapter
+### 3. Legado implementation adapter (third category)
 
 Expected responsibilities:
 - Book source models and persistence.
@@ -43,7 +45,25 @@ Expected responsibilities:
 
 Do not assume `:modules:book` plus `:modules:rhino` alone provide the full app-level book-source engine.
 
-### 4. Purification pipeline
+### 4. Reader subsystem (second category)
+
+Responsibilities:
+- Consume normalized chapter content from the Legado runtime.
+- Own native Canvas measurement/layout, pagination, scrolling/simulation/double-page modes, typography/CSS rendering, images, highlights, reading progress/bookmarks and read-aloud behavior.
+- Keep WebView fallback until the native chapter and all reader interactions/state are fully wired.
+- Do not own source-rule execution, network retrieval, search/detail/TOC extraction or engine cache tokens.
+
+Native reader pagination is not a Legado runtime phase and must be tracked in `02-READER-INDEX.md`.
+
+### 5. AdBlock / AdMark subsystem (fourth category)
+
+Owns Badcat page-ad identification, filtering and marking. It remains separate from Legado book-source rules and PPRule.
+
+### 6. PPRule subsystem (fifth category)
+
+Owns the PPRule domain for novel, comic and video rule identification and processing. It must not be merged with AdBlock/AdMark or the general Legado runtime.
+
+### 7. Purification pipeline boundaries
 
 Keep separate rule domains and execution points:
 
@@ -65,7 +85,7 @@ Badcat's existing purification behavior has only been statically mapped from APK
 5. Text replacement runs only on the intended text payload; page and video purification run in their own domains.
 6. Errors are returned as typed results so the original UI can show understandable feedback.
 
-## Staged delivery
+## Staged delivery (implementation sequencing only; not the five-category taxonomy)
 
 - Stage A — repository baseline and contracts (in progress).
 - Stage B — pinned Legado dependency/source review and license inventory.

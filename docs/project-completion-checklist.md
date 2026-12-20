@@ -1,3 +1,10 @@
+## 2026-12-20 — 五大类任务边界重整（仅分类与文档迁移，不改变完成状态）
+
+- 按唯一职责重新划分五大类：第一类 Badcat UI；第二类原生阅读器/分页/排版；第三类 Legado 运行时；第四类 AdBlock/AdMark；第五类 PPRule（小说、漫画、视频）。权威定义见 `docs/PROJECT-TASK-CATEGORIES.md`。
+- 修正第三类第六项：仅为 Legado Android 宿主接入与引擎端到端验收，不再包含 Badcat UI 集成或原生阅读器分页。
+- 将此前误登记在第三类索引中的 24 条可识别阅读器/分页记录，按原编号和原文迁入 `02-READER-INDEX.md`；第三类索引保留 Legado 运行时记录。原始实现、提交、测试状态及历史编号不变；分类迁移不代表功能完成。
+- 本次只修改分类/索引/架构文档；未运行测试、未构建 APK、未启动 CI、未修改 workflow、未访问服务器或原始 APK/数据。
+
 ## 2026-12-20 — 第三类核心第三阶段 BaseSource baseUrl 身份语义修复（未验证）
 
 - 固定上游 `BaseSource.evalJS()` 将 `baseUrl` 绑定到 `getKey()`；`BookSource.getKey()` 返回 `bookSourceUrl`。本地运行时中该身份对应 `source.id`，而 `source.baseUrl` 是请求解析基址。
