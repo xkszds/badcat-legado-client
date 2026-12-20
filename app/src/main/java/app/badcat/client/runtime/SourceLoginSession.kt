@@ -235,10 +235,20 @@ class RhinoSourceLoginExtensions(
     @Volatile private var activePinnedSourceModel: LegadoBookSource? = sourceModel?.let {
         materializePinnedSource(sourceId, it.rawJson)
     }
-    @Volatile private var activePinnedSourceBinding: BaseSource? = activePinnedSourceModel?.withSourceNavigationContext(
-        sourceNavigationContext ?: EmptyCoroutineContext,
-        currentBatchContextProvider,
-    )
+    @Volatile private var runtimeSourceJsoupRequest: SourceJsoupRequest? = null
+    @Volatile private var runtimeSourceNestedAjaxRequest: SourceNestedAjaxRequest? = null
+    @Volatile private var runtimeSourceNestedAjaxBatchRequest: SourceNestedAjaxBatchRequest? = null
+
+    @Volatile private var activePinnedSourceBinding: BaseSource? = rebuildPinnedSourceBinding()
+
+    private fun rebuildPinnedSourceBinding(): BaseSource? =
+        activePinnedSourceModel?.withSourceNavigationContext(
+            activeSourceNavigationContext ?: sourceNavigationContext ?: EmptyCoroutineContext,
+            currentBatchContextProvider,
+            runtimeSourceJsoupRequest,
+            runtimeSourceNestedAjaxRequest,
+            runtimeSourceNestedAjaxBatchRequest,
+        )
 
     @JvmSynthetic
     @Synchronized
@@ -278,10 +288,7 @@ class RhinoSourceLoginExtensions(
             val nextPinnedSource = materializePinnedSource(sourceId, rawJson)
             activePinnedSourceModel = nextPinnedSource
             activePinnedSourceRawJson = rawJson
-            activePinnedSourceBinding = activePinnedSourceModel?.withSourceNavigationContext(
-                activeSourceNavigationContext ?: EmptyCoroutineContext,
-                currentBatchContextProvider,
-            )
+            activePinnedSourceBinding = rebuildPinnedSourceBinding()
         }
         concurrentRate = model.concurrentRate
         loginUrl = model.loginUrl
@@ -327,10 +334,7 @@ class RhinoSourceLoginExtensions(
     @Synchronized
     internal fun updateSourceNavigationContext(context: CoroutineContext?) {
         activeSourceNavigationContext = context
-        activePinnedSourceBinding = activePinnedSourceModel?.withSourceNavigationContext(
-            context ?: EmptyCoroutineContext,
-            currentBatchContextProvider,
-        )
+        activePinnedSourceBinding = rebuildPinnedSourceBinding()
     }
 
     /** The real pinned BookSource model retained for this source key and raw-JSON snapshot. */
@@ -345,14 +349,12 @@ class RhinoSourceLoginExtensions(
         sourceJsoupRequest: SourceJsoupRequest,
         sourceNestedAjaxRequest: SourceNestedAjaxRequest? = null,
         sourceNestedAjaxBatchRequest: SourceNestedAjaxBatchRequest? = null,
-    ): BaseSource? =
-        activePinnedSourceModel?.withSourceNavigationContext(
-            activeSourceNavigationContext ?: EmptyCoroutineContext,
-            currentBatchContextProvider,
-            sourceJsoupRequest,
-            sourceNestedAjaxRequest,
-            sourceNestedAjaxBatchRequest,
-        )
+    ): BaseSource? {
+        runtimeSourceJsoupRequest = sourceJsoupRequest
+        runtimeSourceNestedAjaxRequest = sourceNestedAjaxRequest
+        runtimeSourceNestedAjaxBatchRequest = sourceNestedAjaxBatchRequest
+        return rebuildPinnedSourceBinding().also { activePinnedSourceBinding = it }
+    }
 
     /** In this engine contract, BookSource.id carries bookSourceUrl; baseUrl is only the request base. */
     /** Pinned BookSource.getKey() is bookSourceUrl, not the request baseUrl. */
