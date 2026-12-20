@@ -4,7 +4,7 @@
 - 根因一：漫画 Glide 请求在 fetcher 执行时才读取全局 `MangaImageContext`。如果阅读器在请求排队期间切换漫画书籍，旧 URL 可能使用新书的 Book/BookSource 进行 AnalyzeUrl 和 ImageUtils.decode，缓存身份也无法区分同源不同书的书籍级解密结果。
 - 修复一：在 `buildLoadData` 时原子捕获 Book/BookSource snapshot，将 bookUrl、source key 纳入 Glide source/disk cache key，并将同一 snapshot 传给 fetcher；请求解析、限速、cookie 和解密始终使用该请求所属上下文，不再在异步执行时读取可变全局状态。
 - 根因二：`LegadoPageReaderView` 存在两个同签名 `onDetachedFromWindow` override，属于 Kotlin 编译级重复声明；较早的 override 还会遗漏模拟页 bitmap 与 review icon bitmap 清理。
-- 修复二：删除不完整重复 override，保留统一 detach 清理路径；新增 contract regression 锁定唯一 override 及图片请求、模拟页和 review bitmap 的生命周期清理。新增 Android regression 锁定同 URL 不同漫画 Book 的 cache key 隔离。
+- 修复二：删除不完整重复 override，保留统一 detach 清理路径；新增 contract regression 锁定唯一 override 及图片请求、模拟页和 review bitmap 的生命周期清理。新增 Android regression：锁定同 URL 不同漫画 Book 的 cache key 隔离，并直接构造 fetcher、在异步请求启动前切换全局 MangaImageContext，验证实际 HTTP source/header 仍来自创建请求时捕获的 Book/BookSource。
 - 源码与回归测试已写入 main；Gradle/JUnit/Android 编译、API 28/35 和真实跨书漫画图片 E2E 均 NOT RUN。未启动 CI、未构建 APK、未访问服务器、未修改原始 APK/数据。
 
 ## 1894 — 将书源身份与图片解码模式纳入 Glide 磁盘缓存键（SOURCE + ANDROID REGRESSION ADDED; NOT RUN）
@@ -2298,7 +2298,7 @@
 ## 唯一下一步（record 1895 后）
 
 继续第三类原生分页真实闭环，按依赖顺序推进：
-1. 图片/标题图片：1886–1895 已修复异步请求上下文、nullable SVG 尺寸回退、Glide 成功资源生命周期、普通翻页缓存复用和书源作用域磁盘缓存身份；继续核对尺寸变化后的重测、图片占位符高亮/间距、点击和朗读 source-map。
+1. 图片/标题图片：1886–1895 已修复异步请求上下文、nullable SVG 尺寸回退、Glide 成功资源生命周期、普通翻页缓存复用和书源作用域磁盘缓存身份；继续核对尺寸变化后的重测、图片占位符高亮/间距、点击和朗读 source-map；漫画请求已绑定创建时的 Book/BookSource，仍需真实章节端到端验证。
 2. ZhLayout：逐项对照固定上游标点压缩、中文排版 metric、软换行、段落边界及 padding，保证测量/绘制一致。
 3. HighlightSpacing：完成 Insets/ParagraphEdge、显式水平 padding、metric+PILL、HTML/image/title 跨软换行/跨页邻接和 review gap 组合。
 4. CSS：在 fail-closed 边界内补齐有明确上游语义的伪元素 counters/quotes 与布局属性；mixed/plain-text 用户 CSS 只有在测量/绘制语义完整时才切 native，否则保留 WebView。
