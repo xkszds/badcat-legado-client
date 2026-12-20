@@ -1,3 +1,10 @@
+## 1872 — Honor ordered CSS font-family fallback lists in native HTML spans (SOURCE + ANDROID REGRESSION ADDED; NOT RUN)
+
+- 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `3e55f88b0421285fdf344ac01197a963c8bd4d04`。
+- The native HTML CSS parser previously selected only the first comma-separated `font-family` value. A missing/unloaded custom family therefore rejected the entire native chapter even when a later generic family was valid; commas inside quoted family names were also split incorrectly.
+- Added a quote/escape-aware family-list tokenizer and select the first available loaded `@font-face` family or supported generic family in declaration order (including the `system-ui` alias). Malformed lists and lists with no resolvable family remain fail-closed to WebView. This does not fetch additional resources or change user-profile CSS permissions.
+- Added Android regressions for a quoted family name containing a comma followed by a valid generic fallback, and for malformed quoted input. Tests, Android compilation and API 28/35 rendering NOT RUN. No CI/workflow/APK/server/device/original-app/data action.
+
 ## 1871 — Match CSS @font-face selection order for weight and style (SOURCE + UNIT REGRESSION ADDED; NOT RUN)
 
 - 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `705fab58f05351d51268a45fa1076c326b2ffa34`。

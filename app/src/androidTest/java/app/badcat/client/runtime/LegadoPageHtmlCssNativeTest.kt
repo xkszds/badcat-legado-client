@@ -31,6 +31,28 @@ class LegadoPageHtmlCssNativeTest {
     }
 
     @Test
+    fun cssFontFamilyFallsThroughQuotedUnavailableFamilyToNextSupportedFamily() {
+        val html = """<span style="font-family:'Missing, Custom', monospace">Fallback</span>"""
+        val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(html, density = 1f)
+        assertEquals(null, parsed.unsupportedReason)
+        val paint = TextPaint()
+        parsed.spanned.getSpans(
+            0, parsed.spanned.length, MetricAffectingSpan::class.java,
+        ).forEach { it.updateMeasureState(paint) }
+        assertEquals(
+            android.graphics.Typeface.create("monospace", android.graphics.Typeface.NORMAL),
+            paint.typeface,
+        )
+    }
+
+    @Test
+    fun malformedQuotedCssFontFamilyRemainsFailClosed() {
+        val html = """<span style="font-family:'Missing, monospace">No partial fallback</span>"""
+        val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(html, density = 1f)
+        assertTrue(parsed.unsupportedReason != null)
+    }
+
+    @Test
     fun embeddedClassCssProducesNativeColorAndWeightSpans() {
         val html = "<style>.poem { color: red; font-weight: bold; }</style><span class='poem'>Verse</span>"
         val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(html, density = 1f)

@@ -850,6 +850,51 @@ internal object LegadoPageHtmlSpannedParser {
         override fun updateDrawState(textPaint: TextPaint) = apply(textPaint)
     }
 
+    private fun parseCssFontFamilyList(source: String): List<String>? {
+        val families = ArrayList<String>()
+        var tokenStart = 0
+        var quote: Char? = null
+        var escaped = false
+
+        fun appendToken(end: Int): Boolean {
+            val token = source.substring(tokenStart, end).trim()
+            if (token.isEmpty()) return false
+            val first = token.first()
+            val family = if (first == '"' || first == '\'') {
+                if (token.length < 2 || token.last() != first) return false
+                token.substring(1, token.length - 1)
+            } else {
+                if (token.any { it == '"' || it == '\'' }) return false
+                token
+            }
+            val normalized = family.trim().lowercase()
+            if (normalized.isEmpty()) return false
+            families += normalized
+            return true
+        }
+
+        for (index in source.indices) {
+            val char = source[index]
+            if (quote != null) {
+                if (escaped) escaped = false
+                else when (char) {
+                    '\\' -> escaped = true
+                    quote -> quote = null
+                }
+            } else {
+                when (char) {
+                    '"', '\'' -> quote = char
+                    ',' -> {
+                        if (!appendToken(index)) return null
+                        tokenStart = index + 1
+                    }
+                }
+            }
+        }
+        if (quote != null || escaped || !appendToken(source.length)) return null
+        return families
+    }
+
     private fun parseCssSpanSpec(
         source: String,
         density: Float,
@@ -878,16 +923,18 @@ internal object LegadoPageHtmlSpannedParser {
                 "color" -> color = parseCssColor(value) ?: return null
                 "background-color" -> background = parseCssColor(value) ?: return null
                 "font-family" -> {
-                    val candidate = value.split(',').firstOrNull()?.trim()?.trim('"', '\'')?.lowercase() ?: return null
-                    family = when (candidate) {
-                        "sans-serif", "serif", "monospace", "cursive", "fantasy",
-                        "sans-serif-condensed", "sans-serif-light", "sans-serif-medium",
-                        "sans-serif-black", "casual", "serif-monospace" -> candidate
-                        "system-ui" -> "sans-serif"
-                        else -> candidate.takeIf { family ->
-                            cssTypefaces.keys.any { it.startsWith("$family|") }
-                        } ?: return null
-                    }
+                    val candidates = parseCssFontFamilyList(value) ?: return null
+                    family = candidates.firstNotNullOfOrNull { candidate ->
+                        when (candidate) {
+                            "sans-serif", "serif", "monospace", "cursive", "fantasy",
+                            "sans-serif-condensed", "sans-serif-light", "sans-serif-medium",
+                            "sans-serif-black", "casual", "serif-monospace" -> candidate
+                            "system-ui" -> "sans-serif"
+                            else -> candidate.takeIf { name ->
+                                cssTypefaces.keys.any { it.startsWith("$name|") }
+                            }
+                        }
+                    } ?: return null
                 }
                 "font-weight" -> {
                     fontWeight = when (value.lowercase()) {

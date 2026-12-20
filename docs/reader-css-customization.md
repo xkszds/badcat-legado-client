@@ -71,3 +71,7 @@ CSS `vertical-align:super` and `sub` use Android's metric-affecting baseline spa
 
 
 The native @font-face resolver now follows CSS weight matching order: for requested 100–300 it searches lower weights first, for 400–500 it searches upward to 500 then downward then above 500, and for 600–900 it searches higher weights first. An available requested italic/normal face is preferred before weight fallback; the requested weight is then applied through Typeface.create.
+
+## Native CSS font-family fallback lists
+
+The native HTML Spanned parser preserves the order of comma-separated CSS font families, including quoted family names that contain commas. It selects the first loaded source `@font-face` family or supported Android generic family; `system-ui` maps to `sans-serif`. Malformed lists or lists with no supported candidate keep the WebView fallback rather than silently selecting an unrelated face.
