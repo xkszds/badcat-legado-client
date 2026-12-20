@@ -30,7 +30,7 @@ class SourceOpenUrlRuntimeContractTest {
         assertTrue(confirm.contains("EXTRA_SOURCE_ORIGIN"))
         val manifest = projectFile("src/main/AndroidManifest.xml").readText()
         val confirmActivity = manifest.substringAfter("android:name=\".SourceOpenUrlConfirmActivity\"")
-            .substringBefore("</activity>")
+            .substringBefore("/>")
         assertTrue(confirmActivity.contains("android:exported=\"false\""))
         assertTrue(!confirmActivity.contains("<intent-filter>"))
         assertTrue(manifest.contains("android:name=\"io.legado.app.ui.association.OnLineImportActivity\""))
