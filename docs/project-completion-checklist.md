@@ -1,3 +1,9 @@
+## 2026-12-21 — 第三类第三阶段 pinned Jsoup 响应解析器/字符集修复（未验证）
+
+- 响应适配器按 Content-Type 选择 HTML/XML parser；parse 从保留字节读取并允许 Jsoup 识别文档编码；body/readBody 随 charset(String) 更新解码。
+- 修正 281 新增 transport 测试中的 HTTP 行结束符；将 SourceHttpRequest 的 Jsoup 专用字段移动到构造器尾部，避免改变既有位置参数。
+- 新增 XML/Atom parse、StreamParser 和 GBK charset 回归源码。测试/编译 NOT RUN；未触发 CI、未构建 APK、未访问服务器。
+
 ## 2026-12-21 — 第三类第三阶段 pinned Jsoup HTTP 状态/压缩/响应上限语义修复（未验证）
 
 - 对齐 Jsoup 1.23.2：默认 HTTP 状态检查（200–399 返回、其余抛 HttpStatusException）、显式 gzip/deflate 解压但保留原响应头、解压后 2 MiB 默认响应上限，以及 timeout=0 无限等待。

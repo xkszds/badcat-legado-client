@@ -374,9 +374,9 @@ class OkHttpSourceRequestClientTest {
                     if (line.startsWith("Accept-Encoding:", true)) acceptedEncoding.set(line.substringAfter(':').trim())
                 }
                 socket.getOutputStream().write(
-                    ("HTTP/1.1 200 OK\\r\\nContent-Encoding: gzip\\r\\n" +
-                        "Content-Type: text/plain; charset=utf-8\\r\\n" +
-                        "Content-Length: ${compressed.size}\\r\\nConnection: close\\r\\n\\r\\n")
+                    ("HTTP/1.1 200 OK\r\nContent-Encoding: gzip\r\n" +
+                        "Content-Type: text/plain; charset=utf-8\r\n" +
+                        "Content-Length: ${compressed.size}\r\nConnection: close\r\n\r\n")
                         .toByteArray(StandardCharsets.ISO_8859_1),
                 )
                 socket.getOutputStream().write(compressed)
@@ -416,8 +416,8 @@ class OkHttpSourceRequestClientTest {
                 val reader = socket.getInputStream().bufferedReader(StandardCharsets.ISO_8859_1)
                 while (reader.readLine()?.isNotEmpty() == true) Unit
                 socket.getOutputStream().write(
-                    ("HTTP/1.1 200 OK\\r\\nContent-Type: text/plain; charset=utf-8\\r\\n" +
-                        "Content-Length: ${payload.size}\\r\\nConnection: close\\r\\n\\r\\n")
+                    ("HTTP/1.1 200 OK\r\nContent-Type: text/plain; charset=utf-8\r\n" +
+                        "Content-Length: ${payload.size}\r\nConnection: close\r\n\r\n")
                         .toByteArray(StandardCharsets.ISO_8859_1),
                 )
                 socket.getOutputStream().write(payload)

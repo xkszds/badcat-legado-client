@@ -4,10 +4,12 @@ import app.badcat.engine.SourceHttpResponse
 import org.jsoup.Connection
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Document
+import org.jsoup.parser.Parser
 import org.jsoup.parser.StreamParser
 import java.io.BufferedInputStream
 import java.io.ByteArrayInputStream
 import java.net.URL
+import java.nio.charset.Charset
 import java.util.LinkedHashMap
 import java.util.Locale
 
@@ -38,7 +40,6 @@ internal class RhinoJsoupConnectionResponse(
         }
     }
     private val bytes: ByteArray = (snapshot.bodyBytes ?: snapshot.body.toByteArray(Charsets.UTF_8)).clone()
-    private val text: String = snapshot.body
 
     override fun url(): URL = responseUrl
     override fun url(url: URL): Connection.Response { responseUrl = url; return this }
@@ -82,16 +83,28 @@ internal class RhinoJsoupConnectionResponse(
     override fun charset(): String? = responseCharset
     override fun charset(charset: String): Connection.Response { responseCharset = charset; return this }
     override fun contentType(): String? = snapshot.contentType ?: header("Content-Type")
-    override fun parse(): Document = Jsoup.parse(text, responseUrl.toExternalForm())
-    override fun readBody(): String = text
-    override fun body(): String = text
+    override fun parse(): Document =
+        Jsoup.parse(ByteArrayInputStream(bytes), responseCharset, responseUrl.toExternalForm(), parserForContentType())
+    override fun readBody(): String = decodedBody()
+    override fun body(): String = decodedBody()
     override fun bodyAsBytes(): ByteArray = bytes.clone()
     override fun readFully(): Connection.Response = this
     @Suppress("DEPRECATION")
     override fun bufferUp(): Connection.Response = this
     override fun bodyStream(): BufferedInputStream = BufferedInputStream(ByteArrayInputStream(bytes))
     override fun streamParser(): StreamParser =
-        StreamParser(org.jsoup.parser.Parser.htmlParser()).parse(text, responseUrl.toExternalForm())
+        StreamParser(parserForContentType()).parse(decodedBody(), responseUrl.toExternalForm())
+
+    private fun decodedBody(): String =
+        bytes.toString(responseCharset?.let(Charset::forName) ?: Charsets.UTF_8)
+
+    private fun parserForContentType(): Parser =
+        if (isXmlContentType(contentType())) Parser.xmlParser() else Parser.htmlParser()
+
+    private fun isXmlContentType(value: String?): Boolean {
+        val mediaType = value?.substringBefore(';')?.trim().orEmpty()
+        return Regex("(?i)^[^/\\s]+/[^;\\s]*\\+?xml\\b").containsMatchIn(mediaType)
+    }
 
     private fun headerValues(name: String): List<String> =
         responseHeaders.entries.firstOrNull { it.key.equals(name, ignoreCase = true) }?.value.orEmpty()

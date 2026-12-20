@@ -67,6 +67,47 @@ class RhinoJsoupConnectionResponseTest {
     }
 
     @Test
+    fun xmlContentTypesUseThePinnedXmlParserForParseAndStreamParser() {
+        val xml = "<?xml version=\"1.0\"?><feed><entry><title>chapter</title></entry></feed>"
+        val bytes = xml.toByteArray(Charsets.UTF_8)
+        val response = RhinoJsoupConnectionResponse(
+            SourceHttpResponse(
+                statusCode = 200,
+                finalUrl = "https://example.test/feed",
+                headers = mapOf("Content-Type" to listOf("application/atom+xml; charset=UTF-8")),
+                body = xml,
+                contentType = "application/atom+xml; charset=UTF-8",
+                bodyBytes = bytes,
+            ),
+        )
+
+        assertEquals("feed", response.parse().children().first().tagName())
+        assertEquals("chapter", response.parse().select("entry > title").text())
+        val streamed = response.streamParser().use { it.complete() }
+        assertEquals("feed", streamed.children().first().tagName())
+    }
+
+    @Test
+    fun bodyAndReadBodyHonorTheMutableJsoupResponseCharset() {
+        val gbk = java.nio.charset.Charset.forName("GBK")
+        val bytes = "猫".toByteArray(gbk)
+        val response = RhinoJsoupConnectionResponse(
+            SourceHttpResponse(
+                statusCode = 200,
+                finalUrl = "https://example.test/gbk",
+                headers = mapOf("Content-Type" to listOf("text/plain")),
+                body = "transport fallback text",
+                contentType = "text/plain",
+                bodyBytes = bytes,
+            ),
+        )
+
+        response.charset("GBK")
+        assertEquals("猫", response.body())
+        assertEquals("猫", response.readBody())
+    }
+
+    @Test
     fun javaGetUsesThePinnedJsoupConnectionResponseContract() {
         val bridge = RhinoSafeSourceJavaExtensions(
             sourceId = "jsoup-get-response",

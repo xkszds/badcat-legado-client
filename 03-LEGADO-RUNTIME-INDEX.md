@@ -1,3 +1,12 @@
+## 第三类专属编号 282｜第三阶段 — 补齐 Jsoup 响应解析器与字符集行为
+
+- 日期：2026-12-21；基于 main `fe883a108deba7389a993bdcda770fafbd71067a`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`，Jsoup `1.23.2`。
+- 对照 `HttpConnection.Response`：响应 Content-Type 命中 XML MIME 类型时，默认解析器切换为 XML；`parse()` 从响应字节按 Content-Type charset 解码，并在 charset 未指定时保留 HTML/XML 自身的编码探测；`charset(String)` 会影响后续 `body()/readBody()`。
+- 修复：响应适配器改为基于保留的解压后字节创建 Document，按 XML MIME 类型选择 Parser；body/readBody 根据可变 responseCharset 解码，不再固定返回 transport 预解码文本；StreamParser 同步选择 HTML/XML parser。
+- 同时修正 281 的回归测试 HTTP 行结束符，并将新增请求标记字段移到 SourceHttpRequest 构造器尾部，避免改变既有位置参数含义。
+- 回归源码：新增 Atom/XML 解析、StreamParser XML 解析、charset setter 解码测试；保留 gzip、2 MiB 上限与零超时回归。
+- 测试/编译未执行；不触发 CI、不构建 APK、不访问服务器，不修改 workflow、原始 APK 或原始数据。
+
 ## 第三类专属编号 281｜第三阶段 — 补齐 pinned Jsoup HTTP 状态、压缩与响应上限语义
 
 - 日期：2026-12-21；基于 main `8be429d12167ee5e9596ff45d8c056210f041f8f`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`，Jsoup `1.23.2`。
