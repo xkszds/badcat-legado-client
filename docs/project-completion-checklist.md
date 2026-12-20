@@ -1,3 +1,8 @@
+## 2026-12-20 — 第三类第二阶段补齐 HEAD 双路径回归（未验证）
+
+- 新增 getStrResponseAwait(useWebView=false) 的 HEAD 回归，与 getResponseAwait() 的 HEAD→GET 回归配对，明确两条 pinned 上游调用路径语义不同。
+- 测试/编译尚未运行；不构成通过或阶段完成证明。未启动 CI、未构建 APK、未访问服务器或原始 APK/数据。
+
 ## 2026-12-20 — 第三类第二阶段 AnalyzeUrl.getResponseAwait HEAD 回退修复（未验证）
 
 - 固定上游 getResponseAwait() 仅将 POST 特判，其余方法（包括 HEAD URL option）均发 GET；文本响应 getStrResponseAwait() 的 HEAD 分支独立保留。适配器此前把 HEAD 传给共享 transport。

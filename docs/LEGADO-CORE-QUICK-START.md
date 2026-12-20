@@ -1,3 +1,8 @@
+## Third-category phase 2 — HEAD path split regression (SOURCE TEST ADDED; NOT RUN)
+
+- Added the complementary regression for the dedicated text-response path: an AnalyzeUrl HEAD option must still issue HEAD through getStrResponseAwait(), while the separate getResponseAwait() path falls back to GET as pinned upstream does.
+- This prevents the path-local method override from leaking into text responses. Tests/compile NOT RUN.
+
 ## Third-category phase 2 — AnalyzeUrl getResponseAwait HEAD fallback parity (SOURCE + CONTRACT REGRESSION ADDED; NOT RUN)
 
 - Pinned getResponseAwait() maps POST specially and issues GET for every other method, including a HEAD URL option. The dedicated text-response branch separately issues HEAD; these two public paths must not be conflated.

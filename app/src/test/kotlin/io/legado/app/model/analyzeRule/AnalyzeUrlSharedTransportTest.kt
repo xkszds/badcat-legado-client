@@ -147,6 +147,21 @@ class AnalyzeUrlSharedTransportTest {
     }
 
     @Test
+    fun textResponseHeadOptionStillUsesHead() = runBlocking {
+        val captured = mutableListOf<SourceHttpRequest>()
+        installEmptyCookieStore()
+        AnalyzeUrlHttpRuntime.install(
+            recordingClient(captured),
+            SourceRequestRateLimiter { _, _ -> Unit },
+        )
+
+        AnalyzeUrl("""https://reader.example/resource, {"method":"HEAD"}""")
+            .getStrResponseAwait(useWebView = false)
+
+        assertEquals("HEAD", captured.single().method)
+    }
+
+    @Test
     fun uploadUsesSharedTransportAndPreservesMultipartFieldsAndFilePayload() = runBlocking {
         val captured = mutableListOf<SourceHttpRequest>()
         val client = object : SourceRequestClient {

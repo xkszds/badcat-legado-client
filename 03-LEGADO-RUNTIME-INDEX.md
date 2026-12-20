@@ -1,3 +1,9 @@
+## 第三类专属编号 270｜第二阶段 — 锁定 AnalyzeUrl 两条 HEAD 请求路径的差异
+
+- 日期：2026-12-20；基于 main 589cc2579f9da576586ca19ba1e2c1e3c3aa5613；固定上游 LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
+- 补齐双向回归：getResponseAwait() 对 HEAD 回退 GET；getStrResponseAwait(useWebView=false) 对 HEAD 保留 HEAD。此测试防止通用 request() 的局部 methodOverride 意外改变文本响应分支。
+- 仅新增测试源码及文档；测试/编译 NOT RUN，不代表验证通过。未启动 CI、未构建 APK、未访问服务器或原始 APK/数据。
+
 ## 第三类专属编号 269｜第二阶段 — AnalyzeUrl.getResponseAwait 的 HEAD 回退语义
 
 - 日期：2026-12-20；起始 main e5006719b2204c1fca57ec5f11f6beb2eee136d3；固定上游 LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
