@@ -1,3 +1,10 @@
+## 1887 — 修复无测量尺寸 SVG 图片回退的空值调用链（SOURCE + JVM CONTRACT REGRESSION ADDED; NOT RUN）
+
+- 日期：2026-12-20；基于 main `930439c8815082c299567d4070cd1eecbe2538b1`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 根因：`LegadoPageImageColumn.imageSize` 按模型契约允许为 null（例如 HTML/本地图片尺寸无法预先解析）；1886 的 SVG 失败回退却直接读取 `imageSize.widthPx/heightPx`，仍有 Kotlin 可空类型编译错误，并会阻断这类图片的回退。
+- 修复：SVG 回退在同一书籍缓存文件上读取 SVG intrinsic size；测量尺寸存在时按测量宽高约束栅格化，缺失时使用 intrinsic 宽度并保持原始纵横比；无效/不可读尺寸安全返回 null，不伪造尺寸。Glide 正常解码、sourceId/request-generation fencing 和 detach 清理不变。
+- 回归契约覆盖 nullable imageSize、intrinsic-size fallback 与 fail-closed；测试/编译/API 28/35/真实书籍 E2E 均 NOT RUN；未启动 CI、未构建 APK、未访问服务器、未修改原始 APK/数据。
+
 ## 1886 — 修复原生阅读器图片请求作用域并闭合 SVG 回退调用链（SOURCE + JVM CONTRACT REGRESSION ADDED; NOT RUN）
 
 - 日期：2026-12-20；基于 main `fb2338f876ec6a7774139c3b1237a82b8ed41ff0`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
@@ -2207,8 +2214,9 @@
 ## 当前基线
 
 - 仓库：xkszds/badcat-legado-client；唯一开发分支：main；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a。
-- 最新第三类分页记录：1886。Native Canvas reader 已接入真实章节请求、request fence、UTF-16 source/layout map、阅读进度/书签/朗读、图片/链接/按钮回调、连续滚动、仿真卷页和双页合页；当前仍未完成全部上游渲染等价与验收。
-- 1886 修复图片异步请求上下文：每个请求绑定不可变图片列、BookHelp 缓存文件和测量尺寸；Glide 失败后的 SVG 回退使用相同尺寸，保留请求代次和 View 生命周期清理。相关 JVM contract regression 已更新，未运行。
+- 最新第三类分页记录：1887。Native Canvas reader 已接入真实章节请求、request fence、UTF-16 source/layout map、阅读进度/书签/朗读、图片/链接/按钮回调、连续滚动、仿真卷页和双页合页；当前仍未完成全部上游渲染等价与验收。
+- 1887 修复 SVG 回退对 nullable imageSize 的错误解引用：尺寸缺失时从同一 BookHelp 缓存 SVG 读取 intrinsic size，按可用测量尺寸保持比例栅格化；无效尺寸 fail-closed。contract regression 已更新，未运行。
+- 1886 将不可变图片列、BookHelp 缓存文件和测量尺寸绑定到 Glide 请求，保留请求代次与 View 生命周期清理。
 - 外部样式表、内嵌 @import、来源 @font-face/custom font 请求已接入真实书源上下文；相关 authenticated fixtures/API 28/35 仍未验证。支持的用户 CSS 已接入 all-HTML native Spanned 流程；不支持的布局/容器规则和混合/纯文本章节仍保留 WebView。
 - 尚未闭合：高级 CSS counters/quotes 伪元素与更多布局属性；mixed/plain-text 用户 CSS；本地 EPUB/MOBI/PDF/SVG 实际解码端到端；标题图片/custom-font raster parity；ZhLayout metric/padding；完整 HighlightSpacing 组合；API 28/35 和真实章节端到端验收。
 
@@ -2221,10 +2229,10 @@
 5. 批量正文、缓存 token 与持久化。
 6. 只有前五阶段闭合后才做坏坏猫 UI 集成和完整验收；保留现有 UI，不以 UI 遮盖引擎缺口。
 
-## 唯一下一步（record 1886 后）
+## 唯一下一步（record 1887 后）
 
 继续第三类原生分页真实闭环，按依赖顺序推进：
-1. 图片/标题图片：以 1886 修复的请求上下文为基线，核对标题图片与正文图片共用的缓存、SVG 解码、图片占位符高亮/间距、点击和朗读 source-map；补齐尺寸变化后的重测与请求代次。
+1. 图片/标题图片：1886/1887 已修复异步请求上下文与 nullable SVG 尺寸回退；继续核对缓存身份、尺寸变化后的重测、图片占位符高亮/间距、点击和朗读 source-map。
 2. ZhLayout：逐项对照固定上游标点压缩、中文排版 metric、软换行、段落边界及 padding，保证测量/绘制一致。
 3. HighlightSpacing：完成 Insets/ParagraphEdge、显式水平 padding、metric+PILL、HTML/image/title 跨软换行/跨页邻接和 review gap 组合。
 4. CSS：在 fail-closed 边界内补齐有明确上游语义的伪元素 counters/quotes 与布局属性；mixed/plain-text 用户 CSS 只有在测量/绘制语义完整时才切 native，否则保留 WebView。

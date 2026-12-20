@@ -1213,10 +1213,18 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
                     ?: return
                 val fallback = imageDecodeScope.launch {
                     val bitmap = withContext(Dispatchers.IO) {
+                        // HTML/local image placeholders may legitimately have no measured
+                        // dimensions. Match ImageProvider.getImageSize by reading the cached
+                        // SVG's intrinsic size instead of dereferencing a nullable snapshot.
+                        val intrinsicSize = SvgUtils.getSize(svgFile.absolutePath)
+                            ?.takeIf { it.width > 0 && it.height > 0 }
+                            ?: return@withContext null
+                        val targetWidth = imageSize?.widthPx ?: intrinsicSize.width
+                        val targetHeight = imageSize?.heightPx
                         SvgUtils.createBitmap(
                             svgFile.absolutePath,
-                            imageSize.widthPx,
-                            imageSize.heightPx,
+                            targetWidth,
+                            targetHeight,
                         )
                     }
                     if (requestGeneration != imageRequestGeneration || chapter == null) return@launch

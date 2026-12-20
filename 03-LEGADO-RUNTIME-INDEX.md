@@ -1,3 +1,10 @@
+## 1887 — 修复无测量尺寸 SVG 图片回退的空值调用链（SOURCE + JVM CONTRACT REGRESSION ADDED; NOT RUN）
+
+- 日期：2026-12-20；基于 main `930439c8815082c299567d4070cd1eecbe2538b1`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 根因：`LegadoPageImageColumn.imageSize` 按模型契约允许为 null（例如 HTML/本地图片尺寸无法预先解析）；1886 的 SVG 失败回退却直接读取 `imageSize.widthPx/heightPx`，仍有 Kotlin 可空类型编译错误，并会阻断这类图片的回退。
+- 修复：SVG 回退在同一书籍缓存文件上读取 SVG intrinsic size；测量尺寸存在时按测量宽高约束栅格化，缺失时使用 intrinsic 宽度并保持原始纵横比；无效/不可读尺寸安全返回 null，不伪造尺寸。Glide 正常解码、sourceId/request-generation fencing 和 detach 清理不变。
+- 回归契约覆盖 nullable imageSize、intrinsic-size fallback 与 fail-closed；测试/编译/API 28/35/真实书籍 E2E 均 NOT RUN；未启动 CI、未构建 APK、未访问服务器、未修改原始 APK/数据。
+
 ## 1886 — 修复原生阅读器图片请求作用域并闭合 SVG 回退调用链（SOURCE + JVM CONTRACT REGRESSION ADDED; NOT RUN）
 
 - 日期：2026-12-20；基于 main `fb2338f876ec6a7774139c3b1237a82b8ed41ff0`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
