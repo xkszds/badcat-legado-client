@@ -34,8 +34,8 @@ class ReaderCssDocumentTest {
 
     @Test
     fun nativeCssProjectionRejectsLayoutBoxPropertiesUntilCanvasOwnsThem() {
-        assertEquals(null, ReaderCssDocument.renderNativeRules(
-            listOf(".reader-paragraph" to "padding: 8px; margin-bottom: 12px;")))
+        assertTrue(ReaderCssDocument.renderNativeRules(
+            listOf(".reader-paragraph" to "padding: 8px; margin-bottom: 12px;")) == null)
     }
 
     @Test

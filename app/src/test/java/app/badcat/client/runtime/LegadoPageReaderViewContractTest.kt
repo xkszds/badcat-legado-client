@@ -117,6 +117,25 @@ class LegadoPageReaderViewContractTest {
     }
 
     @Test
+    fun compatibleUserCssFlowsThroughTheLiveRequestFencedNativeHtmlPipeline() {
+        val activity = File("app/src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
+        val input = File("app/src/main/java/app/badcat/client/runtime/LegadoPageLayoutInput.kt").readText()
+        val resolver = File("app/src/main/java/app/badcat/client/runtime/LegadoPageLayoutInputResolver.kt").readText()
+        val coordinator = File("app/src/main/java/app/badcat/client/runtime/LegadoPageReaderLayoutCoordinator.kt").readText()
+        val body = File("app/src/main/java/app/badcat/client/runtime/LegadoPageChapterBodyLayoutProducer.kt").readText()
+        val html = File("app/src/main/java/app/badcat/client/runtime/LegadoPageHtmlLayoutProducer.kt").readText()
+        val parser = File("app/src/main/java/app/badcat/client/runtime/LegadoPageHtmlSpannedParser.kt").readText()
+        assertTrue(activity.contains("val nativeReaderCss = ReaderCssDocument.nativeCss(this) ?: return"))
+        assertTrue(activity.contains("additionalCss = nativeReaderCss"))
+        assertTrue(input.contains("val additionalCss: String = additionalCss"))
+        assertTrue(resolver.contains("additionalCss = additionalCss"))
+        assertTrue(coordinator.contains("additionalCss = input.additionalCss"))
+        assertTrue(body.contains("additionalCss = additionalCss"))
+        assertTrue(html.contains("additionalCss,"))
+        assertTrue(parser.contains("cssParts += additionalCss"))
+    }
+
+    @Test
     fun unsupportedHighlightGeometryFallsBackBeforeNativeChapterMeasurement() {
         val activity = File("app/src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
         val guard = activity.indexOf("currentHighlightMarkup?.hasNativeCompatibleHighlights == false")

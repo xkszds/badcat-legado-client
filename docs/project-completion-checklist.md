@@ -1,3 +1,9 @@
+## 1878 — Strengthen the user-CSS live-pipeline contract and keep regression sources compile-safe (TEST SOURCE + CHECKLIST UPDATED; NOT RUN)
+
+- 日期：2026-12-20；基于 main `2178e40483c377b0e25d37b148f597625faf7e33`。
+- Corrected the native CSS projection JVM test to use its existing assertion imports and added a cross-layer contract test proving the active profile CSS value reaches the Spanned parser through the real Activity/input/coordinator/body/HTML producer chain.
+- Tests and compilation NOT RUN. No CI/workflow/APK/server/device action.
+
 ## 1877 — Route compatible user reader CSS through the live native HTML pagination pipeline (SOURCE + REGRESSIONS ADDED; NOT RUN)
 
 - 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `0066462f0da6938a9617c842afc58f55b3dafa84`。
