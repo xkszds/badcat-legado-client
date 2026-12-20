@@ -544,19 +544,22 @@ class RhinoSourceScriptRuntimeTest {
             baseUrl = "https://nested-analyze-url-defaults.example/",
         )
         val calls = CopyOnWriteArrayList<String>()
+        val timeouts = CopyOnWriteArrayList<Long?>()
         val defaultBindings =
             "typeof callerExtra + '|' + String(speakText) + '|' + String(speakSpeed) + '|' + " +
                 "String(page) + '|' + String(key) + '|' + String(infoMap) + '|' + typeof book + '|' +
                 "typeof sourceUrl + '|' + typeof sourceId + '|' + typeof sourceName + '|' + typeof sourceApi"
         val runtime = RhinoSourceScriptRuntime(
-            sourceAjaxHostCall = { requestedSource, _, baseUrl, raw, _, _, _, evaluateNested, _ ->
+            sourceAjaxHostCall = { requestedSource, _, baseUrl, raw, callTimeoutMillis, _, _, evaluateNested, _ ->
                 assertEquals(source.id, requestedSource.id)
                 val expectedBaseUrl = if (raw == "/outer") source.baseUrl else "https://cdn.example/books/"
                 assertEquals(expectedBaseUrl, baseUrl)
+                assertEquals(if (raw == "/outer") null else 4321L, callTimeoutMillis)
+                timeouts += callTimeoutMillis
                 calls += "$baseUrl|$raw"
                 val nestedValue = if (raw == "/outer") {
                     evaluateNested(
-                        "java.ajax('/inner') + '|' + result + '|' + $defaultBindings",
+                        "java.ajax('/inner', 4321) + '|' + result + '|' + $defaultBindings",
                         "outer-result",
                         "https://cdn.example/books/",
                     )
@@ -599,6 +602,7 @@ class RhinoSourceScriptRuntimeTest {
             (result as EngineResult.Success).value,
         )
         assertEquals(listOf("${source.baseUrl}|/outer", "https://cdn.example/books/|/inner"), calls)
+        assertEquals(listOf(null, 4321L), timeouts.toList())
         runtime.clearSourceState(source.id)
     }
 

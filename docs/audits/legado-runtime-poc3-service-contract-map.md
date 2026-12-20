@@ -1218,3 +1218,11 @@ Pinned source: `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`.
 - `RhinoSafeSourceJavaExtensions` now scopes the active nested AnalyzeUrl baseUrl alongside its request-local get/put depth, restores the previous value reentrantly, and exposes the active value to the helper callback. The callback uses it for both nested host dispatch and fallback transport; outside nested evaluation it keeps the outer rule baseUrl.
 - Extended the recursive nested AJAX runtime fixture to assert that a nested evaluator switched to `https://cdn.example/books/` dispatches `java.ajax('/inner')` with that same baseUrl.
 - Source and regression only. Tests/compile NOT RUN. Production composition roots remain unwired, all six PoC-3 gates remain NOT VERIFIED, and no production nested AJAX/WebView activation is approved. No CI/APK/server/device/live-source/original-app/data action.
+
+
+## 24.53 Recursive nested AnalyzeUrl java.ajax timeout overload uses the same host context (2026-12-21; record 322; source + regression added, not run)
+
+- Record 321 corrected the no-timeout helper callback, but the helper's `ajax(url, callTimeout)` overload still bypassed it and called `hostCapabilities.ajax` directly. That split dispatch meant a recursive request with an explicit timeout did not retain the active nested AnalyzeUrl baseUrl or pass through the same nested host adapter.
+- Added an optional timeout-aware AJAX callback to the source helper facade. Runtime dispatch now routes both no-timeout and timeout overloads through one request function: when the nested host is installed, it receives the active nested baseUrl and the exact timeout; when it is absent, the existing source-host timeout fallback remains in place.
+- Extended the recursive runtime fixture to call `java.ajax('/inner', 4321)` from the nested URL-option scope and assert the nested host receives both `https://cdn.example/books/` and `4321L`, while the outer call retains a null timeout.
+- Source and regression only. Tests/compile NOT RUN. Production composition roots remain unwired, all six PoC-3 gates remain NOT VERIFIED, and no production nested AJAX/WebView activation is approved. No CI/APK/server/device/live-source/original-app/data action.

@@ -1,3 +1,11 @@
+### 第三类专属编号 322｜第三阶段 — 带 callTimeout 的递归 java.ajax 保留嵌套请求上下文
+
+- 日期：2026-12-21；基于 main `c6400fabfdeb7837eadf882e6f0ab9b6d2ad3c31`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 根因：记录 321 已让无超时的递归 `java.ajax(url)` 使用活动嵌套 AnalyzeUrl baseUrl；但 `java.ajax(url, callTimeout)` 仍直接绕过 helper 的 nested host callback，调用 `hostCapabilities.ajax`，导致嵌套请求的 URL-option、解析 baseUrl 和超时参数不能沿同一请求路径传递。
+- 修复：增加可选的 timeout-aware AJAX host callback；运行时把有/无超时的 `java.ajax` 统一送入同一 request dispatch，nested host 存在时传递活动 baseUrl 与原始 callTimeout，未安装 nested host 时保留原有 source host timeout fallback。没有更改生产 nested AJAX 的启用状态。
+- 回归源码：扩展跨域递归 AJAX runtime fixture，使内部脚本调用 `java.ajax('/inner', 4321)`，断言递归 host 收到跨域 baseUrl 和 4321ms timeout，外层请求仍无 timeout。未运行测试/编译。
+- 边界：仅补齐 timeout overload 的 helper dispatch；生产 composition roots 的 `sourceAjaxHostCall` 仍关闭，PoC-3 六项门禁仍未通过。未运行 Gradle/JUnit/CI/APK/设备/真实书源验证。
+
 ### 第三类专属编号 321｜第三阶段 — 嵌套 AnalyzeUrl 递归 java.ajax 继承当前请求 baseUrl
 
 - 日期：2026-12-21；基于 main `250fdc3a7492bcc5f73e66205221abe0fe7aac92`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。

@@ -123,6 +123,7 @@ class RhinoSafeSourceJavaExtensions(
     private val store: SourceScriptKeyValueStore,
     private val cookieReader: (String) -> String = { "" },
     private val ajaxRequest: (String) -> String = { throw UnsupportedOperationException("java.ajax is not connected to the source HTTP transport") },
+    private val ajaxRequestWithTimeout: ((String, Long) -> String?)? = null,
     private val httpGet: (String, Map<String, String>) -> SourceHttpResponse = { _, _ -> throw UnsupportedOperationException("java.get HTTP transport is unavailable") },
     private val httpRequest: (String, String, String?, Map<String, String>) -> SourceHttpResponse = { method, url, body, headers ->
         if (method.equals("GET", true) && body == null) httpGet(url, headers)
@@ -1148,8 +1149,12 @@ class RhinoSafeSourceJavaExtensions(
             }
             else -> url.toString()
         }
-        return if (callTimeout == null) ajaxRequest(value)
-        else hostCapabilities.ajax(value, callTimeout)
+        return if (callTimeout == null) {
+            ajaxRequest(value)
+        } else {
+            ajaxRequestWithTimeout?.invoke(value, callTimeout)
+                ?: hostCapabilities.ajax(value, callTimeout)
+        }
     }
 
     fun randomUUID(): String = UUID.randomUUID().toString()

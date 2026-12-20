@@ -861,31 +861,38 @@ class RhinoSourceScriptRuntime(
                             return response.toStrResponse()
                         }
                     }
+                    fun executeJavaAjax(raw: String, callTimeoutMillis: Long?): String? {
+                        val nestedRequestBaseUrl =
+                            connectJavaBridge.nestedAnalyzeUrlRequestBaseUrl(currentRuleBaseUrl)
+                        val nestedHostCall = sourceAjaxHostCall
+                        if (nestedHostCall != null) {
+                            return nestedHostCall(
+                                source,
+                                null,
+                                nestedRequestBaseUrl,
+                                raw,
+                                callTimeoutMillis,
+                                false,
+                                false,
+                                NestedAnalyzeUrlEvaluator { nestedScript, nestedResult, nestedBaseUrl ->
+                                    evaluateNestedAnalyzeUrlScript(nestedScript, nestedResult, nestedBaseUrl)
+                                },
+                                { request -> httpBridge.execute(request) },
+                            ).body
+                        }
+                        return if (callTimeoutMillis == null) {
+                            httpBridge.execute { sourceAjax(source, nestedRequestBaseUrl, raw) }
+                        } else {
+                            activeSourceHostCapabilities.ajax(raw, callTimeoutMillis)
+                        }
+                    }
                     val javaBridge = RhinoSafeSourceJavaExtensions(
                         sourceId = source.id,
                         store = sourceKeyValueStore,
                         cookieReader = { url -> sourceCookieReader(source.id, url) },
-                        ajaxRequest = { raw ->
-                            val nestedRequestBaseUrl =
-                                connectJavaBridge.nestedAnalyzeUrlRequestBaseUrl(currentRuleBaseUrl)
-                            val nestedHostCall = sourceAjaxHostCall
-                            if (nestedHostCall != null) {
-                                nestedHostCall(
-                                    source,
-                                    null,
-                                    nestedRequestBaseUrl,
-                                    raw,
-                                    null,
-                                    false,
-                                    false,
-                                    NestedAnalyzeUrlEvaluator { nestedScript, nestedResult, nestedBaseUrl ->
-                                        evaluateNestedAnalyzeUrlScript(nestedScript, nestedResult, nestedBaseUrl)
-                                    },
-                                    { request -> httpBridge.execute(request) },
-                                ).body
-                            } else {
-                                httpBridge.execute { sourceAjax(source, nestedRequestBaseUrl, raw) }
-                            }
+                        ajaxRequest = { raw -> executeJavaAjax(raw, null) },
+                        ajaxRequestWithTimeout = { raw, timeoutMillis ->
+                            executeJavaAjax(raw, timeoutMillis)
                         },
                         httpGet = { url, headers ->
                             httpBridge.execute { sourceGet(source, currentRuleBaseUrl, url, headers) }
