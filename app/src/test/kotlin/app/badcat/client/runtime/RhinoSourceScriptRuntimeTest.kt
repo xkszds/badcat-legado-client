@@ -3022,6 +3022,64 @@ text + re.test('aa}}')"""
 
 
     @Test
+    fun nestedAjaxBatchRunsUrlAndBodyScriptsOnTheOwningRhinoThreadWhileTransportRemainsConcurrent() = runBlocking {
+        val source = BookSource(
+            id = "https://nested-ajax-batch-context.example/",
+            name = "Nested ajax batch context",
+            baseUrl = "https://nested-ajax-batch-context.example/",
+        )
+        val active = AtomicInteger(0)
+        val peak = AtomicInteger(0)
+        val nestedThreadIds = CopyOnWriteArrayList<Long>()
+        val nestedContexts = CopyOnWriteArrayList<Context?>()
+        val lockRequests = AtomicInteger()
+        val runtime = RhinoSourceScriptRuntime(
+            sourceAjaxHostCall = { requestedSource, sourceBase, baseUrl, raw, _, skipRateLimit, isTest, evaluateNested, executeTransport ->
+                assertEquals(source.id, requestedSource.id)
+                assertEquals(true, skipRateLimit)
+                assertEquals(false, isTest)
+                val url = evaluateNested("result + '-url'", raw).toString().also {
+                    nestedThreadIds += Thread.currentThread().id
+                    nestedContexts += Context.getCurrentContext()
+                }
+                val response = executeTransport {
+                    val now = active.incrementAndGet()
+                    peak.updateAndGet { previous -> maxOf(previous, now) }
+                    try {
+                        Thread.sleep(120)
+                        SourceHttpResponse(statusCode = 200, finalUrl = baseUrl + url, body = url)
+                    } finally {
+                        active.decrementAndGet()
+                    }
+                }
+                val body = evaluateNested("result + '-body'", response.body).toString().also {
+                    nestedThreadIds += Thread.currentThread().id
+                    nestedContexts += Context.getCurrentContext()
+                }
+                response.copy(body = body)
+            },
+            onSourceEvaluationLockRequested = { requestedId ->
+                assertEquals(source.id, requestedId)
+                lockRequests.incrementAndGet()
+            },
+        )
+        val result = runtime.evaluate(
+            source,
+            "java.ajaxAll(['/one','/two','/three','/four'], true).map(function(r) { return r.body(); }).join('|')",
+        )
+
+        assertTrue("Nested batch evaluation failed: $result", result is EngineResult.Success)
+        assertEquals("/one-url-body|/two-url-body|/three-url-body|/four-url-body", (result as EngineResult.Success).value)
+        assertEquals(8, nestedThreadIds.size)
+        assertEquals(1, nestedThreadIds.distinct().size)
+        assertTrue("Every nested stage must retain the active Rhino Context", nestedContexts.all { it != null })
+        assertTrue(nestedContexts.all { it === nestedContexts.first() })
+        assertTrue("Batch transports should remain concurrent; peak=${peak.get()}", peak.get() >= 2)
+        assertEquals("Nested batch must not reacquire the source Mutex", 1, lockRequests.get())
+        runtime.clearSourceState(source.id)
+    }
+
+    @Test
     fun ajaxBatchHelpersAcceptMoreThanTwentyUrlsAndUsePinnedParallelism() = runBlocking {
         val source = BookSource(
             id = "https://ajax-batch-large.example/",

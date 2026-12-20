@@ -1,3 +1,10 @@
+## 2026-12-21 — 第三类第三阶段：接通 java.ajaxAll/ajaxTestAll source-bound batch host（专属登记 307）
+
+- 修正 Rhino Java helper 的实际批量 AJAX 调用链：有 opt-in source-bound batch host 时，java.ajaxAll/ajaxTestAll 不再绕过 AnalyzeUrl nested host 而直接走简化 HTTP helper。
+- SourceLoginSession 保存 runtime Jsoup/single/batch callbacks，并在 source model 与 navigation context 刷新时重建完整 pinned source binding；java.getSource() 可读取同一个带 host 的 source wrapper。
+- 嵌套 URL/body JavaScript 在 Rhino 调用线程处理，HTTP transport 仍可并发运行于 IO worker；生产 sourceAjaxHostCall 继续 fail-closed，未打开 PoC-3 gate。
+- 新增 runtime integration regression，覆盖 batch JS 阶段线程/Context、并发 transport、source Mutex 单次获取、结果顺序与 lifecycle callback 保留。
+
 ## 2026-12-21 — 第三类第三阶段：修正 RSS 删除 helper 测试作用域与生命周期陈旧引用（专属登记 306；未验证）
 
 - RSS 删除事务 helper 的测试通过 SourceHelp 成员入口调用；CacheManager 清理使用显式 lambda。

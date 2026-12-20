@@ -56,7 +56,12 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.security.MessageDigest
+import java.util.concurrent.CompletableFuture
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.ExecutionException
+import java.util.concurrent.LinkedBlockingQueue
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicReference
 import kotlin.coroutines.CoroutineContext
 import kotlin.coroutines.cancellation.CancellationException
 
@@ -69,6 +74,12 @@ private fun sourceConnectFailureResponse(baseUrl: String, url: String, error: Ex
         statusMessage = "OK",
     )
 }
+
+private data class RhinoNestedBatchScriptTask(
+    val script: String,
+    val scriptResult: String?,
+    val completion: CompletableFuture<Any?> = CompletableFuture(),
+)
 
 internal const val REMOTE_JS_LIB_CACHE_NAMESPACE = "__legado_shared_jslib__"
 
@@ -1147,19 +1158,86 @@ class RhinoSourceScriptRuntime(
                     }
                     val nestedAjaxBatchRequest = sourceAjaxHostCall?.let { hostCall ->
                         SourceNestedAjaxBatchRequest { sourceBase, urlList, skipRateLimit, callTimeoutMillis, isTest ->
-                            runBlocking(sourceBase.getSourceNavigationContext()) {
-                                val semaphore = Semaphore(AppConfig.threadCount.coerceAtLeast(1))
-                                coroutineScope {
-                                    urlList.map { url ->
-                                        async(Dispatchers.IO) {
-                                            semaphore.withPermit {
-                                                hostCall(
-                                                    source, sourceBase, currentRuleBaseUrl, url, callTimeoutMillis,
-                                                    skipRateLimit, isTest, nestedEvaluate, nestedTransport,
-                                                ).toStrResponse()
+                            if (urlList.isEmpty()) {
+                                emptyArray()
+                            } else {
+                                // The Java helper is synchronous and owns the active Rhino Context.
+                                // Network work may run concurrently, but URL/body JS must be
+                                // marshalled back to this caller thread before it touches ScriptBindings.
+                                val ownerThread = Thread.currentThread()
+                                val pendingScripts = LinkedBlockingQueue<RhinoNestedBatchScriptTask>()
+                                val terminalFailure = AtomicReference<Throwable?>(null)
+                                val dispatchNestedEvaluation: (String, String?) -> Any? = { script, scriptResult ->
+                                    if (Thread.currentThread() === ownerThread) {
+                                        nestedEvaluate(script, scriptResult)
+                                    } else {
+                                        val task = RhinoNestedBatchScriptTask(script, scriptResult)
+                                        synchronized(pendingScripts) {
+                                            terminalFailure.get()?.let { throw it }
+                                            pendingScripts.offer(task)
+                                        }
+                                        try {
+                                            task.completion.get()
+                                        } catch (interrupted: InterruptedException) {
+                                            Thread.currentThread().interrupt()
+                                            throw CancellationException("Nested AJAX script handoff was interrupted").also {
+                                                it.initCause(interrupted)
+                                            }
+                                        } catch (failure: ExecutionException) {
+                                            throw failure.cause ?: failure
+                                        }
+                                    }
+                                }
+                                runBlocking(sourceBase.getSourceNavigationContext()) {
+                                    val semaphore = Semaphore(AppConfig.threadCount.coerceAtLeast(1))
+                                    coroutineScope {
+                                        val responses = arrayOfNulls<SourceHttpResponse>(urlList.size)
+                                        val requests = urlList.mapIndexed { index, url ->
+                                            async(Dispatchers.IO) {
+                                                try {
+                                                    semaphore.withPermit {
+                                                        responses[index] = hostCall(
+                                                            source, sourceBase, currentRuleBaseUrl, url, callTimeoutMillis,
+                                                            skipRateLimit, isTest, dispatchNestedEvaluation, nestedTransport,
+                                                        )
+                                                    }
+                                                } finally {
+                                                    // Completion is observed by the owner-thread pump below.
+                                                }
                                             }
                                         }
-                                    }.awaitAll().toTypedArray()
+                                        try {
+                                            while (requests.any { !it.isCompleted }) {
+                                                currentCoroutineContext().ensureActive()
+                                                val task = try {
+                                                    pendingScripts.poll(10, TimeUnit.MILLISECONDS)
+                                                } catch (interrupted: InterruptedException) {
+                                                    Thread.currentThread().interrupt()
+                                                    throw CancellationException("Nested AJAX batch was interrupted").also {
+                                                        it.initCause(interrupted)
+                                                    }
+                                                } ?: continue
+                                                try {
+                                                    task.completion.complete(nestedEvaluate(task.script, task.scriptResult))
+                                                } catch (failure: Throwable) {
+                                                    task.completion.completeExceptionally(failure)
+                                                    if (failure is CancellationException) throw failure
+                                                }
+                                            }
+                                            requests.awaitAll()
+                                            responses.map { requireNotNull(it).toStrResponse() }.toTypedArray()
+                                        } catch (failure: Throwable) {
+                                            synchronized(pendingScripts) {
+                                                terminalFailure.set(failure)
+                                                while (true) {
+                                                    val pending = pendingScripts.poll() ?: break
+                                                    pending.completion.completeExceptionally(failure)
+                                                }
+                                            }
+                                            requests.forEach { it.cancel() }
+                                            throw failure
+                                        }
+                                    }
                                 }
                             }
                         }
