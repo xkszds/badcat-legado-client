@@ -56,6 +56,7 @@ class SourceNavigationBridgeTest {
             },
         )
 
+        assertEquals(true, bound.hasNestedAjaxBatchHost)
         val responses = bound.ajaxAll(arrayOf("/a", "/b"), true)
         assertSame(bound, receivedSource)
         assertEquals(listOf("/a", "/b"), responses.map { it.body })
