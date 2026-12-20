@@ -21,6 +21,7 @@ object SourceRequestFactory {
         sourceHeaders: Map<String, String>? = null,
         callTimeoutMillis: Long? = null,
         extractProxyHeader: Boolean = true,
+        allowWebView: Boolean = false,
     ): EngineResult<SourceHttpRequest> = createRequest(
         source = source,
         url = url,
@@ -39,11 +40,11 @@ object SourceRequestFactory {
         source: BookSource,
         resolved: LegadoResolvedUrl,
         useWebView: Boolean = true,
-        allowWebView: Boolean = false,
         sourceHeaders: Map<String, String>? = null,
         headerMapOverride: Boolean = false,
         headerMap: Map<String, String> = emptyMap(),
         callTimeoutMillis: Long? = null,
+        allowWebView: Boolean = false,
     ): EngineResult<SourceHttpRequest> = createRequest(
         source = source,
         // The resolver keeps a URI-safe encoded URL plus the same absolute URL

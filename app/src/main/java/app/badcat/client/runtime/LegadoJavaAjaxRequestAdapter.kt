@@ -58,6 +58,9 @@ class LegadoJavaAjaxRequestAdapter(
         if (resolved.bodyJs != null && evaluateBodyJs == null) {
             throw unsupportedScriptOption("bodyJs")
         }
+        if (resolved.webView && !useWebView && resolved.type == null) {
+            throw unsupportedScriptOption("webView")
+        }
         if (!resolved.webJs.isNullOrBlank() && (!resolved.webView || resolved.type != null)) {
             throw unsupportedScriptOption("webJs")
         }

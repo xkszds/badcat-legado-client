@@ -5,10 +5,34 @@ import io.legado.app.data.entities.BookSource
 import kotlin.coroutines.EmptyCoroutineContext
 import org.jsoup.HttpStatusException
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertThrows
 import org.junit.Test
 
 class SourceNavigationBridgeTest {
+    @Test
+    fun nestedAjaxHostReceivesTheSourceBoundBaseSourceAndNavigationContext() {
+        val original = BookSource(
+            bookSourceUrl = "https://nested-host.example/source.json",
+            bookSourceName = "Nested host fixture",
+        )
+        var receivedSource: io.legado.app.data.entities.BaseSource? = null
+        val bound = SourceNavigationBoundBaseSource(
+            original = original,
+            navigationContext = EmptyCoroutineContext,
+            sourceNestedAjaxRequest = SourceNestedAjaxRequest { source, urlAndOptions, callTimeoutMillis ->
+                receivedSource = source
+                assertEquals("/nested", urlAndOptions)
+                assertEquals(1_234L, callTimeoutMillis)
+                "nested-response"
+            },
+        )
+
+        assertEquals("nested-response", bound.executeNestedAjax("/nested", 1_234L))
+        assertSame(bound, receivedSource)
+        assertSame(EmptyCoroutineContext, receivedSource?.getSourceNavigationContext())
+    }
+
     @Test
     fun pinnedJsoupHelpersThrowHttpStatusExceptionForNonSuccessfulHttpResponses() {
         val url = "https://status.example/missing"
