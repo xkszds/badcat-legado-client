@@ -1,3 +1,11 @@
+## 第三类专属编号 274｜第三阶段 — 对齐 BaseSource.evalJS 的 baseUrl 绑定语义
+
+- 日期：2026-12-20；基于 main 877871d3ad9b98f75e685443e2db7679a25fc3cb；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 对照 pinned `BaseSource.evalJS()`：绑定的 `baseUrl` 是 `getKey()`；pinned `BookSource.getKey()` 返回 `bookSourceUrl`。Badcat 的运行时模型以 `source.id` 表示该书源身份 URL，`source.baseUrl` 是请求解析基址，两者允许不同。
+- 修复：`evaluateSourceHeaderScript()` 和当前 Rhino 调用内的 `createBaseSourceLoginScope()` 均将 BaseSource 脚本绑定改为 `source.id`；AnalyzeUrl 的请求基址和外部传入的 URL context 不变。
+- 回归：将 BaseSource 测试夹具改为不同的 source identity/request base，验证 `source.getHeaderMap()`、`source.evalJS()` 和独立 header-script evaluator 均看到 pinned `getKey()` 值。
+- 源码与回归已更新；测试/编译 NOT RUN。未启动 CI、未修改 workflow、未构建 APK、未访问服务器或原始 APK/数据。核心第三阶段仍进行中。
+
 ## 第三类专属编号 273｜第二阶段 — AnalyzeUrl.getErrResponse 保留原 URL 构造失败
 
 - 日期：2026-12-20；基于 main 7e7482d2b32fc545ae3608b53286aa1e296a6d7a；固定上游 LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。

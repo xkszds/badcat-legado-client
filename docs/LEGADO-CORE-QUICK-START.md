@@ -1,3 +1,9 @@
+## Third-category core phase 3 — BaseSource.evalJS baseUrl identity parity (SOURCE + REGRESSION ADDED; NOT RUN)
+
+- Pinned `BaseSource.evalJS()` binds `baseUrl = getKey()`; pinned BookSource.getKey() returns bookSourceUrl. Badcat's source identity URL is `source.id`, distinct from request-resolution `source.baseUrl`.
+- Corrected both the independent source-header evaluator and the retained BaseSource helper/login scope to bind `source.id`. AnalyzeUrl request URL context remains unchanged.
+- Regression source uses distinct identity/request-base URLs and checks dynamic headers, `source.evalJS()`, and the independent header evaluator. Tests/compile NOT RUN.
+
 ## Third-category phase 2 — AnalyzeUrl error Response URL failure parity (SOURCE + CONTRACT REGRESSION ADDED; NOT RUN)
 
 - Pinned getErrResponse() builds its synthetic Response using Request.Builder().url(url) directly. The local adapter had a fallback to http://localhost/ when the original URL was invalid, hiding the upstream URL-construction exception.
@@ -2413,6 +2419,12 @@
 - 外部样式表、内嵌 @import、来源 @font-face/custom font 请求已接入真实书源上下文；相关 authenticated fixtures/API 28/35 仍未验证。支持的用户 CSS 已接入 all-HTML native Spanned 流程；不支持的布局/容器规则和混合/纯文本章节仍保留 WebView。
 - 尚未闭合：高级 CSS counters/quotes 伪元素与更多布局属性；mixed/plain-text 用户 CSS；本地 EPUB/MOBI/PDF/SVG 实际解码端到端；标题图片/custom-font raster parity；ZhLayout metric/padding；完整 HighlightSpacing 组合；API 28/35 和真实章节端到端验收。
 
+## 当前核心第三阶段状态（本轮启动）
+
+- 本轮执行的是六阶段顺序中的 Phase 3：Rhino 扩展 API、BaseSource 与 JS 生命周期；独立原生分页迁移的同名 Phase 3 仍按其自身闭环清单推进，不与本阶段混记。
+- 已有实现包括真实 BaseSource/source/sourceApi 对象身份、普通源与纯 JS 源的 java 绑定、jsLib/mainJs scope 边界、CookieStore/CacheManager 全局对象、source snapshot/callback 刷新及跨 runtime source-global 清理。
+- 本轮新增 BaseSource.getKey()/baseUrl 语义修复。仍需逐项闭合 Java Helper ABI、BaseSource 服务回调、source snapshot/作用域失效、并发与取消边界，以及 nested AJAX 的六项 PoC-3 gate；未执行验证的测试继续标记 NOT RUN。
+
 ## 六阶段顺序
 
 1. 官方模型与无损序列化。
@@ -2422,7 +2434,7 @@
 5. 批量正文、缓存 token 与持久化。
 6. 只有前五阶段闭合后才做坏坏猫 UI 集成和完整验收；保留现有 UI，不以 UI 遮盖引擎缺口。
 
-## 唯一下一步（record 1895 后）
+## 独立原生分页迁移的下一步（record 1895 后；与核心六阶段 Phase 3 分开）
 
 继续第三类原生分页真实闭环，按依赖顺序推进：
 1. 图片/标题图片：1886–1895 已修复异步请求上下文、nullable SVG 尺寸回退、Glide 成功资源生命周期、普通翻页缓存复用和书源作用域磁盘缓存身份；继续核对尺寸变化后的重测、图片占位符高亮/间距、点击和朗读 source-map；漫画请求已绑定创建时的 Book/BookSource，仍需真实章节端到端验证。

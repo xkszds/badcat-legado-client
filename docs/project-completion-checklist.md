@@ -1,3 +1,9 @@
+## 2026-12-20 — 第三类核心第三阶段 BaseSource baseUrl 身份语义修复（未验证）
+
+- 固定上游 `BaseSource.evalJS()` 将 `baseUrl` 绑定到 `getKey()`；`BookSource.getKey()` 返回 `bookSourceUrl`。本地运行时中该身份对应 `source.id`，而 `source.baseUrl` 是请求解析基址。
+- 修正独立请求头脚本 evaluator 与 Rhino 内 BaseSource helper/login scope，均绑定 `source.id`；AnalyzeUrl 请求上下文保持原样。
+- 更新回归覆盖 source identity 与 request base 不同的场景，包括动态请求头、`source.evalJS()` 和独立 header evaluator。测试/编译 NOT RUN；未启动 CI、未构建 APK、未访问服务器。第三阶段仍进行中。
+
 ## 2026-12-20 — 第三类第二阶段 AnalyzeUrl.getErrResponse 非法 URL 失败语义修复（未验证）
 
 - 固定上游 getErrResponse() 不替换非法 URL；OkHttp Request.Builder().url(url) 的 IllegalArgumentException 直接传播。本地 localhost fallback 已删除并新增回归。

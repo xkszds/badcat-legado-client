@@ -295,7 +295,7 @@ class RhinoSourceScriptRuntime(
             script,
             // BaseSource.getHeaderMap() calls ordinary evalJS(js). The result/book/chapter
             // bindings belong to the separate login-UI configureScriptBindings() path.
-            mapOf("baseUrl" to source.baseUrl),
+            mapOf("baseUrl" to source.id),
             serializeObjectResult = true,
             freshScriptBindings = true,
         )
@@ -547,7 +547,7 @@ class RhinoSourceScriptRuntime(
                                 this["java"] = baseSourceBinding ?: connectJavaBridge
                                 this["source"] = baseSourceBinding
                                 this["sourceApi"] = baseSourceBinding
-                                this["baseUrl"] = source.baseUrl
+                                this["baseUrl"] = source.id
                                 this["cookie"] = activeCookieBinding ?: connectCookieBridge
                                 this["cache"] = io.legado.app.help.CacheManager
                                 if (includeLoginDefaults) {

@@ -3639,7 +3639,7 @@ class BadcatSourceHttpGatewayFactoryAjaxTest {
     @Test
     fun baseSourcePublicHeaderAndLoginUiV2MethodsUseActiveRhinoScope() = runBlocking {
         val source = BookSource(
-            id = "https://source-header-api.example/",
+            id = "https://source-header-api.example/source.json",
             name = "Header API fixture",
             baseUrl = "https://source-header-api.example/",
             header = "<js>JSON.stringify({'X-Source': baseUrl})</js>",
@@ -3658,6 +3658,7 @@ class BadcatSourceHttpGatewayFactoryAjaxTest {
                 var ui = source.evalLoginUiV2('{"title":"hello"}');
                 var action = source.evalLoginActionV2('submit','{"title":"hello"}','{"user":"alice"}');
                 var evaluated = source.evalJS('JSON.stringify({ok:true})');
+                var sourceEvalBaseUrl = source.evalJS('baseUrl');
                 [
                     source.getTag(),
                     source.getSource().getTag(),
@@ -3670,15 +3671,19 @@ class BadcatSourceHttpGatewayFactoryAjaxTest {
                     withoutLogin.get('X-Login') === null,
                     ui,
                     action,
-                    evaluated
+                    evaluated,
+                    sourceEvalBaseUrl
                 ].join('|')
             """.trimIndent(),
         )
         assertTrue("BaseSource public helper parity failed: $result", result is EngineResult.Success)
         assertEquals(
-            "Header API fixture|Header API fixture|source-helper|true|true|https://source-header-api.example/|FixtureUA|saved|true|{\"title\":\"hello\"}|{\"action\":\"submit\",\"user\":\"alice\"}|{\"ok\":true}",
+            "Header API fixture|Header API fixture|source-helper|true|true|https://source-header-api.example/source.json|FixtureUA|saved|true|{\"title\":\"hello\"}|{\"action\":\"submit\",\"user\":\"alice\"}|{\"ok\":true}|https://source-header-api.example/source.json",
             (result as EngineResult.Success).value,
         )
+        val headerScriptBaseUrl = runtime.evaluateSourceHeaderScript(source, "baseUrl")
+        assertTrue("BaseSource header evaluator failed: $headerScriptBaseUrl", headerScriptBaseUrl is EngineResult.Success)
+        assertEquals(source.id, (headerScriptBaseUrl as EngineResult.Success).value)
         runtime.clearSourceState(source.id)
     }
 
