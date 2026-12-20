@@ -378,3 +378,9 @@ Last updated: 2026-11-15
 - Android debug APK assembly: passed.
 - Artifact upload: passed; `badcat-legado-debug`, 4,714,869 bytes (artifact expires 2026-11-29).
 - Physical-device installation, live source compatibility, original Badcat UI parity, original purification parity and release signing: not verified/completed.
+
+
+## Source video playback (record 296; partial UI host, unverified)
+
+- `JsExtensions.openVideoPlayer()` now reaches a Media3 `PlayerView` Activity using the existing shared `SourceRequestClient` transport, source headers and CookieStore cookies. PiP is used for float mode.
+- This is single-URL playback only. Pinned `VideoPlayService` floating overlay, playlist/episode management, progress persistence, media notification/MediaSession and GSY effects remain incomplete. No test/build/CI/device validation has run.

@@ -1077,3 +1077,10 @@ Pinned source: `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`.
 - The explicit call timeout is forwarded through the callback and `LegadoJavaAjaxRequestAdapter.prepare()` to `SourceRequestFactory.create()`. Adapter regression locks the resulting `SourceHttpRequest.callTimeoutMillis`.
 - This closes the missing application call-site connection for the optional seam, not PoC-3 approval. Both production composition roots still leave `sourceAjaxHostCall` unset; no production nested AJAX feature is enabled. All six deterministic gates remain NOT VERIFIED until authorized execution evidence exists.
 - Source + regression only; NOT RUN. No workflow, CI, APK, server, device, live-source or original-app/data action.
+
+### 24.34 Source-aware Media3 video UI owner (record 296; source + regression added, not run)
+
+- `SourceHelp.openVideoPlayer()` now builds a source-aware immutable launch request from dynamic/login headers and the CookieStore cookie for the media URL. `SourceNavigationBoundBaseSource` executes the call inside the retained navigation context.
+- The new `SourceVideoPlayerActivity` uses the existing `ExoPlayerHelper.createHttpExoPlayer()` and `createMediaItem()`; Media3 UI is added at the same pinned 1.10.1 version. `SharedTransportHttpDataSource` remains the only network transport. The player releases on Activity destruction; float mode enters Android PiP.
+- `RhinoSafeSourceJavaExtensions` now calls a source-aware host overload. The production host materializes the retained source JSON with identity validation and reuses `SourceHelp` rather than using a second source/catalog owner.
+- This closes the single-URL playback UI/transport entry only. Pinned `VideoPlayService` overlay, playlist/episode selection, progress persistence, media notification/MediaSession and GSY player effects remain open. Tests/build not run; no CI/APK/server/device action.

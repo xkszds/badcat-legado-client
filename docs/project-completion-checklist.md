@@ -1,3 +1,8 @@
+## 2026-12-21 — 第三类第三阶段：source-aware Media3 视频播放入口（专属登记 296；未验证）
+
+- `JsExtensions.openVideoPlayer()` 实际调用 `SourceHelp` 启动新 Media3 PlayerView Activity；共享 `ExoPlayerHelper` / `SourceRequestClient` 传输，不创建第二 HTTP 客户端。源动态/登录 headers 与 CookieStore cookie 透传。
+- `SourceNavigationBoundBaseSource` 保留导航上下文；自定义 Java host 通过 source key/raw JSON/context 还原 source 后复用同一播放入口。float mode 使用 Android PiP。
+- 新增 source-aware 播放请求测试。完整上游 VideoPlayService overlay、播放列表/选集、进度保存、媒体通知/MediaSession 和 GSY 特效仍未迁移。测试/编译/CI 未运行；未构建 APK 或访问服务器。
 ## 2026-12-21 — 第三类第三阶段：接通真实 BaseSource.ajax 到可选 nested host seam（专属登记 295；未验证）
 
 - `JsExtensions.ajax(url, callTimeout)` 现在从 runtime request-context-bound `BaseSource` 识别内部 nested host capability；无 capability 时仍保持 AnalyzeUrl 的 URL-js/bodyJs fail-closed。

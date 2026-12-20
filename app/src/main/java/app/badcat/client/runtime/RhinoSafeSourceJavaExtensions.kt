@@ -270,7 +270,14 @@ class RhinoSafeSourceJavaExtensions(
 
     fun openVideoPlayer(url: String, title: String, isFloat: Boolean) {
         if (!canOpenSourceUi()) return
-        hostCapabilities.openVideoPlayer(url, title, isFloat)
+        hostCapabilities.openVideoPlayer(
+            sourceKey,
+            sourceRawJson,
+            activeSourceNavigationContext(),
+            url,
+            title,
+            isFloat,
+        )
     }
 
     fun startBrowser(url: String, title: String) = startBrowser(url, title, null)

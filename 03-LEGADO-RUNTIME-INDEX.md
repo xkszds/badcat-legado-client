@@ -1,3 +1,11 @@
+### 第三类专属编号 296｜第三阶段 — 接通 source-aware Media3 视频播放 UI owner（SOURCE + REGRESSIONS ADDED; NOT RUN）
+
+- 日期：2026-12-21；基于 main `e917a9248ce173a930be8e895432e203f5d85136`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 根因：pinned `JsExtensions.openVideoPlayer()` → `SourceHelp.openVideoPlayer()` 在本地仍抛出 UI host 未安装；自定义 `RhinoSourceHostCapabilities` 也未实现 source-aware 播放宿主。已有 Media3 ExoPlayerHelper 和 SharedTransportHttpDataSource，但没有 PlayerView/UI owner。
+- 修复：新增 `SourceVideoPlayerActivity` + `SourceVideoPlayerRequest`，使用已有 `ExoPlayerHelper.createHttpExoPlayer()` 和 `createMediaItem()`，所有视频请求继续走已安装的共享 SourceRequestClient；源动态 headers/login headers 与 CookieStore cookie 在启动前合并并传入媒体请求。Activity 生命周期释放播放器；`isFloat` 使用 Android PiP（API 26+）作为浮动播放适配。
+- 调用链：`SourceHelp.openVideoPlayer` 实际启动 Activity；`SourceNavigationBoundBaseSource.openVideoPlayer` 在原导航 CoroutineContext 下调用 SourceHelp；`RhinoSafeSourceJavaExtensions` 的 fallback host 通过 source key/raw JSON/navigation context 还原真实 BaseSource 后复用同一 SourceHelp 播放入口。Manifest 与 `media3-ui:1.10.1` 已接入。
+- 回归：新增 `SourceVideoPlayerRequestTest` 覆盖 source identity、headers、CookieStore 合并、PiP 标志和输入 map 不变性。此实现闭合单 URL 播放 UI/共享传输入口；完整 pinned `VideoPlayService` overlay、播放列表/选集、进度持久化、媒体通知/MediaSession 与 GSY 特效尚未迁移，不得宣称与上游视频系统完全等价。
+- 状态：SOURCE + REGRESSION ADDED; NOT RUN。未运行 Gradle/JUnit/编译/模拟器/CI；未构建 APK、未访问服务器、未修改 workflow、原始 APK 或原始数据。
 ## 第三类专属编号 295｜第三阶段 — 生产 java.ajax 嵌套 URL 模板与 js/bodyJs 接通
 
 - 日期：2026-12-21；基于 main f935aa118a7c441829f787f715557000ea6570d3；固定上游 LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。

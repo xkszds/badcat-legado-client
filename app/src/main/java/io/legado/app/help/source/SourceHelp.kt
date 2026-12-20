@@ -10,6 +10,10 @@ import io.legado.app.data.entities.BookSource
 import io.legado.app.data.entities.BookSourcePart
 import io.legado.app.data.entities.RssSource
 import io.legado.app.help.AppCacheManager
+import io.legado.app.help.http.CookieStore
+import app.badcat.client.runtime.cookieStoreKeyForUrl
+import io.legado.app.ui.video.SourceVideoPlayerActivity
+import io.legado.app.ui.video.SourceVideoPlayerRequest
 import io.legado.app.help.config.SourceConfig
 import io.legado.app.utils.EncoderUtils
 import io.legado.app.utils.GSON
@@ -23,9 +27,8 @@ import splitties.init.appCtx
 /**
  * SourceHelp adapter backed by the app's single lossless Room BookSource catalog.
  *
- * The current client has no RSS catalog writer or video-player UI host, so those
- * operations fail explicitly rather than creating a second persistence owner or
- * pretending to complete.
+ * RSS catalog mutations remain explicitly unsupported. Video playback uses the
+ * shared Media3/SourceRequestClient transport and does not create a second HTTP owner.
  */
 object SourceHelp {
 
@@ -141,7 +144,18 @@ object SourceHelp {
     }
 
     fun openVideoPlayer(source: BaseSource?, url: String, title: String, isFloat: Boolean) {
-        throw UnsupportedOperationException("Video playback UI host is not installed")
+        require(url.isNotBlank()) { "Video URL must not be blank" }
+        val headers = source?.getHeaderMap(true).orEmpty()
+        val cookie = CookieStore.getCookie(cookieStoreKeyForUrl(url))
+        val request = SourceVideoPlayerRequest.create(
+            url = url,
+            title = title,
+            sourceKey = source?.getKey(),
+            headers = headers,
+            storedCookie = cookie,
+            isFloat = isFloat,
+        )
+        SourceVideoPlayerActivity.launch(appCtx, request)
     }
 
     private fun <T> runCatalog(block: suspend () -> EngineResult<T>): T =

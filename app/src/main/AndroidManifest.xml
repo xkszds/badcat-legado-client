@@ -93,6 +93,11 @@
         <activity android:name=".SourceBookActivity" android:exported="false" />
         <activity android:name=".SourceChapterActivity" android:exported="false" />
         <activity
+        <activity
+            android:name="io.legado.app.ui.video.SourceVideoPlayerActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout"
+            android:exported="false"
+            android:supportsPictureInPicture="true" />
             android:name=".MainActivity"
             android:exported="true">
             <intent-filter>

@@ -111,6 +111,15 @@ interface RhinoSourceHostCapabilities {
     fun openVideoPlayer(url: String, title: String, isFloat: Boolean): Unit =
         throw UnsupportedOperationException("Source video player host is not connected")
 
+    fun openVideoPlayer(
+        sourceId: String,
+        sourceRawJson: String?,
+        navigationContext: CoroutineContext,
+        url: String,
+        title: String,
+        isFloat: Boolean,
+    ): Unit = openVideoPlayer(url, title, isFloat)
+
     fun startBrowser(url: String, title: String, html: String?): Unit =
         throw UnsupportedOperationException("Source verification browser host is not connected")
 
@@ -206,6 +215,19 @@ class SharedPreferencesRhinoSourceHostCapabilities(
     private val mainHandler = android.os.Handler(android.os.Looper.getMainLooper())
 
     override fun threadCount(): Int = io.legado.app.help.config.AppConfig.threadCount
+
+    override fun openVideoPlayer(
+        sourceId: String,
+        sourceRawJson: String?,
+        navigationContext: CoroutineContext,
+        url: String,
+        title: String,
+        isFloat: Boolean,
+    ) {
+        val source = sourceForWebView(sourceId, sourceRawJson, navigationContext)
+        io.legado.app.help.source.SourceHelp.openVideoPlayer(source, url, title, isFloat)
+    }
+
 
     /**
      * Explore-kind results are not cached by the current Badcat Explore service.
