@@ -1,9 +1,9 @@
 ## 第三类专属编号 264｜全局登记暂缓 — Book/SearchBook 动态默认值快照
 
-- 日期：2026-12-20；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `40cf9d826cfa071ed31a491cb706158968d3fc8d`。
-- 两个 runtime mapper 未绑定现有 projection snapshot helper；当 raw JSON 缺少上游 System.currentTimeMillis() 默认字段时，lossless no-op encode 可能误把动态默认值写入原始 JSON。
-- 已登记最小修复：Book 与 SearchBook mapper 统一使用现有 snapshot helper；增加 no-op 精确文本及已知字段编辑/未知字段保留回归。测试 NOT RUN。
-- 第三类第一阶段继续进行；只登记第三类专属任务，不分配全局编号、不修改总登记簿。
+- 日期：2026-12-20；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；起始 main `40cf9d826cfa071ed31a491cb706158968d3fc8d`；实现提交基于专属登记提交 `ae67efb01facc119192f135fc848bcedcafaa09a`。
+- `Book.toLegadoBook(rawJson)` 与 `SearchBook.toLegadoSearchBook(rawJson)` 已接入现有 projection snapshot helper，防止上游动态默认时间字段在 no-op lossless encode 中被误判为编辑。
+- 新增 mapper 回归：原始 wire 文本 no-op 精确保留；只编辑已知字段时保留未来字段，且不把原始 JSON 缺少的动态时间字段写入。源码与回归已提交；测试/编译 NOT RUN。
+- 第三类第一阶段继续进行；只更新第三类专属索引，不分配全局编号、不修改总登记簿。
 
 ## 第三类专属编号 263｜全局登记暂缓 — 单书源 raw snapshot 查询
 

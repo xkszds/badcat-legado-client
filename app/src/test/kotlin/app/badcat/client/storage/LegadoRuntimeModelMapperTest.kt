@@ -364,4 +364,46 @@ class LegadoRuntimeModelMapperTest {
         assertEquals(raw, LegadoUpstreamModelJson.encodeLossless(raw, projection))
     }
 
+    @Test
+    fun bookRuntimeMapperUsesCurrentProjectionAsDynamicDefaultBaseline() {
+        val raw = """{"bookUrl":"runtime-book","futureBookField":{"keep":true}}"""
+        val runtime = Book(
+            bookUrl = "runtime-book",
+            latestChapterTime = 101L,
+            lastCheckTime = 102L,
+            durChapterTime = 103L,
+        )
+        val projection = runtime.toLegadoBook(raw)
+
+        assertEquals(raw, LegadoUpstreamModelJson.encodeLossless(projection.rawJson, projection))
+        val edited = projection.copy(name = "Edited runtime book")
+        val wire = JsonParser.parseString(
+            LegadoUpstreamModelJson.encodeLossless(edited.rawJson, edited)
+        ).asJsonObject
+        assertEquals("Edited runtime book", wire.get("name").asString)
+        assertEquals(true, wire.getAsJsonObject("futureBookField").get("keep").asBoolean)
+        assertEquals(false, wire.has("latestChapterTime"))
+        assertEquals(false, wire.has("lastCheckTime"))
+        assertEquals(false, wire.has("durChapterTime"))
+    }
+
+    @Test
+    fun searchBookRuntimeMapperUsesCurrentProjectionAsDynamicDefaultBaseline() {
+        val raw = """{"bookUrl":"runtime-search-book","futureSearchField":{"keep":true}}"""
+        val runtime = SearchBook(
+            bookUrl = "runtime-search-book",
+            time = 201L,
+        )
+        val projection = runtime.toLegadoSearchBook(raw)
+
+        assertEquals(raw, LegadoUpstreamModelJson.encodeLossless(projection.rawJson, projection))
+        val edited = projection.copy(name = "Edited search result")
+        val wire = JsonParser.parseString(
+            LegadoUpstreamModelJson.encodeLossless(edited.rawJson, edited)
+        ).asJsonObject
+        assertEquals("Edited search result", wire.get("name").asString)
+        assertEquals(true, wire.getAsJsonObject("futureSearchField").get("keep").asBoolean)
+        assertEquals(false, wire.has("time"))
+    }
+
 }

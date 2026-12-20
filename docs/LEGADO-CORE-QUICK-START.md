@@ -1,3 +1,9 @@
+## Third-category phase 1 — preserve dynamic-default snapshots in runtime model mapping (SOURCE + REGRESSION ADDED; NOT RUN)
+
+- The app-runtime `Book.toLegadoBook(rawJson)` and `SearchBook.toLegadoSearchBook(rawJson)` adapters now call the existing `withBookProjectionSnapshot` / `withSearchBookProjectionSnapshot` helpers. This keeps the current typed values as the lossless baseline when upstream `System.currentTimeMillis()` defaults are absent from the original JSON.
+- Added focused mapper regressions for exact no-op wire preservation, changed known fields, retained future fields, and no accidental insertion of absent dynamic timestamp fields.
+- Source and regression files are committed under third-category exclusive record 264. Tests and compilation NOT RUN; phase 1 remains open. Global registration remains deferred; no CI/workflow/APK/server action.
+
 ## Third-category phase 1 — direct validated BookSource snapshot lookup (SOURCE + REGRESSIONS ADDED; NOT RUN)
 
 - `SourceHelp.getSource(key)` no longer calls `catalog.all()` and scans/decodes every source to materialize one runtime BookSource. It now uses the Room catalog's source-key lookup, under the existing catalog mutex and migration path, reading and validating the selected typed/raw pair atomically in one Room transaction before mapping.

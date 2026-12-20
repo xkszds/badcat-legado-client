@@ -7,6 +7,7 @@ import app.badcat.engine.LegadoParagraphAnchor
 import app.badcat.engine.LegadoReadConfig
 import app.badcat.engine.LegadoSearchBook
 import app.badcat.engine.LegadoUpstreamBookSource
+import app.badcat.engine.LegadoUpstreamModelJson
 import app.badcat.engine.LegadoExploreRule
 import app.badcat.engine.LegadoSearchRule
 import app.badcat.engine.LegadoBookInfoRule
@@ -26,7 +27,8 @@ import io.legado.app.data.entities.BookChapter
 import io.legado.app.data.entities.SearchBook
 import io.legado.app.data.entities.ReadRecord
 
-fun Book.toLegadoBook(rawJson: String = ""): LegadoBook = LegadoBook(
+fun Book.toLegadoBook(rawJson: String = ""): LegadoBook = LegadoUpstreamModelJson.withBookProjectionSnapshot(
+    LegadoBook(
     bookUrl = bookUrl, tocUrl = tocUrl, origin = origin, originName = originName,
     name = name, author = author, kind = kind, customTag = customTag,
     coverUrl = coverUrl, customCoverUrl = customCoverUrl, intro = intro,
@@ -40,8 +42,9 @@ fun Book.toLegadoBook(rawJson: String = ""): LegadoBook = LegadoBook(
     order = order, originOrder = originOrder, variable = variable,
     readConfig = readConfig?.toLegadoReadConfig(), syncTime = syncTime,
     persistedCoverUrl = persistedCoverUrl, rawJson = rawJson,
+    ),
+    rawJson,
 )
-
 fun LegadoBook.toRuntimeBook(): Book = Book(
     bookUrl = bookUrl, tocUrl = tocUrl, origin = origin, originName = originName,
     name = name, author = author, kind = kind, customTag = customTag,
@@ -117,7 +120,8 @@ private fun LegadoReadConfig.toRuntimeReadConfig() = Book.ReadConfig(
 )
 
 
-fun SearchBook.toLegadoSearchBook(rawJson: String = ""): LegadoSearchBook = LegadoSearchBook(
+fun SearchBook.toLegadoSearchBook(rawJson: String = ""): LegadoSearchBook = LegadoUpstreamModelJson.withSearchBookProjectionSnapshot(
+    LegadoSearchBook(
     bookUrl = bookUrl,
     origin = origin,
     originName = originName,
@@ -137,8 +141,9 @@ fun SearchBook.toLegadoSearchBook(rawJson: String = ""): LegadoSearchBook = Lega
     chapterWordCount = chapterWordCount,
     respondTime = respondTime,
     rawJson = rawJson,
+    ),
+    rawJson,
 )
-
 fun LegadoSearchBook.toRuntimeSearchBook(): SearchBook = SearchBook(
     bookUrl = bookUrl,
     origin = origin,
