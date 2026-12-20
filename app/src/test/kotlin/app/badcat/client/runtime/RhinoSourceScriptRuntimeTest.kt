@@ -1632,8 +1632,9 @@ text + re.test('aa}}')"""
                 assertEquals(source.id, requestedSourceId)
                 lockRequests.incrementAndGet()
             },
-            sourceAjaxHostCall = { requestedSource, _, baseUrl, _, callTimeoutMillis, _, _, evaluateNested, _ ->
+            sourceAjaxHostCall = { requestedSource, sourceBase, baseUrl, _, callTimeoutMillis, _, _, evaluateNested, _ ->
                 assertEquals(source.id, requestedSource.id)
+                assertEquals(source.id, sourceBase?.getKey())
                 assertEquals(nestedBaseUrl, baseUrl)
                 assertEquals(1_234L, callTimeoutMillis)
                 contextBefore = Context.getCurrentContext()
@@ -1667,6 +1668,43 @@ text + re.test('aa}}')"""
         assertSame(contextBefore, contextAfter)
         assertSame(threadBefore, threadAfter)
         assertEquals("Nested eval must reuse the active evaluation lock", 1, lockRequests.get())
+        runtime.clearSourceState(source.id)
+    }
+
+    @Test
+    fun javaAjaxExplicitCallTimeoutUsesSharedTransportWhenNestedHostIsDisabled() = runBlocking {
+        val source = BookSource(
+            id = "https://ajax-timeout-fallback.example/",
+            name = "AJAX timeout fallback",
+            baseUrl = "https://ajax-timeout-fallback.example/",
+        )
+        var receivedSourceId: String? = null
+        var receivedBaseUrl: String? = null
+        var receivedUrl: String? = null
+        var receivedTimeout: Long? = null
+        val runtime = RhinoSourceScriptRuntime(
+            sourceAjax = { _, _, _ -> error("Explicit timeout must not use the no-timeout callback") },
+            sourceAjaxWithTimeout = { requestedSource, baseUrl, urlAndOptions, timeoutMillis ->
+                receivedSourceId = requestedSource.id
+                receivedBaseUrl = baseUrl
+                receivedUrl = urlAndOptions
+                receivedTimeout = timeoutMillis
+                "timeout-response"
+            },
+        )
+
+        val result = runtime.evaluate(
+            source,
+            "java.ajax('/chapter', 1234)",
+            mapOf("baseUrl" to source.baseUrl),
+        )
+
+        assertTrue("Expected successful timeout-aware transport, got $result", result is EngineResult.Success)
+        assertEquals("timeout-response", (result as EngineResult.Success).value)
+        assertEquals(source.id, receivedSourceId)
+        assertEquals(source.baseUrl, receivedBaseUrl)
+        assertEquals("/chapter", receivedUrl)
+        assertEquals(1_234L, receivedTimeout)
         runtime.clearSourceState(source.id)
     }
 

@@ -189,6 +189,14 @@ class RhinoSourceScriptRuntime(
         throw UnsupportedOperationException("cookie.replaceCookie is not connected to the source cookie jar")
     },
     private val sourceAjax: suspend (source: BookSource, baseUrl: String, urlAndOptions: String) -> String = { _, _, _ -> throw UnsupportedOperationException("java.ajax is not connected to the source HTTP transport") },
+    private val sourceAjaxWithTimeout: suspend (
+        source: BookSource,
+        baseUrl: String,
+        urlAndOptions: String,
+        callTimeoutMillis: Long,
+    ) -> String = { source, baseUrl, urlAndOptions, _ ->
+        sourceAjax(source, baseUrl, urlAndOptions)
+    },
     private val sourceGet: suspend (source: BookSource, baseUrl: String, url: String, headers: Map<String, String>) -> SourceHttpResponse = { _, _, _, _ -> throw UnsupportedOperationException("java.get is not connected to the source HTTP transport") },
     private val sourceHttpRequest: suspend (source: BookSource, baseUrl: String, method: String, url: String, body: String?, headers: Map<String, String>) -> SourceHttpResponse = { source, baseUrl, method, url, body, headers ->
         if (method.equals("GET", true) && body == null) sourceGet(source, baseUrl, url, headers)
@@ -867,7 +875,7 @@ class RhinoSourceScriptRuntime(
                         if (nestedHostCall != null) {
                             return nestedHostCall(
                                 source,
-                                null,
+                                activeBaseSourceBinding,
                                 nestedRequestBaseUrl,
                                 raw,
                                 callTimeoutMillis,
@@ -879,10 +887,12 @@ class RhinoSourceScriptRuntime(
                                 { request -> httpBridge.execute(request) },
                             ).body
                         }
-                        return if (callTimeoutMillis == null) {
-                            httpBridge.execute { sourceAjax(source, nestedRequestBaseUrl, raw) }
-                        } else {
-                            activeSourceHostCapabilities.ajax(raw, callTimeoutMillis)
+                        return httpBridge.execute {
+                            if (callTimeoutMillis == null) {
+                                sourceAjax(source, nestedRequestBaseUrl, raw)
+                            } else {
+                                sourceAjaxWithTimeout(source, nestedRequestBaseUrl, raw, callTimeoutMillis)
+                            }
                         }
                     }
                     val javaBridge = RhinoSafeSourceJavaExtensions(

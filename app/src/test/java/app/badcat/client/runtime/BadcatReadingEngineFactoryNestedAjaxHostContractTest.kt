@@ -16,6 +16,10 @@ class BadcatReadingEngineFactoryNestedAjaxHostContractTest {
         assertTrue(source.contains("createLegadoJavaAjaxRequestAdapter(durableRequestClient, requestRateLimiter)"))
         assertTrue(gateway.contains("createLegadoJavaAjaxRequestAdapter(client, requestRateLimiter)"))
         assertTrue(source.contains("sourceAjax = javaAjaxAdapter::execute"))
+        assertTrue(source.contains("sourceAjaxWithTimeout = { source, baseUrl, urlAndOptions, timeoutMillis ->"))
+        assertTrue(gateway.contains("sourceAjaxWithTimeout = { source, baseUrl, urlAndOptions, timeoutMillis ->"))
+        assertTrue(source.contains("javaAjaxAdapter.execute(source, baseUrl, urlAndOptions, timeoutMillis)"))
+        assertTrue(gateway.contains("javaAjaxAdapter.execute(source, baseUrl, urlAndOptions, timeoutMillis)"))
         assertFalse(source.contains("sourceAjaxHostCall = createLegadoJavaAjaxHostCall(javaAjaxAdapter)"))
         assertFalse(gateway.contains("sourceAjaxHostCall = createLegadoJavaAjaxHostCall(javaAjaxAdapter)"))
     }

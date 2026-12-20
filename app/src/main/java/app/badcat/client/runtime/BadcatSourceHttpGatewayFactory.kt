@@ -29,6 +29,9 @@ class BadcatSourceHttpGatewayFactory(
     private val javaAjaxAdapter = createLegadoJavaAjaxRequestAdapter(client, requestRateLimiter)
     private val scriptRuntime: SourceScriptRuntime = scriptRuntime ?: RhinoSourceScriptRuntime(
         sourceAjax = javaAjaxAdapter::execute,
+        sourceAjaxWithTimeout = { source, baseUrl, urlAndOptions, timeoutMillis ->
+            javaAjaxAdapter.execute(source, baseUrl, urlAndOptions, timeoutMillis)
+        },
         sourceHostCapabilities = sourceHostCapabilities,
         sourceConcurrentRateUpdater = requestRateLimiter::updateConcurrentRate,
         sourceConnectAnalyzeUrl = { source, ruleUrl, evaluator, headerMapOverride, callTimeoutMillis ->

@@ -167,6 +167,9 @@ class BadcatReadingEngineFactory(
                 cookieJar.replaceCookie(url, cookie)
             },
             sourceAjax = javaAjaxAdapter::execute,
+        sourceAjaxWithTimeout = { source, baseUrl, urlAndOptions, timeoutMillis ->
+            javaAjaxAdapter.execute(source, baseUrl, urlAndOptions, timeoutMillis)
+        },
             sourceGet = { source, baseUrl, url, headers ->
                 val request = when (val created = SourceRequestFactory.create(
                     source = source,

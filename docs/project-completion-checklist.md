@@ -1,3 +1,12 @@
+### 第三类专属编号 324｜第三阶段 — 修复 java.ajax 超时请求与 source-bound BaseSource 上下文丢失
+
+- 日期：2026-12-21；基于 main `223676723c6b0eeef06da2c2897235e0d7896cfe`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 根因一：普通生产组合根只注入 `sourceAjax = javaAjaxAdapter::execute`。`java.ajax(url, callTimeout)` 虽已进入 timeout-aware helper callback，但 nested host 未启用时却转向默认不可用的 `hostCapabilities.ajax`，绕过同一共享 AnalyzeUrl adapter；因此显式超时请求在正常生产路径中失败。
+- 根因二：`executeJavaAjax` 调用可选 `SourceAjaxHostCall` 时把第二个参数固定传为 null，尽管当前 source runtime 已创建并持有 source-bound pinned `BaseSource`。这使 nested WebView 请求无法取得 source navigation context/header owner，并在 adapter 的 WebView 分支 fail-closed。
+- 修复：新增 timeout-aware `sourceAjaxWithTimeout` runtime transport seam；两个生产 composition roots 均将其接到同一个 `LegadoJavaAjaxRequestAdapter.execute(..., callTimeoutMillis)`，未安装 nested host 时显式超时请求仍走共享请求策略和 transport。nested host callback 现在传递当前活动的 `activeBaseSourceBinding`，使 WebView/header/navigation 消费同一个 source owner。生产 `sourceAjaxHostCall` 默认仍关闭，nested URL-js/bodyJs/WebView 不会因此提前启用。
+- 回归源码：新增无 nested host 时 `java.ajax(url, timeout)` 实际调用共享 timeout transport 的 runtime 测试；扩展 nested host runtime 测试断言收到正确 source-bound BaseSource；生产组合根契约测试锁定两处 timeout adapter 注入并继续断言默认 nested host 未接线。
+- 状态：SOURCE + REGRESSION ADDED; NOT RUN。未运行 Gradle/JUnit/编译/CI/APK/模拟器/设备/真实书源验证；不宣称通过 PoC-3 任一 gate。未修改 workflow、服务器、原始 APK 或原始数据。
+
 ### 第三类专属编号 323｜第三阶段 — 按 pinned AnalyzeUrl 契约校正递归 java.ajax 的 baseUrl 归属
 
 - 日期：2026-12-21；基于 main `e3dec211d78d3b0d3cf82a1d26280bc21e906e34`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。

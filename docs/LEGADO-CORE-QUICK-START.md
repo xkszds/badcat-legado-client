@@ -1,3 +1,12 @@
+### 第三类专属编号 324｜第三阶段 — 修复 java.ajax 超时请求与 source-bound BaseSource 上下文丢失
+
+- 日期：2026-12-21；基于 main `223676723c6b0eeef06da2c2897235e0d7896cfe`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 根因一：普通生产组合根只注入 `sourceAjax = javaAjaxAdapter::execute`。`java.ajax(url, callTimeout)` 虽已进入 timeout-aware helper callback，但 nested host 未启用时却转向默认不可用的 `hostCapabilities.ajax`，绕过同一共享 AnalyzeUrl adapter；因此显式超时请求在正常生产路径中失败。
+- 根因二：`executeJavaAjax` 调用可选 `SourceAjaxHostCall` 时把第二个参数固定传为 null，尽管当前 source runtime 已创建并持有 source-bound pinned `BaseSource`。这使 nested WebView 请求无法取得 source navigation context/header owner，并在 adapter 的 WebView 分支 fail-closed。
+- 修复：新增 timeout-aware `sourceAjaxWithTimeout` runtime transport seam；两个生产 composition roots 均将其接到同一个 `LegadoJavaAjaxRequestAdapter.execute(..., callTimeoutMillis)`，未安装 nested host 时显式超时请求仍走共享请求策略和 transport。nested host callback 现在传递当前活动的 `activeBaseSourceBinding`，使 WebView/header/navigation 消费同一个 source owner。生产 `sourceAjaxHostCall` 默认仍关闭，nested URL-js/bodyJs/WebView 不会因此提前启用。
+- 回归源码：新增无 nested host 时 `java.ajax(url, timeout)` 实际调用共享 timeout transport 的 runtime 测试；扩展 nested host runtime 测试断言收到正确 source-bound BaseSource；生产组合根契约测试锁定两处 timeout adapter 注入并继续断言默认 nested host 未接线。
+- 状态：SOURCE + REGRESSION ADDED; NOT RUN。未运行 Gradle/JUnit/编译/CI/APK/模拟器/设备/真实书源验证；不宣称通过 PoC-3 任一 gate。未修改 workflow、服务器、原始 APK 或原始数据。
+
 ### 第三类专属编号 323｜第三阶段 — 按 pinned AnalyzeUrl 契约校正递归 java.ajax 的 baseUrl 归属
 
 - 日期：2026-12-21；基于 main `e3dec211d78d3b0d3cf82a1d26280bc21e906e34`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
@@ -25,10 +34,10 @@
 
 ## 当前执行状态（2026-12-21）
 
-- 当前唯一活动范围：第三类第 3 项——Rhino 扩展 API、BaseSource 与 JS 生命周期；第三类六项顺序不变。用户已明确要求继续第 3 项，不得仅因第 1/2 项验证未执行而倒退重开第 2 项；只有 main 源码审查发现具体缺失依赖或用户明确重开时才处理前置项。
-- 最新第三类专属记录：323（按 pinned AnalyzeUrl 契约校正递归 java.ajax 的 baseUrl 归属；SOURCE + REGRESSION ADDED; NOT RUN）。记录 321 的递归 baseUrl 继承假设已由固定上游源码复核并撤销；记录 322 的 timeout-aware dispatch 保留，但递归请求仍使用 source rule baseUrl。记录 320 对 URL-option JS/bodyJs 的解析后 baseUrl 传递保持有效。生产 nested AJAX 仍保持关闭。此前记录 317 校正的浏览器/验证码/字体宿主阻塞说明仍有效：普通 WebView、startBrowser/startBrowserAwait、验证码、BottomWebViewDialog、QueryTTF 与单 URL Media3 入口已有生产调用链；仅嵌套 AnalyzeUrl URL-option JS/WebView 仍受 PoC-3 六项门禁约束。
-- 第三类第 3 项中的 `java.openVideoPlayer` source-aware host 已接通；完整 `VideoPlayService` 悬浮窗/通知、选集规则和 GSY 手势属于第五类 PPRule，不作为第三类第 3 项的待办或阻塞。
-- 本轮不执行 Gradle/JUnit/编译、CI、APK、模拟器/设备验收或服务器/真实书源访问；验证状态继续如实标记 NOT RUN。
+- 当前唯一活动范围：第三类第 3 项——Rhino 扩展 API、BaseSource 与 JS 生命周期；第三类六项顺序不变。
+- 最新第三类专属记录：324。修复普通生产组合根显式 `java.ajax(url, callTimeout)` 绕过共享 adapter，以及 nested host 调用丢失活动 source-bound BaseSource 的问题。生产 `sourceAjaxHostCall` 仍默认关闭；PoC-3 六项门禁未验证。
+- 记录 323 的 pinned recursive baseUrl 校正保持有效；记录 320 的 URL-option JS/bodyJs 解析后 baseUrl 传递保持有效。递归 helper 请求仍按 pinned `JsExtensions.ajax` 新建 AnalyzeUrl 的 source-owned baseUrl 语义执行。
+- 本轮仅增加源码和回归测试；未运行 Gradle/JUnit/编译、CI、APK、模拟器/设备验收或服务器/真实书源访问。验证状态 NOT RUN。
 
 ---
 
