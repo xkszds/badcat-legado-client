@@ -40,22 +40,47 @@ internal object LegadoPageCssFontResolver {
     internal fun fontFaceKey(family: String, weight: Int, italic: Boolean): String =
         family.trim().lowercase() + "|" + weight + "|" + (if (italic) "italic" else "normal")
 
+    private data class TypefaceCandidate(val key: String, val weight: Int, val italic: Boolean)
+
+    internal fun selectFontFaceKey(
+        keys: Iterable<String>,
+        family: String,
+        weight: Int,
+        italic: Boolean,
+    ): String? {
+        val prefix = family.trim().lowercase() + "|"
+        val candidates = keys.mapNotNull { key ->
+            if (!key.startsWith(prefix)) return@mapNotNull null
+            val fields = key.removePrefix(prefix).split("|")
+            val candidateWeight = fields.getOrNull(0)?.toIntOrNull()?.takeIf { it in 100..900 } ?: return@mapNotNull null
+            val candidateStyle = fields.getOrNull(1) ?: return@mapNotNull null
+            if (candidateStyle !in setOf("normal", "italic")) return@mapNotNull null
+            TypefaceCandidate(key, candidateWeight, candidateStyle == "italic")
+        }
+        val styleMatches = candidates.filter { it.italic == italic }.ifEmpty { candidates }
+        val targetWeight = weight.coerceIn(100, 900)
+        return styleMatches.minByOrNull { cssWeightMatchRank(it.weight, targetWeight) }?.key
+    }
+
+    private fun cssWeightMatchRank(candidate: Int, target: Int): Int = when {
+        target in 400..500 -> when {
+            candidate in target..500 -> candidate - target
+            candidate < target -> 1_000 + target - candidate
+            else -> 2_000 + candidate - 500
+        }
+        target < 400 -> if (candidate <= target) target - candidate else 1_000 + candidate - target
+        else -> if (candidate >= target) candidate - target else 1_000 + target - candidate
+    }
+
     internal fun resolveTypeface(
         family: String,
         weight: Int,
         italic: Boolean,
         typefaces: Map<String, Typeface>,
     ): Typeface? {
-        val normalized = family.trim().lowercase()
-        val prefix = "$normalized|"
-        val candidates = typefaces.entries.filter { it.key.startsWith(prefix) }
-        val selected = candidates.minByOrNull { entry ->
-            val fields = entry.key.removePrefix(prefix).split("|")
-            val candidateWeight = fields.getOrNull(0)?.toIntOrNull() ?: 400
-            val candidateItalic = fields.getOrNull(1) == "italic"
-            kotlin.math.abs(candidateWeight - weight) + if (candidateItalic == italic) 0 else 1000
-        } ?: return null
-        return Typeface.create(selected.value, weight.coerceIn(1, 1000), italic)
+        val selectedKey = selectFontFaceKey(typefaces.keys, family, weight, italic) ?: return null
+        val selected = typefaces[selectedKey] ?: return null
+        return Typeface.create(selected, weight.coerceIn(100, 900), italic)
     }
 
     internal fun parseFontFaceRules(stylesheets: Iterable<String>): List<FontFace>? {

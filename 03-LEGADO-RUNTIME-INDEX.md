@@ -1,3 +1,9 @@
+## 1871 — Match CSS @font-face selection order for weight and style (SOURCE + UNIT REGRESSION ADDED; NOT RUN)
+
+- 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `705fab58f05351d51268a45fa1076c326b2ffa34`。
+- Rechecking the native font-face selection found a parity gap: choosing the numerically nearest weight can select 700 instead of 900 for a requested 800 when both are present, depending on stylesheet order. Replaced nearest-distance selection with CSS weight matching order for 100–300, 400–500 and 600–900 ranges; an available requested italic/normal style is preferred before weight fallback, then Android applies the requested weight to the selected face.
+- Added pure unit regressions for 800 tie-breaking, 500 fallback ordering and italic-style preference. Tests NOT RUN; Android/JUnit compilation and actual font raster behavior remain unverified. No CI/workflow/APK/device/server/original-app/data action.
+
 ## 1870 — Map CSS super/sub vertical alignment into native baseline spans (SOURCE + ANDROID REGRESSION ADDED; NOT RUN)
 
 - 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `1dc0306aebf28de8893555f648b83de85e0e9020`。

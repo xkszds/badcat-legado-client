@@ -44,6 +44,29 @@ class LegadoPageCssFontResolverTest {
     }
 
     @Test
+    fun fontFaceSelectionUsesCssWeightSearchOrderAndPreferredStyle() {
+        val family = "reader"
+        assertEquals(
+            "reader|900|normal",
+            LegadoPageCssFontResolver.selectFontFaceKey(
+                listOf("reader|700|normal", "reader|900|normal"), family, 800, false,
+            ),
+        )
+        assertEquals(
+            "reader|400|normal",
+            LegadoPageCssFontResolver.selectFontFaceKey(
+                listOf("reader|400|normal", "reader|700|normal"), family, 500, false,
+            ),
+        )
+        assertEquals(
+            "reader|700|italic",
+            LegadoPageCssFontResolver.selectFontFaceKey(
+                listOf("reader|700|normal", "reader|400|italic"), family, 700, true,
+            ),
+        )
+    }
+
+    @Test
     fun fontFaceKeysNormalizeFamilyAndSeparateStyleVariants() {
         assertEquals(
             "reader|400|normal",

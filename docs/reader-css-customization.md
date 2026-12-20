@@ -68,3 +68,6 @@ Relative CSS font-size and line-height multipliers are capped at 16×, as is em-
 
 
 CSS `vertical-align:super` and `sub` use Android's metric-affecting baseline spans; `baseline` is accepted as a no-op. Other vertical-align modes remain fail-closed until their geometry can be represented accurately in the native line model.
+
+
+The native @font-face resolver now follows CSS weight matching order: for requested 100–300 it searches lower weights first, for 400–500 it searches upward to 500 then downward then above 500, and for 600–900 it searches higher weights first. An available requested italic/normal face is preferred before weight fallback; the requested weight is then applied through Typeface.create.
