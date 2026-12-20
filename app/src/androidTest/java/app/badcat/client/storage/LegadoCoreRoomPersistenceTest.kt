@@ -3356,4 +3356,38 @@ class LegadoCoreRoomPersistenceTest {
     }
 
 
+
+    @Test
+    fun runtimeBookUpdateUsesStoredProjectionBaselineAndKeepsUnknownFields() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val db = Room.inMemoryDatabaseBuilder(context, LegadoCoreDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            val store = LegadoCoreModelStore(db)
+            store.saveBookBlocking(
+                LegadoUpstreamModelJson.decodeBook(
+                    """{"bookUrl":"runtime-update-book","name":"Before","author":"Author","futureBookField":{"keep":true}}"""
+                )
+            )
+
+            val runtime = store.bookBlocking("runtime-update-book")!!
+                .toRuntimeBook()
+                .copy(name = "After")
+            store.saveBookBlocking(runtime.toLegadoBook())
+
+            val persisted = store.bookBlocking("runtime-update-book")!!
+            assertEquals("After", persisted.name)
+            val wire = JsonParser.parseString(persisted.rawJson).asJsonObject
+            assertEquals("After", wire.get("name").asString)
+            assertTrue(wire.getAsJsonObject("futureBookField").get("keep").asBoolean)
+            assertFalse(wire.has("latestChapterTime"))
+            assertFalse(wire.has("lastCheckTime"))
+            assertFalse(wire.has("durChapterTime"))
+        } finally {
+            db.close()
+        }
+    }
+
+
 }
