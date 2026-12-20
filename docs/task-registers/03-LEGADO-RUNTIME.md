@@ -3604,9 +3604,9 @@
 
 - 日期：2026-12-20；阶段：第三类统一六阶段第 1 阶段（官方模型、无损序列化与导入导出）；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
 - 起始 main HEAD：`847249094601a9309011b98c1e1ce4de34421a19`。
-- 发现：上游 `ReplaceAnalyzer.jsonToReplaceRule` 除现代 `pattern/name/scope/isEnabled/order` 字段外，还兼容旧版 `regex/replaceSummary/useTo/enable/serialNumber`，缺失 ID 时使用 `ReplaceRule()` 的当前时间默认值；Room DAO 使用 `OnConflictStrategy.REPLACE`，同 ID 后项覆盖前项。当前 codec 只接受现代字段、拒绝缺失 ID 和重复 ID；`withEnabled` 对旧格式写入 `isEnabled`，而上游旧格式读取的是 `enable`，导致开关更新无效。
+- 发现：上游 `ReplaceAnalyzer.jsonToReplaceRule` 除现代 `pattern/name/scope/isEnabled/order` 字段外，还兼容旧版 `regex/replaceSummary/useTo/enable/serialNumber`，缺失 ID 时使用 `ReplaceRule()` 的当前时间默认值；Room DAO 使用 `OnConflictStrategy.REPLACE`，同 ID 后项覆盖前项。当前 codec 只接受现代字段、拒绝缺失 ID 和重复 ID；`withEnabled` 对旧格式写入 `isEnabled`，而上游旧格式读取的是 `enable`，导致开关更新无效。另：上游数组导入会过滤正则无效项，而单对象导入保留非空但正则无效的规则；本地 catalog 当前对两种形态都整体拒绝。
 - 允许文件：`integration-contract/src/main/kotlin/app/badcat/engine/LegadoReplaceRuleCodec.kt`、`integration-contract/src/test/kotlin/app/badcat/engine/LegadoReplaceRuleCodecTest.kt`、`app/src/main/java/app/badcat/client/FileReplaceRuleCatalog.kt`、`app/src/androidTest/java/app/badcat/client/FileBackedReplaceRuleDaoTest.kt`、本专属登记簿、`03-LEGADO-RUNTIME-INDEX.md`、`docs/LEGADO-CORE-QUICK-START.md`。
-- 实施：按上游现代/旧版分支恢复字段别名及各自默认值；缺失 ID 使用上游动态默认；导入解码接受重复 ID，由现有 LinkedHashMap 按输入顺序实现后项覆盖；持久化文件读取仍强制唯一 ID；旧格式 enable 更新写回 `enable`，现代格式写回 `isEnabled`。增加 codec 与 app catalog 回归。
+- 实施：按上游现代/旧版分支恢复字段别名及各自默认值；缺失 ID 使用上游动态默认；导入解码接受重复 ID，由现有 LinkedHashMap 按输入顺序实现后项覆盖；持久化文件读取仍强制唯一 ID；旧格式 enable 更新写回 `enable`，现代格式写回 `isEnabled`。新增区分单对象/数组的导入解码：数组过滤正则无效项，单对象保留非空无效规则，空 pattern 仍拒绝。增加 codec 与 app catalog 回归。
 - 风险与边界：保留未知 JSON 字段、规则 ID、现有 FileReplaceRuleCatalog 单一 AtomicFile 所有者和选择/执行语义；不迁移 Room schema，不改 ReplaceRule 作用域算法或正文处理器，不触碰阅读器 UI。
 - 验收：源码和回归测试完成并静态复核；Gradle/JUnit/Android instrumentation、CI、APK、服务器和设备验证不在本次授权内。未获验证授权前保持 NOT RUN / NOT VERIFIED。
 - 登记边界：只新增第三类专属编号 265；全局登记暂缓，不修改总登记簿、总必读清单或全局编号计数。
