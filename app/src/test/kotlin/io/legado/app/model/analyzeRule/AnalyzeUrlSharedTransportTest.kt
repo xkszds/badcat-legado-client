@@ -4,6 +4,8 @@ import app.badcat.engine.EngineResult
 import app.badcat.engine.SourceHttpRequest
 import app.badcat.engine.SourceHttpResponse
 import app.badcat.engine.SourceRequestClient
+import app.badcat.engine.SourceOwnedHttpResponse
+import okhttp3.OkHttpClient
 import app.badcat.engine.SourceRequestRateLimiter
 import com.bumptech.glide.load.model.GlideUrl
 import io.legado.app.help.http.CookieStore
@@ -112,6 +114,38 @@ class AnalyzeUrlSharedTransportTest {
         AnalyzeUrl("https://reader.example/").getStrResponseAwait(skipRateLimit = true)
         assertEquals(0, limiterCalls.get())
     }
+    @Test
+    fun responseAwaitMapsHeadOptionToGetLikePinnedUpstream() = runBlocking {
+        val captured = mutableListOf<SourceHttpRequest>()
+        val limiterCalls = java.util.concurrent.atomic.AtomicInteger()
+        val client = object : SourceRequestClient {
+            override suspend fun execute(request: SourceHttpRequest): EngineResult<SourceHttpResponse> =
+                error("getResponseAwait must retain the live owned-response path")
+
+            override suspend fun executeOwned(request: SourceHttpRequest): EngineResult<SourceOwnedHttpResponse> {
+                captured += request
+                val rawRequest = Request.Builder().url(request.url).method(request.method, null).build()
+                val rawResponse = Response.Builder()
+                    .request(rawRequest)
+                    .protocol(Protocol.HTTP_1_1)
+                    .code(200)
+                    .message("OK")
+                    .body("ok".toResponseBody())
+                    .build()
+                return EngineResult.Success(SourceOwnedHttpResponse(OkHttpClient().newCall(rawRequest), rawResponse))
+            }
+        }
+        installEmptyCookieStore()
+        AnalyzeUrlHttpRuntime.install(client, SourceRequestRateLimiter { _, _ -> limiterCalls.incrementAndGet() })
+
+        AnalyzeUrl("""https://reader.example/resource, {"method":"HEAD"}""")
+            .getResponseAwait()
+            .close()
+
+        assertEquals(1, limiterCalls.get())
+        assertEquals("GET", captured.single().method)
+    }
+
     @Test
     fun uploadUsesSharedTransportAndPreservesMultipartFieldsAndFilePayload() = runBlocking {
         val captured = mutableListOf<SourceHttpRequest>()

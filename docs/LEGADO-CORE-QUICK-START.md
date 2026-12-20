@@ -1,3 +1,9 @@
+## Third-category phase 2 — AnalyzeUrl getResponseAwait HEAD fallback parity (SOURCE + CONTRACT REGRESSION ADDED; NOT RUN)
+
+- Pinned getResponseAwait() maps POST specially and issues GET for every other method, including a HEAD URL option. The dedicated text-response branch separately issues HEAD; these two public paths must not be conflated.
+- The app adapter previously passed HEAD through the shared request factory for getResponseAwait(). It now overrides only this response-returning path to POST-or-GET, preserving text-response HEAD behavior and the existing source limiter/cookie setup order.
+- Added a live owned-response contract regression asserting HEAD options become GET on getResponseAwait(). Tests/compile NOT RUN; no CI, APK, server, device or original-app/data action.
+
 ## Third-category phase 2 — AnalyzeUrl multipart upload parity (SOURCE + CONTRACT REGRESSION ADDED; NOT RUN)
 
 - Compared pinned AnalyzeUrl.upload() with the app adapter: upstream calls getClient().newCallStrResponse directly, without setCookie(), ordinary headerMap injection, or source concurrency admission. The app adapter previously reused request(), which added cookies/headers and acquired the limiter.

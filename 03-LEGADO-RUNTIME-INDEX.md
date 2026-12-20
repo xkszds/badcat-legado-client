@@ -1,3 +1,10 @@
+## 第三类专属编号 269｜第二阶段 — AnalyzeUrl.getResponseAwait 的 HEAD 回退语义
+
+- 日期：2026-12-20；起始 main e5006719b2204c1fca57ec5f11f6beb2eee136d3；固定上游 LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
+- 对照 pinned getResponseAwait()：仅 POST 走 POST，其余方法全部通过 get(urlNoQuery, encodedQuery) 发出 GET；HEAD 仅在 getStrResponseAwait() 的文本响应分支显式调用 head()。本地 getResponseAwait() 此前把 HEAD 原样交给 transport，形成分支语义差异。
+- 修复：仅 getResponseAwait() 构造请求时覆盖为 POST-or-GET；文本响应 HEAD 路径保持不变，限流与 Cookie 准备顺序不变。新增 live owned-response contract regression，验证 HEAD URL option 在该路径发出 GET。
+- 测试/编译 NOT RUN；不代表第二阶段完成。未启动 CI、未构建 APK、未访问服务器或原始 APK/数据。
+
 ## 第三类专属编号 268｜第二阶段 — AnalyzeUrl multipart upload 请求边界对齐上游
 
 - 日期：2026-12-20；起始 main da6a19e0f7b8d97f136bb91a4e5059e0464522a6；固定上游 LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。

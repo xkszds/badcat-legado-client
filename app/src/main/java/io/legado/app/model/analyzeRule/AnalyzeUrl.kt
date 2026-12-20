@@ -243,7 +243,10 @@ class AnalyzeUrl(
         )
     }
 
-    private fun request(applyCookie: Boolean = true): app.badcat.engine.SourceHttpRequest {
+    private fun request(
+        applyCookie: Boolean = true,
+        methodOverride: String? = null,
+    ): app.badcat.engine.SourceHttpRequest {
         if (applyCookie) setCookie()
         val effectiveSourceHeaders = LinkedHashMap(sourceHeaders)
         val effectiveOptionHeaders = LinkedHashMap(requireNotNull(resolved).headers)
@@ -265,6 +268,7 @@ class AnalyzeUrl(
             }
         }
         val requestResolved = requireNotNull(resolved).copy(
+            method = methodOverride ?: requireNotNull(resolved).method,
             headers = effectiveOptionHeaders,
             timeoutMillis = requireNotNull(resolved).timeoutMillis ?: readTimeout,
         )
@@ -384,7 +388,10 @@ class AnalyzeUrl(
 
     suspend fun getResponseAwait(): Response {
         AnalyzeUrlHttpRuntime.rateLimiter().acquire(engineSource().id, engineSource().concurrentRate)
-        return http().newCallResponse(request(), retry)
+        // Pinned getResponseAwait() only distinguishes POST; every other method,
+        // including HEAD, is issued as GET. The text-response HEAD branch is separate.
+        val responseMethod = if (requestMethod == "POST") "POST" else "GET"
+        return http().newCallResponse(request(methodOverride = responseMethod), retry)
     }
 
     fun getResponse(): Response = runBlocking(coroutineContext) { getResponseAwait() }
