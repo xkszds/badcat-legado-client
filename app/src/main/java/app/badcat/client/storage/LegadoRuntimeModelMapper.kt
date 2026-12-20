@@ -6,7 +6,22 @@ import app.badcat.engine.LegadoBookChapter
 import app.badcat.engine.LegadoParagraphAnchor
 import app.badcat.engine.LegadoReadConfig
 import app.badcat.engine.LegadoSearchBook
+import app.badcat.engine.LegadoUpstreamBookSource
+import app.badcat.engine.LegadoExploreRule
+import app.badcat.engine.LegadoSearchRule
+import app.badcat.engine.LegadoBookInfoRule
+import app.badcat.engine.LegadoTocRule
+import app.badcat.engine.LegadoContentRule
+import app.badcat.engine.LegadoReviewRule
 import io.legado.app.data.entities.Book
+import io.legado.app.data.entities.BookSource as RuntimeBookSource
+import io.legado.app.data.entities.rule.ExploreRule
+import io.legado.app.data.entities.rule.SearchRule
+import io.legado.app.data.entities.rule.BookInfoRule
+import io.legado.app.data.entities.rule.TocRule
+import io.legado.app.data.entities.rule.ContentRule
+import io.legado.app.data.entities.rule.ReviewRule
+import io.legado.app.utils.GSON
 import io.legado.app.data.entities.BookChapter
 import io.legado.app.data.entities.SearchBook
 import io.legado.app.data.entities.ReadRecord
@@ -163,4 +178,87 @@ fun LegadoReadRecordEntity.toRuntimeReadRecord(): ReadRecord = ReadRecord(
     coverUrl = coverUrl, resolvedAuthor = resolvedAuthor,
     displayBookName = displayBookName, displayAuthor = displayAuthor,
     metadataEditedAt = metadataEditedAt,
+)
+
+
+/**
+ * Converts the real pinned app-runtime BookSource to the lossless model projection.
+ *
+ * Runtime BookSource intentionally does not own raw JSON. Persisted edits must pass
+ * the exact companion-row snapshot so unknown top-level and nested rule fields can
+ * be merged back by LegadoUpstreamModelJson.
+ */
+fun RuntimeBookSource.toLegadoUpstreamBookSource(rawJson: String = ""): LegadoUpstreamBookSource =
+    LegadoUpstreamBookSource(
+        bookSourceUrl = bookSourceUrl,
+        bookSourceName = bookSourceName,
+        bookSourceGroup = bookSourceGroup,
+        bookSourceType = bookSourceType,
+        bookUrlPattern = bookUrlPattern,
+        customOrder = customOrder,
+        enabled = enabled,
+        enabledExplore = enabledExplore,
+        jsLib = jsLib,
+        enabledCookieJar = enabledCookieJar,
+        concurrentRate = concurrentRate,
+        header = header,
+        loginUrl = loginUrl,
+        loginUi = loginUi,
+        loginCheckJs = loginCheckJs,
+        coverDecodeJs = coverDecodeJs,
+        bookSourceComment = bookSourceComment,
+        variableComment = variableComment,
+        lastUpdateTime = lastUpdateTime,
+        respondTime = respondTime,
+        weight = weight,
+        exploreUrl = exploreUrl,
+        exploreScreen = exploreScreen,
+        ruleExplore = ruleExplore?.let { GSON.fromJson(GSON.toJson(it), LegadoExploreRule::class.java) },
+        searchUrl = searchUrl,
+        ruleSearch = ruleSearch?.let { GSON.fromJson(GSON.toJson(it), LegadoSearchRule::class.java) },
+        ruleBookInfo = ruleBookInfo?.let { GSON.fromJson(GSON.toJson(it), LegadoBookInfoRule::class.java) },
+        ruleToc = ruleToc?.let { GSON.fromJson(GSON.toJson(it), LegadoTocRule::class.java) },
+        ruleContent = ruleContent?.let { GSON.fromJson(GSON.toJson(it), LegadoContentRule::class.java) },
+        ruleReview = ruleReview?.let { GSON.fromJson(GSON.toJson(it), LegadoReviewRule::class.java) },
+        mainJs = mainJs,
+        eventListener = eventListener,
+        customButton = customButton,
+        rawJson = rawJson,
+    )
+
+/** Materializes the pinned runtime BookSource from its typed lossless projection. */
+fun LegadoUpstreamBookSource.toRuntimeBookSource(): RuntimeBookSource = RuntimeBookSource(
+    bookSourceUrl = bookSourceUrl,
+    bookSourceName = bookSourceName,
+    bookSourceGroup = bookSourceGroup,
+    bookSourceType = bookSourceType,
+    bookUrlPattern = bookUrlPattern,
+    customOrder = customOrder,
+    enabled = enabled,
+    enabledExplore = enabledExplore,
+    jsLib = jsLib,
+    enabledCookieJar = enabledCookieJar,
+    concurrentRate = concurrentRate,
+    header = header,
+    loginUrl = loginUrl,
+    loginUi = loginUi,
+    loginCheckJs = loginCheckJs,
+    coverDecodeJs = coverDecodeJs,
+    bookSourceComment = bookSourceComment,
+    variableComment = variableComment,
+    lastUpdateTime = lastUpdateTime,
+    respondTime = respondTime,
+    weight = weight,
+    exploreUrl = exploreUrl,
+    exploreScreen = exploreScreen,
+    ruleExplore = ruleExplore?.let { GSON.fromJson(GSON.toJson(it), ExploreRule::class.java) },
+    searchUrl = searchUrl,
+    ruleSearch = ruleSearch?.let { GSON.fromJson(GSON.toJson(it), SearchRule::class.java) },
+    ruleBookInfo = ruleBookInfo?.let { GSON.fromJson(GSON.toJson(it), BookInfoRule::class.java) },
+    ruleToc = ruleToc?.let { GSON.fromJson(GSON.toJson(it), TocRule::class.java) },
+    ruleContent = ruleContent?.let { GSON.fromJson(GSON.toJson(it), ContentRule::class.java) },
+    ruleReview = ruleReview?.let { GSON.fromJson(GSON.toJson(it), ReviewRule::class.java) },
+    mainJs = mainJs,
+    eventListener = eventListener,
+    customButton = customButton,
 )

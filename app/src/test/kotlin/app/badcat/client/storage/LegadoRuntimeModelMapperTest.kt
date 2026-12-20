@@ -1,6 +1,10 @@
 package app.badcat.client.storage
 
+import app.badcat.engine.LegadoUpstreamBookSource
+import app.badcat.engine.LegadoUpstreamModelJson
+import com.google.gson.JsonParser
 import io.legado.app.data.entities.Book
+import io.legado.app.data.entities.BookSource as RuntimeBookSource
 import io.legado.app.data.entities.BookChapter
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -258,4 +262,106 @@ class LegadoRuntimeModelMapperTest {
             ),
         )
     }
+
+    @Test
+    fun bookSourceRuntimeMapperPreservesAllPinnedFieldsAndLosslessRuleSnapshots() {
+        val raw = """{
+            "bookSourceUrl":"https://runtime-source.example",
+            "bookSourceName":"Runtime source",
+            "bookSourceGroup":"group-a",
+            "bookSourceType":4,
+            "bookUrlPattern":"/book/.*",
+            "customOrder":17,
+            "enabled":false,
+            "enabledExplore":true,
+            "jsLib":"loadLib()",
+            "enabledCookieJar":null,
+            "concurrentRate":"2/1200",
+            "header":"{\"X-Test\":\"yes\"}",
+            "loginUrl":"https://runtime-source.example/login",
+            "loginUi":"<input name='u'>",
+            "loginCheckJs":"checkLogin()",
+            "coverDecodeJs":"decodeCover()",
+            "bookSourceComment":"source comment",
+            "variableComment":"variable comment",
+            "lastUpdateTime":123456789,
+            "respondTime":4321,
+            "weight":9,
+            "exploreUrl":"https://runtime-source.example/explore",
+            "exploreScreen":"category",
+            "ruleExplore":{"bookList":"div.explore","futureExplore":{"keep":1}},
+            "searchUrl":"https://runtime-source.example/search",
+            "ruleSearch":{"checkKeyWord":"keyword","bookList":"div.search","futureSearch":{"keep":2}},
+            "ruleBookInfo":{"name":"h1.name","futureDetail":{"keep":3}},
+            "ruleToc":{"chapterList":"a.chapter","futureToc":{"keep":4}},
+            "ruleContent":{"content":"#content","maxBatchSize":12,"futureContent":{"keep":5}},
+            "ruleReview":{"reviewUrl":"#reviews","enabled":true,"futureReview":{"keep":6}},
+            "mainJs":"function search(){return [];}",
+            "eventListener":true,
+            "customButton":true,
+            "futureTopLevel":{"keep":"opaque"}
+        }""".trimIndent()
+
+        val decoded = LegadoUpstreamBookSource.decode(raw)
+        val runtime = decoded.toRuntimeBookSource()
+        assertEquals("https://runtime-source.example", runtime.bookSourceUrl)
+        assertEquals("Runtime source", runtime.bookSourceName)
+        assertEquals("group-a", runtime.bookSourceGroup)
+        assertEquals(4, runtime.bookSourceType)
+        assertEquals("/book/.*", runtime.bookUrlPattern)
+        assertEquals(17, runtime.customOrder)
+        assertEquals(false, runtime.enabled)
+        assertEquals(true, runtime.enabledExplore)
+        assertEquals("loadLib()", runtime.jsLib)
+        assertEquals(null, runtime.enabledCookieJar)
+        assertEquals("2/1200", runtime.concurrentRate)
+        assertEquals("checkLogin()", runtime.loginCheckJs)
+        assertEquals(123456789L, runtime.lastUpdateTime)
+        assertEquals(4321L, runtime.respondTime)
+        assertEquals(9, runtime.weight)
+        assertEquals("div.explore", runtime.ruleExplore?.bookList)
+        assertEquals("keyword", runtime.ruleSearch?.checkKeyWord)
+        assertEquals("h1.name", runtime.ruleBookInfo?.name)
+        assertEquals("a.chapter", runtime.ruleToc?.chapterList)
+        assertEquals(12, runtime.ruleContent?.maxBatchSize)
+        assertEquals(true, runtime.ruleReview?.enabled)
+        assertEquals("function search(){return [];}", runtime.mainJs)
+        assertEquals(true, runtime.eventListener)
+        assertEquals(true, runtime.customButton)
+
+        val edited = runtime.copy(
+            bookSourceName = "Edited runtime source",
+            ruleSearch = runtime.ruleSearch!!.copy(bookList = "section.result"),
+            ruleContent = runtime.ruleContent!!.copy(maxBatchSize = 20),
+        )
+        val projected = edited.toLegadoUpstreamBookSource(rawJson = raw)
+        val encoded = LegadoUpstreamModelJson.encodeLossless(raw, projected)
+        val wire = JsonParser.parseString(encoded).asJsonObject
+        assertEquals("Edited runtime source", wire.get("bookSourceName").asString)
+        assertEquals("section.result", wire.getAsJsonObject("ruleSearch").get("bookList").asString)
+        assertEquals(20, wire.getAsJsonObject("ruleContent").get("maxBatchSize").asInt)
+        assertEquals(1, wire.getAsJsonObject("ruleExplore").getAsJsonObject("futureExplore").get("keep").asInt)
+        assertEquals(2, wire.getAsJsonObject("ruleSearch").getAsJsonObject("futureSearch").get("keep").asInt)
+        assertEquals(3, wire.getAsJsonObject("ruleBookInfo").getAsJsonObject("futureDetail").get("keep").asInt)
+        assertEquals(4, wire.getAsJsonObject("ruleToc").getAsJsonObject("futureToc").get("keep").asInt)
+        assertEquals(5, wire.getAsJsonObject("ruleContent").getAsJsonObject("futureContent").get("keep").asInt)
+        assertEquals(6, wire.getAsJsonObject("ruleReview").getAsJsonObject("futureReview").get("keep").asInt)
+        assertEquals("opaque", wire.getAsJsonObject("futureTopLevel").get("keep").asString)
+
+        val redecoded = LegadoUpstreamBookSource.decode(encoded).toRuntimeBookSource()
+        assertEquals("Edited runtime source", redecoded.bookSourceName)
+        assertEquals("section.result", redecoded.ruleSearch?.bookList)
+        assertEquals(20, redecoded.ruleContent?.maxBatchSize)
+    }
+
+    @Test
+    fun bookSourceRuntimeMapperNoOpRoundTripKeepsOriginalWireText() {
+        val raw = """{ "bookSourceUrl" : "https://exact.example", "bookSourceName":"Exact",
+            "ruleSearch" : { "bookList" : "div.book", "future" : [ 1, 2 ] },
+            "futureNumber" : 3.00 }"""
+        val runtime = LegadoUpstreamBookSource.decode(raw).toRuntimeBookSource()
+        val projection = runtime.toLegadoUpstreamBookSource(rawJson = raw)
+        assertEquals(raw, LegadoUpstreamModelJson.encodeLossless(raw, projection))
+    }
+
 }
