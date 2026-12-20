@@ -26,6 +26,7 @@ internal data class PreparedLegadoJavaAjaxRequest(
     val shouldAcquireRateLimit: Boolean,
     val webJs: String?,
     val webViewDelayTimeMillis: Long,
+    val webView: Boolean,
 )
 
 /**
@@ -97,6 +98,7 @@ class LegadoJavaAjaxRequestAdapter(
             shouldAcquireRateLimit = !bypassRateLimitForDataUri,
             webJs = resolved.webJs,
             webViewDelayTimeMillis = resolved.webViewDelayTimeMillis,
+            webView = resolved.webView && useWebView && resolved.type == null,
         )
     }
 
@@ -195,7 +197,7 @@ internal fun createLegadoJavaAjaxHostCall(
         useWebView = true,
         sourceHeaders = sourceHeaders,
     )
-    val response = if (prepared.request.webView && prepared.request.type == null) {
+    val response = if (prepared.webView) {
         val activeSource = sourceBase ?: throw RhinoHostFailure(
             EngineErrorCode.UNSUPPORTED_RULE,
             "java.ajax webView requires the source-bound BaseSource host",

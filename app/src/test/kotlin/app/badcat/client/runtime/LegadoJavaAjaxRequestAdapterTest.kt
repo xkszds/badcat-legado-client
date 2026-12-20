@@ -137,7 +137,7 @@ class LegadoJavaAjaxRequestAdapterTest {
             useWebView = true,
         )
 
-        assertTrue(prepared.request.webView)
+        assertTrue(prepared.webView)
         assertEquals("return document.body.innerText", prepared.webJs)
         assertEquals(250L, prepared.webViewDelayTimeMillis)
     }
@@ -178,7 +178,7 @@ class LegadoJavaAjaxRequestAdapterTest {
         )
 
         assertEquals("base64", prepared.request.type)
-        assertFalse(prepared.request.webView)
+        assertFalse(prepared.webView)
         assertEquals("GET", prepared.request.method)
     }
 

@@ -1103,7 +1103,7 @@ class SourceRequestFactoryTest {
 
         assertTrue(denied is EngineResult.Failure)
         assertTrue(allowed is EngineResult.Success)
-        assertTrue((allowed as EngineResult.Success).value.webView)
+        assertEquals("https://webview-contract.example/search", (allowed as EngineResult.Success).value.url)
     }
 
 }
