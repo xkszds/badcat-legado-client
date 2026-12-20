@@ -255,7 +255,7 @@ internal fun createLegadoJavaAjaxHostCall(
         } else {
             response.copy(callTime = (System.currentTimeMillis() - startedAt).toInt())
         }
-    } catch (error: Throwable) {
+    } catch (error: Exception) {
         if (!isTest || prepared.request.type != null || error is kotlinx.coroutines.CancellationException) throw error
         SourceHttpResponse(
             statusCode = 0,

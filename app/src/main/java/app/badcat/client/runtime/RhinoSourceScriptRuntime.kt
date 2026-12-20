@@ -29,6 +29,7 @@ import io.legado.app.utils.fromJsonObject
 import io.legado.app.help.rhino.NativeBaseSource
 import io.legado.app.help.source.SourceNavigationBoundBaseSource
 import io.legado.app.help.source.SourceNestedAjaxRequest
+import io.legado.app.help.source.SourceNestedAjaxBatchRequest
 import io.legado.app.data.entities.BaseSource
 import io.legado.app.model.jsSource.JsSourceEngine
 import com.script.ScriptBindings
@@ -139,9 +140,11 @@ typealias SourceAjaxHostCall = (
     baseUrl: String,
     urlAndOptions: String,
     callTimeoutMillis: Long?,
+    skipRateLimit: Boolean,
+    isTest: Boolean,
     evaluateNested: (script: String, result: Any?) -> Any?,
     executeTransport: (request: suspend () -> SourceHttpResponse) -> SourceHttpResponse,
-) -> String
+) -> SourceHttpResponse
 
 /**
  * Android host adapter for bounded source JavaScript.
@@ -832,6 +835,8 @@ class RhinoSourceScriptRuntime(
                                     currentRuleBaseUrl,
                                     raw,
                                     null,
+                                    false,
+                                    false,
                                     { nestedScript, nestedResult ->
                                         // Match AnalyzeUrl.evalJS: each stage gets a fresh
                                         // binding scope chained only to this source's jsLib/crypto
@@ -858,7 +863,7 @@ class RhinoSourceScriptRuntime(
                                         )
                                     },
                                     { request -> httpBridge.execute(request) },
-                                )
+                                ).body
                             } else {
                                 httpBridge.execute { sourceAjax(source, currentRuleBaseUrl, raw) }
                             }

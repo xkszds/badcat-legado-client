@@ -1,6 +1,7 @@
 package io.legado.app.help.source
 
 import app.badcat.engine.SourceHttpResponse
+import app.badcat.client.runtime.toStrResponse
 import io.legado.app.data.entities.BookSource
 import kotlin.coroutines.EmptyCoroutineContext
 import org.jsoup.HttpStatusException
@@ -50,7 +51,7 @@ class SourceNavigationBridgeTest {
                 assertEquals(null, callTimeoutMillis)
                 assertEquals(false, isTest)
                 urls.map { url ->
-                    SourceHttpResponse(statusCode = 200, finalUrl = url, body = url).toStrResponse()
+                    SourceHttpResponse(statusCode = 200, finalUrl = "https://nested-batch.example${url}", body = url).toStrResponse()
                 }.toTypedArray()
             },
         )
@@ -59,7 +60,7 @@ class SourceNavigationBridgeTest {
         assertSame(bound, receivedSource)
         assertEquals(listOf("/a", "/b"), responses.map { it.body })
 
-        lateinit var testBound: SourceNavigationBoundBaseSource
+        var testBound: SourceNavigationBoundBaseSource? = null
         testBound = SourceNavigationBoundBaseSource(
             original = original,
             navigationContext = EmptyCoroutineContext,
@@ -69,11 +70,11 @@ class SourceNavigationBridgeTest {
                 assertEquals(true, isTest)
                 assertEquals(false, skipRateLimit)
                 urls.map { url ->
-                    SourceHttpResponse(statusCode = 200, finalUrl = url, body = "test:$url").toStrResponse()
+                    SourceHttpResponse(statusCode = 200, finalUrl = "https://nested-batch.example${url}", body = "test:$url").toStrResponse()
                 }.toTypedArray()
             },
         )
-        assertEquals(listOf("test:/c"), testBound.ajaxTestAll(arrayOf("/c"), 1_234).map { it.body })
+        assertEquals(listOf("test:/c"), testBound!!.ajaxTestAll(arrayOf("/c"), 1_234).map { it.body })
     }
 
     @Test

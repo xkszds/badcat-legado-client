@@ -17,6 +17,7 @@ import io.legado.app.data.entities.BaseSource
 import io.legado.app.data.entities.BookSource as LegadoBookSource
 import io.legado.app.help.source.SourceJsoupRequest
 import io.legado.app.help.source.SourceNestedAjaxRequest
+import io.legado.app.help.source.SourceNestedAjaxBatchRequest
 import io.legado.app.help.source.withSourceNavigationContext
 import java.util.Base64
 import kotlin.coroutines.CoroutineContext
