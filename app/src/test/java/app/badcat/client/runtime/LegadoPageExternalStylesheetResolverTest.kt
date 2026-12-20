@@ -41,4 +41,28 @@ class LegadoPageExternalStylesheetResolverTest {
         val html = (1..9).joinToString("") { """<link rel="stylesheet" href="s$it.css">""" }
         assertNull(LegadoPageExternalStylesheetResolver.extractStylesheetHrefs(listOf(html)))
     }
+
+    @Test
+    fun findsTopLevelImportsWithoutMatchingQuotedOrCommentedText() {
+        val css = """
+            /* @import "comment.css"; */
+            .before { content: "@import url(quoted.css);"; }
+            @import url("first.css") screen;
+            @import 'second.css';
+            @import url(print.css) print;
+        """.trimIndent()
+        val imports = LegadoPageExternalStylesheetResolver.findCssImports(css)
+        assertEquals(listOf("first.css", "second.css", ""), imports?.map { it.href })
+    }
+
+    @Test
+    fun unsupportedImportMediaAndMalformedStatementsFailClosed() {
+        assertNull(
+            LegadoPageExternalStylesheetResolver.findCssImports(
+                """@import url("wide.css") screen and (min-width: 500px);""",
+            ),
+        )
+        assertNull(LegadoPageExternalStylesheetResolver.findCssImports("""@import "broken.css""""))
+    }
+
 }

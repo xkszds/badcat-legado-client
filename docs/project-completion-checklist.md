@@ -1,3 +1,9 @@
+## 1863 — Expand linked-stylesheet @import rules through the same Legado request context (SOURCE + UNIT REGRESSIONS ADDED; NOT RUN)
+
+- 日期：2026-12-20；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9；基于 main ee3dfdd83a8e015328670ccfe345a1ab7a8ddb9e。
+- Linked external CSS now expands top-level `@import url(...)` and quoted imports recursively using the same `AnalyzeUrl` BookSource/Book/BookChapter context, resolving nested relative URLs against the imported stylesheet response URL. Screen/all imports are expanded, print imports are skipped, and unsupported media/syntax fail closed.
+- Added quote/comment-aware import parsing plus bounds for depth (4), total CSS files (16), per-file size (512 KiB) and aggregate size (2 MiB); cycles and request failures fail closed to WebView. Embedded `<style>` @import and `@font-face` font loading remain open. Unit regressions added; tests NOT EXECUTED. No CI/workflow/APK/device/server action.
+
 ## 1862 — Remove stale fallback that blocked successfully loaded external stylesheets (SOURCE + EXISTING REGRESSION; NOT RUN)
 
 - 日期：2026-12-20；固定上游：LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9；基于 main 578dfbe262c9d5af28494e1aa1dd11ee05e52dfb。
