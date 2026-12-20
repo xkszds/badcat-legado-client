@@ -1151,3 +1151,10 @@ Pinned source: `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`.
 - The RSS deletion helper is an internal SourceHelp object member; its executable unit tests now call it through SourceHelp rather than as a top-level function. The CacheManager invalidation callback uses an explicit lambda to avoid callable-reference ambiguity.
 - SourceVerificationUiHostLifecycle no longer imports unused Intent or claims the removed SourceVerificationActivity owns WebView/result UI; its regression asserts that the obsolete Activity reference is absent.
 - Source changes and regressions only. Tests/compile/API 28/35/RSS E2E NOT RUN. No CI/workflow/APK/server/device/original-app/data action.
+
+### 24.45 Source-bound Java batch AJAX dispatch and lifecycle retention (2026-12-21; record 307; source + regression added, not run)
+
+- The runtime created `SourceNestedAjaxBatchRequest` and attached it to the source-bound BaseSource, but the actual `RhinoSafeSourceJavaExtensions.ajaxAll/ajaxTestAll` Java helper methods continued using their simplified direct HTTP callbacks. That bypassed the opt-in AnalyzeUrl nested host path and its URL-option js/bodyJs, test-mode, timeout and skipRateLimit semantics.
+- The Java helper now checks the current pinned source for an installed `SourceNestedAjaxHost` batch capability and dispatches through it when present. The uninstalled-host fallback remains unchanged, so production stays fail-closed while `sourceAjaxHostCall` is null.
+- `RhinoSourceLoginExtensions` retains runtime Jsoup/single/batch callbacks and rebuilds the active pinned source binding with those callbacks after navigation-context and raw-JSON model updates. `getPinnedSourceForRuntime` now publishes the same wrapper returned to the runtime, so `java.getSource()` and the active Rhino source share the source-bound host.
+- Added an integration regression for java.ajaxAll/ajaxTestAll dispatch, source identity, order, skipRateLimit, test timeout and host retention after context/model refresh. Test source only; Gradle/JUnit/compile/CI/PoC-3 execution not run. No production gate was opened.
