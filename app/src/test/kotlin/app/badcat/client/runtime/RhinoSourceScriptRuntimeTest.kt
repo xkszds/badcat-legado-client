@@ -85,7 +85,7 @@ class RhinoSourceScriptRuntimeTest {
                 SourceHttpResponse(
                     statusCode = 200,
                     finalUrl = url,
-                    body = "$method:\${body.orEmpty()}",
+                    body = "$method:${body.orEmpty()}",
                     requestMethod = method,
                 )
             },
@@ -112,9 +112,9 @@ class RhinoSourceScriptRuntimeTest {
         assertEquals("GET:|HEAD:|POST:payload", (ordinaryResult as EngineResult.Success).value)
         assertEquals(
             listOf(
-                "$ordinaryId|\${ordinary.baseUrl}|GET|https://jsoup-host.example/get||get|true|123",
-                "$ordinaryId|\${ordinary.baseUrl}|HEAD|https://jsoup-host.example/head||head|true|30000",
-                "$ordinaryId|\${ordinary.baseUrl}|POST|https://jsoup-host.example/post|payload|post|true|456",
+                "$ordinaryId|${ordinary.baseUrl}|GET|https://jsoup-host.example/get||get|true|123",
+                "$ordinaryId|${ordinary.baseUrl}|HEAD|https://jsoup-host.example/head||head|true|30000",
+                "$ordinaryId|${ordinary.baseUrl}|POST|https://jsoup-host.example/post|payload|post|true|456",
             ),
             requests.toList(),
         )
@@ -131,7 +131,7 @@ class RhinoSourceScriptRuntimeTest {
         val pureJsResult = runtime.evaluate(pureJs, "getViaJava()")
         assertTrue("Expected pure-JS source to delegate Jsoup helpers, got $pureJsResult", pureJsResult is EngineResult.Success)
         assertEquals("GET:", (pureJsResult as EngineResult.Success).value)
-        assertTrue(requests.last().startsWith("$jsId|\${pureJs.baseUrl}|GET|https://jsoup-pure.example/get||"))
+        assertTrue(requests.last().startsWith("$jsId|${pureJs.baseUrl}|GET|https://jsoup-pure.example/get||"))
         runtime.clearSourceState(ordinaryId)
         runtime.clearSourceState(jsId)
     }
