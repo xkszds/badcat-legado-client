@@ -768,7 +768,7 @@ internal object LegadoPageHtmlSpannedParser {
 
     private data class CssSpanSpec(
         val color: Int? = null, val backgroundColor: Int? = null, val fontFamily: String? = null,
-        val bold: Boolean? = null, val italic: Boolean? = null, val absoluteSizePx: Int? = null,
+        val bold: Boolean? = null, val fontWeight: Int? = null, val italic: Boolean? = null, val absoluteSizePx: Int? = null,
         val relativeSize: Float? = null, val underline: Boolean = false, val strikeThrough: Boolean = false,
         val hasDecoration: Boolean = false, val alignment: Layout.Alignment? = null,
     )
@@ -776,31 +776,30 @@ internal object LegadoPageHtmlSpannedParser {
     private class CssTypefaceSpan(
         private val family: String?,
         private val bold: Boolean?,
+        private val fontWeight: Int?,
         private val italic: Boolean?,
         private val cssTypefaces: Map<String, android.graphics.Typeface>,
     ) : MetricAffectingSpan() {
         private fun apply(paint: TextPaint) {
             val resolvedCustom = family?.let { name ->
                 LegadoPageCssFontResolver.resolveTypeface(
-                    name, if (bold == true) 700 else 400, italic == true, cssTypefaces,
+                    name, fontWeight ?: if (bold == true) 700 else if (bold == false) 400 else (paint.typeface ?: Typeface.DEFAULT).weight,
+                    italic ?: ((paint.typeface ?: Typeface.DEFAULT).style and Typeface.ITALIC != 0), cssTypefaces,
                 )
             }
             if (resolvedCustom != null) {
                 paint.typeface = resolvedCustom
                 return
             }
-            val base = family?.let { Typeface.create(it, Typeface.NORMAL) }
-                ?: paint.typeface ?: Typeface.DEFAULT
-            val existing = base.style
-            val isBold = bold ?: (existing and Typeface.BOLD != 0)
-            val isItalic = italic ?: (existing and Typeface.ITALIC != 0)
-            val style = when {
-                isBold && isItalic -> Typeface.BOLD_ITALIC
-                isBold -> Typeface.BOLD
-                isItalic -> Typeface.ITALIC
-                else -> Typeface.NORMAL
+            val existing = paint.typeface ?: Typeface.DEFAULT
+            val base = family?.let { Typeface.create(it, Typeface.NORMAL) } ?: existing
+            val requestedWeight = fontWeight ?: when (bold) {
+                true -> 700
+                false -> 400
+                null -> existing.weight
             }
-            paint.typeface = Typeface.create(base, style)
+            val requestedItalic = italic ?: (existing.style and Typeface.ITALIC != 0)
+            paint.typeface = Typeface.create(base, requestedWeight.coerceIn(1, 1000), requestedItalic)
         }
         override fun updateMeasureState(textPaint: TextPaint) = apply(textPaint)
         override fun updateDrawState(textPaint: TextPaint) = apply(textPaint)
@@ -826,6 +825,7 @@ internal object LegadoPageHtmlSpannedParser {
         var background: Int? = null
         var family: String? = null
         var bold: Boolean? = null
+        var fontWeight: Int? = null
         var italic: Boolean? = null
         var absoluteSize: Int? = null
         var relativeSize: Float? = null
@@ -850,10 +850,14 @@ internal object LegadoPageHtmlSpannedParser {
                         } ?: return null
                     }
                 }
-                "font-weight" -> bold = when (value.lowercase()) {
-                    "normal", "400" -> false
-                    "bold", "700" -> true
-                    else -> return null
+                "font-weight" -> {
+                    fontWeight = when (value.lowercase()) {
+                        "normal" -> 400
+                        "bold" -> 700
+                        else -> value.toIntOrNull()?.takeIf { it in 100..900 && it % 100 == 0 }
+                            ?: return null
+                    }
+                    bold = fontWeight!! >= 600
                 }
                 "font-style" -> italic = when (value.lowercase()) {
                     "normal" -> false
@@ -887,10 +891,15 @@ internal object LegadoPageHtmlSpannedParser {
                 else -> return null
             }
         }
-        if (color == null && background == null && family == null && bold == null && italic == null &&
+        if (color == null && background == null && family == null && bold == null && fontWeight == null && italic == null &&
             absoluteSize == null && relativeSize == null && !hasDecoration && alignment == null) return null
-        return CssSpanSpec(color, background, family, bold, italic, absoluteSize, relativeSize,
-            underline, strike, hasDecoration, alignment)
+        return CssSpanSpec(
+            color = color, backgroundColor = background, fontFamily = family,
+            bold = bold, fontWeight = fontWeight, italic = italic,
+            absoluteSizePx = absoluteSize, relativeSize = relativeSize,
+            underline = underline, strikeThrough = strike, hasDecoration = hasDecoration,
+            alignment = alignment,
+        )
     }
 
     private fun parseCssColor(value: String): Int? {
@@ -1024,7 +1033,7 @@ internal object LegadoPageHtmlSpannedParser {
         spec.color?.let { output.setSpan(ForegroundColorSpan(it), start, end, flags) }
         spec.backgroundColor?.let { output.setSpan(BackgroundColorSpan(it), start, end, flags) }
         if (spec.fontFamily != null || spec.bold != null || spec.italic != null) {
-            output.setSpan(CssTypefaceSpan(spec.fontFamily, spec.bold, spec.italic, cssTypefaces), start, end, flags)
+            output.setSpan(CssTypefaceSpan(spec.fontFamily, spec.bold, spec.fontWeight, spec.italic, cssTypefaces), start, end, flags)
         }
         if (spec.absoluteSizePx != null || spec.relativeSize != null) {
             output.setSpan(CssFontSizeSpan(spec.absoluteSizePx, spec.relativeSize), start, end, flags)

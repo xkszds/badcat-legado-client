@@ -1,3 +1,10 @@
+## 1865 — Preserve numeric CSS font-weight through native measurement and drawing (SOURCE + ANDROID REGRESSION ADDED; NOT RUN)
+
+- 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `d5c3e2a7d29fd746a3e45d5e1d47b4be03361519`。
+- Follow-up through the live CSS span path found that the @font-face loader already parsed 100–900 face descriptors, but the actual CSS-to-Spanned parser accepted only normal/bold/400/700 and reduced every custom face lookup to 400 or 700. Valid rules such as `font-weight:500` and `800` therefore failed closed or selected the wrong face.
+- CSS font-weight now retains the numeric 100–900 hundred-step value in the immutable span spec and calls Android's API-28 Typeface weight/italic overload for both custom and system families. The exact requested weight and inherited italic state flow into custom @font-face matching; normal/bold map to 400/700. Unsupported lighter/bolder and nonstandard descriptors remain fail-closed.
+- Added Android regression coverage for 500 and 800 custom-font spans, asserting the Typeface weight applied to measurement/draw. Tests, Android compilation and API 28/35 rendering NOT RUN. No CI/workflow/APK/device/server/original-app/data action.
+
 ## 1864 — Resolve embedded CSS imports and source-provided @font-face before native pagination (SOURCE + REGRESSIONS ADDED)
 
 - 日期：2026-12-20；固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`；基于 main `5fcab3a7ecc2fb74ec29e8d800347f2a8071a975`。

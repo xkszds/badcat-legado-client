@@ -58,6 +58,36 @@ class LegadoPageHtmlCssNativeTest {
     }
 
     @Test
+    fun numericCssFontWeightsArePreservedByNativeTypefaceSpans() {
+        val html = """
+            <span style='font-family:"Reader Weight";font-weight:500'>Medium</span>
+            <span style='font-family:"Reader Weight";font-weight:800'>Heavy</span>
+        """.trimIndent()
+        val medium = android.graphics.Typeface.create("serif", android.graphics.Typeface.NORMAL)
+        val heavy = android.graphics.Typeface.create("serif", android.graphics.Typeface.BOLD)
+        val parsed = LegadoPageHtmlSpannedParser.parseWithSourceMap(
+            html = html,
+            density = 1f,
+            cssTypefaces = mapOf(
+                LegadoPageCssFontResolver.fontFaceKey("Reader Weight", 500, false) to medium,
+                LegadoPageCssFontResolver.fontFaceKey("Reader Weight", 800, false) to heavy,
+            ),
+        )
+        assertEquals(null, parsed.unsupportedReason)
+        val text = parsed.spanned
+        val mediumStart = text.indexOf("Medium")
+        val mediumPaint = TextPaint()
+        text.getSpans(mediumStart, mediumStart + 6, MetricAffectingSpan::class.java)
+            .forEach { it.updateMeasureState(mediumPaint) }
+        assertEquals(500, mediumPaint.typeface.weight)
+        val heavyStart = text.indexOf("Heavy")
+        val heavyPaint = TextPaint()
+        text.getSpans(heavyStart, heavyStart + 5, MetricAffectingSpan::class.java)
+            .forEach { it.updateMeasureState(heavyPaint) }
+        assertEquals(800, heavyPaint.typeface.weight)
+    }
+
+    @Test
     fun supportedCssPublishesNativeStyledColumns() {
         val result = LegadoPageHtmlLayoutProducer.produce(
             html = "<span style='color:#ff0000;background-color:#00ff00;font-size:24px;font-weight:bold'>Styled</span>",
