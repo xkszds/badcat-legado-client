@@ -1,3 +1,9 @@
+## 2026-12-21 — 第三类第三阶段生产限流包装器接线（未验证）
+
+- 将 `ConcurrentRateLimiter.getConcurrentRecord()` 接到 `SourceRequestRateLimiter.reserveBatch`；新增同步 `getConcurrentRecordBlocking()`，并让 `withLimitBlocking` 直接走阻塞预留路径，移除包装层的 `runBlocking` 等待。
+- 现有 BookContent / JsSourceBook 批量入口与 JsExtensions get/head/post 入口因此使用新增契约；批内 AnalyzeUrl 请求仍单独 admission，共享 source-key 限流记录。
+- 新增 app adapter regression 覆盖 batch/request/blocking 分流与参数透传。测试/编译 NOT RUN；不启动 CI、不构建 APK、不访问服务器，不修改 workflow、原始 APK 或原始数据。
+
 ## 2026-12-21 — 第三类第三阶段源限流器阻塞/批次预留契约补齐（未验证）
 
 - 对齐 pinned `ConcurrentRateLimiter`：增加共享同一 source-key 记录的同步阻塞等待，以及批次单次预留接口；批内 java.ajax 请求仍单独执行 per-source admission。

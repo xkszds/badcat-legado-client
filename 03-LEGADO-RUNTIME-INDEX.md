@@ -1,3 +1,13 @@
+## 第三类专属编号 278｜第三阶段 — 将批次预留与同步阻塞限流接入 BaseSource 入口
+
+- 日期：2026-12-21；基于 main `5d9df2aaa14456b4c14c93c4d1669e20b4efcf1b`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 复核 277 后发现：接口层虽已增加 `reserveBatch`、`reserveBatchBlocking` 和 `acquireBlocking`，但生产包装器 `io.legado.app.help.ConcurrentRateLimiter` 仍将批次入口映射到普通 `acquire`，同步 `withLimitBlocking` 仍通过 `runBlocking` 调用 suspend 等待；新增契约没有进入真实 BaseSource 调用链。
+- 修复：`getConcurrentRecord()` 现在调用共享 limiter 的 `reserveBatch`；补齐 pinned `getConcurrentRecordBlocking()` 并映射到 `reserveBatchBlocking`；`withLimitBlocking` 改为同步调用阻塞入口，不再包装 `runBlocking`。默认 `reserveBatchBlocking` 继续复用同一 `acquireBlocking`/source-key 记录。
+- 真实调用链：`BookContent.analyzeContentBatch()` 与 `JsSourceBook.getContentBatchAwait()` 已调用 `getConcurrentRecord()`，现在进入批次预留契约；pinned `JsExtensions.get/head/post` 通过 `withLimitBlocking` 进入阻塞限流；批内 AnalyzeUrl/HTTP 请求仍各自调用同一个 limiter 的 `acquire`，不把批次预留误当成请求许可。
+- 新增 app adapter regression，通过注入的记录型 limiter 锁定 batch/request/blocking 三条调用边界、source key/rate 透传和阻塞等待先于 block 执行。
+- 边界：只接通既有限流契约，不提前实现第五项 `BatchContentContext` 生命周期，不更改 `ajaxAll(skipRateLimit)` 的显式绕过语义；不触碰 nested Rhino 生产 gate。
+- 状态：SOURCE + REGRESSION ADDED; NOT RUN。未执行 Gradle/JUnit/编译/CI，未构建 APK、未访问服务器、未修改 workflow 或原始 APK/数据；全局任务编号保持不变。
+
 ## 第三类专属编号 277｜第三阶段 — 补齐源限流器阻塞等待与批次预留契约
 
 - 日期：2026-12-21；基于 main `bee14405a96cf926f46717a4dd3739b30a9c6463`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
