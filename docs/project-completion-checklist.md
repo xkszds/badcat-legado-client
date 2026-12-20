@@ -1,3 +1,9 @@
+## 1884 — Reconcile current native-reader open items with already-landed stylesheet/font-provider work (STATUS + CHECKLIST CORRECTION)
+
+- 日期：2026-12-20；核对当前 main 与记录 1864、1876、1877–1883。
+- Corrected the concise status summary: linked/external stylesheet resolution and source @font-face/custom font loading are implemented in source; their authenticated fixtures and API 28/35 rendering remain unverified, not unimplemented. Current open work is narrowed to advanced pseudo rules, broader CSS/layout-box parity, mixed/plain user-profile CSS, local EPUB/MOBI/PDF/SVG decode E2E, title-image/custom-font raster parity, ZhLayout metric/padding and remaining HighlightSpacing combinations.
+- No code, CI, workflow, build/APK, server or device action.
+
 ## 1883 — Saturate extreme HTML highlight insets without integer overflow (SOURCE + ANDROID REGRESSION ADDED; NOT RUN)
 
 - The residual left/right HTML highlight inset sum uses Long arithmetic before applying the line-width cap, preventing Int overflow from extreme finite values.
