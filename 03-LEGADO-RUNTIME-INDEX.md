@@ -1,3 +1,9 @@
+## 1880 — Correct whitespace handling when removing synthetic reader wrapper combinators (SOURCE + REGRESSION UPDATED; NOT RUN)
+
+- 日期：2026-12-20；基于 main `533e8846e969b10cf9d276fc748e54bdfc9d1089`。
+- Static re-review found the wrapper-removal regex was double-escaped in a Kotlin raw string, so descendant selectors worked only when no whitespace/combinator needed stripping. Corrected the regex and added a direct-child selector regression.
+- Tests/compile NOT RUN. No CI/workflow/APK/server/device action.
+
 ## 1879 — Project reader wrapper selectors onto the actual <usehtml> fragment tree (SOURCE + REGRESSION ADDED; NOT RUN)
 
 - 日期：2026-12-20；基于 main `700d858650858b207ec20f5bd171205ca80be971`。

@@ -168,7 +168,7 @@ internal object ReaderCssDocument {
                     }
                     if (value.startsWith(".reader-content")) {
                         value = value.removePrefix(".reader-content")
-                            .replaceFirst(Regex("""^\\s*[>+~]?\\s*"""), "")
+                            .replaceFirst(Regex("""^\s*[>+~]?\s*"""), "")
                     }
                     if (value.contains(".reader-content") ||
                         listOf(".reader-header", ".reader-book-title", ".reader-chapter-title", ".reader-footer")

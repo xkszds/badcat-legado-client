@@ -38,6 +38,10 @@ class ReaderCssDocumentTest {
             listOf(".reader-content p" to "color: #123456;"),
         )
         assertTrue(css!!.contains("p{color:#123456}"))
+        val directChild = ReaderCssDocument.renderNativeRules(
+            listOf(".reader-content > p" to "color: #654321;"),
+        )
+        assertTrue(directChild!!.contains("p{color:#654321}"))
         assertTrue(ReaderCssDocument.renderNativeRules(
             listOf(".reader-header .reader-chapter-title" to "color: #123456;")
         ) == null)
