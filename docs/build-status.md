@@ -390,3 +390,9 @@ Last updated: 2026-11-15
 
 - Both `BadcatSourceHttpGatewayFactory` and the actual app `BadcatReadingEngineFactory` now inject the same nested `java.ajax` host callback. Explicit callTimeout is forwarded through `SourceAjaxHostCall` and `SourceRequestFactory`.
 - The real BaseSource `JsExtensions.ajax()` entry uses the callback only when installed; absent callback remains fail-closed. Factory regression and composition-root contract test authored, not run.
+
+
+## Third-category record 298 — video playlist/progress/media controls (unverified)
+
+- Media3 playback now supports JSON URL playlists with per-item source headers, source+URL-scoped progress restore/save, and MediaSessionCompat transport controls. PiP remains the float adaptation.
+- The upstream foreground overlay/notification service, full video rule/episode resolution and GSY gesture/effect layer are still not migrated. Tests/build/CI/device validation has not run.

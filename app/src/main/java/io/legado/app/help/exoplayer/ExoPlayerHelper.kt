@@ -142,7 +142,11 @@ object ExoPlayerHelper {
 
     /** Create the same progressive concatenation used by the pinned helper. */
     @JvmStatic
-    fun getMediaSource(context: Context, url: String): MediaSource? {
+    fun getMediaSource(
+        context: Context,
+        url: String,
+        headers: Map<String, String> = emptyMap(),
+    ): MediaSource? {
         val uris = GSON.fromJsonArray<String>(url).getOrNull() ?: return null
         val dataSourceFactory = DefaultDataSource.Factory(
             context.applicationContext,
@@ -152,7 +156,7 @@ object ExoPlayerHelper {
         uris.forEach { uri ->
             mediaSourceBuilder.add(
                 ProgressiveMediaSource.Factory(dataSourceFactory)
-                    .createMediaSource(MediaItem.fromUri(uri)),
+                    .createMediaSource(createMediaItem(uri, headers)),
                 3000,
             )
         }

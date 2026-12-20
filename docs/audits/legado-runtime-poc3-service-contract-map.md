@@ -1084,3 +1084,9 @@ Pinned source: `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`.
 - The new `SourceVideoPlayerActivity` uses the existing `ExoPlayerHelper.createHttpExoPlayer()` and `createMediaItem()`; Media3 UI is added at the same pinned 1.10.1 version. `SharedTransportHttpDataSource` remains the only network transport. The player releases on Activity destruction; float mode enters Android PiP.
 - `RhinoSafeSourceJavaExtensions` now calls a source-aware host overload. The production host materializes the retained source JSON with identity validation and reuses `SourceHelp` rather than using a second source/catalog owner.
 - This closes the single-URL playback UI/transport entry only. Pinned `VideoPlayService` overlay, playlist/episode selection, progress persistence, media notification/MediaSession and GSY player effects remain open. Tests/build not run; no CI/APK/server/device action.
+
+### 24.36 Video playlist, progress and media session (record 298; source + regression coverage, not run)
+
+- `ExoPlayerHelper.getMediaSource(context, url, headers)` now applies the same source header payload to every URL in a JSON playlist; `SourceVideoPlayerActivity` uses that playlist when present and falls back to the single-URL MediaItem path otherwise.
+- Activity progress is isolated by a SHA-256 key over source identity and URL; it persists media-window index and position and clears at end-of-playback. `MediaSessionCompat` exposes playback state/metadata and play/pause/seek/skip callbacks.
+- The app still uses one `ExoPlayerHelper`/`SharedTransportHttpDataSource`/`SourceRequestClient` stack. PiP remains the float adaptation. Upstream foreground overlay service, notification, full episode/rule resolution and GSY gesture/effect surface remain outstanding. Tests/build not run.

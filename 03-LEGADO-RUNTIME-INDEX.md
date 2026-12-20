@@ -1,3 +1,10 @@
+### 第三类专属编号 298｜第三阶段 — 补齐视频播放列表、进度恢复与系统媒体控制
+
+- 日期：2026-12-21；基于 main `9fc72d2471246c3d86bce096283537dd78e0710b`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 在 296 的共享 Media3 播放入口上继续闭环：JSON URL 列表通过 `ExoPlayerHelper.getMediaSource` 生成 concatenated MediaSource，并将同一 source headers 应用于每个 playlist item；单 URL 仍使用带 headers 的 MediaItem。
+- 新增按 sourceKey+URL SHA-256 隔离的播放位置保存/恢复（window index + position），播放结束清理进度；Activity stop/destroy 持久化并释放 player。
+- 接入 `MediaSessionCompat`，同步 playback state/metadata，支持系统播放、暂停、seek、上一项/下一项控制；PiP 浮动模式保持。
+- 仍未迁移 pinned `VideoPlayService` 的系统 overlay/前台通知、完整选集/播放规则/进度模型与 GSY 手势/特效；当前是 Media3 playlist + PiP + MediaSessionCompat 适配，不声称完整上游 UI 等价。测试/编译/设备/CI 未运行。
 ### 第三类专属编号 297｜第三阶段 — 闭合 BaseSource.ajax 实际入口、双 composition root 与 callTimeout
 
 - 日期：2026-12-21；基于 main `e15994317b816a0c4e1c479ad9dfb6c272c234d0`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。

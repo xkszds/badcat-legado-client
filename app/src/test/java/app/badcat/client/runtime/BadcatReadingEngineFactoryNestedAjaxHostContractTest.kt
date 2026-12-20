@@ -7,13 +7,17 @@ import java.io.File
 class BadcatReadingEngineFactoryNestedAjaxHostContractTest {
     @Test
     fun productionReadingEngineCompositionRootInjectsTheSameNestedAjaxHostFactory() {
-        val source = File("src/main/java/app/badcat/client/runtime/BadcatReadingEngineFactory.kt")
+        val source = projectFile("src/main/java/app/badcat/client/runtime/BadcatReadingEngineFactory.kt")
             .readText()
-        val gateway = File("src/main/java/app/badcat/client/runtime/BadcatSourceHttpGatewayFactory.kt")
+        val gateway = projectFile("src/main/java/app/badcat/client/runtime/BadcatSourceHttpGatewayFactory.kt")
             .readText()
 
         assertTrue(source.contains("sourceAjax = javaAjaxAdapter::execute"))
         assertTrue(source.contains("sourceAjaxHostCall = createLegadoJavaAjaxHostCall(javaAjaxAdapter)"))
         assertTrue(gateway.contains("sourceAjaxHostCall = createLegadoJavaAjaxHostCall(javaAjaxAdapter)"))
     }
+
+    private fun projectFile(path: String): File =
+        listOf(File("app/$path"), File(path)).firstOrNull { it.isFile }
+            ?: error("Missing project file: $path")
 }

@@ -1,3 +1,8 @@
+## 2026-12-21 — 第三类第三阶段：视频播放列表/进度/系统媒体控制（专属登记 298；未验证）
+
+- Media3 视频入口现在识别 JSON URL 列表，并对每个播放项使用相同 source headers；单 URL 保留原路径。
+- 按 sourceKey+URL 保存/恢复播放 window index 与 position，播放完成清理；MediaSessionCompat 接入系统 play/pause/seek/previous/next。
+- 上游 VideoPlayService 前台 overlay/通知、完整选集/播放规则、GSY 手势特效仍未迁移。测试/编译/设备/CI 未运行。
 ## 2026-12-21 — 第三类第三阶段：BaseSource.ajax 双 composition root 与 timeout 闭环（专属登记 297；未验证）
 
 - `SourceAjaxHostCall` 统一携带 `callTimeoutMillis`；生产 callback 将显式 timeout 传入 `SourceRequestFactory`。
