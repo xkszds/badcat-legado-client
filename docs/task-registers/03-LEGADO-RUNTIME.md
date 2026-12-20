@@ -14,11 +14,354 @@
 | 1000–1001 | 第三类 | 输入流和响应体生命周期边界；真实 host 接线属于第三阶段 | 阶段核查明确区分审计与宿主接线；逐条原文未恢复 |
 | 1002–1003 | 第三类 | XML/bodyJs/StrResponse metadata 与 callTime | 阶段核查范围摘要；逐条原文未恢复 |
 
-**空号处理：** 当前证据没有列出的 0803–0804、0845、0847–0849 等编号不补造、不计数，后续发现原始登记再补入。范围级归类不代表该范围内每个编号都已逐条验证存在。
+**空号处理：** 当前明确提及的 0843、0844、0846 为独立审计/验证/修复记录，已列入单条登记；0845、0847–0849 等未找到具体登记的编号保持空白。范围级归类不代表该范围内每个编号都已逐条验证存在。
+
 
 ## 独立登记（按全局编号升序）
 
-### 第三类专属编号 1｜全局登记 1041
+### 第三类专属编号 1｜全局登记 0690
+
+**原始标题：** Nested Rhino evaluation ledger correction（原始登记标题未完全恢复时已明确标注为审计摘要/描述）
+
+- 来源：`docs/LEGADO-TASK-PHASE-RECONCILIATION-0601-1003.md` 与/或 `docs/audits/legado-runtime-poc3-service-contract-map.md`；仅保留可核实的现存摘要。
+- 内容：第四卷历史登记原已覆盖 0601–0689；新增的 nested-eval 项实际编号为 0690，不是 0648。审计 §23 记录 RhinoScriptEngine.evalNested 的同线程、活动 Context 与调用方 scope 前置能力。
+- 源码/测试/CI/验收状态：实现及测试源码存在；未编译/执行，未运行 CI；PoC-3 未批准。
+- 类别判断：第三类 Legado 运行时；无证据显示其主要交付目标为 Badcat 原版 UI、阅读器体验、AdBlock/AdMark 或 PPRule。
+
+### 第三类专属编号 2｜全局登记 0698
+
+**原始标题：** Fail-closed nested AnalyzeUrl script fields（原始登记标题未完全恢复时已明确标注为审计摘要/描述）
+
+- 来源：`docs/LEGADO-TASK-PHASE-RECONCILIATION-0601-1003.md` 与/或 `docs/audits/legado-runtime-poc3-service-contract-map.md`；仅保留可核实的现存摘要。
+- 内容：LegadoJavaAjaxRequestAdapter 对 URL-option js/bodyJs 在嵌套 evaluator 未获批准并接线前返回 typed UNSUPPORTED_RULE；回归断言零 transport requests。
+- 源码/测试/CI/验收状态：安全边界实现；相关回归未执行；PoC-3 未批准。
+- 类别判断：第三类 Legado 运行时；无证据显示其主要交付目标为 Badcat 原版 UI、阅读器体验、AdBlock/AdMark 或 PPRule。
+
+### 第三类专属编号 3｜全局登记 0700
+
+**原始标题：** Nested AJAX callback regression（原始标题未恢复）（原始登记标题未完全恢复时已明确标注为审计摘要/描述）
+
+- 来源：`docs/LEGADO-TASK-PHASE-RECONCILIATION-0601-1003.md` 与/或 `docs/audits/legado-runtime-poc3-service-contract-map.md`；仅保留可核实的现存摘要。
+- 内容：审计只将其称为 existing 0700 callback regression，未恢复完整原始任务标题/说明。
+- 源码/测试/CI/验收状态：只确认存在该回归引用；不推断测试结果、提交或验收。
+- 类别判断：第三类 Legado 运行时；无证据显示其主要交付目标为 Badcat 原版 UI、阅读器体验、AdBlock/AdMark 或 PPRule。
+
+### 第三类专属编号 4｜全局登记 0701
+
+**原始标题：** java.ajax adapter stage-boundary contract（原始登记标题未完全恢复时已明确标注为审计摘要/描述）
+
+- 来源：`docs/LEGADO-TASK-PHASE-RECONCILIATION-0601-1003.md` 与/或 `docs/audits/legado-runtime-poc3-service-contract-map.md`；仅保留可核实的现存摘要。
+- 内容：Adapter 拆分 prepare（同步 URL/options/js 与 request 构造）、executeTransport（suspend transport）和 complete（同步 bodyJs）三个阶段；production 对 js/bodyJs 仍 fail-closed。
+- 源码/测试/CI/验收状态：adapter-level regression source 有记录但未执行；无 Gradle/CI/APK；Gate #2 未通过。
+- 类别判断：第三类 Legado 运行时；无证据显示其主要交付目标为 Badcat 原版 UI、阅读器体验、AdBlock/AdMark 或 PPRule。
+
+### 第三类专属编号 5｜全局登记 0702
+
+**原始标题：** Gate #1/#2 application runtime integration fixture（原始登记标题未完全恢复时已明确标注为审计摘要/描述）
+
+- 来源：`docs/LEGADO-TASK-PHASE-RECONCILIATION-0601-1003.md` 与/或 `docs/audits/legado-runtime-poc3-service-contract-map.md`；仅保留可核实的现存摘要。
+- 内容：注册真实 RhinoSourceScriptRuntime 与 LegadoJavaAjaxRequestAdapter 的确定性集成 fixture；验证 URL-js/bodyJs 顺序、同线程/Context/scope、source Mutex 单次获取、transport worker 无 Rhino Context、失败 request count。
+- 源码/测试/CI/验收状态：REGISTERED / IMPLEMENTATION ADDED；测试未执行，验证受阻；PoC-3 未批准。原始 task ID 与起始 HEAD 见审计文档。
+- 类别判断：第三类 Legado 运行时；无证据显示其主要交付目标为 Badcat 原版 UI、阅读器体验、AdBlock/AdMark 或 PPRule。
+
+### 第三类专属编号 6｜全局登记 0703
+
+**原始标题：** Pinned AnalyzeUrl nested binding parity correction（原始登记标题未完全恢复时已明确标注为审计摘要/描述）
+
+- 来源：`docs/LEGADO-TASK-PHASE-RECONCILIATION-0601-1003.md` 与/或 `docs/audits/legado-runtime-poc3-service-contract-map.md`；仅保留可核实的现存摘要。
+- 内容：注册独立 child binding scope：按 pinned AnalyzeUrl.evalJS 语义隔离 caller lexical scope，保留 result 与 source/jsLib shared state；补充 var/let/const、shadowing、failure isolation 与不二次获取 Mutex 的测试要求。
+- 源码/测试/CI/验收状态：REGISTERED / IMPLEMENTATION NOT STARTED / NOT VERIFIED；仅静态比较；PoC-3 未批准。
+- 类别判断：第三类 Legado 运行时；无证据显示其主要交付目标为 Badcat 原版 UI、阅读器体验、AdBlock/AdMark 或 PPRule。
+
+### 第三类专属编号 7｜全局登记 0704
+
+**原始标题：** Nested AJAX child-binding parity implementation（原始登记标题未完全恢复时已明确标注为审计摘要/描述）
+
+- 来源：`docs/LEGADO-TASK-PHASE-RECONCILIATION-0601-1003.md` 与/或 `docs/audits/legado-runtime-poc3-service-contract-map.md`；仅保留可核实的现存摘要。
+- 内容：建立 source-specific nested shared scope；每次 URL-js/bodyJs 创建 fresh ScriptBindings，只复制安全 host/request bindings，不链接 caller persistent lexical scope；加入 jsLib/shared-global 及 invalidation 处理。
+- 源码/测试/CI/验收状态：源码和回归更新；未 Gradle 编译/测试、未 Actions；PoC-3 未批准。
+- 类别判断：第三类 Legado 运行时；无证据显示其主要交付目标为 Badcat 原版 UI、阅读器体验、AdBlock/AdMark 或 PPRule。
+
+### 第三类专属编号 8｜全局登记 0705
+
+**原始标题：** Gate #3 parent-cancellation transport integration regression（原始登记标题未完全恢复时已明确标注为审计摘要/描述）
+
+- 来源：`docs/LEGADO-TASK-PHASE-RECONCILIATION-0601-1003.md` 与/或 `docs/audits/legado-runtime-poc3-service-contract-map.md`；仅保留可核实的现存摘要。
+- 内容：补齐 runtime → bridge → suspend transport 的父 Job 取消集成路径，断言 transport finally 执行且 host 返回 CancellationException，而非 RULE_TIMEOUT。
+- 源码/测试/CI/验收状态：仅 test source + audit/ledger/status docs；未编译/执行、未 Actions；Gate #3 未验证。
+- 类别判断：第三类 Legado 运行时；无证据显示其主要交付目标为 Badcat 原版 UI、阅读器体验、AdBlock/AdMark 或 PPRule。
+
+### 第三类专属编号 9｜全局登记 0706
+
+**原始标题：** Pinned Legado HTTP method fallback parity（原始登记标题未完全恢复时已明确标注为审计摘要/描述）
+
+- 来源：`docs/LEGADO-TASK-PHASE-RECONCILIATION-0601-1003.md` 与/或 `docs/audits/legado-runtime-poc3-service-contract-map.md`；仅保留可核实的现存摘要。
+- 内容：URL option method 与上游一致：POST/HEAD 特殊处理，其余（含未知值）回退 GET；增加 resolver/request-policy 与双 adapter request 对比回归。
+- 源码/测试/CI/验收状态：源码/测试/文档；未 Gradle compile/test 或 CI；Gate #4 未验证。
+- 类别判断：第三类 Legado 运行时；无证据显示其主要交付目标为 Badcat 原版 UI、阅读器体验、AdBlock/AdMark 或 PPRule。
+
+### 第三类专属编号 10｜全局登记 0707
+
+**原始标题：** AnalyzeUrl retry and timeout policy parity correction（原始登记标题未完全恢复时已明确标注为审计摘要/描述）
+
+- 来源：`docs/LEGADO-TASK-PHASE-RECONCILIATION-0601-1003.md` 与/或 `docs/audits/legado-runtime-poc3-service-contract-map.md`；仅保留可核实的现存摘要。
+- 内容：恢复 connect/read/write/call 默认超时 15s/60s/15s/60s；URL timeout 仅改变 read timeout，call timeout=max(60s,2×read)；retry=0 默认，仅对非 2xx/3xx 完成响应重试并关闭旧响应。
+- 源码/测试/CI/验收状态：源码/测试更新；未 Gradle compile/test 或 Actions；Gate #4 未验证。
+- 类别判断：第三类 Legado 运行时；无证据显示其主要交付目标为 Badcat 原版 UI、阅读器体验、AdBlock/AdMark 或 PPRule。
+
+### 第三类专属编号 11｜全局登记 0801
+
+**原始标题：** OkHttp retry-loop compile fix（原始登记标题未完全恢复时已明确标注为审计摘要/描述）
+
+- 来源：`docs/LEGADO-TASK-PHASE-RECONCILIATION-0601-1003.md` 与/或 `docs/audits/legado-runtime-poc3-service-contract-map.md`；仅保留可核实的现存摘要。
+- 内容：阶段核查将 0801–0802 记为提前插入模型/Room 序列的 AnalyzeUrl/HTTP 重试任务。
+- 源码/测试/CI/验收状态：仅有阶段范围摘要；未恢复单条原始标题、提交、测试/CI/验收证据。
+- 类别判断：第三类 Legado 运行时；无证据显示其主要交付目标为 Badcat 原版 UI、阅读器体验、AdBlock/AdMark 或 PPRule。
+
+### 第三类专属编号 12｜全局登记 0802
+
+**原始标题：** 503→200 local HTTP retry（原始登记标题未完全恢复时已明确标注为审计摘要/描述）
+
+- 来源：`docs/LEGADO-TASK-PHASE-RECONCILIATION-0601-1003.md` 与/或 `docs/audits/legado-runtime-poc3-service-contract-map.md`；仅保留可核实的现存摘要。
+- 内容：阶段核查将 0801–0802 合并描述为 OkHttp 重试循环编译修复及 503→200 本地 HTTP 重试。
+- 源码/测试/CI/验收状态：仅有阶段范围摘要；未恢复单条原始标题、提交、测试/CI/验收证据。
+- 类别判断：第三类 Legado 运行时；无证据显示其主要交付目标为 Badcat 原版 UI、阅读器体验、AdBlock/AdMark 或 PPRule。
+
+### 第三类专属编号 13｜全局登记 0832
+
+**原始标题：** Room/migration owner and schema audit（原始登记标题未完全恢复时已明确标注为审计摘要/描述）
+
+- 来源：`docs/LEGADO-TASK-PHASE-RECONCILIATION-0601-1003.md` 与/或 `docs/audits/legado-runtime-poc3-service-contract-map.md`；仅保留可核实的现存摘要。
+- 内容：阶段核查将 0832、0833–0835 描述为 Room/迁移 owner、字段/Schema、测试源码数量的静态审计或计数。
+- 源码/测试/CI/验收状态：仅有摘要；原始标题、提交与执行状态未恢复。
+- 类别判断：第三类 Legado 运行时；无证据显示其主要交付目标为 Badcat 原版 UI、阅读器体验、AdBlock/AdMark 或 PPRule。
+
+### 第三类专属编号 14｜全局登记 0833
+
+**原始标题：** Room fields/schema audit（原始登记标题未完全恢复时已明确标注为审计摘要/描述）
+
+- 来源：`docs/LEGADO-TASK-PHASE-RECONCILIATION-0601-1003.md` 与/或 `docs/audits/legado-runtime-poc3-service-contract-map.md`；仅保留可核实的现存摘要。
+- 内容：同 0832–0835 范围的字段与 Schema 静态审计/计数。
+- 源码/测试/CI/验收状态：仅有摘要；原始标题、提交与执行状态未恢复。
+- 类别判断：第三类 Legado 运行时；无证据显示其主要交付目标为 Badcat 原版 UI、阅读器体验、AdBlock/AdMark 或 PPRule。
+
+### 第三类专属编号 15｜全局登记 0834
+
+**原始标题：** Stage 1 status and migration-boundary review（原始登记标题未完全恢复时已明确标注为审计摘要/描述）
+
+- 来源：`docs/LEGADO-TASK-PHASE-RECONCILIATION-0601-1003.md` 与/或 `docs/audits/legado-runtime-poc3-service-contract-map.md`；仅保留可核实的现存摘要。
+- 内容：阶段核查明确记为第一阶段状态与迁移边界复核、文档纠偏。
+- 源码/测试/CI/验收状态：仅有摘要；原始标题、提交与执行状态未恢复。
+- 类别判断：第三类 Legado 运行时；无证据显示其主要交付目标为 Badcat 原版 UI、阅读器体验、AdBlock/AdMark 或 PPRule。
+
+### 第三类专属编号 16｜全局登记 0835
+
+**原始标题：** Room test-source count/audit（原始登记标题未完全恢复时已明确标注为审计摘要/描述）
+
+- 来源：`docs/LEGADO-TASK-PHASE-RECONCILIATION-0601-1003.md` 与/或 `docs/audits/legado-runtime-poc3-service-contract-map.md`；仅保留可核实的现存摘要。
+- 内容：阶段核查明确记为测试源码数量的静态审计或计数。
+- 源码/测试/CI/验收状态：仅有摘要；原始标题、提交与执行状态未恢复。
+- 类别判断：第三类 Legado 运行时；无证据显示其主要交付目标为 Badcat 原版 UI、阅读器体验、AdBlock/AdMark 或 PPRule。
+
+### 第三类专属编号 17｜全局登记 0841
+
+**原始标题：** Stage 1 full static review（原始登记标题未完全恢复时已明确标注为审计摘要/描述）
+
+- 来源：`docs/LEGADO-TASK-PHASE-RECONCILIATION-0601-1003.md` 与/或 `docs/audits/legado-runtime-poc3-service-contract-map.md`；仅保留可核实的现存摘要。
+- 内容：阶段核查明确记为第一阶段整轮静态审查。
+- 源码/测试/CI/验收状态：仅有摘要；原始标题、提交与执行状态未恢复。
+- 类别判断：第三类 Legado 运行时；无证据显示其主要交付目标为 Badcat 原版 UI、阅读器体验、AdBlock/AdMark 或 PPRule。
+
+### 第三类专属编号 18｜全局登记 0843
+
+**原始标题：** Stage 1 dedicated Actions validation（原始登记标题未完全恢复时已明确标注为审计摘要/描述）
+
+- 来源：`docs/LEGADO-TASK-PHASE-RECONCILIATION-0601-1003.md` 与/或 `docs/audits/legado-runtime-poc3-service-contract-map.md`；仅保留可核实的现存摘要。
+- 内容：阶段核查明确记为 Stage 1 专用 Actions 验证记录。
+- 源码/测试/CI/验收状态：历史验证记录；未恢复具体 run/结论，不能宣称通过。
+- 类别判断：第三类 Legado 运行时；无证据显示其主要交付目标为 Badcat 原版 UI、阅读器体验、AdBlock/AdMark 或 PPRule。
+
+### 第三类专属编号 19｜全局登记 0844
+
+**原始标题：** Stage 1 validation failure analysis（原始登记标题未完全恢复时已明确标注为审计摘要/描述）
+
+- 来源：`docs/LEGADO-TASK-PHASE-RECONCILIATION-0601-1003.md` 与/或 `docs/audits/legado-runtime-poc3-service-contract-map.md`；仅保留可核实的现存摘要。
+- 内容：阶段核查明确记为 Stage 1 失败分析记录。
+- 源码/测试/CI/验收状态：历史分析记录；未恢复具体根因/提交/验收结果。
+- 类别判断：第三类 Legado 运行时；无证据显示其主要交付目标为 Badcat 原版 UI、阅读器体验、AdBlock/AdMark 或 PPRule。
+
+### 第三类专属编号 20｜全局登记 0846
+
+**原始标题：** Stage 1 model/persistence defect fix（原始登记标题未完全恢复时已明确标注为审计摘要/描述）
+
+- 来源：`docs/LEGADO-TASK-PHASE-RECONCILIATION-0601-1003.md` 与/或 `docs/audits/legado-runtime-poc3-service-contract-map.md`；仅保留可核实的现存摘要。
+- 内容：阶段核查明确记为 Stage 1 验证后的模型/持久化代码修复。
+- 源码/测试/CI/验收状态：仅有摘要；原始标题、提交、测试/CI/验收状态未恢复。
+- 类别判断：第三类 Legado 运行时；无证据显示其主要交付目标为 Badcat 原版 UI、阅读器体验、AdBlock/AdMark 或 PPRule。
+
+### 第三类专属编号 21｜全局登记 0933
+
+**原始标题：** AnalyzeUrl redirect policy correction（原始登记标题未完全恢复时已明确标注为审计摘要/描述）
+
+- 来源：`docs/LEGADO-TASK-PHASE-RECONCILIATION-0601-1003.md` 与/或 `docs/audits/legado-runtime-poc3-service-contract-map.md`；仅保留可核实的现存摘要。
+- 内容：审计明确记载 0933–0934 更正 redirect policy；当前 main 跟随上游，同时开启 followRedirects 与 followSslRedirects，per-request option 同时切换两者。
+- 源码/测试/CI/验收状态：现存审计只提供合并摘要；无独立标题/提交/测试执行状态。
+- 类别判断：第三类 Legado 运行时；无证据显示其主要交付目标为 Badcat 原版 UI、阅读器体验、AdBlock/AdMark 或 PPRule。
+
+### 第三类专属编号 22｜全局登记 0934
+
+**原始标题：** AnalyzeUrl SSL redirect policy correction（原始登记标题未完全恢复时已明确标注为审计摘要/描述）
+
+- 来源：`docs/LEGADO-TASK-PHASE-RECONCILIATION-0601-1003.md` 与/或 `docs/audits/legado-runtime-poc3-service-contract-map.md`；仅保留可核实的现存摘要。
+- 内容：同 0933–0934；此前禁用 SSL redirect 的说法已过时。
+- 源码/测试/CI/验收状态：现存审计只提供合并摘要；无独立标题/提交/测试执行状态。
+- 类别判断：第三类 Legado 运行时；无证据显示其主要交付目标为 Badcat 原版 UI、阅读器体验、AdBlock/AdMark 或 PPRule。
+
+### 第三类专属编号 23｜全局登记 0937
+
+**原始标题：** AnalyzeUrl default request headers and UA sentinel（原始登记标题未完全恢复时已明确标注为审计摘要/描述）
+
+- 来源：`docs/LEGADO-TASK-PHASE-RECONCILIATION-0601-1003.md` 与/或 `docs/audits/legado-runtime-poc3-service-contract-map.md`；仅保留可核实的现存摘要。
+- 内容：阶段核查将 0937–0938 归为 HTTP 默认请求头、UA sentinel、AppConfig User-Agent 持久化与 Android 设置提供器。
+- 源码/测试/CI/验收状态：仅有范围摘要；无单条测试/CI/验收证据。
+- 类别判断：第三类 Legado 运行时；无证据显示其主要交付目标为 Badcat 原版 UI、阅读器体验、AdBlock/AdMark 或 PPRule。
+
+### 第三类专属编号 24｜全局登记 0938
+
+**原始标题：** Persisted AppConfig User-Agent setting provider（原始登记标题未完全恢复时已明确标注为审计摘要/描述）
+
+- 来源：`docs/LEGADO-TASK-PHASE-RECONCILIATION-0601-1003.md` 与/或 `docs/audits/legado-runtime-poc3-service-contract-map.md`；仅保留可核实的现存摘要。
+- 内容：同 0937–0938 的 HTTP/User-Agent 配置任务摘要。
+- 源码/测试/CI/验收状态：仅有范围摘要；无单条测试/CI/验收证据。
+- 类别判断：第三类 Legado 运行时；无证据显示其主要交付目标为 Badcat 原版 UI、阅读器体验、AdBlock/AdMark 或 PPRule。
+
+### 第三类专属编号 25｜全局登记 0944
+
+**原始标题：** Superseded historical audit conclusion（原始登记标题未完全恢复时已明确标注为审计摘要/描述）
+
+- 来源：`docs/LEGADO-TASK-PHASE-RECONCILIATION-0601-1003.md` 与/或 `docs/audits/legado-runtime-poc3-service-contract-map.md`；仅保留可核实的现存摘要。
+- 内容：阶段核查明确说明 0944 等结论被后续记录纠正或 supersede，不是待实施任务；保留为历史审计修订。
+- 源码/测试/CI/验收状态：历史状态/审计记录；不作为当前待实施功能，也不声称验收通过。
+- 类别判断：第三类 Legado 运行时；无证据显示其主要交付目标为 Badcat 原版 UI、阅读器体验、AdBlock/AdMark 或 PPRule。
+
+### 第三类专属编号 26｜全局登记 0946
+
+**原始标题：** AnalyzeUrl per-source concurrency rate limiting（原始登记标题未完全恢复时已明确标注为审计摘要/描述）
+
+- 来源：`docs/LEGADO-TASK-PHASE-RECONCILIATION-0601-1003.md` 与/或 `docs/audits/legado-runtime-poc3-service-contract-map.md`；仅保留可核实的现存摘要。
+- 内容：阶段核查说明 per-source concurrentRate 已接入 AnalyzeUrl gateway；BaseSource host/Java ABI 另有边界。
+- 源码/测试/CI/验收状态：阶段摘要；逐条原始标题/测试/CI/验收证据未恢复。
+- 类别判断：第三类 Legado 运行时；无证据显示其主要交付目标为 Badcat 原版 UI、阅读器体验、AdBlock/AdMark 或 PPRule。
+
+### 第三类专属编号 27｜全局登记 0947
+
+**原始标题：** BaseSource putConcurrent/batch admission boundary（原始登记标题未完全恢复时已明确标注为审计摘要/描述）
+
+- 来源：`docs/LEGADO-TASK-PHASE-RECONCILIATION-0601-1003.md` 与/或 `docs/audits/legado-runtime-poc3-service-contract-map.md`；仅保留可核实的现存摘要。
+- 内容：阶段核查说明 java.putConcurrent ABI、batch reservation、blocking API、java.ajaxAll skipRateLimit 与 BaseSource host wiring 属后续宿主接线边界。
+- 源码/测试/CI/验收状态：阶段摘要；逐条原始标题/测试/CI/验收证据未恢复。
+- 类别判断：第三类 Legado 运行时；无证据显示其主要交付目标为 Badcat 原版 UI、阅读器体验、AdBlock/AdMark 或 PPRule。
+
+### 第三类专属编号 28｜全局登记 0954
+
+**原始标题：** Superseded historical audit conclusion（原始登记标题未完全恢复时已明确标注为审计摘要/描述）
+
+- 来源：`docs/LEGADO-TASK-PHASE-RECONCILIATION-0601-1003.md` 与/或 `docs/audits/legado-runtime-poc3-service-contract-map.md`；仅保留可核实的现存摘要。
+- 内容：阶段核查明确说明 0954 等结论被后续记录纠正或 supersede，不是待实施任务。
+- 源码/测试/CI/验收状态：历史审计修订；不作为当前待实施功能，也不声称验收通过。
+- 类别判断：第三类 Legado 运行时；无证据显示其主要交付目标为 Badcat 原版 UI、阅读器体验、AdBlock/AdMark 或 PPRule。
+
+### 第三类专属编号 29｜全局登记 0959
+
+**原始标题：** Corrected AnalyzeUrl/SourceRule conclusion（原始登记标题未完全恢复时已明确标注为审计摘要/描述）
+
+- 来源：`docs/LEGADO-TASK-PHASE-RECONCILIATION-0601-1003.md` 与/或 `docs/audits/legado-runtime-poc3-service-contract-map.md`；仅保留可核实的现存摘要。
+- 内容：阶段核查将 0959 列为后续有效结论，用于纠正早期审计。
+- 源码/测试/CI/验收状态：仅有编号与有效性说明；原始标题/正文未恢复。
+- 类别判断：第三类 Legado 运行时；无证据显示其主要交付目标为 Badcat 原版 UI、阅读器体验、AdBlock/AdMark 或 PPRule。
+
+### 第三类专属编号 30｜全局登记 0975
+
+**原始标题：** AnalyzeRule/AnalyzeUrl implementation consolidation（原始登记标题未完全恢复时已明确标注为审计摘要/描述）
+
+- 来源：`docs/LEGADO-TASK-PHASE-RECONCILIATION-0601-1003.md` 与/或 `docs/audits/legado-runtime-poc3-service-contract-map.md`；仅保留可核实的现存摘要。
+- 内容：阶段核查明确 0975–0976 是第二阶段内部代码收敛/重复投影抽取，属于实现维护，不是新的开发阶段。
+- 源码/测试/CI/验收状态：仅有摘要；原始标题、提交及测试/CI/验收状态未恢复。
+- 类别判断：第三类 Legado 运行时；无证据显示其主要交付目标为 Badcat 原版 UI、阅读器体验、AdBlock/AdMark 或 PPRule。
+
+### 第三类专属编号 31｜全局登记 0976
+
+**原始标题：** AnalyzeRule/AnalyzeUrl duplicate projection extraction（原始登记标题未完全恢复时已明确标注为审计摘要/描述）
+
+- 来源：`docs/LEGADO-TASK-PHASE-RECONCILIATION-0601-1003.md` 与/或 `docs/audits/legado-runtime-poc3-service-contract-map.md`；仅保留可核实的现存摘要。
+- 内容：同 0975–0976 的重复投影抽取/代码收敛记录。
+- 源码/测试/CI/验收状态：仅有摘要；原始标题、提交及测试/CI/验收状态未恢复。
+- 类别判断：第三类 Legado 运行时；无证据显示其主要交付目标为 Badcat 原版 UI、阅读器体验、AdBlock/AdMark 或 PPRule。
+
+### 第三类专属编号 32｜全局登记 0995
+
+**原始标题：** Later valid AnalyzeUrl/SourceRule conclusion（原始登记标题未完全恢复时已明确标注为审计摘要/描述）
+
+- 来源：`docs/LEGADO-TASK-PHASE-RECONCILIATION-0601-1003.md` 与/或 `docs/audits/legado-runtime-poc3-service-contract-map.md`；仅保留可核实的现存摘要。
+- 内容：阶段核查将 0995–0997 列为纠正早期审计后的有效结论。
+- 源码/测试/CI/验收状态：仅有编号与有效性说明；原始标题/正文未恢复。
+- 类别判断：第三类 Legado 运行时；无证据显示其主要交付目标为 Badcat 原版 UI、阅读器体验、AdBlock/AdMark 或 PPRule。
+
+### 第三类专属编号 33｜全局登记 0996
+
+**原始标题：** Later valid AnalyzeUrl/SourceRule conclusion（原始登记标题未完全恢复时已明确标注为审计摘要/描述）
+
+- 来源：`docs/LEGADO-TASK-PHASE-RECONCILIATION-0601-1003.md` 与/或 `docs/audits/legado-runtime-poc3-service-contract-map.md`；仅保留可核实的现存摘要。
+- 内容：同 0995–0997 的后续有效结论。
+- 源码/测试/CI/验收状态：仅有编号与有效性说明；原始标题/正文未恢复。
+- 类别判断：第三类 Legado 运行时；无证据显示其主要交付目标为 Badcat 原版 UI、阅读器体验、AdBlock/AdMark 或 PPRule。
+
+### 第三类专属编号 34｜全局登记 0997
+
+**原始标题：** Later valid AnalyzeUrl/SourceRule conclusion（原始登记标题未完全恢复时已明确标注为审计摘要/描述）
+
+- 来源：`docs/LEGADO-TASK-PHASE-RECONCILIATION-0601-1003.md` 与/或 `docs/audits/legado-runtime-poc3-service-contract-map.md`；仅保留可核实的现存摘要。
+- 内容：同 0995–0997 的后续有效结论。
+- 源码/测试/CI/验收状态：仅有编号与有效性说明；原始标题/正文未恢复。
+- 类别判断：第三类 Legado 运行时；无证据显示其主要交付目标为 Badcat 原版 UI、阅读器体验、AdBlock/AdMark 或 PPRule。
+
+### 第三类专属编号 35｜全局登记 1000
+
+**原始标题：** InputStream/response-body lifecycle boundary（原始登记标题未完全恢复时已明确标注为审计摘要/描述）
+
+- 来源：`docs/LEGADO-TASK-PHASE-RECONCILIATION-0601-1003.md` 与/或 `docs/audits/legado-runtime-poc3-service-contract-map.md`；仅保留可核实的现存摘要。
+- 内容：阶段核查明确 1000–1001 涉及 getInputStreamAwait、HTTP response body 生命周期、取消/关闭及 image/InputStream host contract；真实 host 接线属第三阶段。
+- 源码/测试/CI/验收状态：范围摘要；单条原始标题与提交/测试/CI/验收状态未恢复。
+- 类别判断：第三类 Legado 运行时；无证据显示其主要交付目标为 Badcat 原版 UI、阅读器体验、AdBlock/AdMark 或 PPRule。
+
+### 第三类专属编号 36｜全局登记 1001
+
+**原始标题：** Image/InputStream host contract（原始登记标题未完全恢复时已明确标注为审计摘要/描述）
+
+- 来源：`docs/LEGADO-TASK-PHASE-RECONCILIATION-0601-1003.md` 与/或 `docs/audits/legado-runtime-poc3-service-contract-map.md`；仅保留可核实的现存摘要。
+- 内容：同 1000–1001；审计边界与真实宿主流接口接线分开归类。
+- 源码/测试/CI/验收状态：范围摘要；单条原始标题与提交/测试/CI/验收状态未恢复。
+- 类别判断：第三类 Legado 运行时；无证据显示其主要交付目标为 Badcat 原版 UI、阅读器体验、AdBlock/AdMark 或 PPRule。
+
+### 第三类专属编号 37｜全局登记 1002
+
+**原始标题：** XML/bodyJs/StrResponse metadata（原始登记标题未完全恢复时已明确标注为审计摘要/描述）
+
+- 来源：`docs/LEGADO-TASK-PHASE-RECONCILIATION-0601-1003.md` 与/或 `docs/audits/legado-runtime-poc3-service-contract-map.md`；仅保留可核实的现存摘要。
+- 内容：阶段核查明确 1002–1003 为 XML/bodyJs/StrResponse metadata 与 callTime。
+- 源码/测试/CI/验收状态：范围摘要；单条原始标题与提交/测试/CI/验收状态未恢复。
+- 类别判断：第三类 Legado 运行时；无证据显示其主要交付目标为 Badcat 原版 UI、阅读器体验、AdBlock/AdMark 或 PPRule。
+
+### 第三类专属编号 38｜全局登记 1003
+
+**原始标题：** StrResponse callTime metadata（原始登记标题未完全恢复时已明确标注为审计摘要/描述）
+
+- 来源：`docs/LEGADO-TASK-PHASE-RECONCILIATION-0601-1003.md` 与/或 `docs/audits/legado-runtime-poc3-service-contract-map.md`；仅保留可核实的现存摘要。
+- 内容：同 1002–1003 的响应 metadata/callTime 任务摘要。
+- 源码/测试/CI/验收状态：范围摘要；单条原始标题与提交/测试/CI/验收状态未恢复。
+- 类别判断：第三类 Legado 运行时；无证据显示其主要交付目标为 Badcat 原版 UI、阅读器体验、AdBlock/AdMark 或 PPRule。
+
+### 第三类专属编号 39｜全局登记 1041
 
 **原始标题：** BaseSource 请求头/登录头语义（审计摘要；原始标题未恢复）
 
@@ -27,7 +370,9 @@
 - 源码/测试/CI/验收状态：审计文档仅说明相关回归尚未验证；未找到独立提交/CI/验收记录。
 - 固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`（审计文档声明的 pinned upstream；并非每条任务独立提交基线）。
 
-### 第三类专属编号 2｜全局登记 1042
+
+
+### 第三类专属编号 40｜全局登记 1042
 
 **原始标题：** BaseSource 请求头/登录头语义（审计摘要；原始标题未恢复）
 
@@ -36,7 +381,9 @@
 - 源码/测试/CI/验收状态：审计文档仅说明相关回归尚未验证；未找到独立提交/CI/验收记录。
 - 固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`（审计文档声明的 pinned upstream；并非每条任务独立提交基线）。
 
-### 第三类专属编号 3｜全局登记 1134
+
+
+### 第三类专属编号 41｜全局登记 1134
 
 **原始标题：** AnalyzeUrl source-keyed concurrency rate limiter（审计摘要；原始标题未恢复）
 
@@ -45,7 +392,9 @@
 - 源码/测试/CI/验收状态：回归源码已添加但未执行；未见 Gradle/CI/验收记录。
 - 固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`（审计文档声明的 pinned upstream；并非每条任务独立提交基线）。
 
-### 第三类专属编号 4｜全局登记 1144
+
+
+### 第三类专属编号 42｜全局登记 1144
 
 **原始标题：** BaseSource login-header CookieStore side effects（审计章节标题；非确认原始标题）
 
@@ -54,7 +403,9 @@
 - 源码/测试/CI/验收状态：实现已添加但未验证；审计明确 1144–1146 未运行 Gradle compile/test/CI。
 - 固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`（审计文档声明的 pinned upstream；并非每条任务独立提交基线）。
 
-### 第三类专属编号 5｜全局登记 1145
+
+
+### 第三类专属编号 43｜全局登记 1145
 
 **原始标题：** Evaluate dynamic BaseSource.header on ordinary gateway requests（审计摘要；非确认原始标题）
 
@@ -63,7 +414,9 @@
 - 源码/测试/CI/验收状态：审计说明相关回归未验证；未见独立 CI/验收。
 - 固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`（审计文档声明的 pinned upstream；并非每条任务独立提交基线）。
 
-### 第三类专属编号 6｜全局登记 1146
+
+
+### 第三类专属编号 44｜全局登记 1146
 
 **原始标题：** Wire login-header CookieStore callbacks into all runtime call sites（审计摘要；非确认原始标题）
 
@@ -72,7 +425,9 @@
 - 源码/测试/CI/验收状态：实现已添加；审计明确 1144–1146 未运行 Gradle compile/test/CI。
 - 固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`（审计文档声明的 pinned upstream；并非每条任务独立提交基线）。
 
-### 第三类专属编号 7｜全局登记 1147
+
+
+### 第三类专属编号 45｜全局登记 1147
 
 **原始标题：** Add upstream result/book/chapter default evalJS bindings（审计摘要；非确认原始标题）
 
@@ -81,7 +436,9 @@
 - 源码/测试/CI/验收状态：相关回归未验证；未见独立 CI/验收。
 - 固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`（审计文档声明的 pinned upstream；并非每条任务独立提交基线）。
 
-### 第三类专属编号 8｜全局登记 1148
+
+
+### 第三类专属编号 46｜全局登记 1148
 
 **原始标题：** Use NativeJSON.stringify for Scriptable normalization（审计摘要；非确认原始标题）
 
@@ -90,7 +447,9 @@
 - 源码/测试/CI/验收状态：相关回归未验证；未见独立 CI/验收。
 - 固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`（审计文档声明的 pinned upstream；并非每条任务独立提交基线）。
 
-### 第三类专属编号 9｜全局登记 1149
+
+
+### 第三类专属编号 47｜全局登记 1149
 
 **原始标题：** Restore login-header JSON persistence and Unit return semantics（审计摘要；非确认原始标题）
 
@@ -99,7 +458,9 @@
 - 源码/测试/CI/验收状态：相关回归未验证；未见独立 CI/验收。
 - 固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`（审计文档声明的 pinned upstream；并非每条任务独立提交基线）。
 
-### 第三类专属编号 10｜全局登记 1150
+
+
+### 第三类专属编号 48｜全局登记 1150
 
 **原始标题：** Restore nullable login-header getters and StringJsonDeserializer semantics（审计摘要；非确认原始标题）
 
@@ -108,7 +469,9 @@
 - 源码/测试/CI/验收状态：相关回归未验证；未见独立 CI/验收。
 - 固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`（审计文档声明的 pinned upstream；并非每条任务独立提交基线）。
 
-### 第三类专属编号 11｜全局登记 1151
+
+
+### 第三类专属编号 49｜全局登记 1151
 
 **原始标题：** Fail closed for missing public cookie-removal host（审计摘要；非确认原始标题）
 
@@ -117,7 +480,9 @@
 - 源码/测试/CI/验收状态：相关回归未验证；未见独立 CI/验收。
 - 固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`（审计文档声明的 pinned upstream；并非每条任务独立提交基线）。
 
-### 第三类专属编号 12｜全局登记 1161
+
+
+### 第三类专属编号 50｜全局登记 1161
 
 **原始标题：** Migrate legacy BaseSource login metadata/defaults/login（审计摘要；非确认原始标题）
 
@@ -126,7 +491,9 @@
 - 源码/测试/CI/验收状态：cipher vector/runtime fixtures 已编写但未执行；完整 typed UI callback lifecycle 未证明。
 - 固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`（审计文档声明的 pinned upstream；并非每条任务独立提交基线）。
 
-### 第三类专属编号 13｜全局登记 1162
+
+
+### 第三类专属编号 51｜全局登记 1162
 
 **原始标题：** Migrate Login UI v2 state/action and active-context evalJS（审计摘要；非确认原始标题）
 
@@ -135,7 +502,9 @@
 - 源码/测试/CI/验收状态：Book/BookChapter 仍为 opaque host values；完整 UI callback lifecycle 未证明；未见执行证据。
 - 固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`（审计文档声明的 pinned upstream；并非每条任务独立提交基线）。
 
-### 第三类专属编号 14｜全局登记 1163
+
+
+### 第三类专属编号 52｜全局登记 1163
 
 **原始标题：** Wire source refresh/concurrency lifecycle methods（审计摘要；非确认原始标题）
 
@@ -144,7 +513,9 @@
 - 源码/测试/CI/验收状态：未见独立测试执行/CI/验收证据。
 - 固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`（审计文档声明的 pinned upstream；并非每条任务独立提交基线）。
 
-### 第三类专属编号 15｜全局登记 1164
+
+
+### 第三类专属编号 53｜全局登记 1164
 
 **原始标题：** Load and cache remote jsLib maps through sourceGet（审计摘要；非确认原始标题）
 
@@ -153,7 +524,9 @@
 - 源码/测试/CI/验收状态：未见独立测试执行/CI/验收证据。
 - 固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`（审计文档声明的 pinned upstream；并非每条任务独立提交基线）。
 
-### 第三类专属编号 16｜全局登记 1165
+
+
+### 第三类专属编号 54｜全局登记 1165
 
 **原始标题：** Port pinned SourceLock singleFlight/lock/tick semantics（审计摘要；非确认原始标题）
 
@@ -162,7 +535,9 @@
 - 源码/测试/CI/验收状态：runtime/ABI 回归已编写但未执行。
 - 固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`（审计文档声明的 pinned upstream；并非每条任务独立提交基线）。
 
-### 第三类专属编号 17｜全局登记 1166
+
+
+### 第三类专属编号 55｜全局登记 1166
 
 **原始标题：** Port pinned Chinese chapter-number converter（审计摘要；非确认原始标题）
 
@@ -171,7 +546,9 @@
 - 源码/测试/CI/验收状态：runtime/ABI 回归已编写但未执行。
 - 固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`（审计文档声明的 pinned upstream；并非每条任务独立提交基线）。
 
-### 第三类专属编号 18｜全局登记 1333
+
+
+### 第三类专属编号 56｜全局登记 1333
 
 **原始标题：** Shared-global namespace identity follow-up（审计章节标题）
 
@@ -180,7 +557,9 @@
 - 源码/测试/CI/验收状态：unverified；未见测试/CI/验收。
 - 固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`（审计文档声明的 pinned upstream；并非每条任务独立提交基线）。
 
-### 第三类专属编号 19｜全局登记 1340
+
+
+### 第三类专属编号 57｜全局登记 1340
 
 **原始标题：** Process-global Rhino shared jsLib/CryptoJS scope cache（审计摘要；非确认原始标题）
 
@@ -189,7 +568,9 @@
 - 源码/测试/CI/验收状态：审计记录为已实现；未提供该记录独立测试执行/CI/验收。
 - 固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`（审计文档声明的 pinned upstream；并非每条任务独立提交基线）。
 
-### 第三类专属编号 20｜全局登记 1345
+
+
+### 第三类专属编号 58｜全局登记 1345
 
 **原始标题：** Restore fixed-package SharedJsScope facade（审计摘要；非确认原始标题）
 
@@ -198,7 +579,9 @@
 - 源码/测试/CI/验收状态：仅 facade/cache lifecycle parity；完整 ABI 未闭合，未见独立执行证据。
 - 固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`（审计文档声明的 pinned upstream；并非每条任务独立提交基线）。
 
-### 第三类专属编号 21｜全局登记 1363
+
+
+### 第三类专属编号 59｜全局登记 1363
 
 **原始标题：** Source identity key alignment（审计章节标题）
 
@@ -207,7 +590,9 @@
 - 源码/测试/CI/验收状态：源码修改；未编译/执行，回归未执行。
 - 固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`（审计文档声明的 pinned upstream；并非每条任务独立提交基线）。
 
-### 第三类专属编号 22｜全局登记 1364
+
+
+### 第三类专属编号 60｜全局登记 1364
 
 **原始标题：** Shared jsLib global-state identity（审计章节标题）
 
@@ -216,7 +601,9 @@
 - 源码/测试/CI/验收状态：runtime regression 已编写但未执行。
 - 固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`（审计文档声明的 pinned upstream；并非每条任务独立提交基线）。
 
-### 第三类专属编号 23｜全局登记 1365
+
+
+### 第三类专属编号 61｜全局登记 1365
 
 **原始标题：** Shared jsLib global-state cleanup identity correction（审计章节标题）
 
@@ -225,7 +612,9 @@
 - 源码/测试/CI/验收状态：runtime regression 已编写但未执行。
 - 固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`（审计文档声明的 pinned upstream；并非每条任务独立提交基线）。
 
-### 第三类专属编号 24｜全局登记 1385
+
+
+### 第三类专属编号 62｜全局登记 1385
 
 **原始标题：** Migrate pinned FileUtils/ConvertUtils utilities（审计摘要；非确认原始标题）
 
@@ -234,7 +623,9 @@
 - 源码/测试/CI/验收状态：审计确认实现存在；未见该登记独立测试/CI/验收记录。
 - 固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`（审计文档声明的 pinned upstream；并非每条任务独立提交基线）。
 
-### 第三类专属编号 25｜全局登记 1455
+
+
+### 第三类专属编号 63｜全局登记 1455
 
 **原始标题：** HttpHelper/Cronet migration boundary（审计章节标题）
 
@@ -243,7 +634,9 @@
 - 源码/测试/CI/验收状态：静态边界审计，不是实现或验证；无测试/CI/APK。
 - 固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`（审计文档声明的 pinned upstream；并非每条任务独立提交基线）。
 
-### 第三类专属编号 26｜全局登记 1457
+
+
+### 第三类专属编号 64｜全局登记 1457
 
 **原始标题：** Shared HTTP callback-scoped stream consumption（审计章节标题）
 
@@ -252,7 +645,9 @@
 - 源码/测试/CI/验收状态：JVM regression source 已添加未执行；无 Gradle/CI/APK。
 - 固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`（审计文档声明的 pinned upstream；并非每条任务独立提交基线）。
 
-### 第三类专属编号 27｜全局登记 1458
+
+
+### 第三类专属编号 65｜全局登记 1458
 
 **原始标题：** Request.Builder helpers migrated from pinned OkHttpUtils（审计章节标题）
 
@@ -261,7 +656,9 @@
 - 源码/测试/CI/验收状态：JVM regression source 已添加未执行；无 Gradle/CI/APK。
 - 固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`（审计文档声明的 pinned upstream；并非每条任务独立提交基线）。
 
-### 第三类专属编号 28｜全局登记 1459
+
+
+### 第三类专属编号 66｜全局登记 1459
 
 **原始标题：** ResponseBody text/BOM and ZIP decompression（审计章节标题）
 
@@ -270,7 +667,9 @@
 - 源码/测试/CI/验收状态：JVM regression source 已添加未执行；HTML charset fallback 未独立执行；无 Gradle/CI/APK。
 - 固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`（审计文档声明的 pinned upstream；并非每条任务独立提交基线）。
 
-### 第三类专属编号 29｜全局登记 1462
+
+
+### 第三类专属编号 67｜全局登记 1462
 
 **原始标题：** Add raw byte and caller-owned InputStream APIs
 
@@ -279,7 +678,9 @@
 - Added adapter regression source for byte and streaming consumption through `executeOwned()`, proving these paths do not fall back to decoded snapshots. Test source is not executed; no Gradle/CI/APK/server action.
 - Remaining: compare and complete the full pinned byte/stream/ResponseBody helper ABI and AnalyzeUrl call sites; migrate Cronet runtime artifacts/loader/init. Stage 3 remains open.
 
-### 第三类专属编号 30｜全局登记 1463
+
+
+### 第三类专属编号 68｜全局登记 1463
 
 **原始标题：** Close an owned response if coroutine cancellation wins handoff dispatch
 
@@ -287,7 +688,9 @@
 - Removed an unused response reference from the handoff path; cancellation while waiting for headers still cancels the active Call, and the callback closes a response that arrives after cancellation.
 - Static source review only. No Gradle/test/CI/APK/server action; the existing lifecycle regression sources remain unexecuted.
 
-### 第三类专属编号 31｜全局登记 1464
+
+
+### 第三类专属编号 69｜全局登记 1464
 
 **原始标题：** Pin Cronet 152 artifact acquisition and reconcile HTTP helper coverage
 
@@ -295,7 +698,9 @@
 - Pinned `CronetVersion=152.0.7977.54` and `CronetMainVersion=152.0.0.0`; added explicit artifact acquisition for seven Java JARs and five ABIs, plus the pinned upstream ABI MD5 manifest. The task verifies required artifacts and regenerates the manifest; it is not attached to `preBuild`.
 - Static source review only. No artifact downloads, Gradle tests/build, CI, APK or server action. Cronet runtime classes, dynamic loader adaptation, interceptor/callback chain, shared-client integration and AnalyzeUrl call-site closure remain open. Stage 3 remains open.
 
-### 第三类专属编号 32｜全局登记 1465
+
+
+### 第三类专属编号 70｜全局登记 1465
 
 **原始标题：** Restore pinned AppConfig Cronet switch and custom-host map
 
@@ -303,7 +708,9 @@
 - Added Android regression source for default-preference persistence, String/List host-map values and immediate preference changes. This supplies the real host configuration contract required by the upcoming Cronet interceptor/helper migration.
 - Static source review only. No Gradle/instrumentation execution, CI, APK, artifact download or server action. Cronet runtime/loader/interceptor/callback integration remains open; Stage 3 remains open.
 
-### 第三类专属编号 33｜全局登记 1466
+
+
+### 第三类专属编号 71｜全局登记 1466
 
 **原始标题：** Migrate the pinned Cronet 152 dynamic native-loader adaptation
 
@@ -312,14 +719,18 @@
 - The adaptation task depends on the explicit artifact bootstrap task; it is not attached directly to preBuild or CI. The first normal compile that resolves Cronet runtime dependencies will provision the pinned artifacts.
 - Static source review only. No artifact download, Gradle execution, test, CI, APK or server action. CronetHelper/engine initialization, callback and upload providers, CronetInterceptor, shared per-proxy client/CookieStore integration and AnalyzeUrl call sites remain open. Stage 3 remains open.
 
-### 第三类专属编号 34｜全局登记 1467
+
+
+### 第三类专属编号 72｜全局登记 1467
 
 **原始标题：** Correct Cronet version BuildConfig string literals
 
 - Corrected the Kotlin DSL escaping for the two Cronet BuildConfig string fields. The generated Java constants now receive quoted string literals, rather than embedded backslash characters.
 - Static source review only. No Gradle/configuration execution, artifact download, tests, CI or APK. The Cronet loader and runtime remain unverified.
 
-### 第三类专属编号 35｜全局登记 1468
+
+
+### 第三类专属编号 73｜全局登记 1468
 
 **原始标题：** Migrate Cronet engine, callbacks and shared transport integration
 
@@ -329,7 +740,9 @@
 - Added integration-contract regression source proving the Cronet provider receives the exact shared dispatcher executor/jar, is ordered before decompression, and is omitted from proxy clients. Test source has not been executed.
 - Static source review only. No Cronet artifact download, Gradle compile/test, CI, APK or server action. AnalyzeUrl call-site closure and runtime execution/acceptance remain open; Stage 3 remains open.
 
-### 第三类专属编号 36｜全局登记 1469
+
+
+### 第三类专属编号 74｜全局登记 1469
 
 **原始标题：** Restore the AnalyzeUrl app call-site adapter over shared transport
 
@@ -340,7 +753,9 @@
 - Explicit remaining boundaries: upstream `UrlOption` nested public ABI, mutable header-map semantics, `getGlideUrl`/media-item helper parity, multipart upload, WebView/webJs and full exception/call-time parity require further closure. The new adapter is not a claim of complete AnalyzeUrl parity.
 - Static source review only. No Gradle compile/test, Cronet artifact download, CI, APK or server action. Stage 3 remains open.
 
-### 第三类专属编号 37｜全局登记 1470
+
+
+### 第三类专属编号 75｜全局登记 1470
 
 **原始标题：** Migrate AnalyzeUrl UrlOption and network-option helpers
 
@@ -349,7 +764,9 @@
 - Added regression source for UrlOption getters/setters and coercion boundaries. Tests have not been executed.
 - Static source review only; no Gradle compile/test, Cronet artifact download, CI, APK or server action. Mutable headerMap, multipart, Glide/media, WebView/webJs and complete AnalyzeUrl response/error timing remain open.
 
-### 第三类专属编号 38｜全局登记 1471
+
+
+### 第三类专属编号 76｜全局登记 1471
 
 **原始标题：** Preserve mutable AnalyzeUrl headerMap and CookieStore semantics
 
@@ -358,7 +775,9 @@
 - Added regression source for mutable header-map changes and updated shared-transport tests to install/reset a fake CookieStore backend. Tests have not been executed.
 - Static source review only. Glide request headers/media integration, multipart, WebView/webJs and full response/error timing remain open; no Gradle/test/CI/APK or server action.
 
-### 第三类专属编号 39｜全局登记 1472
+
+
+### 第三类专属编号 77｜全局登记 1472
 
 **原始标题：** Migrate AnalyzeUrl multipart upload through the shared transport
 
@@ -367,7 +786,9 @@
 - AnalyzeUrl.upload() parses the pinned JSON form map, replaces the exact fileRequest marker with supplied file metadata, preserves other file/map and scalar fields, forces POST, enters the shared source limiter and returns the actual StrResponse through SharedHttpHelperAdapter. No second client or one-shot stream is introduced.
 - Added transport-body and app-dispatch regression sources. Static source review only; tests have not been executed. No Gradle, CI, APK, artifact download or server action. Glide/media, WebView/webJs and remaining response/error timing parity remain open.
 
-### 第三类专属编号 40｜全局登记 1473
+
+
+### 第三类专属编号 78｜全局登记 1473
 
 **原始标题：** Restore AnalyzeUrl GlideUrl headers over the shared image request path
 
@@ -376,7 +797,9 @@
 - Media3 playback is still not closed: the current local `getMediaItem()` returns a URI-only MediaItem and the pinned ExoPlayer header transport/cache stack has not been migrated. Full pinned Glide fetcher/decoder option parity also remains open.
 - Static source review only; tests have not been executed. No Gradle, CI, APK, artifact download or server action.
 
-### 第三类专属编号 41｜全局登记 1474
+
+
+### 第三类专属编号 79｜全局登记 1474
 
 **原始标题：** Preserve source login headers for caller-owned live responses
 
@@ -384,7 +807,9 @@
 - Added regression source asserting saved login headers reach the owned request and the exact live response owner is returned unchanged. No additional client is created by the production adapter.
 - Static source review only; tests have not been executed. No Gradle, CI, APK, artifact download or server action.
 
-### 第三类专属编号 42｜全局登记 1475
+
+
+### 第三类专属编号 80｜全局登记 1475
 
 **原始标题：** Migrate pinned InputStreamDataSource and Media3 dependency baseline
 
@@ -393,7 +818,9 @@
 - This closes the reusable stream adapter/dependency foundation only. It does not yet migrate `ExoPlayerHelper`, the URL+headers MediaItem encoding/ResolvingDataSource, HTTP/cache lifecycle, or the shared-transport-backed Media3 network DataSource. Do not wire Media3's stock OkHttpDataSource.Factory to a new client; the next step must adapt the existing `SourceRequestClient.executeOwned()` response lifecycle.
 - Static source review only; instrumentation tests have not been executed. No Gradle, CI, APK, artifact download or server action.
 
-### 第三类专属编号 43｜全局登记 1476
+
+
+### 第三类专属编号 81｜全局登记 1476
 
 **原始标题：** Restore pinned MediaItem URL+headers encoding
 
@@ -401,7 +828,9 @@
 - Added the original-package ExoPlayerHelper.createMediaItem() adapter and regression tests for ordered headers and empty headers. This is the MediaItem encoding slice only: ResolvingDataSource, shared SourceRequestClient-backed Media3 network DataSource, Range/close cancellation and the 100 MiB cache chain remain open. No independent OkHttp client is created.
 - Static source review only. Tests have not been executed; no Gradle, CI, APK, artifact download or server action.
 
-### 第三类专属编号 44｜全局登记 1477
+
+
+### 第三类专属编号 82｜全局登记 1477
 
 **原始标题：** Restore pinned ResolvingDataSource URL/header resolution
 
@@ -409,7 +838,9 @@
 - The factory accepts its upstream DataSource.Factory from the caller and owns no HTTP client. This does not yet supply the required shared SourceRequestClient network factory, Range/status/response-owner lifecycle or the 100 MiB cache chain; those remain open.
 - Added unit regression sources for delimiter removal, header precedence, metadata preservation, plain URLs and malformed JSON. Tests have not been executed; no Gradle, CI, APK, artifact download or server action.
 
-### 第三类专属编号 45｜全局登记 1478
+
+
+### 第三类专属编号 83｜全局登记 1478
 
 **原始标题：** Migrate Media3 HTTP playback onto the shared owned-response transport
 
@@ -419,7 +850,9 @@
 - Restored the pinned ExoPlayer player/media-source factory path and a 100 MiB `SimpleCache`/LRU `CacheDataSource` chain, with `DefaultDataSource` preserving local file/content URI dispatch. Added the explicit Media3 database dependency. ResolvingDataSource runs before the cache so the encoded URL is normalized before cache lookup.
 - Added regression sources for 206 Range, 200 Range fallback, open-ended Range, 416 status mapping and close-during-open cancellation. Tests have not been executed. Static source review only; no Gradle, CI, APK, artifact download or server action.
 
-### 第三类专属编号 46｜全局登记 1479
+
+
+### 第三类专属编号 84｜全局登记 1479
 
 **原始标题：** Complete Media3 DataSpec method and raw-byte body transport
 
@@ -428,7 +861,9 @@
 - Media3 `SharedTransportHttpDataSource` now dispatches GET, POST and HEAD DataSpecs through the same `executeOwned()` transport. POST payloads are copied as raw bytes; GET/HEAD bodies fail explicitly rather than being silently dropped. Existing Range, CookieStore, cancellation and response-owner behavior is retained.
 - Added DataSource regression sources for POST binary bytes and HEAD, plus an integration-contract local HTTP fixture that checks exact binary bytes received by OkHttp. Tests have not been executed. Static source review only; no Gradle, CI, APK, artifact download or server action.
 
-### 第三类专属编号 47｜全局登记 1480
+
+
+### 第三类专属编号 85｜全局登记 1480
 
 **原始标题：** Restore GlideUrl fetcher over the shared transport
 
@@ -438,7 +873,9 @@
 - Migrated pinned String-to-File `FilePathLoader` and registered it ahead of Glide's default loader.
 - Added instrumentation regression sources for direct shared-transport GlideUrl loading and sourceOrigin/coverDecodeJs delegation, plus FilePathLoader unit sources. Tests have not been executed. `mangaOption` remains explicitly fail-closed until the pinned `ReadManga.book` decoder host is migrated; `LegadoDataUrlLoader`, async bitmap-pool recycling and progress callbacks also remain open. Static source review only; no Gradle, CI, APK, artifact download or server action.
 
-### 第三类专属编号 48｜全局登记 1485
+
+
+### 第三类专属编号 86｜全局登记 1485
 
 **原始标题：** Restore pooled BackstageWebView and source-aware host dispatch
 
@@ -450,7 +887,9 @@
 - Remaining `JsExtensions` service dependencies absent from the current tree include `SourceHelp`, `SourceVerificationHelp`, `VerificationResult`, `BatchContentContext`, `ThemeConfig`, `OnLineImportActivity` and `BottomWebViewDialog`. Their real call contracts and UI/service ownership remain open; do not replace them with empty classes or `Any?`.
 - Static source review only; no Gradle, CI, APK, artifact download or server action.
 
-### 第三类专属编号 49｜全局登记 1486
+
+
+### 第三类专属编号 87｜全局登记 1486
 
 **原始标题：** Restore SourceConfig with live catalog ownership
 
@@ -461,7 +900,9 @@
 - `SourceHelp` itself remains open: it also owns source lookup/CRUD, 18+ import filtering, sorting, cache/shared-global invalidation and active reader source selection. Current tree lacks the pinned `ReadBook`/`AudioPlay`/`ReadManga` context owners and an RSS catalog writer; those gaps must be handled explicitly rather than hidden behind a partial same-name facade.
 - Static source review only; no Gradle, CI, APK, artifact download or server action.
 
-### 第三类专属编号 50｜全局登记 1487
+
+
+### 第三类专属编号 88｜全局登记 1487
 
 **原始标题：** Migrate BookSource SourceHelp onto the existing Room catalog
 
@@ -473,7 +914,9 @@
 - Added Room instrumentation regression sources for atomic multi-source deletion and order repair preserving unknown JSON. Tests have not been executed. The 18+ domain asset was migrated from the pinned commit.
 - Static source review only; no Gradle, CI, APK, artifact download or server action.
 
-### 第三类专属编号 51｜全局登记 1488
+
+
+### 第三类专属编号 89｜全局登记 1488
 
 **原始标题：** Restore the pinned JavaScript ThemeConfig projection
 
@@ -483,7 +926,9 @@
 - Removed unused `SourceVerificationHelp` and `VerificationResult` imports from the current `JsExtensions` interface; its active browser/verification path is through `RhinoSourceHostCapabilities`, whose interactive UI methods remain fail-closed. The pinned verification attempt/result lifecycle is still open and must not be considered complete.
 - Added a unit regression source for the exact `Config.toMap()` field names and nullable background path. Tests have not been executed. No Gradle, CI, APK, artifact download or server action.
 
-### 第三类专属编号 52｜全局登记 1489
+
+
+### 第三类专属编号 90｜全局登记 1489
 
 **原始标题：** Restore verification attempt/result coordination
 
@@ -494,7 +939,9 @@
 - Restored the `JsExtensions` imports and call-site types for `SourceVerificationHelp` and `VerificationResult`.
 - Added unit regression sources for coalescing, abandonment/retry, failure propagation, host-key normalization and flight eligibility. Tests have not been executed. No Gradle, CI, APK, artifact download or server action.
 
-### 第三类专属编号 53｜全局登记 1490
+
+
+### 第三类专属编号 91｜全局登记 1490
 
 **原始标题：** Migrate pinned RssJsExtensions host bridge
 
@@ -503,7 +950,9 @@
 - This is the RSS/reader host superclass only. `WebJsExtensions` request callback bridge, BottomWebViewDialog, VerificationCodeActivity host installation and browser/captcha end-to-end lifecycle remain open. No UI host is installed by this change; verification remains fail-closed.
 - Added source-contract regression coverage for the migrated host API and routing anchors. Tests have not been executed. No Gradle, CI, APK, artifact download or server action.
 
-### 第三类专属编号 54｜全局登记 1491
+
+
+### 第三类专属编号 92｜全局登记 1491
 
 **原始标题：** Migrate pinned WebJsExtensions asynchronous WebView bridge
 
@@ -513,7 +962,9 @@
 - Added source-contract regression coverage for request dispatch, all async bridge operations, cache callback handoff, injection scripts and pool-name consistency. Tests have not been executed.
 - This migrates the bridge implementation only. BackstageWebView still fails closed for rule mode; BottomWebViewDialog installation, VerificationCodeActivity and SourceVerificationUiHost lifecycle remain open. No Gradle, CI, APK, artifact download or server action.
 
-### 第三类专属编号 55｜全局登记 1492
+
+
+### 第三类专属编号 93｜全局登记 1492
 
 **原始标题：** Close BottomWebViewDialog dependency inventory before host migration
 
@@ -522,7 +973,9 @@
 - BottomWebViewDialog remains blocked by absent DialogWebViewBinding/layout, OnLineImportActivity, HandleFileContract, NoStackTraceException, HTTP response helpers, selector types, Download, ACache/GSON/serialization helpers and UI extensions. VerificationCodeDialog separately requires BaseDialogFragment, its binding/layout, VerificationCodeViewModel, ImageProvider, PhotoDialog, alert/theme/viewbinding helpers. VerificationCodeActivity requires BaseActivity and ActivityTranslucenceBinding.
 - No placeholder or duplicate HTTP/Cookie/WebView owner was introduced. SourceVerificationUiHost remains uninstalled; verification stays fail-closed. No source migration is claimed in this inventory record. Tests, Gradle, CI and APK were not run.
 
-### 第三类专属编号 56｜全局登记 1493
+
+
+### 第三类专属编号 94｜全局登记 1493
 
 **原始标题：** Migrate pinned generic SelectItem dialog contract
 
@@ -531,7 +984,9 @@
 - Added JVM contract regression source for generic, nullable and structured values. Tests have not been executed.
 - This closes only the leaf SelectItem type required by HandleFileContract and BottomWebViewDialog. HandleFileContract still requires HandleFileActivity, IntentData, RealPathUtil, externalFiles and URI/file helpers; BottomWebViewDialog still has additional missing bindings, online-import flow, HTTP/download/UI dependencies. SourceVerificationUiHost remains uninstalled and fail-closed. No Gradle, CI or APK action.
 
-### 第三类专属编号 57｜全局登记 1494
+
+
+### 第三类专属编号 95｜全局登记 1494
 
 **原始标题：** Migrate pinned IntentData handoff store
 
@@ -540,7 +995,9 @@
 - Added JVM contract regression source for keyed and generated-key values, one-shot consumption, null handling and replacement. Tests have not been executed.
 - Dependency inventory correction: current main already contains `RealPathUtil`, `Context.externalFiles`, URI read/write/stream/PFD helpers and `SelectItem<T>`; these must be reused. `HandleFileContract` remains open because `HandleFileActivity` and its real UI dependencies are not yet migrated. BottomWebViewDialog remains blocked by its remaining UI/layout/import/download dependencies. No Gradle, CI, APK, artifact download or server action.
 
-### 第三类专属编号 58｜全局登记 1495
+
+
+### 第三类专属编号 96｜全局登记 1495
 
 **原始标题：** Migrate pinned activity-result contracts
 
@@ -549,7 +1006,9 @@
 - This closes the missing image-picker contract dependency used by HandleFileActivity; it does not claim HandleFileActivity or file-picker flow is migrated. The source depends on AndroidX Activity Result APIs already referenced by the pinned Android app; no duplicate picker implementation was added. No dedicated runtime test was executed or added in this source-only migration.
 - Next: migrate and close HandleFileActivity's true dependencies in order (permission API, Base/VM activity host, file picker UI/viewmodel, layouts/resources, and upload flow); do not introduce placeholder host classes. No Gradle, CI, APK, artifact download or server action.
 
-### 第三类专属编号 59｜全局登记 1496
+
+
+### 第三类专属编号 97｜全局登记 1496
 
 **原始标题：** Migrate pinned permission contracts and registry
 
@@ -558,7 +1017,9 @@
 - Added JVM contract regression source for exact permission names and stable group membership/order. Not executed. This is only the permission API/registry layer; Request, RequestManager, PermissionActivity and PermissionsCompat remain unmigrated, so HandleFileActivity is not yet closed.
 - No Gradle, CI, APK, artifact download or server action.
 
-### 第三类专属编号 60｜全局登记 1497
+
+
+### 第三类专属编号 98｜全局登记 1497
 
 **原始标题：** Migrate pinned DirectLinkUpload and default rules
 
@@ -567,7 +1028,9 @@
 - Added JVM contract source for Rule defaults, compression/expiry fields and summary projection. Not executed. This closes the upload service dependency used by HandleFileViewModel at source level, but does not close file picker/activity host or claim runtime validation.
 - No Gradle, CI, APK, artifact download or server action.
 
-### 第三类专属编号 61｜全局登记 1498
+
+
+### 第三类专属编号 99｜全局登记 1498
 
 **原始标题：** Migrate pinned coroutine Activity Result launcher adapter
 
@@ -576,7 +1039,9 @@
 - This closes the missing Activity Result await-adapter dependency referenced by `PermissionActivity`; it does not close `PermissionActivity` or the permission runtime. The remaining known blocker is `AlertDialog.applyTint()` and its pinned theme/selector dependencies, which are absent from this main tree. No substitute tint implementation or placeholder was introduced.
 - Source-only migration. No runtime test, Gradle, CI, APK, artifact download or server action was performed.
 
-### 第三类专属编号 62｜全局登记 1499
+
+
+### 第三类专属编号 100｜全局登记 1499
 
 **原始标题：** Migrate pinned theme selector and preference substrate
 
@@ -585,7 +1050,9 @@
 - These are real prerequisites for upstream `DialogExtensions.applyTint()`: selector state-list construction, persisted theme color access and theme-attribute resolution. Existing `ColorUtils` is reused. This dependency-layer migration does not claim `AlertDialog.applyTint()`, `TintHelper`, context theme extensions, theme resources or PermissionActivity complete.
 - Source-only migration. No tests, Gradle, CI, APK, artifact download or server action.
 
-### 第三类专属编号 63｜全局登记 1500
+
+
+### 第三类专属编号 101｜全局登记 1500
 
 **原始标题：** Close pinned AlertDialog tint dependency substrate
 
@@ -595,7 +1062,9 @@
 - Added the three required Context theme extensions (`accentColor`, `backgroundColor`, `filletBackground`) reusing pinned `ThemeStore` and existing `dpToPx`. Added the two narrow View tint extensions consumed by DialogExtensions. Since current Badcat `AppConfig` has no upstream `isNightTheme` property, their default uses Android's resolved `uiMode`; this is an explicit host adaptation, not a second theme-state owner.
 - This closes the tint/theme source dependency required by PermissionActivity's `AlertDialog.applyTint()`. It does not migrate PermissionActivity, Request/RequestManager/PermissionsCompat, Manifest registration, or claim runtime/build validation. No tests, Gradle, CI, APK, artifact download or server action.
 
-### 第三类专属编号 64｜全局登记 1501
+
+
+### 第三类专属编号 102｜全局登记 1501
 
 **原始标题：** Migrate pinned permission runtime and activity host
 
@@ -605,7 +1074,9 @@
 - Registered the non-exported `PermissionActivity` in the manifest with the pinned translucent AppCompat DayNight theme. Added the six permission declarations used by the migrated runtime and the four required Chinese UI strings. The theme resource reproduces the pinned upstream Activity.Permission window behavior.
 - Source-only migration. No tests, Gradle, CI, APK, artifact download or server action. This closes the permission runtime/host dependency layer, not the remaining HandleFileActivity/file-picker UI chain; no runtime behavior or build success is claimed.
 
-### 第三类专属编号 65｜全局登记 1502
+
+
+### 第三类专属编号 103｜全局登记 1502
 
 **原始标题：** Migrate pinned file-flow ViewModel substrate
 
@@ -614,7 +1085,9 @@
 - The current Badcat tree has no `io.legado.app.App` Application subclass. The BaseViewModel context accessor therefore uses its existing AndroidViewModel Application instance directly (`getApplication<Application>()`), preserving the context owner without inventing/registering a second Application class. It reuses the existing Coroutine wrapper, DirectLinkUpload, DocumentFile, FileUtils, URI/file helpers, NoStackTraceException and toast helper.
 - This closes only the ViewModel layer. HandleFileContract/HandleFileActivity/FilePickerDialog remain blocked by the absent BaseActivity/VMBaseActivity, BaseDialogFragment, view-binding layouts, adapter/widget dependencies and their resources; no placeholder host was added. Source-only migration; no tests, Gradle, CI, APK, artifact download or server action.
 
-### 第三类专属编号 66｜全局登记 1503
+
+
+### 第三类专属编号 104｜全局登记 1503
 
 **原始标题：** Migrate pinned RecyclerView adapter substrate
 
@@ -624,7 +1097,9 @@
 - The only source adaptation replaces the absent Splitties Views `onLongClick` extension with Android's equivalent `setOnLongClickListener`, preserving the callback's Boolean consumed result and returning false when the item no longer exists. No extra dependency or parallel adapter was introduced.
 - These files close reusable adapter/animation/icon prerequisites for FilePickerDialog; BaseDialogFragment, BaseActivity/VMBaseActivity, FilePickerDialog's generated bindings/layouts, custom widget dependencies and remaining resources are still open. Source-only migration; no tests, Gradle, CI, APK, artifact download or server action.
 
-### 第三类专属编号 67｜全局登记 1504
+
+
+### 第三类专属编号 105｜全局登记 1504
 
 **原始标题：** Migrate pinned dialog fragment base lifecycle
 
@@ -633,7 +1108,9 @@
 - The current Badcat host does not implement Legado's `AppConfig.isEInkMode` or the three E-Ink dialog border resources. That optional branch is explicitly deferred; normal dialog background, soft-keyboard adaptation, autofill exclusion and lifecycle behavior remain. The background lookup passes the actual Fragment context to ThemeStore instead of relying on an uninstalled global app-context owner.
 - This closes BaseDialogFragment's normal-use dependency for FilePickerDialog. BaseActivity/VMBaseActivity and FilePickerDialog's generated binding/layout, custom widgets, alert/theme/viewbinding helpers and remaining resources are still open. Source-only migration; no tests, Gradle, CI, APK, artifact download or server action.
 
-### 第三类专属编号 68｜全局登记 1505
+
+
+### 第三类专属编号 106｜全局登记 1505
 
 **原始标题：** Close BaseDialogFragment view ID resource contract
 
@@ -641,7 +1118,9 @@
 - Restored the `io.legado.app.R` import required by the pinned BaseDialogFragment's `R.id.vw_bg` lookup and added the shared `vw_bg` ID resource declaration. The ID is a resource contract only; it does not invent a layout or alter the dialog's normal path.
 - Source/resource-only correction. No tests, Gradle, CI, APK, artifact download or server action.
 
-### 第三类专属编号 69｜全局登记 1506
+
+
+### 第三类专属编号 107｜全局登记 1506
 
 **原始标题：** Migrate pinned alert DSL and lifecycle-safe ViewBinding delegates
 
@@ -651,7 +1130,9 @@
 - The optional upstream E-Ink alert border branch was omitted because this host has no E-Ink mode setting or matching border resources; normal dialog creation/show/tint behavior remains. Added the missing `yes`/`no` string resource keys required by AlertBuilder. Existing AndroidX AppCompat/Fragment/Core, lifecycle and Material dependencies are reused.
 - FilePickerDialog itself is not yet migrated: it still needs the file-picker layouts/bindings, VerticalDivider drawable/color, custom AccentBgTextView/TextInputLayout/AutoCompleteTextView and remaining file chooser menu/icon resources. BaseActivity/VMBaseActivity and HandleFileActivity remain open. No tests, Gradle, CI, APK, artifact download or server action.
 
-### 第三类专属编号 70｜全局登记 1507
+
+
+### 第三类专属编号 108｜全局登记 1507
 
 **原始标题：** Migrate pinned file-picker divider and accent action widget
 
@@ -660,7 +1141,9 @@
 - Added the exact upstream `bg_divider_line` and edit-preview accent color values; `accent` resolves to the pinned Material Design `md_pink_800` value (#AD1457). Added the `AccentBgTextView.radius` styleable contract in a dedicated resource file to avoid replacing unrelated host attributes.
 - Reuses existing `Selector`, `ThemeStore`, `ColorUtils`, `dpToPx` and `Context.getCompatColor`; no duplicate conversion/theme implementation added. This closes two concrete FilePickerDialog widget dependencies. The file-picker layouts/bindings, remaining custom text widgets, menu/icon, BaseActivity/VMBaseActivity and HandleFileActivity remain open. No tests, Gradle, CI, APK, artifact download or server action.
 
-### 第三类专属编号 71｜全局登记 1508
+
+
+### 第三类专属编号 109｜全局登记 1508
 
 **原始标题：** Migrate pinned file-picker text widgets and theme accessors
 
@@ -669,7 +1152,9 @@
 - Added the narrow pinned MaterialValueHelper accessors needed by the already migrated AlertDialog and file-picker widgets: Context accent/primary/dark-theme colors, primary and disabled text colors, rounded dialog background and popup background. The required four Material palette values are pinned upstream values. Existing ThemeStore, ColorUtils, dpToPx, ContextCompat and getCompatColor are reused.
 - Added the small View.gone/visible helpers used by AutoCompleteTextView. This closes the custom text-widget dependencies in FilePickerDialog and resolves Context.accentColor/filletBackground references from DialogExtensions. FilePickerDialog itself still has a host mismatch: current AppConfig exposes themeMode but no isNightTheme property; resolve the equivalent pinned theme-state contract before migrating its code. BaseActivity/VMBaseActivity, file-picker layouts/bindings/menu/icon and HandleFileActivity remain open. No tests, Gradle, CI, APK, artifact download or server action.
 
-### 第三类专属编号 72｜全局登记 1509
+
+
+### 第三类专属编号 110｜全局登记 1509
 
 **原始标题：** Deduplicate shared dialog theme extensions
 
@@ -677,7 +1162,9 @@
 - Reconciled the file-picker theme helper with the already migrated `DialogThemeExtensions.kt`: removed duplicate `Context.accentColor` and `Context.filletBackground` declarations. Those remain owned once by DialogThemeExtensions; FilePickerThemeExtensions now contains only its additional primary/dark/text/popup helpers.
 - This is a compile-closure correction to 1508, not a second theme implementation. No tests, Gradle, CI, APK, artifact download or server action.
 
-### 第三类专属编号 73｜全局登记 1510
+
+
+### 第三类专属编号 111｜全局登记 1510
 
 **原始标题：** Migrate pinned FilePickerDialog and its resource closure
 
@@ -694,7 +1181,9 @@
 - Replaced missing `AppConfig.isNightTheme` with a Context extension derived from existing `themeMode` and system UI mode for Auto; no fake AppConfig field. Added required strings, palette and toolbar styles.
 - This closes FilePickerDialog only. BaseActivity/VMBaseActivity, HandleFileActivity, HandleFileContract and Activity/Manifest host wiring remain open. No tests, Gradle, CI, APK, artifact download or server action.
 
-### 第三类专属编号 74｜全局登记 1511
+
+
+### 第三类专属编号 112｜全局登记 1511
 
 **原始标题：** Close FilePickerDialog theme-extension imports
 
@@ -702,7 +1191,9 @@
 - Corrected two source-level import omissions in the newly migrated file-picker UI: explicitly import the Context.isNightTheme extension used by FilePickerDialog, and android.graphics.drawable.GradientDrawable used by FilePickerThemeExtensions.
 - This is a narrow source-closure repair to 1510; it does not claim HandleFileActivity/HandleFileContract or BaseActivity host closure. No tests, Gradle, CI, APK, artifact download or server action.
 
-### 第三类专属编号 75｜全局登记 1512
+
+
+### 第三类专属编号 113｜全局登记 1512
 
 **原始标题：** Migrate BaseActivity locale/theme prerequisites
 
@@ -711,7 +1202,9 @@
 - Restored the exact upstream popup-menu view class names on the existing AppConst owner; retained its current app-context/Android-ID implementation without replacing it.
 - These are leaf prerequisites only. BaseActivity still needs its real theme/background, TitleBar, system-bar, toolbar-menu and window utility dependencies; VMBaseActivity, HandleFileContract/HandleFileActivity, binding/layout and Manifest host remain open. No tests, Gradle, CI, APK, artifact download or server action.
 
-### 第三类专属编号 76｜全局登记 1513
+
+
+### 第三类专属编号 114｜全局登记 1513
 
 **原始标题：** Migrate pinned Activity window and system-bar helpers
 
@@ -720,7 +1213,9 @@
 - Added the pinned status-bar scrim color in a dedicated resource file and the View.hideSoftInput() helper used by BaseActivity.finish(); reused existing ColorUtils, getCompatColor and Splitties input-method service.
 - The upstream help-document convenience was not copied because this host has no TextDialog implementation; it is not needed by BaseActivity. BaseActivity still awaits TitleBar, ThemeConfig background image, toolbar/menu helpers and theme/system-bar integration. No tests, Gradle, CI, APK, artifact download or server action.
 
-### 第三类专属编号 77｜全局登记 1514
+
+
+### 第三类专属编号 115｜全局登记 1514
 
 **原始标题：** Restore pinned menu tint and toolbar contrast helpers
 
@@ -729,7 +1224,9 @@
 - Added the missing toolbar foreground contrast calculation and transparent-navigation-bar projection to the existing theme extension owner, reusing ThemeStore and the already migrated primary/background color accessors. Used platform white/black constants for the pinned MD white/black values to avoid importing an unrelated palette resource bundle.
 - BaseActivity still awaits TitleBar, its popup action host, background-image loading and final host integration. No tests, Gradle, CI, APK, artifact download or server action.
 
-### 第三类专属编号 78｜全局登记 1515
+
+
+### 第三类专属编号 116｜全局登记 1515
 
 **原始标题：** Migrate pinned Intent JSON handoff extensions
 
@@ -737,7 +1234,9 @@
 - Migrated the pinned IntentExtensions owner: JSON extra writing plus typed object/array reads. Reuses the existing `legado-model-runtime` GSON instance and its strict project deserialization helpers; no second serializer or Intent payload store is introduced.
 - This is the standalone leaf prerequisite used by HandleFileContract/HandleFileActivity for `otherActions` handoff. The contract/activity pair is still not migrated or claimed closed; HandleFileActivity remains blocked on BaseActivity/VMBaseActivity, ActivityTranslucenceBinding/layout, and the actual host registration. No tests, Gradle, CI, APK, artifact download or server action.
 
-### 第三类专属编号 79｜全局登记 1516
+
+
+### 第三类专属编号 117｜全局登记 1516
 
 **原始标题：** Migrate pinned Drawable tint utilities
 
@@ -745,7 +1244,9 @@
 - Migrated the pinned DrawableUtils implementation and its state-list/single-color tint mutation extensions. This supplies the actual drawable tint primitive consumed by TitleBar and shared menu UI; it does not create a second tint owner.
 - TitleBar/PopupAction still require their remaining popup, binding/layout, Context/WindowInsets and theme dependencies. No tests, Gradle, CI, APK, artifact download or server action.
 
-### 第三类专属编号 80｜全局登记 1517
+
+
+### 第三类专属编号 118｜全局登记 1517
 
 **原始标题：** Close shared popup and toolbar menu dependency chain
 
@@ -754,7 +1255,9 @@
 - Added the actual popup/action view-binding layouts, shape/check drawables, toolbar overflow state ID, popup style/drop-down placement helpers and the missing secondary-disabled text/error color resources. Reuses the existing RecyclerAdapter, SelectItem, Flexbox dependency, ThemeStore, popupBackground and DrawableUtils.
 - Corrected the earlier 1514 summary gap: shared MenuExtensions source is now present on main. Added DropDownPosition JVM regression source (not executed). No tests, Gradle, CI, APK, artifact download or server action.
 
-### 第三类专属编号 81｜全局登记 1518
+
+
+### 第三类专属编号 119｜全局登记 1518
 
 **原始标题：** Correct toolbar overflow menu source placement
 
@@ -762,7 +1265,9 @@
 - Corrected the 1517 tree assembly path collision: `ToolbarOverflowMenuExtensions.kt` now contains its own pinned toolbar overflow implementation (custom PopupAction rendering, supported-item fallback, action dispatch and overflow-anchor discovery), rather than a duplicate copy of MenuExtensions.
 - `MenuExtensions.kt` remains the shared tint/transaction/long-click API; the file-picker-only tint extension remains removed. No tests, Gradle, CI, APK, artifact download or server action.
 
-### 第三类专属编号 82｜全局登记 1519
+
+
+### 第三类专属编号 120｜全局登记 1519
 
 **原始标题：** Migrate pinned TitleBar and its host-facing prerequisites
 
@@ -772,7 +1277,9 @@
 - Host adaptations are explicit: the current app has no E-Ink mode, so TitleBar omits the unavailable E-Ink border branch; it has no user elevation preference, so the Material app-bar default is used. No Splitties Views dependency was added; inset padding is applied directly while preserving unaffected edges.
 - BaseActivity itself still awaits its background-image provider contract and host lifecycle/VM wiring. No tests, Gradle, CI, APK, artifact download or server action.
 
-### 第三类专属编号 83｜全局登记 1520
+
+
+### 第三类专属编号 121｜全局登记 1520
 
 **原始标题：** Migrate BaseActivity and VMBaseActivity runtime host
 
@@ -781,7 +1288,9 @@
 - Closed the actual host settings consumed by BaseActivity: theme mode projection, transparent status bar, immersive navigation bar and predictive-back preference. Added the pinned ThemeConfig background-image loader with day/night preference, online-cache path, nine-patch, bounded bitmap decode and optional stack blur; migrated the pinned MD5 helper it uses.
 - Enabled Android ViewBinding generation and added the pinned RenderScript replacement toolkit dependency required by the existing BitmapUtils stackBlur implementation. No tests, Gradle, CI, APK, artifact download or server action.
 
-### 第三类专属编号 84｜全局登记 1521
+
+
+### 第三类专属编号 122｜全局登记 1521
 
 **原始标题：** Migrate HandleFileContract and activity host
 
@@ -790,7 +1299,9 @@
 - Added ActivityTranslucenceBinding layout and the pinned RotateLoading widget/attrs. The layout uses a FrameLayout equivalent rather than adding an otherwise-unused ConstraintLayout dependency; the translucent overlay and centered loading indicator remain. Added required strings/color and registered the activity as non-exported with the transparent AppCompat theme.
 - Added JVM regression source for persistable URI grant filtering/security exceptions; not executed. No tests, Gradle, CI, APK, artifact download or server action.
 
-### 第三类专属编号 85｜全局登记 1522
+
+
+### 第三类专属编号 123｜全局登记 1522
 
 <text>**同号多标题保留：** 当前历史清单对该全局编号存在 2 个不同标题。以下原始片段均保留，暂按同一主类别、同一全局号归档，不重复计入全局登记数。</text>
 
@@ -806,7 +1317,9 @@
 - Added the exact pinned dialog_web_view.xml two-layer FrameLayout structure and view IDs consumed by DialogWebViewBinding: web_view_container and custom_web_view. This is a resource prerequisite only; it does not claim the BottomWebViewDialog class or browser lifecycle is migrated.
 - Android ViewBinding generation is already enabled by record 1520. The layout uses only platform FrameLayout and adds no new dependency. No tests, Gradle, CI, APK, artifact download or server action.
 
-### 第三类专属编号 86｜全局登记 1523
+
+
+### 第三类专属编号 124｜全局登记 1523
 
 **原始标题：** Migrate pinned JsonPath context and typed readers
 
@@ -814,7 +1327,9 @@
 - Migrated the pinned JsonExtensions owner: shared SUPPRESS_EXCEPTIONS JsonPath ParseContext and typed String/Boolean/Int/Long readers.
 - Added the exact upstream JsonPath 3.0.0 runtime dependency used by import and parsing flows, plus JVM contract regression source for scalar typing and missing-path suppression (not executed). This is a prerequisite for BaseAssociationViewModel/online-import classification, not a claim that online import is closed. No Gradle, CI, APK, artifact download or server action.
 
-### 第三类专属编号 87｜全局登记 1524
+
+
+### 第三类专属编号 125｜全局登记 1524
 
 <text>**同号多标题保留：** 当前历史清单对该全局编号存在 2 个不同标题。以下原始片段均保留，暂按同一主类别、同一全局号归档，不重复计入全局登记数。</text>
 
@@ -831,7 +1346,9 @@
 - Migrated the exact pinned `io.legado.app.utils.Snackbars` extension overloads for resource/CharSequence messages, short/long/indefinite durations and action callbacks. Preserved the upstream `@JvmName` ABI and Snackbar return values; uses the already-installed Material Components dependency.
 - This closes the `View.longSnackbar(message, actionText, action)` leaf imported by `BottomWebViewDialog`; it does not close the dialog, download service or online-import graph. Source-only; no Gradle, tests, CI, APK, artifact download or server action.
 
-### 第三类专属编号 88｜全局登记 1525
+
+
+### 第三类专属编号 126｜全局登记 1525
 
 <text>**同号多标题保留：** 当前历史清单对该全局编号存在 2 个不同标题。以下原始片段均保留，暂按同一主类别、同一全局号归档，不重复计入全局登记数。</text>
 
@@ -847,7 +1364,9 @@
 - Removed literal escaped-newline artifacts and stale duplicated next-step text from the quick-start file. Its active baseline now reflects the latest 1524 utility migration without changing implementation scope.
 - Documentation synchronization only; no code, tests, Gradle, CI or APK changes.
 
-### 第三类专属编号 89｜全局登记 1526
+
+
+### 第三类专属编号 127｜全局登记 1526
 
 **原始标题：** Migrate permission request runtime and activity
 
@@ -856,7 +1375,9 @@
 - Registered PermissionActivity as non-exported with the pinned translucent AppCompat theme and added the rationale/settings strings used by BaseService and permission callers.
 - Host safety correction: PermissionActivity now treats an absent permissions extra as an empty array, required by the TYPE_REQUEST_SETTING path on pre-Marshmallow devices; this avoids the upstream force-unwrapped null crash without changing populated request behavior. No tests, Gradle, CI, APK, artifact download or server action.
 
-### 第三类专属编号 90｜全局登记 1527
+
+
+### 第三类专属编号 128｜全局登记 1527
 
 **原始标题：** Migrate BaseService permission-aware lifecycle host
 
@@ -865,7 +1386,9 @@
 - Added the lifecycle-service artifact required by LifecycleService and a JVM PermissionRationaleGate regression source (not executed).
 - Host adaptation: this app has no io.legado.app.App Application subclass and does not register upstream LifecycleHelp callbacks. BaseService therefore uses the existing AppLog sink for lifecycle diagnostics and omits the unavailable global activity/service registry hooks; permission and foreground-service behavior remains active. No tests, Gradle, CI, APK, artifact download or server action.
 
-### 第三类专属编号 91｜全局登记 1528
+
+
+### 第三类专属编号 129｜全局登记 1528
 
 **原始标题：** Migrate DownloadService and DownloadManager notification flow
 
@@ -874,7 +1397,9 @@
 - Added service start/PendingIntent helpers, FileProvider-backed openFileUri, download icons/strings, file_paths provider metadata, AppConst channel/authority constants, and the non-exported dataSync foreground service Manifest entry/permissions.
 - The download notification channel is created lazily by DownloadService before its foreground notification because this host has no io.legado.app.App Application subclass to run the upstream global channel initializer. Added JVM helper regression source (not executed). No tests, Gradle, CI, APK, artifact download or server action.
 
-### 第三类专属编号 92｜全局登记 1529
+
+
+### 第三类专属编号 130｜全局登记 1529
 
 <text>**同号多标题保留：** 当前历史清单对该全局编号存在 2 个不同标题。以下原始片段均保留，暂按同一主类别、同一全局号归档，不重复计入全局登记数。</text>
 
@@ -891,14 +1416,18 @@
 - Migrated the pinned ReadConfigImport transaction helper unchanged. It serializes imports on the supplied lock, restores defaults when fewer than five reader presets exist, replaces the first same-name preset or appends a new one, persists before reporting success, and rolls the in-memory list back if default loading or persistence fails.
 - Added the pinned JVM regression suite covering empty/default lists, append/replace behavior, existing duplicates, persistence/default-loader rollback, and concurrent failed/successful imports. Test source only; not executed. This is an online-import prerequisite, not a completed import flow. No Gradle, CI, APK, artifact download or server action.
 
-### 第三类专属编号 93｜全局登记 1530
+
+
+### 第三类专属编号 131｜全局登记 1530
 
 **原始标题：** Repair BaseDialogFragment lifecycle declaration
 
 - 日期：2026-12-18。
 - Corrected the onStart/onCreate boundary in the 1529 source adaptation. The E-Ink branch removal had left the onCreate signature malformed; the method declaration and braces are now restored and rechecked. No runtime validation was run.
 
-### 第三类专属编号 94｜全局登记 1531
+
+
+### 第三类专属编号 132｜全局登记 1531
 
 **原始标题：** Migrate verification-code/photo UI chain
 
@@ -907,14 +1436,18 @@
 - Host adaptation: the full upstream ImageProvider depends on absent reader-global ReadBook/BookCover owners. For this captcha path only, introduced a bounded VerificationImageCache for bitmap handoff between VerificationCodeDialog and PhotoDialog; PhotoDialog handles remote/source-origin images and zoom, but does not claim the full book-image provider contract. PhotoDialog uses AppCompatEditText with theme accent tint because the host does not carry upstream ThemeEditText.
 - SourceVerificationUiHostRegistry remains intentionally fail-closed and is not installed until BottomWebViewDialog supplies the real browser/verification host. Added pinned PhotoViewScale regression source (not executed). No tests, Gradle, CI, APK, artifact download or server action.
 
-### 第三类专属编号 95｜全局登记 1532
+
+
+### 第三类专属编号 133｜全局登记 1532
 
 **原始标题：** Add PhotoView interaction/scale regression source
 
 - 日期：2026-12-18。
 - Added the pinned PhotoViewScaleTest regression source covering fit-center upscaling bounds, invalid dimensions and single-tap/double-tap dispatch to the dialog click handler. Source is added but not executed.
 
-### 第三类专属编号 96｜全局登记 1534
+
+
+### 第三类专属编号 134｜全局登记 1534
 
 **原始标题：** Migrate online import ViewModel onto the shared HTTP response owner
 
@@ -923,7 +1456,9 @@
 - Added a cold-start runtime check: when no AnalyzeUrl client is installed, initialize the normal BadcatReadingEngineFactory runtime; otherwise reuse the already installed client. Added request-marker regression source (not executed). No second OkHttpClient/CookieStore, Gradle, CI, APK, artifact download or server action.
 - OnLineImportActivity and the real import-dialog/data-owner graph remain open; this record does not claim the online-import UI is complete.
 
-### 第三类专属编号 97｜全局登记 1535
+
+
+### 第三类专属编号 135｜全局登记 1535
 
 **原始标题：** Close supported online-import dialog and host dependencies
 
@@ -934,7 +1469,9 @@
 - Unsupported RSS source, HTTP TTS, TXT TOC, dictionary and auto-task import types fail visibly without writing data because their real storage/engine owners are not yet migrated. Highlight-rule persistence is complete, but live reader highlighting/refresh remains unconnected. Theme presets are persisted; this import dialog does not automatically apply a theme.
 - Added ThemeConfig import merge regression source; not executed. Existing online-import request regression source remains unexecuted. No Gradle, CI, APK, artifact download or server action.
 
-### 第三类专属编号 98｜全局登记 1536
+
+
+### 第三类专属编号 136｜全局登记 1536
 
 **原始标题：** Route single-book shelf JSON through the real source resolver
 
@@ -942,7 +1479,9 @@
 - Hardened OnLineImportActivity's `bookshelf` classifier route: it reads the supplied local/remote JSON through the shared import path, extracts one `bookUrl`, and hands it to AddToBookshelfDialog for source resolution and Book DAO persistence. Multi-book JSON is rejected visibly before any write because batch-book import has no complete host yet.
 - No UI layout change, independent HTTP client, Gradle, CI or APK.
 
-### 第三类专属编号 99｜全局登记 1537
+
+
+### 第三类专属编号 137｜全局登记 1537
 
 **原始标题：** Align import dialog adapters with the migrated AndroidX layouts
 
@@ -950,7 +1489,9 @@
 - Updated ImportHighlightRuleDialog and ImportThemeDialog to use the standard CheckBox listener and View click listeners that match the migrated `item_source_import.xml`; removed the upstream-only ThemeCheckBox/Splitties click extension dependency.
 - Static binding review confirms the dialog fields map to the migrated `dialog_recycler_view.xml` and `item_source_import.xml` IDs. No Gradle, CI or APK was run.
 
-### 第三类专属编号 100｜全局登记 1538
+
+
+### 第三类专属编号 138｜全局登记 1538
 
 **原始标题：** Require explicit confirmation before source/rule catalog writes
 
@@ -958,7 +1499,9 @@
 - Online book-source and replace-rule import now read/validate the remote or local payload first, then require an explicit user tap on the confirmation dialog before writing to FileBookSourceCatalog or FileReplaceRuleCatalog. Cancel/back performs no catalog write.
 - Existing storage owners and shared HTTP transport remain unchanged. No Gradle, CI or APK was run.
 
-### 第三类专属编号 101｜全局登记 1541
+
+
+### 第三类专属编号 139｜全局登记 1541
 
 **原始标题：** Migrate RSS source persistence and import host
 
@@ -967,7 +1510,9 @@
 - Migrated RSS source JSON/array/`sourceUrls` parsing and existing/newer comparison. `OnLineImportActivity` now resolves nested source URLs through the shared HTTP owner, previews sources in a multi-select confirmation, and writes selected sources transactionally through the RSS DAO. Existing `customOrder` is retained on replacement.
 - Boundary: source replacement-rule preview/manual rule selection and import preference controls are not yet migrated; RSS source management/article reading UI and feed-fetch orchestration remain open. Regression source added for parsing, selection and Room/DAO wiring; not executed. No Gradle, CI, APK, artifact download or server action.
 
-### 第三类专属编号 102｜全局登记 1542
+
+
+### 第三类专属编号 140｜全局登记 1542
 
 **原始标题：** Complete RSS source import preferences and bounded replacement
 
@@ -976,7 +1521,9 @@
 - Migrated RSS source-scope matching and sequential source JSON replacement through the existing bounded `LegadoLiteralReplacement` engine. The import options UI now exposes these preferences, retains the user's current multi-selection when options are opened, and keeps existing custom order. Invalid, timed-out or unsupported replacement candidates fail closed; `@js:` source replacement is rejected because the pinned source-import JS context is not present (no fake context added).
 - Added regression source for source-scope replacement and fail-closed behavior; not executed. Manual per-rule selection remains open. No Gradle, CI, APK, artifact download or server action.
 
-### 第三类专属编号 103｜全局登记 1543
+
+
+### 第三类专属编号 141｜全局登记 1543
 
 **原始标题：** Migrate RSS source rule selection and source-import Rhino context
 
@@ -985,7 +1532,9 @@
 - Added a restricted RSS source-import Rhino evaluator using the existing `RhinoScriptEngine` and `LegadoRegexJsExtensions`; bindings match the pinned source-import contract (`result` and `java` only, no book/chapter/Android/network context). Regex and JS evaluation share the rule deadline; cancellation propagates, failed/timed-out candidates cannot be imported.
 - Added source-level regression for the JS replacement contract; not executed. RSS management/article reading UI and feed-fetch orchestration remain open. No Gradle, CI, APK, artifact download or server action.
 
-### 第三类专属编号 104｜全局登记 1544
+
+
+### 第三类专属编号 142｜全局登记 1544
 
 **原始标题：** Migrate HTTP TTS model, DAO and import persistence
 
@@ -994,7 +1543,9 @@
 - Added object/array parsing, nested URL/URI resolution through the shared HTTP/Cookie request owner (including the existing `#requestWithoutUA` contract), new/update comparison, multi-select confirmation and transactional persistence in `OnLineImportActivity`.
 - Added import/parser/selection and Room/DAO contract tests; not executed. Boundary: this migrates HTTP TTS configuration import/storage only; reader read-aloud playback/service/settings UI is not connected. No Gradle, CI, APK, artifact download or server action.
 
-### 第三类专属编号 105｜全局登记 1545
+
+
+### 第三类专属编号 143｜全局登记 1545
 
 **原始标题：** Migrate TXT TOC rule storage and import
 
@@ -1003,7 +1554,9 @@
 - Routed the existing `txtRule` import classifier through `OnLineImportActivity`; JSON object/array and nested URL/URI inputs use the shared HTTP owner, compare existing rules by full import content, present a multi-select confirmation, and write selected rules transactionally.
 - Added parser/comparison and Room/DAO contract test sources; not executed. Boundary: this migrates TXT TOC rule configuration import/storage only; the local text-file TOC parser has not yet been connected to the rule DAO. No Gradle, CI, APK, artifact download or server action.
 
-### 第三类专属编号 106｜全局登记 1546
+
+
+### 第三类专属编号 144｜全局登记 1546
 
 **原始标题：** Migrate dictionary rule storage and import
 
@@ -1012,7 +1565,9 @@
 - Routed the existing `dictRule` classifier through `OnLineImportActivity`; JSON object/array and nested URL/URI inputs reuse the shared HTTP owner, existing names are compared using the upstream default (not selected automatically), and selected rules are transactionally persisted.
 - Added parser/comparison and Room/DAO contract test sources; not executed. Boundary: dictionary configuration can be imported and the model's search methods exist, but the dictionary query UI/flow is not connected. No Gradle, CI, APK, artifact download or server action.
 
-### 第三类专属编号 107｜全局登记 1547
+
+
+### 第三类专属编号 145｜全局登记 1547
 
 **原始标题：** Migrate AutoTaskRule persistence, cron validation and import
 
@@ -1021,7 +1576,9 @@
 - Routed the existing `autoTask` import classifier through `OnLineImportActivity`; JSON object/array and nested URL/URI inputs use the shared HTTP owner, cron/name/script validation is applied, imports compare by id/configuration, and transactional upsert preserves local order and run-state fields.
 - Added parser/validation/comparison and Room/DAO contract test sources; not executed. Boundary: this migrates task configuration persistence/import only; `AutoTask` execution, scheduler/job service and task-management UI are not connected, so imported tasks are stored but not scheduled or run. No Gradle, CI, APK, artifact download or server action.
 
-### 第三类专属编号 108｜全局登记 1548
+
+
+### 第三类专属编号 146｜全局登记 1548
 
 **原始标题：** Migrate pinned AutoTask schedule policy
 
@@ -1030,7 +1587,9 @@
 - Reuses the existing `CronSchedule` implementation and `AutoTaskRule` Room DAO; no new scheduler, storage or clock owner was introduced. Tests are source-only and have not been executed.
 - Boundary: this is the pure scheduling policy only. `AutoTaskRunner`, action protocol, JobService/Scheduler, persisted-job Manifest wiring, service preference control and management UI remain unconnected; imported tasks still do not execute. No Gradle, CI, APK, artifact download or server action.
 
-### 第三类专属编号 109｜全局登记 1549
+
+
+### 第三类专属编号 147｜全局登记 1549
 
 **原始标题：** Establish the pinned AutoTask BaseSource Rhino execution bridge
 
@@ -1040,7 +1599,9 @@
 - Added the exact runtime registry seam and focused regression test source for task cache access, backend restoration and cold-start initialization. Tests are source-only and have not been executed.
 - Boundary: this is only the execution/cache foundation. AutoTaskRunner, action protocol, complete refreshToc detail/TOC/content dependencies, JobService/Scheduler, persisted-job Manifest wiring, service preference control and management UI remain unconnected; imported tasks still do not execute. No Gradle, CI, APK, artifact download or server action.
 
-### 第三类专属编号 110｜全局登记 1550
+
+
+### 第三类专属编号 148｜全局登记 1550
 
 **原始标题：** Connect AutoTask rule configuration to the factory-owned Rhino BaseSource runtime
 
@@ -1050,7 +1611,9 @@
 - Added regression sources for source construction and script normalization; not executed.
 - Boundary: this is the concrete script-execution seam for the Runner, not the Runner itself. Action protocol, full refreshToc detail/TOC/content execution, JobService/Scheduler/Manifest and preference/UI wiring remain open; imported tasks still do not run end-to-end. No Gradle, CI, APK, artifact download or server action.
 
-### 第三类专属编号 111｜全局登记 1551
+
+
+### 第三类专属编号 149｜全局登记 1551
 
 **原始标题：** Restore pinned BookHelp metadata formatting needed by BookInfo
 
@@ -1059,7 +1622,9 @@
 - Added focused metadata-format regression test source; not executed.
 - Boundary: this closes only two BookInfo leaf helpers. `BookInfo`, `BookChapterList`, `BookContent`, `WebBook`, `JsSourceBook` and the full AutoTask `refreshToc` path remain unconnected. No Gradle, CI, APK, artifact download or server action.
 
-### 第三类专属编号 112｜全局登记 1552
+
+
+### 第三类专属编号 150｜全局登记 1552
 
 **原始标题：** Restore pinned StringUtils word-count formatting required by BookInfo
 
@@ -1068,7 +1633,9 @@
 - Added focused regression test source for integer/string inputs and threshold boundaries; not executed.
 - Boundary: this closes a shared BookInfo metadata leaf dependency only. It does not claim BookInfo/WebBook/BookChapterList/BookContent or AutoTask refreshToc execution is connected. No Gradle, CI, APK, artifact download or server action.
 
-### 第三类专属编号 113｜全局登记 1553
+
+
+### 第三类专属编号 151｜全局登记 1553
 
 **原始标题：** Migrate pinned BookInfo metadata extraction
 
@@ -1078,7 +1645,9 @@
 - Added focused web-file type regression test source; not executed. The detail extraction itself remains unexecuted because no authorized Gradle/Robolectric validation has been run.
 - Boundary: this migrates BookInfo detail parsing only. WebBook request orchestration, BookChapterList, BookContent, JsSourceBook/Engine/Marshaller, and the complete refreshToc chain remain open. No Gradle, CI, APK, artifact download or server action.
 
-### 第三类专属编号 114｜全局登记 1554
+
+
+### 第三类专属编号 152｜全局登记 1554
 
 **原始标题：** Migrate pinned BookChapterList TOC parsing and ordering
 
@@ -1088,7 +1657,9 @@
 - Extracted the pinned source-order/dedup/index operation into a pure helper and added focused regression test source. Test source is not executed.
 - Boundary: BookChapterList parser is now present but WebBook request orchestration and its JS-source branch remain open; BookContent, BookList, JsSourceBook/Engine/Marshaller and AutoTask refreshToc are not closed. No Gradle, CI, APK, artifact download or server action.
 
-### 第三类专属编号 115｜全局登记 1555
+
+
+### 第三类专属编号 153｜全局登记 1555
 
 **原始标题：** Migrate pinned BookContent single/batch chapter execution
 
@@ -1098,7 +1669,9 @@
 - Added media-type predicate regression test source; not executed.
 - Boundary: BookContent parser now exists, but WebBook still does not connect network request orchestration/search/detail/TOC/content into one public flow; BookList and JsSourceBook/Engine/Marshaller remain open. AutoTask refreshToc and its actions/service/scheduler remain unconnected. No Gradle, CI, APK, artifact download or server action.
 
-### 第三类专属编号 116｜全局登记 1556
+
+
+### 第三类专属编号 154｜全局登记 1556
 
 **原始标题：** Migrate pinned BookList search/explore result parsing
 
@@ -1108,7 +1681,9 @@
 - Explicit host limitation: the pinned Explore JSON warning is emitted only when a source-debug callback is attached. This host has no Debug callback/UI, so that debug-only warning path is omitted; normal search/explore parsing is retained. No substitute callback is fabricated.
 - Boundary: BookList parser is present, but WebBook network orchestration and its JS-source dispatch still need migration; JsSourceBook/Engine/Marshaller and AutoTask refreshToc remain open. No Gradle, CI, APK, artifact download or server action.
 
-### 第三类专属编号 117｜全局登记 1557
+
+
+### 第三类专属编号 155｜全局登记 1557
 
 **原始标题：** Migrate pinned JS-source result marshalling and debug formatting
 
@@ -1117,7 +1692,9 @@
 - Added focused regression source for malformed/partial result entries, source metadata, type fallback, detail merge/URL normalization, and chapter URL/index behavior. Test source is not executed.
 - Boundary: this closes only JS-source result marshalling/summary formatting. `JsSourceEngine`, `JsSourceBook` and `WebBook` orchestration remain open; no end-to-end JS-source execution is claimed. No Gradle, CI, APK, artifact download or server action.
 
-### 第三类专属编号 118｜全局登记 1558
+
+
+### 第三类专属编号 156｜全局登记 1558
 
 **原始标题：** Correct JS-source marshaller regression expectations
 
@@ -1125,7 +1702,9 @@
 - Static review caught two fixture expectation errors before validation: pinned search marshalling preserves the supplied `bookUrl` (it does not resolve relative search-result URLs at this layer), and the volume chapter fixture must assert its explicit `isVolume=true` flag. Corrected those assertions; production migration unchanged.
 - Regression source remains unexecuted. No Gradle, CI, APK, artifact download or server action.
 
-### 第三类专属编号 119｜全局登记 1559
+
+
+### 第三类专属编号 157｜全局登记 1559
 
 **原始标题：** Identify blocking upstream runtime dependencies before WebBook integration
 
@@ -1135,7 +1714,9 @@
 - WebBook/JS-source integration is gated on migrating the real pinned AnalyzeRule/typed host ABI and its required dependencies, plus the real BatchContentContext contract. This is a prerequisite repair to complete the current third-category chain, not a UI change or a CI authorization.
 - Next: close the real missing runtime dependency chain against the pinned SHA, then resume `JsSourceEngine` → `JsSourceBook` → `WebBook`. No Gradle, CI, APK, artifact download or server action.
 
-### 第三类专属编号 120｜全局登记 1560
+
+
+### 第三类专属编号 158｜全局登记 1560
 
 **原始标题：** Migrate pinned rule tokenizer and selector parser dependencies
 
@@ -1145,7 +1726,9 @@
 - `RuleDataInterface` was compared against the pinned source and is already present in `legado-model-runtime` with matching method/threshold semantics; it was not duplicated.
 - Boundary: this closes selector/tokenizer leaf dependencies only. The 38 KB service-bearing `AnalyzeRule`, typed `BatchContentContext`, Rhino/HTTP/WebView host wiring, `JsSourceEngine`, `JsSourceBook` and `WebBook` remain open. No Gradle, CI, APK, artifact download or server action.
 
-### 第三类专属编号 121｜全局登记 1561
+
+
+### 第三类专属编号 159｜全局登记 1561
 
 **原始标题：** Migrate typed batch chapter-content context
 
@@ -1155,7 +1738,9 @@
 - Dependency boundary: the migrated source references the still-pending full `AnalyzeRule` and its `setChapter` / `setCoroutineContext` host extensions. This closes the batch-context source slice, not compilation or end-to-end batch execution. Tests remain unexecuted.
 - Next: integrate the full pinned `AnalyzeRule` against the existing shared Rhino runtime rather than constructing a competing script engine; then connect `JsSourceEngine` / `JsSourceBook` / `WebBook`. No Gradle, CI, APK, artifact download or server action.
 
-### 第三类专属编号 122｜全局登记 1562
+
+
+### 第三类专属编号 160｜全局登记 1562
 
 **原始标题：** Migrate bounded map helpers required by AnalyzeRule
 
@@ -1164,7 +1749,9 @@
 - Added focused regression source for case-insensitive lookup and cache-cap behavior. Test source is not executed.
 - This closes a concrete AnalyzeRule leaf dependency only; AnalyzeRule itself, WebBook and JS-source execution remain open. No Gradle, CI, APK, artifact download or server action.
 
-### 第三类专属编号 123｜全局登记 1563
+
+
+### 第三类专属编号 161｜全局登记 1563
 
 **原始标题：** Migrate the pinned AnalyzeRule execution class
 
@@ -1174,7 +1761,9 @@
 - Added the pinned `AnalyzeRuleElementsNormalizationTest` source covering JavaScript array normalization. Test source is not executed.
 - Remaining compile boundary: `AnalyzeRule` imports `WebBook`, which is still absent; the real `WebBook` / JS-source orchestration chain remains the next closure task. This source migration alone is not a compile or end-to-end pass. No Gradle, CI, APK, artifact download or server action.
 
-### 第三类专属编号 124｜全局登记 1564
+
+
+### 第三类专属编号 162｜全局登记 1564
 
 **原始标题：** Connect JS-source execution and unified WebBook flow
 
@@ -1186,7 +1775,9 @@
 - Added pinned `RuleData` implementation needed by WebBook's discovery rules. Tests are source-only and unexecuted.
 - This closes source-level wiring for the search→detail→TOC→content path, but compile/runtime/E2E status remains unverified; no Gradle, CI, APK, artifact download or server action.
 
-### 第三类专属编号 125｜全局登记 1565
+
+
+### 第三类专属编号 163｜全局登记 1565
 
 **原始标题：** Restore source-aware WebView rule JavaScript bridge
 
@@ -1196,7 +1787,9 @@
 - Added the pinned `SourceNavigationBridge` adapter and a source-contract regression covering source injection, interface registration, and the JavaScript prelude. Test source is not executed.
 - This closes the source-aware `AnalyzeRule.getWebJsResult` host wiring at source level; Android WebView execution/lifecycle remains unverified. No Gradle, CI, APK, artifact download or server action.
 
-### 第三类专属编号 126｜全局登记 1566
+
+
+### 第三类专属编号 164｜全局登记 1566
 
 **原始标题：** Route AnalyzeUrl WebView options through the shared WebView host
 
@@ -1206,7 +1799,9 @@
 - Ordinary HTTP requests continue through the same installed transport and source limiter; XML declaration and \`bodyJs\` response transformation remain in the non-WebView branch. No second OkHttp client, CookieStore or WebView pool is created.
 - Added source-contract coverage for the public init API and WebView dispatch; test source is not executed. Android WebView execution remains unverified. No Gradle, CI, APK, artifact download or server action.
 
-### 第三类专属编号 127｜全局登记 1567
+
+
+### 第三类专属编号 165｜全局登记 1567
 
 **原始标题：** Strengthen AnalyzeUrl initialization and WebView contract regressions
 
@@ -1215,7 +1810,9 @@
 - Corrected Kotlin escaping in the WebView bridge source-contract assertion so the expected literal matches the injected JavaScript prelude without accidentally interpolating test-scope variables.
 - Test sources only; not executed. No production behavior, Gradle, CI, APK, artifact download or server action.
 
-### 第三类专属编号 128｜全局登记 1568
+
+
+### 第三类专属编号 166｜全局登记 1568
 
 **原始标题：** Keep nested java.ajax JS/WebView behind the PoC-3 gate
 
@@ -1225,7 +1822,9 @@
 - Added request-count regression sources for URL-js, bodyJs and WebView rejection; also corrected missing byte-array/null assertion imports in the shared-transport test and set the static-option case to prove it remains allowed. Tests are not executed.
 - Updated the PoC-3 service-contract audit: nested AJAX remains NOT APPROVED until all six deterministic gates are executed and pass. No Gradle, CI, APK, artifact download or server action.
 
-### 第三类专属编号 129｜全局登记 1569
+
+
+### 第三类专属编号 167｜全局登记 1569
 
 **原始标题：** Complete nested-AJAX regression test imports
 
@@ -1233,7 +1832,9 @@
 - Corrected the shared AnalyzeUrl transport test's missing OkHttp `toRequestBody` import used by its multipart fixture. This keeps the newly added static/dynamic nested-AJAX request-count cases alongside the existing upload contract in one compilable test source.
 - Test source only; not executed. No production behavior, Gradle, CI, APK, artifact download or server action.
 
-### 第三类专属编号 130｜全局登记 1570
+
+
+### 第三类专属编号 168｜全局登记 1570
 
 **原始标题：** Reconcile the six PoC-3 gate labels with existing tests
 
@@ -1242,7 +1843,9 @@
 - All mapped tests remain unexecuted. Gate status remains NOT VERIFIED and PoC-3 remains NOT APPROVED; the 1568 static-only nested-AJAX guard does not count as a passed gate.
 - Documentation only. No Gradle, CI, APK, artifact download or server action.
 
-### 第三类专属编号 131｜全局登记 1571
+
+
+### 第三类专属编号 169｜全局登记 1571
 
 **原始标题：** Add pinned AnalyzeUrl network-option and login-header regressions
 
@@ -1251,7 +1854,9 @@
 - Migrated the pinned `AnalyzeUrlLoginHeaderContractTest` source-site restriction contract. These tests complement the existing URL-option, mutable-header and shared-transport regressions.
 - Test sources only; not executed. No Gradle, CI, APK, artifact download or server action.
 
-### 第三类专属编号 132｜全局登记 1572
+
+
+### 第三类专属编号 170｜全局登记 1572
 
 **原始标题：** Migrate AutoTask runner and action protocol onto the shared Rhino/reading owners
 
@@ -1262,7 +1867,9 @@
 - Static source review only; test source is not executed. No Gradle, CI, APK, artifact download or server action.
 - Known remaining refreshToc edge: current `LocalBook.getChapterList()` has no TXT parser dispatch, so local TXT refresh is not closed by this record; do not claim all local formats work. AutoTask JobService/Scheduler/Manifest lifecycle and task-management UI remain unconnected.
 
-### 第三类专属编号 133｜全局登记 1573
+
+
+### 第三类专属编号 171｜全局登记 1573
 
 **原始标题：** Connect the pinned TXT chapter parser and TOC-rule defaults
 
@@ -1272,7 +1879,9 @@
 - Added an empty-TOC guard that throws the existing `TocEmptyException` before refreshToc can replace persisted chapters with an empty list. Added a focused source-contract regression.
 - Static source review only; tests are not executed. No Gradle, CI, APK, server or UI change.
 
-### 第三类专属编号 134｜全局登记 1574
+
+
+### 第三类专属编号 172｜全局登记 1574
 
 **原始标题：** Close AutoTask model, dual-slot scheduler and JobService lifecycle
 
@@ -1283,7 +1892,9 @@
 - Added a focused scheduler/Manifest/bootstrap contract test source; existing AutoTask core, schedule-policy and executor regression sources remain present. None have been executed. No Gradle, CI, APK, server or UI action.
 - Remaining: task management/edit/debug UI and the `autoTaskService` preference control are not connected; do not claim tasks can yet be enabled/configured through the app UI.
 
-### 第三类专属编号 135｜全局登记 1575
+
+
+### 第三类专属编号 173｜全局登记 1575
 
 **原始标题：** Route AutoTask imports through the model owner and remove a duplicate resource
 
@@ -1292,7 +1903,9 @@
 - Removed the duplicate web_service string resource from auto_task_strings.xml. Added a regression assertion that the AutoTask import flow uses the model owner and that resource names in this file are unique. The duplicate existed before 1574; this record closes the resource-build risk rather than attributing it to the scheduler commit.
 - Source review only; tests are not executed. No Gradle, CI, APK, server or visual UI change. Automatic execution still depends on the persisted autoTaskService preference, whose visible control and task management/edit/debug screens remain deferred to final UI integration.
 
-### 第三类专属编号 136｜全局登记 1576
+
+
+### 第三类专属编号 174｜全局登记 1576
 
 **原始标题：** Migrate RSS feed fetching, rule parsing and paginated article content
 
@@ -1302,7 +1915,9 @@
 - Migrated the pinned RSS content-pagination regression source, removing only the upstream debug-UI test rule and editor/help-file assertions that do not exist in this host; added a focused default XML parser fixture. Tests are present but unexecuted.
 - RSS source/article management and reading UI remain deferred to Phase 6; no existing Badcat UI was changed. No Gradle, CI, APK, server or workflow action.
 
-### 第三类专属编号 137｜全局登记 1662
+
+
+### 第三类专属编号 175｜全局登记 1662
 
 **原始标题：** Preserve the real BatchContentContext type across the Rhino host bridge (PHASE 3; SOURCE UPDATED, TEST NOT RUN)
 
@@ -1312,7 +1927,9 @@
 - This closes only the erased batch-context type seam. It does not migrate the complete `BaseSource`/`JsExtensions` ABI, change the current `java`/`source` object identity, or wire a new production batch-context owner into the Rhino host. The existing WebView reader UI and search/detail/TOC/content operation order are unchanged.
 - Regression sources are present but NOT EXECUTED. No Gradle/test/build/CI/APK/workflow/server action; original APK/data untouched.
 
-### 第三类专属编号 138｜全局登记 1663
+
+
+### 第三类专属编号 176｜全局登记 1663
 
 **原始标题：** Apply pinned NativeBaseSource property semantics to the Rhino source bridge (PHASE 3; SOURCE UPDATED, TEST NOT RUN)
 
@@ -1322,7 +1939,9 @@
 - This closes the BaseSource JavaScript property-access wrapper seam only. It does not claim the custom bridge is now the concrete upstream `BaseSource`/BookSource object, does not close the complete `JsExtensions` ABI or source object identity, and does not change search/detail/TOC/content execution order or the default WebView reader UI.
 - Regression source NOT EXECUTED. No Gradle/test/build/CI/APK/workflow/server action; original APK/data untouched.
 
-### 第三类专属编号 139｜全局登记 1664
+
+
+### 第三类专属编号 177｜全局登记 1664
 
 **原始标题：** Bind one retained pinned BaseSource object to source/sourceApi (PHASE 3; SOURCE UPDATED, TEST NOT RUN)
 
@@ -1333,7 +1952,9 @@
 - This closes the retained BaseSource identity seam for `source`/`sourceApi` and `java.getSource()`; it does **not** claim the custom `java` object is already the complete upstream `JsExtensions` implementation or the pure-JS `JsSourceEngine`. Those ABI/lifecycle differences remain open. Search/detail/TOC/content order and the default WebView reader UI are unchanged.
 - Added regression sources for snapshot identity reuse/invalidation, navigation-proxy self identity, and runtime source/sourceApi/getSource handoff. Tests NOT EXECUTED. No Gradle/test/build/CI/APK/workflow/server action; original APK/data untouched.
 
-### 第三类专属编号 140｜全局登记 1665
+
+
+### 第三类专属编号 178｜全局登记 1665
 
 **原始标题：** Preserve typed BatchContentContext on the retained BaseSource view (PHASE 3; SOURCE UPDATED, TEST NOT RUN)
 
@@ -1344,7 +1965,9 @@
 - This does **not** create a production batch owner or claim Phase 5 cache/save semantics are complete; the provider remains the existing host capability callback and may return null. The next step is to bind `java` to the pinned BaseSource/JsSourceEngine implementation without dropping this typed context or source navigation behavior. Reader UI and feature order are unchanged.
 - Added a regression source proving the retained BaseSource view exposes the same typed batch context. Tests NOT EXECUTED; no Gradle/test/build/CI/APK/workflow/server action; original APK/data untouched.
 
-### 第三类专属编号 141｜全局登记 1666
+
+
+### 第三类专属编号 179｜全局登记 1666
 
 **原始标题：** Bind java to pinned BaseSource/JsSourceEngine with shared source identity (PHASE 3; SOURCE UPDATED, TEST NOT RUN)
 
@@ -1355,7 +1978,9 @@
 - Typed `BatchContentContext`, navigation suppression, NativeBaseSource property restrictions, and source snapshot invalidation are preserved. No production batch owner or Phase 5 cache/save semantics are claimed. UI, search/detail/catalog/content order, and the default WebView reader are unchanged.
 - Added regression sources for pure-JS engine binding and typed batch-context propagation. Tests NOT EXECUTED. No Gradle/test/build/CI/APK/workflow/server action; original APK/data untouched.
 
-### 第三类专属编号 142｜全局登记 1667
+
+
+### 第三类专属编号 180｜全局登记 1667
 
 **原始标题：** Bind upstream CookieStore and CacheManager globals in Rhino scopes (PHASE 3; SOURCE UPDATED, TEST NOT RUN)
 
@@ -1366,7 +1991,9 @@
 - Added a regression source proving the installed CookieStore and CacheManager globals are the objects exposed to JS. Tests NOT EXECUTED. No Gradle/test/build/CI/APK/workflow/server action; original APK/data and reader UI untouched.
 - Next: close `jsLib/mainJs/shared scope` lifecycle and source isolation without changing the established source execution order.
 
-### 第三类专属编号 143｜全局登记 1668
+
+
+### 第三类专属编号 181｜全局登记 1668
 
 **原始标题：** Invalidate source globals across runtime instances (PHASE 3; SOURCE UPDATED, TEST NOT RUN)
 
@@ -1376,7 +2003,9 @@
 - This closes cross-runtime cleanup visibility only; it does not claim the full jsLib/mainJs lifecycle or source-isolation workstream complete. Tests NOT EXECUTED; no Gradle/test/build/CI/APK/workflow/server action. UI and original APK/data untouched.
 - Next: audit mainJs execution and nested scope reuse against the pinned `JsSourceEngine`/BaseSource paths, preserving one source identity and the pinned execution order.
 
-### 第三类专属编号 144｜全局登记 1669
+
+
+### 第三类专属编号 182｜全局登记 1669
 
 **原始标题：** Key CryptoJS shared scope by the retained upstream BookSource identity (PHASE 3; SOURCE UPDATED, TEST NOT RUN)
 
@@ -1386,7 +2015,9 @@
 - Added a focused manager/selector regression source proving two distinct transport snapshots for one retained source reuse the same identity-keyed CryptoJS scope. Tests NOT EXECUTED; no Gradle/test/build/CI/APK/workflow/server action. Reader UI and original APK/data untouched.
 - Next: verify mainJs runs once per pure-JS invocation and remains absent from AnalyzeUrl/BaseSource helper scopes, including nested login UI calls, then close remaining source scope invalidation boundaries.
 
-### 第三类专属编号 145｜全局登记 1670
+
+
+### 第三类专属编号 183｜全局登记 1670
 
 **原始标题：** Verify pinned mainJs lifecycle across pure-JS and BaseSource entry points (PHASE 3; REGRESSION SOURCES ADDED, TEST NOT RUN)
 
@@ -1397,7 +2028,9 @@
 - Regression sources NOT EXECUTED. No Gradle/test/build/CI/APK/workflow/server action. Existing reader UI and original APK/data remain untouched.
 - Next: continue the remaining Phase-3 source snapshot, scope invalidation and concurrency/cancellation boundaries, then resume the real pinned pagination producer. Phase 3 is not complete and no validation gate is claimed.
 
-### 第三类专属编号 146｜全局登记 1671
+
+
+### 第三类专属编号 184｜全局登记 1671
 
 **原始标题：** Refresh retained Rhino source-bridge callbacks on every invocation (PHASE 3; SOURCE UPDATED, REGRESSION ADDED, TEST NOT RUN)
 
@@ -1408,9 +2041,10 @@
 - Next: continue the real pinned pagination producer. Keep ChapterProvider review count/key inputs bound to the exact book/source/chapter and request version; thread a complete immutable layout context through the pinned TextChapterLayout/entity/column closure; inject bounded read-only image dimensions; derive offsets only from generated TextPage.chapterPosition. Do not revive the removed unconsumed review-summary shortcut or use empty/DTO columns. Preserve the default WebView UI.
 
 
+
 ## 待核对边界
 
-- 601–1003 范围摘要不代表范围内每个整数都是一条已核实独立登记；空号不创建占位记录。
-- 1004–1461 仅收录审计文档明确引用的独立编号；其余编号在当前可用资料中未找到逐条登记正文，保持空白，不推断历史上绝对不存在。
-- 1462–1901 的任务正文来自 `docs/project-completion-checklist.md` 与 `03-LEGADO-RUNTIME-INDEX.md`；保留原始标题、任务说明、日期、固定上游/提交基线以及源码、测试、CI、验收状态。
-- 来源存在同号多标题时，原始片段完整保留并明确标注碰撞，不将同一全局编号重复计数。
+- 601–1003：范围级摘要与审计明确提及的单条登记分开统计；未找到具体登记的编号留空。
+- 1004–1461：仅收录审计文档明确引用的独立编号；没有逐条证据的编号保持空白，不推断其历史上绝对不存在。
+- 1462–1901：任务正文来自 `docs/project-completion-checklist.md`、`03-LEGADO-RUNTIME-INDEX.md`；保留原始标题、任务说明、日期、固定上游/提交基线及源码、测试、CI、验收状态。
+- 同号多标题的原始片段完整保留并归入同一主类别，不重复计算全局登记数。
