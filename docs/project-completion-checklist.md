@@ -1,3 +1,9 @@
+## 2026-12-20 — 第三类第二阶段 AnalyzeUrl.upload urlNoQuery 修复（未验证）
+
+- pinned upload() 直接使用 urlNoQuery；原始 GET/HEAD URL 的 query 在 AnalyzeUrl 初始化时已被剥离，而原始 POST URL 保留完整地址。上传适配器此前使用 resolved.url，可能保留本应剥离的 query。
+- 已改为上传专用 resolved URL 使用 urlNoQuery、清空 urlForScript；新增带 query 的 GET 配置上传回归。
+- 测试/编译尚未运行；不构成通过或阶段完成证明。未启动 CI、未构建 APK、未访问服务器或原始 APK/数据。
+
 ## 2026-12-20 — 第三类第二阶段补齐 HEAD 双路径回归（未验证）
 
 - 新增 getStrResponseAwait(useWebView=false) 的 HEAD 回归，与 getResponseAwait() 的 HEAD→GET 回归配对，明确两条 pinned 上游调用路径语义不同。

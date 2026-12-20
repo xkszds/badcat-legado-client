@@ -456,6 +456,10 @@ class AnalyzeUrl(
         // needed by getClient(), plus URL-level transport options (timeout/redirect/DNS).
         val proxyOnlyHeaders = sourceHeaders["proxy"]?.let { mapOf("proxy" to it) }.orEmpty()
         val uploadResolved = requireNotNull(resolved).copy(
+            // Upstream upload() always uses urlNoQuery: POST-configured URLs keep
+            // their full URL, while non-POST-configured URLs drop the query string.
+            url = urlNoQuery,
+            urlForScript = null,
             method = "POST",
             headers = emptyMap(),
             body = null,

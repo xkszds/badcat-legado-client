@@ -1,3 +1,10 @@
+## 第三类专属编号 271｜第二阶段 — AnalyzeUrl.upload 固定使用 urlNoQuery
+
+- 日期：2026-12-20；基于 main 4c3a8a95483827390fbba2580b43ee2eb49c831b；固定上游 LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。
+- 复查 pinned upload() 的 url(urlNoQuery)：当 AnalyzeUrl 原始方法不是 POST 时，urlNoQuery 在初始化阶段已移除 query；只有原始 POST 保留完整 URL。此前共享适配器虽修正了 headers/cookie/限流，但仍把 resolved.url 直接交给 factory，GET 配置的上传 URL 会错误保留 query。
+- 修复：上传 request 使用 urlNoQuery 并清空 urlForScript，仍通过统一 SourceRequestFactory/SourceRequestClient；回归改用带 query 的 GET 配置并断言 multipart 上传 URL 不带 query。
+- 测试/编译 NOT RUN；不代表第二阶段完成。未启动 CI、未构建 APK、未访问服务器或原始 APK/数据。
+
 ## 第三类专属编号 270｜第二阶段 — 锁定 AnalyzeUrl 两条 HEAD 请求路径的差异
 
 - 日期：2026-12-20；基于 main 589cc2579f9da576586ca19ba1e2c1e3c3aa5613；固定上游 LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9。

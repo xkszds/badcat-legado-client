@@ -1,3 +1,9 @@
+## Third-category phase 2 — AnalyzeUrl upload urlNoQuery parity (SOURCE + CONTRACT REGRESSION ADDED; NOT RUN)
+
+- The pinned upload() path passes urlNoQuery to the multipart request builder, not the fully resolved URL. For an AnalyzeUrl initially configured as GET/HEAD, urlNoQuery drops the query; for POST it retains the full URL.
+- The upload adapter now explicitly uses urlNoQuery and clears urlForScript before passing through SourceRequestFactory, avoiding accidental query retention or re-encoding. The multipart regression now uses a GET-configured URL with a query and asserts the query is absent from the upload URL.
+- Tests/compile NOT RUN.
+
 ## Third-category phase 2 — HEAD path split regression (SOURCE TEST ADDED; NOT RUN)
 
 - Added the complementary regression for the dedicated text-response path: an AnalyzeUrl HEAD option must still issue HEAD through getStrResponseAwait(), while the separate getResponseAwait() path falls back to GET as pinned upstream does.

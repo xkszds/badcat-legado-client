@@ -190,7 +190,7 @@ class AnalyzeUrlSharedTransportTest {
         })
         AnalyzeUrlHttpRuntime.install(client, SourceRequestRateLimiter { _, _ -> limiterCalls.incrementAndGet() })
         val analyze = AnalyzeUrl(
-            """https://reader.example/upload, {"method":"POST","headers":{"X-Option":"must-not-be-sent"},"body":"{\"avatar\":\"fileRequest\",\"caption\":\"hello\"}"}""",
+            """https://reader.example/upload?discard=1, {"method":"GET","headers":{"X-Option":"must-not-be-sent"},"body":"{\"avatar\":\"fileRequest\",\"caption\":\"hello\"}"}""",
             headerMapF = mapOf("Referer" to "https://reader.example/source", "Cookie" to "session=explicit"),
         )
         val response = analyze.upload("cover.bin", byteArrayOf(1, 2, 3), "application/octet-stream")
@@ -199,6 +199,7 @@ class AnalyzeUrlSharedTransportTest {
         assertEquals("upload must bypass the ordinary source rate limiter", 0, limiterCalls.get())
         val request = captured.single()
         assertEquals("POST", request.method)
+        assertEquals("https://reader.example/upload", request.url)
         assertTrue(request.headers.isEmpty())
         assertTrue(!request.useCookieJar)
         assertEquals(true, request.injectDefaultUserAgentBeforeHeaders)
