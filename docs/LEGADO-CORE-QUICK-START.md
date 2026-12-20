@@ -1,3 +1,10 @@
+## 第三类专属编号 289｜第三阶段 — 将嵌套 Rhino 上下文测试接入真实 source mutex 路径
+
+- 日期：2026-12-21；基于 main `257dbd2415c158e43fd05dd942b01e0be5a81023`。
+- 现有 `RhinoNestedEvaluationContextTest` 覆盖 Rhino 内核同线程/同 Context/lexical gate，但没有经过 `RhinoSourceScriptRuntime.evaluate()` 持有的 per-source Mutex。新增 runtime 集成测试，通过 `sourceAjaxHostCall` 的实际 nested-evaluator seam 执行 URL/body 阶段。
+- 测试断言：嵌套执行保持同一 Rhino Context 与线程；child scope 可读取 response/baseUrl/source/java，但 caller lexical 与 child var 不泄漏；`onSourceEvaluationLockRequested` 仅触发一次；2 秒边界内完成，证明没有再次获取同一 source Mutex。
+- 同步六项 PoC-3 gate 的 Gate 1 源码映射和证明条件。测试/编译未执行；不触发 CI、不构建 APK、不访问服务器。
+
 ## 第三类专属编号 288｜第三阶段 — 修复规则 WebView 异步 JS bridge 的 Activity-null 生命周期断链
 
 - 日期：2026-12-21；基于 main `6c913fe06a4a8395d535809daffa3ddb7cc1d684`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。

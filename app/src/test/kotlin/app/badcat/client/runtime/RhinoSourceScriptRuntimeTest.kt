@@ -1491,6 +1491,60 @@ text + re.test('aa}}')"""
     }
 
     @Test
+    fun nestedAjaxEvaluationUsesCurrentRhinoContextWithoutReacquiringSourceMutex() = runBlocking {
+        val source = BookSource(
+            id = "https://nested-ajax-scope.example/",
+            name = "Nested AJAX source scope",
+            baseUrl = "https://nested-ajax-scope.example/",
+        )
+        val lockRequests = AtomicInteger()
+        var contextBefore: Context? = null
+        var contextAfter: Context? = null
+        var threadBefore: Thread? = null
+        var threadAfter: Thread? = null
+        val nestedBaseUrl = "https://reader.example/book/"
+        val runtime = RhinoSourceScriptRuntime(
+            onSourceEvaluationLockRequested = { requestedSourceId ->
+                assertEquals(source.id, requestedSourceId)
+                lockRequests.incrementAndGet()
+            },
+            sourceAjaxHostCall = { requestedSource, baseUrl, _, evaluateNested, _ ->
+                assertEquals(source.id, requestedSource.id)
+                assertEquals(nestedBaseUrl, baseUrl)
+                contextBefore = Context.getCurrentContext()
+                threadBefore = Thread.currentThread()
+                val nestedValue = evaluateNested(
+                    "var nestedOnly = 'child'; result + '|' + baseUrl + '|' + " +
+                        "source.getKey() + '|' + typeof java + '|' + typeof callerLexical;",
+                    "response-body",
+                )
+                contextAfter = Context.getCurrentContext()
+                threadAfter = Thread.currentThread()
+                nestedValue.toString()
+            },
+        )
+
+        val result = withTimeout(2_000) {
+            runtime.evaluate(
+                source,
+                "let callerLexical = 'private'; var response = java.ajax('/chapter'); " +
+                    "response + '|' + typeof nestedOnly + '|' + callerLexical;",
+                mapOf("baseUrl" to nestedBaseUrl),
+            )
+        }
+
+        assertTrue("Expected successful nested host call, got $result", result is EngineResult.Success)
+        assertEquals(
+            "response-body|$nestedBaseUrl|${source.id}|object|undefined|undefined|private",
+            (result as EngineResult.Success).value,
+        )
+        assertSame(contextBefore, contextAfter)
+        assertSame(threadBefore, threadAfter)
+        assertEquals("Nested eval must reuse the active evaluation lock", 1, lockRequests.get())
+        runtime.clearSourceState(source.id)
+    }
+
+    @Test
     fun nestedHostTimeoutWrappedByRhinoBecomesRuleTimeout() = runBlocking {
         val source = BookSource(
             id = "https://nested-timeout-ajax.example/",

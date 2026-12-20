@@ -1,3 +1,8 @@
+## 2026-12-21 — 第三类第三阶段嵌套 Rhino/source Mutex 集成回归（未验证）
+
+- 新增 runtime 集成测试：在 evaluate 持有 source Mutex 时经 sourceAjaxHostCall 执行 nested evaluator；断言同一 Rhino Context/线程、子作用域隔离、共享 source/java bindings、锁请求仅一次且不会死锁。
+- 同步 PoC-3 Gate 1 的审计映射。测试/编译 NOT RUN；未触发 CI、未构建 APK、未访问服务器。
+
 ## 2026-12-21 — 第三类第三阶段规则 WebView 异步 JS bridge 生命周期修复（未验证）
 
 - 修复 `BackstageWebView(isRule=true)` 以 `activity=null` 创建 `WebJsExtensions`，但 `request()` 依赖 Activity lifecycleScope 并提前 return，导致注入异步 API Promise 永不完成的问题。

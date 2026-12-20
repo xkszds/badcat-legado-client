@@ -591,7 +591,7 @@ The six gate labels above map to existing test sources; do not create duplicate 
 
 | Gate | Current source coverage |
 |---|---|
-| 1 — nested evaluation context | `RhinoNestedEvaluationContextTest`; `RhinoSourceScriptRuntimeTest.nestedAjaxChildBindingsShadowVarLetAndConstResultWithoutLeakingCallerLexicals` |
+| 1 — nested evaluation context | `RhinoNestedEvaluationContextTest`; `RhinoSourceScriptRuntimeTest.nestedAjaxEvaluationUsesCurrentRhinoContextWithoutReacquiringSourceMutex`, `nestedAjaxChildBindingsShadowVarLetAndConstResultWithoutLeakingCallerLexicals` |
 | 2 — nested AJAX URL/body stages | `LegadoJavaAjaxRequestAdapterTest` (prepare/execute/complete order, 0-request URL-js failure, one-request bodyJs failure); `AnalyzeUrlSharedTransportTest` (production nested-host guard request counts) |
 | 3 — typed host errors and cancellation | `RhinoSourceScriptRuntimeTest.preservesAllTypedHostFailureCodesThroughRhinoAjaxWrapper`, `parentCancellationThroughNestedAjaxBridgeCancelsActiveTransport`; `RhinoSyncHttpBridgeTest.parentOperationCancellationUnblocksHostAndCancelsRequest` |
 | 4 — request policy parity | `SourceRequestPolicyParityTest` |
@@ -602,7 +602,7 @@ The prose labels `LegadoNestedAjaxOptionParityTest`, `LegadoRhinoHostTypedErrorT
 
 | Gate test | Exact proof required |
 |---|---|
-| `RhinoNestedEvaluationContextTest` | nested sync evaluation preserves outer `allowScriptRun`, coroutine context, recursion accounting, lexical/source globals and current thread; no second source Mutex acquisition |
+| `RhinoNestedEvaluationContextTest` + `RhinoSourceScriptRuntimeTest.nestedAjaxEvaluationUsesCurrentRhinoContextWithoutReacquiringSourceMutex` | nested sync evaluation preserves outer `allowScriptRun`, coroutine context, recursion accounting, lexical/source globals and current thread; actual source runtime invokes the nested evaluator without a second source Mutex acquisition |
 | `LegadoNestedAjaxOptionParityTest` | URL js runs before request; bodyJs runs after response; both use current source scope; URL js failure sends zero requests; bodyJs failure sends exactly one request; unsupported option fails closed |
 | `LegadoRhinoHostTypedErrorTest` | NETWORK/INVALID_SOURCE/UNSUPPORTED_RULE/RULE_TIMEOUT remain typed through Rhino wrappers; parent cancellation remains cancellation and cancels active transport |
 | `SourceRequestPolicyParityTest` | both composition roots yield identical requests for same source/options; retry default 0; method fallback; timeout semantics; response retry boundary |
