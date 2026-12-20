@@ -1,3 +1,10 @@
+### 第三类专属编号 315｜第三阶段 — 确保无活动 Rhino runtime 时也清除持久登录会话
+
+- 日期：2026-12-21；基于 main `23effad9235c12c7c971393b50b4b165073752a1`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 根因：记录 312 的 runtime registry 会清理所有仍存活 runtime 所持有的登录 store，但持久 SharedPreferences 登录信息可能在创建它的 runtime 已销毁后继续存在。书源删除不能依赖恰好有 runtime 存活才能清除 durable login header/info。
+- 修复：统一的 `SourceHelp.deleteBookSourceKeys` 在删除成功后直接清除 app-private `SharedPreferencesSourceLoginSessionStore` 对应 source key，再清理所有活动 runtime 的内存桥、source state 和其 store。两条路径幂等，分别覆盖 durable 与 live state。
+- 回归：修正并扩展目录删除契约测试，分别锁定 SourceHelp 对持久 store 的直接失效，以及 Rhino runtime 对活动 store 的清理；记录 314 的目录页入口仍走统一 SourceHelp owner。测试/编译/CI 未运行。
+
 ### 第三类专属编号 314｜第三阶段 — 将书源目录删除入口接入统一 Rhino 状态失效链
 
 - 日期：2026-12-21；基于 main `8e3c747985f14a960b31aa910a3b1505d671e9dd`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。

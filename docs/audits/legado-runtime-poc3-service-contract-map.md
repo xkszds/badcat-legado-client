@@ -1168,3 +1168,10 @@ Pinned source: `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`.
 - The catalog UI now dispatches deletion to IO and calls `SourceHelp.deleteBookSource(source.id)`, so the actual user action follows the same Room + source-state cleanup path as the upstream source-management API. The single-source helper returns whether a row was actually removed; a missing row is a no-op and does not clear unrelated state.
 - The confirmation text now states that the upstream domain-global CookieStore bucket is retained, rather than implying that deleting one source clears shared cookies. Bookmarks/favorites and reading progress remain outside this deletion path.
 - Added a contract regression for Activity → SourceHelp → runtime registry and the missing-source no-op. Tests/compile/CI NOT RUN.
+
+
+### 24.47 Durable source login cleanup without a live Rhino runtime (2026-12-21; record 315; source + regression updated, not run)
+
+- The runtime registry only visits currently live `RhinoSourceScriptRuntime` instances. A persisted SharedPreferences login header/info record can outlive the runtime that wrote it, so deleting a source must not rely on a live runtime existing to clear durable credentials.
+- `SourceHelp.deleteBookSourceKeys` now clears `SharedPreferencesSourceLoginSessionStore` directly for each successfully removed source key, then continues invalidating every live runtime. This covers durable and in-memory state independently and idempotently.
+- The deletion contract regression now checks both the direct durable-store clear and the per-runtime store clear. Tests/compile/CI NOT RUN.

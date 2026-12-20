@@ -6,6 +6,7 @@ import app.badcat.engine.EngineResult
 import app.badcat.engine.LegadoUpstreamBookSource
 import app.badcat.client.storage.toRuntimeBookSource
 import app.badcat.client.runtime.RhinoSourceRuntimeRegistry
+import app.badcat.client.runtime.SharedPreferencesSourceLoginSessionStore
 import io.legado.app.constant.SourceType
 import io.legado.app.data.entities.BaseSource
 import io.legado.app.data.entities.BookSource
@@ -107,6 +108,13 @@ object SourceHelp {
         sourceKeys.forEach { key ->
             try {
                 clearSharedGlobalStateBySourceKey(BookSource::class.java, key)
+            } catch (error: Throwable) {
+                recordCleanupFailure(error)
+            }
+            try {
+                // Durable login data must be invalidated even when no Rhino runtime is alive
+                // to receive clearSourceState(); live runtimes are still cleared below as well.
+                SharedPreferencesSourceLoginSessionStore(appCtx).clearSource(key)
             } catch (error: Throwable) {
                 recordCleanupFailure(error)
             }

@@ -11,6 +11,7 @@ class SourceCatalogDeletionLifecycleContractTest {
     fun catalogDeleteUsesTheSharedSourceLifecycleOwner() {
         val activity = File("src/main/java/app/badcat/client/SourceCatalogActivity.kt").readText()
         val sourceHelp = File("src/main/java/io/legado/app/help/source/SourceHelp.kt").readText()
+        val runtime = File("src/main/java/app/badcat/client/runtime/RhinoSourceScriptRuntime.kt").readText()
 
         assertTrue(activity.contains("SourceHelp.deleteBookSource(source.id)"))
         assertTrue(activity.contains("withContext(Dispatchers.IO)"))
@@ -18,7 +19,8 @@ class SourceCatalogDeletionLifecycleContractTest {
         assertTrue(sourceHelp.contains("fun deleteBookSource(key: String): Boolean"))
         assertTrue(sourceHelp.contains("RhinoSourceRuntimeRegistry.clearSourceStateBlocking(key)"))
         assertTrue(sourceHelp.contains("clearSharedGlobalStateBySourceKey(BookSource::class.java, key)"))
-        assertTrue(sourceHelp.contains("sourceLoginSessionStore.clearSource(sourceId)"))
+        assertTrue(sourceHelp.contains("SharedPreferencesSourceLoginSessionStore(appCtx).clearSource(key)"))
+        assertTrue(runtime.contains("sourceLoginSessionStore.clearSource(sourceId)"))
     }
 
     @Test

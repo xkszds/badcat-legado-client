@@ -1,11 +1,18 @@
 ## 当前执行状态（2026-12-21）
 
 - 当前唯一活动范围：第三类第 3 项——Rhino 扩展 API、BaseSource 与 JS 生命周期；第三类六项顺序不变。用户已明确要求继续第 3 项，不得仅因第 1/2 项验证未执行而倒退重开第 2 项；只有 main 源码审查发现具体缺失依赖或用户明确重开时才处理前置项。
-- 最新第三类专属记录：314（source + regression added；NOT RUN）。本次将书源目录页删除按钮接入 `SourceHelp.deleteBookSource`，闭合 Room 删除到所有活动 Rhino runtime 状态失效的真实入口；生产 `sourceAjaxHostCall` 仍保持 fail-closed，PoC-3 六项门禁没有通过证据，不能提前启用。
+- 最新第三类专属记录：315（source + regression updated；NOT RUN）。记录 314 已将目录页删除接入 SourceHelp；本次进一步确保即使没有活动 Rhino runtime，也会直接清除持久 SharedPreferences 登录会话，同时继续清理所有存活 runtime；生产 `sourceAjaxHostCall` 仍保持 fail-closed。
 - 第三类第 3 项中的 `java.openVideoPlayer` source-aware host 已接通；完整 `VideoPlayService` 悬浮窗/通知、选集规则和 GSY 手势属于第五类 PPRule，不作为第三类第 3 项的待办或阻塞。
 - 本轮不执行 Gradle/JUnit/编译、CI、APK、模拟器/设备验收或服务器/真实书源访问；验证状态继续如实标记 NOT RUN。
 
 ---
+
+### 第三类专属编号 315｜第三阶段 — 确保无活动 Rhino runtime 时也清除持久登录会话
+
+- 日期：2026-12-21；基于 main `23effad9235c12c7c971393b50b4b165073752a1`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 根因：记录 312 的 runtime registry 会清理所有仍存活 runtime 所持有的登录 store，但持久 SharedPreferences 登录信息可能在创建它的 runtime 已销毁后继续存在。书源删除不能依赖恰好有 runtime 存活才能清除 durable login header/info。
+- 修复：统一的 `SourceHelp.deleteBookSourceKeys` 在删除成功后直接清除 app-private `SharedPreferencesSourceLoginSessionStore` 对应 source key，再清理所有活动 runtime 的内存桥、source state 和其 store。两条路径幂等，分别覆盖 durable 与 live state。
+- 回归：修正并扩展目录删除契约测试，分别锁定 SourceHelp 对持久 store 的直接失效，以及 Rhino runtime 对活动 store 的清理；记录 314 的目录页入口仍走统一 SourceHelp owner。测试/编译/CI 未运行。
 
 ### 第三类专属编号 314｜第三阶段 — 将书源目录删除入口接入统一 Rhino 状态失效链
 
