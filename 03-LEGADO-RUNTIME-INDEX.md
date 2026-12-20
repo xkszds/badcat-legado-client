@@ -1,3 +1,11 @@
+## 第三类专属编号 285｜第三阶段 — 将线程数与 User-Agent 设置接回 Legado 偏好源
+
+- 日期：2026-12-21；基于 main `4e6eccbecbd85009a686d230916b456f3b938ded`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。
+- 对照 pinned `AppConfig`：`threadCount` 读写 `PreferenceManager.getDefaultSharedPreferences` 的 `PreferKey.threadCount`（默认 32）；`userAgent` 读写 `PreferKey.userAgent`，空值回退到由 `BuildConfig.Cronet_Main_Version` 组成的默认 UA。此前 Badcat AppConfig 与 Rhino batch host 使用独立 `legado_http_settings`，导致 Legado 设置页与 JS `ajaxAll` worker count 不一致。
+- 修复：AppConfig threadCount/userAgent 改为 pinned default preference；Rhino host worker count 直接读取 AppConfig；旧 `legado_http_settings` 中已保存的 threadCount/userAgent 仅在新偏好键不存在时迁移一次，不清除旧值。
+- 回归源码：更新 Android preference tests，覆盖默认 32、旧值迁移、default-preference 写回、host 读取一致性和自定义 UA 迁移。
+- 不新增设置 UI，不改源书源独立 header precedence。测试/编译未执行；不触发 CI、不构建 APK、不访问服务器，不修改 workflow、原始 APK 或原始数据。
+
 ## 第三类专属编号 284｜第三阶段 — 对齐 Jsoup CookieStore 与请求代理边界
 
 - 日期：2026-12-21；基于 main `6950240ef948e993ae14f313c82af188d7a8388d`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。

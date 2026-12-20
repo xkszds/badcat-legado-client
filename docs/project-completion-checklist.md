@@ -1,3 +1,9 @@
+## 2026-12-21 — 第三类第三阶段 Legado threadCount/User-Agent 偏好源对齐（未验证）
+
+- AppConfig.threadCount 读写 PreferKey.threadCount（默认 32），userAgent 读写 PreferKey.userAgent 并按 Cronet_Main_Version 回退；Rhino batch host 使用 AppConfig.threadCount。
+- 旧 legado_http_settings 的 threadCount/userAgent 仅在新键不存在时迁移，不清除旧数据。
+- Android preference 回归源码覆盖默认值、一次迁移、写回与 host 读取。测试/编译 NOT RUN；未触发 CI、未构建 APK、未访问服务器。
+
 ## 2026-12-21 — 第三类第三阶段 Jsoup CookieStore/代理边界修复（未验证）
 
 - Jsoup helper 不再把精确小写 proxy 头解析成 AnalyzeUrl transport proxy；请求保留该普通 header。Jsoup request 取消 AnalyzeUrl synthetic source-key CookieStore namespace，只保留域名 CookieStore load 与 CookieJar marker 控制的保存。

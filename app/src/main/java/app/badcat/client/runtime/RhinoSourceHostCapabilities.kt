@@ -171,7 +171,7 @@ class SharedPreferencesRhinoSourceHostCapabilities(
     }
     private val mainHandler = android.os.Handler(android.os.Looper.getMainLooper())
 
-    override fun threadCount(): Int = settings.threadCount()
+    override fun threadCount(): Int = appConfig.threadCount
 
     /**
      * Explore-kind results are not cached by the current Badcat Explore service.

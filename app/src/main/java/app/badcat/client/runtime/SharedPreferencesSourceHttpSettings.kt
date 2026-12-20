@@ -1,13 +1,13 @@
 package app.badcat.client.runtime
 
 import android.content.Context
+import android.content.SharedPreferences
 
 /**
- * App-wide HTTP preferences that mirror the pinned Legado AppConfig userAgent setting.
+ * Legacy HTTP preferences retained as a one-time migration source.
  *
- * The default string is derived from the pinned upstream CronetMainVersion at
- * 330e606c (152.0.0.0). A future settings screen can edit this store without
- * changing source-specific header precedence.
+ * Runtime AppConfig values now use the pinned Legado default preference store;
+ * this file remains readable so settings created by earlier Badcat builds are preserved.
  */
 class SharedPreferencesSourceHttpSettings(context: Context) {
     private val preferences = context.applicationContext.getSharedPreferences(
@@ -28,6 +28,25 @@ class SharedPreferencesSourceHttpSettings(context: Context) {
 
     fun setThreadCount(value: Int) {
         preferences.edit().putInt(THREAD_COUNT_KEY, value).apply()
+    }
+
+    fun migrateTo(
+        defaultPreferences: SharedPreferences,
+        userAgentKey: String,
+        threadCountKey: String,
+    ) {
+        val editor = defaultPreferences.edit()
+        var changed = false
+        if (!defaultPreferences.contains(threadCountKey) && preferences.contains(THREAD_COUNT_KEY)) {
+            editor.putInt(threadCountKey, threadCount())
+            changed = true
+        }
+        val legacyUserAgent = preferences.getString(USER_AGENT_KEY, null)?.takeIf { it.isNotBlank() }
+        if (!defaultPreferences.contains(userAgentKey) && legacyUserAgent != null) {
+            editor.putString(userAgentKey, legacyUserAgent)
+            changed = true
+        }
+        if (changed) editor.apply()
     }
 
     fun loadCoverOnlyWifi(): Boolean =

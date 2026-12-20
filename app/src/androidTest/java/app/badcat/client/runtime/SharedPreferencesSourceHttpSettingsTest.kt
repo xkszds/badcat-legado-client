@@ -13,21 +13,38 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class SharedPreferencesSourceHttpSettingsTest {
     @Test
-    fun threadCountUsesPinnedDefaultAndPersistsConfiguredWorkerCount() {
+    fun threadCountUsesPinnedDefaultPreferencesAndMigratesLegacyValueOnce() {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        val preferences = context.getSharedPreferences("legado_http_settings", Context.MODE_PRIVATE)
-        preferences.edit().clear().commit()
+        val defaults = PreferenceManager.getDefaultSharedPreferences(context)
+        val legacy = context.getSharedPreferences("legado_http_settings", Context.MODE_PRIVATE)
+        val hadDefault = defaults.contains(PreferKey.threadCount)
+        val oldDefault = defaults.getInt(PreferKey.threadCount, 32)
+        val hadLegacy = legacy.contains("threadCount")
+        val oldLegacy = legacy.getInt("threadCount", 32)
         try {
-            val settings = SharedPreferencesSourceHttpSettings(context)
-            val host = SharedPreferencesRhinoSourceHostCapabilities(context)
-            assertEquals(32, settings.threadCount())
-            assertEquals(32, host.threadCount())
+            defaults.edit().remove(PreferKey.threadCount).commit()
+            legacy.edit().remove("threadCount").commit()
+            AppConfig.install(context)
+            assertEquals(32, AppConfig.threadCount)
 
-            settings.setThreadCount(7)
-            assertEquals(7, settings.threadCount())
+            legacy.edit().putInt("threadCount", 7).commit()
+            AppConfig.install(context)
+            val host = SharedPreferencesRhinoSourceHostCapabilities(context)
+            assertEquals(7, AppConfig.threadCount)
             assertEquals(7, host.threadCount())
+
+            AppConfig.threadCount = 9
+            assertEquals(9, defaults.getInt(PreferKey.threadCount, 32))
+            assertEquals(9, host.threadCount())
         } finally {
-            preferences.edit().clear().commit()
+            val defaultEditor = defaults.edit()
+            if (hadDefault) defaultEditor.putInt(PreferKey.threadCount, oldDefault)
+            else defaultEditor.remove(PreferKey.threadCount)
+            defaultEditor.commit()
+            val legacyEditor = legacy.edit()
+            if (hadLegacy) legacyEditor.putInt("threadCount", oldLegacy)
+            else legacyEditor.remove("threadCount")
+            legacyEditor.commit()
         }
     }
 
@@ -217,21 +234,36 @@ class SharedPreferencesSourceHttpSettingsTest {
     }
 
     @Test
-    fun userAgentUsesPinnedUpstreamDefaultAndPersistsCustomValue() {
+    fun userAgentUsesPinnedDefaultPreferencesAndMigratesLegacyValueOnce() {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        val preferences = context.getSharedPreferences("legado_http_settings", Context.MODE_PRIVATE)
-        preferences.edit().clear().commit()
+        val defaults = PreferenceManager.getDefaultSharedPreferences(context)
+        val legacy = context.getSharedPreferences("legado_http_settings", Context.MODE_PRIVATE)
+        val hadDefault = defaults.contains(PreferKey.userAgent)
+        val oldDefault = defaults.getString(PreferKey.userAgent, null)
+        val hadLegacy = legacy.contains("userAgent")
+        val oldLegacy = legacy.getString("userAgent", null)
         try {
-            val settings = SharedPreferencesSourceHttpSettings(context)
-            assertEquals(SharedPreferencesSourceHttpSettings.DEFAULT_USER_AGENT, settings.userAgent())
+            defaults.edit().remove(PreferKey.userAgent).commit()
+            legacy.edit().remove("userAgent").commit()
+            AppConfig.install(context)
+            assertEquals(SharedPreferencesSourceHttpSettings.DEFAULT_USER_AGENT, AppConfig.userAgent)
 
-            settings.setUserAgent("Custom-Legado-UA")
-            assertEquals("Custom-Legado-UA", settings.userAgent())
+            legacy.edit().putString("userAgent", "Legacy-Custom-UA").commit()
+            AppConfig.install(context)
+            assertEquals("Legacy-Custom-UA", AppConfig.userAgent)
 
-            settings.setUserAgent("")
-            assertEquals(SharedPreferencesSourceHttpSettings.DEFAULT_USER_AGENT, settings.userAgent())
+            AppConfig.userAgent = "Custom-Legado-UA"
+            assertEquals("Custom-Legado-UA", defaults.getString(PreferKey.userAgent, null))
+            assertEquals("Custom-Legado-UA", AppConfig.userAgent)
         } finally {
-            preferences.edit().clear().commit()
+            val defaultEditor = defaults.edit()
+            if (hadDefault) defaultEditor.putString(PreferKey.userAgent, oldDefault)
+            else defaultEditor.remove(PreferKey.userAgent)
+            defaultEditor.commit()
+            val legacyEditor = legacy.edit()
+            if (hadLegacy) legacyEditor.putString("userAgent", oldLegacy)
+            else legacyEditor.remove("userAgent")
+            legacyEditor.commit()
         }
     }
 }

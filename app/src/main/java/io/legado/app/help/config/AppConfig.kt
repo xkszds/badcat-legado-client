@@ -6,19 +6,48 @@ import android.os.Build
 import androidx.preference.PreferenceManager
 import app.badcat.client.runtime.SharedPreferencesSourceHttpSettings
 import io.legado.app.constant.PreferKey
+import io.legado.app.BuildConfig
 import io.legado.app.utils.GSON
 import io.legado.app.utils.fromJsonObject
 
 object AppConfig {
     @Volatile private var appContext: Context? = null
-    internal fun install(context: Context) { appContext = context.applicationContext }
+    internal fun install(context: Context) {
+        val application = context.applicationContext
+        appContext = application
+        migrateLegacyHttpPreferences(application)
+    }
     internal fun applicationContextOrNull(): Context? = appContext
     private fun context(): Context = checkNotNull(appContext) { "Legado AppConfig host is not initialized" }
     private fun appPreferences() = context().getSharedPreferences("badcat_app_config", Context.MODE_PRIVATE)
     private fun defaultPreferences() = PreferenceManager.getDefaultSharedPreferences(context())
 
-    val threadCount: Int get() = SharedPreferencesSourceHttpSettings(context()).threadCount()
-    val userAgent: String get() = SharedPreferencesSourceHttpSettings(context()).userAgent()
+    var threadCount: Int
+        get() = defaultPreferences().getInt(PreferKey.threadCount, 32)
+        set(value) {
+            defaultPreferences().edit().putInt(PreferKey.threadCount, value).apply()
+        }
+
+    var userAgent: String
+        get() = getPrefUserAgent()
+        set(value) {
+            defaultPreferences().edit().putString(PreferKey.userAgent, value).apply()
+        }
+
+    private fun getPrefUserAgent(): String {
+        val configured = defaultPreferences().getString(PreferKey.userAgent, null)
+        if (!configured.isNullOrBlank()) return configured
+        return "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/" +
+            BuildConfig.Cronet_Main_Version + " Safari/537.36"
+    }
+
+    private fun migrateLegacyHttpPreferences(context: Context) {
+        SharedPreferencesSourceHttpSettings(context).migrateTo(
+            defaultPreferences(),
+            userAgentKey = PreferKey.userAgent,
+            threadCountKey = PreferKey.threadCount,
+        )
+    }
 
     /** Pinned AppConfig Cronet switch; read on demand so preference changes take effect immediately. */
     val isCronet: Boolean
