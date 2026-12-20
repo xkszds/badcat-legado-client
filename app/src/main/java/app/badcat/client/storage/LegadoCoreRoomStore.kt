@@ -1487,8 +1487,22 @@ class LegadoCoreModelStore(private val db: LegadoCoreDatabase) {
             readConfig = if (retainStoredReadConfig) old.readConfig else input.readConfig,
             rawJson = "",
         )
-        val mergedRawJson = LegadoUpstreamModelJson.mergeUnknownFields(oldRaw, input.rawJson, mergedBase)
-        val mergedReadConfig = mergedBase.readConfig?.let { config ->
+        // Runtime Book updates arrive without a wire snapshot. In that case the
+        // current input is not its own serialization baseline: use the persisted
+        // Room projection so encodeLossless can detect edited fields while
+        // retaining omitted dynamic constructor defaults and unknown JSON fields.
+        val serializationBase = if (old != null && input.rawJson.isBlank()) {
+            val previousProjection = LegadoRoomEntityMapper.bookProjection(old, oldRaw)
+            mergedBase.copy(rawProjectionJson = previousProjection.rawProjectionJson)
+        } else {
+            mergedBase
+        }
+        val mergedRawJson = LegadoUpstreamModelJson.mergeUnknownFields(
+            oldRaw,
+            input.rawJson,
+            serializationBase,
+        )
+        val mergedReadConfig = serializationBase.readConfig?.let { config ->
             val nested = runCatching {
                 JsonParser.parseString(mergedRawJson).asJsonObject.get("readConfig")
             }.getOrNull()
@@ -1496,7 +1510,7 @@ class LegadoCoreModelStore(private val db: LegadoCoreDatabase) {
                 config.copy(rawJson = LegadoUpstreamModelJson.encodeLossless(nested.toString(), config))
             } else config
         }
-        val merged = mergedBase.copy(readConfig = mergedReadConfig, rawJson = mergedRawJson)
+        val merged = serializationBase.copy(readConfig = mergedReadConfig, rawJson = mergedRawJson)
         val entity = LegadoRoomEntityMapper.book(merged)
         val json = LegadoUpstreamModelJson.encodeLossless(merged.rawJson, merged)
         if (existingByUrl != null) {
