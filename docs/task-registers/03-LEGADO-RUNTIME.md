@@ -204,7 +204,776 @@
 
 
 
-### 第三类专属编号 19｜全局登记 1134
+### 第三类专属编号 19｜全局登记 1087
+
+**原始标题：** AnalyzeUrl URL preprocessing and context parity
+
+## 1087 — AnalyzeUrl URL preprocessing and context parity
+
+- Fixed upstream order: URL @js / <js> → {{...}} innerRule (only when both delimiters are present; first closing delimiter) → page-token replacement → URL-option JS. The embedded template result is not rescanned, and incomplete markers remain literal.
+- `baseUrl` is updated while resolving `urlNoOption` before URL-option JS. URL-option JS replaces only `url`; it does not update `baseUrl`. The constructor-time login-header check runs before `initUrl()` and uses original `mUrl` plus the normalized source base for relative/protocol-relative URLs.
+- Empty URL rules resolve against baseUrl. Page values are not globally rejected when no page token is present; page-token indexing retains upstream behavior.
+- 1089 corrects the initial base/login-header timing interpretation; regression fixtures cover the final behavior. No test/CI run performed.
+
+- 当前 main 源码复核（HEAD `f0c92d954180e561b828eb44710f66bb97cb7312`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/model/analyzeRule/AnalyzeUrl.kt`、`integration-contract/src/main/kotlin/app/badcat/engine/LegadoAnalyzeRuleUrl.kt`。
+- 当前状态：历史记录为已实现/源代码已写入；本次仅静态核对文件存在，未执行测试、编译、CI 或 APK 验证。固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
+
+### 第三类专属编号 20｜全局登记 1105
+
+**原始标题：** Phase 2 CSS root leaf / header JSON strictness / binary response metadata
+
+## 1105 — Phase 2 CSS root leaf / header JSON strictness / binary response metadata
+
+- CSS root leaf: pinned AnalyzeByJSoup.getResultList() starts with the current root Element and only executes selector stages before the final @ token. With no selector stage, getResultLast() runs on the root: exact text, textNodes, ownText, html, all special tokens; all other tokens including href/src are literal root attributes (not tag selectors and not absolute-URL extraction). Empty intermediate Elements returns empty before getResultLast(). Default div.missing@all is empty; explicit @CSS: .missing@all retains its existing [""] behavior. This corrects the earlier 1086 @href selector conclusion; 1090's exact special-token recognition remains valid but its test context was wrong.
+- Source headers: reuse LegadoGsonCompatibility default LEGACY_STRICT Gson and StringJsonDeserializer for BaseSource.getHeaderMap() typed Map parsing. Malformed/fully-lenient-only syntax falls back to default headers; valid null/primitive/object/array values retain upstream stringification.
+- AnalyzeUrl type: HTTP type != null reads bytes and returns synthetic StrResponse(url, hex) metadata (200/OK, original AnalyzeUrl URL, no headers/contentType), while preserving raw bytes internally. Data URI synthetic response also exposes no MIME contentType.
+- Added/updated focused regression source. No Gradle/tests/CI/APK run. DNS IPv4-mapped IPv6 remains deferred. Historical Run #456 is from 7cd507d and is 330 commits behind current main 88eccda0; its 45 failures are not current-main test evidence. Proxy/redirect/cancellation failure cases are not declared passed and await first-layer revalidation.
+
+
+- **1104（AnalyzeUrl dnsIp/resolveIp 重复字段顺序）：** 保留 STRICT → LEGACY_STRICT 完整校验，增加顶层 JsonReader 流式读取，按原始 token 顺序取最后出现的 dnsIp/resolveIp；覆盖交错重复、反向交错、末尾 null、嵌套同名字段。未运行 Gradle/测试/CI。
+
+- **1103（WebJS JSON 解码上游 Gson 语义）：** 对齐 getElements null-entry 整体失败、LEGACY_STRICT 语法、getElement Map 数值转换/LinkedTreeMap identity 与 getStringList StringJsonDeserializer；修正相关回归源码与 getElements/getElement 注释。未运行测试/CI。
+
+- **1102（AnalyzeUrl headers JSON-string strictness）：** 固定上游字符串 headers 由默认 GSON（LEGACY_STRICT）解析；本地此前 JsonParser.parseString() fully LENIENT 接受单引号、注释和未加引号 key。现改用 LEGACY_STRICT Gson tree parse，保留 MapDeserializerDoubleAsIntFix 等价数值转换；新增回归源码，未运行测试/CI。
+- **1101（纠正 AnalyzeRule / AnalyzeUrl 变量 owner 混淆）：** AnalyzeRule.get() 使用 localBindings → bookName/title 特殊值 → chapter → book → ruleData → source；put() 按 chapter → book → ruleData → source。1098 将 AnalyzeUrl.extraParams 错套到 AnalyzeRule，现已纠正 KDoc 与登记；未实现 Android host，未运行测试/CI。
+- **1100（纠正 1097 的 LEGACY_STRICT 回归预期）：** Gson 2.14 LEGACY_STRICT 不等同 fully LENIENT，单引号与未加引号 key 被拒绝；将 1097 回归改为 STRICT 失败后 LEGACY_STRICT 接受大写 TRUE，并增加拒绝 fully-lenient-only 语法测试。生产实现不变，未运行测试/CI。
+- **1099（AnalyzeUrl URL-option Gson strictness）：** 固定上游先用 GSONStrict 解析 UrlOption，失败后用默认 GSON（LEGACY_STRICT）重试；本地 JsonParser.parseString() 是 LENIENT，额外接受注释、未加引号 key、单引号等上游拒绝的语法。现改为 STRICT → LEGACY_STRICT 两阶段 Gson，移除单引号预处理；新增 fallback 与拒绝非上游语法回归源码。未运行测试/CI。
+- **1098（旧变量 owner 契约记录，已由 1101 纠正）：** 原记录把 AnalyzeUrl.extraParams 错套到 AnalyzeRule.get()，并遗漏 book/source owner；以 1101 的固定上游复核结果为准，不按 1098 旧描述实现。
+- **1097（SourceRule @put 非规范 JSON 回退）：** 固定上游先以 GSONStrict 解析 Map<String, String>，失败后以默认 GSON（LEGACY_STRICT）重试；该模式不等同 fully LENIENT，单引号和未加引号 key 会被拒绝。生产实现为 strict + LEGACY_STRICT 两阶段解析及 StringJsonDeserializer 等价转换；1097 回归预期已由 1100 纠正。提交 2a210b07d8a6cb1e4cde47670550c3652237aae1；未运行 Gradle/测试/CI。
+- **1096（NativeObject JSONPath 空规则返回值）：** 固定上游 getString("") 返回 null、getStringList("") 返回空列表，均不执行 reader；本地 NativeObject JSON mode 现按 STRING / STRING_LIST 返回相应空值并跳过 callback。新增 scalar/list 空规则回归源码；未运行 Gradle/测试/CI。
+- **1095（NativeObject JSONPath getString / getStringList 分离契约）：** 固定上游 AnalyzeByJSonPath.getString() 与 getStringList() 使用不同入口：scalar 仅组合 &&/||，List 结果换行连接，其他值（含 null）调用 toString()；list 组合 &&/||/%%，List 元素逐项字符串化，标量（含 null）成为单元素列表；两者读取异常分别回退空文本/空列表。当前 NativeObjectPayload 增加分离的 typed host callbacks；旧 raw callback 仅保留单一路径转换，遇到组合/内嵌规则且无 typed callback 时 fail-closed，避免伪装成完整上游行为。scalar/list 分别调用对应 callback，replacement 仍由既有 SourceRule 层执行。修正 JSONPath null/List/标量及异常回归预期，新增 typed callback 分流与错误回退测试。JS、属性访问、LinkedTreeMap 与 collection raw/final pipeline 未改。尚无 Android 生产 Rhino host 调用点接入这两个 typed callbacks；新增测试源码未执行。未运行 Gradle/测试/CI，未构建 APK；所有提交带 [skip ci]。
+
+- **1094（AnalyzeUrl useWebView 调用参数语义）：** 固定上游 getStrResponseAwait() 以 this.useWebView && useWebView 决定普通文本请求是否进入 WebView；调用参数 false 时，即使 URL-option webView=true 也走普通 HTTP。现 resolved request factory 增加默认 true 的 useWebView 参数，普通 gateway 透传；有效门禁为 resolved.webView && useWebView。默认行为仍 fail-closed；type != null 二进制旁路不变；普通 HTTP 保留 bodyJs，不执行 webJs；嵌套 java.ajax 保持默认 true。新增 GET/POST、body/headers、bodyJs 与默认拒绝回归源码。未运行 Gradle/测试/CI，不能视为通过。
+- **1093（AnalyzeUrl WebView 请求未接入时 fail-closed）：** 固定上游 `AnalyzeUrl.getStrResponseAwait()` 对 `type != null` 的二进制响应先走 `getByteArrayAwait()`，不会进入 WebView；普通文本请求若 `webView=true` 则进入 WebView 分支。当前 Badcat 仅保留 `webView` / `webJs` / `webViewDelayTimeMillis` 元数据，尚无 WebView 宿主执行能力，而 `SourceRequestFactory.create(source, resolved)` 此前丢弃 `webView` 并继续生成普通 OkHttp 请求，造成静默降级。现将 `webView` 传入共享 request factory：仅在 `type == null && webView` 时返回 `UNSUPPORTED_RULE`，在任何 transport 前 fail-closed；`type != null` 保留上游二进制快速路径。新增 factory 回归覆盖普通文本拒绝与 binary bypass，并新增普通 gateway 与嵌套 `java.ajax` 零请求回归。WebView 真正执行仍归第三阶段；测试源码未运行，不代表通过。
+- **1092（CSS SourceRule 单层组合分派与 mode-specific analyzer 直达）：** 固定上游 `AnalyzeByJSoup.getStringList()` / `getElements()` 仅调用一次 `RuleAnalyzer.splitRule("&&", "||", "%%")`；各 CSS 分支内部的混合操作符必须保留给 CSS selector 解析，不能递归当成新组合规则。此前本地底层 CSS evaluator 已改为单层 split，但 SourceRule dispatcher 仍先递归 `evaluateCombined()` 再调用 CSS evaluator，形成二次拆分，真实 scalar、URL-list、collection 和配置 selector 路径仍有差异。现将完整表达式直接交给对应 analyzer：CSS 由 `CssRuleEvaluator` 单层拆分；XPath / JSONPath 由各自 evaluator 按上游递归；Regex 保留独立 `&&` stage 运行；generic dispatcher 与 `SelectorLegadoRuleRuntime` 同样按外层 mode 直达，避免 double-split。保留 CSS/XPath selector Failure 立即传播、JSONPath 普通 path-read error 转空结果后 fallback 的既有边界。新增 tokenizer、CSS scalar/collection、SourceRule static/context、generic dispatcher、configured CSS runtime 回归源码。生产提交 `d131ddfa27bf523c45faadfe43f7e6654d4f57b1`、`ccad7e7969d231f5cd256da6760a74e7f980ac66`、`6aa5ce0b690f4b5a2dca57840ffe7b50b8bd41bc`、`16c9a3949de237e694fe81d255b69650ee521a7f`、`0a959543c5ee78c8e9cf725549d4c20ef6b4961a`、`dfae66240e5dfe70bbaf4aa4432c72c0c68d5b7e`、`c949081d6d5ad2c214cad24d2f6df33a3a85d5fd`、`f5fc999bdc2bbff9213725e0d9c11a53ac4ad78d`；测试提交 `77fcb80e2e2a71c25370abbe9f3ff5cc8e72ef51`、`fa7029645aa73e097b7f99438f2954626a03a180`、`1bdd8be707fe8053ffb0130ac90b9ee3dab3be88`、`a5a0c32b19cd0d9a8158b9e422f10e75150bde2d`、`2dae5e2caea4f2eb262c1c6354e9fbf8b61697cd`、`542ebe7233957379556ee035d970b1ae4fde7dd9`。未运行 Gradle/测试/CI。
+
+- **1085（CSS RuleAnalyzer 链式拆分与 raw branch 空白）：** 固定上游 `RuleAnalyzer.splitRule("@")` 先找下一个 `@`，再平衡它之前第一个 `[` / `(`；普通规则只追踪当前括号类型，组外反斜杠不转义 `@`，无后续 `@` 时不提前验证尾部未闭合组。现本地 `splitRuleChain()` 按此算法执行；组合 tokenizer 保留普通分支原始空白，CSS default mode 仅执行上游 `RuleAnalyzer.trim()` 前缀清理，suffix 尾部空白不 trim；显式 `@CSS:` 标量路径使用 `lastIndexOf('@')`。1086 已纠正 leading-@：普通规则开头的 `@` 会被 `RuleAnalyzer.trim()` 移除，不能作为根属性后缀；元素属性通过 `li@data-volume` 读取。生产 `8bef02284ba26bf4776b3361605861d874abfd0b`、`5cbb04fb8692cd07408a03b193d5cff6819d201b`、`84ab8986809d`、`c6c8e58f2a98`、`42efffcb82e4`、`403640bda346`、`f1d53a6f982c`、`23080414b771`、`a0a13c663065`；未运行 Gradle/测试/CI。
+- **1086（撤销非上游 root-attribute shortcut）：** 固定上游 `RuleAnalyzer.trim()` 会跳过普通规则开头全部 `@` 与 ASCII 空白；因此 `@href` 规范化为选择器 `href`，不读取当前 root 的 `href` 属性。此前 root-attribute 保留 shortcut 与上游不符，现从 `CssRuleEvaluator.normalizeLegacyRootMarker()` / `resolveStaticSourceRuleLeaf()` 移除；保留元素属性规则 `li@data-volume`。更新 CSS 与 dispatcher 回归验证 `@href` 命中 `<href>` 元素并读取其属性。生产 `b2b0eb40455ab79fbc623f1bf2e8ea47c8c219e7`；测试 `208a69be1bb8e5f05162b6900fd8e68353aac192`、`ab54008998a97a4d04867ae213d8f8e6e86dbabf`。未运行 Gradle/测试/CI。
+- **1088（AnalyzeUrl UrlOption WebView delay metadata）：** 固定上游 `UrlOption.webViewDelayTime: Long?` 通过 `max(0, value ?: 0)` 提供非负毫秒值。此前 resolver 只校验 Long 类型但丢弃值；现 `LegadoResolvedUrl.webViewDelayTimeMillis` 保留正值、数字字符串和负值钳制（默认 0）。新增 resolver regression 源码；实际 WebView 延时执行仍归第三阶段。生产 `4aa0d2890d0cf5ce770adf69bcfdeea6fc8673b7`；测试 `a765a00bc7d23e546198568a57251be3c773a2a9`。未运行 Gradle/测试/CI。
+- **1089（AnalyzeUrl baseUrl 与 login-header 决策时序纠正）：** 上游构造器 `init` 先以原始 `mUrl` 和 source baseUrl 判定 login headers；`initUrl()/analyzeUrl()` 随后解析 `urlNoOption` 并更新运行时 baseUrl；URL-option JS 仅改写 url，不再更新 baseUrl。现 resolver 保存运行时 `baseUrl = resolvedBaseUrl ?: normalizedBaseUrl`，而 `loginHeaderBaseUrl = normalizedBaseUrl`；gateway 执行 URL-option JS 后只更新 url 与清除 urlForScript。修正 relative/protocol-relative login-header 及 URL-option JS 后 bodyJs baseUrl 回归源码。生产 `ee10be443292e863d8a71d29fb436adfae37f627`、`cd9861d3c21077103e2ac68ed0ecc98f8d050def`；测试 `42d32a67388abf7e5be384177b3c66f79eedad85`、`2d9c53fdcde34649e6627691e83b383192af3a19`、`be5d360d396ec308b8416f86d31b59b3b54b7e86`。未运行 Gradle/测试/CI。
+- **1090（CSS default SourceRule leading-@ special mode）：** `RuleAnalyzer.trim()` 去除普通规则开头 `@` 后，`AnalyzeByJSoup.getResultLast()` 仍按最后 token 识别 `text` / `textNodes` / `ownText` / `html` / `all` 等模式；其他 token 按属性名读取。本地此前无 suffix 分支一律读 `element.attr(branchExpression)`，现改为先调用 `parseValueMode()` 再使用统一提取路径，保留末尾空白的精确匹配。新增 `@text` / `@all` regression 源码。生产 `e5be9c12293e0142c8e5341606753ae6ed302323`；测试 `dcb3271ee835991d44e084bdf4f7bc8d97f7d4a2`。未运行 Gradle/测试/CI。
+- **1091（CSS getResultLast 模式大小写与 raw branch 尾空白）：** 上游特殊 token `text` / `textNodes` / `ownText` / `html` / `all` 大小写精确匹配；本地 parseValueMode/parseExpression 改为 exact compare。SourceRule default CSS dispatcher 不再经 `resolve()` 整体 trim 分支，而是只做 leading `@`/ASCII whitespace trim，保留 trailing whitespace。新增 XML 大小写属性与 OR fallback raw branch regression。生产 `5afd099e965f6436fe888f920eec01b648759a15`、`c405b9cd1453099447affab8044c70c8824c1032`；测试 `4c2495158feda937047d877f6f3ec025b00a72fe`、`9d007fefdbe3ad6fa2de35c23bff51ff5636fda2`。未运行 Gradle/测试/CI。
+
+- **1084（Dispatcher 显式 `@CSS:` 空规则的数据回退）：** 固定上游 `AnalyzeRule.SourceRule` 对 `@CSS:` 保留 Default mode，并由 `AnalyzeByJSoup.SourceRule` 将空 `elementsRule` 解释为当前 Element 的 `data()`；因此 `getStringList("@CSS:")` 返回元素数据。此前 dispatcher 在 `splitOuterExplicitCss()` 后遇到空表达式直接返回空列表，绕过了已对齐的 `CssRuleEvaluator` 数据回退。现将该分支交给 `CssRuleEvaluator.evaluateFromPayload()`，保留原生 Element data 语义；新增 dispatcher 级 script data 回归。生产提交 `c45163a552297c7e836edb509e4de21c1986d9c5`；测试提交 `e45a4e19432fa05d11c8e08b3a12d68167a505aa`。未运行 Gradle/测试/CI。
+- **1083（JSONPath SourceRule 空 getStringList 结果）：** 固定上游 `AnalyzeByJSonPath.getStringList("")` 在构造 RuleAnalyzer 前直接返回空列表。本地 `evaluateSourceRuleFromPayload()` 走 `evaluateInternal(..., allowRulePrefix=false)`，此前把空规则错误映射为 `UNSUPPORTED_RULE` Failure；现仅 SourceRule 路径映射为空列表，通用 selector API 的 blank-rule Failure 保留。新增 SourceRule 空规则回归。生产提交 `932ede8a2f4da6d4f8bea4c5a6b41af3eddb1ed6`；测试提交 `c552e6e015e7fc8db26866f4d947aed977bad0e4`。未运行 Gradle/测试/CI。
+- **1082（CSS SourceRule 空 elementsRule 的元素数据回退）：** 固定上游 `AnalyzeByJSoup.getStringList()` 对非空 `ruleStr` 先解析 `SourceRule`；若 `elementsRule` 为空（如 `@CSS:`），返回当前 Element 的 `data()`；只有整个 `ruleStr` 为空才返回空列表。本地 `CssRuleEvaluator.evaluateFromPayload()` 此前把两种情况都当成空集合/错误。现按 `sourceRuleSemantics` 区分：空输入返回空列表，非空 SourceRule 但空 elementsRule 返回 `root.data()`。新增 `@CSS:`、`@@` 与空输入回归。生产提交 `cdcd3e50486b6fedb99df9c63a42addc93605a0a`；测试提交 `4af9527ef88a722f8ad359c78e9f8ace58e025dd`。未运行 Gradle/测试/CI。
+- **1081（JSONPath getStringList / getList 内嵌规则语义回归）：** 固定上游 `AnalyzeByJSonPath.getStringList()` 在单一路径时先执行 `innerRule("{$.")`；若有成功替换，直接将替换后的规则文本作为单个字符串项返回，不再二次读取该路径。`getList()` 则直接 `ctx.read<List<Any>>(rule)`，不做 innerRule 插值，读取异常按上游返回空集合。当前 main 的 `evaluateSourceRuleFromPayload()` 与 `evaluateSourceRuleValuesFromPayload()` 已分别实现这两种语义，无需生产代码修改；新增回归锁定两者差异，防止未来把 getStringList 的插值误套到 getList。测试提交 `bed9ad43fd4eff042440bb77ae89a868c4cf1db0`。未运行 Gradle/测试/CI。
+- **1080（通用 collection dispatcher `||` 错误传播）：** 固定上游 CSS/XPath collection selector 在已执行分支发生解析异常时直接传播；只有正常空结果才继续 `||`。此前 `LegadoRuleExpressionDispatcher.evaluateCollectionBranches()` 使用 `evaluateNestedResult` 默认设置，可能吞掉 CSS/XPath Failure 并继续 fallback。现启用 `failOnOrBranchError=true`；selector-first Regex fallback 仍保留在单分支 callback 内，只有 callback 最终 Failure 才中断。新增 CSS invalid-first-branch 回归。生产提交 `82a2bb0f072f35eb3ef8c14df45ba73ffce2608c`；测试提交 `aa38751fa0f288174cf66214ebfb6707f087cd87`。未运行 Gradle/测试/CI。
+- **1079（SelectorLegadoRuleRuntime CSS/XPath fallback 错误传播）：** 固定上游 `AnalyzeByJSoup` / `AnalyzeByXPath` 对已执行 selector branch 的 parse exception 不做 fallback catch；`||` 只在前一 branch 正常返回空结果时继续。configured selector path 启用 `failOnOrBranchError=true`；JSONPath path-read errors 仍由 adapter 转为 `Success(emptyList())`，空结果 fallback 保留。生产提交 `6421267136f0e0465d90edade4c54473c386ff5b`；测试提交 `1e6bea32b82f6ff4a499a994b21c9b033ee0e418`。未运行测试/CI。
+- **1079（SelectorLegadoRuleRuntime CSS/XPath fallback 错误传播）：** 固定上游 `AnalyzeByJSoup` / `AnalyzeByXPath` 对已执行 selector branch 的 parse exception 不做 fallback catch；`||` 只在前一 branch 正常返回空结果时继续。此前 selector-only runtime 使用 `RuleCombinationEvaluator` 默认设置，可能把 CSS/XPath `Failure` 落入后续 branch。现 configured selector path 设置 `failOnOrBranchError=true`；JSONPath path-read errors 由 adapter 转成 `Success(emptyList())`，空结果 fallback 仍保留。测试修正：无效 CSS selector 的 fallback 应 Failure；普通空匹配的 fallback 仍 Success；union error 仍 Failure。生产提交 `6421267136f0e0465d90edade4c54473c386ff5b`；测试提交 `1e6bea32b82f6ff4a499a994b21c9b033ee0e418`。未运行测试/CI。
+
+- **1078（CSS scalar `||` 解析失败立即中断）：** 固定上游 AnalyzeByJSoup 的 CSS selector exception 不会被 fallback 吞掉；失败分支抛错后不会执行后续 `||` 分支。本地 Task 1075 虽最终返回首个 Failure，却先把失败转成空列表交给 `evaluateNested()`，因此仍会继续运行后续分支。现将 scalar CSS 路径改用 `evaluateNestedResult(failOnOrBranchError = true)`，让已执行分支失败立即传播并停止后续分支；collection CSS 路径此前已使用该 fail-fast 入口，无需重复修改。新增组合 evaluator 回归，记录分支访问序列只包含失败的首分支。生产提交 `05f9d0b709245e8534b7e320947b440a96782a39`；测试提交 `8795593670fd0c999789fd0003f4935ceaaa7531`。未运行 Gradle/测试/CI。
+- **1077（Dispatcher 跨 SourceRule 分支错误传播）：** 进一步核对固定上游 `AnalyzeRule`：外层 SourceRule 选择 selector mode 后，CSS/XPath selector exception 不会被 `||` 后续分支吞掉；JSONPath 的普通 path-read error 则已在其自身 adapter 转成空结果，仍可按上游 fallback。此前 dispatcher 通用 `evaluateCombined()` 默认允许任何 `EngineResult.Failure` 落入后续 fallback，导致 CSS/XPath 首分支异常可能返回后续成功值。现 dispatcher 所有 SourceRule combined paths 设置 `failOnOrBranchError=true`；JSONPath read errors 仍以 `Success(emptyList())` 进入 fallback，结构/解析异常继续传播。另补齐 XPath scalar `getString` 的 ordered `&&`,`||` splitter，避免提前校验未执行 fallback 分支。新增 dispatcher CSS invalid-first-branch 与 XPath scalar lazy-fallback 回归源码。生产提交 `64dfb9e86704f46eb20f8c0c4c2996f0182598cb`、`bb67d3f451e9a77404e1fe4a61912fe7494cdb73`；测试 `20fa3fa7a45846768b18d213b942f044a3d489a9`、`1a3d8442088c90d762394b5dd0164b589d25f8f2`。未运行测试/CI。
+
+- **1075（CSS scalar `||` selector 异常传播）：** 固定上游 `AnalyzeByJSoup.getStringList/getString/getElements` 不捕获 selector parse exception；错误 fallback branch 不会被后续分支掩盖。此前本地 scalar CSS 在 `||` 中记录首个 Failure 后仍接受后续非空 branch，错误地返回 Success。现只要已执行分支出现 selector Failure 就传播该 Failure；后续 branch 仍遵循上游 `||` 惰性，不会在前一 branch 成功时执行。新增 CSS scalar fallback 无效伪类回归。生产提交 `8cb6930ece9c99a043747a8177ce5646f76a395e`、清理 `5ce6fcfa96b7b466eefe19f70182f055a65fe32d`；测试 `b2a2c8bcde33dd6ceb4f6aae9d9b1222456cbd26`。未运行测试/CI。
+- **1076（CSS XML parser 失败回退 HTML）：** 固定上游 `AnalyzeByJSoup.parse(Any)` 对 XML 声明文本尝试 XML parser，只有成功才返回；失败继续 `parseSourceHtml()`。本地此前 XML parser 异常直接向外传播。现改为 `runCatching`，成功返回 XML Document，失败继续原 HTML parser；新增 XML 声明内容仍走 XML parser 的回归源码。生产提交 `49c3824875643b2269d6f5bda80b24d0a0f00f45`；测试 `24a36cef8b422623efd38cced60c879504c73207`。未运行测试/CI。
+
+- **1072（RuleAnalyzer 首个组合符优先与分支惰性解析）：** 固定上游 `splitRule(vararg)` 先在整条表达式中选最早出现的组合符，再只按该组合符拆分；后续分支中的其他组合符仅在递归执行该分支时才解析。本地此前分别扫描 `&&/||/%%` 后再选最早项，可能提前验证后续未执行分支并错误失败。现新增按显式 delimiter 列表执行的上游顺序扫描，并将 JSONPath `getString` /独立 adapter 改为 `&&`,`||` 顺序入口；补充“首个 fallback 成功，后续分支含不完整 selector”回归源码。生产提交 `7e8fba6afcdceb88dd0c11c9aa7ce27b625beb4f`、`157457e98f6c66f8fdd764711f2c11c47e3d79a8`、`455317dfa918f53056fb80f5c0f4cf7fb00119d2`；测试提交 `8d489915e6c7e03818ddd8f01557099368de9082`、`a2d66c88fb`、`a6f559889e`。未运行测试/CI。
+- **1073（XPath `||` 分支错误传播）：** 固定上游 `AnalyzeByXPath.getElements/getStringList/getString` 不在分支层吞掉 XPath selector 异常；前一 fallback branch 抛错时，不应继续尝试后续分支。本地 `RuleCombinationEvaluator` 此前允许 `||` 错误落入下一分支。现 XPath 路径启用 `failOnOrBranchError=true`，保留 JSONPath 自身 catch-and-empty 的独立语义；新增无效 XPath fallback 分支回归源码。生产提交 `8ca43abf5a7ba1a41592250ddcc0f8073b4752ab`；测试 `e1a04ed84dac2b0c31cac14e32462fbb3b32b2e9`、fixture 修正 `59d33b699255aa2af80c11dfbdcfcfa007c8e5fc`。未运行测试/CI。
+- **1074（XPath XML parser 失败回退 HTML）：** 固定上游 `AnalyzeByXPath.strToJXDocument()` 仅在 XML 声明输入的 Jsoup XML parse 成功时直接返回；若 XML parse 抛错，继续使用 `parseSourceHtml()` HTML parser。本地此前只要以 `<?xml` 开头就直接返回 XML parse，错误时不再回退。现使用 `runCatching` 成功才 return，失败继续 HTML fallback；XML 声明检测也改为 `trim()` 而非仅 `trimStart()`。生产提交 `754a0af1455093afdc1d900cda9fc943774f7a98`。未运行测试/CI。
+
+- **1072（RuleAnalyzer 最早组合符与 OR 延迟分支验证）：** 上游先找最早的 && / || / %%，然后按该操作符切分；后续 || 分支在前序分支已有结果时不会执行。本地多操作符候选扫描此前会分别完整扫描所有分隔符，导致后续未执行分支里的未闭合 selector 抢先报错。现新增带允许分隔符集合的 splitByFirstTopLevelOperator：非 Regex 路径先确定最早操作符，再仅对其之前的 selector 组做上游平衡验证；JSONPath scalar nested getString 和独立合同 adapter 改用此入口。新增 tokenizer、scalar/list evaluator、adapter 回归。生产提交 7e8fba6afcdceb88dd0c11c9aa7ce27b625beb4f、157457e98f6c66f8fdd764711f2c11c47e3d79a8、455317dfa918f53056fb80f5c0f4cf7fb00119d2；测试提交 8d489915e6c7e03818ddd8f01557099368de9082、a2d66c88fbfffe00794c54a9de7a221d53034e2b、a6f559889ed5ed8cc44d22bc28dbdf8d000b3cc8。未运行测试/CI。
+- **1071（SourceRule capture mode 按 literal segment 推断）：** 固定上游 `SourceRule.splitRegex()` 对每个非 JS/@get literal segment 单独扫描 `$\d{1,2}`，且只扫描该 segment 第一个 `##` 之前；动态 `{{...}}` / `@get:{...}` token 本身不会因内部 `$1` 改变 mode。此前本地仅扫描整条原始 rule 第一个 `##` 前的文本，会漏掉更早的 `##` / JS token 之后、后续 literal segment 中的 capture group。现按 parsed literal parts 检查，保留 `$0` 的 mode 推断和参数形状，排除动态 token 内的 `$1`。新增两项回归源码覆盖 suffix 后的 literal capture 与 JS token 内 capture 不应触发 Regex。生产提交 `726364bfbabaf876ed45738094a4a4419e9b58b9`；测试提交 `4319a63597b62d15ec8ccdaea97573cd0088efd8`；fixture 修正 `cffbb23ab399369a93d450322e5c24d80a4b4c2f`。未运行测试/CI。
+
+- **1070（RuleAnalyzer selector-specific + lazy balancing）：** 继续对照 `RuleAnalyzer.splitRule()` 与 `chompCodeBalanced/chompRuleBalanced`：上游只在发现分隔符后、且 selector `[` / `(` 位于该分隔符之前时才平衡该组；没有后续分隔符的残缺 selector 会原样交给选择器引擎。上游平衡也不是通用跨类型栈：普通模式只计当前 selector 的开/闭字符；codeMode 另计方括号深度，并只在方括号深度为零时计当前 selector 的括号。本地现采用 selector-specific balance helper，并先比较 separator 与 selector 的位置，避免提前拒绝尾部残缺规则。测试源码覆盖无分隔符的未闭合组、分隔符前/后的未闭合组，以及 codeMode 与普通模式对交叉括号的不同处理。生产提交 `c19e519b`、lazy 修正 `ddb10bb2`；测试提交 `3a062f32`。未运行测试/CI。
+
+- **1069（RuleAnalyzer 顶层分隔符扫描）：** 顶层 `consumeToAny()` / `findToAny()` 不识别反斜杠转义；`splitRule()` 只对 `[` / `(` selector group 执行平衡跳过，不保护普通 `{...}`。本地 tokenizer 此前在顶层跳过转义字符、codeMode 额外保护花括号。现限定反斜杠跳过到 selector group 内，并移除花括号对顶层 operator 的屏蔽。生产提交 `1e7b6ffec90db3e873c62882765eeeda62836087`；测试 `a7bdea552ea934b888c0bf78a4481b3deaf466bc`；注释修正 `6259b84085b4cd85ac561c13e480943dd8c3d8f5`。未运行测试/CI。
+- **1068（JSONPath 未解析内嵌规则游标推进）：** 上游 `innerRule()` 在平衡 token 的回调为空时，仍从闭合位置再跳过 `inner.length`；本地此前只跳到 `close + 1`，可能重扫 token 内部 marker。现空结果分支使用 `cursor = close + 1 + marker.length`，成功替换路径不变。生产提交 `67570b30`；测试 `b72928cf`。未运行测试/CI。
+- **1067（JSONPath 内嵌规则未闭合恢复）：** 固定上游 `RuleAnalyzer.innerRule("{$.")` 遇未闭合规则时跳过当前 marker 后继续扫描。本地 `JsonPathRuleEvaluator.interpolateEmbeddedRules()` 此前 `close < 0` 直接结束；现改为 `cursor = open + marker.length` 后继续。生产提交 `12f43be3`；测试 `ac834760`。未运行测试/CI。
+
+- **1067（JSONPath 内嵌规则未闭合恢复）：** 固定上游 `RuleAnalyzer.innerRule("{$.")` 遇未闭合规则时跳过当前 marker 后继续扫描。本地 `JsonPathRuleEvaluator.interpolateEmbeddedRules()` 此前 `close < 0` 直接结束；现改为 `cursor = open + marker.length` 后继续，保留 `startX` 和输出拼接。新增首个未闭合、成功替换后未闭合、后续多个有效 marker 三组回归源码。生产提交 `12f43be3`；测试提交 `ac834760`。未运行测试/CI，不代表通过。
+- **1066（JSONPath 内嵌规则平衡扫描）：** 固定上游 `RuleAnalyzer.chompCodeBalanced('{', '}')` 同时追踪方括号与外层花括号；只在方括号深度为零时计数外层花括号，并在引号内外都跳过反斜杠后的字符。本地扫描器此前只追踪花括号，遇到 JSONPath filter 中转义的 `]` 或花括号时可能提前结束/错误配平。现按上游扫描顺序实现 `squareDepth` / `braceDepth`、双引号/单引号状态和 ESC 跳过；新增 regex 转义方括号、引号内 `}`、连续内嵌规则回归源码。生产提交 `e6799a69`；测试提交 `c16b6344`、fixture 修正 `8d6ec4f2`。未运行 Gradle/测试/CI，不代表验证通过。
+- **1065（CSS record-root Element 类型修复）：** 第一层 Run #452 在 CssRuleEvaluator.kt 报 `Element.body()` 不存在，导致 `:integration-contract:compileKotlin` 失败。该路径的 root 静态类型为 Jsoup `Element`，但此前错误调用 `Document.body()`；现仅当 payload 实际是 `Document` 时取 body 的首个 record child，否则直接使用当前 Element，保持 native Element payload 语义。新增 CSS root-attribute 回归覆盖文本 fragment 与原生 Element。生产提交 `532caa57`；测试提交 `c7097378`。Run #452（Actions ID `49056642912`）失败，测试未执行；本修复尚未验证。
+- **1064（RuleAnalyzer 顶层引号与组合分隔符范围）：** 固定上游 `RuleAnalyzer` 仅在平衡 `[]` / `()`（JSONPath code mode 还包括内嵌代码块）时追踪引号；顶层引号不会屏蔽 `&&/||/%%`。本地 tokenizer 此前全局保护顶层引号，现按上游限定 quote scope，新增顶层 `'left && right'` 分隔回归源码。生产提交 `90b10da8`；测试提交 `1dc47d6a`。未运行测试。
+- **1063（AnalyzeUrl 内嵌模板分隔、evalJS 参数与本地上限）：** 固定上游 `RuleAnalyzer.innerRule("{{", "}}")` 使用下一个 `}}`，不解析 JavaScript 字符串/正则/注释中的括号；`AnalyzeUrl.replaceKeyPageJs()` 调用 `evalJS(it)`，不传当前 URL 作为 `result`。本地此前使用 JavaScript-aware end scanner 并向 `{{...}}` 注入当前 URL，还额外限制模板/表达式/表达式数/输出大小。现仅 AnalyzeUrl mode 改为 first-`}}`、调用 evaluator 无 result 参数，并跳过 16 KiB/256 KiB/64 KiB/512 项/512 KiB 本地模板限制；Parser-owned 模板仍保留既有限制。生产提交 `770a09c9`、`b40f2254`；测试提交 `3516cf9d`、`cb198e35`。未运行测试；Android Rhino adapter 的 result-null 绑定仍属于第三阶段宿主 ABI，不冒充已完成。
+- **1062（AnalyzeUrl page token ASCII trim）：** 固定上游对选中的页码片段使用 `trim { it <= ' ' }`，不会删除 NBSP 等 Unicode 空白。本地此前使用 Kotlin `trim()`，会额外剥除 Unicode whitespace。现改为 ASCII `<= ' '` 清理，新增 NBSP 页码回归源码。生产提交 `35be0c2f`；测试提交 `1a5161bf`。未运行测试。
+- **1061（RuleAnalyzer 表达式长度）：** 固定上游 `RuleAnalyzer.splitRule()` 不限制表达式长度；本地共享 `RuleExpressionTokenizer` 曾拒绝超过 16 KiB 的规则，在组合选择器进入 CSS/XPath/JSONPath 前就截断上游可执行范围。现移除该人为长度上限，新增 16 KiB 以上组合表达式回归源码。生产提交 `618fd054`；测试提交 `58160480`。未运行测试。
+
+- **1060（AnalyzeUrl page token 惰性尖括号匹配）：** 固定上游 `pagePattern = Pattern.compile("<(.*?)>")` 的惰性匹配允许 token 内容包含额外 `<`；本地 `Regex("<([^<>]*)>")` 额外排除内部尖括号。现对齐 matcher，并新增 page=1 嵌套尖括号回归源码。生产提交 `7063c591`；测试提交 `9b3add10`。未运行 Gradle/测试/CI，不代表验证通过。
+
+- **1059（AnalyzeUrl URI 预编码与最终 query suffix 一致性）：** 1058 修正最终请求 first-`?` 编码后，发现 URL resolver 预编码仍先按 `#` 截断，raw query 恢复也遗漏 fragment 后缀，导致 `?q=中文#chapter` 在最终阶段可能把 `%` 双重编码，且 URL-option JS 输入不完整。现统一按第一个 `?` 编码/恢复整个后缀并保留空 query marker；新增 resolver 三项与 gateway JS→transport 端到端回归源码。生产提交 `9d182fb0`；resolver 测试 `a1838885`；gateway 测试 `11a9bbe6`。未运行 Gradle/测试/CI，不能视为验证通过。
+
+- **1058（AnalyzeUrl GET/HEAD query 与 fragment 分割顺序）：** 固定上游先取第一个 `?`，把其后全部文本（包括其后的 `#fragment`）交给 `analyzeQuery()`；OkHttp `encodedQuery()` 再将 query 安装在 fragment 前。`...?q=x#chapter` 会把 `#chapter` 编为 query 的 `%23chapter`；`...#chapter?q=x` 会把 query 移到 fragment 前；空 `?` 保留。本地此前先按 `#` 截断 query，现已按 first-`?` 语义修正，并新增三项回归源码。生产提交 `bd736576`；测试提交 `491928b6`，HEAD 覆盖扩展 `eb9870c3`。未运行 Gradle/测试/CI，不能视为验证通过。
+
+- **1057（AnalyzeUrl URL-option headers 数值反序列化分支）：** 固定上游 `UrlOption.headers` 为 `Any?`；直接 JSON object 经 Gson `ObjectTypeAdapter` 使用 `LONG_OR_DOUBLE`（如 `3.0` 保留为 Double，header 文本为 `3.0`），JSON-string headers 经 `getHeaderMap()` 重新解析为 `Map<String, Any>` 并命中 `MapDeserializerDoubleAsIntFix`（如 `3.0` 转 Long，header 文本为 `3`）。本地此前统一使用 Map adapter 数值投影，导致直接对象格式被改写。现按输入形态分流并新增回归源码。生产提交 `eab9e6af`；测试提交 `e2b98955`，fixture 修正 `cb1ab243`。未运行 Gradle/测试/CI，不能视为验证通过。
+
+- **1056（AnalyzeUrl POST body JSON/XML 识别边界）：** 固定上游 `String.isJson()` 仅检查 trim 后 `{...}` / `[...]` 首尾字符，不解析 JSON；`String.isXml()` 要求 trim 后同时以 `<` 开头、`>` 结尾。本地此前用 Gson 真解析 JSON，且 XML 只检查 startsWith(`<`)，会对 malformed-but-bracketed JSON 误做表单编码，并把未闭合 XML 误判为 XML。现按上游边界检查，新增 malformed JSON object/array、incomplete XML 与完整 XML 回归源码。生产提交 `83eb6f60`；测试提交 `a5bd660c`。未运行 Gradle/测试/CI，不能视为验证通过。
+
+- **1055（AnalyzeUrl 内嵌模板与 AnalyzeRule 变量语义分离）：** 固定上游 `AnalyzeUrl.replaceKeyPageJs()` 对每个 `{{...}}` 直接调用 `evalJS()`；URL 阶段不把 leading-@ 表达式改派 AnalyzeRule，也不执行 AnalyzeRule `@get/@put`。本地 gateway 此前复用 parser 模板路径，导致两种语义串线。现增加 `analyzeUrlMode`：URL 模板始终走 JavaScript、跳过持久变量展开；gateway 仅对 `{{` 调用该阶段；parser-owned 模板保持原语义。新增 helper/gateway 回归源码。生产提交 `448e65c8`、`4aef75a7`、`7885908b`、`5b3192cc`、`2c9cc153`；测试提交 `1bb706f5`、`0a3046a3`。固定上游与 GitHub 回读完成；未运行 Gradle/测试/CI，不代表验证通过。
+
+- **1054（AnalyzeUrl method/retry 默认值与旧合同记录复核）：** 对照当前 `main` 的 `LegadoUrlResolver`、`SourceRequestFactory`、`SourceHttpRequest` 与 `OkHttpSourceRequestClient`，确认普通请求仅 POST→POST、HEAD→HEAD、其余方法→GET；binary `type` 请求的 HEAD→GET；`retryCount` 默认 0，显式次数原样传递，transport 仅对可重试的已完成 HTTP 响应（非成功且非 3xx）按次数重试并关闭响应，不额外增加应用层 I/O retry，OkHttp 自带 `retryOnConnectionFailure` 仍启用。**未发现当前源码缺口**；修正 PoC-3 合同映射中仍声称支持额外 method、retry 默认 1，以及误称 `js/bodyJs`、`dnsIp/type` 被静默丢弃的过期条目。仅文档修正；未运行 Gradle/测试/CI，不能视为验证通过。
+
+- **1053（AnalyzeRule Regex 资源限制上游一致性）：** 固定上游 `AnalyzeByRegex.getElement/getElements` 与 `AnalyzeRule.replaceRegex` 不限制输入长度、正则长度、`&&` 阶段数、匹配数、捕获组数、替换输出长度或执行时间。本地 SourceRule 专用入口此前套用 8 MiB、2,000 字符、8 阶段、10,000 匹配、64 捕获组和 250 ms 上限，会拒绝上游可执行的书源。现 `evaluateSourceRuleRows`、`evaluateSourceRuleElementRow` 与 `replaceSourceRule` 按上游直接执行；通用非 SourceRule helper 与净化 URL matcher 仍保留独立限制。新增超限输入/表达式/阶段/匹配/捕获组/替换输出回归源码。**风险：** 恢复上游行为会重新暴露灾难性回溯、长时间占用 CPU 与大结果集内存耗尽风险；这是明确的兼容性取舍。生产提交 `142a56093883f8fae8d771e9417f595dea5f1534`、`17b8301c32ec2bc1748ec86f78b952c13e2fee0a`；测试提交 `20e9aae3b46f3cd038fdd427fccf7d3ac7908705`、`323b7daecac487d425de989cb40e4b18220d51d1`。固定上游源码与 GitHub diff 回读完成；未运行 Gradle/测试/CI，不能视为验证通过。
+
+- **1052（AnalyzeRule Regex 多段无匹配短路）：** 固定上游 `AnalyzeByRegex.getElement/getElements` 在每一段 `&&` 执行前先检查 `matcher.find()`；中间阶段没有匹配时立即返回 null/空集合，不会把空字符串传给下一段继续匹配。本地 `evaluate`、`evaluateScalar`、`evaluateRowsWithStages` 和 `evaluateSourceRuleElementRow` 此前在中间阶段无匹配时仍继续下一段；当第一段无匹配而下一段能匹配空输入时，会凭空生成结果。现四条执行路径均在中间阶段匹配数为 0 时按各自上游结果形状短路；新增回归源码覆盖普通 collection、scalar、capture rows、SourceRule rows 和 SourceRule element row。生产提交 `1f0e6a30bca2087786a812a0a22134582da96f31`；测试提交 `360455a4b6363699f259d1809f3e77b39fb08c75`。固定上游源码对照与 GitHub diff 回读完成；未运行 Gradle/测试/CI，不能视为验证通过。
+
+- **1051（AnalyzeUrl enabledCookieJar nullable 语义）：** 固定上游 `AnalyzeUrl` 初始化 `enabledCookieJar = source?.enabledCookieJar == true`；只有严格为 `true` 才启用 CookieStore，`false`、显式 `null` 或无 source 都禁用。本地 `SourceRequestFactory` 原先使用 `source.enabledCookieJar != false`，会把显式 `null` 错误当作启用。现改为 `== true`，新增 `null` 回归测试；已有 true 默认和 false 测试共同覆盖三态。生产提交 `51f8847d5f1a4871a61aebee511dba2c1b7279ca`；测试提交 `5a09c34c0fc3e438515f9990f28a136029cac8dd`。固定上游源码对照和 GitHub 回读完成；未运行 Gradle/测试/CI，不能视为验证通过。
+
+- **1050（AnalyzeRule 默认 CSS HTML 解析器上游语义）：** 固定上游 `AnalyzeByJSoup.parse(doc: Any)` 对非 Element/JXNode 的文本输入使用共享 `parseSourceHtml()`；该解析器将 HTML namespace 的标签设为 self-closing，尤其让书源常见的 `<a/>` 立即闭合。本地 CSS payload parser 此前使用默认 Jsoup HTML parser，会忽略非 void 标签的 self-closing 标记，导致 `<a/>tail<a>two</a>` 等旧书源 HTML 的 DOM 结构与上游不同。现 CSS HTML 文本解析改为 pinned `TagSet.Html + Parser.htmlParser().tagSet(tags)`，XML 仍走 XML parser，并保留本地 baseUri；新增 JS 返回 HTML 字符串后进入 CSS scalar/list SourceRule 的回归源码。生产提交 `5e56ccd6eadb0afaa7d9890d8a2f205f9e472f10`、`48b941f8ea10ec543da75fb57f07b7756c25bf60`；测试提交 `ca0522b7f4168bfe471fe45ff6be419c40980a0e`。固定上游源码对照与 GitHub 回读完成；未运行 Gradle/测试/CI，不能视为验证通过。
+
+- **1049（AnalyzeRule 默认 CSS 原生 DOM payload 传递）：** 固定上游 `AnalyzeByJSoup.parse(doc: Any)` 对 `Element` 直接复用、对元素型 `JXNode` 使用其 `asElement()`，其他类型才按 `toString()` 解析。本地 context-enabled scalar/list SourceRule 默认 CSS 分支此前统一从 `SourceDocument.body` 重建 DOM，JS 返回的 Element/JXNode 会丢失原节点上下文。现将 `CssRuleEvaluator` 的 scalar 选择路径重构为基于既有 root Element 执行，并新增 `evaluateFromPayload()`；dispatcher scalar/list 两条默认 CSS 分支均直接传递原生 payload，普通文本输入仍保留原 URL baseUri。新增 JS→JXNode→CSS scalar/list 回归源码。生产提交 `4ab737882f39747388b5507eef203f3009effc1a`、`551eaad8a2eb5115cf25cbe4206a731223e174c3`；测试提交 `d80f753cedd36e3f005aaa4cfd264c80dfd9fe4f`。固定上游源码对照与 GitHub 回读完成；未运行 Gradle/测试/CI，不能视为验证通过。
+
+- **1048（AnalyzeRule JS→XPath 原生 payload 传递）：** 固定上游 `AnalyzeByXPath.parse(doc: Any)` 对 `JXNode`（元素节点保持原节点）、Jsoup `Document`、`Element`、`Elements` 有专门分派，其他类型才按 `toString()` 解析。本地完整 scalar/list SourceRule dispatcher 此前将中间值写入 `SourceDocument.body` 后调用仅接受文本的 XPath 入口，导致 JS 返回的原生 `JXNode` 丢失节点上下文。现新增 payload-aware XPath scalar/list 入口：scalar 复用 `AnalyzeByXPath.getString` 的 `&&/||` 语义，list 复用原生节点选择并映射 `asString()`；两条完整 SourceRule 链均直接传递当前 payload。新增 JS→JXNode→XPath scalar/list 回归源码。生产提交 `6631e36ab37f6021e92f55fa16ad79f798ea6e14`、`3a76d2da772670b75f65ed840d0ddb8c7bb49b37`；测试提交 `d6dc628ece6f85264b5ebc7cd79aa1ed38c6f7cf`、`ecefb5a3687b169e763c039966062867c52e3ef8`。固定上游源码对照与 GitHub 回读完成；未运行 Gradle/测试/CI，不能视为验证通过。
+
+- **1047（AnalyzeRule JS→JSONPath 原生 payload 传递）：** 固定上游 `AnalyzeByJSonPath.parse(json: Any)` 对非 String 输入直接 `JsonPath.parse(json)`；JS SourceRule 返回的 Map/List 会原样作为下一 JSON SourceRule 的输入。本地 scalar/list 链此前把中间 `Any` 转成 `current.toString()` 塞进 `SourceDocument.body`，Kotlin Map/List 文本不是 JSON，导致 `@Json:` 后续阶段解析失败或取空。现新增 payload-aware JSON scalar/list 入口，并让两条完整 SourceRule 链将当前原生值直接交给 JSONPath；新增 JS→Map→JSON scalar、JS→List<Map>→JSON list 回归源码。生产提交 `2ce9210a026bc8b9162f2200456e53126e9c617d`、`b1c71e3454e88d3835be8b5e55583371c88d72bd`、`f13d9e1681a3111e91139dbba21ba77ba93e45ff`；测试提交 `ba0e608c04411df190504f3a62f93269c21285e9`。固定上游源码对照与 GitHub 回读完成；未运行 Gradle/测试/CI，不能视为验证通过。
+
+- **1043（AnalyzeRule `@put` 非 primitive JSON 值投影）：** 对齐固定上游 `StringJsonDeserializer`；本地 parser 现保留数组/对象的紧凑 JSON 文本，新增数组、primitive、null 回归源码。仅源码回读，未运行测试/CI。
+
+- **1042（BaseSource 登录头同站门禁与 URL-option 覆盖顺序）：** 已实现原始 mUrl 同站判断、relative/baseUrl fallback、registrable-domain fail-open、source/default → login → URL-option 精确键名合并；跨站不自动带 saved login headers，显式 URL-option headers 保留；保留 1041 headerMapF bypass。新增模型/解析器/factory/session 桥接与回归源码；未运行测试，未验收。
+
+- 第三类登记范围：0601–1113，共 513 条。
+- 历史记录混合包含 Actions 运行、代码提交、测试和审计任务；纳入序号不是 Actions 次数，也不是通过数量。已取消的 Actions 运行不列入必读摘要。
+- 原四册逐条历史文件已删除，当前只保留简表；Git 历史仍保留删除前版本。
+
+## 历史索引锚点（1043–1056；最新登记见文件顶部 1113）
+
+- **1056（AnalyzeUrl POST body JSON/XML 识别边界）：** 固定上游 `String.isJson()` 仅检查 trim 后 `{...}` / `[...]` 首尾字符，不解析 JSON；`String.isXml()` 要求 trim 后同时以 `<` 开头、`>` 结尾。本地此前用 Gson 真解析 JSON，且 XML 只检查 startsWith(`<`)，会对 malformed-but-bracketed JSON 误做表单编码，并把未闭合 XML 误判为 XML。现按上游边界检查，新增 malformed JSON object/array、incomplete XML 与完整 XML 回归源码。生产提交 `83eb6f60`；测试提交 `a5bd660c`。未运行 Gradle/测试/CI，不能视为验证通过。
+
+- **1053（AnalyzeRule Regex 资源限制上游一致性）：** 固定上游 `AnalyzeByRegex.getElement/getElements` 与 `AnalyzeRule.replaceRegex` 不限制输入长度、正则长度、`&&` 阶段数、匹配数、捕获组数、替换输出长度或执行时间。本地 SourceRule 专用入口此前套用 8 MiB、2,000 字符、8 阶段、10,000 匹配、64 捕获组和 250 ms 上限，会拒绝上游可执行的书源。现 `evaluateSourceRuleRows`、`evaluateSourceRuleElementRow` 与 `replaceSourceRule` 按上游直接执行；通用非 SourceRule helper 与净化 URL matcher 仍保留独立限制。新增超限输入/表达式/阶段/匹配/捕获组/替换输出回归源码。**风险：** 恢复上游行为会重新暴露灾难性回溯、长时间占用 CPU 与大结果集内存耗尽风险；这是明确的兼容性取舍。生产提交 `142a56093883f8fae8d771e9417f595dea5f1534`、`17b8301c32ec2bc1748ec86f78b952c13e2fee0a`；测试提交 `20e9aae3b46f3cd038fdd427fccf7d3ac7908705`、`323b7daecac487d425de989cb40e4b18220d51d1`。固定上游源码与 GitHub diff 回读完成；未运行 Gradle/测试/CI，不能视为验证通过。
+
+## 上一项登记：1049
+
+- **1049（AnalyzeRule 默认 CSS 原生 DOM payload 传递）：** 固定上游 `AnalyzeByJSoup.parse(doc: Any)` 对 `Element` 直接复用、对元素型 `JXNode` 使用其 `asElement()`，其他类型才按 `toString()` 解析。本地 context-enabled scalar/list SourceRule 默认 CSS 分支此前统一从 `SourceDocument.body` 重建 DOM，JS 返回的 Element/JXNode 会丢失原节点上下文。现将 `CssRuleEvaluator` 的 scalar 选择路径重构为基于既有 root Element 执行，并新增 `evaluateFromPayload()`；dispatcher scalar/list 两条默认 CSS 分支均直接传递原生 payload，普通文本输入仍保留原 URL baseUri。新增 JS→JXNode→CSS scalar/list 回归源码。生产提交 `4ab737882f39747388b5507eef203f3009effc1a`、`551eaad8a2eb5115cf25cbe4206a731223e174c3`；测试提交 `d80f753cedd36e3f005aaa4cfd264c80dfd9fe4f`。固定上游源码对照与 GitHub 回读完成；未运行 Gradle/测试/CI，不能视为验证通过。
+
+## 上一项登记：1048
+
+- **1048（AnalyzeRule JS→XPath 原生 payload 传递）：** 固定上游 `AnalyzeByXPath.parse(doc: Any)` 对 `JXNode`（元素节点保持原节点）、Jsoup `Document`、`Element`、`Elements` 有专门分派，其他类型才按 `toString()` 解析。本地完整 scalar/list SourceRule dispatcher 此前将中间值写入 `SourceDocument.body` 后调用仅接受文本的 XPath 入口，导致 JS 返回的原生 `JXNode` 丢失节点上下文。现新增 payload-aware XPath scalar/list 入口：scalar 复用 `AnalyzeByXPath.getString` 的 `&&/||` 语义，list 复用原生节点选择并映射 `asString()`；两条完整 SourceRule 链均直接传递当前 payload。新增 JS→JXNode→XPath scalar/list 回归源码。生产提交 `6631e36ab37f6021e92f55fa16ad79f798ea6e14`、`3a76d2da772670b75f65ed840d0ddb8c7bb49b37`；测试提交 `d6dc628ece6f85264b5ebc7cd79aa1ed38c6f7cf`、`ecefb5a3687b169e763c039966062867c52e3ef8`。固定上游源码对照与 GitHub 回读完成；未运行 Gradle/测试/CI，不能视为验证通过。
+
+## 上一项登记：1047
+
+- **1047（AnalyzeRule JS→JSONPath 原生 payload 传递）：** 固定上游 `AnalyzeByJSonPath.parse(json: Any)` 对非 String 输入直接 `JsonPath.parse(json)`；JS SourceRule 返回的 Map/List 会原样作为下一 JSON SourceRule 的输入。本地 scalar/list 链此前把中间 `Any` 转成 `current.toString()` 塞进 `SourceDocument.body`，Kotlin Map/List 文本不是 JSON，导致 `@Json:` 后续阶段解析失败或取空。现新增 payload-aware JSON scalar/list 入口，并让两条完整 SourceRule 链将当前原生值直接交给 JSONPath；新增 JS→Map→JSON scalar、JS→List<Map>→JSON list 回归源码。生产提交 `2ce9210a026bc8b9162f2200456e53126e9c617d`、`b1c71e3454e88d3835be8b5e55583371c88d72bd`、`f13d9e1681a3111e91139dbba21ba77ba93e45ff`；测试提交 `ba0e608c04411df190504f3a62f93269c21285e9`。固定上游源码对照与 GitHub 回读完成；未运行 Gradle/测试/CI，不能视为验证通过。
+
+## 上一项登记：1046
+
+- **1046（AnalyzeRule 捕获组非字符串 List 元素类型语义）：** 固定上游 SourceRule.makeUpRule() 将结果按 List<String?> 读取捕获组；List 元素按 String 类型访问，null 不插入文本，非字符串元素不会被主动 toString() 转换；非 List 输入仍回退原始 $n token。本地此前使用 List<*> 并调用 toString()，额外接受并字符串化任意对象。现改为 List<String?> typed access；新增 null 捕获与非字符串元素类型转换失败的回归源码。生产提交 167045d796dd4f56c61b7662f808b7de112f834e；测试提交 8f6bd0a79a3d8de799c061c251a66887e9dd3785。固定上游静态对照与 GitHub 回读完成；未运行测试/Gradle/CI。
+
+## 上一项登记：1045
+
+- **1045（AnalyzeRule `$01` 前导零捕获编号回退）：** 固定上游 `splitRegex()` 将 `$01` 的数字部分解析为索引 1，但仍把原始 token `$01` 存入 `ruleParam`；`makeUpRule()` 在输入不是 List 时回退插入原 token，因此结果保留 `$01`。本地 parser 此前只保存规范化索引 `1`，preparer 回退时会错误输出 `$1`。现改为保留原始捕获 token，执行列表捕获时再解析索引；新增 parser/preparer 回归覆盖 `$01` 对 List 与 scalar 的不同结果。仅固定上游静态对照与 GitHub 回读；测试未执行。
+
+## 上一项登记：1044
+
+- **1044（AnalyzeRule `$0` 参数计数与 NativeObject 快捷分支）：** 固定上游 `SourceRule.splitRegex()` 会把每个 `$n`（包括 `$0`）记录为独立 ruleParam；仅索引大于 0 的项作为 capture 引用替换，`$0` 仍按普通字面文本保留，但计入 `getParamSize()`。本地 parser 此前将 `$0` 与相邻字面量合并，导致 `NativeObject` 的 `getString/getStringList` 可能误走 property lookup，而非在参数数大于 1 时返回展开规则。现保留独立 literal part，新增 parser 与 NativeObject list 回归源码。仅固定上游静态对照和 GitHub 回读；未运行 Gradle/测试/CI。
+
+## 上一项登记：1043
+
+- **1043（AnalyzeRule `@put` 非 primitive JSON 值投影）：** 固定上游 `StringJsonDeserializer` 对 JSON primitive 使用 `asString`、null 映射为空值（随后 `getString(null)` 写入空字符串）、对象/数组映射为紧凑 JSON 文本。本地 `LegadoSourceRuleParser` 此前忽略数组值，导致 `@put:{"items":[1,"two",null]}` 丢失变量；现按上游投影保留 object/array JSON 文本（当前 `@put` 正则语法可直接覆盖数组；嵌套对象值仍受上游相同捕获语法限制）。新增 parser 回归覆盖数组、primitive、null。仅源码静态对照与 GitHub 回读；未运行 Gradle/测试/CI。
+
+- **1041（AnalyzeUrl 显式 `headerMapF` / `proxy` 兼容修复，含获准跨阶段桥接）：** 已将非 null override（含空 map）与 null/解析失败区分；override 整体替代 source headers、默认 UA 和 saved login headers。精确小写 `proxy` 只从选中的 headerMapF/source map 提取，URL-option `proxy` 保留普通 header。新增 factory、login-session、Rhino connect 回归源码并接入生产桥接；GitHub 回读完成，未运行测试/CI，不能报通过。
+
+- **1040（AnalyzeUrl 显式 `headerMapF` 覆盖语义审计；审计完成，桥接修复延后第三阶段）：** 固定上游 `AnalyzeUrl` 构造器先执行 `(headerMapF ?: source?.getHeaderMap(hasLoginHeader && isLoginHeaderSite(mUrl)))`，因此任何非 null `headerMapF`（包括空 Map）整体替代 BaseSource source headers、默认 User-Agent 与 login headers；null 才回退 BaseSource headers。选中的 map 中精确小写 `proxy` 在初始化时提取为代理配置并从普通 header 移除；之后 URL-option `headers` 仍按精确键名写入/覆盖该 map。固定上游 `JsExtensions.ajax(url)`、`connect(url)` 不传 `headerMapF`，应继承 source headers；`connect(url, header, timeout)` 将可解析 JSON header map 作为非 null override 传入，`{}` 也会清空 BaseSource headers，null/解析失败则回退 source headers。当前本地 `RhinoSafeSourceJavaExtensions.connect(url, headers)` 将 `null` 与 `{}` 都解析成空 Map，再经 `RhinoSourceScriptRuntime.sourceHttpRequest` → `BadcatReadingEngineFactory` → `SourceRequestFactory.create`；factory 始终合并 source headers 与显式 headers，故非空 override 仍错误保留 source headers，空 override 也无法表达“清空”。`java.ajax(url)` 无显式 header-map 参数，继承 source headers 属正确方向，不应误改为 override。该缺口位于 Rhino Java bridge 与 login-session policy 的联动：若仅修改 request factory 而不同时抑制 `SourceLoginSessionRequestClient` 注入的 login headers，仍无法复现上游完整 override 语义。因此本轮只完成静态审计，不改产品代码/测试，不提前进入第三阶段。无 Gradle、测试、CI、APK、服务器操作；原版 APK/数据保持只读。
+
+- **1039（AnalyzeUrl 默认 User-Agent 与 URL-option header 顺序）：** 固定上游 BaseSource.getHeaderMap() 先解析 source headers；若不存在任何大小写变体的 User-Agent，先插入 AppConfig.userAgent；再按 hasLoginHeader 与初始 URL 同站判断合并 login header；AnalyzeUrl.analyzeUrl() 最后按精确键名应用 URL-option headers。此前本地 transport 在所有 headers 合并后才尝试补默认 UA，导致仅提供小写 user-agent 的 URL-option header 错误抑制默认 UA。现为 SourceHttpRequest 增加显式默认 UA 插入时序标记：默认 UA 在 URL-option headers 之前加入；精确 User-Agent option 替换默认值，大小写不同的 option key 与默认 UA 并存；直接 transport 调用保留原 fallback。新增 factory 与真实 socket transport 回归源码。生产提交 ba3ad8d5e98d1a7d3db0161bcf7fd67b99b80dd5、6542b08f7bf4a90a1b5ab9a7e988ea7db58326ab、3bea0e1da8d22929de2b5d24fe6cb6415aa14623；测试提交 a8ef49ac00402aabe305d92ea8d73064942f7139、bfae02067e7cba02f99946ed29e24d527a5e45c5。固定上游对照与 GitHub 回读完成；未运行 Gradle/测试/CI，不视为验证通过。**阶段边界：** 当前 SourceLoginSessionRequestClient 仍把 login headers 以大小写不敏感方式在 URL-option headers 之后覆盖，并未实现上游 isLoginHeaderSite() 同站门禁；动态 source header JS 与 putLoginHeader() 的 CookieStore side-effect 也尚未接入。这些属于第三阶段 BaseSource/Rhino host adapter，不在本次第二阶段改动范围，必须在第三阶段按固定上游一并修正。
+- **1038（AnalyzeUrl source header JSON null 值）：** 固定上游 `BaseSource.getHeaderMap()` 使用 `StringJsonDeserializer`，JSON null 先成为 nullable String；`AnalyzeUrl.init()` 再对 header entry 的 value 调用 `toString()`，因此最终请求头值为字面字符串 `"null"`，并非拒绝整份书源。此前本地 `SourceRequestFactory.parseHeaders()` 主动拒绝 null header value，导致上游可运行的书源被判为 `INVALID_SOURCE`。现改为将 JSON null 映射为 `"null"`，保留 primitive `asString`、object/array 紧凑 JSON 字符串行为；新增回归覆盖 null `User-Agent` 与普通 header。另核对 `HttpHelper` 的 User-Agent sentinel：值为 `"null"` 时移除该头，不添加默认 UA，本地 transport 已有相同分支，无需重复改造。生产提交 `5389a073130e6c78b6037deb8b7c142b15b8a709`；测试提交 `ddf8489868df3d9daa1f91b556ce81f880726b0a`。固定上游对照与 GitHub 回读完成；未运行 Gradle/测试/CI，不视为验证通过。
+- **1037（AnalyzeUrl POST Content-Type 精确键名与空白分支）：** 固定上游 `AnalyzeUrl` 用 `headerMap["Content-Type"]` 精确键名决定是否 `analyzeFields`（`isNullOrEmpty`），请求阶段则按 `encodedForm 非空 || body.isNullOrBlank()` 选择 `postForm`，否则仅对精确且非空白的 Content-Type 使用自定义媒体类型，剩余情况走 `postJson`。此前本地 encoder 用 `isNullOrBlank`，把空白 Content-Type 当作缺省并错误 form 编码；transport 又忽略大小写查找 Content-Type、对空白值也当作显式媒体类型，并以 `toMediaTypeOrNull` 静默吞掉非法媒体类型。现统一精确键名、区分 empty 与 blank，空 body 固定 form，whitespace-only exact Content-Type 保留原 body 并走 JSON media；form media 使用上游无 charset 的 `application/x-www-form-urlencoded`，JSON 使用 `application/json; charset=UTF-8`，非法媒体类型按上游抛错。新增 factory 与真实 socket transport 回归源码。另复核 retry：0988 已覆盖 Int 字段数字/default coercion，0989 已覆盖 status retry 在 body 消费前、IO failure 不重试；当前实现已覆盖，本轮不重复改造。生产提交 `607f708994a51b56bb9254463d535ef4c2dc0200`、`5286bf7670e2c84b6fc39a13b34632d0401218b2`；测试提交 `b6a9f760b0722077f1c71186e112217beed00d4a`、`232e795f923eb9a79443764469b563517ee65612`。固定上游对照与 GitHub 回读完成；未运行 Gradle/测试/CI，不视为验证通过。
+- **1036（AnalyzeUrl charset 惰性校验与 dnsIp alternate 顺序）：** 固定上游 `UrlOption.charset` 只在实际 query/form 编码时被 `encodeParams` 使用；AnalyzeUrl 先运行 URL-option `js`，之后才对最终 URL/body 编码。本地此前在 resolver 与 request factory 无条件校验 charset，并在 URL-option `js` 前用指定 charset预编码中间 URL，导致无参数请求、JSON/XML/显式 Content-Type body、或由 URL js 删除 query 的请求也错误失败。现将中间 URL 编码降为 URI-safe 预处理，遇非法 charset仅用 UTF-8 暂存；真正的 post-js query/form 编码仍按指定 charset校验，且编码异常保留为 AnalyzeUrl 初始化阶段失败，不被 `isTest` 转成合成 HTTP 响应。另对齐 `@SerializedName(value="dnsIp", alternate=["resolveIp"])`：两别名同时出现时按 JSON 出现顺序由最后一个值生效，不再固定优先 `dnsIp`。新增 resolver、factory、gateway 回归源码。生产提交 `a420125a8dd6317f48d995577e4e2d32d2bd8747`、`f59349d83490fec4b3097cf3aa12578507bf8730`、`12779fcf7fa4e9e0fbc23e2d2ef0ce8bd0d75cad`、`a0e858e23e0f824e24e915bf839f80a4431c9508`、`b3e3292326d5d1814904095a4de505aa494f8503`、`a6fc865ce8a283958e48c54c24855c703f59f7d8`；测试提交 `3cbc2b1c1098ac3d29ccc9b6b875f25990df8a1e`、`1c3f17d74b4c0970712d7fcf5b5c5323582627f8`、`1ea900c5f74a38bbc439d4c0b938cb25a5aecbb4`、`12779fcf7fa4e9e0fbc23e2d2ef0ce8bd0d75cad`、`5415fe1049be66e34d4b38e5e055c15d844bc483`、`a9b6056e0c8d42c844516b20bb3a8710a10e2ca5`。固定上游对照及 GitHub 回读完成；未运行 Gradle/测试/CI，不视为验证通过。
+- **1035（AnalyzeUrl JSON body Gson Any 往返序列化）：** 固定上游 `UrlOption.body` 在 JSON object/array 输入时由 Gson `Object` adapter 读成 `LinkedTreeMap/List` 与 `LONG_OR_DOUBLE` 数值，再由 `getBody()` 通过项目 `GSON.toJson()` 重新序列化（pretty printing、禁用 HTML escaping、保留插入顺序、默认省略对象 null 字段）。本地此前直接返回 `JsonElement.toString()`，会保留 `1.00`/`1e3` 原始数字字面量并输出紧凑 JSON，和上游请求体不同。现按 `LONG_OR_DOUBLE` 转换为 Long/Double、使用插入顺序 Map，并按上游 GSON 配置重新序列化；普通 String body 仍原样保留。新增 JSON object body 与 String body 回归源码。生产提交 `4565f341ead189538dcad487fc7c3e57f9295cd3`；测试提交 `19b5d7ec8b31154284322975d8ca2c560bc87e06`、`781e074190cf4b411f331d2af59c6eb1efd7c3f6`。静态对照与源码回读已完成；未运行 Gradle/测试/CI，不视为验证通过。
+- **1034（AnalyzeUrl UrlOption Long 字段精确整数转换）：** 固定上游 `UrlOption.serverID/webViewDelayTime` 为 `Long?`，由 Gson 的 Long adapter 解析；本地此前使用 `JsonPrimitive.asLong`，对 `42.5` 等数值可能截断为 `42`，未能按上游拒绝整个 URL-option 对象。现改为 `toBigDecimal().longValueExact()`，只接受范围内精确整数，保留 `42.0 → 42L`，拒绝小数与 Long 溢出；增加 serverID/webViewDelayTime 的回归源码。生产提交 `6b928230c7a10cce5f9f23ce16e6995e6b75ec13`；测试提交 `59dd4541ef874a564d9bb3609afba3cef8810032`。静态对照与源码回读已完成；未运行 Gradle/测试/CI，不视为验证通过。
+- **1033（AnalyzeUrl UrlOption Gson 字段直读与空白值）：** 固定上游先用 `GSONStrict/GSON` 反射反序列化 `UrlOption`，JSON 字段不会调用类中的 setter；`StringJsonDeserializer` 保留空字符串和空白字符串。此前本地解析器用 `isNotBlank` 把 `type/charset/origin/js/bodyJs` 等值清空、trim `dnsIp/resolveIp`，并把空白 body 转成 null；请求工厂还用 `type.isNullOrBlank()` 拒绝空白 `type` 的 data URI。现按上游保留 Gson 直读值，只有 `type == null` 才关闭 type 模式，data URI 同样只检查 null；新增/修正 resolver 与 factory 回归，覆盖空白 type、data URI、charset、origin、JS、bodyJs、dnsIp 与 body。生产提交 `2b70703b7564e9521b124488bba42c479fcfc55e`、`a9de0db35a7578460488dfc2569f4816a11e2cf6`；测试提交 `db0476c54e1cb48599dfab331b9342da0d980d15`、`20f6b085cd0c37f14461a50bc7132f698825abef`、`f23494a39f558087663baee9223f488f07206c9b`。静态对照与源码回读已完成；未运行 Gradle/测试/CI，不视为验证通过。
+- **1032（AnalyzeUrl URL-option 嵌套 header Map 顺序）：** 固定上游 `GSON` 的 `MapDeserializerDoubleAsIntFix` 使用 `LinkedTreeMap`，其遍历顺序保留 JSON 属性插入顺序；本地 `LegadoUrlResolver` 此前用 `TreeMap` 对嵌套 header 对象按键名排序，改变 `AnalyzeUrl.init()` 最终写入 header 的字符串值。现改为 `LinkedHashMap`，并将回归期望从排序结果 `{enabled=true, token=abc}` 修正为上游插入顺序 `{token=abc, enabled=true}`。生产提交 `3df3b057a405bba2d17a95612c5a77527202d81b`；测试提交 `d928bc544940ba8c737866cf9d8f3b2598c7e1ea`。静态对照并回读已完成；未运行 Gradle/测试/CI，不视为验证通过。
+- **1031（AnalyzeByJSoup scalar 后缀按字面属性名提取）：** 固定上游 `AnalyzeByJSoup.getResultLast` 仅对 `text`、`textNodes`、`ownText`、`html`、`all` 使用专门分支；其余所有后缀均直接调用 `element.attr(lastRule)`。本地此前把 `@tag` 当标签名提取、把 `@attr(name)` 解包成属性名，均偏离上游。现统一为未知后缀按完整字面属性名读取；`@href/@src` 在 AnalyzeRule 路径保持原始属性值（`resolveUrls=false`），集合选择器链中的 `tag.name` 语法不变。同步移除 TOC/书籍详情/搜索/正文适配器对 `@href/@src` 的 `@attr(...)` 重写，并将默认属性后缀改为 `@name`。回归覆盖 `@tag`、`@attr(data-id)`、根元素属性、搜索字段与 TOC URL。生产提交 `2c74ac6`、`8eb1808`、`f296d48`、`b9d5714`、`fc0604d`、`b72e709`、`43d5f5a`、`417baef`、`2a576df`、`05882e0`、`38a780f`、`5a79816`；测试提交 `a81d789`、`ff50a87`、`48f9749`、`998fca7`、`4bf2d88`、`8c8ecd5`。未执行 Gradle/测试/CI；本条纠正并取代旧记录中将 `@tag`/`@attr(...)` 视作特殊标量提取器的本地扩展说明。
+- **1030（AnalyzeByJSoup ElementsSingle 多点号索引语义复核）：** 对照固定上游 `ElementsSingle.findIndexSet` 逐行确认：扫描从规则尾部开始，遇到第一个 `.`/`!` 分隔符即设置 `beforeRule` 并返回；因此 `tag.div.1.0` 只把末尾 `.0` 作为索引，`tag.div.1` 保留给 special-head 解析（`rules[0]`/`rules[1]`），并不会把 `.1.0` 合并为多个索引。本地 `LegadoElementIndex.parse` 的最后分隔符解析与该行为一致，**没有兼容缺口**。本轮曾尝试的多点号索引扩展及两项回归测试已撤回，净变更为零；撤回提交：生产 `5696490`、索引测试 `a4d244b`、CSS 测试 `8b15a32`。未执行 Gradle/测试/CI。
+- **1029（AnalyzeByJSoup collection `@` 链与 ElementsSingle 特殊头交互）：** 对照固定上游 `AnalyzeByJSoup.getElements` 的递归 `@` 链和 `ElementsSingle.getElementsSingle/findIndexSet`，发现本地 `selectLegadoStep` 对裸 `text`/`class`/`tag`/`id` 特殊头使用 `getOrNull(1).orEmpty()`，将上游直接访问缺失 `rules[1]` 的失败行为静默改成空集合。现改为按上游直接访问第二段参数；`div.book@text` 返回 typed Failure，`a.title@href` 仍是合法标签选择且结果为空。另新增 `div.book.9@a.title || div.book.1@a.title` 回归，覆盖组合分支内索引先于下一 `@` 选择阶段执行。生产提交 d3c2128，测试提交 e9ffa54；未执行 Gradle/测试/CI。
+- **1028（AnalyzeByJSoup.getElements `||` selector failure 边界）：** 固定上游 CSS collection `getElements` 对 `||` 仅在前一分支成功但结果为空时继续 fallback；`temp.select`/ElementsSingle 抛出的 selector 解析错误会直接中止，不会被后续分支吞掉。发现共享 RuleCombinationEvaluator 的 result-aware `||` 默认把 Failure 当作可 fallback 分支，导致 CSS collection 错误地允许 malformed/unsupported selector 后继续。现新增 `failOnOrBranchError` 策略参数，CSS typed collection 路径启用 fail-fast；空结果分支仍允许 fallback，其他调用默认行为不变。回归测试覆盖 `div:unsupported-pseudo || div.book` 失败，以及 `div.missing || div.book` 成功 fallback。源码提交 b47eea5、724fb0c，测试提交 8be60a5；未执行 Gradle/测试/CI。
+- **1027（AnalyzeByJSoup.getElements @ 链与标量提取后缀边界）：** 固定上游 AnalyzeByJSoup.getElements 对非显式 @CSS: 规则按 @ 拆分，并对每一段递归执行元素选择；@text、@textNodes、@ownText、@html、@all、@href、@src、@tag、@attr(...) 是 scalar getStringList 的结果提取后缀，不会在 collection-root getElements 中被剥除。发现本地 CssRuleEvaluator.evaluateElementNodesFromRoot 错误把这些终段当成标量后缀并删除，导致集合结果错误保留父节点。已移除 isCollectionValueSuffix 特判，所有 @ 段均进入 collection selector chain；新增回归 collectionRootsTreatScalarExtractionSuffixesAsFurtherElementStages，覆盖 div.book@text 与 a.title@href 的上游空集合行为。scalar getStringList 提取行为不变。源码提交 1c9eaea，测试提交 813be76；未执行 Gradle/测试/CI。
+- **1026（AnalyzeRule getElement/getElementsRaw/getElements mode result shape 与 raw/final unwrap 分界）：固定上游矩阵：getElement 的 CSS→Jsoup Elements、XPath→List<JXNode>、JSON→getObject 原始值、JS→原始 Any、WebJS→Map/null、Regex→首个 capture row；getElementsRaw 的 CSS→Elements、XPath→JXNode 列表、JSON→getList 列表（非 List/读取失败为空）、JS→原始 Any、WebJS→Map 数组/null、Regex→capture rows。getElements 仅在最终阶段展开 List/Array/NativeArray，过滤 null 与 Scriptable.NOT_FOUND；标量/普通对象/null 返回空列表。当前 getElement typed dispatcher 已保留上述各模式原生形状；新增 LegadoCollectionPipelineEvaluator.evaluateRaw 作为多段 getElementsRaw 对应入口，返回最终 mode-native stage envelope，evaluate 统一调用 unwrapFinalValues 对应 getElements。发现旧 evaluateSourceRuleElements(context) 是有损 List<String> 投影而非 getElements 等价入口，且无法表达 initialPayload；现对 typed initialPayload fail-closed，要求使用 typed collection pipeline。新增3项 pipeline raw/final 边界测试、1项 getElement 六模式结果形状测试、1项 legacy projection 门禁测试；LegadoCollectionPipelineEvaluatorTest 40项、LegadoRuleExpressionTypedCollectionTest 11项，均未执行。未接第三阶段宿主 ABI。**
+- **1024（AnalyzeByRegex SourceRule scalar/collection parity）：** 固定上游 getElement/getElements 对 && 使用 splitNotBlank，逐段将前一阶段 full match 无分隔拼接后再匹配；scalar 最终阶段只取首个 match 并返回 group0+captures（null optional capture 触发 NPE），collection 返回全部 rows 且 null capture 转空字符串；空白 stage 丢弃。当前 evaluateSourceRuleElementRow/evaluateSourceRuleRows 与固定上游一致，已有27项 regex 测试覆盖，无生产代码缺口。timeout、输入/模式/输出上限属于本地执行资源保护，明确保留为宿主安全边界，不宣称为上游行为。
+- **1023（initial-payload getStringList result shape / URL finalization）：** 固定上游先保留 null 为 null；String 在最终阶段按换行拆分；非 List 非 String 在普通模式返回 null、URL 模式返回 emptyList；URL List 对每项 toString()、按 redirectUrl 绝对化、过滤空 URL 并按首次出现顺序去重。NativeObject 与 LinkedTreeMap shortcut 的当前 adapter 均一致，无生产代码缺口。新增1项 initial-payload 回归，覆盖两种 payload 的 String newline、List null item→字面 null URL、relative URL 与 dedup。LegadoInitialPayloadTest 42项，未执行。
+- **1022（initial-payload getStringList blank rule / replacement / first-rule-only）：** 固定上游 NativeObject shortcut 只处理首个 SourceRule，先 put/makeUp，再按 JS/JSON/多参数/属性访问分派，非 null 结果仍应用 replacement；其中空 JS/JSON 仍进入对应 callback，Default/XPath/Regex/WebJS 等走 property lookup。LinkedTreeMap shortcut 只用首个 SourceRule 构造后的 rule 直接取 key，不执行 put/makeUp、mode dispatch 或 replacement，后续规则忽略。当前 LegadoInitialPayloadEvaluator 与固定上游一致，无生产代码缺口。新增2项 initial-payload 回归，覆盖六类空规则路径、replacement 开/关、NativeObject 空 key replacement、LinkedTreeMap empty/suffix key 与 first-rule-only。LegadoInitialPayloadTest 41项，未执行。
+- **1021（getStringList blank SourceRule mode dispatch 与 replacement）：** 固定上游 AnalyzeRule.getStringList 对普通 content 逐段先 putRule/makeUpRule，result ?: continue 后，仅在 rule.isNotEmpty() 时执行 mode dispatch；空规则不执行 CSS/XPath/JSON/JS/WebJS/Regex evaluator，原值保持不变，但 suffix replacement 仍在该段应用。无 replacement 则原值直接进入后续段；replacement 则先按上游字符串化/逐项替换，再进入后续段。当前 evaluateSourceRuleStringList 已符合，无生产代码缺口。新增1项 dispatcher 回归 getStringListBlankSourceRuleSkipsEveryModeButStillAppliesReplacement，覆盖 @@ Default/CSS、XPath、JSON、JS、Regex 的 pipeline 无 suffix/有 suffix及后续 JS 输入；WebJS 空表达式及 suffix 开/关另覆盖 preparer 边界。LegadoRuleExpressionDispatcherTest 99项，未执行。
+- **1020（getStringList JS native List pipeline）：** no suffix preserves native List identity across SourceRule segments; suffix stringifies/replaces each item into a new String List; String newline split occurs only after the full chain. Added1 dispatcher test; 98项，未执行。
+- **1019（JS native List vs WebJS JSON array）：** JS native List keeps null/primitive items and URL mode stringifies each item; WebJS JSON array null item rejects the entire Gson String-list decode and falls back to raw text. Added1 dispatcher regression; 97项，未执行。
+- **1018（WebJS getStringList Gson decode）：** `GSON.fromJsonArray<String>` coerces number/boolean primitives, rejects null items and complex items; non-array/malformed/decode failure falls back to raw string. Local null item now triggers raw fallback instead of emitting a `"null"` URL. Final URL list keeps toString→redirect-relative absolute→empty filter→first-seen dedup. Added1 dispatcher test; 96项，未执行。
+- **1017（scalar URL replacement/unescape order）：** Nested `getString` defaults `isUrl=false, unescape=true`; outer SourceRule replacement runs after mode evaluation, then outer final HTML4 unescape, then blank→baseUrl fallback or redirect-relative URL resolution. Current preparer/dispatcher/URL adapter match; added1 ordering regression; dispatcher95 tests,未执行。
+
+## 下一步（第一层专用验证）
+1105–1108 的 CSS root/suffix、Source header strictness、type synthetic response metadata、TOC credential URL 与 WebUrlResolver scheme canonicalization 差异已修复并完成静态复核；其余已排除区域按 `docs/audits/legado-core-exclusions.md` 记录保持，不重复审计。DNS IPv4-mapped IPv6 继续按用户此前决定暂缓。
+
+用户已授权第一层专用 Stage 1 test-only 验证，但当前 GitHub connector 没有 workflow_dispatch 操作，且当前会话无本地 Gradle checkout，因此尚未启动/执行。该 workflow 覆盖 integration-contract、固定 Rhino artifact、Room JVM contract 与 Room instrumentation，但不覆盖完整 app unit suite 和独立完整 Rhino host tests；android-build workflow 会构建 APK 并执行 live-source probes，超出当前授权，不得启动。当前 HEAD 未有第一层验证证据；不得宣称第一层通过，也不得进入八大类完整验收。
+
+## 第三类范围与作用
+
+第三类用于补齐 Legado 核心运行时，并确保坏坏猫接入时不丢失上游行为。范围包括：
+
+1. 官方模型、BookSource/Book/BookChapter/ReadConfig 与无损导入导出。
+2. AnalyzeRule / AnalyzeUrl、CSS、XPath、JSONPath、正则、变量、替换和集合/标量规则。
+3. Rhino、java.*、BaseSource、jsLib/mainJs、JS bridge、隔离、取消和执行限制。
+4. HTTP/URL、headers、Cookie、登录会话、TLS、重试和超时。
+5. 搜索、分页、详情、目录、章节 URL、正文、换源和上下章。
+6. WebView/Android 宿主、API 兼容、缓存、持久化和 Badcat 集成。
+7. 契约/单元/集成/Instrumentation 测试、固定上游校验和真实书源分阶段验证。
+
+**作用：** 以固定 Legado 上游为基准，识别缺失语义、建立可复现测试、区分应用缺陷与站点/网络故障，并避免重复实现或误报通过。
+
+## 历史记录
+
+- 第三类登记范围：0001–1007。
+- 历史记录混合包含 Actions 运行、代码提交、测试和审计任务；纳入序号不是 Actions 次数，也不是通过数量。已取消的 Actions 运行不列入必读摘要。
+- 原四册逐条历史文件已删除，当前只保留简表；Git 历史仍保留删除前版本。
+
+## 历史登记快照（截至1007）
+
+ branch 误切 XPath/JSONPath，以及 XPath inner `@XPath:` 被剥前缀；新增 scalar/collection/getElement 回归源码，dispatcher 测试80项，未执行。0987 fail-closed 复核：输入/配置校验、便捷 API 限制、第三阶段 JS/WebJS/mainJs/变量 host、后续 service 边界仍分类有效；本次确认一个真实第二阶段 branch-mode gap 并修正。下一步继续核对 AnalyzeRule / AnalyzeUrl 的剩余确定性上游差异；1073–1077 的 XPath/CSS 分支错误传播与 XML parser fallback 已登记，均未运行验证。
+- **1004（AnalyzeUrl isTest 异常与负 callTime）：** 对照 pinned AnalyzeUrl.executeStrRequest / StrResponse，普通文本请求与 bodyJs 异常在 isTest=true 时转为合成 HTTP 200/OK StrResponse，callTime 按 SocketTimeout -2、UnknownHost -3、Connect -4、Socket -5、SSL -6、InterruptedIOException timeout -1/其他 -7 映射；type/hex 与 URL 初始化/URL js 阶段不在 catch 内；OkHttp URL/header/proxy 请求构造位于 try 内。当前 gateway 新增默认关闭的 isTest 适配，普通文本请求构造/transport/bodyJs 异常生成 SourceHttpResponse 错误投影；默认模式仍保留 EngineResult.Failure，type 路径不转换；SourceRequestFactory 为 in-try request setup failure 保留 cause 供 test-mode 映射；type-null data URI 仍按普通文本请求限流后映射 -7；错误响应以 AnalyzeUrl.url 原始值构造，url 由 OkHttp Request.Builder canonicalize，不取编码后的 request URL/redirect final URL。新增3项 gateway 测试源码，29项总数，未执行。
+- **1003（AnalyzeUrl StrResponse.callTime）：** SourceHttpResponse 新增 callTime；普通文本在限流后开始计时，覆盖 transport/body 消费和 bodyJs，type/hex response 固定0。确定性测试验证7ms transport+13ms bodyJs=20ms及type 99→0；SourceHttpGatewayTest 26项，未执行。raw OkHttp Response 完整对象仍留后续宿主 ABI 接线，不暴露已关闭 body。
+- **1002（AnalyzeUrl XML prolog / bodyJs / StrResponse metadata）：** 固定上游 XML prolog 缺失时前置 declaration 并跳过 bodyJs；已有 declaration/非 XML 才执行 bodyJs，null 按 toString() 变为字符串 null；type response 提前返回。当前 gateway 分支顺序一致，response.copy 仅替换 body 并保留 HTTP metadata/bodyBytes。新增 gateway 回归源码，SourceHttpGatewayTest 25项，未执行；无生产差异。
+- **1001（AnalyzeUrl response body lifecycle / streaming boundary，1230 更正调用点）：** 固定上游 `AnalyzeUrl.getInputStreamAwait()` 命中 data URI 时返回 `ByteArrayInputStream`，HTTP 返回 `getResponseAwait().body.byteStream()`。`LocalBook.saveBookFile` 直接使用该 await 路径；`JsExtensions.downloadFile(url)` 通过同步 `AnalyzeUrl.getInputStream()` 包装调用同一流路径，两个消费者均以 `use` 关闭。图片另走独立的 `OkHttpStreamFetcher`：sourceOrigin 选中 BaseSource，`AnalyzeUrl.getGlideUrl()` 应用来源 URL/headers/Cookie，再将响应流交给 Glide/ImageUtils，并在 cleanup/cancel 关闭 stream、ResponseBody 和 Call。当前 main 的 `SourceHttpGateway` 仍返回完整物化的 `SourceHttpResponse`；本地 `downloadFile(url)` 读取 bodyBytes 后写文件，不等价于上游流式复制；本地 `BookCoverLoader` / `SourceBookActivity.loadCover` 直接 HttpURLConnection，不携带来源上下文或 AnalyzeUrl/image-decode 生命周期。transport 读取取消与资源关闭回归源码仍未执行。此能力不要求第二阶段新增伪 streaming API；真实 InputStream/image host 接线留第三阶段。
+- **0974（initial-payload URL-list shortcut 边界与重复执行路径收敛）：** 对照固定上游 `AnalyzeRule.getStringList` / `SourceRule`，确认 NativeObject 与 LinkedTreeMap 仅消费首个 SourceRule；NativeObject 按 put→makeUpRule→JS/JSON/多参数/属性顺序分派，LinkedTreeMap 只按首规则构造后 key 直接取值。当前 main 已具备各分支语义，本轮只消除 scalar/list 两处重复的首规则 cache 读取与 NativeObject prepare/dispatch 代码，抽取共享 helper。新增4项测试源码覆盖 first-rule-only、contentIsJson/session cache 和多参数展开；`LegadoInitialPayloadTest` 37项，未执行 Gradle/单测/CI。collection-root getElements 仍不调用 makeUpRule/replacement；未进入 Rhino/BaseSource。
+- **1000（getInputStreamAwait boundary）：** 上游输入流路径为 data URI→ByteArrayInputStream，否则 HTTP response.body.byteStream；与 type/hex StrResponse 分开。本地 SourceHttpGateway 无 InputStream API，bodyBytes 完整物化；type-null string request 仍不放宽 data URI gate。InputStream/image host contract 属 Phase 3 BaseSource 接线，无生产改动。
+- **0999（data URI query/type response）：** method-aware `urlNoQuery`（POST保留、其他首个?截断）、fragment不移除；type response对齐 StrResponse 200/OK、hex、localhost fallback、空 headers/null Content-Type。新增 query/fragment/method/metadata测试；Base64 URI8项、factory35项、transport61项，未执行。
+- **0998（Base64.DEFAULT parity）：** Android 9/API28 Base64.DEFAULT 与 Java MIME decoder 在 non-alphabet SKIP、optional padding、invalid/excess padding 上一致；保留 pinned dataUriRegex 换行截断与 marker-only `isBase64`。新增5项 data URI 测试源码，未执行；无生产行为改动。
+- **0997（test-source compile / response error / cancellation）：** 修复Run #207报告的8个测试源 overload/generic/import/escape问题及OkHttp fixtures；解压/response stream非取消异常归类NETWORK，取消传播并关闭资源。移除HTTP与Base64 data URI本地8 MiB限制，按上游完整读取；新增 malformed Brotli NETWORK、gzip取消和>8MiB回归源码。transport60项，未执行；Run #207未重跑。
+- **0996（decompression integration audit）：** 对齐 `promisesBody()`/`ResponseBody.EMPTY`、gzip/raw-deflate/Brotli、Content-Type 保留、解压后 Content-Encoding/Length 移除、显式 Accept-Encoding/Range 不接管、完整解压后 HTTP body 与 data URI 读取（0997移除本地8 MiB上限）；新增3项测试，transport60项，未执行。0944 deflate 旧结论已由0995/0996 supersede。
+- **0995（AnalyzeUrl transparent decompression）：** 固定上游在无显式 Accept-Encoding 且无 Range 时协商 gzip/deflate/br；解压后移除 Content-Encoding/Length。当前 main 已接入 GZIP、raw Deflate、Brotli 0.1.2，并按上游完整读取解压后 HTTP body 与 base64 data URI，不设本地 8 MiB cap。新增 gzip、deflate、Range 测试源码，未执行；Brotli 现有静态压缩 fixture，由0996覆盖。纠正旧 0944 对 pinned upstream 不做 deflate 解压的错误结论。
+- **0994（AnalyzeUrl text response charset fallback）：** 固定上游 `ResponseBody.text()` 顺序为 UTF-8 BOM→HTTP Content-Type charset→精确小写 `<head>`/`</head>` byte pair→大小写不敏感 head regex→ICU4J→UTF-8；`http-equiv` meta charset 原样交给 `Charset.forName`，不 trim/截断。Android 默认 Gateway 注入固定版本 ICU4J `CharsetDetector`；`LegadoResponseTextDecoderTest` 11项，未执行。`bodyBytes` 保留 OkHttp 解压后的 entity bytes；透明压缩门禁由0995/0996单独审计。
+- **0993（final HTTP response status/metadata）：** HTTP 4xx/5xx 在 retry 额度耗尽后仍返回 Response data，不转换为 transport failure；保留最终 status/message/URL、重复 headers、body 与 bytes。新增404回归测试，transport 47项，未执行；无生产差异。
+- **0992（redirect response metadata / multi Set-Cookie）：** 每个带 marker 的 exchange 保存全部 `Cookie.parseAll` 结果；两个 Set-Cookie 字段在同域 redirect follow-up 均被携带。最终响应保留 status/final URL/repeated headers/body bytes。新增测试扩展，transport 46项，未执行；无生产差异。上游 registrable-domain name/value CookieStore 会忽略 path/Secure 隔离。
+- **0991（redirect follow-up；由 1140 更正）：** POST 301/302/303→GET/drop body，307/308 保留 method/body，HTTPS→HTTP 允许；跨 host 会剥离 Authorization 与显式 Cookie。旧记录中“显式 Cookie 继续合并”的判断错误，现按 OkHttp 5.4.0 与固定上游 AnalyzeUrl 的一次性 setCookie 调用修正测试预期。
+- **0990（CookieStore redirect lifecycle）：** 对齐 source-key/explicit/URL-domain Cookie merge 顺序、redirect 每 exchange 加载与保存、CookieJar marker、persistent/session 和4096限制；新增同域302 Set-Cookie follow-up 测试，OkHttp transport 45项，未执行；无生产差异。
+- **0989（AnalyzeUrl status retry）：** retry status 检查提前到 ResponseBody 消费之前；retryable 4xx/5xx 先 close unread response 再重发，IO failure 不进入 status retry。新增截断 503 body 回归测试，OkHttp transport 44项，未执行。type/hex、XML prolog/bodyJs 优先级由现有测试覆盖。
+- **0988（AnalyzeUrl/BaseSource header 与 URL-option coercion）：** URL-option headers 的 nested object/array 按 Gson `LinkedTreeMap`/`List` `toString()` 字符串化；malformed options/header root 按上游忽略，retry 非 numeric 回退0，invalid Long-typed option 使整个 UrlOption 失效，string typed fields 接受 primitive/object/array 的 Gson StringJsonDeserializer 文本。BaseSource headers 按 `StringJsonDeserializer` 对 scalar/object/array 转换，malformed JSON 忽略、null value 失败。`LegadoUrlResolverTest` 41项、`SourceRequestFactoryTest` 34项，未执行。
+- **0987（method fallback / regex null capture）：** AnalyzeUrl 未知 method 统一回退 GET；AnalyzeByRegex scalar null optional capture 按上游 NPE 传播，collection 仍为空字符串。Fail-closed 按输入校验、便捷适配器、第三阶段 host、后续 service 分层。测试源码计数：request factory 33、regex 27、dispatcher 79；未执行。
+- **0986（getElement replacement）：** 对齐 mode dispatch 后 `result.toString()` replacement；null→`"null"` 也参与 replacement；第三个 `##` first-match 只返回被替换的首个匹配子串。实现顺序已覆盖，无生产改动；新增1项 dispatcher test，78项，未执行。
+- **0985（getElement WebJS）：** 对齐上游 `fromJsonObject<Map>(...).getOrNull()`：malformed JSON、非 object root、JSON null 均为 null 中间值，不再返回 PARSE/UNSUPPORTED。Host callback Failure/Cancellation 边界保留。新增1项测试源码，dispatcher test 78项，未执行。
+- **0985（scalar getElement WebJS decode）：** 对齐固定上游 GSON.fromJsonObject(...).getOrNull()；malformed JSON、array/scalar root、JSON null 返回 null 中间值，后续段仍执行 @put 后跳过 selector。WebJS host callback Failure/cancellation 不变。新增1项 dispatcher 测试覆盖 malformed/array/null，77项测试源码，未执行。
+- **0984（collection-root Array/NOT_FOUND）：** 对齐 Java Array copy/filter 与顶层 Scriptable.NOT_FOUND→empty collection；NativeArray 精确类型 wrapper/延迟最终读取已覆盖。新增2项测试源码，pipeline test 35项，未执行；本轮无生产代码改动。
+- **0984（collection-root Array/NativeArray/NOT_FOUND final unwrap）：** 对照固定上游 getElements 最终分支，当前 main 已覆盖 clean List identity、List null/NOT_FOUND 过滤、Array copy、精确 Rhino NativeArray adapter 与延迟读取、scalar/object empty result，以及 CSS/XPath/JSON/Regex/WebJS typed outputs。StageValue 11 项、pipeline 35 项测试源码覆盖；无新增代码，未执行。
+- **0983（collection-root List identity）：** 对齐上游 `getElements`：干净 List 原样返回；含 null/NOT_FOUND 才过滤复制；Java Array/NativeArray 始终新建列表。CSS Elements 与 JS List 保留原对象 identity；NativeArray 仍延迟最终读取。新增1项 identity 测试，pipeline test 33项，未执行。
+- **0982（collection-root WebJS JSON）：** 对齐上游 `fromJsonArray<Map>(...).getOrNull()`：无效 JSON/非数组/不兼容项为 null stage，null array item 延至最终 unwrap 过滤。typed payload 改为 nullable list；host Failure 传播、CancellationException 原样传播。新增3项测试源码，pipeline test 32项，未执行。
+- **0981（AnalyzeRule collection-root `@put`）：** 对齐固定上游 `SourceRule.putMap` 的 HashMap iteration；JSON null/空白 valueRule 经 `getString` 得到空字符串，空白规则不调用 nested evaluator。collection-root 每段先 @put 再 null-check；不调用 makeUpRule，不展开 `@get`/`{{...}}`/capture，不执行 replacement，继续保留 raw mode input 与 typed stage payload。另修复 raw JS/WebJS host callback 普通异常逃逸为 UNKNOWN Failure，CancellationException 原样传播。新增 HashMap/null-put 与 callback exception/cancellation 测试源码，pipeline 当前29项，未执行。
+- **0980（AnalyzeUrl URL `{{...}}` JavaScript dispatch）：** 对照固定上游 `AnalyzeUrl.replaceKeyPageJs()`，确认 URL 内所有双花括号表达式均进入 JS evaluator。Gateway 移除可误配的 JSONPath 开关并固定关闭 URL 级 JSONPath 扩展；JSONPath/SourceRule 模板仍在非 URL 字段解析阶段执行。Search/Explore/Detail/TOC/ChapterContent URL 请求统一。Gateway 回归测试改为默认调用，未执行。
+- **0980（AnalyzeUrl URL-template entry semantics）：** gateway 入口默认将 {{...}} 按 AnalyzeUrl JavaScript 处理，不在 URL 字符串上做 JSONPath expansion；search/explore/detail/TOC/content 全部显式关闭 gateway JSONPath；parser source+runtime overload 继续负责 AnalyzeRule 字段的 JSONPath 模板。新增1项 gateway 回归测试源码，未执行。
+- **0979（AnalyzeUrl URL reference resolution parity）：** 新增 LegadoAnalyzeUrlAddressResolver，按固定上游 NetworkUtils.getAbsoluteURL/getBaseUrl 的 java.net.URL 语义解析 URL reference；LegadoUrlResolver 将解析与 HTTP(S) transport gate 分离；SourceRequestFactory 在脚本/编码后才限制 HTTP(S)，并按上游允许 userinfo。明确记录 URL userinfo 凭据发送风险，WebUrlResolver 外部链接 gate 保持严格。新增 address resolver 5 项测试，resolver/factory 分别 38/33 项测试源码，未执行。
+- **0978（AnalyzeUrl resolved baseUrl script lifecycle）：** resolver 记录 URL 解析后的 origin baseUrl；新增 evaluateWithContext，URL-option js/bodyJs 及 Android bounded Rhino adapter 使用该更新值，前置 @js/嵌入模板继续使用 source baseUrl；URL-option js 返回值不再 trim。新增2项回归测试源码，未执行。
+- **0977（AnalyzeUrl escape charset 与 query 单次编码）：** `charset=escape` 是请求 query/form 编码模式，不覆盖响应解码；resolver 允许该精确 sentinel，request factory 使用 raw-query absolute URL 并在脚本执行后只编码一次。修正过时的 DNS/type unsupported 测试；新增 resolver 与 factory 回归源码，均未执行。
+- **0976（SourceRule JSON 字段投影去重）：** 将 `SourceRuleResolver` 与 `SelectorLegadoRuleRuntime` 重复的 JSON string-field 筛选抽取到 `SourceRuleObject.parseStringFields`；调用方保留各自错误上下文。URL 审计确认 `LegadoAnalyzeRuleUrl` 的上游宽松解析与 `WebUrlResolver` 的安全目的地校验不同，保留分离。新增1项测试源码，未执行 Gradle/单测/CI。
+- **0975（dispatcher 组合表达式递归 reducer 去重）：** 将 dispatcher 内 `evaluateCombined` 与 `evaluateCollectionBranches` 的重复 operator 递归、fallback、flatten/interleave 和 Failure 传播委托给 `RuleCombinationEvaluator.evaluateNestedResult`；新增并递归透传 `allowLeadingColonRegex`。集合 leaf 的 selector-first regex fallback 保留在调用方。新增2项测试源码（dispatcher 76 项、组合 reducer 14 项）；未运行 Gradle/单测/CI。全仓库重复逻辑审查仍在继续。
+- 历史结论不能替代当前代码和当前验证结果。需要追查某次具体运行时，直接查 GitHub Actions 原始记录或仓库提交历史。
+
+## 当前总状态
+
+- **0973（getStringList URL 完整 SourceRule 链）：** context-enabled `evaluateSourceRuleUrls` 接入完整多段 pipeline，按上游顺序执行 `@put`、`makeUpRule`（`@get`/nested/inline JS）、selector/JS/WebJS；每段后对 List 每项或标量 String 应用 replacement。最终 String 按换行拆分，之后逐项按 redirectUrl 绝对化、过滤空结果并按首次出现顺序去重；不做 HTML4 unescape、不回退 baseUrl。无 context static selector path 与 NativeObject/LinkedTreeMap initial-payload 快捷分支独立保留；collection-root `getElements` 不调用 `makeUpRule`/replacement。新增5项 dispatcher 测试源码（累计75项）；未运行 Gradle/单测/CI，不能视为通过。
+- **0967（nested @get/@put 回调与共享 SourceRule cache 接线）：** 在 `LegadoSourceRulePreparer.prepare` 中，遇到 nested rule reference 时先调用 `Session.getOrCreateSingleSourceRule(rule, contentIsJson)` 再进入 host callback；`applyPutValues` 则先调用 `splitSourceRuleCacheString(valueRule, contentIsJson)`，对应上游 `putRule -> getString`，不能误用 nested single-rule cache。`contentIsJson` 已从 scalar/element/collection/initial-payload 调用链传递到 prepare/applyPutValues，确保首次 cache miss 按当前 JSON mode 解析，后续 cache hit 仍遵循 raw-rule key。更新 `LegadoSourceRuleContext` 契约，要求 host 从同一 session 读取预热后的缓存项。新增2项 preparer 测试：nested helper 只缓存单个 JSON SourceRule；@put 普通 getString 缓存保留 JSON+JS 两段。`LegadoSourceRulePreparerTest` 21 项；未运行 Gradle/单测/CI，不能视为通过。
+- **0966（缓存 SourceRule 的 mutable replacement execution state）：** 为每个 `ParsedLegadoSourceRule` 增加独立 `LegadoSourceRuleExecutionState`，由缓存中的 parsed 对象持有；`LegadoSourceRulePreparer.prepare` 每次重新展开动态片段，但仅在本次展开结果包含相应 `##` 段时更新 `replaceRegex`、`replacement`、`replaceFirst`，缺失段沿用此前值，匹配上游 `SourceRule.makeUpRule` 的 sticky 字段赋值。缓存 scalar/string-list 同一 parsed 对象跨调用保留状态；allInOne getElement/getElements 每次重新 parse，获得新状态，不会串到其他规则。新增2项 preparer 测试覆盖首次带 suffix 后续不带、首次无 suffix 后续再带。`LegadoSourceRulePreparerTest` 17 项；未运行 Gradle/单测/CI，不能视为通过。
+- **0965（AnalyzeRule nested SourceRule cache sharing 与 replacement state gap audit）：** 对照固定上游 `getOrCreateSingleSourceRule`：它与 `splitSourceRuleCacheString` 共用同一个 `stringRuleCache` 和原始规则文本 key，但缓存值不同——普通 getString 解析可产生多段 SourceRule，nested helper 只构造一个 SourceRule。先后调用顺序会影响同 key 返回单段还是多段；`getOrPutLimit(key,16)` 只在 map 当前 size<16 时插入，不淘汰、不限制普通 `getOrPut` 增长。新增 `Session.getOrCreateSingleSourceRule` 复现共享 key/值与16项插入门槛，并在 `LegadoSourceRuleContext` 约定 nested host callback 通过该 API 取缓存；新增2项 parser 测试。另审计发现缓存 `SourceRule.makeUpRule` 的 `replaceRegex/replacement/replaceFirst` 在后续 expanded rule 缺少对应 `##` 段时不会清空，旧 replacement 会跨调用保留；该差异在0966实现。
+- **0964（AnalyzeRule `stringRuleCache` 缓存键、生命周期与 sticky Regex 交互）：** 固定上游 `stringRuleCache` 是 `AnalyzeRule` 实例级 `HashMap<String, List<SourceRule>>`，键仅为原始规则文本；`getString/getStringList` 走 `splitSourceRuleCacheString`，`getElement/getElements/getElementsRaw` 走不缓存的 `splitSourceRule(allInOne=true)`。缓存 miss 使用当时的 `isRegex/isJSON` 状态解析；cache hit 直接复用首次解析结果，不会因后续 `isRegex` sticky 变更或 content JSON 标志变化而重解析。`setContent` 会更新 `isJSON` 但不清空该缓存。当前本地 `Session` 采用相同 raw-text-only key；scalar/string-list/URL/initial-payload 入口走缓存，allInOne element/collection 入口绕过缓存。新增 parser 2 项、dispatcher 1 项测试，覆盖精确键、content flag 不入键、sticky mode hit/miss 与 getElement uncached 分派。测试源码计数：parser 21、dispatcher 63、collection pipeline 24。未运行 Gradle/单测/CI。
+- **0963（AnalyzeRule JS/WebJS 双阶段扫描、重叠与空脚本边界）：** 对照固定上游 `AppPattern.JS_PATTERN` / `WebJS_PATTERN` 与 `AnalyzeRule.splitSourceRule`：先完整扫描 JS pattern，再独立扫描 WebJS pattern；不是按字符位置统一排序。`@js:` 分支贪婪捕获至规则末尾，因此第二轮 WebJS 仍可能从已被 JS 捕获的文本中再次命中，产生重叠/非时间顺序的段；WebJS 至少需要 5 个字符；空 `<js></js>` 和尾部 `@js:` 都会产生空 JS 段。当前 parser 已保留上游双 matcher 顺序和正则，未改生产解析代码；新增 3 项 parser 测试覆盖 greedy overlap、WebJS 第二轮晚于后续 JS 的顺序、空脚本与 4/5 字符门槛；新增 scalar dispatcher 与 collection pipeline 各 1 项集成测试，确认重叠分段的回调顺序及输入传递。测试源码计数：parser 19、dispatcher 62、collection pipeline 24。未运行 Gradle/单测/CI，不能视为通过。
+
+- **0972（outer scalar URL 完整 SourceRule 链）：** context-enabled evaluateSourceRuleUrl 接入完整 scalar pipeline；Default mode 采用 getString0 首项语义，XPath/JSON 保持 getString 多结果合并；无 context static URL 路径同样按 mode 区分首项/合并；nested getString 保持 isUrl=false/unescape=true，outer pipeline 最后才执行 HTML4 unescape 与 URL fallback/resolution。新增4项 dispatcher 测试源码，累计70项；未运行 Gradle/单测/CI。
+- **0971（nested getString HTML unescape 与 outer URL/string 时序）：** nested getString(ruleList) 固定使用 isUrl=false、unescape=true，先完成自身 replacement 和一次 HTML4 unescape，不做 URL 绝对化；outer scalar string 再执行一次自身 unescape，outer URL 则在自身 unescape 后才做 baseUrl fallback/redirectUrl resolution。修正 LegadoSourceRuleContext KDoc，并新增 dispatcher 与 URL adapter 两项回归测试源码。LegadoRuleExpressionDispatcherTest 66 项、LegadoAnalyzeRuleUrlTest 11 项。动态 nested outer-URL 端到端链仍未接入，保持 fail-closed；未运行 Gradle/单测/CI。
+- **0970（nested `{{rule}}` content scope、@put 顺序与 replacement 时机）：** 对照固定上游 `getString(ruleList)`：`@put` 先于 `makeUpRule` 执行并使用 AnalyzeRule 原始 content；随后 `makeUpRule` 的 `@get`/inline JS 使用当前 stage result，但 nested `getString(ruleList)` 不传 `mContent`，仍使用原始 content。修正 Preparer nested callback 从 current content 改用 `putContent`，并修正 scalar dispatcher 的 `putContent` 从 `document.body` 改为 `document.initialPayload?.raw ?: document.body`，保留 typed initial payload。nested callback contract 明确必须返回 nested getString 已完成自身 replacement 的结果；outer `##` suffix 在 nested 文本插入后解析，并在 outer selector 输出后应用。已有异常转 typed Failure 与 CancellationException 原样传播边界；新增 preparer 2 项（current-stage/original-content 分离、nested/outer replacement 时机）及 dispatcher 1 项（typed initial payload 传给 @put）测试源码。当前 `LegadoSourceRulePreparerTest` 25 项、`LegadoRuleExpressionDispatcherTest` 65 项；未运行 Gradle/单测/CI。
+- **0969（scalar getString 传递 contentIsJson 到 makeUpRule/@put nested cache）：** 修正 `evaluateSourceRuleString` 调用 `LegadoSourceRulePreparer.prepare` 时遗漏 `contentIsJson` 的差异；此前 outer SourceRule 在 JSON 内容下执行 `@put` 时，valueRule 的 `splitSourceRuleCacheString` 可能按 DEFAULT 而非 JSON mode 缓存，导致 nested host callback 看到错误模式。现将同一 JSON 标志传入 prepare，使 `@put` ordinary string cache 与 `{{rule}}` single-rule cache 都继承上游 `AnalyzeRule.isJSON`。新增 dispatcher 回归测试：JSON 文档中的 `@put` valueRule `items` 在 host callback 读取缓存时必须为 JSON mode，并确认变量写入与后续 scalar 结果。测试源码计数：parser 24、dispatcher 64、preparer 21、collection pipeline 24。未运行 Gradle/单测/CI。
+- **0968（nested `{{rule}}` callback 与 cached SourceRule 对象复用）：** 新增4项 `LegadoSourceRulePreparerTest`：同一 Session 中重复执行嵌套 XPath rule 时，host callback 通过 `getOrCreateSingleSourceRule` 两次取得同一个 ParsedSourceRule 及同一 `executionState`；当原始规则已由 `splitSourceRuleCacheString` 缓存为多段时，nested callback 也返回并复用该既有多段列表，而不会改成单段；另覆盖 `makeUpRule` 的 nested token 与 `putRule` 的 `@put` 在 host callback 前分别预填 single-rule cache / ordinary split cache 的时机。`LegadoSourceRulePreparerTest` 21 项。未运行 Gradle/单测/CI。
+
+
+
+
+
+
+
+
+
+
+- **0962（AnalyzeRule `isRegex` 跨 dispatcher 调用状态回归）：** 在 0960 的 `Session` 基础上，确认 `LegadoRuleExpressionDispatcher` 与 `LegadoCollectionPipelineEvaluator` 通过同一 `LegadoSourceRuleContext.sourceRuleParserSession` 读取状态。新增跨入口测试：同一 context 先执行 allInOne `:Book` 后，后续 `@XPath:` 按上游 sticky Regex mode 作为字面规则；新 context 则正常识别 XPath。该行为要求宿主 override `sourceRuleParserSession` 并返回稳定实例；默认 getter 每次新建 Session，不会自动跨调用持久化。`LegadoRuleExpressionDispatcherTest` 增至 61 项。未运行 Gradle/单测/CI。
+- **0961（AnalyzeRule collection-root raw SourceRule semantics correction）：** 对照固定上游 `AnalyzeRule.getElement/getElements` 与 `SourceRule` 构造器，collection-root 只执行 `putRule`，不调用 `makeUpRule`；`@get`、`{{ }}`、`$n`、`##replacement` 保留在构造后的 `SourceRule.rule` 中并原样交给对应 mode。修正 `LegadoCollectionPipelineEvaluator`、`evaluateSourceRuleCollectionStage`、带 context 的 `evaluateSourceRuleElements` 和 `evaluateSourceRuleRegexRows`：移除错误的 parts/suffix fail-closed 门禁，各 mode 改用 `rawRule`；`@put` 仍在 null 检查前执行。新增4项回归测试覆盖 Regex `$1` 字面保留、`##...` 后缀保留及 pipeline/typed-stage/dispatcher 三个入口。测试源码计数：collection pipeline 23、typed collection 7、dispatcher 61；均未运行 Gradle/单测/CI，不能视为通过。
+- **0960（AnalyzeRule `isRegex` parser session）：** 对照固定上游确认 `isRegex` 是 `AnalyzeRule` 实例字段：allInOne 规则以 `:` 开头时置 true，后续同实例解析继续继承，新实例重置。新增 `LegadoSourceRuleParser.Session` 保存该状态；`LegadoSourceRuleContext.sourceRuleParserSession` 为宿主提供 session，dispatcher、initial-payload 和 collection pipeline 从 context 取用。默认 getter 每次返回新 Session；复用同一 AnalyzeRule 生命周期的宿主必须 override 为稳定实例。新增 parser session/脚本分段测试；`LegadoSourceRuleParserTest` 16 项。未运行 Gradle/单测/CI。
+- **0959（AnalyzeByRegex SourceRule `&&` stage split semantics correction）：** 重新逐行核对固定上游 `AnalyzeRule.getElement/getElementsRaw/getElements`：Regex 分支明确调用 `rule.splitNotBlank("&&")`，再将 stages 交给 `AnalyzeByRegex.getElement/getElements`；因此前导、尾随和纯空白 stage 均会被丢弃，全部为空时本地返回 typed `UNSUPPORTED_RULE`，避免上游空数组索引异常。此前 0954 将其误记为字面 `split("&&")` 且保留空 pattern，结论错误；本次以 0959 更正并覆盖旧结论。本地 `evaluateSourceRuleRows` 与 `evaluateSourceRuleElementRow` 已按 trim + filter-not-blank 对齐，generic convenience API 保持独立限制；新增前导/尾随/重复空 stage、scalar 和全空规则回归测试源码。未运行 Gradle/单测/CI，不能视为通过。
+
+
+- **0958（RuleAnalyzer trim/splitRule 空阶段与 codeMode 语义补齐）：** 对照固定上游 `RuleAnalyzer.trim()/splitRule()`，补齐组合 branch 的重复前置 `@`/ASCII 控制空白清理；连续或尾随 `@` 的空 selector stage 与空 final suffix 返回空结果，不再错误映射为 `children()`；空组合 branch 不执行 selector callback。`RuleExpressionTokenizer` 增加 `codeMode`，普通规则模式遵循上游引号内反斜杠不转义引号，JSONPath code mode 遵循反斜杠转义；codeMode 由 `RuleCombinationEvaluator` 递归保留并接入 JSONPath scalar/list/collection；不匹配 closing delimiter 按上游保留为字面字符。新增 CSS 2 项、tokenizer 2 项、组合 evaluator 2 项测试源码；当前 `CssRuleEvaluatorTest` 33 项、`RuleExpressionTokenizerTest` 11 项、`RuleCombinationEvaluatorTest` 13 项。未运行 Gradle/单测/CI。
+- **0957（AnalyzeRule replacement suffix 在 scalar/getElement/collection-root 的时机审计；collection-root 细节已由 0961 更正）：** 固定上游 `getString/getStringList` 在每个 SourceRule stage 后对 scalar 字符串或 list item 应用 replacement；`getElement` 对单个原生结果 `toString()` 后整体替换。`getElements/getElementsRaw` 不调用 `makeUpRule`，所以不执行 replacement 处理，但 `##...` 后缀不会被剥离，而是仍留在原始 `SourceRule.rule` 并作为 mode 输入。0961 已修正本地 collection pipeline：传递 `rawRule`，不把 suffix 或动态 token 误判为需执行的 makeUpRule 阶段。0956 已修正 `###` first-match 返回仅匹配子串的语义。静态审计与后续源码修正，未执行测试。
+
+- **0956（AnalyzeRule `##` / `###` SourceRule replacement 输出语义）：** 固定上游 `AnalyzeRule.replaceRegex`：普通 `##regex##replacement` 全局替换；第三个 `##` 使 `replaceFirst=true`，只对第一条匹配子串执行替换并返回该子串（不保留原输入前后缀）；无匹配返回空串；正则编译失败时 first 模式返回 replacement，普通模式退回 literal replace。本地 `ParsedLegadoRule.apply` 此前调用通用 `replace(replaceFirst=true)`，会保留未匹配前后缀；现改为调用专用 `replaceSourceRule`，并新增首匹配子串/无匹配两项测试。`LegadoRuleReplacementTest` 增至 5 项；未执行 Gradle/单测/CI。
+
+- **0955（AnalyzeByRegex scalar/collection capture group 差异审计）：** 固定上游 `getElement` 只取 final stage 第一条 match，输出 group 0 与所有 capture；可选 group 未参与匹配时通过 `!!` 抛异常。`getElements` 则输出所有 match rows，未匹配的可选 group 转为空串。当前本地 `evaluateSourceRuleElementRow` 取首行、对 null capture 返回 typed `PARSE` failure（不复现上游 NPE crash）；`evaluateSourceRuleRows` 输出所有 rows 并用 `orEmpty()`，两条分支未混用。此处只保留更可诊断的 typed error，不改变成功结果语义。静态审计，无代码修改、未执行测试。
+
+- **0954（AnalyzeByRegex SourceRule `&&` stage split 初次审计；结论已由 0959 更正）：** 初次误将上游视为字面 `split("&&")` 并保留空 pattern。0959 重新核对 `AnalyzeRule.getElement/getElementsRaw/getElements` 调用点后确认，实际上游传入 `rule.splitNotBlank("&&")`；空白 stage 会被过滤。请以 0959 为准，不再沿用本条原结论。
+
+- **0953（@CSS: 显式 CSS 与 @@ default-mode parser 分派）：** 对照固定上游 `AnalyzeByJSoup.SourceRule/getStringList/getElements`：`@CSS:` 进入直接 Jsoup selector 路径，collection 直接 `Element.select`；scalar 仅把最后一个 `@suffix` 当 extraction，不应用 ElementsSingle index/chained selector。普通/default 模式经 `RuleAnalyzer.trim` 后走 ElementsSingle 与 `@` 链；`@@` 作为多余根标记清理后仍走 default mode。当前 `CssRuleEvaluator` 的 `explicitCss` 禁用 chained/index parser，保留末尾 extraction；`@@` 进入 default chain；既有回归测试覆盖两种路径。静态审计，无代码修改、未执行测试。
+
+- **0952（RuleAnalyzer top-level operator 分割与递归组合语义）：** 固定上游 `RuleAnalyzer.splitRule("&&", "||", "%%")` 在最早的 top-level 分隔符处确定当前 operator，只继续切分同类 operator；`AnalyzeByJSoup.getStringList/getElements` 随后递归处理各 branch。组合语义为 `&&` 合并所有非空结果、`||` 首个非空结果短路、`%%` 按位置交错且行数由第一个非空结果限定。本地 `RuleExpressionTokenizer.splitByFirstTopLevelOperator` 与 `RuleCombinationEvaluator.evaluateNested/evaluateNestedResult` 的递归、优先级和交错边界一致；嵌套括号/方括号/引号/转义保护覆盖现有测试。静态对照，无代码修改、未执行测试。
+
+- **0951（RuleAnalyzer.trim 前缀清理语义）：** 对照固定上游 `RuleAnalyzer.trim()`，普通 legacy 根标记会连续消耗所有前导 `@` 与 ASCII 控制/空白字符，而非只去掉一个标记。本地 `normalizeLegacyRootMarker` 和 `@@` forced-default CSS 路径现统一使用相同 `dropWhile` 规则；保留显式 `@css/@xpath/@json/@regex/@js` 分派和根元素字面属性后缀；`@attr(...)` 按完整属性名读取，不作包装器解包（1031）。新增重复 `@@@` 与 `@ + tab + space` 两项输入的等价回归测试；`CssRuleEvaluatorTest` 累计 30 项。未执行 Gradle/单测/CI。
+
+- **0950（AnalyzeByJSoup scalar 输出与 URL 属性原始值审计）：** 对照固定上游 `getResultLast`：`@html` 会移除 script/style 后输出所选 Elements 的 outerHtml；`@all` 保留完整 outerHtml；`@text/@ownText` 直接用 Jsoup 提取；普通属性（包括 href/src）先返回原始 attr 值并去重。当前 `CssRuleEvaluator` 的 `@html/@all/text/ownText` 行为一致；主 `LegadoRuleExpressionDispatcher` 明确传 `resolveUrls=false`，所以 AnalyzeRule 的 href/src 保留原始相对值；可选 `resolveUrls=true` 仅用于 convenience selector API，不提前改变主规则链语义。0949 已对齐 textNodes ASCII trim。静态审计，无代码修改、未执行测试。
+
+- **0949（AnalyzeByJSoup scalar textNodes trim 语义）：** 固定上游 `AnalyzeByJSoup.getResultLast("textNodes")` 对每个 direct TextNode 使用 `trim { it <= ' ' }`，只裁剪 ASCII 控制字符/空格；本地此前使用 Kotlin `trim()`，会额外裁剪 NBSP 等 Unicode whitespace。现改为与上游相同的 predicate，并新增 `&nbsp;alpha&nbsp;` 回归测试，确保 U+00A0 保留。`CssRuleEvaluatorTest` 增至 29 项；未执行 Gradle/单测/CI。
+
+- **0948（AnalyzeByJSoup ElementsSingle 根索引与 special selector head 对齐）：** 固定上游 `ElementsSingle.getElementsSingle/findIndexSet` 对照本地 `LegadoElementIndex/CssRuleEvaluator`，补齐 `.0`、`!0`、`[0]` 等空 selector 根索引（空 head 取 `parent.children()`）；允许 `step=0` 并按上游归一化为窗口长度，因此只选 start；`class/tag/id/text` special head 按 `beforeRule.split('.')` 只取 `rules[0]/rules[1]`，分别调用 Jsoup `getElementsByClass/getElementsByTag/Collector(Evaluator.Id)/getElementsContainingOwnText`，移除此前非上游的多 class 交集扩展。新增 index root/zero-step 2 项、CSS special head/root index 1 项测试源码；未执行 Gradle/单测/CI。
+
+- **0947（BaseSource.putConcurrent / source key 更新契约审计）：** 固定上游 `BaseSource.putConcurrent(value)` 只调用 `updateConcurrentRate(getKey(), value)` 更新进程级记录，不直接改写 `concurrentRate` 属性；`BookSource.getKey()` 对应 `bookSourceUrl`，本地 engine `BookSource.id` 从 `LegadoBookSource.sourceId` 原样投影，非 URL/TTS key 也不做归一化。当前 `LegadoConcurrentRateLimiter.updateConcurrentRate` 已对齐 N/M、正整数、无效输入保留旧记录、保留既有窗口时间/频次的行为；`LegadoBookSourceCodec.toEngineSource()` 已透传 concurrentRate。**未完成边界：** Rhino/BaseSource 的 `java.putConcurrent` ABI 和来源管理更新时的调用仍在第三阶段；本阶段只提供 limiter 与更新入口，不伪造 BaseSource。静态对照，无代码修改、未执行测试。
+
+- **0946（AnalyzeUrl per-source concurrentRate limiter）：** 按固定上游 `ConcurrentRateLimiter.kt` 移植进程级 source-keyed request-frequency window：`N/M` 表示 M 毫秒窗口内最多 N 次；正整数表示 1 次/M 毫秒；空值/`0` 关闭；首请求占用一次，后续按频率计数、窗口到期重置，超额时 suspend `delay` 后循环重试，支持取消；新增 `updateConcurrentRate` 静态入口，保留既有窗口时间/频次。`SourceHttpGateway` 默认接入 `SourceRequestRateLimiter`，普通文本请求可通过 `skipRateLimit` 绕过；HTTP `type` 二进制请求仍限流，Base64 data URI 快速路径不占用限流记录。新增 gateway 1 项、limiter 5 项及 BookSource codec projection 1 项测试源码；`SourceHttpGatewayTest` 累计 22 项，`LegadoConcurrentRateLimiterTest` 5 项，`LegadoBookSourceCodecTest` 22 项；`BookSource.concurrentRate` 由 `LegadoBookSource.toEngineSource()` 无损透传；未执行 Gradle/单测/CI。**阶段边界：** `batch` 级预占位、blocking API、`java.ajaxAll` 的 skipRateLimit ABI 和 BaseSource.putConcurrent host wiring 仍留在第三阶段，不宣称已完成。
+
+- **0945（AnalyzeUrl URL-option 执行门禁审计）：** 对照固定上游 `AnalyzeUrl.init/analyzeUrl/getStrResponseAwait/getByteArrayIfDataUri`，URL option `js` 在 type/data URI 分支前执行；`type` 响应跳过 `bodyJs`、WebView 与 `webJs`，但 HTTP type 仍经过 `getResponseAwait`；Base64 data URI 需要 `type`，在 HTTP/CookieStore/并发限流之前直接返回；普通文本的 `webView/webJs` 在本地保持 fail-closed，避免伪装成已实现。以上执行顺序与当前 resolver/gateway 门禁一致。发现 per-source `concurrentRate` limiter 尚未接入，作为独立 AnalyzeUrl gap 登记到 0946 处理；不提前接生产 WebView/Rhino/BaseSource。
+
+- **0944（OkHttp 自动解压与 bounded response 上限审计；部分结论已被0995 supersede）：** 固定上游与本地均使用 OkHttp 5.4.0；旧结论“deflate 不做额外自定义解压”与 pinned `DecompressInterceptor` 不符，已由0995/0996纠正；旧 8 MiB HTTP/data URI cap 已由0997按用户上游兼容要求移除；大 payload 内存风险明确记录。当前 main 已按固定上游移除 HTTP response 与 base64 data URI 的本地 8 MiB 限制；大 payload 内存风险明确记录。未改源码、未运行测试/CI。
+
+- **0943（AnalyzeUrl HTTP status/retry/redirect response 元数据审计）：** 固定上游 `OkHttpUtils.newCallResponse` 与 `StrResponse` 对照本地 transport：2xx 直接返回；300–399 作为 redirect 结果不重试；其他已完成 HTTP status 在 retry 额度内重试；中间响应体消费并关闭后再重试；IOException 不由该 wrapper 重试。最终 `SourceHttpResponse` 保留 status code/message、最终 request URL、全部 response header values（含重复字段/Location）、解码 body 与原始 bytes；0939 已新增最终 redirect URL、Location 和重复 header 值回归测试。当前 `shouldRetryHttpResponse` 条件与上游一致，未发现需修改的代码差异。静态审计；未执行 Gradle/单测/CI。
+
+- **0942（固定上游 ICU charset detector 与 encodedQuery/encodedForm 静态审计）：** 复核固定上游 `NetworkUtils.encodedQuery/encodedForm` 的 256 字符 allowlist、合法 `%HH` 跳过规则及 `AnalyzeUrl.queryEncoder` RFC3986 safe set，与本地 encoder 完全一致，无需改动。为避免 0940 使用 Android ICU 与上游 fork 检测结果不一致，改为 vendoring 固定 commit 的 8 个 `io.legado.app.lib.icu4j` Java 源文件（保留 Unicode/IBM copyright/license 头），Android factory 改用该上游同包 `CharsetDetector`；新增 GB18030 HTML 检测 Android Instrumentation 测试源码 1 项。`LegadoResponseTextDecoder` 的注入式检测顺序不变；新增的 ICU 实现为固定上游源代码，不代表已编译或运行。未运行 Gradle/单测/Instrumentation/CI。
+
+- **0941（AnalyzeUrl charset 特殊值 escape 与空值语义）：** 固定上游 `AnalyzeUrl.encodeParams` 明确：charset 为 null/空串时按 UTF-8 并启用 already-encoded 检查；精确小写 `escape` 时不创建 Charset，按 UTF-16 code unit 使用 `EncoderUtils.escape` 输出 `%XX/%uXXXX`，且不跳过已有百分号编码。本地 encoder 已实现该规则，但 factory 之前错误地用 `Charset.forName()` 拒绝 `escape` 和空串。现仅对非空且非 `escape` 值调用 `Charset.forName()` 校验，保留 exact-case 上游行为；factory 回归测试覆盖 query、POST form、空 charset。修改现有 1 项测试源码，`SourceRequestFactoryTest` 仍为 30 项；未执行 Gradle/单测/CI。
+
+- **0940（AnalyzeUrl response charset 与 BOM/HTML 编码检测）：** 固定上游 `OkHttpUtils.ResponseBody.text()` 证明 `UrlOption.charset` 只用于 query/form 参数编码，不覆盖响应正文解码；响应顺序为移除 UTF-8 BOM → HTTP Content-Type charset → `<head>` 内 meta charset/http-equiv → `EncodingDetect` fallback → UTF-8。此前本地把 request charset 直接用于响应解码，且未移除 BOM/做 meta 检测。现将 `SourceHttpRequest.responseCharset` 明确改为 `requestCharset`（只表示请求参数编码），transport 响应解码不再读取该值；新增 `LegadoResponseTextDecoder`，按上游顺序解析，并由 Android factory 注入固定上游 `io.legado.app.lib.icu4j.CharsetDetector` fallback；source factory 对 text/type 两条路径都验证 request charset，type 仍走 hex 原始字节分支。新增 decoder 6 项、transport 1 项测试源码，factory 原有 charset 测试扩展为 text/type 双路径；当前 factory 30、transport 43、decoder 6，均未执行 Gradle/单测/CI。
+
+- **0938（AppConfig.userAgent 持久化与默认值接入）：** 对照固定上游 `PreferKey.userAgent`、`AppConfig.getPrefUserAgent()` 和 pinned `CronetMainVersion=152.0.0.0`，新增 Android `SharedPreferencesSourceHttpSettings`，持久化键名 `userAgent`，空白值回退到上游默认 Windows/Chrome UA；`BadcatReadingEngineFactory` 将该设置作为 live `defaultUserAgentProvider` 接入默认 OkHttp transport，并暴露 `sourceHttpSettings()` 供后续设置 UI 调用。新增 1 项 Android Instrumentation 测试源码，覆盖默认值、自定义持久化和空白回退，未执行。自定义注入的 `requestClient` 由调用者自行负责 UA 策略。
+
+- **0937（AnalyzeUrl HTTP 默认请求头与 User-Agent sentinel）：** 对照固定上游 `HttpHelper`，OkHttp application interceptor 现在按上游追加 `Keep-Alive: 300`、`Connection: Keep-Alive`、`Cache-Control: no-cache`；`User-Agent: null` 精确 sentinel 会移除显式 UA，允许 OkHttp 后续 fallback；新增可选 `defaultUserAgentProvider`，仅在请求未提供 UA 时调用，显式 source UA 优先。新增 transport 2 项测试源码，`OkHttpSourceRequestClientTest` 累计 41 项，未执行。**未完成项：** 上游 `AppConfig.userAgent` 的持久化设置和默认值尚未接入本地 Android 设置；当前未配置 provider 时仍使用 OkHttp 自身 UA fallback，不能宣称全局 UA 已完全兼容。
+
+- **0936（AnalyzeUrl XML response 与 bodyJs 分支顺序）：** 对照固定上游 `AnalyzeUrl.executeStrRequest` 与 `AppPattern.xmlContentTypeRegex`，补齐 XML Content-Type 匹配 `(application|text)/\\w*\\+?xml.*`；普通文本响应若为 XML 且 body 去空白后不以 `<?xml` 开头，则在原始 body 前加 `<?xml version="1.0"?>` 并直接返回，不执行 `bodyJs`；已有 XML declaration 时才继续执行 `bodyJs`。`type` 二进制响应不进入该分支。新增 `SourceHttpGatewayTest` 2 项测试源码，累计 21 项；未执行 Gradle/单测/CI。
+
+- **0935（AnalyzeUrl 非 URL 书源 CookieStore 命名空间）：** 固定上游 `AnalyzeUrl.init/setCookie` 在 source key 不是 URL 时以 `source.getKey()` 作为 CookieStore domain fallback；先合并该 source-key Cookie 与显式请求 Cookie（显式值覆盖 source-key 值），再由网络层合并请求 URL registrable-domain Cookie（URL-domain 值最终覆盖同名项）。本地此前只读取 URL 域名 Cookie，漏掉 TTS/非 URL source key。现为 `SourceHttpRequest` 增加可选 `cookieStoreKey`，factory 对非 HTTP(S) source id 透传；transport 通过内部 request tag 注入一次 source-key Cookie，并在发出首个 network request 前清除 tag，避免跨 redirect 重复注入；URL-domain Cookie 仍逐 network exchange 加载。Android CookieStore 的 get/set/replace/remove 与 memory fallback 支持非 URL namespace。新增 SourceRequestFactory 1 项、OkHttp transport 1 项、Android CookieStore helper 1 项测试源码；测试源码累计分别为 factory 30、transport 39、Android CookieStore 7，均未执行。固定上游静态对照 `AnalyzeUrl.kt`、`CookieManager.kt`、`CookieStore.kt`、`HttpHelper.kt`；未运行 Gradle/单测/CI。
+
+- **0934（AnalyzeUrl 代理与 CookieStore 残留上游对齐）：** `followRedirects` 与 `followSslRedirects` 按上游同步开关；proxy cache 仅按 ProxyConfig 复用跨 source/client cookie policy；CookieStore 无论保存开关都加载，只有 CookieJar marker 存在才保存响应；自动 CookieJar 回调 no-op；对齐 Cookie map 空名称/空值及 clear persistent-only。OkHttp transport 测试源码 38 项、Cookie adapter 5 项、proxy parser 8 项、SOCKS5 3 项、unsafe TLS 2 项、Android CookieStore 6 项；均未执行 Gradle/单测/CI。
+- **0933（AnalyzeUrl 代理/TLS/redirect/Cookie 上游兼容收尾）：** 已对齐 HTTPS downgrade/followSslRedirects、trust-all TLS/hostname verifier、registrable-domain 全局 CookieStore、persistent/session 分层、显式 Cookie 合并、CookieJar marker、每跳 response cookie 保存、4096 字符裁剪、set/replace/remove 语义、旧 source cookie 一次性迁移及 proxy client 跨 source cache。新增 transport/Cookie/TLS/app 测试源码；静态检查，未执行 Gradle/单测/CI。明确风险：证书/hostname 不验证、HTTPS 可降级、同域 Cookie 跨 source 共享。0934 又修正 redirect 开关耦合与 Cookie 保存/读取门禁。
+- **0932（AnalyzeUrl 代理/DNS/timeout/redirect/Cookie 组合审计）：** 固定上游静态对照确认 proxy+dnsIp 互斥、dnsIp 仅覆盖原始 host、redirect 其他 host 回退基础 DNS、proxy 路由跨 redirect 保持、timeout 派生一致，CONNECT/SOCKS5 取消与超时分别已有 0931/0927 测试源码。0933 已按用户要求修正上述两项差异并补齐 TLS/CookieStore 上游行为。未改源码、未新增测试、未执行 Gradle/单测/CI。
+- **0931（HTTP CONNECT 握手取消与超时）：** 新增 2 项 transport 测试源码，覆盖取消挂起 CONNECT 后关闭 proxy socket，以及 CONNECT 响应等待受 read timeout 限制；`OkHttpSourceRequestClientTest` 36 项。静态审查，未执行 Gradle/单测/CI。
+- **0930（HTTP proxy HTTPS CONNECT 与连接复用）：** 对照 OkHttp proxyAuthenticator/ConnectionPool 语义，新增 HTTPS CONNECT 407→Basic 认证与同一 source/proxy keep-alive 复用测试源码；`OkHttpSourceRequestClientTest` 34 项。静态审查，未执行 Gradle/单测/CI。
+- **0929（HTTP proxy 认证与跨 host 请求头）：** 对照固定上游 CookieManager 与 OkHttp redirect/authenticator 行为，跨 host redirect 移除 Authorization、保留显式 Cookie；HTTP proxy 首个 407 后发送 Basic，第二次 407 停止重试。新增 2 项 transport 测试源码，`OkHttpSourceRequestClientTest` 32 项。静态审查，未执行 Gradle/单测/CI。
+- **0928（代理重定向与 Cookie 域隔离）：** 审计上游与本地 OkHttp proxy client 的 redirect 路由；source-scoped proxy 在跨 host redirect 后保持生效，CookieJar 对每个 redirect URL 按域匹配，source cookie store 隔离。新增 1 项跨 host proxy redirect/Cookie domain 测试源码；`OkHttpSourceRequestClientTest` 30 项。静态审查，未执行 Gradle/单测/CI。
+- **0927（SOCKS5 代理连接生命周期）：** 对照固定上游 `Socks5Proxy.kt` 核对 connect timeout、握手 `SO_TIMEOUT`、delegate socket close、OkHttp `Call.cancel()` 与 SOCKS5 远端 DNS；本地实现保持上游语义，未发现生产 transport 修复缺口。新增 3 项 SOCKS5 tunnel 测试源码，`OkHttpSourceRequestClientTest` 29 项；factory 29 项、proxy parser 8 项、SOCKS5 protocol 3 项。均未执行 Gradle/单测/CI。
+- **0926（AnalyzeUrl HTTP/SOCKS 代理客户端）：** 对照固定上游 `HttpProxyConfig.kt`、`HttpHelper.getProxyClient/parseProxyConfig` 与 `Socks5Proxy.kt`，实现 HTTP/SOCKS4/SOCKS5 配置解析、HTTP 407 首次 Basic 认证、SOCKS5 RFC 1929 认证与远端 DNS。SourceHttpRequest 携带 proxy config；factory 消费精确小写 source-header `proxy` 并拒绝与 dnsIp 并用；OkHttp client 按 sourceId/cookie policy/proxy config 隔离。新增 parser 8 项、SOCKS5 protocol 3 项测试源码；factory 29 项、transport 26 项，均未执行 Gradle/单测/CI。
+- **0925（AnalyzeUrl source proxy header 边界）：** 消费精确小写 source-header `proxy`，空白值移除，非空值在代理 transport 未实现时 fail-closed；与 dnsIp 并用返回 INVALID_SOURCE，大小写行为与上游一致。新增 4 项 factory 测试源码，SourceRequestFactoryTest 26 项，未执行。
+- **0924（AnalyzeUrl dnsIp/resolveIp 主机限定 DNS）：** 对照固定上游 `AnalyzeUrlNetworkOptions.kt`，补齐逗号分隔 IPv4/IPv6 literal 解析、`resolveIp` 别名、仅对请求 URL 原始 host 覆盖 DNS、其他 host 回退基础 DNS；`dnsIp` 从 resolver 透传到 OkHttp request，并按请求创建 scoped `Dns`。新增 DNS helper 4 项、resolver 1 项、factory 透传断言和 OkHttp client 集成测试源码；LegadoUrlResolverTest 37 项、SourceRequestFactoryTest 22 项、OkHttpSourceRequestClientTest 20 项。仅静态检查，未运行 Gradle/单测/CI。
+- **0923（AnalyzeUrl type 请求方法语义）：** 对照固定上游 `getStrResponseAwait(type != null) → getByteArrayAwait() → getResponseAwait()`，确认二进制响应不走普通字符串请求分支；上游 `getResponseAwait()` 仅 POST 发 POST，其余方法（包括 HEAD）均发 GET。本地 `SourceRequestFactory` 原先把 type+HEAD 透传成 HEAD，已修正为 GET；普通文本 HEAD 仍保持 HEAD。新增 1 项 factory 回归测试，`SourceRequestFactoryTest` 累计 22 项。仅静态核对和源码检查，未运行 Gradle/单测/CI。
+- **0922（AnalyzeUrl type 二进制响应与 base64 data URI）：** 对照固定上游 `getStrResponseAwait/getByteArrayAwait`：非空 type 走原始字节路径并输出小写 hex，绕过 WebView/webJs/bodyJs，但保留 URL-option js 在取字节前执行；空白 type 归一为 null。`SourceHttpResponse` 新增可选 `bodyBytes`，普通文本响应仍按 charset 解码并同时保留原始 bytes；type HTTP 响应不做文本解码。base64 `data:` URI 在 transport 内联解码，不创建 HTTP 请求，按固定上游完整解码，不设本地 8 MiB 限制。data URI 工厂分支提前返回，跳过 headers/cookies/HTTP 参数构造；HTTP type 分支仍按 charset 编码 query/form，但不使用 charset 解码响应。新增 resolver 3 项、gateway 1 项、OkHttp transport 3 项测试源码；分别累计 36/19/19，均未执行 Gradle/单测/CI。
+- **0921（AnalyzeRule scalar HTML4 unescape 时序）：** 普通 scalar/string 链在最终字符串化后执行 HTML4 unescape；scalar URL 在 baseUrl/redirectUrl 处理前解码一次。initial payload URL 路径统一传原始值，避免双重解码；getStringList URL 列表不受 scalar 解码影响。新增 3 项回归测试源码，未执行 Gradle/单测/CI。
+- **0920（AnalyzeUrl 重试执行边界审计）：** resolver 默认 retry=0、负数归零且无 0–5 上限；transport 仅对非 2xx/非 3xx 的已完成 HTTP 响应重试，不在 wrapper 层重试 IOException；每次重试前响应已被消费并关闭。与固定上游 retry 合同一致。静态审计，未改代码、未运行测试/CI。
+- **0919（AnalyzeRule.getElements 初始 payload 保真）：** collection-root pipeline 原先以 `document.body` 初始化并将 body 字符串传给每段 @put；现以显式 `initialPayload.raw` 作为初始 Any?，并统一传入 CSS/XPath/JSONPath typed payload consumers 与 @put。新增 1 项 LinkedTreeMap JSONPath/原始对象 identity 回归测试源码；未运行 Gradle/单测/CI。
+- **0918（AnalyzeRule.getElement 初始 payload 与 CSS/XPath 组合结果审计）：** CSS typed combination 保留原生 Jsoup Elements，XPath typed combination 保留 JXNode 列表；replacement 对整个 stage result 的 toString() 统一执行。发现并修复 getElement adapter 未使用 initialPayload.raw 且 @put 引用未定义 originalContent 的缺口；current 与每段 @put 现共用显式原始 payload。仅静态审计/修复，未运行 Gradle、单测或 CI；不代表验证通过。
+- **0917（AnalyzeRule.getElement 初始 Any payload 与 Regex 首匹配）：** 起始 current 使用显式 initialPayload.raw；@put 使用原始对象；新增 Regex first-match API，未匹配返回 null、null capture 转 typed PARSE failure；新增两项回归测试源码，未执行。
+- **0916（AnalyzeRule.getElement 多段原生对象链）：** 实现多段 SourceRule 顺序循环，按上游执行 @put/makeUpRule/null 检查/mode dispatch/replacement；CSS Elements、XPath JXNode list、JSON raw object、Regex 首条 capture row、JS raw callback、WebJS object/null decode 均保留类型，replacement 才转 String。新增两项多段链回归测试源码；dispatcher 测试源码更新为 53 项，未执行。
+- **0914（AnalyzeUrl retry）：** 对齐固定上游 nullable Int 默认 0、负数 clamp 到 0、无 5 次上限；resolver/factory/transport 0–5 校验已移除，新增回归测试源码；未执行 Gradle/单测/CI。
+- **0913（AnalyzeUrl 空白 body/headers）：** 对齐固定上游 `UrlOption.setBody/setHeaders` 的空白归一化；空白 body→null、空白 headers→空配置，新增 1 项 resolver 回归测试源码；未运行 Gradle/单测/CI。
+- **最新 Stage 1 CI：** Run #85（Actions ID `48827754610`）失败于 `integration-contract:compileKotlin`；dispatcher 空规则分支结果类型与 XPathRuleEvaluator 的 Jsoup `Tag` 导入错误已在当前 main 修复，修复后未重新编译/验证。测试步骤和后续 Rhino/KSP/Room/Instrumentation 步骤均未执行。
+
+- 唯一开发分支：`main`；exact HEAD 每次开始任务时从 GitHub 实时读取。用户已明确停止重复代码审查/去重，当前唯一目标为完成第二阶段。
+- Run #5795（Actions ID `48879557006`）已结束，Android debug build 失败；由文档 push 自动触发，不是 Legado Stage 1/兼容性验证证据。
+- 固定 Legado 上游：`330e606c4d57e08adc056ff8ab7a4132c784da9a`。
+- 最新第三类登记：0931（0601–0931 共 331 条）。
+- **第 1 阶段已正式验收通过：** Run #32 attempt 2（Actions ID `48662230003`，SHA `20d20e29`）完整成功；集成契约 524/524、Room JVM 15/15、Android Room Instrumentation 65/65，全部 0 failures/errors/skipped；Rhino 固定依赖/扩展源码校验、KSP/schema export、Instrumentation 编译成功，artifact 含真实生成的 `LegadoCoreDatabase/1.json`。
+- **当前开发阶段：六阶段第 2 阶段——完整 AnalyzeRule / AnalyzeUrl。0902 已增加显式初始 payload typed contract，并实现 NativeObject / LinkedTreeMap scalar 与 list 快捷分支及 dispatcher 路由；0903 已核对 NativeObject 参数数量/分派顺序并保护 host callback 异常和取消边界；0904 已修正 getStringList nullable 输出与 LinkedTreeMap pre-makeUpRule raw key 语义；0905 已补 scalar HTML entity unescape、NativeObject JS/JSONPath list 保真、逐项 replacement 和 URL list 测试；initial payload adapter 测试源码累计 32 项，未执行；0906 已修正 NativeArray/NOT_FOUND adapter 与 getStringList 返回类型契约。** 0850–0851 新增 syntax-only parser 与边界 fixtures；0852 接入静态 selector 子集。parser 13 项、dispatcher 58 项、preparer 15 项、Regex evaluator 25 项、CSS evaluator 27 项、XPath evaluator 14 项、JSONPath evaluator 20 项、JSONPath result adapter 7 项、JSONPath scalar/list rule adapter 6 项、组合 evaluator 11 项、collection pipeline 21 项、collection stage value 11 项测试源码；AnalyzeRule URL adapter 10 项、LegadoUrlResolver 37 项、SourceHttpGateway 19 项、SourceRequestFactory 26 项、LegadoUrlParameterEncoder 13 项、OkHttpSourceRequestClient 20 项；均未执行。当前 selector-only bounded adapter 仍不是完整上游实现；0857 已新增 callback-driven SourceRule preparer，0858 补齐混合运算符/捕获组边界，0859 已接入受控 scalar/string 与 collection-root dispatcher；0860 新增独立 Regex collection 二维捕获行 API。0861 修正 @CSS direct mode 与 SourceRule href/src raw/dedup；0862 补 JSONPath innerRule 插值与空字符串保序；0867 修复 CSS collection `&&`/`%%` 分支失败传播并保留 `||` fallback；0868 对齐 JSONPath collection 列表/null 语义；0869 对齐 XPath XML/HTML 解析上下文与表格片段包装；0870 新增原始 JXNode typed collection API 和 XPath-only SourceRule 分派入口。0892 已新增多段 collection pipeline；JS raw Any?/WebJS object-list callback contract 已定义，但默认 fail-closed，生产 Rhino/WebView host 尚未接入。collection 的 makeUp token 与 replacement suffix 仍不执行。XPath evaluator 已新增返回 List<JXNode> 的 typed collection API，保留 Element/String/Number/Boolean/Date 等节点值类型；旧 List<String> API 作为兼容层保留。XPath-only SourceRule 分派入口已新增，但尚未接入生产 AnalyzeRule.getElements 全链路。0871 已对齐 AnalyzeRule scalar URL 结果首项选择、空值回退 baseUrl、redirectUrl 绝对化和 javascript/data URL 边界；新增 6 项测试源码未执行，尚未接入生产 dispatcher/gateway。0872 修复 SourceRequestFactory 对 origin/serverId 的 named-argument 签名不匹配，并将元数据写入 SourceHttpRequest；既有测试包含对应断言但未执行。0873 对齐 AnalyzeUrl 可选网络 options 的 timeout/followRedirects/webView truthiness、dnsIp/resolveIp/type/webJs 空值边界及 charset/origin/js/bodyJs 空白归一化；新增 5 项 resolver 测试源码，LegadoUrlResolverTest 累计 28 项，未执行。0874 对齐 AnalyzeUrl.init 对 source baseUrl 的首个逗号+对象 options 后缀剥离；新增 2 项 resolver 测试源码，LegadoUrlResolverTest 累计 30 项，未执行。0875 对齐 URL option headers 的 null/字符串/数字/布尔标量字符串化；新增 1 项测试源码，LegadoUrlResolverTest 累计 31 项，未执行，复杂对象/数组仍 fail-closed。0876 对齐 URL option js null 时保留已解析 URL、bodyJs null 时转换为字符串 null；新增 2 项 SourceHttpGateway 测试源码，累计 13 项，未执行。0877 对齐 URL option js/query 编码时序；0878 对齐 header 大小写敏感覆盖与 addHeader 追加；0879 对齐 GET/HEAD query、POST form/body、Content-Type 和空 body；0880 补齐 URL js/bodyJs Failure 与 CancellationException 传播。新增测试源码分别为：SourceRequestFactory 21 项、encoder 13 项、OkHttp transport 15 项、gateway 18 项；均未执行。0881 新增 evaluateSourceRuleUrl 静态 SourceRule URL-mode 入口，将 selector dispatcher 输出接入 scalar URL 首项/baseUrl/redirectUrl 适配；新增 3 项 dispatcher 测试源码，累计 44 项，未执行。0882 新增 resolveListResults/evaluateSourceRuleUrls，对齐 getStringList(isUrl=true) 的逐项绝对化、空绝对结果过滤与绝对化后去重；空列表不回退 baseUrl。新增 3 项 URL adapter + 2 项 dispatcher 测试源码，adapter 9 项、dispatcher 46 项，未执行。0883 固定上游审计确认 collection-root 只执行逐段 @put，不调用 makeUpRule 或 replacement suffix。0884 新增 LegadoCollectionStageValue、原生 CSS Elements/JSON Any? 结果适配和单段 typed dispatcher；新增 12 项测试源码未执行。JS/WebJS raw host values 与组合 typed branches fail-closed。0885 固定上游消费者审计确认 CSS/XPath/JSON/Regex 的 typed 输入规则；0886 纠正清单中“先做多段 dispatcher”的旧指令。0888–0890 已分别补齐 CSS/XPath/Regex typed payload consumers；0891 复核四种模式输入矩阵；0892 新增多段 collection pipeline 与 raw JS/WebJS typed callback contract，并补 JSONPath typed payload 组合规则。生产 Rhino/WebView host 尚未实现 raw callback；所有新增测试源码均未执行。
+- Book/BookChapter/SearchBook DAO 尚未接入 search/detail/TOC 生产读写路径，归属第 4 阶段统一执行链。
+- Rhino 扩展 API、BaseSource 与 JS lifecycle 属第 3 阶段；PoC-3 仍 NOT APPROVED，生产 nested `java.ajax` 保持 fail-closed。
+- 不进入第二层八大类完整验收；仍受单独授权约束。
+- **最新实现 0922：** type 非空时执行 raw-byte lowercase-hex 响应，忽略 WebView/webJs/bodyJs 和响应 charset 解码，但保留 URL-option js；普通文本响应保持解码并额外保留原始 bytes。base64 data URI 在 transport 内联解码，按固定上游完整解码，不设本地 8 MiB 限制，不发起 HTTP 请求。新增 resolver/gateway/OkHttp 测试源码 3/1/3 项，累计 36/19/19，未执行 Gradle/单测/CI。
+- **最新审计 0921：** 对照固定上游 AnalyzeRule.getString 的最终返回路径，补齐普通 scalar 链末尾 HTML4 unescape 与 scalar URL 在 URL 解析前单次 unescape；initial payload URL 分支避免重复解码。新增 3 项回归测试源码，未执行 Gradle/单测/CI。
+
+当前测试源码尚未运行。AnalyzeUrl 的 getInputStreamAwait、getErrResponse/getErrStrResponse、upload、Glide/Media 与 getSource/getTag/put/get/isPost 等未接 API 依赖 BaseSource/Rhino/Android host ABI，留第三阶段；第二阶段下一步核对 `@CSS:` 显式前缀在 scalar 与 object/collection 路径的语义差异。
+
+## 最新任务简记
+
+- **0911（AnalyzeRule collection-root 最终解包审计）：** 固定上游 List/Array/NativeArray 解包与 null/NOT_FOUND 过滤时序已静态对照；中间阶段保留原始对象身份，NativeArray 延迟读取。发现生产 Rhino runtime 未接入 `fromRhinoResult`/真实 NOT_FOUND reader，真实 NativeArray 可能在最终解包被丢弃。未改代码、未运行测试/CI。下一步 0914 继续盘点第二阶段剩余静态缺口；生产 host adapter 延后至第三阶段。
+- **0910（AnalyzeByJSonPath getObject/getList 与 collection 入口）：** 固定上游 `getObject` 原样返回 `ctx.read(rule)`，不转换类型；`getList` 严格接受 List 并复制 ArrayList，非 List/数组/标量/null/读取异常回退空列表。`getList` 组合 `&&/||/%%` 跳过空分支、`||` 首个非空短路、`%%` 按首个非空列表长度交错并跳过 null；`getElement` JSON mode 用 getObject，`getElementsRaw/getElements` 用 getList。collection pipeline 已统一复用 `LegadoJsonPathResultAdapter.parse/getList`，ReadContext复用、String/原生对象解析遵循上游，不再接受 Java Array。补充 getObject raw typed API；在现有测试中扩展异常/空值/Array边界，无新增测试方法。未运行 Gradle/测试/CI，生产 Rhino host 未接线。
+- **0909（AnalyzeByJSonPath innerRule 与 scalar/list 组合）：** 固定上游 splitRule 先选最早顶层运算符，再按同一运算符切分并递归；scalar getString 只识别 &&/||，list getStringList 识别 &&/||/%%。scalar && 顺序拼接非空分支并换行，|| 首个非空短路；list && 顺序拼接、|| 首个非空短路、%% 按位置交错且受首个非空列表长度限制。innerRule 仅替换返回非空值的平衡 {$...} token，未解析 token 按上游 innerRule 游标推进规则保留，无成功替换时回退完整原规则。读取异常按 API 回退空字符串/空列表。新增隔离 LegadoJsonPathRuleAdapter 和 6 项测试源码，未执行 Gradle/测试/CI；生产 Rhino host 未接线。
+- **0908（AnalyzeByJSonPath raw result 与 scalar/list 解包）：** 固定上游 parse 对 ReadContext/String/其他对象的处理；新增 raw JSONPath read 保留 Any?，并分别对齐 getString（List 换行拼接、scalar/null toString）、getStringList（List 逐项 stringify、scalar/null 单项列表）与 getList（仅 List，复制 ArrayList；非 List 返回空列表）的结果形状。raw read 保留 typed Failure，便于诊断；各转换 API 对读取错误回退上游默认空结果。确认 NOT_FOUND 过滤只属于 AnalyzeRule.getElements 的 JS collection 最终解包，不属于 JSONPath analyzer。新增 7 项测试源码，未执行 Gradle/测试/CI。
+- **0907（第二阶段 NativeObject raw result 与 preparer callback 边界）：** 固定上游 `getString/getStringList` 与 `SourceRule.makeUpRule`：NativeObject scalar JS/JSONPath 结果按对象 `toString()`、null 为空串；list 路径 String 拆行、List 仅执行擦除后的 `as? List<String>`，非 List/null/Undefined/NOT_FOUND/数组普通模式返回 null、URL 模式返回空列表。修正 preparer 的 @put、@get、nested-rule 与 JS 插值回调异常为 typed Failure，CancellationException 原样传播。新增 initial payload 3 项（累计32）和 preparer 3 项（累计15）测试源码，未执行 Gradle/测试/CI。
+- **0906（第二阶段 Rhino typed result adapter 与 getStringList 类型契约）：** 固定上游 `getStringList` 最终分支：null→null；String→按换行拆分；URL 模式只对 List 逐项绝对化、非 List→空列表；非 URL 模式为擦除后的 `as? List<String>`，不 stringify 列表项。NativeArray/Array/Scriptable.NOT_FOUND 等非 List 值不会被当作 Java List。initial payload evaluator/URL dispatcher 已对齐 nullable List<String> 返回。新增显式 Rhino collection adapter：固定 NativeArray 精确类名、host 注入 NOT_FOUND identity 与元素读取 callback；原生 NativeArray 保持跨段 identity，元素读取 callback 延迟到最终解包以观察后续 JS 修改，再过滤 null/NOT_FOUND；异常 typed Failure、取消原样传播。pipeline 支持 adapter wrapper。新增测试源码：initial payload 29、collection stage 11、pipeline 20；未执行 Gradle/测试/CI。
+
+- **0905（第二阶段初始 payload 标量解包与列表结果矩阵）：** 对照固定上游 `AnalyzeRule.getString/getStringList`，补齐 NativeObject/LinkedTreeMap scalar stringification 后 HTML entity unescape；固定 jsoup Parser entity decoder，覆盖 named/numeric entities。补齐 NativeObject JS/JSONPath List 原样保留、list replacement per-item、URL list absolute/dedup tests。测试源码累计 29 项；未运行 Gradle/测试/CI。
+
+- **0904（第二阶段 getStringList nullable 与 LinkedTreeMap 原始键语义）：** 对齐固定上游 null/非 List/String/List/URL list 输出契约；String 先按换行拆分，非 URL 非 List 返回 null，URL 非 List 返回空列表，URL List 绝对化/过滤空项/去重。新增 `ParsedLegadoSourceRule.rawRule` 保存 SourceRule 构造后、makeUpRule 前的原始 key（剥离 mode prefix/@put，但保留 suffix 和动态 token）；LinkedTreeMap scalar/list shortcut 改按 rawRule 直接取值。新增 4 项测试，initial payload adapter 测试累计 20 项；未执行 Gradle/测试/CI。 
+
+- **0903（第二阶段 NativeObject 参数数量与 host callback 边界）：** 对照固定上游 `330e606c` 的 `getParamSize() == ruleParam.size` 与 NativeObject 首段顺序，确认 put→makeUpRule→JS/JSON→paramCount>1 返回展开规则→property lookup；补参数数量矩阵测试。为 makeUpRule、JS、JSONPath、property callbacks 增加 typed exception boundary，CancellationException 原样传播。新增 6 项测试源码，initial payload adapter 测试累计 16 项；未运行 Gradle/测试/CI，生产 Rhino host 未接线。
+
+- **0902（第二阶段 NativeObject / LinkedTreeMap 初始 payload 快捷分支）：** `SourceDocument.initialPayload` 增加显式分类类型；仅接受固定 Rhino NativeObject / Gson LinkedTreeMap 精确运行时类型。LinkedTreeMap 按首条 SourceRule key 直接访问，跳过 @put/makeUpRule/selector/replacement；NativeObject 通过 host callbacks 执行属性/JSONPath/JS，并保留 raw 对象身份。scalar getString 与 list getStringList 均实现，URL scalar/list 语义分别沿用已有 URL adapter。dispatcher 已接 scalar string、scalar URL、URL-list 入口。新增 10 项测试源码；未运行 Gradle/单元测试/CI，生产 Rhino host 尚未接线。
+
+
+- **0901（第二阶段 scalar JS 原始结果保真）：** 新增 raw `Any?` scalar JS callback；JS mode 保留 null 与原始对象，null 跳过 replacement，未替换对象可原样传递至下一 JS segment；新增 2 项 dispatcher 测试源码，累计 49 项，未执行。0902 已完成 SourceDocument 初始 payload typed contract、NativeObject/LinkedTreeMap scalar 与 list 快捷分支及 dispatcher 路由。
+
+- **0900（第二阶段 @get 变量作用域与初始 payload 分支审计）：** 固定上游变量读取优先级 localBindings（含显式空值）→ bookName/title → chapter/book/ruleData/source 首个非空值；写入优先级 chapter→book→ruleData→source。当前只有 context callbacks，无生产变量 owner；补接口契约和 1 项 @get 委托/空值测试源码，未执行。NativeObject 与 LinkedTreeMap 的初始内容快捷分支要求保留 Any?，当前 SourceDocument String body 无法表达；scalar JS callback 也无法表达 null/原始对象。replacement 顺序确认 put→makeUpRule→null 检查→selector→suffix（suffix-only 跳过 selector）；LinkedTreeMap 例外直接取首 key。未运行 Gradle/测试/CI。
+
+- **0899（第二阶段标量 @put 原始内容作用域）：** scalar preparer 分离 @put 的原始 content 与 makeUpRule 当前阶段 content；dispatcher 每段以 document.body 作为 putContent。新增 1 项 dispatcher 测试源码，累计 47 项，未执行。
+- **0898（第二阶段标量 JS 插值原始值语义）：** 新增原始标量插值回调 contract，按上游规则省略 null、保留 String、格式化整数 Double、对其他对象调用 toString()；新增 1 项 preparer 测试源码，累计 11 项，未执行。
+- **0897（第二阶段标量 makeUpRule 动态片段顺序）：** 对齐上游逆序求值、正序拼接；修正嵌套规则前缀识别，单斜杠路径不再误判为嵌套规则。新增 2 项 preparer 测试源码，未执行。
+- **0896（第二阶段 NativeArray collection 中间态身份与最终解包）：** 对照固定上游 `AnalyzeRule.getElements` 的 List/Array/NativeArray/null/`Scriptable.NOT_FOUND` 最终分支；新增跨段测试验证 host-confirmed NativeArray 原始对象身份传给下一 JS stage，并由显式 wrapper 在最终阶段解包。新增 1 项 pipeline 测试源码，累计 18 项，未执行；生产 Rhino adapter 尚未接线。
+- **0895（第二阶段各 selector mode collection 组合语义）：** 完整 pipeline 入口新增 CSS/XPath/JSONPath 的 `||` fallback 与 `%%` interleave 回归，以及 Regex `&&` 多段抽取语义回归。新增 4 项 pipeline 测试源码，累计 17 项，未执行；生产 Rhino/WebView callbacks 仍 fail-closed。
+- **0894（第二阶段跨模式 typed collection pipeline 输入矩阵）：** 新增 CSS Elements → raw JS identity → XPath JXNode，以及 JSONPath Map 列表 → raw JS HTML 转换 → CSS Element 两条跨段测试链路。新增 2 项 pipeline 测试源码，累计 13 项，未执行；生产 Rhino/WebView raw callbacks 仍未接入。
+- **0893（第二阶段 SourceRule collection 多段切分与 @put 时序核对）：** 固定上游 `splitSourceRule` 先扫 JS_PATTERN、再扫 WebJS_PATTERN；`getElements` 对每段先执行 putRule，再判断当前 result 是否为 null；putRule 的 value 由 `getString(valueRule)` 求值，使用 AnalyzeRule 原始 content。当前 pipeline 已在每段 null-check 前以原始 `document.body` 执行 @put。新增 2 项测试源码，覆盖跨段 @put 原始 content 作用域与 null 中间结果后仍执行 @put；pipeline 测试源码累计 11 项，未执行。
+- **0892（第二阶段 typed collection pipeline）：** 新增 `LegadoCollectionPipelineEvaluator` 与 dispatcher 入口，按 SourceRule 段逐段执行 `@put`，分派 DEFAULT/XPATH/JSON/REGEX/JS/WEB_JS 并传递原生 typed payload；collection-root 不执行 makeUpRule/replacement suffix。增加 raw JS `Any?` 与 WebJS object-list callback contract，默认 fail-closed，生产 Rhino/WebView 尚未接入。JSONPath typed payload 增加 `&&`/`||`/`%%` 组合支持。新增 pipeline 9 项、stage value 7 项、JSONPath 2 项测试源码，未执行；补齐 null 中间值跳过后续阶段及 host-confirmed NativeArray 对象身份保留/最终解包。
+- **0891（第二阶段 typed consumer 输入矩阵审查）：** 核对 CSS/XPath/JSONPath/Regex 各自 typed payload consumers；没有名为 `evaluateCollectionPayloadStage` 的通用方法，统一执行入口由 0892 pipeline 提供。
+- **0890（第二阶段 Regex typed payload consumer）：** 新增 `evaluateSourceRuleRowsFromPayload`，按上游 `res.toString()` 处理输入并保留二维捕获行；新增 1 项测试源码，未执行。
+- **0889（第二阶段 XPath typed payload consumer）：** 新增 `evaluateNodesFromPayload`，原生接受 JXNode、Document、Element、Elements；新增 3 项测试源码，未执行。
+- **0888（第二阶段 CSS typed payload consumer）：** 新增 `evaluateElementNodesFromPayload`，原生复用 Element/Element-backed JXNode，其他输入按上游 `toString()` 解析；新增 3 项测试源码，未执行。
+- **0887（第二阶段 JSONPath typed payload consumer）：** 新增 Any 原生 payload 输入入口，ReadContext 复用、String 解析、其他对象直接 JsonPath.parse(Any)，新增 3 项测试源码未执行；CSS/XPath/Regex 的后续 typed consumer 已分别登记于 0888–0890。
+- **0886（第二阶段 collection typed consumer 实施门槛）：** 统一 Quick Start/CI Summary 的顺序，先实现 typed consumer adapters 与输入矩阵测试，后实现多段 dispatcher；禁止把 typed payload 通用字符串化。仅文档纠偏与源码边界复核，无代码/测试执行。
+- **0885（第二阶段 collection typed consumer audit）：** 对照固定上游确认 CSS、XPath、JSONPath、Regex 消费前一阶段 Any typed payload 的构造器行为；本地仍需 mode-specific adapters，未改代码/未运行测试。
+- **0884（第二阶段 AnalyzeRule typed collection stage）：** 新增类型化中间值 contract，保留 Jsoup Elements、JXNode、JSON Any?、Regex capture rows、WebJS object list、JS raw value/NativeArray adapter；CSS 增加原生 Elements API，JSONPath 增加 raw values API，dispatcher 新增单段 typed stage 入口。支持静态 CSS/XPath/JSONPath 与 Regex，逐段 @put；不执行 makeUpRule/replacement。JS/WebJS 和 mixed-type combination fail-closed。新增 12 项测试源码，未执行。
+- **0883（第二阶段 AnalyzeRule collection-root 上游语义审计）：** 固定上游 getElements 逐段 putRule 后按 Mode 生成 Any typed 中间结果；不调用 makeUpRule、不执行 replacement suffix；最终解包 List/Array/NativeArray 并过滤 null/NOT_FOUND。仅静态对照，未改代码/未运行测试。
+- **0882（第二阶段 AnalyzeRule URL 列表结果）：** 新增 URL 列表适配与 SourceRule dispatcher 入口，对齐逐项绝对化、空结果过滤、绝对化后去重；新增 3 项 adapter + 2 项 dispatcher 测试源码，未执行。
+- **0881（第二阶段 AnalyzeRule scalar URL 结果接入）：** 新增静态 SourceRule URL-mode dispatcher 入口，连接 selector 输出与首项/baseUrl/redirectUrl 适配；新增 3 项 dispatcher 测试源码，未执行。
+- **0880（第二阶段 AnalyzeUrl 脚本失败/取消传播）：** 新增 4 项 gateway 测试源码，覆盖 URL js/bodyJs Failure 和 CancellationException 原样传播，未执行。
+- **0879（第二阶段 AnalyzeUrl GET/HEAD/POST 编码）：** 对齐 query/form 编码、精确 Content-Type、null/空白 body 与 JSON/XML 默认媒体类型；新增 3 项 encoder + 2 项 factory 测试源码，未执行。
+- **0878（第二阶段 AnalyzeUrl header 大小写语义）：** 精确键名覆盖、大小写不同的 header 并存，transport 使用 addHeader；新增 transport 测试并更新 factory 断言，未执行。
+- **0877（第二阶段 AnalyzeUrl URL js/query 编码时序）：** 新增 urlForScript 原始 query 通道，URL js 在 query 编码前读取原值，脚本返回后再由请求工厂按 charset 编码；新增 1 项 resolver + 1 项 gateway 测试源码，未执行。
+- **0876（第二阶段 AnalyzeUrl URL js/bodyJs null 语义）：** URL js null 保留原 URL，bodyJs null 转字符串 null；新增 2 项 SourceHttpGateway 测试源码，累计 13 项，未执行。
+- **0875（第二阶段 AnalyzeUrl URL option headers 值转换）：** headers null/字符串/数字/布尔标量值按上游 toString 语义转成文本，复杂对象/数组 fail-closed；新增 1 项测试源码，resolver 测试累计 31 项，未执行。
+- **0874（第二阶段 AnalyzeUrl baseUrl options 边界）：** 对齐 source baseUrl 首个逗号+JSON 对象 options 后缀剥离，不把 baseUrl options 当作当前请求 options；新增 2 项测试源码，resolver 测试累计 30 项，未执行。
+- **0873（第二阶段 AnalyzeUrl 可选网络 options 语义）：** 对齐 timeout/followRedirects/webView 与可选 dnsIp/resolveIp/type/webJs、charset/origin/js/bodyJs 的空值边界；新增 5 项 resolver 测试源码，LegadoUrlResolverTest 共 28 项，未执行。
+- **0872（第二阶段 AnalyzeUrl 元数据请求透传修复）：** 修复 SourceRequestFactory 私有 createRequest 缺少 origin/serverId 参数及 SourceHttpRequest 构造漏传的问题；既有 factory 测试包含对应断言，未执行。
+- **0871（第二阶段 AnalyzeRule scalar URL 结果语义）：** 新增独立 URL 结果适配器，复现 JSoup getString0 首项/空串与 AnalyzeRule isUrl 空值回退 baseUrl、非空值按 redirectUrl 绝对化；HTTP(S)/base64 data URL 保留，redirectUrl 存在时 javascript 前缀返回空串；新增 6 项测试源码，未执行，尚未接生产 dispatcher/gateway。
+- **0870（第二阶段 XPath typed collection 节点保真）：** 新增 evaluateNodes 原始 JXNode 列表 API、旧字符串兼容层与 XPath-only SourceRule 分派；新增 4 项测试源码，XPath evaluator 共 11 项，均未执行；生产 AnalyzeRule.getElements 链尚未连接。
+- **0869（第二阶段 XPath 解析上下文与 collection 回归）：** 对照固定上游 `AnalyzeByXPath.strToJXDocument` 与 `SourceHtmlParser`，XML 声明使用 XML parser，HTML 使用 Legado TagSet，补齐 `</td>`/`</tr>`/`</tbody>` 表格片段外壳；新增 3 项 XPath 测试源码，XPath evaluator 测试源码累计 7 项。JXNode collection 仍字符串化，未实现上游原始节点列表语义；未执行测试。
+
+- **0868（第二阶段 JSONPath collection 列表语义）：** 按固定上游 `getList()` 只接受列表/数组结果，拒绝将标量/对象包装为单元素列表；保留 null 槽位和重复项，`%%` 合并时跳过 null。新增 2 项 JSONPath evaluator 测试源码，未执行。
+
+- **0867（第二阶段 CSS collection 组合错误传播）：** collection 选择器改用结果感知组合执行；`&&`/`%%` 分支失败向上传播，`||` 继续允许有效 fallback。新增 1 项 CSS evaluator 测试源码，未执行 Gradle/测试/CI。
+
+- **0866（第二阶段 AnalyzeUrl 元数据贯通）：** 将 origin/serverID 从 LegadoResolvedUrl 传递到 SourceHttpRequest，保留为上层来源/WebDAV 元数据，不映射 HTTP header/body。新增 factory 传播测试源码，未执行 Gradle/测试/CI。
+
+- **0865（第二阶段 AnalyzeUrl 元数据保真）：** 按固定上游保留 URL option origin 与 serverID 到 LegadoResolvedUrl，作为上层元数据而非 HTTP 请求字段；非整数 serverID fail-closed。新增 2 项测试源码，未执行 Gradle/测试/CI。
+
+- **0864（第二阶段 CSS SourceRule 值后缀边界）：** 对齐上游 `AnalyzeByJSoup.getResultLast`：scalar SourceRule 的默认 CSS 规则若无最终 `@value` 后缀返回空结果，不再擅自把裸 selector 当作 text；显式 `@CSS:` direct selector 必须带最终 value suffix，否则 fail-closed。通用 `CssRuleEvaluator` 继续保留旧版 bare-selector-to-text 便捷行为，避免破坏既有非 SourceRule 调用。新增 dispatcher 1 项测试源码；未执行测试。
+- **0863（第二阶段 JSONPath collection 值类型）：** 对照上游 `AnalyzeByJSonPath.getList` 的对象返回语义，collection adapter 对 String/Number/Boolean primitive 输出不再添加 JSON 引号，Map/List/Array 等复合值仍序列化为独立 JSON fragment，保持原始顺序和重复项；避免把字符串章节/书名误传成带引号的 JSON 文本。新增 JSONPath evaluator 1 项测试源码；未执行测试。
+- **0862（第二阶段 JSONPath 内嵌规则与空项保序）：** 对照固定上游 `AnalyzeByJSonPath.innerRule("{$.")`，补齐平衡 `{...}` 内嵌 JSONPath 求值、多 token 顺序替换、组合分支内插值和无成功替换时回退原 JSONPath；scalar JSONPath 列表保留空字符串项与原顺序，不再提前过滤；tokenizer 结构错误转换为受控 Failure，空 SourceRule scalar/collection 入口返回空结果。新增 JSONPath 5 项、dispatcher 2 项测试源码；未执行测试。
+- **0861（第二阶段 CSS selector 上游模式与属性值）：** 在解析结果中保留 `@CSS:` direct-CSS 标记，避免被误当成默认模式的 `@` 链式 selector；SourceRule scalar 提取 `href/src` 返回原始属性值，URL 绝对化留给 `AnalyzeRule.getString(isUrl)` / AnalyzeUrl；`href/src` 与普通属性一样过滤空值并去重。通用 CSS evaluator 保留默认 URL 归一化行为以兼容既有调用。新增 CSS 1 项、dispatcher 3 项测试源码；未执行测试。
+- **0860（第二阶段 Regex collection 捕获行）：** 对照固定上游 `AnalyzeByRegex.getElements`，新增二维捕获组行 API（group 0 + 全部捕获组），中间 `&&` 阶段拼接 full matches；加入 deadline/数量/输出上限。SourceRule 入口仅接受 all-in-one 冒号 Regex 单段规则并先执行 @put；动态 makeUp token/替换后缀/非 Regex 模式 fail-closed。Regex evaluator 新增 4 项、dispatcher 新增 2 项测试源码；未运行 Gradle/测试/CI。
+- **0858（第二阶段混合规则与 SourceRule 边界）：** 对照固定上游 `RuleAnalyzer.splitRule`，补充首个顶层分隔符驱动的混合 `&&`/`||`/`%%` 递归顺序夹具；修正 `$0` 必须保留字面量、`$1–$99` 才是捕获引用，并对齐捕获列表缺项/非列表回退；修正 `###` 首次替换无匹配返回空、无效正则返回 replacement。新增组合规则 2 项、parser 1 项、preparer 3 项测试源码；未运行 Gradle/测试/CI。
+- **0857（第二阶段 SourceRule 动态预处理登记，未验证）：** 新增回调驱动的 SourceRule preparer，按上游顺序执行 @put、@get、捕获组、{{ }} JS/规则引用，并在展开后解析替换后缀；新增 5 项测试源码。新增 ### 首次替换语义适配。未运行 Gradle/测试/CI，未接生产链。
+- **0856（第二阶段组合行数对齐登记，未验证）：** 对照固定上游修正 `RuleCombinationEvaluator` 三条 `%%` 路径，统一以首个非空分支长度限定交错行数；新增空首分支结果感知回归测试，修正 SourceRule 组合预期。未运行 Gradle/测试/CI。
+- **0855（第二阶段组合 SourceRule 执行登记，未验证）：** 静态 SourceRule scalar/collection-root 入口逐分支执行 `||` fallback、`&&` 拼接、`%%` 交错（行数受首个非空分支限制），并支持分支模式继承/覆盖；补充 CSS、XPath、JSON 组合测试。dispatcher 第二阶段新增测试源码累计 6 项，parser 11 项；未运行 Gradle/测试/CI。动态/脚本/正则/替换仍 fail-closed。
+- **0854（第二阶段组合规则边界登记，未验证）：** 静态 SourceRule 适配器检测顶层组合运算符，未接上游分支语义前拒绝误入单 selector evaluator；新增 1 项拒绝边界测试，dispatcher 测试源码累计 5 项。未运行 Gradle/测试/CI。
+- **0853（第二阶段集合根适配登记，未验证）：** 新增 evaluateSourceRuleElements，将静态 SourceRule 的 collection-root 结果分别交给 CSS/XPath/JSONPath 集合 evaluator；与 scalar 入口分离。新增 1 项集合根测试，dispatcher 测试源码累计 4 项；未运行 Gradle/测试/CI。
+- **0852（第二阶段静态适配登记，未验证）：** 将单段静态 SourceRule 映射到 CSS/XPath/JSONPath selector evaluator；动态变量、JS/WebJS、Regex、替换后缀和多段规则 fail-closed。补充 JSON 上下文跨片段传递、1 项 parser 和 3 项 dispatcher 测试源码。未运行 Gradle/测试/CI；完整 AnalyzeRule 仍未完成。
+- **0851（第二阶段测试源码登记，未验证）：** 新增 4 项固定上游 SourceRule 边界 fixture：malformed @put 清理、多段 @put 后值覆盖、capture-group 与 replacement suffix 隔离、额外 ## 尾段保留。parser fixture 总数 10 项；未运行 Gradle/测试/CI，未接 dispatcher。AnalyzeRule 仍未完成。
+- **0850（第二阶段源码登记，未验证）：** 对照固定上游 AnalyzeRule.splitSourceRule / SourceRule 与 AppPattern，新增 syntax-only parser，识别 Mode、JS/WebJS 片段、put/get/内嵌 JS、capture-group 和 replacement suffix；新增 6 项测试源码。未运行 Gradle/测试/CI，未接入生产 dispatcher；AnalyzeRule 仍未完成。
+
+- **0842：** 修复 ReplaceRule codec 缺省 `order` 错用 0 的问题，改为固定上游模型默认 `Int.MIN_VALUE`；新增缺省/显式 0 回归测试。ReplaceRule codec 测试源码 9 项，未执行，无 CI 通过证据。
+- **0843（验证证据）：** 专用 Stage 1 Run #24 的 539 项集成/JVM 测试全部通过，KSP/schema export 与 Android Instrumentation Kotlin 编译成功；Android Instrumentation 因模拟器安装完整性验证超时而 0 项运行。专用测试 workflow 已加入临时模拟器关闭包验证设置，Run #25 进行中；不能据此宣布第一阶段完成。
+- **0844（验证与修复）：** 专用 Stage 1 Run #25 实际运行 Android Instrumentation 64 项，35 通过、29 失败；539 项集成/JVM、KSP/schema export、Instrumentation Kotlin 编译成功。定位 Book/SearchBook 动态时间默认值重复解码导致 typed/raw 假阳性，以及测试夹具的 REPLACE 外键级联、缺失来源父行和断言错误。已补齐稳定 projection snapshot、动态字段校验、DAO UPDATE 与回归夹具；Android Instrumentation 源码 65 项，Run #26 正在验证。
+
+- **0840：** 对照固定上游六类 Rule 默认值/deserializer 语义，新增缺省属性、空对象、显式 null、legacy JSON-string 的完整契约矩阵；覆盖 ReviewRule.enabled=false 与 BookSource 规则属性整体 null。模型契约测试源码 63 项，未执行，无 CI 通过证据。
+- **0841（整轮静态审查，不是 CI 运行）：** 复核模型/规则/无损序列化/Room mapper 与 DAO/导入导出/迁移边界；未发现可由 pinned upstream 与当前源码直接证实的新缺陷。模型契约 63 项、Room JVM 15 项、Android Instrumentation 64 项均未执行；KSP/schema export 无产物；第一阶段仍 PARTIAL / NOT VERIFIED。
+
+
+- **0828：** 扩展 BookChapter/SearchBook 身份相等边界测试，补充不同章节 URL、不同搜索结果 bookUrl 不相等断言；测试源码未执行。
+- **0829：** 新增 `LegadoCoreModelStore.books()` 完整集合读取入口，单一事务验证全量 Book typed/raw 身份及字段投影后按 DAO 顺序返回；新增 future 字段与缺失 raw 拒绝测试源码，未执行。
+- **0830：** 新增 `LegadoCoreModelStore.bookSnapshot(bookUrl)`，同一事务读取 Book 与有序 TOC，校验全量 Book 与目标章节 typed/raw 完整性，避免分开读取造成跨刷新快照混合；新增无损/顺序/null 回归源码，未执行。
+- **0831：** 新增 `LegadoCoreModelStore.searchBook(bookUrl)` 单条 SearchBook 原子读取，校验全量 typed/raw 身份、来源父项及已知字段投影；新增 future 字段保留与 null 边界测试源码，未执行。
+- **0832：** 复核当前 Room 与迁移 owner：书源 facade 已委托 Room；Book/Chapter/SearchBook 仓储读取 API 已存在但尚未接入统一生产链；Badcat 收藏/文件夹/进度/书签/历史仍未迁移。`hhmss.db` 无仓库 schema 证据，原版数据只读。仅静态审计，无测试/CI 结果。
+- **0835：** 静态重新计数 Android Room Instrumentation 源码：核心持久化类 58 项、独立书源迁移类 5 项，合计 63 项；模型契约 59 项、Room JVM 契约 15 项不变。仅计数审计，未执行测试/Gradle/KSP/schema export，无 CI 通过证据。
+- **0836：** 修复显式 previousBookUrl 换源替换在目标 Book 已存在时漏校验旧 Book raw JSON 已知字段投影的问题；新增拒绝损坏旧快照并保留两侧 Book/TOC 的 Android Instrumentation 测试源码。核心 Room 测试源码 59 项、迁移 5 项，合计 64 项；未执行，无 CI 通过证据。
+- **0837：** 对照固定上游 `BookSource.kt` 修复本地 `LegadoUpstreamBookSource` 的身份相等/hashCode，改为仅按 `bookSourceUrl` 判断；新增相同 URL 元数据变化、hashCode、Set 去重及不同 URL 边界契约测试源码。模型契约测试源码 60 项，未执行，无 CI 通过证据。
+- **0838：** 对照固定上游 `ContentRule.toString()`，修复本地 `LegadoContentRule` 自动字符串表示泄漏 `rawJson` 且无条件输出批量字段的问题；按上游格式实现，并新增普通/批量规则回归契约测试源码。模型契约测试源码 61 项，未执行，无 CI 通过证据。
+- **0839：** 修复六类规则模型的 `equals/hashCode` 将内部 `rawJson` 纳入身份的问题；按 pinned upstream 持久字段计算相等和 hashCode，并新增六类规则回归契约测试源码。模型契约测试源码 62 项，未执行，无 CI 通过证据。
+
+- **0726：** 六类 BookSource Room rule converter typed round-trip、legacy JSON-string 和跨列错配测试。
+- **0727：** 六类规则编辑后无损导出与未知字段保留测试。
+- **0728：** Room 单一数据所有者、身份键、事务和迁移边界审计。
+- **0729：** 独立四实体 LegadoCoreDatabase、DAO、BookSource 单一 repository 和旧 AtomicFile 幂等迁移；源码已提交，未验证。
+- **0730：** 修复同 URL Book 普通更新误用 REPLACE 导致章节级联删除；Room 回归源码覆盖 TOC/future field 保留、raw 扩展级联与搜索结果过期清理，未执行。
+- **0731：** app 层四实体 Room 注解、主键/索引/外键/defaultValue 与 pinned manifest 对照测试，未执行。
+- **0732：** Book+TOC 替换触发唯一索引冲突时的事务回滚及 future raw 保留测试，未执行。
+- **0733：** 文件数据库 close/reopen 后四类模型记录及 future JSON 持久化测试，未执行。
+- **0734：** 对照上游 AppDatabase schema 113，修正 Book 五个字符串 SQL 默认值的 pinned manifest 与测试期望；未执行。
+- **0735：** 修正 Book.origin 的 SQL 默认值 manifest/测试期望为 `'loc_book'`；生产实体已匹配上游；未执行。
+- **0736：** 静态对照 pinned manifest 与上游 schema 113，四表列/类型/nullability/主键/索引/default/FK 全匹配；Room 实际 schema export 尚未执行。
+- **0737：** 增加 Room 数据库九表注册、版本/schema export 标志及四类 raw JSON 扩展精确父子键/CASCADE 契约测试；未执行。
+- **0738：** 新增四实体富字段 mapper 往返契约测试，覆盖 BookSource 规则、Book/ReadConfig、Chapter、SearchBook 非默认字段和嵌套值；未执行。
+- **0739：** 修复新 Book/BookSource 快照替换旧快照时旧未知字段丢失；增加递归顶层/嵌套字段合并，覆盖 JSON 字符串规则与对象规则切换，并新增模型及 Room 回归测试；未执行。
+- **0740：** 修复书源启用状态更新误用 REPLACE、级联删除 SearchBook 的问题；对已有书源改用与上游一致的 UPDATE，并新增搜索结果/raw 扩展保留测试；未执行。
+- **0741：** 修复 BookChapter 与 SearchBook 新快照替换时旧未知字段丢失；目录替换前捕获旧章节 raw 扩展，搜索结果更新按 bookUrl 合并未知字段；新增 Android Room 回归测试，未执行。
+- **0742：** 修复 previousBookUrl 换源/身份变更时旧章节 raw 扩展未迁移；替换前捕获目标与旧身份的章节扩展，按 URL+bookUrl 精确匹配、按 URL 回退；新增 Android Room 回归测试，未执行。
+- **0743：** 修复新 bookUrl 因 `(name, author)` 唯一索引隐式替换旧 Book 时，旧章节未知字段未被捕获的问题；将实际旧 Book URL 加入 raw 扩展候选并定义稳定回退优先级；新增 Android Room 回归测试，未执行。
+- **0744：** 修复父 Book 快照把 `readConfig` 显式置 null、但存储层保留旧本地 ReadConfig 时，嵌套 future 字段可能丢失的问题；在父对象替换嵌套模型时回退使用嵌套模型自己的 raw JSON，并新增模型层及 Room 回归测试，未执行。
+- **0745：** 对齐固定上游 `INITIAL_GSON` 的无类型 Map 转换，补充递归对象/数组适配及 Long/Double 数值策略；新增嵌套 Map 数值语义测试源码，未执行。
+- **0746：** 修复无修改模型往返仍重新格式化 JSON 的问题；当 typed baseline 与当前已知字段一致时直接返回原始 rawJson 文本，并新增精确文本往返测试，未执行。
+- **0747：** 修复 ReadConfig Room 列 converter 在校验后重新序列化 JSON、提前丢失原始文本格式的问题；改为直接从原始列文本解码并新增精确往返测试，未执行。
+- **0748：** 修复 Book/BookChapter/SearchBook 数组元素经 JsonElement.toString() 规范化的问题，新增原始对象切片扫描与测试，未执行。
+- **0749：** 修复 BookSource 数组导入丢失元素原始 JSON 文本的问题，新增原始对象切片与边界测试，未执行。
+- **0750：** 修复快照合并无字段补入时仍重写 incoming JSON；递归合并返回变更标记，no-op 保留原文，新增顶层/嵌套精确文本测试，未执行。
+- **0751：** 主 BookSource codec 复用共享受限导入器，保留单对象/数组元素原始文本；导出只重建外层数组分隔符，withEnabled no-op 与 engine projection 保留原文，新增 codec 回归测试，未执行。
+- **0752：** 修复无类型 Map 数字转换在 Long 边界的 Double 精度越界误判；改用 BigDecimal 精确判断整数与 Long 范围，新增上下界、越界和指数值测试，未执行。
+- **0753：** 六类 BookSource Room 规则 converter 增加 transient rawJson；解码保留原文/legacy JSON-string 内文，编码走 lossless，编辑已知规则字段时保留 future 字段；反射过滤 transient rawJson，避免与同名 future wire 字段冲突；新增回归测试，未执行。
+- **0754：** 修复同批次重复 bookUrl 的 SearchBook 快照只与数据库旧 raw JSON 合并、未与批次前项合并而丢失 future 字段的问题；按输入顺序合并、最后快照覆盖已知字段并保留前项未知字段，新增 Android Room 回归测试源码，未执行。
+- **0755：** 修复 SearchBook typed row 存在但 raw JSON 扩展缺失时仍继续覆盖、可能静默丢失 future 字段的问题；新增身份查询与 fail-closed 保护，并新增 Android Room 回归测试源码，未执行。
+- **0756：** 将 raw extension 缺失保护扩展到 Book/Chapter/SearchBook 读取、Book/TOC 更新和 BookSource catalog 读写；缺失扩展时显式失败而非返回不完整对象或静默隐藏 typed row，新增四组 Android Room 回归测试源码，未执行。
+- **0757：** 校验四类 raw JSON 扩展内容解码后的身份字段与 Room 行主键一致；空/非法 JSON 或身份错配时 fail-closed，新增 Android Room 回归测试源码，未执行。
+- **0758：** BookSource 启用/删除/catalog 读写前校验 typed/raw 全字段投影一致；raw 缺失、身份或已知列分歧时拒绝破坏性操作；旧 AtomicFile 迁移恢复仅剩 .bak 的最后提交版本，新增 Android Room 回归测试源码，未执行。
+- **0759：** Book、BookChapter、SearchBook 读写扩展 typed/raw 全部已知列投影一致性校验；BookSource 写入事务内二次校验；新增三类模型已知字段错配及 AtomicFile 损坏输入重试 Android Room 测试源码，未执行。
+- **0760：** BookSource setEnabled 的 typed/raw 读取、校验、状态变更和保存并入同一 Room transaction；catalog 双表集合/投影校验读取固定在同一只读事务快照；新增状态切换保留元数据/future 字段、AtomicFile 迁移幂等/重复 sourceId 处理 Android Room 测试源码，未执行。
+- **0761：** 修复 INITIAL_GSON 无类型数字转换 Double 回退路径引用未定义局部变量；扩展 `9007199254740993` 整数/整值小数精度测试，未执行。
+- **0762：** 修复 SearchBook 同批重复快照前项 rawJson 为空时跳过 Room 旧 raw extension 读取/完整性校验的问题；增加 future 字段保留与重复批次 fail-closed Android Room 测试，未执行。
+- **0763：** 对照固定上游 BookType.text=8，补齐 Book、BookChapter、SearchBook、ReadConfig 省略字段默认值契约测试；明确 Kotlin 模型默认值与 SQL 列 default 的区别，未执行。
+- **0764：** 新增 Book 安全删除入口；单一 Room transaction 内校验 Book 与全部 Chapter typed/raw 完整性后才允许 FK cascade，新增缺失/错配拒删及正常级联测试源码，未执行。
+- **0765：** SearchBook 过期清理前在单一事务内预校验所有待删 typed/raw 快照，缺失/错配时整批 fail-closed；新增 Android Room 测试源码，未执行。
+- **0766：** BookSource 删除前校验该来源全部 SearchBook typed/raw 完整性，避免不完整子记录随 FK cascade 静默丢失；新增 Android Room 测试源码，未执行。
+- **0767：** 旧书源 pre-Room 备份延后到 JSON/模型验证后，损坏输入不再占用唯一备份槽；新增修复重试测试源码，未执行。
+- **0768：** 新增 SQLite 故障注入覆盖迁移 Room 事务回滚、marker 未提交和恢复重试，并校验 SHA-256；未执行。
+- **0769：** legacy 迁移已有书源改用 UPDATE 而非 REPLACE，避免 FK 级联删除 SearchBook，并合并两侧 future 字段；新增 Android Room 回归测试源码，未执行。
+- **0770：** migration marker 写入前逐条读回校验 BookSource typed/raw 身份与已知字段投影；不一致时事务整体回滚；新增 SQLite trigger 故障注入测试源码，未执行。
+- **0771：** Book 不同 bookUrl 命中相同 (name, author) 唯一索引时，REPLACE 前验证旧 TOC typed/raw 身份集合与已知字段投影；缺失/错配 fail-closed，新增 Android Room 测试源码，未执行。
+- **0772：** BookSource importJson 对重复 sourceId 按输入顺序合并 future 字段、最后快照覆盖已知字段；新增重复导入 Android Room 测试源码，未执行。
+- **0773：** 对照固定上游 INITIAL_GSON，新增 primitive→String、对象→JSON 文本、数值 Int 截断与非数值 Int→null 契约测试源码，未执行。
+- **0774：** 新增 omitted/explicit null 差异测试，覆盖 BookSource.enabledCookieJar 缺省 true 与显式 null，以及 Book nullable 字段的原始 wire 文本保留，未执行。
+- **0775：** 六类 BookSource rule adapter primitive→String/Int/null 契约测试源码，未执行。
+- **0776：** ReadConfig.startDate ISO/旧对象/非法值与导出契约测试源码，未执行。
+- **0777：** BookSource 全字段 constructor default matrix 测试源码，未执行。
+- **0778：** 增加 pinned BookType bit flags/union mask 与 BookSourceType 常量及回归测试源码，未执行。
+- **0779：** 新增 Book/Chapter/SearchBook/ReadConfig 默认值矩阵与 Book runtime ReadConfig fallback 测试，并补齐 pinned `loc_book` / `webDav::` 标识常量；未执行。
+- **0780：** 新增四类上游模型/Room entity 持久字段集合反射守卫测试，防止模型字段新增时 mapper/Room 列漏映射；未执行。
+- **0781：** 新增六类 BookSource rule 空对象默认值矩阵测试，覆盖 Review.enabled=false 与 Content.maxBatchSize=null；未执行。
+- **0782：** 修复 Room typed/raw 比较误把 BookSource 规则/Book ReadConfig 的 transient rawJson 当成业务字段；新增 Android 回归，未执行。
+- **0783：** mapper 字段守卫升级为四类模型/Room Entity 双向逐字段值映射断言，未执行。
+- **0784：** 新增文件数据库重开后嵌套 ReadConfig/ParagraphAnchor/BookSource rule future 字段持久化测试，未执行。
+- **0785–0786：** 六类 Room rule converter legacy JSON-string 原文/编辑保留矩阵与 malformed/wrong-root fail-closed 矩阵；未执行。
+- **0787–0788：** ReadConfig Room converter 原始 JSON/嵌套 future 字段编辑保留与 null/wrong-root 输入矩阵；未执行。
+- **0789：** Android Room 书源 legacy JSON-string 读取、覆盖更新和导出闭环回归；未执行。
+- **0790：** 修正 Book/BookSource typed/raw 比较两侧的嵌套 transient rawJson 归一化；避免模型侧原始文本仍造成误判，未执行回归。
+- **0791–0792：** SearchBook 批量写入与 BookSource 批量导入的 SQLite 中途失败故障注入，验证 typed/raw 双表事务回滚；未执行。
+- **0793：** BookSource `setEnabled` typed UPDATE 后 raw 扩展写入故障注入，验证双表事务整体回滚；未执行。
+- **0794–0795：** 修复六类 Room rule legacy JSON-string 解析错误；新增固定模型契约测试覆盖内层 JSON 解包、原文保留及错误输入 fail-closed；未执行。
+- **0796–0797：** 新增 Book 保存和 Book+TOC 替换在 raw 扩展写入失败时的 SQLite 事务回滚测试；未执行。
+- **0798：** Map untyped number conversion 恢复固定上游 ceil(Double)/Long 比较语义，增加近整数与指数下溢边界测试；未执行。
+- **0799：** 六类 Rule adapter primitive 分派对齐上游：所有 primitive 都经 asString 重解析；增加数值/布尔 primitive 的 source-boundary 失败测试；未执行。
+- **0800：** 新父模型无 rawJson 时，递归保留嵌套规则/ReadConfig 的原始快照与 future 字段；新增模型测试；未执行。
+- **0801–0802：** 修复 OkHttp 重试循环的 Kotlin 返回类型编译错误；新增 503→200 的真实本地 HTTP 重试回归，未执行。Run #5790 已证实旧代码编译失败，修复后尚未重编译。
+
+详细的当前实现状态和唯一下一步以 `docs/LEGADO-CORE-QUICK-START.md` 为准。测试授权、CI/APK 边界和六阶段顺序以 `AGENTS.md` 为准。
+
+- **0805：** 新增固定上游 BookSource、Book、BookChapter、SearchBook、ReadConfig、ParagraphAnchor 核心投影的 Java 持久字段类型守卫，并核对 ReadConfig.manualReplaceRuleIds 的 List<Long> 泛型元素类型；固定上游源码静态对照完成，测试尚未执行。
+
+- **0806：** 新增新建模型 wire JSON 边界测试：BookSource/Book/Rule/ReadConfig 的 transient rawJson 不得泄漏；ParagraphAnchor 仅输出固定三字段；已知业务字段仍需正常输出。测试源码未执行。
+
+
+- **0807：** Room 持久化 Book、BookChapter、SearchBook 新增事务快照无损 JSON 导出入口；导出前校验 typed/raw 身份和已知字段投影一致性，异常时 fail-closed。新增 future 字段保留与 raw 扩展缺失拒绝导出的 Android Instrumentation 测试源码，尚未执行。
+
+- **0808：** Book/BookChapter/SearchBook JSON 导入入口补齐；Book 数组批量导入使用单一 Room 事务，Book+TOC 快照沿用原子替换，SearchBook 导入复用批量未知字段合并；新增 future 字段往返、TOC 归属校验和批量失败回滚测试源码，未执行。
+
+- **0809：** 新增 Book+TOC 同事务快照 JSON 导出接口；同一 Room transaction 内校验 Book 与所有 Chapter typed/raw，再输出原生 Book 对象和 Chapter 数组 wire JSON，防止分开导出时跨事务混合快照；补充 future 字段/缺失 Book 回归源码，未执行。
+- **0810：** 新增 BookSource/Book/BookChapter/SearchBook 四类完整模型统一事务快照导出；逐表核对 typed/raw 身份集合与已知字段投影，保留 future 字段，任一 raw extension 缺失时 fail-closed；新增 Instrumentation 回归源码，覆盖四类 future 字段和四类缺失扩展拒绝，未执行。
+- **0811：** 修复 BookSource raw DAO INNER JOIN 隐藏孤立扩展行；补齐 Book/Chapter/SearchBook 读、导出和目标身份写入的 raw-only orphan 检查；新增 JVM DAO 查询契约与 Android SQLite 故障注入回归源码，未执行。
+
+- **0812：** 修复 BookSource 删除仅遍历 `SearchBook.bySource()` typed 子行、可能漏掉 raw-only orphan 的缺口；删除前全量检查 SearchBook typed/raw 身份集合及已知字段投影，并扩展 Android SQLite 故障注入回归验证拒删与原数据保留；测试尚未执行。
+
+- **0813：** Book `deleteBook` 与 BookSource `remove` 在 typed 父行缺失时不再无条件返回 false；检查 raw-only 扩展/关联章节，损坏记录触发 fail-closed。扩展 Android 故障注入测试源码，未执行。
+
+- **0814：** 书源覆盖导入执行 Room REPLACE 前，增加 SearchBook typed/raw 全量身份集合与已知字段投影校验，阻止损坏快照在父行级联时被静默丢弃；扩展 Android Instrumentation 回归源码，未执行。
+
+- **0815：** BookSource 删除改为按当前来源精确校验 SearchBook typed/raw cascade 子集，同时识别当前来源 raw-only orphan；新增跨来源隔离与删除保留回归源码，未执行。
+
+- **0816：** BookSource 缺失 typed/raw 父记录时，额外检查仍指向该来源的 SearchBook typed/raw 子记录；存在孤儿子记录时拒绝把删除视为幂等 no-op。新增回归源码，未执行。
+
+- **0817：** BookSource 覆盖导入/REPLACE 的 SearchBook 完整性门禁按实际覆盖 sourceId 范围执行，避免无关来源 orphan 阻断；新增回归源码，未执行。
+
+- **0818：** BookSource typed/raw 孤立身份双向 fail-closed，覆盖正常导入与 AtomicFile migration；新增 raw-only migration 故障注入测试，并强化真实 FK cascade 的来源隔离回归源码，未执行。
+
+- **0819：** 新增 BookSource 父记录前，按新来源批次一次性检查是否存在孤儿 SearchBook typed/raw 子记录；普通导入与 legacy migration 均拒绝隐式重新挂接。新增两项 Android FK bypass 回归源码，未执行。
+
+- **0820：** 换源替换前核对显式 previousBookUrl 的 Book typed/raw identity 双向一致；raw-only/typed-only 旧身份 fail-closed，新增 FK bypass 测试源码，未执行。
+- **0821：** 新建 Book 父行前拒绝隐式接管 orphan Chapter typed/raw rows，覆盖 metadata-only save 和完整快照替换；新增 Android 故障注入源码，未执行。
+- **0822：** SearchBook 过期清理前改为校验全量 typed/raw 身份集合与已知字段投影，避免 raw-only orphan 因缺少 typed `time` 字段而逃过 `olderThan()` 筛选；新增 FK bypass Android Instrumentation 回归源码，未执行。
+- **0823：** AtomicFile legacy migration 重复 sourceId 改为按输入顺序递归合并 unknown fields，最后快照覆盖已知字段；扩展迁移回归断言，未执行。
+
+
+- **0824：** 完整快照导出新增 Chapter→Book 与 SearchBook→BookSource 父项存在性校验；FK 关闭注入孤儿子记录的 Android Instrumentation 回归源码已补，未执行。
+
+- **0825：** 将父子引用 fail-closed 扩展到单书目录/单来源搜索结果的读取与导出；回归断言合并进 0824 的 Instrumentation 方法，未执行。
+
+- **0826：** `replaceBookAndChapters(previousBookUrl)` 在旧父 Book 缺失时新增孤儿 Chapter typed/raw 阻断，防止换源接管损坏 TOC；复用既有 Instrumentation 方法扩展断言，未执行。
+
+- **0827：** 对照固定上游实体行为，修复 Book/BookChapter/SearchBook 的 equals/hashCode 身份键（`bookUrl` / `url` / `bookUrl`），并补齐 SearchBook `Comparable` 的 `originOrder` 降序语义；新增契约测试源码，未执行。
+
+
+- **0833：** 对照 pinned 上游四个实体构造器与本地投影，BookSource/Book/BookChapter/SearchBook 的 33/34/17/18 个持久字段名集合一致；KSP schemaLocation 与 Room exportSchema 已配置，但没有 `app/schemas` 实际生成文件。仅静态核对，未运行测试/CI。
+
+- **0834：** 重新审查第一阶段模型/Room 源码与现有测试覆盖，确认当前主要阻塞是尚未执行的模型/Room 测试和缺失的实际 KSP schema export 产物；校正 Quick Start 中过时的下一步。Badcat 旧 preferences owner 仍未迁移，原版 hhmss.db 继续只读。仅静态审查/文档修正，未执行测试或 CI。
+
+
+- **0846（Run #30 失败分析与修复）：** 专用 Stage 1 Run #30 实际运行 Android Room Instrumentation 65 项，64 通过、1 失败、0 跳过；失败测试 nestedTransientRawJsonDoesNotBreakRoomValidationAndParentSnapshotsStayLossless，断言位于 LegadoCoreRoomPersistenceTest.kt:2068。根因是 incomingWire 缺失时无条件保留 Room 旧 ReadConfig，覆盖了非 null 的类型化编辑。提交 8b4d32b 修正：无 wire 快照时仅当输入 ReadConfig 为 null 才保留旧值；有 wire 快照时仍对缺省/null 字段保留本地状态。集成/JVM、Rhino 校验、KSP/schema export、Instrumentation 编译均成功；修复后的专用验证待检查。第一阶段仍 PARTIAL / NOT VERIFIED。
+
+- 当前 main 源码复核（HEAD `f0c92d954180e561b828eb44710f66bb97cb7312`）：仍存在并承载本条实现的文件：`integration-contract/src/main/kotlin/app/badcat/engine/LegadoUrlResolver.kt`、`integration-contract/src/main/kotlin/app/badcat/engine/SourceRequestFactory.kt`、`integration-contract/src/main/kotlin/app/badcat/engine/SourceHttpGateway.kt`。
+- 当前状态：历史记录为已实现/源代码已写入；本次仅静态核对文件存在，未执行测试、编译、CI 或 APK 验证。固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
+
+### 第三类专属编号 21｜全局登记 1106
+
+**原始标题：** SourceRequestFactory URL canonicalization / TOC URL parity
+
+## 1106 — SourceRequestFactory URL canonicalization / TOC URL parity
+
+- Normalize ordinary prepared URLs with the already-validated OkHttp HttpUrl.toString(), matching upstream Request.Builder for uppercase schemes and extra authority slashes. Preserve raw URL text when it contains legacy %uXXXX escapes so the later OkHttp request builder retains the pinned escape-charset path.
+- Fixed upstream NetworkUtils.getAbsoluteURL uses java.net.URL(base, relativePath), preserving absolute credential-bearing URLs, returning empty for javascript:, retaining data:, and resolving relative/protocol-relative links. Correct the TOC next-page credential test to preserve user-info and remove stale credential-free error wording.
+- Added/updated focused regression source. No Gradle/tests/CI/APK run.
+
+- 当前 main 源码复核（HEAD `f0c92d954180e561b828eb44710f66bb97cb7312`）：仍存在并承载本条实现的文件：`integration-contract/src/main/kotlin/app/badcat/engine/SourceRequestFactory.kt`、`integration-contract/src/main/kotlin/app/badcat/engine/WebUrlResolver.kt`。
+- 当前状态：历史记录为已实现/源代码已写入；本次仅静态核对文件存在，未执行测试、编译、CI 或 APK 验证。固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
+
+### 第三类专属编号 22｜全局登记 1107
+
+**原始标题：** SourceRule href/src raw attribute / TOC URL wording / binary redirect metadata
+
+## 1107 — SourceRule href/src raw attribute / TOC URL wording / binary redirect metadata
+
+- Fixed a remaining 1105 edge: upstream getResultLast() reads href/src suffixes as raw attributes for default SourceRule and explicit @CSS:; it does not resolve them with JSoup absUrl. SourceRule semantics now normalize HREF/SRC suffixes to ATTRIBUTE while non-SourceRule CSS URL resolution remains unchanged.
+- Removed stale TOC error wording that incorrectly required credential-free HTTP(S); added a credential-bearing chapter URL regression alongside the existing next-page case.
+- Added a type-response redirect regression: bytes are hex-encoded, but synthetic StrResponse metadata retains the original AnalyzeUrl URL rather than the redirect target, with 200/OK and no response headers/contentType.
+- Focused regression source added; no Gradle/tests/CI/APK run. DNS mapped IPv6 remains deferred; HTTP redirect Cookie header/proxy CONNECT/decompression cancellation remain unverified.
+
+- 当前 main 源码复核（HEAD `f0c92d954180e561b828eb44710f66bb97cb7312`）：仍存在并承载本条实现的文件：`integration-contract/src/main/kotlin/app/badcat/engine/LegadoSourceRuleParser.kt`、`integration-contract/src/main/kotlin/app/badcat/engine/SourceRequestFactory.kt`、`integration-contract/src/main/kotlin/app/badcat/engine/SourceTocService.kt`。
+- 当前状态：历史记录为已实现/源代码已写入；本次仅静态核对文件存在，未执行测试、编译、CI 或 APK 验证。固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
+
+### 第三类专属编号 23｜全局登记 1108
+
+**原始标题：** WebUrlResolver non-HTTP scheme canonicalization
+
+## 1108 — WebUrlResolver non-HTTP scheme canonicalization
+
+- Fixed upstream NetworkUtils.getAbsoluteURL(URL, relativePath) returns HTTP(S) absolute URLs and Base64 data URLs early, but resolves other schemes through java.net.URL(baseURL, relativePath). Local WebUrlResolver had an extra URL(relativePath) success shortcut, preserving file:///etc/passwd instead of upstream file:/etc/passwd.
+- Removed the generic absolute-URL shortcut; retain the upstream HTTP(S), Base64 data URL and javascript branches, and resolve all other schemes against the base URL. Updated the file URL regression.
+- No Gradle/tests/CI/APK run.
+
+- 当前 main 源码复核（HEAD `f0c92d954180e561b828eb44710f66bb97cb7312`）：仍存在并承载本条实现的文件：`integration-contract/src/main/kotlin/app/badcat/engine/WebUrlResolver.kt`。
+- 当前状态：历史记录为已实现/源代码已写入；本次仅静态核对文件存在，未执行测试、编译、CI 或 APK 验证。固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
+
+### 第三类专属编号 24｜全局登记 1109
+
+**原始标题：** AnalyzeUrl UrlOption Gson typed-field and duplicate-field parity
+
+## 1109 — AnalyzeUrl UrlOption Gson typed-field and duplicate-field parity
+
+- Pinned Gson 2.14 reads nullable `retry:Int?` through the boxed Integer adapter and `JsonReader.nextInt()`: numeric strings and exact integral decimal/exponent values are accepted; fractions, overflow and incompatible types reject the entire UrlOption object. String fields use the app's `StringJsonDeserializer`: primitives use `asString`, null remains null, and objects/arrays become compact JSON text. Long fields retain the default typed Long adapter.
+- Local resolver validates boxed retry/Long fields, preserves StringJsonDeserializer coercion (primitive asString; object/array compact JSON), and streams typed numeric fields in original JSON order so an invalid earlier retry/Long duplicate cannot be hidden by a later value. The dnsIp/resolveIp alias still takes the last occurrence.
+- Added regression sources for numeric-string retry, integral decimals, invalid fractional/overflow values, StringJsonDeserializer primitive/object/array coercion and invalid earlier retry duplicate fields. No Gradle/tests/CI/APK run.
+
+- 当前 main 源码复核（HEAD `f0c92d954180e561b828eb44710f66bb97cb7312`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/model/analyzeRule/AnalyzeUrl.kt`。
+- 当前状态：历史记录为已实现/源代码已写入；本次仅静态核对文件存在，未执行测试、编译、CI 或 APK 验证。固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
+
+### 第三类专属编号 25｜全局登记 1110
+
+**原始标题：** AnalyzeByJSoup ElementsSingle index whitespace and integer parsing
+
+## 1110 — AnalyzeByJSoup ElementsSingle index whitespace and integer parsing
+
+- Pinned `ElementsSingle.findIndexSet()` trims only ASCII characters `<= ' '` at the rule edges and skips only literal spaces during index scanning. NBSP/internal tabs are not whitespace here; `+1` is not an index token; numeric overflow throws through `String.toInt()`.
+- Local `LegadoElementIndex` now uses ASCII-only trimming/space handling, rejects plus-sign and Unicode-whitespace pseudo-indexes, preserves overflow exceptions, and accepts ASCII spaces before bracket exclusion markers. SourceRule collection no longer Unicode-trims the whole rule before `ElementsSingle`; `CssRuleEvaluator.selectLegadoStep` also uses ASCII-only trimming.
+- Added regression sources for NBSP, tabs, plus sign, overflow, ordinary spaces and bracket exclusion marker spacing. No Gradle/tests/CI/APK run.
+
+- 当前 main 源码复核（HEAD `f0c92d954180e561b828eb44710f66bb97cb7312`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/model/analyzeRule/AnalyzeByJSoup.kt`。
+- 当前状态：历史记录为已实现/源代码已写入；本次仅静态核对文件存在，未执行测试、编译、CI 或 APK 验证。固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
+
+### 第三类专属编号 26｜全局登记 1111
+
+**原始标题：** AnalyzeUrl UrlOption Long Gson nextLong boundary parity
+
+## 1111 — AnalyzeUrl UrlOption Long Gson nextLong boundary parity
+
+- Pinned nullable `serverID:Long?` / `webViewDelayTime:Long?` use Gson's default Long adapter: try `Long.parseLong`, then `Double.parseDouble`, cast to Long and require the Double round-trip to compare equal. This accepts some boundary values that `BigDecimal.longValueExact()` rejects; non-integral fractions still fail the whole UrlOption object.
+- Local `longValue` now mirrors `JsonReader.nextLong()` conversion and retains strict typed-field/duplicate validation.
+- Added regression source for numeric strings, integral decimals, overflow-boundary behavior and fractional rejection. No Gradle/tests/CI/APK run.
+
+- 当前 main 源码复核（HEAD `f0c92d954180e561b828eb44710f66bb97cb7312`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/model/analyzeRule/AnalyzeUrl.kt`。
+- 当前状态：历史记录为已实现/源代码已写入；本次仅静态核对文件存在，未执行测试、编译、CI 或 APK 验证。固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
+
+### 第三类专属编号 27｜全局登记 1112
+
+**原始标题：** AnalyzeUrl UrlOption Any LONG_OR_DOUBLE finite-number parity
+
+## 1112 — AnalyzeUrl UrlOption Any LONG_OR_DOUBLE finite-number parity
+
+- Pinned `INITIAL_GSON` configures `ToNumberPolicy.LONG_OR_DOUBLE` for `Any?` values. Direct object-adapter numbers beyond Long become Double; non-finite Double values are rejected by the non-lenient reader, invalidating the whole UrlOption object.
+- Local resolver recursively validates finite numbers in direct `headers`, `body`, `webView`, `timeout` and `followRedirects` Any fields, and replays every duplicate Any occurrence so an invalid earlier value cannot be hidden by a later one. JSON-string headers remain on the separate `MapDeserializerDoubleAsIntFix` path and retain its coercion behavior.
+- Added regression source for `1e309` in each Any field. No Gradle/tests/CI/APK run.
+
+- 当前 main 源码复核（HEAD `f0c92d954180e561b828eb44710f66bb97cb7312`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/model/analyzeRule/AnalyzeUrl.kt`。
+- 当前状态：历史记录为已实现/源代码已写入；本次仅静态核对文件存在，未执行测试、编译、CI 或 APK 验证。固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
+
+### 第三类专属编号 28｜全局登记 1116
+
+**原始标题：** Close active response during cancellable decompression read (validation pending)
+
+## 1116 — Close active response during cancellable decompression read (validation pending)
+
+- `awaitResponseWithRetry` now retains the active `Response` while consuming its body. Cancellation cancels the OkHttp `Call` and explicitly closes the active response, with a second active-state check covering the race where cancellation occurs as `onResponse` begins.
+- Reuses the existing `cancellationDuringTransparentGzipReadClosesDecompressorAndResponseBody` regression. This is a source-only repair; no Gradle/test/CI run has verified it. The authenticated HTTP proxy CONNECT failure remains open. The four historical XPath failures are explained as test-contract mismatches; current-main tests remain unverified.
+
+- 当前 main 源码复核（HEAD `f0c92d954180e561b828eb44710f66bb97cb7312`）：仍存在并承载本条实现的文件：`integration-contract/src/main/kotlin/app/badcat/engine/OkHttpSourceRequestClient.kt`。
+- 当前状态：历史记录为已实现/源代码已写入；本次仅静态核对文件存在，未执行测试、编译、CI 或 APK 验证。固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
+
+### 第三类专属编号 29｜全局登记 1123
+
+**原始标题：** CSS SourceDocument collection entrypoint uses upstream XML/HTML parser (validation pending)
+
+## 1123 — CSS SourceDocument collection entrypoint uses upstream XML/HTML parser (validation pending)
+
+- `CssRuleEvaluator.evaluateElementNodes(SourceDocument)` now routes through `parsePayloadRoot(document.body)` rather than default `Jsoup.parse(body, url)`. This matches pinned `AnalyzeByJSoup.parse(Any)` for XML prolog detection and ordinary HTML's pinned self-closing TagSet; it also avoids injecting a base URI absent in the upstream parser.
+- Extended the XML regression to assert case-sensitive `<Catalog><Book>` tag names through both scalar and collection entrypoints. Source/test change only; no Gradle/tests/CI/APK run.
+
+- 当前 main 源码复核（HEAD `f0c92d954180e561b828eb44710f66bb97cb7312`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/model/analyzeRule/SourceHtmlParser.kt`。
+- 当前状态：历史记录为已实现/源代码已写入；本次仅静态核对文件存在，未执行测试、编译、CI 或 APK 验证。固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
+
+### 第三类专属编号 30｜全局登记 1124
+
+**原始标题：** AnalyzeUrl Android Base64.DEFAULT explicit padding parity correction (validation pending)
+
+## 1124 — AnalyzeUrl Android Base64.DEFAULT explicit padding parity correction (validation pending)
+
+- `LegadoBase64DataUri.decode()` previously accepted two explicit `=` characters after a complete four-symbol tuple (for example `AAAA==`) because the local remainder check allowed remainder 0 with paddingCount 2. Pinned Android `Base64.DEFAULT` decoder rejects `=` in state 0 after a complete tuple; two padding characters are valid only after a two-symbol tail.
+- Restricted the accepted two-padding case to remainder 2 and added `AAAA==` / `YWJj==` regressions. Source/test commits `b30f14d` / `f34f8e0`. No Gradle/tests/CI/APK run.
+
+- 当前 main 源码复核（HEAD `f0c92d954180e561b828eb44710f66bb97cb7312`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/utils/EncoderUtils.kt`。
+- 当前状态：历史记录为已实现/源代码已写入；本次仅静态核对文件存在，未执行测试、编译、CI 或 APK 验证。固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
+
+### 第三类专属编号 31｜全局登记 1125
+
+**原始标题：** AnalyzeUrl data URI regex whole-string matching (validation pending)
+
+## 1125 — AnalyzeUrl data URI regex whole-string matching (validation pending)
+
+- Pinned `StringExtensions.isBase64()` uses `AppPattern.dataUriRegex.matches()`; local `LegadoBase64DataUri.isBase64()` used `find()`, which could accept a matching prefix before a newline and trailing content. Changed to whole-input `matches()` and added a newline-suffix regression. Payload bytes are still not prevalidated, matching upstream. Source/test commits `8beca9f` / `78881d9`. No Gradle/tests/CI/APK run.
+
+- 当前 main 源码复核（HEAD `f0c92d954180e561b828eb44710f66bb97cb7312`）：仍存在并承载本条实现的文件：`integration-contract/src/main/kotlin/app/badcat/engine/LegadoUrlResolver.kt`。
+- 当前状态：历史记录为已实现/源代码已写入；本次仅静态核对文件存在，未执行测试、编译、CI 或 APK 验证。固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
+
+### 第三类专属编号 32｜全局登记 1127
+
+**原始标题：** Correct AnalyzeUrl data URI predicate to the actual upstream call chain (validation pending)
+
+## 1127 — Correct AnalyzeUrl data URI predicate to the actual upstream call chain (validation pending)
+
+- Pinned `AnalyzeUrl.getByteArrayIfDataUri()` checks `urlNoQuery.startsWith("data:")` then uses `AppPattern.dataUriRegex.find()`. `StringExtensions.isDataUrl().matches()` is a separate helper and is not this execution path. Reverted the 1125 whole-input `matches()` change; `isBase64()` again checks `find(...) != null`. The real-LF regression now asserts upstream prefix capture. Source/test commits `1e2ead5` / `4dec659`, test-name clarification `93fb918`; no Gradle/tests/CI/APK run.
+
+- 当前 main 源码复核（HEAD `f0c92d954180e561b828eb44710f66bb97cb7312`）：仍存在并承载本条实现的文件：`integration-contract/src/main/kotlin/app/badcat/engine/LegadoUrlResolver.kt`。
+- 当前状态：历史记录为已实现/源代码已写入；本次仅静态核对文件存在，未执行测试、编译、CI 或 APK 验证。固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
+
+### 第三类专属编号 33｜全局登记 1128
+
+**原始标题：** Preserve Android Base64.DEFAULT padding positions (validation pending)
+
+## 1128 — Preserve Android Base64.DEFAULT padding positions (validation pending)
+
+- Rechecked the Android Open Source Project Base64 decoder state machine. It processes the original input stream: '=' is valid only after two or three alphabet symbols in the current tuple; after padding, only non-alphabet bytes may be skipped. The previous local implementation filtered first and then counted '=' characters, losing their original positions and accepting malformed forms such as `Y=Q=` and `=YQ=`.
+- Replaced filter-then-count with a stateful scan that preserves the Android DEFAULT decoder's padding-position rules, then delegates decoded output to the JVM Base64 decoder. Added regressions for misplaced padding, data after terminal padding, incomplete padding, and ignored non-alphabet bytes after terminal padding.
+- Source commit `517ddec`; test commit `6c2946a`. No Gradle/tests/CI/APK run; current-main first-layer validation remains pending.
+
+- 当前 main 源码复核（HEAD `f0c92d954180e561b828eb44710f66bb97cb7312`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/utils/EncoderUtils.kt`。
+- 当前状态：历史记录为已实现/源代码已写入；本次仅静态核对文件存在，未执行测试、编译、CI 或 APK 验证。固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
+
+### 第三类专属编号 34｜全局登记 1132
+
+**原始标题：** Preserve nullable AnalyzeUrl page and result bindings
+
+## 1132 — Preserve nullable AnalyzeUrl page and result bindings
+
+- Pinned `AnalyzeUrl.page` is nullable and defaults to null; `evalJS(jsStr, result = null)` preserves null page/result values. The `{{...}}` path does not pass a result argument; other URL JS forms pass the current URL or response body. Local code previously defaulted page to 1, stringified it, and used an empty result for `{{...}}`.
+- Added typed runtime bindings; Rhino now retains Int/null page and null/string result, gateway phases pass nullable page, and unsupported hosts fail closed when they cannot represent null. Regression sources cover all URL script entry points and actual Rhino null/numeric values. Key commits `e1d99967`, `5b5351cb`, `dad98125`, `f9e8ad63`, `03efba39`; no Gradle/tests/CI/APK run; first-layer validation remains pending.
+
+- 当前 main 源码复核（HEAD `f0c92d954180e561b828eb44710f66bb97cb7312`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/model/analyzeRule/AnalyzeUrl.kt`。
+- 当前状态：历史记录为已实现/源代码已写入；本次仅静态核对文件存在，未执行测试、编译、CI 或 APK 验证。固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
+
+### 第三类专属编号 35｜全局登记 1133
+
+**原始标题：** Preserve nullable AnalyzeUrl key
+
+## 1133 — Preserve nullable AnalyzeUrl key
+
+- Pinned `AnalyzeUrl.key` and `page` default to null. Book-detail, TOC pagination, and chapter-content call sites do not pass either value; the local gateway previously substituted empty key, book name, and pagination counters.
+- Gateway, URL script/template interfaces, and Rhino typed bindings now preserve null. TOC/chapter HTTP requests no longer inject book name or page count into AnalyzeUrl; parser-owned page/book-name context remains unchanged. Non-Rhino hosts that cannot represent null fail closed. Added detail, TOC, chapter URL and Rhino null-binding regressions. Key commits `9e56cb80`, `9f9a631a`, `eeadc570`, `29e6fee9`, `62ab4389`, `ed9e26cd`, `f71edfb1`, `76d8c969`, `0caf715e`; no Gradle/tests/CI/APK run; first-layer validation remains pending.
+
+- 当前 main 源码复核（HEAD `f0c92d954180e561b828eb44710f66bb97cb7312`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/model/analyzeRule/AnalyzeUrl.kt`。
+- 当前状态：历史记录为已实现/源代码已写入；本次仅静态核对文件存在，未执行测试、编译、CI 或 APK 验证。固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
+
+### 第三类专属编号 36｜全局登记 1134
 
 **原始标题：** AnalyzeUrl source-keyed concurrency rate limiter（审计摘要；原始标题未恢复）
 
@@ -215,7 +984,67 @@
 
 
 
-### 第三类专属编号 20｜全局登记 1144
+### 第三类专属编号 37｜全局登记 1135
+
+**原始标题：** Match AnalyzeUrl limiter admission for request-setup failures
+
+## 1135 — Match AnalyzeUrl limiter admission for request-setup failures
+
+- Pinned ordinary text requests enter the limiter before request construction; type HTTP requests enter `getResponseAwait()`'s limiter regardless of `skipRateLimit`. AnalyzeUrl parameter-encoding errors occur during initialization and fail before the limiter.
+- Gateway setup failures now consume a source slot according to the type/skip rules; only matching type Base64 Data URIs bypass. Non-matching type Data URIs and type-null Data URIs follow the limiter path. Focused regressions cover invalid headers, Data URI match/fallthrough, skip behavior and unsupported charset. Source/test commits `12051636`, `17bd8daa`, `92631470`; no Gradle/tests/CI/APK run; first-layer validation remains pending.
+
+- 当前 main 源码复核（HEAD `f0c92d954180e561b828eb44710f66bb97cb7312`）：仍存在并承载本条实现的文件：`integration-contract/src/main/kotlin/app/badcat/engine/SourceHttpGateway.kt`、`integration-contract/src/main/kotlin/app/badcat/engine/LegadoConcurrentRateLimiter.kt`。
+- 当前状态：历史记录为已实现/源代码已写入；本次仅静态核对文件存在，未执行测试、编译、CI 或 APK 验证。固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
+
+### 第三类专属编号 38｜全局登记 1136
+
+**原始标题：** Preserve null for empty XPath SourceRule stages
+
+## 1136 — Preserve null for empty XPath SourceRule stages
+
+- Pinned `AnalyzeByXPath.getElements("")` returns null. The local `getElement` dispatcher now returns null for an empty XPath SourceRule; collection execution preserves a null intermediate and skips subsequent selector/JS stages while still preparing each later stage and applying `@put` first. Lower-level XPath node queries and `getStringList` empty-list semantics remain unchanged.
+- Added focused `getElement` and collection regressions. Both 1136 regressions passed in Stage 1 Run #461; the full 1153-test suite still had 36 failures. Run #462 repeated the suite after the compile fix and had 25 failures; 1137–1139 follow-up validation is pending.
+
+> 本文件只负责第三类范围、当前状态和任务入口。历史 CI 的用途与简要范围见 [03-LEGADO-CI-SUMMARY.md](03-LEGADO-CI-SUMMARY.md)；不再维护逐条 CI 历史分册。
+
+- 当前 main 源码复核（HEAD `f0c92d954180e561b828eb44710f66bb97cb7312`）：仍存在并承载本条实现的文件：`integration-contract/src/main/kotlin/app/badcat/engine/XPathRuleEvaluator.kt`。
+- 当前状态：历史记录为已实现/源代码已写入；本次仅静态核对文件存在，未执行测试、编译、CI 或 APK 验证。固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
+
+### 第三类专属编号 39｜全局登记 1137
+
+**原始标题：** Restore SourceRule.putMap HashMap iteration semantics
+
+## 1137 — Restore SourceRule.putMap HashMap iteration semantics
+
+- Pinned `AnalyzeRule.SourceRule.putMap` is `HashMap<String, String>`. Local `parsePutValues()` used `mapValues()`, which materializes insertion-ordered `LinkedHashMap` and changes observable `@put` evaluation order. Convert the parsed entries to `HashMap` before storing.
+- Repaired 0981's earlier audit claim: the intended behavior was documented, but the current parser still retained JSON insertion order. Convert parsed entries to HashMap. The original test fixture placed `@js:` inside the `@put` JSON value, causing SourceRule segmentation before map evaluation; it is now rewritten to record nested-rule visitation order directly. Run #462 still had 25/1153 failures; validation pending. Also corrected tests whose expected values contradicted pinned upstream null key/page defaults, search page=1, Java URL query-only resolution, user-info preservation and Android Base64 decoder padding.
+
+- 当前 main 源码复核（HEAD `f0c92d954180e561b828eb44710f66bb97cb7312`）：仍存在并承载本条实现的文件：`integration-contract/src/main/kotlin/app/badcat/engine/LegadoPutRule.kt`。
+- 当前状态：历史记录为已实现/源代码已写入；本次仅静态核对文件存在，未执行测试、编译、CI 或 APK 验证。固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
+
+### 第三类专属编号 40｜全局登记 1138
+
+**原始标题：** Preserve native JSON object for BookInfo init
+
+## 1138 — Preserve native JSON object for BookInfo init
+
+- Pinned `BookInfo` initialization calls `AnalyzeRule.getElement(init)`, which returns the selected JSON object. The local `CssBookInfoParser` called the string-list evaluator instead, losing object semantics before subsequent field rules and `@put`. Use the JSON object adapter and serialize the selected object as valid JSON for the string-backed document.
+
+- 当前 main 源码复核（HEAD `f0c92d954180e561b828eb44710f66bb97cb7312`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/model/webBook/BookInfo.kt`。
+- 当前状态：历史记录为已实现/源代码已写入；本次仅静态核对文件存在，未执行测试、编译、CI 或 APK 验证。固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
+
+### 第三类专属编号 41｜全局登记 1139
+
+**原始标题：** Reject dynamic SourceRule in static resolver
+
+## 1139 — Reject dynamic SourceRule in static resolver
+
+- `resolveSourceRule()` previously passed only the already-stripped rule expression to the static leaf resolver, losing `putValues`, dynamic parts and replacement-suffix metadata. It could therefore accept `@put`, `@get`, embedded JS and replacement rules while silently misrouting them as static selectors. Check `isStaticSourceRule(parsed)` before resolving. The full context-aware AnalyzeRule path remains responsible for dynamic execution.
+
+- 当前 main 源码复核（HEAD `f0c92d954180e561b828eb44710f66bb97cb7312`）：仍存在并承载本条实现的文件：`integration-contract/src/main/kotlin/app/badcat/engine/LegadoSourceRulePreparer.kt`。
+- 当前状态：历史记录为已实现/源代码已写入；本次仅静态核对文件存在，未执行测试、编译、CI 或 APK 验证。固定上游：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
+
+### 第三类专属编号 42｜全局登记 1144
 
 **原始标题：** BaseSource login-header CookieStore side effects（审计章节标题；非确认原始标题）
 
@@ -226,7 +1055,7 @@
 
 
 
-### 第三类专属编号 21｜全局登记 1145
+### 第三类专属编号 43｜全局登记 1145
 
 **原始标题：** Evaluate dynamic BaseSource.header on ordinary gateway requests（审计摘要；非确认原始标题）
 
@@ -237,7 +1066,7 @@
 
 
 
-### 第三类专属编号 22｜全局登记 1146
+### 第三类专属编号 44｜全局登记 1146
 
 **原始标题：** Wire login-header CookieStore callbacks into all runtime call sites（审计摘要；非确认原始标题）
 
@@ -248,7 +1077,7 @@
 
 
 
-### 第三类专属编号 23｜全局登记 1147
+### 第三类专属编号 45｜全局登记 1147
 
 **原始标题：** Add upstream result/book/chapter default evalJS bindings（审计摘要；非确认原始标题）
 
@@ -259,7 +1088,7 @@
 
 
 
-### 第三类专属编号 24｜全局登记 1148
+### 第三类专属编号 46｜全局登记 1148
 
 **原始标题：** Use NativeJSON.stringify for Scriptable normalization（审计摘要；非确认原始标题）
 
@@ -270,7 +1099,7 @@
 
 
 
-### 第三类专属编号 25｜全局登记 1149
+### 第三类专属编号 47｜全局登记 1149
 
 **原始标题：** Restore login-header JSON persistence and Unit return semantics（审计摘要；非确认原始标题）
 
@@ -281,7 +1110,7 @@
 
 
 
-### 第三类专属编号 26｜全局登记 1150
+### 第三类专属编号 48｜全局登记 1150
 
 **原始标题：** Restore nullable login-header getters and StringJsonDeserializer semantics（审计摘要；非确认原始标题）
 
@@ -292,7 +1121,7 @@
 
 
 
-### 第三类专属编号 27｜全局登记 1151
+### 第三类专属编号 49｜全局登记 1151
 
 **原始标题：** Fail closed for missing public cookie-removal host（审计摘要；非确认原始标题）
 
@@ -303,7 +1132,7 @@
 
 
 
-### 第三类专属编号 28｜全局登记 1161
+### 第三类专属编号 50｜全局登记 1161
 
 **原始标题：** Migrate legacy BaseSource login metadata/defaults/login（审计摘要；非确认原始标题）
 
@@ -314,7 +1143,7 @@
 
 
 
-### 第三类专属编号 29｜全局登记 1162
+### 第三类专属编号 51｜全局登记 1162
 
 **原始标题：** Migrate Login UI v2 state/action and active-context evalJS（审计摘要；非确认原始标题）
 
@@ -325,7 +1154,7 @@
 
 
 
-### 第三类专属编号 30｜全局登记 1163
+### 第三类专属编号 52｜全局登记 1163
 
 **原始标题：** Wire source refresh/concurrency lifecycle methods（审计摘要；非确认原始标题）
 
@@ -336,7 +1165,7 @@
 
 
 
-### 第三类专属编号 31｜全局登记 1164
+### 第三类专属编号 53｜全局登记 1164
 
 **原始标题：** Load and cache remote jsLib maps through sourceGet（审计摘要；非确认原始标题）
 
@@ -347,7 +1176,7 @@
 
 
 
-### 第三类专属编号 32｜全局登记 1165
+### 第三类专属编号 54｜全局登记 1165
 
 **原始标题：** Port pinned SourceLock singleFlight/lock/tick semantics（审计摘要；非确认原始标题）
 
@@ -358,7 +1187,7 @@
 
 
 
-### 第三类专属编号 33｜全局登记 1166
+### 第三类专属编号 55｜全局登记 1166
 
 **原始标题：** Port pinned Chinese chapter-number converter（审计摘要；非确认原始标题）
 
@@ -369,7 +1198,7 @@
 
 
 
-### 第三类专属编号 34｜全局登记 1301
+### 第三类专属编号 56｜全局登记 1301
 
 **原始标题：** Match non-null JsExtensions helper parameters
 
@@ -378,7 +1207,7 @@
 - 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/help/JsExtensions.kt`、`app/src/main/java/app/badcat/client/runtime/RhinoSafeSourceJavaExtensions.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 35｜全局登记 1302
+### 第三类专属编号 57｜全局登记 1302
 
 **原始标题：** Extract the pinned model-only foundation into a no-app-dependency module
 
@@ -387,7 +1216,7 @@
 - 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`legado-model-runtime/src/main/java/io/legado/app/constant/BookType.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 36｜全局登记 1303
+### 第三类专属编号 58｜全局登记 1303
 
 **原始标题：** Move BaseBook and rule-variable contract behind a model host interface
 
@@ -396,7 +1225,7 @@
 - 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`legado-model-runtime/src/main/java/io/legado/app/data/entities/BaseBook.kt`、`legado-model-runtime/src/main/java/io/legado/app/modelruntime/host/RuleBigDataStore.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 37｜全局登记 1304
+### 第三类专属编号 59｜全局登记 1304
 
 **原始标题：** Move pinned StrResponse into the model/runtime module
 
@@ -405,7 +1234,7 @@
 - 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`legado-model-runtime/src/main/java/io/legado/app/help/http/StrResponse.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 38｜全局登记 1305
+### 第三类专属编号 60｜全局登记 1305
 
 **原始标题：** Move pinned QueryTTF font model into model/runtime
 
@@ -414,7 +1243,7 @@
 - 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`legado-model-runtime/src/main/java/io/legado/app/model/analyzeRule/QueryTTF.java`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 39｜全局登记 1306
+### 第三类专属编号 61｜全局登记 1306
 
 **原始标题：** Move JsEncodeUtils and crypto helper types into model/runtime
 
@@ -423,7 +1252,7 @@
 - 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`legado-model-runtime/src/main/java/io/legado/app/help/JsEncodeUtils.kt`、`legado-model-runtime/src/main/java/io/legado/app/help/crypto/SymmetricCryptoAndroid.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 40｜全局登记 1307
+### 第三类专属编号 62｜全局登记 1307
 
 **原始标题：** Move pinned JsURL wrapper into model/runtime
 
@@ -432,7 +1261,7 @@
 - 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`legado-model-runtime/src/main/java/io/legado/app/utils/JsURL.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 41｜全局登记 1314
+### 第三类专属编号 63｜全局登记 1314
 
 **原始标题：** Expose the existing domain CookieStore through the pinned app-runtime package
 
@@ -445,7 +1274,7 @@
 - 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/help/http/CookieStore.kt`、`app/src/main/java/app/badcat/client/runtime/SharedPreferencesSourceCookieJar.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 42｜全局登记 1315
+### 第三类专属编号 64｜全局登记 1315
 
 **原始标题：** Close CookieStore facade visibility and domain-key fixture defects
 
@@ -456,7 +1285,7 @@
 - 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/help/http/CookieStore.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 43｜全局登记 1316
+### 第三类专属编号 65｜全局登记 1316
 
 **原始标题：** Add the pinned CacheManager app-runtime service facade
 
@@ -469,7 +1298,7 @@
 - 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/help/CacheManager.kt`、`app/src/main/java/app/badcat/client/runtime/RhinoSourceCacheExtensions.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 44｜全局登记 1317
+### 第三类专属编号 66｜全局登记 1317
 
 **原始标题：** Preserve Kotlin/JVM overloads on the CacheManager adapter
 
@@ -480,7 +1309,7 @@
 - 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/help/CacheManager.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 45｜全局登记 1318
+### 第三类专属编号 67｜全局登记 1318
 
 **原始标题：** Correct CacheManager adapter override signatures
 
@@ -490,7 +1319,7 @@
 - 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/help/CacheManager.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 46｜全局登记 1319
+### 第三类专属编号 68｜全局登记 1319
 
 **原始标题：** Complete the small CookieManager/AppCacheManager dependencies
 
@@ -502,7 +1331,7 @@
 - 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/help/AppCacheManager.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 47｜全局登记 1321
+### 第三类专属编号 69｜全局登记 1321
 
 **原始标题：** Restore CookieStore keep and WebView error-handling contracts
 
@@ -513,7 +1342,7 @@
 - 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/help/http/CookieStore.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 48｜全局登记 1322
+### 第三类专属编号 70｜全局登记 1322
 
 **原始标题：** Correct duplicate cache overload and WebCacheManager JVM parity
 
@@ -524,7 +1353,7 @@
 - 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/help/CacheManager.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 49｜全局登记 1323
+### 第三类专属编号 71｜全局登记 1323
 
 **原始标题：** Add AppConst/AppConfig/AppLog/EventBus runtime dependencies
 
@@ -537,7 +1366,7 @@
 - 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/constant/AppConst.kt`、`app/src/main/java/io/legado/app/help/config/AppConfig.kt`、`app/src/main/java/io/legado/app/constant/AppLog.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 50｜全局登记 1324
+### 第三类专属编号 72｜全局登记 1324
 
 **原始标题：** Use the Java deque implementation for AppLog retention
 
@@ -548,7 +1377,7 @@
 - 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/constant/AppLog.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 51｜全局登记 1325
+### 第三类专属编号 73｜全局登记 1325
 
 **原始标题：** Add pure utility dependencies used by JsExtensions
 
@@ -560,7 +1389,7 @@
 - 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/utils/StringUtils.kt`、`app/src/main/java/io/legado/app/utils/UrlUtil.kt`、`app/src/main/java/io/legado/app/utils/EncoderUtils.kt`、`app/src/main/java/io/legado/app/utils/ChineseUtils.kt`、`app/src/main/java/io/legado/app/utils/EncodingDetect.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 52｜全局登记 1326
+### 第三类专属编号 74｜全局登记 1326
 
 **原始标题：** Wire production reader refresh helpers to pinned EventBus events
 
@@ -572,7 +1401,7 @@
 - 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/constant/EventBus.kt`、`app/src/main/java/app/badcat/client/runtime/RhinoSafeSourceJavaExtensions.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 53｜全局登记 1328
+### 第三类专属编号 75｜全局登记 1328
 
 **原始标题：** Restore source-navigation suppression and default video-window behavior
 
@@ -583,7 +1412,7 @@
 - 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/help/source/SourceNavigationPolicy.kt`、`app/src/main/java/io/legado/app/help/source/SourceNavigationBridge.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 54｜全局登记 1329
+### 第三类专属编号 76｜全局登记 1329
 
 **原始标题：** Add HtmlFormatter, SSLHelper and open-URL activity dependencies
 
@@ -596,7 +1425,7 @@
 - 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/utils/HtmlFormatter.kt`、`app/src/main/java/io/legado/app/help/http/SSLHelper.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 55｜全局登记 1330
+### 第三类专属编号 77｜全局登记 1330
 
 **原始标题：** Declare Jsoup as a direct app runtime dependency
 
@@ -607,7 +1436,7 @@
 - 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/build.gradle.kts`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 56｜全局登记 1331
+### 第三类专属编号 78｜全局登记 1331
 
 **原始标题：** Match HtmlFormatter image URL resolution to pinned NetworkUtils semantics
 
@@ -618,7 +1447,7 @@
 - 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/utils/HtmlFormatter.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 57｜全局登记 1332
+### 第三类专属编号 79｜全局登记 1332
 
 **原始标题：** Accept pinned URL confirmation activity extras in the Badcat host screen
 
@@ -629,7 +1458,7 @@
 - 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/app/badcat/client/SourceOpenUrlConfirmActivity.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 58｜全局登记 1333
+### 第三类专属编号 80｜全局登记 1333
 
 **原始标题：** Shared-global namespace identity follow-up（审计章节标题）
 
@@ -640,7 +1469,7 @@
 
 
 
-### 第三类专属编号 59｜全局登记 1334
+### 第三类专属编号 81｜全局登记 1334
 
 **原始标题：** Restore native Rhino Packages/JavaImporter and pinned ClassShutter behavior
 
@@ -652,7 +1481,7 @@
 - 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`legado-rhino/src/main/java/com/script/rhino/RhinoClassShutter.kt`、`legado-rhino/src/main/java/com/script/rhino/RhinoContext.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 60｜全局登记 1335
+### 第三类专属编号 82｜全局登记 1335
 
 **原始标题：** Add the small Context/File/Flow/UI utility dependencies used by JsExtensions
 
@@ -664,7 +1493,7 @@
 - 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/utils/FileExtensions.kt`、`app/src/main/java/io/legado/app/utils/ContextExtensions.kt`、`app/src/main/java/io/legado/app/utils/HandlerUtils.kt`、`app/src/main/java/io/legado/app/utils/ToastUtils.kt`、`app/src/main/java/io/legado/app/utils/FlowExtensions.kt`、`app/src/main/java/io/legado/app/utils/ThrowableExtensions.kt`、`app/src/main/java/io/legado/app/utils/ActivityExtensions.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 61｜全局登记 1336
+### 第三类专属编号 83｜全局登记 1336
 
 **原始标题：** Match BaseSource shared-global-state key identity
 
@@ -675,7 +1504,7 @@
 - 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/help/source/BaseSourceExtensions.kt`、`app/src/main/java/io/legado/app/data/entities/BookSource.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 62｜全局登记 1337
+### 第三类专属编号 84｜全局登记 1337
 
 **原始标题：** Correct Context/File/Flow/UI utility edge semantics against pinned upstream
 
@@ -686,7 +1515,7 @@
 - 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/utils/StringExtensions.kt`、`app/src/main/java/io/legado/app/utils/ContextExtensions.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 63｜全局登记 1338
+### 第三类专属编号 85｜全局登记 1338
 
 **原始标题：** Extract the pinned ReplaceBook runtime model
 
@@ -697,7 +1526,7 @@
 - 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`legado-model-runtime/src/main/java/io/legado/app/data/entities/ReplaceBook.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 64｜全局登记 1340
+### 第三类专属编号 86｜全局登记 1340
 
 **原始标题：** Process-global Rhino shared jsLib/CryptoJS scope cache（审计摘要；非确认原始标题）
 
@@ -708,7 +1537,7 @@
 
 
 
-### 第三类专属编号 65｜全局登记 1341
+### 第三类专属编号 87｜全局登记 1341
 
 **原始标题：** Extend the large rule-data host contract to chapter variables
 
@@ -719,7 +1548,7 @@
 - 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`legado-model-runtime/src/main/java/io/legado/app/modelruntime/host/RuleBigDataStore.kt`、`app/src/main/java/io/legado/app/help/RuleBigDataHelp.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 66｜全局登记 1342
+### 第三类专属编号 88｜全局登记 1342
 
 **原始标题：** Align source concurrency identity and test the production lock owner
 
@@ -731,7 +1560,7 @@
 - 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/help/SourceLock.kt`、`app/src/main/java/app/badcat/client/runtime/RhinoSourceScriptRuntime.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 67｜全局登记 1343
+### 第三类专属编号 89｜全局登记 1343
 
 **原始标题：** Add atomic single-chapter typed/raw update to the Room store
 
@@ -743,7 +1572,7 @@
 - 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/app/badcat/client/storage/LegadoCoreRoomStore.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 68｜全局登记 1344
+### 第三类专属编号 90｜全局登记 1344
 
 **原始标题：** Preserve the synchronous BookChapter update contract at the Room host seam
 
@@ -755,7 +1584,7 @@
 - 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/data/entities/BookChapter.kt`、`app/src/main/java/app/badcat/client/storage/LegadoCoreRoomStore.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 69｜全局登记 1345
+### 第三类专属编号 91｜全局登记 1345
 
 **原始标题：** Restore fixed-package SharedJsScope facade（审计摘要；非确认原始标题）
 
@@ -766,7 +1595,7 @@
 
 
 
-### 第三类专属编号 70｜全局登记 1348
+### 第三类专属编号 92｜全局登记 1348
 
 **原始标题：** Restore pinned Gson request-header coercion
 
@@ -778,7 +1607,7 @@
 - 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/help/JsRequestHeaders.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 71｜全局登记 1349
+### 第三类专属编号 93｜全局登记 1349
 
 **原始标题：** Preserve pinned unknown theme-mode fallback
 
@@ -789,7 +1618,7 @@
 - 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/help/config/AppConfig.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 72｜全局登记 1350
+### 第三类专属编号 94｜全局登记 1350
 
 **原始标题：** Match CookieStore duplicate-key lookup semantics
 
@@ -800,7 +1629,7 @@
 - 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/help/http/CookieStore.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 73｜全局登记 1351
+### 第三类专属编号 95｜全局登记 1351
 
 **原始标题：** Restore pinned concurrency-key exception contract
 
@@ -811,7 +1640,7 @@
 - 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/help/SourceLock.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 74｜全局登记 1353
+### 第三类专属编号 96｜全局登记 1353
 
 **原始标题：** Restore local/remote importScript dispatch
 
@@ -822,7 +1651,7 @@
 - 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/app/badcat/client/runtime/RhinoSafeSourceJavaExtensions.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 75｜全局登记 1354
+### 第三类专属编号 97｜全局登记 1354
 
 **原始标题：** Wire explicit AnalyzeUrl callTimeout through production Java helpers
 
@@ -835,7 +1664,7 @@
 - 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/model/analyzeRule/AnalyzeUrlNetworkOptions.kt`、`app/src/main/java/io/legado/app/model/analyzeRule/AnalyzeUrl.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 76｜全局登记 1356
+### 第三类专属编号 98｜全局登记 1356
 
 **原始标题：** Fail closed when the fallback runtime cannot apply callTimeout
 
@@ -846,7 +1675,7 @@
 - 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/model/analyzeRule/AnalyzeUrlNetworkOptions.kt`、`app/src/main/java/io/legado/app/model/analyzeRule/AnalyzeUrl.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 77｜全局登记 1357
+### 第三类专属编号 99｜全局登记 1357
 
 **原始标题：** Restore pinned source log lifecycle and debug sinks
 
@@ -857,7 +1686,7 @@
 - 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/constant/AppLog.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 78｜全局登记 1358
+### 第三类专属编号 100｜全局登记 1358
 
 **原始标题：** Match pinned CookieStore.replaceCookie empty-input no-op
 
@@ -869,7 +1698,7 @@
 - 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/help/http/CookieStore.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 79｜全局登记 1359
+### 第三类专属编号 101｜全局登记 1359
 
 **原始标题：** Use the shared Legado Gson for login defaults
 
@@ -880,7 +1709,7 @@
 - 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/app/badcat/client/runtime/SourceLoginSession.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 80｜全局登记 1360
+### 第三类专属编号 102｜全局登记 1360
 
 **原始标题：** Preserve CookieStore migration state when clearing persistent cookies
 
@@ -891,7 +1720,7 @@
 - 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/help/http/CookieStore.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 81｜全局登记 1361
+### 第三类专属编号 103｜全局登记 1361
 
 **原始标题：** Restore CookieStore restore/merge API contracts
 
@@ -902,7 +1731,7 @@
 - 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/help/http/CookieStore.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 82｜全局登记 1363
+### 第三类专属编号 104｜全局登记 1363
 
 **原始标题：** Source identity key alignment（审计章节标题）
 
@@ -913,7 +1742,7 @@
 
 
 
-### 第三类专属编号 83｜全局登记 1364
+### 第三类专属编号 105｜全局登记 1364
 
 **原始标题：** Shared jsLib global-state identity（审计章节标题）
 
@@ -924,7 +1753,7 @@
 
 
 
-### 第三类专属编号 84｜全局登记 1365
+### 第三类专属编号 106｜全局登记 1365
 
 **原始标题：** Shared jsLib global-state cleanup identity correction（审计章节标题）
 
@@ -935,7 +1764,7 @@
 
 
 
-### 第三类专属编号 85｜全局登记 1367
+### 第三类专属编号 107｜全局登记 1367
 
 **原始标题：** Keep the process-global CookieStore backend stable
 
@@ -947,7 +1776,7 @@
 - 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/help/http/CookieStore.kt`、`app/src/main/java/app/badcat/client/runtime/SharedPreferencesSourceCookieJar.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 86｜全局登记 1368
+### 第三类专属编号 108｜全局登记 1368
 
 **原始标题：** Share one CookieStore owner across every production runtime
 
@@ -959,7 +1788,7 @@
 - 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/app/badcat/client/runtime/SharedPreferencesSourceCookieJar.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 87｜全局登记 1371
+### 第三类专属编号 109｜全局登记 1371
 
 **原始标题：** Put session cookies in the shared upstream CacheManager memory LRU
 
@@ -970,7 +1799,7 @@
 - 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/help/CacheManager.kt`、`app/src/main/java/app/badcat/client/runtime/SharedPreferencesSourceCookieJar.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 88｜全局登记 1373
+### 第三类专属编号 110｜全局登记 1373
 
 **原始标题：** Migrate the pure ExploreKind model dependency
 
@@ -981,7 +1810,7 @@
 - 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`legado-model-runtime/src/main/java/io/legado/app/data/entities/rule/ExploreKind.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 89｜全局登记 1374
+### 第三类专属编号 111｜全局登记 1374
 
 **原始标题：** Add the real source-check metadata persistence dependency
 
@@ -993,7 +1822,7 @@
 - 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`legado-model-runtime/src/main/java/io/legado/app/data/entities/BookSourceCheckState.kt`、`app/src/main/java/app/badcat/client/storage/LegadoBookCatalogPersistence.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 90｜全局登记 1375
+### 第三类专属编号 112｜全局登记 1375
 
 **原始标题：** Add the real BookSourcePart Room view dependency
 
@@ -1005,7 +1834,7 @@
 - 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/data/entities/BookSourcePart.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 91｜全局登记 1376
+### 第三类专属编号 113｜全局登记 1376
 
 **原始标题：** Verify BookSourcePart pure model behavior and bind its Room view query
 
@@ -1016,7 +1845,7 @@
 - 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/data/entities/BookSourcePart.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 92｜全局登记 1377
+### 第三类专属编号 114｜全局登记 1377
 
 **原始标题：** Add the pinned NetworkUtils URL and host-network dependency
 
@@ -1028,7 +1857,7 @@
 - 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/utils/NetworkUtils.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 93｜全局登记 1379
+### 第三类专属编号 115｜全局登记 1379
 
 **原始标题：** Add the pinned ACache dependency used by BookSourceExtensions
 
@@ -1039,7 +1868,7 @@
 - 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/utils/ACache.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 94｜全局登记 1380
+### 第三类专属编号 116｜全局登记 1380
 
 **原始标题：** Add pinned JSON-shape and source-type leaf dependencies
 
@@ -1050,7 +1879,7 @@
 - 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`legado-model-runtime/src/main/java/io/legado/app/constant/SourceType.kt`、`app/src/main/java/io/legado/app/utils/StringExtensions.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 95｜全局登记 1381
+### 第三类专属编号 117｜全局登记 1381
 
 **原始标题：** Add the real ReplaceRule model dependency
 
@@ -1062,7 +1891,7 @@
 - 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/data/entities/ReplaceRule.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 96｜全局登记 1382
+### 第三类专属编号 118｜全局登记 1382
 
 **原始标题：** Complete pinned StringExtensions utility dependencies
 
@@ -1073,7 +1902,7 @@
 - 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/utils/StringExtensions.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 97｜全局登记 1383
+### 第三类专属编号 119｜全局登记 1383
 
 **原始标题：** Add pinned upstream AndroidX runtime dependencies
 
@@ -1083,7 +1912,7 @@
 - 当前 main 源码复核（HEAD `8ce23efcda0f46e6b62296753b38acc5c5c7d046`）：仍存在并承载本条实现的文件：`app/build.gradle.kts`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 98｜全局登记 1385
+### 第三类专属编号 120｜全局登记 1385
 
 **原始标题：** Migrate pinned FileUtils/ConvertUtils utilities（审计摘要；非确认原始标题）
 
@@ -1094,7 +1923,7 @@
 
 
 
-### 第三类专属编号 99｜全局登记 1392
+### 第三类专属编号 121｜全局登记 1392
 
 **原始标题：** Add preference, color and file-context utility dependencies
 
@@ -1105,7 +1934,7 @@
 - 当前 main 源码复核（HEAD `11fe0cf4220adac09c9181df560931ad29333512`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/utils/ContextExtensions.kt`、`app/src/main/java/io/legado/app/utils/FileExtensions.kt`、`app/src/main/java/io/legado/app/utils/ColorUtils.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 100｜全局登记 1393
+### 第三类专属编号 122｜全局登记 1393
 
 **原始标题：** Add pinned coroutine lifecycle runtime
 
@@ -1116,7 +1945,7 @@
 - 当前 main 源码复核（HEAD `11fe0cf4220adac09c9181df560931ad29333512`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/help/coroutine/Coroutine.kt`、`app/src/main/java/io/legado/app/help/coroutine/CoroutineContainer.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 101｜全局登记 1395
+### 第三类专属编号 123｜全局登记 1395
 
 **原始标题：** Add the file-backed replacement-rule DAO host adapter
 
@@ -1127,7 +1956,7 @@
 - 当前 main 源码复核（HEAD `11fe0cf4220adac09c9181df560931ad29333512`）：仍存在并承载本条实现的文件：`app/src/main/java/app/badcat/client/FileBackedReplaceRuleDao.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 102｜全局登记 1396
+### 第三类专属编号 124｜全局登记 1396
 
 **原始标题：** Restore the pinned JS request-header parser helper
 
@@ -1139,7 +1968,7 @@
 - 当前 main 源码复核（HEAD `11fe0cf4220adac09c9181df560931ad29333512`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/help/JsRequestHeaders.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 103｜全局登记 1401
+### 第三类专属编号 125｜全局登记 1401
 
 **原始标题：** Wire the production appDb replacement-rule DAO facade
 
@@ -1151,7 +1980,7 @@
 - 当前 main 源码复核（HEAD `11fe0cf4220adac09c9181df560931ad29333512`）：仍存在并承载本条实现的文件：`app/src/main/java/app/badcat/client/FileBackedReplaceRuleDao.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 104｜全局登记 1405
+### 第三类专属编号 126｜全局登记 1405
 
 **原始标题：** Restore the pinned Book model's AppConfig preference leaves
 
@@ -1163,7 +1992,7 @@
 - 当前 main 源码复核（HEAD `11fe0cf4220adac09c9181df560931ad29333512`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/help/config/AppConfig.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 105｜全局登记 1406
+### 第三类专属编号 127｜全局登记 1406
 
 **原始标题：** Close BookHelp/ContentProcessor AppConfig preference leaves
 
@@ -1174,7 +2003,7 @@
 - 当前 main 源码复核（HEAD `11fe0cf4220adac09c9181df560931ad29333512`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/help/config/AppConfig.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 106｜全局登记 1410
+### 第三类专属编号 128｜全局登记 1410
 
 **原始标题：** Connect the existing lossless Book/Chapter store to appDb
 
@@ -1186,7 +2015,7 @@
 - 当前 main 源码复核（HEAD `11fe0cf4220adac09c9181df560931ad29333512`）：仍存在并承载本条实现的文件：`app/src/main/java/app/badcat/client/storage/LegadoCoreRoomStore.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 107｜全局登记 1411
+### 第三类专属编号 129｜全局登记 1411
 
 **原始标题：** Migrate pinned Book/BookChapter runtime data models and the chapter update seam
 
@@ -1199,7 +2028,7 @@
 - 当前 main 源码复核（HEAD `11fe0cf4220adac09c9181df560931ad29333512`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/data/entities/Book.kt`、`app/src/main/java/io/legado/app/data/entities/BookChapter.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 108｜全局登记 1413
+### 第三类专属编号 130｜全局登记 1413
 
 **原始标题：** Add SearchBook runtime mapping and BookChapter absolute-URL behavior
 
@@ -1211,7 +2040,7 @@
 - 当前 main 源码复核（HEAD `11fe0cf4220adac09c9181df560931ad29333512`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/data/entities/SearchBook.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 109｜全局登记 1416
+### 第三类专属编号 131｜全局登记 1416
 
 **原始标题：** Restore BookChapter display-title replacement on the existing bounded Rhino host
 
@@ -1223,7 +2052,7 @@
 - 当前 main 源码复核（HEAD `11fe0cf4220adac09c9181df560931ad29333512`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/data/entities/BookChapter.kt`、`app/src/main/java/app/badcat/client/runtime/RhinoLegadoJsReplacementEvaluator.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 110｜全局登记 1417
+### 第三类专属编号 132｜全局登记 1417
 
 **原始标题：** Complete pinned JS replacement quoting and nullable-context test compile fixes
 
@@ -1234,7 +2063,7 @@
 - 当前 main 源码复核（HEAD `11fe0cf4220adac09c9181df560931ad29333512`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/data/entities/BookChapter.kt`、`app/src/main/java/app/badcat/client/runtime/RhinoLegadoJsReplacementEvaluator.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 111｜全局登记 1418
+### 第三类专属编号 133｜全局登记 1418
 
 **原始标题：** Add synchronous Book persistence and the pinned Book DAO host
 
@@ -1246,7 +2075,7 @@
 - 当前 main 源码复核（HEAD `11fe0cf4220adac09c9181df560931ad29333512`）：仍存在并承载本条实现的文件：`app/src/main/java/app/badcat/client/storage/LegadoCoreRoomStore.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 112｜全局登记 1419
+### 第三类专属编号 134｜全局登记 1419
 
 **原始标题：** Correct Kotlin interpolation in the synchronous Book store and host
 
@@ -1257,7 +2086,7 @@
 - 当前 main 源码复核（HEAD `11fe0cf4220adac09c9181df560931ad29333512`）：仍存在并承载本条实现的文件：`app/src/main/java/app/badcat/client/storage/LegadoCoreRoomStore.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 113｜全局登记 1427
+### 第三类专属编号 135｜全局登记 1427
 
 **原始标题：** Add synchronous atomic Book/TOC replacement and TOC DAO host
 
@@ -1269,7 +2098,7 @@
 - 当前 main 源码复核（HEAD `11fe0cf4220adac09c9181df560931ad29333512`）：仍存在并承载本条实现的文件：`app/src/main/java/app/badcat/client/storage/LegadoCoreRoomStore.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 114｜全局登记 1429
+### 第三类专属编号 136｜全局登记 1429
 
 **原始标题：** Restore ContentProcessor and durable same-title rule state
 
@@ -1281,7 +2110,7 @@
 - 当前 main 源码复核（HEAD `11fe0cf4220adac09c9181df560931ad29333512`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/help/book/ContentProcessor.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 115｜全局登记 1430
+### 第三类专属编号 137｜全局登记 1430
 
 **原始标题：** Align same-title markers with the pinned BookHelp cache directory
 
@@ -1293,7 +2122,7 @@
 - 当前 main 源码复核（HEAD `11fe0cf4220adac09c9181df560931ad29333512`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/help/book/BookHelp.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 116｜全局登记 1431
+### 第三类专属编号 138｜全局登记 1431
 
 **原始标题：** Restore BookHelp content cache, save fencing and same-title controls
 
@@ -1306,7 +2135,7 @@
 - 当前 main 源码复核（HEAD `11fe0cf4220adac09c9181df560931ad29333512`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/help/book/BookHelp.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 117｜全局登记 1432
+### 第三类专属编号 139｜全局登记 1432
 
 **原始标题：** Ensure first content writes materialize save-fence state
 
@@ -1317,7 +2146,7 @@
 - 当前 main 源码复核（HEAD `11fe0cf4220adac09c9181df560931ad29333512`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/help/book/BookHelp.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 118｜全局登记 1447
+### 第三类专属编号 140｜全局登记 1447
 
 **原始标题：** Migrate pinned Server, CustomUrl and per-server WebDAV authorization
 
@@ -1328,7 +2157,7 @@
 - 当前 main 源码复核（HEAD `11fe0cf4220adac09c9181df560931ad29333512`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/data/entities/Server.kt`、`app/src/main/java/io/legado/app/model/analyzeRule/CustomUrl.kt`、`app/src/main/java/io/legado/app/lib/webdav/Authorization.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 119｜全局登记 1450
+### 第三类专属编号 141｜全局登记 1450
 
 **原始标题：** Close the pinned BookListRule model dependency
 
@@ -1338,7 +2167,7 @@
 - 当前 main 源码复核（HEAD `11fe0cf4220adac09c9181df560931ad29333512`）：仍存在并承载本条实现的文件：`legado-model-runtime/src/main/java/io/legado/app/data/entities/rule/BookListRule.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 120｜全局登记 1451
+### 第三类专属编号 142｜全局登记 1451
 
 **原始标题：** Migrate pinned BookSource/BaseSource/JsExtensions runtime model types
 
@@ -1348,7 +2177,7 @@
 - 当前 main 源码复核（HEAD `11fe0cf4220adac09c9181df560931ad29333512`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/data/entities/BaseSource.kt`、`app/src/main/java/io/legado/app/data/entities/BookSource.kt`、`app/src/main/java/io/legado/app/help/JsExtensions.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 121｜全局登记 1452
+### 第三类专属编号 143｜全局登记 1452
 
 **原始标题：** Connect real BookSource model resolution and source extensions
 
@@ -1359,7 +2188,7 @@
 - 当前 main 源码复核（HEAD `11fe0cf4220adac09c9181df560931ad29333512`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/help/source/BookSourceExtensions.kt`、`app/src/main/java/io/legado/app/help/source/BaseSourceExtensions.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 122｜全局登记 1453
+### 第三类专属编号 144｜全局登记 1453
 
 **原始标题：** Connect the pinned BaseSource rate-limit API to the shared request limiter
 
@@ -1369,7 +2198,7 @@
 - 当前 main 源码复核（HEAD `11fe0cf4220adac09c9181df560931ad29333512`）：仍存在并承载本条实现的文件：`app/src/main/java/io/legado/app/help/ConcurrentRateLimiter.kt`、`integration-contract/src/main/kotlin/app/badcat/engine/LegadoConcurrentRateLimiter.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 123｜全局登记 1454
+### 第三类专属编号 145｜全局登记 1454
 
 **原始标题：** Migrate the pinned AnalyzeUrl RequestMethod leaf model
 
@@ -1379,7 +2208,7 @@
 - 当前 main 源码复核（HEAD `11fe0cf4220adac09c9181df560931ad29333512`）：仍存在并承载本条实现的文件：`legado-model-runtime/src/main/java/io/legado/app/help/http/RequestMethod.kt`。
 - 当前状态：源码效果仍保留；测试、Gradle 编译、CI、APK 验证均未在本次执行。固定上游基线：`LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9a`。
 
-### 第三类专属编号 124｜全局登记 1457
+### 第三类专属编号 146｜全局登记 1457
 
 **原始标题：** Shared HTTP callback-scoped stream consumption（审计章节标题）
 
@@ -1390,7 +2219,7 @@
 
 
 
-### 第三类专属编号 125｜全局登记 1458
+### 第三类专属编号 147｜全局登记 1458
 
 **原始标题：** Request.Builder helpers migrated from pinned OkHttpUtils（审计章节标题）
 
@@ -1401,7 +2230,7 @@
 
 
 
-### 第三类专属编号 126｜全局登记 1459
+### 第三类专属编号 148｜全局登记 1459
 
 **原始标题：** ResponseBody text/BOM and ZIP decompression（审计章节标题）
 
@@ -1412,7 +2241,7 @@
 
 
 
-### 第三类专属编号 127｜全局登记 1462
+### 第三类专属编号 149｜全局登记 1462
 
 **原始标题：** Add raw byte and caller-owned InputStream APIs
 
@@ -1423,7 +2252,7 @@
 
 
 
-### 第三类专属编号 128｜全局登记 1463
+### 第三类专属编号 150｜全局登记 1463
 
 **原始标题：** Close an owned response if coroutine cancellation wins handoff dispatch
 
@@ -1433,7 +2262,7 @@
 
 
 
-### 第三类专属编号 129｜全局登记 1464
+### 第三类专属编号 151｜全局登记 1464
 
 **原始标题：** Pin Cronet 152 artifact acquisition and reconcile HTTP helper coverage
 
@@ -1443,7 +2272,7 @@
 
 
 
-### 第三类专属编号 130｜全局登记 1465
+### 第三类专属编号 152｜全局登记 1465
 
 **原始标题：** Restore pinned AppConfig Cronet switch and custom-host map
 
@@ -1453,7 +2282,7 @@
 
 
 
-### 第三类专属编号 131｜全局登记 1466
+### 第三类专属编号 153｜全局登记 1466
 
 **原始标题：** Migrate the pinned Cronet 152 dynamic native-loader adaptation
 
@@ -1464,7 +2293,7 @@
 
 
 
-### 第三类专属编号 132｜全局登记 1467
+### 第三类专属编号 154｜全局登记 1467
 
 **原始标题：** Correct Cronet version BuildConfig string literals
 
@@ -1473,7 +2302,7 @@
 
 
 
-### 第三类专属编号 133｜全局登记 1468
+### 第三类专属编号 155｜全局登记 1468
 
 **原始标题：** Migrate Cronet engine, callbacks and shared transport integration
 
@@ -1485,7 +2314,7 @@
 
 
 
-### 第三类专属编号 134｜全局登记 1469
+### 第三类专属编号 156｜全局登记 1469
 
 **原始标题：** Restore the AnalyzeUrl app call-site adapter over shared transport
 
@@ -1498,7 +2327,7 @@
 
 
 
-### 第三类专属编号 135｜全局登记 1470
+### 第三类专属编号 157｜全局登记 1470
 
 **原始标题：** Migrate AnalyzeUrl UrlOption and network-option helpers
 
@@ -1509,7 +2338,7 @@
 
 
 
-### 第三类专属编号 136｜全局登记 1471
+### 第三类专属编号 158｜全局登记 1471
 
 **原始标题：** Preserve mutable AnalyzeUrl headerMap and CookieStore semantics
 
@@ -1520,7 +2349,7 @@
 
 
 
-### 第三类专属编号 137｜全局登记 1472
+### 第三类专属编号 159｜全局登记 1472
 
 **原始标题：** Migrate AnalyzeUrl multipart upload through the shared transport
 
@@ -1531,7 +2360,7 @@
 
 
 
-### 第三类专属编号 138｜全局登记 1473
+### 第三类专属编号 160｜全局登记 1473
 
 **原始标题：** Restore AnalyzeUrl GlideUrl headers over the shared image request path
 
@@ -1542,7 +2371,7 @@
 
 
 
-### 第三类专属编号 139｜全局登记 1474
+### 第三类专属编号 161｜全局登记 1474
 
 **原始标题：** Preserve source login headers for caller-owned live responses
 
@@ -1552,7 +2381,7 @@
 
 
 
-### 第三类专属编号 140｜全局登记 1485
+### 第三类专属编号 162｜全局登记 1485
 
 **原始标题：** Restore pooled BackstageWebView and source-aware host dispatch
 
@@ -1566,7 +2395,7 @@
 
 
 
-### 第三类专属编号 141｜全局登记 1486
+### 第三类专属编号 163｜全局登记 1486
 
 **原始标题：** Restore SourceConfig with live catalog ownership
 
@@ -1579,7 +2408,7 @@
 
 
 
-### 第三类专属编号 142｜全局登记 1487
+### 第三类专属编号 164｜全局登记 1487
 
 **原始标题：** Migrate BookSource SourceHelp onto the existing Room catalog
 
@@ -1593,7 +2422,7 @@
 
 
 
-### 第三类专属编号 143｜全局登记 1488
+### 第三类专属编号 165｜全局登记 1488
 
 **原始标题：** Restore the pinned JavaScript ThemeConfig projection
 
@@ -1605,7 +2434,7 @@
 
 
 
-### 第三类专属编号 144｜全局登记 1489
+### 第三类专属编号 166｜全局登记 1489
 
 **原始标题：** Restore verification attempt/result coordination
 
@@ -1618,7 +2447,7 @@
 
 
 
-### 第三类专属编号 145｜全局登记 1490
+### 第三类专属编号 167｜全局登记 1490
 
 **原始标题：** Migrate pinned RssJsExtensions host bridge
 
@@ -1629,7 +2458,7 @@
 
 
 
-### 第三类专属编号 146｜全局登记 1491
+### 第三类专属编号 168｜全局登记 1491
 
 **原始标题：** Migrate pinned WebJsExtensions asynchronous WebView bridge
 
@@ -1641,7 +2470,7 @@
 
 
 
-### 第三类专属编号 147｜全局登记 1492
+### 第三类专属编号 169｜全局登记 1492
 
 **原始标题：** Close BottomWebViewDialog dependency inventory before host migration
 
@@ -1652,7 +2481,7 @@
 
 
 
-### 第三类专属编号 148｜全局登记 1493
+### 第三类专属编号 170｜全局登记 1493
 
 **原始标题：** Migrate pinned generic SelectItem dialog contract
 
@@ -1663,7 +2492,7 @@
 
 
 
-### 第三类专属编号 149｜全局登记 1494
+### 第三类专属编号 171｜全局登记 1494
 
 **原始标题：** Migrate pinned IntentData handoff store
 
@@ -1674,7 +2503,7 @@
 
 
 
-### 第三类专属编号 150｜全局登记 1495
+### 第三类专属编号 172｜全局登记 1495
 
 **原始标题：** Migrate pinned activity-result contracts
 
@@ -1685,7 +2514,7 @@
 
 
 
-### 第三类专属编号 151｜全局登记 1496
+### 第三类专属编号 173｜全局登记 1496
 
 **原始标题：** Migrate pinned permission contracts and registry
 
@@ -1696,7 +2525,7 @@
 
 
 
-### 第三类专属编号 152｜全局登记 1497
+### 第三类专属编号 174｜全局登记 1497
 
 **原始标题：** Migrate pinned DirectLinkUpload and default rules
 
@@ -1707,7 +2536,7 @@
 
 
 
-### 第三类专属编号 153｜全局登记 1498
+### 第三类专属编号 175｜全局登记 1498
 
 **原始标题：** Migrate pinned coroutine Activity Result launcher adapter
 
@@ -1718,7 +2547,7 @@
 
 
 
-### 第三类专属编号 154｜全局登记 1499
+### 第三类专属编号 176｜全局登记 1499
 
 **原始标题：** Migrate pinned theme selector and preference substrate
 
@@ -1729,7 +2558,7 @@
 
 
 
-### 第三类专属编号 155｜全局登记 1500
+### 第三类专属编号 177｜全局登记 1500
 
 **原始标题：** Close pinned AlertDialog tint dependency substrate
 
@@ -1741,7 +2570,7 @@
 
 
 
-### 第三类专属编号 156｜全局登记 1501
+### 第三类专属编号 178｜全局登记 1501
 
 **原始标题：** Migrate pinned permission runtime and activity host
 
@@ -1753,7 +2582,7 @@
 
 
 
-### 第三类专属编号 157｜全局登记 1502
+### 第三类专属编号 179｜全局登记 1502
 
 **原始标题：** Migrate pinned file-flow ViewModel substrate
 
@@ -1764,7 +2593,7 @@
 
 
 
-### 第三类专属编号 158｜全局登记 1503
+### 第三类专属编号 180｜全局登记 1503
 
 **原始标题：** Migrate pinned RecyclerView adapter substrate
 
@@ -1776,7 +2605,7 @@
 
 
 
-### 第三类专属编号 159｜全局登记 1504
+### 第三类专属编号 181｜全局登记 1504
 
 **原始标题：** Migrate pinned dialog fragment base lifecycle
 
@@ -1787,7 +2616,7 @@
 
 
 
-### 第三类专属编号 160｜全局登记 1505
+### 第三类专属编号 182｜全局登记 1505
 
 **原始标题：** Close BaseDialogFragment view ID resource contract
 
@@ -1797,7 +2626,7 @@
 
 
 
-### 第三类专属编号 161｜全局登记 1506
+### 第三类专属编号 183｜全局登记 1506
 
 **原始标题：** Migrate pinned alert DSL and lifecycle-safe ViewBinding delegates
 
@@ -1809,7 +2638,7 @@
 
 
 
-### 第三类专属编号 162｜全局登记 1507
+### 第三类专属编号 184｜全局登记 1507
 
 **原始标题：** Migrate pinned file-picker divider and accent action widget
 
@@ -1820,7 +2649,7 @@
 
 
 
-### 第三类专属编号 163｜全局登记 1508
+### 第三类专属编号 185｜全局登记 1508
 
 **原始标题：** Migrate pinned file-picker text widgets and theme accessors
 
@@ -1831,7 +2660,7 @@
 
 
 
-### 第三类专属编号 164｜全局登记 1509
+### 第三类专属编号 186｜全局登记 1509
 
 **原始标题：** Deduplicate shared dialog theme extensions
 
@@ -1841,7 +2670,7 @@
 
 
 
-### 第三类专属编号 165｜全局登记 1510
+### 第三类专属编号 187｜全局登记 1510
 
 **原始标题：** Migrate pinned FilePickerDialog and its resource closure
 
@@ -1860,7 +2689,7 @@
 
 
 
-### 第三类专属编号 166｜全局登记 1511
+### 第三类专属编号 188｜全局登记 1511
 
 **原始标题：** Close FilePickerDialog theme-extension imports
 
@@ -1870,7 +2699,7 @@
 
 
 
-### 第三类专属编号 167｜全局登记 1512
+### 第三类专属编号 189｜全局登记 1512
 
 **原始标题：** Migrate BaseActivity locale/theme prerequisites
 
@@ -1881,7 +2710,7 @@
 
 
 
-### 第三类专属编号 168｜全局登记 1513
+### 第三类专属编号 190｜全局登记 1513
 
 **原始标题：** Migrate pinned Activity window and system-bar helpers
 
@@ -1892,7 +2721,7 @@
 
 
 
-### 第三类专属编号 169｜全局登记 1514
+### 第三类专属编号 191｜全局登记 1514
 
 **原始标题：** Restore pinned menu tint and toolbar contrast helpers
 
@@ -1903,7 +2732,7 @@
 
 
 
-### 第三类专属编号 170｜全局登记 1515
+### 第三类专属编号 192｜全局登记 1515
 
 **原始标题：** Migrate pinned Intent JSON handoff extensions
 
@@ -1913,7 +2742,7 @@
 
 
 
-### 第三类专属编号 171｜全局登记 1516
+### 第三类专属编号 193｜全局登记 1516
 
 **原始标题：** Migrate pinned Drawable tint utilities
 
@@ -1923,7 +2752,7 @@
 
 
 
-### 第三类专属编号 172｜全局登记 1517
+### 第三类专属编号 194｜全局登记 1517
 
 **原始标题：** Close shared popup and toolbar menu dependency chain
 
@@ -1934,7 +2763,7 @@
 
 
 
-### 第三类专属编号 173｜全局登记 1518
+### 第三类专属编号 195｜全局登记 1518
 
 **原始标题：** Correct toolbar overflow menu source placement
 
@@ -1944,7 +2773,7 @@
 
 
 
-### 第三类专属编号 174｜全局登记 1519
+### 第三类专属编号 196｜全局登记 1519
 
 **原始标题：** Migrate pinned TitleBar and its host-facing prerequisites
 
@@ -1956,7 +2785,7 @@
 
 
 
-### 第三类专属编号 175｜全局登记 1520
+### 第三类专属编号 197｜全局登记 1520
 
 **原始标题：** Migrate BaseActivity and VMBaseActivity runtime host
 
@@ -1967,7 +2796,7 @@
 
 
 
-### 第三类专属编号 176｜全局登记 1521
+### 第三类专属编号 198｜全局登记 1521
 
 **原始标题：** Migrate HandleFileContract and activity host
 
@@ -1978,7 +2807,7 @@
 
 
 
-### 第三类专属编号 177｜全局登记 1522
+### 第三类专属编号 199｜全局登记 1522
 
 <text>**同号多标题保留：** 当前历史清单对该全局编号存在 2 个不同标题。以下原始片段均保留，暂按同一主类别、同一全局号归档，不重复计入全局登记数。</text>
 
@@ -1996,7 +2825,7 @@
 
 
 
-### 第三类专属编号 178｜全局登记 1523
+### 第三类专属编号 200｜全局登记 1523
 
 **原始标题：** Migrate pinned JsonPath context and typed readers
 
@@ -2006,7 +2835,7 @@
 
 
 
-### 第三类专属编号 179｜全局登记 1524
+### 第三类专属编号 201｜全局登记 1524
 
 <text>**同号多标题保留：** 当前历史清单对该全局编号存在 2 个不同标题。以下原始片段均保留，暂按同一主类别、同一全局号归档，不重复计入全局登记数。</text>
 
@@ -2025,7 +2854,7 @@
 
 
 
-### 第三类专属编号 180｜全局登记 1525
+### 第三类专属编号 202｜全局登记 1525
 
 <text>**同号多标题保留：** 当前历史清单对该全局编号存在 2 个不同标题。以下原始片段均保留，暂按同一主类别、同一全局号归档，不重复计入全局登记数。</text>
 
@@ -2043,7 +2872,7 @@
 
 
 
-### 第三类专属编号 181｜全局登记 1526
+### 第三类专属编号 203｜全局登记 1526
 
 **原始标题：** Migrate permission request runtime and activity
 
@@ -2054,7 +2883,7 @@
 
 
 
-### 第三类专属编号 182｜全局登记 1527
+### 第三类专属编号 204｜全局登记 1527
 
 **原始标题：** Migrate BaseService permission-aware lifecycle host
 
@@ -2065,7 +2894,7 @@
 
 
 
-### 第三类专属编号 183｜全局登记 1528
+### 第三类专属编号 205｜全局登记 1528
 
 **原始标题：** Migrate DownloadService and DownloadManager notification flow
 
@@ -2076,7 +2905,7 @@
 
 
 
-### 第三类专属编号 184｜全局登记 1529
+### 第三类专属编号 206｜全局登记 1529
 
 <text>**同号多标题保留：** 当前历史清单对该全局编号存在 2 个不同标题。以下原始片段均保留，暂按同一主类别、同一全局号归档，不重复计入全局登记数。</text>
 
@@ -2095,7 +2924,7 @@
 
 
 
-### 第三类专属编号 185｜全局登记 1530
+### 第三类专属编号 207｜全局登记 1530
 
 **原始标题：** Repair BaseDialogFragment lifecycle declaration
 
@@ -2104,7 +2933,7 @@
 
 
 
-### 第三类专属编号 186｜全局登记 1531
+### 第三类专属编号 208｜全局登记 1531
 
 **原始标题：** Migrate verification-code/photo UI chain
 
@@ -2115,7 +2944,7 @@
 
 
 
-### 第三类专属编号 187｜全局登记 1532
+### 第三类专属编号 209｜全局登记 1532
 
 **原始标题：** Add PhotoView interaction/scale regression source
 
@@ -2124,7 +2953,7 @@
 
 
 
-### 第三类专属编号 188｜全局登记 1533
+### 第三类专属编号 210｜全局登记 1533
 
 **原始标题：** Migrate association import classifier and highlight interchange models
 
@@ -2133,7 +2962,7 @@
 - Migrated BaseAssociationViewModel JSON file intake/classification, HighlightStyle and the HighlightRule/HighlightRuleFile interchange model. JSON parsing reuses the migrated JsonPath context and existing URI stream helper; the import classifier preserves the pinned branch ordering and rejects ambiguous pattern/style/replacement objects.
 - Added JVM contract source for all recognized import types and ambiguous-shape rejection (not executed). HighlightRule's Room entity is present as an interchange model only; it is not added to the current app database/DAO in this record. OnLineImportActivity and its Import*Dialog graph remain open. No tests, Gradle, CI, APK, artifact download or server action.
 
-### 第三类专属编号 189｜全局登记 1534
+### 第三类专属编号 211｜全局登记 1534
 
 **原始标题：** Migrate online import ViewModel onto the shared HTTP response owner
 
@@ -2144,7 +2973,7 @@
 
 
 
-### 第三类专属编号 190｜全局登记 1535
+### 第三类专属编号 212｜全局登记 1535
 
 **原始标题：** Close supported online-import dialog and host dependencies
 
@@ -2157,7 +2986,7 @@
 
 
 
-### 第三类专属编号 191｜全局登记 1536
+### 第三类专属编号 213｜全局登记 1536
 
 **原始标题：** Route single-book shelf JSON through the real source resolver
 
@@ -2167,7 +2996,7 @@
 
 
 
-### 第三类专属编号 192｜全局登记 1537
+### 第三类专属编号 214｜全局登记 1537
 
 **原始标题：** Align import dialog adapters with the migrated AndroidX layouts
 
@@ -2177,7 +3006,7 @@
 
 
 
-### 第三类专属编号 193｜全局登记 1538
+### 第三类专属编号 215｜全局登记 1538
 
 **原始标题：** Require explicit confirmation before source/rule catalog writes
 
@@ -2187,7 +3016,7 @@
 
 
 
-### 第三类专属编号 194｜全局登记 1541
+### 第三类专属编号 216｜全局登记 1541
 
 **原始标题：** Migrate RSS source persistence and import host
 
@@ -2198,7 +3027,7 @@
 
 
 
-### 第三类专属编号 195｜全局登记 1542
+### 第三类专属编号 217｜全局登记 1542
 
 **原始标题：** Complete RSS source import preferences and bounded replacement
 
@@ -2209,7 +3038,7 @@
 
 
 
-### 第三类专属编号 196｜全局登记 1543
+### 第三类专属编号 218｜全局登记 1543
 
 **原始标题：** Migrate RSS source rule selection and source-import Rhino context
 
@@ -2220,7 +3049,7 @@
 
 
 
-### 第三类专属编号 197｜全局登记 1544
+### 第三类专属编号 219｜全局登记 1544
 
 **原始标题：** Migrate HTTP TTS model, DAO and import persistence
 
@@ -2231,7 +3060,7 @@
 
 
 
-### 第三类专属编号 198｜全局登记 1545
+### 第三类专属编号 220｜全局登记 1545
 
 **原始标题：** Migrate TXT TOC rule storage and import
 
@@ -2242,7 +3071,7 @@
 
 
 
-### 第三类专属编号 199｜全局登记 1546
+### 第三类专属编号 221｜全局登记 1546
 
 **原始标题：** Migrate dictionary rule storage and import
 
@@ -2253,7 +3082,7 @@
 
 
 
-### 第三类专属编号 200｜全局登记 1547
+### 第三类专属编号 222｜全局登记 1547
 
 **原始标题：** Migrate AutoTaskRule persistence, cron validation and import
 
@@ -2264,7 +3093,7 @@
 
 
 
-### 第三类专属编号 201｜全局登记 1548
+### 第三类专属编号 223｜全局登记 1548
 
 **原始标题：** Migrate pinned AutoTask schedule policy
 
@@ -2275,7 +3104,7 @@
 
 
 
-### 第三类专属编号 202｜全局登记 1549
+### 第三类专属编号 224｜全局登记 1549
 
 **原始标题：** Establish the pinned AutoTask BaseSource Rhino execution bridge
 
@@ -2287,7 +3116,7 @@
 
 
 
-### 第三类专属编号 203｜全局登记 1550
+### 第三类专属编号 225｜全局登记 1550
 
 **原始标题：** Connect AutoTask rule configuration to the factory-owned Rhino BaseSource runtime
 
@@ -2299,7 +3128,7 @@
 
 
 
-### 第三类专属编号 204｜全局登记 1551
+### 第三类专属编号 226｜全局登记 1551
 
 **原始标题：** Restore pinned BookHelp metadata formatting needed by BookInfo
 
@@ -2310,7 +3139,7 @@
 
 
 
-### 第三类专属编号 205｜全局登记 1552
+### 第三类专属编号 227｜全局登记 1552
 
 **原始标题：** Restore pinned StringUtils word-count formatting required by BookInfo
 
@@ -2321,7 +3150,7 @@
 
 
 
-### 第三类专属编号 206｜全局登记 1553
+### 第三类专属编号 228｜全局登记 1553
 
 **原始标题：** Migrate pinned BookInfo metadata extraction
 
@@ -2333,7 +3162,7 @@
 
 
 
-### 第三类专属编号 207｜全局登记 1554
+### 第三类专属编号 229｜全局登记 1554
 
 **原始标题：** Migrate pinned BookChapterList TOC parsing and ordering
 
@@ -2345,7 +3174,7 @@
 
 
 
-### 第三类专属编号 208｜全局登记 1555
+### 第三类专属编号 230｜全局登记 1555
 
 **原始标题：** Migrate pinned BookContent single/batch chapter execution
 
@@ -2357,7 +3186,7 @@
 
 
 
-### 第三类专属编号 209｜全局登记 1556
+### 第三类专属编号 231｜全局登记 1556
 
 **原始标题：** Migrate pinned BookList search/explore result parsing
 
@@ -2369,7 +3198,7 @@
 
 
 
-### 第三类专属编号 210｜全局登记 1557
+### 第三类专属编号 232｜全局登记 1557
 
 **原始标题：** Migrate pinned JS-source result marshalling and debug formatting
 
@@ -2380,7 +3209,7 @@
 
 
 
-### 第三类专属编号 211｜全局登记 1558
+### 第三类专属编号 233｜全局登记 1558
 
 **原始标题：** Correct JS-source marshaller regression expectations
 
@@ -2390,7 +3219,7 @@
 
 
 
-### 第三类专属编号 212｜全局登记 1559
+### 第三类专属编号 234｜全局登记 1559
 
 **原始标题：** Identify blocking upstream runtime dependencies before WebBook integration
 
@@ -2402,7 +3231,7 @@
 
 
 
-### 第三类专属编号 213｜全局登记 1560
+### 第三类专属编号 235｜全局登记 1560
 
 **原始标题：** Migrate pinned rule tokenizer and selector parser dependencies
 
@@ -2414,7 +3243,7 @@
 
 
 
-### 第三类专属编号 214｜全局登记 1561
+### 第三类专属编号 236｜全局登记 1561
 
 **原始标题：** Migrate typed batch chapter-content context
 
@@ -2426,7 +3255,7 @@
 
 
 
-### 第三类专属编号 215｜全局登记 1562
+### 第三类专属编号 237｜全局登记 1562
 
 **原始标题：** Migrate bounded map helpers required by AnalyzeRule
 
@@ -2437,7 +3266,7 @@
 
 
 
-### 第三类专属编号 216｜全局登记 1563
+### 第三类专属编号 238｜全局登记 1563
 
 **原始标题：** Migrate the pinned AnalyzeRule execution class
 
@@ -2449,7 +3278,7 @@
 
 
 
-### 第三类专属编号 217｜全局登记 1564
+### 第三类专属编号 239｜全局登记 1564
 
 **原始标题：** Connect JS-source execution and unified WebBook flow
 
@@ -2463,7 +3292,7 @@
 
 
 
-### 第三类专属编号 218｜全局登记 1565
+### 第三类专属编号 240｜全局登记 1565
 
 **原始标题：** Restore source-aware WebView rule JavaScript bridge
 
@@ -2475,7 +3304,7 @@
 
 
 
-### 第三类专属编号 219｜全局登记 1566
+### 第三类专属编号 241｜全局登记 1566
 
 **原始标题：** Route AnalyzeUrl WebView options through the shared WebView host
 
@@ -2487,7 +3316,7 @@
 
 
 
-### 第三类专属编号 220｜全局登记 1567
+### 第三类专属编号 242｜全局登记 1567
 
 **原始标题：** Strengthen AnalyzeUrl initialization and WebView contract regressions
 
@@ -2498,7 +3327,7 @@
 
 
 
-### 第三类专属编号 221｜全局登记 1568
+### 第三类专属编号 243｜全局登记 1568
 
 **原始标题：** Keep nested java.ajax JS/WebView behind the PoC-3 gate
 
@@ -2510,7 +3339,7 @@
 
 
 
-### 第三类专属编号 222｜全局登记 1569
+### 第三类专属编号 244｜全局登记 1569
 
 **原始标题：** Complete nested-AJAX regression test imports
 
@@ -2520,7 +3349,7 @@
 
 
 
-### 第三类专属编号 223｜全局登记 1570
+### 第三类专属编号 245｜全局登记 1570
 
 **原始标题：** Reconcile the six PoC-3 gate labels with existing tests
 
@@ -2531,7 +3360,7 @@
 
 
 
-### 第三类专属编号 224｜全局登记 1571
+### 第三类专属编号 246｜全局登记 1571
 
 **原始标题：** Add pinned AnalyzeUrl network-option and login-header regressions
 
@@ -2542,7 +3371,7 @@
 
 
 
-### 第三类专属编号 225｜全局登记 1572
+### 第三类专属编号 247｜全局登记 1572
 
 **原始标题：** Migrate AutoTask runner and action protocol onto the shared Rhino/reading owners
 
@@ -2555,7 +3384,7 @@
 
 
 
-### 第三类专属编号 226｜全局登记 1573
+### 第三类专属编号 248｜全局登记 1573
 
 **原始标题：** Connect the pinned TXT chapter parser and TOC-rule defaults
 
@@ -2567,7 +3396,7 @@
 
 
 
-### 第三类专属编号 227｜全局登记 1574
+### 第三类专属编号 249｜全局登记 1574
 
 **原始标题：** Close AutoTask model, dual-slot scheduler and JobService lifecycle
 
@@ -2580,7 +3409,7 @@
 
 
 
-### 第三类专属编号 228｜全局登记 1575
+### 第三类专属编号 250｜全局登记 1575
 
 **原始标题：** Route AutoTask imports through the model owner and remove a duplicate resource
 
@@ -2591,7 +3420,7 @@
 
 
 
-### 第三类专属编号 229｜全局登记 1576
+### 第三类专属编号 251｜全局登记 1576
 
 **原始标题：** Migrate RSS feed fetching, rule parsing and paginated article content
 
@@ -2603,7 +3432,7 @@
 
 
 
-### 第三类专属编号 230｜全局登记 1662
+### 第三类专属编号 252｜全局登记 1662
 
 **原始标题：** Preserve the real BatchContentContext type across the Rhino host bridge (PHASE 3; SOURCE UPDATED, TEST NOT RUN)
 
@@ -2615,7 +3444,7 @@
 
 
 
-### 第三类专属编号 231｜全局登记 1663
+### 第三类专属编号 253｜全局登记 1663
 
 **原始标题：** Apply pinned NativeBaseSource property semantics to the Rhino source bridge (PHASE 3; SOURCE UPDATED, TEST NOT RUN)
 
@@ -2627,7 +3456,7 @@
 
 
 
-### 第三类专属编号 232｜全局登记 1664
+### 第三类专属编号 254｜全局登记 1664
 
 **原始标题：** Bind one retained pinned BaseSource object to source/sourceApi (PHASE 3; SOURCE UPDATED, TEST NOT RUN)
 
@@ -2640,7 +3469,7 @@
 
 
 
-### 第三类专属编号 233｜全局登记 1665
+### 第三类专属编号 255｜全局登记 1665
 
 **原始标题：** Preserve typed BatchContentContext on the retained BaseSource view (PHASE 3; SOURCE UPDATED, TEST NOT RUN)
 
@@ -2653,7 +3482,7 @@
 
 
 
-### 第三类专属编号 234｜全局登记 1666
+### 第三类专属编号 256｜全局登记 1666
 
 **原始标题：** Bind java to pinned BaseSource/JsSourceEngine with shared source identity (PHASE 3; SOURCE UPDATED, TEST NOT RUN)
 
@@ -2666,7 +3495,7 @@
 
 
 
-### 第三类专属编号 235｜全局登记 1667
+### 第三类专属编号 257｜全局登记 1667
 
 **原始标题：** Bind upstream CookieStore and CacheManager globals in Rhino scopes (PHASE 3; SOURCE UPDATED, TEST NOT RUN)
 
@@ -2679,7 +3508,7 @@
 
 
 
-### 第三类专属编号 236｜全局登记 1668
+### 第三类专属编号 258｜全局登记 1668
 
 **原始标题：** Invalidate source globals across runtime instances (PHASE 3; SOURCE UPDATED, TEST NOT RUN)
 
@@ -2691,7 +3520,7 @@
 
 
 
-### 第三类专属编号 237｜全局登记 1669
+### 第三类专属编号 259｜全局登记 1669
 
 **原始标题：** Key CryptoJS shared scope by the retained upstream BookSource identity (PHASE 3; SOURCE UPDATED, TEST NOT RUN)
 
@@ -2703,7 +3532,7 @@
 
 
 
-### 第三类专属编号 238｜全局登记 1670
+### 第三类专属编号 260｜全局登记 1670
 
 **原始标题：** Verify pinned mainJs lifecycle across pure-JS and BaseSource entry points (PHASE 3; REGRESSION SOURCES ADDED, TEST NOT RUN)
 
@@ -2716,7 +3545,7 @@
 
 
 
-### 第三类专属编号 239｜全局登记 1671
+### 第三类专属编号 261｜全局登记 1671
 
 **原始标题：** Refresh retained Rhino source-bridge callbacks on every invocation (PHASE 3; SOURCE UPDATED, REGRESSION ADDED, TEST NOT RUN)
 
@@ -2734,6 +3563,7 @@
 - 1004–1461：仅收录审计文档明确引用的独立编号；没有逐条证据的编号保持空白，不推断其历史上绝对不存在。
 - 1462–1901：任务正文来自 `docs/project-completion-checklist.md`、`03-LEGADO-RUNTIME-INDEX.md`；保留原始标题、任务说明、日期、固定上游/提交基线及源码、测试、CI、验收状态。
 - 同号多标题的原始片段完整保留并归入同一主类别，不重复计算全局登记数。
+
 
 
 
